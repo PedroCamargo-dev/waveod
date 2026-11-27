@@ -523,9 +523,11 @@ void ui_ctl_edited(struct ui_ctx *ui)
 
 /* the original's list without the CTRL groups and the slots (blocks are links now) */
 const uint8_t ui_functions[] = {
-    FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT, FSF_EXP_AB, FSF_PRESET_DOWN,
-    FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU, FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2,
-    FSF_PRESET_D, FSF_MODE,
+    FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT,
+    FSF_PRESET_DOWN, FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU,
+    FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2, FSF_PRESET_D,
+    FSF_CTRL1, FSF_CTRL1 + 1, FSF_CTRL1 + 2, FSF_CTRL4, FSF_CTRL5, FSF_CTRL6,
+    FSF_EXP_AB, FSF_MODE,
 };
 const int ui_function_count = (int)(sizeof ui_functions / sizeof ui_functions[0]);
 

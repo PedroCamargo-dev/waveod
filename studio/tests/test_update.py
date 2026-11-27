@@ -17,7 +17,7 @@ from waveod_studio.usb import qmeupdate as U        # noqa: E402
 
 i18n.set_language('pt-BR')                          # the messages checked below are the Portuguese ones
 
-FW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'out', 'QME-200_waveod_grid.bin')
+FW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'out', 'QME-200_waveod.bin')
 failed = 0
 
 
@@ -103,6 +103,9 @@ class AppPort:
     def close(self):
         pass
 
+    def reopen(self):
+        pass
+
 
 class BootPort:
     name = 'Matribox II Pro'
@@ -122,6 +125,9 @@ class BootPort:
     def close(self):
         pass
 
+    def reopen(self):
+        pass
+
 
 def fake_port(want=None):
     p = AppPort() if World.mode == 'app' else BootPort()
@@ -132,6 +138,7 @@ def fake_port(want=None):
 webapp.htmidi.Port = fake_port
 webapp.htmidi.list_ports = lambda: ([], [])         # the watcher sees no pedal: it never takes the port
 U.VERSION_SLEEP = 0.01
+U.PACE = 0                                  # o fake não tem flash: sem a pausa de 10 ms por pacote
 
 
 def main():

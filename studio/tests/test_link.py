@@ -31,8 +31,25 @@ class World:
     busy = False
     answers = True
     protocol = 8
+    bootloader = False
     opened = 0
     closed = 0
+
+
+class FakePort:
+    """the probe's port: opens beside the pedal's, closed with it (the bootloader's answer is World.bootloader)"""
+
+    def __init__(self, want=None):
+        self.name = NAME
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+    def close(self):
+        pass
 
 
 class FakePedal:
@@ -66,7 +83,9 @@ def ports():
 
 
 webapp.htmidi.list_ports = ports
+webapp.htmidi.Port = FakePort
 webapp.P.Pedal = FakePedal
+webapp.U.probe = lambda port, tries=3, gap=0.25, log=None: World.bootloader
 webapp.SEARCH_S = webapp.RETRY_S = webapp.WATCH_S = 0.05
 
 
@@ -99,6 +118,10 @@ def main():
     World.busy, World.answers = False, False
     s = wait_phase(api, 'silent')
     check(s['phase'] == 'silent' and World.closed >= 1, 'port free, no answer: silent, the port closed again')
+    World.bootloader = True
+    s = wait_phase(api, 'boot')
+    check(s['phase'] == 'boot' and s['name'] == NAME, 'no answer, but in update mode: boot (%s)' % s['message'])
+    World.bootloader = False
     World.answers, World.protocol = True, 6
     s = wait_phase(api, 'old')
     check(s['phase'] == 'old' and s['protocol'] == 6, 'answers with protocol 6: old (%s)' % s['message'])

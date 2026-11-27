@@ -7,6 +7,7 @@
   "studio.py.link_none": "Kein Pedal verbunden.",
   "studio.py.link_many": "Mehr als ein Port sieht nach dem des Pedals aus: {ports}.",
   "studio.py.link_busy": "Der MIDI-Port des Pedals ist in einem anderen Programm geöffnet.",
+  "studio.py.link_boot": "Das Pedal ist im Update-Modus (Bootloader), nicht mit waveod.",
   "studio.py.link_silent": "Das Pedal ist verbunden, hat aber nicht geantwortet.",
   "studio.py.link_old": "Das waveod des Pedals (Protokoll {have}) ist älter als diese Oberfläche (Protokoll {need}).",
   "studio.py.pedal_disconnected": "Pedal getrennt",
