@@ -6,7 +6,8 @@ and the toolchains.
 
 Found in this order:
     CMake      WAVEOD_CMAKE, cmake on the PATH, the one Visual Studio installs
-    ATfE       ATFE_ROOT, D:/DevTools/ATfE-23.1.0-Windows-x86_64 (the firmware and the modules, tools/wvfx.py)
+    ATfE       ATFE_ROOT, D:/DevTools/ATfE-23.1.0-Windows-x86_64 (Windows) or ~/tools/ATfE-*-Linux-* (the
+               firmware and the modules, tools/wvfx.py)
     host clang WAVEOD_HOST_CC, the one Visual Studio installs (component "C++ Clang Compiler for Windows"), clang on
                the PATH (the PC programs the checks compile: tools/nam_host.c, tools/circuits/*.c)
     host C++   WAVEOD_HOST_CXX, Visual Studio's clang++, clang++ on the PATH (tools/clonefit, waveod Studio's
@@ -29,7 +30,24 @@ EXE = '.exe' if os.name == 'nt' else ''
 FW_ELF = os.path.join(BUILD, 'fw', 'waveod.elf')
 TESTS = os.path.join(BUILD, 'host', 'waveod-tests' + EXE)
 SIM = os.path.join(BUILD, 'host', 'waveod-sim' + EXE)
-ATFE = os.environ.get('ATFE_ROOT') or r'D:\DevTools\ATfE-23.1.0-Windows-x86_64'
+
+
+def _find_atfe():
+    """ATFE_ROOT, or the usual install: D:/DevTools on Windows, ~/tools/ATfE-*-Linux-* elsewhere."""
+    env = os.environ.get('ATFE_ROOT')
+    if env:
+        return env
+    if os.name == 'nt':
+        return r'D:\DevTools\ATfE-23.1.0-Windows-x86_64'
+    for pattern in ('~/tools/ATfE-*-Linux-*', '/opt/ATfE-*-Linux-*', '~/ATfE-*-Linux-*'):
+        found = [p for p in sorted(glob.glob(os.path.expanduser(pattern)))
+                 if os.path.isdir(p) and os.path.exists(os.path.join(p, 'bin', 'clang'))]
+        if found:
+            return found[-1]
+    return ''
+
+
+ATFE = _find_atfe()
 
 # the PC programs: the same flags as the host preset (CMakeLists.txt)
 HOST_CFLAGS = ['-O2', '-std=gnu11', '-march=native', '-ffp-contract=off', '-fno-strict-aliasing', '-DWAVEOD_HOST']
@@ -55,7 +73,7 @@ def atfe(tool):
     """a program of the Arm toolchain: clang, ld.lld, llvm-objdump, ..."""
     p = os.path.join(ATFE, 'bin', tool + EXE)
     if not os.path.exists(p):
-        sys.exit('%s não encontrado: defina ATFE_ROOT (Arm Toolchain for Embedded)' % p)
+        sys.exit('%s não encontrado: defina ATFE_ROOT (ex.: ~/tools/ATfE-23.1.0-Linux-x86_64)' % p)
     return p
 
 

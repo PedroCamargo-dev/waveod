@@ -43,8 +43,10 @@ COLOUR_NAMES = ('AUTOMÁTICA', 'VERMELHO', 'VERDE', 'AMARELO', 'AZUL', 'MAGENTA'
 
 # footswitch functions (enum fs_function), in the order the pedal offers them (ui_functions in ui/ui.c)
 FUNCTIONS = ((8, 'TAP'), (7, 'AFINADOR'), (5, 'LOOPER'), (6, 'BATERIA'), (19, 'RITMO -'), (18, 'RITMO +'),
-             (20, 'EXP A/B'), (12, 'PRESET -'), (11, 'PRESET +'), (10, 'BANCO -'), (9, 'BANCO +'),
-             (17, 'BANCOS'), (13, 'PRESET A'), (14, 'PRESET B'), (15, 'PRESET C'), (16, 'PRESET D'), (23, 'MODO'))
+             (12, 'PRESET -'), (11, 'PRESET +'), (10, 'BANCO -'), (9, 'BANCO +'), (17, 'BANCOS'),
+             (13, 'PRESET A'), (14, 'PRESET B'), (15, 'PRESET C'), (16, 'PRESET D'),
+             (1, 'CTRL 1'), (2, 'CTRL 2'), (3, 'CTRL 3'), (4, 'CTRL 4'), (21, 'CTRL 5'), (22, 'CTRL 6'),
+             (20, 'EXP A/B'), (23, 'MODO'))
 FN_NAMES = dict(FUNCTIONS)
 FN_NAMES.update({0: '-', 1: 'CTRL 1', 2: 'CTRL 2', 3: 'CTRL 3', 4: 'CTRL 4'})
 

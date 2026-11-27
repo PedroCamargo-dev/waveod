@@ -227,26 +227,42 @@ static void hw_arm(void)
     /* with /256 a 50 ms count is safe for any clock up to 335 MHz (the bus clock is 150 MHz) */
     uint32_t coarse = wd_count_over(50, 1);
     uint32_t hz;
-    if (coarse > 1000) {                        /* above ~5 MHz: not the clock this code expects */
-        wd_off();
-        return;
-    }
-    if (coarse < 250)                           /* below ~1.3 MHz: 0xFFFF counts last over 50 ms, count finely */
-        hz = wd_count_over(50, 0) * 20u;
-    else
+    if (coarse > 1000)                          /* above ~5 MHz: not the clock this code expects */
+        hz = coarse * 256u * 20u;               /* it still counts: arm it with what was measured */
+    else if (coarse < 250) {                    /* below ~1.3 MHz: 0xFFFF counts last over 50 ms, count finely */
+        uint32_t fine = wd_count_over(50, 0);
+        if (!fine) {
+            wd_off();
+            return;
+        }
+        hz = fine * 20u;
+    } else
         hz = coarse * 256u * 20u;
-    if (hz < 500u) {                            /* not counting */
-        wd_off();
-        return;
-    }
     uint64_t ticks = (uint64_t)hz * SAFETY_HW_MS / 1000u;
     int pres = ticks > 0xffffu;
     if (pres)
         ticks = (ticks + 255u) / 256u;
     if (ticks > 0xffffu)
         ticks = 0xffffu;
+    if (!ticks)
+        ticks = 1;
     wd_configure(CS_EN | CS_UPDATE | CS_CMD32EN | CS_CLK_LPO | (pres ? CS_PRES : 0), (uint32_t)ticks);
     R32(WD_CNT) = WD_REFRESH;
+    /* verify the armed rate with the final configuration. A real timeout shorter than the software watchdog's
+       period would restart the pedal in a loop, and a counter that does not move protects nothing. The pedal
+       used to leave the watchdog off silently in both cases, so a stall the software watchdog cannot see (a
+       FlexSPI command that never ends stalls the bus, and no interrupt is taken until it does) had no backstop
+       at all (the 8-minute hang of 2026-11-27 11:07). It stays on unless the measured rate is really unusable. */
+    R32(WD_CNT) = WD_REFRESH;
+    uint32_t c0 = R32(WD_CNT) & 0xffffu;
+    time_delay_ms(50);
+    uint32_t moved = ((R32(WD_CNT) & 0xffffu) - c0) & 0xffffu;
+    uint32_t hz_now = moved * 20u;              /* counts per second at the armed rate */
+    if (!moved || 0xffffu * 1000u / hz_now < SAFETY_FEED_MS + 500u) {    /* not counting, or timeout under 2 s */
+        wd_off();
+        wd_hz = 0;
+        return;
+    }
     wd_hz = hz;
 }
 

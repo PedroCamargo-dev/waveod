@@ -55,12 +55,14 @@ const char *assign_fn_name(int fn)
         [FSF_BANK_MENU] = MSG_SHARED_FN_BANK_MENU, [FSF_DRUM_NEXT] = MSG_SHARED_FN_DRUM_NEXT,
         [FSF_DRUM_PREV] = MSG_SHARED_FN_DRUM_PREV, [FSF_EXP_AB] = MSG_SHARED_FN_EXP_AB, [FSF_MODE] = MSG_SHARED_FN_MODE,
     };
-    static const char *const ctrl[] = { "CTRL 1", "CTRL 2", "CTRL 3", "CTRL 4" };
+    static const char *const ctrl[] = { "CTRL 1", "CTRL 2", "CTRL 3", "CTRL 4", "CTRL 5", "CTRL 6" };
     static const char *const preset[] = { "PRESET A", "PRESET B", "PRESET C", "PRESET D" };
     if (fn == FSF_NONE)
         return "-";
     if (fn >= FSF_CTRL1 && fn <= FSF_CTRL4)
         return ctrl[fn - FSF_CTRL1];
+    if (fn == FSF_CTRL5 || fn == FSF_CTRL6)
+        return ctrl[fn - FSF_CTRL5 + 4];
     if (fn >= FSF_PRESET_A && fn <= FSF_PRESET_D)
         return preset[fn - FSF_PRESET_A];
     if (fn >= FSF_SLOT1 && fn <= FSF_SLOT12)
@@ -72,9 +74,11 @@ const char *assign_fn_name(int fn)
 
 /* footswitch functions offered, in the editor's order and then the others the original knows */
 static const int8_t functions[] = {
-    FSF_NONE, FSF_CTRL1, FSF_CTRL1 + 1, FSF_CTRL1 + 2, FSF_CTRL4, FSF_TAP, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV,
-    FSF_DRUM_NEXT, FSF_TUNER, FSF_EXP_AB, FSF_PRESET_DOWN, FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP,
-    FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2, FSF_PRESET_D, FSF_MODE,
+    FSF_NONE, FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT,
+    FSF_PRESET_DOWN, FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU,
+    FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2, FSF_PRESET_D,
+    FSF_CTRL1, FSF_CTRL1 + 1, FSF_CTRL1 + 2, FSF_CTRL4, FSF_CTRL5, FSF_CTRL6,
+    FSF_EXP_AB, FSF_MODE,
 };
 #define FUNCTIONS ((int)(sizeof functions / sizeof functions[0]))
 

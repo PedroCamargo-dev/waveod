@@ -14,10 +14,13 @@ import ctypes, struct, sys, time
 class PortError(RuntimeError):
     """the MIDI port itself failed (opening, sending): the pedal may be gone"""
 
-
 HDR = bytes([0x21, 0x25, 0x4D, 0x50, 0x00, 0x00])
 CHUNK = 0xB8
 FLAG_REQ, FLAG_DATA, FLAG_NAK = 0x11, 0x12, 0x13
+PORT_HINTS = ('matribox', 'qme', 'sonicake')
+
+# Platform detection
+IS_WINDOWS = sys.platform == 'win32'
 
 
 # ---------------------------------------------------------------- LZO1X
@@ -131,6 +134,12 @@ def message(cmd, payload=b''):
 
 
 def packets(msg, flag=FLAG_DATA):
+    """Wrap a message in MP packet format.
+
+    Format: F0 21 25 4D 50 00 00 <cs> <flag> <len_lo> <len_hi> <off_lo> <off_hi> <nibbles> F7
+    The pedal (src/editor/link.c) expects exactly this framing: F0 + HDR(6) + 6 header fields = 13 bytes
+    before the nibble-encoded payload.
+    """
     total = len(msg)
     if total >= 1 << 14:
         raise ValueError('message of %d bytes does not fit the 14-bit length field' % total)
@@ -150,6 +159,8 @@ class Reassembler:
         self.buf, self.total, self.got = bytearray(), 0, 0
 
     def feed(self, p):
+        # MP packet: F0 21 25 4D 50 00 00 cs flag len_lo len_hi off_lo off_hi nibbles F7
+        # The 'MP' tag lives at bytes 3:5 (HDR[2:4]); header fields start at byte 8.
         if len(p) < 14 or p[0] != 0xF0 or p[-1] != 0xF7 or p[3:5] != b'MP':
             return None
         flag = p[8]
@@ -178,35 +189,37 @@ class Reassembler:
             return (flag, cmd, body)
 
 
-# ---------------------------------------------------------------- Windows MIDI (winmm)
-
-class _MIDIHDR(ctypes.Structure):
-    _fields_ = [('lpData', ctypes.c_void_p), ('dwBufferLength', ctypes.c_uint32),
-                ('dwBytesRecorded', ctypes.c_uint32), ('dwUser', ctypes.c_size_t),
-                ('dwFlags', ctypes.c_uint32), ('lpNext', ctypes.c_void_p), ('reserved', ctypes.c_size_t),
-                ('dwOffset', ctypes.c_uint32), ('dwReserved', ctypes.c_size_t * 8)]
-
-
-class _INCAPS(ctypes.Structure):
-    _fields_ = [('wMid', ctypes.c_uint16), ('wPid', ctypes.c_uint16), ('vDriverVersion', ctypes.c_uint32),
-                ('szPname', ctypes.c_wchar * 32), ('dwSupport', ctypes.c_uint32)]
-
-
-class _OUTCAPS(ctypes.Structure):
-    _fields_ = [('wMid', ctypes.c_uint16), ('wPid', ctypes.c_uint16), ('vDriverVersion', ctypes.c_uint32),
-                ('szPname', ctypes.c_wchar * 32), ('wTechnology', ctypes.c_uint16), ('wVoices', ctypes.c_uint16),
-                ('wNotes', ctypes.c_uint16), ('wChannelMask', ctypes.c_uint16), ('dwSupport', ctypes.c_uint32)]
-
-
-MHDR_DONE = 1
-PORT_HINTS = ('matribox', 'qme', 'sonicake')
-
-
-def _winmm():
-    return ctypes.WinDLL('winmm')
-
+# ---------------------------------------------------------------- Linux MIDI (python-rtmidi)
 
 def list_ports():
+    """List available MIDI input and output ports (cross-platform).
+
+    No Linux a lista vem do rawmidi (a mesma porta que o Port abre por padrão); o rtmidi é só o plano B
+    quando o ALSA rawmidi não está disponível."""
+    if IS_WINDOWS:
+        return _list_ports_winmm()
+    try:
+        from waveod_studio.usb import rawmidi
+        return rawmidi.list_ports()
+    except Exception:                               # noqa: BLE001 - sem libasound: tenta o rtmidi
+        return _list_ports_rtmidi()
+
+
+def _list_ports_winmm():
+    """Windows implementation using winmm (original implementation)"""
+    PORT_HINTS = ('matribox', 'qme', 'sonicake')
+    def _winmm():
+        return ctypes.WinDLL('winmm')
+
+    class _INCAPS(ctypes.Structure):
+        _fields_ = [('wMid', ctypes.c_uint16), ('wPid', ctypes.c_uint16), ('vDriverVersion', ctypes.c_uint32),
+                    ('szPname', ctypes.c_wchar * 32), ('dwSupport', ctypes.c_uint32)]
+
+    class _OUTCAPS(ctypes.Structure):
+        _fields_ = [('wMid', ctypes.c_uint16), ('wPid', ctypes.c_uint16), ('vDriverVersion', ctypes.c_uint32),
+                    ('szPname', ctypes.c_wchar * 32), ('wTechnology', ctypes.c_uint16), ('wVoices', ctypes.c_uint16),
+                    ('wNotes', ctypes.c_uint16), ('wChannelMask', ctypes.c_uint16), ('dwSupport', ctypes.c_uint32)]
+
     mm = _winmm()
     ins, outs = [], []
     for i in range(mm.midiInGetNumDevs()):
@@ -220,7 +233,31 @@ def list_ports():
     return ins, outs
 
 
+def _list_ports_rtmidi():
+    """Linux implementation using python-rtmidi"""
+    try:
+        import rtmidi
+    except ImportError:
+        raise RuntimeError("python-rtmidi não encontrado! Instale com: pip install python-rtmidi")
+
+    midi_out = rtmidi.MidiOut()
+    midi_in = rtmidi.MidiIn()
+    outs = midi_out.get_ports()
+    ins = midi_in.get_ports()
+    midi_out.delete()
+    midi_in.delete()
+    return ins, outs
+
+
+def list_ports_cached():
+    """Cached version for internal use"""
+    if not hasattr(list_ports_cached, '_cache'):
+        list_ports_cached._cache = list_ports()
+    return list_ports_cached._cache
+
+
 def _pick(names, want):
+    PORT_HINTS = ('matribox', 'qme', 'sonicake')
     if want is not None:
         if str(want).isdigit():
             return int(want)
@@ -233,11 +270,62 @@ def _pick(names, want):
 
 
 class Port:
-    """SysEx in/out on the pedal's USB-MIDI ports (no callbacks: input buffers are polled)"""
+    """SysEx in/out on the pedal's USB-MIDI ports (cross-platform).
+
+    No Linux o transporte preferido é o rawmidi direto (ALSA ``hw:``, sem o sequenciador): foi ele que
+    gravou o firmware inteiro no pedal, enquanto o caminho do python-rtmidi (sequenciador) morria com NAK e
+    reset no meio da escrita. O rtmidi fica como plano B (ALSA sem extração do dispositivo, sistemas antigos).
+    """
+
+    def __init__(self, want=None):
+        if IS_WINDOWS:
+            self._impl = _PortWinMM(want)
+            self.backend = 'winmm'
+        else:
+            from waveod_studio.usb import rawmidi
+            try:
+                self._impl = rawmidi.RawMidi(want)
+                self.backend = 'rawmidi'
+            except Exception as raw_ex:             # noqa: BLE001 - tenta o plano B
+                try:
+                    self._impl = _PortRtMidi(want)
+                    self.backend = 'rtmidi'
+                except Exception as rt_ex:          # noqa: BLE001
+                    raise RuntimeError('nenhum transporte MIDI abriu (rawmidi: %s; rtmidi: %s)'
+                                       % (raw_ex, rt_ex)) from None
+
+        self.name = self._impl.name
+        # Copy attributes for compatibility
+        self.in_id = getattr(self._impl, 'in_id', None)
+        self.out_id = getattr(self._impl, 'out_id', None)
+
+    def send(self, sysex):
+        self._impl.send(sysex)
+
+    def receive(self):
+        return self._impl.receive()
+
+    def close(self):
+        self._impl.close()
+
+    def reopen(self):
+        """Close and re-open the MIDI ports without destroying the rtmidi objects
+        (saves ALSA sequencer clients when the device re-enumerates)."""
+        self._impl.reopen()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+class _PortWinMM:
+    """Windows implementation using winmm"""
     NBUF, BUFSZ = 32, 1024
 
     def __init__(self, want=None):
-        self.mm = mm = _winmm()
+        self.mm = mm = ctypes.WinDLL('winmm')
         ins, outs = list_ports()
         self.in_id, self.out_id = _pick(ins, want), _pick(outs, want)
         self.name = outs[self.out_id]
@@ -304,11 +392,149 @@ class Port:
         mm.midiInClose(self.hin)
         mm.midiOutClose(self.hout)
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
+    def reopen(self):
+        """Windows: close and re-open the MIDI ports (device may have re-enumerated)"""
         self.close()
+        ins, outs = list_ports()
+        self.in_id, self.out_id = _pick(ins, None), _pick(outs, None)
+        self.name = outs[self.out_id]
+        mm = self.mm
+        r = mm.midiOutOpen(ctypes.byref(self.hout), self.out_id, None, None, 0)
+        if r:
+            raise PortError('midiOutOpen failed (%d)' % r)
+        r = mm.midiInOpen(ctypes.byref(self.hin), self.in_id, None, None, 0)
+        if r:
+            mm.midiOutClose(self.hout)
+            raise PortError('midiInOpen failed (%d)' % r)
+        self.bufs, self.hdrs = [], []
+        for _ in range(self.NBUF):
+            b = ctypes.create_string_buffer(self.BUFSZ)
+            h = _MIDIHDR(ctypes.cast(b, ctypes.c_void_p), self.BUFSZ, 0, 0, 0)
+            mm.midiInPrepareHeader(self.hin, ctypes.byref(h), ctypes.sizeof(h))
+            mm.midiInAddBuffer(self.hin, ctypes.byref(h), ctypes.sizeof(h))
+            self.bufs.append(b); self.hdrs.append(h)
+        self.next = 0
+        self.partial = bytearray()
+        mm.midiInStart(self.hin)
+
+
+class _PortRtMidi:
+    """Linux implementation using python-rtmidi"""
+    PORT_HINTS = ('matribox', 'qme', 'sonicake')
+
+    def __init__(self, want=None):
+        try:
+            import rtmidi
+        except ImportError:
+            raise RuntimeError("python-rtmidi não encontrado! Instale com: pip install python-rtmidi")
+
+        self.rtmidi_in = rtmidi.MidiIn()
+        # python-rtmidi ignores SysEx/timing/active-sense input by default; the
+        # pedal speaks only SysEx (editor protocol and bootloader alike).
+        self.rtmidi_in.ignore_types(sysex=False, timing=False, active_sense=False)
+        self.rtmidi_out = rtmidi.MidiOut()
+
+        self._want = want
+        ins = self.rtmidi_in.get_ports()
+        outs = self.rtmidi_out.get_ports()
+
+        if not outs:
+            raise RuntimeError("Nenhuma porta MIDI USB-MIDI encontrada!")
+
+        # Nunca abrir a porta 0 por acidente (seria o "Midi Through"): exige um nome do pedal ou um índice.
+        port_idx = _pick(outs, want)
+        self.in_id = port_idx
+        self.out_id = port_idx
+        self.name = outs[self.out_id]
+
+        self.rtmidi_out.open_port(self.out_id)
+        self.rtmidi_in.open_port(self.in_id)
+        self._buffer = []
+
+    def send(self, msg):
+        """Send SysEx message"""
+        try:
+            self.rtmidi_out.send_message(list(msg))
+        except Exception as e:
+            raise RuntimeError(f'Falha ao enviar SysEx: {e}')
+
+    def receive(self):
+        """Receive available SysEx messages (drains all pending, returns only new ones)"""
+        # Drain ALL pending messages from rtmidi (get_message is non-blocking)
+        while True:
+            try:
+                msgs, _ = self.rtmidi_in.get_message()
+            except Exception:
+                break
+            if not msgs:
+                break
+            if msgs[0] == 0xF0:
+                # SysEx message — may span multiple rtmidi frames
+                full_msg = list(msgs)
+                while 0xF7 not in full_msg:
+                    try:
+                        more, _ = self.rtmidi_in.get_message()
+                    except Exception:
+                        break
+                    if not more:
+                        break
+                    full_msg.extend(more)
+                self._buffer.append(bytes(full_msg))
+        out = self._buffer[:]
+        self._buffer.clear()
+        return out
+
+    def reopen(self):
+        """Close and re-open the ports (the device may have re-enumerated with a new index).
+        Reuses the same MidiIn/MidiOut objects to avoid exhausting ALSA sequencer clients."""
+        try:
+            self.rtmidi_in.close_port()
+        except Exception:
+            pass
+        try:
+            self.rtmidi_out.close_port()
+        except Exception:
+            pass
+        self._buffer.clear()
+
+        # Re-discover the port (it may have a new index after re-enumeration)
+        ins = self.rtmidi_in.get_ports()
+        outs = self.rtmidi_out.get_ports()
+        if not outs:
+            raise RuntimeError('Nenhuma porta MIDI USB-MIDI encontrada após reabertura')
+
+        port_idx = _pick(outs, self._want)
+
+        self.in_id = port_idx
+        self.out_id = port_idx
+        self.name = outs[port_idx]
+
+        self.rtmidi_out.open_port(self.out_id)
+        self.rtmidi_in.open_port(self.in_id)
+
+    def close(self):
+        """Close the MIDI ports; the rtmidi objects stay alive so reopen() can re-open them.
+        The ALSA sequencer clients are only freed when the _PortRtMidi object is garbage-collected."""
+        try:
+            self.rtmidi_in.close_port()
+        except Exception:
+            pass
+        try:
+            self.rtmidi_out.close_port()
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------- Windows MIDI (winmm) - Windows-only definitions
+
+if IS_WINDOWS:
+    class _MIDIHDR(ctypes.Structure):
+        _fields_ = [('lpData', ctypes.c_void_p), ('dwBufferLength', ctypes.c_uint32),
+                    ('dwBytesRecorded', ctypes.c_uint32), ('dwUser', ctypes.c_size_t),
+                    ('dwFlags', ctypes.c_uint32), ('lpNext', ctypes.c_void_p), ('reserved', ctypes.c_size_t),
+                    ('dwOffset', ctypes.c_uint32), ('dwReserved', ctypes.c_size_t * 8)]
+
+    MHDR_DONE = 1
 
 
 if sys.platform == 'darwin':                        # macOS: the same names on CoreMIDI (usb/coremidi.py)

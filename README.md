@@ -94,11 +94,17 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 | `assets/fonts` | Barlow Semi Condensed (SIL Open Font License) |
 | `assets/logo` | The waveOD logo (boot animation, `tools/mkimages.py`) |
 
+### Guias práticos (pt-BR)
+
+- [Criar seu próprio efeito](docs/criando_efeitos.md) — do `wvfx.py new` ao módulo instalado no pedal.
+- [Editar a interface da pedaleira](docs/editando_interface.md) — tema, telas LVGL, widgets, toque e a UI do Studio.
+- [Agentes e skills locais](.claude/README.md) — `waveod-effect-engineer` e `waveod-ui-designer`.
+
 ## Building
 
 Requirements: CMake 3.25 and Ninja (Visual Studio 2022 installs both), the
 [Arm Toolchain for Embedded](https://github.com/arm/arm-toolchain) for the firmware (`ATFE_ROOT`, default
-`D:/DevTools/ATfE-23.1.0-Windows-x86_64`), clang for the PC builds (Visual Studio's "C++ Clang Compiler for
+`D:/DevTools/ATfE-23.1.0-Windowsx86_64`), clang for the PC builds (Visual Studio's "C++ Clang Compiler for
 Windows" component, or `WAVEOD_HOST_CC`) and Python 3 for the tools. Clone with `git clone --recursive` or run
 `git submodule update --init`.
 
@@ -109,6 +115,70 @@ build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
 python tools/mkfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod.bin
 python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod_ports.bin   # the stock effects on the ports
 ```
+
+## Running on Linux (sem Windows/Mac)
+
+O waveod Studio roda nativamente no Linux. No pedal, o transporte MIDI padrão é o **ALSA rawmidi direto**
+(`hw:3,0,0`, via `libasound` e `ctypes`), sem o sequenciador ALSA e sem `python-rtmidi`. Foi esse caminho que
+gravou o firmware inteiro (25.264 pacotes, 4 seções) no QME-200; o caminho do `python-rtmidi` (sequenciador)
+morria com NAK e reset no meio da escrita. O `python-rtmidi` continua como plano B, se o rawmidi não abrir.
+
+O pedal **Matribox II Pro (QME-200)** é detectado via USB-MIDI como "Matribox II PRO". No bootloader ele
+re-enumera como `84ef:0283`; com o app rodando, `84ef:0282`.
+
+### ✅ Flash no Linux
+
+O bootloader original **V1.0.0 responde sim** ao USB-MIDI: ele atende à consulta `F0 7E 48 01 F7` e ao
+protocolo de update. O que não funcionava era o transporte pelo sequenciador ALSA (a porta `28:0` do rtmidi),
+não o bootloader. Com o rawmidi, o flash completo funciona no Linux.
+
+| Cenário | Funciona no Linux? | Como proceder |
+|---------|-------------------|---------------|
+| **Pedal no modo de atualização** (bootloader) | ✅ **Sim** | `python3 tools/flash.py flash out/QME-200_waveod.bin --yes` |
+| **Pedal rodando o app** (stock ou waveod) | ✅ **Sim** | `... flash ... --jump` (reinicia no bootloader e grava) |
+| **Pedal "brickado"**, sem app e sem bootloader | ⚠️ Depende | Entre no modo de atualização pela combinação de footswitches; se o bootloader não aparecer, o caminho de recuperação comprovado é o software oficial no Windows/macOS |
+| **Emulador** (sem pedal) | ✅ **Sim** | `python -m waveod_studio --web --emu out/QME-200_waveod.bin` |
+
+### Verificar se o pedal está no modo de atualização
+
+```bash
+# Lista as portas (rawmidi; mostra o hw: escolhido)
+python3 tools/flash.py ports
+
+# Testa se o bootloader responde
+python3 tools/flash.py probe
+# Saída esperada no bootloader: "...: modo de atualização (bootloader)"
+# Saída com o app rodando:     "...: app (modo normal)"
+```
+
+### Comandos rápidos no Linux
+
+```bash
+# Dependências (Fedora): só o ALSA; python-rtmidi é opcional (plano B)
+sudo dnf install -y alsa-lib
+# Debian/Ubuntu: sudo apt install -y libasound2
+
+# Instalar waveod Studio
+pip3 install -e studio
+cd studio/ui && npm install && npm run build && cd ../..
+
+# Rodar Studio (com pedal real)
+python3 -m waveod_studio --web
+
+# Rodar Studio (com emulador, sem pedal)
+python3 -m waveod_studio --web --emu out/QME-200_waveod.bin
+
+# Flash direto via CLI
+python3 tools/flash.py flash out/QME-200_waveod.bin --yes
+
+# Já está no bootloader mas o probe não o reconhece? --force pula o probe
+python3 tools/flash.py flash out/QME-200_waveod.bin --force --yes
+```
+
+> ⚠️ **Atenção:** a atualização regrava as quatro seções, inclusive o **Bank**: os presets do pedal são
+> substituídos. Mantenha o pedal ligado na fonte DC 9 V/1000 mA durante a gravação (o USB sozinho declara
+> apenas 64 mA) e não desconecte o cabo até o pedal reiniciar.
+
 
 `python tools/wvbuild.py fw|host` does the same (configure when needed, then build); the tools find the builds and
 the toolchains through it.

@@ -278,7 +278,7 @@ export interface MidiPreview extends DrumRoll {
 }
 
 /** where the connection stands (webapp.Api.status); asked every second or so, never blocked by a pedal call */
-export type LinkPhase = 'starting' | 'searching' | 'busy' | 'silent' | 'old' | 'connected' | 'failed' | 'updating';
+export type LinkPhase = 'starting' | 'searching' | 'busy' | 'silent' | 'boot' | 'old' | 'connected' | 'failed' | 'updating';
 export interface LinkStatus {
   phase: LinkPhase;
   message: string;

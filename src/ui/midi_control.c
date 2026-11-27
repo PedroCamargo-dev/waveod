@@ -19,6 +19,7 @@
  *   65 / 66 looper record / play level      67  looper POST (< 64) / PRE
  *   69      tempo 40-300 (with CC 68 as the high bits)  70  tap tempo
  *   71-74   CTRL 1-4: what stomp mode's footswitches A-D do
+ *   75-76   CTRL 5-6: what stomp mode's BANK -/+ do
  *   93      drum machine off (< 64) / on    94  drum pattern 0-99 (100-119: MEUS RITMOS 1-20, waveod
  * Tempos go through model/tempo.c (the clock source decides). Settings changed here are written after a pause.
  * The CCs that change screens are dropped while the start-up animation runs.
@@ -170,6 +171,8 @@ void ui_midi_control(int cc, int value)
         looper(ui, cc, value);
     } else if (cc >= 71 && cc <= 74) {
         footswitch_run(ui, FSF_CTRL1 + cc - 71);   /* stomp mode's key A-D */
+    } else if (cc == 75 || cc == 76) {
+        footswitch_run(ui, cc == 75 ? FSF_CTRL5 : FSF_CTRL6);   /* stomp mode's BANK -/+ */
     } else if (cc >= 93 && cc <= 95) {
         drums(ui, cc, value);
     } else {

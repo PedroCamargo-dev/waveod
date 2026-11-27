@@ -30,10 +30,11 @@ const card = (id: string, title: Txt, icon: IconName, rows: Row[], note?: MsgKey
 
 /** the footswitch functions of the jack's footswitches, in the pedal's order (model/assign.c functions[]) */
 const EXT_FUNCTIONS: [number, Txt][] = [
-  [0, '=—'], [1, '=CTRL 1'], [2, '=CTRL 2'], [3, '=CTRL 3'], [4, '=CTRL 4'], [8, 'shared.fn.tap'], [5, 'shared.fn.looper'],
-  [6, 'shared.fn.drum'], [19, 'shared.fn.drum_prev'], [18, 'shared.fn.drum_next'], [7, 'shared.fn.tuner'], [20, 'shared.fn.exp_ab'],
-  [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'], [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'],
-  [13, '=PRESET A'], [14, '=PRESET B'], [15, '=PRESET C'], [16, '=PRESET D'], [23, 'shared.fn.mode'],
+  [0, '=—'], [8, 'shared.fn.tap'], [7, 'shared.fn.tuner'], [5, 'shared.fn.looper'], [6, 'shared.fn.drum'],
+  [19, 'shared.fn.drum_prev'], [18, 'shared.fn.drum_next'], [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'],
+  [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'], [13, '=PRESET A'], [14, '=PRESET B'], [15, '=PRESET C'],
+  [16, '=PRESET D'], [1, '=CTRL 1'], [2, '=CTRL 2'], [3, '=CTRL 3'], [4, '=CTRL 4'], [21, '=CTRL 5'],
+  [22, '=CTRL 6'], [20, 'shared.fn.exp_ab'], [23, 'shared.fn.mode'],
 ];
 const CHANNELS: [number, string][] = [[0, 'OMNI'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `${i + 1}`] as [number, string])];
 const signedDb = (v: number) => `${v > 0 ? '+' : ''}${v} dB`;

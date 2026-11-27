@@ -18,8 +18,8 @@
   ];
   const l = $derived(studio.link);
   const PHASES: Record<string, MsgKey> = {
-    starting: 'link.starting', searching: 'link.searching', busy: 'link.busy', silent: 'link.silent', old: 'link.old',
-    failed: 'link.failed', updating: 'link.updating',
+    starting: 'link.starting', searching: 'link.searching', busy: 'link.busy', silent: 'link.silent', boot: 'link.boot',
+    old: 'link.old', failed: 'link.failed', updating: 'link.updating',
   };
   /** the transport as the backend names it ('emulador', 'demonstração': identifiers) in the page's words */
   const transportName = (tr: string) =>
