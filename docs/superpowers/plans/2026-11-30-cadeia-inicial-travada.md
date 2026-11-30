@@ -182,7 +182,7 @@ Em `create_bar()`, no fim: `s.view = theme_box(root, 0, y, UI_W, h, C_BG);` e, d
     s.view_hint = theme_label(s.view, &font_tag_12, C_DIM, 1);
     lv_label_set_text(s.view_hint, T(MSG_CHAIN_VIEW_HINT));
     lv_obj_align(s.view_hint, LV_ALIGN_LEFT_MID, UI_PAD, 0);
-    s.view_chip = outlined(s.view, UI_W - UI_PAD - 132, (h - CHIP_H) / 2, 132, CHIP_H, 4);
+    s.view_chip = outlined(s.view, UI_W - UI_PAD - 148, (h - CHIP_H) / 2, 148, CHIP_H, 4);
     s.view_icon = theme_icon(s.view_chip, &icon_lock, C_LABEL);
     lv_obj_align(s.view_icon, LV_ALIGN_LEFT_MID, 10, 0);
     s.view_text = theme_label(s.view_chip, &font_tag_12, C_LABEL, 1);
@@ -239,7 +239,7 @@ Expected: `40_locked.png` mostra a dica à esquerda, o selo com cadeado à direi
 
 Depois, a chegada travada com o tempo/volume aberto de antes (a barra nunca mostra TAP TEMPO travada):
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 tap:400,182 wait:200 tap:390,22 wait:300 shot:42_tempo press:EXIT wait:200 press:MENU wait:300 shot:43_locked_again`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 tap:400,182 wait:200 tap:310,22 wait:300 shot:42_tempo press:EXIT wait:200 press:MENU wait:300 shot:43_locked_again`
 Expected: `43_locked_again.png` mostra o selo e os parâmetros do bloco — não o TAP TEMPO (se o toque em 390,22 não
 pegar o BPM / VOL, a tela fica no bloco e a asserção continua valendo).
 

@@ -111,9 +111,9 @@ Mundo visual preservado: `theme.h` — âmbar só em ação/pressão, superfíci
 - **Faixa** (y = `BAR_Y + 2`, h = `BAR_H - 3` = 41): `bg C_BG`, `bar_line` em `C_LINE` (sem o acento da borda).
 - **Esquerda, x = `UI_PAD` (14)**: dica `T(MSG_CHAIN_VIEW_HINT)` em `font_tag_12`, `C_DIM`, `letter_space 1`,
   centralizada na vertical. Nada de ícone aqui (o cadeado vive no selo; repetir seria ruído).
-- **Direita**: o **selo** = chip `outlined(x = UI_W - UI_PAD - 132, y = (41 - 32) / 2, w = 132, h = 32, raio 4)`,
+- **Direita**: o **selo** = chip `outlined(x = UI_W - UI_PAD - 148, y = (41 - 32) / 2, w = 148, h = 32, raio 4)`,
   borda `C_WIRE`, fundo `C_BG`, ícone `icon_lock` 14 px em `C_LABEL` + `T(MSG_CHAIN_VIEW_ONLY)` em
-  `font_tag_12`, `C_LABEL`, `letter_space 1`. Alvo de toque = a faixa inteira do selo (132 × 41 ≈ 12 × 9 mm).
+  `font_tag_12`, `C_LABEL`, `letter_space 1`. Alvo de toque = a faixa inteira do selo (148 × 41 ≈ 12 × 9 mm).
   Na mesma posição do EDIT para o dedo aprender o lugar: o que muda é o texto, não o endereço.
 - **Pressão**: o selo troca (borda `C_LABEL`, fundo `0x161514`) enquanto o dedo está nele — o mesmo par que a
   casa usa nos chips ativos. Sem animação além disso; o feedback é a barra virar a de edição no toque.
