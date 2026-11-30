@@ -82,9 +82,9 @@ iguais divergem no primeiro ajuste.
   `choose()` (nunca `ui_edit` / `browse`).
 - `input()`: girar o MENU (`step`) continua; knobs, MENU press, MENU hold e CTRL inertes; EFX destrava; EXIT
   segue global.
-- `refresh_bar`: ramo travado — esconde FX / JT / modos / EDIT e desenha a faixa: à esquerda o modo de
-  roteamento por extenso, à direita o selo (ícone de cadeado + "SÓ VISUALIZAÇÃO") com a dica "TOQUE NO SELO OU EFX
-  PARA EDITAR" em `C_DIM`; borda `C_WIRE`, `bar_line` em `C_LINE` (sem acento). Toque no selo = destravar.
+- `refresh_bar`: ramo travado — esconde FX / JT / modos / EDIT e desenha a faixa: à esquerda só a dica
+  "TOQUE NO CADEADO OU EFX PARA EDITAR" em `C_DIM`, à direita o selo (ícone de cadeado + "SÓ VISUALIZAÇÃO");
+  borda `C_WIRE`, `bar_line` em `C_LINE` (sem acento). Toque no selo = destravar.
 - Rodapé: os 3 `param_cell` seguem mostrando o bloco selecionado, só leitura.
 - Comentário de cabeçalho da tela atualizado (o contrato do arquivo).
 
@@ -98,7 +98,7 @@ iguais divergem no primeiro ajuste.
 | chave | en | pt-BR | es | de | it |
 |---|---|---|---|---|---|
 | `fw.chain.view_only` | VIEW ONLY | SÓ VISUALIZAÇÃO | SÓLO LECTURA | NUR ANSICHT | SOLA VISTA |
-| `fw.chain.view_hint` | BADGE OR EFX TO EDIT | TOQUE NO SELO OU EFX PARA EDITAR | TOCA EL SELLO O EFX PARA EDITAR | SEGEL ODER EFX ZUM BEARBEITEN | TOCCA LA TARGHETTA O EFX PER MODIFICARE |
+| `fw.chain.view_hint` | TAP THE LOCK OR EFX TO EDIT | TOQUE NO CADEADO OU EFX PARA EDITAR | TOCA EL CANDADO O EFX PARA EDITAR | SCHLOSS ODER EFX ZUM BEARBEITEN | TOCCA IL LUCCHETTO O EFX PER MODIFICARE |
 
 Depois: `python3 tools/i18n.py gen`. O gerado (`src/ui/i18n_msgs.*`) entra no commit.
 
