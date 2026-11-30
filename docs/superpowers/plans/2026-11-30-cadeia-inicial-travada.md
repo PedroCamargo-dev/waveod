@@ -189,7 +189,7 @@ Em `create_bar()`, no fim: `s.view = theme_box(root, 0, y, UI_W, h, C_BG);` e, d
     lv_label_set_text(s.view_text, T(MSG_CHAIN_VIEW_ONLY));
     lv_obj_align(s.view_text, LV_ALIGN_LEFT_MID, 30, 0);
     gesture_bind(s.view_chip, on_unlock, 0);
-    lv_obj_add_event_cb(s.view_chip, chip_press, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(s.view_chip, chip_pressing, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(s.view_chip, chip_release, LV_EVENT_RELEASED, NULL);
 ```
 
@@ -197,7 +197,7 @@ com o handler do selo e o realce de pressão:
 
 ```c
 static void on_unlock(struct ui_ctx *ui, const struct gesture *g);      /* tap: chain_locked = 0, ui->rev++ */
-static void chip_press(lv_event_t *e);                                  /* border C_LABEL, bg 0x161514 */
+static void chip_pressing(lv_event_t *e);                                  /* border C_LABEL, bg 0x161514 */
 static void chip_release(lv_event_t *e);                                /* border C_WIRE, bg C_BG */
 ```
 
