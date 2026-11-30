@@ -13,12 +13,14 @@ The navigation follows the "Fluxo de Uso" design (claude.ai/design, same project
 4. **The knobs follow the screen.**
 5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the **CHAIN**: going back or home
    never changes what the footswitches do. A mode tab (PRESET, STOMP or CENAS) is reached by the mode button in the
-   top bar, which shows the chosen tab; EXIT from it returns to the chain, locked. On the unlocked chain EXIT
-   re-locks it (see "05 Chain").
+   top bar, which shows the chosen tab; EXIT from it returns to the chain, locked. EXIT on the chain goes back one
+   level: **at the top level** it puts the chain back in view only, re-locked, and when the chain was opened over a
+   tab it returns to that tab (arriving locked; see "05 Chain").
 6. **≡ and the mode on top.** ≡ opens MENU (CHAIN, TUNER, PRESETS, CONTROLES, LOOPER, DRUMS, GLOBAL EQ, GLOBAL);
    the mode button (its icon: PRESET house, STOMP, CENAS) opens a chooser of the three footswitch modes, and choosing
-   one shows its tab. CHAIN and TUNER are main screens too (neither has a screen behind it); MENU is left when a place
-   is chosen.
+   one shows its tab. CHAIN is the home and always sits at the top level; the TUNER is usually opened on top (from
+   the settings screen or the A+B pair), so its EXIT goes back where it came from — only the MENU entry reaches it as
+   a tab, and from there EXIT goes to the chain. MENU is left when a place is chosen.
 7. **Swipe the preset name** to change presets; **tap it** for the list of presets (PRESETS, below).
 
 Main flow: PRESET → tap a block → EDIT → tap the model name → SELECIONAR EFEITO (tap a model: it is loaded and heard at
@@ -49,7 +51,7 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
 | GLOBAL | Settings (see below) |
-| EXIT | One level back; on TUNER: the chain (home); on CHAIN: back to SÓ VISUALIZAÇÃO (see "05 Chain") |
+| EXIT | One level back; on TUNER: back where it came from (from MENU, the chain — home); on CHAIN: one level back, or at the top level back to SÓ VISUALIZAÇÃO (see "05 Chain") |
 | Hold EXIT | Home: the chain |
 | EXP pedals | Their links in the preset (EXP 1A / 1B / 2, see "Pedals" below); pressing EXP 1 past its toe switch presses the toe key (factory: flips A / B) |
 | EXP button | The links of EXP 1 (its current group); on the edit screen: what controls the parameter turned last (see "DE ONDE") |
@@ -470,9 +472,11 @@ and MENU press opens neither the block nor the models. BPM / VOL in the top bar 
 tempo and volume close); a tap on it **from a mode tab**, however, is a request to edit the tempo, so the chain
 arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX unlocks the chain, which then
 behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already unlocked, and an unlock lasts
-until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back keeps the chain editable). EXIT on
-unlocked chain **re-locks** it: the bar goes back to the hint and the selo ("SÓ VISUALIZAÇÃO") without leaving the
-screen, and the footswitches still change preset. On the locked chain EXIT does nothing.
+until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back keeps the chain editable). EXIT
+on unlocked chain goes back one level; **at the top level** it only re-locks it: the bar goes back to the hint and the
+selo ("SÓ VISUALIZAÇÃO") without leaving the screen, and the footswitches still change preset. When the chain was
+opened over a mode tab (EFX, BPM / VOL), EXIT returns to that tab, which re-arms the lock on arrival. On the locked
+chain at the top level EXIT does nothing.
 
 | Mode | Signal |
 |---|---|

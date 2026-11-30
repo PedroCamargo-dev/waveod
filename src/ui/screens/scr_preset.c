@@ -1,7 +1,7 @@
 /*
- * 01 Preset (home, tab PRESET): the chain as blocks (with parallel lanes: the PRE blocks, lanes A and B
- * stacked between two dividers, the POST blocks), preset number, name, amp / cab and the bank's four
- * presets as dots, and the three quick knobs.
+ * 01 Preset (tab PRESET, over the chain, the home): the chain as blocks (with parallel lanes: the PRE
+ * blocks, lanes A and B stacked between two dividers, the POST blocks), preset number, name, amp / cab and
+ * the bank's four presets as dots, and the three quick knobs.
  *
  * Controls: MENU turns = previous / next preset, MENU press = chain tab, EFX = the chain, unlocked to edit (the
  * stomp and scene tabs share this; the mode changes in the top bar and the footswitch functions), knobs 1-3 =

@@ -8,7 +8,7 @@
  * bar (C1..C4: choose, copy, rename, revert); there switching blocks and turning parameters change the active
  * scene only (KNOBS NA CENA, GLOBAL › PRESETS).
  *
- * Controls: footswitches (ui/footswitch.c), the rest as on the home screen.
+ * Controls: footswitches (ui/footswitch.c), the rest as on the preset tab.
  * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = previous / next
  * preset.
  */
@@ -177,7 +177,7 @@ static void refresh(struct ui_ctx *ui)
     }
 }
 
-/* knobs, MENU and EFX behave as on the preset tab; EXIT stays (this is home in scene mode) */
+/* knobs, MENU and EFX behave as on the preset tab; EXIT goes to the chain (home), through ui_back */
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     if (ui_pressed(ev, BTN_CTRL)) {                 /* the footswitches and pedals */
