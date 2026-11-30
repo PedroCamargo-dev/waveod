@@ -10,7 +10,6 @@
  * right = next / previous preset, up / down = bank, tap it = the presets list; drag a quick knob = turn it, hold
  * it = what it turns (the assignments).
  */
-#include "ui/footswitch.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
