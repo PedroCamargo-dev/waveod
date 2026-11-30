@@ -24,7 +24,7 @@
   "fw.chain.tempo_volume": "Tempo & Lautstärke",
   "fw.chain.block_removed": "Block entfernt",
   "fw.chain.view_only": "NUR ANSICHT",
-  "fw.chain.view_hint": "SEGEL ODER EFX ZUM BEARBEITEN",
+  "fw.chain.view_hint": "SCHLOSS ODER EFX ZUM BEARBEITEN",
   "fw.edit.title_row": "EDIT · %s · ZEILE %d/%d",
   "fw.edit.title_page": "EDIT · %s · SEITE %d/%d",
   "fw.browse.captures": "Captures",
