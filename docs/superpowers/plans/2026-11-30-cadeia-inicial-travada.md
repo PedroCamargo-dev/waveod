@@ -104,7 +104,7 @@ git commit -m "i18n: cadeia travada, selo e dica; ícone de cadeado"
 
 - [ ] **Step 1: Ver o estado atual (vermelho)**
 
-Run: `mkdir -p out/shots && python3 tools/wvbuild.py host && build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 shot:10_boot`
+Run: `mkdir -p out/shots && python3 tools/wvbuild.py host && build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:10_boot`
 Expected: `out/shots/10_boot.png` mostra a home PRESET (número grande, nome do preset, 3 knobs). É o que esta task
 muda.
 
@@ -141,7 +141,7 @@ Em `ui_init()`, substituir a última linha (`/* the mode the pedal was left in *
 
 - [ ] **Step 5: Ver o boot na CHAIN (verde), e o footswitch ainda trocando preset**
 
-Run: `python3 tools/wvbuild.py host && build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 shot:20_boot_chains press:A wait:300 shot:21_next_preset`
+Run: `python3 tools/wvbuild.py host && build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:20_boot_chains press:B wait:300 shot:21_next_preset`
 Expected: `20_boot_chains.png` mostra a grade 2×6 com fios; `21_next_preset.png` mostra outro preset (a grade muda).
 
 - [ ] **Step 6: Commit**
@@ -165,7 +165,7 @@ git commit -m "ui: o pedal liga na cadeia (estado da trava no contexto)"
 
 - [ ] **Step 1: Ver o estado atual (vermelho)**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 shot:30_locked_bar`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:30_locked_bar`
 Expected: a chain aberta no boot ainda mostra a barra de edição (ON/OFF, modelo, EDIT), não o selo.
 
 - [ ] **Step 2: Os objetos da barra travada**
@@ -233,13 +233,13 @@ a uma chegada travada).
 
 - [ ] **Step 6: Ver a barra travada e o selo destravando (verde)**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 shot:40_locked tap:400,182 wait:300 shot:41_unlocked`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:40_locked tap:400,182 wait:300 shot:41_unlocked`
 Expected: `40_locked.png` mostra a dica à esquerda, o selo com cadeado à direita, os parâmetros em cinza;
 `41_unlocked.png` volta a mostrar ON/OFF · modelo · EDIT.
 
 Depois, a chegada travada com o tempo/volume aberto de antes (a barra nunca mostra TAP TEMPO travada):
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 tap:400,182 wait:200 tap:390,22 wait:300 shot:42_tempo press:EXIT wait:200 press:MENU wait:300 shot:43_locked_again`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 tap:400,182 wait:200 tap:390,22 wait:300 shot:42_tempo press:EXIT wait:200 press:MENU wait:300 shot:43_locked_again`
 Expected: `43_locked_again.png` mostra o selo e os parâmetros do bloco — não o TAP TEMPO (se o toque em 390,22 não
 pegar o BPM / VOL, a tela fica no bloco e a asserção continua valendo).
 
@@ -264,7 +264,7 @@ git commit -m "ui: a cadeia travada mostra o selo e o rodapé em leitura"
 
 - [ ] **Step 1: Ver o furo (vermelho)**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 tap:80,90 tap:80,90 wait:200 shot:50_edit_leak`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 tap:80,90 tap:80,90 wait:200 shot:50_edit_leak`
 Expected: com dois toques no bloco o simulador abre a tela EDIT — a trava ainda não segura nada.
 
 - [ ] **Step 2: Os guards nos gestos**
@@ -314,7 +314,7 @@ pode trancar o músico dentro da tela.
 
 - [ ] **Step 4: Ver que nada muda (verde)**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 shot:60_before tap:80,90 tap:80,90 turn:K1:4 turn:MENU:2 hold:MENU wait:300 shot:61_after_taps tap:400,182 wait:300 shot:62_selo`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:60_before tap:80,90 tap:80,90 turn:K1:4 turn:MENU:2 hold:MENU wait:300 shot:61_after_taps tap:400,182 wait:300 shot:62_selo`
 Expected: `61_after_taps.png` idêntico a `60_before.png` (mesma tela, mesmo preset, selo no lugar do EDIT);
 `62_selo.png` destravado (EDIT de volta).
 
@@ -351,12 +351,12 @@ topo) e nas funções customizáveis — não mexer nelas.
 
 - [ ] **Step 2: Ver o EFX da home abrindo o EDIT (verde)**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 press:EXIT wait:200 shot:70_home press:EFX wait:300 shot:71_efx_edit`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 press:EXIT wait:200 shot:70_home press:EFX wait:300 shot:71_efx_edit`
 Expected: `70_home.png` = home PRESET; `71_efx_edit.png` = a chain **sem** o selo (barra de edição).
 
 - [ ] **Step 3: Ver que o EFX na chain destravada continua ON/OFF**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:600 press:EFX wait:300 shot:72_chain press:EFX wait:300 shot:73_block_off`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 press:EFX wait:300 shot:72_chain press:EFX wait:300 shot:73_block_off`
 Expected: `73_block_off.png` mostra o bloco selecionado com OFF na barra (o ON/OFF não foi engolido).
 
 - [ ] **Step 4: Commit**
@@ -396,7 +396,7 @@ toque/arrasto/knobs inertes na travada — verificado com `waveod-sim` e `tools/
 
 - [ ] **Step 3: Os 5 idiomas sem clipping**
 
-Run: `for L in 0 1 2 3 4; do build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --lang $L --out out/shots wait:600 shot:80_lang$L; done`
+Run: `for L in 0 1 2 3 4; do build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --lang $L --out out/shots wait:3200 shot:80_lang$L; done`
 Expected: em cada um, o selo e a dica cabem (sem corte e sem sobreposição).
 
 - [ ] **Step 4: O catálogo e a suíte completa**
