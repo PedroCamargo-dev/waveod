@@ -35,7 +35,7 @@ green / amber / red, with a falling peak marker; the output meter is what leaves
 MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
 original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
 amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
-screens the row has ≡, the footswitch mode (framed on the chain), the preset (number, name; swipe it
+screens the row has ≡, the footswitch mode (framed on the home page), the preset (number, name; swipe it
 sideways = next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the
 chain screen, lit amber while they are shown; tap again = back to the block; from a mode tab the tap opens the chain
 already unlocked for it, see "05 Chain"), the scene (C1-C4, see Scenes: always on the
