@@ -621,9 +621,16 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
        of its tab. */
     enum screen_id home = ui_home();
     if (home == SCR_CHAIN) {
-        footswitch_set_mode(&ctx, settings->home_page == SETTINGS_HOME_CHAIN_STOMP ? FS_MODE_STOMP
-                            : settings->scene_mode ? FS_MODE_SCENE
-                            : globals->fs_group == FS_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
+        if (settings->home_page == SETTINGS_HOME_CHAIN_STOMP) {
+            /* the page's mode, applied for this boot only: it must not overwrite the saved mode (the next boot
+               of CADEIA still starts in the mode it was left in) */
+            ctx.stomp_mode = 1;
+            ctx.scene_mode = 0;
+            ctx.rig->scene_mode = 0;
+        } else {
+            footswitch_set_mode(&ctx, settings->scene_mode ? FS_MODE_SCENE
+                                : globals->fs_group == FS_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
+        }
         ctx.chain_locked = 1;
     }
     show(home);

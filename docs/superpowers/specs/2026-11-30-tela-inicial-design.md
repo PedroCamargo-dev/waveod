@@ -12,7 +12,7 @@ footswitch (preset e stomp), que é como o usuário quer tocar.
 
 | # | valor | tela | o que mostra | footswitches |
 |---|---|---|---|---|
-| 0 | CADEIA | `SCR_CHAIN` | grade + selo, **travada** | trocam preset (modo PRESET) |
+| 0 | CADEIA | `SCR_CHAIN` | grade + selo, **travada** | o modo salvo (preset ou stomp, como hoje) |
 | 1 | CADEIA · STOMP | `SCR_CHAIN` | a mesma grade + selo, **travada** | ligam/desligam blocos (modo STOMP) |
 | 2 | STOMP | `SCR_STOMP` | os cards dos footswitches | ligam/desligam blocos |
 | 3 | CENAS | `SCR_SCENE` | as 4 cenas | trocam de cena |

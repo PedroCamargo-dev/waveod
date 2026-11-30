@@ -361,8 +361,10 @@ static void change(struct ui_ctx *ui, int row, int d)
         }
         break;
     case R_HOME_PAGE:                       /* the home at once, the boot screen at the next power-up: no navigation */
-        st->home_page = (uint8_t)((st->home_page + SETTINGS_HOME_PAGES + d % SETTINGS_HOME_PAGES) % SETTINGS_HOME_PAGES);
-        settings_touch();
+        if (d) {
+            st->home_page = (uint8_t)((st->home_page + SETTINGS_HOME_PAGES + d % SETTINGS_HOME_PAGES) % SETTINGS_HOME_PAGES);
+            settings_touch();
+        }
         break;
     case R_CAB_ENGINE:                      /* A / B: the preset reloads on the other engine */
         if (d) {
