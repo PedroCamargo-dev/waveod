@@ -314,9 +314,10 @@ pode trancar o músico dentro da tela.
 
 - [ ] **Step 4: Ver que nada muda (verde)**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:60_before tap:80,90 tap:80,90 turn:K1:4 turn:MENU:2 hold:MENU wait:300 shot:61_after_taps tap:400,182 wait:300 shot:62_selo`
-Expected: `61_after_taps.png` idêntico a `60_before.png` (mesma tela, mesmo preset, selo no lugar do EDIT);
-`62_selo.png` destravado (EDIT de volta).
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 shot:60_before drag:70,72:200,150 wait:200 hold:MENU wait:200 turn:K1:4 wait:200 press:MENU wait:300 press:CTRL wait:300 shot:61_after_edits tap:80,90 wait:200 tap:80,90 wait:300 shot:62_tap_selects press:EXIT wait:300 shot:63_home tap:400,182 wait:300 shot:64_selo`
+Expected: `61_after_edits.png` igual a `60_before.png` a menos dos medidores da barra do topo (as 5 ações que editam
+não fazem nada); `62_tap_selects.png` ainda na chain, com o anel de seleção e o selo — nunca o EDIT; `63_home.png` na
+home (o EXIT continua saindo); `64_selo.png` destravado (EDIT de volta).
 
 - [ ] **Step 5: Commit**
 
