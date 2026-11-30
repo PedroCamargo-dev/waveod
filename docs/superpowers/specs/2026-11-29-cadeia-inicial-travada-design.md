@@ -1,6 +1,6 @@
 # A cadeia no boot, travada (só visualização)
 
-Data: 2026-11-29 · Estado: aprovado (2026-11-30) · Superfície: pedaleira (`src/ui`)
+Data: 2026-11-29 · Estado: implementado (2026-11-30) · Superfície: pedaleira (`src/ui`)
 
 ## Intenção
 
@@ -83,7 +83,7 @@ iguais divergem no primeiro ajuste.
 - `input()`: girar o MENU (`step`) continua; knobs, MENU press, MENU hold e CTRL inertes; EFX destrava; EXIT
   segue global.
 - `refresh_bar`: ramo travado — esconde FX / JT / modos / EDIT e desenha a faixa: à esquerda o modo de
-  roteamento por extenso, à direita o selo (ícone de cadeado + "SÓ VISUALIZAÇÃO") com a dica "TOQUE OU EFX
+  roteamento por extenso, à direita o selo (ícone de cadeado + "SÓ VISUALIZAÇÃO") com a dica "TOQUE NO SELO OU EFX
   PARA EDITAR" em `C_DIM`; borda `C_WIRE`, `bar_line` em `C_LINE` (sem acento). Toque no selo = destravar.
 - Rodapé: os 3 `param_cell` seguem mostrando o bloco selecionado, só leitura.
 - Comentário de cabeçalho da tela atualizado (o contrato do arquivo).

@@ -77,8 +77,8 @@ static struct {
 | `ui_changed()` | o rig mudou: recalcula estado derivado e redesenha |
 | `ui_toast(texto)` | mensagem curta no rodapé |
 
-Regra do design: **navegar não muda o modo dos footswitches**; só escolher um modo (aba, EFX na aba de modo,
-footswitch, MIDI) muda.
+Regra do design: **navegar não muda o modo dos footswitches**; só escolher um modo (aba, o seletor de modo da
+barra do topo, os footswitches, MIDI) muda.
 
 ---
 
