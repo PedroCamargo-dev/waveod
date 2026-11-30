@@ -856,6 +856,7 @@ static void create_bar(lv_obj_t *root)
     lv_label_set_text(s.view_hint, T(MSG_CHAIN_VIEW_HINT));
     lv_obj_align(s.view_hint, LV_ALIGN_LEFT_MID, UI_PAD, 0);
     s.view_chip = outlined(s.view, UI_W - UI_PAD - 148, (h - CHIP_H) / 2, 148, CHIP_H, 4);
+    lv_obj_set_ext_click_area(s.view_chip, 5);          /* the strip's whole height: ≈158 × 42 */
     s.view_icon = theme_icon(s.view_chip, &icon_lock, C_LABEL);
     lv_obj_align(s.view_icon, LV_ALIGN_LEFT_MID, 10, 0);
     s.view_text = theme_label(s.view_chip, &font_tag_12, C_LABEL, 1);
@@ -1046,14 +1047,13 @@ static void refresh_bar(struct ui_ctx *ui)
     char msg[96], name[32], lane[24];
     uint32_t color = C_LABEL, bg = C_BG;
     int slot = selected_slot(ui), tempo = sel.kind == SEL_TEMPO, joint = sel.kind != SEL_CELL && !tempo, icon = 0;
-    int dragging = 0;
     if (ui->chain_locked) {                     /* read-only: the selo and the way in, nothing to press */
         show(s.view, 1);
         show(s.fx, 0); show(s.jt, 0); show(s.tempo, 0); show(s.message, 0); show(s.drag_bar, 0);
         theme_set_bg(s.bar_line, C_LINE);
         return;
     }
-    dragging = drag_message(ui, msg, sizeof msg, &color, &bg, &icon);
+    int dragging = drag_message(ui, msg, sizeof msg, &color, &bg, &icon);
     show(s.view, 0);
     int line = !dragging && !joint && !tempo && slot < 0;
     show(s.drag_bar, dragging);
@@ -1146,19 +1146,19 @@ static void refresh_params(struct ui_ctx *ui)
         }
         if (sel.kind == SEL_TEMPO) {
             const struct rig *r = ui->rig;
-            int bpm = rig_tempo(r);
+            int bpm = rig_tempo(r), locked = ui->chain_locked;
             char v[8];
             lv_snprintf(v, sizeof v, "%d", i ? r->preset.volume : bpm);
             param_cell_set(c, i ? "VOLUME" : "BPM", "", v, i ? r->preset.volume / 100.0f : (bpm - 40) / 260.0f,
-                           C_LABEL, C_TEXT, C_ACCENT);
+                           C_LABEL, locked ? C_LABEL : C_TEXT, locked ? C_BORDER_OFF : C_ACCENT);
             continue;
         }
         if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE) {
-            int j = joint_param(i);
+            int j = joint_param(i), locked = ui->chain_locked;
             char v[8];
             lv_snprintf(v, sizeof v, "%d", route(ui)->joint[j]);
             param_cell_set(c, T(joint_labels[sel.kind == SEL_MERGE][i]), "", v, route(ui)->joint[j] / 100.0f, C_LABEL,
-                           C_TEXT, C_ACCENT);
+                           locked ? C_LABEL : C_TEXT, locked ? C_BORDER_OFF : C_ACCENT);
             continue;
         }
         struct rig_param p;
