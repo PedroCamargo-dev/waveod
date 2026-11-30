@@ -111,6 +111,7 @@ static struct {
     lv_obj_t *model_lane, *edit, *jt, *jt_name, *modes[ROUTE_MODES], *mode_text[ROUTE_MODES];
     lv_obj_t *message, *drag_bar, *drag_icon, *drag_text;
     lv_obj_t *tempo;
+    lv_obj_t *view, *view_hint, *view_icon, *view_text, *view_chip;
     /* parameters */
     struct param_cell params[3];
     lv_obj_t *prev, *next, *prev_icon, *next_icon, *page_text;
@@ -712,6 +713,29 @@ static void create_graph(lv_obj_t *root)
     lv_obj_add_flag(s.fly, LV_OBJ_FLAG_HIDDEN);
 }
 
+/* the selo of the locked (view-only) bar: back to editing */
+static void on_unlock(struct ui_ctx *ui, const struct gesture *g)
+{
+    (void)g;
+    ui->chain_locked = 0;
+    ui->rev++;
+}
+
+/* the selo under the finger */
+static void chip_press(lv_event_t *e)
+{
+    lv_obj_t *o = lv_event_get_target(e);
+    theme_set_border(o, C_LABEL);
+    theme_set_bg(o, 0x161514);
+}
+
+static void chip_release(lv_event_t *e)
+{
+    lv_obj_t *o = lv_event_get_target(e);
+    theme_set_border(o, C_WIRE);
+    theme_set_bg(o, C_BG);
+}
+
 static void create_bar(lv_obj_t *root)
 {
     s.bar_line = theme_box(root, 0, BAR_Y, UI_W, 2, C_LINE);
@@ -792,6 +816,20 @@ static void create_bar(lv_obj_t *root)
     s.drag_text = theme_label(s.drag_bar, &font_tag_12, C_CLIP, 1);
     lv_obj_set_width(s.drag_text, UI_W - 2 * 12 - 23);
     lv_label_set_long_mode(s.drag_text, LV_LABEL_LONG_DOT);
+
+    s.view = theme_box(root, 0, y, UI_W, h, C_BG);
+    s.view_hint = theme_label(s.view, &font_tag_12, C_DIM, 1);
+    lv_label_set_text(s.view_hint, T(MSG_CHAIN_VIEW_HINT));
+    lv_obj_align(s.view_hint, LV_ALIGN_LEFT_MID, UI_PAD, 0);
+    s.view_chip = outlined(s.view, UI_W - UI_PAD - 132, (h - CHIP_H) / 2, 132, CHIP_H, 4);
+    s.view_icon = theme_icon(s.view_chip, &icon_lock, C_LABEL);
+    lv_obj_align(s.view_icon, LV_ALIGN_LEFT_MID, 10, 0);
+    s.view_text = theme_label(s.view_chip, &font_tag_12, C_LABEL, 1);
+    lv_label_set_text(s.view_text, T(MSG_CHAIN_VIEW_ONLY));
+    lv_obj_align(s.view_text, LV_ALIGN_LEFT_MID, 30, 0);
+    gesture_bind(s.view_chip, on_unlock, 0);
+    lv_obj_add_event_cb(s.view_chip, chip_press, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(s.view_chip, chip_release, LV_EVENT_RELEASED, NULL);
 }
 
 static void create_params(lv_obj_t *root)
@@ -975,6 +1013,13 @@ static void refresh_bar(struct ui_ctx *ui)
     uint32_t color = C_LABEL, bg = C_BG;
     int slot = selected_slot(ui), tempo = sel.kind == SEL_TEMPO, joint = sel.kind != SEL_CELL && !tempo, icon = 0;
     int dragging = drag_message(ui, msg, sizeof msg, &color, &bg, &icon);
+    if (ui->chain_locked) {                     /* read-only: the selo and the way in, nothing to press */
+        show(s.view, 1);
+        show(s.fx, 0); show(s.jt, 0); show(s.tempo, 0); show(s.message, 0); show(s.drag_bar, 0);
+        theme_set_bg(s.bar_line, C_LINE);
+        return;
+    }
+    show(s.view, 0);
     int line = !dragging && !joint && !tempo && slot < 0;
     show(s.drag_bar, dragging);
     show(s.message, line);
@@ -1089,8 +1134,9 @@ static void refresh_params(struct ui_ctx *ui)
         }
         ui_param_label(&p, label, sizeof label);
         int scene = rig_scene_param(ui->rig, slot, k);      /* its value is the active scene's */
-        param_cell_set(c, label, scene ? T(MSG_CHAIN_SCENE) : "", p.text, ui_param_frac(&p), C_LABEL, C_TEXT,
-                       slot_color(ui, slot));
+        int locked = ui->chain_locked;
+        param_cell_set(c, label, scene ? T(MSG_CHAIN_SCENE) : "", p.text, ui_param_frac(&p),
+                       C_LABEL, locked ? C_LABEL : C_TEXT, locked ? C_BORDER_OFF : slot_color(ui, slot));
         if (scene)
             theme_set_color(c->source, C_ACCENT);
     }
@@ -1141,15 +1187,21 @@ static void enter(struct ui_ctx *ui)
 static void refresh(struct ui_ctx *ui)
 {
     if (ui->tempo_request) {                        /* BPM / VOL in the top bar: open, or (again) close */
-        int show_it = ui->tempo_request == 2 || sel.kind != SEL_TEMPO;
-        ui->tempo_request = 0;
-        if (show_it) {
-            sel.kind = SEL_TEMPO;
-            sel.page = 0;
+        if (ui->chain_locked) {                     /* read-only: the request is dropped */
+            ui->tempo_request = 0;
         } else {
-            tempo_close(ui);
+            int show_it = ui->tempo_request == 2 || sel.kind != SEL_TEMPO;
+            ui->tempo_request = 0;
+            if (show_it) {
+                sel.kind = SEL_TEMPO;
+                sel.page = 0;
+            } else {
+                tempo_close(ui);
+            }
         }
     }
+    if (ui->chain_locked && sel.kind == SEL_TEMPO)  /* tempo / volume cannot outlive a locked arrival */
+        tempo_close(ui);
     top_bar_tabs(SCR_CHAIN);
     sync_selection(ui);
     top_bar_tempo(sel.kind == SEL_TEMPO);
