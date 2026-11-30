@@ -306,8 +306,10 @@ static void show(enum screen_id id)
     top_bar_close();                                /* the mode chooser belongs to the screen it was opened on */
     ctx.current = id;
     ctx.learned = 0;                                /* learning belongs to the screen that started it */
-    if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE)       /* the footswitches follow the tab */
+    if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE) {       /* the footswitches follow the tab */
         footswitch_set_mode(&ctx, id == SCR_SCENE ? FS_MODE_SCENE : id == SCR_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
+        ctx.chain_locked = 1;
+    }
     if (screens[id]->enter)
         screens[id]->enter(&ctx);
     screens[id]->refresh(&ctx);
@@ -601,8 +603,11 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     expression_init(&pedals);
     expression_apply(&pedals, rig);
     ui_changed();
-    /* the mode the pedal was left in */
-    show(settings->scene_mode ? SCR_SCENE : globals->fs_group == FS_STOMP ? SCR_STOMP : SCR_PRESET);
+    /* the pedal starts on the chain, read-only (scr_chain.c); the footswitches keep the mode it was left in */
+    footswitch_set_mode(&ctx, settings->scene_mode ? FS_MODE_SCENE
+                        : globals->fs_group == FS_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
+    ctx.chain_locked = 1;
+    show(SCR_CHAIN);
     boot_start();
 }
 

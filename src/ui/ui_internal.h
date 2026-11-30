@@ -42,6 +42,7 @@ struct ui_ctx {
     int depth;
     int stomp_mode;                 /* footswitches toggle blocks instead of selecting presets */
     int scene_mode;                 /* footswitches A-D recall scenes (stomp_mode is 0 then) */
+    uint8_t chain_locked;           /* CHAIN opens read-only: the selo or EFX unlocks it (scr_chain.c) */
 
     int sel;                        /* selected chain position (chain and edit screens), count = "+" */
     int edit_row;                   /* edit screen: active row of three parameters */
