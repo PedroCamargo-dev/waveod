@@ -177,7 +177,7 @@ static void refresh(struct ui_ctx *ui)
     }
 }
 
-/* knobs, MENU and EFX behave as on the preset tab; EXIT goes to the chain (home), through ui_back */
+/* knobs, MENU and EFX behave as on the preset tab; EXIT goes home, through ui_back */
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     if (ui_pressed(ev, BTN_CTRL)) {                 /* the footswitches and pedals */

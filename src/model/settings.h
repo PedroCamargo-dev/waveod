@@ -22,7 +22,15 @@ struct settings {
                                                pattern, chosen in the globals shared with the original) */
     uint8_t language;                       /* the screens' language: ui/i18n.h enum i18n_lang (0 = English) */
     uint8_t ctl_list;                       /* CONTROLES opens as the list of keys (else the cards) */
+    uint8_t home_page;                      /* the page the pedal boots on and the home of EXIT (SETTINGS_HOME_*) */
 };
+
+#define SETTINGS_HOME_CHAIN 0           /* the chain, footswitches in preset mode (the default) */
+#define SETTINGS_HOME_CHAIN_STOMP 1     /* the chain, footswitches in stomp mode */
+#define SETTINGS_HOME_STOMP 2
+#define SETTINGS_HOME_SCENES 3
+#define SETTINGS_HOME_PRESET 4
+#define SETTINGS_HOME_PAGES 5
 
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5

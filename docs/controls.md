@@ -11,16 +11,19 @@ The navigation follows the "Fluxo de Uso" design (claude.ai/design, same project
    is full (0.5 s) the block switches on / off. Lifting the finger earlier cancels.
 3. **On the chain, hold = drag.** On / off is the ON / OFF switch next to the name there.
 4. **The knobs follow the screen.**
-5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the **CHAIN**: going back or home
-   never changes what the footswitches do. A mode tab (PRESET, STOMP or CENAS) is reached by the mode button in the
-   top bar, which shows the chosen tab; EXIT from it returns to the chain, locked. EXIT on the chain goes back one
-   level: **at the top level** it puts the chain back in view only, re-locked, and when the chain was opened over a
-   tab it returns to that tab (arriving locked; see "05 Chain").
+5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the page chosen in **GLOBAL ›
+   TELA › TELA INICIAL** — the CHAIN by default, or CHAIN · STOMP, STOMP, SCENES, PRESET (the same page the pedal
+   boots on). A mode tab (PRESET, STOMP or CENAS) is reached by the mode button in the top bar, which shows the
+   chosen tab; EXIT from it with nothing behind goes to the home. EXIT on the chain goes back one level: **at the
+   top level**, if the home is a chain it puts it back in view only, re-locked, without navigating; if the home is
+   another page it goes there; and when the chain was opened over a tab by EFX it returns to that tab (arriving
+   locked; see "05 Chain").
 6. **≡ and the mode on top.** ≡ opens MENU (CHAIN, TUNER, PRESETS, CONTROLES, LOOPER, DRUMS, GLOBAL EQ, GLOBAL);
    the mode button (its icon: PRESET house, STOMP, CENAS) opens a chooser of the three footswitch modes, and choosing
-   one shows its tab. CHAIN is the home and always sits at the top level; the TUNER is usually opened on top (from
-   the settings screen or the A+B pair), so its EXIT goes back where it came from — only the MENU entry reaches it as
-   a tab, and from there EXIT goes to the chain. MENU is left when a place is chosen.
+   one shows its tab. CHAIN sits at the top level (from MENU, and as the home unless another page was chosen); the
+   TUNER is usually opened on top (from the settings screen or the A+B pair), so its EXIT goes back where it came
+   from — only the MENU entry reaches it as a tab, and from there EXIT goes home (the chain, or the chosen page).
+   MENU is left when a place is chosen.
 7. **Swipe the preset name** to change presets; **tap it** for the list of presets (PRESETS, below).
 
 Main flow: PRESET → tap a block → EDIT → tap the model name → SELECIONAR EFEITO (tap a model: it is loaded and heard at
@@ -32,7 +35,7 @@ green / amber / red, with a falling peak marker; the output meter is what leaves
 MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
 original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
 amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
-screens the row has ≡, the footswitch mode (framed on the chain, the home), the preset (number, name; swipe it
+screens the row has ≡, the footswitch mode (framed on the chain), the preset (number, name; swipe it
 sideways = next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the
 chain screen, lit amber while they are shown; tap again = back to the block; from a mode tab the tap opens the chain
 already unlocked for it, see "05 Chain"), the scene (C1-C4, see Scenes: always on the
@@ -51,8 +54,8 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
 | GLOBAL | Settings (see below) |
-| EXIT | One level back; on TUNER: back where it came from (from MENU, the chain — home); on CHAIN: one level back, or at the top level back to SÓ VISUALIZAÇÃO (see "05 Chain") |
-| Hold EXIT | Home: the chain |
+| EXIT | One level back; on TUNER: back where it came from (from MENU, the home page); on CHAIN: one level back, or at the top level back to SÓ VISUALIZAÇÃO or the home page (see "05 Chain") |
+| Hold EXIT | Home: the chosen page — the chain by default (GLOBAL › TELA › TELA INICIAL) |
 | EXP pedals | Their links in the preset (EXP 1A / 1B / 2, see "Pedals" below); pressing EXP 1 past its toe switch presses the toe key (factory: flips A / B) |
 | EXP button | The links of EXP 1 (its current group); on the edit screen: what controls the parameter turned last (see "DE ONDE") |
 | Hold EXIT at power-up | Safe mode: the power-up preset is not loaded (an empty chain named MODO SEGURO in its place) |
@@ -65,8 +68,9 @@ press (run when the footswitch is released), on a long press, or while it is dow
 several links; pairs run when released. Bank and preset steps repeat while held. A key the preset has no links on
 (in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The footswitch
 mode is the one it was left in, however it was chosen (a tab, the top bar's mode chooser, the footswitch functions,
-MIDI; preset / stomp: the global settings; scene mode: waveod's settings). At power-up the pedal boots on the CHAIN
-tab, locked (see "05 Chain"), with that mode still in effect.
+MIDI; preset / stomp: the global settings; scene mode: waveod's settings). At power-up the pedal boots on the page
+chosen in GLOBAL › TELA › TELA INICIAL — the CHAIN by default, arriving locked (see "05 Chain"), with CADEIA · STOMP
+booted locked too but with the footswitches already toggling blocks; otherwise the mode is the one it was left in.
 
 | Link | Action |
 |---|---|
@@ -455,28 +459,30 @@ footswitch mode: 0 preset, 1 stomp, 2 scenes, 3-127 the next one (CC 29 is the o
 stomp). Scenes exist only in waveod's preset format: the stock editor and the
 stock firmware do not see them.
 
-## 05 Chain (tab CHAIN, home)
+## 05 Chain (tab CHAIN, the default home)
 After the design's "Fluxo de uso 4,3" v2": the 12 places of the chain are always on screen, a grid of 2 rows × 6
 slots (empty ones show "+"), each block with its category's icon, the routing drawn as wires from IN to OUT.
 Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, EDIT) or, for the
 routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at the
 bottom three parameters of the selection, with ‹ › for the other pages.
 
-**Locked (view only).** The chain arrives locked: at power-up and every time a mode tab (PRESET, STOMP or CENAS) is
-reached, which re-arms the lock. While locked the bar shows, on the left, the hint "TOQUE NO CADEADO OU EFX PARA
-EDITAR" and, where EDIT sits, the selo (a lock icon and "SÓ VISUALIZAÇÃO"), lit while the finger is on it. It still
-serves to check: a MENU turn or a tap selects a block and the three parameters below show it read-only (dimmed,
-without the category's colour).
+**Locked (view only).** The chain arrives locked: at power-up when the initial page is a chain, and every time a
+mode tab (PRESET, STOMP or CENAS) is reached, which re-arms the lock. While locked the bar shows, on the left, the
+hint "TOQUE NO CADEADO OU EFX PARA EDITAR" and, where EDIT sits, the selo (a lock icon and "SÓ VISUALIZAÇÃO"), lit
+while the finger is on it. It still serves to check: a MENU turn or a tap selects a block and the three parameters
+below show it read-only (dimmed, without the category's colour).
 Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing,
 and MENU press opens neither the block nor the models. BPM / VOL in the top bar does nothing while locked (an open
 tempo and volume close); a tap on it **from a mode tab**, however, is a request to edit the tempo, so the chain
 arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX unlocks the chain, which then
 behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already unlocked, and an unlock lasts
 until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back keeps the chain editable). EXIT
-on unlocked chain goes back one level; **at the top level** it only re-locks it: the bar goes back to the hint and the
-selo ("SÓ VISUALIZAÇÃO") without leaving the screen, and the footswitches still change preset. When the chain was
-opened over a mode tab (EFX, BPM / VOL), EXIT returns to that tab, which re-arms the lock on arrival. On the locked
-chain at the top level EXIT does nothing.
+on unlocked chain goes back one level; **at the top level** it re-locks it if the home is a chain: the bar goes back
+to the hint and the selo ("SÓ VISUALIZAÇÃO") without leaving the screen, and the footswitches still change preset;
+if the home is another page it goes there. When the chain was opened over a mode tab by EFX, EXIT returns to that
+tab, which re-arms the lock on arrival. BPM / VOL tapped on a tab opens the chain **at the top level** instead (the
+tab is not kept behind it), so EXIT there re-locks it (home chain) or goes to the chosen page. On the locked chain at
+the top level EXIT does nothing (home chain) or goes to the chosen page.
 
 | Mode | Signal |
 |---|---|
@@ -588,7 +594,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | MIDI | ENTRADA: SÓ TRS / SÓ USB / TRS E USB (where program and control changes are taken from); CANAL DO TRS / DO USB: OMNI / 1..16; FONTE DO TEMPO: INTERNO (taps, knobs) / CLOCK DO TRS / CLOCK DO USB / CLOCK EXTERNO (only the MIDI clock) / INTERNO E CLOCK; ENVIAR CLOCK: DESLIGADO / TRS / USB / TRS E USB (MIDI clock at the running tempo) |
 | PRESETS | TEMPO GLOBAL: DESLIGADO / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); RASTRO NA TROCA: DESLIGADO / ATÉ 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS NA CENA: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked UM VALOR POR CENA), see Scenes; MOTOR CAB / IR: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md) |
 | CONTROLES | LIGAÇÕES: opens CONTROLES on the global table (see "Global controls" above) |
-| TELA | BRILHO 10..100 %; MARCA DE TOQUE: marker and coordinates under the finger |
+| TELA | BRILHO 10..100 %; MARCA DE TOQUE: marker and coordinates under the finger; TELA INICIAL: CADEIA / CADEIA · STOMP / STOMP / CENAS / PRESET — the page the pedal boots on and where EXIT, hold EXIT and the MIDI home command go (a chain page boots locked; CADEIA · STOMP boots with the footswitches toggling blocks) |
 | LATÊNCIA | TESTE: opens the latency test, with the last result |
 | SISTEMA | DIAGNÓSTICO: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTEÇÃO: a knob picks FALHA / TRAVAR / TRAVAR SEM IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSÃO: git revision of the build |
 
