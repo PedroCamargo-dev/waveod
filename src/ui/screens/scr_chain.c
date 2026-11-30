@@ -12,6 +12,11 @@
  * merge and the IN / OUT pills, the three modes, or (BPM / VOL in the top bar) tempo and volume with TAP TEMPO;
  * at the bottom three parameters of the selection.
  *
+ * Locked (view only), as the chain always arrives (power-up and every mode tab): the bar drops FX / JT / the modes
+ * and EDIT and shows, on the left, the hint "TOQUE NO CADEADO OU EFX PARA EDITAR" and, where EDIT sits, the selo
+ * (lock icon + "SÓ VISUALIZAÇÃO"). A tap or a MENU turn only selects (read-only, parameters dimmed, no block
+ * opens); a tap on the selo or EFX unlocks the chain, which then behaves as below.
+ *
  *   - Tap a block = select it, tap it again = edit; tap an empty slot (+) = choose the effect for it.
  *   - Hold or drag a block = move it: onto an empty slot it goes there, onto a block the two swap; the bar
  *     below the grid becomes a bin (dropping there deletes the block), anywhere else cancels.

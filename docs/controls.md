@@ -410,8 +410,8 @@ the key's name, or its first block ("+N" when it has more links), or the paramet
 function; lit (in the key's colour) while its state is on. Factory presets keep BANK -/+ as previous / next bank.
 Tap a card = what the footswitch does (as stepping on it), hold it = its block's edit screen (no block: the key's links,
 CONTROLES). EFX opens the chain ready to edit (the mode is chosen by the top bar's mode button or the footswitch
-functions), MENU press opens the CHAIN tab, CTRL the footswitches and pedals (CONTROLES); the knobs work as on the
-home screen.
+functions), MENU press opens the CHAIN tab (locked, as it always arrives), CTRL the footswitches and pedals
+(CONTROLES); the knobs work as on the home screen.
 
 ## Scenes (tab CENAS, waveod's)
 
@@ -456,10 +456,11 @@ Below the grid a bar with the selected block (ON / OFF, category and model with 
 routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at the
 bottom three parameters of the selection, with ‹ › for the other pages.
 
-**Locked (view only).** The chain arrives locked: at power-up and every time the home tab is reached, which re-arms
-the lock. While locked the bar shows, on the left, the hint "TOQUE NO SELO OU EFX PARA EDITAR" and, where EDIT sits,
-the selo (a lock icon and "SÓ VISUALIZAÇÃO"), lit while the finger is on it. It still serves to check: a MENU turn or
-a tap selects a block and the three parameters below show it read-only (dimmed, without the category's colour).
+**Locked (view only).** The chain arrives locked: at power-up and every time a mode tab (PRESET, STOMP or CENAS) is
+reached, which re-arms the lock. While locked the bar shows, on the left, the hint "TOQUE NO CADEADO OU EFX PARA
+EDITAR" and, where EDIT sits, the selo (a lock icon and "SÓ VISUALIZAÇÃO"), lit while the finger is on it. It still
+serves to check: a MENU turn or a tap selects a block and the three parameters below show it read-only (dimmed,
+without the category's colour).
 Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing,
 and MENU press opens neither the block nor the models. BPM / VOL in the top bar does nothing while locked (an open
 tempo and volume close). A tap on the selo or EFX unlocks the chain, which then behaves as described below; EFX on
@@ -649,7 +650,8 @@ works the same without it.
 | 01 Preset, quick knobs | Drag sideways or up / down | Turn the knob (200 px = whole range, right / up = more) |
 | 02 Stomp, cards | Tap | Edit the block |
 | | Hold | Block on / off |
-| 05 Chain, locked | Tap a block, the selo | Select (read-only); the selo unlocks the chain |
+| 05 Chain, locked | Tap a block | Select (read-only) |
+| | Tap the selo | Unlock the chain |
 | 05 Chain, slots | Tap a block | Select; tap the selected block again = edit |
 | | Tap an empty slot | Choose its effect |
 | | Hold or drag a block, drop | Move (onto a block: swap); on the bar below the grid = delete; elsewhere = cancel |
