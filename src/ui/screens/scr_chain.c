@@ -722,12 +722,19 @@ static void on_unlock(struct ui_ctx *ui, const struct gesture *g)
     ui->rev++;
 }
 
-/* the selo under the finger */
-static void chip_press(lv_event_t *e)
+/* the selo under the finger: PRESSING + hit test, since PRESS_LOCK keeps the object as
+   act_obj and LV_EVENT_PRESS_LOST never arrives when the finger leaves the chip */
+static void chip_pressing(lv_event_t *e)
 {
-    lv_obj_t *o = lv_event_get_target(e);
-    theme_set_border(o, C_LABEL);
-    theme_set_bg(o, 0x161514);
+    lv_obj_t *chip = lv_event_get_target(e);
+    lv_point_t p;
+    lv_indev_t *indev = lv_indev_active();
+    if (!indev)
+        return;
+    lv_indev_get_point(indev, &p);
+    int inside = lv_obj_hit_test(chip, &p);   /* lv_area_is_point_on is not public in this LVGL */
+    theme_set_border(chip, inside ? C_LABEL : C_WIRE);
+    theme_set_bg(chip, inside ? 0x161514 : C_BG);
 }
 
 static void chip_release(lv_event_t *e)
@@ -822,16 +829,15 @@ static void create_bar(lv_obj_t *root)
     s.view_hint = theme_label(s.view, &font_tag_12, C_DIM, 1);
     lv_label_set_text(s.view_hint, T(MSG_CHAIN_VIEW_HINT));
     lv_obj_align(s.view_hint, LV_ALIGN_LEFT_MID, UI_PAD, 0);
-    s.view_chip = outlined(s.view, UI_W - UI_PAD - 132, (h - CHIP_H) / 2, 132, CHIP_H, 4);
+    s.view_chip = outlined(s.view, UI_W - UI_PAD - 148, (h - CHIP_H) / 2, 148, CHIP_H, 4);
     s.view_icon = theme_icon(s.view_chip, &icon_lock, C_LABEL);
     lv_obj_align(s.view_icon, LV_ALIGN_LEFT_MID, 10, 0);
     s.view_text = theme_label(s.view_chip, &font_tag_12, C_LABEL, 1);
     lv_label_set_text(s.view_text, T(MSG_CHAIN_VIEW_ONLY));
     lv_obj_align(s.view_text, LV_ALIGN_LEFT_MID, 30, 0);
     gesture_bind(s.view_chip, on_unlock, 0);
-    lv_obj_add_event_cb(s.view_chip, chip_press, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(s.view_chip, chip_pressing, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(s.view_chip, chip_release, LV_EVENT_RELEASED, NULL);
-    lv_obj_add_event_cb(s.view_chip, chip_release, LV_EVENT_PRESS_LOST, NULL);
 }
 
 static void create_params(lv_obj_t *root)
@@ -1014,13 +1020,14 @@ static void refresh_bar(struct ui_ctx *ui)
     char msg[96], name[32], lane[24];
     uint32_t color = C_LABEL, bg = C_BG;
     int slot = selected_slot(ui), tempo = sel.kind == SEL_TEMPO, joint = sel.kind != SEL_CELL && !tempo, icon = 0;
-    int dragging = drag_message(ui, msg, sizeof msg, &color, &bg, &icon);
+    int dragging = 0;
     if (ui->chain_locked) {                     /* read-only: the selo and the way in, nothing to press */
         show(s.view, 1);
         show(s.fx, 0); show(s.jt, 0); show(s.tempo, 0); show(s.message, 0); show(s.drag_bar, 0);
         theme_set_bg(s.bar_line, C_LINE);
         return;
     }
+    dragging = drag_message(ui, msg, sizeof msg, &color, &bg, &icon);
     show(s.view, 0);
     int line = !dragging && !joint && !tempo && slot < 0;
     show(s.drag_bar, dragging);
