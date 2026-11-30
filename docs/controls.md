@@ -57,9 +57,10 @@ Every preset has a table of links: for each footswitch mode (preset, stomp, scen
 BANK+, the pairs A+B, B+C, C+D, BANK- + BANK+, and in preset mode the active preset's key again) what happens on a
 press (run when the footswitch is released), on a long press, or while it is down (momentary). A key can have
 several links; pairs run when released. Bank and preset steps repeat while held. A key the preset has no links on
-(in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The pedal
-starts in the mode it was left in, however it was chosen (tab, EFX, the pair, MIDI; preset / stomp: the global
-settings; scene mode: waveod's settings).
+(in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The footswitch
+mode is the one it was left in, however it was chosen (a tab, the top bar's mode chooser, the footswitch functions,
+MIDI; preset / stomp: the global settings; scene mode: waveod's settings). At power-up the pedal boots on the CHAIN
+tab, locked (see "05 Chain"), with that mode still in effect.
 
 | Link | Action |
 |---|---|
@@ -397,7 +398,7 @@ the bank's four presets as dots ("EDITADO" when the preset has unsaved changes),
 |---|---|
 | MENU turn | Previous / next preset |
 | MENU press | CHAIN tab |
-| EFX | The next footswitch mode: PRESET → STOMP → CENAS → PRESET (its tab) |
+| EFX | The chain, ready to edit (see "05 Chain") |
 | Knobs 1-3 | Quick knobs: what the preset assigns (a block's parameter, the preset BPM or volume) |
 | CTRL | CONTROLES: footswitches, pedals, MIDI and quick knobs (as on the STOMP and CENAS tabs) |
 
@@ -408,8 +409,9 @@ bottom, BANK − and BANK + above C and D, the preset's number and name in the c
 the key's name, or its first block ("+N" when it has more links), or the parameter it moves, or its scene or
 function; lit (in the key's colour) while its state is on. Factory presets keep BANK -/+ as previous / next bank.
 Tap a card = what the footswitch does (as stepping on it), hold it = its block's edit screen (no block: the key's links,
-CONTROLES). EFX goes to the next mode (CENAS), MENU press
-opens the CHAIN tab, CTRL the footswitches and pedals (CONTROLES); the knobs work as on the home screen.
+CONTROLES). EFX opens the chain ready to edit (the mode is chosen by the top bar's mode button or the footswitch
+functions), MENU press opens the CHAIN tab, CTRL the footswitches and pedals (CONTROLES); the knobs work as on the
+home screen.
 
 ## Scenes (tab CENAS, waveod's)
 
@@ -440,7 +442,7 @@ four equal to its blocks.
   (its colour when on in that scene); the active one lit. BANK − / + above C and D show the previous / next preset.
   The corner shows the preset and the active scene.
 - **Touch:** tap a scene = recall it, hold it = edit it (the CHAIN tab in that scene); tap BANK − / + = previous /
-  next preset. The knobs, MENU and CTRL work as on the PRESET tab; EFX goes to the next mode (PRESET).
+  next preset. The knobs, MENU and CTRL work as on the PRESET tab; EFX opens the chain ready to edit.
 
 MIDI CC 30 recalls a scene (values 0-3; unless the preset links CC 30, see MIDI in the links). MIDI CC 31 picks the
 footswitch mode: 0 preset, 1 stomp, 2 scenes, 3-127 the next one (CC 29 is the original's: below 64 preset, from 64
@@ -453,6 +455,16 @@ slots (empty ones show "+"), each block with its category's icon, the routing dr
 Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, EDIT) or, for the
 routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at the
 bottom three parameters of the selection, with ‹ › for the other pages.
+
+**Locked (view only).** The chain arrives locked: at power-up and every time the home tab is reached, which re-arms
+the lock. While locked the bar shows, on the left, the hint "TOQUE NO SELO OU EFX PARA EDITAR" and, where EDIT sits,
+the selo (a lock icon and "SÓ VISUALIZAÇÃO"), lit while the finger is on it. It still serves to check: a MENU turn or
+a tap selects a block and the three parameters below show it read-only (dimmed, without the category's colour).
+Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing,
+and MENU press opens neither the block nor the models. BPM / VOL in the top bar does nothing while locked (an open
+tempo and volume close). A tap on the selo or EFX unlocks the chain, which then behaves as described below; EFX on
+the PRESET, STOMP and CENAS tabs opens it already unlocked. EXIT goes home (the footswitch mode's tab) and the
+footswitches still change preset.
 
 | Mode | Signal |
 |---|---|
@@ -637,6 +649,7 @@ works the same without it.
 | 01 Preset, quick knobs | Drag sideways or up / down | Turn the knob (200 px = whole range, right / up = more) |
 | 02 Stomp, cards | Tap | Edit the block |
 | | Hold | Block on / off |
+| 05 Chain, locked | Tap a block, the selo | Select (read-only); the selo unlocks the chain |
 | 05 Chain, slots | Tap a block | Select; tap the selected block again = edit |
 | | Tap an empty slot | Choose its effect |
 | | Hold or drag a block, drop | Move (onto a block: swap); on the bar below the grid = delete; elsewhere = cancel |
