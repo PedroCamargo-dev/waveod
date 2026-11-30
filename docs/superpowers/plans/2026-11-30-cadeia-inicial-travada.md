@@ -57,7 +57,7 @@ Valores exatos (upper case, como a tela mostra):
 | chave | en | pt-BR | es | de | it |
 |---|---|---|---|---|---|
 | `fw.chain.view_only` | VIEW ONLY | SÓ VISUALIZAÇÃO | SÓLO LECTURA | NUR ANSICHT | SOLA VISTA |
-| `fw.chain.view_hint` | BADGE OR EFX TO EDIT | TOQUE NO SELO OU EFX PARA EDITAR | TOCA EL SELLO O EFX PARA EDITAR | SEGEL ODER EFX ZUM BEARBEITEN | TOCCA LA TARGHETTA O EFX PER MODIFICARE |
+| `fw.chain.view_hint` | TAP THE LOCK OR EFX TO EDIT | TOQUE NO CADEADO OU EFX PARA EDITAR | TOCA EL CANDADO O EFX PARA EDITAR | SCHLOSS ODER EFX ZUM BEARBEITEN | TOCCA IL LUCCHETTO O EFX PER MODIFICARE |
 
 - [ ] **Step 2: Gerar e conferir o catálogo**
 
