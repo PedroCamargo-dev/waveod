@@ -29,7 +29,8 @@ original's output loop) and the DSP load on the right (the slowest audio block a
 amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
 screens the row has ≡, the footswitch mode (framed on its own tab), the preset (number, name; swipe it sideways =
 next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the chain
-screen, lit amber while they are shown; tap again = back to the block), the scene (C1-C4, see Scenes: always on the
+screen, lit amber while they are shown; tap again = back to the block; from a mode tab the tap opens the chain
+already unlocked for it, see "05 Chain"), the scene (C1-C4, see Scenes: always on the
 CHAIN tab, on the PRESET / STOMP tabs while the scenes are in play, not on CENAS) and SAVE, lit while the preset has
 unsaved changes; on the other screens ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
 mode chooser and the scene menu also take MENU turns / press; EXIT closes them, the footswitches keep working.
@@ -463,9 +464,11 @@ serves to check: a MENU turn or a tap selects a block and the three parameters b
 without the category's colour).
 Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing,
 and MENU press opens neither the block nor the models. BPM / VOL in the top bar does nothing while locked (an open
-tempo and volume close). A tap on the selo or EFX unlocks the chain, which then behaves as described below; EFX on
-the PRESET, STOMP and CENAS tabs opens it already unlocked. EXIT goes home (the footswitch mode's tab) and the
-footswitches still change preset.
+tempo and volume close); a tap on it **from a mode tab**, however, is a request to edit the tempo, so the chain
+arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX unlocks the chain, which then
+behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already unlocked, and an unlock lasts
+until the next arrival at a mode tab (going to TUNER, ≡ or back and returning keeps the chain editable). EXIT goes
+home (the footswitch mode's tab) and the footswitches still change preset.
 
 | Mode | Signal |
 |---|---|
@@ -641,7 +644,7 @@ works the same without it.
 | Top bar | Tap a tab | Show it |
 | | Tap ‹ | Back (EXIT) |
 | | Swipe the preset left / right, tap it | Next / previous preset, home screen |
-| | Tap BPM / VOL | Tempo and volume on the chain screen (again = back to the block) |
+| | Tap BPM / VOL | Tempo and volume on the chain screen (again = back to the block); from a mode tab the chain arrives unlocked for them, on the locked chain it does nothing |
 | | Tap SAVE | Save screen |
 | 01 Preset, blocks | Tap | Edit the block |
 | | Hold | Block on / off (bar along the bottom) |
