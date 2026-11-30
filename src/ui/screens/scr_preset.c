@@ -3,9 +3,9 @@
  * stacked between two dividers, the POST blocks), preset number, name, amp / cab and the bank's four
  * presets as dots, and the three quick knobs.
  *
- * Controls: MENU turns = previous / next preset, MENU press = chain tab, EFX = the next footswitch mode (preset
- * -> stomp -> scenes, the stomp and scene tabs share this), knobs 1-3 = quick knobs, CTRL = the controls map
- * (footswitches, pedals, MIDI, quick knobs; the stomp and scene tabs too).
+ * Controls: MENU turns = previous / next preset, MENU press = chain tab, EFX = the chain, unlocked to edit (the
+ * stomp and scene tabs share this; the mode changes in the top bar and the footswitch functions), knobs 1-3 =
+ * quick knobs, CTRL = the controls map (footswitches, pedals, MIDI, quick knobs; the stomp and scene tabs too).
  * Touch: tap a block = edit it, hold it = on/off (a bar fills along its bottom); swipe the preset name left /
  * right = next / previous preset, up / down = bank, tap it = the presets list; drag a quick knob = turn it, hold
  * it = what it turns (the assignments).
@@ -296,8 +296,9 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         ui_go(SCR_CONTROL_MAP);
         return 1;
     }
-    if (ui_pressed(ev, BTN_EFX)) {                  /* the next mode: preset -> stomp -> scenes -> preset */
-        ui_set_mode((footswitch_mode(ui) + 1) % 3);
+    if (ui_pressed(ev, BTN_EFX)) {                  /* edit the chain: it opens unlocked */
+        ui->chain_locked = 0;
+        ui_go(SCR_CHAIN);
         return 1;
     }
     return 0;
