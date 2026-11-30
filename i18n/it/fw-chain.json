@@ -23,6 +23,8 @@
   "fw.chain.mode_dual": "DUAL L/R",
   "fw.chain.tempo_volume": "Tempo e volume",
   "fw.chain.block_removed": "Blocco rimosso",
+  "fw.chain.view_only": "SOLA VISTA",
+  "fw.chain.view_hint": "TOCCA LA TARGHETTA O EFX PER MODIFICARE",
   "fw.edit.title_row": "EDIT · %s · RIGA %d/%d",
   "fw.edit.title_page": "EDIT · %s · PAG %d/%d",
   "fw.browse.captures": "Catture",
