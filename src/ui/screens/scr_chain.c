@@ -341,6 +341,11 @@ static void browse(struct ui_ctx *ui)
 static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 {
     int cell = g->tag, slot = slot_at(ui, cell);
+    if (ui->chain_locked) {                      /* read-only: a tap selects, never edits */
+        if (g->kind == GESTURE_TAP)
+            choose(ui, SEL_CELL, cell);
+        return;
+    }
     switch (g->kind) {
     case GESTURE_TAP:
         if (slot < 0) {
@@ -373,6 +378,8 @@ static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_joint(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     int j = g->tag;
     switch (g->kind) {
     case GESTURE_TAP:
@@ -404,24 +411,32 @@ static void on_joint(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_pill(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     if (g->kind == GESTURE_TAP)
         choose(ui, SEL_ROUTE, 0);
 }
 
 static void on_power(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     if (g->kind == GESTURE_TAP)
         ui_press(BTN_EFX);
 }
 
 static void on_model(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     if (g->kind == GESTURE_TAP)
         browse(ui);
 }
 
 static void on_edit(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     int slot = selected_slot(ui);
     if (g->kind == GESTURE_TAP && slot >= 0)
         ui_edit(pos_of(ui, slot));
@@ -429,6 +444,8 @@ static void on_edit(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_mode(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     if (g->kind != GESTURE_TAP)
         return;
     const struct preset_route *r = route(ui);
@@ -505,6 +522,8 @@ static void param_turn(struct ui_ctx *ui, int i, int d, int fast)
 
 static void on_param(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     static int start;
     int i = g->tag, k = sel.page * 3 + i;
     if (g->kind != GESTURE_DRAG || k >= param_total(ui))
@@ -530,6 +549,8 @@ static void on_param(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_page(struct ui_ctx *ui, const struct gesture *g)
 {
+    if (ui->chain_locked)
+        return;
     if (g->kind != GESTURE_TAP)
         return;
     int n = pages(ui), p = sel.page + (g->tag ? 1 : -1);
@@ -1235,6 +1256,14 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     if (d) {
         step(ui, d);
         return 1;
+    }
+    if (ui->chain_locked) {                         /* read-only: nothing edits; EXIT and the footswitches stay */
+        if (ui_pressed(ev, BTN_EFX)) {
+            ui->chain_locked = 0;
+            ui->rev++;
+            return 1;
+        }
+        return 0;                                   /* not consumed: the global handlers (EXIT, SAVE...) still run */
     }
     for (int k = ENC_KNOB1; k <= ENC_KNOB3; k++)
         if (ev->type == IN_TURN && ev->id == k) {
