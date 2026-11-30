@@ -335,14 +335,16 @@ void ui_back(void)
         show(ctx.stack[--ctx.depth]);
         return;
     }
-    if (ctx.current == SCR_CHAIN) {                 /* home: EXIT puts the chain back in view only */
-        if (!ctx.chain_locked) {
+    if (ctx.current == SCR_CHAIN) {                 /* the chain at the top of the stack */
+        if (ui_home() != SCR_CHAIN)                 /* home is another page: go there */
+            show(ui_home());
+        else if (!ctx.chain_locked) {               /* home is the chain: EXIT puts it back in view only */
             ctx.chain_locked = 1;
             ctx.rev++;
         }
         return;
     }
-    show(ui_home());                                /* going back never changes the footswitch mode */
+    show(ui_home());                                /* to the home page: a mode tab there sets its mode */
 }
 
 void ui_tab(enum screen_id id)
@@ -371,7 +373,13 @@ void ui_edit(int pos)
 
 enum screen_id ui_home(void)
 {
-    return SCR_CHAIN;
+    switch (ui_context()->settings->home_page) {
+    case SETTINGS_HOME_CHAIN_STOMP: return SCR_CHAIN;
+    case SETTINGS_HOME_STOMP:       return SCR_STOMP;
+    case SETTINGS_HOME_SCENES:      return SCR_SCENE;
+    case SETTINGS_HOME_PRESET:      return SCR_PRESET;
+    default:                        return SCR_CHAIN;
+    }
 }
 
 void ui_set_mode(int mode)
@@ -608,11 +616,17 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     expression_init(&pedals);
     expression_apply(&pedals, rig);
     ui_changed();
-    /* the pedal starts on the chain, read-only (scr_chain.c); the footswitches keep the mode it was left in */
-    footswitch_set_mode(&ctx, settings->scene_mode ? FS_MODE_SCENE
-                        : globals->fs_group == FS_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
-    ctx.chain_locked = 1;
-    show(SCR_CHAIN);
+    /* the page chosen in GLOBAL > TELA > TELA INICIAL: the boot screen and the home of EXIT. A chain page
+       boots with its footswitch mode and locked, read-only (scr_chain.c); another page's show() sets the mode
+       of its tab. */
+    enum screen_id home = ui_home();
+    if (home == SCR_CHAIN) {
+        footswitch_set_mode(&ctx, settings->home_page == SETTINGS_HOME_CHAIN_STOMP ? FS_MODE_STOMP
+                            : settings->scene_mode ? FS_MODE_SCENE
+                            : globals->fs_group == FS_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
+        ctx.chain_locked = 1;
+    }
+    show(home);
     boot_start();
 }
 

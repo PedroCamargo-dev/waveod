@@ -15,15 +15,17 @@ chain já editável. Trocar preset e banco continua como hoje (footswitches cust
 
 - O boot abre a CHAIN travada, com um selo visível (cadeado + "SÓ VISUALIZAÇÃO").
 - Selo (toque) ou EFX destravam na hora; depois disso nada muda no comportamento atual da chain.
-- Toda entrada na chain volta travada (boot; voltar de uma aba de modo); e `EXIT` na chain destravada a religa
-  (ver a spec de 2026-11-30, `2026-11-30-chain-e-home-design.md`).
+- A chain entra travada no boot (quando a home é uma cadeia) e a cada chegada a uma aba de modo; e `EXIT` na chain
+  destravada, **no topo da pilha**, a religa. Hoje a home é a página escolhida em GLOBAL › TELA › TELA INICIAL: ver
+  a spec de 2026-11-30, `2026-11-30-chain-e-home-design.md` e `2026-11-30-tela-inicial-design.md`.
 - Travada, a tela ainda serve para **conferir**: girar o MENU ou tocar um bloco seleciona; a barra e o rodapé
   mostram nome, ON/OFF e os três parâmetros do bloco, só leitura.
 - EFX nas telas PRESET / STOMP / CENAS abre a chain editável.
 
 ## Não-objetivos
 
-- Nenhum ajuste novo em GLOBAL; nada de opção "tela inicial".
+- Nenhum ajuste novo em GLOBAL; nada de opção "tela inicial" (superado pela spec de 2026-11-30:
+  `2026-11-30-tela-inicial-design.md`).
 - A grade, os fios, os três modos de roteamento e o fluxo de edição não mudam.
 - A troca de modo dos footswitches continua existindo (botão do modo na barra do topo e funções customizáveis).
 - O waveod Studio não muda.
@@ -57,7 +59,7 @@ iguais divergem no primeiro ajuste.
 
 ## Decisões (aprovadas com o usuário)
 
-1. A chain trava em **toda** entrada (não só no boot).
+1. A chain trava no boot e a cada chegada a uma aba de modo (não a cada entrada: o EFX abre destravada).
 2. Travada, ainda se seleciona e se lê; edição não. Inertes: os 3 knobs, arrastar/hold, remover, ON/OFF,
    EDIT e os botões SÉRIE / PARALELO / DUAL L/R. O selo ocupa o lugar do EDIT.
 3. **EFX = abrir para editar**: destrava a chain travada e abre a chain editável nas telas principais.
@@ -73,8 +75,9 @@ iguais divergem no primeiro ajuste.
   `show` só o define nas abas de modo.
 - `show`: no ramo das abas de modo (`SCR_PRESET/SCR_STOMP/SCR_SCENE`), `ctx.chain_locked = 1;` — chegar na
   aba de modo re-arma a trava.
-- `ui_back`: com a pilha vazia, a home é a CHAIN (`ui_home()`, que substituiu `ui_mode_tab()`); nela o `EXIT`
-  religa a trava (`ctx.chain_locked = 1; ctx.rev++;`) sem navegar. Ver `2026-11-30-chain-e-home-design.md`.
+- `ui_back`: com a pilha vazia e a cadeia no topo, o `EXIT` religa a trava (`ctx.chain_locked = 1; ctx.rev++;`)
+  sem navegar. A home é `ui_home()` (que substituiu `ui_mode_tab()`); hoje é a página escolhida em
+  GLOBAL › TELA › TELA INICIAL: ver `2026-11-30-chain-e-home-design.md` e `2026-11-30-tela-inicial-design.md`.
 - `screen_preset.input` (STOMP e CENAS delegam para ele): EFX → `ui->chain_locked = 0; ui_go(SCR_CHAIN);`
 - Selo (toque): `ui->chain_locked = 0; ui->rev++;`
 
