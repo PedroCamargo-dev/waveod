@@ -15,7 +15,8 @@ chain já editável. Trocar preset e banco continua como hoje (footswitches cust
 
 - O boot abre a CHAIN travada, com um selo visível (cadeado + "SÓ VISUALIZAÇÃO").
 - Selo (toque) ou EFX destravam na hora; depois disso nada muda no comportamento atual da chain.
-- Toda entrada na chain volta travada (boot; MENU na home; EXIT → home → MENU).
+- Toda entrada na chain volta travada (boot; voltar de uma aba de modo); e `EXIT` na chain destravada a religa
+  (ver a spec de 2026-11-30, `2026-11-30-chain-e-home-design.md`).
 - Travada, a tela ainda serve para **conferir**: girar o MENU ou tocar um bloco seleciona; a barra e o rodapé
   mostram nome, ON/OFF e os três parâmetros do bloco, só leitura.
 - EFX nas telas PRESET / STOMP / CENAS abre a chain editável.
@@ -71,7 +72,9 @@ iguais divergem no primeiro ajuste.
   `footswitch_set_mode(&ctx, ...)` com o modo salvo (`settings->scene_mode` / `globals->fs_group`), porque
   `show` só o define nas abas de modo.
 - `show`: no ramo das abas de modo (`SCR_PRESET/SCR_STOMP/SCR_SCENE`), `ctx.chain_locked = 1;` — chegar na
-  home re-arma a trava.
+  aba de modo re-arma a trava.
+- `ui_back`: com a pilha vazia, a home é a CHAIN (`ui_home()`, que substituiu `ui_mode_tab()`); nela o `EXIT`
+  religa a trava (`ctx.chain_locked = 1; ctx.rev++;`) sem navegar. Ver `2026-11-30-chain-e-home-design.md`.
 - `screen_preset.input` (STOMP e CENAS delegam para ele): EFX → `ui->chain_locked = 0; ui_go(SCR_CHAIN);`
 - Selo (toque): `ui->chain_locked = 0; ui->rev++;`
 

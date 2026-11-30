@@ -52,7 +52,7 @@ static void load(int index)
 static void open_or_home(struct ui_ctx *ui, enum screen_id id, int value)
 {
     if (value < 64)
-        ui_tab(ui_mode_tab());
+        ui_tab(ui_home());
     else if (ui->current != id)
         ui_go(id);
 }
