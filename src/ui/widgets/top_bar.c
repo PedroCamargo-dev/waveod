@@ -429,6 +429,7 @@ static void on_tempo(struct ui_ctx *ui, const struct gesture *g)
         return;
     if (ui->current != SCR_CHAIN) {
         ui->tempo_request = 2;                      /* open */
+        ui->chain_locked = 0;                       /* an explicit request to edit the tempo, like EFX */
         ui_tab(SCR_CHAIN);
     } else {
         ui->tempo_request = 1;                      /* toggle */
