@@ -87,6 +87,8 @@ SINGLE = [
     # ours: play / stop (drum machine, looper)
     ('play_28', 'M8 4.5v15l12-7.5z', 28, 2.2),
     ('stop_28', 'M6 6h12v12H6z', 28, 2.2),
+    # ours: a locked scene chain (the badge's padlock)
+    ('lock', 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v10H5z', 14, 2.2),
 ]
 
 NUM = r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?'

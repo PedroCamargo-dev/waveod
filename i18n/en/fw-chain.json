@@ -23,6 +23,8 @@
   "fw.chain.mode_dual": "DUAL L/R",
   "fw.chain.tempo_volume": "Tempo and volume",
   "fw.chain.block_removed": "Block removed",
+  "fw.chain.view_only": "VIEW ONLY",
+  "fw.chain.view_hint": "BADGE OR EFX TO EDIT",
   "fw.edit.title_row": "EDIT · %s · ROW %d/%d",
   "fw.edit.title_page": "EDIT · %s · PAGE %d/%d",
   "fw.browse.captures": "Captures",
