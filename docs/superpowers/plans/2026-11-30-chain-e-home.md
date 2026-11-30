@@ -91,9 +91,11 @@ tela EDIT; `home_14_back_chain` na chain **destravada** (o EXIT do EDIT volta pe
 
 - [ ] **Step 5: `EXIT` de uma aba de modo cai na chain travada**
 
-Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 cc:31:0 wait:500 shot:home_20_tab_preset press:EXIT wait:400 shot:home_21_chain`
+Run: `build/host/waveod-sim --fw blobs/QME-200_FW_USB_V1.2.2.bin --out out/shots wait:3200 tap:100,22 wait:300 tap:40,110 wait:500 shot:home_20_tab_preset press:EXIT wait:400 shot:home_21_chain`
 
-Expected: `home_20_tab_preset` na home do PRESET (CC 31 = 0 troca o modo); `home_21_chain` na chain **travada**.
+(abrir a aba PRESET pelo **botão do modo** na barra e pelo seletor — `cc:31:0` só troca o modo, não navega)
+
+Expected: `home_20_tab_preset` na home do PRESET; `home_21_chain` na chain **travada**.
 
 - [ ] **Step 6: Documentação**
 
