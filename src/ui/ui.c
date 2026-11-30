@@ -335,9 +335,14 @@ void ui_back(void)
         show(ctx.stack[--ctx.depth]);
         return;
     }
-    /* a tab: up to the tab of the footswitch mode (home), which stays: going back never changes the mode */
-    if (ctx.current != ui_mode_tab())
-        show(ui_mode_tab());
+    if (ctx.current == SCR_CHAIN) {                 /* home: EXIT puts the chain back in view only */
+        if (!ctx.chain_locked) {
+            ctx.chain_locked = 1;
+            ctx.rev++;
+        }
+        return;
+    }
+    show(ui_home());                                /* going back never changes the footswitch mode */
 }
 
 void ui_tab(enum screen_id id)
@@ -364,9 +369,9 @@ void ui_edit(int pos)
         ui_go(SCR_EDIT);
 }
 
-enum screen_id ui_mode_tab(void)
+enum screen_id ui_home(void)
 {
-    return ctx.scene_mode ? SCR_SCENE : ctx.stomp_mode ? SCR_STOMP : SCR_PRESET;
+    return SCR_CHAIN;
 }
 
 void ui_set_mode(int mode)
@@ -664,7 +669,7 @@ static int global_input(const struct input_event *ev)
         return 0;                                   /* these use every control themselves */
     uint32_t b = 1u << ev->id;
     if (ev->type == IN_HOLD && b == BTN_EXIT) {     /* the press went one level up already; home keeps the mode */
-        ui_tab(ui_mode_tab());
+        ui_tab(ui_home());
         return 1;
     }
     if (ctx.current != SCR_PRESETS && footswitch_input(&ctx, ev))     /* the list takes A-D and BANK itself */

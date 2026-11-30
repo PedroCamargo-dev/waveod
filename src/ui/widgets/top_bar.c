@@ -676,9 +676,9 @@ void top_bar_tabs(enum screen_id active)
         scene_place(SCENE_X);
     else
         show(s.scene_hit, 0);
-    /* the footswitch mode, framed while its own tab is shown */
+    /* the footswitch mode: framed on the chain (home), where the mode in effect is read */
     int mode = footswitch_mode(ui_context());
-    int home = active == ui_mode_tab();
+    int home = active == ui_home();
     theme_set_icon(s.mode_icon, mode_icon(mode, 0), C_ACCENT);
     theme_set_border(s.mode, home ? C_ACCENT : C_FRAME);
     theme_set_bg(s.mode, home ? C_ACTIVE : C_BG);

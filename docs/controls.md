@@ -5,17 +5,20 @@ SAVE, DRUM, GLOBAL, CTRL, EXP, MENU push), four footswitches A-D and BANK up / d
 
 The navigation follows the "Fluxo de Uso" design (claude.ai/design, same project as the screens):
 
-1. **Tap opens a block, tap steps on a footswitch.** A block on the home screen opens its edit screen; a card of the
+1. **Tap opens a block, tap steps on a footswitch.** A block on the PRESET tab opens its edit screen; a card of the
    STOMP or CENAS tab is a footswitch: a tap does what stepping on it does (holding it opens its detail).
-2. **Hold switches** on the home and edit screens. Holding a block grows a bar along its bottom; when it
+2. **Hold switches** on the PRESET tab and the edit screens. Holding a block grows a bar along its bottom; when it
    is full (0.5 s) the block switches on / off. Lifting the finger earlier cancels.
 3. **On the chain, hold = drag.** On / off is the ON / OFF switch next to the name there.
 4. **The knobs follow the screen.**
-5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the tab of the footswitch mode
-   (PRESET, STOMP or CENAS): going back or home never changes what the footswitches do.
+5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the **CHAIN**: going back or home
+   never changes what the footswitches do. A mode tab (PRESET, STOMP or CENAS) is reached by the mode button in the
+   top bar, which shows the chosen tab; EXIT from it returns to the chain, locked. On the unlocked chain EXIT
+   re-locks it (see "05 Chain").
 6. **≡ and the mode on top.** ≡ opens MENU (CHAIN, TUNER, PRESETS, CONTROLES, LOOPER, DRUMS, GLOBAL EQ, GLOBAL);
    the mode button (its icon: PRESET house, STOMP, CENAS) opens a chooser of the three footswitch modes, and choosing
-   one shows its tab. CHAIN and TUNER are main screens too (no way back); MENU is left when a place is chosen.
+   one shows its tab. CHAIN and TUNER are main screens too (neither has a screen behind it); MENU is left when a place
+   is chosen.
 7. **Swipe the preset name** to change presets; **tap it** for the list of presets (PRESETS, below).
 
 Main flow: PRESET → tap a block → EDIT → tap the model name → SELECIONAR EFEITO (tap a model: it is loaded and heard at
@@ -27,9 +30,9 @@ green / amber / red, with a falling peak marker; the output meter is what leaves
 MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
 original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
 amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
-screens the row has ≡, the footswitch mode (framed on its own tab), the preset (number, name; swipe it sideways =
-next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the chain
-screen, lit amber while they are shown; tap again = back to the block; from a mode tab the tap opens the chain
+screens the row has ≡, the footswitch mode (framed on the chain, the home), the preset (number, name; swipe it
+sideways = next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the
+chain screen, lit amber while they are shown; tap again = back to the block; from a mode tab the tap opens the chain
 already unlocked for it, see "05 Chain"), the scene (C1-C4, see Scenes: always on the
 CHAIN tab, on the PRESET / STOMP tabs while the scenes are in play, not on CENAS) and SAVE, lit while the preset has
 unsaved changes; on the other screens ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
@@ -46,8 +49,8 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
 | GLOBAL | Settings (see below) |
-| EXIT | One level back; on CHAIN / TUNER: home (the footswitch mode's tab) |
-| Hold EXIT | Home (the footswitch mode's tab) |
+| EXIT | One level back; on TUNER: the chain (home); on CHAIN: back to SÓ VISUALIZAÇÃO (see "05 Chain") |
+| Hold EXIT | Home: the chain |
 | EXP pedals | Their links in the preset (EXP 1A / 1B / 2, see "Pedals" below); pressing EXP 1 past its toe switch presses the toe key (factory: flips A / B) |
 | EXP button | The links of EXP 1 (its current group); on the edit screen: what controls the parameter turned last (see "DE ONDE") |
 | Hold EXIT at power-up | Safe mode: the power-up preset is not loaded (an empty chain named MODO SEGURO in its place) |
@@ -389,7 +392,7 @@ The footswitches belong to the list while it is shown (in every footswitch mode)
 BANK -/+ blink cyan, A-D are cyan with the active preset's key white. Touch: tap a preset = load it (the list
 stays), drag the list up / down = scroll it. Loading another preset drops unsaved changes, as everywhere else.
 
-## 01 Preset (tab PRESET, home)
+## 01 Preset (tab PRESET)
 
 The chain as blocks: in series one row; with parallel lanes (chain tab) the PRE blocks, lanes A and B stacked
 between two dividers (split and merge; dual L/R has no merge), and the POST blocks. Below: number, name, amp and cab,
@@ -412,7 +415,7 @@ function; lit (in the key's colour) while its state is on. Factory presets keep 
 Tap a card = what the footswitch does (as stepping on it), hold it = its block's edit screen (no block: the key's links,
 CONTROLES). EFX opens the chain ready to edit (the mode is chosen by the top bar's mode button or the footswitch
 functions), MENU press opens the CHAIN tab (locked, as it always arrives), CTRL the footswitches and pedals
-(CONTROLES); the knobs work as on the home screen.
+(CONTROLES); the knobs work as on the PRESET tab.
 
 ## Scenes (tab CENAS, waveod's)
 
@@ -450,7 +453,7 @@ footswitch mode: 0 preset, 1 stomp, 2 scenes, 3-127 the next one (CC 29 is the o
 stomp). Scenes exist only in waveod's preset format: the stock editor and the
 stock firmware do not see them.
 
-## 05 Chain (tab CHAIN)
+## 05 Chain (tab CHAIN, home)
 After the design's "Fluxo de uso 4,3" v2": the 12 places of the chain are always on screen, a grid of 2 rows × 6
 slots (empty ones show "+"), each block with its category's icon, the routing drawn as wires from IN to OUT.
 Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, EDIT) or, for the
@@ -467,8 +470,9 @@ and MENU press opens neither the block nor the models. BPM / VOL in the top bar 
 tempo and volume close); a tap on it **from a mode tab**, however, is a request to edit the tempo, so the chain
 arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX unlocks the chain, which then
 behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already unlocked, and an unlock lasts
-until the next arrival at a mode tab (going to TUNER, ≡ or back and returning keeps the chain editable). EXIT goes
-home (the footswitch mode's tab) and the footswitches still change preset.
+until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back keeps the chain editable). EXIT on
+unlocked chain **re-locks** it: the bar goes back to the hint and the selo ("SÓ VISUALIZAÇÃO") without leaving the
+screen, and the footswitches still change preset. On the locked chain EXIT does nothing.
 
 | Mode | Signal |
 |---|---|
@@ -528,7 +532,7 @@ the signal through until the module is installed again.
 
 ## Save
 
-SAVE opens the save screen with the current preset as destination. "EDITADO" on the home screen (and a `*`
+SAVE opens the save screen with the current preset as destination. "EDITADO" on the PRESET tab (and a `*`
 after the preset number in the save screen's title) means the preset has changes that are not saved; loading
 another preset drops them.
 
@@ -643,7 +647,7 @@ works the same without it.
 |---|---|---|
 | Top bar | Tap a tab | Show it |
 | | Tap ‹ | Back (EXIT) |
-| | Swipe the preset left / right, tap it | Next / previous preset, home screen |
+| | Swipe the preset left / right, tap it | Next / previous preset; the PRESETS list |
 | | Tap BPM / VOL | Tempo and volume on the chain screen (again = back to the block); from a mode tab the chain arrives unlocked for them, on the locked chain it does nothing |
 | | Tap SAVE | Save screen |
 | 01 Preset, blocks | Tap | Edit the block |

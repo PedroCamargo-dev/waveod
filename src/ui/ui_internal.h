@@ -90,9 +90,9 @@ extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edi
 
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
-   one level (ui_back); holding EXIT goes home from anywhere. Home is the tab of the footswitch mode: only
-   choosing a mode (its tab, the mode chooser in the top bar, the footswitch functions, MIDI) changes what
-   the footswitches do, never going back or home. */
+   one level (ui_back); holding EXIT goes home from anywhere. Home is the CHAIN: only choosing a mode (its
+   tab, the mode chooser in the top bar, the footswitch functions, MIDI) changes what the footswitches do,
+   never going back or home. */
 void ui_go(enum screen_id id);                  /* open id, ‹ / EXIT come back here */
 void ui_back(void);                             /* one level up; the home screen at the top */
 void ui_tab(enum screen_id id);                 /* show a top-level screen */
@@ -104,7 +104,7 @@ void ui_open_save(void);                        /* the save screen for the curre
 void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
 void ui_name_scene(int n);                      /* the name screen for scene n */
 void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
-enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE): home */
+enum screen_id ui_home(void);                   /* the chain: home (`EXIT`, hold EXIT and the MIDI CC go there) */
 void ui_set_mode(int mode);                     /* enum fs_mode; on a mode tab its tab is shown, elsewhere the
                                                    screen stays and a toast tells the mode */
 struct ui_ctx *ui_context(void);                /* for code driven from outside the screens (MIDI) */
