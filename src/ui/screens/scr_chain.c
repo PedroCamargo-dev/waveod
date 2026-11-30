@@ -716,7 +716,8 @@ static void create_graph(lv_obj_t *root)
 /* the selo of the locked (view-only) bar: back to editing */
 static void on_unlock(struct ui_ctx *ui, const struct gesture *g)
 {
-    (void)g;
+    if (g->kind != GESTURE_TAP)
+        return;
     ui->chain_locked = 0;
     ui->rev++;
 }
@@ -830,6 +831,7 @@ static void create_bar(lv_obj_t *root)
     gesture_bind(s.view_chip, on_unlock, 0);
     lv_obj_add_event_cb(s.view_chip, chip_press, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(s.view_chip, chip_release, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(s.view_chip, chip_release, LV_EVENT_PRESS_LOST, NULL);
 }
 
 static void create_params(lv_obj_t *root)

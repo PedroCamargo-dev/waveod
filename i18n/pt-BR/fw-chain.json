@@ -24,7 +24,7 @@
   "fw.chain.tempo_volume": "Tempo e volume",
   "fw.chain.block_removed": "Bloco removido",
   "fw.chain.view_only": "SÓ VISUALIZAÇÃO",
-  "fw.chain.view_hint": "TOQUE NO SELO OU EFX PARA EDITAR",
+  "fw.chain.view_hint": "TOQUE NO CADEADO OU EFX PARA EDITAR",
   "fw.edit.title_row": "EDIT · %s · LINHA %d/%d",
   "fw.edit.title_page": "EDIT · %s · PÁG %d/%d",
   "fw.browse.captures": "Capturas",
