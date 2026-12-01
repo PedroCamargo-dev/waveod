@@ -3,18 +3,15 @@
 
 #include "lvgl.h"
 
-#define LOGO_W 418
-#define LOGO_H 239
+#define LOGO_BANDS 2
+#define LOGO_W 422
+#define LOGO_H 157
 
-/* logo_wave: 330 x 126 at 46, 0 of the logo */
-extern const lv_image_dsc_t logo_wave;
-#define LOGO_WAVE_X 46
-#define LOGO_WAVE_Y 0
-/* logo_word: 418 x 57 at 0, 152 of the logo */
+/* logo_mark: 109 x 95 at 157, 0 of the logo */
+extern const lv_image_dsc_t logo_mark;
+#define LOGO_MARK_X 157
+#define LOGO_MARK_Y 0
+/* logo_word: 422 x 24 at 0, 133 of the logo */
 extern const lv_image_dsc_t logo_word;
 #define LOGO_WORD_X 0
-#define LOGO_WORD_Y 152
-/* logo_tagline: 380 x 12 at 20, 227 of the logo */
-extern const lv_image_dsc_t logo_tagline;
-#define LOGO_TAGLINE_X 20
-#define LOGO_TAGLINE_Y 227
+#define LOGO_WORD_Y 133
