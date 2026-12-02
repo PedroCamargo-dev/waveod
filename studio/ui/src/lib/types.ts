@@ -84,8 +84,35 @@ export interface PresetDetail {
   controls: boolean;    // a control table of its own
 }
 
-/** a .wvp picked for import */
-export interface PresetFile { path: string; file: string; name: string; blocks: number }
+/** a .wvp or .wvpack picked for import */
+export interface PresetFile { path: string; file: string; name: string; blocks: number; pack?: boolean }
+
+/** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
+export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; missing: string[] }
+
+/** where one thing a pack brings goes (waveod_studio/pack.py plan) */
+export type PackAction =
+  | 'reuse' | 'write' | 'replace' | 'factory' | 'changed' | 'empty' | 'skip' | 'pick' | 'conflict'
+  | 'firmware' | 'installed' | 'keep' | 'install' | 'missing' | 'no_room';
+export interface PackSlotOption { slot: number; name: string; used: boolean; same: boolean }
+export interface PackItem {
+  key: string;                          // 'clone:N', 'ir:N', 'module:XXXXXXXX': the choices' keys
+  type: 'clone' | 'ir' | 'module';
+  src: number;                          // the slot it had where the pack was made (a module: its id)
+  name: string;
+  kind: string;                         // clone: nam, original, broken, factory, empty; ir: user, empty; module: module, firmware, missing
+  action: PackAction;
+  dst: number | null;                   // the slot it goes to
+  options?: PackSlotOption[];           // the slots it may go to
+  size: number;
+  category?: string;
+}
+export type PackChoice = number | 'skip' | 'install' | 'replace' | 'keep';
+export interface PackPlan {
+  file: string; name: string; label: string; created: string; firmware: string;
+  items: PackItem[];
+  ready: boolean;                       // nothing needs a choice: it can be imported
+}
 
 /** a .wvbak written or picked for restore */
 export interface BackupInfo {
@@ -313,6 +340,8 @@ export const EDIT = {
   SCENE_PICK: 12, SCENE_COPY: 13, SCENE_REVERT: 14, SCENE_NAME: 15, SCENE_PARAM: 16,
   // protocol 12: the edited preset's name (the save screen's NOME)
   NAME: 17,
+  // protocol 16: a block inserted into a lane, the others moving along it (lib/route.ts)
+  INSERT: 18,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)
@@ -357,4 +386,33 @@ export interface IrFile {
   path: string; file: string; name: string; samples: number[];
   rate: number; channels: number; bits: number; fmt: string; frames: number; ms: number; peak_db: number;
   kept: number; resampled: boolean; cut: boolean; normalized: boolean; gain_db: number; clipped: number;
+}
+// re-amping (waveod_studio/reamp.py): a sound file looped into the chain over USB playback 3
+export interface ReampState {
+  available: boolean;   // the computer can play to the pedal (sounddevice installed)
+  playing: boolean;
+  pos: number;          // the sample playing (44.1 kHz)
+  level: number;        // peak going into the chain, 0..1 (USB full scale)
+  error: string;        // why it stopped ('' when it did not)
+}
+
+export interface ReampInfo extends ReampState {
+  name: string;         // '' when nothing is loaded
+  frames: number;
+  rate: number;
+  start: number;        // the loop, in samples
+  end: number;
+  gain_db: number;
+  peak: number;         // the file's own peak, 0..1
+  overview: [number, number][];   // min / max per bin
+}
+/** a favorite on the pedal (protocol 17): a block saved by name, its model and values (src/fw/wv_favorite.h) */
+export interface Favorite {
+  key: number;
+  name: string;
+  default: boolean;           // its model's default: choosing the model starts from its values
+  menu: number;
+  index: number;
+  id: number;
+  missing: boolean;           // its model is not on the pedal
 }

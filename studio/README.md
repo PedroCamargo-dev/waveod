@@ -74,11 +74,13 @@ latency [L|R|SEND|PRESET]`.
 | `waveod_studio/emulated.py` | the emulated pedal (`../tools/emu.py` + `../tools/check_editor.py`'s USB host) |
 | `waveod_studio/shot.py` | window screenshots (`--shot out.png`) |
 | `waveod_studio/webapp.py` | the new interface's window (pywebview) and the calls its page makes |
+| `waveod_studio/reamp.py` | re-amping: a sound file looped into the chain on the pedal's USB playback 3 (sounddevice) |
 | `ui/` | the new interface (Svelte 5 + TypeScript + Vite), built into `waveod_studio/web/` |
 | `PRODUCT.md`, `DESIGN.md` | who the app is for and its visual system (the pedal's palette and icons) |
 | `tests/test_emulator.py` | every protocol operation against the firmware in the emulator |
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
+| `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
 | `tests/test_flash_web.py` | flash dumps and their summary against a fake pedal (no USB) |
 
 ## The new interface (`--web`)
@@ -86,6 +88,13 @@ latency [L|R|SEND|PRESET]`.
 The classic window is being replaced by a web page in a native window ([pywebview](https://pywebview.flowrl.com),
 WebView2 on Windows), screen by screen. The first one is **Grade** (GRID): the edited preset's chain on the
 pedal's 2 x 6 grid, wired as the signal flows (série, paralelo with its split / merge joints, dual L/R), the
+a block dragged onto another swaps the two, into the gap between two places it is inserted there and the blocks of
+its lane move along (the grid shows the result before you let go; lib/route.ts mirrors the pedal's route_insert,
+tools/check_route_insert.py compares the two; with protocol 16 one EDIT_INSERT, older pedals get the same as
+moves into empty places), the pedal's favorites (protocol 17: ★ at the top of the browser's rail lists them by
+category with their model, a star on a model's default; click = into the selected block or an empty place, drag =
+onto a block or an empty place; pointing at one = default on / off, rename, export, delete; the header imports /
+exports .wvfav files, favorites.py; a block's ★ badge saves it, asking for a name and before replacing one), the
 effect browser on the left (click or drag a model onto the grid; FX Loop, Send and Return included, which waveod
 runs with its own code; the original's Split / Path B / Merge EQ entries are not offered, the routing modes do that
 now, though a preset that has them still shows them), the selected block's knobs at the bottom, the
@@ -154,6 +163,17 @@ first channel) becomes 1024 samples at 44.1 kHz through a sheet with the new cur
 file's energy stays, the conversion done and the level (the file's, or the factory cabs'); it goes in with the
 original editor's message (0x14000001, any waveod). Rename with F2. The conversion is Matribox Studio's (`irwav.py`).
 
+**Reamp** (the status bar's button, on every screen): a sound file looped into the pedal's chain, to try tones
+without playing. The page decodes the file (WAV, MP3, FLAC, OGG, M4A: what the window's browser reads) at 44.1 kHz,
+mixes it to mono and sends it to `reamp.py`, which plays it on the pedal's USB playback 3 (the re-amping channel,
+summed with the guitar into the chain) over and over, on the pedal's own port: WDM-KS on Windows, where the system
+mixer sees the pedal as stereo and would drop channel 3, Core Audio on macOS (`sounddevice`, PortAudio). The panel
+shows the wave: a drag picks the part that loops (5 ms fades where it wraps), a click moves the playhead, a double
+click loops it all; the level (−30 to +12 dB) and a meter of what reaches the chain. The firmware takes playback 3
+at unity, so the computer's volume for the pedal does not change it. While it plays, other programs cannot send sound
+to the pedal. The last file, its part and level stay loaded between runs (`reamp.f32`, `reamp.json` beside
+`prefs.json`).
+
 **Global** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The global EQ on top as the
 pedal's EQ screen draws it (`lib/globalset.ts` computes the response with the firmware's own designs; drag a
 stage's handle, pick a stage for its frequency / Q / gain, FLAT / VOLTAR), then the same cards as the pedal (In / Out,
@@ -208,4 +228,6 @@ set it up for screenshots; files are not offered there);
 | `components/ConnectScreen.svelte` | waiting for the pedal (before it connects, and over the screens when it goes away) |
 | `components/Dialog.svelte` | the app's questions and the progress of backup / restore |
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
+| `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
+| `lib/route.ts` | the routing grid's lanes and path, and the insert into a gap (as src/model/route.c) |
 | `lib/wires.ts`, `lib/floating.ts` | the grid's wires at any size; pop-up lists placed outside clipped boxes |

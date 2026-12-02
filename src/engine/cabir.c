@@ -76,19 +76,68 @@ static void partition(struct cabir *c, int block)
     spectra(c->irf, block, c->h[c->cur]);
 }
 
-/* the IR the knobs make of the flash data: as it is, or through the virtual mic */
+const uint8_t cabir_b_words[CABIR_B_WORDS] = {
+    CABIR_KNOB_B_SOURCE, CABIR_KNOB_MIX, CABMIC_KNOB_B_POSITION, CABMIC_KNOB_B_DISTANCE, CABMIC_KNOB_B_ANGLE,
+    CABMIC_KNOB_B_TYPE, CABIR_KNOB_B_DELAY, CABIR_KNOB_B_PHASE,
+};
+
+static const int32_t *(*source_fn)(int source);
+
+void cabir_set_source_fn(const int32_t *(*fn)(int source))
+{
+    source_fn = fn;
+}
+
+static int b_source(const float *knobs)
+{
+    float v = knobs[CABIR_KNOB_B_SOURCE];
+    return v > 0.0f ? (int)(v + 0.5f) : CABIR_B_OFF;
+}
+
+const int32_t *cabir_source_ir(const int32_t *own, int source)
+{
+    if (source == CABIR_B_SAME)
+        return own;
+    return source >= CABIR_B_FIRST && source_fn ? source_fn(source) : 0;
+}
+
+void cabir_mix(const float *knobs, float *a, float *b)
+{
+    if (b_source(knobs) == CABIR_B_OFF) {
+        *a = 1.0f, *b = 0.0f;
+        return;
+    }
+    float m = knobs[CABIR_KNOB_MIX];
+    m = m < -100.0f ? -100.0f : m > 100.0f ? 100.0f : m;
+    *b = (m + 100.0f) * 0.005f;
+    *a = 1.0f - *b;
+}
+
+/* the IR the knobs make of the flash data: as it is, or through the virtual mic; with mic B, both mixed */
 static void effective_ir(const struct cabir *c, const float *knobs, float *out)
 {
-    if (!c->ir) {
+    struct cabmic_mic m;
+    float db[CABMIC_BANDS], beta[CABMIC_BANDS], ga, gb;
+    cabir_mix(knobs, &ga, &gb);
+    cabmic_of(knobs, 0, &m);
+    if (!c->ir || ga == 0.0f) {
         memset(out, 0, sizeof(float) * CABIR_LEN);
-    } else if (cabmic_neutral(knobs)) {
+    } else if (cabmic_mic_neutral(&m)) {
         for (int k = 0; k < CABIR_LEN; k++)
-            out[k] = (float)c->ir[k] * IR_SCALE;
+            out[k] = (float)c->ir[k] * (IR_SCALE * ga);
     } else {
-        float db[CABMIC_BANDS];
-        cabmic_curve(knobs, db);
-        cabmic_apply(c->ir, CABIR_LEN, db, out);
+        cabmic_mic_curve(&m, db);
+        cabmic_mic_beta(&m, beta);
+        cabmic_apply_into(c->ir, CABIR_LEN, db, beta, 0.0f, ga, 0, out);
     }
+    if (gb == 0.0f || !c->ir_b)
+        return;
+    cabmic_of(knobs, 1, &m);
+    cabmic_mic_curve(&m, db);
+    cabmic_mic_beta(&m, beta);
+    float ms = knobs[CABIR_KNOB_B_DELAY];
+    ms = ms < 0.0f ? 0.0f : ms > CABIR_MAX_DELAY ? CABIR_MAX_DELAY : ms;
+    cabmic_apply_into(c->ir_b, CABIR_LEN, db, beta, ms * 44.1f, knobs[CABIR_KNOB_B_PHASE] >= 0.5f ? -gb : gb, 1, out);
 }
 
 static void remember_mic(struct cabir *c, const float *knobs)
@@ -97,6 +146,19 @@ static void remember_mic(struct cabir *c, const float *knobs)
     c->mic[1] = knobs[CABMIC_KNOB_DISTANCE];
     c->mic[2] = knobs[CABMIC_KNOB_ANGLE];
     c->mic[3] = (float)cabmic_type(knobs);
+    for (int i = 0; i < CABIR_B_WORDS; i++)
+        c->mic[4 + i] = knobs[cabir_b_words[i]];
+}
+
+static int mic_moved(const struct cabir *c, const float *knobs)
+{
+    if (knobs[CABMIC_KNOB_POSITION] != c->mic[0] || knobs[CABMIC_KNOB_DISTANCE] != c->mic[1] ||
+        knobs[CABMIC_KNOB_ANGLE] != c->mic[2] || (float)cabmic_type(knobs) != c->mic[3])
+        return 1;
+    for (int i = 0; i < CABIR_B_WORDS; i++)
+        if (knobs[cabir_b_words[i]] != c->mic[4 + i])
+            return 1;
+    return 0;
 }
 
 static void design_low_cut(struct cabir *c, float hz)
@@ -128,6 +190,7 @@ void cabir_init(struct cabir *c, const float *knobs, const int32_t *ir, int bloc
     memset(c->lo_s, 0, sizeof c->lo_s);
     memset(c->hi_s, 0, sizeof c->hi_s);
     c->ir = ir;
+    c->ir_b = cabir_source_ir(ir, b_source(knobs));
     c->cur = 0;
     c->gain = knobs[CABIR_KNOB_VOLUME] * VOL_SCALE;
     design_low_cut(c, knobs[CABIR_KNOB_LOW_CUT]);
@@ -142,10 +205,10 @@ int cabir_poll(struct cabir *c, const float *knobs)
     static float next[CABIR_LEN] SDRAM_BSS;
     if (c->pending || c->fading)
         return 0;
-    if (knobs[CABMIC_KNOB_POSITION] == c->mic[0] && knobs[CABMIC_KNOB_DISTANCE] == c->mic[1] &&
-        knobs[CABMIC_KNOB_ANGLE] == c->mic[2] && (float)cabmic_type(knobs) == c->mic[3])
+    if (!mic_moved(c, knobs))
         return 0;
     remember_mic(c, knobs);
+    c->ir_b = cabir_source_ir(c->ir, b_source(knobs));
     effective_ir(c, knobs, next);
     int block = c->block, spare = !c->cur;
     spectra(next, block, c->h[spare]);

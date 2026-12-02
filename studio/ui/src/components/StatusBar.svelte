@@ -3,6 +3,8 @@
   // is reached and the editor protocol it speaks.
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import { studio } from '../lib/store.svelte';
+  import { reamp } from '../lib/reamp.svelte';
+  import Icon from './Icon.svelte';
 
   const l = $derived(studio.link);
   const PHASES: Record<string, MsgKey> = {
@@ -28,6 +30,12 @@
     {#if l.transport === 'usb'}<span class="item">USB</span>{/if}
     <span class="item">{t('status.protocol', { n: l.protocol })}</span>
   {/if}
+  <button class="reamp" class:on={reamp.playing} class:open={reamp.open} onclick={() => reamp.toggle()}
+          aria-expanded={reamp.open} title={t('reamp.button_title')}>
+    <Icon name={reamp.playing ? 'play' : 'loop'} size={13} stroke={2.2} />
+    {t('reamp.button')}
+    {#if reamp.playing && reamp.info?.name}<span class="what">{reamp.info.name}</span>{/if}
+  </button>
 </footer>
 
 <style>
@@ -53,4 +61,12 @@
   .look .dot { background: var(--accent); animation: blink 1.2s ease-in-out infinite; }
   @keyframes blink { 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) { .look .dot { animation: none; } }
+  .reamp {
+    display: flex; align-items: center; gap: 6px; height: 20px; margin-left: auto; padding: 0 10px; border-radius: 10px;
+    font: 600 11.5px/1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label);
+  }
+  .reamp:hover, .reamp.open { background: var(--track); color: var(--text); }
+  .reamp.on { color: var(--accent); }
+  .what { max-width: 220px; overflow: hidden; text-overflow: ellipsis; font: 500 12px/1 var(--f-value); letter-spacing: 0;
+          text-transform: none; color: var(--label); }
 </style>

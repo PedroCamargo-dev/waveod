@@ -1,5 +1,7 @@
 /*
- * Preset or scene name (ui->name_scene): an on-screen keyboard, opened from the save screen or by holding a scene.
+ * Preset or scene name (ui->name_scene): an on-screen keyboard, opened from the save screen or by holding a scene;
+ * also a favorite's name (ui->name_fav_slot: save that block as one, ui->name_fav: rename it), where a name another
+ * favorite has asks first (JÁ EXISTE · OK SUBSTITUI: OK again replaces that one, a key typed asks no more).
  * Not in the design; keys are the chain
  * blocks' outlined rectangles, the name is shown large on top with its length.
  *
@@ -7,6 +9,7 @@
  * press = type it. SAVE or OK = keep the name, EXIT = back without changes. Either way the save screen comes
  * back; the name is written with the preset.
  */
+#include "model/favorites.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
@@ -36,8 +39,14 @@ static struct {
     lv_obj_t *keys[K_COUNT], *labels[K_COUNT];
     char name[PRESET_NAME_LEN + 1];
     int selected, lower;
-    int max;                                /* PRESET_NAME_LEN or SCENE_NAME_LEN */
+    int max;                                /* PRESET_NAME_LEN, SCENE_NAME_LEN or FAV_NAME_LEN */
+    int clash;                              /* the favorite this name would replace: asked, OK again replaces */
 } s SDRAM_BSS;
+
+static int naming_favorite(const struct ui_ctx *ui)
+{
+    return ui->name_fav_slot >= 0 || ui->name_fav >= 0;
+}
 
 static char key_char(int k)
 {
@@ -48,6 +57,7 @@ static char key_char(int k)
 static void type(int k)
 {
     size_t len = strlen(s.name);
+    s.clash = -1;
     if (k < K_CHARS || k == K_SPACE) {
         if ((int)len < s.max && !(k == K_SPACE && len == 0)) {
             s.name[len] = k == K_SPACE ? ' ' : key_char(k);
@@ -61,9 +71,58 @@ static void type(int k)
     }
 }
 
+/* a favorite saved or renamed; 0 = not yet (a name that clashes was asked about) */
+static int favorite_done(struct ui_ctx *ui)
+{
+    static struct favorite f, old;
+    size_t len = strlen(s.name);
+    while (len && s.name[len - 1] == ' ')
+        s.name[--len] = 0;
+    if (!len)
+        return 0;
+    int clash = favorites_find(s.name);
+    if (clash == ui->name_fav)
+        clash = -1;                         /* its own name */
+    if (clash >= 0 && s.clash != clash) {
+        s.clash = clash;
+        ui->rev++;
+        return 0;
+    }
+    int err;
+    char text[48];
+    if (ui->name_fav >= 0) {
+        if (favorites_get(ui->name_fav, &f) != 0)
+            return 1;
+        memset(f.name, 0, sizeof f.name);
+        memcpy(f.name, s.name, len < FAV_NAME_LEN ? len : FAV_NAME_LEN);
+        err = favorites_put(ui->name_fav, &f);
+        if (!err && clash >= 0)
+            favorites_delete(clash);
+    } else {
+        int k = clash >= 0 ? clash : favorites_free();
+        if (k < 0) {
+            ui_toast(T(MSG_FAV_FULL));
+            return 1;
+        }
+        if (rig_favorite_of(ui->rig, ui->name_fav_slot, s.name, &f) != 0)
+            return 1;
+        if (clash >= 0 && favorites_get(clash, &old) == 0 && (old.flags & FAV_DEFAULT) && old.menu == f.menu &&
+            old.id == f.id)
+            f.flags |= FAV_DEFAULT;         /* replacing the model's default: it stays the default */
+        err = favorites_put(k, &f);
+    }
+    lv_snprintf(text, sizeof text, T(err ? MSG_FAV_SAVE_FAILED : MSG_FAV_SAVED), f.name);
+    ui_toast(text);
+    return 1;
+}
+
 static void finish(struct ui_ctx *ui, int keep)
 {
-    if (keep) {
+    if (keep && naming_favorite(ui)) {
+        if (!favorite_done(ui))
+            return;                         /* asked about a clash: the keyboard stays */
+        ui_changed();
+    } else if (keep) {
         if (ui->name_key >= 0 && ui->name_key < CK_KEYS) {
             char *label = ui_ctl_table(ui)->label[ui->name_key];
             if (strcmp(label, s.name) != 0) {
@@ -80,6 +139,7 @@ static void finish(struct ui_ctx *ui, int keep)
     }
     ui->name_scene = -1;
     ui->name_key = -1;
+    ui->name_fav_slot = ui->name_fav = -1;
     ui_back();
 }
 
@@ -149,7 +209,18 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
 static void enter(struct ui_ctx *ui)
 {
-    if (ui->name_key >= 0 && ui->name_key < CK_KEYS) {
+    s.clash = -1;
+    if (naming_favorite(ui)) {
+        static struct favorite f;
+        char model[32] = "";
+        if (ui->name_fav >= 0 && favorites_get(ui->name_fav, &f) == 0)
+            memcpy(model, f.name, sizeof f.name);
+        else if (ui->name_fav_slot >= 0)
+            ui_slot_name(ui, ui->name_fav_slot, model, sizeof model);   /* the model's name to start from */
+        memset(s.name, 0, sizeof s.name);
+        memcpy(s.name, model, FAV_NAME_LEN);
+        s.max = FAV_NAME_LEN;
+    } else if (ui->name_key >= 0 && ui->name_key < CK_KEYS) {
         memcpy(s.name, ui_ctl_table(ui)->label[ui->name_key], CONTROL_LABEL + 1);
         s.max = CONTROL_LABEL;
     } else if (ui->name_scene >= 0) {
@@ -166,7 +237,9 @@ static void refresh(struct ui_ctx *ui)
 {
     char title[48], cur[40], count[16];
     ui_preset_title(ui, cur, sizeof cur);
-    if (ui->name_key >= 0)
+    if (naming_favorite(ui))
+        lv_snprintf(title, sizeof title, "%s", T(ui->name_fav >= 0 ? MSG_NAME_TITLE_FAV_RENAME : MSG_NAME_TITLE_FAV));
+    else if (ui->name_key >= 0)
         lv_snprintf(title, sizeof title, T(MSG_NAME_TITLE_FOOTSWITCH), ui->ctl_global ? "GLOBAL" : cur);
     else if (ui->name_scene >= 0)
         lv_snprintf(title, sizeof title, T(MSG_NAME_TITLE_SCENE), ui->name_scene + 1, cur);
@@ -179,7 +252,8 @@ static void refresh(struct ui_ctx *ui)
     lv_obj_set_x(s.caret, UI_PAD + lv_obj_get_width(s.text) + 2);
     theme_set_bg(s.caret, (int)len < s.max ? C_ACCENT : C_OFF);
     lv_snprintf(count, sizeof count, "%d / %d", (int)len, s.max);
-    theme_set_text(s.count, count);
+    theme_set_text(s.count, s.clash >= 0 ? T(MSG_NAME_FAV_EXISTS) : count);
+    theme_set_color(s.count, s.clash >= 0 ? C_CLIP : C_LABEL);
     lv_obj_align(s.count, LV_ALIGN_TOP_RIGHT, -UI_PAD, FIELD_Y + (FIELD_H - 14) / 2);
     for (int k = 0; k < K_CHARS; k++) {
         char c[2] = { key_char(k), 0 };
@@ -245,6 +319,7 @@ static void leave(struct ui_ctx *ui)
 {
     ui->name_scene = -1;
     ui->name_key = -1;
+    ui->name_fav_slot = ui->name_fav = -1;
 }
 
 const struct screen screen_name = { create, enter, refresh, input, leave };

@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from waveod_studio import backup, flashmap, nam
+from waveod_studio import backup, flashmap, nam, pack
 from waveod_studio.i18n import tr
 from waveod_studio.protocol import FLASH_SIZE, LAT_ROUTE_NAMES, LAT_ROUTES, PLACES, Pedal
 from waveod_studio.wvpreset import preset_label
@@ -14,6 +14,26 @@ def num(s):
 
 def bar(done, total):
     print('\r%d / %d' % (done, total), end='', flush=True)
+
+
+def preset_index(s):
+    """'01A'..'60D' or a number (0..239)"""
+    s = s.strip().upper()
+    if len(s) >= 2 and s[-1] in 'ABCD' and s[:-1].isdigit():
+        i = (int(s[:-1]) - 1) * 4 + 'ABCD'.index(s[-1])
+    else:
+        i = int(s, 0)
+    if not 0 <= i < 240:
+        raise argparse.ArgumentTypeError(s)
+    return i
+
+
+def print_plan(items):
+    for it in items:
+        what = it['name'] or (('%#010x' % it['src']) if it['type'] == 'module' else '')
+        where = '' if it['dst'] is None or it['type'] == 'module' else ' -> %d' % (it['dst'] + 1)
+        src = '' if it['type'] == 'module' else ' %d' % (it['src'] + 1)
+        print('%-6s%-4s %-18s %-9s%s' % (it['type'], src, what, it['action'], where))
 
 
 def main(argv):
@@ -34,6 +54,12 @@ def main(argv):
     n.add_argument('model'); n.add_argument('--slot', type=int, required=True, help='1..10')
     n.add_argument('--name', help=tr('py.cli_nam_name'))
     n.add_argument('--44k', dest='native', action='store_true', help=tr('py.cli_44k'))
+    pe = sub.add_parser('pack-export', help=tr('py.cli_pack_export'))
+    pe.add_argument('preset', type=preset_index, help='01A..60D'); pe.add_argument('file')
+    pi = sub.add_parser('pack-import', help=tr('py.cli_pack_import'))
+    pi.add_argument('file'); pi.add_argument('preset', type=preset_index, help='01A..60D')
+    pi.add_argument('--dry-run', action='store_true', help=tr('py.cli_pack_dry'))
+    pi.add_argument('--install-modules', action='store_true', help=tr('py.cli_pack_install'))
     a = ap.parse_args(argv)
     if a.cmd == 'nam':
         data, info = nam.capture(a.model, a.native)
@@ -67,6 +93,21 @@ def main(argv):
             if len(data) == FLASH_SIZE:
                 for name, lo, hi, n, last in flashmap.summary(data):
                     print('%-32s %06X-%06X %9d  %s' % (name, lo, hi, n, '%06X' % last if last is not None else '-'))
+        elif a.cmd == 'pack-export':
+            m = pack.export(p, a.preset, a.file, bar)
+            print('\n%s: %s (%d / %d / %d)' % (a.file, m['preset']['name'], len(m['clones']), len(m['irs']),
+                                              len(m['modules'])))
+        elif a.cmd == 'pack-import':
+            pk = pack.read(a.file)
+            choices = {}
+            if a.install_modules:
+                choices = {'module:%08x' % m['id']: 'install' for m in pk.manifest['modules'] if m.get('file')}
+            items = pack.plan(pk, pack.survey(p, pk), choices)
+            print_plan(items)
+            if a.dry_run:
+                return 0 if pack.ready(items) else 1
+            pack.apply(p, pk, a.preset, choices, bar)
+            print('\n' + tr('py.cli_pack_done', label=preset_label(a.preset)))
         elif a.cmd == 'latency':
             r = p.measure_latency(LAT_ROUTES[a.route], bar)
             print('\n%s: %s' % (LAT_ROUTE_NAMES[LAT_ROUTES[a.route]], r['status_text']))

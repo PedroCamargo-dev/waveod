@@ -185,6 +185,17 @@ int rig_move(struct rig *r, int from, int to);          /* `to` counts without t
 int rig_place(struct rig *r, int cell, int menu, int index);
 /* A block to another cell; with a block there the two swap places. */
 int rig_move_cell(struct rig *r, int slot, int cell);
+
+/* Favorites (model/favorites.h). The block in `slot` as a favorite named `name` (flags 0, its knob words and the
+   parameters' names); -1 when the slot is empty or a routing block. */
+struct favorite;
+int rig_favorite_of(const struct rig *r, int slot, const char *name, struct favorite *out);
+/* A favorite into the block in `slot` (its model, then its values) or, slot -1, as a new block in the empty `cell`.
+   The block's slot, -1 when it could not go there, -2 when its model is not on the pedal. Choosing a model
+   (rig_place / rig_replace / rig_insert) starts from its default favorite's values when it has one. */
+int rig_favorite_apply(struct rig *r, const struct favorite *f, int slot, int cell);
+/* A block inserted at position `at` of a lane, the others moving along it (route_insert); -1 = nothing done. */
+int rig_insert_cell(struct rig *r, int slot, int lane, int at);
 /* Series / parallel / dual and where the split and merge are (kept in range). 1 = changed. */
 int rig_route(struct rig *r, int mode, int split, int merge);
 /* A split / merge parameter (enum route_joint), 0..100. */

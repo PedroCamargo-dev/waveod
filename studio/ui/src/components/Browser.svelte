@@ -3,9 +3,10 @@
   import { BROWSABLE, menuInfo, offered } from '../lib/menus';
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
-  import type { CatalogItem } from '../lib/types';
+  import type { CatalogItem, Favorite } from '../lib/types';
 
   let query = $state('');
+  let showFav = $state(false);              // ★: the pedal's favorites instead of a menu's models
   const menu = $derived(menuInfo(studio.browseMenu));
   const target = $derived(studio.selectedBlock);
   const special = (m: number) => m === 5 || m === 6 || m === 11;
@@ -34,7 +35,27 @@
     return out;
   });
 
+  /** the favorites by category (the pedal's order), or the search's matches */
+  const favGroups = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    const out: { menu: number; items: Favorite[] }[] = [];
+    if (!showFav && !q) return out;
+    for (const f of studio.favorites) {
+      if (q && !f.name.toLowerCase().includes(q) && !studio.favoriteModel(f).toLowerCase().includes(q)) continue;
+      let g = out.find((x) => x.menu === f.menu);
+      if (!g) out.push((g = { menu: f.menu, items: [] }));
+      g.items.push(f);
+    }
+    return out;
+  });
+
+  function dragFav(e: DragEvent, f: Favorite) {
+    e.dataTransfer?.setData('application/x-waveod-favorite', String(f.key));
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+  }
+
   const hint = $derived(
+    showFav && !query ? t('fav.hint') :
     target ? t('browser.hint_replace', { name: target.name }) :
     studio.selection?.kind === 'cell' ? t('browser.hint_cell') :
     t('browser.hint'));
@@ -47,10 +68,17 @@
 
 <aside class="browser">
   <nav class="rail" aria-label={t('browser.categories')}>
+    {#if studio.canFavorites}
+      <button class:active={showFav && !query} style:--c="var(--accent)" title={t('fav.title')} aria-label={t('fav.title')}
+              aria-current={showFav} onclick={() => { showFav = true; query = ''; }}>
+        <Icon name="star" size={22} stroke={1.9} />
+      </button>
+      <span class="rail-gap"></span>
+    {/if}
     {#each BROWSABLE as m (m.menu)}
-      <button class:active={studio.browseMenu === m.menu && !query} style:--c={m.color} title={m.name}
-              aria-label={m.name} aria-current={studio.browseMenu === m.menu}
-              onclick={() => { studio.browseMenu = m.menu; query = ''; }}>
+      <button class:active={studio.browseMenu === m.menu && !query && !showFav} style:--c={m.color} title={m.name}
+              aria-label={m.name} aria-current={studio.browseMenu === m.menu && !showFav}
+              onclick={() => { studio.browseMenu = m.menu; query = ''; showFav = false; }}>
         <Icon name={m.icon} size={22} stroke={1.9} />
       </button>
     {/each}
@@ -61,9 +89,21 @@
       <Icon name="search" size={16} stroke={2} />
       <input type="search" placeholder={t('browser.search')} bind:value={query} spellcheck="false" />
     </label>
-    <header style:--c={menu.color}>
+    <header style:--c={showFav && !query ? 'var(--accent)' : menu.color}>
       {#if query}
         <h2>{t('browser.results')}</h2>
+      {:else if showFav}
+        <h2>{t('fav.title')}</h2>
+        <span class="count">{studio.favorites.length}</span>
+        <span class="tools">
+          <button title={t('fav.import_title')} aria-label={t('fav.import_title')} onclick={() => studio.importFavorites()}>
+            <Icon name="download" size={16} stroke={2} />
+          </button>
+          <button title={t('fav.export_all_title')} aria-label={t('fav.export_all_title')} disabled={!studio.favorites.length}
+                  onclick={() => studio.exportFavorites(studio.favorites.map((f) => f.key))}>
+            <Icon name="upload" size={16} stroke={2} />
+          </button>
+        </span>
       {:else}
         <h2>{menu.name}</h2>
         <span class="count">{items(studio.browseMenu).length}</span>
@@ -72,6 +112,38 @@
     <p class="hint">{hint}</p>
 
     <div class="scroll">
+      {#each favGroups as g (g.menu)}
+        <section class="favs">
+          <h3>{query ? t('fav.title') + ' · ' : ''}{menuInfo(g.menu).name}</h3>
+          <ul>
+            {#each g.items as f (f.key)}
+              <li class="fav">
+                <button class="item" class:missing={f.missing} style:--c={menuInfo(f.menu).color} draggable={!f.missing}
+                        ondragstart={(e) => dragFav(e, f)} onclick={() => studio.applyFavorite(f.key)}
+                        title={f.missing ? t('fav.missing_title') : t('fav.apply_title')}>
+                  <span class="name">{f.name}</span>
+                  <span class="model">{f.missing ? t('fav.missing') : studio.favoriteModel(f)}</span>
+                  {#if f.default}<span class="star" title={t('fav.default_title')}><Icon name="star" size={13} stroke={2.2} /></span>{/if}
+                </button>
+                <span class="acts">
+                  <button class:on={f.default} title={f.default ? t('fav.default_off_title') : t('fav.default_on_title')}
+                          aria-label={t('fav.default_on_title')} aria-pressed={f.default}
+                          onclick={() => studio.toggleFavoriteDefault(f.key)}><Icon name="star" size={14} stroke={2.2} /></button>
+                  <button title={t('fav.rename_title')} aria-label={t('fav.rename_title')}
+                          onclick={() => studio.renameFavorite(f.key)}><Icon name="pencil" size={14} stroke={2.2} /></button>
+                  <button title={t('fav.export_title')} aria-label={t('fav.export_title')}
+                          onclick={() => studio.exportFavorites([f.key])}><Icon name="upload" size={14} stroke={2.2} /></button>
+                  <button class="del" title={t('common.remove')} aria-label={t('common.remove')}
+                          onclick={() => studio.deleteFavorite(f.key)}><Icon name="trash" size={14} stroke={2.2} /></button>
+                </span>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {:else}
+        {#if showFav && !query}<p class="empty">{t('fav.none')}</p>{/if}
+      {/each}
+      {#if !showFav || query}
       {#each groups as g (g.title + g.menu)}
         <section>
           <h3>{g.title}</h3>
@@ -92,8 +164,9 @@
           </ul>
         </section>
       {:else}
-        <p class="empty">{query ? t('browser.none') : t('browser.reading')}</p>
+        {#if !favGroups.length}<p class="empty">{query ? t('browser.none') : t('browser.reading')}</p>{/if}
       {/each}
+      {/if}
     </div>
   </div>
 </aside>
@@ -203,5 +276,44 @@
     color: var(--accent);
     border: 1px solid #4d3814;
   }
-  .empty { margin: 12px 8px; color: var(--label); font-size: 13px; }
+  .empty { margin: 12px 8px; color: var(--label); font-size: 13px; line-height: 1.45; }
+  .rail-gap { height: 1px; margin: 4px 6px; background: var(--line); flex: none; }
+  .rail button:disabled { opacity: 0.4; }
+  .tools { margin-left: auto; display: flex; gap: 2px; }
+  .tools button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--label); }
+  .tools button:hover:not(:disabled) { color: var(--text); background: var(--raised); }
+  .tools button:disabled { opacity: 0.35; }
+  .fav { position: relative; }
+  .fav .item { padding-right: 8px; }
+  .model {
+    flex: none;
+    max-width: 42%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 500 12px var(--f-display);
+    color: var(--label);
+  }
+  .item.missing { cursor: not-allowed; color: var(--off); }
+  .item.missing .model { color: var(--error); }
+  .star { flex: none; display: grid; color: var(--accent); }
+  /* a favorite's actions: over its row's right end while it is pointed at */
+  .acts {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 2px;
+    padding-left: 18px;
+    background: linear-gradient(90deg, transparent, var(--raised) 16px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+  .fav:hover .acts, .fav:focus-within .acts { opacity: 1; pointer-events: auto; }
+  .acts button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--label); }
+  .acts button:hover { color: var(--text); background: var(--bg); }
+  .acts button.on { color: var(--accent); }
+  .acts button.del:hover { color: var(--error); }
 </style>

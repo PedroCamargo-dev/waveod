@@ -18,7 +18,8 @@
  *                                                  parameter as block's; enum edit_op (EDIT_SAVE writes the
  *                                                  flash, the others change the edited preset only; protocol 10
  *                                                  adds the scene menu's operations, EDIT_SCENE_NAME with the
- *                                                  name after v; protocol 12 EDIT_NAME, the same way)
+ *                                                  name after v; protocol 12 EDIT_NAME, the same way;
+ *                                                  protocol 16 EDIT_INSERT)
  *
  * kind: enum item_kind. Parameter flags: 1 tempo-synced (min..max are the note divisions), 2 a scene parameter,
  * 4 named values (options).
@@ -57,6 +58,10 @@ enum edit_op {
     /* protocol 12 */
     EDIT_NAME,          /* the edited preset's name, {u8 n, n bytes} after v, as the save screen's NOME: written by
                            EDIT_SAVE */
+    /* protocol 16 */
+    EDIT_INSERT,        /* slot a into lane b (enum route_lane) at position c (0..its cells), the lane's blocks moving
+                           along it (model/route.h route_insert, the chain screen's drop into a gap); -1 = no room or
+                           nothing to change */
 };
 
 /* the text after v ({u8 n, n bytes}) into out, at most max characters */
@@ -278,6 +283,9 @@ static void edit(const struct msg *m)
         break;
     case EDIT_PLACE: res = rig_place(r, a, b, c); break;
     case EDIT_MOVE: res = a >= 0 && a < PRESET_SLOTS ? rig_move_cell(r, a, b) : -21; break;
+    case EDIT_INSERT:
+        res = a >= 0 && a < PRESET_SLOTS && b >= 0 && b < ROUTE_LANES ? rig_insert_cell(r, a, b, c) : -21;
+        break;
     case EDIT_REMOVE: res = a >= 0 && a < PRESET_SLOTS ? remove_slot(r, a) : -21; break;
     case EDIT_REPLACE: res = a >= 0 && a < PRESET_SLOTS ? rig_replace(r, a, b, c) : -21; break;
     case EDIT_ROUTE: res = a >= 0 && a < ROUTE_MODES ? rig_route(r, a, b, c) : -21; break;

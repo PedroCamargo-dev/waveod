@@ -104,6 +104,7 @@ static struct {
     volatile uint8_t tuner_feed;
     volatile uint32_t tuner_head;           /* written by the interrupt */
     uint32_t tuner_tail;                    /* read by the main loop */
+    uint8_t tuner_gap;                      /* the reader lost samples since it last asked (the main loop's) */
     float tuner_odd;                        /* first half of a decimation pair */
     float tuner_ring[TUNER_RING];
     uint32_t sec_t;                         /* the section timer: cycle count at the last mark */
@@ -285,18 +286,28 @@ void engine_set_mute(int on)
 void engine_tuner_feed(int on)
 {
     eng.tuner_tail = eng.tuner_head;
+    eng.tuner_gap = 0;
     eng.tuner_feed = (uint8_t)(on != 0);
 }
 
 int engine_tuner_read(float *dst, int max)
 {
     uint32_t head = eng.tuner_head;
-    if (head - eng.tuner_tail > TUNER_RING)                 /* the reader fell behind: keep the newest */
+    if (head - eng.tuner_tail > TUNER_RING) {               /* the reader fell behind: keep the newest */
         eng.tuner_tail = head - TUNER_RING;
+        eng.tuner_gap = 1;
+    }
     int n = 0;
     while (eng.tuner_tail != head && n < max)
         dst[n++] = eng.tuner_ring[eng.tuner_tail++ & (TUNER_RING - 1)];
     return n;
+}
+
+int engine_tuner_gap(void)
+{
+    int g = eng.tuner_gap;
+    eng.tuner_gap = 0;
+    return g;
 }
 
 void engine_stats(struct engine_stats *out)
@@ -388,7 +399,7 @@ static float read_inputs(const int32_t *in, int frames)
         float g = pair[2 * f], r = pair[2 * f + 1];
         dry[f] = g;
         /* USB playback channel 3 joins the guitar on its way into the chain (re-amping) */
-        io[2 * f] = io[2 * f + 1] = g + play[USB_PLAY_CHANNELS * f + 2] * IN_SCALE;
+        io[2 * f] = io[2 * f + 1] = g + play[USB_PLAY_CHANNELS * f + USB_PLAY_REAMP] * IN_SCALE;
         ret[2 * f] = ret[2 * f + 1] = r;
         send[2 * f] = send[2 * f + 1] = 0.0f;
         peak = __builtin_fmaxf(peak, __builtin_fabsf(g));           /* VMAXNM: no flags */

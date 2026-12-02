@@ -124,6 +124,14 @@ the bootloader, the application, the effects and the factory IRs and presets can
   preset messages still work through the original's record format (`presets_read` / `presets_save` convert).
   Saving also sets the power-up preset (settings record 0, +0x0C; the record is created with the original's
   factory values when missing).
+- **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
+  `model/rig.c`): up to 128 blocks saved by name, one record each in the same store (type `WVS_MAP`, keys 64-191, so
+  older firmware keeps them). The format is chunks like the presets': NAME, MODEL (menu, index, id), KNOBS (up to 32
+  words, more than a slot's 15 today) and NAMES (the parameter on each knob word). Applying finds the model by its
+  id, puts it into a block or an empty cell, then sets each parameter from the word saved under its name (the same
+  place first), so values survive a model whose knobs moved; they go to the preset, not to scene parameters. A
+  favorite marked FAV_DEFAULT (one per model) is where `rig_place` / `rig_replace` / `rig_insert` start a model from
+  instead of its own defaults. A deleted favorite is an empty record.
 - **Footswitch links** (`struct preset_controls` in `fw/preset_format.h`, chunk 11, `fw/preset_controls.c`,
   `model/control.c`): up to 48 links {key, mode bits, press / hold / momentary, block / parameter / scene /
   function, slot, argument, OFF / ON values}, plus a name and a LED colour per key. A preset without the chunk gets
@@ -195,9 +203,11 @@ the bootloader, the application, the effects and the factory IRs and presets can
 See the comment at the top of `src/board/qme200/qme200.ld`. Application code and constants run from ITCM, except
 main-loop code moved to SDRAM with `platform/sdram_code.h` (the screens, the editor protocol, waveod's preset format,
 the effect library writer, the modulator routes); LVGL, fonts and initialised data live in SDRAM (cached). The
-OCRAM's `.bss` keeps what the interrupts use (the audio engine, the looper, USB and MIDI rings, the drums);
-main-loop buffers are `SDRAM_BSS` (`platform/sdram.h`): the editor protocol's link and server buffers, the rig,
-the screens' state, the tuner, the preset store's work buffers. The audio DMA buffers sit in the non-cacheable first 16 KB of
+OCRAM's `.bss` keeps what the interrupts use (the audio engine, the looper and its waveform peaks, USB and MIDI
+rings, the drums); main-loop buffers are `SDRAM_BSS` (`platform/sdram.h`): the editor protocol's link and server
+buffers, the rig, the screens' state, the tuner, the preset store's work buffers. The SDRAM is full up to the
+looper's buffer, so newer main-loop buffers (the favorites' records and list) are plain `.bss` in the OCRAM, which
+has room (about 56 KB free after the favorites). The audio DMA buffers sit in the non-cacheable first 16 KB of
 the OCRAM, the USB controller's queue heads, descriptors and buffers in its non-cacheable last 32 KB (an MPU region
 of waveod's own, R9); the frame buffers are the stock ones at 0x81F00000 (write-through).
 
@@ -231,6 +241,50 @@ the last 1024 samples every 256 new ones with YIN (`dsp/pitch.c`): the differenc
 first dip under 0.15, then the period measured over as many whole periods as the range holds (the parabolic
 fit is that many times finer). On synthetic strings from 55 Hz to 1 kHz the error stays under 0.1 cent
 (`tests/test_tuner.c`). Cents are smoothed while the note holds; a new note must be seen twice.
+
+The strummed reading (`dsp/polytune.c`, the six open strings together) runs beside it on the same samples. It is the
+analysis half of the multi-resolution vocoder (docs/poly_shift.md) with a tuner's window:
+- the input goes down the vocoder's half-band pyramid to 2756, 1378 and 689 Hz;
+- a frame of 256 samples of each every 256 input samples (11.6 ms) under a Hann window, a 256-point FFT
+  (`dsp/rfft.c`);
+- each string is read by its **second partial**, at the rate where its neighbours are far enough: the low E's and
+  the A's at 689 Hz (bins of 2.7 Hz), the D's, the G's and the B's at 1378 Hz, the high E's at 2756 Hz. The
+  peak nearest twice the string's pitch within a semitone, its frequency from the bin's turn since the last
+  frame, halved, kept when within 65 cents; a string's reading is the median of its last 64 frames (0.74 s);
+- a string sounds when at least half of those frames had a reading, the middle half of the readings lies within
+  15 cents (noise's do not) and its peak is above -80 dBFS and within 30 dB of the loudest string's.
+
+Why the second partial (a DI of a guitar's open strings, one slow strum and each string alone,
+`video/afinador.wav`, 2026-12-02; pitchlab `polytune_parts.py`, `afin_parts.py`):
+- the wound strings' fundamentals sit 3 to 6 cents under their next partials (the low E: -5.9 cents for the
+  fundamental, -2.0 and -3.3 for the second and third; the A -7.9, -4.9, -5.3; the D -8.4, -3.2, -2.4), and the
+  one-note view's period follows those partials (-2.4, -5.5, -2.5). Read by fundamentals the strum showed the low
+  E 5.7 cents under the note view; by second partials every string within 1.2 (-0.5 +1.1 +0.5 +0.7 -0.9 -0.5);
+- the low strings' harmonics that land on the B and the high E are weaker an octave up: on synthetic strums the
+  pull on those two went from 2.5 cents of median error (10 in a tenth of the strums) to 0.1 and 0.3 (1.3 and
+  1.6);
+- the low E's second partial (165 Hz) is 18 Hz from the D's fundamental: at 1378 Hz that is 3.3 bins, and a D twice
+  as strong pulled the reading by 3 cents (nothing from 3.7 bins on). Hence the third rate, where they are 6.7
+  bins apart. The price: the low E and the A settle in about half a second instead of a quarter.
+
+`model/tuner.c` shows the strings when three estimates in a row had no clear pitch and either two of the four
+lower strings or any two strings sounding (a lone low E lights the B and the high E through its harmonics, but
+it is a clear pitch), and goes back to the note after three in a row that say otherwise: on 40 synthetic strums
+the columns come 0.11 s after the last string and stay while the strum rings for 3 s; leaving at the first clear
+estimate flipped the view in 4 of the 40 (pitchlab `polytune_view.py`); on the DI the view changes twice, in at
+the strum and out at its end. It restarts the strings' history when the engine reports lost samples
+(`engine_tuner_gap`), since a bin's turn across a gap means nothing.
+
+On synthetic strums (each string within 30 cents, stiff strings, 15 ms apart; pitchlab `polytune_c.py`, 100
+strums, read 1 s after, against the partial read): the four lower strings 0.0 cents of median error, 0.2 at
+worst; the B 0.1 (1.3 for the worst tenth, one strum of the hundred 56 off), the high E 0.3 (1.6; 11 at worst).
+With the low strings in tune the B reads within 1.1 cents of its pitch from -30 to +30, the high E within 2.4.
+White noise up to -10 dBFS never shows two lower strings. Not solved: the B and the high E columns light when
+only low strings are played (a level test did not tell a harmonic from a string); standard tuning only.
+
+The state is 10.7 KB in the SDRAM, which was full up to the looper's buffer: the UI heap gave 16 KB
+(`LV_MEM_SIZE`, 1008 KB; the screens use 569 KB of it at most on the PC, where pointers are twice the pedal's:
+`waveod-sim ... mem`).
 
 ## Settings
 
@@ -449,7 +503,7 @@ sets the LED (`FUN_0003C484`, colours at 0x2023445E):
 | Screen | LEDs |
 |---|---|
 | tuner (9) | all off (`FUN_8000E8E8`) |
-| looper (0xA) | all off when the screen opens. Then A and B show the looper: empty = off, or red blinking at the BPM when armed (auto record); stopped = green blinking at 500 ms; play = green; record = red; overdub = blue. At each loop wrap (play / overdub restart the loop and set the looper's byte +2) they go off for 250 ms. Erasing makes A and B blink red at 125 ms (9 toggles, ending off). D = cyan while AUTO REC is on (`FUN_80011520`, `FUN_80008D28`, `FUN_80008DD8`) |
+| looper (0xA) | all off when the screen opens. Then A and B show the looper: empty = off, or red blinking at the BPM when armed (auto record); stopped = green blinking at 500 ms; play = green; record = red; overdub = blue. At each loop wrap (play / overdub restart the loop and set the looper's byte +2) they go off for 250 ms. Erasing makes A and B blink red at 125 ms (9 toggles, ending off). D = cyan while AUTO REC is on (`FUN_80011520`, `FUN_80008D28`, `FUN_80008DD8`). waveod's: A / B blink red at the BPM also while a start waits for the drums' beat; BANK - magenta = reverse, BANK + yellow = half speed; the wrap is the looper's pass counter |
 | banks (0xE) | all six blink cyan at 500 ms (`FUN_80002694`) |
 | overload (0xF) | all off (`FUN_8000B8B8`) |
 | 0x10 | the table is skipped here too, but `FUN_0002C76C` does not register this screen, so its LED code was not found |
@@ -466,8 +520,23 @@ last overdub when undo is on; record gain = level x 32768 / 300, playback = leve
 records the mono guitar before the chain and plays into it, POST records the stereo output after the preset
 level and plays before the global EQ. The state machine runs at the start of every audio block and takes the
 main loop's commands then. When a new overdub starts, the previous one is merged into the loop a block at a
-time by the interrupt (the part being played first). Overdubs saturate where the original's wrap around; tempo
-sync, half speed and reverse (present in the original's engine, never switched on by its UI) are not done.
+time by the interrupt (the part being played first). Overdubs saturate where the original's wrap around.
+
+Tempo sync, half speed and reverse are waveod's own (the original's engine has a sync flag at +0x38/+0x39 that
+restarts the loop every so many beats, a block at a time, half speed by repeating samples and reverse by block, and
+its UI never switches the last two on). Positions are frames plus a Q16 fraction. A synced loop closes on the nearest
+whole number of beats to the sample (`record` stops at `close_at` and the rest of the block plays; a late close keeps
+the overrun as the next pass's position), and is `ceil(beats x beat)` frames: `pass()` makes the next pass a frame
+shorter whenever that keeps the sum within half a frame of the beats (tests: 1000 passes within 0.5 frame, 30
+minutes against the drums within a block). The beat is the drums' clock while they play (`drums_clock`: read-only,
+a beat is flagged for the block it is heard from, since hits sound a block after the block they fall in), else the
+effects' tempo set by the UI every main-loop pass. Starts wait for the drums' beat; a quarter beat (<= 150 ms) late
+counts from it, the frames since taken from an 8192-frame pre-roll kept at the top of the loop's part while it is
+empty. Half speed reads between frames (linear) and an overdub writes the mean of the two inputs heard on a frame
+once, after both reads; reverse walks down, an overdub too. Both switch at the block's start, or on a synced loop at
+the next frame that starts one of its beats in the playing direction (`at_beat`), mid-block. The merge of the
+previous overdub covers what a block reads and writes in either direction. Recording straight into an overdub now
+starts the overdub layer (before, that first overdub went into the layer without being heard or undoable).
 
 ## Drum machine
 
@@ -479,7 +548,7 @@ FUN_00040D08 volume): patterns of u16 events at 120 ticks per beat, 16 voices pl
 
 The sounds and patterns are not in the repository: `tools/mkfw.py` takes the original's sample bank
 (0x8001AF78) and pattern bank (0x800BC310) from the base firmware's SDRAM image (`tools/drumpack.py`) and writes
-them into the region `.drum_pack` of waveod's SDRAM image (0xB0000 bytes, between the loaded data and the
+them into the region `.drum_pack` of waveod's SDRAM image (0xAA000 bytes, V1.2.2's pack is 678130, between the loaded data and the
 `.bss`), which the bootloader loads with the rest. A base without them leaves an empty header: the drum screen
 says so. The simulator builds the same pack from the firmware file (`host_flash.c`). The pattern bank is in
 genre order; the original's name table groups the names differently, so `model/drum_names.c` lists them in the
@@ -529,7 +598,7 @@ The audio engine routes the channels like the original's loop:
 | recording 3 / 4 | processed, before AUX IN and the computer's playback (+ AUX IN when set) |
 | recording 5 / 6 | the final mix, before the output filter and MASTER |
 | playback 1 / 2 | into the outputs after AUX IN, x monitor level |
-| playback 3 | into the chain with the guitar (re-amping) |
+| playback 3 | into the chain with the guitar (re-amping), at unity: the computer's volume and mute for the pedal apply to playback 1 / 2 only |
 
 USB MIDI (`usb/usb_midi.c`) turns the 4-byte event packets into a byte stream and back; the OUT endpoint is
 re-armed only while the receive ring has room for a whole transfer, so a busy main loop slows the computer down
@@ -551,7 +620,8 @@ anywhere):
 - **Control changes** (`ui/midi_control.c`, the original's event table at `0x45190`): preset volume, EXP 1 and
   its A / B, the quick knobs (absolute and step), bank / preset up and down, stomp / preset mode, blocks 1-12 on
   / off by chain position, tuner / looper / drum screens, looper controls and levels, tempo (CC 68 / 69, 14
-  bits), tap tempo, CTRL 1-4, drum machine on / off, pattern and volume. The list is in the file's header. A CC
+  bits), tap tempo, CTRL 1-4, drum machine on / off, pattern and volume; waveod's CC 75-77 looper reverse / half
+  speed / sync. The list is in the file's header. A CC
   with links in the preset's control table does what they say instead (waveod's; see footswitch links).
 - **Out** (waveod's): MIDI out links of the control table send control and program changes on both outputs, on
   the link's own channel (`midi_send`, like the thru).

@@ -148,6 +148,45 @@ def main():
     check(mix and max(abs(x) for x in mix) > 0.05 * 2 ** 31, 'playback tone in recording channel 5')
     check(u.control(setup(0x01, 11, 0, 1)) == b'' and u.control(setup(0x01, 11, 0, 2)) == b'', 'streams off')
 
+    # re-amping: playback 3 joins the guitar into the chain at unity whatever the computer's playback volume
+    # (waveod; the original scales it): the processed recording (channel 3) with a tone on playback 3, the playback
+    # master volume at 100 and then at 1, the same
+    def reamp_peak(volume):
+        nonlocal phase
+        check(u.control(setup(0x21, 1, 0x0200, 0x0c00, 2), struct.pack('<H', volume)) == b'',
+              'playback master volume -> %d' % volume)
+        u.control(setup(0x01, 11, 2, 1))
+        u.control(setup(0x01, 11, 2, 2))
+        sent, got, uf = [], [], 0.0
+        for blk in range(120):
+            while sum(sent) < 64 * (blk + 1) + 80:
+                n = 6 if len(sent) % 2 else 5
+                pk = b''
+                for i in range(n):
+                    t = sum(sent) + i
+                    pk += struct.pack('<4i', 0, 0, int(0.1 * 2 ** 31 * math.sin(2 * math.pi * 220 * t / 44100)), 0)
+                if not u.transfer_out(0x01, pk):
+                    break
+                sent.append(n)
+            b.audio_block(phase, freq=0.0, level=0.0)
+            phase += 1
+            uf += 64 / 44100 * 8000
+            while uf >= 1:
+                uf -= 1
+                p = u.transfer_in(0x81)
+                if p is None:
+                    break
+                got.append(p)
+        u.control(setup(0x01, 11, 0, 1))
+        u.control(setup(0x01, 11, 0, 2))
+        ch3 = [struct.unpack_from('<6i', p, 24 * i)[2] for p in got[-60:] for i in range(len(p) // 24)]
+        return max((abs(x) for x in ch3), default=0) / 2 ** 31
+    full, low = reamp_peak(100), reamp_peak(1)
+    check(full > 1e-3, 're-amp tone in the processed recording', 'peak %.5f' % full)
+    check(full > 0 and abs(20 * math.log10(max(low, 1e-9) / full)) < 1.0,
+          're-amp level the same at playback volume 1', '%.5f vs %.5f' % (low, full))
+    u.control(setup(0x21, 1, 0x0200, 0x0c00, 2), struct.pack('<H', 100))
+
     # "2-In 2-Out": asked for through the editor protocol (global setting 0x0600 = 1, a SysEx on the MIDI port)
     msg = struct.pack('<II', 0x11000001, 12) + bytes([8 + 17]) + struct.pack('<II', 0x0600, 1) + b'\x11\0\0'
     nib = bytes(x for byte in msg for x in (byte >> 4, byte & 15))

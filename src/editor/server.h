@@ -62,6 +62,12 @@
 /* protocol 15: the controls driven from the computer, the picture on the display (wv_msgs.c) */
 #define CMD_WV_CONTROLS     0x1F000020u
 #define CMD_WV_SCREEN       0x1F000021u
+/* protocol 17: the favorites (wv_fav_msgs.c) */
+#define CMD_WV_FAVORITES    0x1F000022u
+#define CMD_WV_FAV_GET      0x1F000023u
+#define CMD_WV_FAV_PUT      0x1F000024u
+#define CMD_WV_FAV_OF       0x1F000025u
+#define CMD_WV_FAV_APPLY    0x1F000026u
 #define WV_CHUNK            0x2000u         /* the largest flash read; room for any answer */
 #define WV_EDITED           0xFFFFu         /* get: the edited preset */
 
@@ -137,6 +143,7 @@ void msg_waveod(const struct msg *m);
 void msg_waveod_rig(const struct msg *m);
 void msg_waveod_settings(const struct msg *m);
 void msg_waveod_bench(const struct msg *m);
+void msg_waveod_fav(const struct msg *m);
 
 /* rig events -> the original's notifications (preset_msgs.c) */
 void preset_rig_event(struct rig *r, enum rig_event ev, int a, int b);

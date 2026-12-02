@@ -13,8 +13,11 @@
  * at the bottom three parameters of the selection.
  *
  *   - Tap a block = select it, tap it again = edit; tap an empty slot (+) = choose the effect for it.
- *   - Hold or drag a block = move it: onto an empty slot it goes there, onto a block the two swap; the bar
- *     below the grid becomes a bin (dropping there deletes the block), anywhere else cancels.
+ *   - Hold or drag a block = move it: onto an empty slot it goes there, onto a block (its middle) the two swap,
+ *     into the gap between two slots it is inserted there and the blocks after the gap move one slot on in its
+ *     lane (model/route.h route_insert; the grid shows the result while the finger is there; at a diamond the
+ *     side of it picks the lane); the bar below the grid becomes a bin (dropping there deletes the block),
+ *     anywhere else cancels.
  *   - Drag a diamond sideways: it snaps between the slots; the merge dragged onto OUT splits the outputs (dual).
  *   - Tap IN / OUT or a diamond: the bar shows SÉRIE / PARALELO / DUAL L/R.
  *
@@ -67,6 +70,7 @@
 #define CORNER       9              /* wire corner radius */
 #define LIFT         24             /* the carried block floats above the finger */
 #define MOVE_HOLD_MS 280
+#define GAP_HALF     18             /* a gap's drop zone: this far either side of its middle */
 #define DASHES       28
 #define DASH         4
 #define DASH_GAP     3
@@ -78,11 +82,13 @@
 #define CHIP_H       32             /* the bar's buttons (modes, TAP TEMPO) */
 
 enum { SEL_CELL, SEL_SPLIT, SEL_MERGE, SEL_ROUTE, SEL_TEMPO };
-enum { T_NONE, T_TRASH, T_PLACE, T_SWAP };
+enum { T_NONE, T_TRASH, T_PLACE, T_SWAP, T_INSERT, T_FULL };
 
 struct target {
     int kind;
     int cell;
+    int lane, at;                   /* T_INSERT / T_FULL: the lane and the gap in it */
+    int row, gap;                   /* and the gap on the screen */
 };
 
 struct dash {
@@ -106,6 +112,7 @@ static struct {
     lv_obj_t *joint_hit[2], *joints[2];
     struct dash ghost, source;
     lv_obj_t *fly, *fly_icon, *fly_text;
+    lv_obj_t *gap_bar;              /* a lane with no room: a red bar in the gap */
     /* bar */
     lv_obj_t *bar_line, *fx, *power, *power_btn, *power_icon, *power_text, *power_scene, *model, *model_tag, *model_name, *model_caret;
     lv_obj_t *model_lane, *edit, *jt, *jt_name, *modes[ROUTE_MODES], *mode_text[ROUTE_MODES];
@@ -129,6 +136,7 @@ static struct {
     int menu;                       /* its category */
     int from;                       /* its cell */
     struct target over;
+    struct preset_route preview;    /* T_INSERT: the cells after the drop */
     int joint;                      /* 0 = split, 1 = merge being dragged, -1 = none */
     int out;                        /* the merge is over OUT: dual on release */
 } drag = { .joint = -1 };
@@ -224,6 +232,40 @@ static void step(struct ui_ctx *ui, int d)
 
 /* ---------------------------------------------------------------- dragging */
 
+static int lane_index(const struct preset_route *r, int lane, int cell)
+{
+    int8_t cells[ROUTE_CELLS];
+    int n = route_lane_cells(r, lane, cells);
+    for (int i = 0; i < n; i++)
+        if (cells[i] == cell)
+            return i;
+    return -1;
+}
+
+/* gap g of a row (between its columns g-1 and g): the lane and the place in it; where a diamond splits two lanes,
+   the side of it the finger is on */
+static void gap_target(const struct ui_ctx *ui, int row, int g, int x, struct target *t)
+{
+    const struct preset_route *r = route(ui);
+    int cl = g > 0 ? row * ROUTE_COLS + g - 1 : -1, cr = g < ROUTE_COLS ? row * ROUTE_COLS + g : -1;
+    int ll = cl >= 0 ? route_lane(r, cl) : ROUTE_HIDDEN, lr = cr >= 0 ? route_lane(r, cr) : ROUTE_HIDDEN;
+    if (ll != ROUTE_HIDDEN && (lr == ROUTE_HIDDEN || ll == lr || x < gap_x(g))) {
+        t->lane = ll;
+        t->at = lane_index(r, ll, cl) + 1;
+    } else {
+        t->lane = lr;
+        t->at = lane_index(r, lr, cr);
+    }
+    t->row = row;
+    t->gap = g;
+    t->cell = -1;
+    drag.preview = *r;
+    int res = route_insert(&ui->rig->preset, &drag.preview, slot_at(ui, drag.from), t->lane, t->at);
+    t->kind = res == ROUTE_INSERT_OK ? T_INSERT : res == ROUTE_INSERT_FULL ? T_FULL : T_NONE;
+    if (t->kind == T_INSERT)
+        t->cell = drag.preview.cell[slot_at(ui, drag.from)];
+}
+
 static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
 {
     memset(t, 0, sizeof *t);
@@ -236,6 +278,16 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
     int gy = y - GRAPH_Y;
     if (gy < 0)
         return;
+    for (int row = 0; row < 2; row++) {     /* the gaps first: they take the blocks' edges */
+        int sy = cell_y(row * ROUTE_COLS);
+        if (gy < sy - 8 || gy > sy + BW + 8)
+            continue;
+        for (int g = 0; g <= ROUTE_COLS; g++)
+            if (x >= gap_x(g) - GAP_HALF && x <= gap_x(g) + GAP_HALF) {
+                gap_target(ui, row, g, x, t);
+                return;
+            }
+    }
     for (int c = 0; c < ROUTE_CELLS; c++) {
         int sx = cell_x(c), sy = cell_y(c);
         if (x < sx - 7 || x > sx + BW + 7 || gy < sy - 8 || gy > sy + BW + 8)
@@ -300,6 +352,8 @@ static void drop(struct ui_ctx *ui)
             ui_toast(T(MSG_CHAIN_BLOCK_REMOVED));
     } else if ((t.kind == T_PLACE || t.kind == T_SWAP) && rig_move_cell(r, moved, t.cell) == 0) {
         choose(ui, SEL_CELL, t.cell);
+    } else if (t.kind == T_INSERT && rig_insert_cell(r, moved, t.lane, t.at) == 0) {
+        choose(ui, SEL_CELL, r->preset.route.cell[moved]);
     }
     ui_changed();
 }
@@ -710,6 +764,9 @@ static void create_graph(lv_obj_t *root)
     lv_obj_align(s.fly_icon, LV_ALIGN_TOP_MID, 0, 6);
     s.fly_text = theme_label(s.fly, &font_tag_12, C_TEXT, 1);
     lv_obj_add_flag(s.fly, LV_OBJ_FLAG_HIDDEN);
+    s.gap_bar = theme_box(s.graph, 0, 0, 3, BW, C_CLIP);
+    lv_obj_set_style_radius(s.gap_bar, 1, 0);
+    lv_obj_add_flag(s.gap_bar, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void create_bar(lv_obj_t *root)
@@ -881,19 +938,35 @@ static void refresh_cells(struct ui_ctx *ui)
 {
     const struct preset *p = &ui->rig->preset;
     const struct target *o = drag.active ? &drag.over : 0;
+    int insert = o && o->kind == T_INSERT, moved = drag.active ? slot_at(ui, drag.from) : -1;
     show(s.ghost.box, 0);
     show(s.source.box, 0);
+    show(s.gap_bar, o && o->kind == T_FULL);
+    if (o && o->kind == T_FULL)
+        lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * ROUTE_COLS));
     for (int c = 0; c < ROUTE_CELLS; c++) {
         struct node *n = &s.cells[c];
         int slot = slot_at(ui, c), ring = !drag.active && sel.kind == SEL_CELL && sel.cell == c;
-        if (o && o->cell == c && (o->kind == T_PLACE || o->kind == T_SWAP)) {
+        if (insert) {                       /* the grid as the drop would leave it */
+            slot = -1;
+            for (int k = 0; k < PRESET_SLOTS; k++)
+                if (drag.preview.cell[k] == c && p->slot[k].menu >= 0)
+                    slot = k;
+            if (slot == moved) {
+                node_set(n, 0, "", C_BG, C_BG, C_BG, 0);
+                uint32_t col = theme_menu_color(drag.menu);
+                dash_show(&s.ghost, c, col, theme_menu_dim(drag.menu), ui_menu_icon(drag.menu, 20),
+                          lib_menu_tag(drag.menu));
+                continue;
+            }
+        } else if (o && o->cell == c && (o->kind == T_PLACE || o->kind == T_SWAP)) {
             node_set(n, 0, "", C_BG, C_BG, C_BG, 0);
             uint32_t col = theme_menu_color(drag.menu);
             dash_show(&s.ghost, c, o->kind == T_SWAP ? C_TEXT : col, theme_menu_dim(drag.menu),
                       ui_menu_icon(drag.menu, 20), lib_menu_tag(drag.menu));
             continue;
         }
-        if (drag.active && drag.from == c) {
+        if (drag.active && drag.from == c && !insert) {
             node_set(n, 0, "", C_BG, C_BG, C_BG, 0);
             dash_show(&s.source, c, C_OFF, C_BG, icons_20[ICON_PLUS], "");
             continue;
@@ -959,6 +1032,45 @@ static int drag_message(struct ui_ctx *ui, char *out, unsigned size, uint32_t *c
         ui_cell_lane(ui, o->cell, lane, sizeof lane);
         lv_snprintf(out, size, T(MSG_CHAIN_DROP_AT), lane);
         *color = C_ACCENT;
+        break;
+    case T_INSERT: {                        /* its neighbours in its lane after the drop */
+        int8_t cells[ROUTE_CELLS];
+        int n = route_lane_cells(&drag.preview, o->lane, cells), k = 0, moved = slot_at(ui, drag.from);
+        int before = -1, after = -1;
+        while (k < n && cells[k] != o->cell)
+            k++;
+        for (int i = k - 1; i >= 0 && before < 0; i--)
+            for (int sl = 0; sl < PRESET_SLOTS; sl++)
+                if (drag.preview.cell[sl] == cells[i] && ui->rig->preset.slot[sl].menu >= 0 && sl != moved)
+                    before = sl;
+        for (int i = k + 1; i < n && after < 0; i++)
+            for (int sl = 0; sl < PRESET_SLOTS; sl++)
+                if (drag.preview.cell[sl] == cells[i] && ui->rig->preset.slot[sl].menu >= 0 && sl != moved)
+                    after = sl;
+        char next[32] = "";
+        ui_cell_lane(ui, o->cell, lane, sizeof lane);   /* the split and merge stay: the same lanes */
+        if (before >= 0) {
+            ui_slot_name(ui, before, name, sizeof name);
+            upper(name);
+        }
+        if (after >= 0) {
+            ui_slot_name(ui, after, next, sizeof next);
+            upper(next);
+        }
+        if (before >= 0 && after >= 0)
+            lv_snprintf(out, size, T(MSG_CHAIN_INSERT_BETWEEN), lane, name, next);
+        else if (after >= 0)
+            lv_snprintf(out, size, T(MSG_CHAIN_INSERT_BEFORE), lane, next);
+        else if (before >= 0)
+            lv_snprintf(out, size, T(MSG_CHAIN_INSERT_AFTER), lane, name);
+        else
+            lv_snprintf(out, size, T(MSG_CHAIN_DROP_AT), lane);
+        *color = C_ACCENT;
+        break;
+    }
+    case T_FULL:
+        lv_snprintf(out, size, "%s", T(MSG_CHAIN_LANE_FULL));
+        *color = C_CLIP;
         break;
     default:
         lv_snprintf(out, size, "%s", T(MSG_CHAIN_DRAG_HINT));

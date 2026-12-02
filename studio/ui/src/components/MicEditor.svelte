@@ -1,8 +1,9 @@
 <!--
-  The virtual mic of a Cab / IR block (waveod's engine), as the pedal's MIC screen shows it but with room to move
-  it: the speaker from the front (where on the cone: POSITION), from the side (how far from the grille: DISTANCE,
-  at what height, tilted by ANGLE), the mic type, and the change it makes in the response against the IR as
-  captured. Every move is sent at once, like a knob.
+  The virtual mics of a Cab / IR block (waveod's engine), as the pedal's MIC screen shows them but with room to
+  move them: the speaker from the front (where on the cone: POSITION), from the side (how far from the grille:
+  DISTANCE, at what height, tilted by ANGLE), the mic type, and the change it makes in the response against the
+  IR as captured. Two mics, A and B (src/engine/cabir.h): the sheet sets one, the other is drawn dimmed; mic B's
+  cab, the A/B mix, B's delay and phase below. Every move is sent at once, like a knob.
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -13,62 +14,98 @@
   let { onclose }: { onclose: () => void } = $props();
 
   const blk = $derived(studio.selectedBlock);
+  const param = (knob: number) => studio.params.find((p) => p.knob === knob);
+  const micOf = (b: 0 | 1): M.Mic => {
+    const w = M.MIC_KNOBS[b];
+    return { position: param(w.position)?.value ?? 0, distance: param(w.distance)?.value ?? 0,
+             angle: param(w.angle)?.value ?? 0, type: param(w.type)?.value ?? 0 };
+  };
+  let which = $state<0 | 1>(0);                          // the mic the sheet sets: A, B
   const P = $derived({
-    position: studio.params.find((p) => p.knob === 8), distance: studio.params.find((p) => p.knob === 9),
-    angle: studio.params.find((p) => p.knob === 10), type: studio.params.find((p) => p.knob === 11),
+    position: param(M.MIC_KNOBS[which].position), distance: param(M.MIC_KNOBS[which].distance),
+    angle: param(M.MIC_KNOBS[which].angle), type: param(M.MIC_KNOBS[which].type),
   });
-  const mic = $derived<M.Mic>({ position: P.position?.value ?? 0, distance: P.distance?.value ?? 0,
-                                angle: P.angle?.value ?? 0, type: P.type?.value ?? 0 });
+  const B = $derived({ source: param(M.KNOB_B_SOURCE), mix: param(M.KNOB_MIX), delay: param(M.KNOB_B_DELAY),
+                       phase: param(M.KNOB_B_PHASE) });
+  const hasB = $derived(!!B.source);
+  const bOn = $derived((B.source?.value ?? 0) >= 0.5);
+  const mic = $derived(micOf(which));
+  const other = $derived(micOf(which ? 0 : 1));
+  const showOther = $derived(which === 1 || bOn);        // A always plays; B when it is on
+  const dimSelf = $derived(which === 1 && !bOn);
   const st = $derived(M.step(mic.position, M.POSITIONS));
   const sd = $derived(M.step(mic.distance, M.DISTANCES));
   const mt = $derived(M.micType(mic.type));
   const typeNames = $derived(P.type?.options.length ? P.type.options : ['Original', ...Array.from({ length: M.TYPES }, (_, i) => `${i + 1}`)]);
 
-  function set(which: keyof typeof P, v: number) {
-    const p = P[which];
+  function set(w: keyof typeof P, v: number) {
+    const p = P[w];
     if (p) studio.setParam(p.k, v);
   }
+  function setB(w: keyof typeof B, v: number) {
+    const p = B[w];
+    if (p) studio.setParam(p.k, v);
+  }
+  const mixText = (v: number) => `A ${Math.round(100 - (v + 100) / 2)} · B ${Math.round((v + 100) / 2)}`;
   function neutral() {
     set('position', 0);
     set('distance', 0);
     set('angle', 0);
   }
 
+  // the pointer in a view's own units (the drawing is centred in its box when the box's shape differs)
+  function at(svg: SVGSVGElement, e: PointerEvent): [number, number] {
+    const m = svg.getScreenCTM();
+    if (!m) return [0, 0];
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return [p.x, p.y];
+  }
+
   // ---------------------------------------------------------------- the front view: viewBox -80..80
   let front = $state<SVGSVGElement>();
-  let dir = $state(0);                                   // where on the circle the mic is drawn (only the look)
+  let dirs = $state([0, Math.PI]);                       // where on the circle each mic is drawn (only the look)
+  let ups = $state([1, 1]);                              // the side view's half for each mic, 1 = above the axis
+  const dir = $derived(dirs[which]);
   const fr = $derived(M.stepRadius(st));
+  const ofr = $derived(M.stepRadius(M.step(other.position, M.POSITIONS)));
   function frontAt(e: PointerEvent) {
-    const r = front!.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * 160 - 80, y = ((e.clientY - r.top) / r.height) * 160 - 80;
-    dir = Math.atan2(y, x);
+    const [x, y] = at(front!, e);
+    dirs[which] = Math.atan2(y, x);
+    if (Math.abs(y) > 1) ups[which] = y < 0 ? 1 : -1;
     set('position', Math.round(M.knob(M.radiusStep(Math.hypot(x, y)), M.POSITIONS)));
   }
 
-  // ---------------------------------------------------------------- the side view: x 0..300, y -118..80 (room above
-  // for a mic at the cone's edge tilted 45 degrees)
-  const TOP = 118, VH = 198;
+  // ---------------------------------------------------------------- the side view: x 0..300, y -118..118 (room for
+  // a mic at the cone's edge tilted 45 degrees, either side of the axis: dragged past it, the mic goes on down)
+  const TOP = 118, VH = 236;
   const GX = 64, D0 = 10, DW = 170, BODY = 64;
   let side = $state<SVGSVGElement>();
   let grab: 'tip' | 'tail' | null = null;
+  const half = $derived(ups[which]);
   const tipX = $derived(GX + D0 + (sd / (M.DISTANCES - 1)) * DW);
-  const tipY = $derived(-fr);
+  const tipY = $derived(-half * fr);
   const an = $derived((mic.angle * Math.PI) / 180);
-  const tailX = $derived(tipX + BODY * Math.cos(an));
-  const tailY = $derived(tipY - BODY * Math.sin(an));
-  function sidePoint(e: PointerEvent) {
-    const r = side!.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * 300, ((e.clientY - r.top) / r.height) * VH - TOP];
-  }
+  const ux = $derived(Math.cos(an)), uy = $derived(-half * Math.sin(an));   // tip -> tail, tilted away from the axis
+  const tailX = $derived(tipX + BODY * ux);
+  const tailY = $derived(tipY + BODY * uy);
+  const oUp = $derived(ups[which ? 0 : 1]);
+  const oTipX = $derived(GX + D0 + (M.step(other.distance, M.DISTANCES) / (M.DISTANCES - 1)) * DW);
+  const oTipY = $derived(-oUp * ofr);
+  const oAn = $derived((other.angle * Math.PI) / 180);
+  const oux = $derived(Math.cos(oAn)), ouy = $derived(-oUp * Math.sin(oAn));
   function sideAt(e: PointerEvent) {
-    const [x, y] = sidePoint(e);
+    const [x, y] = at(side!, e);
     if (grab === 'tail') {
-      const deg = (Math.atan2(-(y - tipY), x - tipX) * 180) / Math.PI;
+      const deg = (Math.atan2(-half * (y - tipY), x - tipX) * 180) / Math.PI;
       set('angle', Math.round(Math.max(0, Math.min(45, deg))));
       return;
     }
     const s = Math.max(0, Math.min(M.DISTANCES - 1, ((x - GX - D0) / DW) * (M.DISTANCES - 1)));
     set('distance', Math.round(M.knob(s, M.DISTANCES)));
+    if (Math.abs(y) > 1 && (y < 0 ? 1 : -1) !== half) {
+      ups[which] = -half;                                  // past the axis: the mic carries on to the other half,
+      dirs[which] = -dirs[which];                        // and the front view's mic with it
+    }
     set('position', Math.round(M.knob(M.radiusStep(Math.abs(y)), M.POSITIONS)));
   }
   function down(e: PointerEvent, view: 'front' | 'side') {
@@ -76,7 +113,7 @@
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     studio.dragging = true;
     if (view === 'side') {
-      const [x, y] = sidePoint(e);
+      const [x, y] = at(side!, e);
       grab = Math.hypot(x - tailX, y - tailY) < 16 ? 'tail' : 'tip';
       sideAt(e);
     } else {
@@ -98,13 +135,15 @@
   const CW = 1000, CH = 150, RANGE = 12;
   const cx = (hz: number) => (Math.log10(hz / 50) / Math.log10(16000 / 50)) * CW;
   const cy = (db: number) => CH / 2 - (Math.max(-RANGE, Math.min(RANGE, db)) / RANGE) * (CH / 2 - 4);
-  const change = $derived.by(() => {
-    const db = M.curve(mic);
+  const path = (m: M.Mic) => {
+    const db = M.curve(m);
     return Array.from({ length: 120 }, (_, i) => {
       const hz = 50 * Math.pow(16000 / 50, i / 119);
       return `${i ? 'L' : 'M'}${cx(hz).toFixed(1)},${cy(M.dbAt(db, hz)).toFixed(1)}`;
     }).join('');
-  });
+  };
+  const change = $derived(path(mic));
+  const otherChange = $derived(path(other));
   const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)}`;
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') {
@@ -122,16 +161,27 @@
       <span class="kicker">{t('mic.kicker')}</span>
       <h3 id="mic-title">{blk?.name ?? ''}</h3>
     </div>
-    <div class="seg" role="radiogroup" aria-label={t('mic.type_aria')}>
-      {#each typeNames as name, n (n)}
-        <button role="radio" aria-checked={mt === n} class:on={mt === n} onclick={() => set('type', n)}>{name}</button>
-      {/each}
-    </div>
     <button class="ghost" onclick={neutral} title={t('mic.neutral_title')}>
       <Icon name="loop" size={15} stroke={2} /> {t('mic.neutral')}
     </button>
     <button class="close" onclick={onclose} aria-label={t('mic.close')}><Icon name="close" size={18} stroke={2.2} /></button>
   </header>
+
+  <div class="mics">
+    {#if hasB}
+      <div class="seg ab" role="radiogroup" aria-label={t('mic.which_aria')}>
+        {#each [t('mic.mic_a'), t('mic.mic_b')] as name, n (n)}
+          <button role="radio" aria-checked={which === n} class:on={which === n} class:off={n === 1 && !bOn}
+                  onclick={() => (which = n as 0 | 1)}>{name}</button>
+        {/each}
+      </div>
+    {/if}
+    <div class="seg" role="radiogroup" aria-label={t('mic.type_aria')}>
+      {#each typeNames as name, n (n)}
+        <button role="radio" aria-checked={mt === n} class:on={mt === n} onclick={() => set('type', n)}>{name}</button>
+      {/each}
+    </div>
+  </div>
 
   <div class="views">
     <figure class="front">
@@ -143,8 +193,13 @@
         <circle r={M.R_CONE} class="cone" />
         {#each [48, 34] as r (r)}<circle r={r} class="ring" />{/each}
         <circle r={M.R_CAP} class="cap" />
+        {#if showOther}
+          {@const od = dirs[which ? 0 : 1]}
+          <line x1="0" y1="0" x2={ofr * Math.cos(od)} y2={ofr * Math.sin(od)} class="ray" />
+          <circle cx={ofr * Math.cos(od)} cy={ofr * Math.sin(od)} r="6.5" class="mic dim" />
+        {/if}
         <line x1="0" y1="0" x2={fr * Math.cos(dir)} y2={fr * Math.sin(dir)} class="ray" />
-        <circle cx={fr * Math.cos(dir)} cy={fr * Math.sin(dir)} r="8" class="mic" />
+        <circle cx={fr * Math.cos(dir)} cy={fr * Math.sin(dir)} r="8" class="mic" class:dim={dimSelf} />
         <circle cx={fr * Math.cos(dir)} cy={fr * Math.sin(dir)} r="2.6" class="dot" />
       </svg>
     </figure>
@@ -162,14 +217,20 @@
         {#each Array.from({ length: M.DISTANCES }, (_, i) => i) as i (i)}
           <line x1={GX + D0 + (i / (M.DISTANCES - 1)) * DW} x2={GX + D0 + (i / (M.DISTANCES - 1)) * DW} y1="74" y2="78" class="tick" />
         {/each}
-        {#if mt === 1}
-          <line x1={tipX} y1={tipY} x2={tipX + (BODY + 8) * Math.cos(an)} y2={tipY - (BODY + 8) * Math.sin(an)} class="body slim" />
-          <line x1={tipX} y1={tipY} x2={tipX + 18 * Math.cos(an)} y2={tipY - 18 * Math.sin(an)} class="head" />
-        {:else}
-          <line x1={tipX} y1={tipY} x2={tailX} y2={tailY} class="body" />
+        {#if showOther}
+          <line x1={oTipX} y1={oTipY} x2={oTipX + BODY * oux} y2={oTipY + BODY * ouy} class="body other" />
+          <line x1={oTipX} y1={oTipY} x2={oTipX + 5 * oux} y2={oTipY + 5 * ouy} class="tip other" />
         {/if}
-        <line x1={tipX} y1={tipY} x2={tipX + 5 * Math.cos(an)} y2={tipY - 5 * Math.sin(an)} class="tip" />
-        <circle cx={tailX} cy={tailY} r="6" class="tail" />
+        <g class:dim={dimSelf}>
+          {#if mt === 1}
+            <line x1={tipX} y1={tipY} x2={tipX + (BODY + 8) * ux} y2={tipY + (BODY + 8) * uy} class="body slim" />
+            <line x1={tipX} y1={tipY} x2={tipX + 18 * ux} y2={tipY + 18 * uy} class="head" />
+          {:else}
+            <line x1={tipX} y1={tipY} x2={tailX} y2={tailY} class="body" />
+          {/if}
+          <line x1={tipX} y1={tipY} x2={tipX + 5 * ux} y2={tipY + 5 * uy} class="tip" />
+          <circle cx={tailX} cy={tailY} r="6" class="tail" />
+        </g>
       </svg>
     </figure>
   </div>
@@ -189,13 +250,43 @@
     {/each}
   </div>
 
+  {#if hasB}
+    <div class="pair">
+      <label class="val src">
+        <span class="n">{t('mic.b_source')}</span>
+        <select value={Math.round(B.source?.value ?? 0)} onchange={(e) => setB('source', Number(e.currentTarget.value))}>
+          {#each B.source?.options ?? [] as name, n (n)}<option value={n}>{name}</option>{/each}
+        </select>
+      </label>
+      <label class="val" class:dimmed={!bOn}>
+        <span class="n">{t('mic.mix')}</span>
+        <b><em>{mixText(B.mix?.value ?? 0)}</em></b>
+        <input type="range" min="-100" max="100" step="1" value={B.mix?.value ?? 0} disabled={!bOn}
+               oninput={(e) => setB('mix', Number(e.currentTarget.value))} />
+      </label>
+      <label class="val" class:dimmed={!bOn}>
+        <span class="n">{t('mic.delay')}</span>
+        <b><em>{(B.delay?.value ?? 0).toFixed(2)} ms</em></b>
+        <input type="range" min="0" max={B.delay?.max ?? 1} step="0.01" value={B.delay?.value ?? 0} disabled={!bOn}
+               oninput={(e) => setB('delay', Number(e.currentTarget.value))} />
+      </label>
+      <label class="check" class:dimmed={!bOn}>
+        <input type="checkbox" checked={(B.phase?.value ?? 0) >= 0.5} disabled={!bOn}
+               onchange={(e) => setB('phase', e.currentTarget.checked ? 1 : 0)} />
+        <span>{t('mic.phase')}</span>
+      </label>
+    </div>
+    <p class="note">{bOn ? t('mic.both_hint') : t('mic.b_off_hint')}</p>
+  {/if}
+
   <figure class="curve">
     <figcaption>{t('mic.change')} <span>{t('mic.change_hint')}</span></figcaption>
     <svg viewBox="0 0 {CW} {CH}" preserveAspectRatio="none" role="img" aria-label={t('mic.change_aria')}>
       {#each [100, 1000, 10000] as f (f)}<line x1={cx(f)} x2={cx(f)} y1="0" y2={CH} class="grid" />{/each}
       {#each [-6, 6] as d (d)}<line x1="0" x2={CW} y1={cy(d)} y2={cy(d)} class="grid" />{/each}
       <line x1="0" x2={CW} y1={cy(0)} y2={cy(0)} class="zero" />
-      <path d={change} class="change" />
+      {#if showOther}<path d={otherChange} class="change other" />{/if}
+      <path d={change} class="change" class:dim={dimSelf} />
     </svg>
     <div class="axis"><span style:left="{(cx(100) / CW) * 100}%">100 Hz</span><span style:left="{(cx(1000) / CW) * 100}%">1 kHz</span>
       <span style:left="{(cx(10000) / CW) * 100}%">10 kHz</span><span class="db">+12 dB</span><span class="db low">−12 dB</span></div>
@@ -206,13 +297,17 @@
   .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(1040px, calc(100vw - 48px)); max-height: calc(100vh - 32px); overflow-y: auto;
-    padding: 18px 22px 20px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-off);
+    /* the views and the curve follow the window's height, so the whole sheet fits a short screen */
+    --view-h: clamp(120px, calc(52vh - 190px), 280px);
+    --curve-h: clamp(60px, calc(22vh - 64px), 130px);
+    width: min(980px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow-y: auto;
+    padding: 14px 20px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-off);
     box-shadow: var(--float-shadow);
   }
   .sheet:focus { outline: none; }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
   .title { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
+  .mics { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
   .kicker { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
   h3 { margin: 2px 0 0; font: 700 24px/1.1 var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
@@ -225,13 +320,14 @@
   .close { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); color: var(--label); }
   .close:hover { background: var(--track); color: var(--text); }
 
-  .views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 14px; }
+  .views { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
   figure { margin: 0; }
   figcaption { margin: 0 0 6px; font: 600 12.5px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
   figcaption span { margin-left: 8px; font: 400 12px var(--f-body); letter-spacing: 0; text-transform: none; color: var(--off); }
-  .views svg { display: block; width: 100%; border-radius: 10px; background: var(--bg); touch-action: none; cursor: crosshair; }
-  .front svg { aspect-ratio: 1; max-height: 320px; }
-  .side svg { aspect-ratio: 300 / 198; max-height: 320px; }
+  .views svg { display: block; height: var(--view-h); border-radius: 10px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .views svg:focus { outline: none; }
+  .front svg { width: var(--view-h); }
+  .side svg { width: 100%; }
   .surround { fill: var(--line); stroke: var(--wire); stroke-width: 2; }
   .cone { fill: var(--track); stroke: var(--border-off); stroke-width: 1; }
   .ring { fill: none; stroke: var(--line); stroke-width: 1; }
@@ -250,19 +346,39 @@
   .tip { stroke: var(--accent); stroke-width: 14; stroke-linecap: round; }
   .tail { fill: var(--bg); stroke: var(--accent); stroke-width: 2; cursor: grab; }
 
-  .values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 16px 0 14px; }
+  .values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 12px 0 10px; }
   .val { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
   .val .n { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
   .val b { font: 600 15px var(--f-display); text-align: right; }
   .val em { font: 500 13px var(--f-value); font-style: normal; color: var(--label); margin-left: 4px; }
   .val input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); cursor: pointer; }
 
-  .curve svg { display: block; width: 100%; height: 150px; border-radius: 10px; background: var(--bg); }
+  .curve svg { display: block; width: 100%; height: var(--curve-h); border-radius: 10px; background: var(--bg); }
   .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .zero { stroke: var(--wire); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .change { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .change.other, .change.dim { stroke: var(--off); stroke-width: 1.5; }
+
+  .seg.ab button.off:not(.on) { color: var(--off); }
+  .mic.dim { fill: var(--off); }
+  .body.other { stroke: var(--line); stroke-width: 10; }
+  .tip.other { stroke: var(--off); stroke-width: 11; }
+  g.dim .tip, g.dim .head { stroke: var(--off); }
+  g.dim .tail { stroke: var(--off); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto; gap: 18px;
+          align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
+  .pair select { grid-column: 1 / -1; height: 32px; padding: 0 8px; border-radius: var(--r-sm); background: var(--bg);
+                 color: var(--text); border: 1px solid var(--border-off); font: 600 14px var(--f-display); }
+  .dimmed { opacity: 0.45; }
+  .check { display: flex; align-items: center; gap: 8px; height: 32px; font: 600 13px var(--f-display); white-space: nowrap; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .note { margin: 6px 0 0; font: 400 12.5px var(--f-body); color: var(--off); }
+  .curve { margin-top: 12px; }
   .curve .axis { position: relative; height: 18px; font: 500 11px var(--f-value); color: var(--off); stroke: none; }
   .curve .axis span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
-  .curve .axis .db { right: 4px; left: auto; transform: none; top: -146px; }
+  .curve .axis .db { right: 4px; left: auto; transform: none; top: calc(4px - var(--curve-h)); }
+  @media (max-height: 680px) {
+    .note, figcaption span { display: none; }
+  }
   .curve .axis .db.low { top: -18px; }
 </style>
