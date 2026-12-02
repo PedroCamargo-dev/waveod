@@ -54,12 +54,13 @@ SECTIONS
     . = ALIGN(4);
   } > SDRAM
 
-  /* written into the SDRAM image by tools/mkfw.py (tools/drumpack.py), so the bootloader loads it */
+  /* written into the SDRAM image by tools/mkfw.py (tools/drumpack.py), so the bootloader loads it; V1.2.2's pack
+     is 678130 bytes (mkfw stops when a pack does not fit) */
   .drum_pack (NOLOAD) :
   {
     . = ALIGN(32);
     __drum_pack_start = .;
-    . = . + 0xB0000;
+    . = . + 0xAA000;
     __drum_pack_end = .;
   } > SDRAM
 

@@ -120,3 +120,148 @@ void test_route(void)
     CHECK(p.route.mode == ROUTE_SERIAL && p.route.joint[JOINT_LEVEL_A] == 100 && p.route.cell[p.order[5]] == 5,
           "zeroed routing: series with the default joints");
 }
+
+
+/* ---------------------------------------------------------------- inserting between blocks */
+
+/* the blocks of a lane in order, `skip` left out */
+static int lane_blocks(const struct preset *p, int lane, int skip, int8_t *out)
+{
+    int8_t cells[ROUTE_CELLS];
+    int n = route_lane_cells(&p->route, lane, cells), k = 0;
+    for (int i = 0; i < n; i++) {
+        int s = route_slot_at(p, cells[i]);
+        if (s >= 0 && s != skip)
+            out[k++] = (int8_t)s;
+    }
+    return k;
+}
+
+/* route_insert on p (applied when it says OK) and what must hold after it: one block a cell, every other block in
+   its lane and order, the order the path's, the moved one in `lane` after `before` blocks of it, route_fit at rest */
+static int insert_ok(struct preset *p, int slot, int lane, int at, int want, int before)
+{
+    static struct preset q;
+    q = *p;
+    int8_t was[ROUTE_LANES][ROUTE_CELLS], now[ROUTE_CELLS];
+    int was_n[ROUTE_LANES];
+    for (int l = 0; l < ROUTE_LANES; l++)
+        was_n[l] = lane_blocks(p, l, slot, was[l]);
+    int got = route_insert(p, &q.route, slot, lane, at);
+    if (got != want)
+        return 0;
+    if (got != ROUTE_INSERT_OK)
+        return memcmp(&q.route, &p->route, sizeof q.route) == 0;
+    route_apply_order(&q);
+    uint32_t seen = 0;
+    for (int s = 0; s < PRESET_SLOTS; s++) {
+        if (q.slot[s].menu < 0)
+            continue;
+        int c = q.route.cell[s];
+        if (c < 0 || c >= ROUTE_CELLS || (seen & (1u << c)))
+            return 0;
+        seen |= 1u << c;
+    }
+    for (int l = 0; l < ROUTE_LANES; l++)
+        if (lane_blocks(&q, l, slot, now) != was_n[l] || memcmp(now, was[l], (size_t)was_n[l]) != 0)
+            return 0;
+    int n = lane_blocks(&q, lane, -1, now), k = 0;
+    while (k < n && now[k] != slot)
+        k++;
+    if (k != before)
+        return 0;
+    static struct preset fit;
+    fit = q;
+    route_fit(&fit);
+    if (memcmp(&fit.route, &q.route, sizeof fit.route) != 0 || memcmp(fit.order, q.order, sizeof fit.order) != 0)
+        return 0;
+    *p = q;
+    return 1;
+}
+
+void test_route_insert(void)
+{
+    static struct preset p;
+
+    /* series: one lane of 12 cells, row 1 going on in row 2 */
+    const int8_t row[] = { 0, 1, 2, 3, 4 };
+    grid(&p, row, 5, ROUTE_SERIAL, 2, 4);
+    CHECK(insert_ok(&p, 0, ROUTE_PRE, 3, ROUTE_INSERT_OK, 2) && p.route.cell[0] == 3 && p.route.cell[1] == 1 &&
+          p.route.cell[3] == 4 && p.route.cell[4] == 5, "series, to the right: the blocks after the gap move on");
+    const int8_t back[] = { 1, 2, 0, 3, 4 };
+    CHECK(order_is(&p, back, 5), "series: the order follows");
+    grid(&p, row, 5, ROUTE_SERIAL, 2, 4);
+    CHECK(insert_ok(&p, 4, ROUTE_PRE, 1, ROUTE_INSERT_OK, 1) && p.route.cell[4] == 1 && p.route.cell[3] == 4,
+          "series, to the left: the blocks from the gap on move one cell on");
+    grid(&p, row, 5, ROUTE_SERIAL, 2, 4);
+    CHECK(insert_ok(&p, 2, ROUTE_PRE, 2, ROUTE_INSERT_NONE, 0) && insert_ok(&p, 2, ROUTE_PRE, 3, ROUTE_INSERT_NONE, 0),
+          "series: the gaps either side of the block change nothing");
+    const int8_t full[] = { 0, 1, 2, 3, 4, 5, 6 };
+    grid(&p, full, 7, ROUTE_SERIAL, 2, 4);
+    CHECK(insert_ok(&p, 6, ROUTE_PRE, 0, ROUTE_INSERT_OK, 0) && p.route.cell[6] == 0 && p.route.cell[5] == 6,
+          "series: the first row's last block goes on to the second row");
+    const int8_t holes[] = { 0, 2, 7 };
+    grid(&p, holes, 3, ROUTE_SERIAL, 2, 4);
+    CHECK(insert_ok(&p, 2, ROUTE_PRE, 1, ROUTE_INSERT_OK, 1) && p.route.cell[2] == 1 && p.route.cell[1] == 2,
+          "series with gaps: the empty cell at the gap taken, the rest stays");
+
+    /* parallel, split 2, merge 4: PRE 0-1, A 2-3, POST 4-5, B the second row */
+    const int8_t par[] = { 0, 1, 2, 3, 6, 7, 4 };
+    grid(&p, par, 7, ROUTE_PARALLEL, 2, 4);
+    CHECK(insert_ok(&p, 5, ROUTE_A, 1, ROUTE_INSERT_FULL, 0) && insert_ok(&p, 5, ROUTE_PRE, 2, ROUTE_INSERT_FULL, 0),
+          "parallel: a full lane takes nothing from another one (the split stays)");
+    CHECK(insert_ok(&p, 4, ROUTE_POST, 0, ROUTE_INSERT_OK, 0) && p.route.cell[4] == 4 && p.route.cell[6] == 5 &&
+          p.route.split == 2 && p.route.merge == 4, "parallel: into POST, its block moves one cell on");
+    CHECK(insert_ok(&p, 0, ROUTE_PRE, 2, ROUTE_INSERT_OK, 1) && p.route.cell[0] == 1 && p.route.cell[1] == 0,
+          "parallel: PRE's first block to the end of PRE (the left side of the split)");
+    CHECK(insert_ok(&p, 5, ROUTE_B, 1, ROUTE_INSERT_NONE, 0) && insert_ok(&p, 5, ROUTE_B, 2, ROUTE_INSERT_NONE, 0),
+          "parallel: lane B, the gaps either side of its block change nothing");
+    const int8_t ab[] = { 2, 6, 7, 8 };
+    grid(&p, ab, 4, ROUTE_PARALLEL, 0, 6);
+    CHECK(insert_ok(&p, 3, ROUTE_PRE, 0, ROUTE_INSERT_NONE, 0) && insert_ok(&p, 3, ROUTE_POST, 0, ROUTE_INSERT_NONE, 0),
+          "parallel with split 0 and merge 6: no PRE, no POST");
+    CHECK(insert_ok(&p, 3, ROUTE_A, 0, ROUTE_INSERT_OK, 0) && p.route.cell[3] == 0 && p.route.cell[0] == 2,
+          "parallel: from lane B to the start of lane A (the right side of the split)");
+
+    /* dual L/R, split 1: PRE 0, A (left) 1-5, B (right) the second row */
+    const int8_t dual[] = { 0, 1, 2, 3, 4, 5, 6 };
+    grid(&p, dual, 7, ROUTE_DUAL, 1, 3);
+    CHECK(insert_ok(&p, 6, ROUTE_A, 2, ROUTE_INSERT_FULL, 0), "dual: lane A full");
+    CHECK(insert_ok(&p, 5, ROUTE_B, 1, ROUTE_INSERT_OK, 1) && p.route.cell[5] == 7,
+          "dual: from the left output to the right one, after its block");
+    CHECK(insert_ok(&p, 1, ROUTE_A, 4, ROUTE_INSERT_OK, 3) && p.route.cell[1] == 5 && p.route.cell[2] == 2,
+          "dual: along lane A to the right, into the empty cell there");
+    CHECK(insert_ok(&p, 6, ROUTE_A, 1, ROUTE_INSERT_OK, 0) && p.route.cell[6] == 1 && p.route.cell[2] == 2,
+          "dual: from lane B to the start of lane A, into its empty first cell");
+    CHECK(insert_ok(&p, 0, ROUTE_A, 2, ROUTE_INSERT_FULL, 0) && insert_ok(&p, 3, ROUTE_A, 1, ROUTE_INSERT_OK, 1) &&
+          p.route.cell[3] == 2 && p.route.cell[2] == 3 && p.route.cell[4] == 4,
+          "dual: lane A full from PRE; inside it a block goes left, the ones after the gap move on");
+}
+
+/* --route-apply IN OUT (tools/check_route_insert.py): IN holds cases {u8 mode, split, merge, slot, lane, at,
+   i8 cell[12]} (-1 = no block in that slot); OUT gets {i8 result, i8 cell[12]} for each */
+int route_apply(const char *in_path, const char *out_path)
+{
+    FILE *in = fopen(in_path, "rb"), *out = fopen(out_path, "wb");
+    if (!in || !out)
+        return 1;
+    static struct preset p;
+    int8_t c[6 + PRESET_SLOTS];
+    while (fread(c, sizeof c, 1, in) == 1) {
+        preset_clear(&p, "R");
+        for (int s = 0; s < PRESET_SLOTS; s++) {
+            p.slot[s].menu = c[6 + s] >= 0 ? 1 : -1;
+            p.route.cell[s] = c[6 + s];
+        }
+        p.route.mode = (uint8_t)c[0];
+        p.route.split = (uint8_t)c[1];
+        p.route.merge = (uint8_t)c[2];
+        struct preset_route r = p.route;
+        int8_t res = (int8_t)route_insert(&p, &r, c[3], c[4], c[5]);
+        fwrite(&res, 1, 1, out);
+        fwrite(r.cell, 1, PRESET_SLOTS, out);
+    }
+    fclose(in);
+    fclose(out);
+    return 0;
+}

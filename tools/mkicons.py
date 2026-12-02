@@ -87,6 +87,9 @@ SINGLE = [
     # ours: play / stop (drum machine, looper)
     ('play_28', 'M8 4.5v15l12-7.5z', 28, 2.2),
     ('stop_28', 'M6 6h12v12H6z', 28, 2.2),
+    # ours: the favorites (a five-pointed star), and a model's default favorite
+    ('star', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 15, 2.0),
+    ('star_20', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 20, 2.0),
 ]
 
 NUM = r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?'

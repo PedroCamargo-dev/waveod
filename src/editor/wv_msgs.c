@@ -86,6 +86,7 @@
  *                                                                     (0..4095, before the computer's), u16 0}; laid
  *                                                                     over the physical controls (input/remote.h)
  *                                                                     until the next one or 2 s without any
+ *   0x1F000022..26 the favorites (protocol 17, wv_fav_msgs.c)
  *   0x1F000021 screen  {u32 first row, u32 rows}                 -> {u32 first row, u32 rows, the pixels row by
  *                                                                     row, u32 0x00RRGGBB each}; at most 4 rows a
  *                                                                     message (the picture last shown)
@@ -121,14 +122,15 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 15                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 17                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
                                                (wv_bench_msgs.c), 12: the edited preset's name (wv_rig_msgs.c),
                                                13: the flash chip's status registers, 14: their start-up values
                                                and the lock, 15: the controls from the computer and the
-                                               display's picture */
+                                               display's picture, 16: EDIT_INSERT (wv_rig_msgs.c), 17: the
+                                               favorites (wv_fav_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -689,6 +691,11 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_BENCH_ELF:
     case CMD_WV_BENCH:
     case CMD_WV_PROFILE: msg_waveod_bench(m); break;
+    case CMD_WV_FAVORITES:
+    case CMD_WV_FAV_GET:
+    case CMD_WV_FAV_PUT:
+    case CMD_WV_FAV_OF:
+    case CMD_WV_FAV_APPLY: msg_waveod_fav(m); break;
     default: msg_waveod_rig(m); break;
     }
 }

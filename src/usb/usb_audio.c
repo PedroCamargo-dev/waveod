@@ -65,6 +65,10 @@ static void update_gains(void)
         ua.rec_gain[k] = fu_gain(&ua.rec_fu, k + 1);
     for (int k = 0; k < USB_PLAY_CHANNELS; k++)
         ua.play_gain[k] = fu_gain(&ua.play_fu, k + 1);
+    /* waveod: the re-amping channel at unity whatever the computer's volume and mute for the pedal (the original
+       scales it too): its level is the sender's (waveod Studio's re-amp slider, a DAW's track), and the computer's
+       slider, often down so that its sounds stay out of the pedal, keeps governing playbacks 1 / 2 */
+    ua.play_gain[USB_PLAY_REAMP] = 1.0f;
 }
 
 void usb_audio_init(void)

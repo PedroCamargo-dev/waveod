@@ -2,6 +2,68 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.2.2
+
+- waveod Studio: **preset packs** (`.wvpack`). Exportar saves a preset together with the NAM / Clone captures,
+  user IRs (MIC B's included) and effect modules it uses; Importar shows where each one goes on this pedal (where
+  the same capture or IR already is, else a free slot, else the slot you pick) and changes the preset to match.
+  Nothing is replaced unless you pick its slot, and a module is installed only when you tick it. Also on the
+  command line (`pack-export`, `pack-import`). See docs/preset_pack.md.
+- Looper: tempo sync, half speed and reverse. With SYNC (hold D) a loop closes on the nearest whole number of beats,
+  to the sample, and stays with the drum machine for good; with the drums playing, recording and playing start on
+  their beat, and a press a little late still counts from it. BANK - plays the loop backwards, BANK + at half speed
+  (an octave down), overdubs included; on a synced loop they switch on its next beat. Touch chips and MIDI CC 75-77
+  too.
+- CHAIN: a block dragged into the gap between two slots is inserted there, the blocks after it moving one slot on
+  in its lane (series, parallel and dual L/R alike; the grid shows the result before you let go). Dropping on a
+  block still swaps the two. waveod Studio's grid does the same.
+- Favorites: save a block by name (★ on EDIT) and put it into any preset from ★ FAVORITOS, the first category of
+  the models screen; rename, update, delete, and mark one as its model's default, so that choosing that model
+  starts from your values. Up to 128, ready for blocks of up to 32 knobs. waveod Studio lists them in its browser
+  (★), saves a block with its star, drops a favorite onto the grid, and exports / imports them as .wvfav files to
+  share.
+- Pitch Pedal (FX): a pitch shifter for an expression pedal, from Heel to Toe anywhere between two octaves down and
+  two up, with Rise / Fall, Mix and Level. It follows single notes and power chords with one clean voice.
+- Poly Shift (FX): the same pedal for chords, on a new engine (short FFT frames at five resolutions, each partial
+  moved as a whole), with a Response for the low notes' delay against how well close low notes are told apart.
+- Poly Octave (FX): two octaves down and two up, each with its own level, chords included.
+- Poly Harmony (FX): two voices at fixed intervals (up to two octaves either way, fine, level, pan) that follow
+  chords, in stereo, with an optional formant correction.
+- Scale Harmony (FX): two voices in a key and scale (nine scales, up to an octave either way in scale steps) for
+  single-note lines.
+- Poly Organ (FX): a nine-drawbar organ played by the guitar, chords included, with Tone, Attack, Release and a
+  Sustain that holds the notes up. Drawbars pushed in cost no CPU.
+- Poly Synth (FX): a polyphonic synth played by the guitar. It finds the notes played and gives each its own
+  voice, up to six: four waves (Saw, Square, Pulse, Soft), a detuned second oscillator, a sub, and a resonant
+  filter with its own envelope struck by each pick. A Gate keeps fingers sliding and the pick touching the strings
+  from starting notes.
+- Tuner: strum the open strings and it shows all six at once, each with its cents; pluck one and the note comes back
+  with its needle or strobe.
+- fwports (experimental, `fwports/`, docs/fwports.md): a separate tool that reads your own copy of a GP-200
+  (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file and converts the 48 effects the QME-200 lacks into waveod
+  blocks, each checked bit for bit against its original, to install from the Studio's Efeitos tab. Nothing of those
+  firmwares is in the repository.
+- The virtual mic's moves sound as large as on real captures: the curves are finer (1/6 octave, the break at 1.1 kHz
+  towards the cone's edge and the dip of a far mic where they are) and taken from the mics on axis, and part of the
+  IR's own fine detail goes as the mic leaves the place it was captured at. Moving the mic changes the response two
+  to four times more than before, closer to every real capture than before. The MIC screen and the Studio draw the
+  curves at the new resolution.
+- waveod Studio: **Reamp**, a sound file (WAV, MP3, FLAC, OGG, M4A) looped into the pedal's chain over USB, to try
+  tones without playing: the status bar's button opens it on any screen; drag over the wave to loop a part, set its
+  level, watch what reaches the chain. The last file stays loaded. Windows and macOS (no driver).
+- USB playback 3 (re-amping) runs at unity: the computer's volume and mute for the pedal now apply to playbacks 1 / 2
+  only, so a pedal turned down in the computer still re-amps at the sender's level.
+- Two mics on a Cab / User IR: MIC B on the same cab or on another one (any factory cab or user IR), with its own
+  position, distance, angle and type, the A/B mix, B's delay (0 to 1 ms: the comb of two mics at different
+  distances) and phase. The two are mixed into one IR, so the block costs the same CPU as with one mic (4.8 %).
+  MIC B is off in older presets, which sound as before.
+- Mic types: the 421 Dynamic, 121 Ribbon, 160 Ribbon and 414 Cond besides the 57.
+- The MIC screen sets either mic (the A / B buttons on its left, or MENU press), the other one drawn beside it; the
+  Studio's Mic sheet the same, with MIC B's cab, the mix, the delay and the phase.
+- On the MIC screen a mic moves only when it is touched, so a tap that misses a button no longer moves it; it
+  follows the finger round the cone, carries on past the axis in the side view instead of turning back, and the
+  back of its body sets the angle. The Studio's Mic sheet fits shorter screens.
+
 ## v0.2.1
 
 - Expression pedals answer at once: a parameter on a pedal follows it within about 20 ms (it was 100 to 170 ms,

@@ -21,6 +21,18 @@ The navigation follows the "Fluxo de Uso" design (claude.ai/design, same project
 Main flow: PRESET → tap a block → EDIT → tap the model name → SELECIONAR EFEITO (tap a model: it is loaded and heard at
 once) → ‹ → EDIT → ‹ → PRESET.
 
+**Favorites** (a block saved by name, its model and values, for any preset): ★ on EDIT saves the block (the name
+keyboard, the model's name to start from; a name already used asks first: JÁ EXISTE · OK SUBSTITUI, OK again
+replaces it). In SELECIONAR EFEITO the first category, ★ FAVORITOS, lists them in one list (the browsed block's
+category first, then by category and name), each with its model on the right (FALTA when it is not on the pedal) and
+a star when it is its model's default; the first row, + SALVAR ESTE BLOCO, saves the block too. Tap a favorite =
+into the block (or the empty slot), like a model. Hold it (or hold MENU) = its actions below: RENOMEAR, ATUALIZAR
+(with this block's values), PADRÃO (the model's default on / off: choosing that model, here or from the Studio,
+starts from the favorite's values; one per model, a star at the model's row) and APAGAR (tap twice). There MENU
+turns = the row (the action while they are shown), MENU = it (on release), EXIT closes the actions; with nothing
+loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to 128 favorites, kept apart from the
+presets (a firmware update keeps them).
+
 The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) and under
 it a 4 px strip with the meters: IN on the left, OUT in the middle (-48..0 dBFS of the converters, 2 dB per segment,
 green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset level,
@@ -288,8 +300,9 @@ magenta, DRV red, CAB / IR / Clone yellow, MOD / DLY blue), white for parameters
 yellow, tuner and looper green, drums red, EXP A/B green on A and red on B, mode blue; in scene mode the active scene's key
 cyan, the others off. The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
-looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed, off
-for 250 ms when the loop restarts) and AUTO REC on D (cyan).
+looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
+waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
+and half speed on BANK + (yellow).
 
 ## After a crash
 
@@ -322,14 +335,31 @@ overdub shows until it is undone), the levels and a card per footswitch. The foo
 | A (press) | Record, then play, overdub, play...; with AUTO REC the recording (or overdub) waits for the guitar |
 | B (press) / held | Stop / erase the loop |
 | C (press) | Undo / redo the last overdub |
-| D (release) | AUTO REC on / off |
+| D (release) / held | AUTO REC on / off / SYNC on / off |
+| BANK - / BANK + (press) | Reverse / half speed on / off |
 | C + D, EXIT | Leave (the loop keeps playing) |
 | Knob 1 / 3 | Record / playback level (100 / 100 = unity) |
 | Knob 2 | PRÉ (mono, before the effects: the loop goes through them) / PÓS (stereo, after them); only while empty |
 | MENU press | Erase the loop (stopped) |
+| SYNC / 1/2 / REV chips (touch, top right of the waveform) | The same three switches |
 
 Up to 90 s (PRÉ) or 45 s (PÓS) with undo, which the stock firmware keeps on; the levels and the place are the
 stock firmware's global settings.
+
+**SYNC** (kept across restarts; the stock firmware clears it at its start). A loop closes on the nearest whole
+number of beats, to the sample: pressed early, the recording goes on up to the beat (the state stays GRAVANDO);
+pressed late, what was recorded past the beat is dropped and the loop plays on from there (closing into an
+overdub keeps it as the overdub's start). The beat is the drum machine's while it plays, else the effects' tempo
+(tap, MIDI clock, the preset's BPM). With the drums playing, recording from empty and playing from stopped wait for
+their next beat (ESPERANDO O TEMPO, A blinking red); a press up to a quarter beat late (150 ms at most) counts from
+the beat that passed, the guitar since then taken from a short pre-roll. The time line adds the loop's length in
+beats. The loop stays with the drums for good: its passes are kept within half a sample of the beats.
+
+**Half speed** (1/2, BANK + yellow) plays the loop an octave down and twice as long; **reverse** (REV, BANK -
+magenta) plays it backwards from where it is. Both work while overdubbing (the overdub lands where it is heard, and
+plays back an octave up / forwards when switched off). On a synced loop they switch on its next beat, so the loop
+stays on the beat; otherwise at once. Erasing the loop switches both off. MIDI: CC 75 / 76 / 77 = reverse / half
+speed / sync off (< 64) / on.
 
 ## Drum machine (DRUM)
 
@@ -466,9 +496,16 @@ bottom three parameters of the selection, with ‹ › for the other pages.
   full, towards an end the other lane fades), NÍVEL A, NÍVEL B; merge = MIX A/B (0 = only A, 100 = only B),
   PAN A, PAN B (50 = centre).
 - **Add:** tap an empty slot (+): the models screen opens for it.
-- **Move:** hold a block 0.28 s, or drag it, onto an empty slot; onto a block the two swap places ("TROCAR DE
-  LUGAR COM ..."). The bar below the grid becomes a bin ("ARRASTE ATÉ AQUI PARA EXCLUIR · FORA CANCELA"):
-  dropping there deletes the block; dropping elsewhere cancels.
+- **Move:** hold a block 0.28 s, or drag it, onto an empty slot; onto the middle of a block the two swap places
+  ("TROCAR DE LUGAR COM ..."); into the gap between two slots (or before the first / after the last of a row)
+  it is inserted there ("SÉRIE · 3: ENTRE ... E ..."): it takes an empty slot beside the gap, else the blocks
+  from the gap on move one slot on, up to the first empty slot of its lane (else the ones before the gap one
+  slot back). While the finger is on a gap the grid shows the result. The blocks move only within their lane
+  (series: the whole chain, row 1 going on in row 2; parallel: PRÉ, A, B, PÓS; dual: PRÉ, L, R) and the
+  diamonds stay, so no block changes lane; a lane without an empty slot takes nothing (a red bar in the gap,
+  "SEM CASA VAZIA NESTA FAIXA"). At a diamond the side of it the finger is on picks the lane (the end of the
+  left one or the start of the right one). The bar below the grid becomes a bin ("ARRASTE ATÉ AQUI PARA
+  EXCLUIR · FORA CANCELA"): dropping there deletes the block; dropping elsewhere cancels.
 - **Tap** selects, tapping the selected block again edits it; in the bar: ON / OFF, the model = models, EDIT.
 | Control | Action |
 |---|---|
@@ -546,6 +583,19 @@ back.
 VISOR (GLOBAL › AFINADOR) or a tap on the scale switches between the needle and STROBE: two bands of stripes in
 place of the scale that run right when the note is sharp and left when it is flat, 8 px per second per cent (the
 lower band at half that speed, for the last cents), and stand still in tune. Kept in waveod's settings.
+
+**Strummed.** With several open strings ringing and no single pitch, the screen shows six columns instead, E A D G B
+E: each string's name, a mark on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents
+under it, green within 3 cents; a string that does not sound is dim. Nothing to switch: one string plucked alone
+is a clear pitch, and the note comes back with its needle or strobe. Standard tuning, against the A4 reference.
+- Each string is read by its second partial, which is what the one-note view's period follows on a guitar: on a DI
+  of open strings the strum showed every string within 1.2 cents of what the note view shows for it alone.
+- The low strings' harmonics land on the B's and the high E's (the low E's sixth on the B; its eighth and the A's
+  sixth on the high E) and pull them a little: a few tenths of a cent, over 1.5 in a tenth of the strums on
+  synthetic strings. The same harmonics light the B and the high E columns when only low strings are played.
+- A string over 65 cents from its pitch is not shown; a fretted chord shows whatever falls that near an open
+  string.
+- The low E and the A take about half a second to settle (their frames are the longest).
 
 ## Settings (GLOBAL)
 
@@ -639,7 +689,7 @@ works the same without it.
 | | Hold | Block on / off |
 | 05 Chain, slots | Tap a block | Select; tap the selected block again = edit |
 | | Tap an empty slot | Choose its effect |
-| | Hold or drag a block, drop | Move (onto a block: swap); on the bar below the grid = delete; elsewhere = cancel |
+| | Hold or drag a block, drop | Move (onto a block: swap; into a gap: insert, the lane's blocks moving along); on the bar below the grid = delete; elsewhere = cancel |
 | 05 Chain, IN / OUT, diamonds | Tap | Routing modes in the bar; a diamond: its parameters |
 | | Drag a diamond sideways | Move the split / merge; the merge onto OUT = dual L/R |
 | 05 Chain, bar | Tap ON-OFF / the model / EDIT | On-off / models / edit |

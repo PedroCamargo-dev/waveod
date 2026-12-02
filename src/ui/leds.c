@@ -42,7 +42,7 @@ static struct {
     uint32_t last_ms;
     int mode;                               /* what owns the LEDs: enum below */
     uint8_t loop_state;
-    uint32_t loop_pos;
+    uint16_t loop_cycle;
     uint32_t loop_dark_until;
 } st;
 
@@ -190,18 +190,18 @@ static void looper(void)
     looper_status(&ls);
     uint32_t now = time_ms();
     int playing = ls.state == LOOP_PLAY || ls.state == LOOP_DUB;
-    if (playing && (ls.state != st.loop_state || ls.pos < st.loop_pos))  /* the loop (re)starts */
+    if (playing && (ls.state != st.loop_state || ls.cycle != st.loop_cycle))     /* the loop (re)starts */
         st.loop_dark_until = now + WRAP_OFF_MS;
     if (st.loop_state != LOOP_EMPTY && ls.state == LOOP_EMPTY) {        /* erased */
         oneshot(LED_FS_A, LED_RED, 9, RATE_125MS);
         oneshot(LED_FS_B, LED_RED, 9, RATE_125MS);
     }
     st.loop_state = ls.state;
-    st.loop_pos = ls.pos;
+    st.loop_cycle = ls.cycle;
 
     struct want w = { LED_OFF, 0 };
     switch (ls.state) {
-    case LOOP_EMPTY:   if (ls.armed) { w.colour = LED_RED; w.rate = rig_tempo(ui_context()->rig); } break;
+    case LOOP_EMPTY:   if (ls.armed || ls.wait) { w.colour = LED_RED; w.rate = rig_tempo(ui_context()->rig); } break;
     case LOOP_STOPPED: w.colour = LED_GREEN; w.rate = RATE_500MS; break;
     case LOOP_PLAY:    w.colour = LED_GREEN; break;
     case LOOP_REC:     w.colour = LED_RED; break;
@@ -214,8 +214,8 @@ static void looper(void)
     apply(LED_FS_B, w, 0);
     apply(LED_FS_C, (struct want){ LED_OFF, 0 }, 0);
     apply(LED_FS_D, (struct want){ looper_auto() ? LED_CYAN : LED_OFF, 0 }, 0);
-    apply(LED_BANK_DOWN, (struct want){ LED_OFF, 0 }, 0);
-    apply(LED_BANK_UP, (struct want){ LED_OFF, 0 }, 0);
+    apply(LED_BANK_DOWN, (struct want){ ls.rev ? LED_MAGENTA : LED_OFF, 0 }, 0);    /* reverse */
+    apply(LED_BANK_UP, (struct want){ ls.half ? LED_YELLOW : LED_OFF, 0 }, 0);      /* half speed */
 }
 
 /* the presets list (the original's bank menu, whose LED blinks cyan): BANK -/+ blinking cyan, A-D cyan, the
@@ -253,7 +253,7 @@ void leds_tick(struct ui_ctx *ui)
         struct looper_status ls;
         looper_status(&ls);
         st.loop_state = ls.state;
-        st.loop_pos = ls.pos;
+        st.loop_cycle = ls.cycle;
         st.loop_dark_until = 0;
     }
     if (mode == MODE_NORMAL)

@@ -10,7 +10,7 @@ on macOS waveod-studio.app (built on each system: PyInstaller does not cross-bui
 4. the zip: waveod-studio/ with the app and LEIA-ME.txt (macOS: made by ditto, which keeps the bundle's links and
    permissions).
 
-Needs Node.js (npm), PyInstaller and pywebview in this Python, and clang++ unless --clonefit; on macOS also Pillow
+Needs Node.js (npm), PyInstaller, pywebview and sounddevice (re-amping: PortAudio comes with it) in this Python, and clang++ unless --clonefit; on macOS also Pillow
 (the icon goes from .ico to .icns). The window is WebView2 on Windows (part of Windows 10 and 11) and WebKit on
 macOS; the pedal's MIDI is winmm or CoreMIDI (usb/htmidi.py, usb/coremidi.py). Work files go to work/studio
 (git-ignored).
@@ -110,6 +110,7 @@ def main():
          '--add-data', '%s%swaveod_studio/web' % (os.path.join(PKG, 'web'), sep),
          '--add-data', '%s%swaveod_studio/fonts' % (os.path.join(PKG, 'fonts'), sep),
          '--add-binary', '%s%s.' % (clonefit, sep),
+         '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams
          '--distpath', os.path.join(WORK, 'dist'), '--workpath', os.path.join(WORK, 'build'),
          '--specpath', WORK,
          os.path.join(STUDIO, 'packaging', 'launcher.py')])

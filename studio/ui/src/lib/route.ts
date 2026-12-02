@@ -1,0 +1,93 @@
+// The chain's routing grid, as the pedal's src/model/route.c: 2 rows x 6 cells, the lanes a cell belongs to and
+// the order the signal passes them, and route_insert (a block dropped into the gap between two cells). Kept in
+// step with the C: the Studio previews an insert with it and the demonstration applies it.
+
+export const COLS = 6;
+export const CELLS = 2 * COLS;
+export const LANE = { PRE: 0, A: 1, B: 2, POST: 3 } as const;
+export const SERIAL = 0, PARALLEL = 1, DUAL = 2;
+
+export interface RouteShape { mode: number; split: number; merge: number }
+
+export const lanesEnd = (r: RouteShape) => (r.mode === DUAL ? COLS : r.merge);
+
+/** a cell's lane (PRE for every cell in series) */
+export function laneOf(r: RouteShape, cell: number) {
+  if (r.mode === SERIAL) return LANE.PRE;
+  if (cell >= COLS) return LANE.B;
+  const col = cell % COLS;
+  return col < r.split ? LANE.PRE : col < lanesEnd(r) ? LANE.A : LANE.POST;
+}
+
+/** the cells in the order the signal passes them */
+export function path(r: RouteShape) {
+  const out: number[] = [];
+  if (r.mode === SERIAL) {
+    for (let c = 0; c < CELLS; c++) out.push(c);
+    return out;
+  }
+  const end = lanesEnd(r);
+  for (let c = 0; c < end; c++) out.push(c);
+  for (let c = COLS; c < CELLS; c++) out.push(c);
+  for (let c = end; c < COLS; c++) out.push(c);
+  return out;
+}
+
+export const laneCells = (r: RouteShape, lane: number) => path(r).filter((c) => laneOf(r, c) === lane);
+
+export type Insert = { kind: 'ok'; cells: Map<number, number> } | { kind: 'none' } | { kind: 'full' };
+
+/** route_insert: `slot` into position `at` (0..n) of a lane's n cells. It leaves its cell, takes an empty cell
+ *  beside the gap, else the blocks from the gap on move one cell on (into the first empty cell after it), else the
+ *  ones before the gap one cell back. `cells` = every block's cell after it (slot -> cell). */
+export function routeInsert(r: RouteShape, blocks: { slot: number; cell: number }[], slot: number, lane: number,
+                            at: number): Insert {
+  const me = blocks.find((b) => b.slot === slot);
+  const cells = laneCells(r, lane), n = cells.length;
+  if (!me || me.cell < 0 || !n || at < 0 || at > n) return { kind: 'none' };
+  const occ = cells.map((c) => blocks.find((b) => b.cell === c)?.slot ?? -1);
+  const o = occ.indexOf(slot);
+  if (o >= 0 && (at === o || at === o + 1)) return { kind: 'none' };
+  const was = occ.slice();
+  if (o >= 0) occ[o] = -1;
+  if (at > 0 && occ[at - 1] < 0) {
+    occ[at - 1] = slot;
+  } else if (at < n && occ[at] < 0) {
+    occ[at] = slot;
+  } else {
+    let h = at;
+    while (h < n && occ[h] >= 0) h++;
+    if (h < n) {
+      for (let i = h; i > at; i--) occ[i] = occ[i - 1];
+      occ[at] = slot;
+    } else {
+      h = at - 1;
+      while (h >= 0 && occ[h] >= 0) h--;
+      if (h < 0) return { kind: 'full' };
+      for (let i = h; i < at - 1; i++) occ[i] = occ[i + 1];
+      occ[at - 1] = slot;
+    }
+  }
+  if (occ.every((s, i) => s === was[i])) return { kind: 'none' };
+  const out = new Map(blocks.filter((b) => b.cell >= 0).map((b) => [b.slot, b.cell]));
+  occ.forEach((s, i) => { if (s >= 0) out.set(s, cells[i]); });
+  return { kind: 'ok', cells: out };
+}
+
+/** the moves into empty cells (the pedal's EDIT_MOVE without a swap) that take the blocks to `cells`, for a
+ *  pedal without EDIT_INSERT: an insert only shifts runs into an empty cell, so one of them always has its cell
+ *  free */
+export function movesTo(blocks: { slot: number; cell: number }[], cells: Map<number, number>) {
+  const at = new Map(blocks.filter((b) => b.cell >= 0).map((b) => [b.slot, b.cell]));
+  const moves: [number, number][] = [];
+  for (let guard = 0; guard < CELLS * CELLS; guard++) {
+    const todo = [...cells].filter(([s, c]) => at.get(s) !== c);
+    if (!todo.length) return moves;
+    const taken = new Set(at.values());
+    const next = todo.find(([, c]) => !taken.has(c));
+    if (!next) return null;
+    moves.push(next);
+    at.set(next[0], next[1]);
+  }
+  return null;
+}

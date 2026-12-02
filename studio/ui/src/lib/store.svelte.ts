@@ -8,9 +8,11 @@ import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
-  CatalogItem, CtlTable, Hello, LinkStatus, ModSettings, Param, PresetDetail, PresetEntry, Progress, Rig,
+  CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
+  Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
+import { movesTo, routeInsert } from './route';
 
 export type Selection =
   | { kind: 'block'; slot: number }
@@ -25,6 +27,7 @@ export interface DialogSpec {
   title: string;
   text: string;
   actions: { id: string; label: string; kind?: 'primary' | 'danger' }[];
+  input?: { value: string; max: number };     // a line to type (askText); Enter = the primary action
 }
 
 const POLL_MS = 450;
@@ -138,6 +141,7 @@ class Studio {
     this.presets = await this.backend!.presets();
     if (this.screen === 'presets') this.show('presets');    // opened before the list came: read it now
     void this.loadCatalogs();
+    void this.loadFavorites();
     if (!this.polling) {
       this.polling = true;
       this.poll();
@@ -259,6 +263,12 @@ class Studio {
     return this.run(() => fn(b));
   }
 
+  /** a call that does not go to the pedal's port (re-amping: the computer's audio), never queued behind one */
+  direct<T>(fn: (b: Backend) => Promise<T>): Promise<T> {
+    if (!this.backend) return Promise.reject(new Error(t('store.not_connected')));
+    return fn(this.backend);
+  }
+
   /** a long call from another screen's store, with the pedal's progress shown over the window */
   callLong<T>(label: string, fn: (b: Backend) => Promise<T>): Promise<T> {
     if (!this.backend) return Promise.reject(new Error(t('store.not_connected')));
@@ -362,6 +372,153 @@ class Studio {
     blk.cell = cell;
     await this.edit(EDIT.MOVE, slot, cell);
     await this.refresh(true);
+  }
+
+  /** EDIT_INSERT in one go (protocol 16; the demonstration has it too) */
+  get canInsert() { return (this.hello?.protocol ?? 0) >= 16 || this.link?.transport === 'demonstração'; }
+
+  /** a block dropped into the gap at position `at` of a lane: it goes there, the lane's blocks moving along it
+   *  (lib/route.ts routeInsert, the pedal's route_insert); shown at once, then the pedal's answer */
+  async insert(slot: number, lane: number, at: number) {
+    const r = this.rig;
+    if (!r) return;
+    const plan = routeInsert(r.route, r.blocks, slot, lane, at);
+    if (plan.kind !== 'ok') return;
+    const moves = this.canInsert ? null : movesTo(r.blocks, plan.cells);
+    if (!this.canInsert && !moves) return;
+    for (const b of r.blocks) b.cell = plan.cells.get(b.slot) ?? b.cell;
+    if (moves) {                            // an older pedal: moves into empty cells, one at a time
+      for (const [s, c] of moves) await this.edit(EDIT.MOVE, s, c);
+    } else {
+      await this.edit(EDIT.INSERT, slot, lane, at);
+    }
+    await this.refresh(true);
+  }
+
+  // ---------------------------------------------------------------- favorites (protocol 17)
+  favorites = $state<Favorite[]>([]);
+
+  /** the pedal keeps favorites (protocol 17; the demonstration too) */
+  get canFavorites() { return (this.hello?.protocol ?? 0) >= 17 || this.link?.transport === 'demonstração'; }
+
+  async loadFavorites() {
+    if (!this.backend || !this.canFavorites) {
+      this.favorites = [];
+      return;
+    }
+    try { this.favorites = await this.run(() => this.backend!.favorites()); } catch { /* the list stays */ }
+  }
+
+  /** a favorite's model as the catalog names it ('' while unread) */
+  favoriteModel(f: Favorite) {
+    return this.catalogs[f.menu]?.find((i) => i.id === f.id)?.name ?? '';
+  }
+
+  private async favCall(fn: (b: Backend) => Promise<Favorite[]>, done?: string) {
+    try {
+      this.favorites = await this.run(() => fn(this.backend!));
+      if (done) this.say(done);
+      return true;
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      return false;
+    }
+  }
+
+  /** another favorite already has `name`: asked whether to replace it; its key, null for none, undefined = no */
+  private async clashing(name: string, self: number | null) {
+    const other = this.favorites.find((f) => f.name === name && f.key !== self);
+    if (!other) return null;
+    const id = await this.ask({
+      title: t('fav.exists_title', { name }), text: t('fav.exists_text'),
+      actions: [{ id: 'replace', label: t('fav.replace'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    return id === 'replace' ? other.key : undefined;
+  }
+
+  /** the block in `slot` saved as a favorite, under a name asked for */
+  async saveFavorite(slot: number) {
+    const blk = this.rig?.blocks.find((b) => b.slot === slot);
+    if (!blk || !this.canFavorites) return;
+    const got = await this.askText({
+      title: t('fav.save_title'), text: t('fav.save_text', { name: blk.name }),
+      input: { value: blk.name.slice(0, 16), max: 16 },
+      actions: [{ id: 'save', label: t('fav.save'), kind: 'primary' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (got?.id !== 'save' || !got.value) return;
+    const key = await this.clashing(got.value, null);
+    if (key === undefined) return;
+    await this.favCall((b) => b.favoriteSave(slot, got.value, key), t('fav.saved', { name: got.value }));
+  }
+
+  /** a favorite into the selected block, the selected (or given) empty cell, or the first empty one */
+  async applyFavorite(key: number, slot?: number, cell?: number) {
+    const sel = this.selection;
+    let s = slot ?? (sel?.kind === 'block' && cell === undefined ? sel.slot : -1);
+    const c = s >= 0 ? -1 : cell ?? (sel?.kind === 'cell' ? sel.cell : this.firstFreeCell());
+    if (s < 0 && c < 0) {
+      this.say(t('store.chain_full'), 'error');
+      return;
+    }
+    try {
+      s = await this.run(() => this.backend!.favoriteApply(key, s, c));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      return;
+    }
+    await this.refresh(true);
+    await this.select({ kind: 'block', slot: s });
+  }
+
+  async renameFavorite(key: number) {
+    const f = this.favorites.find((x) => x.key === key);
+    if (!f) return;
+    const got = await this.askText({
+      title: t('fav.rename_title'), text: t('fav.rename_text', { name: f.name }), input: { value: f.name, max: 16 },
+      actions: [{ id: 'save', label: t('fav.rename'), kind: 'primary' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (got?.id !== 'save' || !got.value || got.value === f.name) return;
+    const other = await this.clashing(got.value, key);
+    if (other === undefined) return;
+    if (!(await this.favCall((b) => b.favoriteRename(key, got.value)))) return;
+    if (other !== null) await this.favCall((b) => b.favoriteDelete(other));
+  }
+
+  async toggleFavoriteDefault(key: number) {
+    const f = this.favorites.find((x) => x.key === key);
+    if (!f) return;
+    await this.favCall((b) => b.favoriteDefault(key, !f.default),
+                       t(f.default ? 'fav.default_off' : 'fav.default_on', { name: f.name }));
+  }
+
+  async deleteFavorite(key: number) {
+    const f = this.favorites.find((x) => x.key === key);
+    if (!f) return;
+    const id = await this.ask({
+      title: t('fav.delete_title', { name: f.name }), text: t('fav.delete_text'),
+      actions: [{ id: 'go', label: t('common.remove'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (id === 'go') await this.favCall((b) => b.favoriteDelete(key), t('fav.deleted', { name: f.name }));
+  }
+
+  async exportFavorites(keys: number[]) {
+    try {
+      const r = await this.run(() => this.backend!.favoriteExport(keys));
+      if (r) this.say(tn('fav.exported', r.count, { file: r.file }));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    }
+  }
+
+  async importFavorites() {
+    try {
+      const r = await this.run(() => this.backend!.favoriteImport());
+      if (!r) return;
+      this.favorites = r.favorites;
+      this.say(tn('fav.imported', r.added, { file: r.file }));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    }
   }
 
   /** a model chosen in the browser: into the selected block, or the selected (or given) empty cell */
@@ -490,6 +647,18 @@ class Studio {
     this.dialog?.answer(null);
     return new Promise((resolve) => {
       this.dialog = { ...spec, answer: (id) => { this.dialog = null; resolve(id); } };
+    });
+  }
+
+  /** a question with a line to type: the action and the text (trimmed), null when dismissed */
+  askText(spec: DialogSpec & { input: { value: string; max: number } }): Promise<{ id: string; value: string } | null> {
+    this.dialog?.answer(null);
+    return new Promise((resolve) => {
+      this.dialog = { ...spec, input: { ...spec.input }, answer: (id) => {
+        const value = (this.dialog?.input?.value ?? '').trim();
+        this.dialog = null;
+        resolve(id === null ? null : { id, value });
+      } };
     });
   }
 
@@ -674,15 +843,88 @@ class Studio {
     }
   }
 
+  /** the preset into a file: a pack (.wvpack: the preset and the captures, IRs and modules it uses) or the preset
+   *  alone (.wvp), as the save dialog's name says */
   async exportPreset(index: number) {
     if (!this.backend) return;
     try {
-      const file = await this.run(() => this.backend!.exportPreset(index));
-      if (file) this.say(t('store.exported', { label: presetLabel(index), file }));
+      // the box shows once the pack is being made (not while the save dialog is open)
+      const r = await this.withProgress(t('store.pack_exporting'), () => this.backend!.exportPreset(index), true);
+      if (!r) return;
+      if (!r.pack) {
+        this.say(t('store.exported', { label: presetLabel(index), file: r.file }));
+        return;
+      }
+      const parts = [r.clones ? tn('store.pack_n_clones', r.clones) : '', r.irs ? tn('store.pack_n_irs', r.irs) : '',
+                     r.modules ? tn('store.pack_n_modules', r.modules) : ''].filter(Boolean);
+      this.say(t('store.exported_pack', { label: presetLabel(index), file: r.file,
+                                          what: parts.length ? parts.join(', ') : t('store.pack_preset_only') }) +
+               (r.missing.length ? ' ' + t('store.export_missing', { list: r.missing.join(', ') }) : ''));
     } catch (e) {
       this.say(errorText(e), 'error');
     }
   }
+
+  /** a pack on its way into a place (PackImport.svelte): where each thing it brings goes, the user's choices */
+  pack = $state<{ index: number; path: string; plan: PackPlan; choices: Record<string, PackChoice>; busy: boolean } | null>(null);
+
+  private async openPack(index: number, path: string) {
+    try {
+      const plan = await this.withProgress(t('store.pack_reading'), () => this.backend!.packPlan(index, path, {}, true), true);
+      this.pack = { index, path, plan, choices: {}, busy: false };
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    }
+  }
+
+  /** a choice in the pack dialog (a slot, 'skip', 'install', 'replace', 'keep'); null takes it back */
+  async packChoose(key: string, value: PackChoice | null) {
+    const pk = this.pack;
+    if (!pk || !this.backend) return;
+    const choices = { ...pk.choices };
+    if (value === null) delete choices[key];
+    else choices[key] = value;
+    pk.busy = true;
+    try {
+      const plan = await this.run(() => this.backend!.packPlan(pk.index, pk.path, choices));
+      if (this.pack === pk) Object.assign(pk, { plan, choices });
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    } finally {
+      pk.busy = false;
+    }
+  }
+
+  async packCommit() {
+    const pk = this.pack;
+    if (!pk || !this.backend || !pk.plan.ready) return;
+    pk.busy = true;
+    this.epoch++;
+    const wrote = pk.plan.items.filter((it) => ['write', 'replace', 'install'].includes(it.action));
+    try {
+      await this.withProgress(t('store.pack_importing'), () => this.backend!.importPack(pk.index, pk.path, pk.choices));
+      this.pack = null;
+      this.say(t('store.pack_imported', { name: pk.plan.name || t('ctl.unnamed'), label: presetLabel(pk.index) }));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      // part of it may be written: the dialog shows the pedal as it is now
+      try {
+        pk.plan = await this.run(() => this.backend!.packPlan(pk.index, pk.path, pk.choices, true));
+      } catch { this.pack = null; }
+      pk.busy = false;
+    }
+    const mods = wrote.some((it) => it.type === 'module');
+    if (mods) this.libraryGen++;                    // the effects screen reads the library again
+    // the grid's browser names the Clone / User IR slots and lists the modules: those menus again (modules: all)
+    const menus = mods ? undefined : [...new Set(wrote.map((it) => (it.type === 'clone' ? 11 : 6)))];
+    this.forget([pk.index]);
+    await this.refresh(true).catch(() => undefined);
+    await this.reloadList().catch(() => undefined);
+    if (wrote.length) await this.reloadCatalogs(menus).catch(() => undefined);
+  }
+
+  /** moves when waveod's effect library was written outside the effects screen (a pack's modules) */
+  libraryGen = $state(0);
 
   async importPreset(index: number) {
     if (!this.backend) return;
@@ -694,6 +936,10 @@ class Studio {
       return;
     }
     if (!f) return;
+    if (f.pack) {
+      await this.openPack(index, f.path);           // the dialog says what it replaces
+      return;
+    }
     const to = this.presets[index];
     if (!isVacant(to) || (this.rig?.index === index && this.rig.dirty)) {
       const id = await this.ask({
@@ -711,8 +957,9 @@ class Studio {
   }
 
   /** a long call with the pedal's progress shown (the backend's progress() runs beside it) */
-  private async withProgress<T>(label: string, fn: () => Promise<T>): Promise<T> {
-    this.progress = { label, done: 0, total: 0 };
+  private async withProgress<T>(label: string, fn: () => Promise<T>, lazy = false): Promise<T> {
+    // lazy: the box only once the backend reports a task (a file dialog may come first)
+    if (!lazy) this.progress = { label, done: 0, total: 0 };
     let on = true;
     void (async () => {
       while (on) {
@@ -775,6 +1022,7 @@ const EDIT_ERRORS: Record<number, MsgKey> = {
   [EDIT.PLACE]: 'store.err_place',
   [EDIT.REPLACE]: 'store.err_replace',
   [EDIT.MOVE]: 'store.err_move',
+  [EDIT.INSERT]: 'store.err_move',
   [EDIT.SAVE]: 'store.err_save',
   [EDIT.NAME]: 'store.err_name',
 };

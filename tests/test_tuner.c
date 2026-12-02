@@ -1,5 +1,6 @@
 /* Tuner pitch detection on synthetic strings, and the settings record next to the original's records. */
 #include "dsp/pitch.h"
+#include "dsp/polytune.h"
 #include "fw/flash_map.h"
 #include "fw/settings_record.h"
 #include "host/host.h"
@@ -63,6 +64,120 @@ static void test_pitch(void)
         CHECK(fabsf(pitch_log2(x) - log2f(x)) < 2e-6f * (1.0f + fabsf(log2f(x))), "log2(%g)", x);
 }
 
+/* The strummed reading (dsp/polytune.h) on synthetic open strings: each with its own detune (cents[], NAN: not
+   played), a little stiffness, twelve partials falling as 1 / h and decaying, 15 ms apart; decimated by pair
+   averages and fed in chunks as the engine feeds the tuner. true_hz gets each string's pitch as the reading takes it:
+   half its second partial. */
+#define STRUM_N (int)(1.3f * 22050.0f)
+
+static void strum(float *out, const float *cents, float a4, float *true_hz, unsigned seed)
+{
+    static const int midi[POLYTUNE_STRINGS] = { 40, 45, 50, 55, 59, 64 };
+    srand(seed);
+    memset(out, 0, sizeof(float) * STRUM_N);
+    int played = 0;
+    for (int s = 0; s < POLYTUNE_STRINGS; s++) {
+        if (isnan(cents[s]))
+            continue;
+        const double f0 = a4 * pow(2.0, (midi[s] - 69 + cents[s] / 100.0) / 12.0), B = 1e-4 * (1.0 + 0.3 * s);
+        const double t0 = 0.05 + 0.015 * played++, level = 0.05 * (0.8 + 0.4 * rand() / RAND_MAX);
+        double ph[12];
+        for (int h = 0; h < 12; h++)
+            ph[h] = 6.2831853 * rand() / RAND_MAX;
+        true_hz[s] = (float)(f0 * sqrt(1.0 + 4.0 * B));
+        for (int i = 0; i < STRUM_N; i++) {
+            double v = 0;
+            for (int k = 0; k < 2; k++) {
+                const double t = (2 * i + k) / 44100.0 - t0;
+                if (t < 0)
+                    continue;
+                for (int h = 1; h <= 12; h++)
+                    v += 0.5 * level / h * exp(-t * (0.6 + 0.25 * h)) *
+                         sin(6.2831853 * h * f0 * sqrt(1.0 + B * h * h) * t + ph[h - 1]);
+            }
+            out[i] += (float)v;
+        }
+    }
+}
+
+static int read_strings(const float *x, int n, float a4, int chunk, struct polytune_string *out)
+{
+    static struct polytune p;
+    polytune_init(&p, a4);
+    for (int i = 0; i < n; i += chunk)
+        polytune_feed(&p, x + i, n - i < chunk ? n - i : chunk);
+    return polytune_get(&p, out);
+}
+
+static void test_polytune(void)
+{
+    static float x[STRUM_N];
+    struct polytune_string r[POLYTUNE_STRINGS], r2[POLYTUNE_STRINGS];
+    float f[POLYTUNE_STRINGS], worst_low = 0, worst_high = 0;
+    /* strums: the four lower strings anywhere within 30 cents, the two higher ones too; the low E and the A within
+       10 (their harmonics pull the B and the high E by a fifth of how far off they are) */
+    for (unsigned seed = 1; seed <= 12; seed++) {
+        float cents[POLYTUNE_STRINGS];
+        srand(seed * 77);
+        for (int s = 0; s < POLYTUNE_STRINGS; s++)
+            cents[s] = ((float)rand() / RAND_MAX - 0.5f) * (s < 2 ? 20.0f : 60.0f);
+        strum(x, cents, 440.0f, f, seed);
+        int low = read_strings(x, STRUM_N, 440.0f, 256, r);
+        CHECK(low == 4, "strum %u: %d of the four lower strings sound", seed, low);
+        for (int s = 0; s < POLYTUNE_STRINGS; s++) {
+            float err = r[s].valid ? cents_off(r[s].hz, f[s]) : 9999.0f;
+            float *w = s < 4 ? &worst_low : &worst_high;
+            if (fabsf(err) > fabsf(*w))
+                *w = err;
+            CHECK(r[s].valid && fabsf(err) < (s < 4 ? 1.5f : 12.0f), "strum %u, string %d: %.2f Hz read as %.2f (%.2f cents)",
+                  seed, s, f[s], r[s].hz, err);
+            CHECK(fabsf(r[s].cents - (cents[s] + cents_off(f[s], 440.0f * powf(2.0f, ((float)(s < 4 ? 40 + 5 * s : s == 4 ? 59 : 64) -
+                  69.0f + cents[s] / 100.0f) / 12.0f)) + err)) < 0.05f, "strum %u, string %d: cents %.2f", seed, s, r[s].cents);
+        }
+    }
+    printf("tuner, strummed: worst error %.2f cents on the four lower strings, %.2f on the B and the high E (12 strums)\n",
+           worst_low, worst_high);
+
+    /* chunks of any size read the same as chunks of 256 */
+    float cents[POLYTUNE_STRINGS] = { 3, -4, 12, -20, 8, -6 };
+    strum(x, cents, 440.0f, f, 99);
+    read_strings(x, STRUM_N, 440.0f, 256, r);
+    read_strings(x, STRUM_N / 100 * 100 >= STRUM_N - 255 ? STRUM_N : STRUM_N, 440.0f, 100, r2);
+    for (int s = 0; s < POLYTUNE_STRINGS; s++)
+        CHECK(r[s].valid == r2[s].valid && fabsf(r[s].hz - r2[s].hz) < 0.02f, "string %d: %.3f Hz in chunks of 256, %.3f of 100",
+              s, r[s].hz, r2[s].hz);
+
+    /* another reference: the cents are against it */
+    for (float a4 = 430.0f; a4 <= 450.0f; a4 += 20.0f) {
+        float flat[POLYTUNE_STRINGS] = { 0, 0, 0, 0, 0, 0 };
+        strum(x, flat, a4, f, 5);
+        read_strings(x, STRUM_N, a4, 256, r);
+        for (int s = 0; s < 4; s++)
+            CHECK(r[s].valid && fabsf(r[s].cents - cents_off(f[s], f[s] / sqrtf(1.0f + 4e-4f * (1.0f + 0.3f * (float)s)))) < 1.0f,
+                  "A4 %.0f, string %d: %.2f cents", a4, s, r[s].cents);
+    }
+
+    /* the low E alone: its harmonics land on the B and the high E, but one lower string is no strum */
+    float lone[POLYTUNE_STRINGS] = { -12, NAN, NAN, NAN, NAN, NAN };
+    strum(x, lone, 440.0f, f, 3);
+    int low = read_strings(x, STRUM_N, 440.0f, 256, r);
+    CHECK(low == 1 && r[0].valid && fabsf(cents_off(r[0].hz, f[0])) < 1.0f, "a lone low E: %d lower strings, %.2f Hz for %.2f",
+          low, r[0].hz, f[0]);
+    CHECK(!r[1].valid && !r[2].valid && !r[3].valid, "a lone low E lit the A, the D or the G");
+
+    /* silence and noise: nothing */
+    memset(x, 0, sizeof x);
+    CHECK(read_strings(x, STRUM_N, 440.0f, 256, r) == 0, "silence");
+    for (int s = 0; s < POLYTUNE_STRINGS; s++)
+        CHECK(!r[s].valid, "silence lit string %d", s);
+    srand(1);
+    for (int i = 0; i < STRUM_N; i++)
+        x[i] = 0.2f * ((float)rand() / RAND_MAX - 0.5f);
+    read_strings(x, STRUM_N, 440.0f, 256, r);
+    for (int s = 0; s < POLYTUNE_STRINGS; s++)
+        CHECK(!r[s].valid, "noise lit string %d (%.2f Hz)", s, r[s].hz);
+}
+
 static void test_settings_record(void)
 {
     memset(host_flash_image() + FLASH_RECORD_STORE, 0xff, FLASH_RECORD_STORE_SIZE);
@@ -86,5 +201,6 @@ static void test_settings_record(void)
 void test_tuner(void)
 {
     test_pitch();
+    test_polytune();
     test_settings_record();
 }

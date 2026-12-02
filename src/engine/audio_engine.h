@@ -84,6 +84,9 @@ void engine_set_mute(int on);
    copies the samples that arrived since the last call (the newest TUNER_RING at most). */
 void engine_tuner_feed(int on);
 int engine_tuner_read(float *dst, int max);
+/* 1 when engine_tuner_read had to skip samples since this was last asked (the reader fell behind): what is read
+   from then on does not follow what was read before. */
+int engine_tuner_gap(void);
 
 /* Copy and reset the peak meters. */
 void engine_stats(struct engine_stats *out);

@@ -22,11 +22,14 @@ from waveod_studio import bench as BN
 from waveod_studio import clonefit as CF
 from waveod_studio import controls as CT
 from waveod_studio import drums as D
+from waveod_studio import favorites as FV
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
 from waveod_studio import irs as IRS
 from waveod_studio import nam as NAM
+from waveod_studio import pack as PK
 from waveod_studio import protocol as P
+from waveod_studio import reamp as RP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio.i18n import tr
@@ -45,6 +48,8 @@ LOG_DIR = os.path.join(os.path.expanduser('~/Library/Application Support') if sy
 # before '(' (file_types() makes the texts, in the language of the moment)
 FILES = dict(
     preset=(('py.file_preset', '*.wvp'),),
+    export=(('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
+    import_=(('py.file_import_any', '*.wvpack;*.wvp'), ('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
     backup=(('py.file_backup', '*.wvbak'),),
     firmware=(('py.file_firmware', '*.bin'),),
     nam=(('py.file_nam', '*.nam'),),
@@ -53,6 +58,7 @@ FILES = dict(
     dump=(('py.file_dump', '*.bin'),),
     ir=(('py.file_ir', '*.wav'),),
     midi=(('py.file_midi', '*.mid;*.midi'), ('py.file_all', '*.*')),
+    favorites=(('py.file_favorites', '*.wvfav'),),
 )
 
 
@@ -276,6 +282,17 @@ def file_name(text):
     return re.sub(r'[\\/:*?"<>|]+', ' ', text).strip() or 'preset'
 
 
+def pack_choices(choices):
+    """the pack import dialog's choices from the page: {key: slot (int) | 'skip' | 'install' | 'replace' | 'keep'}"""
+    out = {}
+    for k, v in dict(choices or {}).items():
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            out[str(k)] = int(v)
+        elif v in ('skip', 'install', 'replace', 'keep'):
+            out[str(k)] = v
+    return out
+
+
 class Api:
     """What the page may call. Public methods are exposed to JavaScript; they return plain data or raise with a
     message for the user."""
@@ -289,6 +306,7 @@ class Api:
         self._progress = None
         self._dirs = {}                             # the folder of the last file of each kind
         self._lib_cache = None                      # ((total, crc), wvlib.Library): the library last read
+        self._pack_cache = None                     # ((path, mtime), pack, survey): the pack import dialog's
         self._updating = False                      # a firmware update has the port: the watcher keeps off
         self._sticky = ''                           # why the pedal is away (lost, rebooting: a key), until it is back
         self._cancel_update = False
@@ -299,6 +317,7 @@ class Api:
         self._connections = 0                       # bumped on every connection: the page reads everything again
         self._link = None
         self._booted = threading.Event()            # the emulator's first (and only) attempt is over
+        self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -523,29 +542,100 @@ class Api:
         return self._progress
 
     def export_preset(self, index):
-        """a stored preset into a .wvp the user names; the file's name, or None when cancelled"""
+        """a stored preset into a file the user names: a pack (.wvpack, the preset and the captures, IRs and modules
+        it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, irs, modules,
+        missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
         i = int(index)
         origin, data = self._call(lambda p: p.get(i))
         name = WP.Preset.decode(data).name.strip()
-        path = self._ask_path(True, file_types('preset'), 'presets', '%s %s.wvp' % (WP.preset_label(i), file_name(name)))
+        # no extension in the name: the dialog adds the one of the type chosen (a pack unless .wvp is picked)
+        path = self._ask_path(True, file_types('export'), 'presets', '%s %s' % (WP.preset_label(i), file_name(name)))
         if not path:
             return None
-        with open(path, 'wb') as f:
-            f.write(data)
-        return os.path.basename(path)
+        if path.lower().endswith('.wvp'):
+            with open(path, 'wb') as f:
+                f.write(data)
+            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, missing=[])
+        if not path.lower().endswith(PK.EXT):
+            path += PK.EXT
+        label = tr('py.task_pack_export')
+        m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label)),
+                       unit=tr('py.unit_items'))
+        return dict(file=os.path.basename(path), pack=True, clones=sum(1 for c in m['clones'] if c.get('file')),
+                    irs=sum(1 for c in m['irs'] if c.get('file')), modules=sum(1 for c in m['modules'] if c.get('file')),
+                    missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
 
     def pick_preset(self):
-        """a .wvp the user picks, checked: dict(path, file, name, blocks), or None when cancelled"""
-        path = self._ask_path(False, file_types('preset'), 'presets')
+        """a .wvp or .wvpack the user picks, checked: dict(path, file, name, blocks, pack), or None when cancelled"""
+        path = self._ask_path(False, file_types('import_'), 'presets')
         if not path:
             return None
+        if path.lower().endswith(PK.EXT):
+            try:
+                pk = PK.read(path)
+            except PK.PackError as e:
+                raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+            return dict(path=path, file=os.path.basename(path), name=pk.name,
+                        blocks=len(WP.Preset.decode(pk.preset).chain()), pack=True)
         with open(path, 'rb') as f:
             data = f.read()
         try:
             pr = WP.Preset.decode(data)
         except WP.FormatError as e:
             raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
-        return dict(path=path, file=os.path.basename(path), name=pr.name, blocks=len(pr.chain()))
+        return dict(path=path, file=os.path.basename(path), name=pr.name, blocks=len(pr.chain()), pack=False)
+
+    def _pack_state(self, path, fresh=False):
+        """(pack, the pedal's survey) for the import dialog: read once while the dialog is open (fresh: again)"""
+        key = (path, os.path.getmtime(path))
+        c = self._pack_cache
+        if fresh or not c or c[0] != key:
+            pk = PK.read(path)
+            label = tr('py.task_pack_read')
+            t = self._long(label, lambda p, prog: PK.survey(p, pk, self._lib_reader(p, label)))   # the box waits
+            self._pack_cache = c = (key, pk, t)
+        return c[1], c[2]
+
+    def _lib_reader(self, p, label):
+        """library() for pack.py: the cached library, read with its KB counted in the progress box when needed"""
+        def prog(done_kb, total_kb):                # _lib_now counts in KB
+            self._progress = dict(label=label, done=done_kb, total=total_kb, unit='KB')
+        return lambda: self._lib_now(p, prog)
+
+    def pack_plan(self, index, path, choices=None, fresh=False):
+        """what importing a pack at `index` would do, nothing written: dict(file, name, label (where it was made),
+        created, firmware, items (pack.plan), ready)"""
+        try:
+            pk, t = self._pack_state(path, bool(fresh))
+        except (OSError, PK.PackError) as e:
+            raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+        items = PK.plan(pk, t, pack_choices(choices))
+        m = pk.manifest
+        return dict(file=os.path.basename(path), name=pk.name, label=m['preset'].get('label', ''),
+                    created=m.get('created', ''), firmware=m.get('firmware', ''), items=items, ready=PK.ready(items))
+
+    def import_pack(self, index, path, choices=None):
+        """a pack into the pedal (pack.apply): its modules, captures and IRs where pack_plan put them, then the
+        preset at `index`. The items as written."""
+        i, ch = int(index), pack_choices(choices)
+        try:
+            pk = PK.read(path)
+        except (OSError, PK.PackError) as e:
+            raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+        self._pack_cache = None
+        label = tr('py.task_pack_import')
+
+        def go(p, prog):
+            items, lib = PK.apply(p, pk, i, ch, prog, self._lib_reader(p, label))
+            if lib is not None:                     # what was written is the library now
+                info = p.library_info()
+                self._lib_cache = ((info['total'], info['crc']), lib)
+            return items
+        try:
+            items = self._long(label, go, unit=tr('py.unit_items'))
+        except PK.PackError as e:
+            raise RuntimeError(str(e)) from None
+        return dict(items=items)
 
     def import_preset(self, index, path):
         """a .wvp (from pick_preset) stored at index"""
@@ -650,6 +740,105 @@ class Api:
             p.drum_play(i, bool(on))
             return p.drums()
         return self._call(go)
+
+    # ------------------------------------------------------------------ favorites (protocol 17, favorites.py)
+    def favorites(self):
+        """the pedal's favorites in its order: [dict(key, name, default, menu, index, id, missing)]"""
+        return self._call(lambda p: p.favorites())
+
+    def favorite_save(self, slot, name, key=None):
+        """the edited preset's block in `slot` as a favorite named `name`: a new one, or over favorite `key` (its
+        default mark kept when it is the same model); the favorites afterwards"""
+        s, k = int(slot), None if key is None or int(key) < 0 else int(key)
+
+        def go(p):
+            rec = p.favorite_of(s, name)
+            if k is not None:
+                old = p.favorite_get(k)
+                if old:
+                    o, n = FV.decode(old), FV.decode(rec)
+                    if o['default'] and (o['menu'], o['id']) == (n['menu'], n['id']):
+                        n['default'] = True
+                        rec = FV.encode(n)
+            p.favorite_put(P.FAV_NEW if k is None else k, rec)
+            return p.favorites()
+        return self._call(go)
+
+    def _favorite_edit(self, key, change):
+        k = int(key)
+
+        def go(p):
+            rec = p.favorite_get(k)
+            if not rec:
+                raise RuntimeError(tr('py.fav_gone'))
+            f = FV.decode(rec)
+            change(f)
+            p.favorite_put(k, FV.encode(f))
+            return p.favorites()
+        return self._call(go)
+
+    def favorite_rename(self, key, name):
+        """favorite `key` named `name`; the favorites afterwards"""
+        return self._favorite_edit(key, lambda f: f.update(name=str(name).strip()))
+
+    def favorite_default(self, key, on):
+        """favorite `key` its model's default (the model's other one loses the mark) or not; the favorites"""
+        return self._favorite_edit(key, lambda f: f.update(default=bool(on)))
+
+    def favorite_delete(self, key):
+        k = int(key)
+
+        def go(p):
+            p.favorite_put(k, b'')
+            return p.favorites()
+        return self._call(go)
+
+    def favorite_apply(self, key, slot=-1, cell=-1):
+        """favorite `key` into the block in `slot`, or a new block in the empty `cell`; the block's slot"""
+        k, s, c = int(key), int(slot), int(cell)
+        return self._call(lambda p: p.favorite_apply(k, s, c))
+
+    def favorite_export(self, keys):
+        """favorites `keys` into a .wvfav file the user picks: dict(file, count) or None"""
+        ks = [int(k) for k in keys]
+        if not ks:
+            return None
+        favs = self._call(lambda p: [FV.decode(r) for r in (p.favorite_get(k) for k in ks) if r])
+        name = favs[0]['name'] if len(favs) == 1 else 'favoritos'
+        path = self._ask_path(True, file_types('favorites'), 'favorites', name=name + FV.EXT)
+        if not path:
+            return None
+        if not path.lower().endswith(FV.EXT):
+            path += FV.EXT
+        with open(path, 'wb') as f:
+            f.write(FV.file_bytes(favs))
+        return dict(file=os.path.basename(path), count=len(favs))
+
+    def favorite_import(self):
+        """the favorites of a .wvfav file the user picks, added to the pedal's (a name already used gets a number
+        after it): dict(file, added, favorites) or None"""
+        path = self._ask_path(False, file_types('favorites'), 'favorites')
+        if not path:
+            return None
+        try:
+            with open(path, 'rb') as f:
+                favs = FV.read_file(f.read())
+        except (OSError, FV.FavoriteError) as e:
+            raise RuntimeError(tr('py.file_unusable', file=os.path.basename(path), error=e)) from None
+
+        def go(p):
+            names = {f['name'] for f in p.favorites()}
+            for f in favs:
+                base, n = f['name'].strip()[:FV.NAME_LEN], 2
+                while f['name'] in names:
+                    tail = ' %d' % n
+                    f['name'] = base[:FV.NAME_LEN - len(tail)] + tail
+                    n += 1
+                names.add(f['name'])
+                p.favorite_put(P.FAV_NEW, FV.encode(f))
+            return p.favorites()
+        got = self._call(go)
+        return dict(file=os.path.basename(path), added=len(favs), favorites=got)
 
     # ------------------------------------------------------------------ the effects screen (library, protocol 5)
     def library(self):
@@ -1156,7 +1345,40 @@ class Api:
             self._dirs[kind] = os.path.dirname(r)
         return r or None
 
+    # ------------------------------------------------------------------ re-amping (reamp.py): not calls to the pedal's
+    # port, so they never wait for one under way
+    def reamp_state(self):
+        """dict(available, playing, pos, level, error): read while the loop plays"""
+        return self._reamp.state()
+
+    def reamp_info(self):
+        """the loaded file (name, frames, region, gain, overview) and the state"""
+        return self._reamp.info()
+
+    def reamp_begin(self, name, frames):
+        """a decoded file on its way: `frames` samples at 44.1 kHz follow in reamp_chunk()"""
+        self._reamp.begin(name, frames)
+
+    def reamp_chunk(self, data):
+        self._reamp.chunk(data)
+
+    def reamp_end(self):
+        return self._reamp.end()
+
+    def reamp_play(self, on):
+        return self._reamp.play(bool(on))
+
+    def reamp_seek(self, pos):
+        return self._reamp.seek(pos)
+
+    def reamp_region(self, start, end):
+        return self._reamp.region(start, end)
+
+    def reamp_gain(self, db):
+        return self._reamp.gain(db)
+
     def _close(self):
+        self._reamp.close()
         self._closing = True
         self._wake.set()
         with self._lock:

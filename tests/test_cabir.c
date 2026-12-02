@@ -6,6 +6,8 @@
 #include "engine/blocks.h"
 #include "engine/cabmic.h"
 #include "model/param_format.h"
+#include "model/rig.h"
+#include "platform/flash.h"
 #include "test.h"
 #include <math.h>
 #include <stdio.h>
@@ -128,11 +130,11 @@ static void test_mic(const int32_t *ir)
     cabmic_curve(knobs, db);
     cabmic_apply(ir, CABIR_LEN, db, moved);
     double worst = 0;
-    for (int k = 4; k < CABMIC_BANDS - 1; k++) {                 /* 63 Hz .. 12.8 kHz */
+    for (int k = 8; k <= 54; k++) {                              /* 63 Hz .. 12.8 kHz */
         double hz = cabmic_bands[k], got = 0, want = 0;
         /* averaged over the band (the IR's own response is ragged) */
         for (int j = -4; j <= 4; j++) {
-            double f = hz * pow(2.0, j / 27.0);
+            double f = hz * pow(2.0, j / 54.0);
             got += response_db(moved, CABIR_LEN, f) - response_db(plain, CABIR_LEN, f);
             want += cabmic_db_at(db, (float)f);
         }
@@ -140,8 +142,50 @@ static void test_mic(const int32_t *ir)
         worst = e > worst ? e : worst;
     }
     CHECK(worst < 1.5, "mic, edge / on the grille / 30 degrees: the change follows the curve (worst %.2f dB)", worst);
-    CHECK(db[24] < -5.0f && db[2] > 0.3f, "mic: the edge darker (%.1f dB at 6.4 kHz), the grille fuller (%.1f dB at 40 Hz)",
-          db[24], db[2]);
+    CHECK(db[48] < -5.0f && db[4] > 0.3f, "mic: the edge darker (%.1f dB at 6.4 kHz), the grille fuller (%.1f dB at 40 Hz)",
+          db[48], db[4]);
+
+    /* the IR's own detail (beta): all of it stays at the captured place; at the edge part of it goes above a few
+       kHz, the broad change still the trend */
+    {
+        struct cabmic_mic mm = { 0 };
+        float beta[CABMIC_BANDS], dbm[CABMIC_BANDS];
+        cabmic_mic_beta(&mm, beta);
+        double bmax = 0;
+        for (int k = 0; k < CABMIC_BANDS; k++)
+            bmax = fabs(beta[k]) > bmax ? fabs(beta[k]) : bmax;
+        CHECK(bmax < 1e-6, "mic at the captured place: all the IR's own detail stays (beta up to %.2g)", bmax);
+        mm.position = 100;
+        cabmic_mic_beta(&mm, beta);
+        CHECK(beta[48] < -0.2f && beta[48] >= -1.0f, "mic at the edge: %.2f of the IR's detail at 6.4 kHz goes",
+              -beta[48]);
+        cabmic_mic_curve(&mm, dbm);
+        static float tr[CABIR_LEN], wb[CABIR_LEN];
+        cabmic_apply_into(ir, CABIR_LEN, dbm, 0, 0.0f, 1.0f, 0, tr);
+        cabmic_apply_into(ir, CABIR_LEN, dbm, beta, 0.0f, 1.0f, 0, wb);
+        enum { PTS = 120 };                                       /* 2 .. 11.3 kHz, 1/48 octave apart */
+        static double rt[PTS], rb[PTS], rp[PTS];
+        for (int i = 0; i < PTS; i++) {
+            double f = 2000.0 * pow(2.0, i / 48.0);
+            rt[i] = response_db(tr, CABIR_LEN, f), rb[i] = response_db(wb, CABIR_LEN, f);
+            rp[i] = response_db(plain, CABIR_LEN, f);
+        }
+        double ft = 0, fb = 0, fp = 0, broad = 0;
+        int cnt = 0;
+        for (int i = 24; i < PTS - 24; i++) {                     /* each against its octave's mean */
+            double mt = 0, mb = 0, mp = 0;
+            for (int j = -24; j <= 24; j++)
+                mt += rt[i + j], mb += rb[i + j], mp += rp[i + j];
+            mt /= 49, mb /= 49, mp /= 49;
+            ft += (rt[i] - mt) * (rt[i] - mt), fb += (rb[i] - mb) * (rb[i] - mb), fp += (rp[i] - mp) * (rp[i] - mp);
+            broad += mb - mt;
+            cnt++;
+        }
+        ft = sqrt(ft / cnt), fb = sqrt(fb / cnt), fp = sqrt(fp / cnt), broad /= cnt;
+        CHECK(fb < ft * 0.9 && ft > fp * 0.8, "mic at the edge: the IR's fine detail %.2f dB -> %.2f with beta (%.2f "
+              "as captured)", ft, fb, fp);
+        CHECK(fabs(broad) < 1.0, "mic at the edge: beta leaves the broad change alone (%.2f dB)", broad);
+    }
 
     /* mic types: the 57 where the IR was captured is its curve against the median mic, with its own axes */
     float kt[15] = { 0 };
@@ -150,19 +194,20 @@ static void test_mic(const int32_t *ir)
     cabmic_curve(kt, db);
     double off = 0;
     for (int k = 0; k < CABMIC_BANDS; k++)
-        off = fabs(db[k] - cabmic_type_curve[0][k]) > off ? fabs(db[k] - cabmic_type_curve[0][k]) : off;
-    CHECK(off < 1e-5, "mic 57 at the captured place: its curve (off by %.3g dB)", off);
-    CHECK(db[2] < -4.0f && db[24] > 3.0f, "mic 57: low end cut (%.1f dB at 40 Hz), presence peak (%.1f dB at 6.4 kHz)",
-          db[2], db[24]);
+        off = fabs(db[k] - CABMIC_DB(cabmic_type_curve[0][k])) > off ? fabs(db[k] - CABMIC_DB(cabmic_type_curve[0][k])) : off;
+    CHECK(off < 1e-4, "mic 57 at the captured place: its curve (off by %.3g dB)", off);
+    CHECK(db[4] < -4.0f && db[48] > 3.0f, "mic 57: low end cut (%.1f dB at 40 Hz), presence peak (%.1f dB at 6.4 kHz)",
+          db[4], db[48]);
     kt[CABMIC_KNOB_POSITION] = 100;
     cabmic_curve(kt, db);
     off = 0;
     for (int k = 0; k < CABMIC_BANDS; k++) {
-        float want = cabmic_type_curve[0][k] + cabmic_type_position[0][3][k] - cabmic_type_position[0][CABMIC_REF][k];
+        float want = CABMIC_DB(cabmic_type_curve[0][k] + cabmic_type_position[0][3][k] -
+                               cabmic_type_position[0][CABMIC_REF][k]);
         want = want < -18.0f ? -18.0f : want > 18.0f ? 18.0f : want;
         off = fabs(db[k] - want) > off ? fabs(db[k] - want) : off;
     }
-    CHECK(off < 1e-5, "mic 57 at the edge: the 57's own position curve (off by %.3g dB)", off);
+    CHECK(off < 1e-4, "mic 57 at the edge: the 57's own position curve (off by %.3g dB)", off);
     kt[CABMIC_KNOB_POSITION] = 0;
     kt[CABMIC_KNOB_TYPE] = (float)(CABMIC_TYPES + 1);
     CHECK(cabmic_type(kt) == 0 && cabmic_neutral(kt), "mic type past the last: as captured");
@@ -220,6 +265,165 @@ static void test_mic(const int32_t *ir)
     CHECK(cabir_poll(&cab, k1) == 1, "mic: a new type recomputes the IR");
 }
 
+/* the IR the engine plays (cab.irf) for these knobs */
+static const float *ir_of(const int32_t *ir, const float *knobs)
+{
+    cabir_init(&cab, knobs, ir, 64);
+    return cab.irf;
+}
+
+/* largest difference of two IRs over the samples before the faded end, against a's peak */
+static double ir_diff(const float *a, const float *b, int from, int to, double *peak)
+{
+    double d = 0, p = 0;
+    for (int k = from; k < to; k++) {
+        d = fabs(a[k] - b[k]) > d ? fabs(a[k] - b[k]) : d;
+        p = fabs(a[k]) > p ? fabs(a[k]) : p;
+    }
+    *peak = p;
+    return d;
+}
+
+static int32_t other_ir[CABIR_LEN];
+static const int32_t *test_source(int source)
+{
+    return source == CABIR_B_FIRST ? other_ir : 0;
+}
+
+/* mic B: off = mic A alone, bit for bit; on the same cab, the mix, the phase, the delay; another cab */
+static void test_mic_b(const int32_t *ir)
+{
+    static float alone[CABIR_LEN], want[CABIR_LEN];
+    float k[15] = { 0 };
+    k[1] = 50, k[5] = 19, k[6] = 20001;
+    memcpy(alone, ir_of(ir, k), sizeof alone);
+    for (int i = 0; i < CABIR_B_WORDS; i++)                         /* another effect's values, MIC B off */
+        if (cabir_b_words[i] != CABIR_KNOB_B_SOURCE)
+            k[cabir_b_words[i]] = 50.0f;
+    CHECK(memcmp(ir_of(ir, k), alone, sizeof alone) == 0, "mic B off: mic A alone, bit for bit, whatever its knobs");
+    for (int i = 0; i < CABIR_B_WORDS; i++)
+        k[cabir_b_words[i]] = 0.0f;
+
+    double peak, d;
+    k[CABIR_KNOB_B_SOURCE] = CABIR_B_SAME;                          /* the same mic twice, half each */
+    d = ir_diff(alone, ir_of(ir, k), 0, CABIR_LEN - 64, &peak);
+    CHECK(d < peak * 1e-4, "mic B = mic A on the same cab, mix 0: the IR as it is (%.3g of %.3g)", d, peak);
+    k[CABIR_KNOB_MIX] = -100;
+    CHECK(memcmp(ir_of(ir, k), alone, sizeof alone) == 0, "mix -100: mic A alone, bit for bit");
+    k[CABIR_KNOB_MIX] = 100;
+    d = ir_diff(alone, ir_of(ir, k), 0, CABIR_LEN - 64, &peak);
+    CHECK(d < peak * 1e-4, "mix +100: mic B alone (%.3g of %.3g)", d, peak);
+    k[CABIR_KNOB_MIX] = 0;
+    k[CABIR_KNOB_B_PHASE] = 1;
+    double top;
+    ir_diff(alone, want, 0, CABIR_LEN, &top);
+    d = ir_diff(want, ir_of(ir, k), 0, CABIR_LEN - 64, &peak);      /* want: zeros */
+    CHECK(d < top * 1e-4, "mic B = mic A inverted, mix 0: cancelled (%.3g of %.3g)", d, top);
+    k[CABIR_KNOB_B_PHASE] = 0;
+
+    /* B alone, 10 samples later: the IR moved by 10 */
+    k[CABIR_KNOB_MIX] = 100;
+    k[CABIR_KNOB_B_DELAY] = 10.0f / 44.1f;
+    const float *late = ir_of(ir, k);
+    double dd = 0, pp = 0;
+    for (int i = 10; i < CABIR_LEN - 64; i++) {
+        dd = fabs(late[i] - alone[i - 10]) > dd ? fabs(late[i] - alone[i - 10]) : dd;
+        pp = fabs(alone[i - 10]) > pp ? fabs(alone[i - 10]) : pp;
+    }
+    double early = 0;
+    for (int i = 0; i < 8; i++)
+        early = fabs(late[i]) > early ? fabs(late[i]) : early;
+    CHECK(dd < pp * 1e-3 && early < pp * 1e-3, "mic B delay 0.23 ms: 10 samples later (%.3g of %.3g, before %.3g)", dd, pp,
+          early);
+    k[CABIR_KNOB_B_DELAY] = 0;
+    /* a mic on each half of the delay: the comb's first notch at 1 / (2 x delay) */
+    k[CABIR_KNOB_MIX] = 0;
+    k[CABIR_KNOB_B_DELAY] = 0.5f;
+    const float *comb = ir_of(ir, k);
+    double notch = response_db(comb, CABIR_LEN, 1000.0) - response_db(alone, CABIR_LEN, 1000.0);
+    double crest = response_db(comb, CABIR_LEN, 2000.0) - response_db(alone, CABIR_LEN, 2000.0);
+    CHECK(notch < -15.0 && crest > -1.5, "mic B 0.5 ms later, mix 0: notch at 1 kHz (%.1f dB), full at 2 kHz (%.1f dB)",
+          notch, crest);
+    k[CABIR_KNOB_B_DELAY] = 0;
+
+    /* another cab: its IR; none = silence from mic B */
+    for (int i = 0; i < CABIR_LEN; i++)
+        other_ir[i] = (int32_t)(rnd() * 4000000.0f * expf(-(float)i / 90.0f));
+    static float other[CABIR_LEN];
+    for (int i = 0; i < CABIR_LEN; i++)
+        other[i] = (float)other_ir[i] / 8388608.0f;
+    cabir_set_source_fn(test_source);
+    k[CABIR_KNOB_B_SOURCE] = CABIR_B_FIRST;
+    k[CABIR_KNOB_MIX] = 100;
+    d = ir_diff(other, ir_of(ir, k), 0, CABIR_LEN - 64, &peak);
+    CHECK(d < peak * 1e-4, "mic B on another cab, mix +100: that cab's IR (%.3g of %.3g)", d, peak);
+    k[CABIR_KNOB_B_SOURCE] = CABIR_B_FIRST + 1;
+    k[CABIR_KNOB_MIX] = 0;
+    d = ir_diff(alone, ir_of(ir, k), 0, CABIR_LEN, &peak);
+    CHECK(d < peak * 0.5001 && d > peak * 0.4999, "mic B on a cab with no data: silence from it, mic A at half");
+
+    /* a mix change while playing recomputes */
+    k[CABIR_KNOB_B_SOURCE] = CABIR_B_SAME;
+    cabir_init(&cab, k, ir, 64);
+    CHECK(cabir_poll(&cab, k) == 0, "mic B: unchanged knobs, nothing to do");
+    k[CABIR_KNOB_MIX] = 40;
+    CHECK(cabir_poll(&cab, k) == 1, "mic B: the mix recomputes the IR");
+    cabir_set_source_fn(0);
+}
+
+/* the firmware's side: MIC B's list from the catalog, its sources the cabs' data; the loader clears MIC B's knob
+   words while it is off */
+void test_cabir_rig(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    if (rig_init(&r, RIG_AVOID_NONE) != 0) {
+        CHECK(0, "mic B: rig with the library");
+        return;
+    }
+    const struct wvfx_desc *engine = blocks_engine(MENU_CAB, 1);
+    struct lib_param lp = { 0 };
+    int src = -1;
+    for (int k = 0; engine && blocks_param(engine, k, &lp) == 0; k++)
+        if (lp.idx == CABIR_KNOB_B_SOURCE) {
+            src = k;
+            break;
+        }
+    int cabs = catalog_count(&r.cat, MENU_CAB), irs = catalog_count(&r.cat, MENU_IR);
+    struct catalog_item item;
+    catalog_item(&r.cat, MENU_CAB, 3, &item);
+    CHECK(src >= 0 && param_list_size(&lp) == CABIR_B_FIRST + cabs + irs && lp.max == (float)(CABIR_B_FIRST + cabs + irs - 1),
+          "MIC B: Off, Same Cab, %d cabs, %d user IRs (%d)", cabs, irs, param_list_size(&lp));
+    CHECK(src >= 0 && strcmp(param_list_item(&lp, CABIR_B_FIRST + 3), item.name) == 0 &&
+          strncmp(param_list_item(&lp, CABIR_B_FIRST + cabs), "IR: ", 4) == 0,
+          "MIC B: the cabs by name (\"%s\"), then \"%s\"", src >= 0 ? param_list_item(&lp, CABIR_B_FIRST + 3) : "",
+          src >= 0 ? param_list_item(&lp, CABIR_B_FIRST + cabs) : "");
+    const int32_t *s3 = cabir_source_ir(0, CABIR_B_FIRST + 3);
+    CHECK(s3 && (const void *)s3 == flash_ptr(catalog_data(&r.cat, MENU_CAB, 3), CABIR_LEN * 4u),
+          "MIC B on cab 4: that cab's data");
+    CHECK(cabir_source_ir(0, CABIR_B_FIRST + cabs + irs + 5) == 0, "MIC B past the list: nothing");
+
+    /* the original's presets hold other effects' values in knob words 0 / 2 / 3 / 4 / 7 of some Cab slots */
+    static struct preset p;
+    int found = 0, cleared = 1;
+    for (int i = 0; i < PRESET_COUNT && !found; i++) {
+        presets_load(&r.src, i, &p);
+        for (int s = 0; s < PRESET_SLOTS; s++) {
+            struct preset_slot *ps = &p.slot[s];
+            if ((ps->menu == MENU_CAB || ps->menu == MENU_IR) && ps->knobs[CABIR_KNOB_B_SOURCE] == 0.0f &&
+                (ps->knobs[0] != 0 || ps->knobs[2] != 0 || ps->knobs[3] != 0 || ps->knobs[4] != 0)) {
+                found = 1;
+                rig_resolve(&r, &p);
+                for (int w = 0; w < CABIR_B_WORDS; w++)
+                    cleared &= ps->knobs[cabir_b_words[w]] == 0.0f;
+                CHECK(ps->knobs[CABIR_KNOB_VOLUME] != 0.0f, "the Cab slot's own knobs stay");
+                break;
+            }
+        }
+    }
+    CHECK(found && cleared, "a factory Cab slot with other values in MIC B's words: cleared on load (found %d)", found);
+}
+
 void test_cabir(void)
 {
     test_rfft();
@@ -254,6 +458,7 @@ void test_cabir(void)
     }
 
     test_mic(ir);
+    test_mic_b(ir);
 
     /* the level moves 0.002 per block towards the knob; disabled = untouched; no IR = silence */
     cabir_init(&cab, knobs, ir, 64);

@@ -84,6 +84,10 @@ original's ids never start so). A module installed in waveod's library with an i
 Efeitos tab put it there before) is not listed twice: the firmware's copy plays (`fw/catalog.c`).
 `tools/check_ownfw.py FW.bin` checks it in the emulator.
 
+Retired ids: 0x57010003, 0x57010004, 0x57010006 and 0x57010007 (FX 3, 4, 6 and 7) were the blocks on the filter
+bank, removed. They are never given to another effect: a preset saved with one would then load a different
+effect with that one's knobs. Such a preset shows the slot as missing (below).
+
 A preset whose waveod effect is not installed (a module removed, a preset from another pedal) does not fall
 back to the menu's first effect like the original's:
 - the slot keeps its id and knobs (`RESOLVE_MISSING`, index `CATALOG_MISSING`);
