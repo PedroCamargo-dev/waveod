@@ -7,6 +7,7 @@
  *   build/host/waveod-tests --cab-apply OPS.bin OUT.bin
  *   build/host/waveod-tests --drums-apply FIRMWARE.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --irfs-apply IN.bin OPS.bin OUT.bin
+ *   build/host/waveod-tests --route-apply CASES.bin OUT.bin
  *
  * FIRMWARE.bin is any QME-200 update file (its effect library, IRs and factory presets are used).
  * --dump writes one line per library module with the hash of every loaded region, for tools/check_loader.py.
@@ -31,6 +32,13 @@ int main(int argc, char **argv)
             return dsp_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--cab-apply") == 0 && i + 2 < argc)
             return cab_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--route-apply") == 0 && i + 2 < argc)
+            return route_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--looper") == 0) {     /* the looper's tests alone */
+            test_looper();
+            printf("%d checks, %d failed\n", test_checks, test_failures);
+            return test_failures ? 1 : 0;
+        }
         if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc)
             dump = argv[++i];
         else
@@ -41,6 +49,8 @@ int main(int argc, char **argv)
     test_overload();
     test_globals();
     test_looper();
+    test_route_insert();
+    test_favorites();
     test_editor();
     test_midi();
     test_wvstore();
@@ -66,6 +76,7 @@ int main(int argc, char **argv)
         test_preset_save();
         test_wvpresets();
         test_scenes();
+        test_favorites_rig();
         test_controls();
         test_latency();
         test_assign();
@@ -75,6 +86,7 @@ int main(int argc, char **argv)
         test_spill();
         test_blocks_catalog();
         test_mods_rig();
+        test_cabir_rig();
     } else {
         printf("(no firmware given: library, preset and loader tests skipped)\n");
     }

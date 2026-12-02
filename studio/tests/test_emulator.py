@@ -21,6 +21,7 @@ from waveod_studio.usb import htmidi                # noqa: E402
 from waveod_studio import backup, controls, drums, i18n, wvpreset  # noqa: E402
 import test_drums                                   # noqa: E402  (its MIDI file writer)
 from waveod_studio import protocol as PR            # noqa: E402
+from waveod_studio import favorites as FV           # noqa: E402
 from waveod_studio.protocol import DESCRIBE, LAT_ROUTES, Pedal, PedalError  # noqa: E402
 
 i18n.set_language('pt-BR')                          # the messages checked below are the Portuguese ones
@@ -279,6 +280,7 @@ def main():
     chain_screen(p)
     global_screen(p)
     scene_menu(p)
+    favorites(p)
     fx_loop(p)
     print('%d failed' % failed)
     return 1 if failed else 0
@@ -319,6 +321,13 @@ def chain_screen(p):
     p.edit(PR.EDIT_MOVE, slot, b['cell'])                  # onto a block: the two swap places
     at = {x['slot']: x['cell'] for x in p.rig()['blocks']}
     check(at[slot] == b['cell'] and at[b['slot']] == free[0], 'move onto %s: swapped' % b['name'])
+    before = p.rig()['order']
+    e = p.edit(PR.EDIT_INSERT, slot, 0, 12)                # protocol 16: to the end of the series lane
+    after = p.rig()['order']
+    check(e['result'] == 0 and after[-1] == slot and [s for s in after if s != slot] == [s for s in before if s != slot],
+          'insert at the end of the chain: the others keep their order')
+    e = p.edit(PR.EDIT_INSERT, slot, 0, 12)
+    check(e['result'] == -1 and p.rig()['order'] == after, 'insert into the gap after itself: nothing changes')
     p.edit(PR.EDIT_REPLACE, slot, 3, 1)
     check(next(x for x in p.rig()['blocks'] if x['slot'] == slot)['name'] == cat[1]['name'],
           'replace with %s' % cat[1]['name'])
@@ -391,6 +400,47 @@ def global_screen(p):
             check(True, 'refused: %s (%s)' % (bad, e))
     p.set_settings(dict(input_level=s['input_level']['value'], a4=s['a4']['value'], aux=s['aux']['value'],
                         eq={14: s['eq'][14]['value']}))
+
+def favorites(p):
+    """protocol 17 (src/editor/wv_fav_msgs.c): a block saved, read back with favorites.py, applied, the default"""
+    if p.info()['protocol'] < 17:
+        check(False, 'protocol 17: favorites')
+        return
+    p.load(2)
+    r = p.rig()
+    b = next(x for x in r['blocks'] if x['kind'] != 'routing')
+    rec = p.favorite_of(b['slot'], 'MEU BLOCO')
+    f = FV.decode(rec)
+    check(f['name'] == 'MEU BLOCO' and f['id'] == b['id'] and len(f['knobs']) == 15 and FV.encode(f) == rec,
+          "the firmware's record of %s: read and written again byte for byte by favorites.py" % b['name'])
+    key = p.favorite_put(PR.FAV_NEW, rec)
+    favs = p.favorites()
+    check(any(x['key'] == key and x['name'] == 'MEU BLOCO' and not x['missing'] for x in favs) and p.favorite_get(key) == rec,
+          'stored as favorite %d, listed, read back' % key)
+    ps = p.block(b['slot'])
+    p.edit(PR.EDIT_PARAM, b['slot'], ps[0]['k'], 0, ps[0]['max'])
+    free = next(c for c in range(12) if c not in {x['cell'] for x in p.rig()['blocks']})
+    s = p.favorite_apply(key, -1, free)
+    placed = next(x for x in p.rig()['blocks'] if x['slot'] == s)
+    check(placed['cell'] == free and placed['id'] == b['id'] and p.block(s)[0]['value'] == ps[0]['value'],
+          'applied into empty cell %d: the model and the saved values' % free)
+    p.favorite_apply(key, b['slot'])
+    check(p.block(b['slot'])[0]['value'] == ps[0]['value'], 'applied to its own block: the value back')
+    g = dict(f, default=True)
+    p.favorite_put(key, FV.encode(g))
+    other = p.favorite_put(PR.FAV_NEW, FV.encode(dict(g, name='OUTRO')))
+    favs = {x['key']: x for x in p.favorites()}
+    check(favs[other]['default'] and not favs[key]['default'], 'one default per model')
+    p.favorite_put(key, b'')
+    p.favorite_put(other, b'')
+    check(not p.favorites() and p.favorite_get(key) == b'', 'deleted')
+    try:
+        p.favorite_apply(key, b['slot'])
+        check(False, 'a deleted favorite refused')
+    except PR.PedalError:
+        check(True, 'a deleted favorite refused')
+    p.load(2)
+
 
 def scene_menu(p):
     """protocol 10 (src/editor/wv_rig_msgs.c): the scene menu's edits on the edited preset"""

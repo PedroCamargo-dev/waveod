@@ -26,6 +26,7 @@
  *   loop:OUT:N   a cable from OUT (L, R, SEND; off) to the input (SEND: the FX return), N samples beyond the
  *                128 of the buffers (the latency test)
  *   wait:MS      let time pass
+ *   mem          print the UI heap's use (on the PC pointers are twice the pedal's: an upper bound for it)
  *   shot:NAME    save the screen as DIR/NAME.png
  *   wav=PATH[|DB]  a WAV file on the guitar input from now on (its first channel; DB: gain), at the level USB
  *                playback channel 3 (re-amping) brings into the chain at full scale
@@ -44,6 +45,7 @@
 #include "host/host.h"
 #include "platform/controls.h"
 #include "platform/safety.h"
+#include <lvgl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -246,6 +248,11 @@ static void command(const char *cmd, const char *out_dir)
         for (int i = 0; i < n; i++)
             printf(" %02X", buf[i]);
         printf("\n");
+    } else if (strcmp(a, "mem") == 0) {         /* the UI heap (LV_MEM_SIZE, config/lv_conf.h): what the screens take */
+        lv_mem_monitor_t mon;
+        lv_mem_monitor(&mon);
+        printf("ui heap: %u of %u bytes used, %u at most so far, largest free %u\n", (unsigned)(mon.total_size - mon.free_size),
+               (unsigned)mon.total_size, (unsigned)mon.max_used, (unsigned)mon.free_biggest_size);
     } else if (strcmp(a, "wait") == 0) {
         run((uint32_t)atoi(b));
     } else if (strcmp(a, "shot") == 0) {

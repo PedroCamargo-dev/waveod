@@ -19,7 +19,8 @@
  *   65 / 66 looper record / play level      67  looper POST (< 64) / PRE
  *   69      tempo 40-300 (with CC 68 as the high bits)  70  tap tempo
  *   71-74   CTRL 1-4: what stomp mode's footswitches A-D do
- *   75-76   CTRL 5-6: what stomp mode's BANK -/+ do
+ *   75 / 76 / 77  looper reverse / half speed / sync off (< 64) / on (waveod's, not in the original)
+ *   78-79   CTRL 5-6: what stomp mode's BANK -/+ do (this fork; 75-76 are the looper's)
  *   93      drum machine off (< 64) / on    94  drum pattern 0-99 (100-119: MEUS RITMOS 1-20, waveod
  * Tempos go through model/tempo.c (the clock source decides). Settings changed here are written after a pause.
  * The CCs that change screens are dropped while the start-up animation runs.
@@ -118,6 +119,16 @@ static void looper(struct ui_ctx *ui, int cc, int value)
     case 67:
         g->loop_post = value < 64;
         break;
+    case 75:
+        looper_reverse(value >= 64);
+        return;
+    case 76:
+        looper_half(value >= 64);
+        return;
+    case 77:
+        g->loop_sync = value >= 64;
+        looper_set_sync(g->loop_sync);
+        break;
     }
     looper_set(g->loop_rec, g->loop_play, g->loop_post, g->loop_undo);
     globals_touch();
@@ -167,12 +178,12 @@ void ui_midi_control(int cc, int value)
             if (rig_slot_used(r, slot) && r->preset.slot[slot].on != (value >= 64))
                 rig_toggle(r, slot);
         }
-    } else if (cc >= 60 && cc <= 67) {
+    } else if ((cc >= 60 && cc <= 67) || (cc >= 75 && cc <= 77)) {
         looper(ui, cc, value);
     } else if (cc >= 71 && cc <= 74) {
         footswitch_run(ui, FSF_CTRL1 + cc - 71);   /* stomp mode's key A-D */
-    } else if (cc == 75 || cc == 76) {
-        footswitch_run(ui, cc == 75 ? FSF_CTRL5 : FSF_CTRL6);   /* stomp mode's BANK -/+ */
+    } else if (cc == 78 || cc == 79) {
+        footswitch_run(ui, cc == 78 ? FSF_CTRL5 : FSF_CTRL6);   /* stomp mode's BANK -/+ (this fork) */
     } else if (cc >= 93 && cc <= 95) {
         drums(ui, cc, value);
     } else {

@@ -5,6 +5,7 @@
 #include "ui/alert.h"
 #include "ui/boot.h"
 #include "engine/drums.h"
+#include "engine/looper.h"
 #include "ui/diag_panel.h"
 #include "ui/footswitch.h"
 #include "ui/leds.h"
@@ -167,7 +168,7 @@ void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size)
         { MSG_UI_LANE_PRE, MSG_UI_LANE_PATH_A, MSG_UI_LANE_PATH_B, MSG_UI_LANE_POST },
         { MSG_UI_LANE_PRE, MSG_UI_LANE_OUT_L, MSG_UI_LANE_OUT_R, MSG_UI_LANE_POST },
     };
-    int n = lane == ROUTE_PRE ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
+    int n = lane == ROUTE_PRE || lane == ROUTE_B ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
     lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
 }
 
@@ -406,6 +407,7 @@ void ui_name_scene(int n)
 {
     ctx.name_scene = n;
     ctx.name_key = -1;
+    ctx.name_fav_slot = ctx.name_fav = -1;
     ui_go(SCR_NAME);
 }
 
@@ -413,6 +415,16 @@ void ui_name_key(int key)
 {
     ctx.name_scene = -1;
     ctx.name_key = key;
+    ctx.name_fav_slot = ctx.name_fav = -1;
+    ui_go(SCR_NAME);
+}
+
+void ui_name_favorite(int slot, int fav)
+{
+    ctx.name_scene = -1;
+    ctx.name_key = -1;
+    ctx.name_fav_slot = slot;
+    ctx.name_fav = fav;
     ui_go(SCR_NAME);
 }
 
@@ -594,6 +606,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     ctx.browse_cell = -1;
     ctx.name_scene = -1;
     ctx.name_key = -1;
+    ctx.name_fav_slot = ctx.name_fav = -1;
     ctx.controls_key = -1;
     ctx.mods_mod = -1;
     ctx.mods_link = -1;
@@ -823,6 +836,7 @@ void ui_tick(void)
     leds_tick(&ctx);
     if (ctx.globals->drum_sync)                 /* the drums follow the effects' tempo */
         drums_set_bpm(rig_tempo(ctx.rig));
+    looper_set_tempo(rig_tempo(ctx.rig));       /* a synced loop's beat while the drums do not play */
     gesture_tick();
     diag_tick();
     if (screens[ctx.current]->tick)

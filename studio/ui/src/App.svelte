@@ -28,7 +28,10 @@
   import IrsScreen from './components/IrsScreen.svelte';
   import PerfScreen from './components/PerfScreen.svelte';
   import FirmwareSheet from './components/FirmwareSheet.svelte';
+  import PackImport from './components/PackImport.svelte';
   import ControlsEditor from './components/ControlsEditor.svelte';
+  import ReampPanel from './components/ReampPanel.svelte';
+  import { reamp } from './lib/reamp.svelte';
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
   import { studio } from './lib/store.svelte';
@@ -37,7 +40,7 @@
 
   function key(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
-    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || !studio.online) return;
+    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || !studio.online) return;
     if (ctl.showsOn(studio.screen)) return;                  // the controls editor has its own keys
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -86,8 +89,10 @@
     {/if}
   </div>
   <StatusBar />
+  {#if reamp.open}<ReampPanel />{/if}
   {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
   {#if pedal.fw}<FirmwareSheet />{/if}
+  {#if studio.pack}<PackImport />{/if}
   <Toast />
   <Dialog />
 </div>

@@ -5,7 +5,8 @@
 import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
-  PresetFile, Progress, Rig, Profile, BenchModule, BenchTarget, BenchOpts, BenchResult,
+  PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
+  Favorite,
 } from './types';
 
 export interface Backend {
@@ -28,9 +29,11 @@ export interface Backend {
   move(src: number, dst: number): Promise<void>;
   copy(src: number, dst: number): Promise<void>;
   progress(): Promise<Progress | null>;
-  exportPreset(index: number): Promise<string | null>;        // the file's name; null when cancelled
+  exportPreset(index: number): Promise<ExportDone | null>;     // null when cancelled
   pickPreset(): Promise<PresetFile | null>;
   importPreset(index: number, path: string): Promise<void>;
+  packPlan(index: number, path: string, choices: Record<string, PackChoice>, fresh?: boolean): Promise<PackPlan>;
+  importPack(index: number, path: string, choices: Record<string, PackChoice>): Promise<{ items: PackItem[] }>;
   backup(): Promise<BackupInfo | null>;
   pickBackup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
@@ -48,6 +51,15 @@ export interface Backend {
   drumRename(place: number, name: string): Promise<DrumState>;
   drumEmpty(place: number): Promise<DrumState>;
   drumPlay(place: number | null, on: boolean): Promise<DrumState>;
+  // favorites (protocol 17)
+  favorites(): Promise<Favorite[]>;
+  favoriteSave(slot: number, name: string, key: number | null): Promise<Favorite[]>;
+  favoriteRename(key: number, name: string): Promise<Favorite[]>;
+  favoriteDefault(key: number, on: boolean): Promise<Favorite[]>;
+  favoriteDelete(key: number): Promise<Favorite[]>;
+  favoriteApply(key: number, slot: number, cell: number): Promise<number>;
+  favoriteExport(keys: number[]): Promise<{ file: string; count: number } | null>;
+  favoriteImport(): Promise<{ file: string; added: number; favorites: Favorite[] } | null>;
   // the effects screen
   library(): Promise<FxLibrary>;
   pickModules(): Promise<ModulePick[] | null>;
@@ -85,6 +97,16 @@ export interface Backend {
   benchModule(path: string): Promise<BenchModule>;
   benchStamp(path: string): Promise<number>;
   perfBench(target: BenchTarget, opts: BenchOpts): Promise<BenchResult>;
+  // re-amping: a sound file looped into the chain (not calls to the pedal's port)
+  reampState(): Promise<ReampState>;
+  reampInfo(): Promise<ReampInfo>;
+  reampBegin(name: string, frames: number): Promise<void>;
+  reampChunk(data: string): Promise<void>;
+  reampEnd(): Promise<ReampInfo>;
+  reampPlay(on: boolean): Promise<ReampState>;
+  reampSeek(pos: number): Promise<ReampState>;
+  reampRegion(start: number, end: number): Promise<ReampInfo>;
+  reampGain(db: number): Promise<ReampState>;
 }
 
 interface PyApi {
@@ -105,9 +127,11 @@ interface PyApi {
   move(src: number, dst: number): Promise<null>;
   copy(src: number, dst: number): Promise<null>;
   progress(): Promise<Progress | null>;
-  export_preset(index: number): Promise<string | null>;
+  export_preset(index: number): Promise<ExportDone | null>;
   pick_preset(): Promise<PresetFile | null>;
   import_preset(index: number, path: string): Promise<null>;
+  pack_plan(index: number, path: string, choices: Record<string, PackChoice>, fresh: boolean): Promise<PackPlan>;
+  import_pack(index: number, path: string, choices: Record<string, PackChoice>): Promise<{ items: PackItem[] }>;
   backup(): Promise<BackupInfo | null>;
   pick_backup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
@@ -123,6 +147,14 @@ interface PyApi {
   drum_rename(place: number, name: string): Promise<DrumState>;
   drum_empty(place: number): Promise<DrumState>;
   drum_play(place: number | null, on: boolean): Promise<DrumState>;
+  favorites(): Promise<Favorite[]>;
+  favorite_save(slot: number, name: string, key: number | null): Promise<Favorite[]>;
+  favorite_rename(key: number, name: string): Promise<Favorite[]>;
+  favorite_default(key: number, on: boolean): Promise<Favorite[]>;
+  favorite_delete(key: number): Promise<Favorite[]>;
+  favorite_apply(key: number, slot: number, cell: number): Promise<number>;
+  favorite_export(keys: number[]): Promise<{ file: string; count: number } | null>;
+  favorite_import(): Promise<{ file: string; added: number; favorites: Favorite[] } | null>;
   library(): Promise<FxLibrary>;
   pick_modules(): Promise<ModulePick[] | null>;
   install_modules(paths: string[]): Promise<FxLibrary>;
@@ -152,6 +184,15 @@ interface PyApi {
   bench_module(path: string): Promise<BenchModule>;
   bench_stamp(path: string): Promise<number>;
   perf_bench(target: BenchTarget, opts: BenchOpts): Promise<BenchResult>;
+  reamp_state(): Promise<ReampState>;
+  reamp_info(): Promise<ReampInfo>;
+  reamp_begin(name: string, frames: number): Promise<null>;
+  reamp_chunk(data: string): Promise<null>;
+  reamp_end(): Promise<ReampInfo>;
+  reamp_play(on: boolean): Promise<ReampState>;
+  reamp_seek(pos: number): Promise<ReampState>;
+  reamp_region(start: number, end: number): Promise<ReampInfo>;
+  reamp_gain(db: number): Promise<ReampState>;
 }
 
 declare global {
@@ -192,6 +233,10 @@ class PyBackend implements Backend {
   exportPreset(index: number) { return this.api.export_preset(index); }
   pickPreset() { return this.api.pick_preset(); }
   async importPreset(index: number, path: string) { await this.api.import_preset(index, path); }
+  packPlan(index: number, path: string, choices: Record<string, PackChoice>, fresh = false) {
+    return this.api.pack_plan(index, path, choices, fresh);
+  }
+  importPack(index: number, path: string, choices: Record<string, PackChoice>) { return this.api.import_pack(index, path, choices); }
   backup() { return this.api.backup(); }
   pickBackup() { return this.api.pick_backup(); }
   restore(path: string) { return this.api.restore(path); }
@@ -209,6 +254,14 @@ class PyBackend implements Backend {
   drumRename(place: number, name: string) { return this.api.drum_rename(place, name); }
   drumEmpty(place: number) { return this.api.drum_empty(place); }
   drumPlay(place: number | null, on: boolean) { return this.api.drum_play(place, on); }
+  favorites() { return this.api.favorites(); }
+  favoriteSave(slot: number, name: string, key: number | null) { return this.api.favorite_save(slot, name, key); }
+  favoriteRename(key: number, name: string) { return this.api.favorite_rename(key, name); }
+  favoriteDefault(key: number, on: boolean) { return this.api.favorite_default(key, on); }
+  favoriteDelete(key: number) { return this.api.favorite_delete(key); }
+  favoriteApply(key: number, slot: number, cell: number) { return this.api.favorite_apply(key, slot, cell); }
+  favoriteExport(keys: number[]) { return this.api.favorite_export(keys); }
+  favoriteImport() { return this.api.favorite_import(); }
   library() { return this.api.library(); }
   pickModules() { return this.api.pick_modules(); }
   installModules(paths: string[]) { return this.api.install_modules(paths); }
@@ -238,6 +291,15 @@ class PyBackend implements Backend {
   benchModule(path: string) { return this.api.bench_module(path); }
   benchStamp(path: string) { return this.api.bench_stamp(path); }
   perfBench(target: BenchTarget, opts: BenchOpts) { return this.api.perf_bench(target, opts); }
+  reampState() { return this.api.reamp_state(); }
+  reampInfo() { return this.api.reamp_info(); }
+  async reampBegin(name: string, frames: number) { await this.api.reamp_begin(name, frames); }
+  async reampChunk(data: string) { await this.api.reamp_chunk(data); }
+  reampEnd() { return this.api.reamp_end(); }
+  reampPlay(on: boolean) { return this.api.reamp_play(on); }
+  reampSeek(pos: number) { return this.api.reamp_seek(pos); }
+  reampRegion(start: number, end: number) { return this.api.reamp_region(start, end); }
+  reampGain(db: number) { return this.api.reamp_gain(db); }
 }
 
 export async function connectBackend(): Promise<Backend> {

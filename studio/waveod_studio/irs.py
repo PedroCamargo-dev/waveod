@@ -181,3 +181,45 @@ def user_slots(read):
         name = area[e + 8:e + 8 + 17].split(b'\0')[0].split(b'\xff')[0].decode('latin-1')
         out[n] = dict(name=name, data=bytes(read(off, DATA_SIZE)))
     return out
+
+
+# ---------------------------------------------------------------------- the Clone file system (src/fw/ir_store.c)
+CLONE_FS_BASE, CLONE_FS_SIZE = 0x40A000, 0x36000    # src/fw/flash_map.h FLASH_CLONE_FS
+CLONE_SLOTS, CLONE_DATA = 20, 0x2000                # fw/ir_store.h IR_CLONE_SLOTS, fw/ir_fs.h IRFS_CLONE_DATA
+
+
+def clone_slots(read, wanted=None):
+    """the Clone file system -> {slot: None or dict(name, data)} for the slots in `wanted` (default: all 20), read as
+    ir_store.c's fs_entry / fs_data read it: entry size at header byte 8, the sector's directory index at 7, data
+    blocks of u16 @0xA bytes after the three directory sectors. Every slot up to 20 is read (the header's capacity is
+    the original's 10). A slot of the original's 10 without an entry plays the factory capture of the IR directory,
+    which this does not read (None). read(offset, n) gives bytes of the area (offsets from CLONE_FS_BASE)."""
+    wanted = list(range(CLONE_SLOTS) if wanted is None else wanted)
+    out = {n: None for n in wanted}
+    head = read(0, 0x10)
+    if len(head) < 0x10 or struct.unpack_from('<H', head)[0] >> 7 != FS_MAGIC >> 7:
+        return out
+    sector, block_size = struct.unpack_from('<H', head, 4)[0], struct.unpack_from('<H', head, 0x0a)[0]
+    esize = head[0x08]
+    if not sector or sector > 0x10000 or not esize or (sector - 0x10) // esize == 0:
+        return out
+    per = (sector - 0x10) // esize
+    area = read(0, 3 * sector)
+    dirs = {}
+    for s in range(3):
+        h = s * sector
+        if struct.unpack_from('<H', area, h)[0] == FS_MAGIC:
+            dirs[area[h + 0x07]] = h                        # the last sector with that index wins
+    for n in wanted:
+        h = dirs.get(n // per) if 0 <= n < CLONE_SLOTS else None
+        if h is None:
+            continue
+        e = h + 0x10 + (n % per) * esize
+        if e + esize > len(area) or area[e] != ord('Z'):
+            continue
+        off = block_size * struct.unpack_from('<H', area, e + 2)[0] + 3 * sector
+        if off + CLONE_DATA > CLONE_FS_SIZE:
+            continue
+        name = area[e + 8:e + 8 + 17].split(b'\0')[0].split(b'\xff')[0].decode('latin-1')
+        out[n] = dict(name=name, data=bytes(read(off, CLONE_DATA)))
+    return out

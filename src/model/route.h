@@ -41,6 +41,17 @@ void route_apply_order(struct preset *p);
    changed by position (the PC editor) the blocks keep their lanes and are packed in order. */
 void route_fit(struct preset *p);
 
+/* A lane's cells in signal order (in series the whole path is ROUTE_PRE); returns how many. */
+int route_lane_cells(const struct preset_route *r, int lane, int8_t out[ROUTE_CELLS]);
+
+/* Insert a block at position `at` (0..n) of a lane's n cells, the gap before its cell `at`, into r (the preset's
+   route or a copy of it; only r->cell changes, the split and merge stay). The block leaves its cell, then takes
+   an empty cell beside the gap, else the run of blocks from the gap on moves one cell on (into the first empty
+   cell after it), else the run before the gap one cell back. Every other block keeps its lane and its order; a
+   lane without an empty cell takes nothing (FULL). */
+enum { ROUTE_INSERT_OK, ROUTE_INSERT_NONE, ROUTE_INSERT_FULL };    /* NONE: nothing would change */
+int route_insert(const struct preset *p, struct preset_route *r, int slot, int lane, int at);
+
 /* Where the split / merge may go now. */
 void route_split_range(const struct preset *p, int *lo, int *hi);
 void route_merge_range(const struct preset *p, int *lo, int *hi);

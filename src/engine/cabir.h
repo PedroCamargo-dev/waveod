@@ -16,6 +16,11 @@
  * And a virtual mic (engine/cabmic.h, knobs 8-11): the IR is recomputed in the main loop (cabir_poll) into the
  * spare set of spectra, which the interrupt crossfades to over one block. At its neutral settings (0, as older
  * presets have) the IR is the flash data as it is.
+ *
+ * A second mic, B (docs/cab.md): on the same cab or on another one (MIC B: Off, Same Cab, a factory cab, a user IR),
+ * with its own position / distance / angle / type, a delay (the distance between the two mics: the comb filter
+ * of two mics on one speaker), the phase, and the A / B mix. The two go into one IR in the main loop, so playing
+ * costs the same as one mic: one convolution. MIC B Off (0, as older presets have) is mic A alone, as before.
  */
 #pragma once
 
@@ -25,16 +30,30 @@
 #define CABIR_BLOCK     64                      /* largest block (= partition) */
 #define CABIR_MIN_BLOCK 16
 #define CABIR_SPEC      (CABIR_LEN / CABIR_MIN_BLOCK * (CABIR_MIN_BLOCK + 1) * 2)   /* floats of all partitions */
+#define CABIR_PARAMS    12                      /* the engine block's parameters: mic A's 4, then mic B's 8 */
+/* among them (engine/cabir_block.c): MIC B, A/B MIX, mic B's position / distance / angle / type, delay, phase */
+enum { CABIR_P_B_SOURCE = 4, CABIR_P_MIX = 5, CABIR_P_B_MIC = 6, CABIR_P_B_DELAY = 10, CABIR_P_B_PHASE = 11 };
+#define CABIR_MAX_DELAY 1.0f                    /* ms, MIC B DELAY */
 
 enum { CABIR_KNOB_VOLUME = 1, CABIR_KNOB_LOW_CUT = 5, CABIR_KNOB_HIGH_CUT = 6 };
 
+/* mic B besides its CABMIC_KNOB_B_* settings: its source (0 = off, 1 = the same cab, 2.. = cabir_source_ir), the
+   mix (-100 = A only .. 0 = both at half .. +100 = B only), its delay (ms) and phase (1 = inverted) */
+enum { CABIR_KNOB_B_SOURCE = 12, CABIR_KNOB_MIX = 13, CABIR_KNOB_B_DELAY = 4, CABIR_KNOB_B_PHASE = 7 };
+enum { CABIR_B_OFF = 0, CABIR_B_SAME = 1, CABIR_B_FIRST = 2 };
+
+/* the knob words of the block's parameters past mic A (model/rig.c clears 0 / 2 / 3 / 4 / 7 while MIC B is off) */
+#define CABIR_B_WORDS   8
+extern const uint8_t cabir_b_words[CABIR_B_WORDS];
+
 struct cabir {
     const int32_t *ir;                          /* the flash data (0 = silence, as the original with no data) */
+    const int32_t *ir_b;                        /* mic B's (its source's) */
     int block, parts, head;                     /* partition size, count, newest input spectrum */
     volatile uint8_t cur;                       /* the spectra in use (h[cur]) */
     volatile uint8_t pending;                   /* main loop -> interrupt: h[!cur] is ready, switch to it */
     volatile uint8_t fading;                    /* interrupt: crossfading from h[!cur] this block */
-    float mic[4];                               /* mic knobs the IR was made for (the type as its index) */
+    float mic[4 + CABIR_B_WORDS];               /* the knobs the IR was made for */
     float gain;                                 /* level now (0.27 x volume / 100 at the target) */
     float seen_low, seen_high;                  /* cut knobs the filters were designed for */
     float lo[6], hi[6];                         /* b0 b1 b2 a0 a1 a2 */
@@ -49,6 +68,16 @@ struct cabir {
    chain_build (engine/chain.c). */
 void cabir_set_in_use(int on);
 int cabir_in_use(void);
+
+/* MIC B's other cabs: source n (CABIR_B_FIRST..) -> its IR (1024 int32) or 0. Set by the firmware
+   (engine/cabir_block.c cabir_sources, from the catalog); none = silence. Main loop only. */
+void cabir_set_source_fn(const int32_t *(*fn)(int source));
+struct catalog;
+void cabir_sources(const struct catalog *cat);  /* MIC B's list and sources from the catalog, again when it changed */
+const int32_t *cabir_source_ir(const int32_t *own, int source);
+
+/* mic A's and B's gains of the MIX knob (B off: 1 and 0) */
+void cabir_mix(const float *knobs, float *a, float *b);
 
 /* Set up (Init): knobs = the slot's knob words, ir = 1024 int32 or 0. The partitions follow `block`. */
 void cabir_init(struct cabir *c, const float *knobs, const int32_t *ir, int block);

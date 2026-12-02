@@ -10,7 +10,8 @@ once, the button shift register returns the scripted buttons, the touch controll
 bit-banged I2C bus, and the audio DMA interrupt is called synchronously with a test signal.
 
 Commands (same as the simulator): press:B hold:B turn:E:N tap:X,Y long:X,Y drag:X0,Y0:X1,Y1 wait:MS
-shot:NAME audio:BLOCKS, play:MS[:HZ] (audio blocks interleaved with the main loop), loop:L|R|SEND|off[:EXTRA]
+shot:NAME audio:BLOCKS, play:MS[:HZ] (audio blocks interleaved with the main loop), wav=FILE.wav (the guitar input
+is the file's first channel from then on, in place of play:'s tone; 44.1 kHz, 16 bits), loop:L|R|SEND|off[:EXTRA]
 (a cable from an output to an input instead of the test tone, EXTRA samples beyond the 128 of the buffers), cpu:US (the time every audio
 block measures from then on, to exercise the overload guard), plus reboot (power cycle keeping the record store), flash[:FILE] (erase / program
 summary; FILE gets the 512 KB record store) and leds (the footswitch LEDs from the shift register's outputs).
@@ -341,6 +342,7 @@ class Board:
         self.cyc_step = 50000                   # cycles an audio block measures (cpu:US sets it)
         self.in_block = 0                       # in an audio block: 1 until its first DWT_CYCCNT read, then 2
         self.loopback = None                    # a cable from an output to an input (loop:OUT:EXTRA)
+        self.wave = None                        # a sound on the guitar input in place of the sine (wav=PATH)
         self.played = {}                        # what that output played, by sample
         self.buttons = 0xffffffff               # shift register word, 0 = pressed
         self.ext = 0                            # EXT_SWITCHES pressed (GPIO1 bits)
@@ -796,7 +798,11 @@ class Board:
                 f[lb['a']], f[lb['b']] = v, max(-2 ** 31, min(2 ** 31 - 1, -v))
                 frames += f
                 continue
-            x = level * math.sin(2 * math.pi * freq * (phase * 64 + i) / 44100)
+            if self.wave is not None:           # the file from where it was set, silence past its end
+                j = phase * 64 + i - self.wave_from
+                x = self.wave[j] if 0 <= j < len(self.wave) else 0.0
+            else:
+                x = level * math.sin(2 * math.pi * freq * (phase * 64 + i) / 44100)
             v = int(x * 980586112)              # the engine's full scale (differential: R - L)
             frames += [-v, 0, 0, v, 0, 0]
         uc.mem_write(rx + half * 64 * 6 * 4, struct.pack('<384i', *frames))
@@ -884,6 +890,15 @@ def main():
     for cmd in a.commands:
         while b.reset_req:
             b = warm_reset(b, a.fw, a.elf, a.boot_ms)
+        if cmd.startswith('wav='):              # wav=PATH (a path has colons): play: and audio: take it from now on
+            import wave as wavefile
+            with wavefile.open(cmd[4:], 'rb') as w:
+                if w.getframerate() != 44100 or w.getsampwidth() != 2:
+                    sys.exit(cmd[4:] + ': 44.1 kHz, 16 bits expected')
+                raw = struct.unpack('<%dh' % (w.getnframes() * w.getnchannels()), w.readframes(w.getnframes()))
+                b.wave = [v / 32768.0 for v in raw[::w.getnchannels()]]
+            b.wave_from = phase * 64
+            continue
         p = cmd.split(':')
         if p[0] == 'leds':
             b.run_ms(20)

@@ -4,17 +4,20 @@
  *
  * Controls: MENU turns = active row, knobs 1-3 = the row's parameters, EFX = on/off, CTRL = models (browse),
  * EXP = what controls the row's parameter turned last (scr_link.c: scenes, pedals, footswitches), MENU press =
- * the next row (on a Cab / IR block's mic rows: the MIC screen, scr_mic.c), EXIT = back. A parameter's cell names what moves it: CENA, a pedal or a footswitch.
+ * the next row (on a Cab / IR block's mic rows: the MIC screen, scr_mic.c, at mic B on its rows), EXIT = back. A parameter's cell names what moves it: CENA, a pedal or a footswitch.
  * Touch: strip: tap a block = edit it instead, hold = switch it on/off; tap the model name = models, tap
  * ON / OFF = on/off; tap a parameter row = make it active, drag a parameter sideways = turn its knob, swipe
  * the parameters up / down = next / previous page; hold a parameter = what controls it (as EXP); ‹ = back.
+ * ★ (tap) = save the block as a favorite (the name screen; model/favorites.h).
  * FFT (tap) = the spectrum analyser (ui/widgets/analyzer.h, docs/spectrum.md) in the upper half, without the
  * strip, and the active row alone below (swipe = next / previous row); its own touches: the legend = block /
  * preset, tap = cursor, hold = freeze.
  */
+#include "engine/cabir.h"
 #include "engine/cabmic.h"
 #include "model/control.h"
 #include "ui/i18n.h"
+#include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/analyzer.h"
@@ -44,7 +47,7 @@
 static struct {
     lv_obj_t *cols[PRESET_SLOTS], *col_text[PRESET_SLOTS], *col_bar[PRESET_SLOTS];
     int col_pos[PRESET_SLOTS];                  /* chain position shown in each column */
-    lv_obj_t *head_line, *scope, *fft, *fft_text;
+    lv_obj_t *head_line, *scope, *fft, *fft_text, *fav, *fav_icon;
     lv_obj_t *head, *tag_box, *tag_text, *name, *caret, *pill, *pill_text, *mic, *mic_text;
     lv_obj_t *rows[2], *edge[2];
     struct param_cell cells[2][3];
@@ -94,11 +97,18 @@ static void on_pill(struct ui_ctx *ui, const struct gesture *g)
         ui_press(BTN_EFX);
 }
 
+/* MIC B when the active row holds mic B's settings, else MIC A */
+static int mic_b_row(const struct ui_ctx *ui, int mic)
+{
+    return mic >= 0 && ui->edit_row * 3 >= mic + CABIR_P_B_MIC;
+}
+
 static void on_mic(struct ui_ctx *ui, const struct gesture *g)
 {
-    (void)ui;
-    if (g->kind == GESTURE_TAP)
+    if (g->kind == GESTURE_TAP) {
+        ui->mic_b = mic_b_row(ui, mic_first(ui, selected_slot(ui)));
         ui_go(SCR_MIC);
+    }
 }
 
 static void on_fft(struct ui_ctx *ui, const struct gesture *g)
@@ -109,6 +119,13 @@ static void on_fft(struct ui_ctx *ui, const struct gesture *g)
     if (!ui->edit_scope)
         analyzer_stop();
     ui->rev++;
+}
+
+static void on_fav(struct ui_ctx *ui, const struct gesture *g)
+{
+    int slot = selected_slot(ui);
+    if (g->kind == GESTURE_TAP && slot >= 0 && !rig_is_routing(ui->rig, slot))
+        ui_name_favorite(slot, -1);
 }
 
 static void on_scope(struct ui_ctx *ui, const struct gesture *g)
@@ -219,6 +236,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_label_set_text(s.fft_text, "FFT");
     lv_obj_center(s.fft_text);
     gesture_bind(s.fft, on_fft, 0);
+    s.fav = theme_box(root, 0, 0, PILL_W, PILL_H, C_BG);
+    lv_obj_set_style_radius(s.fav, 2, 0);
+    lv_obj_set_style_border_width(s.fav, 2, 0);
+    lv_obj_set_style_border_color(s.fav, rgb(C_BORDER_OFF), 0);
+    s.fav_icon = theme_icon(s.fav, &icon_star, C_LABEL);
+    lv_obj_center(s.fav_icon);
+    gesture_bind(s.fav, on_fav, 0);
 
     s.scope = analyzer_create(root, 0, SC_PLOT_Y, UI_W, SC_PLOT_H);
     gesture_bind(s.scope, on_scope, 0);
@@ -294,11 +318,11 @@ static void refresh(struct ui_ctx *ui)
     const struct preset *p = &r->preset;
     int on = p->slot[slot].on, has_mic = mic_first(ui, slot) >= 0;
     int head_y = scope ? SC_HEAD_Y : HEAD_Y, head_h = scope ? SC_HEAD_H : HEAD_H;
-    int pill_y = head_y + 1 + (head_h - 1 - PILL_H) / 2, pills = 2 + has_mic;
+    int star = !rig_is_routing(r, slot), pill_y = head_y + 1 + (head_h - 1 - PILL_H) / 2, pills = 2 + has_mic;
     uint32_t col = rig_is_routing(r, slot) ? C_TEXT : theme_menu_color(p->slot[slot].menu);
     lv_obj_set_y(s.head_line, head_y);
     lv_obj_set_pos(s.head, 0, head_y + 1);
-    lv_obj_set_size(s.head, UI_W - UI_PAD - pills * (PILL_W + 8), head_h - 1);
+    lv_obj_set_size(s.head, UI_W - UI_PAD - (pills + star) * (PILL_W + 8), head_h - 1);
     lv_obj_set_y(s.tag_box, (head_h - 1 - 23) / 2);
     theme_set_bg(s.tag_box, col);
     theme_set_text(s.tag_text, ui_slot_tag(ui, slot));
@@ -317,6 +341,12 @@ static void refresh(struct ui_ctx *ui)
         lv_obj_add_flag(s.mic, LV_OBJ_FLAG_HIDDEN);
     }
     lv_obj_set_pos(s.fft, UI_W - UI_PAD - pills * PILL_W - (pills - 1) * 8, pill_y);
+    if (star) {                             /* ★ left of FFT: save the block as a favorite */
+        lv_obj_clear_flag(s.fav, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_pos(s.fav, UI_W - UI_PAD - (pills + 1) * PILL_W - pills * 8, pill_y);
+    } else {
+        lv_obj_add_flag(s.fav, LV_OBJ_FLAG_HIDDEN);
+    }
     theme_set_bg(s.fft, scope ? C_TEXT : C_BG);
     theme_set_border(s.fft, scope ? C_TEXT : C_BORDER_OFF);
     theme_set_color(s.fft_text, scope ? C_BG : C_LABEL);
@@ -421,7 +451,8 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     }
     if (ui_pressed(ev, BTN_MENU)) {
         int mic = mic_first(ui, slot);
-        if (mic >= 0 && ui->edit_row >= mic / 3 && ui->edit_row <= (mic + CABMIC_PARAMS - 1) / 3) {
+        if (mic >= 0 && ui->edit_row >= mic / 3 && ui->edit_row <= (mic + CABIR_PARAMS - 1) / 3) {
+            ui->mic_b = mic_b_row(ui, mic);
             ui_go(SCR_MIC);
         } else {                            /* the next row, round (EXIT goes back) */
             ui->edit_row = (ui->edit_row + 1) % row_count(ui);

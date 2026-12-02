@@ -5,10 +5,12 @@
 import type { Backend } from './api';
 import { stepped, valueText } from './format';
 import { EDIT } from './types';
+import { routeInsert } from './route';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
-  PresetEntry, PresetFile, Progress, Rig, Profile, BenchModule, BenchTarget, BenchOpts, BenchResult,
+  PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
+  Favorite,
 } from './types';
 import data from './demo.json';
 
@@ -273,6 +275,70 @@ export class DemoBackend implements Backend {
     this.drumState.playing_place = place;
     this.drumState.playing = on;
     return this.drums();
+  }
+
+  // ---------------------------------------------------------------- favorites (protocol 17), roughly: the values
+  // kept by parameter name
+  private favs: (Favorite & { values: Record<string, number> })[] = [];
+  private nextFav = 0;
+
+  private favList(): Favorite[] {
+    return this.favs.map(({ values: _v, ...f }) => ({ ...f }))
+      .sort((a, b) => a.menu - b.menu || a.name.localeCompare(b.name));
+  }
+
+  async favorites() { await delay(15); return this.favList(); }
+
+  async favoriteSave(slot: number, name: string, key: number | null) {
+    await delay(40);
+    const r = this.cur(), b = r.blocks.find((x) => x.slot === slot);
+    if (!b) throw new Error('esse bloco não pode virar favorito');
+    const old = key === null ? undefined : this.favs.find((f) => f.key === key);
+    if (!old && this.favs.length >= 128) throw new Error('o pedal já tem 128 favoritos');
+    const values = Object.fromEntries((r.params[slot] ?? []).map((p) => [p.name, p.value]));
+    const f = { key: old?.key ?? this.nextFav++, name: name.trim().slice(0, 16), menu: b.menu, index: b.index, id: b.id,
+                default: !!(old?.default && old.menu === b.menu && old.id === b.id), missing: false, values };
+    this.favs = [...this.favs.filter((x) => x.key !== f.key), f];
+    return this.favList();
+  }
+
+  async favoriteRename(key: number, name: string) {
+    const f = this.favs.find((x) => x.key === key);
+    if (f) f.name = name.trim().slice(0, 16);
+    return this.favList();
+  }
+
+  async favoriteDefault(key: number, on: boolean) {
+    const f = this.favs.find((x) => x.key === key);
+    if (f) {
+      if (on) for (const o of this.favs) if (o.menu === f.menu && o.id === f.id) o.default = false;
+      f.default = on;
+    }
+    return this.favList();
+  }
+
+  async favoriteDelete(key: number) {
+    this.favs = this.favs.filter((x) => x.key !== key);
+    return this.favList();
+  }
+
+  async favoriteApply(key: number, slot: number, cell: number) {
+    const f = this.favs.find((x) => x.key === key);
+    if (!f) throw new Error('esse favorito não está mais no pedal');
+    let s = slot;
+    if (s >= 0) await this.edit(EDIT.REPLACE, s, f.menu, f.index);
+    else s = (await this.edit(EDIT.PLACE, cell, f.menu, f.index)).result;
+    if (s < 0) throw new Error('o favorito não coube ali');
+    for (const p of this.cur().params[s] ?? []) {
+      const v = f.values[p.name];
+      if (v !== undefined) await this.edit(EDIT.PARAM, s, p.k, 0, v);
+    }
+    return s;
+  }
+
+  async favoriteExport(_keys: number[]): Promise<{ file: string; count: number } | null> { throw new Error(NO_FILES); }
+  async favoriteImport(): Promise<{ file: string; added: number; favorites: Favorite[] } | null> {
+    throw new Error(NO_FILES);
   }
 
   // ---------------------------------------------------------------- the effects screen
@@ -616,9 +682,11 @@ export class DemoBackend implements Backend {
   }
 
   async progress(): Promise<Progress | null> { return this.busy; }
-  async exportPreset(): Promise<string | null> { throw new Error(NO_FILES); }
+  async exportPreset(): Promise<ExportDone | null> { throw new Error(NO_FILES); }
   async pickPreset(): Promise<PresetFile | null> { throw new Error(NO_FILES); }
   async importPreset() { throw new Error(NO_FILES); }
+  async packPlan(): Promise<PackPlan> { throw new Error(NO_FILES); }
+  async importPack(): Promise<{ items: PackItem[] }> { throw new Error(NO_FILES); }
   async backup(): Promise<BackupInfo | null> { throw new Error(NO_FILES); }
   async pickBackup(): Promise<BackupInfo | null> { throw new Error(NO_FILES); }
   async restore(): Promise<number> { throw new Error(NO_FILES); }
@@ -681,6 +749,12 @@ export class DemoBackend implements Backend {
         x.cell = b;
         break;
       }
+      case EDIT.INSERT: {
+        const plan = routeInsert(r.route, r.blocks, a, b, c);
+        if (plan.kind !== 'ok') { result = -1; break; }
+        for (const x of r.blocks) x.cell = plan.cells.get(x.slot) ?? x.cell;
+        break;
+      }
       case EDIT.REMOVE: { r.blocks = r.blocks.filter((x) => x.slot !== a); delete r.params[a]; break; }
       case EDIT.REPLACE: {
         const x = blk(a), it = item(b, c);
@@ -733,5 +807,86 @@ export class DemoBackend implements Backend {
     if (result >= 0 && op !== EDIT.SCENE) r.dirty = true;
     this.gen++;
     return { result, gen: this.gen, param };
+  }
+
+  // ------------------------------------------------------------------ re-amping: the loop kept here, its position
+  // following the clock (nothing plays in the demonstration)
+  private ra = { name: '', samples: new Float32Array(0), start: 0, end: 0, gain: 0, playing: false, at: 0, pos0: 0,
+                 upload: null as null | { name: string; frames: number; parts: Float32Array[] } };
+
+  private raPos() {
+    const r = this.ra;
+    if (!r.playing || r.end <= r.start) return r.pos0;
+    const run = Math.floor(((performance.now() - r.at) / 1000) * 44100);
+    return r.start + ((r.pos0 - r.start + run) % (r.end - r.start));
+  }
+
+  async reampState(): Promise<ReampState> {
+    const r = this.ra, pos = this.raPos();
+    const v = r.playing ? Math.abs(r.samples[pos] ?? 0) * 10 ** (r.gain / 20) : 0;
+    return { available: true, playing: r.playing, pos, level: Math.min(1, v * 1.6), error: '' };
+  }
+
+  async reampInfo(): Promise<ReampInfo> {
+    const r = this.ra, n = r.samples.length, step = Math.max(1, Math.ceil(n / 800));
+    const overview: [number, number][] = [];
+    let peak = 0;
+    for (let a = 0; a < n; a += step) {
+      let lo = 0, hi = 0;
+      for (let i = a; i < Math.min(n, a + step); i++) { lo = Math.min(lo, r.samples[i]); hi = Math.max(hi, r.samples[i]); }
+      overview.push([lo, hi]);
+      peak = Math.max(peak, hi, -lo);
+    }
+    return { ...(await this.reampState()), name: r.name, frames: n, rate: 44100, start: r.start, end: r.end,
+             gain_db: r.gain, peak, overview };
+  }
+
+  async reampBegin(name: string, frames: number) { this.ra.upload = { name, frames, parts: [] }; }
+
+  async reampChunk(data: string) {
+    const bin = atob(data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    this.ra.upload?.parts.push(new Float32Array(u8.buffer));
+  }
+
+  async reampEnd(): Promise<ReampInfo> {
+    const u = this.ra.upload;
+    if (!u) throw new Error('nothing sent');
+    const x = new Float32Array(u.frames);
+    let at = 0;
+    for (const p of u.parts) { x.set(p.subarray(0, u.frames - at), at); at += p.length; }
+    Object.assign(this.ra, { name: u.name, samples: x, start: 0, end: x.length, pos0: 0, upload: null });
+    return this.reampInfo();
+  }
+
+  async reampPlay(on: boolean) {
+    const r = this.ra;
+    if (!r.samples.length) throw new Error('No sound loaded.');
+    r.pos0 = this.raPos();
+    r.playing = on;
+    r.at = performance.now();
+    return this.reampState();
+  }
+
+  async reampSeek(pos: number) {
+    const r = this.ra;
+    r.pos0 = Math.min(Math.max(pos, r.start), r.end - 1);
+    r.at = performance.now();
+    return this.reampState();
+  }
+
+  async reampRegion(start: number, end: number) {
+    const r = this.ra, n = r.samples.length;
+    r.start = Math.min(Math.max(0, start), Math.max(0, n - 4410));
+    r.end = Math.min(Math.max(end, r.start + 4410), n);
+    const pos = this.raPos();
+    r.pos0 = pos >= r.start && pos < r.end ? pos : r.start;
+    r.at = performance.now();
+    return this.reampInfo();
+  }
+
+  async reampGain(db: number) {
+    this.ra.gain = Math.min(12, Math.max(-30, db));
+    return this.reampState();
   }
 }

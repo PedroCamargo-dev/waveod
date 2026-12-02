@@ -10,6 +10,13 @@ export const TYPES = CABMIC.typeNames.length;
 
 export interface Mic { position: number; distance: number; angle: number; type: number }
 
+/** the knob words of mic A's and mic B's settings, and mic B's others (src/engine/cabmic.h, cabir.h) */
+export const MIC_KNOBS = [
+  { position: 8, distance: 9, angle: 10, type: 11 },
+  { position: 14, distance: 0, angle: 2, type: 3 },
+] as const;
+export const KNOB_B_SOURCE = 12, KNOB_MIX = 13, KNOB_B_DELAY = 4, KNOB_B_PHASE = 7;
+
 /** -100 -> step 0, 0 -> the step of the IR as captured, +100 -> the last step (cabmic_step) */
 export function step(knob: number, steps: number): number {
   const s = knob < 0 ? REF + (knob / 100) * REF : REF + (knob / 100) * (steps - 1 - REF);
@@ -46,12 +53,12 @@ export function curve(m: Mic): number[] {
   });
 }
 
-/** the change at hz (the bands a third of an octave apart, interpolated: cabmic_db_at) */
+/** the change at hz (the bands a sixth of an octave apart, interpolated: cabmic_db_at) */
 export function dbAt(db: number[], hz: number): number {
   const b = CABMIC.bands;
   if (hz <= b[0]) return db[0];
   if (hz >= b[b.length - 1]) return db[db.length - 1];
-  const pos = 3 * Math.log2(hz / b[0]), i = Math.floor(pos);
+  const pos = 6 * Math.log2(hz / b[0]), i = Math.floor(pos);
   if (i >= b.length - 1) return db[db.length - 1];
   const t = pos - i;
   return db[i] * (1 - t) + db[i + 1] * t;

@@ -9,7 +9,20 @@
   const pct = $derived(p && p.total ? Math.round((100 * p.done) / p.total) : 0);
 
   function focusFirst(node: HTMLElement) {
+    const field = node.querySelector<HTMLInputElement>('input.field');
+    if (field) {
+      field.focus();
+      field.select();
+      return;
+    }
     node.querySelector<HTMLElement>('button.primary, button.danger, button')?.focus();
+  }
+  function enter(e: KeyboardEvent) {
+    const primary = d?.actions.find((a) => a.kind === 'primary');
+    if (e.key === 'Enter' && d && primary) {
+      e.preventDefault();
+      d.answer(primary.id);
+    }
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape' && d) {
@@ -25,6 +38,10 @@
        tabindex="-1" onkeydown={key} use:focusFirst>
     <h3 id="dlg-title">{d.title}</h3>
     <p id="dlg-text">{d.text}</p>
+    {#if d.input}
+      <input class="field" type="text" maxlength={d.input.max} bind:value={d.input.value} spellcheck="false"
+             onkeydown={enter} aria-labelledby="dlg-title" />
+    {/if}
     <div class="actions">
       {#each d.actions as a (a.id)}
         <button class={a.kind ?? ''} onclick={() => d.answer(a.id)}>{a.label}</button>
@@ -63,6 +80,19 @@
   h3 { margin: 0 0 8px; font: 700 21px/1.2 var(--f-display); }
   p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: var(--text); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .field {
+    display: block;
+    width: 100%;
+    height: 38px;
+    margin: -6px 0 16px;
+    padding: 0 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border-off);
+    background: var(--bg);
+    font: 600 17px var(--f-display);
+    color: var(--text);
+  }
+  .field:focus { outline: none; border-color: var(--accent); }
   .actions button {
     height: 36px;
     padding: 0 14px;
