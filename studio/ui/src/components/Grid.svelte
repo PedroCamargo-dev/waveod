@@ -8,6 +8,7 @@
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { Block } from '../lib/types';
+  import { laneCells, laneOf, routeInsert } from '../lib/route';
 
   const PITCH = 120, X0 = 112, Y1 = 98, Y2 = 300, BUS = 199, BLOCK = 84;
   const XEND = X0 + 6 * PITCH;
@@ -60,7 +61,61 @@
     void place(which, stored[which] + step);
   }
 
-  const byCell = $derived(new Map((rig?.blocks ?? []).filter((b) => b.cell >= 0).map((b) => [b.cell, b])));
+  // ---------------------------------------------------------------- inserting into a gap
+  // While a block is dragged, the gaps between the cells (and before / after a row) take it too: it goes there and
+  // the blocks of its lane move along (lib/route.ts routeInsert, the pedal's chain screen). The grid shows the
+  // result while the pointer is on a gap; at a diamond the side of it picks the lane.
+  const GAP_W = 44;
+  let dragSlot = $state(-1);
+  let gap = $state<{ row: number; g: number; lane: number; at: number } | null>(null);
+  const plan = $derived(gap && dragSlot >= 0 && rig ? routeInsert(stored, rig.blocks, dragSlot, gap.lane, gap.at) : null);
+  const preview = $derived(plan?.kind === 'ok' ? plan.cells : null);
+  const cellOf = (b: Block) => preview?.get(b.slot) ?? b.cell;
+
+  function gapTarget(row: number, g: number, left: boolean) {
+    const cl = g > 0 ? row * 6 + g - 1 : -1, cr = g < 6 ? row * 6 + g : -1;
+    const ll = cl >= 0 ? laneOf(stored, cl) : -1, lr = cr >= 0 ? laneOf(stored, cr) : -1;
+    if (cl >= 0 && (cr < 0 || ll === lr || left)) return { lane: ll, at: laneCells(stored, ll).indexOf(cl) + 1 };
+    return { lane: lr, at: laneCells(stored, lr).indexOf(cr) };
+  }
+  function gapOver(e: DragEvent, row: number, g: number) {
+    if (dragSlot < 0) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const tgt = gapTarget(row, g, e.clientX < r.left + r.width / 2);
+    if (!gap || gap.row !== row || gap.g !== g || gap.lane !== tgt.lane || gap.at !== tgt.at) gap = { row, g, ...tgt };
+    over = -1;
+    if (plan?.kind === 'ok') e.preventDefault();
+    else if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+  }
+  function gapDrop(e: DragEvent) {
+    e.preventDefault();
+    const g = gap, s = dragSlot;
+    gap = null;
+    dragSlot = -1;
+    if (g && s >= 0) void studio.insert(s, g.lane, g.at);
+  }
+  function dragEnd() {
+    dragSlot = -1;
+    gap = null;
+    over = -1;
+  }
+  /** what the gap's label says: the block's neighbours in its lane after the drop, or that the lane is full */
+  const gapText = $derived.by(() => {
+    if (!gap || !plan || !rig) return '';
+    if (plan.kind === 'full') return t('grid.lane_full');
+    if (plan.kind !== 'ok') return '';
+    const cells = laneCells(stored, gap.lane), mine = plan.cells.get(dragSlot)!;
+    const at = (c: number) => rig.blocks.find((b) => b.slot !== dragSlot && plan.cells.get(b.slot) === c);
+    const k = cells.indexOf(mine);
+    const before = cells.slice(0, k).reverse().map(at).find(Boolean);
+    const after = cells.slice(k + 1).map(at).find(Boolean);
+    if (before && after) return t('grid.insert_between', { a: before.name, b: after.name });
+    if (after) return t('grid.insert_before', { name: after.name });
+    if (before) return t('grid.insert_after', { name: before.name });
+    return t('grid.insert_here');
+  });
+
+  const byCell = $derived(new Map((rig?.blocks ?? []).filter((b) => b.cell >= 0).map((b) => [cellOf(b), b])));
   const row2Used = $derived([...byCell.keys()].some((c) => c >= 6));
   const xs = $derived(X0 + route.split * PITCH);
   const xm = $derived(X0 + (route.mode === 2 ? 6 : route.merge) * PITCH);
@@ -94,12 +149,15 @@
   function dragBlock(e: DragEvent, b: Block) {
     e.dataTransfer?.setData('application/x-waveod-slot', String(b.slot));
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    dragSlot = b.slot;
   }
   function dragOver(e: DragEvent, cell: number) {
     const types = e.dataTransfer?.types ?? [];
-    if (types.includes('application/x-waveod-slot') || types.includes('application/x-waveod-model')) {
+    if (types.includes('application/x-waveod-slot') || types.includes('application/x-waveod-model') ||
+        types.includes('application/x-waveod-favorite')) {
       e.preventDefault();
       over = cell;
+      gap = null;
     }
   }
   function drop(e: DragEvent, cell: number) {
@@ -107,8 +165,10 @@
     over = -1;
     const slot = e.dataTransfer?.getData('application/x-waveod-slot');
     const model = e.dataTransfer?.getData('application/x-waveod-model');
+    const fav = e.dataTransfer?.getData('application/x-waveod-favorite');
     const here = byCell.get(cell);
-    if (slot) void studio.move(Number(slot), cell);
+    if (fav) void studio.applyFavorite(Number(fav), here?.slot, here ? undefined : cell);
+    else if (slot) void studio.move(Number(slot), cell);
     else if (model) {
       const [menu, index] = model.split(':').map(Number);
       if (here) void studio.replaceAt(here.slot, menu, index);
@@ -146,11 +206,12 @@
 
     {#each rig?.blocks.filter((b) => b.cell >= 0) ?? [] as b (b.slot)}
       {@const m = menuInfo(b.menu)}
-      <div class="spot" class:off={!b.on} style:--c={m.color} style:--dark={m.dark}
-           style:left="{cx(b.cell) - BLOCK / 2}px" style:top="{cy(b.cell) - BLOCK / 2}px">
+      <div class="spot" class:off={!b.on} class:ghost={preview && b.slot === dragSlot} style:--c={m.color}
+           style:--dark={m.dark}
+           style:left="{cx(cellOf(b)) - BLOCK / 2}px" style:top="{cy(cellOf(b)) - BLOCK / 2}px">
         <button class="block" class:off={!b.on} class:selected={selSlot === b.slot} class:over={over === b.cell}
                 class:missing={b.kind === 'missing'}
-                draggable="true" ondragstart={(e) => dragBlock(e, b)}
+                draggable="true" ondragstart={(e) => dragBlock(e, b)} ondragend={dragEnd}
                 ondragover={(e) => dragOver(e, b.cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, b.cell)}
                 onclick={() => studio.select({ kind: 'block', slot: b.slot })}
                 ondblclick={() => studio.toggle(b.slot)}
@@ -165,6 +226,12 @@
                   aria-label="{b.on ? t('grid.turn_off') : t('grid.turn_on')}: {b.name}" aria-pressed={!b.on}>
             <Icon name="power" size={14} stroke={2.6} />
           </button>
+          {#if studio.canFavorites && b.kind !== 'routing'}
+            <button class="badge fav" onclick={() => studio.saveFavorite(b.slot)}
+                    title={t('fav.save_block_title')} aria-label="{t('fav.save_block_title')}: {b.name}">
+              <Icon name="star" size={14} stroke={2.2} />
+            </button>
+          {/if}
           <button class="badge remove" onclick={() => studio.remove(b.slot)}
                   title={t('params.remove_title')} aria-label="{t('common.remove')}: {b.name}">
             <Icon name="trash" size={14} stroke={2.2} />
@@ -172,6 +239,24 @@
         </div>
       </div>
     {/each}
+
+    {#if dragSlot >= 0}
+      <!-- the gaps a dragged block can be inserted into, over the blocks' edges -->
+      {#each [0, 1] as row (row)}
+        {#each [0, 1, 2, 3, 4, 5, 6] as g (g)}
+          <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{cy(row * 6) - BLOCK / 2 - 8}px"
+               style:width="{GAP_W}px" style:height="{BLOCK + 16}px" role="presentation"
+               ondragover={(e) => gapOver(e, row, g)} ondragleave={() => (gap = null)} ondrop={gapDrop}></div>
+        {/each}
+      {/each}
+      {#if gap && gapText}
+        <span class="gap-bar" class:full={plan?.kind === 'full'}
+              style:left="{X0 + gap.g * PITCH - 2}px" style:top="{cy(gap.row * 6) - BLOCK / 2}px"
+              style:height="{BLOCK}px"></span>
+        <span class="gap-text" class:full={plan?.kind === 'full'}
+              style:left="{X0 + gap.g * PITCH}px" style:top="{cy(gap.row * 6) - BLOCK / 2 - 34}px">{gapText}</span>
+      {/if}
+    {/if}
 
     {#if route.mode !== 0}
       <button class="joint" class:selected={selJoint === 'split'} class:dragging={drag?.which === 'split'}
@@ -267,6 +352,7 @@
   .badge.power:hover { background: var(--dark); color: var(--text); border-color: var(--c); }
   .spot.off .badge.power:hover { background: var(--surface); }
   .badge.remove:hover { color: var(--error); border-color: var(--error); }
+  .badge.fav:hover { color: var(--accent); border-color: var(--accent); }
   /* an empty place: a dot on the wire at rest, a dashed slot with a plus when pointed at, chosen or dropped on */
   .empty {
     display: grid;
@@ -339,6 +425,33 @@
   .joint.dragging { transition: background 0.15s; }
   .joint:hover { background: #3a2a10; }
   .joint.selected { background: var(--accent); }
+  /* inserting: the gaps (drop zones), the bar in the chosen one (red: no room in the lane), what happens */
+  .gap { position: absolute; z-index: 3; }
+  .spot.ghost .face { border-style: dashed; opacity: 0.7; }
+  .gap-bar {
+    position: absolute;
+    z-index: 2;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .gap-bar.full { opacity: 1; background: var(--error); }
+  .gap-text {
+    position: absolute;
+    z-index: 4;
+    transform: translateX(-50%);
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    font: 600 12px/1 var(--f-display);
+    color: var(--accent);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .gap-text.full { border-color: var(--error); color: var(--error); }
   .lane {
     position: absolute;
     font: 600 11px/1 var(--f-display);

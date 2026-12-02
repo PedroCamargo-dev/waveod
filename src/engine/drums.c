@@ -39,6 +39,11 @@ static struct {
     uint16_t queue[VOICES];                 /* hits waiting for a voice (FUN_00042534's ring, it can overrun) */
     uint8_t head, tail;
 
+    /* the beat clock (waveod's, for the looper; it only reads the sequencing) */
+    uint32_t tpos;                          /* ticks from the pattern's start to the next event */
+    float now;                              /* ticks from the pattern's start at the next block, < 0 = none */
+    struct drum_clock clock;
+
     struct {
         uint16_t note;                      /* sample << 8 | velocity */
         uint32_t chunks;                    /* left to stage */
@@ -176,6 +181,24 @@ static void start_hits(void)
         dr.tail = (uint8_t)((dr.tail + 1) % VOICES);
     }
 }
+/* After the sequencer: where the next block starts in the pattern, and whether a beat (a multiple of TICKS from the
+   pattern's start) fell in this block. A hit due in a block sounds from the next block on (the voices stage it
+   first), so that beat is heard from the next block's start, which is when the looper reads the clock. */
+static void clock_after(float tick)
+{
+    float now = (float)dr.tpos - dr.wait / tick;
+    int beat = now < 0.0f ? -1 : (int)(now / (float)TICKS), was = dr.now < 0.0f ? -1 : (int)(dr.now / (float)TICKS);
+    dr.clock.beat = (uint8_t)(beat != was || now < dr.now);
+    dr.clock.running = dr.ended != dr.played;
+    dr.clock.beat_frames = tick * (float)TICKS;
+    dr.now = now;
+}
+
+void drums_clock(struct drum_clock *out)
+{
+    *out = dr.clock;
+}
+
 /* FUN_00040D94; a user pattern may be longer and may end (DRUM_END) */
 static void sequence(int frames)
 {
@@ -197,25 +220,36 @@ static void sequence(int frames)
         }
         dr.event = 0;
         dr.wait = 0.0f;
+        dr.tpos = 0;
+        dr.now = -1.0f;
     }
     if (dr.play_gen != dr.played) {                     /* started or stopped: from the start */
         dr.played = dr.play_gen;
         dr.on = dr.want_on;
         dr.event = 0;
         dr.wait = 0.0f;
+        dr.tpos = 0;
+        dr.now = -1.0f;
     }
-    if (!dr.on || !dr.events || dr.ended == dr.played)
+    if (!dr.on || !dr.events || dr.ended == dr.played) {
+        dr.clock.running = 0;
+        dr.clock.beat = 0;
         return;
+    }
     float tick = 44100.0f * 60.0f / ((float)dr.bpm * TICKS);
     dr.wait -= (float)frames;
     for (int guard = 0; dr.wait <= 0.0f && guard < GUARD; guard++) {
-        if (dr.event >= dr.count)
+        if (dr.event >= dr.count) {
             dr.event = 0;
+            dr.tpos = 0;
+        }
         uint16_t e = dr.events[dr.event++];
         if (e == DRUM_LOOP) {
             dr.event = 0;
+            dr.tpos = 0;
         } else if (e < 0x8000) {
             dr.wait += (float)e * tick;
+            dr.tpos += e;
         } else if (e < 0xf000) {
             drums_hit(e & 0x7fff);
         } else if (e == DRUM_END && dr.user) {
@@ -225,6 +259,7 @@ static void sequence(int frames)
             break;
         }
     }
+    clock_after(tick);
 }
 
 int drums_mix(int32_t acc[CHUNK])

@@ -21,16 +21,19 @@
 
 #include "../modfx/modfx.h"
 
+/* a block may set the rate and the lags before including this (Scale Harmony: 1/8, docs/scale_harmony.md) */
+#ifndef TRK_DEC
 #define TRK_DEC   4                             /* 44.1 kHz / 4 = 11025 Hz */
-#define TRK_RATE  (MODFX_FS / TRK_DEC)
 #define TRK_TMIN  7                             /* 1575 Hz */
 #define TRK_TMAX  180                           /* 61.3 Hz: a low B on a baritone is out, drop C is in */
 #define TRK_WMIN  40                            /* 3.6 ms: the shortest window */
+#define TRK_RING  1024                          /* > 3 TRK_TMAX + 3: the oldest sample a sum needs */
+#define TRK_LEVEL_N 160                         /* the level: RMS of the last 14.5 ms */
+#endif
+#define TRK_RATE  (MODFX_FS / TRK_DEC)
 #define TRK_PICK  0.88f                         /* the first maximum this close to the highest */
 #define TRK_VOICED 0.5f                         /* below this the highest maximum is not a pitch */
-#define TRK_RING  1024                          /* > 3 TRK_TMAX + 3: the oldest sample a sum needs */
 #define TRK_SCALE 1048576.0f                    /* 2^20 */
-#define TRK_LEVEL_N 160                         /* the level: RMS of the last 14.5 ms */
 #define TRK_FINE  32.0f                         /* periods shorter than half this are measured again over
                                                    whole periods up to this lag */
 

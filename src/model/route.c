@@ -145,6 +145,69 @@ void route_fit(struct preset *p)
     repack(p, valid);
 }
 
+int route_lane_cells(const struct preset_route *r, int lane, int8_t out[ROUTE_CELLS])
+{
+    int8_t path[ROUTE_CELLS];
+    int n = route_path(r, path), k = 0;
+    for (int i = 0; i < n; i++)
+        if (route_lane(r, path[i]) == lane)
+            out[k++] = path[i];
+    return k;
+}
+
+int route_insert(const struct preset *p, struct preset_route *r, int slot, int lane, int at)
+{
+    if (slot < 0 || slot >= PRESET_SLOTS || p->slot[slot].menu < 0 || r->cell[slot] < 0)
+        return ROUTE_INSERT_NONE;
+    int8_t cells[ROUTE_CELLS], occ[ROUTE_CELLS];
+    int n = route_lane_cells(r, lane, cells), o = -1;
+    if (!n || at < 0 || at > n)
+        return ROUTE_INSERT_NONE;
+    for (int i = 0; i < n; i++) {
+        occ[i] = -1;
+        for (int s = 0; s < PRESET_SLOTS; s++)
+            if (r->cell[s] == cells[i] && p->slot[s].menu >= 0)
+                occ[i] = (int8_t)s;
+        if (occ[i] == slot)
+            o = i;
+    }
+    if (o >= 0 && (at == o || at == o + 1))  /* the gaps either side of it */
+        return ROUTE_INSERT_NONE;
+    int8_t was[ROUTE_CELLS];
+    memcpy(was, occ, sizeof was);
+    if (o >= 0)                             /* it leaves its cell first */
+        occ[o] = -1;
+    if (at > 0 && occ[at - 1] < 0) {        /* an empty cell beside the gap */
+        occ[at - 1] = (int8_t)slot;
+    } else if (at < n && occ[at] < 0) {
+        occ[at] = (int8_t)slot;
+    } else {
+        int h = at;
+        while (h < n && occ[h] >= 0)
+            h++;
+        if (h < n) {                        /* the blocks from `at` on move one cell on */
+            for (int i = h; i > at; i--)
+                occ[i] = occ[i - 1];
+            occ[at] = (int8_t)slot;
+        } else {
+            h = at - 1;
+            while (h >= 0 && occ[h] >= 0)
+                h--;
+            if (h < 0)
+                return ROUTE_INSERT_FULL;
+            for (int i = h; i < at - 1; i++)    /* else the ones before move one cell back */
+                occ[i] = occ[i + 1];
+            occ[at - 1] = (int8_t)slot;
+        }
+    }
+    if (memcmp(was, occ, (size_t)n) == 0)
+        return ROUTE_INSERT_NONE;
+    for (int i = 0; i < n; i++)
+        if (occ[i] >= 0)
+            r->cell[occ[i]] = cells[i];
+    return ROUTE_INSERT_OK;
+}
+
 void route_split_range(const struct preset *p, int *lo, int *hi)
 {
     *lo = 0;

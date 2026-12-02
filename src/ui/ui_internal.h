@@ -55,9 +55,12 @@ struct ui_ctx {
     int save_target;                /* save screen: destination preset */
     int name_scene;                 /* name screen: the scene it names, -1 = the preset */
     int name_key;                   /* name screen: the footswitch whose card name it edits, -1 = none */
+    int name_fav_slot;              /* name screen: save this block as a favorite, -1 = none */
+    int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
     int tempo_request;              /* BPM / VOL was tapped: the chain screen toggles tempo and volume */
     int edit_knob;                  /* edit screen: the last parameter of the active row turned (0..2) */
     int edit_scope;                 /* edit screen: the spectrum analyser on top, one row of parameters below */
+    int mic_b;                      /* MIC screen: mic B (1) or A (0) */
     int scope_mode;                 /* its enum analyzer_mode: the block's input / output, or the preset's */
     int link_slot, link_param;      /* assign screen: the parameter (rig_param order) of a block */
     int controls_key, controls_mode, controls_link;   /* links screen: open on these, -1 / 0 = as it was */
@@ -104,6 +107,8 @@ void ui_open_save(void);                        /* the save screen for the curre
 void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
 void ui_name_scene(int n);                      /* the name screen for scene n */
 void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
+void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
+                                                   rename favorite `fav` (slot -1) */
 enum screen_id ui_home(void);                   /* the chosen page (settings home_page): home (`EXIT`, hold EXIT
                                                    and the MIDI CC go there), the chain by default */
 void ui_set_mode(int mode);                     /* enum fs_mode; on a mode tab its tab is shown, elsewhere the

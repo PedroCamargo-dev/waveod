@@ -8,6 +8,7 @@ set(WAVEOD_APP_SOURCES
     dsp/global_eq.c
     dsp/io_filter.c
     dsp/pitch.c
+    dsp/polytune.c
     dsp/rfft.c
     dsp/spectrum.c
     blocks/stereo_util.c
@@ -18,6 +19,7 @@ set(WAVEOD_APP_SOURCES
     editor/wv_rig_msgs.c
     editor/wv_settings_msgs.c
     editor/wv_bench_msgs.c
+    editor/wv_fav_msgs.c
     editor/global_msgs.c
     editor/link.c
     editor/lzo.c
@@ -59,6 +61,7 @@ set(WAVEOD_APP_SOURCES
     fw/record_store_write.c
     fw/settings_record.c
     fw/wv_preset.c
+    fw/wv_favorite.c
     fw/wv_store.c
     fw/wv_library.c
     fw/crc32.c
@@ -70,6 +73,7 @@ set(WAVEOD_APP_SOURCES
     model/expression.c
     model/globals.c
     model/drum_user.c
+    model/favorites.c
     model/param_format.c
     model/param_format_table.c
     model/control.c
@@ -184,7 +188,7 @@ set(WAVEOD_HOST_SOURCES
 
 # what the unit tests link from src/
 set(WAVEOD_TESTED_SOURCES
-    fw/library.c fw/record_store.c fw/record_store_write.c fw/settings_record.c dsp/pitch.c fw/preset_format.c
+    fw/library.c fw/record_store.c fw/record_store_write.c fw/settings_record.c dsp/pitch.c dsp/polytune.c fw/preset_format.c
     fw/presets.c fw/wv_preset.c fw/wv_store.c fw/wv_library.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
     engine/looper.c engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c nam/a2.c
@@ -192,7 +196,7 @@ set(WAVEOD_TESTED_SOURCES
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
-    engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c engine/pools.c engine/chain_tail.c
+    engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
     editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c
@@ -203,7 +207,7 @@ set(WAVEOD_TEST_SOURCES
     test_main.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c
     test_route.c test_looper.c test_drums.c test_editor.c test_midi.c test_wvstore.c test_scenes.c test_controls.c
     test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_modfx.c
-    test_delay.c test_reverb.c test_plate.c test_nam.c test_spectrum.c test_synth.c
+    test_delay.c test_reverb.c test_plate.c test_nam.c test_spectrum.c test_synth.c test_favorites.c
 )
 
 # the files that show the version (cmake/version.cmake)

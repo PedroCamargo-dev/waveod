@@ -31,11 +31,14 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
 (EDIT_PARAM, EDIT_ON, EDIT_PLACE, EDIT_MOVE, EDIT_REMOVE, EDIT_REPLACE, EDIT_ROUTE, EDIT_JOINT, EDIT_SCENE,
  EDIT_VOLUME, EDIT_BPM, EDIT_SAVE,
  EDIT_SCENE_PICK, EDIT_SCENE_COPY, EDIT_SCENE_REVERT, EDIT_SCENE_NAME, EDIT_SCENE_PARAM,   # 12..: protocol 10
- EDIT_NAME) = range(18)                                                                    # protocol 12
+ EDIT_NAME,                                                                                # protocol 12
+ EDIT_INSERT) = range(19)                                                                  # protocol 16
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
 CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 15: remote controls, the display
+FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
+FAV_NEW = 0xFFFFFFFF
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
            'FS2')                                                   # bit n = BTN_x (platform/controls.h)
 SCREEN_W, SCREEN_H = 480, 272
@@ -413,6 +416,57 @@ class Pedal:
         for p in htmidi.packets(htmidi.message(IR_RENAME, struct.pack('<I', slot) + nb.ljust(20, b'\0')),
                                 htmidi.FLAG_DATA):
             self.port.send(p)
+
+    # ------------------------------------------------------------------ favorites (protocol 17)
+    def favorites(self):
+        """the favorites in the pedal's order (by category, then name): [dict(key, name, default, menu, index, id,
+        missing)]"""
+        out, first, total = [], 0, 1
+        while first < total:
+            r = _Reader(self.request(FAVORITES, struct.pack('<I', first), retries=1))
+            total, _, n = r.u32(), r.u32(), r.u8()
+            for _ in range(n):
+                key, flags, menu, index, fid, missing = r.u8(), r.u8(), r.i8(), r.i16(), r.u32(), r.u8()
+                out.append(dict(key=key, name=r.text(), default=bool(flags & 1), menu=menu, index=index, id=fid,
+                                missing=bool(missing)))
+            if not n:
+                break
+            first += n
+        return out
+
+    def favorite_get(self, key):
+        """favorite `key`'s record (b'' when there is none)"""
+        r = self.request(FAV_GET, struct.pack('<I', key), retries=1)
+        _, n = struct.unpack_from('<II', r)
+        return r[8:8 + n]
+
+    def favorite_put(self, key, rec):
+        """store a record as favorite `key` (FAV_NEW: a free one), b'' deletes it; the key it went to"""
+        r = self.request(FAV_PUT, struct.pack('<II', key, len(rec)) + bytes(rec), timeout=8.0)
+        got, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.fav_full') if err == -2 and key == FAV_NEW else
+                             tr('py.fav_put_failed', error=error_text(err)))
+        return got
+
+    def favorite_of(self, slot, name):
+        """the edited preset's block in `slot` as a favorite record named `name` (not stored)"""
+        b = name.encode('utf-8')[:16]
+        r = self.request(FAV_OF, struct.pack('<IB', slot, len(b)) + b, retries=1)
+        _, err, n = struct.unpack_from('<IiI', r)
+        if err:
+            raise PedalError(tr('py.fav_of_failed'))
+        return r[12:12 + n]
+
+    def favorite_apply(self, key, slot=-1, cell=-1):
+        """favorite `key` into the block in `slot`, or a new block in the empty `cell`; the block's slot"""
+        r = self.request(FAV_APPLY, struct.pack('<Iii', key, slot, cell))
+        _, res = struct.unpack_from('<Ii', r)
+        if res == -2:
+            raise PedalError(tr('py.fav_missing_model'))
+        if res < 0:
+            raise PedalError(tr('py.fav_apply_failed'))
+        return res
 
     # ------------------------------------------------------------------ MEUS RITMOS (protocol 7)
     def drums(self):

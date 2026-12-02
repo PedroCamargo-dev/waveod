@@ -4,10 +4,16 @@
  * While running, the engine hands over the decimated input (and mutes the output when asked); every 256
  * new samples (~12 ms) the last 1024 are analysed. The cents are smoothed while the note holds; a new note
  * must be seen twice before it is shown; the display goes blank 400 ms after the last clear pitch.
+ *
+ * Strummed: when no single pitch is clear and several of the open strings sound (E2 A2 D3 G3 B3 E4 against the
+ * reference), the reading is the six strings' (dsp/polytune.h), each with its cents. One string plucked alone is a
+ * clear pitch again, and the reading goes back to the one note.
  */
 #pragma once
 
 #include <stdint.h>
+
+#define TUNER_STRINGS 6
 
 struct tuner_reading {
     int valid;                              /* a note is shown */
@@ -15,6 +21,11 @@ struct tuner_reading {
     int octave;                             /* scientific pitch notation: A4 = 440 Hz */
     float cents;                            /* -50 .. +50 */
     float hz;
+    int strummed;                           /* several open strings sound: string[] is what to show */
+    struct {
+        int valid;                          /* this string sounds */
+        float cents;                        /* against its open pitch, -65 .. +65 */
+    } string[TUNER_STRINGS];                /* E2 A2 D3 G3 B3 E4 */
 };
 
 void tuner_start(uint16_t a4_hz, int mute);

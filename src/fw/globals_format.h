@@ -15,7 +15,7 @@
  *   +0x070 i16 MIDI channels: input TRS, input USB, output TRS, output USB   +0x078 MIDI source
  *   +0x079 clock source      +0x07A clock out         +0x07B global EQ on      +0x07C f32 global EQ[31]
  *   +0x0FC looper record level, +0x0FD play level (0..100), +0x0FE place (0 PRE, 1 POST), +0x0FF undo, +0x100 sync,
- *   +0x101 auto record (the last two cleared at every start)
+ *   +0x101 auto record (the original clears the last two at every start; waveod keeps sync)
  *   +0x106 u16 drum genre, +0x108 u16 pattern in the genre, +0x10A u16 drum BPM, +0x10C drum follows the tempo,
  *   +0x10D drum volume, +0x118 names of the drum genres of an older pattern set   +0x230 USB device mode   +0x232 AUX IN level 0..100
  *   +0x233 tempo mode        +0x234 u16 global BPM (40..300, 0xFFFF = none)
@@ -70,6 +70,7 @@ struct globals {
     uint8_t exp2_jack;              /* enum exp2_jack */
     uint8_t loop_rec, loop_play;    /* looper levels, 0..100 */
     uint8_t loop_post, loop_undo;
+    uint8_t loop_sync;              /* loops close on whole beats (+0x100; the original clears it at every start) */
     uint16_t drum_genre, drum_pattern;  /* genre 0..7 and pattern within it */
     uint16_t drum_bpm;                  /* 40..300 */
     uint8_t drum_sync;                  /* follows the effects' tempo instead */

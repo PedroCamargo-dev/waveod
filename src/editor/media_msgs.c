@@ -13,6 +13,7 @@
  */
 #include "editor/server.h"
 #include "engine/audio_engine.h"
+#include "engine/cabir.h"
 #include "fw/ir_fs.h"
 #include <string.h>
 #include "platform/sdram.h"
@@ -87,6 +88,8 @@ static void rename_slot(const struct msg *m, enum irfs_kind kind)
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     irfs_rename(kind, (int)slot, name);
     engine_flash_end(flash);
+    if (kind == IRFS_USER)
+        cabir_sources(&srv.rig->cat);       /* MIC B's list names the user IRs */
 }
 
 /* FUN_0002D344: Clone capture n deleted, the chain reloaded, the request told back {sub | n, flag} */

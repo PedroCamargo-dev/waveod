@@ -18,7 +18,7 @@
 #define OFF_MIDI        0x078           /* source, clock source, clock out */
 #define OFF_EQ_ON       0x07B
 #define OFF_EQ          0x07C
-#define OFF_LOOP        0x0FC           /* record, play, place, undo */
+#define OFF_LOOP        0x0FC           /* record, play, place, undo, sync */
 #define OFF_DRUM        0x106           /* u16 genre, u16 pattern, u16 BPM, sync, volume */
 #define OFF_USB_MODE    0x230
 #define OFF_AUX_LEVEL   0x232
@@ -71,6 +71,7 @@ int globals_decode(const uint8_t *rec, struct globals *out)
     out->loop_play = rec[OFF_LOOP + 1] > 100 ? 100 : rec[OFF_LOOP + 1];
     out->loop_post = rec[OFF_LOOP + 2] != 0;
     out->loop_undo = rec[OFF_LOOP + 3] != 0;
+    out->loop_sync = rec[OFF_LOOP + 4] != 0;
     out->drum_genre = rd16(rec + OFF_DRUM) < 8 ? rd16(rec + OFF_DRUM) : 0;
     out->drum_pattern = rd16(rec + OFF_DRUM + 2);
     uint16_t dbpm = rd16(rec + OFF_DRUM + 4);
@@ -132,9 +133,9 @@ void globals_encode(const struct globals *g, const uint8_t *base, uint8_t out[GL
         out[OFF_FS_GROUP] = g->fs_group;
     if (g->exp2_jack != b.exp2_jack)
         out[OFF_EXP2_JACK] = g->exp2_jack;
-    const uint8_t loop[4] = { g->loop_rec, g->loop_play, g->loop_post, g->loop_undo };
-    const uint8_t was[4] = { b.loop_rec, b.loop_play, b.loop_post, b.loop_undo };
-    for (int i = 0; i < 4; i++)
+    const uint8_t loop[5] = { g->loop_rec, g->loop_play, g->loop_post, g->loop_undo, g->loop_sync };
+    const uint8_t was[5] = { b.loop_rec, b.loop_play, b.loop_post, b.loop_undo, b.loop_sync };
+    for (int i = 0; i < 5; i++)
         if (loop[i] != was[i])
             out[OFF_LOOP + i] = loop[i];
     if (g->drum_genre != b.drum_genre)

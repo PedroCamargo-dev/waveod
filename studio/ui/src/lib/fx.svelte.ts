@@ -11,6 +11,7 @@ class Effects {
   picked = $state<number | null>(null);         // module id
   picks = $state<ModulePick[] | null>(null);    // files chosen, before installing
   private readFor = -1;                         // the connection the library was read on
+  private readGen = 0;                          // studio.libraryGen then (a pack installed modules since)
 
   get module(): FxModule | null {
     return this.lib?.modules.find((m) => m.id === this.picked) ?? null;
@@ -19,10 +20,12 @@ class Effects {
   /** the screen is shown: the library read once per connection (it changes only through this screen) */
   async enter() {
     const c = studio.link?.connections ?? 0;
-    if (this.lib && this.readFor === c) return;
+    if (this.lib && this.readFor === c && this.readGen === studio.libraryGen) return;
     try {
+      const gen = studio.libraryGen;
       this.take(await studio.callLong(t('fx.reading'), (b) => b.library()));
       this.readFor = c;
+      this.readGen = gen;
     } catch (e) {
       studio.say(errorText(e), 'error');
     }

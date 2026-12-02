@@ -7,6 +7,10 @@
  * right when the note is sharp and left when it is flat, faster the further off (the lower band at half the
  * speed, for the last cents); they stand still in tune.
  *
+ * Strummed (several open strings at once, no single pitch): six columns, E A D G B E, each with its string's name
+ * and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the cents under it; a
+ * string that does not sound is dim. Plucking one string brings the one-note view back (model/tuner.h).
+ *
  * Opened by its tab, by holding a footswitch or from the settings. Any footswitch, EXIT or MENU goes back.
  */
 #include "model/tuner.h"
@@ -35,6 +39,11 @@ LV_FONT_DECLARE(font_note_140)
 #define STROBE_P    32                      /* the upper band's period (px); the lower band's is twice that */
 #define STROBE_K    8.0f                    /* px per second per cent */
 #define STROBE_GAP  5
+#define COL_W       (SCALE_W / TUNER_STRINGS)   /* the strummed view: a column per string */
+#define COL_NAME_Y  (UI_TOPBAR_H + 4)
+#define COL_Y0      102                     /* the scale: +50 cents here, -50 at COL_Y0 + 100 (a pixel a cent) */
+#define COL_MARK_W  36
+#define COL_MARK_H  8
 
 static struct {
     lv_obj_t *body, *note, *octave;
@@ -42,6 +51,9 @@ static struct {
     lv_obj_t *hz, *cents, *ref;
     lv_obj_t *wait;                         /* the empty state: no note yet */
     lv_obj_t *scale_hit, *strobe;
+    struct {
+        lv_obj_t *name, *track, *zero, *top, *bottom, *mark, *cents;
+    } col[TUNER_STRINGS];
     float phase[2];                         /* the bands' offsets (px) */
     float speed;                            /* px per second of the upper band */
     uint32_t colour, moved_at;
@@ -105,6 +117,20 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_label_set_text(s.wait, T(MSG_SCREENS_TUNER_WAIT));
     lv_obj_align(s.wait, LV_ALIGN_TOP_MID, 0, (NOTE_Y0 + NOTE_Y1) / 2 - 8);
     lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < TUNER_STRINGS; i++) {
+        static const char *const open[TUNER_STRINGS] = { "E", "A", "D", "G", "B", "E" };
+        int cx = SCALE_X + i * COL_W + COL_W / 2;
+        s.col[i].name = theme_label(root, &font_title_40, C_SILENT, 0);
+        theme_set_text(s.col[i].name, open[i]);
+        lv_obj_update_layout(s.col[i].name);
+        lv_obj_set_pos(s.col[i].name, cx - lv_obj_get_width(s.col[i].name) / 2, COL_NAME_Y);
+        s.col[i].track = theme_box(root, cx - 1, COL_Y0, 2, 101, C_BORDER_OFF);
+        s.col[i].top = theme_box(root, cx - 6, COL_Y0, 12, 2, C_OFF);
+        s.col[i].bottom = theme_box(root, cx - 6, COL_Y0 + 99, 12, 2, C_OFF);
+        s.col[i].zero = theme_box(root, cx - 14, COL_Y0 + 49, 28, 2, C_TEXT);
+        s.col[i].mark = theme_box(root, cx - COL_MARK_W / 2, COL_Y0 + 50 - COL_MARK_H / 2, COL_MARK_W, COL_MARK_H, C_ACCENT);
+        s.col[i].cents = theme_label(root, &font_label_12, C_LABEL, 0);
+    }
 }
 
 static void enter(struct ui_ctx *ui)
@@ -154,26 +180,77 @@ static void place_note(void)
     lv_obj_set_pos(s.octave, x + wn + 4, baseline - (lv_font_get_line_height(fo) - fo->base_line));
 }
 
+/* one view's objects shown, the other's hidden */
+static void show(lv_obj_t *o, int on)
+{
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* the strummed view: each string's mark and cents */
+static void refresh_strings(const struct tuner_reading *r)
+{
+    for (int i = 0; i < TUNER_STRINGS; i++) {
+        char txt[8];
+        int cx = SCALE_X + i * COL_W + COL_W / 2;
+        if (!r->string[i].valid) {
+            theme_set_color(s.col[i].name, C_SILENT);
+            show(s.col[i].mark, 0);
+            theme_set_text(s.col[i].cents, "");
+            continue;
+        }
+        float c = r->string[i].cents < -50 ? -50 : r->string[i].cents > 50 ? 50 : r->string[i].cents;
+        uint32_t color = (c < 0 ? -c : c) < IN_TUNE ? C_TUNED : C_ACCENT;
+        int ci = (int)(c >= 0 ? c + 0.5f : c - 0.5f);
+        theme_set_color(s.col[i].name, color);
+        theme_set_bg(s.col[i].mark, color);
+        show(s.col[i].mark, 1);
+        lv_obj_set_y(s.col[i].mark, COL_Y0 + 50 - ci - COL_MARK_H / 2);
+        lv_snprintf(txt, sizeof txt, "%s%d", ci > 0 ? "+" : "", ci);
+        theme_set_text(s.col[i].cents, txt);
+        theme_set_color(s.col[i].cents, color);
+        lv_obj_update_layout(s.col[i].cents);
+        lv_obj_set_pos(s.col[i].cents, cx - lv_obj_get_width(s.col[i].cents) / 2, COL_Y0 + 104);
+    }
+}
+
 static void refresh(struct ui_ctx *ui)
 {
     char ref[32], hz[24], cents[24], oct[4];
     struct tuner_reading r;
     tuner_get(&r);
     top_bar_tabs(SCR_TUNER);
-    int strobe = ui->settings->tuner_strobe;
+    int strobe = ui->settings->tuner_strobe, one = !r.strummed;
     for (int i = 0; i < TICKS; i++)
-        if (strobe)
-            lv_obj_add_flag(s.ticks[i], LV_OBJ_FLAG_HIDDEN);
-        else
-            lv_obj_clear_flag(s.ticks[i], LV_OBJ_FLAG_HIDDEN);
-    if (strobe)
-        lv_obj_clear_flag(s.strobe, LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(s.strobe, LV_OBJ_FLAG_HIDDEN);
+        show(s.ticks[i], one && !strobe);
+    show(s.strobe, one && strobe);
+    show(s.note, one);
+    show(s.octave, one);
+    show(s.hz, one);
+    show(s.cents, one);
+    show(s.scale_hit, one);                 /* (the tap that changes needle / strobe: not under the columns) */
+    for (int i = 0; i < TUNER_STRINGS; i++) {
+        show(s.col[i].name, !one);
+        show(s.col[i].track, !one);
+        show(s.col[i].zero, !one);
+        show(s.col[i].top, !one);
+        show(s.col[i].bottom, !one);
+        show(s.col[i].cents, !one);
+        if (one)
+            show(s.col[i].mark, 0);
+    }
     lv_snprintf(ref, sizeof ref, "A4 = %d Hz%s%s", ui->settings->a4, ui->settings->tuner_mute ? " \xC2\xB7 MUTE" : "",
                 strobe ? " \xC2\xB7 STROBE" : "");
     theme_set_text(s.ref, ref);
     lv_obj_align(s.ref, LV_ALIGN_TOP_MID, 0, FOOT_Y + (UI_H - FOOT_Y - 14) / 2);
+    if (r.strummed) {
+        lv_obj_add_flag(s.indicator, LV_OBJ_FLAG_HIDDEN);
+        s.speed = 0.0f;
+        refresh_strings(&r);
+        return;
+    }
 
     if (!r.valid) {
         theme_set_text(s.note, "");

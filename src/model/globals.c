@@ -37,6 +37,7 @@ void globals_apply(const struct globals *g)
     usb_device_set_mode(g->usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
     engine_set_global_eq(g->eq_on, g->eq);
     looper_set(g->loop_rec, g->loop_play, g->loop_post, g->loop_undo);
+    looper_set_sync(g->loop_sync);
     drums_set_pattern(globals_drum_pattern(g));
     drums_set_volume(g->drum_volume);
     if (!g->drum_sync)

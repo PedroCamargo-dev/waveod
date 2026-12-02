@@ -54,3 +54,12 @@ int drums_mix(int32_t acc[64]);
 
 /* Audio interrupt: add one block to io (interleaved stereo). */
 void drums_process(float *io, int frames);
+
+/* The beat clock, for the looper (audio interrupt, before drums_process): running = the drums play; beat = a beat
+   (a multiple of DRUM_TICKS from the pattern's start, the pattern's start included) is heard from this block's
+   start; beat_frames = samples a beat at the drums' tempo. It only reads the sequencer. */
+struct drum_clock {
+    uint8_t running, beat;
+    float beat_frames;
+};
+void drums_clock(struct drum_clock *out);

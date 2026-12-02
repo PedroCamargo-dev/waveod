@@ -1,8 +1,10 @@
 #include "model/rig.h"
 #include "model/control.h"
+#include "model/favorites.h"
 #include "model/modulation.h"
 #include "engine/audio_engine.h"
 #include "engine/blocks.h"
+#include "engine/cabir.h"
 #include "model/param_format.h"
 #include "model/route.h"
 #include "platform/safety.h"
@@ -78,12 +80,23 @@ static void load_defaults(const struct catalog_item *item, int menu, float *knob
             knobs[p.idx] = p.def;
 }
 
+/* A Cab / IR slot with MIC B off: its knob words are cleared (0 = MIC B's defaults). Some of them hold another
+   effect's values in the original's presets (engine/cabmic.h), which MIC B turned on would take as its own. */
+static void clear_mic_b(struct preset_slot *s)
+{
+    if ((s->menu != MENU_CAB && s->menu != MENU_IR) || s->knobs[CABIR_KNOB_B_SOURCE] >= 0.5f)
+        return;
+    for (int k = 0; k < CABIR_B_WORDS; k++)
+        s->knobs[cabir_b_words[k]] = 0.0f;
+}
+
 void rig_resolve(const struct rig *r, struct preset *p)
 {
     for (int i = 0; i < PRESET_SLOTS; i++) {
         struct preset_slot *s = &p->slot[i];
         if (s->menu < 0)
             continue;
+        clear_mic_b(s);
         int menu = s->menu, index = 0;
         enum resolve_result res = catalog_resolve(&r->cat, &menu, s->id, &index);
         if (res == RESOLVE_INVALID) {
@@ -173,6 +186,8 @@ int rig_init(struct rig *r, int avoid)
     memset(r, 0, sizeof *r);
     r->listener = keep;
     int err = catalog_open(&r->cat);
+    if (!err)
+        cabir_sources(&r->cat);
     presets_open(&r->src);
     presets_global_controls(&r->global);
     if (err) {
@@ -744,6 +759,101 @@ static int commit(struct rig *r, const struct preset *before, int slot, int assi
     return -1;
 }
 
+/* ---------------------------------------------------------------- favorites (model/favorites.h) */
+
+static void param_name(const struct lib_param *p, char out[FAV_PNAME_LEN + 1])
+{
+    unsigned n = 0;
+    while (p->name && n < FAV_PNAME_LEN && p->name[n]) {
+        out[n] = p->name[n];
+        n++;
+    }
+    out[n] = 0;
+}
+
+int rig_favorite_of(const struct rig *r, int slot, const char *name, struct favorite *out)
+{
+    memset(out, 0, sizeof *out);
+    out->menu = -1;
+    if (!rig_slot_used(r, slot) || rig_is_routing(r, slot) || !name || !name[0])
+        return -1;
+    const struct preset_slot *s = &r->preset.slot[slot];
+    unsigned n = 0;
+    while (n < FAV_NAME_LEN && name[n]) {
+        out->name[n] = name[n];
+        n++;
+    }
+    out->menu = s->menu;
+    out->index = s->index;
+    out->id = s->id;
+    out->n = PRESET_KNOBS < FAV_KNOBS ? PRESET_KNOBS : FAV_KNOBS;
+    for (int i = 0; i < out->n; i++)
+        out->knob[i] = s->knobs[i];
+    for (int k = 0, count = rig_param_count(r, slot); k < count; k++) {
+        struct rig_param p;
+        if (rig_param(r, slot, k, &p) == 0 && p.def.idx < out->n && !out->knob_name[p.def.idx][0])
+            param_name(&p.def, out->knob_name[p.def.idx]);
+    }
+    return 0;
+}
+
+/* a favorite's values into the block of its model: each parameter from the knob word saved under its name (the
+   same place first), else from the same place when that one had no name; kept in the parameter's range */
+static void favorite_knobs(struct rig *r, int slot, const struct favorite *f)
+{
+    int wide = r->preset_wide;
+    r->preset_wide = 1;                     /* the block's values, not scene parameters taken on the way */
+    for (int k = 0, count = rig_param_count(r, slot); k < count; k++) {
+        struct rig_param p;
+        char nm[FAV_PNAME_LEN + 1];
+        if (rig_param(r, slot, k, &p) != 0)
+            continue;
+        param_name(&p.def, nm);
+        int at = -1;
+        if (p.def.idx < f->n && strcmp(f->knob_name[p.def.idx], nm) == 0)
+            at = p.def.idx;
+        for (int i = 0; i < f->n && at < 0 && nm[0]; i++)
+            if (strcmp(f->knob_name[i], nm) == 0)
+                at = i;
+        if (at < 0 && p.def.idx < f->n && !f->knob_name[p.def.idx][0])
+            at = p.def.idx;
+        if (at < 0)
+            continue;
+        float v = f->knob[at];
+        v = v < p.def.min ? p.def.min : v > p.def.max ? p.def.max : v;
+        if (v != p.value) {
+            set_knob(r, slot, p.def.idx, v);
+            emit(r, RIG_EV_PARAM, slot, k);
+        }
+    }
+    r->preset_wide = wide;
+}
+
+/* a model just chosen: its default favorite's values, if it has one */
+static void model_default(struct rig *r, int slot)
+{
+    static struct favorite f;
+    const struct preset_slot *s = &r->preset.slot[slot];
+    int k = favorites_default(s->menu, s->id);
+    if (k >= 0 && favorites_get(k, &f) == 0)
+        favorite_knobs(r, slot, &f);
+}
+
+int rig_favorite_apply(struct rig *r, const struct favorite *f, int slot, int cell)
+{
+    int menu = f->menu, index = 0;
+    if (catalog_resolve(&r->cat, &menu, f->id, &index) != RESOLVE_EXACT)
+        return -2;
+    if (slot >= 0) {
+        if (rig_replace(r, slot, menu, index) != 0)
+            return -1;
+    } else if ((slot = rig_place(r, cell, menu, index)) < 0) {
+        return -1;
+    }
+    favorite_knobs(r, slot, f);
+    return slot;
+}
+
 int rig_replace(struct rig *r, int slot, int menu, int index)
 {
     struct catalog_item item;
@@ -765,7 +875,10 @@ int rig_replace(struct rig *r, int slot, int menu, int index)
     load_defaults(&item, s->menu, s->knobs);
     if (before.slot[slot].menu == menu)
         revalidate(r, slot, &item);
-    return commit(r, &before, slot, 1);
+    if (commit(r, &before, slot, 1) != 0)
+        return -1;
+    model_default(r, slot);
+    return 0;
 }
 
 int rig_insert(struct rig *r, int pos, int menu, int index)
@@ -799,7 +912,10 @@ int rig_insert(struct rig *r, int pos, int menu, int index)
         p->order[i] = p->order[i - 1];
     p->order[pos] = (int8_t)slot;
     p->count++;
-    return commit(r, &before, slot, 1);
+    if (commit(r, &before, slot, 1) != 0)
+        return -1;
+    model_default(r, slot);
+    return 0;
 }
 
 int rig_move(struct rig *r, int from, int to)
@@ -869,7 +985,10 @@ int rig_place(struct rig *r, int cell, int menu, int index)
     p->route.cell[slot] = (int8_t)cell;
     scene_all(r, slot, 1);
     route_apply_order(p);
-    return commit(r, &before, slot, 1) == 0 ? slot : -1;
+    if (commit(r, &before, slot, 1) != 0)
+        return -1;
+    model_default(r, slot);
+    return slot;
 }
 
 /* the order changed but not the modules */
@@ -890,6 +1009,18 @@ int rig_move_cell(struct rig *r, int slot, int cell)
     if (other >= 0)
         p->route.cell[other] = p->route.cell[slot];
     p->route.cell[slot] = (int8_t)cell;
+    route_apply_order(p);
+    reordered(r);
+    return 0;
+}
+
+int rig_insert_cell(struct rig *r, int slot, int lane, int at)
+{
+    struct preset *p = &r->preset;
+    struct preset_route next = p->route;
+    if (!rig_slot_used(r, slot) || route_insert(p, &next, slot, lane, at) != ROUTE_INSERT_OK)
+        return -1;
+    p->route = next;
     route_apply_order(p);
     reordered(r);
     return 0;
@@ -917,6 +1048,7 @@ void rig_joint(struct rig *r, int k, int value)
 
 void rig_rebuild(struct rig *r)
 {
+    cabir_sources(&r->cat);                 /* a user IR written: MIC B's list names it */
     if (rebuild(r))
         notice(r, T(MSG_RIG_NO_MEMORY_CHAIN));
 }

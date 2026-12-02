@@ -91,6 +91,9 @@ SINGLE = [
     ('lock', 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v10H5z', 14, 2.2),
     # ours: the locked chain's "EDIT" chip (a pencil)
     ('edit', 'M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z', 14, 2.2),
+    # ours: the favorites (a five-pointed star), and a model's default favorite
+    ('star', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 15, 2.0),
+    ('star_20', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 20, 2.0),
 ]
 
 NUM = r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?'

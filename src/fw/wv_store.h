@@ -22,6 +22,7 @@
 #define WVS_TYPES       3
 #define WVS_MAP         0               /* key 0: the preset map (fw/presets.c) */
 #define WVS_GLOBAL_CONTROLS 1           /* type WVS_MAP, key 1: the global control table (fw/presets.c) */
+#define WVS_FAVORITES   64              /* type WVS_MAP, keys 64..191: the favorites (model/favorites.h), one each */
 #define WVS_PRESET      1               /* key = preset record number (fw/wv_preset.h) */
 #define WVS_DRUM        2               /* key = place of a drum pattern of waveod's (model/drum_user.h) */
 #define WVS_KEYS        512             /* keys per type */

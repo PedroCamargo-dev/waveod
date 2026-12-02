@@ -8,7 +8,8 @@
  *              3/4 processed, before AUX IN and the computer's playback (+ AUX IN)
  *              5/6 the final mix, as it goes to the outputs before MASTER
  *   playback   1/2 mixed into the output after the effects, x monitor level
- *              3   into the effects chain with the guitar (re-amping); 4 unused
+ *              3   into the effects chain with the guitar (re-amping), at unity: the computer's volume and mute
+ *                  for the pedal apply to 1/2 only (waveod; the original scales 3 too); 4 unused
  *
  * Formats: alternate setting 1 = 16-bit (6-In 4-Out) or 24-bit in 4 bytes (2-In 2-Out), 2 = 24-bit in 4
  * bytes. The recording endpoint paces itself on the audio clock (5 or 6 frames per microframe, kept around
@@ -23,6 +24,7 @@
 
 #define USB_REC_CHANNELS   6
 #define USB_PLAY_CHANNELS  4
+#define USB_PLAY_REAMP     2                /* playback 3: into the chain (audio_engine.c) */
 
 void usb_audio_init(void);
 void usb_audio_reset(void);                         /* bus reset / configuration change: streams stopped */

@@ -52,6 +52,10 @@ export const ICONS = {
   screen: 'M4 5h16v11H4zM9 20h6M12 16v4',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6',
   mic: 'M9 3h6v9a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6',
+  // favorites (the pedal's star, tools/mkicons.py)
+  star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z',
+  upload: 'M12 15V4M8 8l4-4 4 4M4 15v5h16v-5',
+  download: 'M12 4v11M8 11l4 4 4-4M4 15v5h16v-5',
 } as const;
 
 export type IconName = keyof typeof ICONS;
