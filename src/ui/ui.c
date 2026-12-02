@@ -718,12 +718,28 @@ static int global_input(const struct input_event *ev)
     return 0;
 }
 
+/* the control that skipped the boot logo: its release (the footswitches act on release) and its long press
+   are dropped too — a tap on a footswitch to skip the logo must not switch a block or a preset */
+static uint32_t boot_eaten;
+
 void ui_input(const struct input_event *ev)
 {
     if (boot_running()) {
+        uint32_t m = 1u << ev->id;
+        if (ev->type == IN_PRESS)
+            boot_eaten |= m;
+        else if (ev->type == IN_RELEASE)
+            boot_eaten &= ~m;                   /* pressed and let go during the logo: nothing to eat */
         boot_skip();
         return;
     }
+    if ((ev->type == IN_RELEASE || ev->type == IN_HOLD) && (boot_eaten & (1u << ev->id))) {
+        if (ev->type == IN_RELEASE)
+            boot_eaten &= ~(1u << ev->id);
+        return;
+    }
+    if (ev->type == IN_PRESS)                       /* a stale bit (a release that never came) does not block it */
+        boot_eaten &= ~(1u << ev->id);
     if (alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev))
         return;
     if (ui_pressed(ev, BTN_EXIT))                   /* not used by the screen: one level up */

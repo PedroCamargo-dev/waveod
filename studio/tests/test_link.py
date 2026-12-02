@@ -82,11 +82,14 @@ def ports():
     return ([NAME], [NAME]) if World.plugged else ([], ['Microsoft GS Wavetable Synth'])
 
 
-webapp.htmidi.list_ports = ports
-webapp.htmidi.Port = FakePort
-webapp.P.Pedal = FakePedal
-webapp.U.probe = lambda port, tries=3, gap=0.25, log=None: World.bootloader
-webapp.SEARCH_S = webapp.RETRY_S = webapp.WATCH_S = 0.05
+def install():
+    """the fakes, installed when this script runs (not at import: pytest imports the module to look for tests,
+    and a module-level patch would leak into the other test files)"""
+    webapp.htmidi.list_ports = ports
+    webapp.htmidi.Port = FakePort
+    webapp.P.Pedal = FakePedal
+    webapp.U.probe = lambda port, tries=3, gap=0.25, log=None: World.bootloader
+    webapp.SEARCH_S = webapp.RETRY_S = webapp.WATCH_S = 0.05
 
 
 def wait_phase(api, phase, timeout=3.0):
@@ -100,6 +103,7 @@ def wait_phase(api, phase, timeout=3.0):
 
 
 def main():
+    install()
     api = webapp.Api()
     s = wait_phase(api, 'searching')
     check(s['phase'] == 'searching', 'nothing plugged in: searching (%s)' % s['message'])

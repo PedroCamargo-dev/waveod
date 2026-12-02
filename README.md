@@ -10,6 +10,10 @@ still there, and the stock firmware is one update away.
 > waveod is an unofficial open-source project, provided as is: read the [disclaimer](#disclaimer) before you
 > install it.
 
+> **This fork.** Pedro Camargo's fork of [zxmarcos/waveod](https://github.com/zxmarcos/waveod): the boot screen
+> carries his monogram instead of the upstream logo, the Linux support (rawmidi transport, flash tools) and the
+> chain-as-home flow live here. It is not affiliated with the upstream author or with Sonicake.
+
 <p align="center">
   <img src="docs/images/pedal_preset.png" width="400" alt="Playing a preset">
   <img src="docs/images/pedal_chain.png" width="400" alt="Parallel routing on the chain screen">
@@ -92,7 +96,7 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 | `tools/` | Firmware packer, ARM emulator harness, loader and record store cross-checks, font / table generators |
 | `third_party/lvgl` | LVGL v9.2.2 (git submodule) |
 | `assets/fonts` | Barlow Semi Condensed (SIL Open Font License) |
-| `assets/logo` | The waveOD logo (boot animation, `tools/mkimages.py`) |
+| `assets/logo` | The boot logo of this fork (Pedro Camargo's monogram, `tools/mkimages.py`; upstream boots the waveOD logo) |
 
 ### Guias práticos (pt-BR)
 

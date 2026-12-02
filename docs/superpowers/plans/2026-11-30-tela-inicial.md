@@ -1,5 +1,8 @@
 # TELA INICIAL — Implementation Plan
 
+> **Status:** implemented (2026-11-30/12-01); the unchecked steps below are the record of the plan, not an
+> outstanding task.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Um ajuste GLOBAL › TELA › TELA INICIAL (5 opções, padrão CADEIA) decide a tela do boot e a home do `EXIT`.

@@ -1,5 +1,8 @@
 # Cadeia inicial travada — Implementation Plan
 
+> **Status:** implemented (2026-11-30/12-01); the unchecked steps below are the record of the plan, not an
+> outstanding task. The screens were captured with `waveod-sim` and `tools/emu.py`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** O pedal liga na aba CHAIN, travada em modo só visualização, destravando pelo selo ou pelo EFX.

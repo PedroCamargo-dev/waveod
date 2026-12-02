@@ -49,9 +49,12 @@ def lzo_literals(z):
 
 class Pedal:
     def __init__(self, fw, elf):
+        print('emulador: carregando o firmware...', flush=True)
         self.b = b = emu.Board(fw, elf)
         b.pots.update(EXP1=220 << 4, EXP2=220 << 4)     # pedals at rest: no expression notifications
+        print('emulador: boot (alguns minutos: o emulador roda ~3 ms de firmware por segundo)...', flush=True)
         self.ok = b.run_ms(400)
+        print('emulador: USB...', flush=True)
         u = self.u = b.usb
         u.bus_reset()
         u.control(setup(0x00, 5, 7))
@@ -61,6 +64,7 @@ class Pedal:
         self.collect()
         self.events.clear()
         b.uart_tx.clear()
+        print('emulador: pronto', flush=True)
 
     def usb_send(self, data):
         """MIDI bytes as USB event packets (channel messages, or a SysEx)"""

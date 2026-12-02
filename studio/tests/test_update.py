@@ -135,13 +135,17 @@ def fake_port(want=None):
     return p
 
 
-webapp.htmidi.Port = fake_port
-webapp.htmidi.list_ports = lambda: ([], [])         # the watcher sees no pedal: it never takes the port
-U.VERSION_SLEEP = 0.01
-U.PACE = 0                                  # o fake não tem flash: sem a pausa de 10 ms por pacote
+def install():
+    """the fakes, installed when this script runs (not at import: pytest imports the module to look for tests,
+    and a module-level patch would leak into the other test files)"""
+    webapp.htmidi.Port = fake_port
+    webapp.htmidi.list_ports = lambda: ([], [])         # the watcher sees no pedal: it never takes the port
+    U.VERSION_SLEEP = 0.01
+    U.PACE = 0                                  # o fake não tem flash: sem a pausa de 10 ms por pacote
 
 
 def main():
+    install()
     img = U.Image.load(FW)
     api = webapp.Api()
     info = api.firmware_info(FW)
