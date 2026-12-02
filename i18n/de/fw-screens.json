@@ -2,6 +2,7 @@
   "fw.screens.cancel": "ABBRECHEN",
   "fw.screens.save": "SPEICHERN",
   "fw.screens.empty": "(leer)",
+  "fw.screens.tuner_wait": "Spiele eine Saite",
   "fw.screens.unnamed": "(ohne Name)",
   "fw.latency_scr.title": "LATENZ",
   "fw.latency_scr.route_out_l": "AUSGANG L",

@@ -422,26 +422,41 @@ static void on_pill(struct ui_ctx *ui, const struct gesture *g)
         choose(ui, SEL_ROUTE, 0);
 }
 
+/* the chain is read-only (the home boots on it): an edit that cannot happen says why, instead of nothing */
+static void on_locked_tip(void)
+{
+    ui_toast(T(MSG_CHAIN_LOCKED_TIP));
+}
+
 static void on_power(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (ui->chain_locked)
+    if (ui->chain_locked) {
+        if (g->kind == GESTURE_TAP)
+            on_locked_tip();
         return;
+    }
     if (g->kind == GESTURE_TAP)
         ui_press(BTN_EFX);
 }
 
 static void on_model(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (ui->chain_locked)
+    if (ui->chain_locked) {
+        if (g->kind == GESTURE_TAP)
+            on_locked_tip();
         return;
+    }
     if (g->kind == GESTURE_TAP)
         browse(ui);
 }
 
 static void on_edit(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (ui->chain_locked)
+    if (ui->chain_locked) {
+        if (g->kind == GESTURE_TAP)
+            on_locked_tip();
         return;
+    }
     int slot = selected_slot(ui);
     if (g->kind == GESTURE_TAP && slot >= 0)
         ui_edit(pos_of(ui, slot));
@@ -527,8 +542,11 @@ static void param_turn(struct ui_ctx *ui, int i, int d, int fast)
 
 static void on_param(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (ui->chain_locked)
+    if (ui->chain_locked) {
+        if (g->kind == GESTURE_TAP || (g->kind == GESTURE_DRAG && g->first))
+            on_locked_tip();
         return;
+    }
     static int start;
     int i = g->tag, k = sel.page * 3 + i;
     if (g->kind != GESTURE_DRAG || k >= param_total(ui))
@@ -554,8 +572,11 @@ static void on_param(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_page(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (ui->chain_locked)
+    if (ui->chain_locked) {
+        if (g->kind == GESTURE_TAP)
+            on_locked_tip();
         return;
+    }
     if (g->kind != GESTURE_TAP)
         return;
     int n = pages(ui), p = sel.page + (g->tag ? 1 : -1);
@@ -852,14 +873,14 @@ static void create_bar(lv_obj_t *root)
     lv_label_set_long_mode(s.drag_text, LV_LABEL_LONG_DOT);
 
     s.view = theme_box(root, 0, y, UI_W, h, C_BG);
-    s.view_hint = theme_label(s.view, &font_tag_12, C_DIM, 1);
+    s.view_hint = theme_label(s.view, &font_tag_12, C_LABEL, 1);
     lv_label_set_text(s.view_hint, T(MSG_CHAIN_VIEW_HINT));
     lv_obj_align(s.view_hint, LV_ALIGN_LEFT_MID, UI_PAD, 0);
     s.view_chip = outlined(s.view, UI_W - UI_PAD - 148, (h - CHIP_H) / 2, 148, CHIP_H, 4);
     lv_obj_set_ext_click_area(s.view_chip, 5);          /* the strip's whole height: ≈158 × 42 */
-    s.view_icon = theme_icon(s.view_chip, &icon_lock, C_LABEL);
+    s.view_icon = theme_icon(s.view_chip, &icon_edit, C_ACCENT);
     lv_obj_align(s.view_icon, LV_ALIGN_LEFT_MID, 10, 0);
-    s.view_text = theme_label(s.view_chip, &font_tag_12, C_LABEL, 1);
+    s.view_text = theme_label(s.view_chip, &font_tag_12, C_TEXT, 1);
     lv_label_set_text(s.view_text, T(MSG_CHAIN_VIEW_ONLY));
     lv_obj_align(s.view_text, LV_ALIGN_LEFT_MID, 30, 0);
     gesture_bind(s.view_chip, on_unlock, 0);
@@ -1262,10 +1283,18 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         step(ui, d);
         return 1;
     }
-    if (ui->chain_locked) {                         /* read-only: nothing edits; EXIT and the footswitches stay */
+    if (ui->chain_locked) {                         /* read-only: EXIT, the footswitches and MENU stay */
         if (ui_pressed(ev, BTN_EFX)) {
             ui->chain_locked = 0;
             ui->rev++;
+            return 1;
+        }
+        if (ui_pressed(ev, BTN_MENU)) {
+            ui_go(SCR_MENU);                        /* the physical MENU opens the menu, as the ≡ does */
+            return 1;
+        }
+        if (ev->type == IN_TURN && ev->id >= ENC_KNOB1 && ev->id <= ENC_KNOB3) {
+            ui_toast(T(MSG_CHAIN_LOCKED_TIP));      /* nothing silent: the knob does not move, and says why */
             return 1;
         }
         return 0;                                   /* not consumed: the global handlers (EXIT, SAVE...) still run */

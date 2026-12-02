@@ -2,6 +2,7 @@
   "fw.screens.cancel": "CANCELAR",
   "fw.screens.save": "GUARDAR",
   "fw.screens.empty": "(vacío)",
+  "fw.screens.tuner_wait": "Toca una cuerda",
   "fw.screens.unnamed": "(sin nombre)",
   "fw.latency_scr.title": "LATENCIA",
   "fw.latency_scr.route_out_l": "SALIDA L",

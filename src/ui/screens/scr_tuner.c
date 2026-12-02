@@ -11,6 +11,7 @@
  */
 #include "model/tuner.h"
 #include "platform/time.h"
+#include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/top_bar.h"
@@ -39,6 +40,7 @@ static struct {
     lv_obj_t *body, *note, *octave;
     lv_obj_t *ticks[TICKS], *indicator;
     lv_obj_t *hz, *cents, *ref;
+    lv_obj_t *wait;                         /* the empty state: no note yet */
     lv_obj_t *scale_hit, *strobe;
     float phase[2];                         /* the bands' offsets (px) */
     float speed;                            /* px per second of the upper band */
@@ -99,6 +101,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.hz = theme_label(root, &font_value_20, C_LABEL, 0);
     s.cents = theme_label(root, &font_value_20, C_ACCENT, 0);
     s.ref = theme_label(root, &font_label_12, C_OFF, 1);
+    s.wait = theme_label(root, &font_body_14, C_LABEL, 0);
+    lv_label_set_text(s.wait, T(MSG_SCREENS_TUNER_WAIT));
+    lv_obj_align(s.wait, LV_ALIGN_TOP_MID, 0, (NOTE_Y0 + NOTE_Y1) / 2 - 8);
+    lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void enter(struct ui_ctx *ui)
@@ -170,9 +176,10 @@ static void refresh(struct ui_ctx *ui)
     lv_obj_align(s.ref, LV_ALIGN_TOP_MID, 0, FOOT_Y + (UI_H - FOOT_Y - 14) / 2);
 
     if (!r.valid) {
-        theme_set_text(s.note, "-");
+        theme_set_text(s.note, "");
         theme_set_text(s.octave, "");
         theme_set_color(s.note, C_SILENT);
+        lv_obj_clear_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s.indicator, LV_OBJ_FLAG_HIDDEN);
         theme_set_text(s.hz, "");
         theme_set_text(s.cents, "");
@@ -184,6 +191,7 @@ static void refresh(struct ui_ctx *ui)
     }
     float c = r.cents < -50 ? -50 : r.cents > 50 ? 50 : r.cents;
     uint32_t color = (c < 0 ? -c : c) < IN_TUNE ? C_TUNED : C_ACCENT;
+    lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
     theme_set_text(s.note, tuner_note_name(r.note));
     theme_set_color(s.note, color);
     lv_snprintf(oct, sizeof oct, "%d", r.octave);

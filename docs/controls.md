@@ -43,7 +43,9 @@ CHAIN tab, on the PRESET / STOMP tabs while the scenes are in play, not on CENAS
 unsaved changes; on the other screens ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
 mode chooser and the scene menu also take MENU turns / press; EXIT closes them, the footswitches keep working.
 
-At power-up the waveOD logo animates for about 2.5 s while the sound already runs; any control or touch skips it.
+At power-up the boot logo animates for about 2.5 s while the sound already runs; any control or touch skips it, and
+the control that skipped it does nothing else (a footswitch pressed during the logo does not switch a block or a
+preset).
 
 ## Everywhere
 
@@ -54,7 +56,7 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
 | GLOBAL | Settings (see below) |
-| EXIT | One level back; on TUNER: back where it came from (from MENU, the home page); on CHAIN: one level back, or at the top level back to SÓ VISUALIZAÇÃO or the home page (see "05 Chain") |
+| EXIT | One level back; on TUNER: back where it came from (from MENU, the home page); on CHAIN: one level back, or at the top level back to view only (the selo "EDITAR") or the home page (see "05 Chain") |
 | Hold EXIT | Home: the chosen page — the chain by default (GLOBAL › TELA › TELA INICIAL) |
 | EXP pedals | Their links in the preset (EXP 1A / 1B / 2, see "Pedals" below); pressing EXP 1 past its toe switch presses the toe key (factory: flips A / B) |
 | EXP button | The links of EXP 1 (its current group); on the edit screen: what controls the parameter turned last (see "DE ONDE") |
@@ -468,21 +470,22 @@ bottom three parameters of the selection, with ‹ › for the other pages.
 
 **Locked (view only).** The chain arrives locked: at power-up when the initial page is a chain, and every time a
 mode tab (PRESET, STOMP or CENAS) is reached, which re-arms the lock. While locked the bar shows, on the left, the
-hint "TOQUE NO CADEADO OU EFX PARA EDITAR" and, where EDIT sits, the selo (a lock icon and "SÓ VISUALIZAÇÃO"), lit
+hint "SÓ VISUALIZAÇÃO · TOQUE EM EDITAR OU EFX" and, where EDIT sits, the selo (a pencil and "EDITAR"), lit
 while the finger is on it. It still serves to check: a MENU turn or a tap selects a block and the three parameters
 below show it read-only (dimmed, without the category's colour).
-Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing,
-and MENU press opens neither the block nor the models. BPM / VOL in the top bar does nothing while locked (an open
-tempo and volume close); a tap on it **from a mode tab**, however, is a request to edit the tempo, so the chain
-arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX unlocks the chain, which then
-behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already unlocked, and an unlock lasts
-until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back keeps the chain editable). EXIT
-on unlocked chain goes back one level; **at the top level** it re-locks it if the home is a chain: the bar goes back
-to the hint and the selo ("SÓ VISUALIZAÇÃO") without leaving the screen, and the footswitches still change preset;
-if the home is another page it goes there. When the chain was opened over a mode tab by EFX, EXIT returns to that
-tab, which re-arms the lock on arrival. BPM / VOL tapped on a tab opens the chain **at the top level** instead (the
-tab is not kept behind it), so EXIT there re-locks it (home chain) or goes to the chosen page. On the locked chain at
-the top level EXIT does nothing (home chain) or goes to the chosen page.
+Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing
+to the preset; a knob turn or a tap on a parameter says "SÓ VISUALIZAÇÃO · TOQUE EM EDITAR" instead of nothing. MENU
+press opens the MENU, as ≡ does (it no longer opens the selected block while locked). BPM / VOL in the top bar does
+nothing while locked (an open tempo and volume close); a tap on it **from a mode tab**, however, is a request to
+edit the tempo, so the chain arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX
+unlocks the chain, which then behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already
+unlocked, and an unlock lasts until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back
+keeps the chain editable). EXIT on unlocked chain goes back one level; **at the top level** it re-locks it if the
+home is a chain: the bar goes back to the hint and the selo ("EDITAR") without leaving the screen, and the
+footswitches still change preset; if the home is another page it goes there. When the chain was opened over a mode
+tab by EFX, EXIT returns to that tab, which re-arms the lock on arrival. BPM / VOL tapped on a tab opens the chain
+**at the top level** instead (the tab is not kept behind it), so EXIT there re-locks it (home chain) or goes to the
+chosen page. On the locked chain at the top level EXIT does nothing (home chain) or goes to the chosen page.
 
 | Mode | Signal |
 |---|---|

@@ -2,6 +2,26 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- **The chain is the home, locked (this fork).** The pedal boots on the chain in view only: the bar explains it,
+  the selo (a pencil and EDIT) and EFX unlock it, and setting the initial page is GLOBAL › TELA › TELA INICIAL
+  (chain, chain · stomp, stomp, scenes or preset). EXIT at the top level puts the chain back in view only.
+- **The boot carries this fork's logo** (Pedro Camargo's monogram) and the boot animation was rebuilt for it.
+- **A control pressed during the logo does nothing else**: it skips the animation and its release (a footswitch
+  acts on release) is dropped, so powering on with a footswitch under the foot no longer switches a block or preset.
+- **The physical MENU button opens the MENU from the locked chain**, as the ≡ does (before, it did nothing there).
+- **No silent refusal on the locked chain**: a knob turn or a tap on a parameter shows "VIEW ONLY · TAP EDIT";
+  the off blocks and the locked-chain hint meet WCAG AA (4.7:1 and 5.5:1).
+- **Tuner's empty state** says "Play a string" instead of a grey dash; the German menu says STIMMGERÄT and
+  SCHLAGZEUG.
+- **Linux**: the editor protocol over ALSA rawmidi (`waveod_studio/usb/rawmidi.py`) and the flash tools
+  (`tools/flash.py --jump`, `tools/run_linux.py`), no sequencer and no python-rtmidi.
+- **Watchdog**: when the measured clock is unexpected the RTWDOG now stays armed with what was measured (and the
+  armed rate is checked) instead of switching itself off, which had left a bus stall with no backstop.
+- **CTRL 5 / 6** are offered as footswitch functions, and the function list is in the editor's order.
+- The store accepts a zero-length record (an erase) without a null write.
+
 ## v0.2.1
 
 - Expression pedals answer at once: a parameter on a pedal follows it within about 20 ms (it was 100 to 170 ms,

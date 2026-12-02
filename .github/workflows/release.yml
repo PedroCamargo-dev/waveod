@@ -180,8 +180,53 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The unit tests, the translation catalog and the new interface's type check, on a Linux runner (the same
+  # commands the README gives): a release is not attached when any of them fails.
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - name: clang and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang ninja-build
+
+      - name: Translations (docs/i18n.md)
+        run: python tools/i18n.py check --strict
+
+      - name: Host build and unit tests
+        run: |
+          cmake --preset host
+          cmake --build --preset host
+          build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
+
+      - name: waveod Studio's interface (types and i18n keys)
+        working-directory: studio/ui
+        run: |
+          npm ci
+          npm run check
+
+      - name: waveod Studio's tests
+        run: |
+          python -m pip install pytest
+          python -m pytest studio/tests -q
+
   attach:
-    needs: [firmware, studio-macos]
+    needs: [firmware, studio-macos, tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

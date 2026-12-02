@@ -1,5 +1,8 @@
 # A cadeia é a home — Implementation Plan
 
+> **Status:** implemented (2026-11-30/12-01); the unchecked steps below are the record of the plan, not an
+> outstanding task.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `EXIT`/`‹` e segurar `EXIT` voltam para a CHAIN (a home), e `EXIT` na chain destravada religa a trava.

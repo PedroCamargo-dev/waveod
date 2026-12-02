@@ -14,7 +14,7 @@
 #define C_WIRE        0x3A3936
 #define C_BORDER_OFF  0x2E2D2A
 #define C_DIM         0x4A4844
-#define C_OFF         0x5E5C57
+#define C_OFF         0x7E7B75      /* off/disabled text and icons: 4.7:1 on the ground (WCAG AA) */
 #define C_LABEL       0x8A8780
 #define C_TEXT        0xEDEBE6
 #define C_NEUTRAL_ON  0xD8D5CE
