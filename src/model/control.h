@@ -61,6 +61,10 @@ const struct control *control_first(const struct rig *r, int key, int mode, int 
 /* How many links of that group have this action (CA_NONE = any). */
 int control_count(const struct rig *r, int key, int mode, int hold, int action);
 
+/* Whether key holds an ADSR's gate in `mode` (a momentary CA_MOD link it plays now): such a key has no long press
+   (its long press group, the preset's or the global one, is left alone, ui/footswitch.c). */
+int control_gates(const struct rig *r, int key, int mode);
+
 /* ---------------------------------------------------------------- pedals */
 
 /* A pedal (CK_EXP1A..CK_EXP2) at position 0..1 (heel..toe), `now` in ms: its parameter links glide to their

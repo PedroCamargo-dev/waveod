@@ -5,6 +5,8 @@
  *                                        now running along them
  *   LFO random / smooth, ENVELOPE        what it did over the last seconds, the newest on the right
  *   SEQUÊNCIA                            a bar per step, the one playing lit, the glides as ramps, one step outlined
+ *   ADSR                                 its shape (stages as wide as their times, their curves), the point where
+ *                                        it is now on it (at the left at rest)
  * Nothing for a modulator that is off. mod_graph_tick keeps the history and redraws; call it at a steady rate
  * (MOD_GRAPH_TICK_MS) while the drawing is shown.
  */

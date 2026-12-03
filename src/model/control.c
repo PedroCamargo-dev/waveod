@@ -1,4 +1,5 @@
 #include "model/control.h"
+#include "engine/modulators.h"
 #include "midi/midi.h"
 
 static int midi_cc(const struct control *l)
@@ -112,6 +113,8 @@ static int usable(const struct rig *r, const struct control *l)
 {
     if (l->action == CA_NOTHING)
         return 0;
+    if (l->action == CA_MOD)                /* an ADSR to trigger */
+        return l->arg < MOD_COUNT && r->preset.mods.m[l->arg].type == MOD_ADSR;
     return (l->action != CA_BLOCK && l->action != CA_PARAM) || rig_slot_used(r, l->slot);
 }
 
@@ -187,11 +190,13 @@ static void apply(struct rig *r, const struct control *l, int state)
     }
 }
 
-/* a link that just runs: a program change, or a function / scene for the caller */
+/* a link that just runs: a program change, a modulator's tap, or a function / scene for the caller */
 static void run_link(const struct control *l, control_run_fn run, void *ctx)
 {
     if (l->action == CA_MIDI)
         send_pc(l);
+    else if (l->action == CA_MOD)
+        mods_tap(l->arg);
     else if (run)
         run(ctx, l);
 }
@@ -233,11 +238,16 @@ int control_moment(struct rig *r, int key, int mode, int down, control_run_fn ru
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, 0, lay);
     int n = 0;
+    if (!down)                              /* the gates it holds, links or not (the preset or mode may have changed) */
+        mods_key_up(key);
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
         if (!in_group(l, key, mode, 0, lay) || l->when != CW_MOMENT || !usable(r, l))
             continue;
-        if (stateful(l))
+        if (l->action == CA_MOD) {
+            if (down)
+                mods_key(l->arg, key, 1);
+        } else if (stateful(l))
             apply(r, l, down);
         else if (down)
             run_link(l, run, ctx);
@@ -266,6 +276,17 @@ int control_count(const struct rig *r, int key, int mode, int hold, int action)
         n += in_group(&c->c[i], key, mode, hold, lay) && (action == CA_NONE || c->c[i].action == action) &&
              usable(r, &c->c[i]);
     return n;
+}
+
+int control_gates(const struct rig *r, int key, int mode)
+{
+    int lay = playing(r, key, mode);
+    const struct preset_controls *c = table_of(r, key, mode, 0, lay);
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, 0, lay) && c->c[i].action == CA_MOD && c->c[i].when == CW_MOMENT &&
+            usable(r, &c->c[i]))
+            return 1;
+    return 0;
 }
 
 /* ---------------------------------------------------------------- pedals */
@@ -342,7 +363,9 @@ int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx
         const struct control *l = &c->c[i];
         if (l->key != key || !usable(r, l))
             continue;
-        if (!sweep(r, l, (float)value / 127.0f)) {
+        if (l->action == CA_MOD)            /* the gate open from 64 up */
+            mods_key(l->arg, key, high);
+        else if (!sweep(r, l, (float)value / 127.0f)) {
             if (l->action == CA_BLOCK)
                 rig_set_on(r, l->slot, high != (l->arg != 0));
             else if (high)

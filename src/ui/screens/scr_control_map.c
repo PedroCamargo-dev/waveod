@@ -200,6 +200,8 @@ static void brief_as(struct ui_ctx *ui, const struct control *l, int bare, char 
         lv_snprintf(out, size, "%s%s", pre, name);
     } else if (l->action == CA_MIDI) {
         lv_snprintf(out, size, "%sMIDI %s %d", pre, l->flags & CF_PC ? "PC" : "CC", l->arg);
+    } else if (l->action == CA_MOD) {
+        lv_snprintf(out, size, "%sMOD %d", pre, l->arg + 1);
     } else {
         lv_snprintf(out, size, "%s%s", pre, assign_fn_name(l->arg));
     }
@@ -230,6 +232,8 @@ static void mod_info(struct ui_ctx *ui, int i, char *out, unsigned size)
         lv_snprintf(out, size, T(MSG_CTLMAP_ENV_INFO), m->sens);
     else if (m->type == MOD_SEQ)
         lv_snprintf(out, size, T(MSG_CTLMAP_SEQ_INFO), m->steps, rate);
+    else if (m->type == MOD_ADSR)
+        lv_snprintf(out, size, "ADSR \xC2\xB7 %d/%d/%d%%/%d", m->attack, m->decay, m->sustain, m->release);
     else
         lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
 }
