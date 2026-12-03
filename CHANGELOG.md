@@ -2,6 +2,11 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
+  Portuguese pages link to it.
+
 ## v0.3.0
 
 An ADSR modulator played by footswitches and MIDI, preset volume levelling in waveod Studio, fwports as an app of its

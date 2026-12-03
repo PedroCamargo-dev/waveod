@@ -2,6 +2,11 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
+  português do site apontam para ele.
+
 ## v0.3.0
 
 Um modulador ADSR tocado por footswitches e MIDI, nivelamento do volume dos presets no waveod Studio, o fwports como
