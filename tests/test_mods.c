@@ -292,6 +292,14 @@ static void test_routes(void)
         CHECK(control_gates(&t, CK_A, CM_PRESET) && control_gates(&t, CK_A, CM_SCENE) &&
               !control_gates(&t, CK_B, CM_PRESET) && !control_gates(&t, CK_C, CM_PRESET),
               "A (momentary trigger) holds a gate: no long press; B (a press trigger) and C keep theirs");
+        {
+            struct control ga = { .key = CK_A, .modes = CM_PRESET, .when = CW_HOLD, .action = CA_FN, .slot = -1 };
+            struct control gb = ga;
+            gb.key = CK_B;
+            CHECK(!control_acts(&t, &ga, CM_PRESET, 0) && control_acts(&t, &gb, CM_PRESET, 0) &&
+                  control_acts(&t, &ga, CM_PRESET, 1),
+                  "a long press link of A does not act while A holds a gate (the screens show it off); B's does");
+        }
         modulation_update(&t, 1);
         mods_run(&t.chain, in, 64, 500);
         float rest = t.chain.slot[slot].knobs[p.def.idx];
