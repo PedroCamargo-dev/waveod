@@ -2,7 +2,7 @@
 
 `fwports/` converts the effects of a sibling pedal's firmware into blocks of waveod's (docs/blocks.md). It reads
 the effects the QME-200 lacks from the update file of a GP-200 or a Matribox II (QME-100) and turns each into a
-module `.elf`. Install the `.elf` files from waveod Studio's Efeitos tab.
+module `.elf`. Install the `.elf` files from waveod Studio's Effects tab.
 
 Nothing of those firmwares is in this repository. The blocks are made on the user's computer from the user's own
 copy of the update file; fwports holds only the recipe to read it.

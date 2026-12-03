@@ -164,7 +164,7 @@ are under CLONE › NAM with their rate. See [docs/nam.md](docs/nam.md).
 ## Effect blocks of waveod's own
 
 waveod's own effects run through one interface (`src/sdk/wvfx.h`), built into the firmware or as modules in a library
-in the flash that waveod Studio installs (Efeitos tab) without a firmware update; they show after the original's
+in the flash that waveod Studio installs (Effects tab) without a firmware update; they show after the original's
 effects in each category: Stereo Util (VOL › Utility), Gate SC and Comp SC (DYN › Sidechain, keyed by the clean
 input). FX Loop, SND and RTN run on waveod's own block in place of the original's modules (same knobs, gains
 ramped, Return Phase added). See [docs/blocks.md](docs/blocks.md).
@@ -172,14 +172,14 @@ ramped, Return Phase added). See [docs/blocks.md](docs/blocks.md).
 ## Circuit blocks
 
 Drives that run their pedal's circuit, component by component, in real time (DRV › Circuit, modules for the
-Efeitos tab): Dark Muff and Dark Muff Lite (Big Muff Pi), Green Drive (TS808), Rodent Dist (RAT), Round Fuzz
+Effects tab): Dark Muff and Dark Muff Lite (Big Muff Pi), Green Drive (TS808), Rodent Dist (RAT), Round Fuzz
 (Fuzz Face, germanium), Treble Boost (Rangemaster). Each is checked against its whole circuit in a reference
 simulator. See [docs/drives.md](docs/drives.md).
 
 ## Modulation blocks
 
 Light versions of modulation, delay and reverb effects, each measured against a full reference implementation
-at a fraction of its cost (modules for the Efeitos tab). MOD has six: Chorus (23 types, 12.6 k instructions per
+at a fraction of its cost (modules for the Effects tab). MOD has six: Chorus (23 types, 12.6 k instructions per
 block with 2 voices), Flanger (32 types, 12-16 k), Phaser (13 types, 5-9 k), Rotary (15.6 k), Vibe (3 types,
 8-9 k) and Tremolo / Panner (4 k). DLY has Delay: 24 types (digital, tape, bucket-brigade, ping-pong, dual,
 sweep, ducking, diffused, rotating), 16-51 k. RVB has Reverb: 50 types on a 16-line network, 48-103 k by quality;
@@ -202,7 +202,7 @@ See [docs/synth.md](docs/synth.md).
 ## The original's effects
 
 The original firmware's effects ported to readable C, their output bit for bit, as the base for improving them
-(modules for the Efeitos tab). Done: the nine Brit amps (AMP › Brit: 45, 45+, 45JP, 50, 50+, 50JP, SLP, 800, 900)
+(modules for the Effects tab). Done: the nine Brit amps (AMP › Brit: 45, 45+, 45JP, 50, 50+, 50JP, SLP, 800, 900)
 the eleven Calif amps (AMP › Calif: Star CL, Star OD, IIC+ 1/2/3, IV LD 1/2/3, Dual V, Dual M, Bass), the four
 Voks amps (AMP › Voks: 15TB, 30N, 30TB, Bass), the four Bog amps (AMP › Bog: SV CL, SV OD, XT Blue, XT Red) the four Dizzy
 amps (AMP › Dizzy: VH, VH S, VH+, VH+ S), the three Dragon amps (AMP › Dragon: CL, CL B, OD) and the three Sol amps
@@ -227,17 +227,17 @@ Auto Wah); and all 5 EQs (EQ: Guitar EQ 1, 2, Bass EQ 1, 2, Calif EQ). See
 
 ## Modulators
 
-Four per preset (LFO, envelope, step sequencer) move any parameter, as keys of the control table (CONTROLES, second page,
+Four per preset (LFO, envelope, step sequencer) move any parameter, as keys of the control table (CONTROLS, second page,
 a screen with a live drawing of each, or waveod Studio). See [docs/modulators.md](docs/modulators.md).
 
 ## Spillover
 
 At a preset change the delays and reverbs of the preset that was playing ring out over the next one
-(GLOBAL › RASTRO NA TROCA, up to 10 s by default). See [docs/spillover.md](docs/spillover.md).
+(GLOBAL › SPILLOVER, up to 10 s by default). See [docs/spillover.md](docs/spillover.md).
 
 ## Latency
 
-GLOBAL › LATÊNCIA measures input → output latency with a cable from an output to an input, or what the active
+GLOBAL › LATENCY measures input → output latency with a cable from an output to an input, or what the active
 preset adds without one. See [docs/latency.md](docs/latency.md).
 
 ## Going back to the stock firmware
@@ -262,7 +262,7 @@ affect the manufacturer's warranty.
 
 ## Versions
 
-waveod follows semantic versioning (`vX.Y.Z`; the pedal shows its version in GLOBAL › SISTEMA › VERSÃO). Each
+waveod follows semantic versioning (`vX.Y.Z`; the pedal shows its version in GLOBAL › SYSTEM › VERSION). Each
 [release](https://github.com/zxmarcos/waveod/releases) carries the update file built by GitHub Actions from its
 tag (`waveod-vX.Y.Z.bin`), ready for waveod Studio or the stock PC editor. What each version brought:
 [CHANGELOG.md](CHANGELOG.md); how a release is made: [docs/releasing.md](docs/releasing.md).

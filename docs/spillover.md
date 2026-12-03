@@ -4,8 +4,8 @@ When the preset changes, the delays and reverbs of the preset that was playing r
 like a real pedalboard. The original firmware cuts the sound at every change: it empties the module pools,
 loads the new preset and fades back in.
 
-GLOBAL › RASTRO NA TROCA sets how long a tail may ring: DESLIGADO (the original's behaviour), up to 2, 5, 10
-(factory) or 20 s. The setting is in waveod's settings record (the byte after MOTOR DE CAB / IR; 0 in older
+GLOBAL › SPILLOVER sets how long a tail may ring: OFF (the original's behaviour), up to 2, 5, 10
+(factory) or 20 s. The setting is in waveod's settings record (the byte after CAB / IR ENGINE; 0 in older
 records means the factory value).
 
 ## How it works
@@ -44,7 +44,7 @@ silent.
   and what they still give out is lost. If the blocks stay slow, the tail is cut within the next block, before
   the overload guard (1.25 ms) can switch the preset off.
 
-Only `rig_load` spills; reloading the same preset after an edit (chain changes, MOTOR DE CAB / IR) does not.
+Only `rig_load` spills; reloading the same preset after an edit (chain changes, CAB / IR ENGINE) does not.
 The diagnostics panel counts the tails and the ones cut for CPU.
 
 ## Verification

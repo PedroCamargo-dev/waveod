@@ -28,19 +28,19 @@ latency [L|R|SEND|PRESET]`.
   import one preset (`.wvp`), backup / restore all of them (`.wvbak`: a zip with `manifest.json` and one `.wvp`
   per place, plus the global control table as `global_controls.wvc` with protocol 3; restoring the backup writes
   that table back too, older backups leave the pedal's as it is).
-- **Controles** (a preset's details, firmware with protocol 2): what each footswitch does per footswitch mode, the
-  toe switch, the pedals and the MIDI CCs, edited like the pedal's CONTROLES / PARA ONDE screens (destination,
+- **Controls** (a preset's details, firmware with protocol 2): what each footswitch does per footswitch mode, the
+  toe switch, the pedals and the MIDI CCs, edited like the pedal's CONTROLS / WHERE TO screens (destination,
   what of it, when or the curve, values; MIDI out with number and channel), the card names and LED colours;
-  "Gravar no pedal" writes the preset with its table. With protocol 3 the global links that play in the preset
-  (the keys it has no links on) show greyed under its own: "Copiar" makes them the preset's, "Sem globais" leaves
+  "Write to the pedal" writes the preset with its table. With protocol 3 the global links that play in the preset
+  (the keys it has no links on) show greyed under its own: "Copy" makes them the preset's, "No globals" leaves
   the key doing nothing there; the details mark them (G).
-- **Controles globais…** (the Presets bar, protocol 3): the pedal's global table in the same editor (functions,
+- **Global controls…** (the Presets bar, protocol 3): the pedal's global table in the same editor (functions,
   scenes and MIDI out; no blocks), written at once.
-- **Efeitos** (protocol 5): the effect modules installed in the pedal's library (waveod/docs/blocks.md): install
+- **Effects** (protocol 5): the effect modules installed in the pedal's library (waveod/docs/blocks.md): install
   `.elf` modules built by `../tools/wvfx.py build`, remove them. The pedal checks the library and rebuilds the
   edited preset at once. `WAVEOD_EMU_WVLIB=LIB.bin` gives the emulated pedal a library at start-up.
 - **NAM** (protocol 6): the 10 Clone slots and what each holds (original capture, NAM at 44.1 kHz or at 48 kHz
-  resampled, NAM with a broken CRC, empty; a NAM capture's rate, loudness and CRC); "Gravar captura no slot…"
+  resampled, NAM with a broken CRC, empty; a NAM capture's rate, loudness and CRC); "Write a .nam capture…"
   writes the A2-Lite network of a `.nam` into the selected slot after a dialog with its name, the rate choice and
   what the slot loses (`../docs/nam.md`). Command line: `python -m waveod_studio nam F.nam --slot N`, `clone`.
 - **Pedal**: firmware version, the preset store's use, firmware update, and (protocol 4) the latency test: the
@@ -59,12 +59,12 @@ latency [L|R|SEND|PRESET]`.
 | `waveod_studio/ui/controlsview.py` | the controls editor dialog |
 | `waveod_studio/backup.py` | `.wvbak` files |
 | `waveod_studio/wvlib.py` | waveod's effect library: read, add / remove modules (their descriptors), pack |
-| `waveod_studio/ui/effectsview.py` | the Efeitos tab |
+| `waveod_studio/ui/effectsview.py` | the Effects tab |
 | `waveod_studio/irs.py` | user IRs: WAV conversion, the slot's bytes, the user IR file system |
 | `waveod_studio/nam.py` | NAM captures: the A2-Lite network of a `.nam` packed for a Clone slot |
 | `waveod_studio/ui/namview.py` | the NAM tab |
 | `waveod_studio/flashmap.py` | the flash areas (`src/fw/flash_map.h`), dump summaries |
-| `waveod_studio/bench.py` | protocol 11: an effect's cycles on its own (bench) and the preset playing (profile); the Desempenho tab and `../tools/bench.py` |
+| `waveod_studio/bench.py` | protocol 11: an effect's cycles on its own (bench) and the preset playing (profile); the Performance tab and `../tools/bench.py` |
 | `waveod_studio/app.py` | the window |
 | `waveod_studio/ui/kit.py` | theme, fonts and widgets (canvas-drawn, anti-aliased by `ui/aa.py`) |
 | `waveod_studio/ui/updateview.py` | the firmware update dialog |
@@ -88,8 +88,8 @@ latency [L|R|SEND|PRESET]`.
 ## The new interface (`--web`)
 
 The classic window is being replaced by a web page in a native window ([pywebview](https://pywebview.flowrl.com),
-WebView2 on Windows), screen by screen. The first one is **Grade** (GRID): the edited preset's chain on the
-pedal's 2 x 6 grid, wired as the signal flows (série, paralelo with its split / merge joints, dual L/R), the
+WebView2 on Windows), screen by screen. The first one is **Grid**: the edited preset's chain on the
+pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R), the
 a block dragged onto another swaps the two, into the gap between two places it is inserted there and the blocks of
 its lane move along (the grid shows the result before you let go; lib/route.ts mirrors the pedal's route_insert,
 tools/check_route_insert.py compares the two; with protocol 16 one EDIT_INSERT, older pedals get the same as
@@ -102,7 +102,7 @@ runs with its own code; the original's Split / Path B / Merge EQ entries are not
 now, though a preset that has them still shows them), the selected block's knobs at the bottom, the
 scenes C1-C4 (with protocol 10 a scene picked there takes the edits, as in the pedal's C1-C4 menu, and the menu beside
 them copies the scene over another, renames it or reverts it to the stored preset; a knob's C switch gives it a value per
-scene), the routing modes, saving. A Cab / IR block of waveod's engine gets a **Microfone** editor: the virtual mic
+scene), the routing modes, saving. A Cab / IR block of waveod's engine gets a **Mic** editor: the virtual mic
 (`../src/engine/cabmic.h`) moved on the speaker seen from the front (position) and from the side (distance, height,
 angle), its type, and the change it makes in the response, computed with the firmware's own tables
 (`ui/gen_cabmic.py` turns `src/engine/cabmic_tables.c` into `ui/src/lib/cabmic_tables.ts`; run it again when
@@ -118,13 +118,13 @@ no answer: still booting or another firmware; an older waveod protocol). A conne
 The second is **Presets**: the 240 places as the pedal has them, 60 banks of A-D, each card with its chain as a
 strip of its blocks' colours; the picked preset's details (facts, its chain on the grid as the pedal lays it out
 on loading, its blocks, its scenes). Activate, rename (F2), move (drag a card; the presets between slide one place,
-as the pedal's MOVE does; "Desfazer" moves it back), copy (Ctrl + drag, Ctrl+C / Ctrl+V), export / import `.wvp`,
+as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctrl+V), export / import `.wvp`,
 backup / restore `.wvbak`. These use the protocol's older requests (GET, PUT, MOVE, COPY): any waveod firmware.
 
-**Controles** (from a preset's details, protocol 2; **Controles globais…** in the Presets bar, protocol 3): the control
+**Controls** (from a preset's details, protocol 2; **Global controls…** in the Presets bar, protocol 3): the control
 table editor, with the classic one's rules (`lib/controls.ts` follows `controls.py`; every link text is checked
 against it). The keys on the left, each with what it does (the global link that plays there, marked G); the picked
-key's links in the footswitch mode on top, the global ones under them (Copiar / Sem globais); the picked link's
+key's links in the footswitch mode on top, the global ones under them (Copy / No globals); the picked link's
 destination, what of it, when or the curve, its values. Footswitch card names and LED colours, the modulators
 MOD 1-4: each drawn as the pedal plays it (`lib/modwave.ts` follows `../src/engine/modulators.c`; the key list shows
 a thumbnail). An LFO's shape over two cycles (the random ones: the values it takes after the preset loads) with its
@@ -133,11 +133,11 @@ and sensitivity show; a sequence as bars dragged to their values, its glides as 
 drawing at the rate (synced ones at the preset's BPM), and the first parameter it moves labels the right edge with
 its values at 0 and 100 %. The settings are the grid's knobs (rate and times on a log scale; a synced rate shows,
 dimmed, what the division gives, and turning it frees it); a sequence's steps are its bars (drag them, or the wheel
-over one). The table is a draft until **Gravar no pedal** (Ctrl+S); `webapp.table_from` refuses a link the pedal would
+over one). The table is a draft until **Write to the pedal** (Ctrl+S); `webapp.table_from` refuses a link the pedal would
 drop instead of losing it. While a table equals what the original's footswitch fields give, the pedal keeps those
 fields instead (`fw/wv_preset.c`), so such a preset still reads as having no table of its own.
 
-**Efeitos** (protocol 5): the effect modules in the pedal's library, by menu, each with its size, its memory per
+**Effects** (protocol 5): the effect modules in the pedal's library, by menu, each with its size, its memory per
 block and its knobs (ranges, defaults and named values written the way the pedal writes them); module files
 (`.elf`, tools/wvfx.py) come in after a look at what they are (new, or replacing the installed one; a bad file is
 left out), and are removed with the question about the presets that use them. The grid's browser reads its menus
@@ -153,8 +153,8 @@ the original editor). The update takes the port from the connection, reboots a r
 sends the four sections with the progress in packets (cancellable), logs every message to
 `%APPDATA%\waveodStudio\update-*.log` and lets the connection find the pedal again. The waiting screen offers it
 too when the pedal does not answer (stuck in its bootloader, another firmware) or runs an older waveod.
-`tests/test_update.py` runs it against a simulated bootloader. **Cópia da flash** (the same screen, read only): the whole 8 MB or the bootloader into a file, with
-the progress in KB (Cancelar stops at the next read); a whole dump, or one saved before (**Abrir cópia…**), is drawn as a
+`tests/test_update.py` runs it against a simulated bootloader. **Flash copy** (the same screen, read only): the whole 8 MB or the bootloader into a file, with
+the progress in KB (Cancel stops at the next read); a whole dump, or one saved before (**Open copy…**), is drawn as a
 map of the areas (`flashmap.py`, `src/fw/flash_map.h`) with what each uses, where the app image ends and whether
 waveod's effect library area holds a library or what an older firmware left there.
 
@@ -174,26 +174,26 @@ shows the wave: a drag picks the part that loops (5 ms fades where it wraps), a 
 click loops it all; the level (−30 to +12 dB) and a meter of what reaches the chain. The firmware takes playback 3
 at unity, so the computer's volume for the pedal does not change it. While it plays, other programs cannot send sound
 to the pedal. The last file, its part and level stay loaded between runs (`reamp.f32`, `reamp.json` beside
-`prefs.json`). Below, **Saída do preset**: what the chain gives back over USB (recording 3 / 4, after the preset
+`prefs.json`). Below, **Preset out**: what the chain gives back over USB (recording 3 / 4, after the preset
 volume, before the global EQ and MASTER), its short-term loudness in LUFS and its peak (`level.py`).
 
-**Nivelar volume** (Presets): the presets picked play the Reamp loop one at a time, their loudness is measured
+**Level volumes** (Presets): the presets picked play the Reamp loop one at a time, their loudness is measured
 (ITU-R BS.1770) and each preset volume is moved to a common target, the median by default or a reference preset's.
-A review table first; "Gravar" writes the ticked volumes and keeps the old ones for "Desfazer". See
+A review table first; "Write" writes the ticked volumes and keeps the old ones for "Undo". See
 `../docs/preset_level.md`.
 
 **Global** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The global EQ on top as the
 pedal's EQ screen draws it (`lib/globalset.ts` computes the response with the firmware's own designs; drag a
-stage's handle, pick a stage for its frequency / Q / gain, FLAT / VOLTAR), then the same cards as the pedal (In / Out,
-Afinador, Áudio USB, EXP 2 / FS externos, MIDI, Presets, Tela, Pedais EXP). Every change sounds at once and the
+stage's handle, pick a stage for its frequency / Q / gain, FLAT / UNDO), then the same cards as the pedal (In / Out,
+Tuner, USB audio, EXP 2 / external FS, MIDI, Presets, Display, EXP pedals). Every change sounds at once and the
 pedal stores it after 2 s without changes; the expression pedals' calibration is shown, and done on the pedal.
 An older waveod (protocol 8) gets a note to update it.
 
-The third is **Bateria** (MEUS RITMOS, protocol 7): the 20 places of the pedal's own drum patterns; the picked
+The third is **Drums** (MY RHYTHMS, protocol 7): the 20 places of the pedal's own drum patterns; the picked
 one's score drawn from what the pedal stores (the 13 sounds as rows, hits as strong as their velocity), play / stop
 on the pedal, rename (F2), empty. A MIDI file comes in through a preview of what the pedal will play, converted
 again when the kick / snare kit or the ending (loop or once) changes, with what was left out; nothing is written
-before "Gravar".
+before "Write".
 
     waveod-studio-web.bat                          # all of the below: finds Python 3.10+, installs pywebview,
                                                    # builds the page when it changed, opens the window

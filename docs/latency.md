@@ -1,4 +1,4 @@
-# Latency test (GLOBAL › LATÊNCIA)
+# Latency test (GLOBAL › LATENCY)
 
 The pedal measures how long a sample takes from the input to the output, by itself (`engine/latency.c`).
 
@@ -15,8 +15,8 @@ digital filters (ES7243E ADCs; the DAC is not documented); the test measures the
 
 | Route | Cable | Output word | Input |
 |---|---|---|---|
-| SAÍDA L » INPUT | OUT L → INPUT | main L | guitar (ADC0 R − L) |
-| SAÍDA R » INPUT | OUT R → INPUT | main R | guitar |
+| OUT L » INPUT | OUT L → INPUT | main L | guitar (ADC0 R − L) |
+| OUT R » INPUT | OUT R → INPUT | main R | guitar |
 | SEND » RETURN | FX SEND → FX RETURN | FX send | FX return (ADC1 R − L) |
 
 1. The engine's outputs fade to silence in one block (`latency_quiet`); from the next block the test owns
@@ -29,13 +29,13 @@ digital filters (ES7243E ADCs; the DAC is not documented); the test measures the
    (absolute value: the input may invert the polarity) and refines it with a parabola through its neighbours.
    Output and input use the same frame counter, so the lag is the whole input → output time: buffers, FIFO,
    both converters.
-4. Eight runs; the result is their mean, with the spread (more than 2 samples: INSTÁVEL) and the match of the
+4. Eight runs; the result is their mean, with the spread (more than 2 samples: UNSTABLE) and the match of the
    weakest run (normalised correlation, 1 = an exact delayed copy).
 
 The chirp starts at −30 dBFS and goes up to −20 and −10 while nothing comes back (match under 0.5). A
 converter word of the input over 90% of full scale counts as clipping (either side: a TS cable grounds the
-other one): the run is repeated 10 dB lower, and at −30 dBFS the test stops with SATUROU (the input type
-LINHA lowers the analog gain). Nothing at −10 dBFS: SEM SINAL.
+other one): the run is repeated 10 dB lower, and at −30 dBFS the test stops with CLIPPED (the input type
+LINE lowers the analog gain). Nothing at −10 dBFS: NO SIGNAL.
 
 **The test plays a click on that output: turn the amplifier and headphones down or off.**
 
@@ -47,20 +47,20 @@ The chirp (0.25 of the engine's full scale, a strong guitar) replaces the guitar
 before each run so tails die down. With reverbs or delays the first strong arrival counts (a peak at least a
 quarter of the strongest, more than 16 samples before it), not the loudest repeat. The result is what the
 preset adds (resampling of NAM / Clone, pitch, look-ahead); amp and cabinet blocks change the chirp a lot,
-so the match only has to reach 0.2. Through the chain, a gate or a volume at zero gives SEM SINAL.
+so the match only has to reach 0.2. Through the chain, a gate or a volume at zero gives NO SIGNAL.
 
 Pedal latency of a preset = the cable result + the PRESET result.
 
 ## Where it shows
 
-- **GLOBAL › LATÊNCIA**: the four routes as cards (a tap, the knobs or MENU turns), what to plug, MEDIR /
-  CANCELAR (MENU press or a tap) with a mark per run. The result: milliseconds in large figures, samples, a bar
+- **GLOBAL › LATENCY**: the four routes as cards (a tap, the knobs or MENU turns), what to plug, MEASURE /
+  CANCEL (MENU press or a tap) with a mark per run. The result: milliseconds in large figures, samples, a bar
   split into the buffers and the converters (or "what the preset adds"), the runs' range, the level and the
   match. Leaving the screen cancels a test. The GLOBAL card shows the last result.
-- **GLOBAL › DIAGNÓSTICO**: the buffers' 128 samples and the last measurement.
+- **GLOBAL › DIAGNOSTICS**: the buffers' 128 samples and the last measurement.
 - **Protocol 4** (`editor/wv_msgs.c`): `0x1F00000B` {u32 route, ~0 = cancel} starts the test and answers
   {i32 error}; `0x1F00000C` answers {u32 seq, u8 status, u8 route, u8 runs, i8 level, f32 min, max, mean, match,
-  u16 runs, u16 buffers, u32 rate}. waveod Studio: the Pedal tab's Latência card, or
+  u16 runs, u16 buffers, u32 rate}. waveod Studio: the Pedal tab's Latency card, or
   `python -m waveod_studio latency [L|R|SEND|PRESET]`.
 
 ## Measured on the pedal

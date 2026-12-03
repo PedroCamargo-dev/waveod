@@ -46,7 +46,7 @@ python tools/bench.py --emu FW.bin id:0x0700002A src/blocks/amps/brit45.c --bloc
 
 ## In waveod Studio
 
-The **Desempenho** tab (studio/ui/src/components/PerfScreen.svelte, the calls in studio/waveod_studio/bench.py,
+The **Performance** tab (studio/ui/src/components/PerfScreen.svelte, the calls in studio/waveod_studio/bench.py,
 which tools/bench.py uses too) shows both:
 
 - the preset playing, read every second (each read resets the counts, so it covers the second before): one bar for
@@ -55,7 +55,7 @@ which tools/bench.py uses too) shows both:
 - the bench of a model of the pedal, of a module `.elf` or of a block's `.c` (built by the SDK, `tools/wvfx.py
   build`, at every run; a source that does not build shows the compiler's words), cold cache and bypass as
   options; the runs stay listed against a reference run: the median's change and whether the CRC is the same (the
-  same output, bit for bit), with the cycles of every block drawn. **Vigiar** measures the file again whenever it
+  same output, bit for bit), with the cycles of every block drawn. **Watch** measures the file again whenever it
   is saved (for a `.c`, also any `.c` / `.h` beside it): edit, save, read the change.
 
 The same loop from a terminal: `python tools/bench.py my_block.c --watch` (each run against the first: the

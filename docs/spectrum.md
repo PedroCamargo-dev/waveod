@@ -7,7 +7,7 @@ gets thinner) and the active row of parameters stays below, on the three knobs.
 ```
 ┌──────────────────────── top bar ────────────────────────┐
 │ DRV  Blues OD ▾                          [FFT] [ ON ]   │
-│ -20         ╱╲                         ANTES  DEPOIS    │
+│ -20         ╱╲                         BEFORE  AFTER    │
 │ -40        ╱  ╲      ╻                                  │
 │ -60   ____╱    ╲    ╱╲    ╻   ╻  ╻ ╻ ╻                  │
 │ -80 _╱  50  100  200  500  1k  2k  5k  10k              │
@@ -18,16 +18,16 @@ gets thinner) and the active row of parameters stays below, on the three knobs.
 
 ## What it shows
 
-- **BLOCO** (the default): the block's input ("ANTES", a grey line) and its output ("DEPOIS", a filled area in the
+- **BLOCK** (the default): the block's input ("BEFORE", a grey line) and its output ("AFTER", a filled area in the
   block's colour). An EQ moves the curve, a drive adds harmonics, a cab cuts the highs, a NAM capture shows the
   amp's shape.
-- **PRESET** (tap the legend): the guitar at the chain's input ("ENTRADA") and the chain's output ("SAÍDA"),
+- **PRESET** (tap the legend): the guitar at the chain's input ("INPUT") and the chain's output ("OUTPUT"),
   before the preset level and MASTER.
 - Axes: 20 Hz .. 20 kHz on a log scale; −90 .. 0 dB of the converters' full scale (a full-scale sine reads 0 dB),
   lines every 20 dB and at 50, 100, 200, 500 Hz, 1, 2, 5, 10 kHz.
 - Touch: tap the plot = a cursor with the frequency and both levels ("113 Hz −21 / −16 dB"); tap it again = no
-  cursor; hold = freeze ("PAUSA"), hold again = run.
-- MENU turns the row as before (the title shows LINHA n/m); swipe the row up / down = next / previous row.
+  cursor; hold = freeze ("PAUSED"), hold again = run.
+- MENU turns the row as before (the title shows ROW n/m); swipe the row up / down = next / previous row.
 
 The analyser stays on for the edit screen until FFT is tapped again (it is not stored: off after a restart).
 
@@ -65,5 +65,5 @@ the canvas), no OCRAM; in the ITCM only the taps' few hundred bytes of code.
 - On the pedal (9883847): works. Known: with FFT on, faint clicks can be heard **in the headphones only**, about at
   the analyser's frame rate (seen with preset 38C, FFT on its AMP block). They are not in the audio: every block
   was processed in time (worst 1139 us with FFT on or off, no late DMA block, no SAI FIFO error), and the output is
-  bit-exact with FFT on or off in the emulator; they drop by ~95 % on PAUSA. Most likely interference of the
+  bit-exact with FFT on or off in the emulator; they drop by ~95 % on PAUSED. Most likely interference of the
   display's redraw (half the screen, 25 times a second: SDRAM and LCD activity) on the headphone amplifier.
