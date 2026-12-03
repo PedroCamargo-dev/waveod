@@ -2,6 +2,60 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.3.0
+
+Um modulador ADSR tocado por footswitches e MIDI, nivelamento do volume dos presets e o fwports no waveod Studio, um
+manual do usuário e um site.
+
+- Modulador ADSR: um quarto tipo de modulador (MOD 1-4) que fica em 0 até uma tecla o disparar, então sobe
+  (attack), desce até o sustain (decay), fica ali enquanto a tecla está segurada e volta a 0 (release). Tempos de 0
+  a 10 s, uma curva por etapa, sustain de 0-100 %, redisparo a partir de 0 ou de onde está. Modos: SEGURAR (um
+  footswitch segurado ou um MIDI CC a partir de 64 abre o gate), TRAVAR (uma pisada abre, a próxima fecha) e
+  DISPARO ÚNICO (uma pisada toca tudo, com uma duração no sustain). Um footswitch que dispara um ADSR não tem pisada
+  longa, então o gate abre no instante em que ele é pisado. Veja docs/modulators.md.
+- MODULADORES na pedaleira: os ajustes do ADSR, uma linha GATILHO para cada tecla que o toca e + GATILHO, que aprende
+  o próximo footswitch, chave da ponta ou MIDI CC; toque no desenho para tocar o ADSR. PARA ONDE tem um destino
+  Modulador (MOD 1-4) para qualquer footswitch, chave da ponta ou MIDI CC.
+- waveod Studio: o ADSR desenhado como a pedaleira o toca (arraste os pontos e as alças das curvas), os knobs dele,
+  uma lista "Disparado por" no modulador e o destino Modulador no editor de controles.
+- waveod Studio: **Nivelar volume** (Presets). Os presets escolhidos tocam o loop do Reamp um de cada vez enquanto o
+  Studio mede a loudness deles na saída da pedaleira (ITU-R BS.1770, LUFS, depois do volume do preset e antes do EQ
+  global e do MASTER). Ele então propõe o Volume que leva cada um a um alvo comum: por padrão a mediana, baixada para
+  que o preset mais baixo consiga alcançá-la, ou um valor em LUFS ou um preset de referência seu. Presets que
+  precisariam de mais de 100, e os silenciosos, são marcados em vez de forçados. Só as linhas marcadas são gravadas,
+  e Desfazer o último nivelamento devolve os volumes antigos. Veja docs/preset_level.md.
+- O painel do Reamp mostra a loudness do preset (LUFS de curto prazo) e o pico enquanto toca.
+- O waveod Studio traz o fwports (experimental): **Efeitos de outro firmware…** na aba Efeitos o abre, para
+  transformar os efeitos do seu próprio arquivo de atualização da GP-200 (V1.8.2) ou da Matribox II / QME-100
+  (V1.3.0) em módulos para a pedaleira, cada um conferido bit a bit com o original; não precisa de Python. Veja
+  docs/fwports.md.
+- A documentação nomeia cada tela, botão e mensagem pelo rótulo em inglês.
+- Um manual do usuário (docs/manual): como tocar e editar na pedaleira, tela por tela, em inglês simples, com uma
+  imagem de cada tela e uma tabela do que cada controle faz nela.
+- Um site em inglês e português (`site/`, gerado por `tools/site.py`, publicado no GitHub Pages por
+  `.github/workflows/pages.yml`): o que o waveod faz, os arquivos da última versão, como instalar e como voltar, e as
+  mudanças de cada versão. O histórico de versões ganhou esta tradução (`CHANGELOG.pt-BR.md`), e cada versão abre
+  com um resumo de uma linha.
+- Uma versão traz o arquivo de atualização, o waveod Studio para Windows e macOS e as somas de verificação: não há
+  mais `waveod-vX.Y.Z-stock.bin` (a aplicação sobre a biblioteca de efeitos original) nem `waveod-vX.Y.Z.elf`.
+- Corrigido: um preset com um bloco cujo módulo de efeito foi desinstalado (mostrado como AUSENTE) recusava toda
+  edição com "Sem memória para esse efeito", inclusive remover blocos, e avisava "Sem memória para toda a cadeia" a
+  cada carga. Um bloco ausente agora só deixa o sinal passar, e só um bloco que a própria edição não consegue
+  carregar desfaz essa edição; um bloco que já tinha falhado antes (um módulo que não carrega) não trava mais o
+  resto do preset.
+- Corrigido: segurar MENU não fazia o seu papel onde apertá-lo abre outra tela. Na CADEIA ele abria o bloco em vez de
+  removê-lo; numa linha `GLOBAL ·` das ligações de uma tecla ele copiava as ligações globais para o preset em vez de
+  bloqueá-las. Nessas telas (CADEIA, as ligações de uma tecla, MODULADORES, o DE ONDE de um parâmetro, PARA ONDE) o
+  MENU agora age ao ser solto, e segurá-lo faz o papel de segurar.
+- Corrigido: deslizar na vertical sobre o nome do preset na tela inicial (banco acima / abaixo) não fazia nada.
+- Corrigido: o footswitch que fecha o afinador também fazia o seu próprio papel ao ser solto (no modo PRESET ele
+  carregava o seu preset). Um footswitch pisado numa tela que usa os footswitches (afinador, looper, salvar, lista
+  de presets) não age mais ao ser solto ou segurado na tela de baixo.
+- Corrigido: no looper, C + D com o C um pouco antes também desfazia o último overdub. O C agora desfaz ao ser solto.
+- Corrigido: GLOBAL no teste de latência abria uma segunda tela GLOBAL em vez de voltar.
+- Corrigido: uma linha fina atravessando as barras MIDI e KNOBS de CONTROLES, a terceira linha do card EXP 1
+  cortada, CALCANHAR / PONTA cortados na calibração do pedal, e a forma de onda do loop apagado ficando no looper.
+
 ## v0.2.2
 
 Pacotes de presets, um looper com sincronia de tempo, meia velocidade e reverso, blocos favoritos, arrastar para
