@@ -22,10 +22,10 @@ def paste(p, index, clip):
     there, and a PUT on the active preset would reload the rig."""
     index = int(index)
     if not 0 <= index < PRESET_COUNT:
-        raise RuntimeError(tr('py.block_paste_empty'))
+        raise RuntimeError(tr('py.block_paste_empty', label=index))
     origin, data = p.get(index)
     if origin == PRESET_EMPTY:
-        raise RuntimeError(tr('py.block_paste_empty'))
+        raise RuntimeError(tr('py.block_paste_empty', label=WP.preset_label(index)))
     if int(p.rig()['index']) == index:
         raise RuntimeError(tr('py.block_paste_active'))
 
@@ -47,7 +47,7 @@ def paste(p, index, clip):
 
     free = next((s for s in range(WP.SLOTS) if s not in {x.slot for x in pr.slots()}), None)
     if free is None or (pr.main() or {}).get('count', 0) >= WP.SLOTS:
-        raise RuntimeError(tr('py.block_paste_full'))
+        raise RuntimeError(tr('py.block_paste_full', label=WP.preset_label(index)))
     _add(pr, free, menu, lib_index, id_, on, knobs)
     p.put(index, pr.encode())
     return dict(slot=free, replaced=False)

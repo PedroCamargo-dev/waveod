@@ -62,12 +62,12 @@ def same_model_preset():
     return pr
 
 
-def refused(f, index, c, key, what):
+def refused(f, index, c, key, what, **params):
     try:
         BP.paste(f, index, c)
         check(False, what)
     except RuntimeError as e:
-        check(str(e) == i18n.tr(key), '%s (%s)' % (what, e))
+        check(str(e) == i18n.tr(key, **params), '%s (%s)' % (what, e))
 
 
 def pasted(f, index, c, what):
@@ -101,11 +101,22 @@ def test_same_model():
     check(next(s for s in q2.slots() if s.slot == 5).on == 0, 'on copiado (desligado) preservado')
 
 
+def full_preset():
+    pr = WP.Preset()
+    pr.set_main(dict(volume=50, pan=0, bpm=120, fx_loop=0, exp_group=0, count=12,
+                     order=list(range(12))))
+    for s in range(12):
+        pr.set_slot(s, 1, 1 + s, s, 0x200 + s, [0.0] * WP.KNOBS)
+    return pr
+
+
 def test_guards():
     pr = same_model_preset()
-    refused(Fake(pr, origin=2, catalog=cat()), 7, clip(), 'py.block_paste_empty', 'lugar vazio recusado')
+    refused(Fake(pr, origin=2, catalog=cat()), 7, clip(), 'py.block_paste_empty', 'lugar vazio recusado',
+            label=WP.preset_label(7))
     for bad in (-1, 240):
-        refused(Fake(pr, catalog=cat()), bad, clip(), 'py.block_paste_empty', 'índice %d fora de 0..239' % bad)
+        refused(Fake(pr, catalog=cat()), bad, clip(), 'py.block_paste_empty', 'índice %d fora de 0..239' % bad,
+                label=bad)
     refused(Fake(pr, active=7, catalog=cat()), 7, clip(), 'py.block_paste_active', 'preset ativo recusado')
     refused(Fake(pr, catalog=cat(kind='routing')), 7, clip(), 'py.block_paste_routing', 'Split/Path B/Merge recusado')
     refused(Fake(pr, catalog=cat(kind='missing')), 7, clip(), 'py.block_paste_missing', 'bloco missing recusado')
@@ -120,12 +131,27 @@ def test_guards():
     refused(Fake(pr, catalog=cat()), 7, bad, 'py.block_clip_bad', 'clip com NaN recusado')
     refused(Fake(pr, catalog=cat()), 7, clip(on=2), 'py.block_clip_bad', 'on fora de 0/1 recusado')
 
-    full = WP.Preset()
-    full.set_main(dict(volume=50, pan=0, bpm=120, fx_loop=0, exp_group=0, count=12,
-                       order=list(range(12))))
-    for s in range(12):
-        full.set_slot(s, 1, 1 + s, s, 0x200 + s, [0.0] * WP.KNOBS)
-    refused(Fake(full, catalog=cat()), 7, clip(), 'py.block_paste_full', 'cadeia cheia recusada')
+    refused(Fake(full_preset(), catalog=cat()), 7, clip(), 'py.block_paste_full', 'cadeia cheia recusada',
+            label=WP.preset_label(7))
+
+
+def message(f, index, c):
+    try:
+        BP.paste(f, index, c)
+    except RuntimeError as e:
+        return str(e)
+    return ''
+
+
+def test_labels():
+    """the messages carry the preset label instead of the literal {label} placeholder"""
+    pr = same_model_preset()
+    msg = message(Fake(pr, origin=2, catalog=cat()), 0, clip())
+    check('01A' in msg and '{label}' not in msg, 'lugar vazio: rótulo 01A preenchido (%s)' % msg)
+    msg = message(Fake(pr, catalog=cat()), 240, clip())
+    check('240' in msg and '{label}' not in msg, 'índice fora de 0..239: o índice no rótulo (%s)' % msg)
+    msg = message(Fake(full_preset(), catalog=cat()), 6, clip())
+    check('02C' in msg and '{label}' not in msg, 'cadeia cheia: rótulo 02C preenchido (%s)' % msg)
 
 
 def append_preset():
@@ -353,6 +379,7 @@ def main():
     test_stale_id()
     test_same_model_keeps_destination_id()
     test_guards()
+    test_labels()
     test_append(0)
     test_append(1)
     test_append_off()
