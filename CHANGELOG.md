@@ -2,6 +2,30 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+On `main`, not in a release yet.
+
+- ADSR modulator: a fourth modulator type (MOD 1-4) that rests at 0 until a key triggers it, then rises (attack),
+  falls to the sustain (decay), stays there while the key is held and goes back to 0 (release). Times 0 to 10 s, a
+  curve per stage, sustain 0-100 %, retrigger from 0 or from where it is. Modes: HOLD (a footswitch held down or a
+  MIDI CC from 64 up opens the gate), LATCH (one press opens it, the next closes it) and ONE SHOT (a press plays
+  it through, with a hold time at the sustain). A footswitch that triggers an ADSR has no long press, so the
+  gate opens the moment it is stepped on. See docs/modulators.md.
+- MODULATORS on the pedal: the ADSR's settings, a TRIGGER row for each key that plays it, and + TRIGGER, which
+  learns the next footswitch, toe switch or MIDI CC; tap the drawing to play the ADSR. WHERE TO has a Modulator
+  destination (MOD 1-4) for any footswitch, toe switch or MIDI CC.
+- waveod Studio: the ADSR drawn as the pedal plays it (drag its points and curve handles), its knobs, a
+  "Triggered by" list on the modulator, and the Modulator destination in the controls editor.
+- waveod Studio: **Level volumes** (Presets). The presets picked play the Reamp loop one at a time while the
+  Studio measures their loudness at the pedal's output (ITU-R BS.1770, LUFS, after the preset volume and before
+  the global EQ and MASTER). It then proposes the VOLUME that brings each one to a common target: by default the
+  median, lowered so the quietest preset can reach it, or a LUFS value or a reference preset of your own. Presets
+  that would need more than 100, and silent ones, are flagged rather than forced. Only the ticked rows are written,
+  and Undo the last levelling puts the old volumes back. See docs/preset_level.md.
+- The Reamp panel shows the preset's loudness (short-term LUFS) and peak while it plays.
+- The docs name every screen, button and message by its English label.
+
 ## v0.2.2
 
 - waveod Studio: **preset packs** (`.wvpack`). Export saves a preset together with the NAM / Clone captures,

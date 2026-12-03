@@ -302,7 +302,7 @@ Auto Wah); and all 5 EQs (EQ: Guitar EQ 1, 2, Bass EQ 1, 2, Calif EQ). See
 
 Four per preset (LFO, envelope, step sequencer, ADSR) move any parameter, as keys of the control table (CONTROLS,
 second page, a screen with a live drawing of each, or waveod Studio). The ADSR rests at 0 until a key triggers
-it: a footswitch held down or a MIDI CC opens its gate, a press plays it as a shot, in HOLD, LATCH or SHOT mode,
+it: a footswitch held down or a MIDI CC opens its gate, a press plays it once, in HOLD, LATCH or ONE SHOT mode,
 with a curve per stage. See [docs/modulators.md](docs/modulators.md).
 
 ## Preset volume levelling
