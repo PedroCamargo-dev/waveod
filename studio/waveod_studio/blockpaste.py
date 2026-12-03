@@ -48,7 +48,7 @@ def paste(p, index, clip):
     free = next((s for s in range(WP.SLOTS) if s not in {x.slot for x in pr.slots()}), None)
     if free is None or (pr.main() or {}).get('count', 0) >= WP.SLOTS:
         raise RuntimeError(tr('py.block_paste_full', label=WP.preset_label(index)))
-    _add(pr, free, menu, lib_index, id_, on, knobs)
+    _add(pr, free, menu, item.get('index', lib_index), item.get('id', id_), on, knobs)
     p.put(index, pr.encode())
     return dict(slot=free, replaced=False)
 

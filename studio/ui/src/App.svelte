@@ -45,6 +45,8 @@
     // a dialog sheet (MicEditor, FirmwareSheet, PackImport, ReampPanel, ...) keeps the focus on its own div,
     // so none of the guards above see it: the grid's shortcuts belong to the screen underneath, not to it
     if (t.closest?.('[role="dialog"], [role="alertdialog"]')) return;
+    // a modal that did not take the focus (the preset bar's discard confirm) still owns the keys
+    if (document.querySelector('[aria-modal="true"]')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (studio.rig?.dirty) void studio.save();

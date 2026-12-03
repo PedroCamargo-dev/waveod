@@ -68,6 +68,7 @@ def refused(f, index, c, key, what, **params):
         check(False, what)
     except RuntimeError as e:
         check(str(e) == i18n.tr(key, **params), '%s (%s)' % (what, e))
+        check(f.puts == [], '%s: nada escrito' % what)
 
 
 def pasted(f, index, c, what):
@@ -243,6 +244,19 @@ def test_append_off():
     check(all(not x['on'].get(3) for x in sc['scenes']), 'acrescentar com on=0: o bloco desligado nas 4 cenas')
 
 
+def test_append_missing_id():
+    """clip id 0 resolved by library index: the appended SLOT carries the catalog item's real id, not 0"""
+    pr = append_preset()
+    f = Fake(pr, catalog=[dict(index=5, id=0x1234, kind='library', name='Cloud', type='reverb')])
+    got, data = pasted(f, 9, clip(index=5, id_=0), 'clip sem id, modelo novo')
+    if data is None:
+        return
+    s = next(x for x in WP.Preset.decode(data).slots() if x.slot == 3)
+    check(got == dict(slot=3, replaced=False) and (s.menu, s.index, s.id) == (8, 5, 0x1234) and
+          s.on == 1 and s.knobs == clip()['knobs'],
+          'clip sem id: o SLOT novo usa o index/id do catálogo, não 0')
+
+
 def test_empty_chain():
     pr = WP.Preset()
     pr.set_main(dict(volume=50, pan=0, bpm=120, fx_loop=0, exp_group=0, count=0, order=[-1] * WP.SLOTS))
@@ -383,6 +397,7 @@ def main():
     test_append(0)
     test_append(1)
     test_append_off()
+    test_append_missing_id()
     test_empty_chain()
     test_short_scenes()
     test_legacy()
