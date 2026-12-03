@@ -533,7 +533,8 @@ def check_block_paste(p):
     check(r.get('replaced') is True and r.get('slot') == src.slot,
           'paste into stored 101: the same model replaced in slot %s' % r.get('slot'))
     check(p.info()['active'] == active, 'paste into a stored preset: the active preset %d did not change' % active)
-    check(p.get(100)[1] == before_src, 'the source (100) kept its bytes')
+    check(p.get(0)[1] == data, 'the real source (0) kept its bytes')
+    check(p.get(100)[1] == before_src, 'the source copy (100) kept its bytes')
     after_links = p.describe(101)[0].encode()
     check(after_links == links_before, 'the destination links kept: %d links%s' % (
         len(table.links), '' if table.links else ' (the table is empty)'))
@@ -545,6 +546,8 @@ def check_block_paste(p):
           and [s.slot for s in after.chain()] == [s.slot for s in was.chain()]
           and len(after.slots()) == len(was.slots()),
           'a second paste: no duplicate, %d blocks' % len(after.chain()))
+    check(p.describe(101)[0].encode() == links_before, 'the destination links kept after the second paste: %d links%s'
+          % (len(table.links), '' if table.links else ' (the table is empty)'))
 
     p.load(101)
     rig = p.rig()
