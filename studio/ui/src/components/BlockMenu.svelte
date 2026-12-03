@@ -54,6 +54,9 @@
       e.stopPropagation();
       onclose();
     } else if (e.key === 'Tab') {
+      // Tab closes the menu; stop the browser from sending the focus to the next control of the page so
+      // Grid.svelte can put it back on the block the menu belongs to
+      e.preventDefault();
       onclose();
     } else if (menu && moveFocus(menu, e)) {
       e.stopPropagation();
