@@ -309,6 +309,7 @@
   "studio.py.level_lost": "Die USB-Aufnahme des Pedals ist stehen geblieben.",
   "studio.py.level_stalled": "Während der Messung kam kein Klang vom Pedal zurück.",
   "studio.py.level_modified": "Das aktive Preset hat ungespeicherte Änderungen: zuerst speichern oder verwerfen (die Messung lädt andere Presets).",
+  "studio.py.level_unsaved_active": "Das aktive Preset hat ungespeicherte Änderungen, und das Schreiben seiner Lautstärke lädt es neu: zuerst speichern oder verwerfen.",
   "studio.py.level_no_sound": "Öffne zuerst einen Klang im Reamp.",
   "studio.py.level_no_undo": "Es gibt keine Angleichung zum Rückgängigmachen.",
   "studio.py.level_emu": "Das emulierte Pedal hat kein USB-Audio: die Angleichung braucht das echte Pedal.",

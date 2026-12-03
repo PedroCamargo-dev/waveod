@@ -92,7 +92,8 @@ class KMeter:
         (self._s, self._sa), (self._h, self._ha) = kweight(fs)
         self._z = [[0.0] * 4, [0.0] * 4]
         self._acc, self._n = 0.0, 0
-        self.subs = []
+        self.subs = []                  # the 100 ms powers (the capture trims old ones outside its windows)
+        self.total = 0                  # 100 ms powers made so far, never trimmed: windows and waits count with it
         self.peak = 0.0
 
     def _filter(self, x, z):
@@ -127,6 +128,7 @@ class KMeter:
             i += k
             if self._n == SUB:
                 self.subs.append(self._acc / SUB)
+                self.total += 1
                 self._acc, self._n = 0.0, 0
 
 
@@ -142,7 +144,7 @@ class Capture:
         self._stream = None
         self._thread = None
         self._meter = KMeter()
-        self._mark = None               # len(subs) when a measurement window began
+        self._mark = None               # meter.total when a measurement window began
         self._wpeak = 0.0
         self._error = ''
 
@@ -211,20 +213,21 @@ class Capture:
     def begin(self):
         """a measurement window starts with the next 100 ms"""
         with self._lock:
-            self._mark = len(self._meter.subs)
+            self._mark = self._meter.total
             self._wpeak = 0.0
 
     def end(self):
         """the window's (integrated LUFS or None, sample peak in dBFS or None)"""
         with self._lock:
-            subs = self._meter.subs[self._mark:] if self._mark is not None else []
+            n = self._meter.total - self._mark if self._mark is not None else 0
+            subs = self._meter.subs[-n:] if n else []        # nothing is trimmed while a window is open
             peak, self._mark = self._wpeak, None
         return integrated(subs), (20 * math.log10(peak) if peak > 0 else None)
 
     def counted(self):
         """100 ms steps in the window so far"""
         with self._lock:
-            return len(self._meter.subs) - self._mark if self._mark is not None else 0
+            return self._meter.total - self._mark if self._mark is not None else 0
 
     def momentary(self):
         with self._lock:
@@ -232,15 +235,16 @@ class Capture:
             return lufs(sum(subs[-MOMENTARY:]) / MOMENTARY) if len(subs) >= MOMENTARY else 0.0
 
     def wait_quiet(self, level=QUIET, timeout=QUIET_TIMEOUT, sleep=time.sleep):
-        """until the momentary loudness falls under level (two fresh 400 ms readings), or timeout; True when quiet"""
+        """until the momentary loudness, over 100 ms steps that all came after the call, falls under level, or
+        timeout; True when quiet"""
         with self._lock:
-            start = len(self._meter.subs)
+            start = self._meter.total
         waited = 0.0
         while waited < timeout:
             sleep(0.1)
             waited += 0.1
             with self._lock:
-                fresh = len(self._meter.subs) - start
+                fresh = self._meter.total - start
             m = self.momentary()
             if fresh >= MOMENTARY + 1 and (m is None or m < level):
                 return True
@@ -362,11 +366,17 @@ def measure(pedal, player, cap, indices, progress=None, cancel=None, sleep=time.
     return dict(rows=rows, loop=plan['loop'], window=plan['window'], cancelled=cancelled)
 
 
+def _guard(pedal, indexes, discard):
+    """writing the active preset reloads it: refused while it has unsaved edits, unless the user let them go"""
+    info = pedal.info()
+    if info.get('modified') and info.get('active') in indexes and not discard:
+        raise LevelError(tr('py.level_unsaved_active'))
+
+
 def apply(pedal, changes, undo_path, discard=False):
     """changes [dict(index, volume)] written into the stored presets (the active one is reloaded: discard = the
     user let its unsaved edits go); the old volumes go to undo_path first. The number written"""
-    if pedal.info().get('modified') and not discard:
-        raise LevelError(tr('py.level_modified'))
+    _guard(pedal, [int(c['index']) for c in changes], discard)
     todo = []
     for c in changes:
         idx, vol = int(c['index']), max(0, min(VOL_MAX, int(c['volume'])))
@@ -398,13 +408,12 @@ def undo_info(undo_path):
 def undo(pedal, undo_path, discard=False):
     """the old volumes back, where the preset still has the volume the levelling gave it (one changed since is
     left alone): dict(restored, skipped)"""
-    if pedal.info().get('modified') and not discard:
-        raise LevelError(tr('py.level_modified'))
     try:
         with open(undo_path, encoding='utf-8') as f:
             entries = json.load(f)['entries']
     except (OSError, ValueError, KeyError):
         raise LevelError(tr('py.level_no_undo')) from None
+    _guard(pedal, [int(e['index']) for e in entries], discard)
     restored = skipped = 0
     for e in entries:
         pr = WP.Preset.decode(pedal.get(int(e['index']))[1])
