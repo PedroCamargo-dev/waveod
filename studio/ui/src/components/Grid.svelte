@@ -154,6 +154,16 @@
     blockMenu = { x: e.clientX, y: e.clientY };
     void studio.select({ kind: 'block', slot: b.slot });
   }
+  function closeBlockMenu() {
+    blockMenu = null;
+    // the menu unmounts and the browser drops the focus on <body>; hand it back to the block it was opened
+    // on, unless the user has already reached another control (another block, the panel, an action)
+    requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (at && at !== document.body) return;
+      document.querySelector<HTMLButtonElement>('.spot .block.selected')?.focus();
+    });
+  }
 
   function dragBlock(e: DragEvent, b: Block) {
     e.dataTransfer?.setData('application/x-waveod-slot', String(b.slot));
@@ -290,7 +300,7 @@
 </div>
 
 {#if blockMenu}
-  <BlockMenu x={blockMenu.x} y={blockMenu.y} onclose={() => (blockMenu = null)} />
+  <BlockMenu x={blockMenu.x} y={blockMenu.y} onclose={closeBlockMenu} />
 {/if}
 
 <style>

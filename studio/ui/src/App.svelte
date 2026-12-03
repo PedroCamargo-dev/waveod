@@ -42,6 +42,9 @@
     const t = e.target as HTMLElement;
     if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || !studio.online) return;
     if (ctl.showsOn(studio.screen)) return;                  // the controls editor has its own keys
+    // a dialog sheet (MicEditor, FirmwareSheet, PackImport, ReampPanel, ...) keeps the focus on its own div,
+    // so none of the guards above see it: the grid's shortcuts belong to the screen underneath, not to it
+    if (t.closest?.('[role="dialog"], [role="alertdialog"]')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (studio.rig?.dirty) void studio.save();
