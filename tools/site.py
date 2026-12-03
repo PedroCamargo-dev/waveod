@@ -7,7 +7,11 @@
 One static copy per language (site/i18n/<lang>.json): English at /, Brazilian Portuguese at /pt-br/. The look is
 waveod Studio's (studio/DESIGN.md); the effect menus' colours and line icons are read from the Studio's
 studio/ui/src/lib/menus.ts, so the site never drifts from the app. The versions come from the changelogs (the
-"Unreleased" section is left out) and their dates from the git tags. Standard library only.
+"Unreleased" section is left out) and their dates from the git tags. A version shows only once its GitHub release
+is published with its update file (the releases are read from GitHub's API, GITHUB_TOKEN if set), and the download
+page lists only the files its release has: a tag pushed before Release firmware has attached them never leads to
+dead links. On GitHub Actions a failure to read the releases stops the build; elsewhere (a local preview offline)
+every tagged version is taken as released. Standard library only.
 
 Checks that stop the build: a released version missing from a translated changelog, a link inside the site that
 leads nowhere, and (when the repository's local guard .git/hooks/deny_scan.py exists) a word it keeps out.
@@ -18,10 +22,12 @@ import html
 import http.server
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -81,6 +87,23 @@ def tag_date(version):
     """the date of the tagged commit (YYYY-MM-DD), or None"""
     r = subprocess.run(["git", "log", "-1", "--format=%cs", version], cwd=ROOT, capture_output=True, text=True)
     return r.stdout.strip() or None
+
+
+def released_assets():
+    """{tag: {asset name, ...}} of the published releases (not drafts), or None when GitHub cannot be read"""
+    slug = REPO.split("github.com/")[1]
+    req = urllib.request.Request(f"https://api.github.com/repos/{slug}/releases?per_page=100",
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "waveod-site"})
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            releases = json.load(r)
+    except (OSError, ValueError) as e:
+        print(f"the releases could not be read: {e}", file=sys.stderr)
+        return None
+    return {x["tag_name"]: {a["name"] for a in x.get("assets", [])} for x in releases if not x.get("draft")}
 
 
 def fmt_date(iso, lang):
@@ -443,9 +466,12 @@ def page_download(ctx):
     t, d = ctx.t, ctx.t["download"]
     v = ctx.data["latest"]
     date = fmt_date(ctx.data["dates"].get(v), ctx.lang)
+    have = (ctx.data["assets"] or {}).get(v)       # None: not read, every file listed
     files = []
     for f in d["files"]:
         name = fill(f["name"], version=v)
+        if have is not None and name not in have:
+            continue
         cls = ' class="main"' if f.get("main") else ""
         files.append(f'<li{cls}><a href="{dl_url(name, v)}">{icon(ctx, "download", 18)}<span class="mono">{html.escape(name)}</span></a>'
                      f'<span class="what">{inline(fill(f["what"], version=v))}</span></li>')
@@ -551,6 +577,16 @@ def build(out):
     if untagged:
         print(f"not tagged yet, left out: {', '.join(untagged)}")
     versions[LANGS[0]] = [x for x in versions[LANGS[0]] if dates[x[0]]]
+    assets = released_assets()
+    if assets is None:
+        if os.environ.get("GITHUB_ACTIONS"):
+            sys.exit("the releases could not be read: the website is not built without them")
+        print("every tagged version taken as released (a local preview)")
+    else:
+        waiting = [v for v, _, _ in versions[LANGS[0]] if f"waveod-{v}.bin" not in assets.get(v, ())]
+        if waiting:
+            print(f"no published release with its update file yet, left out: {', '.join(waiting)}")
+        versions[LANGS[0]] = [x for x in versions[LANGS[0]] if x[0] not in waiting]
     names = [v for v, _, _ in versions[LANGS[0]]]
     for l in LANGS[1:]:
         missing = [v for v in names if v not in [x for x, _, _ in versions[l]]]
@@ -559,7 +595,7 @@ def build(out):
         order = {v: i for i, v in enumerate(names)}
         versions[l] = sorted([x for x in versions[l] if x[0] in order], key=lambda x: order[x[0]])
     data = {"langs": langs, "menus": table, "icons": icons, "versions": versions, "latest": names[0],
-            "dates": dates}
+            "dates": dates, "assets": assets}
 
     if out.exists():
         shutil.rmtree(out)
