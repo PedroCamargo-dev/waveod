@@ -358,6 +358,12 @@ export type MsgKey =
   | 'py.cli_pack_dry'
   | 'py.cli_pack_install'
   | 'py.cli_pack_done'
+  | 'py.block_paste_active'
+  | 'py.block_paste_empty'
+  | 'py.block_paste_full'
+  | 'py.block_paste_missing'
+  | 'py.block_paste_routing'
+  | 'py.block_clip_bad'
   | 'common.cancel'
   | 'common.writing'
   | 'common.remove'
@@ -1110,6 +1116,29 @@ export type MsgKey =
   | 'pack.writes_other'
   | 'pack.import_to'
   | 'pack.module_skip'
+  | 'grid.copy_block'
+  | 'grid.copy_block_title'
+  | 'grid.paste_block'
+  | 'grid.paste_block_title'
+  | 'params.copy_block'
+  | 'params.copy_block_title'
+  | 'preset.duplicate'
+  | 'preset.duplicate_title'
+  | 'preset.paste_block'
+  | 'preset.paste_block_title'
+  | 'preset.paste_will_replace'
+  | 'preset.paste_will_add'
+  | 'preset.paste_on_live'
+  | 'store.block_copied'
+  | 'store.block_pasted'
+  | 'store.block_pasted_replaced'
+  | 'store.block_pasted_live'
+  | 'store.block_paste_full'
+  | 'store.block_paste_empty'
+  | 'store.block_paste_missing'
+  | 'store.block_copy_routing'
+  | 'store.duplicated'
+  | 'store.duplicate_full'
   | 'tab.grid'
   | 'tab.presets'
   | 'tab.effects'
@@ -1778,6 +1807,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "only show where everything would go",
     "py.cli_pack_install": "install the pack's effect modules (native code)",
     "py.cli_pack_done": "Pack imported into {label}.",
+    "py.block_paste_active": "This is the active preset: paste uses the live edit and you save afterwards.",
+    "py.block_paste_empty": "Slot {label} is empty.",
+    "py.block_paste_full": "The chain of {label} already has 12 blocks.",
+    "py.block_paste_missing": "The copied effect is not in this pedal's library.",
+    "py.block_paste_routing": "Split, Path B and Merge are not effects: they cannot be copied.",
+    "py.block_clip_bad": "The copied block is incomplete or invalid.",
     "common.cancel": "Cancel",
     "common.writing": "Writing…",
     "common.remove": "Remove",
@@ -2530,6 +2565,29 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "{n} more things are written to the pedal.",
     "pack.import_to": "Import into {label}",
     "pack.module_skip": "Not installed: the block shows as missing",
+    "grid.copy_block": "Copy block",
+    "grid.copy_block_title": "Copy this block's effect and settings",
+    "grid.paste_block": "Paste block",
+    "grid.paste_block_title": "Paste “{name}” here in the chain",
+    "params.copy_block": "Copy",
+    "params.copy_block_title": "Copy the block with its current settings",
+    "preset.duplicate": "Duplicate",
+    "preset.duplicate_title": "Copy this preset into the first empty slot",
+    "preset.paste_block": "Paste block",
+    "preset.paste_block_title": "Paste “{name}” into {label}",
+    "preset.paste_will_replace": "Will replace “{block}”",
+    "preset.paste_will_add": "Will go to the end of the chain",
+    "preset.paste_on_live": "On the active preset: it becomes an edit; save to keep it",
+    "store.block_copied": "Block “{name}” copied from {label}",
+    "store.block_pasted": "Block “{name}” pasted into {label}",
+    "store.block_pasted_replaced": "“{name}” settings pasted over “{block}” in {label}",
+    "store.block_pasted_live": "Block “{name}” pasted into {label}; save to keep it",
+    "store.block_paste_full": "The chain of {label} already has 12 blocks",
+    "store.block_paste_empty": "{label} is empty: nothing to paste into",
+    "store.block_paste_missing": "“{name}” is not in this pedal's effect library",
+    "store.block_copy_routing": "Split, Path B and Merge are not effects: they cannot be copied",
+    "store.duplicated": "Preset duplicated into {label}",
+    "store.duplicate_full": "There is no empty slot to duplicate into",
     "tab.grid": "Grid",
     "tab.presets": "Presets",
     "tab.effects": "Effects",
@@ -3197,6 +3255,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "só mostrar para onde tudo iria",
     "py.cli_pack_install": "instalar os módulos de efeito do pacote (código nativo)",
     "py.cli_pack_done": "Pacote importado em {label}.",
+    "py.block_paste_active": "Este é o preset ativo: a colagem usa a edição viva e você salva depois.",
+    "py.block_paste_empty": "O lugar {label} está vazio.",
+    "py.block_paste_full": "A cadeia de {label} já tem 12 blocos.",
+    "py.block_paste_missing": "O efeito copiado não está na biblioteca deste pedal.",
+    "py.block_paste_routing": "Divisão, Caminho B e Junção não são efeitos: não podem ser copiados.",
+    "py.block_clip_bad": "O bloco copiado está incompleto ou inválido.",
     "common.cancel": "Cancelar",
     "common.writing": "Gravando…",
     "common.remove": "Remover",
@@ -3949,6 +4013,29 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "Mais {n} itens são gravados no pedal.",
     "pack.import_to": "Importar em {label}",
     "pack.module_skip": "Não instalado: o bloco fica ausente",
+    "grid.copy_block": "Copiar bloco",
+    "grid.copy_block_title": "Copiar o efeito e os ajustes deste bloco",
+    "grid.paste_block": "Colar bloco",
+    "grid.paste_block_title": "Colar “{name}” aqui na cadeia",
+    "params.copy_block": "Copiar",
+    "params.copy_block_title": "Copiar o bloco com os ajustes atuais",
+    "preset.duplicate": "Duplicar",
+    "preset.duplicate_title": "Copiar este preset para o primeiro lugar vazio",
+    "preset.paste_block": "Colar bloco",
+    "preset.paste_block_title": "Colar “{name}” em {label}",
+    "preset.paste_will_replace": "Vai substituir “{block}”",
+    "preset.paste_will_add": "Vai para o fim da cadeia",
+    "preset.paste_on_live": "No preset ativo: vira uma edição; salve para gravar",
+    "store.block_copied": "Bloco “{name}” copiado de {label}",
+    "store.block_pasted": "Bloco “{name}” colado em {label}",
+    "store.block_pasted_replaced": "Ajustes de “{name}” colados por cima de “{block}” em {label}",
+    "store.block_pasted_live": "Bloco “{name}” colado em {label}; salve para gravar",
+    "store.block_paste_full": "A cadeia de {label} já tem 12 blocos",
+    "store.block_paste_empty": "{label} está vazio: não há onde colar",
+    "store.block_paste_missing": "“{name}” não está na biblioteca de efeitos deste pedal",
+    "store.block_copy_routing": "Divisão, Caminho B e Junção não são efeitos: não podem ser copiados",
+    "store.duplicated": "Preset duplicado em {label}",
+    "store.duplicate_full": "Não há lugar vazio para duplicar",
     "tab.grid": "Grade",
     "tab.presets": "Presets",
     "tab.effects": "Efeitos",
@@ -4616,6 +4703,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "solo mostrar adónde iría todo",
     "py.cli_pack_install": "instalar los módulos de efecto del paquete (código nativo)",
     "py.cli_pack_done": "Paquete importado en {label}.",
+    "py.block_paste_active": "Este es el preset activo: el pegado usa la edición en vivo y tú guardas después.",
+    "py.block_paste_empty": "El lugar {label} está vacío.",
+    "py.block_paste_full": "La cadena de {label} ya tiene 12 bloques.",
+    "py.block_paste_missing": "El efecto copiado no está en la biblioteca de este pedal.",
+    "py.block_paste_routing": "División, Vía B y Unión no son efectos: no se pueden copiar.",
+    "py.block_clip_bad": "El bloque copiado está incompleto o no es válido.",
     "common.cancel": "Cancelar",
     "common.writing": "Escribiendo…",
     "common.remove": "Quitar",
@@ -5368,6 +5461,29 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "Se escriben {n} elementos más en el pedal.",
     "pack.import_to": "Importar en {label}",
     "pack.module_skip": "No instalado: el bloque queda ausente",
+    "grid.copy_block": "Copiar bloque",
+    "grid.copy_block_title": "Copiar el efecto y los ajustes de este bloque",
+    "grid.paste_block": "Pegar bloque",
+    "grid.paste_block_title": "Pegar “{name}” aquí en la cadena",
+    "params.copy_block": "Copiar",
+    "params.copy_block_title": "Copiar el bloque con sus ajustes actuales",
+    "preset.duplicate": "Duplicar",
+    "preset.duplicate_title": "Copiar este preset al primer lugar vacío",
+    "preset.paste_block": "Pegar bloque",
+    "preset.paste_block_title": "Pegar “{name}” en {label}",
+    "preset.paste_will_replace": "Reemplazará “{block}”",
+    "preset.paste_will_add": "Irá al final de la cadena",
+    "preset.paste_on_live": "En el preset activo: se convierte en una edición; guarda para conservarlo",
+    "store.block_copied": "Bloque “{name}” copiado de {label}",
+    "store.block_pasted": "Bloque “{name}” pegado en {label}",
+    "store.block_pasted_replaced": "Ajustes de “{name}” pegados sobre “{block}” en {label}",
+    "store.block_pasted_live": "Bloque “{name}” pegado en {label}; guarda para conservarlo",
+    "store.block_paste_full": "La cadena de {label} ya tiene 12 bloques",
+    "store.block_paste_empty": "{label} está vacío: no hay dónde pegar",
+    "store.block_paste_missing": "“{name}” no está en la biblioteca de efectos de este pedal",
+    "store.block_copy_routing": "División, Vía B y Unión no son efectos: no se pueden copiar",
+    "store.duplicated": "Preset duplicado en {label}",
+    "store.duplicate_full": "No hay ningún lugar vacío donde duplicar",
     "tab.grid": "Cuadrícula",
     "tab.presets": "Presets",
     "tab.effects": "Efectos",
@@ -6035,6 +6151,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "nur zeigen, wohin alles käme",
     "py.cli_pack_install": "die Effektmodule des Pakets installieren (nativer Code)",
     "py.cli_pack_done": "Paket in {label} importiert.",
+    "py.block_paste_active": "Dies ist das aktive Preset: Einfügen nutzt die Live-Bearbeitung, und Sie speichern danach.",
+    "py.block_paste_empty": "Platz {label} ist leer.",
+    "py.block_paste_full": "Die Kette von {label} hat schon 12 Blöcke.",
+    "py.block_paste_missing": "Der kopierte Effekt ist nicht in der Bibliothek dieses Pedals.",
+    "py.block_paste_routing": "Split, Pfad B und Merge sind keine Effekte: sie lassen sich nicht kopieren.",
+    "py.block_clip_bad": "Der kopierte Block ist unvollständig oder ungültig.",
     "common.cancel": "Abbrechen",
     "common.writing": "Wird geschrieben…",
     "common.remove": "Entfernen",
@@ -6787,6 +6909,29 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "{n} weitere Elemente werden ins Pedal geschrieben.",
     "pack.import_to": "In {label} importieren",
     "pack.module_skip": "Nicht installiert: der Block fehlt",
+    "grid.copy_block": "Block kopieren",
+    "grid.copy_block_title": "Effekt und Einstellungen dieses Blocks kopieren",
+    "grid.paste_block": "Block einfügen",
+    "grid.paste_block_title": "„{name}“ hier in die Kette einfügen",
+    "params.copy_block": "Kopieren",
+    "params.copy_block_title": "Den Block mit seinen aktuellen Einstellungen kopieren",
+    "preset.duplicate": "Duplizieren",
+    "preset.duplicate_title": "Dieses Preset in den ersten freien Platz kopieren",
+    "preset.paste_block": "Block einfügen",
+    "preset.paste_block_title": "„{name}“ in {label} einfügen",
+    "preset.paste_will_replace": "Ersetzt „{block}“",
+    "preset.paste_will_add": "Kommt ans Ende der Kette",
+    "preset.paste_on_live": "Im aktiven Preset wird daraus eine Bearbeitung; zum Beibehalten speichern",
+    "store.block_copied": "Block „{name}“ aus {label} kopiert",
+    "store.block_pasted": "Block „{name}“ in {label} eingefügt",
+    "store.block_pasted_replaced": "Einstellungen von „{name}“ über „{block}“ in {label} eingefügt",
+    "store.block_pasted_live": "Block „{name}“ in {label} eingefügt; zum Beibehalten speichern",
+    "store.block_paste_full": "Die Kette von {label} hat schon 12 Blöcke",
+    "store.block_paste_empty": "{label} ist leer: kein Platz zum Einfügen",
+    "store.block_paste_missing": "„{name}“ ist nicht in der Effektbibliothek dieses Pedals",
+    "store.block_copy_routing": "Split, Pfad B und Merge sind keine Effekte: sie lassen sich nicht kopieren",
+    "store.duplicated": "Preset nach {label} dupliziert",
+    "store.duplicate_full": "Es gibt keinen freien Platz zum Duplizieren",
     "tab.grid": "Raster",
     "tab.presets": "Presets",
     "tab.effects": "Effekte",
@@ -7454,6 +7599,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "mostra solo dove andrebbe tutto",
     "py.cli_pack_install": "installa i moduli effetto del pacchetto (codice nativo)",
     "py.cli_pack_done": "Pacchetto importato in {label}.",
+    "py.block_paste_active": "Questo è il preset attivo: l'incollaggio usa la modifica dal vivo e poi si salva.",
+    "py.block_paste_empty": "La posizione {label} è vuota.",
+    "py.block_paste_full": "La catena di {label} ha già 12 blocchi.",
+    "py.block_paste_missing": "L'effetto copiato non è nella libreria di questo pedale.",
+    "py.block_paste_routing": "Split, Ramo B e Merge non sono effetti: non si possono copiare.",
+    "py.block_clip_bad": "Il blocco copiato è incompleto o non valido.",
     "common.cancel": "Annulla",
     "common.writing": "Scrittura…",
     "common.remove": "Rimuovi",
@@ -8206,6 +8357,29 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "Vengono scritti sul pedale altri {n} elementi.",
     "pack.import_to": "Importa in {label}",
     "pack.module_skip": "Non installato: il blocco risulta mancante",
+    "grid.copy_block": "Copia blocco",
+    "grid.copy_block_title": "Copia l'effetto e le impostazioni di questo blocco",
+    "grid.paste_block": "Incolla blocco",
+    "grid.paste_block_title": "Incolla “{name}” qui nella catena",
+    "params.copy_block": "Copia",
+    "params.copy_block_title": "Copia il blocco con le impostazioni attuali",
+    "preset.duplicate": "Duplica",
+    "preset.duplicate_title": "Copia questo preset nella prima posizione vuota",
+    "preset.paste_block": "Incolla blocco",
+    "preset.paste_block_title": "Incolla “{name}” in {label}",
+    "preset.paste_will_replace": "Sostituirà “{block}”",
+    "preset.paste_will_add": "Andrà in fondo alla catena",
+    "preset.paste_on_live": "Sul preset attivo: diventa una modifica; salva per mantenerla",
+    "store.block_copied": "Blocco “{name}” copiato da {label}",
+    "store.block_pasted": "Blocco “{name}” incollato in {label}",
+    "store.block_pasted_replaced": "Impostazioni di “{name}” incollate sopra “{block}” in {label}",
+    "store.block_pasted_live": "Blocco “{name}” incollato in {label}; salva per mantenerlo",
+    "store.block_paste_full": "La catena di {label} ha già 12 blocchi",
+    "store.block_paste_empty": "{label} è vuoto: non c'è dove incollare",
+    "store.block_paste_missing": "“{name}” non è nella libreria effetti di questo pedale",
+    "store.block_copy_routing": "Split, Ramo B e Merge non sono effetti: non si possono copiare",
+    "store.duplicated": "Preset duplicato in {label}",
+    "store.duplicate_full": "Non c'è una posizione vuota in cui duplicare",
     "tab.grid": "Griglia",
     "tab.presets": "Preset",
     "tab.effects": "Effetti",

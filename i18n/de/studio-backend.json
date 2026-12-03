@@ -323,5 +323,11 @@
   "studio.py.cli_pack_import": "eine .wvpack in einen Presetplatz: Captures und IRs wo sie passen, dann das Preset",
   "studio.py.cli_pack_dry": "nur zeigen, wohin alles käme",
   "studio.py.cli_pack_install": "die Effektmodule des Pakets installieren (nativer Code)",
-  "studio.py.cli_pack_done": "Paket in {label} importiert."
+  "studio.py.cli_pack_done": "Paket in {label} importiert.",
+  "studio.py.block_paste_active": "Dies ist das aktive Preset: Einfügen nutzt die Live-Bearbeitung, und Sie speichern danach.",
+  "studio.py.block_paste_empty": "Platz {label} ist leer.",
+  "studio.py.block_paste_full": "Die Kette von {label} hat schon 12 Blöcke.",
+  "studio.py.block_paste_missing": "Der kopierte Effekt ist nicht in der Bibliothek dieses Pedals.",
+  "studio.py.block_paste_routing": "Split, Pfad B und Merge sind keine Effekte: sie lassen sich nicht kopieren.",
+  "studio.py.block_clip_bad": "Der kopierte Block ist unvollständig oder ungültig."
 }

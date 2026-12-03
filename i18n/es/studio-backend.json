@@ -323,5 +323,11 @@
   "studio.py.cli_pack_import": "un .wvpack en un lugar de preset: las capturas e IR donde quepan, luego el preset",
   "studio.py.cli_pack_dry": "solo mostrar adónde iría todo",
   "studio.py.cli_pack_install": "instalar los módulos de efecto del paquete (código nativo)",
-  "studio.py.cli_pack_done": "Paquete importado en {label}."
+  "studio.py.cli_pack_done": "Paquete importado en {label}.",
+  "studio.py.block_paste_active": "Este es el preset activo: el pegado usa la edición en vivo y tú guardas después.",
+  "studio.py.block_paste_empty": "El lugar {label} está vacío.",
+  "studio.py.block_paste_full": "La cadena de {label} ya tiene 12 bloques.",
+  "studio.py.block_paste_missing": "El efecto copiado no está en la biblioteca de este pedal.",
+  "studio.py.block_paste_routing": "División, Vía B y Unión no son efectos: no se pueden copiar.",
+  "studio.py.block_clip_bad": "El bloque copiado está incompleto o no es válido."
 }
