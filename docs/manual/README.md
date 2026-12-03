@@ -1,7 +1,7 @@
 # waveod user manual
 
 How to play and edit with waveod on the pedal, screen by screen. Start with chapter 1; after that, read the chapters
-in any order.
+in any order. [Versão em português](pt-br/README.md).
 
 | Chapter | What it covers |
 |---|---|

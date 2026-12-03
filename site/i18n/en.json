@@ -203,6 +203,7 @@
     "manual_title": "The manual",
     "manual_text": "The user manual walks through every screen, what each button, knob and footswitch does there, in plain words.",
     "manual_link": "Read the manual",
+    "manual_doc": "docs/manual/README.md",
     "disclaimer_title": "Disclaimer",
     "disclaimer": [
       "waveod is an independent, open-source project. It is made with care: every part is checked against the stock firmware (in a PC simulator, in an ARM emulator running the real image, against the stock code itself and on the pedal), the bootloader is write-protected, a crash restarts the pedal instead of leaving it stuck, and the stock firmware can always be put back.",

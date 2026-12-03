@@ -1,4 +1,4 @@
-"""Check the user manual (docs/manual/*.md).
+"""Check the user manual (docs/manual/*.md and its Portuguese translation, docs/manual/pt-br/*.md).
 
 - every image link points to a file that exists;
 - every link to another .md file exists;
@@ -37,7 +37,7 @@ def catalog_patterns() -> list[re.Pattern]:
 def main() -> int:
     pats = catalog_patterns()
     errors, unknown = 0, {}
-    for md in sorted(MANUAL.glob("*.md")):
+    for md in sorted(MANUAL.glob("*.md")) + sorted((MANUAL / "pt-br").glob("*.md")):
         text = md.read_text(encoding="utf-8")
         for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text):
             if re.match(r"[a-z]+://", target):

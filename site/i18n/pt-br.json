@@ -201,8 +201,9 @@
     ],
     "stock_fw": "QME-200_FW_USB_V1.2.2.bin",
     "manual_title": "O manual",
-    "manual_text": "O manual do usuário percorre cada tela e o que cada botão, knob e footswitch faz nela, em palavras simples. Por enquanto, só em inglês.",
-    "manual_link": "Ler o manual (em inglês)",
+    "manual_text": "O manual do usuário percorre cada tela e o que cada botão, knob e footswitch faz nela, em palavras simples.",
+    "manual_link": "Ler o manual",
+    "manual_doc": "docs/manual/pt-br/README.md",
     "disclaimer_title": "Aviso",
     "disclaimer": [
       "O waveod é um projeto independente e de código aberto. É feito com cuidado: cada parte é conferida com o firmware original (num simulador de PC, num emulador ARM rodando a imagem real, contra o próprio código original e na pedaleira), o bootloader fica protegido contra gravação, um travamento reinicia a pedaleira em vez de deixá-la presa, e o firmware original sempre pode ser recolocado.",

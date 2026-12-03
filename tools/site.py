@@ -504,7 +504,7 @@ def page_download(ctx):
     <div class="prose">{back}</div>
     <h2>{html.escape(d['manual_title'])}</h2>
     <div class="prose"><p>{inline(d['manual_text'])}</p>
-    <p><a class="btn" href="{REPO}/blob/main/docs/manual/README.md">{html.escape(d['manual_link'])}{icon(ctx, 'next', 16)}</a></p></div>
+    <p><a class="btn" href="{REPO}/blob/main/{d['manual_doc']}">{html.escape(d['manual_link'])}{icon(ctx, 'next', 16)}</a></p></div>
   </section>
 </div>
 <section id="disclaimer" class="panel disclaimer">
