@@ -233,7 +233,7 @@ static void mod_info(struct ui_ctx *ui, int i, char *out, unsigned size)
     else if (m->type == MOD_SEQ)
         lv_snprintf(out, size, T(MSG_CTLMAP_SEQ_INFO), m->steps, rate);
     else if (m->type == MOD_ADSR)
-        lv_snprintf(out, size, "ADSR \xC2\xB7 %d/%d/%d%%/%d", m->attack, m->decay, m->sustain, m->release);
+        lv_snprintf(out, size, "%d/%d/%d%%/%d", m->attack, m->decay, m->sustain, m->release);  /* the card shows the shape */
     else
         lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
 }

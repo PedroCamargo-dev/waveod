@@ -219,8 +219,17 @@ static void mod_knob(struct ui_ctx *ui, int field, int d)
     struct preset_mod *m = the_mod(ui);
     if (field == MF_TYPE) {
         int t = clampi(m->type + d, MOD_OFF, MOD_TYPES - 1);
-        if (t != m->type && m->type == MOD_OFF)
+        if (t != m->type && m->type == MOD_OFF) {
             preset_mod_default(m, t);
+        } else if (t == MOD_ADSR && m->type != MOD_ADSR) {  /* the times the envelope left: the ADSR's own */
+            struct preset_mod a;
+            preset_mod_default(&a, MOD_ADSR);
+            m->attack = a.attack;
+            m->release = a.release;
+        } else if (t == MOD_ENV) {                          /* an ADSR's times may be out of the envelope's range */
+            m->attack = (uint16_t)clampi(m->attack, 1, 2000);
+            m->release = (uint16_t)clampi(m->release, 10, 5000);
+        }
         m->type = (uint8_t)t;
     } else if (field == MF_SHAPE) {
         m->shape = (uint8_t)(((m->shape + d) % MS_SHAPES + MS_SHAPES) % MS_SHAPES);
