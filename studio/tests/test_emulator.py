@@ -1,6 +1,6 @@
 """waveod Studio against the real firmware running in the emulator (tools/emu.py through check_editor's
 USB host): info, list, get / put, move, copy, load, describe and the control table, flash reads, backup and
-restore, the latency test, the chain screen's state and live edits (protocol 8), the GLOBAL screen's settings (9), the scene menu's edits (10), the FX Loop / SND / RTN blocks.
+restore, the latency test, the chain screen's state and live edits (protocol 8), the GLOBAL screen's settings (9), the scene menu's edits (10), the FX Loop / SND / RTN blocks, the block clipboard (blockpaste.paste).
 
     python tests/test_emulator.py WAVEOD.bin [--elf waveod.elf]
 """
@@ -282,6 +282,7 @@ def main():
     scene_menu(p)
     favorites(p)
     fx_loop(p)
+    check_block_paste(p)
     print('%d failed' % failed)
     return 1 if failed else 0
 
@@ -492,6 +493,78 @@ def fx_loop(p):
             check(e['param']['text'] == 'Invert', '%s Return Phase: %s' % (name, e['param']['text']))
         p.edit(PR.EDIT_REMOVE, slot)
     p.load(0)
+
+
+def check_block_paste(p):
+    """the Studio's block clipboard against the real firmware: blockpaste.paste (GET -> merge -> PUT) on a
+    stored preset, without loading it, writing the copied values at the same slot; twice (no duplicate),
+    then loaded and seen in rig(). The source preset and the active one must not change before the load.
+
+    Two presets of the suite's own (100, 101) hold a copy of preset 0; the clip comes from one Slot of it, with
+    `on` flipped and one knob taken to the other end of its range so the write is visible. The same-model rule
+    keeps the destination's MIDI/Controls links (the table is compared before/after; preset 0 has links)."""
+    from waveod_studio import blockpaste
+    origin, data = p.get(0)
+    pr = wvpreset.Preset.decode(data)
+    src = pr.chain()[0]
+    knobs = (list(src.knobs) + [0.0] * wvpreset.KNOBS)[:wvpreset.KNOBS]
+
+    saved = {i: p.get(i) for i in (100, 101)}
+    p.put(100, data)                            # the source, read back as the pedal stores it
+    p.put(101, data)                            # the destination, a copy of it
+    before_src = p.get(100)[1]
+    before_dst = p.get(101)[1]
+    active = p.info()['active']
+    table, blocks = p.describe(101)
+    links_before = table.encode()
+    blk = next((b for b in blocks if b.slot == src.slot), None)
+
+    clip = dict(menu=src.menu, index=src.index, id=src.id, on=not bool(src.on),
+                knobs=list(knobs), name=blk.name if blk else '')
+    changed = None
+    if blk and blk.params:                      # one knob to the other end: a value to look for after the load
+        q = blk.params[0]
+        want = q.max if abs(knobs[q.knob] - q.max) > 1e-6 else q.min
+        knobs[q.knob] = want
+        clip['knobs'] = list(knobs)
+        changed = (q.knob, want)
+
+    r = blockpaste.paste(p, 101, clip)
+    check(r.get('replaced') is True and r.get('slot') == src.slot,
+          'paste into stored 101: the same model replaced in slot %s' % r.get('slot'))
+    check(p.info()['active'] == active, 'paste into a stored preset: the active preset %d did not change' % active)
+    check(p.get(100)[1] == before_src, 'the source (100) kept its bytes')
+    after_links = p.describe(101)[0].encode()
+    check(after_links == links_before, 'the destination links kept: %d links%s' % (
+        len(table.links), '' if table.links else ' (the table is empty)'))
+
+    r2 = blockpaste.paste(p, 101, clip)
+    was = wvpreset.Preset.decode(before_dst)
+    after = wvpreset.Preset.decode(p.get(101)[1])
+    check(r2.get('replaced') is True and r2.get('slot') == src.slot
+          and [s.slot for s in after.chain()] == [s.slot for s in was.chain()]
+          and len(after.slots()) == len(was.slots()),
+          'a second paste: no duplicate, %d blocks' % len(after.chain()))
+
+    p.load(101)
+    rig = p.rig()
+    got = next((b for b in rig['blocks'] if b['slot'] == src.slot), None)
+    check(got is not None and got['id'] == src.id and got['kind'] != 'routing'
+          and got['on'] == clip['on'] and got['name'] == (blk.name if blk else got['name']),
+          'loaded 101: %s in slot %d, %s' % (got and got['name'], src.slot, 'on' if got and got['on'] else 'off'))
+    check(rig['order'] == [s.slot for s in was.chain()],
+          'the chain kept its %d blocks and the slot position' % len(rig['order']))
+    ps = p.block(src.slot)
+    vals = {q['knob']: q['value'] for q in ps}
+    check(all(abs(vals[q['knob']] - knobs[q['knob']]) < 1e-3 for q in ps)
+          and (changed is None or abs(vals.get(changed[0], 1e9) - changed[1]) < 1e-3),
+          'the knobs pasted play at slot %d%s' % (src.slot, '' if changed is None else
+                                                  ': knob %d = %g' % changed))
+
+    for i, (o, d) in saved.items():             # the suite's presets back
+        if o != 2:
+            p.put(i, d)
+
 
 if __name__ == '__main__':
     sys.exit(main())
