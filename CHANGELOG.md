@@ -27,6 +27,10 @@ On `main`, not in a release yet.
 - The docs name every screen, button and message by its English label.
 - A user manual (docs/manual): how to play and edit on the pedal, screen by screen, in plain English, with a
   picture of each screen and a table of what every control does there.
+- A website in English and Portuguese (`site/`, built by `tools/site.py`, published on GitHub Pages by
+  `.github/workflows/pages.yml`): what waveod does, the latest version's files, how to install it and go back, and
+  every version's changes. The changelog has a Portuguese translation (`CHANGELOG.pt-BR.md`), and each version
+  opens with a one-line summary.
 - Fixed: a preset with a block whose effect module was uninstalled (shown as MISSING) refused every edit with
   "Not enough memory for this effect", removing blocks included, and told "Not enough memory for the whole chain"
   each time it loaded. A missing block now just passes the signal, and only a block that an edit itself fails
@@ -46,6 +50,9 @@ On `main`, not in a release yet.
   HEEL / TOE cut off on the pedal calibration, and the erased loop's waveform staying on the looper.
 
 ## v0.2.2
+
+Preset packs, a looper with tempo sync, half speed and reverse, favorite blocks, drag to insert on the chain, a
+new polyphonic pitch engine with five blocks, a tuner that reads all six strings, and a second virtual mic.
 
 - waveod Studio: **preset packs** (`.wvpack`). Export saves a preset together with the NAM / Clone captures,
   user IRs (MIC B's included) and effect modules it uses; Import shows where each one goes on this pedal (where
@@ -109,6 +116,8 @@ On `main`, not in a release yet.
 
 ## v0.2.1
 
+Expression pedals that answer within 20 ms, and footswitches with two functions.
+
 - Expression pedals answer at once: a parameter on a pedal follows it within about 20 ms (it was 100 to 170 ms,
   and up to half a second to settle), and a pedal at rest no longer makes it tremble. A calibrated pedal reaches
   both ends of its links exactly (the first and last 2 % of its travel are the heel and the toe).
@@ -124,6 +133,8 @@ On `main`, not in a release yet.
   links), 180 ms after when it is in a pair; before, every press waited for the footswitch to be let go.
 
 ## v0.2.0
+
+A guitar synth, 20 NAM / Clone slots instead of 10, and every control on one screen.
 
 - Synth (FX › Synth): the guitar as a monophonic synthesizer, from its pitch and envelope: twelve waveforms, a
   second oscillator, a resonant filter with its envelope, glide, and the notes followed or held.
@@ -143,6 +154,8 @@ On `main`, not in a release yet.
 
 ## v0.1.2
 
+The pedal and waveod Studio in five languages.
+
 - The pedal and waveod Studio in five languages: English (the default), Portuguese, Spanish, German and Italian.
   The pedal's language is in GLOBAL › DISPLAY › LANGUAGE (and in the Studio's Global tab); the Studio follows the
   computer's language, or the one chosen in its top bar. Effect, parameter and option names stay as they are.
@@ -151,6 +164,8 @@ On `main`, not in a release yet.
 - The controls screen's knobs and MIDI bars keep to one line, ending in "…" when the text is longer.
 
 ## v0.1.1
+
+waveod's own effects in every update, the modulators on the pedal's screen, and waveod Studio for macOS.
 
 - The update file brings waveod's own effects: the circuit drives (Dark Muff, Dark Muff Lite, Green Drive, Rodent
   Dist, Round Fuzz, Treble Boost), the modulations (Chorus, Flanger, Phaser, Rotary, Vibe, Tremolo), the Delay and

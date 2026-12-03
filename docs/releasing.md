@@ -56,3 +56,16 @@ Then the public repository (`D:/dev/waveod`, github.com/zxmarcos/waveod):
 
 The two repositories' commits differ, but a tag names the same source in both: the public tree is the private
 tag's, so a build of either shows `vX.Y.Z`.
+## The website
+
+The website (site/, built by 	ools/site.py, published by .github/workflows/pages.yml on GitHub Pages) shows
+every tagged version of CHANGELOG.md and its translation, CHANGELOG.pt-BR.md, and links the latest one's files.
+So with each release:
+
+1. Write the version's section in CHANGELOG.pt-BR.md too, with the same ## vX.Y.Z heading and its one-line
+   summary first: the build stops when a version lacks its translation.
+2. Nothing else: once Release firmware has attached the files, the website is built again on its own and links
+   them. A version shows on the website only when its tag exists.
+
+python tools/site.py --serve shows it at http://localhost:8000/waveod/ before anything is pushed;
+python tools/site_shots.py takes the pedal's screens again (site/shots.txt) after an interface change.
