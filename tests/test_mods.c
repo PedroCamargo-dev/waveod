@@ -302,6 +302,8 @@ static void test_routes(void)
         }
         modulation_update(&t, 1);
         mods_run(&t.chain, in, 64, 500);
+        uint8_t was_dirty = t.dirty;
+        t.dirty = 0;
         float rest = t.chain.slot[slot].knobs[p.def.idx];
         int n_down = control_moment(&t, CK_A, CM_PRESET, 1, 0, 0);
         mods_run(&t.chain, in, 64, 500);
@@ -328,6 +330,8 @@ static void test_routes(void)
         for (int b = 0; b < 80; b++)
             mods_run(&t.chain, in, 64, 500);
         CHECK(cc_on == 1.0f && mods_value(0) == 0.0f, "MIDI CC 20: open from 64 up, closed below");
+        CHECK(!t.dirty, "triggering an ADSR (moment, press, MIDI) leaves the preset unedited");
+        t.dirty = was_dirty;
         t.preset.mods.m[0].type = MOD_LFO;
         t.preset.controls.c[t.preset.controls.count - 3].key = CK_A;
         CHECK(!control_gates(&t, CK_A, CM_PRESET), "a trigger on a modulator that is not an ADSR keeps the long press");
