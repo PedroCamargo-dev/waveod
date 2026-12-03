@@ -39,11 +39,11 @@ def paste(p, index, clip):
         raise RuntimeError(tr('py.block_paste_missing'))
 
     pr = WP.Preset.decode(data)
-    slot = next((s.slot for s in pr.chain() if _same_model(s, menu, lib_index, id_)), None)
-    if slot is not None:
-        pr.set_slot(slot, on, menu, lib_index, id_, knobs)
+    hit = next((s for s in pr.chain() if _same_model(s, menu, lib_index, id_)), None)
+    if hit is not None:                             # the slot's own id/index stay: only on and the knobs change
+        pr.set_slot(hit.slot, on, hit.menu, hit.index, hit.id, knobs)
         p.put(index, pr.encode())
-        return dict(slot=slot, replaced=True)
+        return dict(slot=hit.slot, replaced=True)
 
     free = next((s for s in range(WP.SLOTS) if s not in {x.slot for x in pr.slots()}), None)
     if free is None or (pr.main() or {}).get('count', 0) >= WP.SLOTS:
@@ -103,12 +103,10 @@ def _clip(clip):
 
 
 def _catalog_item(items, index, id_):
-    """the catalog entry of the model: by id, falling back to the library index"""
+    """the catalog entry of the model: by id, or by the library index only when the clip carries no id"""
     items = items or []
     if id_:
-        found = next((x for x in items if x.get('id') == id_), None)
-        if found is not None:
-            return found
+        return next((x for x in items if x.get('id') == id_), None)
     return next((x for x in items if x.get('index') == index), None)
 
 

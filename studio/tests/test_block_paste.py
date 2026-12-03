@@ -288,6 +288,29 @@ def test_index_fallback():
           'sem id: o modelo é achado pelo índice da biblioteca, sem slot novo')
 
 
+def test_stale_id():
+    """a nonzero id the catalog no longer has is refused, not rescued by whatever holds the library index"""
+    pr = same_model_preset()
+    f = Fake(pr, catalog=cat(id_=0x9999))
+    refused(f, 7, clip(), 'py.block_paste_missing', 'id obsoleto recusado')
+    check(f.puts == [], 'id obsoleto: nada escrito')
+
+
+def test_same_model_keeps_destination_id():
+    """matched by library index (clip id 0): the destination's own id/index stay, only on and the knobs change"""
+    pr = WP.Preset()
+    pr.set_main(dict(volume=50, pan=0, bpm=120, fx_loop=0, exp_group=0, count=1, order=[4]))
+    pr.set_slot(4, 1, 8, 5, 0xBEEF, [3.0] * WP.KNOBS)
+    f = Fake(pr, catalog=[dict(index=5, id=0, kind='library', name='Cloud', type='reverb')])
+    got, data = pasted(f, 2, clip(index=5, id_=0), 'clip sem id, mesmo índice')
+    if data is None:
+        return
+    s = next(x for x in WP.Preset.decode(data).slots() if x.slot == 4)
+    check(got == dict(slot=4, replaced=True) and (s.menu, s.index, s.id) == (8, 5, 0xBEEF) and
+          s.on == 1 and s.knobs == clip()['knobs'],
+          'mesmo modelo por índice: o id/index do destino sobrevivem')
+
+
 def main():
     p = WP.Preset()
     p.set_main(dict(volume=42, pan=-3, bpm=140, fx_loop=1, exp_group=1, count=2, order=[1, 4] + [-1] * 10))
@@ -327,6 +350,8 @@ def main():
 
     test_same_model()
     test_index_fallback()
+    test_stale_id()
+    test_same_model_keeps_destination_id()
     test_guards()
     test_append(0)
     test_append(1)
