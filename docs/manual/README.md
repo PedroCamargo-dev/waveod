@@ -30,7 +30,7 @@ The pictures are the pedal's screens (480 × 272) captured in waveod's PC simula
 they describe. To take them again after the screens change:
 
 ```sh
-python tools/manual_shots.py          # every picture, from docs/manual/shots/*.txt
+python tools/manual_shots.py          # every picture, from docs/manual/shots/*.txt (needs the simulator and Pillow)
 python tools/manual_check.py          # broken links, and quoted screen texts missing from i18n/en
 ```
 
