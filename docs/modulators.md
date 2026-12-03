@@ -10,8 +10,46 @@ modulator may move any number of parameters.
 | LFO | a shape repeating: sine (from its bottom), triangle, square, saw up / down, random (a new value each cycle), smooth random | rate 0.05-20 Hz or synced to a note division of the tempo (1/1 .. 1/16, dotted, triplets); start phase |
 | ENVELOPE | the guitar's level at the chain's input, -60 dB .. 0 dB (plus the sensitivity) | sensitivity -20..+40 dB, attack, release |
 | SEQUÊNCIA | 1-16 steps of 0..100 % one after the other | rate (a step per 1 / rate s) or synced (a step per division); glide (% of a step) |
+| ADSR | 0 at rest; when a key triggers it: up to 1 (attack), down to the sustain (decay), there while the gate is open, back to 0 (release) | attack, decay, release, hold 0-10 s; sustain 0-100 %; a curve per stage (-100 slow start .. 0 straight .. +100 fast start); trigger mode; retrigger from 0 or from where it is |
 
-They restart when the preset loads, so an LFO or a sequence starts from the same place every time.
+They restart when the preset loads, so an LFO or a sequence starts from the same place every time; an ADSR goes back
+to rest and lets go of the keys that held it.
+
+## The ADSR and its trigger
+
+An ADSR moves nothing until a key triggers it: a link of the control table with the action `CA_MOD` (arg = the
+modulator, slot -1), on any key of the preset's table. What the key sends:
+
+| Link / key | The ADSR gets |
+|---|---|
+| momentary (`CW_MOMENT`) on a footswitch A-D, BANK -/+ (FREE mode) | the gate: open when stepped on, closed when let go |
+| a MIDI CC | the gate: open from 64 up, closed below |
+| a press or long press (`CW_PRESS` / `CW_HOLD`), the toe switch, a pair, an ALTERNATE key | a tap |
+
+Then the trigger mode decides:
+
+- **HOLD**: attack and decay while the gate is open, the sustain until it closes, then the release. A tap plays it as
+  a SHOT.
+- **LATCH**: a press opens it, the next one closes it.
+- **SHOT**: a press plays attack, decay, `hold` ms at the sustain, then the release, however long the key is held.
+
+Each stage starts from the value where it is, so triggering it again in the release (or letting go in the attack)
+does not jump; an attack from part way up takes the part of its time left to go (the same slope). With *retrigger
+from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms) are passed in the same block.
+
+- **Main loop -> interrupt** (`engine/modulators.c`): `mods_key(mod, key, down)` keeps the keys holding each gate
+  and counts the gate's edges (odd = open); `mods_tap` counts taps. The interrupt plays the edges it has not seen
+  yet in order, so a press and a release inside one block are both played. A key let go closes what it held even
+  when the link is gone (another preset or footswitch mode): `control_moment` calls `mods_key_up` on every release.
+- **A footswitch holding a gate has no long press** (`control_gates`, `ui/footswitch.c`): while a momentary trigger
+  link is in its group, holding it only holds the gate. Its other links still act at once, and its long-press links
+  (its own or the global table's, such as HOLD = preset A/B) do nothing; the links screen marks them OFF.
+- **The key's LED** (no block or parameter link on it) is lit, in its colour or magenta, while the ADSR plays.
+- **Older firmware** skips the ADSR (type 4 >= its `MOD_TYPES`) and its trigger links (action 7 >= its `CA_COUNT`); the
+  modulator entry keeps its 32 bytes (the ADSR's fields are where a sequence keeps its steps).
+- Not yet: the pedal's MODULADORES screen only names the type (no ADSR rows, no drawing of its shape), PARA ONDE
+  has no trigger destination, and waveod Studio only keeps both through a save. Until then an ADSR preset is made
+  with `wvpreset` / `controls` (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
 
 ## How it works
 
@@ -71,7 +109,12 @@ Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
   - random in range, a value per cycle;
   - the sequencer's steps and glide;
   - the envelope at -20 dB and back to 0 in silence;
-  - the chunk through waveod's format;
+  - the ADSR: held / let go at their times, the curves, triggered again in the release (no jump) and from 0, a tap,
+    SHOT, LATCH, a press and release in one block, stages shorter than a block, triggers from before a reset;
+  - the chunk through waveod's format (an ADSR and its trigger link too; what older builds skip; a block removed
+    keeps the trigger);
+  - the key path: footswitch A momentary, B press, MIDI CC 20 into a knob; let go in another footswitch mode;
+    a trigger on a modulator that is not an ADSR does nothing;
   - routes from 01A's table (none for an off modulator, the whole range by default, stepped values on their grid);
   - nothing written while the chain does not play.
 - `tools/check_mods.py FW.bin` (the whole firmware in the emulator, presets over USB): Stereo Util's Gain on

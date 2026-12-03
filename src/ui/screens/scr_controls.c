@@ -430,6 +430,8 @@ void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigne
                         T(curve_names[l->curve % CC_COUNT]));
         else
             lv_snprintf(out, size, "%s %s %s \xC2\xBB %s", ui_slot_tag(ui, l->slot), name, lo, hi);
+    } else if (l->action == CA_MOD) {
+        lv_snprintf(out, size, "MOD %d \xC2\xB7 ADSR", l->arg + 1);
     } else if (l->action == CA_SCENE) {
         if (l->arg < SCENE_COUNT) {
             rig_scene_name(ui->rig, l->arg, name);
@@ -568,7 +570,8 @@ static void refresh(struct ui_ctx *ui)
         char fn[24] = "", when[32];
         if (s.alternate)
             lv_snprintf(fn, sizeof fn, T(MSG_CTL_FN_PREFIX), k >= s.npri ? 2 : 1);
-        if (s.alternate && l->when != CW_PRESS)         /* does nothing in ALTERNADO */
+        int gate = l->when == CW_HOLD && s.key < CK_KEYS && control_gates(ui->rig, s.key, s.mode);
+        if ((s.alternate && l->when != CW_PRESS) || gate)  /* does nothing in ALTERNADO / on a key holding a gate */
             lv_snprintf(when, sizeof when, T(MSG_CTL_WHEN_OFF), when_text(l->when));
         else
             lv_snprintf(when, sizeof when, "%s", pedal() ? "PEDAL" : CK_IS_MIDI(s.key) ? "MIDI" :

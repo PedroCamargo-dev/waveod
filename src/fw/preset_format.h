@@ -157,6 +157,9 @@ enum control_action {
                                                press */
     CA_NOTHING,                             /* the key does nothing here: not even the global links (a preset's
                                                table only) */
+    CA_MOD,                                 /* triggers modulator arg (an ADSR, MOD_ADSR; slot -1): a momentary link
+                                               opens its gate while the key is down, a press / long press is a tap;
+                                               a MIDI CC is down from 64 up. The preset's table only. */
     CA_COUNT
 };
 #define SCENE_NEXT 0xfe
@@ -206,11 +209,19 @@ struct preset_controls {
  *         `attack` ms, falling in `release` ms
  *   SEQ   `steps` values (0..100) one after the other, a step per 1 / rate s or per division; `glide` (% of a step)
  *         slides into each
+ *   ADSR  0 until a key triggers it (CA_MOD links): up to 1 in `attack` ms, down to `sustain` % in `decay` ms,
+ *         there while the gate is open, back to 0 in `release` ms. Each stage bends along its curve (-100 slow
+ *         start .. 0 straight .. +100 fast start) and starts from where the value is (no jump when it is
+ *         triggered again). `trig`: HOLD = the gate is the key held (a tap plays it as a SHOT), LATCH = a press
+ *         opens it, the next closes it, SHOT = a press plays A, D, `hold` ms at the sustain, then R. `retrig` 1 =
+ *         a new attack starts from 0.
  */
 #define MOD_COUNT 4
 #define MOD_STEPS 16
-enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_TYPES };
+#define MOD_ADSR_MS 10000                   /* longest ADSR stage */
+enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_ADSR, MOD_TYPES };
 enum mod_shape { MS_SINE, MS_TRIANGLE, MS_SQUARE, MS_SAW_UP, MS_SAW_DOWN, MS_RANDOM, MS_SMOOTH, MS_SHAPES };
+enum mod_trig { MT_HOLD, MT_LATCH, MT_SHOT, MT_COUNT };
 
 struct preset_mod {
     uint8_t type;                       /* enum mod_type */
@@ -222,8 +233,13 @@ struct preset_mod {
     uint8_t glide;                      /* SEQ: % of a step */
     int8_t sens;                        /* ENV: dB, -20..40 */
     uint8_t pad;
-    uint16_t attack, release;           /* ENV: ms */
+    uint16_t attack, release;           /* ENV, ADSR: ms */
     uint8_t step[MOD_STEPS];            /* SEQ: 0..100 */
+    uint16_t decay, hold;               /* ADSR: ms (hold: SHOT only) */
+    uint8_t sustain;                    /* ADSR: 0..100 */
+    uint8_t trig;                       /* ADSR: enum mod_trig */
+    int8_t curve[3];                    /* ADSR: attack, decay, release, -100..100 */
+    uint8_t retrig;                     /* ADSR: 1 = a new attack starts from 0 */
 };
 
 struct preset_mods {

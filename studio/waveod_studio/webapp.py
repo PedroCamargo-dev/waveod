@@ -246,6 +246,8 @@ def table_from(d, is_global=False):
 
 MOD_LIMITS = dict(sync=(0, 11), steps=(1, WP.MOD_STEPS), phase=(0, 95), glide=(0, 100), sens=(-20, 40),
                   attack=(1, 2000), release=(10, 5000))
+ADSR_MS = 10000                                     # MOD_ADSR_MS: the longest ADSR stage
+ADSR_LIMITS = dict(attack=(0, ADSR_MS), decay=(0, ADSR_MS), hold=(0, ADSR_MS), release=(0, ADSR_MS), sustain=(0, 100))
 
 
 def mods_from(mods):
@@ -261,6 +263,12 @@ def mods_from(mods):
             x['rate'] = max(0.05, min(20.0, float(m.get('rate', 1.0))))
             x['step'] = [max(0, min(100, int(v))) for v in (list(m.get('step') or []) + [0] * WP.MOD_STEPS)
                          [:WP.MOD_STEPS]]
+        if x['type'] == 'adsr':
+            for k, (lo, hi) in ADSR_LIMITS.items():
+                x[k] = max(lo, min(hi, int(m.get(k, x[k]))))
+            x['trig'] = m.get('trig') if m.get('trig') in WP.MOD_TRIGS else 'hold'
+            x['curve'] = [max(-100, min(100, int(v))) for v in (list(m.get('curve') or []) + [0, 0, 0])[:3]]
+            x['retrig'] = 1 if m.get('retrig') else 0
         out.append(x)
     while len(out) < WP.MOD_COUNT:
         out.append(WP.mod_default('off'))

@@ -16,6 +16,8 @@ export const FOOTSWITCH_KEYS = 6;
 export const PRESET = 1, STOMP = 2, SCENE = 4, ALL = 7;
 export const PRESS = 0, HOLD = 1, MOMENT = 2;
 export const NONE = 0, FN = 1, BLOCK = 2, PARAM = 3, SCENE_ACT = 4, MIDI = 5, NOTHING = 6;
+/** triggers ADSR modulator arg (slot -1; the preset's table only) */
+export const MOD_TRIG = 7;
 export const LINEAR = 0, SLOW = 1, FAST = 2;
 export const CF_ORDER = 1, CF_PC = 2;
 /** an ALTERNATE footswitch's second function (A-D, BANK -/+): its links play instead of the others once the key is
@@ -285,6 +287,7 @@ export function linkText(l: CtlLink, blocks: CtlBlock[], scenes?: string[]): str
     return text;
   }
   if (l.action === NOTHING) return t('ctl.nothing');
+  if (l.action === MOD_TRIG) return `MOD ${l.arg + 1} · ADSR`;
   if (l.action === FN && l.arg === 0) return t('ctl.unset');
   return fnName(l.arg);
 }

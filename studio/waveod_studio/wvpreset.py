@@ -15,14 +15,19 @@ SCENE_COUNT = 4
 ROUTE_MODES = ('série', 'paralelo', 'dual L/R')
 # modulators (chunk 12; the control table's keys MOD 1-4 follow them)
 MOD_COUNT, MOD_STEPS, MOD_BYTES = 4, 16, 32
-MOD_TYPES = ('off', 'lfo', 'env', 'seq')
+MOD_TYPES = ('off', 'lfo', 'env', 'seq', 'adsr')
 MOD_SHAPES = ('sine', 'triangle', 'square', 'saw up', 'saw down', 'random', 'smooth')
+MOD_TRIGS = ('hold', 'latch', 'shot')               # ADSR: gate held / a press opens, the next closes / plays through
 
 
 def mod_default(type_):
-    """a modulator as the pedal starts one of that type (preset_mod_default): 1 Hz sine, 10 / 200 ms, 8 steps rising"""
-    return dict(type=type_, shape='sine', sync=0, rate=1.0, steps=8, phase=0, glide=0, sens=0, attack=10, release=200,
-                step=[i % 8 * 100 // 7 for i in range(MOD_STEPS)])
+    """a modulator as the pedal starts one of that type (preset_mod_default): 1 Hz sine, 10 / 200 ms, 8 steps rising;
+    an ADSR 50 / 250 / 60 % / 400 ms, HOLD, straight stages"""
+    adsr = type_ == 'adsr'
+    return dict(type=type_, shape='sine', sync=0, rate=1.0, steps=8, phase=0, glide=0, sens=0,
+                attack=50 if adsr else 10, release=400 if adsr else 200,
+                step=[i % 8 * 100 // 7 for i in range(MOD_STEPS)],
+                decay=250, hold=0, sustain=60, trig='hold', curve=[0, 0, 0], retrig=0)
 
 
 class FormatError(ValueError):
@@ -157,16 +162,25 @@ class Preset:
     def mods(self):
         """The modulators (waveod/src/fw/preset_format.h struct preset_mod): MOD_COUNT dicts (type 'off' when
         unused): type, shape, sync (0 = rate in Hz, 1..11 = note division + 1), rate, steps, phase, glide, sens,
-        attack, release, step (MOD_STEPS values 0..100)."""
+        attack, release, step (MOD_STEPS values 0..100); an ADSR's decay, hold (ms), sustain (0..100), trig
+        (MOD_TRIGS), curve ([attack, decay, release], -100..100) and retrig (1 = from 0) are stored instead of the
+        steps (the others keep mod_default's)."""
         out = [mod_default('off') for _ in range(MOD_COUNT)]
         b = self.chunk(MODS) or b''
         for at in range(0, len(b) - MOD_BYTES + 1, MOD_BYTES):
             i, typ, shape, sync, rate, steps, phase, glide, sens, att, rel = struct.unpack_from('<BBBBfBBBbHH', b, at)
             if i >= MOD_COUNT or typ >= len(MOD_TYPES):
                 continue
-            out[i] = dict(type=MOD_TYPES[typ], shape=MOD_SHAPES[shape] if shape < len(MOD_SHAPES) else 'sine',
-                          sync=sync, rate=rate, steps=steps, phase=phase, glide=glide, sens=sens, attack=att,
-                          release=rel, step=list(b[at + 16:at + 16 + MOD_STEPS]))
+            m = mod_default(MOD_TYPES[typ])
+            m.update(shape=MOD_SHAPES[shape] if shape < len(MOD_SHAPES) else 'sine', sync=sync, rate=rate, steps=steps,
+                     phase=phase, glide=glide, sens=sens, attack=att, release=rel)
+            if m['type'] == 'adsr':
+                dec, hold, sus, trig, ca, cd, cr, retrig = struct.unpack_from('<HHBBbbbB', b, at + 16)
+                m.update(decay=dec, hold=hold, sustain=min(sus, 100), trig=MOD_TRIGS[trig] if trig < len(MOD_TRIGS)
+                         else 'hold', curve=[max(-100, min(100, c)) for c in (ca, cd, cr)], retrig=int(retrig != 0))
+            else:
+                m['step'] = list(b[at + 16:at + 16 + MOD_STEPS])
+            out[i] = m
         return out
 
     def set_mods(self, mods):
@@ -178,7 +192,14 @@ class Preset:
             body += struct.pack('<BBBBfBBBbHH', i, MOD_TYPES.index(m['type']), MOD_SHAPES.index(m['shape']),
                                 m['sync'], m['rate'], m['steps'], m['phase'], m['glide'], m['sens'], m['attack'],
                                 m['release'])
-            body += bytes((list(m['step']) + [0] * MOD_STEPS)[:MOD_STEPS])
+            if m['type'] == 'adsr':
+                d = mod_default('adsr')
+                d.update(m)
+                curve = (list(d['curve']) + [0, 0, 0])[:3]
+                body += struct.pack('<HHBBbbbB6x', d['decay'], d['hold'], d['sustain'], MOD_TRIGS.index(d['trig']),
+                                    *curve, 1 if d['retrig'] else 0)
+            else:
+                body += bytes((list(m['step']) + [0] * MOD_STEPS)[:MOD_STEPS])
         self.chunks = [(t, b) for t, b in self.chunks if t != MODS]
         if body:
             self.chunks.append((MODS, bytes(body)))

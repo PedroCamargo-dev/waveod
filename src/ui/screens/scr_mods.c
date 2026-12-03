@@ -61,9 +61,10 @@ static struct {
     int drag_start;
 } s SDRAM_BSS;
 
-static const uint16_t type_names[MOD_TYPES] = { MSG_MOD_TYPE_OFF, MSG_MOD_TYPE_LFO, MSG_MOD_TYPE_ENV, MSG_MOD_TYPE_SEQ };
+static const uint16_t type_names[MOD_TYPES] = { MSG_MOD_TYPE_OFF, MSG_MOD_TYPE_LFO, MSG_MOD_TYPE_ENV, MSG_MOD_TYPE_SEQ,
+                                                MSG_MOD_TYPE_ADSR };
 static const uint16_t type_short[MOD_TYPES] = { MSG_MOD_SHORT_OFF, MSG_MOD_SHORT_LFO, MSG_MOD_SHORT_ENV,
-                                                MSG_MOD_SHORT_SEQ };
+                                                MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR };
 static const uint16_t shape_names[MS_SHAPES] = {
     MSG_MOD_SHAPE_SINE, MSG_MOD_SHAPE_TRIANGLE, MSG_MOD_SHAPE_SQUARE, MSG_MOD_SHAPE_SAW_UP, MSG_MOD_SHAPE_SAW_DOWN,
     MSG_MOD_SHAPE_RANDOM, MSG_MOD_SHAPE_SMOOTH,

@@ -253,9 +253,15 @@ static int in_live_pair(struct ui_ctx *ui, int k, int mode)
     return 0;
 }
 
+/* a key holding an ADSR's gate has no long press (control_gates) */
+static int no_long_press(struct ui_ctx *ui, int k, int mode)
+{
+    return !control_count(ui->rig, k, mode, 1, CA_NONE) || control_gates(ui->rig, k, mode);
+}
+
 static int acts_when_down(struct ui_ctx *ui, int k, int mode)
 {
-    return !ui->learned && !control_alternate(ui->rig, k, mode) && !control_count(ui->rig, k, mode, 1, CA_NONE);
+    return !ui->learned && !control_alternate(ui->rig, k, mode) && no_long_press(ui, k, mode);
 }
 
 /* the EXP 2 jack's footswitches: their global function when the jack is set for them, on release */
@@ -315,6 +321,8 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
             return 1;                       /* a held pair does nothing */
         if (!ui->learned && control_alternate(ui->rig, k, footswitch_mode_bit(ui)))
             return 1;                       /* ALTERNATE: holding it switches functions (ALT_HOLD_MS), no long press */
+        if (!ui->learned && control_gates(ui->rig, k, footswitch_mode_bit(ui)))
+            return 1;                       /* held for an ADSR's gate: no long press */
         const struct control *l = control_first(ui->rig, k, footswitch_mode_bit(ui), 1, CA_FN);
         int fn = l && !ui->learned ? l->arg : FSF_NONE;
         press(ui, k, 1);
