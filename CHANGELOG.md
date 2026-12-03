@@ -25,6 +25,11 @@ On `main`, not in a release yet.
   and Undo the last levelling puts the old volumes back. See docs/preset_level.md.
 - The Reamp panel shows the preset's loudness (short-term LUFS) and peak while it plays.
 - The docs name every screen, button and message by its English label.
+- Fixed: a preset with a block whose effect module was uninstalled (shown as MISSING) refused every edit with
+  "Not enough memory for this effect", removing blocks included, and told "Not enough memory for the whole chain"
+  each time it loaded. A missing block now just passes the signal, and only a block that an edit itself fails
+  to load rolls that edit back; a block that failed before (a module that does not load) no longer blocks the
+  rest of the preset.
 
 ## v0.2.2
 
