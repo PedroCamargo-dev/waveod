@@ -25,6 +25,10 @@ Presets › **Nivelar volume** opens the dialog.
    is among them, the pedal reloads it, and its unsaved edits are asked about first. The old volumes go to
    `level_undo.json` beside `prefs.json`. **Desfazer o último nivelamento** puts them back, except where a preset's
    volume was changed since.
+   - Unsaved edits of another preset are not in the way: writing a stored preset does not touch the active one.
+   - A stock preset (original format) is stored again in waveod's own format when its volume is written, like any
+     other edit saved from the pedal or Studio. Only the volume changes, but the preset then counts as a waveod
+     preset, and undo restores the old volume without moving it back. The stock copy stays in flash.
 
 The Reamp panel also shows the output while the loop plays: **Saída do preset** gives the short-term loudness (3 s)
 in LUFS and the highest peak.
@@ -47,8 +51,9 @@ in LUFS and the highest peak.
   - Blocks: the two channels' powers summed, then 400 ms blocks every 100 ms.
   - Gating: an absolute gate at −70 LUFS and a relative gate 10 LU under the ungated mean.
 - **The same sound for every preset:**
-  1. The loop stops, and the chain falls under −55 LUFS before the next preset is loaded (8 s at most). A delay or
-     reverb tail therefore does not spill into the next measurement.
+  1. The loop stops, and the momentary loudness (the last 400 ms) falls under −55 LUFS before the next preset is
+     loaded (8 s at most). A delay or reverb tail therefore does not spill into the next measurement. Only 100 ms
+     steps that arrived after the loop stopped count.
   2. After the load, the loop starts again from its beginning.
   3. The first 1.5 s are left out, while delays and reverbs fill.
   4. Then whole loops are measured.
@@ -70,17 +75,29 @@ in LUFS and the highest peak.
     - silence after the tone is gated out (only the edge blocks count);
     - a part 30 dB under is under the relative gate;
     - a part 4 dB under counts.
-  - **The capture window and the live meter.**
+  - **The capture window and the live meter**, and the wait for quiet right after a 26 s window (it sees the
+    silence at once instead of running into its timeout).
   - **A run against a pretend pedal / loop / capture:**
     - the load order, with the active preset reloaded last;
     - the loop restarted for each preset and stopped before each load;
     - a 2 s loop measured twice;
     - unsaved edits refused before anything loads;
     - a cancelled run.
-  - **Apply and undo:** clamped to 100, the undo file, and a volume changed since being left alone.
+  - **Apply and undo:**
+    - clamped to 100, the undo file, and a volume changed since being left alone;
+    - writing the active preset with unsaved edits refused unless the user let them go;
+    - unsaved edits of another preset not in the way.
+- **In the emulator:** apply and undo on two stock presets change only the volume byte. Each entry moves to waveod's
+  store, and stays there after undo.
 - **On the pedal (2026-12-03):** the run covered waveod's own demo presets 55A–55C, with the Reamp loop a 26 s DI
   guitar file.
   - 55A and 55B (the same chain at rest) both measured −17.64 LUFS.
   - 55C read silent.
   - 55A at volume 100 measured −11.62 LUFS, +6.02 dB over volume 50, which is the expected 20·log10(2).
   - Undo put 50 back, and the preset that was active came back unmodified.
+  - The same run through Studio's own calls (`webapp.Api`):
+    - the Reamp panel's meter read −19.0 LUFS short-term while the loop played;
+    - measuring 55A took 30.2 s against the 28.7 s planned, and read −17.64 LUFS;
+    - volume 60 read −16.06, +1.58 dB, which is 20·log10(60/50);
+    - undo put 50 back (−17.64 again) and removed the undo file;
+    - the active preset stayed unmodified.

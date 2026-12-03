@@ -343,6 +343,7 @@ export type MsgKey =
   | 'py.level_lost'
   | 'py.level_stalled'
   | 'py.level_modified'
+  | 'py.level_unsaved_active'
   | 'py.level_no_sound'
   | 'py.level_no_undo'
   | 'py.level_emu'
@@ -1856,6 +1857,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.level_lost": "The pedal's USB recording stopped.",
     "py.level_stalled": "No sound came back from the pedal while measuring.",
     "py.level_modified": "The active preset has unsaved edits: save or discard them first (measuring loads other presets).",
+    "py.level_unsaved_active": "The active preset has unsaved edits and writing its volume reloads it: save or discard them first.",
     "py.level_no_sound": "Open a sound in Reamp first.",
     "py.level_no_undo": "There is no levelling to undo.",
     "py.level_emu": "The emulated pedal has no USB audio: levelling needs the real pedal.",
@@ -3368,6 +3370,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.level_lost": "A gravação USB do pedal parou.",
     "py.level_stalled": "Nenhum som voltou do pedal durante a medição.",
     "py.level_modified": "O preset ativo tem edições não salvas: salve ou descarte antes (a medição carrega outros presets).",
+    "py.level_unsaved_active": "O preset ativo tem edições não salvas e gravar o volume dele o recarrega: salve ou descarte antes.",
     "py.level_no_sound": "Abra um som no Reamp primeiro.",
     "py.level_no_undo": "Não há nivelamento para desfazer.",
     "py.level_emu": "O pedal emulado não tem áudio USB: o nivelamento precisa do pedal de verdade.",
@@ -4880,6 +4883,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.level_lost": "La grabación USB del pedal se detuvo.",
     "py.level_stalled": "No volvió ningún sonido del pedal durante la medición.",
     "py.level_modified": "El preset activo tiene ediciones sin guardar: guárdalas o descártalas antes (la medición carga otros presets).",
+    "py.level_unsaved_active": "El preset activo tiene ediciones sin guardar y grabar su volumen lo recarga: guárdalas o descártalas antes.",
     "py.level_no_sound": "Abre primero un sonido en Reamp.",
     "py.level_no_undo": "No hay nivelación que deshacer.",
     "py.level_emu": "El pedal emulado no tiene audio USB: la nivelación necesita el pedal real.",
@@ -6392,6 +6396,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.level_lost": "Die USB-Aufnahme des Pedals ist stehen geblieben.",
     "py.level_stalled": "Während der Messung kam kein Klang vom Pedal zurück.",
     "py.level_modified": "Das aktive Preset hat ungespeicherte Änderungen: zuerst speichern oder verwerfen (die Messung lädt andere Presets).",
+    "py.level_unsaved_active": "Das aktive Preset hat ungespeicherte Änderungen, und das Schreiben seiner Lautstärke lädt es neu: zuerst speichern oder verwerfen.",
     "py.level_no_sound": "Öffne zuerst einen Klang im Reamp.",
     "py.level_no_undo": "Es gibt keine Angleichung zum Rückgängigmachen.",
     "py.level_emu": "Das emulierte Pedal hat kein USB-Audio: die Angleichung braucht das echte Pedal.",
@@ -7904,6 +7909,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.level_lost": "La registrazione USB del pedale si è fermata.",
     "py.level_stalled": "Nessun suono è tornato dal pedale durante la misura.",
     "py.level_modified": "Il preset attivo ha modifiche non salvate: salvale o scartale prima (la misura carica altri preset).",
+    "py.level_unsaved_active": "Il preset attivo ha modifiche non salvate e scriverne il volume lo ricarica: salvale o scartale prima.",
     "py.level_no_sound": "Apri prima un suono nel Reamp.",
     "py.level_no_undo": "Non c'è nessun livellamento da annullare.",
     "py.level_emu": "Il pedale emulato non ha audio USB: il livellamento richiede il pedale vero.",

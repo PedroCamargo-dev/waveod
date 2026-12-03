@@ -309,6 +309,7 @@
   "studio.py.level_lost": "La grabación USB del pedal se detuvo.",
   "studio.py.level_stalled": "No volvió ningún sonido del pedal durante la medición.",
   "studio.py.level_modified": "El preset activo tiene ediciones sin guardar: guárdalas o descártalas antes (la medición carga otros presets).",
+  "studio.py.level_unsaved_active": "El preset activo tiene ediciones sin guardar y grabar su volumen lo recarga: guárdalas o descártalas antes.",
   "studio.py.level_no_sound": "Abre primero un sonido en Reamp.",
   "studio.py.level_no_undo": "No hay nivelación que deshacer.",
   "studio.py.level_emu": "El pedal emulado no tiene audio USB: la nivelación necesita el pedal real.",

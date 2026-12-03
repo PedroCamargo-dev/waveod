@@ -75,6 +75,27 @@ for i in range(0, len(x), 1024):
     cap.feed(x[i:i + 1024], x[i:i + 1024])
 check(len(cap._meter.subs) <= 4 * LV.SHORT, 'outside a window only the last seconds are kept (%d)' % len(cap._meter.subs))
 
+# a long window (26 s, longer than what is kept outside one), then the wait for quiet: it must see the silence at
+# once (the trimming after the window does not hide the fresh 100 ms steps), not run into its timeout
+cap = LV.Capture()
+cap._stream = True                                  # pretend it is open: the waits check that
+loud26 = tone(-20, 26)
+cap.begin()
+for i in range(0, len(loud26), 1024):
+    cap.feed(loud26[i:i + 1024], loud26[i:i + 1024])
+loud, _ = cap.end()
+check(near(loud, -20.0, 0.05), 'a 26 s window: %.3f LUFS' % loud)
+waited = [0.0]
+quiet = [0.0] * 4410
+
+
+def feed_silence(s):
+    waited[0] += s
+    cap.feed(quiet, quiet)
+ok = cap.wait_quiet(sleep=feed_silence)
+check(ok and waited[0] < 1.0, 'quiet seen %.1f s after the loop stops (timeout %.0f s)' % (waited[0], LV.QUIET_TIMEOUT))
+cap._stream = None
+
 
 # ---------------------------------------------------------------- a run against pretend hardware
 def preset(name, vol):
@@ -206,12 +227,15 @@ with tempfile.TemporaryDirectory() as tmp:
     vols = {i: WP.Preset.decode(ped.store[i]).volume for i in (10, 11, 12)}
     check(u == dict(restored=1, skipped=1) and vols == {10: 50, 11: 80, 12: 90}, 'undo: %s %s' % (u, vols))
     check(LV.undo_info(path) is None, 'undo file gone')
-    ped.modified = True
+    ped.modified, ped.active = True, 10
     try:
         LV.apply(ped, [dict(index=10, volume=30)], path)
-        check(False, 'apply with unsaved edits refused')
+        check(False, 'writing the active preset with unsaved edits refused')
     except LV.LevelError:
-        check(True, 'apply with unsaved edits refused')
+        check(True, 'writing the active preset with unsaved edits refused')
+    check(LV.apply(ped, [dict(index=10, volume=30)], path, discard=True) == 1, '... done when the user let them go')
+    ped.active = 5
+    check(LV.apply(ped, [dict(index=11, volume=60)], path) == 1, 'unsaved edits of another preset: not in the way')
 
 print('%d failed' % failed)
 sys.exit(1 if failed else 0)
