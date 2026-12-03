@@ -584,6 +584,15 @@ class Studio {
     const clip = this.blockClip;
     const r = this.rig;
     if (!clip || !r) return;
+    await this.ensureCatalog(clip.menu);
+    const cat = this.catalogs[clip.menu];
+    if (cat) {                                          // the module may be gone since the block was copied
+      const item = cat.find((i) => (clip.id ? i.id === clip.id : i.index === clip.index));
+      if (!item || item.kind === 'missing' || item.kind === 'routing') {
+        this.say(t('store.block_paste_missing', { name: clip.name }), 'error');
+        return;
+      }
+    }
     const sel = auto ? null : this.selection;
     let slot = -1;
     if (sel?.kind === 'cell') {
