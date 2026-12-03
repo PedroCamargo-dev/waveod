@@ -334,7 +334,7 @@ overdub shows until it is undone), the levels and a card per footswitch. The foo
 |---|---|
 | A (press) | Record, then play, overdub, play...; with AUTO REC the recording (or overdub) waits for the guitar |
 | B (press) / held | Stop / erase the loop |
-| C (press) | Undo / redo the last overdub |
+| C (on release) | Undo / redo the last overdub (not when D joins it: that is C + D) |
 | D (release) / held | AUTO REC on / off / SYNC on / off |
 | BANK - / BANK + (press) | Reverse / half speed on / off |
 | C + D, EXIT | Leave (the loop keeps playing) |
@@ -511,8 +511,8 @@ bottom three parameters of the selection, with ‹ › for the other pages.
 |---|---|
 | MENU turn | Select: IN, then the slots in signal order with the split and the merge where they are |
 | Knobs 1-3 | The three parameters shown (a block's, the split's or the merge's) |
-| MENU press | Edit the block; an empty slot: choose its effect; IN / a diamond: next mode; tempo and volume: tap tempo |
-| MENU hold | Remove the block |
+| MENU press | Edit the block (when let go); an empty slot: choose its effect; IN / a diamond: next mode; tempo and volume: tap tempo |
+| MENU hold | Remove the block (instead of editing it) |
 | EFX | Block on / off |
 | CTRL | Models: replace the block's effect (an empty slot: choose one) |
 
@@ -575,10 +575,10 @@ EXIT discards it; both return to the save screen, and the name is written with t
 
 ## 04 Tuner (tab TUNER)
 
-The TUNER tab, holding any footswitch, or TUNER in the settings. The note, its octave, a -50..+50 cent
-scale, the frequency and the deviation; green within 3 cents. The reference (A4) and "MUTE" are under the
-scale. The output is muted unless "TUNER AUDIO" says otherwise. Any footswitch, EXIT, MENU or GLOBAL goes
-back.
+The TUNER card of the MENU screen, a footswitch link to TUNER (factory presets: A + B), or TUNER in the settings.
+The note, its octave, a -50..+50 cent scale, the frequency and the deviation; green within 3 cents. The reference
+(A4) and "MUTE" are under the scale. The output is muted unless "TUNER AUDIO" says otherwise. Any footswitch,
+EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (its release does not reach the screen below).
 
 DISPLAY (GLOBAL › TUNER) or a tap on the scale switches between the needle and STROBE: two bands of stripes in
 place of the scale that run right when the note is sharp and left when it is flat, 8 px per second per cent (the

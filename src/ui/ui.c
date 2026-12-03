@@ -196,6 +196,30 @@ int ui_pressed(const struct input_event *ev, uint32_t button)
     return ev->type == IN_PRESS && (1u << ev->id) == button;
 }
 
+static int menu_from = -1;                  /* the screen whose MENU press waits for its release (-1: none) */
+static int menu_held;
+
+void ui_menu_down(void)
+{
+    menu_from = (int)ctx.current;
+    menu_held = 0;
+}
+
+static int menu_event(const struct input_event *ev, int type)
+{
+    return ev->type == type && (1u << ev->id) == BTN_MENU && menu_from == (int)ctx.current;
+}
+
+int ui_menu_click(const struct input_event *ev)
+{
+    return menu_event(ev, IN_RELEASE) && !menu_held;
+}
+
+int ui_menu_held(const struct input_event *ev)
+{
+    return menu_event(ev, IN_HOLD) && !menu_held;
+}
+
 void ui_param_label(const struct rig_param *p, char *out, unsigned size)
 {
     lv_snprintf(out, size, "%s", p->def.name);
@@ -212,9 +236,12 @@ float ui_param_frac(const struct rig_param *p)
 
 /* ---------------------------------------------------------------- touch helpers for the screens */
 
+/* press and let go: keys with a long press (BANK with a hold link...) act on release */
 void ui_press(uint32_t button)
 {
     struct input_event ev = { IN_PRESS, input_button_id(button), 0, 0 };
+    ui_input(&ev);
+    ev.type = IN_RELEASE;
     ui_input(&ev);
 }
 
@@ -666,18 +693,23 @@ void ui_load_preset(int index)
 /* controls that act the same on every screen */
 static int global_input(const struct input_event *ev)
 {
-    if (ctx.current == SCR_SAVE || ctx.current == SCR_NAME || ctx.current == SCR_TUNER || ctx.current == SCR_LOOPER)
+    if (ctx.current == SCR_SAVE || ctx.current == SCR_NAME || ctx.current == SCR_TUNER || ctx.current == SCR_LOOPER) {
+        footswitch_skip(&ctx, ev);
         return 0;                                   /* these use every control themselves */
+    }
     uint32_t b = 1u << ev->id;
     if (ev->type == IN_HOLD && b == BTN_EXIT) {     /* the press went one level up already; home keeps the mode */
         ui_tab(ui_mode_tab());
         return 1;
     }
-    if (ctx.current != SCR_PRESETS && footswitch_input(&ctx, ev))     /* the list takes A-D and BANK itself */
+    if (ctx.current == SCR_PRESETS)                 /* the list takes A-D and BANK itself */
+        footswitch_skip(&ctx, ev);
+    else if (footswitch_input(&ctx, ev))
         return 1;
     if (ev->type != IN_PRESS)
         return 0;
-    if (b == BTN_GLOBAL && ctx.current != SCR_SETTINGS && ctx.current != SCR_EQ && ctx.current != SCR_EXP_CAL) {
+    if (b == BTN_GLOBAL && ctx.current != SCR_SETTINGS && ctx.current != SCR_EQ && ctx.current != SCR_EXP_CAL &&
+        ctx.current != SCR_LATENCY) {              /* the global screens close with GLOBAL themselves */
         ui_go(SCR_SETTINGS);
         return 1;
     }
@@ -704,9 +736,14 @@ void ui_input(const struct input_event *ev)
         boot_skip();
         return;
     }
-    if (alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev))
-        return;
-    if (ui_pressed(ev, BTN_EXIT))                   /* not used by the screen: one level up */
+    int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev);
+    if (ev->type != IN_TURN && (1u << ev->id) == BTN_MENU) {    /* ui_menu_down: held once, released once */
+        if (ev->type == IN_HOLD)
+            menu_held = 1;
+        else if (ev->type == IN_RELEASE)
+            menu_from = -1;
+    }
+    if (!used && ui_pressed(ev, BTN_EXIT))          /* not used by the screen: one level up */
         ui_back();
 }
 

@@ -18,6 +18,10 @@
 /* 1 when the event belonged to a footswitch. */
 int footswitch_input(struct ui_ctx *ui, const struct input_event *ev);
 
+/* A key event a screen takes itself (the tuner, the looper, the presets list...): the key is forgotten, so its
+   release or hold does not act when it comes after that screen closed. */
+void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev);
+
 /* Run what pressing key k (0..3 = A..D) does in the current mode, e.g. from a touch on its card. */
 void footswitch_press(struct ui_ctx *ui, int key);
 

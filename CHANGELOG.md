@@ -30,6 +30,18 @@ On `main`, not in a release yet.
   each time it loaded. A missing block now just passes the signal, and only a block that an edit itself fails
   to load rolls that edit back; a block that failed before (a module that does not load) no longer blocks the
   rest of the preset.
+- Fixed: holding MENU did not do its job where pressing it opens another screen. On CHAIN it opened the block
+  instead of removing it; on a `GLOBAL ·` row of a key's links it copied the global links into the preset instead
+  of blocking them. On those screens (CHAIN, a key's links, MODULATORS, a parameter's FROM WHERE, WHERE TO) MENU
+  now acts when let go, and a hold does the hold's job.
+- Fixed: a vertical swipe on the preset name of the home screen (bank up / down) did nothing.
+- Fixed: the footswitch that closes the tuner also did its own job when let go (in PRESET mode it loaded its
+  preset). A footswitch pressed on a screen that uses the footswitches itself (tuner, looper, save, presets
+  list) no longer acts when it is let go or held on the screen below.
+- Fixed: on the looper, C + D with C a moment first also undid the last overdub. C now undoes when let go.
+- Fixed: GLOBAL on the latency test opened a second GLOBAL screen instead of going back.
+- Fixed: a hairline across the MIDI and KNOBS bars of CONTROLS, the third line of the EXP 1 card cut off,
+  HEEL / TOE cut off on the pedal calibration, and the erased loop's waveform staying on the looper.
 
 ## v0.2.2
 
