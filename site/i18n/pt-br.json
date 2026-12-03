@@ -19,7 +19,7 @@
   },
   "home": {
     "title": "waveod: um cérebro novo para a sua Matribox II Pro",
-    "h1": "Um cérebro novo para a sua Matribox II Pro.",
+    "h1": "Um cérebro novo para a sua Matribox II Pro.",
     "lead": "O waveod é um firmware aberto para a Sonicake Matribox II Pro (QME-200), escrito do zero: interface nova, motor de efeitos novo e um app de PC próprio, na pedaleira que você já tem.",
     "cta": "Baixar {version}",
     "cta2": "Novidades",
@@ -34,7 +34,7 @@
       { "img": "tuner", "tab": "AFINADOR", "caption": "Um afinador com ponteiro ou strobe, e as seis cordas de uma vez quando você faz o rasgueado." }
     ],
     "stock_title": "Todos os efeitos originais continuam lá.",
-    "stock_text": "Os 172 efeitos do firmware original foram reescritos em C legível a partir do código original: o mesmo som, bit a bit, com cerca de 30% menos ciclos de CPU. Seus presets soam como antes e sobra espaço para mais.",
+    "stock_text": "Os efeitos originais destes nove menus, 172 ao todo, foram reescritos em C legível a partir do código original: o mesmo som, bit a bit, com cerca de 30% menos ciclos de CPU. Seus presets soam como antes e sobra espaço para mais.",
     "stock_blocks": [
       { "menu": "DYN", "count": "14" },
       { "menu": "FX", "count": "8" },
@@ -49,7 +49,7 @@
     "stock_note": "AMP: 59 amplificadores e mais 4 pré-amps de baixo e violão. Cab, IR e Clone rodam nos motores do próprio waveod.",
     "kept_title": "Nada se perde no caminho.",
     "kept_text": "O waveod lê e grava nos formatos do próprio firmware original, então os dois continuam lendo os presets um do outro. Voltar é uma atualização, e a parte da pedaleira que instala atualizações não pode ser tocada.",
-    "kept_head": "GLOBAL › SISTEMA",
+    "kept_head": "Segurança",
     "kept_rows": [
       ["PRESETS", "MANTIDOS", "ok"],
       ["IRs DO USUÁRIO", "MANTIDOS", "ok"],
@@ -195,7 +195,7 @@
     ],
     "back_title": "Voltar ao firmware original",
     "back_text": [
-      "Instale do mesmo jeito a atualização oficial da Sonicake, QME-200_FW_USB_V1.2.2.bin (guardada sem modificação no repositório). Seus presets, IRs e capturas Clone ficam.",
+      "Instale do mesmo jeito a atualização oficial da Sonicake, QME-200_FW_USB_V1.2.2.bin (guardada sem modificação no repositório). Faça backup dos presets antes, como em qualquer atualização.",
       "Uma atualização nunca mexe no bootloader, e o waveod o protege contra gravação a cada partida. Se a pedaleira não ligar, segure a combinação de footswitches de recuperação enquanto liga a pedaleira: ela entra no modo de atualização, seja qual for o firmware instalado."
     ],
     "stock_fw": "QME-200_FW_USB_V1.2.2.bin",

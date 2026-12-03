@@ -19,7 +19,7 @@
   },
   "home": {
     "title": "waveod: a new brain for your Matribox II Pro",
-    "h1": "A new brain for your Matribox II Pro.",
+    "h1": "A new brain for your Matribox II Pro.",
     "lead": "waveod is an open firmware for the Sonicake Matribox II Pro (QME-200), written from scratch: a new interface, a new effect engine and a PC app of its own, on the pedal you already own.",
     "cta": "Download {version}",
     "cta2": "What's new",
@@ -34,7 +34,7 @@
       { "img": "tuner", "tab": "TUNER", "caption": "A tuner with needle or strobe, and all six strings at once when you strum." }
     ],
     "stock_title": "Every stock effect is still there.",
-    "stock_text": "All 172 effects of the stock firmware were rewritten in readable C from the original code: the same sound, bit for bit, for about 30% fewer CPU cycles. Your presets sound as they did, and leave room for more.",
+    "stock_text": "The stock effects of these nine menus, 172 in all, were rewritten in readable C from the original code: the same sound, bit for bit, for about 30% fewer CPU cycles. Your presets sound as they did, and leave room for more.",
     "stock_blocks": [
       { "menu": "DYN", "count": "14" },
       { "menu": "FX", "count": "8" },
@@ -49,7 +49,7 @@
     "stock_note": "AMP: 59 amps, plus 4 bass and acoustic preamps. Cab, IR and Clone run on waveod's own engines.",
     "kept_title": "Nothing is lost on the way.",
     "kept_text": "waveod reads and writes the stock firmware's own formats, so both firmwares keep reading each other's presets. Going back is one update, and the part of the pedal that installs updates can't be touched.",
-    "kept_head": "GLOBAL › SYSTEM",
+    "kept_head": "Safety",
     "kept_rows": [
       ["PRESETS", "KEPT", "ok"],
       ["USER IRs", "KEPT", "ok"],
@@ -195,7 +195,7 @@
     ],
     "back_title": "Going back to the stock firmware",
     "back_text": [
-      "Install Sonicake's official update, QME-200_FW_USB_V1.2.2.bin (kept unmodified in the repository), the same way. Your presets, IRs and Clone captures stay.",
+      "Install Sonicake's official update, QME-200_FW_USB_V1.2.2.bin (kept unmodified in the repository), the same way. Back up your presets first, as before any update.",
       "An update never touches the bootloader, and waveod write-protects it at every start-up. If the pedal does not start, hold the recovery footswitch combination while you power it up: it enters update mode whatever is installed."
     ],
     "stock_fw": "QME-200_FW_USB_V1.2.2.bin",
