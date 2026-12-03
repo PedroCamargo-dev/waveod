@@ -78,7 +78,7 @@ explain how.
 |---|---|
 | Tap | Opens or chooses what you touched. |
 | Hold | On a block of the home or edit screen: a bar grows along its bottom, and when it is full (half a second) the block turns on or off. Lift your finger earlier to cancel. On the chain a short hold picks the block up instead, so you can drag it. |
-| Drag | On a value: right raises it, left lowers it. Where values are in a column, up raises it. |
+| Drag | On a value: right raises it, left lowers it. |
 | Swipe | On the preset name: the next or previous preset. On the scene button: the next or previous scene. |
 
 ## The MENU screen

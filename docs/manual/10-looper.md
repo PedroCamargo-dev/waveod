@@ -32,7 +32,7 @@ The screen shows, from the top:
 | **C** | `UNDO` the last overdub; press again to `REDO` it. Not while overdubbing. |
 | **D** | Turn auto record on or off (`AUTO REC ON` / `AUTO REC OFF`), when you let it go. |
 | Hold **D** | Turn `SYNC` on or off. |
-| **C** and **D** together | Leave the looper; the loop keeps playing. If **C** goes down first, it also undoes (or redoes) the last overdub. |
+| **C** and **D** together | Leave the looper; the loop keeps playing. Step on both at the same moment: if **C** goes down first, it also undoes (or redoes) the last overdub. |
 | **BANK −** | Reverse on or off. |
 | **BANK +** | Half speed on or off. |
 | **Knob 1** | `RECORD` level, 0 to 100. |
