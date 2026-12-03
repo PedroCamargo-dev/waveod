@@ -16,6 +16,19 @@ export interface Block {
   type: string;         // the browser's group
 }
 
+/** a block copied from the preset being edited: its model, on state and 15 knob values (store.copyBlock) */
+export interface BlockClip {
+  menu: number;
+  index: number;
+  id: number;
+  on: boolean;
+  knobs: number[];      // 15 positions (0..14), as the .wvp SLOT
+  name: string;         // only for the interface's messages
+}
+
+/** what pasting a block into a stored preset did (webapp.paste_block) */
+export interface BlockPaste { slot: number; replaced: boolean }
+
 export interface Route {
   mode: number;         // 0 series, 1 parallel, 2 dual L/R
   split: number;        // first column of lane A

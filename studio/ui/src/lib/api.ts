@@ -4,7 +4,7 @@
 
 import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
-  BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
+  BlockClip, BlockPaste, BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
   Favorite,
 } from './types';
@@ -28,6 +28,7 @@ export interface Backend {
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<void>;
   copy(src: number, dst: number): Promise<void>;
+  pasteBlock(index: number, block: BlockClip): Promise<BlockPaste>;
   progress(): Promise<Progress | null>;
   exportPreset(index: number): Promise<ExportDone | null>;     // null when cancelled
   pickPreset(): Promise<PresetFile | null>;
@@ -126,6 +127,7 @@ interface PyApi {
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<null>;
   copy(src: number, dst: number): Promise<null>;
+  paste_block(index: number, block: BlockClip): Promise<BlockPaste>;
   progress(): Promise<Progress | null>;
   export_preset(index: number): Promise<ExportDone | null>;
   pick_preset(): Promise<PresetFile | null>;
@@ -229,6 +231,7 @@ class PyBackend implements Backend {
   rename(index: number, name: string) { return this.api.rename(index, name); }
   async move(src: number, dst: number) { await this.api.move(src, dst); }
   async copy(src: number, dst: number) { await this.api.copy(src, dst); }
+  pasteBlock(index: number, block: BlockClip) { return this.api.paste_block(index, block); }
   progress() { return this.api.progress(); }
   exportPreset(index: number) { return this.api.export_preset(index); }
   pickPreset() { return this.api.pick_preset(); }

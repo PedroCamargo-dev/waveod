@@ -5,9 +5,9 @@
 import type { Backend } from './api';
 import { stepped, valueText } from './format';
 import { EDIT } from './types';
-import { routeInsert } from './route';
+import { path, routeInsert } from './route';
 import type {
-  CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
+  BlockClip, BlockPaste, CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
   Favorite,
@@ -64,20 +64,33 @@ function paramsOf(menu: number, id: number): Param[] {
 export class DemoBackend implements Backend {
   private index = 0;
   private rigs = new Map<number, Rig & { params: Record<string, Param[]> }>();
+  private pastedRigs = new Map<number, Rig & { params: Record<string, Param[]> }>();  // stored presets a paste changed
+  private pastedDetails = new Map<number, PresetDetail>();
   private gen = 1;
   private places: Place[] = FIX.presets.map((p) => ({
     src: p.place === 2 || p.origin === 2 ? -1 : p.index, name: p.name, place: p.place, origin: p.origin,
   }));
 
-  private cur() {
-    let r = this.rigs.get(this.index);
+  /** the stored rig of `index` before any live edit: the captured preset or an empty one */
+  private freshRig(index: number): Rig & { params: Record<string, Param[]> } {
+    const at = this.places[index];
+    const src = at && at.src >= 0 ? FIX.rigs[String(at.src)] : undefined;
+    return src ? { ...clone(src), name: at.name } : this.empty(index);
+  }
+
+  /** the rig the page sees, live edits included: cached, or read from the stored one (a pasted preset's) */
+  private rigAt(index: number) {
+    let r = this.rigs.get(index);
     if (!r) {
-      const at = this.places[this.index];
-      const src = at.src >= 0 ? FIX.rigs[String(at.src)] : undefined;
-      r = src ? { ...clone(src), name: at.name } : this.empty(this.index);
-      this.rigs.set(this.index, r);
+      const stored = this.pastedRigs.get(index);
+      r = stored ? clone(stored) : this.freshRig(index);
+      this.rigs.set(index, r);
     }
     return r;
+  }
+
+  private cur() {
+    return this.rigAt(this.index);
   }
 
   private empty(index: number) {
@@ -168,8 +181,10 @@ export class DemoBackend implements Backend {
   }
 
   // ---------------------------------------------------------------- the presets screen
-  async preset(index: number): Promise<PresetDetail> {
-    await delay(30);
+  /** a stored preset as the presets screen shows it, a pasted one from the overlay */
+  private detail(index: number): PresetDetail {
+    const over = this.pastedDetails.get(index);
+    if (over) return clone(over);
     const at = this.places[index];
     const d = at && at.src >= 0 ? FIX.details?.[String(at.src)] : undefined;
     if (d) return { ...clone(d), index, name: at.name, origin: at.origin };
@@ -180,11 +195,19 @@ export class DemoBackend implements Backend {
     };
   }
 
+  async preset(index: number): Promise<PresetDetail> {
+    await delay(30);
+    const at = this.places[index];
+    return at ? { ...this.detail(index), index, name: at.name, origin: at.origin } : this.detail(index);
+  }
+
   async rename(index: number, name: string) {
     await delay(60);
     const n = name.trim().slice(0, 17).trimEnd();
     this.places[index].name = n;
     if (this.places[index].src < 0) Object.assign(this.places[index], { place: 0, origin: 0 });
+    const stored = this.pastedRigs.get(index);
+    if (stored) stored.name = n;
     this.rigs.delete(index);
     return n;
   }
@@ -196,6 +219,8 @@ export class DemoBackend implements Backend {
     this.places.splice(dst, 0, p);
     const keep = new Map([...this.rigs].map(([i, r]) => [this.slid(i, src, dst), r]));
     this.rigs = keep;
+    this.pastedRigs = new Map([...this.pastedRigs].map(([i, r]) => [this.slid(i, src, dst), r]));
+    this.pastedDetails = new Map([...this.pastedDetails].map(([i, d]) => [this.slid(i, src, dst), d]));
     this.index = this.slid(this.index, src, dst);
     this.gen++;
   }
@@ -210,8 +235,92 @@ export class DemoBackend implements Backend {
   async copy(src: number, dst: number) {
     await delay(80);
     this.places[dst] = { ...this.places[src], place: 0, origin: 0 };
+    const stored = this.pastedRigs.get(src);
+    if (stored) this.pastedRigs.set(dst, clone(stored)); else this.pastedRigs.delete(dst);
+    const detail = this.pastedDetails.get(src);
+    if (detail) this.pastedDetails.set(dst, clone(detail)); else this.pastedDetails.delete(dst);
     this.rigs.delete(dst);
     if (dst === this.index) this.gen++;
+  }
+
+  /** the same rule as webapp.paste_block: the same model only gets on and the knob values; a new one enters the
+   *  first free slot at the end of the chain. The destination's rig and detail are kept for when it is activated */
+  async pasteBlock(index: number, block: BlockClip): Promise<BlockPaste> {
+    await delay(40);
+    const at = this.places[index];
+    if (index < 0 || index >= this.places.length || !at || at.origin === 2)
+      throw new Error('o preset de destino está vazio');
+    if (index === this.index) throw new Error('o preset de destino é o ativo: cole nele como uma edição');
+    const items = FIX.catalog[String(block.menu)] ?? [];
+    const item = block.id ? items.find((i) => i.id === block.id) : items.find((i) => i.index === block.index);
+    if (!item || item.kind === 'missing') throw new Error('o efeito copiado não está no pedal');
+    if (item.kind === 'routing') throw new Error('Split, Path B e Merge não podem ser copiados');
+    const r = this.pastedRigs.get(index) ?? this.freshRig(index);
+    const hit = r.blocks.find((b) => b.menu === block.menu
+      && (block.id ? b.id === block.id : b.index === block.index));
+    let slot: number;
+    const replaced = !!hit;
+    if (hit) {
+      slot = hit.slot;
+      hit.on = block.on;
+      this.applyKnobs(r.params[slot] ?? [], block.knobs);
+    } else {
+      const used = new Set(r.blocks.map((b) => b.slot));
+      const free = [...Array(12).keys()].find((s) => !used.has(s));
+      if (free === undefined) throw new Error('a cadeia do destino está cheia');
+      slot = free;
+      const params = paramsOf(block.menu, block.id);
+      this.applyKnobs(params, block.knobs);
+      r.params[slot] = params;
+      r.blocks.push({ slot, on: block.on, menu: block.menu, index: block.index, id: block.id, cell: this.freeCell(r),
+                      kind: item.kind, params: params.length, name: item.name, type: item.type });
+      this.order(r);
+    }
+    this.pastedRigs.set(index, r);
+    this.rigs.delete(index);                    // a live copy of the destination, if any, is stale now
+    this.pastedDetails.set(index, this.pastedDetail(index, r, slot, replaced, block.on));
+    return { slot, replaced };
+  }
+
+  /** the copied knob values (position -> value) into a model's parameters, stepped as the pedal would */
+  private applyKnobs(params: Param[], knobs: number[]) {
+    for (const p of params) {
+      const v = knobs[p.knob];
+      if (v === undefined) continue;
+      p.value = stepped(p, v);
+      p.text = valueText(p, p.value);
+    }
+  }
+
+  /** the cell a new block takes: the first free one after the last used in the route's path, the chain's end */
+  private freeCell(r: Rig) {
+    const cells = path(r.route);
+    const used = new Set(r.blocks.map((b) => b.cell));
+    let last = -1;
+    cells.forEach((c, i) => { if (used.has(c)) last = i; });
+    return cells.slice(last + 1).find((c) => !used.has(c)) ?? cells.find((c) => !used.has(c)) ?? -1;
+  }
+
+  /** the destination's detail after the paste: its blocks in signal order and the scenes with the block on/off */
+  private pastedDetail(index: number, r: Rig, slot: number, replaced: boolean, on: boolean): PresetDetail {
+    const d = this.detail(index);
+    const at = this.places[index];
+    const bySlot = new Map(r.blocks.map((b) => [b.slot, b]));
+    d.index = index;
+    d.origin = at.origin;
+    d.name = at.name;
+    d.blocks = r.order.map((s) => {
+      const b = bySlot.get(s)!;
+      return { slot: b.slot, on: b.on, menu: b.menu, index: b.index, id: b.id, cell: b.cell };
+    });
+    const put = (scene: number) => {
+      const list = d.scenes.on[scene];
+      if (on && !list.includes(slot)) list.push(slot);
+      if (!on) d.scenes.on[scene] = list.filter((s) => s !== slot);
+    };
+    if (replaced) put(d.scenes.active);                      // the other scenes keep what they had
+    else for (let s = 0; s < d.scenes.on.length; s++) put(s);
+    return d;
   }
 
   // ---------------------------------------------------------------- the drums screen
@@ -699,16 +808,7 @@ export class DemoBackend implements Backend {
   }
 
   private order(r: Rig) {
-    const path: number[] = [];
-    const { mode, split, merge } = r.route;
-    const end = mode === 2 ? 6 : merge;
-    if (mode === 0) for (let c = 0; c < 12; c++) path.push(c);
-    else {
-      for (let c = 0; c < end; c++) path.push(c);
-      for (let c = 6; c < 12; c++) path.push(c);
-      for (let c = end; c < 6; c++) path.push(c);
-    }
-    r.order = path.map((c) => r.blocks.find((b) => b.cell === c)?.slot ?? -1).filter((s) => s >= 0);
+    r.order = path(r.route).map((c) => r.blocks.find((b) => b.cell === c)?.slot ?? -1).filter((s) => s >= 0);
   }
 
   async edit(op: number, a = 0, b = 0, c = 0, value = 0, text?: string): Promise<EditResult> {
