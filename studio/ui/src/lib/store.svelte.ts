@@ -8,8 +8,8 @@ import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
-  BlockClip, BlockPaste, CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param,
-  PresetDetail, PresetEntry, Progress, Rig,
+  BlockClip, BlockPaste, CatalogItem, CtlTable, EditResult, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan,
+  Param, PresetDetail, PresetEntry, Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
 import { movesTo, routeInsert } from './route';
@@ -560,7 +560,11 @@ class Studio {
     const s = slot ?? (this.selection?.kind === 'block' ? this.selection.slot : -1);
     const blk = r?.blocks.find((b) => b.slot === s);
     if (!r || !blk) return;
-    if (blk.kind === 'routing' || blk.kind === 'missing') {
+    if (blk.kind === 'missing') {
+      this.say(t('store.block_paste_missing', { name: blk.name }), 'error');
+      return;
+    }
+    if (blk.kind === 'routing') {
       this.say(t('store.block_copy_routing'), 'error');
       return;
     }
@@ -611,17 +615,24 @@ class Studio {
         slot = res.result;
       }
     }
-    await this.refresh(true);
-    const ps = await this.run(() => this.backend!.block(slot));
-    for (const p of ps) {
-      const v = clip.knobs[p.knob];
-      if (!Number.isFinite(v)) continue;
-      await this.edit(EDIT.PARAM, slot, p.k, 0, stepped(p, v), true);
+    let on: EditResult | null = null;
+    try {                                               // the block is in the chain: a failed knob or read shows, not a false success
+      await this.refresh(true);
+      const ps = await this.run(() => this.backend!.block(slot));
+      for (const p of ps) {
+        const v = clip.knobs[p.knob];
+        if (!Number.isFinite(v)) continue;
+        await this.edit(EDIT.PARAM, slot, p.k, 0, stepped(p, v), true);
+      }
+      on = await this.edit(EDIT.ON, slot, clip.on ? 1 : 0);
+      await this.refresh(true);
+      await this.select({ kind: 'block', slot });
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      return;
     }
-    await this.edit(EDIT.ON, slot, clip.on ? 1 : 0);
-    await this.refresh(true);
-    await this.select({ kind: 'block', slot });
-    this.say(t('store.block_pasted_live', { name: clip.name, label: presetLabel(r.index) }));
+    // a refused EDIT.ON already showed its error: the block stays visible, without the success toast
+    if (on && on.result >= 0) this.say(t('store.block_pasted_live', { name: clip.name, label: presetLabel(r.index) }));
   }
 
   async route(mode: number, split?: number, merge?: number) {
@@ -959,8 +970,9 @@ class Studio {
       await this.copyPreset(src, dst);
       ok = !isVacant(this.presets[dst]);                // the list was read again after the copy
     }
+    if (!ok) return;                                    // the failed op's error toast stays
     this.picked = dst;
-    if (ok) this.say(t('store.duplicated', { label: presetLabel(dst) }));
+    this.say(t('store.duplicated', { label: presetLabel(dst) }));
   }
 
   /** the preset into a file: a pack (.wvpack: the preset and the captures, IRs and modules it uses) or the preset
