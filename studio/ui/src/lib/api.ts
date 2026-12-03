@@ -65,7 +65,6 @@ export interface Backend {
   pickModules(): Promise<ModulePick[] | null>;
   installModules(paths: string[]): Promise<FxLibrary>;
   removeModules(ids: number[]): Promise<FxLibrary>;
-  openFwports(): Promise<void>;
   // the NAM screen (Clone slots)
   clones(): Promise<CloneSlot[]>;
   pickNam(): Promise<NamFile | null>;
@@ -166,7 +165,6 @@ interface PyApi {
   pick_modules(): Promise<ModulePick[] | null>;
   install_modules(paths: string[]): Promise<FxLibrary>;
   remove_modules(ids: number[]): Promise<FxLibrary>;
-  open_fwports(): Promise<void>;
   clones(): Promise<CloneSlot[]>;
   pick_nam(): Promise<NamFile | null>;
   write_nam(slot: number, path: string, name: string, native: boolean): Promise<CloneSlot[]>;
@@ -279,7 +277,6 @@ class PyBackend implements Backend {
   pickModules() { return this.api.pick_modules(); }
   installModules(paths: string[]) { return this.api.install_modules(paths); }
   removeModules(ids: number[]) { return this.api.remove_modules(ids); }
-  openFwports() { return this.api.open_fwports(); }
   clones() { return this.api.clones(); }
   pickNam() { return this.api.pick_nam(); }
   writeNam(slot: number, path: string, name: string, native: boolean) { return this.api.write_nam(slot, path, name, native); }

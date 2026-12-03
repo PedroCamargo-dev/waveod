@@ -272,8 +272,9 @@ FX blocks that change pitch or play the guitar's notes, chords included:
 
 `fwports/` is a separate tool that reads your own copy of a GP-200 (V1.8.2) or Matribox II / QME-100 (V1.3.0)
 update file and converts the 48 effects the QME-200 lacks into waveod blocks, each checked bit for bit against its
-original, to install from the Studio's Effects tab. It comes with waveod Studio's download (Effects › Effects from
-other firmware…). Nothing of those firmwares is in this repository. See [docs/fwports.md](docs/fwports.md).
+original, to install from the Studio's Effects tab. It comes in waveod Studio's download as an app of its own
+(`fwports\fwports.exe`, `fwports.app` on macOS). Nothing of those firmwares is in this repository. See
+[docs/fwports.md](docs/fwports.md).
 
 ## The original's effects
 

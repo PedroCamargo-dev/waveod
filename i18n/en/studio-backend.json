@@ -1,7 +1,5 @@
 {
   "studio.py.link_lost": "The pedal was disconnected.",
-  "studio.py.fwports_missing": "fwports is not in this copy of waveod Studio.",
-  "studio.py.fwports_unbuilt": "fwports' window is not built: cd fwports/ui, npm install, npm run build",
   "studio.py.link_emu_starting": "Starting the emulated pedal (it takes a few seconds)…",
   "studio.py.link_looking": "Looking for the pedal…",
   "studio.py.link_emu_failed": "The emulator did not start: {error}",

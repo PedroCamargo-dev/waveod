@@ -2,7 +2,7 @@
 #   waveod-vX.Y.Z.bin                    the update file: waveod with the stock effects on their ports and its
 #                                        own effects (tools/portfw.py; what the pedal runs)
 #   waveod-studio-vX.Y.Z-windows.zip     waveod Studio for Windows, no Python needed (tools/package_studio.py),
-#                                        fwports with it (docs/fwports.md)
+#                                        and fwports beside it, an app of its own (docs/fwports.md)
 #   waveod-studio-vX.Y.Z-macos.zip       the same for macOS (Apple silicon)
 #   SHA256SUMS.txt
 # Runs when a release is published, or by hand for a tag (Actions > Release firmware > Run workflow). The Windows
@@ -122,11 +122,11 @@ jobs:
           python tools/package_studio.py "dist/waveod-studio-$env:TAG-windows.zip" --clonefit out/clonefit/clonefit.exe
           if ($LASTEXITCODE) { throw 'package_studio failed' }
 
-      - name: fwports in the packaged Studio (Capstone and Unicorn load and run)
+      - name: fwports in the Studio's zip (Capstone and Unicorn load and run)
         run: |
           Expand-Archive "dist/waveod-studio-$env:TAG-windows.zip" work/smoke -Force
-          $p = Start-Process work/smoke/waveod-studio/waveod-studio.exe -ArgumentList '--fwports', 'selftest' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "fwports' selftest in the packaged Studio: exit $($p.ExitCode)" }
+          $p = Start-Process work/smoke/waveod-studio/fwports/fwports.exe -ArgumentList 'selftest' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the packaged fwports' selftest: exit $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -176,11 +176,11 @@ jobs:
       - name: waveod Studio for macOS
         run: python tools/package_studio.py "dist/waveod-studio-$TAG-macos.zip" --clonefit out/clonefit/clonefit
 
-      - name: fwports in the packaged Studio (Capstone and Unicorn load and run)
+      - name: fwports in the Studio's zip (Capstone and Unicorn load and run)
         run: |
           mkdir -p work/smoke
           ditto -x -k "dist/waveod-studio-$TAG-macos.zip" work/smoke
-          work/smoke/waveod-studio/waveod-studio.app/Contents/MacOS/waveod-studio --fwports selftest
+          work/smoke/waveod-studio/fwports.app/Contents/MacOS/fwports selftest
 
       - uses: actions/upload-artifact@v4
         with:

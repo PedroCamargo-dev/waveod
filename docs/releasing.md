@@ -44,14 +44,14 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
    - `waveod-vX.Y.Z.bin`: the update file, with the stock effects on their ports and waveod's own effects. It is
      built with the same Arm Toolchain for Embedded, its checksum checked.
    - `waveod-studio-vX.Y.Z-windows.zip`: waveod Studio without Python (`tools/package_studio.py`, PyInstaller).
-     It holds the NAM -> Clone converter, built with the static C++ runtime, and fwports (docs/fwports.md).
+     It holds the NAM -> Clone converter, built with the static C++ runtime, and fwports beside the Studio, an app of its own (docs/fwports.md).
    - `waveod-studio-vX.Y.Z-macos.zip`: the same built on a macOS runner, an .app for Apple silicon with the
      pedal's MIDI on CoreMIDI.
    - `SHA256SUMS.txt`, made by the last job over all of them.
 
    It refuses a tag that differs from `VERSION`, a build that would not show `vX.Y.Z`, a converter that needs the
-   Visual C++ runtime DLLs, or a packaged Studio whose fwports cannot run Capstone and Unicorn
-   (`--fwports selftest`). To build an existing tag again: Actions › Release firmware › Run workflow.
+   Visual C++ runtime DLLs, or a packaged fwports that cannot run Capstone and Unicorn
+   (`fwports selftest`). To build an existing tag again: Actions › Release firmware › Run workflow.
 
 Up to v0.2.2 the releases also carried `waveod-vX.Y.Z-stock.bin` (the application over the stock effect library)
 and the application's `.elf`; from v0.3.0 they do not. `python tools/mkfw.py` still makes the former, and the

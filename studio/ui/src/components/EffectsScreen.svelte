@@ -46,7 +46,6 @@
         <span>{usage}</span>
       </div>
     {/if}
-    <button class="ghost" onclick={() => effects.fwports()} title={t('fx.fwports_hint')}><Icon name="chip" size={16} stroke={2.1} /> {t('fx.fwports')}</button>
     <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
   </header>
 
@@ -56,10 +55,7 @@
     <div class="empty">
       <h2>{t('fx.empty_title')}</h2>
       <p>{t('fx.empty_text')}</p>
-      <div class="acts">
-        <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
-        <button class="ghost" onclick={() => effects.fwports()} title={t('fx.fwports_hint')}><Icon name="chip" size={16} stroke={2.1} /> {t('fx.fwports')}</button>
-      </div>
+      <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
     </div>
   {:else}
     <div class="body">
@@ -157,7 +153,7 @@
   .tools { display: flex; align-items: center; gap: 18px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
   .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
   h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .sub { font-size: 13px; color: var(--label); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 13px; color: var(--label); white-space: nowrap; }
   .usage { display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
   .meter { width: 140px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); }
@@ -167,16 +163,11 @@
   }
   .primary:hover:not(:disabled) { background: #f7c169; }
   .primary:disabled { opacity: 0.5; cursor: default; }
-  .ghost {
-    display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-sm);
-    border: 1px solid var(--border-off); font: 600 15px var(--f-display); white-space: nowrap;
-  }
-  .ghost:hover { background: var(--track); }
   .note { margin: 24px; color: var(--label); }
   .empty { max-width: 560px; margin: 60px auto; text-align: center; }
   .empty h2 { margin: 0 0 10px; font: 700 28px var(--f-display); }
   .empty p { color: var(--label); line-height: 1.55; margin: 0 0 20px; }
-  .empty .acts { display: flex; justify-content: center; gap: 10px; }
+  .empty .primary { margin: 0 auto; }
   .body { flex: 1; min-height: 0; display: flex; }
   .list { flex: none; width: 300px; overflow-y: auto; padding: 8px 10px 20px; border-right: 1px solid var(--line); background: var(--surface); }
   .list h3 {
