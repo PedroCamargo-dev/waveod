@@ -1,12 +1,11 @@
-"""Take the website's pedal screens (site/images/<language>/) in the PC simulator, once per site language.
+"""Take the website's pedal screens (site/images/pedal/) in the PC simulator.
 
-site/shots.txt holds the runs (the format of docs/manual/shots, see tools/manual_shots.py). The pictures are
-committed: the website's build (tools/site.py) does not run the simulator. {strum} in a line is a synthetic
-strum of the six open strings, made here (plucked strings, standard tuning, each a few cents off), for the
-tuner's six-string view.
+site/shots.txt holds the runs (the format of docs/manual/shots, see tools/manual_shots.py). The pictures are in
+English and serve every language of the site; they are committed: the website's build (tools/site.py) does not
+run the simulator. {strum} in a line is a synthetic strum of the six open strings, made here (plucked strings,
+standard tuning, each a few cents off), for the tuner's six-string view.
 
-    python tools/site_shots.py            both languages
-    python tools/site_shots.py pt-br      one
+    python tools/site_shots.py
 """
 import math
 import random
@@ -16,8 +15,6 @@ import wave
 
 from manual_shots import ROOT, run_file
 
-# the site's language folders and the simulator's --lang (ui/i18n_msgs.h enum i18n_lang)
-LANGS = {"en": 0, "pt-br": 1}
 RATE = 44100
 # E2 A2 D3 G3 B3 E4 and how far each is off, in cents (some in tune, some not: green and amber on the screen)
 STRINGS = ((82.41, 3), (110.0, -8), (146.83, 0), (196.0, 12), (246.94, -4), (329.63, 2))
@@ -49,16 +46,11 @@ def strum(path, seconds=3.0):
 
 
 def main() -> int:
-    names = sys.argv[1:] or list(LANGS)
     wav = ROOT / "out" / "site_strum.wav"
     wav.parent.mkdir(exist_ok=True)
     strum(wav)
-    for name in names:
-        print(f"[{name}]")
-        if not run_file(ROOT / "site" / "shots.txt", ROOT / "site" / "images" / name, LANGS[name],
-                        {"strum": wav.as_posix()}):
-            return 1
-    return 0
+    ok = run_file(ROOT / "site" / "shots.txt", ROOT / "site" / "images" / "pedal", 0, {"strum": wav.as_posix()})
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

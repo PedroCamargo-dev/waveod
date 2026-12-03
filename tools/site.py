@@ -152,7 +152,7 @@ class Ctx:
         return self.root + "assets/" + path
 
     def img(self, name):
-        return f"{self.root}images/{self.lang}/{name}.png"
+        return f"{self.root}images/pedal/{name}.png"           # English in every language (the user's choice)
 
 
 def svg(path, size=20, stroke=2, cls=""):
@@ -205,7 +205,7 @@ def head(ctx, title, description):
 <meta property="og:description" content="{html.escape(description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{ctx.abs_url(ctx.page)}">
-<meta property="og:image" content="{SITE_URL}images/{ctx.lang}/preset.png">
+<meta property="og:image" content="{SITE_URL}images/pedal/preset.png">
 <link rel="icon" href="{ctx.asset('favicon.png')}">
 <link rel="preload" href="{ctx.asset('fonts/BarlowSemiCondensed-SemiBold.ttf')}" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="{ctx.asset('site.css')}">
@@ -573,8 +573,7 @@ def build(out):
         shutil.copy(fonts / f, out / "assets" / "fonts" / f)
     shutil.copy(ROOT / "studio" / "ui" / "src" / "assets" / "mark.png", out / "assets" / "mark.png")
     shutil.copy(SITE / "assets" / "favicon.png", out / "assets" / "favicon.png")
-    for l in LANGS:
-        shutil.copytree(SITE / "images" / l, out / "images" / l)
+    shutil.copytree(SITE / "images" / "pedal", out / "images" / "pedal")
     (out / "images" / "studio").mkdir(parents=True)
     for p in (ROOT / "docs" / "images").glob("studio_*.png"):
         shutil.copy(p, out / "images" / "studio" / p.name)

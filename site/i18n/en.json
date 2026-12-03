@@ -196,7 +196,7 @@
     "back_title": "Going back to the stock firmware",
     "back_text": [
       "Install Sonicake's official update, QME-200_FW_USB_V1.2.2.bin (kept unmodified in the repository), the same way. Back up your presets first, as before any update.",
-      "An update never touches the bootloader, and waveod write-protects it at every start-up. If the pedal does not start, hold the recovery footswitch combination while you power it up: it enters update mode whatever is installed."
+      "An update never touches the bootloader, and waveod write-protects it at every start-up. If the pedal does not start, hold the **BANK −** and **BANK +** footswitches and the **MENU** button while you power it up: it enters update mode whatever is installed."
     ],
     "stock_fw": "QME-200_FW_USB_V1.2.2.bin",
     "manual_title": "The manual",
