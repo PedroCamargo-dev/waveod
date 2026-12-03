@@ -126,7 +126,7 @@ jobs:
         run: |
           Expand-Archive "dist/waveod-studio-$env:TAG-windows.zip" work/smoke -Force
           $p = Start-Process work/smoke/waveod-studio/waveod-studio.exe -ArgumentList '--fwports', 'selftest' -Wait -PassThru
-          if ($p.ExitCode) { throw "fwports' selftest in the packaged Studio: exit $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) { throw "fwports' selftest in the packaged Studio: exit $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:

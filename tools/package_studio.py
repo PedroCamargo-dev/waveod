@@ -162,7 +162,8 @@ def main():
          '--collect-submodules', 'fwports',
          '--add-data', '%s%sfwports/web' % (os.path.join(FW_PKG, 'web'), sep),
          '--add-data', '%s%sfwports/data' % (os.path.join(FW_PKG, 'data'), sep),
-         '--collect-all', 'unicorn', '--collect-all', 'capstone',
+         *[x for m in ('unicorn', 'capstone')                  # code and shared library, not unicorn.lib (50 MB)
+           for x in ('--collect-submodules', m, '--collect-binaries', m)],
          '--add-binary', '%s%s.' % (clonefit, sep),
          '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams
          '--distpath', os.path.join(WORK, 'dist'), '--workpath', os.path.join(WORK, 'build'),

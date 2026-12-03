@@ -157,7 +157,7 @@
   .tools { display: flex; align-items: center; gap: 18px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
   .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
   h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .sub { font-size: 13px; color: var(--label); white-space: nowrap; }
+  .sub { font-size: 13px; color: var(--label); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .usage { display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
   .meter { width: 140px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); }
