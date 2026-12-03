@@ -193,6 +193,19 @@
               <div class="mwave"><ModWave {m} bpm={ctl.bpm} ends={modEnds} selStep={focusStep} onstep={(i) => (focusStep = i)} /></div>
               <ModKnobs {m} bpm={ctl.bpm} />
             </div>
+            {#if m.type === 'adsr'}
+              {@const trigs = ctl.triggersOf(key - C.MOD1)}
+              <div class="trigs">
+                <span class="tlabel">{t('ctl.triggered_by')}</span>
+                {#each trigs as i (i)}
+                  {@const x = ctl.table.links[i]}
+                  <button class="trig" onclick={() => ctl.goTo(i)} title={t('ctl.trigger_go')}>
+                    {fsName(x.key)}{#if C.whenText(x)}<span> · {C.whenText(x)}</span>{/if}{#if !C.everyMode(x.key)}<em>{C.MODES.filter((md) => x.modes & md.mode).map((md) => md.label).join(', ')}</em>{/if}
+                  </button>
+                {/each}
+                {#if !trigs.length}<span class="tnone">{t('ctl.no_trigger')}</span>{/if}
+              </div>
+            {/if}
             {#if m.type !== 'off' && !ctl.own.length}
               <p class="hint">{t('ctl.mod_hint')}</p>
             {/if}
@@ -226,11 +239,12 @@
             <li class:sel={ctl.sel === i}>
               <button class="lk" onclick={() => ctl.select(i)}>
                 {#if w}
-                  {@const off = !C.acts(x, alt)}
+                  {@const gated = ctl.gates && x.when === C.HOLD}
+                  {@const off = !C.acts(x, alt) || gated}
                   <span class="pill" class:hot={x.when !== C.PRESS && !off} class:off
-                        title={off ? t('ctl.press_only_title') : undefined}>{w}</span>
+                        title={gated ? t('ctl.gate_hold_title') : off ? t('ctl.press_only_title') : undefined}>{w}</span>
                 {/if}
-                <span class="lt" class:unset={C.unset(x)}>{C.linkText(x, ctl.blocks, ctl.scenes)}</span>
+                <span class="lt" class:unset={C.unset(x)}>{C.linkText(x, ctl.blocks, ctl.scenes, ctl.mods)}</span>
                 {#if also.length && w}<span class="also" title={t('ctl.also_title')}>{t('ctl.also', { modes: also.join(', ') })}</span>{/if}
               </button>
               <button class="rm" onclick={() => ctl.remove(i)} title={t(ctl.isGlobal && !C.everyMode(key) ? 'ctl.remove_all' : also.length ? 'ctl.remove_mode' : 'ctl.remove')} aria-label={t('common.remove')}>
@@ -244,8 +258,11 @@
             <li class="glob">
               <span class="lk">
                 <span class="pill g"><Icon name="globe" size={12} stroke={2} /> GLOBAL</span>
-                {#if w}<span class="pill">{w}</span>{/if}
-                <span class="lt">{C.linkText(x, ctl.blocks, ctl.scenes)}</span>
+                {#if w}
+                  {@const gated = ctl.gates && x.when === C.HOLD}
+                  <span class="pill" class:off={gated} title={gated ? t('ctl.gate_hold_title') : undefined}>{w}</span>
+                {/if}
+                <span class="lt">{C.linkText(x, ctl.blocks, ctl.scenes, ctl.mods)}</span>
               </span>
               <button class="mini" onclick={() => ctl.copyGroup(gi)} title={t('ctl.copy_title')}>{t('ctl.copy')}</button>
               <button class="mini" onclick={() => ctl.nothing(gi)} title={t('ctl.no_globals_title')}>{t('ctl.no_globals')}</button>
@@ -439,6 +456,16 @@
   .shapes button:hover:not(.on) { color: var(--text); border-color: var(--wire); }
   .shapes button.on { color: var(--accent); border-color: var(--accent); background: #1d1810; }
   .shape-name { margin-left: 8px; font: 600 14px var(--f-display); color: var(--text); white-space: nowrap; }
+  .trigs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+  .tlabel { font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); margin-right: 2px; }
+  .trig {
+    display: inline-flex; align-items: baseline; gap: 2px; padding: 4px 9px; border-radius: var(--r-sm);
+    font: 600 13px var(--f-display); color: var(--text); background: var(--bg); border: 1px solid var(--border-off);
+  }
+  .trig span { font-weight: 500; color: var(--label); }
+  .trig em { margin-left: 6px; font: 500 11px var(--f-value); font-style: normal; color: var(--off); }
+  .trig:hover { border-color: var(--accent); }
+  .tnone { font-size: 13px; color: var(--off); }
   .mthumb { display: grid; place-items: center; flex: none; width: 22px; color: var(--accent); }
   .mthumb :global(svg) { width: 22px; height: 10px; }
 

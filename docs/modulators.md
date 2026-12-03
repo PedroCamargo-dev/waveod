@@ -55,8 +55,8 @@ from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms)
   or MIDI CC link: the destination Modulador lists MOD 1-4 with their type. Taking one on a footswitch makes the
   link momentary (the gate); an OFF modulator becomes an ADSR with its defaults, another type is only told (the
   trigger does nothing until it is an ADSR).
-- Not yet: waveod Studio only keeps the ADSR and its triggers through a save (no editor). Until then the PC makes
-  them with `wvpreset` / `controls` (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
+- **In waveod Studio:** the same, with the shape drawn and dragged (below). Scripts use `wvpreset` / `controls`
+  (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
 
 ## How it works
 
@@ -118,6 +118,18 @@ Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
 - A modulator's settings show above its links, the step values as a row of fields.
 - "Gravar no pedal" stores the links and the modulators together.
 - `wvpreset.Preset.mods()` / `set_mods()` read and write the chunk.
+- **ADSR** (`ui/src/lib/adsr.ts`, the engine's per-block math in TypeScript; `modwave.ts` draws it):
+  - The drawing plays the envelope as the pedal would: a key held about a quarter of the whole shape (at least
+    250 ms; the hold time in ONE SHOT), the gate drawn as a bar under it, then the release.
+  - Four points to drag: the attack's peak (its time), the decay's end (its time and the sustain level), the
+    sustain's end (the level; in ONE SHOT also the hold time) and the release's end (its time). A small circle in
+    the middle of each sloping stage drags its curve up or down (steps of 5).
+  - Knobs: Modo, Ataque, Curva ataque, Decaimento, Curva decaim., Sustentação, Duração (one shot), Retorno,
+    Curva retorno, Redisparo. Times on a log scale over 0-10 s.
+  - "Disparado por": the keys that trigger it, each a button to that key (in its footswitch mode).
+- **A trigger:** on a footswitch, toe switch or MIDI CC, Nova ligação › Para onde **Modulador** › MOD n. A
+  footswitch's becomes PISANDO (momentary) unless the key is ALTERNADO; an OFF modulator becomes an ADSR with a
+  message, another type is warned about. The key's SEGURAR links are shown struck out (no long press on it).
 
 ## Verification
 
@@ -145,10 +157,19 @@ Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
   | LFO square 1/4 at 120 BPM | 594 blocks, all right (250 ms each) |
   | ENV, sens 0, a tone at -14 dBFS | -5.60 dB (computed -5.59) |
   | SEQ 4 steps at 10 Hz | 582 blocks, all right (-24, -18, -12, 0 dB) |
+  | ADSR on footswitch A, held 900 blocks | every block on the computed curve, sustain at -12.00 dB |
+  | A held past the long press | the preset stays |
   | get | the modulators come back as stored |
+
+- `tools/check_adsr_ts.py`: the Studio's `adsr.ts` against the engine's C (`tests/adsr_ref.c` built with the host
+  compiler, `tests/adsr_ts.mjs` in Node) over nine cases (held, curves, one shot, triggered again from where it
+  is and from 0, latch, a tap in hold mode, zero times, a press and release in one block): worst 1.0e-4 (the
+  engine's exp2 is an approximation).
 
 - The screens in the simulator (MOD 1 as LFO and as SEQUÊNCIA, PARA ONDE with parameters only) and the Studio's
   dialog against the emulated pedal. The ADSR: its rows, + GATILHO learning footswitch A, the drawing's point in
   the decay after a tap and in the release after A held 600 ms, PARA ONDE's Modulador on A's trigger, CONTROLES'
-  card A without the global long press and the links screen marking it OFF.
+  card A without the global long press and the links screen marking it OFF. The Studio's ADSR editor in a
+  browser (demo backend): dragging the points and a curve, MOD 1 as A's trigger, "Disparado por" going to A, a
+  SEGURAR link on A struck out.
 - Not on the pedal yet: docs/verification.md, "Modulators on the pedal".

@@ -1,8 +1,10 @@
 // What a modulator does over time, computed as the pedal's engine does it (src/engine/modulators.c): the LFO shapes
 // (the random ones from the same generator and seed), the sequencer's steps and glides, the envelope follower's
-// attack / release / sensitivity, the synced rates. The drawings of the controls editor (ModWave.svelte) use it.
+// attack / release / sensitivity, the synced rates, the ADSR (lib/adsr.ts). The drawings of the controls editor
+// (ModWave.svelte) use it.
 
-import { divisions } from './controls';
+import * as AD from './adsr';
+import { adsrOf, divisions, MOD_TRIGS } from './controls';
 import { num, t } from './i18n.svelte';
 import type { ModSettings } from './types';
 
@@ -155,6 +157,41 @@ export function rateText(m: ModSettings, bpm: number): string {
   const len = s >= 1 ? `${num(s, 2)} s` : `${Math.round(s * 1000)} ms`;
   return m.sync ? t('mod.rate_synced', { div: divisions()[m.sync], bpm, hz: num(hz, 2), what, len })
     : t('mod.rate_free', { hz: num(hz, 2), what, len });
+}
+
+// ---------------------------------------------------------------------- ADSR (lib/adsr.ts: the engine's own steps)
+export interface AdsrShape {
+  span: number;                       // ms across the drawing
+  gate: number;                       // ms the key is held (HOLD, LATCH: the second press); ONE SHOT: 0, a tap
+  pts: [number, number][];            // x 0..1 of span, value 0..1
+  vals: number[];                     // the value per block
+  nodes: [number, number][];          // ms, value: the attack's top, the decay's end, the sustain's end, the release's
+}
+
+/** an ADSR played once as the drawings show it: a tap (ONE SHOT), else the key held through the attack and the decay
+ *  and a while at the sustain, then let go (LATCH: pressed again); `span` keeps the time scale (while a node is
+ *  dragged), else it fits the whole */
+export function adsrShape(m: ModSettings, span?: number): AdsrShape {
+  const a = adsrOf(m), shot = a.trig === 'shot';
+  const held = shot ? a.hold : Math.max(250, 0.25 * (a.attack + a.decay + a.release));
+  const end = a.attack + a.decay + held, total = end + a.release;
+  const s = span ?? Math.max(total * 1.08, 60);
+  const blockMs = (1000 * AD.BLOCK) / AD.RATE, g = AD.msToBlocks(end);
+  const ev: AD.AdsrEvent[] = shot ? [[0, 't']] : a.trig === 'latch' ? [[0, 'd'], [0, 'u'], [g, 'd'], [g, 'u']] : [[0, 'd'], [g, 'u']];
+  const vals = AD.run(a, ev, Math.ceil(s / blockMs) + 1);
+  const every = Math.max(1, Math.floor(vals.length / 1200));
+  const pts: [number, number][] = [[0, 0]];
+  vals.forEach((v, i) => { if (i % every === 0 || i === vals.length - 1) pts.push([((i + 1) * blockMs) / s, v]); });
+  const sus = Math.min(a.sustain, 100) / 100;
+  return { span: s, gate: shot ? 0 : end, pts, vals,
+           nodes: [[a.attack, 1], [a.attack + a.decay, sus], [end, sus], [total, 0]] };
+}
+
+/** "SEGURAR · A 50 ms · D 250 ms · S 60% · R 400 ms" */
+export function adsrText(m: ModSettings): string {
+  const a = adsrOf(m), ms = (v: number) => (v >= 1000 ? `${num(v / 1000, 2)} s` : `${Math.round(v)} ms`);
+  const trig = MOD_TRIGS.find((x) => x.id === a.trig)?.label ?? '';
+  return `${trig} · A ${ms(a.attack)} · D ${ms(a.decay)} · S ${a.sustain}%${a.trig === 'shot' ? ` · ${t('mod.word_hold')} ${ms(a.hold)}` : ''} · R ${ms(a.release)}`;
 }
 
 /** an SVG path through points scaled into a w x h box (y up) */

@@ -267,8 +267,14 @@ export const sceneText = (arg: number, names?: string[]) =>
 export const blockChoiceText = (l: CtlLink) =>
   t(isPedal(l.key) ? (l.arg ? 'ctl.on_move' : 'ctl.with_group') : (l.arg ? 'ctl.block_off' : 'ctl.block_on'));
 
-/** what a link does (controls.link_text) */
-export function linkText(l: CtlLink, blocks: CtlBlock[], scenes?: string[]): string {
+/** a trigger's modulator and its type: "MOD 1 · ADSR" (the type unknown: ADSR) */
+export function trigText(mod: number, mods?: ModSettings[] | null): string {
+  const ty = mods?.[mod & 3]?.type ?? 'adsr';
+  return `MOD ${(mod & 3) + 1} · ${MOD_TYPES.find((x) => x.id === ty)?.short ?? 'ADSR'}`;
+}
+
+/** what a link does (controls.link_text); mods: the preset's modulators (a trigger names its modulator's type) */
+export function linkText(l: CtlLink, blocks: CtlBlock[], scenes?: string[], mods?: ModSettings[] | null): string {
   const blk = blockOf(blocks, l.slot);
   const bname = blk ? blk.name : t('ctl.block_n', { n: l.slot + 1 });
   if (l.action === BLOCK) return `${bname} · ${blockChoiceText(l)}`;
@@ -287,18 +293,30 @@ export function linkText(l: CtlLink, blocks: CtlBlock[], scenes?: string[]): str
     return text;
   }
   if (l.action === NOTHING) return t('ctl.nothing');
-  if (l.action === MOD_TRIG) return `MOD ${l.arg + 1} · ADSR`;
+  if (l.action === MOD_TRIG) return trigText(l.arg, mods);
   if (l.action === FN && l.arg === 0) return t('ctl.unset');
   return fnName(l.arg);
 }
 
 /** a link in a word or two (controls.brief) */
-export function brief(l: CtlLink, blocks: CtlBlock[]): string {
+export function brief(l: CtlLink, blocks: CtlBlock[], mods?: ModSettings[] | null): string {
   const blk = blockOf(blocks, l.slot);
   if (l.action === BLOCK) return blk ? blk.name : '?';
   if (l.action === PARAM) return linkParam(l, blocks)?.name ?? '?';
   if (l.action === MIDI) return `» ${isPc(l) ? 'PC' : 'CC'} ${l.arg}`;
-  return linkText(l, blocks);
+  if (l.action === MOD_TRIG) return `MOD ${(l.arg & 3) + 1}`;
+  return linkText(l, blocks, undefined, mods);
+}
+
+/** a footswitch that holds an ADSR's gate in `mode` (model/control.c control_gates): a while-down trigger in its
+ *  group, to a modulator that is an ADSR; its long press links then do nothing */
+export function gates(t: CtlTable, glob: CtlTable | null, key: number, mode: number, mods: ModSettings[] | null,
+                      alternated: boolean): boolean {
+  if (key >= FOOTSWITCH_KEYS || alternated || !mods) return false;      // no modulators: the global table
+  return group(t, key, mode, false).some((i) => {
+    const l = t.links[i];
+    return l.action === MOD_TRIG && l.when === MOMENT && mods[l.arg & 3]?.type === 'adsr';
+  });
 }
 
 /** the press kind of a footswitch link; '' for the keys that have none */
@@ -313,12 +331,13 @@ export function ends(key: number): [string, string] {
 }
 
 // ---------------------------------------------------------------------- where a link goes (PARA ONDE / O QUÊ)
-export type DestKind = 'block' | 'scenes' | 'fn' | 'midi';
+export type DestKind = 'block' | 'scenes' | 'fn' | 'mod' | 'midi';
 export interface Dest { id: string; label: string; kind: DestKind; block?: CtlBlock }
 export interface Choice { id: string; label: string; apply: (l: CtlLink) => void }
 
-/** the destinations of a key's links: the preset's blocks (numbered when two share a name), scenes, functions, MIDI */
-export function dests(key: number, blocks: CtlBlock[]): Dest[] {
+/** the destinations of a key's links: the preset's blocks (numbered when two share a name), scenes, functions, the
+ *  modulators (an ADSR's trigger: a preset's table, `mods` given), MIDI */
+export function dests(key: number, blocks: CtlBlock[], mods?: ModSettings[] | null): Dest[] {
   const out: Dest[] = [];
   const seen: Record<string, number> = {};
   for (const b of blocks) {
@@ -327,12 +346,16 @@ export function dests(key: number, blocks: CtlBlock[]): Dest[] {
   }
   if (isMod(key)) return out;                              // a modulator moves parameters only
   if (!isPedal(key)) out.push({ id: 'scenes', label: t('ctl.dest_scenes'), kind: 'scenes' }, { id: 'fn', label: t('ctl.dest_fn'), kind: 'fn' });
+  if (!isPedal(key) && mods) out.push({ id: 'mod', label: t('ctl.dest_mod'), kind: 'mod' });
   out.push({ id: 'midi', label: 'MIDI', kind: 'midi' });
   return out;
 }
 
 /** what of a destination (the pedal's O QUÊ list) */
-export function choices(key: number, d: Dest, scenes: string[], knobs?: Record<string, number[]>): Choice[] {
+export function choices(key: number, d: Dest, scenes: string[], knobs?: Record<string, number[]>,
+                        mods?: ModSettings[] | null): Choice[] {
+  if (d.kind === 'mod')
+    return [0, 1, 2, 3].map((n) => ({ id: `m${n}`, label: trigText(n, mods), apply: (l: CtlLink) => setSimple(l, MOD_TRIG, -1, n) }));
   if (d.kind === 'scenes') {
     const out: Choice[] = scenes.map((_, k) => ({ id: `s${k}`, label: sceneText(k, scenes), apply: (l) => setSimple(l, SCENE_ACT, -1, k) }));
     return [...out,
@@ -373,6 +396,7 @@ export function current(l: CtlLink, blocks: CtlBlock[]): [string, string] {
   if (l.action === SCENE_ACT) return ['scenes', l.arg === SCENE_NEXT ? 'next' : l.arg === SCENE_PREV ? 'prev' : `s${l.arg}`];
   if (l.action === MIDI) return ['midi', isPc(l) ? 'pc' : 'cc'];
   if (l.action === FN && l.arg) return ['fn', `f${l.arg}`];
+  if (l.action === MOD_TRIG) return ['mod', `m${l.arg & 3}`];
   return ['', ''];
 }
 
@@ -388,9 +412,15 @@ export function whenChoice(l: CtlLink, alternated = false): ['curve' | 'when', s
 
 // ---------------------------------------------------------------------- modulators (docs/modulators.md)
 const labelled = <I extends string>(id: I, key: MsgKey) => ({ id, get label() { return t(key); } });
-export const MOD_TYPES: { id: ModSettings['type']; readonly label: string }[] = [
-  labelled('off', 'ctl.mod_off'), labelled('lfo', 'ctl.mod_lfo'), labelled('env', 'ctl.mod_env'), labelled('seq', 'ctl.mod_seq'),
+const SHORT: Record<ModSettings['type'], string> = { off: '–', lfo: 'LFO', env: 'ENV', seq: 'SEQ', adsr: 'ADSR' };
+export const MOD_TYPES: { id: ModSettings['type']; readonly label: string; short: string }[] = (
+  [['off', 'ctl.mod_off'], ['lfo', 'ctl.mod_lfo'], ['env', 'ctl.mod_env'], ['seq', 'ctl.mod_seq'], ['adsr', 'ctl.mod_adsr']] as const
+).map(([id, key]) => ({ id, short: SHORT[id], get label() { return t(key); } }));     // a getter: the page's language
+/** an ADSR's trigger modes (enum mod_trig) */
+export const MOD_TRIGS: { id: NonNullable<ModSettings['trig']>; readonly label: string }[] = [
+  labelled('hold', 'ctl.trig_hold'), labelled('latch', 'ctl.trig_latch'), labelled('shot', 'ctl.trig_shot'),
 ];
+export const ADSR_MS = 10000;
 export const MOD_SHAPES: { id: string; readonly label: string }[] = [
   labelled('sine', 'ctl.shape_sine'), labelled('triangle', 'ctl.shape_triangle'), labelled('square', 'ctl.shape_square'),
   labelled('saw up', 'ctl.shape_saw_up'), labelled('saw down', 'ctl.shape_saw_down'), labelled('random', 'ctl.shape_random'),
@@ -403,6 +433,14 @@ export const MOD_STEPS = 16;
 
 /** a modulator as the pedal starts one of that type (wvpreset.mod_default) */
 export function modDefault(type: ModSettings['type']): ModSettings {
-  return { type, shape: 'sine', sync: 0, rate: 1, steps: 8, phase: 0, glide: 0, sens: 0, attack: 10, release: 200,
-           step: Array.from({ length: MOD_STEPS }, (_, i) => Math.floor(((i % 8) * 100) / 7)) };
+  const adsr = type === 'adsr';
+  return { type, shape: 'sine', sync: 0, rate: 1, steps: 8, phase: 0, glide: 0, sens: 0, attack: adsr ? 50 : 10,
+           release: adsr ? 400 : 200, step: Array.from({ length: MOD_STEPS }, (_, i) => Math.floor(((i % 8) * 100) / 7)),
+           decay: 250, hold: 0, sustain: 60, trig: 'hold', curve: [0, 0, 0], retrig: 0 };
+}
+
+/** an ADSR's settings with the ones a modulator from before them lacks filled in (modDefault's) */
+export function adsrOf(m: ModSettings) {
+  return { attack: m.attack, decay: m.decay ?? 250, sustain: m.sustain ?? 60, release: m.release, hold: m.hold ?? 0,
+           trig: m.trig ?? 'hold', curve: [...(m.curve ?? []), 0, 0, 0].slice(0, 3), retrig: m.retrig ?? 0 };
 }
