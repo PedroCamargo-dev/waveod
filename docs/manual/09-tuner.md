@@ -18,7 +18,7 @@ The line at the bottom shows the reference pitch (`A4 = 440 Hz`), then `MUTE` wh
 | Control | What it does |
 |---|---|
 | Tap the scale | Switch between the bar and the strobe (below). |
-| **A**, **B**, **C**, **D** | Leave the tuner. When you let go, the footswitch also does its usual job (in `PRESET` mode it loads its preset). |
+| **A**, **B**, **C**, **D** | Leave the tuner. The footswitch does nothing else: the preset stays. |
 | **EXIT**, **MENU knob**: push, **GLOBAL** | Leave the tuner. |
 | The top bar | Works as on the home screen (see [Getting around](01-getting-around.md)). |
 | **Knobs 1, 2, 3**, **MENU knob**: turn, **BANK −**, **BANK +**, **EFX**, **CTRL**, **SAVE**, **DRUM**, **EXP** | Nothing while the tuner is open. |

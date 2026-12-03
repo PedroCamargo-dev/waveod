@@ -213,8 +213,7 @@ Other results:
 | **MENU knob**: push | `MEASURE`; `CANCEL` while a test runs. |
 | Tap a test | Choose it. |
 | Tap `MEASURE` / `CANCEL` | Start or stop the test. |
-| **EXIT** or **‹** | Back to GLOBAL. A test that is running stops. |
-| **GLOBAL** | Opens GLOBAL again, on top of this screen (**EXIT** there comes back here). |
+| **EXIT**, **GLOBAL** or **‹** | Back to GLOBAL. A test that is running stops. |
 | Other buttons, footswitches | As on every screen (see [Getting around](01-getting-around.md)). |
 
 A test started from waveod Studio on the computer shows here too.

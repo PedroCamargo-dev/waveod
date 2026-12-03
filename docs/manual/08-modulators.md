@@ -48,7 +48,7 @@ right. Then the rows: `TYPE`, the settings of that type, and the knobs it moves 
 |---|---|
 | **MENU knob**: turn | Select a row. |
 | **Knob 1** | Change the selected row's value. |
-| **MENU knob**: push | Step the value up. On a `TO` or `TRIGGER` row: open it in `WHERE TO`. On `+ NEW LINK`: link a knob. On `+ TRIGGER`: wait for a trigger (ADSR). |
+| **MENU knob**: push | When you let go: step the value up. On a `TO` or `TRIGGER` row: open it in `WHERE TO`. On `+ NEW LINK`: link a knob. On `+ TRIGGER`: wait for a trigger (ADSR). |
 | Hold **MENU knob** | Remove the selected link or trigger (`LINK REMOVED`). |
 | **Knob 2** | The previous or next modulator. |
 | **EFX** | The next modulator. |
@@ -150,7 +150,7 @@ gentle one.
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn | Move the cursor through the blocks and their knobs. |
-| **MENU knob**: push | Take the knob under the cursor. |
+| **MENU knob**: push | Take the knob under the cursor (when you let go). |
 | Hold **MENU knob** | Remove the link. |
 | **Knob 1** | Before a knob is chosen: the block. Then: the `MOD 0%` value. |
 | **Knob 2** | Before a knob is chosen: move the cursor. Then: the `MOD 100%` value. |
