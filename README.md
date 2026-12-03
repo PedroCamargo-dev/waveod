@@ -62,7 +62,8 @@ still there, and the stock firmware is one update away.
 | <img src="docs/images/pedal_scenes.png" width="400" alt="Scenes"> | <img src="docs/images/pedal_tuner_poly.png" width="400" alt="The tuner reading six strings at once"> |
 | Four scenes per preset, one footswitch each | Strum the open strings: the tuner reads all six |
 
-The screens are 480 x 272, captured from the firmware running in waveod's ARM emulator.
+The screens are 480 x 272 (shown here at 1.5 x), captured from waveod running in its PC simulator and, where
+sound is needed, in its ARM emulator.
 
 ## waveod Studio
 
@@ -85,7 +86,7 @@ modulators, set the global options, and profile the CPU cost of every block. Eac
 - **Level volumes** (Presets): the presets you pick play the Reamp loop one at a time while the Studio measures
   their loudness (LUFS) at the pedal's output, then sets each preset's VOLUME to a common target; one click
   undoes it. See [docs/preset_level.md](docs/preset_level.md).
-- **Preset packs** (Presets › Export / Import): a `.wvpack` file with a preset and the NAM captures, IRs and
+- **Preset packs** (Presets › Export… / Import…): a `.wvpack` file with a preset and the NAM captures, IRs and
   effect modules it uses; importing shows where each one goes on this pedal before anything is written. See
   [docs/preset_pack.md](docs/preset_pack.md).
 - **Controls and modulators**: every key's links, the footswitch modes, and each modulator drawn as it plays,
@@ -164,8 +165,9 @@ build/host/waveod-sim --fw QME-200_FW_USB_V1.2.2.bin --out out/shots shot:home p
 
 Commands: `press:B`, `hold:B` (B = MENU EXIT EFX SAVE DRUM GLOBAL CTRL EXP A B C D UP DOWN), `turn:E:N`
 (E = MENU K1 K2 K3), `pot:P:V`, `tap:X,Y`, `long:X,Y`, `drag:X0,Y0:X1,Y1`, `down:X,Y` / `move:X,Y` / `up` (a touch in steps, for shots mid-drag), `wait:MS`, `shot:NAME`, `loop:OUT:N` (a cable from OUT = L, R or SEND back to the input, N samples beyond the
-buffers; `loop:off`). Effects are not processed on the PC (the modules are
-ARM code); use the emulator for that.
+buffers; `loop:off`), `wav=PATH` (a WAV into the input from then on). Options: `--lang N` (the interface language,
+0 = English), `--flash DUMP` (a pedal's flash in place of the update file's). Effects are not processed on the PC
+(the modules are ARM code); use the emulator for that.
 
 ### ARM emulator
 
@@ -253,7 +255,7 @@ FX blocks that change pitch or play the guitar's notes, chords included:
 - **Pitch Pedal**: a pitch shifter for an expression pedal, from heel to toe anywhere between two octaves down and
   two up, with one clean voice for single notes and power chords. See [docs/pitch_pedal.md](docs/pitch_pedal.md).
 - **Poly Shift**: the same pedal for chords, on a new engine (short FFT frames at five resolutions, each partial
-  moved as a whole), at about 9 to 12 % of the CPU. See [docs/poly_shift.md](docs/poly_shift.md).
+  moved as a whole), at 9 to 12 % of the CPU on average (up to 15 % in its largest block). See [docs/poly_shift.md](docs/poly_shift.md).
 - **Poly Octave**: two octaves down and two up, each with its own level. See [docs/poly_octave.md](docs/poly_octave.md).
 - **Poly Harmony**: two voices at fixed intervals that follow chords, in stereo, with an optional formant
   correction. See [docs/poly_harmony.md](docs/poly_harmony.md).
