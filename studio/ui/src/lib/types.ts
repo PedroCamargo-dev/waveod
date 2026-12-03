@@ -127,7 +127,7 @@ export interface BackupInfo {
 export interface Progress {
   label: string; done: number; total: number; unit?: string;
   cancel?: boolean;      // the box offers Cancelar
-  task?: string;         // what Cancelar stops: 'dump' (cancel_task) or the firmware update (cancel_update)
+  task?: string;         // what Cancelar stops: 'dump' / 'level' (cancel_task) or the firmware update (cancel_update)
 }
 
 /** an effect module of waveod's library (protocol 5; webapp.module_view) */
@@ -396,7 +396,30 @@ export interface ReampState {
   pos: number;          // the sample playing (44.1 kHz)
   level: number;        // peak going into the chain, 0..1 (USB full scale)
   error: string;        // why it stopped ('' when it did not)
+  out?: ReampOut;       // what the chain gives back (level.Capture)
 }
+
+/** the chain's output read back over USB (recording 3 / 4, after the preset volume, before the global EQ / MASTER) */
+export interface ReampOut {
+  on: boolean;
+  short: number | null;       // LUFS over the last 3 s
+  momentary: number | null;   // LUFS over the last 400 ms
+  peak: number | null;        // dBFS, the highest sample since it opened
+  error: string;
+}
+
+/** a preset measured by the levelling (level.measure) */
+export interface LevelRow {
+  index: number;
+  label: string;
+  name: string;
+  volume: number;             // the stored preset volume, 0..100 (50 = unity)
+  lufs: number | null;        // integrated loudness (BS.1770), null when silent
+  peak: number | null;        // sample peak, dBFS
+}
+export interface LevelResult { rows: LevelRow[]; loop: number; window: number; cancelled: boolean }
+export interface LevelPlan { loop: number; window: number; total: number }   // seconds
+export interface LevelUndo { created: string; count: number }
 
 export interface ReampInfo extends ReampState {
   name: string;         // '' when nothing is loaded

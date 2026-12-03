@@ -8,6 +8,7 @@
   import PresetDetailPanel from './PresetDetail.svelte';
   import { menuInfo } from '../lib/menus';
   import { ctl } from '../lib/ctl.svelte';
+  import { level } from '../lib/level.svelte';
   import { isVacant, presetLabel, studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { PresetEntry } from '../lib/types';
@@ -109,6 +110,9 @@
         <Icon name="search" size={17} stroke={2} />
         <input type="search" placeholder={t('presets.search')} bind:value={query} />
       </label>
+      <button class="ghost" onclick={() => level.show()} title={t('level.button_title')}>
+        <Icon name="VOL" size={16} stroke={2} /> {t('level.button')}
+      </button>
       <button class="ghost" onclick={() => ctl.openGlobal()} title={t('presets.global_title')}>
         <Icon name="globe" size={16} stroke={2} /> {t('presets.global')}
       </button>

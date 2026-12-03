@@ -8,9 +8,9 @@ plays them over and over on the pedal's own port, past the operating system's mi
 a stereo device and its mixer would drop channel 3, so WDM-KS there, Core Audio on macOS (PortAudio, through the
 optional sounddevice package).
 
-The pedal applies the computer's volume for its playback as a gain (src/usb/usb_audio.c), so the level reaching the
-chain also follows that slider. The last file stays loaded between runs (reamp.f32 and reamp.json in the Studio's
-folder).
+The pedal takes playback 3 at unity whatever the computer's volume and mute for it (src/usb/usb_audio.c), so the
+level reaching the chain is the file's times the gain set here. The last file stays loaded between runs (reamp.f32
+and reamp.json in the Studio's folder). What comes back from the chain is metered by level.Capture (webapp.py).
 """
 import array
 import base64

@@ -14,6 +14,8 @@ import type {
 } from './types';
 import data from './demo.json';
 
+const labelOf = (i: number) => String(Math.floor(i / 4) + 1).padStart(2, '0') + 'ABCD'[i % 4];
+
 interface Fixture {
   info: { version: string; protocol: number };
   presets: PresetEntry[];
@@ -823,7 +825,9 @@ export class DemoBackend implements Backend {
   async reampState(): Promise<ReampState> {
     const r = this.ra, pos = this.raPos();
     const v = r.playing ? Math.abs(r.samples[pos] ?? 0) * 10 ** (r.gain / 20) : 0;
-    return { available: true, playing: r.playing, pos, level: Math.min(1, v * 1.6), error: '' };
+    const lufs = r.playing ? Math.round((this.loudAt(this.index) + 20 * Math.log10(Math.max(1, this.cur().volume) / 50) + Math.sin(performance.now() / 700)) * 10) / 10 : null;
+    return { available: true, playing: r.playing, pos, level: Math.min(1, v * 1.6), error: '',
+             out: { on: r.playing, short: lufs, momentary: lufs === null ? null : lufs + 1.2, peak: lufs === null ? null : lufs + 11, error: '' } };
   }
 
   async reampInfo(): Promise<ReampInfo> {
@@ -887,5 +891,78 @@ export class DemoBackend implements Backend {
   async reampGain(db: number) {
     this.ra.gain = Math.min(12, Math.max(-30, db));
     return this.reampState();
+  }
+
+  // ---------------------------------------------------------------- preset volume levelling (made-up loudness)
+  private levelUndoRec: { created: string; entries: { index: number; old: number; new: number }[] } | null = null;
+
+  private rigAt(i: number) {
+    const keep = this.index;
+    this.index = i;
+    const r = this.cur();
+    this.index = keep;
+    return r;
+  }
+  /** a preset's loudness at unity, the same every run: -24..-12 LUFS from its index, scaled by the loop's gain */
+  private loudAt(i: number) {
+    const x = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+    return -24 + 12 * (x - Math.floor(x)) + this.ra.gain;
+  }
+
+  async levelPlan(count: number) {
+    const loop = Math.max(1, this.ra.end - this.ra.start) / 44100, window = Math.ceil(3 / loop - 1e-9) * loop;
+    return { loop: Math.round(loop * 100) / 100, window: Math.round(window * 100) / 100,
+             total: Math.round(count * (window + 2.8) * 10) / 10 };
+  }
+
+  async levelMeasure(indices: number[], discard: boolean) {
+    if (!this.ra.samples.length) throw new Error('Open a sound in Reamp first.');
+    if (this.rigs.get(this.index)?.dirty && !discard) throw new Error('The active preset has unsaved edits.');
+    this.dumpCancelled = false;
+    const rows = [];
+    for (let k = 0; k < indices.length && !this.dumpCancelled; k++) {
+      const i = indices[k], r = this.rigAt(i);
+      this.busy = { label: `Measuring the volumes · ${labelOf(i)} ${r.name}`, done: k, total: indices.length, unit: 'presets',
+                    cancel: true, task: 'level' };
+      await delay(260);
+      const silent = /swell/i.test(r.name);
+      const lufs = silent || !r.volume ? null : this.loudAt(i) + 20 * Math.log10(r.volume / 50);
+      rows.push({ index: i, label: labelOf(i), name: r.name, volume: r.volume,
+                  lufs: lufs === null ? null : Math.round(lufs * 100) / 100, peak: lufs === null ? null : Math.round((lufs + 11) * 10) / 10 });
+    }
+    this.busy = null;
+    const cancelled = rows.length < indices.length;
+    this.dumpCancelled = false;
+    return { rows, loop: 5, window: 5, cancelled };
+  }
+
+  async levelApply(changes: { index: number; volume: number }[], discard: boolean) {
+    if (this.rigs.get(this.index)?.dirty && !discard) throw new Error('The active preset has unsaved edits.');
+    const entries = changes.map((c) => ({ index: c.index, old: this.rigAt(c.index).volume, new: c.volume }))
+                           .filter((e) => e.old !== e.new);
+    this.levelUndoRec = { created: new Date().toISOString().slice(0, 19), entries };
+    for (const e of entries) {
+      const r = this.rigAt(e.index);
+      r.volume = e.new;
+      r.dirty = false;
+    }
+    return entries.length;
+  }
+
+  async levelUndoInfo() {
+    const u = this.levelUndoRec;
+    return u ? { created: u.created, count: u.entries.length } : null;
+  }
+
+  async levelUndo() {
+    const u = this.levelUndoRec;
+    if (!u) throw new Error('Nothing to undo.');
+    let restored = 0, skipped = 0;
+    for (const e of u.entries) {
+      const r = this.rigAt(e.index);
+      if (r.volume === e.new) { r.volume = e.old; restored++; } else skipped++;
+    }
+    this.levelUndoRec = null;
+    return { restored, skipped };
   }
 }
