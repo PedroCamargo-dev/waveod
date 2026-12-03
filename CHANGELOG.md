@@ -2,9 +2,10 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.3.0
 
-On `main`, not in a release yet.
+An ADSR modulator played by footswitches and MIDI, preset volume levelling and fwports in waveod Studio, a user
+manual and a website.
 
 - ADSR modulator: a fourth modulator type (MOD 1-4) that rests at 0 until a key triggers it, then rises (attack),
   falls to the sustain (decay), stays there while the key is held and goes back to 0 (release). Times 0 to 10 s, a
@@ -24,6 +25,9 @@ On `main`, not in a release yet.
   that would need more than 100, and silent ones, are flagged rather than forced. Only the ticked rows are written,
   and Undo the last levelling puts the old volumes back. See docs/preset_level.md.
 - The Reamp panel shows the preset's loudness (short-term LUFS) and peak while it plays.
+- waveod Studio carries fwports (experimental): **Effects from other firmware…** on the Effects tab opens it, to
+  turn the effects of your own GP-200 (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file into modules for the
+  pedal, each checked bit for bit against its original; no Python needed. See docs/fwports.md.
 - The docs name every screen, button and message by its English label.
 - A user manual (docs/manual): how to play and edit on the pedal, screen by screen, in plain English, with a
   picture of each screen and a table of what every control does there.
@@ -31,6 +35,8 @@ On `main`, not in a release yet.
   `.github/workflows/pages.yml`): what waveod does, the latest version's files, how to install it and go back, and
   every version's changes. The changelog has a Portuguese translation (`CHANGELOG.pt-BR.md`), and each version
   opens with a one-line summary.
+- A release carries the update file, waveod Studio for Windows and macOS and the checksums: no more
+  `waveod-vX.Y.Z-stock.bin` (the application over the stock effect library) or `waveod-vX.Y.Z.elf`.
 - Fixed: a preset with a block whose effect module was uninstalled (shown as MISSING) refused every edit with
   "Not enough memory for this effect", removing blocks included, and told "Not enough memory for the whole chain"
   each time it loaded. A missing block now just passes the signal, and only a block that an edit itself fails
