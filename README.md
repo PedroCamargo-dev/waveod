@@ -21,19 +21,31 @@ still there, and the stock firmware is one update away.
   12 reverbs, 14 dynamics, 8 filter and pitch effects, 6 wahs and 5 EQs were rewritten from the stock firmware,
   bit for bit the same sound, and then optimised: about 30% fewer CPU cycles than the originals.
 - **NAM in the Clone slots.** A native Neural Amp Modeler engine plays your `.nam` captures, at 44.1 kHz or at
-  48 kHz through a resampler; waveod Studio also converts any `.nam` into a capture the stock Clone engine plays.
-- **Cabinets with a virtual mic.** waveod's own Cab / IR engine, with mic position, distance, angle and type.
+  48 kHz through a resampler, in 20 Clone slots instead of 10; waveod Studio also converts any `.nam` into a
+  capture the stock Clone engine plays.
+- **Cabinets with two virtual mics.** waveod's own Cab / IR engine: two mics on a cab (or on two different cabs
+  and IRs), each with position, distance, angle and one of five types, mixed with a delay and phase between them,
+  for the CPU of one.
+- **Pitch and polyphony.** Pitch Pedal for an expression pedal, and a new polyphonic engine that follows chords:
+  Poly Shift, Poly Octave, Poly Harmony, Poly Organ and Poly Synth, plus Scale Harmony for lines in a key and the
+  monophonic Synth.
 - **Drives that run the circuit.** Big Muff, TS808, RAT, Fuzz Face and Rangemaster simulated component by
   component, in real time.
 - **Light, rich modulation and ambience.** Chorus (23 types), Flanger (32), Phaser, Rotary, Vibe, Tremolo,
   a 24-type Delay, a 50-type Reverb, Plate and Spring, each at a fraction of the CPU of a full implementation.
 - **Routing your way.** A 2 x 6 grid with series, parallel and dual L/R chains, drag and drop on the touch
-  screen.
-- **A preset is a performance.** Four scenes per preset, four modulators (LFO, envelope, step sequencer) that move
-  any knob, and a control table for footswitches, expression pedals and MIDI (learn, MIDI out).
-- **Musician's tools built in.** Tuner (needle or strobe), looper, drum machine with your own rhythms from MIDI
+  screen: drop a block on another to swap them, or into the gap between two to insert it there.
+- **A preset is a performance.** Four scenes per preset, four modulators (LFO, envelope, step sequencer, and an
+  ADSR a footswitch or a MIDI CC plays) that move any knob, and a control table for footswitches, expression
+  pedals and MIDI (learn, MIDI out), with footswitches that can switch between two functions. Expression pedals
+  answer within about 20 ms. Favorite blocks, saved by name, go into any preset.
+- **Musician's tools built in.** A tuner that reads all six strings at once when you strum (or one, with needle
+  or strobe), a looper with tempo sync, half speed and reverse, a drum machine with your own rhythms from MIDI
   files, global EQ, a live spectrum analyser, delay and reverb tails that ring over the next preset, and an
   input → output latency meter.
+- **Tones to share and compare.** Preset packs carry a preset with its NAM captures, IRs and effect modules to
+  another pedal; Reamp plays a sound file through the chain over USB; Level volumes measures the presets'
+  loudness and evens them out.
 - **Open to your own effects.** A small C SDK (`src/sdk/wvfx.h`): build a block, install it from the PC without a
   firmware update, and measure its CPU cycles on the pedal itself.
 - **Safe by design.** Crash protection (a fault restarts the pedal and skips a preset that keeps crashing), the
@@ -43,18 +55,20 @@ still there, and the stock firmware is one update away.
 
 | | |
 |---|---|
-| <img src="docs/images/pedal_spectrum.png" width="400" alt="Editing a drive with the spectrum analyser"> | <img src="docs/images/pedal_mic.png" width="400" alt="The virtual mic of the Cab / IR engine"> |
-| Edit any block with a live spectrum of its input and output | Place the mic on the speaker: position, distance, angle, type |
-| <img src="docs/images/pedal_scenes.png" width="400" alt="Scenes"> | <img src="docs/images/pedal_tuner.png" width="400" alt="Tuner"> |
-| Four scenes per preset, one footswitch each | Tuner with needle or strobe view |
+| <img src="docs/images/pedal_spectrum.png" width="400" alt="Editing a drive with the spectrum analyser"> | <img src="docs/images/pedal_mic.png" width="400" alt="The virtual mics of the Cab / IR engine"> |
+| Edit any block with a live spectrum of its input and output | Place two mics on the speaker: position, distance, angle, type |
+| <img src="docs/images/pedal_adsr.png" width="400" alt="An ADSR modulator on the MODULATORS screen"> | <img src="docs/images/pedal_insert.png" width="400" alt="Inserting a block between two others on the chain"> |
+| An ADSR played by footswitch A, drawn as it moves | Drop a block between two others to insert it |
+| <img src="docs/images/pedal_scenes.png" width="400" alt="Scenes"> | <img src="docs/images/pedal_tuner_poly.png" width="400" alt="The tuner reading six strings at once"> |
+| Four scenes per preset, one footswitch each | Strum the open strings: the tuner reads all six |
 
 The screens are 480 x 272, captured from the firmware running in waveod's ARM emulator.
 
 ## waveod Studio
 
-The PC companion for Windows: edit the chain on the grid, organise and back up presets, install effect blocks,
-convert and load NAM captures, manage IRs and rhythms, set the global options, and profile the CPU cost of every
-block. Each [release](https://github.com/zxmarcos/waveod/releases) has it ready to run
+The PC companion for Windows: edit the chain on the grid, organise and back up presets, share them as preset
+packs, install effect blocks, convert and load NAM captures, manage IRs and rhythms, set the controls and the
+modulators, set the global options, and profile the CPU cost of every block. Each [release](https://github.com/zxmarcos/waveod/releases) has it ready to run
 (`waveod-studio-vX.Y.Z-windows.zip`: unzip, open `waveod-studio.exe`, no Python needed); from the sources it is
 `python -m waveod_studio --web` (`studio/`).
 
@@ -63,6 +77,28 @@ block. Each [release](https://github.com/zxmarcos/waveod/releases) has it ready 
 </p>
 <p align="center">
   <img src="docs/images/studio_presets.png" width="820" alt="waveod Studio: presets">
+</p>
+
+- **Reamp** (the status bar's button, on any screen): a sound file (WAV, MP3, FLAC, OGG, M4A) looped into the
+  pedal's chain over USB, to try tones without playing; drag over the wave to loop a part, and watch the level
+  that reaches the chain and the preset's loudness.
+- **Level volumes** (Presets): the presets you pick play the Reamp loop one at a time while the Studio measures
+  their loudness (LUFS) at the pedal's output, then sets each preset's VOLUME to a common target; one click
+  undoes it. See [docs/preset_level.md](docs/preset_level.md).
+- **Preset packs** (Presets › Export / Import): a `.wvpack` file with a preset and the NAM captures, IRs and
+  effect modules it uses; importing shows where each one goes on this pedal before anything is written. See
+  [docs/preset_pack.md](docs/preset_pack.md).
+- **Controls and modulators**: every key's links, the footswitch modes, and each modulator drawn as it plays,
+  the ADSR with its stages and its trigger.
+
+<p align="center">
+  <img src="docs/images/studio_reamp.png" width="820" alt="waveod Studio: Reamp playing a loop through the chain">
+</p>
+<p align="center">
+  <img src="docs/images/studio_level.png" width="820" alt="waveod Studio: levelling the presets' volumes">
+</p>
+<p align="center">
+  <img src="docs/images/studio_adsr.png" width="820" alt="waveod Studio: an ADSR modulator triggered by footswitch A">
 </p>
 
 ## Under the hood
@@ -88,6 +124,9 @@ stock code itself, and on the pedal (see [docs/verification.md](docs/verificatio
 | `src/input/` | Control events (presses, long presses, encoder detents with acceleration) |
 | `src/ui/` | LVGL screens, widgets, touch gestures, theme and fonts |
 | `src/app/` | Wiring of the layers and the main loop |
+| `src/blocks/` | Effect blocks: the stock effects' ports and waveod's own (circuit drives, modulation, delay, reverb, pitch and polyphonic blocks, synths) |
+| `studio/` | waveod Studio (Python back end, Svelte interface in `studio/ui`) |
+| `fwports/` | The experimental converter of other firmwares' effects |
 | `tests/` | Host unit tests |
 | `tools/` | Firmware packer, ARM emulator harness, loader and record store cross-checks, font / table generators |
 | `third_party/lvgl` | LVGL v9.2.2 (git submodule) |
@@ -142,12 +181,19 @@ exercise the real driver.
 
 ## Controls
 
-See [docs/controls.md](docs/controls.md).
+Footswitches, pairs, expression pedals, modulators and MIDI CCs are keys of a control table (global or per
+preset), each with its links; a footswitch is FREE or ALTERNATE (two functions, held 2 s to switch). The same
+page covers the looper (tempo sync with the drum machine, half speed on BANK +, reverse on BANK -) and the
+favorites (★ on EDIT saves a block, ★ FAVORITES in SELECT EFFECT puts it into a preset). See
+[docs/controls.md](docs/controls.md).
 
 ## Cab / IR
 
 Cab and User IR blocks run on waveod's own engine (the original's sound, measured against it, at any block
-size), with a virtual mic (position, distance, angle, type: the 57 for now) and its MIC screen. See [docs/cab.md](docs/cab.md).
+size), with two virtual mics and the MIC screen. Each mic has its position, distance, angle and type (57, 421
+Dynamic, 121 Ribbon, 160 Ribbon, 414 Cond); MIC B can sit on another cab or user IR, with the A/B mix, B's
+delay (0 to 1 ms) and phase. The two are mixed into one IR, so two mics cost the CPU of one. See
+[docs/cab.md](docs/cab.md).
 
 ## Spectrum analyser
 
@@ -158,8 +204,10 @@ with the active row of knobs below: tap for a cursor, hold to freeze. See [docs/
 
 A Clone slot that holds a NAM capture (the A2-Lite network of a `.nam` file, written from waveod Studio's NAM
 tab or with `python -m waveod_studio nam amp.nam --slot N`) runs on waveod's own NAM engine, at 48 kHz through a
-resampler for captures trained at 48 kHz; the other Clone slots keep the original's engine. On the pedal they
-are under CLONE › NAM with their rate. See [docs/nam.md](docs/nam.md).
+resampler for captures trained at 48 kHz; the other Clone slots keep the original's engine. There are 20 slots:
+the original's ten, untouched, and ten more in the same Clone area. On the pedal they are under CLONE › NAM with
+their rate. See [docs/nam.md](docs/nam.md); converting a `.nam` for the original's engine:
+[docs/clone_fit.md](docs/clone_fit.md).
 
 ## Effect blocks of waveod's own
 
@@ -199,6 +247,29 @@ FX › Synth turns the guitar into a monophonic synthesizer.
 
 See [docs/synth.md](docs/synth.md).
 
+## Pitch and polyphony
+
+FX blocks that change pitch or play the guitar's notes, chords included:
+- **Pitch Pedal**: a pitch shifter for an expression pedal, from heel to toe anywhere between two octaves down and
+  two up, with one clean voice for single notes and power chords. See [docs/pitch_pedal.md](docs/pitch_pedal.md).
+- **Poly Shift**: the same pedal for chords, on a new engine (short FFT frames at five resolutions, each partial
+  moved as a whole), at about 9 to 12 % of the CPU. See [docs/poly_shift.md](docs/poly_shift.md).
+- **Poly Octave**: two octaves down and two up, each with its own level. See [docs/poly_octave.md](docs/poly_octave.md).
+- **Poly Harmony**: two voices at fixed intervals that follow chords, in stereo, with an optional formant
+  correction. See [docs/poly_harmony.md](docs/poly_harmony.md).
+- **Scale Harmony**: two voices in a key and scale (nine scales) for single-note lines. See
+  [docs/scale_harmony.md](docs/scale_harmony.md).
+- **Poly Organ**: a nine-drawbar organ played by the guitar. See [docs/poly_organ.md](docs/poly_organ.md).
+- **Poly Synth**: a synth voice per note found, up to six, with a filter struck by each pick and a Gate against
+  sliding fingers. See [docs/poly_synth.md](docs/poly_synth.md).
+
+## Effects from other firmwares (experimental)
+
+`fwports/` is a separate tool that reads your own copy of a GP-200 (V1.8.2) or Matribox II / QME-100 (V1.3.0)
+update file and converts the 48 effects the QME-200 lacks into waveod blocks, each checked bit for bit against its
+original, to install from the Studio's Effects tab. Nothing of those firmwares is in this repository. See
+[docs/fwports.md](docs/fwports.md).
+
 ## The original's effects
 
 The original firmware's effects ported to readable C, their output bit for bit, as the base for improving them
@@ -227,8 +298,17 @@ Auto Wah); and all 5 EQs (EQ: Guitar EQ 1, 2, Bass EQ 1, 2, Calif EQ). See
 
 ## Modulators
 
-Four per preset (LFO, envelope, step sequencer) move any parameter, as keys of the control table (CONTROLS, second page,
-a screen with a live drawing of each, or waveod Studio). See [docs/modulators.md](docs/modulators.md).
+Four per preset (LFO, envelope, step sequencer, ADSR) move any parameter, as keys of the control table (CONTROLS,
+second page, a screen with a live drawing of each, or waveod Studio). The ADSR rests at 0 until a key triggers
+it: a footswitch held down or a MIDI CC opens its gate, a press plays it as a shot, in HOLD, LATCH or SHOT mode,
+with a curve per stage. See [docs/modulators.md](docs/modulators.md).
+
+## Preset volume levelling
+
+waveod Studio's Level volumes plays the Reamp loop through each preset picked, measures its loudness at the
+pedal's output (ITU-R BS.1770, LUFS) and sets the presets' VOLUME so they all sound alike, toward a target you
+choose; it shows each change before writing it, and one click undoes them all. See
+[docs/preset_level.md](docs/preset_level.md).
 
 ## Spillover
 
