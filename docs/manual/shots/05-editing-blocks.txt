@@ -1,0 +1,3 @@
+# 05-editing-blocks: the EDIT screen of factory preset 01A's amp, and of its cabinet (with MIC)
+wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:300 shot:05_edit
+wait:3000 press:MENU wait:300 tap:410,72 wait:200 press:MENU wait:300 shot:05_edit_cab

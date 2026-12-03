@@ -65,6 +65,9 @@ still there, and the stock firmware is one update away.
 The screens are 480 x 272 (shown here at 1.5 x), captured from waveod running in its PC simulator and, where
 sound is needed, in its ARM emulator.
 
+**How to use it:** the [user manual](docs/manual/README.md) walks through every screen, what each button, knob and
+footswitch does there, in plain words.
+
 ## waveod Studio
 
 The PC companion for Windows: edit the chain on the grid, organise and back up presets, share them as preset

@@ -1,0 +1,19 @@
+# 07-controls: CONTROLS (cards, list), a control's links, WHERE TO, FROM WHERE, quick knobs, EXP calibration, global controls
+# CONTROLS in STOMP mode (EFX), then A's links and WHERE TO on its first link
+wait:3000 press:CTRL wait:300 press:EFX wait:300 shot:07_controls_cards press:MENU wait:300 shot:07_links turn:MENU:4 press:MENU wait:300 shot:07_where_to
+# the list view (the view button at the top right), preset mode
+wait:3000 press:CTRL wait:300 tap:453,20 wait:300 shot:07_controls_list
+# A in STOMP mode made ALTERNATE (MODE row, knob 1 two steps: GLOBAL -> FREE -> ALTERNATE)
+wait:3000 press:CTRL wait:300 press:EFX press:MENU wait:300 turn:MENU:3 turn:K1:2 wait:2800 shot:07_alternate
+# a MIDI out link: A's + NEW LINK, knob 1 to MIDI (the last destination), SEND CC
+wait:3000 press:CTRL wait:300 press:EFX press:MENU wait:300 turn:MENU:5 press:MENU wait:300 turn:K1:20 press:MENU wait:300 shot:07_midi_out
+# the drive block's edit screen, EXP: FROM WHERE; B pressed: WHERE TO with OFF / ON; back: B lit
+wait:3000 tap:153,73 wait:300 press:EXP wait:300 press:B wait:300 shot:07_where_to_param press:EXIT wait:300 shot:07_from_where
+# EXP from the home screen: EXP 1's links; its parameter link in WHERE TO (HEEL / TOE / CURVE)
+wait:3000 press:EXP wait:300 shot:07_exp_links turn:MENU:4 press:MENU wait:300 shot:07_where_to_pedal
+# CONTROLS, MENU to KNOBS: the quick knobs
+wait:3000 press:CTRL wait:300 turn:MENU:9 press:MENU wait:300 shot:07_quick_knobs
+# GLOBAL, EXP PEDALS card, MENU: the calibration (the pedal half way)
+wait:3000 press:GLOBAL wait:300 turn:MENU:3 press:MENU wait:300 pot:EXP1:2000 wait:300 shot:07_exp_cal
+# GLOBAL, CONTROLS card, MENU: GLOBAL CONTROLS
+wait:3000 press:GLOBAL wait:300 turn:MENU:8 press:MENU wait:300 shot:07_global_controls
