@@ -25,7 +25,8 @@ The update file's own version field (`V122`) is the bootloader's business and ne
 
 In the private repository (the development one):
 
-1. `python tools/version.py bump X.Y.Z`, then a `## vX.Y.Z` section in `CHANGELOG.md`.
+1. `python tools/version.py bump X.Y.Z`, then turn `## Unreleased` in `CHANGELOG.md` into `## vX.Y.Z` (dropping
+   its "not in a release yet" line), or write that section if there is none.
 2. Commit ("Release vX.Y.Z") and tag: `git tag -a vX.Y.Z -m "waveod vX.Y.Z"`.
 3. Build the release from the tag, apart from the working tree:
    `python tools/buildfw.py out/waveod-vX.Y.Z-app.bin --rev vX.Y.Z --base blobs/QME-200_FW_USB_V1.2.2.bin`

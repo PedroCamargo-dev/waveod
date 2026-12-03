@@ -29,9 +29,9 @@ modulator, slot -1), on any key of the preset's table. What the key sends:
 Then the trigger mode decides:
 
 - **HOLD**: attack and decay while the gate is open, the sustain until it closes, then the release. A tap plays it as
-  a SHOT.
+  a ONE SHOT.
 - **LATCH**: a press opens it, the next one closes it.
-- **SHOT**: a press plays attack, decay, `hold` ms at the sustain, then the release, however long the key is held.
+- **ONE SHOT**: a press plays attack, decay, `hold` ms at the sustain, then the release, however long the key is held.
 
 Each stage starts from the value where it is, so triggering it again in the release (or letting go in the attack)
 does not jump; an attack from part way up takes the part of its time left to go (the same slope). With *retrigger
