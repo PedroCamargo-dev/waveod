@@ -1,6 +1,7 @@
 # Builds waveod's website (tools/site.py: site/, CHANGELOG.md, CHANGELOG.pt-BR.md) and publishes it on GitHub
 # Pages (Settings > Pages > Source: GitHub Actions). Runs on a push to main that touches what the site is made of,
-# after "Release firmware" has attached a release's files (so the download links lead somewhere), or by hand.
+# after "Release firmware" has attached a release's files (so the download links lead somewhere), or by hand. A
+# version shows only once its release is published with its files (tools/site.py reads them from GitHub's API).
 name: Website
 
 on:
@@ -43,6 +44,8 @@ jobs:
           python-version: '3.13'
 
       - name: Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # the releases: a version shows once its files are attached
         run: python tools/site.py --out _site
 
       - uses: actions/configure-pages@v5

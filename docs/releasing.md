@@ -67,7 +67,10 @@ So with each release:
 
 1. Write the version's section in `CHANGELOG.pt-BR.md` too (step 1 above).
 2. Nothing else: once Release firmware has attached the files, the website is built again on its own and links
-   them. A version shows on the website only when its tag exists.
+   them. A version shows on the website only when its tag exists and its GitHub release is published (not a draft)
+   with `waveod-vX.Y.Z.bin` attached; the download page lists only the files that release has. So pushing the tag,
+   a draft release or a failed Release firmware never puts dead links on the website: it keeps showing the
+   previous version.
 
 `python tools/site.py --serve` shows it at http://localhost:8000/waveod/ before anything is pushed;
 `python tools/site_shots.py` takes the pedal's screens again (`site/shots.txt`) after an interface change.
