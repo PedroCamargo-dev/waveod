@@ -181,9 +181,8 @@
     "files_title": "The files",
     "files": [
       { "name": "waveod-{version}.bin", "what": "The update file: waveod with every stock effect on its port and waveod's own effects. This is the one to install.", "main": true },
-      { "name": "waveod-studio-{version}-windows.zip", "what": "waveod Studio for Windows. Unzip it and open waveod-studio.exe; no Python needed." },
-      { "name": "waveod-studio-{version}-macos.zip", "what": "waveod Studio for macOS (Apple silicon)." },
-      { "name": "waveod-{version}-stock.bin", "what": "waveod over the stock effect library exactly as Sonicake ships it: the original effect modules instead of the ports." },
+      { "name": "waveod-studio-{version}-windows.zip", "what": "waveod Studio for Windows. Unzip it and open waveod-studio.exe; no Python needed. fwports comes with it." },
+      { "name": "waveod-studio-{version}-macos.zip", "what": "waveod Studio for macOS (Apple silicon), with fwports." },
       { "name": "SHA256SUMS.txt", "what": "The checksums of the files above." }
     ],
     "older": "Older versions",

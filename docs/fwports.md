@@ -7,11 +7,17 @@ module `.elf`. Install the `.elf` files from waveod Studio's Effects tab.
 Nothing of those firmwares is in this repository. The blocks are made on the user's computer from the user's own
 copy of the update file; fwports holds only the recipe to read it.
 
+**In waveod Studio.** The Studio's download carries fwports: **Effects from other firmware…** on the Effects tab
+opens its window in a process of its own (the app's executable with `--fwports`, `studio/packaging/launcher.py`;
+from the sources, `python -m fwports`). The blocks it makes are then installed with **Install modules…** on the
+same tab. The packaged app also runs fwports' command line: `waveod-studio --fwports list FIRMWARE.bin`.
+
 ```
 python -m fwports                                   the window
 python -m fwports list FIRMWARE.bin                 the firmware's effects: which are new to the QME-200
 python -m fwports convert FIRMWARE.bin -o DIR [--only NAME ...] [--no-check]
 python -m fwports ids FIRMWARE.bin ...              maintainers: number the new effects in data/ids.json
+python -m fwports selftest                          Capstone and Unicorn work (the release's check of the app)
 ```
 
 **The window** opens on a card per firmware it knows: the unit and its maker, the version, the SHA-256 (with a
@@ -23,7 +29,12 @@ window. With arguments it runs the command line: `fwports.bat list FIRMWARE.bin`
 order: `FWPORTS_PYTHON`, the `py` launcher, `python` on the PATH, then the newest `X:\Python\Python3NN`.
 Otherwise run it from `fwports/` (or with `fwports/` on `PYTHONPATH`). It needs `capstone` and `unicorn`, and `pywebview`
 for the window. The window's page is built like the Studio's: `cd fwports/ui && npm install && npm run build`. It
-borrows the Studio's tokens and fonts from `studio/ui/src/app.css`.
+borrows the Studio's tokens and fonts from `studio/ui/src/app.css`. It has no lock file of its own: it is built with
+the Studio's packages (`tools/package_studio.py` links `fwports/ui/node_modules` to `studio/ui/node_modules`).
+
+On Windows the packaged app's executable has Control Flow Guard cleared, as `python.exe` has it. With it on, Windows
+ends the process at Unicorn's first instruction: Unicorn leaves its generated code by `longjmp`, a target CFG
+refuses (`tools/package_studio.py`, `no_cfg`).
 
 ## What it reads
 

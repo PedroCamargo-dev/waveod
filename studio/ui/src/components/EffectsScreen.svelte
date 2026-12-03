@@ -46,6 +46,7 @@
         <span>{usage}</span>
       </div>
     {/if}
+    <button class="ghost" onclick={() => effects.fwports()} title={t('fx.fwports_hint')}><Icon name="chip" size={16} stroke={2.1} /> {t('fx.fwports')}</button>
     <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
   </header>
 
@@ -55,7 +56,10 @@
     <div class="empty">
       <h2>{t('fx.empty_title')}</h2>
       <p>{t('fx.empty_text')}</p>
-      <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
+      <div class="acts">
+        <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
+        <button class="ghost" onclick={() => effects.fwports()} title={t('fx.fwports_hint')}><Icon name="chip" size={16} stroke={2.1} /> {t('fx.fwports')}</button>
+      </div>
     </div>
   {:else}
     <div class="body">
@@ -163,11 +167,16 @@
   }
   .primary:hover:not(:disabled) { background: #f7c169; }
   .primary:disabled { opacity: 0.5; cursor: default; }
+  .ghost {
+    display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-off); font: 600 15px var(--f-display); white-space: nowrap;
+  }
+  .ghost:hover { background: var(--track); }
   .note { margin: 24px; color: var(--label); }
   .empty { max-width: 560px; margin: 60px auto; text-align: center; }
   .empty h2 { margin: 0 0 10px; font: 700 28px var(--f-display); }
   .empty p { color: var(--label); line-height: 1.55; margin: 0 0 20px; }
-  .empty .primary { margin: 0 auto; }
+  .empty .acts { display: flex; justify-content: center; gap: 10px; }
   .body { flex: 1; min-height: 0; display: flex; }
   .list { flex: none; width: 300px; overflow-y: auto; padding: 8px 10px 20px; border-right: 1px solid var(--line); background: var(--surface); }
   .list h3 {

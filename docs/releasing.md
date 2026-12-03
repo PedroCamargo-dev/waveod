@@ -23,10 +23,12 @@ The update file's own version field (`V122`) is the bootloader's business and ne
 
 ## Releasing
 
-In the private repository (the development one):
+Everything happens in this repository (github.com/zxmarcos/waveod):
 
 1. `python tools/version.py bump X.Y.Z`, then turn `## Unreleased` in `CHANGELOG.md` into `## vX.Y.Z` (dropping
-   its "not in a release yet" line), or write that section if there is none.
+   its "not in a release yet" line, a one-line summary of the version first), or write that section if there is
+   none. Write the same section in `CHANGELOG.pt-BR.md`, with the same heading: the website's build stops when a
+   version lacks its translation.
 2. Commit ("Release vX.Y.Z") and tag: `git tag -a vX.Y.Z -m "waveod vX.Y.Z"`.
 3. Build the release from the tag, apart from the working tree:
    `python tools/buildfw.py out/waveod-vX.Y.Z-app.bin --rev vX.Y.Z --base blobs/QME-200_FW_USB_V1.2.2.bin`
@@ -36,36 +38,34 @@ In the private repository (the development one):
    the emulator).
 4. Check it on the pedal (install, play the factory presets, GLOBAL › SYSTEM shows `vX.Y.Z` and the bootloader
    PROTECTED).
-
-Then the public repository (`D:/dev/waveod`, github.com/zxmarcos/waveod):
-
-5. `python tools/publish.py D:/dev/waveod --ref vX.Y.Z`, review `git -C D:/dev/waveod diff --cached --stat`.
-6. Commit there ("waveod vX.Y.Z" and the changelog section) and tag it the same:
-   `git tag -a vX.Y.Z -m "waveod vX.Y.Z"`.
-7. Push the branch and the tag, then publish the GitHub release:
+5. Push the branch and the tag, then publish the GitHub release:
    `gh release create vX.Y.Z --title "waveod vX.Y.Z" --notes-file <the changelog section>`.
-   The workflow `.github/workflows/release.yml` builds the firmware of the tag on GitHub (Windows, the same
-   Arm Toolchain for Embedded, checksum checked) and attaches `waveod-vX.Y.Z.bin` (the stock effects on their
-   ports and waveod's own effects), `waveod-vX.Y.Z-stock.bin` (over the stock library), `waveod-vX.Y.Z.elf`,
-   `waveod-studio-vX.Y.Z-windows.zip` (waveod Studio without Python: `tools/package_studio.py`, PyInstaller,
-   the NAM -> Clone converter built with the static C++ runtime), `waveod-studio-vX.Y.Z-macos.zip` (the same
-   built on a macOS runner: the .app for Apple silicon, the pedal's MIDI on CoreMIDI) and `SHA256SUMS.txt` (made
-   by the last job over all of them). It refuses a tag that differs from `VERSION`, a build that would not show
-   `vX.Y.Z`, or a converter that needs the Visual C++ runtime DLLs. To build an existing tag again: Actions ›
-   Release firmware › Run workflow.
+   The workflow `.github/workflows/release.yml` builds the release from the tag on GitHub and attaches:
+   - `waveod-vX.Y.Z.bin`: the update file, with the stock effects on their ports and waveod's own effects. It is
+     built with the same Arm Toolchain for Embedded, its checksum checked.
+   - `waveod-studio-vX.Y.Z-windows.zip`: waveod Studio without Python (`tools/package_studio.py`, PyInstaller).
+     It holds the NAM -> Clone converter, built with the static C++ runtime, and fwports (docs/fwports.md).
+   - `waveod-studio-vX.Y.Z-macos.zip`: the same built on a macOS runner, an .app for Apple silicon with the
+     pedal's MIDI on CoreMIDI.
+   - `SHA256SUMS.txt`, made by the last job over all of them.
 
-The two repositories' commits differ, but a tag names the same source in both: the public tree is the private
-tag's, so a build of either shows `vX.Y.Z`.
+   It refuses a tag that differs from `VERSION`, a build that would not show `vX.Y.Z`, a converter that needs the
+   Visual C++ runtime DLLs, or a packaged Studio whose fwports cannot run Capstone and Unicorn
+   (`--fwports selftest`). To build an existing tag again: Actions › Release firmware › Run workflow.
+
+Up to v0.2.2 the releases also carried `waveod-vX.Y.Z-stock.bin` (the application over the stock effect library)
+and the application's `.elf`; from v0.3.0 they do not. `python tools/mkfw.py` still makes the former, and the
+`.elf` is in `build/fw/waveod.elf` after a build.
+
 ## The website
 
-The website (site/, built by 	ools/site.py, published by .github/workflows/pages.yml on GitHub Pages) shows
-every tagged version of CHANGELOG.md and its translation, CHANGELOG.pt-BR.md, and links the latest one's files.
+The website (`site/`, built by `tools/site.py`, published by `.github/workflows/pages.yml` on GitHub Pages) shows
+every tagged version of `CHANGELOG.md` and its translation, `CHANGELOG.pt-BR.md`, and links the latest one's files.
 So with each release:
 
-1. Write the version's section in CHANGELOG.pt-BR.md too, with the same ## vX.Y.Z heading and its one-line
-   summary first: the build stops when a version lacks its translation.
+1. Write the version's section in `CHANGELOG.pt-BR.md` too (step 1 above).
 2. Nothing else: once Release firmware has attached the files, the website is built again on its own and links
    them. A version shows on the website only when its tag exists.
 
-python tools/site.py --serve shows it at http://localhost:8000/waveod/ before anything is pushed;
-python tools/site_shots.py takes the pedal's screens again (site/shots.txt) after an interface change.
+`python tools/site.py --serve` shows it at http://localhost:8000/waveod/ before anything is pushed;
+`python tools/site_shots.py` takes the pedal's screens again (`site/shots.txt`) after an interface change.
