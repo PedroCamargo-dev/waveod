@@ -3,6 +3,7 @@
   // parallel splits row 1 at `split` into lane A (up to `merge`) and lane B (the whole row 2); dual L/R sends
   // lane A to the left output and row 2 to the right one.
   import Icon from './Icon.svelte';
+  import BlockMenu from './BlockMenu.svelte';
   import { menuInfo } from '../lib/menus';
   import { wirePaths } from '../lib/wires';
   import { studio } from '../lib/store.svelte';
@@ -146,6 +147,14 @@
   const selJoint = $derived(studio.selection?.kind === 'joint' ? studio.selection.which : null);
   let over = $state(-1);
 
+  // the block's context menu, at the pointer (BlockMenu.svelte); the block is selected first so the panel loads it
+  let blockMenu = $state<{ x: number; y: number } | null>(null);
+  function openBlockMenu(e: MouseEvent, b: Block) {
+    e.preventDefault();
+    blockMenu = { x: e.clientX, y: e.clientY };
+    void studio.select({ kind: 'block', slot: b.slot });
+  }
+
   function dragBlock(e: DragEvent, b: Block) {
     e.dataTransfer?.setData('application/x-waveod-slot', String(b.slot));
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
@@ -214,6 +223,7 @@
                 draggable="true" ondragstart={(e) => dragBlock(e, b)} ondragend={dragEnd}
                 ondragover={(e) => dragOver(e, b.cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, b.cell)}
                 onclick={() => studio.select({ kind: 'block', slot: b.slot })}
+                oncontextmenu={(e) => openBlockMenu(e, b)}
                 ondblclick={() => studio.toggle(b.slot)}
                 aria-label="{m.name}: {b.name}{b.on ? '' : t('grid.off_suffix')}" aria-pressed={selSlot === b.slot}>
           <span class="face"><Icon name={m.icon} size={36} stroke={1.9} /></span>
@@ -278,6 +288,10 @@
     {/if}
   </div>
 </div>
+
+{#if blockMenu}
+  <BlockMenu x={blockMenu.x} y={blockMenu.y} onclose={() => (blockMenu = null)} />
+{/if}
 
 <style>
   .fit {

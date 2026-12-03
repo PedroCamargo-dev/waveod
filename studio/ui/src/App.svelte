@@ -48,6 +48,21 @@
       return;
     }
     if (studio.screen !== 'grid') return;
+    // Ctrl/Cmd + C / V: the block clipboard, only on the grid and never while a field is being edited
+    const typing = t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
+    if (!typing && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'c' && studio.selectedBlock) {
+        e.preventDefault();
+        void studio.copyBlock();
+        return;
+      }
+      if (k === 'v' && studio.blockClip) {
+        e.preventDefault();
+        void studio.pasteBlockLive();
+        return;
+      }
+    }
     const blk = studio.selectedBlock;
     if (e.key === 'Delete' && blk) void studio.remove(blk.slot);
     else if (e.key === 'Escape') studio.selection = null;
