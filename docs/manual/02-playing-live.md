@@ -45,6 +45,7 @@ belongs to and its value.
 | Hold a block | Turn it on or off (a bar fills along its bottom first). |
 | Tap the preset name | Open the PRESETS list (below). |
 | Swipe the preset name left or right | The next or previous preset. |
+| Swipe the preset name up or down | The next or previous bank, as **BANK +** and **BANK −** (up = next). |
 | Drag a quick knob | Turn it. |
 | Hold a quick knob | Choose what it turns ([Controls](07-controls.md)). |
 

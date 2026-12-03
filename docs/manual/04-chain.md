@@ -40,7 +40,8 @@ off changes it in that scene only. A setting marked `SCENE` in its corner has it
 | Drag a value | Change it: up or right raises it. |
 | Tap ‹ or › | The previous or next three settings. |
 | **MENU knob**: turn | Move the selection along the signal: `IN`, then every place in turn, with the split and merge ◆ where they are. |
-| **MENU knob**: push | On a block: edit it. On an empty place: choose its effect. On `IN` or a ◆: the next routing mode. On tempo and volume: tap the tempo. |
+| **MENU knob**: push | On a block: edit it (when you let go). On an empty place: choose its effect. On `IN` or a ◆: the next routing mode. On tempo and volume: tap the tempo. |
+| Hold the **MENU knob** on a block | Remove the block (`Block removed`). |
 | **Knobs 1, 2, 3** | Change the three values in the bottom row. |
 | **EFX** | Turn the selected block on or off. |
 | **CTRL** | Choose the effect for the selected place: replace the block's effect, or fill an empty place. |
@@ -78,6 +79,8 @@ says `NO EMPTY SLOT IN THIS LANE · DROP ON A BLOCK TO SWAP`.
 1. Hold the block and drag it down onto the bar under the chain. The bar turns red: `DROP TO DELETE` and the
    effect's name.
 2. Let go. `Block removed` appears and the place is empty again.
+
+Or select the block with the **MENU knob** and hold the knob down until `Block removed` appears.
 
 ## Two paths: parallel and dual L/R
 

@@ -87,9 +87,9 @@ The rows:
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn | Select a row. |
-| **MENU knob**: push | On `KEY`: learn the control (next section). On `CARD NAME`: type a name. On `COLOR` or `MODE`: the next choice. On a link: open it (`WHERE TO`). On `+ NEW LINK`: add one. On a `GLOBAL ·` row: copy those links into the preset (`COPIED TO THE PRESET`) and open it. |
+| **MENU knob**: push | When you let go: on `KEY`, learn the control (next section). On `CARD NAME`: type a name. On `COLOR` or `MODE`: the next choice. On a link: open it (`WHERE TO`). On `+ NEW LINK`: add one. On a `GLOBAL ·` row: copy those links into the preset (`COPIED TO THE PRESET`) and open it. |
 | **Knob 1** | Change the selected row: another control on `KEY`, the colour, the mode. |
-| Hold **MENU knob** | Remove the selected link (`LINK REMOVED`). |
+| Hold **MENU knob** | Remove the selected link (`LINK REMOVED`). On a `GLOBAL ·` row: this preset stops playing those global links; the row reads `NOTHING (NO GLOBALS)` (`NO GLOBALS IN THIS PRESET`). |
 | **EFX** | The same control in the next footswitch mode. |
 | **EXIT** | Stop learning; otherwise back. |
 | **CTRL** or **‹** | Back. |
@@ -142,7 +142,7 @@ and after the press), `HEEL` and `TOE` for a pedal, `AT 0` and `AT 127` for a MI
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn | Move the cursor through every choice, destination after destination. |
-| **MENU knob**: push | Take the choice under the cursor. |
+| **MENU knob**: push | Take the choice under the cursor (when you let go). |
 | Hold **MENU knob** | Remove the link (`LINK REMOVED`) and go back. |
 | **Knob 1** | A knob link: the `OFF` / `HEEL` / `AT 0` value. A MIDI link: the CC or PC number. Otherwise: the destination. |
 | **Knob 2** | A knob link: the `ON` / `TOE` / `AT 127` value. A MIDI link: the channel. Otherwise: move the cursor. |
@@ -209,7 +209,7 @@ Then `WHERE TO` opens on the new link so you can set its values.
 |---|---|
 | Step on a footswitch, move a pedal, send a CC | Link it to this knob. |
 | **MENU knob**: turn | Highlight a card (`MIDI` last). |
-| **MENU knob**: push | Open the card's link; a new one when it is not lit. On `MIDI`: a reminder to send a CC. |
+| **MENU knob**: push | When you let go: open the card's link; a new one when it is not lit. On `MIDI`: a reminder to send a CC. |
 | Tap a card | The same as pushing the **MENU knob**. |
 | Hold **MENU knob** | Remove the highlighted card's link to this knob. |
 | Hold a card | Remove all its links to this knob. |
@@ -394,3 +394,6 @@ every footswitch mode it is in (`REMOVED IN EVERY MODE`). The global links are s
    link joins them.
 4. Save the preset. Other presets keep the global links. To bring them back to this preset, remove its own links on
    that control.
+
+To turn a global link off for one preset, without a new target, select its `GLOBAL ·` row and hold the **MENU knob**
+instead: the row reads `NOTHING (NO GLOBALS)`. Save the preset.
