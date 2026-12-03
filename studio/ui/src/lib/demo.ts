@@ -369,8 +369,6 @@ export class DemoBackend implements Backend {
     return clone(this.lib);
   }
 
-  async openFwports(): Promise<void> { throw new Error(NO_FILES); }
-
   async removeModules(ids: number[]) {
     this.lib.modules = this.lib.modules.filter((m) => !ids.includes(m.id));
     this.lib.used = this.lib.modules.length ? this.lib.modules.reduce((n, m) => n + m.size + 256, 0) : 0;

@@ -1,17 +1,19 @@
 """waveod Studio as an app that needs no Python, zipped for a release: on Windows a folder with waveod-studio.exe,
-on macOS waveod-studio.app (built on each system: PyInstaller does not cross-build).
+on macOS waveod-studio.app (built on each system: PyInstaller does not cross-build). fwports (docs/fwports.md) goes
+in the same zip as an app of its own: fwports/fwports.exe on Windows, fwports.app on macOS.
 
     python tools/package_studio.py OUT.zip [--clonefit PATH] [--keep-ui]
 
-1. the interface: studio/ui, npm ci + npm run build -> studio/waveod_studio/web, and fwports' (fwports/ui ->
+1. the interfaces: studio/ui, npm ci + npm run build -> studio/waveod_studio/web, and fwports' (fwports/ui ->
    fwports/fwports/web, on the Studio's node_modules: the same packages) (--keep-ui: the ones built already);
 2. the NAM -> Clone converter: tools/clonefit built by tools/wvbuild.py (clang++), or --clonefit an existing one;
 3. PyInstaller: one folder (macOS: an .app), no console, the icon, the interface and the fonts as data, the
-   converter beside the app's files (waveod_studio/clonefit.py finds it there), and fwports (docs/fwports.md) with
-   its page, its tables, Unicorn and Capstone: the same executable runs it with --fwports (packaging/launcher.py);
-   on Windows the executable's Control Flow Guard is cleared, as python.exe has it (no_cfg: Unicorn needs it);
-4. the zip: waveod-studio/ with the app and LEIA-ME.txt (macOS: made by ditto, which keeps the bundle's links and
-   permissions).
+   converter beside the app's files (waveod_studio/clonefit.py finds it there);
+4. PyInstaller again for fwports (fwports/packaging/launcher.py): its page, its tables, Unicorn's and Capstone's
+   code and shared libraries; on Windows its executable's Control Flow Guard is cleared, as python.exe has it
+   (no_cfg: Unicorn needs it);
+5. the zip: waveod-studio/ with the two apps and LEIA-ME.txt (macOS: made by ditto, which keeps the bundles' links
+   and permissions).
 
 Needs Node.js (npm), PyInstaller, pywebview, sounddevice (re-amping: PortAudio comes with it), unicorn and capstone
 (fwports) in this Python, and clang++ unless --clonefit; on macOS also Pillow
@@ -39,6 +41,7 @@ FW_UI = os.path.join(FWPORTS, 'ui')
 FW_PKG = os.path.join(FWPORTS, 'fwports')
 WORK = os.path.join(ROOT, 'work', 'studio')
 NAME = 'waveod-studio'
+FW_NAME = 'fwports'
 
 MAC = sys.platform == 'darwin'
 
@@ -53,8 +56,9 @@ not signed): More info > Run anyway.
 Connect the pedal by USB with the waveod firmware installed; close the stock PC editor first, it holds the
 pedal's MIDI port.
 
-fwports (experimental) comes with it: Effects > Effects from other firmware... turns the effects of a GP-200 or
-Matribox II (QME-100) update file of your own into modules for the pedal (docs/fwports.md in the repository).
+fwports (experimental) comes with it, an app of its own: fwports\\fwports.exe turns the effects of a GP-200 or
+Matribox II (QME-100) update file of your own into modules, to install with the Studio's Effects tab
+(docs/fwports.md in the repository).
 
 Source, firmware and documentation: https://github.com/zxmarcos/waveod
 MIT licence; the parts from others keep their own terms (THIRD_PARTY.md in the repository).
@@ -71,8 +75,9 @@ download: run  xattr -dr com.apple.quarantine /path/to/waveod-studio.app  once.
 
 Connect the pedal by USB with the waveod firmware installed; macOS sees it as a MIDI device (no driver).
 
-fwports (experimental) comes with it: Effects > Effects from other firmware... turns the effects of a GP-200 or
-Matribox II (QME-100) update file of your own into modules for the pedal (docs/fwports.md in the repository).
+fwports (experimental) comes with it, an app of its own: fwports.app turns the effects of a GP-200 or Matribox II
+(QME-100) update file of your own into modules, to install with the Studio's Effects tab (docs/fwports.md in the
+repository). Open it the first time like waveod-studio.app.
 
 Source, firmware and documentation: https://github.com/zxmarcos/waveod
 MIT licence; the parts from others keep their own terms (THIRD_PARTY.md in the repository).
@@ -100,7 +105,7 @@ def build_ui():
 
 
 def no_cfg(exe):
-    """clear Control Flow Guard (IMAGE_DLLCHARACTERISTICS_GUARD_CF) in the app's executable, as python.exe has it.
+    """clear Control Flow Guard (IMAGE_DLLCHARACTERISTICS_GUARD_CF) in fwports' executable, as python.exe has it.
     PyInstaller's bootloader is built with /guard:cf, and in a CFG process Windows checks every longjmp's target:
     Unicorn (fwports' emulator) leaves its generated code by longjmp, which Windows then ends with a fail-fast
     (0xC0000409, FAST_FAIL_INVALID_SET_OF_CONTEXT) at the first instruction it runs"""
@@ -136,7 +141,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('out', help='the zip to write')
     ap.add_argument('--clonefit', help='a converter already built (default: build it with tools/wvbuild.py)')
-    ap.add_argument('--keep-ui', action='store_true', help='use the interface built already')
+    ap.add_argument('--keep-ui', action='store_true', help='use the interfaces built already')
     a = ap.parse_args()
     if os.name != 'nt' and not MAC:
         sys.exit('o app é para Windows ou macOS')
@@ -153,39 +158,50 @@ def main():
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK)
     sep = os.pathsep
+    dist = os.path.join(WORK, 'dist')
+    icon = os.path.join(STUDIO, 'packaging', 'waveod-studio.ico')
+    common = ['--noconfirm', '--clean', '--windowed', '--icon', icon, '--distpath', dist, '--specpath', WORK]
+
     mac = ['--osx-bundle-identifier', 'waveod.studio'] if MAC else []
-    run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--name', NAME, *mac,
-         '--icon', os.path.join(STUDIO, 'packaging', 'waveod-studio.ico'),
-         '--paths', STUDIO, '--paths', FWPORTS,
+    run([sys.executable, '-m', 'PyInstaller', *common, '--name', NAME, *mac,
+         '--paths', STUDIO,
          '--add-data', '%s%swaveod_studio/web' % (os.path.join(PKG, 'web'), sep),
          '--add-data', '%s%swaveod_studio/fonts' % (os.path.join(PKG, 'fonts'), sep),
+         '--add-binary', '%s%s.' % (clonefit, sep),
+         '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams
+         '--workpath', os.path.join(WORK, 'build'),
+         os.path.join(STUDIO, 'packaging', 'launcher.py')], cwd=WORK)
+
+    mac = ['--osx-bundle-identifier', 'waveod.fwports'] if MAC else []
+    run([sys.executable, '-m', 'PyInstaller', *common, '--name', FW_NAME, *mac,
+         '--paths', FWPORTS,
          '--collect-submodules', 'fwports',
          '--add-data', '%s%sfwports/web' % (os.path.join(FW_PKG, 'web'), sep),
          '--add-data', '%s%sfwports/data' % (os.path.join(FW_PKG, 'data'), sep),
          *[x for m in ('unicorn', 'capstone')                  # code and shared library, not unicorn.lib (50 MB)
            for x in ('--collect-submodules', m, '--collect-binaries', m)],
-         '--add-binary', '%s%s.' % (clonefit, sep),
-         '--exclude-module', 'numpy',          # sounddevice (re-amping) needs it only for its NumPy streams
-         '--distpath', os.path.join(WORK, 'dist'), '--workpath', os.path.join(WORK, 'build'),
-         '--specpath', WORK,
-         os.path.join(STUDIO, 'packaging', 'launcher.py')],
+         '--exclude-module', 'numpy',
+         '--workpath', os.path.join(WORK, 'build_fwports'),
+         os.path.join(FWPORTS, 'packaging', 'launcher.py')],
         cwd=WORK)                                   # not the root: its fwports/ would pass for the package
 
     out = os.path.abspath(a.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    if MAC:                                     # waveod-studio/{waveod-studio.app, LEIA-ME.txt}
+    if MAC:                                     # waveod-studio/{waveod-studio.app, fwports.app, LEIA-ME.txt}
         stage = os.path.join(WORK, 'zip', NAME)
         os.makedirs(stage)
-        os.rename(os.path.join(WORK, 'dist', NAME + '.app'), os.path.join(stage, NAME + '.app'))
+        for n in (NAME, FW_NAME):
+            os.rename(os.path.join(dist, n + '.app'), os.path.join(stage, n + '.app'))
         with open(os.path.join(stage, 'LEIA-ME.txt'), 'w', encoding='utf-8') as f:
             f.write(README_MAC.format(version='v' + v))
         if os.path.exists(out):
             os.remove(out)
         run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', stage, out])
-        print('%s: waveod Studio v%s for macOS, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
+        print('%s: waveod Studio v%s for macOS, with fwports, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
         return
-    app = os.path.join(WORK, 'dist', NAME)
-    no_cfg(os.path.join(app, NAME + '.exe'))
+    app = os.path.join(dist, NAME)              # waveod-studio/{waveod-studio.exe, _internal, fwports/, LEIA-ME.txt}
+    no_cfg(os.path.join(dist, FW_NAME, FW_NAME + '.exe'))
+    os.rename(os.path.join(dist, FW_NAME), os.path.join(app, FW_NAME))
     with open(os.path.join(app, 'LEIA-ME.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
         f.write(README.format(version='v' + v))
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -193,7 +209,7 @@ def main():
             for name in files:
                 full = os.path.join(base, name)
                 z.write(full, os.path.join(NAME, os.path.relpath(full, app)))
-    print('%s: waveod Studio v%s, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
+    print('%s: waveod Studio v%s, with fwports, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
 
 
 if __name__ == '__main__':

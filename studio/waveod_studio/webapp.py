@@ -902,26 +902,6 @@ class Api:
             return self._written(p, lib)
         return self._long(tr('py.task_lib_write'), go, unit='KB')
 
-    def open_fwports(self):
-        """fwports (docs/fwports.md) in a window and a process of its own, the Studio's window free meanwhile: the
-        app itself with --fwports when packaged (packaging/launcher.py), python -m fwports from the sources"""
-        import subprocess
-        env = dict(os.environ)
-        flags = 0
-        if getattr(sys, 'frozen', False):
-            cmd = [sys.executable, '--fwports']
-            env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'      # a new instance, not a child of this one
-        else:
-            src = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'fwports')
-            if not os.path.isdir(os.path.join(src, 'fwports')):
-                raise RuntimeError(tr('py.fwports_missing'))
-            if not os.path.exists(os.path.join(src, 'fwports', 'web', 'index.html')):
-                raise RuntimeError(tr('py.fwports_unbuilt'))
-            cmd = [sys.executable, '-m', 'fwports']
-            env['PYTHONPATH'] = os.pathsep.join(filter(None, (src, env.get('PYTHONPATH'))))
-            flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-        subprocess.Popen(cmd, env=env, creationflags=flags, close_fds=True)
-
     def _lib_now(self, p, prog=None):
         """the pedal's library: the one last read while the pedal still has it (same size and crc), else read"""
         info = p.library_info()

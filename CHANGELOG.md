@@ -4,8 +4,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## v0.3.0
 
-An ADSR modulator played by footswitches and MIDI, preset volume levelling and fwports in waveod Studio, a user
-manual and a website.
+An ADSR modulator played by footswitches and MIDI, preset volume levelling in waveod Studio, fwports in its download, a
+user manual and a website.
 
 - ADSR modulator: a fourth modulator type (MOD 1-4) that rests at 0 until a key triggers it, then rises (attack),
   falls to the sustain (decay), stays there while the key is held and goes back to 0 (release). Times 0 to 10 s, a
@@ -25,9 +25,10 @@ manual and a website.
   that would need more than 100, and silent ones, are flagged rather than forced. Only the ticked rows are written,
   and Undo the last levelling puts the old volumes back. See docs/preset_level.md.
 - The Reamp panel shows the preset's loudness (short-term LUFS) and peak while it plays.
-- waveod Studio carries fwports (experimental): **Effects from other firmware…** on the Effects tab opens it, to
-  turn the effects of your own GP-200 (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file into modules for the
-  pedal, each checked bit for bit against its original; no Python needed. See docs/fwports.md.
+- waveod Studio's download carries fwports (experimental) as an app of its own, no Python needed
+  (`fwports\fwports.exe` in the Studio's folder, `fwports.app` on macOS): it turns the effects of your own GP-200
+  (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file into modules for the pedal, each checked bit for bit
+  against its original, to install from the Studio's Effects tab. See docs/fwports.md.
 - The docs name every screen, button and message by its English label.
 - A user manual (docs/manual): how to play and edit on the pedal, screen by screen, in plain English, with a
   picture of each screen and a table of what every control does there.
