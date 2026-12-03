@@ -23,6 +23,25 @@
   const nameOf = (b: PresetDetail['blocks'][number]) =>
     studio.modelName(b.menu, b.id, b.index) ?? menuInfo(b.menu).name;
 
+  // ---------------------------------------------------------------- block clipboard
+  const clip = $derived(studio.blockClip);
+  // the block the paste will go over: the same-model rule of the store and the backend (menu and id,
+  // by catalogue index when the clip has no id)
+  const pasteHit = $derived(
+    !clip || !d
+      ? undefined
+      : d.blocks.find((b) => b.menu === clip.menu && (clip.id ? b.id === clip.id : b.index === clip.index)),
+  );
+  const pasteHint = $derived(
+    clip && !vacant && d
+      ? live
+        ? t('preset.paste_on_live')
+        : pasteHit
+          ? t('preset.paste_will_replace', { block: nameOf(pasteHit) })
+          : t('preset.paste_will_add')
+      : null,
+  );
+
   // ---------------------------------------------------------------- rename in place
   let draft = $state('');
   let input = $state<HTMLInputElement>();
@@ -155,6 +174,19 @@
         <button onclick={() => place('move')}>{t('preset.move_to')}</button>
         <button onclick={() => place('copy')} title={t('preset.copy_title')}>{t('preset.copy_to')}</button>
         <button onclick={() => studio.exportPreset(i)}>{t('preset.export')}</button>
+        {#if pasteHint}
+          <p class="clip" aria-live="polite">
+            <Icon name="paste" size={14} stroke={2} />
+            <span>{pasteHint}</span>
+          </p>
+        {/if}
+        <button disabled={!clip} title={clip ? t('preset.paste_block_title', { name: clip.name, label: presetLabel(i) }) : undefined}
+                onclick={() => studio.pasteBlockInto(i)}>
+          <Icon name="paste" size={16} stroke={2} /> {t('preset.paste_block')}
+        </button>
+        <button title={t('preset.duplicate_title')} onclick={() => studio.duplicatePreset(i)}>
+          <Icon name="copy" size={16} stroke={2} /> {t('preset.duplicate')}
+        </button>
         <button class="wide" onclick={() => studio.importPreset(i)}>{t('preset.import_over')}</button>
       {/if}
     </footer>
@@ -264,7 +296,18 @@
     font: 600 15px var(--f-display);
     color: var(--text);
   }
-  .actions button:hover { background: var(--raised); }
+  .actions button:hover:not(:disabled) { background: var(--raised); }
+  .actions button:disabled { color: var(--dim); border-color: var(--line); cursor: default; }
+  .actions .clip {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 2px 0 0;
+    font: 400 12.5px/1.4 var(--f-body);
+    color: var(--label);
+  }
+  .actions .clip :global(svg) { flex: none; margin-top: 1px; color: var(--accent); }
   .actions .wide { grid-column: 1 / -1; }
   .actions .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
   .actions .primary:hover { background: #f7c169; }
