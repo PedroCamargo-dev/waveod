@@ -46,6 +46,15 @@ class Effects {
     }
   }
 
+  /** fwports in a window of its own: it makes modules from a sibling pedal's firmware (docs/fwports.md) */
+  async fwports() {
+    try {
+      await studio.call((b) => b.openFwports());
+    } catch (e) {
+      studio.say(errorText(e), 'error');
+    }
+  }
+
   /** the module installed with the same id, if any (a file replaces it) */
   installed(id: number | undefined) {
     return id === undefined ? null : this.lib?.modules.find((m) => m.id === id) ?? null;

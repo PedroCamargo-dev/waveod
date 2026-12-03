@@ -2,6 +2,8 @@
   "studio.fx.sub": "waveod-Module im Flash des Pedals",
   "studio.fx.usage": "{used} von {total}",
   "studio.fx.install": "Module installieren…",
+  "studio.fx.fwports": "Effekte aus anderer Firmware…",
+  "studio.fx.fwports_hint": "fwports (experimentell): macht aus den Effekten einer Update-Datei des GP-200 oder der Matribox II (QME-100) Module für diese Seite",
   "studio.fx.loading": "Effekte des Pedals werden gelesen…",
   "studio.fx.empty_title": "Keine Module installiert",
   "studio.fx.empty_text": "Module sind separat gebaute waveod-Effekte (.elf-Dateien, erstellt mit tools/wvfx.py). Nach der Installation erscheinen sie am Pedal und im Raster, in jeder Kategorie nach den Originaleffekten.",

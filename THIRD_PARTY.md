@@ -21,6 +21,20 @@ The ports of the stock effects (`src/blocks/amps`, `drives`, `mods`, `delays`, `
 `src/fw/preset_default.c`, `src/board/qme200/board_v122.h`, the USB descriptors) are waveod's C written from the
 stock firmware's machine code, so that both play and store the same; see `docs/stock_port.md`.
 
+## In waveod Studio's download
+
+`tools/package_studio.py` puts these in the app (`waveod-studio-vX.Y.Z-windows.zip`, `-macos.zip`), each under its
+own terms:
+
+| Part | For | Licence |
+|---|---|---|
+| Python | the app's interpreter (PyInstaller) | PSF License |
+| pywebview | the window | BSD-3-Clause |
+| sounddevice, with PortAudio | Reamp and the preset levelling | MIT, MIT |
+| Unicorn Engine 2.1.4 | fwports' emulator (the bit-for-bit check) | GPL-2.0; source: https://github.com/unicorn-engine/unicorn/tree/2.1.4 |
+| Capstone 5.0.6 | fwports' disassembler (the delinker) | BSD-3-Clause |
+| the NAM -> Clone converter | `tools/clonefit` (with the NAM, Eigen and nlohmann parts above) | as above |
+
 ## Used, not included
 
 | Tool | For | Licence |

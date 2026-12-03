@@ -8,12 +8,30 @@
                                                         for bit against the original in the emulator; install them
                                                         from waveod Studio's Efeitos tab
     python -m fwports ids FIRMWARE.bin ...              maintainers: give the new effects numbers in data/ids.json
+    python -m fwports selftest                          exit 0 when Capstone and Unicorn work (the packaged app's
+                                                        check, .github/workflows/release.yml)
 
 Firmware files it knows (the exact update files: the modules are linked to addresses of that version):
 GP-200 V1.8.2, Matribox II (QME-100) V1.3.0. Needs capstone and unicorn (pip install capstone unicorn).
 """
 import argparse
 import sys
+
+
+def selftest():
+    """Capstone reads, and Unicorn runs, one Thumb instruction: movs r0, #42; 0 when both did their part"""
+    from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB, CS_MODE_MCLASS
+    from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB
+    from unicorn.arm_const import UC_ARM_REG_R0
+    code = bytes((42, 0x20))
+    ins = [(i.mnemonic, i.op_str) for i in Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS).disasm(code, 0x1000)]
+    uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
+    uc.mem_map(0x1000, 0x1000)
+    uc.mem_write(0x1000, code)
+    uc.emu_start(0x1000 | 1, 0x1000 + len(code))
+    r0 = uc.reg_read(UC_ARM_REG_R0)
+    print('capstone: %s; unicorn: r0 = %d' % (ins, r0))
+    return 0 if ins == [('movs', 'r0, #0x2a')] and r0 == 42 else 1
 
 
 def main(argv=None):
@@ -33,7 +51,10 @@ def main(argv=None):
     p.add_argument('--no-check', action='store_true')
     p = sub.add_parser('ids')
     p.add_argument('firmware', nargs='+')
+    sub.add_parser('selftest')
     o = ap.parse_args(a)
+    if o.cmd == 'selftest':
+        return selftest()
     from fwports import firmware as F
     from fwports import job
     try:
