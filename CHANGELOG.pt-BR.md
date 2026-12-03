@@ -4,8 +4,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## v0.3.0
 
-Um modulador ADSR tocado por footswitches e MIDI, nivelamento do volume dos presets no waveod Studio, o fwports no
-download dele, um manual do usuário e um site.
+Um modulador ADSR tocado por footswitches e MIDI, nivelamento do volume dos presets no waveod Studio, o fwports como
+app próprio, um manual do usuário e um site.
 
 - Modulador ADSR: um quarto tipo de modulador (MOD 1-4) que fica em 0 até uma tecla o disparar, então sobe
   (attack), desce até o sustain (decay), fica ali enquanto a tecla está segurada e volta a 0 (release). Tempos de 0
@@ -25,10 +25,10 @@ download dele, um manual do usuário e um site.
   precisariam de mais de 100, e os silenciosos, são marcados em vez de forçados. Só as linhas marcadas são gravadas,
   e Desfazer o último nivelamento devolve os volumes antigos. Veja docs/preset_level.md.
 - O painel do Reamp mostra a loudness do preset (LUFS de curto prazo) e o pico enquanto toca.
-- O download do waveod Studio traz o fwports (experimental) como um app separado, sem precisar de Python
-  (`fwports\fwports.exe` na pasta do Studio, `fwports.app` no macOS): ele transforma os efeitos do seu próprio
-  arquivo de atualização da GP-200 (V1.8.2) ou da Matribox II / QME-100 (V1.3.0) em módulos para a pedaleira, cada
-  um conferido bit a bit com o original, para instalar pela aba Efeitos do Studio. Veja docs/fwports.md.
+- O fwports (experimental) como app próprio, sem precisar de Python, em cada versão
+  (`fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`): ele transforma os efeitos do seu próprio arquivo de
+  atualização da GP-200 (V1.8.2) ou da Matribox II / QME-100 (V1.3.0) em módulos para a pedaleira, cada um conferido
+  bit a bit com o original, para instalar pela aba Efeitos do waveod Studio. Veja docs/fwports.md.
 - A documentação nomeia cada tela, botão e mensagem pelo rótulo em inglês.
 - Um manual do usuário (docs/manual): como tocar e editar na pedaleira, tela por tela, em inglês simples, com uma
   imagem de cada tela e uma tabela do que cada controle faz nela.
@@ -36,8 +36,8 @@ download dele, um manual do usuário e um site.
   `.github/workflows/pages.yml`): o que o waveod faz, os arquivos da última versão, como instalar e como voltar, e as
   mudanças de cada versão. O histórico de versões ganhou esta tradução (`CHANGELOG.pt-BR.md`), e cada versão abre
   com um resumo de uma linha.
-- Uma versão traz o arquivo de atualização, o waveod Studio para Windows e macOS e as somas de verificação: não há
-  mais `waveod-vX.Y.Z-stock.bin` (a aplicação sobre a biblioteca de efeitos original) nem `waveod-vX.Y.Z.elf`.
+- Uma versão traz o arquivo de atualização, o waveod Studio e o fwports para Windows e macOS e as somas de
+  verificação: não há mais `waveod-vX.Y.Z-stock.bin` (a aplicação sobre a biblioteca de efeitos original) nem `waveod-vX.Y.Z.elf`.
 - Corrigido: um preset com um bloco cujo módulo de efeito foi desinstalado (mostrado como AUSENTE) recusava toda
   edição com "Sem memória para esse efeito", inclusive remover blocos, e avisava "Sem memória para toda a cadeia" a
   cada carga. Um bloco ausente agora só deixa o sinal passar, e só um bloco que a própria edição não consegue

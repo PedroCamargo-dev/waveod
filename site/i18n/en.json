@@ -181,8 +181,10 @@
     "files_title": "The files",
     "files": [
       { "name": "waveod-{version}.bin", "what": "The update file: waveod with every stock effect on its port and waveod's own effects. This is the one to install.", "main": true },
-      { "name": "waveod-studio-{version}-windows.zip", "what": "waveod Studio for Windows. Unzip it and open waveod-studio.exe; no Python needed. fwports comes with it." },
-      { "name": "waveod-studio-{version}-macos.zip", "what": "waveod Studio for macOS (Apple silicon), with fwports." },
+      { "name": "waveod-studio-{version}-windows.zip", "what": "waveod Studio for Windows. Unzip it and open waveod-studio.exe; no Python needed." },
+      { "name": "waveod-studio-{version}-macos.zip", "what": "waveod Studio for macOS (Apple silicon)." },
+      { "name": "fwports-{version}-windows.zip", "what": "fwports (experimental), an app of its own: it turns the effects of your own GP-200 or Matribox II (QME-100) update file into modules to install with waveod Studio. No Python needed." },
+      { "name": "fwports-{version}-macos.zip", "what": "fwports for macOS (Apple silicon)." },
       { "name": "SHA256SUMS.txt", "what": "The checksums of the files above." }
     ],
     "older": "Older versions",
