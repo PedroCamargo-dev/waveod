@@ -152,7 +152,7 @@
     <div class="meter" title={t('reamp.meter_title')}>
       <span class="n">{t('reamp.into_chain')}</span>
       <b class:clip={meter.clip}>{st?.playing && meter.db > -99 ? `${meter.db.toFixed(1)} dBFS` : '—'}</b>
-      <div class="bar"><i style:width="{meter.w * 100}%" class:clip={meter.clip}></i></div>
+      <div class="bar"><i style:transform="scaleX({meter.w})" class:clip={meter.clip}></i></div>
     </div>
   </div>
   {#if st?.playing && out}
@@ -161,7 +161,7 @@
       {#if out.error}
         <span class="err">{out.error}</span>
       {:else}
-        <div class="bar"><i style:width="{outW * 100}%"></i></div>
+        <div class="bar"><i style:transform="scaleX({outW})"></i></div>
         <b>{out.short === null ? '—' : `${out.short.toFixed(1)} LUFS`}</b>
         <span class="pk">{t('reamp.out_peak')} {out.peak === null ? '—' : `${out.peak.toFixed(1)} dBFS`}</span>
       {/if}
@@ -212,7 +212,8 @@
   .meter b.clip { color: var(--error); }
   .gain input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); cursor: pointer; }
   .bar { grid-column: 1 / -1; height: 8px; margin: 5px 0 4px; border-radius: 4px; background: var(--bg); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--ok); transition: width 0.08s linear; }
+  .bar i { display: block; width: 100%; height: 100%; background: var(--ok); transform-origin: left;
+           transition: transform 0.08s linear; }
   .bar i.clip { background: var(--error); }
   .out { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; margin-top: 10px; }
   .out .bar { grid-column: auto; margin: 0; }
