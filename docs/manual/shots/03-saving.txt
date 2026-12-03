@@ -1,0 +1,6 @@
+# 03-saving: a preset with an unsaved change (a block switched), the SAVE screen (same place, another place) and
+# the naming keyboard
+wait:3000 long:72,72 wait:800 shot:03_edited
+wait:3000 long:72,72 wait:300 press:SAVE wait:500 shot:03_save
+wait:3000 long:72,72 wait:300 press:SAVE wait:300 turn:MENU:-1 wait:500 shot:03_save_other
+wait:3000 long:72,72 wait:300 press:SAVE wait:300 press:CTRL wait:500 shot:03_name

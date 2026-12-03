@@ -1,0 +1,3 @@
+# 09-tuner: the tuner opened with A + B (factory presets), a test tone a little sharp of A (112 Hz), needle and strobe
+wait:3000 tone:112 press:A+B wait:1500 shot:09_tuner
+wait:3000 tone:112 press:A+B wait:300 tap:240,199 wait:1500 shot:09_tuner_strobe

@@ -1,0 +1,6 @@
+# 02-playing-live: the three home screens (PRESET, STOMP, SCENES) and the PRESETS list
+wait:3000 shot:02_preset
+wait:3000 press:EFX wait:500 shot:02_stomp
+# SCENES: scene 2 gets the delay on and is renamed LEAD (on the chain, scene menu), then played in scene mode
+wait:3000 press:MENU wait:300 tap:403,20 tap:150,100 wait:300 turn:MENU:8 press:EFX tap:403,20 tap:240,180 wait:300 long:330,247 tap:397,177 tap:127,142 tap:37,177 tap:127,177 tap:420,247 wait:300 hold:EXIT wait:300 press:EFX press:EFX wait:2500 shot:02_scenes
+wait:3000 tap:200,20 wait:500 turn:MENU:6 wait:300 shot:02_presets
