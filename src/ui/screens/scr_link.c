@@ -323,11 +323,15 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         }
         return 1;
     }
-    if (ev->type == IN_HOLD && (1u << ev->id) == BTN_MENU) {
+    if (ui_pressed(ev, BTN_MENU)) {                 /* acts on release: held = remove */
+        ui_menu_down();
+        return 1;
+    }
+    if (ui_menu_held(ev)) {
         remove_card(ui, s.sel);
         return 1;
     }
-    if (ui_pressed(ev, BTN_MENU)) {
+    if (ui_menu_click(ev)) {
         open(ui, s.sel);
         return 1;
     }

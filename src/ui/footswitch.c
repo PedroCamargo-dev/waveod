@@ -315,6 +315,8 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         }
         return 1;
     }
+    if (!(fs.down & bit))
+        return 1;                           /* pressed on a screen that took it (footswitch_skip): not ours */
     if (ev->type == IN_HOLD) {
         fs.held |= bit;
         if (fs.in_combo & bit)
@@ -362,6 +364,26 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     return 0;
+}
+
+void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev)
+{
+    int k = key_of(ev);
+    if (k < 0 || ev->type == IN_HOLD)
+        return;
+    uint8_t bit = (uint8_t)(1u << k);
+    if (ev->type == IN_RELEASE && (fs.down & bit) && !(fs.switched & bit))
+        moment(ui, k, 0);                   /* a momentary link its press started still ends */
+    if (fs.down & bit)
+        fs.repeat_fn = 0;
+    fs.down &= (uint8_t)~bit;
+    fs.held &= (uint8_t)~bit;
+    fs.switched &= (uint8_t)~bit;
+    fs.fired &= (uint8_t)~bit;
+    fs.pending &= (uint8_t)~bit;
+    fs.in_combo &= (uint8_t)~bit;
+    if (!fs.in_combo)
+        fs.combo = -1;
 }
 
 /* an ALTERNATE key held ALT_HOLD_MS: it plays its other function from now on, across presets */
