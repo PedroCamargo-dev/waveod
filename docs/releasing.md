@@ -16,7 +16,7 @@ Before 1.0.0 the Y digit carries both the features and the breaking changes.
 | `VERSION` | `X.Y.Z`, the one source (`tools/version.py`) |
 | `studio/pyproject.toml`, `studio/ui/package.json` | the same `X.Y.Z`, set by `tools/version.py bump` |
 | the firmware (`cmake/version.cmake`) | `vX.Y.Z` on the tagged commit; `vX.Y.Z+<hash>` on any other, `.dirty` with uncommitted changes; shown in GLOBAL › SYSTEM › VERSION and in the protocol's info (waveod Studio) |
-| tags | `vX.Y.Z`, annotated, in both repositories |
+| tags | `vX.Y.Z`, annotated |
 | `CHANGELOG.md` | what each version brought |
 
 The update file's own version field (`V122`) is the bootloader's business and never changes.
