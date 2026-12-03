@@ -75,12 +75,14 @@ latency [L|R|SEND|PRESET]`.
 | `waveod_studio/shot.py` | window screenshots (`--shot out.png`) |
 | `waveod_studio/webapp.py` | the new interface's window (pywebview) and the calls its page makes |
 | `waveod_studio/reamp.py` | re-amping: a sound file looped into the chain on the pedal's USB playback 3 (sounddevice) |
+| `waveod_studio/level.py` | preset volume levelling: the chain's output read back over USB, BS.1770 loudness, the volumes |
 | `ui/` | the new interface (Svelte 5 + TypeScript + Vite), built into `waveod_studio/web/` |
 | `PRODUCT.md`, `DESIGN.md` | who the app is for and its visual system (the pedal's palette and icons) |
 | `tests/test_emulator.py` | every protocol operation against the firmware in the emulator |
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
+| `tests/test_level.py` | levelling: K-weighting and gated loudness against BS.1770, a run against a pretend pedal, apply / undo |
 | `tests/test_flash_web.py` | flash dumps and their summary against a fake pedal (no USB) |
 
 ## The new interface (`--web`)
@@ -172,7 +174,13 @@ shows the wave: a drag picks the part that loops (5 ms fades where it wraps), a 
 click loops it all; the level (−30 to +12 dB) and a meter of what reaches the chain. The firmware takes playback 3
 at unity, so the computer's volume for the pedal does not change it. While it plays, other programs cannot send sound
 to the pedal. The last file, its part and level stay loaded between runs (`reamp.f32`, `reamp.json` beside
-`prefs.json`).
+`prefs.json`). Below, **Saída do preset**: what the chain gives back over USB (recording 3 / 4, after the preset
+volume, before the global EQ and MASTER), its short-term loudness in LUFS and its peak (`level.py`).
+
+**Nivelar volume** (Presets): the presets picked play the Reamp loop one at a time, their loudness is measured
+(ITU-R BS.1770) and each preset volume is moved to a common target, the median by default or a reference preset's.
+A review table first; "Gravar" writes the ticked volumes and keeps the old ones for "Desfazer". See
+`../docs/preset_level.md`.
 
 **Global** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The global EQ on top as the
 pedal's EQ screen draws it (`lib/globalset.ts` computes the response with the firmware's own designs; drag a
@@ -229,5 +237,6 @@ set it up for screenshots; files are not offered there);
 | `components/Dialog.svelte` | the app's questions and the progress of backup / restore |
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
+| `components/LevelDialog.svelte`, `lib/level.svelte.ts` | preset volume levelling: picking, the review table, the proposed volumes |
 | `lib/route.ts` | the routing grid's lanes and path, and the insert into a gap (as src/model/route.c) |
 | `lib/wires.ts`, `lib/floating.ts` | the grid's wires at any size; pop-up lists placed outside clipped boxes |

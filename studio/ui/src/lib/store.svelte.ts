@@ -198,7 +198,7 @@ class Studio {
   /** the progress box's Cancelar: a flash dump stops at once (nothing is lost); a firmware update is asked
    *  about first, then the backend stops at the next packet */
   async cancelLong() {
-    if (this.progress?.task === 'dump') {
+    if (this.progress?.task === 'dump' || this.progress?.task === 'level') {
       await this.backend?.cancelTask();
       return;
     }
@@ -663,7 +663,8 @@ class Studio {
   }
 
   /** the active preset has edits the pedal has not stored: what to do with them before `what` */
-  private async keepEdits(what: string): Promise<boolean> {
+  /** the active preset's unsaved edits before something that drops them: saved, let go (true) or cancelled */
+  async keepEdits(what: string): Promise<boolean> {
     const r = this.rig;
     if (!r?.dirty) return true;
     const id = await this.ask({
@@ -712,6 +713,14 @@ class Studio {
       out[i] = { ...d, index: i };
     }
     this.details = out;
+  }
+
+  /** stored presets another screen's store changed: their details read again, the list and the rig too */
+  async reread(indexes: number[] | 'all') {
+    this.epoch++;
+    this.forget(indexes);
+    await this.refresh(true).catch(() => undefined);
+    await this.reloadList().catch(() => undefined);
   }
 
   private forget(indexes: number[] | 'all') {

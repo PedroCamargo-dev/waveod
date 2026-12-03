@@ -26,6 +26,7 @@ from waveod_studio import favorites as FV
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
 from waveod_studio import irs as IRS
+from waveod_studio import level as LV
 from waveod_studio import nam as NAM
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
@@ -326,6 +327,8 @@ class Api:
         self._link = None
         self._booted = threading.Event()            # the emulator's first (and only) attempt is over
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
+        self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
+        self._levelling = False
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -1356,8 +1359,9 @@ class Api:
     # ------------------------------------------------------------------ re-amping (reamp.py): not calls to the pedal's
     # port, so they never wait for one under way
     def reamp_state(self):
-        """dict(available, playing, pos, level, error): read while the loop plays"""
-        return self._reamp.state()
+        """dict(available, playing, pos, level, error, out): read while the loop plays; out = what comes back from
+        the chain (level.Capture.state: LUFS short-term / momentary, peak)"""
+        return dict(self._reamp.state(), out=self._capture.state())
 
     def reamp_info(self):
         """the loaded file (name, frames, region, gain, overview) and the state"""
@@ -1374,7 +1378,71 @@ class Api:
         return self._reamp.end()
 
     def reamp_play(self, on):
-        return self._reamp.play(bool(on))
+        """the loop on or off; the chain's output is metered while it plays (an error there only shows in out)"""
+        st = self._reamp.play(bool(on))
+        if not self._levelling:
+            if st['playing'] and not self._capture.running:
+                try:
+                    self._capture.start()
+                except LV.LevelError:
+                    pass
+            elif not st['playing']:
+                self._capture.close()
+        return self.reamp_state()
+
+    # ------------------------------------------------------------------ preset volume levelling (level.py)
+    def level_plan(self, count):
+        """how long measuring count presets takes with the loop loaded now: dict(loop, window, total) in s"""
+        return LV.plan_seconds(self._reamp.info(), int(count))
+
+    def level_measure(self, indices, discard=False):
+        """each preset of indices played with the re-amp loop and its loudness measured (level.measure), the
+        progress box naming the preset (cancellable); the preset that was active is loaded again after. discard:
+        the user let the active preset's unsaved edits go (the page asked)"""
+        if self._emu:
+            raise RuntimeError(tr('py.level_emu'))
+        idx = [int(i) for i in indices]
+        self._cancel_task = False
+        label = tr('py.task_level')
+
+        def prog(done, total, what=''):
+            self._progress = dict(label=label + (' · ' + what if what else ''), done=done, total=total,
+                                  unit='presets', cancel=True, task='level')
+        prog(0, len(idx))
+        was = self._reamp.state()['playing']
+        self._levelling = True
+        try:
+            return self._call(lambda p: LV.measure(p, self._reamp, self._capture, idx, prog,
+                                                   lambda: self._cancel_task, discard=bool(discard)))
+        except LV.LevelError as e:
+            raise RuntimeError(str(e)) from None
+        finally:
+            self._levelling = False
+            self._progress = None
+            if was:
+                self.reamp_play(True)
+            else:
+                self._capture.close()
+
+    def level_apply(self, changes, discard=False):
+        """changes [{index, volume}] written into the stored presets; the old volumes kept for level_undo(): the
+        number written"""
+        try:
+            return self._call(lambda p: LV.apply(p, list(changes or []), os.path.join(LOG_DIR, LV.UNDO_FILE),
+                                                 bool(discard)))
+        except LV.LevelError as e:
+            raise RuntimeError(str(e)) from None
+
+    def level_undo_info(self):
+        """the last levelling written (dict(created, count)) or None"""
+        return LV.undo_info(os.path.join(LOG_DIR, LV.UNDO_FILE))
+
+    def level_undo(self, discard=False):
+        """the volumes before the last levelling back: dict(restored, skipped)"""
+        try:
+            return self._call(lambda p: LV.undo(p, os.path.join(LOG_DIR, LV.UNDO_FILE), bool(discard)))
+        except LV.LevelError as e:
+            raise RuntimeError(str(e)) from None
 
     def reamp_seek(self, pos):
         return self._reamp.seek(pos)
@@ -1387,6 +1455,7 @@ class Api:
 
     def _close(self):
         self._reamp.close()
+        self._capture.close()
         self._closing = True
         self._wake.set()
         with self._lock:

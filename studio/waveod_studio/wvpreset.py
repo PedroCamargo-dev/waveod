@@ -89,6 +89,14 @@ class Preset:
         m = self.main()
         return m['volume'] if m else None
 
+    @volume.setter
+    def volume(self, value):
+        """the preset volume, 0..100 (50 = unity: the engine plays volume x 0.02 after the chain)"""
+        b = self.chunk(MAIN)
+        if not b:
+            raise FormatError(tr('py.preset_no_main'))
+        self.set_chunk(MAIN, bytes([max(0, min(100, int(round(value))))]) + b[1:])
+
     @property
     def bpm(self):
         m = self.main()

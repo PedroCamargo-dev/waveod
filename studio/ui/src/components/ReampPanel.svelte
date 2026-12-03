@@ -2,7 +2,8 @@
   Re-amping (lib/reamp.svelte.ts): a sound file looped into the pedal's chain over USB, over every screen above the
   status bar. The wave shows the file; a drag over it picks the part that loops, a click moves the playhead, a
   double click loops the whole file. The level is the file's gain on its way to the pedal (the pedal adds nothing:
-  its USB channel 3 runs at unity), the meter what reaches the chain.
+  its USB channel 3 runs at unity), the meter what reaches the chain; below it, while the loop plays, what the chain
+  gives back (Saída do preset: short-term LUFS and peak, waveod_studio/level.py).
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -25,6 +26,10 @@
     const v = st?.level ?? 0, db = v > 0 ? 20 * Math.log10(v) : -99;
     return { w: Math.max(0, Math.min(1, (db + 48) / 48)), clip: v >= 0.99, db };
   });
+
+  // what comes back from the chain (recording 3 / 4): short-term loudness over a -48..0 LUFS bar
+  const out = $derived(st?.out);
+  const outW = $derived(out?.short == null ? 0 : Math.max(0, Math.min(1, (out.short + 48) / 48)));
 
   // ---------------------------------------------------------------- the wave: viewBox 0..W x -1..1
   const W = 800;
@@ -150,6 +155,18 @@
       <div class="bar"><i style:width="{meter.w * 100}%" class:clip={meter.clip}></i></div>
     </div>
   </div>
+  {#if st?.playing && out}
+    <div class="out" title={t('reamp.out_title')}>
+      <span class="n">{t('reamp.out')}</span>
+      {#if out.error}
+        <span class="err">{out.error}</span>
+      {:else}
+        <div class="bar"><i style:width="{outW * 100}%"></i></div>
+        <b>{out.short === null ? '—' : `${out.short.toFixed(1)} LUFS`}</b>
+        <span class="pk">{t('reamp.out_peak')} {out.peak === null ? '—' : `${out.peak.toFixed(1)} dBFS`}</span>
+      {/if}
+    </div>
+  {/if}
   <p class="note">{t('reamp.hint')}</p>
 </div>
 
@@ -197,6 +214,12 @@
   .bar { grid-column: 1 / -1; height: 8px; margin: 5px 0 4px; border-radius: 4px; background: var(--bg); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--ok); transition: width 0.08s linear; }
   .bar i.clip { background: var(--error); }
+  .out { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; margin-top: 10px; }
+  .out .bar { grid-column: auto; margin: 0; }
+  .out .bar i { background: var(--accent); }
+  .out b { font: 500 13px var(--f-value); color: var(--text); min-width: 84px; text-align: right; }
+  .out .pk { font: 500 12px var(--f-value); color: var(--off); white-space: nowrap; }
+  .out .err { grid-column: 2 / -1; font: 500 12.5px var(--f-body); color: var(--error); }
   .note { margin: 10px 0 0; font: 400 12.5px/1.45 var(--f-body); color: var(--off); }
   .warn { margin: 0 0 10px; font: 500 13px/1.4 var(--f-body); color: var(--error); }
   @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
