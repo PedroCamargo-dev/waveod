@@ -31,9 +31,19 @@ own terms:
 | Python | the app's interpreter (PyInstaller) | PSF License |
 | pywebview | the window | BSD-3-Clause |
 | sounddevice, with PortAudio | Reamp and the preset levelling | MIT, MIT |
-| Unicorn Engine 2.1.4 | fwports' emulator (the bit-for-bit check) | GPL-2.0; source: https://github.com/unicorn-engine/unicorn/tree/2.1.4 |
-| Capstone 5.0.6 | fwports' disassembler (the delinker) | BSD-3-Clause |
 | the NAM -> Clone converter | `tools/clonefit` (with the NAM, Eigen and nlohmann parts above) | as above |
+
+## In fwports' download
+
+`tools/package_fwports.py` puts these in the app (`fwports-vX.Y.Z-windows.zip`, `-macos.zip`), each under its own
+terms:
+
+| Part | For | Licence |
+|---|---|---|
+| Python | the app's interpreter (PyInstaller) | PSF License |
+| pywebview | the window | BSD-3-Clause |
+| Unicorn Engine 2.1.4 | the emulator (the bit-for-bit check) | GPL-2.0; source: https://github.com/unicorn-engine/unicorn/tree/2.1.4 |
+| Capstone 5.0.6 | the disassembler (the delinker) | BSD-3-Clause |
 
 ## Used, not included
 

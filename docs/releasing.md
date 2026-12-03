@@ -44,9 +44,11 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
    - `waveod-vX.Y.Z.bin`: the update file, with the stock effects on their ports and waveod's own effects. It is
      built with the same Arm Toolchain for Embedded, its checksum checked.
    - `waveod-studio-vX.Y.Z-windows.zip`: waveod Studio without Python (`tools/package_studio.py`, PyInstaller).
-     It holds the NAM -> Clone converter, built with the static C++ runtime, and fwports beside the Studio, an app of its own (docs/fwports.md).
+     It holds the NAM -> Clone converter, built with the static C++ runtime.
    - `waveod-studio-vX.Y.Z-macos.zip`: the same built on a macOS runner, an .app for Apple silicon with the
      pedal's MIDI on CoreMIDI.
+   - `fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`: fwports as an app of its own, without Python
+     (`tools/package_fwports.py`, docs/fwports.md).
    - `SHA256SUMS.txt`, made by the last job over all of them.
 
    It refuses a tag that differs from `VERSION`, a build that would not show `vX.Y.Z`, a converter that needs the

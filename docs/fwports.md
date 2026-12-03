@@ -7,9 +7,9 @@ module `.elf`. Install the `.elf` files from waveod Studio's Effects tab.
 Nothing of those firmwares is in this repository. The blocks are made on the user's computer from the user's own
 copy of the update file; fwports holds only the recipe to read it.
 
-**In waveod Studio's download.** fwports comes with the Studio as an app of its own, no Python needed: on Windows
-`fwports\fwports.exe` in the Studio's folder, on macOS `fwports.app` beside `waveod-studio.app`
-(`fwports/packaging/launcher.py`, built by `tools/package_studio.py`). With arguments it is the command line below
+**Its own download.** Each release carries fwports as an app that needs no Python, apart from waveod Studio:
+`fwports-vX.Y.Z-windows.zip` (`fwports\fwports.exe`) and `fwports-vX.Y.Z-macos.zip` (`fwports.app`), built by
+`tools/package_fwports.py` from `fwports/packaging/launcher.py`. With arguments it is the command line below
 (`fwports.exe list FIRMWARE.bin`), but as a window app it prints nothing: judge it by its exit code and its files.
 
 ```
@@ -30,11 +30,11 @@ order: `FWPORTS_PYTHON`, the `py` launcher, `python` on the PATH, then the newes
 Otherwise run it from `fwports/` (or with `fwports/` on `PYTHONPATH`). It needs `capstone` and `unicorn`, and `pywebview`
 for the window. The window's page is built like the Studio's: `cd fwports/ui && npm install && npm run build`. It
 borrows the Studio's tokens and fonts from `studio/ui/src/app.css`. It has no lock file of its own: it is built with
-the Studio's packages (`tools/package_studio.py` links `fwports/ui/node_modules` to `studio/ui/node_modules`).
+the Studio's packages (`tools/package_fwports.py` links `fwports/ui/node_modules` to `studio/ui/node_modules`).
 
 On Windows the packaged fwports.exe has Control Flow Guard cleared, as `python.exe` has it. With it on, Windows
 ends the process at Unicorn's first instruction: Unicorn leaves its generated code by `longjmp`, a target CFG
-refuses (`tools/package_studio.py`, `no_cfg`).
+refuses (`tools/package_fwports.py`, `no_cfg`).
 
 ## What it reads
 
