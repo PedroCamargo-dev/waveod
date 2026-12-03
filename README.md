@@ -328,8 +328,8 @@ preset adds without one. See [docs/latency.md](docs/latency.md).
 ## Going back to the stock firmware
 
 The bootloader is never touched by an update, and waveod write-protects it in the flash chip at every start-up
-(until the power goes), so no effect module can erase it either. Holding the recovery footswitch combination at
-power-up enters update mode with any application installed; then flash the stock
+(until the power goes), so no effect module can erase it either. Holding the BANK - and BANK + footswitches and the
+MENU button at power-up enters update mode with any application installed; then flash the stock
 `blobs/QME-200_FW_USB_V1.2.2.bin` with the PC editor or waveod Studio. Back up presets before any update.
 
 ## Disclaimer

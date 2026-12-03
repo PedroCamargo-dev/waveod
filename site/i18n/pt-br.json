@@ -196,7 +196,7 @@
     "back_title": "Voltar ao firmware original",
     "back_text": [
       "Instale do mesmo jeito a atualização oficial da Sonicake, QME-200_FW_USB_V1.2.2.bin (guardada sem modificação no repositório). Faça backup dos presets antes, como em qualquer atualização.",
-      "Uma atualização nunca mexe no bootloader, e o waveod o protege contra gravação a cada partida. Se a pedaleira não ligar, segure a combinação de footswitches de recuperação enquanto liga a pedaleira: ela entra no modo de atualização, seja qual for o firmware instalado."
+      "Uma atualização nunca mexe no bootloader, e o waveod o protege contra gravação a cada partida. Se a pedaleira não ligar, segure os footswitches **BANK −** e **BANK +** e o botão **MENU** enquanto liga a pedaleira: ela entra no modo de atualização, seja qual for o firmware instalado."
     ],
     "stock_fw": "QME-200_FW_USB_V1.2.2.bin",
     "manual_title": "O manual",

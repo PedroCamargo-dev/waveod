@@ -47,7 +47,8 @@ one update away.
 
 ## Evidence on Hand
 
-- Screens of the pedal from its simulator (480 x 272) in any of its five languages; waveod Studio screenshots.
+- Screens of the pedal from its simulator (480 x 272) and waveod Studio screenshots, all in English on every
+  language's pages (the user's decision: pictures are always in English).
 - `CHANGELOG.md`: six releases (v0.1.0 to v0.2.2), each with a one-line summary.
 - Facts from the README: effect counts, CPU figures, latency, verification method.
 - No users, reviews, download counts or quotes exist; none may be invented.
@@ -57,4 +58,5 @@ one update away.
 1. Show the pedal doing it: real screens, real effect names, real numbers.
 2. Safety is a feature: undo (stock firmware, recovery mode) is said before the download, not hidden after it.
 3. Same words, colours and icons as the pedal and the Studio.
-4. Two languages, equal: nothing exists in English only except the manual, which says so.
+4. Two languages, equal in text: nothing is written in English only except the manual, which says so; the
+   pictures are in English for both.
