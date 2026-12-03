@@ -5,11 +5,15 @@
     ENVELOPE   two plucked notes (the guitar, grey, on the modulator's -60..0 dB scale) and what the modulator does
                with them (attack, release, sensitivity), a point sweeping the time
     SEQUÊNCIA  a bar per step (drag them: the values), the glides as ramps, the step playing lit
+    ADSR       played once on a time axis (the key held through attack, decay and a while at the sustain, the band
+               under it; ONE SHOT: a tap): drag the corners (the stages' times, the sustain's level, ONE SHOT's hold
+               time) and the round handles in the stages' middles (their curves, up = faster start for a rise)
   The point is a preview at the preset's tempo, not read from the pedal. `ends`: the first parameter it moves, its
   values at 0 % and 100 % on the right edge. `mini`: a still thumbnail (no axes, no point).
 -->
 <script lang="ts">
   import * as W from '../lib/modwave';
+  import * as C from '../lib/controls';
   import { num, t } from '../lib/i18n.svelte';
   import type { ModSettings } from '../lib/types';
 
@@ -36,6 +40,11 @@
   const levels = W.pluck(ENV_S);
   const env = $derived(m.type === 'env' ? W.envelope(m, levels) : []);
   const per = $derived(W.period(m, bpm));
+  /** ADSR: a node or curve handle being dragged (its time scale kept meanwhile) */
+  let drag = $state<{ what: number; span: number; y0: number; c0: number } | null>(null);
+  const ad = $derived(m.type === 'adsr' ? W.adsrShape(m, drag?.span) : null);
+  const BLOCK_MS = (1000 * 64) / 44100;
+  const AD_REST = 500;                // ms at rest before the preview plays it again
 
   // ---------------------------------------------------------------- the running point (a preview)
   let now = $state(0);
@@ -63,8 +72,57 @@
       const x = (now % (ENV_S + 0.4)) / ENV_S, b = Math.min(env.length - 1, Math.floor(x * env.length));
       return [Math.min(x, 1), env[b]];
     }
+    if (ad) {
+      const ms = (now * 1000) % (ad.span + AD_REST), b = Math.floor(ms / BLOCK_MS);
+      return [Math.min(ms / ad.span, 1), ad.vals[b] ?? 0];
+    }
     return [0, 0];
   });
+
+  // ---------------------------------------------------------------- ADSR: time ticks, handles, dragging
+  const ticks = $derived.by(() => {
+    if (!ad) return [];
+    const raw = ad.span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 5, 10].map((k) => k * mag).find((s) => s >= raw) ?? raw;
+    const out: number[] = [];
+    for (let v = 0; v <= ad.span; v += step) out.push(v);
+    return out;
+  });
+  const msText = (v: number) => (v >= 1000 ? `${num(v / 1000, v % 1000 ? 1 : 0)} s` : `${Math.round(v)} ms`);
+  /** the curve handles: the middle (in time) of the attack, the decay and the release, where the drawing is there */
+  const handles = $derived.by((): [number, number, number][] => {
+    if (!ad) return [];
+    const a = C.adsrOf(m), [n1, n2, n3] = ad.nodes;
+    const at = (ms: number): number => ad.vals[Math.max(0, Math.round(ms / BLOCK_MS) - 1)] ?? 0;
+    const out: [number, number, number][] = [];
+    for (const [i, from, len] of [[0, 0, a.attack], [1, n1[0], a.decay], [2, n3[0], a.release]] as const)
+      if ((len / ad.span) * pw > 18 && (i !== 1 || n2[1] < 0.98)) out.push([i, from + len / 2, at(from + len / 2)]);
+    return out;
+  });
+  function nodeDown(e: PointerEvent, what: number) {
+    if (mini || e.button !== 0 || !ad) return;
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    drag = { what, span: ad.span, y0: e.clientY, c0: what >= 10 ? C.adsrOf(m).curve[what - 10] : 0 };
+  }
+  function nodeMove(e: PointerEvent) {
+    if (!drag || !svg) return;
+    const r = svg.getBoundingClientRect();
+    const ms = Math.round(Math.max(0, ((e.clientX - r.left - PL) / pw) * drag.span));
+    const lvl = Math.round(Math.min(1, Math.max(0, (PT + ph - (e.clientY - r.top)) / ph)) * 100);
+    const a = C.adsrOf(m), lim = (v: number) => Math.min(C.ADSR_MS, Math.max(0, v));
+    if (drag.what === 0) m.attack = lim(ms);
+    else if (drag.what === 1) { m.decay = lim(ms - a.attack); m.sustain = lvl; }
+    else if (drag.what === 2) { if (a.trig === 'shot') m.hold = lim(ms - a.attack - a.decay); m.sustain = lvl; }
+    else if (drag.what === 3) m.release = lim(ms - (ad?.nodes[2][0] ?? 0));
+    else {                                                  // a curve: up = faster start for the rise, the falls inverted
+      const i = drag.what - 10, sign = i === 0 ? 1 : -1;
+      const c = a.curve;
+      c[i] = Math.round(Math.max(-100, Math.min(100, drag.c0 + (sign * (drag.y0 - e.clientY) * 200) / ph)) / 5) * 5;
+      m.curve = c;
+    }
+  }
+  const nodeUp = () => { drag = null; };
 
   // ---------------------------------------------------------------- shapes
   const pts = $derived.by((): [number, number][] => {
@@ -72,6 +130,7 @@
     if (m.type === 'lfo' || (mini && shape)) return W.lfoPoints(sh, mini ? (W.isRandom(sh) ? 5 : 2) : cycles, mini ? 48 : 240);
     if (m.type === 'seq') return W.seqPoints(m);
     if (m.type === 'env') return env.map((v, i) => [i / (env.length - 1), v]);
+    if (ad) return ad.pts;
     return [];
   });
   const guitar = $derived(m.type === 'env' && !mini
@@ -128,7 +187,8 @@
   <div class="wave" bind:clientWidth={w}>
     <svg bind:this={svg} width={w} height={H} class:edit={m.type === 'seq'} role={m.type === 'seq' ? 'application' : 'img'}
          aria-label={t(m.type === 'seq' ? 'mod.seq_aria' : 'mod.drawing')}
-         onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel}>
+         onpointerdown={down} onpointermove={(e) => { move(e); nodeMove(e); }} onpointerup={() => { up(); nodeUp(); }}
+         onpointercancel={() => { up(); nodeUp(); }} onwheel={wheel}>
       <defs>
         <linearGradient id="mw-fill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="var(--accent)" stop-opacity="0.22" />
@@ -153,6 +213,16 @@
           <line class="grid v" x1={X(s / ENV_S)} x2={X(s / ENV_S)} y1={PT} y2={PT + ph} />
           <text class="ax" x={X(s / ENV_S)} y={H - 6} text-anchor="middle">{num(s, s % 1 ? 1 : 0)} s</text>
         {/each}
+      {:else if ad}
+        {#each ticks as v (v)}
+          <line class="grid v" x1={X(v / ad.span)} x2={X(v / ad.span)} y1={PT} y2={PT + ph} />
+          <text class="ax" x={X(v / ad.span)} y={H - 6} text-anchor="middle">{msText(v)}</text>
+        {/each}
+        {#if ad.gate > 0}
+          <rect class="gate" x={X(0)} y={PT + ph + 2} width={Math.max(2, (ad.gate / ad.span) * pw)} height="3" rx="1.5">
+            <title>{t('mod.gate_title')}</title>
+          </rect>
+        {/if}
       {/if}
 
       {#if m.type === 'off'}
@@ -180,6 +250,19 @@
           {@const x = X(m.phase / 100 / cycles)}
           <path class="start" d="M{x} {PT + ph + 2} l-5 8 h10 z" />
         {/if}
+        {#if ad}
+          {#each handles as [i, ms, v] (i)}
+            <circle class="chandle" class:on={drag?.what === 10 + i} cx={X(ms / ad.span)} cy={Y(v)} r="4.5" role="slider"
+                    tabindex="-1" aria-label={t('mod.curve_aria')} aria-valuenow={C.adsrOf(m).curve[i]}
+                    onpointerdown={(e) => nodeDown(e, 10 + i)}><title>{t('mod.curve_title')}</title></circle>
+          {/each}
+          {#each ad.nodes as [ms, v], i (i)}
+            <rect class="node" class:on={drag?.what === i} x={X(ms / ad.span) - 5} y={Y(v) - 5} width="10" height="10" rx="2"
+                  role="slider" tabindex="-1" aria-label={t('mod.node_aria')} aria-valuenow={Math.round(ms)}
+                  onpointerdown={(e) => nodeDown(e, i)}><title>{t(i === 0 ? 'mod.node_attack' : i === 1 ? 'mod.node_decay' :
+                  i === 2 ? (C.adsrOf(m).trig === 'shot' ? 'mod.node_hold' : 'mod.node_sustain') : 'mod.node_release')}</title></rect>
+          {/each}
+        {/if}
       {/if}
 
       {#if m.type !== 'off' && !still}
@@ -192,6 +275,8 @@
         <text class="cap" x={PL} y={14}>{W.rateText(m, bpm)}</text>
       {:else if m.type === 'env'}
         <text class="cap" x={PL} y={14}>{t('mod.env_caption', { attack: m.attack, release: m.release, sens: (m.sens > 0 ? '+' : '') + m.sens })}</text>
+      {:else if m.type === 'adsr'}
+        <text class="cap" x={PL} y={14}>{W.adsrText(m)}</text>
       {/if}
       {#if m.type !== 'off' && !still}
         <text class="now" x={PL + pw} y={14} text-anchor="end">{pct(head[1])}</text>
@@ -237,6 +322,11 @@
   .end { stroke: var(--border-off); stroke-width: 2; }
   .pname { font: 600 11.5px var(--f-display); letter-spacing: 0.05em; text-transform: uppercase; fill: var(--label); }
   .pv { font: 500 12px var(--f-value); fill: var(--text); }
+  .gate { fill: var(--accent); fill-opacity: 0.45; }
+  .node { fill: var(--bg); stroke: var(--accent); stroke-width: 2; cursor: grab; }
+  .node:hover, .node.on { fill: var(--accent); }
+  .chandle { fill: var(--bg); stroke: var(--text); stroke-opacity: 0.7; stroke-width: 1.5; cursor: ns-resize; }
+  .chandle:hover, .chandle.on { fill: var(--text); }
   .mini { width: 44px; height: 16px; flex: none; }
   .mini path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
   .mini rect { fill: currentColor; }
