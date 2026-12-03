@@ -323,5 +323,11 @@
   "studio.py.cli_pack_import": "a .wvpack into a preset place: its captures and IRs where they fit, then the preset",
   "studio.py.cli_pack_dry": "only show where everything would go",
   "studio.py.cli_pack_install": "install the pack's effect modules (native code)",
-  "studio.py.cli_pack_done": "Pack imported into {label}."
+  "studio.py.cli_pack_done": "Pack imported into {label}.",
+  "studio.py.block_paste_active": "This is the active preset: paste uses the live edit and you save afterwards.",
+  "studio.py.block_paste_empty": "Slot {label} is empty.",
+  "studio.py.block_paste_full": "The chain of {label} already has 12 blocks.",
+  "studio.py.block_paste_missing": "The copied effect is not in this pedal's library.",
+  "studio.py.block_paste_routing": "Split, Path B and Merge are not effects: they cannot be copied.",
+  "studio.py.block_clip_bad": "The copied block is incomplete or invalid."
 }
