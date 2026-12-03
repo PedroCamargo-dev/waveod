@@ -48,6 +48,11 @@
           <Icon name="mic" size={17} stroke={2} /> {t('params.mic')}
         </button>
       {/if}
+      {#if blk.kind !== 'routing' && blk.kind !== 'missing'}
+        <button class="ghost" onclick={() => void studio.copyBlock()} title={t('params.copy_block_title')}>
+          <Icon name="copy" size={17} stroke={2} /> {t('params.copy_block')}
+        </button>
+      {/if}
       <button class="switch" class:on={blk.on} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
         <Icon name="power" size={16} stroke={2.6} /> {blk.on ? t('params.on') : t('params.off')}
       </button>
