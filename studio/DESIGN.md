@@ -117,7 +117,7 @@ Buttons and fields 6px radius; panels 10px.
 
 ## Do's and Don'ts
 
-- Do use the pedal's words (Paralelo, Cena, Gabinete) and its icons.
+- Do use the pedal's words (Parallel, Scene, Cabinet) and its icons.
 - Do show every refusal from the pedal as a toast that says why.
 - Don't add colour to chrome; don't glow; don't use gradient text or glass.
 - Don't copy another editor's icons or exact look.

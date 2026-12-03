@@ -2,8 +2,8 @@
 
 A preset pack carries one preset together with everything it needs to sound the same on another pedal: the NAM
 and Clone captures of its Clone blocks, the user IRs of its User IR blocks and of their MIC B, and the effect
-modules of waveod's library it uses. waveod Studio writes one from **Presets › Exportar…** (the save dialog offers
-`.wvpack` first, `.wvp` for the preset alone) and reads one from **Importar…**, which then shows where each thing
+modules of waveod's library it uses. waveod Studio writes one from **Presets › Export…** (the save dialog offers
+`.wvpack` first, `.wvp` for the preset alone) and reads one from **Import…**, which then shows where each thing
 goes before anything is written. The command line does the same:
 
 ```sh

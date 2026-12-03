@@ -4,8 +4,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## v0.2.2
 
-- waveod Studio: **preset packs** (`.wvpack`). Exportar saves a preset together with the NAM / Clone captures,
-  user IRs (MIC B's included) and effect modules it uses; Importar shows where each one goes on this pedal (where
+- waveod Studio: **preset packs** (`.wvpack`). Export saves a preset together with the NAM / Clone captures,
+  user IRs (MIC B's included) and effect modules it uses; Import shows where each one goes on this pedal (where
   the same capture or IR already is, else a free slot, else the slot you pick) and changes the preset to match.
   Nothing is replaced unless you pick its slot, and a module is installed only when you tick it. Also on the
   command line (`pack-export`, `pack-import`). See docs/preset_pack.md.
@@ -17,7 +17,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - CHAIN: a block dragged into the gap between two slots is inserted there, the blocks after it moving one slot on
   in its lane (series, parallel and dual L/R alike; the grid shows the result before you let go). Dropping on a
   block still swaps the two. waveod Studio's grid does the same.
-- Favorites: save a block by name (★ on EDIT) and put it into any preset from ★ FAVORITOS, the first category of
+- Favorites: save a block by name (★ on EDIT) and put it into any preset from ★ FAVORITES, the first category of
   the models screen; rename, update, delete, and mark one as its model's default, so that choosing that model
   starts from your values. Up to 128, ready for blocks of up to 32 knobs. waveod Studio lists them in its browser
   (★), saves a block with its star, drops a favorite onto the grid, and exports / imports them as .wvfav files to
@@ -41,7 +41,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   with its needle or strobe.
 - fwports (experimental, `fwports/`, docs/fwports.md): a separate tool that reads your own copy of a GP-200
   (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file and converts the 48 effects the QME-200 lacks into waveod
-  blocks, each checked bit for bit against its original, to install from the Studio's Efeitos tab. Nothing of those
+  blocks, each checked bit for bit against its original, to install from the Studio's Effects tab. Nothing of those
   firmwares is in the repository.
 - The virtual mic's moves sound as large as on real captures: the curves are finer (1/6 octave, the break at 1.1 kHz
   towards the cone's edge and the dip of a far mic where they are) and taken from the mics on axis, and part of the
@@ -73,11 +73,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   original's glide took 227 ms (the Wahs) and 113 ms (the Volume), which a rocked pedal outruns. The rest of these
   blocks is still the original's bit for bit.
 - Protocol 15: the controls' answer carries the pots as the pedal reads them (MASTER, EXP 1, EXP 2).
-- Footswitch modes: each footswitch is LIVRE (its links as before) or ALTERNADO (two functions: hold it 2 s to
-  switch, TAP on D's second function, say), per footswitch mode, in the global table or a preset. An ALTERNADO key
-  has press links only (its long press and momentary links are kept for LIVRE), and the function it plays stays
-  across presets. The MODO row on the key's links screen, the Modo field in the Studio.
-- A footswitch acts as it is stepped on when nothing can come of holding it (LIVRE, no long press, in no pair with
+- Footswitch modes: each footswitch is FREE (its links as before) or ALTERNATE (two functions: hold it 2 s to
+  switch, TAP on D's second function, say), per footswitch mode, in the global table or a preset. An ALTERNATE key
+  has press links only (its long press and momentary links are kept for FREE), and the function it plays stays
+  across presets. The MODE row on the key's links screen, the Mode field in the Studio.
+- A footswitch acts as it is stepped on when nothing can come of holding it (FREE, no long press, in no pair with
   links), 180 ms after when it is in a pair; before, every press waited for the footswitch to be let go.
 
 ## v0.2.0
@@ -86,10 +86,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   second oscillator, a resonant filter with its envelope, glide, and the notes followed or held.
 - 20 NAM / Clone capture slots instead of 10. The original's ten are untouched; the new ones live in the same
   Clone area, where the original firmware does not look. The Studio's NAM screen shows all twenty.
-- CONTROLES has a list view: every key (footswitches, pairs, the active preset's key, pedals, modulators, the MIDI
+- CONTROLS has a list view: every key (footswitches, pairs, the active preset's key, pedals, modulators, the MIDI
   CCs with links, the quick knobs) on one screen with its first links; the button at the top right, or CTRL held,
   switches between the cards and the list, and the pedal remembers which.
-- A global link can be removed: NONE (REMOVE) at the top of PARA ONDE, or MENU held on the links screen. On the
+- A global link can be removed: NONE (REMOVE) at the top of WHERE TO, or MENU held on the links screen. On the
   global table it goes from every mode it was in.
 - waveod Studio: a status bar with the pedal, its firmware and the protocol; the language as a short code at the
   top right; power and remove buttons on a grid block under the pointer; the browser's IR and capture names follow
@@ -112,11 +112,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - The update file brings waveod's own effects: the circuit drives (Dark Muff, Dark Muff Lite, Green Drive, Rodent
   Dist, Round Fuzz, Treble Boost), the modulations (Chorus, Flanger, Phaser, Rotary, Vibe, Tremolo), the Delay and
   the Reverb, Plate and Spring are in the effect library after an update, with no need to install them from the
-  Efeitos tab. A copy installed there before is not listed twice.
-- Modulators on the pedal: a second page of CONTROLES with a card per modulator (MOD 1-4) and a small live
-  drawing of each, opening the new MODULADORES screen: the modulator's drawing as it plays (the LFO's shape, the
+  Effects tab. A copy installed there before is not listed twice.
+- Modulators on the pedal: a second page of CONTROLS with a card per modulator (MOD 1-4) and a small live
+  drawing of each, opening the new MODULATORS screen: the modulator's drawing as it plays (the LFO's shape, the
   sequence's steps, the envelope), its settings and the parameters it moves. They were only reachable from the
-  links screen's TECLA before.
+  links screen's KEY before.
 - waveod Studio: the modulators drawn as the pedal plays them (the LFO shapes, the random ones with the values the
   pedal takes; the envelope on two plucked notes; the sequence's steps dragged on their bars), their settings on
   knobs.

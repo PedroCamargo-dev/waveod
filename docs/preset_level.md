@@ -6,7 +6,7 @@ sends the chain's output over USB and applies the preset volume as a plain gain.
 
 ## Where it is
 
-Presets › **Nivelar volume** opens the dialog.
+Presets › **Level volumes** opens the dialog.
 
 1. **Pick the presets.** The bank of the selected preset is picked by default, or pick all, or tick banks and
    presets one by one. The dialog shows the time the run takes: each preset plays the loop once (at least 3 s),
@@ -21,16 +21,16 @@ Presets › **Nivelar volume** opens the dialog.
    - **Presets that need more than volume 100** stay at 100, and the table says how loud they get there.
    - **Silent presets** are left as they are, as are presets at volume 0. For example 55C ADSR SWELL, whose Volume
      sits at 0 until a footswitch is held.
-4. **Write the volumes.** **Gravar N volumes** writes the ticked rows into the stored presets. If the active preset
+4. **Write the volumes.** **Write N volumes** writes the ticked rows into the stored presets. If the active preset
    is among them, the pedal reloads it, and its unsaved edits are asked about first. The old volumes go to
-   `level_undo.json` beside `prefs.json`. **Desfazer o último nivelamento** puts them back, except where a preset's
+   `level_undo.json` beside `prefs.json`. **Undo the last levelling** puts them back, except where a preset's
    volume was changed since.
    - Unsaved edits of another preset are not in the way: writing a stored preset does not touch the active one.
    - A stock preset (original format) is stored again in waveod's own format when its volume is written, like any
      other edit saved from the pedal or Studio. Only the volume changes, but the preset then counts as a waveod
      preset, and undo restores the old volume without moving it back. The stock copy stays in flash.
 
-The Reamp panel also shows the output while the loop plays: **Saída do preset** gives the short-term loudness (3 s)
+The Reamp panel also shows the output while the loop plays: **Preset out** gives the short-term loudness (3 s)
 in LUFS and the highest peak.
 
 ## How it measures

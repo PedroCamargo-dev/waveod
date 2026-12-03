@@ -8,7 +8,7 @@ adds effects of its own, written against one interface (`src/sdk/wvfx.h`) and sh
 |---|---|---|
 | where the code is | the firmware image (compiled in) | an ELF in waveod's library in the flash |
 | loaded | nothing to load: its state is allocated in the pools | into the pools like the original's modules, per slot |
-| installed | with a firmware update | from waveod Studio (Efeitos tab), no firmware update |
+| installed | with a firmware update | from waveod Studio (Effects tab), no firmware update |
 | suits | what needs the firmware (the Cab / IR engine with its IR data and main-loop work), small utilities | DSP of any size (drives, delays, reverbs...); its code runs from the module pool in ITCM |
 
 A block's source is the same either way: a descriptor (`struct wvfx_desc`) with its name, menu, parameters,
@@ -78,10 +78,10 @@ A slot stores (menu, id) as before; resolving by id finds an effect wherever it 
 The update file brings waveod's own effects with it (`tools/portfw.py`): every block of `src/blocks/*.c` that is
 not a built-in nor a port of an original's effect (the circuit drives, the light modulations, the Delay, the
 Reverb, Plate and Spring, the Synth) is built as a module and added at the end of its menu in the effect library (section 1),
-so they are in list 1 above on any pedal updated with it, without the Efeitos tab. Their entries name options and
+so they are in list 1 above on any pedal updated with it, without the Effects tab. Their entries name options and
 units like waveod's library does: `fw/library.c` reads them for any entry with a waveod id (0x57MMnnnn; the
 original's ids never start so). A module installed in waveod's library with an id the firmware already has (the
-Efeitos tab put it there before) is not listed twice: the firmware's copy plays (`fw/catalog.c`).
+Effects tab put it there before) is not listed twice: the firmware's copy plays (`fw/catalog.c`).
 `tools/check_ownfw.py FW.bin` checks it in the emulator.
 
 Retired ids: 0x57010003, 0x57010004, 0x57010006 and 0x57010007 (FX 3, 4, 6 and 7) were the blocks on the filter
@@ -91,7 +91,7 @@ effect with that one's knobs. Such a preset shows the slot as missing (below).
 A preset whose waveod effect is not installed (a module removed, a preset from another pedal) does not fall
 back to the menu's first effect like the original's:
 - the slot keeps its id and knobs (`RESOLVE_MISSING`, index `CATALOG_MISSING`);
-- it shows as AUSENTE and passes the signal;
+- it shows as MISSING and passes the signal;
 - installing the module brings it back, even in the preset being edited.
 
 ## waveod's library in the flash (`fw/wv_library.h`)
@@ -137,12 +137,12 @@ python tools/wvfx.py show out/wvlib.bin
   a one-pole tone moving over one block, the bypass, the state, its descriptor named after the file
   (`my_block_block`), an id from the name in the users' range `0x8000..0xFFFF` (`--id` to choose), and in its
   header how to measure it.
-- **Measuring while working on it** (docs/bench.md): the Studio's Desempenho tab takes the `.c` itself (built by
-  `build` at every run, the compiler's errors shown) and with **Vigiar** measures it again whenever it is saved,
+- **Measuring while working on it** (docs/bench.md): the Studio's Performance tab takes the `.c` itself (built by
+  `build` at every run, the compiler's errors shown) and with **Watch** measures it again whenever it is saved,
   each run against a reference: the cycles per block on the pedal, and the output's CRC (the same means the same
   output, bit for bit: an optimisation that keeps it changed nothing audible). From a terminal:
   `python tools/bench.py my_block.c --watch`. Nothing is written to the flash; the module runs from RAM.
-- **The Studio:** the Efeitos tab installs `.elf` files and removes modules. It reads the pedal's library,
+- **The Studio:** the Effects tab installs `.elf` files and removes modules. It reads the pedal's library,
   changes it and writes it whole (`studio/waveod_studio/wvlib.py`, also used by `tools/wvfx.py`).
 - **Emulator only:** `WAVEOD_EMU_WVLIB=LIB.bin python -m waveod_studio --emu FW.bin` starts the emulated pedal
   with a library in its flash.
@@ -276,11 +276,11 @@ the rig, the screens' state, the tuner and the preset store's work buffers. The 
   | the block off | the reference, bit for bit |
   | installed over USB while its preset is the edited one | read back byte for byte; the preset plays it without a reload |
   | the module against the built-in, both cases | bit for bit (the module: 35.6 k against 35.9 k instructions) |
-  | removed (an empty library), or an id nothing has | AUSENTE, kept in the preset with its knobs, the signal passes |
+  | removed (an empty library), or an id nothing has | MISSING, kept in the preset with its knobs, the signal passes |
   | 01A + Stereo Util | +1.3 k instructions per block |
 
 - The Cab / IR engine on the interface: `tools/check_spill.py` (01A, with its cab) gives the same three WAV
   files as before the move, sample for sample.
 - The models screen and the edit screen in the simulator (VOL › Utility › Stereo Util, "0.0 dB", "Center",
-  "100%", "Normal", "Stereo"); the Studio's Efeitos tab against the emulated pedal.
+  "100%", "Normal", "Stereo"); the Studio's Effects tab against the emulated pedal.
 - Not on the pedal yet: see docs/verification.md, "Effect blocks on the pedal".

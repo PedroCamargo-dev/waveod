@@ -95,7 +95,7 @@ from that last part. The delay is the short fall, the resolution is the long ris
 
 | Knob | Range | Default | |
 |---|---|---|---|
-| Pedal | 0..100 % | 0 | Heel to Toe; link it to the EXP pedal or a footswitch (CONTROLES) |
+| Pedal | 0..100 % | 0 | Heel to Toe; link it to the EXP pedal or a footswitch (CONTROLS) |
 | Toe | -24..+24 st | +12 | |
 | Heel | -24..+24 st | 0 | |
 | Rise | 0..2000 ms | 0 | the time the pitch takes for the whole way up, however fast the pedal moves |
@@ -190,7 +190,7 @@ input bins (the memory, above) had put more of its work into the second half: be
 were 3 % lower (10 % with Smooth) and the state 12 KB larger.
 
 **In a chain** on the pedal (Poly Shift, an amp and a cab in a preset; 20 s of a guitar DI, ten of single notes and
-ten of chords, sent into the chain over USB; each slot timed in the audio interrupt, Studio's Desempenho /
+ten of chords, sent into the chain over USB; each slot timed in the audio interrupt, Studio's Performance /
 `tools/bench.py --profile`):
 
 | | Mean | Largest block |
@@ -218,7 +218,7 @@ The table is the bench's signal (plucked notes of six harmonics). The work of a 
 real playing spreads the blocks more: in the emulator on a guitar DI the largest block is 1.4 to 1.6 times the
 median, against 1.3 here. A frame with more than 24 peaks (the noise of a pick) keeps the stronger ones as peaks
 and leaves the others to their neighbours' regions, which bounds it. The number that tells is the Studio's
-Desempenho tab with the block in a preset.
+Performance tab with the block in a preset.
 
 The same bench, +12 st: the filter bank 128.7k (14.8 %), every block.
 

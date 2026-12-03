@@ -15,7 +15,7 @@ Before 1.0.0 the Y digit carries both the features and the breaking changes.
 |---|---|
 | `VERSION` | `X.Y.Z`, the one source (`tools/version.py`) |
 | `studio/pyproject.toml`, `studio/ui/package.json` | the same `X.Y.Z`, set by `tools/version.py bump` |
-| the firmware (`cmake/version.cmake`) | `vX.Y.Z` on the tagged commit; `vX.Y.Z+<hash>` on any other, `.dirty` with uncommitted changes; shown in GLOBAL › SISTEMA › VERSÃO and in the protocol's info (waveod Studio) |
+| the firmware (`cmake/version.cmake`) | `vX.Y.Z` on the tagged commit; `vX.Y.Z+<hash>` on any other, `.dirty` with uncommitted changes; shown in GLOBAL › SYSTEM › VERSION and in the protocol's info (waveod Studio) |
 | tags | `vX.Y.Z`, annotated, in both repositories |
 | `CHANGELOG.md` | what each version brought |
 
@@ -33,8 +33,8 @@ In the private repository (the development one):
    `python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/waveod-vX.Y.Z.bin --elf out/waveod-vX.Y.Z-app.elf`
    (`python tools/check_ownfw.py out/waveod-vX.Y.Z.bin --elf out/waveod-vX.Y.Z-app.elf` plays each own effect in
    the emulator).
-4. Check it on the pedal (install, play the factory presets, GLOBAL › SISTEMA shows `vX.Y.Z` and the bootloader
-   PROTEGIDO).
+4. Check it on the pedal (install, play the factory presets, GLOBAL › SYSTEM shows `vX.Y.Z` and the bootloader
+   PROTECTED).
 
 Then the public repository (`D:/dev/waveod`, github.com/zxmarcos/waveod):
 

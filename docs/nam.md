@@ -59,7 +59,7 @@ never free a block of theirs. Slots 1..10 stay byte for byte the original's (the
 
 User IR and Clone items show the name they were stored with (the editor's or the Studio's; the IR directory's
 "Clone 1".. only for slots never named). The models screen splits CLONE into two types: "NAM" (the slots
-with a NAM capture) and "Capturas" (the others). A NAM row ends with its rate: "48k" and the resampler's icon
+with a NAM capture) and "Captures" (the others). A NAM row ends with its rate: "48k" and the resampler's icon
 (a wave over a two-way arrow) when it runs at 48 kHz through the resampler, "44.1k" when it runs at the
 pedal's rate (`catalog_clone_kind`).
 
@@ -148,7 +148,7 @@ Every multiply-add is fused and comes in the same order on the M7 (VFMA) and on 
 gives the same bits as the pedal's. Against NAM's own code it differs by float rounding only: −114..−128 dB on
 14 real captures (the engine before this one, which added the 1×1 biases per frame: −117..−129 dB; NAM's own
 float code is about −104 dB from a float64 computation). The network was ported and tuned in matribox-studio
-(`nam/a2fast.c`, research/NOTES.md "NAM mais barato"); waveod's copy keeps all state in the instance.
+(`nam/a2fast.c`, research/NOTES.md, the "cheaper NAM" section); waveod's copy keeps all state in the instance.
 
 ## Cost
 

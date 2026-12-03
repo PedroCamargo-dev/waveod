@@ -2,7 +2,7 @@
 
 Six blocks of waveod's own (DRV › Circuit) run a drive pedal's circuit in real time, every resistor, capacitor,
 pot, diode, transistor and op-amp of it, by the DK method. They are modules (docs/blocks.md): built by
-`tools/wvfx.py`, installed from waveod Studio's Efeitos tab, no firmware update.
+`tools/wvfx.py`, installed from waveod Studio's Effects tab, no firmware update.
 
 | Block | Circuit | Knobs | Cycles per block on the pedal |
 |---|---|---|---|
@@ -123,7 +123,7 @@ python tools/wvfx.py lib out/drives.bin out/fx/dark_muff.elf out/fx/dark_muff_li
        out/fx/rodent_dist.elf out/fx/round_fuzz.elf out/fx/treble_boost.elf
 ```
 
-`tools/check_drives_fw.py` builds them all and writes `out/drives.bin`; the Studio's Efeitos tab installs the
+`tools/check_drives_fw.py` builds them all and writes `out/drives.bin`; the Studio's Effects tab installs the
 `.elf` files one by one or adds them to what the pedal has.
 
 ## Verification
@@ -159,7 +159,7 @@ python tools/wvfx.py lib out/drives.bin out/fx/dark_muff.elf out/fx/dark_muff_li
   | case | result |
   |---|---|
   | the library (6 modules, 86 KB) over USB | read back byte for byte |
-  | each block in a preset without others, its defaults | loads, plays (no AUSENTE, no fault); over the empty preset: Dark Muff +220 k, Lite +92 k, Green +83 k, Rodent +124 k, Fuzz +143 k (both at 2x), Treble +107 k |
+  | each block in a preset without others, its defaults | loads, plays (no MISSING, no fault); over the empty preset: Dark Muff +220 k, Lite +92 k, Green +83 k, Rodent +124 k, Fuzz +143 k (both at 2x), Treble +107 k |
   | Dark Muff Lite, Volume on MOD 1, square 2 Hz, 20 / 90 | the level moves 19.3 dB, high in 305 of 650 blocks |
   | 01A + Dark Muff | 259 k -> 478 k instructions per block |
 

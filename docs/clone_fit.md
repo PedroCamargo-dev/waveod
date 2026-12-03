@@ -50,8 +50,8 @@ only; no sample of it is in waveod).
 - Against the model (the Clone block's output vs the NAM output, 1/3-octave levels, the mean offset removed): about
   1.2 - 1.7 dB on average for the editor's capture and for this one with the editor's DI; with the built-in DI 1.5 -
   2 dB on signals neither fit used (pink and white noise at other levels, guitar).
-- In the emulator: the capture written over the protocol (CLONE_DATA, as the editor does) reads back as "captura do
-  Clone original".
+- In the emulator: the capture written over the protocol (CLONE_DATA, as the editor does) reads back as "original Clone
+  capture".
 
 ## Use
 
