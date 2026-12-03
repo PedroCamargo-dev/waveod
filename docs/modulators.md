@@ -43,13 +43,20 @@ from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms)
   when the link is gone (another preset or footswitch mode): `control_moment` calls `mods_key_up` on every release.
 - **A footswitch holding a gate has no long press** (`control_gates`, `ui/footswitch.c`): while a momentary trigger
   link is in its group, holding it only holds the gate. Its other links still act at once, and its long-press links
-  (its own or the global table's, such as HOLD = preset A/B) do nothing; the links screen marks them OFF.
+  (its own or the global table's, such as HOLD = preset A/B) do nothing; the links screen marks them OFF and the
+  CONTROLES cards leave them out (`control_acts`).
+- **A trigger on a footswitch is in one footswitch mode** (the one it was made in). Like any link of the preset's
+  table it takes the key's place in that mode: a trigger on A made in PRESET mode means A no longer selects preset
+  A while this preset is loaded.
 - **The key's LED** (no block or parameter link on it) is lit, in its colour or magenta, while the ADSR plays.
 - **Older firmware** skips the ADSR (type 4 >= its `MOD_TYPES`) and its trigger links (action 7 >= its `CA_COUNT`); the
   modulator entry keeps its 32 bytes (the ADSR's fields are where a sequence keeps its steps).
-- Not yet: the pedal's MODULADORES screen only names the type (no ADSR rows, no drawing of its shape), PARA ONDE
-  has no trigger destination, and waveod Studio only keeps both through a save. Until then an ADSR preset is made
-  with `wvpreset` / `controls` (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
+- **Where to set it up on the pedal:** the MODULADORES screen (below), or PARA ONDE of any footswitch, toe switch
+  or MIDI CC link: the destination Modulador lists MOD 1-4 with their type. Taking one on a footswitch makes the
+  link momentary (the gate); an OFF modulator becomes an ADSR with its defaults, another type is only told (the
+  trigger does nothing until it is an ADSR).
+- Not yet: waveod Studio only keeps the ADSR and its triggers through a save (no editor). Until then the PC makes
+  them with `wvpreset` / `controls` (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
 
 ## How it works
 
@@ -76,7 +83,8 @@ from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms)
 
 CONTROLES (CTRL on PRESET / STOMP / CENAS) has a second page, MODULADORES (swipe sideways, or turn MENU past
 KNOBS): a card per modulator with its type and rate, a small drawing of it playing and its first link. A card opens
-the modulators screen (`ui/screens/scr_mods.c`) on it. Both draw with `ui/widgets/mod_graph.c`. A modulator's link opened from anywhere else
+the modulators screen (`ui/screens/scr_mods.c`) on it; an ADSR's card names its times. Both draw with
+`ui/widgets/mod_graph.c`. A modulator's link opened from anywhere else
 (`ui_controls` with a MOD key) lands there too; the links screen's TECLA no longer offers MOD 1-4.
 - **Tabs** MOD 1-4: the type and a bar of the value now. Knob 2 or EFX changes the modulator, or tap a tab.
 - **The drawing**, 25 times a second:
@@ -85,10 +93,21 @@ the modulators screen (`ui/screens/scr_mods.c`) on it. Both draw with `ui/widget
   - LFO random / smooth random and ENVELOPE: what it did over the last 6 s, the newest on the right.
   - SEQUÊNCIA: a bar per step, the one playing lit, the glides drawn as ramps, the step of the selected row
     outlined. Tap or drag on it sets the step under the finger (5 % steps).
-  - The caption: the shape or type, the rate (Hz or the division) and the value now in %.
+  - ADSR: its shape, each stage as wide as its time (at least 6 %; the sustain a fixed width, or its time in
+    ONE SHOT) with its curve, and the point where it is now (at the left at rest). Tap = play it (as a tap of a
+    trigger), to hear it without a footswitch.
+  - The caption: the shape or type, the rate (Hz or the division) and the value now in %; an ADSR's mode and
+    times, or "SEM GATILHO" while no key triggers it.
 - **The rows below:** TIPO, then by type FORMA, SINCRONIA (LIVRE or a division), VELOCIDADE (Hz, when free),
-  FASE INICIAL / SENSIBILIDADE, ATAQUE, RETORNO / SINCRONIA, VELOCIDADE, PASSOS, DESLIZE and one row per step.
-  Knob 1 turns a value, MENU press steps it up.
+  FASE INICIAL / SENSIBILIDADE, ATAQUE, RETORNO / SINCRONIA, VELOCIDADE, PASSOS, DESLIZE and one row per step /
+  MODO (SEGURAR, TRAVAR, DISPARO ÚNICO), ATAQUE, CURVA ATAQUE, DECAIMENTO, CURVA DECAIM., SUSTENTAÇÃO, DURAÇÃO
+  (DISPARO ÚNICO only), RETORNO, CURVA RETORNO, REDISPARO (DE ONDE ESTÁ / DO ZERO). Times 0-10 s, finer when
+  short; curves in steps of 5 (RETA = 0). Knob 1 turns a value, MENU press steps it up.
+- **An ADSR's triggers:** a GATILHO row per key that triggers it (GATILHO · PRESET / STOMP / CENAS for a
+  footswitch's, in that mode): the key and when; knob 1 turns a footswitch's when (ENQUANTO PISA, APERTAR,
+  SEGURAR), MENU opens PARA ONDE on it, MENU hold removes it. + GATILHO learns one: the next footswitch, toe switch
+  or MIDI CC used (an expression pedal is refused). A footswitch is momentary (a press on an ALTERNADO key), in the
+  footswitch mode now; the toe switch and MIDI CCs in every mode.
 - **Then the links:** a PARA row per parameter it moves (MENU = its destination, MENU hold = remove), and
   + NOVA LIGAÇÃO, which opens PARA ONDE with the chain's blocks and only their parameters; then the values at
   MOD 0% and MOD 100% and the curve.
@@ -129,5 +148,7 @@ Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
   | get | the modulators come back as stored |
 
 - The screens in the simulator (MOD 1 as LFO and as SEQUÊNCIA, PARA ONDE with parameters only) and the Studio's
-  dialog against the emulated pedal.
+  dialog against the emulated pedal. The ADSR: its rows, + GATILHO learning footswitch A, the drawing's point in
+  the decay after a tap and in the release after A held 600 ms, PARA ONDE's Modulador on A's trigger, CONTROLES'
+  card A without the global long press and the links screen marking it OFF.
 - Not on the pedal yet: docs/verification.md, "Modulators on the pedal".

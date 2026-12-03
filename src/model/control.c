@@ -160,6 +160,8 @@ int control_acts(const struct rig *r, const struct control *l, int mode, int glo
     int key = l->key;
     int alternate = global ? control_keymode(&r->global, key, mode, 1) == 1 : control_alternate(r, key, mode);
     int lay = !alternate ? 0 : r->alt_keys >> key & 1 ? 2 : 1;
+    if (!global && l->when == CW_HOLD && key < CK_KEYS && control_gates(r, key, mode))
+        return 0;                           /* a key holding an ADSR's gate has no long press */
     return in_group(l, key, mode, l->when == CW_HOLD, lay);
 }
 
