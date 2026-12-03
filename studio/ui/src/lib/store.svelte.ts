@@ -8,8 +8,8 @@ import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
-  CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
-  Progress, Rig,
+  BlockClip, BlockPaste, CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param,
+  PresetDetail, PresetEntry, Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
 import { movesTo, routeInsert } from './route';
@@ -550,6 +550,80 @@ class Studio {
     return -1;
   }
 
+  // ---------------------------------------------------------------- the block clipboard
+  blockClip = $state<BlockClip | null>(null);
+
+  /** the block in `slot` (the selected one by default) onto the clipboard, its knobs as they are now (a knob being
+   *  dragged, or an edit the pedal has not answered yet, goes as the screen shows it) */
+  async copyBlock(slot?: number) {
+    const r = this.rig;
+    const s = slot ?? (this.selection?.kind === 'block' ? this.selection.slot : -1);
+    const blk = r?.blocks.find((b) => b.slot === s);
+    if (!r || !blk) return;
+    if (blk.kind === 'routing' || blk.kind === 'missing') {
+      this.say(t('store.block_copy_routing'), 'error');
+      return;
+    }
+    // the selected block's parameters are the ones on screen; another slot's are read (fetchParams only keeps its own)
+    if (this.paramsFor !== blk.slot) await this.fetchParams(blk.slot);
+    const ps = this.paramsFor === blk.slot ? this.params : await this.run(() => this.backend!.block(blk.slot));
+    const knobs = Array<number>(15).fill(0);
+    for (const p of ps) knobs[p.knob] = p.value;
+    this.blockClip = { menu: blk.menu, index: blk.index, id: blk.id, on: blk.on, knobs, name: blk.name };
+    this.say(t('store.block_copied', { name: blk.name, label: presetLabel(r.index) }));
+  }
+
+  /** the clipboard's block into the edited preset: the selected cell, else the selected block (any model), else the
+   *  chain's same model (first in order) or its first free cell; every change goes through the live edits (no flash).
+   *  `auto` ignores the selection (a paste into the active preset from the presets screen). */
+  async pasteBlockLive(auto = false) {
+    const clip = this.blockClip;
+    const r = this.rig;
+    if (!clip || !r) return;
+    const sel = auto ? null : this.selection;
+    let slot = -1;
+    if (sel?.kind === 'cell') {
+      const res = await this.edit(EDIT.PLACE, sel.cell, clip.menu, clip.index);
+      if (!res || res.result < 0) return;
+      slot = res.result;
+    } else if (sel?.kind === 'block') {                 // the user pointed at the target: replace it, whatever it is
+      slot = sel.slot;
+      const res = await this.edit(EDIT.REPLACE, slot, clip.menu, clip.index);
+      if (!res || res.result < 0) return;
+    } else {
+      let same = -1;                                    // the same model in the chain, the first one in order
+      for (const s of r.order) {
+        const b = r.blocks.find((x) => x.slot === s);
+        if (b && b.menu === clip.menu && (clip.id ? b.id === clip.id : b.index === clip.index)) { same = s; break; }
+      }
+      if (same >= 0) {
+        slot = same;
+        const res = await this.edit(EDIT.REPLACE, slot, clip.menu, clip.index);
+        if (!res || res.result < 0) return;
+      } else {
+        const cell = this.firstFreeCell();
+        if (cell < 0) {
+          this.say(t('store.block_paste_full', { label: presetLabel(r.index) }), 'error');
+          return;
+        }
+        const res = await this.edit(EDIT.PLACE, cell, clip.menu, clip.index);
+        if (!res || res.result < 0) return;
+        slot = res.result;
+      }
+    }
+    await this.refresh(true);
+    const ps = await this.run(() => this.backend!.block(slot));
+    for (const p of ps) {
+      const v = clip.knobs[p.knob];
+      if (!Number.isFinite(v)) continue;
+      await this.edit(EDIT.PARAM, slot, p.k, 0, stepped(p, v), true);
+    }
+    await this.edit(EDIT.ON, slot, clip.on ? 1 : 0);
+    await this.refresh(true);
+    await this.select({ kind: 'block', slot });
+    this.say(t('store.block_pasted_live', { name: clip.name, label: presetLabel(r.index) }));
+  }
+
   async route(mode: number, split?: number, merge?: number) {
     const r = this.rig?.route;
     if (!r) return;
@@ -841,6 +915,52 @@ class Studio {
       this.picked = dst;
       this.say(t('store.copied', { src: presetLabel(src), dst: presetLabel(dst) }));
     }
+  }
+
+  /** the clipboard's block into the stored preset `index`, silently (the active one takes the live path instead) */
+  async pasteBlockInto(index: number) {
+    const clip = this.blockClip;
+    if (!clip) return;
+    if (index === this.rig?.index) {                    // never the stored path for the preset being edited
+      await this.pasteBlockLive(true);
+      return;
+    }
+    if (isVacant(this.presets[index])) {
+      this.say(t('store.block_paste_empty', { label: presetLabel(index) }), 'error');
+      return;
+    }
+    // the block the paste will go over, for its name in the toast (the backend's same-model rule: menu and id)
+    const hit = this.details[index]?.blocks.find(
+      (b) => b.menu === clip.menu && (clip.id ? b.id === clip.id : b.index === clip.index));
+    const over = hit ? this.modelName(hit.menu, hit.id, hit.index) ?? clip.name : clip.name;
+    const pasted: { got: BlockPaste | null } = { got: null };
+    const ok = await this.change(async () => { pasted.got = await this.backend!.pasteBlock(index, $state.snapshot(clip)); });
+    const got = pasted.got;
+    if (!ok || !got) return;
+    this.forget([index]);
+    if (this.picked === index) void this.detail(index);
+    this.say(got.replaced
+      ? t('store.block_pasted_replaced', { name: clip.name, block: over, label: presetLabel(index) })
+      : t('store.block_pasted', { name: clip.name, label: presetLabel(index) }));
+  }
+
+  /** the preset `src` into the first empty place, under its own name: the active one through SAVE (its live edits,
+   *  controls, scenes and modulators), a stored one through COPY (the raw preset) */
+  async duplicatePreset(src: number) {
+    const dst = this.presets.findIndex((p) => isVacant(p));
+    if (dst < 0) {
+      this.say(t('store.duplicate_full'), 'error');
+      return;
+    }
+    let ok: boolean;
+    if (this.rig?.index === src) {
+      ok = await this.save(dst);
+    } else {
+      await this.copyPreset(src, dst);
+      ok = !isVacant(this.presets[dst]);                // the list was read again after the copy
+    }
+    this.picked = dst;
+    if (ok) this.say(t('store.duplicated', { label: presetLabel(dst) }));
   }
 
   /** the preset into a file: a pack (.wvpack: the preset and the captures, IRs and modules it uses) or the preset
