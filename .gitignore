@@ -11,3 +11,5 @@ fwports/ui/node_modules
 fwports/fwports/web/
 dist/
 work/
+android/WaveOD_Mirror.apk
+android/*.apk.idsig

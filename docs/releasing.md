@@ -38,17 +38,20 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
    the emulator).
 4. Check it on the pedal (install, play the factory presets, GLOBAL › SYSTEM shows `vX.Y.Z` and the bootloader
    PROTECTED).
-5. Push the branch and the tag, then publish the GitHub release:
-   `gh release create vX.Y.Z --title "waveod vX.Y.Z" --notes-file <the changelog section>`.
-   The workflow `.github/workflows/release.yml` builds the release from the tag on GitHub and attaches:
+5. Push the branch. The `Tag a release` workflow reads `VERSION`, creates `vX.Y.Z` if it is missing and starts
+   `Release firmware`, which builds every file and publishes the GitHub release with them attached. (To rebuild
+   an existing tag: Actions › Release firmware › Run workflow.) The workflow `.github/workflows/release.yml`
+   attaches:
    - `waveod-vX.Y.Z.bin`: the update file, with the stock effects on their ports and waveod's own effects. It is
      built with the same Arm Toolchain for Embedded, its checksum checked.
    - `waveod-studio-vX.Y.Z-windows.zip`: waveod Studio without Python (`tools/package_studio.py`, PyInstaller).
      It holds the NAM -> Clone converter, built with the static C++ runtime.
    - `waveod-studio-vX.Y.Z-macos.zip`: the same built on a macOS runner, an .app for Apple silicon with the
      pedal's MIDI on CoreMIDI.
-   - `fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`: fwports as an app of its own, without Python
-     (`tools/package_fwports.py`, docs/fwports.md).
+   - `waveod-studio-vX.Y.Z-linux.zip`: the same for Linux (GTK 3 + WebKit2GTK).
+   - `fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`, `fwports-vX.Y.Z-linux.zip`: fwports as an app of
+     its own, without Python (`tools/package_fwports.py`, docs/fwports.md).
+   - `WaveOD_Mirror-vX.Y.Z.apk`: the Android Mirror app.
    - `SHA256SUMS.txt`, made by the last job over all of them.
 
    It refuses a tag that differs from `VERSION`, a build that would not show `vX.Y.Z`, a converter that needs the
