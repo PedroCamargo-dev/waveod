@@ -11,6 +11,12 @@
  * hold = remove the card's links to the parameter, knob 1 = the parameter, EFX = UM VALOR POR CENA, EXIT or EXP =
  * back.
  * Touch: tap a card = as MENU press, hold it = remove; tap UM VALOR POR CENA = flip it.
+ *
+ * The same for a block's on / off (ui_link_block: CTRL on a block of the chain; link_param -1): the footswitch
+ * stepped on (held = on the long press) switches the block on and off in stomp mode, a pedal turns it on when it
+ * moves, a MIDI CC from 64 up; the same footswitch again removes it, and the screen stays for the next one. A key
+ * playing the global table's links there gets them copied first, so it keeps doing that too. Knob 1 = another
+ * block; a lit card opens its link on the destination screen.
  */
 #include "model/control.h"
 #include "model/param_format.h"
@@ -43,7 +49,7 @@ struct card {
 
 static struct {
     struct card cards[CARDS];
-    lv_obj_t *scene, *scene_text, *param_text, *midi, *midi_text;
+    lv_obj_t *scene, *scene_text, *param_text, *midi, *midi_text, *hint;
     int sel;
 } s SDRAM_BSS;
 
@@ -77,9 +83,28 @@ static int param(struct ui_ctx *ui, struct rig_param *out)
     return rig_param(ui->rig, ui->link_slot, ui->link_param, out) == 0 ? out->def.idx : -1;
 }
 
-/* the card's first link to the parameter (from table index `from`), or -1 */
+/* linking the block's on / off rather than one of its parameters */
+static int block_mode(const struct ui_ctx *ui)
+{
+    return ui->link_param < 0;
+}
+
+/* link l switches the block on / off where this screen puts it (stomp mode; the pedals and MIDI: every mode) */
+static int block_link(const struct ui_ctx *ui, const struct control *l)
+{
+    return l->action == CA_BLOCK && l->slot == ui->link_slot && (l->key >= CK_TOE || (l->modes & CM_STOMP));
+}
+
+/* the card's first link to the parameter, or to the block's on / off (from table index `from`), or -1 */
 static int card_link(struct ui_ctx *ui, int i, int from)
 {
+    if (block_mode(ui)) {
+        const struct preset_controls *c = &ui->rig->preset.controls;
+        for (int k = from; k < c->count; k++)
+            if (block_link(ui, &c->c[k]) && on_card(i, c->c[k].key))
+                return k;
+        return -1;
+    }
     struct rig_param p;
     int knob = param(ui, &p);
     for (int k = control_find_param(ui->rig, ui->link_slot, knob, from); knob >= 0 && k >= 0;
@@ -97,9 +122,65 @@ static void edited(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- changes */
 
+static void add(struct ui_ctx *ui, int key, int hold);
+
+/* the block on / off from key (held: its long press). The same footswitch again (same press) takes it off. A
+   footswitch playing the global table's links there has them copied into the preset first (the preset's own
+   group replaces the global one: control_table), in the function it plays now. Learning goes on. */
+static void add_block(struct ui_ctx *ui, int key, int hold)
+{
+    struct rig *r = ui->rig;
+    struct preset_controls *c = &r->preset.controls;
+    int every = key >= CK_TOE, when = every || !hold ? CW_PRESS : CW_HOLD;
+    int alt = !every && control_alt(r, key, CM_STOMP);
+    char name[24], text[64];
+    ui_slot_name(ui, ui->link_slot, name, sizeof name);
+    for (int k = 0; k < c->count; k++) {
+        const struct control *l = &c->c[k];
+        if (l->key != key || !block_link(ui, l) || (!every && (l->when == CW_HOLD) != (when == CW_HOLD)))
+            continue;
+        if (!every && l->modes != CM_STOMP)
+            c->c[k].modes &= (uint8_t)~CM_STOMP;   /* still in the other modes */
+        else
+            preset_control_remove(c, k);
+        ui_toast(T(MSG_COMMON_LINK_REMOVED));
+        edited(ui);
+        ui_learn(add);
+        return;
+    }
+    if (!every && control_from_global(r, key, CM_STOMP, when == CW_HOLD, alt)) {
+        const struct preset_controls *g = &r->global;
+        for (int k = 0; k < g->count; k++) {
+            struct control l = g->c[k];
+            if (l.key != key || !(l.modes & CM_STOMP) || ((l.flags & CF_ALT) != 0) != alt ||
+                (l.when == CW_HOLD) != (when == CW_HOLD))
+                continue;
+            l.modes = CM_STOMP;
+            if (preset_control_add(c, &l) != 0)
+                break;
+        }
+    }
+    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)(every ? CM_ALL : CM_STOMP), .when = (uint8_t)when,
+                         .action = CA_BLOCK, .slot = (int8_t)ui->link_slot,
+                         .arg = (uint8_t)(CK_IS_PEDAL(key) ? 1 : 0),          /* a pedal: on when it moves */
+                         .flags = (uint8_t)(alt ? CF_ALT : 0) };
+    if (preset_control_add(c, &l) != 0) {
+        ui_toast(T(MSG_COMMON_TABLE_FULL));
+    } else {
+        lv_snprintf(text, sizeof text, T(MSG_LINK_LINKED), ui_key_name(key), name);
+        ui_toast(text);
+        edited(ui);
+    }
+    ui_learn(add);
+}
+
 /* a new link from key (also what the learning gives), then its values on the destination screen */
 static void add(struct ui_ctx *ui, int key, int hold)
 {
+    if (block_mode(ui)) {
+        add_block(ui, key, hold);
+        return;
+    }
     int i = control_add_param(ui->rig, key, CM_STOMP, hold ? CW_HOLD : CW_PRESS, ui->link_slot, ui->link_param);
     if (i < 0) {
         ui_toast(T(MSG_COMMON_TABLE_FULL));
@@ -151,7 +232,7 @@ static void on_card_touch(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_scene(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_TAP)
+    if (g->kind == GESTURE_TAP && !block_mode(ui))
         flip_scene(ui);
 }
 
@@ -177,6 +258,41 @@ static void link_line(struct ui_ctx *ui, const struct control *l, char *out, uns
                       l->when == CW_MOMENT ? "MOM " : CK_IS_EXT(l->key) ? "" :
                       !(l->modes & CM_STOMP) ? (l->modes & CM_SCENE ? T(MSG_LINK_PREFIX_SCENES) : "PRESET ") : "";
     lv_snprintf(out, size, "%s%s%s \xC2\xBB %s", l->flags & CF_ALT ? "F2 " : "", pre, lo, hi);
+}
+
+/* a block link: when it acts ("PRESS", "HOLD", "A ON WHEN MOVED", "CC 80") */
+static void block_line(const struct control *l, char *out, unsigned size)
+{
+    if (CK_IS_MIDI(l->key)) {
+        lv_snprintf(out, size, "CC %d", l->key - CK_MIDI);
+        return;
+    }
+    const char *pre = l->key == CK_EXP1A ? "A " : l->key == CK_EXP1B ? "B " : "";
+    if (CK_IS_PEDAL(l->key))
+        lv_snprintf(out, size, "%s%s", pre, T(l->arg ? MSG_CTL_ON_MOVE : MSG_CTL_WITH_GROUP));
+    else if (l->key == CK_TOE)
+        lv_snprintf(out, size, "%s", T(MSG_COMMON_WHEN_PRESS));
+    else
+        lv_snprintf(out, size, "%s%s", l->flags & CF_ALT ? "F2 " : "",
+                    T(l->when == CW_HOLD ? MSG_COMMON_WHEN_HOLD : l->when == CW_MOMENT ? MSG_TARGET_WHEN_DOWN
+                                                                                       : MSG_COMMON_WHEN_PRESS));
+}
+
+/* knob 1: another block of the chain (block mode), in chain order, not the routing ones */
+static void next_block(struct ui_ctx *ui, int d)
+{
+    const struct preset *p = &ui->rig->preset;
+    int n = p->count, at = 0;
+    for (int pos = 0; pos < n; pos++)
+        if (p->order[pos] == ui->link_slot)
+            at = pos;
+    for (int step = 1; step <= n; step++) {
+        int slot = p->order[((at + d * step) % n + n) % n];
+        if (rig_slot_used(ui->rig, slot) && !rig_is_routing(ui->rig, slot)) {
+            ui->link_slot = slot;
+            return;
+        }
+    }
 }
 
 /* ---------------------------------------------------------------- screen */
@@ -229,6 +345,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_label_set_long_mode(s.param_text, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(s.param_text, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(s.param_text, MIDI_X + MIDI_W + 8, BAR_Y + (BAR_H - 14) / 2);
+    s.hint = theme_label(root, &font_tag_12, C_LABEL, 1);   /* block mode: in place of UM VALOR POR CENA */
+    lv_obj_set_width(s.hint, SCENE_W);
+    lv_obj_set_height(s.hint, 2 * lv_font_get_line_height(&font_tag_12));
+    lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(s.hint, UI_PAD, BAR_Y + 2);
 }
 
 static void enter(struct ui_ctx *ui)
@@ -239,10 +360,18 @@ static void enter(struct ui_ctx *ui)
 static void refresh(struct ui_ctx *ui)
 {
     struct rig_param p;
-    char title[64], label[24] = "?";
-    if (param(ui, &p) >= 0)
-        ui_param_label(&p, label, sizeof label);
-    lv_snprintf(title, sizeof title, T(MSG_LINK_TITLE), label);
+    char title[80], label[24] = "?";
+    int block = block_mode(ui);
+    if (block) {
+        char name[24];
+        ui_slot_name(ui, ui->link_slot, name, sizeof name);
+        lv_snprintf(label, sizeof label, "%s %s", ui_slot_tag(ui, ui->link_slot), name);
+        lv_snprintf(title, sizeof title, T(MSG_LINK_BLOCK_TITLE), label);
+    } else {
+        if (param(ui, &p) >= 0)
+            ui_param_label(&p, label, sizeof label);
+        lv_snprintf(title, sizeof title, T(MSG_LINK_TITLE), label);
+    }
     top_bar_sub(title);
 
     uint32_t col = rig_slot_used(ui->rig, ui->link_slot) ? theme_menu_color(ui->rig->preset.slot[ui->link_slot].menu)
@@ -253,7 +382,10 @@ static void refresh(struct ui_ctx *ui)
         int k = card_link(ui, i, 0), lit = k >= 0;
         char text[32] = "", more[24] = "";
         if (lit) {
-            link_line(ui, &c->c[k], text, sizeof text);
+            if (block)
+                block_line(&c->c[k], text, sizeof text);
+            else
+                link_line(ui, &c->c[k], text, sizeof text);
             int n = 0;
             for (int j = k; j >= 0; j = card_link(ui, i, j + 1))
                 n++;
@@ -285,7 +417,10 @@ static void refresh(struct ui_ctx *ui)
         int n = 0;
         for (int j = m; j >= 0; j = card_link(ui, MIDI, j + 1))
             n++;
-        link_line(ui, &c->c[m], mtext, sizeof mtext);
+        if (block)
+            block_line(&c->c[m], mtext, sizeof mtext);
+        else
+            link_line(ui, &c->c[m], mtext, sizeof mtext);
         if (n > 1)
             lv_snprintf(mtext + strlen(mtext), sizeof mtext - strlen(mtext), " +%d", n - 1);
     }
@@ -296,13 +431,22 @@ static void refresh(struct ui_ctx *ui)
     lv_obj_set_style_outline_width(s.midi, s.sel == MIDI ? 2 : 0, 0);
     lv_obj_center(s.midi_text);
 
-    int scene = rig_scene_param(ui->rig, ui->link_slot, ui->link_param);
-    theme_set_text(s.scene_text, T(scene ? MSG_LINK_SCENE_YES : MSG_LINK_SCENE_NO));
-    theme_set_color(s.scene_text, scene ? C_TEXT : C_LABEL);
-    theme_set_border(s.scene, scene ? C_ACCENT : 0x2A2926);
-    lv_obj_center(s.scene_text);
     char ptext[48];
-    lv_snprintf(ptext, sizeof ptext, "%s \xC2\xB7 %s \xC2\xB7 K1", ui_slot_tag(ui, ui->link_slot), label);
+    if (block) {                                    /* a block is on or off in each scene anyway */
+        lv_obj_add_flag(s.scene, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+        theme_set_text(s.hint, T(MSG_LINK_BLOCK_HINT));
+        lv_snprintf(ptext, sizeof ptext, "%s \xC2\xB7 K1", label);
+    } else {
+        lv_obj_clear_flag(s.scene, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+        int scene = rig_scene_param(ui->rig, ui->link_slot, ui->link_param);
+        theme_set_text(s.scene_text, T(scene ? MSG_LINK_SCENE_YES : MSG_LINK_SCENE_NO));
+        theme_set_color(s.scene_text, scene ? C_TEXT : C_LABEL);
+        theme_set_border(s.scene, scene ? C_ACCENT : 0x2A2926);
+        lv_obj_center(s.scene_text);
+        lv_snprintf(ptext, sizeof ptext, "%s \xC2\xB7 %s \xC2\xB7 K1", ui_slot_tag(ui, ui->link_slot), label);
+    }
     theme_set_text(s.param_text, ptext);
 }
 
@@ -315,6 +459,11 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     d = ui_turned(ev, ENC_KNOB1);
+    if (d && block_mode(ui)) {
+        next_block(ui, d);
+        ui->rev++;
+        return 1;
+    }
     if (d) {
         int n = rig_param_count(ui->rig, ui->link_slot);
         if (n) {
@@ -336,10 +485,11 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     if (ui_pressed(ev, BTN_EFX)) {
-        flip_scene(ui);
+        if (!block_mode(ui))
+            flip_scene(ui);
         return 1;
     }
-    if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_EXP)) {
+    if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_EXP) || (block_mode(ui) && ui_pressed(ev, BTN_CTRL))) {
         ui_back();
         return 1;
     }

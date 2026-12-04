@@ -32,7 +32,8 @@
  * Controls: MENU turns = select (row by row: its input, its slots with the diamonds where they are, its output),
  * knobs 1-3 = the three parameters shown, MENU press = edit (on release; an empty slot: choose its effect; row 1's
  * input and the diamonds: next mode while the rows follow one; another end: its next source or destination;
- * tempo and volume: tap tempo), MENU hold = remove the block, EFX = on/off, CTRL = models.
+ * tempo and volume: tap tempo), MENU hold = remove the block, EFX = on/off, CTRL = on a block: which
+ * footswitch switches it (scr_link.c), on an empty cell: models.
  */
 #include "model/route.h"
 #include "ui/footswitch.h"
@@ -1708,8 +1709,11 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         ui_changed();
         return 1;
     }
-    if (ui_pressed(ev, BTN_CTRL)) {
-        browse(ui);
+    if (ui_pressed(ev, BTN_CTRL)) {                 /* a block: which footswitch switches it; else a new block */
+        if (block && !rig_is_routing(ui->rig, slot))
+            ui_link_block(slot);
+        else
+            browse(ui);
         return 1;
     }
     return 0;

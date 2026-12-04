@@ -1008,6 +1008,8 @@ static void refresh_footswitch(struct ui_ctx *ui, int i, const struct control **
             unsigned at = (unsigned)strlen(sub);
             lv_snprintf(sub + at, sizeof sub - at, "%s+%d", at ? "  " : "", n - shown);
         }
+        if (i >= 4 && n > 1)                        /* BANK - / +: no line below, the tag counts the others */
+            lv_snprintf(tag, sizeof tag, "%s+%d", global[first] ? "G " : "", n - 1);
     }
     uint32_t col = card_colour(ui, i);
     int g = n && global[first];

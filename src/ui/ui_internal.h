@@ -122,6 +122,7 @@ struct ui_ctx *ui_context(void);                /* for code driven from outside 
 void ui_learn(ui_learn_fn fn);                  /* the next footswitch or pedal the player uses goes to fn (once;
                                                    0 = stop learning; showing another screen stops it too) */
 void ui_link_param(int slot, int k);            /* what controls parameter k of slot (the assign screen) */
+void ui_link_block(int slot);                   /* which footswitch switches slot on and off (the same screen) */
 void ui_controls(int key, int mode, int link);  /* key's links in mode (0 = the footswitch mode), link selected;
                                                    a modulator's key opens the modulators screen */
 void ui_mods(int mod, int link);                /* the modulators screen on modulator mod (0..3), link selected (-1) */

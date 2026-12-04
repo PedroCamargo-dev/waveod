@@ -595,6 +595,18 @@ void ui_link_param(int slot, int k)
         ui_go(SCR_LINK);
 }
 
+void ui_link_block(int slot)
+{
+    if (!rig_slot_used(ctx.rig, slot) || rig_is_routing(ctx.rig, slot))
+        return;
+    ctx.link_slot = slot;
+    ctx.link_param = -1;
+    if (ctx.current == SCR_LINK)
+        ctx.rev++;
+    else
+        ui_go(SCR_LINK);
+}
+
 void ui_controls(int key, int mode, int link)
 {
     if (CK_IS_MOD(key)) {                          /* a modulator: its own screen (settings, drawing, links) */
