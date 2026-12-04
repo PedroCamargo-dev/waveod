@@ -14,9 +14,9 @@ pacote MOD v1.0 traz de **novo e autocontido**, sem sobrescrever a base do fork.
 | `src/host/live_host.c` | Host de edição ao vivo do MOD |
 | `android/waveod-mirror/` | Fonte completo do APK **WaveOD Mirror** (Java, `AndroidManifest.xml`, `res/`, `build.sh`, keystore) |
 
-> O cliente Android foi ajustado para o **protocolo 17 do fork**: espelha por
-> `CMD_WV_SCREEN 0x1F000021`; o delta do MOD (`0x1F000030`) fica opt-in via
-> `MirrorProtocol.setFastDeltaEnabled(true)`.
+> O cliente Android fala o **protocolo 17 do fork** e o stream delta foi portado:
+> espelha por `CMD_WV_SCREEN_DELTA 0x1F000030` (tiles RGB565+RLE) e cai em
+> `CMD_WV_SCREEN 0x1F000021` se o firmware não responder.
 
 > O `waveod-main` do MOD também altera ~112 arquivos existentes (UI do pedal, Studio
 > "Obsidian", temas, dual L/R, copy/paste). Esses arquivos são baseados no 0.2.2 e
@@ -31,6 +31,14 @@ pacote MOD v1.0 traz de **novo e autocontido**, sem sobrescrever a base do fork.
   cena exportada, paleta).
 - Dual L/R (IN / FX Return / AUX IN por canal), copy/paste de bloco e multi-select.
 - Alterações de engine/model (route, chain, preset format) do MOD.
+
+## Delta de tela (portado)
+
+- `CMD_WV_SCREEN_DELTA 0x1F000030` em `src/editor/server.h` e `wv_msgs.c`.
+- Tiles de 16×16 (grade 30×17 = 510), RGB565 + RLE, com hash por tile.
+- `link_set_fast()` em `link.c/h`: libera o burst USB durante o stream.
+- O app Android usa o delta por padrão e cai em `CMD_WV_SCREEN 0x1F000021`
+  se o firmware não responder.
 
 ## Lab Effects
 
