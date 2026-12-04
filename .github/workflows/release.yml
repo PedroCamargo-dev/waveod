@@ -330,7 +330,8 @@ jobs:
 
       - name: waveod Studio's tests
         run: |
-          for t in test_level test_block_paste test_pack test_favorites test_irs; do
+          # test_pack needs build/fw (the firmware); it runs with the firmware build, not in this job.
+          for t in test_level test_block_paste test_favorites test_irs; do
             echo "== studio/tests/$t.py"
             python "studio/tests/$t.py"
           done
