@@ -94,6 +94,8 @@ static struct {
     int8_t col_k[3][CONTROL_MAX + 1];       /* per column (press, hold, while down): s.links indexes, -1 = + NEW */
     int col_n[3], col_top[3];
     int vsel;                               /* the view's cursor: the cells (R_KEY..R_MODE), then column by column */
+    int follow;                             /* the cursor moved: the next refresh scrolls its column / the cards to it (a
+                                               drag only scrolls) */
     int pedal_view;                         /* the pedal view instead of the list */
     lv_obj_t *pview, *pedge;
     struct param_cell pcells[2];
@@ -647,7 +649,16 @@ static void on_slot(struct ui_ctx *ui, const struct gesture *g)
     int col = g->tag / SLOTS, idx = s.col_top[col] + g->tag % SLOTS;
     if (idx >= s.col_n[col])
         return;
+    static int base;
+    if (g->kind == GESTURE_DRAG && g->vertical) {     /* the column up / down */
+        if (g->first)
+            base = s.col_top[col];
+        s.col_top[col] = base - g->dy / (SLOT_H + SLOT_GAP);
+        ui->rev++;
+        return;
+    }
     int sel = view_sel(col, idx), add = s.col_k[col][idx] < 0;
+    s.follow = 1;
     if (g->kind == GESTURE_TAP) {
         if (s.vsel == sel || add)
             view_activate(ui, sel);
@@ -659,7 +670,7 @@ static void on_slot(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
-static const int16_t head_w[R_LINKS] = { 72, 136, 120, 152 };   /* KEY, CARD NAME, COLOR, MODE: by their values */
+static const int16_t head_w[R_LINKS] = { 96, 128, 112, 144 };   /* KEY, CARD NAME, COLOR, MODE: by their values */
 
 static int head_x(int i)
 {
@@ -669,11 +680,32 @@ static int head_x(int i)
     return x;
 }
 
+/* KEY alone across the row (a pair, the preset's key again: no card of their own; learning: its text), else the
+   four cells */
+static void head_layout(int full)
+{
+    for (int i = 0; i < R_LINKS; i++) {
+        struct param_cell *c = &s.head[i];
+        int w = full ? UI_W : head_w[i];
+        if (i && full) {
+            lv_obj_add_flag(c->box, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        lv_obj_clear_flag(c->box, LV_OBJ_FLAG_HIDDEN);
+        if (lv_obj_get_width(c->box) != w) {
+            lv_obj_set_width(c->box, w);
+            lv_obj_set_width(c->value, w - 28);
+            c->bar_w = w - 28;
+        }
+    }
+}
+
 static void view_create(lv_obj_t *root)
 {
     s.view = theme_box(root, 0, UI_TOPBAR_H, UI_W, UI_H - UI_TOPBAR_H, C_BG);
     for (int i = 0, x = 0; i < R_LINKS; x += head_w[i++]) {
-        param_cell_create(&s.head[i], s.view, x, 0, head_w[i], HEAD_H, &font_value_20, i > 0);
+        param_cell_create(&s.head[i], s.view, x, 0, head_w[i], HEAD_H, &font_body_14, i > 0);   /* settings: the
+                                                                                                small values */
         gesture_bind(s.head[i].box, on_head, i);
     }
     s.head_edge = theme_box(s.view, 0, 0, 3, HEAD_H, C_ACCENT);      /* the edit screen's row edge */
@@ -743,6 +775,10 @@ static void refresh_slot(struct ui_ctx *ui, struct slot *sl, int k, int cursor)
     uint32_t tc = card_parts(ui, l, tag, name, sub);
     int global = s.from_global[k];
     int gate = !s.global && l->when == CW_HOLD && s.key < CK_KEYS && control_gates(ui->rig, s.key, s.mode);
+    if (gate) {                                         /* a held key holding a gate: it does nothing */
+        lv_snprintf(text, sizeof text, T(MSG_CTL_WHEN_OFF), when_text(l->when));
+        lv_snprintf(sub, sizeof sub, "%s", text);
+    }
     if (global) {                                       /* the global table's, as on the map: grey */
         lv_snprintf(text, sizeof text, "%s%s", T(MSG_CTL_ROW_GLOBAL), sub);
         for (char *d = text; !sub[0] && *d; d++)       /* "GLOBAL · " alone: "GLOBAL" */
@@ -750,9 +786,6 @@ static void refresh_slot(struct ui_ctx *ui, struct slot *sl, int k, int cursor)
                 *d = 0;
                 break;
             }
-        lv_snprintf(sub, sizeof sub, "%s", text);
-    } else if (gate) {                                  /* a held key holding a gate: it does nothing */
-        lv_snprintf(text, sizeof text, T(MSG_CTL_WHEN_OFF), sub);
         lv_snprintf(sub, sizeof sub, "%s", text);
     }
     lv_obj_set_style_border_width(sl->box, 2, 0);
@@ -786,11 +819,17 @@ static void view_refresh(struct ui_ctx *ui)
     static const uint16_t heads[R_LINKS] = { MSG_CTL_ROW_KEY, MSG_CTL_ROW_NAME, MSG_CTL_ROW_COLOUR, MSG_CTL_ROW_MODE };
     if (s.vsel >= view_count())
         s.vsel = view_count() - 1;
+    int learning = ui->learned == learned;
+    head_layout(learning || s.key >= CK_KEYS);
     for (int i = 0; i < R_LINKS; i++) {
         char v[64];
-        value_text(ui, i, v, sizeof v);
-        int sel = s.vsel == i, learning = i == R_KEY && ui->learned == learned;
-        param_cell_set(&s.head[i], T(heads[i]), "", v, -1, C_LABEL, sel || learning ? C_ACCENT : C_TEXT, C_ACCENT);
+        if (i == R_KEY)                                 /* the name only: the cards are below */
+            lv_snprintf(v, sizeof v, "%s", learning ? T(MSG_CTL_LEARNING) : key_name(s.key));
+        else
+            value_text(ui, i, v, sizeof v);
+        int sel = s.vsel == i;
+        param_cell_set(&s.head[i], T(heads[i]), "", v, -1, C_LABEL, sel || (!i && learning) ? C_ACCENT : C_TEXT,
+                       C_ACCENT);
     }
     if (s.vsel < R_LINKS) {
         lv_obj_clear_flag(s.head_edge, LV_OBJ_FLAG_HIDDEN);
@@ -802,9 +841,9 @@ static void view_refresh(struct ui_ctx *ui)
     view_at(s.vsel, &ccol, &cidx);
     for (int c = 0; c < 3; c++) {
         int n = s.col_n[c];
-        if (c == ccol && cidx < s.col_top[c])           /* the cursor in view */
+        if (s.follow && c == ccol && cidx < s.col_top[c])   /* the cursor in view */
             s.col_top[c] = cidx;
-        if (c == ccol && cidx >= s.col_top[c] + SLOTS)
+        if (s.follow && c == ccol && cidx >= s.col_top[c] + SLOTS)
             s.col_top[c] = cidx - SLOTS + 1;
         if (s.col_top[c] > n - SLOTS)
             s.col_top[c] = n - SLOTS;
@@ -880,9 +919,18 @@ static void on_pcell(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_pslot(struct ui_ctx *ui, const struct gesture *g)
 {
+    static int base;
+    if (g->kind == GESTURE_DRAG && g->vertical) {     /* the cards up / down */
+        if (g->first)
+            base = s.ptop;
+        s.ptop = base - g->dy / (SLOT_H + SLOT_GAP);
+        ui->rev++;
+        return;
+    }
     int sel = 1 + s.ptop + g->tag;
     if (sel >= pedal_count())
         return;
+    s.follow = 1;
     if (g->kind == GESTURE_TAP) {
         if (s.psel == sel || sel > s.nlinks)
             pedal_activate(ui, sel);
@@ -996,10 +1044,11 @@ static void pedal_refresh(struct ui_ctx *ui)
     else
         lv_obj_add_flag(s.pedge, LV_OBJ_FLAG_HIDDEN);
     int n = s.nlinks + 1, cur = s.psel - 1;           /* the cards and + NOVA LIGAÇÃO */
-    if (cur >= 0 && cur < s.ptop)
+    if (s.follow && cur >= 0 && cur < s.ptop)
         s.ptop = cur;
-    if (cur >= s.ptop + PSLOTS)
+    if (s.follow && cur >= s.ptop + PSLOTS)
         s.ptop = cur - PSLOTS + 1;
+    s.follow = 0;
     if (s.ptop > n - PSLOTS)
         s.ptop = n - PSLOTS;
     if (s.ptop < 0)
@@ -1047,6 +1096,7 @@ static void enter(struct ui_ctx *ui)
         s.list.top = 0;
         s.vsel = R_LINKS;                               /* the view: on the first press card */
         s.psel = 1;                                     /* the pedal view: on the first card */
+        s.follow = 1;
         s.ptop = 0;
         s.col_top[0] = s.col_top[1] = s.col_top[2] = 0;
     } else if (!s.mode) {
@@ -1070,6 +1120,7 @@ static void enter(struct ui_ctx *ui)
     ui->controls_key = -1;
     ui->controls_mode = 0;
     ui->controls_link = -1;
+    s.follow = 1;                                   /* back with a new card: in view */
 }
 
 static void refresh(struct ui_ctx *ui)
@@ -1098,6 +1149,7 @@ static void refresh(struct ui_ctx *ui)
             view_refresh(ui);
         else
             pedal_refresh(ui);
+        s.follow = 0;
         return;
     }
     int n = last_row() + 1;
@@ -1146,9 +1198,11 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         if (s.grid) {
             int n = view_count();
             s.vsel = ((s.vsel + d) % n + n) % n;
+            s.follow = 1;
         } else if (s.pedal_view) {
             int n = pedal_count();
             s.psel = ((s.psel + d) % n + n) % n;
+            s.follow = 1;
         } else {
             row_list_step(&s.list, d);
         }
