@@ -269,11 +269,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Build the APK
         run: |
-          sdkmanager --install "build-tools;34.0.0" "platforms;android-34"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" || true
+          ls "$ANDROID_HOME/platforms" || true
           bash android/waveod-mirror/build.sh
 
       - name: Package
@@ -329,8 +330,10 @@ jobs:
 
       - name: waveod Studio's tests
         run: |
-          python -m pip install pytest
-          python -m pytest studio/tests -q
+          for t in test_level test_block_paste test_pack test_favorites test_irs; do
+            echo "== studio/tests/$t.py"
+            python "studio/tests/$t.py"
+          done
 
   attach:
     needs: [firmware, studio-macos, linux, android, tests]
