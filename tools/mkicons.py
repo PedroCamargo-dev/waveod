@@ -78,6 +78,9 @@ SINGLE = [
     ('mode_scene_28', 'M12 4l9 5-9 5-9-5zM3 14.5l9 5 9-5', 28, 2.0),
     ('save_20', 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', 20, 2.2),
     ('back_18', 'M15 5l-7 7 7 7', 18, 2.6),
+    # ours: the top bar's tempo and MASTER values (a metronome and a gauge with its needle)
+    ('tempo', 'M10 2h4M9 4h6L19 21H5zM12 21l3.5-13M13.8 11h1.6', 14, 2.0),
+    ('master', 'M4 18a8 8 0 0 1 16 0M12 18l4-6.5', 14, 2.2),
     # ours: the menu's cards
     ('m_chain', 'M2 12h3M19 12h3M5 8h5v8H5zM14 8h5v8h-5zM10 12h4', 22, 2.0),
     ('m_looper', 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4', 22, 2.0),

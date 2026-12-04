@@ -148,7 +148,7 @@ void ui_menu_down(void);
 int ui_menu_click(const struct input_event *ev);
 int ui_menu_held(const struct input_event *ev);
 float ui_param_frac(const struct rig_param *p);
-void ui_param_label(const struct rig_param *p, char *out, unsigned size);    /* upper-case name */
+void ui_param_label(const struct rig_param *p, char *out, unsigned size);    /* the name in its own case */
 
 /* touch: the same actions as the controls */
 void ui_press(uint32_t button);                                          /* as if BTN_x was pressed */

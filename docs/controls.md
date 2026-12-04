@@ -41,19 +41,21 @@ turns = the row (the action while they are shown), MENU = it (on release), EXIT 
 loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to 128 favorites, kept apart from the
 presets (a firmware update keeps them).
 
-The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) and under
-it a 4 px strip with the meters: IN on the left, OUT in the middle (-48..0 dBFS of the converters, 2 dB per segment,
-green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset level,
-MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
-original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
-amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
-screens the row has ≡, the footswitch mode (framed on the home page), the preset (number, name; swipe it
-sideways = next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the
-chain screen, lit amber while they are shown; tap again = back to the block; from a mode tab the tap opens the chain
-already unlocked for it, see "05 Chain"), the scene (C1-C4, see Scenes: always on the
-CHAIN tab, on the PRESET / STOMP tabs while the scenes are in play, not on CENAS) and SAVE, lit while the preset has
-unsaved changes; on the other screens ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
-mode chooser and the scene menu also take MENU turns / press; EXIT closes them, the footswitches keep working.
+The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) with a
+vertical level meter at each end: IN on the left; OUT L and OUT R on the right (each -48..0 dBFS of the converters,
+4 dB per segment, green / amber / red, with a falling peak marker; the output meters show what leaves the pedal, after
+the preset level, MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS
+there, as in the original's output loop) and the DSP load as a slim bar at the far right (the slowest audio block
+against the 1.45 ms the block lasts; amber from 75 %, red from 90 %). MENU shows the levels with their names and the
+DSP load in %. On the main screens the row has ≡, the footswitch mode (framed on the home page), the preset (number,
+name; swipe it sideways = next / previous preset, tap = the PRESETS list) with, inside it, the tempo (metronome), the
+preset volume (speaker) and the MASTER knob's position (gauge, 0-100 of the knob's travel; the gain is its square,
+like the stock firmware); the tempo / volume pair is the button that shows them on the chain screen, lit amber while
+they are (tap again = back to the block; from a mode tab the tap opens the chain already unlocked for it, see "05
+Chain"). Then the scene (C1-C4, see Scenes: always on the CHAIN tab, on the PRESET / STOMP tabs while the scenes are
+in play, not on CENAS) and SAVE, lit while the preset has unsaved changes; on the other screens ‹ and the screen's
+name, and on EDIT and MIC the scene at the right end. The mode chooser and the scene menu also take MENU turns /
+press; EXIT closes them, the footswitches keep working.
 
 At power-up the boot logo animates for about 2.5 s while the sound already runs; any control or touch skips it, and
 the control that skipped it does nothing else (a footswitch pressed during the logo does not switch a block or a

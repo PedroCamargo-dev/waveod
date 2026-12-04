@@ -135,6 +135,7 @@ set(WAVEOD_APP_SOURCES
     ui/fonts/font_note_140.c
     ui/fonts/font_tag_12.c
     ui/fonts/font_title_40.c
+    ui/fonts/font_value_14.c
     ui/fonts/font_value_20.c
     ui/fonts/font_value_26.c
     usb/usb_audio.c

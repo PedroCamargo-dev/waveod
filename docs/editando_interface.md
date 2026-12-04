@@ -119,7 +119,7 @@ void theme_set_border(lv_obj_t *obj, uint32_t color);
 | Widget | Uso |
 |---|---|
 | `widgets/top_bar.h` | barra superior: abas, preset, cena, SAVE, medidores, DSP |
-| `widgets/param_cell.h` | um parâmetro (nome, valor, barra) |
+| `widgets/param_cell.h` | um parâmetro (valor, barra fina, nome com a tag do bloco) |
 | `widgets/row_list.h` | lista de linhas com seleção e rolagem |
 | `widgets/block.h` | bloco/tag da cadeia com anel de seleção |
 | `widgets/analyzer.h` | analisador de espectro |
