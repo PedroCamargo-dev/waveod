@@ -9,14 +9,19 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * High-speed WaveOD LCD mirror client (CMD_WV_SCREEN_DELTA 0x1F000022 + fallback 0x1F000021)
- * and real-time remote touch/button/encoder controller (CMD_WV_CONTROLS 0x1F000020).
+ * WaveOD LCD mirror client for waveod 0.3.0 + this fork (protocol 17):
+ * screen via CMD_WV_SCREEN 0x1F000021, controls via CMD_WV_CONTROLS 0x1F000020.
+ * The MOD's fast delta stream (CMD_WV_SCREEN_DELTA 0x1F000030) is opt-in.
  */
 public final class MirrorProtocol {
     public static final int CMD_WV_INFO         = 0x1F000001;
     public static final int CMD_WV_CONTROLS     = 0x1F000020;
     public static final int CMD_WV_SCREEN       = 0x1F000021;
     public static final int CMD_WV_SCREEN_DELTA = 0x1F000030;
+
+    // The MOD firmware's dirty-tile delta stream. This fork (0.3.0 + local work) only has
+    // CMD_WV_SCREEN 0x1F000021, so it stays off unless explicitly enabled.
+    public static final boolean ENABLE_DELTA = false;
 
     // Hardware buttons (src/platform/controls.h)
     public static final int BTN_MENU      = 1 << 0;
@@ -84,7 +89,7 @@ public final class MirrorProtocol {
     public void start() {
         if (running.getAndSet(true)) return;
         forceFull.set(true);
-        fastDeltaSupported = true;
+        fastDeltaSupported = ENABLE_DELTA;
         ctlExec = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "WaveOD-Ctl");
             t.setPriority(Thread.NORM_PRIORITY + 2);
@@ -111,13 +116,18 @@ public final class MirrorProtocol {
 
     public void requestFullRefresh() {
         forceFull.set(true);
-        fastDeltaSupported = true;
+        wakePoller();
+    }
+
+    /** The MOD firmware's fast delta stream; off by default for this fork's protocol 17. */
+    public void setFastDeltaEnabled(boolean on) {
+        fastDeltaSupported = on;
         wakePoller();
     }
 
     public void onConnected() {
         forceFull.set(true);
-        fastDeltaSupported = true;
+        fastDeltaSupported = ENABLE_DELTA;
         fwVersion = "";
         wakePoller();
     }
@@ -272,7 +282,7 @@ public final class MirrorProtocol {
                     deltaTimeouts++;
                     if (full) forceFull.set(true);
                     if (deltaTimeouts >= 3 && !view.hasFrame()) {
-                        // Pedal likely running stock WaveOD firmware without 0x1F000022 -> fallback
+                        // The pedal does not implement 0x1F000030 -> use CMD_WV_SCREEN (0x1F000021)
                         fastDeltaSupported = false;
                         deltaTimeouts = 0;
                     } else {
@@ -295,7 +305,7 @@ public final class MirrorProtocol {
                     sleepWait(18); // ~25-35 FPS target when idle/updating
                 }
             } else {
-                // Slow compatibility fallback using stock 0x1F000021 (4 rows per request)
+                // This fork's path: CMD_WV_SCREEN 0x1F000021 (4 rows per request)
                 boolean ok = fetchFullFallback();
                 if (ok) {
                     view.updateFromRgb565(screen565);
