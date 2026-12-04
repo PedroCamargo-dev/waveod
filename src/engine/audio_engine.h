@@ -23,6 +23,7 @@
 struct engine_stats {
     float in_peak, out_peak;        /* since the last read, 0..1 of the converters' full scale (the ADC after
                                        the input level, the DAC) */
+    float out_peak_l, out_peak_r;   /* the same, per output channel (the top bar's OUT L / OUT R meters) */
     float block_ms, worst_ms;       /* processing time of one block (budget 1.45 ms at 44.1 kHz / 64) */
     float max_ms;                   /* slowest block since start-up (never reset) */
     uint32_t blocks;

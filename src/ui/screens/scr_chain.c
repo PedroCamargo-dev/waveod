@@ -44,7 +44,7 @@
 
 /* areas */
 #define GRAPH_Y      UI_TOPBAR_H
-#define GRAPH_H      116
+#define GRAPH_H      128
 #define BAR_Y        (GRAPH_Y + GRAPH_H)
 #define BAR_H        44             /* a finger's height: ON / OFF, the model, EDIT */
 #define PARAMS_Y     (BAR_Y + BAR_H)
@@ -57,11 +57,11 @@
 #define X0           48
 #define PITCH        68
 #define BW           44
-#define R0           6
-#define R1           66
-#define Y_A          28             /* wire rows and the corridor between them */
-#define Y_M          58
-#define Y_B          88
+#define R0           12
+#define R1           72
+#define Y_A          34             /* wire rows and the corridor between them */
+#define Y_M          64
+#define Y_B          94
 #define X_L          22
 #define X_R          458
 #define X_IN_END     31
@@ -946,13 +946,13 @@ static void create_bar(lv_obj_t *root)
 
 static void create_params(lv_obj_t *root)
 {
-    int w = (UI_W - 2 * ARROW_W) / 3;
     s.prev = theme_box(root, 0, PARAMS_Y, ARROW_W, PARAMS_H, C_BG);
     s.prev_icon = theme_icon(s.prev, &icon_prev_16, C_TEXT);
     lv_obj_center(s.prev_icon);
     gesture_bind(s.prev, on_page, 0);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.params[i], root, ARROW_W + i * w, PARAMS_Y, w, PARAMS_H, &font_value_26, i > 0);
+        param_cell_create(&s.params[i], root, param_cell_x(i, 3, ARROW_W, UI_W - ARROW_W), PARAMS_Y, PARAM_W,
+                          PARAMS_H, &font_value_14, 0);
         gesture_bind(s.params[i].box, on_param, i);
     }
     s.next = theme_box(root, UI_W - ARROW_W, PARAMS_Y, ARROW_W, PARAMS_H, C_BG);
@@ -1282,7 +1282,7 @@ static void refresh_params(struct ui_ctx *ui)
             char v[8];
             lv_snprintf(v, sizeof v, "%d", i ? r->preset.volume : bpm);
             param_cell_set(c, i ? "VOLUME" : "BPM", "", v, i ? r->preset.volume / 100.0f : (bpm - 40) / 260.0f,
-                           C_LABEL, locked ? C_LABEL : C_TEXT, locked ? C_BORDER_OFF : C_ACCENT);
+                           C_LABEL, locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : C_ACCENT);
             continue;
         }
         if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE) {
@@ -1290,7 +1290,7 @@ static void refresh_params(struct ui_ctx *ui)
             char v[8];
             lv_snprintf(v, sizeof v, "%d", route(ui)->joint[j]);
             param_cell_set(c, T(joint_labels[sel.kind == SEL_MERGE][i]), "", v, route(ui)->joint[j] / 100.0f, C_LABEL,
-                           locked ? C_LABEL : C_TEXT, locked ? C_BORDER_OFF : C_ACCENT);
+                           locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : C_ACCENT);
             continue;
         }
         struct rig_param p;
@@ -1303,7 +1303,7 @@ static void refresh_params(struct ui_ctx *ui)
         int scene = rig_scene_param(ui->rig, slot, k);      /* its value is the active scene's */
         int locked = ui->chain_locked;
         param_cell_set(c, label, scene ? T(MSG_CHAIN_SCENE) : "", p.text, ui_param_frac(&p),
-                       C_LABEL, locked ? C_LABEL : C_TEXT, locked ? C_BORDER_OFF : slot_color(ui, slot));
+                       C_LABEL, locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : slot_color(ui, slot));
         if (scene)
             theme_set_color(c->source, C_ACCENT);
     }

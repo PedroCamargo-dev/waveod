@@ -11,6 +11,7 @@
 #define C_BG          0x0A0A09
 #define C_LINE        0x1F1E1C
 #define C_TRACK       0x22211F
+#define C_PANEL       0x121210      /* raised panel: the param strip and the cards */
 #define C_WIRE        0x3A3936
 #define C_BORDER_OFF  0x2E2D2A
 #define C_DIM         0x4A4844
@@ -26,11 +27,12 @@
 #define UI_W          480
 #define UI_H          272
 #define UI_PAD        14            /* side gutter */
-#define UI_TOPBAR_H   44            /* meters, then buttons tall enough for a finger (the whole bar takes taps, ~9 mm) */
+#define UI_TOPBAR_H   44            /* buttons a finger tall, with a level meter at each end (the whole bar takes taps, ~9 mm) */
 
 LV_FONT_DECLARE(font_label_12)
 LV_FONT_DECLARE(font_tag_12)
 LV_FONT_DECLARE(font_body_14)
+LV_FONT_DECLARE(font_value_14)
 LV_FONT_DECLARE(font_value_20)
 LV_FONT_DECLARE(font_value_26)
 LV_FONT_DECLARE(font_letter_26)

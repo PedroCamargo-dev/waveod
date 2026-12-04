@@ -222,10 +222,7 @@ int ui_menu_held(const struct input_event *ev)
 
 void ui_param_label(const struct rig_param *p, char *out, unsigned size)
 {
-    lv_snprintf(out, size, "%s", p->def.name);
-    for (char *c = out; *c; c++)
-        if (*c >= 'a' && *c <= 'z')
-            *c = (char)(*c - 32);
+    lv_snprintf(out, size, "%s", p->def.name);      /* the design's case: "Volume", "Gain" */
 }
 
 float ui_param_frac(const struct rig_param *p)
@@ -843,7 +840,8 @@ void ui_tick(void)
     if (now - meter_at >= METER_MS) {
         meter_at = now;
         engine_stats(&ctx.stats);
-        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak, ctx.stats.worst_ms);
+        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak_l, ctx.stats.out_peak_r,
+                       input_pot(POT_MASTER), ctx.stats.worst_ms);
     }
     if (now - stats_at >= STATS_MS) {
         stats_at = now;

@@ -299,8 +299,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
     theme_box(root, 0, CELLS_Y, UI_W, 1, C_LINE);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.cells[i], root, i * UI_W / 3, CELLS_Y + 1, UI_W / 3, UI_H - CELLS_Y - 1, &font_value_26,
-                          i > 0);
+        param_cell_create(&s.cells[i], root, param_cell_x(i, 3, 0, UI_W), CELLS_Y + 1, PARAM_W, UI_H - CELLS_Y - 1, &font_value_14,
+                          0);
         gesture_bind(s.cells[i].box, on_cell, i);
     }
 }
@@ -384,17 +384,18 @@ static void refresh(struct ui_ctx *ui)
         int once = drum_user_info(user, &info) == 0 && (info.flags & DRUM_USER_ONCE);
         lv_snprintf(v, sizeof v, "M%d", user + 1);
         param_cell_set(&s.cells[0], T(MSG_DRUM_MY_RHYTHM), once ? T(MSG_DRUM_ONCE) : "", v,
-                       (float)user / (DRUM_USER_SLOTS - 1), C_LABEL, C_TEXT, C_ACCENT);
+                       (float)user / (DRUM_USER_SLOTS - 1), C_LABEL, C_ACCENT, C_ACCENT);
     } else {
         lv_snprintf(v, sizeof v, "%d", p + 1);
-        param_cell_set(&s.cells[0], T(MSG_DRUM_RHYTHM), "", v, (float)p / (DRUM_PATTERNS - 1), C_LABEL, C_TEXT,
+        param_cell_set(&s.cells[0], T(MSG_DRUM_RHYTHM), "", v, (float)p / (DRUM_PATTERNS - 1), C_LABEL, C_ACCENT,
                        C_ACCENT);
     }
     lv_snprintf(v, sizeof v, "%d BPM", bpm);
     param_cell_set(&s.cells[1], T(g->drum_sync ? MSG_DRUM_TEMPO_SYNC : MSG_DRUM_TEMPO), "", v,
-                   (float)(bpm - 40) / 260.0f, C_LABEL, C_TEXT, g->drum_sync ? C_OFF : C_ACCENT);
+                   (float)(bpm - 40) / 260.0f, C_LABEL, g->drum_sync ? C_LABEL : C_ACCENT,
+                   g->drum_sync ? C_OFF : C_ACCENT);
     lv_snprintf(v, sizeof v, "%d", g->drum_volume);
-    param_cell_set(&s.cells[2], "VOLUME", "", v, g->drum_volume / 100.0f, C_LABEL, C_TEXT, C_ACCENT);
+    param_cell_set(&s.cells[2], "VOLUME", "", v, g->drum_volume / 100.0f, C_LABEL, C_ACCENT, C_ACCENT);
 }
 
 static void tick(struct ui_ctx *ui)

@@ -45,7 +45,6 @@
 #define CELLS_Y   (PAGE_Y + 8)
 #define CELLS_H   (UI_H - CELLS_Y)
 #define ARROW_W   28                        /* ‹ › beside the cells */
-#define CELL_W    ((UI_W - 2 * ARROW_W) / 3)
 #define ICON_X    10
 #define TEXT_X    40
 #define DRAG_PX   24                        /* finger travel per step */
@@ -695,7 +694,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     /* the card's settings: three cells between ‹ and › */
     theme_box(root, 0, CELLS_Y - 1, UI_W, 1, C_LINE);
     for (int k = 0; k < 3; k++) {
-        param_cell_create(&s.cell[k], root, ARROW_W + k * CELL_W, CELLS_Y, CELL_W, CELLS_H, &font_value_20, k > 0);
+        param_cell_create(&s.cell[k], root, param_cell_x(k, 3, ARROW_W, UI_W - ARROW_W), CELLS_Y, PARAM_W, CELLS_H,
+                          &font_value_14, 0);
         s.cell_hit[k] = s.cell[k].box;
         gesture_bind(s.cell_hit[k], on_cell, k);
     }
@@ -780,7 +780,7 @@ static void refresh(struct ui_ctx *ui)
         float frac = value_text(ui, row, value, sizeof value);
         uint32_t vc = is_action(row) && row != R_EXP1_CAL && row != R_EXP2_CAL ? C_ACCENT
                       : row == R_VERSION                                        ? C_LABEL
-                                                                                : C_TEXT;
+                                                                                : C_ACCENT;
         char source[24] = "";
         uint32_t fill = row == R_EXP1_CAL || row == R_EXP2_CAL ? C_TUNED : C_ACCENT;
         if (row == R_CPU_TEMP) {            /* the highest since start-up beside the name; red from 85 C */
@@ -796,12 +796,9 @@ static void refresh(struct ui_ctx *ui)
         }
         param_cell_set(&s.cell[k], title(row), source, value, frac, C_LABEL, vc, fill);
         /* a long value ("INTERNO E CLOCK", a footswitch function) in the smaller type, on the same baseline */
-        const lv_font_t *font = lv_text_get_width(value, lv_strlen(value), &font_value_20, 0) > CELL_W - 28
-                                    ? &font_body_14 : &font_value_20;
-        if (lv_obj_get_style_text_font(s.cell[k].value, 0) != font) {
-            lv_obj_set_style_text_font(s.cell[k].value, font, 0);
-            lv_obj_set_style_translate_y(s.cell[k].value, font == &font_value_20 ? 0 : 5, 0);
-        }
+        const lv_font_t *font = lv_text_get_width(value, lv_strlen(value), &font_value_14, 0) > PARAM_W - 8
+                                    ? &font_label_12 : &font_value_14;
+        lv_obj_set_style_text_font(s.cell[k].value, font, 0);
     }
     int more = subs(s.sel) > 1;
     theme_set_icon(s.prev, &icon_prev_16, more ? C_LABEL : C_LINE);

@@ -26,6 +26,7 @@ FONTS = [
     ('font_label_12', 'SemiBold', 12, BACK),
     ('font_tag_12', 'Bold', 12, TEXT),
     ('font_body_14', 'Medium', 14, TEXT),
+    ('font_value_14', 'SemiBold', 14, BACK),
     ('font_value_20', 'SemiBold', 20, BACK),
     ('font_value_26', 'SemiBold', 26, TEXT),
     ('font_letter_26', 'Bold', 26, TEXT),
