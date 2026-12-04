@@ -69,7 +69,7 @@ removed, with the blocks built on that bank; presets that had Mode on Poly play 
 
 | Knob | Range | Default | |
 |---|---|---|---|
-| Pedal | 0..100 % | 0 | Heel to Toe; link it to the EXP pedal or a footswitch (CONTROLES) |
+| Pedal | 0..100 % | 0 | Heel to Toe; link it to the EXP pedal or a footswitch (CONTROLS) |
 | Toe | -24..+24 st | +12 | |
 | Heel | -24..+24 st | 0 | |
 | Rise | 0..2000 ms | 0 | the time the pitch takes for the whole way up, however fast the pedal moves |

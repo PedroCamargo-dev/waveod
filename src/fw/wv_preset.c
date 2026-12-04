@@ -246,7 +246,8 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     }
 
     /* modulators: {u8 index, type, shape, sync, f32 rate, u8 steps, phase, glide, i8 sens, u16 attack, release,
-       u8 step[16]} per one in use */
+       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 6 x 0}
+       instead of the steps (older builds skip its type) */
     if (preset_mods_used(&p->mods)) {
         b = open_chunk(&w, T_MODS);
         for (int i = 0; i < MOD_COUNT; i++) {
@@ -264,7 +265,19 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
             put8(&w, (uint8_t)m->sens);
             put16(&w, m->attack);
             put16(&w, m->release);
-            put(&w, m->step, MOD_STEPS);
+            if (m->type == MOD_ADSR) {
+                static const uint8_t zero[6];
+                put16(&w, m->decay);
+                put16(&w, m->hold);
+                put8(&w, m->sustain);
+                put8(&w, m->trig);
+                for (int k = 0; k < 3; k++)
+                    put8(&w, (uint8_t)m->curve[k]);
+                put8(&w, m->retrig);
+                put(&w, zero, sizeof zero);
+            } else {
+                put(&w, m->step, MOD_STEPS);
+            }
         }
         close_chunk(&w, b);
     }
@@ -379,9 +392,10 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
         l.flags = (uint8_t)((l.flags & ~CF_ALT) | (alt ? CF_ALT : 0));
         int midi_ok = l.action == CA_MIDI && l.slot >= 0 && l.slot < 16 && l.arg < 128 && l.off >= 0.0f &&
                       l.off <= 127.0f && l.on >= 0.0f && l.on <= 127.0f;
+        int mod_ok = l.action == CA_MOD && l.arg < MOD_COUNT && !CK_IS_MOD(l.key);
         if (CK_VALID(l.key) && l.action > CA_NONE && l.action < CA_COUNT && l.when <= CW_MOMENT &&
-            (l.action == CA_FN || l.action == CA_SCENE || l.action == CA_NOTHING || midi_ok ||
-             (l.action != CA_MIDI && l.slot >= 0 && l.slot < PRESET_SLOTS)) &&
+            (l.action == CA_FN || l.action == CA_SCENE || l.action == CA_NOTHING || midi_ok || mod_ok ||
+             (l.action != CA_MIDI && l.action != CA_MOD && l.slot >= 0 && l.slot < PRESET_SLOTS)) &&
             (l.action != CA_PARAM || (l.flags & CF_ORDER) || l.arg < PRESET_KNOBS))
             preset_control_add(c, &l);
     }
@@ -498,6 +512,7 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
                 if (e[0] >= MOD_COUNT || e[1] >= MOD_TYPES)
                     continue;
                 struct preset_mod *m = &out->mods.m[e[0]];
+                preset_mod_default(m, e[1]);        /* the fields its type does not store */
                 m->type = e[1];
                 m->shape = e[2] < MS_SHAPES ? e[2] : MS_SINE;
                 m->sync = e[3] <= 11 ? e[3] : 0;
@@ -508,7 +523,19 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
                 m->sens = (int8_t)e[11];
                 m->attack = rd16(e + 12);
                 m->release = rd16(e + 14);
-                memcpy(m->step, e + 16, MOD_STEPS);
+                if (m->type == MOD_ADSR) {
+                    m->decay = rd16(e + 16);
+                    m->hold = rd16(e + 18);
+                    m->sustain = e[20] <= 100 ? e[20] : 100;
+                    m->trig = e[21] < MT_COUNT ? e[21] : MT_HOLD;
+                    for (int k = 0; k < 3; k++) {
+                        int c = (int8_t)e[22 + k];
+                        m->curve[k] = (int8_t)(c < -100 ? -100 : c > 100 ? 100 : c);
+                    }
+                    m->retrig = e[25] != 0;
+                } else {
+                    memcpy(m->step, e + 16, MOD_STEPS);
+                }
             }
             break;
         default:

@@ -27,7 +27,8 @@ int control_alt(const struct rig *r, int key, int mode);
 void control_alt_flip(struct rig *r, int key);
 
 /* Whether link l acts now in `mode`: of the function its key plays (FREE: the links without CF_ALT; ALTERNATE:
-   the function switched to, press links only). global: the key's mode as the global table has it (editing it). */
+   the function switched to, press links only; not a long press link of a key holding an ADSR's gate,
+   control_gates). global: the key's mode as the global table has it (editing it). */
 int control_acts(const struct rig *r, const struct control *l, int mode, int global);
 
 /* Editing a key's mode in table c (mode = one enum control_mode bit): 1 ALTERNATE, 0 FREE, -1 the global
@@ -60,6 +61,10 @@ const struct control *control_first(const struct rig *r, int key, int mode, int 
 
 /* How many links of that group have this action (CA_NONE = any). */
 int control_count(const struct rig *r, int key, int mode, int hold, int action);
+
+/* Whether key holds an ADSR's gate in `mode` (a momentary CA_MOD link it plays now): such a key has no long press
+   (its long press group, the preset's or the global one, is left alone, ui/footswitch.c). */
+int control_gates(const struct rig *r, int key, int mode);
 
 /* ---------------------------------------------------------------- pedals */
 

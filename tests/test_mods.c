@@ -81,6 +81,106 @@ static void test_shapes(void)
     CHECK(v < 0.01f, "envelope: silence brings it down (%g)", v);
 }
 
+/* an ADSR run for `ms` in blocks of 64 (the value at the end) */
+static float run_ms(struct mod_state *s, const struct preset_mod *m, float ms)
+{
+    float v = s->value;
+    for (int n = (int)(ms * 44.1f / 64.0f + 0.5f); n > 0; n--)
+        v = mod_step(s, m, 0, 64, 500);
+    return v;
+}
+
+/* a reset with no trigger counted yet (mod_reset keeps the counts, as mods_run hands them over) */
+static void fresh(struct mod_state *s, const struct preset_mod *m)
+{
+    s->edges = s->taps = 0;
+    mod_reset(s, m);
+}
+
+static void test_adsr(void)
+{
+    struct preset_mod m;
+    struct mod_state s = { 0 };
+    preset_mod_default(&m, MOD_ADSR);                   /* 50 / 250 / 60 % / 400 ms, HOLD, straight */
+    m.attack = 100;
+    fresh(&s, &m);
+    CHECK(run_ms(&s, &m, 200) == 0.0f && s.stage == MST_IDLE, "ADSR: at rest until triggered");
+    s.edges++;                                          /* key down */
+    float a = run_ms(&s, &m, 50), top = run_ms(&s, &m, 50 + 1.5f);
+    float d = run_ms(&s, &m, 125), sus = run_ms(&s, &m, 1000);
+    CHECK(fabsf(a - 0.5f) < 0.02f && top > 0.98f && fabsf(d - 0.8f) < 0.02f && fabsf(sus - 0.6f) < 1e-6f,
+          "ADSR held: half way up at 50 ms (%g), the top at 100 ms (%g), half way down the decay (%g), sustain %g", a,
+          top, d, sus);
+    s.edges++;                                          /* key up */
+    float r = run_ms(&s, &m, 200), end = run_ms(&s, &m, 202);
+    CHECK(fabsf(r - 0.3f) < 0.02f && end == 0.0f && s.stage == MST_IDLE, "ADSR release: half at 200 ms (%g), then 0",
+          r);
+
+    m.curve[0] = 100;                                   /* fast start */
+    fresh(&s, &m);
+    s.edges++;
+    float fast = run_ms(&s, &m, 50);
+    m.curve[0] = -100;
+    fresh(&s, &m);
+    s.edges++;
+    float slow = run_ms(&s, &m, 50);
+    CHECK(fabsf(fast - 0.924f) < 0.02f && fabsf(slow - 0.076f) < 0.02f,
+          "ADSR curves at half the attack: +100 -> %g, -100 -> %g", fast, slow);
+    m.curve[0] = 0;
+
+    fresh(&s, &m);                                  /* a release in the attack, then again: no jump */
+    s.edges++;
+    run_ms(&s, &m, 60);
+    s.edges++;
+    float before = run_ms(&s, &m, 100);
+    s.edges++;
+    float after1 = mod_step(&s, &m, 0, 64, 500);
+    CHECK(before > 0.3f && after1 >= before && after1 - before < 0.02f,
+          "ADSR triggered again in the release: from where it is (%g -> %g)", before, after1);
+    m.retrig = 1;
+    s.edges += 2;
+    float zero = mod_step(&s, &m, 0, 64, 500);
+    CHECK(zero < 0.02f, "ADSR retrigger from 0: starts again at the bottom (%g)", zero);
+    m.retrig = 0;
+
+    fresh(&s, &m);                                  /* a tap plays it through */
+    m.hold = 100;
+    s.taps++;
+    float held = run_ms(&s, &m, 100 + 250 + 50), gone = run_ms(&s, &m, 50 + 400 + 5);
+    CHECK(fabsf(held - 0.6f) < 1e-6f && gone == 0.0f, "ADSR tap: A, D, held 100 ms (%g), released to 0 (%g)", held,
+          gone);
+    m.trig = MT_SHOT;
+    fresh(&s, &m);
+    s.edges++;
+    run_ms(&s, &m, 30);
+    s.edges++;                                          /* let go early: plays on */
+    held = run_ms(&s, &m, 100 + 250 + 20);
+    CHECK(fabsf(held - 0.6f) < 1e-6f && run_ms(&s, &m, 600) == 0.0f, "ADSR SHOT: a press plays it whole");
+
+    m.trig = MT_LATCH;
+    fresh(&s, &m);
+    s.edges += 2;                                       /* press and release inside one block */
+    float on = run_ms(&s, &m, 1000);
+    s.edges += 2;
+    float off = run_ms(&s, &m, 500);
+    CHECK(fabsf(on - 0.6f) < 1e-6f && off == 0.0f, "ADSR LATCH: a press opens it (%g), the next closes it (%g)", on,
+          off);
+    m.trig = MT_HOLD;
+    fresh(&s, &m);
+    s.edges += 2;
+    CHECK(run_ms(&s, &m, 10) < 0.01f, "ADSR HOLD: a press and release in one block, both seen (back to rest)");
+
+    m.attack = 0;                                       /* stages shorter than a block */
+    m.decay = 0;
+    fresh(&s, &m);
+    s.edges++;
+    CHECK(fabsf(mod_step(&s, &m, 0, 64, 500) - 0.6f) < 1e-6f, "ADSR 0 ms attack and decay: at the sustain in a block");
+    fresh(&s, &m);
+    s.edges++;                                          /* not played yet when the preset loads */
+    mod_reset(&s, &m);
+    CHECK(s.stage == MST_IDLE && mod_step(&s, &m, 0, 64, 500) == 0.0f, "ADSR reset: triggers from before start nothing");
+}
+
 static void test_chunk(void)
 {
     static struct preset p, q;
@@ -100,6 +200,37 @@ static void test_chunk(void)
     int ok = n > n0 && wvp_decode(buf, (unsigned)n, &q) == 0 && memcmp(&p.mods, &q.mods, sizeof p.mods) == 0;
     CHECK(ok, "modulators kept through waveod's format (%d bytes more)", n - n0);
     CHECK(q.mods.m[0].type == MOD_OFF && q.mods.m[2].type == MOD_OFF, "the unused ones stay off");
+
+    struct preset_mod *a = &p.mods.m[0];
+    preset_mod_default(a, MOD_ADSR);
+    a->attack = 1234, a->decay = 9999, a->hold = 77, a->release = 4321, a->sustain = 33;
+    a->trig = MT_LATCH, a->retrig = 1, a->curve[0] = -100, a->curve[1] = 42, a->curve[2] = 100;
+    struct control t = { .key = CK_B, .modes = CM_ALL, .when = CW_MOMENT, .action = CA_MOD, .slot = -1, .arg = 0 };
+    preset_control_add(&p.controls, &t);
+    n = wvp_encode(&p, buf, sizeof buf);
+    ok = n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && memcmp(&p.mods, &q.mods, sizeof p.mods) == 0;
+    int found = 0;
+    for (int i = 0; i < q.controls.count; i++)
+        found |= q.controls.c[i].action == CA_MOD && q.controls.c[i].key == CK_B && q.controls.c[i].arg == 0 &&
+                 q.controls.c[i].when == CW_MOMENT;
+    CHECK(ok && found, "an ADSR and its trigger link kept through waveod's format");
+
+    /* what a build from before the ADSR reads: the entry skipped by type, the link by action (as they test) */
+    for (int at = 4; at + 3 <= n;) {
+        unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
+        if (buf[at] == 12)                              /* T_MODS */
+            for (unsigned e = 0; e + 32 <= len; e += 32)
+                if (buf[at + 3 + e] == 0)
+                    CHECK(buf[at + 3 + e + 1] == MOD_ADSR && MOD_ADSR == 4, "the ADSR entry has type 4 (old: skipped)");
+        at += 3 + (int)len;
+    }
+    CHECK(CA_MOD == 7, "the trigger link's action is 7 (old builds drop action >= 7)");
+
+    preset_controls_forget(&p, 0, 0);                   /* block slot 0 removed: the trigger stays */
+    found = 0;
+    for (int i = 0; i < p.controls.count; i++)
+        found |= p.controls.c[i].action == CA_MOD;
+    CHECK(found, "a trigger link is not a block's: removing slot 0 keeps it");
 }
 
 /* a modulator linked to a parameter of preset 01A moves the chain's knob */
@@ -141,6 +272,78 @@ static void test_routes(void)
           "the knob at the top of its range (%g, max %g); nothing written while the chain does not play", top,
           p.def.max);
     CHECK(fabsf(mods_value(2) - 1.0f) < 1e-3f, "the screens read MOD 3 at %g", mods_value(2));
+    {   /* MOD 1 as an ADSR on footswitch A (momentary) and B (press): the key path into the knob */
+        static struct preset_controls saved_c;
+        static struct preset_mods saved_m;
+        saved_c = r.preset.controls;
+        saved_m = r.preset.mods;
+        struct rig *tp = &r;
+#define t (*tp)
+        t.preset.mods.m[2].type = MOD_OFF;              /* MOD 3's link above moves the same knob */
+        preset_mod_default(&t.preset.mods.m[0], MOD_ADSR);
+        t.preset.mods.m[0].attack = 0, t.preset.mods.m[0].decay = 0, t.preset.mods.m[0].sustain = 100;
+        t.preset.mods.m[0].release = 100;
+        t.preset.mods.m[0].hold = 50;                   /* a tap stays at the top a while */
+        struct control ka = { .key = CK_A, .modes = CM_ALL, .when = CW_MOMENT, .action = CA_MOD, .slot = -1 };
+        struct control kb = { .key = CK_B, .modes = CM_ALL, .when = CW_PRESS, .action = CA_MOD, .slot = -1 };
+        preset_control_add(&t.preset.controls, &ka);
+        preset_control_add(&t.preset.controls, &kb);
+        control_add_param(&t, CK_MOD1, CM_ALL, CW_PRESS, slot, k);
+        CHECK(control_gates(&t, CK_A, CM_PRESET) && control_gates(&t, CK_A, CM_SCENE) &&
+              !control_gates(&t, CK_B, CM_PRESET) && !control_gates(&t, CK_C, CM_PRESET),
+              "A (momentary trigger) holds a gate: no long press; B (a press trigger) and C keep theirs");
+        {
+            struct control ga = { .key = CK_A, .modes = CM_PRESET, .when = CW_HOLD, .action = CA_FN, .slot = -1 };
+            struct control gb = ga;
+            gb.key = CK_B;
+            CHECK(!control_acts(&t, &ga, CM_PRESET, 0) && control_acts(&t, &gb, CM_PRESET, 0) &&
+                  control_acts(&t, &ga, CM_PRESET, 1),
+                  "a long press link of A does not act while A holds a gate (the screens show it off); B's does");
+        }
+        modulation_update(&t, 1);
+        mods_run(&t.chain, in, 64, 500);
+        uint8_t was_dirty = t.dirty;
+        t.dirty = 0;
+        float rest = t.chain.slot[slot].knobs[p.def.idx];
+        int n_down = control_moment(&t, CK_A, CM_PRESET, 1, 0, 0);
+        mods_run(&t.chain, in, 64, 500);
+        float up = t.chain.slot[slot].knobs[p.def.idx];
+        CHECK(n_down == 1 && fabsf(rest - p.def.min) < 1e-6f && fabsf(up - p.def.max) < 1e-6f && mods_active(0),
+              "footswitch A down: MOD 1 opens, the knob from %g to %g", rest, up);
+        control_moment(&t, CK_A, CM_STOMP, 0, 0, 0);    /* let go in another mode (no link there): still closes */
+        for (int b = 0; b < 80; b++)
+            mods_run(&t.chain, in, 64, 500);
+        CHECK(fabsf(t.chain.slot[slot].knobs[p.def.idx] - p.def.min) < 1e-6f && !mods_active(0),
+              "footswitch A up: released back to %g", t.chain.slot[slot].knobs[p.def.idx]);
+        control_press(&t, CK_B, CM_PRESET, 0, 0, 0);    /* a press link: a tap, plays through */
+        mods_run(&t.chain, in, 64, 500);
+        float tap = mods_value(0);
+        for (int b = 0; b < 110; b++)                   /* 50 ms held + 100 ms release */
+            mods_run(&t.chain, in, 64, 500);
+        CHECK(tap == 1.0f && mods_value(0) == 0.0f, "footswitch B press: a tap up to %g and back down", tap);
+        t.preset.controls.c[t.preset.controls.count - 3].key = (uint8_t)(CK_MIDI + 20);    /* A's link -> CC 20 */
+        control_midi(&t, 20, 100, 0, 0);
+        mods_run(&t.chain, in, 64, 500);
+        float cc_on = mods_value(0);
+        control_midi(&t, 20, 101, 0, 0);
+        control_midi(&t, 20, 10, 0, 0);
+        for (int b = 0; b < 80; b++)
+            mods_run(&t.chain, in, 64, 500);
+        CHECK(cc_on == 1.0f && mods_value(0) == 0.0f, "MIDI CC 20: open from 64 up, closed below");
+        CHECK(!t.dirty, "triggering an ADSR (moment, press, MIDI) leaves the preset unedited");
+        t.dirty = was_dirty;
+        t.preset.mods.m[0].type = MOD_LFO;
+        t.preset.controls.c[t.preset.controls.count - 3].key = CK_A;
+        CHECK(!control_gates(&t, CK_A, CM_PRESET), "a trigger on a modulator that is not an ADSR keeps the long press");
+        CHECK(control_moment(&t, CK_B, CM_PRESET, 1, 0, 0) == 0 && control_press(&t, CK_B, CM_PRESET, 0, 0, 0) == 0,
+              "a trigger link to a modulator that is not an ADSR does nothing");
+#undef t
+        r.preset.controls = saved_c;
+        r.preset.mods = saved_m;
+        mods_set(&mods, routes, 0);
+        mods_restart();
+    }
+
     routes[0].step = 10.0f * p.def.step;                 /* stepped: a value on the grid */
     routes[0].curve = CC_SLOW;
     mods_set(&mods, routes, n);
@@ -153,6 +356,7 @@ static void test_routes(void)
 void test_mods(void)
 {
     test_shapes();
+    test_adsr();
     test_chunk();
 }
 

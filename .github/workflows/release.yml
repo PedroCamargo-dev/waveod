@@ -1,10 +1,10 @@
 # Builds the firmware and waveod Studio of a release and attaches them to the release (docs/releasing.md):
 #   waveod-vX.Y.Z.bin                    the update file: waveod with the stock effects on their ports and its
 #                                        own effects (tools/portfw.py; what the pedal runs)
-#   waveod-vX.Y.Z-stock.bin              the same application over the stock effect library as Sonicake ships it
-#   waveod-vX.Y.Z.elf                    the application with its symbols (the emulator, crash addresses)
 #   waveod-studio-vX.Y.Z-windows.zip     waveod Studio for Windows, no Python needed (tools/package_studio.py)
 #   waveod-studio-vX.Y.Z-macos.zip       the same for macOS (Apple silicon)
+#   fwports-vX.Y.Z-windows.zip           fwports, an app of its own, no Python needed (tools/package_fwports.py,
+#   fwports-vX.Y.Z-macos.zip             docs/fwports.md), for Windows and macOS
 #   SHA256SUMS.txt
 # Runs when a release is published, or by hand for a tag (Actions > Release firmware > Run workflow). The Windows
 # and macOS jobs leave their files as artifacts; the last job checks them all and attaches them.
@@ -54,7 +54,7 @@ jobs:
           cache-dependency-path: studio/ui/package-lock.json
 
       - name: Python packages and Ninja
-        run: python -m pip install numpy ninja pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6
+        run: python -m pip install numpy ninja pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6 unicorn==2.1.4 capstone==5.0.6
 
       - name: Arm Toolchain for Embedded (cache)
         id: atfe-cache
@@ -102,13 +102,10 @@ jobs:
       - name: Update files
         run: |
           New-Item -ItemType Directory -Force dist, work | Out-Null
-          $base = 'blobs/QME-200_FW_USB_V1.2.2.bin'
-          python tools/mkfw.py $base "dist/waveod-$env:TAG-stock.bin" --elf build/fw/waveod.elf
-          if ($LASTEXITCODE) { throw 'mkfw failed' }
-          python tools/portfw.py $base "work/waveod-$env:TAG.bin" --elf build/fw/waveod.elf
+          # work/: portfw leaves its intermediate image (_base.bin) beside its output
+          python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin "work/waveod-$env:TAG.bin" --elf build/fw/waveod.elf
           if ($LASTEXITCODE) { throw 'portfw failed' }
           Copy-Item "work/waveod-$env:TAG.bin" dist/
-          Copy-Item build/fw/waveod.elf "dist/waveod-$env:TAG.elf"
 
       - name: NAM -> Clone converter
         run: |
@@ -125,6 +122,17 @@ jobs:
         run: |
           python tools/package_studio.py "dist/waveod-studio-$env:TAG-windows.zip" --clonefit out/clonefit/clonefit.exe
           if ($LASTEXITCODE) { throw 'package_studio failed' }
+
+      - name: fwports for Windows
+        run: |
+          python tools/package_fwports.py "dist/fwports-$env:TAG-windows.zip"
+          if ($LASTEXITCODE) { throw 'package_fwports failed' }
+
+      - name: The packaged fwports runs Capstone and Unicorn
+        run: |
+          Expand-Archive "dist/fwports-$env:TAG-windows.zip" work/smoke -Force
+          $p = Start-Process work/smoke/fwports/fwports.exe -ArgumentList 'selftest' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "the packaged fwports' selftest: exit $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -154,7 +162,7 @@ jobs:
           cache-dependency-path: studio/ui/package-lock.json
 
       - name: Python packages
-        run: python -m pip install pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6 pillow
+        run: python -m pip install pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6 unicorn==2.1.4 capstone==5.0.6 pillow
 
       - name: The tag is the version
         run: |
@@ -173,6 +181,15 @@ jobs:
 
       - name: waveod Studio for macOS
         run: python tools/package_studio.py "dist/waveod-studio-$TAG-macos.zip" --clonefit out/clonefit/clonefit
+
+      - name: fwports for macOS
+        run: python tools/package_fwports.py "dist/fwports-$TAG-macos.zip"
+
+      - name: The packaged fwports runs Capstone and Unicorn
+        run: |
+          mkdir -p work/smoke
+          ditto -x -k "dist/fwports-$TAG-macos.zip" work/smoke
+          work/smoke/fwports/fwports.app/Contents/MacOS/fwports selftest
 
       - uses: actions/upload-artifact@v4
         with:

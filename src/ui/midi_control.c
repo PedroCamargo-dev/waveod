@@ -21,7 +21,8 @@
  *   71-74   CTRL 1-4: what stomp mode's footswitches A-D do
  *   75 / 76 / 77  looper reverse / half speed / sync off (< 64) / on (waveod's, not in the original)
  *   78-79   CTRL 5-6: what stomp mode's BANK -/+ do (this fork; 75-76 are the looper's)
- *   93      drum machine off (< 64) / on    94  drum pattern 0-99 (100-119: MEUS RITMOS 1-20, waveod
+ *   93      drum machine off (< 64) / on    94  drum pattern 0-99 (100-119: MEUS RITMOS 1-20, waveod's)
+ *   95      drum machine volume
  * Tempos go through model/tempo.c (the clock source decides). Settings changed here are written after a pause.
  * The CCs that change screens are dropped while the start-up animation runs.
  *

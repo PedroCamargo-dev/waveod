@@ -9,9 +9,54 @@ modulator may move any number of parameters.
 |---|---|---|
 | LFO | a shape repeating: sine (from its bottom), triangle, square, saw up / down, random (a new value each cycle), smooth random | rate 0.05-20 Hz or synced to a note division of the tempo (1/1 .. 1/16, dotted, triplets); start phase |
 | ENVELOPE | the guitar's level at the chain's input, -60 dB .. 0 dB (plus the sensitivity) | sensitivity -20..+40 dB, attack, release |
-| SEQUÊNCIA | 1-16 steps of 0..100 % one after the other | rate (a step per 1 / rate s) or synced (a step per division); glide (% of a step) |
+| SEQUENCE | 1-16 steps of 0..100 % one after the other | rate (a step per 1 / rate s) or synced (a step per division); glide (% of a step) |
+| ADSR | 0 at rest; when a key triggers it: up to 1 (attack), down to the sustain (decay), there while the gate is open, back to 0 (release) | attack, decay, release, hold 0-10 s; sustain 0-100 %; a curve per stage (-100 slow start .. 0 straight .. +100 fast start); trigger mode; retrigger from 0 or from where it is |
 
-They restart when the preset loads, so an LFO or a sequence starts from the same place every time.
+They restart when the preset loads, so an LFO or a sequence starts from the same place every time; an ADSR goes back
+to rest and lets go of the keys that held it.
+
+## The ADSR and its trigger
+
+An ADSR moves nothing until a key triggers it: a link of the control table with the action `CA_MOD` (arg = the
+modulator, slot -1), on any key of the preset's table. What the key sends:
+
+| Link / key | The ADSR gets |
+|---|---|
+| momentary (`CW_MOMENT`) on a footswitch A-D, BANK -/+ (FREE mode) | the gate: open when stepped on, closed when let go |
+| a MIDI CC | the gate: open from 64 up, closed below |
+| a press or long press (`CW_PRESS` / `CW_HOLD`), the toe switch, a pair, an ALTERNATE key | a tap |
+
+Then the trigger mode decides:
+
+- **HOLD**: attack and decay while the gate is open, the sustain until it closes, then the release. A tap plays it as
+  a ONE SHOT.
+- **LATCH**: a press opens it, the next one closes it.
+- **ONE SHOT**: a press plays attack, decay, `hold` ms at the sustain, then the release, however long the key is held.
+
+Each stage starts from the value where it is, so triggering it again in the release (or letting go in the attack)
+does not jump; an attack from part way up takes the part of its time left to go (the same slope). With *retrigger
+from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms) are passed in the same block.
+
+- **Main loop -> interrupt** (`engine/modulators.c`): `mods_key(mod, key, down)` keeps the keys holding each gate
+  and counts the gate's edges (odd = open); `mods_tap` counts taps. The interrupt plays the edges it has not seen
+  yet in order, so a press and a release inside one block are both played. A key let go closes what it held even
+  when the link is gone (another preset or footswitch mode): `control_moment` calls `mods_key_up` on every release.
+- **A footswitch holding a gate has no long press** (`control_gates`, `ui/footswitch.c`): while a momentary trigger
+  link is in its group, holding it only holds the gate. Its other links still act at once, and its long-press links
+  (its own or the global table's, such as HOLD = preset A/B) do nothing; the links screen marks them OFF and the
+  CONTROLS cards leave them out (`control_acts`).
+- **A trigger on a footswitch is in one footswitch mode** (the one it was made in). Like any link of the preset's
+  table it takes the key's place in that mode: a trigger on A made in PRESET mode means A no longer selects preset
+  A while this preset is loaded.
+- **The key's LED** (no block or parameter link on it) is lit, in its colour or magenta, while the ADSR plays.
+- **Older firmware** skips the ADSR (type 4 >= its `MOD_TYPES`) and its trigger links (action 7 >= its `CA_COUNT`); the
+  modulator entry keeps its 32 bytes (the ADSR's fields are where a sequence keeps its steps).
+- **Where to set it up on the pedal:** the MODULATORS screen (below), or WHERE TO of any footswitch, toe switch
+  or MIDI CC link: the destination Modulator lists MOD 1-4 with their type. Taking one on a footswitch makes the
+  link momentary (the gate); an OFF modulator becomes an ADSR with its defaults, another type is only told (the
+  trigger does nothing until it is an ADSR).
+- **In waveod Studio:** the same, with the shape drawn and dragged (below). Scripts use `wvpreset` / `controls`
+  (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
 
 ## How it works
 
@@ -36,31 +81,55 @@ They restart when the preset loads, so an LFO or a sequence starts from the same
 
 ## On the pedal
 
-CONTROLES (CTRL on PRESET / STOMP / CENAS) has a second page, MODULADORES (swipe sideways, or turn MENU past
+CONTROLS (CTRL on PRESET / STOMP / SCENES) has a second page, MODULATORS (swipe sideways, or turn MENU past
 KNOBS): a card per modulator with its type and rate, a small drawing of it playing and its first link. A card opens
-the modulators screen (`ui/screens/scr_mods.c`) on it. Both draw with `ui/widgets/mod_graph.c`. A modulator's link opened from anywhere else
-(`ui_controls` with a MOD key) lands there too; the links screen's TECLA no longer offers MOD 1-4.
+the modulators screen (`ui/screens/scr_mods.c`) on it; an ADSR's card names its times. Both draw with
+`ui/widgets/mod_graph.c`. A modulator's link opened from anywhere else
+(`ui_controls` with a MOD key) lands there too; the links screen's KEY no longer offers MOD 1-4.
 - **Tabs** MOD 1-4: the type and a bar of the value now. Knob 2 or EFX changes the modulator, or tap a tab.
 - **The drawing**, 25 times a second:
   - LFO (sine, triangle, square, saws): two cycles of the shape, the start phase marked, the point where it is now
     running along them. Tap = the next shape.
   - LFO random / smooth random and ENVELOPE: what it did over the last 6 s, the newest on the right.
-  - SEQUÊNCIA: a bar per step, the one playing lit, the glides drawn as ramps, the step of the selected row
+  - SEQUENCE: a bar per step, the one playing lit, the glides drawn as ramps, the step of the selected row
     outlined. Tap or drag on it sets the step under the finger (5 % steps).
-  - The caption: the shape or type, the rate (Hz or the division) and the value now in %.
-- **The rows below:** TIPO, then by type FORMA, SINCRONIA (LIVRE or a division), VELOCIDADE (Hz, when free),
-  FASE INICIAL / SENSIBILIDADE, ATAQUE, RETORNO / SINCRONIA, VELOCIDADE, PASSOS, DESLIZE and one row per step.
-  Knob 1 turns a value, MENU press steps it up.
-- **Then the links:** a PARA row per parameter it moves (MENU = its destination, MENU hold = remove), and
-  + NOVA LIGAÇÃO, which opens PARA ONDE with the chain's blocks and only their parameters; then the values at
+  - ADSR: its shape, each stage as wide as its time (at least 6 %; the sustain a fixed width, or its time in
+    ONE SHOT) with its curve, and the point where it is now (at the left at rest). Tap = play it (as a tap of a
+    trigger), to hear it without a footswitch.
+  - The caption: the shape or type, the rate (Hz or the division) and the value now in %; an ADSR's mode and
+    times, or "NO TRIGGER" while no key triggers it.
+- **The rows below:** TYPE, then by type SHAPE, SYNC (FREE or a division), RATE (Hz, when free),
+  START PHASE / SENSITIVITY, ATTACK, RELEASE / SYNC, RATE, STEPS, GLIDE and one row per step /
+  MODE (HOLD, LATCH, ONE SHOT), ATTACK, ATTACK CURVE, DECAY, DECAY CURVE, SUSTAIN, HOLD TIME
+  (ONE SHOT only), RELEASE, RELEASE CURVE, RETRIGGER (FROM WHERE IT IS / FROM 0). Times 0-10 s, finer when
+  short; curves in steps of 5 (STRAIGHT = 0). Knob 1 turns a value, MENU press steps it up.
+- **An ADSR's triggers:** a TRIGGER row per key that triggers it (TRIGGER · PRESET / STOMP / SCENES for a
+  footswitch's, in that mode): the key and when; knob 1 turns a footswitch's when (WHILE HELD, PRESS,
+  HOLD), MENU opens WHERE TO on it, MENU hold removes it. + TRIGGER learns one: the next footswitch, toe switch
+  or MIDI CC used (an expression pedal is refused). A footswitch is momentary (a press on an ALTERNATE key), in the
+  footswitch mode now; the toe switch and MIDI CCs in every mode.
+- **Then the links:** a TO row per parameter it moves (MENU = its destination, MENU hold = remove), and
+  + NEW LINK, which opens WHERE TO with the chain's blocks and only their parameters; then the values at
   MOD 0% and MOD 100% and the curve.
 
 ## In waveod Studio
 
-Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
+Presets › Controls…: the keys list has MODULATORS (MOD 1-4).
 - A modulator's settings show above its links, the step values as a row of fields.
-- "Gravar no pedal" stores the links and the modulators together.
+- "Write to the pedal" stores the links and the modulators together.
 - `wvpreset.Preset.mods()` / `set_mods()` read and write the chunk.
+- **ADSR** (`ui/src/lib/adsr.ts`, the engine's per-block math in TypeScript; `modwave.ts` draws it):
+  - The drawing plays the envelope as the pedal would: a key held about a quarter of the whole shape (at least
+    250 ms; the hold time in ONE SHOT), the gate drawn as a bar under it, then the release.
+  - Four points to drag: the attack's peak (its time), the decay's end (its time and the sustain level), the
+    sustain's end (the level; in ONE SHOT also the hold time) and the release's end (its time). A small circle in
+    the middle of each sloping stage drags its curve up or down (steps of 5).
+  - Knobs: Mode, Attack, Attack curve, Decay, Decay curve, Sustain, Hold time (one shot), Release,
+    Release curve, Retrigger. Times on a log scale over 0-10 s.
+  - "Triggered by": the keys that trigger it, each a button to that key (in its footswitch mode).
+- **A trigger:** on a footswitch, toe switch or MIDI CC, New link › Where to **Modulator** › MOD n. A
+  footswitch's becomes WHILE DOWN (momentary) unless the key is ALTERNATE; an OFF modulator becomes an ADSR with a
+  message, another type is warned about. The key's HOLD links are shown struck out (no long press on it).
 
 ## Verification
 
@@ -71,7 +140,12 @@ Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
   - random in range, a value per cycle;
   - the sequencer's steps and glide;
   - the envelope at -20 dB and back to 0 in silence;
-  - the chunk through waveod's format;
+  - the ADSR: held / let go at their times, the curves, triggered again in the release (no jump) and from 0, a tap,
+    SHOT, LATCH, a press and release in one block, stages shorter than a block, triggers from before a reset;
+  - the chunk through waveod's format (an ADSR and its trigger link too; what older builds skip; a block removed
+    keeps the trigger);
+  - the key path: footswitch A momentary, B press, MIDI CC 20 into a knob; let go in another footswitch mode;
+    a trigger on a modulator that is not an ADSR does nothing;
   - routes from 01A's table (none for an off modulator, the whole range by default, stepped values on their grid);
   - nothing written while the chain does not play.
 - `tools/check_mods.py FW.bin` (the whole firmware in the emulator, presets over USB): Stereo Util's Gain on
@@ -83,8 +157,19 @@ Presets › Controles…: the keys list has MODULADORES (MOD 1-4).
   | LFO square 1/4 at 120 BPM | 594 blocks, all right (250 ms each) |
   | ENV, sens 0, a tone at -14 dBFS | -5.60 dB (computed -5.59) |
   | SEQ 4 steps at 10 Hz | 582 blocks, all right (-24, -18, -12, 0 dB) |
+  | ADSR on footswitch A, held 900 blocks | every block on the computed curve, sustain at -12.00 dB |
+  | A held past the long press | the preset stays |
   | get | the modulators come back as stored |
 
-- The screens in the simulator (MOD 1 as LFO and as SEQUÊNCIA, PARA ONDE with parameters only) and the Studio's
-  dialog against the emulated pedal.
+- `tools/check_adsr_ts.py`: the Studio's `adsr.ts` against the engine's C (`tests/adsr_ref.c` built with the host
+  compiler, `tests/adsr_ts.mjs` in Node) over nine cases (held, curves, one shot, triggered again from where it
+  is and from 0, latch, a tap in hold mode, zero times, a press and release in one block): worst 1.0e-4 (the
+  engine's exp2 is an approximation).
+
+- The screens in the simulator (MOD 1 as LFO and as SEQUENCE, WHERE TO with parameters only) and the Studio's
+  dialog against the emulated pedal. The ADSR: its rows, + TRIGGER learning footswitch A, the drawing's point in
+  the decay after a tap and in the release after A held 600 ms, WHERE TO's Modulator on A's trigger, CONTROLS'
+  card A without the global long press and the links screen marking it OFF. The Studio's ADSR editor in a
+  browser (demo backend): dragging the points and a curve, MOD 1 as A's trigger, "Triggered by" going to A, a
+  HOLD link on A struck out.
 - Not on the pedal yet: docs/verification.md, "Modulators on the pedal".

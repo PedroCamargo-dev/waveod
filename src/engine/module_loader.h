@@ -25,6 +25,8 @@ enum module_error {
     MODULE_BAD_RELOC = -3,
     MODULE_BAD_HEADER = -4,
     MODULE_INIT_FAILED = -5,        /* a block of waveod's refused its set-up (sdk/wvfx.h init) */
+    MODULE_MISSING = -6,            /* an effect of waveod's not installed (fw/catalog.h CATALOG_MISSING): it passes
+                                       the signal and is no failure of the chain (engine/chain.c) */
 };
 
 struct module {

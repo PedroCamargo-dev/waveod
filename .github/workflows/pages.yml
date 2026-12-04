@@ -1,0 +1,65 @@
+# Builds waveod's website (tools/site.py: site/, CHANGELOG.md, CHANGELOG.pt-BR.md) and publishes it on GitHub
+# Pages (Settings > Pages > Source: GitHub Actions). Runs on a push to main that touches what the site is made of,
+# after "Release firmware" has attached a release's files (so the download links lead somewhere), or by hand. A
+# version shows only once its release is published with its files (tools/site.py reads them from GitHub's API).
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - tools/site.py
+      - CHANGELOG.md
+      - CHANGELOG.pt-BR.md
+      - docs/images/studio_*.png
+      - studio/ui/src/lib/menus.ts
+      - studio/ui/src/assets/**
+      - .github/workflows/pages.yml
+  workflow_run:
+    workflows: [Release firmware]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # the tags: a version shows once tagged, dated by its tag
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # the releases: a version shows once its files are attached
+        run: python tools/site.py --out _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

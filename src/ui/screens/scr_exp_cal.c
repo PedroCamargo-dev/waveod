@@ -27,7 +27,7 @@
 #define ART_X      UI_PAD
 #define ART_Y      (TOP + PILL_H + 4)
 #define ART_W      208
-#define ART_H      120
+#define ART_H      128                      /* down to the HEEL / TOE tags' bottom (RANGE_Y is lower) */
 #define PIVOT_X    22                       /* in the drawing */
 #define PIVOT_Y    84
 #define TREAD_L    170

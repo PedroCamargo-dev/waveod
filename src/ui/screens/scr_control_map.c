@@ -106,7 +106,7 @@ static struct {
     int mode;                               /* enum control_mode bit shown */
     int opened;                             /* a card's links were opened: coming back keeps the mode */
     /* the list view */
-    lv_obj_t *list, *hint, *sb, *sb_thumb;
+    lv_obj_t *list, *hint, *hint_line, *page_line, *sb, *sb_thumb;
     struct slot slots[SLOTS];
     int slot_entry[SLOTS];                  /* the entry a drawn slot shows, -1 */
     struct entry ent[ENTRIES];
@@ -200,6 +200,8 @@ static void brief_as(struct ui_ctx *ui, const struct control *l, int bare, char 
         lv_snprintf(out, size, "%s%s", pre, name);
     } else if (l->action == CA_MIDI) {
         lv_snprintf(out, size, "%sMIDI %s %d", pre, l->flags & CF_PC ? "PC" : "CC", l->arg);
+    } else if (l->action == CA_MOD) {
+        lv_snprintf(out, size, "%sMOD %d", pre, l->arg + 1);
     } else {
         lv_snprintf(out, size, "%s%s", pre, assign_fn_name(l->arg));
     }
@@ -230,6 +232,8 @@ static void mod_info(struct ui_ctx *ui, int i, char *out, unsigned size)
         lv_snprintf(out, size, T(MSG_CTLMAP_ENV_INFO), m->sens);
     else if (m->type == MOD_SEQ)
         lv_snprintf(out, size, T(MSG_CTLMAP_SEQ_INFO), m->steps, rate);
+    else if (m->type == MOD_ADSR)
+        lv_snprintf(out, size, "%d/%d/%d%%/%d", m->attack, m->decay, m->sustain, m->release);  /* the card shows the shape */
     else
         lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
 }
@@ -554,7 +558,7 @@ static void list_create(lv_obj_t *root)
     s.sb_thumb = theme_box(s.sb, 0, 0, 3, 20, C_OFF);
     s.hint = theme_label(root, &font_tag_12, C_LABEL, 1);
     lv_obj_set_pos(s.hint, 12, HINT_Y + 4);
-    theme_box(root, 0, HINT_Y, UI_W, 1, C_LINE);
+    s.hint_line = theme_box(root, 0, HINT_Y, UI_W, 1, C_LINE);
 }
 
 /* letters in a UTF-8 text (BANK − is six) */
@@ -753,7 +757,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
     lv_obj_t *page0 = s.page[0];
     create_mod_cards(ui, s.page[1]);
-    theme_box(root, UI_PAD, PAGE_Y + 1, UI_W - 2 * UI_PAD, 1, C_LINE);   /* the pages: a segment each on a hairline */
+    s.page_line = theme_box(root, UI_PAD, PAGE_Y + 1, UI_W - 2 * UI_PAD, 1, C_LINE);   /* the pages: a segment each on a hairline */
     for (int p = 0; p < PAGES; p++) {
         int w = (UI_W - 2 * UI_PAD) / PAGES;
         s.seg[p] = theme_box(root, UI_PAD + p * w, PAGE_Y, w, 3, C_LINE);
@@ -779,7 +783,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
             lv_obj_set_width(c->line[n], CARD_W - 2 * CARD_PAD - 4);
             lv_obj_set_height(c->line[n], lv_font_get_line_height(&font_body_14));
             lv_label_set_long_mode(c->line[n], LV_LABEL_LONG_DOT);
-            lv_obj_set_pos(c->line[n], CARD_PAD, LINE_Y + n * LINE_H);
+            /* a pedal's smaller name: its lines start higher (three fit: A, B and the toe switch) */
+            lv_obj_set_pos(c->line[n], CARD_PAD, (pedal_card(i) ? LINE_Y - 4 : LINE_Y) + n * LINE_H);
         }
     }
     s.midi = theme_box(page0, UI_PAD, BAR_Y, UI_W - 2 * UI_PAD, BAR_H, C_BG);
@@ -918,6 +923,8 @@ static void refresh(struct ui_ctx *ui)
     int page = ui->ctl_global || list ? 0 : page_of(s.sel);
     show_obj(s.list, list);
     show_obj(s.hint, list);
+    show_obj(s.hint_line, list);                    /* (it would cross the MIDI and KNOBS bars) */
+    show_obj(s.page_line, !list);
     if (!list)
         show_obj(s.sb, 0);
     if (list) {

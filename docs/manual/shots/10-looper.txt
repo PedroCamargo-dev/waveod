@@ -1,0 +1,3 @@
+# 10-looper: the looper opened with C + D (factory presets); empty, then a loop with an overdub (test tone)
+wait:3000 press:C+D wait:300 shot:10_looper
+wait:3000 tone:220 press:C+D press:A wait:2500 press:A wait:600 press:A wait:1000 press:A wait:500 shot:10_looper_playing

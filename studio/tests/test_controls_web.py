@@ -84,6 +84,24 @@ def main():
     pr = WP.Preset()
     pr.set_mods(mods)
     check(pr.mods()[:3] == mods[:3], 'the modulators pack and read back')
+
+    adsr = webapp.mods_from([dict(WP.mod_default('adsr'), attack=0, decay=99999, hold=77, sustain=150, trig='latch',
+                                  curve=[-300, 42], retrig=5)])[0]
+    check((adsr['attack'], adsr['decay'], adsr['hold'], adsr['sustain'], adsr['trig'], adsr['curve'], adsr['retrig'])
+          == (0, webapp.ADSR_MS, 77, 100, 'latch', [-100, 42, 0], 1), 'ADSR clamped: %s' % adsr)
+    pr.set_mods([adsr] + mods[1:])
+    body = pr.chunk(WP.MODS)
+    check(pr.mods()[0] == adsr and body[16:26] == bytes([0x10, 0x27, 77, 0, 100, 1, 0x9c, 42, 0, 1]),
+          'an ADSR packs as the firmware writes it (wv_preset.c) and reads back')
+    t = webapp.table_from(dict(links=[link(C.A, C.ALL, C.MOMENT, C.MOD_TRIG, -1, 0),
+                                      link(C.MIDI_KEY + 20, C.ALL, C.PRESS, C.MOD_TRIG, -1, 3)]))
+    check([(l.key, l.action, l.arg) for l in C.Table.decode(t.encode()).links] ==
+          [(C.A, C.MOD_TRIG, 0), (C.MIDI_KEY + 20, C.MOD_TRIG, 3)], 'ADSR trigger links kept')
+    try:
+        webapp.table_from(dict(links=[link(C.MOD1, C.ALL, C.PRESS, C.MOD_TRIG, -1, 1)]))
+        check(False, 'a modulator triggering one refused')
+    except RuntimeError:
+        check(True, 'a modulator triggering one refused')
     print('%d failed' % failed)
     return 1 if failed else 0
 

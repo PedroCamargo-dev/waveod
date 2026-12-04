@@ -27,9 +27,8 @@
  *   - Tap IN / OUT or a diamond: the bar shows SÉRIE / PARALELO / DUAL L/R.
  *
  * Controls: MENU turns = select (IN, the slots in signal order, the split and the merge), knobs 1-3 = the three
- * parameters shown, MENU press = edit (an empty slot: choose its effect; IN / split / merge: next mode; tempo
- * and volume: tap tempo),
- * MENU hold = remove the block, EFX = on/off, CTRL = models.
+ * parameters shown, MENU press = edit (on release; an empty slot: choose its effect; IN / split / merge: next mode;
+ * tempo and volume: tap tempo), MENU hold = remove the block, EFX = on/off, CTRL = models.
  */
 #include "model/route.h"
 #include "ui/footswitch.h"
@@ -1417,11 +1416,23 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             return 1;
         }
     int slot = selected_slot(ui);
+    /* on a block MENU acts on release: a hold removes it instead */
+    int block = sel.kind == SEL_CELL && slot >= 0;
+    if (ui_menu_click(ev) && block) {
+        ui_edit(pos_of(ui, slot));
+        return 1;
+    }
+    if (ui_menu_held(ev) && block) {
+        if (rig_remove(ui->rig, pos_of(ui, slot)) == 0)
+            ui_toast(T(MSG_CHAIN_BLOCK_REMOVED));
+        ui_changed();
+        return 1;
+    }
     if (ui_pressed(ev, BTN_MENU)) {
         if (sel.kind == SEL_TEMPO) {
             footswitch_tap(ui);
-        } else if (sel.kind == SEL_CELL && slot >= 0) {
-            ui_edit(pos_of(ui, slot));
+        } else if (block) {
+            ui_menu_down();
         } else if (sel.kind == SEL_CELL) {
             browse(ui);
         } else {
@@ -1429,12 +1440,6 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             rig_route(ui->rig, (r->mode + 1) % ROUTE_MODES, r->split, r->merge);
             ui_changed();
         }
-        return 1;
-    }
-    if (ev->type == IN_HOLD && (1u << ev->id) == BTN_MENU && slot >= 0) {
-        if (rig_remove(ui->rig, pos_of(ui, slot)) == 0)
-            ui_toast(T(MSG_CHAIN_BLOCK_REMOVED));
-        ui_changed();
         return 1;
     }
     if (ui_pressed(ev, BTN_EFX) && slot >= 0) {

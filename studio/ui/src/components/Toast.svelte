@@ -33,7 +33,7 @@
     left: 50%;
     bottom: 254px;
     transform: translateX(-50%);
-    z-index: 50;
+    z-index: 58;
     display: flex;
     align-items: center;
     gap: 14px;

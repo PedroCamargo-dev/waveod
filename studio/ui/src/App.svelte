@@ -31,6 +31,8 @@
   import PackImport from './components/PackImport.svelte';
   import ControlsEditor from './components/ControlsEditor.svelte';
   import ReampPanel from './components/ReampPanel.svelte';
+  import LevelDialog from './components/LevelDialog.svelte';
+  import { level } from './lib/level.svelte';
   import { reamp } from './lib/reamp.svelte';
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
@@ -40,7 +42,7 @@
 
   function key(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
-    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || !studio.online) return;
+    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || level.open || !studio.online) return;
     if (ctl.showsOn(studio.screen)) return;                  // the controls editor has its own keys
     // a dialog sheet (MicEditor, FirmwareSheet, PackImport, ReampPanel, ...) keeps the focus on its own div,
     // so none of the guards above see it: the grid's shortcuts belong to the screen underneath, not to it
@@ -109,6 +111,7 @@
     {/if}
   </div>
   <StatusBar />
+  {#if level.open}<LevelDialog />{/if}
   {#if reamp.open}<ReampPanel />{/if}
   {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
   {#if pedal.fw}<FirmwareSheet />{/if}

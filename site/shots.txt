@@ -1,0 +1,23 @@
+# The website's pedal screens (tools/site_shots.py runs this once per language): one simulator run per line, from
+# the update file's factory state, the same commands as docs/manual/shots.
+# the home screen on factory preset 01A
+wait:3000 shot:preset
+# the chain in parallel, the split selected
+wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:340,182 wait:300 tap:104,72 wait:300 shot:parallel
+# the drive carried into the gap between the two dynamics blocks
+wait:3000 press:MENU wait:300 down:274,72 wait:400 move:200,80 wait:100 move:104,72 wait:200 shot:insert up
+# the amp's EDIT screen
+wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:300 shot:edit
+# SELECT EFFECT on an empty place
+wait:3000 press:MENU wait:300 tap:410,132 wait:300 shot:select
+# scene 2 = LEAD, played in scene mode
+wait:3000 press:MENU wait:300 tap:403,20 tap:150,100 wait:300 turn:MENU:8 press:EFX tap:403,20 tap:240,180 wait:300 long:330,247 tap:397,177 tap:127,142 tap:37,177 tap:127,177 tap:420,247 wait:300 hold:EXIT wait:300 press:EFX press:EFX wait:2500 shot:scenes
+# MOD 1 as an LFO moving the Volume block
+wait:3000 press:CTRL wait:300 turn:MENU:10 press:MENU wait:300 turn:K1:1 turn:MENU:5 press:MENU wait:300 turn:K1:10 press:MENU wait:300 press:EXIT wait:300 turn:MENU:-1 wait:700 shot:lfo
+# the looper playing a loop with an overdub (test tone)
+wait:3000 tone:220 press:C+D press:A wait:2500 press:A wait:600 press:A wait:1000 press:A wait:500 shot:looper
+# the tuner, an A a little sharp, needle and strobe
+wait:3000 tone:112 press:A+B wait:1500 shot:tuner
+wait:3000 tone:112 press:A+B wait:300 tap:240,199 wait:1500 shot:strobe
+# the six open strings strummed (a synthetic strum, tools/site_shots.py): the tuner shows them all
+wait:3000 wav={strum} press:A+B wait:1500 shot:tuner_poly
