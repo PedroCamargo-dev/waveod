@@ -56,6 +56,7 @@
 #define MARK_H     6
 #define MARK_GAP   2
 #define MARK_MAX   12
+#define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
 
@@ -73,6 +74,8 @@ static struct {
     lv_obj_t *back_hit, *title;
     lv_obj_t *view_hit, *view, *view_list, *view_cards;   /* a screen's two views (CONTROLES: cards / list) */
     void (*view_fn)(void);
+    lv_obj_t *tab_hit[3], *tab[3], *tab_icon[3], *tab_name[3];  /* the footswitch mode a screen shows (CONTROLES) */
+    void (*tab_fn)(int mode);
     lv_obj_t *seg[2][SEGS];
     lv_obj_t *dsp_fill, *mem_fill;
     float level[2], peak[2], dsp;
@@ -472,6 +475,14 @@ static void on_view(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
+static void on_tab(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP && s.tab_fn) {
+        s.tab_fn(g->tag);
+        ui->rev++;
+    }
+}
+
 /* ---------------------------------------------------------------- creating */
 
 /* the view button's two drawings, 18 x 14: a list (a mark and a line, three times) and cards (two rows of three) */
@@ -588,6 +599,15 @@ void top_bar_init(void)
     s.view_list = view_icon(s.view, 1);
     s.view_cards = view_icon(s.view, 0);
     show(s.view_hit, 0);
+    /* a screen's footswitch modes, right of the title (before the view button) */
+    for (int m = 0; m < 3; m++) {
+        int x = UI_W - PAD - ICON_W - GAP - (3 - m) * (TAB_W + GAP);
+        s.tab[m] = button(x, TAB_W, &s.tab_hit[m], on_tab, m);
+        s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m, 0), C_LABEL);
+        lv_obj_align(s.tab_icon[m], LV_ALIGN_LEFT_MID, 6, 0);
+        s.tab_name[m] = theme_label(s.tab[m], &font_tag_12, C_LABEL, 1);
+        show(s.tab_hit[m], 0);
+    }
 
     pop_create();
     sp_create();
@@ -663,6 +683,8 @@ void top_bar_tabs(enum screen_id active)
     show(s.back_hit, 0);
     show(s.title, 0);
     show(s.view_hit, 0);
+    for (int m = 0; m < 3; m++)
+        show(s.tab_hit[m], 0);
     show(s.menu_hit, 1);
     show(s.mode_hit, 1);
     show(s.preset_hit, 1);
@@ -707,6 +729,8 @@ void top_bar_sub(const char *title)
     show(s.save_hit, 0);
     show(s.scene_hit, 0);
     show(s.view_hit, 0);
+    for (int m = 0; m < 3; m++)
+        show(s.tab_hit[m], 0);
     show(s.back_hit, 1);
     show(s.title, 1);
     theme_set_text(s.title, title);
@@ -718,6 +742,22 @@ void top_bar_view(int list, void (*fn)(void))
     show(s.view_list, !list);                       /* the button shows the other view */
     show(s.view_cards, list);
     show(s.view_hit, 1);
+}
+
+void top_bar_modes(int shown, void (*fn)(int mode))
+{
+    int live = footswitch_mode(ui_context());
+    s.tab_fn = fn;
+    for (int m = 0; m < 3; m++) {
+        int on = m == shown;
+        theme_set_text(s.tab_name[m], T(mode_names[m]));
+        lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, 6 + 20 + 4, 0);
+        theme_set_icon(s.tab_icon[m], mode_icon(m, 0), m == live ? C_ACCENT : on ? C_TEXT : C_OFF);
+        theme_set_color(s.tab_name[m], on ? C_TEXT : C_LABEL);
+        theme_set_border(s.tab[m], on ? C_ACCENT : C_FRAME);
+        theme_set_bg(s.tab[m], on ? C_ACTIVE : C_BG);
+        show(s.tab_hit[m], 1);
+    }
 }
 
 /* 0..1 on the meter's dB scale */

@@ -32,6 +32,10 @@ void top_bar_scene(void);
    list); it draws the other one (a list while the cards show, cards while the list does); a tap calls fn. */
 void top_bar_view(int list, void (*fn)(void));
 
+/* After top_bar_sub: the three footswitch modes as buttons left of the view button, `shown` (0..2, enum fs_mode)
+   framed; the icon of the one the footswitches play now is amber. A tap calls fn with its mode. */
+void top_bar_modes(int shown, void (*fn)(int mode));
+
 /* The mode chooser and the scene menu: MENU turns / press pick, EXIT closes (or leaves COPIAR PARA); 1 = consumed.
    Closed on a screen change. */
 int top_bar_input(const struct input_event *ev);
