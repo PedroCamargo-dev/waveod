@@ -1,12 +1,14 @@
 /*
  * Where a link goes (a link of the links screen, + NOVA LIGAÇÃO, or a link just made on the assign screen), laid
- * out like the models screen: the destinations (the chain's blocks with their category's icon, then the scenes, the
- * functions and, on a preset's table, Modulador (an ADSR's trigger), then MIDI out; a pedal: blocks and MIDI; a
- * modulator: blocks), what of it (a block: on / off, or for a pedal on when it moves / with the group, then its
- * parameters; the scenes; the functions; MOD 1-4 with their type; a control or program change) and when (a
- * footswitch: pressed, held, while down) or the curve (a pedal's or a MIDI CC's parameter or CC out). Picking one
- * sets the link at once, so it is heard; below, its values follow the knobs (a parameter: OFF / ON or heel / toe,
- * then when / the curve; MIDI out: number, channel, when / curve, then the CC's OFF / ON values by touch).
+ * out with the system's own pieces: on top the destinations, the chain's blocks as the edit screen's strip (tag and
+ * category bar) and then buttons for the scenes, the functions and, on a preset's table, Modulador (an ADSR's
+ * trigger), then MIDI out (a pedal: blocks and MIDI; a modulator: blocks); below it the destination under the
+ * cursor by name, then what of it as a grid of buttons like the top bar's (a block: on / off, or for a pedal on
+ * when it moves / with the group, then its parameters; the scenes; the functions; MOD 1-4 with their type; a
+ * control or program change): the cursor framed in white, what the link does now in amber. Picking one sets the
+ * link at once, so it is heard; the row of cells at the bottom follows the knobs (a parameter: OFF / ON or heel /
+ * toe; MIDI out: number, channel, when / curve, then the CC's OFF / ON values by touch) and K3 is when (a
+ * footswitch: pressed, held, while down) or the curve (a pedal's or a MIDI CC's parameter or CC out).
  *
  * The functions start with NENHUMA (REMOVER): taking it removes the link, like MENU held. On the global table a
  * removal takes the link out of every mode it is in (a footswitch pair's looper off the pair everywhere).
@@ -14,8 +16,8 @@
  * Controls: MENU turns = the cursor through every choice, MENU press = take it, MENU hold = remove the link;
  * knobs: a parameter's values / when or curve, MIDI out's number / channel / when or curve, else destination /
  * choice / when; EXIT or ‹ = back (a new link left without a choice is dropped).
- * Touch: tap a destination, a choice (= take it) or a when / curve; drag a column up / down = scroll; drag a value
- * sideways = turn it.
+ * Touch: tap a destination or a choice (= take it); drag the choices up / down = scroll; tap the when / curve cell =
+ * the next one; drag a value sideways = turn it.
  */
 #include "model/control.h"
 #include "model/param_format.h"
@@ -28,26 +30,34 @@
 #include "ui/widgets/top_bar.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define AREA_Y     (UI_TOPBAR_H + 4)
+#define STRIP_Y    UI_TOPBAR_H              /* the chain strip, as on the edit screen */
+#define STRIP_H    36
+#define STRIP_GAP  3
+#define BAR_H      5
+#define COL_MAX_W  64
+#define SEP_GAP    5
+#define TILES      4                        /* scenes, functions, modulator, MIDI */
+#define TILE_W     28                       /* an icon; MIDI's, its name: MIDI_W */
+#define MIDI_W     36
+#define TILE_H     28
+#define HEAD_Y     (STRIP_Y + STRIP_H)      /* the destination's name */
+#define HEAD_H     30
 #define FOOT_H     52
 #define FOOT_Y     (UI_H - FOOT_H)
-#define AREA_H     (FOOT_Y - 4 - AREA_Y)
-#define PITCH      33
-#define ROWS       6                        /* objects per column (one more than fit) */
-#define VIS        ((AREA_H - 6) / PITCH)
-#define DEST_X     4
-#define DEST_W     166
-#define ITEM_X     (DEST_X + DEST_W + 4)
-#define WHEN_W     108
-#define WHEN_X     (UI_W - 4 - WHEN_W)
-#define ITEM_W     (WHEN_X - 4 - ITEM_X)
-#define ITEM_W_ALL (UI_W - 4 - ITEM_X)      /* without the when column */
+#define GRID_Y     (HEAD_Y + HEAD_H)        /* its choices */
+#define GRID_H     (FOOT_Y - 4 - GRID_Y)
+#define GRID_COLS  3
+#define GRID_ROWS  3
+#define GRID_N     (GRID_COLS * GRID_ROWS)
+#define BTN_GAP    4
+#define BTN_H      ((GRID_H - (GRID_ROWS - 1) * BTN_GAP) / GRID_ROWS)
+#define TRACK_W    3
+#define GRID_W     (UI_W - 2 * UI_PAD - TRACK_W - 6)
+#define BTN_W      ((GRID_W - (GRID_COLS - 1) * BTN_GAP) / GRID_COLS)
 #define MAX_ITEMS  48
 #define DRAG_RANGE 200                      /* px for a value's whole range */
-#define C_FRAME    0x2A2926
-#define C_ITEM     0xC9C6BF
+#define C_FRAME    0x2A2926                 /* the top bar's buttons */
 #define C_ACTIVE   0x161514
-#define C_ACCENT_DIM 0x2E2414                /* scenes and functions picked */
 
 enum { D_BLOCK, D_SCENE, D_FN, D_MOD, D_MIDI };
 enum { M_NUMBER, M_CHANNEL, M_WHEN, M_OFF, M_ON, M_CELLS };    /* a MIDI out link's cells */
@@ -62,13 +72,12 @@ struct item {
     int8_t k;                               /* a parameter (rig_param order) */
 };
 
-struct column {
-    lv_obj_t *box, *rows[ROWS], *bar[ROWS], *icon[ROWS], *name[ROWS];
-    int top;
-};
-
 static struct {
-    struct column dest, item, when;
+    lv_obj_t *cols[PRESET_SLOTS], *col_text[PRESET_SLOTS], *col_bar[PRESET_SLOTS], *sep;
+    lv_obj_t *tiles[TILES], *tile_icon[TILES], *tile_text[TILES];
+    lv_obj_t *head_tag, *head_icon, *head_name, *head_lane;
+    lv_obj_t *grid, *btn[GRID_N], *btn_text[GRID_N], *track, *thumb;
+    int top;                                /* the first row of choices shown */
     struct param_cell cells[3];
     struct param_cell mcells[M_CELLS];
     lv_obj_t *hint;
@@ -76,7 +85,7 @@ static struct {
     int ndests, cur_dest;
     struct item items[MAX_ITEMS];
     int nitems, cur_item;
-    int follow;                             /* the cursor moved: the next refresh scrolls both columns to it (a
+    int follow;                             /* the cursor moved: the next refresh scrolls the choices to it (a
                                                drag only scrolls: the cursor may leave the view) */
     int chosen;                             /* something was picked since the screen opened */
     float drag_from;
@@ -266,7 +275,7 @@ static void set_dest(struct ui_ctx *ui, int i)
     build_items(ui);
     int a = applied_item(ui);
     s.cur_item = a >= 0 ? a : 0;
-    s.item.top = 0;
+    s.top = 0;
     s.follow = 1;
     ui->rev++;
 }
@@ -361,7 +370,7 @@ static void step_cursor(struct ui_ctx *ui, int d)
             s.cur_dest = next;
             build_items(ui);
             s.cur_item = dir > 0 ? 0 : s.nitems - 1;
-            s.item.top = s.cur_item;
+            s.top = s.cur_item / GRID_COLS;
         }
         d -= dir;
     }
@@ -457,57 +466,70 @@ static void tick(struct ui_ctx *ui)
     }
 }
 
+
 /* ---------------------------------------------------------------- touch */
 
-static int column_touch(const struct gesture *g, int *top, int total)
+static int block_count(void)
+{
+    int n = 0;
+    while (n < s.ndests && s.dests[n].kind == D_BLOCK)
+        n++;
+    return n;
+}
+
+/* a block of the strip (tag = its place), or one of the other destinations (PRESET_SLOTS + n) */
+static void on_col(struct ui_ctx *ui, const struct gesture *g)
+{
+    int i = g->tag < PRESET_SLOTS ? g->tag : block_count() + g->tag - PRESET_SLOTS;
+    if (g->kind == GESTURE_TAP && i < s.ndests)
+        set_dest(ui, i);
+}
+
+/* the choices: tap = take it, drag up / down = scroll a row every BTN_H */
+static void on_grid(struct ui_ctx *ui, const struct gesture *g)
 {
     static int base;
+    int rows = (s.nitems + GRID_COLS - 1) / GRID_COLS;
     if (g->kind == GESTURE_DRAG && g->vertical) {
         if (g->first)
-            base = *top;
-        int t = base - g->dy / PITCH;
-        t = t > total - VIS ? total - VIS : t;
-        *top = t < 0 ? 0 : t;
-        return -2;
+            base = s.top;
+        int t = base - g->dy / (BTN_H + BTN_GAP);
+        t = t > rows - GRID_ROWS ? rows - GRID_ROWS : t;
+        s.top = t < 0 ? 0 : t;
+        ui->rev++;
+        return;
     }
     if (g->kind != GESTURE_TAP)
-        return -1;
-    int i = *top + (g->y - AREA_Y - 3) / PITCH;
-    return i >= 0 && i < total ? i : -1;
-}
-
-static void on_dests(struct ui_ctx *ui, const struct gesture *g)
-{
-    int i = column_touch(g, &s.dest.top, s.ndests);
-    if (i >= 0)
-        set_dest(ui, i);
-    else if (i == -2)
-        ui->rev++;
-}
-
-static void on_items(struct ui_ctx *ui, const struct gesture *g)
-{
-    int i = column_touch(g, &s.item.top, s.nitems);
-    if (i >= 0) {
+        return;
+    int c = (g->x - UI_PAD) / (BTN_W + BTN_GAP), r = (g->y - GRID_Y) / (BTN_H + BTN_GAP);
+    if (c < 0 || c >= GRID_COLS || r < 0 || r >= GRID_ROWS)
+        return;
+    int i = (s.top + r) * GRID_COLS + c;
+    if (i < s.nitems) {
         s.cur_item = i;
         take(ui);
-    } else if (i == -2) {
-        ui->rev++;
     }
 }
 
-static void on_whens(struct ui_ctx *ui, const struct gesture *g)
-{
-    int top = 0, i = column_touch(g, &top, when_count(ui));
-    if (i >= 0)
-        set_when(ui, i);
-}
-
+/* a parameter's OFF / ON dragged sideways: its range over DRAG_RANGE px; when / curve (cell 2): tap = the next
+   one, drag = a step every 40 px */
 static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 {
+    static int from;
     struct rig_param p;
     struct control *l = link(ui);
-    if (g->tag > 1 || g->kind != GESTURE_DRAG || g->vertical || control_param_index(ui->rig, l, &p) < 0)
+    if (g->tag == 2) {
+        if (g->kind == GESTURE_TAP) {
+            set_when(ui, when_value(ui) + 1);
+        } else if (g->kind == GESTURE_DRAG && !g->vertical) {
+            if (g->first)
+                from = when_value(ui);
+            if (when_value(ui) != from + g->dx / 40)
+                set_when(ui, from + g->dx / 40);
+        }
+        return;
+    }
+    if (g->kind != GESTURE_DRAG || g->vertical || control_param_index(ui->rig, l, &p) < 0)
         return;
     if (g->first)
         s.drag_from = g->tag ? l->on : l->off;
@@ -535,43 +557,69 @@ static void on_mcell(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- drawing */
 
-static lv_obj_t *frame(lv_obj_t *root, int x, int w)
+/* a button like the top bar's and its popups': 1 px frame; the cursor and what is picked get 2 px (see style) */
+static lv_obj_t *button(lv_obj_t *parent, int x, int y, int w, int h)
 {
-    lv_obj_t *o = theme_box(root, x, AREA_Y, w, AREA_H, C_BG);
+    lv_obj_t *o = theme_box(parent, x, y, w, h, C_BG);
     lv_obj_set_style_radius(o, 4, 0);
     lv_obj_set_style_border_width(o, 1, 0);
     lv_obj_set_style_border_color(o, rgb(C_FRAME), 0);
-    lv_obj_set_style_clip_corner(o, 1, 0);
     return o;
 }
 
-static void column_create(struct column *c, lv_obj_t *root, int x, int w, int icons, gesture_handler fn)
+/* cursor = white frame, picked = amber frame on the active fill, else the plain frame */
+static void style(lv_obj_t *o, int cursor, int picked)
 {
-    c->box = frame(root, x, w);
-    gesture_bind(c->box, fn, 0);
-    for (int i = 0; i < ROWS; i++) {
-        lv_obj_t *r = theme_box(c->box, 3, 3 + i * PITCH, w - 8, PITCH - 3, C_BG);
-        lv_obj_set_style_radius(r, 3, 0);
-        lv_obj_set_style_border_width(r, 2, 0);
-        c->rows[i] = r;
-        c->bar[i] = theme_box(r, 0, 4, 3, PITCH - 11, C_BG);
-        c->icon[i] = icons ? theme_icon(r, 0, C_LABEL) : 0;
-        if (c->icon[i])
-            lv_obj_align(c->icon[i], LV_ALIGN_LEFT_MID, 9, 0);
-        c->name[i] = theme_label(r, &font_value_20, C_ITEM, 0);
-        lv_obj_set_width(c->name[i], w - 8 - (icons ? 40 : 14));
-        lv_obj_set_height(c->name[i], lv_font_get_line_height(&font_value_20));
-        lv_label_set_long_mode(c->name[i], LV_LABEL_LONG_DOT);
-        lv_obj_align(c->name[i], LV_ALIGN_LEFT_MID, icons ? 36 : 9, 0);
-    }
+    theme_set_border(o, cursor ? C_TEXT : picked ? C_ACCENT : C_FRAME);
+    lv_obj_set_style_border_width(o, cursor || picked ? 2 : 1, 0);
+    theme_set_bg(o, picked ? C_ACTIVE : C_BG);
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    column_create(&s.dest, root, DEST_X, DEST_W, 1, on_dests);
-    column_create(&s.item, root, ITEM_X, ITEM_W, 0, on_items);
-    column_create(&s.when, root, WHEN_X, WHEN_W, 0, on_whens);
+    for (int i = 0; i < PRESET_SLOTS; i++) {       /* the chain, as on the edit screen */
+        s.cols[i] = theme_box(root, 0, STRIP_Y, 10, STRIP_H, C_BG);
+        lv_obj_set_style_bg_opa(s.cols[i], LV_OPA_TRANSP, 0);
+        s.col_text[i] = theme_label(s.cols[i], &font_tag_12, C_OFF, 1);
+        lv_obj_align(s.col_text[i], LV_ALIGN_TOP_MID, 0, 4);
+        s.col_bar[i] = theme_box(s.cols[i], 0, STRIP_H - 9 - BAR_H, 10, BAR_H, C_BORDER_OFF);
+        lv_obj_set_style_outline_color(s.col_bar[i], rgb(C_TEXT), 0);
+        lv_obj_set_style_outline_pad(s.col_bar[i], 1, 0);
+        gesture_bind(s.cols[i], on_col, i);
+    }
+    s.sep = theme_box(root, 0, STRIP_Y + 6, 1, TILE_H - 8, C_BORDER_OFF);
+    for (int i = 0; i < TILES; i++) {               /* scenes, functions, modulator, MIDI */
+        s.tiles[i] = button(root, 0, STRIP_Y + 2, TILE_W, TILE_H);
+        s.tile_icon[i] = theme_icon(s.tiles[i], 0, C_LABEL);
+        lv_obj_center(s.tile_icon[i]);
+        s.tile_text[i] = theme_label(s.tiles[i], &font_tag_12, C_LABEL, 1);
+        lv_label_set_text(s.tile_text[i], "MIDI");
+        lv_obj_center(s.tile_text[i]);
+        gesture_bind(s.tiles[i], on_col, PRESET_SLOTS + i);
+    }
+
+    theme_box(root, 0, HEAD_Y, UI_W, 1, C_LINE);
+    s.head_tag = theme_label(root, &font_tag_12, C_LABEL, 1);
+    s.head_icon = theme_icon(root, 0, C_TEXT);
+    s.head_name = theme_label(root, &font_value_20, C_TEXT, 0);
+    lv_label_set_long_mode(s.head_name, LV_LABEL_LONG_DOT);
+    s.head_lane = theme_label(root, &font_tag_12, C_LABEL, 1);
+    lv_obj_align(s.head_lane, LV_ALIGN_TOP_RIGHT, -UI_PAD, HEAD_Y + (HEAD_H - 14) / 2);
+
+    s.grid = theme_box(root, UI_PAD, GRID_Y, GRID_W, GRID_H, C_BG);
+    gesture_bind(s.grid, on_grid, 0);
+    for (int i = 0; i < GRID_N; i++) {
+        int c = i % GRID_COLS, r = i / GRID_COLS;
+        s.btn[i] = button(s.grid, c * (BTN_W + BTN_GAP), r * (BTN_H + BTN_GAP), BTN_W, BTN_H);
+        s.btn_text[i] = theme_label(s.btn[i], &font_body_14, C_LABEL, 0);
+        lv_obj_set_width(s.btn_text[i], BTN_W - 14);
+        lv_label_set_long_mode(s.btn_text[i], LV_LABEL_LONG_DOT);
+        lv_obj_align(s.btn_text[i], LV_ALIGN_LEFT_MID, 7, 0);
+    }
+    s.track = theme_box(root, UI_W - UI_PAD - TRACK_W, GRID_Y, TRACK_W, GRID_H, C_TRACK);
+    s.thumb = theme_box(s.track, 0, 0, TRACK_W, 10, C_DIM);
+
     theme_box(root, 0, FOOT_Y, UI_W, 1, C_LINE);
     for (int i = 0; i < 3; i++) {
         param_cell_create(&s.cells[i], root, i * UI_W / 3, FOOT_Y + 1, UI_W / 3, FOOT_H - 1, &font_value_20, i > 0);
@@ -584,8 +632,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind(s.mcells[i].box, on_mcell, i);
     }
     s.hint = theme_label(root, &font_body_14, C_LABEL, 0);
-    lv_obj_set_width(s.hint, UI_W - 2 * UI_PAD);
-    lv_label_set_long_mode(s.hint, LV_LABEL_LONG_DOT);
+    lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);                 /* two lines at most */
     lv_obj_set_pos(s.hint, UI_PAD, FOOT_Y + (FOOT_H - 18) / 2);
 }
 
@@ -598,28 +645,8 @@ static void enter(struct ui_ctx *ui)
     build_items(ui);
     a = applied_item(ui);
     s.cur_item = a >= 0 ? a : 0;
-    s.dest.top = s.cur_dest - 2;
-    s.item.top = s.cur_item - 2;
+    s.top = s.cur_item / GRID_COLS - 1;
     s.follow = 1;
-}
-
-/* the cursor in view when it moved (s.follow), else just the first row inside the list */
-static void keep_visible(int *top, int cur, int total)
-{
-    if (s.follow && cur < *top)
-        *top = cur;
-    if (s.follow && cur > *top + VIS - 1)
-        *top = cur - VIS + 1;
-    if (*top > total - VIS)
-        *top = total - VIS;
-    if (*top < 0)
-        *top = 0;
-}
-
-static uint32_t dest_colour(struct ui_ctx *ui, int i)
-{
-    const struct dest *d = &s.dests[i];
-    return d->kind == D_BLOCK ? theme_menu_color(ui->rig->preset.slot[d->slot].menu) : C_ACCENT;
 }
 
 static void item_text(struct ui_ctx *ui, const struct item *it, char *out, unsigned size)
@@ -636,7 +663,7 @@ static void item_text(struct ui_ctx *ui, const struct item *it, char *out, unsig
     } else if (it->action == CA_SCENE) {
         if (it->arg < SCENE_COUNT) {
             rig_scene_name(ui->rig, it->arg, name);
-            lv_snprintf(out, size, "%s", name);
+            lv_snprintf(out, size, "%d \xC2\xB7 %s", it->arg + 1, name);
         } else {
             lv_snprintf(out, size, "%s", T(it->arg == SCENE_NEXT ? MSG_SHARED_SCENE_NEXT : MSG_SHARED_SCENE_PREV));
         }
@@ -654,104 +681,157 @@ static void item_text(struct ui_ctx *ui, const struct item *it, char *out, unsig
     }
 }
 
-static void row_show(struct column *c, int i, int show)
-{
-    if (show)
-        lv_obj_clear_flag(c->rows[i], LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(c->rows[i], LV_OBJ_FLAG_HIDDEN);
-}
-
-/* a row: filled = picked (or the destination under the cursor), border = the cursor */
-static void row_style(struct column *c, int i, int filled, int cursor, uint32_t col, uint32_t fill)
-{
-    lv_obj_set_style_bg_opa(c->rows[i], filled ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-    theme_set_bg(c->rows[i], fill);
-    lv_obj_set_style_border_opa(c->rows[i], cursor ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-    theme_set_border(c->rows[i], filled ? col : C_OFF);
-    lv_obj_set_style_bg_opa(c->bar[i], filled ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-    theme_set_bg(c->bar[i], col);
-    theme_set_color(c->name[i], filled ? col : C_ITEM);
-}
-
-static void refresh_columns(struct ui_ctx *ui)
-{
-    keep_visible(&s.dest.top, s.cur_dest, s.ndests);
-    int applied = applied_dest(ui);
-    for (int i = 0; i < ROWS; i++) {
-        int k = s.dest.top + i;
-        row_show(&s.dest, i, k < s.ndests);
-        if (k >= s.ndests)
-            continue;
-        const struct dest *d = &s.dests[k];
-        uint32_t col = dest_colour(ui, k);
-        char name[24];
-        if (d->kind == D_BLOCK) {
-            int menu = ui->rig->preset.slot[d->slot].menu;
-            ui_slot_name(ui, d->slot, name, sizeof name);
-            theme_set_icon(s.dest.icon[i], ui_menu_icon(menu, 20), k == s.cur_dest ? col : C_LABEL);
-            row_style(&s.dest, i, k == s.cur_dest, 0, col, theme_menu_dim(menu));
-        } else {
-            lv_snprintf(name, sizeof name, "%s", d->kind == D_SCENE ? T(MSG_TARGET_DEST_SCENES) : d->kind == D_FN ?
-                        T(MSG_TARGET_DEST_FUNCTIONS) : d->kind == D_MOD ? T(MSG_TARGET_DEST_MOD) : "MIDI");
-            theme_set_icon(s.dest.icon[i], d->kind == D_SCENE ? &icon_tab_scene : d->kind == D_FN ?
-                           &icon_tab_stomp : d->kind == D_MOD ? &icon_resample : &icon_next_16,
-                           k == s.cur_dest ? col : C_LABEL);
-            row_style(&s.dest, i, k == s.cur_dest, 0, col, C_ACCENT_DIM);
-        }
-        theme_set_text(s.dest.name[i], name);
-        if (k == applied && k != s.cur_dest)                /* where the link goes now */
-            theme_set_color(s.dest.name[i], C_TEXT);
-    }
-
-    uint32_t col = s.ndests ? dest_colour(ui, s.cur_dest) : C_ACCENT;
-    uint32_t dim = s.ndests && s.dests[s.cur_dest].kind == D_BLOCK ?
-                   theme_menu_dim(ui->rig->preset.slot[s.dests[s.cur_dest].slot].menu) : C_ACCENT_DIM;
-    lv_obj_set_style_border_color(s.item.box, rgb(col), 0);
-    keep_visible(&s.item.top, s.cur_item, s.nitems);
-    s.follow = 0;
-    for (int i = 0; i < ROWS; i++) {
-        int k = s.item.top + i;
-        row_show(&s.item, i, k < s.nitems);
-        if (k >= s.nitems)
-            continue;
-        char text[32];
-        item_text(ui, &s.items[k], text, sizeof text);
-        theme_set_text(s.item.name[i], text);
-        int on = is_applied(ui, &s.items[k]);
-        row_style(&s.item, i, on, k == s.cur_item, col, dim);
-        if (on)
-            theme_set_color(s.item.name[i], C_TEXT);
-    }
-
-    int nw = when_count(ui), wv = when_value(ui);
-    int item_w = nw ? ITEM_W : ITEM_W_ALL;
-    lv_obj_set_width(s.item.box, item_w);
-    for (int i = 0; i < ROWS; i++) {
-        lv_obj_set_width(s.item.rows[i], item_w - 8);
-        lv_obj_set_width(s.item.name[i], item_w - 8 - 14);
-    }
-    if (nw)
-        lv_obj_clear_flag(s.when.box, LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(s.when.box, LV_OBJ_FLAG_HIDDEN);
-    for (int i = 0; i < ROWS; i++) {
-        row_show(&s.when, i, i < nw);
-        if (i >= nw)
-            continue;
-        theme_set_text(s.when.name[i], when_name(ui, i));
-        row_style(&s.when, i, i == wv, 0, C_ACCENT, C_ACTIVE);
-        if (i == wv)
-            theme_set_color(s.when.name[i], C_TEXT);
-    }
-}
-
 static void show(lv_obj_t *o, int on)
 {
     if (on)
         lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
     else
         lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+static const lv_image_dsc_t *dest_icon(int kind)
+{
+    return kind == D_SCENE ? &icon_tab_scene : kind == D_FN ? &icon_tab_stomp : kind == D_MOD ? &icon_resample :
+           &icon_next_16;
+}
+
+static int tile_w(int kind)
+{
+    return kind == D_MIDI ? MIDI_W : TILE_W;
+}
+
+static const char *dest_name(int kind)
+{
+    return kind == D_SCENE ? T(MSG_TARGET_DEST_SCENES) : kind == D_FN ? T(MSG_TARGET_DEST_FUNCTIONS) :
+           kind == D_MOD ? T(MSG_TARGET_DEST_MOD) : "MIDI";
+}
+
+/* the destinations: the chain's blocks (tag + category bar, as on the edit screen; the cursor's bar framed in
+   white, the block the link goes to now named in amber), then the other destinations as buttons */
+static void refresh_strip(struct ui_ctx *ui)
+{
+    const struct preset *p = &ui->rig->preset;
+    int nb = block_count(), nt = s.ndests - nb;
+    int applied = ui->target_new && !s.chosen ? -1 : applied_dest(ui);     /* a new link goes nowhere yet */
+    int tiles_w = 0;
+    for (int i = nb; i < s.ndests; i++)
+        tiles_w += tile_w(s.dests[i].kind) + (i > nb ? STRIP_GAP : 0);
+    int strip_w = UI_W - 2 * UI_PAD - (nt && nb ? tiles_w + 2 * SEP_GAP + 1 : tiles_w);
+    int w = nb ? (strip_w - (nb - 1) * STRIP_GAP) / nb : 0;
+    if (w > COL_MAX_W)
+        w = COL_MAX_W;
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        show(s.cols[i], i < nb);
+        if (i >= nb)
+            continue;
+        int sl = s.dests[i].slot, cur = i == s.cur_dest, on = p->slot[sl].on;
+        lv_obj_set_pos(s.cols[i], UI_PAD + i * (w + STRIP_GAP), STRIP_Y);
+        lv_obj_set_width(s.cols[i], w);
+        lv_obj_set_width(s.col_bar[i], w);
+        theme_set_text(s.col_text[i], ui_slot_tag(ui, sl));
+        lv_obj_set_style_text_letter_space(s.col_text[i], w < 26 ? 0 : 1, 0);
+        theme_set_color(s.col_text[i], cur ? C_TEXT : i == applied ? C_ACCENT : on ? C_LABEL : C_DIM);
+        lv_obj_align(s.col_text[i], LV_ALIGN_TOP_MID, 0, 4);
+        theme_set_bg(s.col_bar[i], on ? theme_menu_color(p->slot[sl].menu) : C_BORDER_OFF);
+        lv_obj_set_style_outline_width(s.col_bar[i], cur ? 2 : 0, 0);
+    }
+    int x = UI_PAD + (nb ? nb * (w + STRIP_GAP) - STRIP_GAP : 0);
+    show(s.sep, nb && nt);
+    if (nb && nt) {
+        lv_obj_set_x(s.sep, x + SEP_GAP);
+        x += 2 * SEP_GAP + 1;
+    }
+    for (int i = 0; i < TILES; i++) {
+        int k = nb + i;
+        show(s.tiles[i], i < nt);
+        if (i >= nt)
+            continue;
+        int kind = s.dests[k].kind, midi = kind == D_MIDI;
+        uint32_t c = k == s.cur_dest || k == applied ? C_TEXT : C_LABEL;
+        lv_obj_set_x(s.tiles[i], x);
+        lv_obj_set_width(s.tiles[i], tile_w(kind));
+        x += tile_w(kind) + STRIP_GAP;
+        style(s.tiles[i], k == s.cur_dest, k == applied);
+        show(s.tile_icon[i], !midi);
+        show(s.tile_text[i], midi);
+        if (midi)
+            theme_set_color(s.tile_text[i], c);
+        else
+            theme_set_icon(s.tile_icon[i], dest_icon(kind), c);
+    }
+}
+
+/* the destination under the cursor, named: a block's tag, name and place in the chain, else its icon and name */
+static void refresh_head(struct ui_ctx *ui)
+{
+    if (!s.ndests)
+        return;
+    const struct dest *d = &s.dests[s.cur_dest];
+    const struct preset *p = &ui->rig->preset;
+    int y = HEAD_Y + 1 + (HEAD_H - 1) / 2;
+    char name[32], lane[32] = "";
+    int x = UI_PAD;
+    if (d->kind == D_BLOCK) {
+        show(s.head_icon, 0);
+        show(s.head_tag, 1);
+        theme_set_text(s.head_tag, ui_slot_tag(ui, d->slot));
+        theme_set_color(s.head_tag, theme_menu_color(p->slot[d->slot].menu));
+        lv_obj_set_pos(s.head_tag, x, y - 7);
+        lv_obj_update_layout(s.head_tag);
+        x += lv_obj_get_width(s.head_tag) + 8;
+        ui_slot_name(ui, d->slot, name, sizeof name);
+        for (int pos = 0; pos < p->count; pos++)
+            if (p->order[pos] == d->slot)
+                ui_lane_name(ui, pos, lane, sizeof lane);
+    } else {
+        show(s.head_tag, 0);
+        show(s.head_icon, d->kind != D_MIDI);
+        if (d->kind != D_MIDI) {
+            theme_set_icon(s.head_icon, dest_icon(d->kind), C_TEXT);
+            lv_obj_update_layout(s.head_icon);
+            lv_obj_set_pos(s.head_icon, x, y - lv_obj_get_height(s.head_icon) / 2 + 1);
+            x += 24;
+        }
+        lv_snprintf(name, sizeof name, "%s", dest_name(d->kind));
+    }
+    theme_set_text(s.head_lane, lane);
+    lv_obj_update_layout(s.head_lane);
+    theme_set_text(s.head_name, name);
+    lv_obj_set_pos(s.head_name, x, y - 12);
+    lv_obj_set_width(s.head_name, UI_W - UI_PAD - x - (lane[0] ? lv_obj_get_width(s.head_lane) + 12 : 0));
+}
+
+/* the choices of that destination: the cursor framed in white, what the link does now in amber */
+static void refresh_grid(struct ui_ctx *ui)
+{
+    int rows = (s.nitems + GRID_COLS - 1) / GRID_COLS, row = s.cur_item / GRID_COLS;
+    if (s.follow && row < s.top)
+        s.top = row;
+    if (s.follow && row > s.top + GRID_ROWS - 1)
+        s.top = row - GRID_ROWS + 1;
+    if (s.top > rows - GRID_ROWS)
+        s.top = rows - GRID_ROWS;
+    if (s.top < 0)
+        s.top = 0;
+    s.follow = 0;
+    for (int i = 0; i < GRID_N; i++) {
+        int k = s.top * GRID_COLS + i;
+        show(s.btn[i], k < s.nitems);
+        if (k >= s.nitems)
+            continue;
+        char text[32];
+        item_text(ui, &s.items[k], text, sizeof text);
+        theme_set_text(s.btn_text[i], text);
+        int on = !(ui->target_new && !s.chosen) && is_applied(ui, &s.items[k]), cur = k == s.cur_item;
+        style(s.btn[i], cur, on);
+        theme_set_color(s.btn_text[i], cur || on ? C_TEXT : C_LABEL);
+    }
+    show(s.track, rows > GRID_ROWS);
+    if (rows > GRID_ROWS) {
+        int h = GRID_H * GRID_ROWS / rows;
+        lv_obj_set_height(s.thumb, h);
+        lv_obj_set_y(s.thumb, (GRID_H - h) * s.top / (rows - GRID_ROWS));
+    }
 }
 
 /* the heel / toe labels: a pedal's, a modulator's (0 / 100 %), a MIDI CC's (its value 0 / 127), else OFF / ON */
@@ -788,41 +868,45 @@ static void refresh_midi(struct ui_ctx *ui)
                    C_LABEL, C_TEXT, C_ACCENT);
 }
 
+/* below: a parameter's OFF / ON (K1 / K2), MIDI out's cells, else a hint; when / curve in the K3 cell */
 static void refresh_foot(struct ui_ctx *ui)
 {
     const struct control *l = link(ui);
     struct rig_param p;
-    int param = control_param_index(ui->rig, l, &p) >= 0, midi = midi_out(ui);
-    for (int i = 0; i < 3; i++)
-        show(s.cells[i].box, param);
+    int param = control_param_index(ui->rig, l, &p) >= 0, midi = midi_out(ui), nw = when_count(ui);
     for (int i = 0; i < M_CELLS && !midi; i++)
         show(s.mcells[i].box, 0);
     if (midi) {
-        lv_obj_add_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+        for (int i = 0; i < 3; i++)
+            show(s.cells[i].box, 0);
+        show(s.hint, 0);
         refresh_midi(ui);
         return;
     }
+    show(s.cells[0].box, param);
+    show(s.cells[1].box, param);
+    show(s.cells[2].box, nw > 0);
+    uint32_t col = param ? theme_menu_color(ui->rig->preset.slot[l->slot].menu) : C_ACCENT;
+    if (nw)
+        param_cell_set(&s.cells[2], T(sweeps(ui) ? MSG_TARGET_CURVE : MSG_TARGET_WHEN), "",
+                       when_name(ui, when_value(ui)), -1,
+                       C_LABEL, C_TEXT, col);
     if (!param) {
-        char text[64];
-        lv_snprintf(text, sizeof text, "%s", T(ui->target_new && !s.chosen ? MSG_TARGET_HINT_NEW : when_count(ui) ?
-                                               MSG_TARGET_HINT_WHEN : MSG_TARGET_HINT_REMOVE));
-        theme_set_text(s.hint, text);
-        lv_obj_clear_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_width(s.hint, (nw ? 2 * UI_W / 3 : UI_W) - 2 * UI_PAD);
+        theme_set_text(s.hint, T(ui->target_new && !s.chosen ? MSG_TARGET_HINT_NEW : nw ? MSG_TARGET_HINT_WHEN :
+                                 MSG_TARGET_HINT_REMOVE));
+        show(s.hint, 1);
+        lv_obj_update_layout(s.hint);
+        lv_obj_set_y(s.hint, FOOT_Y + 1 + (FOOT_H - 1 - lv_obj_get_height(s.hint)) / 2);
         return;
     }
-    lv_obj_add_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
-    uint32_t col = theme_menu_color(ui->rig->preset.slot[l->slot].menu);
+    show(s.hint, 0);
     float span = p.def.max > p.def.min ? p.def.max - p.def.min : 1.0f;
     char lo[16], hi[16];
     param_format(&p.def, l->off, 0, lo, sizeof lo);
     param_format(&p.def, l->on, 0, hi, sizeof hi);
     param_cell_set(&s.cells[0], end_label(ui, 0), "", lo, (l->off - p.def.min) / span, C_LABEL, C_TEXT, col);
     param_cell_set(&s.cells[1], end_label(ui, 1), "", hi, (l->on - p.def.min) / span, C_LABEL, C_TEXT, col);
-    if (when_count(ui))
-        param_cell_set(&s.cells[2], T(sweeps(ui) ? MSG_TARGET_CURVE : MSG_TARGET_WHEN), "",
-                       when_name(ui, when_value(ui)), -1, C_LABEL, C_TEXT, col);
-    else
-        param_cell_set(&s.cells[2], "", "", "", -1, C_LABEL, C_TEXT, col);
 }
 
 static void refresh(struct ui_ctx *ui)
@@ -845,7 +929,9 @@ static void refresh(struct ui_ctx *ui)
     build_items(ui);
     if (s.cur_item >= s.nitems)
         s.cur_item = s.nitems ? s.nitems - 1 : 0;
-    refresh_columns(ui);
+    refresh_strip(ui);
+    refresh_head(ui);
+    refresh_grid(ui);
     refresh_foot(ui);
 }
 
