@@ -34,6 +34,7 @@ WORK = os.path.join(ROOT, 'work', 'fwports')
 NAME = 'fwports'
 
 MAC = sys.platform == 'darwin'
+LINUX = sys.platform.startswith('linux')
 
 README = """fwports {version} (experimental)
 
@@ -68,6 +69,24 @@ Source and documentation: https://github.com/zxmarcos/waveod (docs/fwports.md)
 MIT licence; the parts from others keep their own terms (THIRD_PARTY.md in the repository; Unicorn is GPL-2.0).
 """
 
+README_LINUX = """fwports {version} (experimental) for Linux
+
+Turns the effects of a GP-200 (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file
+of your own into effect modules for waveod, the open firmware for the Sonicake
+Matribox II Pro (QME-200). Each module is checked bit for bit against its original.
+Install the modules with waveod Studio's Effects tab (Install modules...).
+
+Run ./fwports (or the launcher in this folder). No Python needed. It uses GTK 3 and
+WebKit2GTK: on Debian/Ubuntu install libgtk-3-0 and libwebkit2gtk-4.1-0; on Fedora
+install gtk3 and webkit2gtk4.1.
+
+Nothing of those firmwares comes with fwports: it reads your own copy of the update
+file, on your computer.
+
+Source and documentation: https://github.com/zxmarcos/waveod (docs/fwports.md)
+MIT licence; the parts from others keep their own terms (THIRD_PARTY.md in the repository; Unicorn is GPL-2.0).
+"""
+
 
 def run(cmd, **kw):
     print('>', ' '.join(cmd), flush=True)
@@ -77,6 +96,21 @@ def run(cmd, **kw):
 def version():
     with open(os.path.join(ROOT, 'VERSION')) as f:
         return f.read().strip()
+
+
+def unicorn_lib():
+    """Linux's libunicorn.so.2 is versioned, so PyInstaller's *.so collection misses it."""
+    try:
+        import unicorn
+    except ImportError:
+        return None
+    lib = os.path.join(os.path.dirname(unicorn.__file__), 'lib')
+    if not os.path.isdir(lib):
+        return None
+    for name in sorted(os.listdir(lib)):
+        if name.startswith('libunicorn.so'):
+            return os.path.join(lib, name)
+    return None
 
 
 def link_modules():
@@ -125,8 +159,8 @@ def main():
     ap.add_argument('out', help='the zip to write')
     ap.add_argument('--keep-ui', action='store_true', help='use the page built already')
     a = ap.parse_args()
-    if os.name != 'nt' and not MAC:
-        sys.exit('o app é para Windows ou macOS')
+    if os.name != 'nt' and not MAC and not LINUX:
+        sys.exit('o app é para Windows, macOS ou Linux')
     v = version()
 
     if not a.keep_ui:
@@ -139,8 +173,13 @@ def main():
     sep = os.pathsep
     dist = os.path.join(WORK, 'dist')
     mac = ['--osx-bundle-identifier', 'waveod.fwports'] if MAC else []
+    icon = [] if LINUX else ['--icon', ICON]
+    linux_hidden = (['--hidden-import=gi', '--hidden-import=gi.repository.Gtk',
+                     '--hidden-import=gi.repository.WebKit2'] if LINUX else [])
+    uc_lib = unicorn_lib() if LINUX else None
+    extra_bin = ['--add-binary', '%s%sunicorn/lib' % (uc_lib, sep)] if uc_lib else []
     run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--name', NAME, *mac,
-         '--icon', ICON,
+         *icon, *linux_hidden, *extra_bin,
          '--paths', FWPORTS,
          '--collect-submodules', 'fwports',
          '--add-data', '%s%sfwports/web' % (os.path.join(PKG, 'web'), sep),
@@ -164,10 +203,13 @@ def main():
         run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', stage, out])
         print('%s: fwports v%s for macOS, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
         return
-    app = os.path.join(dist, NAME)              # fwports/{fwports.exe, _internal, LEIA-ME.txt}
-    no_cfg(os.path.join(app, NAME + '.exe'))
-    with open(os.path.join(app, 'LEIA-ME.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
-        f.write(README.format(version='v' + v))
+    app = os.path.join(dist, NAME)              # fwports/{fwports[.exe], _internal, LEIA-ME.txt}
+    if os.name == 'nt':
+        no_cfg(os.path.join(app, NAME + '.exe'))
+    readme = README_LINUX if LINUX else README
+    newline = '\n' if LINUX else '\r\n'
+    with open(os.path.join(app, 'LEIA-ME.txt'), 'w', encoding='utf-8', newline=newline) as f:
+        f.write(readme.format(version='v' + v))
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for base, _, files in os.walk(app):
             for name in files:

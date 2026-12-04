@@ -2,8 +2,16 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.4.0
 
+A UI e o boot do fork, a fonte dos efeitos e o Android Mirror do MOD, e o espelho rápido de tela.
+
+- **Fonte do MOD portada**: `tools/elfgen` (34 presets em C, 39 FAUST/Guitarix, Airwindows), `tools/fwemu` e o
+  fonte do WaveOD Mirror (`android/waveod-mirror`).
+- **APK WaveOD Mirror** para o protocolo 17 do fork, com o stream rápido de tiles RGB565+RLE
+  (`CMD_WV_SCREEN_DELTA 0x1F000030`) e fallback para `CMD_WV_SCREEN 0x1F000021`.
+- **Workflow de release**: firmware, waveod Studio e fwports para Windows, macOS e Linux, mais o APK Android,
+  numa tag/release.
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
 

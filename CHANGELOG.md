@@ -2,8 +2,16 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.4.0
 
+The fork's UI and boot, the MOD's effect source and Android Mirror, and the fast screen mirror.
+
+- **MOD source ported**: `tools/elfgen` (34 C presets, 39 FAUST/Guitarix presets, Airwindows support),
+  `tools/fwemu`, and the WaveOD Mirror Android source (`android/waveod-mirror`).
+- **WaveOD Mirror APK** for the fork's protocol 17, with the fast dirty-tile RGB565+RLE stream
+  (`CMD_WV_SCREEN_DELTA 0x1F000030`) and fallback to `CMD_WV_SCREEN 0x1F000021`.
+- **Release workflow**: firmware, waveod Studio and fwports for Windows, macOS and Linux, plus the Android APK,
+  in one tag/release.
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
 
