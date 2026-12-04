@@ -19,9 +19,9 @@ public final class MirrorProtocol {
     public static final int CMD_WV_SCREEN       = 0x1F000021;
     public static final int CMD_WV_SCREEN_DELTA = 0x1F000030;
 
-    // The MOD firmware's dirty-tile delta stream. This fork (0.3.0 + local work) only has
-    // CMD_WV_SCREEN 0x1F000021, so it stays off unless explicitly enabled.
-    public static final boolean ENABLE_DELTA = false;
+    // The fast dirty-tile delta stream, ported to this fork (CMD_WV_SCREEN_DELTA 0x1F000030).
+    // It falls back to CMD_WV_SCREEN 0x1F000021 if the firmware does not answer.
+    public static final boolean ENABLE_DELTA = true;
 
     // Hardware buttons (src/platform/controls.h)
     public static final int BTN_MENU      = 1 << 0;
