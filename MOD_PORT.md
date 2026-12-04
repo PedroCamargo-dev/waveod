@@ -14,6 +14,10 @@ pacote MOD v1.0 traz de **novo e autocontido**, sem sobrescrever a base do fork.
 | `src/host/live_host.c` | Host de edição ao vivo do MOD |
 | `android/waveod-mirror/` | Fonte completo do APK **WaveOD Mirror** (Java, `AndroidManifest.xml`, `res/`, `build.sh`, keystore) |
 
+> O cliente Android foi ajustado para o **protocolo 17 do fork**: espelha por
+> `CMD_WV_SCREEN 0x1F000021`; o delta do MOD (`0x1F000030`) fica opt-in via
+> `MirrorProtocol.setFastDeltaEnabled(true)`.
+
 > O `waveod-main` do MOD também altera ~112 arquivos existentes (UI do pedal, Studio
 > "Obsidian", temas, dual L/R, copy/paste). Esses arquivos são baseados no 0.2.2 e
 > conflitam com o 0.3.0 + o seu fork; por isso **não** foram aplicados em massa aqui.
@@ -55,7 +59,7 @@ Os presets ficam em `tools/elfgen/presets_c/` (C) e `tools/elfgen/presets_dsp/`
 ## Como compilar o APK
 
 O `build.sh` foi escrito para macOS (Homebrew). No Linux, ajuste `JAVA_HOME` e `SDK`
-para o seu JDK 17 e Android SDK/build-tools 34, depois:
+para o seu JDK 17+ e Android SDK/build-tools (34+), depois:
 
 ```bash
 cd android/waveod-mirror && ./build.sh
