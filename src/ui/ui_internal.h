@@ -140,6 +140,11 @@ void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size); 
 void ui_preset_title(const struct ui_ctx *ui, char *out, unsigned size);   /* "01A CLEAN CRUNCH", "01A*" edited */
 int ui_turned(const struct input_event *ev, int enc);                 /* detents of ENC_x, else 0 */
 int ui_pressed(const struct input_event *ev, uint32_t button);
+/* MENU with a long press: the screen calls ui_menu_down() on its press; then ui_menu_click() is true on the release
+   if it was not held, ui_menu_held() on the hold. A press that went down on another screen gives neither. */
+void ui_menu_down(void);
+int ui_menu_click(const struct input_event *ev);
+int ui_menu_held(const struct input_event *ev);
 float ui_param_frac(const struct rig_param *p);
 void ui_param_label(const struct rig_param *p, char *out, unsigned size);    /* upper-case name */
 

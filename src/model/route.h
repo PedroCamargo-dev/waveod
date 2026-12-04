@@ -58,3 +58,39 @@ void route_merge_range(const struct preset *p, int *lo, int *hi);
 
 /* Change mode and joints, kept in range; then the order follows. 1 = something changed. */
 int route_set(struct preset *p, int mode, int split, int merge);
+
+/* Dual L/R per-lane physical input sources (packed inside joint[JOINT_MIX] alongside L/R output swap,
+ * 100% backward compatible with existing presets, flash format, .wvp files and protocol 16):
+ *   0 = IN (main guitar/mic jack)
+ *   1 = FX Return (mono differential 1/4" return jack)
+ *   2 = AUX IN (3.5mm stereo aux jack; dry AUX-to-output bleed is suppressed while active) */
+enum route_dual_in { ROUTE_IN_MAIN = 0, ROUTE_IN_RETURN = 1, ROUTE_IN_AUX = 2, ROUTE_IN_COUNT = 3 };
+
+static inline void route_dual_decode(const uint8_t joint[JOINT_PARAMS], int *in_a, int *in_b, int *swapped)
+{
+    uint8_t m = joint[JOINT_MIX];
+    int sw = m >= 75 ? 1 : 0;
+    int code = 0;
+    if (m >= 1 && m <= 8)
+        code = m;
+    else if (m >= 91 && m <= 98)
+        code = m - 90;
+    if (in_a)
+        *in_a = code / 3;
+    if (in_b)
+        *in_b = code % 3;
+    if (swapped)
+        *swapped = sw;
+}
+
+static inline uint8_t route_dual_encode(int in_a, int in_b, int swapped)
+{
+    if (in_a < 0 || in_a >= ROUTE_IN_COUNT)
+        in_a = 0;
+    if (in_b < 0 || in_b >= ROUTE_IN_COUNT)
+        in_b = 0;
+    int code = in_a * 3 + in_b;
+    if (code == 0)
+        return swapped ? 100 : 0;
+    return (uint8_t)(swapped ? 90 + code : code);
+}

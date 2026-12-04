@@ -7,7 +7,7 @@
 #include "lvgl.h"
 
 struct block {
-    lv_obj_t *box, *text;
+    lv_obj_t *box, *led, *text;
 };
 
 void block_create(struct block *b, lv_obj_t *parent, int x, int y, int w, int h);

@@ -29,10 +29,10 @@
 #define MARK_GAP 2
 #define MARK_Y   (CARD_H - CARD_PAD - 2 - MARK_H)
 #define MARK_MAX 14                         /* widest mark (few blocks) */
-#define C_ACTIVE 0x161514
+#define C_ACTIVE C_RAISED
 
 struct card {
-    lv_obj_t *box, *key, *tag, *name, *strip;
+    lv_obj_t *box, *key, *tag, *name, *sub, *strip;
     lv_obj_t *mark[PRESET_SLOTS];
 };
 
@@ -69,24 +69,24 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     static const char *const keys[6] = { "A", "B", "C", "D", "\xE2\x88\x92", "+" };
-    s.number = theme_label(root, &font_value_26, C_ACCENT, 0);
+    s.number = theme_label(root, &font_value_26, C_AMBER, 0);
     lv_obj_set_pos(s.number, UI_PAD, GRID_Y + 2);
     s.title = theme_label(root, &font_value_26, C_TEXT, 0);
     lv_obj_set_width(s.title, 2 * CARD_W + GRID_GAP - 4);
     lv_label_set_long_mode(s.title, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(s.title, UI_PAD, GRID_Y + 34);
-    s.scene = theme_label(root, &font_tag_12, C_ACCENT, 1);
+    s.scene = theme_label(root, &font_tag_12, C_AMBER, 1);
     lv_obj_set_pos(s.scene, UI_PAD, GRID_Y + CARD_H - 16);
     for (int i = 0; i < 6; i++) {
         struct card *c = &s.cards[i];
         int x, y;
         cell(i, &x, &y);
-        c->box = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
+        c->box = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
         if (i < 4)
             gesture_bind_hold(c->box, on_card, i, 0);
         else
             gesture_bind(c->box, on_card, i);
-        lv_obj_set_style_radius(c->box, 3, 0);
+        lv_obj_set_style_radius(c->box, 8, 0);
         lv_obj_set_style_border_width(c->box, 2, 0);
         c->key = theme_label(c->box, &font_letter_26, C_OFF, 0);
         lv_obj_set_pos(c->key, CARD_PAD, CARD_PAD - 6);
@@ -96,6 +96,14 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         c->name = theme_label(c->box, &font_value_20, C_OFF, 0);
         lv_obj_set_width(c->name, CARD_W - 2 * CARD_PAD - 4);
         lv_label_set_long_mode(c->name, LV_LABEL_LONG_WRAP);
+        if (i >= 4) {
+            c->sub = theme_label(c->box, &font_body_14, C_LABEL, 0);
+            lv_obj_set_width(c->sub, CARD_W - 2 * CARD_PAD);
+            lv_label_set_long_mode(c->sub, LV_LABEL_LONG_DOT);
+            lv_obj_set_pos(c->sub, CARD_PAD, CARD_H - 24);
+        } else {
+            c->sub = 0;
+        }
         c->strip = theme_box(c->box, CARD_PAD, MARK_Y, CARD_W - 2 * CARD_PAD - 4, MARK_H, C_BG);
         lv_obj_set_style_bg_opa(c->strip, LV_OPA_TRANSP, 0);
         lv_obj_clear_flag(c->strip, LV_OBJ_FLAG_CLICKABLE);
@@ -148,32 +156,36 @@ static void refresh(struct ui_ctx *ui)
         struct card *c = &s.cards[i];
         int on = i == act;
         rig_scene_name(r, i, name);
-        theme_set_bg(c->box, on ? C_ACTIVE : C_BG);
-        theme_set_border(c->box, on ? C_ACCENT : 0x2A2926);
-        theme_set_color(c->key, on ? C_TEXT : C_OFF);
-        lv_snprintf(text, sizeof text, "%d", i + 1);
+        theme_set_bg(c->box, on ? C_ACTIVE : C_SURFACE);
+        theme_set_border(c->box, on ? C_AMBER : C_BORDER_OFF);
+        theme_set_color(c->key, on ? C_AMBER : C_OFF);
+        lv_snprintf(text, sizeof text, "C%d", i + 1);
         theme_set_text(c->tag, text);
-        theme_set_color(c->tag, on ? C_ACCENT : C_OFF);
+        theme_set_color(c->tag, on ? C_AMBER : C_OFF);
         theme_set_text(c->name, name);
         theme_set_color(c->name, on ? C_TEXT : C_LABEL);
         lv_obj_align_to(c->name, c->strip, LV_ALIGN_OUT_TOP_LEFT, 0, -8);
         marks(ui, c, i, on);
     }
-    for (int i = 4; i < 6; i++) {               /* the neighbouring presets */
+    for (int i = 4; i < 6; i++) {               /* the neighbouring presets: big preset number + name below */
         struct card *c = &s.cards[i];
         int index = ((r->index + (i == 4 ? -1 : 1)) % PRESET_COUNT + PRESET_COUNT) % PRESET_COUNT;
         char pname[PRESET_NAME_LEN + 1];
         presets_name(&r->src, index, pname);
         preset_label(index, label);
-        lv_snprintf(text, sizeof text, "%s %s", label, pname[0] ? pname : T(MSG_SCREENS_EMPTY));
-        theme_set_bg(c->box, C_BG);
-        theme_set_border(c->box, 0x2A2926);
+        theme_set_bg(c->box, C_SURFACE);
+        theme_set_border(c->box, C_BORDER_OFF);
         theme_set_color(c->key, C_LABEL);
         theme_set_text(c->tag, "PRESET");
         theme_set_color(c->tag, C_OFF);
-        theme_set_text(c->name, text);
-        theme_set_color(c->name, C_LABEL);
-        lv_obj_align(c->name, LV_ALIGN_BOTTOM_LEFT, CARD_PAD - 2, -CARD_PAD + 2);
+        lv_obj_set_style_text_font(c->name, &font_value_26, 0);
+        lv_label_set_long_mode(c->name, LV_LABEL_LONG_CLIP);
+        lv_obj_set_size(c->name, CARD_W - 2 * CARD_PAD, 30);
+        lv_obj_set_pos(c->name, CARD_PAD, 30);
+        theme_set_text(c->name, label);
+        theme_set_color(c->name, C_AMBER);
+        theme_set_text(c->sub, pname[0] ? pname : T(MSG_SCREENS_EMPTY));
+        theme_set_color(c->sub, pname[0] ? C_TEXT : C_OFF);
     }
 }
 

@@ -13,12 +13,56 @@
     onscene?: () => void;             /* the scene switch (KNOBS NA CENA): a value per scene, or the preset's */
   } = $props();
 
-  const SIZE = 76, R = 29, C = SIZE / 2;
+  const SIZE = 82, R = 33, C = SIZE / 2;
+  const uid = Math.random().toString(36).slice(2, 8);
   const listed = $derived(param.options.length > 0);
   const frac = $derived(Math.min(1, Math.max(0, fraction(param))));
   const angle = $derived(-135 + 270 * frac);
   let open = $state(false);
   let held = $state(false);
+  let editing = $state(false);
+  let editText = $state('');
+  let editAnchor = $state<HTMLButtonElement>();
+
+  function openEdit() {
+    if (listed) return;
+    const decimals = param.step > 0 && param.step < 1 ? Math.min(2, Math.ceil(-Math.log10(param.step) - 1e-9)) : 0;
+    editText = decimals > 0 ? param.value.toFixed(decimals) : String(Math.round(param.value));
+    editing = true;
+  }
+  function closeEdit(refocus = false) {
+    editing = false;
+    if (refocus) editAnchor?.focus();
+  }
+  function commitEdit() {
+    const raw = editText.trim().replace(',', '.');
+    const parsed = Number(raw);
+    if (raw !== '' && Number.isFinite(parsed)) {
+      onchange(parsed);
+    }
+    closeEdit(true);
+  }
+  function editKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      commitEdit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeEdit(true);
+    }
+  }
+  function takeFocus(node: HTMLInputElement) {
+    requestAnimationFrame(() => { node.focus(); node.select(); });
+  }
+  const rangeText = $derived.by(() => {
+    const decimals = param.step > 0 && param.step < 1 ? Math.min(2, Math.ceil(-Math.log10(param.step) - 1e-9)) : 0;
+    const lo = decimals > 0 ? param.min.toFixed(decimals) : String(Math.round(param.min));
+    const hi = decimals > 0 ? param.max.toFixed(decimals) : String(Math.round(param.max));
+    const unit = param.text.replace(/^[-+]?[\d.,]+\s*/, '').trim();
+    return unit && unit !== param.text ? `${lo} – ${hi} ${unit}` : `${lo} – ${hi}`;
+  });
 
   function pt(a: number, r = R) {
     const rad = (a * Math.PI) / 180;
@@ -101,12 +145,21 @@
        onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}
        ondblclick={onreset} onwheel={wheel} onkeydown={key}>
     <svg width={SIZE} height={SIZE} viewBox="0 0 {SIZE} {SIZE}">
+      <defs>
+        <radialGradient id="kcap-{uid}" cx="35%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#3c4658" />
+          <stop offset="55%" stop-color="#1e2430" />
+          <stop offset="100%" stop-color="#0d1016" />
+        </radialGradient>
+      </defs>
       <path d={arc(-135, 135)} class="track" />
       {#if frac > 0.002}<path d={arc(-135, angle)} stroke={color} class="value" />{/if}
-      <circle cx={C} cy={C} r={R - 8} class="cap" />
-      <line x1={pt(angle, R - 18)[0]} y1={pt(angle, R - 18)[1]} x2={pt(angle, R - 9)[0]} y2={pt(angle, R - 9)[1]}
-            class="pointer" />
-      {#if param.scene && !onscene}<circle cx={C} cy={SIZE - 6} r="2.5" fill="var(--accent)"><title>{t('params.scene_param')}</title></circle>{/if}
+      <circle cx={C} cy={C + 2.5} r={R - 7.5} fill="rgba(0,0,0,0.6)" />
+      <circle cx={C} cy={C} r={R - 8} fill="url(#kcap-{uid})" class="cap" />
+      <circle cx={C} cy={C} r={R - 11.5} fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+      <line x1={pt(angle, R - 20)[0]} y1={pt(angle, R - 20)[1]} x2={pt(angle, R - 10)[0]} y2={pt(angle, R - 10)[1]}
+            stroke={color} class="pointer" />
+      {#if param.scene && !onscene}<circle cx={C} cy={SIZE - 5} r="2.5" fill="var(--amber)"><title>{t('params.scene_param')}</title></circle>{/if}
     </svg>
     {#if onscene}
       <button class="scene" class:on={param.scene} aria-pressed={param.scene} onclick={onscene}
@@ -134,7 +187,25 @@
       </ul>
     {/if}
   {:else}
-    <span class="text">{param.text}</span>
+    <button type="button" class="text editable" bind:this={editAnchor}
+            ondblclick={openEdit} title={t('params.edit_value_title')}
+            aria-label="{param.name}: {param.text}">
+      {param.text}
+    </button>
+    {#if editing && editAnchor}
+      <div class="val-editor" role="dialog" aria-label={t('params.edit_value_aria', { name: param.name })}
+           use:floating={{ anchor: editAnchor, onclose: () => closeEdit() }}>
+        <div class="val-head">
+          <b>{param.name}</b>
+          <span>{rangeText}</span>
+        </div>
+        <div class="val-row">
+          <input type="text" inputmode="decimal" bind:value={editText} use:takeFocus onkeydown={editKey}
+                 aria-label={t('params.edit_value_aria', { name: param.name })} spellcheck="false" />
+          <button type="button" class="val-ok" onclick={commitEdit}>{t('params.edit_value_apply')}</button>
+        </div>
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -169,22 +240,89 @@
   }
   .held .name { color: var(--text); }
   .dial { cursor: ns-resize; border-radius: 50%; touch-action: none; }
-  .track { fill: none; stroke: var(--track); stroke-width: 5; stroke-linecap: round; }
-  .value { fill: none; stroke-width: 5; stroke-linecap: round; }
-  .cap { fill: var(--raised); stroke: var(--border-off); stroke-width: 1; }
-  .pointer { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+  .track { fill: none; stroke: #1c222e; stroke-width: 5; stroke-linecap: round; }
+  .value { fill: none; stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 3px currentColor); }
+  .cap { stroke: #434f64; stroke-width: 1.2; }
+  .pointer { stroke-width: 2.6; stroke-linecap: round; }
   .text {
-    font: 500 13px/1.3 var(--f-value);
+    font: 600 12.5px/1.25 var(--f-value);
     color: var(--text);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 2px 6px;
-    border-radius: var(--r-sm);
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #0a0c10;
+    border: 1px solid #222936;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65);
   }
   .listed { border: 1px solid var(--border-off); }
   .listed:hover { border-color: var(--dim); background: var(--raised); }
+  .editable {
+    border: 1px solid transparent;
+    cursor: text;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .editable:hover { border-color: var(--border-off); background: var(--raised); }
+  .val-editor {
+    position: fixed;
+    z-index: 60;
+    width: 192px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: var(--raised);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-md);
+    box-shadow: var(--float-shadow);
+    animation: pop 0.14s var(--ease-out);
+  }
+  .val-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .val-head b {
+    font: 700 12px/1 var(--f-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .val-head span {
+    font: 500 11px/1 var(--f-value);
+    color: var(--label);
+  }
+  .val-row {
+    display: flex;
+    gap: 6px;
+  }
+  .val-row input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: var(--r-sm);
+    background: var(--bg);
+    border: 1px solid var(--border-off);
+    outline: none;
+    font: 500 14px var(--f-value);
+    color: var(--text);
+    user-select: text;
+  }
+  .val-row input:focus { border-color: var(--accent); }
+  .val-ok {
+    flex: none;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: var(--r-sm);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 700 13px/1 var(--f-display);
+  }
+  .val-ok:hover { background: #f7c169; }
   /* placed by floating() (lib/floating.ts), in <body>: the knob row clips what sits inside it */
   .options {
     position: fixed;

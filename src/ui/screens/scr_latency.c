@@ -30,8 +30,8 @@
 #define PARTS_Y   (BAR_Y + 10)
 #define SPREAD_Y  (PARTS_Y + 18)
 #define TEXT_W    (UI_W - 2 * UI_PAD)
-#define C_FRAME   0x2A2926
-#define C_SEL_BG  0x161514
+#define C_FRAME   C_BORDER_OFF
+#define C_SEL_BG  C_RAISED
 
 static const uint16_t route_name[LAT_ROUTES] = { MSG_LATENCY_SCR_ROUTE_OUT_L, MSG_LATENCY_SCR_ROUTE_OUT_R, 0, 0 };
 static const char *const route_fixed[LAT_ROUTES] = { 0, 0, "FX SEND", "PRESET" };   /* the same in every language */

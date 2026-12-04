@@ -70,7 +70,7 @@ void row_list_refresh(struct row_list *l, row_value_fn value, void *ctx)
         int sel = r == l->sel;
         char v[48];
         value(ctx, r, v, sizeof v);
-        theme_set_bg(l->rows[r], sel ? C_LINE : C_BG);
+        theme_set_bg(l->rows[r], sel ? C_SURFACE : C_BG);
         if (sel)
             lv_obj_clear_flag(l->edge[r], LV_OBJ_FLAG_HIDDEN);
         else

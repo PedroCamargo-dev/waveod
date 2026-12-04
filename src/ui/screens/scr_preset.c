@@ -35,12 +35,19 @@
 #define DOT_H      3
 
 static struct {
-    lv_obj_t *row, *mid;
+    lv_obj_t *row, *mid, *hero_stripe;
     struct block blocks[PRESET_SLOTS];
     lv_obj_t *dividers[2];
     lv_obj_t *number, *name, *subtitle, *dots[4], *edited, *style;
+    lv_obj_t *sc_btn[SCENE_COUNT], *sc_txt[SCENE_COUNT];
     struct param_cell knobs[QUICK_COUNT];
 } s SDRAM_BSS;
+
+static void on_scene_pill(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP)
+        footswitch_scene(ui, g->tag);
+}
 
 /* a block of the row, tag = chain position */
 static void on_block(struct ui_ctx *ui, const struct gesture *g)
@@ -97,20 +104,39 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind_hold(s.blocks[i].box, on_block, i, 0);
     }
     theme_box(root, 0, MID_Y, UI_W, 1, C_LINE);
-    s.mid = theme_box(root, 0, MID_Y + 1, UI_W, MID_H - 1, C_BG);
+    s.mid = theme_box(root, 10, MID_Y + 4, UI_W - 20, MID_H - 8, C_SURFACE);
+    lv_obj_set_style_radius(s.mid, 8, 0);
+    lv_obj_set_style_border_width(s.mid, 1, 0);
+    lv_obj_set_style_border_color(s.mid, rgb(C_LINE), 0);
+    s.hero_stripe = theme_box(s.mid, 0, 0, 4, MID_H - 8, C_AMBER);
+    lv_obj_set_style_radius(s.hero_stripe, 2, 0);
     gesture_bind(s.mid, on_title, 0);
 
-    s.number = theme_label(root, &font_hero_76, C_ACCENT, -1);
-    lv_obj_set_pos(s.number, UI_PAD, MID_Y + (MID_H - lv_font_get_line_height(&font_hero_76)) / 2);
+    s.number = theme_label(root, &font_hero_76, C_AMBER, -1);
+    lv_obj_set_pos(s.number, UI_PAD + 8, MID_Y + 4);
     s.name = theme_label(root, &font_title_40, C_TEXT, 0);
     lv_label_set_long_mode(s.name, LV_LABEL_LONG_DOT);
     s.subtitle = theme_label(root, &font_body_14, C_LABEL, 0);
     lv_label_set_long_mode(s.subtitle, LV_LABEL_LONG_DOT);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 4; i++) {
         s.dots[i] = theme_box(root, 0, 0, DOT_W, DOT_H, C_BORDER_OFF);
-    s.edited = theme_label(root, &font_tag_12, C_ACCENT, 1);
+        lv_obj_set_style_radius(s.dots[i], 2, 0);
+    }
+    s.edited = theme_label(root, &font_tag_12, C_AMBER, 1);
     lv_label_set_text(s.edited, T(MSG_PRESET_EDITED));
     s.style = theme_label(root, &font_tag_12, C_OFF, 2);          /* the preset's style (Rock, Pop...) */
+
+    /* Quick Scene Switcher pills (C1-C4) directly on the Home Hero Card */
+    int sc_w = (UI_W - 44 - 3 * 5) / SCENE_COUNT;
+    for (int i = 0; i < SCENE_COUNT; i++) {
+        s.sc_btn[i] = theme_box(root, 22 + i * (sc_w + 5), MID_Y + MID_H - 28, sc_w, 20, C_BG);
+        lv_obj_set_style_radius(s.sc_btn[i], 5, 0);
+        lv_obj_set_style_border_width(s.sc_btn[i], 1, 0);
+        lv_obj_set_style_border_color(s.sc_btn[i], rgb(C_BORDER_OFF), 0);
+        s.sc_txt[i] = theme_label(s.sc_btn[i], &font_label_12, C_LABEL, 1);
+        lv_obj_center(s.sc_txt[i]);
+        gesture_bind(s.sc_btn[i], on_scene_pill, i);
+    }
 
     theme_box(root, 0, UI_H - KNOBS_H, UI_W, 1, C_LINE);
     for (int i = 0; i < QUICK_COUNT; i++) {
@@ -204,8 +230,9 @@ static void refresh_knobs(struct ui_ctx *ui)
         }
         char label[24];
         ui_param_label(&p, label, sizeof label);
+        uint32_t arc_col = theme_menu_color(ui->rig->preset.slot[q->slot].menu);
         param_cell_set(&s.knobs[i], label, ui_slot_tag(ui, q->slot), p.text, ui_param_frac(&p), C_LABEL,
-                       C_TEXT, C_ACCENT);
+                       C_TEXT, arc_col);
     }
 }
 
@@ -239,32 +266,47 @@ static void refresh(struct ui_ctx *ui)
         lv_snprintf(sub, sizeof sub, "%s", T(r->origin == PRESET_USER ? MSG_PRESET_USER : MSG_PRESET_FACTORY));
     theme_set_text(s.subtitle, sub);
 
-    /* name, subtitle and the dots as one column next to the number, centred in the middle area */
+    /* name and subtitle next to the number, dots + style at top-right of Hero Card above the scene strip */
     lv_obj_update_layout(s.number);
-    int x = UI_PAD + lv_obj_get_width(s.number) + 19;
-    int name_h = lv_font_get_line_height(&font_title_40), sub_h = lv_font_get_line_height(&font_body_14);
-    int top = MID_Y + (MID_H - name_h - 2 - sub_h - 6 - DOT_H) / 2;
+    int x = UI_PAD + 8 + lv_obj_get_width(s.number) + 14;
+    int name_h = lv_font_get_line_height(&font_title_40);
+    int top = MID_Y + 8;
     lv_obj_set_pos(s.name, x, top);
-    lv_obj_set_width(s.name, UI_W - UI_PAD - x);
-    lv_obj_set_pos(s.subtitle, x + 2, top + name_h + 2);
-    lv_obj_set_width(s.subtitle, UI_W - UI_PAD - x);
-    int dots_y = top + name_h + 2 + sub_h + 6;
+    lv_obj_set_width(s.name, UI_W - UI_PAD - 88 - x);
+    lv_obj_set_pos(s.subtitle, x + 2, top + name_h - 2);
+    lv_obj_set_width(s.subtitle, UI_W - UI_PAD - 88 - x);
+    int meta_y = top + name_h + 2;
     for (int i = 0; i < 4; i++) {
-        lv_obj_set_pos(s.dots[i], x + 2 + i * (DOT_W + 4), dots_y);
-        theme_set_bg(s.dots[i], i == r->index % 4 ? C_ACCENT : C_BORDER_OFF);
+        lv_obj_set_pos(s.dots[i], UI_W - UI_PAD - 8 - (4 - i) * (DOT_W + 3) + 3, MID_Y + 12);
+        theme_set_bg(s.dots[i], i == r->index % 4 ? C_AMBER : C_BORDER_OFF);
     }
     if (r->dirty)
         lv_obj_clear_flag(s.edited, LV_OBJ_FLAG_HIDDEN);
     else
         lv_obj_add_flag(s.edited, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_pos(s.edited, x + 2 + 4 * (DOT_W + 4) + 6, dots_y - 6);
+    lv_obj_align(s.edited, LV_ALIGN_TOP_RIGHT, -(UI_PAD + 8), MID_Y + 20);
     char style[12];
     unsigned n = 0;
     for (; r->preset.style[n] && n + 1 < sizeof style; n++)
         style[n] = r->preset.style[n] >= 'a' && r->preset.style[n] <= 'z' ? (char)(r->preset.style[n] - 32) : r->preset.style[n];
     style[n] = 0;
     theme_set_text(s.style, style);
-    lv_obj_align(s.style, LV_ALIGN_TOP_RIGHT, -UI_PAD, dots_y - 6);
+    lv_obj_align(s.style, LV_ALIGN_TOP_RIGHT, -(UI_PAD + 8), meta_y);
+
+    /* Accent stripe tinted by active Amp category + Quick Scene pills C1-C4 */
+    theme_set_bg(s.hero_stripe, amp >= 0 ? theme_menu_color(r->preset.slot[amp].menu) : C_AMBER);
+    int act_sc = rig_scene_active(r);
+    for (int i = 0; i < SCENE_COUNT; i++) {
+        int on = (i == act_sc);
+        char sname[SCENE_NAME_LEN + 1], lbl[20];
+        rig_scene_name(r, i, sname);
+        lv_snprintf(lbl, sizeof lbl, "C%d %s", i + 1, sname);
+        theme_set_text(s.sc_txt[i], lbl);
+        lv_obj_center(s.sc_txt[i]);
+        theme_set_bg(s.sc_btn[i], on ? C_RAISED : C_BG);
+        theme_set_border(s.sc_btn[i], on ? C_AMBER : C_BORDER_OFF);
+        theme_set_color(s.sc_txt[i], on ? C_AMBER : C_LABEL);
+    }
     refresh_knobs(ui);
 }
 

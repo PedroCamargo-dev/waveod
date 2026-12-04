@@ -204,10 +204,10 @@
   .fw button:hover { background: var(--raised); }
   .fwrow { display: flex; gap: 8px; flex-wrap: wrap; }
   .fw .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  .fw .primary:hover { background: #f7c169; }
+  .fw .primary:hover { background: #67d2fb; }
   .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
   .row .primary { margin: 0; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  .row .primary:hover { background: #f7c169; }
+  .row .primary:hover { background: #67d2fb; }
   .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
   .seg button { height: 30px; padding: 0 12px; border-radius: 7px; font: 600 14.5px var(--f-display); color: var(--label); }
   .seg button:hover:not(.on) { color: var(--text); background: var(--track); }

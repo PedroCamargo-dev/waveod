@@ -1,4 +1,6 @@
 /* Scenes: their place in waveod's preset format and the rig switching them (model/rig.c, with the engine stubbed). */
+#include "engine/module_loader.h"
+#include "fw/catalog.h"
 #include "fw/wv_preset.h"
 #include "fw/wv_store.h"
 #include "model/rig.h"
@@ -8,22 +10,28 @@
 /* ---------------------------------------------------------------- the engine, stubbed: the rig's bookkeeping only */
 
 static int builds;
+static uint32_t broken_id;                  /* an effect whose module does not load (engine/chain.c load_slot) */
 
 int chain_build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm)
 {
     (void)cat;
     (void)bpm;
     builds++;
+    int failed = 0;
     for (int i = 0; i < PRESET_SLOTS; i++) {
-        c->slot[i].menu = p->slot[i].menu;
-        c->slot[i].index = p->slot[i].index;
-        c->slot[i].id = p->slot[i].id;
-        c->slot[i].enabled = p->slot[i].on;
-        memcpy(c->slot[i].knobs, p->slot[i].knobs, sizeof c->slot[i].knobs);
+        struct chain_slot *s = &c->slot[i];
+        s->menu = p->slot[i].menu;
+        s->index = p->slot[i].index;
+        s->id = p->slot[i].id;
+        s->enabled = p->slot[i].on;
+        memcpy(s->knobs, p->slot[i].knobs, sizeof s->knobs);
+        s->status = s->menu < 0 ? MODULE_OK : s->index == CATALOG_MISSING ? MODULE_MISSING :
+                    broken_id && s->id == broken_id ? MODULE_BAD_ELF : MODULE_OK;
+        failed += s->status != MODULE_OK && s->status != MODULE_MISSING;   /* as the engine counts them */
     }
     memcpy(c->order, p->order, sizeof c->order);
     c->count = p->count;
-    return 0;
+    return failed;
 }
 
 void chain_set_tempo(struct chain *c, uint16_t bpm) { (void)c; (void)bpm; }
@@ -342,10 +350,59 @@ static void test_auto(void)
     r.preset.scenes = keep;
 }
 
+static int pos_of(const struct rig *r, int slot)
+{
+    for (int k = 0; k < r->preset.count; k++)
+        if (r->preset.order[k] == slot)
+            return k;
+    return -1;
+}
+
+/* A block whose effect was uninstalled, or whose module does not load, must not block the preset's other edits
+   (each was rolled back as "not enough memory", removing that block included). */
+static void test_missing(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
+    rig_load(&r, 0);
+    int a = first_with_params(&r, 0), b = a >= 0 ? first_with_params(&r, a + 1) : -1;
+    CHECK(a >= 0 && b >= 0, "01A has two blocks with parameters");
+    if (a < 0 || b < 0)
+        return;
+
+    /* a's effect uninstalled: kept as MISSING, passing the signal, no failure */
+    r.preset.slot[a].index = CATALOG_MISSING;
+    r.notice[0] = 0;
+    rig_rebuild(&r);
+    CHECK(r.chain.slot[a].status == MODULE_MISSING && r.failed == 0 && !r.notice[0],
+          "an uninstalled effect is no memory failure (%s)", r.notice);
+    int menu = r.preset.slot[b].menu, index = r.preset.slot[b].index, count = r.preset.count;
+    CHECK(rig_insert(&r, 0, menu, index) == 0 && r.preset.count == count + 1, "a block inserted beside it");
+    CHECK(rig_move(&r, 0, r.preset.count - 1) == 0, "a block moved");
+    CHECK(rig_remove(&r, pos_of(&r, b)) == 0 && r.preset.count == count, "another block removed");
+    CHECK(rig_remove(&r, pos_of(&r, a)) == 0 && !rig_slot_used(&r, a), "the missing block removed");
+
+    /* a's module does not load: told, but the other edits go on; an edit that brings a failure is rolled back */
+    rig_load(&r, 0);
+    broken_id = r.preset.slot[a].id;
+    r.notice[0] = 0;
+    rig_rebuild(&r);
+    CHECK(r.failed == 1 && r.notice[0], "a module that does not load is told");
+    count = r.preset.count;
+    CHECK(rig_remove(&r, pos_of(&r, b)) == 0 && r.preset.count == count - 1, "another block removed beside it");
+    int am = r.preset.slot[a].menu, ai = r.preset.slot[a].index;
+    count = r.preset.count;
+    CHECK(rig_insert(&r, 0, am, ai) == -1 && r.preset.count == count, "a second copy of it is not inserted");
+    CHECK(rig_remove(&r, pos_of(&r, a)) == 0 && r.failed == 0, "the block that does not load removed");
+    broken_id = 0;
+}
+
 void test_scenes(void)
 {
     test_format();
     test_largest();
     test_rig();
     test_auto();
+    test_missing();
 }

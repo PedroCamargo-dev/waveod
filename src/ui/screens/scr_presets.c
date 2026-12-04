@@ -32,8 +32,8 @@
 #define CELL_W    ((UI_W - UI_PAD - CELL_X - 3 * GAP) / 4)
 #define TRACK_X   8                         /* the scroll mark, this far from the right edge */
 #define CELL_H    (ROW_H - 4)
-#define C_FRAME   0x2A2926
-#define C_ACTIVE  0x161514
+#define C_FRAME   C_BORDER_OFF
+#define C_ACTIVE  C_RAISED
 
 static struct {
     lv_obj_t *bank[ROWS], *cell[ROWS][4], *name[ROWS][4], *track, *thumb;

@@ -26,6 +26,7 @@ from waveod_studio import favorites as FV
 from waveod_studio import flashmap as FM
 from waveod_studio import i18n as I18N
 from waveod_studio import irs as IRS
+from waveod_studio import level as LV
 from waveod_studio import nam as NAM
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
@@ -40,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, 'web')
 DEV_URL = 'http://localhost:5173'
 NEEDS = 8                                           # the protocol of the chain screen (src/editor/wv_rig_msgs.c)
-SEARCH_S, RETRY_S, WATCH_S = 1.5, 3.0, 2.0         # looking for the pedal; a port that failed; a connected one
+SEARCH_S, RETRY_S, WATCH_S = 0.8, 1.5, 2.0         # looking for the pedal; a port that failed; a connected one
 LOST = 'py.link_lost'                               # the catalog's key: the message in the language of the moment
 LOG_DIR = os.path.join(os.path.expanduser('~/Library/Application Support') if sys.platform == 'darwin' else
                        os.environ.get('APPDATA', os.path.expanduser('~')), 'waveodStudio')
@@ -94,15 +95,16 @@ def nam_arch(m):
 
 # ---------------------------------------------------------------- the grid as the pedal lays it out on loading
 # (src/model/route.c route_fit: a port, so a stored preset shows here where the pedal will put its blocks)
-COLS, CELLS = 6, 12
+LEGACY_COLS, LEGACY_CELLS = 6, 12
+COLS, CELLS = 12, 24
 PRE, LANE_A, LANE_B, POST, HIDDEN = 0, 1, 2, 3, -1
 
 
 def route_lane(mode, split, merge, cell):
+    if mode == 0:
+        return PRE if 0 <= cell < LEGACY_CELLS else HIDDEN
     if cell < 0 or cell >= CELLS:
         return HIDDEN
-    if mode == 0:
-        return PRE
     if cell >= COLS:
         return LANE_B
     end = COLS if mode == 2 else merge
@@ -112,7 +114,7 @@ def route_lane(mode, split, merge, cell):
 
 def route_path(mode, merge):
     if mode == 0:
-        return list(range(CELLS))
+        return list(range(LEGACY_CELLS))
     end = COLS if mode == 2 else merge
     return list(range(end)) + list(range(COLS, CELLS)) + list(range(end, COLS))
 
@@ -177,7 +179,10 @@ def preset_view(index, origin, data):
     rb = pr.chunk(WP.ROUTE)
     order = [s.slot for s in chain]
     if rb and len(rb) >= 4 + WP.SLOTS and rb[1] < len(WP.ROUTE_MODES):
+        v2 = rb[0] == 2
         cells = [c - 256 if c > 127 else c for c in rb[4:4 + WP.SLOTS]]
+        if not v2 and rb[1] != 0:
+            cells = [COLS + (c - LEGACY_COLS) if LEGACY_COLS <= c < LEGACY_CELLS else c for c in cells]
         mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
     else:
         mode, split, merge, cells = route_fit(0, 1, 4, [-1] * WP.SLOTS, order)
@@ -246,6 +251,8 @@ def table_from(d, is_global=False):
 
 MOD_LIMITS = dict(sync=(0, 11), steps=(1, WP.MOD_STEPS), phase=(0, 95), glide=(0, 100), sens=(-20, 40),
                   attack=(1, 2000), release=(10, 5000))
+ADSR_MS = 10000                                     # MOD_ADSR_MS: the longest ADSR stage
+ADSR_LIMITS = dict(attack=(0, ADSR_MS), decay=(0, ADSR_MS), hold=(0, ADSR_MS), release=(0, ADSR_MS), sustain=(0, 100))
 
 
 def mods_from(mods):
@@ -261,6 +268,12 @@ def mods_from(mods):
             x['rate'] = max(0.05, min(20.0, float(m.get('rate', 1.0))))
             x['step'] = [max(0, min(100, int(v))) for v in (list(m.get('step') or []) + [0] * WP.MOD_STEPS)
                          [:WP.MOD_STEPS]]
+        if x['type'] == 'adsr':
+            for k, (lo, hi) in ADSR_LIMITS.items():
+                x[k] = max(lo, min(hi, int(m.get(k, x[k]))))
+            x['trig'] = m.get('trig') if m.get('trig') in WP.MOD_TRIGS else 'hold'
+            x['curve'] = [max(-100, min(100, int(v))) for v in (list(m.get('curve') or []) + [0, 0, 0])[:3]]
+            x['retrig'] = 1 if m.get('retrig') else 0
         out.append(x)
     while len(out) < WP.MOD_COUNT:
         out.append(WP.mod_default('off'))
@@ -318,6 +331,8 @@ class Api:
         self._link = None
         self._booted = threading.Event()            # the emulator's first (and only) attempt is over
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
+        self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
+        self._levelling = False
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -1348,8 +1363,9 @@ class Api:
     # ------------------------------------------------------------------ re-amping (reamp.py): not calls to the pedal's
     # port, so they never wait for one under way
     def reamp_state(self):
-        """dict(available, playing, pos, level, error): read while the loop plays"""
-        return self._reamp.state()
+        """dict(available, playing, pos, level, error, out): read while the loop plays; out = what comes back from
+        the chain (level.Capture.state: LUFS short-term / momentary, peak)"""
+        return dict(self._reamp.state(), out=self._capture.state())
 
     def reamp_info(self):
         """the loaded file (name, frames, region, gain, overview) and the state"""
@@ -1366,7 +1382,71 @@ class Api:
         return self._reamp.end()
 
     def reamp_play(self, on):
-        return self._reamp.play(bool(on))
+        """the loop on or off; the chain's output is metered while it plays (an error there only shows in out)"""
+        st = self._reamp.play(bool(on))
+        if not self._levelling:
+            if st['playing'] and not self._capture.running:
+                try:
+                    self._capture.start()
+                except LV.LevelError:
+                    pass
+            elif not st['playing']:
+                self._capture.close()
+        return self.reamp_state()
+
+    # ------------------------------------------------------------------ preset volume levelling (level.py)
+    def level_plan(self, count):
+        """how long measuring count presets takes with the loop loaded now: dict(loop, window, total) in s"""
+        return LV.plan_seconds(self._reamp.info(), int(count))
+
+    def level_measure(self, indices, discard=False):
+        """each preset of indices played with the re-amp loop and its loudness measured (level.measure), the
+        progress box naming the preset (cancellable); the preset that was active is loaded again after. discard:
+        the user let the active preset's unsaved edits go (the page asked)"""
+        if self._emu:
+            raise RuntimeError(tr('py.level_emu'))
+        idx = [int(i) for i in indices]
+        self._cancel_task = False
+        label = tr('py.task_level')
+
+        def prog(done, total, what=''):
+            self._progress = dict(label=label + (' · ' + what if what else ''), done=done, total=total,
+                                  unit='presets', cancel=True, task='level')
+        prog(0, len(idx))
+        was = self._reamp.state()['playing']
+        self._levelling = True
+        try:
+            return self._call(lambda p: LV.measure(p, self._reamp, self._capture, idx, prog,
+                                                   lambda: self._cancel_task, discard=bool(discard)))
+        except LV.LevelError as e:
+            raise RuntimeError(str(e)) from None
+        finally:
+            self._levelling = False
+            self._progress = None
+            if was:
+                self.reamp_play(True)
+            else:
+                self._capture.close()
+
+    def level_apply(self, changes, discard=False):
+        """changes [{index, volume}] written into the stored presets; the old volumes kept for level_undo(): the
+        number written"""
+        try:
+            return self._call(lambda p: LV.apply(p, list(changes or []), os.path.join(LOG_DIR, LV.UNDO_FILE),
+                                                 bool(discard)))
+        except LV.LevelError as e:
+            raise RuntimeError(str(e)) from None
+
+    def level_undo_info(self):
+        """the last levelling written (dict(created, count)) or None"""
+        return LV.undo_info(os.path.join(LOG_DIR, LV.UNDO_FILE))
+
+    def level_undo(self, discard=False):
+        """the volumes before the last levelling back: dict(restored, skipped)"""
+        try:
+            return self._call(lambda p: LV.undo(p, os.path.join(LOG_DIR, LV.UNDO_FILE), bool(discard)))
+        except LV.LevelError as e:
+            raise RuntimeError(str(e)) from None
 
     def reamp_seek(self, pos):
         return self._reamp.seek(pos)
@@ -1379,6 +1459,7 @@ class Api:
 
     def _close(self):
         self._reamp.close()
+        self._capture.close()
         self._closing = True
         self._wake.set()
         with self._lock:

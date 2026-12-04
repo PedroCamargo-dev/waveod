@@ -1,15 +1,19 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { ctl } from '../lib/ctl.svelte';
+  import { reamp } from '../lib/reamp.svelte';
+  import { appTheme, APP_THEMES } from '../lib/theme.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
   import { t, type MsgKey, isAny } from '../lib/i18n.svelte';
 
   const rig = $derived(studio.rig);
   let listOpen = $state(false);
+  let themeOpen = $state(false);
   let filter = $state('');
   let ask = $state<number | null>(null);   // a load waiting for "discard the edits?"
 
   const MODES: MsgKey[] = ['preset.route_series', 'preset.route_parallel', 'preset.route_dual'];
+  const PLAY_MODES = ['PRESET', 'STOMP', 'CENAS'] as const;
 
   function go(i: number) {
     listOpen = false;
@@ -78,6 +82,13 @@
 
 <div class="bar">
   <div class="preset">
+    <button class="arrow sidebar-toggle" class:open={studio.presetSidebarOpen}
+            aria-label={studio.presetSidebarOpen ? t('sidebar.hide') : t('sidebar.show')}
+            aria-pressed={studio.presetSidebarOpen}
+            title={studio.presetSidebarOpen ? t('sidebar.hide') : t('sidebar.show')}
+            onclick={() => (studio.presetSidebarOpen = !studio.presetSidebarOpen)}>
+      <Icon name="sidebar" size={18} stroke={2} />
+    </button>
     <button class="arrow" aria-label={t('bar.prev')} disabled={!rig || rig.index === 0}
             onclick={() => rig && go(rig.index - 1)}><Icon name="prev" size={20} stroke={2.4} /></button>
     <button class="arrow" aria-label={t('bar.next')} disabled={!rig || rig.index === 239}
@@ -92,6 +103,14 @@
             title={rig ? t('bar.save_title', { label: presetLabel(rig.index) }) : ''}>
       <Icon name="save" size={17} stroke={2.1} /> {t('bar.save')}
     </button>
+  </div>
+
+  <div class="group play-modes" role="radiogroup" aria-label="Modo da pedaleira">
+    {#each PLAY_MODES as label, m (m)}
+      <button role="radio" aria-checked={studio.playMode === m} class:on={studio.playMode === m}
+              disabled={!rig} title="Alterar pedaleira para modo {label}"
+              onclick={() => void studio.setPlayMode(m)}>{label}</button>
+    {/each}
   </div>
 
   {#if saving && rig}
@@ -176,10 +195,77 @@
     <Icon name="link" size={17} stroke={2.1} /> {t('ctl.title')}
   </button>
 
+  <button class="controls reamp-btn" class:open={reamp.open} class:playing={reamp.playing}
+          onclick={() => reamp.toggle()}
+          aria-pressed={reamp.open}
+          title="Reamp — enviar áudio em loop via USB para a cadeia de sinal">
+    <Icon name={reamp.playing ? 'play' : 'io'} size={16} stroke={2.1} />
+    <span>Reamp</span>
+    {#if reamp.playing}<span class="reamp-dot" aria-hidden="true"></span>{/if}
+  </button>
+
+  <div class="themewrap">
+    <button class="controls theme-btn" class:open={themeOpen}
+            onclick={() => (themeOpen = !themeOpen)}
+            aria-haspopup="menu" aria-expanded={themeOpen}
+            title="Tema do App: {appTheme.meta.name}">
+      <Icon name="palette" size={16} stroke={2} />
+      <span>{appTheme.meta.name}</span>
+      <span class="th-dot" style:background={appTheme.meta.accent} style:border-color={appTheme.meta.amber}></span>
+    </button>
+    {#if themeOpen}
+      <div class="scrim" role="presentation" onclick={() => (themeOpen = false)}></div>
+      <div class="theme-menu" role="menu" aria-label="Temas do App">
+        <span class="tm-head">TEMA DO APP</span>
+        {#each APP_THEMES as th (th.id)}
+          <button role="menuitemradio" aria-checked={appTheme.id === th.id}
+                  class="tm-item" class:on={appTheme.id === th.id}
+                  onclick={() => { themeOpen = false; studio.selectTheme(th.id); }}>
+            <span class="th-dot" style:background={th.accent} style:border-color={th.amber}></span>
+            <span class="tm-name">{th.name}</span>
+            {#if th.id === 'classic'}<span class="tm-tag">Plano</span>{/if}
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  <button class="view-toggle" class:realistic={studio.visualMode === 'realistic'}
+          onclick={() => studio.setVisualMode(studio.visualMode === 'realistic' ? 'classic' : 'realistic')}
+          title={t('bar.view_title')} aria-pressed={studio.visualMode === 'realistic'}>
+    <Icon name="pedal" size={16} stroke={2} />
+    {studio.visualMode === 'realistic' ? t('bar.view_realistic') : t('bar.view_classic')}
+  </button>
+
+  <!-- Live Active DSP Meter (zero layout impact, clicks through to Performance screen) -->
+  <button class="dsp-meter" onclick={() => studio.show('perf')}
+          title={studio.dspPct !== null ? `DSP ${studio.dspPct}% — ${t('tab.perf')}` : t('tab.perf')}>
+    <span class="dsp-col">
+      <span class="dsp-lbl">DSP</span>
+      <span class="dsp-segs" aria-hidden="true">
+        {#each Array(10) as _, idx (idx)}
+          {@const lit = studio.dspPct !== null && idx < Math.round((studio.dspPct / 100) * 10)}
+          <span class="seg" class:lit class:warn={idx >= 7 && idx < 9} class:clip={idx >= 9}></span>
+        {/each}
+      </span>
+    </span>
+    <span class="dsp-val" class:warn={(studio.dspPct ?? 0) >= 70 && (studio.dspPct ?? 0) < 88}
+          class:clip={(studio.dspPct ?? 0) >= 88}>
+      {studio.dspPct !== null ? `${studio.dspPct}%` : '--'}
+    </span>
+  </button>
+
   <dl class="facts">
     <div><dt>BPM</dt><dd>{rig?.tempo ?? '--'}</dd></div>
     <div><dt>VOL</dt><dd>{rig?.volume ?? '--'}</dd></div>
   </dl>
+
+  <button class="lib-toggle" class:open={studio.browserOpen}
+          onclick={() => { studio.browserOpen = !studio.browserOpen; if (studio.browserOpen) void studio.ensureCatalog(studio.browseMenu); }}
+          aria-pressed={studio.browserOpen} title="Mostrar/ocultar Biblioteca Horizontal (⌘K)">
+    <Icon name="sliders" size={15} stroke={2.1} />
+    <span>Biblioteca</span>
+  </button>
 
   {#if listOpen}
     <div class="scrim" role="presentation" onclick={() => (listOpen = false)}></div>
@@ -218,38 +304,44 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--line);
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--bar-bg);
+    border-bottom: 1px solid var(--tool-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 14px rgba(0, 0, 0, 0.22);
     flex-wrap: wrap;
+    z-index: 6;
   }
-  .preset { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 360px; }
+  .preset { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 240px; }
   .arrow {
-    width: 38px;
-    height: 44px;
+    width: 36px;
+    height: 40px;
     display: grid;
     place-items: center;
     border-radius: var(--r-sm);
-    background: var(--surface);
+    background: var(--raised);
     border: 1px solid var(--line);
     color: var(--label);
   }
   .arrow:hover:not(:disabled) { color: var(--text); border-color: var(--border-off); }
   .arrow:disabled { opacity: 0.35; cursor: default; }
+  .sidebar-toggle.open { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .title {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
-    height: 44px;
-    padding: 0 12px 0 14px;
+    height: 40px;
+    padding: 0 10px 0 12px;
     border-radius: var(--r-sm);
+    background: var(--bg);
+    border: 1px solid var(--line);
     color: var(--label);
   }
-  .title:hover { background: var(--surface); }
-  .title .num { font: 500 20px var(--f-value); color: var(--accent); }
+  .title:hover { background: var(--raised); border-color: var(--border-off); }
+  .title .num { font: 600 18px var(--f-value); color: var(--amber); }
   .title .name {
-    font: 700 28px/1 var(--f-display);
+    font: 700 24px/1 var(--f-display);
     color: var(--text);
     white-space: nowrap;
     overflow: hidden;
@@ -260,7 +352,7 @@
     height: 9px;
     flex: none;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--amber);
     margin-left: -4px;
   }
   .save {
@@ -271,11 +363,11 @@
     padding: 0 14px;
     margin-left: 4px;
     border-radius: var(--r-sm);
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--amber);
+    color: var(--amber-ink);
     font: 700 15px var(--f-display);
   }
-  .save:hover:not(:disabled) { background: #f7c169; }
+  .save:hover:not(:disabled) { background: #f8c46a; }
   .save.idle { background: var(--surface); color: var(--label); border: 1px solid var(--line); }
   .save.idle:hover:not(:disabled) { background: var(--raised); color: var(--text); }
   .save:disabled { background: var(--surface); color: var(--dim); border: 1px solid var(--line); cursor: default; }
@@ -354,6 +446,125 @@
   }
   .controls:hover:not(:disabled) { color: var(--text); border-color: var(--border-off); }
   .controls:disabled { opacity: 0.35; cursor: default; }
+  .view-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--label);
+    font: 600 14.5px var(--f-display);
+    transition: color 0.14s, border-color 0.14s, background 0.14s;
+  }
+  .view-toggle:hover { color: var(--text); border-color: var(--border-off); }
+  .play-modes button { letter-spacing: 0.04em; padding: 0 11px; }
+  .play-modes button:disabled { opacity: 0.4; cursor: default; }
+  .themewrap { position: relative; }
+  .theme-btn { gap: 6px; }
+  .theme-btn.open { border-color: var(--accent); color: var(--text); }
+  .th-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid transparent; flex: none; }
+  .theme-menu {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 196px; padding: 6px;
+    background: var(--raised); border: 1px solid var(--border-off); border-radius: var(--r-md); box-shadow: var(--float-shadow);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .tm-head {
+    padding: 4px 8px 6px; font: 700 10px/1 var(--f-display); letter-spacing: 0.1em; color: var(--dim);
+    border-bottom: 1px solid var(--line); margin-bottom: 2px;
+  }
+  .tm-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 9px;
+    border-radius: var(--r-sm); font: 600 13.5px var(--f-display); color: var(--label); text-align: left;
+  }
+  .tm-item:hover { background: var(--track); color: var(--text); }
+  .tm-item.on { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+  .tm-name { flex: 1; }
+  .tm-tag { font: 600 10px/1 var(--f-value); color: var(--dim); text-transform: uppercase; }
+  .view-toggle.realistic {
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.14);
+  }
+  .dsp-meter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: var(--r-md);
+    background: #0a0c10;
+    border: 1px solid #242c3a;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+    transition: border-color 0.14s;
+  }
+  .dsp-meter:hover { border-color: var(--accent); }
+  .dsp-col { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .dsp-lbl { font: 700 9.5px/1 var(--f-display); letter-spacing: 0.1em; color: var(--dim); }
+  .dsp-segs { display: flex; gap: 2px; }
+  .dsp-segs .seg { width: 4px; height: 9px; border-radius: 1.5px; background: #1c222e; }
+  .dsp-segs .seg.lit { background: var(--ok); box-shadow: 0 0 4px rgba(52, 211, 153, 0.65); }
+  .dsp-segs .seg.lit.warn { background: var(--amber); box-shadow: 0 0 4px rgba(245, 176, 65, 0.7); }
+  .dsp-segs .seg.lit.clip { background: var(--error); box-shadow: 0 0 4px rgba(248, 113, 113, 0.8); }
+  .dsp-val { font: 700 13px/1 var(--f-value); color: var(--accent); min-width: 30px; text-align: right; }
+  .dsp-val.warn { color: var(--amber); }
+  .dsp-val.clip { color: var(--error); }
+
+  .lib-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: var(--r-md);
+    background: linear-gradient(180deg, #252c38 0%, #191e27 100%);
+    border: 1px solid #323b4b;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 5px rgba(0, 0, 0, 0.4);
+    color: var(--text);
+    font: 700 13.5px/1 var(--f-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .lib-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .lib-toggle.open {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .reamp-btn.open, .reamp-btn.playing {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: rgba(245, 176, 65, 0.14);
+  }
+  .reamp-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 6px var(--ok);
+  }
+  @media (max-width: 1460px) {
+    .bar { gap: 8px; padding: 8px 12px; }
+    .preset { min-width: 170px; gap: 5px; }
+    .arrow { width: 32px; height: 34px; }
+    .title { height: 34px; padding: 0 8px; gap: 7px; }
+    .title .num { font-size: 15.5px; }
+    .title .name { font-size: 20px; }
+    .save { height: 32px; padding: 0 10px; font-size: 13.5px; margin-left: 2px; }
+    .group button { min-width: 34px; height: 30px; padding: 0 7px; font-size: 13.5px; }
+    .controls, .view-toggle { height: 34px; padding: 0 9px; font-size: 13.5px; gap: 5px; }
+  }
+  @media (max-width: 1260px) {
+    .bar { gap: 6px; padding: 7px 10px; }
+    .preset { min-width: 150px; }
+    .title .name { font-size: 18px; }
+    .save { padding: 0 8px; font-size: 13px; }
+    .group button { min-width: 29px; padding: 0 6px; font-size: 12.5px; }
+    .controls, .view-toggle { padding: 0 7px; font-size: 12.5px; }
+  }
   .facts { display: flex; gap: 14px; margin: 0; }
   @media (max-width: 1560px) { .facts { display: none; } }
   .facts div { display: flex; align-items: baseline; gap: 6px; }
@@ -412,5 +623,5 @@
   }
   .actions button:hover { background: var(--track); }
   .actions .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .actions .primary:hover { background: #f7c169; }
+  .actions .primary:hover { background: #67d2fb; }
 </style>

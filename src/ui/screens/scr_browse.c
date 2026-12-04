@@ -29,7 +29,7 @@
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
 #define AREA_Y     (UI_TOPBAR_H + 4)
-#define FOOT_H     52
+#define FOOT_H     56
 #define FOOT_Y     (UI_H - FOOT_H)
 #define AREA_H     (FOOT_Y - 4 - AREA_Y)
 /* the design's 13-14 px text is too small on the pedal: 20 px names, taller rows, fewer of them in view */
@@ -55,9 +55,9 @@
 #define MAX_GROUPS 24
 #define MAX_MODELS 160
 #define ARROW_W    30
-#define C_FRAME    0x2A2926
-#define C_ITEM     0xC9C6BF
-#define C_ACTIVE   0x161514
+#define C_FRAME    C_BORDER_OFF
+#define C_ITEM     C_NEUTRAL_ON
+#define C_ACTIVE   C_RAISED
 #define FAV_TAG_W  124                      /* a favorite's model at its row's right end */
 #define WIDE_W     (UI_W - 4 - GRP_X)       /* the favorites' list: the type column's room too */
 #define ACTIONS    4

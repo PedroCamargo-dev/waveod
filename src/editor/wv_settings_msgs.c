@@ -32,7 +32,7 @@ enum wv_setting {
     WS_EXT1, WS_EXT2, WS_EXP1_MIN, WS_EXP1_MAX, WS_EXP2_MIN, WS_EXP2_MAX,
     /* waveod's */
     WS_A4 = 32, WS_TUNER_MUTE, WS_TUNER_STROBE, WS_BRIGHTNESS, WS_CURSOR, WS_CAB_ORIGINAL, WS_SPILL, WS_SCENE_MANUAL,
-    WS_LANGUAGE,
+    WS_LANGUAGE, WS_THEME,
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* the global EQ: WS_EQ + enum eq_param */
@@ -78,6 +78,7 @@ static const struct range {
     { WS_SPILL, 0, 0, SETTINGS_SPILL_CHOICES - 1, 1 },     /* settings_spill_ms */
     { WS_SCENE_MANUAL, 0, 0, 1, 1 },        /* KNOBS NA CENA: 1 MANUAL, 0 AUTO */
     { WS_LANGUAGE, 0, 0, LANG_COUNT - 1, 1 },   /* ui/i18n_msgs.h enum i18n_lang (0 English) */
+    { WS_THEME, 0, 0, 4, 1 },               /* UI theme: 0..4 (Blue-Dark, Vivo, Contraste, Snow, Colorfull) */
     { WS_CPU_TEMP, RO, -40, 125, 0 },       /* degrees C, tenths (NaN: no sensor reading) */
     { WS_CPU_TEMP_MAX, RO, -40, 125, 0 },
     { WS_CPU_TEMP_MIN, RO, -40, 125, 0 },
@@ -143,6 +144,7 @@ static float value_of(int id)
     case WS_SPILL: return st->spill;
     case WS_SCENE_MANUAL: return st->scene_manual;
     case WS_LANGUAGE: return st->language;
+    case WS_THEME: return st->theme;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
@@ -157,6 +159,15 @@ static int set(int id, float value)
 {
     struct globals *g = srv.globals;
     struct settings *st = srv.settings;
+    if (id == WS_EQ + EQ_PARAMS) {
+        if (!(value == value))
+            return -12;
+        int tv = round_int(value);
+        st->theme = (uint8_t)(tv < 0 ? 0 : tv > 4 ? 4 : tv);
+        settings_apply(st);
+        settings_touch();
+        return 0;
+    }
     if (id >= WS_EQ && id < WS_EQ + EQ_PARAMS) {
         const struct eq_param_range *r = &eq_param_ranges[id - WS_EQ];
         if (!(value == value))              /* NaN */
@@ -183,6 +194,7 @@ static int set(int id, float value)
         case WS_CURSOR: st->touch_cursor = v != 0; break;     /* the UI sets the marker (settings_generation) */
         case WS_SPILL: st->spill = (uint8_t)v; break;
         case WS_LANGUAGE: st->language = (uint8_t)v; break;     /* the UI builds its screens again (ui_tick) */
+        case WS_THEME: st->theme = (uint8_t)v; break;           /* the UI rebuilds in the new theme (ui_tick) */
         case WS_SCENE_MANUAL:
             st->scene_manual = v != 0;
             srv.rig->scene_auto = !st->scene_manual;
@@ -262,9 +274,10 @@ static unsigned list(unsigned at)
     out[at] = (uint8_t)(RANGES + EQ_PARAMS);
     out[at + 1] = out[at + 2] = out[at + 3] = 0;
     at += 4;
-    for (int i = 0; i < RANGES; i++)
-        at = entry(at, ranges[i].id, ranges[i].flags, value_of(ranges[i].id), ranges[i].min, ranges[i].max,
-                   ranges[i].step);
+    for (int i = 0; i < RANGES; i++) {
+        float stp = ranges[i].id == WS_CURSOR ? (float)(1 + srv.settings->theme) : (float)ranges[i].step;
+        at = entry(at, ranges[i].id, ranges[i].flags, value_of(ranges[i].id), ranges[i].min, ranges[i].max, stp);
+    }
     for (int k = 0; k < EQ_PARAMS; k++) {
         const struct eq_param_range *r = &eq_param_ranges[k];
         at = entry(at, WS_EQ + k, 0, srv.globals->eq[k], r->min, r->max, r->step < 0 ? -r->step : r->step);

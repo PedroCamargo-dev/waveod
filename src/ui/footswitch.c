@@ -253,9 +253,15 @@ static int in_live_pair(struct ui_ctx *ui, int k, int mode)
     return 0;
 }
 
+/* a key holding an ADSR's gate has no long press (control_gates) */
+static int no_long_press(struct ui_ctx *ui, int k, int mode)
+{
+    return !control_count(ui->rig, k, mode, 1, CA_NONE) || control_gates(ui->rig, k, mode);
+}
+
 static int acts_when_down(struct ui_ctx *ui, int k, int mode)
 {
-    return !ui->learned && !control_alternate(ui->rig, k, mode) && !control_count(ui->rig, k, mode, 1, CA_NONE);
+    return !ui->learned && !control_alternate(ui->rig, k, mode) && no_long_press(ui, k, mode);
 }
 
 /* the EXP 2 jack's footswitches: their global function when the jack is set for them, on release */
@@ -309,12 +315,16 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         }
         return 1;
     }
+    if (!(fs.down & bit))
+        return 1;                           /* pressed on a screen that took it (footswitch_skip): not ours */
     if (ev->type == IN_HOLD) {
         fs.held |= bit;
         if (fs.in_combo & bit)
             return 1;                       /* a held pair does nothing */
         if (!ui->learned && control_alternate(ui->rig, k, footswitch_mode_bit(ui)))
             return 1;                       /* ALTERNATE: holding it switches functions (ALT_HOLD_MS), no long press */
+        if (!ui->learned && control_gates(ui->rig, k, footswitch_mode_bit(ui)))
+            return 1;                       /* held for an ADSR's gate: no long press */
         const struct control *l = control_first(ui->rig, k, footswitch_mode_bit(ui), 1, CA_FN);
         int fn = l && !ui->learned ? l->arg : FSF_NONE;
         press(ui, k, 1);
@@ -354,6 +364,26 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     return 0;
+}
+
+void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev)
+{
+    int k = key_of(ev);
+    if (k < 0 || ev->type == IN_HOLD)
+        return;
+    uint8_t bit = (uint8_t)(1u << k);
+    if (ev->type == IN_RELEASE && (fs.down & bit) && !(fs.switched & bit))
+        moment(ui, k, 0);                   /* a momentary link its press started still ends */
+    if (fs.down & bit)
+        fs.repeat_fn = 0;
+    fs.down &= (uint8_t)~bit;
+    fs.held &= (uint8_t)~bit;
+    fs.switched &= (uint8_t)~bit;
+    fs.fired &= (uint8_t)~bit;
+    fs.pending &= (uint8_t)~bit;
+    fs.in_combo &= (uint8_t)~bit;
+    if (!fs.in_combo)
+        fs.combo = -1;
 }
 
 /* an ALTERNATE key held ALT_HOLD_MS: it plays its other function from now on, across presets */

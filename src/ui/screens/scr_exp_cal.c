@@ -27,7 +27,7 @@
 #define ART_X      UI_PAD
 #define ART_Y      (TOP + PILL_H + 4)
 #define ART_W      208
-#define ART_H      120
+#define ART_H      128                      /* down to the HEEL / TOE tags' bottom (RANGE_Y is lower) */
 #define PIVOT_X    22                       /* in the drawing */
 #define PIVOT_Y    84
 #define TREAD_L    170
@@ -46,9 +46,9 @@
 #define LABEL_Y    (RANGE_Y + 10)
 #define MIN_SPAN   32                       /* a shorter range is a mistake */
 #define TOE_MARGIN 8                        /* a press this far past the toe is the toe switch */
-#define C_FRAME    0x2A2926
-#define C_SEL_BG   0x161514
-#define C_RANGE    0x5A4320                 /* the calibrated range on the travel: dim amber */
+#define C_FRAME    C_BORDER_OFF
+#define C_SEL_BG   C_RAISED
+#define C_RANGE    0x1B3B4B                 /* the calibrated range on the travel: dim cyan */
 
 enum step { ST_IDLE, ST_HEEL, ST_TOE, ST_SWITCH };
 

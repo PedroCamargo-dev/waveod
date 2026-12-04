@@ -2,6 +2,7 @@
 // (tools/mkicons.py: the design's SVG paths, 24 x 24, round caps).
 
 import { t, type MsgKey } from './i18n.svelte';
+import { appTheme } from './theme.svelte';
 
 export const ICONS = {
   DYN: 'M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3M4 12h16',
@@ -52,10 +53,12 @@ export const ICONS = {
   screen: 'M4 5h16v11H4zM9 20h6M12 16v4',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6',
   mic: 'M9 3h6v9a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6',
-  // favorites (the pedal's star, tools/mkicons.py)
+  sidebar: 'M3 5h18v14H3zM9 5v14',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01',
   star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z',
   upload: 'M12 15V4M8 8l4-4 4 4M4 15v5h16v-5',
   download: 'M12 4v11M8 11l4 4 4-4M4 15v5h16v-5',
+  palette: 'M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a1.5 1.5 0 0 1 0-3h3a5 5 0 0 0 5-5 5 5 0 0 0-9-5zM7.5 10.5h.01M10.5 7.5h.01M15 8h.01M8 14.5h.01',
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -63,34 +66,68 @@ export type IconName = keyof typeof ICONS;
 export interface MenuInfo {
   menu: number;
   tag: string;
+  short: string;      // concise readable label for the horizontal category bar
   name: string;
   color: string;      // bright: borders, icons, arcs
   dark: string;       // the block's fill when it is selected
   icon: IconName;
 }
 
-const RAW: [string, MsgKey, string, string, IconName][] = [
-  ['DYN', 'menu.dyn', '#17D0D8', '#002528', 'DYN'],
-  ['FX', 'menu.fx', '#E698DF', '#2B1729', 'FLT'],
-  ['WAH', 'menu.wah', '#FE93A4', '#31151A', 'WAH'],
-  ['DRV', 'menu.drv', '#FF958D', '#321614', 'DRV'],
-  ['AMP', 'menu.amp', '#F4A25C', '#2F1A07', 'AMP'],
-  ['CAB', 'menu.cab', '#D1B64A', '#261F03', 'CAB'],
-  ['IR', 'menu.ir', '#D1B64A', '#261F03', 'CAB'],
-  ['EQ', 'menu.eq', '#80CD82', '#102511', 'EQ'],
-  ['MOD', 'menu.mod', '#C4A4FE', '#231A31', 'MOD'],
-  ['DLY', 'menu.dly', '#73BDFF', '#0D2034', 'DLY'],
-  ['RVB', 'menu.rvb', '#36D2BA', '#002620', 'RVB'],
-  ['CLN', 'menu.cln', '#FD9976', '#31170E', 'AMP'],
-  ['LOOP', 'menu.loop', '#9FB0FF', '#191D34', 'SR'],
-  ['SND', 'menu.snd', '#9FB0FF', '#191D34', 'SND'],
-  ['RTN', 'menu.rtn', '#9FB0FF', '#191D34', 'RTN'],
-  ['VOL', 'menu.vol', '#B5C159', '#1F2206', 'VOL'],
+const RAW: [string, string, MsgKey, string, string, IconName][] = [
+  ['DYN', 'DYN', 'menu.dyn', '#22D3EE', '#0B2B33', 'DYN'],
+  ['FX', 'FX', 'menu.fx', '#E879F9', '#2F1534', 'FLT'],
+  ['WAH', 'Wah', 'menu.wah', '#FB7185', '#32141B', 'WAH'],
+  ['DRV', 'Drive', 'menu.drv', '#F97316', '#331A0B', 'DRV'],
+  ['AMP', 'Amp', 'menu.amp', '#F5B041', '#31220B', 'AMP'],
+  ['CAB', 'Cab', 'menu.cab', '#EAB308', '#2E2508', 'CAB'],
+  ['IR', 'IR', 'menu.ir', '#EAB308', '#2E2508', 'CAB'],
+  ['EQ', 'EQ', 'menu.eq', '#4ADE80', '#0E2B1A', 'EQ'],
+  ['MOD', 'Mod', 'menu.mod', '#A78BFA', '#211938', 'MOD'],
+  ['DLY', 'Delay', 'menu.dly', '#60A5FA', '#112238', 'DLY'],
+  ['RVB', 'Reverb', 'menu.rvb', '#2DD4BF', '#0B2B28', 'RVB'],
+  ['CLN', 'Clone/NAM', 'menu.cln', '#FB923C', '#331D0C', 'nam'],
+  ['LOOP', 'Loop', 'menu.loop', '#818CF8', '#1A1E3A', 'SR'],
+  ['SND', 'Send', 'menu.snd', '#818CF8', '#1A1E3A', 'SND'],
+  ['RTN', 'Ret', 'menu.rtn', '#818CF8', '#1A1E3A', 'RTN'],
+  ['VOL', 'Vol', 'menu.vol', '#A3E635', '#212D0C', 'VOL'],
 ];
 
-/** name: in the language now (a getter, so a page reading it follows the language) */
-export const MENUS: MenuInfo[] = RAW.map(([tag, key, color, dark, icon], menu) =>
-  ({ menu, tag, get name() { return t(key); }, color, dark, icon }));
+const SNOW_FG = [
+  '#0284C7', '#A21CAF', '#E11D48', '#EA580C', '#D97706', '#B45309', '#B45309', '#16A34A',
+  '#7C3AED', '#2563EB', '#0D9488', '#C2410C', '#4F46E5', '#4F46E5', '#4F46E5', '#65A30D',
+];
+const SNOW_BG = [
+  '#E0F2FE', '#FAE8FF', '#FFE4E6', '#FFEDD5', '#FEF3C7', '#FEF9C3', '#FEF9C3', '#DCFCE7',
+  '#EDE9FE', '#DBEAFE', '#CCFBF1', '#FFEDD5', '#E0E7FF', '#E0E7FF', '#E0E7FF', '#ECFCCB',
+];
+const NEON_FG = [
+  '#00F5FF', '#FF2EF5', '#FF2A6D', '#FF6B00', '#FFE600', '#FFAA00', '#FFAA00', '#39FF14',
+  '#B84DFF', '#00B4FF', '#00FFC8', '#FF7B00', '#7A5CFF', '#7A5CFF', '#7A5CFF', '#CCFF00',
+];
+const NEON_BG = [
+  '#0B2338', '#330B38', '#380B20', '#381B0B', '#332C0B', '#33240B', '#33240B', '#0F3312',
+  '#261040', '#0B213D', '#0A302B', '#381E0B', '#1C1445', '#1C1445', '#1C1445', '#27330B',
+];
+
+/** name/color/dark: reactive getters so pages follow both language and active app theme */
+export const MENUS: MenuInfo[] = RAW.map(([tag, short, key, baseColor, baseDark, icon], menu) => ({
+  menu,
+  tag,
+  short,
+  get name() { return t(key); },
+  get color() {
+    if (appTheme.id === 'snow') return SNOW_FG[menu] ?? baseColor;
+    if (appTheme.id === 'colorfull') return NEON_FG[menu] ?? baseColor;
+    return baseColor;
+  },
+  get dark() {
+    if (appTheme.id === 'snow') return SNOW_BG[menu] ?? baseDark;
+    if (appTheme.id === 'colorfull') return NEON_BG[menu] ?? baseDark;
+    if (appTheme.id === 'contrast') return '#080A0E';
+    return baseDark;
+  },
+  icon,
+}));
 
 /** the menus the browser offers: all of them, FX Loop, Send and Return included (ui_menus, since waveod runs them) */
 export const BROWSABLE = MENUS;
@@ -102,5 +139,5 @@ const ROUTING_IDS = new Set([0x01000070, 0x01000071, 0x01000072]);
 export const offered = (menu: number, item: { id: number }) => !(menu === 7 && ROUTING_IDS.has(item.id));
 
 export function menuInfo(menu: number): MenuInfo {
-  return MENUS[menu] ?? { menu, tag: '?', name: '?', color: '#8A8780', dark: '#1F1E1C', icon: 'PLUS' };
+  return MENUS[menu] ?? { menu, tag: '?', short: '?', name: '?', color: '#8A8780', dark: '#1F1E1C', icon: 'PLUS' };
 }

@@ -60,8 +60,10 @@ struct exp_target {
  * A runs from the split to the end of the first row and goes to the left output, the second row to the right one. Stored in the CTRL 1 / CTRL 2 `display` bytes, which the
  * original fills itself when it loads a preset: there it plays the chain in series, in `order`.
  */
-#define ROUTE_COLS   6
-#define ROUTE_CELLS  (2 * ROUTE_COLS)       /* cell = row * ROUTE_COLS + column */
+#define ROUTE_COLS_LEGACY  6
+#define ROUTE_CELLS_LEGACY (2 * ROUTE_COLS_LEGACY)
+#define ROUTE_COLS   12
+#define ROUTE_CELLS  (2 * ROUTE_COLS)       /* cell = row * ROUTE_COLS + column (parallel/dual); 0..11 in series */
 
 enum route_mode { ROUTE_SERIAL, ROUTE_PARALLEL, ROUTE_DUAL, ROUTE_MODES };
 enum route_joint { JOINT_BALANCE, JOINT_LEVEL_A, JOINT_LEVEL_B, JOINT_MIX, JOINT_PAN_A, JOINT_PAN_B, JOINT_PARAMS };
@@ -69,8 +71,8 @@ enum route_joint { JOINT_BALANCE, JOINT_LEVEL_A, JOINT_LEVEL_B, JOINT_MIX, JOINT
 struct preset_route {
     uint8_t stored;                         /* read from the record (else laid out from `order`) */
     uint8_t mode;                           /* enum route_mode */
-    uint8_t split;                          /* first column of lane A, 0..5 */
-    uint8_t merge;                          /* column after lane A, split+1..6 (parallel) */
+    uint8_t split;                          /* first column of lane A, 0..11 */
+    uint8_t merge;                          /* column after lane A, split+1..12 (parallel) */
     int8_t cell[PRESET_SLOTS];              /* each used slot's cell, -1 = none */
     uint8_t joint[JOINT_PARAMS];            /* 0..100: split balance, level A, level B; merge mix, pan A, pan B */
 };
@@ -157,6 +159,9 @@ enum control_action {
                                                press */
     CA_NOTHING,                             /* the key does nothing here: not even the global links (a preset's
                                                table only) */
+    CA_MOD,                                 /* triggers modulator arg (an ADSR, MOD_ADSR; slot -1): a momentary link
+                                               opens its gate while the key is down, a press / long press is a tap;
+                                               a MIDI CC is down from 64 up. The preset's table only. */
     CA_COUNT
 };
 #define SCENE_NEXT 0xfe
@@ -206,11 +211,19 @@ struct preset_controls {
  *         `attack` ms, falling in `release` ms
  *   SEQ   `steps` values (0..100) one after the other, a step per 1 / rate s or per division; `glide` (% of a step)
  *         slides into each
+ *   ADSR  0 until a key triggers it (CA_MOD links): up to 1 in `attack` ms, down to `sustain` % in `decay` ms,
+ *         there while the gate is open, back to 0 in `release` ms. Each stage bends along its curve (-100 slow
+ *         start .. 0 straight .. +100 fast start) and starts from where the value is (no jump when it is
+ *         triggered again). `trig`: HOLD = the gate is the key held (a tap plays it as a SHOT), LATCH = a press
+ *         opens it, the next closes it, SHOT = a press plays A, D, `hold` ms at the sustain, then R. `retrig` 1 =
+ *         a new attack starts from 0.
  */
 #define MOD_COUNT 4
 #define MOD_STEPS 16
-enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_TYPES };
+#define MOD_ADSR_MS 10000                   /* longest ADSR stage */
+enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_ADSR, MOD_TYPES };
 enum mod_shape { MS_SINE, MS_TRIANGLE, MS_SQUARE, MS_SAW_UP, MS_SAW_DOWN, MS_RANDOM, MS_SMOOTH, MS_SHAPES };
+enum mod_trig { MT_HOLD, MT_LATCH, MT_SHOT, MT_COUNT };
 
 struct preset_mod {
     uint8_t type;                       /* enum mod_type */
@@ -222,8 +235,13 @@ struct preset_mod {
     uint8_t glide;                      /* SEQ: % of a step */
     int8_t sens;                        /* ENV: dB, -20..40 */
     uint8_t pad;
-    uint16_t attack, release;           /* ENV: ms */
+    uint16_t attack, release;           /* ENV, ADSR: ms */
     uint8_t step[MOD_STEPS];            /* SEQ: 0..100 */
+    uint16_t decay, hold;               /* ADSR: ms (hold: SHOT only) */
+    uint8_t sustain;                    /* ADSR: 0..100 */
+    uint8_t trig;                       /* ADSR: enum mod_trig */
+    int8_t curve[3];                    /* ADSR: attack, decay, release, -100..100 */
+    uint8_t retrig;                     /* ADSR: 1 = a new attack starts from 0 */
 };
 
 struct preset_mods {

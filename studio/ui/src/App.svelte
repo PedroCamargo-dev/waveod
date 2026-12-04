@@ -10,9 +10,9 @@
   FORM: a grid of blocks with a side browser (user's choice), pedal identity (DESIGN.md).
 -->
 <script lang="ts">
-  import TopBar from './components/TopBar.svelte';
-  import StatusBar from './components/StatusBar.svelte';
+  import NavRail from './components/NavRail.svelte';
   import Browser from './components/Browser.svelte';
+  import PresetSidebar from './components/PresetSidebar.svelte';
   import PresetBar from './components/PresetBar.svelte';
   import Grid from './components/Grid.svelte';
   import ParamPanel from './components/ParamPanel.svelte';
@@ -31,6 +31,8 @@
   import PackImport from './components/PackImport.svelte';
   import ControlsEditor from './components/ControlsEditor.svelte';
   import ReampPanel from './components/ReampPanel.svelte';
+  import LevelDialog from './components/LevelDialog.svelte';
+  import { level } from './lib/level.svelte';
   import { reamp } from './lib/reamp.svelte';
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
@@ -40,25 +42,33 @@
 
   function key(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
-    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || !studio.online) return;
+    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || level.open || !studio.online) return;
     if (ctl.showsOn(studio.screen)) return;                  // the controls editor has its own keys
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (studio.rig?.dirty) void studio.save();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (studio.screen === 'grid') studio.browserOpen = !studio.browserOpen;
+      return;
+    }
     if (studio.screen !== 'grid') return;
     const blk = studio.selectedBlock;
     if (e.key === 'Delete' && blk) void studio.remove(blk.slot);
-    else if (e.key === 'Escape') studio.selection = null;
+    else if (e.key === 'Escape') {
+      if (studio.browserOpen) studio.browserOpen = false;
+      else studio.selection = null;
+    }
   }
 </script>
 
 <svelte:window onkeydown={key} />
 
 <div class="app">
-  <TopBar />
-  <div class="body">
+  <NavRail />
+  <div class="workspace">
     {#if !studio.everConnected}
       <ConnectScreen />
     {:else if ctl.showsOn(studio.screen)}
@@ -80,15 +90,18 @@
     {:else if studio.screen === 'perf'}
       <PerfScreen />
     {:else}
-      <Browser />
-      <main>
-        <PresetBar />
-        <Grid />
-        <ParamPanel />
-      </main>
+      <PresetBar />
+      <div class="stage-row">
+        {#if studio.presetSidebarOpen}<PresetSidebar />{/if}
+        <main>
+          <Grid />
+          {#if studio.browserOpen}<Browser />{/if}
+          <ParamPanel />
+        </main>
+      </div>
     {/if}
   </div>
-  <StatusBar />
+  {#if level.open}<LevelDialog />{/if}
   {#if reamp.open}<ReampPanel />{/if}
   {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
   {#if pedal.fw}<FirmwareSheet />{/if}
@@ -98,7 +111,8 @@
 </div>
 
 <style>
-  .app { display: flex; flex-direction: column; height: 100%; min-width: 1100px; }
-  .body { flex: 1; display: flex; min-height: 0; }
-  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .app { display: flex; flex-direction: row; height: 100%; min-width: 960px; background: var(--bg); }
+  .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .stage-row { flex: 1; display: flex; min-height: 0; min-width: 0; position: relative; }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 </style>

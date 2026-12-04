@@ -44,3 +44,4 @@ void top_bar_meters(float in, float out, float block_ms);
 /* The meters' scale (0..1 for -48..0 dBFS) and the DSP load in %, for the MENU screen. */
 float top_bar_meter_pos(float peak);
 int top_bar_dsp_percent(float block_ms);
+int top_bar_dsp_shown(void);

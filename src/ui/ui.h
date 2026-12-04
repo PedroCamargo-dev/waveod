@@ -30,3 +30,7 @@ const uint32_t *ui_screen(void);
 void ui_midi_program(int preset);
 void ui_midi_control(int cc, int value);
 void ui_midi_tempo(int bpm);
+
+/* Footswitch / play mode: 0 = PRESET, 1 = STOMP, 2 = SCENES (used by USB Studio remote control). */
+int ui_play_mode(void);
+void ui_set_play_mode(int mode);

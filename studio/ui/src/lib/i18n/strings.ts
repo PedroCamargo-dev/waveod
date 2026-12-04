@@ -337,6 +337,17 @@ export type MsgKey =
   | 'py.reamp_no_audio'
   | 'py.reamp_no_port'
   | 'py.reamp_open'
+  | 'py.preset_no_main'
+  | 'py.level_no_input'
+  | 'py.level_open'
+  | 'py.level_lost'
+  | 'py.level_stalled'
+  | 'py.level_modified'
+  | 'py.level_unsaved_active'
+  | 'py.level_no_sound'
+  | 'py.level_no_undo'
+  | 'py.level_emu'
+  | 'py.task_level'
   | 'py.file_pack'
   | 'py.file_import_any'
   | 'py.task_pack_export'
@@ -392,12 +403,19 @@ export type MsgKey =
   | 'ctl.at_127'
   | 'ctl.dest_scenes'
   | 'ctl.dest_fn'
+  | 'ctl.dest_mod'
+  | 'ctl.mod_made_adsr'
+  | 'ctl.mod_not_adsr'
   | 'ctl.send_cc'
   | 'ctl.send_pc'
   | 'ctl.mod_off'
   | 'ctl.mod_lfo'
   | 'ctl.mod_env'
   | 'ctl.mod_seq'
+  | 'ctl.mod_adsr'
+  | 'ctl.trig_hold'
+  | 'ctl.trig_latch'
+  | 'ctl.trig_shot'
   | 'ctl.shape_sine'
   | 'ctl.shape_triangle'
   | 'ctl.shape_square'
@@ -427,6 +445,7 @@ export type MsgKey =
   | 'ctl.fn_empty'
   | 'ctl.two_functions'
   | 'ctl.press_only_title'
+  | 'ctl.gate_hold_title'
   | 'ctl.usage'
   | 'ctl.write'
   | 'ctl.loading'
@@ -445,6 +464,9 @@ export type MsgKey =
   | 'ctl.mod_type'
   | 'ctl.lfo_shape'
   | 'ctl.mod_hint'
+  | 'ctl.triggered_by'
+  | 'ctl.trigger_go'
+  | 'ctl.no_trigger'
   | 'ctl.also_title'
   | 'ctl.also'
   | 'ctl.remove'
@@ -480,6 +502,27 @@ export type MsgKey =
   | 'mod.knob_sens'
   | 'mod.knob_attack'
   | 'mod.knob_release'
+  | 'mod.knob_trig'
+  | 'mod.knob_decay'
+  | 'mod.knob_sustain'
+  | 'mod.knob_hold'
+  | 'mod.knob_curve_a'
+  | 'mod.knob_curve_d'
+  | 'mod.knob_curve_r'
+  | 'mod.knob_retrig'
+  | 'mod.retrig_here'
+  | 'mod.retrig_zero'
+  | 'mod.curve_straight'
+  | 'mod.word_hold'
+  | 'mod.gate_title'
+  | 'mod.curve_title'
+  | 'mod.curve_aria'
+  | 'mod.node_aria'
+  | 'mod.node_attack'
+  | 'mod.node_decay'
+  | 'mod.node_sustain'
+  | 'mod.node_hold'
+  | 'mod.node_release'
   | 'mod.knob_steps'
   | 'mod.knob_glide'
   | 'mod.synced_title'
@@ -746,6 +789,9 @@ export type MsgKey =
   | 'reamp.stop'
   | 'reamp.level'
   | 'reamp.into_chain'
+  | 'reamp.out'
+  | 'reamp.out_title'
+  | 'reamp.out_peak'
   | 'reamp.meter_title'
   | 'reamp.hint'
   | 'reamp.empty_file'
@@ -770,6 +816,60 @@ export type MsgKey =
   | 'store.discard_continue'
   | 'store.activate_loses'
   | 'store.rename_reloads'
+  | 'level.button'
+  | 'level.button_title'
+  | 'level.kicker'
+  | 'level.title'
+  | 'level.loop'
+  | 'level.no_sound_short'
+  | 'level.open_reamp'
+  | 'level.no_sound'
+  | 'level.hint_exp'
+  | 'level.hint_quiet'
+  | 'level.hint_where'
+  | 'level.pick'
+  | 'level.pick_bank'
+  | 'level.pick_all'
+  | 'level.pick_none'
+  | 'level.bank_aria'
+  | 'level.plan_one'
+  | 'level.plan_other'
+  | 'level.pick_some'
+  | 'level.seconds'
+  | 'level.minutes'
+  | 'level.back_results'
+  | 'level.measure_one'
+  | 'level.measure_other'
+  | 'level.loses'
+  | 'level.measuring'
+  | 'level.cancelled'
+  | 'level.partial'
+  | 'level.target'
+  | 'level.reference'
+  | 'level.reference_pick'
+  | 'level.target_hint'
+  | 'level.col_preset'
+  | 'level.col_measured'
+  | 'level.col_volume'
+  | 'level.col_change'
+  | 'level.col_note'
+  | 'level.apply_row'
+  | 'level.st_silent'
+  | 'level.st_zero'
+  | 'level.st_same'
+  | 'level.st_limit'
+  | 'level.undo_one'
+  | 'level.undo_other'
+  | 'level.again'
+  | 'level.apply_one'
+  | 'level.apply_other'
+  | 'level.apply_reloads'
+  | 'level.undo_reloads'
+  | 'level.applied_one'
+  | 'level.applied_other'
+  | 'level.undone_one'
+  | 'level.undone_other'
+  | 'level.undone_skipped'
   | 'store.renamed'
   | 'store.controls_text'
   | 'store.write_anyway'
@@ -933,6 +1033,9 @@ export type MsgKey =
   | 'bar.confirm'
   | 'bar.save_switch'
   | 'bar.discard_changes'
+  | 'bar.view_realistic'
+  | 'bar.view_classic'
+  | 'bar.view_title'
   | 'browser.hint_replace'
   | 'browser.hint_cell'
   | 'browser.hint'
@@ -941,6 +1044,7 @@ export type MsgKey =
   | 'browser.results'
   | 'browser.none'
   | 'browser.reading'
+  | 'browser.resize_title'
   | 'grid.empty_aria'
   | 'grid.off_suffix'
   | 'grid.split'
@@ -949,43 +1053,6 @@ export type MsgKey =
   | 'grid.merge_title'
   | 'grid.path_a'
   | 'grid.path_b'
-  | 'grid.insert_between'
-  | 'grid.insert_before'
-  | 'grid.insert_after'
-  | 'grid.insert_here'
-  | 'grid.lane_full'
-  | 'fav.title'
-  | 'fav.hint'
-  | 'fav.none'
-  | 'fav.import_title'
-  | 'fav.export_all_title'
-  | 'fav.export_title'
-  | 'fav.missing_title'
-  | 'fav.apply_title'
-  | 'fav.missing'
-  | 'fav.default_title'
-  | 'fav.default_off_title'
-  | 'fav.default_on_title'
-  | 'fav.rename_title'
-  | 'fav.rename_text'
-  | 'fav.rename'
-  | 'fav.save_title'
-  | 'fav.save_text'
-  | 'fav.save'
-  | 'fav.saved'
-  | 'fav.exists_title'
-  | 'fav.exists_text'
-  | 'fav.replace'
-  | 'fav.default_off'
-  | 'fav.default_on'
-  | 'fav.delete_title'
-  | 'fav.delete_text'
-  | 'fav.deleted'
-  | 'fav.exported_one'
-  | 'fav.exported_other'
-  | 'fav.imported_one'
-  | 'fav.imported_other'
-  | 'fav.save_block_title'
   | 'grid.mini_aria'
   | 'grid.mini_empty'
   | 'params.balance'
@@ -1006,6 +1073,16 @@ export type MsgKey =
   | 'params.scene_param'
   | 'params.scene_on_title'
   | 'params.scene_off_title'
+  | 'params.edit_value_title'
+  | 'params.edit_value_aria'
+  | 'params.edit_value_apply'
+  | 'params.export_scenes'
+  | 'params.export_scenes_title'
+  | 'params.export_scenes_head'
+  | 'params.export_scenes_lead'
+  | 'params.export_scenes_go'
+  | 'params.export_scenes_all'
+  | 'params.export_scenes_done'
   | 'connect.starting'
   | 'connect.searching'
   | 'connect.busy'
@@ -1048,6 +1125,55 @@ export type MsgKey =
   | 'connect.retry'
   | 'grid.turn_off'
   | 'grid.turn_on'
+  | 'grid.add_after'
+  | 'grid.add_after_short'
+  | 'grid.zoom_aria'
+  | 'grid.zoom_in'
+  | 'grid.zoom_out'
+  | 'grid.zoom_reset'
+  | 'sidebar.title'
+  | 'sidebar.hide'
+  | 'sidebar.show'
+  | 'sidebar.quick_save'
+  | 'sidebar.saved_ok'
+  | 'sidebar.more'
+  | 'grid.insert_between'
+  | 'grid.insert_before'
+  | 'grid.insert_after'
+  | 'grid.insert_here'
+  | 'grid.lane_full'
+  | 'fav.title'
+  | 'fav.hint'
+  | 'fav.none'
+  | 'fav.import_title'
+  | 'fav.export_all_title'
+  | 'fav.export_title'
+  | 'fav.missing_title'
+  | 'fav.apply_title'
+  | 'fav.missing'
+  | 'fav.default_title'
+  | 'fav.default_off_title'
+  | 'fav.default_on_title'
+  | 'fav.rename_title'
+  | 'fav.rename_text'
+  | 'fav.rename'
+  | 'fav.save_title'
+  | 'fav.save_text'
+  | 'fav.save'
+  | 'fav.saved'
+  | 'fav.exists_title'
+  | 'fav.exists_text'
+  | 'fav.replace'
+  | 'fav.default_off'
+  | 'fav.default_on'
+  | 'fav.delete_title'
+  | 'fav.delete_text'
+  | 'fav.deleted'
+  | 'fav.exported_one'
+  | 'fav.exported_other'
+  | 'fav.imported_one'
+  | 'fav.imported_other'
+  | 'fav.save_block_title'
   | 'store.pack_exporting'
   | 'store.pack_reading'
   | 'store.pack_importing'
@@ -1105,6 +1231,20 @@ export type MsgKey =
   | 'pack.writes_other'
   | 'pack.import_to'
   | 'pack.module_skip'
+  | 'preset.clear_chain'
+  | 'preset.clear_chain_title'
+  | 'preset.clear_chain_text'
+  | 'preset.clear_chain_go'
+  | 'preset.clear_chain_done'
+  | 'params.export_scenes_all_blocks'
+  | 'params.export_scenes_all_done'
+  | 'fx.remove_many_title_one'
+  | 'fx.remove_many_title_other'
+  | 'fx.remove_many_text'
+  | 'fx.select_all'
+  | 'fx.clear_sel'
+  | 'fx.selected_one'
+  | 'fx.selected_other'
   | 'tab.grid'
   | 'tab.presets'
   | 'tab.effects'
@@ -1751,6 +1891,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.reamp_no_audio": "Re-amping needs the sounddevice package (pip install sounddevice).",
     "py.reamp_no_port": "The pedal's USB audio output (4 channels) was not found: is it connected over USB?",
     "py.reamp_open": "Could not open the pedal's USB audio: {error}",
+    "py.preset_no_main": "The preset has no main block (volume, pan, BPM).",
+    "py.level_no_input": "The pedal's USB recording was not found.",
+    "py.level_open": "Could not open the pedal's USB recording: {error}",
+    "py.level_lost": "The pedal's USB recording stopped.",
+    "py.level_stalled": "No sound came back from the pedal while measuring.",
+    "py.level_modified": "The active preset has unsaved edits: save or discard them first (measuring loads other presets).",
+    "py.level_unsaved_active": "The active preset has unsaved edits and writing its volume reloads it: save or discard them first.",
+    "py.level_no_sound": "Open a sound in Reamp first.",
+    "py.level_no_undo": "There is no levelling to undo.",
+    "py.level_emu": "The emulated pedal has no USB audio: levelling needs the real pedal.",
+    "py.task_level": "Measuring the volumes",
     "py.file_pack": "waveod preset pack",
     "py.file_import_any": "waveod preset or pack",
     "py.task_pack_export": "Exporting the pack",
@@ -1806,12 +1957,19 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.at_127": "AT 127",
     "ctl.dest_scenes": "Scenes",
     "ctl.dest_fn": "Functions",
+    "ctl.dest_mod": "Modulator",
+    "ctl.mod_made_adsr": "MOD {n} is now an ADSR",
+    "ctl.mod_not_adsr": "MOD {n} is not an ADSR: the trigger does nothing until its type is ADSR",
     "ctl.send_cc": "SEND CC",
     "ctl.send_pc": "SEND PC",
     "ctl.mod_off": "Off",
     "ctl.mod_lfo": "LFO",
     "ctl.mod_env": "Envelope",
     "ctl.mod_seq": "Sequence",
+    "ctl.mod_adsr": "ADSR",
+    "ctl.trig_hold": "Hold",
+    "ctl.trig_latch": "Latch",
+    "ctl.trig_shot": "One shot",
     "ctl.shape_sine": "Sine",
     "ctl.shape_triangle": "Triangle",
     "ctl.shape_square": "Square",
@@ -1841,6 +1999,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.fn_empty": "No links: switched to this function, the footswitch does nothing.",
     "ctl.two_functions": "2 functions",
     "ctl.press_only_title": "Alternate mode: only press links act. This one is kept for Free mode.",
+    "ctl.gate_hold_title": "This footswitch holds an ADSR while down, so it has no long press: this link does nothing here.",
     "ctl.usage": "{used} of {max} links",
     "ctl.write": "Write to the pedal",
     "ctl.loading": "Reading the pedal's controls…",
@@ -1859,6 +2018,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_type": "Modulator type",
     "ctl.lfo_shape": "LFO shape",
     "ctl.mod_hint": "Link the modulator to a parameter: New link, below.",
+    "ctl.triggered_by": "Triggered by",
+    "ctl.trigger_go": "Show this trigger on its key",
+    "ctl.no_trigger": "no key yet: pick a footswitch, the toe switch or a MIDI CC, New link, destination Modulator",
     "ctl.also_title": "The same link applies in these modes; editing it here makes it this mode's only",
     "ctl.also": "also {modes}",
     "ctl.remove": "Remove the link",
@@ -1894,6 +2056,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_sens": "Sensitivity",
     "mod.knob_attack": "Attack",
     "mod.knob_release": "Release",
+    "mod.knob_trig": "Mode",
+    "mod.knob_decay": "Decay",
+    "mod.knob_sustain": "Sustain",
+    "mod.knob_hold": "Hold time",
+    "mod.knob_curve_a": "Attack curve",
+    "mod.knob_curve_d": "Decay curve",
+    "mod.knob_curve_r": "Release curve",
+    "mod.knob_retrig": "Retrigger",
+    "mod.retrig_here": "From here",
+    "mod.retrig_zero": "From 0",
+    "mod.curve_straight": "Straight",
+    "mod.word_hold": "hold",
+    "mod.gate_title": "The key held",
+    "mod.curve_title": "Drag up or down: the stage's curve (a faster or slower start)",
+    "mod.curve_aria": "Stage curve",
+    "mod.node_aria": "ADSR point",
+    "mod.node_attack": "Drag sideways: the attack time",
+    "mod.node_decay": "Drag: the decay time (sideways) and the sustain level (up and down)",
+    "mod.node_sustain": "Drag up and down: the sustain level (it stays while the key is held)",
+    "mod.node_hold": "Drag: the hold time (sideways) and the sustain level (up and down)",
+    "mod.node_release": "Drag sideways: the release time",
     "mod.knob_steps": "Steps",
     "mod.knob_glide": "Glide",
     "mod.synced_title": "The sync rules: turning it frees the rate",
@@ -2160,6 +2343,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "reamp.stop": "Stop",
     "reamp.level": "Level",
     "reamp.into_chain": "Into the chain",
+    "reamp.out": "Preset out",
+    "reamp.out_title": "What the chain gives back over USB (recording 3/4: after the preset volume, before the global EQ and MASTER): loudness over the last 3 s (LUFS, ITU-R BS.1770) and the highest peak",
+    "reamp.out_peak": "peak",
     "reamp.meter_title": "Peak reaching the pedal's chain (USB full scale)",
     "reamp.hint": "Plays in a loop into the pedal's chain through USB channel 3, mixed with the guitar. Drag over the wave to loop a part, double-click to loop the whole file. While it plays, other programs can't send sound to the pedal.",
     "reamp.empty_file": "The file has no sound.",
@@ -2184,6 +2370,60 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.discard_continue": "Discard and continue",
     "store.activate_loses": "Activating {label} discards whatever is not saved.",
     "store.rename_reloads": "Renaming writes the stored preset and the pedal loads it again.",
+    "level.button": "Level volumes",
+    "level.button_title": "Plays the Reamp sound through each preset, measures it and gives them all the same perceived volume",
+    "level.kicker": "Reamp + meter",
+    "level.title": "Level the preset volumes",
+    "level.loop": "loop {s} s",
+    "level.no_sound_short": "no sound in Reamp",
+    "level.open_reamp": "Open Reamp",
+    "level.no_sound": "Open a sound in Reamp first: every preset is measured playing it. A dry guitar recording (DI) works best.",
+    "level.hint_exp": "Expression pedal at the toe: most presets end in a Volume block on it.",
+    "level.hint_quiet": "Don't play while it measures: the guitar joins the Reamp sound in the chain.",
+    "level.hint_where": "Each preset is loaded in turn and measured at its output (before the global EQ and MASTER), in its saved scene, in LUFS (ITU-R BS.1770). The preset playing now comes back at the end.",
+    "level.pick": "Measure",
+    "level.pick_bank": "Bank {bank}",
+    "level.pick_all": "All ({n})",
+    "level.pick_none": "None",
+    "level.bank_aria": "Bank {bank}: every preset in it",
+    "level.plan_one": "{n} preset · about {time}",
+    "level.plan_other": "{n} presets · about {time}",
+    "level.pick_some": "Pick the presets to measure.",
+    "level.seconds": "{n} s",
+    "level.minutes": "{n} min",
+    "level.back_results": "Back to the results",
+    "level.measure_one": "Measure {n} preset",
+    "level.measure_other": "Measure {n} presets",
+    "level.loses": "Measuring loads other presets.",
+    "level.measuring": "Measuring the volumes",
+    "level.cancelled": "Stopped: {n} measured.",
+    "level.partial": "The measuring was stopped: only these presets were measured.",
+    "level.target": "Target",
+    "level.reference": "Like a preset",
+    "level.reference_pick": "Pick the reference…",
+    "level.target_hint": "Proposed: the median, no louder than the quietest preset can reach. Each volume step is about 0.2 dB; at most 100 (+6 dB over 50).",
+    "level.col_preset": "Preset",
+    "level.col_measured": "Measured",
+    "level.col_volume": "Volume",
+    "level.col_change": "Change",
+    "level.col_note": "Note",
+    "level.apply_row": "Apply to {label}",
+    "level.st_silent": "silent: left as it is",
+    "level.st_zero": "volume 0: left as it is",
+    "level.st_same": "already there",
+    "level.st_limit": "at 100 it reaches only {lufs} LUFS",
+    "level.undo_one": "Undo the last levelling ({n} preset)",
+    "level.undo_other": "Undo the last levelling ({n} presets)",
+    "level.again": "Measure others",
+    "level.apply_one": "Write {n} volume",
+    "level.apply_other": "Write {n} volumes",
+    "level.apply_reloads": "Writing the volume of {label} reloads it on the pedal.",
+    "level.undo_reloads": "Undoing writes the old volumes and the pedal reloads the active preset.",
+    "level.applied_one": "{n} preset volume written",
+    "level.applied_other": "{n} preset volumes written",
+    "level.undone_one": "{n} volume back as it was",
+    "level.undone_other": "{n} volumes back as they were",
+    "level.undone_skipped": "{n} volumes back; {skipped} changed since were left alone",
     "store.renamed": "{label} is now “{name}”",
     "store.controls_text": "Writing the controls writes the stored preset and the pedal loads it again: the edits made on the pedal since the editor opened are lost.",
     "store.write_anyway": "Write anyway",
@@ -2347,6 +2587,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.confirm": "{label} has unsaved changes. Switch to {to}?",
     "bar.save_switch": "Save and switch",
     "bar.discard_changes": "Discard changes",
+    "bar.view_realistic": "Pedalboard",
+    "bar.view_classic": "Classic",
+    "bar.view_title": "Switch view: realistic gear or classic icons",
     "browser.hint_replace": "Click a model to replace {name}",
     "browser.hint_cell": "Click a model to put it in the chosen place",
     "browser.hint": "Drag a model onto the grid, or click to put it in the first free place",
@@ -2355,6 +2598,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "browser.results": "Results",
     "browser.none": "No model with that name.",
     "browser.reading": "Reading the pedal's catalog…",
+    "browser.resize_title": "Drag to resize · double click resets",
     "grid.empty_aria": "Empty place {row}.{col}",
     "grid.off_suffix": " (off)",
     "grid.split": "Split",
@@ -2363,43 +2607,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "grid.merge_title": "Merge: mix and pan of the paths (drag to move it)",
     "grid.path_a": "PATH A",
     "grid.path_b": "PATH B",
-    "grid.insert_between": "Between {a} and {b}",
-    "grid.insert_before": "Before {name}",
-    "grid.insert_after": "After {name}",
-    "grid.insert_here": "Here",
-    "grid.lane_full": "No empty place in this lane: drop on a block to swap",
-    "fav.title": "Favorites",
-    "fav.hint": "Click one to put it into the selected block or an empty place; drag it onto the grid. The star on a block saves it.",
-    "fav.none": "No favorites yet. Point at a block and click its star to save one, or import a .wvfav file.",
-    "fav.import_title": "Import favorites from a file…",
-    "fav.export_all_title": "Export all to a file…",
-    "fav.export_title": "Export to a file…",
-    "fav.missing_title": "Its model is not on the pedal",
-    "fav.apply_title": "Into the selected block or an empty place",
-    "fav.missing": "missing",
-    "fav.default_title": "Its model's default",
-    "fav.default_off_title": "Its model's default: click to undo",
-    "fav.default_on_title": "Make it its model's default (choosing that model starts from these values)",
-    "fav.rename_title": "Rename",
-    "fav.rename_text": "New name for “{name}”:",
-    "fav.rename": "Rename",
-    "fav.save_title": "Save as a favorite",
-    "fav.save_text": "A name for “{name}” with its values, to put into any preset:",
-    "fav.save": "Save",
-    "fav.saved": "Favorite saved: {name}",
-    "fav.exists_title": "“{name}” already exists",
-    "fav.exists_text": "Replace the favorite with that name?",
-    "fav.replace": "Replace",
-    "fav.default_off": "{name} is no longer its model's default",
-    "fav.default_on": "{name} is now its model's default",
-    "fav.delete_title": "Delete “{name}”?",
-    "fav.delete_text": "The favorite goes from the pedal. Presets that use the block keep it.",
-    "fav.deleted": "{name} deleted",
-    "fav.exported_one": "{n} favorite exported to {file}",
-    "fav.exported_other": "{n} favorites exported to {file}",
-    "fav.imported_one": "{n} favorite imported from {file}",
-    "fav.imported_other": "{n} favorites imported from {file}",
-    "fav.save_block_title": "Save as a favorite",
     "grid.mini_aria": "Chain: {blocks}",
     "grid.mini_empty": "empty",
     "params.balance": "Balance",
@@ -2414,12 +2621,22 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.off": "Off",
     "params.remove_title": "Take the block out of the chain (Delete)",
     "params.reading": "Reading the parameters…",
-    "params.cell_note": "Empty place. Pick a model in the list on the left, or drag one here.",
+    "params.cell_note": "Empty place. Pick a model from the effects bar above, or drag one here.",
     "params.select_note": "Select a block to see its parameters.",
     "params.keys": "Double click turns it on and off · drag to move · Delete removes",
     "params.scene_param": "Scene parameter",
     "params.scene_on_title": "A value per scene: click to go back to the preset's value",
     "params.scene_off_title": "A value per scene (KNOBS IN SCENE)",
+    "params.edit_value_title": "Double click to enter exact value",
+    "params.edit_value_aria": "Value for {name}",
+    "params.edit_value_apply": "OK",
+    "params.export_scenes": "Export Settings",
+    "params.export_scenes_title": "Copy this module's settings from the active scene to other scenes",
+    "params.export_scenes_head": "Export {name} settings",
+    "params.export_scenes_lead": "From scene C{n} to the selected scenes:",
+    "params.export_scenes_go": "Export ({list})",
+    "params.export_scenes_all": "All",
+    "params.export_scenes_done": "{name} settings exported from C{from} to {to}",
     "connect.starting": "Looking for the pedal…",
     "connect.searching": "Waiting for the pedal",
     "connect.busy": "The pedal's port is in use",
@@ -2462,6 +2679,55 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Try now",
     "grid.turn_off": "Turn the block off (double click)",
     "grid.turn_on": "Turn the block on (double click)",
+    "grid.add_after": "Add module to the right of {name}",
+    "grid.add_after_short": "Add module to the right",
+    "grid.zoom_aria": "Signal chain zoom",
+    "grid.zoom_in": "Zoom in",
+    "grid.zoom_out": "Zoom out",
+    "grid.zoom_reset": "Reset zoom (100%)",
+    "sidebar.title": "Presets",
+    "sidebar.hide": "Hide preset list",
+    "sidebar.show": "Show preset list",
+    "sidebar.quick_save": "Save changes to {label}",
+    "sidebar.saved_ok": "Save {label}",
+    "sidebar.more": "More actions for {label}",
+    "grid.insert_between": "Between {a} and {b}",
+    "grid.insert_before": "Before {name}",
+    "grid.insert_after": "After {name}",
+    "grid.insert_here": "Here",
+    "grid.lane_full": "No empty place in this lane: drop on a block to swap",
+    "fav.title": "Favorites",
+    "fav.hint": "Click one to put it into the selected block or an empty place; drag it onto the grid. The star on a block saves it.",
+    "fav.none": "No favorites yet. Point at a block and click its star to save one, or import a .wvfav file.",
+    "fav.import_title": "Import favorites from a file…",
+    "fav.export_all_title": "Export all to a file…",
+    "fav.export_title": "Export to a file…",
+    "fav.missing_title": "Its model is not on the pedal",
+    "fav.apply_title": "Into the selected block or an empty place",
+    "fav.missing": "missing",
+    "fav.default_title": "Its model's default",
+    "fav.default_off_title": "Its model's default: click to undo",
+    "fav.default_on_title": "Make it its model's default (choosing that model starts from these values)",
+    "fav.rename_title": "Rename",
+    "fav.rename_text": "New name for “{name}”:",
+    "fav.rename": "Rename",
+    "fav.save_title": "Save as a favorite",
+    "fav.save_text": "A name for “{name}” with its values, to put into any preset:",
+    "fav.save": "Save",
+    "fav.saved": "Favorite saved: {name}",
+    "fav.exists_title": "“{name}” already exists",
+    "fav.exists_text": "Replace the favorite with that name?",
+    "fav.replace": "Replace",
+    "fav.default_off": "{name} is no longer its model's default",
+    "fav.default_on": "{name} is now its model's default",
+    "fav.delete_title": "Delete “{name}”?",
+    "fav.delete_text": "The favorite goes from the pedal. Presets that use the block keep it.",
+    "fav.deleted": "{name} deleted",
+    "fav.exported_one": "{n} favorite exported to {file}",
+    "fav.exported_other": "{n} favorites exported to {file}",
+    "fav.imported_one": "{n} favorite imported from {file}",
+    "fav.imported_other": "{n} favorites imported from {file}",
+    "fav.save_block_title": "Save as a favorite",
     "store.pack_exporting": "Exporting the pack",
     "store.pack_reading": "Reading the pack and the pedal",
     "store.pack_importing": "Importing the pack",
@@ -2519,6 +2785,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "{n} more things are written to the pedal.",
     "pack.import_to": "Import into {label}",
     "pack.module_skip": "Not installed: the block shows as missing",
+    "preset.clear_chain": "Clear chain",
+    "preset.clear_chain_title": "Clear {label} chain?",
+    "preset.clear_chain_text": "Remove all {n} blocks from “{name}” and reset to series?",
+    "preset.clear_chain_go": "Clear chain",
+    "preset.clear_chain_done": "{n} blocks removed from the chain",
+    "params.export_scenes_all_blocks": "Export all {n} blocks to {list}",
+    "params.export_scenes_all_done": "{n} blocks exported from C{from} to {to}",
+    "fx.remove_many_title_one": "Remove {n} effect?",
+    "fx.remove_many_title_other": "Remove {n} effects?",
+    "fx.remove_many_text": "Remove {names} ({size}) from the pedal?",
+    "fx.select_all": "Select all",
+    "fx.clear_sel": "Clear",
+    "fx.selected_one": "{n} selected",
+    "fx.selected_other": "{n} selected",
     "tab.grid": "Grid",
     "tab.presets": "Presets",
     "tab.effects": "Effects",
@@ -3164,6 +3444,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.reamp_no_audio": "O reamp precisa do pacote sounddevice (pip install sounddevice).",
     "py.reamp_no_port": "A saída de áudio USB do pedal (4 canais) não foi encontrada: ele está ligado pelo USB?",
     "py.reamp_open": "Não foi possível abrir o áudio USB do pedal: {error}",
+    "py.preset_no_main": "O preset não tem o bloco principal (volume, pan, BPM).",
+    "py.level_no_input": "A gravação USB do pedal não foi encontrada.",
+    "py.level_open": "Não deu para abrir a gravação USB do pedal: {error}",
+    "py.level_lost": "A gravação USB do pedal parou.",
+    "py.level_stalled": "Nenhum som voltou do pedal durante a medição.",
+    "py.level_modified": "O preset ativo tem edições não salvas: salve ou descarte antes (a medição carrega outros presets).",
+    "py.level_unsaved_active": "O preset ativo tem edições não salvas e gravar o volume dele o recarrega: salve ou descarte antes.",
+    "py.level_no_sound": "Abra um som no Reamp primeiro.",
+    "py.level_no_undo": "Não há nivelamento para desfazer.",
+    "py.level_emu": "O pedal emulado não tem áudio USB: o nivelamento precisa do pedal de verdade.",
+    "py.task_level": "Medindo os volumes",
     "py.file_pack": "Pacote de preset do waveod",
     "py.file_import_any": "Preset ou pacote do waveod",
     "py.task_pack_export": "Exportando o pacote",
@@ -3219,12 +3510,19 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.at_127": "EM 127",
     "ctl.dest_scenes": "Cenas",
     "ctl.dest_fn": "Funções",
+    "ctl.dest_mod": "Modulador",
+    "ctl.mod_made_adsr": "MOD {n} agora é um ADSR",
+    "ctl.mod_not_adsr": "MOD {n} não é ADSR: o gatilho não faz nada até o tipo dele ser ADSR",
     "ctl.send_cc": "ENVIAR CC",
     "ctl.send_pc": "ENVIAR PC",
     "ctl.mod_off": "Desligado",
     "ctl.mod_lfo": "LFO",
     "ctl.mod_env": "Envelope",
     "ctl.mod_seq": "Sequência",
+    "ctl.mod_adsr": "ADSR",
+    "ctl.trig_hold": "Segurar",
+    "ctl.trig_latch": "Travar",
+    "ctl.trig_shot": "Disparo",
     "ctl.shape_sine": "Senoide",
     "ctl.shape_triangle": "Triângulo",
     "ctl.shape_square": "Quadrada",
@@ -3254,6 +3552,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.fn_empty": "Sem ligações: trocado para esta função, o footswitch não faz nada.",
     "ctl.two_functions": "2 funções",
     "ctl.press_only_title": "Modo alternado: só ligações de apertar agem. Esta fica guardada para o modo livre.",
+    "ctl.gate_hold_title": "Este footswitch segura um ADSR enquanto pisado, então não tem pressão longa: esta ligação não age aqui.",
     "ctl.usage": "{used} de {max} ligações",
     "ctl.write": "Gravar no pedal",
     "ctl.loading": "Lendo os controles do pedal…",
@@ -3272,6 +3571,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_type": "Tipo do modulador",
     "ctl.lfo_shape": "Forma do LFO",
     "ctl.mod_hint": "Ligue o modulador a um parâmetro: Nova ligação, abaixo.",
+    "ctl.triggered_by": "Disparado por",
+    "ctl.trigger_go": "Mostrar este gatilho na tecla dele",
+    "ctl.no_trigger": "nenhuma tecla ainda: escolha um footswitch, o toe switch ou um CC MIDI, Nova ligação, destino Modulador",
     "ctl.also_title": "A mesma ligação vale nestes modos; ao editá-la aqui ela vira só deste modo",
     "ctl.also": "também {modes}",
     "ctl.remove": "Remover a ligação",
@@ -3307,6 +3609,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_sens": "Sensibilidade",
     "mod.knob_attack": "Ataque",
     "mod.knob_release": "Retorno",
+    "mod.knob_trig": "Modo",
+    "mod.knob_decay": "Decaimento",
+    "mod.knob_sustain": "Sustentação",
+    "mod.knob_hold": "Duração",
+    "mod.knob_curve_a": "Curva ataque",
+    "mod.knob_curve_d": "Curva decaim.",
+    "mod.knob_curve_r": "Curva retorno",
+    "mod.knob_retrig": "Redisparo",
+    "mod.retrig_here": "Daqui",
+    "mod.retrig_zero": "Do zero",
+    "mod.curve_straight": "Reta",
+    "mod.word_hold": "duração",
+    "mod.gate_title": "A tecla pisada",
+    "mod.curve_title": "Arraste para cima ou para baixo: a curva do estágio (início mais rápido ou mais lento)",
+    "mod.curve_aria": "Curva do estágio",
+    "mod.node_aria": "Ponto do ADSR",
+    "mod.node_attack": "Arraste para os lados: o tempo de ataque",
+    "mod.node_decay": "Arraste: o tempo de decaimento (para os lados) e o nível de sustentação (para cima e para baixo)",
+    "mod.node_sustain": "Arraste para cima e para baixo: o nível de sustentação (fica enquanto a tecla é pisada)",
+    "mod.node_hold": "Arraste: a duração (para os lados) e o nível de sustentação (para cima e para baixo)",
+    "mod.node_release": "Arraste para os lados: o tempo de retorno",
     "mod.knob_steps": "Passos",
     "mod.knob_glide": "Deslize",
     "mod.synced_title": "A sincronia manda: girar solta a velocidade",
@@ -3573,6 +3896,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "reamp.stop": "Parar",
     "reamp.level": "Nível",
     "reamp.into_chain": "Na cadeia",
+    "reamp.out": "Saída do preset",
+    "reamp.out_title": "O que a cadeia devolve pelo USB (gravação 3/4: depois do volume do preset, antes do EQ global e do MASTER): loudness dos últimos 3 s (LUFS, ITU-R BS.1770) e o maior pico",
+    "reamp.out_peak": "pico",
     "reamp.meter_title": "Pico que chega à cadeia do pedal (escala cheia do USB)",
     "reamp.hint": "Toca em loop na cadeia do pedal pelo canal 3 do USB, somado à guitarra. Arraste sobre a onda para repetir um trecho; clique duas vezes para repetir o arquivo todo. Enquanto toca, outros programas não conseguem mandar som para o pedal.",
     "reamp.empty_file": "O arquivo não tem som.",
@@ -3597,6 +3923,60 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.discard_continue": "Descartar e continuar",
     "store.activate_loses": "Ativar {label} descarta o que não for salvo.",
     "store.rename_reloads": "Renomear grava o preset guardado e o pedal o carrega de novo.",
+    "level.button": "Nivelar volume",
+    "level.button_title": "Toca o som do Reamp em cada preset, mede e deixa todos com o mesmo volume percebido",
+    "level.kicker": "Reamp + medidor",
+    "level.title": "Nivelar o volume dos presets",
+    "level.loop": "trecho de {s} s",
+    "level.no_sound_short": "nenhum som no Reamp",
+    "level.open_reamp": "Abrir o Reamp",
+    "level.no_sound": "Abra um som no Reamp primeiro: cada preset é medido tocando ele. Uma gravação de guitarra seca (DI) funciona melhor.",
+    "level.hint_exp": "Pedal de expressão no máximo (no bico): a maioria dos presets termina num bloco Volume ligado a ele.",
+    "level.hint_quiet": "Não toque enquanto mede: a guitarra entra na cadeia junto com o som do Reamp.",
+    "level.hint_where": "Cada preset é carregado por vez e medido na saída dele (antes do EQ global e do MASTER), na cena salva, em LUFS (ITU-R BS.1770). O preset que está tocando agora volta no fim.",
+    "level.pick": "Medir",
+    "level.pick_bank": "Banco {bank}",
+    "level.pick_all": "Todos ({n})",
+    "level.pick_none": "Nenhum",
+    "level.bank_aria": "Banco {bank}: todos os presets dele",
+    "level.plan_one": "{n} preset · cerca de {time}",
+    "level.plan_other": "{n} presets · cerca de {time}",
+    "level.pick_some": "Escolha os presets a medir.",
+    "level.seconds": "{n} s",
+    "level.minutes": "{n} min",
+    "level.back_results": "Voltar aos resultados",
+    "level.measure_one": "Medir {n} preset",
+    "level.measure_other": "Medir {n} presets",
+    "level.loses": "A medição carrega outros presets.",
+    "level.measuring": "Medindo os volumes",
+    "level.cancelled": "Interrompido: {n} medidos.",
+    "level.partial": "A medição foi interrompida: só estes presets foram medidos.",
+    "level.target": "Alvo",
+    "level.reference": "Igual a um preset",
+    "level.reference_pick": "Escolha a referência…",
+    "level.target_hint": "Sugerido: a mediana, sem passar do que o preset mais baixo alcança. Cada passo de volume vale cerca de 0,2 dB; no máximo 100 (+6 dB sobre 50).",
+    "level.col_preset": "Preset",
+    "level.col_measured": "Medido",
+    "level.col_volume": "Volume",
+    "level.col_change": "Variação",
+    "level.col_note": "Obs.",
+    "level.apply_row": "Aplicar em {label}",
+    "level.st_silent": "mudo: fica como está",
+    "level.st_zero": "volume 0: fica como está",
+    "level.st_same": "já está no alvo",
+    "level.st_limit": "no 100 chega só a {lufs} LUFS",
+    "level.undo_one": "Desfazer o último nivelamento ({n} preset)",
+    "level.undo_other": "Desfazer o último nivelamento ({n} presets)",
+    "level.again": "Medir outros",
+    "level.apply_one": "Gravar {n} volume",
+    "level.apply_other": "Gravar {n} volumes",
+    "level.apply_reloads": "Gravar o volume de {label} faz o pedal carregá-lo de novo.",
+    "level.undo_reloads": "Desfazer grava os volumes antigos e o pedal carrega de novo o preset ativo.",
+    "level.applied_one": "{n} volume gravado",
+    "level.applied_other": "{n} volumes gravados",
+    "level.undone_one": "{n} volume voltou ao que era",
+    "level.undone_other": "{n} volumes voltaram ao que eram",
+    "level.undone_skipped": "{n} volumes restaurados; {skipped} mudados depois ficaram como estão",
     "store.renamed": "{label} agora é “{name}”",
     "store.controls_text": "Gravar os controles grava o preset guardado e o pedal o carrega de novo: as edições feitas no pedal desde que o editor abriu se perdem.",
     "store.write_anyway": "Gravar mesmo assim",
@@ -3760,6 +4140,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.confirm": "{label} tem alterações não salvas. Trocar para {to}?",
     "bar.save_switch": "Salvar e trocar",
     "bar.discard_changes": "Descartar alterações",
+    "bar.view_realistic": "Pedaleira",
+    "bar.view_classic": "Clássico",
+    "bar.view_title": "Alternar visual: pedaleira realista ou ícones clássicos",
     "browser.hint_replace": "Clique num modelo para trocar {name}",
     "browser.hint_cell": "Clique num modelo para pô-lo no lugar escolhido",
     "browser.hint": "Arraste um modelo para a grade, ou clique para pô-lo no primeiro lugar livre",
@@ -3768,6 +4151,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "browser.results": "Resultados",
     "browser.none": "Nenhum modelo com esse nome.",
     "browser.reading": "Lendo o catálogo do pedal…",
+    "browser.resize_title": "Arraste para redimensionar · duplo clique restaura",
     "grid.empty_aria": "Lugar vazio {row}.{col}",
     "grid.off_suffix": " (desligado)",
     "grid.split": "Divisão",
@@ -3776,43 +4160,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "grid.merge_title": "Junção: mistura e pan dos caminhos (arraste para mudar o lugar)",
     "grid.path_a": "CAMINHO A",
     "grid.path_b": "CAMINHO B",
-    "grid.insert_between": "Entre {a} e {b}",
-    "grid.insert_before": "Antes de {name}",
-    "grid.insert_after": "Depois de {name}",
-    "grid.insert_here": "Aqui",
-    "grid.lane_full": "Sem casa vazia nesta faixa: solte sobre um bloco para trocar",
-    "fav.title": "Favoritos",
-    "fav.hint": "Clique para pôr no bloco selecionado ou numa casa vazia; arraste para a grade. A estrela de um bloco o salva.",
-    "fav.none": "Nenhum favorito ainda. Aponte para um bloco e clique na estrela para salvar um, ou importe um arquivo .wvfav.",
-    "fav.import_title": "Importar favoritos de um arquivo…",
-    "fav.export_all_title": "Exportar todos para um arquivo…",
-    "fav.export_title": "Exportar para um arquivo…",
-    "fav.missing_title": "O modelo não está no pedal",
-    "fav.apply_title": "No bloco selecionado ou numa casa vazia",
-    "fav.missing": "falta",
-    "fav.default_title": "Padrão do modelo",
-    "fav.default_off_title": "Padrão do modelo: clique para desfazer",
-    "fav.default_on_title": "Tornar o padrão do modelo (escolher esse modelo começa destes valores)",
-    "fav.rename_title": "Renomear",
-    "fav.rename_text": "Novo nome para “{name}”:",
-    "fav.rename": "Renomear",
-    "fav.save_title": "Salvar como favorito",
-    "fav.save_text": "Um nome para “{name}” com os valores, para pôr em qualquer preset:",
-    "fav.save": "Salvar",
-    "fav.saved": "Favorito salvo: {name}",
-    "fav.exists_title": "“{name}” já existe",
-    "fav.exists_text": "Substituir o favorito com esse nome?",
-    "fav.replace": "Substituir",
-    "fav.default_off": "{name} não é mais o padrão do modelo",
-    "fav.default_on": "{name} agora é o padrão do modelo",
-    "fav.delete_title": "Apagar “{name}”?",
-    "fav.delete_text": "O favorito sai do pedal. Os presets que usam o bloco continuam com ele.",
-    "fav.deleted": "{name} apagado",
-    "fav.exported_one": "{n} favorito exportado para {file}",
-    "fav.exported_other": "{n} favoritos exportados para {file}",
-    "fav.imported_one": "{n} favorito importado de {file}",
-    "fav.imported_other": "{n} favoritos importados de {file}",
-    "fav.save_block_title": "Salvar como favorito",
     "grid.mini_aria": "Cadeia: {blocks}",
     "grid.mini_empty": "vazia",
     "params.balance": "Equilíbrio",
@@ -3827,12 +4174,22 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.off": "Desligado",
     "params.remove_title": "Tirar o bloco da cadeia (Delete)",
     "params.reading": "Lendo os parâmetros…",
-    "params.cell_note": "Lugar vazio. Escolha um modelo na lista à esquerda, ou arraste um para cá.",
+    "params.cell_note": "Lugar vazio. Escolha um modelo na barra de efeitos acima, ou arraste um para cá.",
     "params.select_note": "Selecione um bloco para ver os parâmetros.",
     "params.keys": "Duplo clique liga e desliga · arraste para mover · Delete remove",
     "params.scene_param": "Parâmetro de cena",
     "params.scene_on_title": "Um valor por cena: clique para voltar ao valor do preset",
     "params.scene_off_title": "Um valor por cena (KNOBS NA CENA)",
+    "params.edit_value_title": "Duplo clique para digitar o valor",
+    "params.edit_value_aria": "Valor de {name}",
+    "params.edit_value_apply": "OK",
+    "params.export_scenes": "Exportar Ajustes",
+    "params.export_scenes_title": "Copiar os ajustes deste módulo da cena atual para outras cenas",
+    "params.export_scenes_head": "Exportar ajustes de {name}",
+    "params.export_scenes_lead": "Da cena C{n} para as cenas selecionadas:",
+    "params.export_scenes_go": "Exportar ({list})",
+    "params.export_scenes_all": "Todas",
+    "params.export_scenes_done": "Ajustes de {name} exportados de C{from} para {to}",
     "connect.starting": "Procurando o pedal…",
     "connect.searching": "Esperando o pedal",
     "connect.busy": "A porta do pedal está em uso",
@@ -3875,6 +4232,55 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Tentar agora",
     "grid.turn_off": "Desligar o bloco (duplo clique)",
     "grid.turn_on": "Ligar o bloco (duplo clique)",
+    "grid.add_after": "Adicionar módulo à direita de {name}",
+    "grid.add_after_short": "Adicionar módulo à direita",
+    "grid.zoom_aria": "Zoom da cadeia de sinais",
+    "grid.zoom_in": "Aumentar zoom",
+    "grid.zoom_out": "Diminuir zoom",
+    "grid.zoom_reset": "Restaurar zoom (100%)",
+    "sidebar.title": "Presets",
+    "sidebar.hide": "Esconder lista de presets",
+    "sidebar.show": "Mostrar lista de presets",
+    "sidebar.quick_save": "Salvar alterações em {label}",
+    "sidebar.saved_ok": "Salvar {label}",
+    "sidebar.more": "Mais ações para {label}",
+    "grid.insert_between": "Entre {a} e {b}",
+    "grid.insert_before": "Antes de {name}",
+    "grid.insert_after": "Depois de {name}",
+    "grid.insert_here": "Aqui",
+    "grid.lane_full": "Sem casa vazia nesta faixa: solte sobre um bloco para trocar",
+    "fav.title": "Favoritos",
+    "fav.hint": "Clique para pôr no bloco selecionado ou numa casa vazia; arraste para a grade. A estrela de um bloco o salva.",
+    "fav.none": "Nenhum favorito ainda. Aponte para um bloco e clique na estrela para salvar um, ou importe um arquivo .wvfav.",
+    "fav.import_title": "Importar favoritos de um arquivo…",
+    "fav.export_all_title": "Exportar todos para um arquivo…",
+    "fav.export_title": "Exportar para um arquivo…",
+    "fav.missing_title": "O modelo não está no pedal",
+    "fav.apply_title": "No bloco selecionado ou numa casa vazia",
+    "fav.missing": "falta",
+    "fav.default_title": "Padrão do modelo",
+    "fav.default_off_title": "Padrão do modelo: clique para desfazer",
+    "fav.default_on_title": "Tornar o padrão do modelo (escolher esse modelo começa destes valores)",
+    "fav.rename_title": "Renomear",
+    "fav.rename_text": "Novo nome para “{name}”:",
+    "fav.rename": "Renomear",
+    "fav.save_title": "Salvar como favorito",
+    "fav.save_text": "Um nome para “{name}” com os valores, para pôr em qualquer preset:",
+    "fav.save": "Salvar",
+    "fav.saved": "Favorito salvo: {name}",
+    "fav.exists_title": "“{name}” já existe",
+    "fav.exists_text": "Substituir o favorito com esse nome?",
+    "fav.replace": "Substituir",
+    "fav.default_off": "{name} não é mais o padrão do modelo",
+    "fav.default_on": "{name} agora é o padrão do modelo",
+    "fav.delete_title": "Apagar “{name}”?",
+    "fav.delete_text": "O favorito sai do pedal. Os presets que usam o bloco continuam com ele.",
+    "fav.deleted": "{name} apagado",
+    "fav.exported_one": "{n} favorito exportado para {file}",
+    "fav.exported_other": "{n} favoritos exportados para {file}",
+    "fav.imported_one": "{n} favorito importado de {file}",
+    "fav.imported_other": "{n} favoritos importados de {file}",
+    "fav.save_block_title": "Salvar como favorito",
     "store.pack_exporting": "Exportando o pacote",
     "store.pack_reading": "Lendo o pacote e o pedal",
     "store.pack_importing": "Importando o pacote",
@@ -3932,6 +4338,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "Mais {n} itens são gravados no pedal.",
     "pack.import_to": "Importar em {label}",
     "pack.module_skip": "Não instalado: o bloco fica ausente",
+    "preset.clear_chain": "Limpar cadeia",
+    "preset.clear_chain_title": "Limpar cadeia de {label}?",
+    "preset.clear_chain_text": "Remover todos os {n} blocos de “{name}” e voltar para série?",
+    "preset.clear_chain_go": "Limpar cadeia",
+    "preset.clear_chain_done": "{n} blocos removidos da cadeia",
+    "params.export_scenes_all_blocks": "Exportar todos os {n} blocos para {list}",
+    "params.export_scenes_all_done": "{n} blocos exportados de C{from} para {to}",
+    "fx.remove_many_title_one": "Remover {n} efeito?",
+    "fx.remove_many_title_other": "Remover {n} efeitos?",
+    "fx.remove_many_text": "Remover {names} ({size}) do pedal?",
+    "fx.select_all": "Selecionar todos",
+    "fx.clear_sel": "Limpar",
+    "fx.selected_one": "{n} selecionado",
+    "fx.selected_other": "{n} selecionados",
     "tab.grid": "Grade",
     "tab.presets": "Presets",
     "tab.effects": "Efeitos",
@@ -4577,6 +4997,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.reamp_no_audio": "El reamp necesita el paquete sounddevice (pip install sounddevice).",
     "py.reamp_no_port": "No se encontró la salida de audio USB del pedal (4 canales): ¿está conectado por USB?",
     "py.reamp_open": "No se pudo abrir el audio USB del pedal: {error}",
+    "py.preset_no_main": "El preset no tiene el bloque principal (volumen, pan, BPM).",
+    "py.level_no_input": "No se encontró la grabación USB del pedal.",
+    "py.level_open": "No se pudo abrir la grabación USB del pedal: {error}",
+    "py.level_lost": "La grabación USB del pedal se detuvo.",
+    "py.level_stalled": "No volvió ningún sonido del pedal durante la medición.",
+    "py.level_modified": "El preset activo tiene ediciones sin guardar: guárdalas o descártalas antes (la medición carga otros presets).",
+    "py.level_unsaved_active": "El preset activo tiene ediciones sin guardar y grabar su volumen lo recarga: guárdalas o descártalas antes.",
+    "py.level_no_sound": "Abre primero un sonido en Reamp.",
+    "py.level_no_undo": "No hay nivelación que deshacer.",
+    "py.level_emu": "El pedal emulado no tiene audio USB: la nivelación necesita el pedal real.",
+    "py.task_level": "Midiendo los volúmenes",
     "py.file_pack": "Paquete de preset de waveod",
     "py.file_import_any": "Preset o paquete de waveod",
     "py.task_pack_export": "Exportando el paquete",
@@ -4632,12 +5063,19 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.at_127": "EN 127",
     "ctl.dest_scenes": "Escenas",
     "ctl.dest_fn": "Funciones",
+    "ctl.dest_mod": "Modulador",
+    "ctl.mod_made_adsr": "MOD {n} ahora es un ADSR",
+    "ctl.mod_not_adsr": "MOD {n} no es ADSR: el disparador no hace nada hasta que su tipo sea ADSR",
     "ctl.send_cc": "ENVIAR CC",
     "ctl.send_pc": "ENVIAR PC",
     "ctl.mod_off": "Apagado",
     "ctl.mod_lfo": "LFO",
     "ctl.mod_env": "Envolvente",
     "ctl.mod_seq": "Secuencia",
+    "ctl.mod_adsr": "ADSR",
+    "ctl.trig_hold": "Mantener",
+    "ctl.trig_latch": "Enclavar",
+    "ctl.trig_shot": "Disparo",
     "ctl.shape_sine": "Senoidal",
     "ctl.shape_triangle": "Triangular",
     "ctl.shape_square": "Cuadrada",
@@ -4667,6 +5105,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.fn_empty": "Sin enlaces: en esta función, el footswitch no hace nada.",
     "ctl.two_functions": "2 funciones",
     "ctl.press_only_title": "Modo alternado: solo actúan los enlaces de pulsar. Este se guarda para el modo libre.",
+    "ctl.gate_hold_title": "Este footswitch mantiene un ADSR mientras se pisa, así que no tiene pulsación larga: este enlace no actúa aquí.",
     "ctl.usage": "{used} de {max} enlaces",
     "ctl.write": "Escribir en el pedal",
     "ctl.loading": "Leyendo los controles del pedal…",
@@ -4685,6 +5124,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_type": "Tipo de modulador",
     "ctl.lfo_shape": "Forma del LFO",
     "ctl.mod_hint": "Enlaza el modulador a un parámetro: Nuevo enlace, abajo.",
+    "ctl.triggered_by": "Disparado por",
+    "ctl.trigger_go": "Mostrar este disparador en su tecla",
+    "ctl.no_trigger": "ninguna tecla todavía: elige un footswitch, el toe switch o un CC MIDI, Nuevo enlace, destino Modulador",
     "ctl.also_title": "El mismo enlace se aplica en estos modos; si lo editas aquí, pasa a ser solo de este modo",
     "ctl.also": "también {modes}",
     "ctl.remove": "Quitar el enlace",
@@ -4720,6 +5162,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_sens": "Sensibilidad",
     "mod.knob_attack": "Ataque",
     "mod.knob_release": "Liberación",
+    "mod.knob_trig": "Modo",
+    "mod.knob_decay": "Caída",
+    "mod.knob_sustain": "Sostenido",
+    "mod.knob_hold": "Duración",
+    "mod.knob_curve_a": "Curva ataque",
+    "mod.knob_curve_d": "Curva caída",
+    "mod.knob_curve_r": "Curva liberac.",
+    "mod.knob_retrig": "Redisparo",
+    "mod.retrig_here": "Desde aquí",
+    "mod.retrig_zero": "Desde 0",
+    "mod.curve_straight": "Recta",
+    "mod.word_hold": "duración",
+    "mod.gate_title": "La tecla pisada",
+    "mod.curve_title": "Arrastra arriba o abajo: la curva de la etapa (inicio más rápido o más lento)",
+    "mod.curve_aria": "Curva de la etapa",
+    "mod.node_aria": "Punto del ADSR",
+    "mod.node_attack": "Arrastra a los lados: el tiempo de ataque",
+    "mod.node_decay": "Arrastra: el tiempo de caída (a los lados) y el nivel de sostenido (arriba y abajo)",
+    "mod.node_sustain": "Arrastra arriba y abajo: el nivel de sostenido (se queda mientras se pisa la tecla)",
+    "mod.node_hold": "Arrastra: la duración (a los lados) y el nivel de sostenido (arriba y abajo)",
+    "mod.node_release": "Arrastra a los lados: el tiempo de liberación",
     "mod.knob_steps": "Pasos",
     "mod.knob_glide": "Deslizamiento",
     "mod.synced_title": "Manda la sincronización: girarla libera la velocidad",
@@ -4986,6 +5449,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "reamp.stop": "Detener",
     "reamp.level": "Nivel",
     "reamp.into_chain": "En la cadena",
+    "reamp.out": "Salida del preset",
+    "reamp.out_title": "Lo que la cadena devuelve por USB (grabación 3/4: después del volumen del preset, antes del EQ global y del MASTER): sonoridad de los últimos 3 s (LUFS, ITU-R BS.1770) y el pico más alto",
+    "reamp.out_peak": "pico",
     "reamp.meter_title": "Pico que llega a la cadena del pedal (escala completa del USB)",
     "reamp.hint": "Suena en bucle en la cadena del pedal por el canal 3 del USB, sumado a la guitarra. Arrastra sobre la onda para repetir un fragmento; doble clic para repetir todo el archivo. Mientras suena, otros programas no pueden enviar sonido al pedal.",
     "reamp.empty_file": "El archivo no tiene sonido.",
@@ -5010,6 +5476,60 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.discard_continue": "Descartar y continuar",
     "store.activate_loses": "Activar {label} descarta todo lo que no esté guardado.",
     "store.rename_reloads": "Renombrar escribe el preset guardado y el pedal lo vuelve a cargar.",
+    "level.button": "Nivelar volumen",
+    "level.button_title": "Reproduce el sonido de Reamp en cada preset, lo mide y deja todos con el mismo volumen percibido",
+    "level.kicker": "Reamp + medidor",
+    "level.title": "Nivelar el volumen de los presets",
+    "level.loop": "fragmento de {s} s",
+    "level.no_sound_short": "ningún sonido en Reamp",
+    "level.open_reamp": "Abrir Reamp",
+    "level.no_sound": "Abre primero un sonido en Reamp: cada preset se mide reproduciéndolo. Una grabación de guitarra seca (DI) funciona mejor.",
+    "level.hint_exp": "Pedal de expresión al máximo (punta): la mayoría de los presets termina en un bloque Volume conectado a él.",
+    "level.hint_quiet": "No toques mientras mide: la guitarra entra en la cadena junto con el sonido de Reamp.",
+    "level.hint_where": "Cada preset se carga por turno y se mide a su salida (antes del EQ global y del MASTER), en su escena guardada, en LUFS (ITU-R BS.1770). El preset que suena ahora vuelve al final.",
+    "level.pick": "Medir",
+    "level.pick_bank": "Banco {bank}",
+    "level.pick_all": "Todos ({n})",
+    "level.pick_none": "Ninguno",
+    "level.bank_aria": "Banco {bank}: todos sus presets",
+    "level.plan_one": "{n} preset · unos {time}",
+    "level.plan_other": "{n} presets · unos {time}",
+    "level.pick_some": "Elige los presets que medir.",
+    "level.seconds": "{n} s",
+    "level.minutes": "{n} min",
+    "level.back_results": "Volver a los resultados",
+    "level.measure_one": "Medir {n} preset",
+    "level.measure_other": "Medir {n} presets",
+    "level.loses": "La medición carga otros presets.",
+    "level.measuring": "Midiendo los volúmenes",
+    "level.cancelled": "Detenido: {n} medidos.",
+    "level.partial": "La medición se detuvo: solo se midieron estos presets.",
+    "level.target": "Objetivo",
+    "level.reference": "Igual que un preset",
+    "level.reference_pick": "Elige la referencia…",
+    "level.target_hint": "Propuesto: la mediana, sin superar lo que alcanza el preset más bajo. Cada paso de volumen vale unos 0,2 dB; como máximo 100 (+6 dB sobre 50).",
+    "level.col_preset": "Preset",
+    "level.col_measured": "Medido",
+    "level.col_volume": "Volumen",
+    "level.col_change": "Cambio",
+    "level.col_note": "Nota",
+    "level.apply_row": "Aplicar a {label}",
+    "level.st_silent": "en silencio: se queda igual",
+    "level.st_zero": "volumen 0: se queda igual",
+    "level.st_same": "ya está en el objetivo",
+    "level.st_limit": "en 100 solo llega a {lufs} LUFS",
+    "level.undo_one": "Deshacer la última nivelación ({n} preset)",
+    "level.undo_other": "Deshacer la última nivelación ({n} presets)",
+    "level.again": "Medir otros",
+    "level.apply_one": "Grabar {n} volumen",
+    "level.apply_other": "Grabar {n} volúmenes",
+    "level.apply_reloads": "Grabar el volumen de {label} hace que el pedal lo cargue de nuevo.",
+    "level.undo_reloads": "Deshacer graba los volúmenes antiguos y el pedal vuelve a cargar el preset activo.",
+    "level.applied_one": "{n} volumen grabado",
+    "level.applied_other": "{n} volúmenes grabados",
+    "level.undone_one": "{n} volumen volvió a como estaba",
+    "level.undone_other": "{n} volúmenes volvieron a como estaban",
+    "level.undone_skipped": "{n} volúmenes restaurados; {skipped} cambiados después se dejaron igual",
     "store.renamed": "{label} ahora es “{name}”",
     "store.controls_text": "Escribir los controles escribe el preset guardado y el pedal lo vuelve a cargar: se pierden las ediciones hechas en el pedal desde que se abrió el editor.",
     "store.write_anyway": "Escribir de todos modos",
@@ -5173,6 +5693,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.confirm": "{label} tiene cambios sin guardar. ¿Cambiar a {to}?",
     "bar.save_switch": "Guardar y cambiar",
     "bar.discard_changes": "Descartar cambios",
+    "bar.view_realistic": "Pedalboard",
+    "bar.view_classic": "Classic",
+    "bar.view_title": "Switch view: realistic gear or classic icons",
     "browser.hint_replace": "Haz clic en un modelo para reemplazar {name}",
     "browser.hint_cell": "Haz clic en un modelo para ponerlo en el lugar elegido",
     "browser.hint": "Arrastra un modelo a la cuadrícula, o haz clic para ponerlo en el primer lugar libre",
@@ -5181,6 +5704,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "browser.results": "Resultados",
     "browser.none": "Ningún modelo con ese nombre.",
     "browser.reading": "Leyendo el catálogo del pedal…",
+    "browser.resize_title": "Drag to resize · double click resets",
     "grid.empty_aria": "Lugar vacío {row}.{col}",
     "grid.off_suffix": " (apagado)",
     "grid.split": "División",
@@ -5189,43 +5713,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "grid.merge_title": "Unión: mezcla y paneo de las rutas (arrastra para moverla)",
     "grid.path_a": "VÍA A",
     "grid.path_b": "VÍA B",
-    "grid.insert_between": "Entre {a} y {b}",
-    "grid.insert_before": "Antes de {name}",
-    "grid.insert_after": "Después de {name}",
-    "grid.insert_here": "Aquí",
-    "grid.lane_full": "No hay hueco en esta ruta: suelta sobre un bloque para cambiar",
-    "fav.title": "Favoritos",
-    "fav.hint": "Haz clic para ponerlo en el bloque seleccionado o en un hueco; arrástralo a la rejilla. La estrella de un bloque lo guarda.",
-    "fav.none": "Aún no hay favoritos. Señala un bloque y haz clic en su estrella para guardar uno, o importa un archivo .wvfav.",
-    "fav.import_title": "Importar favoritos de un archivo…",
-    "fav.export_all_title": "Exportar todos a un archivo…",
-    "fav.export_title": "Exportar a un archivo…",
-    "fav.missing_title": "Su modelo no está en el pedal",
-    "fav.apply_title": "En el bloque seleccionado o en un hueco",
-    "fav.missing": "falta",
-    "fav.default_title": "Predeterminado del modelo",
-    "fav.default_off_title": "Predeterminado del modelo: clic para deshacer",
-    "fav.default_on_title": "Hacerlo el predeterminado del modelo (elegir ese modelo parte de estos valores)",
-    "fav.rename_title": "Renombrar",
-    "fav.rename_text": "Nuevo nombre para «{name}»:",
-    "fav.rename": "Renombrar",
-    "fav.save_title": "Guardar como favorito",
-    "fav.save_text": "Un nombre para «{name}» con sus valores, para ponerlo en cualquier preset:",
-    "fav.save": "Guardar",
-    "fav.saved": "Favorito guardado: {name}",
-    "fav.exists_title": "«{name}» ya existe",
-    "fav.exists_text": "¿Reemplazar el favorito con ese nombre?",
-    "fav.replace": "Reemplazar",
-    "fav.default_off": "{name} ya no es el predeterminado del modelo",
-    "fav.default_on": "{name} es ahora el predeterminado del modelo",
-    "fav.delete_title": "¿Borrar «{name}»?",
-    "fav.delete_text": "El favorito sale del pedal. Los presets que usan el bloque lo conservan.",
-    "fav.deleted": "{name} borrado",
-    "fav.exported_one": "{n} favorito exportado a {file}",
-    "fav.exported_other": "{n} favoritos exportados a {file}",
-    "fav.imported_one": "{n} favorito importado de {file}",
-    "fav.imported_other": "{n} favoritos importados de {file}",
-    "fav.save_block_title": "Guardar como favorito",
     "grid.mini_aria": "Cadena: {blocks}",
     "grid.mini_empty": "vacía",
     "params.balance": "Balance",
@@ -5246,6 +5733,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.scene_param": "Parámetro de escena",
     "params.scene_on_title": "Un valor por escena: haz clic para volver al valor del preset",
     "params.scene_off_title": "Un valor por escena (KNOBS EN ESCENA)",
+    "params.edit_value_title": "Double click to enter exact value",
+    "params.edit_value_aria": "Value for {name}",
+    "params.edit_value_apply": "OK",
+    "params.export_scenes": "Export Settings",
+    "params.export_scenes_title": "Copy this module's settings from the active scene to other scenes",
+    "params.export_scenes_head": "Export {name} settings",
+    "params.export_scenes_lead": "From scene C{n} to the selected scenes:",
+    "params.export_scenes_go": "Export ({list})",
+    "params.export_scenes_all": "All",
+    "params.export_scenes_done": "{name} settings exported from C{from} to {to}",
     "connect.starting": "Buscando el pedal…",
     "connect.searching": "Esperando el pedal",
     "connect.busy": "El puerto del pedal está en uso",
@@ -5288,6 +5785,55 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Intentar ahora",
     "grid.turn_off": "Apagar el bloque (doble clic)",
     "grid.turn_on": "Encender el bloque (doble clic)",
+    "grid.add_after": "Add module to the right of {name}",
+    "grid.add_after_short": "Add module to the right",
+    "grid.zoom_aria": "Signal chain zoom",
+    "grid.zoom_in": "Zoom in",
+    "grid.zoom_out": "Zoom out",
+    "grid.zoom_reset": "Reset zoom (100%)",
+    "sidebar.title": "Presets",
+    "sidebar.hide": "Hide preset list",
+    "sidebar.show": "Show preset list",
+    "sidebar.quick_save": "Save changes to {label}",
+    "sidebar.saved_ok": "Save {label}",
+    "sidebar.more": "More actions for {label}",
+    "grid.insert_between": "Entre {a} y {b}",
+    "grid.insert_before": "Antes de {name}",
+    "grid.insert_after": "Después de {name}",
+    "grid.insert_here": "Aquí",
+    "grid.lane_full": "No hay hueco en esta ruta: suelta sobre un bloque para cambiar",
+    "fav.title": "Favoritos",
+    "fav.hint": "Haz clic para ponerlo en el bloque seleccionado o en un hueco; arrástralo a la rejilla. La estrella de un bloque lo guarda.",
+    "fav.none": "Aún no hay favoritos. Señala un bloque y haz clic en su estrella para guardar uno, o importa un archivo .wvfav.",
+    "fav.import_title": "Importar favoritos de un archivo…",
+    "fav.export_all_title": "Exportar todos a un archivo…",
+    "fav.export_title": "Exportar a un archivo…",
+    "fav.missing_title": "Su modelo no está en el pedal",
+    "fav.apply_title": "En el bloque seleccionado o en un hueco",
+    "fav.missing": "falta",
+    "fav.default_title": "Predeterminado del modelo",
+    "fav.default_off_title": "Predeterminado del modelo: clic para deshacer",
+    "fav.default_on_title": "Hacerlo el predeterminado del modelo (elegir ese modelo parte de estos valores)",
+    "fav.rename_title": "Renombrar",
+    "fav.rename_text": "Nuevo nombre para «{name}»:",
+    "fav.rename": "Renombrar",
+    "fav.save_title": "Guardar como favorito",
+    "fav.save_text": "Un nombre para «{name}» con sus valores, para ponerlo en cualquier preset:",
+    "fav.save": "Guardar",
+    "fav.saved": "Favorito guardado: {name}",
+    "fav.exists_title": "«{name}» ya existe",
+    "fav.exists_text": "¿Reemplazar el favorito con ese nombre?",
+    "fav.replace": "Reemplazar",
+    "fav.default_off": "{name} ya no es el predeterminado del modelo",
+    "fav.default_on": "{name} es ahora el predeterminado del modelo",
+    "fav.delete_title": "¿Borrar «{name}»?",
+    "fav.delete_text": "El favorito sale del pedal. Los presets que usan el bloque lo conservan.",
+    "fav.deleted": "{name} borrado",
+    "fav.exported_one": "{n} favorito exportado a {file}",
+    "fav.exported_other": "{n} favoritos exportados a {file}",
+    "fav.imported_one": "{n} favorito importado de {file}",
+    "fav.imported_other": "{n} favoritos importados de {file}",
+    "fav.save_block_title": "Guardar como favorito",
     "store.pack_exporting": "Exportando el paquete",
     "store.pack_reading": "Leyendo el paquete y el pedal",
     "store.pack_importing": "Importando el paquete",
@@ -5345,6 +5891,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "Se escriben {n} elementos más en el pedal.",
     "pack.import_to": "Importar en {label}",
     "pack.module_skip": "No instalado: el bloque queda ausente",
+    "preset.clear_chain": "Clear chain",
+    "preset.clear_chain_title": "Clear {label} chain?",
+    "preset.clear_chain_text": "Remove all {n} blocks from “{name}” and reset to series?",
+    "preset.clear_chain_go": "Clear chain",
+    "preset.clear_chain_done": "{n} blocks removed from the chain",
+    "params.export_scenes_all_blocks": "Export all {n} blocks to {list}",
+    "params.export_scenes_all_done": "{n} blocks exported from C{from} to {to}",
+    "fx.remove_many_title_one": "Remove {n} effect?",
+    "fx.remove_many_title_other": "Remove {n} effects?",
+    "fx.remove_many_text": "Remove {names} ({size}) from the pedal?",
+    "fx.select_all": "Select all",
+    "fx.clear_sel": "Clear",
+    "fx.selected_one": "{n} selected",
+    "fx.selected_other": "{n} selected",
     "tab.grid": "Cuadrícula",
     "tab.presets": "Presets",
     "tab.effects": "Efectos",
@@ -5990,6 +6550,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.reamp_no_audio": "Reamping braucht das Paket sounddevice (pip install sounddevice).",
     "py.reamp_no_port": "Der USB-Audioausgang des Pedals (4 Kanäle) wurde nicht gefunden: Ist es per USB verbunden?",
     "py.reamp_open": "Das USB-Audio des Pedals ließ sich nicht öffnen: {error}",
+    "py.preset_no_main": "Dem Preset fehlt der Hauptblock (Lautstärke, Pan, BPM).",
+    "py.level_no_input": "Die USB-Aufnahme des Pedals wurde nicht gefunden.",
+    "py.level_open": "Die USB-Aufnahme des Pedals ließ sich nicht öffnen: {error}",
+    "py.level_lost": "Die USB-Aufnahme des Pedals ist stehen geblieben.",
+    "py.level_stalled": "Während der Messung kam kein Klang vom Pedal zurück.",
+    "py.level_modified": "Das aktive Preset hat ungespeicherte Änderungen: zuerst speichern oder verwerfen (die Messung lädt andere Presets).",
+    "py.level_unsaved_active": "Das aktive Preset hat ungespeicherte Änderungen, und das Schreiben seiner Lautstärke lädt es neu: zuerst speichern oder verwerfen.",
+    "py.level_no_sound": "Öffne zuerst einen Klang im Reamp.",
+    "py.level_no_undo": "Es gibt keine Angleichung zum Rückgängigmachen.",
+    "py.level_emu": "Das emulierte Pedal hat kein USB-Audio: die Angleichung braucht das echte Pedal.",
+    "py.task_level": "Lautstärken werden gemessen",
     "py.file_pack": "Presetpaket für waveod",
     "py.file_import_any": "Preset oder Paket für waveod",
     "py.task_pack_export": "Paket wird exportiert",
@@ -6045,12 +6616,19 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.at_127": "BEI 127",
     "ctl.dest_scenes": "Szenen",
     "ctl.dest_fn": "Funktionen",
+    "ctl.dest_mod": "Modulator",
+    "ctl.mod_made_adsr": "MOD {n} ist jetzt ein ADSR",
+    "ctl.mod_not_adsr": "MOD {n} ist kein ADSR: der Auslöser wirkt erst, wenn sein Typ ADSR ist",
     "ctl.send_cc": "CC SENDEN",
     "ctl.send_pc": "PC SENDEN",
     "ctl.mod_off": "Aus",
     "ctl.mod_lfo": "LFO",
     "ctl.mod_env": "Hüllkurve",
     "ctl.mod_seq": "Sequenz",
+    "ctl.mod_adsr": "ADSR",
+    "ctl.trig_hold": "Halten",
+    "ctl.trig_latch": "Rasten",
+    "ctl.trig_shot": "Einmalig",
     "ctl.shape_sine": "Sinus",
     "ctl.shape_triangle": "Dreieck",
     "ctl.shape_square": "Rechteck",
@@ -6080,6 +6658,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.fn_empty": "Keine Zuweisungen: in dieser Funktion tut der Fußschalter nichts.",
     "ctl.two_functions": "2 Funktionen",
     "ctl.press_only_title": "Wechsel-Modus: nur Drücken-Zuweisungen wirken. Diese bleibt für den freien Modus erhalten.",
+    "ctl.gate_hold_title": "Dieser Fußschalter hält ein ADSR, solange er getreten ist, und hat daher keinen langen Druck: diese Verknüpfung wirkt hier nicht.",
     "ctl.usage": "{used} von {max} Zuweisungen",
     "ctl.write": "Ins Pedal schreiben",
     "ctl.loading": "Steuerung des Pedals wird gelesen…",
@@ -6098,6 +6677,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_type": "Modulatortyp",
     "ctl.lfo_shape": "LFO-Wellenform",
     "ctl.mod_hint": "Weisen Sie den Modulator einem Parameter zu: Neue Zuweisung, unten.",
+    "ctl.triggered_by": "Ausgelöst von",
+    "ctl.trigger_go": "Diesen Auslöser an seiner Taste zeigen",
+    "ctl.no_trigger": "noch keine Taste: Fußschalter, Toe-Schalter oder MIDI-CC wählen, Neue Verknüpfung, Ziel Modulator",
     "ctl.also_title": "Dieselbe Zuweisung gilt in diesen Modi; wird sie hier bearbeitet, gilt sie nur noch in diesem Modus",
     "ctl.also": "auch {modes}",
     "ctl.remove": "Zuweisung entfernen",
@@ -6133,6 +6715,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_sens": "Empfindlichkeit",
     "mod.knob_attack": "Attack",
     "mod.knob_release": "Release",
+    "mod.knob_trig": "Modus",
+    "mod.knob_decay": "Decay",
+    "mod.knob_sustain": "Sustain",
+    "mod.knob_hold": "Haltezeit",
+    "mod.knob_curve_a": "Attack-Kurve",
+    "mod.knob_curve_d": "Decay-Kurve",
+    "mod.knob_curve_r": "Release-Kurve",
+    "mod.knob_retrig": "Neustart",
+    "mod.retrig_here": "Ab hier",
+    "mod.retrig_zero": "Ab 0",
+    "mod.curve_straight": "Gerade",
+    "mod.word_hold": "halten",
+    "mod.gate_title": "Die Taste gehalten",
+    "mod.curve_title": "Nach oben oder unten ziehen: die Kurve der Phase (schnellerer oder langsamerer Anfang)",
+    "mod.curve_aria": "Phasenkurve",
+    "mod.node_aria": "ADSR-Punkt",
+    "mod.node_attack": "Seitlich ziehen: die Attack-Zeit",
+    "mod.node_decay": "Ziehen: die Decay-Zeit (seitlich) und den Sustain-Pegel (hoch und runter)",
+    "mod.node_sustain": "Hoch und runter ziehen: der Sustain-Pegel (bleibt, solange die Taste gehalten wird)",
+    "mod.node_hold": "Ziehen: die Haltezeit (seitlich) und den Sustain-Pegel (hoch und runter)",
+    "mod.node_release": "Seitlich ziehen: die Release-Zeit",
     "mod.knob_steps": "Schritte",
     "mod.knob_glide": "Glide",
     "mod.synced_title": "Sync hat Vorrang: Drehen gibt die Rate frei",
@@ -6399,6 +7002,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "reamp.stop": "Stopp",
     "reamp.level": "Pegel",
     "reamp.into_chain": "In die Kette",
+    "reamp.out": "Preset-Ausgang",
+    "reamp.out_title": "Was die Kette über USB zurückgibt (Aufnahme 3/4: nach der Preset-Lautstärke, vor dem globalen EQ und MASTER): Lautheit der letzten 3 s (LUFS, ITU-R BS.1770) und die höchste Spitze",
+    "reamp.out_peak": "Spitze",
     "reamp.meter_title": "Spitzenpegel am Eingang der Effektkette (USB-Vollaussteuerung)",
     "reamp.hint": "Spielt in Schleife über USB-Kanal 3 in die Effektkette des Pedals, zur Gitarre gemischt. Über die Wellenform ziehen, um einen Teil zu wiederholen; Doppelklick für die ganze Datei. Solange es spielt, können andere Programme keinen Ton an das Pedal senden.",
     "reamp.empty_file": "Die Datei enthält keinen Ton.",
@@ -6423,6 +7029,60 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.discard_continue": "Verwerfen und fortfahren",
     "store.activate_loses": "Das Aktivieren von {label} verwirft alles nicht Gespeicherte.",
     "store.rename_reloads": "Umbenennen schreibt das gespeicherte Preset, und das Pedal lädt es neu.",
+    "level.button": "Lautstärke angleichen",
+    "level.button_title": "Spielt den Reamp-Klang durch jedes Preset, misst ihn und gleicht die wahrgenommene Lautstärke an",
+    "level.kicker": "Reamp + Messung",
+    "level.title": "Preset-Lautstärken angleichen",
+    "level.loop": "Schleife {s} s",
+    "level.no_sound_short": "kein Klang im Reamp",
+    "level.open_reamp": "Reamp öffnen",
+    "level.no_sound": "Öffne zuerst einen Klang im Reamp: jedes Preset wird damit gemessen. Eine trockene Gitarrenaufnahme (DI) eignet sich am besten.",
+    "level.hint_exp": "Expressionpedal ganz durchgetreten: die meisten Presets enden mit einem Volume-Block daran.",
+    "level.hint_quiet": "Nicht spielen, während gemessen wird: die Gitarre läuft mit dem Reamp-Klang in die Kette.",
+    "level.hint_where": "Jedes Preset wird nacheinander geladen und an seinem Ausgang gemessen (vor dem globalen EQ und MASTER), in seiner gespeicherten Szene, in LUFS (ITU-R BS.1770). Das jetzt spielende Preset kommt am Ende zurück.",
+    "level.pick": "Messen",
+    "level.pick_bank": "Bank {bank}",
+    "level.pick_all": "Alle ({n})",
+    "level.pick_none": "Keine",
+    "level.bank_aria": "Bank {bank}: alle Presets darin",
+    "level.plan_one": "{n} Preset · etwa {time}",
+    "level.plan_other": "{n} Presets · etwa {time}",
+    "level.pick_some": "Wähle die zu messenden Presets.",
+    "level.seconds": "{n} s",
+    "level.minutes": "{n} min",
+    "level.back_results": "Zurück zu den Ergebnissen",
+    "level.measure_one": "{n} Preset messen",
+    "level.measure_other": "{n} Presets messen",
+    "level.loses": "Die Messung lädt andere Presets.",
+    "level.measuring": "Lautstärken werden gemessen",
+    "level.cancelled": "Abgebrochen: {n} gemessen.",
+    "level.partial": "Die Messung wurde abgebrochen: nur diese Presets wurden gemessen.",
+    "level.target": "Ziel",
+    "level.reference": "Wie ein Preset",
+    "level.reference_pick": "Referenz wählen…",
+    "level.target_hint": "Vorschlag: der Median, nicht lauter, als das leiseste Preset erreicht. Jede Lautstärkestufe ist etwa 0,2 dB; höchstens 100 (+6 dB über 50).",
+    "level.col_preset": "Preset",
+    "level.col_measured": "Gemessen",
+    "level.col_volume": "Lautstärke",
+    "level.col_change": "Änderung",
+    "level.col_note": "Hinweis",
+    "level.apply_row": "Auf {label} anwenden",
+    "level.st_silent": "stumm: bleibt wie es ist",
+    "level.st_zero": "Lautstärke 0: bleibt wie es ist",
+    "level.st_same": "schon am Ziel",
+    "level.st_limit": "bei 100 erreicht es nur {lufs} LUFS",
+    "level.undo_one": "Letzte Angleichung rückgängig ({n} Preset)",
+    "level.undo_other": "Letzte Angleichung rückgängig ({n} Presets)",
+    "level.again": "Andere messen",
+    "level.apply_one": "{n} Lautstärke schreiben",
+    "level.apply_other": "{n} Lautstärken schreiben",
+    "level.apply_reloads": "Das Schreiben der Lautstärke von {label} lädt es im Pedal neu.",
+    "level.undo_reloads": "Rückgängig schreibt die alten Lautstärken, und das Pedal lädt das aktive Preset neu.",
+    "level.applied_one": "{n} Lautstärke geschrieben",
+    "level.applied_other": "{n} Lautstärken geschrieben",
+    "level.undone_one": "{n} Lautstärke wiederhergestellt",
+    "level.undone_other": "{n} Lautstärken wiederhergestellt",
+    "level.undone_skipped": "{n} Lautstärken wiederhergestellt; {skipped} seitdem geänderte blieben unberührt",
     "store.renamed": "{label} heißt jetzt „{name}“",
     "store.controls_text": "Das Schreiben der Steuerung schreibt das gespeicherte Preset, und das Pedal lädt es neu: die Änderungen am Pedal seit dem Öffnen des Editors gehen verloren.",
     "store.write_anyway": "Trotzdem schreiben",
@@ -6586,6 +7246,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.confirm": "{label} hat ungespeicherte Änderungen. Zu {to} wechseln?",
     "bar.save_switch": "Speichern und wechseln",
     "bar.discard_changes": "Änderungen verwerfen",
+    "bar.view_realistic": "Pedalboard",
+    "bar.view_classic": "Classic",
+    "bar.view_title": "Switch view: realistic gear or classic icons",
     "browser.hint_replace": "Klicken Sie auf ein Modell, um {name} zu ersetzen",
     "browser.hint_cell": "Klicken Sie auf ein Modell, um es auf den gewählten Platz zu setzen",
     "browser.hint": "Ziehen Sie ein Modell ins Raster oder klicken Sie, um es auf den ersten freien Platz zu setzen",
@@ -6594,6 +7257,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "browser.results": "Ergebnisse",
     "browser.none": "Kein Modell mit diesem Namen.",
     "browser.reading": "Katalog des Pedals wird gelesen…",
+    "browser.resize_title": "Drag to resize · double click resets",
     "grid.empty_aria": "Leerer Platz {row}.{col}",
     "grid.off_suffix": " (aus)",
     "grid.split": "Split",
@@ -6602,43 +7266,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "grid.merge_title": "Merge: Mischung und Panorama der Wege (ziehen zum Verschieben)",
     "grid.path_a": "PFAD A",
     "grid.path_b": "PFAD B",
-    "grid.insert_between": "Zwischen {a} und {b}",
-    "grid.insert_before": "Vor {name}",
-    "grid.insert_after": "Nach {name}",
-    "grid.insert_here": "Hier",
-    "grid.lane_full": "Kein freier Platz in diesem Weg: auf einen Block ziehen, um zu tauschen",
-    "fav.title": "Favoriten",
-    "fav.hint": "Klicken, um ihn in den gewählten Block oder einen freien Platz zu setzen; auf das Raster ziehen. Der Stern eines Blocks speichert ihn.",
-    "fav.none": "Noch keine Favoriten. Auf einen Block zeigen und seinen Stern klicken, oder eine .wvfav-Datei importieren.",
-    "fav.import_title": "Favoriten aus einer Datei importieren…",
-    "fav.export_all_title": "Alle in eine Datei exportieren…",
-    "fav.export_title": "In eine Datei exportieren…",
-    "fav.missing_title": "Sein Modell ist nicht im Pedal",
-    "fav.apply_title": "In den gewählten Block oder einen freien Platz",
-    "fav.missing": "fehlt",
-    "fav.default_title": "Standard des Modells",
-    "fav.default_off_title": "Standard des Modells: klicken zum Aufheben",
-    "fav.default_on_title": "Zum Standard des Modells machen (dieses Modell startet mit diesen Werten)",
-    "fav.rename_title": "Umbenennen",
-    "fav.rename_text": "Neuer Name für „{name}“:",
-    "fav.rename": "Umbenennen",
-    "fav.save_title": "Als Favorit speichern",
-    "fav.save_text": "Ein Name für „{name}“ mit seinen Werten, für jedes Preset:",
-    "fav.save": "Speichern",
-    "fav.saved": "Favorit gespeichert: {name}",
-    "fav.exists_title": "„{name}“ gibt es schon",
-    "fav.exists_text": "Den Favoriten mit diesem Namen ersetzen?",
-    "fav.replace": "Ersetzen",
-    "fav.default_off": "{name} ist nicht mehr Standard des Modells",
-    "fav.default_on": "{name} ist jetzt Standard des Modells",
-    "fav.delete_title": "„{name}“ löschen?",
-    "fav.delete_text": "Der Favorit verschwindet aus dem Pedal. Presets mit dem Block behalten ihn.",
-    "fav.deleted": "{name} gelöscht",
-    "fav.exported_one": "{n} Favorit nach {file} exportiert",
-    "fav.exported_other": "{n} Favoriten nach {file} exportiert",
-    "fav.imported_one": "{n} Favorit aus {file} importiert",
-    "fav.imported_other": "{n} Favoriten aus {file} importiert",
-    "fav.save_block_title": "Als Favorit speichern",
     "grid.mini_aria": "Kette: {blocks}",
     "grid.mini_empty": "leer",
     "params.balance": "Balance",
@@ -6659,6 +7286,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.scene_param": "Szenenparameter",
     "params.scene_on_title": "Ein Wert pro Szene: klicken, um zum Wert des Presets zurückzukehren",
     "params.scene_off_title": "Ein Wert pro Szene (REGLER IN SZENE)",
+    "params.edit_value_title": "Double click to enter exact value",
+    "params.edit_value_aria": "Value for {name}",
+    "params.edit_value_apply": "OK",
+    "params.export_scenes": "Export Settings",
+    "params.export_scenes_title": "Copy this module's settings from the active scene to other scenes",
+    "params.export_scenes_head": "Export {name} settings",
+    "params.export_scenes_lead": "From scene C{n} to the selected scenes:",
+    "params.export_scenes_go": "Export ({list})",
+    "params.export_scenes_all": "All",
+    "params.export_scenes_done": "{name} settings exported from C{from} to {to}",
     "connect.starting": "Suche das Pedal…",
     "connect.searching": "Warte auf das Pedal",
     "connect.busy": "Der Port des Pedals ist belegt",
@@ -6701,6 +7338,55 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Jetzt versuchen",
     "grid.turn_off": "Block ausschalten (Doppelklick)",
     "grid.turn_on": "Block einschalten (Doppelklick)",
+    "grid.add_after": "Add module to the right of {name}",
+    "grid.add_after_short": "Add module to the right",
+    "grid.zoom_aria": "Signal chain zoom",
+    "grid.zoom_in": "Zoom in",
+    "grid.zoom_out": "Zoom out",
+    "grid.zoom_reset": "Reset zoom (100%)",
+    "sidebar.title": "Presets",
+    "sidebar.hide": "Hide preset list",
+    "sidebar.show": "Show preset list",
+    "sidebar.quick_save": "Save changes to {label}",
+    "sidebar.saved_ok": "Save {label}",
+    "sidebar.more": "More actions for {label}",
+    "grid.insert_between": "Zwischen {a} und {b}",
+    "grid.insert_before": "Vor {name}",
+    "grid.insert_after": "Nach {name}",
+    "grid.insert_here": "Hier",
+    "grid.lane_full": "Kein freier Platz in diesem Weg: auf einen Block ziehen, um zu tauschen",
+    "fav.title": "Favoriten",
+    "fav.hint": "Klicken, um ihn in den gewählten Block oder einen freien Platz zu setzen; auf das Raster ziehen. Der Stern eines Blocks speichert ihn.",
+    "fav.none": "Noch keine Favoriten. Auf einen Block zeigen und seinen Stern klicken, oder eine .wvfav-Datei importieren.",
+    "fav.import_title": "Favoriten aus einer Datei importieren…",
+    "fav.export_all_title": "Alle in eine Datei exportieren…",
+    "fav.export_title": "In eine Datei exportieren…",
+    "fav.missing_title": "Sein Modell ist nicht im Pedal",
+    "fav.apply_title": "In den gewählten Block oder einen freien Platz",
+    "fav.missing": "fehlt",
+    "fav.default_title": "Standard des Modells",
+    "fav.default_off_title": "Standard des Modells: klicken zum Aufheben",
+    "fav.default_on_title": "Zum Standard des Modells machen (dieses Modell startet mit diesen Werten)",
+    "fav.rename_title": "Umbenennen",
+    "fav.rename_text": "Neuer Name für „{name}“:",
+    "fav.rename": "Umbenennen",
+    "fav.save_title": "Als Favorit speichern",
+    "fav.save_text": "Ein Name für „{name}“ mit seinen Werten, für jedes Preset:",
+    "fav.save": "Speichern",
+    "fav.saved": "Favorit gespeichert: {name}",
+    "fav.exists_title": "„{name}“ gibt es schon",
+    "fav.exists_text": "Den Favoriten mit diesem Namen ersetzen?",
+    "fav.replace": "Ersetzen",
+    "fav.default_off": "{name} ist nicht mehr Standard des Modells",
+    "fav.default_on": "{name} ist jetzt Standard des Modells",
+    "fav.delete_title": "„{name}“ löschen?",
+    "fav.delete_text": "Der Favorit verschwindet aus dem Pedal. Presets mit dem Block behalten ihn.",
+    "fav.deleted": "{name} gelöscht",
+    "fav.exported_one": "{n} Favorit nach {file} exportiert",
+    "fav.exported_other": "{n} Favoriten nach {file} exportiert",
+    "fav.imported_one": "{n} Favorit aus {file} importiert",
+    "fav.imported_other": "{n} Favoriten aus {file} importiert",
+    "fav.save_block_title": "Als Favorit speichern",
     "store.pack_exporting": "Paket wird exportiert",
     "store.pack_reading": "Paket und Pedal werden gelesen",
     "store.pack_importing": "Paket wird importiert",
@@ -6758,6 +7444,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "{n} weitere Elemente werden ins Pedal geschrieben.",
     "pack.import_to": "In {label} importieren",
     "pack.module_skip": "Nicht installiert: der Block fehlt",
+    "preset.clear_chain": "Clear chain",
+    "preset.clear_chain_title": "Clear {label} chain?",
+    "preset.clear_chain_text": "Remove all {n} blocks from “{name}” and reset to series?",
+    "preset.clear_chain_go": "Clear chain",
+    "preset.clear_chain_done": "{n} blocks removed from the chain",
+    "params.export_scenes_all_blocks": "Export all {n} blocks to {list}",
+    "params.export_scenes_all_done": "{n} blocks exported from C{from} to {to}",
+    "fx.remove_many_title_one": "Remove {n} effect?",
+    "fx.remove_many_title_other": "Remove {n} effects?",
+    "fx.remove_many_text": "Remove {names} ({size}) from the pedal?",
+    "fx.select_all": "Select all",
+    "fx.clear_sel": "Clear",
+    "fx.selected_one": "{n} selected",
+    "fx.selected_other": "{n} selected",
     "tab.grid": "Raster",
     "tab.presets": "Presets",
     "tab.effects": "Effekte",
@@ -7403,6 +8103,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.reamp_no_audio": "Il reamp richiede il pacchetto sounddevice (pip install sounddevice).",
     "py.reamp_no_port": "L'uscita audio USB del pedale (4 canali) non è stata trovata: è collegato via USB?",
     "py.reamp_open": "Impossibile aprire l'audio USB del pedale: {error}",
+    "py.preset_no_main": "Il preset non ha il blocco principale (volume, pan, BPM).",
+    "py.level_no_input": "La registrazione USB del pedale non è stata trovata.",
+    "py.level_open": "Impossibile aprire la registrazione USB del pedale: {error}",
+    "py.level_lost": "La registrazione USB del pedale si è fermata.",
+    "py.level_stalled": "Nessun suono è tornato dal pedale durante la misura.",
+    "py.level_modified": "Il preset attivo ha modifiche non salvate: salvale o scartale prima (la misura carica altri preset).",
+    "py.level_unsaved_active": "Il preset attivo ha modifiche non salvate e scriverne il volume lo ricarica: salvale o scartale prima.",
+    "py.level_no_sound": "Apri prima un suono nel Reamp.",
+    "py.level_no_undo": "Non c'è nessun livellamento da annullare.",
+    "py.level_emu": "Il pedale emulato non ha audio USB: il livellamento richiede il pedale vero.",
+    "py.task_level": "Misura dei volumi",
     "py.file_pack": "Pacchetto preset waveod",
     "py.file_import_any": "Preset o pacchetto waveod",
     "py.task_pack_export": "Esportazione del pacchetto",
@@ -7458,12 +8169,19 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.at_127": "A 127",
     "ctl.dest_scenes": "Scene",
     "ctl.dest_fn": "Funzioni",
+    "ctl.dest_mod": "Modulatore",
+    "ctl.mod_made_adsr": "MOD {n} ora è un ADSR",
+    "ctl.mod_not_adsr": "MOD {n} non è ADSR: il trigger non fa nulla finché il suo tipo non è ADSR",
     "ctl.send_cc": "INVIA CC",
     "ctl.send_pc": "INVIA PC",
     "ctl.mod_off": "Spento",
     "ctl.mod_lfo": "LFO",
     "ctl.mod_env": "Inviluppo",
     "ctl.mod_seq": "Sequenza",
+    "ctl.mod_adsr": "ADSR",
+    "ctl.trig_hold": "Tenuta",
+    "ctl.trig_latch": "Aggancio",
+    "ctl.trig_shot": "Singolo",
     "ctl.shape_sine": "Sinusoide",
     "ctl.shape_triangle": "Triangolo",
     "ctl.shape_square": "Quadra",
@@ -7493,6 +8211,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.fn_empty": "Nessun collegamento: in questa funzione il footswitch non fa nulla.",
     "ctl.two_functions": "2 funzioni",
     "ctl.press_only_title": "Modalità alternata: agiscono solo i collegamenti premi. Questo resta per la modalità libera.",
+    "ctl.gate_hold_title": "Questo footswitch tiene un ADSR finché è premuto, quindi non ha pressione lunga: questo collegamento qui non agisce.",
     "ctl.usage": "{used} di {max} collegamenti",
     "ctl.write": "Scrivi nel pedale",
     "ctl.loading": "Lettura dei controlli del pedale…",
@@ -7511,6 +8230,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_type": "Tipo di modulatore",
     "ctl.lfo_shape": "Forma dell'LFO",
     "ctl.mod_hint": "Collega il modulatore a un parametro: Nuovo collegamento, qui sotto.",
+    "ctl.triggered_by": "Attivato da",
+    "ctl.trigger_go": "Mostra questo trigger sul suo tasto",
+    "ctl.no_trigger": "nessun tasto ancora: scegli un footswitch, il toe switch o un CC MIDI, Nuovo collegamento, destinazione Modulatore",
     "ctl.also_title": "Lo stesso collegamento vale in queste modalità; modificarlo qui lo rende solo di questa modalità",
     "ctl.also": "anche {modes}",
     "ctl.remove": "Rimuovi il collegamento",
@@ -7546,6 +8268,27 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_sens": "Sensibilità",
     "mod.knob_attack": "Attacco",
     "mod.knob_release": "Rilascio",
+    "mod.knob_trig": "Modalità",
+    "mod.knob_decay": "Decadimento",
+    "mod.knob_sustain": "Sostegno",
+    "mod.knob_hold": "Durata",
+    "mod.knob_curve_a": "Curva attacco",
+    "mod.knob_curve_d": "Curva decad.",
+    "mod.knob_curve_r": "Curva rilascio",
+    "mod.knob_retrig": "Riattivazione",
+    "mod.retrig_here": "Da qui",
+    "mod.retrig_zero": "Da 0",
+    "mod.curve_straight": "Dritta",
+    "mod.word_hold": "durata",
+    "mod.gate_title": "Il tasto premuto",
+    "mod.curve_title": "Trascina su o giù: la curva della fase (inizio più rapido o più lento)",
+    "mod.curve_aria": "Curva della fase",
+    "mod.node_aria": "Punto dell'ADSR",
+    "mod.node_attack": "Trascina di lato: il tempo di attacco",
+    "mod.node_decay": "Trascina: il tempo di decadimento (di lato) e il livello di sostegno (su e giù)",
+    "mod.node_sustain": "Trascina su e giù: il livello di sostegno (resta finché il tasto è premuto)",
+    "mod.node_hold": "Trascina: la durata (di lato) e il livello di sostegno (su e giù)",
+    "mod.node_release": "Trascina di lato: il tempo di rilascio",
     "mod.knob_steps": "Passi",
     "mod.knob_glide": "Glide",
     "mod.synced_title": "Decide il sync: girando la manopola la velocità diventa libera",
@@ -7812,6 +8555,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "reamp.stop": "Ferma",
     "reamp.level": "Livello",
     "reamp.into_chain": "Nella catena",
+    "reamp.out": "Uscita del preset",
+    "reamp.out_title": "Ciò che la catena restituisce via USB (registrazione 3/4: dopo il volume del preset, prima dell'EQ globale e del MASTER): loudness degli ultimi 3 s (LUFS, ITU-R BS.1770) e il picco più alto",
+    "reamp.out_peak": "picco",
     "reamp.meter_title": "Picco che arriva alla catena del pedale (fondo scala USB)",
     "reamp.hint": "Suona in loop nella catena del pedale tramite il canale USB 3, sommato alla chitarra. Trascina sulla forma d'onda per ripetere un tratto; doppio clic per ripetere tutto il file. Mentre suona, gli altri programmi non possono inviare audio al pedale.",
     "reamp.empty_file": "Il file non contiene audio.",
@@ -7836,6 +8582,60 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.discard_continue": "Scarta e continua",
     "store.activate_loses": "Attivare {label} scarta tutto ciò che non è salvato.",
     "store.rename_reloads": "Rinominare scrive il preset memorizzato e il pedale lo ricarica.",
+    "level.button": "Livella volume",
+    "level.button_title": "Suona il suono del Reamp in ogni preset, lo misura e dà a tutti lo stesso volume percepito",
+    "level.kicker": "Reamp + misura",
+    "level.title": "Livellare il volume dei preset",
+    "level.loop": "loop di {s} s",
+    "level.no_sound_short": "nessun suono nel Reamp",
+    "level.open_reamp": "Apri Reamp",
+    "level.no_sound": "Apri prima un suono nel Reamp: ogni preset viene misurato suonandolo. Una registrazione di chitarra asciutta (DI) è la scelta migliore.",
+    "level.hint_exp": "Pedale d'espressione al massimo (punta): quasi tutti i preset finiscono con un blocco Volume collegato.",
+    "level.hint_quiet": "Non suonare durante la misura: la chitarra entra nella catena insieme al suono del Reamp.",
+    "level.hint_where": "Ogni preset viene caricato a turno e misurato alla sua uscita (prima dell'EQ globale e del MASTER), nella scena salvata, in LUFS (ITU-R BS.1770). Il preset che suona ora torna alla fine.",
+    "level.pick": "Misura",
+    "level.pick_bank": "Banco {bank}",
+    "level.pick_all": "Tutti ({n})",
+    "level.pick_none": "Nessuno",
+    "level.bank_aria": "Banco {bank}: tutti i suoi preset",
+    "level.plan_one": "{n} preset · circa {time}",
+    "level.plan_other": "{n} preset · circa {time}",
+    "level.pick_some": "Scegli i preset da misurare.",
+    "level.seconds": "{n} s",
+    "level.minutes": "{n} min",
+    "level.back_results": "Torna ai risultati",
+    "level.measure_one": "Misura {n} preset",
+    "level.measure_other": "Misura {n} preset",
+    "level.loses": "La misura carica altri preset.",
+    "level.measuring": "Misura dei volumi",
+    "level.cancelled": "Interrotto: {n} misurati.",
+    "level.partial": "La misura è stata interrotta: sono stati misurati solo questi preset.",
+    "level.target": "Obiettivo",
+    "level.reference": "Come un preset",
+    "level.reference_pick": "Scegli il riferimento…",
+    "level.target_hint": "Proposto: la mediana, non più forte di quanto raggiunge il preset più basso. Ogni passo di volume vale circa 0,2 dB; al massimo 100 (+6 dB sopra 50).",
+    "level.col_preset": "Preset",
+    "level.col_measured": "Misurato",
+    "level.col_volume": "Volume",
+    "level.col_change": "Variazione",
+    "level.col_note": "Nota",
+    "level.apply_row": "Applica a {label}",
+    "level.st_silent": "muto: resta com'è",
+    "level.st_zero": "volume 0: resta com'è",
+    "level.st_same": "già all'obiettivo",
+    "level.st_limit": "a 100 arriva solo a {lufs} LUFS",
+    "level.undo_one": "Annulla l'ultimo livellamento ({n} preset)",
+    "level.undo_other": "Annulla l'ultimo livellamento ({n} preset)",
+    "level.again": "Misura altri",
+    "level.apply_one": "Scrivi {n} volume",
+    "level.apply_other": "Scrivi {n} volumi",
+    "level.apply_reloads": "Scrivere il volume di {label} lo fa ricaricare dal pedale.",
+    "level.undo_reloads": "Annullare scrive i vecchi volumi e il pedale ricarica il preset attivo.",
+    "level.applied_one": "{n} volume scritto",
+    "level.applied_other": "{n} volumi scritti",
+    "level.undone_one": "{n} volume ripristinato",
+    "level.undone_other": "{n} volumi ripristinati",
+    "level.undone_skipped": "{n} volumi ripristinati; {skipped} cambiati nel frattempo sono rimasti com'erano",
     "store.renamed": "{label} ora è “{name}”",
     "store.controls_text": "Scrivere i controlli scrive il preset memorizzato e il pedale lo ricarica: le modifiche fatte sul pedale da quando l'editor è stato aperto vanno perse.",
     "store.write_anyway": "Scrivi comunque",
@@ -7999,6 +8799,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.confirm": "{label} ha modifiche non salvate. Passare a {to}?",
     "bar.save_switch": "Salva e passa",
     "bar.discard_changes": "Scarta le modifiche",
+    "bar.view_realistic": "Pedalboard",
+    "bar.view_classic": "Classic",
+    "bar.view_title": "Switch view: realistic gear or classic icons",
     "browser.hint_replace": "Clicca un modello per sostituire {name}",
     "browser.hint_cell": "Clicca un modello per metterlo nella posizione scelta",
     "browser.hint": "Trascina un modello sulla griglia, o clicca per metterlo nella prima posizione libera",
@@ -8007,6 +8810,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "browser.results": "Risultati",
     "browser.none": "Nessun modello con quel nome.",
     "browser.reading": "Lettura del catalogo del pedale…",
+    "browser.resize_title": "Drag to resize · double click resets",
     "grid.empty_aria": "Posizione vuota {row}.{col}",
     "grid.off_suffix": " (spento)",
     "grid.split": "Split",
@@ -8015,43 +8819,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "grid.merge_title": "Merge: mix e pan dei percorsi (trascina per spostarlo)",
     "grid.path_a": "RAMO A",
     "grid.path_b": "RAMO B",
-    "grid.insert_between": "Tra {a} e {b}",
-    "grid.insert_before": "Prima di {name}",
-    "grid.insert_after": "Dopo {name}",
-    "grid.insert_here": "Qui",
-    "grid.lane_full": "Nessun posto libero in questo percorso: rilascia su un blocco per scambiare",
-    "fav.title": "Preferiti",
-    "fav.hint": "Clic per metterlo nel blocco selezionato o in un posto vuoto; trascinalo sulla griglia. La stella di un blocco lo salva.",
-    "fav.none": "Ancora nessun preferito. Punta un blocco e clicca la sua stella per salvarne uno, o importa un file .wvfav.",
-    "fav.import_title": "Importa preferiti da un file…",
-    "fav.export_all_title": "Esporta tutti in un file…",
-    "fav.export_title": "Esporta in un file…",
-    "fav.missing_title": "Il suo modello non è nel pedale",
-    "fav.apply_title": "Nel blocco selezionato o in un posto vuoto",
-    "fav.missing": "manca",
-    "fav.default_title": "Predefinito del modello",
-    "fav.default_off_title": "Predefinito del modello: clic per annullare",
-    "fav.default_on_title": "Rendilo il predefinito del modello (scegliere quel modello parte da questi valori)",
-    "fav.rename_title": "Rinomina",
-    "fav.rename_text": "Nuovo nome per «{name}»:",
-    "fav.rename": "Rinomina",
-    "fav.save_title": "Salva come preferito",
-    "fav.save_text": "Un nome per «{name}» con i suoi valori, da mettere in qualsiasi preset:",
-    "fav.save": "Salva",
-    "fav.saved": "Preferito salvato: {name}",
-    "fav.exists_title": "«{name}» esiste già",
-    "fav.exists_text": "Sostituire il preferito con quel nome?",
-    "fav.replace": "Sostituisci",
-    "fav.default_off": "{name} non è più il predefinito del modello",
-    "fav.default_on": "{name} ora è il predefinito del modello",
-    "fav.delete_title": "Eliminare «{name}»?",
-    "fav.delete_text": "Il preferito esce dal pedale. I preset che usano il blocco lo conservano.",
-    "fav.deleted": "{name} eliminato",
-    "fav.exported_one": "{n} preferito esportato in {file}",
-    "fav.exported_other": "{n} preferiti esportati in {file}",
-    "fav.imported_one": "{n} preferito importato da {file}",
-    "fav.imported_other": "{n} preferiti importati da {file}",
-    "fav.save_block_title": "Salva come preferito",
     "grid.mini_aria": "Catena: {blocks}",
     "grid.mini_empty": "vuota",
     "params.balance": "Bilanciamento",
@@ -8072,6 +8839,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.scene_param": "Parametro di scena",
     "params.scene_on_title": "Un valore per scena: clicca per tornare al valore del preset",
     "params.scene_off_title": "Un valore per scena (MANOPOLE IN SCENA)",
+    "params.edit_value_title": "Double click to enter exact value",
+    "params.edit_value_aria": "Value for {name}",
+    "params.edit_value_apply": "OK",
+    "params.export_scenes": "Export Settings",
+    "params.export_scenes_title": "Copy this module's settings from the active scene to other scenes",
+    "params.export_scenes_head": "Export {name} settings",
+    "params.export_scenes_lead": "From scene C{n} to the selected scenes:",
+    "params.export_scenes_go": "Export ({list})",
+    "params.export_scenes_all": "All",
+    "params.export_scenes_done": "{name} settings exported from C{from} to {to}",
     "connect.starting": "Ricerca del pedale…",
     "connect.searching": "In attesa del pedale",
     "connect.busy": "La porta del pedale è in uso",
@@ -8114,6 +8891,55 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Riprova ora",
     "grid.turn_off": "Spegni il blocco (doppio clic)",
     "grid.turn_on": "Accendi il blocco (doppio clic)",
+    "grid.add_after": "Add module to the right of {name}",
+    "grid.add_after_short": "Add module to the right",
+    "grid.zoom_aria": "Signal chain zoom",
+    "grid.zoom_in": "Zoom in",
+    "grid.zoom_out": "Zoom out",
+    "grid.zoom_reset": "Reset zoom (100%)",
+    "sidebar.title": "Presets",
+    "sidebar.hide": "Hide preset list",
+    "sidebar.show": "Show preset list",
+    "sidebar.quick_save": "Save changes to {label}",
+    "sidebar.saved_ok": "Save {label}",
+    "sidebar.more": "More actions for {label}",
+    "grid.insert_between": "Tra {a} e {b}",
+    "grid.insert_before": "Prima di {name}",
+    "grid.insert_after": "Dopo {name}",
+    "grid.insert_here": "Qui",
+    "grid.lane_full": "Nessun posto libero in questo percorso: rilascia su un blocco per scambiare",
+    "fav.title": "Preferiti",
+    "fav.hint": "Clic per metterlo nel blocco selezionato o in un posto vuoto; trascinalo sulla griglia. La stella di un blocco lo salva.",
+    "fav.none": "Ancora nessun preferito. Punta un blocco e clicca la sua stella per salvarne uno, o importa un file .wvfav.",
+    "fav.import_title": "Importa preferiti da un file…",
+    "fav.export_all_title": "Esporta tutti in un file…",
+    "fav.export_title": "Esporta in un file…",
+    "fav.missing_title": "Il suo modello non è nel pedale",
+    "fav.apply_title": "Nel blocco selezionato o in un posto vuoto",
+    "fav.missing": "manca",
+    "fav.default_title": "Predefinito del modello",
+    "fav.default_off_title": "Predefinito del modello: clic per annullare",
+    "fav.default_on_title": "Rendilo il predefinito del modello (scegliere quel modello parte da questi valori)",
+    "fav.rename_title": "Rinomina",
+    "fav.rename_text": "Nuovo nome per «{name}»:",
+    "fav.rename": "Rinomina",
+    "fav.save_title": "Salva come preferito",
+    "fav.save_text": "Un nome per «{name}» con i suoi valori, da mettere in qualsiasi preset:",
+    "fav.save": "Salva",
+    "fav.saved": "Preferito salvato: {name}",
+    "fav.exists_title": "«{name}» esiste già",
+    "fav.exists_text": "Sostituire il preferito con quel nome?",
+    "fav.replace": "Sostituisci",
+    "fav.default_off": "{name} non è più il predefinito del modello",
+    "fav.default_on": "{name} ora è il predefinito del modello",
+    "fav.delete_title": "Eliminare «{name}»?",
+    "fav.delete_text": "Il preferito esce dal pedale. I preset che usano il blocco lo conservano.",
+    "fav.deleted": "{name} eliminato",
+    "fav.exported_one": "{n} preferito esportato in {file}",
+    "fav.exported_other": "{n} preferiti esportati in {file}",
+    "fav.imported_one": "{n} preferito importato da {file}",
+    "fav.imported_other": "{n} preferiti importati da {file}",
+    "fav.save_block_title": "Salva come preferito",
     "store.pack_exporting": "Esportazione del pacchetto",
     "store.pack_reading": "Lettura del pacchetto e del pedale",
     "store.pack_importing": "Importazione del pacchetto",
@@ -8171,6 +8997,20 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.writes_other": "Vengono scritti sul pedale altri {n} elementi.",
     "pack.import_to": "Importa in {label}",
     "pack.module_skip": "Non installato: il blocco risulta mancante",
+    "preset.clear_chain": "Clear chain",
+    "preset.clear_chain_title": "Clear {label} chain?",
+    "preset.clear_chain_text": "Remove all {n} blocks from “{name}” and reset to series?",
+    "preset.clear_chain_go": "Clear chain",
+    "preset.clear_chain_done": "{n} blocks removed from the chain",
+    "params.export_scenes_all_blocks": "Export all {n} blocks to {list}",
+    "params.export_scenes_all_done": "{n} blocks exported from C{from} to {to}",
+    "fx.remove_many_title_one": "Remove {n} effect?",
+    "fx.remove_many_title_other": "Remove {n} effects?",
+    "fx.remove_many_text": "Remove {names} ({size}) from the pedal?",
+    "fx.select_all": "Select all",
+    "fx.clear_sel": "Clear",
+    "fx.selected_one": "{n} selected",
+    "fx.selected_other": "{n} selected",
     "tab.grid": "Griglia",
     "tab.presets": "Preset",
     "tab.effects": "Effetti",

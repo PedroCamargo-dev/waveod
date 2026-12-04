@@ -21,7 +21,9 @@
     }
     return [...by.entries()];
   });
+  const orderedIds = $derived(groups.flatMap(([, mods]) => mods.map((x) => x.id)));
   const usedPct = $derived(lib && lib.capacity ? (100 * lib.used) / lib.capacity : 0);
+  let shiftHeld = false;
   const good = $derived((effects.picks ?? []).filter((p) => !p.error));
   const range = (unit: string, a: number, b: number) => `${fxValue(unit, a)} … ${fxValue(unit, b)}`;
   function take(node: HTMLElement) { node.querySelector<HTMLElement>('footer .primary')?.focus() ?? node.focus(); }
@@ -46,6 +48,12 @@
         <span>{usage}</span>
       </div>
     {/if}
+    {#if effects.selected.length > 0}
+      <button class="danger batch-del" onclick={() => effects.removeSelected()}
+              title={`${tn('fx.remove_n', effects.selected.length)} (${kb(effects.selectedSize)})`}>
+        <Icon name="trash" size={15} stroke={2} /> {tn('fx.remove_n', effects.selected.length)}
+      </button>
+    {/if}
     <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
   </header>
 
@@ -60,16 +68,40 @@
   {:else}
     <div class="body">
       <nav class="list" aria-label={t('fx.list_aria')}>
+        <div class="list-bar">
+          <label class="sel-all">
+            <input type="checkbox"
+                   checked={effects.allSelected}
+                   indeterminate={effects.selected.length > 0 && !effects.allSelected}
+                   onchange={() => effects.toggleAll()} />
+            <span>{effects.selected.length ? tn('fx.selected', effects.selected.length) : t('fx.select_all')}</span>
+          </label>
+          {#if effects.selected.length > 0}
+            <button class="clear-sel" onclick={() => effects.clearSelection()}>{t('fx.clear_sel')}</button>
+          {/if}
+        </div>
         {#each groups as [menu, mods] (menu)}
           {@const mi = menuInfo(menu)}
           <h3 style:--c={mi.color}>{mi.name}</h3>
           {#each mods as x (x.id)}
-            <button class:picked={x.id === effects.picked} style:--c={mi.color} onclick={() => (effects.picked = x.id)}
-                    aria-current={x.id === effects.picked ? 'true' : undefined}>
-              <Icon name={mi.icon} size={17} stroke={2} />
-              <span class="nm">{x.name}</span>
-              <span class="sz">{kb(x.size)}</span>
-            </button>
+            <div class="row" class:picked={x.id === effects.picked} class:checked={effects.isSelected(x.id)} style:--c={mi.color}>
+              <label class="chk">
+                <input type="checkbox"
+                       checked={effects.isSelected(x.id)}
+                       onpointerdown={(e) => (shiftHeld = e.shiftKey)}
+                       onchange={() => {
+                         effects.toggleSelect(x.id, orderedIds, shiftHeld);
+                         shiftHeld = false;
+                       }}
+                       aria-label={x.name} />
+              </label>
+              <button class="item" onclick={() => (effects.picked = x.id)}
+                      aria-current={x.id === effects.picked ? 'true' : undefined}>
+                <Icon name={mi.icon} size={17} stroke={2} />
+                <span class="nm">{x.name}</span>
+                <span class="sz">{kb(x.size)}</span>
+              </button>
+            </div>
           {/each}
         {/each}
       </nav>
@@ -149,7 +181,7 @@
 {/if}
 
 <style>
-  .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .screen { flex: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
   .tools { display: flex; align-items: center; gap: 18px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
   .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
   h1 { margin: 0; font: 700 28px/1 var(--f-display); }
@@ -168,18 +200,49 @@
   .empty h2 { margin: 0 0 10px; font: 700 28px var(--f-display); }
   .empty p { color: var(--label); line-height: 1.55; margin: 0 0 20px; }
   .empty .primary { margin: 0 auto; }
-  .body { flex: 1; min-height: 0; display: flex; }
-  .list { flex: none; width: 300px; overflow-y: auto; padding: 8px 10px 20px; border-right: 1px solid var(--line); background: var(--surface); }
+  .body { flex: 1; min-height: 0; overflow: hidden; display: flex; }
+  .list { flex: none; width: 316px; min-height: 0; overflow-y: auto; padding: 0 10px 20px; border-right: 1px solid var(--line); background: var(--surface); }
+  .list-bar {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 0 -10px 4px; padding: 9px 14px 9px 18px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .sel-all {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
+    font: 600 12.5px var(--f-display); color: var(--label); letter-spacing: 0.03em;
+  }
+  .sel-all:hover { color: var(--text); }
+  .sel-all input, .chk input {
+    width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; flex: none;
+  }
+  .clear-sel {
+    font: 600 12px var(--f-display); color: var(--label); padding: 2px 7px; border-radius: 4px;
+  }
+  .clear-sel:hover { color: var(--text); background: var(--raised); }
   .list h3 {
     display: flex; align-items: center; gap: 8px; margin: 14px 8px 6px;
     font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c);
   }
-  .list button {
-    display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 10px;
-    border-radius: var(--r-sm); color: var(--c); text-align: left;
+  .row {
+    display: flex; align-items: center; height: 38px; border-radius: var(--r-sm);
+    transition: background 0.1s;
   }
-  .list button:hover { background: var(--raised); }
-  .list button.picked { background: var(--raised); box-shadow: inset 0 0 0 1px var(--border-off); }
+  .row:hover { background: var(--raised); }
+  .row.picked { background: var(--raised); box-shadow: inset 0 0 0 1px var(--border-off); }
+  .row.checked { background: rgba(242, 169, 62, 0.11); }
+  .row.checked.picked { background: rgba(242, 169, 62, 0.16); box-shadow: inset 0 0 0 1px rgba(242, 169, 62, 0.45); }
+  .chk {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; padding: 0 4px 0 8px; cursor: pointer; flex: none;
+  }
+  .row .item {
+    flex: 1; min-width: 0; height: 100%; padding: 0 10px 0 6px;
+    display: flex; align-items: center; gap: 9px; color: var(--c); text-align: left;
+  }
+  .batch-del {
+    background: rgba(180, 48, 44, 0.16); border-color: #6b2523;
+  }
   .nm { flex: 1; min-width: 0; font: 600 15.5px var(--f-display); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sz { font: 500 11.5px var(--f-value); color: var(--label); }
   .detail { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 28px 28px; }

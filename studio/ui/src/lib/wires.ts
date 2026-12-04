@@ -5,6 +5,7 @@
 
 export interface GridGeometry {
   x0: number;       // left edge of column 0
+  cols?: number;    // visible columns (default 6; up to 12 in parallel / dual L/R)
   pitch: number;    // column width
   y1: number;       // row 1's centre
   y2: number;       // row 2's centre
@@ -18,11 +19,12 @@ export interface GridGeometry {
 export interface RouteShape { mode: number; split: number; merge: number }
 
 /** the paths, and the heights of the outputs (two for dual L/R) */
-export function wirePaths(g: GridGeometry, route: RouteShape, row2Used: boolean) {
+export function wirePaths(g: GridGeometry, route: RouteShape, row2Used: boolean, dualSeparateInputs = false) {
   const { x0, pitch, y1, y2, bus, inEnd, outX, r, pad } = g;
-  const xend = x0 + 6 * pitch;
+  const cols = g.cols ?? 6;
+  const xend = x0 + cols * pitch;
   const xs = x0 + route.split * pitch;
-  const xm = x0 + (route.mode === 2 ? 6 : route.merge) * pitch;
+  const xm = x0 + (route.mode === 2 ? cols : route.merge) * pitch;
   if (route.mode === 0) {
     if (!row2Used) return { main: [`M${inEnd} ${y1}H${outX}`], outs: [y1] };
     return {
@@ -32,6 +34,9 @@ export function wirePaths(g: GridGeometry, route: RouteShape, row2Used: boolean)
       ],
       outs: [y2],
     };
+  }
+  if (route.mode === 2 && dualSeparateInputs) {
+    return { main: [`M${inEnd} ${y1}H${outX}`, `M${inEnd} ${y2}H${outX}`], outs: [y1, y2] };
   }
   const laneB =
     `M${xs} ${y1}V${bus - r}a${r} ${r} 0 0 1 ${-r} ${r}H${x0 - pad + r}a${r} ${r} 0 0 0 ${-r} ${r}` +

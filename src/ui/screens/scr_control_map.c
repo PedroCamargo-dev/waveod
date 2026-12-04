@@ -45,9 +45,9 @@
 #define PAGE_Y   (UI_H - 5)                 /* the pages' segments */
 #define BAR_Y    (PAGE_Y - 5 - BAR_H)
 #define CARD_H   ((BAR_Y - 6 - GRID_Y - GRID_GAP) / 2)
-#define CARD_PAD 7
-#define LINE_Y   32
-#define LINE_H   17
+#define CARD_PAD 6
+#define LINE_Y   24
+#define LINE_H   16
 #define MIDI     CARDS                      /* the MIDI bar, after the cards */
 #define KNOBS    (CARDS + 1)                /* the quick knobs, right of it */
 #define MODS     (CARDS + 2)                /* .. + MOD_COUNT - 1: the modulators' cards, on the second page */
@@ -74,7 +74,7 @@
 #define LIST_W     (UI_W - 8)               /* the scroll bar right of it */
 #define CHEV_W     14
 #define LIST_TAG   200                      /* .. + SLOTS - 1: a drawn slot; LIST_TAG - 1: the list's background */
-#define C_ROW_SEL  0x1B1A18
+#define C_ROW_SEL  C_RAISED
 
 enum { E_HEAD, E_KEY, E_MIDI_NONE, E_KNOBS };
 
@@ -106,7 +106,7 @@ static struct {
     int mode;                               /* enum control_mode bit shown */
     int opened;                             /* a card's links were opened: coming back keeps the mode */
     /* the list view */
-    lv_obj_t *list, *hint, *sb, *sb_thumb;
+    lv_obj_t *list, *hint, *hint_line, *page_line, *sb, *sb_thumb;
     struct slot slots[SLOTS];
     int slot_entry[SLOTS];                  /* the entry a drawn slot shows, -1 */
     struct entry ent[ENTRIES];
@@ -200,6 +200,8 @@ static void brief_as(struct ui_ctx *ui, const struct control *l, int bare, char 
         lv_snprintf(out, size, "%s%s", pre, name);
     } else if (l->action == CA_MIDI) {
         lv_snprintf(out, size, "%sMIDI %s %d", pre, l->flags & CF_PC ? "PC" : "CC", l->arg);
+    } else if (l->action == CA_MOD) {
+        lv_snprintf(out, size, "%sMOD %d", pre, l->arg + 1);
     } else {
         lv_snprintf(out, size, "%s%s", pre, assign_fn_name(l->arg));
     }
@@ -230,6 +232,8 @@ static void mod_info(struct ui_ctx *ui, int i, char *out, unsigned size)
         lv_snprintf(out, size, T(MSG_CTLMAP_ENV_INFO), m->sens);
     else if (m->type == MOD_SEQ)
         lv_snprintf(out, size, T(MSG_CTLMAP_SEQ_INFO), m->steps, rate);
+    else if (m->type == MOD_ADSR)
+        lv_snprintf(out, size, "%d/%d/%d%%/%d", m->attack, m->decay, m->sustain, m->release);  /* the card shows the shape */
     else
         lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
 }
@@ -554,7 +558,7 @@ static void list_create(lv_obj_t *root)
     s.sb_thumb = theme_box(s.sb, 0, 0, 3, 20, C_OFF);
     s.hint = theme_label(root, &font_tag_12, C_LABEL, 1);
     lv_obj_set_pos(s.hint, 12, HINT_Y + 4);
-    theme_box(root, 0, HINT_Y, UI_W, 1, C_LINE);
+    s.hint_line = theme_box(root, 0, HINT_Y, UI_W, 1, C_LINE);
 }
 
 /* letters in a UTF-8 text (BANK − is six) */
@@ -753,7 +757,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
     lv_obj_t *page0 = s.page[0];
     create_mod_cards(ui, s.page[1]);
-    theme_box(root, UI_PAD, PAGE_Y + 1, UI_W - 2 * UI_PAD, 1, C_LINE);   /* the pages: a segment each on a hairline */
+    s.page_line = theme_box(root, UI_PAD, PAGE_Y + 1, UI_W - 2 * UI_PAD, 1, C_LINE);   /* the pages: a segment each on a hairline */
     for (int p = 0; p < PAGES; p++) {
         int w = (UI_W - 2 * UI_PAD) / PAGES;
         s.seg[p] = theme_box(root, UI_PAD + p * w, PAGE_Y, w, 3, C_LINE);
@@ -769,17 +773,18 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_border_width(c->box, 2, 0);
         lv_obj_set_style_outline_color(c->box, rgb(C_ACCENT), 0);
         lv_obj_set_style_outline_pad(c->box, 2, 0);
-        c->key = theme_label(c->box, pedal_card(i) ? &font_value_20 : &font_letter_26, C_TEXT, 0);
-        lv_obj_set_pos(c->key, CARD_PAD, pedal_card(i) ? CARD_PAD : CARD_PAD - 6);
+        c->key = theme_label(c->box, &font_body_14, C_TEXT, 0);
+        lv_obj_set_pos(c->key, CARD_PAD, 4);
         lv_label_set_text_static(c->key, card_name[i]);
         c->count = theme_label(c->box, &font_tag_12, C_OFF, 1);
-        lv_obj_align(c->count, LV_ALIGN_TOP_RIGHT, -CARD_PAD, CARD_PAD);
+        lv_obj_align(c->count, LV_ALIGN_TOP_RIGHT, -CARD_PAD, 5);
         for (int n = 0; n < LINES; n++) {
-            c->line[n] = theme_label(c->box, &font_body_14, C_OFF, 0);
-            lv_obj_set_width(c->line[n], CARD_W - 2 * CARD_PAD - 4);
-            lv_obj_set_height(c->line[n], lv_font_get_line_height(&font_body_14));
+            c->line[n] = theme_label(c->box, &font_label_12, C_OFF, 0);
+            lv_obj_set_width(c->line[n], CARD_W - 2 * CARD_PAD - 2);
+            lv_obj_set_height(c->line[n], lv_font_get_line_height(&font_label_12));
             lv_label_set_long_mode(c->line[n], LV_LABEL_LONG_DOT);
-            lv_obj_set_pos(c->line[n], CARD_PAD, LINE_Y + n * LINE_H);
+            /* a pedal's smaller name: its lines start higher (three fit: A, B and the toe switch) */
+            lv_obj_set_pos(c->line[n], CARD_PAD, (pedal_card(i) ? LINE_Y - 4 : LINE_Y) + n * LINE_H);
         }
     }
     s.midi = theme_box(page0, UI_PAD, BAR_Y, UI_W - 2 * UI_PAD, BAR_H, C_BG);
@@ -858,7 +863,7 @@ static void refresh_mods(struct ui_ctx *ui)
         }
         theme_set_text(mc->link, text);
         theme_set_color(mc->link, first && m->type != MOD_OFF ? C_TEXT : C_OFF);
-        theme_set_border(mc->box, m->type != MOD_OFF ? C_ACCENT : 0x2A2926);
+        theme_set_border(mc->box, m->type != MOD_OFF ? C_ACCENT : C_BORDER_OFF);
         lv_obj_set_style_outline_width(mc->box, s.sel == MODS + i ? 2 : 0, 0);
         lv_obj_invalidate(mc->graph.box);
     }
@@ -887,7 +892,7 @@ static void refresh_midi(struct ui_ctx *ui)
         lv_snprintf(text + at, sizeof text - at, " \xC2\xB7 \xE2\x80\x93");
     theme_set_text(s.midi_text, text);
     theme_set_color(s.midi_text, n ? C_TEXT : C_OFF);
-    theme_set_border(s.midi, n ? C_ACCENT : 0x2A2926);
+    theme_set_border(s.midi, n ? C_ACCENT : C_BORDER_OFF);
     lv_obj_set_style_outline_width(s.midi, s.sel == MIDI ? 2 : 0, 0);
 }
 
@@ -918,6 +923,8 @@ static void refresh(struct ui_ctx *ui)
     int page = ui->ctl_global || list ? 0 : page_of(s.sel);
     show_obj(s.list, list);
     show_obj(s.hint, list);
+    show_obj(s.hint_line, list);                    /* (it would cross the MIDI and KNOBS bars) */
+    show_obj(s.page_line, !list);
     if (!list)
         show_obj(s.sb, 0);
     if (list) {
@@ -979,7 +986,7 @@ static void refresh(struct ui_ctx *ui)
             lv_snprintf(count, sizeof count, "%d", n);
         theme_set_text(cd->count, count);
         uint32_t col = card_colour(ui, i);
-        theme_set_border(cd->box, col ? col : 0x2A2926);
+        theme_set_border(cd->box, col ? col : C_BORDER_OFF);
         theme_set_color(cd->count, col ? col : C_OFF);
         theme_set_color(cd->key, n ? C_TEXT : C_OFF);
         lv_obj_set_style_outline_width(cd->box, i == s.sel ? 2 : 0, 0);

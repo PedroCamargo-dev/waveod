@@ -489,6 +489,7 @@ static int spill_run(int frames)
         }
         memset(eng.spill_send, 0, sizeof eng.spill_send);
         memset(eng.spill_ret, 0, sizeof eng.spill_ret);
+        c->aux_in = 0;                              /* spillover tails receive silence on AUX too */
         int draining = c->skip != s->skip;
         if (draining) {                             /* how loud the slots to leave out still are */
             c->watch = s->skip;
@@ -592,8 +593,9 @@ static void post_chain(int frames, int spill)
             io[i] += eng.spill_mix[i];
 
     /* USB recording 1 / 2: dry guitar or processed (x record level), 3 / 4: processed; AUX IN on request */
+    int aux_in_chain = chain_uses_aux(eng.chain);
     eng.rec_gain = approach(eng.rec_gain, eng.rec_target, GAIN_STEP);
-    float gr = eng.rec_gain * FULL_SCALE, aux = eng.usb_rec_aux ? 1.0f : 0.0f;
+    float gr = eng.rec_gain * FULL_SCALE, aux = (eng.usb_rec_aux && !aux_in_chain) ? 1.0f : 0.0f;
     int wet_l = eng.usb_rec_wet[0], wet_r = eng.usb_rec_wet[1];
     float *rec = eng.usb_rec;
     for (int f = 0; f < frames; f++) {
@@ -619,13 +621,16 @@ static void post_chain(int frames, int spill)
     drums_process(eng.io, frames);
     mark(ESEC_DRUMS);
 
-    /* AUX IN and USB playback 1 / 2 (x monitor level) never go through the effects; recording 5 / 6 = the mix */
+    /* AUX IN and USB playback 1 / 2 (x monitor level) never go through the effects (except when Dual L/R routes
+       AUX IN explicitly into a lane, in which case dry AUX-to-output bleed is suppressed); recording 5 / 6 = mix */
     eng.mon_gain = approach(eng.mon_gain, eng.mon_target, GAIN_STEP);
     float gm = eng.mon_gain * IN_SCALE;
     const float *play = eng.usb_play;
     for (int f = 0; f < frames; f++) {
         const float *p = play + USB_PLAY_CHANNELS * f;
-        float xl = io[2 * f] + (aux_in[2 * f] + p[0] * gm), xr = io[2 * f + 1] + (aux_in[2 * f + 1] + p[1] * gm);
+        float al = aux_in_chain ? 0.0f : aux_in[2 * f];
+        float ar = aux_in_chain ? 0.0f : aux_in[2 * f + 1];
+        float xl = io[2 * f] + (al + p[0] * gm), xr = io[2 * f + 1] + (ar + p[1] * gm);
         io[2 * f] = xl;
         io[2 * f + 1] = xr;
         rec[USB_REC_CHANNELS * f + 4] = xl * FULL_SCALE;
@@ -677,9 +682,10 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     /* the modulators move their knobs only while the chain plays (not while it is being built) */
     mods_run(processed ? eng.chain : 0, eng.io, frames, eng.chain ? eng.chain->beat_ms : 500);
     mark(ESEC_PRE);
-    if (processed)
+    if (processed) {
+        eng.chain->aux_in = eng.aux_in;
         chain_process(eng.chain, eng.io, eng.aux, eng.extra, frames, eng.no_cab);
-    else
+    } else
         memset(eng.io, 0, sizeof(float) * 2 * (unsigned)frames);
     mark(ESEC_CHAIN);
     if (lat_chain)

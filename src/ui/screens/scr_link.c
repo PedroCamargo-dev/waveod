@@ -272,8 +272,8 @@ static void refresh(struct ui_ctx *ui)
         theme_set_text(cd->line[1], more);
         theme_set_color(cd->line[1], lit ? C_LABEL : C_DIM);
 
-        theme_set_border(cd->box, lit ? col : 0x2A2926);
-        theme_set_bg(cd->box, lit ? 0x161514 : C_BG);
+        theme_set_border(cd->box, lit ? col : C_BORDER_OFF);
+        theme_set_bg(cd->box, lit ? C_RAISED : C_BG);
         theme_set_color(cd->key, lit ? C_TEXT : C_OFF);
         lv_obj_set_style_outline_width(cd->box, i == s.sel ? 2 : 0, 0);
     }
@@ -291,15 +291,15 @@ static void refresh(struct ui_ctx *ui)
     }
     theme_set_text(s.midi_text, mtext);
     theme_set_color(s.midi_text, m >= 0 ? C_TEXT : C_LABEL);
-    theme_set_border(s.midi, m >= 0 ? col : 0x2A2926);
-    theme_set_bg(s.midi, m >= 0 ? 0x161514 : C_BG);
+    theme_set_border(s.midi, m >= 0 ? col : C_BORDER_OFF);
+    theme_set_bg(s.midi, m >= 0 ? C_RAISED : C_BG);
     lv_obj_set_style_outline_width(s.midi, s.sel == MIDI ? 2 : 0, 0);
     lv_obj_center(s.midi_text);
 
     int scene = rig_scene_param(ui->rig, ui->link_slot, ui->link_param);
     theme_set_text(s.scene_text, T(scene ? MSG_LINK_SCENE_YES : MSG_LINK_SCENE_NO));
     theme_set_color(s.scene_text, scene ? C_TEXT : C_LABEL);
-    theme_set_border(s.scene, scene ? C_ACCENT : 0x2A2926);
+    theme_set_border(s.scene, scene ? C_ACCENT : C_BORDER_OFF);
     lv_obj_center(s.scene_text);
     char ptext[48];
     lv_snprintf(ptext, sizeof ptext, "%s \xC2\xB7 %s \xC2\xB7 K1", ui_slot_tag(ui, ui->link_slot), label);
@@ -323,11 +323,15 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         }
         return 1;
     }
-    if (ev->type == IN_HOLD && (1u << ev->id) == BTN_MENU) {
+    if (ui_pressed(ev, BTN_MENU)) {                 /* acts on release: held = remove */
+        ui_menu_down();
+        return 1;
+    }
+    if (ui_menu_held(ev)) {
         remove_card(ui, s.sel);
         return 1;
     }
-    if (ui_pressed(ev, BTN_MENU)) {
+    if (ui_menu_click(ev)) {
         open(ui, s.sel);
         return 1;
     }

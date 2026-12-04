@@ -22,7 +22,7 @@
 #define CARD_W    ((UI_W - 2 * UI_PAD - 3 * GRID_GAP) / 4)
 #define CARD_H    ((UI_H - GRID_Y - 6 - GRID_GAP) / 2)
 #define FALL      0.85f
-#define C_FRAME   0x2A2926
+#define C_FRAME   C_BORDER_OFF
 
 static const struct {
     uint16_t name;                          /* message id */
@@ -65,10 +65,10 @@ static void meter_create(lv_obj_t *root, int m, int x, const char *name)
     lv_obj_t *l = theme_label(root, &font_tag_12, C_LABEL, 1);
     lv_label_set_text_static(l, name);
     lv_obj_set_pos(l, x, METER_Y - 3);
-    lv_obj_t *track = theme_box(root, x + 34, METER_Y, METER_W, METER_H, C_LINE);
-    lv_obj_set_style_radius(track, 2, 0);
+    lv_obj_t *track = theme_box(root, x + 34, METER_Y, METER_W, METER_H, C_TRACK);
+    lv_obj_set_style_radius(track, 4, 0);
     s.fill[m] = theme_box(track, 0, 0, 0, METER_H, C_TUNED);
-    lv_obj_set_style_radius(s.fill[m], 2, 0);
+    lv_obj_set_style_radius(s.fill[m], 4, 0);
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
@@ -80,8 +80,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_align(s.dsp, LV_ALIGN_TOP_RIGHT, -UI_PAD, METER_Y - 3);
     for (int i = 0; i < CARDS; i++) {
         int x = UI_PAD + i % 4 * (CARD_W + GRID_GAP), y = GRID_Y + i / 4 * (CARD_H + GRID_GAP);
-        lv_obj_t *c = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
-        lv_obj_set_style_radius(c, 4, 0);
+        lv_obj_t *c = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
+        lv_obj_set_style_radius(c, 8, 0);
         lv_obj_set_style_border_width(c, 1, 0);
         lv_obj_set_style_outline_color(c, rgb(C_ACCENT), 0);
         lv_obj_set_style_outline_pad(c, 2, 0);
@@ -128,11 +128,11 @@ static void tick(struct ui_ctx *ui)
             lv_obj_set_width(s.fill[m], w);
         theme_set_bg(s.fill[m], s.level[m] >= 21.0f / 24 ? C_CLIP : s.level[m] >= 16.0f / 24 ? C_ACCENT : C_TUNED);
     }
-    int p = top_bar_dsp_percent(ui->stats.worst_ms);
+    int p = top_bar_dsp_shown();
     char text[16];
     lv_snprintf(text, sizeof text, "DSP %d%%", p);
     theme_set_text(s.dsp, text);
-    theme_set_color(s.dsp, p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : C_LABEL);
+    theme_set_color(s.dsp, p >= 88 ? C_CLIP : p >= 70 ? C_AMBER : C_ACCENT);
     lv_obj_align(s.dsp, LV_ALIGN_TOP_RIGHT, -UI_PAD, METER_Y - 3);
 }
 

@@ -6,19 +6,50 @@
 
 import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
+import { appTheme, type AppThemeId } from './theme.svelte';
 import { EDIT } from './types';
 import type {
   CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
   Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
-import { movesTo, routeInsert } from './route';
+
+export type DualInput = 0 | 1 | 2; // 0 = IN (guitar/mic), 1 = FX Return, 2 = AUX IN
+
+/** Decode Dual L/R per-lane inputs + L/R output swap packed in route.joints[3] (mirrors src/model/route.h) */
+export function decodeDualMix(mix: number): { inA: DualInput; inB: DualInput; swapped: boolean } {
+  const swapped = mix >= 75;
+  let code = 0;
+  if (mix >= 1 && mix <= 8) code = mix;
+  else if (mix >= 91 && mix <= 98) code = mix - 90;
+  return {
+    inA: Math.min(2, Math.floor(code / 3)) as DualInput,
+    inB: (code % 3) as DualInput,
+    swapped,
+  };
+}
+
+/** Encode Dual L/R per-lane inputs + L/R output swap into route.joints[3] (mirrors src/model/route.h) */
+export function encodeDualMix(inA: DualInput, inB: DualInput, swapped: boolean): number {
+  const code = inA * 3 + inB;
+  if (code === 0) return swapped ? 100 : 0;
+  return swapped ? 90 + code : code;
+}
 
 export type Selection =
   | { kind: 'block'; slot: number }
   | { kind: 'cell'; cell: number }
-  | { kind: 'joint'; which: 'split' | 'merge' }
+  | { kind: 'joint'; which: 'split' | 'merge' | 'out_a' | 'out_b' | 'in_a' | 'in_b' }
   | null;
+
+export interface CopiedEffect {
+  menu: number;
+  index: number;
+  id: number;
+  name: string;
+  on: boolean;
+  params: { k: number; value: number; synced: boolean }[];
+}
 
 export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
 
@@ -31,7 +62,8 @@ export interface DialogSpec {
 }
 
 const POLL_MS = 450;
-const LINK_MS = 1500, SEARCH_MS = 700;      // the connection asked: while connected; while waiting for the pedal
+const LINK_MS = 1500, SEARCH_MS = 400;      // the connection asked: while connected; while waiting for the pedal
+const AUTO_RETRY_MS = 1200;                 // wake the backend automatically while waiting (no need to click "Tentar agora")
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
@@ -46,6 +78,15 @@ class Studio {
   presets = $state<PresetEntry[]>([]);
   catalogs = $state<Record<number, CatalogItem[]>>({});
   browseMenu = $state(3);
+  presetSidebarOpen = $state(true);
+  browserOpen = $state(true);
+  dspPct = $state<number | null>(null);
+  hoveringEffect = $state(false);
+  browserHeight = $state<number | null>(null);
+  visualMode = $state<'realistic' | 'classic'>('classic');
+  playMode = $state<number>(0);       // 0 = PRESET, 1 = STOMP, 2 = CENAS
+  gridZoom = $state(1);
+  copiedEffect = $state<CopiedEffect | null>(null);
   toast = $state<{ text: string; kind: 'info' | 'error'; at: number; action?: { label: string; run: () => void } } | null>(null);
   dragging = $state(false);           // a knob is held: the poll leaves the parameters alone
   // the presets screen
@@ -60,8 +101,10 @@ class Studio {
 
   link = $state<LinkStatus | null>(null);                 // the connection (webapp.Api.status)
   private loadedFor = $state(0);      // the connection whose data are on screen (LinkStatus.connections)
+  private started = false;
   private connecting = false;
   private polling = false;
+  private lastRetry = 0;
 
   private backend: Backend | null = null;
   private queue: Promise<unknown> = Promise.resolve();
@@ -69,6 +112,9 @@ class Studio {
   private ownGen = -1;
   private paramsFor = -1;
   private sending = new Map<string, number>();   // "slot/k" -> the latest value not yet sent
+  /** JS fallback for drag-and-drop in macOS WKWebView where custom dataTransfer MIME types can be stripped */
+  draggingModel: { menu: number; index: number } | null = null;
+  draggingFav: number | null = null;
 
   get selectedBlock() {
     const s = this.selection;
@@ -77,6 +123,8 @@ class Studio {
 
   /** the window opened: follow the connection for good (the pedal may come, go and come back) */
   async start() {
+    if (this.started) return;
+    this.started = true;
     this.backend = await connectBackend();
     const b = this.backend;
     const prefs = await b.prefs().catch(() => ({} as Record<string, unknown>));
@@ -85,7 +133,67 @@ class Studio {
       void b.setLanguage(lang).catch(() => {});
     };
     i18n.set(typeof prefs.language === 'string' ? (prefs.language as Choice) : 'system');
+    if (prefs.visualMode === 'classic' || prefs.visualMode === 'realistic') {
+      this.visualMode = prefs.visualMode;
+    }
+    if (typeof prefs.gridZoom === 'number' && prefs.gridZoom >= 0.5 && prefs.gridZoom <= 1.8) {
+      this.gridZoom = prefs.gridZoom;
+    }
+    // Wake the backend right after the macOS webview/runloop is live so it connects automatically on open
+    const wakeIfOffline = () => {
+      if (!this.online && this.link?.phase !== 'updating' && this.link?.phase !== 'failed' && this.link?.phase !== 'old') {
+        this.lastRetry = Date.now();
+        void this.retryLink().catch(() => {});
+      }
+    };
+    window.addEventListener('focus', wakeIfOffline);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeIfOffline(); });
+    // Immediate first status check; if not already connected, trigger an immediate automatic retry
+    await this.checkLink();
+    if (!this.online) {
+      this.lastRetry = Date.now();
+      await b.retry().catch(() => {});
+      await sleep(220);
+    }
     void this.watchLink();
+  }
+
+  setVisualMode(mode: 'realistic' | 'classic') {
+    this.visualMode = mode;
+    void this.backend?.setPrefs({ visualMode: mode }).catch(() => {});
+  }
+
+  /** Switch Studio theme: Clássico uses flat classic mode (no 3D pedals/knobs); the 5 firmware themes enable 3D Pedalboard */
+  selectTheme(id: AppThemeId) {
+    appTheme.set(id);
+    this.setVisualMode(id === 'classic' ? 'classic' : 'realistic');
+  }
+
+  async syncPlayMode() {
+    if (!this.backend) return;
+    try {
+      const r = await this.run(() => this.backend!.edit(EDIT.PLAY_MODE, -1));
+      if (r && r.result >= 0 && r.result <= 2) this.playMode = r.result;
+    } catch { /* ignore older firmware */ }
+  }
+
+  async setPlayMode(mode: number) {
+    if (mode < 0 || mode > 2) return;
+    const prev = this.playMode;
+    this.playMode = mode;
+    const r = await this.edit(EDIT.PLAY_MODE, mode);
+    if (r && r.result >= 0 && r.result <= 2) {
+      this.playMode = r.result;
+    } else {
+      this.playMode = prev;
+      this.say('Atualize o firmware QME-200_WaveOD_MOD.bin na pedaleira para trocar modos pelo App.', 'error');
+    }
+  }
+
+  setGridZoom(z: number) {
+    const clamped = Math.round(Math.max(0.5, Math.min(1.8, z)) * 100) / 100;
+    this.gridZoom = clamped;
+    void this.backend?.setPrefs({ gridZoom: clamped }).catch(() => {});
   }
 
   get online() { return this.link?.phase === 'connected'; }
@@ -96,6 +204,12 @@ class Studio {
   private async watchLink() {
     for (;;) {
       await this.checkLink();
+      const phase = this.link?.phase;
+      const shouldAutoRetry = !this.online && (!phase || phase === 'starting' || phase === 'searching' || phase === 'silent' || phase === 'busy');
+      if (shouldAutoRetry && Date.now() - this.lastRetry >= AUTO_RETRY_MS) {
+        this.lastRetry = Date.now();
+        await this.backend?.retry().catch(() => {});
+      }
       await sleep(this.online ? LINK_MS : SEARCH_MS);
     }
   }
@@ -142,9 +256,11 @@ class Studio {
     if (this.screen === 'presets') this.show('presets');    // opened before the list came: read it now
     void this.loadCatalogs();
     void this.loadFavorites();
+    void this.syncPlayMode();
     if (!this.polling) {
       this.polling = true;
       this.poll();
+      void this.pollDsp();
     }
     if (again) this.say(t('store.reconnected'));
     else this.demoSetup();
@@ -169,7 +285,7 @@ class Studio {
   }
 
   private async loadCatalogs() {
-    for (const m of [this.browseMenu, 4, 5, 8, 9, 10, 0, 1, 2, 6, 7, 11, 12, 13, 14, 15]) await this.ensureCatalog(m);
+    for (const m of [this.browseMenu, 4, 5, 12, 13, 14, 15, 8, 9, 10, 0, 1, 2, 6, 7, 11]) await this.ensureCatalog(m);
   }
 
   /** a menu's models, read once */
@@ -198,7 +314,7 @@ class Studio {
   /** the progress box's Cancelar: a flash dump stops at once (nothing is lost); a firmware update is asked
    *  about first, then the backend stops at the next packet */
   async cancelLong() {
-    if (this.progress?.task === 'dump') {
+    if (this.progress?.task === 'dump' || this.progress?.task === 'level') {
       await this.backend?.cancelTask();
       return;
     }
@@ -305,10 +421,43 @@ class Studio {
     this.toast = { text, kind, at: Date.now(), action };
   }
 
+  /** Lightweight background DSP% poller for the active DSP meter in the header (zero impact on audio/UI) */
+  private async pollDsp() {
+    for (;;) {
+      await sleep(1800);
+      if (!this.online || this.dragging || this.pending > 0 || this.screen !== 'grid' || !this.backend) {
+        if (!this.online) this.dspPct = null;
+        continue;
+      }
+      const proto = this.hello?.protocol ?? 0;
+      const tr = this.link?.transport ?? '';
+      if (tr === 'emulador' || (proto < 11 && tr !== 'demonstração')) continue;
+      try {
+        const b = this.backend;
+        const p = await this.run(() => b.perfProfile(false, 0));
+        if (p) {
+          const slots = p.slots.reduce((a, s) => a + s.mean, 0);
+          const whole = p.sections.length ? p.sections.reduce((a, c) => a + c, 0) : slots;
+          const budget = p.budget || (600e6 * 64) / 44100;
+          const pct = Math.min(100, Math.max(0, Math.round((whole / budget) * 100)));
+          if (this.dspPct === null || Math.abs(pct - this.dspPct) >= 2 || (pct >= 75 && this.dspPct < 75)) {
+            this.dspPct = pct;
+          }
+        }
+      } catch {
+        // Ignore transient timeouts during preset switch
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- selection
   async select(sel: Selection) {
     this.selection = sel;
-    if (sel?.kind === 'block') {
+    if (sel?.kind === 'cell') {
+      this.browserOpen = true;
+      void this.ensureCatalog(this.browseMenu);
+    } else if (sel?.kind === 'block') {
+      this.browserOpen = true;
       const blk = this.selectedBlock;
       if (blk) {
         this.browseMenu = blk.menu;
@@ -364,6 +513,43 @@ class Studio {
     await this.refresh(true);
   }
 
+  /** clear every block in the active preset's chain after explicit confirmation */
+  async clearChain() {
+    if (!this.backend || !this.rig) return false;
+    const blocks = [...this.rig.blocks];
+    if (!blocks.length) return false;
+    const label = presetLabel(this.rig.index);
+    const name = this.rig.name.trim() || t('ctl.unnamed');
+    const ans = await this.ask({
+      title: t('preset.clear_chain_title', { label }),
+      text: t('preset.clear_chain_text', { n: blocks.length, name }),
+      actions: [
+        { id: 'clear', label: t('preset.clear_chain_go'), kind: 'danger' },
+        { id: 'cancel', label: t('common.cancel') },
+      ],
+    });
+    if (ans !== 'clear') return false;
+
+    let removed = 0;
+    for (const blk of blocks) {
+      const r = await this.edit(EDIT.REMOVE, blk.slot, 0, 0, 0, true);
+      if (r && r.result >= 0) removed++;
+    }
+    if (this.rig && this.rig.route.mode !== 0) {
+      await this.edit(EDIT.ROUTE, 0, 0, 0, 0, true);
+    }
+    this.selection = null;
+    this.params = [];
+    this.paramsFor = -1;
+    await this.refresh(true);
+    if (removed > 0) {
+      this.say(t('preset.clear_chain_done', { n: removed }));
+      return true;
+    }
+    this.say(t('store.edit_refused'), 'error');
+    return false;
+  }
+
   async move(slot: number, cell: number) {
     const blk = this.rig?.blocks.find((b) => b.slot === slot);
     if (!blk || blk.cell === cell) return;
@@ -374,25 +560,330 @@ class Studio {
     await this.refresh(true);
   }
 
-  /** EDIT_INSERT in one go (protocol 16; the demonstration has it too) */
-  get canInsert() { return (this.hello?.protocol ?? 0) >= 16 || this.link?.transport === 'demonstração'; }
+  /** whether the connected pedal supports 12-column flexible parallel / dual L/R routing (protocol 16) */
+  get hasWideRoute() { return (this.hello?.protocol ?? 0) >= 16 || this.link?.transport === 'demonstração'; }
 
-  /** a block dropped into the gap at position `at` of a lane: it goes there, the lane's blocks moving along it
-   *  (lib/route.ts routeInsert, the pedal's route_insert); shown at once, then the pedal's answer */
-  async insert(slot: number, lane: number, at: number) {
-    const r = this.rig;
-    if (!r) return;
-    const plan = routeInsert(r.route, r.blocks, slot, lane, at);
-    if (plan.kind !== 'ok') return;
-    const moves = this.canInsert ? null : movesTo(r.blocks, plan.cells);
-    if (!this.canInsert && !moves) return;
-    for (const b of r.blocks) b.cell = plan.cells.get(b.slot) ?? b.cell;
-    if (moves) {                            // an older pedal: moves into empty cells, one at a time
-      for (const [s, c] of moves) await this.edit(EDIT.MOVE, s, c);
-    } else {
-      await this.edit(EDIT.INSERT, slot, lane, at);
+  /** cell stride per row in the current routing mode (6 in series or legacy fw; 12 in parallel/dual on MOD fw) */
+  get routeCols() { return (this.rig?.route.mode ?? 0) === 0 ? 6 : this.hasWideRoute ? 12 : 6; }
+
+  /** when shifting Row 0 blocks right by 1 in parallel/dual, widen split/merge so the lane grows cleanly */
+  private async widenJointsForRow0Shift(targetCol: number, shiftedEndCol: number) {
+    const r = this.rig?.route;
+    if (!r || r.mode === 0) return;
+    const cols = this.routeCols;
+    let { split, merge } = r;
+    if (targetCol <= split && split < cols - 1 && shiftedEndCol >= split) {
+      split++;
+      if (merge <= split || (r.mode === 1 && shiftedEndCol >= merge && merge < cols))
+        merge = Math.min(cols, merge + 1);
+    } else if (r.mode === 1 && targetCol >= split && targetCol <= merge && shiftedEndCol >= merge && merge < cols) {
+      merge++;
     }
+    if (split !== r.split || merge !== r.merge) {
+      r.split = split;
+      r.merge = merge;
+      await this.edit(EDIT.ROUTE, r.mode, split, merge, 0, true);
+    }
+  }
+
+  /** insert an existing block at boundary `insertIdx` (between cell insertIdx-1 and insertIdx),
+   *  shifting neighboring blocks cleanly so it lands right between the two blocks */
+  async insertMove(slot: number, insertIdx: number, row: number) {
+    if (!this.rig) return;
+    const blk = this.rig.blocks.find((b) => b.slot === slot);
+    if (!blk || blk.cell < 0) return;
+    const from = blk.cell;
+    if (insertIdx === from || insertIdx === from + 1) return;
+
+    const cols = this.routeCols;
+    const maxCells = this.rig.route.mode === 0 ? 12 : cols * 2;
+    const rowStart = row * cols;
+    const rowEnd = rowStart + cols;
+    const occ = new Map(this.rig.blocks.filter((b) => b.cell >= 0 && b.slot !== slot).map((b) => [b.cell, b]));
+
+    const rightInRow = insertIdx < rowEnd && insertIdx >= rowStart;
+    const leftInRow = insertIdx > rowStart && insertIdx <= rowEnd;
+    if (rightInRow && !occ.has(insertIdx)) {
+      await this.move(slot, insertIdx);
+      return;
+    }
+    if (leftInRow && !occ.has(insertIdx - 1)) {
+      await this.move(slot, insertIdx - 1);
+      return;
+    }
+
+    let freeRight = -1;
+    const limitRight = this.rig.route.mode === 0 ? maxCells : rowEnd;
+    for (let c = insertIdx; c < limitRight; c++) {
+      if (!occ.has(c)) { freeRight = c; break; }
+    }
+    let freeLeft = -1;
+    const limitLeft = this.rig.route.mode === 0 ? 0 : rowStart;
+    for (let c = insertIdx - 1; c >= limitLeft; c--) {
+      if (!occ.has(c)) { freeLeft = c; break; }
+    }
+
+    const rSame = freeRight >= 0 && Math.floor(freeRight / cols) === row;
+    const lSame = freeLeft >= 0 && Math.floor(freeLeft / cols) === row;
+    let goRight: boolean;
+    if (rSame && !lSame) goRight = true;
+    else if (lSame && !rSame) goRight = false;
+    else if (freeRight >= 0 && freeLeft >= 0) goRight = (freeRight - insertIdx) <= (insertIdx - 1 - freeLeft);
+    else goRight = freeRight >= 0;
+
+    if (goRight && freeRight >= 0) {
+      const target = insertIdx;
+      if (freeRight === from) {
+        for (let c = from - 1; c >= target; c--) {
+          const other = this.rig.blocks.find((b) => b.cell === c);
+          if (other) other.cell = blk.cell;
+          blk.cell = c;
+          await this.edit(EDIT.MOVE, slot, c);
+        }
+      } else {
+        for (let c = freeRight - 1; c >= target; c--) {
+          const b = occ.get(c);
+          if (!b) continue;
+          b.cell = c + 1;
+          await this.edit(EDIT.MOVE, b.slot, c + 1);
+        }
+        blk.cell = target;
+        await this.edit(EDIT.MOVE, slot, target);
+        if (row === 0 && freeRight < cols) await this.widenJointsForRow0Shift(target, freeRight);
+      }
+      await this.refresh(true);
+      return;
+    }
+
+    if (freeLeft >= 0) {
+      const target = insertIdx - 1;
+      if (freeLeft === from) {
+        for (let c = from + 1; c <= target; c++) {
+          const other = this.rig.blocks.find((b) => b.cell === c);
+          if (other) other.cell = blk.cell;
+          blk.cell = c;
+          await this.edit(EDIT.MOVE, slot, c);
+        }
+      } else {
+        for (let c = freeLeft + 1; c <= target; c++) {
+          const b = occ.get(c);
+          if (!b) continue;
+          b.cell = c - 1;
+          await this.edit(EDIT.MOVE, b.slot, c - 1);
+        }
+        blk.cell = target;
+        await this.edit(EDIT.MOVE, slot, target);
+      }
+      await this.refresh(true);
+    }
+  }
+
+  /** insert a brand-new model from the browser at boundary `insertIdx`, shifting neighbors if needed */
+  async insertPlace(menu: number, index: number, insertIdx: number, row: number) {
+    if (!this.rig) return;
+    const occ = new Map(this.rig.blocks.filter((b) => b.cell >= 0).map((b) => [b.cell, b]));
+    if (occ.size >= 12) {
+      this.say(t('store.chain_full'), 'error');
+      return;
+    }
+
+    const cols = this.routeCols;
+    const maxCells = this.rig.route.mode === 0 ? 12 : cols * 2;
+    const rowStart = row * cols;
+    const rowEnd = rowStart + cols;
+
+    const rightInRow = insertIdx < rowEnd && insertIdx >= rowStart;
+    const leftInRow = insertIdx > rowStart && insertIdx <= rowEnd;
+    if (rightInRow && !occ.has(insertIdx)) {
+      await this.choose(menu, index, insertIdx);
+      return;
+    }
+    if (leftInRow && !occ.has(insertIdx - 1)) {
+      await this.choose(menu, index, insertIdx - 1);
+      return;
+    }
+
+    let freeRight = -1;
+    const limitRight = this.rig.route.mode === 0 ? maxCells : rowEnd;
+    for (let c = insertIdx; c < limitRight; c++) {
+      if (!occ.has(c)) { freeRight = c; break; }
+    }
+    let freeLeft = -1;
+    const limitLeft = this.rig.route.mode === 0 ? 0 : rowStart;
+    for (let c = insertIdx - 1; c >= limitLeft; c--) {
+      if (!occ.has(c)) { freeLeft = c; break; }
+    }
+
+    const rSame = freeRight >= 0 && Math.floor(freeRight / cols) === row;
+    const lSame = freeLeft >= 0 && Math.floor(freeLeft / cols) === row;
+    let goRight: boolean;
+    if (rSame && !lSame) goRight = true;
+    else if (lSame && !rSame) goRight = false;
+    else if (freeRight >= 0 && freeLeft >= 0) goRight = (freeRight - insertIdx) <= (insertIdx - 1 - freeLeft);
+    else goRight = freeRight >= 0;
+
+    if (goRight && freeRight >= 0) {
+      const target = insertIdx;
+      for (let c = freeRight - 1; c >= target; c--) {
+        const b = occ.get(c);
+        if (!b) continue;
+        b.cell = c + 1;
+        await this.edit(EDIT.MOVE, b.slot, c + 1);
+      }
+      if (row === 0 && freeRight < cols) await this.widenJointsForRow0Shift(target, freeRight);
+      await this.refresh(true);
+      await this.choose(menu, index, target);
+      return;
+    }
+
+    if (freeLeft >= 0) {
+      const target = insertIdx - 1;
+      for (let c = freeLeft + 1; c <= target; c++) {
+        const b = occ.get(c);
+        if (!b) continue;
+        b.cell = c - 1;
+        await this.edit(EDIT.MOVE, b.slot, c - 1);
+      }
+      await this.refresh(true);
+      await this.choose(menu, index, target);
+    }
+  }
+
+  /** open an empty cell immediately to the right of `cell`, shifting neighbors when needed, and select it */
+  async insertAfter(cell: number) {
+    if (!this.rig) return;
+    const byCell = new Map(this.rig.blocks.filter((b) => b.cell >= 0).map((b) => [b.cell, b]));
+    if (byCell.size >= 12) {
+      this.say(t('store.chain_full'), 'error');
+      return;
+    }
+    const cols = this.routeCols;
+    const row = Math.floor(cell / cols);
+    const limitRight = this.rig.route.mode === 0 ? 12 : (row + 1) * cols;
+    const limitLeft = this.rig.route.mode === 0 ? 0 : row * cols;
+
+    let freeRight = -1;
+    for (let c = cell + 1; c < limitRight; c++) {
+      if (!byCell.has(c)) { freeRight = c; break; }
+    }
+    if (freeRight >= 0) {
+      const target = cell + 1;
+      if (freeRight > target) {
+        for (let c = freeRight - 1; c >= target; c--) {
+          const blk = byCell.get(c);
+          if (!blk) continue;
+          blk.cell = c + 1;
+          await this.edit(EDIT.MOVE, blk.slot, c + 1);
+        }
+      }
+      if (row === 0 && this.rig.route.mode !== 0 && freeRight < cols) {
+        const r = this.rig.route;
+        if (target === r.split && r.split < cols - 1) {
+          await this.widenJointsForRow0Shift(target, Math.max(freeRight, target));
+        } else if (r.mode === 1 && target === r.merge && r.merge < cols) {
+          await this.widenJointsForRow0Shift(target, Math.max(freeRight, target));
+        } else if (freeRight > target) {
+          await this.widenJointsForRow0Shift(target, freeRight);
+        }
+      }
+      await this.refresh(true);
+      await this.select({ kind: 'cell', cell: target });
+      return;
+    }
+    let freeLeft = -1;
+    for (let c = cell - 1; c >= limitLeft; c--) {
+      if (!byCell.has(c)) { freeLeft = c; break; }
+    }
+    if (freeLeft >= 0) {
+      for (let c = freeLeft + 1; c <= cell; c++) {
+        const blk = byCell.get(c);
+        if (!blk) continue;
+        blk.cell = c - 1;
+        await this.edit(EDIT.MOVE, blk.slot, c - 1);
+      }
+      await this.refresh(true);
+      await this.select({ kind: 'cell', cell });
+    }
+  }
+
+  /** a model chosen in the browser: into the selected block, or the selected (or given) empty cell */
+  async choose(menu: number, index: number, cell?: number) {
+    const sel = this.selection;
+    if (cell === undefined && sel?.kind === 'block') {
+      await this.edit(EDIT.REPLACE, sel.slot, menu, index);
+      await this.refresh(true);
+      return;
+    }
+    const target = cell ?? (sel?.kind === 'cell' ? sel.cell : this.firstFreeCell());
+    if (target < 0) {
+      this.say(t('store.chain_full'), 'error');
+      return;
+    }
+    const r = await this.edit(EDIT.PLACE, target, menu, index);
     await this.refresh(true);
+    if (r && r.result >= 0) await this.select({ kind: 'block', slot: r.result });
+  }
+
+  async replaceAt(slot: number, menu: number, index: number) {
+    await this.edit(EDIT.REPLACE, slot, menu, index);
+    await this.refresh(true);
+  }
+
+  /** copy an effect block from the chain along with its exact ON/OFF state and all parameter values */
+  async copyBlock(slot: number) {
+    if (!this.backend || !this.rig) return;
+    const blk = this.rig.blocks.find((b) => b.slot === slot);
+    if (!blk || blk.kind === 'missing') return;
+    try {
+      const ps = await this.run(() => this.backend!.block(slot));
+      this.copiedEffect = {
+        menu: blk.menu,
+        index: blk.index,
+        id: blk.id,
+        name: blk.name,
+        on: blk.on,
+        params: ps.map((p) => ({ k: p.k, value: p.value, synced: p.synced })),
+      };
+      this.say(`Copiado: ${blk.name}`);
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    }
+  }
+
+  /** paste the previously copied effect (model + all parameters + ON/OFF state) into an empty cell or over a block */
+  async pasteEffect(target: { kind: 'cell'; cell: number } | { kind: 'block'; slot: number }) {
+    const clip = this.copiedEffect;
+    if (!clip || !this.backend || !this.rig) return;
+
+    const cat = this.catalogs[clip.menu];
+    const match = cat?.find((c) => c.id === clip.id);
+    const modelIndex = match ? match.index : clip.index;
+
+    let slot = -1;
+    if (target.kind === 'block') {
+      const r = await this.edit(EDIT.REPLACE, target.slot, clip.menu, modelIndex);
+      if (!r || r.result < 0) return;
+      slot = target.slot;
+    } else {
+      const r = await this.edit(EDIT.PLACE, target.cell, clip.menu, modelIndex);
+      if (!r || r.result < 0) return;
+      slot = r.result;
+    }
+
+    // Apply non-synced parameters first (so SYNC toggles before synced TIME/RATE values)
+    const ordered = [
+      ...clip.params.filter((p) => !p.synced),
+      ...clip.params.filter((p) => p.synced),
+    ];
+    for (const p of ordered) {
+      await this.edit(EDIT.PARAM, slot, p.k, 0, p.value, true);
+    }
+    await this.edit(EDIT.ON, slot, clip.on ? 1 : 0, 0, 0, true);
+
+    this.paramsFor = -1;
+    await this.refresh(true);
+    await this.select({ kind: 'block', slot });
+    this.say(`Colado: ${clip.name}`);
   }
 
   // ---------------------------------------------------------------- favorites (protocol 17)
@@ -521,32 +1012,10 @@ class Studio {
     }
   }
 
-  /** a model chosen in the browser: into the selected block, or the selected (or given) empty cell */
-  async choose(menu: number, index: number, cell?: number) {
-    const sel = this.selection;
-    if (cell === undefined && sel?.kind === 'block') {
-      await this.edit(EDIT.REPLACE, sel.slot, menu, index);
-      await this.refresh(true);
-      return;
-    }
-    const target = cell ?? (sel?.kind === 'cell' ? sel.cell : this.firstFreeCell());
-    if (target < 0) {
-      this.say(t('store.chain_full'), 'error');
-      return;
-    }
-    const r = await this.edit(EDIT.PLACE, target, menu, index);
-    await this.refresh(true);
-    if (r && r.result >= 0) await this.select({ kind: 'block', slot: r.result });
-  }
-
-  async replaceAt(slot: number, menu: number, index: number) {
-    await this.edit(EDIT.REPLACE, slot, menu, index);
-    await this.refresh(true);
-  }
-
   private firstFreeCell() {
     const used = new Set(this.rig?.blocks.map((b) => b.cell));
-    for (let c = 0; c < 12; c++) if (!used.has(c)) return c;
+    const maxCells = (this.rig?.route.mode ?? 0) === 0 ? 12 : this.routeCols * 2;
+    for (let c = 0; c < maxCells; c++) if (!used.has(c)) return c;
     return -1;
   }
 
@@ -559,8 +1028,54 @@ class Studio {
 
   async joint(k: number, value: number) {
     if (!this.rig) return;
-    this.rig.route.joints[k] = Math.round(value);
-    await this.edit(EDIT.JOINT, k, Math.round(value));
+    const v = Math.max(0, Math.min(100, Math.round(value)));
+    this.rig.route.joints[k] = v;
+    await this.edit(EDIT.JOINT, k, v);
+  }
+
+  /** Dual L/R helper: normalize legacy [mix=50, panA=50, panB=50] defaults before updating pan or L/R invert */
+  private async ensureDualJointsInit() {
+    const j = this.rig?.route.joints;
+    if (!j || this.rig?.route.mode !== 2) return;
+    if (j[3] === 50 && j[4] === 50 && j[5] === 50) {
+      await this.joint(3, 0);
+      await this.joint(4, 0);
+      await this.joint(5, 100);
+    }
+  }
+
+  async setDualPan(which: 'a' | 'b', value: number) {
+    await this.ensureDualJointsInit();
+    await this.joint(which === 'a' ? 4 : 5, value);
+  }
+
+  async toggleDualInvert() {
+    await this.ensureDualJointsInit();
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    await this.joint(3, encodeDualMix(cur.inA, cur.inB, !cur.swapped));
+  }
+
+  async setDualInput(which: 'a' | 'b', src: DualInput) {
+    await this.ensureDualJointsInit();
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    const nextA = which === 'a' ? src : cur.inA;
+    const nextB = which === 'b' ? src : cur.inB;
+    await this.joint(3, encodeDualMix(nextA, nextB, cur.swapped));
+  }
+
+  async resetDualInputs() {
+    await this.ensureDualJointsInit();
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    await this.joint(3, encodeDualMix(0, 0, cur.swapped));
+  }
+
+  async resetDualOutputs() {
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    await this.joint(1, 100);
+    await this.joint(2, 100);
+    await this.joint(3, encodeDualMix(cur.inA, cur.inB, false));
+    await this.joint(4, 0);
+    await this.joint(5, 100);
   }
 
   /** the scene menu's edits (protocol 10; the demonstration has them too) */
@@ -595,6 +1110,94 @@ class Studio {
     if (r && r.result < 0) this.say(t('store.scene_param_full'), 'error');
     await this.refresh(true);
     await this.fetchParams(slot);
+  }
+
+  /** export one module's on/off state and parameter values from the active scene to `targets` scenes (0..3) */
+  async exportBlockToScenes(slot: number, targets: number[]) {
+    if (!this.backend || !this.rig) return false;
+    const blk = this.rig.blocks.find((b) => b.slot === slot);
+    if (!blk) return false;
+    const srcScene = this.rig.scene.active;
+    const dests = [...new Set(targets)].filter((n) => n >= 0 && n < 4 && n !== srcScene).sort();
+    if (!dests.length) return false;
+
+    const srcOn = blk.on;
+    const srcName = blk.name;
+    const sceneOp = this.canEditScenes ? EDIT.SCENE_PICK : EDIT.SCENE;
+    const srcParams = await this.run(() => this.backend!.block(slot));
+
+    try {
+      for (const dst of dests) {
+        await this.edit(sceneOp, dst);
+        await this.edit(EDIT.ON, slot, srcOn ? 1 : 0);
+        const dstParams = await this.run(() => this.backend!.block(slot));
+        for (const sp of srcParams) {
+          const dp = dstParams.find((x) => x.k === sp.k);
+          if (!dp || Math.abs(dp.value - sp.value) > 1e-5) {
+            await this.edit(EDIT.PARAM, slot, sp.k, 0, sp.value);
+          }
+        }
+      }
+    } finally {
+      await this.edit(sceneOp, srcScene);
+      await this.refresh(true);
+      if (this.selectedBlock?.slot === slot) await this.fetchParams(slot);
+    }
+
+    const list = dests.map((n) => `C${n + 1}`).join(', ');
+    this.say(t('params.export_scenes_done', { name: srcName, from: srcScene + 1, to: list }));
+    return true;
+  }
+
+  /** export ALL blocks' on/off state and parameter values from the active scene to `targets` scenes (0..3) */
+  async exportAllBlocksToScenes(targets: number[]) {
+    if (!this.backend || !this.rig) return false;
+    const blocks = [...this.rig.blocks];
+    if (!blocks.length) return false;
+    const srcScene = this.rig.scene.active;
+    const dests = [...new Set(targets)].filter((n) => n >= 0 && n < 4 && n !== srcScene).sort();
+    if (!dests.length) return false;
+
+    const selSlot = this.selectedBlock?.slot ?? null;
+    if (this.canEditScenes) {
+      for (const dst of dests) {
+        const r = await this.edit(EDIT.SCENE_COPY, srcScene, dst);
+        if (!r || r.result < 0) return false;
+      }
+      await this.refresh(true);
+      if (selSlot !== null) await this.fetchParams(selSlot);
+    } else {
+      const snap = await Promise.all(
+        blocks.map(async (b) => ({
+          slot: b.slot,
+          on: b.on,
+          params: await this.run(() => this.backend!.block(b.slot)),
+        })),
+      );
+      try {
+        for (const dst of dests) {
+          await this.edit(EDIT.SCENE, dst);
+          for (const item of snap) {
+            await this.edit(EDIT.ON, item.slot, item.on ? 1 : 0);
+            const dstParams = await this.run(() => this.backend!.block(item.slot));
+            for (const sp of item.params) {
+              const dp = dstParams.find((x) => x.k === sp.k);
+              if (!dp || Math.abs(dp.value - sp.value) > 1e-5) {
+                await this.edit(EDIT.PARAM, item.slot, sp.k, 0, sp.value);
+              }
+            }
+          }
+        }
+      } finally {
+        await this.edit(EDIT.SCENE, srcScene);
+        await this.refresh(true);
+        if (selSlot !== null) await this.fetchParams(selSlot);
+      }
+    }
+
+    const list = dests.map((n) => `C${n + 1}`).join(', ');
+    this.say(t('params.export_scenes_all_done', { n: blocks.length, from: srcScene + 1, to: list }));
+    return true;
   }
 
 
@@ -650,7 +1253,6 @@ class Studio {
     });
   }
 
-  /** a question with a line to type: the action and the text (trimmed), null when dismissed */
   askText(spec: DialogSpec & { input: { value: string; max: number } }): Promise<{ id: string; value: string } | null> {
     this.dialog?.answer(null);
     return new Promise((resolve) => {
@@ -663,7 +1265,8 @@ class Studio {
   }
 
   /** the active preset has edits the pedal has not stored: what to do with them before `what` */
-  private async keepEdits(what: string): Promise<boolean> {
+  /** the active preset's unsaved edits before something that drops them: saved, let go (true) or cancelled */
+  async keepEdits(what: string): Promise<boolean> {
     const r = this.rig;
     if (!r?.dirty) return true;
     const id = await this.ask({
@@ -712,6 +1315,14 @@ class Studio {
       out[i] = { ...d, index: i };
     }
     this.details = out;
+  }
+
+  /** stored presets another screen's store changed: their details read again, the list and the rig too */
+  async reread(indexes: number[] | 'all') {
+    this.epoch++;
+    this.forget(indexes);
+    await this.refresh(true).catch(() => undefined);
+    await this.reloadList().catch(() => undefined);
   }
 
   private forget(indexes: number[] | 'all') {
@@ -848,7 +1459,6 @@ class Studio {
   async exportPreset(index: number) {
     if (!this.backend) return;
     try {
-      // the box shows once the pack is being made (not while the save dialog is open)
       const r = await this.withProgress(t('store.pack_exporting'), () => this.backend!.exportPreset(index), true);
       if (!r) return;
       if (!r.pack) {
@@ -877,7 +1487,6 @@ class Studio {
     }
   }
 
-  /** a choice in the pack dialog (a slot, 'skip', 'install', 'replace', 'keep'); null takes it back */
   async packChoose(key: string, value: PackChoice | null) {
     const pk = this.pack;
     if (!pk || !this.backend) return;
@@ -907,15 +1516,13 @@ class Studio {
       this.say(t('store.pack_imported', { name: pk.plan.name || t('ctl.unnamed'), label: presetLabel(pk.index) }));
     } catch (e) {
       this.say(errorText(e), 'error');
-      // part of it may be written: the dialog shows the pedal as it is now
       try {
         pk.plan = await this.run(() => this.backend!.packPlan(pk.index, pk.path, pk.choices, true));
       } catch { this.pack = null; }
       pk.busy = false;
     }
     const mods = wrote.some((it) => it.type === 'module');
-    if (mods) this.libraryGen++;                    // the effects screen reads the library again
-    // the grid's browser names the Clone / User IR slots and lists the modules: those menus again (modules: all)
+    if (mods) this.libraryGen++;
     const menus = mods ? undefined : [...new Set(wrote.map((it) => (it.type === 'clone' ? 11 : 6)))];
     this.forget([pk.index]);
     await this.refresh(true).catch(() => undefined);
@@ -937,7 +1544,7 @@ class Studio {
     }
     if (!f) return;
     if (f.pack) {
-      await this.openPack(index, f.path);           // the dialog says what it replaces
+      await this.openPack(index, f.path);
       return;
     }
     const to = this.presets[index];
@@ -958,7 +1565,6 @@ class Studio {
 
   /** a long call with the pedal's progress shown (the backend's progress() runs beside it) */
   private async withProgress<T>(label: string, fn: () => Promise<T>, lazy = false): Promise<T> {
-    // lazy: the box only once the backend reports a task (a file dialog may come first)
     if (!lazy) this.progress = { label, done: 0, total: 0 };
     let on = true;
     void (async () => {

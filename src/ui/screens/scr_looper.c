@@ -4,7 +4,7 @@
  *
  *   FS A (press)     record -> play -> overdub -> play ...; with AUTO REC it waits for the guitar instead
  *   FS B (press)     stop; held: erase the loop
- *   FS C (press)     undo / redo the last overdub
+ *   FS C (release)   undo / redo the last overdub (not when D joined it: leaving)
  *   FS D (release)   AUTO REC on / off; held: SYNC on / off (the original's D long)
  *   C + D            leave (also EXIT)
  *   BANK v / BANK ^  reverse / half speed on / off (waveod's; the original's engine has both, its screen not)
@@ -148,14 +148,13 @@ static void footswitch(struct ui_ctx *ui, int k, int type)
             press_a();
         else if (k == 1)
             looper_command(LOOP_CMD_STOP);
-        else if (k == 2)
-            looper_undo();
     } else if (type == IN_HOLD && k == 1) {
         looper_command(LOOP_CMD_CLEAR);
     } else if (type == IN_HOLD && k == 3 && !s.leaving) {
         s.held |= 1u << 3;
         toggle(ui, CHIP_SYNC);
     } else if (type == IN_RELEASE) {
+        int pressed_here = s.down & (1u << k);
         s.down &= (uint8_t)~(1u << k);
         if (s.leaving) {
             if (!(s.down & 0xc)) {
@@ -164,7 +163,10 @@ static void footswitch(struct ui_ctx *ui, int k, int type)
             }
             return;
         }
-        if (k == 3 && (s.held & (1u << 3))) {
+        if (k == 2) {                       /* on release: C with D is leaving, not undo */
+            if (pressed_here)
+                looper_undo();
+        } else if (k == 3 && (s.held & (1u << 3))) {
             s.held &= (uint8_t)~(1u << 3);
         } else if (k == 3) {
             looper_set_auto(!looper_auto());
@@ -229,7 +231,7 @@ static void wave_draw(lv_event_t *e)
     d.p1.y = d.p2.y = mid;
     lv_draw_line(layer, &d);
     d.color = rgb(s.colour);
-    for (int x = 1; x < WAVE_W - 1; x++) {
+    for (int x = 1; s.span && x < WAVE_W - 1; x++) {     /* (no span: empty, the peaks are the erased loop's) */
         int h = s.height[s.peaks[x]] * half / 255;
         if (!h)
             continue;

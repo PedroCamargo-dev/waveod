@@ -10,6 +10,8 @@
   import { CARDS, type Card, type Row } from '../lib/globalset';
   import type { IconName } from '../lib/menus';
   import { globals } from '../lib/globals.svelte';
+  import { reamp } from '../lib/reamp.svelte';
+  import { appTheme, APP_THEMES } from '../lib/theme.svelte';
   import { i18n, num, t, type MsgKey } from '../lib/i18n.svelte';
   import { studio } from '../lib/store.svelte';
 
@@ -208,6 +210,19 @@
             <p>{about(card.id)}</p>
           </header>
           <div class="rows">
+            {#if card.id === 'usb'}
+              <div class="row">
+                <div class="what">
+                  <span class="t">Reamp via USB</span>
+                  <span class="h">Envia um arquivo de áudio em loop para a cadeia da pedaleira (requer modo 6 In / 4 Out)</span>
+                </div>
+                <div class="ctl">
+                  <button type="button" class="primary" onclick={() => { reamp.open = true; }}>
+                    <Icon name="play" size={14} stroke={2.2} /> Abrir Reamp
+                  </button>
+                </div>
+              </div>
+            {/if}
             {#each rowsOf(card) as r (r.name)}
               {@const c = r.control}
               <div class="row">
@@ -216,7 +231,7 @@
                   {#if r.hint}<span class="h">{r.hint}</span>{/if}
                 </div>
                 <div class="ctl">
-                  {#if c.kind === 'choice' && c.options.length <= 4}
+                  {#if c.kind === 'choice' && c.options.length <= 5}
                     <div class="seg" role="radiogroup" aria-label={r.title}>
                       {#each c.options as o, n (n)}
                         <button role="radio" aria-checked={v(r.name) === n} class:on={v(r.name) === n}
@@ -266,6 +281,25 @@
                 </div>
               </div>
             {/each}
+            {#if card.id === 'screen'}
+              <div class="row app-theme-row">
+                <div class="what">
+                  <span class="t">Tema do App (Studio)</span>
+                  <span class="h">Aparência do WaveOD Studio MOD — 5 temas do firmware + Clássico</span>
+                </div>
+                <div class="ctl">
+                  <div class="seg theme-seg" role="radiogroup" aria-label="Tema do App (Studio)">
+                    {#each APP_THEMES as th (th.id)}
+                      <button role="radio" aria-checked={appTheme.id === th.id} class:on={appTheme.id === th.id}
+                              onclick={() => studio.selectTheme(th.id)}>
+                        <span class="th-dot" style:background={th.accent} style:border-color={th.amber}></span>
+                        {th.name}
+                      </button>
+                    {/each}
+                  </div>
+                </div>
+              </div>
+            {/if}
           </div>
           {#if card.note}<p class="note">{card.note}</p>{/if}
         {/if}
@@ -322,6 +356,10 @@
   .seg button { height: 30px; padding: 0 12px; border-radius: 7px; font: 600 14px var(--f-display); color: var(--label); white-space: nowrap; }
   .seg button:hover:not(.on) { color: var(--text); background: var(--track); }
   .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .theme-seg { flex-wrap: wrap; }
+  .theme-seg button { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .th-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid transparent; flex: none; }
+  .app-theme-row { flex-wrap: wrap; }
   select {
     height: 34px; min-width: 180px; padding: 0 8px; border-radius: var(--r-sm); background: var(--bg); color: var(--text);
     border: 1px solid var(--border-off); font: 500 14px var(--f-body); cursor: pointer;

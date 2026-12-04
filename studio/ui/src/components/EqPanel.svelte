@@ -4,9 +4,122 @@
   comes on), the eight stages in a strip, the picked stage's frequency / Q / gain, the level, FLAT / VOLTAR.
 -->
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { EQ_LEVEL, STAGES, hzText, responseDb } from '../lib/globalset';
   import { globals } from '../lib/globals.svelte';
+  import { studio } from '../lib/store.svelte';
   import { num, t } from '../lib/i18n.svelte';
+
+  let fileInput = $state<HTMLInputElement>();
+  let selectedSlot = $state<number>(0);
+  let ioMode = $state<'import' | 'export' | null>(null);
+  let ioText = $state('');
+  let ioFilename = $state('EQ-1.json');
+  let ioArea = $state<HTMLTextAreaElement>();
+
+  const EQ_HELPER = 'http://127.0.0.1:47291';
+
+  async function saveJsonToDisk(filename: string, json: string): Promise<boolean> {
+    // 1. Native macOS Save Dialog via WaveOD Studio MOD local helper
+    try {
+      const r = await fetch(`${EQ_HELPER}/eq_export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, json }),
+      });
+      if (r.ok) {
+        const res = (await r.json()) as { ok: boolean; cancelled?: boolean; file?: string; error?: string };
+        if (res.cancelled) return true;
+        if (res.ok) {
+          studio.say(`Preset exportado: ${res.file || filename}`);
+          return true;
+        }
+        if (res.error) studio.say(`Erro ao salvar: ${res.error}`, 'error');
+        return true;
+      }
+    } catch { /* helper not running (e.g. Windows / browser) */ }
+
+    // 2. Native Windows WebView2 / Browser File System Access API
+    const win = window as unknown as {
+      showSaveFilePicker?: (opts: unknown) => Promise<{
+        createWritable: () => Promise<{ write: (s: string) => Promise<void>; close: () => Promise<void> }>;
+      }>;
+    };
+    if (typeof win.showSaveFilePicker === 'function') {
+      try {
+        const handle = await win.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{ description: 'WaveOD EQ Preset (.json)', accept: { 'application/json': ['.json'] } }],
+        });
+        const w = await handle.createWritable();
+        await w.write(json);
+        await w.close();
+        studio.say(`Preset exportado para o disco: ${filename}`);
+        return true;
+      } catch (e) {
+        if ((e as { name?: string })?.name === 'AbortError') return true;
+      }
+    }
+    return false;
+  }
+
+  async function exportSlot(idx: number) {
+    selectedSlot = idx;
+    const exp = globals.getEqPresetExport(globals.eqPresets[idx] ? idx : null);
+    if (!exp) return;
+    const saved = await saveJsonToDisk(exp.filename, exp.json);
+    if (saved) return;
+    ioFilename = exp.filename;
+    ioText = exp.json;
+    ioMode = 'export';
+  }
+  async function openImportModal() {
+    // Try native macOS Open Dialog via local helper first (no modal needed!)
+    try {
+      const r = await fetch(`${EQ_HELPER}/eq_import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (r.ok) {
+        const res = (await r.json()) as { ok: boolean; cancelled?: boolean; text?: string; error?: string };
+        if (res.cancelled) return;
+        if (res.ok && res.text) {
+          await globals.importEqPresetsFromText(res.text, selectedSlot);
+          return;
+        }
+      }
+    } catch { /* fallback to standard file picker */ }
+    fileInput?.click();
+  }
+  async function copyExportJson() {
+    try {
+      await navigator.clipboard.writeText(ioText);
+      studio.say(`JSON de "${ioFilename}" copiado para a área de transferência`);
+    } catch {
+      ioArea?.select();
+      document.execCommand('copy');
+      studio.say('JSON copiado');
+    }
+  }
+  async function applyImportText() {
+    if (!ioText.trim()) return;
+    await globals.importEqPresetsFromText(ioText, selectedSlot);
+    ioMode = null;
+  }
+  async function onImportFile(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    input.value = '';
+    await globals.importEqPresetsFromText(text, selectedSlot);
+    ioMode = null;
+  }
+  async function onDropEqFile(e: DragEvent) {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    await globals.importEqPresetsFromText(text, selectedSlot);
+    ioMode = null;
+  }
 
   const H = 230, DB = 18, LO = Math.log10(20), HI = Math.log10(20000), PAD = 16;
   let W = $state(1000);                       // the graph's width in pixels: the handles stay round
@@ -81,6 +194,85 @@
       <button class="ghost" onclick={() => globals.flatten()} title={t('eq.flat_title')}>{t('eq.flat')}</button>
     {/if}
   </header>
+
+  <!-- 3 Global EQ Presets + Export / Import -->
+  <div class="eq-presets" role="group" aria-label="Presets de EQ Global">
+    <span class="eqp-kicker">PRESETS</span>
+    <div class="eqp-slots">
+      {#each [0, 1, 2] as idx (idx)}
+        {@const pr = globals.eqPresets[idx]}
+        <div class="eqp-slot" class:active={globals.activeEqPreset === idx} class:selected={selectedSlot === idx} class:saved={!!pr}>
+          <button type="button" class="eqp-load"
+                  title={pr ? `Carregar "${pr.name}"` : `Selecionar Slot ${idx + 1} (vazio)`}
+                  onclick={() => { selectedSlot = idx; if (pr) globals.applyEqPreset(idx); }}>
+            <span class="eqp-num">{idx + 1}</span>
+            <span class="eqp-name">{pr ? pr.name : `EQ ${idx + 1} (vazio)`}</span>
+          </button>
+          <button type="button" class="eqp-btn" title="Salvar regulagem atual neste preset"
+                  onclick={() => { selectedSlot = idx; globals.saveEqPreset(idx); }}>Salvar</button>
+          <button type="button" class="eqp-ico" title="Renomear preset"
+                  onclick={() => { selectedSlot = idx; void globals.renameEqPreset(idx); }}>✎</button>
+          <button type="button" class="eqp-ico" disabled={!pr} title={pr ? `Exportar "${pr.name}" (.json)` : 'Salve este slot antes de exportar'}
+                  onclick={() => void exportSlot(idx)}>↓</button>
+        </div>
+      {/each}
+    </div>
+    <div class="eqp-io">
+      <button type="button" class="eqp-io-btn" onclick={openImportModal} title="Importar preset de EQ (.json) no slot selecionado">
+        <Icon name="upload" size={13} stroke={2.1} />
+        <span>Importar</span>
+      </button>
+      <button type="button" class="eqp-io-btn" onclick={() => void exportSlot(selectedSlot)} title="Exportar o preset selecionado (.json)">
+        <Icon name="download" size={13} stroke={2.1} />
+        <span>Exportar EQ {selectedSlot + 1}</span>
+      </button>
+      <input bind:this={fileInput} type="file" accept=".json" hidden onchange={onImportFile} />
+    </div>
+  </div>
+
+  {#if ioMode}
+    <div class="eq-modal-scrim" role="presentation" onclick={() => (ioMode = null)}></div>
+    <div class="eq-modal" role="dialog" tabindex="-1" aria-label={ioMode === 'export' ? 'Exportar EQ Global' : 'Importar EQ Global'}
+         ondragover={(e) => e.preventDefault()} ondrop={onDropEqFile}>
+      <div class="eq-modal-head">
+        <h3>{ioMode === 'export' ? `Exportar Preset (${ioFilename})` : `Importar no Slot EQ ${selectedSlot + 1}`}</h3>
+        <button type="button" class="eqp-ico" onclick={() => (ioMode = null)} aria-label="Fechar">✕</button>
+      </div>
+      {#if ioMode === 'export'}
+        <div class="eq-modal-filebar">
+          {#each [0, 1, 2] as idx (idx)}
+            {@const pr = globals.eqPresets[idx]}
+            <button type="button" class="eqp-btn" disabled={!pr}
+                    onclick={() => {
+                      selectedSlot = idx;
+                      const exp = globals.getEqPresetExport(idx);
+                      if (exp) { ioFilename = exp.filename; ioText = exp.json; }
+                    }}>
+              {pr ? `${idx + 1}. ${pr.name}` : `EQ ${idx + 1} (vazio)`}
+            </button>
+          {/each}
+        </div>
+        <p class="eq-modal-hint">Selecione acima qualquer preset (mesmo inativo) e clique em <b>Copiar JSON</b> para salvar como <code>{ioFilename}</code>:</p>
+        <textarea bind:this={ioArea} class="eq-modal-area" readonly value={ioText}></textarea>
+        <div class="eq-modal-actions">
+          <button type="button" class="primary" onclick={() => void copyExportJson()}>Copiar JSON</button>
+          <button type="button" onclick={() => (ioMode = null)}>Fechar</button>
+        </div>
+      {:else}
+        <p class="eq-modal-hint">Escolha um arquivo <code>.json</code> ou cole o conteúdo abaixo para importar no <b>Slot EQ {selectedSlot + 1}</b>:</p>
+        <div class="eq-modal-filebar">
+          <button type="button" class="eqp-io-btn" onclick={() => fileInput?.click()}>
+            <Icon name="file" size={13} stroke={2.1} /> Escolher arquivo .json
+          </button>
+        </div>
+        <textarea class="eq-modal-area" bind:value={ioText} placeholder={'{"format": "waveod-global-eq-preset", ...}'}></textarea>
+        <div class="eq-modal-actions">
+          <button type="button" class="primary" disabled={!ioText.trim()} onclick={() => void applyImportText()}>Importar no Slot {selectedSlot + 1}</button>
+          <button type="button" onclick={() => (ioMode = null)}>Cancelar</button>
+        </div>
+      {/if}
+    </div>
+  {/if}
 
   <svg bind:this={svg} bind:clientWidth={W} viewBox="0 0 {W} {H}" class="graph" role="img"
        aria-label={t('eq.graph_aria')} onpointermove={move} onpointerup={up} onpointercancel={up}>
@@ -195,4 +387,179 @@
   .cell input { grid-column: 1 / -1; }
   .cell.level { width: 160px; }
   input[type='range'] { width: 100%; accent-color: var(--accent); height: 22px; cursor: pointer; }
+
+  /* 3 Global EQ Presets bar */
+  .eq-presets {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    border-radius: 9px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .eqp-kicker {
+    font: 700 10.5px/1 var(--f-display);
+    letter-spacing: 0.1em;
+    color: var(--label);
+    padding: 0 2px;
+  }
+  .eqp-slots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .eqp-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 30px;
+    padding: 0 4px 0 3px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border-off);
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .eqp-slot.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+  }
+  .eqp-load {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 5px;
+    color: var(--text);
+    font: 600 12.5px/1 var(--f-display);
+  }
+  .eqp-load:disabled { color: var(--off); cursor: default; }
+  .eqp-load:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+  .eqp-num {
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--raised);
+    color: var(--label);
+    font: 700 10.5px/1 var(--f-value);
+  }
+  .eqp-slot.active .eqp-num {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .eqp-name {
+    max-width: 112px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eqp-btn {
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 5px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    color: var(--label);
+    font: 600 11px/1 var(--f-display);
+    transition: color 0.12s, border-color 0.12s, background 0.12s;
+  }
+  .eqp-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .eqp-ico {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    color: var(--label);
+    font-size: 11px;
+  }
+  .eqp-ico:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+  .eqp-io {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .eqp-io-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border-off);
+    color: var(--text);
+    font: 600 12px/1 var(--f-display);
+    transition: border-color 0.14s, color 0.14s, background 0.14s;
+  }
+  .eqp-io-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .eq-modal-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.72);
+    z-index: 80;
+  }
+  .eq-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(540px, 92vw);
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--raised);
+    border: 1px solid var(--border-off);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 81;
+  }
+  .eq-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .eq-modal-head h3 {
+    margin: 0;
+    font: 700 16px/1.2 var(--f-display);
+    color: var(--text);
+  }
+  .eq-modal-hint {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--label);
+  }
+  .eq-modal-filebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eq-modal-area {
+    width: 100%;
+    height: 140px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font: 500 11.5px/1.4 var(--f-value);
+    resize: vertical;
+  }
+  .eq-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
 </style>

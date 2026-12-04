@@ -15,6 +15,7 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/top_bar.h"
 #include "platform/sdram.h"
+#include <string.h>
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
 #define GRID_GAP 7
@@ -64,7 +65,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     static const char *const keys[STOMP_COUNT] = { "A", "B", "C", "D", "\xE2\x88\x92", "+" };
-    s.number = theme_label(root, &font_value_26, C_ACCENT, 0);
+    s.number = theme_label(root, &font_value_26, C_AMBER, 0);
     lv_obj_set_pos(s.number, UI_PAD, GRID_Y + 2);
     s.title = theme_label(root, &font_value_26, C_TEXT, 0);
     lv_obj_set_width(s.title, 2 * CARD_W + GRID_GAP - 4);
@@ -74,16 +75,17 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         struct card *c = &s.cards[i];
         int x, y;
         cell(i, &x, &y);
-        c->box = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
+        c->box = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
         gesture_bind_hold(c->box, on_card, i, 0);
-        lv_obj_set_style_radius(c->box, 3, 0);
+        lv_obj_set_style_radius(c->box, 8, 0);
         lv_obj_set_style_border_width(c->box, 2, 0);
         c->key = theme_label(c->box, &font_letter_26, C_OFF, 0);
         lv_obj_set_pos(c->key, CARD_PAD, CARD_PAD - 6);
         lv_label_set_text_static(c->key, keys[i]);
         c->tag = theme_label(c->box, &font_tag_12, C_OFF, 1);
         lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -CARD_PAD, CARD_PAD);
-        c->bar = theme_box(c->box, CARD_PAD, BAR_Y, CARD_W - 2 * CARD_PAD - 4 - STATE_W, 6, C_LINE);
+        c->bar = theme_box(c->box, CARD_PAD, BAR_Y, CARD_W - 2 * CARD_PAD - 4 - STATE_W, 6, C_TRACK);
+        lv_obj_set_style_radius(c->bar, 3, 0);
         c->state = theme_label(c->box, &font_tag_12, C_OFF, 1);
         lv_obj_align(c->state, LV_ALIGN_TOP_RIGHT, -CARD_PAD, BAR_Y - 5);
         c->name = theme_label(c->box, &font_value_20, C_OFF, 0);
@@ -114,21 +116,66 @@ static void refresh(struct ui_ctx *ui)
         uint32_t col = own ? theme_led_colour(own) : used ? theme_menu_color(menu) : C_ACCENT;
         int alt = control_alt(r, i, CM_STOMP);   /* its second function: the card's name is the first one's */
         const char *label = alt ? "" : tab->label[i];
-        char name[32], tag[16] = "";
+        char name[96], tag[16] = "";
+        int fx_count = 0;
         if (label[0]) {
             lv_snprintf(name, sizeof name, "%s", label);
-        } else if (used && k->param >= 0) {               /* a parameter: its name */
+        } else if (used && k->members > 1) {
+            /* Collect all controlled effect/parameter names for this footswitch */
+            char items[4][20];
+            int total = 0;
+            for (int m = 0; m < tab->count; m++) {
+                const struct control *l = &tab->c[m];
+                if (l->key != i || !(l->modes & CM_STOMP) || l->when == CW_HOLD)
+                    continue;
+                if (l->action != CA_BLOCK && l->action != CA_PARAM)
+                    continue;
+                if (!control_acts(r, l, CM_STOMP, 0) || !rig_slot_used(r, l->slot))
+                    continue;
+                if (total < 4) {
+                    if (l->action == CA_PARAM) {
+                        struct rig_param p;
+                        int knob = control_knob(r, l);
+                        int found = 0;
+                        for (int pk = 0; knob >= 0 && pk < rig_param_count(r, l->slot); pk++)
+                            if (rig_param(r, l->slot, pk, &p) == 0 && p.def.idx == knob) {
+                                ui_param_label(&p, items[total], sizeof items[total]);
+                                found = 1;
+                                break;
+                            }
+                        if (!found)
+                            ui_slot_name(ui, l->slot, items[total], sizeof items[total]);
+                    } else {
+                        ui_slot_name(ui, l->slot, items[total], sizeof items[total]);
+                    }
+                }
+                total++;
+            }
+            fx_count = total > 0 ? total : k->members;
+            name[0] = 0;
+            int show = total > 3 ? 3 : total;
+            for (int j = 0; j < show; j++) {
+                unsigned at = (unsigned)strlen(name);
+                if (j == 2 && total > 3)
+                    lv_snprintf(name + at, sizeof name - at, "%s%s +%d", j ? "\n" : "", items[j], total - 3);
+                else
+                    lv_snprintf(name + at, sizeof name - at, "%s%s", j ? "\n" : "", items[j]);
+            }
+            if (!name[0]) {
+                char first[24];
+                ui_slot_name(ui, slot, first, sizeof first);
+                lv_snprintf(name, sizeof name, "%s +%d", first, k->members - 1);
+            }
+        } else if (used && k->param >= 0) {               /* a single parameter: its name */
             struct rig_param p;
             if (rig_param(r, slot, k->param, &p) == 0)
                 ui_param_label(&p, name, sizeof name);
             else
                 name[0] = 0;
-        } else if (used && k->members > 1) {
-            char first[24];
-            ui_slot_name(ui, slot, first, sizeof first);
-            lv_snprintf(name, sizeof name, "%s +%d", first, k->members - 1);
+            fx_count = 1;
         } else if (used) {
             ui_slot_name(ui, slot, name, sizeof name);
+            fx_count = 1;
         } else if (k->scene >= 0 && k->scene < SCENE_COUNT) {
             char sname[SCENE_NAME_LEN + 1];
             rig_scene_name(r, k->scene, sname);
@@ -141,7 +188,9 @@ static void refresh(struct ui_ctx *ui)
         } else {
             lv_snprintf(name, sizeof name, "%s", assign_fn_name(k->fn));
         }
-        if (used)
+        if (used && fx_count > 1)
+            lv_snprintf(tag, sizeof tag, "%d FX", fx_count);
+        else if (used)
             lv_snprintf(tag, sizeof tag, "%s", ui_slot_tag(ui, slot));
         else if (k->scene != -1)
             lv_snprintf(tag, sizeof tag, "%s", T(MSG_STOMP_SCENE_TAG));
@@ -153,18 +202,26 @@ static void refresh(struct ui_ctx *ui)
             lv_snprintf(tag, sizeof tag, "%s", t);
         }
         int lit = stateful ? on : k->fn != FSF_NONE || k->scene != -1 || k->midi >= 0;
-        theme_set_bg(c->box, stateful && on ? (used && !own ? theme_menu_dim(menu) : 0x161514) : C_BG);
-        theme_set_border(c->box, stateful && on ? col : 0x2A2926);
+        theme_set_bg(c->box, stateful && on ? (used && !own ? theme_menu_dim(menu) : C_RAISED) : C_SURFACE);
+        theme_set_border(c->box, stateful && on ? col : C_BORDER_OFF);
+        /* Scale key & effect font dynamically based on number of controlled effects */
+        const lv_font_t *key_font = fx_count >= 3 ? &font_body_14 : fx_count == 2 ? &font_value_20 : &font_letter_26;
+        int key_y = fx_count >= 3 ? 4 : fx_count == 2 ? 3 : CARD_PAD - 6;
+        lv_obj_set_style_text_font(c->key, key_font, 0);
+        lv_obj_set_pos(c->key, CARD_PAD, key_y);
         theme_set_color(c->key, stateful && on ? C_TEXT : C_OFF);
         theme_set_text(c->tag, tag);
         theme_set_color(c->tag, stateful && on ? col : C_OFF);
+        const lv_font_t *name_font = fx_count >= 3 ? &font_label_12 : fx_count == 2 ? &font_body_14 : &font_value_20;
+        lv_obj_set_style_text_font(c->name, name_font, 0);
+        lv_obj_set_style_text_line_space(c->name, fx_count >= 3 ? 1 : fx_count == 2 ? 2 : 0, 0);
         /* a parameter's name is one word: one line with "..." rather than broken in the middle */
-        int one_line = used && k->param >= 0 && !label[0];
+        int one_line = used && k->param >= 0 && fx_count <= 1 && !label[0];
         lv_label_set_long_mode(c->name, one_line ? LV_LABEL_LONG_DOT : LV_LABEL_LONG_WRAP);
-        lv_obj_set_height(c->name, one_line ? lv_font_get_line_height(&font_value_20) : LV_SIZE_CONTENT);
+        lv_obj_set_height(c->name, one_line ? lv_font_get_line_height(name_font) : LV_SIZE_CONTENT);
         theme_set_text(c->name, name);
         theme_set_color(c->name, lit ? C_TEXT : C_OFF);
-        lv_obj_align_to(c->name, c->bar, LV_ALIGN_OUT_TOP_LEFT, 0, -6);
+        lv_obj_align_to(c->name, c->bar, LV_ALIGN_OUT_TOP_LEFT, 0, fx_count >= 3 ? -4 : -6);
         theme_set_bg(c->bar, stateful && on ? col : C_LINE);
         theme_set_text(c->state, stateful ? (on ? "ON" : "OFF") : "");
         theme_set_color(c->state, on ? col : C_OFF);

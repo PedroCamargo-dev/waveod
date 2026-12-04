@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite,
+  Favorite, LevelPlan, LevelResult, LevelUndo,
 } from './types';
 
 export interface Backend {
@@ -107,6 +107,12 @@ export interface Backend {
   reampSeek(pos: number): Promise<ReampState>;
   reampRegion(start: number, end: number): Promise<ReampInfo>;
   reampGain(db: number): Promise<ReampState>;
+  // preset volume levelling (level.py): measured with the re-amp loop, then written
+  levelPlan(count: number): Promise<LevelPlan>;
+  levelMeasure(indices: number[], discard: boolean): Promise<LevelResult>;
+  levelApply(changes: { index: number; volume: number }[], discard: boolean): Promise<number>;
+  levelUndoInfo(): Promise<LevelUndo | null>;
+  levelUndo(discard: boolean): Promise<{ restored: number; skipped: number }>;
 }
 
 interface PyApi {
@@ -193,6 +199,11 @@ interface PyApi {
   reamp_seek(pos: number): Promise<ReampState>;
   reamp_region(start: number, end: number): Promise<ReampInfo>;
   reamp_gain(db: number): Promise<ReampState>;
+  level_plan(count: number): Promise<LevelPlan>;
+  level_measure(indices: number[], discard: boolean): Promise<LevelResult>;
+  level_apply(changes: { index: number; volume: number }[], discard: boolean): Promise<number>;
+  level_undo_info(): Promise<LevelUndo | null>;
+  level_undo(discard: boolean): Promise<{ restored: number; skipped: number }>;
 }
 
 declare global {
@@ -201,13 +212,32 @@ declare global {
   }
 }
 
-/** pywebview injects window.pywebview.api a moment after the page loads */
+/** pywebview injects window.pywebview = { api: {} } first, then _createApi() populates its methods
+ *  and dispatches 'pywebviewready'. Only treat the bridge as ready once api.status is a function. */
 function waitForPywebview(ms: number): Promise<PyApi | null> {
   return new Promise((resolve) => {
-    if (window.pywebview?.api) return resolve(window.pywebview.api);
-    const done = () => resolve(window.pywebview?.api ?? null);
-    window.addEventListener('pywebviewready', done, { once: true });
-    setTimeout(done, ms);
+    const ready = () => (typeof window.pywebview?.api?.status === 'function' ? window.pywebview.api : null);
+    const now = ready();
+    if (now) return resolve(now);
+    let settled = false;
+    const finish = (api: PyApi | null) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(poll);
+      clearTimeout(timer);
+      window.removeEventListener('pywebviewready', onReady);
+      resolve(api);
+    };
+    const onReady = () => {
+      const api = ready();
+      if (api) finish(api);
+    };
+    window.addEventListener('pywebviewready', onReady);
+    const poll = setInterval(() => {
+      const api = ready();
+      if (api) finish(api);
+    }, 25);
+    const timer = setTimeout(() => finish(ready()), ms);
   });
 }
 
@@ -300,6 +330,11 @@ class PyBackend implements Backend {
   reampSeek(pos: number) { return this.api.reamp_seek(pos); }
   reampRegion(start: number, end: number) { return this.api.reamp_region(start, end); }
   reampGain(db: number) { return this.api.reamp_gain(db); }
+  levelPlan(count: number) { return this.api.level_plan(count); }
+  levelMeasure(indices: number[], discard: boolean) { return this.api.level_measure(indices, discard); }
+  levelApply(changes: { index: number; volume: number }[], discard: boolean) { return this.api.level_apply(changes, discard); }
+  levelUndoInfo() { return this.api.level_undo_info(); }
+  levelUndo(discard: boolean) { return this.api.level_undo(discard); }
 }
 
 export async function connectBackend(): Promise<Backend> {

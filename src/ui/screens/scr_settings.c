@@ -38,25 +38,25 @@
 #define ROWS      2
 #define PER_PAGE  (COLS * ROWS)
 #define GAP       6
-#define GRID_Y    (UI_TOPBAR_H + 6)
+#define GRID_Y    (UI_TOPBAR_H + 5)
 #define CARD_W    ((UI_W - 2 * UI_PAD - (COLS - 1) * GAP) / COLS)
-#define CARD_H    52
-#define PAGE_Y    (GRID_Y + ROWS * CARD_H + (ROWS - 1) * GAP + 6)
-#define CELLS_Y   (PAGE_Y + 8)
+#define CARD_H    70
+#define PAGE_Y    (GRID_Y + ROWS * CARD_H + (ROWS - 1) * GAP + 5)
+#define CELLS_Y   (PAGE_Y + 7)
 #define CELLS_H   (UI_H - CELLS_Y)
 #define ARROW_W   28                        /* ‹ › beside the cells */
 #define CELL_W    ((UI_W - 2 * ARROW_W) / 3)
-#define ICON_X    10
-#define TEXT_X    40
+#define ICON_X    11
+#define TEXT_X    42
 #define DRAG_PX   24                        /* finger travel per step */
-#define C_FRAME   0x2A2926
-#define C_SEL_BG  0x161514
+#define C_FRAME   C_BORDER_OFF
+#define C_SEL_BG  C_RAISED
 
 enum row {
-    R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
+    R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REAMP, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, R_COUNT
+    R_BRIGHTNESS, R_THEME, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, R_COUNT
 };
 
 /* the settings' names (EXP 1 / EXP 2 are the same in every language: title()) */
@@ -107,11 +107,15 @@ static const char *title(int row)
         return "EXP 1";
     if (row == R_EXP2_CAL)
         return "EXP 2";
+    if (row == R_THEME)
+        return i18n_lang == 0 ? "THEME" : "TEMA";
+    if (row == R_USB_REAMP)
+        return "REAMP USB";
     return T(titles[row]);
 }
 
 /* the cards: name, icon, settings (-1 ends), what MENU opens (-1 = the next settings) */
-#define CARD_ROWS 6
+#define CARD_ROWS 7
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -120,14 +124,14 @@ static const struct card_def {
 } cards[] = {
     { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, -1 }, -1 },
     { MSG_SHARED_FN_TUNER, &icon_g_tuner, { R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, -1 }, R_TUNER },
-    { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
+    { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REAMP, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
     { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, -1 }, R_CALIBRATE },
     { MSG_SETTINGS_EQ, &icon_g_eq, { R_EQ, R_EQ_EDIT, -1 }, R_EQ_EDIT },
     { MSG_SETTINGS_CARD_FS, &icon_g_fs, { R_EXP2_JACK, R_EXT1, R_EXT2, -1 }, -1 },
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_THEME, R_LANGUAGE, R_CURSOR, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
 };
@@ -172,7 +176,7 @@ static const uint16_t boot_lock_names[4] = { MSG_SETTINGS_LOCK_NONE, MSG_SETTING
                                              MSG_SETTINGS_LOCK_UNSUPPORTED };
 
 struct card_obj {
-    lv_obj_t *box, *icon, *name, *status;
+    lv_obj_t *box, *bar, *icon, *name, *status;
 };
 
 static struct {
@@ -255,6 +259,7 @@ static void change(struct ui_ctx *ui, int row, int d)
         break;
     }
     case R_USB_MODE:                        /* the computer sees the pedal again with the other configuration */
+    case R_USB_REAMP:
         if (d) {
             g->usb_mode = !g->usb_mode;
             globals_apply(g);
@@ -328,6 +333,12 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_BRIGHTNESS:
         st->brightness = (uint8_t)clamp(st->brightness + 10 * d, 10, 100);
         settings_apply(st);
+        break;
+    case R_THEME:                           /* ui_tick rebuilds every screen + top_bar in the new theme */
+        if (d) {
+            st->theme = (uint8_t)((st->theme + THEME_COUNT + d % THEME_COUNT) % THEME_COUNT);
+            settings_apply(st);
+        }
         break;
     case R_SPILL:                           /* from the next preset change */
         st->spill = (uint8_t)clamp(st->spill + d, 0, SETTINGS_SPILL_CHOICES - 1);
@@ -454,6 +465,8 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;
     case R_CABS:        lv_snprintf(out, size, "%s", T(cab_outputs[g->no_cab[0] | g->no_cab[1] << 1])); return -1;
     case R_USB_MODE:    lv_snprintf(out, size, g->usb_mode ? "2 IN / 2 OUT" : "6 IN / 4 OUT"); return -1;
+    case R_USB_REAMP:   lv_snprintf(out, size, g->usb_mode ? (i18n_lang == 0 ? "OFF (USE 6/4)" : "DESL. (6/4)")
+                                                           : (i18n_lang == 0 ? "ON (USB 3/4)" : "ATIVO (3/4)")); return -1;
     case R_USB_REC:     signed_db(out, size, g->usb_rec_level); return (g->usb_rec_level + 20) / 40.0f;
     case R_USB_MON:     signed_db(out, size, g->usb_mon_level); return (g->usb_mon_level + 20) / 40.0f;
     case R_USB_AUX:     lv_snprintf(out, size, "%s", T(g->usb_rec_aux ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
@@ -490,6 +503,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_EXT1:
     case R_EXT2:        lv_snprintf(out, size, "%s", assign_fn_name(g->ext_fn[row == R_EXT2])); return -1;
     case R_BRIGHTNESS:  lv_snprintf(out, size, "%d%%", st->brightness); return st->brightness / 100.0f;
+    case R_THEME:       lv_snprintf(out, size, "%s", theme_name(st->theme)); return -1;
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "WAVEOD"); return -1;
     case R_LANGUAGE:    lv_snprintf(out, size, "%s", i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
@@ -563,7 +577,7 @@ static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size
         lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_LINKS), ui->rig->global.count);
         break;
     case 9:
-        lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_BRIGHTNESS), st->brightness);
+        lv_snprintf(out, size, "%d%% \xC2\xB7 %s", st->brightness, theme_name(st->theme));
         break;
     case 10:
         latency_text(out, size);
@@ -653,20 +667,22 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     for (int i = 0; i < PER_PAGE; i++) {
         struct card_obj *o = &s.card[i];
         int x = UI_PAD + (i % COLS) * (CARD_W + GAP), y = GRID_Y + (i / COLS) * (CARD_H + GAP);
-        o->box = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
-        lv_obj_set_style_radius(o->box, 3, 0);
+        o->box = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
+        lv_obj_set_style_radius(o->box, 7, 0);
         lv_obj_set_style_border_width(o->box, 1, 0);
         lv_obj_set_style_border_color(o->box, rgb(C_FRAME), 0);
         gesture_bind(o->box, on_card, i);
+        o->bar = theme_box(o->box, 0, 8, 3, CARD_H - 16, C_ACCENT);
+        lv_obj_set_style_radius(o->bar, 2, 0);
         o->icon = theme_icon(o->box, &icon_g_io, C_LABEL);
-        lv_obj_set_pos(o->icon, ICON_X, (CARD_H - 22) / 2 - 1);
+        lv_obj_set_pos(o->icon, ICON_X, (CARD_H - 22) / 2);
         o->name = theme_label(o->box, &font_body_14, C_TEXT, 0);
-        lv_obj_set_pos(o->name, TEXT_X, 8);
-        lv_obj_set_width(o->name, CARD_W - TEXT_X - 6);
+        lv_obj_set_pos(o->name, TEXT_X, 14);
+        lv_obj_set_width(o->name, CARD_W - TEXT_X - 8);
         lv_label_set_long_mode(o->name, LV_LABEL_LONG_DOT);
         o->status = theme_label(o->box, &font_tag_12, C_OFF, 0);
-        lv_obj_set_pos(o->status, TEXT_X, 29);
-        lv_obj_set_width(o->status, CARD_W - TEXT_X - 6);
+        lv_obj_set_pos(o->status, TEXT_X, 39);
+        lv_obj_set_width(o->status, CARD_W - TEXT_X - 8);
         lv_label_set_long_mode(o->status, LV_LABEL_LONG_DOT);
     }
 
@@ -742,9 +758,13 @@ static void refresh(struct ui_ctx *ui)
         lv_obj_clear_flag(o->box, LV_OBJ_FLAG_HIDDEN);
         char status[40];
         card_status(ui, c, status, sizeof status);
-        theme_set_bg(o->box, sel ? C_SEL_BG : C_BG);
+        theme_set_bg(o->box, sel ? C_SEL_BG : C_SURFACE);
         theme_set_border(o->box, sel ? C_ACCENT : C_FRAME);
         lv_obj_set_style_border_width(o->box, sel ? 2 : 1, 0);
+        if (sel)
+            lv_obj_clear_flag(o->bar, LV_OBJ_FLAG_HIDDEN);
+        else
+            lv_obj_add_flag(o->bar, LV_OBJ_FLAG_HIDDEN);
         theme_set_icon(o->icon, cards[c].icon, sel ? C_ACCENT : C_LABEL);
         theme_set_text(o->name, T(cards[c].name));
         theme_set_color(o->name, sel ? C_TEXT : C_NEUTRAL_ON);
@@ -779,13 +799,6 @@ static void refresh(struct ui_ctx *ui)
             vc = lock == FLASH_LOCK_ON ? C_TUNED : lock == FLASH_LOCK_FAILED ? C_CLIP : C_LABEL;
         }
         param_cell_set(&s.cell[k], title(row), source, value, frac, C_LABEL, vc, fill);
-        /* a long value ("INTERNO E CLOCK", a footswitch function) in the smaller type, on the same baseline */
-        const lv_font_t *font = lv_text_get_width(value, lv_strlen(value), &font_value_20, 0) > CELL_W - 28
-                                    ? &font_body_14 : &font_value_20;
-        if (lv_obj_get_style_text_font(s.cell[k].value, 0) != font) {
-            lv_obj_set_style_text_font(s.cell[k].value, font, 0);
-            lv_obj_set_style_translate_y(s.cell[k].value, font == &font_value_20 ? 0 : 5, 0);
-        }
     }
     int more = subs(s.sel) > 1;
     theme_set_icon(s.prev, &icon_prev_16, more ? C_LABEL : C_LINE);

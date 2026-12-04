@@ -34,8 +34,9 @@ static void blank_record(uint8_t *rec)
 /* the routing in the CTRL 1 display bytes (cells) and CTRL 2 display bytes (magic, mode, joints, check) */
 #define ROUTE_CELLS_AT (0x3d4 + 12)
 #define ROUTE_HEAD_AT  (0x3d4 + 0x18 + 12)
-#define ROUTE_MAGIC0   0x57                 /* "WR" */
+#define ROUTE_MAGIC0   0x57                 /* "WR" = v1 (6 cols), "W2" = v2 (12 cols) */
 #define ROUTE_MAGIC1   0x52
+#define ROUTE_MAGIC1_V2 0x32
 
 static uint8_t route_check(const uint8_t *rec)
 {
@@ -47,12 +48,38 @@ static uint8_t route_check(const uint8_t *rec)
     return sum;
 }
 
+static int route_fits_legacy(const struct preset_route *r)
+{
+    if (r->mode == ROUTE_SERIAL) {
+        if (r->split >= ROUTE_COLS_LEGACY || r->merge <= r->split || r->merge > ROUTE_COLS_LEGACY)
+            return 0;
+        for (int i = 0; i < PRESET_SLOTS; i++)
+            if (r->cell[i] >= ROUTE_CELLS_LEGACY)
+                return 0;
+        return 1;
+    }
+    if (r->split >= ROUTE_COLS_LEGACY || r->merge <= r->split || r->merge > ROUTE_COLS_LEGACY)
+        return 0;
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        int c = r->cell[i];
+        if (c < 0)
+            continue;
+        if (c % ROUTE_COLS >= ROUTE_COLS_LEGACY)
+            return 0;
+    }
+    return 1;
+}
+
 static void decode_route(const uint8_t *rec, struct preset_route *r)
 {
     const uint8_t *h = rec + ROUTE_HEAD_AT;
     memset(r, 0, sizeof *r);
-    if (h[0] != ROUTE_MAGIC0 || h[1] != ROUTE_MAGIC1 || h[11] != route_check(rec) || h[2] >= ROUTE_MODES ||
-        h[3] >= ROUTE_COLS || h[4] <= h[3] || h[4] > ROUTE_COLS)
+    int v2 = h[0] == ROUTE_MAGIC0 && h[1] == ROUTE_MAGIC1_V2;
+    int v1 = h[0] == ROUTE_MAGIC0 && h[1] == ROUTE_MAGIC1;
+    int cols = v2 ? ROUTE_COLS : ROUTE_COLS_LEGACY;
+    int cells = v2 ? ROUTE_CELLS : ROUTE_CELLS_LEGACY;
+    if ((!v1 && !v2) || h[11] != route_check(rec) || h[2] >= ROUTE_MODES ||
+        h[3] >= cols || h[4] <= h[3] || h[4] > cols)
         return;
     r->stored = 1;
     r->mode = h[2];
@@ -60,7 +87,13 @@ static void decode_route(const uint8_t *rec, struct preset_route *r)
     r->merge = h[4];
     for (int i = 0; i < PRESET_SLOTS; i++) {
         uint8_t c = rec[ROUTE_CELLS_AT + i];
-        r->cell[i] = c < ROUTE_CELLS ? (int8_t)c : -1;
+        if (c >= cells) {
+            r->cell[i] = -1;
+        } else if (v1 && r->mode != ROUTE_SERIAL && c >= ROUTE_COLS_LEGACY) {
+            r->cell[i] = (int8_t)(ROUTE_COLS + (c - ROUTE_COLS_LEGACY));
+        } else {
+            r->cell[i] = (int8_t)c;
+        }
     }
     for (int k = 0; k < JOINT_PARAMS; k++)
         r->joint[k] = h[5 + k] > 100 ? 100 : h[5 + k];
@@ -69,10 +102,19 @@ static void decode_route(const uint8_t *rec, struct preset_route *r)
 static void encode_route(const struct preset_route *r, uint8_t *out)
 {
     uint8_t *h = out + ROUTE_HEAD_AT;
-    for (int i = 0; i < PRESET_SLOTS; i++)
-        out[ROUTE_CELLS_AT + i] = r->cell[i] >= 0 ? (uint8_t)r->cell[i] : 0xff;
+    int legacy = route_fits_legacy(r);
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        int c = r->cell[i];
+        if (c < 0) {
+            out[ROUTE_CELLS_AT + i] = 0xff;
+        } else if (legacy && r->mode != ROUTE_SERIAL && c >= ROUTE_COLS) {
+            out[ROUTE_CELLS_AT + i] = (uint8_t)(ROUTE_COLS_LEGACY + (c - ROUTE_COLS));
+        } else {
+            out[ROUTE_CELLS_AT + i] = (uint8_t)c;
+        }
+    }
     h[0] = ROUTE_MAGIC0;
-    h[1] = ROUTE_MAGIC1;
+    h[1] = legacy ? ROUTE_MAGIC1 : ROUTE_MAGIC1_V2;
     h[2] = r->mode;
     h[3] = r->split;
     h[4] = r->merge;
@@ -223,6 +265,14 @@ void preset_mod_default(struct preset_mod *m, int type)
     m->release = 200;
     for (int i = 0; i < MOD_STEPS; i++)
         m->step[i] = (uint8_t)(i % 8 * 100 / 7);          /* 0 .. 100 over the 8 steps, twice */
+    m->decay = 250;                                         /* ADSR (every type: the knob may step into it) */
+    m->sustain = 60;
+    m->hold = 0;
+    m->trig = MT_HOLD;
+    if (type == MOD_ADSR) {
+        m->attack = 50;
+        m->release = 400;
+    }
 }
 
 int preset_mods_used(const struct preset_mods *mods)

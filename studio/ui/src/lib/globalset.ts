@@ -83,6 +83,10 @@ export const CARDS: Card[] = [
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),
+    row('theme', '=Tema', {
+      kind: 'choice',
+      options: ['Blue-Dark', 'Vivo', 'Contraste', 'Snow', 'Colorfull'],
+    }),
     row('cursor', 'global.cursor', toggle('global.on_f', 'global.off_f')),
     language,
   ]),

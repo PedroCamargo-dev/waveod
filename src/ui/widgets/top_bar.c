@@ -18,10 +18,12 @@
 #define BTN_Y      ((ROW_H - BTN_H) / 2)
 #define METER_Y    ROW_H
 #define METER_H    (UI_TOPBAR_H - ROW_H)
-#define TEMPO_H    (BTN_H - 8)      /* BPM / VOL, inside the preset */
+#define TEMPO_H    (BTN_H - 8)      /* sub-screen DSP badge height */
+#define TEMPO_W    116              /* dedicated 2-row BPM + VOL / DSP telemetry card */
 #define PAD        4
 #define GAP        4
-#define ICON_W     46               /* ≡, the mode, SAVE */
+#define ICON_W     42               /* ≡, the mode, SAVE */
+#define SCENE_W    40               /* C1..C4 button */
 #define BACK_W     56
 #define SEGS       24
 #define SEG_W      7
@@ -33,14 +35,15 @@
 #define FALL       0.85f            /* level kept per update (the design's ballistics) */
 #define PEAK_FALL  0.012f           /* peak marker drop per update */
 #define DSP_FALL   0.9f
-#define C_FRAME    0x2A2926
-#define C_ACTIVE   0x161514
+#define C_FRAME    C_BORDER_OFF
+#define C_ACTIVE   C_ELEVATED
 #define POP_W      132              /* the mode chooser's buttons */
 #define POP_H      104
 #define POP_GAP    10
 #define PRESET_X   (PAD + 2 * (ICON_W + GAP))
-#define PRESET_W   (UI_W - PAD - ICON_W - GAP - PRESET_X)      /* without the scene button */
-#define SCENE_X    (UI_W - PAD - 2 * ICON_W - GAP)              /* the scene button, before SAVE */
+#define SAVE_X     (UI_W - PAD - ICON_W)
+#define SCENE_X    (SAVE_X - GAP - SCENE_W)                     /* the scene button, before SAVE */
+#define PRESET_W   (SAVE_X - GAP - TEMPO_W - GAP - PRESET_X)    /* without the scene button */
 #define SP_X       20               /* the scene menu: four scenes, three actions */
 #define SP_GAP     8
 #define SP_W       ((UI_W - 2 * SP_X - 3 * SP_GAP) / 4)
@@ -64,7 +67,7 @@ static struct {
     lv_obj_t *box;
     lv_obj_t *menu_hit, *mode_hit, *mode, *mode_icon;
     lv_obj_t *preset_hit, *preset, *number, *name;
-    lv_obj_t *tempo_hit, *tempo, *bpm, *vol;
+    lv_obj_t *tempo_hit, *tempo, *bpm, *vol, *dsp_inline, *tempo_fill;
     int tempo_lit;
     lv_obj_t *scene_hit, *scene, *scene_text;
     lv_obj_t *save_hit, *save, *save_icon;
@@ -72,8 +75,10 @@ static struct {
     lv_obj_t *view_hit, *view, *view_list, *view_cards;   /* a screen's two views (CONTROLES: cards / list) */
     void (*view_fn)(void);
     lv_obj_t *seg[2][SEGS];
-    lv_obj_t *dsp_fill;
-    float level[2], peak[2], dsp;
+    lv_obj_t *dsp_fill, *dsp_badge, *dsp_dot, *dsp_text;
+    float level[2], peak[2], dsp, dsp_smooth;
+    int dsp_shown, dsp_init;
+    uint32_t dsp_at;
     lv_obj_t *pop, *pop_title, *pop_btn[3], *pop_icon[3], *pop_name[3], *pop_hint[3];
     int pop_sel;
     lv_obj_t *sp, *sp_title, *sp_hint, *sp_item[SP_ITEMS], *sp_num[SCENE_COUNT], *sp_name[SP_ITEMS];
@@ -496,8 +501,8 @@ static lv_obj_t *button(int x, int w, lv_obj_t **hit, gesture_handler fn, int ta
     *hit = theme_box(s.box, x - GAP / 2, 0, w + GAP, UI_TOPBAR_H, C_BG);
     lv_obj_set_style_bg_opa(*hit, LV_OPA_TRANSP, 0);
     gesture_bind(*hit, fn, tag);
-    lv_obj_t *b = theme_box(*hit, GAP / 2, BTN_Y, w, BTN_H, C_BG);
-    lv_obj_set_style_radius(b, 4, 0);
+    lv_obj_t *b = theme_box(*hit, GAP / 2, BTN_Y, w, BTN_H, C_RAISED);
+    lv_obj_set_style_radius(b, 6, 0);
     lv_obj_set_style_border_width(b, 1, 0);
     lv_obj_set_style_border_color(b, rgb(C_FRAME), 0);
     return b;
@@ -536,12 +541,24 @@ static void pop_create(void)
 
 void top_bar_init(void)
 {
-    s.box = theme_box(lv_layer_top(), 0, 0, UI_W, UI_TOPBAR_H, C_BG);
+    if (s.box) {
+        lv_obj_delete(s.box);
+        s.box = NULL;
+    }
+    if (s.pop) {
+        lv_obj_delete(s.pop);
+        s.pop = NULL;
+    }
+    if (s.sp) {
+        lv_obj_delete(s.sp);
+        s.sp = NULL;
+    }
+    s.box = theme_box(lv_layer_top(), 0, 0, UI_W, UI_TOPBAR_H, C_SURFACE);
 
     /* meters: IN, OUT and the DSP load along the bottom */
     meter_create(0, IN_X);
     meter_create(1, OUT_X);
-    lv_obj_t *track = theme_box(s.box, DSP_X, METER_Y, DSP_W, METER_H, C_LINE);
+    lv_obj_t *track = theme_box(s.box, DSP_X, METER_Y, DSP_W, METER_H, C_TRACK);
     s.dsp_fill = theme_box(track, 0, 0, 0, METER_H, C_TUNED);
 
     /* main screens: ≡, the mode, the preset, the scene, SAVE */
@@ -554,23 +571,30 @@ void top_bar_init(void)
     s.mode_icon = theme_icon(s.mode, &icon_mode_preset, C_ACCENT);
     lv_obj_center(s.mode_icon);
     s.preset = button(PRESET_X, PRESET_W, &s.preset_hit, on_preset, 0);
-    s.number = theme_label(s.preset, &font_value_20, C_ACCENT, 0);
+    theme_set_bg(s.preset, C_BG);
+    theme_set_border(s.preset, C_LINE);
+    s.number = theme_label(s.preset, &font_value_20, C_AMBER, 0);
     lv_obj_align(s.number, LV_ALIGN_LEFT_MID, 8, 0);
     s.name = theme_label(s.preset, &font_value_20, C_TEXT, 0);
     lv_label_set_long_mode(s.name, LV_LABEL_LONG_DOT);
-    /* BPM / VOL: drawn inside the preset, its own hit box (over the preset's) the height of the bar */
-    s.tempo_hit = theme_box(s.box, 0, 0, 0, UI_TOPBAR_H, C_BG);
-    lv_obj_set_style_bg_opa(s.tempo_hit, LV_OPA_TRANSP, 0);
-    gesture_bind(s.tempo_hit, on_tempo, 0);
-    s.tempo = theme_box(s.tempo_hit, 0, BTN_Y + (BTN_H - TEMPO_H) / 2, 0, TEMPO_H, C_BG);
-    lv_obj_set_style_radius(s.tempo, 3, 0);
-    lv_obj_set_style_border_width(s.tempo, 1, 0);
-    lv_obj_set_style_border_color(s.tempo, rgb(C_WIRE), 0);
+    /* Dedicated 2-row BPM + VOL / DSP telemetry card beside the preset */
+    s.tempo = button(SAVE_X - GAP - TEMPO_W, TEMPO_W, &s.tempo_hit, on_tempo, 0);
+    theme_set_bg(s.tempo, C_BG);
+    theme_set_border(s.tempo, C_LINE);
     s.bpm = theme_label(s.tempo, &font_label_12, C_LABEL, 0);
     s.vol = theme_label(s.tempo, &font_label_12, C_LABEL, 0);
-    s.scene = button(SCENE_X, ICON_W, &s.scene_hit, on_scene, 0);
+    theme_box(s.tempo, 5, BTN_H / 2, TEMPO_W - 10, 1, C_LINE);
+    s.dsp_inline = theme_label(s.tempo, &font_label_12, C_ACCENT, 0);
+    lv_label_set_text(s.dsp_inline, "DSP 0%");
+    lv_obj_set_pos(s.dsp_inline, 5, BTN_H / 2 + 2);
+    lv_obj_t *tbar = theme_box(s.tempo, 64, BTN_H / 2 + 7, 45, 4, C_TRACK);
+    lv_obj_set_style_radius(tbar, 2, 0);
+    s.tempo_fill = theme_box(tbar, 0, 0, 0, 4, C_ACCENT);
+    lv_obj_set_style_radius(s.tempo_fill, 2, 0);
+
+    s.scene = button(SCENE_X, SCENE_W, &s.scene_hit, on_scene, 0);
     s.scene_text = theme_label(s.scene, &font_value_20, C_LABEL, 0);
-    s.save = button(UI_W - PAD - ICON_W, ICON_W, &s.save_hit, on_save, 0);
+    s.save = button(SAVE_X, ICON_W, &s.save_hit, on_save, 0);
     s.save_icon = theme_icon(s.save, &icon_save_20, C_OFF);
     lv_obj_center(s.save_icon);
 
@@ -584,6 +608,18 @@ void top_bar_init(void)
     s.view_list = view_icon(s.view, 1);
     s.view_cards = view_icon(s.view, 0);
     show(s.view_hit, 0);
+
+    /* active DSP% readout pill (shown cleanly on sub-screens and inside tempo on main screens) */
+    s.dsp_badge = theme_box(s.box, UI_W - PAD - 64, BTN_Y + (BTN_H - TEMPO_H) / 2, 64, TEMPO_H, C_BG);
+    lv_obj_set_style_radius(s.dsp_badge, 5, 0);
+    lv_obj_set_style_border_width(s.dsp_badge, 1, 0);
+    lv_obj_set_style_border_color(s.dsp_badge, rgb(C_LINE), 0);
+    s.dsp_dot = theme_box(s.dsp_badge, 6, (TEMPO_H - 6) / 2, 6, 6, C_ACCENT);
+    lv_obj_set_style_radius(s.dsp_dot, LV_RADIUS_CIRCLE, 0);
+    s.dsp_text = theme_label(s.dsp_badge, &font_label_12, C_ACCENT, 0);
+    lv_label_set_text(s.dsp_text, "DSP 0%");
+    lv_obj_align(s.dsp_text, LV_ALIGN_LEFT_MID, 15, 0);
+    show(s.dsp_badge, 0);
 
     pop_create();
     sp_create();
@@ -603,33 +639,27 @@ static void refresh_preset(void)
     lv_snprintf(text, sizeof text, "VOL %d", r->preset.volume);
     theme_set_text(s.vol, text);
     theme_set_text(s.name, r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
-    /* BPM / VOL: a button at the right end of the preset, amber while the chain screen shows them */
-    lv_obj_update_layout(s.bpm);
-    lv_obj_update_layout(s.vol);
-    int bw = lv_obj_get_width(s.bpm), tw = 8 + bw + 8 + lv_obj_get_width(s.vol) + 8;
-    int px = lv_obj_get_x(s.preset_hit) + GAP / 2, pw = lv_obj_get_width(s.preset);
-    int tx = px + pw - 4 - tw;
-    lv_obj_set_pos(s.tempo_hit, tx - 3, 0);
-    lv_obj_set_width(s.tempo_hit, tw + 6);
-    lv_obj_set_pos(s.tempo, 3, BTN_Y + (BTN_H - TEMPO_H) / 2);
-    lv_obj_set_width(s.tempo, tw);
-    lv_obj_align(s.bpm, LV_ALIGN_LEFT_MID, 7, 0);
-    lv_obj_align(s.vol, LV_ALIGN_LEFT_MID, 7 + bw + 8, 0);
-    uint32_t tc = s.tempo_lit ? C_ACCENT : C_LABEL;
-    theme_set_border(s.tempo, s.tempo_lit ? C_ACCENT : C_WIRE);
+
+    lv_obj_set_pos(s.bpm, 5, 3);
+    lv_obj_align(s.vol, LV_ALIGN_TOP_RIGHT, -5, 3);
+    uint32_t tc = s.tempo_lit ? C_ACCENT : C_TEXT;
+    theme_set_border(s.tempo, s.tempo_lit ? C_ACCENT : C_LINE);
+    theme_set_bg(s.tempo, s.tempo_lit ? C_RAISED : C_BG);
     theme_set_color(s.bpm, tc);
-    theme_set_color(s.vol, tc);
+    theme_set_color(s.vol, s.tempo_lit ? C_ACCENT : C_LABEL);
+
+    int pw = lv_obj_get_width(s.preset);
     lv_obj_update_layout(s.number);
     int x = 8 + lv_obj_get_width(s.number) + 8;
-    int room = tx - px - 8 - x;
+    int room = pw - 8 - x;
     lv_obj_set_width(s.name, LV_SIZE_CONTENT);
     lv_obj_update_layout(s.name);
     if (lv_obj_get_width(s.name) > room)
         lv_obj_set_width(s.name, room > 0 ? room : 0);
     lv_obj_align(s.name, LV_ALIGN_LEFT_MID, x, 0);
     /* SAVE lights up while the preset has unsaved changes */
-    theme_set_border(s.save, r->dirty ? C_ACCENT : C_FRAME);
-    theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT : C_OFF);
+    theme_set_border(s.save, r->dirty ? C_AMBER : C_FRAME);
+    theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_AMBER : C_OFF);
 }
 
 /* the scene button at x (its drawn left edge), "C2": amber framed while the scenes are in play (edits go there) */
@@ -640,10 +670,10 @@ static void scene_place(int x)
     char text[4] = { 'C', (char)('1' + rig_scene_active(r) % SCENE_COUNT), 0 };
     lv_obj_set_x(s.scene_hit, x - GAP / 2);
     theme_set_text(s.scene_text, text);
-    theme_set_color(s.scene_text, playing ? C_ACCENT : C_LABEL);
+    theme_set_color(s.scene_text, playing ? C_AMBER : C_LABEL);
     lv_obj_center(s.scene_text);
-    theme_set_border(s.scene, playing ? C_ACCENT : C_FRAME);
-    theme_set_bg(s.scene, playing ? C_ACTIVE : C_BG);
+    theme_set_border(s.scene, playing ? C_AMBER : C_FRAME);
+    theme_set_bg(s.scene, playing ? C_ACTIVE : C_RAISED);
     show(s.scene_hit, 1);
     if (sp_shown())
         sp_refresh();
@@ -651,7 +681,8 @@ static void scene_place(int x)
 
 void top_bar_scene(void)
 {
-    scene_place(UI_W - PAD - ICON_W);
+    scene_place(UI_W - PAD - SCENE_W);
+    lv_obj_set_x(s.dsp_badge, UI_W - PAD - SCENE_W - GAP - 68);
 }
 
 void top_bar_tabs(enum screen_id active)
@@ -659,6 +690,7 @@ void top_bar_tabs(enum screen_id active)
     show(s.back_hit, 0);
     show(s.title, 0);
     show(s.view_hit, 0);
+    show(s.dsp_badge, 0);
     show(s.menu_hit, 1);
     show(s.mode_hit, 1);
     show(s.preset_hit, 1);
@@ -668,9 +700,11 @@ void top_bar_tabs(enum screen_id active)
     /* the scene: always on the chain tab (where scenes are edited), on the others while they are in play; not on
        CENAS, which is the scenes */
     int scene = active == SCR_CHAIN || (active != SCR_SCENE && rig_scene_editing(ui_context()->rig));
-    int pw = scene ? PRESET_W - ICON_W - GAP : PRESET_W;
+    int pw = scene ? PRESET_W - SCENE_W - GAP : PRESET_W;
+    int tx = PRESET_X + pw + GAP;
     lv_obj_set_width(s.preset_hit, pw + GAP);
     lv_obj_set_width(s.preset, pw);
+    lv_obj_set_x(s.tempo_hit, tx - GAP / 2);
     if (scene)
         scene_place(SCENE_X);
     else
@@ -705,6 +739,8 @@ void top_bar_sub(const char *title)
     show(s.view_hit, 0);
     show(s.back_hit, 1);
     show(s.title, 1);
+    lv_obj_set_x(s.dsp_badge, UI_W - PAD - 64);
+    show(s.dsp_badge, 1);
     theme_set_text(s.title, title);
 }
 
@@ -714,6 +750,7 @@ void top_bar_view(int list, void (*fn)(void))
     show(s.view_list, !list);                       /* the button shows the other view */
     show(s.view_cards, list);
     show(s.view_hit, 1);
+    lv_obj_set_x(s.dsp_badge, UI_W - PAD - ICON_W - GAP - 64);
 }
 
 /* 0..1 on the meter's dB scale */
@@ -724,6 +761,11 @@ float top_bar_meter_pos(float peak)
     float db = 6.0206f * pitch_log2(peak);
     float p = (db + FLOOR_DB) / FLOOR_DB;
     return p < 0 ? 0 : p > 1 ? 1 : p;
+}
+
+int top_bar_dsp_shown(void)
+{
+    return s.dsp_shown;
 }
 
 /* the DSP load in %: the slowest block against the block period */
@@ -744,20 +786,52 @@ void top_bar_meters(float in, float out, float block_ms)
         if (pk > SEGS - 1)
             pk = SEGS - 1;
         for (int i = 0; i < SEGS; i++) {
-            uint32_t on = i >= 21 ? C_CLIP : i >= 16 ? C_ACCENT : C_TUNED;
-            theme_set_bg(s.seg[m][i], i < lit || i == pk ? on : C_LINE);
+            uint32_t on = i >= 21 ? C_CLIP : i >= 16 ? C_AMBER : C_TUNED;
+            theme_set_bg(s.seg[m][i], i < lit || i == pk ? on : C_TRACK);
         }
     }
 
-    /* DSP: amber from 75 %, red from 90 % (the design's) */
+    /* DSP: calm EMA + ±3% hysteresis + 600ms debounce so the readout stays rock-solid */
     float pct = (float)top_bar_dsp_percent(block_ms);
+    uint32_t now = lv_tick_get();
+    if (!s.dsp_init) {
+        s.dsp_smooth = pct;
+        s.dsp_shown = (int)(pct + 0.5f);
+        s.dsp_at = now;
+        s.dsp_init = 1;
+    } else {
+        s.dsp_smooth = s.dsp_smooth * 0.97f + pct * 0.03f;
+    }
     float fall = s.dsp * DSP_FALL;
     s.dsp = pct > fall ? pct : fall;
-    int p = (int)(s.dsp + 0.5f);
-    p = p > 100 ? 100 : p;
-    uint32_t c = p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : C_TUNED;
-    int w = DSP_W * p / 100;
+    int bar_p = (int)(s.dsp + 0.5f);
+    if (bar_p > 100) bar_p = 100;
+
+    float diff = s.dsp_smooth - (float)s.dsp_shown;
+    int alert_jump = (bar_p >= 75 && s.dsp_shown < 75) || (bar_p >= 90 && s.dsp_shown < 90);
+    if (alert_jump || ((diff >= 3.0f || diff <= -3.0f) && (uint32_t)(now - s.dsp_at) >= 600)) {
+        s.dsp_shown = (int)(s.dsp_smooth + 0.5f);
+        if (s.dsp_shown < 0) s.dsp_shown = 0;
+        if (s.dsp_shown > 100) s.dsp_shown = 100;
+        s.dsp_at = now;
+    }
+    int p = s.dsp_shown;
+    uint32_t c = p >= 90 ? C_CLIP : p >= 75 ? C_AMBER : C_ACCENT;
+    int w = DSP_W * bar_p / 100;
     if (lv_obj_get_width(s.dsp_fill) != w)
         lv_obj_set_width(s.dsp_fill, w);
     theme_set_bg(s.dsp_fill, c);
+
+    /* Update dedicated DSP% readouts (sub-screen badge + inline label & mini bar inside tempo card) */
+    char dsp_str[12];
+    lv_snprintf(dsp_str, sizeof dsp_str, "DSP %d%%", p);
+    theme_set_text(s.dsp_text, dsp_str);
+    theme_set_color(s.dsp_text, c);
+    theme_set_bg(s.dsp_dot, c);
+    theme_set_text(s.dsp_inline, dsp_str);
+    theme_set_color(s.dsp_inline, c);
+    int tw = 45 * p / 100;
+    if (lv_obj_get_width(s.tempo_fill) != tw)
+        lv_obj_set_width(s.tempo_fill, tw);
+    theme_set_bg(s.tempo_fill, c);
 }

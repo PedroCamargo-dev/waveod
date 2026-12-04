@@ -8,10 +8,10 @@ int route_lanes_end(const struct preset_route *r)
 
 int route_lane(const struct preset_route *r, int cell)
 {
+    if (r->mode == ROUTE_SERIAL)
+        return cell >= 0 && cell < PRESET_SLOTS ? ROUTE_PRE : ROUTE_HIDDEN;
     if (cell < 0 || cell >= ROUTE_CELLS)
         return ROUTE_HIDDEN;
-    if (r->mode == ROUTE_SERIAL)
-        return ROUTE_PRE;
     int col = cell % ROUTE_COLS;
     if (cell >= ROUTE_COLS)
         return ROUTE_B;
@@ -22,7 +22,7 @@ int route_path(const struct preset_route *r, int8_t out[ROUTE_CELLS])
 {
     int n = 0;
     if (r->mode == ROUTE_SERIAL) {
-        for (int c = 0; c < ROUTE_CELLS; c++)
+        for (int c = 0; c < PRESET_SLOTS; c++)
             out[n++] = (int8_t)c;
         return n;
     }
@@ -248,6 +248,45 @@ int route_set(struct preset *p, int mode, int split, int merge)
     }
     if (r->mode == mode && r->split == split && r->merge == merge)
         return 0;
+    int was_serial = r->mode == ROUTE_SERIAL;
+    if (!was_serial && mode == ROUTE_SERIAL) {
+        /* preserve 2x6 visual positions when everything fits in 6 cols; else pack in signal order 0..count-1 */
+        int fits_6 = 1;
+        for (int s = 0; s < PRESET_SLOTS; s++) {
+            int c = r->cell[s];
+            if (c >= 0 && (c % ROUTE_COLS) >= ROUTE_COLS_LEGACY)
+                fits_6 = 0;
+        }
+        if (fits_6) {
+            for (int s = 0; s < PRESET_SLOTS; s++)
+                if (r->cell[s] >= ROUTE_COLS)
+                    r->cell[s] = (int8_t)(ROUTE_COLS_LEGACY + (r->cell[s] - ROUTE_COLS));
+        } else {
+            route_apply_order(p);
+            for (int s = 0; s < PRESET_SLOTS; s++)
+                r->cell[s] = -1;
+            for (int i = 0; i < p->count; i++)
+                if (p->order[i] >= 0 && p->order[i] < PRESET_SLOTS)
+                    r->cell[p->order[i]] = (int8_t)i;
+        }
+    } else if (was_serial && mode != ROUTE_SERIAL) {
+        /* row 2 of 2x6 series (cells 6..11) moves cleanly onto lane B (cells 12..17) */
+        for (int s = 0; s < PRESET_SLOTS; s++)
+            if (r->cell[s] >= ROUTE_COLS_LEGACY && r->cell[s] < PRESET_SLOTS)
+                r->cell[s] = (int8_t)(ROUTE_COLS + (r->cell[s] - ROUTE_COLS_LEGACY));
+    }
+    if (r->mode != ROUTE_DUAL && mode == ROUTE_DUAL) {
+        /* initialise explicit L/R pans when entering Dual from legacy neutral defaults */
+        if (r->joint[JOINT_MIX] == 50 && r->joint[JOINT_PAN_A] == 50 && r->joint[JOINT_PAN_B] == 50) {
+            r->joint[JOINT_MIX] = 0;
+            r->joint[JOINT_PAN_A] = 0;
+            r->joint[JOINT_PAN_B] = 100;
+        }
+    } else if (r->mode == ROUTE_DUAL && mode == ROUTE_PARALLEL) {
+        /* restore 50/50 parallel mix when leaving Dual (where JOINT_MIX stores Dual inputs + L/R invert) */
+        if (r->joint[JOINT_MIX] <= 10 || r->joint[JOINT_MIX] >= 90)
+            r->joint[JOINT_MIX] = 50;
+    }
     r->mode = (uint8_t)mode;
     r->split = (uint8_t)split;
     r->merge = (uint8_t)merge;

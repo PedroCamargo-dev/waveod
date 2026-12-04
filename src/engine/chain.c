@@ -3,6 +3,7 @@
 #include "engine/module_call.h"
 #include "engine/pools.h"
 #include "engine/scope.h"
+#include "model/route.h"
 #include "platform/audio.h"
 #include "platform/flash.h"
 #include "platform/safety.h"
@@ -82,6 +83,10 @@ static void load_slot(struct chain *c, int i, const struct catalog *cat)
 {
     struct chain_slot *s = &c->slot[i];
     struct catalog_item item;
+    if (s->index == CATALOG_MISSING) {      /* its module was uninstalled: kept, passing the signal */
+        s->status = MODULE_MISSING;
+        return;
+    }
     s->status = MODULE_BAD_ELF;
     if (catalog_item(cat, s->menu, s->index, &item) != 0)
         return;
@@ -182,7 +187,7 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
         if (s->menu < 0)
             continue;
         load_slot(c, i, cat);
-        failed += s->status != MODULE_OK;
+        failed += s->status != MODULE_OK && s->status != MODULE_MISSING;
     }
     return failed;
 }
@@ -274,12 +279,46 @@ void chain_set_route(struct chain *c, int mode, const uint8_t lane_n[4], const u
     float bal = joint[JOINT_BALANCE], mix = joint[JOINT_MIX] * 0.01f;
     float pa = joint[JOINT_PAN_A], pb = joint[JOINT_PAN_B];
     struct chain_joints j;
-    j.in_a = clamp1((100.0f - bal) / 50.0f) * joint[JOINT_LEVEL_A] * 0.01f;
-    j.in_b = clamp1(bal / 50.0f) * joint[JOINT_LEVEL_B] * 0.01f;
-    j.a_l = (1.0f - mix) * clamp1((100.0f - pa) / 50.0f);
-    j.a_r = (1.0f - mix) * clamp1(pa / 50.0f);
-    j.b_l = mix * clamp1((100.0f - pb) / 50.0f);
-    j.b_r = mix * clamp1(pb / 50.0f);
+    if (mode == ROUTE_DUAL) {
+        /* Dual L/R: Level A / Level B are independent post-lane output volumes; Pan A / Pan B place each lane
+           anywhere L100..C..R100; joint[JOINT_MIX] encodes per-lane input sources (IN / FX Return / AUX IN)
+           and physical L <-> R swap. Legacy defaults (mix=50, pan A=50, pan B=50) keep IN + IN, A -> L, B -> R. */
+        int in_a = 0, in_b = 0, swapped = 0;
+        route_dual_decode(joint, &in_a, &in_b, &swapped);
+        c->in_a = (uint8_t)in_a;
+        c->in_b = (uint8_t)in_b;
+        float lvl_a = joint[JOINT_LEVEL_A] * 0.01f;
+        float lvl_b = joint[JOINT_LEVEL_B] * 0.01f;
+        if (joint[JOINT_MIX] == 50 && joint[JOINT_PAN_A] == 50 && joint[JOINT_PAN_B] == 50) {
+            pa = 0.0f;
+            pb = 100.0f;
+        }
+        /* Independent physical inputs get full unity input gain; shared inputs keep split balance. */
+        if (in_a != in_b) {
+            j.in_a = 1.0f;
+            j.in_b = 1.0f;
+        } else {
+            j.in_a = clamp1((100.0f - bal) / 50.0f);
+            j.in_b = clamp1(bal / 50.0f);
+        }
+        j.a_l = lvl_a * clamp1((100.0f - pa) / 50.0f);
+        j.a_r = lvl_a * clamp1(pa / 50.0f);
+        j.b_l = lvl_b * clamp1((100.0f - pb) / 50.0f);
+        j.b_r = lvl_b * clamp1(pb / 50.0f);
+        if (swapped) {
+            float t = j.a_l; j.a_l = j.a_r; j.a_r = t;
+            t = j.b_l; j.b_l = j.b_r; j.b_r = t;
+        }
+    } else {
+        c->in_a = ROUTE_IN_MAIN;
+        c->in_b = ROUTE_IN_MAIN;
+        j.in_a = clamp1((100.0f - bal) / 50.0f) * joint[JOINT_LEVEL_A] * 0.01f;
+        j.in_b = clamp1(bal / 50.0f) * joint[JOINT_LEVEL_B] * 0.01f;
+        j.a_l = (1.0f - mix) * clamp1((100.0f - pa) / 50.0f);
+        j.a_r = (1.0f - mix) * clamp1(pa / 50.0f);
+        j.b_l = mix * clamp1((100.0f - pb) / 50.0f);
+        j.b_r = mix * clamp1(pb / 50.0f);
+    }
     c->joints = j;                          /* the interrupt may mix old and new gains for one block */
     for (int i = 0; i < 4; i++)
         c->lane_n[i] = lane_n[i];
@@ -319,34 +358,41 @@ static void run_span(struct chain *c, int *pos, int n, float *io, float *aux, fl
     }
 }
 
-/* PRE, then the split signal through lane A and lane B, then the merge and POST (or one lane per output) */
+static const float *lane_source(const struct chain *c, int src, const float *split, float **extra)
+{
+    if (src == ROUTE_IN_RETURN)
+        return extra ? extra[1] : 0;
+    if (src == ROUTE_IN_AUX)
+        return c->aux_in;
+    return split;
+}
+
+/* PRE, then the split (or per-lane physical input) through lane A and lane B, then the merge and POST */
 static void process_lanes(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab)
 {
     static float split[2 * AUDIO_FRAMES], lane_a[2 * AUDIO_FRAMES];
     const struct chain_joints j = c->joints;
     int n = 2 * (frames < AUDIO_FRAMES ? frames : AUDIO_FRAMES), pos = 0;
     run_span(c, &pos, c->lane_n[0], io, aux, extra, frames, no_cab);
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n; i++)
         split[i] = io[i];
-        io[i] = split[i] * j.in_a;
-    }
+    const float *sa = lane_source(c, c->mode == ROUTE_DUAL ? c->in_a : ROUTE_IN_MAIN, split, extra);
+    for (int i = 0; i < n; i++)
+        io[i] = (sa ? sa[i] : 0.0f) * j.in_a;
     run_span(c, &pos, c->lane_n[1], io, aux, extra, frames, no_cab);
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n; i++)
         lane_a[i] = io[i];
-        io[i] = split[i] * j.in_b;
-    }
+    const float *sb = lane_source(c, c->mode == ROUTE_DUAL ? c->in_b : ROUTE_IN_MAIN, split, extra);
+    for (int i = 0; i < n; i++)
+        io[i] = (sb ? sb[i] : 0.0f) * j.in_b;
     run_span(c, &pos, c->lane_n[2], io, aux, extra, frames, no_cab);
-    if (c->mode == ROUTE_DUAL) {                /* lane A to the left output, lane B to the right one */
-        for (int i = 0; i < n; i += 2)
-            io[i] = lane_a[i];
-    } else {
-        for (int i = 0; i < n; i += 2) {
-            float al = lane_a[i], ar = lane_a[i + 1], bl = io[i], br = io[i + 1];
-            io[i] = al * j.a_l + bl * j.b_l;
-            io[i + 1] = ar * j.a_r + br * j.b_r;
-        }
-        run_span(c, &pos, c->lane_n[3], io, aux, extra, frames, no_cab);
+    for (int i = 0; i < n; i += 2) {
+        float al = lane_a[i], ar = lane_a[i + 1], bl = io[i], br = io[i + 1];
+        io[i] = al * j.a_l + bl * j.b_l;
+        io[i + 1] = ar * j.a_r + br * j.b_r;
     }
+    if (c->mode != ROUTE_DUAL)
+        run_span(c, &pos, c->lane_n[3], io, aux, extra, frames, no_cab);
     safety_slot_audio = SAFETY_NONE;
 }
 

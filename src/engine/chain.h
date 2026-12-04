@@ -53,8 +53,10 @@ struct chain {
     uint32_t beat_ms;
     /* routing (waveod's, model/route.h): blocks of PRE, lane A, lane B, POST in order */
     uint8_t mode;                           /* enum route_mode */
+    uint8_t in_a, in_b;                     /* Dual L/R per-lane input source (enum route_dual_in) */
     uint8_t lane_n[4];
     struct chain_joints joints;
+    const float *aux_in;                    /* engine's stereo AUX IN buffer (set per block; NULL in spillover) */
     uint8_t side;                           /* the pools' side its modules are in (engine/pools.h) */
     uint16_t skip;                          /* slots not run (bit per slot; a spillover's blocks before its tails) */
     uint16_t watch;                         /* slots whose output level is measured (the ones a tail will skip) */
@@ -67,7 +69,8 @@ struct chain {
 /*
  * Load every slot of `p` (resolved menu/index/id/knobs already set by the caller in p) and run Init.
  * Must not run while the audio interrupt processes the chain (see engine_suspend).
- * `bpm` is the tempo the modules follow (40..300). Returns the number of slots that failed to load.
+ * `bpm` is the tempo the modules follow (40..300). Returns the number of slots that failed to load; a slot whose
+ * effect is not installed (MODULE_MISSING) passes the signal and is not counted.
  */
 int chain_build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm);
 
@@ -102,6 +105,12 @@ void chain_set_route(struct chain *c, int mode, const uint8_t lane_n[4], const u
    cabinet; with both bits set they do not run at all. With parallel lanes or dual outputs each Cab / IR runs
    in its place and the side without cabinets keeps the signal from before it. */
 void chain_process(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab);
+
+/* True when the running Dual L/R chain consumes AUX IN directly (so post_chain must not also mix dry AUX IN). */
+static inline int chain_uses_aux(const struct chain *c)
+{
+    return c && c->mode == ROUTE_DUAL && (c->in_a == 2 || c->in_b == 2);
+}
 
 /* Knob `knob` of `slot` to `value` over `blocks` audio blocks (0 = at once; a ramp on that knob is dropped).
    From the main loop, while the audio runs. */

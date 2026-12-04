@@ -62,7 +62,7 @@
 enum { GRAB_NONE, GRAB_MIC, GRAB_TAIL };
 
 static struct {
-    lv_obj_t *front, *side, *curve, *type;
+    lv_obj_t *front, *side, *curve, *type, *pwr, *pwr_lbl;
     lv_obj_t *ab[2], *ab_letter[2], *ab_tag[2];
     lv_obj_t *name[3], *value[3];
     float mic[2][CABMIC_PARAMS];                /* A and B: position, distance, angle, type */
@@ -70,7 +70,9 @@ static struct {
     int up[2];                                  /* the side view's half for each mic: 1 above the axis, -1 below */
     int grab;                                   /* what the finger holds (GRAB_*) */
     int b;                                      /* the mic the screen sets: 0 = A, 1 = B (ui->mic_b) */
-    int b_on;                                   /* MIC B not off */
+    int a_on, b_on;                             /* MIC A / MIC B active state */
+    int last_b_src;                             /* remembered MIC B cab source when toggled off */
+    float last_mix;                             /* remembered A/B mix when MIC A is muted */
     int16_t y[POINTS];
 } s SDRAM_BSS;
 
@@ -135,10 +137,10 @@ static float angle_of(float y, float x)
     return y < 0 ? -a : a;
 }
 
-/* the other mic is drawn (and can be tapped): A always plays, B when it is on */
+/* the other mic is drawn (and can be tapped) when it is active */
 static int other_shown(void)
 {
-    return s.b || s.b_on;
+    return s.b ? s.a_on : s.b_on;
 }
 
 /* where mic b stands on the front view, the cone's centre at (cx, cy) */
@@ -216,10 +218,72 @@ static void other_mic(struct ui_ctx *ui)
     ui_changed();
 }
 
+static void toggle_mic(struct ui_ctx *ui, int which)
+{
+    int slot = slot_of(ui), k = first_param(ui, slot);
+    if (slot < 0 || k < 0)
+        return;
+    struct rig_param ps, pm;
+    int src = rig_param(ui->rig, slot, k + CABIR_P_B_SOURCE, &ps) == 0 ? (int)(ps.value + 0.5f) : 0;
+    float mix = rig_param(ui->rig, slot, k + CABIR_P_MIX, &pm) == 0 ? pm.value : 0.0f;
+    int blk_on = ui->rig->preset.slot[slot].on;
+    int a_on = blk_on && !(src != CABIR_B_OFF && mix >= 99.5f);
+    int b_on = blk_on && (src != CABIR_B_OFF && mix > -99.5f);
+
+    if (which == 1) {                           /* MIC B On / Off */
+        if (b_on) {
+            if (src != CABIR_B_OFF)
+                s.last_b_src = src;
+            if (mix > -99.5f && mix < 99.5f)
+                s.last_mix = mix;
+            if (a_on) {
+                rig_param_set(ui->rig, slot, k + CABIR_P_B_SOURCE, (float)CABIR_B_OFF);
+                if (mix >= 99.5f)
+                    rig_param_set(ui->rig, slot, k + CABIR_P_MIX, s.last_mix);
+            } else {
+                rig_set_on(ui->rig, slot, 0);
+            }
+        } else {
+            if (!blk_on)
+                rig_set_on(ui->rig, slot, 1);
+            int next_src = s.last_b_src > 0 ? s.last_b_src : CABIR_B_SAME;
+            rig_param_set(ui->rig, slot, k + CABIR_P_B_SOURCE, (float)next_src);
+            if (mix <= -99.5f)
+                rig_param_set(ui->rig, slot, k + CABIR_P_MIX, s.last_mix);
+        }
+    } else {                                    /* MIC A On / Off */
+        if (a_on) {
+            if (b_on) {
+                if (mix < 99.5f)
+                    s.last_mix = mix;
+                rig_param_set(ui->rig, slot, k + CABIR_P_MIX, 100.0f);
+            } else {
+                rig_set_on(ui->rig, slot, 0);
+            }
+        } else {
+            if (!blk_on)
+                rig_set_on(ui->rig, slot, 1);
+            if (src != CABIR_B_OFF && mix >= 99.5f)
+                rig_param_set(ui->rig, slot, k + CABIR_P_MIX, s.last_mix < 99.5f ? s.last_mix : 0.0f);
+        }
+    }
+    ui_changed();
+}
+
+static void on_pwr(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP)
+        toggle_mic(ui, ui->mic_b ? 1 : 0);
+}
+
 static void on_ab(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_TAP && g->tag != (ui->mic_b ? 1 : 0))
+    if (g->kind != GESTURE_TAP)
+        return;
+    if (g->tag != (ui->mic_b ? 1 : 0))
         other_mic(ui);
+    else
+        toggle_mic(ui, g->tag);
 }
 
 /* ---------------------------------------------------------------- touch: a mic moves only from a press on it */
@@ -343,9 +407,9 @@ static void front_draw(lv_event_t *e)
     for (int r = R_CONE - 14; r > R_CAP; r -= 14)          /* the cone's rings, outer first */
         disc(layer, cx, cy, r, C_TRACK, C_LINE, 1);
     disc(layer, cx, cy, R_CAP, C_BORDER_OFF, C_WIRE, 1);
-    if (s.b || s.b_on)                                      /* the other mic, dimmed */
+    if (other_shown())                                      /* the other mic, dimmed */
         front_mic(layer, cx, cy, !s.b, 1);
-    front_mic(layer, cx, cy, s.b, s.b && !s.b_on);
+    front_mic(layer, cx, cy, s.b, !(s.b ? s.b_on : s.a_on));
 }
 
 /* the side view's mic b (side_at), drawn as its type (the 57 slim, the 421 thick, the ribbons short and wide, the
@@ -385,9 +449,9 @@ static void side_draw(lv_event_t *e)
     for (int y = a.y1 + 4; y < a.y2 - 4; y += 6)
         line(layer, gx, y, gx, y + 3, 2, C_OFF);
     line(layer, gx + DIST_PX0, cy, a.x2, cy, 1, C_LINE);      /* the speaker's axis */
-    if (s.b || s.b_on)
+    if (other_shown())
         side_mic(layer, gx, cy, !s.b, 1);
-    side_mic(layer, gx, cy, s.b, s.b && !s.b_on);
+    side_mic(layer, gx, cy, s.b, !(s.b ? s.b_on : s.a_on));
 }
 
 static void curve_draw(lv_event_t *e)
@@ -405,7 +469,7 @@ static void curve_draw(lv_event_t *e)
     lv_draw_line_dsc_init(&d);
     d.width = 2;
     d.round_start = d.round_end = 1;
-    d.color = rgb(s.b && !s.b_on ? C_OFF : C_ACCENT);
+    d.color = rgb(!(s.b ? s.b_on : s.a_on) ? C_OFF : C_ACCENT);
     for (int i = 1; i < POINTS; i++) {
         d.p1.x = a.x1 + (w - 1) * (i - 1) / (POINTS - 1);
         d.p2.x = a.x1 + (w - 1) * i / (POINTS - 1);
@@ -463,11 +527,20 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.up[0] = s.up[1] = 1;
     s.grab = GRAB_NONE;
     s.type = theme_label(root, &font_tag_12, C_LABEL, 2);
-    lv_obj_set_pos(s.type, SIDE_X + SIDE_W - 110, VIEW_Y + 4);
-    lv_obj_set_size(s.type, 106, 18);
+    lv_obj_set_pos(s.type, SIDE_X + SIDE_W - 166, VIEW_Y + 6);
+    lv_obj_set_size(s.type, 108, 18);
     lv_obj_set_style_text_align(s.type, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_add_flag(s.type, LV_OBJ_FLAG_CLICKABLE);
     gesture_bind(s.type, on_type, 0);
+
+    s.pwr = theme_box(root, SIDE_X + SIDE_W - 50, VIEW_Y + 2, 48, 24, C_RAISED);
+    lv_obj_set_style_radius(s.pwr, 5, 0);
+    lv_obj_set_style_border_width(s.pwr, 1, 0);
+    lv_obj_set_style_border_color(s.pwr, rgb(C_BORDER_OFF), 0);
+    lv_obj_add_flag(s.pwr, LV_OBJ_FLAG_CLICKABLE);
+    gesture_bind(s.pwr, on_pwr, 0);
+    s.pwr_lbl = theme_label(s.pwr, &font_tag_12, C_TEXT, 1);
+    lv_obj_center(s.pwr_lbl);
     theme_box(root, 0, TEXT_Y - 1, UI_W, 1, C_LINE);
     for (int i = 0; i < 3; i++) {
         s.name[i] = theme_label(root, &font_label_12, C_LABEL, 1);
@@ -489,7 +562,11 @@ static void refresh(struct ui_ctx *ui)
         for (int i = 0; i < CABMIC_PARAMS; i++)
             s.mic[b][i] = k >= 0 && rig_param(ui->rig, slot, k + param_of(b, i), &p) == 0 ? p.value : 0.0f;
     int source = k >= 0 && rig_param(ui->rig, slot, k + CABIR_P_B_SOURCE, &p) == 0 ? (int)(p.value + 0.5f) : 0;
-    s.b_on = source != CABIR_B_OFF;
+    struct rig_param pm;
+    float mix = k >= 0 && rig_param(ui->rig, slot, k + CABIR_P_MIX, &pm) == 0 ? pm.value : 0.0f;
+    int blk_on = slot >= 0 ? ui->rig->preset.slot[slot].on : 1;
+    s.a_on = blk_on && !(source != CABIR_B_OFF && mix >= 99.5f);
+    s.b_on = blk_on && (source != CABIR_B_OFF && mix > -99.5f);
     ui_slot_name(ui, slot, name, sizeof name);
     if (s.b && source >= CABIR_B_FIRST)                     /* mic B on another cab: its name */
         lv_snprintf(name, sizeof name, "%s", p.text);
@@ -497,13 +574,18 @@ static void refresh(struct ui_ctx *ui)
     top_bar_sub(title);
     top_bar_scene();
     for (int b = 0; b < 2; b++) {
-        int on = b == s.b, off = b && !s.b_on;
-        uint32_t ink = on ? C_BG : off ? C_OFF : C_LABEL;
-        theme_set_bg(s.ab[b], on ? (off ? C_OFF : C_ACCENT) : C_TRACK);
+        int sel = b == s.b, active = b ? s.b_on : s.a_on;
+        uint32_t ink = sel ? (active ? C_BG : C_TEXT) : active ? C_ACCENT : C_OFF;
+        theme_set_bg(s.ab[b], sel ? (active ? C_ACCENT : C_ELEVATED) : C_TRACK);
         theme_set_color(s.ab_letter[b], ink);
-        theme_set_text(s.ab_tag[b], off ? T(MSG_MIC_OFF) : "MIC");
-        theme_set_color(s.ab_tag[b], ink);
+        theme_set_text(s.ab_tag[b], active ? "ON" : "OFF");
+        theme_set_color(s.ab_tag[b], sel ? ink : active ? C_TUNED : C_OFF);
     }
+    int cur_on = s.b ? s.b_on : s.a_on;
+    theme_set_bg(s.pwr, cur_on ? C_TUNED : C_SURFACE);
+    theme_set_border(s.pwr, cur_on ? C_TUNED : C_BORDER_OFF);
+    theme_set_text(s.pwr_lbl, cur_on ? "ON" : "OFF");
+    theme_set_color(s.pwr_lbl, cur_on ? C_BG : C_OFF);
     int t = type_of(s.b);
     theme_set_text(s.type, t ? cabmic_type_names[t - 1] : "Original");
     theme_set_color(s.type, t ? C_ACCENT : C_LABEL);
@@ -545,6 +627,10 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     if (ui_pressed(ev, BTN_EFX)) {
+        toggle_mic(ui, b);
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_CTRL)) {
         neutral(ui);
         return 1;
     }

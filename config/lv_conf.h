@@ -58,7 +58,6 @@
 #define LV_STDARG_INCLUDE       <stdarg.h>
 
 #if LV_USE_STDLIB_MALLOC == LV_STDLIB_BUILTIN
-    /*Size of the memory available for `lv_malloc()` in bytes (>= 2kB)*/
     /* waveod: 16 KB under 1 MB, which the tuner's strummed reading took in the SDRAM (full up to the looper's
        buffer). The screens use 565 KB of it at most, measured on the PC, where pointers are twice the pedal's
        (waveod-sim's mem command). */
@@ -594,7 +593,7 @@
 
 #define LV_USE_ANIMIMG 0
 
-#define LV_USE_ARC 0
+#define LV_USE_ARC 1
 
 #define LV_USE_BAR 0
 

@@ -414,7 +414,7 @@ static void graph_draw(lv_event_t *e)
         lv_draw_rect_dsc_t r;
         lv_draw_rect_dsc_init(&r);
         r.radius = LV_RADIUS_CIRCLE;
-        r.bg_color = rgb(cur ? (live && on ? C_ACCENT : C_LABEL) : live ? 0x2A2926 : C_BG);
+        r.bg_color = rgb(cur ? (live && on ? C_ACCENT : C_LABEL) : live ? C_BORDER_OFF : C_BG);
         r.border_width = cur ? 0 : 1;
         r.border_color = rgb(live ? (on ? C_ACCENT : C_LABEL) : C_DIM);
         lv_draw_rect(layer, &r, &h);

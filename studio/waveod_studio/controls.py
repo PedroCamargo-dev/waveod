@@ -24,8 +24,9 @@ FOOTSWITCH_KEYS = 6                         # the ones with a name and a colour
 # modes (bits), when, actions, curves, flags
 PRESET, STOMP, SCENE, ALL = 1, 2, 4, 7
 PRESS, HOLD, MOMENT = range(3)
-NONE, FN, BLOCK, PARAM, SCENE_ACT, MIDI, NOTHING = range(7)    # NOTHING: not even the global links
-ACTION_COUNT = 7
+NONE, FN, BLOCK, PARAM, SCENE_ACT, MIDI, NOTHING, MOD_TRIG = range(8)   # NOTHING: not even the global links
+ACTION_COUNT = 8                            # MOD_TRIG: triggers ADSR modulator arg (slot -1; the preset's table only)
+MOD_COUNT = 4
 LINEAR, SLOW, FAST = range(3)
 CF_ORDER, CF_PC, CF_ALT = 1, 2, 4      # CF_ALT: an ALTERNATE footswitch's second function (Table.keymode)
 WHEN_ALT = 0x80                             # in the chunk: a second function's link has when + WHEN_ALT
@@ -195,8 +196,10 @@ class Table:
                 at += 8
             l.flags = (l.flags & ~CF_ALT) | (CF_ALT if alt else 0)
             midi_ok = action == MIDI and 0 <= slot < 16 and arg < 128 and 0 <= l.off <= 127 and 0 <= l.on <= 127
+            mod_ok = action == MOD_TRIG and arg < MOD_COUNT and not MOD1 <= key < MOD1 + 4
             if (key_valid(key) and NONE < action < ACTION_COUNT and when <= MOMENT and
-                    (action in (FN, SCENE_ACT, NOTHING) or midi_ok or (action != MIDI and 0 <= slot < SLOTS)) and
+                    (action in (FN, SCENE_ACT, NOTHING) or midi_ok or mod_ok or
+                     (action not in (MIDI, MOD_TRIG) and 0 <= slot < SLOTS)) and
                     (action != PARAM or (l.flags & CF_ORDER) or arg < KNOBS) and len(t.links) < CONTROL_MAX):
                 t.links.append(l)
         for k in range(FOOTSWITCH_KEYS):
@@ -425,6 +428,8 @@ def link_text(link, blocks):
         return text
     if link.action == NOTHING:
         return 'NADA (SEM AS GLOBAIS)'
+    if link.action == MOD_TRIG:
+        return 'MOD %d · ADSR' % (link.arg + 1)
     if link.action == FN and link.arg == 0:
         return '(nada ainda)'
     return fn_name(link.arg)

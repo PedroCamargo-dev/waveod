@@ -743,10 +743,28 @@ static void revalidate(struct rig *r, int slot, const struct catalog_item *item)
         }
 }
 
-/* structural edit helper: apply, rebuild, roll back when a module does not fit */
+/* the slots whose module did not load (out of memory, a broken module); an uninstalled one is not among them */
+static uint32_t failed_slots(const struct rig *r)
+{
+    uint32_t mask = 0;
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        const struct chain_slot *s = &r->chain.slot[i];
+        if (s->menu >= 0 && s->status != MODULE_OK && s->status != MODULE_MISSING)
+            mask |= 1u << i;
+    }
+    return mask;
+}
+
+/* structural edit helper: apply, rebuild, roll back when a module does not fit. Only a failure the edit brought
+   rolls it back: a slot that failed before (a preset that never fitted, a broken module) must not block every
+   edit of the preset, removing that very block included. */
 static int commit(struct rig *r, const struct preset *before, int slot, int assign)
 {
-    if (rebuild(r) == 0) {
+    uint32_t was = failed_slots(r);         /* the running chain is `before`'s */
+    rebuild(r);
+    uint32_t now = failed_slots(r);
+    int edited = slot >= 0 && slot < PRESET_SLOTS && r->preset.slot[slot].menu >= 0;
+    if (!(now & ~was) && !(edited && (now >> slot & 1u))) {
         if (assign)                         /* FUN_00021138 / FUN_00021230 tell the assignments first */
             emit(r, RIG_EV_ASSIGN, slot, 0);
         rig_set_dirty(r, 1);

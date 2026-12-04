@@ -86,7 +86,6 @@
  *                                                                     (0..4095, before the computer's), u16 0}; laid
  *                                                                     over the physical controls (input/remote.h)
  *                                                                     until the next one or 2 s without any
- *   0x1F000022..26 the favorites (protocol 17, wv_fav_msgs.c)
  *   0x1F000021 screen  {u32 first row, u32 rows}                 -> {u32 first row, u32 rows, the pixels row by
  *                                                                     row, u32 0x00RRGGBB each}; at most 4 rows a
  *                                                                     message (the picture last shown)
@@ -94,6 +93,7 @@
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
  */
+#include "editor/link.h"
 #include "editor/server.h"
 #include "engine/audio_engine.h"
 #include "engine/drums.h"
@@ -129,14 +129,13 @@
                                                (wv_bench_msgs.c), 12: the edited preset's name (wv_rig_msgs.c),
                                                13: the flash chip's status registers, 14: their start-up values
                                                and the lock, 15: the controls from the computer and the
-                                               display's picture, 16: EDIT_INSERT (wv_rig_msgs.c), 17: the
-                                               favorites (wv_fav_msgs.c) */
+                                               display's picture */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
 #define CLONE_ENTRY 40
 
-static uint8_t out[16 + WV_CHUNK] SDRAM_BSS;
+static uint8_t out[16 + WV_CHUNK];
 static struct preset tmp SDRAM_BSS;
 
 static void w16(unsigned at, uint32_t v)
@@ -189,7 +188,7 @@ static void flash_status_msg(const struct msg *m)
    stays. */
 #define LOCK_TEST_SECTOR 0x7ff000u
 #define LOCK_TEST_READS  8
-static uint8_t lock_copy[FLASH_SECTOR_SIZE] SDRAM_BSS;
+static uint8_t lock_copy[FLASH_SECTOR_SIZE];
 
 static void lock_test(const struct msg *m)
 {
@@ -653,6 +652,147 @@ static void screen(const struct msg *m)
     reply(m->cmd, out, 8 + n * DISPLAY_W * 4);
 }
 
+/*
+ * Fast dirty-tile RGB565+RLE screen mirror stream (CMD_WV_SCREEN_DELTA, 0x1F000022).
+ * Request:  {u32 flags (bit 0 = force full sync, bit 1 = fast USB burst), u32 max_tiles (0 = max)}
+ * Response: {u16 tile_count, u16 remaining_tiles, u32 frame_seq, tiles...}
+ * Each tile: {u16 tile_id (0..509, 30x17 grid of 16x16), u16 enc_len (bit 15 = solid 2-byte rgb565), data}
+ */
+#define MIRROR_TW    16u
+#define MIRROR_TH    16u
+#define MIRROR_COLS  (DISPLAY_W / MIRROR_TW)
+#define MIRROR_ROWS  (DISPLAY_H / MIRROR_TH)
+#define MIRROR_TILES (MIRROR_COLS * MIRROR_ROWS)
+
+static uint64_t mirror_hash[MIRROR_TILES];
+static uint8_t  mirror_dirty[MIRROR_TILES];
+static uint16_t mirror_cursor;
+static uint8_t  mirror_valid;
+static uint32_t mirror_seq;
+
+static inline uint16_t rgb888_to_565(uint32_t p)
+{
+    return (uint16_t)(((p >> 8) & 0xf800u) | ((p >> 5) & 0x07e0u) | ((p >> 3) & 0x001fu));
+}
+
+static unsigned encode_tile_rle(const uint16_t *pix, uint8_t *dst, int *solid)
+{
+    uint16_t c0 = pix[0];
+    int all_same = 1;
+    for (unsigned i = 1; i < 256u; i++) {
+        if (pix[i] != c0) {
+            all_same = 0;
+            break;
+        }
+    }
+    if (all_same) {
+        *solid = 1;
+        dst[0] = (uint8_t)c0;
+        dst[1] = (uint8_t)(c0 >> 8);
+        return 2u;
+    }
+    *solid = 0;
+    unsigned o = 0, i = 0;
+    while (i < 256u) {
+        unsigned run = 1;
+        while (i + run < 256u && run < 128u && pix[i + run] == pix[i])
+            run++;
+        if (run >= 2u) {
+            dst[o++] = (uint8_t)(0x80u | (run - 1u));
+            dst[o++] = (uint8_t)pix[i];
+            dst[o++] = (uint8_t)(pix[i] >> 8);
+            i += run;
+        } else {
+            unsigned start = i;
+            unsigned lit = 0;
+            while (i < 256u && lit < 128u) {
+                if (i + 2u < 256u && pix[i] == pix[i + 1u] && pix[i] == pix[i + 2u])
+                    break;
+                i++;
+                lit++;
+            }
+            if (lit == 0) {
+                lit = 1;
+                i = start + 1u;
+            }
+            dst[o++] = (uint8_t)(lit - 1u);
+            for (unsigned k = 0; k < lit; k++) {
+                uint16_t v = pix[start + k];
+                dst[o++] = (uint8_t)v;
+                dst[o++] = (uint8_t)(v >> 8);
+            }
+        }
+    }
+    return o;
+}
+
+static void screen_delta(const struct msg *m)
+{
+    uint32_t flags = msg_word(m, 2);
+    uint32_t max_tiles = msg_word(m, 3);
+    if (max_tiles == 0 || max_tiles > MIRROR_TILES)
+        max_tiles = MIRROR_TILES;
+    if (flags & 2u)
+        link_set_fast(2500u);
+
+    if ((flags & 1u) || !mirror_valid) {
+        memset(mirror_dirty, 1, sizeof mirror_dirty);
+        mirror_cursor = 0;
+        mirror_valid = 1;
+    }
+
+    const uint32_t *fb = ui_screen();
+    unsigned pos = 8u;
+    uint16_t sent = 0;
+    uint16_t rem = 0;
+    uint16_t tile[256];
+
+    for (unsigned tid = mirror_cursor; tid < MIRROR_TILES; tid++) {
+        unsigned tx = (tid % MIRROR_COLS) * MIRROR_TW;
+        unsigned ty = (tid / MIRROR_COLS) * MIRROR_TH;
+
+        uint64_t h = 0xcbf29ce484222325ull;
+        for (unsigned row = 0; row < MIRROR_TH; row++) {
+            const uint32_t *src = fb + (ty + row) * DISPLAY_W + tx;
+            uint16_t *dst = tile + row * MIRROR_TW;
+            for (unsigned col = 0; col < MIRROR_TW; col++) {
+                uint16_t c = rgb888_to_565(src[col]);
+                dst[col] = c;
+                h = (h ^ c) * 0x100000001b3ull;
+            }
+        }
+
+        if (!mirror_dirty[tid] && h == mirror_hash[tid])
+            continue;
+
+        if (pos + 4u + 520u > WV_CHUNK || sent >= max_tiles) {
+            mirror_dirty[tid] = 1;
+            mirror_cursor = (uint16_t)tid;
+            rem = (uint16_t)(MIRROR_TILES - tid);
+            break;
+        }
+
+        mirror_hash[tid] = h;
+        mirror_dirty[tid] = 0;
+
+        int solid = 0;
+        unsigned enc = encode_tile_rle(tile, out + pos + 4u, &solid);
+        w16(pos, tid);
+        w16(pos + 2u, solid ? (0x8000u | enc) : enc);
+        pos += 4u + enc;
+        sent++;
+    }
+
+    if (rem == 0)
+        mirror_cursor = 0;
+
+    mirror_seq++;
+    w16(0, sent);
+    w16(2, rem);
+    w32(4, mirror_seq);
+    reply(m->cmd, out, pos);
+}
+
 void msg_waveod(const struct msg *m){
     switch (m->cmd) {
     case CMD_WV_FLASH: flash_read(m); break;
@@ -686,16 +826,17 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_DRUM_PLAY: drum_play(m); break;
     case CMD_WV_CONTROLS: controls(m); break;
     case CMD_WV_SCREEN: screen(m); break;
-    case CMD_WV_SETTINGS:
-    case CMD_WV_SETTINGS_PUT: msg_waveod_settings(m); break;
-    case CMD_WV_BENCH_ELF:
-    case CMD_WV_BENCH:
-    case CMD_WV_PROFILE: msg_waveod_bench(m); break;
+    case CMD_WV_SCREEN_DELTA: screen_delta(m); break;
     case CMD_WV_FAVORITES:
     case CMD_WV_FAV_GET:
     case CMD_WV_FAV_PUT:
     case CMD_WV_FAV_OF:
     case CMD_WV_FAV_APPLY: msg_waveod_fav(m); break;
+    case CMD_WV_SETTINGS:
+    case CMD_WV_SETTINGS_PUT: msg_waveod_settings(m); break;
+    case CMD_WV_BENCH_ELF:
+    case CMD_WV_BENCH:
+    case CMD_WV_PROFILE: msg_waveod_bench(m); break;
     default: msg_waveod_rig(m); break;
     }
 }

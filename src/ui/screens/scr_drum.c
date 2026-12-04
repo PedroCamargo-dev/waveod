@@ -43,8 +43,8 @@
 #define BUTTON    60
 #define DOT       18
 #define DRAG_PX   10
-#define C_SEL_BG  0x161514
-#define C_FRAME   0x2A2926
+#define C_SEL_BG  C_RAISED
+#define C_FRAME   C_BORDER_OFF
 
 enum list { L_GENRE, L_PATTERN };
 #define G_USER  DRUM_GENRES                 /* MEUS RITMOS, after the bank's styles */

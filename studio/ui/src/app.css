@@ -7,22 +7,26 @@
 @font-face { font-family: 'IBM Plex Sans'; src: url('./assets/fonts/IBMPlexSans-Medium.ttf'); font-weight: 500; }
 @font-face { font-family: 'IBM Plex Mono'; src: url('./assets/fonts/IBMPlexMono-Medium.ttf'); font-weight: 500; }
 
+/* Default theme: CLÁSSICO (original WaveOD Studio MOD) */
 :root {
-  --bg: #0a0a09;
-  --surface: #121210;
-  --raised: #1a1917;
-  --line: #1f1e1c;
-  --track: #22211f;
-  --wire: #3a3936;
-  --border-off: #2e2d2a;
-  --dim: #4a4844;
-  --off: #5e5c57;
-  --label: #8a8780;
-  --text: #edebe6;
-  --accent: #f2af48;
-  --accent-ink: #1b1305;
-  --ok: #75df8f;
-  --error: #fb5855;
+  --bg: #0d0f12;
+  --surface: #14181f;
+  --raised: #1b212b;
+  --elevated: #232b38;
+  --line: #242b36;
+  --track: #262e3b;
+  --wire: #3e4a5c;
+  --border-off: #2e3746;
+  --dim: #525e70;
+  --off: #697589;
+  --label: #94a0b4;
+  --text: #f0f3f7;
+  --accent: #38bdf8;
+  --accent-ink: #07131c;
+  --amber: #f5b041;
+  --amber-ink: #1b1305;
+  --ok: #34d399;
+  --error: #f87171;
 
   --f-display: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
   --f-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
@@ -30,10 +34,302 @@
 
   --r-sm: 6px;
   --r-md: 10px;
-  --r-block: 20px;
-  --float-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --r-block: 14px;
+
+  --panel-metal: linear-gradient(180deg, #1a202a 0%, #12161e 100%);
+  --chassis-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.05) 0%, transparent 62%),
+    linear-gradient(180deg, #11141a 0%, #0a0c10 100%);
+  --rail-bg: linear-gradient(90deg, #0d1015 0%, #131720 100%);
+  --brand-bg: linear-gradient(180deg, #1d2431 0%, #131822 100%);
+  --brand-border: #2d3748;
+  --bar-bg: linear-gradient(180deg, #1b2029 0%, #13171e 100%);
+  --stage-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.06) 0%, transparent 65%),
+    repeating-linear-gradient(180deg, #11151d 0px, #151a24 14px, #0c0f15 15px, #090b10 26px);
+  --stage-shadow: inset 0 -10px 24px rgba(0, 0, 0, 0.55);
+  --stage-wire: #475569;
+  --label-pill-bg: rgba(9, 12, 17, 0.84);
+  --label-pill-border: rgba(255, 255, 255, 0.12);
+  --hud-bg: rgba(14, 18, 25, 0.9);
+  --ctx-bg: rgba(15, 20, 29, 0.97);
+  --clip-bg: rgba(14, 22, 33, 0.94);
+  --browser-bg: linear-gradient(180deg, #151a23 0%, #0e1219 100%);
+  --browser-bar-bg: linear-gradient(180deg, #1b222e 0%, #131821 100%);
+  --browser-list-bg: linear-gradient(180deg, #11161f 0%, #0b0e14 100%);
+  --browser-card-bg: linear-gradient(180deg, #161c26 0%, #10141c 100%);
+  --browser-card-hover: linear-gradient(180deg, #1d2533 0%, #151b26 100%);
+  --browser-chip-bg: #161c26;
+  --browser-chip-hover: #1e2634;
+  --browser-input-bg: #090c11;
+  --card-border: #283244;
+  --tool-border: #252d3b;
+  --hw-well: #0a0c10;
+  --float-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.45);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
+  color-scheme: dark;
+}
+
+/* 1. BLUE-DARK (Firmware THEME_BLUE_DARK — Obsidian Blue-Slate) */
+:root[data-theme="blue-dark"] {
+  --bg: #0a0f18;
+  --surface: #111a28;
+  --raised: #182538;
+  --elevated: #20314a;
+  --line: #23354f;
+  --track: #263954;
+  --wire: #44628c;
+  --border-off: #2c4363;
+  --dim: #547094;
+  --off: #6d89ad;
+  --label: #9bb4d4;
+  --text: #eef5ff;
+  --accent: #38bdf8;
+  --accent-ink: #041524;
+  --amber: #f5b041;
+  --amber-ink: #1b1305;
+  --ok: #34d399;
+  --error: #f87171;
+
+  --panel-metal: linear-gradient(180deg, #162336 0%, #0e1624 100%);
+  --chassis-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.11) 0%, transparent 64%),
+    linear-gradient(180deg, #0d1522 0%, #070b12 100%);
+  --rail-bg: linear-gradient(90deg, #090e17 0%, #101929 100%);
+  --brand-bg: linear-gradient(180deg, #1a2a42 0%, #101b2c 100%);
+  --brand-border: #2c4669;
+  --bar-bg: linear-gradient(180deg, #162235 0%, #0f1826 100%);
+  --stage-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 65%),
+    repeating-linear-gradient(180deg, #0e1624 0px, #121d2f 14px, #0a101b 15px, #070c14 26px);
+  --stage-wire: #476896;
+  --label-pill-bg: rgba(7, 13, 24, 0.88);
+  --hud-bg: rgba(12, 20, 34, 0.92);
+  --ctx-bg: rgba(13, 22, 36, 0.97);
+  --clip-bg: rgba(12, 22, 38, 0.95);
+  --browser-bg: linear-gradient(180deg, #111b2b 0%, #0b121e 100%);
+  --browser-bar-bg: linear-gradient(180deg, #17253b 0%, #101a2a 100%);
+  --browser-list-bg: linear-gradient(180deg, #0d1624 0%, #080e18 100%);
+  --browser-card-bg: linear-gradient(180deg, #142033 0%, #0e1726 100%);
+  --browser-card-hover: linear-gradient(180deg, #1c2c45 0%, #142033 100%);
+  --browser-chip-bg: #142033;
+  --browser-chip-hover: #1d2e47;
+  --browser-input-bg: #070d17;
+  --card-border: #263c59;
+  --tool-border: #22354f;
+  --hw-well: #070c14;
+  color-scheme: dark;
+}
+
+/* 2. VIVO (Firmware THEME_VIVO — Matribox Jet Black + Vivid Cyan/Orange) */
+:root[data-theme="vivo"] {
+  --bg: #000000;
+  --surface: #14161a;
+  --raised: #1f2229;
+  --elevated: #2a2e38;
+  --line: #2a2e36;
+  --track: #262a32;
+  --wire: #4a5260;
+  --border-off: #363c46;
+  --dim: #58606e;
+  --off: #7a8290;
+  --label: #a8b0bc;
+  --text: #ffffff;
+  --accent: #00aeef;
+  --accent-ink: #00141c;
+  --amber: #ff8c00;
+  --amber-ink: #1c0e00;
+  --ok: #22c55e;
+  --error: #ef4444;
+
+  --panel-metal: linear-gradient(180deg, #1a1c22 0%, #101216 100%);
+  --chassis-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 174, 239, 0.08) 0%, transparent 60%),
+    linear-gradient(180deg, #08090c 0%, #000000 100%);
+  --rail-bg: linear-gradient(90deg, #000000 0%, #0d0f12 100%);
+  --brand-bg: linear-gradient(180deg, #21242b 0%, #14161a 100%);
+  --brand-border: #363c46;
+  --bar-bg: linear-gradient(180deg, #181a20 0%, #0d0f13 100%);
+  --stage-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 174, 239, 0.09) 0%, transparent 62%),
+    repeating-linear-gradient(180deg, #08090b 0px, #0e1014 14px, #040507 15px, #000000 26px);
+  --stage-wire: #525b6a;
+  --label-pill-bg: rgba(0, 0, 0, 0.9);
+  --hud-bg: rgba(12, 14, 18, 0.94);
+  --ctx-bg: rgba(16, 18, 22, 0.98);
+  --clip-bg: rgba(12, 14, 18, 0.96);
+  --browser-bg: linear-gradient(180deg, #121418 0%, #07080a 100%);
+  --browser-bar-bg: linear-gradient(180deg, #1c1f26 0%, #121419 100%);
+  --browser-list-bg: linear-gradient(180deg, #0b0d10 0%, #030406 100%);
+  --browser-card-bg: linear-gradient(180deg, #17191f 0%, #0e1014 100%);
+  --browser-card-hover: linear-gradient(180deg, #22262f 0%, #171a20 100%);
+  --browser-chip-bg: #17191f;
+  --browser-chip-hover: #242832;
+  --browser-input-bg: #050608;
+  --card-border: #2e333d;
+  --tool-border: #262a33;
+  --hw-well: #000000;
+  color-scheme: dark;
+}
+
+/* 3. CONTRASTE (Firmware THEME_CONTRAST — High-Contrast Stage Black + Yellow/Cyan) */
+:root[data-theme="contrast"] {
+  --bg: #000000;
+  --surface: #0a0c10;
+  --raised: #141820;
+  --elevated: #1e2430;
+  --line: #485468;
+  --track: #3a4556;
+  --wire: #8ca0bc;
+  --border-off: #64748b;
+  --dim: #8899b0;
+  --off: #b4c2d4;
+  --label: #dce6f2;
+  --text: #ffffff;
+  --accent: #ffd600;
+  --accent-ink: #000000;
+  --amber: #00f0ff;
+  --amber-ink: #001418;
+  --ok: #00ff7f;
+  --error: #ff2e43;
+
+  --panel-metal: linear-gradient(180deg, #10141c 0%, #05070a 100%);
+  --chassis-bg: #000000;
+  --rail-bg: #000000;
+  --brand-bg: #0e1218;
+  --brand-border: #64748b;
+  --bar-bg: #0a0c10;
+  --stage-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 214, 0, 0.06) 0%, transparent 60%),
+    #000000;
+  --stage-shadow: none;
+  --stage-wire: #8ca0bc;
+  --label-pill-bg: #000000;
+  --label-pill-border: #64748b;
+  --hud-bg: #0a0c10;
+  --ctx-bg: #0a0c10;
+  --clip-bg: #0a0c10;
+  --browser-bg: #05070a;
+  --browser-bar-bg: #0e1218;
+  --browser-list-bg: #000000;
+  --browser-card-bg: #0d1118;
+  --browser-card-hover: #18202c;
+  --browser-chip-bg: #0e1218;
+  --browser-chip-hover: #1c2432;
+  --browser-input-bg: #000000;
+  --card-border: #485468;
+  --tool-border: #485468;
+  --hw-well: #000000;
+  color-scheme: dark;
+}
+
+/* 4. SNOW (Firmware THEME_SNOW — Crisp Light Ice/White + Saturated Color Contrast) */
+:root[data-theme="snow"] {
+  --bg: #edf1f7;
+  --surface: #ffffff;
+  --raised: #dfe7f2;
+  --elevated: #cbd5e1;
+  --line: #cbd5e1;
+  --track: #cbd5e1;
+  --wire: #64748b;
+  --border-off: #94a3b8;
+  --dim: #64748b;
+  --off: #475569;
+  --label: #334155;
+  --text: #0f172a;
+  --accent: #0284c7;
+  --accent-ink: #ffffff;
+  --amber: #d97706;
+  --amber-ink: #ffffff;
+  --ok: #059669;
+  --error: #dc2626;
+
+  --panel-metal: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  --chassis-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(2, 132, 199, 0.08) 0%, transparent 62%),
+    linear-gradient(180deg, #f8fafc 0%, #e8eef6 100%);
+  --rail-bg: linear-gradient(90deg, #e2e8f0 0%, #eef2f7 100%);
+  --brand-bg: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  --brand-border: #94a3b8;
+  --bar-bg: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  --stage-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(2, 132, 199, 0.09) 0%, transparent 64%),
+    repeating-linear-gradient(180deg, #f1f5f9 0px, #e9eff7 14px, #e2e8f0 15px, #eaeff6 26px);
+  --stage-shadow: inset 0 -10px 20px rgba(15, 23, 42, 0.07);
+  --stage-wire: #64748b;
+  --label-pill-bg: rgba(255, 255, 255, 0.94);
+  --label-pill-border: #cbd5e1;
+  --hud-bg: rgba(255, 255, 255, 0.94);
+  --ctx-bg: rgba(255, 255, 255, 0.98);
+  --clip-bg: rgba(255, 255, 255, 0.96);
+  --browser-bg: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  --browser-bar-bg: linear-gradient(180deg, #f8fafc 0%, #e8eef6 100%);
+  --browser-list-bg: linear-gradient(180deg, #f8fafc 0%, #edf2f7 100%);
+  --browser-card-bg: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  --browser-card-hover: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  --browser-chip-bg: #ffffff;
+  --browser-chip-hover: #e2e8f0;
+  --browser-input-bg: #ffffff;
+  --card-border: #cbd5e1;
+  --tool-border: #cbd5e1;
+  --hw-well: #e2e8f0;
+  --float-shadow: 0 12px 30px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+  color-scheme: light;
+}
+
+/* 5. COLORFULL (Firmware THEME_COLORFULL — Deep Cyber Violet + Neon Magenta/Cyan/Lime) */
+:root[data-theme="colorfull"] {
+  --bg: #080412;
+  --surface: #130b26;
+  --raised: #201340;
+  --elevated: #2e1c59;
+  --line: #422878;
+  --track: #311e59;
+  --wire: #8b5cf6;
+  --border-off: #5b3aa3;
+  --dim: #846cb3;
+  --off: #b39ddb;
+  --label: #e0c3fc;
+  --text: #ffffff;
+  --accent: #ff2ef5;
+  --accent-ink: #1a0024;
+  --amber: #00f5ff;
+  --amber-ink: #001c24;
+  --ok: #39ff14;
+  --error: #ff2a6d;
+
+  --panel-metal: linear-gradient(180deg, #1b0f36 0%, #100822 100%);
+  --chassis-bg:
+    radial-gradient(ellipse at 25% 0%, rgba(255, 46, 245, 0.14) 0%, transparent 52%),
+    radial-gradient(ellipse at 80% 100%, rgba(0, 245, 255, 0.1) 0%, transparent 52%),
+    linear-gradient(180deg, #0d061c 0%, #06030e 100%);
+  --rail-bg: linear-gradient(90deg, #090416 0%, #150b2b 100%);
+  --brand-bg: linear-gradient(180deg, #28164f 0%, #160c2e 100%);
+  --brand-border: #6d3fd4;
+  --bar-bg: linear-gradient(180deg, #1c0f38 0%, #110824 100%);
+  --stage-bg:
+    radial-gradient(ellipse at 30% 0%, rgba(255, 46, 245, 0.15) 0%, transparent 55%),
+    radial-gradient(ellipse at 75% 100%, rgba(0, 245, 255, 0.11) 0%, transparent 55%),
+    repeating-linear-gradient(180deg, #0d061d 0px, #130929 14px, #090414 15px, #06020d 26px);
+  --stage-wire: #8b5cf6;
+  --label-pill-bg: rgba(14, 7, 30, 0.92);
+  --label-pill-border: rgba(255, 46, 245, 0.35);
+  --hud-bg: rgba(19, 11, 38, 0.94);
+  --ctx-bg: rgba(19, 11, 38, 0.98);
+  --clip-bg: rgba(20, 10, 42, 0.96);
+  --browser-bg: linear-gradient(180deg, #150b2b 0%, #0b0518 100%);
+  --browser-bar-bg: linear-gradient(180deg, #211242 0%, #140a29 100%);
+  --browser-list-bg: linear-gradient(180deg, #100822 0%, #080412 100%);
+  --browser-card-bg: linear-gradient(180deg, #1b0f36 0%, #110824 100%);
+  --browser-card-hover: linear-gradient(180deg, #2a1852 0%, #1b0f36 100%);
+  --browser-chip-bg: #1b0f36;
+  --browser-chip-hover: #2c1957;
+  --browser-input-bg: #080412;
+  --card-border: #4e2f8f;
+  --tool-border: #422878;
+  --hw-well: #080412;
+  --float-shadow: 0 14px 36px rgba(6, 2, 16, 0.72), 0 0 18px rgba(255, 46, 245, 0.16);
   color-scheme: dark;
 }
 
@@ -75,6 +371,32 @@ input {
 ::-webkit-scrollbar-thumb { background: var(--track); border: 3px solid var(--surface); border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--dim); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Unified Ultra-Tactile Hardware Dashboard polish for all secondary screens */
+.screen {
+  background: var(--chassis-bg);
+}
+.screen > .tools {
+  background: var(--panel-metal) !important;
+  border-bottom: 1px solid var(--tool-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.screen .card {
+  background: var(--panel-metal) !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Snow light-mode shadow & logo legibility refinements */
+:root[data-theme="snow"] .screen > .tools {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+:root[data-theme="snow"] .screen .card {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+:root[data-theme="snow"] .brand img {
+  filter: invert(1) contrast(1.15);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

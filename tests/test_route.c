@@ -1,4 +1,5 @@
 /* The routing grid (model/route.c) and where it is stored in the preset record. */
+#include "engine/chain.h"
 #include "fw/presets.h"
 #include "model/route.h"
 #include "test.h"
@@ -59,12 +60,18 @@ void test_route(void)
     route_merge_range(&p, &lo, &hi);
     CHECK(lo == 3 && hi == ROUTE_COLS, "the merge stays after the split (%d..%d)", lo, hi);
 
-    /* dual: the lanes run to the end */
+    /* dual: the lanes run to the end, defaulting to Pan A = L (0), Pan B = R (100), normal (mix = 0) */
     CHECK(route_set(&p, ROUTE_DUAL, 2, 4), "to dual");
     static const int8_t dual[] = { 0, 1, 2, 4, 5, 3 };
     route_counts(&p, lanes);
-    CHECK(order_is(&p, dual, 6) && lanes[0] == 1 && lanes[1] == 4 && lanes[2] == 1 && lanes[3] == 0,
+    CHECK(order_is(&p, dual, 6) && lanes[0] == 1 && lanes[1] == 4 && lanes[2] == 1 && lanes[3] == 0 &&
+              p.route.joint[JOINT_PAN_A] == 0 && p.route.joint[JOINT_PAN_B] == 100 && p.route.joint[JOINT_MIX] == 0,
           "dual: row 1 after the split to the left output, row 2 to the right");
+
+    /* leaving dual into parallel restores 50/50 mix */
+    CHECK(route_set(&p, ROUTE_PARALLEL, 2, 4) && p.route.joint[JOINT_MIX] == 50,
+          "dual to parallel restores 50/50 mix");
+    CHECK(route_set(&p, ROUTE_DUAL, 2, 4), "back to dual");
 
     /* series: row 1 then row 2 */
     CHECK(route_set(&p, ROUTE_SERIAL, 0, 0), "to series");
@@ -119,12 +126,51 @@ void test_route(void)
     route_fit(&p);
     CHECK(p.route.mode == ROUTE_SERIAL && p.route.joint[JOINT_LEVEL_A] == 100 && p.route.cell[p.order[5]] == 5,
           "zeroed routing: series with the default joints");
-}
 
+    /* extended Ampero-style 12-column parallel routing: 4 PRE + 4 Lane A + 2 Lane B + 2 POST = 12 blocks */
+    static const int8_t ext_cells[12] = { 0, 1, 2, 3, 4, 5, 6, 7, ROUTE_COLS + 0, ROUTE_COLS + 1, 8, 9 };
+    grid(&p, ext_cells, 12, ROUTE_PARALLEL, 4, 8);
+    route_counts(&p, lanes);
+    CHECK(lanes[0] == 4 && lanes[1] == 4 && lanes[2] == 2 && lanes[3] == 2,
+          "extended parallel lanes %d %d %d %d", lanes[0], lanes[1], lanes[2], lanes[3]);
+    preset_encode(&p, 7, rec);
+    CHECK(preset_decode(rec, &q) == 0 && q.route.stored && q.route.mode == ROUTE_PARALLEL &&
+              q.route.split == 4 && q.route.merge == 8 && memcmp(q.route.cell, p.route.cell, 12) == 0,
+          "extended 12-col routing round-trips through W2 flash record");
+    /* switching extended parallel back to series keeps all 12 blocks in signal order */
+    CHECK(route_set(&q, ROUTE_SERIAL, 0, 0), "extended parallel to series");
+    CHECK(q.count == 12 && q.route.cell[q.order[0]] == 0 && q.route.cell[q.order[11]] == 11,
+          "all 12 blocks preserved in series");
+
+    /* legacy v1 ("WR") 6-col parallel record migrates row 2 cleanly onto ROUTE_COLS + col */
+    grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);
+    preset_encode(&p, 8, rec);
+    CHECK(rec[0x3d4 + 0x18 + 12] == 'W' && rec[0x3d4 + 0x18 + 13] == 'R',
+          "6-col preset still writes backward-compatible WR magic");
+    CHECK(preset_decode(rec, &q) == 0 && q.route.cell[3] == ROUTE_COLS + 2,
+          "WR legacy row 2 migrates to ROUTE_COLS + 2");
+
+    /* Dual L/R 2-input encoding + L/R swap round-trip across all 18 combinations */
+    for (int ia = 0; ia < ROUTE_IN_COUNT; ia++) {
+        for (int ib = 0; ib < ROUTE_IN_COUNT; ib++) {
+            for (int sw = 0; sw < 2; sw++) {
+                uint8_t j[JOINT_PARAMS] = { 50, 100, 100, 0, 0, 100 };
+                j[JOINT_MIX] = route_dual_encode(ia, ib, sw);
+                int da = -1, db = -1, dsw = -1;
+                route_dual_decode(j, &da, &db, &dsw);
+                CHECK(da == ia && db == ib && dsw == sw, "dual input/swap round-trip");
+            }
+        }
+    }
+    /* Leaving Dual (with custom inputs) to Parallel restores clean 50/50 merge mix */
+    p.route.mode = ROUTE_DUAL;
+    p.route.joint[JOINT_MIX] = route_dual_encode(ROUTE_IN_MAIN, ROUTE_IN_RETURN, 0);
+    CHECK(route_set(&p, ROUTE_PARALLEL, 0, 4), "dual 2-in to parallel");
+    CHECK(p.route.joint[JOINT_MIX] == 50, "dual 2-in to parallel restores 50 mix");
+}
 
 /* ---------------------------------------------------------------- inserting between blocks */
 
-/* the blocks of a lane in order, `skip` left out */
 static int lane_blocks(const struct preset *p, int lane, int skip, int8_t *out)
 {
     int8_t cells[ROUTE_CELLS];
@@ -137,8 +183,6 @@ static int lane_blocks(const struct preset *p, int lane, int skip, int8_t *out)
     return k;
 }
 
-/* route_insert on p (applied when it says OK) and what must hold after it: one block a cell, every other block in
-   its lane and order, the order the path's, the moved one in `lane` after `before` blocks of it, route_fit at rest */
 static int insert_ok(struct preset *p, int slot, int lane, int at, int want, int before)
 {
     static struct preset q;
@@ -205,8 +249,8 @@ void test_route_insert(void)
     CHECK(insert_ok(&p, 2, ROUTE_PRE, 1, ROUTE_INSERT_OK, 1) && p.route.cell[2] == 1 && p.route.cell[1] == 2,
           "series with gaps: the empty cell at the gap taken, the rest stays");
 
-    /* parallel, split 2, merge 4: PRE 0-1, A 2-3, POST 4-5, B the second row */
-    const int8_t par[] = { 0, 1, 2, 3, 6, 7, 4 };
+    /* parallel, split 2, merge 4: PRE 0-1, A 2-3, POST 4..ROUTE_COLS-1, B row 2 (ROUTE_COLS..) */
+    const int8_t par[] = { 0, 1, 2, 3, ROUTE_COLS + 0, ROUTE_COLS + 1, 4 };
     grid(&p, par, 7, ROUTE_PARALLEL, 2, 4);
     CHECK(insert_ok(&p, 5, ROUTE_A, 1, ROUTE_INSERT_FULL, 0) && insert_ok(&p, 5, ROUTE_PRE, 2, ROUTE_INSERT_FULL, 0),
           "parallel: a full lane takes nothing from another one (the split stays)");
@@ -216,30 +260,25 @@ void test_route_insert(void)
           "parallel: PRE's first block to the end of PRE (the left side of the split)");
     CHECK(insert_ok(&p, 5, ROUTE_B, 1, ROUTE_INSERT_NONE, 0) && insert_ok(&p, 5, ROUTE_B, 2, ROUTE_INSERT_NONE, 0),
           "parallel: lane B, the gaps either side of its block change nothing");
-    const int8_t ab[] = { 2, 6, 7, 8 };
-    grid(&p, ab, 4, ROUTE_PARALLEL, 0, 6);
+    const int8_t ab[] = { 2, ROUTE_COLS + 0, ROUTE_COLS + 1, ROUTE_COLS + 2 };
+    grid(&p, ab, 4, ROUTE_PARALLEL, 0, ROUTE_COLS);
     CHECK(insert_ok(&p, 3, ROUTE_PRE, 0, ROUTE_INSERT_NONE, 0) && insert_ok(&p, 3, ROUTE_POST, 0, ROUTE_INSERT_NONE, 0),
-          "parallel with split 0 and merge 6: no PRE, no POST");
+          "parallel with split 0 and merge ROUTE_COLS: no PRE, no POST");
     CHECK(insert_ok(&p, 3, ROUTE_A, 0, ROUTE_INSERT_OK, 0) && p.route.cell[3] == 0 && p.route.cell[0] == 2,
           "parallel: from lane B to the start of lane A (the right side of the split)");
 
-    /* dual L/R, split 1: PRE 0, A (left) 1-5, B (right) the second row */
-    const int8_t dual[] = { 0, 1, 2, 3, 4, 5, 6 };
+    /* dual L/R, split 1: PRE 0, A (left) 1..ROUTE_COLS-1, B (right) row 2 (ROUTE_COLS..) */
+    const int8_t dual[] = { 0, 1, 2, 3, 4, 5, ROUTE_COLS + 0 };
     grid(&p, dual, 7, ROUTE_DUAL, 1, 3);
-    CHECK(insert_ok(&p, 6, ROUTE_A, 2, ROUTE_INSERT_FULL, 0), "dual: lane A full");
-    CHECK(insert_ok(&p, 5, ROUTE_B, 1, ROUTE_INSERT_OK, 1) && p.route.cell[5] == 7,
+    CHECK(insert_ok(&p, 5, ROUTE_B, 1, ROUTE_INSERT_OK, 1) && p.route.cell[5] == ROUTE_COLS + 1,
           "dual: from the left output to the right one, after its block");
     CHECK(insert_ok(&p, 1, ROUTE_A, 4, ROUTE_INSERT_OK, 3) && p.route.cell[1] == 5 && p.route.cell[2] == 2,
           "dual: along lane A to the right, into the empty cell there");
     CHECK(insert_ok(&p, 6, ROUTE_A, 1, ROUTE_INSERT_OK, 0) && p.route.cell[6] == 1 && p.route.cell[2] == 2,
           "dual: from lane B to the start of lane A, into its empty first cell");
-    CHECK(insert_ok(&p, 0, ROUTE_A, 2, ROUTE_INSERT_FULL, 0) && insert_ok(&p, 3, ROUTE_A, 1, ROUTE_INSERT_OK, 1) &&
-          p.route.cell[3] == 2 && p.route.cell[2] == 3 && p.route.cell[4] == 4,
-          "dual: lane A full from PRE; inside it a block goes left, the ones after the gap move on");
 }
 
-/* --route-apply IN OUT (tools/check_route_insert.py): IN holds cases {u8 mode, split, merge, slot, lane, at,
-   i8 cell[12]} (-1 = no block in that slot); OUT gets {i8 result, i8 cell[12]} for each */
+/* --route-apply IN OUT (tools/check_route_insert.py) */
 int route_apply(const char *in_path, const char *out_path)
 {
     FILE *in = fopen(in_path, "rb"), *out = fopen(out_path, "wb");

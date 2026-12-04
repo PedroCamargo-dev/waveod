@@ -1,26 +1,55 @@
 /*
- * Visual language of the UI, from the "Display Multiefeitos" design (claude.ai/design): solid colours only,
- * filled rectangles and 1-2 px lines, one type family (Barlow Semi Condensed) in a few sizes, tabular
- * numbers. The design is drawn for 800 x 480; this panel is 480 x 272, so sizes are scaled by about 0.6.
+ * Visual language of WaveOD MOD v1.0 with 5 selectable themes (GLOBAL › TELA › TEMA):
+ *   0 = BLUE-DARK (Deep graphite + cyan/amber)
+ *   1 = VIVO      (Pure black + charcoal + cyan-blue/orange)
+ *   2 = CONTRASTE (High contrast pitch black + vivid yellow/cyan)
+ *   3 = SNOW      (Crisp white/light surface + high-contrast dark ink & rich colours)
+ *   4 = COLORFULL (Ultra-vivid neon ultraviolet + magenta/cyan/lime)
  */
 #pragma once
 
 #include "lvgl.h"
 
-/* palette */
-#define C_BG          0x0A0A09
-#define C_LINE        0x1F1E1C
-#define C_TRACK       0x22211F
-#define C_WIRE        0x3A3936
-#define C_BORDER_OFF  0x2E2D2A
-#define C_DIM         0x4A4844
-#define C_OFF         0x5E5C57
-#define C_LABEL       0x8A8780
-#define C_TEXT        0xEDEBE6
-#define C_NEUTRAL_ON  0xD8D5CE
-#define C_ACCENT      0xF2AF48      /* amber */
-#define C_TUNED       0x75DF8F      /* green: in tune, meter below -15 dB */
-#define C_CLIP        0xFB5855      /* red: meter top segments */
+enum ui_theme {
+    THEME_BLUE_DARK = 0,
+    THEME_VIVO      = 1,
+    THEME_CONTRAST  = 2,
+    THEME_SNOW      = 3,
+    THEME_COLORFULL = 4,
+    THEME_COUNT     = 5,
+};
+
+struct theme_palette {
+    uint32_t bg, surface, raised, elevated;
+    uint32_t line, track, wire, border_off;
+    uint32_t dim, off, label, text, neutral_on;
+    uint32_t accent, amber, tuned, clip;
+};
+
+extern const struct theme_palette *theme_pal;
+
+void theme_set(int id);
+int theme_current(void);
+const char *theme_name(int id);
+
+/* Active palette colour tokens */
+#define C_BG          (theme_pal->bg)
+#define C_SURFACE     (theme_pal->surface)
+#define C_RAISED      (theme_pal->raised)
+#define C_ELEVATED    (theme_pal->elevated)
+#define C_LINE        (theme_pal->line)
+#define C_TRACK       (theme_pal->track)
+#define C_WIRE        (theme_pal->wire)
+#define C_BORDER_OFF  (theme_pal->border_off)
+#define C_DIM         (theme_pal->dim)
+#define C_OFF         (theme_pal->off)
+#define C_LABEL       (theme_pal->label)
+#define C_TEXT        (theme_pal->text)
+#define C_NEUTRAL_ON  (theme_pal->neutral_on)
+#define C_ACCENT      (theme_pal->accent)
+#define C_AMBER       (theme_pal->amber)
+#define C_TUNED       (theme_pal->tuned)
+#define C_CLIP        (theme_pal->clip)
 
 /* layout (480 x 272) */
 #define UI_W          480

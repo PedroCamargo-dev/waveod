@@ -127,7 +127,7 @@ export interface BackupInfo {
 export interface Progress {
   label: string; done: number; total: number; unit?: string;
   cancel?: boolean;      // the box offers Cancelar
-  task?: string;         // what Cancelar stops: 'dump' (cancel_task) or the firmware update (cancel_update)
+  task?: string;         // what Cancelar stops: 'dump' / 'level' (cancel_task) or the firmware update (cancel_update)
 }
 
 /** an effect module of waveod's library (protocol 5; webapp.module_view) */
@@ -342,6 +342,8 @@ export const EDIT = {
   NAME: 17,
   // protocol 16: a block inserted into a lane, the others moving along it (lib/route.ts)
   INSERT: 18,
+  // WaveOD MOD: switch or query pedal play mode (0 = PRESET, 1 = STOMP, 2 = CENAS; a < 0 queries)
+  PLAY_MODE: 19,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)
@@ -356,8 +358,10 @@ export interface CtlParam { index: number; knob: number; name: string; min: numb
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }
 /** a modulator (wvpreset.Preset.mods) */
 export interface ModSettings {
-  type: 'off' | 'lfo' | 'env' | 'seq'; shape: string; sync: number; rate: number; steps: number; phase: number;
+  type: 'off' | 'lfo' | 'env' | 'seq' | 'adsr'; shape: string; sync: number; rate: number; steps: number; phase: number;
   glide: number; sens: number; attack: number; release: number; step: number[];
+  // ADSR (wvpreset.mods): decay / hold ms, sustain 0..100, trig, curves [attack, decay, release] -100..100, retrig
+  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot'; curve?: number[]; retrig?: number;
 }
 export interface ControlsData {
   index: number;
@@ -394,7 +398,30 @@ export interface ReampState {
   pos: number;          // the sample playing (44.1 kHz)
   level: number;        // peak going into the chain, 0..1 (USB full scale)
   error: string;        // why it stopped ('' when it did not)
+  out?: ReampOut;       // what the chain gives back (level.Capture)
 }
+
+/** the chain's output read back over USB (recording 3 / 4, after the preset volume, before the global EQ / MASTER) */
+export interface ReampOut {
+  on: boolean;
+  short: number | null;       // LUFS over the last 3 s
+  momentary: number | null;   // LUFS over the last 400 ms
+  peak: number | null;        // dBFS, the highest sample since it opened
+  error: string;
+}
+
+/** a preset measured by the levelling (level.measure) */
+export interface LevelRow {
+  index: number;
+  label: string;
+  name: string;
+  volume: number;             // the stored preset volume, 0..100 (50 = unity)
+  lufs: number | null;        // integrated loudness (BS.1770), null when silent
+  peak: number | null;        // sample peak, dBFS
+}
+export interface LevelResult { rows: LevelRow[]; loop: number; window: number; cancelled: boolean }
+export interface LevelPlan { loop: number; window: number; total: number }   // seconds
+export interface LevelUndo { created: string; count: number }
 
 export interface ReampInfo extends ReampState {
   name: string;         // '' when nothing is loaded

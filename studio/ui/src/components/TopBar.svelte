@@ -26,6 +26,7 @@
   <div class="brand">
     <img src={mark} alt="" width="52" height="20" />
     <span class="word">waveod <b>Studio</b></span>
+    <span class="mod-badge">MOD 1.0</span>
   </div>
   <nav aria-label={t('top.screens')}>
     {#each TABS as tab (tab.id)}
@@ -50,27 +51,51 @@
   .top {
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 20px;
     height: 52px;
     flex: none;
-    padding: 0 20px;
+    padding: 0 18px;
     border-bottom: 1px solid var(--line);
     background: var(--bg);
   }
-  .brand { display: flex; align-items: center; gap: 10px; width: 262px; flex: none; }
-  @media (max-width: 1260px) { .brand { width: auto; } nav button { padding: 0 11px; } }
-  .word { font: 600 19px/1 var(--f-display); color: var(--text); letter-spacing: 0.01em; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 230px; flex: none; }
+  .word { font: 600 19px/1 var(--f-display); color: var(--text); letter-spacing: 0.01em; white-space: nowrap; }
   .word b { font-weight: 600; color: var(--label); }
-  nav { display: flex; gap: 4px; flex: 1; min-width: 0; }
+  .mod-badge {
+    font: 700 12px/1 var(--f-display);
+    letter-spacing: 0.08em;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    margin-left: -2px;
+    flex: none;
+  }
+  nav { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
   nav button {
     position: relative;
     height: 52px;
-    padding: 0 14px;
+    padding: 0 13px;
     font: 600 15px/1 var(--f-display);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--label);
     white-space: nowrap;
+    flex: none;
+  }
+  @media (max-width: 1380px) {
+    .top { gap: 12px; padding: 0 14px; height: 48px; }
+    .brand { min-width: auto; gap: 8px; }
+    nav button { padding: 0 10px; font-size: 14px; height: 48px; }
+  }
+  @media (max-width: 1180px) {
+    .top { gap: 8px; padding: 0 10px; }
+    .brand img { width: 42px; height: 16px; }
+    .word { font-size: 17px; }
+    .mod-badge { font-size: 11.5px; padding: 2px 5px; }
+    nav button { padding: 0 8px; font-size: 13px; }
   }
   nav button:disabled { color: var(--dim); cursor: default; }
   nav button.current { color: var(--text); }

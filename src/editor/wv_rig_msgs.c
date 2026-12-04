@@ -31,6 +31,7 @@
 #include "model/rig.h"
 #include "model/route.h"
 #include "platform/sdram.h"
+#include "ui/ui.h"
 #include <string.h>
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
@@ -62,6 +63,8 @@ enum edit_op {
     EDIT_INSERT,        /* slot a into lane b (enum route_lane) at position c (0..its cells), the lane's blocks moving
                            along it (model/route.h route_insert, the chain screen's drop into a gap); -1 = no room or
                            nothing to change */
+    /* WaveOD MOD: switch or query pedal play mode (0 = PRESET, 1 = STOMP, 2 = SCENES; a < 0 queries only) */
+    EDIT_PLAY_MODE,
 };
 
 /* the text after v ({u8 n, n bytes}) into out, at most max characters */
@@ -80,7 +83,7 @@ static void edit_text(const struct msg *m, char *out, unsigned max)
 #define P_SCENE  2
 #define P_LIST   4
 
-static uint8_t buf[16 + WV_CHUNK] SDRAM_BSS;
+static uint8_t buf[16 + WV_CHUNK];
 static unsigned at;
 
 static void b8(uint32_t v) { buf[at++] = (uint8_t)v; }
@@ -339,6 +342,11 @@ static void edit(const struct msg *m)
     case EDIT_SCENE_PARAM:
         res = a >= 0 && a < PRESET_SLOTS && rig_slot_used(r, a) && b >= 0 && b < rig_param_count(r, a)
                   ? rig_scene_param_toggle(r, a, b) : -21;
+        break;
+    case EDIT_PLAY_MODE:
+        if (a >= 0 && a <= 2)
+            ui_set_play_mode(a);
+        res = ui_play_mode();
         break;
     default: break;
     }

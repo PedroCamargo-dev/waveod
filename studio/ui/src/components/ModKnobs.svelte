@@ -3,8 +3,10 @@
     LFO        Sincronia (LIVRE or a division: a list), Velocidade, Fase inicial
     ENVELOPE   Sensibilidade, Ataque, Retorno
     SEQUÊNCIA  Sincronia, Velocidade, Passos, Deslize
-  Velocidade, Ataque and Retorno turn on a log scale (0,05..20 Hz, 1..2000 / 10..5000 ms: a linear one would spend
-  the knob on the slow end). While synced, Velocidade shows the rate the division gives at the preset's tempo, dimmed;
+    ADSR       Modo (a list), Ataque, its Curva, Decaimento, its Curva, Sustentação, Duração (ONE SHOT), Retorno, its
+               Curva, Redisparo (a list)
+  Velocidade, Ataque and Retorno turn on a log scale (0,05..20 Hz, 1..2000 / 10..5000 ms, an ADSR's times 0..10 s: a
+  linear one would spend the knob on the slow end). While synced, Velocidade shows the rate the division gives at the preset's tempo, dimmed;
   turning it frees the rate from there. Double click = the pedal's starting value (modDefault).
 -->
 <script lang="ts">
@@ -17,8 +19,12 @@
   let { m, bpm }: { m: ModSettings; bpm: number } = $props();
 
   const D = C.modDefault('lfo');
+  const A = C.modDefault('adsr');
   const LOG = 1000;                   // a log knob's positions
   const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  /** an ADSR time 0..10 s on a log knob (the position of ms + 1 in 1..10001, so 0 ms is its left end) */
+  const tpos = (v: number) => pos(v + 1, 1, C.ADSR_MS + 1);
+  const tval = (u: number) => clamp(val(u, 1, C.ADSR_MS + 1) - 1, 0, C.ADSR_MS);
 
   function param(name: string, value: number, min: number, max: number, step: number, def: number, text: string,
                  options: string[] = []): Param {
@@ -72,6 +78,34 @@
         { p: param(t('mod.knob_glide'), m.glide, 0, 100, 1, 0, `${m.glide}%`),
           set: (v) => (m.glide = Math.round(clamp(v, 0, 100))), reset: () => (m.glide = 0) },
       );
+    } else if (m.type === 'adsr') {
+      const a = C.adsrOf(m), trigs = C.MOD_TRIGS.map((x) => x.label);
+      const time = (name: string, key: 'attack' | 'decay' | 'hold' | 'release', v: number) => out.push({
+        p: param(name, tpos(v), 0, LOG, 1, tpos(A[key] ?? 0), ms(v)),
+        set: (u) => (m[key] = Math.round(tval(u))), reset: () => (m[key] = A[key] ?? 0),
+      });
+      const curve = (name: string, i: number) => out.push({
+        p: param(name, a.curve[i], -100, 100, 5, 0, a.curve[i] ? `${a.curve[i] > 0 ? '+' : ''}${a.curve[i]}` : t('mod.curve_straight')),
+        set: (v) => { const c = C.adsrOf(m).curve; c[i] = Math.round(clamp(v, -100, 100) / 5) * 5; m.curve = c; },
+        reset: () => { const c = C.adsrOf(m).curve; c[i] = 0; m.curve = c; },
+      });
+      out.push({
+        p: param(t('mod.knob_trig'), Math.max(0, C.MOD_TRIGS.findIndex((x) => x.id === a.trig)), 0, 2, 1, 0,
+                 C.MOD_TRIGS.find((x) => x.id === a.trig)?.label ?? '?', trigs),
+        set: (v) => (m.trig = C.MOD_TRIGS[Math.round(clamp(v, 0, 2))].id), reset: () => (m.trig = 'hold'),
+      });
+      time(t('mod.knob_attack'), 'attack', a.attack);
+      curve(t('mod.knob_curve_a'), 0);
+      time(t('mod.knob_decay'), 'decay', a.decay);
+      curve(t('mod.knob_curve_d'), 1);
+      out.push({ p: param(t('mod.knob_sustain'), a.sustain, 0, 100, 1, A.sustain ?? 60, `${a.sustain}%`),
+                 set: (v) => (m.sustain = Math.round(clamp(v, 0, 100))), reset: () => (m.sustain = A.sustain ?? 60) });
+      if (a.trig === 'shot') time(t('mod.knob_hold'), 'hold', a.hold);
+      time(t('mod.knob_release'), 'release', a.release);
+      curve(t('mod.knob_curve_r'), 2);
+      const retrigs = [t('mod.retrig_here'), t('mod.retrig_zero')];
+      out.push({ p: param(t('mod.knob_retrig'), a.retrig ? 1 : 0, 0, 1, 1, 0, retrigs[a.retrig ? 1 : 0], retrigs),
+                 set: (v) => (m.retrig = v >= 0.5 ? 1 : 0), reset: () => (m.retrig = 0) });
     }
     return out;
   });
