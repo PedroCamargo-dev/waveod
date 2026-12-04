@@ -1,0 +1,5 @@
+# 06-scenes: the scene menu before a scene is chosen
+wait:3000 press:MENU wait:300 tap:403,20 wait:500 shot:06_scene_menu
+# scene 2 chosen, the delay switched on and its first knob turned (KNOBS IN SCENE: AUTO): the chain, the scene
+# menu while editing, then COPY TO...
+wait:3000 press:MENU wait:300 tap:403,20 tap:150,100 wait:300 turn:MENU:8 press:EFX turn:K1:10 wait:2500 shot:06_chain tap:403,20 wait:500 shot:06_scene_menu_editing tap:90,180 wait:500 shot:06_copy

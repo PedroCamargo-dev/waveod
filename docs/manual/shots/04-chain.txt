@@ -1,0 +1,14 @@
+# 04-chain: the CHAIN screen of factory preset 01A, routing, tempo and volume, SELECT EFFECT, favorites, insert
+wait:3000 press:MENU wait:300 shot:04_chain
+# parallel, with the split selected (tap IN, PARALLEL, then the split's diamond)
+wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:340,182 wait:300 tap:104,72 wait:300 shot:04_parallel
+# dual L/R
+wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:432,182 wait:300 shot:04_dual
+# BPM / VOL in the top bar
+wait:3000 press:MENU wait:300 tap:318,20 wait:300 shot:04_tempo
+# the empty place at the end of row 2
+wait:3000 press:MENU wait:300 tap:410,132 wait:300 shot:04_select_effect
+# save the amp as a favorite, open SELECT EFFECT, scroll to FAVORITES, hold the favorite for its actions
+wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:300 tap:342,105 wait:300 press:SAVE wait:300 press:CTRL wait:3000 drag:70,70:70,230 wait:300 tap:70,66 wait:300 long:300,105 wait:300 shot:04_favorites
+# carry the drive into the gap between the two dynamics blocks
+wait:3000 press:MENU wait:300 down:274,72 wait:400 move:200,80 wait:100 move:104,72 wait:200 shot:04_insert up

@@ -1,5 +1,6 @@
 #include "ui/leds.h"
 #include "engine/looper.h"
+#include "engine/modulators.h"
 #include "platform/leds.h"
 #include "platform/time.h"
 #include "ui/alert.h"
@@ -171,6 +172,11 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     }
     if (l->action == CA_MIDI)                   /* a program change: nothing to show */
         return w;
+    if (l->action == CA_MOD) {                  /* an ADSR: lit while it plays */
+        int own = control_table(r, k, mode, 0)->colour[k];
+        w.colour = mods_active(l->arg) ? (uint8_t)(own ? own : LED_MAGENTA) : LED_OFF;
+        return w;
+    }
     return key_want(ui, l->arg, is_tap);
 }
 

@@ -4,6 +4,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
+  Portuguese pages link to it.
+
 - **The chain is the home, locked (this fork).** The pedal boots on the chain in view only: the bar explains it,
   the selo (a pencil and EDIT) and EFX unlock it, and setting the initial page is GLOBAL › TELA › TELA INICIAL
   (chain, chain · stomp, stomp, scenes or preset). EXIT at the top level puts the chain back in view only.
@@ -23,10 +26,68 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   armed rate is checked) instead of switching itself off, which had left a bus stall with no backstop.
 - **CTRL 5 / 6** are offered as footswitch functions, and the function list is in the editor's order.
 - The store accepts a zero-length record (an erase) without a null write.
+
+## v0.3.0
+
+An ADSR modulator played by footswitches and MIDI, preset volume levelling in waveod Studio, fwports as an app of its
+own, a user manual and a website.
+
+- ADSR modulator: a fourth modulator type (MOD 1-4) that rests at 0 until a key triggers it, then rises (attack),
+  falls to the sustain (decay), stays there while the key is held and goes back to 0 (release). Times 0 to 10 s, a
+  curve per stage, sustain 0-100 %, retrigger from 0 or from where it is. Modes: HOLD (a footswitch held down or a
+  MIDI CC from 64 up opens the gate), LATCH (one press opens it, the next closes it) and ONE SHOT (a press plays
+  it through, with a hold time at the sustain). A footswitch that triggers an ADSR has no long press, so the
+  gate opens the moment it is stepped on. See docs/modulators.md.
+- MODULATORS on the pedal: the ADSR's settings, a TRIGGER row for each key that plays it, and + TRIGGER, which
+  learns the next footswitch, toe switch or MIDI CC; tap the drawing to play the ADSR. WHERE TO has a Modulator
+  destination (MOD 1-4) for any footswitch, toe switch or MIDI CC.
+- waveod Studio: the ADSR drawn as the pedal plays it (drag its points and curve handles), its knobs, a
+  "Triggered by" list on the modulator, and the Modulator destination in the controls editor.
+- waveod Studio: **Level volumes** (Presets). The presets picked play the Reamp loop one at a time while the
+  Studio measures their loudness at the pedal's output (ITU-R BS.1770, LUFS, after the preset volume and before
+  the global EQ and MASTER). It then proposes the VOLUME that brings each one to a common target: by default the
+  median, lowered so the quietest preset can reach it, or a LUFS value or a reference preset of your own. Presets
+  that would need more than 100, and silent ones, are flagged rather than forced. Only the ticked rows are written,
+  and Undo the last levelling puts the old volumes back. See docs/preset_level.md.
+- The Reamp panel shows the preset's loudness (short-term LUFS) and peak while it plays.
+- fwports (experimental) as an app of its own, no Python needed, in each release
+  (`fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`): it turns the effects of your own GP-200 (V1.8.2) or
+  Matribox II / QME-100 (V1.3.0) update file into modules for the pedal, each checked bit for bit against its
+  original, to install from waveod Studio's Effects tab. See docs/fwports.md.
+- The docs name every screen, button and message by its English label.
+- A user manual (docs/manual): how to play and edit on the pedal, screen by screen, in plain English, with a
+  picture of each screen and a table of what every control does there.
+- A website in English and Portuguese (`site/`, built by `tools/site.py`, published on GitHub Pages by
+  `.github/workflows/pages.yml`): what waveod does, the latest version's files, how to install it and go back, and
+  every version's changes. The changelog has a Portuguese translation (`CHANGELOG.pt-BR.md`), and each version
+  opens with a one-line summary.
+- A release carries the update file, waveod Studio and fwports for Windows and macOS and the checksums: no more
+  `waveod-vX.Y.Z-stock.bin` (the application over the stock effect library) or `waveod-vX.Y.Z.elf`.
+- Fixed: a preset with a block whose effect module was uninstalled (shown as MISSING) refused every edit with
+  "Not enough memory for this effect", removing blocks included, and told "Not enough memory for the whole chain"
+  each time it loaded. A missing block now just passes the signal, and only a block that an edit itself fails
+  to load rolls that edit back; a block that failed before (a module that does not load) no longer blocks the
+  rest of the preset.
+- Fixed: holding MENU did not do its job where pressing it opens another screen. On CHAIN it opened the block
+  instead of removing it; on a `GLOBAL ·` row of a key's links it copied the global links into the preset instead
+  of blocking them. On those screens (CHAIN, a key's links, MODULATORS, a parameter's FROM WHERE, WHERE TO) MENU
+  now acts when let go, and a hold does the hold's job.
+- Fixed: a vertical swipe on the preset name of the home screen (bank up / down) did nothing.
+- Fixed: the footswitch that closes the tuner also did its own job when let go (in PRESET mode it loaded its
+  preset). A footswitch pressed on a screen that uses the footswitches itself (tuner, looper, save, presets
+  list) no longer acts when it is let go or held on the screen below.
+- Fixed: on the looper, C + D with C a moment first also undid the last overdub. C now undoes when let go.
+- Fixed: GLOBAL on the latency test opened a second GLOBAL screen instead of going back.
+- Fixed: a hairline across the MIDI and KNOBS bars of CONTROLS, the third line of the EXP 1 card cut off,
+  HEEL / TOE cut off on the pedal calibration, and the erased loop's waveform staying on the looper.
+
 ## v0.2.2
 
-- waveod Studio: **preset packs** (`.wvpack`). Exportar saves a preset together with the NAM / Clone captures,
-  user IRs (MIC B's included) and effect modules it uses; Importar shows where each one goes on this pedal (where
+Preset packs, a looper with tempo sync, half speed and reverse, favorite blocks, drag to insert on the chain, a
+new polyphonic pitch engine with five blocks, a tuner that reads all six strings, and a second virtual mic.
+
+- waveod Studio: **preset packs** (`.wvpack`). Export saves a preset together with the NAM / Clone captures,
+  user IRs (MIC B's included) and effect modules it uses; Import shows where each one goes on this pedal (where
   the same capture or IR already is, else a free slot, else the slot you pick) and changes the preset to match.
   Nothing is replaced unless you pick its slot, and a module is installed only when you tick it. Also on the
   command line (`pack-export`, `pack-import`). See docs/preset_pack.md.
@@ -38,7 +99,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - CHAIN: a block dragged into the gap between two slots is inserted there, the blocks after it moving one slot on
   in its lane (series, parallel and dual L/R alike; the grid shows the result before you let go). Dropping on a
   block still swaps the two. waveod Studio's grid does the same.
-- Favorites: save a block by name (★ on EDIT) and put it into any preset from ★ FAVORITOS, the first category of
+- Favorites: save a block by name (★ on EDIT) and put it into any preset from ★ FAVORITES, the first category of
   the models screen; rename, update, delete, and mark one as its model's default, so that choosing that model
   starts from your values. Up to 128, ready for blocks of up to 32 knobs. waveod Studio lists them in its browser
   (★), saves a block with its star, drops a favorite onto the grid, and exports / imports them as .wvfav files to
@@ -62,7 +123,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   with its needle or strobe.
 - fwports (experimental, `fwports/`, docs/fwports.md): a separate tool that reads your own copy of a GP-200
   (V1.8.2) or Matribox II / QME-100 (V1.3.0) update file and converts the 48 effects the QME-200 lacks into waveod
-  blocks, each checked bit for bit against its original, to install from the Studio's Efeitos tab. Nothing of those
+  blocks, each checked bit for bit against its original, to install from the Studio's Effects tab. Nothing of those
   firmwares is in the repository.
 - The virtual mic's moves sound as large as on real captures: the curves are finer (1/6 octave, the break at 1.1 kHz
   towards the cone's edge and the dip of a far mic where they are) and taken from the mics on axis, and part of the
@@ -87,6 +148,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## v0.2.1
 
+Expression pedals that answer within 20 ms, and footswitches with two functions.
+
 - Expression pedals answer at once: a parameter on a pedal follows it within about 20 ms (it was 100 to 170 ms,
   and up to half a second to settle), and a pedal at rest no longer makes it tremble. A calibrated pedal reaches
   both ends of its links exactly (the first and last 2 % of its travel are the heel and the toe).
@@ -94,23 +157,25 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   original's glide took 227 ms (the Wahs) and 113 ms (the Volume), which a rocked pedal outruns. The rest of these
   blocks is still the original's bit for bit.
 - Protocol 15: the controls' answer carries the pots as the pedal reads them (MASTER, EXP 1, EXP 2).
-- Footswitch modes: each footswitch is LIVRE (its links as before) or ALTERNADO (two functions: hold it 2 s to
-  switch, TAP on D's second function, say), per footswitch mode, in the global table or a preset. An ALTERNADO key
-  has press links only (its long press and momentary links are kept for LIVRE), and the function it plays stays
-  across presets. The MODO row on the key's links screen, the Modo field in the Studio.
-- A footswitch acts as it is stepped on when nothing can come of holding it (LIVRE, no long press, in no pair with
+- Footswitch modes: each footswitch is FREE (its links as before) or ALTERNATE (two functions: hold it 2 s to
+  switch, TAP on D's second function, say), per footswitch mode, in the global table or a preset. An ALTERNATE key
+  has press links only (its long press and momentary links are kept for FREE), and the function it plays stays
+  across presets. The MODE row on the key's links screen, the Mode field in the Studio.
+- A footswitch acts as it is stepped on when nothing can come of holding it (FREE, no long press, in no pair with
   links), 180 ms after when it is in a pair; before, every press waited for the footswitch to be let go.
 
 ## v0.2.0
+
+A guitar synth, 20 NAM / Clone slots instead of 10, and every control on one screen.
 
 - Synth (FX › Synth): the guitar as a monophonic synthesizer, from its pitch and envelope: twelve waveforms, a
   second oscillator, a resonant filter with its envelope, glide, and the notes followed or held.
 - 20 NAM / Clone capture slots instead of 10. The original's ten are untouched; the new ones live in the same
   Clone area, where the original firmware does not look. The Studio's NAM screen shows all twenty.
-- CONTROLES has a list view: every key (footswitches, pairs, the active preset's key, pedals, modulators, the MIDI
+- CONTROLS has a list view: every key (footswitches, pairs, the active preset's key, pedals, modulators, the MIDI
   CCs with links, the quick knobs) on one screen with its first links; the button at the top right, or CTRL held,
   switches between the cards and the list, and the pedal remembers which.
-- A global link can be removed: NONE (REMOVE) at the top of PARA ONDE, or MENU held on the links screen. On the
+- A global link can be removed: NONE (REMOVE) at the top of WHERE TO, or MENU held on the links screen. On the
   global table it goes from every mode it was in.
 - waveod Studio: a status bar with the pedal, its firmware and the protocol; the language as a short code at the
   top right; power and remove buttons on a grid block under the pointer; the browser's IR and capture names follow
@@ -121,6 +186,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## v0.1.2
 
+The pedal and waveod Studio in five languages.
+
 - The pedal and waveod Studio in five languages: English (the default), Portuguese, Spanish, German and Italian.
   The pedal's language is in GLOBAL › DISPLAY › LANGUAGE (and in the Studio's Global tab); the Studio follows the
   computer's language, or the one chosen in its top bar. Effect, parameter and option names stay as they are.
@@ -130,14 +197,16 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## v0.1.1
 
+waveod's own effects in every update, the modulators on the pedal's screen, and waveod Studio for macOS.
+
 - The update file brings waveod's own effects: the circuit drives (Dark Muff, Dark Muff Lite, Green Drive, Rodent
   Dist, Round Fuzz, Treble Boost), the modulations (Chorus, Flanger, Phaser, Rotary, Vibe, Tremolo), the Delay and
   the Reverb, Plate and Spring are in the effect library after an update, with no need to install them from the
-  Efeitos tab. A copy installed there before is not listed twice.
-- Modulators on the pedal: a second page of CONTROLES with a card per modulator (MOD 1-4) and a small live
-  drawing of each, opening the new MODULADORES screen: the modulator's drawing as it plays (the LFO's shape, the
+  Effects tab. A copy installed there before is not listed twice.
+- Modulators on the pedal: a second page of CONTROLS with a card per modulator (MOD 1-4) and a small live
+  drawing of each, opening the new MODULATORS screen: the modulator's drawing as it plays (the LFO's shape, the
   sequence's steps, the envelope), its settings and the parameters it moves. They were only reachable from the
-  links screen's TECLA before.
+  links screen's KEY before.
 - waveod Studio: the modulators drawn as the pedal plays them (the LFO shapes, the random ones with the values the
   pedal takes; the envelope on two plucked notes; the sequence's steps dragged on their bars), their settings on
   knobs.

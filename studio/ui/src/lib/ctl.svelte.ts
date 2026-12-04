@@ -194,9 +194,11 @@ class Ctl {
   /** what a key does in the mode, for the rail: its first link in a word or two, whether that is a global one, how
    *  many more, and whether a NOTHING link silences the global ones */
   summary(key: number): { text: string; global: boolean; more: number; silenced: boolean } {
-    const run = C.runs(this.table, this.glob, key, this.mode, false, this.alternateKey(key)).filter(([l]) => !C.unset(l));
+    const am = this.alternateKey(key), gate = C.gates(this.table, this.glob, key, this.mode, this.mods, am);
+    const run = C.runs(this.table, this.glob, key, this.mode, false, am)
+      .filter(([l]) => !C.unset(l) && !(gate && l.when === C.HOLD));       // a key holding a gate: no long press
     const silenced = !run.length && C.linksOf(this.table, key, this.mode).some((i) => this.table.links[i].action === C.NOTHING);
-    return { text: run.length ? C.brief(run[0][0], this.blocks) : '', global: !!run[0]?.[1], more: Math.max(0, run.length - 1), silenced };
+    return { text: run.length ? C.brief(run[0][0], this.blocks, this.mods) : '', global: !!run[0]?.[1], more: Math.max(0, run.length - 1), silenced };
   }
 
   /** a MIDI CC key (1-127 but 68 / 69, the tempo); false when it cannot be one */
@@ -274,16 +276,16 @@ class Ctl {
   }
 
   // ---------------------------------------------------------------- the selected link
-  get dests() { return C.dests(this.key, this.blocks); }
+  get dests() { return C.dests(this.key, this.blocks, this.mods); }
 
   choicesOf(destId: string): C.Choice[] {
     const d = this.dests.find((x) => x.id === destId);
-    return d ? C.choices(this.key, d, this.scenes, this.knobs) : [];
+    return d ? C.choices(this.key, d, this.scenes, this.knobs, this.mods) : [];
   }
 
   pickDest(destId: string) {
     const first = this.choicesOf(destId).find((x) => x.id !== C.REMOVE_CHOICE);
-    if (first && this.link) first.apply(this.link);
+    if (first && this.link) this.take(first, this.link);
   }
 
   pickChoice(destId: string, choiceId: string) {
@@ -292,8 +294,42 @@ class Ctl {
       return;
     }
     const c = this.choicesOf(destId).find((x) => x.id === choiceId);
-    if (c && this.link) c.apply(this.link);
+    if (c && this.link) this.take(c, this.link);
   }
+
+  /** a choice taken; a trigger as the pedal's PARA ONDE makes one (scr_target.c trigger): a footswitch's holds the
+   *  gate while down, an OFF modulator becomes an ADSR, another type is told */
+  private take(c: C.Choice, l: CtlLink) {
+    const was = l.action === C.MOD_TRIG ? l.arg : -1;
+    c.apply(l);
+    if (l.action !== C.MOD_TRIG || l.arg === was || !this.mods) return;
+    if (l.key < C.FOOTSWITCH_KEYS && !this.alternate && !(l.flags & C.CF_ALT)) l.when = C.MOMENT;
+    const n = l.arg & 3, m = this.mods[n];
+    if (m.type === 'off') {
+      this.mods[n] = C.modDefault('adsr');
+      studio.say(t('ctl.mod_made_adsr', { n: n + 1 }));
+    } else if (m.type !== 'adsr') {
+      studio.say(t('ctl.mod_not_adsr', { n: n + 1 }), 'error');
+    }
+  }
+
+  /** the table's triggers of modulator `mod` (indexes) */
+  triggersOf(mod: number) {
+    return this.table.links.flatMap((l, i) => (l.action === C.MOD_TRIG && (l.arg & 3) === mod && !C.isMod(l.key) ? [i] : []));
+  }
+
+  /** go to trigger i: its key, in one of its footswitch modes, the link picked */
+  goTo(i: number) {
+    const l = this.table.links[i];
+    if (!l) return;
+    if (!C.everyMode(l.key) && !(l.modes & this.mode)) this.setMode(C.MODES.find((m) => l.modes & m.mode)?.mode ?? this.mode);
+    if (C.isMidi(l.key) && !this.extra.includes(l.key)) this.extra = [...this.extra, l.key];
+    this.setKey(l.key);
+    this.select(i);
+  }
+
+  /** the picked footswitch holds an ADSR's gate here: its long press links do nothing */
+  get gates() { return C.gates(this.table, this.glob, this.key, this.mode, this.mods, this.alternate); }
 
   setWhen(v: number) {
     const l = this.link;
@@ -312,8 +348,18 @@ class Ctl {
   setModType(type: ModSettings['type']) {
     const m = this.mod;
     if (!m || !this.mods) return;
-    if (m.type === 'off' && type !== 'off') this.mods[this.key - C.MOD1] = C.modDefault(type);
-    else m.type = type;
+    if (m.type === 'off' && type !== 'off') {
+      this.mods[this.key - C.MOD1] = C.modDefault(type);
+      return;
+    }
+    if (type === 'adsr' && m.type !== 'adsr') {            // the times the envelope left: the ADSR's own (scr_mods.c)
+      const d = C.modDefault('adsr');
+      Object.assign(m, { ...C.adsrOf({ ...d, ...m }), attack: d.attack, release: d.release });
+    } else if (type === 'env') {                            // an ADSR's times may be out of the envelope's range
+      m.attack = Math.min(2000, Math.max(1, m.attack));
+      m.release = Math.min(5000, Math.max(10, m.release));
+    }
+    m.type = type;
   }
 }
 

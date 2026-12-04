@@ -82,6 +82,10 @@ static void load_slot(struct chain *c, int i, const struct catalog *cat)
 {
     struct chain_slot *s = &c->slot[i];
     struct catalog_item item;
+    if (s->index == CATALOG_MISSING) {      /* its module was uninstalled: kept, passing the signal */
+        s->status = MODULE_MISSING;
+        return;
+    }
     s->status = MODULE_BAD_ELF;
     if (catalog_item(cat, s->menu, s->index, &item) != 0)
         return;
@@ -182,7 +186,7 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
         if (s->menu < 0)
             continue;
         load_slot(c, i, cat);
-        failed += s->status != MODULE_OK;
+        failed += s->status != MODULE_OK && s->status != MODULE_MISSING;
     }
     return failed;
 }

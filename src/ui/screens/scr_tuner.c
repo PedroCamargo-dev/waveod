@@ -11,7 +11,8 @@
  * and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the cents under it; a
  * string that does not sound is dim. Plucking one string brings the one-note view back (model/tuner.h).
  *
- * Opened by its tab, by holding a footswitch or from the settings. Any footswitch, EXIT or MENU goes back.
+ * Opened from the MENU screen, by a footswitch link to TUNER (factory presets: A + B) or from the settings. Any
+ * footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (ui.c: footswitch_skip).
  */
 #include "model/tuner.h"
 #include "platform/time.h"

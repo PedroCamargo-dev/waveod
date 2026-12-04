@@ -12,6 +12,10 @@ block, against the same preset with the modulator off, must follow the modulator
   SEQ 4 steps at 10 Hz      0 / 25 / 50 / 100 %: -24, -18, -12, 0 dB for 100 ms each
 
 and the modulators come back from the pedal as stored (get).
+
+  ADSR on footswitch A      A held 1.3 s while the tone plays (momentary trigger link): 100 ms up to 0 dB, 100 ms
+                            down to -12 dB (sustain 50 %), there until A is let go, 200 ms back to -24 dB; held past
+                            the long press (700 ms) and the preset stays (the global A long press is left alone)
 """
 import argparse
 import math
@@ -34,12 +38,13 @@ def check(cond, what):
     failures += 0 if cond else 1
 
 
-def preset_with(base, mod):
-    """`base` (no blocks) + Stereo Util in slot 0, its Gain on MOD 1 from -24 to 0 dB, MOD 1 = mod (or none)"""
+def preset_with(base, mod, extra=()):
+    """`base` (no blocks) + Stereo Util in slot 0, its Gain on MOD 1 from -24 to 0 dB, MOD 1 = mod (or none);
+    `extra` links added"""
     pr = wvpreset.Preset.decode(cb.with_blocks(base, [({}, True)]))
     link = controls.Link(controls.MOD1, controls.ALL, controls.PRESS, controls.PARAM, 0, cb.K_GAIN, controls.LINEAR,
                          0, -24.0, 0.0)
-    pr.set_controls(controls.Table([link]))
+    pr.set_controls(controls.Table([link, *extra]))
     mods = pr.mods()
     if mod:
         mods[0] = dict(wvpreset.mod_default(mod['type']), **mod)
@@ -56,6 +61,77 @@ def levels(left, blocks):
         e = math.sqrt(sum(x * x for x in xs) / 64)
         out.append(20 * math.log10(e) if e > 0 else -240.0)
     return out
+
+
+ADSR = dict(type='adsr', attack=100, decay=100, sustain=50, hold=0, release=200, trig='hold', curve=[0, 0, 0])
+ADSR_PRESS, ADSR_HELD = 100, 900                            # blocks: A goes down at block 100, up 900 blocks later
+
+
+def adsr_value(t, t_on, t_off):
+    """the ADSR above (0..1) t ms into the tone, A down at t_on, up at t_off"""
+    if t < t_on:
+        return 0.0
+    if t < t_off:
+        u = t - t_on
+        return u / 100.0 if u < 100 else 1.0 - 0.5 * (u - 100) / 100.0 if u < 200 else 0.5
+    u = t - t_off
+    return 0.5 * (1.0 - u / 200.0) if u < 200 else 0.0
+
+
+def adsr_run(w, p, index):
+    """preset `index` with the tone, footswitch A held ADSR_HELD blocks from block ADSR_PRESS: left channel"""
+    p.load(cb.EMPTY)
+    p.load(index)
+    b, mask = w.b, 1 << cb.emu.BUTTONS['A']
+    base = ((w.phase + cb.WARM_BLOCKS) // 50 + 1) * 50
+    for ph in range(w.phase, base):
+        b.audio_block(ph, level=0.0)
+        b.run_ms(1.4512)
+    left = []
+    for i in range(cb.TONE_BLOCKS):
+        if i == ADSR_PRESS:
+            b.buttons &= ~mask
+        elif i == ADSR_PRESS + ADSR_HELD:
+            b.buttons |= mask
+        _, out = b.audio_block(base + i, freq=cb.FREQ, level=0.2)
+        left += [v / 2 ** 31 for v in out[0::4]]
+        b.run_ms(1.4512)
+    w.phase = base + cb.TONE_BLOCKS
+    if b.faults:
+        sys.exit('FAULT: ' + '; '.join(b.faults))
+    return left
+
+
+def check_adsr(w, p, ref, index):
+    rel = [g - r for g, r in zip(levels(adsr_run(w, p, index), cb.TONE_BLOCKS), ref)]
+    # When the firmware sees the key (its input scan, the main loop) is not known to the block: the press and the
+    # release are fitted (0.1 ms steps), then every block must sit on the curve; a block moving 0.35 dB or more
+    # (the attack: 24 dB in 100 ms) is allowed half a block's movement (Stereo Util glides over a block)
+    up = next(i for i, x in enumerate(rel) if x > -23.0)
+    down = next(i for i, x in enumerate(rel) if i > up + 200 and x < -12.5)
+
+    def worst(blocks, t_on, t_off):
+        err = 0.0
+        for i in blocks:
+            t0, t1 = i * BLOCK_MS, (i + 1) * BLOCK_MS
+            lo, hi = sorted((-24.0 + 24.0 * adsr_value(t0, t_on, t_off), -24.0 + 24.0 * adsr_value(t1, t_on, t_off)))
+            slack = 0.1 + 0.5 * (hi - lo)
+            err = max(err, lo - slack - rel[i], rel[i] - hi - slack)
+        return err
+
+    split = (up + down) // 2                                 # the press shapes the blocks before, the release after
+    far = 1e9
+    e_on, t_on = min((worst(range(split), up * BLOCK_MS + a * 0.1, far), up * BLOCK_MS + a * 0.1)
+                     for a in range(-80, 1))
+    e_off, t_off = min((worst(range(split, len(rel)), t_on, down * BLOCK_MS + d * 0.1), down * BLOCK_MS + d * 0.1)
+                       for d in range(-80, 1))
+    err = max(e_on, e_off, 0.0)
+    held = (t_off - t_on) / BLOCK_MS
+    sus = rel[int((t_on + 300) / BLOCK_MS):int((t_off - 20) / BLOCK_MS)]
+    check(err < 0.15 and abs(held - ADSR_HELD) < 25,
+          'ADSR on footswitch A: every block on the curve (worst %.2f dB past the band); A down at %.1f ms, held '
+          '%.0f blocks (pressed %d), sustain %.2f..%.2f dB' % (err, t_on, held, ADSR_HELD, min(sus), max(sus)))
+    check(p.info()['active'] == index, 'held past the long press: the preset stays (%d)' % p.info()['active'])
 
 
 def main():
@@ -117,6 +193,13 @@ def main():
                 best = (wrong, counted, off)
         check(best[0] == 0, '%-22s %d blocks away from a change all at the expected level (%d wrong; offset %d ms); '
               '%d instructions (%+d)' % (name, best[1], best[0], best[2], cost, cost - ref_cost))
+
+    adsr_at = 22 + len(cases)
+    trigger = controls.Link(controls.A, controls.ALL, controls.MOMENT, controls.MOD_TRIG, -1, 0)
+    p.put(adsr_at, preset_with(base, ADSR, [trigger]))
+    cb.TONE_BLOCKS = ADSR_PRESS + ADSR_HELD + 250            # 200 ms of release and some rest after
+    ref_l, _, _ = play.run(p, 21)
+    check_adsr(w, p, levels(ref_l, cb.TONE_BLOCKS), adsr_at)
 
     _, back = p.get(22 + 3)
     m = wvpreset.Preset.decode(back).mods()[0]

@@ -21,6 +21,9 @@ static struct {
     struct mod_set set[2];
     volatile uint8_t cur;               /* the set the interrupt reads; the main loop writes the other */
     volatile uint8_t restart;
+    volatile uint8_t edges[MOD_COUNT];  /* main loop -> interrupt: the ADSR triggers (mods_key, mods_tap) */
+    volatile uint8_t taps[MOD_COUNT];
+    uint32_t held[MOD_COUNT];           /* main loop: the keys holding each gate (bit key, 31 = MIDI) */
     struct mod_state st[MOD_COUNT];
     float value[MOD_COUNT];
 } md SDRAM_BSS;                          /* a block reads ~1 KB of it, cached */
@@ -66,8 +69,11 @@ static float period(const struct preset_mod *m, uint32_t beat_ms)
 void mod_reset(struct mod_state *s, const struct preset_mod *m)
 {
     uint32_t seed = s->seed ? s->seed : 0x1234567u;
+    uint8_t edges = s->edges, taps = s->taps;
     memset(s, 0, sizeof *s);
     s->seed = seed;
+    s->edges = s->edges_seen = edges;   /* triggers from before start nothing */
+    s->taps = s->taps_seen = taps;
     s->phase = m->type == MOD_LFO ? (float)(m->phase % 100) * 0.01f : 0.0f;
     s->from = random01(&s->seed);
     s->to = random01(&s->seed);
@@ -100,8 +106,127 @@ static float seq(const struct mod_state *s, const struct preset_mod *m)
     return v;
 }
 
+/* ---------------------------------------------------------------- ADSR */
+
+/* a stage's bend at x 0..1: c -100 (slow start) .. 0 (straight) .. +100 (fast start); (1 - e^-kx) / (1 - e^-k) */
+float mod_bend(int c, float x)
+{
+    float k = (float)c * 0.05f;
+    if (k > -1e-3f && k < 1e-3f)
+        return x;
+    const float log2e = 1.44269504f;
+    return (1.0f - wvfx_exp2(-k * x * log2e)) / (1.0f - wvfx_exp2(-k * log2e));
+}
+
+static float samples(unsigned ms)
+{
+    float n = (float)(ms > MOD_ADSR_MS ? MOD_ADSR_MS : ms) * ((float)AUDIO_RATE / 1000.0f);
+    return n < 1.0f ? 1.0f : n;
+}
+
+static void stage(struct mod_state *s, int st, float from)
+{
+    s->stage = (uint8_t)st;
+    s->start = from;
+    s->t = 0.0f;
+}
+
+static void attack(struct mod_state *s, const struct preset_mod *m, int shot)
+{
+    s->shot = (uint8_t)shot;
+    stage(s, MST_ATTACK, m->retrig ? 0.0f : s->value);
+}
+
+static void release(struct mod_state *s)
+{
+    s->open = 0;
+    if (s->stage != MST_IDLE && s->stage != MST_RELEASE)
+        stage(s, MST_RELEASE, s->value);
+}
+
+/* a key down (or a tap: shot = 1) / up, as the modulator's trigger mode takes it */
+static void trigger(struct mod_state *s, const struct preset_mod *m, int down, int tap)
+{
+    int trig = m->trig < MT_COUNT ? m->trig : MT_HOLD;
+    if (trig == MT_LATCH) {
+        if (!down)
+            return;
+        if (s->open)
+            release(s);
+        else {
+            s->open = 1;
+            attack(s, m, 0);
+        }
+    } else if (trig == MT_SHOT || tap) {
+        if (down)
+            attack(s, m, 1);
+    } else if (down) {
+        s->open = 1;
+        attack(s, m, 0);
+    } else if (s->open) {
+        release(s);
+    }
+}
+
+static float adsr(struct mod_state *s, const struct preset_mod *m, int frames)
+{
+    while (s->edges_seen != s->edges) {     /* in order: odd counts are the gate opening */
+        s->edges_seen++;
+        trigger(s, m, s->edges_seen & 1, 0);
+    }
+    if (s->taps_seen != s->taps) {
+        s->taps_seen = s->taps;
+        trigger(s, m, 1, 1);
+    }
+    float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
+    float left = (float)frames;
+    for (;;) {
+        float len, to;
+        int c;
+        switch (s->stage) {
+        case MST_ATTACK:                    /* the time for the way still to go: a retrigger keeps the slope */
+            len = samples(m->attack) * (1.0f - s->start);
+            to = 1.0f, c = m->curve[0];
+            break;
+        case MST_DECAY:
+            len = samples(m->decay), to = sus, c = m->curve[1];
+            break;
+        case MST_RELEASE:
+            len = samples(m->release), to = 0.0f, c = m->curve[2];
+            break;
+        case MST_SUSTAIN:
+            s->value = sus;
+            if (!s->shot)
+                return sus;
+            len = samples(m->hold);
+            if (s->t + left < len) {
+                s->t += left;
+                return sus;
+            }
+            left -= len - s->t;
+            stage(s, MST_RELEASE, sus);
+            continue;
+        default:
+            s->value = 0.0f;
+            return 0.0f;
+        }
+        if (len < 1.0f)
+            len = 1.0f;
+        if (s->t + left < len) {
+            s->t += left;
+            s->value = s->start + (to - s->start) * mod_bend(c, s->t / len);
+            return s->value;
+        }
+        left -= len - s->t;
+        s->value = to;
+        stage(s, s->stage == MST_ATTACK ? MST_DECAY : s->stage == MST_DECAY ? MST_SUSTAIN : MST_IDLE, to);
+    }
+}
+
 float mod_step(struct mod_state *s, const struct preset_mod *m, const float *in, int frames, uint32_t beat_ms)
 {
+    if (m->type == MOD_ADSR)
+        return adsr(s, m, frames);
     if (m->type == MOD_ENV) {
         float peak = 0.0f;
         for (int k = 0; in && k < 2 * frames; k++) {
@@ -153,7 +278,44 @@ void mods_set(const struct preset_mods *mods, const struct mod_route *routes, in
 
 void mods_restart(void)
 {
+    for (int i = 0; i < MOD_COUNT; i++) {   /* every gate closed: the keys held go with the preset */
+        md.held[i] = 0;
+        if (md.edges[i] & 1)
+            md.edges[i]++;
+    }
     md.restart = 1;
+}
+
+void mods_key(int mod, int key, int down)
+{
+    if (mod < 0 || mod >= MOD_COUNT || key < 0)
+        return;
+    uint32_t bit = key < 31 ? 1u << key : 1u << 31, was = md.held[mod];
+    md.held[mod] = down ? was | bit : was & ~bit;
+    if ((was != 0) != (md.held[mod] != 0))
+        md.edges[mod]++;
+}
+
+void mods_key_up(int key)
+{
+    for (int i = 0; i < MOD_COUNT; i++)
+        mods_key(i, key, 0);
+}
+
+void mods_tap(int mod)
+{
+    if (mod >= 0 && mod < MOD_COUNT)
+        md.taps[mod]++;
+}
+
+int mods_active(int i)
+{
+    return i >= 0 && i < MOD_COUNT && md.st[i].stage != MST_IDLE;
+}
+
+int mods_stage(int i)
+{
+    return i >= 0 && i < MOD_COUNT ? md.st[i].stage : MST_IDLE;
 }
 
 float mods_value(int i)
@@ -174,6 +336,10 @@ uint32_t mods_cycle(int i)
 void mods_run(struct chain *c, const float *in, int frames, uint32_t beat_ms)
 {
     const struct mod_set *s = &md.set[md.cur];
+    for (int i = 0; i < MOD_COUNT; i++) {
+        md.st[i].edges = md.edges[i];
+        md.st[i].taps = md.taps[i];
+    }
     if (md.restart) {
         for (int i = 0; i < MOD_COUNT; i++)
             mod_reset(&md.st[i], &s->mods.m[i]);

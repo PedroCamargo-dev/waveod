@@ -1,0 +1,223 @@
+{
+  "code": "en",
+  "html_lang": "en",
+  "short": "EN",
+  "name": "English",
+  "changelog": "CHANGELOG.md",
+  "slugs": { "home": "", "features": "features/", "download": "download/", "changes": "changes/" },
+  "nav": { "home": "Home", "features": "Features", "download": "Download", "changes": "What's new" },
+  "lang_switch": "Ler em português",
+  "site_title": "waveod: an open firmware for the Matribox II Pro",
+  "description": "waveod is an open firmware for the Sonicake Matribox II Pro (QME-200), written from scratch in C: a new interface, a new effect engine and a PC app of its own, on the pedal you already own.",
+  "skip": "Skip to the content",
+  "github": "Source on GitHub",
+  "footer": {
+    "license": "MIT licence",
+    "unofficial": "Not affiliated with or endorsed by Sonicake.",
+    "disclaimer": "Disclaimer",
+    "feed": "Releases feed"
+  },
+  "home": {
+    "title": "waveod: a new brain for your Matribox II Pro",
+    "h1": "A new brain for your Matribox II Pro.",
+    "lead": "waveod is an open firmware for the Sonicake Matribox II Pro (QME-200), written from scratch: a new interface, a new effect engine and a PC app of its own, on the pedal you already own.",
+    "cta": "Download {version}",
+    "cta2": "What's new",
+    "note": "Free and open source. Your presets stay, and the stock firmware is one update away.",
+    "screens_label": "The pedal's screens",
+    "screens": [
+      { "img": "preset", "tab": "PRESET", "caption": "Factory preset 01A, playing. Every screen here is waveod, in the pedal's own simulator." },
+      { "img": "parallel", "tab": "CHAIN", "caption": "A 2 × 6 chain in series, parallel or dual L/R. Drag a block anywhere on the touch screen." },
+      { "img": "edit", "tab": "EDIT", "caption": "Every knob of a block on one screen, three at a time on the pedal's knobs." },
+      { "img": "lfo", "tab": "MODULATORS", "caption": "Four modulators per preset move any knob: LFO, envelope, step sequencer and ADSR." },
+      { "img": "looper", "tab": "LOOPER", "caption": "A looper with overdubs, undo, tempo sync, half speed and reverse." },
+      { "img": "tuner", "tab": "TUNER", "caption": "A tuner with needle or strobe, and all six strings at once when you strum." }
+    ],
+    "stock_title": "Every stock effect is still there.",
+    "stock_text": "The stock effects of these nine menus, 172 in all, were rewritten in readable C from the original code: the same sound, bit for bit, for about 30% fewer CPU cycles. Your presets sound as they did, and leave room for more.",
+    "stock_blocks": [
+      { "menu": "DYN", "count": "14" },
+      { "menu": "FX", "count": "8" },
+      { "menu": "WAH", "count": "6" },
+      { "menu": "DRV", "count": "24" },
+      { "menu": "AMP", "count": "63" },
+      { "menu": "EQ", "count": "5" },
+      { "menu": "MOD", "count": "23" },
+      { "menu": "DLY", "count": "17" },
+      { "menu": "RVB", "count": "12" }
+    ],
+    "stock_note": "AMP: 59 amps, plus 4 bass and acoustic preamps. Cab, IR and Clone run on waveod's own engines.",
+    "kept_title": "Nothing is lost on the way.",
+    "kept_text": "waveod reads and writes the stock firmware's own formats, so both firmwares keep reading each other's presets. Going back is one update, and the part of the pedal that installs updates can't be touched.",
+    "kept_head": "Safety",
+    "kept_rows": [
+      ["PRESETS", "KEPT", "ok"],
+      ["USER IRs", "KEPT", "ok"],
+      ["CLONE CAPTURES", "KEPT", "ok"],
+      ["STOCK EFFECTS", "ALL, BIT FOR BIT", "ok"],
+      ["BOOTLOADER", "PROTECTED", "ok"],
+      ["A CRASH", "RESTARTS THE PEDAL", "plain"],
+      ["GOING BACK", "ONE UPDATE", "accent"]
+    ],
+    "spots": [
+      {
+        "menu": "AMP", "icon": "grid", "img": "insert", "kicker": "Routing",
+        "title": "Build the chain with your finger.",
+        "text": "Twelve places in two rows, in series, parallel or dual L/R. Drop a block on another to swap them, or into the gap between two to insert it there: the chain shows the result before you let go."
+      },
+      {
+        "menu": "MOD", "icon": "MOD", "img": "lfo", "kicker": "Scenes and modulators",
+        "title": "A preset is a performance.",
+        "text": "Four scenes per preset, one footswitch each. Four modulators that move any knob: an LFO, an envelope, a step sequencer, and an ADSR a footswitch or a MIDI CC plays. Footswitches, expression pedals and MIDI share one control table."
+      },
+      {
+        "menu": "DLY", "icon": "loop", "img": "looper", "kicker": "Looper",
+        "title": "Loops that stay in time.",
+        "text": "Record, overdub, undo and redo. With SYNC a loop closes on the beat of the drum machine or the preset's tempo; play it at half speed or backwards, overdubs included."
+      },
+      {
+        "menu": "EQ", "icon": "tuner", "img": "tuner_poly", "kicker": "Tuner",
+        "title": "Strum, and see all six strings.",
+        "text": "Pluck one string for the note with a needle or a strobe. Strum the open strings and the tuner shows all six at once, each with its cents."
+      }
+    ],
+    "more_title": "And a lot more",
+    "more": [
+      { "menu": "CLN", "icon": "nam", "title": "NAM in the Clone slots", "text": "A native Neural Amp Modeler engine plays your .nam captures at 44.1 or 48 kHz, in 20 slots instead of 10." },
+      { "menu": "CAB", "icon": "mic", "title": "Two virtual mics", "text": "Position, distance, angle and type for each mic on a cab or IR, mixed for the CPU of one." },
+      { "menu": "FX", "icon": "FLT", "title": "Pitch and polyphony", "text": "Pitch Pedal, Poly Shift, Poly Octave, Poly Harmony, Poly Organ and Poly Synth follow whole chords." },
+      { "menu": "DRV", "icon": "DRV", "title": "Drives that run the circuit", "text": "Big Muff, TS808, RAT, Fuzz Face and Rangemaster, simulated component by component." },
+      { "menu": "WAH", "icon": "drum", "title": "Drums from your MIDI files", "text": "A drum machine with your own rhythms, and the looper locked to its beat." },
+      { "menu": "RVB", "icon": "RVB", "title": "Tails over the next preset", "text": "Delays and reverbs ring out when you change presets." },
+      { "menu": "DYN", "icon": "EQ", "title": "Spectrum and latency", "text": "A live spectrum of any block, a global EQ, and an input to output latency meter." },
+      { "menu": "VOL", "icon": "chip", "title": "Your own effects", "text": "A small C SDK: build a block and install it from the PC, no firmware update needed." }
+    ],
+    "studio_kicker": "waveod Studio",
+    "studio_title": "The pedal on your computer.",
+    "studio_text": "The PC app for Windows and macOS edits the pedal live and keeps everything in sync both ways.",
+    "studio_points": [
+      "Edit the chain on the grid, with every knob of the selected block.",
+      "Organise and back up presets, and share them as preset packs.",
+      "Convert and load NAM captures, IRs and drum rhythms.",
+      "Reamp a sound file through the chain, and even out your presets' volume."
+    ],
+    "studio_img_alt": "waveod Studio: the grid editor",
+    "latest_kicker": "Latest version",
+    "latest_more": "All {n} changes",
+    "install_title": "Install it in three steps.",
+    "install_more": "Full instructions"
+  },
+  "features": {
+    "title": "Features",
+    "h1": "Everything waveod does.",
+    "lead": "A whole new firmware for the pedal you own: every stock effect, many new ones, and new ways to play them live.",
+    "groups": [
+      {
+        "title": "Sound",
+        "items": [
+          { "menu": "AMP", "icon": "AMP", "title": "Every stock effect, in readable C", "text": "All 59 amps, 4 bass and acoustic preamps, 24 drives, 23 modulations, 17 delays, 12 reverbs, 14 dynamics, 8 filter and pitch effects, 6 wahs and 5 EQs were rewritten from the stock firmware, bit for bit the same sound, and then optimised: about 30% fewer CPU cycles than the originals." },
+          { "menu": "CLN", "icon": "nam", "title": "NAM in the Clone slots", "text": "A native Neural Amp Modeler engine plays your .nam captures, at 44.1 kHz or at 48 kHz through a resampler, in 20 Clone slots instead of 10. waveod Studio also converts any .nam into a capture the stock Clone engine plays." },
+          { "menu": "CAB", "icon": "mic", "title": "Cabinets with two virtual mics", "text": "waveod's own Cab / IR engine: two mics on a cab (or on two different cabs and IRs), each with position, distance, angle and one of five types, mixed with a delay and phase between them, for the CPU of one." },
+          { "menu": "FX", "icon": "FLT", "title": "Pitch and polyphony", "text": "Pitch Pedal for an expression pedal, and a polyphonic engine that follows chords: Poly Shift, Poly Octave, Poly Harmony, Poly Organ and Poly Synth, plus Scale Harmony for lines in a key and the monophonic Synth." },
+          { "menu": "DRV", "icon": "DRV", "title": "Drives that run the circuit", "text": "Big Muff, TS808, RAT, Fuzz Face and Rangemaster simulated component by component, in real time." },
+          { "menu": "MOD", "icon": "MOD", "title": "Light, rich modulation and ambience", "text": "Chorus (23 types), Flanger (32), Phaser, Rotary, Vibe, Tremolo, a 24-type Delay, a 50-type Reverb, Plate and Spring, each at a fraction of the CPU of a full implementation." }
+        ]
+      },
+      {
+        "title": "Playing live",
+        "items": [
+          { "menu": "EQ", "icon": "grid", "title": "Routing your way", "text": "A 2 × 6 grid with series, parallel and dual L/R chains, by drag and drop on the touch screen: drop a block on another to swap them, or into the gap between two to insert it there." },
+          { "menu": "MOD", "icon": "scene", "title": "Scenes and modulators", "text": "Four scenes per preset and four modulators (LFO, envelope, step sequencer, and an ADSR a footswitch or a MIDI CC plays) that move any knob." },
+          { "menu": "DYN", "icon": "fs", "title": "Controls", "text": "One control table for footswitches, expression pedals and MIDI, with learn and MIDI out; footswitches can switch between two functions. Expression pedals answer within about 20 ms." },
+          { "menu": "VOL", "icon": "star", "title": "Favorites", "text": "Save a block with all its settings under a name, and put it into any preset." },
+          { "menu": "DLY", "icon": "loop", "title": "Looper", "text": "Overdubs, undo and redo, tempo sync with the drum machine, half speed and reverse." },
+          { "menu": "EQ", "icon": "tuner", "title": "Tuner", "text": "Needle or strobe, and all six strings at once when you strum the open strings." },
+          { "menu": "WAH", "icon": "drum", "title": "Drum machine", "text": "Rhythms to play along with, and your own rhythms from MIDI files." },
+          { "menu": "RVB", "icon": "RVB", "title": "Spillover", "text": "The delay and reverb tails of a preset ring over the next one." }
+        ]
+      },
+      {
+        "title": "Tools",
+        "items": [
+          { "menu": "DYN", "icon": "EQ", "title": "Spectrum analyser", "text": "A live spectrum of a block's input and output, right on its edit screen." },
+          { "menu": "EQ", "icon": "sliders", "title": "Global EQ", "text": "An EQ on the outputs for the room or the amp you play into." },
+          { "menu": "FX", "icon": "io", "title": "Latency meter", "text": "Measures input to output latency with a cable, or what the active preset adds." },
+          { "menu": "VOL", "icon": "chip", "title": "Your own effects", "text": "A small C SDK: build a block, install it from the PC without a firmware update, and measure its CPU cycles on the pedal itself." }
+        ]
+      },
+      {
+        "title": "waveod Studio",
+        "items": [
+          { "menu": "AMP", "icon": "grid", "title": "The grid editor", "text": "The chain, the effect browser and the knobs of the selected block, live on the pedal." },
+          { "menu": "CLN", "icon": "presets", "title": "Presets and preset packs", "text": "Organise and back up presets. A preset pack carries a preset with its NAM captures, IRs and effect modules to another pedal." },
+          { "menu": "DLY", "icon": "play", "title": "Reamp and volume levelling", "text": "Play a sound file through the chain over USB to try tones without playing, and even out the presets' loudness." },
+          { "menu": "CAB", "icon": "usb", "title": "Captures, IRs, rhythms, updates", "text": "Load NAM captures and IRs, install effect blocks, import rhythms, set the global options, update the firmware. Windows and macOS." }
+        ]
+      },
+      {
+        "title": "Safety",
+        "items": [
+          { "menu": "EQ", "icon": "chip", "title": "Safe by design", "text": "A fault restarts the pedal and skips a preset that keeps crashing; the bootloader is write-protected in the flash chip at every start-up; the recovery mode is always there." },
+          { "menu": "EQ", "icon": "presets", "title": "Your data stays", "text": "Presets, IRs and Clone captures stay where they are. waveod uses the stock firmware's own formats, so both firmwares read each other's presets." }
+        ]
+      }
+    ],
+    "studio_shots": [
+      { "img": "studio_grid", "alt": "waveod Studio: the grid editor" },
+      { "img": "studio_presets", "alt": "waveod Studio: presets" }
+    ],
+    "pedal_title": "On the pedal",
+    "pedal_shots": [
+      { "img": "scenes", "caption": "Scenes: four per preset, one footswitch each." },
+      { "img": "select", "caption": "SELECT EFFECT: tap an effect and hear it at once." },
+      { "img": "edit", "caption": "EDIT: every knob of a block." },
+      { "img": "strobe", "caption": "The tuner's strobe." }
+    ]
+  },
+  "download": {
+    "title": "Download",
+    "h1": "Download waveod {version}",
+    "lead": "Released {date}. Read the disclaimer below before you install it.",
+    "files_title": "The files",
+    "files": [
+      { "name": "waveod-{version}.bin", "what": "The update file: waveod with every stock effect on its port and waveod's own effects. This is the one to install.", "main": true },
+      { "name": "waveod-studio-{version}-windows.zip", "what": "waveod Studio for Windows. Unzip it and open waveod-studio.exe; no Python needed." },
+      { "name": "waveod-studio-{version}-macos.zip", "what": "waveod Studio for macOS (Apple silicon)." },
+      { "name": "fwports-{version}-windows.zip", "what": "fwports (experimental), an app of its own: it turns the effects of your own GP-200 or Matribox II (QME-100) update file into modules to install with waveod Studio. No Python needed." },
+      { "name": "fwports-{version}-macos.zip", "what": "fwports for macOS (Apple silicon)." },
+      { "name": "SHA256SUMS.txt", "what": "The checksums of the files above." }
+    ],
+    "older": "Older versions",
+    "install_title": "Install",
+    "install_steps": [
+      { "title": "Back up your presets", "text": "With Sonicake's PC editor, or with waveod Studio if waveod is already on the pedal." },
+      { "title": "Download the update file", "text": "waveod-{version}.bin, among this version's files." },
+      { "title": "Install it like any update", "text": "With Sonicake's PC editor, as a firmware update; over an earlier waveod, waveod Studio's firmware update works too. The pedal restarts with waveod, and GLOBAL › SYSTEM › VERSION shows {version}." }
+    ],
+    "back_title": "Going back to the stock firmware",
+    "back_text": [
+      "Install Sonicake's official update, QME-200_FW_USB_V1.2.2.bin (kept unmodified in the repository), the same way. Back up your presets first, as before any update.",
+      "An update never touches the bootloader, and waveod write-protects it at every start-up. If the pedal does not start, hold the **BANK −** and **BANK +** footswitches and the **MENU** button while you power it up: it enters update mode whatever is installed."
+    ],
+    "stock_fw": "QME-200_FW_USB_V1.2.2.bin",
+    "manual_title": "The manual",
+    "manual_text": "The user manual walks through every screen, what each button, knob and footswitch does there, in plain words.",
+    "manual_link": "Read the manual",
+    "manual_doc": "docs/manual/README.md",
+    "disclaimer_title": "Disclaimer",
+    "disclaimer": [
+      "waveod is an independent, open-source project. It is made with care: every part is checked against the stock firmware (in a PC simulator, in an ARM emulator running the real image, against the stock code itself and on the pedal), the bootloader is write-protected, a crash restarts the pedal instead of leaving it stuck, and the stock firmware can always be put back.",
+      "Even so, waveod, waveod Studio and everything in the repository are provided **as is, without warranty of any kind** (see the MIT licence). **The author and the contributors are not responsible for your equipment or for any damage, loss of data or other harm** that installing or using them, or effect modules from others, may cause. You install and use them at your own risk. waveod is not affiliated with or endorsed by Sonicake; installing it may affect the manufacturer's warranty."
+    ]
+  },
+  "changes": {
+    "title": "What's new",
+    "h1": "What's new",
+    "lead": "Every version of waveod and what it changed.",
+    "versions": "Versions",
+    "released": "Released {date}",
+    "on_github": "Files on GitHub",
+    "latest": "LATEST",
+    "feed_title": "waveod releases"
+  }
+}

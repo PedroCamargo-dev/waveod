@@ -2,7 +2,7 @@
 
 waveod runs the Cab (menu 5) and User IR (menu 6) blocks on its own engine (`engine/cabir.c`) instead of the
 original's module (library entries 5.0 / 6.0, `CabIrInit` / `CabIrProcess`). The original's is still there:
-GLOBAL › PRESETS › MOTOR CAB / IR = ORIGINAL switches back (the preset reloads), for A / B listening.
+GLOBAL › PRESETS › CAB / IR ENGINE = ORIGINAL switches back (the preset reloads), for A / B listening.
 
 ## What the original does
 
@@ -172,7 +172,7 @@ position), 0, 2, 3 (B distance, angle, type), 4 (delay) and 7 (phase). 12-14 are
 3 / 4 / 7 hold another effect's values in some (left by the original's editor: 50, 2, 10 ...), so the preset loader
 (`model/rig.c` `rig_resolve`) clears mic B's words of a Cab / IR slot while MIC B is off: a preset made before mic B
 loads with it off and its settings at 0. The original's module ignores all of them (the same output with and
-without them in Unicorn, Cab and User IR), so GLOBAL › MOTOR CAB / IR = ORIGINAL plays such a preset as before.
+without them in Unicorn, Cab and User IR), so GLOBAL › CAB / IR ENGINE = ORIGINAL plays such a preset as before.
 
 **MIC B's list** is made from the catalog (`engine/cabir_block.c` `cabir_sources`): at start-up, when a user IR is
 written (the chain is rebuilt) and when one is renamed. A source is a flash address (`catalog_data`), read only in

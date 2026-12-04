@@ -90,13 +90,13 @@ Cab / IR engine) and answers the list again. The records are written after 2 s w
 (`globals_touch` / `settings_touch`); `globals_generation` / `settings_generation` make the pedal's screens redraw.
 Protocol 10 adds the scene menu's edits to `0x1F000018`: pick a scene to edit (`scene_chosen`, as the top bar's
 C1-C4 menu), copy one over another, revert one to the stored preset, rename one (the name after the value) and make a
-parameter a scene parameter or the preset's again (`rig_scene_param_toggle`, the KNOBS NA CENA switch).
+parameter a scene parameter or the preset's again (`rig_scene_param_toggle`, the KNOBS IN SCENE switch).
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
 (`editor/wv_msgs.c`, read only); `tools/flashdump.py` dumps the bootloader, a range or the whole flash, and
 `--summary` tells what each area and each gap between the update sections holds. The diagnostics panel
-(GLOBAL › DIAGNÓSTICO) shows the same gaps on the pedal: the app partition after this image, after the original's
+(GLOBAL › DIAGNOSTICS) shows the same gaps on the pedal: the app partition after this image, after the original's
 app (0x3A0000-0x40A000), the library partition after the library and after the factory IRs. Bytes left in the
 first one are the original's app, which tells that the bootloader writes only what a section holds.
 
@@ -157,8 +157,8 @@ the bootloader, the application, the effects and the factory IRs and presets can
   `ui/footswitch.c` hands the pressed key to its callback instead of acting, and `ui_tick` polls
   `expression_learn` instead of `expression_poll` (a pedal counts after a quarter of its range and 0.3 s at rest;
   the toe switch at once); nothing reaches the rig meanwhile, and the next poll after it brings the pedals' targets
-  to where they are. Changing screens stops it. DE ONDE (`scr_link.c`) adds links with `control_add_param`;
-  PARA ONDE (`scr_target.c`) edits one link in place by its table index (a new one is a no-op function link,
+  to where they are. Changing screens stops it. FROM WHERE (`scr_link.c`) adds links with `control_add_param`;
+  WHERE TO (`scr_target.c`) edits one link in place by its table index (a new one is a no-op function link,
   removed in the screen's `leave` when nothing was picked). Every screen's touch bindings are made at start-up (512, in the SDRAM).
   MIDI: a control change is the key CK_MIDI + its number (0x80..0xFF in the same u8 field, every mode);
   `ui/midi_control.c` hands it to `control_midi` when the preset has links on it (else its fixed meaning), or to
@@ -334,10 +334,10 @@ the crystal. The diagnostics show the clock measured before and after (`CPU 600 
   next start-up in SRC_SRSR. Flash erases / programs and every module `Init` feed the watchdogs.
 - **Next start-up** (`app/recovery.c`): when a module of the power-up preset crashed less than 20 s after the
   start-up, or the pedal crashed twice in a row with it loaded, the rig starts at its place on an empty chain
-  named MODO SEGURO (`rig_init(r, avoid)`) and a warning names the preset, the block and the cause; holding
+  named SAFE MODE (`rig_init(r, avoid)`) and a warning names the preset, the block and the cause; holding
   EXIT at power-up does the same on request. Otherwise the warning only tells that the pedal restarted. The
   record is in the diagnostics panel.
-- **Tests** on the pedal: GLOBAL › SISTEMA › PROTEÇÃO (an undefined instruction, a main loop that stops, a main loop
+- **Tests** on the pedal: GLOBAL › SYSTEM › PROTECTION (an undefined instruction, a main loop that stops, a main loop
   that stops with interrupts off).
 
 ## Build note: the FPU
@@ -356,7 +356,7 @@ to the interrupt as a tail instead (`engine_spill`), then builds the new one int
 ([spillover.md](spillover.md)).
 
 Input to output takes 128 samples (2.90 ms) of buffers plus the converters: a half of the transmit buffer
-written in a block plays after the half playing at that moment. GLOBAL › LATÊNCIA measures the whole of it
+written in a block plays after the half playing at that moment. GLOBAL › LATENCY measures the whole of it
 with a cable, and what a preset adds without one ([latency.md](latency.md)).
 
 ## Routing: series, parallel, dual L/R
@@ -404,7 +404,7 @@ CTRL groups (blocks each one switches) and the footswitch functions in two group
 
 - `model/assign.c` turns them into what the screens show; `ui/footswitch.c` runs the footswitches like
   `FUN_0002693C` (press = on release, long press, pairs, repeats; waveod acts when stepped on when nothing can come
-  of holding the key, and switches an ALTERNADO key's two functions); `model/expression.c` reads the pedals like
+  of holding the key, and switches an ALTERNATE key's two functions); `model/expression.c` reads the pedals like
   `FUN_0001AB10` / `FUN_000200D0` (calibration and toe switch from the global settings, EXP 1 curve
   atan(tan(0.3) x) / 0.3); `rig_ctrl`, `rig_exp`, `rig_exp_group` change the blocks like `FUN_0001EDE8`,
   `FUN_000201D8`, `FUN_0001FFBC`.
@@ -554,7 +554,7 @@ says so. The simulator builds the same pack from the firmware file (`host_flash.
 genre order; the original's name table groups the names differently, so `model/drum_names.c` lists them in the
 bank's order.
 
-MEUS RITMOS (`model/drum_user.c`): 20 patterns of waveod's own in its store (`fw/wv_store.h` type `WVS_DRUM`, key =
+MY RHYTHMS (`model/drum_user.c`): 20 patterns of waveod's own in its store (`fw/wv_store.h` type `WVS_DRUM`, key =
 place; a record is u8 version, u8 flags, u16 BPM, name[16], u16 count, u16 events[count], at most
 `DRUM_USER_EVENTS` = 2000, so it fits one record), written by waveod Studio (protocol 7: 0x1F000011 list,
 0x1F000012 get, 0x1F000013 put, 0x1F000014 play). The same events as the bank's, ending with 0xFFFF (start over) or

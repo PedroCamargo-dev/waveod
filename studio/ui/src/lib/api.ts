@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BlockClip, BlockPaste, BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite,
+  Favorite, LevelPlan, LevelResult, LevelUndo,
 } from './types';
 
 export interface Backend {
@@ -108,6 +108,12 @@ export interface Backend {
   reampSeek(pos: number): Promise<ReampState>;
   reampRegion(start: number, end: number): Promise<ReampInfo>;
   reampGain(db: number): Promise<ReampState>;
+  // preset volume levelling (level.py): measured with the re-amp loop, then written
+  levelPlan(count: number): Promise<LevelPlan>;
+  levelMeasure(indices: number[], discard: boolean): Promise<LevelResult>;
+  levelApply(changes: { index: number; volume: number }[], discard: boolean): Promise<number>;
+  levelUndoInfo(): Promise<LevelUndo | null>;
+  levelUndo(discard: boolean): Promise<{ restored: number; skipped: number }>;
 }
 
 interface PyApi {
@@ -195,6 +201,11 @@ interface PyApi {
   reamp_seek(pos: number): Promise<ReampState>;
   reamp_region(start: number, end: number): Promise<ReampInfo>;
   reamp_gain(db: number): Promise<ReampState>;
+  level_plan(count: number): Promise<LevelPlan>;
+  level_measure(indices: number[], discard: boolean): Promise<LevelResult>;
+  level_apply(changes: { index: number; volume: number }[], discard: boolean): Promise<number>;
+  level_undo_info(): Promise<LevelUndo | null>;
+  level_undo(discard: boolean): Promise<{ restored: number; skipped: number }>;
 }
 
 declare global {
@@ -303,6 +314,11 @@ class PyBackend implements Backend {
   reampSeek(pos: number) { return this.api.reamp_seek(pos); }
   reampRegion(start: number, end: number) { return this.api.reamp_region(start, end); }
   reampGain(db: number) { return this.api.reamp_gain(db); }
+  levelPlan(count: number) { return this.api.level_plan(count); }
+  levelMeasure(indices: number[], discard: boolean) { return this.api.level_measure(indices, discard); }
+  levelApply(changes: { index: number; volume: number }[], discard: boolean) { return this.api.level_apply(changes, discard); }
+  levelUndoInfo() { return this.api.level_undo_info(); }
+  levelUndo(discard: boolean) { return this.api.level_undo(discard); }
 }
 
 export async function connectBackend(): Promise<Backend> {

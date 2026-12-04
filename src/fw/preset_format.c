@@ -223,6 +223,14 @@ void preset_mod_default(struct preset_mod *m, int type)
     m->release = 200;
     for (int i = 0; i < MOD_STEPS; i++)
         m->step[i] = (uint8_t)(i % 8 * 100 / 7);          /* 0 .. 100 over the 8 steps, twice */
+    m->decay = 250;                                         /* ADSR (every type: the knob may step into it) */
+    m->sustain = 60;
+    m->hold = 0;
+    m->trig = MT_HOLD;
+    if (type == MOD_ADSR) {
+        m->attack = 50;
+        m->release = 400;
+    }
 }
 
 int preset_mods_used(const struct preset_mods *mods)

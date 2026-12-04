@@ -67,7 +67,8 @@ struct chain {
 /*
  * Load every slot of `p` (resolved menu/index/id/knobs already set by the caller in p) and run Init.
  * Must not run while the audio interrupt processes the chain (see engine_suspend).
- * `bpm` is the tempo the modules follow (40..300). Returns the number of slots that failed to load.
+ * `bpm` is the tempo the modules follow (40..300). Returns the number of slots that failed to load; a slot whose
+ * effect is not installed (MODULE_MISSING) passes the signal and is not counted.
  */
 int chain_build(struct chain *c, const struct catalog *cat, const struct preset *p, uint16_t bpm);
 

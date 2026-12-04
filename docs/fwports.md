@@ -2,16 +2,22 @@
 
 `fwports/` converts the effects of a sibling pedal's firmware into blocks of waveod's (docs/blocks.md). It reads
 the effects the QME-200 lacks from the update file of a GP-200 or a Matribox II (QME-100) and turns each into a
-module `.elf`. Install the `.elf` files from waveod Studio's Efeitos tab.
+module `.elf`. Install the `.elf` files from waveod Studio's Effects tab.
 
 Nothing of those firmwares is in this repository. The blocks are made on the user's computer from the user's own
 copy of the update file; fwports holds only the recipe to read it.
+
+**Its own download.** Each release carries fwports as an app that needs no Python, apart from waveod Studio:
+`fwports-vX.Y.Z-windows.zip` (`fwports\fwports.exe`) and `fwports-vX.Y.Z-macos.zip` (`fwports.app`), built by
+`tools/package_fwports.py` from `fwports/packaging/launcher.py`. With arguments it is the command line below
+(`fwports.exe list FIRMWARE.bin`), but as a window app it prints nothing: judge it by its exit code and its files.
 
 ```
 python -m fwports                                   the window
 python -m fwports list FIRMWARE.bin                 the firmware's effects: which are new to the QME-200
 python -m fwports convert FIRMWARE.bin -o DIR [--only NAME ...] [--no-check]
 python -m fwports ids FIRMWARE.bin ...              maintainers: number the new effects in data/ids.json
+python -m fwports selftest                          Capstone and Unicorn work (the release's check of the packaged app)
 ```
 
 **The window** opens on a card per firmware it knows: the unit and its maker, the version, the SHA-256 (with a
@@ -23,7 +29,12 @@ window. With arguments it runs the command line: `fwports.bat list FIRMWARE.bin`
 order: `FWPORTS_PYTHON`, the `py` launcher, `python` on the PATH, then the newest `X:\Python\Python3NN`.
 Otherwise run it from `fwports/` (or with `fwports/` on `PYTHONPATH`). It needs `capstone` and `unicorn`, and `pywebview`
 for the window. The window's page is built like the Studio's: `cd fwports/ui && npm install && npm run build`. It
-borrows the Studio's tokens and fonts from `studio/ui/src/app.css`.
+borrows the Studio's tokens and fonts from `studio/ui/src/app.css`. It has no lock file of its own: it is built with
+the Studio's packages (`tools/package_fwports.py` links `fwports/ui/node_modules` to `studio/ui/node_modules`).
+
+On Windows the packaged fwports.exe has Control Flow Guard cleared, as `python.exe` has it. With it on, Windows
+ends the process at Unicorn's first instruction: Unicorn leaves its generated code by `longjmp`, a target CFG
+refuses (`tools/package_fwports.py`, `no_cfg`).
 
 ## What it reads
 

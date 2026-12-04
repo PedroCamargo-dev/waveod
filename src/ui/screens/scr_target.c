@@ -1,8 +1,9 @@
 /*
  * Where a link goes (a link of the links screen, + NOVA LIGAÇÃO, or a link just made on the assign screen), laid
- * out like the models screen: the destinations (the chain's blocks with their category's icon, then the scenes and
- * the functions, then MIDI out; a pedal: blocks and MIDI; a modulator: blocks), what of it (a block: on / off, or for a pedal on when it
- * moves / with the group, then its parameters; the scenes; the functions; a control or program change) and when (a
+ * out like the models screen: the destinations (the chain's blocks with their category's icon, then the scenes, the
+ * functions and, on a preset's table, Modulador (an ADSR's trigger), then MIDI out; a pedal: blocks and MIDI; a
+ * modulator: blocks), what of it (a block: on / off, or for a pedal on when it moves / with the group, then its
+ * parameters; the scenes; the functions; MOD 1-4 with their type; a control or program change) and when (a
  * footswitch: pressed, held, while down) or the curve (a pedal's or a MIDI CC's parameter or CC out). Picking one
  * sets the link at once, so it is heard; below, its values follow the knobs (a parameter: OFF / ON or heel / toe,
  * then when / the curve; MIDI out: number, channel, when / curve, then the CC's OFF / ON values by touch).
@@ -48,7 +49,7 @@
 #define C_ACTIVE   0x161514
 #define C_ACCENT_DIM 0x2E2414                /* scenes and functions picked */
 
-enum { D_BLOCK, D_SCENE, D_FN, D_MIDI };
+enum { D_BLOCK, D_SCENE, D_FN, D_MOD, D_MIDI };
 enum { M_NUMBER, M_CHANNEL, M_WHEN, M_OFF, M_ON, M_CELLS };    /* a MIDI out link's cells */
 
 struct dest {
@@ -71,7 +72,7 @@ static struct {
     struct param_cell cells[3];
     struct param_cell mcells[M_CELLS];
     lv_obj_t *hint;
-    struct dest dests[PRESET_SLOTS + 3];
+    struct dest dests[PRESET_SLOTS + 4];
     int ndests, cur_dest;
     struct item items[MAX_ITEMS];
     int nitems, cur_item;
@@ -169,6 +170,8 @@ static void build_dests(struct ui_ctx *ui)
     if (!pedal(ui)) {
         s.dests[s.ndests++] = (struct dest){ D_SCENE, -1 };
         s.dests[s.ndests++] = (struct dest){ D_FN, -1 };
+        if (!ui->ctl_global)                        /* an ADSR's trigger: the preset's table only */
+            s.dests[s.ndests++] = (struct dest){ D_MOD, -1 };
     }
     s.dests[s.ndests++] = (struct dest){ D_MIDI, -1 };
 }
@@ -194,6 +197,9 @@ static void build_items(struct ui_ctx *ui)
         add_item(CA_NONE, 0, -1);                       /* NENHUMA (REMOVER): the link goes */
         for (int i = 0; i < ui_function_count; i++)
             add_item(CA_FN, ui_functions[i], -1);
+    } else if (d->kind == D_MOD) {
+        for (int n = 0; n < MOD_COUNT; n++)
+            add_item(CA_MOD, n, -1);                    /* triggers MOD n (an ADSR) */
     } else if (d->kind == D_MIDI) {
         add_item(CA_MIDI, 0, -1);                       /* control change */
         if (!pedal(ui))
@@ -226,7 +232,7 @@ static int applied_dest(struct ui_ctx *ui)
         const struct dest *d = &s.dests[i];
         if ((d->kind == D_BLOCK && (l->action == CA_BLOCK || l->action == CA_PARAM) && l->slot == d->slot) ||
             (d->kind == D_SCENE && l->action == CA_SCENE) || (d->kind == D_FN && l->action == CA_FN) ||
-            (d->kind == D_MIDI && l->action == CA_MIDI))
+            (d->kind == D_MOD && l->action == CA_MOD) || (d->kind == D_MIDI && l->action == CA_MIDI))
             return i;
     }
     return -1;
@@ -283,6 +289,26 @@ static void remove_here(struct ui_ctx *ui)
     ui_back();
 }
 
+/* the link now triggers modulator `mod`: a footswitch holds its gate while down; an OFF modulator becomes an ADSR,
+   another type is told (the trigger does nothing until it is an ADSR) */
+static void trigger(struct ui_ctx *ui, struct control *l, int mod)
+{
+    if (l->key < CK_KEYS && !press_only(ui))
+        l->when = CW_MOMENT;
+    struct preset_mod *m = &ui->rig->preset.mods.m[mod % MOD_COUNT];
+    char text[64];
+    if (m->type == MOD_ADSR)
+        return;
+    if (m->type == MOD_OFF) {
+        preset_mod_default(m, MOD_ADSR);
+        m->type = MOD_ADSR;
+        lv_snprintf(text, sizeof text, T(MSG_TARGET_MOD_MADE_ADSR), mod + 1);
+    } else {
+        lv_snprintf(text, sizeof text, T(MSG_TARGET_MOD_NOT_ADSR), mod + 1);
+    }
+    ui_toast(text);
+}
+
 /* the link takes the choice under the cursor */
 static void take(struct ui_ctx *ui)
 {
@@ -310,6 +336,8 @@ static void take(struct ui_ctx *ui)
         l->slot = (int8_t)(it->action == CA_BLOCK ? slot : -1);
         l->arg = it->arg;
         l->flags &= CF_ALT;                 /* still the key's second function's when it was */
+        if (it->action == CA_MOD)
+            trigger(ui, l, it->arg);
     }
     if (when_count(ui) && when_value(ui) >= when_count(ui)) {
         l->when = CW_PRESS;
@@ -614,6 +642,11 @@ static void item_text(struct ui_ctx *ui, const struct item *it, char *out, unsig
         }
     } else if (it->action == CA_MIDI) {
         lv_snprintf(out, size, "%s", T(it->arg ? MSG_TARGET_SEND_PC : MSG_TARGET_SEND_CC));
+    } else if (it->action == CA_MOD) {
+        static const uint16_t types[MOD_TYPES] = { MSG_MOD_SHORT_OFF, MSG_MOD_SHORT_LFO, MSG_MOD_SHORT_ENV,
+                                                   MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR };
+        lv_snprintf(out, size, "MOD %d \xC2\xB7 %s", it->arg + 1,
+                    T(types[ui->rig->preset.mods.m[it->arg % MOD_COUNT].type % MOD_TYPES]));
     } else if (it->action == CA_NONE) {
         lv_snprintf(out, size, "%s", T(MSG_TARGET_REMOVE));
     } else {
@@ -660,9 +693,10 @@ static void refresh_columns(struct ui_ctx *ui)
             row_style(&s.dest, i, k == s.cur_dest, 0, col, theme_menu_dim(menu));
         } else {
             lv_snprintf(name, sizeof name, "%s", d->kind == D_SCENE ? T(MSG_TARGET_DEST_SCENES) : d->kind == D_FN ?
-                        T(MSG_TARGET_DEST_FUNCTIONS) : "MIDI");
+                        T(MSG_TARGET_DEST_FUNCTIONS) : d->kind == D_MOD ? T(MSG_TARGET_DEST_MOD) : "MIDI");
             theme_set_icon(s.dest.icon[i], d->kind == D_SCENE ? &icon_tab_scene : d->kind == D_FN ?
-                           &icon_tab_stomp : &icon_next_16, k == s.cur_dest ? col : C_LABEL);
+                           &icon_tab_stomp : d->kind == D_MOD ? &icon_resample : &icon_next_16,
+                           k == s.cur_dest ? col : C_LABEL);
             row_style(&s.dest, i, k == s.cur_dest, 0, col, C_ACCENT_DIM);
         }
         theme_set_text(s.dest.name[i], name);
@@ -824,11 +858,15 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         step_cursor(ui, d);
         return 1;
     }
-    if (ev->type == IN_HOLD && (1u << ev->id) == BTN_MENU) {
+    if (ui_pressed(ev, BTN_MENU)) {                 /* acts on release: held = remove */
+        ui_menu_down();
+        return 1;
+    }
+    if (ui_menu_held(ev)) {
         remove_here(ui);
         return 1;
     }
-    if (ui_pressed(ev, BTN_MENU)) {
+    if (ui_menu_click(ev)) {
         take(ui);
         return 1;
     }
