@@ -22,6 +22,15 @@
  * function's links are kept, not shown.
  * MENU hold removes the selected link; EFX = the mode edited (preset, stomp, scenes); EXIT stops learning, else
  * goes back.
+ *
+ * Two keys get a view of their own instead of the list, made of the system's cells and the map's cards:
+ *   a LIVRE footswitch (A..D, BANK -/+, a pair, the preset's key again): TECLA, NOME NO CARD, COR and MODO as cells
+ *     on top (knob 1 / MENU press as on the rows), below a column per kind of press (PRESSIONAR, SEGURAR, ENQUANTO
+ *     PRESSIONADO), each with its links as cards (the block's tag in its colour and name, what it does below; the
+ *     global table's in grey) and + NOVA LIGAÇÃO, which makes a link of that kind;
+ *   an expression pedal (EXP 1A / 1B / 2): TECLA and the pedal's position as cells, below a card per link with its
+ *     range (heel to toe) as a bar and the value now marked on it, following the pedal.
+ * MENU turns over the cells and cards in reading order (column by column); hold a card = remove it.
  * Touch: tap a row to select it (tap again = MENU press), drag it sideways = knob 1, hold a link = remove it.
  * Changes are part of the preset (EDITADO) and saved with it; on the global table (GLOBAL › CONTROLES GLOBAIS,
  * ui->ctl_global) they are stored when the control screens are left. On a preset, the global links of the groups it
@@ -36,6 +45,7 @@
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/widgets/param_cell.h"
 #include "ui/widgets/row_list.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
@@ -44,10 +54,52 @@
 #define ROW_H    32
 #define DRAG_PX  24
 
+/* the footswitch view (a LIVRE footswitch): its settings as cells, then a column per kind of press */
+#define HEAD_H   46
+#define COL_GAP  8
+#define COL_W    ((UI_W - 2 * UI_PAD - 2 * COL_GAP) / 3)
+#define TITLE_Y  (HEAD_H + 8)                   /* in the view, which starts below the top bar */
+#define SLOT_Y   (TITLE_Y + 18)
+#define SLOT_H   34
+#define SLOT_GAP 4
+#define SLOTS    4                              /* cards (and + NOVA LIGAÇÃO) shown per column */
+#define C_CARD   0x2A2926                       /* the map's cards */
+#define C_FRAME  0x2A2926                       /* the top bar's buttons */
+
 enum { R_KEY, R_NAME, R_COLOUR, R_MODE, R_LINKS };
+
+struct slot {
+    lv_obj_t *box, *tag, *name, *sub;
+};
+
+/* the pedal view (EXP 1A / 1B / 2): its key and position as cells, then a card per link with a range bar */
+#define P_KEY_W  160
+#define P_HEAD_H 52                             /* a cell with its bar (the pedal's position) */
+#define PSLOT_Y  (P_HEAD_H + 8)
+#define PSLOTS   4
+#define BAR_X    150                            /* in a card */
+#define BAR_W    (UI_W - 2 * UI_PAD - BAR_X - 70)
+#define BAR_H    6
+
+struct pslot {
+    lv_obj_t *box, *tag, *name, *track, *fill, *mark, *value;
+};
 
 static struct {
     struct row_list list;
+    int grid;                               /* the footswitch view instead of the list */
+    lv_obj_t *view, *head_edge, *col_title[3];
+    struct param_cell head[R_LINKS];
+    struct slot slots[3][SLOTS];
+    int8_t col_k[3][CONTROL_MAX + 1];       /* per column (press, hold, while down): s.links indexes, -1 = + NEW */
+    int col_n[3], col_top[3];
+    int vsel;                               /* the view's cursor: the cells (R_KEY..R_MODE), then column by column */
+    int pedal_view;                         /* the pedal view instead of the list */
+    lv_obj_t *pview, *pedge;
+    struct param_cell pcells[2];
+    struct pslot pslots[PSLOTS];
+    int psel, ptop;
+    float last_pos;
     char titles[ROW_LIST_MAX][64];
     int key;                                /* enum control_key */
     int mode;                               /* enum control_mode bit edited */
@@ -186,6 +238,18 @@ static void collect(struct ui_ctx *ui)
         if (!alt)
             s.npri = s.nlinks;
     }
+    /* a LIVRE footswitch (or pair, or the preset's key again): the view, its links by kind of press */
+    s.grid = s.key < CK_TOE && !s.alternate;
+    s.pedal_view = CK_IS_PEDAL(s.key);
+    for (int col = 0; col < 3; col++)
+        s.col_n[col] = 0;
+    for (int k = 0; s.grid && k < s.npri; k++) {
+        int when = (s.from_global[k] ? &g->c[s.links[k]] : &c->c[s.links[k]])->when;
+        int col = when == CW_HOLD ? 1 : when == CW_MOMENT ? 2 : 0;
+        s.col_k[col][s.col_n[col]++] = (int8_t)k;
+    }
+    for (int col = 0; s.grid && col < 3; col++)
+        s.col_k[col][s.col_n[col]++] = -1;
 }
 
 static int row_global(int row)
@@ -287,6 +351,7 @@ static void knob(struct ui_ctx *ui, int row, int d)
         ui->rig->alt_keys &= (uint8_t)~(1u << s.key);   /* a new mode starts on the first function */
         int had = s.alternate;
         collect(ui);
+        s.list.sel = s.vsel = R_MODE;                   /* the list and the view swap: still on MODO */
         int off = 0;                                    /* its links that do nothing in ALTERNADO */
         for (int k = 0; s.alternate && !had && k < s.npri; k++)
             off += !s.from_global[k] && c->c[s.links[k]].when != CW_PRESS;
@@ -296,16 +361,18 @@ static void knob(struct ui_ctx *ui, int row, int d)
     }
 }
 
-/* a new link that does nothing yet: the destination screen gives it one, or drops it. On a preset whose press
-   group is the global one, that group is copied in first (the new link joins it). */
-static void add_link(struct ui_ctx *ui, int alt)
+/* a new link (pressed, held or while down) that does nothing yet: the destination screen gives it one, or drops
+   it. On a preset whose group of that press is the global one, that group is copied in first (the new link joins
+   it). */
+static void add_link(struct ui_ctx *ui, int alt, int when)
 {
-    if (!s.global && control_from_global(ui->rig, s.key, s.key >= CK_TOE ? CM_ALL : s.mode, 0, alt)) {
-        copy_group(ui, 0, alt, -1);
+    int hold = when == CW_HOLD;
+    if (!s.global && control_from_global(ui->rig, s.key, s.key >= CK_TOE ? CM_ALL : s.mode, hold, alt)) {
+        copy_group(ui, hold, alt, -1);
         edited(ui);
     }
     struct control l = { .key = (uint8_t)s.key, .modes = (uint8_t)key_modes(),
-                         .when = CW_PRESS, .action = CA_FN, .slot = -1, .arg = FSF_NONE,
+                         .when = (uint8_t)when, .action = CA_FN, .slot = -1, .arg = FSF_NONE,
                          .flags = (uint8_t)(alt ? CF_ALT : 0) };
     if (preset_control_add(table(ui), &l) != 0) {
         ui_toast(T(MSG_COMMON_TABLE_FULL));
@@ -359,7 +426,7 @@ static void learned(struct ui_ctx *ui, int key, int hold)
     if (!key_ok(s.mode, key))
         return;
     s.key = key;
-    s.list.sel = R_KEY;
+    s.list.sel = s.vsel = s.psel = R_KEY;
     collect(ui);
     ui->rev++;
 }
@@ -372,9 +439,9 @@ static void activate(struct ui_ctx *ui, int row)
         if (s.key < CK_KEYS)
             ui_name_key(s.key);
     } else if (row == row_add()) {
-        add_link(ui, 0);
+        add_link(ui, 0, CW_PRESS);
     } else if (row == row_add_alt()) {
-        add_link(ui, 1);
+        add_link(ui, 1, CW_PRESS);
     } else if (row_global(row)) {               /* made the preset's own (with the rest of its group) */
         int i = copy_group(ui, row_control(ui, row)->when == CW_HOLD, row_alt(row), s.links[link_at(row)]);
         if (i >= 0) {
@@ -508,12 +575,464 @@ static void on_row(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
+/* ---------------------------------------------------------------- the footswitch view */
+
+static int view_count(void)
+{
+    return R_LINKS + s.col_n[0] + s.col_n[1] + s.col_n[2];
+}
+
+/* the column and entry under view cursor `sel`; 0 for a cell */
+static int view_at(int sel, int *col, int *idx)
+{
+    sel -= R_LINKS;
+    for (int c = 0; sel >= 0 && c < 3; sel -= s.col_n[c++])
+        if (sel < s.col_n[c]) {
+            *col = c;
+            *idx = sel;
+            return 1;
+        }
+    return 0;
+}
+
+static int view_sel(int col, int idx)
+{
+    int sel = R_LINKS + idx;
+    for (int c = 0; c < col; c++)
+        sel += s.col_n[c];
+    return sel;
+}
+
+static void view_activate(struct ui_ctx *ui, int sel)
+{
+    static const uint8_t whens[3] = { CW_PRESS, CW_HOLD, CW_MOMENT };
+    int col, idx;
+    if (!view_at(sel, &col, &idx))
+        activate(ui, sel);
+    else if (s.col_k[col][idx] < 0)
+        add_link(ui, 0, whens[col]);        /* the new card comes before + NOVA LIGAÇÃO: the cursor is on it */
+    else
+        activate(ui, s.first + s.col_k[col][idx]);
+}
+
+static void view_remove(struct ui_ctx *ui, int sel)
+{
+    int col, idx;
+    if (view_at(sel, &col, &idx) && s.col_k[col][idx] >= 0)
+        remove_link(ui, s.first + s.col_k[col][idx]);
+}
+
+static void on_head(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP) {
+        if (s.vsel == g->tag)
+            activate(ui, g->tag);
+        s.vsel = g->tag;
+        ui->rev++;
+    } else if (g->kind == GESTURE_DRAG && !g->vertical) {
+        if (g->first)
+            s.drag_start = 0;
+        s.vsel = g->tag;
+        int steps = g->dx / DRAG_PX;
+        if (steps != s.drag_start) {
+            knob(ui, g->tag, steps - s.drag_start);
+            s.drag_start = steps;
+        }
+    }
+}
+
+/* a card (tag = column * SLOTS + its place): tap selects, again = MENU press, hold = remove; + NOVA LIGAÇÃO: tap */
+static void on_slot(struct ui_ctx *ui, const struct gesture *g)
+{
+    int col = g->tag / SLOTS, idx = s.col_top[col] + g->tag % SLOTS;
+    if (idx >= s.col_n[col])
+        return;
+    int sel = view_sel(col, idx), add = s.col_k[col][idx] < 0;
+    if (g->kind == GESTURE_TAP) {
+        if (s.vsel == sel || add)
+            view_activate(ui, sel);
+        s.vsel = sel;
+        ui->rev++;
+    } else if (g->kind == GESTURE_LONG && !add) {
+        s.vsel = sel;
+        view_remove(ui, sel);
+    }
+}
+
+static const int16_t head_w[R_LINKS] = { 72, 136, 120, 152 };   /* KEY, CARD NAME, COLOR, MODE: by their values */
+
+static int head_x(int i)
+{
+    int x = 0;
+    while (i > 0)
+        x += head_w[--i];
+    return x;
+}
+
+static void view_create(lv_obj_t *root)
+{
+    s.view = theme_box(root, 0, UI_TOPBAR_H, UI_W, UI_H - UI_TOPBAR_H, C_BG);
+    for (int i = 0, x = 0; i < R_LINKS; x += head_w[i++]) {
+        param_cell_create(&s.head[i], s.view, x, 0, head_w[i], HEAD_H, &font_value_20, i > 0);
+        gesture_bind(s.head[i].box, on_head, i);
+    }
+    s.head_edge = theme_box(s.view, 0, 0, 3, HEAD_H, C_ACCENT);      /* the edit screen's row edge */
+    theme_box(s.view, 0, HEAD_H, UI_W, 1, C_LINE);
+    for (int c = 0; c < 3; c++) {
+        int x = UI_PAD + c * (COL_W + COL_GAP);
+        s.col_title[c] = theme_label(s.view, &font_tag_12, C_LABEL, 1);
+        lv_obj_set_pos(s.col_title[c], x + 2, TITLE_Y);
+        for (int j = 0; j < SLOTS; j++) {
+            struct slot *sl = &s.slots[c][j];
+            sl->box = theme_box(s.view, x, SLOT_Y + j * (SLOT_H + SLOT_GAP), COL_W, SLOT_H, C_BG);
+            lv_obj_set_style_radius(sl->box, 3, 0);
+            lv_obj_set_style_outline_color(sl->box, rgb(C_ACCENT), 0);
+            lv_obj_set_style_outline_pad(sl->box, 2, 0);
+            gesture_bind_hold(sl->box, on_slot, c * SLOTS + j, 0);
+            sl->tag = theme_label(sl->box, &font_tag_12, C_LABEL, 1);
+            sl->name = theme_label(sl->box, &font_body_14, C_TEXT, 0);
+            lv_label_set_long_mode(sl->name, LV_LABEL_LONG_DOT);
+            lv_obj_set_height(sl->name, lv_font_get_line_height(&font_body_14));
+            sl->sub = theme_label(sl->box, &font_tag_12, C_LABEL, 1);
+            lv_label_set_long_mode(sl->sub, LV_LABEL_LONG_DOT);
+            lv_obj_set_width(sl->sub, COL_W - 14);
+        }
+    }
+}
+
+/* a card's text: the block's tag (its colour) and name or the parameter, what it does below; else the link's text */
+static uint32_t card_parts(struct ui_ctx *ui, const struct control *l, char *tag, char *name, char *sub)
+{
+    struct rig_param p;
+    tag[0] = sub[0] = 0;
+    if ((l->action == CA_BLOCK || l->action == CA_PARAM) && l->slot >= 0) {
+        lv_snprintf(tag, 8, "%s", ui_slot_tag(ui, l->slot));
+        if (l->action == CA_PARAM && control_param_index(ui->rig, l, &p) >= 0) {
+            char lo[16], hi[16];
+            ui_param_label(&p, name, 24);
+            param_format(&p.def, l->off, 0, lo, sizeof lo);
+            param_format(&p.def, l->on, 0, hi, sizeof hi);
+            lv_snprintf(sub, 40, "%s \xC2\xBB %s", lo, hi);
+        } else {
+            ui_slot_name(ui, l->slot, name, 24);
+            lv_snprintf(sub, 40, "%s", T(l->arg ? MSG_CTL_BLOCK_OFF : MSG_CTL_BLOCK_ON));
+        }
+        return theme_menu_color(ui->rig->preset.slot[l->slot].menu);
+    }
+    ui_link_text(ui, l, name, 40);
+    return C_LABEL;
+}
+
+static void refresh_slot(struct ui_ctx *ui, struct slot *sl, int k, int cursor)
+{
+    lv_obj_set_style_outline_width(sl->box, cursor ? 2 : 0, 0);
+    if (k < 0) {                                        /* + NOVA LIGAÇÃO: a plain framed button */
+        lv_obj_set_style_border_width(sl->box, 1, 0);
+        theme_set_border(sl->box, C_FRAME);
+        lv_obj_set_style_radius(sl->box, 4, 0);
+        lv_obj_add_flag(sl->tag, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(sl->sub, LV_OBJ_FLAG_HIDDEN);
+        theme_set_text(sl->name, T(MSG_COMMON_NEW_LINK));
+        theme_set_color(sl->name, cursor ? C_TEXT : C_LABEL);
+        lv_obj_set_width(sl->name, LV_SIZE_CONTENT);
+        lv_obj_center(sl->name);
+        return;
+    }
+    const struct control *l = row_control(ui, s.first + k);
+    char tag[8], name[40], sub[48], text[64];
+    uint32_t tc = card_parts(ui, l, tag, name, sub);
+    int global = s.from_global[k];
+    int gate = !s.global && l->when == CW_HOLD && s.key < CK_KEYS && control_gates(ui->rig, s.key, s.mode);
+    if (global) {                                       /* the global table's, as on the map: grey */
+        lv_snprintf(text, sizeof text, "%s%s", T(MSG_CTL_ROW_GLOBAL), sub);
+        for (char *d = text; !sub[0] && *d; d++)       /* "GLOBAL · " alone: "GLOBAL" */
+            if (d[0] == ' ' && d[1] == '\xC2') {
+                *d = 0;
+                break;
+            }
+        lv_snprintf(sub, sizeof sub, "%s", text);
+    } else if (gate) {                                  /* a held key holding a gate: it does nothing */
+        lv_snprintf(text, sizeof text, T(MSG_CTL_WHEN_OFF), sub);
+        lv_snprintf(sub, sizeof sub, "%s", text);
+    }
+    lv_obj_set_style_border_width(sl->box, 2, 0);
+    theme_set_border(sl->box, C_CARD);
+    lv_obj_set_style_radius(sl->box, 3, 0);
+    theme_set_text(sl->tag, tag);
+    theme_set_color(sl->tag, global || gate ? C_LABEL : tc);
+    lv_obj_set_pos(sl->tag, 7, 3);
+    if (tag[0])
+        lv_obj_clear_flag(sl->tag, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(sl->tag, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_update_layout(sl->tag);
+    int x = tag[0] ? 7 + lv_obj_get_width(sl->tag) + 5 : 7;
+    theme_set_text(sl->name, name);
+    theme_set_color(sl->name, global || gate ? C_LABEL : C_TEXT);
+    lv_obj_set_width(sl->name, COL_W - 7 - x);
+    lv_obj_align(sl->name, LV_ALIGN_TOP_LEFT, x,           /* + NOVA LIGAÇÃO centred it */
+                 sub[0] ? 0 : (SLOT_H - 4 - lv_font_get_line_height(&font_body_14)) / 2);
+    theme_set_text(sl->sub, sub);
+    lv_obj_set_pos(sl->sub, 7, 17);
+    if (sub[0])
+        lv_obj_clear_flag(sl->sub, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(sl->sub, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void view_refresh(struct ui_ctx *ui)
+{
+    static const uint16_t whens[3] = { MSG_COMMON_WHEN_PRESS, MSG_COMMON_WHEN_HOLD, MSG_COMMON_WHEN_MOMENT };
+    static const uint16_t heads[R_LINKS] = { MSG_CTL_ROW_KEY, MSG_CTL_ROW_NAME, MSG_CTL_ROW_COLOUR, MSG_CTL_ROW_MODE };
+    if (s.vsel >= view_count())
+        s.vsel = view_count() - 1;
+    for (int i = 0; i < R_LINKS; i++) {
+        char v[64];
+        value_text(ui, i, v, sizeof v);
+        int sel = s.vsel == i, learning = i == R_KEY && ui->learned == learned;
+        param_cell_set(&s.head[i], T(heads[i]), "", v, -1, C_LABEL, sel || learning ? C_ACCENT : C_TEXT, C_ACCENT);
+    }
+    if (s.vsel < R_LINKS) {
+        lv_obj_clear_flag(s.head_edge, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_x(s.head_edge, head_x(s.vsel));
+    } else {
+        lv_obj_add_flag(s.head_edge, LV_OBJ_FLAG_HIDDEN);
+    }
+    int ccol = -1, cidx = -1;
+    view_at(s.vsel, &ccol, &cidx);
+    for (int c = 0; c < 3; c++) {
+        int n = s.col_n[c];
+        if (c == ccol && cidx < s.col_top[c])           /* the cursor in view */
+            s.col_top[c] = cidx;
+        if (c == ccol && cidx >= s.col_top[c] + SLOTS)
+            s.col_top[c] = cidx - SLOTS + 1;
+        if (s.col_top[c] > n - SLOTS)
+            s.col_top[c] = n - SLOTS;
+        if (s.col_top[c] < 0)
+            s.col_top[c] = 0;
+        char title[40];
+        if (n - 1 > SLOTS - 1)                          /* more cards than fit: how many */
+            lv_snprintf(title, sizeof title, "%s \xC2\xB7 %d", T(whens[c]), n - 1);
+        else
+            lv_snprintf(title, sizeof title, "%s", T(whens[c]));
+        theme_set_text(s.col_title[c], title);
+        theme_set_color(s.col_title[c], c == ccol ? C_TEXT : C_LABEL);
+        for (int j = 0; j < SLOTS; j++) {
+            int idx = s.col_top[c] + j;
+            struct slot *sl = &s.slots[c][j];
+            if (idx >= n) {
+                lv_obj_add_flag(sl->box, LV_OBJ_FLAG_HIDDEN);
+                continue;
+            }
+            lv_obj_clear_flag(sl->box, LV_OBJ_FLAG_HIDDEN);
+            refresh_slot(ui, sl, s.col_k[c][idx], c == ccol && idx == cidx);
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- the pedal view */
+
+static void show(lv_obj_t *o, int on)
+{
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* an expression pedal: the key and the pedal's position as cells, then a card per link with its range (heel to toe)
+   on a bar, the value now marked; cursor: 0 = the key cell, 1.. the cards, then + NOVA LIGAÇÃO */
+static int pedal_count(void)
+{
+    return 1 + s.nlinks + 1;
+}
+
+static void pedal_activate(struct ui_ctx *ui, int sel)
+{
+    if (sel == 0)
+        activate(ui, R_KEY);
+    else if (sel <= s.nlinks)
+        activate(ui, s.first + sel - 1);
+    else
+        add_link(ui, 0, CW_PRESS);          /* the new card comes before + NOVA LIGAÇÃO: the cursor is on it */
+}
+
+static void on_pcell(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->tag != 0)
+        return;
+    if (g->kind == GESTURE_TAP) {
+        if (s.psel == 0)
+            activate(ui, R_KEY);
+        s.psel = 0;
+        ui->rev++;
+    } else if (g->kind == GESTURE_DRAG && !g->vertical) {
+        if (g->first)
+            s.drag_start = 0;
+        s.psel = 0;
+        int steps = g->dx / DRAG_PX;
+        if (steps != s.drag_start) {
+            knob(ui, R_KEY, steps - s.drag_start);
+            s.drag_start = steps;
+        }
+    }
+}
+
+static void on_pslot(struct ui_ctx *ui, const struct gesture *g)
+{
+    int sel = 1 + s.ptop + g->tag;
+    if (sel >= pedal_count())
+        return;
+    if (g->kind == GESTURE_TAP) {
+        if (s.psel == sel || sel > s.nlinks)
+            pedal_activate(ui, sel);
+        s.psel = sel;
+        ui->rev++;
+    } else if (g->kind == GESTURE_LONG && sel <= s.nlinks) {
+        s.psel = sel;
+        remove_link(ui, s.first + sel - 1);
+    }
+}
+
+static void pedal_create(lv_obj_t *root)
+{
+    s.pview = theme_box(root, 0, UI_TOPBAR_H, UI_W, UI_H - UI_TOPBAR_H, C_BG);
+    param_cell_create(&s.pcells[0], s.pview, 0, 0, P_KEY_W, P_HEAD_H, &font_value_20, 0);
+    param_cell_create(&s.pcells[1], s.pview, P_KEY_W, 0, UI_W - P_KEY_W, P_HEAD_H, &font_value_20, 1);
+    gesture_bind(s.pcells[0].box, on_pcell, 0);
+    s.pedge = theme_box(s.pview, 0, 0, 3, P_HEAD_H, C_ACCENT);
+    theme_box(s.pview, 0, P_HEAD_H, UI_W, 1, C_LINE);
+    for (int j = 0; j < PSLOTS; j++) {
+        struct pslot *p = &s.pslots[j];
+        p->box = theme_box(s.pview, UI_PAD, PSLOT_Y + j * (SLOT_H + SLOT_GAP), UI_W - 2 * UI_PAD, SLOT_H, C_BG);
+        lv_obj_set_style_outline_color(p->box, rgb(C_ACCENT), 0);
+        lv_obj_set_style_outline_pad(p->box, 2, 0);
+        gesture_bind_hold(p->box, on_pslot, j, 0);
+        p->tag = theme_label(p->box, &font_tag_12, C_LABEL, 1);
+        p->name = theme_label(p->box, &font_body_14, C_TEXT, 0);
+        lv_label_set_long_mode(p->name, LV_LABEL_LONG_DOT);
+        lv_obj_set_height(p->name, lv_font_get_line_height(&font_body_14));
+        p->track = theme_box(p->box, BAR_X, (SLOT_H - 4 - BAR_H) / 2, BAR_W, BAR_H, C_TRACK);
+        p->fill = theme_box(p->track, 0, 0, 10, BAR_H, C_LABEL);
+        p->mark = theme_box(p->box, BAR_X, (SLOT_H - 4 - 14) / 2, 2, 14, C_TEXT);
+        p->value = theme_label(p->box, &font_body_14, C_TEXT, 0);
+    }
+}
+
+static void refresh_pslot(struct ui_ctx *ui, struct pslot *p, int k, int cursor)
+{
+    lv_obj_set_style_outline_width(p->box, cursor ? 2 : 0, 0);
+    int add = k < 0;
+    struct rig_param rp;
+    const struct control *l = add ? 0 : row_control(ui, s.first + k);
+    int param = l && l->action == CA_PARAM && control_param_index(ui->rig, l, &rp) >= 0;
+    lv_obj_set_style_border_width(p->box, add ? 1 : 2, 0);
+    theme_set_border(p->box, add ? C_FRAME : C_CARD);
+    lv_obj_set_style_radius(p->box, add ? 4 : 3, 0);
+    show(p->track, param);
+    show(p->mark, param);
+    show(p->value, param);
+    if (add) {
+        lv_obj_add_flag(p->tag, LV_OBJ_FLAG_HIDDEN);
+        theme_set_text(p->name, T(MSG_COMMON_NEW_LINK));
+        theme_set_color(p->name, cursor ? C_TEXT : C_LABEL);
+        lv_obj_set_width(p->name, LV_SIZE_CONTENT);
+        lv_obj_center(p->name);
+        return;
+    }
+    lv_obj_clear_flag(p->tag, LV_OBJ_FLAG_HIDDEN);
+    char tag[8], name[40], sub[48];
+    uint32_t tc = card_parts(ui, l, tag, name, sub);
+    int global = s.from_global[k];
+    if (param) {                                        /* tag over the parameter's name, its range on the bar */
+        theme_set_text(p->tag, tag);
+        lv_obj_align(p->tag, LV_ALIGN_TOP_LEFT, 7, 1);
+        lv_obj_set_width(p->name, BAR_X - 14);
+        lv_obj_align(p->name, LV_ALIGN_TOP_LEFT, 7, 13);
+        float span = rp.def.max > rp.def.min ? rp.def.max - rp.def.min : 1.0f;
+        float a = (l->off - rp.def.min) / span, b = (l->on - rp.def.min) / span, v = (rp.value - rp.def.min) / span;
+        float lo = a < b ? a : b, hi = a < b ? b : a;
+        lv_obj_set_x(p->fill, (int)(lo * BAR_W));
+        lv_obj_set_width(p->fill, (int)((hi - lo) * BAR_W) > 2 ? (int)((hi - lo) * BAR_W) : 2);
+        theme_set_bg(p->fill, global ? C_LABEL : tc);
+        v = v < 0 ? 0 : v > 1 ? 1 : v;
+        lv_obj_set_x(p->mark, BAR_X + (int)(v * (BAR_W - 2)));
+        param_format(&rp.def, rp.value, 0, sub, sizeof sub);
+        theme_set_text(p->value, sub);
+        lv_obj_align(p->value, LV_ALIGN_RIGHT_MID, -7, 0);
+    } else {                                            /* a block or MIDI: the text, as on the list */
+        char text[64];
+        ui_link_text(ui, l, text, sizeof text);
+        lv_snprintf(name, sizeof name, "%s", text);
+        theme_set_text(p->tag, global ? T(MSG_CTL_ROW_GLOBAL) : "");
+        lv_obj_align(p->tag, LV_ALIGN_TOP_LEFT, 7, 1);
+        lv_obj_set_width(p->name, UI_W - 2 * UI_PAD - 14);
+        lv_obj_align(p->name, LV_ALIGN_TOP_LEFT, 7, global ? 13 : (SLOT_H - 4 - lv_font_get_line_height(&font_body_14)) / 2);
+    }
+    theme_set_color(p->tag, global ? C_LABEL : tc);
+    theme_set_text(p->name, name);
+    theme_set_color(p->name, global ? C_LABEL : C_TEXT);
+}
+
+static float pedal_pos(struct ui_ctx *ui)
+{
+    return ui->pedals->pos[s.key == CK_EXP2];
+}
+
+static void pedal_refresh(struct ui_ctx *ui)
+{
+    char v[64];
+    if (s.psel >= pedal_count())
+        s.psel = pedal_count() - 1;
+    value_text(ui, R_KEY, v, sizeof v);
+    param_cell_set(&s.pcells[0], T(MSG_CTL_ROW_KEY), "", v, -1, C_LABEL,
+                   s.psel == 0 || ui->learned == learned ? C_ACCENT : C_TEXT, C_ACCENT);
+    float pos = pedal_pos(ui);
+    s.last_pos = pos;
+    lv_snprintf(v, sizeof v, "%d %%", (int)(pos * 100.0f + 0.5f));
+    param_cell_set(&s.pcells[1], "PEDAL", "", v, pos, C_LABEL, C_TEXT, C_NEUTRAL_ON);
+    if (s.psel == 0)
+        lv_obj_clear_flag(s.pedge, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(s.pedge, LV_OBJ_FLAG_HIDDEN);
+    int n = s.nlinks + 1, cur = s.psel - 1;           /* the cards and + NOVA LIGAÇÃO */
+    if (cur >= 0 && cur < s.ptop)
+        s.ptop = cur;
+    if (cur >= s.ptop + PSLOTS)
+        s.ptop = cur - PSLOTS + 1;
+    if (s.ptop > n - PSLOTS)
+        s.ptop = n - PSLOTS;
+    if (s.ptop < 0)
+        s.ptop = 0;
+    for (int j = 0; j < PSLOTS; j++) {
+        int i = s.ptop + j;
+        if (i >= n) {
+            lv_obj_add_flag(s.pslots[j].box, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        lv_obj_clear_flag(s.pslots[j].box, LV_OBJ_FLAG_HIDDEN);
+        refresh_pslot(ui, &s.pslots[j], i < s.nlinks ? i : -1, i == cur);
+    }
+}
+
+/* the pedal moved: its position and the values now drawn again */
+static void tick(struct ui_ctx *ui)
+{
+    if (s.pedal_view) {
+        float d = pedal_pos(ui) - s.last_pos;
+        if (d > 0.004f || d < -0.004f)
+            ui->rev++;
+    }
+}
+
 /* ---------------------------------------------------------------- screen */
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     row_list_create(&s.list, root, ROW_LIST_MAX, UI_TOPBAR_H, ROW_H, on_row);
+    view_create(root);
+    pedal_create(root);
 }
 
 /* opened on ui_controls' key, mode and link when given; back from the destination screen as it was */
@@ -526,6 +1045,10 @@ static void enter(struct ui_ctx *ui)
             s.key = ui->controls_key;
         s.list.sel = 0;
         s.list.top = 0;
+        s.vsel = R_LINKS;                               /* the view: on the first press card */
+        s.psel = 1;                                     /* the pedal view: on the first card */
+        s.ptop = 0;
+        s.col_top[0] = s.col_top[1] = s.col_top[2] = 0;
     } else if (!s.mode) {
         s.mode = footswitch_mode_bit(ui);
     }
@@ -535,6 +1058,15 @@ static void enter(struct ui_ctx *ui)
     for (int r = s.first; r <= last_row(); r++)
         if (link_at(r) >= 0 && !s.from_global[link_at(r)] && s.links[link_at(r)] == ui->controls_link)
             s.list.sel = r;
+    for (int c = 0; s.grid && c < 3; c++)
+        for (int i = 0; i < s.col_n[c]; i++) {
+            int k = s.col_k[c][i];
+            if (k >= 0 && !s.from_global[k] && s.links[k] == ui->controls_link)
+                s.vsel = view_sel(c, i);
+        }
+    for (int k = 0; s.pedal_view && k < s.nlinks; k++)
+        if (!s.from_global[k] && s.links[k] == ui->controls_link)
+            s.psel = 1 + k;
     ui->controls_key = -1;
     ui->controls_mode = 0;
     ui->controls_link = -1;
@@ -557,6 +1089,17 @@ static void refresh(struct ui_ctx *ui)
     top_bar_sub(title);
     collect(ui);
     struct row_list *l = &s.list;
+    show(s.view, s.grid);
+    show(s.pview, s.pedal_view);
+    if (s.grid || s.pedal_view) {                   /* the footswitch or pedal view over the list */
+        for (int r = 0; r < ROW_LIST_MAX; r++)
+            lv_obj_add_flag(l->rows[r], LV_OBJ_FLAG_HIDDEN);
+        if (s.grid)
+            view_refresh(ui);
+        else
+            pedal_refresh(ui);
+        return;
+    }
     int n = last_row() + 1;
     for (int r = n; r < ROW_LIST_MAX; r++)
         lv_obj_add_flag(l->rows[r], LV_OBJ_FLAG_HIDDEN);
@@ -600,13 +1143,26 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     int d = ui_turned(ev, ENC_MENU);
     if (d) {
-        row_list_step(&s.list, d);
+        if (s.grid) {
+            int n = view_count();
+            s.vsel = ((s.vsel + d) % n + n) % n;
+        } else if (s.pedal_view) {
+            int n = pedal_count();
+            s.psel = ((s.psel + d) % n + n) % n;
+        } else {
+            row_list_step(&s.list, d);
+        }
         ui->rev++;
         return 1;
     }
     d = ui_turned(ev, ENC_KNOB1);
     if (d) {
-        knob(ui, s.list.sel, d);
+        if (s.pedal_view)
+            knob(ui, s.psel == 0 ? R_KEY : -1, d);
+        else if (!s.grid)
+            knob(ui, s.list.sel, d);
+        else if (s.vsel < R_LINKS)
+            knob(ui, s.vsel, d);
         return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {                 /* acts on release: held = remove */
@@ -614,11 +1170,21 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     if (ui_menu_held(ev)) {
-        remove_link(ui, s.list.sel);
+        if (s.grid)
+            view_remove(ui, s.vsel);
+        else if (s.pedal_view && s.psel >= 1 && s.psel <= s.nlinks)
+            remove_link(ui, s.first + s.psel - 1);
+        else if (!s.pedal_view)
+            remove_link(ui, s.list.sel);
         return 1;
     }
     if (ui_menu_click(ev)) {
-        activate(ui, s.list.sel);
+        if (s.grid)
+            view_activate(ui, s.vsel);
+        else if (s.pedal_view)
+            pedal_activate(ui, s.psel);
+        else
+            activate(ui, s.list.sel);
         return 1;
     }
     if (ui_pressed(ev, BTN_EFX)) {                  /* the next mode */
@@ -640,4 +1206,4 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     return 0;
 }
 
-const struct screen screen_controls = { create, enter, refresh, input, 0, 0 };
+const struct screen screen_controls = { create, enter, refresh, input, 0, tick };
