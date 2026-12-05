@@ -477,6 +477,18 @@ static void test_ends(void)
     route_set(&p, ROUTE_DUAL, 1, 4);
     CHECK(route_third(&p, 1) && route_ends(&p.route, e) && e[2].dst == REND_OUT && route_out_pan(&p.route, 2) == 50,
           "in dual mode it goes to both outputs");
+
+    /* still where route_third put it, it stays beside the others when the mode changes */
+    CHECK(route_set_mode(&p, ROUTE_PARALLEL) && route_ends(&p.route, e) && e[2].dst == REND_MERGE && e[2].drow == 0 &&
+          e[2].dcol == ROUTE_COLS && route_plan(&p.route, &pl), "dual -> parallel: mixed in at row 1's end");
+    CHECK(route_set_mode(&p, ROUTE_SERIAL) && route_ends(&p.route, e) && e[2].dst == REND_MERGE && e[2].drow == 1 &&
+          e[2].dcol == ROUTE_COLS && route_plan(&p.route, &pl), "-> series: at row 2's end");
+    CHECK(route_set_mode(&p, ROUTE_DUAL) && route_ends(&p.route, e) && e[2].dst == REND_OUT && route_plan(&p.route, &pl),
+          "-> dual: both outputs again");
+    route_set_mode(&p, ROUTE_PARALLEL);
+    CHECK(route_set_in(&p, 2, RIN_SPLIT, 0, 2) && route_set_mode(&p, ROUTE_SERIAL) && route_ends(&p.route, e) &&
+          e[2].scol == 2 && e[2].dst == REND_MERGE && e[2].drow == 0 && e[2].dcol == ROUTE_COLS,
+          "a third row that was moved keeps its place");
 }
 
 void test_lanes(void)
