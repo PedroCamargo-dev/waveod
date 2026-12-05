@@ -47,7 +47,7 @@ static struct {
     uint32_t loop_dark_until;
 } st;
 
-enum { MODE_NORMAL, MODE_DARK, MODE_LOOPER, MODE_PRESETS };
+enum { MODE_NORMAL, MODE_DARK, MODE_LOOPER, MODE_PRESETS, MODE_BANK };
 
 static void show(int n)
 {
@@ -235,6 +235,38 @@ static void presets(const struct ui_ctx *ui)
     apply(LED_BANK_UP, (struct want){ LED_CYAN, RATE_500MS }, 0);
 }
 
+/* the bank screen (the original's 0x0E: all six blink cyan at 500 ms, FUN_80002694): together, the key of the
+   preset playing white when its bank is shown. A colour change keeps the phase; anything else starts all six
+   together again. */
+static void bank(const struct ui_ctx *ui)
+{
+    int shown = ui_bank_shown(), fresh = 0;
+    uint8_t colour[KEYS];
+    for (int k = 0; k < KEYS; k++) {
+        colour[k] = k < 4 && ui->rig->index == shown * 4 + k ? LED_WHITE : LED_CYAN;
+        if (!led[k].applied_ok || led[k].applied.rate != RATE_500MS || led[k].oneshot)
+            fresh = 1;
+    }
+    for (int k = 0; k < KEYS; k++) {
+        struct led *l = &led[k];
+        if (fresh) {
+            l->oneshot = 0;
+            l->applied = (struct want){ colour[k], RATE_500MS };
+            l->applied_ok = 1;
+            config(k, colour[k], FOREVER, RATE_500MS);
+        } else if (l->colour != colour[k]) {
+            l->colour = colour[k];
+            l->applied.colour = colour[k];
+            show(k);
+        }
+    }
+}
+
+int leds_bank_lit(void)
+{
+    return led[LED_BANK_DOWN].lit;
+}
+
 void leds_tick(struct ui_ctx *ui)
 {
     uint32_t now = time_ms();
@@ -248,6 +280,7 @@ void leds_tick(struct ui_ctx *ui)
     int mode = alert_shown() || ui->current == SCR_TUNER ? MODE_DARK
                : ui->current == SCR_LOOPER                ? MODE_LOOPER
                : ui->current == SCR_PRESETS               ? MODE_PRESETS
+               : ui->current == SCR_BANK                  ? MODE_BANK
                                                           : MODE_NORMAL;
     if (mode != st.mode) {                  /* a screen that owns the LEDs: start from all off */
         st.mode = mode;
@@ -268,6 +301,8 @@ void leds_tick(struct ui_ctx *ui)
         looper();
     else if (mode == MODE_PRESETS)
         presets(ui);
+    else if (mode == MODE_BANK)
+        bank(ui);
     else
         for (int n = 0; n < KEYS; n++)
             apply(n, (struct want){ LED_OFF, 0 }, 0);

@@ -4,6 +4,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Tela BANK (troca de banco em espera, como no firmware original): BANK - / + não carregam mais um preset na hora;
+  eles abrem uma tela com o próximo banco (ou o anterior), organizada como os footswitches, enquanto o preset que
+  está tocando continua. BANK - / + passam pelos bancos (segurando, continuam passando), A-D carregam esse preset
+  e fecham a tela, EXIT deixa tudo como estava. As seis luzes dos footswitches piscam em ciano enquanto ela está
+  aberta. GLOBAL › PRESETS › BANK SELECT escolhe WAIT (o ajuste de fábrica) ou INSTANT (o comportamento antigo); o
+  ajuste é o do próprio firmware original (Bank Sel Mode), então pedaleiras que nunca o mudaram começam em WAIT. A
+  função de footswitch BANKS e os CCs MIDI 26-28 abrem a mesma tela; os CCs 22 / 23 continuam trocando de banco na
+  hora. Também na aba Global do waveod Studio. Veja docs/manual/pt-br/02-playing-live.md.
 - Lanes (experimental): cada fileira da cadeia pode ter origem e destino próprios, e há uma terceira fileira.
   Uma fileira começa na entrada da guitarra, no retorno do FX LOOP ou no AUX IN e termina nas saídas L / R
   (nível, pan) ou no envio do FX LOOP (nível); a terceira fileira é tirada da fileira 1 ou 2 em uma divisão e

@@ -1,7 +1,7 @@
 # 2. Playing live
 
 This chapter is about playing: changing presets, switching blocks and calling scenes with your feet. It covers the
-three footswitch modes, their home screens, the list of presets and what the footswitch lights mean.
+three footswitch modes, their home screens, the BANK screen, the list of presets and what the footswitch lights mean.
 
 ## Presets and banks
 
@@ -35,7 +35,7 @@ belongs to and its value.
 |---|---|
 | **A**–**D** | Load that preset of the bank. The new preset loads when you lift your foot. |
 | **A**–**D** on the preset that is playing | Does what the preset sets for stepping on it again, for example switching some blocks ([Controls](07-controls.md)). Nothing, unless the preset sets it. |
-| **BANK −**, **BANK +** | The previous or next bank: loads the preset with the same letter there (`01B` → `02B`). Hold to keep stepping. |
+| **BANK −**, **BANK +** | Open the BANK screen on the previous or next bank (below). The preset playing goes on until you choose one there with **A**–**D**. With GLOBAL › `PRESETS` › `BANK SELECT` on `INSTANT` they load the preset with the same letter in that bank at once instead (`01B` → `02B`). Hold to keep stepping. |
 | **MENU knob**: turn | The previous or next preset. |
 | **MENU knob**: push | Open the CHAIN screen ([The chain](04-chain.md)). |
 | **Knobs 1, 2, 3** | Turn the three quick knobs. |
@@ -45,7 +45,7 @@ belongs to and its value.
 | Hold a block | Turn it on or off (a bar fills along its bottom first). |
 | Tap the preset name | Open the PRESETS list (below). |
 | Swipe the preset name left or right | The next or previous preset. |
-| Swipe the preset name up or down | The next or previous bank, as **BANK +** and **BANK −** (up = next). |
+| Swipe the preset name up or down | The same as **BANK +** and **BANK −** (up = next). |
 | Drag a quick knob | Turn it. |
 | Hold a quick knob | Choose what it turns ([Controls](07-controls.md)). |
 
@@ -62,7 +62,7 @@ at the end of its bar. The preset's number and name sit in the top left corner.
 | Control | What it does |
 |---|---|
 | **A**–**D** | Do what the card shows: usually turn its block or blocks on or off. |
-| **BANK −**, **BANK +** | The previous or next bank, as in `PRESET` mode (one step per press). |
+| **BANK −**, **BANK +** | As in `PRESET` mode: the BANK screen on the previous or next bank (on `INSTANT`: that bank at once, one step per press). |
 | Tap a card | The same as stepping on its footswitch. |
 | Hold a card | Open its block on the edit screen. A card without a block opens its footswitch on the CONTROLS screen. |
 | **MENU knob**: turn | The previous or next preset. |
@@ -111,6 +111,29 @@ three modes.
 In `STOMP` and `SCENES` mode, a single footswitch waits a moment (less than a fifth of a second) before it acts, to
 see whether you are stepping on a pair.
 
+## The BANK screen
+
+![The BANK screen](images/02_bank.png)
+
+What **BANK −** and **BANK +** open (GLOBAL › `PRESETS` › `BANK SELECT` on `WAIT`, the factory setting). It shows one bank,
+laid out like the footswitches: its four presets along the bottom over **A** to **D**, the banks **BANK −** and
+**BANK +** go to above **C** and **D**, and in the top left corner the bank's number with the preset that is still
+playing. Nothing changes the sound until you choose: look through the banks while you play, then step on the preset
+you want. All six footswitch lights blink cyan while the screen is open.
+
+| Control | What it does |
+|---|---|
+| **BANK −**, **BANK +** | The previous or next bank (`60` → `01` and back). Hold to keep stepping. |
+| **A**–**D** | Load that preset of the bank shown and close the screen. |
+| **EXIT** or **‹** | Close the screen. The preset playing stays. |
+| **MENU knob** or **Knob 1**: turn | The previous or next bank. |
+| **MENU knob**: push | Open the PRESETS list instead. |
+| Tap a preset | Load it and close the screen. |
+| Tap the `−` or `+` card | The previous or next bank. |
+| Swipe the bank number sideways | The next (to the left) or previous bank. |
+
+The `BANKS` footswitch function opens it on the bank that is playing ([Controls](07-controls.md)).
+
 ## The PRESETS list
 
 ![The PRESETS list](images/02_presets.png)
@@ -147,6 +170,7 @@ Each footswitch has a light that shows what it does in the mode you are in.
 | `PRESET` mode | The footswitch of the preset that is playing is white; the others are off. **BANK −** and **BANK +** are white. |
 | `STOMP` mode | A footswitch that switches blocks is lit while they are on, and off while they are off. A footswitch with a job shows it: `TAP` blinks yellow in time with the tempo, tuner and looper green, drums red, mode blue. **BANK −** and **BANK +** are white. |
 | `SCENES` mode | The footswitch of the scene that is playing is cyan; the others are off. **BANK −** and **BANK +** are yellow. |
+| The BANK screen | All six blink cyan together; the footswitch of the preset that is playing blinks white when its bank is shown. |
 | The PRESETS list | **A** to **D** are cyan, and the one of the preset that is playing is white. **BANK −** and **BANK +** blink cyan. |
 | The tuner, or a message in a box | All off. |
 | The looper | See [Looper](10-looper.md). |

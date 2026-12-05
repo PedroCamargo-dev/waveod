@@ -168,8 +168,8 @@ no `WHEN` column: they act on a press only.
 | `RHYTHM -`, `RHYTHM +` | The previous or next drum pattern. |
 | `EXP A/B` | Flips EXP 1 between its groups A and B. |
 | `PRESET -`, `PRESET +` | The previous or next preset. Repeats while held. |
-| `BANK -`, `BANK +` | The previous or next bank. Repeats while held. |
-| `BANKS` | Opens the list of presets. |
+| `BANK -`, `BANK +` | The BANK screen on the previous or next bank, or that bank at once with `BANK SELECT` on `INSTANT` ([Playing live](02-playing-live.md)). Repeats while held. |
+| `BANKS` | Opens the BANK screen on the bank that is playing. |
 | `PRESET A` to `PRESET D` | Loads that preset of the current bank. |
 | `MODE` | The next footswitch mode: `PRESET`, `STOMP`, `SCENES`. |
 
@@ -348,9 +348,9 @@ The pedal listens on the channels set in GLOBAL › `MIDI` (see [Global settings
 | 13 | EXP 1 group: A below 64, B from 64. |
 | 16, 18, 20 | Quick knob 1, 2, 3 to a position (0–100 % of its range). |
 | 17, 19, 21 | Quick knob 1, 2, 3 one step down (below 64) or up. |
-| 22, 23 | Next / previous bank. |
+| 22, 23 | Next / previous bank, at once (whatever `BANK SELECT` says). With the BANK screen open: the bank it shows. |
 | 24, 25 | Next / previous preset. |
-| 26, 27, 28 | The list of presets: open (64 and up) or close. |
+| 26, 27, 28 | The BANK screen: open (64 and up) or back home. With it open, 26 and 27 show the next and previous bank. |
 | 29 | `PRESET` mode (below 64) or `STOMP` mode. |
 | 30 | Scene 1–4 (values 0–3). |
 | 31 | Footswitch mode: 0 `PRESET`, 1 `STOMP`, 2 `SCENES`, 3–127 the next one. |

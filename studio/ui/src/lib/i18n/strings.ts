@@ -1341,6 +1341,10 @@ export type MsgKey =
   | 'global.auto'
   | 'global.cab_engine'
   | 'global.cab_engine_hint'
+  | 'global.bank_select'
+  | 'global.bank_wait'
+  | 'global.bank_instant'
+  | 'global.bank_select_hint'
   | 'global.original'
   | 'global.card_screen'
   | 'global.brightness'
@@ -2876,6 +2880,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.auto": "Auto",
     "global.cab_engine": "Cab / IR engine",
     "global.cab_engine_hint": "the preset reloads on the other engine",
+    "global.bank_select": "Bank select",
+    "global.bank_wait": "Wait",
+    "global.bank_instant": "Instant",
+    "global.bank_select_hint": "Wait: BANK − / + show the next bank, A–D choose the preset",
     "global.original": "Original",
     "global.card_screen": "Display",
     "global.brightness": "Brightness",
@@ -4410,6 +4418,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.auto": "Auto",
     "global.cab_engine": "Motor Cab / IR",
     "global.cab_engine_hint": "o preset recarrega no outro motor",
+    "global.bank_select": "Troca de banco",
+    "global.bank_wait": "Espera",
+    "global.bank_instant": "Imediata",
+    "global.bank_select_hint": "Espera: BANK − / + mostram o próximo banco, A–D escolhem o preset",
     "global.original": "Original",
     "global.card_screen": "Tela",
     "global.brightness": "Brilho",
@@ -5944,6 +5956,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.auto": "Auto",
     "global.cab_engine": "Motor Cab / IR",
     "global.cab_engine_hint": "el preset se vuelve a cargar con el otro motor",
+    "global.bank_select": "Cambio de banco",
+    "global.bank_wait": "Espera",
+    "global.bank_instant": "Inmediato",
+    "global.bank_select_hint": "Espera: BANK − / + muestran el banco siguiente, A–D eligen el preset",
     "global.original": "Original",
     "global.card_screen": "Pantalla",
     "global.brightness": "Brillo",
@@ -7478,6 +7494,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.auto": "Auto",
     "global.cab_engine": "Cab-/IR-Engine",
     "global.cab_engine_hint": "das Preset wird mit der anderen Engine neu geladen",
+    "global.bank_select": "Bankwechsel",
+    "global.bank_wait": "Warten",
+    "global.bank_instant": "Sofort",
+    "global.bank_select_hint": "Warten: BANK − / + zeigen die nächste Bank, A–D wählen das Preset",
     "global.original": "Original",
     "global.card_screen": "Display",
     "global.brightness": "Helligkeit",
@@ -9012,6 +9032,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.auto": "Auto",
     "global.cab_engine": "Motore Cab / IR",
     "global.cab_engine_hint": "il preset si ricarica sull'altro motore",
+    "global.bank_select": "Cambio banco",
+    "global.bank_wait": "Attesa",
+    "global.bank_instant": "Immediato",
+    "global.bank_select_hint": "Attesa: BANK − / + mostrano il banco successivo, A–D scelgono il preset",
     "global.original": "Originale",
     "global.card_screen": "Display",
     "global.brightness": "Luminosità",

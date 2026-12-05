@@ -168,8 +168,8 @@ têm a coluna `WHEN`: eles só agem quando são pisados.
 | `RHYTHM -`, `RHYTHM +` | O padrão de bateria anterior ou o seguinte. |
 | `EXP A/B` | Alterna o EXP 1 entre os grupos A e B dele. |
 | `PRESET -`, `PRESET +` | O preset anterior ou o seguinte. Repete enquanto você segura. |
-| `BANK -`, `BANK +` | O banco anterior ou o seguinte. Repete enquanto você segura. |
-| `BANKS` | Abre a lista de presets. |
+| `BANK -`, `BANK +` | A tela BANK no banco anterior ou no seguinte, ou esse banco na hora com `BANK SELECT` em `INSTANT` ([Tocando ao vivo](02-playing-live.md)). Repete enquanto você segura. |
+| `BANKS` | Abre a tela BANK no banco que está tocando. |
 | `PRESET A` a `PRESET D` | Carrega esse preset do banco atual. |
 | `MODE` | O próximo modo dos footswitches: `PRESET`, `STOMP`, `SCENES`. |
 
@@ -351,9 +351,9 @@ change 0–119 carrega os presets `01A` a `30D`; depois de CC 0 = 1, ele carrega
 | 13 | Grupo do EXP 1: A abaixo de 64, B a partir de 64. |
 | 16, 18, 20 | Knob rápido 1, 2, 3 para uma posição (0–100 % da faixa dele). |
 | 17, 19, 21 | Knob rápido 1, 2, 3 um passo para baixo (abaixo de 64) ou para cima. |
-| 22, 23 | Próximo banco / banco anterior. |
+| 22, 23 | Próximo banco / banco anterior, na hora (seja qual for o `BANK SELECT`). Com a tela BANK aberta: o banco que ela mostra. |
 | 24, 25 | Próximo preset / preset anterior. |
-| 26, 27, 28 | A lista de presets: abre (64 para cima) ou fecha. |
+| 26, 27, 28 | A tela BANK: abre (64 para cima) ou volta para a tela inicial. Com ela aberta, 26 e 27 mostram o próximo banco e o anterior. |
 | 29 | Modo `PRESET` (abaixo de 64) ou modo `STOMP`. |
 | 30 | Cena 1–4 (valores 0–3). |
 | 31 | Modo dos footswitches: 0 `PRESET`, 1 `STOMP`, 2 `SCENES`, 3–127 o próximo. |

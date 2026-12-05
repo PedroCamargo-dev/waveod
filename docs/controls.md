@@ -52,7 +52,7 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 
 | Control | Action |
 |---|---|
-| Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank. SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ = previous / next preset. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
+| Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank (on the BANK screen while GLOBAL › PRESETS › BANK SELECT is WAIT, the factory setting). SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ = previous / next preset. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
 | Two footswitches together | Factory presets: A+B = tuner, C+D = looper, BANK- + BANK+ = the next mode (preset → stomp → scenes) |
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
@@ -123,8 +123,8 @@ pages no longer act on the pedal).
 | Function | Action |
 |---|---|
 | Preset A-D | Load that preset of the bank; the active one again runs its "preset again" links |
-| Preset - / + , Bank - / + | Previous / next preset or bank |
-| Banks (BANKS) | The PRESETS list, the original's bank menu: BANK -/+ move through the banks, A-D load and close it |
+| Preset - / + , Bank - / + | Previous / next preset or bank; a bank on the BANK screen first while BANK SELECT is WAIT (below) |
+| Banks (BANKS) | The BANK screen on the bank playing (the original's bank menu): BANK -/+ move through the banks, A-D load and close it |
 | Tap | Tap tempo (40..300 BPM): the global tempo when it is on, otherwise the preset's; ignored while the tempo comes from a MIDI clock (GLOBAL › MIDI: TEMPO SOURCE) |
 | Tuner | Tuner |
 | EXP A/B | EXP 1 to the other group (its wah and volume blocks follow) |
@@ -302,7 +302,7 @@ cyan, the others off. The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
-and half speed on BANK + (yellow).
+and half speed on BANK + (yellow). The BANK screen: all six blink cyan together, the playing preset's key white.
 
 ## After a crash
 
@@ -395,14 +395,38 @@ open hi-hat, crash, ride, splash, cowbell, tambourine (named from their spectra 
 patterns use them; 7, 10, 11 and 12 are in no factory pattern). There are no toms: the Studio leaves the toms of a
 MIDI file out and says so.
 
+## BANK (the bank screen)
+
+The original's bank screen (0x0E): one bank at a time, laid out like the footswitches (as the STOMP tab): the bank's
+four presets along the bottom over A-D (the active one amber, with * when edited), the banks BANK - / + go to above C
+and D, the bank's number in the corner over A and B with the preset playing. Nothing loads until A-D choose.
+
+Opened by BANK - / + (the functions Bank - / +) when GLOBAL › PRESETS › BANK SELECT is WAIT (record 0 +0x2D = 0, the
+factory setting and the original's "Wait"; INSTANT = the original's "Initial": the same letter of the next bank loads
+at once), on the bank before / after the one playing (wrapping 01 <-> 60), by the footswitch function BANKS on the
+bank playing, and by MIDI CC 26-28 (from 64; below: back to the main screen).
+
+| Control | Action |
+|---|---|
+| BANK - / + | The bank before / after; held, one every 200 ms (also the key that opened the screen) |
+| A-D | Load that preset of the bank shown (on the press) and go back to where the screen was opened from |
+| EXIT | Back, nothing loaded |
+| MENU turn, knob 1 | The bank before / after |
+| MENU press | The PRESETS list instead |
+| MIDI CC 22 / 26, 23 / 27 | The bank after / before (the original's bank screen events) |
+
+The footswitches belong to the screen while it is shown, in every footswitch mode. LEDs: all six blink cyan together
+at 500 ms (FUN_80002694), the key of the preset playing white when its bank is shown; the letters on the cards blink
+with them. Touch: tap a preset = load it and go back, tap the BANK - / + cards = the bank, swipe the corner sideways
+= the next (to the left) / previous bank.
+
 ## PRESETS (the list of presets)
 
 The 240 presets as 60 banks of four, a row per bank with A-D like the footswitches: the active preset amber (with
-* when edited), the cursor framed, a mark on the right for where the five rows shown are. It takes the place of the
-original's bank screen.
+* when edited), the cursor framed, a mark on the right for where the five rows shown are.
 
-Opened by a tap on the preset in the top bar or on the name on the PRESET tab, by the footswitch function BANKS and
-by MIDI CC 26-28 (from 64; below: back to the main screen).
+Opened by a tap on the preset in the top bar or on the name on the PRESET tab, by PRESETS on the MENU screen and by
+MENU on the BANK screen.
 
 | Control | Action |
 |---|---|
@@ -413,7 +437,7 @@ by MIDI CC 26-28 (from 64; below: back to the main screen).
 | A-D | Load that preset of the cursor's bank and close the list |
 | EXIT | Back |
 
-The footswitches belong to the list while it is shown (in every footswitch mode), like the original's bank menu:
+The footswitches belong to the list while it is shown (in every footswitch mode), like the BANK screen:
 BANK -/+ blink cyan, A-D are cyan with the active preset's key white. Touch: tap a preset = load it (the list
 stays), drag the list up / down = scroll it. Loading another preset drops unsaved changes, as everywhere else.
 
@@ -624,7 +648,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
 | EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released |
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
-| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md) |
+| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
 | DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger |
 | LATENCY | TEST: opens the latency test, with the last result |
