@@ -154,7 +154,8 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     eng.extra[0] = eng.fx_send;
     eng.extra[1] = eng.fx_return;
     eng.extra[2] = eng.aux_in;
-    eng.spill_extra[0] = eng.spill_send;    /* a tail's FX send goes nowhere, its return is silent */
+    eng.spill_extra[0] = eng.spill_send;    /* a tail's FX send goes nowhere, its return is silent (a row fed by
+                                               the return: it leaves as the guitar does) */
     eng.spill_extra[1] = eng.spill_ret;
     eng.spill_extra[2] = eng.spill_auxin;   /* AUX IN leaves a tail as the guitar does */
 }
@@ -481,7 +482,8 @@ static int spill_run(int frames)
         if (!c)
             continue;
         float *io = eng.spill_io, *aux = eng.spill_tmp, *auxin = eng.spill_auxin;
-        int aux_row = chain_uses(c, CSRC_AUX);      /* a row of its own on AUX IN */
+        int aux_row = chain_uses(c, CSRC_AUX);      /* a row of its own on AUX IN, on the FX return */
+        int ret_row = chain_uses(c, CSRC_RTN) && s->blocks < SPILL_IN_FADE;
         if (s->blocks < SPILL_IN_FADE) {
             float g = 1.0f - (float)s->blocks / SPILL_IN_FADE, dg = -1.0f / (SPILL_IN_FADE * (float)frames);
             for (int f = 0; f < frames; f++, g += dg) {
@@ -493,6 +495,10 @@ static int spill_run(int frames)
                     auxin[2 * f] = eng.aux_in[2 * f] * g;
                     auxin[2 * f + 1] = eng.aux_in[2 * f + 1] * g;
                 }
+                if (ret_row) {
+                    eng.spill_ret[2 * f] = eng.fx_return[2 * f] * g;
+                    eng.spill_ret[2 * f + 1] = eng.fx_return[2 * f + 1] * g;
+                }
             }
         } else {
             memset(io, 0, sizeof(float) * 2 * (unsigned)frames);
@@ -501,7 +507,8 @@ static int spill_run(int frames)
                 memset(auxin, 0, sizeof(float) * 2 * (unsigned)frames);
         }
         memset(eng.spill_send, 0, sizeof eng.spill_send);
-        memset(eng.spill_ret, 0, sizeof eng.spill_ret);
+        if (!ret_row)                               /* an FX Loop block's return is silent in a tail */
+            memset(eng.spill_ret, 0, sizeof eng.spill_ret);
         int draining = c->skip != s->skip;
         if (draining) {                             /* how loud the slots to leave out still are */
             c->watch = s->skip;
