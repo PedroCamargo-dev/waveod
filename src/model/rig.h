@@ -220,5 +220,6 @@ void rig_library_changed(struct rig *r);
    The audio is muted while the flash is written (well under a second). 0 = saved and verified. */
 int rig_save(struct rig *r, int index);
 
-/* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index`n   goes where the edited preset came from (an empty place leaves an empty preset). 0 = both written. */
+/* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index
+   goes where the edited preset came from (an empty place leaves an empty preset). 0 = both written. */
 int rig_swap(struct rig *r, int index);
