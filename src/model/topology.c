@@ -8,6 +8,7 @@ void topology_build(const struct rig *r, struct topology *t)
     memset(t, 0, sizeof *t);
     t->parallel = rt->mode != ROUTE_SERIAL;
     t->dual = rt->mode == ROUTE_DUAL;
+    t->rows = route_plain(rt) ? 0 : route_rows(rt);
     for (int pos = 0; pos < p->count; pos++) {
         struct topo_node *n = &t->node[t->count++];
         n->pos = (int8_t)pos;
@@ -15,7 +16,8 @@ void topology_build(const struct rig *r, struct topology *t)
         n->cell = n->slot >= 0 && n->slot < PRESET_SLOTS ? rt->cell[n->slot] : -1;
         n->kind = NODE_EFFECT;
         int lane = route_lane(rt, n->cell);
-        n->lane = (uint8_t)(lane < 0 ? LANE_PRE : lane);
-        n->col = (uint8_t)t->cols[n->lane]++;
+        n->lane = (uint8_t)(lane < 0 || lane >= ROUTE_LANES ? LANE_PRE : lane);
+        n->row = (uint8_t)(n->cell >= 0 && n->cell < ROUTE_CELLS ? n->cell / ROUTE_COLS : 0);
+        n->col = (uint8_t)(t->rows ? t->row_cols[n->row]++ : t->cols[n->lane]++);
     }
 }

@@ -69,6 +69,10 @@ void route_merge_range(const struct preset *p, int *lo, int *hi);
    lets the third row go (its source the guitar input, its destination the outputs) when it must. */
 int route_set(struct preset *p, int mode, int split, int merge);
 
+/* The mode as a whole: rows 1 and 2 linked as it says again (no source or destination of their own), the split and
+   merge where they were. 1 = something changed. */
+int route_set_mode(struct preset *p, int mode);
+
 /* ---------------------------------------------------------------- lanes */
 
 /* No row has a source, a destination, a level or a pan of its own: one of the plain modes. */
@@ -77,12 +81,32 @@ int route_plain(const struct preset_route *r);
 /* Rows in use: 3 with the third row on. */
 int route_rows(const struct preset_route *r);
 
+/* What each row really starts from and ends in, the mode's links resolved (what the screens draw):
+     REND_PREV   row 2 goes on from row 1 (series), whose end is REND_NEXT
+     REND_SPLIT  a copy of row `srow` taken before its column `scol` (row 2: the mode's split; the third row's own)
+     REND_MERGE  mixed into row `drow` before its column `dcol`
+   0 = the routing is out of range. */
+enum route_end_src { REND_OFF, REND_PREV, REND_IN, REND_RTN, REND_AUX, REND_SPLIT };
+enum route_end_dst { REND_NEXT, REND_OUT, REND_SND, REND_MERGE };
+struct route_ends {
+    uint8_t src, srow, scol;
+    uint8_t dst, drow, dcol;
+};
+int route_ends(const struct preset_route *r, struct route_ends e[ROUTE_ROWS]);
+
+/* Rows 1 and 2 are linked as the mode says (the third row and the levels apart). */
+int route_mode_holds(const struct preset_route *r);
+
 /* A row's source (enum route_in; `from` / `col` for RIN_SPLIT, the third row's) or destination (enum route_out;
    `to` / `col` for ROUT_MERGE). RIN_LINK switches the third row off, which only an empty one does. 1 = changed;
-   0 also when it cannot be played (a loop: the third row mixed into a row before the place it is taken from) or
-   would leave blocks without a lane. */
+   0 also when it cannot be played (a loop: the third row mixed into a row before the place it is taken from),
+   would leave blocks without a lane, or would change nothing (row 1's destination while row 2 goes on from it). */
 int route_set_in(struct preset *p, int row, int kind, int from, int col);
 int route_set_out(struct preset *p, int row, int kind, int to, int col);
+
+/* The third row on (beside the others: a copy of row 1's input, mixed in at the end of the chain; in dual mode it
+   goes to both outputs) or off, in one step. 1 = changed; off only while it has no blocks. */
+int route_third(struct preset *p, int on);
 
 /* A row's pan at the outputs, 0 (left) .. 100 (right): its own, or the mode's (dual: row 1 left, row 2 right). */
 int route_out_pan(const struct preset_route *r, int row);
@@ -99,6 +123,9 @@ enum route_param_id {
 };
 int route_param(const struct preset_route *r, int id);
 int route_param_set(struct preset_route *r, int id, int value);     /* 1 = changed */
+/* Whether the parameter does anything now (a level needs an end of the row's own, a pan the outputs, a joint its
+   split or merge). */
+int route_param_live(const struct preset_route *r, int id);
 
 /* Back to the plain mode: every row's source, destination, level and pan as the mode says, the third row off. */
 void route_lanes_clear(struct preset_route *r);

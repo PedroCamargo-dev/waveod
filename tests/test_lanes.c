@@ -428,9 +428,61 @@ static void test_stored(void)
     CHECK(q.count == p.count && route_lane(&q.route, q.route.cell[3]) != ROUTE_HIDDEN, "route_fit finds it a lane");
 }
 
+/* ---------------------------------------------------------------- what the screens ask */
+
+static void test_ends(void)
+{
+    static struct preset p;
+    struct route_ends e[ROUTE_ROWS];
+    struct route_plan pl;
+    static const int8_t cells[] = { 0, 1, ROUTE_COLS + 2 };
+
+    grid(&p, cells, 3, ROUTE_SERIAL, 2, 4);
+    CHECK(route_ends(&p.route, e) && e[0].src == REND_IN && e[0].dst == REND_NEXT && e[1].src == REND_PREV &&
+          e[1].dst == REND_OUT && e[2].src == REND_OFF && route_mode_holds(&p.route), "series: row 2 goes on from row 1");
+    /* row 1 has no end of its own while row 2 goes on from it: nothing to set, nothing kept */
+    CHECK(!route_set_out(&p, 0, ROUT_SND, 0, 0) && route_plain(&p.route), "row 1's destination in series is refused");
+    CHECK(!route_param_live(&p.route, RP_OUT_LEVEL + 0) && route_param_live(&p.route, RP_OUT_LEVEL + 1) &&
+          route_param_live(&p.route, RP_IN_LEVEL + 0) && !route_param_live(&p.route, RP_IN_LEVEL + 1) &&
+          !route_param_live(&p.route, RP_OUT_PAN + 2), "the levels that do something in series");
+    CHECK(!route_param_set(&p.route, RP_IN_LEVEL + 1, 40) && route_plain(&p.route), "a level on a link is not kept");
+
+    /* the four cable method: guitar -> row 1 -> send, return -> row 2 -> outputs */
+    CHECK(route_set_in(&p, 1, RIN_RTN, 0, 0) && route_set_out(&p, 0, ROUT_SND, 0, 0) && !route_mode_holds(&p.route),
+          "row 2 from the return, then row 1 to the send");
+    CHECK(route_ends(&p.route, e) && e[0].dst == REND_SND && e[1].src == REND_RTN && e[1].dst == REND_OUT &&
+          route_plan(&p.route, &pl) && strcmp(steps(&pl), "SRNSRO") == 0, "four cables (%s)", steps(&pl));
+    CHECK(route_param_set(&p.route, RP_OUT_LEVEL + 0, 70) && !route_param_set(&p.route, RP_OUT_PAN + 0, 30),
+          "the send has a level and no pan");
+    CHECK(route_set_in(&p, 1, RIN_LINK, 0, 0) && route_plain(&p.route), "row 2 linked again: row 1's send and level go");
+
+    /* parallel: row 2's ends are the mode's split and merge */
+    route_set(&p, ROUTE_PARALLEL, 1, 4);
+    CHECK(route_ends(&p.route, e) && e[1].src == REND_SPLIT && e[1].scol == 1 && e[1].dst == REND_MERGE &&
+          e[1].dcol == 4 && e[0].dst == REND_OUT, "parallel: split and merge are row 2's ends");
+    CHECK(route_param_live(&p.route, RP_JOINT + JOINT_MIX) && !route_param_live(&p.route, RP_JOINT3 + JOINT_MIX),
+          "the merge's parameters are live, the third row's are not");
+
+    /* the third row in one step: beside the chain */
+    CHECK(route_third(&p, 1) && route_rows(&p.route) == 3 && route_ends(&p.route, e) && e[2].src == REND_SPLIT &&
+          e[2].srow == 0 && e[2].scol == 0 && e[2].dst == REND_MERGE && e[2].drow == 0 && e[2].dcol == ROUTE_COLS &&
+          route_plan(&p.route, &pl), "the third row on: from row 1's start to its end");
+    CHECK(!route_third(&p, 1) && route_param_live(&p.route, RP_JOINT3 + JOINT_MIX), "on twice changes nothing");
+    CHECK(route_third(&p, 0) && route_plain(&p.route), "and off");
+    route_set(&p, ROUTE_SERIAL, 1, 4);
+    CHECK(route_third(&p, 1) && route_ends(&p.route, e) && e[2].drow == 1 && e[2].dcol == ROUTE_COLS &&
+          route_plan(&p.route, &pl) && strcmp(steps(&pl), "SRTRRMROR") != 0 && pl.rows == 3,
+          "in series it is mixed in at row 2's end (%s)", steps(&pl));
+    route_third(&p, 0);
+    route_set(&p, ROUTE_DUAL, 1, 4);
+    CHECK(route_third(&p, 1) && route_ends(&p.route, e) && e[2].dst == REND_OUT && route_out_pan(&p.route, 2) == 50,
+          "in dual mode it goes to both outputs");
+}
+
 void test_lanes(void)
 {
     test_stored();
+    test_ends();
     test_plain();
     test_rows();
     test_third();

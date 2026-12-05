@@ -89,6 +89,7 @@
   "fw.ui.menu_vol": "Volume",
   "fw.ui.new_block": "NOVO BLOCO",
   "fw.ui.series": "SÉRIE · %d",
+  "fw.ui.row": "LINHA %d · %d",
   "fw.ui.lane_pre": "PRÉ",
   "fw.ui.lane_path_a": "PISTA A",
   "fw.ui.lane_path_b": "PISTA B",

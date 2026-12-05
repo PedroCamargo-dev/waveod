@@ -1105,6 +1105,22 @@ int rig_route_out(struct rig *r, int row, int kind, int to, int col)
     return 1;
 }
 
+int rig_route_mode(struct rig *r, int mode)
+{
+    if (!route_set_mode(&r->preset, mode))
+        return 0;
+    reordered(r);
+    return 1;
+}
+
+int rig_route_third(struct rig *r, int on)
+{
+    if (!route_third(&r->preset, on))
+        return 0;
+    reordered(r);
+    return 1;
+}
+
 void rig_rebuild(struct rig *r)
 {
     cabir_sources(&r->cat);                 /* a user IR written: MIC B's list names it */
