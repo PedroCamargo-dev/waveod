@@ -19,7 +19,7 @@ SIL Open Font License (`waveod_studio/fonts/OFL.txt`).
 Close the original editor first: the MIDI port is exclusive. The app opens it only while an operation runs.
 
 Command line, without the window: `python -m waveod_studio info | list | backup F | restore F | dump F [--all] |
-latency [L|R|SEND|PRESET]`.
+latency [L|R|SEND|AUX|PRESET]`.
 
 ## What it does
 
@@ -45,7 +45,8 @@ latency [L|R|SEND|PRESET]`.
   what the slot loses (`../docs/nam.md`). Command line: `python -m waveod_studio nam F.nam --slot N`, `clone`.
 - **Pedal**: firmware version, the preset store's use, firmware update, and (protocol 4) the latency test: the
   pedal plays a chirp on an output and finds it at the input through a cable (or through the active preset, no
-  cable) and reports milliseconds, samples, buffers + converters (`../docs/latency.md`). With `--emu` the
+  cable) and reports milliseconds, samples, buffers + converters (`../docs/latency.md`). From protocol 18 a
+  route measures output L into AUX IN. With `--emu` the
   emulator plugs the cable itself, 7 samples beyond the buffers.
 - **Flash**: read-only dumps (bootloader or the whole 8 MB) with a summary of each area.
 

@@ -10,6 +10,7 @@
   "fw.latency_scr.hint_out_l": "Cavo dall'uscita L a INPUT. Spegni ampli e cuffie: il test fa un clic.",
   "fw.latency_scr.hint_out_r": "Cavo dall'uscita R a INPUT. Spegni ampli e cuffie: il test fa un clic.",
   "fw.latency_scr.hint_fx": "Cavo da FX SEND a FX RETURN. Spegni ampli e cuffie: il test fa un clic.",
+  "fw.latency_scr.hint_aux": "Cavo dall'uscita L a AUX IN. Spegni ampli e cuffie: il test fa un clic.",
   "fw.latency_scr.hint_preset": "Senza cavo: il segnale di test passa nel preset attivo; le uscite sono mute.",
   "fw.latency_scr.measuring": "MISURAZIONE",
   "fw.latency_scr.signal_level": "LIVELLO SEGNALE %d dBFS",

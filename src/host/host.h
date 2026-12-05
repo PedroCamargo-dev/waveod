@@ -39,7 +39,7 @@ int host_audio_wav(const char *path, double gain_db);
 int host_audio_out(const char *path);
 /* a cable from output word out_word (0 = L, 1 = FX send, 2 = R; -1 = none) to the guitar input (the FX return
    for the send), extra samples beyond the 128 of the buffers */
-void host_audio_loop(int out_word, int extra);
+void host_audio_loop(int out_word, int aux, int extra);
 
 /* USB: the test plays the host (host_usb.c) */
 void host_usb_reset(void);

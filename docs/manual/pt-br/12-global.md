@@ -188,6 +188,8 @@ Escolha um teste na fileira de cima:
 - `OUTPUT L` ou `OUTPUT R` (`» INPUT`): com um cabo dessa saída até o jack INPUT, mede a pedaleira inteira, sem os
   efeitos.
 - `FX SEND` (`» FX RETURN`): o mesmo, pelos jacks do loop de efeitos.
+- `OUTPUT L` (`» AUX IN`): o mesmo, da saída L até o jack AUX IN. O nível do AUX IN no GLOBAL não muda o
+  resultado.
 - `PRESET` (`NO CABLE`): o que o preset ativo acrescenta por cima. O sinal de teste passa pelo preset em vez de um
   cabo, e as saídas ficam mudas. Com delays ou reverbs no preset, vale o primeiro som forte.
 
@@ -206,7 +208,8 @@ Outros resultados:
 - `· UNSTABLE` depois das amostras: as medições não bateram. Tente de novo.
 - `NO SIGNAL`: com cabo, `NOTHING CAME BACK, NOT EVEN AT -10 dBFS: CHECK THE CABLE`; com `PRESET`,
   `THE PRESET LET NOTHING THROUGH (GATE? VOLUME?)`.
-- `CLIPPED`: a entrada saturou mesmo no nível mais baixo: `USE THE LINE INPUT (GLOBAL » IN / OUT)`.
+- `CLIPPED`: a entrada saturou mesmo no nível mais baixo: `USE THE LINE INPUT (GLOBAL » IN / OUT)` (não aparece
+  para o AUX IN, que não tem tipo de entrada).
 - `CANCELED`: você parou o teste.
 
 | Controle | O que faz |
@@ -229,6 +232,10 @@ Um teste iniciado pelo waveod Studio no computador também aparece aqui.
 5. Espere as oito medições e depois leia o resultado.
 
 Se aparecer `CLIPPED`, ajuste GLOBAL › `IN / OUT` › `INPUT` para `LINE` e tente de novo (depois volte o ajuste).
+
+Enquanto o cabo estiver ligado, a saída da pedaleira volta para a própria entrada. O teste emudece o preset enquanto
+roda, mas antes e depois dele o preset pode realimentar e apitar: deixe o **MASTER** baixo. Com o cabo no AUX IN isso
+acontece quando o `AUX IN LEVEL` está aberto ou quando uma fileira do preset começa em `AUX`.
 
 ### Como medir o que um preset acrescenta
 

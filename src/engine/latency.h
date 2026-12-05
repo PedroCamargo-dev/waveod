@@ -1,12 +1,13 @@
 /*
  * Latency test: how long an input sample takes to come out, measured by the pedal itself.
  *
- *   cable routes (OUT L / OUT R -> INPUT, FX SEND -> FX RETURN): a short chirp goes out of the output while the
- *   chain's sound is held silent, comes back through a cable, and the input is searched for it (the peak of the
- *   cross-correlation, interpolated below a sample). The test reads and writes the converters' words directly
- *   (engine_audio, before the input filter and after the output filter), so it behaves like an effect with no
- *   latency and the lag found is the whole input -> output time: the 2 x 64-frame DMA buffers, the SAI FIFO
- *   and the converters' filters.
+ *   cable routes (OUT L / OUT R -> INPUT, FX SEND -> FX RETURN, OUT L -> AUX IN): a short chirp goes out of the
+ *   output while the chain's sound is held silent, comes back through a cable, and the input is searched for it
+ *   (the peak of the cross-correlation, interpolated below a sample). The test reads and writes the converters'
+ *   words directly (engine_audio, before the input filter and after the output filter), so it behaves like an
+ *   effect with no latency and the lag found is the whole input -> output time: the 2 x 64-frame DMA buffers,
+ *   the SAI FIFO and the converters' filters. AUX IN is a stereo jack: both sides are searched and the better
+ *   match wins (a mono plug only reaches the tip).
  *
  *   PRESET (no cable): the chirp goes into the chain in place of the guitar and is searched for in what the
  *   chain gives back (both sides, the better match wins); nothing is played. That is what the preset adds
@@ -20,7 +21,8 @@
 
 #include <stdint.h>
 
-enum latency_route { LAT_OUT_L, LAT_OUT_R, LAT_SEND, LAT_PRESET, LAT_ROUTES };
+/* the numbers go over the editor protocol: only ever append */
+enum latency_route { LAT_OUT_L, LAT_OUT_R, LAT_SEND, LAT_PRESET, LAT_AUX, LAT_ROUTES };
 
 enum latency_status {
     LAT_IDLE,           /* never run */

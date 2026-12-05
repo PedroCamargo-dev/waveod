@@ -1,5 +1,5 @@
 /*
- * GLOBAL › LATÊNCIA: the latency test (engine/latency.h). The four routes as cards on top (a tap, the knobs or
+ * GLOBAL › LATÊNCIA: the latency test (engine/latency.h). The five routes as cards on top (a tap, the knobs or
  * MENU turns pick one), what to plug under them, then the result in large figures beside the MEDIR / CANCELAR
  * button with the runs done, a bar with its parts (the buffers' 128 samples and the converters'; or, through
  * the preset, what the preset adds) and the runs' spread, the level and the match.
@@ -20,6 +20,7 @@
 #define CARD_Y    (UI_TOPBAR_H + 6)
 #define CARD_H    44
 #define CARD_W    ((UI_W - 2 * UI_PAD - (LAT_ROUTES - 1) * GAP) / LAT_ROUTES)
+#define CARD_PAD  8
 #define HINT_Y    (CARD_Y + CARD_H + 6)
 #define BIG_Y     (HINT_Y + 36)
 #define BUTTON_W  140
@@ -33,12 +34,26 @@
 #define C_FRAME   0x2A2926
 #define C_SEL_BG  0x161514
 
-static const uint16_t route_name[LAT_ROUTES] = { MSG_LATENCY_SCR_ROUTE_OUT_L, MSG_LATENCY_SCR_ROUTE_OUT_R, 0, 0 };
-static const char *const route_fixed[LAT_ROUTES] = { 0, 0, "FX SEND", "PRESET" };   /* the same in every language */
-static const char *const route_sub[LAT_ROUTES] = { "\xC2\xBB INPUT", "\xC2\xBB INPUT", "\xC2\xBB FX RETURN", 0 };
+/* the cards from left to right: the cables, then the one without (the routes' numbers are the protocol's) */
+static const uint8_t order[LAT_ROUTES] = { LAT_OUT_L, LAT_OUT_R, LAT_SEND, LAT_AUX, LAT_PRESET };
+
+/* by route: a card's name (the output the chirp leaves by) and where the cable goes */
+static const uint16_t route_name[LAT_ROUTES] = {
+    [LAT_OUT_L] = MSG_LATENCY_SCR_ROUTE_OUT_L, [LAT_OUT_R] = MSG_LATENCY_SCR_ROUTE_OUT_R,
+    [LAT_AUX] = MSG_LATENCY_SCR_ROUTE_OUT_L,
+};
+static const char *const route_fixed[LAT_ROUTES] = {                /* the same in every language */
+    [LAT_SEND] = "FX SEND", [LAT_PRESET] = "PRESET",
+};
+static const char *const route_sub[LAT_ROUTES] = {                  /* none: no cable */
+    [LAT_OUT_L] = "\xC2\xBB INPUT", [LAT_OUT_R] = "\xC2\xBB INPUT", [LAT_SEND] = "\xC2\xBB FX RETURN",
+    [LAT_AUX] = "\xC2\xBB AUX IN",
+};
 
 static const uint16_t hints[LAT_ROUTES] = {
-    MSG_LATENCY_SCR_HINT_OUT_L, MSG_LATENCY_SCR_HINT_OUT_R, MSG_LATENCY_SCR_HINT_FX, MSG_LATENCY_SCR_HINT_PRESET,
+    [LAT_OUT_L] = MSG_LATENCY_SCR_HINT_OUT_L, [LAT_OUT_R] = MSG_LATENCY_SCR_HINT_OUT_R,
+    [LAT_SEND] = MSG_LATENCY_SCR_HINT_FX, [LAT_AUX] = MSG_LATENCY_SCR_HINT_AUX,
+    [LAT_PRESET] = MSG_LATENCY_SCR_HINT_PRESET,
 };
 
 static struct {
@@ -72,11 +87,20 @@ static int busy(void)
     return r.status == LAT_BUSY;
 }
 
-static void pick(struct ui_ctx *ui, int route)
+/* a route's card, counted from the left */
+static int place(int route)
+{
+    for (int i = 0; i < LAT_ROUTES; i++)
+        if (order[i] == route)
+            return i;
+    return 0;
+}
+
+static void pick(struct ui_ctx *ui, int at)
 {
     if (busy())
         return;
-    s.route = (route % LAT_ROUTES + LAT_ROUTES) % LAT_ROUTES;
+    s.route = order[(at % LAT_ROUTES + LAT_ROUTES) % LAT_ROUTES];
     ui->rev++;
 }
 
@@ -109,15 +133,16 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     for (int i = 0; i < LAT_ROUTES; i++) {
+        int r = order[i];
         s.card[i] = theme_box(root, UI_PAD + i * (CARD_W + GAP), CARD_Y, CARD_W, CARD_H, C_BG);
         lv_obj_set_style_radius(s.card[i], 3, 0);
         gesture_bind(s.card[i], on_card, i);
         s.card_name[i] = theme_label(s.card[i], &font_body_14, C_TEXT, 0);
-        lv_label_set_text_static(s.card_name[i], route_fixed[i] ? route_fixed[i] : T(route_name[i]));
-        lv_obj_set_pos(s.card_name[i], 10, 5);
+        lv_label_set_text_static(s.card_name[i], route_fixed[r] ? route_fixed[r] : T(route_name[r]));
+        lv_obj_set_pos(s.card_name[i], CARD_PAD, 5);
         s.card_sub[i] = theme_label(s.card[i], &font_tag_12, C_OFF, 1);
-        lv_label_set_text_static(s.card_sub[i], route_sub[i] ? route_sub[i] : T(MSG_LATENCY_SCR_NO_CABLE));
-        lv_obj_set_pos(s.card_sub[i], 10, 24);
+        lv_label_set_text_static(s.card_sub[i], route_sub[r] ? route_sub[r] : T(MSG_LATENCY_SCR_NO_CABLE));
+        lv_obj_set_pos(s.card_sub[i], CARD_PAD, 24);
     }
     s.hint = theme_label(root, &font_body_14, C_LABEL, 0);
     lv_obj_set_width(s.hint, TEXT_W);
@@ -228,7 +253,8 @@ static void show_result(const struct latency_result *r)
     case LAT_CLIPPED:
         lv_snprintf(big, sizeof big, "%s", T(MSG_LATENCY_SCR_CLIPPED));
         colour = C_CLIP;
-        lv_snprintf(smp, sizeof smp, "%s", T(MSG_LATENCY_SCR_USE_LINE));
+        if (r->route != LAT_AUX)                /* AUX IN has one gain only */
+            lv_snprintf(smp, sizeof smp, "%s", T(MSG_LATENCY_SCR_USE_LINE));
         break;
     case LAT_CANCELLED:
         lv_snprintf(big, sizeof big, "%s", T(MSG_LATENCY_SCR_CANCELLED));
@@ -274,7 +300,7 @@ static void refresh(struct ui_ctx *ui)
     int on = r.status == LAT_BUSY, route = on ? r.route : s.route;
     top_bar_sub(T(MSG_LATENCY_SCR_TITLE));
     for (int i = 0; i < LAT_ROUTES; i++) {
-        int sel = i == route;
+        int sel = order[i] == route;
         theme_set_bg(s.card[i], sel ? C_SEL_BG : C_BG);
         lv_obj_set_style_border_width(s.card[i], sel ? 2 : 1, 0);
         theme_set_border(s.card[i], sel ? C_ACCENT : C_FRAME);
@@ -299,7 +325,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     for (int k = ENC_KNOB1; !d && k <= ENC_KNOB3; k++)
         d = ui_turned(ev, k);
     if (d) {
-        pick(ui, s.route + d);
+        pick(ui, place(s.route) + d);
         return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {

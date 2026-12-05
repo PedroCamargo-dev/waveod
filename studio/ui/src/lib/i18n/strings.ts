@@ -118,6 +118,7 @@ export type MsgKey =
   | 'py.lat_route_r'
   | 'py.lat_route_send'
   | 'py.lat_route_preset'
+  | 'py.lat_route_aux'
   | 'py.lat_none'
   | 'py.lat_busy'
   | 'py.lat_ok'
@@ -1412,9 +1413,11 @@ export type MsgKey =
   | 'pedal.route_l'
   | 'pedal.route_r'
   | 'pedal.route_preset'
+  | 'pedal.route_aux'
   | 'pedal.cable_l'
   | 'pedal.cable_r'
   | 'pedal.cable_send'
+  | 'pedal.cable_aux'
   | 'pedal.fw_file'
   | 'pedal.close'
   | 'pedal.writing_fw'
@@ -1650,6 +1653,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "output R → input",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (no cable)",
+    "py.lat_route_aux": "output L → AUX IN",
     "py.lat_none": "not measured",
     "py.lat_busy": "measuring",
     "py.lat_ok": "ok",
@@ -2944,9 +2948,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.route_l": "Output L",
     "pedal.route_r": "Output R",
     "pedal.route_preset": "Preset (no cable)",
+    "pedal.route_aux": "Output L → AUX IN",
     "pedal.cable_l": "a cable from output L to the input (INPUT)",
     "pedal.cable_r": "a cable from output R to the input (INPUT)",
     "pedal.cable_send": "a cable from FX SEND to FX RETURN",
+    "pedal.cable_aux": "a cable from output L to AUX IN",
     "pedal.fw_file": "Firmware file",
     "pedal.close": "Close",
     "pedal.writing_fw": "Writing the firmware",
@@ -3181,6 +3187,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "saída R → input",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (sem cabo)",
+    "py.lat_route_aux": "saída L → AUX IN",
     "py.lat_none": "sem medição",
     "py.lat_busy": "medindo",
     "py.lat_ok": "ok",
@@ -4475,9 +4482,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.route_l": "Saída L",
     "pedal.route_r": "Saída R",
     "pedal.route_preset": "Preset (sem cabo)",
+    "pedal.route_aux": "Saída L → AUX IN",
     "pedal.cable_l": "um cabo da saída L na entrada (INPUT)",
     "pedal.cable_r": "um cabo da saída R na entrada (INPUT)",
     "pedal.cable_send": "um cabo do FX SEND no FX RETURN",
+    "pedal.cable_aux": "um cabo da saída L no AUX IN",
     "pedal.fw_file": "Arquivo de firmware",
     "pedal.close": "Fechar",
     "pedal.writing_fw": "Gravando o firmware",
@@ -4712,6 +4721,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "salida R → entrada",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (sin cable)",
+    "py.lat_route_aux": "salida L → AUX IN",
     "py.lat_none": "sin medir",
     "py.lat_busy": "midiendo",
     "py.lat_ok": "ok",
@@ -6006,9 +6016,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.route_l": "Salida L",
     "pedal.route_r": "Salida R",
     "pedal.route_preset": "Preset (sin cable)",
+    "pedal.route_aux": "Salida L → AUX IN",
     "pedal.cable_l": "un cable de la salida L a la entrada (INPUT)",
     "pedal.cable_r": "un cable de la salida R a la entrada (INPUT)",
     "pedal.cable_send": "un cable de FX SEND a FX RETURN",
+    "pedal.cable_aux": "un cable de la salida L a AUX IN",
     "pedal.fw_file": "Archivo de firmware",
     "pedal.close": "Cerrar",
     "pedal.writing_fw": "Escribiendo el firmware",
@@ -6243,6 +6255,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "Ausgang R → Eingang",
     "py.lat_route_send": "FX Send → FX Return",
     "py.lat_route_preset": "Preset (ohne Kabel)",
+    "py.lat_route_aux": "Ausgang L → AUX IN",
     "py.lat_none": "nicht gemessen",
     "py.lat_busy": "misst",
     "py.lat_ok": "ok",
@@ -7537,9 +7550,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.route_l": "Ausgang L",
     "pedal.route_r": "Ausgang R",
     "pedal.route_preset": "Preset (ohne Kabel)",
+    "pedal.route_aux": "Ausgang L → AUX IN",
     "pedal.cable_l": "ein Kabel von Ausgang L zum Eingang (INPUT)",
     "pedal.cable_r": "ein Kabel von Ausgang R zum Eingang (INPUT)",
     "pedal.cable_send": "ein Kabel von FX SEND zu FX RETURN",
+    "pedal.cable_aux": "ein Kabel von Ausgang L zu AUX IN",
     "pedal.fw_file": "Firmware-Datei",
     "pedal.close": "Schließen",
     "pedal.writing_fw": "Firmware wird geschrieben",
@@ -7774,6 +7789,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "uscita R → ingresso",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (senza cavo)",
+    "py.lat_route_aux": "uscita L → AUX IN",
     "py.lat_none": "non misurata",
     "py.lat_busy": "misura in corso",
     "py.lat_ok": "ok",
@@ -9068,9 +9084,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.route_l": "Uscita L",
     "pedal.route_r": "Uscita R",
     "pedal.route_preset": "Preset (senza cavo)",
+    "pedal.route_aux": "Uscita L → AUX IN",
     "pedal.cable_l": "un cavo dall'uscita L all'ingresso (INPUT)",
     "pedal.cable_r": "un cavo dall'uscita R all'ingresso (INPUT)",
     "pedal.cable_send": "un cavo da FX SEND a FX RETURN",
+    "pedal.cable_aux": "un cavo dall'uscita L ad AUX IN",
     "pedal.fw_file": "File del firmware",
     "pedal.close": "Chiudi",
     "pedal.writing_fw": "Scrittura del firmware",

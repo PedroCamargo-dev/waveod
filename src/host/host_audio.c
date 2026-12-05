@@ -1,5 +1,6 @@
 /* Simulator: audio callback run on demand; the guitar input is silent, a test tone, or a cable from an output
-   (host_audio_loop: what the output played 128 samples, the buffers, plus `extra` ago). */
+   (host_audio_loop: what the output played 128 samples, the buffers, plus `extra` ago; into the guitar input, the
+   FX return when the output is the FX send, or AUX IN). */
 #include "host/host.h"
 #include "dsp/io_filter.h"
 #include "platform/audio.h"
@@ -14,13 +15,14 @@ static uint32_t blocks;
 static double tone_hz[3], tone_level[3], phase[3];     /* guitar input, FX return, AUX IN */
 
 #define LOOP_HIST 8192
-static int loop_out = -1, loop_extra;
+static int loop_out = -1, loop_aux, loop_extra;
 static int32_t loop_played[LOOP_HIST];
 static uint32_t loop_t;
 
-void host_audio_loop(int out_word, int extra)
+void host_audio_loop(int out_word, int aux, int extra)
 {
     loop_out = out_word;
+    loop_aux = aux;
     loop_extra = extra;
     loop_t = 0;
     for (int i = 0; i < LOOP_HIST; i++)
@@ -180,8 +182,12 @@ void host_audio_run(int n)
                 long t = (long)loop_t + f - 128 - loop_extra;
                 int32_t x = t < 0 ? 0 : loop_played[t % LOOP_HIST] / 2;
                 int a = loop_out == 1 ? 4 : 3, b = loop_out == 1 ? 1 : 0;
-                in[f * AUDIO_IN_WORDS + a] = x;
-                in[f * AUDIO_IN_WORDS + b] = -x;
+                if (loop_aux) {                 /* or into AUX IN: both sides, each alone and inverted */
+                    in[f * AUDIO_IN_WORDS + 2] = in[f * AUDIO_IN_WORDS + 5] = -x;
+                } else {
+                    in[f * AUDIO_IN_WORDS + a] = x;
+                    in[f * AUDIO_IN_WORDS + b] = -x;
+                }
             }
         }
         audio_cb(in, out, AUDIO_FRAMES);

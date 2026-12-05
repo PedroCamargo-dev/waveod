@@ -11,6 +11,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   its own, or feed the send apart from the outputs. On the pedal: marks at the rows' ends and a ROW 3 chip on
   the CHAIN screen; in waveod Studio the same on the Grid (editor protocol 18). The plain modes and every
   stored preset are unchanged. See docs/manual/04-chain.md and docs/architecture.md.
+- Latency test: a fifth route, `OUTPUT L » AUX IN`, measures the pedal with a cable from output L to the AUX IN
+  jack (either side of the jack, whatever the AUX IN level). Also in waveod Studio's Latency card and as
+  `latency AUX` on the command line (editor protocol 18). See docs/latency.md.
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
 

@@ -57,9 +57,10 @@ SETTING_ERRORS = Texts({-10: 'py.setting_unknown', -11: 'py.setting_pedal_only',
 ITEM_KINDS = ('library', 'builtin', 'module', 'missing', 'routing')
 P_SYNCED, P_SCENE, P_LIST = 1, 2, 4
 EDITED = 0xFFFF
-# the latency test (src/engine/latency.h, protocol 4)
-LAT_ROUTES = {'L': 0, 'R': 1, 'SEND': 2, 'PRESET': 3}
-LAT_ROUTE_NAMES = TextList(('py.lat_route_l', 'py.lat_route_r', 'py.lat_route_send', 'py.lat_route_preset'))
+# the latency test (src/engine/latency.h, protocol 4; AUX: the L output into AUX IN, protocol 18)
+LAT_ROUTES = {'L': 0, 'R': 1, 'SEND': 2, 'PRESET': 3, 'AUX': 4}
+LAT_ROUTE_NAMES = TextList(('py.lat_route_l', 'py.lat_route_r', 'py.lat_route_send', 'py.lat_route_preset',
+                            'py.lat_route_aux'))
 LAT_BUSY = 1
 LAT_STATUS = Texts({0: 'py.lat_none', 1: 'py.lat_busy', 2: 'py.lat_ok', 3: 'py.lat_unstable', 4: 'py.lat_no_signal',
                     5: 'py.lat_clipped', 6: 'py.cancelled'})

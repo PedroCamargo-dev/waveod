@@ -84,6 +84,7 @@
   "studio.py.lat_route_r": "salida R → entrada",
   "studio.py.lat_route_send": "FX send → FX return",
   "studio.py.lat_route_preset": "preset (sin cable)",
+  "studio.py.lat_route_aux": "salida L → AUX IN",
   "studio.py.lat_none": "sin medir",
   "studio.py.lat_busy": "midiendo",
   "studio.py.lat_ok": "ok",

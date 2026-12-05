@@ -10,6 +10,7 @@
   "fw.latency_scr.hint_out_l": "Cabo da saída L no INPUT. Desligue amplificador e fone: o teste dá um clique.",
   "fw.latency_scr.hint_out_r": "Cabo da saída R no INPUT. Desligue amplificador e fone: o teste dá um clique.",
   "fw.latency_scr.hint_fx": "Cabo do FX SEND no FX RETURN. Desligue amplificador e fone: o teste dá um clique.",
+  "fw.latency_scr.hint_aux": "Cabo da saída L no AUX IN. Desligue amplificador e fone: o teste dá um clique.",
   "fw.latency_scr.hint_preset": "Sem cabo: o sinal de teste passa pelo preset ativo; as saídas ficam mudas.",
   "fw.latency_scr.measuring": "MEDINDO",
   "fw.latency_scr.signal_level": "NÍVEL DO SINAL %d dBFS",

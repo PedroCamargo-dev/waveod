@@ -187,6 +187,8 @@ Choose a test on the top row:
 - `OUTPUT L` or `OUTPUT R` (`» INPUT`): with a cable from that output to the INPUT jack, it measures the whole pedal,
   without the effects.
 - `FX SEND` (`» FX RETURN`): the same through the FX loop jacks.
+- `OUTPUT L` (`» AUX IN`): the same from output L to the AUX IN jack. The AUX IN level in GLOBAL does not change
+  the result.
 - `PRESET` (`NO CABLE`): what the active preset adds on top. The test signal goes through the preset instead of a
   cable, and the outputs are muted. With delays or reverbs in the preset, the first strong sound counts.
 
@@ -204,7 +206,8 @@ Other results:
 - `· UNSTABLE` after the samples: the runs did not agree. Try again.
 - `NO SIGNAL`: with a cable, `NOTHING CAME BACK, NOT EVEN AT -10 dBFS: CHECK THE CABLE`; with `PRESET`,
   `THE PRESET LET NOTHING THROUGH (GATE? VOLUME?)`.
-- `CLIPPED`: the input was overloaded even at the lowest level: `USE THE LINE INPUT (GLOBAL » IN / OUT)`.
+- `CLIPPED`: the input was overloaded even at the lowest level: `USE THE LINE INPUT (GLOBAL » IN / OUT)` (not shown
+  for AUX IN, which has no input type).
 - `CANCELED`: you stopped the test.
 
 | Control | What it does |
@@ -227,6 +230,10 @@ A test started from waveod Studio on the computer shows here too.
 5. Wait for the eight runs, then read the result.
 
 If it says `CLIPPED`, set GLOBAL › `IN / OUT` › `INPUT` to `LINE` and try again (set it back afterwards).
+
+While the cable is plugged, the pedal's output goes back into its own input. The test mutes the preset while it
+runs, but before and after it the preset can feed back and howl: keep **MASTER** down. With the cable in AUX IN this
+happens when `AUX IN LEVEL` is up or when a row of the preset starts at `AUX`.
 
 ### How to measure what a preset adds
 

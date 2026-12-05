@@ -30,7 +30,8 @@
  *                                                                     describe's; fw/presets.c)
  *   0x1F00000A global put {u32 n, the chunk}                     -> {i32 error}; stored and played at once (the
  *                                                                     links that may not be global left out)
- *   0x1F00000B latency {u32 route (engine/latency.h; ~0 cancels)} -> {i32 error}; the test runs on its own
+ *   0x1F00000B latency {u32 route (engine/latency.h; ~0 cancels)} -> {i32 error}; the test runs on its own (route
+ *                                                                     4, into AUX IN: protocol 18)
  *   0x1F00000C latency result {}                                 -> {u32 seq, u8 status, u8 route, u8 runs done,
  *                                                                     i8 level dBFS, f32 min, max, mean (samples),
  *                                                                     f32 match, u16 runs, u16 buffers' samples,
@@ -131,7 +132,8 @@
                                                and the lock, 15: the controls from the computer and the
                                                display's picture, 16: EDIT_INSERT (wv_rig_msgs.c), 17: the
                                                favorites (wv_fav_msgs.c), 18: the lanes (wv_rig_msgs.c: a
-                                               row's source and destination, the third row) */
+                                               row's source and destination, the third row) and the latency
+                                               test into AUX IN */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };

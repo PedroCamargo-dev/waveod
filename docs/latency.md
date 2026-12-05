@@ -18,6 +18,11 @@ digital filters (ES7243E ADCs; the DAC is not documented); the test measures the
 | OUT L » INPUT | OUT L → INPUT | main L | guitar (ADC0 R − L) |
 | OUT R » INPUT | OUT R → INPUT | main R | guitar |
 | SEND » RETURN | FX SEND → FX RETURN | FX send | FX return (ADC1 R − L) |
+| OUT L » AUX IN | OUT L → AUX IN | main L | AUX IN (ADC2, each side alone) |
+
+AUX IN is a stereo jack and not a differential pair: both sides are recorded and searched, and the better match
+is the result (a mono plug only reaches the tip; a split cable may bring the output to either side). The route
+reads the converter's words, so the AUX IN level of GLOBAL does not change it.
 
 1. The engine's outputs fade to silence in one block (`latency_quiet`); from the next block the test owns
    the converters' words (`latency_io`, at the end of `engine_audio`, after the output filter: nothing of the
@@ -35,9 +40,14 @@ digital filters (ES7243E ADCs; the DAC is not documented); the test measures the
 The chirp starts at −30 dBFS and goes up to −20 and −10 while nothing comes back (match under 0.5). A
 converter word of the input over 90% of full scale counts as clipping (either side: a TS cable grounds the
 other one): the run is repeated 10 dB lower, and at −30 dBFS the test stops with CLIPPED (the input type
-LINE lowers the analog gain). Nothing at −10 dBFS: NO SIGNAL.
+LINE lowers the guitar input's analog gain; AUX IN has one gain only). Nothing at −10 dBFS: NO SIGNAL.
 
 **The test plays a click on that output: turn the amplifier and headphones down or off.**
+
+A cable from an output back into an input closes a loop through the chain for as long as it stays plugged: the
+test holds the chain silent while it runs, but before and after it the preset plays into its own input (with
+OUT L in AUX IN: when the AUX IN level is up, or when a row of the preset starts at AUX IN). Keep MASTER down
+or pick a preset that does not use that input.
 
 ## PRESET (no cable)
 
@@ -53,20 +63,22 @@ Pedal latency of a preset = the cable result + the PRESET result.
 
 ## Where it shows
 
-- **GLOBAL › LATENCY**: the four routes as cards (a tap, the knobs or MENU turns), what to plug, MEASURE /
+- **GLOBAL › LATENCY**: the five routes as cards (a tap, the knobs or MENU turns), what to plug, MEASURE /
   CANCEL (MENU press or a tap) with a mark per run. The result: milliseconds in large figures, samples, a bar
   split into the buffers and the converters (or "what the preset adds"), the runs' range, the level and the
   match. Leaving the screen cancels a test. The GLOBAL card shows the last result.
 - **GLOBAL › DIAGNOSTICS**: the buffers' 128 samples and the last measurement.
 - **Protocol 4** (`editor/wv_msgs.c`): `0x1F00000B` {u32 route, ~0 = cancel} starts the test and answers
   {i32 error}; `0x1F00000C` answers {u32 seq, u8 status, u8 route, u8 runs, i8 level, f32 min, max, mean, match,
-  u16 runs, u16 buffers, u32 rate}. waveod Studio: the Pedal tab's Latency card, or
-  `python -m waveod_studio latency [L|R|SEND|PRESET]`.
+  u16 runs, u16 buffers, u32 rate}. Routes: 0 OUT L, 1 OUT R, 2 SEND, 3 PRESET, and from protocol 18 4 = OUT L
+  into AUX IN (the numbers only ever grow; an older pedal answers error −10). waveod Studio: the Pedal tab's
+  Latency card, or `python -m waveod_studio latency [L|R|SEND|AUX|PRESET]`.
 
 ## Measured on the pedal
 
 L, R and SEND / RETURN: 3.36 ms (about 148 samples: the buffers' 128 plus about 20 of converters and FIFO);
 through preset 01A: 0.64 ms more (28.4 samples), the same as in the emulator. waveod Studio reads the same.
+OUT L » AUX IN has not been measured on a pedal yet.
 
 ## Blocks of 32 frames (evaluated, set aside)
 
@@ -83,7 +95,9 @@ Cab / IR engine (docs/cab.md) has since replaced the original's and takes blocks
 
 - `tests/test_latency.c`: a simulated pedal whose outputs come back 128 + N samples later: exact lags,
   inverted polarity, half a sample (±0.2), a quiet return that needs a louder chirp, no cable, clipping, a TS
-  cable, the PRESET route with a louder echo later, cancelling, and that no other output word sounds.
-- The simulator (`loop:L:7`) and the ARM emulator (`loop:L:7`, `emu.Board.set_loopback`) model the cable:
-  the firmware measures 135.0 samples (3.06 ms) there; the Studio's emulator test checks L and SEND over the
-  protocol and runs PRESET through the active preset's real effect modules.
+  cable, the PRESET route with a louder echo later, cancelling, and that no other output word sounds; AUX IN
+  right after a PRESET run with the cable on the tip alone and on the ring alone, and each of OUT L » INPUT and
+  OUT L » AUX IN finding nothing with the cable in the other jack.
+- The simulator (`loop:L:7`, `loop:AUX:7`) and the ARM emulator (`loop:L:7`, `emu.Board.set_loopback`) model the
+  cable: the firmware measures 135.0 samples (3.06 ms) there; the Studio's emulator test checks L, SEND and AUX
+  over the protocol and runs PRESET through the active preset's real effect modules.

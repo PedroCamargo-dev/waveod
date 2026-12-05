@@ -10,6 +10,7 @@
   "fw.latency_scr.hint_out_l": "Kabel von Ausgang L zu INPUT. Amp und Kopfhörer aus: der Test erzeugt einen Klick.",
   "fw.latency_scr.hint_out_r": "Kabel von Ausgang R zu INPUT. Amp und Kopfhörer aus: der Test erzeugt einen Klick.",
   "fw.latency_scr.hint_fx": "Kabel von FX SEND zu FX RETURN. Amp und Kopfhörer aus: der Test erzeugt einen Klick.",
+  "fw.latency_scr.hint_aux": "Kabel von Ausgang L zu AUX IN. Amp und Kopfhörer aus: der Test erzeugt einen Klick.",
   "fw.latency_scr.hint_preset": "Ohne Kabel: das Testsignal läuft durch das aktive Preset; die Ausgänge sind stumm.",
   "fw.latency_scr.measuring": "MESSUNG",
   "fw.latency_scr.signal_level": "SIGNALPEGEL %d dBFS",

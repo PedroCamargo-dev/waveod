@@ -28,8 +28,8 @@
  *   sout=PATH    the FX send into PATH from now on, float32 (1.0 = the converters' full scale)
  *   cc:N:V       MIDI control change N at value V on the TRS input (channel 1)
  *   midiout      print what the TRS output sent since the last time (hex)
- *   loop:OUT:N   a cable from OUT (L, R, SEND; off) to the input (SEND: the FX return), N samples beyond the
- *                128 of the buffers (the latency test)
+ *   loop:OUT:N   a cable from OUT (L, R, SEND; off) to the input (SEND: the FX return; AUX: from L to AUX IN), N
+ *                samples beyond the 128 of the buffers (the latency test)
  *   wait:MS      let time pass
  *   mem          print the UI heap's use (on the PC pointers are twice the pedal's: an upper bound for it)
  *   shot:NAME    save the screen as DIR/NAME.png
@@ -262,7 +262,9 @@ static void command(const char *cmd, const char *out_dir)
             printf("%s refused\n", cmd);
         run(100);
     } else if (strcmp(a, "loop") == 0) {
-        host_audio_loop(strcmp(b, "L") == 0 ? 0 : strcmp(b, "R") == 0 ? 2 : strcmp(b, "SEND") == 0 ? 1 : -1, atoi(c));
+        int aux = strcmp(b, "AUX") == 0;
+        host_audio_loop(aux || strcmp(b, "L") == 0 ? 0 : strcmp(b, "R") == 0 ? 2 : strcmp(b, "SEND") == 0 ? 1 : -1, aux,
+                        atoi(c));
         run(STEP_MS);
     } else if (strcmp(a, "cc") == 0) {
         uint8_t msg[3] = { 0xB0, (uint8_t)(atoi(b) & 0x7f), (uint8_t)(atoi(c) & 0x7f) };
