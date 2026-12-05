@@ -76,9 +76,9 @@ Pedal latency of a preset = the cable result + the PRESET result.
 
 ## Measured on the pedal
 
-L, R and SEND / RETURN: 3.36 ms (about 148 samples: the buffers' 128 plus about 20 of converters and FIFO);
-through preset 01A: 0.64 ms more (28.4 samples), the same as in the emulator. waveod Studio reads the same.
-OUT L » AUX IN has not been measured on a pedal yet.
+L, R, SEND / RETURN and OUT L » AUX IN: 3.36 ms (about 148 samples: the buffers' 128 plus about 20 of
+converters and FIFO); through preset 01A: 0.64 ms more (28.4 samples), the same as in the emulator. waveod
+Studio reads the same.
 
 ## Blocks of 32 frames (evaluated, set aside)
 
