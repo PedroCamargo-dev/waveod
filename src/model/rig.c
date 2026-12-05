@@ -298,12 +298,13 @@ int rig_param(const struct rig *r, int slot, int k, struct rig_param *out)
     struct catalog_item item;
     if (rig_slot_item(r, slot, &item) != 0 || catalog_param(&item, k, &out->def) != 0)
         return -1;
-    const float *knobs = r->chain.slot[slot].knobs;
-    out->value = out->def.idx < PRESET_KNOBS ? knobs[out->def.idx] : 0.0f;
+    /* the chain's words (a modulator's moves show), a gliding one at where it goes */
+    out->value = out->def.idx < PRESET_KNOBS ? chain_knob(&r->chain, slot, out->def.idx) : 0.0f;
     out->synced = 0;
     int sw = sync_switch(&out->def);
     struct lib_param swp;
-    if (sw >= 0 && catalog_param(&item, sw, &swp) == 0 && swp.idx < PRESET_KNOBS && knobs[swp.idx] >= 1.0f) {
+    if (sw >= 0 && catalog_param(&item, sw, &swp) == 0 && swp.idx < PRESET_KNOBS &&
+        chain_knob(&r->chain, slot, swp.idx) >= 1.0f) {
         out->synced = 1;
         out->def.min = 0;
         out->def.max = 10;
@@ -346,7 +347,7 @@ static void set_knob(struct rig *r, int slot, int idx, float v)
         i = scene_capture(r, slot, idx);    /* turned while a scene plays: it belongs to the scenes from now on */
         captured = i >= 0;
     }
-    r->chain.slot[slot].knobs[idx] = v;
+    chain_ramp(&r->chain, slot, idx, v, 0); /* at once, a glide on its way (a scene's, a pedal's) dropped */
     r->preset.slot[slot].knobs[idx] = v;
     if (i >= 0)                             /* a scene parameter: the active scene's value */
         r->preset.scenes.param[i].value[r->preset.scenes.active] = v;
@@ -468,6 +469,15 @@ int rig_param_knob(const struct rig *r, int slot, int k)
 
 #define GLIDE_BLOCKS 8                      /* ~12 ms: about the time between two readings of a pedal */
 #define GLIDE_STEPS  20                     /* parameters with at least this many steps glide */
+#define SCENE_GLIDE_BLOCKS 20               /* ~29 ms: a scene's new levels and tones without a click */
+
+/* switches (tempo sync), named options and short ranges change at once, the others may glide */
+static int glides(const struct rig_param *p)
+{
+    float step = p->def.step > 0 ? p->def.step : 1.0f;
+    return (p->def.max - p->def.min) / step >= GLIDE_STEPS && (p->def.f2 & 0xf0) != 0x20 && !p->synced &&
+           !p->def.options;
+}
 
 void rig_knob_glide(struct rig *r, int slot, int knob, float v)
 {
@@ -482,9 +492,7 @@ void rig_knob_glide(struct rig *r, int slot, int knob, float v)
     if (r->preset.slot[slot].knobs[knob] == v)
         return;
     r->preset.slot[slot].knobs[knob] = v;
-    /* switches (tempo sync) and short ranges change at once, the others glide */
-    int glide = (p.def.max - p.def.min) / step >= GLIDE_STEPS && (p.def.f2 & 0xf0) != 0x20 && !p.synced;
-    chain_ramp(&r->chain, slot, knob, v, glide ? GLIDE_BLOCKS : 0);
+    chain_ramp(&r->chain, slot, knob, v, glides(&p) ? GLIDE_BLOCKS : 0);
 }
 
 void rig_exp(struct rig *r, int group, float pos)
@@ -528,26 +536,47 @@ static int knob_param(const struct rig *r, int slot, int knob)
     return -1;
 }
 
+/* a modulator moves the knob (it writes the word every block: a glide would fight it) */
+static int modulated(const struct rig *r, int slot, int knob)
+{
+    const struct preset_controls *c = &r->preset.controls;
+    for (int i = 0; i < c->count; i++) {
+        const struct control *l = &c->c[i];
+        if (CK_IS_MOD(l->key) && l->action == CA_PARAM && l->slot == slot && control_knob(r, l) == knob)
+            return 1;
+    }
+    return 0;
+}
+
 int rig_scene(struct rig *r, int n)
 {
     if (n < 0 || n >= SCENE_COUNT)
         return -1;
     struct preset_scenes *sc = &r->preset.scenes;
     sc->active = (uint8_t)n;
+    uint16_t woke = 0;                      /* blocks that come on: not heard on the way, their values at once */
     for (int slot = 0; slot < PRESET_SLOTS; slot++)
         if (rig_slot_used(r, slot)) {
             uint8_t on = (uint8_t)(sc->on[n] >> slot & 1u);
+            if (on && !r->chain.slot[slot].enabled)
+                woke |= (uint16_t)(1u << slot);
             r->preset.slot[slot].on = on;
             r->chain.slot[slot].enabled = on;
         }
+    /* the scene's values glide in (a step in a level or a tone is a click), switches and options at once */
     for (int i = 0; i < sc->nparams; i++) {
         const struct scene_param *sp = &sc->param[i];
         if (!rig_slot_used(r, sp->slot))
             continue;
         float v = sp->value[n];
         r->preset.slot[sp->slot].knobs[sp->knob] = v;
-        r->chain.slot[sp->slot].knobs[sp->knob] = v;
         int k = knob_param(r, sp->slot, sp->knob);
+        if (chain_knob(&r->chain, sp->slot, sp->knob) != v) {
+            struct rig_param p;
+            int glide = k >= 0 && !(woke >> sp->slot & 1u) && rig_param(r, sp->slot, k, &p) == 0 && glides(&p) &&
+                        !modulated(r, sp->slot, sp->knob);
+            chain_ramp(&r->chain, sp->slot, sp->knob, v, glide ? SCENE_GLIDE_BLOCKS : 0);
+        }
         if (k >= 0)
             emit(r, RIG_EV_PARAM, sp->slot, k);
     }
