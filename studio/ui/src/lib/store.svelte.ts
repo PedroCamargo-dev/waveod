@@ -12,12 +12,14 @@ import type {
   Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
-import { movesTo, routeInsert } from './route';
+import { DST, RP, SRC, movesTo, routeInsert, type RouteShape } from './route';
+import type { JointName } from './wires';
 
 export type Selection =
   | { kind: 'block'; slot: number }
   | { kind: 'cell'; cell: number }
-  | { kind: 'joint'; which: 'split' | 'merge' }
+  | { kind: 'joint'; which: JointName }
+  | { kind: 'end'; row: number; out: boolean }      // a row's source or destination (lanes)
   | null;
 
 export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
@@ -36,6 +38,13 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
 export const isVacant = (p: PresetEntry | undefined) => !p || p.place === 2 || p.origin === 2;
+
+/** whether the routing has this diamond now */
+function jointShown(r: Rig, which: JointName) {
+  if (!r.lanes) return which === 'split' ? r.route.mode !== 0 : which === 'merge' && r.route.mode === 1;
+  const e = r.lanes.row[which.endsWith('3') ? 2 : 1];
+  return which.startsWith('split') ? e.src === SRC.SPLIT : e.dst === DST.MERGE;
+}
 
 class Studio {
   screen = $state<Screen>('grid');
@@ -150,7 +159,8 @@ class Studio {
     else this.demoSetup();
   }
 
-  /** the demonstration takes ?preset=N&select=SLOT&route=MODE&screen=…&pick=N (design reviews, screenshots) */
+  /** the demonstration takes ?preset=N&select=SLOT&route=MODE&screen=…&pick=N&joint=NAME&lanes=JSON&end=ROW(i|o)
+   *  (design reviews, screenshots) */
   private async demoSetup() {
     try {
       const q = new URLSearchParams(location.search);
@@ -161,7 +171,11 @@ class Studio {
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));
         if (q.has('select')) await this.select({ kind: 'block', slot: Number(q.get('select')) });
-        if (q.get('joint') === 'split' || q.get('joint') === 'merge') this.selection = { kind: 'joint', which: q.get('joint') as 'split' | 'merge' };
+        // lanes: a rig's { route, lanes } as the pedal answers it (JSON), drawn over the demonstration's preset
+        if (q.has('lanes') && this.rig) Object.assign(this.rig, JSON.parse(q.get('lanes')!));
+        const j = q.get('joint');
+        if (j === 'split' || j === 'merge' || j === 'split3' || j === 'merge3') this.selection = { kind: 'joint', which: j };
+        if (q.has('end')) this.selection = { kind: 'end', row: Number(q.get('end')![0]), out: q.get('end')![1] === 'o' };
       }
     } catch (e) {
       this.say(errorText(e), 'error');
@@ -236,6 +250,8 @@ class Studio {
     this.rig = r;
     const sel = this.selection;
     if (sel?.kind === 'block' && !r.blocks.some((b) => b.slot === sel.slot)) this.selection = null;
+    if (sel?.kind === 'end' && (!r.lanes || sel.row >= r.lanes.rows)) this.selection = null;
+    if (sel?.kind === 'joint' && !jointShown(r, sel.which)) this.selection = null;
     if (loaded) {
       this.selection = null;
       this.params = [];
@@ -382,7 +398,7 @@ class Studio {
   async insert(slot: number, lane: number, at: number) {
     const r = this.rig;
     if (!r) return;
-    const plan = routeInsert(r.route, r.blocks, slot, lane, at);
+    const plan = routeInsert(this.shape!, r.blocks, slot, lane, at);
     if (plan.kind !== 'ok') return;
     const moves = this.canInsert ? null : movesTo(r.blocks, plan.cells);
     if (!this.canInsert && !moves) return;
@@ -546,8 +562,14 @@ class Studio {
 
   private firstFreeCell() {
     const used = new Set(this.rig?.blocks.map((b) => b.cell));
-    for (let c = 0; c < 12; c++) if (!used.has(c)) return c;
+    for (let c = 0; c < (this.rig?.lanes?.rows ?? 2) * 6; c++) if (!used.has(c)) return c;
     return -1;
+  }
+
+  /** the routing as lib/route.ts takes it: with lanes, the pedal's own lane of each cell */
+  get shape(): RouteShape | null {
+    const r = this.rig;
+    return r ? { mode: r.route.mode, split: r.route.split, merge: r.route.merge, cells: r.lanes?.cells } : null;
   }
 
   async route(mode: number, split?: number, merge?: number) {
@@ -557,10 +579,44 @@ class Studio {
     await this.refresh(true);
   }
 
+  /** a routing parameter (lib/route.ts RP: the joints, the third row's, a row's levels and pan), 0..100 */
   async joint(k: number, value: number) {
-    if (!this.rig) return;
-    this.rig.route.joints[k] = Math.round(value);
-    await this.edit(EDIT.JOINT, k, Math.round(value));
+    const r = this.rig, v = Math.round(value);
+    if (!r) return;
+    const row = r.lanes?.row[k % 3];        // the rows' parameters come in threes, row by row
+    if (k < RP.JOINT3) r.route.joints[k] = v;
+    else if (!r.lanes || !row) return;
+    else if (k < RP.IN_LEVEL) r.lanes.joint3[k - RP.JOINT3] = v;
+    else if (k < RP.OUT_LEVEL) row.in.level = v;
+    else if (k < RP.OUT_PAN) row.out.level = v;
+    else row.out.pan = v;
+    await this.edit(EDIT.JOINT, k, v);
+  }
+
+  // ---------------------------------------------------------------- lanes (protocol 18)
+  /** rows with a source and a destination of their own, and the third row */
+  get canLanes() { return !!this.rig?.lanes; }
+
+  /** a mode chip: with lanes the mode as a whole, rows 1 and 2 linked as it says again */
+  async mode(mode: number) {
+    if (!this.canLanes) return this.route(mode);
+    await this.edit(EDIT.MODE, mode, 0, 0, 0, true);
+    await this.refresh(true);
+  }
+
+  /** the third row on (beside the others: a copy of the input, mixed in at the end) or off (an empty one only) */
+  async row3(on: boolean) {
+    const r = await this.edit(EDIT.ROW3, on ? 1 : 0, 0, 0, 0, true);
+    if (r && r.result <= 0) this.say(t(on ? 'grid.not_here' : 'grid.row3_busy'));
+    await this.refresh(true);
+  }
+
+  /** a row's source (RIN.*) or destination (ROUT.*); `at` / `col`: the row and the column the third row's split or
+   *  merge hangs on. The pedal refuses what cannot be played (a loop). */
+  async rowEnd(row: number, out: boolean, kind: number, at = 0, col = 0) {
+    const r = await this.edit(out ? EDIT.ROW_OUT : EDIT.ROW_IN, row, kind, at | (col << 8), 0, true);
+    if (r && r.result <= 0) this.say(t('grid.not_here'));
+    await this.refresh(true);
   }
 
   /** the scene menu's edits (protocol 10; the demonstration has them too) */

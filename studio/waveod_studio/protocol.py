@@ -32,7 +32,8 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_VOLUME, EDIT_BPM, EDIT_SAVE,
  EDIT_SCENE_PICK, EDIT_SCENE_COPY, EDIT_SCENE_REVERT, EDIT_SCENE_NAME, EDIT_SCENE_PARAM,   # 12..: protocol 10
  EDIT_NAME,                                                                                # protocol 12
- EDIT_INSERT) = range(19)                                                                  # protocol 16
+ EDIT_INSERT,                                                                              # protocol 16
+ EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE) = range(23)                                 # protocol 18: lanes
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -103,6 +104,25 @@ def _settings(r):
         elif sid in SETTING_NAMES:
             out[SETTING_NAMES[sid]] = d
     out['eq'] = eq
+    return out
+
+
+def _lanes(r):
+    """the lanes of a rig reply (wv_rig_msgs.c, model/route.h): rows (2 / 3), holds (rows 1 and 2 follow the mode),
+    per row its stored source `in` {kind, row, col, level} and destination `out` {kind, row, col, level, pan}
+    (enum route_in / route_out), what they resolve to (src, srow, scol, dst, drow, dcol: enum route_end_src /
+    route_end_dst) and which of its levels do something now; joint3 = the third row's split and merge; cells =
+    the lane of each of the 18 cells (-1 = none)"""
+    out = dict(rows=r.u8(), holds=bool(r.u8()), row=[])
+    for _ in range(3):
+        e = {'in': dict(kind=r.u8(), row=r.u8(), col=r.u8(), level=r.u8()),
+             'out': dict(kind=r.u8(), row=r.u8(), col=r.u8(), level=r.u8(), pan=r.u8())}
+        e.update(src=r.u8(), srow=r.u8(), scol=r.u8(), dst=r.u8(), drow=r.u8(), dcol=r.u8())
+        flags = r.u8()
+        e['live'] = {'in': bool(flags & 1), 'out': bool(flags & 2), 'pan': bool(flags & 4)}
+        out['row'].append(e)
+    out['joint3'] = [r.u8() for _ in range(6)]
+    out['cells'] = [r.i8() for _ in range(18)]
     return out
 
 
@@ -552,6 +572,8 @@ class Pedal:
                      type=r.text())
             blocks.append(b)
         out['blocks'] = blocks
+        if r.left() and r.u8() == 1:        # protocol 18: the lanes
+            out['lanes'] = _lanes(r)
         return out
 
     def block(self, slot):
