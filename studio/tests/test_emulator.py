@@ -267,7 +267,7 @@ def main():
     # the latency test: through the emulated cable (128 + 7 samples) and through the active preset's chain
     check(info['protocol'] >= 4 and p.latency_result()['status'] == 0, 'protocol %d: latency, none measured yet'
           % info['protocol'])
-    for name in ('L', 'SEND'):
+    for name in ('L', 'SEND', 'AUX'):
         r = p.measure_latency(LAT_ROUTES[name])
         check(r['status'] == 2 and r['runs'] == 8 and abs(r['mean'] - 135) < 0.1 and r['max'] - r['min'] < 0.1,
               'latency %s: %s, %.2f samples (%.2f..%.2f) = %.3f ms, %d dBFS, match %.2f' % (

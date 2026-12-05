@@ -1335,8 +1335,8 @@ class Api:
         return self._call(lambda p: p.latency_result())
 
     def measure_latency(self, route):
-        """run the latency test on route (0 L, 1 R, 2 send, 3 the active preset) and wait for it (progress() shows
-        the runs); a cable route plays a click on that output"""
+        """run the latency test on route (0 L, 1 R, 2 send, 3 the active preset, 4 L into AUX IN) and wait for it
+        (progress() shows the runs); a cable route plays a click on that output"""
         r = int(route)
         return self._long(tr('py.task_latency'), lambda p, prog: p.measure_latency(r, prog), unit=tr('py.unit_runs'))
 

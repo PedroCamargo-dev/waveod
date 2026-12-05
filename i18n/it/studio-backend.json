@@ -84,6 +84,7 @@
   "studio.py.lat_route_r": "uscita R → ingresso",
   "studio.py.lat_route_send": "FX send → FX return",
   "studio.py.lat_route_preset": "preset (senza cavo)",
+  "studio.py.lat_route_aux": "uscita L → AUX IN",
   "studio.py.lat_none": "non misurata",
   "studio.py.lat_busy": "misura in corso",
   "studio.py.lat_ok": "ok",

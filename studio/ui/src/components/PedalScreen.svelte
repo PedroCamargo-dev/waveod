@@ -6,7 +6,7 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import { num as fmtNum, t, tn } from '../lib/i18n.svelte';
-  import { pedal, ROUTES } from '../lib/pedal.svelte';
+  import { pedal, ROUTE_AUX, ROUTE_PRESET, ROUTES, shownRoutes } from '../lib/pedal.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
 
   $effect(() => { untrack(() => void pedal.enter()); });
@@ -16,8 +16,10 @@
   const num = (v: number, n = 2) => fmtNum(v, n);
   const usedPct = $derived(i && i.store.sectors ? (100 * (i.store.sectors - i.store.free)) / i.store.sectors : 0);
   const good = $derived(!!l && (l.status === 2 || l.status === 3));
-  const why = $derived(!l ? '' : l.status === 4 ? t(l.route === 3 ? 'pedal.why_preset' : 'pedal.why_nothing')
-                        : l.status === 5 ? t('pedal.why_clip') : '');
+  const routes = $derived(shownRoutes(i?.protocol ?? 0));
+  // the LINE input type is the guitar input's: no advice for AUX IN
+  const why = $derived(!l ? '' : l.status === 4 ? t(l.route === ROUTE_PRESET ? 'pedal.why_preset' : 'pedal.why_nothing')
+                        : l.status === 5 && l.route !== ROUTE_AUX ? t('pedal.why_clip') : '');
   const rest = $derived(l ? l.mean - l.buffers : 0);
 
   let hover = $state(-1);
@@ -64,7 +66,7 @@
       <p class="small">{t('pedal.lat_text')}</p>
       <div class="row">
         <div class="seg" role="radiogroup" aria-label={t('pedal.route')}>
-          {#each ROUTES as r (r.route)}
+          {#each routes as r (r.route)}
             <button role="radio" aria-checked={pedal.route === r.route} class:on={pedal.route === r.route}
                     onclick={() => (pedal.route = r.route)}>{r.label}</button>
           {/each}
@@ -77,7 +79,7 @@
           <div class="big"><b>{num(l.ms, 2)}</b> ms</div>
           <div class="what">
             <p>{ROUTES[l.route]?.label} · {t('pedal.lat_line', { samples: num(l.mean), khz: num(l.rate / 1000, 1) })}{l.status === 3 ? ` · ${t('pedal.unstable')}` : ''}</p>
-            {#if l.route !== 3}
+            {#if l.route !== ROUTE_PRESET}
               <div class="split" aria-hidden="true">
                 <span class="buf" style:flex={l.buffers}></span>
                 <span class="conv" style:flex={Math.max(rest, 2)}></span>
@@ -87,7 +89,7 @@
             {:else}
               <p class="small">{t('pedal.preset_adds')}</p>
             {/if}
-            <p class="small">{tn('pedal.runs', l.runs, { min: num(l.min), max: num(l.max) })}{l.route !== 3 ? ` · ${l.level_db} dBFS` : ''} ·
+            <p class="small">{tn('pedal.runs', l.runs, { min: num(l.min), max: num(l.max) })}{l.route !== ROUTE_PRESET ? ` · ${l.level_db} dBFS` : ''} ·
               {t('pedal.match', { pct: Math.round(l.match * 100) })}</p>
           </div>
         </div>

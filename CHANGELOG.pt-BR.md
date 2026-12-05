@@ -12,6 +12,9 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   pedal: marcas nas pontas das fileiras e um botão ROW 3 na tela CHAIN; no waveod Studio o mesmo na Grade
   (protocolo 18 do editor). Os modos simples e todos os presets guardados não mudam. Veja
   docs/manual/pt-br/04-chain.md e docs/architecture.md.
+- Teste de latência: uma quinta rota, `OUTPUT L » AUX IN`, mede o pedal com um cabo da saída L ao jack AUX IN
+  (qualquer lado do jack, seja qual for o nível do AUX IN). Também no cartão Latência do waveod Studio e como
+  `latency AUX` na linha de comando (protocolo 18 do editor). Veja docs/latency.md.
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
 

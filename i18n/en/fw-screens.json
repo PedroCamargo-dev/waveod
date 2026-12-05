@@ -10,6 +10,7 @@
   "fw.latency_scr.hint_out_l": "Cable from output L to INPUT. Turn off amp and headphones: the test makes a click.",
   "fw.latency_scr.hint_out_r": "Cable from output R to INPUT. Turn off amp and headphones: the test makes a click.",
   "fw.latency_scr.hint_fx": "Cable from FX SEND to FX RETURN. Turn off amp and headphones: the test makes a click.",
+  "fw.latency_scr.hint_aux": "Cable from output L to AUX IN. Turn off amp and headphones: the test makes a click.",
   "fw.latency_scr.hint_preset": "No cable: the test signal goes through the active preset; the outputs are muted.",
   "fw.latency_scr.measuring": "MEASURING",
   "fw.latency_scr.signal_level": "SIGNAL LEVEL %d dBFS",

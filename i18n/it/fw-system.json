@@ -64,6 +64,7 @@
   "fw.rig.scene_default": "SCENA %d",
   "fw.latency.route_out_l": "USCITA L » INPUT",
   "fw.latency.route_out_r": "USCITA R » INPUT",
+  "fw.latency.route_aux": "USCITA L » AUX IN",
   "fw.latency.route_preset": "PRESET (SENZA CAVO)",
   "fw.latency.status_busy": "MISURAZIONE",
   "fw.latency.status_unstable": "INSTABILE",

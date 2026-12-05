@@ -64,6 +64,7 @@
   "fw.rig.scene_default": "CENA %d",
   "fw.latency.route_out_l": "SAÍDA L » INPUT",
   "fw.latency.route_out_r": "SAÍDA R » INPUT",
+  "fw.latency.route_aux": "SAÍDA L » AUX IN",
   "fw.latency.route_preset": "PRESET (SEM CABO)",
   "fw.latency.status_busy": "MEDINDO",
   "fw.latency.status_unstable": "INSTÁVEL",

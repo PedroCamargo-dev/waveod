@@ -61,6 +61,9 @@ static void make_stimulus(void)
 
 static int is_cable(int route) { return route != LAT_PRESET; }
 
+/* the chain's output and the AUX IN jack are stereo: both sides recorded, the better match wins */
+static int two_sides(int route) { return route == LAT_PRESET || route == LAT_AUX; }
+
 /* ---------------------------------------------------------------- the search */
 
 float latency_find(const float *ref, int nref, const float *x, int nx, float *match)
@@ -195,12 +198,14 @@ int latency_poll(void)
     if (lat.phase != P_READY)
         return 0;
     float match = 0, lag = latency_find(stim, LAT_STIMULUS, cap[0], LAT_CAPTURE, &match);
-    if (!is_cable(lat.route)) {
+    if (two_sides(lat.route)) {
         float m2, lag2 = latency_find(stim, LAT_STIMULUS, cap[1], LAT_CAPTURE, &m2);
         if (m2 > match) {
             lag = lag2;
             match = m2;
         }
+    }
+    if (!is_cable(lat.route)) {
         if (match < MATCH_PRESET) {
             finish(LAT_NO_SIGNAL);
             return 1;
@@ -249,6 +254,7 @@ const char *latency_route_name(int route)
     case LAT_OUT_L:  return T(MSG_LATENCY_ROUTE_OUT_L);
     case LAT_OUT_R:  return T(MSG_LATENCY_ROUTE_OUT_R);
     case LAT_SEND:   return "SEND \xC2\xBB RETURN";
+    case LAT_AUX:    return T(MSG_LATENCY_ROUTE_AUX);
     case LAT_PRESET: return T(MSG_LATENCY_ROUTE_PRESET);
     default:         return "-";
     }
@@ -326,15 +332,21 @@ void latency_io(const int32_t *in, int32_t *out, int frames)
     if (phase != P_EMIT)
         return;
     if (is_cable(lat.route)) {
-        int word = lat.route == LAT_OUT_L ? 0 : lat.route == LAT_OUT_R ? 2 : 1;
-        int a = lat.route == LAT_SEND ? 4 : 3, b = lat.route == LAT_SEND ? 1 : 0;
+        /* guitar: ADC0 R - L (words 3, 0); FX return: ADC1 R - L (4, 1); AUX IN: its two sides (2, 5), each alone */
+        int aux = lat.route == LAT_AUX, word = lat.route == LAT_OUT_R ? 2 : lat.route == LAT_SEND ? 1 : 0;
+        int a = aux ? 2 : lat.route == LAT_SEND ? 4 : 3, b = aux ? 5 : lat.route == LAT_SEND ? 1 : 0;
         for (int f = 0; f < frames; f++) {
             uint32_t i = lat.pos + (uint32_t)f;
             if (i < LAT_STIMULUS)
                 out[f * AUDIO_OUT_WORDS + word] = to_word(stim[i] * lat.amp);
             if (i < LAT_CAPTURE) {
                 const int32_t *p = in + f * AUDIO_IN_WORDS;
-                cap[0][i] = (float)(p[a] / 2 - p[b] / 2) * (1.0f / RAW);      /* differential, as engine_audio */
+                if (aux) {
+                    cap[0][i] = (float)p[a] * (1.0f / RAW);
+                    cap[1][i] = (float)p[b] * (1.0f / RAW);
+                } else {
+                    cap[0][i] = (float)(p[a] / 2 - p[b] / 2) * (1.0f / RAW);  /* differential, as engine_audio */
+                }
                 uint32_t ma = p[a] < 0 ? 0u - (uint32_t)p[a] : (uint32_t)p[a];
                 uint32_t mb = p[b] < 0 ? 0u - (uint32_t)p[b] : (uint32_t)p[b];
                 ma = ma > mb ? ma : mb;
