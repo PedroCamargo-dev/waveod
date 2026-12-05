@@ -4,6 +4,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Lanes (experimental): cada fileira da cadeia pode ter origem e destino próprios, e há uma terceira fileira.
+  Uma fileira começa na entrada da guitarra, no retorno do FX LOOP ou no AUX IN e termina nas saídas L / R
+  (nível, pan) ou no envio do FX LOOP (nível); a terceira fileira é tirada da fileira 1 ou 2 em uma divisão e
+  misturada de volta em uma junção, ou tem conectores próprios. Assim a cadeia pode dar a volta em um
+  amplificador (quatro cabos), dar efeitos próprios ao AUX IN ou alimentar o envio separado das saídas. No
+  pedal: marcas nas pontas das fileiras e um botão ROW 3 na tela CHAIN; no waveod Studio o mesmo na Grade
+  (protocolo 18 do editor). Os modos simples e todos os presets guardados não mudam. Veja
+  docs/manual/pt-br/04-chain.md e docs/architecture.md.
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
 

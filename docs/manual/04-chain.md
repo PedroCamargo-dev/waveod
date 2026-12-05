@@ -1,7 +1,8 @@
 # 4. The chain
 
 The chain is the line of effects your guitar goes through in a preset. This chapter shows how to read it, how to
-add, move and remove blocks, how to choose the effect in a block, and how to split the signal into two paths.
+add, move and remove blocks, how to choose the effect in a block, how to split the signal into two paths, and
+how to give a row an input and an output of its own.
 
 ## The CHAIN screen
 
@@ -35,12 +36,12 @@ off changes it in that scene only. A setting marked `SCENE` in its corner has it
 | Tap `ON` / `OFF` | Turn the selected block on or off. |
 | Tap the effect name | Choose another effect for the selected block. |
 | Tap `EDIT` | Edit the selected block. |
-| Tap `IN`, `OUT` or a ◆ | Show the routing (see [Two paths](#two-paths-parallel-and-dual-lr)). |
+| Tap `IN`, `OUT` or a ◆ | Show the routing (see [Two paths](#two-paths-parallel-and-dual-lr) and [Rows with their own input and output](#rows-with-their-own-input-and-output)). |
 | Tap `BPM` `VOL` in the top bar | Show the preset's tempo and volume (see [Tempo and volume](#tempo-and-volume)). Tap again to go back to the block. |
 | Drag a value | Change it: up or right raises it. |
 | Tap ‹ or › | The previous or next three settings. |
-| **MENU knob**: turn | Move the selection along the signal: `IN`, then every place in turn, with the split and merge ◆ where they are. |
-| **MENU knob**: push | On a block: edit it (when you let go). On an empty place: choose its effect. On `IN` or a ◆: the next routing mode. On tempo and volume: tap the tempo. |
+| **MENU knob**: turn | Move the selection along the signal, row by row: the row's input, every place in turn with the split and merge ◆ where they are, then its output. |
+| **MENU knob**: push | On a block: edit it (when you let go). On an empty place: choose its effect. On `IN` or a ◆: the next routing mode. On another end of a row: its next source or destination. On tempo and volume: tap the tempo. |
 | Hold the **MENU knob** on a block | Remove the block (`Block removed`). |
 | **Knobs 1, 2, 3** | Change the three values in the bottom row. |
 | **EFX** | Turn the selected block on or off. |
@@ -86,7 +87,8 @@ Or select the block with the **MENU knob** and hold the knob down until `Block r
 
 ![A parallel chain with the split selected](images/04_parallel.png)
 
-Tap `IN`, `OUT` or a ◆ to see the routing. The bar shows three modes:
+Tap `IN`, `OUT` or a ◆ to see the routing. The bar shows three modes (and `ROW 3`, see
+[The third row](#the-third-row)):
 
 - `SERIES`: one line, as above.
 - `PARALLEL`: the signal splits in two at the first ◆ (the split) and comes back together at the second ◆ (the
@@ -118,8 +120,60 @@ What the values do:
 - `MIX A/B`: at 0 you hear only path A, at 100 only path B, at 50 both.
 - `PAN A`, `PAN B`: where each path sits between left and right. 50 is the centre.
 
-## Tempo and volume
+## Rows with their own input and output
 
+*Experimental.*
+
+![Four cables: row 1 ends in the FX send, row 2 starts at the FX return](images/04_lanes.png)
+
+Each row of the chain can start and end somewhere of its own. The marks at the two ends of a row show where: a
+label (`IN`, `RTN`, `AUX`, `OUT`, `SND`) is a jack of the pedal, a small ring is a link to another row (the row
+goes on from the one above, starts at a split or ends in a merge).
+
+Tap a mark to select it. The bar names it (`Input · row 2`, `Output · row 1`) and the bottom row shows its values:
+
+- `SOURCE` (the left end): where the row takes its signal from. `IN` is the guitar input, `RTN` the FX LOOP return
+  jack, `AUX` the AUX IN jack. Row 2 can also follow the mode: `ROW 1` (it goes on from row 1, in `SERIES`) or
+  `SPLIT`.
+- `DESTINATION` (the right end): `OUT` is the L / R outputs, `SND` the FX LOOP send jack. Row 2 in `PARALLEL` can
+  also end in the `MERGE`.
+- `LEVEL`: the level of the row at that end.
+- `PAN` (at `OUT` only): where the row sits between left and right. 50 is the centre.
+
+Some things this is for:
+
+- **An amp between two halves of the chain (four cables).** Select row 2's left end and set `SOURCE` to `RTN`. Row
+  1 now has an end of its own: select it and set `DESTINATION` to `SND`. The guitar goes through row 1 to the send
+  jack, and whatever comes back at the return jack goes through row 2 to the outputs.
+- **A second instrument or a backing track with its own effects.** Give a row the `SOURCE` `AUX`. While a row
+  plays the AUX IN, that jack is no longer mixed straight into the outputs.
+- **A separate feed**, for a second amp or a recorder: give a row the `DESTINATION` `SND`. MASTER changes the L / R
+  outputs only, not the send.
+
+A block's position then names its row: `ROW 2 · 3`. Tapping `SERIES`, `PARALLEL` or `DUAL L/R` links rows 1 and 2
+the way the mode says again; no mode is lit while they have ends of their own.
+
+### The third row
+
+![The third row beside the other two](images/04_row3.png)
+
+Tap `ROW 3` in the routing bar for a third row of six places. It starts as a path beside everything else: a copy of
+the signal taken at the start of row 1 and mixed back in at the end of the chain (in `DUAL L/R`, into both
+outputs). Its two ◆ work like the ones of `PARALLEL`:
+
+| Control | What it does |
+|---|---|
+| Tap `ROW 3` | Add the third row. Tap again to take it away; it has to be empty first (`Row 3 still has blocks`). |
+| Drag one of its ◆ | Move where the row is taken from, or mixed back in: sideways along a row, up or down between row 1 and row 2. |
+| Tap one of its ◆ | Select it. Split: `BALANCE A/B`, `LEVEL A`, `LEVEL B`. Merge: `MIX A/B`, `PAN A`, `PAN B`. A is the row it hangs on, B is row 3. On the next page, `POSITION` and `ROW` move it too. |
+| Tap one of its ends | Give it a `SOURCE` (`SPLIT`, `IN`, `RTN`, `AUX`) or a `DESTINATION` (`MERGE`, `OUT`, `SND`) like the other rows. |
+
+The pedal says `Not possible here` when a place would send the row's signal back into itself.
+
+An older waveod, and the original firmware, do not know rows with ends of their own: there such a preset plays as
+its mode alone.
+
+## Tempo and volume
 ![Tempo and volume](images/04_tempo.png)
 
 Tap `BPM` `VOL` in the top bar (from any of the main screens) to set the preset's tempo and volume. The button

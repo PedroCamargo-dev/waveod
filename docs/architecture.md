@@ -379,6 +379,35 @@ the plain series of `order`, so other presets keep the original's bytes. Without
 or saved by the original) the chain is laid out in series; when the PC editor changes the order by position,
 `route_fit` keeps each block in its lane and packs the lanes in the new order (series when one overflows).
 
+### Lanes: rows with a source and a destination of their own (experimental)
+
+`struct preset_route` also has, per row, where it starts (`in[row]`: what the mode says, the guitar input, the FX
+return, the AUX IN, or for the third row a split of row 1 or 2 before a column) and where it ends (`out[row]`: what
+the mode says, the L / R outputs with a level and a pan, the FX send with a level, or for the third row a merge
+into row 1 or 2), a third row of six cells (`ROUTE_CELLS` 18) and that row's joint parameters (`joint3`). All of it
+zero is one of the plain modes above, so every stored preset is unchanged. `route_ends` resolves the mode's links
+(row 2 goes on from row 1, starts at the mode's split, ends in its merge) into what each row really starts from
+and ends in; the screens draw that. `route_plan` turns it into steps over strands (a strand is one buffer: a row,
+or rows 1 and 2 as one in series): a strand starts from a source or as a copy at a split, runs the blocks of a
+segment, is mixed into another at a merge, ends in the outputs or the send. It refuses what cannot be played (a
+merge before the split it comes from), and the model's setters (`route_set_in`, `route_set_out`, `route_third`,
+`route_set_mode`) keep the routing playable and drop what would do nothing. `route_program` gives the audio engine
+the steps with the blocks counted and the parameters as gains (`struct chain_prog`, `engine/chain_prog.c`); a
+chain in series has no steps and runs as it always did.
+
+In the audio engine the AUX IN is a source like the FX return: while a row plays it, its direct path into the
+outputs fades out (12 ms), and back in when no row does. A row that ends in the FX send is added to the send's
+buffer after the chain and fades with the chain's output on preset and routing changes; MASTER applies to the
+L / R outputs only.
+
+Storage: waveod's own preset format keeps the lanes after the plain route in its route chunk (a version byte, the
+rows' ends, `joint3`), only when some row has an end of its own. A firmware without lanes reads the plain part and
+plays the mode, with the third row's blocks packed into it. The original's record (the bytes above) has no room
+for them and keeps the plain mode only. Editor protocol 18 adds the rows' ends as stored and as
+resolved, the third row's joints and the lane of every cell to the rig reply, and the edits `EDIT_ROW_IN`,
+`EDIT_ROW_OUT`, `EDIT_ROW3` and `EDIT_MODE` (`editor/wv_rig_msgs.c`). Not measured on the pedal yet: the AUX IN's
+level and response against the guitar input's.
+
 ## Icons and code placement
 
 The design's line icons (24 × 24 SVG paths, round caps) are rasterized by `tools/mkicons.py` (no extra

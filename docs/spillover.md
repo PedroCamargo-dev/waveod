@@ -32,7 +32,8 @@ tail's slots run: a delay or reverb that is on, and every slot after it on its p
 lane counts from its split, and the slots after the merge count when either lane had one. Their input is
 silence and their output is at the old preset's volume and pan, added after the new preset's level, so it goes
 through the global EQ, the outputs' filters and MASTER like the rest. A tail's FX send goes nowhere and its FX return is
-silent.
+silent. A row of the old preset that plays the FX return or the AUX IN (lanes, [architecture.md](architecture.md))
+loses that input over the same 4 blocks as the guitar.
 
 **When it ends:**
 

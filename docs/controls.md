@@ -518,6 +518,18 @@ bottom three parameters of the selection, with ‹ › for the other pages.
 
 The routing is saved with the preset (in bytes the stock firmware fills in itself when it loads a preset: it plays
 the same blocks in series). The Split / Path B / Merge modules of a parallel library are ordinary blocks here.
+
+**Rows with ends of their own (experimental).** Each row has a mark at its left end (its source) and at its right
+end (its destination): a pill for a jack (IN, RTN, AUX; OUT, OUT L / OUT R, SND), a ring for a link to another row
+(row 2 going on from row 1, a split, a merge). Tapping one selects it ("Input · row 2"); the bottom row shows
+SOURCE or DESTINATION (a list: what the mode says first, then the jacks), LEVEL, and PAN at the outputs. MENU turn
+passes the ends too, row by row; MENU press on an end takes its next choice. The fourth chip of the routing bar,
+ROW 3, adds a third row (the grid stands closer: three rows of smaller cells) taken from the start of row 1 and
+mixed in at the end of the chain; its two diamonds drag sideways and between rows 1 and 2, and have the split's or
+the merge's three parameters plus POSITION and ROW. A mode chip links rows 1 and 2 as the mode says again; none is
+lit while they are not. A place that would make a loop is refused ("Not possible here"), and ROW 3 goes off only
+when the row is empty ("Row 3 still has blocks"). A block's place reads "ROW 2 · 3" then. The rows' ends are
+kept in waveod's own preset format only.
 ## 03 Edit
 
 A strip with the chain's effects (the edited one ringed), the category and model with ▾, an ON / OFF switch,
