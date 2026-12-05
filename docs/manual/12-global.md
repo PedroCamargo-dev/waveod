@@ -78,7 +78,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | Setting | What it does |
 |---|---|
 | `EXP 2 JACK` | What is plugged into the **EXP 2 jack**: `PEDAL` (an expression pedal), `1 FOOTSWITCH` or `2 FOOTSWITCHES`. Set as a footswitch input, the jack no longer moves the EXP 2 links. |
-| `EXT. FS 1` | What the first external footswitch does, when you let it go: `-` (nothing), `CTRL 1` to `CTRL 4` (what **A** to **D** do in `STOMP` mode), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` to `PRESET D`, `MODE` (the next footswitch mode). |
+| `EXT. FS 1` | What the first external footswitch does when it has no links on the controls screen ([Controls](07-controls.md)), when you let it go: `-` (nothing), `CTRL 1` to `CTRL 4` (what **A** to **D** do in `STOMP` mode), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` to `PRESET D`, `MODE` (the next footswitch mode). |
 | `EXT. FS 2` | The same for the second footswitch (only with `2 FOOTSWITCHES`). |
 
 ### `MIDI`

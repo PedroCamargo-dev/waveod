@@ -164,9 +164,15 @@ enum control_key {
     CK_EXP1B,
     CK_EXP2,
     CK_MOD1,                                /* .. +3: the preset's modulators (struct preset_mods), every mode */
-    CK_COUNT = CK_MOD1 + 4
+    CK_EXT1 = CK_MOD1 + 4,                  /* the EXP 2 jack's footswitches 1 / 2 (GLOBAL › EXP 2 JACK), every */
+    CK_EXT2,                                /* mode, press / long press / while held like A-D */
+    CK_COUNT
 };
 #define CK_IS_PEDAL(k) ((k) >= CK_EXP1A && (k) <= CK_EXP2)
+#define CK_IS_EXT(k) ((k) == CK_EXT1 || (k) == CK_EXT2)
+/* every mode (one group for all three) and, but for the external footswitches, presses only */
+#define CK_EVERY_MODE(k) ((k) >= CK_TOE)
+#define CK_PRESS_ONLY(k) (CK_EVERY_MODE(k) && !CK_IS_EXT(k))
 /* A modulator moves its parameter links like a pedal, from `off` (its 0) to `on` (its 1) along the curve, in the
    audio interrupt (engine/modulators.h); the preset's table only (a global link has no modulator to follow). */
 #define CK_IS_MOD(k) ((k) >= CK_MOD1 && (k) < CK_MOD1 + 4)

@@ -33,6 +33,8 @@ export type MsgKey =
   | 'shared.key.again'
   | 'shared.key.toe'
   | 'shared.key.banks'
+  | 'shared.key.ext1'
+  | 'shared.key.ext2'
   | 'py.link_lost'
   | 'py.link_emu_starting'
   | 'py.link_looking'
@@ -1572,6 +1574,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "shared.key.again": "ACTIVE PRESET",
     "shared.key.toe": "EXP 1 TOE",
     "shared.key.banks": "BANK − & +",
+    "shared.key.ext1": "EXT. FS 1",
+    "shared.key.ext2": "EXT. FS 2",
     "py.link_lost": "The pedal was disconnected.",
     "py.link_emu_starting": "Starting the emulated pedal (it takes a few seconds)…",
     "py.link_looking": "Looking for the pedal…",
@@ -3110,6 +3114,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "shared.key.again": "PRESET ATIVO",
     "shared.key.toe": "BICO DO EXP 1",
     "shared.key.banks": "BANK − E +",
+    "shared.key.ext1": "FS EXT. 1",
+    "shared.key.ext2": "FS EXT. 2",
     "py.link_lost": "O pedal foi desconectado.",
     "py.link_emu_starting": "Iniciando o pedal emulado (leva alguns segundos)…",
     "py.link_looking": "Procurando o pedal…",
@@ -4648,6 +4654,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "shared.key.again": "PRESET ACTIVO",
     "shared.key.toe": "PUNTA EXP 1",
     "shared.key.banks": "BANCO − Y +",
+    "shared.key.ext1": "FS EXT. 1",
+    "shared.key.ext2": "FS EXT. 2",
     "py.link_lost": "El pedal se desconectó.",
     "py.link_emu_starting": "Iniciando el pedal emulado (tarda unos segundos)…",
     "py.link_looking": "Buscando el pedal…",
@@ -6186,6 +6194,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "shared.key.again": "AKTIVES PRESET",
     "shared.key.toe": "EXP 1 SPITZE",
     "shared.key.banks": "BANK − & +",
+    "shared.key.ext1": "EXT. FS 1",
+    "shared.key.ext2": "EXT. FS 2",
     "py.link_lost": "Das Pedal wurde getrennt.",
     "py.link_emu_starting": "Das emulierte Pedal wird gestartet (das dauert einige Sekunden)…",
     "py.link_looking": "Suche das Pedal…",
@@ -7724,6 +7734,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "shared.key.again": "PRESET ATTIVO",
     "shared.key.toe": "PUNTA EXP 1",
     "shared.key.banks": "BANK − E +",
+    "shared.key.ext1": "FS EST. 1",
+    "shared.key.ext2": "FS EST. 2",
     "py.link_lost": "Il pedale è stato scollegato.",
     "py.link_emu_starting": "Avvio del pedale emulato (ci vuole qualche secondo)…",
     "py.link_looking": "Ricerca del pedale…",

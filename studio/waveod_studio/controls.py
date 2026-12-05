@@ -18,7 +18,8 @@ from waveod_studio.i18n import tr
 A, B, C, D, BANK_DOWN, BANK_UP = range(6)
 COMBO = 6                                   # .. +3: A+B, B+C, C+D, BANK- + BANK+
 AGAIN, TOE, EXP1A, EXP1B, EXP2, MOD1 = range(10, 16)  # MOD1 .. +3: the preset's modulators (wvpreset.Preset.mods)
-KEY_COUNT = MOD1 + 4
+EXT1, EXT2 = MOD1 + 4, MOD1 + 5             # the EXP 2 jack's footswitches: every mode, any press
+KEY_COUNT = EXT2 + 1
 MIDI_KEY = 0x80
 FOOTSWITCH_KEYS = 6                         # the ones with a name and a colour
 # modes (bits), when, actions, curves, flags
@@ -37,7 +38,8 @@ SLOTS, KNOBS = 12, 15
 TAG = 11
 
 KEY_NAMES = ('A', 'B', 'C', 'D', 'BANK −', 'BANK +', 'A + B', 'B + C', 'C + D', 'BANK − E +', 'PRESET ATIVO',
-             'BICO DO EXP 1', 'EXP 1A', 'EXP 1B', 'EXP 2', 'MOD 1', 'MOD 2', 'MOD 3', 'MOD 4')
+             'BICO DO EXP 1', 'EXP 1A', 'EXP 1B', 'EXP 2', 'MOD 1', 'MOD 2', 'MOD 3', 'MOD 4', 'FS EXT. 1',
+             'FS EXT. 2')
 MODE_NAMES = {PRESET: 'PRESET', STOMP: 'STOMP', SCENE: 'CENAS'}
 WHEN_NAMES = ('APERTAR', 'SEGURAR', 'PISANDO')
 CURVE_NAMES = ('LINEAR', 'LENTA', 'RÁPIDA')

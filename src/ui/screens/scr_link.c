@@ -173,8 +173,8 @@ static void link_line(struct ui_ctx *ui, const struct control *l, char *out, uns
         lv_snprintf(cc, sizeof cc, "CC %d ", l->key - CK_MIDI);
     const char *pre = CK_IS_MIDI(l->key) ? cc : l->key == CK_EXP1A ? "A " : l->key == CK_EXP1B ? "B " :
                       l->key == CK_TOE ? T(MSG_CTLMAP_PREFIX_TOE) :
-                      l->key >= CK_TOE ? "" : l->when == CW_HOLD ? T(MSG_CTLMAP_PREFIX_HOLD) :
-                      l->when == CW_MOMENT ? "MOM " :
+                      CK_PRESS_ONLY(l->key) ? "" : l->when == CW_HOLD ? T(MSG_CTLMAP_PREFIX_HOLD) :
+                      l->when == CW_MOMENT ? "MOM " : CK_IS_EXT(l->key) ? "" :
                       !(l->modes & CM_STOMP) ? (l->modes & CM_SCENE ? T(MSG_LINK_PREFIX_SCENES) : "PRESET ") : "";
     lv_snprintf(out, size, "%s%s%s \xC2\xBB %s", l->flags & CF_ALT ? "F2 " : "", pre, lo, hi);
 }
