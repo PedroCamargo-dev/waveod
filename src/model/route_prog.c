@@ -70,6 +70,7 @@ void route_program(const struct preset *p, struct chain_prog *out)
             op->kind = COP_SND;
             op->b = 0;
             op->g[0] = level(r->out[in->row].att);
+            out->sends = 1;
             break;
         }
     }

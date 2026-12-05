@@ -53,6 +53,7 @@ struct chain_op {
 struct chain_prog {
     uint8_t n;                              /* steps; 0 = in series */
     uint8_t sources;                        /* bit per enum chain_source that some strand starts from */
+    uint8_t sends;                          /* some strand ends on the FX send */
     struct chain_op op[CHAIN_OPS];
 };
 
@@ -133,6 +134,12 @@ static inline const struct chain_prog *chain_prog(const struct chain *c)
 static inline int chain_uses(const struct chain *c, int source)
 {
     return chain_prog(c)->sources >> source & 1;
+}
+
+/* Whether a strand ends on the FX send (the engine fades it with the chain's output). */
+static inline int chain_sends(const struct chain *c)
+{
+    return chain_prog(c)->sends;
 }
 
 /* Process one block in chain order. With a `no_cab` mask the Cab and User IR slots run after the whole chain,

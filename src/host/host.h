@@ -30,7 +30,8 @@ const uint32_t *host_display_pixels(void);       /* the shown frame buffer, DISP
 
 /* audio: run the registered callback for `blocks` silent blocks */
 void host_audio_run(int blocks);
-void host_audio_tone(double hz, double level);         /* 0 Hz = silence */
+void host_audio_tone(int input, double hz, double level);  /* 0 guitar, 1 FX return, 2 AUX IN; 0 Hz = silence */
+int host_audio_send(const char *path);                      /* the FX send into a file, float32 */
 /* a WAV file on the guitar input from now on, its first channel at gain_db (0 dB: full scale = what full scale on
    USB playback channel 3, the re-amping, brings into the chain); 0 / "" = none, -1 = not read */
 int host_audio_wav(const char *path, double gain_db);

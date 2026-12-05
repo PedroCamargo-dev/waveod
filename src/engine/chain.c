@@ -166,6 +166,7 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
     chain_set_tempo(c, bpm);
     c->prog[0].n = c->prog[1].n = 0;        /* in series until chain_set_prog */
     c->prog[0].sources = c->prog[1].sources = 0;
+    c->prog[0].sends = c->prog[1].sends = 0;
     c->count = p->count;
     memcpy(c->order, p->order, sizeof c->order);
     int failed = 0;
