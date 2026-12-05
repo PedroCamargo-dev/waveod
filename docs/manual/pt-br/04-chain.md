@@ -150,7 +150,9 @@ Para que isso serve, por exemplo:
   guitarra passa pela fileira 1 até o conector de envio, e o que volta pelo conector de retorno passa pela fileira 2
   até as saídas.
 - **Um segundo instrumento ou uma base com efeitos próprios.** Dê a uma fileira o `SOURCE` `AUX`. Enquanto uma
-  fileira toca o AUX IN, esse conector deixa de ser misturado direto nas saídas.
+  fileira toca o AUX IN, esse conector deixa de ser misturado direto nas saídas, e quem define o volume dele é o
+  `LEVEL` da própria fileira: o `AUX IN LEVEL` do GLOBAL vale só para o caminho direto, então a fileira toca o
+  conector mesmo com ele em 0.
 - **Uma saída separada**, para um segundo amplificador ou um gravador: dê a uma fileira o `DESTINATION` `SND`. O
   MASTER muda só as saídas L / R, não o envio.
 

@@ -396,7 +396,9 @@ the steps with the blocks counted and the parameters as gains (`struct chain_pro
 chain in series has no steps and runs as it always did.
 
 In the audio engine the AUX IN is a source like the FX return: while a row plays it, its direct path into the
-outputs fades out (12 ms), and back in when no row does. A row that ends in the FX send is added to the send's
+outputs fades out (12 ms), and back in when no row does. The row takes the jack as it comes (`aux_row`, full scale
+as the return's), not at the global AUX IN level, which is the direct path's (`aux_in`): a level of 0 there mutes
+the direct path and no row. A row that ends in the FX send is added to the send's
 buffer after the chain and fades with the chain's output on preset and routing changes; MASTER applies to the
 L / R outputs only.
 
