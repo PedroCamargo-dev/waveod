@@ -35,10 +35,6 @@ int chain_build(struct chain *c, const struct catalog *cat, const struct preset 
 }
 
 void chain_set_tempo(struct chain *c, uint16_t bpm) { (void)c; (void)bpm; }
-void chain_set_route(struct chain *c, int mode, const uint8_t lane_n[4], const uint8_t joint[JOINT_PARAMS])
-{
-    (void)c; (void)mode; (void)lane_n; (void)joint;
-}
 static int ramp_blocks[PRESET_SLOTS][PRESET_KNOBS];  /* the last chain_ramp's length per knob, -1 = none */
 void chain_ramp(struct chain *c, int slot, int knob, float value, int blocks)
 {
@@ -147,6 +143,7 @@ static void test_largest(void)
         p.scenes.param[i] = (struct scene_param){ (int8_t)(i % PRESET_SLOTS), (int8_t)(i / PRESET_SLOTS), { 1, 2, 3, 4 } };
     for (int m = 0; m < MOD_COUNT; m++)
         p.mods.m[m].type = MOD_LFO;
+    p.route.in[2].kind = RIN_AUX;               /* lanes */
     int n = wvp_encode(&p, buf, sizeof buf);
     CHECK(n > 0 && n <= WVP_MAX, "the largest preset fits WVP_MAX (%d of %d bytes)", n, WVP_MAX);
     CHECK(n <= WVS_PAYLOAD_MAX, "and one record of the store");

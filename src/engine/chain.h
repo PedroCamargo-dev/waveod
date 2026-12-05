@@ -29,10 +29,31 @@ struct chain_slot {
     uint64_t cyc_sum;
 };
 
-/* Gains of the split and the merge (from the preset's joint parameters) */
-struct chain_joints {
-    float in_a, in_b;                       /* split: balance x level */
-    float a_l, a_r, b_l, b_r;               /* merge: mix x pan */
+/*
+ * The routing as the interrupt runs it: the model's steps (model/route.h, route_plan) with their gains worked
+ * out (model/route_prog.c). A strand is one stereo buffer; the chain's positions are taken in order by the RUN
+ * steps. No steps = the chain in series on the caller's buffer, as the original plays it.
+ *   COP_SRC  strand a = source b (enum chain_source) x g[0]
+ *   COP_RUN  strand a through the next n chain positions
+ *   COP_TAP  strand b = strand a x g[1], then strand a x g[0] (a split)
+ *   COP_MIX  strand a = strand a x {g[0] left, g[1] right} + strand b x {g[2], g[3]} (a merge)
+ *   COP_OUT  strand a x {g[0], g[1]} added to the outputs
+ *   COP_SND  strand a's two sides' mean x g[0] added to the FX send
+ */
+enum chain_op_kind { COP_SRC, COP_RUN, COP_TAP, COP_MIX, COP_OUT, COP_SND };
+enum chain_source { CSRC_IN, CSRC_RTN, CSRC_AUX };
+#define CHAIN_OPS     24
+#define CHAIN_STRANDS 3
+
+struct chain_op {
+    uint8_t kind, a, b, n;
+    float g[4];
+};
+
+struct chain_prog {
+    uint8_t n;                              /* steps; 0 = in series */
+    uint8_t sources;                        /* bit per enum chain_source that some strand starts from */
+    struct chain_op op[CHAIN_OPS];
 };
 
 /* A knob word moving to `target` over `left` audio blocks (expression pedal moves and scene changes without
@@ -52,11 +73,10 @@ struct chain {
     int8_t order[PRESET_SLOTS];
     uint8_t count;
     uint32_t beat_ms;
-    /* routing (waveod's, model/route.h): blocks of PRE, lane A, lane B, POST in order */
-    uint8_t mode;                           /* enum route_mode */
-    uint8_t lane_n[4];
-    struct chain_joints joints;
-    uint8_t side;                           /* the pools' side its modules are in (engine/pools.h) */
+    /* routing (waveod's): the steps in use are prog[prog_cur]; the main loop writes the other and switches */
+    struct chain_prog prog[2];
+    volatile uint8_t prog_cur;
+    uint8_t side;                          /* the pools' side its modules are in (engine/pools.h) */
     uint16_t skip;                          /* slots not run (bit per slot; a spillover's blocks before its tails) */
     uint16_t watch;                         /* slots whose output level is measured (the ones a tail will skip) */
     uint16_t flash_data;                    /* slots whose module reads its data from the flash itself (no room
@@ -94,15 +114,33 @@ void chain_set_tempo(struct chain *c, uint16_t bpm);
 /* Cabinets left out of an output (the original's "no cab" settings, FUN_00020F30): bit 0 = L, bit 1 = R. */
 enum { CAB_OFF_L = 1, CAB_OFF_R = 2 };
 
-/* The routing: mode, blocks of each lane in chain order (PRE, A, B, POST) and the joint parameters (0..100,
-   enum route_joint). Takes effect at the next audio block; call with the audio suspended when the order
-   changes too. */
-void chain_set_route(struct chain *c, int mode, const uint8_t lane_n[4], const uint8_t joint[JOINT_PARAMS]);
+/* The routing's steps (copied). They take effect at the next audio block, whole; call with the audio suspended
+   when the order changes too. */
+void chain_set_prog(struct chain *c, const struct chain_prog *p);
+
+/* One block of the steps (chain_prog.c; chain_process calls it): `span` runs the next n chain positions on a
+   strand's buffer with its side chain. `extra[2]`, the AUX IN, may be 0. */
+typedef void (*chain_span_fn)(void *ctx, int n, float *io, float *aux);
+void chain_prog_run(const struct chain_prog *pg, float *io, float *aux, float **extra, int frames,
+                    chain_span_fn span, void *ctx);
+
+static inline const struct chain_prog *chain_prog(const struct chain *c)
+{
+    return &c->prog[c->prog_cur & 1];
+}
+
+/* Whether a strand of the routing starts from `source` (the AUX IN in a row: the engine keeps it off the outputs). */
+static inline int chain_uses(const struct chain *c, int source)
+{
+    return chain_prog(c)->sources >> source & 1;
+}
 
 /* Process one block in chain order. With a `no_cab` mask the Cab and User IR slots run after the whole chain,
    on the side that keeps them (the original's audio loop): the other side gets the signal from before the
    cabinet; with both bits set they do not run at all. With parallel lanes or dual outputs each Cab / IR runs
-   in its place and the side without cabinets keeps the signal from before it. */
+   in its place and the side without cabinets keeps the signal from before it.
+   `io` is the guitar input and takes the outputs; `aux` the side chain (guitar + FX return); `extra` the FX
+   send, the FX return and, for the routing's steps, the AUX IN (0 = none). */
 void chain_process(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab);
 
 /* Knob `knob` of `slot` to `value` over `blocks` audio blocks (0 = at once; a ramp on that knob is dropped).

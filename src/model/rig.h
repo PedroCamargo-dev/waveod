@@ -198,8 +198,11 @@ int rig_favorite_apply(struct rig *r, const struct favorite *f, int slot, int ce
 int rig_insert_cell(struct rig *r, int slot, int lane, int at);
 /* Series / parallel / dual and where the split and merge are (kept in range). 1 = changed. */
 int rig_route(struct rig *r, int mode, int split, int merge);
-/* A split / merge parameter (enum route_joint), 0..100. */
+/* A routing parameter (model/route.h enum route_param_id: the first are enum route_joint), 0..100. */
 void rig_joint(struct rig *r, int k, int value);
+/* Lanes: a row's source / destination (route_set_in / route_set_out). 1 = changed. */
+int rig_route_in(struct rig *r, int row, int kind, int from, int col);
+int rig_route_out(struct rig *r, int row, int kind, int to, int col);
 
 /* Load the chain's modules again (an IR or capture they read was rewritten: FUN_00020424(2)). */
 void rig_rebuild(struct rig *r);

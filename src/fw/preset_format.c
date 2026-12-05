@@ -60,7 +60,7 @@ static void decode_route(const uint8_t *rec, struct preset_route *r)
     r->merge = h[4];
     for (int i = 0; i < PRESET_SLOTS; i++) {
         uint8_t c = rec[ROUTE_CELLS_AT + i];
-        r->cell[i] = c < ROUTE_CELLS ? (int8_t)c : -1;
+        r->cell[i] = c < ROUTE_CELLS_V1 ? (int8_t)c : -1;
     }
     for (int k = 0; k < JOINT_PARAMS; k++)
         r->joint[k] = h[5 + k] > 100 ? 100 : h[5 + k];

@@ -132,9 +132,9 @@ static void resolve_slots(struct rig *r)
 
 static void set_route(struct rig *r)
 {
-    uint8_t lanes[ROUTE_LANES];
-    route_counts(&r->preset, lanes);
-    chain_set_route(&r->chain, r->preset.route.mode, lanes, r->preset.route.joint);
+    struct chain_prog prog;
+    route_program(&r->preset, &prog);
+    chain_set_prog(&r->chain, &prog);
 }
 
 /* Rebuild the running chain from r->preset; returns the number of slots that failed. */
@@ -1083,14 +1083,26 @@ int rig_route(struct rig *r, int mode, int split, int merge)
 
 void rig_joint(struct rig *r, int k, int value)
 {
-    if (k < 0 || k >= JOINT_PARAMS)
+    if (!route_param_set(&r->preset.route, k, value))
         return;
-    value = value < 0 ? 0 : value > 100 ? 100 : value;
-    if (r->preset.route.joint[k] == value)
-        return;
-    r->preset.route.joint[k] = (uint8_t)value;
     set_route(r);
     rig_set_dirty(r, 1);
+}
+
+int rig_route_in(struct rig *r, int row, int kind, int from, int col)
+{
+    if (!route_set_in(&r->preset, row, kind, from, col))
+        return 0;
+    reordered(r);
+    return 1;
+}
+
+int rig_route_out(struct rig *r, int row, int kind, int to, int col)
+{
+    if (!route_set_out(&r->preset, row, kind, to, col))
+        return 0;
+    reordered(r);
+    return 1;
 }
 
 void rig_rebuild(struct rig *r)
