@@ -1,4 +1,4 @@
-// The chain's routing grid, as the pedal's src/model/route.c: 2 rows x 6 cells, the lanes a cell belongs to and
+// The chain's routing grid, as the pedal's src/model/route.c: 2 rows x 6 cells (3 with lanes), the lanes a cell belongs to and
 // the order the signal passes them, and route_insert (a block dropped into the gap between two cells). Kept in
 // step with the C: the Studio previews an insert with it and the demonstration applies it.
 
@@ -7,12 +7,35 @@ export const CELLS = 2 * COLS;
 export const LANE = { PRE: 0, A: 1, B: 2, POST: 3 } as const;
 export const SERIAL = 0, PARALLEL = 1, DUAL = 2;
 
-export interface RouteShape { mode: number; split: number; merge: number }
+/** `cells`: with lanes (protocol 18) the pedal says the lane of each cell itself (Lanes.cells), whatever the rows'
+ *  sources and destinations are */
+export interface RouteShape { mode: number; split: number; merge: number; cells?: number[] }
+
+// A row's ends (src/fw/preset_format.h enum route_in / route_out, src/model/route.h enum route_end_src / _dst)
+export const RIN = { LINK: 0, IN: 1, RTN: 2, AUX: 3, SPLIT: 4 } as const;
+export const ROUT = { LINK: 0, OUT: 1, SND: 2, MERGE: 3 } as const;
+export const SRC = { OFF: 0, PREV: 1, IN: 2, RTN: 3, AUX: 4, SPLIT: 5 } as const;
+export const DST = { NEXT: 0, OUT: 1, SND: 2, MERGE: 3 } as const;
+// the routing's parameters by number (enum route_param_id): the joints, the third row's, then per row
+export const RP = { JOINT: 0, JOINT3: 6, IN_LEVEL: 12, OUT_LEVEL: 15, OUT_PAN: 18 } as const;
+
+/** what a row starts from and ends in, resolved (route_ends): what the grid draws */
+export interface RowEnd { src: number; srow: number; scol: number; dst: number; drow: number; dcol: number; pan: number }
+
+/** the rows' ends of a plain mode (a pedal without lanes, a stored preset, the demonstration) */
+export function plainEnds(r: RouteShape): RowEnd[] {
+  const none = { srow: 0, scol: 0, drow: 0, dcol: 0, pan: 50 };
+  if (r.mode === SERIAL) return [{ ...none, src: SRC.IN, dst: DST.NEXT }, { ...none, src: SRC.PREV, dst: DST.OUT }];
+  const split = { ...none, src: SRC.SPLIT, scol: r.split };
+  if (r.mode === DUAL) return [{ ...none, src: SRC.IN, dst: DST.OUT, pan: 0 }, { ...split, dst: DST.OUT, pan: 100 }];
+  return [{ ...none, src: SRC.IN, dst: DST.OUT }, { ...split, dst: DST.MERGE, dcol: r.merge }];
+}
 
 export const lanesEnd = (r: RouteShape) => (r.mode === DUAL ? COLS : r.merge);
 
 /** a cell's lane (PRE for every cell in series) */
 export function laneOf(r: RouteShape, cell: number) {
+  if (r.cells) return r.cells[cell] ?? -1;
   if (r.mode === SERIAL) return LANE.PRE;
   if (cell >= COLS) return LANE.B;
   const col = cell % COLS;
@@ -33,7 +56,9 @@ export function path(r: RouteShape) {
   return out;
 }
 
-export const laneCells = (r: RouteShape, lane: number) => path(r).filter((c) => laneOf(r, c) === lane);
+/** a lane's cells in signal order (a lane is a run of cells of one row) */
+export const laneCells = (r: RouteShape, lane: number) =>
+  (r.cells ? r.cells.map((_, c) => c) : path(r)).filter((c) => laneOf(r, c) === lane);
 
 export type Insert = { kind: 'ok'; cells: Map<number, number> } | { kind: 'none' } | { kind: 'full' };
 

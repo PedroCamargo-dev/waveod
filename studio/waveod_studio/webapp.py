@@ -168,6 +168,88 @@ def route_fit(mode, split, merge, cells, order):
     return mode, split, merge, out
 
 
+# The lanes (src/model/route.h): rows with a source and a destination of their own and a third row, kept after the
+# plain route in the stored chunk (src/fw/wv_preset.c T_ROUTE: a version byte, the three rows' sources {kind, row,
+# column, attenuation}, their destinations {kind, row, column, attenuation, pan}, the third row's joints).
+E_OFF, E_PREV, E_IN, E_RTN, E_AUX, E_SPLIT = range(6)       # enum route_end_src
+E_NEXT, E_OUT, E_SND, E_MERGE = range(4)                    # enum route_end_dst
+LANES_AT, LANES_BYTES = 4 + 12 + 6, 1 + 3 * 4 + 3 * 5 + 6
+
+
+def route_ends(mode, split, merge, ins, outs):
+    """what each row starts from and ends in (route_ends and route_out_pan, a port): three dicts(src, srow, scol,
+    dst, drow, dcol, pan), None when the pedal would not play it"""
+    physical = {1: E_IN, 2: E_RTN, 3: E_AUX}
+    e = [dict(src=E_OFF, srow=0, scol=0, dst=E_NEXT, drow=0, dcol=0, pan=50) for _ in range(3)]
+    k = ins[1][0]
+    if k in physical:
+        e[1]['src'] = physical[k]
+    elif k != 0:
+        return None
+    elif mode == 0:
+        e[1]['src'] = E_PREV
+    else:
+        e[1].update(src=E_SPLIT, scol=split)
+    k = outs[1][0]
+    if k == 2:
+        e[1]['dst'] = E_SND
+    elif k == 1 or (k == 0 and mode != 1):
+        e[1]['dst'] = E_OUT
+    elif k == 0:
+        e[1].update(dst=E_MERGE, dcol=merge)
+    else:
+        return None
+    k = ins[0][0]
+    if k not in physical and k != 0:
+        return None
+    e[0]['src'] = physical.get(k, E_IN)
+    k = outs[0][0]
+    if e[1]['src'] == E_PREV:
+        e[0]['dst'] = E_NEXT
+    elif k in (0, 1, 2):
+        e[0]['dst'] = E_SND if k == 2 else E_OUT
+    else:
+        return None
+    k, row, col = ins[2][:3]
+    if k != 0:
+        if k in physical:
+            e[2]['src'] = physical[k]
+        elif k == 4 and row < 2 and col <= COLS:
+            e[2].update(src=E_SPLIT, srow=row, scol=col)
+        else:
+            return None
+        k, row, col = outs[2][:3]
+        if k in (0, 1, 2):
+            e[2]['dst'] = E_SND if k == 2 else E_OUT
+        elif k == 3 and row < 2 and col <= COLS:
+            e[2].update(dst=E_MERGE, drow=row, dcol=col)
+        else:
+            return None
+    dual = mode == 2 and outs[0][0] != 2 and outs[1][0] != 2
+    for row in range(3):
+        own = outs[row][4]
+        e[row]['pan'] = min(own - 1, 100) if own else (100 if row else 0) if dual and row < 2 else 50
+    return e
+
+
+def route_lanes(rb, cells, order):
+    """the lanes of a stored route chunk, for the miniature: dict(rows, ends) or None (none stored, or something
+    the pedal would lay out again on loading: then the plain mode is shown)"""
+    if len(rb) < LANES_AT + LANES_BYTES or rb[LANES_AT] != 1 or rb[1] > 2:
+        return None
+    at = LANES_AT + 1
+    ins = [tuple(rb[at + 4 * i:at + 4 * i + 4]) for i in range(3)]
+    outs = [tuple(rb[at + 12 + 5 * i:at + 12 + 5 * i + 5]) for i in range(3)]
+    e = route_ends(rb[1], rb[2], rb[3], ins, outs)
+    if not e or rb[2] >= COLS or rb[3] <= rb[2] or rb[3] > COLS:
+        return None
+    rows = 3 if ins[2][0] else 2
+    used = [cells[s] for s in order]
+    if len(set(used)) != len(used) or any(c < 0 or c >= rows * COLS for c in used):
+        return None
+    return dict(rows=rows, ends=e[:rows])
+
+
 def preset_view(index, origin, data):
     """what the presets screen shows of a stored preset: its fields, its blocks in signal order with the grid
     cells the pedal gives them when it loads the preset (route_fit over the route chunk; without the chunk the
@@ -177,15 +259,20 @@ def preset_view(index, origin, data):
     chain = pr.chain()
     rb = pr.chunk(WP.ROUTE)
     order = [s.slot for s in chain]
+    lanes = None
     if rb and len(rb) >= 4 + WP.SLOTS and rb[1] < len(WP.ROUTE_MODES):
         cells = [c - 256 if c > 127 else c for c in rb[4:4 + WP.SLOTS]]
-        mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
+        lanes = route_lanes(rb, cells, order)
+        if lanes:
+            mode, split, merge = rb[1], rb[2], rb[3]
+        else:
+            mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
     else:
         mode, split, merge, cells = route_fit(0, 1, 4, [-1] * WP.SLOTS, order)
     sc = pr.scenes()
     return dict(
         index=index, origin=origin, name=pr.name, style=pr.style.strip(), volume=m.get('volume'),
-        bpm=m.get('bpm'), bytes=len(data), route=dict(mode=mode, split=split, merge=merge),
+        bpm=m.get('bpm'), bytes=len(data), route=dict(mode=mode, split=split, merge=merge, **(lanes or {})),
         blocks=[dict(slot=s.slot, on=bool(s.on), menu=s.menu, index=s.index, id=s.id, cell=cells[s.slot])
                 for s in chain],
         scenes=dict(own=pr.chunk(WP.SCENES) is not None, active=sc['active'],

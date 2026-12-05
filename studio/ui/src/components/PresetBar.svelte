@@ -165,10 +165,15 @@
   </div>
 
   <div class="group" role="radiogroup" aria-label={t('preset.routing')}>
+    <!-- with lanes a mode is lit only while rows 1 and 2 are linked as it says; picking one links them again -->
     {#each MODES as label, mode (mode)}
-      <button role="radio" aria-checked={rig?.route.mode === mode} class:on={rig?.route.mode === mode}
-              onclick={() => studio.route(mode)}>{t(label)}</button>
+      {@const on = rig?.route.mode === mode && (rig.lanes?.holds ?? true)}
+      <button role="radio" aria-checked={on} class:on onclick={() => studio.mode(mode)}>{t(label)}</button>
     {/each}
+    {#if rig?.lanes}
+      <button class="row3" role="switch" aria-checked={rig.lanes.rows === 3} class:on={rig.lanes.rows === 3}
+              title={t('preset.row3_title')} onclick={() => studio.row3(rig.lanes?.rows !== 3)}>{t('preset.row3')}</button>
+    {/if}
   </div>
 
   <button class="controls" disabled={!rig} onclick={() => rig && ctl.openPreset(rig.index, 'grid')}
@@ -319,6 +324,7 @@
   }
   .group button:hover:not(.on) { color: var(--text); background: var(--raised); }
   .group button.on { background: var(--accent); color: var(--accent-ink); }
+  .group .row3 { margin-left: 6px; }
   .group b { font-weight: 700; }
   .group small { font: 600 10.5px/1.1 var(--f-display); letter-spacing: 0.02em; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .scenewrap { position: relative; }

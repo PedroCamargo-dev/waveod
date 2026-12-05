@@ -210,7 +210,8 @@ before "Write".
 
 Working on the page: `npm run dev` in `ui/` serves it at http://localhost:5173 with live reload. In a plain
 browser it runs on a demonstration backend (`ui/src/lib/demo.ts`, presets captured from the emulator in
-`ui/src/lib/demo.json`; `?preset=N&select=SLOT&route=MODE&joint=split|merge` and `?screen=presets&pick=N`, `?screen=drums`
+`ui/src/lib/demo.json`; `?preset=N&select=SLOT&route=MODE&joint=split|merge|split3|merge3`, `?lanes=JSON` (a rig's
+`{route, lanes}` as the pedal answers it, drawn over the demonstration's preset) with `?end=ROW(i|o)`, and `?screen=presets&pick=N`, `?screen=drums`
 set it up for screenshots; files are not offered there);
 `python -m waveod_studio --web --dev [--emu FW.bin]` shows the dev server in the app window, on the real pedal.
 `npm run check` type-checks it. Layout of `ui/src`:
@@ -220,7 +221,7 @@ set it up for screenshots; files are not offered there);
 | `lib/api.ts` | the bridge to `webapp.py` (or the demonstration) |
 | `lib/store.svelte.ts` | the state: the pedal's preset, the selection, edits queued one at a time, the poll |
 | `lib/menus.ts` | the 16 effect menus: names, colours (`src/ui/theme.c`), line icons (`tools/mkicons.py`) |
-| `components/Grid.svelte` | the chain grid, its wires and drag and drop |
+| `components/Grid.svelte` | the chain grid: rows, their ends (source / destination), wires, joints, drag and drop |
 | `components/Browser.svelte` | categories, search, models |
 | `components/ParamPanel.svelte`, `Knob.svelte` | the selected block's (or joint's) parameters |
 | `components/PresetBar.svelte` | preset, list of the 240, save, scenes, routing |
@@ -238,5 +239,5 @@ set it up for screenshots; files are not offered there);
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
 | `components/LevelDialog.svelte`, `lib/level.svelte.ts` | preset volume levelling: picking, the review table, the proposed volumes |
-| `lib/route.ts` | the routing grid's lanes and path, and the insert into a gap (as src/model/route.c) |
-| `lib/wires.ts`, `lib/floating.ts` | the grid's wires at any size; pop-up lists placed outside clipped boxes |
+| `lib/route.ts` | the routing grid's lanes and path, the rows' ends, and the insert into a gap (as src/model/route.c) |
+| `lib/wires.ts`, `lib/floating.ts` | the grid's wires, end marks and joints at any size, drawn from the rows' ends; pop-up lists placed outside clipped boxes |

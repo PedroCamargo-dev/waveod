@@ -282,6 +282,7 @@ def main():
     scene_menu(p)
     favorites(p)
     fx_loop(p)
+    lanes(p)
     print('%d failed' % failed)
     return 1 if failed else 0
 
@@ -378,6 +379,78 @@ def chain_screen(p):
         check(got == want and same_route and d['name'] == rg['name'],
               'presets screen %s "%s": %d blocks where the pedal lays them, %s' % (
                   wvpreset.preset_label(i), d['name'], len(got), ('série', 'paralelo', 'dual')[d['route']['mode']]))
+
+
+def lanes(p):
+    """protocol 18 (src/model/route.h): rows with a source and a destination of their own, the third row; the
+    presets screen's view of a preset stored with them (webapp.route_lanes)"""
+    if p.info()['protocol'] < 18:
+        check(False, 'protocol 18: the lanes')
+        return
+    from waveod_studio import webapp
+    fields = ('src', 'srow', 'scol', 'dst', 'drow', 'dcol')
+
+    def ends():
+        L = p.rig()['lanes']
+        return L, [tuple(e[k] for k in fields) for e in L['row']]
+
+    def stored_as_played(place):
+        """the edited preset saved into `place`: the miniature's rows and ends are the pedal's"""
+        if p.edit(PR.EDIT_SAVE, place)['result'] != 0:
+            return False
+        d, rg = webapp.preset_view(place, *p.get(place)), p.rig()
+        L = rg['lanes']
+        want = [tuple(e[k] for k in fields) + (e['out']['pan'],) for e in L['row'][:L['rows']]]
+        got = [tuple(x[k] for k in fields + ('pan',)) for x in d['route'].get('ends', [])]
+        cells = sorted((x['slot'], x['cell']) for x in rg['blocks'] if x['kind'] != 'routing' and x['cell'] >= 0)
+        return d['route'].get('rows') == L['rows'] and got == want and \
+            sorted((x['slot'], x['cell']) for x in d['blocks']) == cells
+
+    p.load(1)
+    p.edit(PR.EDIT_MODE, 0)
+    L, e = ends()
+    check(L['rows'] == 2 and L['holds'] and e == [(2, 0, 0, 0, 0, 0), (1, 0, 0, 1, 0, 0), (0, 0, 0, 0, 0, 0)]
+          and L['cells'][12:] == [-1] * 6, 'series: IN, row 2 goes on to OUT, no third row')
+    r = p.edit(PR.EDIT_ROW3, 1)
+    L, e = ends()
+    check(r['result'] == 1 and L['rows'] == 3 and e[2] == (5, 0, 0, 3, 1, 6) and L['joint3'] == [50, 100, 100, 50, 50, 50]
+          and min(L['cells']) >= 0, 'third row on: a copy of the input, mixed in at the end of the chain')
+    slot = p.edit(PR.EDIT_PLACE, 12, 3, 0)['result']
+    rg = p.rig()
+    check(slot >= 0 and next(x for x in rg['blocks'] if x['slot'] == slot)['cell'] == 12 and slot in rg['order'],
+          'a block placed in the third row')
+    check(p.edit(PR.EDIT_ROW3, 0)['result'] == 0 and p.rig()['lanes']['rows'] == 3, 'not off while it has blocks')
+    a = p.edit(PR.EDIT_ROW_IN, 2, 4, 0 | 2 << 8)['result']         # taken from row 1 before column 3
+    b = p.edit(PR.EDIT_ROW_OUT, 2, 3, 0 | 1 << 8)['result']        # mixed in before that: a loop
+    c = p.edit(PR.EDIT_ROW_OUT, 2, 3, 1 | 3 << 8)['result']
+    p.edit(PR.EDIT_JOINT, 9, 70)
+    L, e = ends()
+    check((a, b, c) == (1, 0, 1) and e[2] == (5, 0, 2, 3, 1, 3) and L['joint3'][3] == 70,
+          'its split and merge moved, a loop refused, its mix 70')
+    check(stored_as_played(40), 'saved: the presets screen shows the third row as the pedal plays it')
+    p.edit(PR.EDIT_ROW_IN, 2, 3)
+    p.edit(PR.EDIT_ROW_OUT, 2, 2)
+    p.edit(PR.EDIT_JOINT, 15 + 2, 60)
+    L, e = ends()
+    r3 = L['row'][2]
+    check((e[2][0], e[2][3]) == (4, 2) and r3['out']['level'] == 60 and r3['live'] == {'in': True, 'out': True, 'pan': False},
+          'third row from AUX IN to the FX send at 60 %')
+    check(stored_as_played(40), 'saved: AUX IN -> SND on the presets screen')
+    p.edit(PR.EDIT_REMOVE, slot)
+    check(p.edit(PR.EDIT_ROW3, 0)['result'] == 1 and p.rig()['lanes']['rows'] == 2, 'third row off once it is empty')
+
+    p.edit(PR.EDIT_ROW_IN, 1, 2)                                   # four cables: IN -> SND, RTN -> OUT
+    p.edit(PR.EDIT_ROW_OUT, 0, 2)
+    L, e = ends()
+    check(not L['holds'] and (e[0][0], e[0][3], e[1][0], e[1][3]) == (2, 2, 3, 1), 'four cables: IN -> SND, RTN -> OUT')
+    check(stored_as_played(40), 'saved: four cables on the presets screen')
+    r = p.edit(PR.EDIT_MODE, 1)
+    L, e = ends()
+    check(r['result'] == 1 and L['holds'] and (e[1][0], e[1][3]) == (5, 3) and e[0][3] == 1,
+          'the mode again: rows 1 and 2 linked as parallel says')
+    p.edit(PR.EDIT_SAVE, 40)
+    check('ends' not in webapp.preset_view(40, *p.get(40))['route'], 'a plain mode is stored without lanes')
+    p.load(1)
 
 
 def global_screen(p):

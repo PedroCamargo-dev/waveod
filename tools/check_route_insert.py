@@ -22,12 +22,16 @@ SLOTS, CELLS = 12, 12
 NODE = r'''
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const { routeInsert } = await import(pathToFileURL(process.argv[2]).href);
+const { routeInsert, laneOf } = await import(pathToFileURL(process.argv[2]).href);
 const cases = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 const out = cases.map(([mode, split, merge, slot, lane, at, cells]) => {
   const blocks = cells.map((cell, s) => ({ slot: s, cell })).filter((b) => b.cell >= 0);
   const r = routeInsert({ mode, split, merge }, blocks, slot, lane, at);
-  const kind = { ok: 0, none: 1, full: 2 }[r.kind];
+  // with lanes the pedal names each cell's lane itself (RouteShape.cells): the same answer from those
+  const named = { mode, split, merge, cells: cells.map((_, c) => laneOf({ mode, split, merge }, c)) };
+  const n = routeInsert(named, blocks, slot, lane, at);
+  const same = n.kind === r.kind && (r.kind !== 'ok' || blocks.every((b) => n.cells.get(b.slot) === r.cells.get(b.slot)));
+  const kind = same ? { ok: 0, none: 1, full: 2 }[r.kind] : 9;
   return [kind, cells.map((c, s) => (r.kind === 'ok' && c >= 0 ? r.cells.get(s) : c))];
 });
 writeFileSync(process.argv[4], JSON.stringify(out));

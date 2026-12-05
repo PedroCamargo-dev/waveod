@@ -1,6 +1,8 @@
 // What waveod_studio/webapp.py hands over: the answers of protocol 8 (src/editor/wv_rig_msgs.c) as
 // waveod_studio/protocol.py decodes them.
 
+import type { RowEnd } from './route';
+
 export type ItemKind = 'library' | 'builtin' | 'module' | 'missing' | 'routing';
 
 export interface Block {
@@ -9,7 +11,7 @@ export interface Block {
   menu: number;
   index: number;        // catalog index in the menu
   id: number;
-  cell: number;         // 0..11 = row * 6 + column, -1 = none
+  cell: number;         // 0..17 = row * 6 + column (the third row from 12 on), -1 = none
   kind: ItemKind;
   params: number;
   name: string;
@@ -23,6 +25,24 @@ export interface Route {
   joints: number[];     // split balance, level A, level B, merge mix, pan A, pan B (0..100)
 }
 
+/** a row's ends (protocol 18, src/model/route.h): as the preset keeps them (lib/route.ts RIN / ROUT; LINK = what
+ *  the mode says) and as the routing resolves them (SRC / DST), which is what the grid draws */
+export interface RowEnds {
+  in: { kind: number; row: number; col: number; level: number };
+  out: { kind: number; row: number; col: number; level: number; pan: number };
+  src: number; srow: number; scol: number;
+  dst: number; drow: number; dcol: number;
+  live: { in: boolean; out: boolean; pan: boolean };   // whether its levels and its pan do anything now
+}
+
+export interface Lanes {
+  rows: number;         // 2, or 3 with the third row on
+  holds: boolean;       // rows 1 and 2 are linked as the mode says
+  row: RowEnds[];       // 3
+  joint3: number[];     // the third row's split and merge, as Route.joints
+  cells: number[];      // the lane of each of the 18 cells, -1 = none (what EDIT.INSERT names)
+}
+
 export interface Rig {
   gen: number;
   loads: number;
@@ -31,6 +51,7 @@ export interface Rig {
   volume: number;
   tempo: number;
   route: Route;
+  lanes?: Lanes;       // protocol 18
   name: string;
   scene: { active: number; editing: boolean; names: string[] };
   order: number[];
@@ -77,7 +98,8 @@ export interface PresetDetail {
   volume: number | null;
   bpm: number | null;
   bytes: number;
-  route: { mode: number; split: number; merge: number };
+  // with lanes stored (src/model/route.h): the rows in use and what each starts from and ends in (lib/route.ts)
+  route: { mode: number; split: number; merge: number; rows?: number; ends?: RowEnd[] };
   blocks: { slot: number; on: boolean; menu: number; index: number; id: number; cell: number }[];  // signal order
   scenes: { own: boolean; active: number; names: string[]; on: number[][]; params: number };
   mods: number;         // modulators in use
@@ -342,6 +364,9 @@ export const EDIT = {
   NAME: 17,
   // protocol 16: a block inserted into a lane, the others moving along it (lib/route.ts)
   INSERT: 18,
+  // protocol 18, the lanes: a row's source (a row, b RIN.*, c = row | column << 8 for a split) and destination
+  // (b ROUT.*, c likewise for a merge), the third row on / off, the mode with rows 1 and 2 linked as it says
+  ROW_IN: 19, ROW_OUT: 20, ROW3: 21, MODE: 22,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)
