@@ -122,7 +122,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 17                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 18                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -130,7 +130,8 @@
                                                13: the flash chip's status registers, 14: their start-up values
                                                and the lock, 15: the controls from the computer and the
                                                display's picture, 16: EDIT_INSERT (wv_rig_msgs.c), 17: the
-                                               favorites (wv_fav_msgs.c) */
+                                               favorites (wv_fav_msgs.c), 18: the lanes (wv_rig_msgs.c: a
+                                               row's source and destination, the third row) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
