@@ -4,6 +4,13 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Lanes (experimental): each row of the chain can have a source and a destination of its own, and there is a
+  third row. A row starts at the guitar input, the FX return or the AUX IN and ends in the L / R outputs
+  (level, pan) or the FX send (level); the third row is taken from row 1 or 2 at a split and mixed back in at a
+  merge, or has jacks of its own. So a chain can go around an amp (four cables), give the AUX IN effects of
+  its own, or feed the send apart from the outputs. On the pedal: marks at the rows' ends and a ROW 3 chip on
+  the CHAIN screen; in waveod Studio the same on the Grid (editor protocol 18). The plain modes and every
+  stored preset are unchanged. See docs/manual/04-chain.md and docs/architecture.md.
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
 

@@ -3,7 +3,7 @@
 # the home screen on factory preset 01A
 wait:3000 shot:preset
 # the chain in parallel, the split selected
-wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:340,182 wait:300 tap:104,72 wait:300 shot:parallel
+wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:274,182 wait:300 tap:104,72 wait:300 shot:parallel
 # the drive carried into the gap between the two dynamics blocks
 wait:3000 press:MENU wait:300 down:274,72 wait:400 move:200,80 wait:100 move:104,72 wait:200 shot:insert up
 # the amp's EDIT screen

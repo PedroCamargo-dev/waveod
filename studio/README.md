@@ -89,7 +89,10 @@ latency [L|R|SEND|PRESET]`.
 
 The classic window is being replaced by a web page in a native window ([pywebview](https://pywebview.flowrl.com),
 WebView2 on Windows), screen by screen. The first one is **Grid**: the edited preset's chain on the
-pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R), the
+pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R; with
+protocol 18 the lanes, experimental: each row's ends are marks that take a click to pick its source (IN, RTN, AUX)
+or destination (OUT, SND) with a level and a pan, and a Row 3 switch beside the modes adds a third row whose split
+and merge diamonds drag along rows 1 and 2), the
 a block dragged onto another swaps the two, into the gap between two places it is inserted there and the blocks of
 its lane move along (the grid shows the result before you let go; lib/route.ts mirrors the pedal's route_insert,
 tools/check_route_insert.py compares the two; with protocol 16 one EDIT_INSERT, older pedals get the same as

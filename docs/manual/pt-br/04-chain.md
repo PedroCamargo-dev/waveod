@@ -1,7 +1,8 @@
 # 4. A cadeia
 
 A cadeia é a sequência de efeitos por onde a sua guitarra passa em um preset. Este capítulo mostra como lê-la, como
-adicionar, mover e remover blocos, como escolher o efeito de um bloco e como dividir o sinal em dois caminhos.
+adicionar, mover e remover blocos, como escolher o efeito de um bloco, como dividir o sinal em dois caminhos e
+como dar a uma fileira uma entrada e uma saída próprias.
 
 ## A tela CHAIN
 
@@ -36,12 +37,12 @@ bloco muda isso só nessa cena. Um ajuste marcado com `SCENE` no canto tem um va
 | Tocar em `ON` / `OFF` | Liga ou desliga o bloco selecionado. |
 | Tocar no nome do efeito | Escolhe outro efeito para o bloco selecionado. |
 | Tocar em `EDIT` | Edita o bloco selecionado. |
-| Tocar em `IN`, `OUT` ou em um ◆ | Mostra o roteamento (veja [Dois caminhos](#dois-caminhos-paralelo-e-dual-lr)). |
+| Tocar em `IN`, `OUT` ou em um ◆ | Mostra o roteamento (veja [Dois caminhos](#dois-caminhos-paralelo-e-dual-lr) e [Fileiras com entrada e saída próprias](#fileiras-com-entrada-e-saída-próprias)). |
 | Tocar em `BPM` `VOL` na barra superior | Mostra o andamento e o volume do preset (veja [Andamento e volume](#andamento-e-volume)). Toque de novo para voltar ao bloco. |
 | Arrastar um valor | Muda o valor: para cima ou para a direita, aumenta. |
 | Tocar em ‹ ou › | Os três ajustes anteriores ou seguintes. |
-| **knob MENU**: girar | Move a seleção ao longo do sinal: `IN`, depois cada posição em sequência, com os ◆ de divisão e de junção onde eles estiverem. |
-| **knob MENU**: apertar | Em um bloco: edita o bloco (quando você solta). Em uma posição vazia: escolhe o efeito dela. Em `IN` ou em um ◆: o próximo modo de roteamento. Em andamento e volume: marca o andamento. |
+| **knob MENU**: girar | Move a seleção ao longo do sinal, fileira por fileira: a entrada da fileira, cada posição em sequência com os ◆ de divisão e de junção onde eles estiverem, depois a saída dela. |
+| **knob MENU**: apertar | Em um bloco: edita o bloco (quando você solta). Em uma posição vazia: escolhe o efeito dela. Em `IN` ou em um ◆: o próximo modo de roteamento. Em outra ponta de uma fileira: a próxima origem ou o próximo destino dela. Em andamento e volume: marca o andamento. |
 | Segurar o **knob MENU** em um bloco | Remove o bloco (`Block removed`). |
 | **knobs 1, 2, 3** | Mudam os três valores da fileira de baixo. |
 | **EFX** | Liga ou desliga o bloco selecionado. |
@@ -88,7 +89,8 @@ Ou selecione o bloco com o **knob MENU** e segure o knob apertado até aparecer 
 
 ![Uma cadeia em paralelo com a divisão selecionada](../images/04_parallel.png)
 
-Toque em `IN`, `OUT` ou em um ◆ para ver o roteamento. A barra mostra três modos:
+Toque em `IN`, `OUT` ou em um ◆ para ver o roteamento. A barra mostra três modos (e `ROW 3`, veja
+[A terceira fileira](#a-terceira-fileira)):
 
 - `SERIES`: uma linha só, como acima.
 - `PARALLEL`: o sinal se divide em dois no primeiro ◆ (a divisão) e volta a se juntar no segundo ◆ (a junção). O
@@ -120,8 +122,62 @@ O que os valores fazem:
 - `MIX A/B`: em 0 você ouve só o caminho A, em 100 só o caminho B, em 50 os dois.
 - `PAN A`, `PAN B`: onde cada caminho fica entre a esquerda e a direita. 50 é o centro.
 
-## Andamento e volume
+## Fileiras com entrada e saída próprias
 
+*Experimental.*
+
+![Quatro cabos: a fileira 1 termina no envio do FX LOOP, a fileira 2 começa no retorno](../images/04_lanes.png)
+
+Cada fileira da cadeia pode começar e terminar em um lugar próprio. As marcas nas duas pontas de uma fileira mostram
+onde: um rótulo (`IN`, `RTN`, `AUX`, `OUT`, `SND`) é um conector do pedal, um anel pequeno é uma ligação com outra
+fileira (ela continua a de cima, começa em uma divisão ou termina em uma junção).
+
+Toque em uma marca para selecioná-la. A barra diz qual é (`Input · row 2`, `Output · row 1`) e a fileira de baixo
+mostra os valores dela:
+
+- `SOURCE` (a ponta esquerda): de onde a fileira tira o sinal. `IN` é a entrada da guitarra, `RTN` o conector de
+  retorno do FX LOOP, `AUX` o conector AUX IN. A fileira 2 também pode seguir o modo: `ROW 1` (continua a fileira 1,
+  em `SERIES`) ou `SPLIT`.
+- `DESTINATION` (a ponta direita): `OUT` são as saídas L / R, `SND` o conector de envio do FX LOOP. A fileira 2 em
+  `PARALLEL` também pode terminar em `MERGE`.
+- `LEVEL`: o nível da fileira nessa ponta.
+- `PAN` (só em `OUT`): onde a fileira fica entre a esquerda e a direita. 50 é o centro.
+
+Para que isso serve, por exemplo:
+
+- **Um amplificador entre duas metades da cadeia (quatro cabos).** Selecione a ponta esquerda da fileira 2 e ponha
+  `SOURCE` em `RTN`. A fileira 1 passa a ter uma ponta própria: selecione-a e ponha `DESTINATION` em `SND`. A
+  guitarra passa pela fileira 1 até o conector de envio, e o que volta pelo conector de retorno passa pela fileira 2
+  até as saídas.
+- **Um segundo instrumento ou uma base com efeitos próprios.** Dê a uma fileira o `SOURCE` `AUX`. Enquanto uma
+  fileira toca o AUX IN, esse conector deixa de ser misturado direto nas saídas.
+- **Uma saída separada**, para um segundo amplificador ou um gravador: dê a uma fileira o `DESTINATION` `SND`. O
+  MASTER muda só as saídas L / R, não o envio.
+
+A posição de um bloco passa a dizer a fileira dele: `ROW 2 · 3`. Tocar em `SERIES`, `PARALLEL` ou `DUAL L/R` liga
+de novo as fileiras 1 e 2 como o modo manda; nenhum modo fica aceso enquanto elas têm pontas próprias.
+
+### A terceira fileira
+
+![A terceira fileira ao lado das outras duas](../images/04_row3.png)
+
+Toque em `ROW 3` na barra do roteamento para ter uma terceira fileira de seis posições. Ela começa como um caminho
+ao lado de todo o resto: uma cópia do sinal tirada no começo da fileira 1 e misturada de volta no fim da cadeia (em
+`DUAL L/R`, nas duas saídas). Os dois ◆ dela funcionam como os de `PARALLEL`:
+
+| Controle | O que faz |
+|---|---|
+| Tocar em `ROW 3` | Adiciona a terceira fileira. Toque de novo para tirá-la; antes ela precisa estar vazia (`Row 3 still has blocks`). |
+| Arrastar um dos ◆ dela | Muda de onde a fileira é tirada, ou onde ela é misturada de volta: para os lados ao longo de uma fileira, para cima ou para baixo entre a fileira 1 e a fileira 2. |
+| Tocar em um dos ◆ dela | Seleciona. Divisão: `BALANCE A/B`, `LEVEL A`, `LEVEL B`. Junção: `MIX A/B`, `PAN A`, `PAN B`. A é a fileira em que ela está pendurada, B é a fileira 3. Na página seguinte, `POSITION` e `ROW` também movem o ◆. |
+| Tocar em uma das pontas dela | Dá a ela um `SOURCE` (`SPLIT`, `IN`, `RTN`, `AUX`) ou um `DESTINATION` (`MERGE`, `OUT`, `SND`), como nas outras fileiras. |
+
+O pedal diz `Not possible here` quando um lugar mandaria o sinal da fileira de volta para ela mesma.
+
+Um waveod mais antigo, e o firmware original, não conhecem fileiras com pontas próprias: neles um preset assim toca
+só como o modo dele.
+
+## Andamento e volume
 ![Andamento e volume](../images/04_tempo.png)
 
 Toque em `BPM` `VOL` na barra superior (em qualquer uma das telas principais) para ajustar o andamento e o volume do
