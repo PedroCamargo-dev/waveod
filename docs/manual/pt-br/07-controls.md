@@ -46,7 +46,9 @@ As mesmas informações em forma de lista: uma linha por controle, em grupos (`F
 outros. Uma linha cinza com a etiqueta `G` toca links do conjunto global. `NO LINKS` quer dizer que o controle não
 faz nada neste modo. `NOTHING (NO GLOBALS)` quer dizer que o preset bloqueia os links globais de propósito.
 
-O grupo `PAIRS` traz `A + B`, `B + C`, `C + D` e `BANK − & +` (dois footswitches pisados juntos). No `PRESET MODE`
+O grupo `PAIRS` traz `A + B`, `B + C`, `C + D` e `BANK − & +` (dois footswitches pisados juntos). Os links `PRESS` de um par agem quando você o solta, por mais que o tenha
+segurado; os links `HOLD` agem quando os dois ficam pisados por um instante (e aí nada mais ao soltar), os
+`WHILE HELD` enquanto os dois estão pisados. No `PRESET MODE`
 ele também traz `ACTIVE PRESET`: o que acontece quando você pisa no footswitch do preset que já está tocando.
 
 | Controle | O que faz |
@@ -104,7 +106,8 @@ As linhas:
 3. A tela passa a mostrar os links desse controle. Aperte **EXIT** para parar de esperar.
 
 Com o **knob 1** em `KEY` você também pode passar por todos os controles: `A` a `D`, `BANK −`, `BANK +`, os pares,
-`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2` e `MIDI CC 1` a `MIDI CC 127`.
+`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2`, `EXT. FS 1`, `EXT. FS 2` e `MIDI CC 1` a
+`MIDI CC 127`.
 
 ## Para onde vai um link (WHERE TO)
 
@@ -274,8 +277,10 @@ Mover um pedal não é uma edição: o preset não mostra alterações não salv
 ### O jack EXP 2
 
 Em GLOBAL › `EXP 2 / EXT. FS`, `EXP 2 JACK` define o que está conectado: `PEDAL`, `1 FOOTSWITCH` ou
-`2 FOOTSWITCHES`. Como footswitches, `EXT. FS 1` e `EXT. FS 2` executam uma função cada, em todos os presets, quando
-você solta. Veja [Configurações globais](12-global.md).
+`2 FOOTSWITCHES`. Como footswitches, `EXT. FS 1` e `EXT. FS 2` são controles como **A** a **D**: dê links a eles na tela de
+controles (no grupo `FOOTSWITCHES`, ou aprenda pisando em um), com `PRESS`, `HOLD` e `WHILE HELD`. Os links deles
+são os mesmos em todos os modos dos footswitches. Um sem links executa a função que o GLOBAL dá a ele, em todos os
+presets, quando você solta. Veja [Configurações globais](12-global.md).
 
 ## Calibrando os pedais de expressão
 

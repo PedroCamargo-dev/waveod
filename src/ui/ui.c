@@ -587,11 +587,13 @@ const char *ui_key_name(int key)
 {
     static const char *const names[CK_COUNT] = {      /* 0: from the catalog (below) */
         "A", "B", "C", "D", "BANK \xE2\x88\x92", "BANK +", "A + B", "B + C", "C + D", 0,
-        0, 0, "EXP 1A", "EXP 1B", "EXP 2", "MOD 1", "MOD 2", "MOD 3", "MOD 4",
+        0, 0, "EXP 1A", "EXP 1B", "EXP 2", "MOD 1", "MOD 2", "MOD 3", "MOD 4", 0, 0,
     };
-    _Static_assert(CK_COUNT == 19, "a name for every key");
+    _Static_assert(CK_COUNT == 21, "a name for every key");
     if (key == CK_COMBO + 3)
         return T(MSG_SHARED_KEY_BANKS);
+    if (CK_IS_EXT(key))
+        return T(key == CK_EXT1 ? MSG_SHARED_KEY_EXT1 : MSG_SHARED_KEY_EXT2);
     if (key == CK_AGAIN)
         return T(MSG_SHARED_KEY_AGAIN);
     if (key == CK_TOE)

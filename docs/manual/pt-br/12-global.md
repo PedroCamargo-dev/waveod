@@ -79,7 +79,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | Ajuste | O que faz |
 |---|---|
 | `EXP 2 JACK` | O que está ligado no **jack EXP 2**: `PEDAL` (um pedal de expressão), `1 FOOTSWITCH` ou `2 FOOTSWITCHES`. Ajustado como entrada de footswitch, o jack deixa de mover os links do EXP 2. |
-| `EXT. FS 1` | O que o primeiro footswitch externo faz, quando você o solta: `-` (nada), `CTRL 1` a `CTRL 4` (o que **A** a **D** fazem no modo `STOMP`), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` a `PRESET D`, `MODE` (o próximo modo dos footswitches). |
+| `EXT. FS 1` | O que o primeiro footswitch externo faz quando não tem links na tela de controles ([Controles](07-controls.md)), quando você o solta: `-` (nada), `CTRL 1` a `CTRL 4` (o que **A** a **D** fazem no modo `STOMP`), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` a `PRESET D`, `MODE` (o próximo modo dos footswitches). |
 | `EXT. FS 2` | O mesmo para o segundo footswitch (só com `2 FOOTSWITCHES`). |
 
 ### `MIDI`

@@ -447,9 +447,9 @@ int control_set_param(const struct rig *r, struct control *l, int k)
 
 int control_add_param(struct rig *r, int key, int modes, int when, int slot, int k)
 {
-    int every = key >= CK_TOE;                  /* the toe switch, the pedals, MIDI: every mode, pressed */
-    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)(every ? CM_ALL : modes),
-                         .when = (uint8_t)(every ? CW_PRESS : when), .action = CA_PARAM, .slot = (int8_t)slot,
+    /* the toe switch, the pedals, MIDI: every mode, pressed; the external footswitches every mode, any press */
+    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)(CK_EVERY_MODE(key) ? CM_ALL : modes),
+                         .when = (uint8_t)(CK_PRESS_ONLY(key) ? CW_PRESS : when), .action = CA_PARAM, .slot = (int8_t)slot,
                          .curve = CC_LINEAR };
     struct preset_controls *c = &r->preset.controls;
     if (key < 0 || !CK_VALID(key) || control_set_param(r, &l, k) != 0 || preset_control_add(c, &l) != 0)

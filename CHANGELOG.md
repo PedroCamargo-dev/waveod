@@ -4,6 +4,13 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- External footswitches as controls: EXT. FS 1 and EXT. FS 2 (the EXP 2 jack set to 1 or 2 FOOTSWITCHES) are keys
+  of the control table now, like A-D: links to blocks, parameters, scenes, functions or MIDI, with PRESS, HOLD and
+  WHILE HELD, the same in every footswitch mode, learned by stepping on them. They are in the FOOTSWITCHES group on
+  the pedal and in waveod Studio. One without links still runs the function GLOBAL gives it.
+- Footswitch pairs held down: a pair (A + B, B + C, C + D, BANK - + BANK +) held longer than a long press did
+  nothing; now its press runs when it is let go, however long it was held, and its HOLD links (they could be set
+  but never ran) run once it is held. Its WHILE HELD links work too.
 - BANK screen (bank select WAIT, like the original firmware's): BANK - / + no longer load a preset at once; they
   open a screen with the next (or previous) bank, laid out like the footswitches, while the preset playing goes on.
   BANK - / + step through the banks (held: they keep stepping), A-D load that preset and close it, EXIT leaves

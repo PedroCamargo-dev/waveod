@@ -28,5 +28,7 @@
   "shared.fn.block": "BLOCO",
   "shared.key.again": "PRESET ATIVO",
   "shared.key.toe": "BICO DO EXP 1",
-  "shared.key.banks": "BANK − E +"
+  "shared.key.banks": "BANK − E +",
+  "shared.key.ext1": "FS EXT. 1",
+  "shared.key.ext2": "FS EXT. 2"
 }

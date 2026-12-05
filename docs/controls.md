@@ -68,10 +68,14 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 Every preset has a table of links: for each footswitch mode (preset, stomp, scenes) and key (A, B, C, D, BANK-,
 BANK+, the pairs A+B, B+C, C+D, BANK- + BANK+, and in preset mode the active preset's key again) what happens on a
 press (run when the footswitch is released), on a long press, or while it is down (momentary). A key can have
-several links; pairs run when released. Bank and preset steps repeat while held. A key the preset has no links on
+several links; a pair runs its press when released (however long it was held, unless it has long press links:
+those run once the pair is held 700 ms, and then nothing on release), its momentary links while both are down. Bank and preset steps repeat while held. A key the preset has no links on
 (in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The pedal
 starts in the mode it was left in, however it was chosen (tab, EFX, the pair, MIDI; preset / stomp: the global
 settings; scene mode: waveod's settings).
+The EXP 2 jack's footswitches (EXT. FS 1 / 2, keys CK_EXT1 / CK_EXT2, when GLOBAL › EXP 2 JACK takes them) are keys
+too, the same in every mode, with press, long press and while-down links like A-D; one without press links (in the
+preset or the global table) runs its GLOBAL function when released, as the original does.
 
 | Link | Action |
 |---|---|
@@ -180,7 +184,7 @@ The screen shows the mode the pedal is in, or the one CONTROLS showed (EFX: the 
 
 | Row | Knob 1 | MENU press |
 |---|---|---|
-| KEY | key, then the toe switch, the pedals and MIDI CC 1..127 (the modulators: their own screen, below) | learn: the next footswitch pressed, pedal moved or MIDI CC received (EXIT stops) |
+| KEY | key, then the toe switch, the pedals, EXT. FS 1 / 2 and MIDI CC 1..127 (the modulators: their own screen, below) | learn: the next footswitch pressed, pedal moved or MIDI CC received (EXIT stops) |
 | CARD NAME | | keyboard (8 characters; empty = from the links) |
 | COLOR | automatic (the first block's category, white for parameters) or a LED colour | |
 | a link (PRESS / HOLD / WHILE HELD, PEDAL, MIDI) | | where it goes (WHERE TO, below) |
@@ -646,7 +650,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | USB AUDIO | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | EXP PEDALS | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRATE (the calibration, below) |
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
-| EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released |
+| EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
 | PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |

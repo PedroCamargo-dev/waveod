@@ -181,7 +181,7 @@ class Ctl {
 
   /** the keys the list shows, in the pedal's order, by group */
   get keyGroups(): { title: string; keys: number[] }[] {
-    const fs = [C.A, C.B, C.C, C.D, C.BANK_DOWN, C.BANK_UP, C.COMBO, C.COMBO + 1, C.COMBO + 2, C.COMBO + 3];
+    const fs = [C.A, C.B, C.C, C.D, C.BANK_DOWN, C.BANK_UP, C.EXT1, C.EXT2, C.COMBO, C.COMBO + 1, C.COMBO + 2, C.COMBO + 3];
     if (this.mode === C.PRESET && !this.isGlobal) fs.push(C.AGAIN);
     const out = [{ title: t('ctl.group_fs'), keys: fs }, { title: t('ctl.group_pedals'), keys: [C.TOE, C.EXP1A, C.EXP1B, C.EXP2] }];
     if (this.mods) out.push({ title: t('ctl.group_mods'), keys: [C.MOD1, C.MOD1 + 1, C.MOD1 + 2, C.MOD1 + 3] });

@@ -3648,6 +3648,8 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_en + 9477,
         [MSG_SHARED_KEY_TOE] = pool_lang_en + 9491,
         [MSG_SHARED_KEY_BANKS] = pool_lang_en + 9501,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_en + 6520,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_en + 6530,
     },
     [LANG_PT_BR] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_pt_br + 0,
@@ -4294,6 +4296,8 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_pt_br + 10374,
         [MSG_SHARED_KEY_TOE] = pool_lang_pt_br + 10387,
         [MSG_SHARED_KEY_BANKS] = pool_lang_pt_br + 10401,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_pt_br + 7174,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_pt_br + 7184,
     },
     [LANG_ES] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_es + 0,
@@ -4940,6 +4944,8 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_es + 10460,
         [MSG_SHARED_KEY_TOE] = pool_lang_es + 10474,
         [MSG_SHARED_KEY_BANKS] = pool_lang_es + 10486,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_es + 7257,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_es + 7267,
     },
     [LANG_DE] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_de + 0,
@@ -5586,6 +5592,8 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_de + 10062,
         [MSG_SHARED_KEY_TOE] = pool_lang_de + 10077,
         [MSG_SHARED_KEY_BANKS] = pool_lang_de + 10090,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_de + 6930,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_de + 6940,
     },
     [LANG_IT] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_it + 0,
@@ -6232,5 +6240,7 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_it + 10452,
         [MSG_SHARED_KEY_TOE] = pool_lang_it + 10466,
         [MSG_SHARED_KEY_BANKS] = pool_lang_it + 10478,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_it + 7220,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_it + 7230,
     },
 };

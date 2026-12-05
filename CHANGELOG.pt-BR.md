@@ -4,6 +4,13 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Footswitches externos como controles: EXT. FS 1 e EXT. FS 2 (o jack EXP 2 em 1 ou 2 FOOTSWITCHES) agora são teclas
+  da tabela de controles, como A-D: links para blocos, parâmetros, cenas, funções ou MIDI, com PRESS, HOLD e WHILE
+  HELD, iguais em todos os modos dos footswitches, aprendidos pisando neles. Eles ficam no grupo FOOTSWITCHES no
+  pedal e no waveod Studio. Um sem links continua executando a função que o GLOBAL dá a ele.
+- Pares de footswitches segurados: um par (A + B, B + C, C + D, BANK - + BANK +) segurado por mais que um toque longo
+  não fazia nada; agora o toque dele age quando você o solta, por mais que o tenha segurado, e os links HOLD dele
+  (dava para configurá-los, mas nunca agiam) agem quando ele fica segurado. Os links WHILE HELD também funcionam.
 - Tela BANK (troca de banco em espera, como no firmware original): BANK - / + não carregam mais um preset na hora;
   eles abrem uma tela com o próximo banco (ou o anterior), organizada como os footswitches, enquanto o preset que
   está tocando continua. BANK - / + passam pelos bancos (segurando, continuam passando), A-D carregam esse preset

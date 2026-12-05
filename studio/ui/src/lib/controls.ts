@@ -9,7 +9,9 @@ import type { CtlBlock, CtlLink, CtlParam, CtlTable, ModSettings } from './types
 export const A = 0, B = 1, C = 2, D = 3, BANK_DOWN = 4, BANK_UP = 5;
 export const COMBO = 6;                                  // .. +3: A+B, B+C, C+D, BANK- + BANK+
 export const AGAIN = 10, TOE = 11, EXP1A = 12, EXP1B = 13, EXP2 = 14, MOD1 = 15;
-export const KEY_COUNT = MOD1 + 4;
+/** the EXP 2 jack's footswitches (GLOBAL > EXP 2 jack): every mode, but press / hold / while held like A-D */
+export const EXT1 = MOD1 + 4, EXT2 = EXT1 + 1;
+export const KEY_COUNT = EXT2 + 1;
 export const MIDI_KEY = 0x80;
 export const FOOTSWITCH_KEYS = 6;
 // modes (bits), when, actions, curves, flags
@@ -31,7 +33,8 @@ export const SCENE_COUNT = 4, CONTROL_MAX = 48, LABEL_LEN = 8, KNOBS = 15;
 
 // the texts are the shared catalog's (i18n/): getters and functions, so a page shows them in the language now
 const KEY_NAMES: (string | MsgKey)[] = ['A', 'B', 'C', 'D', 'BANK −', 'BANK +', 'A + B', 'B + C', 'C + D', 'shared.key.banks',
-                          'shared.key.again', 'shared.key.toe', 'EXP 1A', 'EXP 1B', 'EXP 2', 'MOD 1', 'MOD 2', 'MOD 3', 'MOD 4'];
+                          'shared.key.again', 'shared.key.toe', 'EXP 1A', 'EXP 1B', 'EXP 2', 'MOD 1', 'MOD 2', 'MOD 3', 'MOD 4',
+                          'shared.key.ext1', 'shared.key.ext2'];
 export const MODES = [
   { mode: PRESET, get label() { return t('ctl.mode_preset'); }, get name() { return t('ctl.mode_name_preset'); } },
   { mode: STOMP, get label() { return t('ctl.mode_stomp'); }, get name() { return t('ctl.mode_name_stomp'); } },
@@ -66,10 +69,13 @@ export const midiCcOk = (cc: number) => Number.isInteger(cc) && cc > 0 && cc < 1
 export const isMidi = (key: number) => key >= MIDI_KEY;
 export const isPedal = (key: number) => key >= EXP1A && key <= EXP2;
 export const isMod = (key: number) => key >= MOD1 && key < MOD1 + 4;
+export const isExt = (key: number) => key === EXT1 || key === EXT2;
 /** a pedal, a MIDI CC or a modulator: its links follow a position (heel / toe values, a curve) */
 export const sweeps = (key: number) => isPedal(key) || isMidi(key) || isMod(key);
-/** the toe switch, the pedals, the modulators and MIDI work in every mode */
+/** the toe switch, the pedals, the modulators, MIDI and the external footswitches work in every mode */
 export const everyMode = (key: number) => key >= TOE;
+/** every-mode keys take presses only, but the external footswitches (press / hold / while held) */
+export const pressOnly = (key: number) => everyMode(key) && !isExt(key);
 export const keyName = (key: number) =>
   isMidi(key) ? `MIDI CC ${key - MIDI_KEY}` : KEY_NAMES[key] !== undefined ? word(KEY_NAMES[key]) : '?';
 export const fnName = (fn: number) => (FN_NAMES[fn] !== undefined ? word(FN_NAMES[fn]) : t('ctl.fn_unknown', { n: fn }));
@@ -320,7 +326,7 @@ export function gates(t: CtlTable, glob: CtlTable | null, key: number, mode: num
 }
 
 /** the press kind of a footswitch link; '' for the keys that have none */
-export const whenText = (l: CtlLink) => (everyMode(l.key) ? '' : whenNames()[l.when % 3]);
+export const whenText = (l: CtlLink) => (pressOnly(l.key) ? '' : whenNames()[l.when % 3]);
 
 /** the names of a link's two values */
 export function ends(key: number): [string, string] {
@@ -406,7 +412,7 @@ export function whenChoice(l: CtlLink, alternated = false): ['curve' | 'when', s
     if (l.action === PARAM || (l.action === MIDI && !isPc(l))) return ['curve', curveNames(), l.curve % 3];
     return null;
   }
-  if (l.key === TOE || alternated || l.flags & CF_ALT) return null;   // an ALTERNATE key: press links only
+  if (pressOnly(l.key) || alternated || l.flags & CF_ALT) return null;   // the toe switch, an ALTERNATE key: press links only
   return ['when', whenNames(), l.when % 3];
 }
 

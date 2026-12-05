@@ -546,6 +546,8 @@ static void refresh(struct ui_ctx *ui)
     const char *pre = s.global ? T(MSG_CTL_PREFIX_GLOBAL) : "";
     if (CK_IS_MIDI(s.key))
         lv_snprintf(title, sizeof title, T(MSG_CTL_TITLE_MIDI), pre);
+    else if (CK_IS_EXT(s.key))                      /* the same in every mode */
+        lv_snprintf(title, sizeof title, "%s%s", pre, T(s.global ? MSG_CTL_KEYS : MSG_CTL_FOOTSWITCHES));
     else if (s.key >= CK_TOE)
         lv_snprintf(title, sizeof title, T(MSG_CTL_TITLE_PEDALS), pre);
     else

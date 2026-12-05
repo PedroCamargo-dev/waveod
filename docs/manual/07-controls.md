@@ -46,7 +46,9 @@ The same information as a list: one row per control, in groups (`FOOTSWITCHES`, 
 A grey row with a `G` tag plays links from the global set. `NO LINKS` means the control does nothing in this mode.
 `NOTHING (NO GLOBALS)` means the preset blocks the global links on purpose.
 
-The `PAIRS` group holds `A + B`, `B + C`, `C + D` and `BANK − & +` (two footswitches stepped on together). In
+The `PAIRS` group holds `A + B`, `B + C`, `C + D` and `BANK − & +` (two footswitches stepped on together). A pair's `PRESS` links run when you let go of it, however long you
+held it; its `HOLD` links run once both have been held for a moment (then nothing more on letting go), its
+`WHILE HELD` links while both are down. In
 `PRESET MODE` it also holds `ACTIVE PRESET`: what happens when you step on the footswitch of the preset that is
 already playing.
 
@@ -105,7 +107,8 @@ The rows:
 3. The screen now shows that control's links. Press **EXIT** to stop waiting.
 
 With **Knob 1** on `KEY` you can also step through every control: `A` to `D`, `BANK −`, `BANK +`, the pairs,
-`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2` and `MIDI CC 1` to `MIDI CC 127`.
+`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2`, `EXT. FS 1`, `EXT. FS 2` and `MIDI CC 1` to
+`MIDI CC 127`.
 
 ## Where a link goes (WHERE TO)
 
@@ -273,8 +276,10 @@ Moving a pedal is not an edit: the preset does not show unsaved changes, and the
 ### The EXP 2 jack
 
 In GLOBAL › `EXP 2 / EXT. FS`, `EXP 2 JACK` sets what is plugged in: `PEDAL`, `1 FOOTSWITCH` or `2 FOOTSWITCHES`.
-As footswitches, `EXT. FS 1` and `EXT. FS 2` each run one function, for every preset, when you let go. See
-[Global settings](12-global.md).
+As footswitches, `EXT. FS 1` and `EXT. FS 2` are controls like **A** to **D**: give them links on the controls
+screen (in the `FOOTSWITCHES` group, or learn them by stepping on one), with `PRESS`, `HOLD` and `WHILE HELD`.
+Their links are the same in every footswitch mode. One without links runs the function GLOBAL gives it, for every
+preset, when you let go. See [Global settings](12-global.md).
 
 ## Calibrating the expression pedals
 
