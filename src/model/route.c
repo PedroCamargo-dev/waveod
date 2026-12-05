@@ -617,14 +617,41 @@ int route_set(struct preset *p, int mode, int split, int merge)
     return settle(p, &was);
 }
 
+/* Where the third row ends while it stands beside the others: mixed into the end of the chain (row 2's in
+   series); in dual mode, where each row has an output of its own, in both outputs. 0 = r is out of range. */
+static int third_beside(const struct preset_route *r, struct route_out_end *out)
+{
+    struct route_ends e[ROUTE_ROWS];
+    memset(out, 0, sizeof *out);
+    if (!route_ends(r, e))
+        return 0;
+    if (r->mode != ROUTE_DUAL || e[1].src == E_PREV) {
+        out->kind = ROUT_MERGE;
+        out->row = (uint8_t)(e[1].src == E_PREV);
+        out->col = ROUTE_COLS;
+    }
+    return 1;
+}
+
 int route_set_mode(struct preset *p, int mode)
 {
-    struct preset_route *r = &p->route, was = *r;
+    struct preset_route *r = &p->route, was = *r, next;
+    struct route_out_end beside;
     if (mode < 0 || mode >= ROUTE_MODES)
         return 0;
+    /* a third row still where route_third put it stays beside the others in the new mode too */
+    int follows = r->in[2].kind == RIN_SPLIT && !r->in[2].row && !r->in[2].col && third_beside(r, &beside) &&
+                  beside.kind == r->out[2].kind && beside.row == r->out[2].row && beside.col == r->out[2].col;
     r->in[1].kind = RIN_LINK;
     r->out[0].kind = ROUT_LINK;
     r->out[1].kind = ROUT_LINK;
+    next = *r;
+    next.mode = (uint8_t)mode;
+    if (follows && third_beside(&next, &beside)) {
+        r->out[2].kind = beside.kind;
+        r->out[2].row = beside.row;
+        r->out[2].col = beside.col;
+    }
     int linked = memcmp(&was, r, sizeof was) != 0;
     if (route_set(p, mode, r->split, r->merge)) {
         normalise(r);
@@ -683,17 +710,12 @@ int route_third(struct preset *p, int on)
     if (r->in[2].kind != RIN_LINK)
         return 0;
     static const uint8_t joints[JOINT_PARAMS] = { 50, 100, 100, 50, 50, 50 };
-    struct route_ends e[ROUTE_ROWS];
-    if (!route_ends(r, e))
+    struct route_out_end beside;
+    if (!third_beside(r, &beside))
         return 0;
     memcpy(r->joint3, joints, sizeof joints);
     r->in[2] = (struct route_in_end){ RIN_SPLIT, 0, 0, 0 };
-    memset(&r->out[2], 0, sizeof r->out[2]);
-    if (r->mode != ROUTE_DUAL || e[1].src == E_PREV) {  /* into the end of the chain (row 2's in series) */
-        r->out[2].kind = ROUT_MERGE;
-        r->out[2].row = (uint8_t)(e[1].src == E_PREV);
-        r->out[2].col = ROUTE_COLS;
-    }
+    r->out[2] = beside;
     return settle(p, &was);
 }
 
