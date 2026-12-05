@@ -35,9 +35,10 @@ struct chain_joints {
     float a_l, a_r, b_l, b_r;               /* merge: mix x pan */
 };
 
-/* A knob word moving to `target` over `left` audio blocks (expression pedal moves without steps). The main loop
-   writes `left` last; the interrupt steps it down. */
-#define CHAIN_RAMPS 8
+/* A knob word moving to `target` over `left` audio blocks (expression pedal moves and scene changes without
+   steps). The main loop writes `left` last; the interrupt steps it down. Room for every scene parameter at once
+   plus the pedals'. */
+#define CHAIN_RAMPS (SCENE_PARAMS + 8)
 struct chain_ramp {
     int8_t slot;
     uint8_t knob;
@@ -107,6 +108,17 @@ void chain_process(struct chain *c, float *io, float *aux, float **extra, int fr
 /* Knob `knob` of `slot` to `value` over `blocks` audio blocks (0 = at once; a ramp on that knob is dropped).
    From the main loop, while the audio runs. */
 void chain_ramp(struct chain *c, int slot, int knob, float value, int blocks);
+
+/* The value knob `knob` of `slot` has or is moving to (a ramp's target, not the word on its way). */
+static inline float chain_knob(const struct chain *c, int slot, int knob)
+{
+    for (int i = 0; i < CHAIN_RAMPS; i++) {
+        const struct chain_ramp *r = &c->ramp[i];
+        if (r->left && r->slot == slot && r->knob == knob)
+            return r->target;
+    }
+    return c->slot[slot].knobs[knob];
+}
 
 /* Main loop: work the audio interrupt leaves to the blocks (their poll; the Cab / IR engine's mic changes). */
 void chain_poll(struct chain *c);
