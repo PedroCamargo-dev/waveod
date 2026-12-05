@@ -1,12 +1,17 @@
 /*
- * The chain's routing grid (fw/preset_format.h, struct preset_route): 2 rows x ROUTE_COLS cells, one per slot,
- * all of them in use in every mode. The signal passes the cells along a path that depends on the mode:
+ * The chain's routing grid (fw/preset_format.h, struct preset_route): rows of ROUTE_COLS cells, one cell per slot
+ * at most. The signal passes the cells along a path that depends on the mode:
  *
  *   series    row 1 left to right, then row 2 left to right
  *   parallel  row 1 before the split (PRE), then lane A = row 1 from the split to the merge and lane B = the
  *             whole row 2, mixed at the merge, then row 1 after the merge (POST)
  *   dual L/R  PRE as above, then lane A = row 1 from the split to the end (left output) and lane B = row 2
  *             (right output)
+ *
+ * Lanes (experimental) add to that a source and a destination of its own per row and a third row (struct
+ * preset_route's `in` / `out`): a row fed by the FX return or the AUX IN, a row that ends in the FX send, a third
+ * row beside the two, or between them (taken from one, mixed into the other). route_plan turns all of it into the
+ * steps the audio engine takes; the plain modes are the plans they always were.
  *
  * The chain order (preset.order) is always the blocks in path order; the routing only adds where the lanes
  * start and end, and which cells are empty.
@@ -15,11 +20,14 @@
 
 #include "fw/preset_format.h"
 
-enum route_lane { ROUTE_PRE, ROUTE_A, ROUTE_B, ROUTE_POST, ROUTE_LANES };
+/* A lane is a run of cells between two joints (or a row's ends). The plain modes have these four; with lanes of
+   their own they are numbered in the order the signal passes them (route_plan's segments). */
+#define ROUTE_LANES 8
+enum route_lane { ROUTE_PRE, ROUTE_A, ROUTE_B, ROUTE_POST };
 
 #define ROUTE_HIDDEN (-1)
 
-/* Lane of a cell (ROUTE_PRE for every cell in series), ROUTE_HIDDEN for no cell. */
+/* Lane of a cell (ROUTE_PRE for every cell in series), ROUTE_HIDDEN for no cell (the third row while it is off). */
 int route_lane(const struct preset_route *r, int cell);
 
 /* The cells in the order the signal passes them; returns how many. */
@@ -56,5 +64,83 @@ int route_insert(const struct preset *p, struct preset_route *r, int slot, int l
 void route_split_range(const struct preset *p, int *lo, int *hi);
 void route_merge_range(const struct preset *p, int *lo, int *hi);
 
-/* Change mode and joints, kept in range; then the order follows. 1 = something changed. */
+/* Change mode and joints, kept in range; then the order follows. 1 = something changed. With a third row hung
+   on the other two, a joint does not move to where that row could not be played any more, and another mode
+   lets the third row go (its source the guitar input, its destination the outputs) when it must. */
 int route_set(struct preset *p, int mode, int split, int merge);
+
+/* ---------------------------------------------------------------- lanes */
+
+/* No row has a source, a destination, a level or a pan of its own: one of the plain modes. */
+int route_plain(const struct preset_route *r);
+
+/* Rows in use: 3 with the third row on. */
+int route_rows(const struct preset_route *r);
+
+/* A row's source (enum route_in; `from` / `col` for RIN_SPLIT, the third row's) or destination (enum route_out;
+   `to` / `col` for ROUT_MERGE). RIN_LINK switches the third row off, which only an empty one does. 1 = changed;
+   0 also when it cannot be played (a loop: the third row mixed into a row before the place it is taken from) or
+   would leave blocks without a lane. */
+int route_set_in(struct preset *p, int row, int kind, int from, int col);
+int route_set_out(struct preset *p, int row, int kind, int to, int col);
+
+/* A row's pan at the outputs, 0 (left) .. 100 (right): its own, or the mode's (dual: row 1 left, row 2 right). */
+int route_out_pan(const struct preset_route *r, int row);
+
+/* The routing's parameters by number, all 0..100: the joints, the third row's joints, then per row its input
+   level, its output level and its pan. */
+enum route_param_id {
+    RP_JOINT = 0,                           /* + enum route_joint */
+    RP_JOINT3 = RP_JOINT + JOINT_PARAMS,
+    RP_IN_LEVEL = RP_JOINT3 + JOINT_PARAMS, /* + row */
+    RP_OUT_LEVEL = RP_IN_LEVEL + ROUTE_ROWS,
+    RP_OUT_PAN = RP_OUT_LEVEL + ROUTE_ROWS,
+    ROUTE_PARAMS = RP_OUT_PAN + ROUTE_ROWS
+};
+int route_param(const struct preset_route *r, int id);
+int route_param_set(struct preset_route *r, int id, int value);     /* 1 = changed */
+
+/* Back to the plain mode: every row's source, destination, level and pan as the mode says, the third row off. */
+void route_lanes_clear(struct preset_route *r);
+
+/*
+ * The steps the signal takes, in order. A strand is one buffer: a row, or rows 1 and 2 as one in series.
+ *   ROP_SRC  strand a starts as source b (enum route_source), at row `row`'s input level
+ *   ROP_RUN  strand a through the blocks of segment b (seg[b]: its cells first .. end)
+ *   ROP_TAP  strand b starts as a copy of strand a here (a split; its parameters are row `row`'s: 1 = joint,
+ *            2 = joint3)
+ *   ROP_MIX  strand b, which has ended, is mixed into strand a here (a merge; row as above)
+ *   ROP_OUT  strand a ends in the L / R outputs, at row `row`'s level and pan
+ *   ROP_SND  strand a ends in the FX send, at row `row`'s level
+ * The segments are the lanes, numbered as the signal passes them: route_lane is a cell's segment.
+ */
+#define ROUTE_SEGS ROUTE_LANES
+#define ROUTE_OPS  24
+enum route_op_kind { ROP_SRC, ROP_RUN, ROP_TAP, ROP_MIX, ROP_OUT, ROP_SND };
+enum route_source { RSRC_IN, RSRC_RTN, RSRC_AUX };
+
+struct route_seg {
+    uint8_t first, end;                     /* cells first .. end - 1 */
+    uint8_t strand;
+};
+
+struct route_op {
+    uint8_t kind, a, b, row;
+};
+
+struct route_plan {
+    uint8_t nseg, nop;
+    uint8_t rows;                           /* 2 or 3 */
+    uint8_t series;                         /* one strand from the guitar input to the outputs at full level: the
+                                               chain as the original plays it */
+    struct route_seg seg[ROUTE_SEGS];
+    struct route_op op[ROUTE_OPS];
+};
+
+/* 0 = this routing cannot be played (out of range, or a loop). */
+int route_plan(const struct preset_route *r, struct route_plan *pl);
+
+/* The plan of a preset as the audio engine runs it (engine/chain.h): its blocks counted, its parameters as gains.
+   No steps for the chain in series (model/route_prog.c). */
+struct chain_prog;
+void route_program(const struct preset *p, struct chain_prog *out);

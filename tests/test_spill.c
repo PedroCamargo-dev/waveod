@@ -57,9 +57,25 @@ static void chain_of(struct chain *c, const int *menus, int n, int mode, const u
         c->order[k] = (int8_t)slot;
     }
     c->count = (uint8_t)n;
-    c->mode = (uint8_t)mode;
-    if (lanes)
-        memcpy(c->lane_n, lanes, 4);
+    if (mode == ROUTE_SERIAL)
+        return;
+    /* the plain modes' steps: PRE, the split, lanes A and B, then the merge and POST or an output each */
+    struct chain_prog *g = &c->prog[0];
+    int k = 0;
+    g->op[k++] = (struct chain_op){ COP_SRC, 0, CSRC_IN, 0, { 1.0f } };
+    g->op[k++] = (struct chain_op){ COP_RUN, 0, 0, lanes[0], { 0 } };
+    g->op[k++] = (struct chain_op){ COP_TAP, 0, 1, 0, { 1.0f, 1.0f } };
+    g->op[k++] = (struct chain_op){ COP_RUN, 0, 0, lanes[1], { 0 } };
+    g->op[k++] = (struct chain_op){ COP_RUN, 1, 0, lanes[2], { 0 } };
+    if (mode == ROUTE_PARALLEL) {
+        g->op[k++] = (struct chain_op){ COP_MIX, 0, 1, 0, { 0.5f, 0.5f, 0.5f, 0.5f } };
+        g->op[k++] = (struct chain_op){ COP_RUN, 0, 0, lanes[3], { 0 } };
+    } else {
+        g->op[k++] = (struct chain_op){ COP_OUT, 1, 0, 0, { 0.0f, 1.0f } };
+    }
+    g->op[k++] = (struct chain_op){ COP_OUT, 0, 0, 0, { 1.0f, mode == ROUTE_PARALLEL ? 1.0f : 0.0f } };
+    g->n = (uint8_t)k;
+    g->sources = 1u << CSRC_IN;
 }
 
 /* which path positions the tail keeps, as a string of 0 / 1 */

@@ -31,6 +31,7 @@ void test_globals(void);
 void test_assign(void);
 void test_route(void);
 void test_route_insert(void);
+void test_lanes(void);
 void test_favorites(void);
 void test_favorites_rig(void);
 int route_apply(const char *in_path, const char *out_path);

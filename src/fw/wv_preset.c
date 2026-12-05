@@ -8,6 +8,8 @@
 
 enum { T_NAME = 1, T_STYLE, T_MAIN, T_SLOT, T_QK, T_EXP, T_CTRL, T_FS, T_ROUTE, T_SCENES, T_CONTROLS, T_MODS };
 #define MOD_BYTES 32                        /* a modulator in T_MODS */
+#define ROUTE_LANES_V 1                     /* T_ROUTE's lanes: this byte, then the rows' ends and the third row's joints */
+#define ROUTE_LANES_BYTES (1 + ROUTE_ROWS * 4 + ROUTE_ROWS * 5 + JOINT_PARAMS)
 
 struct writer {
     uint8_t *p;
@@ -218,6 +220,28 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     put8(&w, r->merge);
     put(&w, r->cell, PRESET_SLOTS);
     put(&w, r->joint, JOINT_PARAMS);
+    /* lanes, only when some row has an end of its own: after what older firmware reads, which then plays the
+       mode above (and packs the third row's blocks into it), and writes the chunk back without them */
+    int lanes = 0;
+    for (int i = 0; i < ROUTE_ROWS; i++)
+        lanes |= r->in[i].kind || r->in[i].att || r->out[i].kind || r->out[i].att || r->out[i].pan;
+    if (lanes) {
+        put8(&w, ROUTE_LANES_V);
+        for (int i = 0; i < ROUTE_ROWS; i++) {
+            put8(&w, r->in[i].kind);
+            put8(&w, r->in[i].row);
+            put8(&w, r->in[i].col);
+            put8(&w, r->in[i].att);
+        }
+        for (int i = 0; i < ROUTE_ROWS; i++) {
+            put8(&w, r->out[i].kind);
+            put8(&w, r->out[i].row);
+            put8(&w, r->out[i].col);
+            put8(&w, r->out[i].att);
+            put8(&w, r->out[i].pan);
+        }
+        put(&w, r->joint3, JOINT_PARAMS);
+    }
     close_chunk(&w, b);
 
     /* scenes: active, count, {u16 on, u8 name length, name} per scene, then the parameters
@@ -498,6 +522,16 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
             r->merge = b[3];
             memcpy(r->cell, b + 4, PRESET_SLOTS);
             memcpy(r->joint, b + 4 + PRESET_SLOTS, JOINT_PARAMS);
+            const uint8_t *l = b + 4 + PRESET_SLOTS + JOINT_PARAMS;         /* lanes (route_fit checks them) */
+            if (n < 4 + PRESET_SLOTS + JOINT_PARAMS + ROUTE_LANES_BYTES || l[0] != ROUTE_LANES_V)
+                break;
+            l++;
+            for (int i = 0; i < ROUTE_ROWS; i++, l += 4)
+                r->in[i] = (struct route_in_end){ l[0], l[1], l[2], l[3] > 100 ? 100 : l[3] };
+            for (int i = 0; i < ROUTE_ROWS; i++, l += 5)
+                r->out[i] = (struct route_out_end){ l[0], l[1], l[2], l[3] > 100 ? 100 : l[3], l[4] > 101 ? 101 : l[4] };
+            for (int k = 0; k < JOINT_PARAMS; k++)
+                r->joint3[k] = l[k] > 100 ? 100 : l[k];
             break;
         }
         case T_SCENES:

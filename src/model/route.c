@@ -6,23 +6,316 @@ int route_lanes_end(const struct preset_route *r)
     return r->mode == ROUTE_DUAL ? ROUTE_COLS : r->merge;
 }
 
+/* ---------------------------------------------------------------- lanes: the plan */
+
+int route_plain(const struct preset_route *r)
+{
+    for (int i = 0; i < ROUTE_ROWS; i++) {
+        const struct route_in_end *in = &r->in[i];
+        const struct route_out_end *out = &r->out[i];
+        if (in->kind != RIN_LINK || in->att || out->kind != ROUT_LINK || out->att || out->pan)
+            return 0;
+    }
+    return 1;
+}
+
+int route_rows(const struct preset_route *r)
+{
+    return r->in[2].kind != RIN_LINK ? 3 : 2;
+}
+
+/* what each row really is, the mode's links resolved */
+enum { E_OFF, E_PREV, E_IN, E_RTN, E_AUX, E_SPLIT };            /* source */
+enum { E_NEXT, E_OUT, E_SND, E_MERGE };                        /* destination */
+
+struct ends {
+    uint8_t src, srow, scol;
+    uint8_t dst, drow, dcol;
+};
+
+static int physical(int kind)
+{
+    return kind == RIN_IN ? E_IN : kind == RIN_RTN ? E_RTN : kind == RIN_AUX ? E_AUX : -1;
+}
+
+static int resolve(const struct preset_route *r, struct ends e[ROUTE_ROWS])
+{
+    memset(e, 0, sizeof(struct ends) * ROUTE_ROWS);
+    if (r->mode >= ROUTE_MODES)
+        return 0;
+    /* row 2 first: row 1 continues in it when it is the series' second half */
+    int p1 = physical(r->in[1].kind);
+    if (p1 >= 0) {
+        e[1].src = (uint8_t)p1;
+    } else if (r->in[1].kind != RIN_LINK) {
+        return 0;
+    } else if (r->mode == ROUTE_SERIAL) {
+        e[1].src = E_PREV;
+    } else {
+        e[1].src = E_SPLIT;
+        e[1].scol = r->split;
+    }
+    if (r->out[1].kind == ROUT_SND) {
+        e[1].dst = E_SND;
+    } else if (r->out[1].kind == ROUT_OUT || (r->out[1].kind == ROUT_LINK && r->mode != ROUTE_PARALLEL)) {
+        e[1].dst = E_OUT;
+    } else if (r->out[1].kind == ROUT_LINK) {
+        e[1].dst = E_MERGE;
+        e[1].dcol = r->merge;
+    } else {
+        return 0;
+    }
+
+    int p0 = physical(r->in[0].kind);
+    if (p0 < 0 && r->in[0].kind != RIN_LINK)
+        return 0;
+    e[0].src = (uint8_t)(p0 < 0 ? E_IN : p0);
+    if (e[1].src == E_PREV)
+        e[0].dst = E_NEXT;
+    else if (r->out[0].kind == ROUT_SND)
+        e[0].dst = E_SND;
+    else if (r->out[0].kind == ROUT_OUT || r->out[0].kind == ROUT_LINK)
+        e[0].dst = E_OUT;
+    else
+        return 0;
+
+    const struct route_in_end *in = &r->in[2];
+    const struct route_out_end *out = &r->out[2];
+    int p2 = physical(in->kind);
+    if (in->kind == RIN_LINK) {
+        e[2].src = E_OFF;
+        return 1;
+    }
+    if (p2 >= 0) {
+        e[2].src = (uint8_t)p2;
+    } else if (in->kind == RIN_SPLIT && in->row < 2 && in->col <= ROUTE_COLS) {
+        e[2].src = E_SPLIT;
+        e[2].srow = in->row;
+        e[2].scol = in->col;
+    } else {
+        return 0;
+    }
+    if (out->kind == ROUT_SND) {
+        e[2].dst = E_SND;
+    } else if (out->kind == ROUT_OUT || out->kind == ROUT_LINK) {
+        e[2].dst = E_OUT;
+    } else if (out->kind == ROUT_MERGE && out->row < 2 && out->col <= ROUTE_COLS) {
+        e[2].dst = E_MERGE;
+        e[2].drow = out->row;
+        e[2].dcol = out->col;
+    } else {
+        return 0;
+    }
+    return 1;
+}
+
+/* A strand is a run of cells one buffer passes: a row, or rows 1 and 2 in series. A joint is where another
+   strand's signal is taken from it (a split) or mixed into it (a merge), before its position `pos`. */
+struct joint {
+    uint8_t strand, pos, other, row, merge, done;
+};
+
+struct strand {
+    uint8_t used, first, len;               /* its cells: first .. first + len */
+    uint8_t src, dst, row_in, row_out;      /* E_*, and the rows whose `in` / `out` hold its levels */
+    uint8_t started, done, fed;             /* fed: a split has given it its signal */
+    uint8_t next;                           /* position reached: the cells before it have run */
+    uint8_t waiting;                        /* at `next`, its merges and splits still to do */
+    uint8_t passed;                         /* the joints at `next` are done: the next segment ends after them */
+    uint8_t tail;                           /* the segment after a joint at the very end comes next */
+};
+
+static void add_op(struct route_plan *pl, int kind, int a, int b, int row)
+{
+    if (pl->nop >= ROUTE_OPS)
+        return;
+    struct route_op *op = &pl->op[pl->nop++];
+    op->kind = (uint8_t)kind;
+    op->a = (uint8_t)a;
+    op->b = (uint8_t)b;
+    op->row = (uint8_t)row;
+}
+
+int route_plan(const struct preset_route *r, struct route_plan *pl)
+{
+    struct ends e[ROUTE_ROWS];
+    memset(pl, 0, sizeof *pl);
+    if (!resolve(r, e) || r->split >= ROUTE_COLS || r->merge <= r->split || r->merge > ROUTE_COLS)
+        return 0;
+
+    struct strand st[ROUTE_ROWS];
+    struct joint jt[4];
+    int njt = 0, series = e[1].src == E_PREV;
+    memset(st, 0, sizeof st);
+    st[0].used = 1;
+    st[0].first = 0;
+    st[0].len = (uint8_t)(series ? 2 * ROUTE_COLS : ROUTE_COLS);
+    st[0].src = e[0].src;
+    st[0].row_in = 0;
+    st[0].dst = series ? e[1].dst : e[0].dst;
+    st[0].row_out = (uint8_t)(series ? 1 : 0);
+    if (!series) {
+        st[1].used = 1;
+        st[1].first = ROUTE_COLS;
+        st[1].len = ROUTE_COLS;
+        st[1].src = e[1].src;
+        st[1].dst = e[1].dst;
+        st[1].row_in = st[1].row_out = 1;
+        if (e[1].src == E_SPLIT)
+            jt[njt++] = (struct joint){ 0, e[1].scol, 1, 1, 0, 0 };
+        if (e[1].dst == E_MERGE)
+            jt[njt++] = (struct joint){ 0, e[1].dcol, 1, 1, 1, 0 };
+    }
+    if (e[2].src != E_OFF) {
+        st[2].used = 1;
+        st[2].first = 2 * ROUTE_COLS;
+        st[2].len = ROUTE_COLS;
+        st[2].src = e[2].src;
+        st[2].dst = e[2].dst;
+        st[2].row_in = st[2].row_out = 2;
+        /* a place in row 2 is in strand 0 after row 1's cells when they are in series */
+        if (e[2].src == E_SPLIT) {
+            int row = e[2].srow, in0 = row == 0 || series;
+            jt[njt++] = (struct joint){ (uint8_t)(in0 ? 0 : 1),
+                                        (uint8_t)(e[2].scol + (row == 1 && series ? ROUTE_COLS : 0)), 2, 2, 0, 0 };
+        }
+        if (e[2].dst == E_MERGE) {
+            int row = e[2].drow, in0 = row == 0 || series;
+            jt[njt++] = (struct joint){ (uint8_t)(in0 ? 0 : 1),
+                                        (uint8_t)(e[2].dcol + (row == 1 && series ? ROUTE_COLS : 0)), 2, 2, 1, 0 };
+        }
+    }
+
+    /* Each strand runs as far as it can: up to a merge whose strand has not ended yet, where the next strand
+       takes over; then the first strand that can go on does (rows 1 and 2 before the third). A segment (a lane)
+       ends at every position with a joint, also an empty one at either end, so the plain modes number theirs
+       PRE, A, B, POST as ever. */
+    for (int progress = 1; progress;) {
+        progress = 0;
+        for (int s = 0; s < ROUTE_ROWS; s++) {
+            struct strand *t = &st[s];
+            int moved = 0;
+            if (!t->used || t->done)
+                continue;
+            if (!t->started) {
+                if (t->src == E_SPLIT && !t->fed)
+                    continue;
+                if (t->src != E_SPLIT)
+                    add_op(pl, ROP_SRC, s, t->src == E_IN ? RSRC_IN : t->src == E_RTN ? RSRC_RTN : RSRC_AUX,
+                           t->row_in);
+                t->started = 1;
+                t->waiting = 0;
+                moved = 1;
+            }
+            for (;;) {
+                if (!t->waiting) {                  /* the cells up to the next joint, or the end */
+                    int end = t->len, from = t->next + t->passed;
+                    for (int j = 0; j < njt; j++)
+                        if (jt[j].strand == s && jt[j].pos >= from && jt[j].pos < end)
+                            end = jt[j].pos;
+                    if (pl->nseg >= ROUTE_SEGS)
+                        return 0;
+                    struct route_seg *g = &pl->seg[pl->nseg];
+                    g->first = (uint8_t)(t->first + t->next);
+                    g->end = (uint8_t)(t->first + end);
+                    g->strand = (uint8_t)s;
+                    add_op(pl, ROP_RUN, s, pl->nseg++, 0);
+                    t->next = (uint8_t)end;
+                    t->waiting = 1;
+                    t->passed = 0;
+                    moved = 1;
+                }
+                int blocked = 0, joints = 0;        /* at a joint: the merges, then the splits */
+                for (int j = 0; j < njt; j++)
+                    if (jt[j].strand == s && jt[j].pos == t->next) {
+                        joints++;
+                        if (jt[j].merge && !jt[j].done && !st[jt[j].other].done)
+                            blocked = 1;
+                    }
+                if (blocked)
+                    break;
+                for (int j = 0; j < njt; j++)
+                    if (jt[j].strand == s && jt[j].pos == t->next && jt[j].merge && !jt[j].done) {
+                        add_op(pl, ROP_MIX, s, jt[j].other, jt[j].row);
+                        jt[j].done = 1;
+                    }
+                for (int j = 0; j < njt; j++)
+                    if (jt[j].strand == s && jt[j].pos == t->next && !jt[j].merge && !jt[j].done) {
+                        add_op(pl, ROP_TAP, s, jt[j].other, jt[j].row);
+                        st[jt[j].other].fed = 1;
+                        jt[j].done = 1;
+                    }
+                moved = 1;
+                /* past the last cell, and past the (empty) segment after a joint at the very end: where it goes */
+                if (t->next >= t->len && (!joints || t->tail)) {
+                    if (t->dst == E_OUT)
+                        add_op(pl, ROP_OUT, s, 0, t->row_out);
+                    else if (t->dst == E_SND)
+                        add_op(pl, ROP_SND, s, 0, t->row_out);
+                    t->done = 1;
+                    break;
+                }
+                if (t->next >= t->len)
+                    t->tail = 1;
+                t->passed = 1;
+                t->waiting = 0;
+            }
+            if (moved) {
+                progress = 1;
+                break;
+            }
+        }
+    }
+    for (int s = 0; s < ROUTE_ROWS; s++)
+        if (st[s].used && !st[s].done) {            /* a loop: a strand waits for one that waits for it */
+            memset(pl, 0, sizeof *pl);
+            return 0;
+        }
+    pl->rows = (uint8_t)(st[2].used ? 3 : 2);
+    pl->series = (uint8_t)(!st[1].used && !st[2].used && st[0].src == E_IN && st[0].dst == E_OUT &&
+                           !r->in[0].att && !r->out[1].att && !r->out[1].pan);
+    return 1;
+}
+
+/* ---------------------------------------------------------------- the grid */
+
 int route_lane(const struct preset_route *r, int cell)
 {
     if (cell < 0 || cell >= ROUTE_CELLS)
         return ROUTE_HIDDEN;
-    if (r->mode == ROUTE_SERIAL)
-        return ROUTE_PRE;
-    int col = cell % ROUTE_COLS;
-    if (cell >= ROUTE_COLS)
-        return ROUTE_B;
-    return col < r->split ? ROUTE_PRE : col < route_lanes_end(r) ? ROUTE_A : ROUTE_POST;
+    if (route_plain(r)) {
+        if (cell >= ROUTE_CELLS_V1)
+            return ROUTE_HIDDEN;
+        if (r->mode == ROUTE_SERIAL)
+            return ROUTE_PRE;
+        int col = cell % ROUTE_COLS;
+        if (cell >= ROUTE_COLS)
+            return ROUTE_B;
+        return col < r->split ? ROUTE_PRE : col < route_lanes_end(r) ? ROUTE_A : ROUTE_POST;
+    }
+    struct route_plan pl;
+    if (!route_plan(r, &pl))
+        return ROUTE_HIDDEN;
+    for (int i = 0; i < pl.nseg; i++)
+        if (cell >= pl.seg[i].first && cell < pl.seg[i].end)
+            return i;
+    return ROUTE_HIDDEN;
 }
 
 int route_path(const struct preset_route *r, int8_t out[ROUTE_CELLS])
 {
     int n = 0;
+    if (!route_plain(r)) {
+        struct route_plan pl;
+        if (!route_plan(r, &pl))
+            return 0;
+        for (int i = 0; i < pl.nseg; i++)
+            for (int c = pl.seg[i].first; c < pl.seg[i].end; c++)
+                out[n++] = (int8_t)c;
+        return n;
+    }
     if (r->mode == ROUTE_SERIAL) {
-        for (int c = 0; c < ROUTE_CELLS; c++)
+        for (int c = 0; c < ROUTE_CELLS_V1; c++)
             out[n++] = (int8_t)c;
         return n;
     }
@@ -70,6 +363,13 @@ void route_apply_order(struct preset *p)
     p->count = (uint8_t)count;
 }
 
+void route_lanes_clear(struct preset_route *r)
+{
+    memset(r->in, 0, sizeof r->in);
+    memset(r->out, 0, sizeof r->out);
+    memset(r->joint3, 0, sizeof r->joint3);
+}
+
 /* the blocks keep their lanes (a block without a usable cell joins the lane of the one before it) and are
    packed from the start of each lane in chain order; when a lane overflows the chain goes back to series */
 static void repack(struct preset *p, const uint8_t valid[PRESET_SLOTS])
@@ -82,7 +382,9 @@ static void repack(struct preset *p, const uint8_t valid[PRESET_SLOTS])
         lane_cells[l][lane_n[l]++] = path[i];
     }
     int8_t lane_of[PRESET_SLOTS];
-    int prev = r->mode == ROUTE_SERIAL || r->split > 0 ? ROUTE_PRE : ROUTE_A;
+    int prev = 0;                                       /* the first lane with cells */
+    while (prev < ROUTE_LANES - 1 && !lane_n[prev])
+        prev++;
     for (int pos = 0; pos < p->count; pos++) {
         int slot = p->order[pos];
         int l = valid[slot] ? route_lane(r, r->cell[slot]) : prev;
@@ -113,6 +415,9 @@ void route_fit(struct preset *p)
         preset_route_default(p, r);
         return;
     }
+    struct route_plan pl;
+    if (!route_plain(r) && !route_plan(r, &pl))         /* lanes that cannot be played: the plain mode */
+        route_lanes_clear(r);
     uint8_t in_chain[PRESET_SLOTS] = { 0 }, valid[PRESET_SLOTS] = { 0 };
     for (int pos = 0; pos < p->count; pos++)
         if (p->order[pos] >= 0 && p->order[pos] < PRESET_SLOTS)
@@ -211,18 +516,36 @@ int route_insert(const struct preset *p, struct preset_route *r, int slot, int l
 void route_split_range(const struct preset *p, int *lo, int *hi)
 {
     *lo = 0;
-    *hi = p->route.mode == ROUTE_DUAL ? ROUTE_COLS - 1 : p->route.merge - 1;
+    *hi = p->route.mode == ROUTE_DUAL || p->route.out[1].kind != ROUT_LINK ? ROUTE_COLS - 1 : p->route.merge - 1;
 }
 
 void route_merge_range(const struct preset *p, int *lo, int *hi)
 {
-    *lo = p->route.split + 1;
+    *lo = p->route.in[1].kind != RIN_LINK ? 1 : p->route.split + 1;
     *hi = ROUTE_COLS;
+}
+
+/* a change that leaves blocks in cells no lane has, or that cannot be played, is not made */
+static int settle(struct preset *p, const struct preset_route *was)
+{
+    struct route_plan pl;
+    int ok = route_plain(&p->route) || route_plan(&p->route, &pl);
+    for (int s = 0; ok && s < PRESET_SLOTS; s++)
+        if (p->slot[s].menu >= 0 && p->route.cell[s] >= 0 && route_lane(&p->route, p->route.cell[s]) == ROUTE_HIDDEN)
+            ok = 0;
+    if (!ok) {
+        p->route = *was;
+        return 0;
+    }
+    if (memcmp(&p->route, was, sizeof *was) == 0)
+        return 0;
+    route_apply_order(p);
+    return 1;
 }
 
 int route_set(struct preset *p, int mode, int split, int merge)
 {
-    struct preset_route *r = &p->route;
+    struct preset_route *r = &p->route, was = *r;
     if (mode < 0 || mode >= ROUTE_MODES)
         return 0;
     if (mode == ROUTE_SERIAL) {
@@ -251,6 +574,110 @@ int route_set(struct preset *p, int mode, int split, int merge)
     r->mode = (uint8_t)mode;
     r->split = (uint8_t)split;
     r->merge = (uint8_t)merge;
-    route_apply_order(p);
+    if (route_plain(r)) {
+        route_apply_order(p);
+        return 1;
+    }
+    if (settle(p, &was))
+        return 1;
+    if (was.mode == mode)                               /* a joint moved to where the third row cannot follow */
+        return 0;
+    /* another mode: the third row lets go of the rows it hung on rather than refuse the mode */
+    r->mode = (uint8_t)mode;
+    r->split = (uint8_t)split;
+    r->merge = (uint8_t)merge;
+    if (r->in[2].kind == RIN_SPLIT)
+        r->in[2].kind = RIN_IN;
+    if (r->out[2].kind == ROUT_MERGE)
+        r->out[2].kind = ROUT_OUT;
+    return settle(p, &was);
+}
+
+int route_set_in(struct preset *p, int row, int kind, int from, int col)
+{
+    struct preset_route *r = &p->route, was = *r;
+    if (row < 0 || row >= ROUTE_ROWS || kind < 0 || kind >= RIN_KINDS || (kind == RIN_SPLIT && row != 2))
+        return 0;
+    struct route_in_end *in = &r->in[row];
+    if (row == 2 && in->kind == RIN_LINK && kind != RIN_LINK) {     /* the row comes into use: as a new one */
+        static const uint8_t joints[JOINT_PARAMS] = { 50, 100, 100, 50, 50, 50 };
+        memcpy(r->joint3, joints, sizeof joints);
+        memset(&r->out[2], 0, sizeof r->out[2]);
+        in->att = 0;
+    }
+    in->kind = (uint8_t)kind;
+    in->row = in->col = 0;
+    if (kind == RIN_SPLIT) {
+        in->row = (uint8_t)(from == 1 ? 1 : 0);
+        in->col = (uint8_t)(col < 0 ? 0 : col > ROUTE_COLS ? ROUTE_COLS : col);
+    }
+    if (row == 2 && kind == RIN_LINK) {                 /* off: nothing of it is kept */
+        memset(in, 0, sizeof *in);
+        memset(&r->out[2], 0, sizeof r->out[2]);
+        memset(r->joint3, 0, sizeof r->joint3);
+    }
+    return settle(p, &was);
+}
+
+int route_set_out(struct preset *p, int row, int kind, int to, int col)
+{
+    struct preset_route *r = &p->route, was = *r;
+    if (row < 0 || row >= ROUTE_ROWS || kind < 0 || kind >= ROUT_KINDS || (kind == ROUT_MERGE && row != 2) ||
+        (row == 2 && r->in[2].kind == RIN_LINK))
+        return 0;
+    struct route_out_end *out = &r->out[row];
+    out->kind = (uint8_t)kind;
+    out->row = out->col = 0;
+    if (kind == ROUT_MERGE) {
+        out->row = (uint8_t)(to == 1 ? 1 : 0);
+        out->col = (uint8_t)(col < 0 ? 0 : col > ROUTE_COLS ? ROUTE_COLS : col);
+    }
+    return settle(p, &was);
+}
+
+int route_out_pan(const struct preset_route *r, int row)
+{
+    if (row < 0 || row >= ROUTE_ROWS)
+        return 50;
+    if (r->out[row].pan)
+        return r->out[row].pan - 1 > 100 ? 100 : r->out[row].pan - 1;
+    /* the mode's: dual L / R while both rows go to the outputs, each on its side */
+    if (r->mode == ROUTE_DUAL && row < 2 && r->out[0].kind != ROUT_SND && r->out[1].kind != ROUT_SND)
+        return row ? 100 : 0;
+    return 50;
+}
+
+int route_param(const struct preset_route *r, int id)
+{
+    if (id >= RP_JOINT && id < RP_JOINT + JOINT_PARAMS)
+        return r->joint[id - RP_JOINT];
+    if (id >= RP_JOINT3 && id < RP_JOINT3 + JOINT_PARAMS)
+        return r->joint3[id - RP_JOINT3];
+    if (id >= RP_IN_LEVEL && id < RP_IN_LEVEL + ROUTE_ROWS)
+        return 100 - (r->in[id - RP_IN_LEVEL].att > 100 ? 100 : r->in[id - RP_IN_LEVEL].att);
+    if (id >= RP_OUT_LEVEL && id < RP_OUT_LEVEL + ROUTE_ROWS)
+        return 100 - (r->out[id - RP_OUT_LEVEL].att > 100 ? 100 : r->out[id - RP_OUT_LEVEL].att);
+    if (id >= RP_OUT_PAN && id < RP_OUT_PAN + ROUTE_ROWS)
+        return route_out_pan(r, id - RP_OUT_PAN);
+    return 0;
+}
+
+int route_param_set(struct preset_route *r, int id, int value)
+{
+    if (id < 0 || id >= ROUTE_PARAMS)
+        return 0;
+    value = value < 0 ? 0 : value > 100 ? 100 : value;
+    if (route_param(r, id) == value)
+        return 0;
+    if (id < RP_JOINT3)
+        r->joint[id - RP_JOINT] = (uint8_t)value;
+    else if (id < RP_IN_LEVEL)
+        r->joint3[id - RP_JOINT3] = (uint8_t)value;
+    else if (id < RP_OUT_LEVEL)
+        r->in[id - RP_IN_LEVEL].att = (uint8_t)(100 - value);
+    else if (id < RP_OUT_PAN)
+        r->out[id - RP_OUT_LEVEL].att = (uint8_t)(100 - value);
+    else
+        r->out[id - RP_OUT_PAN].pan = (uint8_t)(value + 1);
     return 1;
 }
