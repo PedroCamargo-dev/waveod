@@ -157,7 +157,7 @@ void host_audio_run(int n)
     for (int i = 0; i < n && audio_cb; i++) {
         for (int f = 0; f < AUDIO_FRAMES; f++) {
             /* a string-like tone on the guitar input: right word of ADC0 (the engine takes R - L); the same on
-               the FX return (ADC1) and on AUX IN (both sides, inverted, at the AUX level's 50 %) */
+               the FX return (ADC1) and on AUX IN (both sides, inverted) */
             double v[3] = { 0, 0, 0 };
             for (int k = 0; k < 3; k++) {
                 for (int h = 1; h <= 4 && tone_hz[k] > 0; h++)

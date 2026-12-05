@@ -98,7 +98,8 @@ static struct {
     float aux[2 * AUDIO_FRAMES];
     float fx_send[2 * AUDIO_FRAMES];
     float fx_return[2 * AUDIO_FRAMES];
-    float aux_in[2 * AUDIO_FRAMES];
+    float aux_in[2 * AUDIO_FRAMES];         /* AUX IN at the AUX level: straight to the outputs */
+    float aux_row[2 * AUDIO_FRAMES];        /* AUX IN as it comes: a row's source (the row has a level of its own) */
     float dry[AUDIO_FRAMES];                /* the filtered guitar alone (USB recording, tuner) */
     float usb_play[USB_PLAY_CHANNELS * AUDIO_FRAMES];
     float usb_rec[USB_REC_CHANNELS * AUDIO_FRAMES];
@@ -153,7 +154,7 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     global_eq_init(&eng.eq);
     eng.extra[0] = eng.fx_send;
     eng.extra[1] = eng.fx_return;
-    eng.extra[2] = eng.aux_in;
+    eng.extra[2] = eng.aux_row;
     eng.spill_extra[0] = eng.spill_send;    /* a tail's FX send goes nowhere, its return is silent (a row fed by
                                                the return: it leaves as the guitar does) */
     eng.spill_extra[1] = eng.spill_ret;
@@ -380,7 +381,7 @@ static float read_inputs(const int32_t *in, int frames)
     eng.in_gain = approach(eng.in_gain, eng.in_target, GAIN_STEP);
     eng.aux_gain = approach(eng.aux_gain, eng.aux_target, GAIN_STEP);
     float gin = eng.in_gain * IN_SCALE, gaux = eng.aux_gain * IN_SCALE;
-    float pair[2 * AUDIO_FRAMES], *aux_in = eng.aux_in;
+    float pair[2 * AUDIO_FRAMES], *aux_in = eng.aux_in, *aux_row = eng.aux_row;
     int32_t words[AUDIO_FRAMES * AUDIO_IN_WORDS];
     if (frames == AUDIO_FRAMES) {                   /* the block's words in bursts to the stack, read from there */
         copy_words(words, in, AUDIO_FRAMES * AUDIO_IN_WORDS);
@@ -393,6 +394,8 @@ static float read_inputs(const int32_t *in, int frames)
         pair[2 * f + 1] = (float)(w4 / 2 - w1 / 2) * IN_SCALE;      /* FX return */
         aux_in[2 * f] = (float)-w2 * gaux;
         aux_in[2 * f + 1] = (float)-w5 * gaux;
+        aux_row[2 * f] = (float)-w2 * IN_SCALE;     /* a row takes the jack whatever the AUX level, as the return */
+        aux_row[2 * f + 1] = (float)-w5 * IN_SCALE;
     }
     mark(ESEC_CONVERT);
     biquad_stereo(eng.in_state, &io_filter_in, pair, frames);
@@ -492,8 +495,8 @@ static int spill_run(int frames)
                 aux[2 * f] = eng.spill_aux[2 * f] * g;
                 aux[2 * f + 1] = eng.spill_aux[2 * f + 1] * g;
                 if (aux_row) {
-                    auxin[2 * f] = eng.aux_in[2 * f] * g;
-                    auxin[2 * f + 1] = eng.aux_in[2 * f + 1] * g;
+                    auxin[2 * f] = eng.aux_row[2 * f] * g;
+                    auxin[2 * f + 1] = eng.aux_row[2 * f + 1] * g;
                 }
                 if (ret_row) {
                     eng.spill_ret[2 * f] = eng.fx_return[2 * f] * g;

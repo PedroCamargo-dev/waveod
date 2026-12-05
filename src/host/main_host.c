@@ -21,6 +21,7 @@
  *   drag:X0,Y0:X1,Y1   touch at X0,Y0, slide to X1,Y1 in 200 ms, release
  *   down:X,Y / move:X,Y / up   one touch in steps (move slides there in 100 ms), e.g. to take shots mid-drag
  *   tone:HZ[:IN] a test tone on the guitar input, or on IN = RTN (FX return) / AUX (AUX IN); tone:0 = silence
+ *   aux:N        the AUX IN level, 0..100, as GLOBAL sets it (not stored)
  *   rin:ROW:K    row ROW's (0..2) input: LINK IN RTN AUX, or SPLIT,FROM,COL (the third row: a copy of row FROM
  *                taken before column COL)
  *   rout:ROW:K   row ROW's output: LINK OUT SND, or MERGE,TO,COL (the third row, into row TO before column COL)
@@ -42,6 +43,7 @@
  *   hold:B:MS    B held MS ms *   leds         print the footswitch LEDs
  */
 #include "app/app.h"
+#include "engine/audio_engine.h"
 #include "model/rig.h"
 #include "model/settings.h"
 #include "platform/audio.h"
@@ -244,6 +246,9 @@ static void command(const char *cmd, const char *out_dir)
         run(100);
     } else if (strcmp(a, "tone") == 0) {
         host_audio_tone(strcmp(c, "RTN") == 0 ? 1 : strcmp(c, "AUX") == 0 ? 2 : 0, atof(b), 0.05);
+        run(200);
+    } else if (strcmp(a, "aux") == 0) {         /* aux:N: the AUX IN level as GLOBAL sets it (not stored) */
+        engine_set_aux_level(atoi(b));
         run(200);
     } else if (strcmp(a, "rin") == 0 || strcmp(a, "rout") == 0) {    /* a row's end, as the chain screen sets it */
         static const char *const ins[] = { "LINK", "IN", "RTN", "AUX", "SPLIT" };

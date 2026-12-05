@@ -146,7 +146,9 @@ Some things this is for:
   1 now has an end of its own: select it and set `DESTINATION` to `SND`. The guitar goes through row 1 to the send
   jack, and whatever comes back at the return jack goes through row 2 to the outputs.
 - **A second instrument or a backing track with its own effects.** Give a row the `SOURCE` `AUX`. While a row
-  plays the AUX IN, that jack is no longer mixed straight into the outputs.
+  plays the AUX IN, that jack is no longer mixed straight into the outputs, and the row's own `LEVEL` sets its
+  volume: `AUX IN LEVEL` in GLOBAL is the volume of the straight way only, so a row plays the jack even with it
+  at 0.
 - **A separate feed**, for a second amp or a recorder: give a row the `DESTINATION` `SND`. MASTER changes the L / R
   outputs only, not the send.
 
