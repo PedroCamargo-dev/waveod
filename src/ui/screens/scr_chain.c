@@ -85,7 +85,7 @@
 #define TAP_W        96
 #define CHIP_H       32             /* the bar's buttons (modes, TAP TEMPO) */
 
-enum { SEL_CELL, SEL_SPLIT, SEL_MERGE, SEL_ROUTE, SEL_TEMPO };
+enum { SEL_CELL, SEL_SPLIT, SEL_MERGE, SEL_ROUTE, SEL_TEMPO, SEL_OUT, SEL_OUT_A, SEL_OUT_B };
 enum { T_NONE, T_TRASH, T_PLACE, T_SWAP, T_INSERT, T_FULL };
 
 struct target {
@@ -221,12 +221,18 @@ static int stops(const struct ui_ctx *ui, int *kind, int *cell)
     }
     if (r->mode == ROUTE_PARALLEL && end == ROUTE_COLS)
         kind[k] = SEL_MERGE, cell[k++] = 0;
+    if (r->mode == ROUTE_DUAL) {
+        kind[k] = SEL_OUT_A, cell[k++] = 0;
+        kind[k] = SEL_OUT_B, cell[k++] = 0;
+    } else {
+        kind[k] = SEL_OUT, cell[k++] = 0;
+    }
     return k;
 }
 
 static void step(struct ui_ctx *ui, int d)
 {
-    int kind[ROUTE_CELLS + 4], cell[ROUTE_CELLS + 4], n = stops(ui, kind, cell), cur = 0;
+    int kind[ROUTE_CELLS + 8], cell[ROUTE_CELLS + 8], n = stops(ui, kind, cell), cur = 0;
     for (int i = 0; i < n; i++)
         if (kind[i] == sel.kind && (kind[i] != SEL_CELL || cell[i] == sel.cell))
             cur = i;
@@ -471,8 +477,16 @@ static void on_pill(struct ui_ctx *ui, const struct gesture *g)
 {
     if (ui->chain_locked)
         return;
-    if (g->kind == GESTURE_TAP)
+    if (g->kind != GESTURE_TAP)
+        return;
+    if (g->tag == 0)
         choose(ui, SEL_ROUTE, 0);
+    else if (route(ui)->mode == ROUTE_DUAL && g->tag == 1)
+        choose(ui, SEL_OUT_A, 0);
+    else if (route(ui)->mode == ROUTE_DUAL && g->tag == 2)
+        choose(ui, SEL_OUT_B, 0);
+    else
+        choose(ui, SEL_OUT, 0);
 }
 
 /* the chain is read-only (the home boots on it): an edit that cannot happen says why, instead of nothing */
@@ -523,10 +537,14 @@ static void on_mode(struct ui_ctx *ui, const struct gesture *g)
         return;
     const struct preset_route *r = route(ui);
     rig_route(ui->rig, g->tag, r->split, r->merge);
-    if (g->tag == ROUTE_SERIAL && sel.kind != SEL_ROUTE)
+    if (g->tag == ROUTE_SERIAL && (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE))
         choose(ui, SEL_ROUTE, 0);
     else if (g->tag == ROUTE_DUAL && sel.kind == SEL_MERGE)
         choose(ui, SEL_SPLIT, 0);
+    else if (g->tag == ROUTE_DUAL && sel.kind == SEL_OUT)
+        choose(ui, SEL_OUT_A, 0);
+    else if (g->tag != ROUTE_DUAL && (sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B))
+        choose(ui, SEL_OUT, 0);
     ui_changed();
 }
 
@@ -557,15 +575,21 @@ static const uint16_t joint_labels[2][3] = {
 
 static int joint_param(int i)
 {
+    if (sel.kind == SEL_OUT_A)
+        return i == 0 ? JOINT_LEVEL_A : i == 1 ? JOINT_PAN_A : JOINT_MIX;
+    if (sel.kind == SEL_OUT_B)
+        return i == 0 ? JOINT_LEVEL_B : i == 1 ? JOINT_PAN_B : JOINT_MIX;
     return (sel.kind == SEL_MERGE ? JOINT_MIX : JOINT_BALANCE) + i;
 }
 
 /* how many parameters the selection has */
 static int param_total(const struct ui_ctx *ui)
 {
-    if (sel.kind == SEL_TEMPO)
+    if (sel.kind == SEL_TEMPO || sel.kind == SEL_OUT)
         return 2;
-    if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE)
+    if (sel.kind == SEL_ROUTE)
+        return route(ui)->mode == ROUTE_DUAL ? 2 : 0;
+    if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE || sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B)
         return 3;
     int slot = selected_slot(ui);
     return slot >= 0 ? rig_param_count(ui->rig, slot) : 0;
@@ -577,6 +601,24 @@ static int pages(const struct ui_ctx *ui)
     return n > 3 ? (n + 2) / 3 : 1;
 }
 
+static void dual_set_swap(struct ui_ctx *ui, int swap)
+{
+    int ia = 0, ib = 0, sw = 0;
+    route_dual_decode(route(ui)->joint, &ia, &ib, &sw);
+    rig_joint(ui->rig, JOINT_MIX, route_dual_encode(ia, ib, swap));
+}
+
+static void dual_step_in(struct ui_ctx *ui, int lane, int step)
+{
+    int ia = 0, ib = 0, sw = 0;
+    route_dual_decode(route(ui)->joint, &ia, &ib, &sw);
+    if (lane == 0)
+        ia = (ia + step + ROUTE_IN_COUNT) % ROUTE_IN_COUNT;
+    else
+        ib = (ib + step + ROUTE_IN_COUNT) % ROUTE_IN_COUNT;
+    rig_joint(ui->rig, JOINT_MIX, route_dual_encode(ia, ib, sw));
+}
+
 static void param_turn(struct ui_ctx *ui, int i, int d, int fast)
 {
     int k = sel.page * 3 + i;
@@ -586,7 +628,15 @@ static void param_turn(struct ui_ctx *ui, int i, int d, int fast)
         rig_set_bpm(ui->rig, ui->rig->preset.bpm + fast);   /* like the preset screen */
     else if (sel.kind == SEL_TEMPO)
         rig_set_volume(ui->rig, ui->rig->preset.volume + d);
-    else if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE)
+    else if (sel.kind == SEL_OUT && i == 0)
+        rig_set_volume(ui->rig, ui->rig->preset.volume + d);
+    else if (sel.kind == SEL_OUT)
+        rig_set_bpm(ui->rig, ui->rig->preset.bpm + fast);
+    else if (sel.kind == SEL_ROUTE && route(ui)->mode == ROUTE_DUAL && i < 2)
+        dual_step_in(ui, i, d > 0 ? 1 : -1);
+    else if ((sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B) && i == 2)
+        dual_set_swap(ui, d > 0 ? 1 : 0);
+    else if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE || sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B)
         rig_joint(ui->rig, joint_param(i), route(ui)->joint[joint_param(i)] + d);
     else
         rig_param_nudge(ui->rig, selected_slot(ui), k, fast);
@@ -602,6 +652,18 @@ static void on_param(struct ui_ctx *ui, const struct gesture *g)
     }
     static int start;
     int i = g->tag, k = sel.page * 3 + i;
+    if (g->kind == GESTURE_TAP && sel.kind == SEL_ROUTE && route(ui)->mode == ROUTE_DUAL && i < 2) {
+        dual_step_in(ui, i, 1);
+        ui_changed();
+        return;
+    }
+    if (g->kind == GESTURE_TAP && (sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B) && i == 2) {
+        int ia = 0, ib = 0, sw = 0;
+        route_dual_decode(route(ui)->joint, &ia, &ib, &sw);
+        rig_joint(ui->rig, JOINT_MIX, route_dual_encode(ia, ib, !sw));
+        ui_changed();
+        return;
+    }
     if (g->kind != GESTURE_DRAG || k >= param_total(ui))
         return;
     if (sel.kind == SEL_CELL) {
@@ -613,6 +675,18 @@ static void on_param(struct ui_ctx *ui, const struct gesture *g)
             ui_bpm_drag(ui, g);
         else
             ui_volume_drag(ui, g);
+        return;
+    }
+    if (sel.kind == SEL_OUT) {
+        if (i == 0)
+            ui_volume_drag(ui, g);
+        else
+            ui_bpm_drag(ui, g);
+        return;
+    }
+    if ((sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B) && i == 2) {
+        dual_set_swap(ui, (g->vertical ? -g->dy : g->dx) >= 0 ? 1 : 0);
+        ui_changed();
         return;
     }
     int j = joint_param(i);
@@ -1251,8 +1325,16 @@ static void refresh_bar(struct ui_ctx *ui)
         lv_obj_align_to(s.model_caret, s.model_name, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
     } else {
         edge = C_LABEL;
-        static const uint16_t names[] = { MSG_CHAIN_ROUTING, MSG_CHAIN_SPLIT, MSG_CHAIN_MERGE, MSG_CHAIN_ROUTING };
-        theme_set_text(s.jt_name, T(names[sel.kind]));      /* [SEL_CELL] is never shown */
+        if (sel.kind == SEL_OUT_A)
+            theme_set_text(s.jt_name, "OUT A");
+        else if (sel.kind == SEL_OUT_B)
+            theme_set_text(s.jt_name, "OUT B");
+        else if (sel.kind == SEL_OUT)
+            theme_set_text(s.jt_name, "OUT");
+        else {
+            static const uint16_t names[] = { MSG_CHAIN_ROUTING, MSG_CHAIN_SPLIT, MSG_CHAIN_MERGE, MSG_CHAIN_ROUTING };
+            theme_set_text(s.jt_name, T(names[sel.kind < 4 ? sel.kind : 0]));
+        }
         for (int m = 0; m < ROUTE_MODES; m++) {
             int act = rt->mode == m;
             theme_set_bg(s.modes[m], act ? C_ACCENT : C_BG);
@@ -1272,8 +1354,51 @@ static void refresh_params(struct ui_ctx *ui)
     for (int i = 0; i < 3; i++) {
         int k = sel.page * 3 + i;
         struct param_cell *c = &s.params[i];
-        if (k >= total || sel.kind == SEL_ROUTE) {
+        if (k >= total || (sel.kind == SEL_ROUTE && route(ui)->mode != ROUTE_DUAL)) {
             param_cell_set(c, "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
+            continue;
+        }
+        if (sel.kind == SEL_ROUTE && route(ui)->mode == ROUTE_DUAL) {
+            static const char *const in_names[ROUTE_IN_COUNT] = { "IN", "FX RTN", "AUX" };
+            int ia = 0, ib = 0, sw = 0;
+            route_dual_decode(route(ui)->joint, &ia, &ib, &sw);
+            int src = i == 0 ? ia : ib;
+            int locked = ui->chain_locked;
+            param_cell_set(c, i == 0 ? "IN A" : "IN B", "", in_names[src], src / 2.0f, C_LABEL,
+                           locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : C_ACCENT);
+            continue;
+        }
+        if (sel.kind == SEL_OUT) {
+            const struct rig *r = ui->rig;
+            int bpm = rig_tempo(r), locked = ui->chain_locked;
+            char v[8];
+            lv_snprintf(v, sizeof v, "%d", i == 0 ? r->preset.volume : bpm);
+            param_cell_set(c, i == 0 ? "VOLUME" : "BPM", "", v,
+                           i == 0 ? r->preset.volume / 100.0f : (bpm - 40) / 260.0f, C_LABEL,
+                           locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : C_ACCENT);
+            continue;
+        }
+        if (sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B) {
+            int j = joint_param(i), val = route(ui)->joint[j], locked = ui->chain_locked;
+            char v[12];
+            if (i == 0) {
+                lv_snprintf(v, sizeof v, "%d%%", val);
+                param_cell_set(c, sel.kind == SEL_OUT_A ? "VOL A" : "VOL B", "", v, val / 100.0f, C_LABEL,
+                               locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : C_ACCENT);
+            } else if (i == 1) {
+                if (val == 50)
+                    lv_snprintf(v, sizeof v, "C");
+                else if (val < 50)
+                    lv_snprintf(v, sizeof v, "L%d", (50 - val) * 2);
+                else
+                    lv_snprintf(v, sizeof v, "R%d", (val - 50) * 2);
+                param_cell_set(c, sel.kind == SEL_OUT_A ? "PAN A" : "PAN B", "", v, val / 100.0f, C_LABEL,
+                               locked ? C_LABEL : C_ACCENT, locked ? C_BORDER_OFF : C_ACCENT);
+            } else {
+                int inv = val >= 75;
+                param_cell_set(c, "L / R", "", inv ? "R / L" : "L / R", inv ? 1.0f : 0.0f, C_LABEL,
+                               inv && !locked ? C_ACCENT : C_TEXT, locked ? C_BORDER_OFF : C_ACCENT);
+            }
             continue;
         }
         if (sel.kind == SEL_TEMPO) {
@@ -1334,6 +1459,10 @@ static void sync_selection(struct ui_ctx *ui)
     if ((sel.kind == SEL_SPLIT && p->route.mode == ROUTE_SERIAL) ||
         (sel.kind == SEL_MERGE && p->route.mode != ROUTE_PARALLEL))
         sel.kind = SEL_ROUTE;
+    if (sel.kind == SEL_OUT && p->route.mode == ROUTE_DUAL)
+        sel.kind = SEL_OUT_A;
+    if ((sel.kind == SEL_OUT_A || sel.kind == SEL_OUT_B) && p->route.mode != ROUTE_DUAL)
+        sel.kind = SEL_OUT;
     if (sel.kind == SEL_CELL && slot_at(ui, sel.cell) >= 0)
         ui->sel = pos_of(ui, slot_at(ui, sel.cell));
 }
