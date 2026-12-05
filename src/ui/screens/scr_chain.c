@@ -8,9 +8,15 @@
  *              and back up the corridor to the merge)
  *   DUAL L/R   a split and no merge: lane A (row 1 to the end) goes to the left output, row 2 to the right one
  *
- * Below the grid a bar with the selected block (ON / OFF, model ›, its place, EDIT) or, for the split, the
- * merge and the IN / OUT pills, the three modes, or (BPM / VOL in the top bar) tempo and volume with TAP TEMPO;
- * at the bottom three parameters of the selection.
+ * Lanes (experimental, model/route.h): every row has an end on each side. An end of the row's own is a pill (IN,
+ * RTN, AUX on the left; OUT, SND on the right), an end the mode links (row 2 going on from row 1, the split, the
+ * merge) a small ring on the wire; tapping either selects it, and its parameters are its source or destination,
+ * its level and its pan. ROW 3 in the bar adds a third row beside the two (the rows are then lower), with a split
+ * and a merge of its own that can sit on either of the other rows.
+ *
+ * Below the grid a bar with the selected block (ON / OFF, model ›, its place, EDIT) or, for a diamond or a row's
+ * end, the three modes and ROW 3, or (BPM / VOL in the top bar) tempo and volume with TAP TEMPO; at the bottom
+ * three parameters of the selection.
  *
  *   - Tap a block = select it, tap it again = edit; tap an empty slot (+) = choose the effect for it.
  *   - Hold or drag a block = move it: onto an empty slot it goes there, onto a block (its middle) the two swap,
@@ -18,11 +24,14 @@
  *     lane (model/route.h route_insert; the grid shows the result while the finger is there; at a diamond the
  *     side of it picks the lane); the bar below the grid becomes a bin (dropping there deletes the block),
  *     anywhere else cancels.
- *   - Drag a diamond sideways: it snaps between the slots; the merge dragged onto OUT splits the outputs (dual).
- *   - Tap IN / OUT or a diamond: the bar shows SÉRIE / PARALELO / DUAL L/R.
+ *   - Drag a diamond sideways: it snaps between the slots; the merge dragged onto OUT splits the outputs (dual);
+ *     the third row's diamonds also go up and down, to the other row.
+ *   - Tap a row's end or a diamond: the bar shows SÉRIE / PARALELO / DUAL L/R (a mode links rows 1 and 2 as it
+ *     says again) and ROW 3.
  *
- * Controls: MENU turns = select (IN, the slots in signal order, the split and the merge), knobs 1-3 = the three
- * parameters shown, MENU press = edit (on release; an empty slot: choose its effect; IN / split / merge: next mode;
+ * Controls: MENU turns = select (row by row: its input, its slots with the diamonds where they are, its output),
+ * knobs 1-3 = the three parameters shown, MENU press = edit (on release; an empty slot: choose its effect; row 1's
+ * input and the diamonds: next mode while the rows follow one; another end: its next source or destination;
  * tempo and volume: tap tempo), MENU hold = remove the block, EFX = on/off, CTRL = models.
  */
 #include "model/route.h"
@@ -52,19 +61,26 @@
 #define X0           48
 #define PITCH        68
 #define BW           44
-#define R0           6
+#define R0           6              /* two rows: their tops, and the corridor between them */
 #define R1           66
-#define Y_A          28             /* wire rows and the corridor between them */
 #define Y_M          58
-#define Y_B          88
+#define CH3          32             /* three rows: the cells' height, the first top, from one row to the next */
+#define R3_0         3
+#define R3_PITCH     39
 #define X_L          22
 #define X_R          458
-#define X_IN_END     31
+#define X_PILL       3
+#define PILL_IN_W    28             /* "IN"; the others are PILL_W */
+#define PILL_W       31
+#define PORT         10             /* a linked end: a ring on the wire */
 #define X_OUT        446
 #define X_OUT_LR     440            /* the wider "OUT L" / "OUT R" pills */
 #define PILL_H       18
 #define JOINT_W      24
 #define JOINT_H      36
+#define JOINT_H3     30             /* with three rows */
+#define JOINTS       4              /* the mode's split and merge, the third row's */
+#define LIST_DRAG_PX 36             /* a drag this long steps a list parameter (source, position) */
 #define DIAMOND      11
 #define CORNER       9              /* wire corner radius */
 #define LIFT         24             /* the carried block floats above the finger */
@@ -80,7 +96,9 @@
 #define TAP_W        96
 #define CHIP_H       32             /* the bar's buttons (modes, TAP TEMPO) */
 
-enum { SEL_CELL, SEL_SPLIT, SEL_MERGE, SEL_ROUTE, SEL_TEMPO };
+/* SEL_END: a row's end, sel.cell = row * 2 + (0 input, 1 output) */
+enum { SEL_CELL, SEL_SPLIT, SEL_MERGE, SEL_END, SEL_TEMPO, SEL_SPLIT3, SEL_MERGE3 };
+static const uint8_t joint_sel[JOINTS] = { SEL_SPLIT, SEL_MERGE, SEL_SPLIT3, SEL_MERGE3 };
 enum { T_NONE, T_TRASH, T_PLACE, T_SWAP, T_INSERT, T_FULL };
 
 struct target {
@@ -105,16 +123,17 @@ struct wire {
 
 static struct {
     lv_obj_t *graph;
-    struct wire wa, wb;
-    lv_obj_t *pills[3], *pill_text[3];
+    struct wire w[ROUTE_ROWS];      /* row 1 (with row 2 in series), row 2, row 3 */
+    lv_obj_t *ends[2 * ROUTE_ROWS], *end_text[2 * ROUTE_ROWS];
+    uint8_t end_kind[2 * ROUTE_ROWS], laid;     /* as last drawn: pill / ring, the rows the cells are laid for */
     struct node cells[ROUTE_CELLS];
-    lv_obj_t *joint_hit[2], *joints[2];
+    lv_obj_t *joint_hit[JOINTS], *joints[JOINTS];
     struct dash ghost, source;
     lv_obj_t *fly, *fly_icon, *fly_text;
     lv_obj_t *gap_bar;              /* a lane with no room: a red bar in the gap */
     /* bar */
     lv_obj_t *bar_line, *fx, *power, *power_btn, *power_icon, *power_text, *power_scene, *model, *model_tag, *model_name, *model_caret;
-    lv_obj_t *model_lane, *edit, *jt, *jt_name, *modes[ROUTE_MODES], *mode_text[ROUTE_MODES];
+    lv_obj_t *model_lane, *edit, *jt, *jt_name, *modes[ROUTE_MODES + 1], *mode_text[ROUTE_MODES + 1];   /* + ROW 3 */
     lv_obj_t *message, *drag_bar, *drag_icon, *drag_text;
     lv_obj_t *tempo;
     /* parameters */
@@ -127,7 +146,7 @@ static struct {
     int cell;                       /* SEL_CELL */
     int page;                       /* of three parameters */
     uint32_t loads;                 /* the preset the selection belongs to */
-} sel = { SEL_ROUTE, 0, 0, 0 };
+} sel = { SEL_END, 0, 0, 0 };
 
 /* the block carried by the finger, or a diamond being dragged */
 static struct {
@@ -136,7 +155,7 @@ static struct {
     int from;                       /* its cell */
     struct target over;
     struct preset_route preview;    /* T_INSERT: the cells after the drop */
-    int joint;                      /* 0 = split, 1 = merge being dragged, -1 = none */
+    int joint;                      /* the diamond being dragged (0 split, 1 merge, 2 / 3 the third row's), -1 = none */
     int out;                        /* the merge is over OUT: dual on release */
 } drag = { .joint = -1 };
 
@@ -165,14 +184,78 @@ static int cell_x(int cell)
     return X0 + cell % ROUTE_COLS * PITCH;
 }
 
+/* What is on the screen: the rows shown, each row's ends as the routing resolves them (route_ends), and the four
+   diamonds (shown, their row, column and x; two in one gap stand side by side). */
+static struct {
+    int rows;
+    struct route_ends e[ROUTE_ROWS];
+    int jshown[JOINTS], jrow[JOINTS], jcol[JOINTS], jx[JOINTS];
+} view = { .rows = 2 };
+
+static int cell_h(void)
+{
+    return view.rows == 3 ? CH3 : BW;
+}
+
+static int row_y(int row)
+{
+    return view.rows == 3 ? R3_0 + row * R3_PITCH : row ? R1 : R0;
+}
+
+static int wire_y(int row)                  /* a row's wire: through the middle of its cells */
+{
+    return row_y(row) + cell_h() / 2;
+}
+
+static int mid_y(int row)                   /* the corridor below a row */
+{
+    return view.rows == 3 ? R3_0 + CH3 + 3 + row * R3_PITCH : Y_M;
+}
+
 static int cell_y(int cell)
 {
-    return cell >= ROUTE_COLS ? R1 : R0;
+    return row_y(cell / ROUTE_COLS);
 }
 
 static int gap_x(int g)                 /* between columns g-1 and g */
 {
     return X0 + g * PITCH - 12;
+}
+
+static void look(const struct ui_ctx *ui)
+{
+    const struct preset_route *r = route(ui);
+    struct route_ends *e = view.e;
+    if (!route_ends(r, e))                  /* never: the rig keeps the routing playable */
+        memset(e, 0, sizeof view.e);
+    view.rows = route_rows(r);
+    const int shown[JOINTS] = { e[1].src == REND_SPLIT, e[1].dst == REND_MERGE, e[2].src == REND_SPLIT,
+                                e[2].dst == REND_MERGE };
+    const int row[JOINTS] = { e[1].srow, e[1].drow, e[2].srow, e[2].drow };
+    const int col[JOINTS] = { e[1].scol, e[1].dcol, e[2].scol, e[2].dcol };
+    for (int j = 0; j < JOINTS; j++) {
+        view.jshown[j] = shown[j];
+        view.jrow[j] = row[j];
+        view.jcol[j] = col[j];
+        view.jx[j] = gap_x(col[j]);
+    }
+    for (int a = 0; a < JOINTS; a++)
+        for (int b = a + 1; b < JOINTS; b++)
+            if (shown[a] && shown[b] && row[a] == row[b] && col[a] == col[b]) {
+                view.jx[a] -= 6;
+                view.jx[b] += 6;
+            }
+}
+
+/* a row's end on the screen: 0 = none (the row is off, or row 2 goes on from it), 1 = a pill, 2 = a ring */
+static int end_shown(int row, int out)
+{
+    const struct route_ends *e = &view.e[row];
+    if (row >= view.rows)
+        return 0;
+    if (!out)
+        return e->src == REND_PREV || e->src == REND_SPLIT ? 2 : 1;
+    return e->dst == REND_NEXT ? 0 : e->dst == REND_MERGE ? 2 : 1;
 }
 
 static uint32_t slot_color(const struct ui_ctx *ui, int slot)
@@ -198,31 +281,38 @@ static void choose(struct ui_ctx *ui, int kind, int cell)
     ui->rev++;
 }
 
-/* the stops of MENU: IN, then the slots along the signal with the split and the merge where they are */
+#define STOPS (ROUTE_CELLS + 2 * ROUTE_ROWS + JOINTS)
+
+/* the stops of MENU, row by row as the screen shows them: the row's input, its slots with the diamonds where they
+   are (a merge before a split in the same gap, as the signal meets them), its output */
 static int stops(const struct ui_ctx *ui, int *kind, int *cell)
 {
-    const struct preset_route *r = route(ui);
-    int8_t path[ROUTE_CELLS];
-    int n = route_path(r, path), k = 0, end = route_lanes_end(r);
-    kind[k] = SEL_ROUTE, cell[k++] = 0;
-    for (int i = 0; i < n; i++) {
-        int c = path[i];
-        if (r->mode != ROUTE_SERIAL && c == r->split)
-            kind[k] = SEL_SPLIT, cell[k++] = 0;
-        if (r->mode == ROUTE_PARALLEL && c == end)
-            kind[k] = SEL_MERGE, cell[k++] = 0;
-        kind[k] = SEL_CELL, cell[k++] = c;
+    static const uint8_t order[JOINTS] = { 1, 3, 0, 2 };
+    int k = 0;
+    look(ui);
+    for (int row = 0; row < view.rows; row++) {
+        if (end_shown(row, 0))
+            kind[k] = SEL_END, cell[k++] = row * 2;
+        for (int col = 0; col <= ROUTE_COLS; col++) {
+            for (int i = 0; i < JOINTS; i++) {
+                int j = order[i];
+                if (view.jshown[j] && view.jrow[j] == row && view.jcol[j] == col)
+                    kind[k] = joint_sel[j], cell[k++] = 0;
+            }
+            if (col < ROUTE_COLS)
+                kind[k] = SEL_CELL, cell[k++] = row * ROUTE_COLS + col;
+        }
+        if (end_shown(row, 1))
+            kind[k] = SEL_END, cell[k++] = row * 2 + 1;
     }
-    if (r->mode == ROUTE_PARALLEL && end == ROUTE_COLS)
-        kind[k] = SEL_MERGE, cell[k++] = 0;
     return k;
 }
 
 static void step(struct ui_ctx *ui, int d)
 {
-    int kind[ROUTE_CELLS + 4], cell[ROUTE_CELLS + 4], n = stops(ui, kind, cell), cur = 0;
+    int kind[STOPS], cell[STOPS], n = stops(ui, kind, cell), cur = 0;
     for (int i = 0; i < n; i++)
-        if (kind[i] == sel.kind && (kind[i] != SEL_CELL || cell[i] == sel.cell))
+        if (kind[i] == sel.kind && ((kind[i] != SEL_CELL && kind[i] != SEL_END) || cell[i] == sel.cell))
             cur = i;
     cur += d;
     cur = cur < 0 ? 0 : cur >= n ? n - 1 : cur;
@@ -277,9 +367,10 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
     int gy = y - GRAPH_Y;
     if (gy < 0)
         return;
-    for (int row = 0; row < 2; row++) {     /* the gaps first: they take the blocks' edges */
-        int sy = cell_y(row * ROUTE_COLS);
-        if (gy < sy - 8 || gy > sy + BW + 8)
+    int m = view.rows == 3 ? 3 : 8, h = cell_h();   /* a row's band: half the corridor either side of its cells */
+    for (int row = 0; row < view.rows; row++) {     /* the gaps first: they take the blocks' edges */
+        int sy = row_y(row);
+        if (gy < sy - m || gy > sy + h + m)
             continue;
         for (int g = 0; g <= ROUTE_COLS; g++)
             if (x >= gap_x(g) - GAP_HALF && x <= gap_x(g) + GAP_HALF) {
@@ -287,9 +378,9 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
                 return;
             }
     }
-    for (int c = 0; c < ROUTE_CELLS; c++) {
+    for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
         int sx = cell_x(c), sy = cell_y(c);
-        if (x < sx - 7 || x > sx + BW + 7 || gy < sy - 8 || gy > sy + BW + 8)
+        if (x < sx - 7 || x > sx + BW + 7 || gy < sy - m || gy > sy + h + m)
             continue;
         if (c == drag.from)
             return;
@@ -357,14 +448,22 @@ static void drop(struct ui_ctx *ui)
     ui_changed();
 }
 
-/* a diamond moved to gap g (or the merge past OUT) */
-static void joint_move(struct ui_ctx *ui, int j, int x)
+/* a diamond moved to gap g (or the merge past OUT); the third row's also to the row the finger is on (a place
+   where it could not be played is not taken: the diamond stays) */
+static void joint_move(struct ui_ctx *ui, int j, int x, int y)
 {
     const struct preset *p = &ui->rig->preset;
     int g = (x - (X0 - 12) + PITCH / 2) / PITCH, lo, hi;
     if (x < X0 - 12)
         g = 0;
-    if (j == 0) {
+    if (j >= 2) {
+        int row = y - GRAPH_Y > (wire_y(0) + wire_y(1)) / 2;
+        g = g > ROUTE_COLS ? ROUTE_COLS : g;
+        if (j == 2)
+            rig_route_in(ui->rig, 2, RIN_SPLIT, row, g);
+        else
+            rig_route_out(ui->rig, 2, ROUT_MERGE, row, g);
+    } else if (j == 0) {
         route_split_range(p, &lo, &hi);
         g = g < lo ? lo : g > hi ? hi : g;
         rig_route(ui->rig, p->route.mode, g, p->route.merge);
@@ -428,15 +527,15 @@ static void on_joint(struct ui_ctx *ui, const struct gesture *g)
     int j = g->tag;
     switch (g->kind) {
     case GESTURE_TAP:
-        choose(ui, j ? SEL_MERGE : SEL_SPLIT, 0);
+        choose(ui, joint_sel[j], 0);
         break;
     case GESTURE_DRAG:
         if (g->first) {
-            choose(ui, j ? SEL_MERGE : SEL_SPLIT, 0);
+            choose(ui, joint_sel[j], 0);
             drag.joint = j;
             drag.out = 0;
         }
-        joint_move(ui, j, g->x);
+        joint_move(ui, j, g->x, g->y);
         break;
     case GESTURE_DRAG_END:
         if (drag.joint == 1 && drag.out) {
@@ -456,8 +555,8 @@ static void on_joint(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_pill(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_TAP)
-        choose(ui, SEL_ROUTE, 0);
+    if (g->kind == GESTURE_TAP)             /* a row's end: tag = row * 2 + (0 input, 1 output) */
+        choose(ui, SEL_END, g->tag);
 }
 
 static void on_power(struct ui_ctx *ui, const struct gesture *g)
@@ -483,12 +582,16 @@ static void on_mode(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    const struct preset_route *r = route(ui);
-    rig_route(ui->rig, g->tag, r->split, r->merge);
-    if (g->tag == ROUTE_SERIAL && sel.kind != SEL_ROUTE)
-        choose(ui, SEL_ROUTE, 0);
-    else if (g->tag == ROUTE_DUAL && sel.kind == SEL_MERGE)
-        choose(ui, SEL_SPLIT, 0);
+    if (g->tag == ROUTE_MODES) {            /* ROW 3: on, or off while it is empty */
+        int on = route_rows(route(ui)) == 3;
+        if (!rig_route_third(ui->rig, !on))
+            ui_toast(T(on ? MSG_CHAIN_ROW3_BUSY : MSG_CHAIN_NOT_HERE));
+        else if (!on)
+            choose(ui, SEL_END, 2 * 2);     /* the new row's input: where it comes from */
+        ui_changed();
+        return;
+    }
+    rig_route_mode(ui->rig, g->tag);        /* rows 1 and 2 as the mode says; the selection follows (sync_selection) */
     ui_changed();
 }
 
@@ -502,7 +605,8 @@ static void on_tap(struct ui_ctx *ui, const struct gesture *g)
 static void tempo_close(struct ui_ctx *ui)
 {
     const struct preset *p = &ui->rig->preset;
-    sel.kind = SEL_ROUTE;
+    sel.kind = SEL_END;
+    sel.cell = 0;
     sel.page = 0;
     if (ui->sel >= 0 && ui->sel < p->count) {
         sel.kind = SEL_CELL;
@@ -517,18 +621,165 @@ static const uint16_t joint_labels[2][3] = {
     { MSG_CHAIN_MIX_AB, MSG_CHAIN_PAN_A, MSG_CHAIN_PAN_B },
 };
 
-static int joint_param(int i)
+static void upper(char *t)
 {
-    return (sel.kind == SEL_MERGE ? JOINT_MIX : JOINT_BALANCE) + i;
+    for (; *t; t++)
+        if (*t >= 'a' && *t <= 'z')
+            *t = (char)(*t - 32);
+}
+
+/* The choices of a row's end (enum route_in / enum route_out) in the order the knob goes through them; returns how
+   many, *cur = the one it has. Row 1's input is the guitar unless told otherwise, row 2's is what the mode links
+   it to, the third row's a split; the outputs likewise. */
+static int end_options(const struct ui_ctx *ui, int row, int out, uint8_t kinds[4], int *cur)
+{
+    const struct preset_route *r = route(ui);
+    int n = 0, k;
+    if (!out) {
+        kinds[n++] = row == 2 ? RIN_SPLIT : RIN_LINK;
+        if (row)
+            kinds[n++] = RIN_IN;
+        kinds[n++] = RIN_RTN;
+        kinds[n++] = RIN_AUX;
+        k = r->in[row].kind;
+        if (row == 0 && k == RIN_IN)
+            k = RIN_LINK;
+    } else {
+        if (row == 2)
+            kinds[n++] = ROUT_MERGE;
+        kinds[n++] = ROUT_LINK;                     /* the outputs; row 2's merge in parallel */
+        if (row == 1 && r->mode == ROUTE_PARALLEL)
+            kinds[n++] = ROUT_OUT;
+        kinds[n++] = ROUT_SND;
+        k = r->out[row].kind;
+        if (k == ROUT_OUT && !(row == 1 && r->mode == ROUTE_PARALLEL))
+            k = ROUT_LINK;
+    }
+    *cur = 0;
+    for (int i = 0; i < n; i++)
+        if (kinds[i] == k)
+            *cur = i;
+    return n;
+}
+
+static void end_text(const struct ui_ctx *ui, int row, int out, int kind, char *text, unsigned size)
+{
+    const struct preset_route *r = route(ui);
+    if (!out && kind == RIN_LINK && row == 1 && r->mode == ROUTE_SERIAL)
+        lv_snprintf(text, size, T(MSG_CHAIN_ROW_N), 1);         /* goes on from row 1 */
+    else if (!out && (kind == RIN_SPLIT || (kind == RIN_LINK && row == 1)))
+        lv_snprintf(text, size, "%s", T(MSG_CHAIN_SPLIT));
+    else if (!out)
+        lv_snprintf(text, size, "%s", kind == RIN_RTN ? "RTN" : kind == RIN_AUX ? "AUX" : "IN");
+    else if (kind == ROUT_MERGE || (kind == ROUT_LINK && row == 1 && r->mode == ROUTE_PARALLEL))
+        lv_snprintf(text, size, "%s", T(MSG_CHAIN_MERGE));
+    else
+        lv_snprintf(text, size, "%s", kind == ROUT_SND ? "SND" : "OUT");
+    upper(text);
+}
+
+/* 1 = the end has it now */
+static int end_apply(struct ui_ctx *ui, int row, int out, int kind)
+{
+    if (!out)
+        return rig_route_in(ui->rig, row, kind, 0, 0);
+    if (kind == ROUT_MERGE)                         /* into the end of the chain */
+        return rig_route_out(ui->rig, row, kind, view.e[1].src == REND_PREV, ROUTE_COLS);
+    return rig_route_out(ui->rig, row, kind, 0, 0);
+}
+
+/* The parameters of a diamond or of a row's end: a routing parameter 0..100 (model/route.h), the end's source or
+   destination (a list), the third row's diamonds' position and row; RK_NONE = a place left empty (a level that
+   would do nothing). */
+enum { RK_NONE, RK_PARAM, RK_LIST, RK_POS, RK_ROW };
+
+struct rparam {
+    uint8_t kind, id;
+    uint16_t label;
+};
+
+static int rparams(const struct ui_ctx *ui, struct rparam out[6])
+{
+    const struct preset_route *r = route(ui);
+    int n = 0;
+    if (sel.kind == SEL_END) {
+        int row = sel.cell >> 1, o = sel.cell & 1, level = (o ? RP_OUT_LEVEL : RP_IN_LEVEL) + row;
+        out[n++] = (struct rparam){ RK_LIST, 0, o ? MSG_CHAIN_DEST : MSG_CHAIN_SOURCE };
+        out[n++] = (struct rparam){ route_param_live(r, level) ? RK_PARAM : RK_NONE, (uint8_t)level, MSG_CHAIN_LEVEL };
+        if (o)
+            out[n++] = (struct rparam){ route_param_live(r, RP_OUT_PAN + row) ? RK_PARAM : RK_NONE,
+                                        (uint8_t)(RP_OUT_PAN + row), MSG_CHAIN_PAN };
+    } else if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE || sel.kind == SEL_SPLIT3 || sel.kind == SEL_MERGE3) {
+        int merge = sel.kind == SEL_MERGE || sel.kind == SEL_MERGE3, third = sel.kind >= SEL_SPLIT3;
+        for (int i = 0; i < 3; i++)
+            out[n++] = (struct rparam){ RK_PARAM, (uint8_t)((third ? RP_JOINT3 : RP_JOINT) +
+                                                            (merge ? JOINT_MIX : JOINT_BALANCE) + i),
+                                        joint_labels[merge][i] };
+        if (third) {
+            out[n++] = (struct rparam){ RK_POS, 0, MSG_CHAIN_POSITION };
+            out[n++] = (struct rparam){ RK_ROW, 0, MSG_CHAIN_OF_ROW };
+        }
+    }
+    return n;
+}
+
+/* its value and the largest it takes */
+static int rp_get(const struct ui_ctx *ui, const struct rparam *rp, int *max)
+{
+    const struct preset_route *r = route(ui);
+    int split = sel.kind == SEL_SPLIT3, cur = 0;
+    uint8_t kinds[4];
+    switch (rp->kind) {
+    case RK_PARAM:
+        *max = 100;
+        return route_param(r, rp->id);
+    case RK_LIST:
+        *max = end_options(ui, sel.cell >> 1, sel.cell & 1, kinds, &cur) - 1;
+        return cur;
+    case RK_POS:
+        *max = ROUTE_COLS;
+        return split ? r->in[2].col : r->out[2].col;
+    case RK_ROW:
+        *max = 1;
+        return split ? r->in[2].row : r->out[2].row;
+    default:
+        *max = 0;
+        return 0;
+    }
+}
+
+/* `tell`: a toast when the routing cannot take it (a loop, a row with blocks) */
+static void rp_put(struct ui_ctx *ui, const struct rparam *rp, int v, int tell)
+{
+    const struct preset_route *r = route(ui);
+    int max, cur = rp_get(ui, rp, &max), ok = 1, split = sel.kind == SEL_SPLIT3;
+    v = v < 0 ? 0 : v > max ? max : v;
+    if (v == cur || rp->kind == RK_NONE)
+        return;
+    if (rp->kind == RK_PARAM) {
+        rig_joint(ui->rig, rp->id, v);
+    } else if (rp->kind == RK_LIST) {
+        uint8_t kinds[4];
+        end_options(ui, sel.cell >> 1, sel.cell & 1, kinds, &cur);
+        ok = end_apply(ui, sel.cell >> 1, sel.cell & 1, kinds[v]);
+    } else {
+        int row = rp->kind == RK_ROW ? v : split ? r->in[2].row : r->out[2].row;
+        int col = rp->kind == RK_POS ? v : split ? r->in[2].col : r->out[2].col;
+        ok = split ? rig_route_in(ui->rig, 2, RIN_SPLIT, row, col) : rig_route_out(ui->rig, 2, ROUT_MERGE, row, col);
+    }
+    if (!ok && tell)
+        ui_toast(T(MSG_CHAIN_NOT_HERE));
+    ui_changed();
 }
 
 /* how many parameters the selection has */
 static int param_total(const struct ui_ctx *ui)
 {
+    struct rparam rp[6];
     if (sel.kind == SEL_TEMPO)
         return 2;
-    if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE)
-        return 3;
+    if (sel.kind != SEL_CELL)
+        return rparams(ui, rp);
     int slot = selected_slot(ui);
     return slot >= 0 ? rig_param_count(ui->rig, slot) : 0;
 }
@@ -544,14 +795,19 @@ static void param_turn(struct ui_ctx *ui, int i, int d, int fast)
     int k = sel.page * 3 + i;
     if (k >= param_total(ui))
         return;
-    if (sel.kind == SEL_TEMPO && i == 0)
+    if (sel.kind == SEL_TEMPO && i == 0) {
         rig_set_bpm(ui->rig, ui->rig->preset.bpm + fast);   /* like the preset screen */
-    else if (sel.kind == SEL_TEMPO)
+    } else if (sel.kind == SEL_TEMPO) {
         rig_set_volume(ui->rig, ui->rig->preset.volume + d);
-    else if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE)
-        rig_joint(ui->rig, joint_param(i), route(ui)->joint[joint_param(i)] + d);
-    else
+    } else if (sel.kind != SEL_CELL) {
+        struct rparam rp[6];
+        int max;
+        rparams(ui, rp);
+        rp_put(ui, &rp[k], rp_get(ui, &rp[k], &max) + d, 1);
+        return;
+    } else {
         rig_param_nudge(ui->rig, selected_slot(ui), k, fast);
+    }
     ui_changed();
 }
 
@@ -559,25 +815,33 @@ static void on_param(struct ui_ctx *ui, const struct gesture *g)
 {
     static int start;
     int i = g->tag, k = sel.page * 3 + i;
-    if (g->kind != GESTURE_DRAG || k >= param_total(ui))
+    if (k >= param_total(ui))
+        return;
+    if (sel.kind != SEL_CELL && sel.kind != SEL_TEMPO) {
+        struct rparam rp[6];
+        int max, cur;
+        rparams(ui, rp);
+        cur = rp_get(ui, &rp[k], &max);
+        if (g->kind == GESTURE_TAP && rp[k].kind == RK_LIST) {  /* a tap: the next one, around */
+            rp_put(ui, &rp[k], cur >= max ? 0 : cur + 1, 1);
+        } else if (g->kind == GESTURE_DRAG) {
+            if (g->first)
+                start = cur;
+            int dv = g->vertical ? -g->dy : g->dx;
+            rp_put(ui, &rp[k], start + (max >= 100 ? dv * 100 / PARAM_DRAG_PX : dv / LIST_DRAG_PX), 0);
+        }
+        return;
+    }
+    if (g->kind != GESTURE_DRAG)
         return;
     if (sel.kind == SEL_CELL) {
         ui_param_drag(ui, selected_slot(ui), k, g);
         return;
     }
-    if (sel.kind == SEL_TEMPO) {
-        if (i == 0)
-            ui_bpm_drag(ui, g);
-        else
-            ui_volume_drag(ui, g);
-        return;
-    }
-    int j = joint_param(i);
-    if (g->first)
-        start = route(ui)->joint[j];
-    int dv = g->vertical ? -g->dy : g->dx;
-    rig_joint(ui->rig, j, start + dv * 100 / PARAM_DRAG_PX);
-    ui_changed();
+    if (i == 0)
+        ui_bpm_drag(ui, g);
+    else
+        ui_volume_drag(ui, g);
 }
 
 static void on_page(struct ui_ctx *ui, const struct gesture *g)
@@ -623,9 +887,10 @@ static void dash_create(struct dash *d, lv_obj_t *parent)
 static void dash_show(struct dash *d, int cell, uint32_t color, uint32_t bg, const lv_image_dsc_t *icon,
                       const char *text)
 {
-    int w = BW, h = BW;
+    int w = BW, h = cell_h(), low = h < BW;
     lv_obj_clear_flag(d->box, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_pos(d->box, cell_x(cell), cell_y(cell));
+    lv_obj_set_height(d->box, h);
     theme_set_bg(d->box, bg);
     int n = 0;
     for (int edge = 0; edge < 4; edge++) {
@@ -650,8 +915,8 @@ static void dash_show(struct dash *d, int cell, uint32_t color, uint32_t bg, con
     theme_set_text(d->text, text);
     theme_set_color(d->text, color);
     if (text[0]) {
-        lv_obj_align(d->icon, LV_ALIGN_TOP_MID, 0, 6);
-        lv_obj_align(d->text, LV_ALIGN_BOTTOM_MID, 0, -3);
+        lv_obj_align(d->icon, LV_ALIGN_TOP_MID, 0, low ? 2 : 6);
+        lv_obj_align(d->text, LV_ALIGN_BOTTOM_MID, 0, low ? -1 : -3);
     } else {
         lv_obj_center(d->icon);
     }
@@ -666,9 +931,10 @@ static void node_set(struct node *n, const lv_image_dsc_t *icon, const char *tex
     theme_set_icon(n->icon, icon, fg);
     theme_set_text(n->text, text);
     theme_set_color(n->text, fg);
+    int low = cell_h() < BW;                /* three rows: the smaller icon right over the tag */
     if (text[0]) {
-        lv_obj_align(n->icon, LV_ALIGN_TOP_MID, 0, 6);
-        lv_obj_align(n->text, LV_ALIGN_BOTTOM_MID, 0, -3);
+        lv_obj_align(n->icon, LV_ALIGN_TOP_MID, 0, low ? 2 : 6);
+        lv_obj_align(n->text, LV_ALIGN_BOTTOM_MID, 0, low ? -1 : -3);
     } else {
         lv_obj_center(n->icon);
     }
@@ -725,16 +991,19 @@ static void wire_create(struct wire *w)
 static void create_graph(lv_obj_t *root)
 {
     s.graph = theme_box(root, 0, GRAPH_Y, UI_W, GRAPH_H, C_BG);
-    wire_create(&s.wb);
-    wire_create(&s.wa);
-    for (int i = 0; i < 3; i++) {
-        s.pills[i] = outlined(s.graph, 0, 0, 31, PILL_H, PILL_H / 2);
-        s.pill_text[i] = theme_label(s.pills[i], &font_label_12, C_LABEL, 0);
-        gesture_bind(s.pills[i], on_pill, i);
+    for (int i = ROUTE_ROWS - 1; i >= 0; i--)       /* row 1's wire over the others */
+        wire_create(&s.w[i]);
+    for (int i = 0; i < 2 * ROUTE_ROWS; i++) {
+        s.ends[i] = outlined(s.graph, 0, 0, PILL_W, PILL_H, PILL_H / 2);
+        lv_obj_set_ext_click_area(s.ends[i], 8);
+        s.end_text[i] = theme_label(s.ends[i], &font_label_12, C_LABEL, 0);
+        s.end_kind[i] = 1;
+        gesture_bind(s.ends[i], on_pill, i);
     }
+    s.laid = 0;
     for (int c = 0; c < ROUTE_CELLS; c++) {
         struct node *n = &s.cells[c];
-        n->box = outlined(s.graph, cell_x(c), cell_y(c), BW, BW, 4);
+        n->box = outlined(s.graph, cell_x(c), 0, BW, BW, 4);
         lv_obj_set_style_outline_pad(n->box, 2, 0);
         lv_obj_set_style_outline_color(n->box, rgb(C_TEXT), 0);
         n->icon = theme_icon(n->box, icons_20[ICON_PLUS], C_WIRE);
@@ -743,8 +1012,8 @@ static void create_graph(lv_obj_t *root)
     }
     dash_create(&s.source, s.graph);
     dash_create(&s.ghost, s.graph);
-    for (int i = 0; i < 2; i++) {
-        s.joint_hit[i] = theme_box(s.graph, 0, Y_A - JOINT_H / 2, JOINT_W, JOINT_H, C_BG);
+    for (int i = 0; i < JOINTS; i++) {
+        s.joint_hit[i] = theme_box(s.graph, 0, 0, JOINT_W, JOINT_H, C_BG);
         lv_obj_set_style_bg_opa(s.joint_hit[i], LV_OPA_TRANSP, 0);
         gesture_bind(s.joint_hit[i], on_joint, i);
         s.joints[i] = theme_box(s.joint_hit[i], (JOINT_W - DIAMOND) / 2, (JOINT_H - DIAMOND) / 2, DIAMOND, DIAMOND,
@@ -810,10 +1079,11 @@ static void create_bar(lv_obj_t *root)
     lv_obj_set_style_transform_rotation(dia, 450, 0);
     s.jt_name = theme_label(s.jt, &font_body_14, C_TEXT, 0);
     lv_obj_align(s.jt_name, LV_ALIGN_LEFT_MID, 30, 0);
-    static const uint16_t names[ROUTE_MODES] = { MSG_CHAIN_MODE_SERIAL, MSG_CHAIN_MODE_PARALLEL, MSG_CHAIN_MODE_DUAL };
-    static const int widths[ROUTE_MODES] = { 64, 84, 80 };
+    static const uint16_t names[ROUTE_MODES + 1] = { MSG_CHAIN_MODE_SERIAL, MSG_CHAIN_MODE_PARALLEL, MSG_CHAIN_MODE_DUAL,
+                                                     MSG_CHAIN_ROW3 };
+    static const int widths[ROUTE_MODES + 1] = { 64, 84, 80, 62 };
     int x = UI_W - UI_PAD + 4;
-    for (int m = ROUTE_MODES - 1; m >= 0; m--) {
+    for (int m = ROUTE_MODES; m >= 0; m--) {
         x -= widths[m] + 4;
         s.modes[m] = outlined(s.jt, x, (h - CHIP_H) / 2, widths[m], CHIP_H, 3);
         s.mode_text[m] = theme_label(s.modes[m], &font_tag_12, C_LABEL, 1);
@@ -821,6 +1091,8 @@ static void create_bar(lv_obj_t *root)
         lv_obj_center(s.mode_text[m]);
         gesture_bind(s.modes[m], on_mode, m);
     }
+    lv_obj_set_width(s.jt_name, x - 30 - 6);
+    lv_label_set_long_mode(s.jt_name, LV_LABEL_LONG_DOT);
 
     s.tempo = theme_box(root, 0, y, UI_W, h, C_BG);
     lv_obj_t *td = theme_box(s.tempo, 14, (h - 7) / 2, 7, 7, C_TEXT);
@@ -878,56 +1150,125 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
 /* ---------------------------------------------------------------- refreshing */
 
-static void pill(int i, int x, int y, int w, const char *text, int lit)
+/* the name on a row's own end */
+static const char *end_name(const struct ui_ctx *ui, int row, int out)
 {
-    show(s.pills[i], 1);
-    lv_obj_set_pos(s.pills[i], x, y - PILL_H / 2);
-    lv_obj_set_width(s.pills[i], w);
-    theme_set_border(s.pills[i], lit ? C_TEXT : C_WIRE);
-    theme_set_text(s.pill_text[i], text);
-    lv_obj_center(s.pill_text[i]);
+    const struct preset_route *r = route(ui);
+    const struct route_ends *e = &view.e[row];
+    if (!out)
+        return e->src == REND_RTN ? "RTN" : e->src == REND_AUX ? "AUX" : "IN";
+    if (e->dst == REND_SND)
+        return "SND";
+    if (!r->out[row].pan) {                         /* the mode's pan: dual, a side each */
+        int pan = route_out_pan(r, row);
+        if (pan == 0 || pan == 100)
+            return pan ? "OUT R" : "OUT L";
+    }
+    return "OUT";
 }
 
+/* a row's end: its pill or its ring; returns the x its wire runs to */
+static int end_place(const struct ui_ctx *ui, int row, int out)
+{
+    int i = row * 2 + out, kind = end_shown(row, out), y = wire_y(row);
+    int lit = !drag.active && sel.kind == SEL_END && sel.cell == i;
+    lv_obj_t *o = s.ends[i];
+    show(o, kind != 0);
+    if (!kind)
+        return out ? X_R : X_L;
+    if (s.end_kind[i] != kind) {
+        s.end_kind[i] = (uint8_t)kind;
+        lv_obj_set_style_radius(o, kind == 2 ? PORT / 2 : PILL_H / 2, 0);
+    }
+    theme_set_border(o, lit ? C_TEXT : C_WIRE);
+    if (kind == 2) {                                /* a link: a ring on the wire's corner */
+        int x = out ? X_R : X_L;
+        lv_obj_set_pos(o, x - PORT / 2, y - PORT / 2);
+        lv_obj_set_size(o, PORT, PORT);
+        theme_set_bg(o, lit ? C_ACCENT : C_BG);
+        theme_set_text(s.end_text[i], "");
+        return x;
+    }
+    const char *text = end_name(ui, row, out);
+    int wide = text[3] != 0, w = wide ? UI_W - 2 - X_OUT_LR : text[1] == 'N' && !out ? PILL_IN_W : PILL_W;
+    int x = out ? (wide ? X_OUT_LR : X_OUT) : X_PILL;
+    lv_obj_set_pos(o, x, y - PILL_H / 2);
+    lv_obj_set_size(o, w, PILL_H);
+    theme_set_bg(o, C_BG);
+    theme_set_text(s.end_text[i], text);
+    theme_set_color(s.end_text[i], lit ? C_TEXT : C_LABEL);
+    lv_obj_center(s.end_text[i]);
+    return out ? x : x + w;
+}
+
+/* One wire per strand: row 1 (and on into row 2 in series), and each other row from its own input, or from its
+   split's diamond down to the corridor above it and round the left, to its own output, or round the right and
+   along that corridor to its merge's diamond. */
 static void refresh_wires(struct ui_ctx *ui)
 {
-    const struct preset_route *rt = route(ui);
-    int route_lit = !drag.active && sel.kind == SEL_ROUTE;
-    int joint_lit = !drag.active && (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE || drag.joint >= 0);
-    for (int i = 0; i < 3; i++)
-        show(s.pills[i], 0);
-    pill(0, 3, Y_A, 28, "IN", route_lit);
-    if (rt->mode == ROUTE_SERIAL) {
-        static const int a[][2] = { { X_IN_END, Y_A }, { X_R, Y_A }, { X_R, Y_M }, { X_L, Y_M }, { X_L, Y_B },
-                                    { X_OUT, Y_B } };
-        wire_set(&s.wa, a, 6, C_WIRE);
-        show(s.wb.line, 0);
-        show(s.joint_hit[0], 0);
-        show(s.joint_hit[1], 0);
-        pill(1, X_OUT, Y_B, 31, "OUT", route_lit);
-        return;
-    }
-    int xs = gap_x(rt->split), xm = drag.joint == 1 && drag.out ? X_OUT + 16 : gap_x(rt->merge);
-    const int a[][2] = { { X_IN_END, Y_A }, { X_OUT, Y_A } };
-    wire_set(&s.wa, a, 2, C_WIRE);
-    if (rt->mode == ROUTE_DUAL) {
-        const int b[][2] = { { xs, Y_A }, { xs, Y_M }, { X_L, Y_M }, { X_L, Y_B }, { X_OUT_LR, Y_B } };
-        wire_set(&s.wb, b, 5, joint_lit ? C_LABEL : C_WIRE);
-        pill(1, X_OUT_LR, Y_A, UI_W - 2 - X_OUT_LR, "OUT L", route_lit);
-        pill(2, X_OUT_LR, Y_B, UI_W - 2 - X_OUT_LR, "OUT R", route_lit);
-    } else {
-        const int b[][2] = { { xs, Y_A }, { xs, Y_M }, { X_L, Y_M }, { X_L, Y_B }, { X_R, Y_B }, { X_R, Y_M },
-                             { xm, Y_M }, { xm, Y_A } };
-        wire_set(&s.wb, b, 8, joint_lit ? C_LABEL : C_WIRE);
-        pill(1, X_OUT, Y_A, 31, "OUT", route_lit);
+    const struct route_ends *e = view.e;
+    int rows = view.rows, series = e[1].src == REND_PREV, x_in[ROUTE_ROWS], x_out[ROUTE_ROWS];
+    int pts[10][2], n = 0;
+#define P(x, y) (pts[n][0] = (x), pts[n][1] = (y), n++)
+    if (drag.joint == 1 && drag.out)
+        view.jx[1] = X_OUT + 16;                    /* the merge carried past OUT */
+    for (int row = 0; row < ROUTE_ROWS; row++) {
+        x_in[row] = end_place(ui, row, 0);
+        x_out[row] = end_place(ui, row, 1);
     }
 
-    for (int j = 0; j < 2; j++) {
-        int shown = j == 0 || rt->mode == ROUTE_PARALLEL;
-        show(s.joint_hit[j], shown);
-        if (!shown)
+    P(x_in[0], wire_y(0));
+    if (series) {
+        P(X_R, wire_y(0));
+        P(X_R, mid_y(0));
+        P(X_L, mid_y(0));
+        P(X_L, wire_y(1));
+        P(x_out[1], wire_y(1));
+    } else {
+        P(x_out[0], wire_y(0));
+    }
+    wire_set(&s.w[0], (const int (*)[2])pts, n, C_WIRE);
+
+    for (int row = 1; row < ROUTE_ROWS; row++) {
+        if (row >= rows || (row == 1 && series)) {
+            show(s.w[row].line, 0);
             continue;
-        int lit = !drag.active && (sel.kind == (j ? SEL_MERGE : SEL_SPLIT) || drag.joint == j);
-        lv_obj_set_x(s.joint_hit[j], (j ? xm : xs) - JOINT_W / 2);
+        }
+        int js = row == 1 ? 0 : 2, jm = js + 1, y = wire_y(row), up = mid_y(row - 1), down = up;
+        if (e[row].src == REND_SPLIT && e[row].dst == REND_MERGE && view.jx[jm] < view.jx[js])
+            up -= 2, down += 2;                     /* the two would run over each other in the corridor */
+        n = 0;
+        if (e[row].src == REND_SPLIT) {
+            P(view.jx[js], wire_y(e[row].srow));
+            P(view.jx[js], up);
+            P(X_L, up);
+            P(X_L, y);
+        } else {
+            P(x_in[row], y);
+        }
+        if (e[row].dst == REND_MERGE) {
+            P(X_R, y);
+            P(X_R, down);
+            P(view.jx[jm], down);
+            P(view.jx[jm], wire_y(e[row].drow));
+        } else {
+            P(x_out[row], y);
+        }
+        int lit = !drag.active && (sel.kind == joint_sel[js] || sel.kind == joint_sel[jm] || drag.joint == js ||
+                                   drag.joint == jm || (row == 1 && drag.joint >= 0 && drag.joint < 2));
+        wire_set(&s.w[row], (const int (*)[2])pts, n, lit ? C_LABEL : C_WIRE);
+    }
+#undef P
+
+    int h = rows == 3 ? JOINT_H3 : JOINT_H;
+    for (int j = 0; j < JOINTS; j++) {
+        show(s.joint_hit[j], view.jshown[j]);
+        if (!view.jshown[j])
+            continue;
+        int lit = !drag.active && (sel.kind == joint_sel[j] || drag.joint == j);
+        lv_obj_set_pos(s.joint_hit[j], view.jx[j] - JOINT_W / 2, wire_y(view.jrow[j]) - h / 2);
+        lv_obj_set_height(s.joint_hit[j], h);
+        lv_obj_set_y(s.joints[j], (h - DIAMOND) / 2);
         theme_set_bg(s.joints[j], lit ? C_ACCENT : C_JOINT);
         lv_obj_set_style_outline_width(s.joints[j], lit ? 2 : 0, 0);
     }
@@ -941,9 +1282,20 @@ static void refresh_cells(struct ui_ctx *ui)
     show(s.ghost.box, 0);
     show(s.source.box, 0);
     show(s.gap_bar, o && o->kind == T_FULL);
-    if (o && o->kind == T_FULL)
+    if (o && o->kind == T_FULL) {
         lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * ROUTE_COLS));
-    for (int c = 0; c < ROUTE_CELLS; c++) {
+        lv_obj_set_height(s.gap_bar, cell_h());
+    }
+    int isz = cell_h() < BW ? 15 : 20;              /* three rows: the smaller icons */
+    if (s.laid != view.rows) {                      /* the rows changed: the cells' places and height */
+        s.laid = (uint8_t)view.rows;
+        for (int c = 0; c < ROUTE_CELLS; c++) {
+            lv_obj_set_pos(s.cells[c].box, cell_x(c), cell_y(c));
+            lv_obj_set_height(s.cells[c].box, cell_h());
+            show(s.cells[c].box, c < view.rows * ROUTE_COLS);
+        }
+    }
+    for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
         struct node *n = &s.cells[c];
         int slot = slot_at(ui, c), ring = !drag.active && sel.kind == SEL_CELL && sel.cell == c;
         if (insert) {                       /* the grid as the drop would leave it */
@@ -954,7 +1306,7 @@ static void refresh_cells(struct ui_ctx *ui)
             if (slot == moved) {
                 node_set(n, 0, "", C_BG, C_BG, C_BG, 0);
                 uint32_t col = theme_menu_color(drag.menu);
-                dash_show(&s.ghost, c, col, theme_menu_dim(drag.menu), ui_menu_icon(drag.menu, 20),
+                dash_show(&s.ghost, c, col, theme_menu_dim(drag.menu), ui_menu_icon(drag.menu, isz),
                           lib_menu_tag(drag.menu));
                 continue;
             }
@@ -962,7 +1314,7 @@ static void refresh_cells(struct ui_ctx *ui)
             node_set(n, 0, "", C_BG, C_BG, C_BG, 0);
             uint32_t col = theme_menu_color(drag.menu);
             dash_show(&s.ghost, c, o->kind == T_SWAP ? C_TEXT : col, theme_menu_dim(drag.menu),
-                      ui_menu_icon(drag.menu, 20), lib_menu_tag(drag.menu));
+                      ui_menu_icon(drag.menu, isz), lib_menu_tag(drag.menu));
             continue;
         }
         if (drag.active && drag.from == c && !insert) {
@@ -976,19 +1328,12 @@ static void refresh_cells(struct ui_ctx *ui)
         }
         int on = p->slot[slot].on, menu = rig_is_routing(ui->rig, slot) ? -1 : p->slot[slot].menu;
         uint32_t col = slot_color(ui, slot);
-        const lv_image_dsc_t *icon = ui_menu_icon(menu, 20);
+        const lv_image_dsc_t *icon = ui_menu_icon(menu, isz);
         if (ring)
             node_set(n, icon, ui_slot_tag(ui, slot), C_BG, on ? col : C_OFF, on ? col : C_OFF, 0);
         else
             node_set(n, icon, ui_slot_tag(ui, slot), on ? col : C_OFF, C_BG, on ? col : C_WIRE, 0);
     }
-}
-
-static void upper(char *t)
-{
-    for (; *t; t++)
-        if (*t >= 'a' && *t <= 'z')
-            *t = (char)(*t - 32);
 }
 
 /* the bar while something is dragged; 0 = nothing is */
@@ -1000,7 +1345,11 @@ static int drag_message(struct ui_ctx *ui, char *out, unsigned size, uint32_t *c
     *icon = 0;
     if (drag.joint >= 0) {
         *color = C_ACCENT;
-        if (drag.joint == 1 && drag.out)
+        if (drag.joint == 2)
+            lv_snprintf(out, size, T(MSG_CHAIN_SPLIT3_AT), rt->in[2].row + 1, rt->in[2].col + 1);
+        else if (drag.joint == 3)
+            lv_snprintf(out, size, T(MSG_CHAIN_MERGE3_AT), rt->out[2].row + 1, rt->out[2].col);
+        else if (drag.joint == 1 && drag.out)
             lv_snprintf(out, size, "%s", T(MSG_CHAIN_DROP_SPLIT_LR));
         else if (drag.joint == 0)
             lv_snprintf(out, size, T(MSG_CHAIN_SPLIT_BEFORE), rt->split + 1);
@@ -1150,10 +1499,16 @@ static void refresh_bar(struct ui_ctx *ui)
         lv_obj_align_to(s.model_caret, s.model_name, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
     } else {
         edge = C_LABEL;
-        static const uint16_t names[] = { MSG_CHAIN_ROUTING, MSG_CHAIN_SPLIT, MSG_CHAIN_MERGE, MSG_CHAIN_ROUTING };
-        theme_set_text(s.jt_name, T(names[sel.kind]));      /* [SEL_CELL] is never shown */
-        for (int m = 0; m < ROUTE_MODES; m++) {
-            int act = rt->mode == m;
+        if (sel.kind == SEL_END)
+            lv_snprintf(msg, sizeof msg, T(sel.cell & 1 ? MSG_CHAIN_ROW_OUT : MSG_CHAIN_ROW_IN), (sel.cell >> 1) + 1);
+        else
+            lv_snprintf(msg, sizeof msg, "%s", T(sel.kind == SEL_SPLIT ? MSG_CHAIN_SPLIT : sel.kind == SEL_MERGE ?
+                                                 MSG_CHAIN_MERGE : sel.kind == SEL_SPLIT3 ? MSG_CHAIN_SPLIT3 :
+                                                 MSG_CHAIN_MERGE3));
+        theme_set_text(s.jt_name, msg);
+        int holds = route_mode_holds(rt);           /* rows 1 and 2 as a mode says: that mode's chip is lit */
+        for (int m = 0; m <= ROUTE_MODES; m++) {
+            int act = m == ROUTE_MODES ? view.rows == 3 : holds && rt->mode == m;
             theme_set_bg(s.modes[m], act ? C_ACCENT : C_BG);
             theme_set_border(s.modes[m], act ? C_ACCENT : C_WIRE);
             theme_set_color(s.mode_text[m], act ? C_BG : C_LABEL);
@@ -1171,7 +1526,7 @@ static void refresh_params(struct ui_ctx *ui)
     for (int i = 0; i < 3; i++) {
         int k = sel.page * 3 + i;
         struct param_cell *c = &s.params[i];
-        if (k >= total || sel.kind == SEL_ROUTE) {
+        if (k >= total) {
             param_cell_set(c, "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
             continue;
         }
@@ -1184,12 +1539,26 @@ static void refresh_params(struct ui_ctx *ui)
                            C_LABEL, C_TEXT, C_ACCENT);
             continue;
         }
-        if (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE) {
-            int j = joint_param(i);
-            char v[8];
-            lv_snprintf(v, sizeof v, "%d", route(ui)->joint[j]);
-            param_cell_set(c, T(joint_labels[sel.kind == SEL_MERGE][i]), "", v, route(ui)->joint[j] / 100.0f, C_LABEL,
-                           C_TEXT, C_ACCENT);
+        if (sel.kind != SEL_CELL) {                 /* a diamond or a row's end */
+            struct rparam rp[6];
+            char v[24] = "";
+            int max, cur;
+            rparams(ui, rp);
+            cur = rp_get(ui, &rp[k], &max);
+            if (rp[k].kind == RK_NONE) {
+                param_cell_set(c, "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
+                continue;
+            }
+            if (rp[k].kind == RK_LIST) {
+                uint8_t kinds[4];
+                end_options(ui, sel.cell >> 1, sel.cell & 1, kinds, &cur);
+                end_text(ui, sel.cell >> 1, sel.cell & 1, kinds[cur], v, sizeof v);
+            } else {                                /* a split is before slot n, a merge after it; the row from 1 */
+                int shown = rp[k].kind == RK_ROW || (rp[k].kind == RK_POS && sel.kind == SEL_SPLIT3) ? cur + 1 : cur;
+                lv_snprintf(v, sizeof v, "%d", shown);
+            }
+            param_cell_set(c, T(rp[k].label), "", v, rp[k].kind == RK_PARAM ? cur / 100.0f : -1, C_LABEL, C_TEXT,
+                           C_ACCENT);
             continue;
         }
         struct rig_param p;
@@ -1214,7 +1583,7 @@ static void refresh_params(struct ui_ctx *ui)
     lv_obj_align(s.page_text, LV_ALIGN_CENTER, 0, 10);
 }
 
-/* the selection starts over on another preset, and leaves joints the mode does not have */
+/* the selection starts over on another preset, and leaves what the routing does not have (any more) */
 static void sync_selection(struct ui_ctx *ui)
 {
     const struct preset *p = &ui->rig->preset;
@@ -1223,15 +1592,25 @@ static void sync_selection(struct ui_ctx *ui)
         if (sel.kind == SEL_TEMPO)                  /* swiping presets with tempo and volume open keeps them */
             return;
         sel.page = 0;
-        sel.kind = SEL_ROUTE;
+        sel.kind = SEL_END;
+        sel.cell = 0;
         if (p->count) {
             sel.kind = SEL_CELL;
             sel.cell = p->route.cell[p->order[0]];
         }
     }
-    if ((sel.kind == SEL_SPLIT && p->route.mode == ROUTE_SERIAL) ||
-        (sel.kind == SEL_MERGE && p->route.mode != ROUTE_PARALLEL))
-        sel.kind = SEL_ROUTE;
+    int gone = 0;
+    if (sel.kind == SEL_MERGE && !view.jshown[1] && view.jshown[0])
+        sel.kind = SEL_SPLIT;                       /* dual: the merge went, the split is there */
+    for (int j = 0; j < JOINTS; j++)
+        gone |= sel.kind == joint_sel[j] && !view.jshown[j];
+    gone |= sel.kind == SEL_END && !end_shown(sel.cell >> 1, sel.cell & 1);
+    gone |= sel.kind == SEL_CELL && route_lane(&p->route, sel.cell) == ROUTE_HIDDEN;
+    if (gone) {
+        sel.kind = SEL_END;
+        sel.cell = 0;
+        sel.page = 0;
+    }
     if (sel.kind == SEL_CELL && slot_at(ui, sel.cell) >= 0)
         ui->sel = pos_of(ui, slot_at(ui, sel.cell));
 }
@@ -1262,6 +1641,7 @@ static void refresh(struct ui_ctx *ui)
         }
     }
     top_bar_tabs(SCR_CHAIN);
+    look(ui);
     sync_selection(ui);
     top_bar_tempo(sel.kind == SEL_TEMPO);
     refresh_wires(ui);
@@ -1311,9 +1691,14 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             ui_menu_down();
         } else if (sel.kind == SEL_CELL) {
             browse(ui);
-        } else {
-            const struct preset_route *r = route(ui);
-            rig_route(ui->rig, (r->mode + 1) % ROUTE_MODES, r->split, r->merge);
+        } else if (sel.kind == SEL_END && (sel.cell || !route_mode_holds(route(ui)))) {
+            struct rparam rp[6];                    /* an end's next source or destination, around */
+            int max, cur;
+            rparams(ui, rp);
+            cur = rp_get(ui, &rp[0], &max);
+            rp_put(ui, &rp[0], cur >= max ? 0 : cur + 1, 1);
+        } else if (route_mode_holds(route(ui)) && sel.kind < SEL_SPLIT3) {
+            rig_route_mode(ui->rig, (route(ui)->mode + 1) % ROUTE_MODES);
             ui_changed();
         }
         return 1;

@@ -89,6 +89,7 @@
   "fw.ui.menu_vol": "Lautstärke",
   "fw.ui.new_block": "NEUER BLOCK",
   "fw.ui.series": "SERIELL · %d",
+  "fw.ui.row": "REIHE %d · %d",
   "fw.ui.lane_pre": "PRE",
   "fw.ui.lane_path_a": "PFAD A",
   "fw.ui.lane_path_b": "PFAD B",

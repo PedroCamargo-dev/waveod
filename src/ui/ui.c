@@ -160,6 +160,10 @@ void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size)
         out[0] = 0;
         return;
     }
+    if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
+        lv_snprintf(out, size, T(MSG_UI_ROW), cell / ROUTE_COLS + 1, col + 1);
+        return;
+    }
     if (r->mode == ROUTE_SERIAL) {
         lv_snprintf(out, size, T(MSG_UI_SERIES), cell + 1);
         return;

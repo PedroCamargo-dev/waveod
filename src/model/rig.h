@@ -203,6 +203,9 @@ void rig_joint(struct rig *r, int k, int value);
 /* Lanes: a row's source / destination (route_set_in / route_set_out). 1 = changed. */
 int rig_route_in(struct rig *r, int row, int kind, int from, int col);
 int rig_route_out(struct rig *r, int row, int kind, int to, int col);
+/* The mode with rows 1 and 2 linked as it says (route_set_mode); the third row on / off (route_third). 1 = changed. */
+int rig_route_mode(struct rig *r, int mode);
+int rig_route_third(struct rig *r, int on);
 
 /* Load the chain's modules again (an IR or capture they read was rewritten: FUN_00020424(2)). */
 void rig_rebuild(struct rig *r);

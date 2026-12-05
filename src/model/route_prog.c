@@ -3,6 +3,7 @@
 #include "model/route.h"
 #include "engine/chain.h"
 #include <string.h>
+#include "ui/sdram_code.h"           /* last: the main loop's, runs from SDRAM */
 
 static float clamp1(float v)
 {
