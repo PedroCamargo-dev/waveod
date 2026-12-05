@@ -16,7 +16,7 @@ export interface CtlOpen {
 }
 
 const snapshot = (t: CtlTable, mods: ModSettings[] | null) => JSON.stringify([
-  t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), mods,
+  t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), C.sceneColours(t), mods,
 ]);
 
 class Ctl {
@@ -95,7 +95,8 @@ class Ctl {
 
   private reset(o: CtlOpen) {
     this.open = o;
-    this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0] };
+    this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0],
+                   sceneColour: [0, 0, 0, 0, 0, 0] };
     this.mods = null;
     this.glob = null;
     this.blocks = [];
@@ -140,6 +141,7 @@ class Ctl {
       colour: [...this.table.colour],
       label: this.table.label.map((s) => s.toUpperCase().slice(0, C.LABEL_LEN)),
       keymode: C.keymodes(this.table),
+      sceneColour: C.sceneColours(this.table),
     };
     this.busy = true;
     try {
@@ -339,7 +341,14 @@ class Ctl {
   }
 
   // ---------------------------------------------------------------- the footswitch cards
-  setColour(c: number) { this.table.colour[this.key] = c; }
+  /** the key's own colour in the mode shown (scene mode has its own) */
+  colourOf(key: number) { return C.colourOf(this.table, key, this.mode); }
+  setColour(c: number) {
+    if (this.mode !== C.SCENE) { this.table.colour[this.key] = c; return; }
+    const sc = C.sceneColours(this.table);
+    sc[this.key] = c;
+    this.table.sceneColour = sc;
+  }
   setLabel(text: string) { this.table.label[this.key] = text.toUpperCase().slice(0, C.LABEL_LEN); }
 
   // ---------------------------------------------------------------- modulators

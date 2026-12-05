@@ -75,7 +75,10 @@ As linhas:
 - `KEY`: o controle e quantos links ele tem (`A · 1`).
 - `CARD NAME`: o nome no cartão do footswitch na tela `STOMP`, com até 8 caracteres. `(AUTOMATIC)` usa o nome do
   primeiro link.
-- `COLOR`: a cor do cartão e da luz do footswitch. `AUTOMATIC` usa a cor da categoria do primeiro bloco.
+- `COLOR`: a cor do cartão e da luz do footswitch. `AUTOMATIC` usa a cor da categoria do primeiro bloco. O modo
+  `SCENES` tem uma cor própria para cada footswitch (escolha com o modo `SCENES` na tela): a luz da cena e o cartão
+  dela na aba `SCENES` usam essa cor enquanto a cena toca; lá, `AUTOMATIC` é ciano. Os modos `PRESET` e `STOMP`
+  dividem a outra.
 - `MODE`: `FREE` ou `ALTERNATE` (veja [Modos dos footswitches](#modos-dos-footswitches-free-e-alternate)).
   `GLOBAL · FREE` quer dizer que o preset segue a configuração global.
 - Uma linha por link. O título dela diz quando ela age: `PRESS`, `HOLD` (uma pisada longa) ou `WHILE HELD` para um

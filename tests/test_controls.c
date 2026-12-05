@@ -671,21 +671,32 @@ static void test_alt(void)
     control_moment(&r, CK_D, CM_STOMP, 0, run, 0);
     control_set_keymode(c, CK_D, CM_STOMP, 1);
 
-    /* stored and read back: when + 0x80, the modes after the labels */
+    /* stored and read back: when + 0x80, the modes after the labels, the scene mode colours after them */
     static uint8_t buf[WVP_MAX];
     static struct preset_controls back;
     c->keymode[CK_A] = (uint8_t)(KM_SET(CM_PRESET));
+    c->scene_colour[CK_B] = 3;
+    c->colour[CK_B] = 5;
     int n = wvp_encode_controls(c, buf, sizeof buf);
     CHECK(n > 0 && wvp_decode_controls(buf, (unsigned)n, &back) == 0 && back.count == c->count &&
           back.c[1].flags == CF_ALT && back.c[1].when == CW_PRESS && back.c[0].flags == 0 &&
-          back.c[2].when == CW_HOLD && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0,
-          "encoded and decoded: the second function's links and the keys' modes kept");
-    unsigned len = (unsigned)(buf[1] | buf[2] << 8) - CK_KEYS;   /* as firmware from before the modes wrote it */
+          back.c[2].when == CW_HOLD && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0 &&
+          back.scene_colour[CK_B] == 3 && back.colour[CK_B] == 5,
+          "encoded and decoded: the second function's links, the keys' modes and both colours kept");
+    unsigned full = (unsigned)(buf[1] | buf[2] << 8), len = full - CK_KEYS;  /* firmware from before scene colours */
     buf[1] = (uint8_t)len;
     buf[2] = (uint8_t)(len >> 8);
-    CHECK(wvp_decode_controls(buf, (unsigned)n - CK_KEYS, &back) == 0 && back.keymode[CK_D] == 0 &&
+    CHECK(wvp_decode_controls(buf, (unsigned)n - CK_KEYS, &back) == 0 && back.scene_colour[CK_B] == 0 &&
+          back.colour[CK_B] == 5 && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0,
+          "a table without the scene mode colours: automatic, the rest kept");
+    len = full - 2 * CK_KEYS;                                   /* as firmware from before the modes wrote it */
+    buf[1] = (uint8_t)len;
+    buf[2] = (uint8_t)(len >> 8);
+    CHECK(wvp_decode_controls(buf, (unsigned)n - 2 * CK_KEYS, &back) == 0 && back.keymode[CK_D] == 0 &&
           back.count == c->count, "a table without the modes: every key FREE");
     c->keymode[CK_A] = 0;
+    c->scene_colour[CK_B] = 0;
+    c->colour[CK_B] = 0;
 
     /* ALTERNATE with an empty second function: switched, the key does nothing */
     preset_control_remove(c, 1);

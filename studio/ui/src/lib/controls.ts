@@ -88,7 +88,13 @@ export function link(key: number, modes: number, when: number, action: number, s
 }
 export const copyLink = (l: CtlLink): CtlLink => ({ ...l });
 export const copyTable = (t: CtlTable): CtlTable =>
-  ({ links: t.links.map(copyLink), colour: [...t.colour], label: [...t.label], keymode: keymodes(t) });
+  ({ links: t.links.map(copyLink), colour: [...t.colour], label: [...t.label], keymode: keymodes(t),
+     sceneColour: sceneColours(t) });
+/** the table's scene mode colours, six of them (a table from before them: automatic) */
+export const sceneColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.sceneColour?.[k] ?? 0) & 7);
+/** the colour array a table keeps for a footswitch mode (scene mode its own, preset and stomp mode share one) */
+export const colourOf = (t: CtlTable, key: number, mode: number) =>
+  ((mode === SCENE ? t.sceneColour?.[key] : t.colour[key]) ?? 0) & 7;
 /** the table's keys' modes, six of them (a table from before them: every key FREE) */
 export const keymodes = (t: CtlTable) => Array.from({ length: FOOTSWITCH_KEYS }, (_, k) => (t.keymode?.[k] ?? 0) & 0x77);
 

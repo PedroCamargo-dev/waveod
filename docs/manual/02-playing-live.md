@@ -169,7 +169,7 @@ Each footswitch has a light that shows what it does in the mode you are in.
 |---|---|
 | `PRESET` mode | The footswitch of the preset that is playing is white; the others are off. **BANK −** and **BANK +** are white. |
 | `STOMP` mode | A footswitch that switches blocks is lit while they are on, and off while they are off. A footswitch with a job shows it: `TAP` blinks yellow in time with the tempo, tuner and looper green, drums red, mode blue. **BANK −** and **BANK +** are white. |
-| `SCENES` mode | The footswitch of the scene that is playing is cyan; the others are off. **BANK −** and **BANK +** are yellow. |
+| `SCENES` mode | The footswitch of the scene that is playing is cyan, or the colour you gave it ([Controls](07-controls.md)); the others are off. **BANK −** and **BANK +** are yellow. |
 | The BANK screen | All six blink cyan together; the footswitch of the preset that is playing blinks white when its bank is shown. |
 | The PRESETS list | **A** to **D** are cyan, and the one of the preset that is playing is white. **BANK −** and **BANK +** blink cyan. |
 | The tuner, or a message in a box | All off. |
