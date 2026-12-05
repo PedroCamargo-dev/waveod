@@ -2,6 +2,14 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.4.1
+
+Os controles de IN/OUT do Dual L/R do MOD na pedaleira e no Studio.
+
+- **Roteamento Dual L/R**: os controles IN A / IN B (IN, FX Return, AUX IN) e OUT A / OUT B (volume, pan,
+  inversão L/R) estão ativos na cadeia da pedaleira e no Studio, como no MOD.
+- A cadeia continua abrindo em view only; EDIT / EFX destravam os controles de rota.
+
 ## v0.4.0
 
 A UI e o boot do fork, a fonte dos efeitos e o Android Mirror do MOD, e o espelho rápido de tela.

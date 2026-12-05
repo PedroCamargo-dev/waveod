@@ -2,6 +2,14 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.4.1
+
+The MOD's Dual L/R IN/OUT controls in the pedal and in waveod Studio.
+
+- **Dual L/R routing**: the IN A / IN B (IN, FX Return, AUX IN) and OUT A / OUT B (volume, pan, L/R invert)
+  controls are active in the pedal's chain screen and in waveod Studio's chain, as in the MOD.
+- The chain still boots in view only; EDIT / EFX unlock the routing controls.
+
 ## v0.4.0
 
 The fork's UI and boot, the MOD's effect source and Android Mirror, and the fast screen mirror.

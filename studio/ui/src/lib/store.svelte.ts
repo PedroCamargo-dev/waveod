@@ -17,8 +17,30 @@ import { movesTo, routeInsert } from './route';
 export type Selection =
   | { kind: 'block'; slot: number }
   | { kind: 'cell'; cell: number }
-  | { kind: 'joint'; which: 'split' | 'merge' }
+  | { kind: 'joint'; which: 'split' | 'merge' | 'out_a' | 'out_b' | 'in_a' | 'in_b' }
   | null;
+
+export type DualInput = 0 | 1 | 2; // 0 = IN (guitar/mic), 1 = FX Return, 2 = AUX IN
+
+/** Decode Dual L/R per-lane inputs + L/R output swap packed in route.joints[3] (mirrors src/model/route.h) */
+export function decodeDualMix(mix: number): { inA: DualInput; inB: DualInput; swapped: boolean } {
+  const swapped = mix >= 75;
+  let code = 0;
+  if (mix >= 1 && mix <= 8) code = mix;
+  else if (mix >= 91 && mix <= 98) code = mix - 90;
+  return {
+    inA: Math.min(2, Math.floor(code / 3)) as DualInput,
+    inB: (code % 3) as DualInput,
+    swapped,
+  };
+}
+
+/** Encode Dual L/R per-lane inputs + L/R output swap into route.joints[3] (mirrors src/model/route.h) */
+export function encodeDualMix(inA: DualInput, inB: DualInput, swapped: boolean): number {
+  const code = inA * 3 + inB;
+  if (code === 0) return swapped ? 100 : 0;
+  return swapped ? 90 + code : code;
+}
 
 export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
 
@@ -653,8 +675,54 @@ class Studio {
 
   async joint(k: number, value: number) {
     if (!this.rig) return;
-    this.rig.route.joints[k] = Math.round(value);
-    await this.edit(EDIT.JOINT, k, Math.round(value));
+    const v = Math.max(0, Math.min(100, Math.round(value)));
+    this.rig.route.joints[k] = v;
+    await this.edit(EDIT.JOINT, k, v);
+  }
+
+  /** Dual L/R helper: normalize legacy [mix=50, panA=50, panB=50] defaults before updating pan or L/R invert */
+  private async ensureDualJointsInit() {
+    const j = this.rig?.route.joints;
+    if (!j || this.rig?.route.mode !== 2) return;
+    if (j[3] === 50 && j[4] === 50 && j[5] === 50) {
+      await this.joint(3, 0);
+      await this.joint(4, 0);
+      await this.joint(5, 100);
+    }
+  }
+
+  async setDualPan(which: 'a' | 'b', value: number) {
+    await this.ensureDualJointsInit();
+    await this.joint(which === 'a' ? 4 : 5, value);
+  }
+
+  async toggleDualInvert() {
+    await this.ensureDualJointsInit();
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    await this.joint(3, encodeDualMix(cur.inA, cur.inB, !cur.swapped));
+  }
+
+  async setDualInput(which: 'a' | 'b', src: DualInput) {
+    await this.ensureDualJointsInit();
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    const nextA = which === 'a' ? src : cur.inA;
+    const nextB = which === 'b' ? src : cur.inB;
+    await this.joint(3, encodeDualMix(nextA, nextB, cur.swapped));
+  }
+
+  async resetDualInputs() {
+    await this.ensureDualJointsInit();
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    await this.joint(3, encodeDualMix(0, 0, cur.swapped));
+  }
+
+  async resetDualOutputs() {
+    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
+    await this.joint(1, 100);
+    await this.joint(2, 100);
+    await this.joint(3, encodeDualMix(cur.inA, cur.inB, false));
+    await this.joint(4, 0);
+    await this.joint(5, 100);
   }
 
   /** the scene menu's edits (protocol 10; the demonstration has them too) */
