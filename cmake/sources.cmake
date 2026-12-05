@@ -97,6 +97,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_latency.c
     ui/screens/scr_exp_cal.c
     ui/screens/scr_presets.c
+    ui/screens/scr_bank.c
     ui/screens/scr_menu.c
     ui/screens/scr_mods.c
     ui/screens/scr_mic.c

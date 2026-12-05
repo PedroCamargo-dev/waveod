@@ -4,6 +4,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- BANK screen (bank select WAIT, like the original firmware's): BANK - / + no longer load a preset at once; they
+  open a screen with the next (or previous) bank, laid out like the footswitches, while the preset playing goes on.
+  BANK - / + step through the banks (held: they keep stepping), A-D load that preset and close it, EXIT leaves
+  everything as it was. All six footswitch lights blink cyan while it is open. GLOBAL › PRESETS › BANK SELECT
+  chooses WAIT (the factory setting) or INSTANT (the old behaviour); the setting is the original firmware's own
+  (Bank Sel Mode), so pedals that never changed it start on WAIT. The BANKS footswitch function and MIDI CC 26-28
+  open the same screen; CC 22 / 23 still change bank at once. Also in waveod Studio's Global tab. See
+  docs/manual/02-playing-live.md.
 - Lanes (experimental): each row of the chain can have a source and a destination of its own, and there is a
   third row. A row starts at the guitar input, the FX return or the AUX IN and ends in the L / R outputs
   (level, pan) or the FX send (level); the third row is taken from row 1 or 2 at a split and mixed back in at a

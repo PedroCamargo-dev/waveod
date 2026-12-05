@@ -452,8 +452,9 @@ Implemented after the original as described below (`board/qme200/leds.c` = led_s
 led_tick and the status task); checked in the simulator and the emulator (`leds` command), not on the pedal yet.
 Approximations: the preset CTRL blink is 18 toggles at 150 ms (the original counts 18 status-task runs, whose
 period is not known), and any warning on screen (`ui/alert.c`) switches the six key LEDs off like the overload
-screen does. The bank screen is waveod's PRESETS list: BANK -/+ blink cyan (500 ms), A-D cyan, the active preset's
-key white.
+screen does. The bank screen (0xE) is waveod's BANK screen (`ui/screens/scr_bank.c`): all six blink cyan together at
+500 ms like the original's, the playing preset's key white while its bank is shown (a colour change keeps the
+phase). The PRESETS list keeps its own: BANK -/+ blinking cyan, A-D cyan, the active preset's key white.
 
 **Hardware.** Every LED is an output of the button / LED shift register chain (`board/qme200/shift_reg.c`).
 Virtual pin n is bit (n & 7) of `shift_reg_out[n >> 3]` (`FUN_0001E38C`, buffer 0x20236538), the layout
@@ -535,7 +536,7 @@ sets the LED (`FUN_0003C484`, colours at 0x2023445E):
 |---|---|
 | tuner (9) | all off (`FUN_8000E8E8`) |
 | looper (0xA) | all off when the screen opens. Then A and B show the looper: empty = off, or red blinking at the BPM when armed (auto record); stopped = green blinking at 500 ms; play = green; record = red; overdub = blue. At each loop wrap (play / overdub restart the loop and set the looper's byte +2) they go off for 250 ms. Erasing makes A and B blink red at 125 ms (9 toggles, ending off). D = cyan while AUTO REC is on (`FUN_80011520`, `FUN_80008D28`, `FUN_80008DD8`). waveod's: A / B blink red at the BPM also while a start waits for the drums' beat; BANK - magenta = reverse, BANK + yellow = half speed; the wrap is the looper's pass counter |
-| banks (0xE) | all six blink cyan at 500 ms (`FUN_80002694`) |
+| banks (0xE) | all six blink cyan at 500 ms (`FUN_80002694`). Opened by BANK - / + while record 0 +0x2D (Bank Sel Mode) is 0 = "Wait", the factory value (`FUN_0001BBD0`, `FUN_0002038C`; any other value loads the same letter of the next bank at once), by the bank menu function (0x11) on the bank playing, and by CC 26-28. Its event table (0x800C1E4C): BANK - / + press and repeat = the bank before / after, A-D press = load that preset of the bank shown, their release = back, EXIT = back, the MENU encoder = the bank, CC 22 / 26 and 23 / 27 = the bank after / before. It shows the playing preset, BANK - / BANK + touch buttons, the bank number and the bank's four presets as rows of a 240-row list. waveod: `ui/screens/scr_bank.c` |
 | overload (0xF) | all off (`FUN_8000B8B8`) |
 | 0x10 | the table is skipped here too, but `FUN_0002C76C` does not register this screen, so its LED code was not found |
 | test mode (0x12) | all off when the screen opens; each press of a key steps its LED off -> blue -> red -> green; releasing A+B lights the six LEDs white |
@@ -667,7 +668,7 @@ anywhere):
 Differences: after a pause in the incoming clock the original measures from its last measurement and runs at 40
 BPM for a moment; waveod starts measuring again. A program change with bank select 2 or more is ignored (the
 original loads the preset numbered like the input channel setting, from a stale register). The bank screen CCs
-26-28 open the PRESETS list from 64 and go back to the main screen below it, like the tuner / looper / drum CCs. CC 31 is waveod's: the footswitch mode (0
+26-28 open the BANK screen (on the bank playing) from 64 and go back to the main screen below it, like the tuner / looper / drum CCs. CC 31 is waveod's: the footswitch mode (0
 preset, 1 stomp, 2 scenes, 3-127 the next one); CC 29 keeps the original's preset / stomp.
 
 ## The PC editor's protocol

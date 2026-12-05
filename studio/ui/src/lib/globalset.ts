@@ -41,6 +41,11 @@ const signedDb = (v: number) => `${v > 0 ? '+' : ''}${v} dB`;
 const language: Row = { name: 'language', get title() { return t('global.pedal_language'); }, optional: true,
                         control: { kind: 'choice', options: LANGUAGES.map((l) => l.name) } };
 
+/** BANK - / + (record 0 +0x2D): WAIT opens the bank screen, INSTANT loads the next bank's preset at once */
+const bankSelect: Row = { name: 'bank_select', get title() { return t('global.bank_select'); },
+                          get hint() { return t('global.bank_select_hint'); }, optional: true,
+                          control: choice('global.bank_wait', 'global.bank_instant') };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -80,6 +85,7 @@ export const CARDS: Card[] = [
     }, 'global.spill_hint'),
     row('scene_manual', 'global.scene_knobs', toggle('global.manual', 'global.auto'), 'global.scene_knobs_hint'),
     row('cab_original', 'global.cab_engine', toggle('global.original', '=waveod'), 'global.cab_engine_hint'),
+    bankSelect,
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),

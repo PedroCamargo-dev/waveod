@@ -10,6 +10,7 @@
 #define OFF_USB_REC     0x01E           /* record level, monitor level, AUX IN, processed L / R */
 #define OFF_EXP2_JACK   0x024
 #define OFF_EXT_FN      0x025           /* +2 per switch */
+#define OFF_BANK_SELECT 0x02D
 #define OFF_FS_GROUP    0x02F
 #define OFF_EXP_MAX     0x064
 #define OFF_EXP_MIN     0x068
@@ -67,6 +68,7 @@ int globals_decode(const uint8_t *rec, struct globals *out)
     out->aux_level = rec[OFF_AUX_LEVEL] > 100 ? 50 : rec[OFF_AUX_LEVEL];      /* FUN_0001EC9C */
     out->fs_group = rec[OFF_FS_GROUP] != 0;
     out->exp2_jack = rec[OFF_EXP2_JACK] > 2 ? 0 : rec[OFF_EXP2_JACK];
+    out->bank_select = rec[OFF_BANK_SELECT] ? BANK_INSTANT : BANK_WAIT;        /* FUN_0002038C: != 0 */
     out->loop_rec = rec[OFF_LOOP] > 100 ? 100 : rec[OFF_LOOP];
     out->loop_play = rec[OFF_LOOP + 1] > 100 ? 100 : rec[OFF_LOOP + 1];
     out->loop_post = rec[OFF_LOOP + 2] != 0;
@@ -133,6 +135,8 @@ void globals_encode(const struct globals *g, const uint8_t *base, uint8_t out[GL
         out[OFF_FS_GROUP] = g->fs_group;
     if (g->exp2_jack != b.exp2_jack)
         out[OFF_EXP2_JACK] = g->exp2_jack;
+    if (g->bank_select != b.bank_select)
+        out[OFF_BANK_SELECT] = g->bank_select == BANK_INSTANT;
     const uint8_t loop[5] = { g->loop_rec, g->loop_play, g->loop_post, g->loop_undo, g->loop_sync };
     const uint8_t was[5] = { b.loop_rec, b.loop_play, b.loop_post, b.loop_undo, b.loop_sync };
     for (int i = 0; i < 5; i++)

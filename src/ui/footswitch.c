@@ -126,11 +126,15 @@ static void run(struct ui_ctx *ui, int fn)
         footswitch_tap(ui);
         return;
     case FSF_BANK_UP:
-        load(ui, index + 4);
+    case FSF_BANK_DOWN: {
+        int d = fn == FSF_BANK_UP ? 1 : -1;
+        /* WAIT (FUN_0001BBD0): the bank screen; while it is shown (also the repeats of a held key) its bank moves */
+        if (ui->current == SCR_BANK || ui->globals->bank_select == BANK_WAIT)
+            ui_bank(d);
+        else
+            load(ui, index + 4 * d);
         return;
-    case FSF_BANK_DOWN:
-        load(ui, index - 4);
-        return;
+    }
     case FSF_PRESET_UP:
         load(ui, index + 1);
         return;
@@ -148,11 +152,11 @@ static void run(struct ui_ctx *ui, int fn)
     case FSF_LOOPER:
         ui_go(SCR_LOOPER);
         return;
-    case FSF_BANK_MENU:                     /* the presets list, the original's bank screen */
-        if (ui->current == SCR_PRESETS)
+    case FSF_BANK_MENU:                     /* the original's bank screen (function 0x11), on the bank playing */
+        if (ui->current == SCR_BANK)
             ui_back();
         else
-            ui_go(SCR_PRESETS);
+            ui_bank(0);
         return;
     case FSF_DRUM:
         if (!drums_available()) {

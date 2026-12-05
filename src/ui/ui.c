@@ -57,6 +57,7 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_PRESETS] = &screen_presets,
     [SCR_MENU] = &screen_menu,
     [SCR_MODS] = &screen_mods,
+    [SCR_BANK] = &screen_bank,
 };
 
 /* ---------------------------------------------------------------- display driver */
@@ -706,7 +707,7 @@ static int global_input(const struct input_event *ev)
         ui_tab(ui_mode_tab());
         return 1;
     }
-    if (ctx.current == SCR_PRESETS)                 /* the list takes A-D and BANK itself */
+    if (ctx.current == SCR_PRESETS || ctx.current == SCR_BANK)  /* they take A-D and BANK themselves */
         footswitch_skip(&ctx, ev);
     else if (footswitch_input(&ctx, ev))
         return 1;

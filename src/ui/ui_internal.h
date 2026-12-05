@@ -17,7 +17,7 @@
 enum screen_id { SCR_PRESET, SCR_STOMP, SCR_CHAIN, SCR_EDIT, SCR_BROWSE, SCR_SAVE, SCR_NAME, SCR_TUNER, SCR_SETTINGS,
                  SCR_EQ, SCR_ASSIGN, SCR_LOOPER, SCR_DRUM, SCR_SCENE, SCR_CONTROLS,
                  SCR_LINK, SCR_CONTROL_MAP, SCR_TARGET, SCR_LATENCY, SCR_MIC, SCR_EXP_CAL, SCR_PRESETS, SCR_MENU,
-                 SCR_MODS, SCR_COUNT };
+                 SCR_MODS, SCR_BANK, SCR_COUNT };
 
 /* what the footswitches do: the preset's preset group, its stomp group, or the scenes (footswitch.c) */
 enum fs_mode { FS_MODE_PRESET, FS_MODE_STOMP, FS_MODE_SCENE };
@@ -88,7 +88,7 @@ struct screen {
 extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edit, screen_browse, screen_save,
     screen_name, screen_tuner, screen_settings, screen_eq, screen_assign, screen_looper, screen_drum, screen_scene,
     screen_controls, screen_link, screen_control_map, screen_target, screen_latency, screen_mic, screen_exp_cal,
-    screen_presets, screen_menu, screen_mods;
+    screen_presets, screen_menu, screen_mods, screen_bank;
 
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
@@ -103,6 +103,9 @@ void ui_toast(const char *text);
 void ui_load_preset(int index);                 /* switch preset, reset the selections */
 void ui_open_tuner(void);                       /* on top of the current screen */
 void ui_open_save(void);                        /* the save screen for the current preset */
+void ui_bank(int step);                         /* the bank screen on the bank `step` banks from the one playing
+                                                   (wrapping); when it is shown already, its bank moves by step */
+int ui_bank_shown(void);                        /* the bank screen's bank (0..59), -1 when it is not shown */
 void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
 void ui_name_scene(int n);                      /* the name screen for scene n */
 void ui_name_key(int key);                      /* the name screen for footswitch key's card name */

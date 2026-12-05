@@ -98,6 +98,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | `SPILLOVER` | `OFF`, `UP TO 2 s`, `UP TO 5 s`, `UP TO 10 s` (the factory setting) or `UP TO 20 s`: when you change presets, the delays and reverbs of the preset you left keep ringing for at most that long. It takes effect from the next preset change. See [Spillover](../spillover.md). |
 | `KNOBS IN SCENE` | `AUTO` (the factory setting): a parameter you turn while the scenes are in use gets its own value in each scene. `MANUAL`: only the parameters set to `VALUE PER SCENE: YES` do. See [Scenes](06-scenes.md). |
 | `CAB / IR ENGINE` | `WAVEOD` (the factory setting) or `ORIGINAL`: the sound engine of the Cab and IR blocks. The preset reloads when you change it. See [the Cab block](../cab.md). |
+| `BANK SELECT` | `WAIT` (the factory setting): **BANK −** and **BANK +** open the BANK screen, and the preset playing goes on until you choose one with **A**–**D** ([Playing live](02-playing-live.md)). `INSTANT`: they load the preset with the same letter in the next bank at once. The original firmware keeps the same setting. |
 
 ### `CONTROLS`
 

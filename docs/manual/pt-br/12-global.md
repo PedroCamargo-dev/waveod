@@ -99,6 +99,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | `SPILLOVER` | `OFF`, `UP TO 2 s`, `UP TO 5 s`, `UP TO 10 s` (o ajuste de fábrica) ou `UP TO 20 s`: quando você troca de preset, os delays e reverbs do preset que você deixou continuam soando por no máximo esse tempo. Vale a partir da próxima troca de preset. Veja [Spillover](../../spillover.md). |
 | `KNOBS IN SCENE` | `AUTO` (o ajuste de fábrica): um parâmetro que você gira enquanto as cenas estão em uso ganha um valor próprio em cada cena. `MANUAL`: só os parâmetros ajustados como `VALUE PER SCENE: YES` ganham. Veja [Cenas](06-scenes.md). |
 | `CAB / IR ENGINE` | `WAVEOD` (o ajuste de fábrica) ou `ORIGINAL`: o motor de som dos blocos Cab e IR. O preset recarrega quando você muda isso. Veja [o bloco Cab](../../cab.md). |
+| `BANK SELECT` | `WAIT` (o ajuste de fábrica): **BANK −** e **BANK +** abrem a tela BANK, e o preset que está tocando continua até você escolher outro com **A**–**D** ([Tocando ao vivo](02-playing-live.md)). `INSTANT`: eles carregam na hora o preset com a mesma letra no próximo banco. O firmware original guarda o mesmo ajuste. |
 
 ### `CONTROLS`
 
