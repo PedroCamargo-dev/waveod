@@ -18,6 +18,7 @@
 #define IN_SCALE        (1.0f / FULL_SCALE)
 #define CONV_SCALE      2147483648.0f       /* the converters' full scale: a sample of 1.0 is 6.8 dB below it */
 #define GAIN_STEP       0.01f               /* input / AUX gain change per block (DAT_00032230) */
+#define AUX_STEP        0.125f              /* AUX IN leaving / joining the outputs, per block (12 ms in all) */
 #define SUSPEND_WAIT_MS 30
 #define TUNER_RING      2048                /* guitar samples at 22.05 kHz for the tuner (93 ms) */
 
@@ -63,6 +64,8 @@ static struct {
     volatile uint8_t running;               /* interrupt -> main loop */
     float in_gain, in_target;               /* input level */
     float aux_gain, aux_target;             /* AUX IN level */
+    float aux_direct;                       /* AUX IN straight to the outputs, 1..0 (0: a row of the chain plays it) */
+    uint8_t aux_chain;                      /* the chain last run had AUX IN as a row's source */
     float rec_gain, rec_target;             /* USB recording level (channels 1 / 2) */
     float mon_gain, mon_target;             /* USB playback into the outputs */
     volatile uint8_t usb_rec_aux, usb_rec_wet[2];
@@ -80,8 +83,8 @@ static struct {
     float spill_in[2 * AUDIO_FRAMES], spill_aux[2 * AUDIO_FRAMES];   /* the input of this block */
     float eq_in[2 * AUDIO_FRAMES];          /* the global EQ's input, for the analyser */
     float spill_io[2 * AUDIO_FRAMES], spill_tmp[2 * AUDIO_FRAMES];
-    float spill_send[2 * AUDIO_FRAMES], spill_ret[2 * AUDIO_FRAMES];
-    float *spill_extra[2];
+    float spill_send[2 * AUDIO_FRAMES], spill_ret[2 * AUDIO_FRAMES], spill_auxin[2 * AUDIO_FRAMES];
+    float *spill_extra[3];
     float spill_mix[2 * AUDIO_FRAMES];      /* the tails' sum, added after the preset level */
     volatile uint8_t no_cab;                /* CAB_OFF_x */
     volatile uint8_t eq_on;
@@ -99,7 +102,7 @@ static struct {
     float dry[AUDIO_FRAMES];                /* the filtered guitar alone (USB recording, tuner) */
     float usb_play[USB_PLAY_CHANNELS * AUDIO_FRAMES];
     float usb_rec[USB_REC_CHANNELS * AUDIO_FRAMES];
-    float *extra[2];
+    float *extra[3];                        /* FX send, FX return, AUX IN: what chain_process takes */
     volatile uint8_t mute;                  /* output silenced (tuner), the chain is not run */
     volatile uint8_t tuner_feed;
     volatile uint32_t tuner_head;           /* written by the interrupt */
@@ -143,14 +146,17 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     eng.preset_l = eng.preset_r = 1.0f;
     eng.in_target = eng.in_gain = 1.0f;
     eng.aux_target = eng.aux_gain = 0.5f;
+    eng.aux_direct = 1.0f;
     eng.rec_target = eng.rec_gain = eng.mon_target = eng.mon_gain = 1.0f;
     for (int k = 0; k < EQ_PARAMS; k++)
         eng.eq_params[k] = eq_param_ranges[k].def;
     global_eq_init(&eng.eq);
     eng.extra[0] = eng.fx_send;
     eng.extra[1] = eng.fx_return;
+    eng.extra[2] = eng.aux_in;
     eng.spill_extra[0] = eng.spill_send;    /* a tail's FX send goes nowhere, its return is silent */
     eng.spill_extra[1] = eng.spill_ret;
+    eng.spill_extra[2] = eng.spill_auxin;   /* AUX IN leaves a tail as the guitar does */
 }
 
 void engine_set_input_level(int db)
@@ -474,7 +480,8 @@ static int spill_run(int frames)
         struct chain *c = s->chain;
         if (!c)
             continue;
-        float *io = eng.spill_io, *aux = eng.spill_tmp;
+        float *io = eng.spill_io, *aux = eng.spill_tmp, *auxin = eng.spill_auxin;
+        int aux_row = chain_uses(c, CSRC_AUX);      /* a row of its own on AUX IN */
         if (s->blocks < SPILL_IN_FADE) {
             float g = 1.0f - (float)s->blocks / SPILL_IN_FADE, dg = -1.0f / (SPILL_IN_FADE * (float)frames);
             for (int f = 0; f < frames; f++, g += dg) {
@@ -482,10 +489,16 @@ static int spill_run(int frames)
                 io[2 * f + 1] = eng.spill_in[2 * f + 1] * g;
                 aux[2 * f] = eng.spill_aux[2 * f] * g;
                 aux[2 * f + 1] = eng.spill_aux[2 * f + 1] * g;
+                if (aux_row) {
+                    auxin[2 * f] = eng.aux_in[2 * f] * g;
+                    auxin[2 * f + 1] = eng.aux_in[2 * f + 1] * g;
+                }
             }
         } else {
             memset(io, 0, sizeof(float) * 2 * (unsigned)frames);
             memset(aux, 0, sizeof(float) * 2 * (unsigned)frames);
+            if (aux_row)
+                memset(auxin, 0, sizeof(float) * 2 * (unsigned)frames);
         }
         memset(eng.spill_send, 0, sizeof eng.spill_send);
         memset(eng.spill_ret, 0, sizeof eng.spill_ret);
@@ -576,6 +589,17 @@ static void send_filter(int frames)
 static void post_chain(int frames, int spill)
 {
     float *io = eng.io;
+    /* AUX IN that a row of the chain plays leaves the straight path to the outputs (and to the recording) */
+    float ad = eng.aux_direct, at = approach(ad, eng.aux_chain ? 0.0f : 1.0f, AUX_STEP);
+    if (ad != 1.0f || at != 1.0f) {
+        float da = (at - ad) / (float)frames;
+        for (int f = 0; f < frames; f++) {
+            ad += da;
+            eng.aux_in[2 * f] *= ad;
+            eng.aux_in[2 * f + 1] *= ad;
+        }
+        eng.aux_direct = at;
+    }
     const float *aux_in = eng.aux_in, *dry = eng.dry;
     float pl = eng.preset_l, pr = eng.preset_r, ll = eng.level_l, lr = eng.level_r;
     float sl = (pl - ll) / (float)frames, sr = (pr - lr) / (float)frames;
@@ -674,6 +698,8 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
        resume it fades in over four blocks. The output follows, unless a tail is ringing. */
     int run = eng.running || eng.want_run;
     int processed = run && eng.chain && !eng.mute;
+    if (processed)                              /* kept between two presets: AUX IN stays off the outputs */
+        eng.aux_chain = (uint8_t)chain_uses(eng.chain, CSRC_AUX);
     /* the modulators move their knobs only while the chain plays (not while it is being built) */
     mods_run(processed ? eng.chain : 0, eng.io, frames, eng.chain ? eng.chain->beat_ms : 500);
     mark(ESEC_PRE);
@@ -695,6 +721,14 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
             g += dg;
             eng.io[2 * f] *= g;
             eng.io[2 * f + 1] *= g;
+        }
+        if (processed && chain_sends(eng.chain)) {  /* rows that end on the FX send fade as the outputs do */
+            g = eng.fade;
+            for (int f = 0; f < frames; f++) {
+                g += dg;
+                eng.fx_send[2 * f] *= g;
+                eng.fx_send[2 * f + 1] *= g;
+            }
         }
     }
     eng.running = eng.want_run;

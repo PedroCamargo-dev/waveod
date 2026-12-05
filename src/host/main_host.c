@@ -20,7 +20,11 @@
  *   long:X,Y     touch for a second
  *   drag:X0,Y0:X1,Y1   touch at X0,Y0, slide to X1,Y1 in 200 ms, release
  *   down:X,Y / move:X,Y / up   one touch in steps (move slides there in 100 ms), e.g. to take shots mid-drag
- *   tone:HZ      a test tone on the guitar input (tone:0 = silence)
+ *   tone:HZ[:IN] a test tone on the guitar input, or on IN = RTN (FX return) / AUX (AUX IN); tone:0 = silence
+ *   rin:ROW:K    row ROW's (0..2) input: LINK IN RTN AUX, or SPLIT,FROM,COL (the third row: a copy of row FROM
+ *                taken before column COL)
+ *   rout:ROW:K   row ROW's output: LINK OUT SND, or MERGE,TO,COL (the third row, into row TO before column COL)
+ *   sout=PATH    the FX send into PATH from now on, float32 (1.0 = the converters' full scale)
  *   cc:N:V       MIDI control change N at value V on the TRS input (channel 1)
  *   midiout      print what the TRS output sent since the last time (hex)
  *   loop:OUT:N   a cable from OUT (L, R, SEND; off) to the input (SEND: the FX return), N samples beyond the
@@ -145,6 +149,13 @@ static void command(const char *cmd, const char *out_dir)
         }
         return;
     }
+    if (strncmp(cmd, "sout=", 5) == 0) {            /* sout=PATH: the FX send from now on, float32 */
+        if (host_audio_send(cmd + 5) != 0) {
+            fprintf(stderr, "cannot write %s\n", cmd + 5);
+            exit(2);
+        }
+        return;
+    }
     if (strncmp(cmd, "rec=", 4) == 0) {             /* rec=PATH: frames from now on, REC_FPS a second */
         if (rec)
             fclose(rec);
@@ -232,8 +243,19 @@ static void command(const char *cmd, const char *out_dir)
         host_touch_set(0, touch_x, touch_y);
         run(100);
     } else if (strcmp(a, "tone") == 0) {
-        host_audio_tone(atof(b), 0.05);
+        host_audio_tone(strcmp(c, "RTN") == 0 ? 1 : strcmp(c, "AUX") == 0 ? 2 : 0, atof(b), 0.05);
         run(200);
+    } else if (strcmp(a, "rin") == 0 || strcmp(a, "rout") == 0) {    /* a row's end, as the chain screen sets it */
+        static const char *const ins[] = { "LINK", "IN", "RTN", "AUX", "SPLIT" };
+        static const char *const outs[] = { "LINK", "OUT", "SND", "MERGE" };
+        char kind[16] = "";
+        int other = 0, col = 3, in = a[1] == 'i';
+        sscanf(c, "%15[^,],%d,%d", kind, &other, &col);
+        int k = lookup(in ? ins : outs, in ? 5 : 4, kind);
+        int ok = in ? rig_route_in(app_rig(), atoi(b), k, other, col) : rig_route_out(app_rig(), atoi(b), k, other, col);
+        if (!ok)
+            printf("%s refused\n", cmd);
+        run(100);
     } else if (strcmp(a, "loop") == 0) {
         host_audio_loop(strcmp(b, "L") == 0 ? 0 : strcmp(b, "R") == 0 ? 2 : strcmp(b, "SEND") == 0 ? 1 : -1, atoi(c));
         run(STEP_MS);
