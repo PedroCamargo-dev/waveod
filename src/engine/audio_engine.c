@@ -688,10 +688,11 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     mark(ESEC_SPREAD);
     looper_block(eng.io, frames);
     looper_process(eng.io, frames, LOOP_PRE);  /* a PRE loop goes into the chain, and the side chain sees it */
-    int lat_chain = latency_preset();           /* latency test through the chain: its chirp instead */
-    if (lat_chain) {
+    int lat_chain = latency_preset();           /* latency test through the chain: its chirp instead, and */
+    if (lat_chain) {                            /* nothing from the other jacks a row may start at */
         latency_chain_in(eng.io, frames);
         memset(eng.fx_return, 0, sizeof eng.fx_return);
+        memset(eng.aux_row, 0, sizeof eng.aux_row);
     }
     for (int i = 0; i < 2 * frames; i++)
         eng.aux[i] = eng.io[i] + eng.fx_return[i];

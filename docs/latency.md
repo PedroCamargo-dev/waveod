@@ -52,9 +52,9 @@ or pick a preset that does not use that input.
 ## PRESET (no cable)
 
 The chirp (0.25 of the engine's full scale, a strong guitar) replaces the guitar at the chain's input
-(`latency_chain_in`, after the looper; the FX return is silenced) and the chain's output is recorded
-(`latency_chain_out`, both sides, the better match wins). The outputs stay silent. 48 blocks of silence go
-before each run so tails die down. With reverbs or delays the first strong arrival counts (a peak at least a
+(`latency_chain_in`, after the looper; the FX return and AUX IN, where a row may start, are silenced) and the
+chain's output is recorded (`latency_chain_out`, both sides, the better match wins). The outputs stay silent.
+48 blocks of silence go before each run so tails die down. With reverbs or delays the first strong arrival counts (a peak at least a
 quarter of the strongest, more than 16 samples before it), not the loudest repeat. The result is what the
 preset adds (resampling of NAM / Clone, pitch, look-ahead); amp and cabinet blocks change the chirp a lot,
 so the match only has to reach 0.2. Through the chain, a gate or a volume at zero gives NO SIGNAL.
