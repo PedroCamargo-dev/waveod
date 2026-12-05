@@ -4,6 +4,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Footswitch colours in scene mode: COLOR on the controls screen (and in waveod Studio) set with SCENES mode shown
+  is now a colour of its own for that mode. The active scene's footswitch light and its card on the SCENES tab take
+  it (AUTOMATIC is cyan, as before); before, the setting was taken but did nothing there, and it changed the stomp
+  mode colour instead. Older presets keep cyan.
 - External footswitches as controls: EXT. FS 1 and EXT. FS 2 (the EXP 2 jack set to 1 or 2 FOOTSWITCHES) are keys
   of the control table now, like A-D: links to blocks, parameters, scenes, functions or MIDI, with PRESS, HOLD and
   WHILE HELD, the same in every footswitch mode, learned by stepping on them. They are in the FOOTSWITCHES group on

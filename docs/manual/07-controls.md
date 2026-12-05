@@ -77,7 +77,9 @@ The rows:
 - `CARD NAME`: the name on the footswitch's card on the `STOMP` screen, up to 8 characters. `(AUTOMATIC)` uses the
   first link's name.
 - `COLOR`: the card's and the footswitch light's colour. `AUTOMATIC` takes the colour of the first block's
-  category.
+  category. `SCENES` mode has a colour of its own for each footswitch (set it with `SCENES` mode shown): the scene's
+  light and its card on the `SCENES` tab take it while that scene plays; `AUTOMATIC` there is cyan. `PRESET` and
+  `STOMP` mode share the other one.
 - `MODE`: `FREE` or `ALTERNATE` (see [Footswitch modes](#footswitch-modes-free-and-alternate)). `GLOBAL · FREE`
   means the preset follows the global setting.
 - One row per link. Its title says when it acts: `PRESS`, `HOLD` (a long press) or `WHILE HELD` for a footswitch,

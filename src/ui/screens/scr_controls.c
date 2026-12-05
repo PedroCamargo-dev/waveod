@@ -275,7 +275,8 @@ static void knob(struct ui_ctx *ui, int row, int d)
         collect(ui);
         ui->rev++;
     } else if (row == R_COLOUR && s.key < CK_KEYS) {
-        c->colour[s.key] = (uint8_t)(((c->colour[s.key] + d) % 8 + 8) % 8);
+        uint8_t *colours = control_colours(c, s.mode);    /* scene mode has its own */
+        colours[s.key] = (uint8_t)(((colours[s.key] + d) % 8 + 8) % 8);
         edited(ui);
     } else if (row == R_MODE && s.key < CK_KEYS) {
         /* the global table: LIVRE, ALTERNADO; a preset: GLOBAL (-1), LIVRE, ALTERNADO */
@@ -459,7 +460,7 @@ static void value_text(void *ctx, int row, char *out, unsigned size)
         lv_snprintf(out, size, "%s", s.key >= CK_KEYS ? "-" :
                                      c->label[s.key][0] ? c->label[s.key] : T(MSG_CTL_AUTOMATIC));
     } else if (row == R_COLOUR) {
-        lv_snprintf(out, size, "%s", s.key >= CK_KEYS ? "-" : T(colour_names[c->colour[s.key] & 7]));
+        lv_snprintf(out, size, "%s", s.key >= CK_KEYS ? "-" : T(colour_names[(s.mode == CM_SCENE ? c->scene_colour : c->colour)[s.key] & 7]));
     } else if (row == R_MODE) {
         int v = s.key < CK_KEYS ? control_keymode(c, s.key, s.mode, s.global) : 0;
         const char *name = T(s.alternate ? MSG_CTL_MODE_ALT : MSG_CTL_MODE_FREE);

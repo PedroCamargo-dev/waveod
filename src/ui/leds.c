@@ -145,7 +145,8 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
 }
 
 /* key k from the preset's links in the current mode: a key with blocks / parameters lit while its state is on
-   (in its own colour, else the first block's category, else white), a scene key cyan on the active scene, a
+   (in its own colour, else the first block's category, else white), a scene key on the active scene in its own
+   colour or cyan (scene mode has colours of its own: control_colour), a
    function key as the original shows that function */
 static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
 {
@@ -157,7 +158,7 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     if (state >= 0) {
         const struct control *b = control_first(r, k, mode, 0, CA_BLOCK);
         int menu = b ? r->preset.slot[b->slot].menu : -1;
-        int own = control_table(r, k, mode, 0)->colour[k];
+        int own = control_colour(r, k, mode);
         int colour = own ? own
                      : menu >= 0 && menu < 16 ? category_colour[menu] : LED_WHITE;
         w.colour = state ? (uint8_t)colour : LED_OFF;
@@ -166,14 +167,16 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     const struct control *l = control_first(r, k, mode, 0, CA_NONE);
     if (!l)
         return w;
-    if (l->action == CA_SCENE) {
-        w.colour = l->arg >= SCENE_COUNT || rig_scene_active(r) == l->arg ? LED_CYAN : LED_OFF;
+    if (l->action == CA_SCENE) {                /* on the active scene, in the key's colour (automatic: cyan) */
+        int own = control_colour(r, k, mode);
+        w.colour = l->arg >= SCENE_COUNT || rig_scene_active(r) == l->arg ? (uint8_t)(own ? own : LED_CYAN)
+                                                                          : LED_OFF;
         return w;
     }
     if (l->action == CA_MIDI)                   /* a program change: nothing to show */
         return w;
     if (l->action == CA_MOD) {                  /* an ADSR: lit while it plays */
-        int own = control_table(r, k, mode, 0)->colour[k];
+        int own = control_colour(r, k, mode);
         w.colour = mods_active(l->arg) ? (uint8_t)(own ? own : LED_MAGENTA) : LED_OFF;
         return w;
     }

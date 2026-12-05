@@ -186,7 +186,7 @@ The screen shows the mode the pedal is in, or the one CONTROLS showed (EFX: the 
 |---|---|---|
 | KEY | key, then the toe switch, the pedals, EXT. FS 1 / 2 and MIDI CC 1..127 (the modulators: their own screen, below) | learn: the next footswitch pressed, pedal moved or MIDI CC received (EXIT stops) |
 | CARD NAME | | keyboard (8 characters; empty = from the links) |
-| COLOR | automatic (the first block's category, white for parameters) or a LED colour | |
+| COLOR | automatic (the first block's category, white for parameters) or a LED colour; scene mode keeps a colour of its own per key (scene_colour, automatic = cyan), preset and stomp mode share one | |
 | a link (PRESS / HOLD / WHILE HELD, PEDAL, MIDI) | | where it goes (WHERE TO, below) |
 | + NEW LINK | | a new one, on WHERE TO (dropped if left without a choice) |
 
@@ -302,7 +302,8 @@ Each key's LED shows its press links in the active mode. A key with block or par
 on, in the key's colour, else the first block's category colour (DYN / AMP / RVB cyan, FX / EQ green, WAH / VOL
 magenta, DRV red, CAB / IR / Clone yellow, MOD / DLY blue), white for parameters only; off otherwise. TAP blinks yellow on the beat, preset A-D white on the active preset, BANK / preset steps white /
 yellow, tuner and looper green, drums red, EXP A/B green on A and red on B, mode blue; in scene mode the active scene's key
-cyan, the others off. The EXP LED shows the EXP 1
+in the key's scene mode colour (the preset's, else the global table's; automatic: cyan; the SCENES tab's card too),
+the others off. The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)

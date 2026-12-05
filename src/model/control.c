@@ -137,6 +137,22 @@ const struct preset_controls *control_table(const struct rig *r, int key, int mo
     return control_table_alt(r, key, mode, hold, control_alt(r, key, mode));
 }
 
+uint8_t *control_colours(struct preset_controls *c, int mode)
+{
+    return mode == CM_SCENE ? c->scene_colour : c->colour;
+}
+
+int control_colour(const struct rig *r, int key, int mode)
+{
+    if (key < 0 || key >= CK_KEYS)
+        return 0;
+    /* the preset's own, else the global table's (whichever table plays the key's links: a factory preset's scene
+       keys play the global ones) */
+    const struct preset_controls *p = &r->preset.controls, *g = &r->global;
+    int own = (mode == CM_SCENE ? p->scene_colour : p->colour)[key] & 7;
+    return own ? own : (mode == CM_SCENE ? g->scene_colour : g->colour)[key] & 7;
+}
+
 int control_from_global(const struct rig *r, int key, int mode, int hold, int alt)
 {
     int lay = layer(r, key, mode, alt);

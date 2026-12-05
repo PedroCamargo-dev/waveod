@@ -376,7 +376,8 @@ export interface CtlLink {
   curve: number; flags: number; off: number; on: number;
 }
 /** keymode: the footswitches' FREE / ALTERNATE per footswitch mode (lib/controls.ts KM_SET); absent = every key FREE */
-export interface CtlTable { links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[] }
+/** colour: the LED / card colour in preset and stomp mode, sceneColour in scene mode (0 = automatic) */
+export interface CtlTable { links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[] }
 export interface CtlParam { index: number; knob: number; name: string; min: number; max: number; step: number }
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }
 /** a modulator (wvpreset.Preset.mods) */

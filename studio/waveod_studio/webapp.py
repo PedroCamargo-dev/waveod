@@ -295,7 +295,7 @@ def module_view(m):
 def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
-                label=list(t.label), keymode=list(t.keymode))
+                label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour))
 
 
 def table_from(d, is_global=False):
@@ -324,7 +324,9 @@ def table_from(d, is_global=False):
              [:CT.FOOTSWITCH_KEYS]]
     keymode = [int(m) & 0x77 for m in (list(d.get('keymode') or []) + [0] * CT.FOOTSWITCH_KEYS)
                [:CT.FOOTSWITCH_KEYS]]
-    t = CT.Table(links, colour, label, keymode)
+    scene_colour = [int(c) & 7 for c in (list(d.get('sceneColour') or []) + [0] * CT.FOOTSWITCH_KEYS)
+                    [:CT.FOOTSWITCH_KEYS]]
+    t = CT.Table(links, colour, label, keymode, scene_colour)
     back = CT.Table.decode(t.encode())
     if back is None or len(back.links) != len(links):
         bad = next((k for k, l in enumerate(links) if not back or k >= len(back.links) or back.links[k] != l), 0)

@@ -238,9 +238,10 @@ enum control_curve { CC_LINEAR, CC_SLOW, CC_FAST, CC_COUNT };   /* slow: fine ne
 
 struct preset_controls {
     uint8_t count;
-    uint8_t colour[CK_KEYS];                /* LED / card colour in stomp mode, 0 = from the block */
+    uint8_t colour[CK_KEYS];                /* LED / card colour in preset and stomp mode, 0 = from the block */
     char label[CK_KEYS][CONTROL_LABEL + 1]; /* name on the stomp card, "" = from the links */
     uint8_t keymode[CK_KEYS];               /* FREE / ALTERNATE per footswitch mode, KM_SET: the preset's own */
+    uint8_t scene_colour[CK_KEYS];          /* LED / card colour in scene mode, 0 = automatic (a scene cyan) */
     struct control c[CONTROL_MAX];
 };
 

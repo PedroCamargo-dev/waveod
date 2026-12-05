@@ -170,7 +170,7 @@ Cada footswitch tem uma luz que mostra o que ele faz no modo em que você está.
 |---|---|
 | Modo `PRESET` | O footswitch do preset que está tocando fica branco; os outros ficam apagados. **BANK −** e **BANK +** ficam brancos. |
 | Modo `STOMP` | Um footswitch que liga e desliga blocos fica aceso enquanto eles estão ligados, e apagado enquanto estão desligados. Um footswitch com uma função mostra qual é: `TAP` pisca em amarelo no ritmo do andamento, afinador e looper em verde, bateria em vermelho, modo em azul. **BANK −** e **BANK +** ficam brancos. |
-| Modo `SCENES` | O footswitch da cena que está tocando fica ciano; os outros ficam apagados. **BANK −** e **BANK +** ficam amarelos. |
+| Modo `SCENES` | O footswitch da cena que está tocando fica ciano, ou na cor que você deu a ele ([Controles](07-controls.md)); os outros ficam apagados. **BANK −** e **BANK +** ficam amarelos. |
 | A tela BANK | As seis piscam juntas em ciano; o footswitch do preset que está tocando pisca em branco quando o banco dele está na tela. |
 | A lista PRESETS | **A** a **D** ficam ciano, e o do preset que está tocando fica branco. **BANK −** e **BANK +** piscam em ciano. |
 | O afinador, ou uma mensagem em uma caixa | Todas apagadas. |

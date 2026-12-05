@@ -149,11 +149,13 @@ static void refresh(struct ui_ctx *ui)
         int on = i == act;
         rig_scene_name(r, i, name);
         theme_set_bg(c->box, on ? C_ACTIVE : C_BG);
-        theme_set_border(c->box, on ? C_ACCENT : 0x2A2926);
+        int own = control_colour(r, i, CM_SCENE);     /* the key's scene mode colour, else the accent */
+        uint32_t tint = own ? theme_led_colour(own) : C_ACCENT;
+        theme_set_border(c->box, on ? tint : 0x2A2926);
         theme_set_color(c->key, on ? C_TEXT : C_OFF);
         lv_snprintf(text, sizeof text, "%d", i + 1);
         theme_set_text(c->tag, text);
-        theme_set_color(c->tag, on ? C_ACCENT : C_OFF);
+        theme_set_color(c->tag, on ? tint : C_OFF);
         theme_set_text(c->name, name);
         theme_set_color(c->name, on ? C_TEXT : C_LABEL);
         lv_obj_align_to(c->name, c->strip, LV_ALIGN_OUT_TOP_LEFT, 0, -8);

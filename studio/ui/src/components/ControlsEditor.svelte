@@ -114,7 +114,7 @@
             {@const s = ctl.summary(k)}
             <button class="key" class:on={key === k} onclick={() => ctl.setKey(k)} aria-current={key === k}>
               {#if k < C.FOOTSWITCH_KEYS}
-                <i class="led" class:auto={!ctl.table.colour[k]} style:--led={C.COLOUR_CSS[ctl.table.colour[k] & 7]}></i>
+                <i class="led" class:auto={!ctl.colourOf(k)} style:--led={C.COLOUR_CSS[ctl.colourOf(k)]}></i>
               {:else if C.isMod(k) && ctl.mods}
                 {#if ctl.mods[k - C.MOD1].type === 'off'}
                   <i class="led mod"></i>
@@ -150,8 +150,8 @@
             <label class="field">
               <span>{t('ctl.led_colour')}</span>
               <span class="swatch-sel">
-                <i class="led" class:auto={!ctl.table.colour[key]} style:--led={C.COLOUR_CSS[ctl.table.colour[key] & 7]}></i>
-                <select value={ctl.table.colour[key] & 7} onchange={(e) => ctl.setColour(Number(e.currentTarget.value))}>
+                <i class="led" class:auto={!ctl.colourOf(key)} style:--led={C.COLOUR_CSS[ctl.colourOf(key)]}></i>
+                <select value={ctl.colourOf(key)} onchange={(e) => ctl.setColour(Number(e.currentTarget.value))}>
                   {#each C.colourNames() as c, n (n)}<option value={n}>{c}</option>{/each}
                 </select>
               </span>

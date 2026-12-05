@@ -4,6 +4,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Cores dos footswitches no modo cena: COLOR na tela de controles (e no waveod Studio), escolhida com o modo SCENES na
+  tela, agora é uma cor só desse modo. A luz do footswitch da cena ativa e o cartão dela na aba SCENES usam essa cor
+  (AUTOMATIC é ciano, como antes); antes, o ajuste era aceito mas não fazia nada lá, e mudava a cor do modo stomp.
+  Presets antigos continuam em ciano.
 - Footswitches externos como controles: EXT. FS 1 e EXT. FS 2 (o jack EXP 2 em 1 ou 2 FOOTSWITCHES) agora são teclas
   da tabela de controles, como A-D: links para blocos, parâmetros, cenas, funções ou MIDI, com PRESS, HOLD e WHILE
   HELD, iguais em todos os modos dos footswitches, aprendidos pisando neles. Eles ficam no grupo FOOTSWITCHES no

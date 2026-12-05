@@ -99,7 +99,8 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
 
 /* count, then {key, modes, when, action, slot, arg[, curve, flags for a pedal, a MIDI key or a MIDI out link][, f32
    off, f32 on for a parameter or MIDI out link]} per link, then {colour, label length, label} per key, then the
-   keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE). An
+   keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE), then the
+   keys' scene mode colours (one byte per key; older firmware stops before them, older presets leave them 0). An
    alternate function's link (CF_ALT) has when + WHEN_ALT: firmware from before it drops such a link (its when is
    out of range), so the key keeps its first function there. */
 #define WHEN_ALT 0x80
@@ -134,6 +135,8 @@ static void encode_controls(struct writer *w, const struct preset_controls *c)
     }
     for (int k = 0; k < CK_KEYS; k++)
         put8(w, c->keymode[k]);
+    for (int k = 0; k < CK_KEYS; k++)
+        put8(w, c->scene_colour[k]);
     close_chunk(w, b);
 }
 
@@ -433,6 +436,8 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
     }
     for (int k = 0; k < CK_KEYS && at < n; k++)
         c->keymode[k] = (uint8_t)(b[at++] & (CM_ALL | KM_SET(CM_ALL)));
+    for (int k = 0; k < CK_KEYS && at < n; k++)
+        c->scene_colour[k] = (uint8_t)(b[at++] & 7);
     return 1;
 }
 
