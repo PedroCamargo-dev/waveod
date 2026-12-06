@@ -1,6 +1,7 @@
 /*
  * 04 Tuner (tab TUNER): the note in very large letters with its octave, a scale of 41 ticks (-50..+50 cents,
  * the centre one tall and white) with a sliding bar, the frequency and the deviation. Green within 3 cents,
+ * and it stays green until 6 cents off so a reading jittering at the threshold does not blink (model/tuner.h);
  * amber otherwise, as in the design. The output is muted unless the settings say otherwise.
  *
  * STROBE (GLOBAL › AFINADOR › VISOR, or a tap on the scale): two bands of stripes in place of the scale, running
@@ -35,7 +36,6 @@ LV_FONT_DECLARE(font_note_140)
 #define TICKS       41
 #define BAR_W       8
 #define FOOT_Y      (SCALE_Y + SCALE_H)
-#define IN_TUNE     3.0f
 #define C_SILENT    C_DIM
 #define STROBE_P    32                      /* the upper band's period (px); the lower band's is twice that */
 #define STROBE_K    8.0f                    /* px per second per cent */
@@ -54,9 +54,11 @@ static struct {
     lv_obj_t *scale_hit, *strobe;
     struct {
         lv_obj_t *name, *track, *zero, *top, *bottom, *mark, *cents;
+        int tuned;                          /* the mark is green (and stays so until 6 cents off) */
     } col[TUNER_STRINGS];
     float phase[2];                         /* the bands' offsets (px) */
     float speed;                            /* px per second of the upper band */
+    int tuned;                              /* the note is green (the hysteresis state) */
     uint32_t colour, moved_at;
 } s SDRAM_BSS;
 
@@ -136,6 +138,9 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
 static void enter(struct ui_ctx *ui)
 {
+    s.tuned = 0;
+    for (int i = 0; i < TUNER_STRINGS; i++)
+        s.col[i].tuned = 0;
     tuner_start(ui->settings->a4, ui->settings->tuner_mute);
 }
 
@@ -197,13 +202,15 @@ static void refresh_strings(const struct tuner_reading *r)
         char txt[8];
         int cx = SCALE_X + i * COL_W + COL_W / 2;
         if (!r->string[i].valid) {
+            s.col[i].tuned = 0;
             theme_set_color(s.col[i].name, C_SILENT);
             show(s.col[i].mark, 0);
             theme_set_text(s.col[i].cents, "");
             continue;
         }
         float c = r->string[i].cents < -50 ? -50 : r->string[i].cents > 50 ? 50 : r->string[i].cents;
-        uint32_t color = (c < 0 ? -c : c) < IN_TUNE ? C_TUNED : C_ACCENT;
+        s.col[i].tuned = tuner_tuned(s.col[i].tuned, c);
+        uint32_t color = s.col[i].tuned ? C_TUNED : C_ACCENT;
         int ci = (int)(c >= 0 ? c + 0.5f : c - 0.5f);
         theme_set_color(s.col[i].name, color);
         theme_set_bg(s.col[i].mark, color);
@@ -263,12 +270,14 @@ static void refresh(struct ui_ctx *ui)
         theme_set_text(s.cents, "");
         place_note();
         s.speed = 0.0f;
+        s.tuned = 0;
         s.colour = C_TRACK;
         lv_obj_invalidate(s.strobe);
         return;
     }
     float c = r.cents < -50 ? -50 : r.cents > 50 ? 50 : r.cents;
-    uint32_t color = (c < 0 ? -c : c) < IN_TUNE ? C_TUNED : C_ACCENT;
+    s.tuned = tuner_tuned(s.tuned, c);
+    uint32_t color = s.tuned ? C_TUNED : C_ACCENT;
     lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
     theme_set_text(s.note, tuner_note_name(r.note));
     theme_set_color(s.note, color);
