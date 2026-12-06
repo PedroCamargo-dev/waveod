@@ -3,6 +3,7 @@ package com.pedrocamargo.waveod.core
 import com.pedrocamargo.waveod.core.transport.Transport
 
 class FakeTransport(vararg packets: ByteArray) : Transport {
+    constructor(packets: List<ByteArray>) : this(*packets.toTypedArray())
     private val queue = ArrayDeque(packets.toList())
     val sent = mutableListOf<ByteArray>()
 
