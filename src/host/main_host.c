@@ -29,7 +29,7 @@
  *   cc:N:V       MIDI control change N at value V on the TRS input (channel 1)
  *   midiout      print what the TRS output sent since the last time (hex)
  *   loop:OUT:N   a cable from OUT (L, R, SEND; off) to the input (SEND: the FX return; AUX: from L to AUX IN), N
- *                samples beyond the 128 of the buffers (the latency test)
+ *                samples beyond the buffers' LAT_BUFFERS (the latency test)
  *   wait:MS      let time pass
  *   mem          print the UI heap's use (on the PC pointers are twice the pedal's: an upper bound for it)
  *   shot:NAME    save the screen as DIR/NAME.png

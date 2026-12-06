@@ -1,5 +1,5 @@
 /* The latency test against a simulated pedal: the converters' words go out, come back through a "cable" after
-   the buffers' 128 samples plus a converter delay, with noise, gain, polarity; and through a fake chain. */
+   the buffers' LAT_BUFFERS samples plus a converter delay, with noise, gain, polarity; and through a fake chain. */
 #include "engine/latency.h"
 #include "platform/audio.h"
 #include "test.h"
@@ -14,7 +14,7 @@ struct sim {
     int in_a, in_b;             /* input words (differential a - b) */
     int aux;                    /* into AUX IN instead: 1 = the tip (word 2), 2 = the ring (5), 3 = both; inverted */
     double gain, noise;         /* cable gain (negative: inverted), noise amplitude (of full scale) */
-    int extra;                  /* converter delay beyond the buffers' 128 samples */
+    int extra;                  /* converter delay beyond the buffers' LAT_BUFFERS */
     int half;                   /* the cable also averages two samples: 0.5 more */
     int ts;                     /* a TS cable: the input's other side grounded */
     int chain_delay;            /* PRESET: the fake chain's delay, and a louder echo later */
@@ -35,7 +35,7 @@ static double played(struct sim *s, long t)
     return t < 0 ? 0.0 : (double)s->played[t % HIST] / RAW;
 }
 
-/* one block: the input (the cable: what was played 128 + extra samples ago), the engine's output (music),
+/* one block: the input (the cable: what was played LAT_BUFFERS + extra samples ago), the engine's output (music),
    the test's hooks */
 static void block(struct sim *s, int blockno)
 {
@@ -138,7 +138,7 @@ void test_latency(void)
 
     cable(&s, LAT_OUT_L);
     run(&s, LAT_OUT_L, &r);
-    CHECK(r.status == LAT_OK && r.runs == LAT_RUNS && fabsf(r.mean - 135) < 0.05f && r.max - r.min < 0.1f,
+    CHECK(r.status == LAT_OK && r.runs == LAT_RUNS && fabsf(r.mean - (LAT_BUFFERS + 7)) < 0.05f && r.max - r.min < 0.1f,
           "OUT L: status %d, %d runs, %g (%g..%g)", r.status, r.runs, r.mean, r.min, r.max);
     CHECK(r.level_db == -30 && r.match > 0.95f, "OUT L: level %d dB, match %g", r.level_db, r.match);
     CHECK(!s.dirty_out, "OUT L: the other outputs silent");
@@ -148,19 +148,19 @@ void test_latency(void)
     s.gain = -0.3;
     s.extra = 23;
     run(&s, LAT_OUT_R, &r);
-    CHECK(r.status == LAT_OK && fabsf(r.mean - 151) < 0.05f, "OUT R inverted: status %d, %g", r.status, r.mean);
+    CHECK(r.status == LAT_OK && fabsf(r.mean - (LAT_BUFFERS + 23)) < 0.05f, "OUT R inverted: status %d, %g", r.status, r.mean);
 
     cable(&s, LAT_SEND);
     s.half = 1;
     run(&s, LAT_SEND, &r);
-    CHECK(r.status == LAT_OK && fabsf(r.mean - 135.5f) < 0.2f, "SEND, half a sample more: status %d, %g",
+    CHECK(r.status == LAT_OK && fabsf(r.mean - (LAT_BUFFERS + 7.5f)) < 0.2f, "SEND, half a sample more: status %d, %g",
           r.status, r.mean);
 
     cable(&s, LAT_OUT_L);
     s.gain = 0.01;                      /* a quiet return: -30 and -20 dBFS drown in the noise */
     s.noise = 0.003;
     run(&s, LAT_OUT_L, &r);
-    CHECK(r.status == LAT_OK && r.level_db > -30 && fabsf(r.mean - 135) < 0.3f, "quiet: status %d, %d dB, %g",
+    CHECK(r.status == LAT_OK && r.level_db > -30 && fabsf(r.mean - (LAT_BUFFERS + 7)) < 0.3f, "quiet: status %d, %d dB, %g",
           r.status, r.level_db, r.mean);
 
     cable(&s, LAT_OUT_L);
@@ -178,7 +178,7 @@ void test_latency(void)
     cable(&s, LAT_OUT_L);
     s.ts = 1;
     run(&s, LAT_OUT_L, &r);
-    CHECK(r.status == LAT_OK && fabsf(r.mean - 135) < 0.05f, "TS cable: status %d, %g", r.status, r.mean);
+    CHECK(r.status == LAT_OK && fabsf(r.mean - (LAT_BUFFERS + 7)) < 0.05f, "TS cable: status %d, %g", r.status, r.mean);
 
     cable(&s, LAT_OUT_L);
     s.route_out = -1;
@@ -192,7 +192,7 @@ void test_latency(void)
     cable(&s, LAT_AUX);
     s.aux = 1;
     run(&s, LAT_AUX, &r);
-    CHECK(r.status == LAT_OK && r.runs == LAT_RUNS && fabsf(r.mean - 135) < 0.05f && r.max - r.min < 0.1f,
+    CHECK(r.status == LAT_OK && r.runs == LAT_RUNS && fabsf(r.mean - (LAT_BUFFERS + 7)) < 0.05f && r.max - r.min < 0.1f,
           "AUX tip: status %d, %d runs, %g (%g..%g)", r.status, r.runs, r.mean, r.min, r.max);
     CHECK(r.level_db == -30 && r.match > 0.95f && r.route == LAT_AUX, "AUX tip: level %d dB, match %g, route %d",
           r.level_db, r.match, r.route);
@@ -203,7 +203,7 @@ void test_latency(void)
     s.gain = -0.3;
     s.extra = 23;
     run(&s, LAT_AUX, &r);
-    CHECK(r.status == LAT_OK && fabsf(r.mean - 151) < 0.05f && r.match > 0.95f, "AUX ring: status %d, %g, match %g",
+    CHECK(r.status == LAT_OK && fabsf(r.mean - (LAT_BUFFERS + 23)) < 0.05f && r.match > 0.95f, "AUX ring: status %d, %g, match %g",
           r.status, r.mean, r.match);
 
     cable(&s, LAT_OUT_L);               /* OUT L into the guitar input: nothing reaches AUX IN */

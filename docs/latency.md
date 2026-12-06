@@ -6,10 +6,19 @@ The pedal measures how long a sample takes from the input to the output, by itse
 
 Audio runs in blocks of 64 frames at 44.1 kHz, processed in the eDMA interrupt (`board/qme200/audio.c`). When
 one half of the receive buffer is full, the interrupt processes it and writes the same half of the transmit
-buffer; that half plays after the other one, which is playing at that moment. A sample captured at time *i*
-comes out at *i* + 128: **128 samples, 2.90 ms**, whatever the chain costs (a chain that does not fit the block
-gives clicks, counted as late blocks, not more delay). On top of that come the SAI FIFO and the converters'
-digital filters (ES7243E ADCs; the DAC is not documented); the test measures them.
+buffer. The output DMA reads that half 57 frames (1.29 ms, `TX_SLACK`) after the interrupt: the transmitter
+starts at a phase of its own, so the fourth block moves the output DMA back in its ring once, while the output is
+still silent. The transmit FIFO is refilled at 4 words (TCR1.TFW), about 3 frames. A sample captured at time *i*
+comes out at about *i* + 124 (64 + 57 + 3): **124 samples, 2.81 ms** (`LAT_BUFFERS`), whatever the chain costs.
+A block that takes longer than 1.29 ms is read while it is being written: the output mixes it with the block
+before, a loud noise with no block lost (`audio_tx_timing` counts these blocks as late; they come with the
+profile, `bench.read_profile`); the overload guard switches the chain off from 1.25 ms. On top of the buffers
+come the converters' digital filters (ES7243E ADCs; the DAC is not documented); the test measures them.
+
+Before 2026-12-06 the phase was whatever the transmitter's start left: the output DMA read each block 47-48
+frames (1.08 ms) after the interrupt, and the FIFO held about 8 frames (TFW 16), so from about 74 % of DSP load
+(the meter is the slowest block against 1.45 ms) a heavy preset gave that noise (up to 1099 of 1431 blocks
+late, measured on the pedal); the buffers were then about 120 samples.
 
 ## Cable routes
 
@@ -67,7 +76,7 @@ Pedal latency of a preset = the cable result + the PRESET result.
   CANCEL (MENU press or a tap) with a mark per run. The result: milliseconds in large figures, samples, a bar
   split into the buffers and the converters (or "what the preset adds"), the runs' range, the level and the
   match. Leaving the screen cancels a test. The GLOBAL card shows the last result.
-- **GLOBAL › DIAGNOSTICS**: the buffers' 128 samples and the last measurement.
+- **GLOBAL › DIAGNOSTICS**: the buffers' 124 samples and the last measurement.
 - **Protocol 4** (`editor/wv_msgs.c`): `0x1F00000B` {u32 route, ~0 = cancel} starts the test and answers
   {i32 error}; `0x1F00000C` answers {u32 seq, u8 status, u8 route, u8 runs, i8 level, f32 min, max, mean, match,
   u16 runs, u16 buffers, u32 rate}. Routes: 0 OUT L, 1 OUT R, 2 SEND, 3 PRESET, and from protocol 18 4 = OUT L
@@ -76,13 +85,14 @@ Pedal latency of a preset = the cable result + the PRESET result.
 
 ## Measured on the pedal
 
-L, R, SEND / RETURN and OUT L » AUX IN: 3.36 ms (about 148 samples: the buffers' 128 plus about 20 of
-converters and FIFO); through preset 01A: 0.64 ms more (28.4 samples), the same as in the emulator. waveod
-Studio reads the same.
+OUT L » INPUT: 3.47 ms (153 samples: the buffers' 124 plus about 29 of converters). Before the output's phase
+was set (2026-12-06), L, R, SEND / RETURN and OUT L » AUX IN gave 3.36 ms (148 samples: about 120 of buffers,
+the same 28-29 of converters). Through preset 01A: 0.64 ms more (28.4 samples), the same as in the emulator.
+waveod Studio reads the same.
 
 ## Blocks of 32 frames (evaluated, set aside)
 
-Halving the block would take the buffers from 128 to 64 samples (3.36 → about 1.9 ms). `tools/check_block.py`
+Halving the block would take the buffers from 124 to about 62 samples (3.47 → about 2.1 ms). `tools/check_block.py`
 runs every module of a library in Unicorn in blocks of 64 and of 32 and compares. On the V1.2.2 library (177
 modules) 150 are bit-exact, the modulation effects and Auto Wah differ by −46 to −105 dB (LFOs and smoothing
 step per call), Gate 3 / Fuzz Cream / Voks 15TB / FX Loop / RTN only ramp their knobs twice as fast, Harmony D
@@ -93,11 +103,11 @@ Cab / IR engine (docs/cab.md) has since replaced the original's and takes blocks
 
 ## Verification
 
-- `tests/test_latency.c`: a simulated pedal whose outputs come back 128 + N samples later: exact lags,
+- `tests/test_latency.c`: a simulated pedal whose outputs come back LAT_BUFFERS + N samples later: exact lags,
   inverted polarity, half a sample (±0.2), a quiet return that needs a louder chirp, no cable, clipping, a TS
   cable, the PRESET route with a louder echo later, cancelling, and that no other output word sounds; AUX IN
   right after a PRESET run with the cable on the tip alone and on the ring alone, and each of OUT L » INPUT and
   OUT L » AUX IN finding nothing with the cable in the other jack.
 - The simulator (`loop:L:7`, `loop:AUX:7`) and the ARM emulator (`loop:L:7`, `emu.Board.set_loopback`) model the
-  cable: the firmware measures 135.0 samples (3.06 ms) there; the Studio's emulator test checks L, SEND and AUX
+  cable: the firmware measures 131.0 samples (2.97 ms) there; the Studio's emulator test checks L, SEND and AUX
   over the protocol and runs PRESET through the active preset's real effect modules.

@@ -147,7 +147,7 @@ class Waveod:
 
     def latency_cable(self, route, extra=7):
         """the cable of the latency test's route (0 OUT L, 1 OUT R, 2 SEND, 4 OUT L into AUX IN; others: none),
-        `extra` samples beyond the buffers' 128, as the converters would add"""
+        `extra` samples beyond the buffers' 124 (LAT_BUFFERS), as the converters would add"""
         self.b.set_loopback({0: 'L', 1: 'R', 2: 'SEND', 4: 'AUX'}.get(route), extra)
 
     def send(self, sysex):

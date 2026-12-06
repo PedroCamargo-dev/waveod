@@ -791,8 +791,8 @@ class Board:
         frames = []
         lb = self.loopback
         for i in range(64):
-            if lb:                              # the output word played 128 (the buffers) + extra samples ago
-                x = self.played.get(phase * 64 + i - 128 - lb['extra'], 0) * lb['gain']
+            if lb:                              # the output word played 124 (the buffers: LAT_BUFFERS) + extra samples ago
+                x = self.played.get(phase * 64 + i - 124 - lb['extra'], 0) * lb['gain']
                 v = max(-2 ** 31, min(2 ** 31 - 1, int(x)))
                 f, inv = [0] * 6, max(-2 ** 31, min(2 ** 31 - 1, -v))
                 f[lb['a']], f[lb['b']] = (inv, inv) if lb['aux'] else (v, inv)    # AUX IN: each side alone, inverted

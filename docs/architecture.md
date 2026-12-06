@@ -360,8 +360,9 @@ touching the chain), `chain_build()` and `engine_resume()` (fade in). A preset c
 to the interrupt as a tail instead (`engine_spill`), then builds the new one into the other side of the pools
 ([spillover.md](spillover.md)).
 
-Input to output takes 128 samples (2.90 ms) of buffers plus the converters: a half of the transmit buffer
-written in a block plays after the half playing at that moment. GLOBAL › LATENCY measures the whole of it
+Input to output takes 124 samples (2.81 ms) of buffers plus the converters: 64 to fill a block, 57 until the
+output DMA reads the half written (a phase set once at start-up: a block may take up to 1.29 ms), about 3 in the
+transmit FIFO. GLOBAL › LATENCY measures the whole of it
 with a cable, and what a preset adds without one ([latency.md](latency.md)).
 
 ## Routing: series, parallel, dual L/R

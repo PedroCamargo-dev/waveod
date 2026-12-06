@@ -1,7 +1,7 @@
 /*
  * GLOBAL › LATÊNCIA: the latency test (engine/latency.h). The five routes as cards on top (a tap, the knobs or
  * MENU turns pick one), what to plug under them, then the result in large figures beside the MEDIR / CANCELAR
- * button with the runs done, a bar with its parts (the buffers' 128 samples and the converters'; or, through
+ * button with the runs done, a bar with its parts (the buffers' LAT_BUFFERS samples and the converters'; or, through
  * the preset, what the preset adds) and the runs' spread, the level and the match.
  *
  * Controls: MENU turns or knobs = route, MENU press = start / cancel, EXIT or GLOBAL = back. Touch: a route

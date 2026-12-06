@@ -119,7 +119,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 
 | Setting | What it does |
 |---|---|
-| `TEST` | The last result (`3.36 ms »`), or `MEASURE »` before the first test. Opens the latency test (below). |
+| `TEST` | The last result (`3.47 ms »`), or `MEASURE »` before the first test. Opens the latency test (below). |
 
 ### `SYSTEM`
 
@@ -198,10 +198,10 @@ The line under the cards says what to plug in. The cable tests play a short swee
 click) and look for it at the input. It starts quiet and gets louder if nothing comes back. Eight runs are made; the
 dashes under the button fill as they are done.
 
-The result shows in large figures (`3.36 ms`) with the same in samples under it (`148.0 SAMPLES AT 44.1 kHz`). With a
-cable, the bar shows the two parts: the pedal's audio buffers (`BUFFERS 128 · 2.90 ms`) and the converters
-(`CONVERTERS 20.0 · 0.45 ms`); with `PRESET`, `THE PRESET ADDS` how much. The last line shows the runs' range, the
-test level and how well the runs matched (`8 RUNS FROM 148.0 TO 148.0 · -30 dBFS · MATCH 100%`).
+The result shows in large figures (`3.47 ms`) with the same in samples under it (`153.0 SAMPLES AT 44.1 kHz`). With a
+cable, the bar shows the two parts: the pedal's audio buffers (`BUFFERS 124 · 2.81 ms`) and the converters
+(`CONVERTERS 29.0 · 0.66 ms`); with `PRESET`, `THE PRESET ADDS` how much. The last line shows the runs' range, the
+test level and how well the runs matched (`8 RUNS FROM 153.0 TO 153.0 · -30 dBFS · MATCH 100%`).
 
 Other results:
 

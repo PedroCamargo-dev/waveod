@@ -17,7 +17,7 @@
  *                                                          audio interrupt (cycles), then the mean cycles of
  *                                                          each section of the interrupt (engine_section);
  *                                                          reset: counted afresh from the next block (after
- *                                                          this answer); then (protocol 20) the output DMA's
+ *                                                          this answer); then (firmwares from 2026-12) the output DMA's
  *                                                          timing (platform/audio.h audio_tx_timing): u32 slack
  *                                                          min, slack max, margin min (frames), late blocks,
  *                                                          blocks, u32 input blocks done after the next was due,

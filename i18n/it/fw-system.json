@@ -51,7 +51,7 @@
   "fw.sys.diag_dsp": "DSP: blocco %d us · picco %d us · oltre 1250 us: %u · sovraccarichi: %u",
   "fw.sys.diag_tails": "Code: %u%s · tagliate dalla CPU %u",
   "fw.sys.diag_tails_sounding": " (attive)",
-  "fw.sys.diag_latency": "Latenza: buffer %d campioni (2.90 ms) · %s",
+  "fw.sys.diag_latency": "Latenza: buffer %d campioni (2.81 ms) · %s",
   "fw.rig.no_library": "Libreria effetti mancante",
   "fw.rig.no_library_name": "SENZA LIBRERIA",
   "fw.rig.safe_mode": "MODALITÀ SICURA",
