@@ -62,6 +62,8 @@ extern volatile uint8_t safety_slot_main, safety_slot_audio;
 
 /* Watchdog state for the diagnostics: 0 = off, else the RTWDOG clock measured at start-up in Hz. */
 uint32_t safety_watchdog_hz(void);
+/* The RTWDOG clock measured at start-up in Hz, also when the watchdog stayed off (0 = it did not count). */
+uint32_t safety_watchdog_measured_hz(void);
 
 /* Deliberate failures, to check the protection on the pedal: */
 enum safety_test {

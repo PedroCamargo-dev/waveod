@@ -327,10 +327,13 @@ the crystal. The diagnostics show the clock measured before and after (`CPU 600 
   interrupt), whether the audio interrupt was running (IPSR in the stacked xPSR), the PC, CFSR, the uptime.
 - **Watchdogs**, armed at the end of the start-up: a software one in SysTick (priority 0, above the audio
   interrupt) that resets when the main loop has not called `safety_feed` for 1.5 s, with the same record; and the
-  RTWDOG (3 s) as the backstop for when interrupts no longer run. The RTWDOG's clock (LPO, 32 kHz) is measured
-  against the cycle counter before the timeout is set, with the /256 prescaler first so no clock can expire it
-  during the measurement; an unexpected clock only switches it off. CS.UPDATE stays set so the bootloader can
-  reconfigure it, and it is switched off before a reset into the bootloader. A reset by the RTWDOG is seen at the
+  RTWDOG (3 s) as the backstop for when interrupts no longer run. The RTWDOG's clock (LPO: 32 kHz in the
+  reference manual, 40.8 kHz on the pedal) is measured against the cycle counter before the timeout is set, with
+  the /256 prescaler first so no clock can expire it during the measurement. The timeout comes from the measurement
+  (`board/qme200/wd_plan.h`, unit-tested) and is set only when it stays above 2 s (the software watchdog's 1.5 s
+  plus a margin) at the fastest clock the count allows, so any clock up to ~8 MHz is used. A clock that does not
+  count, or is faster, leaves it off, and the diagnostics line shows the clock measured. CS.UPDATE stays set so
+  the bootloader can reconfigure it, and it is switched off before a reset into the bootloader. A reset by the RTWDOG is seen at the
   next start-up in SRC_SRSR. Flash erases / programs and every module `Init` feed the watchdogs.
 - **Next start-up** (`app/recovery.c`): when a module of the power-up preset crashed less than 20 s after the
   start-up, or the pedal crashed twice in a row with it loaded, the rig starts at its place on an empty chain
