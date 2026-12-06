@@ -2,6 +2,23 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.4.1
+
+Três correções: ruído em presets pesados, a tela apagando enquanto um pedal de expressão se move e o waveod Studio
+que não abria no Windows a partir do zip baixado.
+
+- Um ruído alto em presets pesados: a partir de uns 74 % no medidor de DSP, a saída lia cada bloco enquanto ele
+  ainda estava sendo escrito e misturava cada bloco novo com o anterior. Agora a saída lê cada bloco 1,29 ms depois
+  da entrada, folga para os 1,25 ms que a proteção de sobrecarga permite, e o ruído sumiu. A latência vai de
+  3,36 ms para 3,47 ms (OUT L ligado no INPUT, medida no pedal); GLOBAL › LATENCY e a documentação trazem
+  os números novos.
+- Desligamento da tela: com SCREEN TIMEOUT ligado, mover um pedal de expressão (ou o MASTER) apagava e acendia a
+  tela a cada movimento. Agora o movimento mantém a tela acesa, como devia.
+- waveod Studio no Windows: extraído do zip baixado com o extrator do próprio Windows, ele não abria (cada arquivo
+  leva a marca do download, e o Windows então se recusa a carregar as DLLs de que a janela precisa). Agora o Studio
+  tira essa marca das suas próprias DLLs antes de começar; se o Windows ainda as recusar, uma mensagem explica como
+  desbloquear o zip (Propriedades › Desbloquear) em vez de um relatório de erro.
+
 ## v0.4.0
 
 Uma tela de BANK como a do firmware original, lanes (experimental), a volta do desligamento automático da tela,

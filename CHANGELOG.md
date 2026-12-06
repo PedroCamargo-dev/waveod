@@ -2,6 +2,23 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.4.1
+
+Three fixes: noise on heavy presets, the screen going off while an expression pedal moves, and waveod Studio not
+opening on Windows from a downloaded zip.
+
+- A loud noise on heavy presets: from about 74 % on the DSP meter, the output read each block while it was still
+  being written, so it mixed each new block with the one before it. The output now reads each block 1.29 ms after
+  the input's, room for the 1.25 ms the overload guard allows, and the noise is gone. The latency goes from
+  3.36 ms to 3.47 ms (OUT L into INPUT, measured on the pedal); GLOBAL › LATENCY and the docs give the new
+  numbers.
+- Screen timeout: with SCREEN TIMEOUT on, moving an expression pedal (or MASTER) turned the screen off and on
+  again with every move. A move now keeps the screen on, as it should.
+- waveod Studio on Windows: extracted from the downloaded zip with Windows' own extractor, it did not open (every
+  file carries the download's mark, and Windows then refuses to load the DLLs the window needs). The Studio now
+  clears that mark from its own DLLs before it starts; if Windows still refuses them, a message explains how to
+  unblock the zip (Properties › Unblock) instead of an error report.
+
 ## v0.4.0
 
 A BANK screen like the original firmware's, lanes (experimental), the screen timeout back, external footswitches as
