@@ -11,3 +11,7 @@ fwports/ui/node_modules
 fwports/fwports/web/
 dist/
 work/
+android/local.properties
+android/.gradle/
+android/.idea/
+**/build/
