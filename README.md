@@ -12,7 +12,7 @@ still there, and the stock firmware is one update away.
 
 <p align="center">
   <img src="docs/images/pedal_preset.png" width="400" alt="Playing a preset">
-  <img src="docs/images/pedal_chain.png" width="400" alt="Parallel routing on the chain screen">
+  <img src="docs/images/pedal_lanes.png" width="400" alt="Three rows of effects in parallel on the chain screen">
 </p>
 
 ## Why waveod
@@ -34,7 +34,9 @@ still there, and the stock firmware is one update away.
 - **Light, rich modulation and ambience.** Chorus (23 types), Flanger (32), Phaser, Rotary, Vibe, Tremolo,
   a 24-type Delay, a 50-type Reverb, Plate and Spring, each at a fraction of the CPU of a full implementation.
 - **Routing your way.** A 2 x 6 grid with series, parallel and dual L/R chains, drag and drop on the touch
-  screen: drop a block on another to swap them, or into the gap between two to insert it there.
+  screen: drop a block on another to swap them, or into the gap between two to insert it there. Lanes
+  (experimental) add a third row and let each row start at the guitar input, the FX return or the AUX IN and end
+  in the outputs or the FX send: around an amp with four cables, or effects of its own for the AUX IN.
 - **A preset is a performance.** Four scenes per preset, four modulators (LFO, envelope, step sequencer, and an
   ADSR a footswitch or a MIDI CC plays) that move any knob, and a control table for footswitches, expression
   pedals and MIDI (learn, MIDI out), with footswitches that can switch between two functions. Expression pedals
@@ -47,7 +49,8 @@ still there, and the stock firmware is one update away.
   another pedal; Reamp plays a sound file through the chain over USB; Level volumes measures the presets'
   loudness and evens them out.
 - **Open to your own effects.** A small C SDK (`src/sdk/wvfx.h`): build a block, install it from the PC without a
-  firmware update, and measure its CPU cycles on the pedal itself.
+  firmware update, and measure its CPU cycles on the pedal itself. Share it, and find the ones other players made,
+  in the community effect library, [wvlib](https://wvlib.vercel.app/).
 - **Safe by design.** Crash protection (a fault restarts the pedal and skips a preset that keeps crashing), the
   bootloader write-protected in the flash chip, and the recovery mode always available.
 
@@ -221,6 +224,10 @@ in the flash that waveod Studio installs (Effects tab) without a firmware update
 effects in each category: Stereo Util (VOL › Utility), Gate SC and Comp SC (DYN › Sidechain, keyed by the clean
 input). FX Loop, SND and RTN run on waveod's own block in place of the original's modules (same knobs, gains
 ramped, Return Phase added). See [docs/blocks.md](docs/blocks.md).
+
+**Community effect library:** [wvlib.vercel.app](https://wvlib.vercel.app/) is where waveod users share the effect
+blocks they build with the SDK; a block downloaded there installs from waveod Studio's Effects tab like any other
+module.
 
 ## Circuit blocks
 
