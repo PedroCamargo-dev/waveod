@@ -51,6 +51,20 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   para 22k (com o pedal em movimento, de 120k para 89k); o Scale Harmony com duas vozes, de 262k para 156k no
   pior caso. O salto agora cai numa fração de amostra, o que baixa em cerca de 20 dB o ruído entre os parciais
   de uma nota em tons de teste. Veja docs/pitch_pedal.md.
+- O waveod Studio copia e cola blocos: Ctrl+C / Ctrl+V no Grid, ou o botão direito sobre um bloco ou um lugar
+  vazio (o menu também liga ou desliga o bloco, salva como favorito ou remove). A colagem vai sobre o bloco
+  selecionado, no lugar vazio selecionado ou no primeiro vazio, com o modelo e todos os ajustes do bloco copiado;
+  a cópia continua enquanto você troca de preset, então um bloco vai de um preset a outro (copie, carregue o outro
+  preset, cole, salve). O pedal aplica a colagem como aplica um favorito, sem guardar nenhum: os ajustes são do
+  preset mesmo com cenas em uso (protocolo do editor 19).
+- O waveod Studio duplica um preset: Duplicate nos detalhes do preset copia para o próximo lugar vazio. No preset
+  ativo com edições não salvas, ele pergunta se salva antes ou duplica a versão gravada.
+- O waveod Studio avisa quando o pedal está no modo de atualização (o bootloader, depois de uma atualização que
+  falhou ou da combinação de footswitches ao ligar) em vez de "o pedal não respondeu", e oferece gravar o
+  firmware ali. Um pacote que o bootloader recusa enquanto grava é reenviado no próximo tick, não na hora.
+- waveod Studio em alemão: exportar ou importar favoritos volta a abrir o diálogo de arquivo (o filtro era recusado).
+- Watchdog: o tempo limite do hardware é calculado a partir do clock que o pedal mede, e fica desligado quando esse
+  clock não permite um tempo seguro; GLOBAL › SYSTEM › DIAGNOSTICS mostra então o clock medido.
 
 ## v0.3.0
 
