@@ -34,6 +34,7 @@ from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
+from waveod_studio import wvstore
 from waveod_studio.i18n import tr
 from waveod_studio.usb import htmidi
 from waveod_studio.usb import qmeupdate as U
@@ -317,6 +318,7 @@ class Api:
         self._dirs = {}                             # the folder of the last file of each kind
         self._lib_cache = None                      # ((total, crc), wvlib.Library): the library last read
         self._pack_cache = None                     # ((path, mtime), pack, survey): the pack import dialog's
+        self._wvlib = {}                            # slug -> the .elf last previewed (the 4 most recent)
         self._updating = False                      # a firmware update has the port: the watcher keeps off
         self._sticky = ''                           # why the pedal is away (lost, rebooting: a key), until it is back
         self._cancel_update = False
@@ -878,6 +880,54 @@ class Api:
         self._lib_cache = None                      # the screen asks for it: read it from the pedal
         return self._long(tr('py.task_lib_read'), lambda p, prog: self._library(p, prog), unit='KB')
 
+    def wvlib_list(self, q='', menu=''):
+        """the community library's effects (wvstore.list_effects, normalised): dict(total, menus, items). Network
+        only: it never touches the pedal, so it does not wait for the port's lock."""
+        try:
+            return wvstore.list_effects(q=str(q or ''), menu=str(menu or ''))
+        except wvstore.StoreError as e:
+            raise RuntimeError(str(e)) from None
+
+    def wvlib_preview(self, slug, file=''):
+        """an effect of the library, checked the way the pedal checks it (wvlib.describe), nothing written: the
+        module's view plus slug, file (its name in the library), source (the library's mark) and error (why the
+        ELF is unusable, and then the rest is absent)"""
+        slug = str(slug)
+        name = str(file or '') or '%s.elf' % slug
+        try:
+            elf = wvstore.download(slug)
+        except wvstore.StoreError as e:
+            return dict(slug=slug, file=name, error=str(e))
+        try:
+            m = WL.describe(elf)
+        except WL.LibraryError as e:
+            return dict(slug=slug, file=name, error=str(e))
+        self._remember(slug, elf)
+        return dict(module_view(m), slug=slug, file=name, source='wvlib', error='')
+
+    def wvlib_install(self, slug):
+        """the library's effect in the pedal's library (one with the same id is replaced), from the last preview
+        or downloaded again: dict(library, module)"""
+        slug = str(slug)
+        try:
+            elf = self._wvlib.get(slug)
+            if elf is None:
+                elf = wvstore.download(slug)
+            m = WL.describe(elf)
+        except wvstore.StoreError as e:
+            raise RuntimeError(str(e)) from None
+        except WL.LibraryError as e:
+            raise RuntimeError(str(e)) from None
+        self._remember(slug, elf)
+        return dict(library=self._install_elfs([elf]), module=module_view(m))
+
+    def _remember(self, slug, elf):
+        """keep the last four ELFs previewed: the one already there is refreshed, the oldest is dropped"""
+        self._wvlib.pop(slug, None)
+        self._wvlib[slug] = elf
+        while len(self._wvlib) > 4:
+            self._wvlib.pop(next(iter(self._wvlib)))
+
     def pick_modules(self):
         """module files (.elf) the user picks, read: [dict(path, file, ...module, error)] or None when cancelled"""
         paths = self._ask_path(False, file_types('module'), 'modules', many=True)
@@ -899,6 +949,10 @@ class Api:
         for path in paths:
             with open(path, 'rb') as f:
                 elfs.append(f.read())
+        return self._install_elfs(elfs)
+
+    def _install_elfs(self, elfs):
+        """module ELFs added to the pedal's library (one with the same id is replaced); the library afterwards"""
 
         def go(p, prog):
             lib = self._lib_now(p, prog)

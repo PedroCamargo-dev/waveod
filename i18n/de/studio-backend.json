@@ -340,5 +340,10 @@
   "studio.py.block_paste_full": "Die Kette von {label} hat schon 12 Blöcke.",
   "studio.py.block_paste_missing": "Der kopierte Effekt ist nicht in der Bibliothek dieses Pedals.",
   "studio.py.block_paste_routing": "Split, Pfad B und Merge sind keine Effekte: sie lassen sich nicht kopieren.",
-  "studio.py.block_clip_bad": "Der kopierte Block ist unvollständig oder ungültig."
+  "studio.py.block_clip_bad": "Der kopierte Block ist unvollständig oder ungültig.",
+  "studio.py.wvlib_offline": "wvlib hat nicht geantwortet. Prüfe die Verbindung.",
+  "studio.py.wvlib_http": "wvlib hat mit einem Fehler geantwortet ({status}).",
+  "studio.py.wvlib_answer": "wvlib hat eine Antwort geschickt, die das Studio nicht versteht.",
+  "studio.py.wvlib_too_big": "Das Modul ist größer als {max} KB.",
+  "studio.py.wvlib_bad_slug": "Ungültige Effektadresse."
 }
