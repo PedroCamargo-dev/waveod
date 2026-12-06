@@ -50,5 +50,32 @@ static inline int tuner_tuned(int tuned, float cents)
     return tuned;
 }
 
+/* The strummed view's state: one estimate at a time. `low` is polytune_get's count of the four lower
+   strings, the tell that separates a strum from one string (its harmonics can light the B and the high E).
+   It enters after TUNER_STRUM_IN estimates with no clear pitch and two lower strings, and leaves after as
+   many with fewer than two. While two lower strings still sound it never leaves, so a strum whose strings
+   decay unevenly (one momentarily clear) does not flip to the one-note view and back. */
+#define TUNER_STRUM_IN 3
+struct tuner_view_state {
+    int strummed;
+    int count;                              /* estimates in a row that say "a strum" */
+    int out;                                /* and, while the strings show, in a row that say "fewer than two" */
+};
+static inline void tuner_view_step(struct tuner_view_state *v, int clear, int low)
+{
+    int sounding = low >= 2;
+    if (!clear && sounding) {
+        if (v->count < TUNER_STRUM_IN)
+            v->count++;
+        v->out = 0;
+    } else if (sounding && v->strummed) {
+        v->out = 0;                         /* still several strings: a momentarily clear one does not leave */
+    } else if (!v->strummed || ++v->out >= TUNER_STRUM_IN) {
+        v->count = 0;
+        v->out = 0;
+    }
+    v->strummed = v->count >= TUNER_STRUM_IN;
+}
+
 /* "C", "C#", ... */
 const char *tuner_note_name(int note);
