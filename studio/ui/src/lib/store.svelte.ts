@@ -42,7 +42,7 @@ export function encodeDualMix(inA: DualInput, inB: DualInput, swapped: boolean):
   return swapped ? 90 + code : code;
 }
 
-export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
+export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'wvlib' | 'nam' | 'global' | 'irs' | 'perf';
 
 /** a question in the middle of the window; the answer is the id of the action chosen, null for none */
 export interface DialogSpec {
@@ -178,7 +178,7 @@ class Studio {
       const q = new URLSearchParams(location.search);
       if (this.hello?.transport === 'demonstração') {
         const sc = q.get('screen');
-        if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
+        if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'wvlib' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
         if (q.has('pick')) this.pick(Number(q.get('pick')));
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));
@@ -570,6 +570,26 @@ class Studio {
     const used = new Set(this.rig?.blocks.map((b) => b.cell));
     for (let c = 0; c < 12; c++) if (!used.has(c)) return c;
     return -1;
+  }
+
+  /** a model into the selected block (when it takes a model) or the first empty cell; the slot, or -1 */
+  async placeModel(menu: number, index: number): Promise<number> {
+    const sel = this.selection;
+    if (sel?.kind === 'block') {
+      const b = this.rig?.blocks.find((x) => x.slot === sel.slot);
+      if (b && b.kind !== 'routing') {
+        await this.replaceAt(b.slot, menu, index);
+        await this.select({ kind: 'block', slot: b.slot });
+        return b.slot;
+      }
+    }
+    const cell = this.firstFreeCell();
+    if (cell < 0) return -1;
+    const r = await this.edit(EDIT.PLACE, cell, menu, index);
+    await this.refresh(true);
+    if (!r || r.result < 0) return -1;
+    await this.select({ kind: 'block', slot: r.result });
+    return r.result;
   }
 
   // ---------------------------------------------------------------- the block clipboard
