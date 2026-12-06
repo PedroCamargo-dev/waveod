@@ -15,13 +15,15 @@
   const phase = $derived(s?.phase ?? 'starting');
   const loading = $derived(phase === 'connected');           // found; its data on the way
   const emu = $derived(s?.transport === 'emulador');
-  const tone = $derived(phase === 'old' || phase === 'failed' ? 'bad' : phase === 'busy' || phase === 'silent' ? 'warn' : 'look');
+  const tone = $derived(phase === 'old' || phase === 'failed' ? 'bad' :
+                        phase === 'busy' || phase === 'silent' || phase === 'boot' ? 'warn' : 'look');
 
   const TITLES: Record<string, MsgKey> = {
     starting: 'connect.starting',
     searching: 'connect.searching',
     busy: 'connect.busy',
     silent: 'connect.silent',
+    boot: 'connect.boot',
     old: 'connect.old',
     failed: 'connect.failed',
     connected: 'connect.connected',
@@ -68,6 +70,13 @@
       <ol class="steps">
         <li>{t('connect.silent_boot_a')} <b>{t('connect.silent_boot_b')}</b> {t('connect.silent_boot_c')}</li>
         <li>{t('connect.silent_fw_a')} <b>{t('connect.silent_fw_b')}</b> {t('connect.silent_fw_c')} <b>{t('connect.silent_fw_d')}</b>{t('connect.silent_fw_e')}</li>
+      </ol>
+      <button class="fw" onclick={() => pedal.pickFirmware()}><Icon name="file" size={15} stroke={2} /> {t('connect.write_fw')}</button>
+    {:else if phase === 'boot'}
+      <p class="lead">{t('connect.boot_lead', { name: s?.name ?? '' })}</p>
+      <ol class="steps">
+        <li>{t('connect.boot_step1')}</li>
+        <li>{t('connect.boot_step2')}</li>
       </ol>
       <button class="fw" onclick={() => pedal.pickFirmware()}><Icon name="file" size={15} stroke={2} /> {t('connect.write_fw')}</button>
     {:else if phase === 'old'}

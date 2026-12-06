@@ -44,6 +44,7 @@ export type MsgKey =
   | 'py.link_many'
   | 'py.link_busy'
   | 'py.link_silent'
+  | 'py.link_boot'
   | 'py.link_old'
   | 'py.pedal_disconnected'
   | 'py.pedal_gone'
@@ -196,6 +197,7 @@ export type MsgKey =
   | 'py.cli_warning'
   | 'py.cli_continue'
   | 'py.cli_normal_mode'
+  | 'py.cli_force'
   | 'py.cli_rebooting'
   | 'py.cli_progress'
   | 'py.cli_done'
@@ -1135,6 +1137,7 @@ export type MsgKey =
   | 'connect.searching'
   | 'connect.busy'
   | 'connect.silent'
+  | 'connect.boot'
   | 'connect.old'
   | 'connect.failed'
   | 'connect.connected'
@@ -1165,6 +1168,9 @@ export type MsgKey =
   | 'connect.silent_fw_d'
   | 'connect.silent_fw_e'
   | 'connect.write_fw'
+  | 'connect.boot_lead'
+  | 'connect.boot_step1'
+  | 'connect.boot_step2'
   | 'connect.old_lead'
   | 'connect.old_step1'
   | 'connect.old_step2'
@@ -1246,6 +1252,7 @@ export type MsgKey =
   | 'link.searching'
   | 'link.busy'
   | 'link.silent'
+  | 'link.boot'
   | 'link.old'
   | 'link.failed'
   | 'link.updating'
@@ -1593,6 +1600,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_many": "More than one port looks like the pedal's: {ports}.",
     "py.link_busy": "The pedal's MIDI port is open in another program.",
     "py.link_silent": "The pedal is connected but did not answer.",
+    "py.link_boot": "The pedal is in update mode (bootloader), not running waveod.",
     "py.link_old": "The pedal's waveod (protocol {have}) is older than this interface (protocol {need}).",
     "py.pedal_disconnected": "pedal disconnected",
     "py.pedal_gone": "the pedal was disconnected",
@@ -1745,6 +1753,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "The update rewrites all four sections, the Bank included: the pedal's presets will be replaced.",
     "py.cli_continue": "Continue? [y/N]",
     "py.cli_normal_mode": "the pedal is in normal mode: use --jump or power it on holding the footswitch combination",
+    "py.cli_force": "--force: no probe, the pedal must already be in update mode",
     "py.cli_rebooting": "restarting the pedal in update mode…",
     "py.cli_progress": "{pct}%  {done}/{total} packets  {left} s left",
     "py.cli_done": "done in {s} s: the pedal restarts in the new firmware",
@@ -2684,6 +2693,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.searching": "Waiting for the pedal",
     "connect.busy": "The pedal's port is in use",
     "connect.silent": "The pedal did not answer",
+    "connect.boot": "The pedal is in update mode",
     "connect.old": "Update the pedal's waveod",
     "connect.failed": "The emulator did not start",
     "connect.connected": "Reading the pedal…",
@@ -2714,6 +2724,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.silent_fw_d": "update mode",
     "connect.silent_fw_e": ", write waveod.",
     "connect.write_fw": "Write firmware…",
+    "connect.boot_lead": "The pedal {name} is in update mode (bootloader), not running waveod: write the firmware now.",
+    "connect.boot_step1": "Write the firmware with the button below: it goes over USB and, at the end, the pedal restarts with waveod.",
+    "connect.boot_step2": "When the pedal comes back, the Studio connects by itself.",
     "connect.old_lead": "The pedal has waveod {version} (protocol {protocol}). This interface needs protocol 8 or newer.",
     "connect.old_step1": "Write a new waveod: a .bin built with protocol 8 or newer.",
     "connect.old_step2": "When the pedal restarts with it, the Studio connects by itself.",
@@ -2795,6 +2808,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.searching": "waiting for the pedal",
     "link.busy": "port in use by another program",
     "link.silent": "the pedal did not answer",
+    "link.boot": "update mode",
     "link.old": "old firmware",
     "link.failed": "emulator stopped",
     "link.updating": "writing firmware…",
@@ -3141,6 +3155,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_many": "Mais de uma porta parece ser do pedal: {ports}.",
     "py.link_busy": "A porta MIDI do pedal está aberta em outro programa.",
     "py.link_silent": "O pedal está conectado mas não respondeu.",
+    "py.link_boot": "O pedal está no modo de atualização (bootloader), não com o waveod.",
     "py.link_old": "O waveod do pedal (protocolo {have}) é anterior a esta interface (protocolo {need}).",
     "py.pedal_disconnected": "pedal desconectado",
     "py.pedal_gone": "o pedal foi desconectado",
@@ -3293,6 +3308,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "A atualização regrava as quatro seções, inclusive o Bank: os presets do pedal serão substituídos.",
     "py.cli_continue": "Continuar? [s/N]",
     "py.cli_normal_mode": "o pedal está no modo normal: use --jump ou ligue-o segurando a combinação de footswitches",
+    "py.cli_force": "--force: sem sondagem, o pedal precisa já estar no modo de atualização",
     "py.cli_rebooting": "reiniciando o pedal no modo de atualização…",
     "py.cli_progress": "{pct}%  {done}/{total} pacotes  {left} s restantes",
     "py.cli_done": "concluído em {s} s: o pedal reinicia no firmware novo",
@@ -4232,6 +4248,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.searching": "Esperando o pedal",
     "connect.busy": "A porta do pedal está em uso",
     "connect.silent": "O pedal não respondeu",
+    "connect.boot": "O pedal está em modo de atualização",
     "connect.old": "Atualize o waveod do pedal",
     "connect.failed": "O emulador não iniciou",
     "connect.connected": "Lendo o pedal…",
@@ -4262,6 +4279,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.silent_fw_d": "modo de atualização",
     "connect.silent_fw_e": ", grave o waveod.",
     "connect.write_fw": "Gravar firmware…",
+    "connect.boot_lead": "O pedal {name} está no modo de atualização (bootloader), não com o waveod: grave o firmware agora.",
+    "connect.boot_step1": "Grave o firmware com o botão abaixo: ele vai pela USB e, ao fim, o pedal reinicia com o waveod.",
+    "connect.boot_step2": "Quando o pedal voltar, o Studio conecta sozinho.",
     "connect.old_lead": "O pedal tem o waveod {version} (protocolo {protocol}). Esta interface precisa do protocolo 8 ou mais novo.",
     "connect.old_step1": "Grave um waveod novo: um .bin feito com o protocolo 8 ou mais novo.",
     "connect.old_step2": "Quando o pedal reiniciar com ele, o Studio conecta sozinho.",
@@ -4343,6 +4363,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.searching": "esperando o pedal",
     "link.busy": "porta em uso por outro programa",
     "link.silent": "o pedal não respondeu",
+    "link.boot": "modo de atualização",
     "link.old": "firmware antigo",
     "link.failed": "emulador parado",
     "link.updating": "gravando firmware…",
@@ -4689,6 +4710,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_many": "Más de un puerto parece ser del pedal: {ports}.",
     "py.link_busy": "El puerto MIDI del pedal está abierto en otro programa.",
     "py.link_silent": "El pedal está conectado pero no respondió.",
+    "py.link_boot": "El pedal está en modo de actualización (bootloader), no con waveod.",
     "py.link_old": "El waveod del pedal (protocolo {have}) es anterior a esta interfaz (protocolo {need}).",
     "py.pedal_disconnected": "pedal desconectado",
     "py.pedal_gone": "el pedal se desconectó",
@@ -4841,6 +4863,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "La actualización reescribe las cuatro secciones, incluido el Bank: los presets del pedal serán reemplazados.",
     "py.cli_continue": "¿Continuar? [s/N]",
     "py.cli_normal_mode": "el pedal está en modo normal: usa --jump o enciéndelo manteniendo pulsada la combinación de footswitches",
+    "py.cli_force": "--force: sin sondeo, el pedal ya debe estar en modo de actualización",
     "py.cli_rebooting": "reiniciando el pedal en modo de actualización…",
     "py.cli_progress": "{pct}%  {done}/{total} paquetes  quedan {left} s",
     "py.cli_done": "listo en {s} s: el pedal se reinicia con el firmware nuevo",
@@ -5780,6 +5803,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.searching": "Esperando el pedal",
     "connect.busy": "El puerto del pedal está en uso",
     "connect.silent": "El pedal no respondió",
+    "connect.boot": "El pedal está en modo de actualización",
     "connect.old": "Actualiza el waveod del pedal",
     "connect.failed": "El emulador no se inició",
     "connect.connected": "Leyendo el pedal…",
@@ -5810,6 +5834,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.silent_fw_d": "modo de actualización",
     "connect.silent_fw_e": ", escribe waveod.",
     "connect.write_fw": "Escribir firmware…",
+    "connect.boot_lead": "El pedal {name} está en modo de actualización (bootloader), no con waveod: graba el firmware ahora.",
+    "connect.boot_step1": "Graba el firmware con el botón de abajo: va por USB y, al final, el pedal se reinicia con waveod.",
+    "connect.boot_step2": "Cuando el pedal vuelva, el Studio se conecta solo.",
     "connect.old_lead": "El pedal tiene waveod {version} (protocolo {protocol}). Esta interfaz necesita el protocolo 8 o más nuevo.",
     "connect.old_step1": "Escribe un waveod nuevo: un .bin compilado con el protocolo 8 o más nuevo.",
     "connect.old_step2": "Cuando el pedal se reinicie con él, el Studio se conecta solo.",
@@ -5891,6 +5918,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.searching": "esperando el pedal",
     "link.busy": "puerto en uso por otro programa",
     "link.silent": "el pedal no respondió",
+    "link.boot": "modo de actualización",
     "link.old": "firmware antiguo",
     "link.failed": "emulador detenido",
     "link.updating": "escribiendo firmware…",
@@ -6237,6 +6265,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_many": "Mehr als ein Port sieht nach dem des Pedals aus: {ports}.",
     "py.link_busy": "Der MIDI-Port des Pedals ist in einem anderen Programm geöffnet.",
     "py.link_silent": "Das Pedal ist verbunden, hat aber nicht geantwortet.",
+    "py.link_boot": "Das Pedal ist im Update-Modus (Bootloader), nicht mit waveod.",
     "py.link_old": "Das waveod des Pedals (Protokoll {have}) ist älter als diese Oberfläche (Protokoll {need}).",
     "py.pedal_disconnected": "Pedal getrennt",
     "py.pedal_gone": "das Pedal wurde getrennt",
@@ -6358,7 +6387,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_missing_model": "Das Modell dieses Favoriten ist nicht im Pedal",
     "py.fav_apply_failed": "Der Favorit passte dort nicht hin",
     "py.fav_gone": "Dieser Favorit ist nicht mehr im Pedal",
-    "py.file_favorites": "waveod-Favoriten",
+    "py.file_favorites": "waveod Favoriten",
     "py.drum_invalid": "ungültiges Pattern",
     "py.drum_empty": "Pattern {n} ist leer",
     "py.block_missing": "Block {n} ist nicht in der Kette",
@@ -6389,6 +6418,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "Das Update schreibt alle vier Abschnitte neu, auch die Bank: die Presets des Pedals werden ersetzt.",
     "py.cli_continue": "Fortfahren? [j/N]",
     "py.cli_normal_mode": "das Pedal ist im normalen Modus: verwenden Sie --jump oder schalten Sie es ein, während Sie die Footswitch-Kombination halten",
+    "py.cli_force": "--force: ohne Abfrage, das Pedal muss bereits im Update-Modus sein",
     "py.cli_rebooting": "Pedal wird im Update-Modus neu gestartet…",
     "py.cli_progress": "{pct}%  {done}/{total} Pakete  noch {left} s",
     "py.cli_done": "fertig in {s} s: das Pedal startet mit der neuen Firmware neu",
@@ -7328,6 +7358,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.searching": "Warte auf das Pedal",
     "connect.busy": "Der Port des Pedals ist belegt",
     "connect.silent": "Das Pedal hat nicht geantwortet",
+    "connect.boot": "Das Pedal ist im Update-Modus",
     "connect.old": "Aktualisieren Sie waveod auf dem Pedal",
     "connect.failed": "Der Emulator ist nicht gestartet",
     "connect.connected": "Pedal wird gelesen…",
@@ -7358,6 +7389,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.silent_fw_d": "Update-Modus",
     "connect.silent_fw_e": " hängt, schreiben Sie waveod.",
     "connect.write_fw": "Firmware schreiben…",
+    "connect.boot_lead": "Das Pedal {name} ist im Update-Modus (Bootloader), nicht mit waveod: jetzt die Firmware schreiben.",
+    "connect.boot_step1": "Die Firmware mit der Schaltfläche unten schreiben: sie geht über USB, danach startet das Pedal mit waveod neu.",
+    "connect.boot_step2": "Wenn das Pedal zurückkommt, verbindet sich das Studio von selbst.",
     "connect.old_lead": "Das Pedal hat waveod {version} (Protokoll {protocol}). Diese Oberfläche braucht Protokoll 8 oder neuer.",
     "connect.old_step1": "Schreiben Sie ein neues waveod: eine .bin, gebaut mit Protokoll 8 oder neuer.",
     "connect.old_step2": "Wenn das Pedal damit neu startet, verbindet sich das Studio von selbst.",
@@ -7439,6 +7473,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.searching": "warte auf das Pedal",
     "link.busy": "Port von einem anderen Programm belegt",
     "link.silent": "das Pedal hat nicht geantwortet",
+    "link.boot": "Update-Modus",
     "link.old": "alte Firmware",
     "link.failed": "Emulator angehalten",
     "link.updating": "Firmware wird geschrieben…",
@@ -7785,6 +7820,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_many": "Più di una porta sembra quella del pedale: {ports}.",
     "py.link_busy": "La porta MIDI del pedale è aperta in un altro programma.",
     "py.link_silent": "Il pedale è collegato ma non ha risposto.",
+    "py.link_boot": "Il pedale è in modalità aggiornamento (bootloader), non con waveod.",
     "py.link_old": "Il waveod del pedale (protocollo {have}) è più vecchio di questa interfaccia (protocollo {need}).",
     "py.pedal_disconnected": "pedale scollegato",
     "py.pedal_gone": "il pedale è stato scollegato",
@@ -7937,6 +7973,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "L'aggiornamento riscrive tutte e quattro le sezioni, Bank compresa: i preset del pedale saranno sostituiti.",
     "py.cli_continue": "Continuare? [s/N]",
     "py.cli_normal_mode": "il pedale è in modalità normale: usa --jump o accendilo tenendo premuta la combinazione di footswitch",
+    "py.cli_force": "--force: senza sondaggio, il pedale deve essere già in modalità aggiornamento",
     "py.cli_rebooting": "riavvio del pedale in modalità aggiornamento…",
     "py.cli_progress": "{pct}%  {done}/{total} pacchetti  {left} s rimanenti",
     "py.cli_done": "fatto in {s} s: il pedale si riavvia con il nuovo firmware",
@@ -8876,6 +8913,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.searching": "In attesa del pedale",
     "connect.busy": "La porta del pedale è in uso",
     "connect.silent": "Il pedale non ha risposto",
+    "connect.boot": "Il pedale è in modalità aggiornamento",
     "connect.old": "Aggiorna il waveod del pedale",
     "connect.failed": "L'emulatore non si è avviato",
     "connect.connected": "Lettura del pedale…",
@@ -8906,6 +8944,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.silent_fw_d": "modalità aggiornamento",
     "connect.silent_fw_e": ", scrivi waveod.",
     "connect.write_fw": "Scrivi firmware…",
+    "connect.boot_lead": "Il pedale {name} è in modalità aggiornamento (bootloader), non con waveod: scrivi ora il firmware.",
+    "connect.boot_step1": "Scrivi il firmware con il pulsante qui sotto: va via USB e, alla fine, il pedale si riavvia con waveod.",
+    "connect.boot_step2": "Quando il pedale torna, lo Studio si connette da solo.",
     "connect.old_lead": "Il pedale ha waveod {version} (protocollo {protocol}). Questa interfaccia richiede il protocollo 8 o più recente.",
     "connect.old_step1": "Scrivi un nuovo waveod: un .bin compilato con il protocollo 8 o più recente.",
     "connect.old_step2": "Quando il pedale si riavvia con esso, lo Studio si collega da solo.",
@@ -8987,6 +9028,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.searching": "in attesa del pedale",
     "link.busy": "porta usata da un altro programma",
     "link.silent": "il pedale non ha risposto",
+    "link.boot": "modalità aggiornamento",
     "link.old": "firmware vecchio",
     "link.failed": "emulatore fermo",
     "link.updating": "scrittura del firmware…",

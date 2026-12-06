@@ -31,8 +31,26 @@ class World:
     busy = False
     answers = True
     protocol = 8
+    bootloader = False                              # the port answers the bootloader's device query
     opened = 0
     closed = 0
+
+
+class FakePort:
+    """the port the bootloader probe opens (its answer is World.bootloader)"""
+
+    def __init__(self, want=None):
+        self.name = NAME
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
+def probe(port, tries=3, gap=0.25, log=None):
+    return World.bootloader
 
 
 class FakePedal:
@@ -65,9 +83,14 @@ def ports():
     return ([NAME], [NAME]) if World.plugged else ([], ['Microsoft GS Wavetable Synth'])
 
 
-webapp.htmidi.list_ports = ports
-webapp.P.Pedal = FakePedal
-webapp.SEARCH_S = webapp.RETRY_S = webapp.WATCH_S = 0.05
+def install():
+    """the fakes, when this script runs: not at import, where a test runner collecting the files would carry them
+    into the other tests (htmidi, protocol and qmeupdate are shared modules)"""
+    webapp.htmidi.list_ports = ports
+    webapp.htmidi.Port = FakePort
+    webapp.P.Pedal = FakePedal
+    webapp.U.probe = probe
+    webapp.SEARCH_S = webapp.RETRY_S = webapp.WATCH_S = 0.05
 
 
 def wait_phase(api, phase, timeout=3.0):
@@ -81,6 +104,7 @@ def wait_phase(api, phase, timeout=3.0):
 
 
 def main():
+    install()
     api = webapp.Api()
     s = wait_phase(api, 'searching')
     check(s['phase'] == 'searching', 'nothing plugged in: searching (%s)' % s['message'])
@@ -99,6 +123,12 @@ def main():
     World.busy, World.answers = False, False
     s = wait_phase(api, 'silent')
     check(s['phase'] == 'silent' and World.closed >= 1, 'port free, no answer: silent, the port closed again')
+    World.bootloader = True
+    s = wait_phase(api, 'boot')
+    check(s['phase'] == 'boot' and s['name'] == NAME, 'no answer but the bootloader\'s: boot (%s)' % s['message'])
+    World.bootloader = False
+    s = wait_phase(api, 'silent')
+    check(s['phase'] == 'silent', 'the bootloader gone again: silent')
     World.answers, World.protocol = True, 6
     s = wait_phase(api, 'old')
     check(s['phase'] == 'old' and s['protocol'] == 6, 'answers with protocol 6: old (%s)' % s['message'])

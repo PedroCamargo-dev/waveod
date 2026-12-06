@@ -15,6 +15,7 @@
   "studio.link.searching": "esperando o pedal",
   "studio.link.busy": "porta em uso por outro programa",
   "studio.link.silent": "o pedal não respondeu",
+  "studio.link.boot": "modo de atualização",
   "studio.link.old": "firmware antigo",
   "studio.link.failed": "emulador parado",
   "studio.link.updating": "gravando firmware…",

@@ -17,7 +17,7 @@ from waveod_studio.usb import qmeupdate as U        # noqa: E402
 
 i18n.set_language('pt-BR')                          # the messages checked below are the Portuguese ones
 
-FW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'out', 'QME-200_waveod_grid.bin')
+FW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'out', 'QME-200_waveod.bin')
 failed = 0
 
 
@@ -123,18 +123,69 @@ class BootPort:
         pass
 
 
+class NakBoot(Boot):
+    """a bootloader that NAKs some data packets (packet 5 twice, packet 40 once, in every section)"""
+    NAK = bytes([0xF0, 0x7E, 0x48, 0x03, 0x7E, 0xF7])
+
+    def __init__(self):
+        super().__init__()
+        self.naks = {}
+
+    def handle(self, m):
+        if m[3] == 0x04:
+            key = (self.loc, self.expect)
+            if self.naks.get(key, 0) < {5: 2, 40: 1}.get(self.expect, 0):
+                self.naks[key] = self.naks.get(key, 0) + 1
+                return [self.NAK]
+        return super().handle(m)
+
+
+def nak_check(img):
+    """a NAKed packet goes again on the next tick, not at once; the sections still arrive intact"""
+    boot, queue, events = NakBoot(), [], []
+
+    def send(m):
+        if m[3] == 0x04:
+            events.append('data')
+        queue.extend(boot.handle(bytes(m)))
+
+    up = U.Updater(img, send, sleep=lambda s: None)
+    up.start()
+    ticks = 0
+    while not (up.finished or up.failed) and ticks < 1000:
+        if queue:
+            m = queue.pop(0)
+            if m == NakBoot.NAK:
+                events.append('nak')
+            up.on_message(m)
+        else:
+            events.append('tick')
+            up.tick()
+            ticks += 1
+    after = [events[i + 1] for i, e in enumerate(events[:-1]) if e == 'nak']
+    nak_count = sum(boot.naks.values())
+    intact = all(boot.sections.get(loc) == img.sections[loc] for loc in U.ORDER)
+    check(up.finished and intact and nak_count == 3 * len([l for l in U.ORDER if up.count[l] > 40]),
+          'NAKed packets resent, the sections intact (%d NAKs, %d ticks)' % (nak_count, ticks))
+    check(after and all(e == 'tick' for e in after), 'every NAK waits for the next tick before the resend')
+
+
 def fake_port(want=None):
     p = AppPort() if World.mode == 'app' else BootPort()
     World.opened.append(type(p).__name__)
     return p
 
 
-webapp.htmidi.Port = fake_port
-webapp.htmidi.list_ports = lambda: ([], [])         # the watcher sees no pedal: it never takes the port
-U.VERSION_SLEEP = 0.01
+def install():
+    """the fakes, when this script runs: not at import, where a test runner collecting the files would carry them
+    into the other tests (htmidi and qmeupdate are shared modules)"""
+    webapp.htmidi.Port = fake_port
+    webapp.htmidi.list_ports = lambda: ([], [])     # the watcher sees no pedal: it never takes the port
+    U.VERSION_SLEEP = 0.01
 
 
 def main():
+    install()
     img = U.Image.load(FW)
     api = webapp.Api()
     info = api.firmware_info(FW)
@@ -146,6 +197,7 @@ def main():
         check(False, 'a file that is not a firmware is refused')
     except RuntimeError as e:
         check('não serve' in str(e), 'a file that is not a firmware is refused: %s' % e)
+    nak_check(img)
 
     # the pedal in its app: asked to reboot into the bootloader, then flashed
     World.boot, World.mode = Boot(), 'app'
