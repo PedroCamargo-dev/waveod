@@ -28,5 +28,6 @@
   "shared.fn.block": "BLOCO",
   "shared.key.again": "PRESET ATIVO",
   "shared.key.toe": "BICO DO EXP 1",
-  "shared.key.banks": "BANK − E +"
+  "shared.key.banks": "BANK − E +",
+  "shared.bypass": "BYPASS"
 }

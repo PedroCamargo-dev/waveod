@@ -11,14 +11,17 @@ cordas soltas de uma vez quando você faz um rasgueado nelas. Enquanto ele está
 Toque uma corda. A tela mostra a nota em letras grandes com a oitava ao lado (aqui `A` `2`), uma escala de −50 a +50
 cents (um cent é um centésimo de semitom) com uma barra onde está a nota, a frequência à esquerda (`112.0 Hz`) e o
 quanto ela está fora à direita (`+31 ¢`; `+` é acima do tom, `−` é abaixo). A nota e a barra ficam verdes quando
-você está a até 3 cents, e âmbar fora disso. Sem uma nota clara, a tela mostra um traço.
+você está a até 3 cents, e continuam verdes até 6 cents fora (para a luz não piscar no limite); âmbar fora disso.
+Sem uma nota clara, a tela mostra um traço.
 
-A linha embaixo mostra a frequência de referência (`A4 = 440 Hz`), depois `MUTE` enquanto a saída está muda e
-`STROBE` enquanto o strobe aparece. As luzes dos footswitches se apagam enquanto o afinador está aberto.
+A linha embaixo é um botão: mostra a frequência de referência (`A4 = 440 Hz`) e o estado do áudio, `MUTE` em âmbar
+enquanto a saída está muda ou `BYPASS` enquanto o som passa. Toque nele para alternar nesta visita; o ajuste `SOM AO
+AFINAR` (TUNER AUDIO) não muda. As luzes dos footswitches se apagam enquanto o afinador está aberto.
 
 | Controle | O que faz |
 |---|---|
 | Tocar na escala | Alterna entre a barra e o strobe (abaixo). |
+| Tocar no botão de referência | Muda a saída (`MUTE`) ou deixa o som passar (`BYPASS`), nesta visita. |
 | **A**, **B**, **C**, **D** | Saem do afinador. O footswitch não faz mais nada: o preset continua o mesmo. |
 | **EXIT**, **knob MENU**: apertar, **GLOBAL** | Saem do afinador. |
 | A barra superior | Funciona como na tela inicial (veja [Primeiros passos](01-getting-around.md)). |
@@ -45,10 +48,12 @@ a sua escolha.
 
 Faça um rasgueado nas seis cordas soltas e o afinador mostra todas de uma vez: seis colunas, `E` `A` `D` `G` `B` `E`,
 cada uma com uma marca numa escala de −50 (embaixo) a +50 cents (em cima) e os cents logo abaixo. Uma corda fica
-verde a até 3 cents, âmbar fora disso; uma corda que não está soando fica apagada. Esta visualização é para a
-afinação padrão, em relação à frequência de referência.
+verde a até 3 cents e continua verde até 6 cents fora (para não piscar), âmbar fora disso; uma corda que não está
+soando fica apagada. Esta visualização é para a afinação padrão, em relação à frequência de referência.
 
-Não há nada para trocar: toque uma corda sozinha e o afinador volta para a visualização de uma nota.
+Não há nada para trocar: toque uma corda sozinha e o afinador volta para a visualização de uma nota. Enquanto ao
+menos duas das quatro cordas graves ainda estiverem soando, as seis colunas ficam; um rasgueado que decai de forma
+desigual não fica alternando entre as duas visualizações.
 
 ### Como abrir o afinador
 
