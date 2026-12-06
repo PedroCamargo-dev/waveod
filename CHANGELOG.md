@@ -2,6 +2,17 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
+  firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
+  pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,
+  which still asks before writing; Download the Studio gets the new zip in your browser. A notice in the top bar
+  stays while something is older; Skip this version stops the sheet from opening by itself for that version. The
+  check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
+  information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
+  compared.
+
 ## v0.4.1
 
 Three fixes: noise on heavy presets, the screen going off while an expression pedal moves, and waveod Studio not

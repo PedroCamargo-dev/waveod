@@ -10,9 +10,12 @@ import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite,
+  Favorite, Release,
 } from './types';
 import data from './demo.json';
+
+/** the pedal's waveod: ?pedal=v0.4.0 poses as a released one (the update check), else the captured build */
+const demoVersion = () => new URLSearchParams(location.search).get('pedal') ?? FIX.info.version;
 
 const labelOf = (i: number) => String(Math.floor(i / 4) + 1).padStart(2, '0') + 'ABCD'[i % 4];
 
@@ -111,7 +114,7 @@ export class DemoBackend implements Backend {
   async setLanguage(_code: string) { /* the demonstration's messages stay as they are */ }
 
   async status(): Promise<LinkStatus> {
-    const base = { transport: 'demonstração', attempts: ++this.tries, name: 'Matribox II Pro', version: FIX.info.version,
+    const base = { transport: 'demonstração', attempts: ++this.tries, name: 'Matribox II Pro', version: demoVersion(),
                    protocol: FIX.info.protocol, message: '', connections: 1 };
     const t = (Date.now() - this.born) / 1000;
     const fixed: Record<string, Partial<LinkStatus>> = {
@@ -136,7 +139,7 @@ export class DemoBackend implements Backend {
   async retry() { this.tries = 0; }
 
   async hello(): Promise<Hello> {
-    return { connected: true, transport: 'demonstração', name: 'demonstração', version: FIX.info.version,
+    return { connected: true, transport: 'demonstração', name: 'demonstração', version: demoVersion(),
              protocol: FIX.info.protocol };
   }
 
@@ -529,6 +532,28 @@ export class DemoBackend implements Backend {
   }
 
   async cancelUpdate() { this.cancelled = true; }
+
+  // ---------------------------------------------------------------- newer versions: ?release=X.Y.Z plays one out
+  async updateCheck(): Promise<Release> {
+    const v = new URLSearchParams(location.search).get('release');
+    if (!v) throw new Error('demonstração: sem acesso ao GitHub (?release=X.Y.Z simula uma versão nova)');
+    const tag = `v${v}`;
+    return {
+      version: v, tag, name: `waveod ${tag}`, url: `https://github.com/zxmarcos/waveod/releases/tag/${tag}`,
+      notes: 'Two fixes: noise on heavy presets and the screen going off while an expression pedal moves.\n\n'
+        + '- A loud noise on heavy presets: from about 74 % on the DSP meter, the output read each block while it was\n'
+        + '  still being written. The noise is gone.\n- Screen timeout: moving an expression pedal no longer turns the\n'
+        + '  screen off and on.',
+      published: '', assets: {}, platform: 'win32', firmware: true, studio: true,
+    };
+  }
+
+  async updateDownloadFirmware(): Promise<FirmwareFile> {
+    await delay(600);
+    return this.pickFirmware();
+  }
+
+  async openUrl(url: string) { window.open(url, '_blank'); }
 
   // ---------------------------------------------------------------- user IRs
   private irSlots: IrSlot[] = (FIX.irs?.slots ?? []).map((x, i) => ({

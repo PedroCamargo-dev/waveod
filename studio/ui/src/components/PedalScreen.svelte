@@ -8,6 +8,7 @@
   import { num as fmtNum, t, tn } from '../lib/i18n.svelte';
   import { pedal, ROUTE_AUX, ROUTE_PRESET, ROUTES, shownRoutes } from '../lib/pedal.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
+  import { updates } from '../lib/updates.svelte';
 
   $effect(() => { untrack(() => void pedal.enter()); });
 
@@ -59,6 +60,27 @@
         <button class="primary" onclick={() => pedal.pickFirmware()}><Icon name="file" size={15} stroke={2} /> {t('pedal.pick_fw')}</button>
         <button onclick={() => studio.show('presets')}><Icon name="save" size={15} stroke={2} /> {t('pedal.go_backup')}</button>
       </div>
+
+      <h3>{t('upd.h')}</h3>
+      <label class="auto">
+        <input type="checkbox" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} />
+        <span>{t('upd.auto')}</span>
+      </label>
+      <div class="fwrow">
+        <button onclick={() => updates.check(true)} disabled={updates.checking}>
+          <Icon name="download" size={15} stroke={2} /> {updates.checking ? t('upd.checking') : t('upd.check_now')}</button>
+        {#if updates.release && updates.any}
+          <button onclick={() => (updates.open = true)}>{t('upd.see', { version: updates.release.tag })}</button>
+        {/if}
+      </div>
+      {#if updates.error}
+        <p class="small fail-line">{updates.error}</p>
+      {:else if updates.release && updates.pending}
+        <p class="small">{t('upd.pending', { version: updates.release.tag })}</p>
+      {:else if updates.release && !updates.any && updates.checked}
+        <p class="small ok-line">{t('upd.latest', { version: updates.release.tag })}</p>
+      {/if}
+      <p class="small">{t('upd.privacy')}</p>
     </section>
 
     <section class="card lat" aria-label={t('pedal.latency')}>
@@ -205,6 +227,11 @@
   }
   .fw button:hover { background: var(--raised); }
   .fwrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fw button:disabled { opacity: 0.55; cursor: default; }
+  .auto { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+  .auto input { margin-top: 3px; accent-color: var(--accent); }
+  .ok-line { color: var(--ok); }
+  .fail-line { color: #ffb3b0; }
   .fw .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
   .fw .primary:hover { background: #f7c169; }
   .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }

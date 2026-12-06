@@ -3,6 +3,7 @@
   import Icon from './Icon.svelte';
   import { i18n, LANGUAGES, systemLang, t, type Choice, type MsgKey } from '../lib/i18n.svelte';
   import { studio, type Screen } from '../lib/store.svelte';
+  import { updates } from '../lib/updates.svelte';
 
   // the screens still in the classic app (python -m waveod_studio) while this one grows
   const TABS: { id: Screen; label: MsgKey; ready: boolean }[] = [
@@ -35,6 +36,13 @@
               title={tab.ready ? '' : t('top.classic')}>{t(tab.label)}</button>
     {/each}
   </nav>
+  {#if updates.any && updates.release}
+    <!-- a newer waveod on GitHub: its sheet (what changed, what here is older) -->
+    <button class="upd" onclick={() => (updates.open = true)} title={t('upd.pill_title')}>
+      <Icon name="download" size={15} stroke={2} />
+      <span>{t('upd.pill', { version: updates.release.tag })}</span>
+    </button>
+  {/if}
   <!-- the language: the globe and two letters; the native list (a select laid over them) names them in full -->
   <label class="lang" title="{t('lang.label')}: {langName}">
     <Icon name="globe" size={16} stroke={2} />
@@ -83,6 +91,21 @@
     height: 2px;
     background: var(--accent);
   }
+  .upd {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font: 600 14px/1 var(--f-display);
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .upd:hover { background: var(--accent); color: var(--accent-ink); }
   .lang {
     position: relative;
     display: flex;

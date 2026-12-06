@@ -97,6 +97,11 @@ modulators, set the global options, and profile the CPU cost of every block. Eac
   [docs/preset_pack.md](docs/preset_pack.md).
 - **Controls and modulators**: every key's links, the footswitch modes, and each modulator drawn as it plays,
   the ADSR with its stages and its trigger.
+- **New versions**: when it opens, the Studio asks GitHub for the latest release and, when the pedal's firmware
+  or the Studio itself is older, shows what changed. Update the pedal downloads the firmware, checks it against
+  the release's `SHA256SUMS.txt` and writes it after the usual confirmation; Download the Studio gets the new zip
+  in your browser. Only GitHub's public release information is asked for, nothing about you or the pedal is sent;
+  the Pedal tab turns the check off and has Check now.
 
 <p align="center">
   <img src="docs/images/studio_reamp.png" width="820" alt="waveod Studio: Reamp playing a loop through the chain">

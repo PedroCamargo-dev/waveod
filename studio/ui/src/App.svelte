@@ -37,8 +37,17 @@
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
   import { studio } from './lib/store.svelte';
+  import { updates } from './lib/updates.svelte';
+  import UpdateSheet from './components/UpdateSheet.svelte';
+  import { untrack } from 'svelte';
 
-  $effect(() => { void studio.start(); });
+  $effect(() => { void studio.start().then(() => updates.init()); });
+  // a pedal connected (again, maybe with another firmware): the update sheet by itself when its firmware is older
+  $effect(() => {
+    void studio.link?.version;
+    void studio.link?.phase;
+    untrack(() => updates.popUp());
+  });
 
   function key(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
@@ -110,6 +119,7 @@
   {#if level.open}<LevelDialog />{/if}
   {#if reamp.open}<ReampPanel />{/if}
   {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
+  {#if updates.open && updates.release}<UpdateSheet />{/if}
   {#if pedal.fw}<FirmwareSheet />{/if}
   {#if studio.pack}<PackImport />{/if}
   <Toast />

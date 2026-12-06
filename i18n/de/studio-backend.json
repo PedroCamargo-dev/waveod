@@ -341,5 +341,11 @@
   "studio.py.cli_pack_import": "eine .wvpack in einen Presetplatz: Captures und IRs wo sie passen, dann das Preset",
   "studio.py.cli_pack_dry": "nur zeigen, wohin alles käme",
   "studio.py.cli_pack_install": "die Effektmodule des Pakets installieren (nativer Code)",
-  "studio.py.cli_pack_done": "Paket in {label} importiert."
+  "studio.py.cli_pack_done": "Paket in {label} importiert.",
+  "studio.py.upd_unreachable": "GitHub war nicht erreichbar, um nach einer neuen Version zu suchen ({error}).",
+  "studio.py.upd_none": "Suche zuerst nach einer neuen Version.",
+  "studio.py.upd_downloading": "{file} wird heruntergeladen",
+  "studio.py.upd_mismatch": "Die heruntergeladene {file} passt nicht zur Prüfsumme der Version (SHA256SUMS.txt) und wurde nicht verwendet. Versuche es noch einmal.",
+  "studio.py.upd_missing": "Der Version auf GitHub fehlt {file}.",
+  "studio.py.upd_bad_link": "Von hier aus öffnen sich nur die eigenen Seiten des Projekts."
 }

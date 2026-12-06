@@ -341,5 +341,11 @@
   "studio.py.cli_pack_import": "a .wvpack into a preset place: its captures and IRs where they fit, then the preset",
   "studio.py.cli_pack_dry": "only show where everything would go",
   "studio.py.cli_pack_install": "install the pack's effect modules (native code)",
-  "studio.py.cli_pack_done": "Pack imported into {label}."
+  "studio.py.cli_pack_done": "Pack imported into {label}.",
+  "studio.py.upd_unreachable": "Could not reach GitHub to look for a new version ({error}).",
+  "studio.py.upd_none": "Look for a new version first.",
+  "studio.py.upd_downloading": "Downloading {file}",
+  "studio.py.upd_mismatch": "The {file} downloaded does not match the release's checksum (SHA256SUMS.txt), so it was not used. Try again.",
+  "studio.py.upd_missing": "The release on GitHub lacks {file}.",
+  "studio.py.upd_bad_link": "Only the project's own pages open from here."
 }

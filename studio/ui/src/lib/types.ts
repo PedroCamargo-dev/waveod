@@ -275,6 +275,20 @@ export interface FirmwareFile {
 }
 export interface UpdateDone { seconds: number; version: string; log: string }
 
+/** the latest waveod release on GitHub (webapp.Api.update_check, updates.latest) */
+export interface Release {
+  version: string;      // 'X.Y.Z'
+  tag: string;          // 'vX.Y.Z'
+  name: string;
+  notes: string;        // the changelog's section (Markdown), in the page's language when the repository has it
+  url: string;          // the release's page
+  published: string;
+  assets: Record<string, string>;   // file name -> download link
+  platform: string;     // this computer's: 'win32', 'darwin'...
+  firmware: boolean;    // the release has the pedal's update file
+  studio: boolean;      // ... and the Studio for this computer
+}
+
 /** the pedal screen: protocol.Pedal.info() and what the places hold */
 export interface PedalInfo {
   name: string;

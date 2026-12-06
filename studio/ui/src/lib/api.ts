@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release,
 } from './types';
 
 export interface Backend {
@@ -77,6 +77,10 @@ export interface Backend {
   pickFirmware(): Promise<FirmwareFile | null>;
   updateFirmware(path: string): Promise<UpdateDone>;
   cancelUpdate(): Promise<void>;
+  // newer versions (updates.py): not calls to the pedal
+  updateCheck(): Promise<Release>;
+  updateDownloadFirmware(): Promise<FirmwareFile>;
+  openUrl(url: string): Promise<void>;
   // user IRs
   irs(): Promise<IrSlot[]>;
   pickIr(): Promise<IrFile | null>;
@@ -177,6 +181,9 @@ interface PyApi {
   pick_firmware(): Promise<FirmwareFile | null>;
   update_firmware(path: string): Promise<UpdateDone>;
   cancel_update(): Promise<null>;
+  update_check(): Promise<Release>;
+  update_download_firmware(): Promise<FirmwareFile>;
+  open_url(url: string): Promise<null>;
   irs(): Promise<IrSlot[]>;
   pick_ir(): Promise<IrFile | null>;
   ir_preview(path: string, normalize: boolean): Promise<IrFile>;
@@ -291,6 +298,9 @@ class PyBackend implements Backend {
   pickFirmware() { return this.api.pick_firmware(); }
   updateFirmware(path: string) { return this.api.update_firmware(path); }
   async cancelUpdate() { await this.api.cancel_update(); }
+  updateCheck() { return this.api.update_check(); }
+  updateDownloadFirmware() { return this.api.update_download_firmware(); }
+  async openUrl(url: string) { await this.api.open_url(url); }
   irs() { return this.api.irs(); }
   pickIr() { return this.api.pick_ir(); }
   irPreview(path: string, normalize: boolean) { return this.api.ir_preview(path, normalize); }

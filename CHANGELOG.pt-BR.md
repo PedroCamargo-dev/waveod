@@ -2,6 +2,17 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
+  firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
+  cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
+  de sempre, que continua perguntando antes de gravar; Baixar o Studio baixa o zip novo pelo navegador. Um aviso na
+  barra do topo fica enquanto houver algo mais antigo; Pular esta versão impede que a janela abra sozinha para
+  aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
+  ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
+  entre versões não é comparado.
+
 ## v0.4.1
 
 Três correções: ruído em presets pesados, a tela apagando enquanto um pedal de expressão se move e o waveod Studio

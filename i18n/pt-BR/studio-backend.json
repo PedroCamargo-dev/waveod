@@ -341,5 +341,11 @@
   "studio.py.cli_pack_import": "um .wvpack num lugar de preset: as capturas e IRs onde couberem, depois o preset",
   "studio.py.cli_pack_dry": "só mostrar para onde tudo iria",
   "studio.py.cli_pack_install": "instalar os módulos de efeito do pacote (código nativo)",
-  "studio.py.cli_pack_done": "Pacote importado em {label}."
+  "studio.py.cli_pack_done": "Pacote importado em {label}.",
+  "studio.py.upd_unreachable": "Não foi possível falar com o GitHub para procurar uma versão nova ({error}).",
+  "studio.py.upd_none": "Procure uma versão nova primeiro.",
+  "studio.py.upd_downloading": "Baixando {file}",
+  "studio.py.upd_mismatch": "O {file} baixado não confere com o checksum da versão (SHA256SUMS.txt) e não foi usado. Tente de novo.",
+  "studio.py.upd_missing": "A versão no GitHub não tem o {file}.",
+  "studio.py.upd_bad_link": "Daqui só abrem as páginas do próprio projeto."
 }
