@@ -347,5 +347,10 @@
   "studio.py.upd_downloading": "Baixando {file}",
   "studio.py.upd_mismatch": "O {file} baixado não confere com o checksum da versão (SHA256SUMS.txt) e não foi usado. Tente de novo.",
   "studio.py.upd_missing": "A versão no GitHub não tem o {file}.",
-  "studio.py.upd_bad_link": "Daqui só abrem as páginas do próprio projeto."
+  "studio.py.upd_bad_link": "Daqui só abrem as páginas do próprio projeto.",
+  "studio.py.wvlib_offline": "O wvlib não respondeu. Confira a conexão.",
+  "studio.py.wvlib_http": "O wvlib respondeu com um erro ({status}).",
+  "studio.py.wvlib_answer": "O wvlib mandou uma resposta que o Studio não entende.",
+  "studio.py.wvlib_too_big": "O módulo é maior que {max} KB.",
+  "studio.py.wvlib_bad_slug": "Endereço de efeito inválido."
 }

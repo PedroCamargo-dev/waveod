@@ -342,10 +342,24 @@
   "studio.py.cli_pack_dry": "only show where everything would go",
   "studio.py.cli_pack_install": "install the pack's effect modules (native code)",
   "studio.py.cli_pack_done": "Pack imported into {label}.",
+<<<<<<< HEAD
   "studio.py.upd_unreachable": "Could not reach GitHub to look for a new version ({error}).",
   "studio.py.upd_none": "Look for a new version first.",
   "studio.py.upd_downloading": "Downloading {file}",
   "studio.py.upd_mismatch": "The {file} downloaded does not match the release's checksum (SHA256SUMS.txt), so it was not used. Try again.",
   "studio.py.upd_missing": "The release on GitHub lacks {file}.",
   "studio.py.upd_bad_link": "Only the project's own pages open from here."
+=======
+  "studio.py.block_paste_active": "This is the active preset: paste uses the live edit and you save afterwards.",
+  "studio.py.block_paste_empty": "Slot {label} is empty.",
+  "studio.py.block_paste_full": "The chain of {label} already has 12 blocks.",
+  "studio.py.block_paste_missing": "The copied effect is not in this pedal's library.",
+  "studio.py.block_paste_routing": "Split, Path B and Merge are not effects: they cannot be copied.",
+  "studio.py.block_clip_bad": "The copied block is incomplete or invalid.",
+  "studio.py.wvlib_offline": "wvlib did not answer. Check the connection.",
+  "studio.py.wvlib_http": "wvlib answered with an error ({status}).",
+  "studio.py.wvlib_answer": "wvlib sent an answer the Studio does not understand.",
+  "studio.py.wvlib_too_big": "The module is larger than {max} KB.",
+  "studio.py.wvlib_bad_slug": "Invalid effect address."
+>>>>>>> b1cca2c (feat(studio): cliente da API do wvlib)
 }
