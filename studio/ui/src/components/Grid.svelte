@@ -6,7 +6,7 @@
   import BlockMenu from './BlockMenu.svelte';
   import { menuInfo } from '../lib/menus';
   import { wirePaths } from '../lib/wires';
-  import { studio } from '../lib/store.svelte';
+  import { studio, decodeDualMix, type DualInput } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { Block } from '../lib/types';
   import { laneCells, laneOf, routeInsert } from '../lib/route';
@@ -26,6 +26,34 @@
   type Joint = 'split' | 'merge';
   let drag = $state<{ which: Joint; col: number; x0: number; moved: boolean } | null>(null);
   const route = $derived(drag ? { ...stored, [drag.which]: drag.col } : stored);
+
+  // Dual L/R: per-lane inputs (IN / FX Return / AUX IN) and the two outputs with their own level and pan.
+  const dualIn = $derived(decodeDualMix(route.joints[3] ?? 0));
+  const dualSeparateIn = $derived(route.mode === 2 && (dualIn.inA !== 0 || dualIn.inB !== 0));
+  const DUAL_IN_SHORT: Record<DualInput, string> = { 0: 'IN', 1: 'FX RTN', 2: 'AUX' };
+  const dualOutInfo = $derived.by(() => {
+    const j = route.joints;
+    const legacy = j[3] === 50 && j[4] === 50 && j[5] === 50;
+    const swapped = dualIn.swapped;
+    const fmt = (rawPan: number, level: number) => {
+      const p = swapped ? 100 - rawPan : rawPan;
+      const lbl = p <= 2 ? 'L' : p >= 98 ? 'R' : p === 50 ? 'L+R' : p < 50 ? `L${(50 - p) * 2}` : `R${(p - 50) * 2}`;
+      return { lbl, level, swapped };
+    };
+    return [
+      fmt(legacy ? 0 : (j[4] ?? 0), j[1] ?? 100),
+      fmt(legacy ? 100 : (j[5] ?? 100), j[2] ?? 100),
+    ];
+  });
+  function dualOutWheel(e: WheelEvent, idx: number) {
+    e.preventDefault();
+    e.stopPropagation();
+    const k = idx === 0 ? 1 : 2;
+    const cur = studio.rig?.route.joints[k] ?? 100;
+    const step = e.shiftKey ? 1 : 2;
+    const next = Math.max(0, Math.min(100, cur + (e.deltaY < 0 ? step : -step)));
+    if (next !== cur) void studio.joint(k, next);
+  }
   function range(which: Joint): [number, number] {
     return which === 'split' ? [0, stored.mode === 2 ? 5 : stored.merge - 1] : [stored.split + 1, 6];
   }
@@ -203,11 +231,56 @@
       {#each wires.main as d (d)}<path {d} />{/each}
     </svg>
 
-    <div class="pill in" style:left="{IN_X}px" style:top="{Y1 - 26}px">IN</div>
+    {#if route.mode === 2}
+      {#if dualSeparateIn}
+        <button type="button" class="pill in dual-in"
+                class:selected={selJoint === 'in_a'}
+                class:custom={dualIn.inA !== 0}
+                style:left="{IN_X - 3}px" style:top="{Y1 - 26}px"
+                title="Entrada Caminho A ({DUAL_IN_SHORT[dualIn.inA]}) — clique para escolher IN, FX Return ou AUX IN"
+                onclick={() => studio.select({ kind: 'joint', which: 'in_a' })}>
+          <span class="in-main">{DUAL_IN_SHORT[dualIn.inA]}</span>
+          <span class="in-sub">IN A</span>
+        </button>
+        <button type="button" class="pill in dual-in"
+                class:selected={selJoint === 'in_b'}
+                class:custom={dualIn.inB !== 0}
+                style:left="{IN_X - 3}px" style:top="{Y2 - 26}px"
+                title="Entrada Caminho B ({DUAL_IN_SHORT[dualIn.inB]}) — clique para escolher IN, FX Return ou AUX IN"
+                onclick={() => studio.select({ kind: 'joint', which: 'in_b' })}>
+          <span class="in-main">{DUAL_IN_SHORT[dualIn.inB]}</span>
+          <span class="in-sub">IN B</span>
+        </button>
+      {:else}
+        <button type="button" class="pill in dual-in"
+                class:selected={selJoint === 'in_a' || selJoint === 'in_b'}
+                style:left="{IN_X - 3}px" style:top="{Y1 - 26}px"
+                title="Entradas A / B (IN compartilhado) — clique para ativar 2 entradas independentes (FX Return ou AUX IN)"
+                onclick={() => studio.select({ kind: 'joint', which: 'in_a' })}>
+          <span class="in-main">IN</span>
+          <span class="in-sub">A / B</span>
+        </button>
+      {/if}
+    {:else}
+      <div class="pill in" style:left="{IN_X}px" style:top="{Y1 - 26}px">IN</div>
+    {/if}
     {#each wires.outs as y, i (y)}
-      <div class="pill out" style:left="{OUT_X}px" style:top="{y - 26}px">
-        {route.mode === 2 ? (i === 0 ? 'L' : 'R') : 'OUT'}
-      </div>
+      {#if route.mode === 2}
+        {@const info = dualOutInfo[i]}
+        {@const which = i === 0 ? 'out_a' : 'out_b'}
+        <button type="button" class="pill out dual-out"
+                class:selected={selJoint === which}
+                class:swapped={info.swapped}
+                style:left="{OUT_X}px" style:top="{y - 26}px"
+                title="Saída {i === 0 ? 'Caminho A' : 'Caminho B'} — clique para Pan/Inverter · scroll do mouse ajusta o volume"
+                onwheel={(e) => dualOutWheel(e, i)}
+                onclick={() => studio.select({ kind: 'joint', which })}>
+          <span class="out-main">{info.lbl}{#if info.swapped}<i>⇄</i>{/if}</span>
+          <span class="out-lvl">{info.level}%</span>
+        </button>
+      {:else}
+        <div class="pill out" style:left="{OUT_X}px" style:top="{y - 26}px">OUT</div>
+      {/if}
     {/each}
 
     {#each cells as cell (cell)}
@@ -482,4 +555,17 @@
     letter-spacing: 0.1em;
     color: var(--dim);
   }
+  .pill.dual-in, .pill.dual-out {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px;
+    cursor: pointer;
+  }
+  .pill.dual-in .in-main, .pill.dual-out .out-main { font-size: 12px; font-weight: 700; color: var(--text); }
+  .pill.dual-in .in-sub, .pill.dual-out .out-lvl { font-size: 9px; font-weight: 600; color: var(--label); }
+  .pill.dual-in.custom .in-main { color: var(--accent); }
+  .pill.dual-in.selected, .pill.dual-out.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pill.dual-out.swapped .out-main { color: var(--accent); }
+  .pill.dual-out .out-main i { font-style: normal; }
 </style>

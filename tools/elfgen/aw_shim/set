@@ -1,0 +1,17 @@
+#pragma once
+#include <stddef.h>
+namespace std {
+class string {
+public:
+    string() = default;
+    string(const char *) {}
+};
+template <typename T>
+class set {
+public:
+    void insert(const T &) {}
+    void insert(const char *) {}
+    int find(const T &) const { return 0; }
+    int end() const { return 0; }
+};
+}

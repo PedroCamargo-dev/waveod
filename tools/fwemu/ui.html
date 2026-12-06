@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WaveOD Firmware Emulator — Tutorial Studio</title>
+<style>
+  :root {
+    --bg: #090b10;
+    --panel: #12161f;
+    --raised: #1a202c;
+    --line: #283244;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --amber: #f5b041;
+    --rec: #ef4444;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #161d2b 0%, #07090d 80%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---- TOP RECORDING & STUDIO TOOLBAR ---- */
+  .toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    background: rgba(14, 18, 26, 0.96);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    z-index: 10;
+  }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .brand {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 2px;
+  }
+  .brand b {
+    font-size: 13.5px;
+    letter-spacing: 0.04em;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .badge {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .sep { flex: none; width: 1px; height: 20px; background: var(--line); }
+
+  .btn, select {
+    flex: none;
+    height: 29px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: var(--raised);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.12s ease;
+  }
+  .btn:hover, select:hover { border-color: var(--accent); color: #fff; }
+  .btn:active { transform: translateY(1px); }
+  .btn.rec-btn {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+  }
+  .btn.rec-btn:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+  .btn.rec-btn.recording {
+    background: var(--rec);
+    border-color: #ff6b6b;
+    color: #fff;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.6);
+    animation: pulse 1.1s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.45); }
+    50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.9); }
+  }
+  .rec-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: currentColor;
+  }
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .spacer { flex: 1; }
+
+  /* ---- MAIN PEDALBOARD STAGE ---- */
+  .stage {
+    flex: 1;
+    display: flex;
+    align-items: safe center;
+    justify-content: center;
+    padding: 12px 18px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .pedalboard {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    padding: 16px 20px 14px;
+    border-radius: 20px;
+    background:
+      linear-gradient(180deg, #252b36 0%, #151921 48%, #0f1218 100%);
+    border: 2px solid #384356;
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, 0.12),
+      0 22px 55px rgba(0, 0, 0, 0.78);
+    max-width: 1180px;
+    width: 100%;
+    margin: auto 0;
+  }
+
+  .left-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .upper-deck {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+
+  /* ---- 480x272 TOUCHSCREEN BEZEL ---- */
+  .bezel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #080a0e;
+    border: 1.5px solid #2b3444;
+    box-shadow: inset 0 0 24px rgba(0,0,0,0.9), 0 6px 18px rgba(0,0,0,0.5);
+  }
+  .screen-wrap {
+    position: relative;
+    width: 576px;   /* exact 1.2x of 480x272 so full pedalboard fits with zero top clip */
+    height: 326px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #1e2633;
+    cursor: crosshair;
+    background: #000;
+  }
+  canvas#lcd {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: auto;
+  }
+  .touch-ring {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 50%;
+    border: 2.5px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.25);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    pointer-events: none;
+    display: none;
+  }
+
+  /* 3 Quick Parameter Knobs under screen */
+  .quick-knobs {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    width: 100%;
+    padding-top: 2px;
+  }
+  .qknob {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px;
+    border-radius: 9px;
+    background: #11151d;
+    border: 1px solid #252e3d;
+  }
+  .dial {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3b4454, #141820 75%);
+    border: 2px solid #526075;
+    box-shadow: 0 4px 9px rgba(0,0,0,0.6);
+    position: relative;
+    cursor: ns-resize;
+  }
+  .dial i {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 3px;
+    height: 11px;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform-origin: 50% 13px;
+  }
+  .qknob-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .qknob-meta span { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+  .qknob-steps { display: flex; gap: 4px; }
+  .mini-step {
+    width: 22px; height: 20px; border-radius: 4px; border: 1px solid #303a4b;
+    background: #1a202c; color: var(--text); font-weight: 700; cursor: pointer; font-size: 12px;
+  }
+  .mini-step:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---- RIGHT HARDWARE CLUSTER (BIG MENU ENCODER + 8 TACTILE BUTTONS) ---- */
+  .hw-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(12, 15, 22, 0.72);
+    border: 1px solid #262f3f;
+  }
+  .big-encoder-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .big-enc {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #2d3544, #161a22, #394355, #161a22, #2d3544);
+    border: 3px solid #64748b;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.7), inset 0 2px 3px rgba(255,255,255,0.2);
+    position: relative;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .big-enc:hover { border-color: var(--accent); }
+  .big-enc-cap {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #333c4d, #11141b);
+    border: 1px solid #475569;
+    display: grid; place-items: center;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #cbd5e1;
+  }
+  .big-enc i {
+    position: absolute;
+    top: 5px; left: 50%; width: 4px; height: 10px; margin-left: -2px;
+    border-radius: 2px; background: var(--amber);
+    transform-origin: 50% 31px;
+  }
+  .enc-side-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .hw-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .hw-btn {
+    height: 38px;
+    min-width: 62px;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #283140 0%, #181e28 100%);
+    border: 1px solid #3d495d;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12);
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.08s;
+  }
+  .hw-btn:hover { border-color: var(--accent); color: #fff; }
+  .hw-btn.pressed, .hw-btn:active {
+    transform: translateY(2px);
+    background: #0f172a;
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+  }
+  .hw-btn.save-b { border-color: rgba(245, 176, 65, 0.45); color: #fde68a; }
+
+  /* ---- BOTTOM 6 FOOTSWITCHES WITH RGB LED RINGS ---- */
+  .footswitches {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(9, 11, 16, 0.72);
+    border: 1px solid #242c3b;
+  }
+  .fsw {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 6px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #1b212d 0%, #10141c 100%);
+    border: 1px solid #2d3748;
+    cursor: pointer;
+  }
+  .fsw:hover { border-color: #64748b; }
+  .fsw.pressed { transform: translateY(2px); border-color: var(--accent); }
+  .led-bar {
+    width: 48px;
+    height: 7px;
+    border-radius: 4px;
+    background: #232a36;
+    transition: background 0.08s, box-shadow 0.08s;
+  }
+  .stomp-cap {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #e2e8f0, #64748b 65%, #1e293b 100%);
+    border: 3px solid #334155;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.65);
+    display: grid;
+    place-items: center;
+  }
+  .stomp-cap::after {
+    content: "";
+    width: 22px; height: 22px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, #94a3b8);
+  }
+  .fsw-lbl {
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #e2e8f0;
+  }
+  .combos {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .combo-chip {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: #131822;
+    border: 1px solid #2d3748;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .combo-chip:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* ---- EXPRESSION PEDAL TREADLE ---- */
+  .exp-column {
+    width: 108px;
+    padding: 14px 12px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #161b24 0%, #0b0e14 100%);
+    border: 1.5px solid #2d3646;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .exp-title { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--amber); }
+  .exp-track {
+    flex: 1;
+    width: 54px;
+    border-radius: 10px;
+    background: repeating-linear-gradient(0deg, #12161f 0 6px, #1c2230 6px 12px);
+    border: 1px solid #334155;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0;
+  }
+  input.exp-slider {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 38px;
+    height: 100%;
+    cursor: ns-resize;
+    accent-color: var(--amber);
+  }
+  .exp-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; }
+
+  /* ---- FOOTER SHORTCUTS & TOAST ---- */
+  .footer {
+    padding: 7px 18px;
+    background: #0b0e14;
+    border-top: 1px solid #1c2331;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .toast {
+    position: fixed;
+    bottom: 42px;
+    right: 22px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    background: #132a22;
+    border: 1px solid var(--ok);
+    color: #d1fae5;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+    display: none;
+    z-index: 99;
+  }
+</style>
+</head>
+<body>
+
+  <!-- STUDIO RECORDER & TUTORIAL BAR -->
+  <header class="toolbar">
+    <div class="brand">
+      <b>WaveOD Emulator</b>
+      <span class="badge">MOD v1.0 · MAC</span>
+    </div>
+    <div class="sep"></div>
+
+    <select id="recMode" title="Escolha o que será gravado no vídeo">
+      <option value="screen">Vídeo: Tela HD 960×544 (2x)</option>
+      <option value="pedal">Vídeo: Pedaleira Completa HD</option>
+    </select>
+
+    <button id="recBtn" class="btn rec-btn" onclick="toggleRecord()" title="Iniciar/Parar Gravação de Vídeo (F9)">
+      <span class="rec-dot"></span>
+      <span id="recLbl">Gravar Vídeo</span>
+    </button>
+
+    <button class="btn" onclick="takeScreenshot()" title="Salvar Foto PNG da Tela (F10)">
+      📸 Foto PNG
+    </button>
+
+    <button class="btn" onclick="openCaptures()" title="Abrir pasta Capturas Tutorial no Finder">
+      📂 Pasta Capturas
+    </button>
+
+    <label class="chk" title="Exibe um círculo suave onde o mouse toca/arrasta na tela durante o tutorial">
+      <input type="checkbox" id="showTouch" checked />
+      Mostrar Toque
+    </label>
+
+    <div class="sep"></div>
+
+    <select id="themeSel" onchange="setTheme(this.value)" title="Trocar tema da pedaleira instantaneamente">
+      <option value="0">Tema: Blue-Dark</option>
+      <option value="1">Tema: Vivo</option>
+      <option value="2">Tema: Contraste</option>
+      <option value="3">Tema: Snow</option>
+      <option value="4">Tema: Colorfull</option>
+    </select>
+
+    <select id="toneSel" onchange="setTone(this.value)" title="Gerador de sinal na entrada para demonstrar Afinador e Medidores">
+      <option value="0">Entrada: Silêncio</option>
+      <option value="82.41">Sinal: Corda 6 (E2 82.4Hz)</option>
+      <option value="110.00">Sinal: Corda 5 (A2 110Hz)</option>
+      <option value="146.83">Sinal: Corda 4 (D3 146.8Hz)</option>
+      <option value="196.00">Sinal: Corda 3 (G3 196Hz)</option>
+      <option value="246.94">Sinal: Corda 2 (B3 246.9Hz)</option>
+      <option value="329.63">Sinal: Corda 1 (E4 329.6Hz)</option>
+      <option value="440.00">Sinal: Lá 440 Hz</option>
+    </select>
+
+    <div class="spacer"></div>
+
+    <button class="btn" onclick="reboot(false)" title="Reiniciar mostrando a animação de Boot (ótimo p/ abertura de vídeo)">
+      🔄 Boot
+    </button>
+  </header>
+
+  <!-- INTERACTIVE MATRIBOX II PRO CHASSIS -->
+  <main class="stage">
+    <div class="pedalboard">
+      <div class="left-deck">
+        <div class="upper-deck">
+          <!-- 480x272 Touchscreen + 3 Quick Knobs -->
+          <div class="bezel">
+            <div class="screen-wrap" id="screenWrap">
+              <canvas id="lcd" width="480" height="272"></canvas>
+              <div class="touch-ring" id="touchRing"></div>
+            </div>
+            <div class="quick-knobs">
+              <div class="qknob">
+                <div class="dial" data-enc="1"><i id="ind1"></i></div>
+                <div class="qknob-meta">
+                  <span>KNOB 1</span>
+                  <div class="qknob-steps">
+                    <button class="mini-step" onclick="turnEnc(1,-1)">−</button>
+                    <button class="mini-step" onclick="turnEnc(1,1)">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="qknob">
+                <div class="dial" data-enc="2"><i id="ind2"></i></div>
+                <div class="qknob-meta">
+                  <span>KNOB 2</span>
+                  <div class="qknob-steps">
+                    <button class="mini-step" onclick="turnEnc(2,-1)">−</button>
+                    <button class="mini-step" onclick="turnEnc(2,1)">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="qknob">
+                <div class="dial" data-enc="3"><i id="ind3"></i></div>
+                <div class="qknob-meta">
+                  <span>KNOB 3</span>
+                  <div class="qknob-steps">
+                    <button class="mini-step" onclick="turnEnc(3,-1)">−</button>
+                    <button class="mini-step" onclick="turnEnc(3,1)">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Big MENU Encoder + 8 Hardware Buttons -->
+          <div class="hw-cluster">
+            <div class="big-encoder-row">
+              <div class="big-enc" data-enc="0" id="menuEnc" title="Rode com o scroll/arraste · Clique para MENU PRESS">
+                <i id="ind0"></i>
+                <div class="big-enc-cap">MENU</div>
+              </div>
+              <div class="enc-side-btns">
+                <button class="mini-step" style="width:58px;height:24px" onclick="turnEnc(0,-1)">◀ Ant.</button>
+                <button class="mini-step" style="width:58px;height:24px" onclick="turnEnc(0,1)">Próx. ▶</button>
+                <button class="mini-step" style="width:58px;height:24px;color:#38bdf8"
+                        onpointerdown="btnDown(1,this)" onpointerup="btnUp(1,this)" onpointerleave="btnUp(1,this)">ENTER</button>
+              </div>
+            </div>
+
+            <div class="hw-grid">
+              <button class="hw-btn" data-mask="2" onpointerdown="btnDown(2,this)" onpointerup="btnUp(2,this)" onpointerleave="btnUp(2,this)" title="Voltar (Segure = Tela Inicial)">EXIT</button>
+              <button class="hw-btn" data-mask="4" onpointerdown="btnDown(4,this)" onpointerup="btnUp(4,this)" onpointerleave="btnUp(4,this)">EFX</button>
+              <button class="hw-btn save-b" data-mask="8" onpointerdown="btnDown(8,this)" onpointerup="btnUp(8,this)" onpointerleave="btnUp(8,this)">SAVE</button>
+              <button class="hw-btn" data-mask="16" onpointerdown="btnDown(16,this)" onpointerup="btnUp(16,this)" onpointerleave="btnUp(16,this)">DRUM</button>
+              <button class="hw-btn" data-mask="32" onpointerdown="btnDown(32,this)" onpointerup="btnUp(32,this)" onpointerleave="btnUp(32,this)">GLOBAL</button>
+              <button class="hw-btn" data-mask="64" onpointerdown="btnDown(64,this)" onpointerup="btnUp(64,this)" onpointerleave="btnUp(64,this)">CTRL</button>
+              <button class="hw-btn" data-mask="128" onpointerdown="btnDown(128,this)" onpointerup="btnUp(128,this)" onpointerleave="btnUp(128,this)">EXP</button>
+              <button class="hw-btn" onclick="clickCombo(2, 750)" title="Segurar EXIT (Volta direto para a Tela Principal)">HOME</button>
+            </div>
+
+            <div class="combos">
+              <button class="combo-chip" onclick="clickCombo(256|512, 80)" title="Pressiona A + B juntos">🎵 A+B (Afinador)</button>
+              <button class="combo-chip" onclick="clickCombo(512|1024, 80)" title="Pressiona B + C juntos">🔁 B+C (Looper)</button>
+              <button class="combo-chip" onclick="clickCombo(2048, 750)" title="Segura Footswitch D (Sync no Looper)">⏱ Hold D</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 Physical Footswitches with Live RGB LEDs -->
+        <div class="footswitches">
+          <div class="fsw" data-mask="8192" onpointerdown="btnDown(8192,this)" onpointerup="btnUp(8192,this)" onpointerleave="btnUp(8192,this)">
+            <div class="led-bar" id="led-BANK-"></div>
+            <div class="stomp-cap"></div>
+            <span class="fsw-lbl">BANK −</span>
+          </div>
+          <div class="fsw" data-mask="4096" onpointerdown="btnDown(4096,this)" onpointerup="btnUp(4096,this)" onpointerleave="btnUp(4096,this)">
+            <div class="led-bar" id="led-BANK+"></div>
+            <div class="stomp-cap"></div>
+            <span class="fsw-lbl">BANK +</span>
+          </div>
+          <div class="fsw" data-mask="256" onpointerdown="btnDown(256,this)" onpointerup="btnUp(256,this)" onpointerleave="btnUp(256,this)">
+            <div class="led-bar" id="led-A"></div>
+            <div class="stomp-cap"></div>
+            <span class="fsw-lbl">A</span>
+          </div>
+          <div class="fsw" data-mask="512" onpointerdown="btnDown(512,this)" onpointerup="btnUp(512,this)" onpointerleave="btnUp(512,this)">
+            <div class="led-bar" id="led-B"></div>
+            <div class="stomp-cap"></div>
+            <span class="fsw-lbl">B</span>
+          </div>
+          <div class="fsw" data-mask="1024" onpointerdown="btnDown(1024,this)" onpointerup="btnUp(1024,this)" onpointerleave="btnUp(1024,this)">
+            <div class="led-bar" id="led-C"></div>
+            <div class="stomp-cap"></div>
+            <span class="fsw-lbl">C</span>
+          </div>
+          <div class="fsw" data-mask="2048" onpointerdown="btnDown(2048,this)" onpointerup="btnUp(2048,this)" onpointerleave="btnUp(2048,this)">
+            <div class="led-bar" id="led-D"></div>
+            <div class="stomp-cap"></div>
+            <span class="fsw-lbl">D</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expression Pedal EXP 1 -->
+      <div class="exp-column">
+        <span class="exp-title">EXP 1</span>
+        <div class="led-bar" id="led-EXP" style="width:36px"></div>
+        <div class="exp-track">
+          <input type="range" class="exp-slider" id="expSlider" min="0" max="100" value="100"
+                 oninput="setExp(this.value)" title="Pedal de Expressão EXP 1 (0..100%)" />
+        </div>
+        <span class="exp-val" id="expVal">100%</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Hidden HD Recording Canvas (960x544 or 1280x720) -->
+  <canvas id="recCanvas" width="960" height="544" style="display:none"></canvas>
+
+  <footer class="footer">
+    <span>Atalhos: <b>1–4</b> Footswitches A–D · <b>[ / ]</b> Bank −/+ · <b>Setas ↑/↓</b> Girar MENU · <b>Enter</b> MENU · <b>Esc</b> EXIT · <b>G</b> Global · <b>E</b> EFX · <b>S</b> Save</span>
+    <span><b>F9</b> Gravar/Parar Vídeo · <b>F10</b> Foto PNG · 100% Isolado em Memória (não altera arquivos)</span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const lcd = document.getElementById('lcd');
+const ctx = lcd.getContext('2d', { alpha: false });
+const imgData = ctx.createImageData(480, 272);
+const screenWrap = document.getElementById('screenWrap');
+const touchRing = document.getElementById('touchRing');
+const showTouchChk = document.getElementById('showTouch');
+const recCanvas = document.getElementById('recCanvas');
+const recCtx = recCanvas.getContext('2d', { alpha: false });
+
+const LED_RGB = {
+  off: '#232a36',
+  red: '#ff3b4e',
+  green: '#22c55e',
+  yellow: '#facc15',
+  blue: '#38bdf8',
+  magenta: '#e879f9',
+  cyan: '#2dd4bf',
+  white: '#f8fafc',
+};
+
+let ledState = { A: 'off', B: 'off', C: 'off', D: 'off', 'BANK-': 'off', 'BANK+': 'off', EXP: 'off' };
+let angles = [0, 0, 0, 0];
+let pressedMasks = new Set();
+let touchActive = false;
+let touchX = 0, touchY = 0;
+let expPct = 100;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => { t.style.display = 'none'; }, 3800);
+}
+
+async function postEv(payload) {
+  try {
+    await fetch('/ev', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {}
+}
+
+// ---- Touchscreen Pointer Handling ----
+function lcdCoords(e) {
+  const r = lcd.getBoundingClientRect();
+  const x = Math.max(0, Math.min(479, Math.round(((e.clientX - r.left) / r.width) * 480)));
+  const y = Math.max(0, Math.min(271, Math.round(((e.clientY - r.top) / r.height) * 272)));
+  return [x, y, e.clientX - r.left, e.clientY - r.top];
+}
+
+screenWrap.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  screenWrap.setPointerCapture(e.pointerId);
+  const [x, y, px, py] = lcdCoords(e);
+  touchActive = true;
+  touchX = x; touchY = y;
+  if (showTouchChk.checked) {
+    touchRing.style.display = 'block';
+    touchRing.style.left = px + 'px';
+    touchRing.style.top = py + 'px';
+  }
+  postEv({ type: 'touch', down: 1, x, y });
+});
+
+screenWrap.addEventListener('pointermove', (e) => {
+  if (!touchActive) return;
+  const [x, y, px, py] = lcdCoords(e);
+  touchX = x; touchY = y;
+  if (showTouchChk.checked) {
+    touchRing.style.left = px + 'px';
+    touchRing.style.top = py + 'px';
+  }
+  postEv({ type: 'touch', down: 1, x, y });
+});
+
+function endTouch(e) {
+  if (!touchActive) return;
+  touchActive = false;
+  touchRing.style.display = 'none';
+  postEv({ type: 'touch', down: 0, x: touchX, y: touchY });
+}
+screenWrap.addEventListener('pointerup', endTouch);
+screenWrap.addEventListener('pointercancel', endTouch);
+
+// ---- Encoders (Mouse Wheel + Vertical Drag + Click on MENU) ----
+function turnEnc(id, delta) {
+  angles[id] = (angles[id] + delta * 18) % 360;
+  const ind = document.getElementById('ind' + id);
+  if (ind) ind.style.transform = `rotate(${angles[id]}deg)`;
+  postEv({ type: 'enc', id, delta });
+}
+
+document.querySelectorAll('[data-enc]').forEach((el) => {
+  const id = Number(el.dataset.enc);
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    turnEnc(id, e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+
+  let dragging = false, startY = 0, moved = false;
+  el.addEventListener('pointerdown', (e) => {
+    dragging = true; moved = false; startY = e.clientY;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dy = startY - e.clientY;
+    if (Math.abs(dy) >= 12) {
+      const steps = Math.trunc(dy / 12);
+      startY -= steps * 12;
+      moved = true;
+      turnEnc(id, steps);
+    }
+  });
+  el.addEventListener('pointerup', () => {
+    if (dragging && !moved && id === 0) {
+      postEv({ type: 'click', mask: 1, hold_ms: 60 });
+    }
+    dragging = false;
+  });
+});
+
+// ---- Hardware Buttons & Footswitches (Real Press & Hold!) ----
+function btnDown(mask, el) {
+  if (pressedMasks.has(mask)) return;
+  pressedMasks.add(mask);
+  if (el) el.classList.add('pressed');
+  postEv({ type: 'btn_down', mask });
+}
+function btnUp(mask, el) {
+  if (!pressedMasks.has(mask)) return;
+  pressedMasks.delete(mask);
+  if (el) el.classList.remove('pressed');
+  postEv({ type: 'btn_up', mask });
+}
+function clickCombo(mask, hold_ms = 70) {
+  postEv({ type: 'click', mask, hold_ms });
+}
+
+function setExp(pct) {
+  expPct = Number(pct);
+  document.getElementById('expVal').textContent = expPct + '%';
+  postEv({ type: 'pot', id: 1, val: Math.round((expPct / 100) * 4095) });
+}
+function setTheme(v) { postEv({ type: 'theme', theme: Number(v) }); }
+function setTone(hz) { postEv({ type: 'tone', hz: Number(hz) }); }
+function reboot(skip) { postEv({ type: 'reboot', skip_boot: skip }); }
+
+// ---- Keyboard Shortcuts ----
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.key === 'F9') { e.preventDefault(); toggleRecord(); return; }
+  if (e.key === 'F10') { e.preventDefault(); takeScreenshot(); return; }
+  const map = {
+    '1': 256, '2': 512, '3': 1024, '4': 2048,
+    '[': 8192, ']': 4096,
+    'Enter': 1, 'Escape': 2,
+    'e': 4, 'E': 4, 's': 8, 'S': 8, 'd': 16, 'D': 16, 'g': 32, 'G': 32,
+  };
+  if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); turnEnc(0, 1); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); turnEnc(0, -1); return; }
+  if (map[e.key]) {
+    e.preventDefault();
+    btnDown(map[e.key], document.querySelector(`[data-mask="${map[e.key]}"]`));
+  }
+});
+window.addEventListener('keyup', (e) => {
+  const map = {
+    '1': 256, '2': 512, '3': 1024, '4': 2048,
+    '[': 8192, ']': 4096,
+    'Enter': 1, 'Escape': 2,
+    'e': 4, 'E': 4, 's': 8, 'S': 8, 'd': 16, 'D': 16, 'g': 32, 'G': 32,
+  };
+  if (map[e.key]) {
+    btnUp(map[e.key], document.querySelector(`[data-mask="${map[e.key]}"]`));
+  }
+});
+
+// ---- HD Video Compositor (Screen 960x544 OR Full Pedalboard 1280x720) ----
+let recorder = null;
+let recChunks = [];
+let recStart = 0;
+let recTimer = null;
+
+function renderRecordingCanvas() {
+  const mode = document.getElementById('recMode').value;
+  if (mode === 'screen') {
+    if (recCanvas.width !== 960) { recCanvas.width = 960; recCanvas.height = 544; }
+    recCtx.imageSmoothingEnabled = true;
+    recCtx.drawImage(lcd, 0, 0, 960, 544);
+    if (touchActive && showTouchChk.checked) {
+      recCtx.save();
+      recCtx.beginPath();
+      recCtx.arc(touchX * 2, touchY * 2, 18, 0, Math.PI * 2);
+      recCtx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+      recCtx.fill();
+      recCtx.lineWidth = 3;
+      recCtx.strokeStyle = '#38bdf8';
+      recCtx.stroke();
+      recCtx.restore();
+    }
+  } else {
+    if (recCanvas.width !== 1280) { recCanvas.width = 1280; recCanvas.height = 720; }
+    // Studio pedalboard render for full hardware tutorials
+    recCtx.fillStyle = '#0b0e14';
+    recCtx.fillRect(0, 0, 1280, 720);
+    recCtx.fillStyle = '#181e29';
+    recCtx.strokeStyle = '#384356';
+    recCtx.lineWidth = 3;
+    recCtx.beginPath();
+    recCtx.roundRect(40, 30, 1200, 660, 24);
+    recCtx.fill();
+    recCtx.stroke();
+
+    // Screen bezel & 720x408 LCD
+    recCtx.fillStyle = '#07090d';
+    recCtx.beginPath();
+    recCtx.roundRect(76, 58, 752, 438, 14);
+    recCtx.fill();
+    recCtx.drawImage(lcd, 92, 74, 720, 408);
+    if (touchActive && showTouchChk.checked) {
+      recCtx.beginPath();
+      recCtx.arc(92 + touchX * 1.5, 74 + touchY * 1.5, 16, 0, Math.PI * 2);
+      recCtx.fillStyle = 'rgba(56, 189, 248, 0.3)';
+      recCtx.fill();
+      recCtx.lineWidth = 3;
+      recCtx.strokeStyle = '#38bdf8';
+      recCtx.stroke();
+    }
+
+    // Header title & EXP1 bar on right
+    recCtx.fillStyle = '#94a3b8';
+    recCtx.font = 'bold 16px -apple-system, sans-serif';
+    recCtx.fillText('WAVEOD MOD v1.0 · MATRIBOX II PRO', 865, 92);
+
+    // Hardware buttons state on right
+    const btns = [
+      ['MENU', 1], ['EXIT', 2], ['EFX', 4], ['SAVE', 8],
+      ['DRUM', 16], ['GLOBAL', 32], ['CTRL', 64], ['EXP', 128]
+    ];
+    btns.forEach(([lbl, m], idx) => {
+      const bx = 865 + (idx % 2) * 124, by = 130 + Math.floor(idx / 2) * 62;
+      const lit = pressedMasks.has(m);
+      recCtx.fillStyle = lit ? '#0ea5e9' : '#242c3b';
+      recCtx.beginPath();
+      recCtx.roundRect(bx, by, 110, 46, 8);
+      recCtx.fill();
+      recCtx.fillStyle = lit ? '#081018' : '#e2e8f0';
+      recCtx.font = 'bold 14px -apple-system, sans-serif';
+      recCtx.textAlign = 'center';
+      recCtx.fillText(lbl, bx + 55, by + 28);
+    });
+
+    // EXP 1 bar
+    recCtx.fillStyle = '#11151d';
+    recCtx.beginPath();
+    recCtx.roundRect(1135, 130, 74, 340, 12);
+    recCtx.fill();
+    const eh = Math.round((expPct / 100) * 300);
+    recCtx.fillStyle = '#f5b041';
+    recCtx.beginPath();
+    recCtx.roundRect(1152, 450 - eh, 40, eh, 6);
+    recCtx.fill();
+    recCtx.fillStyle = '#fff';
+    recCtx.fillText(`EXP ${expPct}%`, 1172, 118);
+
+    // 6 Footswitches at bottom with live LED colors
+    const fsws = [
+      ['BANK −', 'BANK-', 8192], ['BANK +', 'BANK+', 4096],
+      ['A', 'A', 256], ['B', 'B', 512], ['C', 'C', 1024], ['D', 'D', 2048]
+    ];
+    fsws.forEach(([lbl, key, m], i) => {
+      const fx = 76 + i * 184, fy = 530;
+      recCtx.fillStyle = pressedMasks.has(m) ? '#263349' : '#131822';
+      recCtx.beginPath();
+      recCtx.roundRect(fx, fy, 166, 130, 12);
+      recCtx.fill();
+      recCtx.fillStyle = LED_RGB[ledState[key] || 'off'] || '#232a36';
+      recCtx.beginPath();
+      recCtx.roundRect(fx + 43, fy + 14, 80, 10, 5);
+      recCtx.fill();
+      recCtx.beginPath();
+      recCtx.arc(fx + 83, fy + 64, 22, 0, Math.PI * 2);
+      recCtx.fillStyle = '#cbd5e1';
+      recCtx.fill();
+      recCtx.fillStyle = '#e2e8f0';
+      recCtx.font = 'bold 16px -apple-system, sans-serif';
+      recCtx.fillText(lbl, fx + 83, fy + 114);
+    });
+    recCtx.textAlign = 'left';
+  }
+}
+
+function pickMimeType() {
+  const types = [
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm',
+  ];
+  for (const t of types) {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return '';
+}
+
+function toggleRecord() {
+  const btn = document.getElementById('recBtn');
+  const lbl = document.getElementById('recLbl');
+  const modeSel = document.getElementById('recMode');
+
+  if (recorder && recorder.state !== 'inactive') {
+    recorder.stop();
+    return;
+  }
+
+  renderRecordingCanvas();
+  const mime = pickMimeType();
+  if (!mime) {
+    showToast('MediaRecorder não suportado neste sistema');
+    return;
+  }
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const stream = recCanvas.captureStream(30);
+  recChunks = [];
+  recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+  recorder.onstop = async () => {
+    clearInterval(recTimer);
+    btn.classList.remove('recording');
+    lbl.textContent = 'Gravar Vídeo';
+    modeSel.disabled = false;
+    const blob = new Blob(recChunks, { type: mime });
+    const buf = await blob.arrayBuffer();
+    const res = await fetch('/save_video', {
+      method: 'POST',
+      headers: { 'X-Ext': ext },
+      body: buf,
+    });
+    const j = await res.json();
+    if (j.ok) showToast(`Vídeo salvo em Capturas Tutorial/${j.file}`);
+  };
+
+  modeSel.disabled = true;
+  recorder.start(250);
+  recStart = Date.now();
+  btn.classList.add('recording');
+  lbl.textContent = 'Parar (00:00)';
+  recTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - recStart) / 1000);
+    const mm = String(Math.floor(s / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    lbl.textContent = `Parar (${mm}:${ss})`;
+  }, 500);
+}
+
+async function takeScreenshot() {
+  const res = await fetch('/save_capture', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'native_png', ext: 'png' }),
+  });
+  const j = await res.json();
+  if (j.ok) showToast(`Screenshot salvo: Capturas Tutorial/${j.file}`);
+}
+
+async function openCaptures() {
+  await fetch('/open_captures', { method: 'POST' });
+}
+
+// ---- 60 FPS Live Frame Loop ----
+let busy = false;
+async function pollFrame() {
+  if (!busy) {
+    busy = true;
+    try {
+      const r = await fetch('/frame');
+      const ledsHdr = r.headers.get('X-LEDs') || '';
+      const buf = await r.arrayBuffer();
+      if (buf.byteLength === 480 * 272 * 4) {
+        imgData.data.set(new Uint8ClampedArray(buf));
+        ctx.putImageData(imgData, 0, 0);
+        if (recorder && recorder.state === 'recording') {
+          renderRecordingCanvas();
+        }
+      }
+      ledsHdr.split(' ').forEach((pair) => {
+        const [k, c] = pair.split('=');
+        if (!k || !c) return;
+        ledState[k] = c;
+        const el = document.getElementById('led-' + k);
+        if (el) {
+          const hex = LED_RGB[c] || '#232a36';
+          el.style.background = hex;
+          el.style.boxShadow = c === 'off' ? 'none' : `0 0 12px ${hex}`;
+        }
+      });
+    } catch {}
+    busy = false;
+  }
+  requestAnimationFrame(pollFrame);
+}
+requestAnimationFrame(pollFrame);
+</script>
+</body>
+</html>

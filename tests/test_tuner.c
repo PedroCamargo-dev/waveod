@@ -2,6 +2,7 @@
 #include "dsp/pitch.h"
 #include "dsp/polytune.h"
 #include "fw/flash_map.h"
+#include "model/tuner.h"
 #include "fw/settings_record.h"
 #include "host/host.h"
 #include "test.h"
@@ -178,6 +179,61 @@ static void test_polytune(void)
         CHECK(!r[s].valid, "noise lit string %d (%.2f Hz)", s, r[s].hz);
 }
 
+/* The in-tune light (green) must not blink while the reading jitters around 3 cents: it enters green
+   under 3 and only leaves it at 6 or more. */
+static void test_tuned(void)
+{
+    CHECK(tuner_tuned(0, 2.9f) == 1, "2.9 cents is in tune");
+    CHECK(tuner_tuned(0, -2.9f) == 1, "-2.9 cents is in tune");
+    CHECK(tuner_tuned(0, 3.1f) == 0, "3.1 cents is not in tune");
+    CHECK(tuner_tuned(0, -3.1f) == 0, "-3.1 cents is not in tune");
+    CHECK(tuner_tuned(1, 3.1f) == 1, "3.1 cents stays green once in tune");
+    CHECK(tuner_tuned(1, -5.9f) == 1, "-5.9 cents stays green once in tune");
+    CHECK(tuner_tuned(1, 6.1f) == 0, "6.1 cents leaves green");
+    CHECK(tuner_tuned(1, -6.1f) == 0, "-6.1 cents leaves green");
+    /* a reading jittering around the threshold enters green once and never blinks again */
+    int tuned = 0, toggles = 0, prev = tuned;
+    static const float jitter[] = { 3.4f, 2.9f, 3.6f, 2.6f, 4.4f, 3.1f, 2.8f, 3.9f };
+    for (unsigned i = 0; i < sizeof jitter / sizeof jitter[0]; i++) {
+        tuned = tuner_tuned(tuned, jitter[i]);
+        toggles += tuned != prev;
+        prev = tuned;
+    }
+    CHECK(toggles == 1, "the light blinked %d times over a jittering reading", toggles);
+    /* a real excursion (7 cents) still leaves green, and coming back under 3 returns it */
+    tuned = 1;
+    CHECK(tuner_tuned(tuned, 7.0f) == 0, "7 cents leaves green");
+    CHECK(tuner_tuned(0, 2.5f) == 1, "back under 3 cents returns to green");
+}
+
+/* The strummed view must not flip back to one note while several strings still ring: a strum decays
+   unevenly, so one string can read clearly for a moment while the others sound. Only when fewer than
+   two of the four lower strings sound does the one-note view come back. */
+static void test_view(void)
+{
+    struct tuner_view_state v = { 0 };
+    /* a strum: no clear pitch, three lower strings */
+    for (int i = 0; i < 3; i++)
+        tuner_view_step(&v, 0, 3);
+    CHECK(v.strummed == 1, "a strum shows the six strings");
+    /* a string momentarily clear while the others still ring: no flip */
+    for (int i = 0; i < 6; i++)
+        tuner_view_step(&v, 1, 3);
+    CHECK(v.strummed == 1, "a momentarily clear string flipped the strummed view");
+    /* one lower string alone goes back to the note */
+    for (int i = 0; i < 3; i++)
+        tuner_view_step(&v, 0, 1);
+    CHECK(v.strummed == 0, "one lower string stays in the strummed view");
+    /* and a string whose harmonics light the high strings is still one string, not a strum */
+    for (int i = 0; i < 6; i++)
+        tuner_view_step(&v, 0, 1);
+    CHECK(v.strummed == 0, "one string alone re-entered the strummed view");
+    /* two lower strings are a strum again */
+    for (int i = 0; i < 3; i++)
+        tuner_view_step(&v, 0, 2);
+    CHECK(v.strummed == 1, "two lower strings do not show the strum");
+}
+
 static void test_settings_record(void)
 {
     memset(host_flash_image() + FLASH_RECORD_STORE, 0xff, FLASH_RECORD_STORE_SIZE);
@@ -202,5 +258,7 @@ void test_tuner(void)
 {
     test_pitch();
     test_polytune();
+    test_tuned();
+    test_view();
     test_settings_record();
 }

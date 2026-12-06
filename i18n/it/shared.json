@@ -28,5 +28,6 @@
   "shared.fn.block": "BLOCCO",
   "shared.key.again": "PRESET ATTIVO",
   "shared.key.toe": "PUNTA EXP 1",
-  "shared.key.banks": "BANK − E +"
+  "shared.key.banks": "BANK − E +",
+  "shared.bypass": "BYPASS"
 }
