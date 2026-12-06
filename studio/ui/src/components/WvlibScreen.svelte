@@ -127,7 +127,7 @@
             <dl class="facts">
               <div><dt>{t('wvlib.file')}</dt><dd>{picked.fileName}</dd></div>
               <div><dt>{t('wvlib.size')}</dt><dd>{kb(picked.fileSize)}</dd></div>
-              <div><dt>{t('wvlib.abi')}</dt><dd>{num(picked.abi)}</dd></div>
+              <div><dt>{t('wvlib.abi')}</dt><dd>v{num(picked.abi)}</dd></div>
               <div><dt>{t('wvlib.downloads')}</dt><dd>{num(picked.downloads)}</dd></div>
               <div>
                 <dt>{t('wvlib.rating')}</dt>
@@ -142,7 +142,10 @@
 
             <p class="where">{t('wvlib.where', { menu: pickedMenu.name })}</p>
 
-            <div class="notice">{t('wvlib.notice')}</div>
+            <div class="notice">
+              <span class="mark"><Icon name="info" size={15} stroke={1.8} /></span>
+              <span>{t('wvlib.notice')}</span>
+            </div>
           </section>
         {/if}
       </div>
@@ -245,9 +248,10 @@
   .about { max-width: 68ch; margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--text); }
   .where { margin: 0 0 18px; font-size: 13px; color: var(--label); }
   .notice {
-    max-width: 78ch; padding: 10px 12px; border-radius: var(--r-sm);
+    display: flex; gap: 9px; max-width: 78ch; padding: 10px 12px; border-radius: var(--r-sm);
     background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; color: var(--label);
   }
+  .notice .mark { flex: none; margin-top: 1px; color: var(--label); }
 
   .note { margin: 40px auto; color: var(--label); }
   .empty { max-width: 470px; margin: 60px auto; text-align: center; }

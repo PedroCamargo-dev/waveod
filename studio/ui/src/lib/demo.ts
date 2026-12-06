@@ -110,6 +110,21 @@ const WV_ITEMS: WvlibItem[] = [
     createdAt: '2026-12-04T12:00:00.000Z',
     download: '/api/fx/arena/download',
   },
+  {
+    // demonstração: o menu Clone do site, para conferir o filtro CLN e o pedido CLONE → CLN
+    slug: 'clone-demo',
+    name: 'Clone Demo',
+    menu: 'CLONE',
+    description: 'Demonstração: uma captura de amplificador no bloco Clone, para conferir o filtro e a instalação da aba wvlib.',
+    fileName: 'clone_demo.elf',
+    fileSize: 14336,
+    abi: 1,
+    downloads: 0,
+    rating: { avg: null, count: 0 },
+    author: { handle: 'waveod-demo', name: 'Demonstração' },
+    createdAt: '2026-12-06T12:00:00.000Z',
+    download: '/api/fx/clone-demo/download',
+  },
 ];
 
 export class DemoBackend implements Backend {
@@ -217,6 +232,11 @@ export class DemoBackend implements Backend {
   }
 
   async catalog(menu: number): Promise<CatalogItem[]> {
+    return this.menuItems(menu);
+  }
+
+  /** a menu's items as the pedal has them: the captured catalog, the Clone slots, and waveod's installed modules */
+  private menuItems(menu: number): CatalogItem[] {
     const items = clone(FIX.catalog[String(menu)] ?? []);
     if (menu === 11)                                    // waveod's Clone slots 11..20, after the captured 10
       for (let i = items.length; items.length && i < 20; i++)
@@ -224,6 +244,12 @@ export class DemoBackend implements Backend {
     // the user IR and Clone menus list the slots under the names they hold now, as the pedal does
     if (menu === 6) items.forEach((i) => { const s = this.irSlots[i.index]; if (s) i.name = s.name; });
     if (menu === 11) items.forEach((i) => { const s = this.slots[i.index]; if (s?.named) i.name = s.name; });
+    // a module installed since the capture is part of the menu too, with the name the pedal now shows
+    let next = items.reduce((n, i) => Math.max(n, i.index + 1), 0);
+    for (const m of this.lib.modules) {
+      if (m.menu !== menu || items.some((i) => i.id === m.id)) continue;
+      items.push({ index: next++, id: m.id, kind: 'module', name: m.name, type: m.category });
+    }
     return items;
   }
 
@@ -553,14 +579,20 @@ export class DemoBackend implements Backend {
   async wvlibPreview(slug: string, file: string): Promise<ModulePick> {
     await delay(220);
     const x = WV_ITEMS.find((i) => i.slug === slug);
-    const menu = x ? MENUS.findIndex((m) => m.tag === x.menu) : -1;
+    const look = x?.menu === 'CLONE' ? 'CLN' : x?.menu;
+    const menu = look ? MENUS.findIndex((m) => m.tag === look) : -1;
     if (!x || menu < 0) return { slug, file, error: 'a demonstração não tem esse efeito' };
     return {
-      id: 0x57000000 | (menu << 16) | 1,
+      // 0x7F01: the demo's own id, away from the captured module ids (…0001 is the first of each menu)
+      id: 0x57000000 | (menu << 16) | 0x7f01,
       name: x.name,
       menu,
       size: x.fileSize,
-      params: [],
+      params: [
+        { name: 'Level', min: 0, max: 100, step: 1, default: 50, unit: '%', options: [], knob: 0, sync: false },
+        { name: 'Tone', min: 0, max: 100, step: 1, default: 50, unit: '%', options: [], knob: 1, sync: false },
+        { name: 'Mix', min: 0, max: 100, step: 1, default: 50, unit: '%', options: [], knob: 2, sync: false },
+      ],
       slug: x.slug,
       source: 'wvlib',
       file: file || x.fileName,
@@ -577,7 +609,7 @@ export class DemoBackend implements Backend {
       id: p.id, hex: p.id.toString(16).toUpperCase().padStart(8, '0'), menu: p.menu,
       // a demonstração não lê um descritor: o menu dá a categoria
       name: p.name ?? '', category: MENUS[p.menu]?.name ?? '', flags: 0, state: 0, buffer: 0,
-      size: p.size, params: [],
+      size: p.size, params: p.params ?? [],
     };
     this.lib.modules = [...this.lib.modules.filter((m) => m.id !== module.id), clone(module)];
     this.lib.used = this.lib.modules.reduce((n, m) => n + m.size + 256, 0);
@@ -918,7 +950,7 @@ export class DemoBackend implements Backend {
     const blk = (s: number) => r.blocks.find((x) => x.slot === s);
     let result = 0;
     let param: Param | undefined;
-    const item = (menu: number, index: number) => FIX.catalog[String(menu)]?.find((i) => i.index === index);
+    const item = (menu: number, index: number) => this.menuItems(menu).find((i) => i.index === index);
     switch (op) {
       case EDIT.PARAM: {
         const p = r.params[a]?.find((x) => x.k === b);
