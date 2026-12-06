@@ -37,7 +37,9 @@ enum latency_status {
 #define LAT_RUNS        8
 #define LAT_LEVELS      3                       /* -30, -20, -10 dBFS on the cable routes */
 #define LAT_SPREAD      2.0f
-#define LAT_BUFFERS     128                     /* 2 x AUDIO_FRAMES: what the buffers alone give */
+#define LAT_BUFFERS     124                     /* what the buffers alone give: 64 frames to fill a block, 57 until
+                                                   the output DMA reads it (board/qme200/audio.c TX_SLACK), about 3
+                                                   in the transmit FIFO */
 #define LAT_STIMULUS    512                     /* chirp length (samples) */
 #define LAT_CAPTURE     4096                    /* recorded from the chirp's start: the longest lag found is
                                                    LAT_CAPTURE - LAT_STIMULUS (81 ms) */

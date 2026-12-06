@@ -1,7 +1,8 @@
 /* Simulator: audio callback run on demand; the guitar input is silent, a test tone, or a cable from an output
-   (host_audio_loop: what the output played 128 samples, the buffers, plus `extra` ago; into the guitar input, the
+   (host_audio_loop: what the output played LAT_BUFFERS samples, the buffers, plus `extra` ago; into the guitar input, the
    FX return when the output is the FX send, or AUX IN). */
 #include "host/host.h"
+#include "engine/latency.h"
 #include "dsp/io_filter.h"
 #include "platform/audio.h"
 #include <math.h>
@@ -185,7 +186,7 @@ void host_audio_run(int n)
                 in[f * AUDIO_IN_WORDS + 0] = -(int32_t)(x * 2147483647.0);
             }
             if (loop_out >= 0) {                /* half the level, into the guitar input or the FX return */
-                long t = (long)loop_t + f - 128 - loop_extra;
+                long t = (long)loop_t + f - LAT_BUFFERS - loop_extra;
                 int32_t x = t < 0 ? 0 : loop_played[t % LOOP_HIST] / 2;
                 int a = loop_out == 1 ? 4 : 3, b = loop_out == 1 ? 1 : 0;
                 if (loop_aux) {                 /* or into AUX IN: both sides, each alone and inverted */

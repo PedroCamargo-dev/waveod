@@ -120,7 +120,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 
 | Ajuste | O que faz |
 |---|---|
-| `TEST` | O último resultado (`3.36 ms »`), ou `MEASURE »` antes do primeiro teste. Abre o teste de latência (abaixo). |
+| `TEST` | O último resultado (`3.47 ms »`), ou `MEASURE »` antes do primeiro teste. Abre o teste de latência (abaixo). |
 
 ### `SYSTEM`
 
@@ -199,11 +199,11 @@ A linha abaixo dos cartões diz o que ligar. Os testes com cabo tocam uma varred
 um clique) e procuram por ela na entrada. Ela começa baixa e fica mais alta se nada voltar. São feitas oito
 medições; os tracinhos abaixo do botão vão se preenchendo à medida que elas terminam.
 
-O resultado aparece em números grandes (`3.36 ms`), com o mesmo valor em amostras abaixo
-(`148.0 SAMPLES AT 44.1 kHz`). Com cabo, a barra mostra as duas partes: os buffers de áudio da pedaleira
-(`BUFFERS 128 · 2.90 ms`) e os conversores (`CONVERTERS 20.0 · 0.45 ms`); com `PRESET`, `THE PRESET ADDS` e quanto
+O resultado aparece em números grandes (`3.47 ms`), com o mesmo valor em amostras abaixo
+(`153.0 SAMPLES AT 44.1 kHz`). Com cabo, a barra mostra as duas partes: os buffers de áudio da pedaleira
+(`BUFFERS 124 · 2.81 ms`) e os conversores (`CONVERTERS 29.0 · 0.66 ms`); com `PRESET`, `THE PRESET ADDS` e quanto
 o preset acrescenta. A última linha mostra a faixa das medições, o nível do teste e o quanto as medições coincidiram
-(`8 RUNS FROM 148.0 TO 148.0 · -30 dBFS · MATCH 100%`).
+(`8 RUNS FROM 153.0 TO 153.0 · -30 dBFS · MATCH 100%`).
 
 Outros resultados:
 

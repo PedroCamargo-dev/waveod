@@ -51,7 +51,7 @@
   "fw.sys.diag_dsp": "DSP: Block %d us · Spitze %d us · über 1250 us: %u · Überlast: %u",
   "fw.sys.diag_tails": "Tails: %u%s · von CPU gekappt %u",
   "fw.sys.diag_tails_sounding": " (klingt)",
-  "fw.sys.diag_latency": "Latenz: Puffer %d Samples (2.90 ms) · %s",
+  "fw.sys.diag_latency": "Latenz: Puffer %d Samples (2.81 ms) · %s",
   "fw.rig.no_library": "Effektbibliothek fehlt",
   "fw.rig.no_library_name": "KEINE BIBLIOTHEK",
   "fw.rig.safe_mode": "NOTMODUS",
