@@ -190,8 +190,34 @@ export interface FxModule {
   params: FxParam[];
 }
 export interface FxLibrary { capacity: number; used: number; modules: FxModule[] }
-/** a module file picked for install: the module, or why it cannot be */
-export type ModulePick = Partial<FxModule> & { path: string; file: string; error: string };
+/** a module picked for install: the module, or why it cannot be; one from a file (path) or from the community's
+ *  library (slug, source 'wvlib') */
+export type ModulePick = Partial<FxModule> & {
+  path?: string; slug?: string; source?: 'file' | 'wvlib'; file: string; error: string;
+};
+
+/** an effect of the community's library (wvlib's /api/effects, waveod_studio/wvstore.py) */
+export interface WvlibItem {
+  slug: string;
+  name: string;
+  menu: string;         // the menu's tag ('DRV', 'MOD'...)
+  description: string;
+  fileName: string;
+  fileSize: number;
+  abi: number;
+  downloads: number;
+  rating: { avg: number | null; count: number };
+  author: { handle: string; name: string };
+  createdAt: string;
+  download: string;     // the API's path for the .elf
+}
+/** what wvlibList answers: the items matching the search and how many each menu holds (v is the API's version) */
+export interface WvlibList {
+  v: 1;
+  total: number;
+  menus: Record<string, number>;
+  items: WvlibItem[];
+}
 
 // ---------------------------------------------------------------- the Desempenho screen (protocol 11, waveod_studio/bench.py)
 /** a slot of the preset playing, timed in the audio interrupt (cycles per 64-frame block) */

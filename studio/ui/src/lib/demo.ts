@@ -4,13 +4,14 @@
 
 import type { Backend } from './api';
 import { stepped, valueText } from './format';
+import { MENUS } from './menus';
 import { EDIT } from './types';
 import { routeInsert } from './route';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite, Release,
+  Favorite, Release, WvlibItem, WvlibList,
 } from './types';
 import data from './demo.json';
 
@@ -66,6 +67,54 @@ function paramsOf(menu: number, id: number): Param[] {
   ];
 }
 
+/** the community library's fixture (wvlib.vercel.app), so the wvlib tab runs without network: the first two are the
+ *  site's own effects, numbers included (captured on 2026-12-06) */
+const WV_ITEMS: WvlibItem[] = [
+  {
+    slug: 'bd-2-blues-u',
+    name: 'BD-2 Blues U',
+    menu: 'DRV',
+    description: 'BOSS BD-2 Blues Driver é um pedal de overdrive analógico para guitarra, lançado em 1995, conhecido pela sonoridade inspirada em amplificadores valvulados e pela alta sensibilidade à dinâmica da palhetada.',
+    fileName: 'u_blues_driver.elf',
+    fileSize: 6672,
+    abi: 1,
+    downloads: 22,
+    rating: { avg: 5, count: 2 },
+    author: { handle: 'pedrocamargo-dev', name: 'Pedro Camargo' },
+    createdAt: '2026-12-02T12:00:00.000Z',
+    download: '/api/fx/bd-2-blues-u/download',
+  },
+  {
+    slug: 'julia-chorus',
+    name: 'Julia Chorus',
+    menu: 'MOD',
+    description: 'Chorus analógico baseado em circuito BBD com vibrato',
+    fileName: 'julia_chorus.elf',
+    fileSize: 9184,
+    abi: 1,
+    downloads: 18,
+    rating: { avg: 5, count: 1 },
+    author: { handle: 'zxmarcos', name: 'Marcos Medeiros' },
+    createdAt: '2026-12-04T12:00:00.000Z',
+    download: '/api/fx/julia-chorus/download',
+  },
+  {
+    // demonstração: descrição de vitrine, não a do site (o Arena real traz uma linha só); os demais dados são os reais
+    slug: 'arena',
+    name: 'Arena',
+    menu: 'RVB',
+    description: 'Reverb de arena ampla, com pré-delay curto e uma cauda longa que abre o som sem lavar o mix. Feito para acordes limpos, pads e solos com bastante espaço.',
+    fileName: 'arena.elf',
+    fileSize: 16904,
+    abi: 1,
+    downloads: 11,
+    rating: { avg: null, count: 0 },
+    author: { handle: 'jplehiers', name: 'Jean Pierre Plehiers' },
+    createdAt: '2026-12-04T12:00:00.000Z',
+    download: '/api/fx/arena/download',
+  },
+];
+
 export class DemoBackend implements Backend {
   private index = 0;
   private rigs = new Map<number, Rig & { params: Record<string, Param[]> }>();
@@ -97,6 +146,8 @@ export class DemoBackend implements Backend {
   // ?link=searching|busy|silent|old|failed shows that phase for good; ?link=lost connects, loses the pedal after
   // 4 s and finds it again 6 s later (design reviews, screenshots)
   private link = new URLSearchParams(location.search).get('link');
+  // ?wvlib=offline: the community library does not answer (the tab's card, screenshots)
+  private wvlibOffline = new URLSearchParams(location.search).get('wvlib') === 'offline';
   private born = Date.now();
   private tries = 0;
 
@@ -394,7 +445,7 @@ export class DemoBackend implements Backend {
   async pickModules(): Promise<ModulePick[] | null> { return clone(FIX.fx?.picks ?? []); }
 
   async installModules(paths: string[]) {
-    const add = (FIX.fx?.picks ?? []).filter((p) => paths.includes(p.path) && !p.error) as unknown as FxModule[];
+    const add = (FIX.fx?.picks ?? []).filter((p) => p.path !== undefined && paths.includes(p.path) && !p.error) as unknown as FxModule[];
     for (const m of add) this.lib.modules = [...this.lib.modules.filter((x) => x.id !== m.id), clone(m)];
     this.lib.used = this.lib.modules.reduce((n, m) => n + m.size + 256, 0);
     await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));
@@ -406,6 +457,54 @@ export class DemoBackend implements Backend {
     this.lib.used = this.lib.modules.length ? this.lib.modules.reduce((n, m) => n + m.size + 256, 0) : 0;
     await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));
     return clone(this.lib);
+  }
+
+  // ---------------------------------------------------------------- the community's library (wvlib)
+  async wvlibList(q: string, menu: string): Promise<WvlibList> {
+    if (this.wvlibOffline) throw new Error('O wvlib não respondeu. Confira a conexão.');
+    await delay(180);
+    const text = q.trim().toLowerCase();
+    const items = WV_ITEMS.filter((x) => (!menu || x.menu === menu) && (!text
+      || x.name.toLowerCase().includes(text) || x.author.handle.toLowerCase().includes(text)
+      || x.author.name.toLowerCase().includes(text)));
+    const menus: Record<string, number> = {};
+    for (const x of WV_ITEMS) menus[x.menu] = (menus[x.menu] ?? 0) + 1;
+    return { v: 1, total: items.length, menus, items: clone(items) };
+  }
+
+  async wvlibPreview(slug: string, file: string): Promise<ModulePick> {
+    await delay(220);
+    const x = WV_ITEMS.find((i) => i.slug === slug);
+    const menu = x ? MENUS.findIndex((m) => m.tag === x.menu) : -1;
+    if (!x || menu < 0) return { slug, file, error: 'a demonstração não tem esse efeito' };
+    return {
+      id: 0x57000000 | (menu << 16) | 1,
+      name: x.name,
+      menu,
+      size: x.fileSize,
+      params: [],
+      slug: x.slug,
+      source: 'wvlib',
+      file: file || x.fileName,
+      error: '',
+    };
+  }
+
+  async wvlibInstall(slug: string): Promise<{ library: FxLibrary; module: FxModule }> {
+    const p = await this.wvlibPreview(slug, '');
+    if (p.error || p.id === undefined || p.menu === undefined || p.size === undefined) {
+      throw new Error(p.error || 'o módulo não tem descritor');
+    }
+    const module: FxModule = {
+      id: p.id, hex: p.id.toString(16).toUpperCase().padStart(8, '0'), menu: p.menu,
+      // a demonstração não lê um descritor: o menu dá a categoria
+      name: p.name ?? '', category: MENUS[p.menu]?.name ?? '', flags: 0, state: 0, buffer: 0,
+      size: p.size, params: [],
+    };
+    this.lib.modules = [...this.lib.modules.filter((m) => m.id !== module.id), clone(module)];
+    this.lib.used = this.lib.modules.reduce((n, m) => n + m.size + 256, 0);
+    await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));
+    return { library: clone(this.lib), module: clone(module) };
   }
 
   // ---------------------------------------------------------------- the control tables
