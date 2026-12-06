@@ -31,7 +31,7 @@ struct stored {
 #define SPILL_DEFAULT 3
 
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
-const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720 };
+const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
 
 static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0 };
 static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */

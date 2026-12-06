@@ -81,7 +81,7 @@ static const struct range {
     { WS_SPILL, 0, 0, SETTINGS_SPILL_CHOICES - 1, 1 },     /* settings_spill_ms */
     { WS_SCENE_MANUAL, 0, 0, 1, 1 },        /* KNOBS NA CENA: 1 MANUAL, 0 AUTO */
     { WS_LANGUAGE, 0, 0, LANG_COUNT - 1, 1 },   /* ui/i18n_msgs.h enum i18n_lang (0 English) */
-    { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720 MHz */
+    { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_CPU_TEMP, RO, -40, 125, 0 },       /* degrees C, tenths (NaN: no sensor reading) */
     { WS_CPU_TEMP_MAX, RO, -40, 125, 0 },
     { WS_CPU_TEMP_MIN, RO, -40, 125, 0 },

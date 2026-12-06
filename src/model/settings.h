@@ -29,8 +29,8 @@ struct settings {
 #define SETTINGS_SPILL_CHOICES 5
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */
 
-#define SETTINGS_CPU_CHOICES 3
-extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720 */
+#define SETTINGS_CPU_CHOICES 5
+extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
 
 void settings_load(struct settings *s, const struct preset_source *src);
 void settings_apply(const struct settings *s);

@@ -3,8 +3,8 @@
     python tools/check_overclock.py FIRMWARE.bin [--elf FW.elf]
 
   - start-up at 600 MHz: PLL1 1200 MHz / 2, VDD_SOC 1.275 V, SysTick every 600 000 cycles, the knobs' ADC at IPG / 2;
-  - cpu_clock 2 (720 MHz) through protocol 9: PLL1 720 MHz / 1, 1.35 V, SysTick 720 000, ADC at IPG / 4; back to
-    600 MHz the same way;
+  - cpu_clock 2 (720 MHz) through protocol 9: PLL1 720 MHz / 1, 1.35 V, SysTick 720 000, ADC at IPG / 4; the
+    experimental 3 (792 MHz, 1.40 V) and 4 (816 MHz, 1.425 V) the same way; back to 600 MHz the same way;
   - a crash with 720 MHz on (an undefined instruction put in the main loop): the record keeps the clock, the
     next start-up runs at 600 MHz with cpu_clock 0 stored;
   - a reset by the chip's watchdog (no record) with 720 MHz chosen: the same.
@@ -72,7 +72,9 @@ def expect(b, mhz, what, measured=None):
     if measured:                                # at start-up SysTick follows the measured core (595 MHz here)
         c['systick'] = 600000 if abs(c['systick'] - measured // 1000) <= 1 else c['systick']
     want = {600: dict(div=100, podf=2, ipg=4, trg=0x13, systick=600000, adiv=2),
-            720: dict(div=60, podf=1, ipg=4, trg=0x16, systick=720000, adiv=4)}[mhz]
+            720: dict(div=60, podf=1, ipg=4, trg=0x16, systick=720000, adiv=4),
+            792: dict(div=66, podf=1, ipg=4, trg=0x18, systick=792000, adiv=4),
+            816: dict(div=68, podf=1, ipg=4, trg=0x19, systick=816000, adiv=4)}[mhz]
     check(c == want, '%s: %d MHz %s' % (what, mhz, '' if c == want else 'got %s, want %s' % (c, want)))
 
 
@@ -94,12 +96,16 @@ def main():
     w = ce.Waveod(a.fw, elf)
     p = pedal(w)
     s = p.settings()
-    check('cpu_clock' in s and s['cpu_clock']['value'] == 0 and s['cpu_clock']['max'] == 2,
-          'protocol 9 offers cpu_clock 0..2, at 0')
+    check('cpu_clock' in s and s['cpu_clock']['value'] == 0 and s['cpu_clock']['max'] == 4,
+          'protocol 9 offers cpu_clock 0..4, at 0')
     expect(w.b, 600, 'start-up', p.clocks()['core_hz'])
 
     p.set_settings({'cpu_clock': 2})
     expect(w.b, 720, 'cpu_clock 2')
+    p.set_settings({'cpu_clock': 3})
+    expect(w.b, 792, 'cpu_clock 3')
+    p.set_settings({'cpu_clock': 4})
+    expect(w.b, 816, 'cpu_clock 4')
     p.set_settings({'cpu_clock': 0})
     expect(w.b, 600, 'cpu_clock 0 again')
 

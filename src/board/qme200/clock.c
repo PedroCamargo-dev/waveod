@@ -17,6 +17,8 @@
  *   600 MHz  1200 MHz  /2        600 MHz  150 MHz    1.275 V (TRG 0x13, the bootloader's)
  *   696 MHz   696 MHz  /1        696 MHz  174 MHz    1.325 V (TRG 0x15)
  *   720 MHz   720 MHz  /1        720 MHz  180 MHz    1.350 V (TRG 0x16)
+ *   792 MHz   792 MHz  /1        792 MHz  198 MHz    1.400 V (TRG 0x18)   experimental
+ *   816 MHz   816 MHz  /1        816 MHz  204 MHz    1.425 V (TRG 0x19)   experimental
  * IPG_PODF stops at /4, so with the overclock the IPG bus runs above its 150 MHz (as a Teensy 4 at these clocks
  * does); the ADC that reads the knobs takes its clock from it (controls.c divides it further then). The voltages
  * are a Teensy 4's for the same chip (1.25 V at 600 MHz, + 25 mV per 28 MHz above).
@@ -59,6 +61,8 @@ static const struct core_clock {
     { 600, 100, 2, 0x13 },                      /* 0.8 V + 19 x 25 mV = 1.275 V */
     { 696, 58, 1, 0x15 },                       /* 1.325 V */
     { 720, 60, 1, 0x16 },                       /* 1.350 V */
+    { 792, 66, 1, 0x18 },                       /* 1.400 V, experimental */
+    { 816, 68, 1, 0x19 },                       /* 1.425 V, experimental */
 };
 #define CLOCKS ((int)(sizeof clocks / sizeof clocks[0]))
 

@@ -22,7 +22,7 @@ const char *plat_name(void);
 uint32_t plat_core_hz(void);
 uint32_t plat_boot_core_hz(void);
 
-/* Switch the core clock at once: 600 MHz (the original's) or an overclock, 696 or 720 MHz (the core voltage and
+/* Switch the core clock at once: 600 MHz (the original's) or an overclock, 696 to 816 MHz (the core voltage and
    the time base follow). Returns the core clock now in Hz, unchanged when `mhz` is not one of these; 0 on the PC. */
 uint32_t plat_set_core_mhz(uint32_t mhz);
 
