@@ -78,6 +78,7 @@
 #define DMA0_CR     0x400e8000u
 #define DMA0_ES     0x400e8004u
 #define DMA0_ERQ    0x400e800cu
+#define DMA0_CERQ   0x400e801au
 #define DMA0_SERQ   0x400e801bu
 #define DMA0_CINT   0x400e801fu
 #define DMA0_INT    0x400e8024u
@@ -88,6 +89,7 @@
 /* SAI1 */
 #define SAI1        0x40384000u
 #define SAI1_TCSR   (SAI1 + 0x08)
+#define SAI1_TCR1   (SAI1 + 0x0c)
 #define SAI1_TDR0   (SAI1 + 0x20)
 #define SAI1_RCSR   (SAI1 + 0x88)
 #define SAI1_RDR0   (SAI1 + 0xa0)

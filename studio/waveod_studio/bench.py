@@ -148,8 +148,8 @@ def read_profile(pedal, reset):
         _, m = struct.unpack_from('<II', r, at)
         sections = list(struct.unpack_from('<%dI' % m, r, at + 8))
         at += 8 + 4 * m
-        if len(r) >= at + 24:                       # protocol 20: the output DMA's timing (frames)
-            names = ('slack_min', 'slack_max', 'margin_min', 'late', 'blocks', 'rx_late')
-            tx = dict(zip(names, struct.unpack_from('<6I', r, at)))
+        if len(r) >= at + 28:                       # protocol 20: the output DMA's timing (frames)
+            names = ('slack_min', 'slack_max', 'margin_min', 'late', 'blocks', 'rx_late', 'underruns')
+            tx = dict(zip(names, struct.unpack_from('<7I', r, at)))
     return dict(core_hz=hz, budget=block_cycles(hz), block_ms=block_ms, worst_ms=worst_ms, blocks=blocks,
                 slots=slots, sections=sections, tx=tx)

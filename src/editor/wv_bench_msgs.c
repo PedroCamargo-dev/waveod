@@ -20,7 +20,8 @@
  *                                                          this answer); then (protocol 20) the output DMA's
  *                                                          timing (platform/audio.h audio_tx_timing): u32 slack
  *                                                          min, slack max, margin min (frames), late blocks,
- *                                                          blocks, u32 input blocks done after the next was due
+ *                                                          blocks, u32 input blocks done after the next was due,
+ *                                                          u32 transmit FIFO underruns
  * The bench's answer comes when the measurement is over (a few seconds at most); the audio is silent meanwhile.
  */
 #include "editor/server.h"
@@ -139,7 +140,7 @@ static void profile(const struct msg *m)
         w32(at, mean[k]);
     struct audio_tx_timing tx;
     audio_tx_timing(&tx, (int)msg_word(m, 2));
-    uint32_t txw[] = { tx.slack_min, tx.slack_max, tx.margin_min, tx.late, tx.blocks, audio_late_blocks() };
+    uint32_t txw[] = { tx.slack_min, tx.slack_max, tx.margin_min, tx.late, tx.blocks, audio_late_blocks(), tx.underruns };
     for (unsigned k = 0; k < sizeof txw / sizeof txw[0]; k++, at += 4)
         w32(at, txw[k]);
     reply(m->cmd, out, at);

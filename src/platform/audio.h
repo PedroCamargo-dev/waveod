@@ -38,5 +38,6 @@ uint32_t audio_late_blocks(void);
 struct audio_tx_timing {
     uint16_t slack_min, slack_max, margin_min, pad;
     uint32_t late, blocks;
+    uint32_t underruns;                 /* the transmit FIFO ran empty (SAI FIFO error) */
 };
 void audio_tx_timing(struct audio_tx_timing *out, int reset);

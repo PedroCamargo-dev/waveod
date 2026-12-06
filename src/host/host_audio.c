@@ -156,7 +156,7 @@ uint32_t audio_late_blocks(void) { return 0; }
 void audio_tx_timing(struct audio_tx_timing *out, int reset)
 {
     (void)reset;
-    *out = (struct audio_tx_timing){ AUDIO_FRAMES, AUDIO_FRAMES, AUDIO_FRAMES, 0, 0, blocks };
+    *out = (struct audio_tx_timing){ AUDIO_FRAMES, AUDIO_FRAMES, AUDIO_FRAMES, 0, 0, blocks, 0 };
 }
 
 void host_audio_run(int n)
