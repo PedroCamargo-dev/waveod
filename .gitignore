@@ -11,3 +11,6 @@ fwports/ui/node_modules
 fwports/fwports/web/
 dist/
 work/
+
+# superpowers: specs, plans and sdd ledgers stay local
+docs/superpowers/
