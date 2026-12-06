@@ -25,5 +25,6 @@
   "studio.link.demo": "demonstration",
   "studio.status.aria": "Connection",
   "studio.status.firmware": "firmware {version}",
-  "studio.status.protocol": "protocol {n}"
+  "studio.status.protocol": "protocol {n}",
+  "studio.tab.wvlib": "wvlib"
 }
