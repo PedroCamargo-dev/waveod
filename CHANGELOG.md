@@ -2,7 +2,10 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.4.0
+
+A BANK screen like the original firmware's, lanes (experimental), the screen timeout back, external footswitches as
+controls, copy and paste of blocks and the preset's BPM and volume in waveod Studio, and a lighter Pitch Pedal.
 
 - waveod Studio edits the preset's BPM and volume: the `BPM` and `VOL` fields in the preset bar take a drag, the
   mouse wheel, the arrow keys or a typed value, and show at every window width (before, they were read only and
