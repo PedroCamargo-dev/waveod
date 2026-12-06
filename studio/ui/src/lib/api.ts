@@ -4,9 +4,9 @@
 
 import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
-  BlockClip, BlockPaste, BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
+  BlockClip, BlockPaste, BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite, LevelPlan, LevelResult, LevelUndo,
+  Favorite, LevelPlan, LevelResult, LevelUndo, WvlibList,
 } from './types';
 
 export interface Backend {
@@ -66,6 +66,10 @@ export interface Backend {
   pickModules(): Promise<ModulePick[] | null>;
   installModules(paths: string[]): Promise<FxLibrary>;
   removeModules(ids: number[]): Promise<FxLibrary>;
+  // the community's library (wvlib): list, check a module, install it
+  wvlibList(q: string, menu: string): Promise<WvlibList>;
+  wvlibPreview(slug: string, file: string): Promise<ModulePick>;
+  wvlibInstall(slug: string): Promise<{ library: FxLibrary; module: FxModule }>;
   // the NAM screen (Clone slots)
   clones(): Promise<CloneSlot[]>;
   pickNam(): Promise<NamFile | null>;
@@ -167,6 +171,9 @@ interface PyApi {
   pick_modules(): Promise<ModulePick[] | null>;
   install_modules(paths: string[]): Promise<FxLibrary>;
   remove_modules(ids: number[]): Promise<FxLibrary>;
+  wvlib_list(q: string, menu: string): Promise<WvlibList>;
+  wvlib_preview(slug: string, file: string): Promise<ModulePick>;
+  wvlib_install(slug: string): Promise<{ library: FxLibrary; module: FxModule }>;
   clones(): Promise<CloneSlot[]>;
   pick_nam(): Promise<NamFile | null>;
   write_nam(slot: number, path: string, name: string, native: boolean): Promise<CloneSlot[]>;
@@ -280,6 +287,9 @@ class PyBackend implements Backend {
   pickModules() { return this.api.pick_modules(); }
   installModules(paths: string[]) { return this.api.install_modules(paths); }
   removeModules(ids: number[]) { return this.api.remove_modules(ids); }
+  wvlibList(q: string, menu: string) { return this.api.wvlib_list(q, menu); }
+  wvlibPreview(slug: string, file: string) { return this.api.wvlib_preview(slug, file); }
+  wvlibInstall(slug: string) { return this.api.wvlib_install(slug); }
   clones() { return this.api.clones(); }
   pickNam() { return this.api.pick_nam(); }
   writeNam(slot: number, path: string, name: string, native: boolean) { return this.api.write_nam(slot, path, name, native); }

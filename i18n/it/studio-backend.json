@@ -340,5 +340,10 @@
   "studio.py.block_paste_full": "La catena di {label} ha già 12 blocchi.",
   "studio.py.block_paste_missing": "L'effetto copiato non è nella libreria di questo pedale.",
   "studio.py.block_paste_routing": "Split, Ramo B e Merge non sono effetti: non si possono copiare.",
-  "studio.py.block_clip_bad": "Il blocco copiato è incompleto o non valido."
+  "studio.py.block_clip_bad": "Il blocco copiato è incompleto o non valido.",
+  "studio.py.wvlib_offline": "wvlib non ha risposto. Controlla la connessione.",
+  "studio.py.wvlib_http": "wvlib ha risposto con un errore ({status}).",
+  "studio.py.wvlib_answer": "wvlib ha inviato una risposta che lo Studio non capisce.",
+  "studio.py.wvlib_too_big": "Il modulo è più grande di {max} KB.",
+  "studio.py.wvlib_bad_slug": "Indirizzo dell'effetto non valido."
 }

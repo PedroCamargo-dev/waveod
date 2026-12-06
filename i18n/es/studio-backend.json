@@ -340,5 +340,10 @@
   "studio.py.block_paste_full": "La cadena de {label} ya tiene 12 bloques.",
   "studio.py.block_paste_missing": "El efecto copiado no está en la biblioteca de este pedal.",
   "studio.py.block_paste_routing": "División, Vía B y Unión no son efectos: no se pueden copiar.",
-  "studio.py.block_clip_bad": "El bloque copiado está incompleto o no es válido."
+  "studio.py.block_clip_bad": "El bloque copiado está incompleto o no es válido.",
+  "studio.py.wvlib_offline": "El wvlib no respondió. Revisa la conexión.",
+  "studio.py.wvlib_http": "El wvlib respondió con un error ({status}).",
+  "studio.py.wvlib_answer": "El wvlib envió una respuesta que el Studio no entiende.",
+  "studio.py.wvlib_too_big": "El módulo es mayor que {max} KB.",
+  "studio.py.wvlib_bad_slug": "Dirección de efecto no válida."
 }
