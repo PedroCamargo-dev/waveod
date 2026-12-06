@@ -554,6 +554,8 @@ export type MsgKey =
   | 'ctl.remove_choice'
   | 'ctl.remove_all'
   | 'fx.sub'
+  | 'fx.source_pedal'
+  | 'fx.source_aria'
   | 'fx.usage'
   | 'fx.install'
   | 'fx.loading'
@@ -2142,6 +2144,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.remove_choice": "None (remove the link)",
     "ctl.remove_all": "Remove the link from every mode",
     "fx.sub": "waveod modules in the pedal's flash",
+    "fx.source_pedal": "On the pedal",
+    "fx.source_aria": "Effects source",
     "fx.usage": "{used} of {total}",
     "fx.install": "Install modules…",
     "fx.loading": "Reading the pedal's effects…",
@@ -3729,6 +3733,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.remove_choice": "Nenhuma (remover a ligação)",
     "ctl.remove_all": "Remover a ligação de todos os modos",
     "fx.sub": "módulos do waveod na flash do pedal",
+    "fx.source_pedal": "No pedal",
+    "fx.source_aria": "Fonte dos efeitos",
     "fx.usage": "{used} de {total}",
     "fx.install": "Instalar módulos…",
     "fx.loading": "Lendo os efeitos do pedal…",
@@ -5316,6 +5322,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.remove_choice": "Ninguna (quitar el enlace)",
     "ctl.remove_all": "Quitar el enlace de todos los modos",
     "fx.sub": "módulos de waveod en la flash del pedal",
+    "fx.source_pedal": "En el pedal",
+    "fx.source_aria": "Origen de los efectos",
     "fx.usage": "{used} de {total}",
     "fx.install": "Instalar módulos…",
     "fx.loading": "Leyendo los efectos del pedal…",
@@ -6903,6 +6911,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.remove_choice": "Keine (Zuweisung entfernen)",
     "ctl.remove_all": "Zuweisung aus allen Modi entfernen",
     "fx.sub": "waveod-Module im Flash des Pedals",
+    "fx.source_pedal": "Am Pedal",
+    "fx.source_aria": "Effektquelle",
     "fx.usage": "{used} von {total}",
     "fx.install": "Module installieren…",
     "fx.loading": "Effekte des Pedals werden gelesen…",
@@ -8490,6 +8500,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.remove_choice": "Nessuna (rimuovi il collegamento)",
     "ctl.remove_all": "Rimuovi il collegamento da tutte le modalità",
     "fx.sub": "moduli waveod nella flash del pedale",
+    "fx.source_pedal": "Sul pedale",
+    "fx.source_aria": "Origine degli effetti",
     "fx.usage": "{used} di {total}",
     "fx.install": "Installa moduli…",
     "fx.loading": "Lettura degli effetti del pedale…",

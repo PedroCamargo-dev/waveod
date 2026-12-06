@@ -16,7 +16,7 @@ gerente de arquivos.
 
 ## Objetivos
 
-- Aba própria **wvlib** no Studio, na identidade do app, com a lista da comunidade:
+- Dentro da aba **Efeitos**, a fonte **No pedal / wvlib** na identidade do app, com a lista da comunidade:
   nome, menu, autor, tamanho, downloads e nota; busca por texto e filtro por menu.
 - Detalhe do efeito escolhido: descrição, arquivo, ABI, downloads, nota, aviso de módulo de
   terceiros, e os botões **Instalar** e **Instalar e testar**.
@@ -173,20 +173,22 @@ Novo módulo `studio/waveod_studio/wvstore.py` (rede, sem tocar no pedal):
 
 ### Página do Studio
 
-- `Screen` ganha `'wvlib'`; aba depois de **Efeitos**, rótulo `tab.wvlib` ("wvlib"; a barra
-  põe em maiúsculas como as outras). `App.svelte` desenha `<WvlibScreen />`.
-- A décima aba não cabe em 1100 px com a barra de hoje: o mockup mostrou que ela precisa
-  encolher em `max-width: 1260px` (gap 18, padding da aba 9, fonte 14, marca com largura
-  automática). Sem isso, a barra estoura na largura mínima da janela.
+- Nada de aba nova: a barra superior volta às **nove** telas. A aba **Efeitos** ganha uma
+  fonte (o controle segmentado **No pedal / wvlib**): `studio.fxSource` guarda qual das duas;
+  `EffectsScreen` desenha o conteúdo da wvlib (`WvlibView.svelte`) abaixo do mesmo cabeçalho,
+  com a busca e o "Recarregar" no lado direito quando a fonte é a wvlib.
+- O `?screen=wvlib` da demonstração continua funcionando: abre Efeitos com a fonte wvlib. A
+  barra de 1100 px volta ao ajuste de antes (marca automática, padding 11), agora que só há
+  nove abas.
 - `ui/src/lib/wvlib.svelte.ts` guarda: itens, total, contagens por menu, `q`, `menu`,
   carregando/erro, escolhido, folha de confirmação. Busca com atraso curto (250 ms);
   "Recarregar" força.
-- Layout na linha da aba Efeitos: barra de ferramentas (título, busca, recarregar, aviso),
+- Layout: o cabeçalho da aba (título, a fonte, busca/recarregar ou uso/instalar),
   filtros de menu com contagem, lista à esquerda agrupada por menu, detalhe à direita.
   Linha: ícone/cor do menu, nome, autor, downloads, nota, tamanho. Detalhe: nome, menu,
   autor, publicado, descrição, arquivo, tamanho, ABI, downloads, nota, aviso de terceiros,
   os dois botões.
-- A folha de confirmação vira um componente `ModuleSheet.svelte`, usado pela aba Efeitos e
+- A folha de confirmação vira um componente `ModuleSheet.svelte`, usado pela fonte pedal e
   pela wvlib: recebe os picks (arquivo ou slug), o título e o texto do rodapé. O pick do
   wvlib é o mesmo formato do de arquivo, com `slug` e `source: 'wvlib'`; mostra
   **novo/substitui** comparando o id com a biblioteca do pedal, como hoje.

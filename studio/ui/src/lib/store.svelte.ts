@@ -42,7 +42,7 @@ export function encodeDualMix(inA: DualInput, inB: DualInput, swapped: boolean):
   return swapped ? 90 + code : code;
 }
 
-export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'wvlib' | 'nam' | 'global' | 'irs' | 'perf';
+export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
 
 /** a question in the middle of the window; the answer is the id of the action chosen, null for none */
 export interface DialogSpec {
@@ -63,6 +63,7 @@ export const isVacant = (p: PresetEntry | undefined) => !p || p.place === 2 || p
 
 class Studio {
   screen = $state<Screen>('grid');
+  fxSource = $state<'pedal' | 'wvlib'>('pedal');   // Efeitos: the pedal's own library or the community's
   hello = $state<Hello | null>(null);
   rig = $state<Rig | null>(null);
   params = $state<Param[]>([]);
@@ -180,7 +181,8 @@ class Studio {
       const q = new URLSearchParams(location.search);
       if (this.hello?.transport === 'demonstração') {
         const sc = q.get('screen');
-        if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'wvlib' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
+        if (sc === 'wvlib') { this.fxSource = 'wvlib'; this.show('effects'); }
+        else if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
         if (q.has('pick')) this.pick(Number(q.get('pick')));
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));
