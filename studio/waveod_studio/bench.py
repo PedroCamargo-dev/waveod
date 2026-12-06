@@ -142,9 +142,14 @@ def read_profile(pedal, reset):
         slot, menu, _, id_, nb, mean, mx, last = struct.unpack_from('<BbHIIIII', r, 20 + 24 * k)
         slots.append(dict(slot=slot, menu=menu, id=id_, blocks=nb, mean=mean, max=mx, last=last))
     sections = []
+    tx = None
     at = 20 + 24 * n
     if len(r) >= at + 8:                            # firmware with the interrupt's sections
         _, m = struct.unpack_from('<II', r, at)
         sections = list(struct.unpack_from('<%dI' % m, r, at + 8))
+        at += 8 + 4 * m
+        if len(r) >= at + 24:                       # protocol 20: the output DMA's timing (frames)
+            names = ('slack_min', 'slack_max', 'margin_min', 'late', 'blocks', 'rx_late')
+            tx = dict(zip(names, struct.unpack_from('<6I', r, at)))
     return dict(core_hz=hz, budget=block_cycles(hz), block_ms=block_ms, worst_ms=worst_ms, blocks=blocks,
-                slots=slots, sections=sections)
+                slots=slots, sections=sections, tx=tx)
