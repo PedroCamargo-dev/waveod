@@ -193,6 +193,11 @@ preset. O botão fica aceso enquanto eles estão à mostra. Toque de novo para v
 | Arrastar um valor | Muda o valor. |
 | Tocar em `BPM` `VOL` na barra superior | Volta ao bloco selecionado. |
 
+No waveod Studio, os campos `BPM` e `VOL` à direita da barra do preset também mudam esses valores: arraste para
+cima ou para baixo (Shift para passos menores), use a roda do mouse, as setas do teclado, ou clique duas vezes para
+digitar um valor. Com o tempo global ligado, `BPM` aparece marcado `GLOBAL` e apagado: os efeitos seguem o tempo
+global, e o valor é o do próprio preset, guardado para quando o tempo global estiver desligado (como no pedal).
+
 ## SELECT EFFECT
 
 ![SELECT EFFECT, aberta em uma posição vazia](../images/04_select_effect.png)

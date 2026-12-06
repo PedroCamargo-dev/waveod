@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import LevelField from './LevelField.svelte';
   import { ctl } from '../lib/ctl.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
   import { t, type MsgKey, isAny } from '../lib/i18n.svelte';
@@ -177,14 +178,19 @@
   </div>
 
   <button class="controls" disabled={!rig} onclick={() => rig && ctl.openPreset(rig.index, 'grid')}
-          title={t('preset.controls_title')}>
-    <Icon name="link" size={17} stroke={2.1} /> {t('ctl.title')}
+          title={t('preset.controls_title')} aria-label={t('ctl.title')}>
+    <Icon name="link" size={17} stroke={2.1} /> <span class="ctltext">{t('ctl.title')}</span>
   </button>
 
-  <dl class="facts">
-    <div><dt>BPM</dt><dd>{rig?.tempo ?? '--'}</dd></div>
-    <div><dt>VOL</dt><dd>{rig?.volume ?? '--'}</dd></div>
-  </dl>
+  <div class="levels">
+    <!-- the preset's own BPM; under the global tempo it is kept for when that is off (the pedal's BPM knob too) -->
+    <LevelField label="BPM" value={rig ? studio.presetBpm : null} min={40} max={300} disabled={!rig}
+                dim={!!rig?.global_tempo} tag={rig?.global_tempo ? t('bar.global') : ''}
+                title={rig?.global_tempo ? t('bar.bpm_global', { n: rig.global_tempo }) : t('bar.bpm_title')}
+                onchange={(v) => studio.setBpm(v)} />
+    <LevelField label="VOL" value={rig?.volume ?? null} min={0} max={100} disabled={!rig}
+                title={t('bar.volume_title')} onchange={(v) => studio.setVolume(v)} />
+  </div>
 
   {#if listOpen}
     <div class="scrim" role="presentation" onclick={() => (listOpen = false)}></div>
@@ -360,11 +366,9 @@
   }
   .controls:hover:not(:disabled) { color: var(--text); border-color: var(--border-off); }
   .controls:disabled { opacity: 0.35; cursor: default; }
-  .facts { display: flex; gap: 14px; margin: 0; }
-  @media (max-width: 1560px) { .facts { display: none; } }
-  .facts div { display: flex; align-items: baseline; gap: 6px; }
-  .facts dt { font: 600 12px var(--f-display); letter-spacing: 0.08em; color: var(--label); }
-  .facts dd { margin: 0; font: 500 15px var(--f-value); color: var(--text); }
+  .levels { display: flex; gap: 6px; }
+  /* narrower windows: BPM and VOL stay in the row, CONTROLES keeps its icon */
+  @media (max-width: 1560px) { .ctltext { display: none; } .controls { padding: 0 12px; } }
 
   .scrim { position: fixed; inset: 0; z-index: 30; }
   .list, .confirm {

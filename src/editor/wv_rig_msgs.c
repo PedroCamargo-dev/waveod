@@ -14,7 +14,9 @@
  *                                                  kind, row, column, level, pan, then as the routing resolves
  *                                                  them (route_ends) u8 src, srow, scol, dst, drow, dcol, and
  *                                                  u8 flags: 1 input level, 2 output level, 4 pan in use},
- *                                                  u8 joint3[6], i8 lane of each of the 18 cells (-1 = none)}
+ *                                                  u8 joint3[6], i8 lane of each of the 18 cells (-1 = none)};
+ *                                                  then u8 2, u16 the preset's own BPM (tempo is the global one
+ *                                                  while that is on), u16 the global tempo (0 = off)
  *   0x1F000016 block   {u32 slot}               -> {u32 slot, i32 error, u8 parameters, per parameter (library
  *                                                  order) {u8 knob, u8 flags, f32 min, max, step, default, value,
  *                                                  text name, text value, u8 options, options x text}}
@@ -222,6 +224,12 @@ static void rig_state(const struct msg *m)
             b8(rt->joint3[k]);
         for (int c = 0; c < ROUTE_CELLS; c++)
             b8((uint8_t)route_lane(rt, c));
+    }
+    /* the preset's own tempo (tempo above is the global one while that is on) and the global tempo, 0 = off */
+    if (fits(5)) {
+        b8(2);
+        b16(p->bpm >= 40 && p->bpm <= 300 ? p->bpm : 120);
+        b16(r->global_bpm);
     }
     reply(m->cmd, buf, at);
 }

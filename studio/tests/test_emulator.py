@@ -344,12 +344,34 @@ def chain_screen(p):
     check(p.rig()['scene']['active'] == 1, 'scene 2')
     p.edit(PR.EDIT_SCENE, 0)
     check(p.edit(99)['result'] == -21, 'unknown edit refused')
+
+    # the preset bar's VOL and BPM (the Studio edits them as the pedal's preset screen does)
+    e = p.edit(PR.EDIT_VOLUME, 63)
+    r = p.rig()
+    check(e['result'] == 0 and r['volume'] == 63 and r['dirty'], 'volume 63: modified')
+    e = p.edit(PR.EDIT_BPM, 133)
+    r = p.rig()
+    check(e['result'] == 0 and r['tempo'] == 133 and r.get('bpm') == 133 and r.get('global_tempo') == 0,
+          'BPM 133: the tempo and the preset BPM (%s)' % r.get('bpm'))
+    check(p.edit(PR.EDIT_BPM, 20)['result'] < 0 and p.rig().get('bpm') == 133, 'BPM 20 refused')
+    p.set_settings({'tempo': 90})
+    r = p.rig()
+    check(r['tempo'] == 90 and r.get('bpm') == 133 and r.get('global_tempo') == 90,
+          'global tempo 90: tempo %d, preset BPM %s kept' % (r['tempo'], r.get('bpm')))
+    p.edit(PR.EDIT_BPM, 140)
+    r = p.rig()
+    check(r['tempo'] == 90 and r.get('bpm') == 140, 'global tempo on: the preset BPM still edits (%s)' % r.get('bpm'))
+    p.set_settings({'tempo': 0})
+    check(p.rig()['tempo'] == 140, 'global tempo off: the preset BPM plays')
+
     name = p.rig()['name']
     e = p.edit(PR.EDIT_SAVE, 0)
     after = p.rig()
     _, data = p.get(0)
-    check(e['result'] == 0 and not after['dirty'] and wvpreset.Preset.decode(data).route_mode() == 'paralelo'
+    saved = wvpreset.Preset.decode(data)
+    check(e['result'] == 0 and not after['dirty'] and saved.route_mode() == 'paralelo'
           and after['name'] == name, 'save into 01A: stored, routing kept, no longer modified')
+    check(saved.volume == 63 and saved.bpm == 140, 'volume and BPM saved (%s, %s)' % (saved.volume, saved.bpm))
 
     # protocol 12: the edited preset's name, written by EDIT_SAVE (the save screen's NOME)
     if p.info().get('protocol', 0) >= 12:
