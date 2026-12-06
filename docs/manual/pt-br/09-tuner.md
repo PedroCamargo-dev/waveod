@@ -51,7 +51,9 @@ cada uma com uma marca numa escala de −50 (embaixo) a +50 cents (em cima) e os
 verde a até 3 cents e continua verde até 6 cents fora (para não piscar), âmbar fora disso; uma corda que não está
 soando fica apagada. Esta visualização é para a afinação padrão, em relação à frequência de referência.
 
-Não há nada para trocar: toque uma corda sozinha e o afinador volta para a visualização de uma nota.
+Não há nada para trocar: toque uma corda sozinha e o afinador volta para a visualização de uma nota. Enquanto ao
+menos duas das quatro cordas graves ainda estiverem soando, as seis colunas ficam; um rasgueado que decai de forma
+desigual não fica alternando entre as duas visualizações.
 
 ### Como abrir o afinador
 
