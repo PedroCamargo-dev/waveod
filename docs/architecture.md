@@ -131,7 +131,9 @@ the bootloader, the application, the effects and the factory IRs and presets can
   id, puts it into a block or an empty cell, then sets each parameter from the word saved under its name (the same
   place first), so values survive a model whose knobs moved; they go to the preset, not to scene parameters. A
   favorite marked FAV_DEFAULT (one per model) is where `rig_place` / `rig_replace` / `rig_insert` start a model from
-  instead of its own defaults. A deleted favorite is an empty record.
+  instead of its own defaults. A deleted favorite is an empty record. waveod Studio's block clipboard is the same
+  path without the store: editor protocol 19 lets "favorite apply" carry a record (`wv_fav_msgs.c`), so a block
+  copied with "favorite of" is pasted with the same id lookup, name matching and preset (not scene) values.
 - **Footswitch links** (`struct preset_controls` in `fw/preset_format.h`, chunk 11, `fw/preset_controls.c`,
   `model/control.c`): up to 48 links {key, mode bits, press / hold / momentary, block / parameter / scene /
   function, slot, argument, OFF / ON values}, plus a name and a LED colour per key. A preset without the chunk gets

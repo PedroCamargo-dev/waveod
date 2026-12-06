@@ -140,6 +140,24 @@ void test_favorites_rig(void)
     CHECK(s2 >= 0 && s2 != slot && r.preset.slot[s2].id == f.id && r.preset.slot[s2].knobs[p0.def.idx] == want0 &&
           r.preset.route.cell[s2] == cell, "applied into empty cell %d: a new block, the same values", cell);
 
+    /* scenes in play, knobs captured by the scenes (KNOBS NA CENA: AUTO): the values are the block's, no scene
+       parameter is made on the way (the Studio's block clipboard pastes through here) */
+    int auto_was = r.scene_auto, mode_was = r.scene_mode;
+    r.scene_auto = 1;
+    r.scene_mode = 1;
+    rig_scene(&r, 1);
+    rig_param_set(&r, slot, 0, p0.def.max);         /* turned in scene 2: parameter 1 is a scene's from now on */
+    r.preset_wide++;                                /* parameter 2 moved without becoming one */
+    rig_param_set(&r, slot, 1, p1.def.min);
+    r.preset_wide--;
+    int sp0 = rig_scene_param(&r, slot, 0), sp1 = rig_scene_param(&r, slot, 1);
+    CHECK(rig_scene_editing(&r) && rig_favorite_apply(&r, &f, slot, -1) == slot && !rig_scene_param(&r, slot, 1) &&
+          r.preset.slot[slot].knobs[p1.def.idx] == want1 && sp0 && !sp1,
+          "scenes in play: parameter 2 applied to the block, not captured by the scenes");
+    rig_scene(&r, 0);
+    r.scene_auto = auto_was;
+    r.scene_mode = mode_was;
+
     /* the knob words moved: the names put them back */
     g = f;
     int a = p0.def.idx, b = p1.def.idx;

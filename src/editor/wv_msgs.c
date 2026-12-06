@@ -123,7 +123,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 18                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 19                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -133,7 +133,8 @@
                                                display's picture, 16: EDIT_INSERT (wv_rig_msgs.c), 17: the
                                                favorites (wv_fav_msgs.c), 18: the lanes (wv_rig_msgs.c: a
                                                row's source and destination, the third row) and the latency
-                                               test into AUX IN */
+                                               test into AUX IN, 19: a favorite record applied without
+                                               storing it (wv_fav_msgs.c, the Studio's block clipboard) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
