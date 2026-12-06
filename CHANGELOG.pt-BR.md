@@ -8,6 +8,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   português do site apontam para ele.
 - Afinador: a luz verde de afinado não pisca mais enquanto a leitura oscila em torno de 3 cents. Ela fica verde a
   até 3 cents e continua verde até 6 cents fora, tanto na visualização de uma nota quanto na de seis cordas.
+- Afinador: um botão MUTE / BYPASS no rodapé silencia a saída ou deixa o som passar só naquela visita, partindo de
+  SOM AO AFINAR sem mudar o ajuste. A dica "toque uma corda" não aparece mais sobre as colunas do rasgueado.
 
 ## v0.3.0
 

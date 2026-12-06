@@ -14,12 +14,14 @@ quanto ela está fora à direita (`+31 ¢`; `+` é acima do tom, `−` é abaixo
 você está a até 3 cents, e continuam verdes até 6 cents fora (para a luz não piscar no limite); âmbar fora disso.
 Sem uma nota clara, a tela mostra um traço.
 
-A linha embaixo mostra a frequência de referência (`A4 = 440 Hz`), depois `MUTE` enquanto a saída está muda e
-`STROBE` enquanto o strobe aparece. As luzes dos footswitches se apagam enquanto o afinador está aberto.
+A linha embaixo é um botão: mostra a frequência de referência (`A4 = 440 Hz`) e o estado do áudio, `MUTE` em âmbar
+enquanto a saída está muda ou `BYPASS` enquanto o som passa. Toque nele para alternar nesta visita; o ajuste `SOM AO
+AFINAR` (TUNER AUDIO) não muda. As luzes dos footswitches se apagam enquanto o afinador está aberto.
 
 | Controle | O que faz |
 |---|---|
 | Tocar na escala | Alterna entre a barra e o strobe (abaixo). |
+| Tocar no botão de referência | Muda a saída (`MUTE`) ou deixa o som passar (`BYPASS`), nesta visita. |
 | **A**, **B**, **C**, **D** | Saem do afinador. O footswitch não faz mais nada: o preset continua o mesmo. |
 | **EXIT**, **knob MENU**: apertar, **GLOBAL** | Saem do afinador. |
 | A barra superior | Funciona como na tela inicial (veja [Primeiros passos](01-getting-around.md)). |

@@ -47,6 +47,12 @@ void tuner_start(uint16_t a4_hz, int mute)
     engine_tuner_feed(1);
 }
 
+void tuner_set_mute(int mute)
+{
+    if (t.running)
+        engine_set_mute(mute);
+}
+
 void tuner_stop(void)
 {
     engine_tuner_feed(0);
