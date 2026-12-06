@@ -31,6 +31,7 @@ from waveod_studio import nam as NAM
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
+from waveod_studio import updates as UP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio.i18n import tr
@@ -419,6 +420,7 @@ class Api:
         self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
         self._levelling = False
         self._clip = None                           # the block clipboard: a favorite record (block_copy)
+        self._release = None                        # the latest release update_check found (updates.latest)
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -1249,6 +1251,51 @@ class Api:
     def cancel_update(self):
         """stop a firmware update at the next packet (the pedal stays in its bootloader, ready to try again)"""
         self._cancel_update = True
+
+    # ------------------------------------------------------------------ newer versions (updates.py)
+    def update_check(self):
+        """the latest release on GitHub (updates.latest, its notes in the page's language when the repository has
+        them) and this computer's platform; raises with a message for the user when GitHub cannot be reached.
+        Not a call to the pedal: it never waits behind one."""
+        try:
+            r = UP.latest(I18N.language())
+        except Exception as e:                      # noqa: BLE001 - no network, GitHub refusing, a bad answer
+            raise RuntimeError(tr('py.upd_unreachable', error=str(e) or e.__class__.__name__)) from None
+        self._release = r
+        return dict(r, platform=sys.platform, firmware=UP.firmware_name(r['version']) in r['assets'],
+                    studio=UP.studio_name(r['version'], sys.platform) in r['assets'])
+
+    def update_download_firmware(self):
+        """the latest release's firmware (update_check first) downloaded and checked against its SHA256SUMS.txt,
+        then as pick_firmware gives a file: the page shows the write sheet"""
+        r = self._release
+        if not r:
+            raise RuntimeError(tr('py.upd_none'))
+        name = UP.firmware_name(r['version'])
+
+        def progress(done, total):
+            self._progress = dict(label=tr('py.upd_downloading', file=name), done=done // 1024,
+                                  total=total // 1024, unit='KB', cancel=False)
+        try:
+            path = UP.download_firmware(r, os.path.join(LOG_DIR, 'updates'), progress)
+        except UP.Mismatch:
+            raise RuntimeError(tr('py.upd_mismatch', file=name)) from None
+        except KeyError as e:
+            raise RuntimeError(tr('py.upd_missing', file=e.args[0] if e.args else name)) from None
+        except Exception as e:                      # noqa: BLE001
+            raise RuntimeError(tr('py.upd_unreachable', error=str(e) or e.__class__.__name__)) from None
+        finally:
+            self._progress = None
+        # the sheet names the release ('Write v0.4.1'), not the update file's own field (V122, the bootloader's)
+        return dict(self.firmware_info(path), version=r['tag'])
+
+    def open_url(self, url):
+        """a page of the project (its GitHub, its website) in the computer's browser; a release file's link there
+        downloads it"""
+        if not UP.openable(url):
+            raise RuntimeError(tr('py.upd_bad_link'))
+        import webbrowser
+        webbrowser.open(url)
 
     # ------------------------------------------------------------------ user IRs (the original's group 4)
     def irs(self):
