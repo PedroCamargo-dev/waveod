@@ -42,9 +42,10 @@ source of truth; the app shows what the pedal reports.
 - 16 effect menus (DYN, FX, WAH, DRV, AMP, CAB, IR, EQ, MOD, DLY, RVB, CLONE, LOOP, SND, RTN, VOL); the browser
   offers 13 of them, like the pedal.
 - Parameter texts come from the pedal (formatted as the pedal shows them).
-- The UI language is Brazilian Portuguese, matching the pedal.
-- Tabs other than GRID (presets, effects, NAM, drums, pedal) still live in the Tkinter app while the new
-  interface grows.
+- The interface has five languages (English, Brazilian Portuguese, Spanish, German, Italian): the computer's by
+  default, or the one picked in the app; the pedal's own language is a separate setting.
+- All nine tabs (Grid, Presets, Effects, NAM, IRs, Drums, Global, Performance, Pedal) live in the web page; the
+  older Tkinter window is legacy and gets no new work.
 
 ## Brand Commitments
 
