@@ -528,8 +528,8 @@ class Pedal:
 
     # ------------------------------------------------------------------ remote controls, the display (protocol 15)
     def controls(self, buttons=(), turn=(0, 0, 0, 0), touch=None, pots=(None, None, None)):
-        """lay a state over the pedal's controls: uttons held (names of BUTTONS), 	urn detents for MENU, K1,
-        K2, K3, 	ouch None (the panel's), False (up at the last point) or (x, y) down, pots MASTER, EXP1, EXP2
+        """lay a state over the pedal's controls: buttons held (names of BUTTONS), turn detents for MENU, K1,
+        K2, K3, touch None (the panel's), False (up at the last point) or (x, y) down, pots MASTER, EXP1, EXP2
         as 0..4095 or None (the pedal's). Buttons, the touch and the pedals go back to the pedal's 2 s after the
         last call: send the state again to keep a button held longer. Returns the pots as the pedal reads them
         (MASTER, EXP1, EXP2, 0..4095; None before v0.2.1)"""
