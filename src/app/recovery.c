@@ -1,5 +1,8 @@
 #include "app/recovery.h"
 #include "model/settings.h"
+#include "model/sysmon.h"
+#include "platform/platform.h"
+#include "platform/time.h"
 #include "platform/controls.h"
 #include "platform/safety.h"
 #include "ui/i18n.h"
@@ -8,6 +11,10 @@
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 #define EARLY_S 20                  /* a crash this soon after the start-up skips that preset at once */
+#define HOT_TENTHS      850         /* the overclock off at 85 C ... */
+#define HOT_SAMPLES     3           /* ... read 3 times in a row (3 s) */
+#define PANIC_TENTHS    950         /* the hardware panic (plat_temp_panic) */
+#define ARM_TENTHS      800         /* armed once the die reads under this */
 
 static int manual;                  /* EXIT held at power-up */
 static int clock_off;               /* the overclock (settings_cpu_mhz index) turned off after a crash, 0 = none */
@@ -33,9 +40,10 @@ void recovery_clock(struct settings *s)
     struct crash_info c;
     if (!s->cpu_clock || s->cpu_clock >= SETTINGS_CPU_CHOICES)
         return;
-    /* EXIT held at power-up, a crash with the overclock on, or the chip's watchdog reset the pedal (no record:
-       maybe with it on) */
-    if (manual || (safety_last_crash(&c) && (c.clock || c.cause == CRASH_HW_WATCHDOG))) {
+    /* EXIT held at power-up, a crash with the overclock on, or the chip's watchdog or its temperature panic reset
+       the pedal (no record: maybe with it on) */
+    if (manual || (safety_last_crash(&c) &&
+                   (c.clock || c.cause == CRASH_HW_WATCHDOG || c.cause == CRASH_TEMPERATURE))) {
         clock_off = s->cpu_clock;
         s->cpu_clock = 0;
         settings_touch();               /* stored after the start-up */
@@ -54,6 +62,7 @@ static const char *cause_text(int cause)
     case CRASH_WATCHDOG:    return T(MSG_SYS_CAUSE_WATCHDOG);
     case CRASH_HW_WATCHDOG: return T(MSG_SYS_CAUSE_HW_WATCHDOG);
     case CRASH_CLOCK:       return T(MSG_SYS_CAUSE_CLOCK);
+    case CRASH_TEMPERATURE: return T(MSG_SYS_CAUSE_TEMP);
     default:                return T(MSG_SYS_CAUSE_UNKNOWN);
     }
 }
@@ -112,4 +121,34 @@ void recovery_report(const struct rig *r, int started_safe)
         append_clock_off(text, sizeof text);
         ui_alert(T(clock_off ? MSG_SYS_CLOCK_OFF_TITLE : MSG_SYS_RESTARTED_TITLE), text);
     }
+}
+
+void recovery_thermal(struct settings *s)
+{
+    static uint32_t last_ms;
+    static int hot, armed;
+    uint32_t now = time_ms();
+    if (now - last_ms < 1000u)
+        return;
+    last_ms = now;
+    int t = sysmon_get()->temp;
+    if (t == PLAT_TEMP_NONE)
+        return;
+    if (!armed && t < ARM_TENTHS)
+        armed = plat_temp_panic(PANIC_TENTHS);
+    if (t < HOT_TENTHS || !s->cpu_clock || s->cpu_clock >= SETTINGS_CPU_CHOICES) {
+        hot = 0;
+        return;
+    }
+    if (++hot < HOT_SAMPLES)
+        return;
+    hot = 0;
+    int was = s->cpu_clock;
+    s->cpu_clock = 0;
+    settings_apply(s);                      /* 600 MHz at once */
+    settings_touch();                       /* and stored: back on only when chosen again */
+    char text[300], deg[16];
+    sysmon_temp_text(t, deg, sizeof deg);
+    lv_snprintf(text, sizeof text, T(MSG_SYS_HOT_CLOCK_OFF), deg, settings_cpu_mhz[was]);
+    ui_alert(T(MSG_SYS_HOT_TITLE), text);
 }

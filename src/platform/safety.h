@@ -31,6 +31,8 @@ enum crash_cause {
     CRASH_WATCHDOG,                 /* the main loop stopped (software watchdog) */
     CRASH_HW_WATCHDOG,              /* the RTWDOG reset the chip (seen at start-up, nothing recorded) */
     CRASH_CLOCK,                    /* a core clock change did not finish: pc = its stage, detail = the MHz */
+    CRASH_TEMPERATURE,              /* the die's temperature panic reset the chip (plat_temp_panic; seen at start-up,
+                                       nothing recorded) */
 };
 
 struct crash_info {

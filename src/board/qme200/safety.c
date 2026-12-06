@@ -31,6 +31,7 @@
 #define SNVS_LPGPR(n)   (0x400d4100u + 4u * (n))
 #define SRC_SRSR        0x400f8008u
 #define SRSR_WDOG3      (1u << 7)              /* reset by the RTWDOG */
+#define SRSR_TEMPSENSE  (1u << 8)              /* reset by the temperature sensor's panic alarm */
 
 #define SCB_CFSR        0xe000ed28u
 #define RECORD_MAGIC    0xc5a5u
@@ -164,6 +165,13 @@ void safety_boot(void)
                                     .slot = SAFETY_NONE };
         last_valid = 1;
     }
+    if (srsr & SRSR_TEMPSENSE) {                /* the die too hot: no record of its own (a clock change's stays) */
+        if (!last_valid)
+            last = (struct crash_info){ .preset = SAFETY_NONE, .slot = SAFETY_NONE };
+        last.cause = CRASH_TEMPERATURE;
+        last.count = 1;
+        last_valid = 1;
+    }
     R32(SRC_SRSR) = srsr;                       /* write 1 to clear: the next start-up sees only its own cause */
 }
 
@@ -226,7 +234,7 @@ __attribute__((noreturn)) static void crash(uint8_t cause, const uint32_t *frame
     }
     c.slot = c.in_audio ? safety_slot_audio : safety_slot_main;
     c.uptime_s = time_ms() / 1000u;
-    uint32_t before = last_valid && last.cause != CRASH_HW_WATCHDOG ? last.count : 0;
+    uint32_t before = last_valid && last.cause != CRASH_HW_WATCHDOG && last.cause != CRASH_TEMPERATURE ? last.count : 0;
     c.count = (uint8_t)(c.uptime_s < EARLY_S ? before + 1 : 1);
     record_write(&c);
     dsb();

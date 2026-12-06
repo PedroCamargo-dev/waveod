@@ -7,7 +7,10 @@
     experimental 3 (792 MHz, 1.40 V) and 4 (816 MHz, 1.425 V) the same way; back to 600 MHz the same way;
   - a crash with 720 MHz on (an undefined instruction put in the main loop): the record keeps the clock, the
     next start-up runs at 600 MHz with cpu_clock 0 stored;
-  - a reset by the chip's watchdog (no record) with 720 MHz chosen: the same.
+  - a reset by the chip's watchdog (no record) with 720 MHz chosen: the same;
+  - the temperature: the hardware panic armed at 95 C; 86 C for 3 s turns the overclock off; a reset by the panic
+    (SRC_SRSR bit 8) with 816 MHz chosen starts at 600 MHz, and a die still hot (88 C) arms the panic only once it
+    reads under 80 C.
 The emulator has no clock: the measured core stays 600 MHz there; what is checked is what the firmware writes.
 """
 import argparse
@@ -27,6 +30,9 @@ from waveod_studio.emulated import EmuTransport
 ce.htmidi = htmidi
 PLL_ARM, CACRR, CBCDR, DCDC_REG3 = 0x400d8000, 0x400fc010, 0x400fc014, 0x4008000c
 SYST_RVR, ADC1_CFG, LPGPR3 = 0xe000e014, 0x400c4044, 0x400d410c
+TS2 = 0x400d8290                                # TEMPMON TEMPSENSE2: the panic alarm's count in bits 27:16
+HOT, HOT_N, ROOM_N = emu.ANA1_CAL & 0xff, emu.ANA1_CAL >> 8 & 0xfff, emu.ANA1_CAL >> 20 & 0xfff
+PANIC_95 = HOT_N + (HOT * 10 - 950) * (ROOM_N - HOT_N) // ((HOT - 25) * 10)
 
 failed = 0
 
@@ -78,13 +84,33 @@ def expect(b, mhz, what, measured=None):
     check(c == want, '%s: %d MHz %s' % (what, mhz, '' if c == want else 'got %s, want %s' % (c, want)))
 
 
-def reboot(w, fw, elf, why):
+def reboot(w, fw, elf, why, temp=None):
     b = w.b
+    if temp is not None:                        # the die as hot from the start-up on
+        return Attached(hot_reset(b, fw, elf, temp))
     if why == 'RTWDOG':                         # the chip's watchdog: no record, only the reset status
         b.regs[emu.SRC_SRSR] = b.regs.get(emu.SRC_SRSR, 0) | 0x80
         b.reset_req = 'RTWDOG'
     nb = emu.warm_reset(b, fw, elf, 400)
     return Attached(nb)
+
+
+def hot_reset(b, fw, elf, temp):
+    """emu.warm_reset with the die at 	emp from the first instruction"""
+    kept = {a: b.regs[a] for a in emu.WARM_KEPT if a in b.regs}
+    areas = [(lo, bytes(b.uc.mem_read(emu.FLASH + lo, hi - lo))) for lo, hi in emu.WRITE_AREAS]
+    nb = emu.Board(fw, elf)
+    nb.cpu_temp = temp
+    for lo, data in areas:
+        nb.uc.mem_write(emu.FLASH + lo, data)
+    nb.regs.update(kept)
+    nb.flash_log = b.flash_log
+    print('restart at %.0f C: %s' % (temp, 'ok' if nb.run_ms(400) else 'FAULT ' + '; '.join(nb.faults)))
+    return nb
+
+
+def panic_count(b):
+    return (b.regs.get(TS2, 0) >> 16) & 0xfff
 
 
 def main():
@@ -142,6 +168,34 @@ def main():
     expect(w.b, 720, 'a restart without a crash')
     check(p.settings()['cpu_clock']['value'] == 2, 'a restart without a crash: cpu_clock 2 kept')
 
+    # the temperature (app/recovery.c recovery_thermal, board/qme200/tempmon.c plat_temp_panic)
+    check(panic_count(w.b) == PANIC_95, 'the hardware panic armed at 95 C (count %d, want %d)' % (panic_count(w.b), PANIC_95))
+    w.b.cpu_temp = 86.0
+    w.b.run_ms(1500)
+    expect(w.b, 720, 'at 86 C for 1.5 s: still on')
+    w.b.run_ms(3000)
+    expect(w.b, 600, 'at 86 C for 4.5 s: the overclock off')
+    check(p.settings()['cpu_clock']['value'] == 0, 'at 86 C: cpu_clock 0')
+    w.b.run_ms(2600)
+    w.b.cpu_temp = 45.0
+    p.set_settings({'cpu_clock': 4})
+    w.b.run_ms(1500)
+    expect(w.b, 816, 'chosen again once cool')
+    w.b.run_ms(1200)
+
+    # the panic reset the chip with 816 MHz chosen: SRC_SRSR TEMPSENSE_RST_B, no record; the die still hot
+    w.b.regs[emu.SRC_SRSR] = w.b.regs.get(emu.SRC_SRSR, 0) | 0x100
+    w = reboot(w, a.fw, elf, 'TEMP', temp=88.0)
+    p = pedal(w)
+    expect(w.b, 600, 'after the temperature panic', p.clocks()['core_hz'])
+    check(p.settings()['cpu_clock']['value'] == 0, 'after the temperature panic: cpu_clock 0')
+    check('cause 10' in p.clocks()['diag'], 'after the temperature panic: reported (cause 10)')
+    w.b.run_ms(3000)
+    check(panic_count(w.b) == 0, 'started at 88 C: the panic not armed yet (count %d)' % panic_count(w.b))
+    w.b.cpu_temp = 79.0
+    w.b.run_ms(2500)
+    check(panic_count(w.b) == PANIC_95, 'cooled to 79 C: armed (count %d)' % panic_count(w.b))
+    w.b.cpu_temp = 45.0
     check(not w.b.faults, 'no emulator faults %s' % (w.b.faults or ''))
     print('%d failed' % failed)
     sys.exit(1 if failed else 0)

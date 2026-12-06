@@ -122,5 +122,6 @@ void app_step(void)
     chain_poll(&rig.chain);
     modulation_poll(&rig);
     sysmon_poll();
+    recovery_thermal(&settings);           /* the overclock off when too hot; the hardware panic armed */
     ui_tick();
 }

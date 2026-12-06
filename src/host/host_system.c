@@ -12,6 +12,7 @@ uint32_t plat_core_hz(void) { return 0; }
 uint32_t plat_boot_core_hz(void) { return 0; }
 uint32_t plat_set_core_mhz(uint32_t mhz, void (*running)(uint32_t hz)) { return 0; }
 int plat_cpu_temp(void) { return PLAT_TEMP_NONE; }
+int plat_temp_panic(int tenths) { (void)tenths; return 0; }
 
 /* no clock tree on the PC */
 int plat_clock_regs(uint32_t *addr, uint32_t *boot, uint32_t *now, int max) { return 0; }
