@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Auto Swell (DYN › Swell), a new built-in effect: every note fades in from silence, like a volume pedal swept by
+  itself. It listens to the clean guitar at the input, so it works after a distorted amp too. ATTACK sets the
+  swell's length (or a division of the tempo with SYNC), CURVE its shape, DEPTH where it starts and SENSITIVITY
+  what counts as a new note. With TRIGGER on Every Note, a new pick over a ringing note swells again; After Silence
+  swells only a note that starts out of silence. Put it before the delays and reverbs.
 - waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
   firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
   pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,

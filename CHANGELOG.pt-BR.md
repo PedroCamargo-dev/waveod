@@ -4,6 +4,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Auto Swell (DYN › Swell), um efeito novo embutido: cada nota entra em fade a partir do silêncio, como um pedal de
+  volume que se move sozinho. Ele escuta a guitarra limpa na entrada, então funciona também depois de um amp
+  distorcido. ATTACK define a duração do swell (ou uma divisão do tempo com SYNC), CURVE a forma, DEPTH de onde ele
+  parte e SENSITIVITY o que conta como nota nova. Com TRIGGER em Every Note, uma palhetada nova sobre uma nota que
+  ainda soa faz o swell de novo; After Silence só faz o swell de uma nota que começa depois do silêncio. Coloque-o
+  antes dos delays e reverbs.
 - O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
   firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
   cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
