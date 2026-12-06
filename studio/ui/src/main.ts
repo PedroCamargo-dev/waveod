@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
-import './app.css';
+import './app.css'
+import './lib/native';;
 import App from './App.svelte';
 import { studio } from './lib/store.svelte';
 import { drums } from './lib/drums.svelte';
