@@ -5,13 +5,12 @@
  * amber otherwise, as in the design. The footer button silences the output (MUTE) or lets it pass (BYPASS) for this
  * visit, starting from the TUNER AUDIO setting without changing it.
  *
- * STROBE (GLOBAL › AFINADOR › VISOR, or a tap on the scale): two bands of stripes in place of the scale, running
- * right when the note is sharp and left when it is flat, faster the further off (the lower band at half the
- * speed, for the last cents); they stand still in tune.
- *
- * Strummed (several open strings at once, no single pitch): six columns, E A D G B E, each with its string's name
- * and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the cents under it; a
- * string that does not sound is dim. Plucking one string brings the one-note view back (model/tuner.h).
+ * The view is chosen in GLOBAL › AFINADOR › VISOR, or a tap on the scale steps through the three (the screen
+ * obeys; nothing switches by itself). AGULHA: the needle. STROBE: two bands of stripes in place of the scale,
+ * running right when the note is sharp and left when it is flat, faster the further off (the lower band at half
+ * the speed, for the last cents); they stand still in tune. POLITUNE: six columns, E A D G B E, each with its
+ * string's name and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the
+ * cents under it; a string that does not sound is dim (model/tuner.h).
  *
  * Opened from the MENU screen, by a footswitch link to TUNER (factory presets: A + B) or from the settings. Any
  * footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (ui.c: footswitch_skip).
@@ -94,7 +93,7 @@ static void on_scale(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    ui->settings->tuner_strobe = !ui->settings->tuner_strobe;
+    ui->settings->tuner_view = (uint8_t)((ui->settings->tuner_view + 1) % SETTINGS_TUNER_VIEWS);
     settings_touch();                       /* written after a pause */
     ui->rev++;
 }
@@ -163,7 +162,7 @@ static void enter(struct ui_ctx *ui)
     s.muted = ui->settings->tuner_mute;      /* the setting only starts the visit; the button changes this visit */
     for (int i = 0; i < TUNER_STRINGS; i++)
         s.col[i].tuned = 0;
-    tuner_start(ui->settings->a4, s.muted);
+    tuner_start(ui->settings->a4, s.muted, ui->settings->tuner_view);
 }
 
 static void leave(struct ui_ctx *ui)
@@ -177,7 +176,7 @@ static void tick(struct ui_ctx *ui)
     if (tuner_poll())
         ui->rev++;
     uint32_t now = time_ms();
-    if (!ui->settings->tuner_strobe || now - s.moved_at < 33)  /* about 30 frames per second */
+    if (ui->settings->tuner_view != TUNER_STROBE || now - s.moved_at < 33)  /* about 30 frames per second */
         return;
     float dt = (float)(now - s.moved_at) * 0.001f;
     s.moved_at = now;
@@ -252,7 +251,9 @@ static void refresh(struct ui_ctx *ui)
     struct tuner_reading r;
     tuner_get(&r);
     top_bar_tabs(SCR_TUNER);
-    int strobe = ui->settings->tuner_strobe, one = !r.strummed;
+    int view = ui->settings->tuner_view;
+    int strobe = view == TUNER_STROBE, poly = view == TUNER_POLY, one = !poly;
+    tuner_set_view(view);                   /* the model gives the six strings only for the poly view */
     for (int i = 0; i < TICKS; i++)
         show(s.ticks[i], one && !strobe);
     show(s.strobe, one && strobe);
@@ -260,7 +261,7 @@ static void refresh(struct ui_ctx *ui)
     show(s.octave, one);
     show(s.hz, one);
     show(s.cents, one);
-    show(s.scale_hit, one);                 /* (the tap that changes needle / strobe: not under the columns) */
+    show(s.scale_hit, 1);                   /* the tap that steps the view, over the scale or the columns' band */
     for (int i = 0; i < TUNER_STRINGS; i++) {
         show(s.col[i].name, !one);
         show(s.col[i].track, !one);
@@ -276,7 +277,7 @@ static void refresh(struct ui_ctx *ui)
     theme_set_text(s.mute_text, ref);
     theme_set_color(s.mute_text, s.muted ? C_ACCENT : C_OFF);
     theme_set_border(s.mute_btn, s.muted ? C_ACCENT : C_BORDER_OFF);
-    if (r.strummed) {
+    if (poly) {
         lv_obj_add_flag(s.indicator, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);   /* the "play a string" hint belongs to the note view */
         s.speed = 0.0f;
