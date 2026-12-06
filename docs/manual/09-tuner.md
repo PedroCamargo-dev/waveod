@@ -48,7 +48,9 @@ mark on a scale from −50 (bottom) to +50 cents (top) and the cents under it. A
 stays green until 6 cents off (no flicker), amber otherwise; a string that is not sounding stays dim. This view is
 for standard tuning, against the reference pitch.
 
-There is nothing to switch: pluck one string on its own and the tuner goes back to the one-note view.
+There is nothing to switch: pluck one string on its own and the tuner goes back to the one-note view. While at least
+two of the four lower strings still sound, the six columns stay, so a strum that decays unevenly does not flip back
+to the single note and forth.
 
 ### How to open the tuner
 
