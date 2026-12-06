@@ -28,5 +28,6 @@
   "shared.fn.block": "BLOCK",
   "shared.key.again": "AKTIVES PRESET",
   "shared.key.toe": "EXP 1 SPITZE",
-  "shared.key.banks": "BANK − & +"
+  "shared.key.banks": "BANK − & +",
+  "shared.bypass": "BYPASS"
 }
