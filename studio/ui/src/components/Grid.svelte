@@ -5,6 +5,7 @@
   // each row may also have a source and a destination of its own: the marks at the rows' ends (lib/wires.ts
   // lanePaths) say what they are and take a click to change them.
   import Icon from './Icon.svelte';
+  import BlockMenu from './BlockMenu.svelte';
   import { menuInfo } from '../lib/menus';
   import { lanePaths, type EndMark, type JointName } from '../lib/wires';
   import { studio } from '../lib/store.svelte';
@@ -100,6 +101,30 @@
     split: ['grid.split', 'grid.split_title'], merge: ['grid.merge', 'grid.merge_title'],
     split3: ['grid.split3', 'grid.split3_title'], merge3: ['grid.merge3', 'grid.merge3_title'],
   } as const;
+  // ---------------------------------------------------------------- the context menu (BlockMenu.svelte)
+  // A right click (or the menu key) on a block or an empty cell selects it and opens the menu there; when it closes
+  // the focus goes back to what opened it, unless the user has gone on to another control.
+  let ctxMenu = $state<{ x: number; y: number; slot: number; cell: number; from: HTMLElement } | null>(null);
+  function openMenu(e: MouseEvent, slot: number, cell: number) {
+    e.preventDefault();
+    const from = e.currentTarget as HTMLElement;
+    let { clientX: x, clientY: y } = e;
+    if (!x && !y) {                                 // from the keyboard: at the element
+      const r = from.getBoundingClientRect();
+      x = r.left + r.width / 2;
+      y = r.top + r.height / 2;
+    }
+    ctxMenu = { x, y, slot, cell, from };
+    void studio.select(slot >= 0 ? { kind: 'block', slot } : { kind: 'cell', cell });
+  }
+  function closeMenu() {
+    const from = ctxMenu?.from;
+    ctxMenu = null;
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (from?.isConnected && (!a || a === document.body)) from.focus();
+    });
+  }
   // ---------------------------------------------------------------- inserting into a gap
   // While a block is dragged, the gaps between the cells (and before / after a row) take it too: it goes there and
   // the blocks of its lane move along (lib/route.ts routeInsert, the pedal's chain screen). The grid shows the
@@ -245,6 +270,7 @@
                 style:left="{cx(cell) - BLOCK / 2}px" style:top="{cy(cell) - BLOCK / 2}px"
                 aria-label={t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
                 onclick={() => studio.select({ kind: 'cell', cell })}
+                oncontextmenu={(e) => openMenu(e, -1, cell)}
                 ondragover={(e) => dragOver(e, cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, cell)}>
           <span class="mark"></span>
           <span class="plus"><Icon name="PLUS" size={26} stroke={1.8} /></span>
@@ -261,6 +287,7 @@
                 draggable="true" ondragstart={(e) => dragBlock(e, b)} ondragend={dragEnd}
                 ondragover={(e) => dragOver(e, b.cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, b.cell)}
                 onclick={() => studio.select({ kind: 'block', slot: b.slot })}
+                oncontextmenu={(e) => openMenu(e, b.slot, b.cell)}
                 ondblclick={() => studio.toggle(b.slot)}
                 aria-label="{m.name}: {b.name}{b.on ? '' : t('grid.off_suffix')}" aria-pressed={selSlot === b.slot}>
           <span class="face"><Icon name={m.icon} size={36} stroke={1.9} /></span>
@@ -321,6 +348,9 @@
     {/if}
   </div>
 </div>
+{#if ctxMenu}
+  <BlockMenu x={ctxMenu.x} y={ctxMenu.y} slot={ctxMenu.slot} cell={ctxMenu.cell} onclose={closeMenu} />
+{/if}
 <style>
   .fit {
     position: relative;

@@ -40,6 +40,7 @@ LOCK_TEST = 0x1F00001F                                              # test build
 CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 15: remote controls, the display
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
 FAV_NEW = 0xFFFFFFFF
+FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
            'FS2')                                                   # bit n = BTN_x (platform/controls.h)
 SCREEN_W, SCREEN_H = 480, 272
@@ -487,6 +488,19 @@ class Pedal:
             raise PedalError(tr('py.fav_missing_model'))
         if res < 0:
             raise PedalError(tr('py.fav_apply_failed'))
+        return res
+
+    def apply_record(self, rec, slot=-1, cell=-1):
+        """a favorite record that is not stored (the block clipboard: one from favorite_of) into the block in
+        `slot`, or a new block in the empty `cell`; the block's slot (protocol 19)"""
+        r = self.request(FAV_APPLY, struct.pack('<IiiI', FAV_INLINE, slot, cell, len(rec)) + bytes(rec))
+        _, res = struct.unpack_from('<Ii', r)
+        if res == -2:
+            raise PedalError(tr('py.clip_missing_model'))
+        if res == -12:
+            raise PedalError(tr('py.clip_bad'))
+        if res < 0:
+            raise PedalError(tr('py.clip_no_room'))
         return res
 
     # ------------------------------------------------------------------ MEUS RITMOS (protocol 7)

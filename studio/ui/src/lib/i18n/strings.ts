@@ -165,6 +165,10 @@ export type MsgKey =
   | 'py.fav_of_failed'
   | 'py.fav_missing_model'
   | 'py.fav_apply_failed'
+  | 'py.clip_missing_model'
+  | 'py.clip_no_room'
+  | 'py.clip_bad'
+  | 'py.clip_empty'
   | 'py.fav_gone'
   | 'py.file_favorites'
   | 'py.drum_invalid'
@@ -891,6 +895,15 @@ export type MsgKey =
   | 'store.copy_over_text'
   | 'store.replace'
   | 'store.copied'
+  | 'store.clip_copied'
+  | 'store.clip_pasted'
+  | 'store.clip_routing'
+  | 'store.clip_missing'
+  | 'store.duplicate_full'
+  | 'store.duplicate_unsaved'
+  | 'store.duplicate_save'
+  | 'store.duplicate_stored'
+  | 'store.duplicated'
   | 'store.exported'
   | 'store.import_over_title'
   | 'store.import_over_text'
@@ -1008,6 +1021,8 @@ export type MsgKey =
   | 'preset.rename'
   | 'preset.move_to'
   | 'preset.copy_title'
+  | 'preset.duplicate'
+  | 'preset.duplicate_title'
   | 'preset.copy_to'
   | 'preset.export'
   | 'preset.import_over'
@@ -1179,6 +1194,11 @@ export type MsgKey =
   | 'connect.retry'
   | 'grid.turn_off'
   | 'grid.turn_on'
+  | 'grid.clip_copy'
+  | 'grid.clip_paste_over'
+  | 'grid.clip_paste_here'
+  | 'grid.clip_paste_title'
+  | 'grid.clip_empty'
   | 'store.pack_exporting'
   | 'store.pack_reading'
   | 'store.pack_importing'
@@ -1721,6 +1741,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "That block cannot be a favorite",
     "py.fav_missing_model": "This favorite's model is not on the pedal",
     "py.fav_apply_failed": "The favorite could not go there",
+    "py.clip_missing_model": "The copied block's model is not on the pedal any more",
+    "py.clip_no_room": "The copied block could not go there",
+    "py.clip_bad": "The pedal did not take the copied block",
+    "py.clip_empty": "No block copied",
     "py.fav_gone": "That favorite is gone from the pedal",
     "py.file_favorites": "waveod favorites",
     "py.drum_invalid": "invalid pattern",
@@ -2447,6 +2471,15 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copy_over_text": "{dst} “{dst_name}” will be replaced by a copy of {src} “{src_name}”.{live}",
     "store.replace": "Replace",
     "store.copied": "{src} copied to {dst}",
+    "store.clip_copied": "{name} copied: paste it in any preset with Ctrl+V or a right click",
+    "store.clip_pasted": "{name} pasted",
+    "store.clip_routing": "Split, Path B and Merge are part of the routing: they are not copied",
+    "store.clip_missing": "{name} is not on the pedal: it cannot be copied",
+    "store.duplicate_full": "No empty place left for the copy",
+    "store.duplicate_unsaved": "{label} has edits that are not saved. The copy is made from the stored preset: save first to take them along.",
+    "store.duplicate_save": "Save, then duplicate",
+    "store.duplicate_stored": "Duplicate the stored one",
+    "store.duplicated": "{src} duplicated into {dst}",
     "store.exported": "{label} saved to {file}",
     "store.import_over_title": "Import over {label}?",
     "store.import_over_text": "“{name}” ({file}) will replace {label} “{old}”.{live}",
@@ -2564,6 +2597,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.rename": "Rename",
     "preset.move_to": "Move to…",
     "preset.copy_title": "Ctrl+C and Ctrl+V in the list do the same",
+    "preset.duplicate": "Duplicate",
+    "preset.duplicate_title": "A copy in the next empty place",
     "preset.copy_to": "Copy to…",
     "preset.export": "Export…",
     "preset.import_over": "Import over it…",
@@ -2735,6 +2770,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Try now",
     "grid.turn_off": "Turn the block off (double click)",
     "grid.turn_on": "Turn the block on (double click)",
+    "grid.clip_copy": "Copy block",
+    "grid.clip_paste_over": "Paste over this block",
+    "grid.clip_paste_here": "Paste here",
+    "grid.clip_paste_title": "The copied block: {name}",
+    "grid.clip_empty": "Copy a block first (right click on it, or Ctrl+C)",
     "store.pack_exporting": "Exporting the pack",
     "store.pack_reading": "Reading the pack and the pedal",
     "store.pack_importing": "Importing the pack",
@@ -3276,6 +3316,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Esse bloco não pode virar favorito",
     "py.fav_missing_model": "O modelo desse favorito não está no pedal",
     "py.fav_apply_failed": "O favorito não coube ali",
+    "py.clip_missing_model": "O modelo do bloco copiado não está mais no pedal",
+    "py.clip_no_room": "O bloco copiado não coube ali",
+    "py.clip_bad": "O pedal não aceitou o bloco copiado",
+    "py.clip_empty": "Nenhum bloco copiado",
     "py.fav_gone": "Esse favorito não está mais no pedal",
     "py.file_favorites": "Favoritos waveod",
     "py.drum_invalid": "ritmo inválido",
@@ -4002,6 +4046,15 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copy_over_text": "{dst} “{dst_name}” será substituído por uma cópia de {src} “{src_name}”.{live}",
     "store.replace": "Substituir",
     "store.copied": "{src} copiado para {dst}",
+    "store.clip_copied": "{name} copiado: cole em qualquer preset com Ctrl+V ou o botão direito",
+    "store.clip_pasted": "{name} colado",
+    "store.clip_routing": "Split, Path B e Merge fazem parte do roteamento: não são copiados",
+    "store.clip_missing": "{name} não está no pedal: não dá para copiar",
+    "store.duplicate_full": "Não sobrou lugar vazio para a cópia",
+    "store.duplicate_unsaved": "{label} tem edições não salvas. A cópia é feita do preset gravado: salve antes para levá-las junto.",
+    "store.duplicate_save": "Salvar e duplicar",
+    "store.duplicate_stored": "Duplicar o gravado",
+    "store.duplicated": "{src} duplicado em {dst}",
     "store.exported": "{label} salvo em {file}",
     "store.import_over_title": "Importar por cima de {label}?",
     "store.import_over_text": "“{name}” ({file}) vai substituir {label} “{old}”.{live}",
@@ -4119,6 +4172,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.rename": "Renomear",
     "preset.move_to": "Mover para…",
     "preset.copy_title": "Ctrl+C e Ctrl+V na lista fazem o mesmo",
+    "preset.duplicate": "Duplicar",
+    "preset.duplicate_title": "Uma cópia no próximo lugar vazio",
     "preset.copy_to": "Copiar para…",
     "preset.export": "Exportar…",
     "preset.import_over": "Importar por cima…",
@@ -4290,6 +4345,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Tentar agora",
     "grid.turn_off": "Desligar o bloco (duplo clique)",
     "grid.turn_on": "Ligar o bloco (duplo clique)",
+    "grid.clip_copy": "Copiar bloco",
+    "grid.clip_paste_over": "Colar sobre este bloco",
+    "grid.clip_paste_here": "Colar aqui",
+    "grid.clip_paste_title": "O bloco copiado: {name}",
+    "grid.clip_empty": "Copie um bloco antes (botão direito nele, ou Ctrl+C)",
     "store.pack_exporting": "Exportando o pacote",
     "store.pack_reading": "Lendo o pacote e o pedal",
     "store.pack_importing": "Importando o pacote",
@@ -4831,6 +4891,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Ese bloque no puede ser favorito",
     "py.fav_missing_model": "El modelo de ese favorito no está en el pedal",
     "py.fav_apply_failed": "El favorito no cupo ahí",
+    "py.clip_missing_model": "El modelo del bloque copiado ya no está en el pedal",
+    "py.clip_no_room": "El bloque copiado no cupo ahí",
+    "py.clip_bad": "El pedal no aceptó el bloque copiado",
+    "py.clip_empty": "Ningún bloque copiado",
     "py.fav_gone": "Ese favorito ya no está en el pedal",
     "py.file_favorites": "Favoritos waveod",
     "py.drum_invalid": "patrón no válido",
@@ -5557,6 +5621,15 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copy_over_text": "{dst} “{dst_name}” será reemplazado por una copia de {src} “{src_name}”.{live}",
     "store.replace": "Reemplazar",
     "store.copied": "{src} copiado a {dst}",
+    "store.clip_copied": "{name} copiado: pégalo en cualquier preset con Ctrl+V o el botón derecho",
+    "store.clip_pasted": "{name} pegado",
+    "store.clip_routing": "Split, Path B y Merge son parte del ruteo: no se copian",
+    "store.clip_missing": "{name} no está en el pedal: no se puede copiar",
+    "store.duplicate_full": "No queda ningún lugar vacío para la copia",
+    "store.duplicate_unsaved": "{label} tiene ediciones sin guardar. La copia se hace del preset guardado: guarda antes para llevarlas.",
+    "store.duplicate_save": "Guardar y duplicar",
+    "store.duplicate_stored": "Duplicar el guardado",
+    "store.duplicated": "{src} duplicado en {dst}",
     "store.exported": "{label} guardado en {file}",
     "store.import_over_title": "¿Importar sobre {label}?",
     "store.import_over_text": "“{name}” ({file}) reemplazará a {label} “{old}”.{live}",
@@ -5674,6 +5747,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.rename": "Renombrar",
     "preset.move_to": "Mover a…",
     "preset.copy_title": "Ctrl+C y Ctrl+V en la lista hacen lo mismo",
+    "preset.duplicate": "Duplicar",
+    "preset.duplicate_title": "Una copia en el siguiente lugar vacío",
     "preset.copy_to": "Copiar a…",
     "preset.export": "Exportar…",
     "preset.import_over": "Importar encima…",
@@ -5845,6 +5920,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Intentar ahora",
     "grid.turn_off": "Apagar el bloque (doble clic)",
     "grid.turn_on": "Encender el bloque (doble clic)",
+    "grid.clip_copy": "Copiar bloque",
+    "grid.clip_paste_over": "Pegar sobre este bloque",
+    "grid.clip_paste_here": "Pegar aquí",
+    "grid.clip_paste_title": "El bloque copiado: {name}",
+    "grid.clip_empty": "Copia un bloque antes (botón derecho en él, o Ctrl+C)",
     "store.pack_exporting": "Exportando el paquete",
     "store.pack_reading": "Leyendo el paquete y el pedal",
     "store.pack_importing": "Importando el paquete",
@@ -6386,6 +6466,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Dieser Block kann kein Favorit werden",
     "py.fav_missing_model": "Das Modell dieses Favoriten ist nicht im Pedal",
     "py.fav_apply_failed": "Der Favorit passte dort nicht hin",
+    "py.clip_missing_model": "Das Modell des kopierten Blocks ist nicht mehr im Pedal",
+    "py.clip_no_room": "Der kopierte Block passte dort nicht hin",
+    "py.clip_bad": "Das Pedal hat den kopierten Block nicht angenommen",
+    "py.clip_empty": "Kein Block kopiert",
     "py.fav_gone": "Dieser Favorit ist nicht mehr im Pedal",
     "py.file_favorites": "waveod Favoriten",
     "py.drum_invalid": "ungültiges Pattern",
@@ -7112,6 +7196,15 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copy_over_text": "{dst} „{dst_name}“ wird durch eine Kopie von {src} „{src_name}“ ersetzt.{live}",
     "store.replace": "Ersetzen",
     "store.copied": "{src} nach {dst} kopiert",
+    "store.clip_copied": "{name} kopiert: mit Strg+V oder Rechtsklick in jedes Preset einfügen",
+    "store.clip_pasted": "{name} eingefügt",
+    "store.clip_routing": "Split, Path B und Merge gehören zum Routing: sie werden nicht kopiert",
+    "store.clip_missing": "{name} ist nicht im Pedal: es kann nicht kopiert werden",
+    "store.duplicate_full": "Kein freier Platz mehr für die Kopie",
+    "store.duplicate_unsaved": "{label} hat ungespeicherte Änderungen. Die Kopie entsteht aus dem gespeicherten Preset: erst speichern, um sie mitzunehmen.",
+    "store.duplicate_save": "Speichern und duplizieren",
+    "store.duplicate_stored": "Gespeichertes duplizieren",
+    "store.duplicated": "{src} nach {dst} dupliziert",
     "store.exported": "{label} in {file} gespeichert",
     "store.import_over_title": "Über {label} importieren?",
     "store.import_over_text": "„{name}“ ({file}) ersetzt {label} „{old}“.{live}",
@@ -7229,6 +7322,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.rename": "Umbenennen",
     "preset.move_to": "Verschieben nach…",
     "preset.copy_title": "Ctrl+C und Ctrl+V in der Liste bewirken dasselbe",
+    "preset.duplicate": "Duplizieren",
+    "preset.duplicate_title": "Eine Kopie am nächsten freien Platz",
     "preset.copy_to": "Kopieren nach…",
     "preset.export": "Exportieren…",
     "preset.import_over": "Darüber importieren…",
@@ -7400,6 +7495,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Jetzt versuchen",
     "grid.turn_off": "Block ausschalten (Doppelklick)",
     "grid.turn_on": "Block einschalten (Doppelklick)",
+    "grid.clip_copy": "Block kopieren",
+    "grid.clip_paste_over": "Über diesen Block einfügen",
+    "grid.clip_paste_here": "Hier einfügen",
+    "grid.clip_paste_title": "Der kopierte Block: {name}",
+    "grid.clip_empty": "Zuerst einen Block kopieren (Rechtsklick darauf oder Strg+C)",
     "store.pack_exporting": "Paket wird exportiert",
     "store.pack_reading": "Paket und Pedal werden gelesen",
     "store.pack_importing": "Paket wird importiert",
@@ -7941,6 +8041,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Quel blocco non può diventare un preferito",
     "py.fav_missing_model": "Il modello di quel preferito non è nel pedale",
     "py.fav_apply_failed": "Il preferito non è entrato lì",
+    "py.clip_missing_model": "Il modello del blocco copiato non è più nel pedale",
+    "py.clip_no_room": "Il blocco copiato non è entrato lì",
+    "py.clip_bad": "Il pedale non ha accettato il blocco copiato",
+    "py.clip_empty": "Nessun blocco copiato",
     "py.fav_gone": "Quel preferito non è più nel pedale",
     "py.file_favorites": "Preferiti waveod",
     "py.drum_invalid": "ritmo non valido",
@@ -8667,6 +8771,15 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copy_over_text": "{dst} “{dst_name}” sarà sostituito da una copia di {src} “{src_name}”.{live}",
     "store.replace": "Sostituisci",
     "store.copied": "{src} copiato in {dst}",
+    "store.clip_copied": "{name} copiato: incollalo in qualsiasi preset con Ctrl+V o il tasto destro",
+    "store.clip_pasted": "{name} incollato",
+    "store.clip_routing": "Split, Path B e Merge fanno parte del routing: non vengono copiati",
+    "store.clip_missing": "{name} non è nel pedale: non si può copiare",
+    "store.duplicate_full": "Non resta nessun posto vuoto per la copia",
+    "store.duplicate_unsaved": "{label} ha modifiche non salvate. La copia si fa dal preset salvato: salva prima per portarle con sé.",
+    "store.duplicate_save": "Salva e duplica",
+    "store.duplicate_stored": "Duplica quello salvato",
+    "store.duplicated": "{src} duplicato in {dst}",
     "store.exported": "{label} salvato in {file}",
     "store.import_over_title": "Importare sopra {label}?",
     "store.import_over_text": "“{name}” ({file}) sostituirà {label} “{old}”.{live}",
@@ -8784,6 +8897,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.rename": "Rinomina",
     "preset.move_to": "Sposta in…",
     "preset.copy_title": "Ctrl+C e Ctrl+V nell'elenco fanno lo stesso",
+    "preset.duplicate": "Duplica",
+    "preset.duplicate_title": "Una copia nel prossimo posto vuoto",
     "preset.copy_to": "Copia in…",
     "preset.export": "Esporta…",
     "preset.import_over": "Importa sopra questo…",
@@ -8955,6 +9070,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.retry": "Riprova ora",
     "grid.turn_off": "Spegni il blocco (doppio clic)",
     "grid.turn_on": "Accendi il blocco (doppio clic)",
+    "grid.clip_copy": "Copia blocco",
+    "grid.clip_paste_over": "Incolla su questo blocco",
+    "grid.clip_paste_here": "Incolla qui",
+    "grid.clip_paste_title": "Il blocco copiato: {name}",
+    "grid.clip_empty": "Copia prima un blocco (tasto destro su di esso, o Ctrl+C)",
     "store.pack_exporting": "Esportazione del pacchetto",
     "store.pack_reading": "Lettura del pacchetto e del pedale",
     "store.pack_importing": "Importazione del pacchetto",

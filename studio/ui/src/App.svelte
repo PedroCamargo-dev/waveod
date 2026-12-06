@@ -51,6 +51,22 @@
     }
     if (studio.screen !== 'grid') return;
     const blk = studio.selectedBlock;
+    // Ctrl/Cmd + C / V: the block clipboard; not over a text being typed or selected, nor under a sheet or a question
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 'c' || k === 'v') && studio.canClipboard) {
+      const typing = t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
+      const sheet = t.closest?.('[role="dialog"], [role="alertdialog"], [role="menu"]') ||
+                    document.querySelector('[aria-modal="true"]');
+      if (typing || sheet || (window.getSelection()?.toString() ?? '') !== '') return;
+      if (k === 'c' && blk) {
+        e.preventDefault();
+        void studio.copyBlock(blk.slot);
+      } else if (k === 'v' && studio.blockClip) {
+        e.preventDefault();
+        void studio.pasteBlock();
+      }
+      return;
+    }
     if (e.key === 'Delete' && blk) void studio.remove(blk.slot);
     else if (e.key === 'Escape') studio.selection = null;
   }

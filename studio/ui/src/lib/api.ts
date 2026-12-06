@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite, LevelPlan, LevelResult, LevelUndo,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo,
 } from './types';
 
 export interface Backend {
@@ -60,6 +60,9 @@ export interface Backend {
   favoriteApply(key: number, slot: number, cell: number): Promise<number>;
   favoriteExport(keys: number[]): Promise<{ file: string; count: number } | null>;
   favoriteImport(): Promise<{ file: string; added: number; favorites: Favorite[] } | null>;
+  /** the block clipboard (protocol 19): a block of the edited preset copied, pasted over a block or into an empty cell */
+  blockCopy(slot: number): Promise<ClipModel>;
+  blockPaste(slot: number, cell: number): Promise<number>;
   // the effects screen
   library(): Promise<FxLibrary>;
   pickModules(): Promise<ModulePick[] | null>;
@@ -161,6 +164,8 @@ interface PyApi {
   favorite_apply(key: number, slot: number, cell: number): Promise<number>;
   favorite_export(keys: number[]): Promise<{ file: string; count: number } | null>;
   favorite_import(): Promise<{ file: string; added: number; favorites: Favorite[] } | null>;
+  block_copy(slot: number): Promise<ClipModel>;
+  block_paste(slot: number, cell: number): Promise<number>;
   library(): Promise<FxLibrary>;
   pick_modules(): Promise<ModulePick[] | null>;
   install_modules(paths: string[]): Promise<FxLibrary>;
@@ -273,6 +278,8 @@ class PyBackend implements Backend {
   favoriteApply(key: number, slot: number, cell: number) { return this.api.favorite_apply(key, slot, cell); }
   favoriteExport(keys: number[]) { return this.api.favorite_export(keys); }
   favoriteImport() { return this.api.favorite_import(); }
+  blockCopy(slot: number) { return this.api.block_copy(slot); }
+  blockPaste(slot: number, cell: number) { return this.api.block_paste(slot, cell); }
   library() { return this.api.library(); }
   pickModules() { return this.api.pick_modules(); }
   installModules(paths: string[]) { return this.api.install_modules(paths); }
