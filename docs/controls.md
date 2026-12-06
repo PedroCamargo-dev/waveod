@@ -617,7 +617,8 @@ EXIT discards it; both return to the save screen, and the name is written with t
 ## 04 Tuner (tab TUNER)
 
 The TUNER card of the MENU screen, a footswitch link to TUNER (factory presets: A + B), or TUNER in the settings.
-The note, its octave, a -50..+50 cent scale, the frequency and the deviation; green within 3 cents. The reference
+The note, its octave, a -50..+50 cent scale, the frequency and the deviation; green within 3 cents, and it stays
+green until 6 cents off so the light does not blink at the threshold. The reference
 (A4) and "MUTE" are under the scale. The output is muted unless "TUNER AUDIO" says otherwise. Any footswitch,
 EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (its release does not reach the screen below).
 
@@ -627,8 +628,10 @@ lower band at half that speed, for the last cents), and stand still in tune. Kep
 
 **Strummed.** With several open strings ringing and no single pitch, the screen shows six columns instead, E A D G B
 E: each string's name, a mark on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents
-under it, green within 3 cents; a string that does not sound is dim. Nothing to switch: one string plucked alone
-is a clear pitch, and the note comes back with its needle or strobe. Standard tuning, against the A4 reference.
+under it, green within 3 cents and staying green until 6 cents off (no blink); a string that does not sound is
+dim. Nothing to switch: one string plucked alone is a clear pitch, and the note comes back with its needle or
+strobe. While two or more of the four lower strings still sound the six columns stay, so a strum that decays
+unevenly (one string momentarily clear) does not flip back and forth. Standard tuning, against the A4 reference.
 - Each string is read by its second partial, which is what the one-note view's period follows on a guitar: on a DI
   of open strings the strum showed every string within 1.2 cents of what the note view shows for it alone.
 - The low strings' harmonics land on the B's and the high E's (the low E's sixth on the B; its eighth and the A's

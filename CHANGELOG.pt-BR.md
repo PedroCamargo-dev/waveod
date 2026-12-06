@@ -67,6 +67,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - waveod Studio em alemão: exportar ou importar favoritos volta a abrir o diálogo de arquivo (o filtro era recusado).
 - Watchdog: o tempo limite do hardware é calculado a partir do clock que o pedal mede, e fica desligado quando esse
   clock não permite um tempo seguro; GLOBAL › SYSTEM › DIAGNOSTICS mostra então o clock medido.
+- Afinador: a luz verde de afinado não pisca mais enquanto a leitura oscila em torno de 3 cents. Ela fica verde a
+  até 3 cents e continua verde até 6 cents fora, tanto na visualização de uma nota quanto na de seis cordas.
+- Afinador: a visualização de seis cordas não volta mais para a de uma nota enquanto o rasgueado soa. Agora ela
+  confia nas quatro cordas graves; os harmônicos de uma corda só no B e no E agudo não contam como rasgueado.
 
 ## v0.3.0
 
