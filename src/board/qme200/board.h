@@ -18,7 +18,7 @@ int clock_init(void);
    they come back (when not 0): Hz, 0 = not offered */
 uint32_t clock_set(uint32_t mhz, void (*running)(uint32_t hz));
 /* the clock tree's registers (platform/clocks.h), as clock_snapshot read them before clock_init */
-#define CLOCK_REGS 49
+#define CLOCK_REGS 51
 extern const uint32_t clock_reg_addr[CLOCK_REGS];
 extern uint32_t clock_reg_boot[CLOCK_REGS];
 void clock_snapshot(void);

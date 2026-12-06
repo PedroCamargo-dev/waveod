@@ -173,6 +173,8 @@ const uint32_t clock_reg_addr[CLOCK_REGS] = {
     /* FlexSPI: MCR0-2 AHBCR FLSHA1CR0 FLSHA1CR1 FLSHA1CR2 FLSHCR4 DLLACR */
     0x402a8000u, 0x402a8004u, 0x402a8008u, 0x402a800cu, 0x402a8060u, 0x402a8070u, 0x402a8080u, 0x402a8094u,
     0x402a80c0u,
+    /* TEMPMON: TEMPSENSE0 (the count), TEMPSENSE2 (the panic threshold, app/recovery.c) */
+    0x400d8180u, 0x400d8290u,
 };
 uint32_t clock_reg_boot[CLOCK_REGS];
 
