@@ -1,14 +1,19 @@
 <!--
-  waveod's own effects on the pedal: the modules installed in its library, each with what it asks of the pedal
-  (memory, the knobs it brings), and module files coming in after a look at what they are.
+  Efeitos, with two sources: the modules installed in the pedal's library (what it asks of the pedal: memory,
+  the knobs it brings; module files coming in after a look at what they are), and the community's library (wvlib):
+  search, read, install, and drop an effect into the edited preset. One tab, one header; the source switch is
+  where the app's own state lives.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import ModuleSheet from './ModuleSheet.svelte';
+  import WvlibView from './WvlibView.svelte';
   import { menuInfo } from '../lib/menus';
   import { effects, fxValue, kb } from '../lib/fx.svelte';
   import { t, tn } from '../lib/i18n.svelte';
+  import { studio } from '../lib/store.svelte';
+  import { wvlib } from '../lib/wvlib.svelte';
 
   $effect(() => { untrack(() => void effects.enter()); });
 
@@ -31,19 +36,38 @@
   <header class="tools">
     <div class="title">
       <h1>{t('tab.effects')}</h1>
-      <span class="sub">{t('fx.sub')}</span>
+      <span class="sub">{studio.fxSource === 'wvlib' ? t('wvlib.sub') : t('fx.sub')}</span>
     </div>
-    {#if lib}
-      {@const usage = t('fx.usage', { used: kb(lib.used), total: kb(lib.capacity) })}
-      <div class="usage" title={usage}>
-        <div class="meter"><span style:width="{Math.max(usedPct, lib.used ? 1 : 0)}%"></span></div>
-        <span>{usage}</span>
-      </div>
+    <div class="source" role="group" aria-label={t('fx.source_aria')}>
+      <button class:on={studio.fxSource === 'pedal'} aria-pressed={studio.fxSource === 'pedal'}
+              onclick={() => (studio.fxSource = 'pedal')}>{t('fx.source_pedal')}</button>
+      <button class:on={studio.fxSource === 'wvlib'} aria-pressed={studio.fxSource === 'wvlib'}
+              onclick={() => (studio.fxSource = 'wvlib')}>{t('tab.wvlib')}</button>
+    </div>
+    {#if studio.fxSource === 'wvlib'}
+      <label class="search">
+        <Icon name="search" size={16} stroke={2} />
+        <input type="search" value={wvlib.q} placeholder={t('wvlib.search')} aria-label={t('wvlib.search')}
+               spellcheck="false" oninput={(e) => wvlib.search(e.currentTarget.value)} />
+      </label>
+      <button class="reload" onclick={() => void wvlib.load()} title={t('wvlib.reload')}>
+        <Icon name="loop" size={15} stroke={2} /> {t('wvlib.reload')}
+      </button>
+    {:else}
+      {#if lib}
+        {@const usage = t('fx.usage', { used: kb(lib.used), total: kb(lib.capacity) })}
+        <div class="usage" title={usage}>
+          <div class="meter"><span style:width="{Math.max(usedPct, lib.used ? 1 : 0)}%"></span></div>
+          <span>{usage}</span>
+        </div>
+      {/if}
+      <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
     {/if}
-    <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
   </header>
 
-  {#if !lib}
+  {#if studio.fxSource === 'wvlib'}
+    <WvlibView />
+  {:else if !lib}
     <p class="note">{t('fx.loading')}</p>
   {:else if !lib.modules.length}
     <div class="empty">
@@ -125,6 +149,32 @@
   .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
   h1 { margin: 0; font: 700 28px/1 var(--f-display); }
   .sub { font-size: 13px; color: var(--label); white-space: nowrap; }
+
+  /* the source of the tab: the pedal's own library or the community's, one small switch */
+  .source {
+    display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-sm);
+    background: var(--bg); border: 1px solid var(--border-off);
+  }
+  .source button {
+    height: 28px; padding: 0 10px; border-radius: 4px; font: 600 13px var(--f-display); letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--label); white-space: nowrap;
+  }
+  .source button:hover { background: var(--track); color: var(--text); }
+  .source button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-off); }
+
+  .search {
+    display: flex; align-items: center; gap: 8px; width: 268px; height: 34px; padding: 0 10px;
+    border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border-off); color: var(--label);
+  }
+  .search:focus-within { border-color: var(--dim); color: var(--text); }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font: 400 14px var(--f-body); }
+  .search input::placeholder { color: var(--label); }
+  .reload {
+    display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-off); font: 600 14.5px var(--f-display); color: var(--label);
+  }
+  .reload:hover { background: var(--track); color: var(--text); }
+
   .usage { display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
   .meter { width: 140px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); }
@@ -177,4 +227,9 @@
   .dim { color: var(--label); }
   .opts { display: flex; flex-wrap: wrap; gap: 4px; }
   .opts span { padding: 2px 7px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font: 500 12.5px var(--f-display); }
+
+  @media (max-width: 1260px) {
+    .sub { display: none; }
+    .search { width: 220px; }
+  }
 </style>

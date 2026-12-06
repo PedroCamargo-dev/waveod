@@ -342,24 +342,15 @@
   "studio.py.cli_pack_dry": "nur zeigen, wohin alles käme",
   "studio.py.cli_pack_install": "die Effektmodule des Pakets installieren (nativer Code)",
   "studio.py.cli_pack_done": "Paket in {label} importiert.",
-<<<<<<< HEAD
   "studio.py.upd_unreachable": "GitHub war nicht erreichbar, um nach einer neuen Version zu suchen ({error}).",
   "studio.py.upd_none": "Suche zuerst nach einer neuen Version.",
   "studio.py.upd_downloading": "{file} wird heruntergeladen",
   "studio.py.upd_mismatch": "Die heruntergeladene {file} passt nicht zur Prüfsumme der Version (SHA256SUMS.txt) und wurde nicht verwendet. Versuche es noch einmal.",
   "studio.py.upd_missing": "Der Version auf GitHub fehlt {file}.",
-  "studio.py.upd_bad_link": "Von hier aus öffnen sich nur die eigenen Seiten des Projekts."
-=======
-  "studio.py.block_paste_active": "Dies ist das aktive Preset: Einfügen nutzt die Live-Bearbeitung, und Sie speichern danach.",
-  "studio.py.block_paste_empty": "Platz {label} ist leer.",
-  "studio.py.block_paste_full": "Die Kette von {label} hat schon 12 Blöcke.",
-  "studio.py.block_paste_missing": "Der kopierte Effekt ist nicht in der Bibliothek dieses Pedals.",
-  "studio.py.block_paste_routing": "Split, Pfad B und Merge sind keine Effekte: sie lassen sich nicht kopieren.",
-  "studio.py.block_clip_bad": "Der kopierte Block ist unvollständig oder ungültig.",
+  "studio.py.upd_bad_link": "Von hier aus öffnen sich nur die eigenen Seiten des Projekts.",
   "studio.py.wvlib_offline": "wvlib hat nicht geantwortet. Prüfe die Verbindung.",
   "studio.py.wvlib_http": "wvlib hat mit einem Fehler geantwortet ({status}).",
   "studio.py.wvlib_answer": "wvlib hat eine Antwort geschickt, die das Studio nicht versteht.",
   "studio.py.wvlib_too_big": "Das Modul ist größer als {max} KB.",
   "studio.py.wvlib_bad_slug": "Ungültige Effektadresse."
->>>>>>> b1cca2c (feat(studio): cliente da API do wvlib)
 }
