@@ -48,6 +48,58 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         return PedalInfo(protocol, presets, active, dirty, StoreInfo(sectors, used, free, live), version)
     }
 
+
+    private val itemKinds = listOf("library", "builtin", "module", "missing", "routing")
+
+    fun rig(): Rig {
+        val r = Reader(request(Commands.RIG))
+        val gen = r.u32(); val loads = r.u32(); val index = r.u16(); val dirty = r.u8() != 0
+        val volume = r.u8(); val tempo = r.u16()
+        val route = Route(r.u8(), r.u8(), r.u8(), List(6) { r.u8() })
+        val active = r.u8(); val editing = r.u8() != 0
+        val name = r.text()
+        val scene = Scene(active, editing, List(4) { r.text() })
+        val order = List(r.u8()) { r.i8() }
+        val blocks = List(r.u8()) {
+            val slot = r.u8(); val on = r.u8() != 0; val menu = r.i8(); val idx = r.i16()
+            val id = r.u32(); val cell = r.i8(); val kind = r.u8()
+            RigBlock(slot, on, menu, idx, id, cell, itemKinds.getOrElse(kind) { "?" },
+                r.u8(), r.text(), r.text())
+        }
+        return Rig(gen, loads, index, dirty, volume, tempo, route, scene, name, order, blocks)
+    }
+
+    fun block(slot: Int): List<Param> {
+        val payload = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(slot).array()
+        val r = Reader(request(Commands.BLOCK, payload))
+        val got = r.u32(); val err = r.i32()
+        if (got != slot.toLong() || err != 0) throw PedalError("block $slot is not in the chain")
+        return List(r.u8()) { k ->
+            val knob = r.u8(); val flags = r.u8()
+            Param(k, knob, flags and 1 != 0, flags and 4 != 0,
+                r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.text(), r.text(),
+                List(r.u8()) { r.text() })
+        }
+    }
+
+    fun catalog(menu: Int): List<CatalogItem> {
+        val items = mutableListOf<CatalogItem>()
+        var first = 0
+        while (true) {
+            val payload = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(menu).putInt(first).array()
+            val r = Reader(request(Commands.CATALOG, payload))
+            r.u32(); val count = r.u32(); r.u32()
+            val n = r.u8()
+            repeat(n) {
+                val index = r.u16(); val id = r.u32(); val kind = r.u8()
+                items += CatalogItem(index, id, itemKinds.getOrElse(kind) { "?" }, r.text(), r.text())
+            }
+            if (n == 0 || items.isEmpty() || items.last().index + 1 >= count) return items
+            first = items.last().index + 1
+        }
+    }
+
     fun presets(): List<PresetEntry> {
         val r = request(Commands.LIST)
         val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
