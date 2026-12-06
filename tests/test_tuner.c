@@ -2,6 +2,7 @@
 #include "dsp/pitch.h"
 #include "dsp/polytune.h"
 #include "fw/flash_map.h"
+#include "model/tuner.h"
 #include "fw/settings_record.h"
 #include "host/host.h"
 #include "test.h"
@@ -178,6 +179,33 @@ static void test_polytune(void)
         CHECK(!r[s].valid, "noise lit string %d (%.2f Hz)", s, r[s].hz);
 }
 
+/* The in-tune light (green) must not blink while the reading jitters around 3 cents: it enters green
+   under 3 and only leaves it at 6 or more. */
+static void test_tuned(void)
+{
+    CHECK(tuner_tuned(0, 2.9f) == 1, "2.9 cents is in tune");
+    CHECK(tuner_tuned(0, -2.9f) == 1, "-2.9 cents is in tune");
+    CHECK(tuner_tuned(0, 3.1f) == 0, "3.1 cents is not in tune");
+    CHECK(tuner_tuned(0, -3.1f) == 0, "-3.1 cents is not in tune");
+    CHECK(tuner_tuned(1, 3.1f) == 1, "3.1 cents stays green once in tune");
+    CHECK(tuner_tuned(1, -5.9f) == 1, "-5.9 cents stays green once in tune");
+    CHECK(tuner_tuned(1, 6.1f) == 0, "6.1 cents leaves green");
+    CHECK(tuner_tuned(1, -6.1f) == 0, "-6.1 cents leaves green");
+    /* a reading jittering around the threshold enters green once and never blinks again */
+    int tuned = 0, toggles = 0, prev = tuned;
+    static const float jitter[] = { 3.4f, 2.9f, 3.6f, 2.6f, 4.4f, 3.1f, 2.8f, 3.9f };
+    for (unsigned i = 0; i < sizeof jitter / sizeof jitter[0]; i++) {
+        tuned = tuner_tuned(tuned, jitter[i]);
+        toggles += tuned != prev;
+        prev = tuned;
+    }
+    CHECK(toggles == 1, "the light blinked %d times over a jittering reading", toggles);
+    /* a real excursion (7 cents) still leaves green, and coming back under 3 returns it */
+    tuned = 1;
+    CHECK(tuner_tuned(tuned, 7.0f) == 0, "7 cents leaves green");
+    CHECK(tuner_tuned(0, 2.5f) == 1, "back under 3 cents returns to green");
+}
+
 static void test_settings_record(void)
 {
     memset(host_flash_image() + FLASH_RECORD_STORE, 0xff, FLASH_RECORD_STORE_SIZE);
@@ -202,5 +230,6 @@ void test_tuner(void)
 {
     test_pitch();
     test_polytune();
+    test_tuned();
     test_settings_record();
 }
