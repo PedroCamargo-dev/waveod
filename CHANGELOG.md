@@ -44,6 +44,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   `latency AUX` on the command line (editor protocol 18). See docs/latency.md.
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
+- Pitch Pedal and Scale Harmony: lighter and cleaner going up. The search for where to jump works on integer
+  windows, stops at the first clear period and runs part of itself a block ahead, so the largest blocks on the
+  pedal at +12 st went from 116k to 77k cycles (99 % of them under 44k, where it was 115k) and the median from
+  33k to 22k (with the pedal moving, from 120k to 89k); Scale Harmony with two voices from 262k to 156k at most.
+  A jump now lands on a fraction of a sample, which takes the noise between a note's partials about 20 dB
+  further down on test tones. See docs/pitch_pedal.md.
 
 ## v0.3.0
 

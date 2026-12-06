@@ -38,7 +38,7 @@ scale, so a third up from C in C major is E (+4) and from D it is F (+3). For si
 
 - The input is mono (left and right averaged). The signal keeps its own stereo; the voices are panned.
 - Bypassed it passes the signal after a 5 ms fade. The tracker and the voices start afresh when it comes back.
-- Memory: 31 KB state (OCRAM: the tracker, the splices, their decimated lines), 32 KB buffer (the two lines).
+- Memory: 27 KB state (OCRAM: the tracker, the splices, their decimated lines), 32 KB buffer (the two lines).
 
 ## Measured
 
@@ -58,11 +58,13 @@ Cost on the pedal (tools/bench.py, its plucked test notes):
 | Voices | Median | 99th percentile | Max | CPU (median) |
 |---|---|---|---|---|
 | none (the tracker) | 23k | 23k | 23k | 2.6 % |
-| V1 +3rd | 41k | 133k | 137k | 4.7 % |
-| V1 +3rd, V2 +5th | 61k | 169k | 262k | 7.0 % |
-| V1 +3rd, V2 -Oct | 60k | 165k | 239k | 6.9 % |
+| V1 +3rd | 38k | 67k | 77k | 4.4 % |
+| V1 +3rd, V2 +5th | 60k | 112k | 156k | 6.8 % |
+| V1 +3rd, V2 -Oct | 57k | 105k | 134k | 6.5 % |
 
-The largest blocks are the splices' searches for a jump, both voices' in the same block at worst.
+The largest blocks are the splices' searches for a jump, both voices' in the same block at worst. They were
+133k..137k (one voice) and 165k..262k (two) before the search's integer windows, early exit and look-ahead
+(docs/pitch_pedal.md).
 
 `tools/check_scale_harmony.py` checks the module against its PC build bit for bit (the defaults, two panned
 voices in A Minor, key, scale, intervals and voices turned, bypass), the intervals and the time to a new note on
