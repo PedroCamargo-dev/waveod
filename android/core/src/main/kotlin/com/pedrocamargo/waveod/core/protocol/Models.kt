@@ -42,3 +42,5 @@ import kotlinx.serialization.Serializable
 )
 
 @Serializable data class CatalogItem(val index: Int, val id: Long, val kind: String, val name: String, val type: String)
+
+@Serializable data class EditResult(val result: Int, val gen: Long, val param: Param? = null)
