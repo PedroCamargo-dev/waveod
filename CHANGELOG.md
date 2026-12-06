@@ -50,6 +50,20 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   33k to 22k (with the pedal moving, from 120k to 89k); Scale Harmony with two voices from 262k to 156k at most.
   A jump now lands on a fraction of a sample, which takes the noise between a note's partials about 20 dB
   further down on test tones. See docs/pitch_pedal.md.
+- waveod Studio copies and pastes blocks: Ctrl+C / Ctrl+V on the Grid, or a right click on a block or an empty
+  place (the menu also turns the block on or off, saves it as a favorite or removes it). The paste goes over the
+  selected block, into the selected empty place or into the first empty one, with the model and every setting of
+  the copied block; the copy stays while you change presets, so a block goes from one preset to another (copy,
+  load the other preset, paste, save). The pedal applies it the way it applies a favorite, without storing one:
+  the settings are the preset's even while scenes are in play (editor protocol 19).
+- waveod Studio duplicates a preset: Duplicate in the preset's details copies it into the next empty place. For
+  the active preset with unsaved edits it asks whether to save them first or duplicate the stored version.
+- waveod Studio tells when the pedal is in update mode (the bootloader, after a failed update or the footswitch
+  combination at power-on) instead of "the pedal did not answer", and offers to write the firmware there. A
+  packet the bootloader refuses while writing is sent again on the next tick instead of at once.
+- waveod Studio in German: exporting or importing favorites opens the file dialog again (its filter was refused).
+- Watchdog: the hardware timeout is planned from the clock the pedal measures, and is left off when that clock
+  could not give a safe one; GLOBAL › SYSTEM › DIAGNOSTICS then shows the clock it measured.
 
 ## v0.3.0
 
