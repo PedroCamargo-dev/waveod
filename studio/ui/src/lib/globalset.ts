@@ -52,7 +52,7 @@ export const CARDS: Card[] = [
   card('tuner', 'global.card_tuner', 'tuner', [
     row('a4', 'global.a4', { kind: 'range', unit: 'Hz' }),
     row('tuner_mute', 'global.tuner_mute', toggle('global.muted', 'global.on')),
-    row('tuner_strobe', 'global.tuner_display', toggle('=Strobe', 'global.needle')),
+    row('tuner_strobe', 'global.tuner_display', choice('global.needle', '=Strobe', '=Poly')),
   ]),
   card('usb', 'global.card_usb', 'usb', [
     row('usb_mode', 'global.usb_mode', choice('=6 In / 4 Out', '=2 In / 2 Out'), 'global.usb_mode_hint'),

@@ -19,7 +19,7 @@ setting itself does not change. The footswitch lights go dark while the tuner is
 
 | Control | What it does |
 |---|---|
-| Tap the scale | Switch between the bar and the strobe (below). |
+| Tap the scale | Step through the views: `NEEDLE`, `STROBE`, `POLY` (below). |
 | Tap the reference button | Silence the output (`MUTE`) or let it pass (`BYPASS`), for this visit. |
 | **A**, **B**, **C**, **D** | Leave the tuner. The footswitch does nothing else: the preset stays. |
 | **EXIT**, **MENU knob**: push, **GLOBAL** | Leave the tuner. |
@@ -36,21 +36,19 @@ The strobe shows the same reading as two bands of moving stripes, in place of th
 right when the note is sharp and to the left when it is flat, faster the further off you are. The lower band moves
 at half the speed, to help with the last few cents. When the note is in tune, the stripes stand still.
 
-Tap the scale to switch between the bar and the strobe, or set `DISPLAY` in GLOBAL › `TUNER`. The pedal remembers
-your choice.
+Choose `NEEDLE`, `STROBE` or `POLY` with `DISPLAY` in GLOBAL › `AFINADOR` › `VISOR`, or tap the scale to step
+through the three. The pedal remembers the choice, and the tuner keeps that view: nothing switches by itself.
 
-### Strummed: all six strings
+### POLY: all six strings
 
-![The strummed view](../images/pedal_tuner_poly.png)
+![The POLY view](../images/pedal_tuner_poly.png)
 
-Strum all six open strings and the tuner shows them all at once: six columns, `E` `A` `D` `G` `B` `E`, each with a
+With `POLY` chosen, the tuner shows the six open strings at once: six columns, `E` `A` `D` `G` `B` `E`, each with a
 mark on a scale from −50 (bottom) to +50 cents (top) and the cents under it. A string turns green within 3 cents and
 stays green until 6 cents off (no flicker), amber otherwise; a string that is not sounding stays dim. This view is
 for standard tuning, against the reference pitch.
 
-There is nothing to switch: pluck one string on its own and the tuner goes back to the one-note view. While at least
-two of the four lower strings still sound, the six columns stay, so a strum that decays unevenly does not flip back
-to the single note and forth.
+A single string plucked on its own lights only its column; the view stays on `POLY` until you choose another.
 
 ### How to open the tuner
 
