@@ -2,10 +2,32 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.4.1
 
+Os controles de IN/OUT do Dual L/R do MOD na pedaleira e no Studio.
+
+- **Roteamento Dual L/R**: os controles IN A / IN B (IN, FX Return, AUX IN) e OUT A / OUT B (volume, pan,
+  inversão L/R) estão ativos na cadeia da pedaleira e no Studio, como no MOD.
+- A cadeia continua abrindo em view only; EDIT / EFX destravam os controles de rota.
+
+## v0.4.0
+
+A UI e o boot do fork, a fonte dos efeitos e o Android Mirror do MOD, e o espelho rápido de tela.
+
+- **Fonte do MOD portada**: `tools/elfgen` (34 presets em C, 39 FAUST/Guitarix, Airwindows), `tools/fwemu` e o
+  fonte do WaveOD Mirror (`android/waveod-mirror`).
+- **APK WaveOD Mirror** para o protocolo 17 do fork, com o stream rápido de tiles RGB565+RLE
+  (`CMD_WV_SCREEN_DELTA 0x1F000030`) e fallback para `CMD_WV_SCREEN 0x1F000021`.
+- **Workflow de release**: firmware, waveod Studio e fwports para Windows, macOS e Linux, mais o APK Android,
+  numa tag/release.
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
+- Afinador: a luz verde de afinado não pisca mais enquanto a leitura oscila em torno de 3 cents. Ela fica verde a
+  até 3 cents e continua verde até 6 cents fora, tanto na visualização de uma nota quanto na de seis cordas.
+- Afinador: um botão MUTE / BYPASS no rodapé silencia a saída ou deixa o som passar só naquela visita, partindo de
+  SOM AO AFINAR sem mudar o ajuste. A dica "toque uma corda" não aparece mais sobre as colunas do rasgueado.
+- Afinador: a visualização de seis cordas não volta mais para a de uma nota enquanto o rasgueado soa. Agora ela
+  confia nas quatro cordas graves; os harmônicos de uma corda só no B e no E agudo não contam como rasgueado.
 
 ## v0.3.0
 

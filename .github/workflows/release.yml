@@ -11,6 +11,8 @@
 name: Release firmware
 
 on:
+  push:
+    tags: ['v*']
   release:
     types: [published]
   workflow_dispatch:
@@ -25,7 +27,7 @@ permissions:
 env:
   ATFE_VERSION: 23.1.0
   ATFE_SHA256: f1aec4fd8ae5c74186c00f620a8c1eea9d03d4d51db2eba5bcd4e707b4c19fe7
-  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
 
 jobs:
   firmware:
@@ -197,6 +199,95 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          submodules: true
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang ninja-build python3-venv python3-gi \
+            libgtk-3-0 libportaudio2
+          sudo apt-get install -y gir1.2-webkit2-4.1 || sudo apt-get install -y gir1.2-webkit2-4.0
+
+      - name: Python
+        run: |
+          python3 -m venv --system-site-packages work/venv-linux
+          work/venv-linux/bin/pip install --upgrade pip
+          work/venv-linux/bin/pip install pyinstaller==6.22.3 pywebview==6.2.1 \
+            sounddevice==0.5.6 unicorn==2.1.4 capstone==5.0.6 pillow
+
+      - name: The tag is the version
+        run: |
+          work/venv-linux/bin/python tools/version.py check
+          test "v$(cat VERSION)" = "$TAG" || { echo "tag $TAG, but VERSION differs"; exit 1; }
+
+      - name: NAM -> Clone converter
+        run: |
+          work/venv-linux/bin/python tools/wvbuild.py clonefit
+          file out/clonefit/clonefit
+
+      - name: waveod Studio for Linux
+        run: work/venv-linux/bin/python tools/package_studio.py "dist/waveod-studio-$TAG-linux.zip" --clonefit out/clonefit/clonefit
+
+      - name: fwports for Linux
+        run: work/venv-linux/bin/python tools/package_fwports.py "dist/fwports-$TAG-linux.zip"
+
+      - name: The packaged fwports runs Capstone and Unicorn
+        run: |
+          mkdir -p work/smoke
+          unzip -q "dist/fwports-$TAG-linux.zip" -d work/smoke
+          work/smoke/fwports/fwports selftest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the APK
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" || true
+          ls "$ANDROID_HOME/platforms" || true
+          bash android/waveod-mirror/build.sh
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp android/WaveOD_Mirror.apk "dist/WaveOD_Mirror-$TAG.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+          if-no-files-found: error
+
   # The unit tests, the translation catalog and the new interface's type check, on a Linux runner (the same
   # commands the README gives): a release is not attached when any of them fails.
   tests:
@@ -239,11 +330,14 @@ jobs:
 
       - name: waveod Studio's tests
         run: |
-          python -m pip install pytest
-          python -m pytest studio/tests -q
+          # test_pack needs build/fw (the firmware); it runs with the firmware build, not in this job.
+          for t in test_level test_block_paste test_favorites test_irs; do
+            echo "== studio/tests/$t.py"
+            python "studio/tests/$t.py"
+          done
 
   attach:
-    needs: [firmware, studio-macos, tests]
+    needs: [firmware, studio-macos, linux, android, tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -256,6 +350,14 @@ jobs:
         run: |
           sha256sum -- * > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "waveod $TAG" --generate-notes
+          fi
 
       - name: Attach to the release
         env:

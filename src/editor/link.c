@@ -31,6 +31,7 @@ static struct {
     uint8_t cur_flag, cur_busy;
     uint32_t last_ms, sent;
     uint32_t rx_ms;                         /* when the host last sent something */
+    uint32_t fast_until;                    /* time_ms() until fast burst mode expires */
     uint8_t zbuf[LINK_MAX + 1];
 } lk SDRAM_BSS;
 
@@ -54,6 +55,11 @@ void link_init(link_handler handler)
 int link_up(void)
 {
     return usb_midi_ready();
+}
+
+void link_set_fast(uint32_t duration_ms)
+{
+    lk.fast_until = time_ms() + duration_ms;
 }
 
 static uint8_t nibble_sum(const uint8_t *nib, int n)
@@ -232,8 +238,10 @@ void link_poll(void)
     }
     if (link_away())                        /* what waits is stale by the time anyone reads it */
         lk.tx_tail = lk.tx_head;
-    /* one packet per 3 ms: a slow main loop catches up with a few at once */
-    uint32_t due = (time_ms() - lk.last_ms) / GAP_MS;
+    /* one packet per 3 ms normally, or full USB-HS burst while mirror streaming is active */
+    uint32_t now = time_ms();
+    int fast = lk.fast_until && (int32_t)(lk.fast_until - now) > 0;
+    uint32_t due = fast ? CATCH_UP : (now - lk.last_ms) / GAP_MS;
     for (uint32_t k = 0; k < due && k < CATCH_UP; k++) {
         uint32_t sent = lk.sent;
         send_next();

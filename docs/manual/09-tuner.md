@@ -10,14 +10,17 @@ open strings at once when you strum them. While it is open, the pedal's output i
 Play one string. The screen shows the note in large letters with its octave beside it (here `A` `2`), a scale from
 −50 to +50 cents (a cent is a hundredth of a semitone) with a bar where the note is, the frequency on the left
 (`112.0 Hz`) and how far off it is on the right (`+31 ¢`; `+` is sharp, `−` is flat). The note and the bar turn
-green when you are within 3 cents, and are amber otherwise. With no clear note the screen shows a dash.
+green when you are within 3 cents, and stay green until you are 6 cents off (so the light does not flicker at the
+threshold); they are amber otherwise. With no clear note the screen shows a dash.
 
-The line at the bottom shows the reference pitch (`A4 = 440 Hz`), then `MUTE` while the output is muted and
-`STROBE` while the strobe is shown. The footswitch lights go dark while the tuner is open.
+The line at the bottom is a button: it shows the reference pitch (`A4 = 440 Hz`) and the audio state, `MUTE` in
+amber while the output is silenced or `BYPASS` while it passes. Tap it to switch for this visit; the `TUNER AUDIO`
+setting itself does not change. The footswitch lights go dark while the tuner is open.
 
 | Control | What it does |
 |---|---|
 | Tap the scale | Switch between the bar and the strobe (below). |
+| Tap the reference button | Silence the output (`MUTE`) or let it pass (`BYPASS`), for this visit. |
 | **A**, **B**, **C**, **D** | Leave the tuner. The footswitch does nothing else: the preset stays. |
 | **EXIT**, **MENU knob**: push, **GLOBAL** | Leave the tuner. |
 | The top bar | Works as on the home screen (see [Getting around](01-getting-around.md)). |
@@ -41,11 +44,13 @@ your choice.
 ![The strummed view](../images/pedal_tuner_poly.png)
 
 Strum all six open strings and the tuner shows them all at once: six columns, `E` `A` `D` `G` `B` `E`, each with a
-mark on a scale from −50 (bottom) to +50 cents (top) and the cents under it. A string turns green within 3 cents,
-amber otherwise; a string that is not sounding stays dim. This view is for standard tuning, against the reference
-pitch.
+mark on a scale from −50 (bottom) to +50 cents (top) and the cents under it. A string turns green within 3 cents and
+stays green until 6 cents off (no flicker), amber otherwise; a string that is not sounding stays dim. This view is
+for standard tuning, against the reference pitch.
 
-There is nothing to switch: pluck one string on its own and the tuner goes back to the one-note view.
+There is nothing to switch: pluck one string on its own and the tuner goes back to the one-note view. While at least
+two of the four lower strings still sound, the six columns stay, so a strum that decays unevenly does not flip back
+to the single note and forth.
 
 ### How to open the tuner
 

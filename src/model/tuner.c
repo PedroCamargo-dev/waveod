@@ -10,8 +10,6 @@
 #define MIN_CLARITY  0.80f
 #define HOLD_MS      400
 #define SMOOTH       0.35f                  /* weight of a new estimate while the note holds */
-#define STRUM_IN     3                      /* estimates in a row that say "several strings" (or "one note" again)
-                                               before the view changes */
 #define STRUM_EVERY  4                      /* the strummed reading is given every so many estimates (46 ms) */
 
 static struct {
@@ -24,8 +22,7 @@ static struct {
     uint32_t seen_at;
     struct tuner_reading r;
     struct polytune strings;
-    int strum_count;                        /* estimates in a row without a clear pitch and with several strings */
-    int strum_out;                          /* and, while the strings show, in a row that say one note */
+    struct tuner_view_state view;           /* the strummed / one-note view and its hysteresis */
     int strum_tick;
 } t SDRAM_BSS;
 
@@ -45,6 +42,12 @@ void tuner_start(uint16_t a4_hz, int mute)
     polytune_init(&t.strings, t.a4);
     engine_set_mute(mute);
     engine_tuner_feed(1);
+}
+
+void tuner_set_mute(int mute)
+{
+    if (t.running)
+        engine_set_mute(mute);
 }
 
 void tuner_stop(void)
@@ -67,24 +70,14 @@ static int round_int(float v)
 }
 
 /* The strummed reading. clear: this estimate found one clear pitch (a string alone: the one-note reading is the
-   one to show, whatever the strings' analysis reports; a lone low E's harmonics light the B and the high E too). */
+   one to show). Which view to show is tuner_view_step's (model/tuner.h): it trusts the four lower strings, not
+   every string, so a lone string's harmonics on the B and the high E do not pass for a strum. */
 static int analyse_strings(int clear)
 {
     struct polytune_string s[POLYTUNE_STRINGS];
-    int low = polytune_get(&t.strings, s), n = 0;
-    for (int i = 0; i < POLYTUNE_STRINGS; i++)
-        n += s[i].valid;
-    /* in after STRUM_IN estimates in a row that say so, out after as many that do not: while a strum rings out a
-       single estimate now and then finds a clear pitch (one string above the others for a moment), and the view
-       would flip (4 strums of 40 without this; pitchlab polytune_view.py) */
-    if (!clear && (low >= 2 || n >= 2)) {
-        t.strum_count = t.strum_count < STRUM_IN ? t.strum_count + 1 : STRUM_IN;
-        t.strum_out = 0;
-    } else if (!t.r.strummed || ++t.strum_out >= STRUM_IN) {
-        t.strum_count = 0;
-        t.strum_out = 0;
-    }
-    int strummed = t.strum_count >= STRUM_IN, changed = strummed != t.r.strummed;
+    int low = polytune_get(&t.strings, s);
+    tuner_view_step(&t.view, clear, low);
+    int strummed = t.view.strummed, changed = strummed != t.r.strummed;
     t.r.strummed = strummed;
     if (!strummed)
         return changed;

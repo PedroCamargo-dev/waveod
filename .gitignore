@@ -15,3 +15,6 @@ android/local.properties
 android/.gradle/
 android/.idea/
 **/build/
+# the mirror APK (main)
+android/WaveOD_Mirror.apk
+android/*.apk.idsig

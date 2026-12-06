@@ -2,10 +2,32 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.4.1
 
+The MOD's Dual L/R IN/OUT controls in the pedal and in waveod Studio.
+
+- **Dual L/R routing**: the IN A / IN B (IN, FX Return, AUX IN) and OUT A / OUT B (volume, pan, L/R invert)
+  controls are active in the pedal's chain screen and in waveod Studio's chain, as in the MOD.
+- The chain still boots in view only; EDIT / EFX unlock the routing controls.
+
+## v0.4.0
+
+The fork's UI and boot, the MOD's effect source and Android Mirror, and the fast screen mirror.
+
+- **MOD source ported**: `tools/elfgen` (34 C presets, 39 FAUST/Guitarix presets, Airwindows support),
+  `tools/fwemu`, and the WaveOD Mirror Android source (`android/waveod-mirror`).
+- **WaveOD Mirror APK** for the fork's protocol 17, with the fast dirty-tile RGB565+RLE stream
+  (`CMD_WV_SCREEN_DELTA 0x1F000030`) and fallback to `CMD_WV_SCREEN 0x1F000021`.
+- **Release workflow**: firmware, waveod Studio and fwports for Windows, macOS and Linux, plus the Android APK,
+  in one tag/release.
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
+- Tuner: the green in-tune light no longer blinks while the reading jitters around 3 cents. It turns green under
+  3 cents and stays green until 6 cents off, in the one-note and the strummed views.
+- Tuner: a MUTE / BYPASS button in the footer silences the output or lets it pass for that visit, starting from
+  TUNER AUDIO without changing the setting. The "play a string" hint no longer shows over the strummed columns.
+- Tuner: the six-string view no longer flips back to the one-note view while a strum rings out. It now trusts the
+  four lower strings; a single string's harmonics on the B and the high E no longer pass for a strum.
 
 - **The chain is the home, locked (this fork).** The pedal boots on the chain in view only: the bar explains it,
   the selo (a pencil and EDIT) and EFX unlock it, and setting the initial page is GLOBAL › TELA › TELA INICIAL

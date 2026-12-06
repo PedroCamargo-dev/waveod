@@ -10,7 +10,7 @@ const char *const i18n_lang_names[LANG_COUNT] = {
     "ITALIANO",
 };
 
-static const char pool_lang_en[9254] =
+static const char pool_lang_en[9261] =
     "BALANCE A/B" "\0"
     "LEVEL A" "\0"
     "LEVEL B" "\0"
@@ -588,9 +588,10 @@ static const char pool_lang_en[9254] =
     "ACTIVE PRESET" "\0"
     "EXP 1 TOE" "\0"
     "BANK \xE2\x88\x92 & +" "\0"
+    "BYPASS" "\0"
     ;
 
-static const char pool_lang_pt_br[10136] =
+static const char pool_lang_pt_br[10143] =
     "BALAN\xC3\x87O A/B" "\0"
     "N\xC3\x8DVEL A" "\0"
     "N\xC3\x8DVEL B" "\0"
@@ -1174,9 +1175,10 @@ static const char pool_lang_pt_br[10136] =
     "PRESET ATIVO" "\0"
     "BICO DO EXP 1" "\0"
     "BANK \xE2\x88\x92 E +" "\0"
+    "BYPASS" "\0"
     ;
 
-static const char pool_lang_es[10214] =
+static const char pool_lang_es[10221] =
     "BALANCE A/B" "\0"
     "NIVEL A" "\0"
     "NIVEL B" "\0"
@@ -1762,9 +1764,10 @@ static const char pool_lang_es[10214] =
     "PRESET ACTIVO" "\0"
     "PUNTA EXP 1" "\0"
     "BANCO \xE2\x88\x92 Y +" "\0"
+    "BYPASS" "\0"
     ;
 
-static const char pool_lang_de[9846] =
+static const char pool_lang_de[9853] =
     "BALANCE A/B" "\0"
     "PEGEL A" "\0"
     "PEGEL B" "\0"
@@ -2338,9 +2341,10 @@ static const char pool_lang_de[9846] =
     "AKTIVES PRESET" "\0"
     "EXP 1 SPITZE" "\0"
     "BANK \xE2\x88\x92 & +" "\0"
+    "BYPASS" "\0"
     ;
 
-static const char pool_lang_it[10207] =
+static const char pool_lang_it[10214] =
     "BILANC. A/B" "\0"
     "LIVELLO A" "\0"
     "LIVELLO B" "\0"
@@ -2920,6 +2924,7 @@ static const char pool_lang_it[10207] =
     "PRESET ATTIVO" "\0"
     "PUNTA EXP 1" "\0"
     "BANK \xE2\x88\x92 E +" "\0"
+    "BYPASS" "\0"
     ;
 
 const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
@@ -3550,6 +3555,7 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_en + 9217,
         [MSG_SHARED_KEY_TOE] = pool_lang_en + 9231,
         [MSG_SHARED_KEY_BANKS] = pool_lang_en + 9241,
+        [MSG_SHARED_BYPASS] = pool_lang_en + 9254,
     },
     [LANG_PT_BR] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_pt_br + 0,
@@ -4178,6 +4184,7 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_pt_br + 10096,
         [MSG_SHARED_KEY_TOE] = pool_lang_pt_br + 10109,
         [MSG_SHARED_KEY_BANKS] = pool_lang_pt_br + 10123,
+        [MSG_SHARED_BYPASS] = pool_lang_pt_br + 10136,
     },
     [LANG_ES] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_es + 0,
@@ -4806,6 +4813,7 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_es + 10174,
         [MSG_SHARED_KEY_TOE] = pool_lang_es + 10188,
         [MSG_SHARED_KEY_BANKS] = pool_lang_es + 10200,
+        [MSG_SHARED_BYPASS] = pool_lang_es + 10214,
     },
     [LANG_DE] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_de + 0,
@@ -5434,6 +5442,7 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_de + 9805,
         [MSG_SHARED_KEY_TOE] = pool_lang_de + 9820,
         [MSG_SHARED_KEY_BANKS] = pool_lang_de + 9833,
+        [MSG_SHARED_BYPASS] = pool_lang_de + 9846,
     },
     [LANG_IT] = {
         [MSG_CHAIN_BALANCE_AB] = pool_lang_it + 0,
@@ -6062,5 +6071,6 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_SHARED_KEY_AGAIN] = pool_lang_it + 10168,
         [MSG_SHARED_KEY_TOE] = pool_lang_it + 10182,
         [MSG_SHARED_KEY_BANKS] = pool_lang_it + 10194,
+        [MSG_SHARED_BYPASS] = pool_lang_it + 10207,
     },
 };
