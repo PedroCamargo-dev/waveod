@@ -23,7 +23,6 @@
   import ConnectScreen from './components/ConnectScreen.svelte';
   import PedalScreen from './components/PedalScreen.svelte';
   import EffectsScreen from './components/EffectsScreen.svelte';
-  import WvlibScreen from './components/WvlibScreen.svelte';
   import NamScreen from './components/NamScreen.svelte';
   import GlobalScreen from './components/GlobalScreen.svelte';
   import IrsScreen from './components/IrsScreen.svelte';
@@ -94,8 +93,6 @@
       <PedalScreen />
     {:else if studio.screen === 'effects'}
       <EffectsScreen />
-    {:else if studio.screen === 'wvlib'}
-      <WvlibScreen />
     {:else if studio.screen === 'nam'}
       <NamScreen />
     {:else if studio.screen === 'global'}

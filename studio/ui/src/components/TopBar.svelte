@@ -9,7 +9,6 @@
     { id: 'grid', label: 'tab.grid', ready: true },
     { id: 'presets', label: 'tab.presets', ready: true },
     { id: 'effects', label: 'tab.effects', ready: true },
-    { id: 'wvlib', label: 'tab.wvlib', ready: true },
     { id: 'nam', label: 'tab.nam', ready: true },
     { id: 'irs', label: 'tab.irs', ready: true },
     { id: 'drums', label: 'tab.drums', ready: true },
@@ -109,10 +108,9 @@
     background: var(--bg);
     color: var(--text);
   }
-  /* the tenth tab: the bar has to shrink a little before the window's minimum width */
+  /* the nine screens fit the window's minimum width with a little less padding */
   @media (max-width: 1260px) {
-    .top { gap: 18px; }
     .brand { width: auto; }
-    nav button { padding: 0 9px; font-size: 14px; letter-spacing: 0.05em; }
+    nav button { padding: 0 11px; }
   }
 </style>

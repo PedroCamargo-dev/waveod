@@ -1,21 +1,20 @@
 <!--
-  The community's effects (wvlib) in the Studio: search the site's list, filter by menu, read what an effect is,
-  install it on the pedal's flash — or install it and drop it into the edited preset, ready to play.
-  Near-black ground, the menu colour and line icon of each effect; amber only for the app's own actions.
+  The community's effects (wvlib), as the second source of the Efeitos tab: search the site's list, filter by
+  menu, read what an effect is, install it on the pedal's flash — or install it and drop it into the edited
+  preset, ready to play. Near-black ground, the menu colour and line icon of each effect; amber only for the
+  app's own actions.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import ModuleSheet from './ModuleSheet.svelte';
-  import { effects, kb } from '../lib/fx.svelte';
+  import { kb } from '../lib/fx.svelte';
   import { MENUS, menuInfo } from '../lib/menus';
   import { decimal, i18n, num, t, tn } from '../lib/i18n.svelte';
   import { wvlib } from '../lib/wvlib.svelte';
   import type { WvlibItem } from '../lib/types';
 
   $effect(() => { untrack(() => void wvlib.enter()); });
-  // the sheet says "novo"/"substitui" from the pedal's library: the tab may be the first to need it
-  $effect(() => { untrack(() => void effects.enter()); });
 
   const picked = $derived(wvlib.item);
   const pickedMenu = $derived(picked ? menuInfo(MENUS.find((m) => m.tag === picked.menu)?.menu ?? -1) : null);
@@ -38,22 +37,7 @@
   };
 </script>
 
-<div class="screen">
-  <header class="tools">
-    <div class="title">
-      <h1>wvlib</h1>
-      <span class="sub">{t('wvlib.sub')}</span>
-    </div>
-    <label class="search">
-      <Icon name="search" size={16} stroke={2} />
-      <input type="search" value={wvlib.q} placeholder={t('wvlib.search')} aria-label={t('wvlib.search')}
-             spellcheck="false" oninput={(e) => wvlib.search(e.currentTarget.value)} />
-    </label>
-    <button class="reload" onclick={() => void wvlib.load()} title={t('wvlib.reload')}>
-      <Icon name="loop" size={15} stroke={2} /> {t('wvlib.reload')}
-    </button>
-  </header>
-
+<div class="view">
   {#if wvlib.error}
     <div class="offline">
       <div class="card">
@@ -164,23 +148,7 @@
 {/if}
 
 <style>
-  .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .tools { display: flex; align-items: center; gap: 18px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
-  .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
-  h1 { margin: 0; font: 700 28px/1 var(--f-display); letter-spacing: 0.01em; }
-  .sub { font-size: 13px; color: var(--label); white-space: nowrap; }
-  .search {
-    display: flex; align-items: center; gap: 8px; width: 268px; height: 34px; padding: 0 10px;
-    border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border-off); color: var(--label);
-  }
-  .search:focus-within { border-color: var(--dim); color: var(--text); }
-  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font: 400 14px var(--f-body); }
-  .search input::placeholder { color: var(--label); }
-  .reload {
-    display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: var(--r-sm);
-    border: 1px solid var(--border-off); font: 600 14.5px var(--f-display); color: var(--label);
-  }
-  .reload:hover { background: var(--track); color: var(--text); }
+  .view { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
   .filters { display: flex; align-items: center; gap: 6px; padding: 10px 24px; border-bottom: 1px solid var(--line); }
   .chip {
@@ -265,13 +233,11 @@
   .offline .card { max-width: 470px; text-align: center; }
   .offline h2 { margin: 0 0 8px; font: 700 26px var(--f-display); }
   .offline p { margin: 0 0 18px; color: var(--label); line-height: 1.55; }
-  .offline p.why { margin: -8px 0 18px; font-size: 12.5px; color: var(--dim); }
+  .offline p.why { margin: -8px 0 18px; font-size: 12.5px; color: var(--label); }
   .offline .primary { margin: 0 auto; }
   .actions button:disabled { opacity: 0.5; cursor: default; }
 
   @media (max-width: 1260px) {
-    .sub { display: none; }
     .list { width: 300px; }
-    .search { width: 220px; }
   }
 </style>

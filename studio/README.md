@@ -141,7 +141,9 @@ fields instead (`fw/wv_preset.c`), so such a preset still reads as having no tab
 block and its knobs (ranges, defaults and named values written the way the pedal writes them); module files
 (`.elf`, tools/wvfx.py) come in after a look at what they are (new, or replacing the installed one; a bad file is
 left out), and are removed with the question about the presets that use them. The grid's browser reads its menus
-again afterwards.
+again afterwards. The same tab has a second source, **wvlib**: the community's list, its search and menu filters,
+the effect's page and **Install and try**, which drops it into the edited preset; the source switch sits beside
+the title.
 
 **NAM** (protocol 6): the 10 Clone slots, what each holds (empty, the original's capture, a NAM capture and the rate
 it runs at, loudness, the weights' CRC); a `.nam` goes into a slot after a sheet that names what the slot loses
@@ -227,7 +229,7 @@ set it up for screenshots; files are not offered there);
 | `components/PresetsScreen.svelte`, `PresetDetail.svelte`, `MiniGrid.svelte` | the presets screen |
 | `components/DrumsScreen.svelte`, `DrumRoll.svelte`, `DrumImport.svelte`, `lib/drums.svelte.ts` | the drums screen |
 | `components/PedalScreen.svelte`, `lib/pedal.svelte.ts` | the pedal screen |
-| `components/EffectsScreen.svelte`, `lib/fx.svelte.ts` | the effects screen |
+| `components/EffectsScreen.svelte`, `WvlibView.svelte`, `lib/fx.svelte.ts`, `lib/wvlib.svelte.ts` | the effects screen (pedal + wvlib source) |
 | `components/NamScreen.svelte`, `lib/nam.svelte.ts` | the NAM screen (Clone slots) |
 | `components/ControlsEditor.svelte`, `lib/ctl.svelte.ts`, `lib/controls.ts` | the control table editor (a preset's and the global one) |
 | `components/IrsScreen.svelte`, `lib/irs.svelte.ts`, `lib/irmath.ts` | the IRs tab (user IR slots) |
