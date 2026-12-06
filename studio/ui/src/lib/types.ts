@@ -18,6 +18,17 @@ export interface Block {
   type: string;         // the browser's group
 }
 
+/** the model of the block on the clipboard (webapp.block_copy); the values stay in the backend */
+export interface ClipModel {
+  menu: number;
+  index: number;
+  id: number;
+}
+/** the block clipboard as the page shows it: the model and the block's name when it was copied */
+export interface BlockClip extends ClipModel {
+  name: string;
+}
+
 export interface Route {
   mode: number;         // 0 series, 1 parallel, 2 dual L/R
   split: number;        // first column of lane A

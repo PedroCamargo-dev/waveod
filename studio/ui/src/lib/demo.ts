@@ -340,6 +340,32 @@ export class DemoBackend implements Backend {
     return s;
   }
 
+  // the block clipboard (protocol 19), like a favorite that is not kept
+  private clip: { menu: number; index: number; id: number; values: Record<string, number> } | null = null;
+
+  async blockCopy(slot: number) {
+    await delay(20);
+    const r = this.cur(), b = r.blocks.find((x) => x.slot === slot);
+    if (!b) throw new Error('esse bloco não pode ser copiado');
+    this.clip = { menu: b.menu, index: b.index, id: b.id,
+                  values: Object.fromEntries((r.params[slot] ?? []).map((p) => [p.name, p.value])) };
+    return { menu: b.menu, index: b.index, id: b.id };
+  }
+
+  async blockPaste(slot: number, cell: number) {
+    const c = this.clip;
+    if (!c) throw new Error('nenhum bloco copiado');
+    let s = slot;
+    if (s >= 0) await this.edit(EDIT.REPLACE, s, c.menu, c.index);
+    else s = (await this.edit(EDIT.PLACE, cell, c.menu, c.index)).result;
+    if (s < 0) throw new Error('o bloco copiado não coube ali');
+    for (const p of this.cur().params[s] ?? []) {
+      const v = c.values[p.name];
+      if (v !== undefined) await this.edit(EDIT.PARAM, s, p.k, 0, v);
+    }
+    return s;
+  }
+
   async favoriteExport(_keys: number[]): Promise<{ file: string; count: number } | null> { throw new Error(NO_FILES); }
   async favoriteImport(): Promise<{ file: string; added: number; favorites: Favorite[] } | null> {
     throw new Error(NO_FILES);

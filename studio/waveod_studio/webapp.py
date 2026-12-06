@@ -418,6 +418,7 @@ class Api:
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
         self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
         self._levelling = False
+        self._clip = None                           # the block clipboard: a favorite record (block_copy)
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -910,6 +911,27 @@ class Api:
         """favorite `key` into the block in `slot`, or a new block in the empty `cell`; the block's slot"""
         k, s, c = int(key), int(slot), int(cell)
         return self._call(lambda p: p.favorite_apply(k, s, c))
+
+    # ------------------------------------------------------------------ the block clipboard (protocol 19)
+    def block_copy(self, slot):
+        """the edited preset's block in `slot` onto the clipboard, as the pedal writes a favorite of it (its model and
+        every knob word, by parameter name) but not stored; dict(menu, index, id) of the model"""
+        s = int(slot)
+
+        def go(p):
+            rec = p.favorite_of(s, 'CLIPBOARD')
+            f = FV.decode(rec)
+            self._clip = rec
+            return dict(menu=f['menu'], index=f['index'], id=f['id'])
+        return self._call(go)
+
+    def block_paste(self, slot=-1, cell=-1):
+        """the clipboard's block over the block in `slot`, or as a new block in the empty `cell`: the pedal finds the
+        model by its id and puts the values back as the block's (never a scene's); the block's slot"""
+        if not self._clip:
+            raise RuntimeError(tr('py.clip_empty'))
+        rec, s, c = self._clip, int(slot), int(cell)
+        return self._call(lambda p: p.apply_record(rec, s, c))
 
     def favorite_export(self, keys):
         """favorites `keys` into a .wvfav file the user picks: dict(file, count) or None"""

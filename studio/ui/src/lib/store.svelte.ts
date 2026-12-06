@@ -8,7 +8,7 @@ import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
-  CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
+  BlockClip, CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
   Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
@@ -575,6 +575,59 @@ class Studio {
     }
   }
 
+  // ---------------------------------------------------------------- the block clipboard (protocol 19)
+  blockClip = $state<BlockClip | null>(null);
+
+  /** the pedal copies and pastes a block itself (protocol 19; the demonstration too) */
+  get canClipboard() { return (this.hello?.protocol ?? 0) >= 19 || this.link?.transport === 'demonstração'; }
+
+  /** the block in `slot` (the selected one by default) onto the clipboard: its model and values as the pedal has
+   *  them now. It stays there across presets, so a block goes from one preset to another. */
+  async copyBlock(slot?: number) {
+    const s = slot ?? (this.selection?.kind === 'block' ? this.selection.slot : -1);
+    const blk = this.rig?.blocks.find((b) => b.slot === s);
+    if (!blk || !this.canClipboard) return;
+    if (blk.kind === 'routing') {
+      this.say(t('store.clip_routing'), 'error');
+      return;
+    }
+    if (blk.kind === 'missing') {
+      this.say(t('store.clip_missing', { name: blk.name }), 'error');
+      return;
+    }
+    try {
+      const m = await this.run(() => this.backend!.blockCopy(blk.slot));
+      this.blockClip = { ...m, name: blk.name };
+      this.say(t('store.clip_copied', { name: blk.name }));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    }
+  }
+
+  /** the clipboard's block over the selected (or given) block, else into the selected (or given) empty cell, else
+   *  into the first empty one; the pedal finds the model by its id and keeps the values the block's own */
+  async pasteBlock(slot?: number, cell?: number) {
+    const clip = this.blockClip;
+    if (!clip || !this.rig || !this.canClipboard) return;
+    const sel = this.selection;
+    const s = slot ?? (cell === undefined && sel?.kind === 'block' ? sel.slot : -1);
+    const c = s >= 0 ? -1 : cell ?? (sel?.kind === 'cell' ? sel.cell : this.firstFreeCell());
+    if (s < 0 && (c < 0 || this.rig.blocks.length >= 12)) {   // a new block needs one of the 12 slots too
+      this.say(t('store.chain_full'), 'error');
+      return;
+    }
+    let got: number;
+    try {
+      got = await this.run(() => this.backend!.blockPaste(s, c));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      return;
+    }
+    await this.refresh(true);
+    await this.select({ kind: 'block', slot: got });
+    this.say(t('store.clip_pasted', { name: clip.name }));
+  }
+
   /** a model chosen in the browser: into the selected block, or the selected (or given) empty cell */
   async choose(menu: number, index: number, cell?: number) {
     const sel = this.selection;
@@ -944,6 +997,36 @@ class Studio {
       this.picked = dst;
       this.say(t('store.copied', { src: presetLabel(src), dst: presetLabel(dst) }));
     }
+  }
+
+  /** the stored preset `src` copied into the first empty place after it (around to 01A), which is then shown. The
+   *  active preset's unsaved edits are not in the stored one: saved first or left out, as the user says. */
+  async duplicatePreset(src: number) {
+    if (!this.backend || isVacant(this.presets[src])) return;
+    let dst = -1;
+    for (let k = 1; k < 240 && dst < 0; k++) if (isVacant(this.presets[(src + k) % 240])) dst = (src + k) % 240;
+    if (dst < 0) {
+      this.say(t('store.duplicate_full'), 'error');
+      return;
+    }
+    if (this.rig?.index === src && this.rig.dirty) {
+      const id = await this.ask({
+        title: t('ctl.unsaved_title', { label: presetLabel(src) }),
+        text: t('store.duplicate_unsaved', { label: presetLabel(src) }),
+        actions: [{ id: 'save', label: t('store.duplicate_save'), kind: 'primary' },
+                  { id: 'stored', label: t('store.duplicate_stored') }, { id: 'cancel', label: t('common.cancel') }],
+      });
+      if (id === 'save') {
+        if (!(await this.save())) return;
+      } else if (id !== 'stored') {
+        return;
+      }
+    }
+    const ok = await this.change(() => this.backend!.copy(src, dst));
+    this.forget([dst]);
+    if (!ok) return;
+    this.pick(dst);
+    this.say(t('store.duplicated', { src: presetLabel(src), dst: presetLabel(dst) }));
   }
 
   /** the preset into a file: a pack (.wvpack: the preset and the captures, IRs and modules it uses) or the preset

@@ -535,6 +535,31 @@ def favorites(p):
     except PR.PedalError:
         check(True, 'a deleted favorite refused')
     p.load(2)
+    if p.info()['protocol'] < 19:
+        check(False, 'protocol 19: the block clipboard')
+        return
+    # protocol 19: the record applied without storing it (the Studio's block clipboard)
+    ps = p.block(b['slot'])
+    clip = p.favorite_of(b['slot'], 'CLIPBOARD')
+    p.edit(PR.EDIT_PARAM, b['slot'], ps[0]['k'], 0, ps[0]['max'] if ps[0]['value'] != ps[0]['max'] else ps[0]['min'])
+    free = next(c for c in range(12) if c not in {x['cell'] for x in p.rig()['blocks']})
+    s = p.apply_record(clip, -1, free)
+    placed = next(x for x in p.rig()['blocks'] if x['slot'] == s)
+    check(placed['cell'] == free and placed['id'] == b['id'] and
+          [q['value'] for q in p.block(s)] == [q['value'] for q in ps],
+          'clipboard pasted into empty cell %d: the model and every value' % free)
+    other = next(x for x in p.rig()['blocks'] if x['kind'] != 'routing' and x['slot'] not in (b['slot'], s))
+    p.apply_record(clip, other['slot'])
+    o = next(x for x in p.rig()['blocks'] if x['slot'] == other['slot'])
+    check(o['id'] == b['id'] and [q['value'] for q in p.block(o['slot'])] == [q['value'] for q in ps],
+          'clipboard pasted over %s: now %s with the copied values' % (other['name'], o['name']))
+    try:
+        p.apply_record(b'not a record', b['slot'])
+        check(False, 'a bad record refused')
+    except PR.PedalError as e:
+        check(True, 'a bad record refused: %s' % e)
+    check(not p.favorites(), 'nothing stored by the clipboard')
+    p.load(2)
 
 
 def scene_menu(p):

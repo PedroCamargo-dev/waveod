@@ -24,8 +24,8 @@ latency [L|R|SEND|AUX|PRESET]`.
 ## What it does
 
 - **Presets**: the 240 places (waveod's own records, the original's presets read only, empty ones), the details
-  of each (style, BPM, volume, routing, the chain as the pedal plays it, its scenes), activate, rename, move, copy, export /
-  import one preset (`.wvp`), backup / restore all of them (`.wvbak`: a zip with `manifest.json` and one `.wvp`
+  of each (style, BPM, volume, routing, the chain as the pedal plays it, its scenes), activate, rename, move, copy,
+  duplicate, export / import one preset (`.wvp`), backup / restore all of them (`.wvbak`: a zip with `manifest.json` and one `.wvp`
   per place, plus the global control table as `global_controls.wvc` with protocol 3; restoring the backup writes
   that table back too, older backups leave the pedal's as it is).
 - **Controls** (a preset's details, firmware with protocol 2): what each footswitch does per footswitch mode, the
@@ -101,6 +101,9 @@ moves into empty places), the pedal's favorites (protocol 17: ★ at the top of 
 category with their model, a star on a model's default; click = into the selected block or an empty place, drag =
 onto a block or an empty place; pointing at one = default on / off, rename, export, delete; the header imports /
 exports .wvfav files, favorites.py; a block's ★ badge saves it, asking for a name and before replacing one), the
+block clipboard (protocol 19: Ctrl+C / Ctrl+V or a right click on a block or an empty place; the copy stays across
+presets, the paste goes over the selected block or into the selected or first empty place, the pedal applying it
+like a favorite that is not stored), the
 effect browser on the left (click or drag a model onto the grid; FX Loop, Send and Return included, which waveod
 runs with its own code; the original's Split / Path B / Merge EQ entries are not offered, the routing modes do that
 now, though a preset that has them still shows them), the selected block's knobs at the bottom, the
@@ -122,7 +125,8 @@ no answer: still booting or another firmware; an older waveod protocol). A conne
 The second is **Presets**: the 240 places as the pedal has them, 60 banks of A-D, each card with its chain as a
 strip of its blocks' colours; the picked preset's details (facts, its chain on the grid as the pedal lays it out
 on loading, its blocks, its scenes). Activate, rename (F2), move (drag a card; the presets between slide one place,
-as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctrl+V), export / import `.wvp`,
+as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctrl+V), duplicate (a copy in the
+next empty place; the active preset's unsaved edits are saved first or left out, as asked), export / import `.wvp`,
 backup / restore `.wvbak`. These use the protocol's older requests (GET, PUT, MOVE, COPY): any waveod firmware.
 
 **Controls** (from a preset's details, protocol 2; **Global controls…** in the Presets bar, protocol 3): the control
