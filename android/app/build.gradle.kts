@@ -18,7 +18,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/web"))
 }
+
+val syncWeb = tasks.register<Sync>("syncWeb") {
+    from(rootProject.file("../studio/waveod_studio/web"))
+    into(layout.buildDirectory.dir("generated/web/web"))
+    doFirst {
+        check(rootProject.file("../studio/waveod_studio/web/index.html").exists()) {
+            "the page is not built: cd studio/ui && npm ci && npm run build"
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(syncWeb) }
 dependencies {
     implementation(project(":core"))
     implementation(libs.webkit)
