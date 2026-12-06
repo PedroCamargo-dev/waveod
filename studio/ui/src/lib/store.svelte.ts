@@ -54,6 +54,8 @@ export interface DialogSpec {
 
 const POLL_MS = 450;
 const LINK_MS = 1500, SEARCH_MS = 700;      // the connection asked: while connected; while waiting for the pedal
+/** the menus of the chain's own links (src/fw/library.h: MENU_LOOP, MENU_SND, MENU_RTN) */
+const LINK_MENUS = new Set([12, 13, 14]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
@@ -577,7 +579,9 @@ class Studio {
     const sel = this.selection;
     if (sel?.kind === 'block') {
       const b = this.rig?.blocks.find((x) => x.slot === sel.slot);
-      if (b && b.kind !== 'routing') {
+      // Split/Path B/Merge (src/model/rig.c rig_is_routing) and the loop's FX Loop/Send/Return are the chain's
+      // own links, not models: a model goes to a free cell instead of replacing one of them
+      if (b && b.kind !== 'routing' && !LINK_MENUS.has(b.menu)) {
         await this.replaceAt(b.slot, menu, index);
         await this.select({ kind: 'block', slot: b.slot });
         return b.slot;
