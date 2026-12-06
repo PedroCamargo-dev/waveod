@@ -45,6 +45,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   `latency AUX` na linha de comando (protocolo 18 do editor). Veja docs/latency.md.
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
+- Pitch Pedal e Scale Harmony: mais leves e mais limpos ao subir o tom. A busca do ponto de salto trabalha com
+  janelas inteiras, para no primeiro período claro e adianta parte de si um bloco, de modo que os maiores blocos
+  no pedal em +12 st caíram de 116k para 77k ciclos (99 % deles abaixo de 44k, onde eram 115k) e a mediana de 33k
+  para 22k (com o pedal em movimento, de 120k para 89k); o Scale Harmony com duas vozes, de 262k para 156k no
+  pior caso. O salto agora cai numa fração de amostra, o que baixa em cerca de 20 dB o ruído entre os parciais
+  de uma nota em tons de teste. Veja docs/pitch_pedal.md.
 
 ## v0.3.0
 
