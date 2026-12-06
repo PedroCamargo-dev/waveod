@@ -13,6 +13,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   lights it again; a footswitch also does its job, while the knob turn, button or touch that wakes the screen
   changes nothing. MASTER and the expression pedals wake it too. The setting is the original firmware's own
   (Display Time, in seconds), so both firmwares agree. Also in waveod Studio's Global tab.
+- GLOBAL › DISPLAY › BRIGHTNESS was upside down: 100 % was the dimmest and 10 % the brightest. The backlight now
+  follows the setting the right way round.
 - Footswitch colours in scene mode: COLOR on the controls screen (and in waveod Studio) set with SCENES mode shown
   is now a colour of its own for that mode. The active scene's footswitch light and its card on the SCENES tab take
   it (AUTOMATIC is cyan, as before); before, the setting was taken but did nothing there, and it changed the stomp

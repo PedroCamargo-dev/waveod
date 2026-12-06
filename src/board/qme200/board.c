@@ -52,7 +52,7 @@ void plat_init(void)
 #endif
     pins_init();
     gpio_write(GPIO2, 22, 1);                   /* analog section enable: without it the inputs read silence */
-    shift_reg_xfer(shift_boot_v122, 0);         /* virtual pin 27 stays 0 until the audio is up */
+    shift_reg_xfer(shift_boot_v122, 0);         /* virtual pin 27 (the backlight's power) stays 0 until the audio is up */
     time_delay_ms(10);
     controls_init();
     lcd_init();

@@ -101,14 +101,26 @@ void display_backlight(unsigned percent)
     R16(sm + 0x02) = (uint16_t)-half;           /* INIT */
     R16(sm + 0x0a) = 0;                         /* VAL0 */
     R16(sm + 0x0e) = (uint16_t)(half - 1);      /* VAL1 */
-    R16(sm + 0x12) = (uint16_t)(-pulse / 2);    /* VAL2: A on */
+    /* 0 %: the on edge never comes (the counter stops at half - 1), the off edge clears whatever level the output
+       was left at; equal edges would leave the result to which one wins */
+    R16(sm + 0x12) = (uint16_t)(pulse ? -pulse / 2 : 0x7fff);   /* VAL2: A on */
     R16(sm + 0x16) = (uint16_t)(pulse / 2);     /* VAL3: A off */
-    R16(sm + 0x22) = 0;                         /* OCTRL: normal polarity */
+    /* OCTRL: POLA, the output inverted. The backlight lights while the pin is low: the original sets the channel
+       up kPWM_LowTrue (FUN_00033DC0 -> FUN_00031558, level 1); with normal polarity 100 % was the dimmest and the
+       screen timeout's 0 % the brightest */
+    R16(sm + 0x22) = 1u << 10;
     R16(sm + 0x2c) = 0;                         /* faults never disable the output */
     R16(sm + 0x2e) = 0;
     R16(PWM_OUTEN) |= 1u << (8 + 2);            /* PWM_A of submodule 2 */
     R16(PWM_MCTRL) |= 1u << 2;                  /* LDOK */
     R16(PWM_MCTRL) |= 1u << (8 + 2);            /* RUN */
+    /* Virtual pin 27 (0x1B) powers the backlight: the PWM's 0 % still leaves the screen faintly lit. The original's
+       Display Time clears it (FUN_00035D4C -> FUN_00022B02(0)) and leaves the PWM alone; it is also 0 while the
+       pedal starts (board.c). Sent with the next key read (controls.c). */
+    if (percent)
+        shift_reg_out[27 >> 3] |= 1u << (27 & 7);
+    else
+        shift_reg_out[27 >> 3] &= (uint8_t)~(1u << (27 & 7));
 }
 
 void display_show(int index)

@@ -98,10 +98,15 @@ static struct {
     uint8_t dark;
     uint32_t eaten;                 /* buttons whose press woke the screen: their release / hold go nowhere */
     float master;                   /* MASTER where it was last seen */
+    int16_t exp[2];                 /* the expression pedals' values (12 bit) where they were last seen */
 } idle;
 
 #define FOOTSWITCHES (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_BANK_UP | BTN_BANK_DOWN | BTN_EXT1 | BTN_EXT2)
 #define MASTER_MOVE  0.02f          /* of the range: more than the reading's noise */
+/* 12-bit counts. The value a resting pedal sends to the preset still moves EXP_STEP counts now and then (its noise:
+   +-5 counts after the filter, bursts some seconds apart), so every value sent cannot be a touch: that lit the dark
+   screen again and again. 64 counts are about 3 % of a calibrated travel. */
+#define EXP_MOVE     64
 
 int ui_wake(void)
 {
@@ -135,6 +140,15 @@ static void idle_tick(uint32_t now)
     if (master - idle.master > MASTER_MOVE || idle.master - master > MASTER_MOVE) {
         idle.master = master;
         ui_wake();
+    }
+    for (int n = 0; n < 2; n++) {
+        int v = pedals.value[n], d = v - idle.exp[n];
+        if (v < 0 || (n == 1 && ctx.globals->exp2_jack != EXP2_PEDAL))
+            continue;
+        if (d > EXP_MOVE || d < -EXP_MOVE) {
+            idle.exp[n] = (int16_t)v;
+            ui_wake();
+        }
     }
     uint32_t after = ctx.globals->standby;
     if (!idle.dark && after && now - idle.at >= after * 1000u) {
@@ -879,8 +893,7 @@ void ui_tick(void)
             fn(&ctx, key, 0);
         }
     } else if (expression_poll(&pedals, ctx.rig, ctx.globals, raw, footswitch_link, &ctx)) {
-        pedal_moved = 1;
-        ui_wake();
+        pedal_moved = 1;                        /* the screen wakes only on a real move (idle_tick) */
     }
     idle_tick(now);
     /* a moving pedal changes its parameters every 5 ms; the screen follows at most every PEDAL_DRAW_MS so that
