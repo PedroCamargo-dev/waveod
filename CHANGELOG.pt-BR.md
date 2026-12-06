@@ -29,6 +29,8 @@ A UI e o boot do fork, a fonte dos efeitos e o Android Mirror do MOD, e o espelh
 - Afinador: o visor agora é um ajuste — AGULHA, STROBE ou POLI (as seis cordas) — em GLOBAL › AFINADOR › VISOR, ou
   passa pelos três com um toque na escala. O afinador mantém o visor escolhido e não troca mais sozinho entre as
   seis cordas e a nota única.
+- Afinador, POLI: as colunas G, B e E não piscam mais quando essas cordas lisas estão bem mais fracas que as
+  enroladas. O portão de amplitude usa a mediana do histórico de cada corda, não o frame atual.
 
 ## v0.3.0
 
