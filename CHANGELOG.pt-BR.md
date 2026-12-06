@@ -2,7 +2,11 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.4.0
+
+Uma tela de BANK como a do firmware original, lanes (experimental), a volta do desligamento automático da tela,
+footswitches externos como controles, copiar e colar blocos e o BPM e o volume do preset no waveod Studio, e um Pitch
+Pedal mais leve.
 
 - O waveod Studio edita o BPM e o volume do preset: os campos `BPM` e `VOL` na barra do preset aceitam arrastar, a
   roda do mouse, as setas do teclado ou um valor digitado, e aparecem em qualquer largura de janela (antes eram só
