@@ -150,8 +150,10 @@ static void idle_tick(uint32_t now)
             ui_wake();
         }
     }
-    uint32_t after = ctx.globals->standby;
-    if (!idle.dark && after && now - idle.at >= after * 1000u) {
+    /* signed: ui_wake above (or the pedal read before this, in the same tick) stamps idle.at after `now` was read,
+       and the unsigned difference came out as ~49 days: every pedal move that woke the screen put it out again */
+    int32_t after = (int32_t)ctx.globals->standby * 1000;
+    if (!idle.dark && after && (int32_t)(now - idle.at) >= after) {
         idle.dark = 1;
         display_backlight(0);
     }
