@@ -66,6 +66,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - waveod Studio in German: exporting or importing favorites opens the file dialog again (its filter was refused).
 - Watchdog: the hardware timeout is planned from the clock the pedal measures, and is left off when that clock
   could not give a safe one; GLOBAL › SYSTEM › DIAGNOSTICS then shows the clock it measured.
+- Tuner: the green in-tune light no longer blinks while the reading jitters around 3 cents. It turns green under
+  3 cents and stays green until 6 cents off, in the one-note and the strummed views.
+- Tuner: the six-string view no longer flips back to the one-note view while a strum rings out. It now trusts the
+  four lower strings; a single string's harmonics on the B and the high E no longer pass for a strum.
 
 ## v0.3.0
 
