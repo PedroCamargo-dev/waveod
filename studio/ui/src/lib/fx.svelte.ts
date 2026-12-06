@@ -53,10 +53,11 @@ class Effects {
 
   async install() {
     const good = (this.picks ?? []).filter((p) => !p.error);
-    if (!good.length) return;
+    const paths = good.map((p) => p.path).filter((p): p is string => !!p);
+    if (!paths.length) return;
     this.picks = null;
     try {
-      this.take(await studio.callLong(t('fx.writing'), (b) => b.installModules(good.map((p) => p.path))));
+      this.take(await studio.callLong(t('fx.writing'), (b) => b.installModules(paths)));
       this.picked = good[good.length - 1].id ?? this.picked;
       studio.say(t('fx.installed', { names: good.map((p) => p.name).join(', ') }));
     } catch (e) {
