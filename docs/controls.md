@@ -617,16 +617,16 @@ button under the scale: it silences the output ("MUTE", amber) or lets it pass (
 from "TUNER AUDIO" without changing it. Any footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing
 else (its release does not reach the screen below).
 
-DISPLAY (GLOBAL › TUNER) or a tap on the scale switches between the needle and STROBE: two bands of stripes in
-place of the scale that run right when the note is sharp and left when it is flat, 8 px per second per cent (the
-lower band at half that speed, for the last cents), and stand still in tune. Kept in waveod's settings.
+DISPLAY (GLOBAL › AFINADOR › VISOR) chooses the view, and a tap on the scale steps through the three: NEEDLE,
+STROBE, POLY. STROBE replaces the scale with two bands of stripes that run right when the note is sharp and left
+when it is flat, 8 px per second per cent (the lower band at half that speed, for the last cents), and stand still
+in tune. The tuner keeps the chosen view; nothing switches by itself.
 
-**Strummed.** With several open strings ringing and no single pitch, the screen shows six columns instead, E A D G B
-E: each string's name, a mark on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents
-under it, green within 3 cents and staying green until 6 cents off (no blink); a string that does not sound is
-dim. Nothing to switch: one string plucked alone is a clear pitch, and the note comes back with its needle or
-strobe. While two or more of the four lower strings still sound the six columns stay, so a strum that decays
-unevenly (one string momentarily clear) does not flip back and forth. Standard tuning, against the A4 reference.
+**POLY** shows the six open strings together instead: six columns, E A D G B E, each with its string's name, a mark
+on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents under it, green within 3 cents
+and staying green until 6 cents off (no blink); a string that does not sound is dim. A single string plucked alone
+lights only its column; the view stays on the six strings until another view is chosen. Standard tuning, against
+the A4 reference.
 - Each string is read by its second partial, which is what the one-note view's period follows on a guitar: on a DI
   of open strings the strum showed every string within 1.2 cents of what the note view shows for it alone.
 - The low strings' harmonics land on the B's and the high E's (the low E's sixth on the B; its eighth and the A's
@@ -645,7 +645,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | Card | Settings (what MENU press opens) |
 |---|---|
 | IN / OUT | ENTRADA: VIOLÃO / GUITARRA / LINHA (the analog input stage); NÍVEL IN -20..+20 dB; CAB NAS SAÍDAS: L E R / SÓ EM L / SÓ EM R / NENHUMA (outputs that get the Cab and User IR blocks); NÍVEL AUX IN 0..100. Shared with the stock firmware |
-| AFINADOR | AFINADOR (opens the tuner); REFERÊNCIA A4 430..450 Hz; SOM AO AFINAR: MUDO / LIGADO; VISOR: AGULHA / STROBE (the tuner) |
+| AFINADOR | AFINADOR (opens the tuner); REFERÊNCIA A4 430..450 Hz; SOM AO AFINAR: MUDO / LIGADO; VISOR: AGULHA / STROBE / POLI (the tuner) |
 | ÁUDIO USB | CANAIS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; NÍVEL GRAV., RETORNO DO PC, GRAVAÇÃO 1 / 2, AUX NA GRAV. (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | PEDAIS EXP | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRAR (the calibration, below) |
 | EQ GLOBAL | EQ GLOBAL on / off; BANDAS (the EQ, below) |

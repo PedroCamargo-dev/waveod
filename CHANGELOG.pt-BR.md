@@ -26,8 +26,9 @@ A UI e o boot do fork, a fonte dos efeitos e o Android Mirror do MOD, e o espelh
   até 3 cents e continua verde até 6 cents fora, tanto na visualização de uma nota quanto na de seis cordas.
 - Afinador: um botão MUTE / BYPASS no rodapé silencia a saída ou deixa o som passar só naquela visita, partindo de
   SOM AO AFINAR sem mudar o ajuste. A dica "toque uma corda" não aparece mais sobre as colunas do rasgueado.
-- Afinador: a visualização de seis cordas não volta mais para a de uma nota enquanto o rasgueado soa. Agora ela
-  confia nas quatro cordas graves; os harmônicos de uma corda só no B e no E agudo não contam como rasgueado.
+- Afinador: o visor agora é um ajuste — AGULHA, STROBE ou POLI (as seis cordas) — em GLOBAL › AFINADOR › VISOR, ou
+  passa pelos três com um toque na escala. O afinador mantém o visor escolhido e não troca mais sozinho entre as
+  seis cordas e a nota única.
 
 ## v0.3.0
 

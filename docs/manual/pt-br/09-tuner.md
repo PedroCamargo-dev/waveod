@@ -20,7 +20,7 @@ AFINAR` (TUNER AUDIO) não muda. As luzes dos footswitches se apagam enquanto o 
 
 | Controle | O que faz |
 |---|---|
-| Tocar na escala | Alterna entre a barra e o strobe (abaixo). |
+| Tocar na escala | Passa pelos visores: `AGULHA`, `STROBE`, `POLI` (abaixo). |
 | Tocar no botão de referência | Muda a saída (`MUTE`) ou deixa o som passar (`BYPASS`), nesta visita. |
 | **A**, **B**, **C**, **D** | Saem do afinador. O footswitch não faz mais nada: o preset continua o mesmo. |
 | **EXIT**, **knob MENU**: apertar, **GLOBAL** | Saem do afinador. |
@@ -39,21 +39,19 @@ a direita quando a nota está acima do tom e para a esquerda quando está abaixo
 estiver. A faixa de baixo se move na metade da velocidade, para ajudar nos últimos cents. Quando a nota está
 afinada, as listras ficam paradas.
 
-Toque na escala para alternar entre a barra e o strobe, ou ajuste `DISPLAY` em GLOBAL › `TUNER`. A pedaleira lembra
-a sua escolha.
+Escolha `AGULHA`, `STROBE` ou `POLI` em `VISOR`, dentro de GLOBAL › `AFINADOR`, ou toque na escala para passar
+pelos três. A pedaleira lembra a escolha e o afinador mantém esse visor: nada troca sozinho.
 
-### Rasgueado: as seis cordas
+### POLI: as seis cordas
 
-![A visualização de rasgueado](../../images/pedal_tuner_poly.png)
+![A visualização POLI](../../images/pedal_tuner_poly.png)
 
-Faça um rasgueado nas seis cordas soltas e o afinador mostra todas de uma vez: seis colunas, `E` `A` `D` `G` `B` `E`,
-cada uma com uma marca numa escala de −50 (embaixo) a +50 cents (em cima) e os cents logo abaixo. Uma corda fica
-verde a até 3 cents e continua verde até 6 cents fora (para não piscar), âmbar fora disso; uma corda que não está
-soando fica apagada. Esta visualização é para a afinação padrão, em relação à frequência de referência.
+Com `POLI` escolhido, o afinador mostra as seis cordas soltas de uma vez: seis colunas, `E` `A` `D` `G` `B` `E`, cada
+uma com uma marca numa escala de −50 (embaixo) a +50 cents (em cima) e os cents logo abaixo. Uma corda fica verde a
+até 3 cents e continua verde até 6 cents fora (para não piscar), âmbar fora disso; uma corda que não está soando
+fica apagada. Esta visualização é para a afinação padrão, em relação à frequência de referência.
 
-Não há nada para trocar: toque uma corda sozinha e o afinador volta para a visualização de uma nota. Enquanto ao
-menos duas das quatro cordas graves ainda estiverem soando, as seis colunas ficam; um rasgueado que decai de forma
-desigual não fica alternando entre as duas visualizações.
+Uma corda tocada sozinha acende só a coluna dela; o visor continua em `POLI` até você escolher outro.
 
 ### Como abrir o afinador
 

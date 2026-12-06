@@ -46,7 +46,7 @@ As mudanças são ouvidas na hora. A pedaleira guarda tudo quando você sai da t
 | `TUNER` | `OPEN »` abre o afinador (veja [Afinador](09-tuner.md)). |
 | `A4 REFERENCE` | A afinação de referência do afinador, de 430 a 450 Hz. |
 | `TUNER AUDIO` | `MUTE` silencia a saída enquanto o afinador está aberto; `ON` deixa o som passar. |
-| `DISPLAY` | `NEEDLE` ou `STROBE`: como o afinador mostra a nota. |
+| `DISPLAY` | `NEEDLE`, `STROBE` ou `POLY`: como o afinador mostra a nota, ou as seis cordas juntas. |
 
 Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`, toque em **›**.
 

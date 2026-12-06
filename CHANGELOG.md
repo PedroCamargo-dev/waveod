@@ -26,8 +26,9 @@ The fork's UI and boot, the MOD's effect source and Android Mirror, and the fast
   3 cents and stays green until 6 cents off, in the one-note and the strummed views.
 - Tuner: a MUTE / BYPASS button in the footer silences the output or lets it pass for that visit, starting from
   TUNER AUDIO without changing the setting. The "play a string" hint no longer shows over the strummed columns.
-- Tuner: the six-string view no longer flips back to the one-note view while a strum rings out. It now trusts the
-  four lower strings; a single string's harmonics on the B and the high E no longer pass for a strum.
+- Tuner: the view is now a setting — NEEDLE, STROBE or POLY (the six strings) — in GLOBAL › AFINADOR › VISOR, or
+  stepped through by a tap on the scale. The tuner keeps the chosen view and no longer switches between the six
+  strings and the one note by itself.
 
 - **The chain is the home, locked (this fork).** The pedal boots on the chain in view only: the bar explains it,
   the selo (a pencil and EDIT) and EFX unlock it, and setting the initial page is GLOBAL › TELA › TELA INICIAL
