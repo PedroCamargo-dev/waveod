@@ -535,6 +535,11 @@ export class DemoBackend implements Backend {
     };
     this.lib.modules = [...this.lib.modules.filter((m) => m.id !== module.id), clone(module)];
     this.lib.used = this.lib.modules.reduce((n, m) => n + m.size + 256, 0);
+    // the params of a model no captured preset has: its block shows what the sheet announced
+    (FIX.blockModels ??= {})[`${module.menu}:${module.id}`] = module.params.map((q, k) => ({
+      k, knob: q.knob, synced: q.sync, scene: false, min: q.min, max: q.max, step: q.step, default: q.default,
+      value: q.default, name: q.name, text: `${q.default}${q.unit}`, options: q.options,
+    }));
     await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));
     return { library: clone(this.lib), module: clone(module) };
   }
