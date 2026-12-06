@@ -54,7 +54,7 @@ export const ICONS = {
   mic: 'M9 3h6v9a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6',
   // favorites (the pedal's star, tools/mkicons.py)
   star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z',
-  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v6M12 17h.01',
+  info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 8h.01',
   upload: 'M12 15V4M8 8l4-4 4 4M4 15v5h16v-5',
   download: 'M12 4v11M8 11l4 4 4-4M4 15v5h16v-5',
   // the block clipboard: two sheets (copy), a clipboard (paste), 24 x 24 like the rest

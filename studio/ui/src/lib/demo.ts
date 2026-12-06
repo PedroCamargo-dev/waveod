@@ -3,6 +3,7 @@
 // roughly: values are clamped and stepped, texts keep the pedal's unit.
 
 import type { Backend } from './api';
+import { fxValue } from './fx.svelte';
 import { stepped, valueText } from './format';
 import { MENUS } from './menus';
 import { EDIT } from './types';
@@ -589,9 +590,9 @@ export class DemoBackend implements Backend {
       menu,
       size: x.fileSize,
       params: [
-        { name: 'Level', min: 0, max: 100, step: 1, default: 50, unit: '%', options: [], knob: 0, sync: false },
-        { name: 'Tone', min: 0, max: 100, step: 1, default: 50, unit: '%', options: [], knob: 1, sync: false },
-        { name: 'Mix', min: 0, max: 100, step: 1, default: 50, unit: '%', options: [], knob: 2, sync: false },
+        { name: 'Level', min: 0, max: 100, step: 1, default: 50, unit: '%.0f%%', options: [], knob: 0, sync: false },
+        { name: 'Tone', min: 0, max: 100, step: 1, default: 50, unit: '%.0f%%', options: [], knob: 1, sync: false },
+        { name: 'Mix', min: 0, max: 100, step: 1, default: 50, unit: '%.0f%%', options: [], knob: 2, sync: false },
       ],
       slug: x.slug,
       source: 'wvlib',
@@ -616,7 +617,7 @@ export class DemoBackend implements Backend {
     // the params of a model no captured preset has: its block shows what the sheet announced
     (FIX.blockModels ??= {})[`${module.menu}:${module.id}`] = module.params.map((q, k) => ({
       k, knob: q.knob, synced: q.sync, scene: false, min: q.min, max: q.max, step: q.step, default: q.default,
-      value: q.default, name: q.name, text: `${q.default}${q.unit}`, options: q.options,
+      value: q.default, name: q.name, text: fxValue(q.unit, q.default), options: q.options,
     }));
     await this.slowly('Gravando os efeitos', Math.ceil(this.lib.used / 1024));
     return { library: clone(this.lib), module: clone(module) };

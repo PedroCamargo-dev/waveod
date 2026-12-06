@@ -38,7 +38,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass                    # the client gave up first (the timeout case): not an error of the server
     def log_message(self, *a):
         pass
 
@@ -79,10 +82,16 @@ def install_cases(srv, tmp):
     api._wvlib.clear()
     bad = api.wvlib_preview('pack-test', 'x.elf')
     check(bool(bad['error']), 'ELF inválido volta com erro, sem gravar')
+
+    # a download cut short: the ELF header is there, the sections are not; struct.error must not escape
+    srv.elf = b'\x7fELF' + b'\0' * 48
+    api._wvlib.clear()
+    cut = api.wvlib_preview('pack-test', 'cut.elf')
+    check(bool(cut['error']) and len(fake.writes) == 1, 'ELF truncado volta com erro, sem gravar')
     srv.elf = elf
     api._wvlib.clear()
 
-    small = FakePedal(capacity=512); api._pedal = small; api._wvlib.clear()
+    small = FakePedal(capacity=2048); api._pedal = small; api._wvlib.clear()
     try:
         api.wvlib_install('pack-test'); check(False, 'flash cheia recusa')
     except RuntimeError as e:

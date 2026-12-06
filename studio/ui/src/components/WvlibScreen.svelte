@@ -7,13 +7,15 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import ModuleSheet from './ModuleSheet.svelte';
-  import { kb } from '../lib/fx.svelte';
+  import { effects, kb } from '../lib/fx.svelte';
   import { MENUS, menuInfo } from '../lib/menus';
   import { decimal, i18n, num, t, tn } from '../lib/i18n.svelte';
   import { wvlib } from '../lib/wvlib.svelte';
   import type { WvlibItem } from '../lib/types';
 
   $effect(() => { untrack(() => void wvlib.enter()); });
+  // the sheet says "novo"/"substitui" from the pedal's library: the tab may be the first to need it
+  $effect(() => { untrack(() => void effects.enter()); });
 
   const picked = $derived(wvlib.item);
   const pickedMenu = $derived(picked ? menuInfo(MENUS.find((m) => m.tag === picked.menu)?.menu ?? -1) : null);
@@ -57,6 +59,7 @@
       <div class="card">
         <h2>{t('wvlib.offline_title')}</h2>
         <p>{t('wvlib.offline_text')}</p>
+        <p class="why">{wvlib.error}</p>
         <button class="primary" onclick={() => void wvlib.load()}>
           <Icon name="loop" size={15} stroke={2} /> {t('wvlib.reload')}
         </button>
@@ -117,8 +120,8 @@
                 <div class="author">{t('wvlib.by')} <span class="at">@</span>{picked.author.handle}</div>
               </div>
               <div class="actions">
-                <button class="ghost" onclick={() => void wvlib.preview(false)}>{t('wvlib.install')}</button>
-                <button class="primary" onclick={() => void wvlib.preview(true)}>
+                <button class="ghost" disabled={wvlib.previewing} onclick={() => void wvlib.preview(false)}>{t('wvlib.install')}</button>
+                <button class="primary" disabled={wvlib.previewing} onclick={() => void wvlib.preview(true)}>
                   <Icon name="download" size={15} stroke={2.2} /> {t('wvlib.install_test')}
                 </button>
               </div>
@@ -262,7 +265,9 @@
   .offline .card { max-width: 470px; text-align: center; }
   .offline h2 { margin: 0 0 8px; font: 700 26px var(--f-display); }
   .offline p { margin: 0 0 18px; color: var(--label); line-height: 1.55; }
+  .offline p.why { margin: -8px 0 18px; font-size: 12.5px; color: var(--dim); }
   .offline .primary { margin: 0 auto; }
+  .actions button:disabled { opacity: 0.5; cursor: default; }
 
   @media (max-width: 1260px) {
     .sub { display: none; }
