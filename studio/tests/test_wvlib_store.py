@@ -1,9 +1,11 @@
-"""O cliente do wvlib (wvstore) contra um servidor HTTP local: lista, download e erros. Sem internet."""
-import json, os, sys, threading, time
+"""O cliente do wvlib (wvstore) contra um servidor HTTP local: lista, download e erros, e o `webapp.Api` que
+pré-visualiza e instala um efeito no pedal (um pedal de Python). Sem internet."""
+import json, os, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from waveod_studio import i18n, wvstore  # noqa: E402
+from waveod_studio import i18n, protocol as P, webapp, wvlib, wvstore  # noqa: E402
 from waveod_studio.i18n import tr  # noqa: E402
+import test_pack  # noqa: E402
 
 i18n.set_language('pt-BR')
 failed = 0
@@ -39,6 +41,52 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def log_message(self, *a):
         pass
+
+class FakePedal:
+    def __init__(self, capacity=0x10000):
+        self.lib, self.writes, self.capacity = wvlib.Library(), [], capacity
+    def library_info(self):
+        return dict(offset=0, capacity=self.capacity, total=0, crc=0)
+    def library(self, progress=None):
+        return wvlib.Library(list(self.lib.modules))
+    def write_library(self, img, progress=None):
+        if len(img) > self.capacity:
+            raise P.PedalError(tr('py.lib_too_big', size=len(img) // 1024, capacity=self.capacity // 1024))
+        self.writes.append(bytes(img))
+        self.lib = wvlib.Library.parse(img)
+    def close(self):
+        pass
+
+def install_cases(srv, tmp):
+    elf = test_pack.module_elf(tmp)
+    if elf is None:
+        print('     (sem toolchain: instalação pulada)')
+        return
+    srv.elf = elf
+    webapp.Api._watch = lambda self: None
+    api = webapp.Api()
+    fake = FakePedal(); api._pedal = fake
+
+    p = api.wvlib_preview('pack-test', 'pack_test.elf')
+    check(p['error'] == '' and p['slug'] == 'pack-test' and p['file'] == 'pack_test.elf', 'prévia lê o descritor')
+    check(p['menu'] == 3 and p['id'], 'prévia traz menu e id: %s' % p.get('hex'))
+
+    r = api.wvlib_install('pack-test')
+    check(r['module']['id'] == p['id'] and r['library']['modules'][0]['id'] == p['id'], 'instala e devolve a biblioteca')
+    check(len(fake.writes) == 1 and wvlib.Library.parse(fake.writes[0]).find(p['id']) is not None, 'gravou o módulo')
+
+    srv.elf = b'not an elf'
+    api._wvlib.clear()
+    bad = api.wvlib_preview('pack-test', 'x.elf')
+    check(bool(bad['error']), 'ELF inválido volta com erro, sem gravar')
+    srv.elf = elf
+    api._wvlib.clear()
+
+    small = FakePedal(capacity=512); api._pedal = small; api._wvlib.clear()
+    try:
+        api.wvlib_install('pack-test'); check(False, 'flash cheia recusa')
+    except RuntimeError as e:
+        check('KB' in str(e), 'flash cheia diz o motivo: %s' % e)
 
 def main():
     srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
@@ -82,6 +130,9 @@ def main():
             wvstore.download('Bad Slug'); check(False, 'slug inválido recusa')
         except wvstore.StoreError as e:
             check(str(e) == tr('py.wvlib_bad_slug'), 'slug inválido diz o motivo')
+
+        tmp = tempfile.mkdtemp(prefix='wvlib_')
+        install_cases(srv, tmp)
     finally:
         srv.shutdown()
         os.environ.pop('WAVEOD_WVLIB_URL', None)
