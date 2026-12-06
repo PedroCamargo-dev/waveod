@@ -58,6 +58,7 @@ TICK = 0.5                                  # the editor drives the update timer
 QUERY_EVERY, TICKS_MAX = 10, 100
 VERSION_SLEEP = 0.2
 MAX_NAKS = 20                               # the editor resends a NAKed packet forever; we give up instead
+                                            # (and resend it on the next tick, not at once: Updater.on_message)
 
 # states (HTFirmware +0x84)
 S_QUERY, S_LOCATION, S_HEADER, S_DATA, S_SECTION_END, S_MCUID, S_JUMPED, S_FAILED = 0, 1, 2, 3, 4, 5, 7, 9
@@ -178,6 +179,7 @@ class Updater:
         self.count = dict.fromkeys(ORDER, 0)
         self.state, self.loc, self.idx, self.pkt = S_QUERY, LOC_MCU, 0, 0
         self.idle = self.qtick = self.done = self.naks = 0
+        self.pending = False                    # a NAKed packet, resent on the next tick
         self.error = None
         self.device = self.mcuid = None
 
@@ -214,6 +216,9 @@ class Updater:
             self.qtick += 1
         elif self.idle < TICKS_MAX:
             self.idle += 1
+            if self.pending and self.state == S_DATA:
+                self.pending = False
+                self._data()
         else:
             self._fail(tr('py.up_stopped', section=LOC_NAMES.get(self.loc, self.loc), n=self.idx))
 
@@ -254,15 +259,20 @@ class Updater:
             if is_ack(m):
                 self.idx += 1
                 self.naks = 0
+                self.pending = False
                 self.done = self.idx + sum(self.count[l] for l in ORDER[:ORDER.index(self.loc)])
                 self.progress(self.done, self.total)
+                self._data()
             else:
+                # The editor resends a NAKed packet at once. We wait for the next tick: a NAK means the
+                # bootloader is still busy, and a resend at once was reported to overrun it on Linux (it stops
+                # answering and the pedal re-enumerates). No NAK in the Windows writes so far.
                 self.idle = 1
                 self.naks += 1
-                self.log('NAK no pacote %d de %s: reenviando' % (self.idx, LOC_NAMES[self.loc]))
+                self.pending = True
+                self.log('NAK no pacote %d de %s: reenviando no próximo tick' % (self.idx, LOC_NAMES[self.loc]))
                 if self.naks > MAX_NAKS:
                     return self._fail(tr('py.up_naks', naks=self.naks, n=self.idx, section=LOC_NAMES[self.loc]))
-            self._data()
         elif st == S_SECTION_END:
             if not is_ack(m):
                 return self._fail(tr('py.up_end_refused'))
@@ -427,6 +437,9 @@ def main():
     p = sub.add_parser('jump'); p.add_argument('--port')
     p = sub.add_parser('flash'); p.add_argument('fw'); p.add_argument('--port')
     p.add_argument('--jump', action='store_true', help='reboot the pedal into update mode first')
+    p.add_argument('--force', action='store_true',
+                   help='skip the probe: write even when the bootloader does not answer it (pedal already in '
+                        'update mode)')
     p.add_argument('--trace', help='write every message (data packets summarised) to this file')
     p.add_argument('--yes', action='store_true', help='do not ask for confirmation')
     a = ap.parse_args()
@@ -467,7 +480,9 @@ def main():
 
     port = htmidi.Port(a.port)
     try:
-        if not probe(port):
+        if a.force:
+            print(tr('py.cli_force'))
+        elif not probe(port):
             if not a.jump:
                 raise SystemExit(tr('py.cli_normal_mode'))
             request_jump(port)

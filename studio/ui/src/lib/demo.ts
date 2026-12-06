@@ -118,6 +118,7 @@ export class DemoBackend implements Backend {
       searching: { phase: 'searching', message: 'Nenhum pedal conectado.', name: '' },
       busy: { phase: 'busy', message: 'A porta MIDI do pedal está aberta em outro programa.' },
       silent: { phase: 'silent', message: 'O pedal está conectado mas não respondeu.' },
+      boot: { phase: 'boot', message: 'O pedal está no modo de atualização (bootloader), não com o waveod.' },
       old: { phase: 'old', message: 'O waveod do pedal (protocolo 6) é anterior a esta interface (protocolo 8).',
              version: 'a41c0de', protocol: 6 },
       failed: { phase: 'failed', message: 'O emulador não iniciou.' },

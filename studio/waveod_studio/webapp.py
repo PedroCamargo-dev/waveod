@@ -451,6 +451,7 @@ class Api:
     #   searching   no MIDI port of the pedal: switched off, not plugged in
     #   busy        its port is there but another program has it open (the original editor, the classic app)
     #   silent      its port opened but nothing answered: another firmware, or still booting
+    #   boot        nothing answered but the bootloader: the pedal is in update mode, offer the firmware write
     #   old         waveod with a protocol older than this interface needs
     #   connected   ready; `connections` tells the page when it is a new connection
     #   failed      the emulator did not start (no retry)
@@ -522,7 +523,10 @@ class Api:
             info = pedal.info()
         except Exception:                           # noqa: BLE001 - no answer, or not waveod's
             pedal.close()
-            self._set('silent', msg('py.link_silent'), name=outs[0])
+            if self._in_bootloader():               # update mode: time to write the firmware
+                self._set('boot', msg('py.link_boot'), name=outs[0])
+            else:
+                self._set('silent', msg('py.link_silent'), name=outs[0])
             return
         if info['protocol'] < NEEDS:
             pedal.close()
@@ -530,6 +534,15 @@ class Api:
                       version=info['version'], protocol=info['protocol'])
             return
         self._attach(pedal, info)
+
+    def _in_bootloader(self):
+        """is the pedal in its update mode? Only the bootloader answers qmeupdate.probe's device query (the
+        original app and waveod drop it). A short probe: the search asks again on every retry."""
+        try:
+            with htmidi.Port(self._port) as port:
+                return U.probe(port, tries=2, gap=0.2)
+        except Exception:                           # noqa: BLE001 - the port busy or gone: not in update mode
+            return False
 
     def _attach(self, pedal, info):
         self._sticky = ''
