@@ -65,6 +65,7 @@
   "studio.py.arg_dev": "la pagina dal server di Vite (npm run dev), con ricaricamento",
   "studio.py.arg_debug": "strumenti per sviluppatori nella finestra",
   "studio.py.need_pywebview": "La nuova interfaccia richiede pywebview: pip install pywebview",
+  "studio.py.netfx_blocked": "waveod Studio non è riuscito ad avviare .NET, che gli serve per aprire la finestra.\n\nDi solito succede perché lo zip è arrivato da internet e Windows ha bloccato i file al suo interno. Per risolvere:\n1. Chiudi questo messaggio ed elimina la cartella\n   {folder}\n2. Clic destro sullo zip scaricato > Proprietà, spunta Annulla blocco e fai clic su OK.\n3. Estrai di nuovo lo zip e apri waveod-studio.exe.\n\nOppure, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe non funziona ancora, controlla se l'antivirus ha messo in quarantena un file della cartella e che .NET Framework 4.7.2 o successivo sia installato.\n\nErrore: {error}",
   "studio.py.page_missing": "La pagina non è stata generata: cd studio/ui && npm install && npm run build",
   "studio.py.cancelled": "annullato",
   "studio.py.empty": "vuoto",
