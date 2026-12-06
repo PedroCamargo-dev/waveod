@@ -66,7 +66,8 @@ const uint8_t *presets_globals(const struct preset_source *src);
 int presets_write_globals(struct preset_source *src, const uint8_t *rec);
 
 /* The global control table (fw/preset_format.h): the stored one (waveod's store, WVS_MAP key 1, as a controls
-   chunk), or the factory one. */
+   chunk), or the factory one. One stored against older defaults (key 2, GLOBAL_CONTROLS_REV) gets the new default
+   where it still has the old one (preset_controls_global_upgrade); storing the table writes the revision. */
 void presets_global_controls(struct preset_controls *out);
 
 /* Store the global control table (the links that may not be global left out). 0 = written. Blocks like

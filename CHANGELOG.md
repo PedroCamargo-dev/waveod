@@ -12,6 +12,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
   information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
   compared.
+- In SCENES mode, BANK − and BANK + now change banks like in the other modes: with GLOBAL › PRESETS › BANK
+  SELECT on WAIT (the factory setting) they open the BANK screen, on INSTANT they load the next bank at once. They
+  used to step to the previous or next preset. The SCENES screen's two top cards show what the keys do. A global
+  controls table saved earlier changes too, unless you had set those keys to something else.
 
 ## v0.4.1
 

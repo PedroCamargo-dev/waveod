@@ -17,7 +17,7 @@ capítulos partem do princípio de que você já sabe isso.
 | **GLOBAL** | Abre as configurações globais. |
 | **EXP** | Abre os ajustes do pedal de expressão: o que ele move e como. |
 | **Footswitches A, B, C, D** | Trocam de preset, ligam e desligam blocos ou chamam cenas, conforme o modo dos footswitches. |
-| **BANK −**, **BANK +** | Passam pelos bancos (no modo SCENES: o preset anterior ou o próximo). |
+| **BANK −**, **BANK +** | Passam pelos bancos. |
 | **Pedal de expressão** | O pedal embutido (EXP 1). A chave da ponta alterna entre EXP 1A e EXP 1B. |
 | **jack EXP 2** | Um segundo pedal de expressão, ou dois footswitches extras. |
 

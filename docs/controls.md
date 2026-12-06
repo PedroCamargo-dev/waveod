@@ -52,7 +52,7 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 
 | Control | Action |
 |---|---|
-| Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank (on the BANK screen while GLOBAL › PRESETS › BANK SELECT is WAIT, the factory setting). SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ = previous / next preset. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
+| Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank (on the BANK screen while GLOBAL › PRESETS › BANK SELECT is WAIT, the factory setting). SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ as in the other modes. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
 | Two footswitches together | Factory presets: A+B = tuner, C+D = looper, BANK- + BANK+ = the next mode (preset → stomp → scenes) |
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
@@ -119,7 +119,7 @@ let go; a NOTHING on their HOLD group makes them act when stepped on.
 
 Presets saved before the table (and the factory presets) get one from what the stock firmware stored: CTRL 1-4
 become block links of their members, the preset CTRL the active key's links; in scene mode A-D recall scenes 1-4,
-BANK -/+ step to the previous / next preset and the pairs are preset mode's. What is the factory presets' (preset
+BANK -/+ step through the banks as in the other modes and the pairs are preset mode's. What is the factory presets' (preset
 A-D, banks, the pairs, scene mode, the toe switch) is left to the global table. Such a preset keeps the stock fields
 until its table is changed; from then on the table is saved instead (the stock editor's footswitch and CTRL
 pages no longer act on the pedal).
@@ -273,7 +273,7 @@ that does nothing special with BANK + plays the global BANK +, and one with its 
 
 At first the global table holds what the factory presets' footswitch functions do (preset mode A-D = preset A-D,
 press and hold; BANK -/+ = bank; A + B tuner, C + D looper, BANK - + BANK + the next mode, in every mode; scene
-mode A-D = scenes 1-4, BANK -/+ = previous / next preset; the toe switch = EXP A/B). A preset converted from the
+mode A-D = scenes 1-4, BANK -/+ = bank as in the other modes; the toe switch = EXP A/B). A preset converted from the
 stock fields leaves those groups to it when they are the factory ones (in the 240 factory presets everything but
 stomp mode's CTRL 1-4 or TAP, the preset CTRL and the EXP targets), and gets a NOTHING link where its field is empty
 but the global table has links. With the global table untouched every preset plays as before; changing it changes
@@ -496,10 +496,9 @@ four equal to its blocks.
 - **Saved with the preset:** SAVE stores the scenes and which one is active; loading the preset plays that one.
   The expression pedals move parameters without changing the scenes.
 - **Tab SCENES (for playing):** the four scenes on A-D like the stomp tab's cards, with a mark per block of the chain
-  (its colour when on in that scene); the active one lit. BANK − / + above C and D show the previous / next preset.
+  (its colour when on in that scene); the active one lit. BANK − / + above C and D show what they do (factory: the bank before / after).
   The corner shows the preset and the active scene.
-- **Touch:** tap a scene = recall it, hold it = edit it (the CHAIN tab in that scene); tap BANK − / + = previous /
-  next preset. The knobs, MENU and CTRL work as on the PRESET tab; EFX goes to the next mode (PRESET).
+- **Touch:** tap a scene = recall it, hold it = edit it (the CHAIN tab in that scene); tap BANK − / + = step on that key. The knobs, MENU and CTRL work as on the PRESET tab; EFX goes to the next mode (PRESET).
 
 MIDI CC 30 recalls a scene (values 0-3; unless the preset links CC 30, see MIDI in the links). MIDI CC 31 picks the
 footswitch mode: 0 preset, 1 stomp, 2 scenes, 3-127 the next one (CC 29 is the original's: below 64 preset, from 64

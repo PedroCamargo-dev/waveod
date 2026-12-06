@@ -384,8 +384,8 @@ Os links globais pertencem à pedaleira, não a um preset. Eles guardam tudo o q
 um preset: funções, cenas e saída MIDI. De fábrica, eles fazem as tarefas de sempre:
 
 - Modo `PRESET`: **A** a **D** carregam os presets A a D do banco; **BANK −** e **BANK +** trocam de banco.
-- Modo `SCENES`: **A** a **D** chamam as cenas 1 a 4; **BANK −** e **BANK +** carregam o preset anterior e o
-  seguinte.
+- Modo `SCENES`: **A** a **D** chamam as cenas 1 a 4; **BANK −** e **BANK +** trocam de banco, como nos
+  outros modos.
 - Em todos os modos: `A + B` abre o afinador, `C + D` o looper, `BANK − & +` troca o modo dos footswitches.
 - A chave da ponta alterna o EXP 1 entre A e B.
 

@@ -87,10 +87,11 @@ void preset_controls_original(const struct preset *p, struct preset_controls *ou
     }
     for (int n = 0; n < 4; n++)
         add(out, n, CM_SCENE, CW_PRESS, CA_SCENE, -1, n);
-    add(out, CK_BANK_DOWN, CM_SCENE, CW_PRESS, CA_FN, -1, FSF_PRESET_DOWN);
-    add(out, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -1, FSF_PRESET_UP);
-    add(out, CK_BANK_DOWN, CM_SCENE, CW_HOLD, CA_FN, -1, FSF_PRESET_DOWN);
-    add(out, CK_BANK_UP, CM_SCENE, CW_HOLD, CA_FN, -1, FSF_PRESET_UP);
+    /* BANK -/+ the banks as in the other modes (the BANK screen on WAIT), whatever the preset's own fields say */
+    add(out, CK_BANK_DOWN, CM_SCENE, CW_PRESS, CA_FN, -1, FSF_BANK_DOWN);
+    add(out, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -1, FSF_BANK_UP);
+    add(out, CK_BANK_DOWN, CM_SCENE, CW_HOLD, CA_FN, -1, FSF_BANK_DOWN);
+    add(out, CK_BANK_UP, CM_SCENE, CW_HOLD, CA_FN, -1, FSF_BANK_UP);
     ctrl_blocks(p, out, CTRL_COUNT - 1, CK_AGAIN, CM_PRESET, CW_PRESS);   /* the preset CTRL */
 
     /* the pedals: each EXP target a parameter link (min at the heel, max at the toe; the parameter still in
@@ -130,6 +131,47 @@ void preset_controls_factory(struct preset_controls *out)
         for (int t = 0; t < EXP_TARGETS; t++)
             p.exp[g][t].slot = -1;
     preset_controls_original(&p, out);
+}
+
+int preset_controls_global_upgrade(struct preset_controls *c)
+{
+    static const struct { int key, old, now; } bank[2] = {
+        { CK_BANK_DOWN, FSF_PRESET_DOWN, FSF_BANK_DOWN }, { CK_BANK_UP, FSF_PRESET_UP, FSF_BANK_UP } };
+    int at[2][2];                           /* the one link of each group (key, scene mode, press / hold) */
+    for (int k = 0; k < 2; k++)
+        for (int hold = 0; hold < 2; hold++) {
+            int n = 0;
+            for (int i = 0; i < c->count; i++) {
+                const struct control *l = &c->c[i];
+                if (l->key != bank[k].key || !(l->modes & CM_SCENE) || (hold ? l->when != CW_HOLD : l->when == CW_HOLD))
+                    continue;
+                if (++n > 1 || l->when != (hold ? CW_HOLD : CW_PRESS) || l->action != CA_FN || l->arg != bank[k].old)
+                    return 0;                   /* changed by the user: kept */
+                at[k][hold] = i;
+            }
+            if (n != 1)
+                return 0;
+        }
+    int room = CONTROL_MAX - c->count;          /* the links shared with other modes need one of their own */
+    for (int k = 0; k < 2; k++)
+        for (int hold = 0; hold < 2; hold++)
+            room -= c->c[at[k][hold]].modes != CM_SCENE;
+    if (room < 0)
+        return 0;
+    for (int k = 0; k < 2; k++)
+        for (int hold = 0; hold < 2; hold++) {
+            struct control *l = &c->c[at[k][hold]];
+            if (l->modes == CM_SCENE) {
+                l->arg = (uint8_t)bank[k].now;
+            } else {
+                struct control own = *l;
+                l->modes &= (uint8_t)~CM_SCENE;
+                own.modes = CM_SCENE;
+                own.arg = (uint8_t)bank[k].now;
+                preset_control_add(c, &own);    /* after the others: the indices in at[] stay */
+            }
+        }
+    return 1;
 }
 
 int preset_control_global_ok(const struct control *l)

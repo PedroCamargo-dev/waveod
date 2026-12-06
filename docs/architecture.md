@@ -142,7 +142,10 @@ the bootloader, the application, the effects and the factory IRs and presets can
   parameter links share one state read back from the first of them, so nothing about it is stored.
   The global table (`rig->global`, the same struct; functions, scenes and MIDI out only) is a chunk 11 in
   waveod's store under (WVS_MAP, key 1) (`presets_global_controls` / `presets_store_global_controls`; older builds
-  index it without using it). `control_table` picks per group (key, mode, press or long press): the preset's table
+  index it without using it); key 2 holds the factory defaults' revision it was saved against
+  (`GLOBAL_CONTROLS_REV`): a table saved by v0.4.1 or earlier whose scene mode BANK -/+ are still the old default
+  (preset -/+) gets bank -/+ on load (`preset_controls_global_upgrade`), and the next save stores the revision, so
+  a later choice of preset -/+ stays. `control_table` picks per group (key, mode, press or long press): the preset's table
   when it has a link there (CA_NOTHING too), else the global one; every `control_*` call goes through it, so the
   LEDs, the stomp cards and MIDI follow. The stock conversion (`preset_controls_legacy`) drops the groups equal to
   the factory global table (`preset_controls_factory`, the factory presets' `fs` fields) and adds CA_NOTHING where

@@ -81,13 +81,13 @@ scenes on the CHAIN screen; [Scenes](06-scenes.md) explains how.
 
 The four cards along the bottom are the scenes on **A** to **D**, each with its number, its name and a mark for each
 block of the chain (in the block's colour when it is on in that scene). The scene that is playing is framed in amber,
-and its name is also shown in the top left corner (`ACTIVE · LEAD`). The two cards at the top show the previous and
-next presets.
+and its name is also shown in the top left corner (`ACTIVE · LEAD`). The two cards at the top show the bank before and
+after.
 
 | Control | What it does |
 |---|---|
 | **A**–**D** | Call scene 1 to 4. |
-| **BANK −**, **BANK +** | The previous or next preset (not bank). Hold to keep stepping. |
+| **BANK −**, **BANK +** | As in `PRESET` mode: the BANK screen on the previous or next bank (on `INSTANT`: that bank at once). Hold to keep stepping. |
 | Tap a scene | Call it. |
 | Hold a scene | Edit it: it plays and the CHAIN screen opens ([Scenes](06-scenes.md)). |
 | Tap the `−` or `+` card | The previous or next preset. |

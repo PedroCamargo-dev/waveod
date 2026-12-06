@@ -1,16 +1,16 @@
 /*
  * Scenes (tab CENAS, waveod's; footswitch scene mode): the four scenes of the preset on the footswitches A-D,
  * like the stomp tab's cards, with the blocks each one has on (a mark per block of the chain, in its colour
- * when on); the active scene is lit. BANK - and BANK + above C and D step to the previous / next preset; the
- * preset's number, its name and the active scene fill the corner over A and B.
+ * when on); the active scene is lit. BANK - and BANK + above C and D show what they do in scene mode (factory:
+ * the previous / next bank, on the BANK screen while BANK SELECT is WAIT); the preset's number, its name and the
+ * active scene fill the corner over A and B.
  *
  * This tab is for playing: scenes are edited on the chain (and block) screens, with the scene button of the top
  * bar (C1..C4: choose, copy, rename, revert); there switching blocks and turning parameters change the active
  * scene only (KNOBS NA CENA, GLOBAL › PRESETS).
  *
  * Controls: footswitches (ui/footswitch.c), the rest as on the home screen.
- * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = previous / next
- * preset.
+ * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = step on that key.
  */
 #include "ui/footswitch.h"
 #include "ui/i18n.h"
@@ -51,9 +51,11 @@ static void cell(int i, int *x, int *y)
 
 static void on_card(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->tag >= 4) {
-        if (g->kind == GESTURE_TAP)
-            ui_load_preset(((ui->rig->index + (g->tag == 4 ? -1 : 1)) % PRESET_COUNT + PRESET_COUNT) % PRESET_COUNT);
+    if (g->tag >= 4) {                      /* BANK -/+: step on the key */
+        if (g->kind == GESTURE_TAP) {
+            footswitch_press(ui, g->tag);
+            ui_changed();
+        }
         return;
     }
     if (g->kind == GESTURE_TAP)
@@ -161,17 +163,32 @@ static void refresh(struct ui_ctx *ui)
         lv_obj_align_to(c->name, c->strip, LV_ALIGN_OUT_TOP_LEFT, 0, -8);
         marks(ui, c, i, on);
     }
-    for (int i = 4; i < 6; i++) {               /* the neighbouring presets */
+    for (int i = 4; i < 6; i++) {               /* what BANK -/+ do in scene mode: the bank, a preset or another */
         struct card *c = &s.cards[i];
-        int index = ((r->index + (i == 4 ? -1 : 1)) % PRESET_COUNT + PRESET_COUNT) % PRESET_COUNT;
-        char pname[PRESET_NAME_LEN + 1];
-        presets_name(&r->src, index, pname);
-        preset_label(index, label);
-        lv_snprintf(text, sizeof text, "%s %s", label, pname[0] ? pname : T(MSG_SCREENS_EMPTY));
+        const struct control *l = control_first(r, i, CM_SCENE, 0, CA_FN);
+        const char *own = control_table(r, i, CM_SCENE, 0)->label[i];
+        int fn = l ? l->arg : FSF_NONE, d = fn == FSF_BANK_UP || fn == FSF_PRESET_UP ? 1 : -1;
+        const char *tag = "";
+        if (own[0]) {
+            lv_snprintf(text, sizeof text, "%s", own);
+        } else if (fn == FSF_BANK_UP || fn == FSF_BANK_DOWN) {
+            int banks = PRESET_COUNT / 4;
+            lv_snprintf(text, sizeof text, T(MSG_BANK_TO), ((r->index / 4 + d) % banks + banks) % banks + 1);
+            tag = T(MSG_BANK_TITLE);
+        } else if (fn == FSF_PRESET_UP || fn == FSF_PRESET_DOWN) {
+            int index = ((r->index + d) % PRESET_COUNT + PRESET_COUNT) % PRESET_COUNT;
+            char pname[PRESET_NAME_LEN + 1];
+            presets_name(&r->src, index, pname);
+            preset_label(index, label);
+            lv_snprintf(text, sizeof text, "%s %s", label, pname[0] ? pname : T(MSG_SCREENS_EMPTY));
+            tag = "PRESET";
+        } else {
+            lv_snprintf(text, sizeof text, "%s", assign_fn_name(fn));
+        }
         theme_set_bg(c->box, C_BG);
         theme_set_border(c->box, 0x2A2926);
         theme_set_color(c->key, C_LABEL);
-        theme_set_text(c->tag, "PRESET");
+        theme_set_text(c->tag, tag);
         theme_set_color(c->tag, C_OFF);
         theme_set_text(c->name, text);
         theme_set_color(c->name, C_LABEL);
