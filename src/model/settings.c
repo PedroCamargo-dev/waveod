@@ -99,7 +99,7 @@ void settings_apply(const struct settings *s)
     uint8_t clock = s->cpu_clock < SETTINGS_CPU_CHOICES ? s->cpu_clock : 0;
     if (clock_started && clock != clock_applied) {     /* at once; a crash with it on turns it off (app/recovery.c) */
         safety_note_clock(clock > clock_applied ? clock : clock_applied);    /* while it moves: the higher */
-        engine_set_core_hz(plat_set_core_mhz(settings_cpu_mhz[clock]));
+        engine_set_core_hz(plat_set_core_mhz(settings_cpu_mhz[clock], engine_set_core_hz));   /* then measured */
         safety_note_clock(clock);
         clock_applied = clock;
     }

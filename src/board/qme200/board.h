@@ -14,8 +14,9 @@ void system_reset_to_bootloader(void);
 
 /* clock.c: core at 600 MHz like the original (FUN_0001BCA4); returns 1 when it had to change the clocks */
 int clock_init(void);
-/* the core at 600, 696, 720, 792 or 816 MHz with interrupts off, the time base with it: Hz, 0 = not offered */
-uint32_t clock_set(uint32_t mhz);
+/* the core at 600, 696, 720, 792 or 816 MHz with interrupts off, the time base with it, then running(Hz) before
+   they come back (when not 0): Hz, 0 = not offered */
+uint32_t clock_set(uint32_t mhz, void (*running)(uint32_t hz));
 /* the clock tree's registers (platform/clocks.h), as clock_snapshot read them before clock_init */
 #define CLOCK_REGS 49
 extern const uint32_t clock_reg_addr[CLOCK_REGS];

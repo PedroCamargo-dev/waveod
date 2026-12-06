@@ -191,7 +191,7 @@ int clock_init(void)
     return 1;
 }
 
-uint32_t clock_set(uint32_t mhz)
+uint32_t clock_set(uint32_t mhz, void (*running)(uint32_t hz))
 {
     const struct core_clock *c = 0;
     for (int i = 0; i < CLOCKS; i++)
@@ -207,6 +207,8 @@ uint32_t clock_set(uint32_t mhz)
     c = apply(c);
     hz = c->mhz * 1000000u;
     time_set_core_hz(hz);                       /* SysTick and the delays, before any interrupt runs */
+    if (running)
+        running(hz);                            /* the audio engine's block timing (the overload guard) too */
     safety_clock_stage(8, c->mhz);              /* running on it: plat_set_core_mhz clears the record after 10 ms */
     __asm volatile("msr primask, %0" :: "r"(primask) : "memory");
     return hz;

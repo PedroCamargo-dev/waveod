@@ -25,11 +25,11 @@ uint32_t plat_boot_core_hz(void)
     return boot_hz;
 }
 
-uint32_t plat_set_core_mhz(uint32_t mhz)
+uint32_t plat_set_core_mhz(uint32_t mhz, void (*running)(uint32_t hz))
 {
     if (mhz > 600u)
         controls_ipg_hz(mhz * 250000u);         /* the knobs' ADC slower before its clock goes up */
-    uint32_t hz = clock_set(mhz);
+    uint32_t hz = clock_set(mhz, running);
     if (!hz)
         hz = core_hz;
     controls_ipg_hz(hz / 4u);                   /* IPG = the core / 4 (clock.c) */
@@ -76,7 +76,7 @@ void plat_init(void)
 void plat_enter_bootloader(uint32_t delay_ms)
 {
     safety_disarm();                        /* the bootloader does not feed a watchdog */
-    plat_set_core_mhz(600);                 /* the bootloader gets the clock it left */
+    plat_set_core_mhz(600, 0);              /* the bootloader gets the clock it left */
     time_delay_ms(delay_ms);                /* the reply leaves, the output fades */
     system_reset_to_bootloader();
 }
