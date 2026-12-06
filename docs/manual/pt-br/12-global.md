@@ -112,6 +112,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | Ajuste | O que faz |
 |---|---|
 | `BRIGHTNESS` | O brilho da tela, de 10 a 100 % (60 % de fábrica). |
+| `SCREEN TIMEOUT` | `NEVER` (o ajuste de fábrica), ou 1, 5, 10, 30 ou 60 minutos: se nenhum controle for tocado por esse tempo, a tela apaga para poupar o display. O próximo controle a acende de novo. Um footswitch também faz o que faz, então a música continua; um knob, botão ou toque só acende a tela. Mexer no knob MASTER ou num pedal de expressão também a acende. O firmware original guarda o mesmo ajuste (o Display Time dele). |
 | `TOUCH MARK` | `ON` mostra uma marca e a posição dela sob o seu dedo, para testar a tela sensível ao toque. |
 | `LANGUAGE` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` ou `ITALIANO`: o idioma das telas. Elas mudam na hora. |
 

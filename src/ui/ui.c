@@ -88,6 +88,61 @@ static void display_init(void)
     lv_display_set_flush_cb(disp, flush);
 }
 
+/* ---------------------------------------------------------------- screen timeout */
+
+/* GLOBAL › DISPLAY › SCREEN TIMEOUT (globals.standby, the original's Display Time): with no control touched for
+   that long the backlight goes off. The next control lights it again; a footswitch also does what it does (the
+   song goes on), the other controls only wake the screen (the knob turn or touch that wakes it changes nothing). */
+static struct {
+    uint32_t at;                    /* the last control */
+    uint8_t dark;
+    uint32_t eaten;                 /* buttons whose press woke the screen: their release / hold go nowhere */
+    float master;                   /* MASTER where it was last seen */
+} idle;
+
+#define FOOTSWITCHES (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_BANK_UP | BTN_BANK_DOWN | BTN_EXT1 | BTN_EXT2)
+#define MASTER_MOVE  0.02f          /* of the range: more than the reading's noise */
+
+int ui_wake(void)
+{
+    idle.at = time_ms();
+    if (!idle.dark)
+        return 0;
+    idle.dark = 0;
+    display_backlight(ctx.settings->brightness);
+    return 1;
+}
+
+/* An event that only wakes the screen (or belongs to a press that did): the screens never see it. */
+static int idle_input(const struct input_event *ev)
+{
+    uint32_t b = ev->type == IN_TURN ? 0 : 1u << ev->id;
+    if (b & idle.eaten) {
+        if (ev->type == IN_RELEASE)
+            idle.eaten &= ~b;
+        return 1;
+    }
+    if (!ui_wake() || (b & FOOTSWITCHES))
+        return 0;
+    if (ev->type == IN_PRESS)
+        idle.eaten |= b;
+    return 1;
+}
+
+static void idle_tick(uint32_t now)
+{
+    float master = input_pot(POT_MASTER);
+    if (master - idle.master > MASTER_MOVE || idle.master - master > MASTER_MOVE) {
+        idle.master = master;
+        ui_wake();
+    }
+    uint32_t after = ctx.globals->standby;
+    if (!idle.dark && after && now - idle.at >= after * 1000u) {
+        idle.dark = 1;
+        display_backlight(0);
+    }
+}
+
 /* ---------------------------------------------------------------- helpers for the screens */
 
 const char *ui_slot_tag(const struct ui_ctx *ui, int slot)
@@ -648,6 +703,8 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     ui_changed();
     /* the mode the pedal was left in */
     show(settings->scene_mode ? SCR_SCENE : globals->fs_group == FS_STOMP ? SCR_STOMP : SCR_PRESET);
+    idle.at = time_ms();
+    idle.master = input_pot(POT_MASTER);
     boot_start();
 }
 
@@ -739,6 +796,8 @@ static int global_input(const struct input_event *ev)
 
 void ui_input(const struct input_event *ev)
 {
+    if (idle_input(ev))
+        return;
     if (boot_running()) {
         boot_skip();
         return;
@@ -771,6 +830,7 @@ void ui_tick(void)
     }
     if (ctx.rig->loads != loads_seen) {        /* a preset loaded elsewhere (the editor): as ui_load_preset */
         loads_seen = ctx.rig->loads;
+        ui_wake();
         expression_apply(&pedals, ctx.rig);
         ctx.sel = 0;
         ctx.edit_row = 0;
@@ -780,6 +840,7 @@ void ui_tick(void)
     static uint32_t rig_gen, globals_gen, settings_gen;
     if (settings_generation() != settings_gen) {      /* waveod's settings changed by the editor: what the UI owns */
         settings_gen = settings_generation();
+        ui_wake();                              /* the brightness set there is on the screen */
         gesture_cursor_set(ctx.settings->touch_cursor);
         if (ctx.settings->language != i18n_lang)
             relang();
@@ -819,7 +880,9 @@ void ui_tick(void)
         }
     } else if (expression_poll(&pedals, ctx.rig, ctx.globals, raw, footswitch_link, &ctx)) {
         pedal_moved = 1;
+        ui_wake();
     }
+    idle_tick(now);
     /* a moving pedal changes its parameters every 5 ms; the screen follows at most every PEDAL_DRAW_MS so that
        drawing does not slow the loop that reads the pedal */
     if (pedal_moved && now - pedal_drawn >= PEDAL_DRAW_MS) {

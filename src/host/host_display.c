@@ -8,11 +8,15 @@ static int shown;
 
 uint32_t *display_fb(int index) { return fbs[index & 1]; }
 void display_show(int index) { shown = index & 1; }
-void display_backlight(unsigned percent) { (void)percent; }
+static unsigned backlight = 100;
 
+void display_backlight(unsigned percent) { backlight = percent; }
+
+/* as the pedal shows it: black with the backlight off (the screen timeout) */
 int host_display_save_png(const char *path)
 {
-    return png_write_xrgb(path, fbs[shown], DISPLAY_W, DISPLAY_H);
+    static uint32_t dark[DISPLAY_W * DISPLAY_H];
+    return png_write_xrgb(path, backlight ? fbs[shown] : dark, DISPLAY_W, DISPLAY_H);
 }
 
 const uint32_t *host_display_pixels(void)
