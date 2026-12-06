@@ -24,10 +24,36 @@ static const struct i2c_bus codec_bus = { .scl_gpio = GPIO1, .scl = 25, .sda_gpi
 
 static audio_callback callback;
 static volatile uint32_t blocks, late;
+static volatile struct audio_tx_timing txt = { 0xFFFF, 0, 0xFFFF, 0, 0, 0 };
 
 int audio_streaming(void) { return callback != 0; }
 uint32_t audio_blocks(void) { return blocks; }
 uint32_t audio_late_blocks(void) { return late; }
+
+void audio_tx_timing(struct audio_tx_timing *out, int reset)
+{
+    uint32_t primask;
+    __asm volatile("mrs %0, primask\n cpsid i" : "=r"(primask) :: "memory");
+    out->slack_min = txt.slack_min;
+    out->slack_max = txt.slack_max;
+    out->margin_min = txt.margin_min;
+    out->pad = 0;
+    out->late = txt.late;
+    out->blocks = txt.blocks;
+    if (reset) {
+        txt.slack_min = txt.margin_min = 0xFFFF;
+        txt.slack_max = 0;
+        txt.late = txt.blocks = 0;
+    }
+    __asm volatile("msr primask, %0" :: "r"(primask) : "memory");
+}
+
+/* frames until the TX DMA reads frame `start` of its ring (CITER: the words it has left in the major loop) */
+static unsigned tx_frames_to(unsigned start)
+{
+    unsigned pos = (TX_LEN - R16(DMA_TCD(16) + 0x16)) / AUDIO_OUT_WORDS;
+    return (start + 2u * AUDIO_FRAMES - pos) % (2u * AUDIO_FRAMES);
+}
 
 /* a crash (safety.c): from now on the DMA streams zeros to the outputs */
 void audio_silence(void)
@@ -48,9 +74,22 @@ void dma0_dma16_irq(void)
     int half = R16(DMA_TCD(0) + 0x16) > AUDIO_FRAMES * AUDIO_IN_WORDS ? 1 : 0;
     const int32_t *in = rx_buf + half * AUDIO_FRAMES * AUDIO_IN_WORDS;
     int32_t *out = tx_buf + half * AUDIO_FRAMES * AUDIO_OUT_WORDS;
+    unsigned start = (unsigned)half * AUDIO_FRAMES, before = tx_frames_to(start);
     if (callback)
         callback(in, out, AUDIO_FRAMES);
     blocks++;
+    /* the TX DMA only moves forward (less than a block while this ran): a distance that grew means it went past
+       the block's start, one over a block that it was already inside it */
+    unsigned after = tx_frames_to(start);
+    if (before < txt.slack_min)
+        txt.slack_min = (uint16_t)before;
+    if (before > txt.slack_max)
+        txt.slack_max = (uint16_t)before;
+    if (after > before || before > AUDIO_FRAMES)
+        txt.late++;
+    else if (after < txt.margin_min)
+        txt.margin_min = (uint16_t)after;
+    txt.blocks++;
     if (R32(DMA0_INT) & 1u)                     /* the next half completed while processing */
         late++;
 }

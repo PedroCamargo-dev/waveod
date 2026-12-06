@@ -153,6 +153,12 @@ void audio_set_input_mode(int mode) { (void)mode; }
 uint32_t audio_blocks(void) { return blocks; }
 uint32_t audio_late_blocks(void) { return 0; }
 
+void audio_tx_timing(struct audio_tx_timing *out, int reset)
+{
+    (void)reset;
+    *out = (struct audio_tx_timing){ AUDIO_FRAMES, AUDIO_FRAMES, AUDIO_FRAMES, 0, 0, blocks };
+}
+
 void host_audio_run(int n)
 {
     static int32_t in[AUDIO_FRAMES * AUDIO_IN_WORDS], out[AUDIO_FRAMES * AUDIO_OUT_WORDS];
