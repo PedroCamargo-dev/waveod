@@ -46,6 +46,16 @@ function jointShown(r: Rig, which: JointName) {
   return which.startsWith('split') ? e.src === SRC.SPLIT : e.dst === DST.MERGE;
 }
 
+/** a preset volume (EDIT.VOLUME) or BPM (EDIT.BPM) shown in r before the pedal says so */
+function showLevel(r: Rig, op: number, v: number) {
+  if (op === EDIT.VOLUME) {
+    r.volume = v;
+  } else {
+    r.bpm = v;
+    if (!r.global_tempo) r.tempo = v;       // the effects follow it unless the global tempo is on
+  }
+}
+
 class Studio {
   screen = $state<Screen>('grid');
   hello = $state<Hello | null>(null);
@@ -78,6 +88,7 @@ class Studio {
   private ownGen = -1;
   private paramsFor = -1;
   private sending = new Map<string, number>();   // "slot/k" -> the latest value not yet sent
+  private levels = new Map<number, number>();    // EDIT.VOLUME / EDIT.BPM -> the latest value not yet sent
 
   get selectedBlock() {
     const s = this.selection;
@@ -247,6 +258,8 @@ class Studio {
     const r = await this.run(() => this.backend!.rig());
     if (!force && before && r.gen === before.gen && r.loads === before.loads) return;
     const loaded = !before || r.loads !== before.loads || r.index !== before.index;
+    if (loaded) this.levels.clear();
+    for (const [op, v] of this.levels) showLevel(r, op, v);   // still on its way: what the user set stays
     this.rig = r;
     const sel = this.selection;
     if (sel?.kind === 'block' && !r.blocks.some((b) => b.slot === sel.slot)) this.selection = null;
@@ -358,6 +371,31 @@ class Studio {
       if (this.sending.get(key) === v) this.sending.delete(key);
       const p = this.params.find((x) => x.k === k);
       if (r?.param && p && this.paramsFor === slot && !this.sending.has(key)) Object.assign(p, r.param);
+    }
+  }
+
+  /** the preset volume (0..100, 50 = unity) and its own BPM (40..300), as the pedal's VOL / BPM: shown at once,
+   *  sent coalesced */
+  setVolume(v: number) { this.setLevel(EDIT.VOLUME, Math.min(100, Math.max(0, Math.round(v)))); }
+  setBpm(v: number) { this.setLevel(EDIT.BPM, Math.min(300, Math.max(40, Math.round(v)))); }
+  /** the preset's own BPM (older pedals send only the tempo the effects follow) */
+  get presetBpm() { return this.rig ? this.rig.bpm ?? this.rig.tempo : 0; }
+
+  private setLevel(op: number, v: number) {
+    const r = this.rig;
+    if (!r || (op === EDIT.VOLUME ? r.volume : this.presetBpm) === v) return;
+    showLevel(r, op, v);
+    r.dirty = true;
+    const inFlight = this.levels.has(op);
+    this.levels.set(op, v);
+    if (!inFlight) void this.flushLevel(op);
+  }
+
+  private async flushLevel(op: number) {
+    while (this.levels.has(op)) {
+      const v = this.levels.get(op)!;
+      const r = await this.edit(op, v);
+      if (this.levels.get(op) === v || !r) this.levels.delete(op);
     }
   }
 

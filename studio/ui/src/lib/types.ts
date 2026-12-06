@@ -48,8 +48,10 @@ export interface Rig {
   loads: number;
   index: number;
   dirty: boolean;
-  volume: number;
-  tempo: number;
+  volume: number;      // the preset volume, 0..100 (50 = unity)
+  tempo: number;       // the tempo the effects follow: the global one while that is on
+  bpm?: number;        // the preset's own BPM, 40..300 (newer pedals; older ones: tempo)
+  global_tempo?: number;  // the global tempo, 0 = off (newer pedals)
   route: Route;
   lanes?: Lanes;       // protocol 18
   name: string;

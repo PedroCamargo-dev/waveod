@@ -189,6 +189,11 @@ lights up while they show. Tap it again to go back to the selected block.
 | Drag a value | Change it. |
 | Tap `BPM` `VOL` in the top bar | Back to the selected block. |
 
+In waveod Studio, the `BPM` and `VOL` fields at the right of the preset bar change them too: drag up or down
+(Shift for finer steps), scroll, use the arrow keys, or double-click to type a value. While the global tempo is on,
+`BPM` is marked `GLOBAL` and dimmed: the effects follow the global tempo, and the value is the preset's own, kept
+for when the global tempo is off (as on the pedal).
+
 ## SELECT EFFECT
 
 ![SELECT EFFECT, opened on an empty place](images/04_select_effect.png)

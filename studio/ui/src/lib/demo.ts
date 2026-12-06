@@ -143,7 +143,9 @@ export class DemoBackend implements Backend {
     await delay(15);
     const r = this.cur();
     const { params: _params, ...rest } = r;
-    return clone({ ...rest, gen: this.gen, index: this.index });
+    // as a newer pedal: the preset's own BPM, and the tempo the effects follow (the global one while that is on)
+    const global = (this.sets?.tempo as SettingsReply['eq'][number] | undefined)?.value ?? 0;
+    return clone({ ...rest, gen: this.gen, index: this.index, bpm: r.tempo, tempo: global || r.tempo, global_tempo: global });
   }
 
   async block(slot: number): Promise<Param[]> {

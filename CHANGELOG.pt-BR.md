@@ -4,6 +4,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- O waveod Studio edita o BPM e o volume do preset: os campos `BPM` e `VOL` na barra do preset aceitam arrastar, a
+  roda do mouse, as setas do teclado ou um valor digitado, e aparecem em qualquer largura de janela (antes eram só
+  leitura e sumiam em janelas mais estreitas). Com o tempo global ligado, `BPM` aparece marcado GLOBAL e edita o
+  tempo do próprio preset, como o knob de BPM do pedal; o pedal agora informa esse tempo e o global ao Studio.
 - O desligamento automático da tela voltou: GLOBAL › DISPLAY › SCREEN TIMEOUT apaga a tela depois de 1, 5, 10, 30
   ou 60 minutos sem nenhum controle tocado (NEVER, o ajuste de fábrica, a mantém acesa), para poupar o display. O
   próximo controle a acende de novo; um footswitch também faz o que faz, enquanto o knob, botão ou toque que acende

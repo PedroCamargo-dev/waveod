@@ -557,7 +557,8 @@ class Pedal:
     def rig(self):
         """the edited preset as the pedal's chain screen shows it: gen (moves on every change), loads, index,
         dirty, volume, tempo, route {mode, split, merge, joints}, scene {active, editing, names}, name, order
-        (slots in signal order), blocks [{slot, on, menu, index, id, cell, kind, params, name, type}]"""
+        (slots in signal order), blocks [{slot, on, menu, index, id, cell, kind, params, name, type}]; newer
+        pedals add bpm (the preset's own: tempo is the global one while that is on) and global_tempo (0 = off)"""
         r = _Reader(self.request(RIG))
         out = dict(gen=r.u32(), loads=r.u32(), index=r.u16(), dirty=bool(r.u8()), volume=r.u8(), tempo=r.u16())
         out['route'] = dict(mode=r.u8(), split=r.u8(), merge=r.u8(), joints=[r.u8() for _ in range(6)])
@@ -573,8 +574,14 @@ class Pedal:
                      type=r.text())
             blocks.append(b)
         out['blocks'] = blocks
-        if r.left() and r.u8() == 1:        # protocol 18: the lanes
-            out['lanes'] = _lanes(r)
+        while r.left():
+            tag = r.u8()
+            if tag == 1:                    # protocol 18: the lanes
+                out['lanes'] = _lanes(r)
+            elif tag == 2:                  # the preset's own BPM and the global tempo (0 = off)
+                out['bpm'], out['global_tempo'] = r.u16(), r.u16()
+            else:
+                break
         return out
 
     def block(self, slot):

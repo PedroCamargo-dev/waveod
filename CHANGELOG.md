@@ -4,6 +4,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio edits the preset's BPM and volume: the `BPM` and `VOL` fields in the preset bar take a drag, the
+  mouse wheel, the arrow keys or a typed value, and show at every window width (before, they were read only and
+  hidden in narrower windows). While the global tempo is on, `BPM` is marked GLOBAL and edits the preset's own
+  tempo, as the pedal's BPM knob does; the pedal now reports that tempo and the global one to the Studio.
 - Screen timeout is back: GLOBAL › DISPLAY › SCREEN TIMEOUT turns the screen off after 1, 5, 10, 30 or 60 minutes
   without a control touched (NEVER, the factory setting, keeps it on), to spare the display. The next control
   lights it again; a footswitch also does its job, while the knob turn, button or touch that wakes the screen
