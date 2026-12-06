@@ -15,10 +15,12 @@ private class FakePorts(
     private val protocol: Int = 17,
     private val answer: Boolean = true,
     private val busy: Boolean = false,
+    private val malformed: Boolean = false,
 ) : MidiPorts {
     override fun listOutputs() = names
     override fun open(name: String): Transport {
         if (busy) throw PortBusyException("the port is open in another program")
+        if (malformed) return FakeTransport(Sysex.packets(Sysex.message(Commands.INFO, ByteArray(52))))
         return if (answer) FakeTransport(infoPackets(protocol)) else FakeTransport()
     }
 }
@@ -41,7 +43,8 @@ private fun machine(
     protocol: Int = 17,
     answer: Boolean = true,
     busy: Boolean = false,
-) = LinkMachine(FakePorts(names, protocol, answer, busy), timeoutMs = 10)
+    malformed: Boolean = false,
+) = LinkMachine(FakePorts(names, protocol, answer, busy, malformed), timeoutMs = 10)
 
 class LinkMachineTest {
     @Test fun noPortsSearches() = assertEquals("searching", machine(emptyList()).tick().phase)
@@ -87,5 +90,9 @@ class LinkMachineTest {
 
     @Test fun busyPortIsBusy() {
         assertEquals("busy", machine(listOf("QME-200"), busy = true).tick().phase)
+    }
+
+    @Test fun malformedInfoIsSilent() {
+        assertEquals("silent", machine(listOf("QME-200"), malformed = true).tick().phase)
     }
 }

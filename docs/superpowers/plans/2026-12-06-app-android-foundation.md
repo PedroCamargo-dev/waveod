@@ -28,7 +28,7 @@
 1. **SysEx partido**: o pedal pode enviar um SysEx em mais de um evento USB, e uma mensagem do protocolo ocupa vários pacotes; nada de byte pode ser perdido nem misturado entre mensagens.
 2. **Queda no meio de uma chamada**: cabo removido durante `rig`/`edit` deve virar `searching` e reconectar sozinho, sem reiniciar o app.
 3. **Firmware antigo ou original**: protocolo < 8 vira `old`; pedal que não responde vira `silent`; nunca `connected` com dados inválidos.
-4. **LZO real**: o pedal comprime com back-references; o decompressor tem de bater com o Python numa resposta real, não só em streams literais.
+4. **LZO real**: o pedal comprime as respostas (o firmware atual usa runs literais); o decompressor tem de bater com o Python nessa resposta real **e** cobrir back-references com um vetor sintético validado contra o Python.
 5. **`u32` grande**: `gen`, `loads` e `id` acima de `Int.MAX_VALUE` não podem virar negativos no JSON.
 
 ---
@@ -1035,7 +1035,7 @@ git commit -m "feat(android): wire the app end to end and add CI"
 - **Spec coverage:** esta fase cobre G1 (APK Android 13+), G3 (USB MIDI) e a leitura de G4 (sincronização); G2, G5, G6, G7 e G8 ficam para os planos seguintes, explicitamente. O spec inteiro não é implementado aqui.
 - **Placeholders:** não há “TBD”; os valores de versão, flags, comandos e nomes de métodos estão fixados. O único texto adiado é a tradução das mensagens de link, com a decisão registrada (inglês até o gerador de i18n).
 - **Type consistency:** `Transport`, `LinkStatus`, `Pedal`, `Rig`, `Param`, `EditResult` e os nomes JSON seguem o `webapp.py`/`types.ts`; `u32` é `Long`.
-- **Review Focus:** cada linha tem teste: split SysEx (Task 4/10), queda/reconexão (Task 8), old/silent (Task 8), LZO real (Task 3), u32 (Task 6).
+- **Review Focus:** cada linha tem teste: split SysEx (Task 4/10), queda/reconexão e status livre (Task 8 + PedalSessionTest), old/silent (Task 8), LZO real + back-references sintéticas (Task 3), u32 (Task 6).
 - **Proportion:** o plano descreve fundação e testes; não transcreve os ~2.000 linhas de Kotlin que serão escritas. As tarefas de UI ficam para o plano seguinte, onde o desenho mobile será feito com a skill de UI.
 
 ## Próximos planos (propostos)

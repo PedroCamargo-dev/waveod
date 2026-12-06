@@ -6,7 +6,8 @@ APK nativo em Kotlin, com a interface Svelte do Studio num WebView e o pedal no 
 
 - JDK 17
 - Android SDK 35 (`platforms;android-35`, `build-tools;35.0.0`, `platform-tools`)
-- Node 20+ (para a página)
+- Node 22+ (para a página)
+- WebView/Chrome 105+ no aparelho
 
 Crie `android/local.properties` com:
 
@@ -20,7 +21,7 @@ sdk.dir=/caminho/para/Android/Sdk
 cd studio/ui && npm ci && npm run build      # a página em studio/waveod_studio/web
 cd ../../android
 ./gradlew :core:test
-./gradlew :app:assembleDebug
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 

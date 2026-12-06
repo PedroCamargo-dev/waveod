@@ -19,8 +19,14 @@ class LzoTest {
         }
     }
 
-    @Test fun realPedalStreamWithMatchesDecompresses() {
+    @Test fun realPedalStreamDecompresses() {
         val (packed, plain) = Golden.lzo()
         assertArrayEquals(plain, Lzo.decompress(packed))
+    }
+
+    @Test fun backReferencesCopyFromTheOutput() {
+        // validated against htmidi.lzo1x_decompress: 15 "abcd", match (0x6C), end marker
+        val packed = byteArrayOf(0x15, 0x61, 0x62, 0x63, 0x64, 0x6C, 0x00, 0x11, 0x00, 0x00)
+        assertArrayEquals("abcdabcd".toByteArray(), Lzo.decompress(packed))
     }
 }

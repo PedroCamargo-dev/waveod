@@ -7,7 +7,8 @@ editor requests, every SysEx packet sent and received, and the decoded answer of
 Kotlin tests replay the packets through the ported transport/protocol and compare the JSON.
 
 It also writes one real compressed response body and its decompressed bytes, so the Kotlin LZO port is
-tested against the pedal's own back-references and not only against literal runs.
+tested against the pedal's own stream (the current firmware writes literal runs; the codec's
+back-reference paths get a synthetic vector in LzoTest).
 """
 import argparse
 import base64

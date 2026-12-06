@@ -2,7 +2,8 @@ package com.pedrocamargo.waveod.core.transport
 
 /**
  * The pedal's LZO1X flavour, ported from studio/waveod_studio/usb/htmidi.py: requests use literal-only
- * streams; the pedal's answers use back-references, so the decompressor must follow the same state machine.
+ * streams; the pedal's answers are compressed too (this firmware writes literal runs), and the decoder also
+ * takes the back-references of the LZO1X format.
  */
 object Lzo {
     fun store(data: ByteArray): ByteArray {

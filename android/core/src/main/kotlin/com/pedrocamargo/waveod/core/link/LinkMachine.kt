@@ -5,7 +5,7 @@ import com.pedrocamargo.waveod.core.protocol.Pedal
 
 /** The connection state machine of webapp.Api._try / _present / _lost, without the emulator or the bootloader. */
 class LinkMachine(private val ports: MidiPorts, private val timeoutMs: Long = 4000) {
-    var status: LinkStatus = LinkStatus("starting")
+    @Volatile var status: LinkStatus = LinkStatus("starting")
         private set
 
     private var current: Pedal? = null
