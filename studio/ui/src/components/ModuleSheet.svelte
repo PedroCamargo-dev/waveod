@@ -15,7 +15,10 @@
   } = $props();
 
   const good = $derived(picks.filter((p) => !p.error));
-  function take(node: HTMLElement) { node.querySelector<HTMLElement>('footer .primary')?.focus() ?? node.focus(); }
+  function take(node: HTMLElement) {
+    const el = node.querySelector<HTMLElement>('footer .primary');
+    (el ?? node).focus();
+  }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation();

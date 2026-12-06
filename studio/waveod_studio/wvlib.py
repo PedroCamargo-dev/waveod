@@ -52,7 +52,17 @@ def _elf_sections(elf):
 
 def describe(elf):
     """the block's descriptor read from a module ELF (tools/wvfx.py build): a Module. Its pointers are offsets in
-    their region, each with a relocation naming the region."""
+    their region, each with a relocation naming the region. A file cut short (a broken download, a bad pick) is
+    just as unusable as one that is not a block: LibraryError, so every caller shows it instead of crashing."""
+    try:
+        return _describe(elf)
+    except LibraryError:
+        raise
+    except (struct.error, ValueError, IndexError):
+        raise LibraryError(tr('py.lib_not_block')) from None
+
+
+def _describe(elf):
     elf = bytes(elf)
     if elf[:4] != b'\x7fELF':
         raise LibraryError(tr('py.lib_not_elf'))

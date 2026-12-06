@@ -6,10 +6,11 @@
 // module in the edited preset through studio.placeModel.
 
 import { errorText } from './api';
+import { effects } from './fx.svelte';
 import { menuInfo } from './menus';
 import { t } from './i18n.svelte';
 import { studio } from './store.svelte';
-import type { FxModule, ModulePick, WvlibItem } from './types';
+import type { FxLibrary, FxModule, ModulePick, WvlibItem } from './types';
 
 /** the site tags Clone as CLONE; the pedal's library and the Studio say CLN */
 const tag = (menu: string) => (menu === 'CLONE' ? 'CLN' : menu);
@@ -27,6 +28,7 @@ class Wvlib {
   picked = $state<string | null>(null);           // the chosen effect's slug
   picks = $state<ModulePick[] | null>(null);      // the confirmation sheet's picks
   test = $state(false);                           // "install and try" (the second button)
+  previewing = $state(false);                     // the sheet does not open again while one is being checked
   private loaded = false;
   private seq = 0;                                // the latest read: an older answer is dropped
   private typing: ReturnType<typeof setTimeout> | null = null;
@@ -48,6 +50,7 @@ class Wvlib {
   }
 
   async load() {
+    if (this.typing) { clearTimeout(this.typing); this.typing = null; }   // a reload now, not the old search
     const seq = ++this.seq;
     this.loading = true;
     this.error = '';
@@ -91,13 +94,18 @@ class Wvlib {
   /** check the chosen effect's file and open the sheet; `test` also places it in the edited preset */
   async preview(test: boolean) {
     const x = this.item;
-    if (!x) return;
+    if (!x || this.previewing) return;
     this.test = test;
+    this.previewing = true;
     try {
+      // the sheet says "novo"/"substitui" from the pedal's library: read it when this tab is the first to need it
+      await effects.enter();
       const p = await studio.direct((b) => b.wvlibPreview(x.slug, x.fileName));
       this.picks = [p];
     } catch (e) {
       studio.say(errorText(e), 'error');
+    } finally {
+      this.previewing = false;
     }
   }
 
@@ -106,16 +114,20 @@ class Wvlib {
     // the sheet shows this pick: install exactly it, whatever the list does while the sheet is open
     const pick = this.picks?.[0];
     const slug = pick?.slug;
-    if (!pick || !slug) return;
+    if (!pick || !slug || pick.error) return;
     const test = this.test;
     this.picks = null;
-    let mod: FxModule;
+    let r: { library: FxLibrary; module: FxModule };
     try {
-      ({ module: mod } = await studio.callLong(t('fx.writing'), (b) => b.wvlibInstall(slug)));
+      r = await studio.callLong(t('fx.writing'), (b) => b.wvlibInstall(slug));
     } catch (e) {
       studio.say(errorText(e), 'error');
       return;
     }
+    const mod = r.module;
+    // the effects store now has the library just written: its next sheet says "substitui"
+    effects.lib = r.library;
+    if (!r.library.modules.some((m) => m.id === effects.picked)) effects.picked = r.library.modules[0]?.id ?? null;
     const name = pick.name ?? mod.name;
     const menu = pick.menu ?? mod.menu;
     studio.libraryGen++;
@@ -140,8 +152,12 @@ class Wvlib {
         return;
       }
       const slot = await studio.placeModel(menu, hit.index);
-      if (slot < 0) {
+      if (slot === 'full') {                        // the module is on the flash, there is no block for it
         studio.say(t('wvlib.full', { name }), 'error');
+        return;
+      }
+      if (slot === 'refused') {                     // never say "placed" when the pedal did not take it
+        studio.say(t('wvlib.not_placed', { name, menu: named }), 'error');
         return;
       }
       const blk = studio.rig?.blocks.find((b) => b.slot === slot);
