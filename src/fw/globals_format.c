@@ -4,6 +4,7 @@
 
 #define OFF_AUTO_CAB    0x011
 #define OFF_BACKLIGHT   0x016
+#define OFF_STANDBY     0x018           /* u16 seconds */
 #define OFF_INPUT_LEVEL 0x01A
 #define OFF_INPUT_MODE  0x01B
 #define OFF_NO_CAB      0x01C
@@ -57,6 +58,7 @@ int globals_decode(const uint8_t *rec, struct globals *out)
     memcpy(out->raw, rec, GLOBALS_RECORD_SIZE);
     out->auto_cab = rec[OFF_AUTO_CAB] != 0;
     out->backlight = rec[OFF_BACKLIGHT] > 100 ? 100 : rec[OFF_BACKLIGHT];
+    out->standby = rd16(rec + OFF_STANDBY);                                     /* FUN_00035D4C: as stored */
     int level = (int8_t)rec[OFF_INPUT_LEVEL];
     out->input_level = (int8_t)(level < -20 ? -20 : level > 20 ? 20 : level);   /* FUN_00026C0C */
     out->input_mode = rec[OFF_INPUT_MODE] > 3 ? 3 : rec[OFF_INPUT_MODE];        /* FUN_0002DB68 */
@@ -117,6 +119,8 @@ void globals_encode(const struct globals *g, const uint8_t *base, uint8_t out[GL
         out[OFF_AUTO_CAB] = g->auto_cab;
     if (g->backlight != b.backlight)
         out[OFF_BACKLIGHT] = g->backlight;
+    if (g->standby != b.standby)
+        put16(out + OFF_STANDBY, g->standby);
     if (g->input_level != b.input_level)
         out[OFF_INPUT_LEVEL] = (uint8_t)g->input_level;
     if (g->input_mode != b.input_mode)

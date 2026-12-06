@@ -99,6 +99,8 @@ void ui_go(enum screen_id id);                  /* open id, ‹ / EXIT come back
 void ui_back(void);                             /* one level up; the home screen at the top */
 void ui_tab(enum screen_id id);                 /* show a top-level screen */
 void ui_changed(void);                          /* the rig changed: rebuild derived state, redraw */
+/* A control was touched: the screen timeout starts again; 1 when the screen was dark (lit again now). */
+int ui_wake(void);
 void ui_toast(const char *text);
 void ui_load_preset(int index);                 /* switch preset, reset the selections */
 void ui_open_tuner(void);                       /* on top of the current screen */

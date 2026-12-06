@@ -4,6 +4,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- O desligamento automático da tela voltou: GLOBAL › DISPLAY › SCREEN TIMEOUT apaga a tela depois de 1, 5, 10, 30
+  ou 60 minutos sem nenhum controle tocado (NEVER, o ajuste de fábrica, a mantém acesa), para poupar o display. O
+  próximo controle a acende de novo; um footswitch também faz o que faz, enquanto o knob, botão ou toque que acende
+  a tela não muda nada. O MASTER e os pedais de expressão também a acendem. O ajuste é o do firmware original
+  (Display Time, em segundos), então os dois firmwares concordam. Também na aba Global do waveod Studio.
 - Cores dos footswitches no modo cena: COLOR na tela de controles (e no waveod Studio), escolhida com o modo SCENES na
   tela, agora é uma cor só desse modo. A luz do footswitch da cena ativa e o cartão dela na aba SCENES usam essa cor
   (AUTOMATIC é ciano, como antes); antes, o ajuste era aceito mas não fazia nada lá, e mudava a cor do modo stomp.

@@ -1350,6 +1350,10 @@ export type MsgKey =
   | 'global.original'
   | 'global.card_screen'
   | 'global.brightness'
+  | 'global.standby'
+  | 'global.never'
+  | 'global.minutes'
+  | 'global.standby_hint'
   | 'global.cursor'
   | 'global.pedal_language'
   | 'global.card_exp'
@@ -2891,6 +2895,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.original": "Original",
     "global.card_screen": "Display",
     "global.brightness": "Brightness",
+    "global.standby": "Screen timeout",
+    "global.never": "Never",
+    "global.minutes": "{n} min",
+    "global.standby_hint": "with no control touched for this long the screen goes dark; the next control lights it",
     "global.cursor": "Touch mark",
     "global.pedal_language": "Pedal language",
     "global.card_exp": "EXP pedals",
@@ -4431,6 +4439,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.original": "Original",
     "global.card_screen": "Tela",
     "global.brightness": "Brilho",
+    "global.standby": "Apagar tela",
+    "global.never": "Nunca",
+    "global.minutes": "{n} min",
+    "global.standby_hint": "sem nenhum controle tocado por esse tempo a tela apaga; o próximo controle a acende",
     "global.cursor": "Marca de toque",
     "global.pedal_language": "Idioma do pedal",
     "global.card_exp": "Pedais EXP",
@@ -5971,6 +5983,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.original": "Original",
     "global.card_screen": "Pantalla",
     "global.brightness": "Brillo",
+    "global.standby": "Apagar pantalla",
+    "global.never": "Nunca",
+    "global.minutes": "{n} min",
+    "global.standby_hint": "sin tocar ningún control durante ese tiempo la pantalla se apaga; el siguiente control la enciende",
     "global.cursor": "Marca de toque",
     "global.pedal_language": "Idioma del pedal",
     "global.card_exp": "Pedales EXP",
@@ -7511,6 +7527,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.original": "Original",
     "global.card_screen": "Display",
     "global.brightness": "Helligkeit",
+    "global.standby": "Display aus",
+    "global.never": "Nie",
+    "global.minutes": "{n} min",
+    "global.standby_hint": "wird so lange kein Bedienelement berührt, geht das Display aus; das nächste schaltet es wieder ein",
     "global.cursor": "Touch-Markierung",
     "global.pedal_language": "Sprache des Pedals",
     "global.card_exp": "EXP-Pedale",
@@ -9051,6 +9071,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.original": "Originale",
     "global.card_screen": "Display",
     "global.brightness": "Luminosità",
+    "global.standby": "Spegni schermo",
+    "global.never": "Mai",
+    "global.minutes": "{n} min",
+    "global.standby_hint": "senza toccare alcun controllo per questo tempo lo schermo si spegne; il controllo successivo lo riaccende",
     "global.cursor": "Segno del tocco",
     "global.pedal_language": "Lingua del pedale",
     "global.card_exp": "Pedali EXP",

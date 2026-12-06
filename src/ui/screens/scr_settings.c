@@ -56,7 +56,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_COUNT
+    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
 };
 
 /* the settings' names (EXP 1 / EXP 2 are the same in every language: title()) */
@@ -100,6 +100,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_SAFETY_TEST] = MSG_SETTINGS_SAFETY_TEST,
     [R_VERSION] = MSG_SETTINGS_VERSION,
     [R_BANK_SELECT] = MSG_SETTINGS_BANK_SELECT,
+    [R_STANDBY] = MSG_SETTINGS_STANDBY,
 };
 
 static const char *title(int row)
@@ -128,7 +129,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
 };
@@ -136,6 +137,20 @@ static const struct card_def {
 #define PAGES ((CARDS + PER_PAGE - 1) / PER_PAGE)
 
 static const uint16_t input_modes[3] = { MSG_SETTINGS_IN_ACOUSTIC, MSG_SETTINGS_IN_GUITAR, MSG_SETTINGS_IN_LINE };
+/* SCREEN TIMEOUT's choices in seconds (globals.standby): never, then up to an hour; the original offers
+   5 min / 30 min / always on */
+static const uint16_t standby_s[] = { 0, 60, 300, 600, 1800, 3600 };
+#define STANDBY_CHOICES ((int)(sizeof standby_s / sizeof standby_s[0]))
+
+/* the choice a stored value is at (one the original or the editor wrote may lie between two: the next one) */
+static int standby_choice(unsigned s)
+{
+    int i = 0;
+    while (i < STANDBY_CHOICES - 1 && standby_s[i] < s)
+        i++;
+    return i;
+}
+
 static const uint16_t exp2_jacks[3] = { MSG_SETTINGS_JACK_PEDAL, MSG_SETTINGS_JACK_FS1, MSG_SETTINGS_JACK_FS2 };
 
 /* cabinets on the outputs, as one choice: index = no cab on L | no cab on R << 1 */
@@ -330,6 +345,10 @@ static void change(struct ui_ctx *ui, int row, int d)
         if (d)
             g->bank_select = g->bank_select == BANK_WAIT ? BANK_INSTANT : BANK_WAIT;
         break;
+    case R_STANDBY:                         /* ui.c switches the backlight off */
+        if (d)
+            g->standby = standby_s[clamp(standby_choice(g->standby) + d, 0, STANDBY_CHOICES - 1)];
+        break;
     case R_BRIGHTNESS:
         st->brightness = (uint8_t)clamp(st->brightness + 10 * d, 10, 100);
         settings_apply(st);
@@ -495,6 +514,14 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_EXT1:
     case R_EXT2:        lv_snprintf(out, size, "%s", assign_fn_name(g->ext_fn[row == R_EXT2])); return -1;
     case R_BRIGHTNESS:  lv_snprintf(out, size, "%d%%", st->brightness); return st->brightness / 100.0f;
+    case R_STANDBY:
+        if (!g->standby)
+            lv_snprintf(out, size, "%s", T(MSG_SETTINGS_NEVER));
+        else if (g->standby % 60)
+            lv_snprintf(out, size, "%d s", g->standby);
+        else
+            lv_snprintf(out, size, T(MSG_SETTINGS_MINUTES), g->standby / 60);
+        return standby_choice(g->standby) / (float)(STANDBY_CHOICES - 1);
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "WAVEOD"); return -1;
     case R_LANGUAGE:    lv_snprintf(out, size, "%s", i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;

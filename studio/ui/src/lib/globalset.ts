@@ -46,6 +46,13 @@ const bankSelect: Row = { name: 'bank_select', get title() { return t('global.ba
                           get hint() { return t('global.bank_select_hint'); }, optional: true,
                           control: choice('global.bank_wait', 'global.bank_instant') };
 
+/** the screen timeout (record 0 +0x18, seconds, 0 = never): the pedal's choices */
+const standby: Row = { name: 'standby', get title() { return t('global.standby'); },
+                       get hint() { return t('global.standby_hint'); }, optional: true,
+                       control: { kind: 'list', get options() {
+                         return [[0, t('global.never')], ...[1, 5, 10, 30, 60].map((n) => [n * 60, t('global.minutes', { n })])] as [number, string][];
+                       } } };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -89,6 +96,7 @@ export const CARDS: Card[] = [
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),
+    standby,
     row('cursor', 'global.cursor', toggle('global.on_f', 'global.off_f')),
     language,
   ]),
