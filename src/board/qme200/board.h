@@ -8,17 +8,26 @@
 /* system.c: core set-up done before main (watchdogs, FPU) and the memory system (MPU, caches) */
 void system_early_init(void);
 void system_memory_init(void);
-uint32_t system_measure_core_hz(void);
+uint32_t system_measure_core_hz(uint32_t expect_hz);
+extern uint32_t measure_info[4];          /* the last measurement: SWR still set, GPT_CR, ticks, cycles */
 void system_reset_to_bootloader(void);
 
 /* clock.c: core at 600 MHz like the original (FUN_0001BCA4); returns 1 when it had to change the clocks */
 int clock_init(void);
+/* the core at 600, 696 or 720 MHz with interrupts off, the time base with it: Hz, 0 = not offered */
+uint32_t clock_set(uint32_t mhz);
+/* the clock tree's registers (platform/clocks.h), as clock_snapshot read them before clock_init */
+#define CLOCK_REGS 49
+extern const uint32_t clock_reg_addr[CLOCK_REGS];
+extern uint32_t clock_reg_boot[CLOCK_REGS];
+void clock_snapshot(void);
 
 /* tempmon.c: the temperature monitor powered up and measuring by itself (plat_cpu_temp reads it) */
 void tempmon_init(void);
 
 /* time.c */
 void time_init(uint32_t core_hz);
+void time_set_core_hz(uint32_t core_hz);    /* SysTick reload and the delays (interrupts off) */
 extern volatile uint32_t ms_count;
 
 /* safety.c: the crash record of the previous run (first thing at start-up), the watchdog tick (SysTick) */
@@ -42,6 +51,7 @@ void lcd_init(void);
 
 /* controls.c */
 void controls_init(void);
+void controls_ipg_hz(uint32_t hz);          /* the knobs' ADC clock kept in range when the IPG bus changes */
 
 /* i2c_soft.c: bit-banged I2C master; transfers return 1 when every byte was acknowledged */
 struct i2c_bus {

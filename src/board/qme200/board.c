@@ -25,6 +25,19 @@ uint32_t plat_boot_core_hz(void)
     return boot_hz;
 }
 
+uint32_t plat_set_core_mhz(uint32_t mhz)
+{
+    if (mhz > 600u)
+        controls_ipg_hz(mhz * 250000u);         /* the knobs' ADC slower before its clock goes up */
+    uint32_t hz = clock_set(mhz);
+    if (!hz)
+        hz = core_hz;
+    controls_ipg_hz(hz / 4u);                   /* IPG = the core / 4 (clock.c) */
+    core_hz = system_measure_core_hz(hz);       /* what the chip runs at now, for the screens and the bench */
+    safety_clock_stage(0, mhz);                 /* the change is over: no record (clock.c's stages) */
+    return core_hz;
+}
+
 void plat_init(void)
 {
     for (int i = 0; i < 8; i++)
@@ -32,9 +45,10 @@ void plat_init(void)
     R32(DMA0_ERQ) = 0;                          /* no DMA request left running by the bootloader */
     safety_boot();                              /* the previous run's crash record, before anything else */
     system_memory_init();
-    boot_hz = core_hz = system_measure_core_hz();
-    if (clock_init())                           /* the original's 600 MHz, when the bootloader left less */
-        core_hz = system_measure_core_hz();
+    clock_snapshot();                           /* the clock tree as the bootloader left it (platform/clocks.h) */
+    boot_hz = core_hz = system_measure_core_hz(600000000u);
+    if (clock_init())                           /* the original's 600 MHz, when the bootloader left another */
+        core_hz = system_measure_core_hz(600000000u);
     time_init(core_hz);
     tempmon_init();
     __asm volatile("msr basepri, %0" :: "r"(0u) : "memory");    /* the bootloader may leave a mask */
@@ -62,6 +76,7 @@ void plat_init(void)
 void plat_enter_bootloader(uint32_t delay_ms)
 {
     safety_disarm();                        /* the bootloader does not feed a watchdog */
+    plat_set_core_mhz(600);                 /* the bootloader gets the clock it left */
     time_delay_ms(delay_ms);                /* the reply leaves, the output fades */
     system_reset_to_bootloader();
 }

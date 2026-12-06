@@ -106,6 +106,7 @@
   "studio.py.no_answer": "o pedal não respondeu ({cmd}): está com o firmware waveod?",
   "studio.py.bad_info": "resposta inesperada ao pedido de informações",
   "studio.py.flash_status_short": "resposta curta ao pedido do estado da flash (protocolo 13?)",
+  "studio.py.clocks_short": "resposta curta ao pedido dos clocks (protocolo 20?)",
   "studio.py.lock_test_short": "resposta curta ao teste da trava",
   "studio.py.get_failed": "o pedal não devolveu o preset {n}",
   "studio.py.describe_failed": "o pedal não descreveu o preset {n}",

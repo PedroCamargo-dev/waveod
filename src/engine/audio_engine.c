@@ -137,6 +137,12 @@ void engine_sections_reset(void)
     eng.sec_reset = 1;
 }
 
+void engine_set_core_hz(uint32_t core_hz)
+{
+    if (core_hz)
+        eng.cycles_to_ms = 1000.0f / (float)core_hz;
+}
+
 void engine_init(struct chain *chain, uint32_t core_hz)
 {
     memset(&eng, 0, sizeof eng);

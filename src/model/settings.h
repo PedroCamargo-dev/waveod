@@ -22,14 +22,22 @@ struct settings {
                                                pattern, chosen in the globals shared with the original) */
     uint8_t language;                       /* the screens' language: ui/i18n.h enum i18n_lang (0 = English) */
     uint8_t ctl_list;                       /* CONTROLES opens as the list of keys (else the cards) */
+    uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
 };
 
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */
 
+#define SETTINGS_CPU_CHOICES 3
+extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720 */
+
 void settings_load(struct settings *s, const struct preset_source *src);
 void settings_apply(const struct settings *s);
+
+/* The CPU overclock (cpu_clock) is left at 600 MHz by settings_apply until this, once the watchdogs are armed
+   (a hang with it on then resets the pedal, which starts again at 600 MHz: app/recovery.c). */
+void settings_start_clock(const struct settings *s);
 
 /* counts settings_apply calls (the UI redraws, and sets what it owns, when it moves) */
 uint32_t settings_generation(void);

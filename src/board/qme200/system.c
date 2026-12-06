@@ -151,30 +151,45 @@ void system_reset_to_bootloader(void)
 
 /*
  * Core clock from the cycle counter against GPT1 running on the 24 MHz crystal (measured before and after
- * clock.c sets the original's 600 MHz).
+ * clock.c sets the original's 600 MHz, and after an overclock switch); 10 ms, at most 40 ms of `expect_hz`'s
+ * cycles: when the GPT does not count, `expect_hz` (on the pedal the GPT on its crystal input never counted: the
+ * start-up waited the old 2 * 10^9-cycle limit, ~3.3 s, then assumed 600 MHz, and after a change to 696 MHz
+ * that limit outlasted the software watchdog). What the last measurement saw stays in measure_info for the
+ * diagnostics.
  */
-uint32_t system_measure_core_hz(void)
+uint32_t measure_info[4];                       /* SWR still set, GPT_CR read back, GPT ticks, cycles */
+
+uint32_t system_measure_core_hz(uint32_t expect_hz)
 {
-    R32(DEMCR) |= 1u << 24;
-    R32(DWT_LAR) = 0xc5acce55u;
-    R32(DWT_CYCCNT) = 0;
-    R32(DWT_CTRL) |= 1u;
+    if (!(R32(DWT_CTRL) & 1u)) {                /* started once; later the audio engine times blocks with it */
+        R32(DEMCR) |= 1u << 24;
+        R32(DWT_LAR) = 0xc5acce55u;
+        R32(DWT_CYCCNT) = 0;
+        R32(DWT_CTRL) |= 1u;
+    }
 
     R32(GPT_CR) = 0;
     R32(GPT_CR) = 1u << 15;                     /* software reset */
-    for (int i = 0; i < 1000 && (R32(GPT_CR) & (1u << 15)); i++) {}
-    R32(GPT_PR) = 0;                            /* no prescaler, 24 MHz input not divided */
-    R32(GPT_CR) = (1u << 10) | (5u << 6) | (1u << 9) | (1u << 1); /* EN_24M, CLKSRC = crystal, FRR, ENMOD */
+    for (int i = 0; i < 100000 && (R32(GPT_CR) & (1u << 15)); i++) {}
+    measure_info[0] = (R32(GPT_CR) >> 15) & 1u;
+    R32(GPT_PR) = 0;                            /* no prescaler */
+    /* CLKSRC = the peripheral clock: PERCLK, which the bootloader leaves on the 24 MHz crystal / 1 (CSCMR1; the
+       clock tree's diagnostics show it). The crystal input itself (EN_24M, CLKSRC 5) never counted on the pedal. */
+    R32(GPT_CR) = (1u << 6) | (1u << 9) | (1u << 1);              /* CLKSRC = PERCLK, FRR, ENMOD */
     R32(GPT_CR) |= 1u;
+    measure_info[1] = R32(GPT_CR);
 
+    uint32_t limit = expect_hz / 25u;           /* 40 ms */
     uint32_t g0 = R32(GPT_CNT), c0 = R32(DWT_CYCCNT);
     while (R32(GPT_CNT) - g0 < 240000u) {       /* 10 ms */
-        if (R32(DWT_CYCCNT) - c0 > 2000000000u)
+        if (R32(DWT_CYCCNT) - c0 > limit)
             break;                              /* GPT not counting */
     }
     uint32_t ticks = R32(GPT_CNT) - g0, cycles = R32(DWT_CYCCNT) - c0;
     R32(GPT_CR) = 0;
+    measure_info[2] = ticks;
+    measure_info[3] = cycles;
     if (ticks < 200000u || !cycles)
-        return 600000000u;                      /* could not measure: assume what the original sets */
+        return expect_hz;                       /* could not measure: what was set */
     return (uint32_t)((uint64_t)cycles * 24000000u / ticks);
 }

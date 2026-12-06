@@ -1,13 +1,16 @@
 #include "app/recovery.h"
+#include "model/settings.h"
 #include "platform/controls.h"
 #include "platform/safety.h"
 #include "ui/i18n.h"
 #include "ui/ui.h"
 #include "lvgl.h"                     /* lv_snprintf: there is no printf on the pedal */
+#include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 #define EARLY_S 20                  /* a crash this soon after the start-up skips that preset at once */
 
 static int manual;                  /* EXIT held at power-up */
+static int clock_off;               /* the overclock (settings_cpu_mhz index) turned off after a crash, 0 = none */
 
 int recovery_avoid(void)
 {
@@ -25,6 +28,20 @@ int recovery_avoid(void)
     return (in_module && c.uptime_s < EARLY_S) || c.count >= 2 ? c.preset : RIG_AVOID_NONE;
 }
 
+void recovery_clock(struct settings *s)
+{
+    struct crash_info c;
+    if (!s->cpu_clock || s->cpu_clock >= SETTINGS_CPU_CHOICES)
+        return;
+    /* EXIT held at power-up, a crash with the overclock on, or the chip's watchdog reset the pedal (no record:
+       maybe with it on) */
+    if (manual || (safety_last_crash(&c) && (c.clock || c.cause == CRASH_HW_WATCHDOG))) {
+        clock_off = s->cpu_clock;
+        s->cpu_clock = 0;
+        settings_touch();               /* stored after the start-up */
+    }
+}
+
 static const char *cause_text(int cause)
 {
     switch (cause) {
@@ -36,6 +53,7 @@ static const char *cause_text(int cause)
     case CRASH_IRQ:         return T(MSG_SYS_CAUSE_IRQ);
     case CRASH_WATCHDOG:    return T(MSG_SYS_CAUSE_WATCHDOG);
     case CRASH_HW_WATCHDOG: return T(MSG_SYS_CAUSE_HW_WATCHDOG);
+    case CRASH_CLOCK:       return T(MSG_SYS_CAUSE_CLOCK);
     default:                return T(MSG_SYS_CAUSE_UNKNOWN);
     }
 }
@@ -60,12 +78,23 @@ static void where_text(const struct rig *r, const struct crash_info *c, char *ou
     }
 }
 
+/* " The 720 MHz overclock was turned off: ..." after the text, when recovery_clock turned it off */
+static void append_clock_off(char *text, unsigned size)
+{
+    unsigned n = 0;
+    while (n < size && text[n])
+        n++;
+    if (clock_off && n + 1 < size)
+        lv_snprintf(text + n, size - n, T(MSG_SYS_CLOCK_OFF), settings_cpu_mhz[clock_off]);
+}
+
 void recovery_report(const struct rig *r, int started_safe)
 {
-    char text[320], where[96], label[8];
+    char text[420], where[96], label[8];
     preset_label(r->index, label);
     if (manual) {
         lv_snprintf(text, sizeof text, T(MSG_SYS_SAFE_MANUAL), label);
+        append_clock_off(text, sizeof text);
         ui_alert(T(MSG_SYS_SAFE_TITLE), text);
         return;
     }
@@ -75,10 +104,12 @@ void recovery_report(const struct rig *r, int started_safe)
     where_text(r, &c, where, sizeof where);
     if (started_safe) {
         lv_snprintf(text, sizeof text, T(MSG_SYS_SAFE_CRASH), where, cause_text(c.cause));
+        append_clock_off(text, sizeof text);
         ui_alert(T(MSG_SYS_SAFE_TITLE), text);
     } else {
         lv_snprintf(text, sizeof text, T(MSG_SYS_CRASH), where, cause_text(c.cause),
-                    c.preset != SAFETY_NONE ? T(MSG_SYS_CRASH_AGAIN) : "");
-        ui_alert(T(MSG_SYS_RESTARTED_TITLE), text);
+                    c.preset != SAFETY_NONE && !clock_off ? T(MSG_SYS_CRASH_AGAIN) : "");
+        append_clock_off(text, sizeof text);
+        ui_alert(T(clock_off ? MSG_SYS_CLOCK_OFF_TITLE : MSG_SYS_RESTARTED_TITLE), text);
     }
 }

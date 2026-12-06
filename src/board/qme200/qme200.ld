@@ -26,7 +26,7 @@ MEMORY
   OCRAM_DMA (rw)  : ORIGIN = 0x20200000, LENGTH = 0x00004000
   STATE     (rw)  : ORIGIN = 0x20204000, LENGTH = 0x00044000     /* nothing linked: engine/pools.c */
   OCRAM     (rw)  : ORIGIN = 0x20248000, LENGTH = 0x00030000
-  OCRAM_USB (rw)  : ORIGIN = 0x20278000, LENGTH = 0x00008000
+  OCRAM_USB (rw)  : ORIGIN = 0x20278000, LENGTH = 0x00007FC0    /* the last 64 bytes: safety.c's crash record */
   SDRAM     (rwx) : ORIGIN = 0x80000000, LENGTH = 0x01300000
 }
 

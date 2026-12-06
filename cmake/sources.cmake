@@ -154,6 +154,7 @@ set(WAVEOD_BOARD_SOURCES
     board/qme200/startup.c
     board/qme200/system.c
     board/qme200/clock.c
+    board/qme200/clocktree.c
     board/qme200/safety.c
     board/qme200/tempmon.c
     board/qme200/time.c

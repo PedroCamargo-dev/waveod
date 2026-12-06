@@ -15,6 +15,7 @@
 #include "engine/latency.h"
 #include "model/globals.h"
 #include "platform/audio.h"
+#include "platform/clocks.h"
 #include "platform/flash.h"
 #include "model/settings.h"
 #include "model/sysmon.h"
@@ -56,10 +57,10 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
+    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
 };
 
-/* the settings' names (EXP 1 / EXP 2 are the same in every language: title()) */
+/* the settings' names (EXP 1 / EXP 2 and CPU/RAM/FLASH are the same in every language: title()) */
 static const uint16_t titles[R_COUNT] = {
     [R_TUNER] = MSG_SHARED_FN_TUNER,
     [R_A4] = MSG_SETTINGS_A4,
@@ -95,6 +96,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_SCENE_EDIT] = MSG_SETTINGS_SCENE_EDIT,
     [R_LATENCY] = MSG_SETTINGS_LATENCY,
     [R_CPU_TEMP] = MSG_SETTINGS_CPU_TEMP,
+    [R_CPU_CLOCK] = MSG_SETTINGS_CPU_CLOCK,
     [R_BOOT_LOCK] = MSG_SETTINGS_BOOT_LOCK,
     [R_DIAG] = MSG_SETTINGS_DIAG,
     [R_SAFETY_TEST] = MSG_SETTINGS_SAFETY_TEST,
@@ -109,11 +111,13 @@ static const char *title(int row)
         return "EXP 1";
     if (row == R_EXP2_CAL)
         return "EXP 2";
+    if (row == R_CLOCKS)
+        return "CPU/RAM/FLASH";
     return T(titles[row]);
 }
 
 /* the cards: name, icon, settings (-1 ends), what MENU opens (-1 = the next settings) */
-#define CARD_ROWS 6
+#define CARD_ROWS 8
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -131,7 +135,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
     { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
-    { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
+    { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_CPU_CLOCK, R_CLOCKS, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
 };
 #define CARDS ((int)(sizeof cards / sizeof cards[0]))
 #define PAGES ((CARDS + PER_PAGE - 1) / PER_PAGE)
@@ -353,6 +357,10 @@ static void change(struct ui_ctx *ui, int row, int d)
         st->brightness = (uint8_t)clamp(st->brightness + 10 * d, 10, 100);
         settings_apply(st);
         break;
+    case R_CPU_CLOCK:                       /* at once (settings_apply); a crash with it on turns it off */
+        st->cpu_clock = (uint8_t)clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
+        settings_apply(st);
+        break;
     case R_SPILL:                           /* from the next preset change */
         st->spill = (uint8_t)clamp(st->spill + d, 0, SETTINGS_SPILL_CHOICES - 1);
         settings_apply(st);
@@ -427,6 +435,7 @@ static void activate(struct ui_ctx *ui, int row)
     case R_VERSION:
     case R_CPU_TEMP:
     case R_BOOT_LOCK:
+    case R_CLOCKS:
         break;
     default:
         change(ui, row, 1);                 /* toggles flip, choices step */
@@ -437,7 +446,7 @@ static void activate(struct ui_ctx *ui, int row)
 /* shown, not set */
 static int is_info(int row)
 {
-    return row == R_VERSION || row == R_CPU_TEMP || row == R_BOOT_LOCK;
+    return row == R_VERSION || row == R_CPU_TEMP || row == R_BOOT_LOCK || row == R_CLOCKS;
 }
 
 static int is_action(int row)
@@ -544,6 +553,19 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_SAFETY_TEST: lv_snprintf(out, size, "%s", T(safety_tests[s.test])); return -1;
     case R_VERSION:     lv_snprintf(out, size, "%s", WAVEOD_VERSION); return -1;
     case R_BOOT_LOCK:   lv_snprintf(out, size, "%s", T(boot_lock_names[flash_lock_state() & 3])); return -1;
+    case R_CPU_CLOCK:
+        lv_snprintf(out, size, "%d MHz", settings_cpu_mhz[st->cpu_clock < SETTINGS_CPU_CHOICES ? st->cpu_clock : 0]);
+        return st->cpu_clock / (float)(SETTINGS_CPU_CHOICES - 1);
+    case R_CLOCKS: {                        /* the core, the SDRAM and the flash controllers, in MHz */
+        struct clock_tree t;
+        plat_clock_tree(0, &t);
+        if (!t.core)
+            lv_snprintf(out, size, "\xE2\x80\x93");     /* the fonts have no em dash */
+        else
+            lv_snprintf(out, size, "%u \xC2\xB7 %u \xC2\xB7 %u", (unsigned)((t.core + 500000u) / 1000000u),
+                        (unsigned)((t.semc + 500000u) / 1000000u), (unsigned)((t.flexspi + 500000u) / 1000000u));
+        return -1;
+    }
     case R_CPU_TEMP: {                      /* the bar: 20 .. 95 C, the part's limit */
         int t = sysmon_get()->temp;
         sysmon_temp_text(t, out, size);
@@ -603,7 +625,13 @@ static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size
         break;
     default: {
         int t = sysmon_get()->temp;
-        if (t != PLAT_TEMP_NONE) {
+        if (st->cpu_clock && st->cpu_clock < SETTINGS_CPU_CHOICES) {   /* overclocked: say so */
+            sysmon_temp_text(t, a, sizeof a);
+            if (t != PLAT_TEMP_NONE)
+                lv_snprintf(out, size, "CPU %d MHz \xC2\xB7 %s", settings_cpu_mhz[st->cpu_clock], a);
+            else
+                lv_snprintf(out, size, "CPU %d MHz", settings_cpu_mhz[st->cpu_clock]);
+        } else if (t != PLAT_TEMP_NONE) {
             sysmon_temp_text(t, a, sizeof a);
             lv_snprintf(out, size, "CPU %s", a);
         } else {
@@ -806,6 +834,12 @@ static void refresh(struct ui_ctx *ui)
                 lv_snprintf(source, sizeof source, T(MSG_SETTINGS_TEMP_MAX), (m->temp_max + 5) / 10);
             if (m->temp != PLAT_TEMP_NONE && m->temp >= 850)
                 fill = vc = C_CLIP;
+        }
+        if (row == R_CLOCKS) {              /* whether the SDRAM's clock is the core's (it would follow it up) */
+            struct clock_tree t;
+            plat_clock_tree(0, &t);
+            if (t.core && t.semc_on_core)
+                lv_snprintf(source, sizeof source, "RAM=CPU");
         }
         if (row == R_BOOT_LOCK) {           /* protected in green, a failed lock in red */
             int lock = flash_lock_state();

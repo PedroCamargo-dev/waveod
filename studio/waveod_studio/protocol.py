@@ -39,6 +39,7 @@ FLASH_STATUS = 0x1F00001E                                           # protocol 1
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
 CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 15: remote controls, the display
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
+CLOCKS = 0x1F000027                                                 # protocol 20: the clock tree's registers
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -50,6 +51,7 @@ SETTING_IDS = dict(
     midi_source=10, midi_trs=11, midi_usb=12, clock_source=13, clock_out=14, eq_on=15, tempo=16, exp2_jack=17,
     ext1=18, ext2=19, exp1_min=20, exp1_max=21, exp2_min=22, exp2_max=23, bank_select=24, standby=25,
     a4=32, tuner_mute=33, tuner_strobe=34, brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
+    cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 MHz
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -225,6 +227,22 @@ class Pedal:
         now = [None if v < 0 else v for v in struct.unpack_from('<3h', r, 12)] if head >= 18 else sr
         return dict(jedec=jedec or None, sr=sr, sr_now=now, lock=r[10],
                     diag=r[head:].split(b'\0')[0].decode('latin-1'))
+
+    def clocks(self):
+        """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware
+        set its core clock, value now)}, the core clock measured at start-up and after (`boot_hz`, `core_hz`) and
+        the pedal's own decoding as text (`diag`)"""
+        r = self.request(CLOCKS, retries=1)
+        if len(r) < 16:
+            raise PedalError(tr('py.clocks_short'))
+        head, n, size = r[0], r[1], r[2]
+        boot_hz, core_hz = struct.unpack_from('<II', r, 4)
+        regs = {}
+        for k in range(n):
+            a, b, v = struct.unpack_from('<3I', r, head + size * k)
+            regs[a] = (b, v)
+        return dict(regs=regs, boot_hz=boot_hz, core_hz=core_hz,
+                    diag=r[head + size * n:].split(b'\0')[0].decode('latin-1'))
 
     def lock_test(self):
         """the flash lock test of a WAVEOD_LOCK_TEST build: the top 4 KB (locked at start-up until power-off)

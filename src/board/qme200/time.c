@@ -26,14 +26,19 @@ __attribute__((used)) void systick_tick(const uint32_t *frame)
     safety_tick(frame, now);
 }
 
-void time_init(uint32_t core_hz)
+void time_set_core_hz(uint32_t core_hz)
 {
     cycles_per_us = core_hz / 1000000u;
     if (!cycles_per_us)
         cycles_per_us = 600;
-    R32(SCB_SHPR3) &= 0x00ffffffu;              /* SysTick priority 0 */
-    R32(SYST_RVR) = core_hz / 1000u - 1u;
+    R32(SYST_RVR) = (core_hz ? core_hz : 600000000u) / 1000u - 1u;
     R32(SYST_CVR) = 0;
+}
+
+void time_init(uint32_t core_hz)
+{
+    R32(SCB_SHPR3) &= 0x00ffffffu;              /* SysTick priority 0 */
+    time_set_core_hz(core_hz);
     R32(SYST_CSR) = 7;                          /* core clock, interrupt, enable */
 }
 

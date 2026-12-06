@@ -38,6 +38,7 @@
   "fw.settings.minutes": "%d MIN",
   "fw.settings.latency": "TESTE",
   "fw.settings.cpu_temp": "TEMP. CPU",
+  "fw.settings.cpu_clock": "CLOCK DA CPU",
   "fw.settings.boot_lock": "BOOTLOADER",
   "fw.settings.diag": "DIAGNÓSTICO",
   "fw.settings.safety_test": "PROTEÇÃO",

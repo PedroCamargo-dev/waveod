@@ -24,6 +24,7 @@ void safety_arm(void) {}
 void safety_feed(void) {}
 void safety_disarm(void) {}
 void safety_note_preset(int index) { (void)index; }
+void safety_note_clock(int choice) { (void)choice; }
 uint32_t safety_watchdog_hz(void) { return 0; }
 uint32_t safety_watchdog_measured_hz(void) { return 0; }
 
