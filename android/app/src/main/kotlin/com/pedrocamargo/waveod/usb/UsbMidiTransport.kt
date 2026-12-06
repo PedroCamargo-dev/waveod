@@ -7,6 +7,7 @@ import android.media.midi.MidiManager
 import android.media.midi.MidiOutputPort
 import android.media.midi.MidiReceiver
 import com.pedrocamargo.waveod.core.link.PortBusyException
+import com.pedrocamargo.waveod.core.transport.PortError
 import com.pedrocamargo.waveod.core.transport.Transport
 import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
@@ -21,6 +22,7 @@ class UsbMidiTransport(private val manager: MidiManager, private val info: MidiD
     private var device: MidiDevice? = null
     private var input: MidiInputPort? = null
     private var output: MidiOutputPort? = null
+    @Volatile private var cancelled = false
 
     private val receiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
@@ -33,7 +35,8 @@ class UsbMidiTransport(private val manager: MidiManager, private val info: MidiD
 
     init {
         manager.openDevice(info, { d ->
-            if (d == null) {
+            if (d == null || cancelled) {
+                try { d?.close() } catch (_: Exception) {}
                 latch.countDown()
                 return@openDevice
             }
@@ -55,13 +58,18 @@ class UsbMidiTransport(private val manager: MidiManager, private val info: MidiD
     }
 
     override fun send(packet: ByteArray) {
-        input?.onSend(packet, 0, packet.size, -1)
+        try {
+            input?.onSend(packet, 0, packet.size, -1)
+        } catch (e: Exception) {
+            throw PortError("cannot send to $name: ${e.message}", e)
+        }
     }
 
     override fun receive(timeoutMs: Long): ByteArray? =
         if (timeoutMs == 0L) queue.poll() else queue.poll(timeoutMs, TimeUnit.MILLISECONDS)
 
     override fun close() {
+        cancelled = true
         try { output?.disconnect(receiver) } catch (_: Exception) {}
         try { input?.close() } catch (_: Exception) {}
         try { output?.close() } catch (_: Exception) {}

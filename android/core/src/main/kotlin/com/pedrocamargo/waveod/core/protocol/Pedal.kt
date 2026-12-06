@@ -88,7 +88,8 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         var payload = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(op).putInt(a).putInt(b).putInt(c).putFloat(value).array()
         if (text != null) {
-            val t = text.toByteArray(StandardCharsets.UTF_8).copyOf(minOf(255, text.toByteArray(StandardCharsets.UTF_8).size))
+            val bytes = text.toByteArray(StandardCharsets.UTF_8)
+            val t = bytes.copyOf(minOf(255, bytes.size))
             payload += byteArrayOf(t.size.toByte()) + t
         }
         val r = Reader(request(Commands.EDIT, payload))

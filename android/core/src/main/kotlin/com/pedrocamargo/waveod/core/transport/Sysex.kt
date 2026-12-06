@@ -81,6 +81,7 @@ object Sysex {
             if (got != this.total || this.total < 8) return null
             val cmd = le32(buf, 0)
             val n = le32(buf, 4)
+            if (n < 0 || 8 + n > buf.size) return null
             val body = buf.copyOfRange(8, 8 + n)
             val payload = if (n == 0) body else try {
                 Lzo.decompress(body)

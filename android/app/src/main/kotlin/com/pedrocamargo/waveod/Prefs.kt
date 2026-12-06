@@ -24,6 +24,9 @@ class Prefs(context: Context) : Settings {
 
     override fun setLanguage(code: String) {
         sp.edit().putString("language", code).apply()
-        setPrefsJson("""{"language":"$code"}""")
+        val change = kotlinx.serialization.json.buildJsonObject {
+            put("language", kotlinx.serialization.json.JsonPrimitive(code))
+        }
+        setPrefsJson(change.toString())
     }
 }

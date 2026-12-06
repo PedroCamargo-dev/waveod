@@ -9,7 +9,13 @@ let next = 1;
 function call(method: string, ...args: unknown[]): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const id = next++;
-    pending.set(id, { resolve, reject });
+    const timer = setTimeout(() => {
+      if (pending.delete(id)) reject(new Error(`the Android backend did not answer ${method} in 15 s`));
+    }, 15000);
+    pending.set(id, {
+      resolve: (value) => { clearTimeout(timer); resolve(value); },
+      reject: (error) => { clearTimeout(timer); reject(error); },
+    });
     (window as any).WaveodAndroid.invoke(id, method, JSON.stringify(args));
   });
 }
@@ -30,7 +36,7 @@ const methods: Record<string, (...args: any[]) => Promise<unknown>> = {
   load: (index: number) => call('load', index),
 };
 
-function install(): void {
+export function installNativeBridge(): void {
   if (!(window as any).WaveodAndroid) return;
   document.documentElement.dataset.native = 'android';
   const meta = document.querySelector('meta[name="viewport"]');
@@ -52,6 +58,8 @@ function install(): void {
   // every other PyApi method is not implemented on Android yet: reject instead of crashing the page
   const api = new Proxy(methods, {
     get(target, prop) {
+      // a Proxy that answers `then` would be a thenable: awaiting the api itself would hang forever
+      if (prop === 'then' || prop === 'catch' || prop === 'finally') return undefined;
       if (typeof prop === 'string' && prop in target) return target[prop];
       return () => Promise.reject(new Error(`not implemented on Android yet: ${String(prop)}`));
     },
@@ -60,4 +68,4 @@ function install(): void {
   window.dispatchEvent(new Event('pywebviewready'));
 }
 
-install();
+installNativeBridge();
