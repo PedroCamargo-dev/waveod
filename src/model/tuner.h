@@ -36,5 +36,19 @@ int tuner_running(void);
 int tuner_poll(void);
 void tuner_get(struct tuner_reading *out);
 
+/* The in-tune light: green under 3 cents, and it stays green until the note is 6 cents off, so a reading that
+   jitters around the threshold does not blink. Pass the previous result, returns the new one. */
+#define TUNER_IN_TUNE   3.0f
+#define TUNER_OUT_TUNE  6.0f
+static inline int tuner_tuned(int tuned, float cents)
+{
+    float off = cents < 0.0f ? -cents : cents;
+    if (off < TUNER_IN_TUNE)
+        return 1;
+    if (off >= TUNER_OUT_TUNE)
+        return 0;
+    return tuned;
+}
+
 /* "C", "C#", ... */
 const char *tuner_note_name(int note);
