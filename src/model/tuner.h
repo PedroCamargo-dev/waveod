@@ -5,9 +5,9 @@
  * new samples (~12 ms) the last 1024 are analysed. The cents are smoothed while the note holds; a new note
  * must be seen twice before it is shown; the display goes blank 400 ms after the last clear pitch.
  *
- * Strummed: when no single pitch is clear and several of the open strings sound (E2 A2 D3 G3 B3 E4 against the
- * reference), the reading is the six strings' (dsp/polytune.h), each with its cents. One string plucked alone is a
- * clear pitch again, and the reading goes back to the one note.
+ * The six open strings (E2 A2 D3 G3 B3 E4 against the reference) are read together and given every so many
+ * estimates (dsp/polytune.h); the screen shows them when the tuner's view is TUNER_POLY, or the one note when it
+ * is TUNER_NEEDLE / TUNER_STROBE (model/settings.h). The reading does not decide the view.
  */
 #pragma once
 
@@ -21,14 +21,14 @@ struct tuner_reading {
     int octave;                             /* scientific pitch notation: A4 = 440 Hz */
     float cents;                            /* -50 .. +50 */
     float hz;
-    int strummed;                           /* several open strings sound: string[] is what to show */
     struct {
         int valid;                          /* this string sounds */
         float cents;                        /* against its open pitch, -65 .. +65 */
     } string[TUNER_STRINGS];                /* E2 A2 D3 G3 B3 E4 */
 };
 
-void tuner_start(uint16_t a4_hz, int mute);
+void tuner_start(uint16_t a4_hz, int mute, int view);    /* view: TUNER_NEEDLE / TUNER_STROBE / TUNER_POLY */
+void tuner_set_view(int view);              /* the screen's view changed while the tuner is open */
 void tuner_set_mute(int mute);              /* silence (or pass) the output while the tuner is open */
 void tuner_stop(void);
 int tuner_running(void);
@@ -49,33 +49,6 @@ static inline int tuner_tuned(int tuned, float cents)
     if (off >= TUNER_OUT_TUNE)
         return 0;
     return tuned;
-}
-
-/* The strummed view's state: one estimate at a time. `low` is polytune_get's count of the four lower
-   strings, the tell that separates a strum from one string (its harmonics can light the B and the high E).
-   It enters after TUNER_STRUM_IN estimates with no clear pitch and two lower strings, and leaves after as
-   many with fewer than two. While two lower strings still sound it never leaves, so a strum whose strings
-   decay unevenly (one momentarily clear) does not flip to the one-note view and back. */
-#define TUNER_STRUM_IN 3
-struct tuner_view_state {
-    int strummed;
-    int count;                              /* estimates in a row that say "a strum" */
-    int out;                                /* and, while the strings show, in a row that say "fewer than two" */
-};
-static inline void tuner_view_step(struct tuner_view_state *v, int clear, int low)
-{
-    int sounding = low >= 2;
-    if (!clear && sounding) {
-        if (v->count < TUNER_STRUM_IN)
-            v->count++;
-        v->out = 0;
-    } else if (sounding && v->strummed) {
-        v->out = 0;                         /* still several strings: a momentarily clear one does not leave */
-    } else if (!v->strummed || ++v->out >= TUNER_STRUM_IN) {
-        v->count = 0;
-        v->out = 0;
-    }
-    v->strummed = v->count >= TUNER_STRUM_IN;
 }
 
 /* "C", "C#", ... */
