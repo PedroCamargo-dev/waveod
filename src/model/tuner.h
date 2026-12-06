@@ -29,6 +29,7 @@ struct tuner_reading {
 };
 
 void tuner_start(uint16_t a4_hz, int mute);
+void tuner_set_mute(int mute);              /* silence (or pass) the output while the tuner is open */
 void tuner_stop(void);
 int tuner_running(void);
 

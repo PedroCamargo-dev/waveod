@@ -612,9 +612,10 @@ EXIT discards it; both return to the save screen, and the name is written with t
 
 The TUNER card of the MENU screen, a footswitch link to TUNER (factory presets: A + B), or TUNER in the settings.
 The note, its octave, a -50..+50 cent scale, the frequency and the deviation; green within 3 cents, and it stays
-green until 6 cents off so the light does not blink at the threshold. The reference
-(A4) and "MUTE" are under the scale. The output is muted unless "TUNER AUDIO" says otherwise. Any footswitch,
-EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (its release does not reach the screen below).
+green until 6 cents off so the light does not blink at the threshold. The reference (A4) and the audio state are a
+button under the scale: it silences the output ("MUTE", amber) or lets it pass ("BYPASS") for this visit, starting
+from "TUNER AUDIO" without changing it. Any footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing
+else (its release does not reach the screen below).
 
 DISPLAY (GLOBAL › TUNER) or a tap on the scale switches between the needle and STROBE: two bands of stripes in
 place of the scale that run right when the note is sharp and left when it is flat, 8 px per second per cent (the

@@ -13,12 +13,14 @@ Play one string. The screen shows the note in large letters with its octave besi
 green when you are within 3 cents, and stay green until you are 6 cents off (so the light does not flicker at the
 threshold); they are amber otherwise. With no clear note the screen shows a dash.
 
-The line at the bottom shows the reference pitch (`A4 = 440 Hz`), then `MUTE` while the output is muted and
-`STROBE` while the strobe is shown. The footswitch lights go dark while the tuner is open.
+The line at the bottom is a button: it shows the reference pitch (`A4 = 440 Hz`) and the audio state, `MUTE` in
+amber while the output is silenced or `BYPASS` while it passes. Tap it to switch for this visit; the `TUNER AUDIO`
+setting itself does not change. The footswitch lights go dark while the tuner is open.
 
 | Control | What it does |
 |---|---|
 | Tap the scale | Switch between the bar and the strobe (below). |
+| Tap the reference button | Silence the output (`MUTE`) or let it pass (`BYPASS`), for this visit. |
 | **A**, **B**, **C**, **D** | Leave the tuner. The footswitch does nothing else: the preset stays. |
 | **EXIT**, **MENU knob**: push, **GLOBAL** | Leave the tuner. |
 | The top bar | Works as on the home screen (see [Getting around](01-getting-around.md)). |
