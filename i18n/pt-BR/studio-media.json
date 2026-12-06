@@ -1,5 +1,7 @@
 {
   "studio.fx.sub": "módulos do waveod na flash do pedal",
+  "studio.fx.source_pedal": "No pedal",
+  "studio.fx.source_aria": "Fonte dos efeitos",
   "studio.fx.usage": "{used} de {total}",
   "studio.fx.install": "Instalar módulos…",
   "studio.fx.loading": "Lendo os efeitos do pedal…",
