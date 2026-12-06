@@ -66,6 +66,10 @@
     renaming = true;
   }
   function takeFocus(node: HTMLInputElement) { node.focus(); node.select(); }
+  function focusNode(node: HTMLElement) { node.focus(); }     // the confirm's default: Enter saves and switches
+  function confirmKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') { e.stopPropagation(); ask = null; }
+  }
   function nameKey(e: KeyboardEvent) {
     if (e.key === 'Enter') {
       sceneMenu = renaming = false;
@@ -213,10 +217,11 @@
 
   {#if ask !== null && rig}
     <div class="scrim" role="presentation" onclick={() => (ask = null)}></div>
-    <div class="confirm" role="alertdialog" aria-labelledby="confirm-text">
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text" tabindex="-1"
+         onkeydown={confirmKey}>
       <p id="confirm-text">{t('bar.confirm', { label: presetLabel(rig.index), to: presetLabel(ask) })}</p>
       <div class="actions">
-        <button class="primary" onclick={() => resolve('save')}>{t('bar.save_switch')}</button>
+        <button class="primary" use:focusNode onclick={() => resolve('save')}>{t('bar.save_switch')}</button>
         <button onclick={() => resolve('discard')}>{t('bar.discard_changes')}</button>
         <button onclick={() => (ask = null)}>{t('common.cancel')}</button>
       </div>
