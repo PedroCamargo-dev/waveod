@@ -10,7 +10,7 @@ import androidx.webkit.WebViewAssetLoader
 import com.pedrocamargo.waveod.app.bridge.AppBridge
 import com.pedrocamargo.waveod.app.bridge.MethodRouter
 import com.pedrocamargo.waveod.app.session.PedalSession
-import com.pedrocamargo.waveod.usb.EmptyMidiPorts
+import com.pedrocamargo.waveod.usb.AndroidMidiPorts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,7 +25,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        session = PedalSession(EmptyMidiPorts(), scope)
+        session = PedalSession(AndroidMidiPorts(this), scope)
         session.start()
 
         webView = WebView(this).apply {
@@ -36,6 +36,8 @@ class MainActivity : Activity() {
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
             settings.mediaPlaybackRequiresUserGesture = false
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
         }
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))

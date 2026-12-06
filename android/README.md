@@ -35,3 +35,18 @@ regenerar (o `.bin` e o `.elf` precisam ser um par; `tools/buildfw.py` produz os
 ```bash
 python tools/android_golden.py out/QME-200_waveod.bin --out android/core/src/test/resources/golden
 ```
+
+## Esta fase (fundação)
+
+- Somente leitura: o app conecta, mostra a Grade do preset ativo e segue o pedal.
+- Layout desktop escalado em paisagem (a interface mobile vem no plano seguinte).
+- Sem firmware, sem áudio, sem atualizações automáticas, sem as outras telas.
+
+## Checklist manual (aparelho Android 13+, pedal no modo 4-In/4-Out)
+
+1. Instalar o APK; abrir. Sem pedal: tela de espera (`searching`).
+2. Ligar o pedal no OTG: a Grade aparece com blocos e fios do preset ativo.
+3. Girar um knob no pedal: o app acompanha em ≤ 1 s.
+4. Desligar o pedal: tela de perda; religar: reconecta sozinho.
+5. Pedal com firmware antigo (< protocolo 8): fase `old`, sem dados.
+6. Firmware original/sem resposta: fase `silent`.
