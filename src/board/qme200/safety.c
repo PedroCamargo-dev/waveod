@@ -16,12 +16,14 @@
  *
  * Watchdogs: the software one runs in the SysTick interrupt (time.c, highest priority), so it sees a main loop
  * stopped by the audio interrupt or by itself; the RTWDOG is the backstop. Its clock ("LPO", 32 kHz in the
- * reference manual) is measured against the cycle counter before it is armed, so a different clock can only
- * make the timeout longer or turn the watchdog off, never reset the pedal in a loop. UPDATE stays set, so the
- * bootloader's own start-up can switch it off.
+ * reference manual, 40.8 kHz on the pedal) is measured against the cycle counter before it is armed, and the
+ * timeout is set from the measurement (wd_plan.h) only when it stays longer than the software watchdog's period at
+ * the fastest clock the count allows: a different clock can make the timeout longer or leave the watchdog off,
+ * never reset the pedal in a loop. UPDATE stays set, so the bootloader's own start-up can switch it off.
  */
 #include "board/qme200/board.h"
 #include "board/qme200/regs.h"
+#include "board/qme200/wd_plan.h"
 #include "platform/safety.h"
 #include "platform/time.h"
 
@@ -54,6 +56,7 @@ static volatile uint8_t preset_now = SAFETY_NONE;
 static volatile uint32_t fed_at;
 static volatile uint8_t armed;
 static uint32_t wd_hz;                          /* RTWDOG clock measured, 0 = not armed */
+static uint32_t wd_measured;                    /* the same, also when it stays off (0 = not counting) */
 
 /* a fresh stack for crash(): the one the fault came from may be broken (8-byte aligned; named in fault_entry) */
 __attribute__((used)) uint64_t safety_fault_stack[128];
@@ -224,30 +227,19 @@ static void wd_off(void)
 
 static void hw_arm(void)
 {
-    /* with /256 a 50 ms count is safe for any clock up to 335 MHz (the bus clock is 150 MHz) */
-    uint32_t coarse = wd_count_over(50, 1);
-    uint32_t hz;
-    if (coarse > 1000) {                        /* above ~5 MHz: not the clock this code expects */
+    /* with /256 a 50 ms count is safe for any clock up to 335 MHz (the bus clock is 150 MHz); below ~1.3 MHz
+       0xFFFF counts last over 50 ms, so the clock is counted again without the prescaler */
+    uint32_t coarse = wd_count_over(WD_PLAN_WINDOW_MS, 1);
+    uint32_t fine = coarse < WD_PLAN_FINE_BELOW ? wd_count_over(WD_PLAN_WINDOW_MS, 0) : 0;
+    struct wd_plan p = wd_plan(coarse, fine);
+    wd_measured = p.hz;
+    if (!p.toval) {                             /* no timeout both safe and useful with this clock */
         wd_off();
         return;
     }
-    if (coarse < 250)                           /* below ~1.3 MHz: 0xFFFF counts last over 50 ms, count finely */
-        hz = wd_count_over(50, 0) * 20u;
-    else
-        hz = coarse * 256u * 20u;
-    if (hz < 500u) {                            /* not counting */
-        wd_off();
-        return;
-    }
-    uint64_t ticks = (uint64_t)hz * SAFETY_HW_MS / 1000u;
-    int pres = ticks > 0xffffu;
-    if (pres)
-        ticks = (ticks + 255u) / 256u;
-    if (ticks > 0xffffu)
-        ticks = 0xffffu;
-    wd_configure(CS_EN | CS_UPDATE | CS_CMD32EN | CS_CLK_LPO | (pres ? CS_PRES : 0), (uint32_t)ticks);
+    wd_configure(CS_EN | CS_UPDATE | CS_CMD32EN | CS_CLK_LPO | (p.pres ? CS_PRES : 0), p.toval);
     R32(WD_CNT) = WD_REFRESH;
-    wd_hz = hz;
+    wd_hz = p.hz;
 }
 
 void safety_arm(void)
@@ -276,6 +268,11 @@ void safety_disarm(void)
 uint32_t safety_watchdog_hz(void)
 {
     return wd_hz;
+}
+
+uint32_t safety_watchdog_measured_hz(void)
+{
+    return wd_measured;
 }
 
 /* ---------------------------------------------------------------- tests */

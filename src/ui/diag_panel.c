@@ -28,10 +28,13 @@ static const char *const crash_names[] = {   /* 0: the chip's watchdog, a text o
 /* "watchdog 32 kHz · last fault: UsageFault PC 0005A1C2 CFSR 00010000 · preset 12A slot 3 audio · 14 s · 2x" */
 static void safety_line(char *out, unsigned size)
 {
-    char wd[32], crash[160];
+    char wd[48], crash[160];
     uint32_t hz = safety_watchdog_hz();
+    uint32_t measured = safety_watchdog_measured_hz();
     if (hz)
         lv_snprintf(wd, sizeof wd, "watchdog %u Hz", (unsigned)hz);
+    else if (measured)                          /* the clock it counted, too fast for a safe timeout */
+        lv_snprintf(wd, sizeof wd, "%s (%u Hz)", T(MSG_SYS_DIAG_WD_OFF), (unsigned)measured);
     else
         lv_snprintf(wd, sizeof wd, "%s", T(MSG_SYS_DIAG_WD_OFF));
     struct crash_info c;
