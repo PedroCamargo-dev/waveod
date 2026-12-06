@@ -11,5 +11,10 @@ fwports/ui/node_modules
 fwports/fwports/web/
 dist/
 work/
+android/local.properties
+android/.gradle/
+android/.idea/
+**/build/
+# the mirror APK (main)
 android/WaveOD_Mirror.apk
 android/*.apk.idsig
