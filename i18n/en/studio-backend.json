@@ -340,5 +340,10 @@
   "studio.py.block_paste_full": "The chain of {label} already has 12 blocks.",
   "studio.py.block_paste_missing": "The copied effect is not in this pedal's library.",
   "studio.py.block_paste_routing": "Split, Path B and Merge are not effects: they cannot be copied.",
-  "studio.py.block_clip_bad": "The copied block is incomplete or invalid."
+  "studio.py.block_clip_bad": "The copied block is incomplete or invalid.",
+  "studio.py.wvlib_offline": "wvlib did not answer. Check the connection.",
+  "studio.py.wvlib_http": "wvlib answered with an error ({status}).",
+  "studio.py.wvlib_answer": "wvlib sent an answer the Studio does not understand.",
+  "studio.py.wvlib_too_big": "The module is larger than {max} KB.",
+  "studio.py.wvlib_bad_slug": "Invalid effect address."
 }
