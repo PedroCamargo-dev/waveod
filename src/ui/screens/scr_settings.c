@@ -357,10 +357,16 @@ static void change(struct ui_ctx *ui, int row, int d)
         st->brightness = (uint8_t)clamp(st->brightness + 10 * d, 10, 100);
         settings_apply(st);
         break;
-    case R_CPU_CLOCK:                       /* at once (settings_apply); a crash with it on turns it off */
-        st->cpu_clock = (uint8_t)clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
+    case R_CPU_CLOCK: {                     /* at once (settings_apply); a crash with it on turns it off */
+        int to = clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
+        if (!st->cpu_clock && to) {         /* the overclock going on: a warning, then TURBO typed (scr_name.c) */
+            ui_name_turbo(to);
+            break;
+        }
+        st->cpu_clock = (uint8_t)to;
         settings_apply(st);
         break;
+    }
     case R_SPILL:                           /* from the next preset change */
         st->spill = (uint8_t)clamp(st->spill + d, 0, SETTINGS_SPILL_CHOICES - 1);
         settings_apply(st);

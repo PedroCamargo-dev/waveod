@@ -503,6 +503,15 @@ void ui_name_key(int key)
     ui_go(SCR_NAME);
 }
 
+void ui_name_turbo(int choice)
+{
+    ctx.name_scene = -1;
+    ctx.name_key = -1;
+    ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_turbo = choice;
+    ui_go(SCR_NAME);
+}
+
 void ui_name_favorite(int slot, int fav)
 {
     ctx.name_scene = -1;
