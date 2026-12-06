@@ -101,6 +101,7 @@ export type MsgKey =
   | 'py.arg_dev'
   | 'py.arg_debug'
   | 'py.need_pywebview'
+  | 'py.netfx_blocked'
   | 'py.page_missing'
   | 'py.cancelled'
   | 'py.empty'
@@ -1677,6 +1678,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "the page from Vite's server (npm run dev), with reload",
     "py.arg_debug": "developer tools in the window",
     "py.need_pywebview": "The new interface needs pywebview: pip install pywebview",
+    "py.netfx_blocked": "waveod Studio could not start .NET, which it needs to open its window.\n\nThis usually happens because the zip came from the internet and Windows blocked the files inside it. To fix it:\n1. Close this message and delete the folder\n   {folder}\n2. Right-click the downloaded zip > Properties, tick Unblock, click OK.\n3. Extract the zip again and open waveod-studio.exe.\n\nOr, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nIf it still fails, check whether your antivirus quarantined a file from the folder, and that .NET Framework 4.7.2 or later is installed.\n\nError: {error}",
     "py.page_missing": "The page was not built: cd studio/ui && npm install && npm run build",
     "py.cancelled": "cancelled",
     "py.empty": "empty",
@@ -3252,6 +3254,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "a página do servidor do Vite (npm run dev), com recarga",
     "py.arg_debug": "ferramentas de desenvolvedor na janela",
     "py.need_pywebview": "A interface nova precisa do pywebview: pip install pywebview",
+    "py.netfx_blocked": "O waveod Studio não conseguiu iniciar o .NET, de que precisa para abrir a janela.\n\nIsso costuma acontecer porque o zip veio da internet e o Windows bloqueou os arquivos dentro dele. Para resolver:\n1. Feche esta mensagem e apague a pasta\n   {folder}\n2. Clique com o botão direito no zip baixado > Propriedades, marque Desbloquear e clique em OK.\n3. Extraia o zip de novo e abra o waveod-studio.exe.\n\nOu, no PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe ainda falhar, veja se o antivírus pôs em quarentena algum arquivo da pasta e se o .NET Framework 4.7.2 ou mais novo está instalado.\n\nErro: {error}",
     "py.page_missing": "A página não foi gerada: cd studio/ui && npm install && npm run build",
     "py.cancelled": "cancelado",
     "py.empty": "vazio",
@@ -4827,6 +4830,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "la página del servidor de Vite (npm run dev), con recarga",
     "py.arg_debug": "herramientas de desarrollador en la ventana",
     "py.need_pywebview": "La interfaz nueva necesita pywebview: pip install pywebview",
+    "py.netfx_blocked": "waveod Studio no pudo iniciar .NET, que necesita para abrir su ventana.\n\nSuele pasar porque el zip vino de internet y Windows bloqueó los archivos que contiene. Para solucionarlo:\n1. Cierra este mensaje y borra la carpeta\n   {folder}\n2. Clic derecho en el zip descargado > Propiedades, marca Desbloquear y pulsa Aceptar.\n3. Extrae el zip de nuevo y abre waveod-studio.exe.\n\nO, en PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSi sigue fallando, comprueba si el antivirus puso en cuarentena algún archivo de la carpeta y que .NET Framework 4.7.2 o posterior esté instalado.\n\nError: {error}",
     "py.page_missing": "La página no se generó: cd studio/ui && npm install && npm run build",
     "py.cancelled": "cancelado",
     "py.empty": "vacío",
@@ -6402,6 +6406,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "die Seite vom Vite-Server (npm run dev), mit Reload",
     "py.arg_debug": "Entwicklertools im Fenster",
     "py.need_pywebview": "Die neue Oberfläche braucht pywebview: pip install pywebview",
+    "py.netfx_blocked": "waveod Studio konnte .NET nicht starten, das es zum Öffnen seines Fensters braucht.\n\nDas passiert meist, weil die ZIP-Datei aus dem Internet stammt und Windows die Dateien darin blockiert hat. So behebst du es:\n1. Schließe diese Meldung und lösche den Ordner\n   {folder}\n2. Rechtsklick auf die heruntergeladene ZIP-Datei > Eigenschaften, Zulassen anhaken, OK klicken.\n3. Die ZIP-Datei erneut entpacken und waveod-studio.exe öffnen.\n\nOder in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nWenn es weiterhin fehlschlägt, prüfe, ob dein Virenschutz eine Datei aus dem Ordner in Quarantäne verschoben hat und ob .NET Framework 4.7.2 oder neuer installiert ist.\n\nFehler: {error}",
     "py.page_missing": "Die Seite wurde nicht gebaut: cd studio/ui && npm install && npm run build",
     "py.cancelled": "abgebrochen",
     "py.empty": "leer",
@@ -7977,6 +7982,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "la pagina dal server di Vite (npm run dev), con ricaricamento",
     "py.arg_debug": "strumenti per sviluppatori nella finestra",
     "py.need_pywebview": "La nuova interfaccia richiede pywebview: pip install pywebview",
+    "py.netfx_blocked": "waveod Studio non è riuscito ad avviare .NET, che gli serve per aprire la finestra.\n\nDi solito succede perché lo zip è arrivato da internet e Windows ha bloccato i file al suo interno. Per risolvere:\n1. Chiudi questo messaggio ed elimina la cartella\n   {folder}\n2. Clic destro sullo zip scaricato > Proprietà, spunta Annulla blocco e fai clic su OK.\n3. Estrai di nuovo lo zip e apri waveod-studio.exe.\n\nOppure, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe non funziona ancora, controlla se l'antivirus ha messo in quarantena un file della cartella e che .NET Framework 4.7.2 o successivo sia installato.\n\nErrore: {error}",
     "py.page_missing": "La pagina non è stata generata: cd studio/ui && npm install && npm run build",
     "py.cancelled": "annullato",
     "py.empty": "vuoto",
