@@ -6,13 +6,15 @@
 // module in the edited preset through studio.placeModel.
 
 import { errorText } from './api';
-import { MENUS, menuInfo } from './menus';
+import { menuInfo } from './menus';
 import { t } from './i18n.svelte';
 import { studio } from './store.svelte';
 import type { FxModule, ModulePick, WvlibItem } from './types';
 
 /** the site tags Clone as CLONE; the pedal's library and the Studio say CLN */
 const tag = (menu: string) => (menu === 'CLONE' ? 'CLN' : menu);
+/** the way back: /api/effects accepts only the site's own menu ids */
+const siteTag = (menu: string) => (menu === 'CLN' ? 'CLONE' : menu);
 
 class Wvlib {
   items = $state<WvlibItem[]>([]);
@@ -50,7 +52,7 @@ class Wvlib {
     this.loading = true;
     this.error = '';
     try {
-      const r = await studio.direct((b) => b.wvlibList(this.q.trim(), this.menu));
+      const r = await studio.direct((b) => b.wvlibList(this.q.trim(), siteTag(this.menu)));
       if (seq !== this.seq) return;
       const items = r.items.map((x) => ({ ...x, menu: tag(x.menu) }));
       const menus: Record<string, number> = {};
@@ -101,28 +103,31 @@ class Wvlib {
 
   /** the sheet's primary: write the module to the pedal's library (and, for "install and try", into a block) */
   async install() {
-    const x = this.item;
-    if (!x) return;
+    // the sheet shows this pick: install exactly it, whatever the list does while the sheet is open
+    const pick = this.picks?.[0];
+    const slug = pick?.slug;
+    if (!pick || !slug) return;
     const test = this.test;
     this.picks = null;
     let mod: FxModule;
     try {
-      ({ module: mod } = await studio.callLong(t('fx.writing'), (b) => b.wvlibInstall(x.slug)));
+      ({ module: mod } = await studio.callLong(t('fx.writing'), (b) => b.wvlibInstall(slug)));
     } catch (e) {
       studio.say(errorText(e), 'error');
       return;
     }
+    const name = pick.name ?? mod.name;
+    const menu = pick.menu ?? mod.menu;
     studio.libraryGen++;
-    const menu = MENUS.find((m) => m.tag === x.menu)?.menu ?? -1;
     try {
       if (menu >= 0) await studio.reloadCatalogs([menu]);
       if (!test) {
-        studio.say(t('fx.installed', { names: mod.name }));
+        studio.say(t('fx.installed', { names: name }));
         return;
       }
       const named = menuInfo(menu).name;
       if (menu < 0) {
-        studio.say(t('wvlib.not_placed', { name: mod.name, menu: named }), 'error');
+        studio.say(t('wvlib.not_placed', { name, menu: named }), 'error');
         return;
       }
       let hit = studio.catalogs[menu]?.find((i) => i.id === mod.id);
@@ -131,21 +136,21 @@ class Wvlib {
         hit = studio.catalogs[menu]?.find((i) => i.id === mod.id);
       }
       if (!hit) {
-        studio.say(t('wvlib.not_placed', { name: mod.name, menu: named }), 'error');
+        studio.say(t('wvlib.not_placed', { name, menu: named }), 'error');
         return;
       }
       const slot = await studio.placeModel(menu, hit.index);
       if (slot < 0) {
-        studio.say(t('wvlib.full', { name: mod.name }), 'error');
+        studio.say(t('wvlib.full', { name }), 'error');
         return;
       }
       const blk = studio.rig?.blocks.find((b) => b.slot === slot);
       if (blk && !blk.on) await studio.toggle(slot);
       await studio.select({ kind: 'block', slot });
-      studio.say(t('wvlib.placed', { name: mod.name }));
+      studio.say(t('wvlib.placed', { name }));
     } catch {
       // the module is on the pedal's flash: never claim it is in a block
-      studio.say(t('wvlib.not_placed', { name: mod.name, menu: menuInfo(menu).name }), 'error');
+      studio.say(t('wvlib.not_placed', { name, menu: menuInfo(menu).name }), 'error');
     }
   }
 }
