@@ -648,9 +648,11 @@ class Studio {
     if (r && r.result >= 0) await this.select({ kind: 'block', slot: r.result });
   }
 
-  async replaceAt(slot: number, menu: number, index: number) {
-    await this.edit(EDIT.REPLACE, slot, menu, index);
+  /** a model over the block in `slot`: the pedal's answer (null when the call failed), the rig read again */
+  async replaceAt(slot: number, menu: number, index: number): Promise<EditResult | null> {
+    const r = await this.edit(EDIT.REPLACE, slot, menu, index);
     await this.refresh(true);
+    return r;
   }
 
   private firstFreeCell() {
@@ -665,24 +667,30 @@ class Studio {
     return r ? { mode: r.route.mode, split: r.route.split, merge: r.route.merge, cells: r.lanes?.cells } : null;
   }
 
-  /** a model into the selected block (when it takes a model) or the first empty cell; the slot, or -1 */
-  async placeModel(menu: number, index: number): Promise<number> {
+  /** a model into the selected block (when it takes a model) or the first empty cell; the slot, or 'full' (no
+   *  free cell) / 'refused' (the pedal did not take it, or the block does not show the model asked for) */
+  async placeModel(menu: number, index: number): Promise<number | 'full' | 'refused'> {
     const sel = this.selection;
     if (sel?.kind === 'block') {
       const b = this.rig?.blocks.find((x) => x.slot === sel.slot);
       // Split/Path B/Merge (src/model/rig.c rig_is_routing) and the loop's FX Loop/Send/Return are the chain's
       // own links, not models: a model goes to a free cell instead of replacing one of them
       if (b && b.kind !== 'routing' && !LINK_MENUS.has(b.menu)) {
-        await this.replaceAt(b.slot, menu, index);
-        await this.select({ kind: 'block', slot: b.slot });
-        return b.slot;
+        const slot = b.slot;
+        const r = await this.replaceAt(slot, menu, index);
+        if (!r || r.result < 0) return 'refused';
+        // the pedal is the truth: the block re-read must carry the model asked for
+        const blk = this.rig?.blocks.find((x) => x.slot === slot);
+        if (!blk || blk.menu !== menu || blk.index !== index) return 'refused';
+        await this.select({ kind: 'block', slot });
+        return slot;
       }
     }
     const cell = this.firstFreeCell();
-    if (cell < 0) return -1;
+    if (cell < 0) return 'full';
     const r = await this.edit(EDIT.PLACE, cell, menu, index);
     await this.refresh(true);
-    if (!r || r.result < 0) return -1;
+    if (!r || r.result < 0) return 'refused';
     await this.select({ kind: 'block', slot: r.result });
     return r.result;
   }
