@@ -74,12 +74,34 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         val r = Reader(request(Commands.BLOCK, payload))
         val got = r.u32(); val err = r.i32()
         if (got != slot.toLong() || err != 0) throw PedalError("block $slot is not in the chain")
-        return List(r.u8()) { k ->
-            val knob = r.u8(); val flags = r.u8()
-            Param(k, knob, flags and 1 != 0, flags and 4 != 0,
-                r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.text(), r.text(),
-                List(r.u8()) { r.text() })
+        return List(r.u8()) { k -> readParam(r, k) }
+    }
+
+    private fun readParam(r: Reader, k: Int): Param {
+        val knob = r.u8(); val flags = r.u8()
+        return Param(k, knob, flags and 1 != 0, flags and 4 != 0,
+            r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.text(), r.text(),
+            List(r.u8()) { r.text() })
+    }
+
+    fun edit(op: Int, a: Int = 0, b: Int = 0, c: Int = 0, value: Float = 0f, text: String? = null): EditResult {
+        var payload = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(op).putInt(a).putInt(b).putInt(c).putFloat(value).array()
+        if (text != null) {
+            val t = text.toByteArray(StandardCharsets.UTF_8).copyOf(minOf(255, text.toByteArray(StandardCharsets.UTF_8).size))
+            payload += byteArrayOf(t.size.toByte()) + t
         }
+        val r = Reader(request(Commands.EDIT, payload))
+        r.u32()
+        val result = r.i32()
+        val gen = r.u32()
+        val param = if (op == Commands.EDIT_PARAM && result == 0 && r.left() > 0) readParam(r, b) else null
+        return EditResult(result, gen, param)
+    }
+
+    fun load(index: Int) {
+        val payload = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(index).array()
+        request(Commands.LOAD, payload)
     }
 
     fun catalog(menu: Int): List<CatalogItem> {
