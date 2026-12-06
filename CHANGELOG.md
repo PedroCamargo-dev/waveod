@@ -6,6 +6,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
+- Tuner: the green in-tune light no longer blinks while the reading jitters around 3 cents. It turns green under
+  3 cents and stays green until 6 cents off, in the one-note and the strummed views.
 
 ## v0.3.0
 

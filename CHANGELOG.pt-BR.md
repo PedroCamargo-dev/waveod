@@ -6,6 +6,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
+- Afinador: a luz verde de afinado não pisca mais enquanto a leitura oscila em torno de 3 cents. Ela fica verde a
+  até 3 cents e continua verde até 6 cents fora, tanto na visualização de uma nota quanto na de seis cordas.
 
 ## v0.3.0
 
