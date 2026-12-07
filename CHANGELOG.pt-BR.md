@@ -2,6 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.1
+
+- **App Android: os ajustes e controles de cadeia da 0.5.0 que faltavam**: o GLOBAL agora mostra SELEÇÃO DE
+  BANCO (ESPERAR / IMEDIATO) e DESLIGAR A TELA; a barra da cadeia tem volume e o tempo do preset com TAP
+  TEMPO; as cenas têm renomear, copiar uma sobre a outra e voltar ao que foi gravado.
+
 ## v0.5.0
 
 - **App Android nativo (esta fork)**: as nove telas (cadeia, presets, efeitos, NAM/Clone, IRs, bateria,

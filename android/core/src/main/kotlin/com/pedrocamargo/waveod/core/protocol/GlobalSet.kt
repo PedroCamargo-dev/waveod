@@ -73,9 +73,14 @@ object GlobalSet {
                 "O quanto o delay e o reverb continuam ao trocar de preset"),
             row("scene_manual", "Knobs das cenas", Ctl.Switch("Manual", "Automático")),
             row("cab_original", "Motor de gabinete", Ctl.Switch("Original", "waveod")),
+            row("bank_select", "Seleção de banco", Ctl.Choice(listOf("Esperar", "Imediato")),
+                "Esperar abre a tela BANK; Imediato carrega o preset do banco na hora"),
         )),
         Card("screen", "Tela", listOf(
             row("brightness", "Brilho", Ctl.Range("%")),
+            row("standby", "Desligar a tela", Ctl.Picker(listOf(
+                0 to "Nunca", 60 to "1 min", 300 to "5 min", 600 to "10 min", 1800 to "30 min", 3600 to "1 hora",
+            )), "Sem tocar em nada por esse tempo, o backlight apaga"),
             row("cursor", "Cursor", Ctl.Switch("Ligado", "Desligado")),
             row("language", "Idioma do pedal", Ctl.Choice(LANGUAGES)),
         )),

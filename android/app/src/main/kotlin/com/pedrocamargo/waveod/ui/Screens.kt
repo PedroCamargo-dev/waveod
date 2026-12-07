@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -87,6 +88,8 @@ fun GradeScreen(state: PedalState) {
     var browser by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     var routing by remember { mutableStateOf(false) }
+    var tempoOpen by remember { mutableStateOf(false) }
+    var scenesOpen by remember { mutableStateOf(false) }
     if (rig == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Lendo o preset…", color = Wv.label)
@@ -96,7 +99,8 @@ fun GradeScreen(state: PedalState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 900.dp
         Column(Modifier.fillMaxSize()) {
-            PresetBar(state, rig, onAdd = { browser = true }, onMove = { moving = true }, onRoute = { routing = true })
+            PresetBar(state, rig, onAdd = { browser = true }, onMove = { moving = true }, onRoute = { routing = true },
+                onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true })
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight())
@@ -113,10 +117,13 @@ fun GradeScreen(state: PedalState) {
     if (browser) BlockBrowser(state, onClose = { browser = false })
     if (moving) MoveDialog(state, onClose = { moving = false })
     if (routing) RoutingSheet(state, rig, onClose = { routing = false })
+    if (tempoOpen) TempoDialog(state, rig, onClose = { tempoOpen = false })
+    if (scenesOpen) ScenesSheet(state, rig, onClose = { scenesOpen = false })
 }
 
 @Composable
-private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: () -> Unit, onRoute: () -> Unit) {
+private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: () -> Unit, onRoute: () -> Unit,
+                      onTempo: () -> Unit, onScenes: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Wv.bg).padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(PresetCodec.label(rig.index), color = Wv.accent, style = MaterialTheme.typography.titleLarge)
@@ -166,7 +173,16 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
+            IconButton(onClick = onScenes, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Outlined.MoreVert, "Cenas", tint = Wv.off, modifier = Modifier.size(16.dp))
+            }
             Spacer(Modifier.weight(1f))
+            Text(
+                "${rig.bpm.takeIf { it in 40..300 } ?: rig.tempo} BPM",
+                color = Wv.label, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { onTempo() }
+                    .padding(horizontal = 7.dp, vertical = 4.dp),
+            )
             Text(
                 when (rig.route.mode) { 0 -> "Série"; 1 -> "Paralelo"; 2 -> "Dual L/R"; else -> "Rota" },
                 color = Wv.label, style = MaterialTheme.typography.labelSmall,
@@ -908,4 +924,122 @@ private fun RoutePicker(
             }
         }
     }
+}
+
+/** Volume and the preset's tempo, with a tap tempo; the global tempo belongs to GLOBAL › Presets. */
+@Composable
+private fun TempoDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
+    var volume by remember(rig.volume) { mutableFloatStateOf(rig.volume.toFloat()) }
+    var bpm by remember(rig.bpm) {
+        mutableFloatStateOf((rig.bpm.takeIf { it in 40..300 } ?: rig.tempo).coerceIn(40, 300).toFloat())
+    }
+    var taps by remember { mutableStateOf<List<Long>>(emptyList()) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Tempo e volume") },
+        text = {
+            Column {
+                Row {
+                    Text("Volume", color = Wv.label, style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f))
+                    Text(volume.roundToInt().toString(), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = Wv.mono)
+                }
+                Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..100f,
+                    onValueChangeFinished = { state.setVolume(volume.roundToInt()) },
+                    colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
+                        inactiveTrackColor = Wv.track))
+                Spacer(Modifier.height(6.dp))
+                Row {
+                    Text("Tempo do preset", color = Wv.label, style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f))
+                    Text("${bpm.roundToInt()} BPM", color = Wv.text, style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = Wv.mono)
+                }
+                Text(
+                    if (rig.globalTempo > 0) "Global: ${rig.globalTempo} BPM (manda no pedal)" else "Global desligado: vale o tempo do preset",
+                    color = Wv.off, style = MaterialTheme.typography.bodySmall,
+                )
+                Slider(value = bpm, onValueChange = { bpm = it }, valueRange = 40f..300f,
+                    onValueChangeFinished = { state.setBpm(bpm.roundToInt()) },
+                    colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
+                        inactiveTrackColor = Wv.track))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = {
+                        val now = System.currentTimeMillis()
+                        val list = (taps + now).let { if (it.size > 6) it.takeLast(6) else it }
+                        taps = list
+                        if (list.size >= 2) {
+                            val gaps = list.zipWithNext { a, b -> b - a }.filter { it in 120..2000 }
+                            if (gaps.isNotEmpty()) {
+                                val avg = gaps.average()
+                                val v = (60000.0 / avg).roundToInt().coerceIn(40, 300)
+                                bpm = v.toFloat()
+                                state.setBpm(v)
+                            }
+                        }
+                    }, shape = RoundedCornerShape(7.dp)) { Text("TAP TEMPO") }
+                    Text("${taps.size} toque(s)", color = Wv.off, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
+        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+    )
+}
+
+/** The four scenes: rename, copy one over another, and go back to what was saved. */
+@Composable
+private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
+    var names by remember(rig.scene.names) { mutableStateOf(rig.scene.names) }
+    var copyFrom by remember { mutableStateOf(0) }
+    var copyTo by remember { mutableStateOf(1) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Cenas") },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                names.forEachIndexed { i, name ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                        Text("C${i + 1}", color = if (rig.scene.active == i) Wv.accent else Wv.label,
+                            style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(30.dp))
+                        OutlinedTextField(value = name, onValueChange = { v -> names = names.toMutableList().also { it[i] = v.take(10) } },
+                            singleLine = true, modifier = Modifier.weight(1f),
+                            textStyle = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.width(4.dp))
+                        TextButton(onClick = { state.renameScene(i, name) }, enabled = name.isNotBlank()) { Text("OK") }
+                        TextButton(onClick = { state.revertScene(i) }) { Text("Voltar", color = Wv.off) }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = Wv.line)
+                Spacer(Modifier.height(8.dp))
+                Text("Copiar uma cena para outra", color = Wv.text, style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (0..3).forEach { i ->
+                        Box(Modifier.clip(RoundedCornerShape(5.dp))
+                            .background(if (copyFrom == i) Wv.accent else Wv.raised)
+                            .clickable { copyFrom = i }.padding(horizontal = 7.dp, vertical = 4.dp)) {
+                            Text("C${i + 1}", color = if (copyFrom == i) Wv.accentInk else Wv.label,
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Text("→", color = Wv.off)
+                    (0..3).forEach { i ->
+                        Box(Modifier.clip(RoundedCornerShape(5.dp))
+                            .background(if (copyTo == i) Wv.accent else Wv.raised)
+                            .clickable { copyTo = i }.padding(horizontal = 7.dp, vertical = 4.dp)) {
+                            Text("C${i + 1}", color = if (copyTo == i) Wv.accentInk else Wv.label,
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = { if (copyFrom != copyTo) state.copyScene(copyFrom, copyTo) },
+                        enabled = copyFrom != copyTo, shape = RoundedCornerShape(7.dp)) { Text("Copiar") }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
+        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+    )
 }

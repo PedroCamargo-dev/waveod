@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.link.LinkStatus
+import com.pedrocamargo.waveod.core.protocol.Commands
 import com.pedrocamargo.waveod.core.protocol.Param
 import com.pedrocamargo.waveod.core.protocol.PedalError
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
@@ -216,6 +217,52 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         scope.launch(Dispatchers.IO) {
             try {
                 session.setJoint(k, value)
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun setVolume(value: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                session.edit(Commands.EDIT_VOLUME, value.coerceIn(0, 100), 0, 0, 0f, null)
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun setBpm(bpm: Int) {
+        if (bpm !in 40..300) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                session.edit(Commands.EDIT_BPM, bpm, 0, 0, 0f, null)
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun copyScene(from: Int, to: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                session.edit(Commands.EDIT_SCENE_COPY, from, to, 0, 0f, null)
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun revertScene(index: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val r = session.edit(Commands.EDIT_SCENE_REVERT, index, 0, 0, 0f, null)
+                if (r.result < 0) throw PedalError("Esta cena não tem valores gravados para voltar")
                 reloadRig()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message }

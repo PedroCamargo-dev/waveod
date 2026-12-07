@@ -2,6 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.1
+
+- **Android app: the 0.5.0 settings and chain controls that were missing**: GLOBAL now shows BANK SELECT
+  (WAIT / INSTANT) and SCREEN TIMEOUT; the chain bar has the volume and the preset's tempo with TAP TEMPO;
+  the scenes have rename, copy one over another and "back to what was saved".
+
 ## v0.5.0
 
 - **Native Android app (this fork)**: the nine screens (chain, presets, effects, NAM/Clone, IRs, drums,
