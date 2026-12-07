@@ -11,8 +11,10 @@ still there, and the stock firmware is one update away.
 > install it.
 
 > **This fork.** Pedro Camargo's fork of [zxmarcos/waveod](https://github.com/zxmarcos/waveod): the boot screen
-> carries his monogram instead of the upstream logo, the Linux support (rawmidi transport, flash tools) and the
-> chain-as-home flow live here. It is not affiliated with the upstream author or with Sonicake.
+> carries his monogram instead of the upstream logo, the native Android app, the wvlib effect library and the
+> elfgen/fwemu tooling live here; the chain-as-home flow was adopted upstream too. It is not affiliated with the
+> upstream author or with Sonicake. The routine that keeps this fork and Marcos' main together is in
+> [docs/syncing-the-fork.md](docs/syncing-the-fork.md).
 
 <p align="center">
   <img src="docs/images/pedal_preset.png" width="400" alt="Playing a preset">
