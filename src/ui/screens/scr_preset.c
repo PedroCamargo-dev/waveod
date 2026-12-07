@@ -142,6 +142,21 @@ static void refresh_row(struct ui_ctx *ui)
         lv_obj_add_flag(s.dividers[i], LV_OBJ_FLAG_HIDDEN);
     int avail = UI_W - 2 * UI_PAD;
 
+    if (t->rows) {                                  /* rows with ends of their own: a line of blocks per row */
+        int most = 1, h = t->rows == 3 ? 16 : LANE_H, gap = t->rows == 3 ? 3 : LANE_GAP;
+        for (int r = 0; r < t->rows; r++)
+            if (t->row_cols[r] > most)
+                most = t->row_cols[r];
+        int w = (avail - (most - 1) * GAP) / most;
+        w = w > MAX_W ? MAX_W : w;
+        int y0 = (ROW_H - t->rows * h - (t->rows - 1) * gap) / 2;
+        for (int i = 0; i < t->count; i++) {
+            const struct topo_node *n = &t->node[i];
+            place_block(ui, i, UI_PAD + n->col * (w + GAP), y0 + n->row * (h + gap), w, h);
+        }
+        return;
+    }
+
     if (!t->parallel) {                             /* one row, left to right */
         int n = t->count;
         int w = n ? (avail - (n - 1) * GAP) / n : 0;

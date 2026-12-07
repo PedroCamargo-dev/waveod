@@ -8,7 +8,15 @@
  *                                                  u8 scenes in play, text name, text scene names[4], u8 order
  *                                                  count, i8 order[count], u8 slots, per used slot {u8 slot, u8 on,
  *                                                  i8 menu, i16 index, u32 id, i8 cell, u8 kind, u8 parameters, text
- *                                                  name, text type}}
+ *                                                  name, text type}; protocol 18, the lanes (model/route.h):
+ *                                                  u8 1, u8 rows (2 / 3), u8 rows 1 and 2 follow the mode, per
+ *                                                  row (3) {u8 source kind, row, column, level, u8 destination
+ *                                                  kind, row, column, level, pan, then as the routing resolves
+ *                                                  them (route_ends) u8 src, srow, scol, dst, drow, dcol, and
+ *                                                  u8 flags: 1 input level, 2 output level, 4 pan in use},
+ *                                                  u8 joint3[6], i8 lane of each of the 18 cells (-1 = none)};
+ *                                                  then u8 2, u16 the preset's own BPM (tempo is the global one
+ *                                                  while that is on), u16 the global tempo (0 = off)
  *   0x1F000016 block   {u32 slot}               -> {u32 slot, i32 error, u8 parameters, per parameter (library
  *                                                  order) {u8 knob, u8 flags, f32 min, max, step, default, value,
  *                                                  text name, text value, u8 options, options x text}}
@@ -19,7 +27,9 @@
  *                                                  flash, the others change the edited preset only; protocol 10
  *                                                  adds the scene menu's operations, EDIT_SCENE_NAME with the
  *                                                  name after v; protocol 12 EDIT_NAME, the same way;
- *                                                  protocol 16 EDIT_INSERT)
+ *                                                  protocol 16 EDIT_INSERT; protocol 18 the lanes: EDIT_ROW_IN,
+ *                                                  EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE, and EDIT_JOINT takes
+ *                                                  every enum route_param_id)
  *
  * kind: enum item_kind. Parameter flags: 1 tempo-synced (min..max are the note divisions), 2 a scene parameter,
  * 4 named values (options).
@@ -44,7 +54,7 @@ enum edit_op {
     EDIT_REMOVE,        /* slot a */
     EDIT_REPLACE,       /* slot a gets item c of menu b */
     EDIT_ROUTE,         /* mode a, split b, merge c; result = 1 changed */
-    EDIT_JOINT,         /* joint a = b (0..100) */
+    EDIT_JOINT,         /* routing parameter a (enum route_param_id: the first six are the joints) = b (0..100) */
     EDIT_SCENE,         /* scene a */
     EDIT_VOLUME,        /* a = 0..100 */
     EDIT_BPM,           /* a = 40..300 */
@@ -62,6 +72,13 @@ enum edit_op {
     EDIT_INSERT,        /* slot a into lane b (enum route_lane) at position c (0..its cells), the lane's blocks moving
                            along it (model/route.h route_insert, the chain screen's drop into a gap); -1 = no room or
                            nothing to change */
+    /* protocol 18: lanes (model/route.h) */
+    EDIT_ROW_IN,        /* row a's source = b (enum route_in), for RIN_SPLIT of row c & 255 before column c >> 8;
+                           result = 1 changed, 0 refused or the same */
+    EDIT_ROW_OUT,       /* row a's destination = b (enum route_out), for ROUT_MERGE into row c & 255 before column
+                           c >> 8 */
+    EDIT_ROW3,          /* the third row on (a != 0) / off */
+    EDIT_MODE,          /* mode a with rows 1 and 2 linked as it says (the chain screen's mode chips) */
 };
 
 /* the text after v ({u8 n, n bytes}) into out, at most max characters */
@@ -177,6 +194,43 @@ static void rig_state(const struct msg *m)
         btext(type_of(ps->menu, &item));
         buf[count_at]++;
     }
+    /* protocol 18: the lanes, after everything an older Studio reads */
+    const struct preset_route *rt = &p->route;
+    struct route_ends e[ROUTE_ROWS];
+    if (fits(3 + ROUTE_ROWS * 16 + JOINT_PARAMS + ROUTE_CELLS) && route_ends(rt, e)) {
+        b8(1);
+        b8((uint32_t)route_rows(rt));
+        b8((uint32_t)route_mode_holds(rt));
+        for (int row = 0; row < ROUTE_ROWS; row++) {
+            b8(rt->in[row].kind);
+            b8(rt->in[row].row);
+            b8(rt->in[row].col);
+            b8((uint32_t)route_param(rt, RP_IN_LEVEL + row));
+            b8(rt->out[row].kind);
+            b8(rt->out[row].row);
+            b8(rt->out[row].col);
+            b8((uint32_t)route_param(rt, RP_OUT_LEVEL + row));
+            b8((uint32_t)route_param(rt, RP_OUT_PAN + row));
+            b8(e[row].src);
+            b8(e[row].srow);
+            b8(e[row].scol);
+            b8(e[row].dst);
+            b8(e[row].drow);
+            b8(e[row].dcol);
+            b8((uint32_t)(route_param_live(rt, RP_IN_LEVEL + row) | route_param_live(rt, RP_OUT_LEVEL + row) << 1 |
+                          route_param_live(rt, RP_OUT_PAN + row) << 2));
+        }
+        for (int k = 0; k < JOINT_PARAMS; k++)
+            b8(rt->joint3[k]);
+        for (int c = 0; c < ROUTE_CELLS; c++)
+            b8((uint8_t)route_lane(rt, c));
+    }
+    /* the preset's own tempo (tempo above is the global one while that is on) and the global tempo, 0 = off */
+    if (fits(5)) {
+        b8(2);
+        b16(p->bpm >= 40 && p->bpm <= 300 ? p->bpm : 120);
+        b16(r->global_bpm);
+    }
     reply(m->cmd, buf, at);
 }
 
@@ -290,11 +344,15 @@ static void edit(const struct msg *m)
     case EDIT_REPLACE: res = a >= 0 && a < PRESET_SLOTS ? rig_replace(r, a, b, c) : -21; break;
     case EDIT_ROUTE: res = a >= 0 && a < ROUTE_MODES ? rig_route(r, a, b, c) : -21; break;
     case EDIT_JOINT:
-        if (a >= 0 && a < JOINT_PARAMS) {
+        if (a >= 0 && a < ROUTE_PARAMS) {
             rig_joint(r, a, b);
             res = 0;
         }
         break;
+    case EDIT_ROW_IN: res = rig_route_in(r, a, b, c & 255, c >> 8 & 255); break;
+    case EDIT_ROW_OUT: res = rig_route_out(r, a, b, c & 255, c >> 8 & 255); break;
+    case EDIT_ROW3: res = rig_route_third(r, a != 0); break;
+    case EDIT_MODE: res = rig_route_mode(r, a); break;
     case EDIT_SCENE: res = rig_scene(r, a); break;
     case EDIT_VOLUME:
         rig_set_volume(r, a);

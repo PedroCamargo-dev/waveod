@@ -6,33 +6,45 @@ static int is_tail(const struct chain_slot *s)
     return (s->menu == MENU_DLY || s->menu == MENU_RVB) && s->enabled && s->status == MODULE_OK;
 }
 
+/* chain positions [*pos, *pos + n): from the first tail on (`seen`, also one before them on this path) they are kept */
+static int span(const struct chain *c, int *pos, int n, int seen, uint16_t *keep, int *any)
+{
+    for (int end = *pos + n; *pos < end && *pos < c->count; ++*pos) {
+        int i = c->order[*pos];
+        if (i < 0 || i >= PRESET_SLOTS)
+            continue;
+        if (is_tail(&c->slot[i]))
+            seen = *any = 1;
+        if (seen)
+            *keep |= (uint16_t)(1u << i);
+    }
+    return seen;
+}
+
 int chain_tail(const struct chain *c, struct chain *tail)
 {
     *tail = *c;
     uint16_t keep = 0;
-    int pos = 0, seen = 0, any = 0;
-    /* serial: one path; otherwise PRE, then lanes A and B each from what PRE had, then POST after either */
-    int lanes = c->mode == ROUTE_SERIAL ? 1 : 4;
-    int seen_pre = 0, seen_lane = 0;
-    for (int lane = 0; lane < lanes; lane++) {
-        int n = lanes == 1 ? c->count : c->lane_n[lane];
-        if (lane == 1 || lane == 2)
-            seen = seen_pre;
-        else if (lane == 3)
-            seen = seen_lane;
-        for (int end = pos + n; pos < end && pos < c->count; pos++) {
-            int i = c->order[pos];
-            if (i < 0 || i >= PRESET_SLOTS)
+    int pos = 0, any = 0;
+    const struct chain_prog *pg = chain_prog(c);
+    if (!pg->n) {                               /* in series: one path */
+        span(c, &pos, c->count, 0, &keep, &any);
+    } else {
+        /* a strand starts with what the one it is split from had, and has what is mixed into it from there on */
+        int seen[CHAIN_STRANDS] = { 0 };
+        for (int k = 0; k < pg->n; k++) {
+            const struct chain_op *op = &pg->op[k];
+            if (op->a >= CHAIN_STRANDS || op->b >= CHAIN_STRANDS)
                 continue;
-            if (is_tail(&c->slot[i]))
-                seen = any = 1;
-            if (seen)
-                keep |= (uint16_t)(1u << i);
+            if (op->kind == COP_SRC)
+                seen[op->a] = 0;
+            else if (op->kind == COP_RUN)
+                seen[op->a] = span(c, &pos, op->n, seen[op->a], &keep, &any);
+            else if (op->kind == COP_TAP)
+                seen[op->b] = seen[op->a];
+            else if (op->kind == COP_MIX)
+                seen[op->a] |= seen[op->b];
         }
-        if (lane == 0)
-            seen_pre = seen;
-        else if (lane == 1 || lane == 2)
-            seen_lane |= seen;
     }
     tail->skip = (uint16_t)~keep;
     for (int i = 0; i < CHAIN_RAMPS; i++)

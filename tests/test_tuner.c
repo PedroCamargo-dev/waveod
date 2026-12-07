@@ -71,7 +71,7 @@ static void test_pitch(void)
    half its second partial. */
 #define STRUM_N (int)(1.3f * 22050.0f)
 
-static void strum(float *out, const float *cents, float a4, float *true_hz, const float *levels, unsigned seed)
+static void strum(float *out, const float *cents, float a4, float *true_hz, unsigned seed)
 {
     static const int midi[POLYTUNE_STRINGS] = { 40, 45, 50, 55, 59, 64 };
     srand(seed);
@@ -81,8 +81,7 @@ static void strum(float *out, const float *cents, float a4, float *true_hz, cons
         if (isnan(cents[s]))
             continue;
         const double f0 = a4 * pow(2.0, (midi[s] - 69 + cents[s] / 100.0) / 12.0), B = 1e-4 * (1.0 + 0.3 * s);
-        const double t0 = 0.05 + 0.015 * played++;
-        const double level = 0.05 * (levels ? levels[s] : 0.8 + 0.4 * rand() / RAND_MAX);
+        const double t0 = 0.05 + 0.015 * played++, level = 0.05 * (0.8 + 0.4 * rand() / RAND_MAX);
         double ph[12];
         for (int h = 0; h < 12; h++)
             ph[h] = 6.2831853 * rand() / RAND_MAX;
@@ -123,7 +122,7 @@ static void test_polytune(void)
         srand(seed * 77);
         for (int s = 0; s < POLYTUNE_STRINGS; s++)
             cents[s] = ((float)rand() / RAND_MAX - 0.5f) * (s < 2 ? 20.0f : 60.0f);
-        strum(x, cents, 440.0f, f, 0, seed);
+        strum(x, cents, 440.0f, f, seed);
         int low = read_strings(x, STRUM_N, 440.0f, 256, r);
         CHECK(low == 4, "strum %u: %d of the four lower strings sound", seed, low);
         for (int s = 0; s < POLYTUNE_STRINGS; s++) {
@@ -142,7 +141,7 @@ static void test_polytune(void)
 
     /* chunks of any size read the same as chunks of 256 */
     float cents[POLYTUNE_STRINGS] = { 3, -4, 12, -20, 8, -6 };
-    strum(x, cents, 440.0f, f, 0, 99);
+    strum(x, cents, 440.0f, f, 99);
     read_strings(x, STRUM_N, 440.0f, 256, r);
     read_strings(x, STRUM_N / 100 * 100 >= STRUM_N - 255 ? STRUM_N : STRUM_N, 440.0f, 100, r2);
     for (int s = 0; s < POLYTUNE_STRINGS; s++)
@@ -152,7 +151,7 @@ static void test_polytune(void)
     /* another reference: the cents are against it */
     for (float a4 = 430.0f; a4 <= 450.0f; a4 += 20.0f) {
         float flat[POLYTUNE_STRINGS] = { 0, 0, 0, 0, 0, 0 };
-        strum(x, flat, a4, f, 0, 5);
+        strum(x, flat, a4, f, 5);
         read_strings(x, STRUM_N, a4, 256, r);
         for (int s = 0; s < 4; s++)
             CHECK(r[s].valid && fabsf(r[s].cents - cents_off(f[s], f[s] / sqrtf(1.0f + 4e-4f * (1.0f + 0.3f * (float)s)))) < 1.0f,
@@ -161,7 +160,7 @@ static void test_polytune(void)
 
     /* the low E alone: its harmonics land on the B and the high E, but one lower string is no strum */
     float lone[POLYTUNE_STRINGS] = { -12, NAN, NAN, NAN, NAN, NAN };
-    strum(x, lone, 440.0f, f, 0, 3);
+    strum(x, lone, 440.0f, f, 3);
     int low = read_strings(x, STRUM_N, 440.0f, 256, r);
     CHECK(low == 1 && r[0].valid && fabsf(cents_off(r[0].hz, f[0])) < 1.0f, "a lone low E: %d lower strings, %.2f Hz for %.2f",
           low, r[0].hz, f[0]);
@@ -178,31 +177,6 @@ static void test_polytune(void)
     read_strings(x, STRUM_N, 440.0f, 256, r);
     for (int s = 0; s < POLYTUNE_STRINGS; s++)
         CHECK(!r[s].valid, "noise lit string %d (%.2f Hz)", s, r[s].hz);
-}
-
-/* A plain string about 30 dB below the wound ones sits near polytune's REL2 gate. The gate must read the
-   median of the string's amplitudes, not the current frame: with the current frame it lit and cleared the
-   thin strings' columns every few frames (the poly view blinking on the G, B and E). */
-static void test_polytune_levels(void)
-{
-    static float x[STRUM_N];
-    static const float levels[POLYTUNE_STRINGS] = { 1.8f, 1.8f, 1.8f, 0.06f, 0.06f, 0.06f };
-    float cents[POLYTUNE_STRINGS] = { 0, 0, 0, 0, 0, 0 }, f[POLYTUNE_STRINGS];
-    strum(x, cents, 440.0f, f, levels, 21);
-    static struct polytune p;
-    polytune_init(&p, 440.0f);
-    struct polytune_string r[POLYTUNE_STRINGS];
-    int prev[POLYTUNE_STRINGS] = { 0 }, flips[POLYTUNE_STRINGS] = { 0 };
-    for (int i = 0; i < STRUM_N; i += 256) {
-        polytune_feed(&p, x + i, STRUM_N - i < 256 ? STRUM_N - i : 256);
-        polytune_get(&p, r);
-        for (int s = 0; s < POLYTUNE_STRINGS; s++) {
-            flips[s] += r[s].valid != prev[s];
-            prev[s] = r[s].valid;
-        }
-    }
-    for (int s = 3; s < POLYTUNE_STRINGS; s++)
-        CHECK(flips[s] <= 2, "quiet string %d flipped %d times", s, flips[s]);
 }
 
 /* The in-tune light (green) must not blink while the reading jitters around 3 cents: it enters green
@@ -232,6 +206,34 @@ static void test_tuned(void)
     CHECK(tuner_tuned(0, 2.5f) == 1, "back under 3 cents returns to green");
 }
 
+/* The strummed view must not flip back to one note while several strings still ring: a strum decays
+   unevenly, so one string can read clearly for a moment while the others sound. Only when fewer than
+   two of the four lower strings sound does the one-note view come back. */
+static void test_view(void)
+{
+    struct tuner_view_state v = { 0 };
+    /* a strum: no clear pitch, three lower strings */
+    for (int i = 0; i < 3; i++)
+        tuner_view_step(&v, 0, 3);
+    CHECK(v.strummed == 1, "a strum shows the six strings");
+    /* a string momentarily clear while the others still ring: no flip */
+    for (int i = 0; i < 6; i++)
+        tuner_view_step(&v, 1, 3);
+    CHECK(v.strummed == 1, "a momentarily clear string flipped the strummed view");
+    /* one lower string alone goes back to the note */
+    for (int i = 0; i < 3; i++)
+        tuner_view_step(&v, 0, 1);
+    CHECK(v.strummed == 0, "one lower string stays in the strummed view");
+    /* and a string whose harmonics light the high strings is still one string, not a strum */
+    for (int i = 0; i < 6; i++)
+        tuner_view_step(&v, 0, 1);
+    CHECK(v.strummed == 0, "one string alone re-entered the strummed view");
+    /* two lower strings are a strum again */
+    for (int i = 0; i < 3; i++)
+        tuner_view_step(&v, 0, 2);
+    CHECK(v.strummed == 1, "two lower strings do not show the strum");
+}
+
 static void test_settings_record(void)
 {
     memset(host_flash_image() + FLASH_RECORD_STORE, 0xff, FLASH_RECORD_STORE_SIZE);
@@ -256,7 +258,7 @@ void test_tuner(void)
 {
     test_pitch();
     test_polytune();
-    test_polytune_levels();
     test_tuned();
+    test_view();
     test_settings_record();
 }

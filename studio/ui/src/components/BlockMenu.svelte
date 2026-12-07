@@ -1,37 +1,57 @@
 <script lang="ts">
-  // The block's context menu: a right click on a block of the chain (Grid.svelte) opens it at the pointer, with
-  // the block already selected. Esc or a click elsewhere closes it; the arrow keys, Home and End move between
-  // the items. Copy is refused for Split / Path B / Merge and for a missing model, as the store refuses them too.
+  // The grid's context menu (a right click, or the keyboard's menu key): on a block, copy it, paste the clipboard over
+  // it, turn it on or off, keep it as a favorite, take it out; on an empty cell, paste the clipboard there. It opens
+  // at the pointer, kept inside the window; Esc, Tab or a click elsewhere close it, the arrows move between items.
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
   import { moveFocus } from '../lib/floating';
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
+  import type { IconName } from '../lib/menus';
 
-  let { x, y, onclose }: { x: number; y: number; onclose: () => void } = $props();
+  let { x, y, slot = -1, cell = -1, onclose }:
+    { x: number; y: number; slot?: number; cell?: number; onclose: () => void } = $props();
 
-  const blk = $derived(studio.selectedBlock);
+  const blk = $derived(slot >= 0 ? studio.rig?.blocks.find((b) => b.slot === slot) ?? null : null);
   const clip = $derived(studio.blockClip);
-  const noCopy = $derived(blk?.kind === 'routing' || blk?.kind === 'missing');
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const keyOf = (k: string) => (mac ? '⌘' : 'Ctrl+') + k;
 
-  // the menu is anchored at the pointer but kept inside the window: it is measured once it is in the DOM
+  type Item = { icon: IconName; label: string; hint?: string; title?: string; off?: boolean; danger?: boolean;
+                run: () => void } | 'line';
+  const items = $derived.by<Item[]>(() => {
+    const out: Item[] = [];
+    if (studio.canClipboard) {
+      if (blk) out.push({ icon: 'copy', label: t('grid.clip_copy'), hint: keyOf('C'),
+                          off: blk.kind === 'routing' || blk.kind === 'missing',
+                          run: () => void studio.copyBlock(blk.slot) });
+      out.push({ icon: 'paste', label: blk ? t('grid.clip_paste_over') : t('grid.clip_paste_here'), hint: keyOf('V'),
+                 title: clip ? t('grid.clip_paste_title', { name: clip.name }) : t('grid.clip_empty'), off: !clip,
+                 run: () => void (blk ? studio.pasteBlock(blk.slot) : studio.pasteBlock(undefined, cell)) });
+    }
+    if (blk) {
+      if (out.length) out.push('line');
+      out.push({ icon: 'power', label: blk.on ? t('grid.turn_off') : t('grid.turn_on'),
+                 run: () => void studio.toggle(blk.slot) });
+      if (studio.canFavorites && blk.kind !== 'routing')
+        out.push({ icon: 'star', label: t('fav.save_block_title'), run: () => void studio.saveFavorite(blk.slot) });
+      out.push({ icon: 'trash', label: t('common.remove'), danger: true, run: () => void studio.remove(blk.slot) });
+    }
+    return out;
+  });
+
   const MARGIN = 8;
   let menu = $state<HTMLDivElement>();
   let left = $state(0);
   let top = $state(0);
   let placed = $state(false);
 
-  $effect(() => {
+  $effect(() => {                                   // measured once in the page, then kept inside the window
     if (!menu) return;
     left = Math.max(MARGIN, Math.min(x, window.innerWidth - menu.offsetWidth - MARGIN));
     top = Math.max(MARGIN, Math.min(y, window.innerHeight - menu.offsetHeight - MARGIN));
     placed = true;
-  });
-
-  // focus once the menu is visible: `placed` only flips the CSS class in the next DOM update, and a hidden
-  // element (visibility: hidden) refuses focus, so wait for that update before focusing
-  $effect(() => {
-    if (!placed || !menu) return;
+    // hidden until placed: focus once the update that shows it is in
     void tick().then(() => menu?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus());
   });
 
@@ -39,73 +59,48 @@
     const away = (e: PointerEvent) => {
       if (!(e.target instanceof Node) || !menu?.contains(e.target)) onclose();
     };
-    const resize = () => onclose();
     window.addEventListener('pointerdown', away, true);
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', onclose);
+    window.addEventListener('blur', onclose);
     return () => {
       window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onclose);
+      window.removeEventListener('blur', onclose);
     };
   });
 
   function key(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' || e.key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
-      onclose();
-    } else if (e.key === 'Tab') {
-      // Tab closes the menu; stop the browser from sending the focus to the next control of the page so
-      // Grid.svelte can put it back on the block the menu belongs to
-      e.preventDefault();
       onclose();
     } else if (menu && moveFocus(menu, e)) {
       e.stopPropagation();
     }
   }
 
-  function copy() {
-    if (!blk) return;
-    void studio.copyBlock(blk.slot);
-    onclose();
-  }
-  function paste() {
-    if (!clip) return;
-    void studio.pasteBlockLive();
-    onclose();
-  }
-  function toggle() {
-    if (!blk) return;
-    void studio.toggle(blk.slot);
-    onclose();
-  }
-  function remove() {
-    if (!blk) return;
-    void studio.remove(blk.slot);
+  function pick(run: () => void) {
+    run();                                          // first: closing drops the props the action reads
     onclose();
   }
 </script>
 
-{#if blk}
-  <div class="menu" class:placed bind:this={menu} role="menu" tabindex="-1" aria-label={blk.name}
+{#if items.length}
+  <div class="menu" class:placed bind:this={menu} role="menu" tabindex="-1"
+       aria-label={blk ? blk.name : t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
        style:left="{left}px" style:top="{top}px" onkeydown={key}>
-    <button class="item" role="menuitem" disabled={noCopy} title={t('grid.copy_block_title')} onclick={copy}>
-      <Icon name="copy" size={17} stroke={1.9} />
-      <span>{t('grid.copy_block')}</span>
-    </button>
-    <button class="item" role="menuitem" disabled={!clip}
-            title={clip ? t('grid.paste_block_title', { name: clip.name }) : ''} onclick={paste}>
-      <Icon name="paste" size={17} stroke={1.9} />
-      <span>{t('grid.paste_block')}</span>
-    </button>
-    <hr />
-    <button class="item" role="menuitem" onclick={toggle}>
-      <Icon name="power" size={17} stroke={2.2} />
-      <span>{blk.on ? t('grid.turn_off') : t('grid.turn_on')}</span>
-    </button>
-    <button class="item danger" role="menuitem" title={t('params.remove_title')} onclick={remove}>
-      <Icon name="trash" size={17} stroke={2.2} />
-      <span>{t('common.remove')}</span>
-    </button>
+    {#each items as it, n (n)}
+      {#if it === 'line'}
+        <hr />
+      {:else}
+        <button class="item" class:danger={it.danger} role="menuitem" disabled={it.off} title={it.title}
+                onclick={() => pick(it.run)}>
+          <Icon name={it.icon} size={17} stroke={2} />
+          <span class="label">{it.label}</span>
+          {#if it.hint}<span class="hint">{it.hint}</span>{/if}
+        </button>
+      {/if}
+    {/each}
   </div>
 {/if}
 
@@ -113,7 +108,7 @@
   .menu {
     position: fixed;
     z-index: 40;
-    min-width: 214px;
+    min-width: 220px;
     padding: 5px;
     background: var(--raised);
     border: 1px solid var(--border-off);
@@ -135,12 +130,14 @@
     color: var(--text);
   }
   .item :global(svg) { flex: none; color: var(--label); }
-  .item:hover:not(:disabled) { background: var(--track); }
+  .label { flex: 1; }
+  .hint { font: 500 12px/1 var(--f-value); color: var(--label); }
+  .item:hover:not(:disabled), .item:focus-visible { background: var(--track); outline: none; }
   .item:hover:not(:disabled) :global(svg) { color: var(--text); }
   .item:disabled { color: var(--dim); cursor: default; }
-  .item:disabled :global(svg) { color: var(--dim); }
-  .item.danger:hover:not(:disabled) { color: var(--error); }
-  .item.danger:hover:not(:disabled) :global(svg) { color: var(--error); }
+  .item:disabled :global(svg), .item:disabled .hint { color: var(--dim); }
+  .item.danger:hover:not(:disabled), .item.danger:hover:not(:disabled) :global(svg) { color: var(--error); }
   hr { height: 1px; margin: 4px 6px; border: 0; background: var(--line); }
   @keyframes menu-in { from { opacity: 0; transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .menu.placed { animation: none; } }
 </style>

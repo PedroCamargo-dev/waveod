@@ -51,7 +51,7 @@ void test_route(void)
     route_counts(&p, lanes);
     CHECK(lanes[0] == 1 && lanes[1] == 2 && lanes[2] == 1 && lanes[3] == 2, "parallel lanes %d %d %d %d", lanes[0],
           lanes[1], lanes[2], lanes[3]);
-    CHECK(route_lane(&p.route, ROUTE_COLS) == ROUTE_B && route_lane(&p.route, ROUTE_CELLS - 1) == ROUTE_B,
+    CHECK(route_lane(&p.route, ROUTE_COLS) == ROUTE_B && route_lane(&p.route, ROUTE_CELLS_V1 - 1) == ROUTE_B,
           "lane B is the whole second row");
     int lo, hi;
     route_split_range(&p, &lo, &hi);

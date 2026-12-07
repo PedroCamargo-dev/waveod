@@ -2,7 +2,7 @@
  * Footswitch LEDs (platform/leds.h) on the button / LED shift register chain, as the original drives them
  * (led_set = FUN_00022BB4, pin table 0x47162): virtual pin n is bit (n & 7) of shift_reg_out[n >> 3], the LEDs
  * are active low (0 = lit). controls.c sends shift_reg_out with every key read. Only the main loop writes
- * shift_reg_out (here and audio_set_input_mode, which shares byte 3).
+ * shift_reg_out (here, audio_set_input_mode and display_backlight, which share byte 3).
  */
 #include "board/qme200/board.h"
 #include "platform/leds.h"

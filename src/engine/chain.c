@@ -164,7 +164,9 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
     for (int i = 0; i < CHAIN_RAMPS; i++)
         c->ramp[i].left = 0;
     chain_set_tempo(c, bpm);
-    c->mode = ROUTE_SERIAL;                 /* until chain_set_route */
+    c->prog[0].n = c->prog[1].n = 0;        /* in series until chain_set_prog */
+    c->prog[0].sources = c->prog[1].sources = 0;
+    c->prog[0].sends = c->prog[1].sends = 0;
     c->count = p->count;
     memcpy(c->order, p->order, sizeof c->order);
     int failed = 0;
@@ -200,7 +202,6 @@ int chain_load_one(struct chain *c, const struct catalog *cat, const struct pres
         c->slot[i].menu = -1;
     c->side = (uint8_t)(side != 0);
     chain_set_tempo(c, bpm);
-    c->mode = ROUTE_SERIAL;
     c->count = 1;
     c->order[0] = 0;
     struct chain_slot *s = &c->slot[0];
@@ -267,29 +268,6 @@ static void run(struct chain *c, struct chain_slot *s, float *io, float *aux, fl
     }
 }
 
-static float clamp1(float v)
-{
-    return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
-}
-
-void chain_set_route(struct chain *c, int mode, const uint8_t lane_n[4], const uint8_t joint[JOINT_PARAMS])
-{
-    /* balance and pans: 50 = both sides full, towards one end the other side fades out */
-    float bal = joint[JOINT_BALANCE], mix = joint[JOINT_MIX] * 0.01f;
-    float pa = joint[JOINT_PAN_A], pb = joint[JOINT_PAN_B];
-    struct chain_joints j;
-    j.in_a = clamp1((100.0f - bal) / 50.0f) * joint[JOINT_LEVEL_A] * 0.01f;
-    j.in_b = clamp1(bal / 50.0f) * joint[JOINT_LEVEL_B] * 0.01f;
-    j.a_l = (1.0f - mix) * clamp1((100.0f - pa) / 50.0f);
-    j.a_r = (1.0f - mix) * clamp1(pa / 50.0f);
-    j.b_l = mix * clamp1((100.0f - pb) / 50.0f);
-    j.b_r = mix * clamp1(pb / 50.0f);
-    c->joints = j;                          /* the interrupt may mix old and new gains for one block */
-    for (int i = 0; i < 4; i++)
-        c->lane_n[i] = lane_n[i];
-    c->mode = (uint8_t)mode;
-}
-
 /* one block of a lane: with a `no_cab` mask a Cab / IR is skipped (both sides) or the side without cabinets
    keeps its signal */
 static void run_in_place(struct chain *c, struct chain_slot *s, float *io, float *aux, float **extra, int frames,
@@ -323,35 +301,17 @@ static void run_span(struct chain *c, int *pos, int n, float *io, float *aux, fl
     }
 }
 
-/* PRE, then the split signal through lane A and lane B, then the merge and POST (or one lane per output) */
-static void process_lanes(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab)
+/* the routing's steps (chain_prog.c), each run of blocks through run_span */
+struct span_ctx {
+    struct chain *c;
+    float **extra;
+    int pos, frames, no_cab;
+};
+
+static void prog_span(void *ctx, int n, float *io, float *aux)
 {
-    static float split[2 * AUDIO_FRAMES], lane_a[2 * AUDIO_FRAMES];
-    const struct chain_joints j = c->joints;
-    int n = 2 * (frames < AUDIO_FRAMES ? frames : AUDIO_FRAMES), pos = 0;
-    run_span(c, &pos, c->lane_n[0], io, aux, extra, frames, no_cab);
-    for (int i = 0; i < n; i++) {
-        split[i] = io[i];
-        io[i] = split[i] * j.in_a;
-    }
-    run_span(c, &pos, c->lane_n[1], io, aux, extra, frames, no_cab);
-    for (int i = 0; i < n; i++) {
-        lane_a[i] = io[i];
-        io[i] = split[i] * j.in_b;
-    }
-    run_span(c, &pos, c->lane_n[2], io, aux, extra, frames, no_cab);
-    if (c->mode == ROUTE_DUAL) {                /* lane A to the left output, lane B to the right one */
-        for (int i = 0; i < n; i += 2)
-            io[i] = lane_a[i];
-    } else {
-        for (int i = 0; i < n; i += 2) {
-            float al = lane_a[i], ar = lane_a[i + 1], bl = io[i], br = io[i + 1];
-            io[i] = al * j.a_l + bl * j.b_l;
-            io[i + 1] = ar * j.a_r + br * j.b_r;
-        }
-        run_span(c, &pos, c->lane_n[3], io, aux, extra, frames, no_cab);
-    }
-    safety_slot_audio = SAFETY_NONE;
+    struct span_ctx *x = ctx;
+    run_span(x->c, &x->pos, n, io, aux, x->extra, x->frames, x->no_cab);
 }
 
 void chain_ramp(struct chain *c, int slot, int knob, float value, int blocks)
@@ -405,8 +365,11 @@ void chain_process(struct chain *c, float *io, float *aux, float **extra, int fr
         c->profile_reset = 0;
     }
     ramps(c);
-    if (c->mode != ROUTE_SERIAL) {
-        process_lanes(c, io, aux, extra, frames, no_cab);
+    const struct chain_prog *pg = chain_prog(c);
+    if (pg->n) {
+        struct span_ctx ctx = { c, extra, 0, frames, no_cab };
+        chain_prog_run(pg, io, aux, extra, frames < AUDIO_FRAMES ? frames : AUDIO_FRAMES, prog_span, &ctx);
+        safety_slot_audio = SAFETY_NONE;
         return;
     }
     struct chain_slot *later[PRESET_SLOTS];

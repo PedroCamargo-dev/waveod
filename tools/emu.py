@@ -11,7 +11,7 @@ bit-banged I2C bus, and the audio DMA interrupt is called synchronously with a t
 
 Commands (same as the simulator): press:B hold:B turn:E:N tap:X,Y long:X,Y drag:X0,Y0:X1,Y1 wait:MS
 shot:NAME audio:BLOCKS, play:MS[:HZ] (audio blocks interleaved with the main loop), wav=FILE.wav (the guitar input
-is the file's first channel from then on, in place of play:'s tone; 44.1 kHz, 16 bits), loop:L|R|SEND|off[:EXTRA]
+is the file's first channel from then on, in place of play:'s tone; 44.1 kHz, 16 bits), loop:L|R|SEND|AUX|off[:EXTRA]
 (a cable from an output to an input instead of the test tone, EXTRA samples beyond the 128 of the buffers), cpu:US (the time every audio
 block measures from then on, to exercise the overload guard), plus reboot (power cycle keeping the record store), flash[:FILE] (erase / program
 summary; FILE gets the 512 KB record store) and leds (the footswitch LEDs from the shift register's outputs).
@@ -791,11 +791,11 @@ class Board:
         frames = []
         lb = self.loopback
         for i in range(64):
-            if lb:                              # the output word played 128 (the buffers) + extra samples ago
-                x = self.played.get(phase * 64 + i - 128 - lb['extra'], 0) * lb['gain']
+            if lb:                              # the output word played 124 (the buffers: LAT_BUFFERS) + extra samples ago
+                x = self.played.get(phase * 64 + i - 124 - lb['extra'], 0) * lb['gain']
                 v = max(-2 ** 31, min(2 ** 31 - 1, int(x)))
-                f = [0] * 6
-                f[lb['a']], f[lb['b']] = v, max(-2 ** 31, min(2 ** 31 - 1, -v))
+                f, inv = [0] * 6, max(-2 ** 31, min(2 ** 31 - 1, -v))
+                f[lb['a']], f[lb['b']] = (inv, inv) if lb['aux'] else (v, inv)    # AUX IN: each side alone, inverted
                 frames += f
                 continue
             if self.wave is not None:           # the file from where it was set, silence past its end
@@ -822,14 +822,15 @@ class Board:
         return n, out
 
     def set_loopback(self, route, extra=0, gain=0.5):
-        """route L, R (main outputs into the guitar input) or SEND (FX send into FX return); None = no cable"""
+        """route L, R (main outputs into the guitar input), SEND (FX send into FX return) or AUX (the L output into
+        both sides of AUX IN); None = no cable"""
         self.played = {}
         if route is None:
             self.loopback = None
             return
-        out = {'L': 0, 'SEND': 1, 'R': 2}[route]
-        a, b = (4, 1) if route == 'SEND' else (3, 0)
-        self.loopback = dict(out=out, a=a, b=b, extra=int(extra), gain=gain)
+        out = {'L': 0, 'SEND': 1, 'R': 2, 'AUX': 0}[route]
+        a, b = (4, 1) if route == 'SEND' else (2, 5) if route == 'AUX' else (3, 0)
+        self.loopback = dict(out=out, a=a, b=b, aux=route == 'AUX', extra=int(extra), gain=gain)
 
     def screen(self):
         fb = self.regs.get(LCDIF_NEXT, 0x81f00000) or 0x81f00000

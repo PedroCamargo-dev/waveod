@@ -263,8 +263,10 @@ static uint32_t card_colour(struct ui_ctx *ui, int i)
     const struct preset_controls *c = ui_ctl_table(ui);
     if (!ui->ctl_global && card_key[i] < CK_KEYS)
         c = control_table(ui->rig, card_key[i], s.mode, 0);
-    if (card_key[i] < CK_KEYS && c->colour[card_key[i]])
-        return theme_led_colour(c->colour[card_key[i]]);
+    int own = card_key[i] >= CK_KEYS ? 0 : ui->ctl_global ? control_colours(&ui->rig->global, s.mode)[card_key[i]] & 7
+                                                          : control_colour(ui->rig, card_key[i], s.mode);
+    if (own)                                        /* the key's own colour (scene mode has its own) */
+        return theme_led_colour(own);
     for (int k = 0; k < c->count; k++)
         if (on_card(i, &c->c[k]) && (c->c[k].action == CA_BLOCK || c->c[k].action == CA_PARAM) &&
             rig_slot_used(ui->rig, c->c[k].slot) && !rig_is_routing(ui->rig, c->c[k].slot))
@@ -404,6 +406,8 @@ static void build_entries(struct ui_ctx *ui)
     add_entry(E_HEAD, MSG_CTLMAP_GROUP_FS);
     for (int k = CK_A; k <= CK_BANK_UP; k++)
         add_entry(E_KEY, k);
+    add_entry(E_KEY, CK_EXT1);                      /* the EXP 2 jack's footswitches (every mode) */
+    add_entry(E_KEY, CK_EXT2);
     add_entry(E_HEAD, MSG_CTLMAP_GROUP_PAIRS);
     for (int k = CK_COMBO; k < CK_COMBO + 4; k++)
         add_entry(E_KEY, k);

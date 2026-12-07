@@ -46,7 +46,9 @@ The same information as a list: one row per control, in groups (`FOOTSWITCHES`, 
 A grey row with a `G` tag plays links from the global set. `NO LINKS` means the control does nothing in this mode.
 `NOTHING (NO GLOBALS)` means the preset blocks the global links on purpose.
 
-The `PAIRS` group holds `A + B`, `B + C`, `C + D` and `BANK − & +` (two footswitches stepped on together). In
+The `PAIRS` group holds `A + B`, `B + C`, `C + D` and `BANK − & +` (two footswitches stepped on together). A pair's `PRESS` links run when you let go of it, however long you
+held it; its `HOLD` links run once both have been held for a moment (then nothing more on letting go), its
+`WHILE HELD` links while both are down. In
 `PRESET MODE` it also holds `ACTIVE PRESET`: what happens when you step on the footswitch of the preset that is
 already playing.
 
@@ -75,7 +77,9 @@ The rows:
 - `CARD NAME`: the name on the footswitch's card on the `STOMP` screen, up to 8 characters. `(AUTOMATIC)` uses the
   first link's name.
 - `COLOR`: the card's and the footswitch light's colour. `AUTOMATIC` takes the colour of the first block's
-  category.
+  category. `SCENES` mode has a colour of its own for each footswitch (set it with `SCENES` mode shown): the scene's
+  light and its card on the `SCENES` tab take it while that scene plays; `AUTOMATIC` there is cyan. `PRESET` and
+  `STOMP` mode share the other one.
 - `MODE`: `FREE` or `ALTERNATE` (see [Footswitch modes](#footswitch-modes-free-and-alternate)). `GLOBAL · FREE`
   means the preset follows the global setting.
 - One row per link. Its title says when it acts: `PRESS`, `HOLD` (a long press) or `WHILE HELD` for a footswitch,
@@ -105,7 +109,8 @@ The rows:
 3. The screen now shows that control's links. Press **EXIT** to stop waiting.
 
 With **Knob 1** on `KEY` you can also step through every control: `A` to `D`, `BANK −`, `BANK +`, the pairs,
-`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2` and `MIDI CC 1` to `MIDI CC 127`.
+`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2`, `EXT. FS 1`, `EXT. FS 2` and `MIDI CC 1` to
+`MIDI CC 127`.
 
 ## Where a link goes (WHERE TO)
 
@@ -168,8 +173,8 @@ no `WHEN` column: they act on a press only.
 | `RHYTHM -`, `RHYTHM +` | The previous or next drum pattern. |
 | `EXP A/B` | Flips EXP 1 between its groups A and B. |
 | `PRESET -`, `PRESET +` | The previous or next preset. Repeats while held. |
-| `BANK -`, `BANK +` | The previous or next bank. Repeats while held. |
-| `BANKS` | Opens the list of presets. |
+| `BANK -`, `BANK +` | The BANK screen on the previous or next bank, or that bank at once with `BANK SELECT` on `INSTANT` ([Playing live](02-playing-live.md)). Repeats while held. |
+| `BANKS` | Opens the BANK screen on the bank that is playing. |
 | `PRESET A` to `PRESET D` | Loads that preset of the current bank. |
 | `MODE` | The next footswitch mode: `PRESET`, `STOMP`, `SCENES`. |
 
@@ -273,8 +278,10 @@ Moving a pedal is not an edit: the preset does not show unsaved changes, and the
 ### The EXP 2 jack
 
 In GLOBAL › `EXP 2 / EXT. FS`, `EXP 2 JACK` sets what is plugged in: `PEDAL`, `1 FOOTSWITCH` or `2 FOOTSWITCHES`.
-As footswitches, `EXT. FS 1` and `EXT. FS 2` each run one function, for every preset, when you let go. See
-[Global settings](12-global.md).
+As footswitches, `EXT. FS 1` and `EXT. FS 2` are controls like **A** to **D**: give them links on the controls
+screen (in the `FOOTSWITCHES` group, or learn them by stepping on one), with `PRESS`, `HOLD` and `WHILE HELD`.
+Their links are the same in every footswitch mode. One without links runs the function GLOBAL gives it, for every
+preset, when you let go. See [Global settings](12-global.md).
 
 ## Calibrating the expression pedals
 
@@ -348,9 +355,9 @@ The pedal listens on the channels set in GLOBAL › `MIDI` (see [Global settings
 | 13 | EXP 1 group: A below 64, B from 64. |
 | 16, 18, 20 | Quick knob 1, 2, 3 to a position (0–100 % of its range). |
 | 17, 19, 21 | Quick knob 1, 2, 3 one step down (below 64) or up. |
-| 22, 23 | Next / previous bank. |
+| 22, 23 | Next / previous bank, at once (whatever `BANK SELECT` says). With the BANK screen open: the bank it shows. |
 | 24, 25 | Next / previous preset. |
-| 26, 27, 28 | The list of presets: open (64 and up) or close. |
+| 26, 27, 28 | The BANK screen: open (64 and up) or back home. With it open, 26 and 27 show the next and previous bank. |
 | 29 | `PRESET` mode (below 64) or `STOMP` mode. |
 | 30 | Scene 1–4 (values 0–3). |
 | 31 | Footswitch mode: 0 `PRESET`, 1 `STOMP`, 2 `SCENES`, 3–127 the next one. |

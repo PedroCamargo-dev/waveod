@@ -46,7 +46,9 @@ As mesmas informações em forma de lista: uma linha por controle, em grupos (`F
 outros. Uma linha cinza com a etiqueta `G` toca links do conjunto global. `NO LINKS` quer dizer que o controle não
 faz nada neste modo. `NOTHING (NO GLOBALS)` quer dizer que o preset bloqueia os links globais de propósito.
 
-O grupo `PAIRS` traz `A + B`, `B + C`, `C + D` e `BANK − & +` (dois footswitches pisados juntos). No `PRESET MODE`
+O grupo `PAIRS` traz `A + B`, `B + C`, `C + D` e `BANK − & +` (dois footswitches pisados juntos). Os links `PRESS` de um par agem quando você o solta, por mais que o tenha
+segurado; os links `HOLD` agem quando os dois ficam pisados por um instante (e aí nada mais ao soltar), os
+`WHILE HELD` enquanto os dois estão pisados. No `PRESET MODE`
 ele também traz `ACTIVE PRESET`: o que acontece quando você pisa no footswitch do preset que já está tocando.
 
 | Controle | O que faz |
@@ -73,7 +75,10 @@ As linhas:
 - `KEY`: o controle e quantos links ele tem (`A · 1`).
 - `CARD NAME`: o nome no cartão do footswitch na tela `STOMP`, com até 8 caracteres. `(AUTOMATIC)` usa o nome do
   primeiro link.
-- `COLOR`: a cor do cartão e da luz do footswitch. `AUTOMATIC` usa a cor da categoria do primeiro bloco.
+- `COLOR`: a cor do cartão e da luz do footswitch. `AUTOMATIC` usa a cor da categoria do primeiro bloco. O modo
+  `SCENES` tem uma cor própria para cada footswitch (escolha com o modo `SCENES` na tela): a luz da cena e o cartão
+  dela na aba `SCENES` usam essa cor enquanto a cena toca; lá, `AUTOMATIC` é ciano. Os modos `PRESET` e `STOMP`
+  dividem a outra.
 - `MODE`: `FREE` ou `ALTERNATE` (veja [Modos dos footswitches](#modos-dos-footswitches-free-e-alternate)).
   `GLOBAL · FREE` quer dizer que o preset segue a configuração global.
 - Uma linha por link. O título dela diz quando ela age: `PRESS`, `HOLD` (uma pisada longa) ou `WHILE HELD` para um
@@ -104,7 +109,8 @@ As linhas:
 3. A tela passa a mostrar os links desse controle. Aperte **EXIT** para parar de esperar.
 
 Com o **knob 1** em `KEY` você também pode passar por todos os controles: `A` a `D`, `BANK −`, `BANK +`, os pares,
-`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2` e `MIDI CC 1` a `MIDI CC 127`.
+`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2`, `EXT. FS 1`, `EXT. FS 2` e `MIDI CC 1` a
+`MIDI CC 127`.
 
 ## Para onde vai um link (WHERE TO)
 
@@ -168,8 +174,8 @@ têm a coluna `WHEN`: eles só agem quando são pisados.
 | `RHYTHM -`, `RHYTHM +` | O padrão de bateria anterior ou o seguinte. |
 | `EXP A/B` | Alterna o EXP 1 entre os grupos A e B dele. |
 | `PRESET -`, `PRESET +` | O preset anterior ou o seguinte. Repete enquanto você segura. |
-| `BANK -`, `BANK +` | O banco anterior ou o seguinte. Repete enquanto você segura. |
-| `BANKS` | Abre a lista de presets. |
+| `BANK -`, `BANK +` | A tela BANK no banco anterior ou no seguinte, ou esse banco na hora com `BANK SELECT` em `INSTANT` ([Tocando ao vivo](02-playing-live.md)). Repete enquanto você segura. |
+| `BANKS` | Abre a tela BANK no banco que está tocando. |
 | `PRESET A` a `PRESET D` | Carrega esse preset do banco atual. |
 | `MODE` | O próximo modo dos footswitches: `PRESET`, `STOMP`, `SCENES`. |
 
@@ -274,8 +280,10 @@ Mover um pedal não é uma edição: o preset não mostra alterações não salv
 ### O jack EXP 2
 
 Em GLOBAL › `EXP 2 / EXT. FS`, `EXP 2 JACK` define o que está conectado: `PEDAL`, `1 FOOTSWITCH` ou
-`2 FOOTSWITCHES`. Como footswitches, `EXT. FS 1` e `EXT. FS 2` executam uma função cada, em todos os presets, quando
-você solta. Veja [Configurações globais](12-global.md).
+`2 FOOTSWITCHES`. Como footswitches, `EXT. FS 1` e `EXT. FS 2` são controles como **A** a **D**: dê links a eles na tela de
+controles (no grupo `FOOTSWITCHES`, ou aprenda pisando em um), com `PRESS`, `HOLD` e `WHILE HELD`. Os links deles
+são os mesmos em todos os modos dos footswitches. Um sem links executa a função que o GLOBAL dá a ele, em todos os
+presets, quando você solta. Veja [Configurações globais](12-global.md).
 
 ## Calibrando os pedais de expressão
 
@@ -351,9 +359,9 @@ change 0–119 carrega os presets `01A` a `30D`; depois de CC 0 = 1, ele carrega
 | 13 | Grupo do EXP 1: A abaixo de 64, B a partir de 64. |
 | 16, 18, 20 | Knob rápido 1, 2, 3 para uma posição (0–100 % da faixa dele). |
 | 17, 19, 21 | Knob rápido 1, 2, 3 um passo para baixo (abaixo de 64) ou para cima. |
-| 22, 23 | Próximo banco / banco anterior. |
+| 22, 23 | Próximo banco / banco anterior, na hora (seja qual for o `BANK SELECT`). Com a tela BANK aberta: o banco que ela mostra. |
 | 24, 25 | Próximo preset / preset anterior. |
-| 26, 27, 28 | A lista de presets: abre (64 para cima) ou fecha. |
+| 26, 27, 28 | A tela BANK: abre (64 para cima) ou volta para a tela inicial. Com ela aberta, 26 e 27 mostram o próximo banco e o anterior. |
 | 29 | Modo `PRESET` (abaixo de 64) ou modo `STOMP`. |
 | 30 | Cena 1–4 (valores 0–3). |
 | 31 | Modo dos footswitches: 0 `PRESET`, 1 `STOMP`, 2 `SCENES`, 3–127 o próximo. |

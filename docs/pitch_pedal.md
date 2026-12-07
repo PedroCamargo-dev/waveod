@@ -36,19 +36,42 @@ runs out of its range the head jumps by T samples:
   is no search: nothing before an attack continues it, and the attack masks the fade.
   - On guitar DIs the median attack latency going down drops from 9..13 ms to 1.7..7 ms.
   - The detector also fires about once per file without a real attack, on the DIs tried.
-  - It runs once per block, before the per-sample loop.
+  - It runs once per block, before the per-sample loop, in the same pass that fills the lines.
 
 **The search**, at each jump:
-1. 1/8 rate (5512 Hz, 64 samples): every lag from 32 to 1100 samples; the pick by the rules above, on peaks
+1. 1/8 rate (5512 Hz, 64 samples): the lags from 32 to 1100 samples; the pick by the rules above, on peaks
    interpolated between lags.
 2. 1/4 rate (11025 Hz, 128 samples) within ±8 samples of the pick.
 3. Full rate (512 samples) within ±4.
 
+The jump is the full rate's pick plus a fraction of a sample: where its correlation peaks between two lags (a
+parabola through the pick and its neighbours). With whole samples the two paths of a fade were up to half a
+sample apart, which is 20° of phase at 5 kHz; now they are within a hundredth of a sample.
+
 The lines at 1/4 and 1/8 come from two 4th-order Butterworth low passes (3.5 kHz at 44.1 kHz, 2 kHz at 11025 Hz),
 updated with every sample.
 
-Going down, the period check (whether to wait for a chord's longer period) runs at the start of the block before
-the jump's. So no block runs two searches: the worst block at -12 st went from 137k to 86k instructions.
+**What a search costs.** Going up the jumps come one after the other (about 240 a second at +12 st on a lead
+line), and a whole search in a jump's block was the block's peak: 90k cycles on the pedal, three times the rest
+of the block. Four things brought it down. The picks are the same on tones; on guitar DIs a pick between two
+lags that were nearly as good can fall on the other one (the integer windows alone left the output the same in
+20 of 25 runs, the early exit moves a few more), with the same correlation at the picks overall:
+- **Integer windows.** The windows are converted to 15-bit integers, scaled to their own peak, and the sums are
+  exact 64-bit ones. The M7 multiplies and adds two pairs per instruction (SMLALD), about 2 cycles a product
+  where the float sum took 6.5. The PC build sums the same integers, so both still give the same bits.
+- **Early exit.** The 1/8 line's lags are taken from the end the pick prefers (the shortest going up, the longest
+  going down). The first peak of 0.95 or more ends the search: the rule above would pick it anyway unless a
+  better one further on beat it by more than a tenth, which 0.95 leaves no room for.
+- **A block ahead.** Going up, the 1/8 line's part of a jump runs at the start of the block before the jump's, as
+  if the jump were at that block's end; the jump's block runs only the two refines. Going down, the period check
+  (whether to wait for a chord's longer period) runs a block ahead the same way, so no block runs two searches
+  there.
+- **One pass, one ratio.** The input goes into the three lines, the attack detector and the windows' scale in
+  one pass. A block at one ratio (the pedal at rest) takes a short way through the samples where no jump, fade
+  end or attack can happen, and the block computes the ratio once.
+
+A jump that nothing announced still searches whole in its block: the first after silence, the pedal moving,
+jumps in consecutive blocks. That is the largest block left (the table below).
 
 Tried and dropped: choosing the moment of a jump within 256..512 samples before the limit, by its correlation.
 On a real sustained chord the correlation is the chord's (0.59..0.65 median), not the moment's, and nothing
@@ -81,7 +104,7 @@ removed, with the blocks built on that bank; presets that had Mode on Poly play 
 - The input is mono (left and right averaged); the shifted signal goes to both sides.
 - Bypassed, the block passes the signal after a 5 ms fade. The lines keep listening, so switching it back on
   plays nothing stale.
-- Memory: 10.7 KB state (OCRAM: the decimated lines, the search's scratch), 16 KB buffer (SDRAM: the line).
+- Memory: 9.2 KB state (OCRAM: the decimated lines, the search's scratch), 16 KB buffer (SDRAM: the line).
 
 ## Measured
 
@@ -89,6 +112,12 @@ On the pitchlab bench (synthetic tones and chords with known partials; outside t
 
 - **Single notes**, E2 to E5, -24..+24 st: the energy off the expected partials is -30..-55 dB. The stock
   heads give -2..-23 dB.
+  - That measurement's window bottoms near -32 dB on low notes. With a Blackman-Harris window the mean over the
+    same notes and intervals is -71 dB (-52 dB before the jumps had a fraction of a sample), -69 dB from +3 to
+    +12 st (-49 dB before).
+  - At +24 st three of the high notes (E4, A4, A5) stay at -21..-31 dB: the head reads the line 4 times as
+    fast with no low pass before it, so what the input has above 5.5 kHz folds back. With the test tone limited
+    to 5 kHz the same notes give -78..-85 dB.
 - **Power chords:** -32..-37 dB, the measurement's floor.
 - **Major triads:** -11 dB (-12 st) to -23 dB (going up).
 - **Chords with less simple ratios** (an Am7): about -2 dB. No single common period fits them.
@@ -100,12 +129,22 @@ On the pitchlab bench (synthetic tones and chords with known partials; outside t
 Rise / Fall, Mix / Level, bypass). It also checks the pitch of a tone at every interval (within 3 cents) and
 the cost in Unicorn.
 
-**Cost** (guitar DI, ~M7 cycles from the instruction mix):
+**Cost** on the pedal (tools/bench.py, its plucked test notes; cycles per block of 64 samples, of the 871k a
+block has):
 
-| Interval | Average | Worst block (a search) |
-|---|---|---|
-| +12 st | 4.1 % | 110 k instructions |
-| +24 st | 7.1 % | 100 k instructions |
-| -12 st | 3.3 % | 86 k instructions |
+| Interval | Median | 99th percentile | Max | CPU (median) | Before: median / 99th / max |
+|---|---|---|---|---|---|
+| +5 st | 17k | 43k | 77k | 1.9 % | 27k / 117k / 119k |
+| +12 st | 22k | 44k | 77k | 2.6 % | 33k / 115k / 116k |
+| +24 st | 32k | 48k | 51k | 3.7 % | 35k / 109k / 110k |
+| -12 st | 17k | 51k | 54k | 1.9 % | 27k / 94k / 95k |
+| 0..+12 st, the pedal rocking | 29k | 56k | 89k | 3.3 % | 28k / 117k / 120k |
+| 0..+24 st, the pedal rocking | 33k | 63k | 87k | 3.8 % | 29k / 116k / 120k |
 
-These are emulator estimates, not measurements on the pedal.
+- The first four rows are the pedal at rest at the interval. The last two are a build that rocks the pedal by
+  itself, heel to toe and back every second with Rise and Fall at 400 ms: no block at one ratio, and a jump
+  comes when the pitch moved since the block that looked ahead, so more of them search whole. The median is
+  the same or a little higher than before there (the work a block ahead falls in blocks that had none).
+- With the data cache emptied before every block (`--cold`, the worst case) +12 st at rest is 28k / 66k / 102k,
+  where it was 38k / 139k / 141k.
+- The 77k..89k blocks are the whole searches of jumps nothing announced.

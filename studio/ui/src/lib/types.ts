@@ -1,6 +1,8 @@
 // What waveod_studio/webapp.py hands over: the answers of protocol 8 (src/editor/wv_rig_msgs.c) as
 // waveod_studio/protocol.py decodes them.
 
+import type { RowEnd } from './route';
+
 export type ItemKind = 'library' | 'builtin' | 'module' | 'missing' | 'routing';
 
 export interface Block {
@@ -9,25 +11,23 @@ export interface Block {
   menu: number;
   index: number;        // catalog index in the menu
   id: number;
-  cell: number;         // 0..11 = row * 6 + column, -1 = none
+  cell: number;         // 0..17 = row * 6 + column (the third row from 12 on), -1 = none
   kind: ItemKind;
   params: number;
   name: string;
   type: string;         // the browser's group
 }
 
-/** a block copied from the preset being edited: its model, on state and 15 knob values (store.copyBlock) */
-export interface BlockClip {
+/** the model of the block on the clipboard (webapp.block_copy); the values stay in the backend */
+export interface ClipModel {
   menu: number;
   index: number;
   id: number;
-  on: boolean;
-  knobs: number[];      // 15 positions (0..14), as the .wvp SLOT
-  name: string;         // only for the interface's messages
 }
-
-/** what pasting a block into a stored preset did (webapp.paste_block) */
-export interface BlockPaste { slot: number; replaced: boolean }
+/** the block clipboard as the page shows it: the model and the block's name when it was copied */
+export interface BlockClip extends ClipModel {
+  name: string;
+}
 
 export interface Route {
   mode: number;         // 0 series, 1 parallel, 2 dual L/R
@@ -36,14 +36,35 @@ export interface Route {
   joints: number[];     // split balance, level A, level B, merge mix, pan A, pan B (0..100)
 }
 
+/** a row's ends (protocol 18, src/model/route.h): as the preset keeps them (lib/route.ts RIN / ROUT; LINK = what
+ *  the mode says) and as the routing resolves them (SRC / DST), which is what the grid draws */
+export interface RowEnds {
+  in: { kind: number; row: number; col: number; level: number };
+  out: { kind: number; row: number; col: number; level: number; pan: number };
+  src: number; srow: number; scol: number;
+  dst: number; drow: number; dcol: number;
+  live: { in: boolean; out: boolean; pan: boolean };   // whether its levels and its pan do anything now
+}
+
+export interface Lanes {
+  rows: number;         // 2, or 3 with the third row on
+  holds: boolean;       // rows 1 and 2 are linked as the mode says
+  row: RowEnds[];       // 3
+  joint3: number[];     // the third row's split and merge, as Route.joints
+  cells: number[];      // the lane of each of the 18 cells, -1 = none (what EDIT.INSERT names)
+}
+
 export interface Rig {
   gen: number;
   loads: number;
   index: number;
   dirty: boolean;
-  volume: number;
-  tempo: number;
+  volume: number;      // the preset volume, 0..100 (50 = unity)
+  tempo: number;       // the tempo the effects follow: the global one while that is on
+  bpm?: number;        // the preset's own BPM, 40..300 (newer pedals; older ones: tempo)
+  global_tempo?: number;  // the global tempo, 0 = off (newer pedals)
   route: Route;
+  lanes?: Lanes;       // protocol 18
   name: string;
   scene: { active: number; editing: boolean; names: string[] };
   order: number[];
@@ -90,7 +111,8 @@ export interface PresetDetail {
   volume: number | null;
   bpm: number | null;
   bytes: number;
-  route: { mode: number; split: number; merge: number };
+  // with lanes stored (src/model/route.h): the rows in use and what each starts from and ends in (lib/route.ts)
+  route: { mode: number; split: number; merge: number; rows?: number; ends?: RowEnd[] };
   blocks: { slot: number; on: boolean; menu: number; index: number; id: number; cell: number }[];  // signal order
   scenes: { own: boolean; active: number; names: string[]; on: number[][]; params: number };
   mods: number;         // modulators in use
@@ -253,6 +275,20 @@ export interface FirmwareFile {
 }
 export interface UpdateDone { seconds: number; version: string; log: string }
 
+/** the latest waveod release on GitHub (webapp.Api.update_check, updates.latest) */
+export interface Release {
+  version: string;      // 'X.Y.Z'
+  tag: string;          // 'vX.Y.Z'
+  name: string;
+  notes: string;        // the changelog's section (Markdown), in the page's language when the repository has it
+  url: string;          // the release's page
+  published: string;
+  assets: Record<string, string>;   // file name -> download link
+  platform: string;     // this computer's: 'win32', 'darwin'...
+  firmware: boolean;    // the release has the pedal's update file
+  studio: boolean;      // ... and the Studio for this computer
+}
+
 /** the pedal screen: protocol.Pedal.info() and what the places hold */
 export interface PedalInfo {
   name: string;
@@ -355,6 +391,9 @@ export const EDIT = {
   NAME: 17,
   // protocol 16: a block inserted into a lane, the others moving along it (lib/route.ts)
   INSERT: 18,
+  // protocol 18, the lanes: a row's source (a row, b RIN.*, c = row | column << 8 for a split) and destination
+  // (b ROUT.*, c likewise for a merge), the third row on / off, the mode with rows 1 and 2 linked as it says
+  ROW_IN: 19, ROW_OUT: 20, ROW3: 21, MODE: 22,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)
@@ -364,7 +403,8 @@ export interface CtlLink {
   curve: number; flags: number; off: number; on: number;
 }
 /** keymode: the footswitches' FREE / ALTERNATE per footswitch mode (lib/controls.ts KM_SET); absent = every key FREE */
-export interface CtlTable { links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[] }
+/** colour: the LED / card colour in preset and stomp mode, sceneColour in scene mode (0 = automatic) */
+export interface CtlTable { links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[] }
 export interface CtlParam { index: number; knob: number; name: string; min: number; max: number; step: number }
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }
 /** a modulator (wvpreset.Preset.mods) */

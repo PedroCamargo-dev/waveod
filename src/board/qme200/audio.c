@@ -6,6 +6,11 @@
  *     transmitter started by sai_tx_start instead of the original's last writes);
  *   - eDMA channel 0 <- RX (6 words per frame), channel 16 -> TX (4 words per frame), ping-pong buffers of
  *     2 x 64 frames with half / major loop interrupts (IRQ 0), processed in the interrupt.
+ * The interrupt follows the input DMA and writes the output half of the same index; the output DMA reads at a
+ * phase of its own, set by when the transmitter started (it was 47-48 frames = 1.08 ms after the interrupt on the
+ * pedal: a block slower than that was read while being written, a loud noise from about 74 % of DSP load). So the
+ * fourth block moves the output DMA back in its ring, once, while the output is still silent, to read each block
+ * TX_SLACK frames after the interrupt; the transmit FIFO is kept short (TX_WATERMARK) to give back some latency.
  * Buffers live in the first 16 KB of the OCRAM, which the MPU keeps non-cacheable.
  */
 #include "board/qme200/board.h"
@@ -16,6 +21,12 @@
 
 #define RX_LEN (2 * AUDIO_FRAMES * AUDIO_IN_WORDS)
 #define TX_LEN (2 * AUDIO_FRAMES * AUDIO_OUT_WORDS)
+#define TX_SLACK     57u            /* frames from the interrupt to the output DMA's first read of the block: 1.29 ms,
+                                       room for the 1.25 ms the overload guard lets a block take (engine/overload.h) */
+#define TX_WATERMARK 4u             /* TCR1.TFW: the DMA refills each transmit FIFO at 4 words (the original's 16) */
+#define PHASE_AT     4u             /* the block that sets the output's phase (and checks it again 4 later) */
+#define SETTLED_AT   16u            /* the timing counts from here on */
+#define SAI_FEF      (1u << 18)     /* TCSR: FIFO error (an underrun), written 1 to clear */
 
 __attribute__((section(".dma_buffers"), aligned(32))) static int32_t rx_buf[RX_LEN];
 __attribute__((section(".dma_buffers"), aligned(32))) static int32_t tx_buf[TX_LEN];
@@ -24,10 +35,53 @@ static const struct i2c_bus codec_bus = { .scl_gpio = GPIO1, .scl = 25, .sda_gpi
 
 static audio_callback callback;
 static volatile uint32_t blocks, late;
+static volatile struct audio_tx_timing txt = { 0xFFFF, 0, 0xFFFF, 0, 0, 0, 0 };
+static uint32_t since_start;                    /* blocks since audio_start, up to SETTLED_AT */
 
 int audio_streaming(void) { return callback != 0; }
 uint32_t audio_blocks(void) { return blocks; }
 uint32_t audio_late_blocks(void) { return late; }
+
+void audio_tx_timing(struct audio_tx_timing *out, int reset)
+{
+    uint32_t primask;
+    __asm volatile("mrs %0, primask\n cpsid i" : "=r"(primask) :: "memory");
+    out->slack_min = txt.slack_min;
+    out->slack_max = txt.slack_max;
+    out->margin_min = txt.margin_min;
+    out->pad = 0;
+    out->late = txt.late;
+    out->blocks = txt.blocks;
+    out->underruns = txt.underruns;
+    if (reset) {
+        txt.slack_min = txt.margin_min = 0xFFFF;
+        txt.slack_max = 0;
+        txt.late = txt.blocks = txt.underruns = 0;
+    }
+    __asm volatile("msr primask, %0" :: "r"(primask) : "memory");
+}
+
+/* frames until the TX DMA reads frame `start` of its ring (CITER: the words it has left in the major loop) */
+static unsigned tx_frames_to(unsigned start)
+{
+    unsigned pos = (TX_LEN - R16(DMA_TCD(16) + 0x16)) / AUDIO_OUT_WORDS;
+    return (start + 2u * AUDIO_FRAMES - pos) % (2u * AUDIO_FRAMES);
+}
+
+/* The output DMA `frames` further back in its ring (it plays them once more; a negative move, mod the ring, is
+   forward): whole frames, so every word stays on its own output. Its request is off for the few instructions it
+   takes; the FIFO plays on. */
+static void tx_move_back(unsigned frames)
+{
+    uint32_t t = DMA_TCD(16);
+    R8(DMA0_CERQ) = 16;
+    for (int i = 0; i < 1000 && (R16(t + 0x1c) & 0x40u); i++) {}      /* CSR.ACTIVE: a word in flight */
+    unsigned pos = TX_LEN - R16(t + 0x16);
+    unsigned at = (pos + TX_LEN - frames % (2u * AUDIO_FRAMES) * AUDIO_OUT_WORDS) % TX_LEN;
+    R32(t + 0x00) = (uint32_t)(uintptr_t)(tx_buf + at);
+    R16(t + 0x16) = (uint16_t)(TX_LEN - at);
+    R8(DMA0_SERQ) = 16;
+}
 
 /* a crash (safety.c): from now on the DMA streams zeros to the outputs */
 void audio_silence(void)
@@ -48,9 +102,39 @@ void dma0_dma16_irq(void)
     int half = R16(DMA_TCD(0) + 0x16) > AUDIO_FRAMES * AUDIO_IN_WORDS ? 1 : 0;
     const int32_t *in = rx_buf + half * AUDIO_FRAMES * AUDIO_IN_WORDS;
     int32_t *out = tx_buf + half * AUDIO_FRAMES * AUDIO_OUT_WORDS;
+    unsigned start = (unsigned)half * AUDIO_FRAMES, before = tx_frames_to(start);
+    if (since_start < SETTLED_AT) {
+        since_start++;
+        if ((since_start == PHASE_AT || since_start == 2 * PHASE_AT) && before != TX_SLACK) {
+            tx_move_back(TX_SLACK + 2u * AUDIO_FRAMES - before);
+            before = tx_frames_to(start);
+        }
+        if (since_start == SETTLED_AT) {
+            txt.slack_min = txt.margin_min = 0xFFFF;
+            txt.slack_max = 0;
+            txt.late = txt.blocks = txt.underruns = 0;
+        }
+    }
     if (callback)
         callback(in, out, AUDIO_FRAMES);
     blocks++;
+    /* the TX DMA only moves forward (less than a block while this ran): a distance that grew means it went past
+       the block's start, one over a block that it was already inside it */
+    unsigned after = tx_frames_to(start);
+    if (before < txt.slack_min)
+        txt.slack_min = (uint16_t)before;
+    if (before > txt.slack_max)
+        txt.slack_max = (uint16_t)before;
+    if (after > before || before > AUDIO_FRAMES)
+        txt.late++;
+    else if (after < txt.margin_min)
+        txt.margin_min = (uint16_t)after;
+    txt.blocks++;
+    uint32_t tcsr = R32(SAI1_TCSR);
+    if (tcsr & SAI_FEF) {
+        txt.underruns++;
+        R32(SAI1_TCSR) = tcsr;                  /* the flags written back (1) are cleared, the rest kept */
+    }
     if (R32(DMA0_INT) & 1u)                     /* the next half completed while processing */
         late++;
 }
@@ -140,6 +224,7 @@ void audio_set_input_mode(int mode)
  */
 static void sai_tx_start(void)
 {
+    R32(SAI1_TCR1) = TX_WATERMARK;
     R32(SAI1_TCSR) = SAI_FIFO_RESET;
     R32(SAI1_TCSR) = SAI_DMA;
     time_delay_ms(1);
@@ -151,6 +236,7 @@ static void sai_tx_start(void)
 int audio_start(audio_callback cb)
 {
     callback = cb;
+    since_start = 0;
     dma_setup();
     i2c_bus_clear(&codec_bus);
     for (unsigned i = 0; i < sizeof audio_v122 / sizeof audio_v122[0]; i++) {

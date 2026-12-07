@@ -1,5 +1,4 @@
 #include "model/tuner.h"
-#include "model/settings.h"
 #include "dsp/pitch.h"
 #include "dsp/polytune.h"
 #include "engine/audio_engine.h"
@@ -23,7 +22,7 @@ static struct {
     uint32_t seen_at;
     struct tuner_reading r;
     struct polytune strings;
-    int view;                               /* TUNER_NEEDLE / TUNER_STROBE / TUNER_POLY (model/settings.h) */
+    struct tuner_view_state view;           /* the strummed / one-note view and its hysteresis */
     int strum_tick;
 } t SDRAM_BSS;
 
@@ -34,27 +33,15 @@ const char *tuner_note_name(int note)
     return note >= 0 && note < 12 ? names[note] : "-";
 }
 
-void tuner_start(uint16_t a4_hz, int mute, int view)
+void tuner_start(uint16_t a4_hz, int mute)
 {
     memset(&t, 0, sizeof t);
     t.a4 = a4_hz ? (float)a4_hz : 440.0f;
-    t.view = view;
     t.running = 1;
     t.shown_midi = -1;
     polytune_init(&t.strings, t.a4);
     engine_set_mute(mute);
     engine_tuner_feed(1);
-}
-
-void tuner_set_view(int view)
-{
-    t.view = view;
-}
-
-void tuner_set_mute(int mute)
-{
-    if (t.running)
-        engine_set_mute(mute);
 }
 
 void tuner_stop(void)
@@ -76,17 +63,21 @@ static int round_int(float v)
     return (int)(v >= 0 ? v + 0.5f : v - 0.5f);
 }
 
-/* The six strings' reading, given every STRUM_EVERY estimates (46 ms). Only the poly view shows it, so it is
-   not computed for the one-note views. */
-static int analyse_strings(void)
+/* The strummed reading. clear: this estimate found one clear pitch (a string alone: the one-note reading is the
+   one to show). Which view to show is tuner_view_step's (model/tuner.h): it trusts the four lower strings, not
+   every string, so a lone string's harmonics on the B and the high E do not pass for a strum. */
+static int analyse_strings(int clear)
 {
-    if (t.view != TUNER_POLY)
-        return 0;
-    if (++t.strum_tick < STRUM_EVERY)
+    struct polytune_string s[POLYTUNE_STRINGS];
+    int low = polytune_get(&t.strings, s);
+    tuner_view_step(&t.view, clear, low);
+    int strummed = t.view.strummed, changed = strummed != t.r.strummed;
+    t.r.strummed = strummed;
+    if (!strummed)
+        return changed;
+    if (!changed && ++t.strum_tick < STRUM_EVERY)
         return 0;
     t.strum_tick = 0;
-    struct polytune_string s[POLYTUNE_STRINGS];
-    polytune_get(&t.strings, s);
     for (int i = 0; i < POLYTUNE_STRINGS; i++) {
         t.r.string[i].valid = s[i].valid;
         t.r.string[i].cents = s[i].cents;
@@ -99,9 +90,10 @@ static int analyse(void)
     struct pitch_result p;
     pitch_detect(t.buf, &p);
     uint32_t now = time_ms();
-    int changed = analyse_note(&p, now);
-    changed |= analyse_strings();
-    return changed;
+    int clear = p.hz > 0 && p.clarity >= MIN_CLARITY;
+    if (analyse_strings(clear))
+        return 1 | analyse_note(&p, now);
+    return analyse_note(&p, now);
 }
 
 static int analyse_note(const struct pitch_result *pr, uint32_t now)

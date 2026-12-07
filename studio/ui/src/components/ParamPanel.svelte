@@ -6,6 +6,8 @@
   import { studio, decodeDualMix, type DualInput } from '../lib/store.svelte';
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import type { Param } from '../lib/types';
+  import { PARALLEL, RIN, ROUT, RP, SERIAL, SRC } from '../lib/route';
+  import type { JointName } from '../lib/wires';
 
   const blk = $derived(studio.selectedBlock);
   const m = $derived(blk ? menuInfo(blk.menu) : null);
@@ -16,22 +18,88 @@
   $effect(() => { if (!hasMic) micOpen = false; });
 
   // the routing joints (src/fw/preset_format.h enum route_joint): 0..100 each
-  const JOINTS: Record<'split' | 'merge', [number, MsgKey][]> = {
+  // (the third row's are the same six, from 6 on: lib/route.ts RP)
+  const JOINTS: Record<JointName, [number, MsgKey][]> = {
     split: [[0, 'params.balance'], [1, 'params.level_a'], [2, 'params.level_b']],
     merge: [[3, 'params.mix'], [4, 'params.pan_a'], [5, 'params.pan_b']],
+    split3: [[6, 'params.balance'], [7, 'params.level_a'], [8, 'params.level_b']],
+    merge3: [[9, 'params.mix'], [10, 'params.pan_a'], [11, 'params.pan_b']],
+  };
+  const JOINT_NAME: Record<JointName, MsgKey> = {
+    split: 'grid.split', merge: 'grid.merge', split3: 'grid.split3', merge3: 'grid.merge3',
   };
 
   /** the browser's group next to the menu, when it says more than the menu (not "-", not "Gabinetes") */
   const showType = (menu: number, type: string) =>
     !!type && type !== '-' && type !== '/' && menu !== 5 && menu !== 6 && type !== menuInfo(menu).name;
 
+  const panText = (v: number) => (v === 50 ? 'C' : v < 50 ? `L${(50 - v) * 2}` : `R${(v - 50) * 2}`);
+  const routeParam = (k: number, name: string, value: number, def: number, text: string): Param =>
+    ({ k, knob: k, synced: false, scene: false, min: 0, max: 100, step: 1, default: def, value, name, text, options: [] });
+
   function jointParam(k: number, name: string): Param {
-    const v = studio.rig?.route.joints[k] ?? 50;
-    const pan = k >= 4;
-    const text = pan ? (v === 50 ? 'C' : v < 50 ? `L${(50 - v) * 2}` : `R${(v - 50) * 2}`) :
-                 k === 0 ? `${100 - v} / ${v}` : `${v}%`;
-    return { k, knob: k, synced: false, scene: false, min: 0, max: 100, step: 1, default: k === 1 || k === 2 ? 100 : 50,
-             value: v, name, text, options: [] };
+    const j = k % 6;
+    const v = (k < 6 ? studio.rig?.route.joints[j] : studio.rig?.lanes?.joint3[j]) ?? 50;
+    return routeParam(k, name, v, j === 1 || j === 2 ? 100 : 50, j >= 4 ? panText(v) : j === 0 ? `${100 - v} / ${v}` : `${v}%`);
+  }
+
+  // ---------------------------------------------------------------- a row's end (lanes, protocol 18)
+  // What a row starts from or ends in, as the pedal's chain screen offers it (src/ui/screens/scr_chain.c
+  // end_options): row 1 starts at the guitar input unless told otherwise, row 2 at what the mode links it to, the
+  // third row at a split; the destinations likewise. Then the row's level there, and its pan at the outputs.
+  const end = $derived(studio.selection?.kind === 'end' ? studio.selection : null);
+  const lanes = $derived(studio.rig?.lanes ?? null);
+  const mode = $derived(studio.rig?.route.mode ?? SERIAL);
+  const endRow = $derived(end && lanes ? lanes.row[end.row] : null);
+  const endKinds = $derived.by(() => {
+    if (!end) return [];
+    const row = end.row;
+    if (!end.out) return [row === 2 ? RIN.SPLIT : RIN.LINK, ...(row ? [RIN.IN] : []), RIN.RTN, RIN.AUX];
+    return [...(row === 2 ? [ROUT.MERGE] : []), ROUT.LINK, ...(row === 1 && mode === PARALLEL ? [ROUT.OUT] : []), ROUT.SND];
+  });
+  const endKind = $derived.by(() => {
+    if (!end || !endRow) return -1;
+    if (!end.out) return end.row === 0 && endRow.in.kind === RIN.IN ? RIN.LINK : endRow.in.kind;
+    return endRow.out.kind === ROUT.OUT && !(end.row === 1 && mode === PARALLEL) ? ROUT.LINK : endRow.out.kind;
+  });
+  function endText(kind: number) {
+    if (!end) return '';
+    const row = end.row;
+    if (!end.out) {
+      if (kind === RIN.LINK && row === 1 && mode === SERIAL) return t('grid.row_n', { n: 1 });   // goes on from row 1
+      if (kind === RIN.SPLIT || (kind === RIN.LINK && row === 1)) return t('grid.split');
+      return kind === RIN.RTN ? 'RTN' : kind === RIN.AUX ? 'AUX' : 'IN';
+    }
+    if (kind === ROUT.MERGE || (kind === ROUT.LINK && row === 1 && mode === PARALLEL)) return t('grid.merge');
+    return kind === ROUT.SND ? 'SND' : 'OUT';
+  }
+  function endPick(kind: number) {
+    if (!end || !lanes || kind === endKind) return;
+    // a merge goes into the end of the chain first; the diamond moves it from there
+    if (end.out && kind === ROUT.MERGE) void studio.rowEnd(end.row, true, kind, lanes.row[1].src === SRC.PREV ? 1 : 0, 6);
+    else void studio.rowEnd(end.row, end.out, kind);
+  }
+  const endParams = $derived.by(() => {
+    if (!end || !endRow) return [];
+    const out: Param[] = [];
+    const level = end.out ? endRow.out.level : endRow.in.level;
+    if (end.out ? endRow.live.out : endRow.live.in)
+      out.push(routeParam((end.out ? RP.OUT_LEVEL : RP.IN_LEVEL) + end.row, t('params.level'), level, 100, `${level}%`));
+    if (end.out && endRow.live.pan)
+      out.push(routeParam(RP.OUT_PAN + end.row, t('params.pan'), endRow.out.pan, 50, panText(endRow.out.pan)));
+    return out;
+  });
+
+  /** the row a diamond of the third row hangs on */
+  const jointRow = $derived.by(() => {
+    const e = lanes?.row[2];
+    return !e || !joint ? -1 : joint === 'split3' ? e.srow : joint === 'merge3' ? e.drow : -1;
+  });
+  function jointRowPick(row: number) {
+    const e = lanes?.row[2];
+    if (!e || row === jointRow) return;
+    if (joint === 'split3') void studio.rowEnd(2, false, RIN.SPLIT, row, e.scol);
+    else if (joint === 'merge3') void studio.rowEnd(2, true, ROUT.MERGE, row, e.dcol);
   }
 
   // Dual L/R: IN A / IN B (0 = IN, 1 = FX Return, 2 = AUX IN) and OUT A / OUT B (VOL, PAN, L/R invert)
@@ -156,13 +224,49 @@
       <span class="badge joint"></span>
       <div class="what">
         <span class="menu">{t('preset.routing')}</span>
-        <h2>{joint === 'split' ? t('grid.split') : t('grid.merge')}</h2>
+        <h2>{t(JOINT_NAME[joint])}</h2>
       </div>
     </header>
     <div class="knobs">
       {#each JOINTS[joint] as [k, name] (k)}
         <Knob param={jointParam(k, t(name))} color="var(--accent)" onchange={(v) => studio.joint(k, v)}
               onreset={() => studio.joint(k, jointParam(k, t(name)).default)} onhold={(h) => (studio.dragging = h)} />
+      {/each}
+      {#if jointRow >= 0}
+        <div class="pick">
+          <span class="pick-name">{t('params.on_row')}</span>
+          <div class="choices" role="radiogroup" aria-label={t('params.on_row')}>
+            {#each [0, 1] as row (row)}
+              <button role="radio" aria-checked={jointRow === row} class:on={jointRow === row}
+                      onclick={() => jointRowPick(row)}>{t('grid.row_n', { n: row + 1 })}</button>
+            {/each}
+          </div>
+          <span class="pick-hint">{t('params.joint_hint')}</span>
+        </div>
+      {/if}
+    </div>
+  {:else if end && endRow}
+    <header>
+      <span class="badge end" class:out={end.out}></span>
+      <div class="what">
+        <span class="menu">{t('preset.routing')}</span>
+        <h2>{t(end.out ? 'grid.end_out' : 'grid.end_in', { row: end.row + 1 })}</h2>
+      </div>
+    </header>
+    <div class="knobs">
+      <div class="pick">
+        <span class="pick-name">{t(end.out ? 'params.dest' : 'params.source')}</span>
+        <div class="choices" role="radiogroup" aria-label={t(end.out ? 'params.dest' : 'params.source')}>
+          {#each endKinds as kind (kind)}
+            <button role="radio" aria-checked={endKind === kind} class:on={endKind === kind}
+                    onclick={() => endPick(kind)}>{endText(kind)}</button>
+          {/each}
+        </div>
+        {#if !endParams.length}<span class="pick-hint">{t('params.end_note')}</span>{/if}
+      </div>
+      {#each endParams as p (p.k)}
+        <Knob param={p} color="var(--accent)" onchange={(v) => studio.joint(p.k, v)}
+              onreset={() => studio.joint(p.k, p.default)} onhold={(h) => (studio.dragging = h)} />
       {/each}
     </div>
   {:else if studio.selection?.kind === 'cell'}
@@ -205,6 +309,27 @@
   }
   .badge.off { border-color: var(--border-off); color: var(--off); }
   .badge.joint { width: 22px; height: 22px; border-radius: 4px; transform: rotate(45deg); margin: 0 9px; }
+  .badge.end { width: 22px; height: 22px; border-radius: 50%; margin: 0 9px; }
+  /* a choice among a few names beside the knobs: a row's source or destination, the row a diamond hangs on */
+  .pick { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 0 6px; min-width: 0; }
+  .pick-name {
+    font: 600 12px/1.2 var(--f-display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--label);
+  }
+  .pick-hint { font-size: 12.5px; color: var(--label); max-width: 300px; }
+  .choices { display: flex; border: 1px solid var(--border-off); border-radius: var(--r-sm); overflow: hidden; width: max-content; }
+  .choices button {
+    height: 36px;
+    padding: 0 16px;
+    font: 600 14px var(--f-display);
+    color: var(--label);
+    white-space: nowrap;
+  }
+  .choices button + button { border-left: 1px solid var(--border-off); }
+  .choices button:hover { background: var(--raised); color: var(--text); }
+  .choices button.on { background: var(--accent); color: var(--bg); }
   .what { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .menu {
     font: 600 12px/1.2 var(--f-display);

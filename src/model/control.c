@@ -137,6 +137,22 @@ const struct preset_controls *control_table(const struct rig *r, int key, int mo
     return control_table_alt(r, key, mode, hold, control_alt(r, key, mode));
 }
 
+uint8_t *control_colours(struct preset_controls *c, int mode)
+{
+    return mode == CM_SCENE ? c->scene_colour : c->colour;
+}
+
+int control_colour(const struct rig *r, int key, int mode)
+{
+    if (key < 0 || key >= CK_KEYS)
+        return 0;
+    /* the preset's own, else the global table's (whichever table plays the key's links: a factory preset's scene
+       keys play the global ones) */
+    const struct preset_controls *p = &r->preset.controls, *g = &r->global;
+    int own = (mode == CM_SCENE ? p->scene_colour : p->colour)[key] & 7;
+    return own ? own : (mode == CM_SCENE ? g->scene_colour : g->colour)[key] & 7;
+}
+
 int control_from_global(const struct rig *r, int key, int mode, int hold, int alt)
 {
     int lay = layer(r, key, mode, alt);
@@ -447,9 +463,9 @@ int control_set_param(const struct rig *r, struct control *l, int k)
 
 int control_add_param(struct rig *r, int key, int modes, int when, int slot, int k)
 {
-    int every = key >= CK_TOE;                  /* the toe switch, the pedals, MIDI: every mode, pressed */
-    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)(every ? CM_ALL : modes),
-                         .when = (uint8_t)(every ? CW_PRESS : when), .action = CA_PARAM, .slot = (int8_t)slot,
+    /* the toe switch, the pedals, MIDI: every mode, pressed; the external footswitches every mode, any press */
+    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)(CK_EVERY_MODE(key) ? CM_ALL : modes),
+                         .when = (uint8_t)(CK_PRESS_ONLY(key) ? CW_PRESS : when), .action = CA_PARAM, .slot = (int8_t)slot,
                          .curve = CC_LINEAR };
     struct preset_controls *c = &r->preset.controls;
     if (key < 0 || !CK_VALID(key) || control_set_param(r, &l, k) != 0 || preset_control_add(c, &l) != 0)

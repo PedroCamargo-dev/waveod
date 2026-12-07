@@ -32,13 +32,15 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_VOLUME, EDIT_BPM, EDIT_SAVE,
  EDIT_SCENE_PICK, EDIT_SCENE_COPY, EDIT_SCENE_REVERT, EDIT_SCENE_NAME, EDIT_SCENE_PARAM,   # 12..: protocol 10
  EDIT_NAME,                                                                                # protocol 12
- EDIT_INSERT) = range(19)                                                                  # protocol 16
+ EDIT_INSERT,                                                                              # protocol 16
+ EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE) = range(23)                                 # protocol 18: lanes
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
 CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 15: remote controls, the display
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
 FAV_NEW = 0xFFFFFFFF
+FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
            'FS2')                                                   # bit n = BTN_x (platform/controls.h)
 SCREEN_W, SCREEN_H = 480, 272
@@ -46,7 +48,7 @@ FLASH_LOCKS = TextList(('py.lock_none', 'py.lock_locked', 'py.lock_failed', 'py.
 SETTING_IDS = dict(
     input_mode=1, input_level=2, aux=3, cabs=4, usb_mode=5, usb_rec=6, usb_mon=7, usb_wet=8, usb_aux=9,
     midi_source=10, midi_trs=11, midi_usb=12, clock_source=13, clock_out=14, eq_on=15, tempo=16, exp2_jack=17,
-    ext1=18, ext2=19, exp1_min=20, exp1_max=21, exp2_min=22, exp2_max=23,
+    ext1=18, ext2=19, exp1_min=20, exp1_max=21, exp2_min=22, exp2_max=23, bank_select=24, standby=25,
     a4=32, tuner_mute=33, tuner_strobe=34, brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
@@ -56,9 +58,10 @@ SETTING_ERRORS = Texts({-10: 'py.setting_unknown', -11: 'py.setting_pedal_only',
 ITEM_KINDS = ('library', 'builtin', 'module', 'missing', 'routing')
 P_SYNCED, P_SCENE, P_LIST = 1, 2, 4
 EDITED = 0xFFFF
-# the latency test (src/engine/latency.h, protocol 4)
-LAT_ROUTES = {'L': 0, 'R': 1, 'SEND': 2, 'PRESET': 3}
-LAT_ROUTE_NAMES = TextList(('py.lat_route_l', 'py.lat_route_r', 'py.lat_route_send', 'py.lat_route_preset'))
+# the latency test (src/engine/latency.h, protocol 4; AUX: the L output into AUX IN, protocol 18)
+LAT_ROUTES = {'L': 0, 'R': 1, 'SEND': 2, 'PRESET': 3, 'AUX': 4}
+LAT_ROUTE_NAMES = TextList(('py.lat_route_l', 'py.lat_route_r', 'py.lat_route_send', 'py.lat_route_preset',
+                            'py.lat_route_aux'))
 LAT_BUSY = 1
 LAT_STATUS = Texts({0: 'py.lat_none', 1: 'py.lat_busy', 2: 'py.lat_ok', 3: 'py.lat_unstable', 4: 'py.lat_no_signal',
                     5: 'py.lat_clipped', 6: 'py.cancelled'})
@@ -103,6 +106,25 @@ def _settings(r):
         elif sid in SETTING_NAMES:
             out[SETTING_NAMES[sid]] = d
     out['eq'] = eq
+    return out
+
+
+def _lanes(r):
+    """the lanes of a rig reply (wv_rig_msgs.c, model/route.h): rows (2 / 3), holds (rows 1 and 2 follow the mode),
+    per row its stored source `in` {kind, row, col, level} and destination `out` {kind, row, col, level, pan}
+    (enum route_in / route_out), what they resolve to (src, srow, scol, dst, drow, dcol: enum route_end_src /
+    route_end_dst) and which of its levels do something now; joint3 = the third row's split and merge; cells =
+    the lane of each of the 18 cells (-1 = none)"""
+    out = dict(rows=r.u8(), holds=bool(r.u8()), row=[])
+    for _ in range(3):
+        e = {'in': dict(kind=r.u8(), row=r.u8(), col=r.u8(), level=r.u8()),
+             'out': dict(kind=r.u8(), row=r.u8(), col=r.u8(), level=r.u8(), pan=r.u8())}
+        e.update(src=r.u8(), srow=r.u8(), scol=r.u8(), dst=r.u8(), drow=r.u8(), dcol=r.u8())
+        flags = r.u8()
+        e['live'] = {'in': bool(flags & 1), 'out': bool(flags & 2), 'pan': bool(flags & 4)}
+        out['row'].append(e)
+    out['joint3'] = [r.u8() for _ in range(6)]
+    out['cells'] = [r.i8() for _ in range(18)]
     return out
 
 
@@ -468,6 +490,19 @@ class Pedal:
             raise PedalError(tr('py.fav_apply_failed'))
         return res
 
+    def apply_record(self, rec, slot=-1, cell=-1):
+        """a favorite record that is not stored (the block clipboard: one from favorite_of) into the block in
+        `slot`, or a new block in the empty `cell`; the block's slot (protocol 19)"""
+        r = self.request(FAV_APPLY, struct.pack('<IiiI', FAV_INLINE, slot, cell, len(rec)) + bytes(rec))
+        _, res = struct.unpack_from('<Ii', r)
+        if res == -2:
+            raise PedalError(tr('py.clip_missing_model'))
+        if res == -12:
+            raise PedalError(tr('py.clip_bad'))
+        if res < 0:
+            raise PedalError(tr('py.clip_no_room'))
+        return res
+
     # ------------------------------------------------------------------ MEUS RITMOS (protocol 7)
     def drums(self):
         """the drum patterns of waveod's own: dict(places, sounds, max_events, playing_place (None = the bank's
@@ -507,8 +542,8 @@ class Pedal:
 
     # ------------------------------------------------------------------ remote controls, the display (protocol 15)
     def controls(self, buttons=(), turn=(0, 0, 0, 0), touch=None, pots=(None, None, None)):
-        """lay a state over the pedal's controls: uttons held (names of BUTTONS), 	urn detents for MENU, K1,
-        K2, K3, 	ouch None (the panel's), False (up at the last point) or (x, y) down, pots MASTER, EXP1, EXP2
+        """lay a state over the pedal's controls: buttons held (names of BUTTONS), turn detents for MENU, K1,
+        K2, K3, touch None (the panel's), False (up at the last point) or (x, y) down, pots MASTER, EXP1, EXP2
         as 0..4095 or None (the pedal's). Buttons, the touch and the pedals go back to the pedal's 2 s after the
         last call: send the state again to keep a button held longer. Returns the pots as the pedal reads them
         (MASTER, EXP1, EXP2, 0..4095; None before v0.2.1)"""
@@ -536,7 +571,8 @@ class Pedal:
     def rig(self):
         """the edited preset as the pedal's chain screen shows it: gen (moves on every change), loads, index,
         dirty, volume, tempo, route {mode, split, merge, joints}, scene {active, editing, names}, name, order
-        (slots in signal order), blocks [{slot, on, menu, index, id, cell, kind, params, name, type}]"""
+        (slots in signal order), blocks [{slot, on, menu, index, id, cell, kind, params, name, type}]; newer
+        pedals add bpm (the preset's own: tempo is the global one while that is on) and global_tempo (0 = off)"""
         r = _Reader(self.request(RIG))
         out = dict(gen=r.u32(), loads=r.u32(), index=r.u16(), dirty=bool(r.u8()), volume=r.u8(), tempo=r.u16())
         out['route'] = dict(mode=r.u8(), split=r.u8(), merge=r.u8(), joints=[r.u8() for _ in range(6)])
@@ -552,6 +588,14 @@ class Pedal:
                      type=r.text())
             blocks.append(b)
         out['blocks'] = blocks
+        while r.left():
+            tag = r.u8()
+            if tag == 1:                    # protocol 18: the lanes
+                out['lanes'] = _lanes(r)
+            elif tag == 2:                  # the preset's own BPM and the global tempo (0 = off)
+                out['bpm'], out['global_tempo'] = r.u16(), r.u16()
+            else:
+                break
         return out
 
     def block(self, slot):

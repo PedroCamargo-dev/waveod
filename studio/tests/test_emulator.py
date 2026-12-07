@@ -1,6 +1,6 @@
 """waveod Studio against the real firmware running in the emulator (tools/emu.py through check_editor's
 USB host): info, list, get / put, move, copy, load, describe and the control table, flash reads, backup and
-restore, the latency test, the chain screen's state and live edits (protocol 8), the GLOBAL screen's settings (9), the scene menu's edits (10), the FX Loop / SND / RTN blocks, the block clipboard (blockpaste.paste).
+restore, the latency test, the chain screen's state and live edits (protocol 8), the GLOBAL screen's settings (9), the scene menu's edits (10), the FX Loop / SND / RTN blocks.
 
     python tests/test_emulator.py WAVEOD.bin [--elf waveod.elf]
 """
@@ -267,7 +267,7 @@ def main():
     # the latency test: through the emulated cable (128 + 7 samples) and through the active preset's chain
     check(info['protocol'] >= 4 and p.latency_result()['status'] == 0, 'protocol %d: latency, none measured yet'
           % info['protocol'])
-    for name in ('L', 'SEND'):
+    for name in ('L', 'SEND', 'AUX'):
         r = p.measure_latency(LAT_ROUTES[name])
         check(r['status'] == 2 and r['runs'] == 8 and abs(r['mean'] - 135) < 0.1 and r['max'] - r['min'] < 0.1,
               'latency %s: %s, %.2f samples (%.2f..%.2f) = %.3f ms, %d dBFS, match %.2f' % (
@@ -282,7 +282,7 @@ def main():
     scene_menu(p)
     favorites(p)
     fx_loop(p)
-    check_block_paste(p)
+    lanes(p)
     print('%d failed' % failed)
     return 1 if failed else 0
 
@@ -344,12 +344,34 @@ def chain_screen(p):
     check(p.rig()['scene']['active'] == 1, 'scene 2')
     p.edit(PR.EDIT_SCENE, 0)
     check(p.edit(99)['result'] == -21, 'unknown edit refused')
+
+    # the preset bar's VOL and BPM (the Studio edits them as the pedal's preset screen does)
+    e = p.edit(PR.EDIT_VOLUME, 63)
+    r = p.rig()
+    check(e['result'] == 0 and r['volume'] == 63 and r['dirty'], 'volume 63: modified')
+    e = p.edit(PR.EDIT_BPM, 133)
+    r = p.rig()
+    check(e['result'] == 0 and r['tempo'] == 133 and r.get('bpm') == 133 and r.get('global_tempo') == 0,
+          'BPM 133: the tempo and the preset BPM (%s)' % r.get('bpm'))
+    check(p.edit(PR.EDIT_BPM, 20)['result'] < 0 and p.rig().get('bpm') == 133, 'BPM 20 refused')
+    p.set_settings({'tempo': 90})
+    r = p.rig()
+    check(r['tempo'] == 90 and r.get('bpm') == 133 and r.get('global_tempo') == 90,
+          'global tempo 90: tempo %d, preset BPM %s kept' % (r['tempo'], r.get('bpm')))
+    p.edit(PR.EDIT_BPM, 140)
+    r = p.rig()
+    check(r['tempo'] == 90 and r.get('bpm') == 140, 'global tempo on: the preset BPM still edits (%s)' % r.get('bpm'))
+    p.set_settings({'tempo': 0})
+    check(p.rig()['tempo'] == 140, 'global tempo off: the preset BPM plays')
+
     name = p.rig()['name']
     e = p.edit(PR.EDIT_SAVE, 0)
     after = p.rig()
     _, data = p.get(0)
-    check(e['result'] == 0 and not after['dirty'] and wvpreset.Preset.decode(data).route_mode() == 'paralelo'
+    saved = wvpreset.Preset.decode(data)
+    check(e['result'] == 0 and not after['dirty'] and saved.route_mode() == 'paralelo'
           and after['name'] == name, 'save into 01A: stored, routing kept, no longer modified')
+    check(saved.volume == 63 and saved.bpm == 140, 'volume and BPM saved (%s, %s)' % (saved.volume, saved.bpm))
 
     # protocol 12: the edited preset's name, written by EDIT_SAVE (the save screen's NOME)
     if p.info().get('protocol', 0) >= 12:
@@ -379,6 +401,78 @@ def chain_screen(p):
         check(got == want and same_route and d['name'] == rg['name'],
               'presets screen %s "%s": %d blocks where the pedal lays them, %s' % (
                   wvpreset.preset_label(i), d['name'], len(got), ('série', 'paralelo', 'dual')[d['route']['mode']]))
+
+
+def lanes(p):
+    """protocol 18 (src/model/route.h): rows with a source and a destination of their own, the third row; the
+    presets screen's view of a preset stored with them (webapp.route_lanes)"""
+    if p.info()['protocol'] < 18:
+        check(False, 'protocol 18: the lanes')
+        return
+    from waveod_studio import webapp
+    fields = ('src', 'srow', 'scol', 'dst', 'drow', 'dcol')
+
+    def ends():
+        L = p.rig()['lanes']
+        return L, [tuple(e[k] for k in fields) for e in L['row']]
+
+    def stored_as_played(place):
+        """the edited preset saved into `place`: the miniature's rows and ends are the pedal's"""
+        if p.edit(PR.EDIT_SAVE, place)['result'] != 0:
+            return False
+        d, rg = webapp.preset_view(place, *p.get(place)), p.rig()
+        L = rg['lanes']
+        want = [tuple(e[k] for k in fields) + (e['out']['pan'],) for e in L['row'][:L['rows']]]
+        got = [tuple(x[k] for k in fields + ('pan',)) for x in d['route'].get('ends', [])]
+        cells = sorted((x['slot'], x['cell']) for x in rg['blocks'] if x['kind'] != 'routing' and x['cell'] >= 0)
+        return d['route'].get('rows') == L['rows'] and got == want and \
+            sorted((x['slot'], x['cell']) for x in d['blocks']) == cells
+
+    p.load(1)
+    p.edit(PR.EDIT_MODE, 0)
+    L, e = ends()
+    check(L['rows'] == 2 and L['holds'] and e == [(2, 0, 0, 0, 0, 0), (1, 0, 0, 1, 0, 0), (0, 0, 0, 0, 0, 0)]
+          and L['cells'][12:] == [-1] * 6, 'series: IN, row 2 goes on to OUT, no third row')
+    r = p.edit(PR.EDIT_ROW3, 1)
+    L, e = ends()
+    check(r['result'] == 1 and L['rows'] == 3 and e[2] == (5, 0, 0, 3, 1, 6) and L['joint3'] == [50, 100, 100, 50, 50, 50]
+          and min(L['cells']) >= 0, 'third row on: a copy of the input, mixed in at the end of the chain')
+    slot = p.edit(PR.EDIT_PLACE, 12, 3, 0)['result']
+    rg = p.rig()
+    check(slot >= 0 and next(x for x in rg['blocks'] if x['slot'] == slot)['cell'] == 12 and slot in rg['order'],
+          'a block placed in the third row')
+    check(p.edit(PR.EDIT_ROW3, 0)['result'] == 0 and p.rig()['lanes']['rows'] == 3, 'not off while it has blocks')
+    a = p.edit(PR.EDIT_ROW_IN, 2, 4, 0 | 2 << 8)['result']         # taken from row 1 before column 3
+    b = p.edit(PR.EDIT_ROW_OUT, 2, 3, 0 | 1 << 8)['result']        # mixed in before that: a loop
+    c = p.edit(PR.EDIT_ROW_OUT, 2, 3, 1 | 3 << 8)['result']
+    p.edit(PR.EDIT_JOINT, 9, 70)
+    L, e = ends()
+    check((a, b, c) == (1, 0, 1) and e[2] == (5, 0, 2, 3, 1, 3) and L['joint3'][3] == 70,
+          'its split and merge moved, a loop refused, its mix 70')
+    check(stored_as_played(40), 'saved: the presets screen shows the third row as the pedal plays it')
+    p.edit(PR.EDIT_ROW_IN, 2, 3)
+    p.edit(PR.EDIT_ROW_OUT, 2, 2)
+    p.edit(PR.EDIT_JOINT, 15 + 2, 60)
+    L, e = ends()
+    r3 = L['row'][2]
+    check((e[2][0], e[2][3]) == (4, 2) and r3['out']['level'] == 60 and r3['live'] == {'in': True, 'out': True, 'pan': False},
+          'third row from AUX IN to the FX send at 60 %')
+    check(stored_as_played(40), 'saved: AUX IN -> SND on the presets screen')
+    p.edit(PR.EDIT_REMOVE, slot)
+    check(p.edit(PR.EDIT_ROW3, 0)['result'] == 1 and p.rig()['lanes']['rows'] == 2, 'third row off once it is empty')
+
+    p.edit(PR.EDIT_ROW_IN, 1, 2)                                   # four cables: IN -> SND, RTN -> OUT
+    p.edit(PR.EDIT_ROW_OUT, 0, 2)
+    L, e = ends()
+    check(not L['holds'] and (e[0][0], e[0][3], e[1][0], e[1][3]) == (2, 2, 3, 1), 'four cables: IN -> SND, RTN -> OUT')
+    check(stored_as_played(40), 'saved: four cables on the presets screen')
+    r = p.edit(PR.EDIT_MODE, 1)
+    L, e = ends()
+    check(r['result'] == 1 and L['holds'] and (e[1][0], e[1][3]) == (5, 3) and e[0][3] == 1,
+          'the mode again: rows 1 and 2 linked as parallel says')
+    p.edit(PR.EDIT_SAVE, 40)
+    check('ends' not in webapp.preset_view(40, *p.get(40))['route'], 'a plain mode is stored without lanes')
+    p.load(1)
 
 
 def global_screen(p):
@@ -441,6 +535,31 @@ def favorites(p):
     except PR.PedalError:
         check(True, 'a deleted favorite refused')
     p.load(2)
+    if p.info()['protocol'] < 19:
+        check(False, 'protocol 19: the block clipboard')
+        return
+    # protocol 19: the record applied without storing it (the Studio's block clipboard)
+    ps = p.block(b['slot'])
+    clip = p.favorite_of(b['slot'], 'CLIPBOARD')
+    p.edit(PR.EDIT_PARAM, b['slot'], ps[0]['k'], 0, ps[0]['max'] if ps[0]['value'] != ps[0]['max'] else ps[0]['min'])
+    free = next(c for c in range(12) if c not in {x['cell'] for x in p.rig()['blocks']})
+    s = p.apply_record(clip, -1, free)
+    placed = next(x for x in p.rig()['blocks'] if x['slot'] == s)
+    check(placed['cell'] == free and placed['id'] == b['id'] and
+          [q['value'] for q in p.block(s)] == [q['value'] for q in ps],
+          'clipboard pasted into empty cell %d: the model and every value' % free)
+    other = next(x for x in p.rig()['blocks'] if x['kind'] != 'routing' and x['slot'] not in (b['slot'], s))
+    p.apply_record(clip, other['slot'])
+    o = next(x for x in p.rig()['blocks'] if x['slot'] == other['slot'])
+    check(o['id'] == b['id'] and [q['value'] for q in p.block(o['slot'])] == [q['value'] for q in ps],
+          'clipboard pasted over %s: now %s with the copied values' % (other['name'], o['name']))
+    try:
+        p.apply_record(b'not a record', b['slot'])
+        check(False, 'a bad record refused')
+    except PR.PedalError as e:
+        check(True, 'a bad record refused: %s' % e)
+    check(not p.favorites(), 'nothing stored by the clipboard')
+    p.load(2)
 
 
 def scene_menu(p):
@@ -466,7 +585,7 @@ def scene_menu(p):
           'and the preset\'s again')
     e = p.edit(PR.EDIT_SCENE_REVERT, 0)
     rr = p.rig()
-    check(e['result'] == 0 and rr['scene']['names'][0] == 'CENA 1' and
+    check(e['result'] == 0 and rr['scene']['names'][0] == 'SCENE 1' and
           next(x for x in rr['blocks'] if x['slot'] == b['slot'])['on'], 'scene 1 reverted: its name and blocks as stored')
     check(p.edit(PR.EDIT_SCENE_COPY, 1, 1)['result'] == -21, 'a scene over itself refused')
     p.load(1)
@@ -493,81 +612,6 @@ def fx_loop(p):
             check(e['param']['text'] == 'Invert', '%s Return Phase: %s' % (name, e['param']['text']))
         p.edit(PR.EDIT_REMOVE, slot)
     p.load(0)
-
-
-def check_block_paste(p):
-    """the Studio's block clipboard against the real firmware: blockpaste.paste (GET -> merge -> PUT) on a
-    stored preset, without loading it, writing the copied values at the same slot; twice (no duplicate),
-    then loaded and seen in rig(). The source preset and the active one must not change before the load.
-
-    Two presets of the suite's own (100, 101) hold a copy of preset 0; the clip comes from one Slot of it, with
-    `on` flipped and one knob taken to the other end of its range so the write is visible. The same-model rule
-    keeps the destination's MIDI/Controls links (the table is compared before/after; preset 0 has links)."""
-    from waveod_studio import blockpaste
-    origin, data = p.get(0)
-    pr = wvpreset.Preset.decode(data)
-    src = pr.chain()[0]
-    knobs = (list(src.knobs) + [0.0] * wvpreset.KNOBS)[:wvpreset.KNOBS]
-
-    saved = {i: p.get(i) for i in (100, 101)}
-    p.put(100, data)                            # the source, read back as the pedal stores it
-    p.put(101, data)                            # the destination, a copy of it
-    before_src = p.get(100)[1]
-    before_dst = p.get(101)[1]
-    active = p.info()['active']
-    table, blocks = p.describe(101)
-    links_before = table.encode()
-    blk = next((b for b in blocks if b.slot == src.slot), None)
-
-    clip = dict(menu=src.menu, index=src.index, id=src.id, on=not bool(src.on),
-                knobs=list(knobs), name=blk.name if blk else '')
-    changed = None
-    if blk and blk.params:                      # one knob to the other end: a value to look for after the load
-        q = blk.params[0]
-        want = q.max if abs(knobs[q.knob] - q.max) > 1e-6 else q.min
-        knobs[q.knob] = want
-        clip['knobs'] = list(knobs)
-        changed = (q.knob, want)
-
-    r = blockpaste.paste(p, 101, clip)
-    check(r.get('replaced') is True and r.get('slot') == src.slot,
-          'paste into stored 101: the same model replaced in slot %s' % r.get('slot'))
-    check(p.info()['active'] == active, 'paste into a stored preset: the active preset %d did not change' % active)
-    check(p.get(0)[1] == data, 'the real source (0) kept its bytes')
-    check(p.get(100)[1] == before_src, 'the source copy (100) kept its bytes')
-    after_links = p.describe(101)[0].encode()
-    check(after_links == links_before, 'the destination links kept: %d links%s' % (
-        len(table.links), '' if table.links else ' (the table is empty)'))
-
-    r2 = blockpaste.paste(p, 101, clip)
-    was = wvpreset.Preset.decode(before_dst)
-    after = wvpreset.Preset.decode(p.get(101)[1])
-    check(r2.get('replaced') is True and r2.get('slot') == src.slot
-          and [s.slot for s in after.chain()] == [s.slot for s in was.chain()]
-          and len(after.slots()) == len(was.slots()),
-          'a second paste: no duplicate, %d blocks' % len(after.chain()))
-    check(p.describe(101)[0].encode() == links_before, 'the destination links kept after the second paste: %d links%s'
-          % (len(table.links), '' if table.links else ' (the table is empty)'))
-
-    p.load(101)
-    rig = p.rig()
-    got = next((b for b in rig['blocks'] if b['slot'] == src.slot), None)
-    check(got is not None and got['id'] == src.id and got['kind'] != 'routing'
-          and got['on'] == clip['on'] and got['name'] == (blk.name if blk else got['name']),
-          'loaded 101: %s in slot %d, %s' % (got and got['name'], src.slot, 'on' if got and got['on'] else 'off'))
-    check(rig['order'] == [s.slot for s in was.chain()],
-          'the chain kept its %d blocks and the slot position' % len(rig['order']))
-    ps = p.block(src.slot)
-    vals = {q['knob']: q['value'] for q in ps}
-    check(all(abs(vals[q['knob']] - knobs[q['knob']]) < 1e-3 for q in ps)
-          and (changed is None or abs(vals.get(changed[0], 1e9) - changed[1]) < 1e-3),
-          'the knobs pasted play at slot %d%s' % (src.slot, '' if changed is None else
-                                                  ': knob %d = %g' % changed))
-
-    for i, (o, d) in saved.items():             # the suite's presets back
-        if o != 2:
-            p.put(i, d)
-
 
 if __name__ == '__main__':
     sys.exit(main())

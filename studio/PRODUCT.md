@@ -42,10 +42,10 @@ source of truth; the app shows what the pedal reports.
 - 16 effect menus (DYN, FX, WAH, DRV, AMP, CAB, IR, EQ, MOD, DLY, RVB, CLONE, LOOP, SND, RTN, VOL); the browser
   offers 13 of them, like the pedal.
 - Parameter texts come from the pedal (formatted as the pedal shows them).
-- The interface has five languages (the computer's by default, or the one picked in the top bar); the pedal's
-  default is English and its setting is independent.
-- All nine screens (Grade, Presets, Efeitos, NAM, IRs, Bateria, Global, Desempenho, Pedal) live in the web page;
-  the classic Tkinter window remains for the command-line tools and as the older shell.
+- The interface has five languages (English, Brazilian Portuguese, Spanish, German, Italian): the computer's by
+  default, or the one picked in the app; the pedal's own language is a separate setting.
+- All nine tabs (Grid, Presets, Effects, NAM, IRs, Drums, Global, Performance, Pedal) live in the web page; the
+  older Tkinter window is legacy and gets no new work.
 
 ## Brand Commitments
 

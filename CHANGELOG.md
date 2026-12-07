@@ -2,55 +2,105 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
+  firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
+  pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,
+  which still asks before writing; Download the Studio gets the new zip in your browser. A notice in the top bar
+  stays while something is older; Skip this version stops the sheet from opening by itself for that version. The
+  check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
+  information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
+  compared.
+
 ## v0.4.1
 
-The MOD's Dual L/R IN/OUT controls in the pedal and in waveod Studio.
+Three fixes: noise on heavy presets, the screen going off while an expression pedal moves, and waveod Studio not
+opening on Windows from a downloaded zip.
 
-- **Dual L/R routing**: the IN A / IN B (IN, FX Return, AUX IN) and OUT A / OUT B (volume, pan, L/R invert)
-  controls are active in the pedal's chain screen and in waveod Studio's chain, as in the MOD.
-- The chain still boots in view only; EDIT / EFX unlock the routing controls.
+- A loud noise on heavy presets: from about 74 % on the DSP meter, the output read each block while it was still
+  being written, so it mixed each new block with the one before it. The output now reads each block 1.29 ms after
+  the input's, room for the 1.25 ms the overload guard allows, and the noise is gone. The latency goes from
+  3.36 ms to 3.47 ms (OUT L into INPUT, measured on the pedal); GLOBAL › LATENCY and the docs give the new
+  numbers.
+- Screen timeout: with SCREEN TIMEOUT on, moving an expression pedal (or MASTER) turned the screen off and on
+  again with every move. A move now keeps the screen on, as it should.
+- waveod Studio on Windows: extracted from the downloaded zip with Windows' own extractor, it did not open (every
+  file carries the download's mark, and Windows then refuses to load the DLLs the window needs). The Studio now
+  clears that mark from its own DLLs before it starts; if Windows still refuses them, a message explains how to
+  unblock the zip (Properties › Unblock) instead of an error report.
 
 ## v0.4.0
 
-The fork's UI and boot, the MOD's effect source and Android Mirror, and the fast screen mirror.
+A BANK screen like the original firmware's, lanes (experimental), the screen timeout back, external footswitches as
+controls, copy and paste of blocks and the preset's BPM and volume in waveod Studio, and a lighter Pitch Pedal.
 
-- **MOD source ported**: `tools/elfgen` (34 C presets, 39 FAUST/Guitarix presets, Airwindows support),
-  `tools/fwemu`, and the WaveOD Mirror Android source (`android/waveod-mirror`).
-- **WaveOD Mirror APK** for the fork's protocol 17, with the fast dirty-tile RGB565+RLE stream
-  (`CMD_WV_SCREEN_DELTA 0x1F000030`) and fallback to `CMD_WV_SCREEN 0x1F000021`.
-- **Release workflow**: firmware, waveod Studio and fwports for Windows, macOS and Linux, plus the Android APK,
-  in one tag/release.
+- waveod Studio edits the preset's BPM and volume: the `BPM` and `VOL` fields in the preset bar take a drag, the
+  mouse wheel, the arrow keys or a typed value, and show at every window width (before, they were read only and
+  hidden in narrower windows). While the global tempo is on, `BPM` is marked GLOBAL and edits the preset's own
+  tempo, as the pedal's BPM knob does; the pedal now reports that tempo and the global one to the Studio.
+- Screen timeout is back: GLOBAL › DISPLAY › SCREEN TIMEOUT turns the screen off after 1, 5, 10, 30 or 60 minutes
+  without a control touched (NEVER, the factory setting, keeps it on), to spare the display. The next control
+  lights it again; a footswitch also does its job, while the knob turn, button or touch that wakes the screen
+  changes nothing. MASTER and the expression pedals wake it too. The setting is the original firmware's own
+  (Display Time, in seconds), so both firmwares agree. Also in waveod Studio's Global tab.
+- GLOBAL › DISPLAY › BRIGHTNESS was upside down: 100 % was the dimmest and 10 % the brightest. The backlight now
+  follows the setting the right way round.
+- Footswitch colours in scene mode: COLOR on the controls screen (and in waveod Studio) set with SCENES mode shown
+  is now a colour of its own for that mode. The active scene's footswitch light and its card on the SCENES tab take
+  it (AUTOMATIC is cyan, as before); before, the setting was taken but did nothing there, and it changed the stomp
+  mode colour instead. Older presets keep cyan.
+- External footswitches as controls: EXT. FS 1 and EXT. FS 2 (the EXP 2 jack set to 1 or 2 FOOTSWITCHES) are keys
+  of the control table now, like A-D: links to blocks, parameters, scenes, functions or MIDI, with PRESS, HOLD and
+  WHILE HELD, the same in every footswitch mode, learned by stepping on them. They are in the FOOTSWITCHES group on
+  the pedal and in waveod Studio. One without links still runs the function GLOBAL gives it.
+- Footswitch pairs held down: a pair (A + B, B + C, C + D, BANK - + BANK +) held longer than a long press did
+  nothing; now its press runs when it is let go, however long it was held, and its HOLD links (they could be set
+  but never ran) run once it is held. Its WHILE HELD links work too.
+- BANK screen (bank select WAIT, like the original firmware's): BANK - / + no longer load a preset at once; they
+  open a screen with the next (or previous) bank, laid out like the footswitches, while the preset playing goes on.
+  BANK - / + step through the banks (held: they keep stepping), A-D load that preset and close it, EXIT leaves
+  everything as it was. All six footswitch lights blink cyan while it is open. GLOBAL › PRESETS › BANK SELECT
+  chooses WAIT (the factory setting) or INSTANT (the old behaviour); the setting is the original firmware's own
+  (Bank Sel Mode), so pedals that never changed it start on WAIT. The BANKS footswitch function and MIDI CC 26-28
+  open the same screen; CC 22 / 23 still change bank at once. Also in waveod Studio's Global tab. See
+  docs/manual/02-playing-live.md.
+- Lanes (experimental): each row of the chain can have a source and a destination of its own, and there is a
+  third row. A row starts at the guitar input, the FX return or the AUX IN and ends in the L / R outputs
+  (level, pan) or the FX send (level); the third row is taken from row 1 or 2 at a split and mixed back in at a
+  merge, or has jacks of its own. So a chain can go around an amp (four cables), give the AUX IN effects of
+  its own, or feed the send apart from the outputs. On the pedal: marks at the rows' ends and a ROW 3 chip on
+  the CHAIN screen; in waveod Studio the same on the Grid (editor protocol 18). The plain modes and every
+  stored preset are unchanged. See docs/manual/04-chain.md and docs/architecture.md.
+- Latency test: a fifth route, `OUTPUT L » AUX IN`, measures the pedal with a cable from output L to the AUX IN
+  jack (either side of the jack, whatever the AUX IN level). Also in waveod Studio's Latency card and as
+  `latency AUX` on the command line (editor protocol 18). See docs/latency.md.
 - User manual in Brazilian Portuguese ([docs/manual/pt-br](docs/manual/pt-br/README.md)); the website's
   Portuguese pages link to it.
+- Pitch Pedal and Scale Harmony: lighter and cleaner going up. The search for where to jump works on integer
+  windows, stops at the first clear period and runs part of itself a block ahead, so the largest blocks on the
+  pedal at +12 st went from 116k to 77k cycles (99 % of them under 44k, where it was 115k) and the median from
+  33k to 22k (with the pedal moving, from 120k to 89k); Scale Harmony with two voices from 262k to 156k at most.
+  A jump now lands on a fraction of a sample, which takes the noise between a note's partials about 20 dB
+  further down on test tones. See docs/pitch_pedal.md.
+- waveod Studio copies and pastes blocks: Ctrl+C / Ctrl+V on the Grid, or a right click on a block or an empty
+  place (the menu also turns the block on or off, saves it as a favorite or removes it). The paste goes over the
+  selected block, into the selected empty place or into the first empty one, with the model and every setting of
+  the copied block; the copy stays while you change presets, so a block goes from one preset to another (copy,
+  load the other preset, paste, save). The pedal applies it the way it applies a favorite, without storing one:
+  the settings are the preset's even while scenes are in play (editor protocol 19).
+- waveod Studio duplicates a preset: Duplicate in the preset's details copies it into the next empty place. For
+  the active preset with unsaved edits it asks whether to save them first or duplicate the stored version.
+- waveod Studio tells when the pedal is in update mode (the bootloader, after a failed update or the footswitch
+  combination at power-on) instead of "the pedal did not answer", and offers to write the firmware there. A
+  packet the bootloader refuses while writing is sent again on the next tick instead of at once.
+- waveod Studio in German: exporting or importing favorites opens the file dialog again (its filter was refused).
+- Watchdog: the hardware timeout is planned from the clock the pedal measures, and is left off when that clock
+  could not give a safe one; GLOBAL › SYSTEM › DIAGNOSTICS then shows the clock it measured.
 - Tuner: the green in-tune light no longer blinks while the reading jitters around 3 cents. It turns green under
   3 cents and stays green until 6 cents off, in the one-note and the strummed views.
-- Tuner: a MUTE / BYPASS button in the footer silences the output or lets it pass for that visit, starting from
-  TUNER AUDIO without changing the setting. The "play a string" hint no longer shows over the strummed columns.
-- Tuner: the view is now a setting — NEEDLE, STROBE or POLY (the six strings) — in GLOBAL › AFINADOR › VISOR, or
-  stepped through by a tap on the scale. The tuner keeps the chosen view and no longer switches between the six
-  strings and the one note by itself.
-- Tuner, POLY: the G, B and E columns no longer blink when those plain strings are much quieter than the wound
-  ones. The amplitude gate reads each string's median over its history, not the current frame.
-
-- **The chain is the home, locked (this fork).** The pedal boots on the chain in view only: the bar explains it,
-  the selo (a pencil and EDIT) and EFX unlock it, and setting the initial page is GLOBAL › TELA › TELA INICIAL
-  (chain, chain · stomp, stomp, scenes or preset). EXIT at the top level puts the chain back in view only.
-- **The boot carries this fork's logo** (Pedro Camargo's monogram) and the boot animation was rebuilt for it.
-- **CTRL 5/6 answer MIDI CC 78/79 in this fork**: v0.2.2 gave CC 75-77 to the looper (reverse / half speed / sync),
-  which the original firmware used for CTRL 5/6.
-- **A control pressed during the logo does nothing else**: it skips the animation and its release (a footswitch
-  acts on release) is dropped, so powering on with a footswitch under the foot no longer switches a block or preset.
-- **The physical MENU button opens the MENU from the locked chain**, as the ≡ does (before, it did nothing there).
-- **No silent refusal on the locked chain**: a knob turn or a tap on a parameter shows "VIEW ONLY · TAP EDIT";
-  the off blocks and the locked-chain hint meet WCAG AA (4.7:1 and 5.5:1).
-- **Tuner's empty state** says "Play a string" instead of a grey dash; the German menu says STIMMGERÄT and
-  SCHLAGZEUG.
-- **Linux**: the editor protocol over ALSA rawmidi (`waveod_studio/usb/rawmidi.py`) and the flash tools
-  (`tools/flash.py --jump`, `tools/run_linux.py`), no sequencer and no python-rtmidi.
-- **Watchdog**: when the measured clock is unexpected the RTWDOG now stays armed with what was measured (and the
-  armed rate is checked) instead of switching itself off, which had left a bus stall with no backstop.
-- **CTRL 5 / 6** are offered as footswitch functions, and the function list is in the editor's order.
-- The store accepts a zero-length record (an erase) without a null write.
+- Tuner: the six-string view no longer flips back to the one-note view while a strum rings out. It now trusts the
+  four lower strings; a single string's harmonics on the B and the high E no longer pass for a strum.
 
 ## v0.3.0
 

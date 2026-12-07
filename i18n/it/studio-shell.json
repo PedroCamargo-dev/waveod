@@ -16,6 +16,7 @@
   "studio.link.busy": "porta usata da un altro programma",
   "studio.link.boot": "modalità aggiornamento",
   "studio.link.silent": "il pedale non ha risposto",
+  "studio.link.boot": "modalità aggiornamento",
   "studio.link.old": "firmware vecchio",
   "studio.link.failed": "emulatore fermo",
   "studio.link.updating": "scrittura del firmware…",

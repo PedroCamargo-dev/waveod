@@ -2,35 +2,107 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
+  firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
+  cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
+  de sempre, que continua perguntando antes de gravar; Baixar o Studio baixa o zip novo pelo navegador. Um aviso na
+  barra do topo fica enquanto houver algo mais antigo; Pular esta versão impede que a janela abra sozinha para
+  aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
+  ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
+  entre versões não é comparado.
+
 ## v0.4.1
 
-Os controles de IN/OUT do Dual L/R do MOD na pedaleira e no Studio.
+Três correções: ruído em presets pesados, a tela apagando enquanto um pedal de expressão se move e o waveod Studio
+que não abria no Windows a partir do zip baixado.
 
-- **Roteamento Dual L/R**: os controles IN A / IN B (IN, FX Return, AUX IN) e OUT A / OUT B (volume, pan,
-  inversão L/R) estão ativos na cadeia da pedaleira e no Studio, como no MOD.
-- A cadeia continua abrindo em view only; EDIT / EFX destravam os controles de rota.
+- Um ruído alto em presets pesados: a partir de uns 74 % no medidor de DSP, a saída lia cada bloco enquanto ele
+  ainda estava sendo escrito e misturava cada bloco novo com o anterior. Agora a saída lê cada bloco 1,29 ms depois
+  da entrada, folga para os 1,25 ms que a proteção de sobrecarga permite, e o ruído sumiu. A latência vai de
+  3,36 ms para 3,47 ms (OUT L ligado no INPUT, medida no pedal); GLOBAL › LATENCY e a documentação trazem
+  os números novos.
+- Desligamento da tela: com SCREEN TIMEOUT ligado, mover um pedal de expressão (ou o MASTER) apagava e acendia a
+  tela a cada movimento. Agora o movimento mantém a tela acesa, como devia.
+- waveod Studio no Windows: extraído do zip baixado com o extrator do próprio Windows, ele não abria (cada arquivo
+  leva a marca do download, e o Windows então se recusa a carregar as DLLs de que a janela precisa). Agora o Studio
+  tira essa marca das suas próprias DLLs antes de começar; se o Windows ainda as recusar, uma mensagem explica como
+  desbloquear o zip (Propriedades › Desbloquear) em vez de um relatório de erro.
 
 ## v0.4.0
 
-A UI e o boot do fork, a fonte dos efeitos e o Android Mirror do MOD, e o espelho rápido de tela.
+Uma tela de BANK como a do firmware original, lanes (experimental), a volta do desligamento automático da tela,
+footswitches externos como controles, copiar e colar blocos e o BPM e o volume do preset no waveod Studio, e um Pitch
+Pedal mais leve.
 
-- **Fonte do MOD portada**: `tools/elfgen` (34 presets em C, 39 FAUST/Guitarix, Airwindows), `tools/fwemu` e o
-  fonte do WaveOD Mirror (`android/waveod-mirror`).
-- **APK WaveOD Mirror** para o protocolo 17 do fork, com o stream rápido de tiles RGB565+RLE
-  (`CMD_WV_SCREEN_DELTA 0x1F000030`) e fallback para `CMD_WV_SCREEN 0x1F000021`.
-- **Workflow de release**: firmware, waveod Studio e fwports para Windows, macOS e Linux, mais o APK Android,
-  numa tag/release.
+- O waveod Studio edita o BPM e o volume do preset: os campos `BPM` e `VOL` na barra do preset aceitam arrastar, a
+  roda do mouse, as setas do teclado ou um valor digitado, e aparecem em qualquer largura de janela (antes eram só
+  leitura e sumiam em janelas mais estreitas). Com o tempo global ligado, `BPM` aparece marcado GLOBAL e edita o
+  tempo do próprio preset, como o knob de BPM do pedal; o pedal agora informa esse tempo e o global ao Studio.
+- O desligamento automático da tela voltou: GLOBAL › DISPLAY › SCREEN TIMEOUT apaga a tela depois de 1, 5, 10, 30
+  ou 60 minutos sem nenhum controle tocado (NEVER, o ajuste de fábrica, a mantém acesa), para poupar o display. O
+  próximo controle a acende de novo; um footswitch também faz o que faz, enquanto o knob, botão ou toque que acende
+  a tela não muda nada. O MASTER e os pedais de expressão também a acendem. O ajuste é o do firmware original
+  (Display Time, em segundos), então os dois firmwares concordam. Também na aba Global do waveod Studio.
+- GLOBAL › DISPLAY › BRIGHTNESS estava invertido: 100 % era o mais escuro e 10 % o mais claro. O backlight agora
+  segue o ajuste do jeito certo.
+- Cores dos footswitches no modo cena: COLOR na tela de controles (e no waveod Studio), escolhida com o modo SCENES na
+  tela, agora é uma cor só desse modo. A luz do footswitch da cena ativa e o cartão dela na aba SCENES usam essa cor
+  (AUTOMATIC é ciano, como antes); antes, o ajuste era aceito mas não fazia nada lá, e mudava a cor do modo stomp.
+  Presets antigos continuam em ciano.
+- Footswitches externos como controles: EXT. FS 1 e EXT. FS 2 (o jack EXP 2 em 1 ou 2 FOOTSWITCHES) agora são teclas
+  da tabela de controles, como A-D: links para blocos, parâmetros, cenas, funções ou MIDI, com PRESS, HOLD e WHILE
+  HELD, iguais em todos os modos dos footswitches, aprendidos pisando neles. Eles ficam no grupo FOOTSWITCHES no
+  pedal e no waveod Studio. Um sem links continua executando a função que o GLOBAL dá a ele.
+- Pares de footswitches segurados: um par (A + B, B + C, C + D, BANK - + BANK +) segurado por mais que um toque longo
+  não fazia nada; agora o toque dele age quando você o solta, por mais que o tenha segurado, e os links HOLD dele
+  (dava para configurá-los, mas nunca agiam) agem quando ele fica segurado. Os links WHILE HELD também funcionam.
+- Tela BANK (troca de banco em espera, como no firmware original): BANK - / + não carregam mais um preset na hora;
+  eles abrem uma tela com o próximo banco (ou o anterior), organizada como os footswitches, enquanto o preset que
+  está tocando continua. BANK - / + passam pelos bancos (segurando, continuam passando), A-D carregam esse preset
+  e fecham a tela, EXIT deixa tudo como estava. As seis luzes dos footswitches piscam em ciano enquanto ela está
+  aberta. GLOBAL › PRESETS › BANK SELECT escolhe WAIT (o ajuste de fábrica) ou INSTANT (o comportamento antigo); o
+  ajuste é o do próprio firmware original (Bank Sel Mode), então pedaleiras que nunca o mudaram começam em WAIT. A
+  função de footswitch BANKS e os CCs MIDI 26-28 abrem a mesma tela; os CCs 22 / 23 continuam trocando de banco na
+  hora. Também na aba Global do waveod Studio. Veja docs/manual/pt-br/02-playing-live.md.
+- Lanes (experimental): cada fileira da cadeia pode ter origem e destino próprios, e há uma terceira fileira.
+  Uma fileira começa na entrada da guitarra, no retorno do FX LOOP ou no AUX IN e termina nas saídas L / R
+  (nível, pan) ou no envio do FX LOOP (nível); a terceira fileira é tirada da fileira 1 ou 2 em uma divisão e
+  misturada de volta em uma junção, ou tem conectores próprios. Assim a cadeia pode dar a volta em um
+  amplificador (quatro cabos), dar efeitos próprios ao AUX IN ou alimentar o envio separado das saídas. No
+  pedal: marcas nas pontas das fileiras e um botão ROW 3 na tela CHAIN; no waveod Studio o mesmo na Grade
+  (protocolo 18 do editor). Os modos simples e todos os presets guardados não mudam. Veja
+  docs/manual/pt-br/04-chain.md e docs/architecture.md.
+- Teste de latência: uma quinta rota, `OUTPUT L » AUX IN`, mede o pedal com um cabo da saída L ao jack AUX IN
+  (qualquer lado do jack, seja qual for o nível do AUX IN). Também no cartão Latência do waveod Studio e como
+  `latency AUX` na linha de comando (protocolo 18 do editor). Veja docs/latency.md.
 - Manual do usuário em português do Brasil ([docs/manual/pt-br](docs/manual/pt-br/README.md)); as páginas em
   português do site apontam para ele.
+- Pitch Pedal e Scale Harmony: mais leves e mais limpos ao subir o tom. A busca do ponto de salto trabalha com
+  janelas inteiras, para no primeiro período claro e adianta parte de si um bloco, de modo que os maiores blocos
+  no pedal em +12 st caíram de 116k para 77k ciclos (99 % deles abaixo de 44k, onde eram 115k) e a mediana de 33k
+  para 22k (com o pedal em movimento, de 120k para 89k); o Scale Harmony com duas vozes, de 262k para 156k no
+  pior caso. O salto agora cai numa fração de amostra, o que baixa em cerca de 20 dB o ruído entre os parciais
+  de uma nota em tons de teste. Veja docs/pitch_pedal.md.
+- O waveod Studio copia e cola blocos: Ctrl+C / Ctrl+V no Grid, ou o botão direito sobre um bloco ou um lugar
+  vazio (o menu também liga ou desliga o bloco, salva como favorito ou remove). A colagem vai sobre o bloco
+  selecionado, no lugar vazio selecionado ou no primeiro vazio, com o modelo e todos os ajustes do bloco copiado;
+  a cópia continua enquanto você troca de preset, então um bloco vai de um preset a outro (copie, carregue o outro
+  preset, cole, salve). O pedal aplica a colagem como aplica um favorito, sem guardar nenhum: os ajustes são do
+  preset mesmo com cenas em uso (protocolo do editor 19).
+- O waveod Studio duplica um preset: Duplicate nos detalhes do preset copia para o próximo lugar vazio. No preset
+  ativo com edições não salvas, ele pergunta se salva antes ou duplica a versão gravada.
+- O waveod Studio avisa quando o pedal está no modo de atualização (o bootloader, depois de uma atualização que
+  falhou ou da combinação de footswitches ao ligar) em vez de "o pedal não respondeu", e oferece gravar o
+  firmware ali. Um pacote que o bootloader recusa enquanto grava é reenviado no próximo tick, não na hora.
+- waveod Studio em alemão: exportar ou importar favoritos volta a abrir o diálogo de arquivo (o filtro era recusado).
+- Watchdog: o tempo limite do hardware é calculado a partir do clock que o pedal mede, e fica desligado quando esse
+  clock não permite um tempo seguro; GLOBAL › SYSTEM › DIAGNOSTICS mostra então o clock medido.
 - Afinador: a luz verde de afinado não pisca mais enquanto a leitura oscila em torno de 3 cents. Ela fica verde a
   até 3 cents e continua verde até 6 cents fora, tanto na visualização de uma nota quanto na de seis cordas.
-- Afinador: um botão MUTE / BYPASS no rodapé silencia a saída ou deixa o som passar só naquela visita, partindo de
-  SOM AO AFINAR sem mudar o ajuste. A dica "toque uma corda" não aparece mais sobre as colunas do rasgueado.
-- Afinador: o visor agora é um ajuste — AGULHA, STROBE ou POLI (as seis cordas) — em GLOBAL › AFINADOR › VISOR, ou
-  passa pelos três com um toque na escala. O afinador mantém o visor escolhido e não troca mais sozinho entre as
-  seis cordas e a nota única.
-- Afinador, POLI: as colunas G, B e E não piscam mais quando essas cordas lisas estão bem mais fracas que as
-  enroladas. O portão de amplitude usa a mediana do histórico de cada corda, não o frame atual.
+- Afinador: a visualização de seis cordas não volta mais para a de uma nota enquanto o rasgueado soa. Agora ela
+  confia nas quatro cordas graves; os harmônicos de uma corda só no B e no E agudo não contam como rasgueado.
 
 ## v0.3.0
 

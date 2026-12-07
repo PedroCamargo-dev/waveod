@@ -8,6 +8,8 @@
 
 enum { T_NAME = 1, T_STYLE, T_MAIN, T_SLOT, T_QK, T_EXP, T_CTRL, T_FS, T_ROUTE, T_SCENES, T_CONTROLS, T_MODS };
 #define MOD_BYTES 32                        /* a modulator in T_MODS */
+#define ROUTE_LANES_V 1                     /* T_ROUTE's lanes: this byte, then the rows' ends and the third row's joints */
+#define ROUTE_LANES_BYTES (1 + ROUTE_ROWS * 4 + ROUTE_ROWS * 5 + JOINT_PARAMS)
 
 struct writer {
     uint8_t *p;
@@ -97,7 +99,8 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
 
 /* count, then {key, modes, when, action, slot, arg[, curve, flags for a pedal, a MIDI key or a MIDI out link][, f32
    off, f32 on for a parameter or MIDI out link]} per link, then {colour, label length, label} per key, then the
-   keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE). An
+   keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE), then the
+   keys' scene mode colours (one byte per key; older firmware stops before them, older presets leave them 0). An
    alternate function's link (CF_ALT) has when + WHEN_ALT: firmware from before it drops such a link (its when is
    out of range), so the key keeps its first function there. */
 #define WHEN_ALT 0x80
@@ -132,6 +135,8 @@ static void encode_controls(struct writer *w, const struct preset_controls *c)
     }
     for (int k = 0; k < CK_KEYS; k++)
         put8(w, c->keymode[k]);
+    for (int k = 0; k < CK_KEYS; k++)
+        put8(w, c->scene_colour[k]);
     close_chunk(w, b);
 }
 
@@ -218,6 +223,28 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     put8(&w, r->merge);
     put(&w, r->cell, PRESET_SLOTS);
     put(&w, r->joint, JOINT_PARAMS);
+    /* lanes, only when some row has an end of its own: after what older firmware reads, which then plays the
+       mode above (and packs the third row's blocks into it), and writes the chunk back without them */
+    int lanes = 0;
+    for (int i = 0; i < ROUTE_ROWS; i++)
+        lanes |= r->in[i].kind || r->in[i].att || r->out[i].kind || r->out[i].att || r->out[i].pan;
+    if (lanes) {
+        put8(&w, ROUTE_LANES_V);
+        for (int i = 0; i < ROUTE_ROWS; i++) {
+            put8(&w, r->in[i].kind);
+            put8(&w, r->in[i].row);
+            put8(&w, r->in[i].col);
+            put8(&w, r->in[i].att);
+        }
+        for (int i = 0; i < ROUTE_ROWS; i++) {
+            put8(&w, r->out[i].kind);
+            put8(&w, r->out[i].row);
+            put8(&w, r->out[i].col);
+            put8(&w, r->out[i].att);
+            put8(&w, r->out[i].pan);
+        }
+        put(&w, r->joint3, JOINT_PARAMS);
+    }
     close_chunk(&w, b);
 
     /* scenes: active, count, {u16 on, u8 name length, name} per scene, then the parameters
@@ -409,6 +436,8 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
     }
     for (int k = 0; k < CK_KEYS && at < n; k++)
         c->keymode[k] = (uint8_t)(b[at++] & (CM_ALL | KM_SET(CM_ALL)));
+    for (int k = 0; k < CK_KEYS && at < n; k++)
+        c->scene_colour[k] = (uint8_t)(b[at++] & 7);
     return 1;
 }
 
@@ -498,6 +527,16 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
             r->merge = b[3];
             memcpy(r->cell, b + 4, PRESET_SLOTS);
             memcpy(r->joint, b + 4 + PRESET_SLOTS, JOINT_PARAMS);
+            const uint8_t *l = b + 4 + PRESET_SLOTS + JOINT_PARAMS;         /* lanes (route_fit checks them) */
+            if (n < 4 + PRESET_SLOTS + JOINT_PARAMS + ROUTE_LANES_BYTES || l[0] != ROUTE_LANES_V)
+                break;
+            l++;
+            for (int i = 0; i < ROUTE_ROWS; i++, l += 4)
+                r->in[i] = (struct route_in_end){ l[0], l[1], l[2], l[3] > 100 ? 100 : l[3] };
+            for (int i = 0; i < ROUTE_ROWS; i++, l += 5)
+                r->out[i] = (struct route_out_end){ l[0], l[1], l[2], l[3] > 100 ? 100 : l[3], l[4] > 101 ? 101 : l[4] };
+            for (int k = 0; k < JOINT_PARAMS; k++)
+                r->joint3[k] = l[k] > 100 ? 100 : l[k];
             break;
         }
         case T_SCENES:

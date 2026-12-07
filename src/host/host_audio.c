@@ -1,6 +1,8 @@
 /* Simulator: audio callback run on demand; the guitar input is silent, a test tone, or a cable from an output
-   (host_audio_loop: what the output played 128 samples, the buffers, plus `extra` ago). */
+   (host_audio_loop: what the output played LAT_BUFFERS samples, the buffers, plus `extra` ago; into the guitar input, the
+   FX return when the output is the FX send, or AUX IN). */
 #include "host/host.h"
+#include "engine/latency.h"
 #include "dsp/io_filter.h"
 #include "platform/audio.h"
 #include <math.h>
@@ -11,26 +13,29 @@
 
 static audio_callback audio_cb;
 static uint32_t blocks;
-static double tone_hz, tone_level, phase;
+static double tone_hz[3], tone_level[3], phase[3];     /* guitar input, FX return, AUX IN */
 
 #define LOOP_HIST 8192
-static int loop_out = -1, loop_extra;
+static int loop_out = -1, loop_aux, loop_extra;
 static int32_t loop_played[LOOP_HIST];
 static uint32_t loop_t;
 
-void host_audio_loop(int out_word, int extra)
+void host_audio_loop(int out_word, int aux, int extra)
 {
     loop_out = out_word;
+    loop_aux = aux;
     loop_extra = extra;
     loop_t = 0;
     for (int i = 0; i < LOOP_HIST; i++)
         loop_played[i] = 0;
 }
 
-void host_audio_tone(double hz, double level)
+void host_audio_tone(int input, double hz, double level)
 {
-    tone_hz = hz;
-    tone_level = level;
+    if (input < 0 || input > 2)
+        return;
+    tone_hz[input] = hz;
+    tone_level[input] = level;
 }
 
 /* a WAV file on the guitar input: its first channel, 1.0 = what full scale on USB playback channel 3 (re-amping)
@@ -39,6 +44,7 @@ static float *wav;
 static long wav_n, wav_at;
 static double wav_gain = 1.0;
 static FILE *aout;                      /* host_audio_out: L, R as float32 on full scale */
+static FILE *sout;                      /* host_audio_send: the FX send, float32 */
 
 int host_audio_out(const char *path)
 {
@@ -54,6 +60,14 @@ static uint32_t le(const uint8_t *p, int n)
     for (int i = n - 1; i >= 0; i--)
         v = v << 8 | p[i];
     return v;
+}
+
+int host_audio_send(const char *path)
+{
+    if (sout)
+        fclose(sout);
+    sout = path && *path ? fopen(path, "wb") : 0;
+    return !path || !*path || sout ? 0 : -1;
 }
 
 int host_audio_wav(const char *path, double gain_db)
@@ -140,18 +154,31 @@ void audio_set_input_mode(int mode) { (void)mode; }
 uint32_t audio_blocks(void) { return blocks; }
 uint32_t audio_late_blocks(void) { return 0; }
 
+void audio_tx_timing(struct audio_tx_timing *out, int reset)
+{
+    (void)reset;
+    *out = (struct audio_tx_timing){ AUDIO_FRAMES, AUDIO_FRAMES, AUDIO_FRAMES, 0, 0, blocks, 0 };
+}
+
 void host_audio_run(int n)
 {
     static int32_t in[AUDIO_FRAMES * AUDIO_IN_WORDS], out[AUDIO_FRAMES * AUDIO_OUT_WORDS];
     for (int i = 0; i < n && audio_cb; i++) {
         for (int f = 0; f < AUDIO_FRAMES; f++) {
-            /* a string-like tone on the guitar input: right word of ADC0 (the engine takes R - L) */
-            double v = 0;
-            for (int h = 1; h <= 4 && tone_hz > 0; h++)
-                v += sin(phase * h) / h;
-            phase += 2 * 3.14159265358979 * tone_hz / 44100.0;
-            in[f * AUDIO_IN_WORDS + 3] = (int32_t)(v * tone_level * 980586112.0 * 2);
+            /* a string-like tone on the guitar input: right word of ADC0 (the engine takes R - L); the same on
+               the FX return (ADC1) and on AUX IN (both sides, inverted) */
+            double v[3] = { 0, 0, 0 };
+            for (int k = 0; k < 3; k++) {
+                for (int h = 1; h <= 4 && tone_hz[k] > 0; h++)
+                    v[k] += sin(phase[k] * h) / h;
+                phase[k] += 2 * 3.14159265358979 * tone_hz[k] / 44100.0;
+                v[k] *= tone_level[k] * 980586112.0 * 2;
+            }
+            in[f * AUDIO_IN_WORDS + 3] = (int32_t)v[0];
             in[f * AUDIO_IN_WORDS + 0] = 0;
+            in[f * AUDIO_IN_WORDS + 4] = (int32_t)v[1];
+            in[f * AUDIO_IN_WORDS + 1] = 0;
+            in[f * AUDIO_IN_WORDS + 2] = in[f * AUDIO_IN_WORDS + 5] = -(int32_t)v[2];
             if (wav_at < wav_n) {               /* differential, w3 / 2 - w0 / 2 = the sample on 2^31 */
                 double x = wav[wav_at++] * wav_gain;
                 x = x > 0.999 ? 0.999 : x < -0.999 ? -0.999 : x;
@@ -159,11 +186,15 @@ void host_audio_run(int n)
                 in[f * AUDIO_IN_WORDS + 0] = -(int32_t)(x * 2147483647.0);
             }
             if (loop_out >= 0) {                /* half the level, into the guitar input or the FX return */
-                long t = (long)loop_t + f - 128 - loop_extra;
+                long t = (long)loop_t + f - LAT_BUFFERS - loop_extra;
                 int32_t x = t < 0 ? 0 : loop_played[t % LOOP_HIST] / 2;
                 int a = loop_out == 1 ? 4 : 3, b = loop_out == 1 ? 1 : 0;
-                in[f * AUDIO_IN_WORDS + a] = x;
-                in[f * AUDIO_IN_WORDS + b] = -x;
+                if (loop_aux) {                 /* or into AUX IN: both sides, each alone and inverted */
+                    in[f * AUDIO_IN_WORDS + 2] = in[f * AUDIO_IN_WORDS + 5] = -x;
+                } else {
+                    in[f * AUDIO_IN_WORDS + a] = x;
+                    in[f * AUDIO_IN_WORDS + b] = -x;
+                }
             }
         }
         audio_cb(in, out, AUDIO_FRAMES);
@@ -174,6 +205,12 @@ void host_audio_run(int n)
                 lr[2 * f + 1] = (float)out[f * AUDIO_OUT_WORDS + 2] / 980586112.0f;
             }
             fwrite(lr, sizeof lr, 1, aout);
+        }
+        if (sout) {
+            float snd[AUDIO_FRAMES];
+            for (int f = 0; f < AUDIO_FRAMES; f++)
+                snd[f] = (float)out[f * AUDIO_OUT_WORDS + 1] / 980586112.0f;
+            fwrite(snd, sizeof snd, 1, sout);
         }
         if (loop_out >= 0)
             for (int f = 0; f < AUDIO_FRAMES; f++)

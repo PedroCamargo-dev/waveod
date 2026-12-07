@@ -1,95 +1,130 @@
 <script lang="ts">
-  // The chain as the pedal lays it out: 2 rows x 6 cells (src/model/route.h). Series runs row 1 then row 2;
-  // parallel splits row 1 at `split` into lane A (up to `merge`) and lane B (the whole row 2); dual L/R sends
-  // lane A to the left output and row 2 to the right one.
+  // The chain as the pedal lays it out: rows of 6 cells (src/model/route.h), 2 of them, or 3 with the third row
+  // on. Series runs row 1 then row 2; parallel splits row 1 at `split` into lane A (up to `merge`) and lane B (the
+  // whole row 2); dual L/R sends lane A to the left output and row 2 to the right one. With lanes (protocol 18)
+  // each row may also have a source and a destination of its own: the marks at the rows' ends (lib/wires.ts
+  // lanePaths) say what they are and take a click to change them.
   import Icon from './Icon.svelte';
   import BlockMenu from './BlockMenu.svelte';
   import { menuInfo } from '../lib/menus';
-  import { wirePaths } from '../lib/wires';
-  import { studio, decodeDualMix, type DualInput } from '../lib/store.svelte';
+  import { lanePaths, type EndMark, type JointName } from '../lib/wires';
+  import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { Block } from '../lib/types';
-  import { laneCells, laneOf, routeInsert } from '../lib/route';
+  import { DST, RIN, ROUT, SRC, laneCells, laneOf, plainEnds, routeInsert, type RouteShape, type RowEnd } from '../lib/route';
 
-  const PITCH = 120, X0 = 112, Y1 = 98, Y2 = 300, BUS = 199, BLOCK = 84;
+  const PITCH = 120, X0 = 112, BLOCK = 84;
   const XEND = X0 + 6 * PITCH;
-  const W = XEND + 104, H = 388;
-  const IN_X = 24, OUT_X = XEND + 28, PILL = 52;
+  const W = XEND + 104;
+  const IN_X = 50, OUT_X = XEND + 54, PILL = 52, RING = 8;
 
   const rig = $derived(studio.rig);
-  const stored = $derived(rig?.route ?? { mode: 0, split: 1, merge: 4, joints: [] });
+  const lanes = $derived(rig?.lanes ?? null);
+  const stored = $derived<RouteShape>(studio.shape ?? { mode: 0, split: 1, merge: 4 });
+  const rows = $derived(lanes?.rows === 3 ? 3 : 2);
+  // three rows stand closer, so that the stage keeps its size on the screen
+  const YS = $derived(rows === 3 ? [98, 262, 426] : [98, 300]);
+  const BUSES = $derived(rows === 3 ? [193, 357] : [199]);
+  const H = $derived(rows === 3 ? 514 : 388);
 
-  // ---------------------------------------------------------------- the joints dragged along row 1
-  // The split moves between the columns 0 .. merge - 1 (parallel) or 0 .. 5 (dual L/R), the merge between
-  // split + 1 .. 6 (src/model/route.c route_split_range / route_merge_range); the wires follow while dragging and
-  // the pedal gets the new place on release (the blocks keep their cells, their lanes follow).
-  type Joint = 'split' | 'merge';
-  let drag = $state<{ which: Joint; col: number; x0: number; moved: boolean } | null>(null);
-  const route = $derived(drag ? { ...stored, [drag.which]: drag.col } : stored);
+  // ---------------------------------------------------------------- the joints dragged along the rows
+  // The mode's split moves between the columns 0 .. merge - 1 (parallel) or 0 .. 5 (dual L/R), its merge between
+  // split + 1 .. 6 (src/model/route.c route_split_range / route_merge_range), both on row 1. The third row's hang
+  // on row 1 or row 2, before any column; the pedal refuses a place that would make a loop. The wires follow while
+  // dragging and the pedal gets the new place on release (the blocks keep their cells, their lanes follow).
+  let drag = $state<{ which: JointName; col: number; row: number; x0: number; y0: number; moved: boolean } | null>(null);
+  const third = (which: JointName) => which === 'split3' || which === 'merge3';
+  const isSplit = (which: JointName) => which === 'split' || which === 'split3';
 
-  // Dual L/R: per-lane inputs (IN / FX Return / AUX IN) and the two outputs with their own level and pan.
-  const dualIn = $derived(decodeDualMix(route.joints[3] ?? 0));
-  const dualSeparateIn = $derived(route.mode === 2 && (dualIn.inA !== 0 || dualIn.inB !== 0));
-  const DUAL_IN_SHORT: Record<DualInput, string> = { 0: 'IN', 1: 'FX RTN', 2: 'AUX' };
-  const dualOutInfo = $derived.by(() => {
-    const j = route.joints;
-    const legacy = j[3] === 50 && j[4] === 50 && j[5] === 50;
-    const swapped = dualIn.swapped;
-    const fmt = (rawPan: number, level: number) => {
-      const p = swapped ? 100 - rawPan : rawPan;
-      const lbl = p <= 2 ? 'L' : p >= 98 ? 'R' : p === 50 ? 'L+R' : p < 50 ? `L${(50 - p) * 2}` : `R${(p - 50) * 2}`;
-      return { lbl, level, swapped };
-    };
-    return [
-      fmt(legacy ? 0 : (j[4] ?? 0), j[1] ?? 100),
-      fmt(legacy ? 100 : (j[5] ?? 100), j[2] ?? 100),
-    ];
+  const baseEnds = $derived<RowEnd[]>(
+    lanes ? lanes.row.slice(0, rows).map((e) => ({ src: e.src, srow: e.srow, scol: e.scol, dst: e.dst, drow: e.drow,
+                                                    dcol: e.dcol, pan: e.out.pan }))
+          : plainEnds(stored));
+  const ends = $derived.by(() => {
+    if (!drag) return baseEnds;
+    const e = baseEnds.map((x) => ({ ...x }));
+    const mine = e[third(drag.which) ? 2 : 1];
+    if (isSplit(drag.which)) { mine.srow = drag.row; mine.scol = drag.col; }
+    else { mine.drow = drag.row; mine.dcol = drag.col; }
+    return e;
   });
-  function dualOutWheel(e: WheelEvent, idx: number) {
-    e.preventDefault();
-    e.stopPropagation();
-    const k = idx === 0 ? 1 : 2;
-    const cur = studio.rig?.route.joints[k] ?? 100;
-    const step = e.shiftKey ? 1 : 2;
-    const next = Math.max(0, Math.min(100, cur + (e.deltaY < 0 ? step : -step)));
-    if (next !== cur) void studio.joint(k, next);
+  /** where a joint is now (row, column) */
+  function placeOf(which: JointName) {
+    const e = baseEnds[third(which) ? 2 : 1];
+    return isSplit(which) ? { row: e.srow, col: e.scol } : { row: e.drow, col: e.dcol };
   }
-  function range(which: Joint): [number, number] {
-    return which === 'split' ? [0, stored.mode === 2 ? 5 : stored.merge - 1] : [stored.split + 1, 6];
+  function range(which: JointName): [number, number] {
+    const e = baseEnds[1];
+    if (which === 'split') return [0, e.dst === DST.MERGE ? e.dcol - 1 : 5];
+    if (which === 'merge') return [e.src === SRC.SPLIT ? e.scol + 1 : 1, 6];
+    return [0, 6];
   }
-  function colAt(e: PointerEvent) {
+  function pointAt(e: PointerEvent, which: JointName) {
     const r = stage!.getBoundingClientRect();
-    return Math.round(((e.clientX - r.left) / scale - X0) / PITCH);
+    const [lo, hi] = range(which);
+    const col = Math.max(lo, Math.min(hi, Math.round(((e.clientX - r.left) / scale - X0) / PITCH)));
+    const y = (e.clientY - r.top) / scale;
+    return { col, row: third(which) && y > (YS[0] + YS[1]) / 2 ? 1 : 0 };
   }
-  function jointDown(e: PointerEvent, which: Joint) {
+  function jointDown(e: PointerEvent, which: JointName) {
     if (e.button !== 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag = { which, col: stored[which], x0: e.clientX, moved: false };
+    drag = { which, ...placeOf(which), x0: e.clientX, y0: e.clientY, moved: false };
   }
   function jointMove(e: PointerEvent) {
     if (!drag) return;
-    if (Math.abs(e.clientX - drag.x0) > 4) drag.moved = true;
-    const [lo, hi] = range(drag.which);
-    drag.col = Math.max(lo, Math.min(hi, colAt(e)));
+    if (Math.abs(e.clientX - drag.x0) > 4 || Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
+    if (drag.moved) Object.assign(drag, pointAt(e, drag.which));
   }
   function jointUp() {
     const d = drag;
     drag = null;
-    if (d?.moved) void place(d.which, d.col);
+    if (d?.moved) void place(d.which, d.col, d.row);
   }
-  function place(which: Joint, col: number) {
-    const [lo, hi] = range(which);
-    const c = Math.max(lo, Math.min(hi, col));
-    if (c === stored[which]) return;
-    return which === 'split' ? studio.route(stored.mode, c, stored.merge) : studio.route(stored.mode, stored.split, c);
+  function place(which: JointName, col: number, row: number) {
+    const [lo, hi] = range(which), now = placeOf(which);
+    const c = Math.max(lo, Math.min(hi, col)), r = third(which) ? Math.max(0, Math.min(1, row)) : 0;
+    if (c === now.col && r === now.row) return;
+    if (which === 'split') return studio.route(stored.mode, c, stored.merge);
+    if (which === 'merge') return studio.route(stored.mode, stored.split, c);
+    return isSplit(which) ? studio.rowEnd(2, false, RIN.SPLIT, r, c) : studio.rowEnd(2, true, ROUT.MERGE, r, c);
   }
-  function jointKey(e: KeyboardEvent, which: Joint) {
-    const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
-    if (!step) return;
+  function jointKey(e: KeyboardEvent, which: JointName) {
+    const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    const dy = !third(which) ? 0 : e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (!dx && !dy) return;
     e.preventDefault();
-    void place(which, stored[which] + step);
+    const now = placeOf(which);
+    void place(which, now.col + dx, now.row + dy);
   }
-
+  const JOINT_TEXT = {
+    split: ['grid.split', 'grid.split_title'], merge: ['grid.merge', 'grid.merge_title'],
+    split3: ['grid.split3', 'grid.split3_title'], merge3: ['grid.merge3', 'grid.merge3_title'],
+  } as const;
+  // ---------------------------------------------------------------- the context menu (BlockMenu.svelte)
+  // A right click (or the menu key) on a block or an empty cell selects it and opens the menu there; when it closes
+  // the focus goes back to what opened it, unless the user has gone on to another control.
+  let ctxMenu = $state<{ x: number; y: number; slot: number; cell: number; from: HTMLElement } | null>(null);
+  function openMenu(e: MouseEvent, slot: number, cell: number) {
+    e.preventDefault();
+    const from = e.currentTarget as HTMLElement;
+    let { clientX: x, clientY: y } = e;
+    if (!x && !y) {                                 // from the keyboard: at the element
+      const r = from.getBoundingClientRect();
+      x = r.left + r.width / 2;
+      y = r.top + r.height / 2;
+    }
+    ctxMenu = { x, y, slot, cell, from };
+    void studio.select(slot >= 0 ? { kind: 'block', slot } : { kind: 'cell', cell });
+  }
+  function closeMenu() {
+    const from = ctxMenu?.from;
+    ctxMenu = null;
+    requestAnimationFrame(() => {
+      const a = document.activeElement;
+      if (from?.isConnected && (!a || a === document.body)) from.focus();
+    });
+  }
   // ---------------------------------------------------------------- inserting into a gap
   // While a block is dragged, the gaps between the cells (and before / after a row) take it too: it goes there and
   // the blocks of its lane move along (lib/route.ts routeInsert, the pedal's chain screen). The grid shows the
@@ -146,52 +181,36 @@
 
   const byCell = $derived(new Map((rig?.blocks ?? []).filter((b) => b.cell >= 0).map((b) => [cellOf(b), b])));
   const row2Used = $derived([...byCell.keys()].some((c) => c >= 6));
-  const xs = $derived(X0 + route.split * PITCH);
-  const xm = $derived(X0 + (route.mode === 2 ? 6 : route.merge) * PITCH);
 
   const cx = (cell: number) => X0 + (cell % 6) * PITCH + PITCH / 2;
-  const cy = (cell: number) => (cell < 6 ? Y1 : Y2);
+  const cy = (cell: number) => YS[Math.floor(cell / 6)] ?? YS[0];
 
-  const GEO = { x0: X0, pitch: PITCH, y1: Y1, y2: Y2, bus: BUS, inEnd: IN_X + PILL, outX: OUT_X, r: 14, pad: 6 };
-  const wires = $derived(wirePaths(GEO, route, row2Used));
+  // series with nothing in row 2: one row straight to the output
+  const fold = $derived(rows === 2 && ends[1].src === SRC.PREV && !row2Used);
+  const wires = $derived(lanePaths({ x0: X0, pitch: PITCH, ys: YS, bus: BUSES, inX: IN_X, outX: OUT_X, pill: PILL / 2,
+                                     ring: RING, r: 14, pad: 6 }, ends, fold));
+  const SRC_TEXT: Record<number, string> = { [SRC.IN]: 'IN', [SRC.RTN]: 'RTN', [SRC.AUX]: 'AUX' };
+  const markText = (m: EndMark) =>
+    !m.pill ? '' : !m.out ? SRC_TEXT[m.kind] ?? '' : m.kind === DST.SND ? 'SND' : m.pan === 0 ? 'L' : m.pan === 100 ? 'R' : 'OUT';
+  const markLabel = (m: EndMark) => t(m.out ? 'grid.end_out' : 'grid.end_in', { row: m.row + 1 });
 
   // ---------------------------------------------------------------- fit the stage to the space it has
   let box = $state<HTMLDivElement>();
   let stage = $state<HTMLDivElement>();
-  let scale = $state(1);
+  let room = $state({ w: 0, h: 0 });
+  const scale = $derived(room.w ? Math.max(0.55, Math.min(room.w / W, room.h / H, 1.3)) : 1);
   $effect(() => {
     if (!box) return;
-    const ro = new ResizeObserver(([e]) => {
-      const { width, height } = e.contentRect;
-      scale = Math.max(0.55, Math.min(width / W, height / H, 1.3));
-    });
+    const ro = new ResizeObserver(([e]) => (room = { w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(box);
     return () => ro.disconnect();
   });
-
   // ---------------------------------------------------------------- selection and drag and drop
   const selSlot = $derived(studio.selection?.kind === 'block' ? studio.selection.slot : -1);
   const selCell = $derived(studio.selection?.kind === 'cell' ? studio.selection.cell : -1);
   const selJoint = $derived(studio.selection?.kind === 'joint' ? studio.selection.which : null);
+  const selEnd = $derived(studio.selection?.kind === 'end' ? studio.selection : null);
   let over = $state(-1);
-
-  // the block's context menu, at the pointer (BlockMenu.svelte); the block is selected first so the panel loads it
-  let blockMenu = $state<{ x: number; y: number } | null>(null);
-  function openBlockMenu(e: MouseEvent, b: Block) {
-    e.preventDefault();
-    blockMenu = { x: e.clientX, y: e.clientY };
-    void studio.select({ kind: 'block', slot: b.slot });
-  }
-  function closeBlockMenu() {
-    blockMenu = null;
-    // the menu unmounts and the browser drops the focus on <body>; hand it back to the block it was opened
-    // on, unless the user has already reached another control (another block, the panel, an action)
-    requestAnimationFrame(() => {
-      const at = document.activeElement;
-      if (at && at !== document.body) return;
-      document.querySelector<HTMLButtonElement>('.spot .block.selected')?.focus();
-    });
-  }
 
   function dragBlock(e: DragEvent, b: Block) {
     e.dataTransfer?.setData('application/x-waveod-slot', String(b.slot));
@@ -222,64 +241,26 @@
       else void studio.choose(menu, index, cell);
     }
   }
-  const cells = [...Array(12).keys()];
+  const cells = $derived([...Array(rows * 6).keys()]);
 </script>
 
 <div class="fit" bind:this={box}>
   <div class="stage" bind:this={stage} style:width="{W}px" style:height="{H}px" style:transform="scale({scale})">
     <svg class="wires" width={W} height={H} aria-hidden="true">
-      {#each wires.main as d (d)}<path {d} />{/each}
+      {#each wires.paths as d, i (i)}<path {d} />{/each}
     </svg>
 
-    {#if route.mode === 2}
-      {#if dualSeparateIn}
-        <button type="button" class="pill in dual-in"
-                class:selected={selJoint === 'in_a'}
-                class:custom={dualIn.inA !== 0}
-                style:left="{IN_X - 3}px" style:top="{Y1 - 26}px"
-                title="Entrada Caminho A ({DUAL_IN_SHORT[dualIn.inA]}) — clique para escolher IN, FX Return ou AUX IN"
-                onclick={() => studio.select({ kind: 'joint', which: 'in_a' })}>
-          <span class="in-main">{DUAL_IN_SHORT[dualIn.inA]}</span>
-          <span class="in-sub">IN A</span>
-        </button>
-        <button type="button" class="pill in dual-in"
-                class:selected={selJoint === 'in_b'}
-                class:custom={dualIn.inB !== 0}
-                style:left="{IN_X - 3}px" style:top="{Y2 - 26}px"
-                title="Entrada Caminho B ({DUAL_IN_SHORT[dualIn.inB]}) — clique para escolher IN, FX Return ou AUX IN"
-                onclick={() => studio.select({ kind: 'joint', which: 'in_b' })}>
-          <span class="in-main">{DUAL_IN_SHORT[dualIn.inB]}</span>
-          <span class="in-sub">IN B</span>
-        </button>
-      {:else}
-        <button type="button" class="pill in dual-in"
-                class:selected={selJoint === 'in_a' || selJoint === 'in_b'}
-                style:left="{IN_X - 3}px" style:top="{Y1 - 26}px"
-                title="Entradas A / B (IN compartilhado) — clique para ativar 2 entradas independentes (FX Return ou AUX IN)"
-                onclick={() => studio.select({ kind: 'joint', which: 'in_a' })}>
-          <span class="in-main">IN</span>
-          <span class="in-sub">A / B</span>
-        </button>
-      {/if}
-    {:else}
-      <div class="pill in" style:left="{IN_X}px" style:top="{Y1 - 26}px">IN</div>
-    {/if}
-    {#each wires.outs as y, i (y)}
-      {#if route.mode === 2}
-        {@const info = dualOutInfo[i]}
-        {@const which = i === 0 ? 'out_a' : 'out_b'}
-        <button type="button" class="pill out dual-out"
-                class:selected={selJoint === which}
-                class:swapped={info.swapped}
-                style:left="{OUT_X}px" style:top="{y - 26}px"
-                title="Saída {i === 0 ? 'Caminho A' : 'Caminho B'} — clique para Pan/Inverter · scroll do mouse ajusta o volume"
-                onwheel={(e) => dualOutWheel(e, i)}
-                onclick={() => studio.select({ kind: 'joint', which })}>
-          <span class="out-main">{info.lbl}{#if info.swapped}<i>⇄</i>{/if}</span>
-          <span class="out-lvl">{info.level}%</span>
-        </button>
-      {:else}
-        <div class="pill out" style:left="{OUT_X}px" style:top="{y - 26}px">OUT</div>
+    <!-- what each row starts from and ends in: a pill = an input or an output, a ring = a link to another row -->
+    {#each wires.marks as m (`${m.row}/${m.out}`)}
+      {@const size = m.pill ? PILL : RING * 2}
+      {#if studio.canLanes}
+        <button class={m.pill ? 'pill' : 'ring'} class:loose={m.loose}
+                class:selected={selEnd?.row === m.row && selEnd.out === m.out}
+                style:left="{m.x - size / 2}px" style:top="{m.y - size / 2}px"
+                aria-label={markLabel(m)} title={markLabel(m)}
+                onclick={() => studio.select({ kind: 'end', row: m.row, out: m.out })}>{markText(m)}</button>
+      {:else if !m.loose}
+        <div class={m.pill ? 'pill' : 'ring'} style:left="{m.x - size / 2}px" style:top="{m.y - size / 2}px">{markText(m)}</div>
       {/if}
     {/each}
 
@@ -287,15 +268,15 @@
       {#if !byCell.has(cell)}
         <button class="empty" class:selected={selCell === cell} class:over={over === cell}
                 style:left="{cx(cell) - BLOCK / 2}px" style:top="{cy(cell) - BLOCK / 2}px"
-                aria-label={t('grid.empty_aria', { row: cell < 6 ? 1 : 2, col: (cell % 6) + 1 })}
+                aria-label={t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
                 onclick={() => studio.select({ kind: 'cell', cell })}
+                oncontextmenu={(e) => openMenu(e, -1, cell)}
                 ondragover={(e) => dragOver(e, cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, cell)}>
           <span class="mark"></span>
           <span class="plus"><Icon name="PLUS" size={26} stroke={1.8} /></span>
         </button>
       {/if}
     {/each}
-
     {#each rig?.blocks.filter((b) => b.cell >= 0) ?? [] as b (b.slot)}
       {@const m = menuInfo(b.menu)}
       <div class="spot" class:off={!b.on} class:ghost={preview && b.slot === dragSlot} style:--c={m.color}
@@ -306,7 +287,7 @@
                 draggable="true" ondragstart={(e) => dragBlock(e, b)} ondragend={dragEnd}
                 ondragover={(e) => dragOver(e, b.cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, b.cell)}
                 onclick={() => studio.select({ kind: 'block', slot: b.slot })}
-                oncontextmenu={(e) => openBlockMenu(e, b)}
+                oncontextmenu={(e) => openMenu(e, b.slot, b.cell)}
                 ondblclick={() => studio.toggle(b.slot)}
                 aria-label="{m.name}: {b.name}{b.on ? '' : t('grid.off_suffix')}" aria-pressed={selSlot === b.slot}>
           <span class="face"><Icon name={m.icon} size={36} stroke={1.9} /></span>
@@ -335,7 +316,7 @@
 
     {#if dragSlot >= 0}
       <!-- the gaps a dragged block can be inserted into, over the blocks' edges -->
-      {#each [0, 1] as row (row)}
+      {#each [...Array(rows).keys()] as row (row)}
         {#each [0, 1, 2, 3, 4, 5, 6] as g (g)}
           <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{cy(row * 6) - BLOCK / 2 - 8}px"
                style:width="{GAP_W}px" style:height="{BLOCK + 16}px" role="presentation"
@@ -351,31 +332,25 @@
       {/if}
     {/if}
 
-    {#if route.mode !== 0}
-      <button class="joint" class:selected={selJoint === 'split'} class:dragging={drag?.which === 'split'}
-              style:left="{xs - 9}px" style:top="{Y1 - 9}px"
-              aria-label={t('grid.split')} title={t('grid.split_title')}
-              onpointerdown={(e) => jointDown(e, 'split')} onpointermove={jointMove} onpointerup={jointUp}
-              onpointercancel={() => (drag = null)} onkeydown={(e) => jointKey(e, 'split')}
-              onclick={() => studio.select({ kind: 'joint', which: 'split' })}></button>
-      {#if route.mode === 1}
-        <button class="joint" class:selected={selJoint === 'merge'} class:dragging={drag?.which === 'merge'}
-                style:left="{xm - 9}px" style:top="{Y1 - 9}px"
-                aria-label={t('grid.merge')} title={t('grid.merge_title')}
-                onpointerdown={(e) => jointDown(e, 'merge')} onpointermove={jointMove} onpointerup={jointUp}
-                onpointercancel={() => (drag = null)} onkeydown={(e) => jointKey(e, 'merge')}
-                onclick={() => studio.select({ kind: 'joint', which: 'merge' })}></button>
-      {/if}
-      <span class="lane" style:left="{xs + 12}px" style:top="{Y1 - 66}px">{t('grid.path_a')}</span>
-      <span class="lane" style:left="{X0 + 12}px" style:top="{Y2 - 66}px">{t('grid.path_b')}</span>
+    {#each wires.joints as j (j.which)}
+      <button class="joint" class:third={third(j.which)} class:selected={selJoint === j.which}
+              class:dragging={drag?.which === j.which}
+              style:left="{j.x - 9}px" style:top="{j.y - 9}px"
+              aria-label={t(JOINT_TEXT[j.which][0])} title={t(JOINT_TEXT[j.which][1])}
+              onpointerdown={(e) => jointDown(e, j.which)} onpointermove={jointMove} onpointerup={jointUp}
+              onpointercancel={() => (drag = null)} onkeydown={(e) => jointKey(e, j.which)}
+              onclick={() => studio.select({ kind: 'joint', which: j.which })}></button>
+    {/each}
+    {#if stored.mode !== 0 && (lanes?.holds ?? true)}
+      {@const split = wires.joints.find((j) => j.which === 'split')}
+      <span class="lane" style:left="{(split?.x ?? X0) + 12}px" style:top="{YS[0] - 66}px">{t('grid.path_a')}</span>
+      <span class="lane" style:left="{X0 + 12}px" style:top="{YS[1] - (rows === 3 ? 58 : 66)}px">{t('grid.path_b')}</span>
     {/if}
   </div>
 </div>
-
-{#if blockMenu}
-  <BlockMenu x={blockMenu.x} y={blockMenu.y} onclose={closeBlockMenu} />
+{#if ctxMenu}
+  <BlockMenu x={ctxMenu.x} y={ctxMenu.y} slot={ctxMenu.slot} cell={ctxMenu.cell} onclose={closeMenu} />
 {/if}
-
 <style>
   .fit {
     position: relative;
@@ -410,7 +385,23 @@
     font: 700 15px/1 var(--f-display);
     letter-spacing: 0.06em;
     color: var(--label);
+    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), border-color 0.15s, color 0.15s;
   }
+  /* a row linked to another one: it goes on from the row above, starts at a split, ends in a merge */
+  .ring {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--wire);
+    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), border-color 0.15s;
+  }
+  .ring.loose { border-style: dashed; }
+  button.ring::before { content: ''; position: absolute; inset: -10px; }     /* easier to hit */
+  button.pill:hover, button.ring:hover { border-color: var(--dim); color: var(--text); }
+  button.pill.selected, button.ring.selected { border-color: var(--accent); color: var(--accent); }
+  button.ring.selected { background: var(--accent); }
   .spot, .empty {
     position: absolute;
     width: 84px;
@@ -515,13 +506,14 @@
     border-radius: 3px;
     background: var(--bg);
     border: 2px solid var(--accent);
-    transition: left 0.4s var(--ease-out), background 0.15s;
+    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), background 0.15s;
     cursor: ew-resize;
     touch-action: none;
   }
   .joint.dragging { transition: background 0.15s; }
   .joint:hover { background: #3a2a10; }
   .joint.selected { background: var(--accent); }
+  .joint.third { cursor: move; }
   /* inserting: the gaps (drop zones), the bar in the chosen one (red: no room in the lane), what happens */
   .gap { position: absolute; z-index: 3; }
   .spot.ghost .face { border-style: dashed; opacity: 0.7; }
@@ -555,17 +547,4 @@
     letter-spacing: 0.1em;
     color: var(--dim);
   }
-  .pill.dual-in, .pill.dual-out {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 2px;
-    cursor: pointer;
-  }
-  .pill.dual-in .in-main, .pill.dual-out .out-main { font-size: 12px; font-weight: 700; color: var(--text); }
-  .pill.dual-in .in-sub, .pill.dual-out .out-lvl { font-size: 9px; font-weight: 600; color: var(--label); }
-  .pill.dual-in.custom .in-main { color: var(--accent); }
-  .pill.dual-in.selected, .pill.dual-out.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .pill.dual-out.swapped .out-main { color: var(--accent); }
-  .pill.dual-out .out-main i { font-style: normal; }
 </style>

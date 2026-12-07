@@ -10,9 +10,12 @@ import type {
   BlockClip, BlockPaste, CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite,
+  Favorite, Release,
 } from './types';
 import data from './demo.json';
+
+/** the pedal's waveod: ?pedal=v0.4.0 poses as a released one (the update check), else the captured build */
+const demoVersion = () => new URLSearchParams(location.search).get('pedal') ?? FIX.info.version;
 
 const labelOf = (i: number) => String(Math.floor(i / 4) + 1).padStart(2, '0') + 'ABCD'[i % 4];
 
@@ -124,7 +127,7 @@ export class DemoBackend implements Backend {
   async setLanguage(_code: string) { /* the demonstration's messages stay as they are */ }
 
   async status(): Promise<LinkStatus> {
-    const base = { transport: 'demonstração', attempts: ++this.tries, name: 'Matribox II Pro', version: FIX.info.version,
+    const base = { transport: 'demonstração', attempts: ++this.tries, name: 'Matribox II Pro', version: demoVersion(),
                    protocol: FIX.info.protocol, message: '', connections: 1 };
     const t = (Date.now() - this.born) / 1000;
     const fixed: Record<string, Partial<LinkStatus>> = {
@@ -149,7 +152,7 @@ export class DemoBackend implements Backend {
   async retry() { this.tries = 0; }
 
   async hello(): Promise<Hello> {
-    return { connected: true, transport: 'demonstração', name: 'demonstração', version: FIX.info.version,
+    return { connected: true, transport: 'demonstração', name: 'demonstração', version: demoVersion(),
              protocol: FIX.info.protocol };
   }
 
@@ -157,7 +160,9 @@ export class DemoBackend implements Backend {
     await delay(15);
     const r = this.cur();
     const { params: _params, ...rest } = r;
-    return clone({ ...rest, gen: this.gen, index: this.index });
+    // as a newer pedal: the preset's own BPM, and the tempo the effects follow (the global one while that is on)
+    const global = (this.sets?.tempo as SettingsReply['eq'][number] | undefined)?.value ?? 0;
+    return clone({ ...rest, gen: this.gen, index: this.index, bpm: r.tempo, tempo: global || r.tempo, global_tempo: global });
   }
 
   async block(slot: number): Promise<Param[]> {
@@ -447,6 +452,32 @@ export class DemoBackend implements Backend {
     return s;
   }
 
+  // the block clipboard (protocol 19), like a favorite that is not kept
+  private clip: { menu: number; index: number; id: number; values: Record<string, number> } | null = null;
+
+  async blockCopy(slot: number) {
+    await delay(20);
+    const r = this.cur(), b = r.blocks.find((x) => x.slot === slot);
+    if (!b) throw new Error('esse bloco não pode ser copiado');
+    this.clip = { menu: b.menu, index: b.index, id: b.id,
+                  values: Object.fromEntries((r.params[slot] ?? []).map((p) => [p.name, p.value])) };
+    return { menu: b.menu, index: b.index, id: b.id };
+  }
+
+  async blockPaste(slot: number, cell: number) {
+    const c = this.clip;
+    if (!c) throw new Error('nenhum bloco copiado');
+    let s = slot;
+    if (s >= 0) await this.edit(EDIT.REPLACE, s, c.menu, c.index);
+    else s = (await this.edit(EDIT.PLACE, cell, c.menu, c.index)).result;
+    if (s < 0) throw new Error('o bloco copiado não coube ali');
+    for (const p of this.cur().params[s] ?? []) {
+      const v = c.values[p.name];
+      if (v !== undefined) await this.edit(EDIT.PARAM, s, p.k, 0, v);
+    }
+    return s;
+  }
+
   async favoriteExport(_keys: number[]): Promise<{ file: string; count: number } | null> { throw new Error(NO_FILES); }
   async favoriteImport(): Promise<{ file: string; added: number; favorites: Favorite[] } | null> {
     throw new Error(NO_FILES);
@@ -610,6 +641,28 @@ export class DemoBackend implements Backend {
   }
 
   async cancelUpdate() { this.cancelled = true; }
+
+  // ---------------------------------------------------------------- newer versions: ?release=X.Y.Z plays one out
+  async updateCheck(): Promise<Release> {
+    const v = new URLSearchParams(location.search).get('release');
+    if (!v) throw new Error('demonstração: sem acesso ao GitHub (?release=X.Y.Z simula uma versão nova)');
+    const tag = `v${v}`;
+    return {
+      version: v, tag, name: `waveod ${tag}`, url: `https://github.com/zxmarcos/waveod/releases/tag/${tag}`,
+      notes: 'Two fixes: noise on heavy presets and the screen going off while an expression pedal moves.\n\n'
+        + '- A loud noise on heavy presets: from about 74 % on the DSP meter, the output read each block while it was\n'
+        + '  still being written. The noise is gone.\n- Screen timeout: moving an expression pedal no longer turns the\n'
+        + '  screen off and on.',
+      published: '', assets: {}, platform: 'win32', firmware: true, studio: true,
+    };
+  }
+
+  async updateDownloadFirmware(): Promise<FirmwareFile> {
+    await delay(600);
+    return this.pickFirmware();
+  }
+
+  async openUrl(url: string) { window.open(url, '_blank'); }
 
   // ---------------------------------------------------------------- user IRs
   private irSlots: IrSlot[] = (FIX.irs?.slots ?? []).map((x, i) => ({

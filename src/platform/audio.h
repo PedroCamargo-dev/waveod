@@ -30,3 +30,14 @@ int audio_streaming(void);
 /* Blocks processed so far and blocks that finished after the next one was due. */
 uint32_t audio_blocks(void);
 uint32_t audio_late_blocks(void);
+
+/* Where the output DMA reads, against the block being written (in frames, 64 a block): `slack` = how far it was
+   from the block's first frame when the interrupt began (min, max: the time the processing has), `margin_min` =
+   the least left when a block was done, `late` = blocks it had started reading before they were all written
+   (the output then mixes the new block with the one before it). reset: counted afresh from now. */
+struct audio_tx_timing {
+    uint16_t slack_min, slack_max, margin_min, pad;
+    uint32_t late, blocks;
+    uint32_t underruns;                 /* the transmit FIFO ran empty (SAI FIFO error) */
+};
+void audio_tx_timing(struct audio_tx_timing *out, int reset);

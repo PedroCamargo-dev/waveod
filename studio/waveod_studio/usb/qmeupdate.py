@@ -58,8 +58,7 @@ TICK = 0.5                                  # the editor drives the update timer
 QUERY_EVERY, TICKS_MAX = 10, 100
 VERSION_SLEEP = 0.2
 MAX_NAKS = 20                               # the editor resends a NAKed packet forever; we give up instead
-PACE = 0.010                                # s between data packets: the bootloader cannot take them back to
-                                            # back (a full-speed stream NAKs and then the pedal resets)
+                                            # (and resend it on the next tick, not at once: Updater.on_message)
 
 # states (HTFirmware +0x84)
 S_QUERY, S_LOCATION, S_HEADER, S_DATA, S_SECTION_END, S_MCUID, S_JUMPED, S_FAILED = 0, 1, 2, 3, 4, 5, 7, 9
@@ -180,7 +179,7 @@ class Updater:
         self.count = dict.fromkeys(ORDER, 0)
         self.state, self.loc, self.idx, self.pkt = S_QUERY, LOC_MCU, 0, 0
         self.idle = self.qtick = self.done = self.naks = 0
-        self.pending = False                    # a NAKed packet: resend on the next tick, not at once
+        self.pending = False                    # a NAKed packet, resent on the next tick
         self.error = None
         self.device = self.mcuid = None
 
@@ -217,7 +216,7 @@ class Updater:
             self.qtick += 1
         elif self.idle < TICKS_MAX:
             self.idle += 1
-            if self.pending and self.state == S_DATA:   # the pedal NAKed: it is writing flash; resend now
+            if self.pending and self.state == S_DATA:
                 self.pending = False
                 self._data()
         else:
@@ -260,12 +259,14 @@ class Updater:
             if is_ack(m):
                 self.idx += 1
                 self.naks = 0
+                self.pending = False
                 self.done = self.idx + sum(self.count[l] for l in ORDER[:ORDER.index(self.loc)])
                 self.progress(self.done, self.total)
                 self._data()
             else:
-                # NAK: the pedal is busy writing flash. The editor resends on its 500 ms timer; sending
-                # at once overruns the bootloader (it stops answering and the USB re-enumerates).
+                # The editor resends a NAKed packet at once. We wait for the next tick: a NAK means the
+                # bootloader is still busy, and a resend at once was reported to overrun it on Linux (it stops
+                # answering and the pedal re-enumerates). No NAK in the Windows writes so far.
                 self.idle = 1
                 self.naks += 1
                 self.pending = True
@@ -324,7 +325,6 @@ class Updater:
             self._version()
             return
         m = msg_data(self.enc[loc], self.pkt, self.idx)
-        self.sleep(PACE)
         self._send(m)
 
     def _jump(self):
@@ -371,27 +371,17 @@ def request_jump(port):
 
 
 def wait_bootloader(want=None, timeout=25.0, log=None, cancel=None):
-    """after a jump: reopen the port when the pedal re-enumerates and probe until the bootloader answers.
-    Reuses one Port object (via reopen()) so ALSA sequencer clients are not exhausted."""
+    """after a jump: reopen the port when the pedal re-enumerates and probe until the bootloader answers"""
     t0 = time.time()
     time.sleep(1.0)
-    port = None
     while time.time() - t0 < timeout:
         if cancel and cancel():
-            if port:
-                port.close()
             return None
         try:
-            if port is None:
-                port = htmidi.Port(want)
-            else:
-                port.reopen()
+            port = htmidi.Port(want)
         except RuntimeError as ex:
             if log:
                 log('porta ainda indisponível: %s' % ex)
-            if port is not None:
-                port.close()
-                port = None
             time.sleep(0.5)
             continue
         try:
@@ -402,12 +392,8 @@ def wait_bootloader(want=None, timeout=25.0, log=None, cancel=None):
         except Exception as ex:
             if log:
                 log('erro na sondagem: %s' % ex)
-        # just close the MIDI ports; the rtmidi/winmm objects stay alive
-        # so the next iteration can reopen() without exhausting the sequencer
         port.close()
         time.sleep(0.5)
-    if port:
-        port.close()
     raise UpdateError(tr('py.up_not_back', s='%.0f' % timeout))
 
 
@@ -447,13 +433,13 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('check'); p.add_argument('fw')
     sub.add_parser('ports')
-    p = sub.add_parser('probe'); p.add_argument('--port', help='nome do pedal, hw:C,D,S ou número do cartão')
-    p = sub.add_parser('jump'); p.add_argument('--port', help='nome do pedal, hw:C,D,S ou número do cartão')
-    p = sub.add_parser('flash'); p.add_argument('fw'); p.add_argument(
-        '--port', help='nome do pedal, hw:C,D,S ou número do cartão')
+    p = sub.add_parser('probe'); p.add_argument('--port')
+    p = sub.add_parser('jump'); p.add_argument('--port')
+    p = sub.add_parser('flash'); p.add_argument('fw'); p.add_argument('--port')
     p.add_argument('--jump', action='store_true', help='reboot the pedal into update mode first')
     p.add_argument('--force', action='store_true',
-                   help='grava mesmo sem o probe reconhecer o bootloader (pedal já em update/recovery)')
+                   help='skip the probe: write even when the bootloader does not answer it (pedal already in '
+                        'update mode)')
     p.add_argument('--trace', help='write every message (data packets summarised) to this file')
     p.add_argument('--yes', action='store_true', help='do not ask for confirmation')
     a = ap.parse_args()
@@ -495,7 +481,7 @@ def main():
     port = htmidi.Port(a.port)
     try:
         if a.force:
-            print('--force: pulando o probe; o pedal precisa já estar em modo de atualização/recovery')
+            print(tr('py.cli_force'))
         elif not probe(port):
             if not a.jump:
                 raise SystemExit(tr('py.cli_normal_mode'))

@@ -29,5 +29,6 @@
   "shared.key.again": "ACTIVE PRESET",
   "shared.key.toe": "EXP 1 TOE",
   "shared.key.banks": "BANK − & +",
-  "shared.bypass": "BYPASS"
+  "shared.key.ext1": "EXT. FS 1",
+  "shared.key.ext2": "EXT. FS 2"
 }

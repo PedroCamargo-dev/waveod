@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import LevelField from './LevelField.svelte';
   import { ctl } from '../lib/ctl.svelte';
   import { presetLabel, studio } from '../lib/store.svelte';
   import { t, type MsgKey, isAny } from '../lib/i18n.svelte';
@@ -65,7 +66,10 @@
     renaming = true;
   }
   function takeFocus(node: HTMLInputElement) { node.focus(); node.select(); }
-  function focusNode(node: HTMLElement) { node.focus(); }
+  function focusNode(node: HTMLElement) { node.focus(); }     // the confirm's default: Enter saves and switches
+  function confirmKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') { e.stopPropagation(); ask = null; }
+  }
   function nameKey(e: KeyboardEvent) {
     if (e.key === 'Enter') {
       sceneMenu = renaming = false;
@@ -166,21 +170,31 @@
   </div>
 
   <div class="group" role="radiogroup" aria-label={t('preset.routing')}>
+    <!-- with lanes a mode is lit only while rows 1 and 2 are linked as it says; picking one links them again -->
     {#each MODES as label, mode (mode)}
-      <button role="radio" aria-checked={rig?.route.mode === mode} class:on={rig?.route.mode === mode}
-              onclick={() => studio.route(mode)}>{t(label)}</button>
+      {@const on = rig?.route.mode === mode && (rig.lanes?.holds ?? true)}
+      <button role="radio" aria-checked={on} class:on onclick={() => studio.mode(mode)}>{t(label)}</button>
     {/each}
+    {#if rig?.lanes}
+      <button class="row3" role="switch" aria-checked={rig.lanes.rows === 3} class:on={rig.lanes.rows === 3}
+              title={t('preset.row3_title')} onclick={() => studio.row3(rig.lanes?.rows !== 3)}>{t('preset.row3')}</button>
+    {/if}
   </div>
 
   <button class="controls" disabled={!rig} onclick={() => rig && ctl.openPreset(rig.index, 'grid')}
-          title={t('preset.controls_title')}>
-    <Icon name="link" size={17} stroke={2.1} /> {t('ctl.title')}
+          title={t('preset.controls_title')} aria-label={t('ctl.title')}>
+    <Icon name="link" size={17} stroke={2.1} /> <span class="ctltext">{t('ctl.title')}</span>
   </button>
 
-  <dl class="facts">
-    <div><dt>BPM</dt><dd>{rig?.tempo ?? '--'}</dd></div>
-    <div><dt>VOL</dt><dd>{rig?.volume ?? '--'}</dd></div>
-  </dl>
+  <div class="levels">
+    <!-- the preset's own BPM; under the global tempo it is kept for when that is off (the pedal's BPM knob too) -->
+    <LevelField label="BPM" value={rig ? studio.presetBpm : null} min={40} max={300} disabled={!rig}
+                dim={!!rig?.global_tempo} tag={rig?.global_tempo ? t('bar.global') : ''}
+                title={rig?.global_tempo ? t('bar.bpm_global', { n: rig.global_tempo }) : t('bar.bpm_title')}
+                onchange={(v) => studio.setBpm(v)} />
+    <LevelField label="VOL" value={rig?.volume ?? null} min={0} max={100} disabled={!rig}
+                title={t('bar.volume_title')} onchange={(v) => studio.setVolume(v)} />
+  </div>
 
   {#if listOpen}
     <div class="scrim" role="presentation" onclick={() => (listOpen = false)}></div>
@@ -203,7 +217,8 @@
 
   {#if ask !== null && rig}
     <div class="scrim" role="presentation" onclick={() => (ask = null)}></div>
-    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text" tabindex="-1">
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text" tabindex="-1"
+         onkeydown={confirmKey}>
       <p id="confirm-text">{t('bar.confirm', { label: presetLabel(rig.index), to: presetLabel(ask) })}</p>
       <div class="actions">
         <button class="primary" use:focusNode onclick={() => resolve('save')}>{t('bar.save_switch')}</button>
@@ -320,6 +335,7 @@
   }
   .group button:hover:not(.on) { color: var(--text); background: var(--raised); }
   .group button.on { background: var(--accent); color: var(--accent-ink); }
+  .group .row3 { margin-left: 6px; }
   .group b { font-weight: 700; }
   .group small { font: 600 10.5px/1.1 var(--f-display); letter-spacing: 0.02em; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .scenewrap { position: relative; }
@@ -355,11 +371,9 @@
   }
   .controls:hover:not(:disabled) { color: var(--text); border-color: var(--border-off); }
   .controls:disabled { opacity: 0.35; cursor: default; }
-  .facts { display: flex; gap: 14px; margin: 0; }
-  @media (max-width: 1560px) { .facts { display: none; } }
-  .facts div { display: flex; align-items: baseline; gap: 6px; }
-  .facts dt { font: 600 12px var(--f-display); letter-spacing: 0.08em; color: var(--label); }
-  .facts dd { margin: 0; font: 500 15px var(--f-value); color: var(--text); }
+  .levels { display: flex; gap: 6px; }
+  /* narrower windows: BPM and VOL stay in the row, CONTROLES keeps its icon */
+  @media (max-width: 1560px) { .ctltext { display: none; } .controls { padding: 0 12px; } }
 
   .scrim { position: fixed; inset: 0; z-index: 30; }
   .list, .confirm {

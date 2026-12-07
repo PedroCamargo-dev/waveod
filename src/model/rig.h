@@ -198,8 +198,14 @@ int rig_favorite_apply(struct rig *r, const struct favorite *f, int slot, int ce
 int rig_insert_cell(struct rig *r, int slot, int lane, int at);
 /* Series / parallel / dual and where the split and merge are (kept in range). 1 = changed. */
 int rig_route(struct rig *r, int mode, int split, int merge);
-/* A split / merge parameter (enum route_joint), 0..100. */
+/* A routing parameter (model/route.h enum route_param_id: the first are enum route_joint), 0..100. */
 void rig_joint(struct rig *r, int k, int value);
+/* Lanes: a row's source / destination (route_set_in / route_set_out). 1 = changed. */
+int rig_route_in(struct rig *r, int row, int kind, int from, int col);
+int rig_route_out(struct rig *r, int row, int kind, int to, int col);
+/* The mode with rows 1 and 2 linked as it says (route_set_mode); the third row on / off (route_third). 1 = changed. */
+int rig_route_mode(struct rig *r, int mode);
+int rig_route_third(struct rig *r, int on);
 
 /* Load the chain's modules again (an IR or capture they read was rewritten: FUN_00020424(2)). */
 void rig_rebuild(struct rig *r);
@@ -214,5 +220,6 @@ void rig_library_changed(struct rig *r);
    The audio is muted while the flash is written (well under a second). 0 = saved and verified. */
 int rig_save(struct rig *r, int index);
 
-/* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index`n   goes where the edited preset came from (an empty place leaves an empty preset). 0 = both written. */
+/* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index
+   goes where the edited preset came from (an empty place leaves an empty preset). 0 = both written. */
 int rig_swap(struct rig *r, int index);

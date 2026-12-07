@@ -45,6 +45,7 @@
 #define CELLS_Y   (PAGE_Y + 8)
 #define CELLS_H   (UI_H - CELLS_Y)
 #define ARROW_W   28                        /* ‹ › beside the cells */
+#define CELL_W    ((UI_W - 2 * ARROW_W) / 3)
 #define ICON_X    10
 #define TEXT_X    40
 #define DRAG_PX   24                        /* finger travel per step */
@@ -55,8 +56,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_BRIGHTNESS, R_CURSOR, R_HOME_PAGE, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION,
-    R_COUNT
+    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
 };
 
 /* the settings' names (EXP 1 / EXP 2 are the same in every language: title()) */
@@ -89,7 +89,6 @@ static const uint16_t titles[R_COUNT] = {
     [R_CONTROLS] = MSG_SETTINGS_CONTROLS,
     [R_BRIGHTNESS] = MSG_SETTINGS_BRIGHTNESS,
     [R_CURSOR] = MSG_SETTINGS_CURSOR,
-    [R_HOME_PAGE] = MSG_SETTINGS_HOME_PAGE,
     [R_LANGUAGE] = MSG_SETTINGS_LANGUAGE,
     [R_CAB_ENGINE] = MSG_SETTINGS_CAB_ENGINE,
     [R_SPILL] = MSG_SETTINGS_SPILL,
@@ -100,6 +99,8 @@ static const uint16_t titles[R_COUNT] = {
     [R_DIAG] = MSG_SETTINGS_DIAG,
     [R_SAFETY_TEST] = MSG_SETTINGS_SAFETY_TEST,
     [R_VERSION] = MSG_SETTINGS_VERSION,
+    [R_BANK_SELECT] = MSG_SETTINGS_BANK_SELECT,
+    [R_STANDBY] = MSG_SETTINGS_STANDBY,
 };
 
 static const char *title(int row)
@@ -126,9 +127,9 @@ static const struct card_def {
     { MSG_SETTINGS_EQ, &icon_g_eq, { R_EQ, R_EQ_EDIT, -1 }, R_EQ_EDIT },
     { MSG_SETTINGS_CARD_FS, &icon_g_fs, { R_EXP2_JACK, R_EXT1, R_EXT2, -1 }, -1 },
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
-    { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, -1 }, -1 },
+    { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_CURSOR, R_HOME_PAGE, R_LANGUAGE, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
 };
@@ -136,6 +137,20 @@ static const struct card_def {
 #define PAGES ((CARDS + PER_PAGE - 1) / PER_PAGE)
 
 static const uint16_t input_modes[3] = { MSG_SETTINGS_IN_ACOUSTIC, MSG_SETTINGS_IN_GUITAR, MSG_SETTINGS_IN_LINE };
+/* SCREEN TIMEOUT's choices in seconds (globals.standby): never, then up to an hour; the original offers
+   5 min / 30 min / always on */
+static const uint16_t standby_s[] = { 0, 60, 300, 600, 1800, 3600 };
+#define STANDBY_CHOICES ((int)(sizeof standby_s / sizeof standby_s[0]))
+
+/* the choice a stored value is at (one the original or the editor wrote may lie between two: the next one) */
+static int standby_choice(unsigned s)
+{
+    int i = 0;
+    while (i < STANDBY_CHOICES - 1 && standby_s[i] < s)
+        i++;
+    return i;
+}
+
 static const uint16_t exp2_jacks[3] = { MSG_SETTINGS_JACK_PEDAL, MSG_SETTINGS_JACK_FS1, MSG_SETTINGS_JACK_FS2 };
 
 /* cabinets on the outputs, as one choice: index = no cab on L | no cab on R << 1 */
@@ -171,10 +186,6 @@ static const uint16_t safety_tests[4] = { MSG_SETTINGS_TEST_CHOOSE, MSG_SETTINGS
 /* the bootloader's write protection in the flash chip (platform/flash.h enum flash_lock) */
 static const uint16_t boot_lock_names[4] = { MSG_SETTINGS_LOCK_NONE, MSG_SETTINGS_LOCK_ON, MSG_SETTINGS_LOCK_FAILED,
                                              MSG_SETTINGS_LOCK_UNSUPPORTED };
-
-/* the boot page and the home of EXIT (settings.h SETTINGS_HOME_*); PRESET / STOMP / CENAS as on the top bar */
-static const uint16_t home_pages[SETTINGS_HOME_PAGES] = { MSG_SETTINGS_HOME_CHAIN, MSG_SETTINGS_HOME_CHAIN_STOMP,
-                                                          MSG_TOP_MODE_STOMP, MSG_TOP_SCENES, MSG_TOP_MODE_PRESET };
 
 struct card_obj {
     lv_obj_t *box, *icon, *name, *status;
@@ -235,8 +246,7 @@ static void change(struct ui_ctx *ui, int row, int d)
         break;
     case R_TUNER_VIEW:
         if (d)
-            st->tuner_view = (uint8_t)((st->tuner_view + SETTINGS_TUNER_VIEWS + (d > 0 ? 1 : -1)) %
-                                       SETTINGS_TUNER_VIEWS);
+            st->tuner_strobe = !st->tuner_strobe;
         break;
     case R_INPUT_LEVEL:
         g->input_level = (int8_t)clamp(g->input_level + d, -20, 20);
@@ -331,6 +341,14 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_EXT2:
         g->ext_fn[row == R_EXT2] = (int8_t)assign_fn_step(g->ext_fn[row == R_EXT2], d);
         break;
+    case R_BANK_SELECT:                     /* WAIT: BANK - / + open the bank screen (scr_bank.c) */
+        if (d)
+            g->bank_select = g->bank_select == BANK_WAIT ? BANK_INSTANT : BANK_WAIT;
+        break;
+    case R_STANDBY:                         /* ui.c switches the backlight off */
+        if (d)
+            g->standby = standby_s[clamp(standby_choice(g->standby) + d, 0, STANDBY_CHOICES - 1)];
+        break;
     case R_BRIGHTNESS:
         st->brightness = (uint8_t)clamp(st->brightness + 10 * d, 10, 100);
         settings_apply(st);
@@ -358,12 +376,6 @@ static void change(struct ui_ctx *ui, int row, int d)
         if (d) {
             st->language = (uint8_t)((st->language + LANG_COUNT + d % LANG_COUNT) % LANG_COUNT);
             settings_apply(st);
-        }
-        break;
-    case R_HOME_PAGE:                       /* the home at once, the boot screen at the next power-up: no navigation */
-        if (d) {
-            st->home_page = (uint8_t)((st->home_page + SETTINGS_HOME_PAGES + d % SETTINGS_HOME_PAGES) % SETTINGS_HOME_PAGES);
-            settings_touch();
         }
         break;
     case R_CAB_ENGINE:                      /* A / B: the preset reloads on the other engine */
@@ -460,11 +472,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_TUNER:       lv_snprintf(out, size, "%s", T(MSG_SETTINGS_OPEN)); return -1;
     case R_A4:          lv_snprintf(out, size, "%d Hz", st->a4); return (st->a4 - 430) / 20.0f;
     case R_TUNER_OUT:   lv_snprintf(out, size, "%s", T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_COMMON_ON)); return -1;
-    case R_TUNER_VIEW: {
-        static const uint16_t views[SETTINGS_TUNER_VIEWS] = { MSG_SETTINGS_NEEDLE, MSG_SETTINGS_STROBE, MSG_SETTINGS_POLY };
-        lv_snprintf(out, size, "%s", T(views[st->tuner_view < SETTINGS_TUNER_VIEWS ? st->tuner_view : 0]));
-        return -1;
-    }
+    case R_TUNER_VIEW:  lv_snprintf(out, size, "%s", T(st->tuner_strobe ? MSG_SETTINGS_STROBE : MSG_SETTINGS_NEEDLE)); return -1;
     case R_INPUT_LEVEL: signed_db(out, size, g->input_level); return (g->input_level + 20) / 40.0f;
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;
@@ -506,13 +514,17 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_EXT1:
     case R_EXT2:        lv_snprintf(out, size, "%s", assign_fn_name(g->ext_fn[row == R_EXT2])); return -1;
     case R_BRIGHTNESS:  lv_snprintf(out, size, "%d%%", st->brightness); return st->brightness / 100.0f;
+    case R_STANDBY:
+        if (!g->standby)
+            lv_snprintf(out, size, "%s", T(MSG_SETTINGS_NEVER));
+        else if (g->standby % 60)
+            lv_snprintf(out, size, "%d s", g->standby);
+        else
+            lv_snprintf(out, size, T(MSG_SETTINGS_MINUTES), g->standby / 60);
+        return standby_choice(g->standby) / (float)(STANDBY_CHOICES - 1);
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "WAVEOD"); return -1;
     case R_LANGUAGE:    lv_snprintf(out, size, "%s", i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
-    case R_HOME_PAGE:
-        lv_snprintf(out, size, "%s",
-                    T(home_pages[st->home_page < SETTINGS_HOME_PAGES ? st->home_page : SETTINGS_HOME_CHAIN]));
-        return -1;
     case R_SPILL:
         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
             lv_snprintf(out, size, T(MSG_SETTINGS_SPILL_UP_TO), settings_spill_ms[st->spill] / 1000);
@@ -520,6 +532,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
             lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
         return st->spill / (float)(SETTINGS_SPILL_CHOICES - 1);
     case R_SCENE_EDIT:  lv_snprintf(out, size, "%s", T(st->scene_manual ? MSG_SETTINGS_MANUAL : MSG_SETTINGS_AUTO)); return -1;
+    case R_BANK_SELECT: lv_snprintf(out, size, "%s", T(g->bank_select == BANK_WAIT ? MSG_SETTINGS_BANK_WAIT : MSG_SETTINGS_BANK_INSTANT)); return -1;
     case R_CONTROLS:    lv_snprintf(out, size, "%d \xC2\xBB", ui->rig->global.count); return -1;
     case R_LATENCY: {
         char ms[16];
@@ -699,8 +712,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     /* the card's settings: three cells between ‹ and › */
     theme_box(root, 0, CELLS_Y - 1, UI_W, 1, C_LINE);
     for (int k = 0; k < 3; k++) {
-        param_cell_create(&s.cell[k], root, param_cell_x(k, 3, ARROW_W, UI_W - ARROW_W), CELLS_Y, PARAM_W, CELLS_H,
-                          &font_value_14, 0);
+        param_cell_create(&s.cell[k], root, ARROW_W + k * CELL_W, CELLS_Y, CELL_W, CELLS_H, &font_value_20, k > 0);
         s.cell_hit[k] = s.cell[k].box;
         gesture_bind(s.cell_hit[k], on_cell, k);
     }
@@ -785,7 +797,7 @@ static void refresh(struct ui_ctx *ui)
         float frac = value_text(ui, row, value, sizeof value);
         uint32_t vc = is_action(row) && row != R_EXP1_CAL && row != R_EXP2_CAL ? C_ACCENT
                       : row == R_VERSION                                        ? C_LABEL
-                                                                                : C_ACCENT;
+                                                                                : C_TEXT;
         char source[24] = "";
         uint32_t fill = row == R_EXP1_CAL || row == R_EXP2_CAL ? C_TUNED : C_ACCENT;
         if (row == R_CPU_TEMP) {            /* the highest since start-up beside the name; red from 85 C */
@@ -801,9 +813,12 @@ static void refresh(struct ui_ctx *ui)
         }
         param_cell_set(&s.cell[k], title(row), source, value, frac, C_LABEL, vc, fill);
         /* a long value ("INTERNO E CLOCK", a footswitch function) in the smaller type, on the same baseline */
-        const lv_font_t *font = lv_text_get_width(value, lv_strlen(value), &font_value_14, 0) > PARAM_W - 8
-                                    ? &font_label_12 : &font_value_14;
-        lv_obj_set_style_text_font(s.cell[k].value, font, 0);
+        const lv_font_t *font = lv_text_get_width(value, lv_strlen(value), &font_value_20, 0) > CELL_W - 28
+                                    ? &font_body_14 : &font_value_20;
+        if (lv_obj_get_style_text_font(s.cell[k].value, 0) != font) {
+            lv_obj_set_style_text_font(s.cell[k].value, font, 0);
+            lv_obj_set_style_translate_y(s.cell[k].value, font == &font_value_20 ? 0 : 5, 0);
+        }
     }
     int more = subs(s.sel) > 1;
     theme_set_icon(s.prev, &icon_prev_16, more ? C_LABEL : C_LINE);

@@ -5,13 +5,21 @@ import { t } from './i18n.svelte';
 import { studio } from './store.svelte';
 import type { DumpDone, FirmwareFile, Latency, PedalInfo } from './types';
 
-// getters: the texts follow the language
+// by the pedal's route number (engine/latency.h); getters: the texts follow the language
 export const ROUTES = [
   { route: 0, get label() { return t('pedal.route_l'); }, get cable() { return t('pedal.cable_l'); } },
   { route: 1, get label() { return t('pedal.route_r'); }, get cable() { return t('pedal.cable_r'); } },
   { route: 2, label: 'Send → Return', get cable() { return t('pedal.cable_send'); } },
   { route: 3, get label() { return t('pedal.route_preset'); }, cable: '' },
+  { route: 4, get label() { return t('pedal.route_aux'); }, get cable() { return t('pedal.cable_aux'); } },
 ];
+export const ROUTE_PRESET = 3, ROUTE_AUX = 4;
+const AUX_PROTOCOL = 18;      // the pedal measures into AUX IN from here on
+
+/** the routes as shown: the cables, then the one without; AUX IN only where the pedal has it */
+export function shownRoutes(protocol: number) {
+  return [0, 1, 2, ROUTE_AUX, ROUTE_PRESET].filter((r) => r !== ROUTE_AUX || protocol >= AUX_PROTOCOL).map((r) => ROUTES[r]);
+}
 
 class Pedal {
   info = $state<PedalInfo | null>(null);

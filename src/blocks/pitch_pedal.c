@@ -92,16 +92,22 @@ static void process(void *state, const struct wvfx_io *io)
     const float down = k[K_FALL] > 0.0f ? 1000.0f / (k[K_FALL] * s->rate) : 2.0f;
     float pos = s->pos, semi = s->semi;
     const float c = s->c;
-    for (int f = 0; f < n; f++) {
-        if (pos < goal)
-            pos = pos + up < goal ? pos + up : goal;
-        else if (pos > goal)
-            pos = pos - down > goal ? pos - down : goal;
-        const float t = target_semi(k, pos);
-        semi = t + c * (semi - t);
-        if (semi - t < 1e-4f && semi - t > -1e-4f)
-            semi = t;
-        r[f] = wvfx_exp2(semi * (1.0f / 12.0f));
+    if (pos == goal && semi == target_semi(k, pos)) {       /* at rest: one ratio for the block */
+        const float r0 = wvfx_exp2(semi * (1.0f / 12.0f));
+        for (int f = 0; f < n; f++)
+            r[f] = r0;
+    } else {
+        for (int f = 0; f < n; f++) {
+            if (pos < goal)
+                pos = pos + up < goal ? pos + up : goal;
+            else if (pos > goal)
+                pos = pos - down > goal ? pos - down : goal;
+            const float t = target_semi(k, pos);
+            semi = t + c * (semi - t);
+            if (semi - t < 1e-4f && semi - t > -1e-4f)
+                semi = t;
+            r[f] = wvfx_exp2(semi * (1.0f / 12.0f));
+        }
     }
     s->pos = pos;
     s->semi = semi;

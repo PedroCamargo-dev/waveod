@@ -25,6 +25,7 @@ void safety_feed(void) {}
 void safety_disarm(void) {}
 void safety_note_preset(int index) { (void)index; }
 uint32_t safety_watchdog_hz(void) { return 0; }
+uint32_t safety_watchdog_measured_hz(void) { return 0; }
 
 void safety_test(enum safety_test kind)
 {

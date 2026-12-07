@@ -6,11 +6,12 @@
  * Offsets (from the editor protocol's settings reply, FUN_0002D120, and the audio loop FUN_00031E18):
  *   +0x000 u16 0x5AA5        +0x006 u16 record size   +0x00C u16 power-up preset (fw/presets.c)
  *   +0x011 auto cab          +0x012 language          +0x014 display mode[2]   +0x016 backlight
- *   +0x018 u16 standby       +0x01A i8 input level (dB, -20..20)                +0x01B input mode
+ *   +0x018 u16 standby (s)   +0x01A i8 input level (dB, -20..20)                +0x01B input mode
  *   +0x01C no cab on L / R   +0x01E i8 USB record level   +0x01F i8 USB monitor level
  *   +0x020 USB records AUX IN   +0x021 USB record L / R processed   +0x024 EXP 2 jack: 0 pedal, 1 one footswitch,
  *   2 two footswitches   +0x025 / +0x027 function of external footswitch 1 / 2 (the footswitch function codes)
- *   +0x02D bank mode         +0x02F footswitch group (0 = stomp mode, 1 = preset mode)
+ *   +0x02D bank select (0 = wait on the bank screen, else load at once; the original's Bank Sel Mode, FUN_0002038C)
+ *   +0x02F footswitch group (0 = stomp mode, 1 = preset mode)
  *   +0x064 i16 EXP 1 / 2 calibrated maximum   +0x068 i16 minimum   +0x06C i16 toe switch threshold (0..255)
  *   +0x070 i16 MIDI channels: input TRS, input USB, output TRS, output USB   +0x078 MIDI source
  *   +0x079 clock source      +0x07A clock out         +0x07B global EQ on      +0x07C f32 global EQ[31]
@@ -47,6 +48,11 @@ enum input_mode { INPUT_ACOUSTIC, INPUT_ELECTRIC, INPUT_LINE, INPUT_MODES = 4 };
 /* what the EXP 2 jack takes: an expression pedal or one / two footswitches (the original's keys 0x1A / 0x1B) */
 enum exp2_jack { EXP2_PEDAL, EXP2_ONE_SWITCH, EXP2_TWO_SWITCHES };
 
+/* what BANK - / + do (the original's Bank Sel Mode "Wait" / "Initial", FUN_0001BBD0): open the bank screen, where
+   A-D choose the preset and the one playing goes on until then (the factory setting), or load the same letter
+   in the next bank at once */
+enum bank_select { BANK_WAIT, BANK_INSTANT };
+
 struct eq_param_range {
     float min, max, step, def;
 };
@@ -58,6 +64,10 @@ extern const struct eq_param_range eq_param_ranges[EQ_PARAMS];
 struct globals {
     uint8_t auto_cab;
     uint8_t backlight;              /* percent */
+    /* seconds without a control touched before the screen goes dark, 0 = never (the factory setting). The
+       original's Display Time (5 min / 30 min / always on: 300 / 1800 / 0): FUN_00035D4C counts the seconds
+       since the last control and switches the display off at this many, on again at the next control. */
+    uint16_t standby;
     int8_t input_level;             /* dB, -20..20 */
     uint8_t input_mode;             /* enum input_mode, 0..3 */
     uint8_t no_cab[2];              /* cabinets / IRs left out of output L / R */
@@ -68,6 +78,7 @@ struct globals {
     int16_t exp_max[2], exp_min[2]; /* expression pedal calibration, 0..255 */
     int16_t exp_toe[2];             /* EXP 1: above this the toe switch flips A / B */
     uint8_t exp2_jack;              /* enum exp2_jack */
+    uint8_t bank_select;            /* enum bank_select (any stored value but 0 = BANK_INSTANT) */
     uint8_t loop_rec, loop_play;    /* looper levels, 0..100 */
     uint8_t loop_post, loop_undo;
     uint8_t loop_sync;              /* loops close on whole beats (+0x100; the original clears it at every start) */

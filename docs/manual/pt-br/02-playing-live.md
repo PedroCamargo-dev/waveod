@@ -1,7 +1,7 @@
 # 2. Tocando ao vivo
 
 Este capítulo é sobre tocar: trocar de preset, ligar e desligar blocos e chamar cenas com os pés. Ele cobre os três
-modos dos footswitches, as telas iniciais de cada um, a lista de presets e o que as luzes dos footswitches indicam.
+modos dos footswitches, as telas iniciais de cada um, a tela BANK, a lista de presets e o que as luzes dos footswitches indicam.
 
 ## Presets e bancos
 
@@ -36,7 +36,7 @@ a que pertence e o seu valor.
 |---|---|
 | **A**–**D** | Carrega aquele preset do banco. O novo preset carrega quando você levanta o pé. |
 | **A**–**D** no preset que está tocando | Faz o que o preset define para quando você pisa nele de novo, por exemplo ligar e desligar alguns blocos ([Controles](07-controls.md)). Nada, a menos que o preset defina isso. |
-| **BANK −**, **BANK +** | O banco anterior ou o próximo: carrega o preset com a mesma letra nele (`01B` → `02B`). Segure para continuar avançando. |
+| **BANK −**, **BANK +** | Abrem a tela BANK no banco anterior ou no próximo (abaixo). O preset que está tocando continua até você escolher outro lá com **A**–**D**. Com GLOBAL › `PRESETS` › `BANK SELECT` em `INSTANT`, eles carregam na hora o preset com a mesma letra nesse banco (`01B` → `02B`). Segure para continuar avançando. |
 | **knob MENU**: girar | O preset anterior ou o próximo. |
 | **knob MENU**: apertar | Abre a tela CHAIN ([A cadeia](04-chain.md)). |
 | **knobs 1, 2, 3** | Giram os três knobs rápidos. |
@@ -46,7 +46,7 @@ a que pertence e o seu valor.
 | Segurar um bloco | Liga ou desliga o bloco (antes, uma barra se enche na parte de baixo dele). |
 | Tocar no nome do preset | Abre a lista PRESETS (abaixo). |
 | Deslizar o nome do preset para a esquerda ou para a direita | O próximo preset ou o anterior. |
-| Deslizar o nome do preset para cima ou para baixo | O próximo banco ou o anterior, como **BANK +** e **BANK −** (para cima = próximo). |
+| Deslizar o nome do preset para cima ou para baixo | O mesmo que **BANK +** e **BANK −** (para cima = próximo). |
 | Arrastar um knob rápido | Gira o knob. |
 | Segurar um knob rápido | Escolhe o que ele gira ([Controles](07-controls.md)). |
 
@@ -63,7 +63,7 @@ ou `OFF` no fim da sua barra. O número e o nome do preset ficam no canto superi
 | Controle | O que faz |
 |---|---|
 | **A**–**D** | Fazem o que o cartão mostra: normalmente ligam ou desligam o bloco ou os blocos dele. |
-| **BANK −**, **BANK +** | O banco anterior ou o próximo, como no modo `PRESET` (um passo por pisada). |
+| **BANK −**, **BANK +** | Como no modo `PRESET`: a tela BANK no banco anterior ou no próximo (em `INSTANT`: esse banco na hora, um passo por pisada). |
 | Tocar em um cartão | O mesmo que pisar no footswitch dele. |
 | Segurar um cartão | Abre o bloco dele na tela de edição. Um cartão sem bloco abre o seu footswitch na tela CONTROLS. |
 | **knob MENU**: girar | O preset anterior ou o próximo. |
@@ -112,6 +112,29 @@ três modos.
 Nos modos `STOMP` e `SCENES`, um footswitch sozinho espera um instante (menos de um quinto de segundo) antes de agir,
 para ver se você está pisando em um par.
 
+## A tela BANK
+
+![A tela BANK](../images/02_bank.png)
+
+O que **BANK −** e **BANK +** abrem (GLOBAL › `PRESETS` › `BANK SELECT` em `WAIT`, o ajuste de fábrica). Ela mostra um
+banco, organizado como os footswitches: os quatro presets dele embaixo, sobre **A** a **D**, os bancos para onde
+**BANK −** e **BANK +** levam acima de **C** e **D**, e no canto superior esquerdo o número do banco com o preset que
+continua tocando. Nada muda o som até você escolher: passe pelos bancos enquanto toca e depois pise no preset que
+quer. As seis luzes dos footswitches piscam em ciano enquanto a tela está aberta.
+
+| Controle | O que faz |
+|---|---|
+| **BANK −**, **BANK +** | O banco anterior ou o próximo (`60` → `01` e de volta). Segure para continuar avançando. |
+| **A**–**D** | Carrega esse preset do banco mostrado e fecha a tela. |
+| **EXIT** ou **‹** | Fecha a tela. O preset que está tocando continua. |
+| **knob MENU** ou **knob 1**: girar | O banco anterior ou o próximo. |
+| **knob MENU**: apertar | Abre a lista PRESETS no lugar dela. |
+| Tocar em um preset | Carrega o preset e fecha a tela. |
+| Tocar no cartão `−` ou `+` | O banco anterior ou o próximo. |
+| Deslizar o número do banco para o lado | O próximo banco (para a esquerda) ou o anterior. |
+
+A função de footswitch `BANKS` abre a tela no banco que está tocando ([Controles](07-controls.md)).
+
 ## A lista PRESETS
 
 ![A lista PRESETS](../images/02_presets.png)
@@ -147,7 +170,8 @@ Cada footswitch tem uma luz que mostra o que ele faz no modo em que você está.
 |---|---|
 | Modo `PRESET` | O footswitch do preset que está tocando fica branco; os outros ficam apagados. **BANK −** e **BANK +** ficam brancos. |
 | Modo `STOMP` | Um footswitch que liga e desliga blocos fica aceso enquanto eles estão ligados, e apagado enquanto estão desligados. Um footswitch com uma função mostra qual é: `TAP` pisca em amarelo no ritmo do andamento, afinador e looper em verde, bateria em vermelho, modo em azul. **BANK −** e **BANK +** ficam brancos. |
-| Modo `SCENES` | O footswitch da cena que está tocando fica ciano; os outros ficam apagados. **BANK −** e **BANK +** ficam amarelos. |
+| Modo `SCENES` | O footswitch da cena que está tocando fica ciano, ou na cor que você deu a ele ([Controles](07-controls.md)); os outros ficam apagados. **BANK −** e **BANK +** ficam amarelos. |
+| A tela BANK | As seis piscam juntas em ciano; o footswitch do preset que está tocando pisca em branco quando o banco dele está na tela. |
 | A lista PRESETS | **A** a **D** ficam ciano, e o do preset que está tocando fica branco. **BANK −** e **BANK +** piscam em ciano. |
 | O afinador, ou uma mensagem em uma caixa | Todas apagadas. |
 | O looper | Veja [Looper](10-looper.md). |

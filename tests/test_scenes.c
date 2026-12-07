@@ -35,14 +35,11 @@ int chain_build(struct chain *c, const struct catalog *cat, const struct preset 
 }
 
 void chain_set_tempo(struct chain *c, uint16_t bpm) { (void)c; (void)bpm; }
-void chain_set_route(struct chain *c, int mode, const uint8_t lane_n[4], const uint8_t joint[JOINT_PARAMS])
-{
-    (void)c; (void)mode; (void)lane_n; (void)joint;
-}
+static int ramp_blocks[PRESET_SLOTS][PRESET_KNOBS];  /* the last chain_ramp's length per knob, -1 = none */
 void chain_ramp(struct chain *c, int slot, int knob, float value, int blocks)
 {
-    (void)blocks;
     c->slot[slot].knobs[knob] = value;
+    ramp_blocks[slot][knob] = blocks;
 }
 void chain_bypass_all(struct chain *c)
 {
@@ -146,6 +143,7 @@ static void test_largest(void)
         p.scenes.param[i] = (struct scene_param){ (int8_t)(i % PRESET_SLOTS), (int8_t)(i / PRESET_SLOTS), { 1, 2, 3, 4 } };
     for (int m = 0; m < MOD_COUNT; m++)
         p.mods.m[m].type = MOD_LFO;
+    p.route.in[2].kind = RIN_AUX;               /* lanes */
     int n = wvp_encode(&p, buf, sizeof buf);
     CHECK(n > 0 && n <= WVP_MAX, "the largest preset fits WVP_MAX (%d of %d bytes)", n, WVP_MAX);
     CHECK(n <= WVS_PAYLOAD_MAX, "and one record of the store");
@@ -398,6 +396,89 @@ static void test_missing(void)
     broken_id = 0;
 }
 
+/* parameter k of `slot` with values far apart in scenes 1 and 2; its knob position, or -1 */
+static int two_values(struct rig *r, int slot, int k)
+{
+    struct rig_param p;
+    if (rig_param(r, slot, k, &p) != 0 || p.def.idx >= PRESET_KNOBS || p.def.min == p.def.max)
+        return -1;
+    rig_scene(r, 0);
+    if (!rig_scene_param(r, slot, k) && rig_scene_param_toggle(r, slot, k) != 1)
+        return -1;
+    rig_param_set(r, slot, k, p.def.min);
+    rig_scene(r, 1);
+    rig_param_set(r, slot, k, p.def.max);
+    return p.def.idx;
+}
+
+static void forget_ramps(void)
+{
+    memset(ramp_blocks, 0xff, sizeof ramp_blocks);
+}
+
+/* a scene's new values glide in (a level's step is a click); switches, options and a block coming on: at once */
+static void test_glide(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
+    int gs = -1, gk = -1, os = -1, ok = -1;     /* a continuous parameter, one with named options */
+    for (int preset = 0; preset < 40 && (gs < 0 || os < 0); preset++) {
+        rig_load(&r, preset);
+        for (int s = 0; s < PRESET_SLOTS; s++) {
+            if (!rig_slot_used(&r, s) || rig_is_routing(&r, s))
+                continue;
+            for (int k = 0; k < rig_param_count(&r, s); k++) {
+                struct rig_param p;
+                if (rig_param(&r, s, k, &p) != 0 || p.def.idx >= PRESET_KNOBS || p.def.f2)
+                    continue;
+                float step = p.def.step > 0 ? p.def.step : 1.0f;
+                if (gs < 0 && !p.def.options && (p.def.max - p.def.min) / step >= 50)
+                    gs = s, gk = k;
+                if (os < 0 && p.def.options && p.def.max > p.def.min)
+                    os = s, ok = k;
+            }
+        }
+        if (gs >= 0 && os >= 0)
+            break;
+        gs = gk = os = ok = -1;                 /* both in one preset */
+    }
+    CHECK(gs >= 0 && os >= 0, "a preset with a continuous parameter and one with options");
+    if (gs < 0 || os < 0)
+        return;
+    r.scene_mode = 1;
+    for (int n = 0; n < 2; n++) {               /* on in scenes 1 and 2 */
+        rig_scene(&r, n);
+        if (!r.preset.slot[gs].on)
+            rig_toggle(&r, gs);
+    }
+    int gi = two_values(&r, gs, gk), oi = two_values(&r, os, ok);
+    CHECK(gi >= 0 && oi >= 0, "both scene parameters");
+    if (gi < 0 || oi < 0)
+        return;
+
+    forget_ramps();
+    rig_scene(&r, 0);
+    CHECK(ramp_blocks[gs][gi] > 0, "a continuous parameter glides into the scene (%d blocks)", ramp_blocks[gs][gi]);
+    CHECK(ramp_blocks[os][oi] == 0, "named options change at once (%d)", ramp_blocks[os][oi]);
+    struct rig_param p;
+    rig_param(&r, gs, gk, &p);
+    CHECK(p.value == p.def.min, "the parameter shows the scene's value");
+
+    forget_ramps();
+    rig_scene(&r, 0);
+    CHECK(ramp_blocks[gs][gi] == -1, "the same scene again: nothing moves");
+
+    /* the block off in scene 2: coming on in scene 1 it takes its value at once */
+    rig_scene(&r, 1);
+    if (r.preset.slot[gs].on)
+        rig_toggle(&r, gs);
+    forget_ramps();
+    rig_scene(&r, 0);
+    CHECK(r.chain.slot[gs].enabled && ramp_blocks[gs][gi] == 0, "a block coming on: its value at once (%d)",
+          ramp_blocks[gs][gi]);
+}
+
 void test_scenes(void)
 {
     test_format();
@@ -405,4 +486,5 @@ void test_scenes(void)
     test_rig();
     test_auto();
     test_missing();
+    test_glide();
 }

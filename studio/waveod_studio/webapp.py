@@ -19,7 +19,6 @@ import time
 
 from waveod_studio import backup as B
 from waveod_studio import bench as BN
-from waveod_studio import blockpaste as BP
 from waveod_studio import clonefit as CF
 from waveod_studio import controls as CT
 from waveod_studio import drums as D
@@ -32,6 +31,7 @@ from waveod_studio import nam as NAM
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
+from waveod_studio import updates as UP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio.i18n import tr
@@ -169,6 +169,88 @@ def route_fit(mode, split, merge, cells, order):
     return mode, split, merge, out
 
 
+# The lanes (src/model/route.h): rows with a source and a destination of their own and a third row, kept after the
+# plain route in the stored chunk (src/fw/wv_preset.c T_ROUTE: a version byte, the three rows' sources {kind, row,
+# column, attenuation}, their destinations {kind, row, column, attenuation, pan}, the third row's joints).
+E_OFF, E_PREV, E_IN, E_RTN, E_AUX, E_SPLIT = range(6)       # enum route_end_src
+E_NEXT, E_OUT, E_SND, E_MERGE = range(4)                    # enum route_end_dst
+LANES_AT, LANES_BYTES = 4 + 12 + 6, 1 + 3 * 4 + 3 * 5 + 6
+
+
+def route_ends(mode, split, merge, ins, outs):
+    """what each row starts from and ends in (route_ends and route_out_pan, a port): three dicts(src, srow, scol,
+    dst, drow, dcol, pan), None when the pedal would not play it"""
+    physical = {1: E_IN, 2: E_RTN, 3: E_AUX}
+    e = [dict(src=E_OFF, srow=0, scol=0, dst=E_NEXT, drow=0, dcol=0, pan=50) for _ in range(3)]
+    k = ins[1][0]
+    if k in physical:
+        e[1]['src'] = physical[k]
+    elif k != 0:
+        return None
+    elif mode == 0:
+        e[1]['src'] = E_PREV
+    else:
+        e[1].update(src=E_SPLIT, scol=split)
+    k = outs[1][0]
+    if k == 2:
+        e[1]['dst'] = E_SND
+    elif k == 1 or (k == 0 and mode != 1):
+        e[1]['dst'] = E_OUT
+    elif k == 0:
+        e[1].update(dst=E_MERGE, dcol=merge)
+    else:
+        return None
+    k = ins[0][0]
+    if k not in physical and k != 0:
+        return None
+    e[0]['src'] = physical.get(k, E_IN)
+    k = outs[0][0]
+    if e[1]['src'] == E_PREV:
+        e[0]['dst'] = E_NEXT
+    elif k in (0, 1, 2):
+        e[0]['dst'] = E_SND if k == 2 else E_OUT
+    else:
+        return None
+    k, row, col = ins[2][:3]
+    if k != 0:
+        if k in physical:
+            e[2]['src'] = physical[k]
+        elif k == 4 and row < 2 and col <= COLS:
+            e[2].update(src=E_SPLIT, srow=row, scol=col)
+        else:
+            return None
+        k, row, col = outs[2][:3]
+        if k in (0, 1, 2):
+            e[2]['dst'] = E_SND if k == 2 else E_OUT
+        elif k == 3 and row < 2 and col <= COLS:
+            e[2].update(dst=E_MERGE, drow=row, dcol=col)
+        else:
+            return None
+    dual = mode == 2 and outs[0][0] != 2 and outs[1][0] != 2
+    for row in range(3):
+        own = outs[row][4]
+        e[row]['pan'] = min(own - 1, 100) if own else (100 if row else 0) if dual and row < 2 else 50
+    return e
+
+
+def route_lanes(rb, cells, order):
+    """the lanes of a stored route chunk, for the miniature: dict(rows, ends) or None (none stored, or something
+    the pedal would lay out again on loading: then the plain mode is shown)"""
+    if len(rb) < LANES_AT + LANES_BYTES or rb[LANES_AT] != 1 or rb[1] > 2:
+        return None
+    at = LANES_AT + 1
+    ins = [tuple(rb[at + 4 * i:at + 4 * i + 4]) for i in range(3)]
+    outs = [tuple(rb[at + 12 + 5 * i:at + 12 + 5 * i + 5]) for i in range(3)]
+    e = route_ends(rb[1], rb[2], rb[3], ins, outs)
+    if not e or rb[2] >= COLS or rb[3] <= rb[2] or rb[3] > COLS:
+        return None
+    rows = 3 if ins[2][0] else 2
+    used = [cells[s] for s in order]
+    if len(set(used)) != len(used) or any(c < 0 or c >= rows * COLS for c in used):
+        return None
+    return dict(rows=rows, ends=e[:rows])
+
+
 def preset_view(index, origin, data):
     """what the presets screen shows of a stored preset: its fields, its blocks in signal order with the grid
     cells the pedal gives them when it loads the preset (route_fit over the route chunk; without the chunk the
@@ -178,15 +260,20 @@ def preset_view(index, origin, data):
     chain = pr.chain()
     rb = pr.chunk(WP.ROUTE)
     order = [s.slot for s in chain]
+    lanes = None
     if rb and len(rb) >= 4 + WP.SLOTS and rb[1] < len(WP.ROUTE_MODES):
         cells = [c - 256 if c > 127 else c for c in rb[4:4 + WP.SLOTS]]
-        mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
+        lanes = route_lanes(rb, cells, order)
+        if lanes:
+            mode, split, merge = rb[1], rb[2], rb[3]
+        else:
+            mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
     else:
         mode, split, merge, cells = route_fit(0, 1, 4, [-1] * WP.SLOTS, order)
     sc = pr.scenes()
     return dict(
         index=index, origin=origin, name=pr.name, style=pr.style.strip(), volume=m.get('volume'),
-        bpm=m.get('bpm'), bytes=len(data), route=dict(mode=mode, split=split, merge=merge),
+        bpm=m.get('bpm'), bytes=len(data), route=dict(mode=mode, split=split, merge=merge, **(lanes or {})),
         blocks=[dict(slot=s.slot, on=bool(s.on), menu=s.menu, index=s.index, id=s.id, cell=cells[s.slot])
                 for s in chain],
         scenes=dict(own=pr.chunk(WP.SCENES) is not None, active=sc['active'],
@@ -209,7 +296,7 @@ def module_view(m):
 def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
-                label=list(t.label), keymode=list(t.keymode))
+                label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour))
 
 
 def table_from(d, is_global=False):
@@ -238,7 +325,9 @@ def table_from(d, is_global=False):
              [:CT.FOOTSWITCH_KEYS]]
     keymode = [int(m) & 0x77 for m in (list(d.get('keymode') or []) + [0] * CT.FOOTSWITCH_KEYS)
                [:CT.FOOTSWITCH_KEYS]]
-    t = CT.Table(links, colour, label, keymode)
+    scene_colour = [int(c) & 7 for c in (list(d.get('sceneColour') or []) + [0] * CT.FOOTSWITCH_KEYS)
+                    [:CT.FOOTSWITCH_KEYS]]
+    t = CT.Table(links, colour, label, keymode, scene_colour)
     back = CT.Table.decode(t.encode())
     if back is None or len(back.links) != len(links):
         bad = next((k for k, l in enumerate(links) if not back or k >= len(back.links) or back.links[k] != l), 0)
@@ -330,6 +419,8 @@ class Api:
         self._reamp = RP.Player(LOG_DIR)            # a sound file looped into the chain (USB playback 3)
         self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
         self._levelling = False
+        self._clip = None                           # the block clipboard: a favorite record (block_copy)
+        self._release = None                        # the latest release update_check found (updates.latest)
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -363,7 +454,7 @@ class Api:
     #   searching   no MIDI port of the pedal: switched off, not plugged in
     #   busy        its port is there but another program has it open (the original editor, the classic app)
     #   silent      its port opened but nothing answered: another firmware, or still booting
-    #   boot        its port opened and the bootloader answers: in update mode, offer the firmware write
+    #   boot        nothing answered but the bootloader: the pedal is in update mode, offer the firmware write
     #   old         waveod with a protocol older than this interface needs
     #   connected   ready; `connections` tells the page when it is a new connection
     #   failed      the emulator did not start (no retry)
@@ -435,7 +526,7 @@ class Api:
             info = pedal.info()
         except Exception:                           # noqa: BLE001 - no answer, or not waveod's
             pedal.close()
-            if self._in_bootloader():               # update mode: it is the moment to write the firmware
+            if self._in_bootloader():               # update mode: time to write the firmware
                 self._set('boot', msg('py.link_boot'), name=outs[0])
             else:
                 self._set('silent', msg('py.link_silent'), name=outs[0])
@@ -448,13 +539,12 @@ class Api:
         self._attach(pedal, info)
 
     def _in_bootloader(self):
-        """is the pedal in its update mode? Only the bootloader answers the device query at once
-        (qmeupdate.probe); the app drops it and a booting pedal has not started it yet. Probed with a short
-        wait, because the search loop asks on every try while the pedal stays away."""
+        """is the pedal in its update mode? Only the bootloader answers qmeupdate.probe's device query (the
+        original app and waveod drop it). A short probe: the search asks again on every retry."""
         try:
             with htmidi.Port(self._port) as port:
                 return U.probe(port, tries=2, gap=0.2)
-        except Exception:                           # noqa: BLE001 - the port may be busy or gone: not here
+        except Exception:                           # noqa: BLE001 - the port busy or gone: not in update mode
             return False
 
     def _attach(self, pedal, info):
@@ -562,12 +652,6 @@ class Api:
 
     def copy(self, src, dst):
         self._call(lambda p: p.copy(int(src), int(dst)))
-
-    def paste_block(self, index, block):
-        """o bloco copiado (menu, index, id, on, knobs[15]) no preset armazenado `index`; dict(slot, replaced).
-        Nunca no preset ativo (a interface usa os EDIT_*)."""
-        i, clip = int(index), dict(block or {})
-        return self._call(lambda p: BP.paste(p, i, clip))
 
     def progress(self):
         """the long task under way (backup, restore): dict(label, done, total) or None; free of the pedal's lock"""
@@ -829,6 +913,27 @@ class Api:
         """favorite `key` into the block in `slot`, or a new block in the empty `cell`; the block's slot"""
         k, s, c = int(key), int(slot), int(cell)
         return self._call(lambda p: p.favorite_apply(k, s, c))
+
+    # ------------------------------------------------------------------ the block clipboard (protocol 19)
+    def block_copy(self, slot):
+        """the edited preset's block in `slot` onto the clipboard, as the pedal writes a favorite of it (its model and
+        every knob word, by parameter name) but not stored; dict(menu, index, id) of the model"""
+        s = int(slot)
+
+        def go(p):
+            rec = p.favorite_of(s, 'CLIPBOARD')
+            f = FV.decode(rec)
+            self._clip = rec
+            return dict(menu=f['menu'], index=f['index'], id=f['id'])
+        return self._call(go)
+
+    def block_paste(self, slot=-1, cell=-1):
+        """the clipboard's block over the block in `slot`, or as a new block in the empty `cell`: the pedal finds the
+        model by its id and puts the values back as the block's (never a scene's); the block's slot"""
+        if not self._clip:
+            raise RuntimeError(tr('py.clip_empty'))
+        rec, s, c = self._clip, int(slot), int(cell)
+        return self._call(lambda p: p.apply_record(rec, s, c))
 
     def favorite_export(self, keys):
         """favorites `keys` into a .wvfav file the user picks: dict(file, count) or None"""
@@ -1147,6 +1252,51 @@ class Api:
         """stop a firmware update at the next packet (the pedal stays in its bootloader, ready to try again)"""
         self._cancel_update = True
 
+    # ------------------------------------------------------------------ newer versions (updates.py)
+    def update_check(self):
+        """the latest release on GitHub (updates.latest, its notes in the page's language when the repository has
+        them) and this computer's platform; raises with a message for the user when GitHub cannot be reached.
+        Not a call to the pedal: it never waits behind one."""
+        try:
+            r = UP.latest(I18N.language())
+        except Exception as e:                      # noqa: BLE001 - no network, GitHub refusing, a bad answer
+            raise RuntimeError(tr('py.upd_unreachable', error=str(e) or e.__class__.__name__)) from None
+        self._release = r
+        return dict(r, platform=sys.platform, firmware=UP.firmware_name(r['version']) in r['assets'],
+                    studio=UP.studio_name(r['version'], sys.platform) in r['assets'])
+
+    def update_download_firmware(self):
+        """the latest release's firmware (update_check first) downloaded and checked against its SHA256SUMS.txt,
+        then as pick_firmware gives a file: the page shows the write sheet"""
+        r = self._release
+        if not r:
+            raise RuntimeError(tr('py.upd_none'))
+        name = UP.firmware_name(r['version'])
+
+        def progress(done, total):
+            self._progress = dict(label=tr('py.upd_downloading', file=name), done=done // 1024,
+                                  total=total // 1024, unit='KB', cancel=False)
+        try:
+            path = UP.download_firmware(r, os.path.join(LOG_DIR, 'updates'), progress)
+        except UP.Mismatch:
+            raise RuntimeError(tr('py.upd_mismatch', file=name)) from None
+        except KeyError as e:
+            raise RuntimeError(tr('py.upd_missing', file=e.args[0] if e.args else name)) from None
+        except Exception as e:                      # noqa: BLE001
+            raise RuntimeError(tr('py.upd_unreachable', error=str(e) or e.__class__.__name__)) from None
+        finally:
+            self._progress = None
+        # the sheet names the release ('Write v0.4.1'), not the update file's own field (V122, the bootloader's)
+        return dict(self.firmware_info(path), version=r['tag'])
+
+    def open_url(self, url):
+        """a page of the project (its GitHub, its website) in the computer's browser; a release file's link there
+        downloads it"""
+        if not UP.openable(url):
+            raise RuntimeError(tr('py.upd_bad_link'))
+        import webbrowser
+        webbrowser.open(url)
+
     # ------------------------------------------------------------------ user IRs (the original's group 4)
     def irs(self):
         """the 20 user IR slots: dict(slot, name, used, samples (1024 floats, or None when empty)); the data comes
@@ -1269,8 +1419,8 @@ class Api:
         return self._call(lambda p: p.latency_result())
 
     def measure_latency(self, route):
-        """run the latency test on route (0 L, 1 R, 2 send, 3 the active preset) and wait for it (progress() shows
-        the runs); a cable route plays a click on that output"""
+        """run the latency test on route (0 L, 1 R, 2 send, 3 the active preset, 4 L into AUX IN) and wait for it
+        (progress() shows the runs); a cable route plays a click on that output"""
         r = int(route)
         return self._long(tr('py.task_latency'), lambda p, prog: p.measure_latency(r, prog), unit=tr('py.unit_runs'))
 

@@ -16,7 +16,7 @@ export interface CtlOpen {
 }
 
 const snapshot = (t: CtlTable, mods: ModSettings[] | null) => JSON.stringify([
-  t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), mods,
+  t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), C.sceneColours(t), mods,
 ]);
 
 class Ctl {
@@ -95,7 +95,8 @@ class Ctl {
 
   private reset(o: CtlOpen) {
     this.open = o;
-    this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0] };
+    this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0],
+                   sceneColour: [0, 0, 0, 0, 0, 0] };
     this.mods = null;
     this.glob = null;
     this.blocks = [];
@@ -140,6 +141,7 @@ class Ctl {
       colour: [...this.table.colour],
       label: this.table.label.map((s) => s.toUpperCase().slice(0, C.LABEL_LEN)),
       keymode: C.keymodes(this.table),
+      sceneColour: C.sceneColours(this.table),
     };
     this.busy = true;
     try {
@@ -181,7 +183,7 @@ class Ctl {
 
   /** the keys the list shows, in the pedal's order, by group */
   get keyGroups(): { title: string; keys: number[] }[] {
-    const fs = [C.A, C.B, C.C, C.D, C.BANK_DOWN, C.BANK_UP, C.COMBO, C.COMBO + 1, C.COMBO + 2, C.COMBO + 3];
+    const fs = [C.A, C.B, C.C, C.D, C.BANK_DOWN, C.BANK_UP, C.EXT1, C.EXT2, C.COMBO, C.COMBO + 1, C.COMBO + 2, C.COMBO + 3];
     if (this.mode === C.PRESET && !this.isGlobal) fs.push(C.AGAIN);
     const out = [{ title: t('ctl.group_fs'), keys: fs }, { title: t('ctl.group_pedals'), keys: [C.TOE, C.EXP1A, C.EXP1B, C.EXP2] }];
     if (this.mods) out.push({ title: t('ctl.group_mods'), keys: [C.MOD1, C.MOD1 + 1, C.MOD1 + 2, C.MOD1 + 3] });
@@ -339,7 +341,14 @@ class Ctl {
   }
 
   // ---------------------------------------------------------------- the footswitch cards
-  setColour(c: number) { this.table.colour[this.key] = c; }
+  /** the key's own colour in the mode shown (scene mode has its own) */
+  colourOf(key: number) { return C.colourOf(this.table, key, this.mode); }
+  setColour(c: number) {
+    if (this.mode !== C.SCENE) { this.table.colour[this.key] = c; return; }
+    const sc = C.sceneColours(this.table);
+    sc[this.key] = c;
+    this.table.sceneColour = sc;
+  }
   setLabel(text: string) { this.table.label[this.key] = text.toUpperCase().slice(0, C.LABEL_LEN); }
 
   // ---------------------------------------------------------------- modulators

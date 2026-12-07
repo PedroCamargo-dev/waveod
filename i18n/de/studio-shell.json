@@ -16,6 +16,7 @@
   "studio.link.busy": "Port von einem anderen Programm belegt",
   "studio.link.boot": "Update-Modus",
   "studio.link.silent": "das Pedal hat nicht geantwortet",
+  "studio.link.boot": "Update-Modus",
   "studio.link.old": "alte Firmware",
   "studio.link.failed": "Emulator angehalten",
   "studio.link.updating": "Firmware wird geschrieben…",

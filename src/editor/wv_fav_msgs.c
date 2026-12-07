@@ -18,7 +18,11 @@
  *                                                          -1) a new block in the empty `cell`; result = its slot, -1
  *                                                          when it could not go there, -2 when its model is not on the
  *                                                          pedal, -10 no such favorite
+ *              protocol 19: {u32 ~0, i32 slot, i32 cell, u32 n, the record} applies a record that is not stored
+ *                                                          (the Studio's block clipboard: copied with "favorite of");
+ *                                                          -12 when it is not a favorite record
  */
+#define FAV_INLINE 0xFFFFFFFFu
 #include "editor/server.h"
 #include "fw/bytes.h"
 #include "model/favorites.h"
@@ -125,8 +129,15 @@ static void apply(const struct msg *m)
 {
     uint32_t key = msg_word(m, 2);
     int res = -10;
-    if (favorites_get((int)key, &fav) == 0)
+    if (key == FAV_INLINE) {                /* protocol 19: the record in the request (the Studio's clipboard) */
+        uint32_t n = msg_word(m, 5);
+        if (24 + n > m->len || favorite_decode(m->data + 24, n, &fav) != 0)
+            res = -12;
+        else
+            res = rig_favorite_apply(srv.rig, &fav, (int)msg_word(m, 3), (int)msg_word(m, 4));
+    } else if (favorites_get((int)key, &fav) == 0) {
         res = rig_favorite_apply(srv.rig, &fav, (int)msg_word(m, 3), (int)msg_word(m, 4));
+    }
     w32(0, key);
     w32(4, (uint32_t)res);
     reply(m->cmd, out, 8);

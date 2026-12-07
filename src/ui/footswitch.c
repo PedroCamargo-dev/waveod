@@ -29,6 +29,7 @@ static struct {
     uint8_t pending;                        /* ... runs COMBO_MS after, unless the pair's other key came */
     uint32_t pressed_at[KEYS];
     int combo;                              /* pair index while its keys are down, -1 */
+    uint8_t combo_held;                     /* the pair's long press ran (its press does not on release) */
     int repeat_fn;                          /* function repeated while a key is held, 0 = none */
     uint32_t repeat_at;
     uint32_t tap_at;                        /* last tap tempo press, 0 = none */
@@ -126,11 +127,15 @@ static void run(struct ui_ctx *ui, int fn)
         footswitch_tap(ui);
         return;
     case FSF_BANK_UP:
-        load(ui, index + 4);
+    case FSF_BANK_DOWN: {
+        int d = fn == FSF_BANK_UP ? 1 : -1;
+        /* WAIT (FUN_0001BBD0): the bank screen; while it is shown (also the repeats of a held key) its bank moves */
+        if (ui->current == SCR_BANK || ui->globals->bank_select == BANK_WAIT)
+            ui_bank(d);
+        else
+            load(ui, index + 4 * d);
         return;
-    case FSF_BANK_DOWN:
-        load(ui, index - 4);
-        return;
+    }
     case FSF_PRESET_UP:
         load(ui, index + 1);
         return;
@@ -148,11 +153,11 @@ static void run(struct ui_ctx *ui, int fn)
     case FSF_LOOPER:
         ui_go(SCR_LOOPER);
         return;
-    case FSF_BANK_MENU:                     /* the presets list, the original's bank screen */
-        if (ui->current == SCR_PRESETS)
+    case FSF_BANK_MENU:                     /* the original's bank screen (function 0x11), on the bank playing */
+        if (ui->current == SCR_BANK)
             ui_back();
         else
-            ui_go(SCR_PRESETS);
+            ui_bank(0);
         return;
     case FSF_DRUM:
         if (!drums_available()) {
@@ -267,17 +272,75 @@ static int acts_when_down(struct ui_ctx *ui, int k, int mode)
     return !ui->learned && !control_alternate(ui->rig, k, mode) && no_long_press(ui, k, mode);
 }
 
-/* the EXP 2 jack's footswitches: their global function when the jack is set for them, on release */
-static int external(struct ui_ctx *ui, const struct input_event *ev)
+static struct {
+    uint8_t down, held, fired;              /* bit n: external footswitch n */
+} ext;
+
+/* an external footswitch's press group is in a table (the preset's, CA_NOTHING too, or the global one) */
+static int ext_linked(struct ui_ctx *ui, int key, int mode)
+{
+    const struct preset_controls *c = control_table(ui->rig, key, mode, 0);
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == key && (c->c[i].modes & mode) && c->c[i].when != CW_HOLD)
+            return 1;
+    return 0;
+}
+
+/* external footswitch n's input: 1 when it is one (CK_EXT1 + n is its key), else -1 */
+static int ext_of(const struct input_event *ev)
 {
     if (ev->type == IN_TURN || (1u << ev->id != BTN_EXT1 && 1u << ev->id != BTN_EXT2))
+        return -1;
+    return 1u << ev->id == BTN_EXT2;
+}
+
+/* The EXP 2 jack's footswitches, when the jack is set for them (FS 2: two footswitches). Keys of the control table
+   in every mode (CK_EXT1 / CK_EXT2), pressed like A-D: the press group when stepped on if the key has no long
+   press, else on release short of one; the long press group when held; the while held links while down. A key
+   without press links runs its global function (GLOBAL › EXT. FS 1 / 2) on release, as the original does. */
+static int external(struct ui_ctx *ui, const struct input_event *ev)
+{
+    int n = ext_of(ev);
+    if (n < 0)
         return 0;
-    int n = 1u << ev->id == BTN_EXT2;
     const struct globals *g = ui->globals;
-    if (ui->learned)                        /* global functions, not links: not learned */
+    if (g->exp2_jack == EXP2_PEDAL || (n == 1 && g->exp2_jack != EXP2_TWO_SWITCHES))
+        return 1;                           /* the jack takes a pedal, or one footswitch only */
+    int key = CK_EXT1 + n, mode = footswitch_mode_bit(ui);
+    uint8_t bit = (uint8_t)(1u << n);
+    if (ev->type == IN_PRESS) {
+        if (ui->learned) {                  /* learning: the key, nothing else */
+            press(ui, key, 0);
+            return 1;
+        }
+        ext.down |= bit;
+        ext.held &= (uint8_t)~bit;
+        ext.fired &= (uint8_t)~bit;
+        moment(ui, key, 1);
+        if (control_count(ui->rig, key, mode, 0, CA_NONE) && no_long_press(ui, key, mode)) {
+            ext.fired |= bit;
+            press(ui, key, 0);
+        }
         return 1;
-    if (ev->type == IN_RELEASE && g->exp2_jack != EXP2_PEDAL && (n == 0 || g->exp2_jack == EXP2_TWO_SWITCHES))
-        run(ui, g->ext_fn[n]);
+    }
+    if (!(ext.down & bit))
+        return 1;                           /* pressed on a screen that took it, or while learning */
+    if (ev->type == IN_HOLD) {
+        ext.held |= bit;
+        if (!no_long_press(ui, key, mode))
+            press(ui, key, 1);
+        return 1;
+    }
+    if (ev->type == IN_RELEASE) {
+        ext.down &= (uint8_t)~bit;
+        moment(ui, key, 0);
+        if ((ext.fired & bit) || ((ext.held & bit) && !no_long_press(ui, key, mode)))
+            ;                               /* ran when stepped on, or its long press ran */
+        else if (ext_linked(ui, key, mode))
+            press(ui, key, 0);
+        else
+            run(ui, g->ext_fn[n]);          /* no links: the global function */
+    }
     return 1;
 }
 
@@ -304,7 +367,9 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
             if (other >= 0 && (fs.down & (1u << other)) && !(fs.held & (1u << other)) &&
                 now - fs.pressed_at[other] < COMBO_MS) {
                 fs.combo = c;
+                fs.combo_held = 0;
                 fs.in_combo = (uint8_t)(1u << pairs[c].a | 1u << pairs[c].b);
+                moment(ui, CK_COMBO + c, 1);
             }
         }
         int mode = footswitch_mode_bit(ui);
@@ -322,8 +387,14 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;                           /* pressed on a screen that took it (footswitch_skip): not ours */
     if (ev->type == IN_HOLD) {
         fs.held |= bit;
-        if (fs.in_combo & bit)
-            return 1;                       /* a held pair does nothing */
+        if (fs.in_combo & bit) {            /* a held pair: its long press links, once (none: its press on release) */
+            int c = fs.combo, mode = footswitch_mode_bit(ui);
+            if (c >= 0 && !fs.combo_held && !ui->learned && control_count(ui->rig, CK_COMBO + c, mode, 1, CA_NONE)) {
+                fs.combo_held = 1;
+                press(ui, CK_COMBO + c, 1);
+            }
+            return 1;
+        }
         if (!ui->learned && control_alternate(ui->rig, k, footswitch_mode_bit(ui)))
             return 1;                       /* ALTERNATE: holding it switches functions (ALT_HOLD_MS), no long press */
         if (!ui->learned && control_gates(ui->rig, k, footswitch_mode_bit(ui)))
@@ -352,8 +423,11 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
                 int c = fs.combo;
                 uint8_t pair = (uint8_t)(1u << pairs[c].a | 1u << pairs[c].b);
                 fs.combo = -1;
-                if (!(fs.held & pair))
+                moment(ui, CK_COMBO + c, 0);
+                if (!fs.combo_held)         /* also held longer than a long press, when the pair has none (the
+                                               original: up to 1.5 s, its long press) */
                     press(ui, CK_COMBO + c, 0);
+                fs.combo_held = 0;
                 fs.held &= (uint8_t)~pair;
             }
             return 1;
@@ -371,6 +445,14 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
 
 void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev)
 {
+    int n = ext_of(ev);
+    if (n >= 0 && ev->type != IN_HOLD) {    /* an external footswitch: a while held link it started still ends */
+        uint8_t bit = (uint8_t)(1u << n);
+        if (ev->type == IN_RELEASE && (ext.down & bit))
+            moment(ui, CK_EXT1 + n, 0);
+        ext.down &= (uint8_t)~bit;
+        return;
+    }
     int k = key_of(ev);
     if (k < 0 || ev->type == IN_HOLD)
         return;
@@ -384,9 +466,13 @@ void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev)
     fs.switched &= (uint8_t)~bit;
     fs.fired &= (uint8_t)~bit;
     fs.pending &= (uint8_t)~bit;
+    if ((fs.in_combo & bit) && fs.combo >= 0)
+        moment(ui, CK_COMBO + fs.combo, 0);     /* a screen took one of the pair's keys: the pair ends */
     fs.in_combo &= (uint8_t)~bit;
-    if (!fs.in_combo)
+    if (!fs.in_combo) {
         fs.combo = -1;
+        fs.combo_held = 0;
+    }
 }
 
 /* an ALTERNATE key held ALT_HOLD_MS: it plays its other function from now on, across presets */

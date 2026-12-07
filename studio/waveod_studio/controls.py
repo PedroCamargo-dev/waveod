@@ -18,7 +18,8 @@ from waveod_studio.i18n import tr
 A, B, C, D, BANK_DOWN, BANK_UP = range(6)
 COMBO = 6                                   # .. +3: A+B, B+C, C+D, BANK- + BANK+
 AGAIN, TOE, EXP1A, EXP1B, EXP2, MOD1 = range(10, 16)  # MOD1 .. +3: the preset's modulators (wvpreset.Preset.mods)
-KEY_COUNT = MOD1 + 4
+EXT1, EXT2 = MOD1 + 4, MOD1 + 5             # the EXP 2 jack's footswitches: every mode, any press
+KEY_COUNT = EXT2 + 1
 MIDI_KEY = 0x80
 FOOTSWITCH_KEYS = 6                         # the ones with a name and a colour
 # modes (bits), when, actions, curves, flags
@@ -37,7 +38,8 @@ SLOTS, KNOBS = 12, 15
 TAG = 11
 
 KEY_NAMES = ('A', 'B', 'C', 'D', 'BANK −', 'BANK +', 'A + B', 'B + C', 'C + D', 'BANK − E +', 'PRESET ATIVO',
-             'BICO DO EXP 1', 'EXP 1A', 'EXP 1B', 'EXP 2', 'MOD 1', 'MOD 2', 'MOD 3', 'MOD 4')
+             'BICO DO EXP 1', 'EXP 1A', 'EXP 1B', 'EXP 2', 'MOD 1', 'MOD 2', 'MOD 3', 'MOD 4', 'FS EXT. 1',
+             'FS EXT. 2')
 MODE_NAMES = {PRESET: 'PRESET', STOMP: 'STOMP', SCENE: 'CENAS'}
 WHEN_NAMES = ('APERTAR', 'SEGURAR', 'PISANDO')
 CURVE_NAMES = ('LINEAR', 'LENTA', 'RÁPIDA')
@@ -128,15 +130,17 @@ def km_set(mode):
 
 class Table:
     """keymode[key]: a footswitch's mode per footswitch mode (fw/preset_format.h): the mode's bit = ALTERNATE (two
-    functions, switched by holding the key 2 s; press links only), clear = FREE; km_set(mode) = a preset's own"""
-    def __init__(self, links=None, colour=None, label=None, keymode=None):
+    functions, switched by holding the key 2 s; press links only), clear = FREE; km_set(mode) = a preset's own.
+    colour: the LED / card colour in preset and stomp mode, scene_colour in scene mode (0 = automatic)"""
+    def __init__(self, links=None, colour=None, label=None, keymode=None, scene_colour=None):
         self.links = list(links or [])
         self.colour = list(colour or [0] * FOOTSWITCH_KEYS)
         self.label = list(label or [''] * FOOTSWITCH_KEYS)
         self.keymode = list(keymode or [0] * FOOTSWITCH_KEYS)
+        self.scene_colour = list(scene_colour or [0] * FOOTSWITCH_KEYS)
 
     def copy(self):
-        return Table([l.copy() for l in self.links], self.colour, self.label, self.keymode)
+        return Table([l.copy() for l in self.links], self.colour, self.label, self.keymode, self.scene_colour)
 
     def mode_of(self, key, mode, glob=False):
         """the key's mode here: 1 ALTERNATE, 0 FREE, -1 the global table's (a preset that did not set it)"""
@@ -168,6 +172,7 @@ class Table:
             name = self.label[k].encode('latin-1', 'replace')[:LABEL_LEN]
             out += bytes([self.colour[k], len(name)]) + name
         out += bytes(m & 0x77 for m in self.keymode)
+        out += bytes(c & 7 for c in self.scene_colour)
         return bytes(out)
 
     @classmethod
@@ -214,6 +219,11 @@ class Table:
             if at >= len(b):
                 break
             t.keymode[k] = b[at] & 0x77
+            at += 1
+        for k in range(FOOTSWITCH_KEYS):       # the scene mode colours (older: none, automatic)
+            if at >= len(b):
+                break
+            t.scene_colour[k] = b[at] & 7
             at += 1
         return t
 

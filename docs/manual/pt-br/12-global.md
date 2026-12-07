@@ -79,7 +79,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | Ajuste | O que faz |
 |---|---|
 | `EXP 2 JACK` | O que está ligado no **jack EXP 2**: `PEDAL` (um pedal de expressão), `1 FOOTSWITCH` ou `2 FOOTSWITCHES`. Ajustado como entrada de footswitch, o jack deixa de mover os links do EXP 2. |
-| `EXT. FS 1` | O que o primeiro footswitch externo faz, quando você o solta: `-` (nada), `CTRL 1` a `CTRL 4` (o que **A** a **D** fazem no modo `STOMP`), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` a `PRESET D`, `MODE` (o próximo modo dos footswitches). |
+| `EXT. FS 1` | O que o primeiro footswitch externo faz quando não tem links na tela de controles ([Controles](07-controls.md)), quando você o solta: `-` (nada), `CTRL 1` a `CTRL 4` (o que **A** a **D** fazem no modo `STOMP`), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` a `PRESET D`, `MODE` (o próximo modo dos footswitches). |
 | `EXT. FS 2` | O mesmo para o segundo footswitch (só com `2 FOOTSWITCHES`). |
 
 ### `MIDI`
@@ -99,6 +99,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | `SPILLOVER` | `OFF`, `UP TO 2 s`, `UP TO 5 s`, `UP TO 10 s` (o ajuste de fábrica) ou `UP TO 20 s`: quando você troca de preset, os delays e reverbs do preset que você deixou continuam soando por no máximo esse tempo. Vale a partir da próxima troca de preset. Veja [Spillover](../../spillover.md). |
 | `KNOBS IN SCENE` | `AUTO` (o ajuste de fábrica): um parâmetro que você gira enquanto as cenas estão em uso ganha um valor próprio em cada cena. `MANUAL`: só os parâmetros ajustados como `VALUE PER SCENE: YES` ganham. Veja [Cenas](06-scenes.md). |
 | `CAB / IR ENGINE` | `WAVEOD` (o ajuste de fábrica) ou `ORIGINAL`: o motor de som dos blocos Cab e IR. O preset recarrega quando você muda isso. Veja [o bloco Cab](../../cab.md). |
+| `BANK SELECT` | `WAIT` (o ajuste de fábrica): **BANK −** e **BANK +** abrem a tela BANK, e o preset que está tocando continua até você escolher outro com **A**–**D** ([Tocando ao vivo](02-playing-live.md)). `INSTANT`: eles carregam na hora o preset com a mesma letra no próximo banco. O firmware original guarda o mesmo ajuste. |
 
 ### `CONTROLS`
 
@@ -111,6 +112,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | Ajuste | O que faz |
 |---|---|
 | `BRIGHTNESS` | O brilho da tela, de 10 a 100 % (60 % de fábrica). |
+| `SCREEN TIMEOUT` | `NEVER` (o ajuste de fábrica), ou 1, 5, 10, 30 ou 60 minutos: se nenhum controle for tocado por esse tempo, a tela apaga para poupar o display. O próximo controle a acende de novo. Um footswitch também faz o que faz, então a música continua; um knob, botão ou toque só acende a tela. Mexer no knob MASTER ou num pedal de expressão também a acende. O firmware original guarda o mesmo ajuste (o Display Time dele). |
 | `TOUCH MARK` | `ON` mostra uma marca e a posição dela sob o seu dedo, para testar a tela sensível ao toque. |
 | `LANGUAGE` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` ou `ITALIANO`: o idioma das telas. Elas mudam na hora. |
 
@@ -118,7 +120,7 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 
 | Ajuste | O que faz |
 |---|---|
-| `TEST` | O último resultado (`3.36 ms »`), ou `MEASURE »` antes do primeiro teste. Abre o teste de latência (abaixo). |
+| `TEST` | O último resultado (`3.47 ms »`), ou `MEASURE »` antes do primeiro teste. Abre o teste de latência (abaixo). |
 
 ### `SYSTEM`
 
@@ -188,6 +190,8 @@ Escolha um teste na fileira de cima:
 - `OUTPUT L` ou `OUTPUT R` (`» INPUT`): com um cabo dessa saída até o jack INPUT, mede a pedaleira inteira, sem os
   efeitos.
 - `FX SEND` (`» FX RETURN`): o mesmo, pelos jacks do loop de efeitos.
+- `OUTPUT L` (`» AUX IN`): o mesmo, da saída L até o jack AUX IN. O nível do AUX IN no GLOBAL não muda o
+  resultado.
 - `PRESET` (`NO CABLE`): o que o preset ativo acrescenta por cima. O sinal de teste passa pelo preset em vez de um
   cabo, e as saídas ficam mudas. Com delays ou reverbs no preset, vale o primeiro som forte.
 
@@ -195,18 +199,19 @@ A linha abaixo dos cartões diz o que ligar. Os testes com cabo tocam uma varred
 um clique) e procuram por ela na entrada. Ela começa baixa e fica mais alta se nada voltar. São feitas oito
 medições; os tracinhos abaixo do botão vão se preenchendo à medida que elas terminam.
 
-O resultado aparece em números grandes (`3.36 ms`), com o mesmo valor em amostras abaixo
-(`148.0 SAMPLES AT 44.1 kHz`). Com cabo, a barra mostra as duas partes: os buffers de áudio da pedaleira
-(`BUFFERS 128 · 2.90 ms`) e os conversores (`CONVERTERS 20.0 · 0.45 ms`); com `PRESET`, `THE PRESET ADDS` e quanto
+O resultado aparece em números grandes (`3.47 ms`), com o mesmo valor em amostras abaixo
+(`153.0 SAMPLES AT 44.1 kHz`). Com cabo, a barra mostra as duas partes: os buffers de áudio da pedaleira
+(`BUFFERS 124 · 2.81 ms`) e os conversores (`CONVERTERS 29.0 · 0.66 ms`); com `PRESET`, `THE PRESET ADDS` e quanto
 o preset acrescenta. A última linha mostra a faixa das medições, o nível do teste e o quanto as medições coincidiram
-(`8 RUNS FROM 148.0 TO 148.0 · -30 dBFS · MATCH 100%`).
+(`8 RUNS FROM 153.0 TO 153.0 · -30 dBFS · MATCH 100%`).
 
 Outros resultados:
 
 - `· UNSTABLE` depois das amostras: as medições não bateram. Tente de novo.
 - `NO SIGNAL`: com cabo, `NOTHING CAME BACK, NOT EVEN AT -10 dBFS: CHECK THE CABLE`; com `PRESET`,
   `THE PRESET LET NOTHING THROUGH (GATE? VOLUME?)`.
-- `CLIPPED`: a entrada saturou mesmo no nível mais baixo: `USE THE LINE INPUT (GLOBAL » IN / OUT)`.
+- `CLIPPED`: a entrada saturou mesmo no nível mais baixo: `USE THE LINE INPUT (GLOBAL » IN / OUT)` (não aparece
+  para o AUX IN, que não tem tipo de entrada).
 - `CANCELED`: você parou o teste.
 
 | Controle | O que faz |
@@ -229,6 +234,10 @@ Um teste iniciado pelo waveod Studio no computador também aparece aqui.
 5. Espere as oito medições e depois leia o resultado.
 
 Se aparecer `CLIPPED`, ajuste GLOBAL › `IN / OUT` › `INPUT` para `LINE` e tente de novo (depois volte o ajuste).
+
+Enquanto o cabo estiver ligado, a saída da pedaleira volta para a própria entrada. O teste emudece o preset enquanto
+roda, mas antes e depois dele o preset pode realimentar e apitar: deixe o **MASTER** baixo. Com o cabo no AUX IN isso
+acontece quando o `AUX IN LEVEL` está aberto ou quando uma fileira do preset começa em `AUX`.
 
 ### Como medir o que um preset acrescenta
 

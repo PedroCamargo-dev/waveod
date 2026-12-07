@@ -57,6 +57,7 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_PRESETS] = &screen_presets,
     [SCR_MENU] = &screen_menu,
     [SCR_MODS] = &screen_mods,
+    [SCR_BANK] = &screen_bank,
 };
 
 /* ---------------------------------------------------------------- display driver */
@@ -85,6 +86,77 @@ static void display_init(void)
     lv_display_set_buffers(disp, display_fb(0), display_fb(1), DISPLAY_W * DISPLAY_H * 4,
                            LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(disp, flush);
+}
+
+/* ---------------------------------------------------------------- screen timeout */
+
+/* GLOBAL › DISPLAY › SCREEN TIMEOUT (globals.standby, the original's Display Time): with no control touched for
+   that long the backlight goes off. The next control lights it again; a footswitch also does what it does (the
+   song goes on), the other controls only wake the screen (the knob turn or touch that wakes it changes nothing). */
+static struct {
+    uint32_t at;                    /* the last control */
+    uint8_t dark;
+    uint32_t eaten;                 /* buttons whose press woke the screen: their release / hold go nowhere */
+    float master;                   /* MASTER where it was last seen */
+    int16_t exp[2];                 /* the expression pedals' values (12 bit) where they were last seen */
+} idle;
+
+#define FOOTSWITCHES (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_BANK_UP | BTN_BANK_DOWN | BTN_EXT1 | BTN_EXT2)
+#define MASTER_MOVE  0.02f          /* of the range: more than the reading's noise */
+/* 12-bit counts. The value a resting pedal sends to the preset still moves EXP_STEP counts now and then (its noise:
+   +-5 counts after the filter, bursts some seconds apart), so every value sent cannot be a touch: that lit the dark
+   screen again and again. 64 counts are about 3 % of a calibrated travel. */
+#define EXP_MOVE     64
+
+int ui_wake(void)
+{
+    idle.at = time_ms();
+    if (!idle.dark)
+        return 0;
+    idle.dark = 0;
+    display_backlight(ctx.settings->brightness);
+    return 1;
+}
+
+/* An event that only wakes the screen (or belongs to a press that did): the screens never see it. */
+static int idle_input(const struct input_event *ev)
+{
+    uint32_t b = ev->type == IN_TURN ? 0 : 1u << ev->id;
+    if (b & idle.eaten) {
+        if (ev->type == IN_RELEASE)
+            idle.eaten &= ~b;
+        return 1;
+    }
+    if (!ui_wake() || (b & FOOTSWITCHES))
+        return 0;
+    if (ev->type == IN_PRESS)
+        idle.eaten |= b;
+    return 1;
+}
+
+static void idle_tick(uint32_t now)
+{
+    float master = input_pot(POT_MASTER);
+    if (master - idle.master > MASTER_MOVE || idle.master - master > MASTER_MOVE) {
+        idle.master = master;
+        ui_wake();
+    }
+    for (int n = 0; n < 2; n++) {
+        int v = pedals.value[n], d = v - idle.exp[n];
+        if (v < 0 || (n == 1 && ctx.globals->exp2_jack != EXP2_PEDAL))
+            continue;
+        if (d > EXP_MOVE || d < -EXP_MOVE) {
+            idle.exp[n] = (int16_t)v;
+            ui_wake();
+        }
+    }
+    /* signed: ui_wake above (or the pedal read before this, in the same tick) stamps idle.at after `now` was read,
+       and the unsigned difference came out as ~49 days: every pedal move that woke the screen put it out again */
+    int32_t after = (int32_t)ctx.globals->standby * 1000;
+    if (!idle.dark && after && (int32_t)(now - idle.at) >= after) {
+        idle.dark = 1;
+        display_backlight(0);
+    }
 }
 
 /* ---------------------------------------------------------------- helpers for the screens */
@@ -160,6 +232,10 @@ void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size)
         out[0] = 0;
         return;
     }
+    if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
+        lv_snprintf(out, size, T(MSG_UI_ROW), cell / ROUTE_COLS + 1, col + 1);
+        return;
+    }
     if (r->mode == ROUTE_SERIAL) {
         lv_snprintf(out, size, T(MSG_UI_SERIES), cell + 1);
         return;
@@ -222,7 +298,10 @@ int ui_menu_held(const struct input_event *ev)
 
 void ui_param_label(const struct rig_param *p, char *out, unsigned size)
 {
-    lv_snprintf(out, size, "%s", p->def.name);      /* the design's case: "Volume", "Gain" */
+    lv_snprintf(out, size, "%s", p->def.name);
+    for (char *c = out; *c; c++)
+        if (*c >= 'a' && *c <= 'z')
+            *c = (char)(*c - 32);
 }
 
 float ui_param_frac(const struct rig_param *p)
@@ -331,10 +410,8 @@ static void show(enum screen_id id)
     top_bar_close();                                /* the mode chooser belongs to the screen it was opened on */
     ctx.current = id;
     ctx.learned = 0;                                /* learning belongs to the screen that started it */
-    if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE) {       /* the footswitches follow the tab */
+    if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE)       /* the footswitches follow the tab */
         footswitch_set_mode(&ctx, id == SCR_SCENE ? FS_MODE_SCENE : id == SCR_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
-        ctx.chain_locked = 1;
-    }
     if (screens[id]->enter)
         screens[id]->enter(&ctx);
     screens[id]->refresh(&ctx);
@@ -360,16 +437,9 @@ void ui_back(void)
         show(ctx.stack[--ctx.depth]);
         return;
     }
-    if (ctx.current == SCR_CHAIN) {                 /* the chain at the top of the stack */
-        if (ui_home() != SCR_CHAIN)                 /* home is another page: go there */
-            show(ui_home());
-        else if (!ctx.chain_locked) {               /* home is the chain: EXIT puts it back in view only */
-            ctx.chain_locked = 1;
-            ctx.rev++;
-        }
-        return;
-    }
-    show(ui_home());                                /* to the home page: a mode tab there sets its mode */
+    /* a tab: up to the tab of the footswitch mode (home), which stays: going back never changes the mode */
+    if (ctx.current != ui_mode_tab())
+        show(ui_mode_tab());
 }
 
 void ui_tab(enum screen_id id)
@@ -396,15 +466,9 @@ void ui_edit(int pos)
         ui_go(SCR_EDIT);
 }
 
-enum screen_id ui_home(void)
+enum screen_id ui_mode_tab(void)
 {
-    switch (ui_context()->settings->home_page) {
-    case SETTINGS_HOME_CHAIN_STOMP: return SCR_CHAIN;
-    case SETTINGS_HOME_STOMP:       return SCR_STOMP;
-    case SETTINGS_HOME_SCENES:      return SCR_SCENE;
-    case SETTINGS_HOME_PRESET:      return SCR_PRESET;
-    default:                        return SCR_CHAIN;
-    }
+    return ctx.scene_mode ? SCR_SCENE : ctx.stomp_mode ? SCR_STOMP : SCR_PRESET;
 }
 
 void ui_set_mode(int mode)
@@ -584,11 +648,9 @@ void ui_ctl_edited(struct ui_ctx *ui)
 
 /* the original's list without the CTRL groups and the slots (blocks are links now) */
 const uint8_t ui_functions[] = {
-    FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT,
-    FSF_PRESET_DOWN, FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU,
-    FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2, FSF_PRESET_D,
-    FSF_CTRL1, FSF_CTRL1 + 1, FSF_CTRL1 + 2, FSF_CTRL4, FSF_CTRL5, FSF_CTRL6,
-    FSF_EXP_AB, FSF_MODE,
+    FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT, FSF_EXP_AB, FSF_PRESET_DOWN,
+    FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU, FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2,
+    FSF_PRESET_D, FSF_MODE,
 };
 const int ui_function_count = (int)(sizeof ui_functions / sizeof ui_functions[0]);
 
@@ -596,11 +658,13 @@ const char *ui_key_name(int key)
 {
     static const char *const names[CK_COUNT] = {      /* 0: from the catalog (below) */
         "A", "B", "C", "D", "BANK \xE2\x88\x92", "BANK +", "A + B", "B + C", "C + D", 0,
-        0, 0, "EXP 1A", "EXP 1B", "EXP 2", "MOD 1", "MOD 2", "MOD 3", "MOD 4",
+        0, 0, "EXP 1A", "EXP 1B", "EXP 2", "MOD 1", "MOD 2", "MOD 3", "MOD 4", 0, 0,
     };
-    _Static_assert(CK_COUNT == 19, "a name for every key");
+    _Static_assert(CK_COUNT == 21, "a name for every key");
     if (key == CK_COMBO + 3)
         return T(MSG_SHARED_KEY_BANKS);
+    if (CK_IS_EXT(key))
+        return T(key == CK_EXT1 ? MSG_SHARED_KEY_EXT1 : MSG_SHARED_KEY_EXT2);
     if (key == CK_AGAIN)
         return T(MSG_SHARED_KEY_AGAIN);
     if (key == CK_TOE)
@@ -653,24 +717,10 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     expression_init(&pedals);
     expression_apply(&pedals, rig);
     ui_changed();
-    /* the page chosen in GLOBAL > TELA > TELA INICIAL: the boot screen and the home of EXIT. A chain page
-       boots with its footswitch mode and locked, read-only (scr_chain.c); another page's show() sets the mode
-       of its tab. */
-    enum screen_id home = ui_home();
-    if (home == SCR_CHAIN) {
-        if (settings->home_page == SETTINGS_HOME_CHAIN_STOMP) {
-            /* the page's mode, applied for this boot only: it must not overwrite the saved mode (the next boot
-               of CADEIA still starts in the mode it was left in) */
-            ctx.stomp_mode = 1;
-            ctx.scene_mode = 0;
-            ctx.rig->scene_mode = 0;
-        } else {
-            footswitch_set_mode(&ctx, settings->scene_mode ? FS_MODE_SCENE
-                                : globals->fs_group == FS_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
-        }
-        ctx.chain_locked = 1;
-    }
-    show(home);
+    /* the mode the pedal was left in */
+    show(settings->scene_mode ? SCR_SCENE : globals->fs_group == FS_STOMP ? SCR_STOMP : SCR_PRESET);
+    idle.at = time_ms();
+    idle.master = input_pot(POT_MASTER);
     boot_start();
 }
 
@@ -729,10 +779,10 @@ static int global_input(const struct input_event *ev)
     }
     uint32_t b = 1u << ev->id;
     if (ev->type == IN_HOLD && b == BTN_EXIT) {     /* the press went one level up already; home keeps the mode */
-        ui_tab(ui_home());
+        ui_tab(ui_mode_tab());
         return 1;
     }
-    if (ctx.current == SCR_PRESETS)                 /* the list takes A-D and BANK itself */
+    if (ctx.current == SCR_PRESETS || ctx.current == SCR_BANK)  /* they take A-D and BANK themselves */
         footswitch_skip(&ctx, ev);
     else if (footswitch_input(&ctx, ev))
         return 1;
@@ -760,28 +810,14 @@ static int global_input(const struct input_event *ev)
     return 0;
 }
 
-/* the control that skipped the boot logo: its release (the footswitches act on release) and its long press
-   are dropped too — a tap on a footswitch to skip the logo must not switch a block or a preset */
-static uint32_t boot_eaten;
-
 void ui_input(const struct input_event *ev)
 {
+    if (idle_input(ev))
+        return;
     if (boot_running()) {
-        uint32_t m = 1u << ev->id;
-        if (ev->type == IN_PRESS)
-            boot_eaten |= m;
-        else if (ev->type == IN_RELEASE)
-            boot_eaten &= ~m;                   /* pressed and let go during the logo: nothing to eat */
         boot_skip();
         return;
     }
-    if ((ev->type == IN_RELEASE || ev->type == IN_HOLD) && (boot_eaten & (1u << ev->id))) {
-        if (ev->type == IN_RELEASE)
-            boot_eaten &= ~(1u << ev->id);
-        return;
-    }
-    if (ev->type == IN_PRESS)                       /* a stale bit (a release that never came) does not block it */
-        boot_eaten &= ~(1u << ev->id);
     int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev);
     if (ev->type != IN_TURN && (1u << ev->id) == BTN_MENU) {    /* ui_menu_down: held once, released once */
         if (ev->type == IN_HOLD)
@@ -810,6 +846,7 @@ void ui_tick(void)
     }
     if (ctx.rig->loads != loads_seen) {        /* a preset loaded elsewhere (the editor): as ui_load_preset */
         loads_seen = ctx.rig->loads;
+        ui_wake();
         expression_apply(&pedals, ctx.rig);
         ctx.sel = 0;
         ctx.edit_row = 0;
@@ -819,6 +856,7 @@ void ui_tick(void)
     static uint32_t rig_gen, globals_gen, settings_gen;
     if (settings_generation() != settings_gen) {      /* waveod's settings changed by the editor: what the UI owns */
         settings_gen = settings_generation();
+        ui_wake();                              /* the brightness set there is on the screen */
         gesture_cursor_set(ctx.settings->touch_cursor);
         if (ctx.settings->language != i18n_lang)
             relang();
@@ -840,8 +878,7 @@ void ui_tick(void)
     if (now - meter_at >= METER_MS) {
         meter_at = now;
         engine_stats(&ctx.stats);
-        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak_l, ctx.stats.out_peak_r,
-                       input_pot(POT_MASTER), ctx.stats.worst_ms);
+        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak, ctx.stats.worst_ms);
     }
     if (now - stats_at >= STATS_MS) {
         stats_at = now;
@@ -858,8 +895,9 @@ void ui_tick(void)
             fn(&ctx, key, 0);
         }
     } else if (expression_poll(&pedals, ctx.rig, ctx.globals, raw, footswitch_link, &ctx)) {
-        pedal_moved = 1;
+        pedal_moved = 1;                        /* the screen wakes only on a real move (idle_tick) */
     }
+    idle_tick(now);
     /* a moving pedal changes its parameters every 5 ms; the screen follows at most every PEDAL_DRAW_MS so that
        drawing does not slow the loop that reads the pedal */
     if (pedal_moved && now - pedal_drawn >= PEDAL_DRAW_MS) {

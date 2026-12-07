@@ -61,10 +61,45 @@ struct exp_target {
  * original fills itself when it loads a preset: there it plays the chain in series, in `order`.
  */
 #define ROUTE_COLS   6
-#define ROUTE_CELLS  (2 * ROUTE_COLS)       /* cell = row * ROUTE_COLS + column */
+#define ROUTE_ROWS   3                      /* the third row only with a source of its own (lanes, below) */
+#define ROUTE_CELLS  (ROUTE_ROWS * ROUTE_COLS)      /* cell = row * ROUTE_COLS + column */
+#define ROUTE_CELLS_V1 (2 * ROUTE_COLS)     /* the two rows the stored record's bytes and older firmware know */
 
 enum route_mode { ROUTE_SERIAL, ROUTE_PARALLEL, ROUTE_DUAL, ROUTE_MODES };
 enum route_joint { JOINT_BALANCE, JOINT_LEVEL_A, JOINT_LEVEL_B, JOINT_MIX, JOINT_PAN_A, JOINT_PAN_B, JOINT_PARAMS };
+
+/*
+ * Lanes (experimental): each row may take its signal from an input of its own and send it to an output of its
+ * own, and a third row can be added. All zeros = the plain modes above, so every older preset is unchanged.
+ *
+ *   where a row's signal comes from (`in`)
+ *     RIN_LINK   what the mode says: row 1 the guitar input, row 2 the end of row 1 (series) or the split of
+ *                row 1 (parallel, dual); row 3: the row is off
+ *     RIN_IN / RIN_RTN / RIN_AUX   the guitar input, the FX return, the AUX IN (stereo)
+ *     RIN_SPLIT  row 3 only: a copy of row `row` (0 or 1) taken before its column `col` (0..6, 6 = at its end)
+ *   where it goes (`out`)
+ *     ROUT_LINK  what the mode says: row 2 the merge in row 1 (parallel) or the outputs; rows 1 and 3 the outputs
+ *     ROUT_OUT / ROUT_SND   the L / R outputs (level, pan), the FX send (level; mono)
+ *     ROUT_MERGE row 3 only: mixed into row `row` before its column `col` (0..6)
+ *
+ * `att` is how far below full level (0 = full, 100 = silent) and `pan` is 0 = the mode's (dual: row 1 left, row 2
+ * right; else the centre) or 1 + (0 left .. 50 centre .. 100 right), so that zeros are the defaults.
+ */
+enum route_in { RIN_LINK, RIN_IN, RIN_RTN, RIN_AUX, RIN_SPLIT, RIN_KINDS };
+enum route_out { ROUT_LINK, ROUT_OUT, ROUT_SND, ROUT_MERGE, ROUT_KINDS };
+
+struct route_in_end {
+    uint8_t kind;                           /* enum route_in */
+    uint8_t row, col;                       /* RIN_SPLIT */
+    uint8_t att;
+};
+
+struct route_out_end {
+    uint8_t kind;                           /* enum route_out */
+    uint8_t row, col;                       /* ROUT_MERGE */
+    uint8_t att;
+    uint8_t pan;
+};
 
 struct preset_route {
     uint8_t stored;                         /* read from the record (else laid out from `order`) */
@@ -73,6 +108,9 @@ struct preset_route {
     uint8_t merge;                          /* column after lane A, split+1..6 (parallel) */
     int8_t cell[PRESET_SLOTS];              /* each used slot's cell, -1 = none */
     uint8_t joint[JOINT_PARAMS];            /* 0..100: split balance, level A, level B; merge mix, pan A, pan B */
+    struct route_in_end in[ROUTE_ROWS];     /* lanes */
+    struct route_out_end out[ROUTE_ROWS];
+    uint8_t joint3[JOINT_PARAMS];           /* the third row's split and merge (A = the row it joins, B = itself) */
 };
 
 /*
@@ -126,9 +164,15 @@ enum control_key {
     CK_EXP1B,
     CK_EXP2,
     CK_MOD1,                                /* .. +3: the preset's modulators (struct preset_mods), every mode */
-    CK_COUNT = CK_MOD1 + 4
+    CK_EXT1 = CK_MOD1 + 4,                  /* the EXP 2 jack's footswitches 1 / 2 (GLOBAL › EXP 2 JACK), every */
+    CK_EXT2,                                /* mode, press / long press / while held like A-D */
+    CK_COUNT
 };
 #define CK_IS_PEDAL(k) ((k) >= CK_EXP1A && (k) <= CK_EXP2)
+#define CK_IS_EXT(k) ((k) == CK_EXT1 || (k) == CK_EXT2)
+/* every mode (one group for all three) and, but for the external footswitches, presses only */
+#define CK_EVERY_MODE(k) ((k) >= CK_TOE)
+#define CK_PRESS_ONLY(k) (CK_EVERY_MODE(k) && !CK_IS_EXT(k))
 /* A modulator moves its parameter links like a pedal, from `off` (its 0) to `on` (its 1) along the curve, in the
    audio interrupt (engine/modulators.h); the preset's table only (a global link has no modulator to follow). */
 #define CK_IS_MOD(k) ((k) >= CK_MOD1 && (k) < CK_MOD1 + 4)
@@ -194,9 +238,10 @@ enum control_curve { CC_LINEAR, CC_SLOW, CC_FAST, CC_COUNT };   /* slow: fine ne
 
 struct preset_controls {
     uint8_t count;
-    uint8_t colour[CK_KEYS];                /* LED / card colour in stomp mode, 0 = from the block */
+    uint8_t colour[CK_KEYS];                /* LED / card colour in preset and stomp mode, 0 = from the block */
     char label[CK_KEYS][CONTROL_LABEL + 1]; /* name on the stomp card, "" = from the links */
     uint8_t keymode[CK_KEYS];               /* FREE / ALTERNATE per footswitch mode, KM_SET: the preset's own */
+    uint8_t scene_colour[CK_KEYS];          /* LED / card colour in scene mode, 0 = automatic (a scene cyan) */
     struct control c[CONTROL_MAX];
 };
 

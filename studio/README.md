@@ -19,13 +19,13 @@ SIL Open Font License (`waveod_studio/fonts/OFL.txt`).
 Close the original editor first: the MIDI port is exclusive. The app opens it only while an operation runs.
 
 Command line, without the window: `python -m waveod_studio info | list | backup F | restore F | dump F [--all] |
-latency [L|R|SEND|PRESET]`.
+latency [L|R|SEND|AUX|PRESET]`.
 
 ## What it does
 
 - **Presets**: the 240 places (waveod's own records, the original's presets read only, empty ones), the details
-  of each (style, BPM, volume, routing, the chain as the pedal plays it, its scenes), activate, rename, move, copy, export /
-  import one preset (`.wvp`), backup / restore all of them (`.wvbak`: a zip with `manifest.json` and one `.wvp`
+  of each (style, BPM, volume, routing, the chain as the pedal plays it, its scenes), activate, rename, move, copy,
+  duplicate, export / import one preset (`.wvp`), backup / restore all of them (`.wvbak`: a zip with `manifest.json` and one `.wvp`
   per place, plus the global control table as `global_controls.wvc` with protocol 3; restoring the backup writes
   that table back too, older backups leave the pedal's as it is).
 - **Controls** (a preset's details, firmware with protocol 2): what each footswitch does per footswitch mode, the
@@ -45,7 +45,8 @@ latency [L|R|SEND|PRESET]`.
   what the slot loses (`../docs/nam.md`). Command line: `python -m waveod_studio nam F.nam --slot N`, `clone`.
 - **Pedal**: firmware version, the preset store's use, firmware update, and (protocol 4) the latency test: the
   pedal plays a chirp on an output and finds it at the input through a cable (or through the active preset, no
-  cable) and reports milliseconds, samples, buffers + converters (`../docs/latency.md`). With `--emu` the
+  cable) and reports milliseconds, samples, buffers + converters (`../docs/latency.md`). From protocol 18 a
+  route measures output L into AUX IN. With `--emu` the
   emulator plugs the cable itself, 7 samples beyond the buffers.
 - **Flash**: read-only dumps (bootloader or the whole 8 MB) with a summary of each area.
 
@@ -89,7 +90,10 @@ latency [L|R|SEND|PRESET]`.
 
 The classic window is being replaced by a web page in a native window ([pywebview](https://pywebview.flowrl.com),
 WebView2 on Windows), screen by screen. The first one is **Grid**: the edited preset's chain on the
-pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R), the
+pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R; with
+protocol 18 the lanes, experimental: each row's ends are marks that take a click to pick its source (IN, RTN, AUX)
+or destination (OUT, SND) with a level and a pan, and a Row 3 switch beside the modes adds a third row whose split
+and merge diamonds drag along rows 1 and 2), the
 a block dragged onto another swaps the two, into the gap between two places it is inserted there and the blocks of
 its lane move along (the grid shows the result before you let go; lib/route.ts mirrors the pedal's route_insert,
 tools/check_route_insert.py compares the two; with protocol 16 one EDIT_INSERT, older pedals get the same as
@@ -97,6 +101,9 @@ moves into empty places), the pedal's favorites (protocol 17: ★ at the top of 
 category with their model, a star on a model's default; click = into the selected block or an empty place, drag =
 onto a block or an empty place; pointing at one = default on / off, rename, export, delete; the header imports /
 exports .wvfav files, favorites.py; a block's ★ badge saves it, asking for a name and before replacing one), the
+block clipboard (protocol 19: Ctrl+C / Ctrl+V or a right click on a block or an empty place; the copy stays across
+presets, the paste goes over the selected block or into the selected or first empty place, the pedal applying it
+like a favorite that is not stored), the
 effect browser on the left (click or drag a model onto the grid; FX Loop, Send and Return included, which waveod
 runs with its own code; the original's Split / Path B / Merge EQ entries are not offered, the routing modes do that
 now, though a preset that has them still shows them), the selected block's knobs at the bottom, the
@@ -118,7 +125,8 @@ no answer: still booting or another firmware; an older waveod protocol). A conne
 The second is **Presets**: the 240 places as the pedal has them, 60 banks of A-D, each card with its chain as a
 strip of its blocks' colours; the picked preset's details (facts, its chain on the grid as the pedal lays it out
 on loading, its blocks, its scenes). Activate, rename (F2), move (drag a card; the presets between slide one place,
-as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctrl+V), export / import `.wvp`,
+as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctrl+V), duplicate (a copy in the
+next empty place; the active preset's unsaved edits are saved first or left out, as asked), export / import `.wvp`,
 backup / restore `.wvbak`. These use the protocol's older requests (GET, PUT, MOVE, COPY): any waveod firmware.
 
 **Controls** (from a preset's details, protocol 2; **Global controls…** in the Presets bar, protocol 3): the control
@@ -210,7 +218,8 @@ before "Write".
 
 Working on the page: `npm run dev` in `ui/` serves it at http://localhost:5173 with live reload. In a plain
 browser it runs on a demonstration backend (`ui/src/lib/demo.ts`, presets captured from the emulator in
-`ui/src/lib/demo.json`; `?preset=N&select=SLOT&route=MODE&joint=split|merge` and `?screen=presets&pick=N`, `?screen=drums`
+`ui/src/lib/demo.json`; `?preset=N&select=SLOT&route=MODE&joint=split|merge|split3|merge3`, `?lanes=JSON` (a rig's
+`{route, lanes}` as the pedal answers it, drawn over the demonstration's preset) with `?end=ROW(i|o)`, and `?screen=presets&pick=N`, `?screen=drums`
 set it up for screenshots; files are not offered there);
 `python -m waveod_studio --web --dev [--emu FW.bin]` shows the dev server in the app window, on the real pedal.
 `npm run check` type-checks it. Layout of `ui/src`:
@@ -220,7 +229,7 @@ set it up for screenshots; files are not offered there);
 | `lib/api.ts` | the bridge to `webapp.py` (or the demonstration) |
 | `lib/store.svelte.ts` | the state: the pedal's preset, the selection, edits queued one at a time, the poll |
 | `lib/menus.ts` | the 16 effect menus: names, colours (`src/ui/theme.c`), line icons (`tools/mkicons.py`) |
-| `components/Grid.svelte` | the chain grid, its wires and drag and drop |
+| `components/Grid.svelte` | the chain grid: rows, their ends (source / destination), wires, joints, drag and drop |
 | `components/Browser.svelte` | categories, search, models |
 | `components/ParamPanel.svelte`, `Knob.svelte` | the selected block's (or joint's) parameters |
 | `components/PresetBar.svelte` | preset, list of the 240, save, scenes, routing |
@@ -238,5 +247,5 @@ set it up for screenshots; files are not offered there);
 | `components/MicEditor.svelte`, `lib/cabmic.ts`, `lib/cabmic_tables.ts` | the virtual mic editor of Cab / IR blocks |
 | `components/ReampPanel.svelte`, `lib/reamp.svelte.ts` | re-amping: the status bar's panel (decoding the file, sending it, the loop's part) |
 | `components/LevelDialog.svelte`, `lib/level.svelte.ts` | preset volume levelling: picking, the review table, the proposed volumes |
-| `lib/route.ts` | the routing grid's lanes and path, and the insert into a gap (as src/model/route.c) |
-| `lib/wires.ts`, `lib/floating.ts` | the grid's wires at any size; pop-up lists placed outside clipped boxes |
+| `lib/route.ts` | the routing grid's lanes and path, the rows' ends, and the insert into a gap (as src/model/route.c) |
+| `lib/wires.ts`, `lib/floating.ts` | the grid's wires, end marks and joints at any size, drawn from the rows' ends; pop-up lists placed outside clipped boxes |

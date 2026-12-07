@@ -13,6 +13,11 @@
    function the key plays now (control_alt); control_table_alt names it (alt: the second one). Only the links that
    act count: an ALTERNATE key's press links of that function (its long press and momentary ones do nothing). */
 const struct preset_controls *control_table(const struct rig *r, int key, int mode, int hold);
+/* A footswitch's own LED / card colour in a mode (CM_SCENE: the scene mode one): the preset's, else the global
+   table's, 0 = automatic. */
+int control_colour(const struct rig *r, int key, int mode);
+/* The colour array a table keeps for a mode (scene mode its own, preset and stomp mode share one). */
+uint8_t *control_colours(struct preset_controls *c, int mode);
 const struct preset_controls *control_table_alt(const struct rig *r, int key, int mode, int hold, int alt);
 
 /* Whether that group (alt: of the second function) has links and they are the global table's. */

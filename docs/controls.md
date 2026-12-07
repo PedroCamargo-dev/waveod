@@ -5,25 +5,17 @@ SAVE, DRUM, GLOBAL, CTRL, EXP, MENU push), four footswitches A-D and BANK up / d
 
 The navigation follows the usage-flow design (claude.ai/design, same project as the screens):
 
-1. **Tap opens a block, tap steps on a footswitch.** A block on the PRESET tab opens its edit screen; a card of the
-   STOMP or CENAS tab is a footswitch: a tap does what stepping on it does (holding it opens its detail).
-2. **Hold switches** on the PRESET tab and the edit screens. Holding a block grows a bar along its bottom; when it
+1. **Tap opens a block, tap steps on a footswitch.** A block on the home screen opens its edit screen; a card of the
+   STOMP or SCENES tab is a footswitch: a tap does what stepping on it does (holding it opens its detail).
+2. **Hold switches** on the home and edit screens. Holding a block grows a bar along its bottom; when it
    is full (0.5 s) the block switches on / off. Lifting the finger earlier cancels.
 3. **On the chain, hold = drag.** On / off is the ON / OFF switch next to the name there.
 4. **The knobs follow the screen.**
-5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the page chosen in **GLOBAL ›
-   TELA › TELA INICIAL** — the CHAIN by default, or CHAIN · STOMP, STOMP, SCENES, PRESET (the same page the pedal
-   boots on). A mode tab (PRESET, STOMP or CENAS) is reached by the mode button in the top bar, which shows the
-   chosen tab; EXIT from it with nothing behind goes to the home. EXIT on the chain goes back one level: **at the
-   top level**, if the home is a chain it puts it back in view only, re-locked, without navigating; if the home is
-   another page it goes there; and when the chain was opened over a tab by EFX it returns to that tab (arriving
-   locked; see "05 Chain").
-6. **≡ and the mode on top.** ≡ opens MENU (CHAIN, TUNER, PRESETS, CONTROLES, LOOPER, DRUMS, GLOBAL EQ, GLOBAL);
-   the mode button (its icon: PRESET house, STOMP, CENAS) opens a chooser of the three footswitch modes, and choosing
-   one shows its tab. CHAIN sits at the top level (from MENU, and as the home unless another page was chosen); the
-   TUNER is usually opened on top (from the settings screen or the A+B pair), so its EXIT goes back where it came
-   from — only the MENU entry reaches it as a tab, and from there EXIT goes home (the chain, or the chosen page).
-   MENU is left when a place is chosen.
+5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the tab of the footswitch mode
+   (PRESET, STOMP or SCENES): going back or home never changes what the footswitches do.
+6. **≡ and the mode on top.** ≡ opens MENU (CHAIN, TUNER, PRESETS, CONTROLS, LOOPER, DRUMS, GLOBAL EQ, GLOBAL);
+   the mode button (its icon: PRESET house, STOMP, SCENES) opens a chooser of the three footswitch modes, and choosing
+   one shows its tab. CHAIN and TUNER are main screens too (no way back); MENU is left when a place is chosen.
 7. **Swipe the preset name** to change presets; **tap it** for the list of presets (PRESETS, below).
 
 Main flow: PRESET → tap a block → EDIT → tap the model name → SELECT EFFECT (tap a model: it is loaded and heard at
@@ -41,37 +33,32 @@ turns = the row (the action while they are shown), MENU = it (on release), EXIT 
 loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to 128 favorites, kept apart from the
 presets (a firmware update keeps them).
 
-The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) with a
-vertical level meter at each end: IN on the left; OUT L and OUT R on the right (each -48..0 dBFS of the converters,
-4 dB per segment, green / amber / red, with a falling peak marker; the output meters show what leaves the pedal, after
-the preset level, MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS
-there, as in the original's output loop) and the DSP load as a slim bar at the far right (the slowest audio block
-against the 1.45 ms the block lasts; amber from 75 %, red from 90 %). MENU shows the levels with their names and the
-DSP load in %. On the main screens the row has ≡, the footswitch mode (framed on the home page), the preset (number,
-name; swipe it sideways = next / previous preset, tap = the PRESETS list) with, inside it, the tempo (metronome), the
-preset volume (speaker) and the MASTER knob's position (gauge, 0-100 of the knob's travel; the gain is its square,
-like the stock firmware); the tempo / volume pair is the button that shows them on the chain screen, lit amber while
-they are (tap again = back to the block; from a mode tab the tap opens the chain already unlocked for it, see "05
-Chain"). Then the scene (C1-C4, see Scenes: always on the CHAIN tab, on the PRESET / STOMP tabs while the scenes are
-in play, not on CENAS) and SAVE, lit while the preset has unsaved changes; on the other screens ‹ and the screen's
-name, and on EDIT and MIC the scene at the right end. The mode chooser and the scene menu also take MENU turns /
-press; EXIT closes them, the footswitches keep working.
+The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) and under
+it a 4 px strip with the meters: IN on the left, OUT in the middle (-48..0 dBFS of the converters, 2 dB per segment,
+green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset level,
+MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
+original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
+amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
+screens the row has ≡, the footswitch mode (framed on its own tab), the preset (number, name; swipe it sideways =
+next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the chain
+screen, lit amber while they are shown; tap again = back to the block), the scene (C1-C4, see Scenes: always on the
+CHAIN tab, on the PRESET / STOMP tabs while the scenes are in play, not on SCENES) and SAVE, lit while the preset has
+unsaved changes; on the other screens ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
+mode chooser and the scene menu also take MENU turns / press; EXIT closes them, the footswitches keep working.
 
-At power-up the boot logo animates for about 2.5 s while the sound already runs; any control or touch skips it, and
-the control that skipped it does nothing else (a footswitch pressed during the logo does not switch a block or a
-preset).
+At power-up the waveOD logo animates for about 2.5 s while the sound already runs; any control or touch skips it.
 
 ## Everywhere
 
 | Control | Action |
 |---|---|
-| Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank. SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ = previous / next preset. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
+| Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank (on the BANK screen while GLOBAL › PRESETS › BANK SELECT is WAIT, the factory setting). SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ = previous / next preset. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
 | Two footswitches together | Factory presets: A+B = tuner, C+D = looper, BANK- + BANK+ = the next mode (preset → stomp → scenes) |
 | MASTER knob | Output volume (squared, like the stock firmware) |
 | SAVE | Save screen (see below) |
 | GLOBAL | Settings (see below) |
-| EXIT | One level back; on TUNER: back where it came from (from MENU, the home page); on CHAIN: one level back, or at the top level back to view only (the selo "EDITAR") or the home page (see "05 Chain") |
-| Hold EXIT | Home: the chosen page — the chain by default (GLOBAL › TELA › TELA INICIAL) |
+| EXIT | One level back; on CHAIN / TUNER: home (the footswitch mode's tab) |
+| Hold EXIT | Home (the footswitch mode's tab) |
 | EXP pedals | Their links in the preset (EXP 1A / 1B / 2, see "Pedals" below); pressing EXP 1 past its toe switch presses the toe key (factory: flips A / B) |
 | EXP button | The links of EXP 1 (its current group); on the edit screen: what controls the parameter turned last (see "FROM WHERE") |
 | Hold EXIT at power-up | Safe mode: the power-up preset is not loaded (an empty chain named SAFE MODE in its place) |
@@ -81,12 +68,14 @@ preset).
 Every preset has a table of links: for each footswitch mode (preset, stomp, scenes) and key (A, B, C, D, BANK-,
 BANK+, the pairs A+B, B+C, C+D, BANK- + BANK+, and in preset mode the active preset's key again) what happens on a
 press (run when the footswitch is released), on a long press, or while it is down (momentary). A key can have
-several links; pairs run when released. Bank and preset steps repeat while held. A key the preset has no links on
-(in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The footswitch
-mode is the one it was left in, however it was chosen (a tab, the top bar's mode chooser, the footswitch functions,
-MIDI; preset / stomp: the global settings; scene mode: waveod's settings). At power-up the pedal boots on the page
-chosen in GLOBAL › TELA › TELA INICIAL — the CHAIN by default, arriving locked (see "05 Chain"), with CADEIA · STOMP
-booted locked too but with the footswitches already toggling blocks; otherwise the mode is the one it was left in.
+several links; a pair runs its press when released (however long it was held, unless it has long press links:
+those run once the pair is held 700 ms, and then nothing on release), its momentary links while both are down. Bank and preset steps repeat while held. A key the preset has no links on
+(in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The pedal
+starts in the mode it was left in, however it was chosen (tab, EFX, the pair, MIDI; preset / stomp: the global
+settings; scene mode: waveod's settings).
+The EXP 2 jack's footswitches (EXT. FS 1 / 2, keys CK_EXT1 / CK_EXT2, when GLOBAL › EXP 2 JACK takes them) are keys
+too, the same in every mode, with press, long press and while-down links like A-D; one without press links (in the
+preset or the global table) runs its GLOBAL function when released, as the original does.
 
 | Link | Action |
 |---|---|
@@ -138,8 +127,8 @@ pages no longer act on the pedal).
 | Function | Action |
 |---|---|
 | Preset A-D | Load that preset of the bank; the active one again runs its "preset again" links |
-| Preset - / + , Bank - / + | Previous / next preset or bank |
-| Banks (BANKS) | The PRESETS list, the original's bank menu: BANK -/+ move through the banks, A-D load and close it |
+| Preset - / + , Bank - / + | Previous / next preset or bank; a bank on the BANK screen first while BANK SELECT is WAIT (below) |
+| Banks (BANKS) | The BANK screen on the bank playing (the original's bank menu): BANK -/+ move through the banks, A-D load and close it |
 | Tap | Tap tempo (40..300 BPM): the global tempo when it is on, otherwise the preset's; ignored while the tempo comes from a MIDI clock (GLOBAL › MIDI: TEMPO SOURCE) |
 | Tuner | Tuner |
 | EXP A/B | EXP 1 to the other group (its wah and volume blocks follow) |
@@ -195,9 +184,9 @@ The screen shows the mode the pedal is in, or the one CONTROLS showed (EFX: the 
 
 | Row | Knob 1 | MENU press |
 |---|---|---|
-| KEY | key, then the toe switch, the pedals and MIDI CC 1..127 (the modulators: their own screen, below) | learn: the next footswitch pressed, pedal moved or MIDI CC received (EXIT stops) |
+| KEY | key, then the toe switch, the pedals, EXT. FS 1 / 2 and MIDI CC 1..127 (the modulators: their own screen, below) | learn: the next footswitch pressed, pedal moved or MIDI CC received (EXIT stops) |
 | CARD NAME | | keyboard (8 characters; empty = from the links) |
-| COLOR | automatic (the first block's category, white for parameters) or a LED colour | |
+| COLOR | automatic (the first block's category, white for parameters) or a LED colour; scene mode keeps a colour of its own per key (scene_colour, automatic = cyan), preset and stomp mode share one | |
 | a link (PRESS / HOLD / WHILE HELD, PEDAL, MIDI) | | where it goes (WHERE TO, below) |
 | + NEW LINK | | a new one, on WHERE TO (dropped if left without a choice) |
 
@@ -313,11 +302,12 @@ Each key's LED shows its press links in the active mode. A key with block or par
 on, in the key's colour, else the first block's category colour (DYN / AMP / RVB cyan, FX / EQ green, WAH / VOL
 magenta, DRV red, CAB / IR / Clone yellow, MOD / DLY blue), white for parameters only; off otherwise. TAP blinks yellow on the beat, preset A-D white on the active preset, BANK / preset steps white /
 yellow, tuner and looper green, drums red, EXP A/B green on A and red on B, mode blue; in scene mode the active scene's key
-cyan, the others off. The EXP LED shows the EXP 1
+in the key's scene mode colour (the preset's, else the global table's; automatic: cyan; the SCENES tab's card too),
+the others off. The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
-and half speed on BANK + (yellow).
+and half speed on BANK + (yellow). The BANK screen: all six blink cyan together, the playing preset's key white.
 
 ## After a crash
 
@@ -410,14 +400,38 @@ open hi-hat, crash, ride, splash, cowbell, tambourine (named from their spectra 
 patterns use them; 7, 10, 11 and 12 are in no factory pattern). There are no toms: the Studio leaves the toms of a
 MIDI file out and says so.
 
+## BANK (the bank screen)
+
+The original's bank screen (0x0E): one bank at a time, laid out like the footswitches (as the STOMP tab): the bank's
+four presets along the bottom over A-D (the active one amber, with * when edited), the banks BANK - / + go to above C
+and D, the bank's number in the corner over A and B with the preset playing. Nothing loads until A-D choose.
+
+Opened by BANK - / + (the functions Bank - / +) when GLOBAL › PRESETS › BANK SELECT is WAIT (record 0 +0x2D = 0, the
+factory setting and the original's "Wait"; INSTANT = the original's "Initial": the same letter of the next bank loads
+at once), on the bank before / after the one playing (wrapping 01 <-> 60), by the footswitch function BANKS on the
+bank playing, and by MIDI CC 26-28 (from 64; below: back to the main screen).
+
+| Control | Action |
+|---|---|
+| BANK - / + | The bank before / after; held, one every 200 ms (also the key that opened the screen) |
+| A-D | Load that preset of the bank shown (on the press) and go back to where the screen was opened from |
+| EXIT | Back, nothing loaded |
+| MENU turn, knob 1 | The bank before / after |
+| MENU press | The PRESETS list instead |
+| MIDI CC 22 / 26, 23 / 27 | The bank after / before (the original's bank screen events) |
+
+The footswitches belong to the screen while it is shown, in every footswitch mode. LEDs: all six blink cyan together
+at 500 ms (FUN_80002694), the key of the preset playing white when its bank is shown; the letters on the cards blink
+with them. Touch: tap a preset = load it and go back, tap the BANK - / + cards = the bank, swipe the corner sideways
+= the next (to the left) / previous bank.
+
 ## PRESETS (the list of presets)
 
 The 240 presets as 60 banks of four, a row per bank with A-D like the footswitches: the active preset amber (with
-* when edited), the cursor framed, a mark on the right for where the five rows shown are. It takes the place of the
-original's bank screen.
+* when edited), the cursor framed, a mark on the right for where the five rows shown are.
 
-Opened by a tap on the preset in the top bar or on the name on the PRESET tab, by the footswitch function BANKS and
-by MIDI CC 26-28 (from 64; below: back to the main screen).
+Opened by a tap on the preset in the top bar or on the name on the PRESET tab, by PRESETS on the MENU screen and by
+MENU on the BANK screen.
 
 | Control | Action |
 |---|---|
@@ -428,11 +442,11 @@ by MIDI CC 26-28 (from 64; below: back to the main screen).
 | A-D | Load that preset of the cursor's bank and close the list |
 | EXIT | Back |
 
-The footswitches belong to the list while it is shown (in every footswitch mode), like the original's bank menu:
+The footswitches belong to the list while it is shown (in every footswitch mode), like the BANK screen:
 BANK -/+ blink cyan, A-D are cyan with the active preset's key white. Touch: tap a preset = load it (the list
 stays), drag the list up / down = scroll it. Loading another preset drops unsaved changes, as everywhere else.
 
-## 01 Preset (tab PRESET)
+## 01 Preset (tab PRESET, home)
 
 The chain as blocks: in series one row; with parallel lanes (chain tab) the PRE blocks, lanes A and B stacked
 between two dividers (split and merge; dual L/R has no merge), and the POST blocks. Below: number, name, amp and cab,
@@ -442,7 +456,7 @@ the bank's four presets as dots ("EDITED" when the preset has unsaved changes), 
 |---|---|
 | MENU turn | Previous / next preset |
 | MENU press | CHAIN tab |
-| EFX | The chain, ready to edit (see "05 Chain") |
+| EFX | The next footswitch mode: PRESET → STOMP → SCENES → PRESET (its tab) |
 | Knobs 1-3 | Quick knobs: what the preset assigns (a block's parameter, the preset BPM or volume) |
 | CTRL | CONTROLS: footswitches, pedals, MIDI and quick knobs (as on the STOMP and SCENES tabs) |
 
@@ -453,9 +467,8 @@ bottom, BANK − and BANK + above C and D, the preset's number and name in the c
 the key's name, or its first block ("+N" when it has more links), or the parameter it moves, or its scene or
 function; lit (in the key's colour) while its state is on. Factory presets keep BANK -/+ as previous / next bank.
 Tap a card = what the footswitch does (as stepping on it), hold it = its block's edit screen (no block: the key's links,
-CONTROLES). EFX opens the chain ready to edit (the mode is chosen by the top bar's mode button or the footswitch
-functions), MENU press opens the CHAIN tab (locked, as it always arrives), CTRL the footswitches and pedals
-(CONTROLES); the knobs work as on the PRESET tab.
+CONTROLS). EFX goes to the next mode (SCENES), MENU press
+opens the CHAIN tab, CTRL the footswitches and pedals (CONTROLS); the knobs work as on the home screen.
 
 ## Scenes (tab SCENES, waveod's)
 
@@ -486,38 +499,19 @@ four equal to its blocks.
   (its colour when on in that scene); the active one lit. BANK − / + above C and D show the previous / next preset.
   The corner shows the preset and the active scene.
 - **Touch:** tap a scene = recall it, hold it = edit it (the CHAIN tab in that scene); tap BANK − / + = previous /
-  next preset. The knobs, MENU and CTRL work as on the PRESET tab; EFX opens the chain ready to edit.
+  next preset. The knobs, MENU and CTRL work as on the PRESET tab; EFX goes to the next mode (PRESET).
 
 MIDI CC 30 recalls a scene (values 0-3; unless the preset links CC 30, see MIDI in the links). MIDI CC 31 picks the
 footswitch mode: 0 preset, 1 stomp, 2 scenes, 3-127 the next one (CC 29 is the original's: below 64 preset, from 64
 stomp). Scenes exist only in waveod's preset format: the stock editor and the
 stock firmware do not see them.
 
-## 05 Chain (tab CHAIN, the default home)
-After the design's "Fluxo de uso 4,3" v2": the 12 places of the chain are always on screen, a grid of 2 rows × 6
+## 05 Chain (tab CHAIN)
+After the design's 4.3" usage-flow v2: the 12 places of the chain are always on screen, a grid of 2 rows × 6
 slots (empty ones show "+"), each block with its category's icon, the routing drawn as wires from IN to OUT.
 Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, EDIT) or, for the
 routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at the
 bottom three parameters of the selection, with ‹ › for the other pages.
-
-**Locked (view only).** The chain arrives locked: at power-up when the initial page is a chain, and every time a
-mode tab (PRESET, STOMP or CENAS) is reached, which re-arms the lock. While locked the bar shows, on the left, the
-hint "SÓ VISUALIZAÇÃO · TOQUE EM EDITAR OU EFX" and, where EDIT sits, the selo (a pencil and "EDITAR"), lit
-while the finger is on it. It still serves to check: a MENU turn or a tap selects a block and the three parameters
-below show it read-only (dimmed, without the category's colour).
-Nothing edits: dragging, holding, removing, ON / OFF, EDIT, the routing-mode buttons and the three knobs do nothing
-to the preset; a knob turn or a tap on a parameter says "SÓ VISUALIZAÇÃO · TOQUE EM EDITAR" instead of nothing. MENU
-press opens the MENU, as ≡ does (it no longer opens the selected block while locked). BPM / VOL in the top bar does
-nothing while locked (an open tempo and volume close); a tap on it **from a mode tab**, however, is a request to
-edit the tempo, so the chain arrives unlocked with tempo and volume open, as EFX does. A tap on the selo or EFX
-unlocks the chain, which then behaves as described below; EFX on the PRESET, STOMP and CENAS tabs opens it already
-unlocked, and an unlock lasts until the next arrival at a mode tab (going to TUNER, ≡ or the looper and coming back
-keeps the chain editable). EXIT on unlocked chain goes back one level; **at the top level** it re-locks it if the
-home is a chain: the bar goes back to the hint and the selo ("EDITAR") without leaving the screen, and the
-footswitches still change preset; if the home is another page it goes there. When the chain was opened over a mode
-tab by EFX, EXIT returns to that tab, which re-arms the lock on arrival. BPM / VOL tapped on a tab opens the chain
-**at the top level** instead (the tab is not kept behind it), so EXIT there re-locks it (home chain) or goes to the
-chosen page. On the locked chain at the top level EXIT does nothing (home chain) or goes to the chosen page.
 
 | Mode | Signal |
 |---|---|
@@ -553,6 +547,18 @@ chosen page. On the locked chain at the top level EXIT does nothing (home chain)
 
 The routing is saved with the preset (in bytes the stock firmware fills in itself when it loads a preset: it plays
 the same blocks in series). The Split / Path B / Merge modules of a parallel library are ordinary blocks here.
+
+**Rows with ends of their own (experimental).** Each row has a mark at its left end (its source) and at its right
+end (its destination): a pill for a jack (IN, RTN, AUX; OUT, OUT L / OUT R, SND), a ring for a link to another row
+(row 2 going on from row 1, a split, a merge). Tapping one selects it ("Input · row 2"); the bottom row shows
+SOURCE or DESTINATION (a list: what the mode says first, then the jacks), LEVEL, and PAN at the outputs. MENU turn
+passes the ends too, row by row; MENU press on an end takes its next choice. The fourth chip of the routing bar,
+ROW 3, adds a third row (the grid stands closer: three rows of smaller cells) taken from the start of row 1 and
+mixed in at the end of the chain; its two diamonds drag sideways and between rows 1 and 2, and have the split's or
+the merge's three parameters plus POSITION and ROW. A mode chip links rows 1 and 2 as the mode says again; none is
+lit while they are not. A place that would make a loop is refused ("Not possible here"), and ROW 3 goes off only
+when the row is empty ("Row 3 still has blocks"). A block's place reads "ROW 2 · 3" then. The rows' ends are
+kept in waveod's own preset format only.
 ## 03 Edit
 
 A strip with the chain's effects (the edited one ringed), the category and model with ▾, an ON / OFF switch,
@@ -584,7 +590,7 @@ the signal through until the module is installed again.
 
 ## Save
 
-SAVE opens the save screen with the current preset as destination. "EDITADO" on the PRESET tab (and a `*`
+SAVE opens the save screen with the current preset as destination. "EDITED" on the home screen (and a `*`
 after the preset number in the save screen's title) means the preset has changes that are not saved; loading
 another preset drops them.
 
@@ -612,21 +618,20 @@ EXIT discards it; both return to the save screen, and the name is written with t
 
 The TUNER card of the MENU screen, a footswitch link to TUNER (factory presets: A + B), or TUNER in the settings.
 The note, its octave, a -50..+50 cent scale, the frequency and the deviation; green within 3 cents, and it stays
-green until 6 cents off so the light does not blink at the threshold. The reference (A4) and the audio state are a
-button under the scale: it silences the output ("MUTE", amber) or lets it pass ("BYPASS") for this visit, starting
-from "TUNER AUDIO" without changing it. Any footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing
-else (its release does not reach the screen below).
+green until 6 cents off so the light does not blink at the threshold. The reference
+(A4) and "MUTE" are under the scale. The output is muted unless "TUNER AUDIO" says otherwise. Any footswitch,
+EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (its release does not reach the screen below).
 
-DISPLAY (GLOBAL › AFINADOR › VISOR) chooses the view, and a tap on the scale steps through the three: NEEDLE,
-STROBE, POLY. STROBE replaces the scale with two bands of stripes that run right when the note is sharp and left
-when it is flat, 8 px per second per cent (the lower band at half that speed, for the last cents), and stand still
-in tune. The tuner keeps the chosen view; nothing switches by itself.
+DISPLAY (GLOBAL › TUNER) or a tap on the scale switches between the needle and STROBE: two bands of stripes in
+place of the scale that run right when the note is sharp and left when it is flat, 8 px per second per cent (the
+lower band at half that speed, for the last cents), and stand still in tune. Kept in waveod's settings.
 
-**POLY** shows the six open strings together instead: six columns, E A D G B E, each with its string's name, a mark
-on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents under it, green within 3 cents
-and staying green until 6 cents off (no blink); a string that does not sound is dim. A single string plucked alone
-lights only its column; the view stays on the six strings until another view is chosen. Standard tuning, against
-the A4 reference.
+**Strummed.** With several open strings ringing and no single pitch, the screen shows six columns instead, E A D G B
+E: each string's name, a mark on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents
+under it, green within 3 cents and staying green until 6 cents off (no blink); a string that does not sound is
+dim. Nothing to switch: one string plucked alone is a clear pitch, and the note comes back with its needle or
+strobe. While two or more of the four lower strings still sound the six columns stay, so a strum that decays
+unevenly (one string momentarily clear) does not flip back and forth. Standard tuning, against the A4 reference.
 - Each string is read by its second partial, which is what the one-note view's period follows on a guitar: on a DI
   of open strings the strum showed every string within 1.2 cents of what the note view shows for it alone.
 - The low strings' harmonics land on the B's and the high E's (the low E's sixth on the B; its eighth and the A's
@@ -644,18 +649,18 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 
 | Card | Settings (what MENU press opens) |
 |---|---|
-| IN / OUT | ENTRADA: VIOLÃO / GUITARRA / LINHA (the analog input stage); NÍVEL IN -20..+20 dB; CAB NAS SAÍDAS: L E R / SÓ EM L / SÓ EM R / NENHUMA (outputs that get the Cab and User IR blocks); NÍVEL AUX IN 0..100. Shared with the stock firmware |
-| AFINADOR | AFINADOR (opens the tuner); REFERÊNCIA A4 430..450 Hz; SOM AO AFINAR: MUDO / LIGADO; VISOR: AGULHA / STROBE / POLI (the tuner) |
-| ÁUDIO USB | CANAIS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; NÍVEL GRAV., RETORNO DO PC, GRAVAÇÃO 1 / 2, AUX NA GRAV. (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
-| PEDAIS EXP | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRAR (the calibration, below) |
-| EQ GLOBAL | EQ GLOBAL on / off; BANDAS (the EQ, below) |
-| EXP 2 / FS EXT. | JACK EXP 2: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); FS EXT. 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released |
-| MIDI | ENTRADA: SÓ TRS / SÓ USB / TRS E USB (where program and control changes are taken from); CANAL DO TRS / DO USB: OMNI / 1..16; FONTE DO TEMPO: INTERNO (taps, knobs) / CLOCK DO TRS / CLOCK DO USB / CLOCK EXTERNO (only the MIDI clock) / INTERNO E CLOCK; ENVIAR CLOCK: DESLIGADO / TRS / USB / TRS E USB (MIDI clock at the running tempo) |
-| PRESETS | TEMPO GLOBAL: DESLIGADO / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); RASTRO NA TROCA: DESLIGADO / ATÉ 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS NA CENA: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked UM VALOR POR CENA), see Scenes; MOTOR CAB / IR: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md) |
-| CONTROLES | LIGAÇÕES: opens CONTROLES on the global table (see "Global controls" above) |
-| TELA | BRILHO 10..100 %; MARCA DE TOQUE: marker and coordinates under the finger; TELA INICIAL: CADEIA / CADEIA · STOMP / STOMP / CENAS / PRESET — the page the pedal boots on and where EXIT, hold EXIT and the MIDI home command go (a chain page boots locked; CADEIA · STOMP boots with the footswitches toggling blocks) |
-| LATÊNCIA | TESTE: opens the latency test, with the last result |
-| SISTEMA | DIAGNÓSTICO: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTEÇÃO: a knob picks FALHA / TRAVAR / TRAVAR SEM IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSÃO: git revision of the build |
+| IN / OUT | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); IN LEVEL -20..+20 dB; CAB ON OUTPUTS: L AND R / L ONLY / R ONLY / NONE (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
+| TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE (the tuner) |
+| USB AUDIO | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
+| EXP PEDALS | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRATE (the calibration, below) |
+| GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
+| EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
+| MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
+| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
+| CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
+| DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger |
+| LATENCY | TEST: opens the latency test, with the last result |
+| SYSTEM | DIAGNOSTICS: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTECTION: a knob picks FAULT / HANG / HANG, NO IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSION: git revision of the build |
 
 MENU turns pick a card (the page follows), knobs 1-3 change its three settings shown, MENU press opens what
 the card opens or shows its next three settings, EXIT or GLOBAL go back. By touch: tap a card to select it, tap
@@ -716,8 +721,8 @@ works the same without it.
 |---|---|---|
 | Top bar | Tap a tab | Show it |
 | | Tap ‹ | Back (EXIT) |
-| | Swipe the preset left / right, tap it | Next / previous preset; the PRESETS list |
-| | Tap BPM / VOL | Tempo and volume on the chain screen (again = back to the block); from a mode tab the chain arrives unlocked for them, on the locked chain it does nothing |
+| | Swipe the preset left / right, tap it | Next / previous preset, home screen |
+| | Tap BPM / VOL | Tempo and volume on the chain screen (again = back to the block) |
 | | Tap SAVE | Save screen |
 | 01 Preset, blocks | Tap | Edit the block |
 | | Hold | Block on / off (bar along the bottom) |
@@ -726,8 +731,6 @@ works the same without it.
 | 01 Preset, quick knobs | Drag sideways or up / down | Turn the knob (200 px = whole range, right / up = more) |
 | 02 Stomp, cards | Tap | Edit the block |
 | | Hold | Block on / off |
-| 05 Chain, locked | Tap a block | Select (read-only) |
-| | Tap the selo | Unlock the chain |
 | 05 Chain, slots | Tap a block | Select; tap the selected block again = edit |
 | | Tap an empty slot | Choose its effect |
 | | Hold or drag a block, drop | Move (onto a block: swap; into a gap: insert, the lane's blocks moving along); on the bar below the grid = delete; elsewhere = cancel |

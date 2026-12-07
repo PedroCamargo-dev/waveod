@@ -131,7 +131,9 @@ the bootloader, the application, the effects and the factory IRs and presets can
   id, puts it into a block or an empty cell, then sets each parameter from the word saved under its name (the same
   place first), so values survive a model whose knobs moved; they go to the preset, not to scene parameters. A
   favorite marked FAV_DEFAULT (one per model) is where `rig_place` / `rig_replace` / `rig_insert` start a model from
-  instead of its own defaults. A deleted favorite is an empty record.
+  instead of its own defaults. A deleted favorite is an empty record. waveod Studio's block clipboard is the same
+  path without the store: editor protocol 19 lets "favorite apply" carry a record (`wv_fav_msgs.c`), so a block
+  copied with "favorite of" is pasted with the same id lookup, name matching and preset (not scene) values.
 - **Footswitch links** (`struct preset_controls` in `fw/preset_format.h`, chunk 11, `fw/preset_controls.c`,
   `model/control.c`): up to 48 links {key, mode bits, press / hold / momentary, block / parameter / scene /
   function, slot, argument, OFF / ON values}, plus a name and a LED colour per key. A preset without the chunk gets
@@ -327,10 +329,13 @@ the crystal. The diagnostics show the clock measured before and after (`CPU 600 
   interrupt), whether the audio interrupt was running (IPSR in the stacked xPSR), the PC, CFSR, the uptime.
 - **Watchdogs**, armed at the end of the start-up: a software one in SysTick (priority 0, above the audio
   interrupt) that resets when the main loop has not called `safety_feed` for 1.5 s, with the same record; and the
-  RTWDOG (3 s) as the backstop for when interrupts no longer run. The RTWDOG's clock (LPO, 32 kHz) is measured
-  against the cycle counter before the timeout is set, with the /256 prescaler first so no clock can expire it
-  during the measurement; an unexpected clock only switches it off. CS.UPDATE stays set so the bootloader can
-  reconfigure it, and it is switched off before a reset into the bootloader. A reset by the RTWDOG is seen at the
+  RTWDOG (3 s) as the backstop for when interrupts no longer run. The RTWDOG's clock (LPO: 32 kHz in the
+  reference manual, 40.8 kHz on the pedal) is measured against the cycle counter before the timeout is set, with
+  the /256 prescaler first so no clock can expire it during the measurement. The timeout comes from the measurement
+  (`board/qme200/wd_plan.h`, unit-tested) and is set only when it stays above 2 s (the software watchdog's 1.5 s
+  plus a margin) at the fastest clock the count allows, so any clock up to ~8 MHz is used. A clock that does not
+  count, or is faster, leaves it off, and the diagnostics line shows the clock measured. CS.UPDATE stays set so
+  the bootloader can reconfigure it, and it is switched off before a reset into the bootloader. A reset by the RTWDOG is seen at the
   next start-up in SRC_SRSR. Flash erases / programs and every module `Init` feed the watchdogs.
 - **Next start-up** (`app/recovery.c`): when a module of the power-up preset crashed less than 20 s after the
   start-up, or the pedal crashed twice in a row with it loaded, the rig starts at its place on an empty chain
@@ -355,8 +360,9 @@ touching the chain), `chain_build()` and `engine_resume()` (fade in). A preset c
 to the interrupt as a tail instead (`engine_spill`), then builds the new one into the other side of the pools
 ([spillover.md](spillover.md)).
 
-Input to output takes 128 samples (2.90 ms) of buffers plus the converters: a half of the transmit buffer
-written in a block plays after the half playing at that moment. GLOBAL › LATENCY measures the whole of it
+Input to output takes 124 samples (2.81 ms) of buffers plus the converters: 64 to fill a block, 57 until the
+output DMA reads the half written (a phase set once at start-up: a block may take up to 1.29 ms), about 3 in the
+transmit FIFO. GLOBAL › LATENCY measures the whole of it
 with a cable, and what a preset adds without one ([latency.md](latency.md)).
 
 ## Routing: series, parallel, dual L/R
@@ -378,6 +384,37 @@ loads a preset, so it plays a waveod preset in series, in `order`. They are writ
 the plain series of `order`, so other presets keep the original's bytes. Without valid bytes (a factory preset,
 or saved by the original) the chain is laid out in series; when the PC editor changes the order by position,
 `route_fit` keeps each block in its lane and packs the lanes in the new order (series when one overflows).
+
+### Lanes: rows with a source and a destination of their own (experimental)
+
+`struct preset_route` also has, per row, where it starts (`in[row]`: what the mode says, the guitar input, the FX
+return, the AUX IN, or for the third row a split of row 1 or 2 before a column) and where it ends (`out[row]`: what
+the mode says, the L / R outputs with a level and a pan, the FX send with a level, or for the third row a merge
+into row 1 or 2), a third row of six cells (`ROUTE_CELLS` 18) and that row's joint parameters (`joint3`). All of it
+zero is one of the plain modes above, so every stored preset is unchanged. `route_ends` resolves the mode's links
+(row 2 goes on from row 1, starts at the mode's split, ends in its merge) into what each row really starts from
+and ends in; the screens draw that. `route_plan` turns it into steps over strands (a strand is one buffer: a row,
+or rows 1 and 2 as one in series): a strand starts from a source or as a copy at a split, runs the blocks of a
+segment, is mixed into another at a merge, ends in the outputs or the send. It refuses what cannot be played (a
+merge before the split it comes from), and the model's setters (`route_set_in`, `route_set_out`, `route_third`,
+`route_set_mode`) keep the routing playable and drop what would do nothing. `route_program` gives the audio engine
+the steps with the blocks counted and the parameters as gains (`struct chain_prog`, `engine/chain_prog.c`); a
+chain in series has no steps and runs as it always did.
+
+In the audio engine the AUX IN is a source like the FX return: while a row plays it, its direct path into the
+outputs fades out (12 ms), and back in when no row does. The row takes the jack as it comes (`aux_row`, full scale
+as the return's), not at the global AUX IN level, which is the direct path's (`aux_in`): a level of 0 there mutes
+the direct path and no row. A row that ends in the FX send is added to the send's
+buffer after the chain and fades with the chain's output on preset and routing changes; MASTER applies to the
+L / R outputs only.
+
+Storage: waveod's own preset format keeps the lanes after the plain route in its route chunk (a version byte, the
+rows' ends, `joint3`), only when some row has an end of its own. A firmware without lanes reads the plain part and
+plays the mode, with the third row's blocks packed into it. The original's record (the bytes above) has no room
+for them and keeps the plain mode only. Editor protocol 18 adds the rows' ends as stored and as
+resolved, the third row's joints and the lane of every cell to the rig reply, and the edits `EDIT_ROW_IN`,
+`EDIT_ROW_OUT`, `EDIT_ROW3` and `EDIT_MODE` (`editor/wv_rig_msgs.c`). Not measured on the pedal yet: the AUX IN's
+level and response against the guitar input's.
 
 ## Icons and code placement
 
@@ -421,8 +458,9 @@ Implemented after the original as described below (`board/qme200/leds.c` = led_s
 led_tick and the status task); checked in the simulator and the emulator (`leds` command), not on the pedal yet.
 Approximations: the preset CTRL blink is 18 toggles at 150 ms (the original counts 18 status-task runs, whose
 period is not known), and any warning on screen (`ui/alert.c`) switches the six key LEDs off like the overload
-screen does. The bank screen is waveod's PRESETS list: BANK -/+ blink cyan (500 ms), A-D cyan, the active preset's
-key white.
+screen does. The bank screen (0xE) is waveod's BANK screen (`ui/screens/scr_bank.c`): all six blink cyan together at
+500 ms like the original's, the playing preset's key white while its bank is shown (a colour change keeps the
+phase). The PRESETS list keeps its own: BANK -/+ blinking cyan, A-D cyan, the active preset's key white.
 
 **Hardware.** Every LED is an output of the button / LED shift register chain (`board/qme200/shift_reg.c`).
 Virtual pin n is bit (n & 7) of `shift_reg_out[n >> 3]` (`FUN_0001E38C`, buffer 0x20236538), the layout
@@ -504,7 +542,7 @@ sets the LED (`FUN_0003C484`, colours at 0x2023445E):
 |---|---|
 | tuner (9) | all off (`FUN_8000E8E8`) |
 | looper (0xA) | all off when the screen opens. Then A and B show the looper: empty = off, or red blinking at the BPM when armed (auto record); stopped = green blinking at 500 ms; play = green; record = red; overdub = blue. At each loop wrap (play / overdub restart the loop and set the looper's byte +2) they go off for 250 ms. Erasing makes A and B blink red at 125 ms (9 toggles, ending off). D = cyan while AUTO REC is on (`FUN_80011520`, `FUN_80008D28`, `FUN_80008DD8`). waveod's: A / B blink red at the BPM also while a start waits for the drums' beat; BANK - magenta = reverse, BANK + yellow = half speed; the wrap is the looper's pass counter |
-| banks (0xE) | all six blink cyan at 500 ms (`FUN_80002694`) |
+| banks (0xE) | all six blink cyan at 500 ms (`FUN_80002694`). Opened by BANK - / + while record 0 +0x2D (Bank Sel Mode) is 0 = "Wait", the factory value (`FUN_0001BBD0`, `FUN_0002038C`; any other value loads the same letter of the next bank at once), by the bank menu function (0x11) on the bank playing, and by CC 26-28. Its event table (0x800C1E4C): BANK - / + press and repeat = the bank before / after, A-D press = load that preset of the bank shown, their release = back, EXIT = back, the MENU encoder = the bank, CC 22 / 26 and 23 / 27 = the bank after / before. It shows the playing preset, BANK - / BANK + touch buttons, the bank number and the bank's four presets as rows of a 240-row list. waveod: `ui/screens/scr_bank.c` |
 | overload (0xF) | all off (`FUN_8000B8B8`) |
 | 0x10 | the table is skipped here too, but `FUN_0002C76C` does not register this screen, so its LED code was not found |
 | test mode (0x12) | all off when the screen opens; each press of a key steps its LED off -> blue -> red -> green; releasing A+B lights the six LEDs white |
@@ -636,7 +674,7 @@ anywhere):
 Differences: after a pause in the incoming clock the original measures from its last measurement and runs at 40
 BPM for a moment; waveod starts measuring again. A program change with bank select 2 or more is ignored (the
 original loads the preset numbered like the input channel setting, from a stale register). The bank screen CCs
-26-28 open the PRESETS list from 64 and go back to the main screen below it, like the tuner / looper / drum CCs. CC 31 is waveod's: the footswitch mode (0
+26-28 open the BANK screen (on the bank playing) from 64 and go back to the main screen below it, like the tuner / looper / drum CCs. CC 31 is waveod's: the footswitch mode (0
 preset, 1 stomp, 2 scenes, 3-127 the next one); CC 29 keeps the original's preset / stomp.
 
 ## The PC editor's protocol

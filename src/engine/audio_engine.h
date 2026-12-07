@@ -9,6 +9,8 @@
  *   DAC = { L x MASTER^2 x K, FX send x K (through 1 / H(z) too), R x MASTER^2 x K, 0 }
  *
  * Effect modules were tuned for this scaling and these filters, so they must stay exactly as in the original.
+ * A row of the chain with AUX IN as its source (model/route.h) takes -ADC2 L / R / K, without the AUX level, and
+ * AUX IN then leaves the straight path to the outputs.
  * The looper (engine/looper.c) adds its loop before the chain (PRE) or before the global EQ (POST), the drum
  * machine (engine/drums.c) after the global EQ. USB audio (usb/usb_audio.h): playback channel 3 joins the
  * guitar before the chain, 1 / 2 the output after AUX IN; recording taps the dry / processed signal after the

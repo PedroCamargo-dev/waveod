@@ -7,8 +7,9 @@
  *   11      EXP 1 position, its current A / B group      13      EXP 1 A (< 64) / B
  *   16 18 20  quick knob 1-3 to value / 100 of its range (BPM: 40 + value x 2.6)
  *   17 19 21  quick knob 1-3 a step down (< 64) / up
- *   22 / 23 bank up / down             24 / 25 preset up / down
- *   26 27 28  the original's bank screen: the presets list, open (>= 64) / back to the main screen
+ *   22 / 23 bank up / down (at once, whatever BANK SELECT says)        24 / 25 preset up / down
+ *   26 27 28  the original's bank screen (scr_bank.c) on the bank playing, open (>= 64) / back to the main screen
+ *   while the bank screen is shown: 22 / 26 its next bank, 23 / 27 the one before (its event table)
  *   29      preset mode (< 64) / stomp mode
  *   30      scene 1-4 (values 0-3; waveod's, not in the original)
  *   31      footswitch mode: 0 preset, 1 stomp, 2 scenes, 3-127 the next one (waveod's)
@@ -57,6 +58,15 @@ static void open_or_home(struct ui_ctx *ui, enum screen_id id, int value)
         ui_tab(ui_home());
     else if (ui->current != id)
         ui_go(id);
+}
+
+/* CC 26-28: the bank screen on the bank playing (>= 64) / back to the main screen */
+static void bank_screen(struct ui_ctx *ui, int value)
+{
+    if (value < 64)
+        ui_tab(ui_mode_tab());
+    else if (ui->current != SCR_BANK)
+        ui_bank(0);
 }
 
 /* FUN_0002CDBC (absolute) / FUN_0002CD0C (relative) */
@@ -196,11 +206,20 @@ void ui_midi_control(int cc, int value)
         case 13: rig_exp_group(r, value >= 64); break;
         case 16: case 18: case 20: quick_knob(ui, (cc - 16) / 2, value, 0); break;
         case 17: case 19: case 21: quick_knob(ui, (cc - 17) / 2, value, 1); break;
-        case 22: load(r->index + 4); return;
-        case 23: load(r->index - 4); return;
+        case 22: case 23: case 26: case 27:
+            if (ui->current == SCR_BANK) {      /* the bank screen's own events (0x16 / 0x1A up, 0x17 / 0x1B down) */
+                ui_bank(cc == 22 || cc == 26 ? 1 : -1);
+                return;
+            }
+            if (cc == 22 || cc == 23) {         /* at once, also on WAIT */
+                load(r->index + (cc == 22 ? 4 : -4));
+                return;
+            }
+            bank_screen(ui, value);
+            return;
         case 24: load(r->index + 1); return;
         case 25: load(r->index - 1); return;
-        case 26: case 27: case 28: open_or_home(ui, SCR_PRESETS, value); return;
+        case 28: bank_screen(ui, value); return;
         case 29: ui_set_mode(value >= 64 ? FS_MODE_STOMP : FS_MODE_PRESET); return;
         case 31: ui_set_mode(value <= FS_MODE_SCENE ? value : (footswitch_mode(ui) + 1) % 3); return;
         case 30: if (value < SCENE_COUNT) footswitch_scene(ui, value); return;

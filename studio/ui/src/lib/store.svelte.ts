@@ -8,39 +8,19 @@ import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
-  BlockClip, BlockPaste, CatalogItem, CtlTable, EditResult, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan,
-  Param, PresetDetail, PresetEntry, Progress, Rig,
+  BlockClip, CatalogItem, CtlTable, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
+  Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
-import { movesTo, routeInsert } from './route';
+import { DST, RP, SRC, movesTo, routeInsert, type RouteShape } from './route';
+import type { JointName } from './wires';
 
 export type Selection =
   | { kind: 'block'; slot: number }
   | { kind: 'cell'; cell: number }
-  | { kind: 'joint'; which: 'split' | 'merge' | 'out_a' | 'out_b' | 'in_a' | 'in_b' }
+  | { kind: 'joint'; which: JointName }
+  | { kind: 'end'; row: number; out: boolean }      // a row's source or destination (lanes)
   | null;
-
-export type DualInput = 0 | 1 | 2; // 0 = IN (guitar/mic), 1 = FX Return, 2 = AUX IN
-
-/** Decode Dual L/R per-lane inputs + L/R output swap packed in route.joints[3] (mirrors src/model/route.h) */
-export function decodeDualMix(mix: number): { inA: DualInput; inB: DualInput; swapped: boolean } {
-  const swapped = mix >= 75;
-  let code = 0;
-  if (mix >= 1 && mix <= 8) code = mix;
-  else if (mix >= 91 && mix <= 98) code = mix - 90;
-  return {
-    inA: Math.min(2, Math.floor(code / 3)) as DualInput,
-    inB: (code % 3) as DualInput,
-    swapped,
-  };
-}
-
-/** Encode Dual L/R per-lane inputs + L/R output swap into route.joints[3] (mirrors src/model/route.h) */
-export function encodeDualMix(inA: DualInput, inB: DualInput, swapped: boolean): number {
-  const code = inA * 3 + inB;
-  if (code === 0) return swapped ? 100 : 0;
-  return swapped ? 90 + code : code;
-}
 
 export type Screen = 'grid' | 'presets' | 'drums' | 'pedal' | 'effects' | 'nam' | 'global' | 'irs' | 'perf';
 
@@ -58,6 +38,23 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
 export const isVacant = (p: PresetEntry | undefined) => !p || p.place === 2 || p.origin === 2;
+
+/** whether the routing has this diamond now */
+function jointShown(r: Rig, which: JointName) {
+  if (!r.lanes) return which === 'split' ? r.route.mode !== 0 : which === 'merge' && r.route.mode === 1;
+  const e = r.lanes.row[which.endsWith('3') ? 2 : 1];
+  return which.startsWith('split') ? e.src === SRC.SPLIT : e.dst === DST.MERGE;
+}
+
+/** a preset volume (EDIT.VOLUME) or BPM (EDIT.BPM) shown in r before the pedal says so */
+function showLevel(r: Rig, op: number, v: number) {
+  if (op === EDIT.VOLUME) {
+    r.volume = v;
+  } else {
+    r.bpm = v;
+    if (!r.global_tempo) r.tempo = v;       // the effects follow it unless the global tempo is on
+  }
+}
 
 class Studio {
   screen = $state<Screen>('grid');
@@ -91,6 +88,7 @@ class Studio {
   private ownGen = -1;
   private paramsFor = -1;
   private sending = new Map<string, number>();   // "slot/k" -> the latest value not yet sent
+  private levels = new Map<number, number>();    // EDIT.VOLUME / EDIT.BPM -> the latest value not yet sent
 
   get selectedBlock() {
     const s = this.selection;
@@ -172,7 +170,8 @@ class Studio {
     else this.demoSetup();
   }
 
-  /** the demonstration takes ?preset=N&select=SLOT&route=MODE&screen=…&pick=N (design reviews, screenshots) */
+  /** the demonstration takes ?preset=N&select=SLOT&route=MODE&screen=…&pick=N&joint=NAME&lanes=JSON&end=ROW(i|o)
+   *  (design reviews, screenshots) */
   private async demoSetup() {
     try {
       const q = new URLSearchParams(location.search);
@@ -183,7 +182,11 @@ class Studio {
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));
         if (q.has('select')) await this.select({ kind: 'block', slot: Number(q.get('select')) });
-        if (q.get('joint') === 'split' || q.get('joint') === 'merge') this.selection = { kind: 'joint', which: q.get('joint') as 'split' | 'merge' };
+        // lanes: a rig's { route, lanes } as the pedal answers it (JSON), drawn over the demonstration's preset
+        if (q.has('lanes') && this.rig) Object.assign(this.rig, JSON.parse(q.get('lanes')!));
+        const j = q.get('joint');
+        if (j === 'split' || j === 'merge' || j === 'split3' || j === 'merge3') this.selection = { kind: 'joint', which: j };
+        if (q.has('end')) this.selection = { kind: 'end', row: Number(q.get('end')![0]), out: q.get('end')![1] === 'o' };
       }
     } catch (e) {
       this.say(errorText(e), 'error');
@@ -255,9 +258,13 @@ class Studio {
     const r = await this.run(() => this.backend!.rig());
     if (!force && before && r.gen === before.gen && r.loads === before.loads) return;
     const loaded = !before || r.loads !== before.loads || r.index !== before.index;
+    if (loaded) this.levels.clear();
+    for (const [op, v] of this.levels) showLevel(r, op, v);   // still on its way: what the user set stays
     this.rig = r;
     const sel = this.selection;
     if (sel?.kind === 'block' && !r.blocks.some((b) => b.slot === sel.slot)) this.selection = null;
+    if (sel?.kind === 'end' && (!r.lanes || sel.row >= r.lanes.rows)) this.selection = null;
+    if (sel?.kind === 'joint' && !jointShown(r, sel.which)) this.selection = null;
     if (loaded) {
       this.selection = null;
       this.params = [];
@@ -367,6 +374,31 @@ class Studio {
     }
   }
 
+  /** the preset volume (0..100, 50 = unity) and its own BPM (40..300), as the pedal's VOL / BPM: shown at once,
+   *  sent coalesced */
+  setVolume(v: number) { this.setLevel(EDIT.VOLUME, Math.min(100, Math.max(0, Math.round(v)))); }
+  setBpm(v: number) { this.setLevel(EDIT.BPM, Math.min(300, Math.max(40, Math.round(v)))); }
+  /** the preset's own BPM (older pedals send only the tempo the effects follow) */
+  get presetBpm() { return this.rig ? this.rig.bpm ?? this.rig.tempo : 0; }
+
+  private setLevel(op: number, v: number) {
+    const r = this.rig;
+    if (!r || (op === EDIT.VOLUME ? r.volume : this.presetBpm) === v) return;
+    showLevel(r, op, v);
+    r.dirty = true;
+    const inFlight = this.levels.has(op);
+    this.levels.set(op, v);
+    if (!inFlight) void this.flushLevel(op);
+  }
+
+  private async flushLevel(op: number) {
+    while (this.levels.has(op)) {
+      const v = this.levels.get(op)!;
+      const r = await this.edit(op, v);
+      if (this.levels.get(op) === v || !r) this.levels.delete(op);
+    }
+  }
+
   resetParam(k: number) {
     const p = this.params.find((x) => x.k === k);
     if (p) this.setParam(k, p.default);
@@ -404,7 +436,7 @@ class Studio {
   async insert(slot: number, lane: number, at: number) {
     const r = this.rig;
     if (!r) return;
-    const plan = routeInsert(r.route, r.blocks, slot, lane, at);
+    const plan = routeInsert(this.shape!, r.blocks, slot, lane, at);
     if (plan.kind !== 'ok') return;
     const moves = this.canInsert ? null : movesTo(r.blocks, plan.cells);
     if (!this.canInsert && !moves) return;
@@ -543,6 +575,59 @@ class Studio {
     }
   }
 
+  // ---------------------------------------------------------------- the block clipboard (protocol 19)
+  blockClip = $state<BlockClip | null>(null);
+
+  /** the pedal copies and pastes a block itself (protocol 19; the demonstration too) */
+  get canClipboard() { return (this.hello?.protocol ?? 0) >= 19 || this.link?.transport === 'demonstração'; }
+
+  /** the block in `slot` (the selected one by default) onto the clipboard: its model and values as the pedal has
+   *  them now. It stays there across presets, so a block goes from one preset to another. */
+  async copyBlock(slot?: number) {
+    const s = slot ?? (this.selection?.kind === 'block' ? this.selection.slot : -1);
+    const blk = this.rig?.blocks.find((b) => b.slot === s);
+    if (!blk || !this.canClipboard) return;
+    if (blk.kind === 'routing') {
+      this.say(t('store.clip_routing'), 'error');
+      return;
+    }
+    if (blk.kind === 'missing') {
+      this.say(t('store.clip_missing', { name: blk.name }), 'error');
+      return;
+    }
+    try {
+      const m = await this.run(() => this.backend!.blockCopy(blk.slot));
+      this.blockClip = { ...m, name: blk.name };
+      this.say(t('store.clip_copied', { name: blk.name }));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+    }
+  }
+
+  /** the clipboard's block over the selected (or given) block, else into the selected (or given) empty cell, else
+   *  into the first empty one; the pedal finds the model by its id and keeps the values the block's own */
+  async pasteBlock(slot?: number, cell?: number) {
+    const clip = this.blockClip;
+    if (!clip || !this.rig || !this.canClipboard) return;
+    const sel = this.selection;
+    const s = slot ?? (cell === undefined && sel?.kind === 'block' ? sel.slot : -1);
+    const c = s >= 0 ? -1 : cell ?? (sel?.kind === 'cell' ? sel.cell : this.firstFreeCell());
+    if (s < 0 && (c < 0 || this.rig.blocks.length >= 12)) {   // a new block needs one of the 12 slots too
+      this.say(t('store.chain_full'), 'error');
+      return;
+    }
+    let got: number;
+    try {
+      got = await this.run(() => this.backend!.blockPaste(s, c));
+    } catch (e) {
+      this.say(errorText(e), 'error');
+      return;
+    }
+    await this.refresh(true);
+    await this.select({ kind: 'block', slot: got });
+    this.say(t('store.clip_pasted', { name: clip.name }));
+  }
+
   /** a model chosen in the browser: into the selected block, or the selected (or given) empty cell */
   async choose(menu: number, index: number, cell?: number) {
     const sel = this.selection;
@@ -568,102 +653,14 @@ class Studio {
 
   private firstFreeCell() {
     const used = new Set(this.rig?.blocks.map((b) => b.cell));
-    for (let c = 0; c < 12; c++) if (!used.has(c)) return c;
+    for (let c = 0; c < (this.rig?.lanes?.rows ?? 2) * 6; c++) if (!used.has(c)) return c;
     return -1;
   }
 
-  // ---------------------------------------------------------------- the block clipboard
-  blockClip = $state<BlockClip | null>(null);
-
-  /** the block in `slot` (the selected one by default) onto the clipboard, its knobs as they are now (a knob being
-   *  dragged, or an edit the pedal has not answered yet, goes as the screen shows it) */
-  async copyBlock(slot?: number) {
+  /** the routing as lib/route.ts takes it: with lanes, the pedal's own lane of each cell */
+  get shape(): RouteShape | null {
     const r = this.rig;
-    const s = slot ?? (this.selection?.kind === 'block' ? this.selection.slot : -1);
-    const blk = r?.blocks.find((b) => b.slot === s);
-    if (!r || !blk) return;
-    if (blk.kind === 'missing') {
-      this.say(t('store.block_paste_missing', { name: blk.name }), 'error');
-      return;
-    }
-    if (blk.kind === 'routing') {
-      this.say(t('store.block_copy_routing'), 'error');
-      return;
-    }
-    // the selected block's parameters are the ones on screen; another slot's are read (fetchParams only keeps its own)
-    if (this.paramsFor !== blk.slot) await this.fetchParams(blk.slot);
-    const ps = this.paramsFor === blk.slot ? this.params : await this.run(() => this.backend!.block(blk.slot));
-    const knobs = Array<number>(15).fill(0);
-    for (const p of ps) knobs[p.knob] = p.value;
-    this.blockClip = { menu: blk.menu, index: blk.index, id: blk.id, on: blk.on, knobs, name: blk.name };
-    this.say(t('store.block_copied', { name: blk.name, label: presetLabel(r.index) }));
-  }
-
-  /** the clipboard's block into the edited preset: the selected cell, else the selected block (any model), else the
-   *  chain's same model (first in order) or its first free cell; every change goes through the live edits (no flash).
-   *  `auto` ignores the selection (a paste into the active preset from the presets screen). */
-  async pasteBlockLive(auto = false) {
-    const clip = this.blockClip;
-    const r = this.rig;
-    if (!clip || !r) return;
-    await this.ensureCatalog(clip.menu);
-    const cat = this.catalogs[clip.menu];
-    if (cat) {                                          // the module may be gone since the block was copied
-      const item = cat.find((i) => (clip.id ? i.id === clip.id : i.index === clip.index));
-      if (!item || item.kind === 'missing' || item.kind === 'routing') {
-        this.say(t('store.block_paste_missing', { name: clip.name }), 'error');
-        return;
-      }
-    }
-    const sel = auto ? null : this.selection;
-    let slot = -1;
-    if (sel?.kind === 'cell') {
-      const res = await this.edit(EDIT.PLACE, sel.cell, clip.menu, clip.index);
-      if (!res || res.result < 0) return;
-      slot = res.result;
-    } else if (sel?.kind === 'block') {                 // the user pointed at the target: replace it, whatever it is
-      slot = sel.slot;
-      const res = await this.edit(EDIT.REPLACE, slot, clip.menu, clip.index);
-      if (!res || res.result < 0) return;
-    } else {
-      let same = -1;                                    // the same model in the chain, the first one in order
-      for (const s of r.order) {
-        const b = r.blocks.find((x) => x.slot === s);
-        if (b && b.menu === clip.menu && (clip.id ? b.id === clip.id : b.index === clip.index)) { same = s; break; }
-      }
-      if (same >= 0) {
-        slot = same;
-        const res = await this.edit(EDIT.REPLACE, slot, clip.menu, clip.index);
-        if (!res || res.result < 0) return;
-      } else {
-        const cell = this.firstFreeCell();
-        if (cell < 0) {
-          this.say(t('store.block_paste_full', { label: presetLabel(r.index) }), 'error');
-          return;
-        }
-        const res = await this.edit(EDIT.PLACE, cell, clip.menu, clip.index);
-        if (!res || res.result < 0) return;
-        slot = res.result;
-      }
-    }
-    let on: EditResult | null = null;
-    try {                                               // the block is in the chain: a failed knob or read shows, not a false success
-      await this.refresh(true);
-      const ps = await this.run(() => this.backend!.block(slot));
-      for (const p of ps) {
-        const v = clip.knobs[p.knob];
-        if (!Number.isFinite(v)) continue;
-        await this.edit(EDIT.PARAM, slot, p.k, 0, stepped(p, v), true);
-      }
-      on = await this.edit(EDIT.ON, slot, clip.on ? 1 : 0);
-      await this.refresh(true);
-      await this.select({ kind: 'block', slot });
-    } catch (e) {
-      this.say(errorText(e), 'error');
-      return;
-    }
-    // a refused EDIT.ON already showed its error: the block stays visible, without the success toast
-    if (on && on.result >= 0) this.say(t('store.block_pasted_live', { name: clip.name, label: presetLabel(r.index) }));
+    return r ? { mode: r.route.mode, split: r.route.split, merge: r.route.merge, cells: r.lanes?.cells } : null;
   }
 
   async route(mode: number, split?: number, merge?: number) {
@@ -673,56 +670,44 @@ class Studio {
     await this.refresh(true);
   }
 
+  /** a routing parameter (lib/route.ts RP: the joints, the third row's, a row's levels and pan), 0..100 */
   async joint(k: number, value: number) {
-    if (!this.rig) return;
-    const v = Math.max(0, Math.min(100, Math.round(value)));
-    this.rig.route.joints[k] = v;
+    const r = this.rig, v = Math.round(value);
+    if (!r) return;
+    const row = r.lanes?.row[k % 3];        // the rows' parameters come in threes, row by row
+    if (k < RP.JOINT3) r.route.joints[k] = v;
+    else if (!r.lanes || !row) return;
+    else if (k < RP.IN_LEVEL) r.lanes.joint3[k - RP.JOINT3] = v;
+    else if (k < RP.OUT_LEVEL) row.in.level = v;
+    else if (k < RP.OUT_PAN) row.out.level = v;
+    else row.out.pan = v;
     await this.edit(EDIT.JOINT, k, v);
   }
 
-  /** Dual L/R helper: normalize legacy [mix=50, panA=50, panB=50] defaults before updating pan or L/R invert */
-  private async ensureDualJointsInit() {
-    const j = this.rig?.route.joints;
-    if (!j || this.rig?.route.mode !== 2) return;
-    if (j[3] === 50 && j[4] === 50 && j[5] === 50) {
-      await this.joint(3, 0);
-      await this.joint(4, 0);
-      await this.joint(5, 100);
-    }
+  // ---------------------------------------------------------------- lanes (protocol 18)
+  /** rows with a source and a destination of their own, and the third row */
+  get canLanes() { return !!this.rig?.lanes; }
+
+  /** a mode chip: with lanes the mode as a whole, rows 1 and 2 linked as it says again */
+  async mode(mode: number) {
+    if (!this.canLanes) return this.route(mode);
+    await this.edit(EDIT.MODE, mode, 0, 0, 0, true);
+    await this.refresh(true);
   }
 
-  async setDualPan(which: 'a' | 'b', value: number) {
-    await this.ensureDualJointsInit();
-    await this.joint(which === 'a' ? 4 : 5, value);
+  /** the third row on (beside the others: a copy of the input, mixed in at the end) or off (an empty one only) */
+  async row3(on: boolean) {
+    const r = await this.edit(EDIT.ROW3, on ? 1 : 0, 0, 0, 0, true);
+    if (r && r.result <= 0) this.say(t(on ? 'grid.not_here' : 'grid.row3_busy'));
+    await this.refresh(true);
   }
 
-  async toggleDualInvert() {
-    await this.ensureDualJointsInit();
-    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
-    await this.joint(3, encodeDualMix(cur.inA, cur.inB, !cur.swapped));
-  }
-
-  async setDualInput(which: 'a' | 'b', src: DualInput) {
-    await this.ensureDualJointsInit();
-    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
-    const nextA = which === 'a' ? src : cur.inA;
-    const nextB = which === 'b' ? src : cur.inB;
-    await this.joint(3, encodeDualMix(nextA, nextB, cur.swapped));
-  }
-
-  async resetDualInputs() {
-    await this.ensureDualJointsInit();
-    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
-    await this.joint(3, encodeDualMix(0, 0, cur.swapped));
-  }
-
-  async resetDualOutputs() {
-    const cur = decodeDualMix(this.rig?.route.joints[3] ?? 0);
-    await this.joint(1, 100);
-    await this.joint(2, 100);
-    await this.joint(3, encodeDualMix(cur.inA, cur.inB, false));
-    await this.joint(4, 0);
-    await this.joint(5, 100);
+  /** a row's source (RIN.*) or destination (ROUT.*); `at` / `col`: the row and the column the third row's split or
+   *  merge hangs on. The pedal refuses what cannot be played (a loop). */
+  async rowEnd(row: number, out: boolean, kind: number, at = 0, col = 0) {
+    const r = await this.edit(out ? EDIT.ROW_OUT : EDIT.ROW_IN, row, kind, at | (col << 8), 0, true);
+    if (r && r.result <= 0) this.say(t('grid.not_here'));
+    await this.refresh(true);
   }
 
   /** the scene menu's edits (protocol 10; the demonstration has them too) */
@@ -1014,51 +999,34 @@ class Studio {
     }
   }
 
-  /** the clipboard's block into the stored preset `index`, silently (the active one takes the live path instead) */
-  async pasteBlockInto(index: number) {
-    const clip = this.blockClip;
-    if (!clip) return;
-    if (index === this.rig?.index) {                    // never the stored path for the preset being edited
-      await this.pasteBlockLive(true);
-      return;
-    }
-    if (isVacant(this.presets[index])) {
-      this.say(t('store.block_paste_empty', { label: presetLabel(index) }), 'error');
-      return;
-    }
-    // the block the paste will go over, for its name in the toast (the backend's same-model rule: menu and id)
-    const hit = this.details[index]?.blocks.find(
-      (b) => b.menu === clip.menu && (clip.id ? b.id === clip.id : b.index === clip.index));
-    const over = hit ? this.modelName(hit.menu, hit.id, hit.index) ?? clip.name : clip.name;
-    const pasted: { got: BlockPaste | null } = { got: null };
-    const ok = await this.change(async () => { pasted.got = await this.backend!.pasteBlock(index, $state.snapshot(clip)); });
-    const got = pasted.got;
-    if (!ok || !got) return;
-    this.forget([index]);
-    if (this.picked === index) void this.detail(index);
-    this.say(got.replaced
-      ? t('store.block_pasted_replaced', { name: clip.name, block: over, label: presetLabel(index) })
-      : t('store.block_pasted', { name: clip.name, label: presetLabel(index) }));
-  }
-
-  /** the preset `src` into the first empty place, under its own name: the active one through SAVE (its live edits,
-   *  controls, scenes and modulators), a stored one through COPY (the raw preset) */
+  /** the stored preset `src` copied into the first empty place after it (around to 01A), which is then shown. The
+   *  active preset's unsaved edits are not in the stored one: saved first or left out, as the user says. */
   async duplicatePreset(src: number) {
-    const dst = this.presets.findIndex((p) => isVacant(p));
+    if (!this.backend || isVacant(this.presets[src])) return;
+    let dst = -1;
+    for (let k = 1; k < 240 && dst < 0; k++) if (isVacant(this.presets[(src + k) % 240])) dst = (src + k) % 240;
     if (dst < 0) {
       this.say(t('store.duplicate_full'), 'error');
       return;
     }
-    let ok: boolean;
-    if (this.rig?.index === src) {
-      ok = await this.save(dst);
-    } else {
-      await this.copyPreset(src, dst);
-      ok = !isVacant(this.presets[dst]);                // the list was read again after the copy
+    if (this.rig?.index === src && this.rig.dirty) {
+      const id = await this.ask({
+        title: t('ctl.unsaved_title', { label: presetLabel(src) }),
+        text: t('store.duplicate_unsaved', { label: presetLabel(src) }),
+        actions: [{ id: 'save', label: t('store.duplicate_save'), kind: 'primary' },
+                  { id: 'stored', label: t('store.duplicate_stored') }, { id: 'cancel', label: t('common.cancel') }],
+      });
+      if (id === 'save') {
+        if (!(await this.save())) return;
+      } else if (id !== 'stored') {
+        return;
+      }
     }
-    if (!ok) return;                                    // the failed op's error toast stays
-    this.picked = dst;
-    this.say(t('store.duplicated', { label: presetLabel(dst) }));
+    const ok = await this.change(() => this.backend!.copy(src, dst));
+    this.forget([dst]);
+    if (!ok) return;
+    this.pick(dst);
+    this.say(t('store.duplicated', { src: presetLabel(src), dst: presetLabel(dst) }));
   }
 
   /** the preset into a file: a pack (.wvpack: the preset and the captures, IRs and modules it uses) or the preset

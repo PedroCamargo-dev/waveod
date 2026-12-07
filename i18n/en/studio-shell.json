@@ -16,6 +16,7 @@
   "studio.link.busy": "port in use by another program",
   "studio.link.boot": "update mode",
   "studio.link.silent": "the pedal did not answer",
+  "studio.link.boot": "update mode",
   "studio.link.old": "old firmware",
   "studio.link.failed": "emulator stopped",
   "studio.link.updating": "writing firmware…",

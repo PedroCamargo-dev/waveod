@@ -2,22 +2,21 @@
  * 04 Tuner (tab TUNER): the note in very large letters with its octave, a scale of 41 ticks (-50..+50 cents,
  * the centre one tall and white) with a sliding bar, the frequency and the deviation. Green within 3 cents,
  * and it stays green until 6 cents off so a reading jittering at the threshold does not blink (model/tuner.h);
- * amber otherwise, as in the design. The footer button silences the output (MUTE) or lets it pass (BYPASS) for this
- * visit, starting from the TUNER AUDIO setting without changing it.
+ * amber otherwise, as in the design. The output is muted unless the settings say otherwise.
  *
- * The view is chosen in GLOBAL › AFINADOR › VISOR, or a tap on the scale steps through the three (the screen
- * obeys; nothing switches by itself). AGULHA: the needle. STROBE: two bands of stripes in place of the scale,
- * running right when the note is sharp and left when it is flat, faster the further off (the lower band at half
- * the speed, for the last cents); they stand still in tune. POLITUNE: six columns, E A D G B E, each with its
- * string's name and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the
- * cents under it; a string that does not sound is dim (model/tuner.h).
+ * STROBE (GLOBAL › AFINADOR › VISOR, or a tap on the scale): two bands of stripes in place of the scale, running
+ * right when the note is sharp and left when it is flat, faster the further off (the lower band at half the
+ * speed, for the last cents); they stand still in tune.
+ *
+ * Strummed (several open strings at once, no single pitch): six columns, E A D G B E, each with its string's name
+ * and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the cents under it; a
+ * string that does not sound is dim. Plucking one string brings the one-note view back (model/tuner.h).
  *
  * Opened from the MENU screen, by a footswitch link to TUNER (factory presets: A + B) or from the settings. Any
  * footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (ui.c: footswitch_skip).
  */
 #include "model/tuner.h"
 #include "platform/time.h"
-#include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/top_bar.h"
@@ -36,8 +35,6 @@ LV_FONT_DECLARE(font_note_140)
 #define TICKS       41
 #define BAR_W       8
 #define FOOT_Y      (SCALE_Y + SCALE_H)
-#define MUTE_W      190
-#define MUTE_H      44                      /* a finger's height: the whole footer centre is the target */
 #define C_SILENT    C_DIM
 #define STROBE_P    32                      /* the upper band's period (px); the lower band's is twice that */
 #define STROBE_K    8.0f                    /* px per second per cent */
@@ -51,10 +48,7 @@ LV_FONT_DECLARE(font_note_140)
 static struct {
     lv_obj_t *body, *note, *octave;
     lv_obj_t *ticks[TICKS], *indicator;
-    lv_obj_t *hz, *cents;
-    lv_obj_t *mute_btn, *mute_text;         /* the footer button: MUTE (silenced) / BYPASS (the sound passes) */
-    int muted;                              /* this visit only: the setting is not changed */
-    lv_obj_t *wait;                         /* the empty state: no note yet */
+    lv_obj_t *hz, *cents, *ref;
     lv_obj_t *scale_hit, *strobe;
     struct {
         lv_obj_t *name, *track, *zero, *top, *bottom, *mark, *cents;
@@ -93,18 +87,8 @@ static void on_scale(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    ui->settings->tuner_view = (uint8_t)((ui->settings->tuner_view + 1) % SETTINGS_TUNER_VIEWS);
+    ui->settings->tuner_strobe = !ui->settings->tuner_strobe;
     settings_touch();                       /* written after a pause */
-    ui->rev++;
-}
-
-/* the footer button: silence the output while tuning, or let it pass; this visit only */
-static void on_mute(struct ui_ctx *ui, const struct gesture *g)
-{
-    if (g->kind != GESTURE_TAP)
-        return;
-    s.muted = !s.muted;
-    tuner_set_mute(s.muted);
     ui->rev++;
 }
 
@@ -129,17 +113,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.colour = C_SILENT;
     s.hz = theme_label(root, &font_value_20, C_LABEL, 0);
     s.cents = theme_label(root, &font_value_20, C_ACCENT, 0);
-    s.mute_btn = theme_box(root, (UI_W - MUTE_W) / 2, FOOT_Y + (UI_H - FOOT_Y - MUTE_H) / 2, MUTE_W, MUTE_H, C_BG);
-    lv_obj_set_style_radius(s.mute_btn, 3, 0);
-    lv_obj_set_style_border_width(s.mute_btn, 1, 0);
-    lv_obj_set_style_border_color(s.mute_btn, rgb(C_BORDER_OFF), 0);
-    gesture_bind(s.mute_btn, on_mute, 0);
-    s.mute_text = theme_label(s.mute_btn, &font_label_12, C_OFF, 1);
-    lv_obj_center(s.mute_text);
-    s.wait = theme_label(root, &font_body_14, C_LABEL, 0);
-    lv_label_set_text(s.wait, T(MSG_SCREENS_TUNER_WAIT));
-    lv_obj_align(s.wait, LV_ALIGN_TOP_MID, 0, (NOTE_Y0 + NOTE_Y1) / 2 - 8);
-    lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
+    s.ref = theme_label(root, &font_label_12, C_OFF, 1);
     for (int i = 0; i < TUNER_STRINGS; i++) {
         static const char *const open[TUNER_STRINGS] = { "E", "A", "D", "G", "B", "E" };
         int cx = SCALE_X + i * COL_W + COL_W / 2;
@@ -159,10 +133,9 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 static void enter(struct ui_ctx *ui)
 {
     s.tuned = 0;
-    s.muted = ui->settings->tuner_mute;      /* the setting only starts the visit; the button changes this visit */
     for (int i = 0; i < TUNER_STRINGS; i++)
         s.col[i].tuned = 0;
-    tuner_start(ui->settings->a4, s.muted, ui->settings->tuner_view);
+    tuner_start(ui->settings->a4, ui->settings->tuner_mute);
 }
 
 static void leave(struct ui_ctx *ui)
@@ -176,7 +149,7 @@ static void tick(struct ui_ctx *ui)
     if (tuner_poll())
         ui->rev++;
     uint32_t now = time_ms();
-    if (ui->settings->tuner_view != TUNER_STROBE || now - s.moved_at < 33)  /* about 30 frames per second */
+    if (!ui->settings->tuner_strobe || now - s.moved_at < 33)  /* about 30 frames per second */
         return;
     float dt = (float)(now - s.moved_at) * 0.001f;
     s.moved_at = now;
@@ -251,9 +224,7 @@ static void refresh(struct ui_ctx *ui)
     struct tuner_reading r;
     tuner_get(&r);
     top_bar_tabs(SCR_TUNER);
-    int view = ui->settings->tuner_view;
-    int strobe = view == TUNER_STROBE, poly = view == TUNER_POLY, one = !poly;
-    tuner_set_view(view);                   /* the model gives the six strings only for the poly view */
+    int strobe = ui->settings->tuner_strobe, one = !r.strummed;
     for (int i = 0; i < TICKS; i++)
         show(s.ticks[i], one && !strobe);
     show(s.strobe, one && strobe);
@@ -261,7 +232,7 @@ static void refresh(struct ui_ctx *ui)
     show(s.octave, one);
     show(s.hz, one);
     show(s.cents, one);
-    show(s.scale_hit, 1);                   /* the tap that steps the view, over the scale or the columns' band */
+    show(s.scale_hit, one);                 /* (the tap that changes needle / strobe: not under the columns) */
     for (int i = 0; i < TUNER_STRINGS; i++) {
         show(s.col[i].name, !one);
         show(s.col[i].track, !one);
@@ -272,24 +243,21 @@ static void refresh(struct ui_ctx *ui)
         if (one)
             show(s.col[i].mark, 0);
     }
-    lv_snprintf(ref, sizeof ref, "A4 = %d Hz \xC2\xB7 %s", ui->settings->a4,
-                T(s.muted ? MSG_SETTINGS_MUTE : MSG_SHARED_BYPASS));
-    theme_set_text(s.mute_text, ref);
-    theme_set_color(s.mute_text, s.muted ? C_ACCENT : C_OFF);
-    theme_set_border(s.mute_btn, s.muted ? C_ACCENT : C_BORDER_OFF);
-    if (poly) {
+    lv_snprintf(ref, sizeof ref, "A4 = %d Hz%s%s", ui->settings->a4, ui->settings->tuner_mute ? " \xC2\xB7 MUTE" : "",
+                strobe ? " \xC2\xB7 STROBE" : "");
+    theme_set_text(s.ref, ref);
+    lv_obj_align(s.ref, LV_ALIGN_TOP_MID, 0, FOOT_Y + (UI_H - FOOT_Y - 14) / 2);
+    if (r.strummed) {
         lv_obj_add_flag(s.indicator, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);   /* the "play a string" hint belongs to the note view */
         s.speed = 0.0f;
         refresh_strings(&r);
         return;
     }
 
     if (!r.valid) {
-        theme_set_text(s.note, "");
+        theme_set_text(s.note, "-");
         theme_set_text(s.octave, "");
         theme_set_color(s.note, C_SILENT);
-        lv_obj_clear_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s.indicator, LV_OBJ_FLAG_HIDDEN);
         theme_set_text(s.hz, "");
         theme_set_text(s.cents, "");
@@ -303,7 +271,6 @@ static void refresh(struct ui_ctx *ui)
     float c = r.cents < -50 ? -50 : r.cents > 50 ? 50 : r.cents;
     s.tuned = tuner_tuned(s.tuned, c);
     uint32_t color = s.tuned ? C_TUNED : C_ACCENT;
-    lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
     theme_set_text(s.note, tuner_note_name(r.note));
     theme_set_color(s.note, color);
     lv_snprintf(oct, sizeof oct, "%d", r.octave);

@@ -42,6 +42,15 @@ static void test_record(void)
     memcpy(&gain, out + 0x7c + 4 * EQ_B3_G, 4);
     CHECK(diff == 1 + 2 && (int8_t)out[0x1a] == -7 && gain == 4.0f, "only the changed fields are written (%d)", diff);
 
+    /* the screen timeout: the original's Display Time, u16 seconds at +0x18, 0 = never (the factory setting) */
+    globals_decode(globals_factory, &g);
+    CHECK(g.standby == 0, "factory screen timeout: never (%d)", g.standby);
+    g.standby = 1800;
+    globals_encode(&g, globals_factory, out);
+    CHECK(out[0x18] == 0x08 && out[0x19] == 0x07, "30 min stored as 1800 s at +0x18");
+    globals_decode(out, &g);
+    CHECK(g.standby == 1800, "screen timeout reads back (%d)", g.standby);
+
     CHECK(globals_decode(0, &g) == -1 && g.aux_level == 50, "no record: factory values");
 }
 

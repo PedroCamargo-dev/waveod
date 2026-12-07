@@ -78,7 +78,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | Setting | What it does |
 |---|---|
 | `EXP 2 JACK` | What is plugged into the **EXP 2 jack**: `PEDAL` (an expression pedal), `1 FOOTSWITCH` or `2 FOOTSWITCHES`. Set as a footswitch input, the jack no longer moves the EXP 2 links. |
-| `EXT. FS 1` | What the first external footswitch does, when you let it go: `-` (nothing), `CTRL 1` to `CTRL 4` (what **A** to **D** do in `STOMP` mode), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` to `PRESET D`, `MODE` (the next footswitch mode). |
+| `EXT. FS 1` | What the first external footswitch does when it has no links on the controls screen ([Controls](07-controls.md)), when you let it go: `-` (nothing), `CTRL 1` to `CTRL 4` (what **A** to **D** do in `STOMP` mode), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` to `PRESET D`, `MODE` (the next footswitch mode). |
 | `EXT. FS 2` | The same for the second footswitch (only with `2 FOOTSWITCHES`). |
 
 ### `MIDI`
@@ -98,6 +98,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | `SPILLOVER` | `OFF`, `UP TO 2 s`, `UP TO 5 s`, `UP TO 10 s` (the factory setting) or `UP TO 20 s`: when you change presets, the delays and reverbs of the preset you left keep ringing for at most that long. It takes effect from the next preset change. See [Spillover](../spillover.md). |
 | `KNOBS IN SCENE` | `AUTO` (the factory setting): a parameter you turn while the scenes are in use gets its own value in each scene. `MANUAL`: only the parameters set to `VALUE PER SCENE: YES` do. See [Scenes](06-scenes.md). |
 | `CAB / IR ENGINE` | `WAVEOD` (the factory setting) or `ORIGINAL`: the sound engine of the Cab and IR blocks. The preset reloads when you change it. See [the Cab block](../cab.md). |
+| `BANK SELECT` | `WAIT` (the factory setting): **BANK −** and **BANK +** open the BANK screen, and the preset playing goes on until you choose one with **A**–**D** ([Playing live](02-playing-live.md)). `INSTANT`: they load the preset with the same letter in the next bank at once. The original firmware keeps the same setting. |
 
 ### `CONTROLS`
 
@@ -110,6 +111,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | Setting | What it does |
 |---|---|
 | `BRIGHTNESS` | The screen's brightness, 10 to 100 % (60 % from the factory). |
+| `SCREEN TIMEOUT` | `NEVER` (the factory setting), or 1, 5, 10, 30 or 60 minutes: when no control is touched for that long, the screen goes dark to spare the display. The next control lights it again. A footswitch also does its job, so the song goes on; a knob, button or touch only wakes the screen. Moving the MASTER knob or an expression pedal wakes it too. The original firmware keeps the same setting (its Display Time). |
 | `TOUCH MARK` | `ON` shows a mark and its position under your finger, to check the touch screen. |
 | `LANGUAGE` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` or `ITALIANO`: the language of the screens. They change at once. |
 
@@ -117,7 +119,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 
 | Setting | What it does |
 |---|---|
-| `TEST` | The last result (`3.36 ms »`), or `MEASURE »` before the first test. Opens the latency test (below). |
+| `TEST` | The last result (`3.47 ms »`), or `MEASURE »` before the first test. Opens the latency test (below). |
 
 ### `SYSTEM`
 
@@ -187,6 +189,8 @@ Choose a test on the top row:
 - `OUTPUT L` or `OUTPUT R` (`» INPUT`): with a cable from that output to the INPUT jack, it measures the whole pedal,
   without the effects.
 - `FX SEND` (`» FX RETURN`): the same through the FX loop jacks.
+- `OUTPUT L` (`» AUX IN`): the same from output L to the AUX IN jack. The AUX IN level in GLOBAL does not change
+  the result.
 - `PRESET` (`NO CABLE`): what the active preset adds on top. The test signal goes through the preset instead of a
   cable, and the outputs are muted. With delays or reverbs in the preset, the first strong sound counts.
 
@@ -194,17 +198,18 @@ The line under the cards says what to plug in. The cable tests play a short swee
 click) and look for it at the input. It starts quiet and gets louder if nothing comes back. Eight runs are made; the
 dashes under the button fill as they are done.
 
-The result shows in large figures (`3.36 ms`) with the same in samples under it (`148.0 SAMPLES AT 44.1 kHz`). With a
-cable, the bar shows the two parts: the pedal's audio buffers (`BUFFERS 128 · 2.90 ms`) and the converters
-(`CONVERTERS 20.0 · 0.45 ms`); with `PRESET`, `THE PRESET ADDS` how much. The last line shows the runs' range, the
-test level and how well the runs matched (`8 RUNS FROM 148.0 TO 148.0 · -30 dBFS · MATCH 100%`).
+The result shows in large figures (`3.47 ms`) with the same in samples under it (`153.0 SAMPLES AT 44.1 kHz`). With a
+cable, the bar shows the two parts: the pedal's audio buffers (`BUFFERS 124 · 2.81 ms`) and the converters
+(`CONVERTERS 29.0 · 0.66 ms`); with `PRESET`, `THE PRESET ADDS` how much. The last line shows the runs' range, the
+test level and how well the runs matched (`8 RUNS FROM 153.0 TO 153.0 · -30 dBFS · MATCH 100%`).
 
 Other results:
 
 - `· UNSTABLE` after the samples: the runs did not agree. Try again.
 - `NO SIGNAL`: with a cable, `NOTHING CAME BACK, NOT EVEN AT -10 dBFS: CHECK THE CABLE`; with `PRESET`,
   `THE PRESET LET NOTHING THROUGH (GATE? VOLUME?)`.
-- `CLIPPED`: the input was overloaded even at the lowest level: `USE THE LINE INPUT (GLOBAL » IN / OUT)`.
+- `CLIPPED`: the input was overloaded even at the lowest level: `USE THE LINE INPUT (GLOBAL » IN / OUT)` (not shown
+  for AUX IN, which has no input type).
 - `CANCELED`: you stopped the test.
 
 | Control | What it does |
@@ -227,6 +232,10 @@ A test started from waveod Studio on the computer shows here too.
 5. Wait for the eight runs, then read the result.
 
 If it says `CLIPPED`, set GLOBAL › `IN / OUT` › `INPUT` to `LINE` and try again (set it back afterwards).
+
+While the cable is plugged, the pedal's output goes back into its own input. The test mutes the preset while it
+runs, but before and after it the preset can feed back and howl: keep **MASTER** down. With the cable in AUX IN this
+happens when `AUX IN LEVEL` is up or when a row of the preset starts at `AUX`.
 
 ### How to measure what a preset adds
 

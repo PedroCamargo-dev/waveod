@@ -5,6 +5,7 @@
 #include "platform/touch.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
+#include "ui/ui_internal.h"
 
 #define MAX_BINDINGS  768           /* every screen's, made at start-up (a row list takes 32) */
 #define READ_MS       15
@@ -38,11 +39,16 @@ static lv_obj_t *cursor, *cursor_text, *hold_bar;
 static void read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
+    static uint8_t waking;          /* the touch that lit the screen (ui_wake): not seen until the finger lifts */
     touch_read(&last);
     remote_touch(&last);
+    if (last.pressed && ui_wake())
+        waking = 1;
+    else if (!last.pressed)
+        waking = 0;
     data->point.x = last.x;
     data->point.y = last.y;
-    data->state = last.pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    data->state = last.pressed && !waking ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 void gesture_init(struct ui_ctx *ui)

@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BlockClip, BlockPaste, BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite, LevelPlan, LevelResult, LevelUndo,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release,
 } from './types';
 
 export interface Backend {
@@ -61,6 +61,9 @@ export interface Backend {
   favoriteApply(key: number, slot: number, cell: number): Promise<number>;
   favoriteExport(keys: number[]): Promise<{ file: string; count: number } | null>;
   favoriteImport(): Promise<{ file: string; added: number; favorites: Favorite[] } | null>;
+  /** the block clipboard (protocol 19): a block of the edited preset copied, pasted over a block or into an empty cell */
+  blockCopy(slot: number): Promise<ClipModel>;
+  blockPaste(slot: number, cell: number): Promise<number>;
   // the effects screen
   library(): Promise<FxLibrary>;
   pickModules(): Promise<ModulePick[] | null>;
@@ -75,6 +78,10 @@ export interface Backend {
   pickFirmware(): Promise<FirmwareFile | null>;
   updateFirmware(path: string): Promise<UpdateDone>;
   cancelUpdate(): Promise<void>;
+  // newer versions (updates.py): not calls to the pedal
+  updateCheck(): Promise<Release>;
+  updateDownloadFirmware(): Promise<FirmwareFile>;
+  openUrl(url: string): Promise<void>;
   // user IRs
   irs(): Promise<IrSlot[]>;
   pickIr(): Promise<IrFile | null>;
@@ -163,6 +170,8 @@ interface PyApi {
   favorite_apply(key: number, slot: number, cell: number): Promise<number>;
   favorite_export(keys: number[]): Promise<{ file: string; count: number } | null>;
   favorite_import(): Promise<{ file: string; added: number; favorites: Favorite[] } | null>;
+  block_copy(slot: number): Promise<ClipModel>;
+  block_paste(slot: number, cell: number): Promise<number>;
   library(): Promise<FxLibrary>;
   pick_modules(): Promise<ModulePick[] | null>;
   install_modules(paths: string[]): Promise<FxLibrary>;
@@ -174,6 +183,9 @@ interface PyApi {
   pick_firmware(): Promise<FirmwareFile | null>;
   update_firmware(path: string): Promise<UpdateDone>;
   cancel_update(): Promise<null>;
+  update_check(): Promise<Release>;
+  update_download_firmware(): Promise<FirmwareFile>;
+  open_url(url: string): Promise<null>;
   irs(): Promise<IrSlot[]>;
   pick_ir(): Promise<IrFile | null>;
   ir_preview(path: string, normalize: boolean): Promise<IrFile>;
@@ -276,6 +288,8 @@ class PyBackend implements Backend {
   favoriteApply(key: number, slot: number, cell: number) { return this.api.favorite_apply(key, slot, cell); }
   favoriteExport(keys: number[]) { return this.api.favorite_export(keys); }
   favoriteImport() { return this.api.favorite_import(); }
+  blockCopy(slot: number) { return this.api.block_copy(slot); }
+  blockPaste(slot: number, cell: number) { return this.api.block_paste(slot, cell); }
   library() { return this.api.library(); }
   pickModules() { return this.api.pick_modules(); }
   installModules(paths: string[]) { return this.api.install_modules(paths); }
@@ -287,6 +301,9 @@ class PyBackend implements Backend {
   pickFirmware() { return this.api.pick_firmware(); }
   updateFirmware(path: string) { return this.api.update_firmware(path); }
   async cancelUpdate() { await this.api.cancel_update(); }
+  updateCheck() { return this.api.update_check(); }
+  updateDownloadFirmware() { return this.api.update_download_firmware(); }
+  async openUrl(url: string) { await this.api.open_url(url); }
   irs() { return this.api.irs(); }
   pickIr() { return this.api.pick_ir(); }
   irPreview(path: string, normalize: boolean) { return this.api.ir_preview(path, normalize); }
