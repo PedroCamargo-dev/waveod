@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -79,6 +81,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
     var data by remember { mutableStateOf<JsonObject?>(null) }
     var links by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
     var mode by remember { mutableStateOf(1) }
+    var global by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -86,25 +89,38 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
     var busy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<JsonObject?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var mods by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
+    var modSheet by remember { mutableStateOf(false) }
 
     suspend fun load() {
         val index = state.rig?.index ?: 0
         loading = true
         error = null
         try {
-            val c = withContext(Dispatchers.IO) { session.controls(index) }
-            val t = c["table"] as? JsonObject
-            withContext(Dispatchers.Main) {
-                data = c
-                links = (t?.get("links") as? JsonArray)?.map { it.jsonObject } ?: emptyList()
-                dirty = false
-                loading = false
+            if (global) {
+                val t = withContext(Dispatchers.IO) { session.globalControls() }
+                withContext(Dispatchers.Main) {
+                    data = buildJsonObject { put("index", 0); put("table", t) }
+                    links = (t["links"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    dirty = false
+                    loading = false
+                }
+            } else {
+                val c = withContext(Dispatchers.IO) { session.controls(index) }
+                val t = c["table"] as? JsonObject
+                withContext(Dispatchers.Main) {
+                    data = c
+                    links = (t?.get("links") as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    mods = (c["mods"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    dirty = false
+                    loading = false
+                }
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) { error = e.message; loading = false }
         }
     }
-    LaunchedEffect(state.rig?.index) { load() }
+    LaunchedEffect(state.rig?.index, global) { load() }
 
     fun save() {
         val c = data ?: return
@@ -116,8 +132,10 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
                     for ((k, v) in t) if (k != "links") put(k, v)
                     put("links", JsonArray(links))
                 }
-                session.writeControls(c.jInt("index"), table, null)
-                val fresh = session.controls(c.jInt("index"))
+                if (global) session.writeGlobalControls(table)
+                else session.writeControls(c.jInt("index"), table, if (mods.isEmpty()) null else JsonArray(mods))
+                val fresh = if (global) buildJsonObject { put("index", 0); put("table", session.globalControls()) }
+                else session.controls(c.jInt("index"))
                 val ft = fresh["table"] as? JsonObject
                 withContext(Dispatchers.Main) {
                     data = fresh
@@ -136,16 +154,25 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
         val rig = state.rig
         ScreenHeader(
             "Controles",
-            if (rig != null) "Ligações do preset ${rig.index + 1} · ${rig.name}" else "Ligações do preset",
+            if (global) "Tabela global de controles"
+            else if (rig != null) "Ligações do preset ${rig.index + 1} · ${rig.name}" else "Ligações do preset",
             actions = {
                 if (busy) CircularProgressIndicator(Modifier.height(18.dp).width(18.dp), color = Wv.accent, strokeWidth = 2.dp)
                 OutlinedButton(onClick = { scope.launch { load() } }, shape = RoundedCornerShape(7.dp)) {
                     Text("Reler")
                 }
+                if (!global) {
+                    OutlinedButton(onClick = { modSheet = true }, shape = RoundedCornerShape(7.dp)) {
+                        Text("Moduladores…")
+                    }
+                }
                 Button(onClick = { save() }, enabled = dirty && !busy && data?.get("table") != null,
                     shape = RoundedCornerShape(7.dp)) { Text("Gravar no pedal") }
             },
             second = {
+                WvChip("Preset", !global) { global = false }
+                WvChip("Global", global) { global = true }
+                Spacer(Modifier.width(6.dp))
                 MODE_NAMES.forEach { (bit, name) ->
                     WvChip(name, mode == bit) { mode = bit }
                 }
@@ -257,6 +284,13 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
             },
         )
     }
+    if (modSheet) {
+        ModSheet(mods) { updated ->
+            mods = updated
+            dirty = true
+            modSheet = false
+        }
+    }
     if (adding) {
         AddLinkDialog(
             onClose = { adding = false },
@@ -334,4 +368,153 @@ private fun AddLinkDialog(onClose: () -> Unit, onAdd: (Int, Int, Int) -> Unit) {
         dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
+}
+
+
+// ---------------------------------------------------------------- modulators (Studio ModKnobs)
+
+private val MOD_TYPES = listOf("off", "lfo", "env", "seq", "adsr")
+private val MOD_TYPE_NAMES = mapOf("off" to "Desligado", "lfo" to "LFO", "env" to "Envelope", "seq" to "Sequência", "adsr" to "ADSR")
+private val MOD_SHAPES = listOf("sine", "triangle", "square", "saw up", "saw down", "random", "smooth")
+private val MOD_SHAPE_NAMES = listOf("Seno", "Triângulo", "Quadrada", "Serra ↑", "Serra ↓", "Aleatória", "Suave")
+private val DIVISIONS = listOf("Livre", "1/1", "1/2", "1/2D", "1/2T", "1/4", "1/4D", "1/4T", "1/8", "1/8D", "1/8T", "1/16")
+private val MOD_TRIGS = listOf("hold", "latch", "shot")
+private val MOD_TRIG_NAMES = mapOf("hold" to "Segurar", "latch" to "Travar", "shot" to "Uma vez")
+
+private fun defaultMod(type: String): JsonObject = buildJsonObject {
+    val adsr = type == "adsr"
+    put("type", type); put("shape", "sine"); put("sync", 0); put("rate", 1.0); put("steps", 8)
+    put("phase", 0); put("glide", 0); put("sens", 0)
+    put("attack", if (adsr) 50 else 10); put("release", if (adsr) 400 else 200)
+    put("decay", 250); put("hold", 0); put("sustain", 60); put("trig", "hold"); put("retrig", 0)
+    put("curve", JsonArray(listOf(JsonPrimitive(0), JsonPrimitive(0), JsonPrimitive(0))))
+}
+
+private fun JsonObject.mInt(k: String): Int = (this[k] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+private fun JsonObject.mFloat(k: String): Float = (this[k] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull() ?: 0f
+private fun JsonObject.mType(): String = (this["type"] as? JsonPrimitive)?.contentOrNull ?: "off"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit) {
+    var list by remember(mods) {
+        mutableStateOf(List(4) { i -> mods.getOrNull(i) ?: defaultMod("off") })
+    }
+    fun set(i: Int, key: String, value: kotlinx.serialization.json.JsonElement) {
+        list = list.toMutableList().also { it[i] = JsonObject(it[i] + (key to value)) }
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = { onApply(list) },
+        containerColor = Wv.surface, contentColor = Wv.text) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("Moduladores", style = MaterialTheme.typography.headlineMedium)
+            Text("Os quatro moduladores do preset (LFO, envelope, sequência, ADSR).", color = Wv.label,
+                style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                items(4) { i ->
+                    val m = list[i]
+                    val type = m.mType()
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("MOD ${i + 1}", color = Wv.text, style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.width(64.dp))
+                            var open by remember(i) { mutableStateOf(false) }
+                            Box {
+                                OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp)) {
+                                    Text(MOD_TYPE_NAMES[type] ?: type)
+                                }
+                                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
+                                    MOD_TYPES.forEach { t ->
+                                        DropdownMenuItem(text = { Text(MOD_TYPE_NAMES[t] ?: t) }, onClick = {
+                                            open = false
+                                            val cur = list[i]
+                                            val base = if (cur.mType() == "off" || cur.mType() != t) defaultMod(t) else cur
+                                            list = list.toMutableList().also { it[i] = JsonObject(base + ("type" to JsonPrimitive(t))) }
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                        if (type != "off") {
+                            when (type) {
+                                "lfo" -> {
+                                    ModChoice("Forma", MOD_SHAPE_NAMES, MOD_SHAPES.indexOf((m["shape"] as? JsonPrimitive)?.content ?: "sine")) { idx ->
+                                        set(i, "shape", JsonPrimitive(MOD_SHAPES[idx]))
+                                    }
+                                    ModSlider("Sincronia", DIVISIONS, m.mInt("sync"), 0, DIVISIONS.lastIndex) { v ->
+                                        set(i, "sync", JsonPrimitive(v.toInt()))
+                                    }
+                                    ModSlider("Velocidade (Hz ×100)", null, (m.mFloat("rate") * 100).toInt(), 5, 2000) { v ->
+                                        set(i, "rate", JsonPrimitive(v / 100.0))
+                                    }
+                                    ModSlider("Fase (%)", null, m.mInt("phase"), 0, 95) { v -> set(i, "phase", JsonPrimitive(v.toInt())) }
+                                }
+                                "env" -> {
+                                    ModSlider("Sensibilidade (dB)", null, m.mInt("sens"), -20, 40) { v -> set(i, "sens", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Ataque (ms)", null, m.mInt("attack"), 1, 2000) { v -> set(i, "attack", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Retorno (ms)", null, m.mInt("release"), 10, 5000) { v -> set(i, "release", JsonPrimitive(v.toInt())) }
+                                }
+                                "seq" -> {
+                                    ModSlider("Sincronia", DIVISIONS, m.mInt("sync"), 0, DIVISIONS.lastIndex) { v -> set(i, "sync", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Velocidade (Hz ×100)", null, (m.mFloat("rate") * 100).toInt(), 5, 2000) { v ->
+                                        set(i, "rate", JsonPrimitive(v / 100.0))
+                                    }
+                                    ModSlider("Passos", null, m.mInt("steps"), 1, 16) { v -> set(i, "steps", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Deslize (%)", null, m.mInt("glide"), 0, 100) { v -> set(i, "glide", JsonPrimitive(v.toInt())) }
+                                }
+                                "adsr" -> {
+                                    ModSlider("Ataque (ms)", null, m.mInt("attack"), 0, 10000) { v -> set(i, "attack", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Decaimento (ms)", null, m.mInt("decay"), 0, 10000) { v -> set(i, "decay", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Sustentação (%)", null, m.mInt("sustain"), 0, 100) { v -> set(i, "sustain", JsonPrimitive(v.toInt())) }
+                                    ModSlider("Retorno (ms)", null, m.mInt("release"), 0, 10000) { v -> set(i, "release", JsonPrimitive(v.toInt())) }
+                                    ModChoice("Disparo", MOD_TRIGS.map { MOD_TRIG_NAMES[it] ?: it }, MOD_TRIGS.indexOf((m["trig"] as? JsonPrimitive)?.content ?: "hold")) { idx ->
+                                        set(i, "trig", JsonPrimitive(MOD_TRIGS[idx]))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider(color = Wv.line.copy(alpha = 0.4f))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { onApply(list) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
+                Text("Aplicar e gravar")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModSlider(label: String, options: List<String>?, value: Int, min: Int, max: Int, onChange: (Float) -> Unit) {
+    var v by remember(value) { mutableStateOf(value.coerceIn(min, max).toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row {
+            Text(label, color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text(options?.getOrNull(v.toInt()) ?: v.toInt().toString(), color = Wv.text,
+                style = MaterialTheme.typography.bodySmall, fontFamily = Wv.mono)
+        }
+        androidx.compose.material3.Slider(value = v, onValueChange = { v = it }, onValueChangeFinished = { onChange(v) },
+            valueRange = min.toFloat()..max.toFloat(), steps = if (options == null) 0 else options.size - 2,
+            colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
+                inactiveTrackColor = Wv.track))
+    }
+}
+
+@Composable
+private fun ModChoice(label: String, options: List<String>, index: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Box {
+            OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp)) {
+                Text(options.getOrNull(index) ?: "—")
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
+                options.forEachIndexed { i, name ->
+                    DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(i) })
+                }
+            }
+        }
+    }
 }

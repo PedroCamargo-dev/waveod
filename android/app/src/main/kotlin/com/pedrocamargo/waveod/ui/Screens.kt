@@ -262,10 +262,19 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
     HorizontalDivider(color = Wv.line)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ParamPanel(state: PedalState, modifier: Modifier) {
     val slot = state.selectedSlot
     val block = state.rig?.blocks?.firstOrNull { it.slot == slot }
+    var micOpen by remember { mutableStateOf(false) }
+    val micParams = remember(state.params) {
+        state.params.filter { p ->
+            val n = p.name.lowercase()
+            n.contains("mic") || n.contains("mix") || n.contains("phase") || n.contains("fase") ||
+                n.contains("distance") || n.contains("angle") || n.contains("position")
+        }
+    }
     Column(modifier.background(Wv.surface)) {
         HorizontalDivider(color = Wv.line)
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -276,6 +285,9 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                     if (block == null) "toque num bloco" else "${Wv.menuNames.getOrElse(block.menu) { "" }} · ${block.type}",
                     color = Wv.label, style = MaterialTheme.typography.bodySmall,
                 )
+            }
+            if (block != null && block.menu in 5..6 && micParams.isNotEmpty()) {
+                TextButton(onClick = { micOpen = true }) { Text("Microfone…", color = Wv.off) }
             }
             if (block != null) {
                 // the ON / OFF switch lives here, where a tap cannot be confused with selecting the block
@@ -289,6 +301,20 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                 ) {
                     Text(if (block.on) "ON" else "OFF", color = if (block.on) Wv.bg else Wv.off,
                         style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        if (micOpen) {
+            ModalBottomSheet(onDismissRequest = { micOpen = false }, containerColor = Wv.surface, contentColor = Wv.text) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Microfone do gabinete", style = MaterialTheme.typography.headlineMedium)
+                    Text("O Microfone A, o Microfone B e a mistura entre eles.", color = Wv.label,
+                        style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(8.dp))
+                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                        micParams.forEach { p -> ParamRow(p, state) }
+                    }
+                    TextButton(onClick = { micOpen = false }, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
                 }
             }
         }

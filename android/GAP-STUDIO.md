@@ -24,13 +24,12 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 | Marcar/editar valor **por cena** | `ParamPanel.svelte` | não | ❌ |
 | Arrastar split/merge, soltar bloco em gap | `Grid.svelte` | não | ❌ |
 
-## P0 — tela CONTROLES (inexistente no app)
+## CONTROLES — implementada
 
-O Studio tem `ControlsEditor.svelte` + `controls.py`: tabela de ligações por modo (PRESET/STOMP/CENAS) para
-A–D, BANK, combos, PRESET ATIVO, bico do EXP 1, EXP 1A/1B/2, MOD 1–4, FS EXT. 1/2 e MIDI CC; ação
-(FUNÇÃO, BLOCO, PARÂMETRO, CENA, MIDI), quando (apertar/segurar/pisando), curva (linear/lenta/rápida),
-nome e cor do LED, tabela global. O app tem o backend (`controls`, `writeControls`) e o codec
-(`ControlsCodec`), mas **nenhuma tela**.
+Implementado no app: tabela por modo (PRESET/STOMP/CENAS), ligações de função editáveis, bloco/parâmetro/
+cena/MIDI com nome, adicionar/remover, gravar, **tabela global**, **editor de moduladores** (LFO/Envelope/
+Sequência/ADSR) e **microfone A/B** agrupado. Ainda não: curvas dos ADSR, passos individuais da sequência,
+cor/nome do LED e a marcação de “valor por cena”.
 
 ## P1 — outras telas
 
