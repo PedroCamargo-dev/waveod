@@ -69,7 +69,7 @@ TEMPMON_TS0, TEMPMON_TS0_SET, OCOTP_ANA1 = 0x400d8180, 0x400d8184, 0x401f44e0
 # with NXP's EVK SDRAM timings. clock.c then sets the core (PLL1, the dividers, VDD_SOC) as on the pedal.
 BOOT_CLOCKS = {
     0x400fc014: 0x00020340,                 # CBCDR: SEMC_PODF /3, SEMC_CLK_SEL alt (PLL2 PFD2), IPG /4
-    0x400fc01c: 0x60000000 | 5 << 23,       # CSCMR1: FLEXSPI_CLK_SEL PLL3 PFD0, FLEXSPI_PODF /6
+    0x400fc01c: 0x60000000 | 5 << 23 | 0x40,    # CSCMR1: FLEXSPI_CLK_SEL PLL3 PFD0, FLEXSPI_PODF /6, PERCLK = crystal / 1
     0x400d8010: 0x00003040,                 # PLL_USB1: POWER, ENABLE, EN_USB_CLKS, 20x
     0x400d8030: 0x00002001,                 # PLL_SYS: ENABLE, 22x
     0x400d80f0: 0x0f1a230d,                 # PFD_480 reset value
