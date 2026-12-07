@@ -29,10 +29,15 @@ class Irs {
   async choose() {
     try {
       const f = await studio.call((b) => b.pickIr());
-      if (f) this.draft = { slot: this.picked, file: f, name: f.name.slice(0, 16), normalize: false, busy: false };
+      if (f) this.offer(f);
     } catch (e) {
       studio.ask({ title: t('irs.file_error_title'), text: errorText(e), actions: [{ id: 'ok', label: t('irs.close') }] });
     }
+  }
+
+  /** a .wav (picked on disk, or downloaded from TONE3000) for the picked slot: the sheet that writes it */
+  offer(f: IrFile) {
+    this.draft = { slot: this.picked, file: f, name: f.name.slice(0, 16), normalize: false, busy: false };
   }
 
   /** normalisation changed: converted again */
@@ -42,7 +47,7 @@ class Irs {
     d.normalize = on;
     try {
       const f = await studio.call((b) => b.irPreview(d.file.path, on));
-      if (this.draft === d) d.file = f;
+      if (this.draft === d) d.file = { ...f, name: d.file.name, source: d.file.source };
     } catch (e) {
       studio.say(errorText(e), 'error');
     }

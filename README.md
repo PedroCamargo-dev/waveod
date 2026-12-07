@@ -95,6 +95,9 @@ modulators, set the global options, and profile the CPU cost of every block. Eac
 - **Preset packs** (Presets › Export… / Import…): a `.wvpack` file with a preset and the NAM captures, IRs and
   effect modules it uses; importing shows where each one goes on this pedal before anything is written. See
   [docs/preset_pack.md](docs/preset_pack.md).
+- **TONE3000** (NAM and IRs › Browse TONE3000): pick a NAM capture or an IR in the
+  [TONE3000](https://www.tone3000.com) catalog, in a window of the Studio, and write it to a slot after the usual
+  confirmation; the creator and license come with it. Powered by TONE3000. See [docs/tone3000.md](docs/tone3000.md).
 - **Controls and modulators**: every key's links, the footswitch modes, and each modulator drawn as it plays,
   the ADSR with its stages and its trigger.
 - **New versions**: when it opens, the Studio asks GitHub for the latest release and, when the pedal's firmware

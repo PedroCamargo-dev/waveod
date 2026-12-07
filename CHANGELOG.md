@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio browses [TONE3000](https://www.tone3000.com): on the NAM and IRs screens, Browse TONE3000 opens
+  its catalog in a window of the Studio, showing only what the slot takes (NAM A2 captures, which run on the
+  pedal's NAM engine, or IRs). Sign in there once, pick a tone, and the Studio lists its models with the creator,
+  gear and license; the one you click is downloaded and opens the usual sheet, which still asks before writing the
+  slot. Only what you pick is downloaded. Powered by TONE3000; see docs/tone3000.md.
 - Auto Swell (DYN › Swell), a new built-in effect: every note fades in from silence, like a volume pedal swept by
   itself. It listens to the clean guitar at the input, so it works after a distorted amp too. ATTACK sets the
   swell's length (or a division of the tempo with SYNC), CURVE its shape, DEPTH where it starts and SENSITIVITY

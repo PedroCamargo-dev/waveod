@@ -289,6 +289,7 @@ export interface NamFile {
   sample_rate: number;
   bytes: number;
   rate48: boolean;      // trained at 48 kHz: resampled, or written to run at 44.1 kHz
+  source?: T3kSource;   // downloaded from TONE3000
 }
 
 /** a firmware .bin checked as the original editor checks it */
@@ -467,7 +468,25 @@ export interface IrFile {
   path: string; file: string; name: string; samples: number[];
   rate: number; channels: number; bits: number; fmt: string; frames: number; ms: number; peak_db: number;
   kept: number; resampled: boolean; cut: boolean; normalized: boolean; gain_db: number; clipped: number;
+  source?: T3kSource;
 }
+
+// TONE3000's catalog (waveod_studio/tone3000.py): a tone picked there and its models
+export type T3kKind = 'nam' | 'ir';
+export interface T3kTone {
+  id: number; title: string; description: string; gear: string; format: string; license: string; url: string;
+  image: string; sizes: string[]; makes: string[];
+  creator: string; username: string; avatar: string; creator_url: string; verified: boolean;
+}
+export interface T3kModel { id: number; name: string; size: string; arch: number | null }
+export interface T3kState {
+  state: 'idle' | 'waiting' | 'loading' | 'tone' | 'canceled' | 'error';
+  error?: string;
+  tone?: T3kTone;
+  models?: T3kModel[];
+}
+/** where a downloaded file came from (shown with it: TONE3000's attribution rules) */
+export interface T3kSource { title: string; creator: string; license: string; url: string; model: string }
 // re-amping (waveod_studio/reamp.py): a sound file looped into the chain over USB playback 3
 export interface ReampState {
   available: boolean;   // the computer can play to the pedal (sounddevice installed)

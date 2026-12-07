@@ -32,16 +32,20 @@ class Nam {
   async choose() {
     try {
       const f = await studio.call((b) => b.pickNam());
-      if (!f) return;
-      if (!f.lite && !f.convert) {
-        studio.say(t('nam.no_lite', { file: f.file, arch: f.arch }), 'error');
-        return;
-      }
-      this.draft = { slot: this.picked, file: f, name: f.name.slice(0, 16), native: false,
-                     engine: f.lite ? 'nam' : 'clone', busy: false };
+      if (f) this.offer(f);
     } catch (e) {
       studio.say(errorText(e), 'error');
     }
+  }
+
+  /** a .nam (picked on disk, or downloaded from TONE3000) for the picked slot: the sheet that writes it */
+  offer(f: NamFile) {
+    if (!f.lite && !f.convert) {
+      studio.say(t('nam.no_lite', { file: f.file, arch: f.arch }), 'error');
+      return;
+    }
+    this.draft = { slot: this.picked, file: f, name: f.name.slice(0, 16), native: false,
+                   engine: f.lite ? 'nam' : 'clone', busy: false };
   }
 
   async write() {

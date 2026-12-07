@@ -12,7 +12,7 @@ import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  Favorite, Release, WvlibItem, WvlibList,
+  Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState,
 } from './types';
 import data from './demo.json';
 
@@ -724,6 +724,51 @@ export class DemoBackend implements Backend {
     this.irSlots[slot].name = name.trim().slice(0, 16);
     return this.irSlots.map((x) => x.name);
   }
+
+  // ---------------------------------------------------------------- TONE3000 (simulated: a tone "picked" after a moment)
+  private t3k: { kind: T3kKind; at: number; state: T3kState['state'] } | null = null;
+
+  async t3kBegin(kind: T3kKind) {
+    this.t3k = { kind, at: Date.now(), state: 'waiting' };
+    return { window: true };
+  }
+
+  async t3kState(): Promise<T3kState> {
+    const f = this.t3k;
+    if (!f) return { state: 'idle' };
+    const ms = Date.now() - f.at;
+    if (f.state !== 'waiting' || ms < 1800) return { state: f.state };
+    if (ms < 2600) return { state: 'loading' };
+    const nam = f.kind === 'nam';
+    return {
+      state: 'tone',
+      tone: {
+        id: 1, title: nam ? 'Demo Plexi 1987 — Bright Channel' : 'Demo 4x12 Greenback Cab', description: '',
+        gear: nam ? 'amp' : 'cab', format: f.kind, license: 'cc-by', url: 'https://www.tone3000.com/',
+        image: '', sizes: nam ? ['standard'] : [], makes: [], creator: 'demo creator', username: 'demo',
+        avatar: '', creator_url: 'https://www.tone3000.com/', verified: false,
+      },
+      models: nam
+        ? ['Gain 3', 'Gain 5', 'Gain 7', 'Gain 10 + boost'].map((n, i) => ({ id: i + 1, name: n, size: 'standard', arch: 2 }))
+        : ['SM57 cap edge', 'SM57 + R121 blend'].map((n, i) => ({ id: i + 1, name: n, size: '', arch: null })),
+    };
+  }
+
+  async t3kCancel() { this.t3k = null; }
+  async t3kShow() { /* no window here */ }
+
+  async t3kFetch(modelId: number): Promise<NamFile | IrFile> {
+    const f = this.t3k;
+    const s = f && (await this.t3kState());
+    if (!f || !s?.tone) throw new Error('no tone');
+    await delay(700);
+    const m = s.models!.find((x) => x.id === modelId)!;
+    const file = f.kind === 'nam' ? await this.pickNam() : await this.pickIr();
+    const source = { title: s.tone.title, creator: s.tone.creator, license: s.tone.license, url: s.tone.url, model: m.name };
+    return { ...file!, name: m.name, source };
+  }
+
+  async t3kOpen(url: string) { window.open(url, '_blank'); }
 
   // ---------------------------------------------------------------- the GLOBAL screen (protocol 9)
   // the captured settings predate the pedal's language (protocol 9 setting 40): English, as a new pedal starts

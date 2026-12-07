@@ -31,6 +31,7 @@ from waveod_studio import nam as NAM
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
+from waveod_studio import tone3000 as T3K
 from waveod_studio import updates as UP
 from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
@@ -423,6 +424,8 @@ class Api:
         self._levelling = False
         self._clip = None                           # the block clipboard: a favorite record (block_copy)
         self._release = None                        # the latest release update_check found (updates.latest)
+        self._t3k = None                            # TONE3000's Select flow under way (tone3000.Flow)
+        self._t3k_win = None                        # its window
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -1396,6 +1399,107 @@ class Api:
             return p.ir_names()
         return self._call(go)
 
+    # ------------------------------------------------------------------ TONE3000's catalog (tone3000.py): a capture or
+    # an IR picked there for the NAM / IRs screens. Not calls to the pedal: never queued behind one, and the page polls
+    # t3k_state() while the catalog's window is open
+    def t3k_begin(self, kind):
+        """TONE3000's catalog for `kind` ('nam' or 'ir') in a window of the Studio (the system's browser when no
+        window can be made); dict(window: it is in a window of the Studio)"""
+        self.t3k_cancel()
+        flow = T3K.Flow(str(kind), os.path.join(LOG_DIR, 'tone3000'),
+                        page_texts=('waveod Studio', tr('py.t3k_back')))
+        self._t3k = flow
+        win = None
+        try:
+            import webview
+            win = webview.create_window(tr('py.t3k_window'), flow.url, width=1180, height=860, min_size=(760, 560),
+                                        background_color='#0A0A09')     # no js_api: a remote page reaches nothing
+        except Exception:                           # noqa: BLE001 - the browser then
+            win = None
+        if win is None:
+            import webbrowser
+            webbrowser.open(flow.url)
+            return dict(window=False)
+        self._t3k_win = win
+        win.events.closed += flow.cancel           # the user closed it: canceled (nothing if it already ended)
+        flow.on_end = lambda: self._t3k_drop(win)   # picked / canceled / failed: the window goes
+        return dict(window=True)
+
+    def _t3k_drop(self, win):
+        if self._t3k_win is win:
+            self._t3k_win = None
+        try:
+            win.destroy()
+        except Exception:                           # noqa: BLE001 - closed already
+            pass
+
+    def t3k_state(self):
+        """the flow: dict(state: idle | waiting | loading | tone | canceled | error, error: its text,
+        tone (tone3000.tone_view), models [dict(id, name, size, arch)])"""
+        flow = self._t3k
+        if flow is None:
+            return dict(state='idle')
+        s = flow.state()
+        if s['state'] == 'error':
+            s['error'] = self._t3k_text(s.get('error', ''))
+        if 'models' in s:
+            s['models'] = [{k: v for k, v in m.items() if k != 'url'} for m in s['models']]
+        return s
+
+    def t3k_cancel(self):
+        flow, self._t3k = self._t3k, None
+        if flow is not None:
+            flow.close()
+        win, self._t3k_win = self._t3k_win, None
+        if win is not None:
+            self._t3k_drop(win)
+
+    def t3k_show(self):
+        """the catalog's window in front again (it went behind the Studio's)"""
+        win = self._t3k_win
+        if win is not None:
+            try:
+                win.restore()
+                win.show()
+            except Exception:                       # noqa: BLE001
+                pass
+
+    def t3k_fetch(self, model_id):
+        """a model of the picked tone downloaded and checked as a file picked on disk would be (nam_preview /
+        ir_preview), named after it, with where it came from: source = dict(title, creator, license, url)"""
+        flow = self._t3k
+        st = flow.state() if flow else {}
+        if st.get('state') != 'tone':
+            raise RuntimeError(tr('py.t3k_no_tone'))
+        m = next((m for m in st['models'] if m['id'] == int(model_id)), None)
+        try:
+            path = flow.download(model_id)
+        except T3K.Error as e:
+            raise RuntimeError(self._t3k_text(str(e))) from None
+        except OSError as e:
+            raise RuntimeError(tr('py.t3k_failed', error=e)) from None
+        tone = st['tone']
+        f = self.nam_preview(path) if flow.kind == 'nam' else self.ir_preview(path, False)
+        many = len(st['models']) > 1
+        name = (m['name'] if many and m else tone['title']) or f['name']
+        return dict(f, name=name, source=dict(title=tone['title'], creator=tone['creator'], license=tone['license'],
+                                              url=tone['url'], model=m['name'] if m else ''))
+
+    def t3k_open(self, url):
+        """a page of TONE3000's site (the tone, its creator, the home page) in the computer's browser"""
+        if not T3K.is_site_url(url):
+            raise RuntimeError(tr('py.upd_bad_link'))
+        import webbrowser
+        webbrowser.open(url)
+
+    @staticmethod
+    def _t3k_text(code):
+        """a flow's error code in words"""
+        known = {'access_denied': 'py.t3k_denied', 'state_mismatch': 'py.t3k_state', 'http_429': 'py.t3k_busy',
+                 'file_too_large': 'py.t3k_too_large', 'invalid_grant': 'py.t3k_expired',
+                 'session_expired': 'py.t3k_expired', 'http_403': 'py.t3k_private', 'http_404': 'py.t3k_gone'}
+        return tr(known[code]) if code in known else tr('py.t3k_failed', error=code)
+
     # ------------------------------------------------------------------ the GLOBAL screen's settings (protocol 9)
     def _settings_ok(self):
         proto = (self._info or {}).get('protocol', 0)
@@ -1679,6 +1783,7 @@ class Api:
         return self._reamp.gain(db)
 
     def _close(self):
+        self.t3k_cancel()                           # its window would keep the process alive
         self._reamp.close()
         self._capture.close()
         self._closing = True
@@ -1713,7 +1818,10 @@ def main(argv=None):
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window
     window.events.closed += api._close
-    webview.start(http_server=not a.dev, debug=a.debug)
+    # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. The Studio's own page is
+    # served with no-store, so nothing of it is cached; its preferences are the backend's (prefs.json)
+    webview.start(http_server=not a.dev, debug=a.debug, private_mode=False,
+                  storage_path=os.path.join(LOG_DIR, 'webview'))
     return 0
 
 

@@ -353,5 +353,16 @@
   "studio.py.wvlib_http": "wvlib hat mit einem Fehler geantwortet ({status}).",
   "studio.py.wvlib_answer": "wvlib hat eine Antwort geschickt, die das Studio nicht versteht.",
   "studio.py.wvlib_too_big": "Das Modul ist größer als {max} KB.",
-  "studio.py.wvlib_bad_slug": "Ungültige Effektadresse."
+  "studio.py.wvlib_bad_slug": "Ungültige Effektadresse.",
+  "studio.py.t3k_back": "Fertig. Zurück zu waveod Studio: Dieses Fenster schließt sich von selbst.",
+  "studio.py.t3k_window": "TONE3000",
+  "studio.py.t3k_no_tone": "Kein Tone von TONE3000 ist geöffnet: Katalog erneut durchsuchen.",
+  "studio.py.t3k_failed": "TONE3000: {error}",
+  "studio.py.t3k_denied": "Der Zugriff auf TONE3000 wurde nicht erlaubt.",
+  "studio.py.t3k_state": "Die Antwort von TONE3000 passt nicht zu dieser Anfrage. Katalog erneut durchsuchen.",
+  "studio.py.t3k_busy": "TONE3000 erhält zu viele Anfragen von diesem Computer. Eine Minute warten und erneut versuchen.",
+  "studio.py.t3k_too_large": "Die Datei von TONE3000 ist zu groß für einen Slot.",
+  "studio.py.t3k_expired": "Die Sitzung bei TONE3000 ist abgelaufen. Katalog erneut durchsuchen.",
+  "studio.py.t3k_private": "Dieser Tone ist auf TONE3000 privat.",
+  "studio.py.t3k_gone": "Dieser Tone ist nicht mehr auf TONE3000."
 }
