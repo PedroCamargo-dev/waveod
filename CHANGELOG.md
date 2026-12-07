@@ -23,6 +23,22 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   SELECT on WAIT (the factory setting) they open the BANK screen, on INSTANT they load the next bank at once. They
   used to step to the previous or next preset. The SCENES screen's two top cards show what the keys do. A global
   controls table saved earlier changes too, unless you had set those keys to something else.
+- Overclock: GLOBAL › SYSTEM › CPU CLOCK runs the processor at 696 or 720 MHz, or at an experimental 792 or 816
+  MHz, instead of the original 600 MHz (the factory setting). The effects get room in proportion: 20 % more at
+  720 MHz, 36 % more at 816, so a preset that overloads at 600 MHz can play. The faster clocks need a higher core
+  voltage, and the chip runs hotter and may not last as long, so turning it on from 600 MHz shows a warning and
+  asks you to type TURBO; moving between the faster clocks, or back to 600 MHz, is immediate. The CPU/RAM/FLASH
+  row below it shows the clocks the pedal measures. The pedal goes back to 600 MHz by itself after a crash with the
+  overclock on, and when you hold EXIT at power-up.
+- CPU temperature protection: when the processor stays at 85 °C or above for 3 seconds with the overclock on, the
+  pedal goes back to 600 MHz and says so (CPU TOO HOT); turn the overclock on again once it has cooled down. At 95
+  °C the chip's own protection restarts the pedal, whatever the clock; the next start-up tells you the CPU
+  overheated and comes up at 600 MHz.
+- Changing CPU CLOCK no longer risks a restart when the preset is near its limit: the overload guard follows the
+  new clock at once.
+- MIDI clock out (GLOBAL › MIDI › SEND CLOCK) should now work: its timer counted a clock input that does not run on
+  this pedal, so most likely no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses,
+  which the overclock does not change. Not yet checked with MIDI gear.
 
 ## v0.4.1
 

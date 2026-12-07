@@ -319,8 +319,42 @@ Two sets, both edited on the GLOBAL screen:
 100 / 2 = 1200 MHz, ARM_PODF /2 = 600 MHz, AHB /1, IPG /4 = 150 MHz, periph_clk back on PLL1. It writes nothing when
 the bootloader already left exactly that. The rest of the original's clock function is not repeated: the SDRAM,
 FlexSPI and system PLL dividers stay as the bootloader set them (they are in use while this code runs), the video
-and USB PLLs are set by their drivers, the UART baud rate is computed from the UART clock found, and the GPTs count
-the crystal. The diagnostics show the clock measured before and after (`CPU 600 MHz (bootloader N)`).
+and USB PLLs are set by their drivers, and the UART baud rate is computed from the UART clock found. The GPTs (GPT1
+for the core measurement, GPT2 for the MIDI clock out) count PERCLK, which the bootloader leaves on the 24 MHz
+crystal / 1 (CSCMR1 0x65130040): the crystal input itself (EN_24M, CLKSRC 5) never counted on the pedal, and
+PERCLK does not follow the core. The diagnostics show the clock measured before and after (`CPU 600 MHz
+(bootloader N)`).
+
+GLOBAL › SYSTEM › CPU CLOCK (`settings.cpu_clock`, 0-4) moves the core at run time through
+`plat_set_core_mhz` (`board/qme200/clock.c`): the voltage up first when the clock goes up, periph_clk on PLL3 / 4
+(the crystal when PLL3 is off) while PLL1 relocks, the voltage down last when it goes down:
+
+| Setting | PLL1 DIV / ARM_PODF | VDD_SOC (DCDC_REG3.TRG) |
+|---|---|---|
+| 600 MHz | 100 / 2 | 1.275 V (0x13) |
+| 696 MHz | 58 / 1 | 1.325 V (0x15) |
+| 720 MHz | 60 / 1 | 1.350 V (0x16) |
+| 792 MHz | 66 / 1 | 1.400 V (0x18) |
+| 816 MHz | 68 / 1 | 1.425 V (0x19) |
+
+IPG stays core / 4, so it runs above its rated 150 MHz with the overclock; the knobs' ADC divides it further. The
+bus clocks (SEMC, FlexSPI, PERCLK) do not move. The overload guard's cycles-to-ms factor is set inside the switch, with interrupts off, by a callback (`engine_set_core_hz`),
+so the first block on the new clock is already timed right. Cycles per effect do not change with the clock: the
+room grows in proportion (on the pedal, a preset at 1.219 ms of a 1.451 ms block at 720 MHz takes 1.071 ms at 816).
+Turning the overclock on from 600 MHz asks for the word TURBO on the naming keyboard (`scr_name.c`, `name_turbo`);
+the USB settings command sets it directly. `tools/check_overclock.py` checks the switch, the guard and the
+fallbacks below in the emulator.
+
+Fallbacks to 600 MHz (`app/recovery.c`):
+
+- `recovery_clock`, at start-up: EXIT held, a crash record with the clock on, or a reset by the RTWDOG or by the
+  temperature panic.
+- `recovery_thermal`, once a second: 3 readings in a row at 85 °C or above with the overclock on turn it off,
+  stored, with an alert.
+- TEMPMON's panic (TEMPSENSE2.PANIC_ALARM_VALUE): set to the count for 95 °C from the fuse calibration (ANA1) once
+  the die reads under 80 °C. On the pedal it is a hardware reset about 2 s after crossing, with no interrupt
+  first; the reset clears TEMPSENSE2, and SRC_SRSR bit 8 (TEMPSENSE) tells the next start-up, which reports
+  `CRASH_TEMPERATURE`.
 
 ## Crash protection
 

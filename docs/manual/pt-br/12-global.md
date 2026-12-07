@@ -127,6 +127,8 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | Ajuste | O que faz |
 |---|---|
 | `CPU TEMP.` | A temperatura do processador, com a mais alta desde que a pedaleira ligou (`MAX 57°`). Fica vermelha a partir de 85 °C. |
+| `CPU CLOCK` | `600 MHz` (o ajuste de fábrica, o clock do firmware original), `696 MHz`, `720 MHz`, ou os experimentais `792 MHz` e `816 MHz`: um processador mais rápido dá mais espaço aos efeitos (veja [Overclock](#overclock) abaixo). |
+| `CPU/RAM/FLASH` | Os clocks do processador, da memória e da flash, em MHz, como a pedaleira os mede. Só para leitura. |
 | `BOOTLOADER` | Se a parte da pedaleira que instala as atualizações de firmware está protegida contra ser sobrescrita: `PROTECTED`, `UNPROTECTED`, `FAILED` ou `UNSUPPORTED`. Só para leitura. |
 | `DIAGNOSTICS` | `SHOWN` põe um painel de detalhes técnicos sobre a tela, para diagnosticar problemas. **EXIT** esconde o painel. |
 | `PROTECTION` | Testa a proteção contra travamentos da pedaleira. Escolha `FAULT`, `HANG` ou `HANG, NO IRQ` com o knob e depois toque no ajuste: a pedaleira trava de propósito, reinicia e diz o que aconteceu. Seus ajustes são guardados antes, mas as alterações não salvas do preset se perdem. |
@@ -135,6 +137,30 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 ### Calibração dos pedais
 
 `EXP PEDALS` › `CALIBRATE` ajusta a faixa dos pedais de expressão. [Controles](07-controls.md) explica isso.
+
+### Overclock
+
+`SYSTEM` › `CPU CLOCK` ajusta a velocidade do processador. O firmware original o roda a 600 MHz; um clock mais rápido
+dá a todos os efeitos mais espaço na mesma proporção: cerca de 20 % a mais a 720 MHz, 36 % a mais a 816 MHz. Um
+preset que sobrecarrega a 600 MHz (a pedaleira desliga os blocos) pode tocar num clock mais rápido. O clock muda na
+hora, sem reiniciar, e a pedaleira o mantém quando você a desliga.
+
+Todo clock acima de 600 MHz passa do que o fabricante do chip garante e precisa de uma tensão de núcleo maior: o chip
+esquenta mais e pode durar menos. 792 e 816 MHz são experimentais. Por isso o primeiro passo acima de 600 MHz mostra
+um aviso e depois abre o [teclado de nomes](03-saving.md#o-teclado-de-nomes) com o título `TYPE TURBO · 696 MHz` (o
+clock escolhido): digite `TURBO` e toque em `OK`. Outra palavra troca o contador por um `TYPE TURBO` vermelho;
+**EXIT** deixa o clock em 600 MHz. Passar de um clock rápido para outro, ou voltar a 600 MHz, não pede confirmação.
+
+A pedaleira volta sozinha a 600 MHz, e diz por quê na partida ou na hora:
+
+- **Quente demais.** Quando `CPU TEMP.` fica em 85 °C ou mais por 3 segundos com o overclock ligado, a pedaleira
+  cai para 600 MHz e mostra `CPU TOO HOT`. Ligue o overclock de novo quando ela esfriar.
+- **Quente demais mesmo.** A 95 °C a proteção do próprio chip reinicia a pedaleira, qualquer que seja o clock. Ela
+  volta a 600 MHz e diz que o processador superaqueceu. Essa proteção liga depois que o chip passou por menos de 80 °C.
+- **Depois de um travamento.** Um travamento com o overclock ligado, ou um reinício pelo watchdog do chip, traz a
+  pedaleira de volta a 600 MHz.
+- **A pedido.** Segure **EXIT** enquanto liga a pedaleira: ela parte a 600 MHz (e em modo seguro, sem o preset de
+  partida).
 
 ## GLOBAL EQ
 
