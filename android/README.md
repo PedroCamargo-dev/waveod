@@ -29,6 +29,8 @@ O app já cobre as telas, o protocolo do Studio, os packs `.wvpack`, o update de
 USB de Reamp/Level no modo 6-in/4-out. O NAM → Clone roda com o `clonefit`
 embarcado (`libclonefit.so`, arm64-v8a e x86_64). A compilação de `.c` no Desempenho roda com o clang
 21.1.8 e o lld 21.1.8 embarcados (`jniLibs/libclang.so` e `libld.lld.so`; ver `android/toolchain/NOTICE.md`);
+  o `libLLVM.so` e o `libclang-cpp.so` viajam comprimidos em `android/toolchain/prebuilt/` (limite de
+  arquivo do GitHub) e o Gradle os descompacta em `jniLibs/` antes de empacotar;
 o APK fica maior por causa do compilador.
 
 ## Fixtures dourados (protocolo)

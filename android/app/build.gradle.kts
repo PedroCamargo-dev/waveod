@@ -1,3 +1,5 @@
+import java.util.zip.GZIPInputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -41,6 +43,28 @@ val syncSdk = tasks.register<Sync>("syncSdk") {
     into(layout.buildDirectory.dir("generated/sdk"))
 }
 tasks.named("preBuild") { dependsOn(syncSdk) }
+// the clang/LLVM libraries travel compressed (android/toolchain/prebuilt, GitHub's 100 MB file limit) and are
+// unpacked here before packaging; they are ignored by git in src/main/jniLibs
+val unpackToolchain = tasks.register("unpackToolchainLibs") {
+    val src = rootProject.file("toolchain/prebuilt")
+    val out = layout.projectDirectory.dir("src/main/jniLibs")
+    val packed = fileTree(src) { include("**/*.so.gz") }
+    inputs.files(packed).withPropertyName("packed")
+    outputs.files(packed.files.map { out.file("${it.parentFile.name}/${it.name.removeSuffix(".gz")}") })
+        .withPropertyName("libs")
+    doLast {
+        src.walkTopDown().filter { it.isFile && it.name.endsWith(".so.gz") }.forEach { f ->
+            val target = out.file("${f.parentFile.name}/${f.name.removeSuffix(".gz")}").asFile
+            if (!target.exists() || target.length() == 0L) {
+                target.parentFile.mkdirs()
+                GZIPInputStream(f.inputStream()).use { input ->
+                    target.outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(unpackToolchain) }
 dependencies {
     implementation(project(":core"))
     androidTestImplementation("androidx.test:runner:1.6.2")
