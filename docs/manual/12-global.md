@@ -1,4 +1,4 @@
-﻿# 12. Global settings
+# 12. Global settings
 
 Global settings are the same for every preset: the input and outputs, USB audio, MIDI, the tuner, the display and
 so on. This chapter also covers the GLOBAL EQ on the pedal's output and the latency test.
