@@ -60,9 +60,6 @@ export const ICONS = {
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 8h.01',
   upload: 'M12 15V4M8 8l4-4 4 4M4 15v5h16v-5',
   download: 'M12 4v11M8 11l4 4 4-4M4 15v5h16v-5',
-  // the block clipboard: two sheets (copy), a clipboard (paste), 24 x 24 like the rest
-  copy: 'M9 9h11v11H9zM15 5H4v11h1',
-  paste: 'M6 5h12v16H6zM9 3h6v4H9zM9 12h6M9 16h4',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -19,6 +19,7 @@ import time
 
 from waveod_studio import backup as B
 from waveod_studio import bench as BN
+from waveod_studio import blockpaste as BP
 from waveod_studio import clonefit as CF
 from waveod_studio import controls as CT
 from waveod_studio import drums as D
@@ -654,6 +655,12 @@ class Api:
 
     def copy(self, src, dst):
         self._call(lambda p: p.copy(int(src), int(dst)))
+
+    def paste_block(self, index, block):
+        """o bloco copiado (menu, index, id, on, knobs[15]) no preset armazenado `index`; dict(slot, replaced).
+        Nunca no preset ativo (a interface usa os EDIT_*)."""
+        i, clip = int(index), dict(block or {})
+        return self._call(lambda p: BP.paste(p, i, clip))
 
     def progress(self):
         """the long task under way (backup, restore): dict(label, done, total) or None; free of the pedal's lock"""

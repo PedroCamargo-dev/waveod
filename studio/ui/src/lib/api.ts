@@ -7,7 +7,7 @@ import type {
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, Hello, Latency, LinkStatus, MidiPreview, ModulePick,
   PedalInfo, Param, PresetDetail, PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan,
   BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, ClipModel, Favorite, LevelPlan, LevelResult,
-  LevelUndo, Release, BlockClip, BlockPaste, FxModule, WvlibList,
+  LevelUndo, Release, BlockClip, FxModule, WvlibList,
 } from './types';
 
 export interface Backend {
