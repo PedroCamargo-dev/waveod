@@ -269,7 +269,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build the APK
+      - name: Build the Mirror APK
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "Android SDK: $ANDROID_HOME"
@@ -277,10 +277,17 @@ jobs:
           ls "$ANDROID_HOME/platforms" || true
           bash android/waveod-mirror/build.sh
 
+      - name: Build the native Android app
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          cd android
+          ./gradlew :app:assembleDebug --no-daemon
+
       - name: Package
         run: |
           mkdir -p dist
           cp android/WaveOD_Mirror.apk "dist/WaveOD_Mirror-$TAG.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/waveod-studio-android-$TAG.apk"
 
       - uses: actions/upload-artifact@v4
         with:

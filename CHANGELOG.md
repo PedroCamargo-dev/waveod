@@ -2,8 +2,16 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.5.0
 
+- **Native Android app (this fork)**: the nine screens (chain, presets, effects, NAM/Clone, IRs, drums,
+  global, performance, pedal) and the Studio's tools (favorites, packs, backups, re-amp, levelling, bench,
+  firmware update and the app updater) in Jetpack Compose, over USB MIDI, with no WebView; the release
+  attaches `waveod-studio-android-<version>.apk`.
+- **wvlib in waveod Studio**: the community effect library in the Effects tab, with install, test and the
+  offline catalogue.
+- **MOD tooling (this fork)**: `tools/elfgen` (the C and FAUST/Guitarix effect sources), `tools/fwemu` and
+  `tools/run_linux.py` for building and running on Linux.
 - waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
   firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
   pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,

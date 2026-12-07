@@ -2,8 +2,16 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.5.0
 
+- **App Android nativo (esta fork)**: as nove telas (cadeia, presets, efeitos, NAM/Clone, IRs, bateria,
+  global, desempenho, pedal) e as ferramentas do Studio (favoritos, packs, backups, reamp, level, bench,
+  update de firmware e o atualizador do app) em Jetpack Compose, por USB MIDI, sem WebView; a release
+  anexa o `waveod-studio-android-<versão>.apk`.
+- **wvlib no waveod Studio**: a biblioteca de efeitos da comunidade na aba Efeitos, com instalar, testar
+  e o catálogo offline.
+- **Ferramentas do MOD (esta fork)**: `tools/elfgen` (as fontes C e FAUST/Guitarix), `tools/fwemu` e o
+  `tools/run_linux.py` para compilar e rodar no Linux.
 - O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
   firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
   cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
