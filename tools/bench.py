@@ -110,7 +110,7 @@ def add_target(pedal, spec, out, cats):
         menu = menu_number(tag)
     items = cats.get(menu) or cats.setdefault(menu, pedal.catalog(menu))
     if what == '*':
-        pick = [it for it in items if it['kind'] not in ('missing', 'routing')]
+        pick = [it for it in items if it['kind'] != 'missing']
     elif what.startswith('#'):
         pick = [it for it in items if it['index'] == int(what[1:])]
     elif what.lower().startswith('0x'):

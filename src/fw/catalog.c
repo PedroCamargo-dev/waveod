@@ -203,6 +203,10 @@ enum resolve_result catalog_resolve(const struct catalog *c, int *menu_io, uint3
     int menu = *menu_io;
     if (menu < 0 || menu >= c->lib.menus)
         return RESOLVE_INVALID;
+    if (menu == MENU_EQ && LIB_IS_OLD_ROUTING(id)) {    /* no longer run, even from a library that has them */
+        *index = CATALOG_MISSING;
+        return RESOLVE_MISSING;
+    }
     int i = find_item(c, menu, id);
     if (i >= 0) {
         *index = i;

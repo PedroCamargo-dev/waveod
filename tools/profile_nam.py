@@ -32,8 +32,8 @@ import check_nam as cn                                      # noqa: E402
 from waveod_studio import nam                               # noqa: E402
 from waveod_studio.protocol import Pedal                    # noqa: E402
 
-STATE_POOL, STATE_END = 0x20204000, 0x20234000              # engine/pools.c; the block is its first allocation
-BSS, BSS_END = 0x20242000, 0x20278000                       # board/qme200/qme200.ld
+STATE_POOL, STATE_END = 0x20204000, 0x20248000              # engine/pools.c; the block is its first allocation
+BSS, BSS_END = 0x20248000, 0x20278000                       # board/qme200/qme200.ld
 CODE_POOL, CODE_POOL_SIZE = 0x00058000, 0x20000
 # struct a2 (nam/a2.h): w0, head, L[23] {h, kern, ring, cur, lb, k, d, direct, move, struct a2k_args}, x, hh, hist
 A2_L, A2_STRIDE, A2_LAYERS = 8, 124, 23

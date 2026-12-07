@@ -4,9 +4,11 @@
  */
 #include "engine/module_loader.h"
 #include "engine/pools.h"
+#include "fw/bytes.h"
 #include "fw/catalog.h"
 #include "test.h"
 #include <stdio.h>
+#include <string.h>
 
 static uint32_t fnv1a(const uint8_t *p, uint32_t n)
 {
@@ -63,6 +65,30 @@ void test_loader(const char *dump_path)
     lib_entry(&cat.lib, MENU_CAB, 0, &cab);
     while (fitted < 12 && (err = module_load(cab.elf, cab.elf_size, 0, &mod)) == MODULE_OK)
         fitted++;
-    CHECK(err == MODULE_NO_MEMORY && fitted == 2, "cab engines that fit the state pool: %d (error %d)", fitted, err);
+    CHECK(err == MODULE_NO_MEMORY && fitted == 3, "cab engines (70 KB of state) that fit the 272 KB state pool: %d "
+          "(error %d)", fitted, err);
+
+    /* a module that uses one of the original app's RAM words (the old Split / Path B / Merge, the old NAM Clone
+       module) is refused: waveod keeps none of them */
+    static uint8_t elf[256 * 1024];
+    if (cab.elf_size <= sizeof elf) {
+        static const uint32_t words[] = { 0x20234025u, 0x20241F44u, 0x20238198u, 0x202382A0u };
+        uint32_t shoff = rd32(cab.elf + 32), shnum = rd16(cab.elf + 48), at = 0;
+        for (uint32_t i = 0; i < shnum && !at; i++) {
+            const uint8_t *h = cab.elf + shoff + 40 * i;    /* the code section at module address 0 */
+            if (rd32(h + 4) == 1 && (rd32(h + 8) & 4u) && rd32(h + 12) == 0 && rd32(h + 20) > 0x40)
+                at = rd32(h + 16) + ((rd32(h + 20) - 4) & ~3u);
+        }
+        for (unsigned w = 0; w < 4; w++) {
+            memcpy(elf, cab.elf, cab.elf_size);
+            put32le(elf + at, words[w]);
+            pools_reset();
+            err = at ? module_load(elf, cab.elf_size, 0, &mod) : MODULE_OK;
+            CHECK(err == MODULE_BAD_HEADER, "a module with the app's word %08x refused (error %d)", (unsigned)words[w],
+                  err);
+        }
+        pools_reset();
+        CHECK(module_load(cab.elf, cab.elf_size, 0, &mod) == MODULE_OK, "the same module without it loads");
+    }
     printf("loader: %d modules loaded and relocated\n", loaded);
 }

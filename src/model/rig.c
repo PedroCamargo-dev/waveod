@@ -264,14 +264,6 @@ int rig_slot_item(const struct rig *r, int slot, struct catalog_item *out)
     return catalog_item(&r->cat, s->menu, s->index, out);
 }
 
-int rig_is_routing(const struct rig *r, int slot)
-{
-    if (!rig_slot_used(r, slot))
-        return 0;
-    uint32_t id = r->preset.slot[slot].id;
-    return r->preset.slot[slot].menu == MENU_EQ && (id == ID_SPLIT || id == ID_PATH_B || id == ID_MERGE);
-}
-
 
 int rig_mic_first(const struct rig *r, int slot)
 {
@@ -822,7 +814,7 @@ int rig_favorite_of(const struct rig *r, int slot, const char *name, struct favo
 {
     memset(out, 0, sizeof *out);
     out->menu = -1;
-    if (!rig_slot_used(r, slot) || rig_is_routing(r, slot) || !name || !name[0])
+    if (!rig_slot_used(r, slot) || !name || !name[0])
         return -1;
     const struct preset_slot *s = &r->preset.slot[slot];
     unsigned n = 0;

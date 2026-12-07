@@ -66,8 +66,7 @@ static int step_target(struct ui_ctx *ui, int cur, int d, int with_extra)
     const struct preset *p = preset(ui);
     list[n++] = -1;
     for (int pos = 0; pos < p->count; pos++)
-        if (!rig_is_routing(ui->rig, p->order[pos]))
-            list[n++] = p->order[pos];
+        list[n++] = p->order[pos];
     if (with_extra) {
         list[n++] = QK_BPM;
         list[n++] = QK_VOLUME;

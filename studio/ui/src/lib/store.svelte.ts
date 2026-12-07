@@ -591,10 +591,6 @@ class Studio {
     const s = slot ?? (this.selection?.kind === 'block' ? this.selection.slot : -1);
     const blk = this.rig?.blocks.find((b) => b.slot === s);
     if (!blk || !this.canClipboard) return;
-    if (blk.kind === 'routing') {
-      this.say(t('store.clip_routing'), 'error');
-      return;
-    }
     if (blk.kind === 'missing') {
       this.say(t('store.clip_missing', { name: blk.name }), 'error');
       return;
@@ -675,9 +671,9 @@ class Studio {
     const sel = this.selection;
     if (sel?.kind === 'block') {
       const b = this.rig?.blocks.find((x) => x.slot === sel.slot);
-      // Split/Path B/Merge (src/model/rig.c rig_is_routing) and the loop's FX Loop/Send/Return are the chain's
-      // own links, not models: a model goes to a free cell instead of replacing one of them
-      if (b && b.kind !== 'routing' && !LINK_MENUS.has(b.menu)) {
+      // the loop's FX Loop/Send/Return are the chain's own links, not models: a model goes to a free cell instead
+      // of replacing one of them
+      if (b && !LINK_MENUS.has(b.menu)) {
         const slot = b.slot;
         const r = await this.replaceAt(slot, menu, index);
         if (!r || r.result < 0) return 'refused';

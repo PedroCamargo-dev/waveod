@@ -14,7 +14,7 @@ records means the factory value).
 (`engine/pools.h`). waveod fills each pool from both ends: a preset is loaded into one side while the other keeps
 the previous one, its modules intact and still running. The next change loads into the side of the tail before
 it. Every pair of the 240 factory presets fits side by side: the largest uses 42 KB of the 128 KB code pool, 14 of
-128 KB of constants, 67 of 192 KB of state and 3.3 of 6.8 MB of buffers (`tests/test_spill.c`). When the new
+128 KB of constants, 67 of 272 KB of state and 3.3 of 6.8 MB of buffers (`tests/test_spill.c`). When the new
 preset does not fit beside the tail, the tail is cut and the preset gets the whole pools, as without the
 spillover.
 

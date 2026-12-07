@@ -300,7 +300,7 @@
                   aria-label="{b.on ? t('grid.turn_off') : t('grid.turn_on')}: {b.name}" aria-pressed={!b.on}>
             <Icon name="power" size={14} stroke={2.6} />
           </button>
-          {#if studio.canFavorites && b.kind !== 'routing'}
+          {#if studio.canFavorites}
             <button class="badge fav" onclick={() => studio.saveFavorite(b.slot)}
                     title={t('fav.save_block_title')} aria-label="{t('fav.save_block_title')}: {b.name}">
               <Icon name="star" size={14} stroke={2.2} />

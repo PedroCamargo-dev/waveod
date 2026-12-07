@@ -11,7 +11,6 @@
 
 extern uint32_t __bss_start[], __bss_end[];             /* OCRAM */
 extern uint32_t __sdram_bss_start[], __sdram_bss_end[];
-extern uint32_t __host_abi_start[], __host_abi_end[];
 extern uint32_t __stack_top[];
 
 int main(void);
@@ -74,7 +73,6 @@ __attribute__((used)) void reset_c(void)
     system_early_init();
     zero(__bss_start, __bss_end);
     zero(__sdram_bss_start, __sdram_bss_end);
-    zero(__host_abi_start, __host_abi_end);
     main();
     for (;;) {}
 }

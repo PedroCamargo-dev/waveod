@@ -23,10 +23,10 @@ enum lib_menu {
     MENU_MOD, MENU_DLY, MENU_RVB, MENU_CLONE, MENU_LOOP, MENU_SND, MENU_RTN, MENU_VOL
 };
 
-/* Ids of the parallel routing modules (examples/parallel in the research repository). */
-#define ID_SPLIT  0x01000070u
-#define ID_PATH_B 0x01000071u
-#define ID_MERGE  0x01000072u
+/* Ids of the parallel routing modules for the original app (examples/parallel in the research repository): Split,
+   Path B and Merge (EQ menu). The chain's own routing replaced them; they read RAM words of the original app that
+   waveod no longer keeps, so a preset that has them shows them missing (fw/catalog.h) and they pass the signal. */
+#define LIB_IS_OLD_ROUTING(id) ((id) >= 0x01000070u && (id) <= 0x01000072u)
 
 struct library {
     const uint8_t *base;

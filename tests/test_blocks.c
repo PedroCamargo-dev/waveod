@@ -121,6 +121,11 @@ static void test_catalog(void)
     struct catalog_item gone;
     CHECK(catalog_item(&cat, MENU_VOL, CATALOG_MISSING, &gone) == 0 && strcmp(gone.name, T(MSG_COMMON_MISSING)) == 0 &&
           !gone.block && !gone.engine.elf && gone.nparams == 0, "a missing item: MISSING, nothing to run");
+    for (uint32_t id = 0x01000070u; id <= 0x01000072u; id++) {
+        menu = MENU_EQ;
+        CHECK(catalog_resolve(&cat, &menu, id, &index) == RESOLVE_MISSING && index == CATALOG_MISSING &&
+              menu == MENU_EQ, "the old Split / Path B / Merge %08x: missing, kept in EQ", (unsigned)id);
+    }
     menu = MENU_VOL;
     CHECK(catalog_resolve(&cat, &menu, 0x0F00FFFFu, &index) == RESOLVE_FALLBACK && index == 0,
           "an unknown id of the original's still falls back to the menu's first");

@@ -6,9 +6,9 @@
  *          0x00058000  effect module code pool (128 KB, engine/pools.c)
  *   DTCM   0x20000000  stack (32 KB, MSP = 0x20008000 like the original)
  *   OCRAM  0x20200000  audio DMA buffers (16 KB, non-cacheable)
- *          0x20204000  effect module state pool (192 KB)
- *          0x20234000  reserved: RAM words of the original app that modules use (engine/host_abi.h)
- *          0x20242000  application .bss (216 KB)
+ *          0x20204000  effect module state pool (272 KB, engine/pools.c; the original's 192 KB and the 56 KB it
+ *                      kept for its own RAM words, which no module of waveod's needs any more)
+ *          0x20248000  application .bss (192 KB)
  *          0x20278000  USB controller memory (32 KB, non-cacheable)
  *   SDRAM  0x80000000  code and initialised data, the drum machine's pack (filled by tools/mkfw.py from the base
  *                      firmware), LVGL and fonts' .bss, LVGL heap, then the looper buffer (15.5 MB, not cleared)
@@ -24,8 +24,8 @@ MEMORY
   ITCM      (rwx) : ORIGIN = 0x00000000, LENGTH = 0x00058000
   DTCM      (rw)  : ORIGIN = 0x20000000, LENGTH = 0x00008000
   OCRAM_DMA (rw)  : ORIGIN = 0x20200000, LENGTH = 0x00004000
-  HOST_ABI  (rw)  : ORIGIN = 0x20234000, LENGTH = 0x0000E000
-  OCRAM     (rw)  : ORIGIN = 0x20242000, LENGTH = 0x00036000
+  STATE     (rw)  : ORIGIN = 0x20204000, LENGTH = 0x00044000     /* nothing linked: engine/pools.c */
+  OCRAM     (rw)  : ORIGIN = 0x20248000, LENGTH = 0x00030000
   OCRAM_USB (rw)  : ORIGIN = 0x20278000, LENGTH = 0x00008000
   SDRAM     (rwx) : ORIGIN = 0x80000000, LENGTH = 0x01300000
 }
@@ -89,13 +89,6 @@ SECTIONS
   {
     *(.usb_dma)
   } > OCRAM_USB
-
-  .host_abi (NOLOAD) :
-  {
-    __host_abi_start = .;
-    . = . + LENGTH(HOST_ABI);
-    __host_abi_end = .;
-  } > HOST_ABI
 
   .bss (NOLOAD) :
   {

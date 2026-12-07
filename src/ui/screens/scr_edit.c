@@ -124,7 +124,7 @@ static void on_fft(struct ui_ctx *ui, const struct gesture *g)
 static void on_fav(struct ui_ctx *ui, const struct gesture *g)
 {
     int slot = selected_slot(ui);
-    if (g->kind == GESTURE_TAP && slot >= 0 && !rig_is_routing(ui->rig, slot))
+    if (g->kind == GESTURE_TAP && slot >= 0)
         ui_name_favorite(slot, -1);
 }
 
@@ -265,7 +265,7 @@ static void refresh_strip(struct ui_ctx *ui)
     const struct rig *r = ui->rig;
     const struct preset *p = &r->preset;
     int n = 0;
-    for (int i = 0; i < ui->topo.count; i++)    /* the effects; Split / Path B / Merge are on the chain tab */
+    for (int i = 0; i < ui->topo.count; i++)    /* the effects; the split and merge are on the chain tab */
         if (ui->topo.node[i].kind == NODE_EFFECT)
             s.col_pos[n++] = i;
     int w = n ? (UI_W - 2 * UI_PAD - (n - 1) * STRIP_GAP) / n : 0;
@@ -275,7 +275,7 @@ static void refresh_strip(struct ui_ctx *ui)
             continue;
         }
         int pos = s.col_pos[i], sl = p->order[pos], cur = pos == ui->sel, on = p->slot[sl].on;
-        uint32_t c = rig_is_routing(r, sl) ? C_TEXT : theme_menu_color(p->slot[sl].menu);
+        uint32_t c = theme_menu_color(p->slot[sl].menu);
         lv_obj_clear_flag(s.cols[i], LV_OBJ_FLAG_HIDDEN);
         lv_obj_set_pos(s.cols[i], UI_PAD + i * (w + STRIP_GAP), STRIP_Y);
         lv_obj_set_width(s.cols[i], w);
@@ -318,11 +318,11 @@ static void refresh(struct ui_ctx *ui)
     const struct preset *p = &r->preset;
     int on = p->slot[slot].on, has_mic = mic_first(ui, slot) >= 0;
     int head_y = scope ? SC_HEAD_Y : HEAD_Y, head_h = scope ? SC_HEAD_H : HEAD_H;
-    int star = !rig_is_routing(r, slot), pill_y = head_y + 1 + (head_h - 1 - PILL_H) / 2, pills = 2 + has_mic;
-    uint32_t col = rig_is_routing(r, slot) ? C_TEXT : theme_menu_color(p->slot[slot].menu);
+    int pill_y = head_y + 1 + (head_h - 1 - PILL_H) / 2, pills = 2 + has_mic;
+    uint32_t col = theme_menu_color(p->slot[slot].menu);
     lv_obj_set_y(s.head_line, head_y);
     lv_obj_set_pos(s.head, 0, head_y + 1);
-    lv_obj_set_size(s.head, UI_W - UI_PAD - (pills + star) * (PILL_W + 8), head_h - 1);
+    lv_obj_set_size(s.head, UI_W - UI_PAD - (pills + 1) * (PILL_W + 8), head_h - 1);
     lv_obj_set_y(s.tag_box, (head_h - 1 - 23) / 2);
     theme_set_bg(s.tag_box, col);
     theme_set_text(s.tag_text, ui_slot_tag(ui, slot));
@@ -341,12 +341,8 @@ static void refresh(struct ui_ctx *ui)
         lv_obj_add_flag(s.mic, LV_OBJ_FLAG_HIDDEN);
     }
     lv_obj_set_pos(s.fft, UI_W - UI_PAD - pills * PILL_W - (pills - 1) * 8, pill_y);
-    if (star) {                             /* ★ left of FFT: save the block as a favorite */
-        lv_obj_clear_flag(s.fav, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(s.fav, UI_W - UI_PAD - (pills + 1) * PILL_W - pills * 8, pill_y);
-    } else {
-        lv_obj_add_flag(s.fav, LV_OBJ_FLAG_HIDDEN);
-    }
+    lv_obj_clear_flag(s.fav, LV_OBJ_FLAG_HIDDEN);   /* ★ left of FFT: save the block as a favorite */
+    lv_obj_set_pos(s.fav, UI_W - UI_PAD - (pills + 1) * PILL_W - pills * 8, pill_y);
     theme_set_bg(s.fft, scope ? C_TEXT : C_BG);
     theme_set_border(s.fft, scope ? C_TEXT : C_BORDER_OFF);
     theme_set_color(s.fft_text, scope ? C_BG : C_LABEL);

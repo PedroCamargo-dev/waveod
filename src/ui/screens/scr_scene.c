@@ -108,7 +108,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
 }
 
-/* the marks of scene n: a block of the chain each (no Split / Path B / Merge), its colour when on there */
+/* the marks of scene n: a block of the chain each (not the split and merge), its colour when on there */
 static void marks(struct ui_ctx *ui, struct card *c, int n, int active)
 {
     const struct rig *r = ui->rig;

@@ -23,7 +23,7 @@
     const out: Item[] = [];
     if (studio.canClipboard) {
       if (blk) out.push({ icon: 'copy', label: t('grid.clip_copy'), hint: keyOf('C'),
-                          off: blk.kind === 'routing' || blk.kind === 'missing',
+                          off: blk.kind === 'missing',
                           run: () => void studio.copyBlock(blk.slot) });
       out.push({ icon: 'paste', label: blk ? t('grid.clip_paste_over') : t('grid.clip_paste_here'), hint: keyOf('V'),
                  title: clip ? t('grid.clip_paste_title', { name: clip.name }) : t('grid.clip_empty'), off: !clip,
@@ -33,7 +33,7 @@
       if (out.length) out.push('line');
       out.push({ icon: 'power', label: blk.on ? t('grid.turn_off') : t('grid.turn_on'),
                  run: () => void studio.toggle(blk.slot) });
-      if (studio.canFavorites && blk.kind !== 'routing')
+      if (studio.canFavorites)
         out.push({ icon: 'star', label: t('fav.save_block_title'), run: () => void studio.saveFavorite(blk.slot) });
       out.push({ icon: 'trash', label: t('common.remove'), danger: true, run: () => void studio.remove(blk.slot) });
     }

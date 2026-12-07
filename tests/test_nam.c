@@ -334,6 +334,20 @@ static void test_block(const float *w)
           (unsigned)used[1], (unsigned)used[2]);
     CHECK(memcmp(got[0], got[1], (N / 64) * 64 * sizeof(float)) == 0 &&
           memcmp(got[0], got[2], (N / 64) * 64 * sizeof(float)) == 0, "the same bits wherever the short histories are");
+
+    /* a preset's state pool (272 KB) holds two NAM blocks and a Cab on waveod's engine beside them, not three */
+    pools_reset();
+    int fit = 0;
+    void *st[3] = {0};
+    while (fit < 3 && (st[fit] = pool_ptr(pool_alloc(POOL_STATE, d->state_size), d->state_size)) != 0)
+        fit++;
+    int inits = 0;
+    for (int k = 0; k < fit; k++)
+        inits += block_init(d, st[k], blob, knobs) == 0;
+    CHECK(fit == 2 && inits == 2 && pool_room(POOL_STATE) >= 64 * 1024,
+          "two NAM blocks in the state pool (%d fit, %d load, %u bytes left)", fit, inits,
+          (unsigned)pool_room(POOL_STATE));
+    pools_reset();
     free(state);
 }
 

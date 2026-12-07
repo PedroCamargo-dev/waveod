@@ -34,7 +34,7 @@ static int find(const struct preset_controls *c, int key, int mode, int when, in
 static int some_param(const struct rig *r, int *slot, struct rig_param *p)
 {
     for (int s = 0; s < PRESET_SLOTS; s++)
-        for (int k = 0; rig_slot_used(r, s) && !rig_is_routing(r, s) && k < rig_param_count(r, s); k++)
+        for (int k = 0; rig_slot_used(r, s) && k < rig_param_count(r, s); k++)
             if (rig_param(r, s, k, p) == 0 && p->def.idx < PRESET_KNOBS &&
                 p->def.max - p->def.min >= 3 * (p->def.step > 0 ? p->def.step : 1)) {
                 *slot = s;
@@ -214,7 +214,7 @@ static void test_keys(void)
     int a = -1, b = -1;
     for (int pos = 0; pos < r.preset.count; pos++) {
         int s = r.preset.order[pos];
-        if (s == ps || !rig_slot_used(&r, s) || rig_is_routing(&r, s))
+        if (s == ps || !rig_slot_used(&r, s))
             continue;
         if (a < 0)
             a = s;

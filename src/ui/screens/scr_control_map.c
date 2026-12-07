@@ -269,7 +269,7 @@ static uint32_t card_colour(struct ui_ctx *ui, int i)
         return theme_led_colour(own);
     for (int k = 0; k < c->count; k++)
         if (on_card(i, &c->c[k]) && (c->c[k].action == CA_BLOCK || c->c[k].action == CA_PARAM) &&
-            rig_slot_used(ui->rig, c->c[k].slot) && !rig_is_routing(ui->rig, c->c[k].slot))
+            rig_slot_used(ui->rig, c->c[k].slot))
             return theme_menu_color(ui->rig->preset.slot[c->c[k].slot].menu);
     return 0;
 }

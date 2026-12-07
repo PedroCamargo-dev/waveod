@@ -1,11 +1,8 @@
-/* Simulator: platform identity, virtual time and the RAM words modules expect in the original app. */
-#include "engine/host_abi.h"
+/* Simulator: platform identity and virtual time. */
 #include "host/host.h"
 #include "platform/cpu.h"
 #include "platform/platform.h"
 #include "platform/time.h"
-
-struct host_abi_mirror host_abi;
 
 
 void plat_init(void) {}

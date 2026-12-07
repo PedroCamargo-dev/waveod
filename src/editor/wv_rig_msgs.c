@@ -44,7 +44,7 @@
 #include <string.h>
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
-enum item_kind { KIND_LIBRARY, KIND_BUILTIN, KIND_MODULE, KIND_MISSING, KIND_ROUTING };
+enum item_kind { KIND_LIBRARY, KIND_BUILTIN, KIND_MODULE, KIND_MISSING };     /* 4 was the old routing modules */
 
 enum edit_op {
     EDIT_PARAM,         /* slot a, parameter b (library order) = v */
@@ -188,7 +188,7 @@ static void rig_state(const struct msg *m)
         b16((uint16_t)ps->index);
         b32(ps->id);
         b8((uint8_t)p->route.cell[s]);
-        b8(rig_is_routing(r, s) ? KIND_ROUTING : (uint32_t)kind_of(&item, ps->index));
+        b8((uint32_t)kind_of(&item, ps->index));
         b8((uint32_t)rig_param_count(r, s));
         btext(item.name);
         btext(type_of(ps->menu, &item));

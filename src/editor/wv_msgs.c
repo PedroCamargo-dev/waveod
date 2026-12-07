@@ -323,11 +323,6 @@ static unsigned wf32(unsigned at, float v)
     return at + 4;
 }
 
-static int routing(const struct preset_slot *s)
-{
-    return s->menu == MENU_EQ && (s->id == ID_SPLIT || s->id == ID_PATH_B || s->id == ID_MERGE);
-}
-
 /* the control table and the names of the blocks and parameters it points at */
 static void describe(const struct msg *m)
 {
@@ -356,7 +351,7 @@ static void describe(const struct msg *m)
         int slot = p->order[pos];
         const struct preset_slot *s = slot >= 0 && slot < PRESET_SLOTS ? &p->slot[slot] : 0;
         struct catalog_item item;
-        if (!s || s->menu < 0 || routing(s) || catalog_item(&r->cat, s->menu, s->index, &item) != 0)
+        if (!s || s->menu < 0 || catalog_item(&r->cat, s->menu, s->index, &item) != 0)
             continue;
         if (at + 2 + 24 + 1 + LIB_MAX_PARAMS * (2 + 24 + 12) > WV_CHUNK)
             break;

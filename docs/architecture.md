@@ -26,7 +26,7 @@ depend on are reproduced exactly:
   implementation on all 179 stock modules (`tools/check_loader.py`). The same loader takes the modules of waveod's
   own library, recognised by a `WVFX` header ([blocks.md](blocks.md)).
 - **Pools** (`engine/pools.c`): at the stock addresses (ITCM 0x58000, SDRAM 0x81301000 / 0x81321000,
-  OCRAM 0x20204000) with the same sizes, emptied and refilled in slot order when the chain is rebuilt; a
+  OCRAM 0x20204000) with the same sizes, except the state pool: 272 KB instead of 192 (see below), emptied and refilled in slot order when the chain is rebuilt; a
   module that does not fit reports `MODULE_NO_MEMORY` like the stock "System overload" (flag 2). waveod's
   addition: each pool also fills from its end, so a preset change loads into one side while the previous preset's
   tails ring out from the other ([spillover.md](spillover.md)). waveod's own blocks take their memory from the
@@ -44,9 +44,13 @@ depend on are reproduced exactly:
   the original's EQ and filters in Unicorn: the filters, and the EQ given the original's coefficients, are
   identical bit for bit (built with `-ffp-contract=off`, as the original uses separate multiply and add); the
   EQ coefficients waveod designs itself are within 3e-7 (the math libraries differ).
-- **RAM words read by modules** (`engine/host_abi.h`): block toggle 0x20234025 and module header table
-  0x20241F44 (parallel routing), block time 0x20238198 and CPU word 0x202382A0 (NAM Clone meter). The linker
-  script reserves 0x20234000-0x20242000 for them.
+- **The original app's RAM words: none.** Modules built for the original app outside its library read and wrote a
+  few words of its RAM: the block toggle 0x20234025 and the module header table 0x20241F44 (the parallel routing's
+  Split / Path B / Merge), the block time 0x20238198 and the CPU word 0x202382A0 (the old NAM Clone module). The
+  chain's own routing and the NAM block replaced them, and waveod keeps none of those words: their window
+  (0x20234000-0x20242000) went to the state pool. Such a module is refused by the loader (it finds the words'
+  addresses in its code, `engine/module_loader.c`), and a preset slot with Split, Path B or Merge resolves as
+  missing (`fw/catalog.c`) and passes the signal. No module of the original's library uses them.
 - **MPU map and SysTick**: the stock values (modules keep writable data in ITCM, the NAM module reads
   SYST_CVR expecting a 1 ms reload).
 
@@ -212,9 +216,10 @@ OCRAM's `.bss` keeps what the interrupts use (the audio engine, the looper and i
 rings, the drums); main-loop buffers are `SDRAM_BSS` (`platform/sdram.h`): the editor protocol's link and server
 buffers, the rig, the screens' state, the tuner, the preset store's work buffers. The SDRAM is full up to the
 looper's buffer, so newer main-loop buffers (the favorites' records and list) are plain `.bss` in the OCRAM, which
-has room (about 56 KB free after the favorites). The audio DMA buffers sit in the non-cacheable first 16 KB of
-the OCRAM, the USB controller's queue heads, descriptors and buffers in its non-cacheable last 32 KB (an MPU region
-of waveod's own, R9); the frame buffers are the stock ones at 0x81F00000 (write-through).
+has room (about 21 KB free of its 192 KB, since the state pool grew to 272 KB). The audio DMA buffers sit in the
+non-cacheable first 16 KB of the OCRAM, the USB controller's queue heads, descriptors and buffers in its
+non-cacheable last 32 KB (an MPU region of waveod's own, R9); the frame buffers are the stock ones at 0x81F00000
+(write-through).
 
 ## Touch
 

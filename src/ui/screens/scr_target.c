@@ -163,7 +163,7 @@ static void build_dests(struct ui_ctx *ui)
     const struct preset *p = &ui->rig->preset;
     s.ndests = 0;
     for (int pos = 0; pos < p->count && !ui->ctl_global; pos++)     /* the global table: no blocks */
-        if (rig_slot_used(ui->rig, p->order[pos]) && !rig_is_routing(ui->rig, p->order[pos]))
+        if (rig_slot_used(ui->rig, p->order[pos]))
             s.dests[s.ndests++] = (struct dest){ D_BLOCK, (int8_t)p->order[pos] };
     if (modulator(ui))
         return;

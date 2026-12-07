@@ -302,7 +302,7 @@ def chain_screen(p):
           'catalog DRV: %d items (%s .. %s)' % (len(cat), cat[0]['name'], cat[-1]['name']))
     check(len(p.catalog(5)) > 20 and p.catalog(13) is not None, 'catalog CAB: %d items' % len(p.catalog(5)))
 
-    b = next(x for x in r['blocks'] if x['kind'] != 'routing')
+    b = r['blocks'][0]
     ps = p.block(b['slot'])
     check(len(ps) == b['params'] and all(q['name'] and q['text'] for q in ps),
           'block %d %s: %s' % (b['slot'], b['name'], ', '.join('%s=%s' % (q['name'], q['text']) for q in ps)))
@@ -395,7 +395,7 @@ def chain_screen(p):
         p.load(i)
         rg = p.rig()
         want = sorted((x['slot'], x['cell']) for x in rg['blocks']          # cell -1: a slot out of the chain
-                      if x['kind'] != 'routing' and x['cell'] >= 0)
+                      if x['cell'] >= 0)
         got = sorted((x['slot'], x['cell']) for x in d['blocks'])
         same_route = all(d['route'][k] == rg['route'][k] for k in ('mode', 'split', 'merge'))
         check(got == want and same_route and d['name'] == rg['name'],
@@ -424,7 +424,7 @@ def lanes(p):
         L = rg['lanes']
         want = [tuple(e[k] for k in fields) + (e['out']['pan'],) for e in L['row'][:L['rows']]]
         got = [tuple(x[k] for k in fields + ('pan',)) for x in d['route'].get('ends', [])]
-        cells = sorted((x['slot'], x['cell']) for x in rg['blocks'] if x['kind'] != 'routing' and x['cell'] >= 0)
+        cells = sorted((x['slot'], x['cell']) for x in rg['blocks'] if x['cell'] >= 0)
         return d['route'].get('rows') == L['rows'] and got == want and \
             sorted((x['slot'], x['cell']) for x in d['blocks']) == cells
 
@@ -503,7 +503,7 @@ def favorites(p):
         return
     p.load(2)
     r = p.rig()
-    b = next(x for x in r['blocks'] if x['kind'] != 'routing')
+    b = r['blocks'][0]
     rec = p.favorite_of(b['slot'], 'MEU BLOCO')
     f = FV.decode(rec)
     check(f['name'] == 'MEU BLOCO' and f['id'] == b['id'] and len(f['knobs']) == 15 and FV.encode(f) == rec,
@@ -548,7 +548,7 @@ def favorites(p):
     check(placed['cell'] == free and placed['id'] == b['id'] and
           [q['value'] for q in p.block(s)] == [q['value'] for q in ps],
           'clipboard pasted into empty cell %d: the model and every value' % free)
-    other = next(x for x in p.rig()['blocks'] if x['kind'] != 'routing' and x['slot'] not in (b['slot'], s))
+    other = next(x for x in p.rig()['blocks'] if x['slot'] not in (b['slot'], s))
     p.apply_record(clip, other['slot'])
     o = next(x for x in p.rig()['blocks'] if x['slot'] == other['slot'])
     check(o['id'] == b['id'] and [q['value'] for q in p.block(o['slot'])] == [q['value'] for q in ps],
@@ -569,7 +569,7 @@ def scene_menu(p):
         return
     p.load(1)
     r = p.rig()
-    b = next(x for x in r['blocks'] if x['kind'] != 'routing')
+    b = r['blocks'][0]
     check(p.edit(PR.EDIT_SCENE_PICK, 2)['result'] == 0 and p.rig()['scene']['active'] == 2 and p.rig()['scene']['editing'],
           'pick scene 3: it plays and edits go to it')
     p.edit(PR.EDIT_ON, b['slot'], 0)                         # off in scene 3 only

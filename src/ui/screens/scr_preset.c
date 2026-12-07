@@ -128,7 +128,7 @@ static void place_block(struct ui_ctx *ui, int pos, int x, int y, int w, int h)
     lv_obj_clear_flag(b->box, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_pos(b->box, x, y);
     lv_obj_set_size(b->box, w, h);
-    int menu = rig_is_routing(ui->rig, slot) ? -1 : p->slot[slot].menu;
+    int menu = p->slot[slot].menu;
     block_set_effect(b, ui_slot_tag(ui, slot), menu, p->slot[slot].on, 0);
 }
 

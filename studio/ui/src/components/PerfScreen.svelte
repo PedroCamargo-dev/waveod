@@ -8,7 +8,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
-  import { menuInfo, MENUS, offered } from '../lib/menus';
+  import { menuInfo, MENUS } from '../lib/menus';
   import { i18n, num, t, tn } from '../lib/i18n.svelte';
   import { blockUse, perf, sameTarget, sectionName, type Run } from '../lib/perf.svelte';
   import { studio } from '../lib/store.svelte';
@@ -58,7 +58,7 @@
 
   // ---------------------------------------------------------------- the bench
   const menus = MENUS.filter((m) => m.menu <= 15);
-  const items = $derived((studio.catalogs[perf.menu] ?? []).filter((i) => i.kind !== 'missing' && i.kind !== 'routing' && offered(perf.menu, i)));
+  const items = $derived((studio.catalogs[perf.menu] ?? []).filter((i) => i.kind !== 'missing'));
   $effect(() => {
     const list = items;
     if (list.length && !list.some((i) => i.index === perf.index)) untrack(() => (perf.index = list[0].index));

@@ -55,7 +55,7 @@ SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
 SETTING_FLOATS = {48, 49, 50}                                       # the system's: tenths of a degree, NaN unknown
 SETTING_ERRORS = Texts({-10: 'py.setting_unknown', -11: 'py.setting_pedal_only', -12: 'py.setting_range'})
-ITEM_KINDS = ('library', 'builtin', 'module', 'missing', 'routing')
+ITEM_KINDS = ('library', 'builtin', 'module', 'missing', 'missing')   # 4: an older firmware's Split / Path B / Merge
 P_SYNCED, P_SCENE, P_LIST = 1, 2, 4
 EDITED = 0xFFFF
 # the latency test (src/engine/latency.h, protocol 4; AUX: the L output into AUX IN, protocol 18)

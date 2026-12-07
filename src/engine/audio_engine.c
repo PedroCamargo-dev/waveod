@@ -4,7 +4,6 @@
 #include "dsp/global_eq.h"
 #include "dsp/io_filter.h"
 #include "engine/drums.h"
-#include "engine/host_abi.h"
 #include "engine/latency.h"
 #include "engine/looper.h"
 #include "engine/overload.h"
@@ -676,7 +675,6 @@ static void post_chain(int frames, int spill)
 void engine_audio(const int32_t *in, int32_t *out, int frames)
 {
     uint32_t t0 = time_cycles();
-    ABI_BLOCK_TOGGLE ^= 1;
     if (eng.sec_reset) {
         memset(eng.sec_sum, 0, sizeof eng.sec_sum);
         eng.sec_blocks = 0;
@@ -796,7 +794,6 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
         st->overloads++;
         eng.overloaded = 1;
     }
-    ABI_BLOCK_MS = ms;
     mark(ESEC_STATS);
     eng.sec_blocks++;
 }
