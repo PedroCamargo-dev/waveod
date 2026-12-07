@@ -10,6 +10,20 @@ Este repositório tem dois lados:
 A `main` do fork **contém** a `main` do Marcos (as versões 0.4.x estão na história) e, por cima, o seu
 trabalho. Para manter os dois em dia, o movimento é sempre o mesmo: trazer `origin/main` para `main`.
 
+## Regra para quem implementa (agentes e pessoas)
+
+**Sincronizar não é uma tarefa separada: é o passo 0 de qualquer implementação.** Antes de escrever
+código novo — feature, correção, refactor, doc ou release — traga `origin/main` para a base de trabalho:
+
+```bash
+tools/sync_upstream.sh --check                     # o que o Marcos publicou de novo
+git fetch origin && git merge origin/main          # na branch de trabalho
+tools/sync_upstream.sh                             # ou na main, que já faz fetch+merge+push
+```
+
+Só depois crie a branch e implemente. Isso está registrado em [`AGENTS.md`](../AGENTS.md) (Regra 0) e
+vale para todo trabalho, não só quando o pedido é "sincronizar".
+
 ## Na sua máquina
 
 ```bash
