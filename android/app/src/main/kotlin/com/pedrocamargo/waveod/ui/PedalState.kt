@@ -118,7 +118,8 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
 
     private fun firstFreeCell(): Int {
         val used = rig?.blocks?.map { it.cell }?.toSet() ?: emptySet()
-        return (0 until 12).firstOrNull { it !in used } ?: -1
+        val cells = (rig?.lanes?.rows ?: 2) * 6
+        return (0 until cells).firstOrNull { it !in used } ?: -1
     }
 
     private suspend fun reloadRig() {
@@ -240,6 +241,91 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         scope.launch(Dispatchers.IO) {
             try {
                 session.edit(Commands.EDIT_BPM, bpm, 0, 0, 0f, null)
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    data class BlockClip(
+        val menu: Int, val index: Int, val id: Long, val name: String, val on: Boolean, val params: List<Param>,
+    )
+
+    var clip by mutableStateOf<BlockClip?>(null)
+        private set
+
+    fun copySelected() {
+        val slot = selectedSlot ?: return
+        val block = rig?.blocks?.firstOrNull { it.slot == slot } ?: return
+        scope.launch(Dispatchers.IO) {
+            try {
+                val ps = session.block(slot)
+                withContext(Dispatchers.Main) {
+                    clip = BlockClip(block.menu, block.index, block.id, block.name, block.on, ps)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    /** the clipboard's block into the selected block, or into the selected (or first free) cell */
+    fun pasteClipboard() {
+        val c = clip ?: return
+        val slot = selectedSlot
+        val cell = selectedCell
+        scope.launch(Dispatchers.IO) {
+            try {
+                val newSlot: Int
+                if (slot != null) {
+                    val r = session.edit(Commands.EDIT_REPLACE, slot, c.menu, c.index, 0f, null)
+                    if (r.result < 0) throw PedalError("o pedal recusou o bloco")
+                    newSlot = slot
+                } else {
+                    val target = cell?.takeIf { cd -> rig?.blocks?.none { b -> b.cell == cd } == true }
+                        ?: firstFreeCell()
+                    if (target < 0) throw PedalError("a cadeia está cheia")
+                    val r = session.edit(Commands.EDIT_PLACE, target, c.menu, c.index, 0f, null)
+                    if (r.result < 0) throw PedalError("o pedal recusou o bloco")
+                    newSlot = r.result
+                }
+                val targetParams = session.block(newSlot)
+                for (p in c.params) {
+                    val tp = targetParams.firstOrNull { it.name == p.name && it.knob == p.knob }
+                        ?: targetParams.firstOrNull { it.name == p.name } ?: continue
+                    session.edit(Commands.EDIT_PARAM, newSlot, tp.k, 0, p.value, null)
+                }
+                session.edit(Commands.EDIT_ON, newSlot, if (c.on) 1 else 0, 0, 0f, null)
+                withContext(Dispatchers.Main) {
+                    selectedSlot = newSlot
+                    selectedCell = null
+                }
+                reloadRig()
+                loadParams(newSlot)
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun moveBlock(slot: Int, cell: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                session.edit(Commands.EDIT_MOVE, slot, cell, 0, 0f, null)
+                withContext(Dispatchers.Main) { selectedCell = cell }
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun insertBlock(slot: Int, lane: Int, at: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val r = session.edit(Commands.EDIT_INSERT, slot, lane, at, 0f, null)
+                if (r.result < 0) throw PedalError("Sem espaço nessa linha para inserir")
                 reloadRig()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message }

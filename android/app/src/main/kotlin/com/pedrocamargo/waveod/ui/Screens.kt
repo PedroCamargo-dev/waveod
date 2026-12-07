@@ -1,6 +1,7 @@
 package com.pedrocamargo.waveod.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -115,7 +120,7 @@ fun GradeScreen(state: PedalState) {
         }
     }
     if (browser) BlockBrowser(state, onClose = { browser = false })
-    if (moving) MoveDialog(state, onClose = { moving = false })
+    if (moving) MoveDialog(state, rig, onClose = { moving = false })
     if (routing) RoutingSheet(state, rig, onClose = { routing = false })
     if (tempoOpen) TempoDialog(state, rig, onClose = { tempoOpen = false })
     if (scenesOpen) ScenesSheet(state, rig, onClose = { scenesOpen = false })
@@ -135,9 +140,31 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Wv.accent))
             }
             Spacer(Modifier.weight(1f))
-            if (state.selectedSlot != null) {
-                TextButton(onClick = { state.removeSelected() }) { Text("Remover", color = Wv.off) }
-                TextButton(onClick = onMove) { Text("Mover", color = Wv.off) }
+            if (state.selectedSlot != null || state.clip != null) {
+                var blockMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { blockMenu = true }, shape = RoundedCornerShape(7.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+                        Icon(Icons.Outlined.MoreVert, "Bloco", Modifier.size(15.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Bloco", style = MaterialTheme.typography.labelLarge)
+                    }
+                    DropdownMenu(expanded = blockMenu, onDismissRequest = { blockMenu = false }, containerColor = Wv.raised) {
+                        if (state.selectedSlot != null) {
+                            DropdownMenuItem(text = { Text("Mover ou inserir…") }, onClick = { blockMenu = false; onMove() })
+                            DropdownMenuItem(text = { Text("Copiar bloco") }, onClick = { blockMenu = false; state.copySelected() })
+                        }
+                        if (state.clip != null) {
+                            DropdownMenuItem(text = { Text("Colar ${state.clip?.name ?: ""}") },
+                                onClick = { blockMenu = false; state.pasteClipboard() })
+                        }
+                        if (state.selectedSlot != null) {
+                            DropdownMenuItem(text = { Text("Remover bloco", color = Wv.error) },
+                                onClick = { blockMenu = false; state.removeSelected() })
+                        }
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
             }
             OutlinedButton(onClick = onAdd, shape = RoundedCornerShape(7.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
@@ -197,19 +224,50 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
 @Composable
 private fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier) {
     val lanes = rig.lanes?.rows ?: 2
-    Column(modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    var drag by remember { mutableStateOf<Pair<Int, Offset>?>(null) }      // the slot and how far the finger went
+    Column(modifier.onSizeChanged { size = it }.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (lane in 0 until lanes) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (col in 0..5) {
                     val cell = lane * 6 + col
                     val block = rig.blocks.firstOrNull { it.cell == cell }
-                    BlockCard(
-                        block = block,
-                        selected = if (block != null) state.selectedSlot == block.slot else state.selectedCell == cell,
-                        onClick = { state.select(block?.slot, cell) },
-                        onToggle = { block?.let { state.toggleBlock(it.slot) } },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .pointerInput(block?.slot, cell) {
+                                val b = block ?: return@pointerInput
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { drag = b.slot to Offset.Zero },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        drag = drag?.let { it.first to (it.second + amount) }
+                                    },
+                                    onDragEnd = {
+                                        val d = drag
+                                        drag = null
+                                        if (d != null && size.width > 0 && size.height > 0) {
+                                            val cellW = (size.width - 20f - 8f * 5f) / 6f
+                                            val cellH = (size.height - 20f - 8f * (lanes - 1)) / lanes.toFloat()
+                                            val stepsX = (d.second.x / (cellW * 0.65f)).roundToInt()
+                                            val stepsY = (d.second.y / (cellH * 0.65f)).roundToInt()
+                                            val targetCol = (cell % 6 + stepsX).coerceIn(0, 5)
+                                            val targetRow = (cell / 6 + stepsY).coerceIn(0, lanes - 1)
+                                            val target = targetRow * 6 + targetCol
+                                            if (target != cell) state.moveBlock(b.slot, target)
+                                        }
+                                    },
+                                    onDragCancel = { drag = null },
+                                )
+                            },
+                    ) {
+                        BlockCard(
+                            block = block,
+                            selected = if (block != null) state.selectedSlot == block.slot else state.selectedCell == cell,
+                            onClick = { state.select(block?.slot, cell) },
+                            onToggle = { block?.let { state.toggleBlock(it.slot) } },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -600,20 +658,60 @@ private fun BlockBrowser(state: PedalState, onClose: () -> Unit) {
 }
 
 @Composable
-private fun MoveDialog(state: PedalState, onClose: () -> Unit) {
+private fun MoveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
+    val lanes = rig.lanes?.rows ?: 2
     var text by remember { mutableStateOf("") }
+    var insert by remember { mutableStateOf(false) }
+    val cell = text.toIntOrNull()?.minus(1)?.takeIf { it in 0 until lanes * 6 }
+    val point = if (insert && cell != null)
+        com.pedrocamargo.waveod.core.protocol.Chain.insertPoint(
+            rig.route.mode, rig.route.split, rig.route.merge, rig.lanes?.cells, cell,
+        ) else null
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Mover bloco") },
+        title = { Text("Mover ou inserir") },
         text = {
-            OutlinedTextField(value = text, onValueChange = { text = it.take(2) },
-                label = { Text("Célula de destino (1–12)") }, singleLine = true)
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(false to "Mover", true to "Inserir").forEach { (v, label) ->
+                        val on = insert == v
+                        Box(Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(if (on) Wv.accent else Wv.raised)
+                            .clickable { insert = v }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)) {
+                            Text(label, color = if (on) Wv.accentInk else Wv.label,
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = text, onValueChange = { text = it.take(2) },
+                    label = { Text(if (insert) "Inserir antes da célula (1–${lanes * 6})" else "Célula de destino (1–${lanes * 6})") },
+                    singleLine = true)
+                if (insert) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        point?.let { (lane, at) -> "Vai para ${com.pedrocamargo.waveod.core.protocol.Chain.laneName(lane)}, posição ${at + 1}" }
+                            ?: "Escolha a célula que vai ficar depois do bloco",
+                        color = Wv.off, style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Se a célula estiver ocupada, os dois blocos trocam.", color = Wv.off,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
         },
         confirmButton = {
             TextButton(onClick = {
-                text.toIntOrNull()?.minus(1)?.let { if (it in 0..11) state.moveSelected(it) }
+                val c = cell
+                val slot = state.selectedSlot
+                if (c != null && slot != null) {
+                    if (insert && point != null) state.insertBlock(slot, point.first, point.second)
+                    else state.moveBlock(slot, c)
+                }
                 onClose()
-            }) { Text("Mover") }
+            }, enabled = cell != null && state.selectedSlot != null) { Text(if (insert) "Inserir" else "Mover") }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
