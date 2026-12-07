@@ -2,6 +2,14 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.4
+
+- **The chain drawn as waveod Studio**: the blocks are square, coloured tiles with the pedal's own line icons and
+  names under them; the empty cells are a dashed "+"; IN and OUT close the wire, and the signal flow is the real
+  one — series runs row 1, U-turns under it, comes back on the left and runs row 2, out at its end; parallel
+  splits and merges on the wire; dual L/R has the two outputs. The menu colours now match `src/ui/theme.c` (EQ
+  green, reverb teal, volume olive), which were off by one.
+
 ## v0.5.3
 
 - **Android interface reorganized**: the nine screens are always visible as tabs (as in waveod Studio) instead of

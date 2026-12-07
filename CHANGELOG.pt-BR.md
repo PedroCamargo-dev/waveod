@@ -2,6 +2,14 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.4
+
+- **A cadeia desenhada como no waveod Studio**: blocos quadrados, coloridos, com os ícones de linha do pedal e o
+  nome embaixo; células vazias são um "+" tracejado; IN e OUT fecham o fio e o fluxo é o real — em série a linha 1
+  corre, dá a volta por baixo, volta à esquerda e corre a linha 2, saindo no fim dela; em paralelo o split e o
+  merge ficam no fio; em dual L/R há as duas saídas. As cores dos menus agora batem com `src/ui/theme.c` (EQ
+  verde, reverb turquesa, volume oliva), que estavam deslocadas em um.
+
 ## v0.5.3
 
 - **Interface do app reorganizada**: as nove telas ficam sempre visíveis em abas (como no waveod Studio) em vez de
