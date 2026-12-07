@@ -66,7 +66,6 @@
     background: var(--bg);
   }
   .brand { display: flex; align-items: center; gap: 10px; width: 262px; flex: none; }
-  @media (max-width: 1260px) { .brand { width: auto; } nav button { padding: 0 11px; } }
   .word { font: 600 19px/1 var(--f-display); color: var(--text); letter-spacing: 0.01em; }
   .word b { font-weight: 600; color: var(--label); }
   nav { display: flex; gap: 4px; flex: 1; min-width: 0; }
@@ -131,5 +130,10 @@
     font: 500 12.5px var(--f-body);
     background: var(--bg);
     color: var(--text);
+  }
+  /* the nine screens fit the window's minimum width with a little less padding */
+  @media (max-width: 1260px) {
+    .brand { width: auto; }
+    nav button { padding: 0 11px; }
   }
 </style>

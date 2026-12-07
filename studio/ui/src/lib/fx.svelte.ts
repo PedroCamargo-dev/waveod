@@ -12,6 +12,7 @@ class Effects {
   picks = $state<ModulePick[] | null>(null);    // files chosen, before installing
   private readFor = -1;                         // the connection the library was read on
   private readGen = 0;                          // studio.libraryGen then (a pack installed modules since)
+  private entering = false;                     // the read is on its way (two screens may ask at once)
 
   get module(): FxModule | null {
     return this.lib?.modules.find((m) => m.id === this.picked) ?? null;
@@ -21,6 +22,8 @@ class Effects {
   async enter() {
     const c = studio.link?.connections ?? 0;
     if (this.lib && this.readFor === c && this.readGen === studio.libraryGen) return;
+    if (this.entering) return;                    // the call already on its way will fill it
+    this.entering = true;
     try {
       const gen = studio.libraryGen;
       this.take(await studio.callLong(t('fx.reading'), (b) => b.library()));
@@ -28,6 +31,8 @@ class Effects {
       this.readGen = gen;
     } catch (e) {
       studio.say(errorText(e), 'error');
+    } finally {
+      this.entering = false;
     }
   }
 
@@ -53,10 +58,11 @@ class Effects {
 
   async install() {
     const good = (this.picks ?? []).filter((p) => !p.error);
-    if (!good.length) return;
+    const paths = good.map((p) => p.path).filter((p): p is string => !!p);
+    if (!paths.length) return;
     this.picks = null;
     try {
-      this.take(await studio.callLong(t('fx.writing'), (b) => b.installModules(good.map((p) => p.path))));
+      this.take(await studio.callLong(t('fx.writing'), (b) => b.installModules(paths)));
       this.picked = good[good.length - 1].id ?? this.picked;
       studio.say(t('fx.installed', { names: good.map((p) => p.name).join(', ') }));
     } catch (e) {
