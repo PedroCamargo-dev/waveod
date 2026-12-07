@@ -95,6 +95,7 @@ fun GradeScreen(state: PedalState) {
     var routing by remember { mutableStateOf(false) }
     var tempoOpen by remember { mutableStateOf(false) }
     var scenesOpen by remember { mutableStateOf(false) }
+    var pendingLoad by remember { mutableStateOf<Int?>(null) }
     if (rig == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Lendo o preset…", color = Wv.label)
@@ -105,7 +106,9 @@ fun GradeScreen(state: PedalState) {
         val wide = maxWidth >= 900.dp
         Column(Modifier.fillMaxSize()) {
             PresetBar(state, rig, onAdd = { browser = true }, onMove = { moving = true }, onRoute = { routing = true },
-                onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true })
+                onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true },
+                onPrev = { val i = rig.index - 1; if (i >= 0) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } },
+                onNext = { val i = rig.index + 1; if (i < 240) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } })
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight(), onAdd = { cell -> state.select(null, cell); browser = true })
@@ -125,13 +128,30 @@ fun GradeScreen(state: PedalState) {
     if (routing) RoutingSheet(state, rig, onClose = { routing = false })
     if (tempoOpen) TempoDialog(state, rig, onClose = { tempoOpen = false })
     if (scenesOpen) ScenesSheet(state, rig, onClose = { scenesOpen = false })
+    pendingLoad?.let { index ->
+        AlertDialog(
+            onDismissRequest = { pendingLoad = null },
+            title = { Text("Descartar as alterações?") },
+            text = { Text("O preset atual tem mudanças não salvas. Carregar ${PresetCodec.label(index)} e perder essas mudanças?") },
+            confirmButton = {
+                TextButton(onClick = { pendingLoad = null; state.loadPreset(index) }) { Text("Descartar e carregar", color = Wv.error) }
+            },
+            dismissButton = { TextButton(onClick = { pendingLoad = null }) { Text("Cancelar") } },
+            containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+        )
+    }
 }
 
 @Composable
 private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: () -> Unit, onRoute: () -> Unit,
-                      onTempo: () -> Unit, onScenes: () -> Unit) {
+                      onTempo: () -> Unit, onScenes: () -> Unit, onPrev: () -> Unit, onNext: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Wv.bg).padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onPrev, enabled = rig.index > 0, shape = RoundedCornerShape(7.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                Text("‹", style = MaterialTheme.typography.titleLarge, color = Wv.label)
+            }
+            Spacer(Modifier.width(6.dp))
             Text(PresetCodec.label(rig.index), color = Wv.accent, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.width(10.dp))
             Text(rig.name, color = Wv.text, style = MaterialTheme.typography.titleLarge, maxLines = 1,
@@ -141,6 +161,11 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                 Box(Modifier.size(7.dp).clip(CircleShape).background(Wv.accent))
             }
             Spacer(Modifier.weight(1f))
+            OutlinedButton(onClick = onNext, enabled = rig.index < 239, shape = RoundedCornerShape(7.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                Text("›", style = MaterialTheme.typography.titleLarge, color = Wv.label)
+            }
+            Spacer(Modifier.width(6.dp))
             if (state.selectedSlot != null || state.clip != null) {
                 var blockMenu by remember { mutableStateOf(false) }
                 Box {
