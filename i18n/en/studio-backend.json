@@ -358,5 +358,10 @@
   "studio.py.upd_downloading": "Downloading {file}",
   "studio.py.upd_mismatch": "The {file} downloaded does not match the release's checksum (SHA256SUMS.txt), so it was not used. Try again.",
   "studio.py.upd_missing": "The release on GitHub lacks {file}.",
-  "studio.py.upd_bad_link": "Only the project's own pages open from here."
+  "studio.py.upd_bad_link": "Only the project's own pages open from here.",
+  "studio.py.wvlib_offline": "wvlib did not answer. Check the connection.",
+  "studio.py.wvlib_http": "wvlib answered with an error ({status}).",
+  "studio.py.wvlib_answer": "wvlib sent an answer the Studio does not understand.",
+  "studio.py.wvlib_too_big": "The module is larger than {max} KB.",
+  "studio.py.wvlib_bad_slug": "Invalid effect address."
 }

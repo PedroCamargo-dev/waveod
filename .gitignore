@@ -22,3 +22,6 @@ android/*.apk.idsig
 # the clang/LLVM libraries travel compressed (toolchain/prebuilt) and are unpacked at build time
 android/app/src/main/jniLibs/**/libLLVM.so
 android/app/src/main/jniLibs/**/libclang-cpp.so
+
+# superpowers: specs, plans and sdd ledgers stay local
+docs/superpowers/

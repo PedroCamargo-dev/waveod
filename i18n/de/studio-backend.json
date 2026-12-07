@@ -358,5 +358,10 @@
   "studio.py.upd_downloading": "{file} wird heruntergeladen",
   "studio.py.upd_mismatch": "Die heruntergeladene {file} passt nicht zur Prüfsumme der Version (SHA256SUMS.txt) und wurde nicht verwendet. Versuche es noch einmal.",
   "studio.py.upd_missing": "Der Version auf GitHub fehlt {file}.",
-  "studio.py.upd_bad_link": "Von hier aus öffnen sich nur die eigenen Seiten des Projekts."
+  "studio.py.upd_bad_link": "Von hier aus öffnen sich nur die eigenen Seiten des Projekts.",
+  "studio.py.wvlib_offline": "wvlib hat nicht geantwortet. Prüfe die Verbindung.",
+  "studio.py.wvlib_http": "wvlib hat mit einem Fehler geantwortet ({status}).",
+  "studio.py.wvlib_answer": "wvlib hat eine Antwort geschickt, die das Studio nicht versteht.",
+  "studio.py.wvlib_too_big": "Das Modul ist größer als {max} KB.",
+  "studio.py.wvlib_bad_slug": "Ungültige Effektadresse."
 }

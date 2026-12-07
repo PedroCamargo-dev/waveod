@@ -675,10 +675,13 @@ class Studio {
     const sel = this.selection;
     if (sel?.kind === 'block') {
       const b = this.rig?.blocks.find((x) => x.slot === sel.slot);
+      // Split/Path B/Merge (src/model/rig.c rig_is_routing) and the loop's FX Loop/Send/Return are the chain's
+      // own links, not models: a model goes to a free cell instead of replacing one of them
       if (b && b.kind !== 'routing' && !LINK_MENUS.has(b.menu)) {
         const slot = b.slot;
         const r = await this.replaceAt(slot, menu, index);
         if (!r || r.result < 0) return 'refused';
+        // the pedal is the truth: the block re-read must carry the model asked for
         const blk = this.rig?.blocks.find((x) => x.slot === slot);
         if (!blk || blk.menu !== menu || blk.index !== index) return 'refused';
         await this.select({ kind: 'block', slot });
