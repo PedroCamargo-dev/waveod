@@ -28,26 +28,34 @@ largura**: tiles maiores, nomes legíveis e o fio sempre num vão próprio, long
 
 ### Grade e medidas
 
-- Largura útil = largura da tela − 20 dp (margens) − 2 × pílula lateral (IN/OUT, 30 dp).
+- Margem da moldura 14 dp; canaleta lateral (IN/OUT, L/R) de **40 dp**; vão entre tiles 8 dp.
 - `cols` = maior N entre 3 e 6 cujo tile resultante seja **≥ 64 dp**:
-  `tile = (útil − (N−1) × 8 dp) / N`; tile limitado a **92 dp** (não vira um bloco gigante).
-- Cada linha reserva `tile + nome (22 dp)`; entre o nome e a próxima fileira há um **vão de 16 dp** onde
+  `tile = (largura − 2×14 − 2×40 − (N−1)×8) / N`; tile limitado a **92 dp** e, quando o limite entra,
+  as canaletas crescem para a grade ficar centralizada.
+- Cada linha reserva `tile + nome (22 dp)`; entre o nome e a próxima fileira há um **vão de 22 dp** onde
   correm os fios horizontais. O fio **nunca** cruza o nome.
 - 12 posições sempre visíveis (as vazias tracejadas), então inserir num vão continua possível.
-- Na tablet de 407 dp: **4 colunas de ~76 dp** (Série em 3 fileiras). Em paisagem/mais largura: 5–6 colunas,
-  tile até 92 dp, grade centralizada.
+- Na tablet de 407 dp: **4 colunas de ~69 dp**, canaletas de 40 dp (Série em 3 fileiras). Em paisagem/mais
+  largura: 5–6 colunas, tile até 92 dp, grade centralizada.
+- Cantos dos fios com raio de **8 dp**; pílulas IN/OUT/L/R **ligadas ao fio** com um ponto de junção.
+
+### Canaletas dos fios (o que impedia o cruzamento)
+
+- Galho do split: x = **12 dp** (canaleta esquerda).
+- Retorno da fileira: x = **24 dp** à esquerda e `largura − 24 dp` à direita.
+- Coletor do merge (Paralelo): `largura − 10 dp`, separado do retorno; o **OUT desce abaixo do diamante**.
 
 ### Trechos por modo
 
 - **Série**: um trecho com as 12 células em ordem. Fio único: fileira da esquerda para a direita, desce no
   vão da direita, volta pela esquerda no vão e desce para a fileira seguinte (o “Z” atual, agora com 3+
   fileiras). IN na primeira fileira, OUT na última.
-- **Paralelo**: trechos **Pré**, **Caminho A**, **Caminho B**, **Pós** (vazios são omitidos). Cada trecho
-  quebra em linhas de N. Rótulo do trecho acima da primeira fileira de cada um. Diamante de **split** no
-  início de A e de B (mesmo ponto lógico), diamante de **merge** no fim de A e de B; o fio de A e o de B
-  entram/saem pelos vãos das margens. “Caminho B” leva a marca **em paralelo**.
-- **Dual L/R**: trechos **Caminho L** e **Caminho R**, cada um quebra em linhas; pílulas **L** e **R** no
-  início/fim; o split marca onde a entrada se divide entre L e R.
+- **Paralelo**: **duas faixas**, como as duas pistas do Studio. A de cima é o **Caminho A** e carrega Pré +
+  A + Pós (o Pré/Pós são as mesmas posições da pista de cima); a de baixo é o **Caminho B · em paralelo**.
+  Cada faixa quebra em fileiras. O **split** é o limite antes do primeiro bloco de A e o **merge** o limite
+  depois do último; os diamantes ficam no fio, nesses limites. O **OUT** fecha a faixa A.
+- **Dual L/R**: as mesmas duas faixas, rotuladas **Caminho L** e **Caminho R**; o split é onde o R deriva do
+  L; cada faixa fecha na sua pílula **L** / **R**.
 
 ### Interação (sem mudar o backend)
 

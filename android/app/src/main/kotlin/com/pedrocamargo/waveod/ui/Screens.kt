@@ -1235,15 +1235,10 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
  */
 @Composable
 private fun PresetPanel(state: PedalState, rig: Rig, modifier: Modifier) {
-    var volume by remember(rig.volume) { mutableFloatStateOf(rig.volume.toFloat()) }
-    var bpm by remember(rig.bpm, rig.tempo) {
-        mutableFloatStateOf((rig.bpm.takeIf { it in 40..300 } ?: rig.tempo).coerceIn(40, 300).toFloat())
-    }
-    var taps by remember { mutableStateOf<List<Long>>(emptyList()) }
     val routing = when (rig.route.mode) { 0 -> "Série"; 1 -> "Paralelo"; else -> "Dual L/R" }
     Column(modifier.background(Wv.surface)) {
         HorizontalDivider(color = Wv.line)
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 4.dp),
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("${rig.blocks.size} blocos · $routing", color = Wv.text,
@@ -1261,42 +1256,6 @@ private fun PresetPanel(state: PedalState, rig: Rig, modifier: Modifier) {
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             ) { Text("Controles…", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Volume", color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
-            Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..100f,
-                onValueChangeFinished = { state.setVolume(volume.roundToInt()) },
-                modifier = Modifier.weight(1f),
-                colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
-                    inactiveTrackColor = Wv.track))
-            Text(volume.roundToInt().toString(), color = Wv.text, style = MaterialTheme.typography.bodySmall,
-                fontFamily = Wv.mono, modifier = Modifier.width(40.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.End)
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Tempo", color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
-            Slider(value = bpm, onValueChange = { bpm = it }, valueRange = 40f..300f,
-                onValueChangeFinished = { state.setBpm(bpm.roundToInt()) },
-                modifier = Modifier.weight(1f),
-                colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
-                    inactiveTrackColor = Wv.track))
-            Text("${bpm.roundToInt()}", color = Wv.text, style = MaterialTheme.typography.bodySmall,
-                fontFamily = Wv.mono, modifier = Modifier.width(34.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.End)
-            TextButton(onClick = {
-                val now = System.currentTimeMillis()
-                val list = (taps + now).let { if (it.size > 6) it.takeLast(6) else it }
-                taps = list
-                if (list.size >= 2) {
-                    val gaps = list.zipWithNext { a, b -> b - a }.filter { it in 120..2000 }
-                    if (gaps.isNotEmpty()) {
-                        val v = (60000.0 / gaps.average()).roundToInt().coerceIn(40, 300)
-                        bpm = v.toFloat()
-                        state.setBpm(v)
-                    }
-                }
-            }) { Text("TAP", style = MaterialTheme.typography.labelSmall) }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 }
 

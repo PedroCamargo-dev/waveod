@@ -41,6 +41,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
   computer); the TRS output uses the same timer but was not checked with MIDI gear.
 
+## v0.5.9
+
+- **Android app**: the chain grid is responsive: 4 columns of ~64-69 dp on the tablet (6 at 47 dp before),
+  wrapping in rows, with the preset's name, the block names and the wires in their own side gutters (rounded
+  corners, never over a name). Série is one flow; Paralelo/Dual show the top lane and the second lane with the
+  split/merge diamonds and the OUT. The size follows the available height too, so the last row no longer hides
+  under the preset panel. Grid geometry lives in a tested `ChainFlow`.
+
 ## v0.5.8
 
 - **Android app**: CONTROLES left the tab bar and now opens from the preset (the grid's ⋮, each preset's ⋮)

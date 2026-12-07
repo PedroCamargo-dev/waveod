@@ -25,6 +25,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
   nessas teclas.
 
+## v0.5.9
+
+- **App Android**: a grade da cadeia ficou responsiva: 4 colunas de ~64–69 dp na tablet (antes 6 de 47 dp),
+  quebrando em fileiras, com o nome do preset, os nomes dos blocos e os fios em canaletas laterais próprias
+  (cantos arredondados, nunca sobre um nome). Série é um fluxo; Paralelo/Dual mostram a pista de cima e a de
+  baixo, com os diamantes de split/merge e o OUT. O tamanho também considera a altura disponível, então a
+  última fileira não fica escondida sob o painel do preset. A geometria vive num `ChainFlow` testado.
+
 ## v0.5.8
 
 - **App Android**: o CONTROLES saiu da barra de abas e agora abre do preset (⋮ da grade, ⋮ de cada preset) e a

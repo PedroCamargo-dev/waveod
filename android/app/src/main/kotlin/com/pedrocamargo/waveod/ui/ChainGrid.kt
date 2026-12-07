@@ -2,6 +2,8 @@ package com.pedrocamargo.waveod.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -47,9 +49,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.pedrocamargo.waveod.core.protocol.Chain
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
 
@@ -105,199 +109,286 @@ fun IconPlus(color: Color, sizeDp: Int = 22) {
  * The chain as waveod Studio draws it: a wire with square, coloured, icon-led tiles and the empty cells as a
  * dashed "add"; IN and OUT close the wire.
  */
+private data class FlowSeg(val seg: ChainFlow.Segment, val top: Dp, val rows: Int)
+private data class FlowCell(val cell: Int, val seg: Int, val row: Int, val col: Int)
+
+/**
+ * The chain as a flow: the 12 positions wrapped in the columns the width allows, the names below their tiles and
+ * the wires in their own gutters, so nothing runs over a name. Série is one stretch, Paralelo/Dual two (the top
+ * lane with Pré/Pós and the second lane), and the routing's diamonds sit on the boundaries between the blocks.
+ */
 @Composable
 fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> Unit, onJoint: (Int) -> Unit = {}) {
-    val rows = rig.lanes?.rows ?: 2
-    val gap = 8.dp
-    val side = 30.dp
-    val topPad = 16.dp
-    val measurer = rememberTextMeasurer()
-    var drag by remember { mutableStateOf<Pair<Int, androidx.compose.ui.geometry.Offset>?>(null) }
+    var drag by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
     BoxWithConstraints(modifier) {
-        val cell = ((maxWidth - 20.dp - side * 2 - gap * 5) / 6).coerceAtLeast(34.dp)
-        val label = 20.dp
-        val pitch = cell + label + 12.dp
-        val height = topPad + pitch * rows - 12.dp
-        Box(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(height)
-                .align(Alignment.Center),
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val cellPx = cell.toPx()
-                val gapPx = gap.toPx()
-                val sidePx = side.toPx()
-                val pitchPx = pitch.toPx()
-                val left = sidePx
-                val right = size.width - sidePx
-                val wire = 1.2.dp.toPx()
-                val topPadPx = topPad.toPx()
-                val rowY = { lane: Int -> topPadPx + lane * pitchPx + cellPx / 2 }
-                val xAt = { col: Int -> left + col * (cellPx + gapPx) }
-                val mode = rig.route.mode
-                val serial = mode == 0
-                val outLane = if (serial && rows > 1) rows - 1 else 0
+        val availH = maxHeight
+        val widthLayout = ChainFlow.layout(maxWidth.value)
+        val cols = widthLayout.cols
+        val gap = ChainFlow.GAP.dp
+        val pad = ChainFlow.PAD.dp
+        val nameH = ChainFlow.NAME.dp
+        val vgap = ChainFlow.VGAP.dp
+        val labelH = ChainFlow.LABEL.dp
+        val between = ChainFlow.BETWEEN.dp
+        val occupied = rig.blocks.map { it.cell }.toSet()
+        val segs = ChainFlow.segments(rig.route.mode, rig.route.split, rig.route.merge, rig.lanes?.cells, occupied)
+        fun rowsOf(seg: ChainFlow.Segment) = ((seg.cells.size + cols - 1) / cols).coerceAtLeast(1)
+        val rowsTotal = segs.sumOf { rowsOf(it) }
+        val fixedH = segs.count { it.label != null } * ChainFlow.LABEL +
+            (segs.size - 1).coerceAtLeast(0) * ChainFlow.BETWEEN + rowsTotal * ChainFlow.NAME +
+            segs.fold(0f) { acc, seg -> acc + (rowsOf(seg) - 1) * ChainFlow.VGAP }
+        val tileDp = ChainFlow.fitTile(widthLayout.tile, availH.value, rowsTotal, fixedH)
+        val sideDp = maxOf(
+            ChainFlow.SIDE,
+            (maxWidth.value - ChainFlow.PAD * 2 - (cols * tileDp + (cols - 1) * ChainFlow.GAP)) / 2f,
+        )
+        val tile = tileDp.dp
+        val side = sideDp.dp
+        val rowPitch = tile + nameH + vgap
+        val left = pad + side
+        val right = left + (tile + gap) * cols.toFloat() - gap
+        var top = 0.dp
+        val placed = segs.map { seg ->
+            if (seg.label != null) top += labelH
+            val rows = ((seg.cells.size + cols - 1) / cols).coerceAtLeast(1)
+            val g = FlowSeg(seg, top, rows)
+            top += (tile + nameH) * rows.toFloat() + vgap * (rows - 1).toFloat() + between
+            g
+        }
+        val height = (top - between).coerceAtLeast(1.dp)
+        val cells = placed.flatMapIndexed { si, g ->
+            g.seg.cells.mapIndexed { i, c -> FlowCell(c, si, i / cols, i % cols) }
+        }
+        val mode = rig.route.mode
+        val main = placed.firstOrNull { it.seg.splitAt != null } ?: placed.firstOrNull()
+        val other = placed.firstOrNull { it !== main }
 
-                // each row is a wire from the sources' column to the destinations' column
-                for (lane in 0 until rows) {
-                    val y = rowY(lane)
-                    when {
-                        serial && lane == 0 && rows > 1 -> {
-                            // series: out to the right, a U-turn under row 1's names, back to the left, then
-                            // down into row 2 (the whole chain runs left to right, the way the pedal plays it)
-                            val y1 = rowY(1)
-                            val bus = cellPx + 26.dp.toPx()          // between row 1's name and row 2's tiles
-                            val xr = size.width - wire
-                            val r = 8.dp.toPx()
+        fun boundary(g: FlowSeg, index: Int): Pair<Dp, Dp> {
+            val row = (index / cols).coerceIn(0, g.rows - 1)
+            val y = g.top + rowPitch * row.toFloat() + tile / 2
+            if (index >= g.seg.cells.size) return right to y
+            val col = index % cols
+            val x = if (col == 0) left - gap / 2 else left + (tile + gap) * col.toFloat() - gap / 2
+            return x to y
+        }
+        val splitDp = main?.seg?.splitAt?.let { s ->
+            if (s == 0) ChainFlow.BRANCH.dp to (main.top + tile / 2) else boundary(main, s)
+        }
+        val mergeDp = if (mode == Chain.PARALLEL) main?.seg?.mergeAt?.let { boundary(main, it) } else null
+
+        val scroll = rememberScrollState()
+        Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Box(
+                Modifier.fillMaxWidth().height(maxOf(height, availH))
+                    .padding(top = if (height < availH) (availH - height) / 2 else 0.dp),
+            ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val tilePx = tile.toPx()
+                val gapPx = gap.toPx()
+                val namePx = nameH.toPx()
+                val vgapPx = vgap.toPx()
+                val radius = 8.dp.toPx()
+                val w = 1.4.dp.toPx()
+                val dot = 1.8.dp.toPx()
+                val leftPx = left.toPx()
+                val rightPx = right.toPx()
+                val retL = ChainFlow.RETURN.dp.toPx()
+                val retR = size.width - retL
+                val collX = size.width - ChainFlow.COLLECTOR.dp.toPx()
+                fun rowY(g: FlowSeg, r: Int) = g.top.toPx() + r * (tilePx + namePx + vgapPx) + tilePx / 2
+                fun rowTop(g: FlowSeg, r: Int) = g.top.toPx() + r * (tilePx + namePx + vgapPx)
+                fun diamondAt(x: Float, y: Float) {
+                    val r = 6.dp.toPx()
+                    val outer = Path().apply {
+                        moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close()
+                    }
+                    drawPath(outer, Wv.accent)
+                    val i = 2.5.dp.toPx()
+                    val inner = Path().apply {
+                        moveTo(x, y - i); lineTo(x + i, y); lineTo(x, y + i); lineTo(x - i, y); close()
+                    }
+                    drawPath(inner, Wv.bg)
+                }
+
+                for (g in placed) {
+                    for (r in 0 until g.rows) {
+                        val y = rowY(g, r)
+                        drawLine(Wv.wire, Offset(leftPx, y), Offset(rightPx, y), strokeWidth = w)
+                        if (r < g.rows - 1) {
+                            val bus = rowTop(g, r) + tilePx + namePx + vgapPx / 2
+                            val yn = rowY(g, r + 1)
                             val path = Path().apply {
-                                moveTo(left, y)
-                                lineTo(xr - r, y)
-                                quadraticBezierTo(xr, y, xr, y + r)
-                                lineTo(xr, bus - r)
-                                quadraticBezierTo(xr, bus, xr - r, bus)
-                                lineTo(left + r, bus)
-                                quadraticBezierTo(left, bus, left, bus + r)
-                                lineTo(left, y1)
+                                moveTo(rightPx, y)
+                                lineTo(retR - radius, y); quadraticBezierTo(retR, y, retR, y + radius)
+                                lineTo(retR, bus - radius); quadraticBezierTo(retR, bus, retR - radius, bus)
+                                lineTo(retL + radius, bus); quadraticBezierTo(retL, bus, retL, bus + radius)
+                                lineTo(retL, yn - radius); quadraticBezierTo(retL, yn, retL + radius, yn)
+                                lineTo(leftPx, yn)
                             }
-                            drawPath(path, Wv.wire, style = Stroke(wire))
+                            drawPath(path, Wv.wire, style = Stroke(w))
                         }
-                        serial -> drawLine(Wv.wire, Offset(left, y), Offset(right, y), strokeWidth = wire)
-                        mode == 1 && lane == 1 -> {
-                            // parallel: row 2 from the split down to the merge, both on the wire
-                            val xs = xAt(rig.route.split.coerceIn(0, 6))
-                            val xm = xAt(rig.route.merge.coerceIn(0, 6))
-                            drawLine(Wv.wire, Offset(xs, rowY(0)), Offset(xs, y), strokeWidth = wire)
-                            drawLine(Wv.wire, Offset(xs, y), Offset(xm, y), strokeWidth = wire)
-                            drawLine(Wv.wire, Offset(xm, y), Offset(xm, rowY(0)), strokeWidth = wire)
-                            drawCircle(Wv.wire, radius = 3.dp.toPx(), center = Offset(xs, y))
-                            drawCircle(Wv.wire, radius = 3.dp.toPx(), center = Offset(xm, y))
+                        val count = minOf(cols, g.seg.cells.size - r * cols)
+                        for (c in 0..count) {
+                            val x = leftPx + c * (tilePx + gapPx)
+                            if (x <= rightPx + 0.5f) drawCircle(Wv.wire, dot, Offset(x, y))
                         }
-                        mode == 2 && lane == 1 -> {
-                            // dual L/R: row 2 copies row 1 before the split and has its own output
-                            val xs = xAt(rig.route.split.coerceIn(0, 6))
-                            drawLine(Wv.wire, Offset(xs, rowY(0)), Offset(xs, y), strokeWidth = wire)
-                            drawLine(Wv.wire, Offset(xs, y), Offset(right, y), strokeWidth = wire)
-                            drawCircle(Wv.wire, radius = 3.dp.toPx(), center = Offset(xs, y))
-                        }
-                        else -> drawLine(Wv.wire, Offset(left, y), Offset(right, y), strokeWidth = wire)
                     }
                 }
-                // CAMINHO A / CAMINHO B: the lanes of a split routing, named above each row
-                if (rig.route.mode != 0) {
-                    val names = listOf("CAMINHO A", "CAMINHO B", "CAMINHO C")
-                    for (lane in 0 until rows) {
-                        drawText(
-                            measurer, names.getOrElse(lane) { "" },
-                            topLeft = Offset(left + 4.dp.toPx(), topPadPx + lane * pitchPx - 13.dp.toPx()),
-                            style = TextStyle(color = Wv.off, fontSize = 9.sp, fontFamily = Wv.display,
-                                letterSpacing = 0.6.sp),
+
+                if (main != null) {
+                    val y0 = rowY(main, 0)
+                    val yl = rowY(main, main.rows - 1)
+                    if (mode == Chain.SERIAL) {
+                        drawLine(Wv.wire, Offset(leftPx - 8.dp.toPx(), y0), Offset(leftPx, y0), w)
+                        drawCircle(Wv.wire, dot, Offset(leftPx, y0))
+                    } else if (main.seg.splitAt != 0) {
+                        drawLine(Wv.wire, Offset(leftPx - 8.dp.toPx(), y0), Offset(leftPx, y0), w)
+                        drawCircle(Wv.wire, dot, Offset(leftPx, y0))
+                    }
+                    drawLine(Wv.wire, Offset(rightPx, yl), Offset(rightPx + 4.dp.toPx(), yl), w)
+                    drawCircle(Wv.wire, dot, Offset(rightPx, yl))
+                }
+                if (mode == Chain.DUAL && other != null) {
+                    val yl = rowY(other, other.rows - 1)
+                    drawLine(Wv.wire, Offset(rightPx, yl), Offset(rightPx + 4.dp.toPx(), yl), w)
+                    drawCircle(Wv.wire, dot, Offset(rightPx, yl))
+                }
+
+                if (main != null && other != null) {
+                    val split = main.seg.splitAt
+                    if (split != null && splitDp != null) {
+                        val sx = splitDp.first.toPx()
+                        val sy = splitDp.second.toPx()
+                        val yB = rowY(other, 0)
+                        val gutter = if (sx < (leftPx + rightPx) / 2) ChainFlow.BRANCH.dp.toPx() else retR
+                        val path = Path().apply {
+                            if (split == 0) {
+                                moveTo(2.dp.toPx(), sy); lineTo(sx, sy)
+                                moveTo(sx, sy); lineTo(leftPx, sy)
+                            } else {
+                                moveTo(sx, sy); lineTo(gutter, sy)
+                            }
+                            moveTo(gutter, sy); lineTo(gutter, yB)
+                            lineTo(if (gutter < leftPx) leftPx else rightPx, yB)
+                        }
+                        drawPath(path, Wv.wire, style = Stroke(w))
+                        drawCircle(Wv.wire, dot, Offset(if (gutter < leftPx) leftPx else rightPx, yB))
+                        diamondAt(sx, sy)
+                    }
+                    val merge = mergeDp
+                    if (merge != null && mode == Chain.PARALLEL) {
+                        val mx = merge.first.toPx()
+                        val my = merge.second.toPx()
+                        val yBe = rowY(other, other.rows - 1)
+                        // the B output loops under the top lane and joins at the merge diamond, not on the OUT
+                        val loopY = (main.top + (tile + nameH) * main.rows.toFloat() +
+                            vgap * (main.rows - 1).toFloat()).toPx() + 6.dp.toPx()
+                        val path = Path().apply {
+                            moveTo(rightPx, yBe); lineTo(collX, yBe)
+                            lineTo(collX, loopY); lineTo(mx, loopY)
+                            lineTo(mx, my)
+                        }
+                        drawPath(path, Wv.wire, style = Stroke(w))
+                        diamondAt(mx, my)
+                    }
+                }
+            }
+
+            placed.forEach { g ->
+                g.seg.label?.let { text ->
+                    Text(text, color = Wv.off,
+                        style = TextStyle(fontFamily = Wv.display, fontSize = 9.sp, letterSpacing = 0.6.sp),
+                        maxLines = 1,
+                        modifier = Modifier.offset(x = left, y = g.top - labelH + 2.dp))
+                }
+            }
+
+            if (main != null) {
+                val y0 = main.top + tile / 2
+                val yl = main.top + rowPitch * (main.rows - 1).toFloat() + tile / 2
+                if (mode == Chain.SERIAL) {
+                    Box(Modifier.offset(x = left - 32.dp, y = y0 - 11.dp)) { WirePill("IN") }
+                }
+                Box(Modifier.offset(x = right + 4.dp, y = yl - 11.dp)) {
+                    WirePill(if (mode == Chain.DUAL) "L" else "OUT")
+                }
+            }
+            if (mode == Chain.DUAL && other != null) {
+                val yl = other.top + rowPitch * (other.rows - 1).toFloat() + tile / 2
+                Box(Modifier.offset(x = right + 4.dp, y = yl - 11.dp)) { WirePill("R") }
+            }
+            splitDp?.let { (x, y) ->
+                Box(Modifier.offset(x = x - 13.dp, y = y - 13.dp).size(26.dp).clickable { onJoint(0) })
+            }
+            if (mode == Chain.PARALLEL) {
+                mergeDp?.let { (x, y) ->
+                    Box(Modifier.offset(x = x - 13.dp, y = y - 13.dp).size(26.dp).clickable { onJoint(1) })
+                }
+            }
+
+            cells.forEach { c ->
+                val x = left + (tile + gap) * c.col.toFloat()
+                val y = placed[c.seg].top + rowPitch * c.row.toFloat()
+                val block = rig.blocks.firstOrNull { it.cell == c.cell }
+                Box(
+                    Modifier.offset(x = x, y = y).width(tile).height(tile + nameH).pointerInput(block?.slot, c.cell) {
+                        if (block == null) return@pointerInput
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { drag = block.slot to Offset.Zero },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                drag = drag?.let { it.first to it.second + amount }
+                            },
+                            onDragEnd = {
+                                val d = drag
+                                drag = null
+                                if (d != null) {
+                                    val tilePx = tile.toPx()
+                                    val gapPx = gap.toPx()
+                                    fun centerX(o: FlowCell) =
+                                        (left + (tile + gap) * o.col.toFloat()).toPx() + tilePx / 2
+                                    fun centerY(o: FlowCell) =
+                                        (placed[o.seg].top + rowPitch * o.row.toFloat()).toPx() + tilePx / 2
+                                    val px = centerX(c) + d.second.x
+                                    val py = centerY(c) + d.second.y
+                                    var best = c
+                                    var bestD = Float.MAX_VALUE
+                                    for (o in cells) {
+                                        val dx = centerX(o) - px
+                                        val dy = centerY(o) - py
+                                        val dd = dx * dx + dy * dy
+                                        if (dd < bestD) { bestD = dd; best = o }
+                                    }
+                                    val cellLeft = (left + (tile + gap) * best.col.toFloat()).toPx()
+                                    val frac = (px - cellLeft) / tilePx
+                                    if (frac < 0.24f || frac > 0.76f) {
+                                        val lanes = rig.lanes?.cells
+                                        val lane = Chain.laneOf(rig.route.mode, rig.route.split, rig.route.merge, lanes, best.cell)
+                                        val list = Chain.laneCells(rig.route.mode, rig.route.split, rig.route.merge, lanes, lane)
+                                        val at = (list.indexOf(best.cell) + if (frac > 0.76f) 1 else 0)
+                                            .coerceIn(0, list.size)
+                                        state.insertBlock(block.slot, lane, at)
+                                    } else if (best.cell != c.cell) {
+                                        state.moveBlock(block.slot, best.cell)
+                                    }
+                                }
+                            },
+                            onDragCancel = { drag = null },
                         )
-                    }
-                }
-                // the split and merge diamonds, as the Studio puts them on the wire
-                if (rig.route.mode == 1 || rig.route.mode == 2) {
-                    fun diamond(x: Float, y: Float) {
-                        val r = 6.dp.toPx()
-                        val outer = Path().apply {
-                            moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close()
-                        }
-                        drawPath(outer, Wv.accent)
-                        val i = 2.5.dp.toPx()
-                        val inner = Path().apply {
-                            moveTo(x, y - i); lineTo(x + i, y); lineTo(x, y + i); lineTo(x - i, y); close()
-                        }
-                        drawPath(inner, Wv.bg)
-                    }
-                    diamond(xAt(rig.route.split.coerceIn(0, 6)), rowY(0))
-                    if (rig.route.mode == 1) diamond(xAt(rig.route.merge.coerceIn(0, 6)), rowY(0))
-                }
-                // a dot where the wire meets each cell
-                for (lane in 0 until rows) {
-                    val y = rowY(lane)
-                    for (col in 0..6) {
-                        val x = xAt(col)
-                        if (x in left..right) drawCircle(Wv.wire, radius = 1.5.dp.toPx(), center = Offset(x, y))
-                    }
+                    },
+                ) {
+                    ChainCell(
+                        block = block,
+                        selected = block != null && state.selectedSlot == block.slot,
+                        width = tile,
+                        onClick = {
+                            if (block != null) state.select(block.slot, c.cell)
+                            else { state.select(null, c.cell); onAdd(c.cell) }
+                        },
+                        onToggle = { block?.let { state.toggleBlock(it.slot) } },
+                    )
                 }
             }
-            Column(Modifier.fillMaxSize()) {
-                Spacer(Modifier.height(topPad))
-                for (lane in 0 until rows) {
-                    Row(Modifier.fillMaxWidth().height(cell + label)) {
-                        Box(Modifier.width(side).height(cell), contentAlignment = Alignment.Center) {
-                            if (lane == 0) WirePill("IN")
-                        }
-                        for (col in 0..5) {
-                            val cellIndex = lane * 6 + col
-                            val block = rig.blocks.firstOrNull { it.cell == cellIndex }
-                            Box(
-                                Modifier.pointerInput(block?.slot, cellIndex) {
-                                    val b = block ?: return@pointerInput
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = { drag = b.slot to androidx.compose.ui.geometry.Offset.Zero },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            drag = drag?.let { it.first to (it.second + amount) }
-                                        },
-                                        onDragEnd = {
-                                            val d = drag
-                                            drag = null
-                                            if (d != null) {
-                                                val cw = (cell + gap).toPx()
-                                                val chh = (cell + label + 12.dp).toPx()
-                                                val colExact = (cellIndex % 6) + d.second.x / cw
-                                                val rowExact = (cellIndex / 6) + d.second.y / chh
-                                                val row = rowExact.roundToInt().coerceIn(0, rows - 1)
-                                                val frac = colExact - kotlin.math.floor(colExact.toDouble()).toFloat()
-                                                if (frac < 0.22f || frac > 0.78f) {
-                                                    val insertCol = (if (frac < 0.22f) kotlin.math.floor(colExact.toDouble()).toInt()
-                                                    else kotlin.math.floor(colExact.toDouble()).toInt() + 1).coerceIn(0, 5)
-                                                    val (lane, at) = com.pedrocamargo.waveod.core.protocol.Chain.insertPoint(
-                                                        rig.route.mode, rig.route.split, rig.route.merge,
-                                                        rig.lanes?.cells, row * 6 + insertCol,
-                                                    )
-                                                    state.insertBlock(b.slot, lane, at)
-                                                } else {
-                                                    val target = row * 6 + colExact.roundToInt().coerceIn(0, 5)
-                                                    if (target != cellIndex) state.moveBlock(b.slot, target)
-                                                }
-                                            }
-                                        },
-                                        onDragCancel = { drag = null },
-                                    )
-                                },
-                            ) {
-                                ChainCell(
-                                    block = block,
-                                    selected = if (block != null) state.selectedSlot == block.slot else state.selectedCell == cellIndex,
-                                    width = cell,
-                                    onClick = { if (block != null) state.select(block.slot, cellIndex) else { state.select(null, cellIndex); onAdd(cellIndex) } },
-                                    onToggle = { block?.let { state.toggleBlock(it.slot) } },
-                                )
-                            }
-                            if (col < 5) Spacer(Modifier.width(gap))
-                        }
-                        Box(Modifier.width(side).height(cell), contentAlignment = Alignment.Center) {
-                            val outLane = if (rig.route.mode == 0 && rows > 1) rows - 1 else 0
-                            val label = when {
-                                rig.route.mode == 2 && lane == 0 -> "L"
-                                rig.route.mode == 2 && lane == 1 -> "R"
-                                lane == outLane -> "OUT"
-                                else -> null
-                            }
-                            if (label != null) WirePill(label)
-                        }
-                    }
-                    if (lane < rows - 1) Spacer(Modifier.height(12.dp))
-                }
-            }
-            if (rig.route.mode == 1 || rig.route.mode == 2) {
-                val y = topPad + cell / 2 - 13.dp
-                val xSplit = side + (cell + gap) * rig.route.split.coerceIn(0, 6) - 13.dp
-                Box(Modifier.offset(x = xSplit, y = y).size(26.dp).clickable { onJoint(0) })
-                if (rig.route.mode == 1) {
-                    val xMerge = side + (cell + gap) * rig.route.merge.coerceIn(0, 6) - 13.dp
-                    Box(Modifier.offset(x = xMerge, y = y).size(26.dp).clickable { onJoint(1) })
-                }
             }
         }
     }
