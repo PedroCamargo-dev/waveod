@@ -36,9 +36,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   overheated and comes up at 600 MHz.
 - Changing CPU CLOCK no longer risks a restart when the preset is near its limit: the overload guard follows the
   new clock at once.
-- MIDI clock out (GLOBAL › MIDI › SEND CLOCK) should now work: its timer counted a clock input that does not run on
-  this pedal, so most likely no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses,
-  which the overclock does not change. Not yet checked with MIDI gear.
+- MIDI clock out (GLOBAL › MIDI › SEND CLOCK) works: its timer counted a clock input that does not run on this
+  pedal, so no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses, which the
+  overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
+  computer); the TRS output uses the same timer but was not checked with MIDI gear.
 
 ## v0.4.1
 
