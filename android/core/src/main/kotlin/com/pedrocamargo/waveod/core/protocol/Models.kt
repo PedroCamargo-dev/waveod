@@ -30,9 +30,26 @@ import kotlinx.serialization.Serializable
     val kind: String, val params: Int, val name: String, val type: String,
 )
 
+@Serializable data class LaneIn(val kind: Int, val row: Int, val col: Int, val level: Int)
+
+@Serializable data class LaneOut(val kind: Int, val row: Int, val col: Int, val level: Int, val pan: Int)
+
+/** one of the routing's rows (protocol 18): what it starts from and ends in, both stored and resolved */
+@Serializable data class LaneRow(
+    @kotlinx.serialization.SerialName("in") val inEnd: LaneIn,
+    @kotlinx.serialization.SerialName("out") val outEnd: LaneOut,
+    val src: Int, val srow: Int, val scol: Int, val dst: Int, val drow: Int, val dcol: Int,
+    val liveIn: Boolean, val liveOut: Boolean, val livePan: Boolean,
+)
+
+@Serializable data class Lanes(
+    val rows: Int, val holds: Boolean, val row: List<LaneRow>, val joint3: List<Int>, val cells: List<Int>,
+)
+
 @Serializable data class Rig(
     val gen: Long, val loads: Long, val index: Int, val dirty: Boolean, val volume: Int, val tempo: Int,
     val route: Route, val scene: Scene, val name: String, val order: List<Int>, val blocks: List<RigBlock>,
+    val bpm: Int = 0, val globalTempo: Int = 0, val lanes: Lanes? = null,
 )
 
 @Serializable data class Param(

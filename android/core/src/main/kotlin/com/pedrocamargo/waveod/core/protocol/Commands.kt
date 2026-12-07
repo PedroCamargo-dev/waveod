@@ -19,6 +19,14 @@ object Commands {
     const val LIB_WRITE = 0x1F00000E
     const val LIB_COMMIT = 0x1F00000F
     const val CLONES = 0x1F000010
+    const val CLONE_NAMES = 0x18000000
+    const val CLONE_DATA = 0x18000001
+    const val CLONE_RENAME = 0x18000002
+    const val CLONE_ACK = 0x18000003
+    const val IR_NAMES = 0x14000000
+    const val IR_DATA = 0x14000001
+    const val IR_RENAME = 0x14000002
+    const val IR_ACK = 0x14000003
     const val DRUMS = 0x1F000011
     const val DRUM_GET = 0x1F000012
     const val DRUM_PUT = 0x1F000013
@@ -61,7 +69,13 @@ object Commands {
     const val EDIT_SCENE_PARAM = 16
     const val EDIT_NAME = 17
     const val EDIT_INSERT = 18
+    const val EDIT_ROW_IN = 19
+    const val EDIT_ROW_OUT = 20
+    const val EDIT_ROW3 = 21
+    const val EDIT_MODE = 22
     const val EDITED = 0xFFFF
 
     const val NEEDS = 8
+    const val CLONE_SLOTS = 20
+    const val IR_SLOTS = 20
 }

@@ -1,87 +1,75 @@
 package com.pedrocamargo.waveod
 
-import android.app.Activity
 import android.os.Bundle
-import android.widget.TextView
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewCompat
-import com.pedrocamargo.waveod.app.bridge.AppBridge
-import com.pedrocamargo.waveod.app.bridge.MethodRouter
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.core.view.WindowCompat
 import com.pedrocamargo.waveod.app.session.PedalSession
+import com.pedrocamargo.waveod.audio.AndroidCloneFit
+import com.pedrocamargo.waveod.audio.AndroidUsbAudio
+import com.pedrocamargo.waveod.audio.AndroidModuleBuilder
+import com.pedrocamargo.waveod.audio.AndroidToolchain
+import com.pedrocamargo.waveod.update.AndroidUpdater
+import com.pedrocamargo.waveod.ui.WaveodApp
+import com.pedrocamargo.waveod.ui.WaveodTheme
 import com.pedrocamargo.waveod.usb.AndroidMidiPorts
-import com.pedrocamargo.waveod.usb.WebViewGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.serialization.json.Json
 
-class MainActivity : Activity() {
+/** The Android app: native Kotlin, a Compose interface, the pedal on USB MIDI/audio. */
+class MainActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-    private lateinit var webView: WebView
     private lateinit var session: PedalSession
+    private lateinit var audio: AndroidUsbAudio
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val current = WebViewCompat.getCurrentWebViewPackage(this)
-        if (!WebViewGate.supported(current?.versionName)) {
-            setContentView(TextView(this).apply {
-                text = "waveod Studio needs Android System WebView 105 or newer (installed: ${current?.versionName ?: "none"})."
-                textSize = 18f
-                setPadding(48, 48, 48, 48)
-            })
-            return
-        }
-
-        session = PedalSession(AndroidMidiPorts(this), scope)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        audio = AndroidUsbAudio(this, filesDir)
+        session = PedalSession(
+            AndroidMidiPorts(this), scope,
+            audio = audio, dataDir = filesDir, cloneFit = AndroidCloneFit.find(this),
+        )
         session.start()
+        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
+        val updater = AndroidUpdater(this, java.io.File(cacheDir, "updates"), version)
+        val builder = prepareSdk()?.let { root ->
+            AndroidToolchain.find(this)?.let { AndroidModuleBuilder(root, it, java.io.File(cacheDir, "modules")) }
+        }
+        setContent { WaveodTheme { WaveodApp(session, updater, builder) } }
+    }
 
-        webView = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.builtInZoomControls = true
-            settings.displayZoomControls = false
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.useWideViewPort = true
-            settings.loadWithOverviewMode = true
+    /** the SDK's headers, sources and linker script, from the APK's assets into the cache */
+    private fun prepareSdk(): java.io.File? {
+        val root = java.io.File(cacheDir, "sdk-src")
+        return try {
+            val names = assets.list("sdk") ?: return null
+            for (n in names) {
+                val out = java.io.File(root, "sdk/$n")
+                out.parentFile?.mkdirs()
+                assets.open("sdk/$n").use { input -> out.outputStream().use { input.copyTo(it) } }
+            }
+            if (java.io.File(root, "sdk/wvfx.ld").exists()) root else null
+        } catch (_: Exception) {
+            null
         }
-        val loader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(request.url)
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                !request.url.toString().startsWith("https://appassets.androidplatform.net/")
-        }
-        val router = MethodRouter(session, Prefs(this), json)
-        webView.addJavascriptInterface(AppBridge(webView, router, json, scope), "WaveodAndroid")
-        setContentView(webView)
-        webView.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
     }
 
     override fun onPause() {
-        if (::webView.isInitialized) webView.onPause()
         if (::session.isInitialized) session.pause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::webView.isInitialized) webView.onResume()
         if (::session.isInitialized) session.resume()
     }
 
     override fun onDestroy() {
+        if (::audio.isInitialized) audio.close()
         if (::session.isInitialized) session.close()
-        if (::webView.isInitialized) webView.destroy()
         scope.cancel()
         super.onDestroy()
     }

@@ -1,0 +1,21 @@
+{
+ "record_b64": "V0YBAQEGAExlYWQgQQIHAAQHAAcABFcDCQACAADAPwAAUMAECgAER2FpbgRCYXNz",
+ "file_b64": "ewogImZvcm1hdCI6ICJ3YXZlb2QtZmF2b3JpdGVzIiwKICJ2ZXJzaW9uIjogMSwKICJmYXZvcml0ZXMiOiBbCiAgewogICAibmFtZSI6ICJMZWFkIEEiLAogICAiZGVmYXVsdCI6IHRydWUsCiAgICJtZW51IjogNCwKICAgImluZGV4IjogNywKICAgImlkIjogMTQ1OTg3OTk0MywKICAgImtub2JzIjogWwogICAgewogICAgICJ2YWx1ZSI6IDEuNSwKICAgICAicGFyYW0iOiAiR2FpbiIKICAgIH0sCiAgICB7CiAgICAgInZhbHVlIjogLTMuMjUsCiAgICAgInBhcmFtIjogIkJhc3MiCiAgICB9CiAgIF0KICB9CiBdCn0=",
+ "decoded": {
+  "name": "Lead A",
+  "default": true,
+  "menu": 4,
+  "index": 7,
+  "id": 1459879943,
+  "knobs": [
+   {
+    "value": 1.5,
+    "param": "Gain"
+   },
+   {
+    "value": -3.25,
+    "param": "Bass"
+   }
+  ]
+ }
+}

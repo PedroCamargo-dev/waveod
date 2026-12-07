@@ -26,6 +26,8 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import check_editor as ce                                     # noqa: E402
 from test_emulator import EmuTransport                         # noqa: E402
 from waveod_studio import protocol as PR                       # noqa: E402
+from waveod_studio.webapp import preset_view, table_view         # noqa: E402
+from waveod_studio import wvpreset, bench as BN, flashmap as FM, pack as PK   # noqa: E402
 from waveod_studio.usb import htmidi                           # noqa: E402
 
 ce.htmidi = htmidi
@@ -62,7 +64,48 @@ CASES = [
     ('block0', PR.BLOCK, struct.pack('<I', 0), lambda p: p.block(0)),
     ('catalog_drv', PR.CATALOG, struct.pack('<II', 3, 0), lambda p: p.catalog(3)),
     ('edit_param', PR.EDIT, struct.pack('<IiiIf', 0, 0, 0, 0, 12.0), lambda p: p.edit(0, 0, 0, 0, 12.0)),
+    ('settings', PR.SETTINGS, b'', lambda p: p.settings()),
+    ('settings_put', PR.SETTINGS_PUT, struct.pack('<I', 1) + struct.pack('<If', 33, 1.0),
+     lambda p: p.set_settings({'tuner_mute': 1})),
+    ('drums', PR.DRUMS, b'', lambda p: p.drums()),
+    ('drum_get0', PR.DRUM_GET, struct.pack('<I', 0), lambda p: {'record_b64': b64(p.drum_get(0))}),
+    ('get0', PR.GET, struct.pack('<I', 0), lambda p: {'origin': p.get(0)[0], 'data_b64': b64(p.get(0)[1])}),
+    ('preset_view0', PR.GET, struct.pack('<I', 0), lambda p: preset_view(0, *p.get(0))),
+    ('lib_info', PR.LIB_INFO, b'', lambda p: p.library_info()),
+    ('clones', PR.CLONES, b'', lambda p: p.clones()),
+    ('ir_names', PR.IR_NAMES, b'', lambda p: p.ir_names()),
+    ('describe0', PR.DESCRIBE, struct.pack('<I', 0), lambda p: describe_view(p, 0)),
+    ('global_controls', PR.GLOBAL, b'', lambda p: table_view(p.global_controls())),
+    ('preset_mods0', PR.GET, struct.pack('<I', 0),
+     lambda p: wvpreset.Preset.decode(p.get(0)[1]).mods()),
+    ('latency_get', PR.LATENCY_GET, b'', lambda p: p.latency_result()),
+    ('profile', BN.PROFILE, struct.pack('<I', 1), lambda p: BN.read_profile(p, True)),
+    ('pack_export', 0, b'', lambda p: pack_export_view(p, 0)),
 ]
+
+
+def describe_view(p, index=0):
+    table, blocks = p.describe(index)
+    return dict(table=table_view(table), blocks=[dict(slot=b.slot, menu=b.menu, name=b.name,
+        params=[dict(index=q.index, knob=q.knob, name=q.name, min=q.min, max=q.max, step=q.step)
+                for q in b.params]) for b in blocks])
+
+
+def pack_export_view(p, index=0):
+    """pack.export of a stored preset, as a pack checked: the manifest (without the creation time) and the files"""
+    import tempfile, zipfile
+    path = tempfile.mktemp('.wvpack')
+    try:
+        man = PK.export(p, index, path)
+        with zipfile.ZipFile(path) as z:
+            names = sorted(z.namelist())
+            preset = z.read(PK.PRESET_FILE)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return dict(manifest={k: v for k, v in man.items() if k != 'created'}, names=names, preset_b64=b64(preset))
 
 
 def sysex_message(packets):
@@ -113,14 +156,19 @@ def main():
     for name, cmd, payload, decode in CASES:
         rec.sent.clear()
         rec.received.clear()
-        p.request(cmd, payload)
-        sent, got = list(rec.sent), list(rec.received)
+        if name != 'pack_export':                     # the export makes its own series of requests
+            p.request(cmd, payload)
+            sent, got = list(rec.sent), list(rec.received)
+        else:
+            decoded = decode(p)
+            sent, got = list(rec.sent), list(rec.received)
         if name == 'presets' and got:
             msg = sysex_message(got)
             n, = struct.unpack_from('<I', msg, 4)
             body = msg[8:8 + n]
             lzo = {'compressed_b64': b64(body), 'plain_b64': b64(htmidi.lzo1x_decompress(body))}
-        decoded = decode(p)
+        if name != 'pack_export':
+            decoded = decode(p)
         cases[name] = {
             'cmd': cmd,
             'payload_b64': b64(payload),
