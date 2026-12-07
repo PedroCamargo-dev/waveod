@@ -15,27 +15,14 @@ struct settings {
     uint8_t scene_mode;                     /* the footswitches start in scene mode (else globals fs_group) */
     uint8_t cab_original;                   /* Cab / User IR on the original's engine instead of waveod's (A / B) */
     uint8_t spill;                          /* spillover: index of settings_spill_ms (0 = off) */
-    uint8_t tuner_view;                     /* the tuner's view: TUNER_NEEDLE, TUNER_STROBE or TUNER_POLY */
+    uint8_t tuner_strobe;                   /* the tuner shows a strobe instead of the needle */
     uint8_t scene_manual;                   /* KNOBS NA CENA: MANUAL (else AUTO: a parameter turned while the scenes
                                                are in play becomes a scene parameter; rig.scene_auto) */
     uint8_t drum_user;                      /* the drum machine plays MEUS RITMOS place drum_user - 1 (0 = the bank's
                                                pattern, chosen in the globals shared with the original) */
     uint8_t language;                       /* the screens' language: ui/i18n.h enum i18n_lang (0 = English) */
     uint8_t ctl_list;                       /* CONTROLES opens as the list of keys (else the cards) */
-    uint8_t home_page;                      /* the page the pedal boots on and the home of EXIT (SETTINGS_HOME_*) */
 };
-
-#define SETTINGS_HOME_CHAIN 0           /* the chain, footswitches in preset mode (the default) */
-#define SETTINGS_HOME_CHAIN_STOMP 1     /* the chain, footswitches in stomp mode */
-#define SETTINGS_HOME_STOMP 2
-#define SETTINGS_HOME_SCENES 3
-#define SETTINGS_HOME_PRESET 4
-#define SETTINGS_HOME_PAGES 5
-
-#define TUNER_NEEDLE 0                  /* one note: the needle */
-#define TUNER_STROBE 1                  /* one note: the strobe */
-#define TUNER_POLY   2                  /* the six strings together */
-#define SETTINGS_TUNER_VIEWS 3
 
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5

@@ -4,8 +4,8 @@
  * like the footswitches on the pedal: A-D along the bottom, BANK - and BANK + above C and D; the preset's
  * number and name fill the corner over A and B.
  *
- * Controls: footswitches (ui/footswitch.c), EFX = the chain, ready to edit, MENU press = chain tab, CTRL = the
- * footswitches and pedals (scr_control_map.c), knobs 1-3 = quick knobs (same as the preset tab).
+ * Controls: footswitches (ui/footswitch.c), EFX = the next mode (scenes), MENU press = chain tab, CTRL = the
+ * footswitches and pedals (scr_control_map.c), knobs 1-3 = quick knobs (same as the home screen).
  * Touch: a card is its footswitch: tap = step on it, hold = its detail (a bar fills along its bottom): the block's
  * edit screen, or the key's links (CONTROLES) when it has no block.
  */
@@ -170,7 +170,7 @@ static void refresh(struct ui_ctx *ui)
         theme_set_color(c->state, on ? col : C_OFF);
     }
 }
-/* knobs, MENU and EFX behave as on the preset tab; EXIT goes home, through ui_back */
+/* knobs, MENU and EFX behave as on the preset tab; EXIT stays (this is home in stomp mode) */
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     if (ui_pressed(ev, BTN_CTRL)) {

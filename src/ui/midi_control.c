@@ -21,7 +21,6 @@
  *   69      tempo 40-300 (with CC 68 as the high bits)  70  tap tempo
  *   71-74   CTRL 1-4: what stomp mode's footswitches A-D do
  *   75 / 76 / 77  looper reverse / half speed / sync off (< 64) / on (waveod's, not in the original)
- *   78-79   CTRL 5-6: what stomp mode's BANK -/+ do (this fork; 75-76 are the looper's)
  *   93      drum machine off (< 64) / on    94  drum pattern 0-99 (100-119: MEUS RITMOS 1-20, waveod's)
  *   95      drum machine volume
  * Tempos go through model/tempo.c (the clock source decides). Settings changed here are written after a pause.
@@ -55,7 +54,7 @@ static void load(int index)
 static void open_or_home(struct ui_ctx *ui, enum screen_id id, int value)
 {
     if (value < 64)
-        ui_tab(ui_home());
+        ui_tab(ui_mode_tab());
     else if (ui->current != id)
         ui_go(id);
 }
@@ -193,8 +192,6 @@ void ui_midi_control(int cc, int value)
         looper(ui, cc, value);
     } else if (cc >= 71 && cc <= 74) {
         footswitch_run(ui, FSF_CTRL1 + cc - 71);   /* stomp mode's key A-D */
-    } else if (cc == 78 || cc == 79) {
-        footswitch_run(ui, cc == 78 ? FSF_CTRL5 : FSF_CTRL6);   /* stomp mode's BANK -/+ (this fork) */
     } else if (cc >= 93 && cc <= 95) {
         drums(ui, cc, value);
     } else {

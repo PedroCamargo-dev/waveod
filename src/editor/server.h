@@ -68,8 +68,6 @@
 #define CMD_WV_FAV_PUT      0x1F000024u
 #define CMD_WV_FAV_OF       0x1F000025u
 #define CMD_WV_FAV_APPLY    0x1F000026u
-/* protocol 17: the fast dirty-tile mirror stream (wv_msgs.c) */
-#define CMD_WV_SCREEN_DELTA 0x1F000030u
 #define WV_CHUNK            0x2000u         /* the largest flash read; room for any answer */
 #define WV_EDITED           0xFFFFu         /* get: the edited preset */
 

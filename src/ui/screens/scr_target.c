@@ -574,13 +574,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     column_create(&s.when, root, WHEN_X, WHEN_W, 0, on_whens);
     theme_box(root, 0, FOOT_Y, UI_W, 1, C_LINE);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.cells[i], root, param_cell_x(i, 3, 0, UI_W), FOOT_Y + 1, PARAM_W, FOOT_H - 1,
-                          &font_value_14, 0);
+        param_cell_create(&s.cells[i], root, i * UI_W / 3, FOOT_Y + 1, UI_W / 3, FOOT_H - 1, &font_value_20, i > 0);
         gesture_bind(s.cells[i].box, on_cell, i);
     }
     for (int i = 0; i < M_CELLS; i++) {
         param_cell_create(&s.mcells[i], root, i * UI_W / M_CELLS, FOOT_Y + 1, UI_W / M_CELLS, FOOT_H - 1,
-                          &font_value_14, -1);
+                          &font_value_20, i > 0);
+        lv_obj_set_width(s.mcells[i].label, UI_W / M_CELLS - 2 * 14);    /* no source tag: the whole width */
         gesture_bind(s.mcells[i].box, on_mcell, i);
     }
     s.hint = theme_label(root, &font_body_14, C_LABEL, 0);
@@ -778,14 +778,14 @@ static void refresh_midi(struct ui_ctx *ui)
     for (int i = 0; i < M_CELLS; i++)
         show(s.mcells[i].box, (i < M_OFF || !pc) && (i != M_WHEN || when_count(ui)));
     param_cell_set(&s.mcells[M_NUMBER], pc ? "PC" : "CC", "", text[M_NUMBER],
-                   (float)midi_field(ui, M_NUMBER) / 127.0f, C_LABEL, C_ACCENT, C_ACCENT);
-    param_cell_set(&s.mcells[M_CHANNEL], T(MSG_TARGET_CHANNEL), "", text[M_CHANNEL], -1, C_LABEL, C_ACCENT, C_ACCENT);
+                   (float)midi_field(ui, M_NUMBER) / 127.0f, C_LABEL, C_TEXT, C_ACCENT);
+    param_cell_set(&s.mcells[M_CHANNEL], T(MSG_TARGET_CHANNEL), "", text[M_CHANNEL], -1, C_LABEL, C_TEXT, C_ACCENT);
     param_cell_set(&s.mcells[M_WHEN], T(sweeps(ui) ? MSG_TARGET_CURVE : MSG_TARGET_WHEN), "",
-                   when_count(ui) ? when_name(ui, when_value(ui)) : "", -1, C_LABEL, C_ACCENT, C_ACCENT);
+                   when_count(ui) ? when_name(ui, when_value(ui)) : "", -1, C_LABEL, C_TEXT, C_ACCENT);
     param_cell_set(&s.mcells[M_OFF], end_label(ui, 0), "", text[M_OFF], (float)midi_field(ui, M_OFF) / 127.0f,
-                   C_LABEL, C_ACCENT, C_ACCENT);
+                   C_LABEL, C_TEXT, C_ACCENT);
     param_cell_set(&s.mcells[M_ON], end_label(ui, 1), "", text[M_ON], (float)midi_field(ui, M_ON) / 127.0f,
-                   C_LABEL, C_ACCENT, C_ACCENT);
+                   C_LABEL, C_TEXT, C_ACCENT);
 }
 
 static void refresh_foot(struct ui_ctx *ui)
@@ -816,13 +816,13 @@ static void refresh_foot(struct ui_ctx *ui)
     char lo[16], hi[16];
     param_format(&p.def, l->off, 0, lo, sizeof lo);
     param_format(&p.def, l->on, 0, hi, sizeof hi);
-    param_cell_set(&s.cells[0], end_label(ui, 0), "", lo, (l->off - p.def.min) / span, C_LABEL, C_ACCENT, col);
-    param_cell_set(&s.cells[1], end_label(ui, 1), "", hi, (l->on - p.def.min) / span, C_LABEL, C_ACCENT, col);
+    param_cell_set(&s.cells[0], end_label(ui, 0), "", lo, (l->off - p.def.min) / span, C_LABEL, C_TEXT, col);
+    param_cell_set(&s.cells[1], end_label(ui, 1), "", hi, (l->on - p.def.min) / span, C_LABEL, C_TEXT, col);
     if (when_count(ui))
         param_cell_set(&s.cells[2], T(sweeps(ui) ? MSG_TARGET_CURVE : MSG_TARGET_WHEN), "",
-                       when_name(ui, when_value(ui)), -1, C_LABEL, C_ACCENT, col);
+                       when_name(ui, when_value(ui)), -1, C_LABEL, C_TEXT, col);
     else
-        param_cell_set(&s.cells[2], "", "", "", -1, C_LABEL, C_ACCENT, col);
+        param_cell_set(&s.cells[2], "", "", "", -1, C_LABEL, C_TEXT, col);
 }
 
 static void refresh(struct ui_ctx *ui)

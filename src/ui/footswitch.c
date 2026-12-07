@@ -189,9 +189,6 @@ static void run(struct ui_ctx *ui, int fn)
     if (fn >= FSF_CTRL1 && fn <= FSF_CTRL4) {   /* the external footswitches, MIDI CC 71-74: stomp key A-D */
         if (control_press(r, fn - FSF_CTRL1, CM_STOMP, 0, footswitch_link, ui))
             ui_changed();
-    } else if (fn == FSF_CTRL5 || fn == FSF_CTRL6) {  /* CTRL 5/6: stomp mode's BANK -/+ (MIDI CC 75-76) */
-        if (control_press(r, fn == FSF_CTRL5 ? CK_BANK_DOWN : CK_BANK_UP, CM_STOMP, 0, footswitch_link, ui))
-            ui_changed();
     } else if (fn >= FSF_PRESET_A && fn <= FSF_PRESET_D) {
         int target = index / 4 * 4 + fn - FSF_PRESET_A;
         if (target != index)

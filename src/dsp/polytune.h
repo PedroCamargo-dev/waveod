@@ -50,8 +50,6 @@ struct polytune {
     uint32_t fft_mem[RFFT_MEM_WORDS(POLYTUNE_N)];
     float hz[POLYTUNE_STRINGS][POLYTUNE_HIST];  /* each string's last readings (0: none in that frame) */
     float amp2[POLYTUNE_STRINGS];               /* its peak's squared amplitude in the last frame */
-    float amp_hist[POLYTUNE_STRINGS][POLYTUNE_HIST];    /* and its last frames', for a gate that does not
-                                                           blink with a momentary dip */
     int at;                                     /* where the next frame's readings go */
 };
 

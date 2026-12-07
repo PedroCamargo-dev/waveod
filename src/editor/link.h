@@ -40,6 +40,3 @@ int link_send_raw(const void *msg, uint32_t len, int flag);
 
 /* 1 while the USB MIDI port is up */
 int link_up(void);
-
-/* temporarily lift the 3 ms packet gap for high-throughput mirror streaming */
-void link_set_fast(uint32_t duration_ms);

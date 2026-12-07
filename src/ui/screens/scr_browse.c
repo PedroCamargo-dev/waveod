@@ -686,13 +686,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
     /* parameters of the loaded effect, or the hint */
     theme_box(root, 0, FOOT_Y, UI_W, 1, C_LINE);
+    int w = (UI_W - 2 * ARROW_W) / 3;
     s.prev = theme_box(root, 0, FOOT_Y + 1, ARROW_W, FOOT_H - 1, C_BG);
     s.prev_icon = theme_icon(s.prev, &icon_prev_16, C_TEXT);
     lv_obj_center(s.prev_icon);
     gesture_bind(s.prev, on_page, 0);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.params[i], root, param_cell_x(i, 3, ARROW_W, UI_W - ARROW_W), FOOT_Y + 1, PARAM_W,
-                          FOOT_H - 1, &font_value_14, 0);
+        param_cell_create(&s.params[i], root, ARROW_W + i * w, FOOT_Y + 1, w, FOOT_H - 1, &font_value_20, i > 0);
         gesture_bind(s.params[i].box, on_param, i);
     }
     s.next = theme_box(root, UI_W - ARROW_W, FOOT_Y + 1, ARROW_W, FOOT_H - 1, C_BG);
@@ -1082,7 +1082,7 @@ static void refresh_foot(struct ui_ctx *ui)
             continue;
         }
         ui_param_label(&p, label, sizeof label);
-        param_cell_set(&s.params[i], label, "", p.text, ui_param_frac(&p), C_LABEL, C_ACCENT, col);
+        param_cell_set(&s.params[i], label, "", p.text, ui_param_frac(&p), C_LABEL, C_TEXT, col);
     }
     theme_set_icon(s.prev_icon, &icon_prev_16, s.page > 0 ? C_TEXT : C_FRAME);
     theme_set_icon(s.next_icon, &icon_next_16, s.page < n - 1 ? C_TEXT : C_FRAME);

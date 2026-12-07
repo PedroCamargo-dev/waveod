@@ -42,7 +42,6 @@ struct ui_ctx {
     int depth;
     int stomp_mode;                 /* footswitches toggle blocks instead of selecting presets */
     int scene_mode;                 /* footswitches A-D recall scenes (stomp_mode is 0 then) */
-    uint8_t chain_locked;           /* CHAIN opens read-only: the selo or EFX unlocks it (scr_chain.c) */
 
     int sel;                        /* selected chain position (chain and edit screens), count = "+" */
     int edit_row;                   /* edit screen: active row of three parameters */
@@ -93,9 +92,9 @@ extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edi
 
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
-   one level (ui_back); holding EXIT goes home from anywhere. Home is the page chosen in GLOBAL › TELA ›
-   TELA INICIAL (the chain by default); the mode changes with the mode chooser, the footswitch functions or
-   MIDI, and with the tab of a home page. */
+   one level (ui_back); holding EXIT goes home from anywhere. Home is the tab of the footswitch mode: only
+   choosing a mode (its tab, EFX on a mode tab, the mode footswitch function, MIDI) changes what the
+   footswitches do, never going back or home. */
 void ui_go(enum screen_id id);                  /* open id, ‹ / EXIT come back here */
 void ui_back(void);                             /* one level up; the home screen at the top */
 void ui_tab(enum screen_id id);                 /* show a top-level screen */
@@ -114,8 +113,7 @@ void ui_name_scene(int n);                      /* the name screen for scene n *
 void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
                                                    rename favorite `fav` (slot -1) */
-enum screen_id ui_home(void);                   /* the chosen page (settings home_page): home (`EXIT`, hold EXIT
-                                                   and the MIDI CC go there), the chain by default */
+enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE): home */
 void ui_set_mode(int mode);                     /* enum fs_mode; on a mode tab its tab is shown, elsewhere the
                                                    screen stays and a toast tells the mode */
 struct ui_ctx *ui_context(void);                /* for code driven from outside the screens (MIDI) */
@@ -153,7 +151,7 @@ void ui_menu_down(void);
 int ui_menu_click(const struct input_event *ev);
 int ui_menu_held(const struct input_event *ev);
 float ui_param_frac(const struct rig_param *p);
-void ui_param_label(const struct rig_param *p, char *out, unsigned size);    /* the name in its own case */
+void ui_param_label(const struct rig_param *p, char *out, unsigned size);    /* upper-case name */
 
 /* touch: the same actions as the controls */
 void ui_press(uint32_t button);                                          /* as if BTN_x was pressed */

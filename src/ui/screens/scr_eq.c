@@ -541,7 +541,7 @@ static lv_obj_t *pill_create(lv_obj_t *root, int x, int w, lv_obj_t **text)
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
-    s.name = theme_label(root, &font_value_14, C_TEXT, 0);
+    s.name = theme_label(root, &font_value_20, C_TEXT, 0);
     lv_obj_set_pos(s.name, UI_PAD, HEAD_Y + 3);
     /* the head's switches from the right: ON (the stage), EQ, FFT, FLAT */
     int x = UI_W - UI_PAD - 44;
@@ -588,7 +588,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
     theme_box(root, 0, CELLS_Y, UI_W, 1, C_LINE);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.cells[i], root, param_cell_x(i, 3, 0, UI_W), CELLS_Y + 1, PARAM_W, CELLS_H - 1, &font_value_14, 0);
+        param_cell_create(&s.cells[i], root, i * UI_W / 3, CELLS_Y + 1, UI_W / 3, CELLS_H - 1, &font_value_26, i > 0);
         gesture_bind(s.cells[i].box, on_cell, i);
     }
 }
@@ -703,7 +703,7 @@ static void refresh(struct ui_ctx *ui)
         int live = g->eq_on && stage_on(g, s.sel);
         const char *label = k == EQ_LEVEL ? T(MSG_EQ_LEVEL) : i == 1 ? "Q" : T(i ? MSG_EQ_GAIN : MSG_EQ_FREQUENCY);
         param_cell_set(&s.cells[i], label, "", v, frac_of(k, g->eq[k]),
-                       C_LABEL, live ? C_ACCENT : C_LABEL, live ? C_ACCENT : C_OFF);
+                       C_LABEL, live ? C_TEXT : C_LABEL, live ? C_ACCENT : C_OFF);
     }
     graph_update(g);
 }

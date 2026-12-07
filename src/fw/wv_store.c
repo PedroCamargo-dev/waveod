@@ -278,8 +278,7 @@ int wvs_put(int type, int key, const void *data, unsigned len)
     put16le(h + 4, (uint16_t)key);
     put16le(h + 6, (uint16_t)len);
     put32le(h + 8, seq);
-    if (len)                                   /* 0 payload is an erase (a tombstone): `data` may be null then */
-        memcpy(h + REC_HDR, data, len);
+    memcpy(h + REC_HDR, data, len);
     put32le(h + 12, crc32(crc32(0, h, 12), h + REC_HDR, len));
     uint32_t at;
     int err = append(size, &at);

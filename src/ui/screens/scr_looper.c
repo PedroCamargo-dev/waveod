@@ -255,9 +255,9 @@ static void wave_draw(lv_event_t *e)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    s.state = theme_label(root, &font_value_14, C_TEXT, 0);
+    s.state = theme_label(root, &font_value_26, C_TEXT, 0);
     lv_obj_set_pos(s.state, UI_PAD, STATE_Y);
-    s.time = theme_label(root, &font_value_14, C_LABEL, 0);
+    s.time = theme_label(root, &font_value_20, C_LABEL, 0);
     lv_obj_set_pos(s.time, UI_PAD, STATE_Y + 4);
     s.wave = theme_box(root, UI_PAD, WAVE_Y, WAVE_W, WAVE_H, C_BG);
     lv_obj_set_style_radius(s.wave, 3, 0);
@@ -284,7 +284,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
     theme_box(root, 0, CELLS_Y, UI_W, 1, C_LINE);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.cells[i], root, param_cell_x(i, 3, 0, UI_W), CELLS_Y + 1, PARAM_W, CELLS_H, &font_value_14, 0);
+        param_cell_create(&s.cells[i], root, i * UI_W / 3, CELLS_Y + 1, UI_W / 3, CELLS_H, &font_value_20, i > 0);
         gesture_bind(s.cells[i].box, on_cell, i);
     }
     for (int k = 0; k < 4; k++) {
@@ -388,11 +388,11 @@ static void refresh(struct ui_ctx *ui)
 
     char v[16];
     lv_snprintf(v, sizeof v, "%d", g->loop_rec);
-    param_cell_set(&s.cells[0], T(MSG_LOOPER_CELL_REC), "", v, g->loop_rec / 100.0f, C_LABEL, C_ACCENT, C_ACCENT);
+    param_cell_set(&s.cells[0], T(MSG_LOOPER_CELL_REC), "", v, g->loop_rec / 100.0f, C_LABEL, C_TEXT, C_ACCENT);
     param_cell_set(&s.cells[1], T(MSG_LOOPER_CELL_PLACE), "", T(g->loop_post ? MSG_LOOPER_POST : MSG_LOOPER_PRE), -1,
-                   C_LABEL, st.state == LOOP_EMPTY ? C_ACCENT : C_LABEL, C_ACCENT);
+                   C_LABEL, st.state == LOOP_EMPTY ? C_TEXT : C_LABEL, C_ACCENT);
     lv_snprintf(v, sizeof v, "%d", g->loop_play);
-    param_cell_set(&s.cells[2], T(MSG_LOOPER_CELL_PLAY), "", v, g->loop_play / 100.0f, C_LABEL, C_ACCENT, C_ACCENT);
+    param_cell_set(&s.cells[2], T(MSG_LOOPER_CELL_PLAY), "", v, g->loop_play / 100.0f, C_LABEL, C_TEXT, C_ACCENT);
 
     const char *la = T(st.state == LOOP_EMPTY ? MSG_LOOPER_REC
                        : st.state == LOOP_PLAY ? MSG_LOOPER_DUB
