@@ -2,6 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.7
+
+- **App Android**: a tela CONTROLES também edita a **tabela global**, os **moduladores** do preset (LFO,
+  envelope, sequência, ADSR) e um editor agrupado de **microfone A/B**. O firmware v0.5.6 foi gravado no pedal
+  pelo PC (26.136 pacotes, 99 s), os 204 presets restaurados, e o pedal reporta **v0.5.6, protocolo 19**.
+
 ## v0.5.6
 
 - **App Android, os últimos detalhes do Studio na cadeia**: rótulos CAMINHO A/B sobre as linhas do split; a lista

@@ -2,6 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.7
+
+- **Android app**: the CONTROLES screen also edits the **global table**, the **modulators** of a preset (LFO,
+  envelope, sequence, ADSR) and a grouped **mic A/B** editor. The firmware v0.5.6 was written to the pedal from the
+  PC (26,136 packets, 99 s), the 204 presets restored, and the pedal reports **v0.5.6, protocol 19**.
+
 ## v0.5.6
 
 - **Android app, the last Studio details in the chain**: CAMINHO A/B labels over the split rows; the preset list with
