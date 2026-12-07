@@ -367,6 +367,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
     var packTarget by remember { mutableStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var favoritesOpen by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("") }
     val save = rememberSaveFile("waveod presets.wvbak", "application/zip") { uri ->
         busy = true
         scope.launch(Dispatchers.IO) {
@@ -434,15 +435,42 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                 }
             }
         }
+        OutlinedTextField(
+            value = filter, onValueChange = { filter = it },
+            singleLine = true, placeholder = { Text("Buscar por nome ou banco") },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        )
         if (state.presets.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lendo presets…", color = Wv.label) }
         } else {
+            val q = filter.trim().lowercase()
+            val shown = state.presets.filter {
+                q.isEmpty() || it.name.lowercase().contains(q) || PresetCodec.label(it.index).lowercase().contains(q)
+            }
             LazyColumn(Modifier.fillMaxSize()) {
-                items(state.presets, key = { it.index }) { p ->
+                if (shown.isEmpty()) item { Text("Nenhum preset para “$filter”.", color = Wv.off,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(20.dp)) }
+                items(shown, key = { it.index }) { p ->
                     PresetRow(p, state,
                         onRename = { dialog = "rename" to p },
                         onCopy = { dialog = "copy" to p },
-                        onMove = { dialog = "move" to p })
+                        onMove = { dialog = "move" to p },
+                        onDuplicate = {
+                            val target = state.presets.firstOrNull { it.place == 2 && it.index != p.index }?.index
+                            if (target == null) message = "Não há preset vazio para duplicar"
+                            else {
+                                busy = true
+                                scope.launch(Dispatchers.IO) {
+                                    try {
+                                        session.copy(p.index, target)
+                                        val list = session.presets()
+                                        withContext(Dispatchers.Main) { state.presets = list; busy = false; message = "Duplicado em ${PresetCodec.label(target)}" }
+                                    } catch (e: Exception) {
+                                        withContext(Dispatchers.Main) { busy = false; message = e.message }
+                                    }
+                                }
+                            }
+                        })
                 }
             }
         }
@@ -529,7 +557,8 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
 }
 
 @Composable
-private fun PresetRow(p: PresetEntry, state: PedalState, onRename: () -> Unit, onCopy: () -> Unit, onMove: () -> Unit) {
+private fun PresetRow(p: PresetEntry, state: PedalState, onRename: () -> Unit, onCopy: () -> Unit, onMove: () -> Unit,
+                      onDuplicate: () -> Unit) {
     val live = state.rig?.index == p.index
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -556,6 +585,7 @@ private fun PresetRow(p: PresetEntry, state: PedalState, onRename: () -> Unit, o
                 DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; onRename() })
                 DropdownMenuItem(text = { Text("Copiar para…") }, onClick = { menu = false; onCopy() })
                 DropdownMenuItem(text = { Text("Mover para…") }, onClick = { menu = false; onMove() })
+                DropdownMenuItem(text = { Text("Duplicar") }, onClick = { menu = false; onDuplicate() })
             }
         }
     }

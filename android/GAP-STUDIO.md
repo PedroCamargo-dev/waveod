@@ -9,17 +9,17 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 |---|---|---|---|
 | Setas ‹ › de preset anterior/seguinte | `PresetBar.svelte` | adicionadas agora | ✅ |
 | Botão do preset abre lista **com busca** | `PresetBar.svelte` | só a aba PRESETS; sem busca | ❌ |
-| Salvar abre folha com **nome + destino** | `PresetBar.svelte` | salva direto no slot atual | ❌ |
+| Salvar abre folha com **nome + destino** | `PresetBar.svelte` | `SaveDialog` | ✅ |
 | Menu de cenas (copiar, renomear, voltar) | `PresetBar.svelte` | `ScenesSheet` (⋯) | ✅ |
 | Modos Série/Paralelo/Dual + **ROW 3** | `PresetBar.svelte` | segmento + folha Roteamento | ✅ / parcial |
-| Botão **CONTROLES** (ícone de link) | `PresetBar.svelte` | **não existe tela** | ❌ |
+| Botão **CONTROLES** (ícone de link) | `PresetBar.svelte` | tela **Controles** (aba CTRL) | ✅ |
 | Campos **BPM** e **VOL** editáveis | `PresetBar.svelte`, `LevelField.svelte` | adicionados agora (abrem o diálogo) | ✅ |
-| **Diamantes** de split/merge no fio, clicáveis | `Grid.svelte`, `wires.ts` | não desenhados | ❌ |
+| **Diamantes** de split/merge no fio, clicáveis | `Grid.svelte`, `wires.ts` | desenhados e clicáveis | ✅ |
 | Rótulos **CAMINHO A / CAMINHO B** | `Grid.svelte` | não | ❌ |
-| **Painel ROTEAMENTO** embaixo (Equilíbrio, Nível A/B; Mistura, Pan A/B) | `ParamPanel.svelte` | só a folha modal | ❌ |
+| **Painel ROTEAMENTO** embaixo (Equilíbrio, Nível A/B; Mistura, Pan A/B) | `ParamPanel.svelte` | `JointPanel` inline | ✅ |
 | Pontas de linha (IN/RTN/AUX, OUT/SND) com anel/pílula | `Grid.svelte` | IN/OUT; sem as pontas por linha | parcial |
 | Inserir bloco **na lacuna** (arrastar) | `Grid.svelte`, `routeInsert` | diálogo “Mover ou inserir” | parcial |
-| Parâmetros com **opções nomeadas** (ex.: tipo de delay) | `ParamPanel.svelte` | `Slider` sempre; ignora `options` | ❌ |
+| Parâmetros com **opções nomeadas** (ex.: tipo de delay) | `ParamPanel.svelte` | lista + switch + slider | ✅ |
 | Editor de microfone A/B do gabinete | `MicEditor.svelte` | não | ❌ |
 | Marcar/editar valor **por cena** | `ParamPanel.svelte` | não | ❌ |
 | Arrastar split/merge, soltar bloco em gap | `Grid.svelte` | não | ❌ |
@@ -36,13 +36,13 @@ nome e cor do LED, tabela global. O app tem o backend (`controls`, `writeControl
 
 | Tela | O que o Studio tem e o app não |
 |---|---|
-| **Presets** | busca na lista, duplicar preset, detalhe do preset, salvar-como pela barra |
+| **Presets** | busca ✅, duplicar ✅, detalhe do preset, salvar-como pela barra ✅ |
 | **Efeitos** | editar os parâmetros de um módulo instalado (o app só lista/instala/remove) |
 | **NAM / Clone** | progresso do clonefit detalhado (o app tem a chamada), renomear sem regravar ✅, apagar ✅ |
-| **IRs** | **gráfico de resposta em frequência** + impulso (o app tem só o waveform), detalhes de corte/reamostragem ✅ |
-| **Bateria** | **desenho do padrão** (roll), escolha do padrão do banco; importar MIDI ✅ |
-| **Global** | **EQ gráfico** com as 8 etapas e a curva, nomes/faixas das 31 bandas, temperatura da CPU/língua; cartões de opções ✅ |
-| **Desempenho** | **gráfico do histórico** do perfil, bench ✅, bench de `.c` ✅ |
+| **IRs** | **gráfico de resposta em frequência** ✅ + impulso, detalhes de corte/reamostragem ✅ |
+| **Bateria** | **desenho do padrão** (roll) ✅, escolha do padrão do banco; importar MIDI ✅ |
+| **Global** | **EQ gráfico** com a curva ✅; nomes/faixas das 31 bandas ✅; temperatura da CPU e idioma ainda não |
+| **Desempenho** | **gráfico do histórico** ✅, bench ✅, bench de `.c` ✅ |
 | **Pedal** | checagem de release/“Check now” na tela, reamp/level ✅ (movidos para o cabeçalho) |
 | **Shell** | troca de idioma (Studio tem 5; o app é só PT), pill de atualização |
 

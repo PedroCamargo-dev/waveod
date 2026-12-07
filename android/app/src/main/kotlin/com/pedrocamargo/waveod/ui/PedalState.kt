@@ -21,7 +21,7 @@ import kotlinx.serialization.json.JsonObject
 enum class WvScreen(val title: String, val tab: String) {
     Grid("Grade", "GRADE"), Presets("Presets", "PRESETS"), Effects("Efeitos", "EFEITOS"),
     Nam("NAM", "NAM"), Irs("IRs", "IRS"), Drums("Bateria", "BATERIA"), Global("Global", "GLOBAL"),
-    Perf("Desempenho", "DESEMP."), Pedal("Pedal", "PEDAL"),
+    Controls("Controles", "CTRL"), Perf("Desempenho", "DESEMP."), Pedal("Pedal", "PEDAL"),
 }
 
 /** The native UI's one state: the link, the active preset and the selected block. */

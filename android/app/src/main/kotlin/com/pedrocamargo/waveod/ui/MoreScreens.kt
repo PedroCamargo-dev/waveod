@@ -1,6 +1,9 @@
 package com.pedrocamargo.waveod.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -589,6 +592,8 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
                     )
                     if (p.jBool("clipped")) Text("O arquivo estoura; vai ser limitado.", color = Wv.error,
                         style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(8.dp))
+                    IrResponse(samples)
                 }
             }
             previewError?.let { Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall) }
@@ -845,7 +850,11 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                     SectionTitle("EQ global")
                     val eq = s["eq"] as? JsonArray
                     if (eq == null) Text("sem EQ", color = Wv.off)
-                    else eq.forEachIndexed { i, el ->
+                    else {
+                        val vals = eq.mapNotNull { (it as? JsonObject)?.let { o -> (o["value"] as? JsonPrimitive)?.content?.toFloatOrNull() } }.toFloatArray()
+                        if (vals.size >= 30) EqGraph(vals)
+                    }
+                    eq?.forEachIndexed { i, el ->
                         val o = el as? JsonObject ?: return@forEachIndexed
                         val names = listOf(
                             "Corte baixo", "Shelf baixo", "Banda 1", "Banda 2", "Banda 3", "Banda 4",
@@ -1007,11 +1016,15 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
     var cBusy by remember { mutableStateOf(false) }
     var cLog by remember { mutableStateOf<String?>(null) }
     var live by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf<List<Float>>(emptyList()) }
     LaunchedEffect(live) {
         while (live) {
             try {
                 val p = withContext(Dispatchers.IO) { session.profile(false) }
-                withContext(Dispatchers.Main) { profile = p }
+                withContext(Dispatchers.Main) {
+                    profile = p
+                    history = (history + p.jFloat("block_ms")).takeLast(120)
+                }
             } catch (_: Exception) {
             }
             delay(1000)
@@ -1040,7 +1053,10 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
     suspend fun readProfile() {
         try {
             val p = withContext(Dispatchers.IO) { session.profile(true) }
-            withContext(Dispatchers.Main) { profile = p }
+            withContext(Dispatchers.Main) {
+                profile = p
+                history = (history + p.jFloat("block_ms")).takeLast(120)
+            }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) { error = e.message }
         }
@@ -1074,6 +1090,9 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
                 Metric("Pior", "%.2f ms".format(p.jFloat("worst_ms")), Modifier.weight(1f))
                 Metric("Orçamento", "${p.jLong("budget") / 1000} k", Modifier.weight(1f))
             }
+            Spacer(Modifier.height(10.dp))
+            Text("Histórico (ms por bloco)", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+            PerfHistory(history)
             Spacer(Modifier.height(12.dp))
             Text("Slots", color = Wv.text, style = MaterialTheme.typography.titleLarge)
             val slots = p.jArr("slots")
@@ -2182,5 +2201,233 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
             dismissButton = { TextButton(onClick = { if (!busy) { detail = null; preview = null } }) { Text("Cancelar") } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
+    }
+}
+
+
+// ---------------------------------------------------------------- the global EQ's response (studio globalset.ts)
+
+private data class EqStage(val on: Int, val f: Int, val q: Int, val g: Int, val kind: Int)   // 0 cut low, 1 shelf low, 2 peak, 3 shelf high, 4 cut high
+
+private val EQ_STAGES = listOf(
+    EqStage(0, 1, 2, 3, 0),
+    EqStage(3, 4, 5, 6, 1),
+    EqStage(7, 8, 9, 10, 2), EqStage(11, 12, 13, 14, 2), EqStage(15, 16, 17, 18, 2), EqStage(19, 20, 21, 22, 2),
+    EqStage(23, 24, 25, 26, 3),
+    EqStage(27, 28, 29, 30, 4),
+)
+private const val EQ_LEVEL = 30
+private const val EQ_FS = 44100f
+
+private fun eqMagDb(kind: Int, hz: Float, q: Float, db: Float): Double {
+    val w = (hz * 2.0 * Math.PI / EQ_FS).toDouble()
+    val alpha = Math.sin(w) / (q.toDouble() * 2.0)
+    val cs = Math.cos(w)
+    val a = Math.pow(10.0, db.toDouble() / 40.0)
+    val coef: DoubleArray = when (kind) {
+        0 -> doubleArrayOf((cs + 1) / 2, -1 - cs, (cs + 1) / 2, alpha + 1, -2 * cs, 1 - alpha)
+        4 -> doubleArrayOf((1 - cs) / 2, 1 - cs, (1 - cs) / 2, alpha + 1, -2 * cs, 1 - alpha)
+        2 -> doubleArrayOf(1 + alpha * a, -2 * cs, 1 - alpha * a, 1 + alpha / a, -2 * cs, 1 - alpha / a)
+        else -> {
+            val k = 2 * Math.sqrt(a) * alpha
+            val p = a + 1
+            val m = a - 1
+            if (kind == 1) doubleArrayOf(
+                (p - m * cs + k) * a, 2 * a * (m - p * cs), (p - m * cs - k) * a,
+                p + m * cs + k, -2 * (m + p * cs), p + m * cs - k,
+            ) else doubleArrayOf(
+                (p + m * cs + k) * a, -2 * a * (m + p * cs), (p + m * cs - k) * a,
+                p - m * cs + k, 2 * (m - p * cs), p - m * cs - k,
+            )
+        }
+    }
+    val c1 = Math.cos(w); val c2 = Math.cos(2 * w); val s1 = Math.sin(w); val s2 = Math.sin(2 * w)
+    val nr = coef[0] + coef[1] * c1 + coef[2] * c2
+    val ni = -(coef[1] * s1 + coef[2] * s2)
+    val dr = coef[3] + coef[4] * c1 + coef[5] * c2
+    val di = -(coef[4] * s1 + coef[5] * s2)
+    val den = dr * dr + di * di
+    return if (den > 0) 10 * Math.log10(Math.max((nr * nr + ni * ni) / den, 1e-12)) else 0.0
+}
+
+private fun eqResponse(p: FloatArray, hz: Float): Double {
+    var db = 20 * Math.log10(Math.max(p[EQ_LEVEL] * 0.02, 1e-6))
+    for (s in EQ_STAGES) if (p[s.on] > 0.5f) db += eqMagDb(s.kind, p[s.f], p[s.q], if (p[s.g] >= 0) p[s.g] else 0f)
+    return db
+}
+
+@Composable
+private fun EqGraph(p: FloatArray) {
+    Canvas(Modifier.fillMaxWidth().height(150.dp).padding(top = 8.dp)) {
+        val left = 6.dp.toPx(); val right = size.width - 6.dp.toPx()
+        val top = 6.dp.toPx(); val bottom = size.height - 6.dp.toPx()
+        fun x(hz: Float): Float {
+            val t = (Math.log10((hz / 20.0).toDouble()) / 3.0).toFloat().coerceIn(0f, 1f)
+            return left + t * (right - left)
+        }
+        fun y(db: Double): Float = top + ((24.0 - db.coerceIn(-24.0, 24.0)) / 48.0).toFloat() * (bottom - top)
+        // grid: 100 Hz, 1 kHz, 10 kHz and 0 dB
+        for (hz in listOf(100f, 1000f, 10000f)) {
+            drawLine(Wv.line, Offset(x(hz), top), Offset(x(hz), bottom), strokeWidth = 1.dp.toPx())
+        }
+        drawLine(Wv.track, Offset(left, y(0.0)), Offset(right, y(0.0)), strokeWidth = 1.dp.toPx())
+        // the response
+        val path = Path()
+        var first = true
+        val steps = 160
+        for (i in 0..steps) {
+            val t = i.toFloat() / steps
+            val hz = (20.0 * Math.pow(10.0, 3.0 * t)).toFloat()
+            val px = x(hz); val py = y(eqResponse(p, hz))
+            if (first) { path.moveTo(px, py); first = false } else path.lineTo(px, py)
+        }
+        drawPath(path, Wv.accent, style = Stroke(width = 1.8.dp.toPx()))
+        // the stage markers on the 0 dB line, as the Studio's LS/B1..HS
+        val labels = listOf("LS", "B1", "B2", "B3", "B4", "HS")
+        for ((i, label) in listOf(EQ_STAGES[1], EQ_STAGES[2], EQ_STAGES[3], EQ_STAGES[4], EQ_STAGES[5], EQ_STAGES[6]).withIndex()) {
+            val cx = x(p[label.f].coerceIn(20f, 20000f))
+            drawCircle(Wv.accent, radius = 3.dp.toPx(), center = Offset(cx, y(0.0)))
+        }
+    }
+}
+
+
+/** the drum pattern as the Studio's roll: one row per sound, a dot per hit, time along the width */
+@Composable
+private fun DrumRollCard(p: JsonObject) {
+    val hits = p.jArr("hits").mapNotNull { el ->
+        (el as? JsonArray)?.let { a ->
+            val t = (a.getOrNull(0) as? JsonPrimitive)?.content?.toIntOrNull() ?: return@let null
+            val s = (a.getOrNull(1) as? JsonPrimitive)?.content?.toIntOrNull() ?: return@let null
+            val v = (a.getOrNull(2) as? JsonPrimitive)?.content?.toIntOrNull() ?: 64
+            Triple(t, s, v)
+        }
+    }
+    val length = p.jInt("length").coerceAtLeast(1)
+    Column(Modifier.fillMaxWidth().background(Wv.surface).padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Padrão: ${p.jStr("name")}", color = Wv.text, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f))
+            Text("${p.jInt("bpm")} BPM · ${p.jInt("events")} eventos", color = Wv.label,
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.height(6.dp))
+        Canvas(Modifier.fillMaxWidth().height(120.dp)) {
+            val rows = 13
+            val rowH = size.height / rows
+            for (r in 0 until rows) {
+                drawLine(Wv.line.copy(alpha = 0.5f), Offset(0f, r * rowH + rowH / 2),
+                    Offset(size.width, r * rowH + rowH / 2), strokeWidth = 0.7.dp.toPx())
+            }
+            for ((t, snd, vel) in hits) {
+                val x = (t.toFloat() / length).coerceIn(0f, 1f) * size.width
+                val y = (snd.coerceIn(0, rows - 1) + 0.5f) * rowH
+                drawCircle(Wv.menu.getOrElse(snd) { Wv.accent }, radius = 2.4.dp.toPx(),
+                    center = Offset(x, y), alpha = 0.35f + 0.65f * (vel / 127f))
+            }
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------- the IR's frequency response (Studio IrsScreen's Qm)
+
+private fun fft(re: FloatArray, im: FloatArray) {
+    val n = re.size
+    var j = 0
+    for (i in 1 until n) {
+        var bit = n shr 1
+        while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
+        j = j xor bit
+        if (i < j) { val t = re[i]; re[i] = re[j]; re[j] = t; val u = im[i]; im[i] = im[j]; im[j] = u }
+    }
+    var len = 2
+    while (len <= n) {
+        val ang = -2.0 * Math.PI / len
+        val wr = Math.cos(ang).toFloat(); val wi = Math.sin(ang).toFloat()
+        var i = 0
+        while (i < n) {
+            var ur = 1f; var ui = 0f
+            for (k in 0 until len / 2) {
+                val a = i + k; val b = a + len / 2
+                val vr = re[b] * ur - im[b] * ui
+                val vi = re[b] * ui + im[b] * ur
+                re[b] = re[a] - vr; im[b] = im[a] - vi
+                re[a] += vr; im[a] += vi
+                val nur = ur * wr - ui * wi
+                ui = ur * wi + ui * wr
+                ur = nur
+            }
+            i += len
+        }
+        len = len shl 1
+    }
+}
+
+/** 160 log-spaced bands of the IR's magnitude, in dB (as Studio's irs screen draws) */
+private fun irResponse(samples: List<Float>): List<Float> {
+    val n = 4096
+    val re = FloatArray(n)
+    val im = FloatArray(n)
+    for (i in 0 until minOf(samples.size, n)) re[i] = samples[i]
+    fft(re, im)
+    val half = n / 2
+    val power = FloatArray(half + 1)
+    for (i in 0..half) power[i] = re[i] * re[i] + im[i] * im[i]
+    val bin = 44100f / n
+    val out = ArrayList<Float>(160)
+    for (i in 0 until 160) {
+        val hz = 20.0 * Math.pow(1000.0, i / 159.0)            // 20 Hz .. 20 kHz
+        val lo = Math.max(0, Math.floor(hz * Math.pow(2.0, -1.0 / 12) / bin).toInt())
+        val hi = Math.min(half, Math.max(lo, Math.ceil(hz * Math.pow(2.0, 1.0 / 12) / bin).toInt()))
+        var sum = 0.0
+        for (k in lo..hi) sum += power[k]
+        val mean = sum / (hi - lo + 1)
+        out += if (mean > 1e-20) (10 * Math.log10(mean)).toFloat() else -120f
+    }
+    return out
+}
+
+@Composable
+private fun IrResponse(samples: List<Float>) {
+    val curve = remember(samples) { irResponse(samples) }
+    Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+        val left = 4.dp.toPx(); val right = size.width - 4.dp.toPx()
+        val top = 4.dp.toPx(); val bottom = size.height - 4.dp.toPx()
+        val maxDb = (curve.maxOrNull() ?: 0f).coerceAtLeast(6f)
+        val minDb = maxDb - 60f
+        fun x(i: Int): Float = left + i.toFloat() / (curve.size - 1) * (right - left)
+        fun y(db: Float): Float = top + (maxDb - db.coerceIn(minDb, maxDb)) / (maxDb - minDb) * (bottom - top)
+        for (hzIdx in listOf(0, 53, 106, 159)) {
+            drawLine(Wv.line, Offset(x(hzIdx), top), Offset(x(hzIdx), bottom), strokeWidth = 1.dp.toPx())
+        }
+        drawLine(Wv.track, Offset(left, y(0f)), Offset(right, y(0f)), strokeWidth = 1.dp.toPx())
+        val path = Path()
+        curve.forEachIndexed { i, db ->
+            if (i == 0) path.moveTo(x(i), y(db)) else path.lineTo(x(i), y(db))
+        }
+        drawPath(path, Wv.accent, style = Stroke(width = 1.6.dp.toPx()))
+    }
+}
+
+
+@Composable
+private fun PerfHistory(values: List<Float>) {
+    Canvas(Modifier.fillMaxWidth().height(64.dp).padding(top = 4.dp)) {
+        val hi = (values.maxOrNull() ?: 1f).coerceAtLeast(1f)
+        val path = Path()
+        values.forEachIndexed { i, v ->
+            val x = if (values.size <= 1) 0f else i.toFloat() / (values.size - 1) * size.width
+            val y = size.height - (v / hi).coerceIn(0f, 1f) * size.height
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawLine(Wv.track, Offset(0f, size.height - 1.dp.toPx()), Offset(size.width, size.height - 1.dp.toPx()),
+            strokeWidth = 1.dp.toPx())
+        drawPath(path, Wv.accent, style = Stroke(width = 1.6.dp.toPx()))
+        if (values.size > 1) {
+            val last = values.last()
+            drawCircle(Wv.accent, radius = 2.dp.toPx(),
+                center = Offset(size.width - 1.dp.toPx(), size.height - (last / hi).coerceIn(0f, 1f) * size.height))
+        }
     }
 }

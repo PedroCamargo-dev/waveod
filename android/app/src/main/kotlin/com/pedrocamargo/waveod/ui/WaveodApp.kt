@@ -112,6 +112,7 @@ fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.p
                 WvScreen.Irs -> IrsScreen(session, state)
                 WvScreen.Drums -> DrumsScreen(session, state)
                 WvScreen.Global -> GlobalScreen(session, state)
+                WvScreen.Controls -> ControlsScreen(session, state)
                 WvScreen.Perf -> PerfScreen(session, state, builder)
                 WvScreen.Pedal -> PedalScreen(session, state, onReamp = { reampOpen = true }, onLevel = { levelOpen = true })
             }
