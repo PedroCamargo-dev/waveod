@@ -12,17 +12,20 @@ trabalho. Para manter os dois em dia, o movimento é sempre o mesmo: trazer `ori
 
 ## Regra para quem implementa (agentes e pessoas)
 
-**Sincronizar não é uma tarefa separada: é o passo 0 de qualquer implementação.** Antes de escrever
-código novo — feature, correção, refactor, doc ou release — traga `origin/main` para a base de trabalho:
+**Sincronizar não é uma tarefa separada: é o passo 0 de qualquer implementação.** Nunca se trabalha em
+cima de uma branch atrasada — a base tem que ser a mais atualizada que existe, o Marcos **e** o fork:
 
 ```bash
-tools/sync_upstream.sh --check                     # o que o Marcos publicou de novo
-git fetch origin && git merge origin/main          # na branch de trabalho
-tools/sync_upstream.sh                             # ou na main, que já faz fetch+merge+push
+git fetch origin --tags && git fetch fork            # busca os dois remotes
+tools/sync_upstream.sh --check                       # o que o Marcos publicou de novo
+git merge origin/main && git merge fork/main         # na branch de trabalho
+tools/sync_upstream.sh                               # ou na main, que faz fetch+merge+push
 ```
 
-Só depois crie a branch e implemente. Isso está registrado em [`AGENTS.md`](../AGENTS.md) (Regra 0) e
-vale para todo trabalho, não só quando o pedido é "sincronizar".
+Crie a branch a partir da `main` já atualizada (nunca de uma branch velha) e só depois implemente. Se a
+branch em que você está ficou atrás da `main`, atualize-a (merge ou rebase) antes de continuar. Isso está
+registrado em [`AGENTS.md`](../AGENTS.md) (Regra 0) e vale para todo trabalho, não só quando o pedido é
+"sincronizar".
 
 ## Na sua máquina
 

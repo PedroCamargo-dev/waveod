@@ -4,19 +4,21 @@ Este repositório é um fork de `zxmarcos/waveod` (remote `origin`). A `main` do
 do Marcos e, por cima, o trabalho do fork: app Android nativo, wvlib, elfgen/fwemu, docs e manuais em
 pt-BR. A `main` do Marcos é a fonte do firmware e do waveod Studio.
 
-## Regra 0 — Marcos primeiro, sempre
+## Regra 0 — sempre em cima da branch mais atualizada
 
-**Antes de implementar qualquer coisa nova** (feature, correção, refactor, doc, release), a base de
-trabalho precisa já conter o que o Marcos publicou:
+**Nunca implemente sobre uma branch atrasada.** Antes de qualquer coisa nova (feature, correção, refactor,
+doc, release), a base precisa ser a mais atualizada que existe — o Marcos **e** o fork:
 
-1. `tools/sync_upstream.sh --check` — mostra o que há de novo no `origin/main`.
-2. Traga `origin/main` **antes** de escrever código:
-   - na `main`: `tools/sync_upstream.sh`;
-   - numa branch de trabalho: `git fetch origin && git merge origin/main`.
-3. Só então crie a branch e implemente.
+1. `git fetch origin --tags && git fetch fork` — busca os dois remotes.
+2. `tools/sync_upstream.sh --check` — mostra o que o Marcos publicou de novo.
+3. Atualize a base **antes** de escrever código:
+   - na `main`: `tools/sync_upstream.sh` — traz o Marcos, faz o merge e empurra para `fork/main`;
+   - numa branch de trabalho: `git merge origin/main` (o Marcos) **e** `git merge fork/main` (o fork),
+     ou rebase sobre a `main` já atualizada.
+4. Crie a branch a partir da `main` atualizada (nunca de uma branch velha) e só então implemente.
 
-Isso vale para **todo** trabalho, não apenas quando o pedido é "sincronizar". Nunca comece a implementar
-sobre uma base atrasada em relação ao Marcos.
+Vale para **todo** trabalho, não apenas quando o pedido é "sincronizar". Se a branch em que você está
+ficou atrás da `main`, atualize-a (merge ou rebase) antes de continuar.
 
 Em conflito, resolva mantendo o trabalho do fork **e** a mudança do Marcos — nunca `--ours`/`--theirs`
 cegos (um merge silencioso já apagou trabalho do fork uma vez). Detalhes e o que é preservado:
