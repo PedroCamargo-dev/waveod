@@ -34,6 +34,8 @@ export interface DialogSpec {
 
 const POLL_MS = 450;
 const LINK_MS = 1500, SEARCH_MS = 700;      // the connection asked: while connected; while waiting for the pedal
+/** the menus of the chain's own links (src/fw/library.h: MENU_LOOP, MENU_SND, MENU_RTN) */
+const LINK_MENUS = new Set([12, 13, 14]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
@@ -58,6 +60,7 @@ function showLevel(r: Rig, op: number, v: number) {
 
 class Studio {
   screen = $state<Screen>('grid');
+  fxSource = $state<'pedal' | 'wvlib'>('pedal');   // Efeitos: the pedal's own library or the community's
   hello = $state<Hello | null>(null);
   rig = $state<Rig | null>(null);
   params = $state<Param[]>([]);
@@ -177,7 +180,8 @@ class Studio {
       const q = new URLSearchParams(location.search);
       if (this.hello?.transport === 'demonstração') {
         const sc = q.get('screen');
-        if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
+        if (sc === 'wvlib') { this.fxSource = 'wvlib'; this.show('effects'); }
+        else if (sc === 'presets' || sc === 'drums' || sc === 'pedal' || sc === 'effects' || sc === 'nam' || sc === 'global' || sc === 'irs' || sc === 'perf') this.show(sc);
         if (q.has('pick')) this.pick(Number(q.get('pick')));
         if (q.has('preset')) await this.load(Number(q.get('preset')));
         if (q.has('route')) await this.route(Number(q.get('route')));
@@ -646,9 +650,11 @@ class Studio {
     if (r && r.result >= 0) await this.select({ kind: 'block', slot: r.result });
   }
 
-  async replaceAt(slot: number, menu: number, index: number) {
-    await this.edit(EDIT.REPLACE, slot, menu, index);
+  /** a model over the block in `slot`: the pedal's answer (null when the call failed), the rig read again */
+  async replaceAt(slot: number, menu: number, index: number): Promise<EditResult | null> {
+    const r = await this.edit(EDIT.REPLACE, slot, menu, index);
     await this.refresh(true);
+    return r;
   }
 
   private firstFreeCell() {
@@ -661,6 +667,31 @@ class Studio {
   get shape(): RouteShape | null {
     const r = this.rig;
     return r ? { mode: r.route.mode, split: r.route.split, merge: r.route.merge, cells: r.lanes?.cells } : null;
+  }
+
+  /** a model into the selected block (when it takes a model) or the first empty cell; the slot, or 'full' (no
+   *  free cell) / 'refused' (the pedal did not take it, or the block does not show the model asked for) */
+  async placeModel(menu: number, index: number): Promise<number | 'full' | 'refused'> {
+    const sel = this.selection;
+    if (sel?.kind === 'block') {
+      const b = this.rig?.blocks.find((x) => x.slot === sel.slot);
+      if (b && b.kind !== 'routing' && !LINK_MENUS.has(b.menu)) {
+        const slot = b.slot;
+        const r = await this.replaceAt(slot, menu, index);
+        if (!r || r.result < 0) return 'refused';
+        const blk = this.rig?.blocks.find((x) => x.slot === slot);
+        if (!blk || blk.menu !== menu || blk.index !== index) return 'refused';
+        await this.select({ kind: 'block', slot });
+        return slot;
+      }
+    }
+    const cell = this.firstFreeCell();
+    if (cell < 0) return 'full';
+    const r = await this.edit(EDIT.PLACE, cell, menu, index);
+    await this.refresh(true);
+    if (!r || r.result < 0) return 'refused';
+    await this.select({ kind: 'block', slot: r.result });
+    return r.result;
   }
 
   async route(mode: number, split?: number, merge?: number) {

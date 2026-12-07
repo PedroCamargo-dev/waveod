@@ -53,32 +53,12 @@
     const t = e.target as HTMLElement;
     if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || level.open || !studio.online) return;
     if (ctl.showsOn(studio.screen)) return;                  // the controls editor has its own keys
-    // a dialog sheet (MicEditor, FirmwareSheet, PackImport, ReampPanel, ...) keeps the focus on its own div,
-    // so none of the guards above see it: the grid's shortcuts belong to the screen underneath, not to it
-    if (t.closest?.('[role="dialog"], [role="alertdialog"]')) return;
-    // a modal that did not take the focus (the preset bar's discard confirm) still owns the keys
-    if (document.querySelector('[aria-modal="true"]')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       if (studio.rig?.dirty) void studio.save();
       return;
     }
     if (studio.screen !== 'grid') return;
-    // Ctrl/Cmd + C / V: the block clipboard, only on the grid and never while a field is being edited
-    const typing = t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
-    if (!typing && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
-      const k = e.key.toLowerCase();
-      if (k === 'c' && studio.selectedBlock) {
-        e.preventDefault();
-        void studio.copyBlock();
-        return;
-      }
-      if (k === 'v' && studio.blockClip) {
-        e.preventDefault();
-        void studio.pasteBlockLive();
-        return;
-      }
-    }
     const blk = studio.selectedBlock;
     // Ctrl/Cmd + C / V: the block clipboard; not over a text being typed or selected, nor under a sheet or a question
     const k = e.key.toLowerCase();

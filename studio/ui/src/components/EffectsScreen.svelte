@@ -1,13 +1,19 @@
 <!--
-  waveod's own effects on the pedal: the modules installed in its library, each with what it asks of the pedal
-  (memory, the knobs it brings), and module files coming in after a look at what they are.
+  Efeitos, with two sources: the modules installed in the pedal's library (what it asks of the pedal: memory,
+  the knobs it brings; module files coming in after a look at what they are), and the community's library (wvlib):
+  search, read, install, and drop an effect into the edited preset. One tab, one header; the source switch is
+  where the app's own state lives.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
+  import ModuleSheet from './ModuleSheet.svelte';
+  import WvlibView from './WvlibView.svelte';
   import { menuInfo } from '../lib/menus';
   import { effects, fxValue, kb } from '../lib/fx.svelte';
   import { t, tn } from '../lib/i18n.svelte';
+  import { studio } from '../lib/store.svelte';
+  import { wvlib } from '../lib/wvlib.svelte';
 
   $effect(() => { untrack(() => void effects.enter()); });
 
@@ -24,32 +30,44 @@
   const usedPct = $derived(lib && lib.capacity ? (100 * lib.used) / lib.capacity : 0);
   const good = $derived((effects.picks ?? []).filter((p) => !p.error));
   const range = (unit: string, a: number, b: number) => `${fxValue(unit, a)} … ${fxValue(unit, b)}`;
-  function take(node: HTMLElement) { node.querySelector<HTMLElement>('footer .primary')?.focus() ?? node.focus(); }
-  function key(e: KeyboardEvent) {
-    if (e.key === 'Escape' && effects.picks) {
-      e.stopPropagation();
-      effects.picks = null;
-    }
-  }
 </script>
 
 <div class="screen">
   <header class="tools">
     <div class="title">
       <h1>{t('tab.effects')}</h1>
-      <span class="sub">{t('fx.sub')}</span>
+      <span class="sub">{studio.fxSource === 'wvlib' ? t('wvlib.sub') : t('fx.sub')}</span>
     </div>
-    {#if lib}
-      {@const usage = t('fx.usage', { used: kb(lib.used), total: kb(lib.capacity) })}
-      <div class="usage" title={usage}>
-        <div class="meter"><span style:width="{Math.max(usedPct, lib.used ? 1 : 0)}%"></span></div>
-        <span>{usage}</span>
-      </div>
+    <div class="source" role="group" aria-label={t('fx.source_aria')}>
+      <button class:on={studio.fxSource === 'pedal'} aria-pressed={studio.fxSource === 'pedal'}
+              onclick={() => (studio.fxSource = 'pedal')}>{t('fx.source_pedal')}</button>
+      <button class:on={studio.fxSource === 'wvlib'} aria-pressed={studio.fxSource === 'wvlib'}
+              onclick={() => (studio.fxSource = 'wvlib')}>{t('tab.wvlib')}</button>
+    </div>
+    {#if studio.fxSource === 'wvlib'}
+      <label class="search">
+        <Icon name="search" size={16} stroke={2} />
+        <input type="search" value={wvlib.q} placeholder={t('wvlib.search')} aria-label={t('wvlib.search')}
+               spellcheck="false" oninput={(e) => wvlib.search(e.currentTarget.value)} />
+      </label>
+      <button class="reload" onclick={() => void wvlib.load()} title={t('wvlib.reload')}>
+        <Icon name="loop" size={15} stroke={2} /> {t('wvlib.reload')}
+      </button>
+    {:else}
+      {#if lib}
+        {@const usage = t('fx.usage', { used: kb(lib.used), total: kb(lib.capacity) })}
+        <div class="usage" title={usage}>
+          <div class="meter"><span style:width="{Math.max(usedPct, lib.used ? 1 : 0)}%"></span></div>
+          <span>{usage}</span>
+        </div>
+      {/if}
+      <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
     {/if}
-    <button class="primary" onclick={() => effects.pick()}><Icon name="file" size={16} stroke={2.1} /> {t('fx.install')}</button>
   </header>
 
-  {#if !lib}
+  {#if studio.fxSource === 'wvlib'}
+    <WvlibView />
+  {:else if !lib}
     <p class="note">{t('fx.loading')}</p>
   {:else if !lib.modules.length}
     <div class="empty">
@@ -120,32 +138,9 @@
 </div>
 
 {#if effects.picks}
-  <div class="veil" role="presentation" onclick={() => (effects.picks = null)}></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="fx-title" tabindex="-1" onkeydown={key} use:take>
-    <h3 id="fx-title">{t('fx.confirm_title')}</h3>
-    <ul>
-      {#each effects.picks as p (p.path)}
-        {@const mi = p.menu !== undefined ? menuInfo(p.menu) : null}
-        {@const old = effects.installed(p.id)}
-        <li class:bad={!!p.error} style:--c={mi?.color ?? 'var(--error)'}>
-          <span class="ic">{#if mi}<Icon name={mi.icon} size={18} stroke={2} />{:else}<Icon name="close" size={18} stroke={2} />{/if}</span>
-          <div class="txt">
-            <b>{p.error ? p.file : p.name}</b>
-            <small>{p.error ? p.error : t('fx.pick_info', { menu: `${mi?.name}${p.category ? ` · ${p.category}` : ''}`,
-                                                            knobs: p.params?.length ?? 0, size: kb(p.size ?? 0), file: p.file })}</small>
-          </div>
-          {#if !p.error}<span class="state" class:replace={!!old}>{old ? t('fx.replaces') : t('fx.new')}</span>{/if}
-        </li>
-      {/each}
-    </ul>
-    <p class="hint">{t('fx.hint')} {#if good.length < (effects.picks?.length ?? 0)}{t('fx.hint_errors')}{/if}</p>
-    <footer>
-      <button onclick={() => (effects.picks = null)}>{t('common.cancel')}</button>
-      <button class="primary" disabled={!good.length} onclick={() => effects.install()}>
-        {tn('fx.install_n', good.length)}
-      </button>
-    </footer>
-  </div>
+  <ModuleSheet picks={effects.picks} title={t('fx.confirm_title')} hint={t('fx.hint')}
+               hintError={t('fx.hint_errors')} installLabel={tn('fx.install_n', good.length)}
+               onInstall={() => effects.install()} onCancel={() => (effects.picks = null)} />
 {/if}
 
 <style>
@@ -154,6 +149,32 @@
   .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
   h1 { margin: 0; font: 700 28px/1 var(--f-display); }
   .sub { font-size: 13px; color: var(--label); white-space: nowrap; }
+
+  /* the source of the tab: the pedal's own library or the community's, one small switch */
+  .source {
+    display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-sm);
+    background: var(--bg); border: 1px solid var(--border-off);
+  }
+  .source button {
+    height: 28px; padding: 0 10px; border-radius: 4px; font: 600 13px var(--f-display); letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--label); white-space: nowrap;
+  }
+  .source button:hover { background: var(--track); color: var(--text); }
+  .source button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-off); }
+
+  .search {
+    display: flex; align-items: center; gap: 8px; width: 268px; height: 34px; padding: 0 10px;
+    border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border-off); color: var(--label);
+  }
+  .search:focus-within { border-color: var(--dim); color: var(--text); }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font: 400 14px var(--f-body); }
+  .search input::placeholder { color: var(--label); }
+  .reload {
+    display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: var(--r-sm);
+    border: 1px solid var(--border-off); font: 600 14.5px var(--f-display); color: var(--label);
+  }
+  .reload:hover { background: var(--track); color: var(--text); }
+
   .usage { display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
   .meter { width: 140px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--accent); }
@@ -207,27 +228,8 @@
   .opts { display: flex; flex-wrap: wrap; gap: 4px; }
   .opts span { padding: 2px 7px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font: 500 12.5px var(--f-display); }
 
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
-  .sheet {
-    position: fixed; z-index: 61; left: 50%; top: 45%; transform: translate(-50%, -50%);
-    width: min(620px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow-y: auto;
-    padding: 20px 22px 18px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-off);
-    box-shadow: var(--float-shadow);
+  @media (max-width: 1260px) {
+    .sub { display: none; }
+    .search { width: 220px; }
   }
-  .sheet:focus { outline: none; }
-  .sheet h3 { margin: 0 0 12px; font: 700 22px var(--f-display); }
-  .sheet ul { list-style: none; margin: 0 0 12px; padding: 0; }
-  .sheet li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
-  .sheet li:last-child { border-bottom: 1px solid var(--line); }
-  .ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 2px solid var(--c); color: var(--c); flex: none; }
-  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .txt b { font: 600 16px var(--f-display); }
-  .txt small { font-size: 12.5px; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bad .txt small { color: #ffb3b0; white-space: normal; }
-  .state { font: 600 11.5px var(--f-display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ok); white-space: nowrap; }
-  .state.replace { color: #f6c15a; }
-  .hint { margin: 0 0 14px; font-size: 13px; color: var(--label); line-height: 1.5; }
-  .sheet footer { display: flex; justify-content: flex-end; gap: 8px; }
-  .sheet footer button:not(.primary) { height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--border-off); font: 600 15px var(--f-display); }
-  .sheet footer button:not(.primary):hover { background: var(--track); }
 </style>
