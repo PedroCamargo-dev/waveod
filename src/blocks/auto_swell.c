@@ -13,12 +13,15 @@
  * Detector: the key's peak (both channels) through a fast follower (0.2 ms up, 30 ms down) and, behind it, a slow
  * one (40 ms). A note starts when the fast one crosses the floor after silence (below the floor - 6 dB for 10 ms),
  * or, in Every Note, when it jumps over the slow one by the sensitivity's jump; no new note for 60 ms after one.
+ * On guitar it sees a pick 0.2-1.5 ms after the string starts.
  *
- * Gain: a new note over a gain above the depth ducks it there in 2 ms (the ringing note is cut, as a swell does),
- * then the swell runs from the depth to unity along the curve over the attack. In silence the gain falls to the
- * depth (80 ms), so the next note's pick never leaks through before the detector sees it. Bypassed, the gain glides
- * to unity in 20 ms (the detector keeps running), so switching never clicks; it starts at unity, so a preset loading
- * does not dip.
+ * Look-ahead: the audio goes through a 6 ms line, the key does not. A new note over a raised gain ducks it to the
+ * depth along a smoothstep in 4 ms, all before that note reaches the output, so neither the ringing note's cut nor
+ * the new pick clicks; the swell starts as the note comes out of the line, from the depth to unity along the curve
+ * over the attack. In silence the gain falls to the depth (80 ms), so a note out of silence starts there.
+ * The 6 ms are heard only while the block is on, where the swell hides every attack anyway. Bypassed, the output
+ * crossfades to the direct signal in 20 ms (the detector keeps running) and is then the input itself; it starts at
+ * unity, so a preset loading does not dip.
  */
 #include "sdk/wvfx.h"
 
@@ -34,15 +37,17 @@ static const struct wvfx_param params[] = {
     { "Sync", 0.0f, 1.0f, 1.0f, 0.0f, K_SYNC, 0, 0x20 | K_ATTACK, 0, "Off\0On\0", 0 },
 };
 
-#define FAST_UP_MS   0.2f
-#define FAST_DOWN_MS 30.0f
-#define SLOW_MS      40.0f
-#define HYSTERESIS   0.5f               /* -6 dB: below floor x this is silence */
-#define QUIET_MS     10.0f              /* that long, and the next note starts out of silence */
+#define FAST_UP_MS    0.2f
+#define FAST_DOWN_MS  30.0f
+#define SLOW_MS       40.0f
+#define HYSTERESIS    0.5f              /* -6 dB: below floor x this is silence */
+#define QUIET_MS      10.0f             /* that long, and the next note starts out of silence */
 #define REFRACTORY_MS 60.0f
-#define DUCK_MS      2.0f
-#define FALL_MS      80.0f              /* the gain to the depth in silence */
-#define BYPASS_MS    20.0f
+#define AHEAD_MS      6.0f              /* the audio's line: the detection (<= 1.5 ms) + the duck fit in it */
+#define DUCK_MS       4.0f
+#define FALL_MS       80.0f             /* the gain to the depth in silence */
+#define BYPASS_MS     20.0f
+#define LINE          320               /* frames: 6 ms at up to 53 kHz */
 
 enum { P_IDLE, P_DUCK, P_SWELL, P_HELD };
 
@@ -50,12 +55,17 @@ struct state {
     float rate;
     float fast, slow;                   /* the key's followers */
     float gain;                         /* the swell's gain, 0..1 */
+    float from;                         /* the gain a duck started at */
     float u;                            /* where the swell is, 0..1 */
-    float wet;                          /* 1 = the swell's gain applies, 0 = unity (bypassed) */
+    float wet;                          /* 1 = the swell's output, 0 = the direct signal (bypassed) */
     uint32_t quiet;                     /* samples below the floor's hysteresis */
     uint32_t refractory;                /* samples before another note may start */
+    uint32_t ducked;                    /* samples since the duck started */
+    uint32_t ahead;                     /* the line's length in samples */
+    uint32_t pos;                       /* the line's write position */
     uint8_t phase;
     uint8_t silent;                     /* the key has been quiet: the next note starts out of silence */
+    float line[2 * LINE];               /* the audio, interleaved */
 };
 
 static int option(float v, int n)
@@ -95,14 +105,20 @@ static int init(void *state, void *buffer, const struct wvfx_env *env, const flo
     struct state *s = state;
     s->rate = env->rate;
     s->fast = s->slow = 0.0f;
-    s->gain = 1.0f;                     /* starts at unity: no dip when the preset loads */
+    s->gain = s->from = 1.0f;           /* starts at unity: no dip when the preset loads */
     s->u = 1.0f;
     s->wet = 1.0f;
     s->quiet = 0;
     /* the followers start at 0: a note ringing while the preset loads is no new note, the slow one catches up first */
     s->refractory = (uint32_t)(REFRACTORY_MS * 0.001f * env->rate);
+    s->ducked = 0;
+    uint32_t ahead = (uint32_t)(AHEAD_MS * 0.001f * env->rate + 0.5f);
+    s->ahead = ahead < 1 ? 1 : ahead > LINE ? LINE : ahead;
+    s->pos = 0;
     s->phase = P_HELD;
     s->silent = 0;
+    for (int i = 0; i < 2 * LINE; i++)
+        s->line[i] = 0.0f;
     return 0;
 }
 
@@ -119,16 +135,19 @@ static void process(void *state, const struct wvfx_io *io)
     const float depth_db = wvfx_clamp(k[K_DEPTH], -90.0f, -6.0f);
     const float depth = depth_db <= -89.5f ? 0.0f : wvfx_db(depth_db);
     const float du = 1.0f / attack_samples(k, io->beat_ms, rate);
-    const float duck = 1.0f / (DUCK_MS * 0.001f * rate);
+    const uint32_t duck_n = (uint32_t)(DUCK_MS * 0.001f * rate), ahead = s->ahead;
+    const float dv = 1.0f / (float)duck_n;
     const float up = wvfx_coef(FAST_UP_MS, rate), down = wvfx_coef(FAST_DOWN_MS, rate);
     const float sc = wvfx_coef(SLOW_MS, rate), fall = wvfx_coef(FALL_MS, rate);
     const float dwet = 1.0f / (BYPASS_MS * 0.001f * rate);
     const uint32_t quiet_n = (uint32_t)(QUIET_MS * 0.001f * rate);
     const uint32_t refr_n = (uint32_t)(REFRACTORY_MS * 0.001f * rate);
+    /* the key is read before the frame is written over: Chain keys on the block's own input, undelayed */
     const float *key = k[K_KEY] >= 0.5f || !io->aux ? io->io : io->aux;
     float *x = io->io;
     float fast = s->fast, slow = s->slow, g = s->gain, u = s->u, wet = s->wet;
     const float wet_to = io->enabled ? 1.0f : 0.0f;    /* bypassed, the detector and the swell go on */
+    uint32_t pos = s->pos;
     for (int f = 0; f < io->frames; f++) {
         float a = key[2 * f] < 0 ? -key[2 * f] : key[2 * f], b = key[2 * f + 1] < 0 ? -key[2 * f + 1] : key[2 * f + 1];
         float p = a > b ? a : b;
@@ -149,7 +168,9 @@ static void process(void *state, const struct wvfx_io *io)
         if (fast >= floor && !s->refractory && (s->silent || (every && fast > slow * jump))) {
             s->silent = 0;
             s->refractory = refr_n;
-            s->phase = g > depth ? P_DUCK : P_SWELL;
+            s->phase = P_DUCK;          /* down to the depth, then wait for the note to leave the line */
+            s->from = g;
+            s->ducked = 0;
             u = 0.0f;
         }
         switch (s->phase) {
@@ -157,11 +178,16 @@ static void process(void *state, const struct wvfx_io *io)
             g = depth + (g - depth) * fall;
             break;
         case P_DUCK:
-            g -= duck;
-            if (g > depth)
+            if (s->ducked < duck_n) {
+                float v = (float)s->ducked * dv;
+                g = s->from + (depth - s->from) * v * v * (3.0f - 2.0f * v);
+            } else {
+                g = depth;
+            }
+            if (++s->ducked < ahead)
                 break;
-            s->phase = P_SWELL;
-            /* fall through */
+            s->phase = P_SWELL;         /* the note reaches the output */
+            break;
         case P_SWELL:
             u += du;
             if (u >= 1.0f) {
@@ -174,16 +200,28 @@ static void process(void *state, const struct wvfx_io *io)
             g = 1.0f;
             break;
         }
+        float *l = &s->line[2 * pos];
+        uint32_t rd = pos >= ahead ? pos - ahead : pos + LINE - ahead;
+        float dl = s->line[2 * rd], dr = s->line[2 * rd + 1];
+        l[0] = x[2 * f];
+        l[1] = x[2 * f + 1];
+        pos = pos + 1 >= LINE ? 0 : pos + 1;
         wet = wet < wet_to ? (wet + dwet > wet_to ? wet_to : wet + dwet) : (wet - dwet < wet_to ? wet_to : wet - dwet);
-        float out = 1.0f + wet * (g - 1.0f);
-        x[2 * f] *= out;
-        x[2 * f + 1] *= out;
+        if (wet < 1.0f) {
+            float gw = wet * g, d = 1.0f - wet;
+            x[2 * f] = gw * dl + d * x[2 * f];
+            x[2 * f + 1] = gw * dr + d * x[2 * f + 1];
+        } else {
+            x[2 * f] = g * dl;
+            x[2 * f + 1] = g * dr;
+        }
     }
     s->fast = fast;
     s->slow = slow;
     s->gain = g;
     s->u = u;
     s->wet = wet;
+    s->pos = pos;
 }
 
 const struct wvfx_desc auto_swell_block = {

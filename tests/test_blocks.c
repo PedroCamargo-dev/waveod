@@ -334,22 +334,24 @@ static void test_dynamics(void)
 }
 
 /* `ms` of Auto Swell in blocks of 64: io = a sine of amplitude 0.3 at `hz`, aux the same sine at `key`; returns
-   the last block's peak gain (its output / the input's peak there) */
+   the last block's peak gain (its output / the peak of the input it plays there: on, the input 6 ms earlier, the
+   block's look-ahead; bypassed, the input itself) */
+#define SWELL_AHEAD 265                                 /* 6 ms at 44.1 kHz, rounded */
 static float run_swell(const struct wvfx_desc *d, void *st, float *k, int enabled, float key, float hz, float ms,
                        double *t)
 {
     float io[2 * 64], aux[2 * 64], gain = 0.0f;
     int blocks = (int)(ms * 44.1f / 64.0f + 0.5f);
+    const double lag = enabled ? SWELL_AHEAD / 44100.0 : 0.0;
     for (int b = 0; b < blocks; b++) {
-        float in = 0.0f;
+        float in = 0.0f, pre[2 * 64];
         for (int f = 0; f < 64; f++, *t += 1.0 / 44100.0) {
             float s = (float)sin(2.0 * 3.14159265358979 * hz * *t);
             io[2 * f] = io[2 * f + 1] = 0.3f * s;
             aux[2 * f] = aux[2 * f + 1] = key * s;
+            pre[2 * f] = 0.3f * (float)sin(2.0 * 3.14159265358979 * hz * (*t - lag));
         }
         struct wvfx_io x = { io, aux, 0, 0, k, 500, 64, (uint8_t)enabled, 0 };
-        float pre[2 * 64];
-        memcpy(pre, io, sizeof pre);
         d->process(st, &x);
         if (b == blocks - 1) {
             gain = 0.0f;
@@ -367,7 +369,7 @@ static float run_swell(const struct wvfx_desc *d, void *st, float *k, int enable
    not (After Silence), a steady low note never re-triggers, the depth, the tempo sync, the bypass */
 static void test_auto_swell(void)
 {
-    static uint8_t st[256];
+    static uint8_t st[4096];
     struct wvfx_env env = { WVFX_ABI, 44100.0f, 64, 0, 0, 0, 0 };
     float k[WVFX_KNOBS] = { 0 };
     double t = 0.0;
@@ -378,12 +380,12 @@ static void test_auto_swell(void)
     }
     defaults(d, k);                                     /* 50 %, 400 ms, Log, -90 dB, Every Note, key Input */
     d->init(st, 0, &env, k);
-    float load = run_swell(d, st, k, 1, 0.3f, 441.0f, 3, &t);
+    float load = run_swell(d, st, k, 1, 0.3f, 441.0f, 20, &t);
     CHECK(load > 0.99f, "Auto Swell: starts at unity, no dip on loading (%g)", load);
     float quiet = run_swell(d, st, k, 1, 0.0f, 441.0f, 1000, &t);
     CHECK(quiet < 1e-3f, "Auto Swell: in silence the gain falls to the depth (%g)", quiet);
     float pick = run_swell(d, st, k, 1, 0.3f, 441.0f, 3, &t);
-    float half = run_swell(d, st, k, 1, 0.3f, 441.0f, 197, &t);
+    float half = run_swell(d, st, k, 1, 0.3f, 441.0f, 203, &t);   /* + the 6 ms line */
     float full = run_swell(d, st, k, 1, 0.3f, 441.0f, 250, &t);
     CHECK(pick < 0.01f && fabsf(half - 0.125f) < 0.012f && full > 0.999f,
           "Auto Swell: out of silence: %g at the pick, %g half way (Log: 0.125), %g after the attack", pick, half, full);
@@ -399,6 +401,42 @@ static void test_auto_swell(void)
     float again_full = run_swell(d, st, k, 1, 0.3f, 441.0f, 450, &t);
     CHECK(again < 0.02f && again_full > 0.999f, "Auto Swell, Every Note: a new pick over the ringing note ducks it "
           "(%g) and swells again (%g)", again, again_full);
+    /* the click: a note ringing at 0.08, a pick to 0.3 at frame `at` (the signal itself, keyed by the chain): the
+       output must hold no trace of the new pick (the line hides it until the duck is over), and the duck must be
+       smooth (no step larger than the ringing sine's own) */
+    {
+        static float io[2 * 64];
+        const int at = 40 * 64 + 17, total = 60 * 64;
+        float leak = 0.0f, step = 0.0f, ring_step = 0.0f, prev = 0.0f;
+        int ahead = SWELL_AHEAD;
+        k[5] = 1;
+        d->init(st, 0, &env, k);
+        for (int n = 0; n < total; n += 64) {
+            for (int f = 0; f < 64; f++) {
+                float s = sinf(2.0f * 3.14159265f * 196.0f * (float)(n + f) / 44100.0f);
+                io[2 * f] = io[2 * f + 1] = (n + f < at ? 0.08f : 0.3f) * s;
+            }
+            struct wvfx_io x = { io, io, 0, 0, k, 500, 64, 1, 0 };
+            d->process(st, &x);
+            for (int f = 0; f < 64; f++) {
+                int i = n + f;
+                float o = io[2 * f], dlt = fabsf(o - prev);
+                prev = o;
+                if (i >= 30 * 64 && i < at)
+                    ring_step = dlt > ring_step ? dlt : ring_step;
+                if (i >= at && i < at + ahead + 132) {
+                    step = dlt > step ? dlt : step;
+                    if (i >= at + ahead)
+                        leak = fabsf(o) > leak ? fabsf(o) : leak;
+                }
+            }
+        }
+        CHECK(leak < 0.003f && step <= ring_step * 1.5f, "Auto Swell: a new pick over a ringing note leaves the "
+              "output silent for 3 ms after it comes out of the line (%g), the duck smooth (step %g, the sine's %g)",
+              leak, step, ring_step);
+        k[5] = 0;
+        run_swell(d, st, k, 1, 0.08f, 441.0f, 600, &t);  /* that swell over */
+    }
     k[4] = 1;                                           /* After Silence */
     run_swell(d, st, k, 1, 0.08f, 441.0f, 300, &t);
     float kept = run_swell(d, st, k, 1, 0.3f, 441.0f, 6, &t);
@@ -407,7 +445,7 @@ static void test_auto_swell(void)
     k[2] = 0;                                           /* Linear */
     k[3] = -20;                                         /* depth -20 dB */
     float floor = run_swell(d, st, k, 1, 0.0f, 441.0f, 1000, &t);
-    run_swell(d, st, k, 1, 0.3f, 441.0f, 199, &t);
+    run_swell(d, st, k, 1, 0.3f, 441.0f, 205, &t);
     float lin = run_swell(d, st, k, 1, 0.3f, 441.0f, 1, &t);
     CHECK(fabsf(floor - 0.1f) < 0.002f && fabsf(lin - 0.55f) < 0.01f,
           "Auto Swell: depth -20 dB rests at %g, Linear half way at %g (0.55)", floor, lin);
@@ -416,7 +454,7 @@ static void test_auto_swell(void)
     k[1] = 4;
     k[2] = 1;
     run_swell(d, st, k, 1, 0.0f, 441.0f, 1000, &t);
-    float sync_half = run_swell(d, st, k, 1, 0.3f, 441.0f, 249, &t);
+    float sync_half = run_swell(d, st, k, 1, 0.3f, 441.0f, 255, &t);
     float sync_full = run_swell(d, st, k, 1, 0.3f, 441.0f, 260, &t);
     CHECK(fabsf(sync_half - 0.125f) < 0.012f && sync_full > 0.999f,
           "Auto Swell, Sync 1/4 at 500 ms a beat: %g half way, %g after", sync_half, sync_full);

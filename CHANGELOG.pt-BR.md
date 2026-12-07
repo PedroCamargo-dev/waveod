@@ -9,7 +9,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   distorcido. ATTACK define a duração do swell (ou uma divisão do tempo com SYNC), CURVE a forma, DEPTH de onde ele
   parte e SENSITIVITY o que conta como nota nova. Com TRIGGER em Every Note, uma palhetada nova sobre uma nota que
   ainda soa faz o swell de novo; After Silence só faz o swell de uma nota que começa depois do silêncio. Coloque-o
-  antes dos delays e reverbs.
+  antes dos delays e reverbs. Ligado, o som sai 6 ms depois: esse lookahead permite abaixar a nota que ainda soa
+  antes de a palhetada nova chegar, então uma nota nova nunca dá clique. Em bypass não há atraso.
 - O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
   firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
   cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
