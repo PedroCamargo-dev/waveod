@@ -2,6 +2,14 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.5
+
+- **Android app: the missing Studio pieces**: the CONTROLES screen (links per mode, read the block/parameter/scene
+  links, edit the functions, add and remove links, write the table to the pedal); a global **EQ graph**; the IR
+  **frequency response**; the drum pattern **roll**; the performance **history**; preset **search** and
+  **duplicate**; **named options** and switches for effect parameters; the **split/merge diamonds** with the
+  inline ROUTING panel; the **save sheet** with name and destination.
+
 ## v0.5.4
 
 - **The chain drawn as waveod Studio**: the blocks are square, coloured tiles with the pedal's own line icons and

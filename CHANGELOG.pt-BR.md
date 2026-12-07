@@ -2,6 +2,14 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.5
+
+- **App Android: as peças do Studio que faltavam**: a tela **CONTROLES** (ligações por modo, leitura das ligações
+  de bloco/parâmetro/cena, edição das funções, adicionar/remover e gravar a tabela no pedal); **gráfico do EQ
+  global**; **resposta em frequência** da IR; **roll** do padrão da bateria; **histórico** do desempenho;
+  **busca** e **duplicar** preset; **opções nomeadas** e switches nos parâmetros; **diamantes de split/merge**
+  com o painel ROTEAMENTO; e a folha de **salvar com nome + destino**.
+
 ## v0.5.4
 
 - **A cadeia desenhada como no waveod Studio**: blocos quadrados, coloridos, com os ícones de linha do pedal e o
