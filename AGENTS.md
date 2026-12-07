@@ -20,6 +20,23 @@ doc, release), a base precisa ser a mais atualizada que existe — o Marcos **e*
 Vale para **todo** trabalho, não apenas quando o pedido é "sincronizar". Se a branch em que você está
 ficou atrás da `main`, atualize-a (merge ou rebase) antes de continuar.
 
+### Cuidado: "N commits à frente" engana depois de squash
+
+Uma branch pode parecer "à frente da main" e **não ter nenhum trabalho único**: um squash merge (PR)
+não deixa os commits originais como ancestrais, então `git rev-list` conta a mais e até `git cherry`
+marca `+` (ele compara patch-id, que um squash não reproduz). Antes de concluir que há trabalho a
+recuperar, compare **conteúdo**:
+
+```bash
+mb=$(git merge-base main <branch>)
+files=$(git diff --name-only $mb..<branch>)
+git diff main <branch> -- $files      # vazio = já está tudo na main → branch redundante
+```
+
+Se a branch for ancestral da `main` ou esse diff vier vazio, ela é uma foto antiga: trabalhe pela
+`main` e descarte. Nunca faça merge "para não perder" — isso duplica história e pode reintroduzir
+código velho.
+
 Em conflito, resolva mantendo o trabalho do fork **e** a mudança do Marcos — nunca `--ours`/`--theirs`
 cegos (um merge silencioso já apagou trabalho do fork uma vez). Detalhes e o que é preservado:
 [`docs/syncing-the-fork.md`](docs/syncing-the-fork.md).

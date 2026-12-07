@@ -27,6 +27,12 @@ branch em que você está ficou atrás da `main`, atualize-a (merge ou rebase) a
 registrado em [`AGENTS.md`](../AGENTS.md) (Regra 0) e vale para todo trabalho, não só quando o pedido é
 "sincronizar".
 
+> ⚠️ **"N commits à frente" engana depois de squash.** Uma branch pode aparecer à frente da `main` e não
+> ter trabalho único: o PR foi squashado, os commits originais não são ancestrais e o `git cherry` marca
+> `+` por patch-id diferente. Confira o **conteúdo** antes de concluir que há algo a recuperar; o teste
+> está em [`AGENTS.md`](../AGENTS.md) ("Cuidado: *N commits à frente* engana depois de squash"). Foi assim
+> com o `feat/wvlib-in-effects`: era exatamente o PR #21 já absorvido.
+
 ## Na sua máquina
 
 ```bash
