@@ -338,8 +338,16 @@ void preset_controls_original(const struct preset *p, struct preset_controls *ou
 
 /* The factory global table: what the factory presets' footswitch functions do in every preset (preset mode A-D =
    preset A-D, BANK -/+ = bank, the pairs tuner / looper / next mode; scene mode A-D = scenes 1-4, BANK -/+ =
-   preset; the toe switch = EXP A/B). */
+   bank too; the toe switch = EXP A/B). */
 void preset_controls_factory(struct preset_controls *out);
+
+/* The factory defaults' revision a stored global table was saved against (fw/presets.c keeps it beside the table):
+   0 = by v0.4.1 or earlier, whose scene mode BANK -/+ were preset -/+. */
+#define GLOBAL_CONTROLS_REV 1
+
+/* A global table stored before revision 1 whose scene mode BANK -/+ (press and hold, both keys) are still exactly
+   that old default: they become bank -/+ as in the factory table now. 1 = changed. */
+int preset_controls_global_upgrade(struct preset_controls *c);
 
 /* Whether a link may be global: functions, scenes, MIDI out (nothing tied to a preset's blocks). */
 int preset_control_global_ok(const struct control *link);

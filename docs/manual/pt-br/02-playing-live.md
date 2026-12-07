@@ -83,12 +83,12 @@ as cenas na tela CHAIN; [Cenas](06-scenes.md) explica como.
 Os quatro cartões embaixo são as cenas em **A** a **D**, cada uma com o seu número, o seu nome e uma marca para cada
 bloco da cadeia (na cor do bloco quando ele está ligado naquela cena). A cena que está tocando fica com moldura
 âmbar, e o nome dela também aparece no canto superior esquerdo (`ACTIVE · LEAD`). Os dois cartões de cima mostram o
-preset anterior e o próximo.
+banco anterior e o próximo.
 
 | Controle | O que faz |
 |---|---|
 | **A**–**D** | Chamam as cenas 1 a 4. |
-| **BANK −**, **BANK +** | O preset anterior ou o próximo (não o banco). Segure para continuar avançando. |
+| **BANK −**, **BANK +** | Como no modo `PRESET`: a tela BANK no banco anterior ou no próximo (em `INSTANT`: esse banco na hora). Segure para continuar avançando. |
 | Tocar em uma cena | Chama a cena. |
 | Segurar uma cena | Edita a cena: ela toca e a tela CHAIN abre ([Cenas](06-scenes.md)). |
 | Tocar no cartão `−` ou `+` | O preset anterior ou o próximo. |

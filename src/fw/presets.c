@@ -117,6 +117,12 @@ void presets_global_controls(struct preset_controls *out)
     for (int i = out->count - 1; i >= 0; i--)
         if (!preset_control_global_ok(&out->c[i]))
             preset_control_remove(out, i);
+    /* saved against older defaults: what is still the old default follows the new one (in RAM only; the next
+       save stores it with the revision) */
+    unsigned rl;
+    const uint8_t *rev = wvs_get(WVS_MAP, WVS_GLOBAL_REV, &rl);
+    if (!rev || rl < 1 || rev[0] < 1)
+        preset_controls_global_upgrade(out);
 }
 
 int presets_store_global_controls(const struct preset_controls *c)
@@ -128,7 +134,16 @@ int presets_store_global_controls(const struct preset_controls *c)
         if (!preset_control_global_ok(&g.c[i]))
             preset_control_remove(&g, i);
     int n = wvp_encode_controls(&g, buf, sizeof buf);
-    return n < 0 ? -21 : store_err(wvs_put(WVS_MAP, WVS_GLOBAL_CONTROLS, buf, (unsigned)n));
+    if (n < 0)
+        return -21;
+    int err = store_err(wvs_put(WVS_MAP, WVS_GLOBAL_CONTROLS, buf, (unsigned)n));
+    unsigned rl;
+    const uint8_t *rev = wvs_get(WVS_MAP, WVS_GLOBAL_REV, &rl);
+    if (!err && (!rev || rl < 1 || rev[0] != GLOBAL_CONTROLS_REV)) {
+        static const uint8_t now = GLOBAL_CONTROLS_REV;
+        err = store_err(wvs_put(WVS_MAP, WVS_GLOBAL_REV, &now, 1));
+    }
+    return err;
 }
 
 static int free_key(const struct preset_source *src)

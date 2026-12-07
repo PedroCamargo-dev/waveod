@@ -17,7 +17,7 @@ chapters assume you know it.
 | **GLOBAL** | Opens the global settings. |
 | **EXP** | Opens the settings of the expression pedal: what it moves and how. |
 | **Footswitches A, B, C, D** | Change presets, switch blocks or call scenes, depending on the footswitch mode. |
-| **BANK −**, **BANK +** | Step through the banks (in SCENES mode: the previous or next preset). |
+| **BANK −**, **BANK +** | Step through the banks. |
 | **Expression pedal** | The built-in pedal (EXP 1). Its toe switch flips it between EXP 1A and EXP 1B. |
 | **EXP 2 jack** | A second expression pedal, or two extra footswitches. |
 

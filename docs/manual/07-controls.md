@@ -380,7 +380,7 @@ The global links belong to the pedal, not to a preset. They hold everything that
 blocks: functions, scenes and MIDI out. From the factory they do the usual jobs:
 
 - `PRESET` mode: **A** to **D** load presets A to D of the bank; **BANK −** and **BANK +** change banks.
-- `SCENES` mode: **A** to **D** call scenes 1 to 4; **BANK −** and **BANK +** load the previous and next preset.
+- `SCENES` mode: **A** to **D** call scenes 1 to 4; **BANK −** and **BANK +** change banks, as in the other modes.
 - In every mode: `A + B` opens the tuner, `C + D` the looper, `BANK − & +` changes the footswitch mode.
 - The toe switch flips EXP 1 between A and B.
 

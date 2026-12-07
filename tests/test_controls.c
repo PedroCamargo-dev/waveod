@@ -65,15 +65,63 @@ static void test_legacy(void)
     preset_controls_factory(&f);
     CHECK(find(&f, CK_A, CM_PRESET, CW_PRESS, CA_FN, -2, FSF_PRESET_A) >= 0, "factory global: preset A of the bank");
     CHECK(find(&f, CK_B, CM_SCENE, CW_PRESS, CA_SCENE, -2, 1) >= 0, "factory global: scene mode B = scene 2");
-    CHECK(find(&f, CK_BANK_UP, CM_SCENE, CW_HOLD, CA_FN, -2, FSF_PRESET_UP) >= 0,
-          "factory global: scene mode BANK+ held = preset +");
+    CHECK(find(&f, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_BANK_UP) >= 0 &&
+          find(&f, CK_BANK_UP, CM_SCENE, CW_HOLD, CA_FN, -2, FSF_BANK_UP) >= 0 &&
+          find(&f, CK_BANK_DOWN, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_BANK_DOWN) >= 0,
+          "factory global: scene mode BANK -/+ = bank -/+ (the BANK screen on WAIT), held too");
+    {
+        /* a global table stored by v0.4.1 or earlier: scene mode BANK -/+ = preset -/+, links of their own */
+        static struct preset_controls old, mine;
+        old = f;
+        for (int i = 0; i < old.count; i++)
+            if ((old.c[i].key == CK_BANK_DOWN || old.c[i].key == CK_BANK_UP) && old.c[i].action == CA_FN)
+                old.c[i].modes &= (uint8_t)~CM_SCENE;
+        for (int hold = 0; hold < 2; hold++) {
+            struct control d = { .key = CK_BANK_DOWN, .modes = CM_SCENE, .when = hold ? CW_HOLD : CW_PRESS,
+                                 .action = CA_FN, .slot = -1, .arg = FSF_PRESET_DOWN };
+            preset_control_add(&old, &d);
+            d.key = CK_BANK_UP;
+            d.arg = FSF_PRESET_UP;
+            preset_control_add(&old, &d);
+        }
+        mine = old;
+        int n = old.count;
+        CHECK(preset_controls_global_upgrade(&old) == 1 && old.count == n &&
+              find(&old, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_BANK_UP) >= 0 &&
+              find(&old, CK_BANK_DOWN, CM_SCENE, CW_HOLD, CA_FN, -2, FSF_BANK_DOWN) >= 0 &&
+              find(&old, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_PRESET_UP) < 0 &&
+              find(&old, CK_BANK_UP, CM_PRESET, CW_HOLD, CA_FN, -2, FSF_BANK_UP) >= 0,
+              "global upgrade: the old scene mode BANK -/+ become bank -/+, preset mode kept");
+        CHECK(preset_controls_global_upgrade(&old) == 0, "global upgrade: once only");
+        int up = find(&mine, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_PRESET_UP);
+        mine.c[up].arg = FSF_TAP;               /* the user chose something else: nothing changes */
+        static struct preset_controls before;
+        before = mine;
+        CHECK(preset_controls_global_upgrade(&mine) == 0 && memcmp(&mine, &before, sizeof mine) == 0,
+              "global upgrade: a group the user changed keeps the whole table as it is");
+        /* the old default on a link shared with preset mode: split, the preset mode half kept */
+        static struct preset_controls shared;
+        memset(&shared, 0, sizeof shared);
+        for (int k = 0; k < 2; k++)
+            for (int hold = 0; hold < 2; hold++) {
+                struct control l = { .key = (uint8_t)(k ? CK_BANK_UP : CK_BANK_DOWN), .modes = CM_SCENE | CM_PRESET,
+                                     .when = hold ? CW_HOLD : CW_PRESS, .action = CA_FN, .slot = -1,
+                                     .arg = k ? FSF_PRESET_UP : FSF_PRESET_DOWN };
+                preset_control_add(&shared, &l);
+            }
+        CHECK(preset_controls_global_upgrade(&shared) == 1 && shared.count == 8 &&
+              find(&shared, CK_BANK_UP, CM_PRESET, CW_PRESS, CA_FN, -2, FSF_PRESET_UP) >= 0 &&
+              find(&shared, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_BANK_UP) >= 0 &&
+              find(&shared, CK_BANK_UP, CM_SCENE, CW_PRESS, CA_FN, -2, FSF_PRESET_UP) < 0,
+              "global upgrade: a link shared with preset mode split");
+    }
     int tuner = find(&f, CK_COMBO, CM_PRESET, CW_PRESS, CA_FN, -2, FSF_TUNER);
     CHECK(tuner >= 0 && (f.c[tuner].modes & CM_SCENE) && (f.c[tuner].modes & CM_STOMP),
           "factory global: A+B = tuner, one link for the three modes");
     int global_ok = 1;
     for (int i = 0; i < f.count; i++)
         global_ok &= preset_control_global_ok(&f.c[i]);
-    CHECK(global_ok && f.count > 20, "factory global: %d links, functions and scenes only", f.count);
+    CHECK(global_ok && f.count >= 20, "factory global: %d links, functions and scenes only", f.count);
     CHECK(find(c, CK_AGAIN, CM_PRESET, CW_PRESS, CA_BLOCK, -2, -1) >= 0, "the preset CTRL on the active key again");
 
     /* every factory preset: each group as the preset's table, or the factory global one where it has none, does
@@ -745,7 +793,7 @@ static void test_global(void)
     rig_load(&r, 0);
     uint8_t b[64];
     sent(b);
-    CHECK(r.global.count > 20 && control_from_global(&r, CK_A, CM_PRESET, 0, 0), "power-up: the factory global table");
+    CHECK(r.global.count >= 20 && control_from_global(&r, CK_A, CM_PRESET, 0, 0), "power-up: the factory global table");
 
     /* preset mode BANK+ = TAP in the global table; a preset link of its own wins; NOTHING keeps it empty */
     struct preset_controls *g = &r.global;

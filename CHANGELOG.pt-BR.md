@@ -12,6 +12,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
   ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
   entre versões não é comparado.
+- No modo SCENES, BANK − e BANK + agora trocam de banco como nos outros modos: com GLOBAL › PRESETS › BANK
+  SELECT em WAIT (o ajuste de fábrica) eles abrem a tela BANK; em INSTANT carregam o banco seguinte na hora. Antes
+  eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
+  fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
+  nessas teclas.
 
 ## v0.4.1
 
