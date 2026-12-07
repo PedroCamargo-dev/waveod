@@ -237,11 +237,17 @@ class MethodRouterTest {
     @Test fun aDumpWithAnotherSizeIsRefused() {
         val files = FakeFiles()
         val bytes = ByteArray(1024)
-        files.picked = Files.Picked("/tmp/opencode/not-a-dump.bin", "not-a-dump.bin")
-        // Files.pick returns a path the router reads; use a real file
-        java.io.File("/tmp/opencode/not-a-dump.bin").writeBytes(bytes)
-        val e = assertThrows(IllegalArgumentException::class.java) { router(files = files).route("pick_dump", "[]") }
-        assertTrue(e.message!!.contains("not 8 MB"))
+        // Files.pick returns a path the router reads; use a real file in the runner's temporary directory
+        val dir = java.nio.file.Files.createTempDirectory("waveod-dump").toFile()
+        try {
+            val path = java.io.File(dir, "not-a-dump.bin")
+            path.writeBytes(bytes)
+            files.picked = Files.Picked(path.absolutePath, path.name)
+            val e = assertThrows(IllegalArgumentException::class.java) { router(files = files).route("pick_dump", "[]") }
+            assertTrue(e.message!!.contains("not 8 MB"))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test fun perfBenchPassesTheCatalogTarget() {
