@@ -41,7 +41,8 @@ static void lcdif_init(void)
     R32(LCDIF_CTRL_CLR) = (1u << 31) | (1u << 30);
     /* the original app's ELCDIF_RgbModeInit values: 480 x 272, XRGB8888 -> 16-bit bus */
     R32(LCDIF_CTRL) = 0x000a0320u;
-    R32(LCDIF_CTRL1) = 0x00070000u;
+    R32(LCDIF_CTRL1) = 0x00070000u | (1u << 24);  /* + RECOVER_ON_UNDERFLOW: a starved frame does not shift the
+                                                     picture until the next reset (a core clock change) */
     R32(LCDIF_TRANSFER) = (DISPLAY_H << 16) | DISPLAY_W;
     R32(LCDIF_VDCTRL(0)) = 0x11300004u;
     R32(LCDIF_VDCTRL(1)) = 0x00000128u;

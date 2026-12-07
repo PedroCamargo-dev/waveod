@@ -94,7 +94,6 @@ void rig_resolve(const struct rig *r, struct preset *p);
 /* Slot queries (slot = 0..11, the storage index, not the chain position) */
 int rig_slot_used(const struct rig *r, int slot);
 int rig_slot_item(const struct rig *r, int slot, struct catalog_item *out);
-int rig_is_routing(const struct rig *r, int slot);      /* Split, Path B or Merge */
 
 /* Parameters of a slot, in library order (k = 0..count-1) */
 struct rig_param {

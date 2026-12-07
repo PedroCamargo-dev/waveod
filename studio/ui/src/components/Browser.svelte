@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { BROWSABLE, menuInfo, offered } from '../lib/menus';
+  import { BROWSABLE, menuInfo } from '../lib/menus';
   import { studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { CatalogItem, Favorite } from '../lib/types';
@@ -13,7 +13,7 @@
   // FX Loop / Send / Return run on waveod's code in place of the original's (WVFX_REPLACE), but they are the
   // original's own entries: no "waveod" tag
   const replaced = (m: number) => m === 12 || m === 13 || m === 14;
-  const items = (m: number) => (studio.catalogs[m] ?? []).filter((i) => offered(m, i));
+  const items = (m: number) => studio.catalogs[m] ?? [];
 
   /** the menu's items by type, or the search's matches by menu */
   const groups = $derived.by(() => {

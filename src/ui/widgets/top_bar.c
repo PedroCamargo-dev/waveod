@@ -181,7 +181,7 @@ static void on_pop(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- the scene menu */
 
-/* a scene's marks: a block of the chain each (no Split / Path B / Merge), its colour when on there */
+/* a scene's marks: a block of the chain each (not the split and merge), its colour when on there */
 static void sp_marks(const struct ui_ctx *ui, int n)
 {
     const struct rig *r = ui->rig;

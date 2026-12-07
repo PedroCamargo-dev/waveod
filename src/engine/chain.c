@@ -1,5 +1,4 @@
 #include "engine/chain.h"
-#include "engine/host_abi.h"
 #include "engine/module_call.h"
 #include "engine/pools.h"
 #include "engine/scope.h"
@@ -104,7 +103,6 @@ static void load_module(struct chain *c, int i, const uint8_t *elf, uint32_t elf
     if (s->status != MODULE_OK)
         return;
     if (s->mod.desc) {                      /* a block of waveod's built as a module */
-        ABI_MODULE_HEADER[i] = s->mod.header;
 #ifndef WAVEOD_HOST                         /* the simulator cannot run its ARM code: it stays silent there */
         const struct wvfx_desc *d = (const struct wvfx_desc *)(uintptr_t)s->mod.desc;
         if (d->magic != WVFX_MAGIC || d->abi != WVFX_ABI || !d->init || !d->process ||
@@ -122,7 +120,6 @@ static void load_module(struct chain *c, int i, const uint8_t *elf, uint32_t elf
     } else {
         s->ctx = c->beat_ms;
     }
-    ABI_MODULE_HEADER[i] = s->mod.header;
     safety_feed();                          /* a module's Init may take a while */
     safety_slot_main = (uint8_t)i;          /* a crash record names the slot */
     module_call_init(s->mod.init, s->knobs, &s->ctx);
@@ -176,7 +173,6 @@ static int build(struct chain *c, const struct catalog *cat, const struct preset
         memset(&s->mod, 0, sizeof s->mod);
         s->block = 0;
         s->state = s->buffer = 0;
-        ABI_MODULE_HEADER[i] = 0;
         s->menu = ps->menu;
         s->index = ps->index;
         s->id = ps->id;

@@ -1,18 +1,27 @@
-/* Simulator: platform identity, virtual time and the RAM words modules expect in the original app. */
-#include "engine/host_abi.h"
+/* Simulator: platform identity and virtual time. */
 #include "host/host.h"
+#include "platform/clocks.h"
 #include "platform/cpu.h"
 #include "platform/platform.h"
 #include "platform/time.h"
-
-struct host_abi_mirror host_abi;
 
 
 void plat_init(void) {}
 const char *plat_name(void) { return "simulator"; }
 uint32_t plat_core_hz(void) { return 0; }
 uint32_t plat_boot_core_hz(void) { return 0; }
+uint32_t plat_set_core_mhz(uint32_t mhz, void (*running)(uint32_t hz)) { return 0; }
 int plat_cpu_temp(void) { return PLAT_TEMP_NONE; }
+int plat_temp_panic(int tenths) { (void)tenths; return 0; }
+
+/* no clock tree on the PC */
+int plat_clock_regs(uint32_t *addr, uint32_t *boot, uint32_t *now, int max) { return 0; }
+void plat_clock_tree(int boot, struct clock_tree *out) { *out = (struct clock_tree){ 0 }; }
+void plat_clock_diag(char *out, unsigned size)
+{
+    if (size)
+        out[0] = 0;
+}
 
 int host_bootloader_requests;
 

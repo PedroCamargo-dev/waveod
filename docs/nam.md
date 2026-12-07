@@ -108,7 +108,7 @@ other, far past what the converters resolve.)
 The tone knobs at 50 are 0 dB: such a band is not run.
 
 **Memory.** The network's six long histories (the dilation 101 and 239 layers, 67 KB) and the rest of the
-block's state in the state pool (~104 KB, OCRAM). Its derived weights (7.9 KB), read for every frame, in the
+block's state in the state pool (101 KB, OCRAM). Its derived weights (7.9 KB), read for every frame, in the
 module code pool (ITCM: no wait states, and outside the D-cache the histories keep flushing). Its 16 short
 histories (30 KB) are all read and written in every block; with the long ones' 28 KB a block they are twice
 the 32 KB the D-cache holds, so most of their lines would be fetched from the OCRAM again in every block. They
@@ -117,9 +117,12 @@ and of the next preset (loaded beside this one's tail), and not when this preset
 tail: what fits side by side stays what it was. Otherwise they stay in the block's state (the same bits either
 way, `tests/test_nam.c`).
 
-The state pool has 192 KB, so a preset holds one NAM block (a second one is MODULE_NO_MEMORY and passes the
-signal); during a preset change with the spillover, a NAM block in each preset does not fit side by side, and
-the tail is cut (`model/rig.c`, as for any preset that does not fit beside the tail). Init's
+The state pool has 272 KB, so a preset holds two NAM blocks with 71 KB left for the other blocks' state (a Cab
+on waveod's engine takes 31 KB); a third one is MODULE_NO_MEMORY and passes the signal. The second block finds
+no room for its short histories in the code pool, so they stay in its state (OCRAM): its cost on the pedal, with
+the D-cache shared by two networks, has not been measured. During a preset change with the spillover, two NAM
+blocks beside a tail that has one do not fit, and the tail is cut (`model/rig.c`, as for any preset that does
+not fit beside the tail). Init's
 `WVFX_ERR_NO_MEMORY` (sdk/wvfx.h) reports the full code pool as a full pool.
 
 ## The engine (`nam/a2.c`)

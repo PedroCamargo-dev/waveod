@@ -126,6 +126,8 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | Setting | What it does |
 |---|---|
 | `CPU TEMP.` | The processor's temperature, with the highest since the pedal started (`MAX 57°`). It turns red from 85 °C. |
+| `CPU CLOCK` | `600 MHz` (the factory setting, the original firmware's clock), `696 MHz`, `720 MHz`, or the experimental `792 MHz` and `816 MHz`: a faster processor gives the effects more room (see [Overclock](#overclock) below). |
+| `CPU/RAM/FLASH` | The clocks of the processor, the memory and the flash, in MHz, as the pedal measures them. Shown only. |
 | `BOOTLOADER` | Whether the part of the pedal that installs firmware updates is protected from being overwritten: `PROTECTED`, `UNPROTECTED`, `FAILED` or `UNSUPPORTED`. Shown only. |
 | `DIAGNOSTICS` | `SHOWN` puts a panel of technical details over the screen, for troubleshooting. **EXIT** hides it. |
 | `PROTECTION` | Tests the pedal's crash protection. Choose `FAULT`, `HANG` or `HANG, NO IRQ` with the knob, then tap it: the pedal crashes on purpose, restarts and tells you what happened. Your settings are stored first, but unsaved changes to the preset are lost. |
@@ -134,6 +136,30 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 ### Pedal calibration
 
 `EXP PEDALS` › `CALIBRATE` sets the range of the expression pedals. [Controls](07-controls.md) explains it.
+
+### Overclock
+
+`SYSTEM` › `CPU CLOCK` sets the processor's speed. The original firmware runs it at 600 MHz; a faster clock gives
+every effect more room in the same proportion: about 20 % more at 720 MHz, 36 % more at 816 MHz. A preset that
+overloads at 600 MHz (the pedal switches its blocks off) can play at a faster clock. The clock changes at once,
+without a restart, and the pedal keeps it when you turn it off.
+
+Every clock above 600 MHz is past what the chip's maker rates it for, and needs a higher core voltage: the chip runs
+hotter and may not last as long. 792 and 816 MHz are experimental. So the first step up from 600 MHz shows a
+warning, then opens the [naming keyboard](03-saving.md#the-naming-keyboard) titled `TYPE TURBO · 696 MHz` (the
+clock you chose): type `TURBO` and tap `OK`. Another word turns the counter into a red `TYPE TURBO`; **EXIT** leaves
+the clock at 600 MHz. Moving between the faster clocks, or back to 600 MHz, needs no confirmation.
+
+The pedal goes back to 600 MHz by itself, and tells you why at start-up or at once:
+
+- **Too hot.** When `CPU TEMP.` stays at 85 °C or above for 3 seconds with the overclock on, the pedal drops to 600
+  MHz and shows `CPU TOO HOT`. Turn the overclock on again once it has cooled down.
+- **Very hot.** At 95 °C the chip's own protection restarts the pedal, whatever the clock. It comes back at 600 MHz
+  and says the CPU overheated. This protection comes on once the chip has been below 80 °C.
+- **After a crash.** A crash with the overclock on, or a restart by the chip's watchdog, brings the pedal back at
+  600 MHz.
+- **On request.** Hold **EXIT** while you power the pedal on: it starts at 600 MHz (and in safe mode, without the
+  power-up preset).
 
 ## GLOBAL EQ
 

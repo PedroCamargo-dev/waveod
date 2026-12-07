@@ -83,7 +83,7 @@ from that last part. The delay is the short fall, the resolution is the long ris
   tiers below the highest at up to four times their rates (`MV_MUL4`: an inverse FFT of 1024 points, for
   copies at up to eight times a partial's frequency; docs/poly_organ.md). Both are compiled in only there. And
   the tiers' output rates can change while it plays (`mv_set_mul`).
-- **Memory:** a block's state is fast RAM (OCRAM, 192 KB for a whole preset and the one ringing out before it),
+- **Memory:** a block's state is fast RAM (OCRAM, 272 KB for a whole preset and the one ringing out before it),
   so the engine keeps little. A slow tier's frame waits between its two halves as its 65 input bins, not as
   its output bins; the tiers below the highest keep 66 bins of everything (their octave and the margin); the
   three lowest a 128-sample overlap. The tables it reads every frame are in the state all the same (below).

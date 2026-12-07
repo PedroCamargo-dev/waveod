@@ -10,6 +10,7 @@ extern const struct wvfx_desc cabir_block;          /* engine/cabir_block.c */
 extern const struct wvfx_desc stereo_util_block;    /* blocks/stereo_util.c */
 extern const struct wvfx_desc gate_sc_block;        /* blocks/gate_sc.c */
 extern const struct wvfx_desc comp_sc_block;        /* blocks/comp_sc.c */
+extern const struct wvfx_desc auto_swell_block;     /* blocks/auto_swell.c */
 extern const struct wvfx_desc nam_block;            /* engine/nam_block.c */
 extern const struct wvfx_desc fx_loop_block;        /* blocks/fx_loop.c */
 extern const struct wvfx_desc fx_send_block;
@@ -21,6 +22,7 @@ static const struct wvfx_desc *const builtins[] = {
     &stereo_util_block,
     &gate_sc_block,
     &comp_sc_block,
+    &auto_swell_block,
     &fx_loop_block,
     &fx_send_block,
     &fx_return_block,

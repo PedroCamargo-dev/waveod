@@ -166,10 +166,6 @@ const char *ui_slot_tag(const struct ui_ctx *ui, int slot)
     const struct rig *r = ui->rig;
     if (!rig_slot_used(r, slot))
         return "+";
-    if (rig_is_routing(r, slot)) {
-        uint32_t id = r->preset.slot[slot].id;
-        return id == ID_SPLIT ? "SPLIT" : id == ID_MERGE ? "MERGE" : "B";
-    }
     return lib_menu_tag(r->preset.slot[slot].menu);
 }
 
@@ -507,6 +503,15 @@ void ui_name_key(int key)
     ui_go(SCR_NAME);
 }
 
+void ui_name_turbo(int choice)
+{
+    ctx.name_scene = -1;
+    ctx.name_key = -1;
+    ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_turbo = choice;
+    ui_go(SCR_NAME);
+}
+
 void ui_name_favorite(int slot, int fav)
 {
     ctx.name_scene = -1;
@@ -578,7 +583,7 @@ void ui_learn(ui_learn_fn fn)
 
 void ui_link_param(int slot, int k)
 {
-    if (!rig_slot_used(ctx.rig, slot) || rig_is_routing(ctx.rig, slot) || k < 0 ||
+    if (!rig_slot_used(ctx.rig, slot) || k < 0 ||
         k >= rig_param_count(ctx.rig, slot))
         return;
     ctx.link_slot = slot;

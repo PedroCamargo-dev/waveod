@@ -260,7 +260,7 @@ static int end_shown(int row, int out)
 
 static uint32_t slot_color(const struct ui_ctx *ui, int slot)
 {
-    return theme_menu_color(rig_is_routing(ui->rig, slot) ? -1 : ui->rig->preset.slot[slot].menu);
+    return theme_menu_color(ui->rig->preset.slot[slot].menu);
 }
 
 static int selected_slot(const struct ui_ctx *ui)
@@ -410,7 +410,7 @@ static void drag_begin(struct ui_ctx *ui, int from, int x, int y)
 {
     int slot = slot_at(ui, from);
     drag.active = 1;
-    drag.menu = rig_is_routing(ui->rig, slot) ? -1 : ui->rig->preset.slot[slot].menu;
+    drag.menu = ui->rig->preset.slot[slot].menu;
     drag.from = from;
     memset(&drag.over, 0, sizeof drag.over);
     uint32_t c = slot_color(ui, slot);
@@ -1326,7 +1326,7 @@ static void refresh_cells(struct ui_ctx *ui)
             node_set(n, icons_20[ICON_PLUS], "", C_WIRE, C_BG, C_EMPTY, ring);
             continue;
         }
-        int on = p->slot[slot].on, menu = rig_is_routing(ui->rig, slot) ? -1 : p->slot[slot].menu;
+        int on = p->slot[slot].on, menu = p->slot[slot].menu;
         uint32_t col = slot_color(ui, slot);
         const lv_image_dsc_t *icon = ui_menu_icon(menu, isz);
         if (ring)

@@ -56,6 +56,7 @@ struct ui_ctx {
     int name_key;                   /* name screen: the footswitch whose card name it edits, -1 = none */
     int name_fav_slot;              /* name screen: save this block as a favorite, -1 = none */
     int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
+    int name_turbo;                 /* name screen: type TURBO to turn on this overclock (settings cpu_clock), 0 = none */
     int tempo_request;              /* BPM / VOL was tapped: the chain screen toggles tempo and volume */
     int edit_knob;                  /* edit screen: the last parameter of the active row turned (0..2) */
     int edit_scope;                 /* edit screen: the spectrum analyser on top, one row of parameters below */
@@ -111,6 +112,7 @@ int ui_bank_shown(void);                        /* the bank screen's bank (0..59
 void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
 void ui_name_scene(int n);                      /* the name screen for scene n */
 void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
+void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
                                                    rename favorite `fav` (slot -1) */
 enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE): home */

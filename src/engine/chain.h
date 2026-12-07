@@ -175,7 +175,7 @@ void chain_bypass_all(struct chain *c);
  * One slot on its own, for a measurement (engine/bench.h): `c` cleared, its slot 0 = `ps` (menu, catalog index,
  * on, knobs) loaded into side `side` of the pools (the other side, the running chain's, kept) from the catalog, or
  * from `elf` when given (the original's module or a block of waveod's built as one; `ps->index` is the menu index
- * its header gets). Writes ABI_MODULE_HEADER[0]: the caller keeps the running chain's. Returns the slot's status.
+ * its header gets). Returns the slot's status.
  * chain_run_slot runs slot i's process as chain_process would.
  */
 int chain_load_one(struct chain *c, const struct catalog *cat, const struct preset_slot *ps, const uint8_t *elf,

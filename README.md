@@ -303,7 +303,7 @@ their rate. See [docs/nam.md](docs/nam.md); converting a `.nam` for the original
 waveod's own effects run through one interface (`src/sdk/wvfx.h`), built into the firmware or as modules in a library
 in the flash that waveod Studio installs (Effects tab) without a firmware update; they show after the original's
 effects in each category: Stereo Util (VOL › Utility), Gate SC and Comp SC (DYN › Sidechain, keyed by the clean
-input). FX Loop, SND and RTN run on waveod's own block in place of the original's modules (same knobs, gains
+input), Auto Swell (DYN › Swell). FX Loop, SND and RTN run on waveod's own block in place of the original's modules (same knobs, gains
 ramped, Return Phase added). See [docs/blocks.md](docs/blocks.md).
 
 **Community effect library:** [wvlib.vercel.app](https://wvlib.vercel.app/) is where waveod users share the effect

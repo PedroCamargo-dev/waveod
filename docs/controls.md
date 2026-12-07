@@ -548,7 +548,7 @@ bottom three parameters of the selection, with ‹ › for the other pages.
 | CTRL | Models: replace the block's effect (an empty slot: choose one) |
 
 The routing is saved with the preset (in bytes the stock firmware fills in itself when it loads a preset: it plays
-the same blocks in series). The Split / Path B / Merge modules of a parallel library are ordinary blocks here.
+the same blocks in series).
 
 **Rows with ends of their own (experimental).** Each row has a mark at its left end (its source) and at its right
 end (its destination): a pill for a jack (IN, RTN, AUX; OUT, OUT L / OUT R, SND), a ring for a link to another row

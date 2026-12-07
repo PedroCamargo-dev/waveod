@@ -12,7 +12,8 @@
  * block. User IR and Clone items are named as they were stored (fw/ir_store.h ir_fs_name), else as the directory.
  *
  * A slot with an id of waveod's (sdk/wvfx.h WVFX_IS_ID) that is not installed does not fall back: it resolves to
- * CATALOG_MISSING, keeps its id and knobs, and passes the signal until the module is installed again.
+ * CATALOG_MISSING, keeps its id and knobs, and passes the signal until the module is installed again. So does a
+ * Split, Path B or Merge of the old parallel routing modules (fw/library.h LIB_IS_OLD_ROUTING), which no longer run.
  */
 #pragma once
 
@@ -27,7 +28,7 @@ struct catalog {
     struct library wvl;             /* waveod's library (empty when there is none) */
 };
 
-#define CATALOG_MISSING (-2)        /* the index of an effect of waveod's that is not installed */
+#define CATALOG_MISSING (-2)        /* the index of an effect that is not installed (or no longer runs) */
 
 struct catalog_item {
     uint32_t id;

@@ -11,8 +11,9 @@
  * Record (SNVS_LPGPR0-3):
  *   0  0xC5A5 << 16 | cause << 12 | count << 8 | preset
  *   1  PC of the code that was running
- *   2  CFSR (faults), the exception number (CRASH_IRQ)
- *   3  uptime in s << 16 | slot << 12 | in audio << 11 | check (8-bit sum of the other 15 bytes ^ 0xA5)
+ *   2  CFSR (faults), the exception number (CRASH_IRQ); CRASH_CLOCK: word 1 = the stage, word 2 = the MHz
+ *   3  uptime in s << 16 | slot << 12 | in audio << 11 | core clock choice << 8 | check (8-bit sum of the other
+ *      15 bytes ^ 0xA5)
  *
  * Watchdogs: the software one runs in the SysTick interrupt (time.c, highest priority), so it sees a main loop
  * stopped by the audio interrupt or by itself; the RTWDOG is the backstop. Its clock ("LPO", 32 kHz in the
@@ -30,6 +31,7 @@
 #define SNVS_LPGPR(n)   (0x400d4100u + 4u * (n))
 #define SRC_SRSR        0x400f8008u
 #define SRSR_WDOG3      (1u << 7)              /* reset by the RTWDOG */
+#define SRSR_TEMPSENSE  (1u << 8)              /* reset by the temperature sensor's panic alarm */
 
 #define SCB_CFSR        0xe000ed28u
 #define RECORD_MAGIC    0xc5a5u
@@ -53,10 +55,12 @@ volatile uint8_t safety_slot_main = SAFETY_NONE, safety_slot_audio = SAFETY_NONE
 static struct crash_info last;                  /* what the previous run left */
 static int last_valid;
 static volatile uint8_t preset_now = SAFETY_NONE;
+static volatile uint8_t clock_now;              /* the core clock choice (safety_note_clock) */
 static volatile uint32_t fed_at;
 static volatile uint8_t armed;
 static uint32_t wd_hz;                          /* RTWDOG clock measured, 0 = not armed */
 static uint32_t wd_measured;                    /* the same, also when it stays off (0 = not counting) */
+static uint32_t boot_srsr;                      /* SRC_SRSR at start-up */
 
 /* a fresh stack for crash(): the one the fault came from may be broken (8-byte aligned; named in fault_entry) */
 __attribute__((used)) uint64_t safety_fault_stack[128];
@@ -73,6 +77,33 @@ static uint8_t check_of(const uint32_t w[4])
     return (uint8_t)(sum ^ 0xa5u);
 }
 
+/* Where the record goes: the SNVS registers and two RAM blocks outside every section (qme200.ld), which a warm
+   reset should keep too; on the pedal the SNVS registers came back empty after a reset (2026-11-26), so all three
+   are written and the start-up takes the first valid one. RAM copies carry a fifth word, ~word 0. */
+#define KEEP_OCRAM      0x2027ffc0u             /* the end of OCRAM, non-cacheable (MPU R9) */
+#define KEEP_SDRAM      0x81fff000u             /* after the frame buffers, write-through (MPU R8) */
+static const uint32_t keep_at[3] = { SNVS_LPGPR(0), KEEP_OCRAM, KEEP_SDRAM };
+static uint8_t kept_in;                         /* bit per place holding a valid record at start-up */
+static uint8_t snvs_writes;                     /* 1 when an SNVS register reads back what was written */
+
+static void record_store(const uint32_t w[4])
+{
+    for (int p = 0; p < 3; p++) {
+        volatile uint32_t *k = (volatile uint32_t *)(uintptr_t)keep_at[p];
+        for (int i = 0; i < 4; i++)
+            k[i] = w[i];
+        if (p)
+            k[4] = ~w[0];
+    }
+    dsb();
+}
+
+static void record_clear(void)
+{
+    static const uint32_t zero[4];
+    record_store(zero);
+}
+
 static void record_write(const struct crash_info *c)
 {
     uint32_t w[4];
@@ -81,19 +112,32 @@ static void record_write(const struct crash_info *c)
            c->preset;
     w[1] = c->pc;
     w[2] = c->detail;
-    w[3] = up << 16 | (uint32_t)(c->slot < 12 ? c->slot : 0xf) << 12 | (uint32_t)(c->in_audio ? 1 : 0) << 11;
+    w[3] = up << 16 | (uint32_t)(c->slot < 12 ? c->slot : 0xf) << 12 | (uint32_t)(c->in_audio ? 1 : 0) << 11 |
+           (uint32_t)(c->clock & 7u) << 8;
     w[3] |= check_of(w);
-    for (int i = 0; i < 4; i++)
-        R32(SNVS_LPGPR(i)) = w[i];
+    record_store(w);
 }
 
 static int record_read(struct crash_info *c)
 {
-    uint32_t w[4];
-    for (int i = 0; i < 4; i++)
-        w[i] = R32(SNVS_LPGPR(i));
-    if (w[0] >> 16 != RECORD_MAGIC || (w[3] & 0xffu) != check_of(w))
+    uint32_t w[4], found[4] = { 0 };
+    int any = 0;
+    for (int p = 0; p < 3; p++) {
+        const volatile uint32_t *k = (const volatile uint32_t *)(uintptr_t)keep_at[p];
+        for (int i = 0; i < 4; i++)
+            w[i] = k[i];
+        if (w[0] >> 16 != RECORD_MAGIC || (w[3] & 0xffu) != check_of(w) || (p && k[4] != ~w[0]))
+            continue;
+        kept_in |= (uint8_t)(1u << p);
+        if (!any)
+            for (int i = 0; i < 4; i++)
+                found[i] = w[i];
+        any = 1;
+    }
+    if (!any)
         return 0;
+    for (int i = 0; i < 4; i++)
+        w[i] = found[i];
     c->cause = (uint8_t)((w[0] >> 12) & 0xf);
     c->count = (uint8_t)((w[0] >> 8) & 0xf);
     c->preset = (uint8_t)w[0];
@@ -104,6 +148,7 @@ static int record_read(struct crash_info *c)
     if (c->slot >= 12)
         c->slot = SAFETY_NONE;
     c->in_audio = (uint8_t)((w[3] >> 11) & 1);
+    c->clock = (uint8_t)((w[3] >> 8) & 7);
     return c->cause != CRASH_NONE;
 }
 
@@ -111,12 +156,20 @@ static int record_read(struct crash_info *c)
 void safety_boot(void)
 {
     last_valid = record_read(&last);
-    for (int i = 0; i < 4; i++)
-        R32(SNVS_LPGPR(i)) = 0;
-    uint32_t srsr = R32(SRC_SRSR);
+    R32(SNVS_LPGPR(0)) = 0x5a17c0deu;           /* does the SNVS keep a write at all? (the diagnostics) */
+    snvs_writes = R32(SNVS_LPGPR(0)) == 0x5a17c0deu;
+    record_clear();
+    uint32_t srsr = boot_srsr = R32(SRC_SRSR);
     if (!last_valid && (srsr & SRSR_WDOG3)) {
         last = (struct crash_info){ .cause = CRASH_HW_WATCHDOG, .count = 1, .preset = SAFETY_NONE,
                                     .slot = SAFETY_NONE };
+        last_valid = 1;
+    }
+    if (srsr & SRSR_TEMPSENSE) {                /* the die too hot: no record of its own (a clock change's stays) */
+        if (!last_valid)
+            last = (struct crash_info){ .preset = SAFETY_NONE, .slot = SAFETY_NONE };
+        last.cause = CRASH_TEMPERATURE;
+        last.count = 1;
         last_valid = 1;
     }
     R32(SRC_SRSR) = srsr;                       /* write 1 to clear: the next start-up sees only its own cause */
@@ -133,6 +186,33 @@ void safety_note_preset(int index)
     preset_now = index >= 0 && index < 240 ? (uint8_t)index : SAFETY_NONE;
 }
 
+void safety_note_clock(int choice)
+{
+    clock_now = (uint8_t)(choice & 7);
+}
+
+__attribute__((noinline))                       /* called at every stage of a clock change: one copy */
+void safety_clock_stage(int stage, uint32_t mhz)
+{
+    if (!stage) {
+        record_clear();
+        return;
+    }
+    struct crash_info c = { .cause = CRASH_CLOCK, .preset = preset_now, .slot = SAFETY_NONE, .pc = (uint32_t)stage,
+                            .detail = mhz, .clock = clock_now, .uptime_s = time_ms() / 1000u };
+    record_write(&c);
+}
+
+uint32_t safety_reset_status(void)
+{
+    return boot_srsr;
+}
+
+unsigned safety_record_places(void)
+{
+    return kept_in | (snvs_writes ? 0x80u : 0u);
+}
+
 /* ---------------------------------------------------------------- the crash */
 
 static int in_ram(const uint32_t *p)
@@ -147,14 +227,14 @@ __attribute__((noreturn)) static void crash(uint8_t cause, const uint32_t *frame
 {
     __asm volatile("cpsid i" ::: "memory");
     audio_silence();
-    struct crash_info c = { .cause = cause, .preset = preset_now, .detail = detail };
+    struct crash_info c = { .cause = cause, .preset = preset_now, .detail = detail, .clock = clock_now };
     if (in_ram(frame)) {
         c.pc = frame[6];
         c.in_audio = (frame[7] & 0x1ffu) == 16u;   /* IPSR of the interrupted code: IRQ 0 = the audio DMA */
     }
     c.slot = c.in_audio ? safety_slot_audio : safety_slot_main;
     c.uptime_s = time_ms() / 1000u;
-    uint32_t before = last_valid && last.cause != CRASH_HW_WATCHDOG ? last.count : 0;
+    uint32_t before = last_valid && last.cause != CRASH_HW_WATCHDOG && last.cause != CRASH_TEMPERATURE ? last.count : 0;
     c.count = (uint8_t)(c.uptime_s < EARLY_S ? before + 1 : 1);
     record_write(&c);
     dsb();
@@ -279,6 +359,7 @@ uint32_t safety_watchdog_measured_hz(void)
 
 void safety_test(enum safety_test kind)
 {
+    clock_now = 0;                              /* a deliberate crash: not the overclock's (app/recovery.c) */
     switch (kind) {
     case SAFETY_TEST_FAULT:
         __builtin_trap();                       /* UDF: UsageFault (undefined instruction) */

@@ -91,6 +91,14 @@
  *   0x1F000021 screen  {u32 first row, u32 rows}                 -> {u32 first row, u32 rows, the pixels row by
  *                                                                     row, u32 0x00RRGGBB each}; at most 4 rows a
  *                                                                     message (the picture last shown)
+ *   0x1F000027 clocks {}                                       -> {u8 the header's size (16), u8 n, u8 the
+ *                                                                     entry's size (12), u8 0, u32 the core clock
+ *                                                                     measured at start-up, u32 the one measured
+ *                                                                     after clock.c, u32 0}, n x {u32 register
+ *                                                                     address, u32 value at start-up (before
+ *                                                                     clock.c), u32 value now}, then the clock
+ *                                                                     tree as text (platform/clocks.h), NUL ended
+ *                                                                     (protocol 20)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -112,8 +120,10 @@
 #include "input/remote.h"
 #include "model/drum_user.h"
 #include "platform/audio.h"
+#include "platform/clocks.h"
 #include "platform/display.h"
 #include "platform/flash.h"
+#include "platform/platform.h"
 #include "platform/sdram.h"
 #include "ui/ui.h"
 #include <string.h>
@@ -123,7 +133,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 19                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 20                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -134,7 +144,9 @@
                                                favorites (wv_fav_msgs.c), 18: the lanes (wv_rig_msgs.c: a
                                                row's source and destination, the third row) and the latency
                                                test into AUX IN, 19: a favorite record applied without
-                                               storing it (wv_fav_msgs.c, the Studio's block clipboard) */
+                                               storing it (wv_fav_msgs.c, the Studio's block clipboard),
+                                               20: the clock tree's registers (0x1F000027) and the CPU clock
+                                               setting (wv_settings_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -184,6 +196,28 @@ static void flash_status_msg(const struct msg *m)
     out[11] = 20;
     flash_diag((char *)out + 20, 512);
     reply(m->cmd, out, 20 + (uint32_t)strlen((char *)out + 20) + 1);
+}
+
+#define CLOCK_REGS_MAX 64
+
+static void clocks_msg(const struct msg *m)
+{
+    static uint32_t addr[CLOCK_REGS_MAX], boot[CLOCK_REGS_MAX], now[CLOCK_REGS_MAX];
+    int n = plat_clock_regs(addr, boot, now, CLOCK_REGS_MAX);
+    memset(out, 0, 16);
+    out[0] = 16;
+    out[1] = (uint8_t)n;
+    out[2] = 12;
+    w32(4, plat_boot_core_hz());
+    w32(8, plat_core_hz());
+    unsigned at = 16;
+    for (int i = 0; i < n; i++, at += 12) {
+        w32(at, addr[i]);
+        w32(at + 4, boot[i]);
+        w32(at + 8, now[i]);
+    }
+    plat_clock_diag((char *)out + at, 512);
+    reply(m->cmd, out, at + (uint32_t)strlen((char *)out + at) + 1);
 }
 
 #ifdef WAVEOD_LOCK_TEST
@@ -323,11 +357,6 @@ static unsigned wf32(unsigned at, float v)
     return at + 4;
 }
 
-static int routing(const struct preset_slot *s)
-{
-    return s->menu == MENU_EQ && (s->id == ID_SPLIT || s->id == ID_PATH_B || s->id == ID_MERGE);
-}
-
 /* the control table and the names of the blocks and parameters it points at */
 static void describe(const struct msg *m)
 {
@@ -356,7 +385,7 @@ static void describe(const struct msg *m)
         int slot = p->order[pos];
         const struct preset_slot *s = slot >= 0 && slot < PRESET_SLOTS ? &p->slot[slot] : 0;
         struct catalog_item item;
-        if (!s || s->menu < 0 || routing(s) || catalog_item(&r->cat, s->menu, s->index, &item) != 0)
+        if (!s || s->menu < 0 || catalog_item(&r->cat, s->menu, s->index, &item) != 0)
             continue;
         if (at + 2 + 24 + 1 + LIB_MAX_PARAMS * (2 + 24 + 12) > WV_CHUNK)
             break;
@@ -661,6 +690,7 @@ void msg_waveod(const struct msg *m){
     switch (m->cmd) {
     case CMD_WV_FLASH: flash_read(m); break;
     case CMD_WV_FLASH_STATUS: flash_status_msg(m); break;
+    case CMD_WV_CLOCKS: clocks_msg(m); break;
 #ifdef WAVEOD_LOCK_TEST
     case CMD_WV_LOCK_TEST: lock_test(m); break;
 #endif

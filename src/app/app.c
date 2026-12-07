@@ -65,6 +65,7 @@ void app_init(void)
     settings_load(&settings, &rig.src);
     i18n_set(settings.language);
     boot_texts(boot);
+    recovery_clock(&settings);              /* after a crash with the CPU overclocked: back to 600 MHz */
     settings_apply(&settings);
     if (!cabir_in_use())
         rig_rebuild(&rig);                  /* the preset was loaded with waveod's Cab / IR engine */
@@ -80,7 +81,7 @@ void app_init(void)
     editor_init(&rig, &globals, &settings);
     recovery_report(&rig, started_safe);
 
-    /* the core clock (600 MHz, set like the original when the bootloader left less) and the touch panel */
+    /* the core clock (600 MHz like the original, or the overclock chosen) and the touch panel */
     uint32_t mhz = (plat_core_hz() + 500000u) / 1000000u;
     if (mhz) {
         char text[64];
@@ -89,6 +90,7 @@ void app_init(void)
         ui_notice(text);
     }
     safety_arm();                           /* from here on the main loop must keep running */
+    settings_start_clock(&settings);        /* the overclock, if chosen: under the watchdogs */
 }
 
 struct settings *app_settings(void)
@@ -120,5 +122,6 @@ void app_step(void)
     chain_poll(&rig.chain);
     modulation_poll(&rig);
     sysmon_poll();
+    recovery_thermal(&settings);           /* the overclock off when too hot; the hardware panic armed */
     ui_tick();
 }

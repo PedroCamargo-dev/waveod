@@ -2,6 +2,45 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- Auto Swell (DYN › Swell), a new built-in effect: every note fades in from silence, like a volume pedal swept by
+  itself. It listens to the clean guitar at the input, so it works after a distorted amp too. ATTACK sets the
+  swell's length (or a division of the tempo with SYNC), CURVE its shape, DEPTH where it starts and SENSITIVITY
+  what counts as a new note. With TRIGGER on Every Note, a new pick over a ringing note swells again; After Silence
+  swells only a note that starts out of silence. Put it before the delays and reverbs. While it is on, the sound
+  comes 6 ms later: that look-ahead lets it fade the ringing note out before the new pick arrives, so a new note
+  never clicks. Bypassed, there is no delay.
+- waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
+  firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
+  pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,
+  which still asks before writing; Download the Studio gets the new zip in your browser. A notice in the top bar
+  stays while something is older; Skip this version stops the sheet from opening by itself for that version. The
+  check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
+  information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
+  compared.
+- In SCENES mode, BANK − and BANK + now change banks like in the other modes: with GLOBAL › PRESETS › BANK
+  SELECT on WAIT (the factory setting) they open the BANK screen, on INSTANT they load the next bank at once. They
+  used to step to the previous or next preset. The SCENES screen's two top cards show what the keys do. A global
+  controls table saved earlier changes too, unless you had set those keys to something else.
+- Overclock: GLOBAL › SYSTEM › CPU CLOCK runs the processor at 696 or 720 MHz, or at an experimental 792 or 816
+  MHz, instead of the original 600 MHz (the factory setting). The effects get room in proportion: 20 % more at
+  720 MHz, 36 % more at 816, so a preset that overloads at 600 MHz can play. The faster clocks need a higher core
+  voltage, and the chip runs hotter and may not last as long, so turning it on from 600 MHz shows a warning and
+  asks you to type TURBO; moving between the faster clocks, or back to 600 MHz, is immediate. The CPU/RAM/FLASH
+  row below it shows the clocks the pedal measures. The pedal goes back to 600 MHz by itself after a crash with the
+  overclock on, and when you hold EXIT at power-up.
+- CPU temperature protection: when the processor stays at 85 °C or above for 3 seconds with the overclock on, the
+  pedal goes back to 600 MHz and says so (CPU TOO HOT); turn the overclock on again once it has cooled down. At 95
+  °C the chip's own protection restarts the pedal, whatever the clock; the next start-up tells you the CPU
+  overheated and comes up at 600 MHz.
+- Changing CPU CLOCK no longer risks a restart when the preset is near its limit: the overload guard follows the
+  new clock at once.
+- MIDI clock out (GLOBAL › MIDI › SEND CLOCK) works: its timer counted a clock input that does not run on this
+  pedal, so no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses, which the
+  overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
+  computer); the TRS output uses the same timer but was not checked with MIDI gear.
+
 ## v0.5.8
 
 - **Android app**: CONTROLES left the tab bar and now opens from the preset (the grid's ⋮, each preset's ⋮)
@@ -68,18 +107,6 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   offline catalogue.
 - **MOD tooling (this fork)**: `tools/elfgen` (the C and FAUST/Guitarix effect sources), `tools/fwemu` and
   `tools/run_linux.py` for building and running on Linux.
-- waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
-  firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
-  pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,
-  which still asks before writing; Download the Studio gets the new zip in your browser. A notice in the top bar
-  stays while something is older; Skip this version stops the sheet from opening by itself for that version. The
-  check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
-  information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
-  compared.
-- In SCENES mode, BANK − and BANK + now change banks like in the other modes: with GLOBAL › PRESETS › BANK
-  SELECT on WAIT (the factory setting) they open the BANK screen, on INSTANT they load the next bank at once. They
-  used to step to the previous or next preset. The SCENES screen's two top cards show what the keys do. A global
-  controls table saved earlier changes too, unless you had set those keys to something else.
 
 ## v0.4.1
 

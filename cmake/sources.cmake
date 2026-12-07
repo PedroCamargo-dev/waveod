@@ -14,6 +14,7 @@ set(WAVEOD_APP_SOURCES
     blocks/stereo_util.c
     blocks/gate_sc.c
     blocks/comp_sc.c
+    blocks/auto_swell.c
     blocks/fx_loop.c
     editor/wv_msgs.c
     editor/wv_rig_msgs.c
@@ -154,6 +155,7 @@ set(WAVEOD_BOARD_SOURCES
     board/qme200/startup.c
     board/qme200/system.c
     board/qme200/clock.c
+    board/qme200/clocktree.c
     board/qme200/safety.c
     board/qme200/tempmon.c
     board/qme200/time.c
@@ -196,7 +198,7 @@ set(WAVEOD_TESTED_SOURCES
     fw/presets.c fw/wv_preset.c fw/wv_store.c fw/wv_library.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
     engine/looper.c engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c nam/a2.c
-    nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/fx_loop.c blocks/dark_muff.c
+    nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/dark_muff.c
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c

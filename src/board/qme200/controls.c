@@ -46,6 +46,16 @@ static struct controls_raw last;
 static uint32_t polled_at;
 static int adc_started;
 
+#define CFG_ADIV   (3u << 5)                    /* ADC clock = IPG / 2^ADIV (ADICLK = IPG) */
+
+/* The original's ADC clock is IPG / 2 = 75 MHz; when the overclock raises the IPG bus past 150 MHz (clock.c),
+   / 4 keeps it below that. The change waits for no conversion: a reading taken across it is one of 32 averaged. */
+void controls_ipg_hz(uint32_t hz)
+{
+    uint32_t adiv = hz > 150000000u ? 2u : 1u;
+    R32(ADC1_CFG) = (R32(ADC1_CFG) & ~CFG_ADIV) | adiv << 5;
+}
+
 static void adc_init(void)
 {
     R32(ADC1_CFG) = 0xc338u;                    /* 12 bit, long sample, 32-sample average */

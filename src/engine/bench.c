@@ -1,7 +1,6 @@
 #include "engine/bench.h"
 #include "dsp/fmath.h"
 #include "engine/audio_engine.h"
-#include "engine/host_abi.h"
 #include "engine/pools.h"
 #include "fw/crc32.h"
 #include "platform/audio.h"
@@ -144,10 +143,6 @@ void bench_run(const struct bench_request *rq, const struct catalog *cat, const 
     int side = !running->side;
 
     engine_suspend();                       /* the interrupt leaves the chains alone (and cuts any tail) */
-    uint32_t headers[PRESET_SLOTS];
-    for (int i = 0; i < PRESET_SLOTS; i++)
-        headers[i] = ABI_MODULE_HEADER[i];
-
     safety_feed();
     uint32_t t0 = time_cycles();
     out->status = chain_load_one(&bc, cat, &ps, rq->source == BENCH_ELF ? elf : 0, elf_total, rq->bpm, side);
@@ -206,7 +201,5 @@ void bench_run(const struct bench_request *rq, const struct catalog *cat, const 
     }
 
     pools_use(side);                        /* the slot's side emptied again; the running chain's kept */
-    for (int i = 0; i < PRESET_SLOTS; i++)
-        ABI_MODULE_HEADER[i] = headers[i];
     engine_resume();
 }

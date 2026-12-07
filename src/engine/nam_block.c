@@ -21,7 +21,7 @@
  *
  * A tone knob at 50 is 0 dB: its band is not run (the usual case; the three bands are 1 % of the block).
  *
- * Memory: the network's long histories and everything else in the state pool (~104 KB); its derived weights
+ * Memory: the network's long histories and everything else in the state pool (101 KB); its derived weights
  * (7.9 KB), read for every frame, in the module code pool (the ITCM: no wait states, and outside the D-cache
  * the histories keep flushing). The short histories (30 KB, all read and written in every block: with the
  * long ones they are twice what the D-cache holds, so most of their lines are fetched again every block) go

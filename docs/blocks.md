@@ -175,6 +175,39 @@ Both have a KEY: Input, the clean guitar at the chain's input (`io->aux`), or Ch
 
 Both are built in and build as modules too (2.4 / 2.6 KB).
 
+## Auto Swell (DYN › Swell)
+
+Every note fades in from silence, like a volume pedal swept by itself (`blocks/auto_swell.c`, built in).
+- **Knobs:**
+  - Sensitivity (the key's floor, -30..-70 dB, and the jump that counts as a new note, 12..4 dB);
+  - Attack (10..4000 ms, or a division of the tempo with Sync);
+  - Curve: Linear, Log (u³, a volume pedal's audio taper) or S-Curve;
+  - Depth (where each swell starts; -90 dB = silence);
+  - Trigger: Every Note, or After Silence (only a note out of silence swells, the classic way);
+  - Key: Input (the clean guitar, `io->aux`) or Chain.
+- **Detector:** the key's peak through a fast follower (0.2 ms up, 30 ms down) and a slow one behind it (40 ms).
+  - A note starts when the fast one crosses the floor after silence (10 ms below the floor - 6 dB).
+  - In Every Note, it also starts when the fast one jumps over the slow one, so a new pick over a ringing note
+    swells again.
+  - No new note for 60 ms after one.
+  - On guitar it sees a pick 0.2-1.5 ms after the string starts.
+- **Look-ahead:** the audio goes through a 6 ms line, the key does not.
+  - A new note over a raised gain ducks it to the depth along a smoothstep in 4 ms, all before that note comes out
+    of the line. Without it (the first version) the new pick passed at full level for up to 3 ms and the ringing
+    note was cut in 2 ms: a click on every re-trigger.
+  - The swell starts as the note comes out of the line and runs to unity along the curve.
+  - The 6 ms are heard only while the block is on, where the swell hides every attack anyway.
+- **Gain:**
+  - In silence the gain falls to the depth (80 ms), so a note out of silence starts there.
+  - It starts at unity, and the detector waits 60 ms after loading, so a note ringing while a preset loads does
+    not dip.
+  - Bypassed, the output crossfades to the direct signal in 20 ms and is then the input itself, with no delay.
+- **Measured on five guitar DIs** (300 re-triggers): the new pick 130-157 dB down in the 3 ms after it comes out of
+  the line (0 dB before the look-ahead); the content above 4 kHz around each re-trigger never above the ringing
+  note's own (up to +22 dB before).
+- **Place in the chain:** before the delays and reverbs, so their tails ring over the next swell instead of being
+  cut by it.
+
 ## FX Loop, SND and RTN (the original's routing entries)
 
 `blocks/fx_loop.c` runs the three in place of the original's modules (`WVFX_REPLACE`), with their knobs and
@@ -261,6 +294,10 @@ the rig, the screens' state, the tuner and the preset store's work buffers. The 
   - Gate SC: opens with a loud key, closes with a quiet one, its range, keyed by the chain, bypassed;
   - Comp SC: -6 dB at 4:1 over -20 dB gives 10.5 dB of reduction, unity below the knee, mix 0 = dry, keyed by a
     quiet input only the makeup, bypassed;
+  - Auto Swell: no dip on loading, the depth in silence, a note out of silence at 0.125 half way along Log,
+    unity after the attack, a steady low E never re-triggering, a new pick over a ringing note swelling again
+    (Every Note) or not (After Silence), Depth -20 dB with Linear, Sync 1/4 at 120 BPM, bypass; a pick over a
+    ringing note: nothing of it in the 3 ms after it leaves the line, the duck no steeper than the ringing sine;
   - FX Loop, SND, RTN: send x level, the Mix curve, Return Phase, bypass (dry, nothing sent), a knob ramping
     over one block;
   - the catalog: the built-ins after the library's entries, resolved by id, their parameters' text, a Cab

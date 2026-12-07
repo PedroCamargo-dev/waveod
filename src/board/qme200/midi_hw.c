@@ -35,7 +35,7 @@
 #define GPT2_OCR1       (GPT2 + 0x10)
 #define GPT2_CNT        (GPT2 + 0x24)
 #define GPT2_IRQ        101
-#define TICKS_PER_US    24u
+#define TICKS_PER_US    24u                 /* PERCLK: the 24 MHz crystal */
 
 #define IRQ_PRIORITY    0x10                /* below USB (0x00), above audio (0x20) */
 
@@ -147,8 +147,11 @@ void midi_timer_start(uint32_t first_us, uint32_t (*fn)(void))
     R32(GPT2_CR) = 0;
     R32(GPT2_CR) = 1u << 15;                /* software reset */
     for (int i = 0; i < 1000 && (R32(GPT2_CR) & (1u << 15)); i++) {}
-    R32(GPT2_PR) = 0;                       /* the 24 MHz crystal, not divided */
-    R32(GPT2_CR) = (1u << 10) | (5u << 6) | (1u << 9) | (1u << 1);  /* EN_24M, CLKSRC = crystal, free run, ENMOD */
+    R32(GPT2_PR) = 0;                       /* not divided */
+    /* CLKSRC = PERCLK, the 24 MHz crystal / 1 as the bootloader leaves it (CSCMR1 0x65130040 on the pedal), like
+       system.c's GPT1: on the pedal GPT1 never counted on the crystal input itself (EN_24M, CLKSRC 5), which this
+       timer used before. PERCLK does not follow the core: the overclock does not move it. */
+    R32(GPT2_CR) = (1u << 6) | (1u << 9) | (1u << 1);              /* CLKSRC = PERCLK, free run, ENMOD */
     R32(GPT2_OCR1) = first_us * TICKS_PER_US;
     R32(GPT2_SR) = 0x3fu;
     R32(GPT2_IR) = 1u;                      /* output compare 1 */

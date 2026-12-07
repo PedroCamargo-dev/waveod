@@ -5,6 +5,7 @@
 #include "board/qme200/board.h"
 #include "platform/flash.h"
 #include "platform/safety.h"
+#include "platform/sdram.h"
 
 #define XIP_BASE 0x60000000u
 
@@ -99,7 +100,8 @@ int flash_lock_state(void)
     return flexspi_lock_state();
 }
 
-void flash_diag(char *out, unsigned size)
+/* text for the diagnostics panel and the Studio: SDRAM, not ITCM */
+SDRAM_FUNC void flash_diag(char *out, unsigned size)
 {
     struct fmt f;
     fmt_init(&f, out, size);

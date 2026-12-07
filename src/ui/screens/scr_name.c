@@ -8,10 +8,15 @@
  * Touch: tap the keys; hold APAGAR = clear the name. Without touch: MENU turns = key (knob 1 = row), MENU
  * press = type it. SAVE or OK = keep the name, EXIT = back without changes. Either way the save screen comes
  * back; the name is written with the preset.
+ *
+ * Also the overclock's confirmation (ui->name_turbo, from GLOBAL's CPU CLOCK): a warning on top first, then the
+ * word TURBO typed and OK turn it on; anything else typed stays here, EXIT leaves it off.
  */
 #include "model/favorites.h"
+#include "model/settings.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
+#include "ui/ui.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
@@ -41,7 +46,28 @@ static struct {
     int selected, lower;
     int max;                                /* PRESET_NAME_LEN, SCENE_NAME_LEN or FAV_NAME_LEN */
     int clash;                              /* the favorite this name would replace: asked, OK again replaces */
+    int wrong;                              /* TURBO: OK with another word */
 } s SDRAM_BSS;
+
+#define TURBO_WORD "TURBO"
+
+/* TURBO typed (either case): the overclock on, as GLOBAL's CPU CLOCK sets it; 0 = another word */
+static int turbo_done(struct ui_ctx *ui)
+{
+    static const char word[] = TURBO_WORD;
+    for (int i = 0; i < (int)sizeof word; i++) {
+        char c = s.name[i];
+        if ((c >= 'a' && c <= 'z' ? (char)(c - 32) : c) != word[i]) {
+            s.wrong = 1;
+            ui->rev++;
+            return 0;
+        }
+    }
+    ui->settings->cpu_clock = (uint8_t)ui->name_turbo;
+    settings_apply(ui->settings);           /* at once; a crash with it on turns it off (app/recovery.c) */
+    settings_touch();
+    return 1;
+}
 
 static int naming_favorite(const struct ui_ctx *ui)
 {
@@ -58,6 +84,7 @@ static void type(int k)
 {
     size_t len = strlen(s.name);
     s.clash = -1;
+    s.wrong = 0;
     if (k < K_CHARS || k == K_SPACE) {
         if ((int)len < s.max && !(k == K_SPACE && len == 0)) {
             s.name[len] = k == K_SPACE ? ' ' : key_char(k);
@@ -118,7 +145,10 @@ static int favorite_done(struct ui_ctx *ui)
 
 static void finish(struct ui_ctx *ui, int keep)
 {
-    if (keep && naming_favorite(ui)) {
+    if (ui->name_turbo) {
+        if (keep && !turbo_done(ui))
+            return;                         /* another word: the keyboard stays */
+    } else if (keep && naming_favorite(ui)) {
         if (!favorite_done(ui))
             return;                         /* asked about a clash: the keyboard stays */
         ui_changed();
@@ -140,6 +170,7 @@ static void finish(struct ui_ctx *ui, int keep)
     ui->name_scene = -1;
     ui->name_key = -1;
     ui->name_fav_slot = ui->name_fav = -1;
+    ui->name_turbo = 0;
     ui_back();
 }
 
@@ -210,6 +241,18 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 static void enter(struct ui_ctx *ui)
 {
     s.clash = -1;
+    s.wrong = 0;
+    if (ui->name_turbo > 0 && ui->name_turbo < SETTINGS_CPU_CHOICES) {
+        char text[400];
+        s.name[0] = 0;
+        s.max = (int)sizeof TURBO_WORD - 1;
+        s.lower = 0;
+        s.selected = 14;                    /* T, for MENU turns */
+        lv_snprintf(text, sizeof text, T(MSG_TURBO_WARNING), settings_cpu_mhz[ui->name_turbo]);
+        ui_alert(T(MSG_TURBO_TITLE), text);
+        return;
+    }
+    ui->name_turbo = 0;
     if (naming_favorite(ui)) {
         static struct favorite f;
         char model[32] = "";
@@ -237,7 +280,9 @@ static void refresh(struct ui_ctx *ui)
 {
     char title[48], cur[40], count[16];
     ui_preset_title(ui, cur, sizeof cur);
-    if (naming_favorite(ui))
+    if (ui->name_turbo)
+        lv_snprintf(title, sizeof title, T(MSG_TURBO_TYPE), settings_cpu_mhz[ui->name_turbo]);
+    else if (naming_favorite(ui))
         lv_snprintf(title, sizeof title, "%s", T(ui->name_fav >= 0 ? MSG_NAME_TITLE_FAV_RENAME : MSG_NAME_TITLE_FAV));
     else if (ui->name_key >= 0)
         lv_snprintf(title, sizeof title, T(MSG_NAME_TITLE_FOOTSWITCH), ui->ctl_global ? "GLOBAL" : cur);
@@ -252,8 +297,8 @@ static void refresh(struct ui_ctx *ui)
     lv_obj_set_x(s.caret, UI_PAD + lv_obj_get_width(s.text) + 2);
     theme_set_bg(s.caret, (int)len < s.max ? C_ACCENT : C_OFF);
     lv_snprintf(count, sizeof count, "%d / %d", (int)len, s.max);
-    theme_set_text(s.count, s.clash >= 0 ? T(MSG_NAME_FAV_EXISTS) : count);
-    theme_set_color(s.count, s.clash >= 0 ? C_CLIP : C_LABEL);
+    theme_set_text(s.count, s.wrong ? T(MSG_TURBO_WRONG) : s.clash >= 0 ? T(MSG_NAME_FAV_EXISTS) : count);
+    theme_set_color(s.count, s.clash >= 0 || s.wrong ? C_CLIP : C_LABEL);
     lv_obj_align(s.count, LV_ALIGN_TOP_RIGHT, -UI_PAD, FIELD_Y + (FIELD_H - 14) / 2);
     for (int k = 0; k < K_CHARS; k++) {
         char c[2] = { key_char(k), 0 };
@@ -320,6 +365,7 @@ static void leave(struct ui_ctx *ui)
     ui->name_scene = -1;
     ui->name_key = -1;
     ui->name_fav_slot = ui->name_fav = -1;
+    ui->name_turbo = 0;
 }
 
 const struct screen screen_name = { create, enter, refresh, input, leave };

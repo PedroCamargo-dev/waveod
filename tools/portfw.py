@@ -9,8 +9,9 @@ defaults, tab), so every preset plays on it with the same knobs. The firmware lo
 from any library entry (engine/chain.c load_module), so the app needs no change. --keep NAME leaves a port's
 entry on the original's module (to compare one block against its port on the pedal).
 
-Entries without a port keep their module, and the 13 own entries of a research base (Split / Path B / Merge, the
-Dark blocks) stay as they are. The original's code that is left never runs with waveod's defaults:
+Entries without a port keep their module, and the own entries of a research base (the Dark blocks) stay as they are,
+except its Split / Path B / Merge: they are left out (the chain's own routing replaced them, and waveod refuses
+them: src/fw/library.h LIB_IS_OLD_ROUTING). The original's code that is left never runs with waveod's defaults:
   - FX Loop, SND, RTN: waveod's own blocks run them (blocks/fx_loop.c, WVFX_REPLACE);
   - Cab (Supero 1x6) and User IR: waveod's Cab / IR engine (engine/cabir_block.c; on unless switched off).
 The Clone entry gets its port (blocks/clone/clone.c) like the others; a NAM capture plays on the NAM engine.
@@ -116,6 +117,19 @@ def entry_id(e):
     return struct.unpack_from('<I', e, 8)[0]
 
 
+OLD_ROUTING = range(0x01000070, 0x01000073)     # Split, Path B, Merge of a research base (src/fw/library.h)
+
+
+def without_old_routing(menus, entries):
+    """menus and entries without the old Split / Path B / Merge, and their names"""
+    keep = [i for i, e in enumerate(entries) if entry_id(e) not in OLD_ROUTING]
+    if len(keep) == len(entries):
+        return menus, entries, []
+    gone = [entry_name(e) for e in entries if entry_id(e) in OLD_ROUTING]
+    remap = {old: new for new, old in enumerate(keep)}
+    return [[remap[i] for i in lst if i in remap] for lst in menus], [entries[i] for i in keep], gone
+
+
 def entry_name(e):
     nparams, (name_o,) = e[16], struct.unpack_from('<H', e, 20)
     strtab = 24 + 24 * nparams
@@ -183,6 +197,9 @@ def main():
     fw = open(a.base, 'rb').read()
     secs = sections(fw)
     menus, entries = parse_library(secs[1])
+    menus, entries, gone = without_old_routing(menus, entries)
+    if gone:
+        print('fora da biblioteca: %s' % ', '.join(gone))
     ports = {eid: (name, src) for name, (src, _desc, eid, _scen) in check_stock.BLOCKS.items()
              if name not in a.keep}
     outdir = os.path.join(ROOT, 'out', 'portfw')

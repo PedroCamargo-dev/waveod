@@ -6,7 +6,7 @@
  *
  *     T = hot_temp - (count - hot_count) * (hot_temp - 25) / (room_count - hot_count)
  *
- * No alarm is set (TEMPSENSE0 / 2 keep their reset values, the panic alarm off): this only reads.
+ * The high / low alarms are not used. The panic alarm (TEMPSENSE2) is the overclock's last line: plat_temp_panic.
  */
 #include "board/qme200/board.h"
 #include "board/qme200/regs.h"
@@ -16,6 +16,8 @@
 #define TEMPSENSE0_SET  (TEMPMON + 0x04)
 #define TEMPSENSE0_CLR  (TEMPMON + 0x08)
 #define TEMPSENSE1      (TEMPMON + 0x10)
+#define TEMPSENSE2      (TEMPMON + 0x110)
+#define TS2_PANIC       (0xfffu << 16)      /* PANIC_ALARM_VALUE: a count, like TEMP_CNT */
 #define TS0_POWER_DOWN  (1u << 0)
 #define TS0_MEASURE     (1u << 1)
 #define TS0_FINISHED    (1u << 2)
@@ -52,4 +54,19 @@ int plat_cpu_temp(void)
     int num = (n - hot_count) * (hot_temp - ROOM_TEMP) * 10, den = room_count - hot_count;
     int t = hot_temp * 10 - (num >= 0 ? (num + den / 2) / den : -((-num + den / 2) / den));
     return t < -500 || t > 1500 ? PLAT_TEMP_NONE : t;
+}
+
+int plat_temp_panic(int tenths)
+{
+    if (!hot_temp)
+        return 0;
+    uint32_t count = 0;                         /* 0: never (the reset value) */
+    if (tenths > 0) {
+        /* the count at that temperature (the inverse of plat_cpu_temp's line; lower = hotter), rounded down: the
+           alarm fires at or above it */
+        int c = hot_count + (hot_temp * 10 - tenths) * (room_count - hot_count) / ((hot_temp - ROOM_TEMP) * 10);
+        count = c < 1 ? 1u : c > 0xfff ? 0xfffu : (uint32_t)c;
+    }
+    R32(TEMPSENSE2) = (R32(TEMPSENSE2) & ~TS2_PANIC) | count << 16;
+    return 1;
 }

@@ -104,6 +104,7 @@
   "studio.py.no_answer": "the pedal did not answer ({cmd}): does it run the waveod firmware?",
   "studio.py.bad_info": "unexpected answer to the information request",
   "studio.py.flash_status_short": "short answer to the flash status request (protocol 13?)",
+  "studio.py.clocks_short": "short answer to the clocks request (protocol 20?)",
   "studio.py.lock_test_short": "short answer to the lock test",
   "studio.py.get_failed": "the pedal did not return preset {n}",
   "studio.py.describe_failed": "the pedal did not describe preset {n}",

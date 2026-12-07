@@ -90,7 +90,6 @@
   "studio.store.copied": "{src} nach {dst} kopiert",
   "studio.store.clip_copied": "{name} kopiert: mit Strg+V oder Rechtsklick in jedes Preset einfügen",
   "studio.store.clip_pasted": "{name} eingefügt",
-  "studio.store.clip_routing": "Split, Path B und Merge gehören zum Routing: sie werden nicht kopiert",
   "studio.store.clip_missing": "{name} ist nicht im Pedal: es kann nicht kopiert werden",
   "studio.store.duplicate_full": "Kein freier Platz mehr für die Kopie",
   "studio.store.duplicate_unsaved": "{label} hat ungespeicherte Änderungen. Die Kopie entsteht aus dem gespeicherten Preset: erst speichern, um sie mitzunehmen.",

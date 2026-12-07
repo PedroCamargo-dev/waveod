@@ -37,6 +37,9 @@ struct engine_stats {
 
 void engine_init(struct chain *chain, uint32_t core_hz);
 
+/* The core clock changed (an overclock): block times count in ms at the new rate. 0 = unknown (kept). */
+void engine_set_core_hz(uint32_t core_hz);
+
 /* audio_callback for audio_start() */
 void engine_audio(const int32_t *in, int32_t *out, int frames);
 

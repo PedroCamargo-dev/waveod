@@ -90,7 +90,6 @@
   "studio.store.copied": "{src} copiato in {dst}",
   "studio.store.clip_copied": "{name} copiato: incollalo in qualsiasi preset con Ctrl+V o il tasto destro",
   "studio.store.clip_pasted": "{name} incollato",
-  "studio.store.clip_routing": "Split, Path B e Merge fanno parte del routing: non vengono copiati",
   "studio.store.clip_missing": "{name} non è nel pedale: non si può copiare",
   "studio.store.duplicate_full": "Non resta nessun posto vuoto per la copia",
   "studio.store.duplicate_unsaved": "{label} ha modifiche non salvate. La copia si fa dal preset salvato: salva prima per portarle con sé.",

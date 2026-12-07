@@ -275,7 +275,7 @@ static void set_index(struct ui_ctx *ui, int i)
 static int fav_block(const struct ui_ctx *ui)
 {
     int slot = loaded_slot(ui);
-    return slot >= 0 && !rig_is_routing(ui->rig, slot) ? slot : -1;
+    return slot >= 0 ? slot : -1;
 }
 
 static int fav_save_row(const struct ui_ctx *ui)

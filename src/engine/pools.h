@@ -1,10 +1,10 @@
 /*
- * The four memory pools effect modules are loaded into, at the addresses the original app uses (modules
- * shared between firmwares, like the parallel routing ones, rely on them):
+ * The four memory pools effect modules are loaded into, at the addresses the original app uses; the state pool is
+ * larger than the original's (192 KB), into the window it kept for its own RAM words:
  *
  *   region 0  code + header   ITCM   0x00058000  128 KB   (ELF addresses 0x0xxxxxxx)
  *   region 1  constants       SDRAM  0x81301000  128 KB   (0x1xxxxxxx, ER_SROM)
- *   region 2  state           OCRAM  0x20204000  192 KB   (0x2xxxxxxx, ER_IRAM)
+ *   region 2  state           OCRAM  0x20204000  272 KB   (0x2xxxxxxx, ER_IRAM)
  *   region 3  large buffers   SDRAM  0x81321000  6.8 MB   (0x3xxxxxxx, ER_SRAM)
  *
  * All modules of a preset share the pools; they are emptied before the chain is loaded again.

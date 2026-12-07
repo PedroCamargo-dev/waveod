@@ -3,7 +3,7 @@
 struct pool pools[POOL_COUNT] = {
     [POOL_CODE]   = { 0x00058000u, 0x00020000u, 0, 0 },
     [POOL_CONST]  = { 0x81301000u, 0x00020000u, 0, 0 },
-    [POOL_STATE]  = { 0x20204000u, 0x00030000u, 0, 0 },
+    [POOL_STATE]  = { 0x20204000u, 0x00044000u, 0, 0 },     /* board/qme200/qme200.ld STATE */
     [POOL_BUFFER] = { 0x81321000u, 0x006CF000u, 0, 0 },
 };
 

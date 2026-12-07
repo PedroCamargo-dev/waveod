@@ -2,6 +2,29 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- Auto Swell (DYN › Swell), um efeito novo embutido: cada nota entra em fade a partir do silêncio, como um pedal de
+  volume que se move sozinho. Ele escuta a guitarra limpa na entrada, então funciona também depois de um amp
+  distorcido. ATTACK define a duração do swell (ou uma divisão do tempo com SYNC), CURVE a forma, DEPTH de onde ele
+  parte e SENSITIVITY o que conta como nota nova. Com TRIGGER em Every Note, uma palhetada nova sobre uma nota que
+  ainda soa faz o swell de novo; After Silence só faz o swell de uma nota que começa depois do silêncio. Coloque-o
+  antes dos delays e reverbs. Ligado, o som sai 6 ms depois: esse lookahead permite abaixar a nota que ainda soa
+  antes de a palhetada nova chegar, então uma nota nova nunca dá clique. Em bypass não há atraso.
+- O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
+  firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
+  cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
+  de sempre, que continua perguntando antes de gravar; Baixar o Studio baixa o zip novo pelo navegador. Um aviso na
+  barra do topo fica enquanto houver algo mais antigo; Pular esta versão impede que a janela abra sozinha para
+  aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
+  ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
+  entre versões não é comparado.
+- No modo SCENES, BANK − e BANK + agora trocam de banco como nos outros modos: com GLOBAL › PRESETS › BANK
+  SELECT em WAIT (o ajuste de fábrica) eles abrem a tela BANK; em INSTANT carregam o banco seguinte na hora. Antes
+  eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
+  fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
+  nessas teclas.
+
 ## v0.5.8
 
 - **App Android**: o CONTROLES saiu da barra de abas e agora abre do preset (⋮ da grade, ⋮ de cada preset) e a
@@ -68,19 +91,6 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   e o catálogo offline.
 - **Ferramentas do MOD (esta fork)**: `tools/elfgen` (as fontes C e FAUST/Guitarix), `tools/fwemu` e o
   `tools/run_linux.py` para compilar e rodar no Linux.
-- O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
-  firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
-  cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
-  de sempre, que continua perguntando antes de gravar; Baixar o Studio baixa o zip novo pelo navegador. Um aviso na
-  barra do topo fica enquanto houver algo mais antigo; Pular esta versão impede que a janela abra sozinha para
-  aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
-  ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
-  entre versões não é comparado.
-- No modo SCENES, BANK − e BANK + agora trocam de banco como nos outros modos: com GLOBAL › PRESETS › BANK
-  SELECT em WAIT (o ajuste de fábrica) eles abrem a tela BANK; em INSTANT carregam o banco seguinte na hora. Antes
-  eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
-  fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
-  nessas teclas.
 
 ## v0.4.1
 

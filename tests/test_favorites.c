@@ -108,7 +108,7 @@ void test_favorites_rig(void)
     int slot = -1;
     for (int pos = 0; pos < r.preset.count && slot < 0; pos++) {
         int s = r.preset.order[pos];
-        if (!rig_is_routing(&r, s) && rig_param_count(&r, s) >= 2)
+        if (rig_param_count(&r, s) >= 2)
             slot = s;
     }
     CHECK(slot >= 0, "a block with parameters in 01A");

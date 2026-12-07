@@ -59,11 +59,11 @@
 
 #if LV_USE_STDLIB_MALLOC == LV_STDLIB_BUILTIN
     /*Size of the memory available for `lv_malloc()` in bytes (>= 2kB)*/
-    /* waveod: 48 KB under 1 MB, which the tuner's strummed reading, the chain screen's rows (with the routing's
-       model, out of the ITCM) and the BANK screen took in the SDRAM (full up to the looper's buffer). The screens
-       use 586 KB of it at most, measured on the PC, where pointers are twice the pedal's (waveod-sim's mem
-       command). */
-    #define LV_MEM_SIZE (976 * 1024U)           /*[bytes]*/
+    /* waveod: 80 KB under 1 MB, which the tuner's strummed reading, the chain screen's rows (with the routing's
+       model, out of the ITCM), the BANK screen and the CPU clock setting took in the SDRAM (full up to the
+       looper's buffer). The screens use 592 KB of it at most, measured on the PC, where pointers are twice the
+       pedal's (waveod-sim's mem command). */
+    #define LV_MEM_SIZE (944 * 1024U)           /*[bytes]*/
 
     /*Size of the memory expand for `lv_malloc()` in bytes*/
     #define LV_MEM_POOL_EXPAND_SIZE 0

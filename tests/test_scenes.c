@@ -154,7 +154,7 @@ static void test_largest(void)
 static int first_with_params(const struct rig *r, int from)
 {
     for (int s = from; s < PRESET_SLOTS; s++)
-        if (rig_slot_used(r, s) && !rig_is_routing(r, s) && rig_param_count(r, s) > 0)
+        if (rig_slot_used(r, s) && rig_param_count(r, s) > 0)
             return s;
     return -1;
 }
@@ -426,7 +426,7 @@ static void test_glide(void)
     for (int preset = 0; preset < 40 && (gs < 0 || os < 0); preset++) {
         rig_load(&r, preset);
         for (int s = 0; s < PRESET_SLOTS; s++) {
-            if (!rig_slot_used(&r, s) || rig_is_routing(&r, s))
+            if (!rig_slot_used(&r, s))
                 continue;
             for (int k = 0; k < rig_param_count(&r, s); k++) {
                 struct rig_param p;

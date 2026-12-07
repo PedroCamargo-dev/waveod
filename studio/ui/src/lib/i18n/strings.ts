@@ -140,6 +140,7 @@ export type MsgKey =
   | 'py.no_answer'
   | 'py.bad_info'
   | 'py.flash_status_short'
+  | 'py.clocks_short'
   | 'py.lock_test_short'
   | 'py.get_failed'
   | 'py.describe_failed'
@@ -949,7 +950,6 @@ export type MsgKey =
   | 'store.copied'
   | 'store.clip_copied'
   | 'store.clip_pasted'
-  | 'store.clip_routing'
   | 'store.clip_missing'
   | 'store.duplicate_full'
   | 'store.duplicate_unsaved'
@@ -1794,6 +1794,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.no_answer": "the pedal did not answer ({cmd}): does it run the waveod firmware?",
     "py.bad_info": "unexpected answer to the information request",
     "py.flash_status_short": "short answer to the flash status request (protocol 13?)",
+    "py.clocks_short": "short answer to the clocks request (protocol 20?)",
     "py.lock_test_short": "short answer to the lock test",
     "py.get_failed": "the pedal did not return preset {n}",
     "py.describe_failed": "the pedal did not describe preset {n}",
@@ -2603,7 +2604,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copied": "{src} copied to {dst}",
     "store.clip_copied": "{name} copied: paste it in any preset with Ctrl+V or a right click",
     "store.clip_pasted": "{name} pasted",
-    "store.clip_routing": "Split, Path B and Merge are part of the routing: they are not copied",
     "store.clip_missing": "{name} is not on the pedal: it cannot be copied",
     "store.duplicate_full": "No empty place left for the copy",
     "store.duplicate_unsaved": "{label} has edits that are not saved. The copy is made from the stored preset: save first to take them along.",
@@ -3447,6 +3447,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.no_answer": "o pedal não respondeu ({cmd}): está com o firmware waveod?",
     "py.bad_info": "resposta inesperada ao pedido de informações",
     "py.flash_status_short": "resposta curta ao pedido do estado da flash (protocolo 13?)",
+    "py.clocks_short": "resposta curta ao pedido dos clocks (protocolo 20?)",
     "py.lock_test_short": "resposta curta ao teste da trava",
     "py.get_failed": "o pedal não devolveu o preset {n}",
     "py.describe_failed": "o pedal não descreveu o preset {n}",
@@ -4256,7 +4257,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copied": "{src} copiado para {dst}",
     "store.clip_copied": "{name} copiado: cole em qualquer preset com Ctrl+V ou o botão direito",
     "store.clip_pasted": "{name} colado",
-    "store.clip_routing": "Split, Path B e Merge fazem parte do roteamento: não são copiados",
     "store.clip_missing": "{name} não está no pedal: não dá para copiar",
     "store.duplicate_full": "Não sobrou lugar vazio para a cópia",
     "store.duplicate_unsaved": "{label} tem edições não salvas. A cópia é feita do preset gravado: salve antes para levá-las junto.",
@@ -5100,6 +5100,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.no_answer": "el pedal no respondió ({cmd}): ¿tiene el firmware waveod?",
     "py.bad_info": "respuesta inesperada a la solicitud de información",
     "py.flash_status_short": "respuesta corta a la solicitud del estado de la flash (¿protocolo 13?)",
+    "py.clocks_short": "respuesta corta a la solicitud de los relojes (¿protocolo 20?)",
     "py.lock_test_short": "respuesta corta a la prueba del bloqueo",
     "py.get_failed": "el pedal no devolvió el preset {n}",
     "py.describe_failed": "el pedal no describió el preset {n}",
@@ -5909,7 +5910,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copied": "{src} copiado a {dst}",
     "store.clip_copied": "{name} copiado: pégalo en cualquier preset con Ctrl+V o el botón derecho",
     "store.clip_pasted": "{name} pegado",
-    "store.clip_routing": "Split, Path B y Merge son parte del ruteo: no se copian",
     "store.clip_missing": "{name} no está en el pedal: no se puede copiar",
     "store.duplicate_full": "No queda ningún lugar vacío para la copia",
     "store.duplicate_unsaved": "{label} tiene ediciones sin guardar. La copia se hace del preset guardado: guarda antes para llevarlas.",
@@ -6753,6 +6753,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.no_answer": "das Pedal hat nicht geantwortet ({cmd}): läuft darauf die waveod-Firmware?",
     "py.bad_info": "unerwartete Antwort auf die Info-Anfrage",
     "py.flash_status_short": "kurze Antwort auf die Flash-Status-Anfrage (Protokoll 13?)",
+    "py.clocks_short": "kurze Antwort auf die Takt-Anfrage (Protokoll 20?)",
     "py.lock_test_short": "kurze Antwort auf den Sperrtest",
     "py.get_failed": "das Pedal hat Preset {n} nicht geliefert",
     "py.describe_failed": "das Pedal hat Preset {n} nicht beschrieben",
@@ -7562,7 +7563,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copied": "{src} nach {dst} kopiert",
     "store.clip_copied": "{name} kopiert: mit Strg+V oder Rechtsklick in jedes Preset einfügen",
     "store.clip_pasted": "{name} eingefügt",
-    "store.clip_routing": "Split, Path B und Merge gehören zum Routing: sie werden nicht kopiert",
     "store.clip_missing": "{name} ist nicht im Pedal: es kann nicht kopiert werden",
     "store.duplicate_full": "Kein freier Platz mehr für die Kopie",
     "store.duplicate_unsaved": "{label} hat ungespeicherte Änderungen. Die Kopie entsteht aus dem gespeicherten Preset: erst speichern, um sie mitzunehmen.",
@@ -8406,6 +8406,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.no_answer": "il pedale non ha risposto ({cmd}): ha il firmware waveod?",
     "py.bad_info": "risposta inattesa alla richiesta di informazioni",
     "py.flash_status_short": "risposta troppo corta alla richiesta dello stato della flash (protocollo 13?)",
+    "py.clocks_short": "risposta troppo corta alla richiesta dei clock (protocollo 20?)",
     "py.lock_test_short": "risposta troppo corta al test del blocco",
     "py.get_failed": "il pedale non ha restituito il preset {n}",
     "py.describe_failed": "il pedale non ha descritto il preset {n}",
@@ -9215,7 +9216,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.copied": "{src} copiato in {dst}",
     "store.clip_copied": "{name} copiato: incollalo in qualsiasi preset con Ctrl+V o il tasto destro",
     "store.clip_pasted": "{name} incollato",
-    "store.clip_routing": "Split, Path B e Merge fanno parte del routing: non vengono copiati",
     "store.clip_missing": "{name} non è nel pedale: non si può copiare",
     "store.duplicate_full": "Non resta nessun posto vuoto per la copia",
     "store.duplicate_unsaved": "{label} ha modifiche non salvate. La copia si fa dal preset salvato: salva prima per portarle con sé.",

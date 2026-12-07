@@ -176,6 +176,20 @@ static int relocate(const struct elf_view *e, struct module *m)
     return MODULE_OK;
 }
 
+/* The original app's RAM words that modules built for it outside its library read and write: the parallel routing's
+   Split / Path B / Merge (block toggle 0x20234025, module headers 0x20241F44) and the old NAM Clone module (block
+   time 0x20238198, CPU meter 0x202382A0). waveod keeps none of them (the state pool took their window), so such a
+   module would write into the blocks' state: it is refused. No module of the original's library has these words. */
+static int uses_app_words(const uint8_t *code, uint32_t size)
+{
+    for (uint32_t k = 0; k + 4 <= size; k += 4) {
+        uint32_t w = rd32(code + k);
+        if (w == 0x20234025u || w == 0x20241F44u || w == 0x20238198u || w == 0x202382A0u)
+            return 1;
+    }
+    return 0;
+}
+
 int module_load(const uint8_t *elf, uint32_t elf_size, uint16_t menu_index, struct module *out)
 {
     struct elf_view e;
@@ -243,6 +257,9 @@ int module_load(const uint8_t *elf, uint32_t elf_size, uint16_t menu_index, stru
             return MODULE_BAD_HEADER;
         out->desc = rd32(hdr + 0x0c);
         out->init = out->process = 0;
+    } else if (uses_app_words(pool_ptr(out->region[POOL_CODE], out->region_size[POOL_CODE]),
+                              out->region_size[POOL_CODE])) {
+        return MODULE_BAD_HEADER;
     }
     return MODULE_OK;
 }

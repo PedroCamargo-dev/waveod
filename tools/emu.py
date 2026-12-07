@@ -30,8 +30,8 @@ import struct
 import sys
 import zlib
 
-from unicorn import Uc, UcError, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE, UC_HOOK_MEM_READ, UC_ERR_INSN_INVALID, \
-    UC_ERR_EXCEPTION
+from unicorn import Uc, UcError, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_READ, \
+    UC_ERR_INSN_INVALID, UC_ERR_EXCEPTION
 from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R1, \
     UC_ARM_REG_R2, UC_ARM_REG_C1_C0_2, UC_ARM_REG_FPEXC, UC_CPU_ARM_MAX
 from unicorn import arm_const
@@ -63,6 +63,51 @@ SRC_SRSR = 0x400f8008
 # the temperature monitor (board/qme200/tempmon.c) and its factory calibration: a part fused with 105 C at count
 # 0x4A0 and 25 C at 0x5A0 (typical numbers); the die reads Emu.cpu_temp degrees once measuring started
 TEMPMON_TS0, TEMPMON_TS0_SET, OCOTP_ANA1 = 0x400d8180, 0x400d8184, 0x401f44e0
+# The clock tree as a bootloader could leave it (MADE UP: the emulator runs no bootloader; the pedal's own values
+# come from tools/clockstatus.py): PLL2 528 MHz and PLL3 480 MHz with the PFDs at their reset values, the SDRAM
+# on PLL2 PFD2 / 3 = 132 MHz, the flash on PLL3 PFD0 / 6 = 110.8 MHz, VDD_SOC at its 1.15 V reset value, the SEMC
+# with NXP's EVK SDRAM timings. clock.c then sets the core (PLL1, the dividers, VDD_SOC) as on the pedal.
+BOOT_CLOCKS = {
+    0x400fc014: 0x00020340,                 # CBCDR: SEMC_PODF /3, SEMC_CLK_SEL alt (PLL2 PFD2), IPG /4
+    0x400fc01c: 0x60000000 | 5 << 23 | 0x40,    # CSCMR1: FLEXSPI_CLK_SEL PLL3 PFD0, FLEXSPI_PODF /6, PERCLK = crystal / 1
+    0x400d8010: 0x00003040,                 # PLL_USB1: POWER, ENABLE, EN_USB_CLKS, 20x
+    0x400d8030: 0x00002001,                 # PLL_SYS: ENABLE, 22x
+    0x400d80f0: 0x0f1a230d,                 # PFD_480 reset value
+    0x400d8100: 0x1018101b,                 # PFD_528 reset value
+    0x4008000c: 0x0000000e,                 # DCDC_REG3: TRG 1.15 V
+    0x402f0040: 0x00000f31, 0x402f0044: 0x00652922, 0x402f0048: 0x00010920, 0x402f004c: 0x50210a08,
+}
+BKPT_TRAP = 0xbe5c                          # BKPT #0x5C: a system instruction, emulated (Board.system_trap)
+
+
+def code_ranges(elf):
+    """[start, end) of the Thumb code, from the ELF's ARM mapping symbols ($t code, $d data, $a ARM code)"""
+    shoff, = struct.unpack_from('<I', elf, 32)
+    shnum, = struct.unpack_from('<H', elf, 48)
+    secs = [struct.unpack_from('<10I', elf, shoff + 40 * i) for i in range(shnum)]
+    marks = []
+    for s in secs:
+        if s[1] != 2:                           # SHT_SYMTAB
+            continue
+        strtab = secs[s[6]]
+        for j in range(s[5] // 16):
+            nm, val, size, info, other, shndx = struct.unpack_from('<IIIBBH', elf, s[4] + 16 * j)
+            o = strtab[4] + nm
+            if elf[o:o + 1] == b'$' and elf[o + 1:o + 2] in (b't', b'd', b'a') and shndx:
+                end = elf.index(b'\0', o)
+                if end == o + 2 or elf[o + 2:o + 3] == b'.':
+                    marks.append((val & ~1, elf[o + 1:o + 2]))
+    marks = sorted(set(marks))
+    out = []
+    for k, (a, kind) in enumerate(marks):
+        if kind == b't':
+            nxt = next((b for b, _ in marks[k + 1:] if b > a), a + 0x1000000)
+            out.append((a, nxt))
+    return out
+
+
+CLOCK_PLLS = (0x400d8000, 0x400d8010, 0x400d8020, 0x400d8030, 0x400d8070, 0x400d80a0, 0x400d80e0)
+FLEXSPI_PLAIN = tuple(0x402a8000 + o for o in (0x04, 0x08, 0x0c, 0x60, 0x70, 0x80, 0x94, 0xc0))
 ANA1_CAL = 0x5A0 << 20 | 0x4A0 << 8 | 105
 WARM_KEPT = (0x400d4100, 0x400d4104, 0x400d4108, 0x400d410c, 0x400a4000, SRC_SRSR)   # SNVS LPGPR0-3, request word
 # footswitch LEDs: (red, green, blue) virtual pins of the shift register outputs (board/qme200/leds.c), active low
@@ -338,6 +383,7 @@ class Board:
         uc.mem_write(RETURN_STUB, b'\xfe\xe7')
         self.sp, self.reset = struct.unpack_from('<2I', mcu, struct.unpack_from('<I', mcu, 0x10)[0] - 0x20000)
         self.regs, self.poll = {}, collections.Counter()
+        self.regs.update(BOOT_CLOCKS)
         self.cyc = self.gpt = 0
         self.cyc_step = 50000                   # cycles an audio block measures (cpu:US sets it)
         self.in_block = 0                       # in an audio block: 1 until its first DWT_CYCCNT read, then 2
@@ -370,20 +416,62 @@ class Board:
         self.emu_ms = 0.0                       # emulated time, also while interrupts are off
         self.wd_cyc, self.wd_ms = 0, 0.0        # RTWDOG: cycle count and time at its last refresh
         self.out_bits, self.shift_out = [], None   # shift register: bits clocked out, the last latched word
+        self.traps = {}                         # address -> (hw1, hw2) of a system instruction replaced by a BKPT
+        code = code_ranges(open(elf_path, 'rb').read())
         for at in (0x10, 0x1c):
             fa, size, dst = struct.unpack_from('<3I', mcu, at)
-            self.hook_system_instructions(mcu[fa - 0x20000:fa - 0x20000 + size], dst)
+            self.hook_system_instructions(mcu[fa - 0x20000:fa - 0x20000 + size], dst, code)
+        if self.traps:
+            uc.hook_add(UC_HOOK_INTR, self.system_trap)
 
-    def hook_system_instructions(self, image, base):
-        """CPSID/CPSIE i, MSR/MRS of M-profile special registers: hooked by address and emulated"""
-        for off in range(0, len(image) - 3, 2):
-            hw1, hw2 = struct.unpack_from('<HH', image, off)
-            if hw1 in (0xb672, 0xb662) or (hw1 & 0xfff0) == 0xf380 and (hw2 & 0xff00) == 0x8800 \
-                    or hw1 == 0xf3ef and (hw2 & 0xf000) == 0x8000:
-                self.uc.hook_add(UC_HOOK_CODE, self.system_instruction, begin=base + off, end=base + off)
+    def hook_system_instructions(self, image, base, code):
+        """CPSID/CPSIE i, MSR/MRS of M-profile special registers, emulated. In the code the ELF's mapping symbols
+        mark ($t) each one is replaced by BKPT #0x5C (and a NOP after a 32-bit one) and emulated when it runs
+        (UC_HOOK_INTR, system_trap). Not a code hook per address: with them Unicorn walks every code hook at every
+        instruction while emu_start counts instructions (count=), and the firmware ran at ~5 M instructions/s
+        instead of ~180. One inside an IT block keeps its code hook (a BKPT there would run unconditionally); so
+        does every match without mapping symbols (an old ELF), as before."""
+        def is_system(hw1, hw2):
+            return hw1 in (0xb672, 0xb662) or (hw1 & 0xfff0) == 0xf380 and (hw2 & 0xff00) == 0x8800 \
+                or hw1 == 0xf3ef and (hw2 & 0xf000) == 0x8000
 
-    def system_instruction(self, uc, address, size, data):
-        hw1, hw2 = struct.unpack('<HH', uc.mem_read(address, 4))
+        def hook(address):
+            self.uc.hook_add(UC_HOOK_CODE, self.system_instruction, begin=address, end=address)
+
+        ranges = [(max(lo, base), min(hi, base + len(image))) for lo, hi in code if lo < base + len(image) and hi > base]
+        if not code:
+            for off in range(0, len(image) - 3, 2):
+                if is_system(*struct.unpack_from('<HH', image, off)):
+                    hook(base + off)
+            return
+        for lo, hi in ranges:
+            at, in_it = lo, 0
+            while at + 2 <= hi:
+                hw1 = struct.unpack_from('<H', image, at - base)[0]
+                size = 4 if hw1 >> 11 in (0x1d, 0x1e, 0x1f) else 2
+                hw2 = struct.unpack_from('<H', image, at - base + 2)[0] if at + 4 <= base + len(image) else 0
+                if is_system(hw1, hw2 if size == 4 else 0) or hw1 in (0xb672, 0xb662):
+                    if in_it:
+                        hook(at)
+                    else:
+                        self.traps[at] = (hw1, hw2)
+                        self.uc.mem_write(at, struct.pack('<H', BKPT_TRAP) + (b'\x00\xbf' if size == 4 else b''))
+                if in_it:
+                    in_it -= 1
+                if (hw1 & 0xff00) == 0xbf00 and hw1 & 0xf:          # IT: 1-4 instructions follow, conditional
+                    m = hw1 & 0xf
+                    in_it = 4 - (m & -m).bit_length() + 1
+                at += size
+
+    def system_trap(self, uc, intno, user):
+        pc = uc.reg_read(UC_ARM_REG_PC)
+        op = self.traps.get(pc) if intno == 7 else None
+        if op is None:                              # any other exception: a fault, as without this hook
+            raise UcError(UC_ERR_EXCEPTION)
+        self.system_instruction(uc, pc, 0, None, op)
+
+    def system_instruction(self, uc, address, size, data, op=None):
+        hw1, hw2 = op or struct.unpack('<HH', uc.mem_read(address, 4))
         if hw1 in (0xb672, 0xb662):
             self.primask = 1 if hw1 == 0xb672 else 0
             uc.reg_write(UC_ARM_REG_PC, (address + 2) | 1)
@@ -663,6 +751,15 @@ class Board:
             n = round(hot_n + (hot - self.cpu_temp) * (room_n - hot_n) / (hot - 25)) & 0xfff
             done = 4 if (self.regs.get(TEMPMON_TS0_SET, 0) | v) & 2 else 0
             v = (v & ~0xfff04) | n << 8 | done
+        elif a4 in CLOCK_PLLS:                  # the PLLs lock at once
+            v |= 1 << 31
+        elif a4 == 0x400fc048:                  # CCM_CDHIPR: no divider / mux handshake pending
+            v = 0
+        elif a4 == 0x40080000:                  # DCDC_REG0: STS_DC_OK
+            v |= 1 << 31
+        elif 0x400fc000 <= a4 < 0x400fc100 or 0x400d8000 <= a4 < 0x400d8180 or 0x40080000 <= a4 < 0x40080010 \
+                or 0x402f0000 <= a4 < 0x402f0100 or a4 in FLEXSPI_PLAIN:
+            pass                                # clock tree / SEMC / FlexSPI set-up: plain registers
         elif a4 == 0x403b0004:                  # ADC_ETC DONE0/1
             v = 3
         elif 0x403b0028 <= a4 < 0x403b0060 and (a4 - 0x403b0010) % 0x28 >= 0x18:
@@ -774,12 +871,15 @@ class Board:
         uc.reg_write(UC_ARM_REG_LR, RETURN_STUB | 1)
         n = [0]
         h = uc.hook_add(UC_HOOK_CODE, lambda *a: n.__setitem__(0, n[0] + 1)) if count_instructions else None
+        if h is not None:
+            uc.ctl_flush_tb()                   # code translated before the hook would not call it
         try:
             uc.emu_start(fn | 1, RETURN_STUB, count=budget)
         except UcError as ex:
             self.faults.append('%s at pc=%#x in call %#x' % (ex, uc.reg_read(UC_ARM_REG_PC), fn))
         if h is not None:
             uc.hook_del(h)
+            uc.ctl_flush_tb()                   # and code translated with it would keep calling into it
         uc.context_restore(ctx)
         return n[0]
 

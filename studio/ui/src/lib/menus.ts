@@ -99,12 +99,6 @@ export const MENUS: MenuInfo[] = RAW.map(([tag, key, color, dark, icon], menu) =
 /** the menus the browser offers: all of them, FX Loop, Send and Return included (ui_menus, since waveod runs them) */
 export const BROWSABLE = MENUS;
 
-/** the original's Split, Path B and Merge (EQ entries, src/fw/library.h ID_SPLIT..ID_MERGE): its way of making
- *  a dual chain, which the grid's routing does now. Presets that have them still show them; the browser does not
- *  offer them. */
-const ROUTING_IDS = new Set([0x01000070, 0x01000071, 0x01000072]);
-export const offered = (menu: number, item: { id: number }) => !(menu === 7 && ROUTING_IDS.has(item.id));
-
 export function menuInfo(menu: number): MenuInfo {
   return MENUS[menu] ?? { menu, tag: '?', name: '?', color: '#8A8780', dark: '#1F1E1C', icon: 'PLUS' };
 }

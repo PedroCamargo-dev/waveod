@@ -4,8 +4,11 @@
 #include "fw/settings_record.h"
 #include "model/drum_user.h"
 #include "platform/display.h"
+#include "platform/platform.h"
+#include "platform/safety.h"
 #include "platform/time.h"
 #include <string.h>
+#include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 /* stored layout (little endian, version 1 of the record) */
 struct stored {
@@ -21,14 +24,18 @@ struct stored {
     uint8_t drum_user;                      /* added: 0 (older records) = the bank's pattern */
     uint8_t language;                       /* added: 0 (older records) = English */
     uint8_t ctl_list;                       /* added: 0 (older records) = CONTROLES as cards */
+    uint8_t cpu_clock;                      /* added: 0 (older records) = 600 MHz */
 };
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
 #define SPILL_DEFAULT 3
 
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
+const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
 
-static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0 };
+static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0 };
+static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */
+static uint8_t clock_started;               /* settings_start_clock ran: the watchdogs are armed */
 
 #define SAVE_AFTER_MS 2000
 
@@ -56,6 +63,7 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->drum_user = s->drum_user;
     o->language = s->language;
     o->ctl_list = s->ctl_list;
+    o->cpu_clock = s->cpu_clock;
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -79,6 +87,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->drum_user = o.drum_user <= DRUM_USER_SLOTS ? o.drum_user : 0;
     s->language = o.language < SETTINGS_LANGUAGES ? o.language : 0;
     s->ctl_list = o.ctl_list == 1;
+    s->cpu_clock = o.cpu_clock < SETTINGS_CPU_CHOICES ? o.cpu_clock : 0;
 }
 
 void settings_apply(const struct settings *s)
@@ -87,6 +96,19 @@ void settings_apply(const struct settings *s)
     display_backlight(s->brightness);
     cabir_set_in_use(!s->cab_original);         /* the chain follows at its next build */
     engine_set_spill(settings_spill_ms[s->spill < SETTINGS_SPILL_CHOICES ? s->spill : SPILL_DEFAULT]);
+    uint8_t clock = s->cpu_clock < SETTINGS_CPU_CHOICES ? s->cpu_clock : 0;
+    if (clock_started && clock != clock_applied) {     /* at once; a crash with it on turns it off (app/recovery.c) */
+        safety_note_clock(clock > clock_applied ? clock : clock_applied);    /* while it moves: the higher */
+        engine_set_core_hz(plat_set_core_mhz(settings_cpu_mhz[clock], engine_set_core_hz));   /* then measured */
+        safety_note_clock(clock);
+        clock_applied = clock;
+    }
+}
+
+void settings_start_clock(const struct settings *s)
+{
+    clock_started = 1;
+    settings_apply(s);
 }
 
 int settings_save(const struct settings *s, struct preset_source *src)
@@ -101,7 +123,8 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->scene_mode == defaults.scene_mode && s->cab_original == defaults.cab_original &&
         s->spill == defaults.spill && s->tuner_strobe == defaults.tuner_strobe &&
         s->scene_manual == defaults.scene_manual && s->drum_user == defaults.drum_user &&
-        s->language == defaults.language && s->ctl_list == defaults.ctl_list)
+        s->language == defaults.language && s->ctl_list == defaults.ctl_list &&
+        s->cpu_clock == defaults.cpu_clock)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     int err = settings_record_write(src, &now, sizeof now);
