@@ -381,6 +381,23 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         }
     }
 
+    fun saveAs(destination: Int, name: String) {
+        if (destination !in 0..239) return
+        scope.launch(Dispatchers.IO) {
+            withContext(Dispatchers.Main) { busy = true }
+            try {
+                val nm = name.trim().take(17).ifBlank { rig?.name.orEmpty() }
+                session.edit(Commands.EDIT_NAME, 0, 0, 0, 0f, nm)
+                session.edit(Commands.EDIT_SAVE, destination, 0, 0, 0f, null)
+                val r = session.rig()
+                val list = session.presets()
+                withContext(Dispatchers.Main) { rig = r; presets = list; busy = false }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message; busy = false }
+            }
+        }
+    }
+
     fun save() {
         val index = rig?.index ?: return
         scope.launch(Dispatchers.IO) {

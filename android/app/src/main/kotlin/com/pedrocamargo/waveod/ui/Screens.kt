@@ -96,6 +96,8 @@ fun GradeScreen(state: PedalState) {
     var tempoOpen by remember { mutableStateOf(false) }
     var scenesOpen by remember { mutableStateOf(false) }
     var pendingLoad by remember { mutableStateOf<Int?>(null) }
+    var joint by remember { mutableStateOf<Int?>(null) }
+    var saveOpen by remember { mutableStateOf(false) }
     if (rig == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Lendo o preset…", color = Wv.label)
@@ -107,18 +109,23 @@ fun GradeScreen(state: PedalState) {
         Column(Modifier.fillMaxSize()) {
             PresetBar(state, rig, onAdd = { browser = true }, onMove = { moving = true }, onRoute = { routing = true },
                 onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true },
+                onSave = { saveOpen = true },
                 onPrev = { val i = rig.index - 1; if (i >= 0) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } },
                 onNext = { val i = rig.index + 1; if (i < 240) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } })
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
-                    BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight(), onAdd = { cell -> state.select(null, cell); browser = true })
-                    if (state.selectedSlot != null) ParamPanel(state, Modifier.width(350.dp).fillMaxHeight())
+                    BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight(), onAdd = { cell -> state.select(null, cell); browser = true }, onJoint = { joint = it })
+                    if (joint != null) JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.width(330.dp).fillMaxHeight())
+                    else if (state.selectedSlot != null) ParamPanel(state, Modifier.width(350.dp).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    BlockGrid(state, rig, Modifier.weight(if (state.selectedSlot != null) 1.15f else 1f).fillMaxWidth(), onAdd = { cell -> state.select(null, cell); browser = true })
-                    if (state.selectedSlot != null) ParamPanel(state, Modifier.weight(1f).fillMaxWidth())
-                    else KnobsHint()
+                    BlockGrid(state, rig, Modifier.weight(if (state.selectedSlot != null || joint != null) 1.15f else 1f).fillMaxWidth(), onAdd = { cell -> state.select(null, cell); browser = true }, onJoint = { joint = it })
+                    when {
+                        joint != null -> JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.weight(1f).fillMaxWidth())
+                        state.selectedSlot != null -> ParamPanel(state, Modifier.weight(1f).fillMaxWidth())
+                        else -> KnobsHint()
+                    }
                 }
             }
         }
@@ -128,6 +135,7 @@ fun GradeScreen(state: PedalState) {
     if (routing) RoutingSheet(state, rig, onClose = { routing = false })
     if (tempoOpen) TempoDialog(state, rig, onClose = { tempoOpen = false })
     if (scenesOpen) ScenesSheet(state, rig, onClose = { scenesOpen = false })
+    if (saveOpen) SaveDialog(state, rig, onClose = { saveOpen = false })
     pendingLoad?.let { index ->
         AlertDialog(
             onDismissRequest = { pendingLoad = null },
@@ -144,7 +152,8 @@ fun GradeScreen(state: PedalState) {
 
 @Composable
 private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: () -> Unit, onRoute: () -> Unit,
-                      onTempo: () -> Unit, onScenes: () -> Unit, onPrev: () -> Unit, onNext: () -> Unit) {
+                      onTempo: () -> Unit, onScenes: () -> Unit, onPrev: () -> Unit, onNext: () -> Unit,
+                      onSave: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Wv.bg).padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onPrev, enabled = rig.index > 0, shape = RoundedCornerShape(7.dp),
@@ -200,7 +209,7 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
             }
             Spacer(Modifier.width(6.dp))
             Button(
-                onClick = { state.save() },
+                onClick = onSave,
                 enabled = rig.dirty && !state.busy,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Wv.raised, contentColor = Wv.text,
@@ -300,7 +309,27 @@ private fun ParamRow(p: Param, state: PedalState) {
             Text(p.text.ifBlank { formatValue(value, p) }, color = Wv.text,
                 style = MaterialTheme.typography.bodyMedium, fontFamily = Wv.mono)
         }
-        Slider(
+        if (p.options.isNotEmpty()) {
+            var open by remember(p.k) { mutableStateOf(false) }
+            val index = (value - p.min).let { if (p.step > 0f) (it / p.step).roundToInt() else it.roundToInt() }
+                .coerceIn(0, p.options.lastIndex)
+            Box {
+                OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                    Text(p.options.getOrNull(index) ?: p.text, color = Wv.text,
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
+                    p.options.forEachIndexed { i, name ->
+                        DropdownMenuItem(text = { Text(name, color = if (i == index) Wv.accent else Wv.text) },
+                            onClick = { open = false; state.setParam(p.k, p.min + i * p.step) })
+                    }
+                }
+            }
+        } else if (p.min == 0f && p.max == 1f && p.step == 1f) {
+            Switch(checked = value > 0.5f, onCheckedChange = { state.setParam(p.k, if (it) 1f else 0f) },
+                colors = SwitchDefaults.colors(checkedThumbColor = Wv.bg, checkedTrackColor = Wv.accent))
+        } else Slider(
             value = value.coerceIn(p.min, p.max),
             onValueChange = { state.drag(true); state.setParam(p.k, it) },
             onValueChangeFinished = {
@@ -1112,4 +1141,77 @@ private fun RouteSegmenter(mode: Int, onPick: (Int) -> Unit) {
             }
         }
     }
+}
+
+
+/** the Studio's ROTEAMENTO panel: the three parameters of the selected split or merge */
+@Composable
+private fun JointPanel(state: PedalState, joint: Int, onClose: () -> Unit, modifier: Modifier) {
+    val split = joint == 0
+    val names = if (split) listOf("Equilíbrio", "Nível A", "Nível B")
+    else listOf("Mistura", "Pan A", "Pan B")
+    val base = if (split) 0 else 3
+    Column(modifier.background(Wv.surface)) {
+        HorizontalDivider(color = Wv.line)
+        SectionTitle(if (split) "Roteamento · Divisão" else "Roteamento · Junção") {
+            TextButton(onClick = onClose) { Text("Fechar", color = Wv.off) }
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            names.forEachIndexed { i, name ->
+                var v by remember(state.rig?.route?.joints?.getOrNull(base + i) ?: 50) {
+                    mutableFloatStateOf((state.rig?.route?.joints?.getOrNull(base + i) ?: 50).toFloat())
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(name, color = Wv.label, style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f))
+                    Text(v.roundToInt().toString(), color = Wv.text,
+                        style = MaterialTheme.typography.bodyMedium, fontFamily = Wv.mono)
+                }
+                Slider(value = v, onValueChange = { v = it }, onValueChangeFinished = { state.setJoint(base + i, v.roundToInt()) },
+                    valueRange = 0f..100f,
+                    colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
+                        inactiveTrackColor = Wv.track))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+
+/** the Studio's save sheet: the name and where it goes (EDIT_NAME + EDIT_SAVE) */
+@Composable
+private fun SaveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
+    var name by remember(rig.index) { mutableStateOf(rig.name) }
+    var dest by remember(rig.index) { mutableStateOf(rig.index.toString()) }
+    val destIndex = dest.toIntOrNull()?.minus(1)?.takeIf { it in 0..239 }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Salvar preset") },
+        text = {
+            Column {
+                OutlinedTextField(value = name, onValueChange = { name = it.take(17) }, singleLine = true,
+                    label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = dest, onValueChange = { dest = it.filter { c -> c.isDigit() }.take(3) },
+                    singleLine = true, label = { Text("Destino (1–240)") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    destIndex?.let { "Vai para ${PresetCodec.label(it)}" }
+                        ?: "Digite o número do preset de destino",
+                    color = if (destIndex != null) Wv.label else Wv.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (rig.dirty) Text("As alterações não salvas vão junto.", color = Wv.off,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val d = destIndex
+                if (d != null) { state.saveAs(d, name); onClose() }
+            }, enabled = destIndex != null && name.isNotBlank()) { Text("Salvar") }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
+        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+    )
 }

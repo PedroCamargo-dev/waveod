@@ -98,7 +98,7 @@ fun IconPlus(color: Color, sizeDp: Int = 22) {
  * dashed "add"; IN and OUT close the wire.
  */
 @Composable
-fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> Unit) {
+fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> Unit, onJoint: (Int) -> Unit = {}) {
     val rows = rig.lanes?.rows ?: 2
     val gap = 8.dp
     val side = 30.dp
@@ -169,6 +169,23 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                         else -> drawLine(Wv.wire, Offset(left, y), Offset(right, y), strokeWidth = wire)
                     }
                 }
+                // the split and merge diamonds, as the Studio puts them on the wire
+                if (rig.route.mode == 1 || rig.route.mode == 2) {
+                    fun diamond(x: Float, y: Float) {
+                        val r = 6.dp.toPx()
+                        val outer = Path().apply {
+                            moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close()
+                        }
+                        drawPath(outer, Wv.accent)
+                        val i = 2.5.dp.toPx()
+                        val inner = Path().apply {
+                            moveTo(x, y - i); lineTo(x + i, y); lineTo(x, y + i); lineTo(x - i, y); close()
+                        }
+                        drawPath(inner, Wv.bg)
+                    }
+                    diamond(xAt(rig.route.split.coerceIn(0, 6)), rowY(0))
+                    if (rig.route.mode == 1) diamond(xAt(rig.route.merge.coerceIn(0, 6)), rowY(0))
+                }
                 // a dot where the wire meets each cell
                 for (lane in 0 until rows) {
                     val y = rowY(lane)
@@ -208,6 +225,15 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                         }
                     }
                     if (lane < rows - 1) Spacer(Modifier.height(12.dp))
+                }
+            }
+            if (rig.route.mode == 1 || rig.route.mode == 2) {
+                val y = cell / 2 - 13.dp
+                val xSplit = side + (cell + gap) * rig.route.split.coerceIn(0, 6) - 13.dp
+                Box(Modifier.offset(x = xSplit, y = y).size(26.dp).clickable { onJoint(0) })
+                if (rig.route.mode == 1) {
+                    val xMerge = side + (cell + gap) * rig.route.merge.coerceIn(0, 6) - 13.dp
+                    Box(Modifier.offset(x = xMerge, y = y).size(26.dp).clickable { onJoint(1) })
                 }
             }
         }
