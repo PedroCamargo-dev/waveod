@@ -451,10 +451,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Presets", style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.weight(1f))
-            Text("${state.presets.size} bancos", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+        ScreenHeader("Presets", "${state.presets.size} presets") {
             TextButton(onClick = { favoritesOpen = true }) { Text("Favoritos") }
             Box {
                 TextButton(onClick = { menu = true }) { Text("Dados") }
@@ -470,7 +467,6 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                 }
             }
         }
-        HorizontalDivider(color = Wv.line)
         if (state.presets.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lendo presets…", color = Wv.label) }
         } else {
@@ -719,7 +715,12 @@ private fun MoveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
 }
 
 @Composable
-fun PedalScreen(session: PedalSession, state: PedalState) {
+fun PedalScreen(
+    session: PedalSession,
+    state: PedalState,
+    onReamp: () -> Unit = {},
+    onLevel: () -> Unit = {},
+) {
     val info = state.info
     val latency = state.latency
     val scope = rememberCoroutineScope()
@@ -735,9 +736,12 @@ fun PedalScreen(session: PedalSession, state: PedalState) {
             }
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("O pedal", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("O pedal", "Memória, flash e firmware") {
+            OutlinedButton(onClick = onReamp, shape = RoundedCornerShape(7.dp)) { Text("Reamp") }
+            OutlinedButton(onClick = onLevel, shape = RoundedCornerShape(7.dp)) { Text("Level") }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Card2 {
             if (info == null) {
                 Text("Lendo o pedal…", color = Wv.label)
@@ -753,9 +757,7 @@ fun PedalScreen(session: PedalSession, state: PedalState) {
                 if (store.isNotEmpty()) Key("Memória", store)
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Text("Flash", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
+        SectionTitle("Flash")
         Card2 {
             var dumpBusy by remember { mutableStateOf(false) }
             var dumpMsg by remember { mutableStateOf<String?>(null) }
@@ -782,9 +784,7 @@ fun PedalScreen(session: PedalSession, state: PedalState) {
             }
             dumpMsg?.let { Text(it, color = Wv.ok, style = MaterialTheme.typography.bodySmall) }
         }
-        Spacer(Modifier.height(14.dp))
-        Text("Firmware", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
+        SectionTitle("Firmware")
         Card2 {
             val selected = fw
             if (selected == null) {
@@ -823,9 +823,7 @@ fun PedalScreen(session: PedalSession, state: PedalState) {
                 Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Text("Latência", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
+        SectionTitle("Latência")
         Card2 {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -837,6 +835,7 @@ fun PedalScreen(session: PedalSession, state: PedalState) {
                     Text("Medir")
                 }
             }
+        }
         }
     }
 }

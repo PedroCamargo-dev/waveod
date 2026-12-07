@@ -27,8 +27,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -88,60 +91,28 @@ import androidx.compose.foundation.Image
 fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.pedrocamargo.waveod.audio.AndroidModuleBuilder? = null) {
     val scope = rememberCoroutineScope()
     val state = remember { PedalState(session, scope).also { it.start() } }
-    val drawer = rememberDrawerState(DrawerValue.Closed)
     var updateOpen by remember { mutableStateOf(false) }
     var reampOpen by remember { mutableStateOf(false) }
     var levelOpen by remember { mutableStateOf(false) }
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = Wv.surface, drawerContentColor = Wv.text) {
-                DrawerContent(state, onUpdate = { updateOpen = true }) { scope.launch { drawer.close() } }
-            }
-        },
-    ) {
-        Scaffold(
-            containerColor = Wv.bg,
-            contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-            topBar = {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Wv.bg, titleContentColor = Wv.text),
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawer.open() } }) {
-                            Icon(Icons.Outlined.Menu, contentDescription = "Telas", tint = Wv.text)
-                        }
-                    },
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(painterResource(R.drawable.mark), null, Modifier.height(22.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("waveod Studio", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                                Text(state.screen.title.uppercase(), color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    },
-                    actions = {
-                        ConnectionChip(state.status)
-                    },
-                )
-            },
-            bottomBar = { StatusBar(state, onReamp = { reampOpen = true }, onLevel = { levelOpen = true }) },
-        ) { pad ->
-            Box(Modifier.padding(pad).fillMaxSize()) {
-                if (!state.connected) {
-                    ConnectScreen(state)
-                } else when (state.screen) {
-                    WvScreen.Grid -> GradeScreen(state)
-                    WvScreen.Presets -> PresetsScreen(session, state)
-                    WvScreen.Effects -> EffectsScreen(session, state)
-                    WvScreen.Nam -> NamScreen(session, state)
-                    WvScreen.Irs -> IrsScreen(session, state)
-                    WvScreen.Drums -> DrumsScreen(session, state)
-                    WvScreen.Global -> GlobalScreen(session, state)
-                    WvScreen.Perf -> PerfScreen(session, state, builder)
-                    WvScreen.Pedal -> PedalScreen(session, state)
-                }
+    Scaffold(
+        containerColor = Wv.bg,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        topBar = { WaveodTopBar(state) { updateOpen = true } },
+        bottomBar = { StatusBar(state) },
+    ) { pad ->
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            if (!state.connected) {
+                ConnectScreen(state)
+            } else when (state.screen) {
+                WvScreen.Grid -> GradeScreen(state)
+                WvScreen.Presets -> PresetsScreen(session, state)
+                WvScreen.Effects -> EffectsScreen(session, state)
+                WvScreen.Nam -> NamScreen(session, state)
+                WvScreen.Irs -> IrsScreen(session, state)
+                WvScreen.Drums -> DrumsScreen(session, state)
+                WvScreen.Global -> GlobalScreen(session, state)
+                WvScreen.Perf -> PerfScreen(session, state, builder)
+                WvScreen.Pedal -> PedalScreen(session, state, onReamp = { reampOpen = true }, onLevel = { levelOpen = true })
             }
         }
     }
@@ -157,98 +128,38 @@ fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.p
 }
 
 @Composable
-private fun DrawerContent(state: PedalState, onUpdate: () -> Unit, close: () -> Unit) {
-    Column(Modifier.fillMaxHeight().padding(vertical = 18.dp)) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.mark), null, Modifier.height(26.dp))
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text("waveod Studio", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-                Text("Android · pedal QME-200", color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = Wv.line)
-        WvScreen.entries.forEach { screen ->
-            val selected = state.screen == screen
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 2.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) Wv.raised else Color.Transparent)
-                    .clickable { state.screen = screen; close() }
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ScreenTag(screen)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    screen.title,
-                    color = if (selected) Wv.text else Wv.label,
-                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                )
-                if (selected) {
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(Wv.accent))
+private fun WaveodTopBar(state: PedalState, onUpdate: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().background(Wv.bg)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.mark), null, Modifier.height(22.dp))
+            Spacer(Modifier.width(9.dp))
+            Text("waveod", color = Wv.text, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.width(4.dp))
+            Text("Studio", color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.weight(1f))
+            ConnectionChip(state.status)
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Outlined.MoreVert, "Mais", tint = Wv.label, modifier = Modifier.size(20.dp))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Wv.raised) {
+                    DropdownMenuItem(text = { Text("Atualizar app") }, onClick = { menu = false; onUpdate() })
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        HorizontalDivider(color = Wv.line)
-        Row(Modifier.fillMaxWidth().clickable { onUpdate(); close() }.padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("Atualizar app", color = Wv.text, style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f))
-            Text("GitHub", color = Wv.off, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-        }
-        HorizontalDivider(color = Wv.line)
-        Text(
-            "Firmware waveod  ·  protocolo ${state.status?.protocol ?: 0}",
-            color = Wv.off,
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(20.dp),
-        )
+        WvTabs(state)
     }
 }
 
 @Composable
-fun ScreenTag(screen: WvScreen) {
-    val tag = when (screen) {
-        WvScreen.Grid -> "GR"; WvScreen.Presets -> "PR"; WvScreen.Effects -> "FX"; WvScreen.Nam -> "NA"
-        WvScreen.Irs -> "IR"; WvScreen.Drums -> "DR"; WvScreen.Global -> "GL"; WvScreen.Perf -> "PE"; WvScreen.Pedal -> "PD"
-    }
-    Box(
-        Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(Wv.raised).border(1.dp, Wv.borderOff, RoundedCornerShape(7.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(tag, color = Wv.accent, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-    }
-}
-
-@Composable
-private fun ConnectionChip(status: LinkStatus?) {
-    val ok = status?.phase == "connected"
-    Row(
-        Modifier.padding(end = 12.dp).clip(RoundedCornerShape(999.dp)).background(Wv.surface)
-            .border(1.dp, Wv.line, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(if (ok) Wv.ok else Wv.accent))
-        Spacer(Modifier.width(7.dp))
-        Text(
-            if (ok) "${status?.version}" else phaseText(status),
-            color = if (ok) Wv.text else Wv.label,
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-        )
-    }
-}
-
-@Composable
-private fun StatusBar(state: PedalState, onReamp: () -> Unit, onLevel: () -> Unit) {
+private fun StatusBar(state: PedalState) {
     Row(
         Modifier.fillMaxWidth().background(Wv.surface).navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(if (state.connected) Wv.ok else Wv.accent))
@@ -267,25 +178,7 @@ private fun StatusBar(state: PedalState, onReamp: () -> Unit, onLevel: () -> Uni
             Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(10.dp))
-        TextButton(onClick = onLevel, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-            Text("LEVEL", color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-        }
-        TextButton(onClick = onReamp, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
-            Text("REAMP", color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
-        }
     }
-}
-
-private fun phaseText(s: LinkStatus?): String = when (s?.phase) {
-    "connected" -> "conectado"
-    "starting" -> "iniciando…"
-    "searching" -> if (s.code == "py.link_busy") "porta MIDI em uso" else "procurando o pedal…"
-    "busy" -> "porta MIDI em uso"
-    "silent" -> "o pedal não respondeu"
-    "old" -> "firmware antigo (protocolo ${s.protocol})"
-    "updating" -> "gravando firmware…"
-    else -> s?.message?.ifBlank { "procurando o pedal…" } ?: "iniciando…"
 }
 
 @Composable

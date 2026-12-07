@@ -2,6 +2,13 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.3
+
+- **Interface do app reorganizada**: as nove telas ficam sempre visíveis em abas (como no waveod Studio) em vez de
+  escondidas numa gaveta; toda tela abre com o mesmo cabeçalho (título, subtítulo e ações à direita), títulos de
+  seção separam os grupos e a barra de estado carrega só a conexão — Reamp e Level foram para a tela Pedal. Um
+  estilo de chip, um de cartão, um de botão.
+
 ## v0.5.2
 
 - **wvlib no app Android**: a aba Efeitos agora tem as mesmas duas fontes do waveod Studio — a biblioteca do

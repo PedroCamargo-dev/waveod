@@ -2,6 +2,13 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.3
+
+- **Android interface reorganized**: the nine screens are always visible as tabs (as in waveod Studio) instead of
+  hidden in a drawer; every screen opens with the same header (title, subtitle, actions on the right), section
+  titles separate the groups, and the status bar carries only the connection — Reamp and Level live in the Pedal
+  screen. One chip, one card, one button style.
+
 ## v0.5.2
 
 - **wvlib in the Android app**: the Effects tab now has the same two sources as waveod Studio — the pedal's own

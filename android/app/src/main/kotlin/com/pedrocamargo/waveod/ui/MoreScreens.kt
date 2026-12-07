@@ -142,37 +142,25 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Efeitos", style = MaterialTheme.typography.headlineMedium)
-                val used = lib?.jInt("used") ?: 0
-                val cap = lib?.jInt("capacity") ?: 0
-                Text("${lib?.jArr("modules")?.size ?: 0} módulos  ·  $used / $cap bytes", color = Wv.label,
-                    style = MaterialTheme.typography.bodySmall)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf("pedal" to "Pedal", "wvlib" to "wvlib").forEach { (id, label) ->
-                    val on = source == id
-                    Box(Modifier.clip(RoundedCornerShape(6.dp))
-                        .background(if (on) Wv.accent else Wv.raised)
-                        .clickable { source = id }
-                        .padding(horizontal = 9.dp, vertical = 5.dp)) {
-                        Text(label, color = if (on) Wv.accentInk else Wv.label,
-                            style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+        val used = lib?.jInt("used") ?: 0
+        val cap = lib?.jInt("capacity") ?: 0
+        ScreenHeader(
+            "Efeitos",
+            "${lib?.jArr("modules")?.size ?: 0} módulos  ·  $used / $cap bytes",
+            actions = {
                 if (source == "pedal") {
-                    Spacer(Modifier.width(4.dp))
-                    Button(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Wv.raised, contentColor = Wv.text)) {
+                    OutlinedButton(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) {
                         Icon(Icons.Outlined.Add, null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(5.dp))
                         Text("Instalar .elf")
                     }
                 }
-            }
-        }
-        HorizontalDivider(color = Wv.line)
+            },
+            second = {
+                WvChip("Pedal", source == "pedal") { source = "pedal" }
+                WvChip("wvlib", source == "wvlib") { source = "wvlib" }
+            },
+        )
         if (source == "wvlib") {
             WvlibPanel(session, state) { data -> lib = data }
         } else if (lib == null) {
@@ -287,17 +275,11 @@ fun NamScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("NAM / Clone", style = MaterialTheme.typography.headlineMedium)
-                Text("Capturas de NAM e do Clone original nos 20 slots", color = Wv.label,
-                    style = MaterialTheme.typography.bodySmall)
-            }
+        ScreenHeader("NAM / Clone", "Capturas de NAM e do Clone original nos 20 slots") {
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
         }
-        HorizontalDivider(color = Wv.line)
         if (clones == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Wv.accent) }
         } else {
@@ -463,16 +445,11 @@ fun IrsScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("IRs do usuário", style = MaterialTheme.typography.headlineMedium)
-                Text("20 slots de resposta de impulso", color = Wv.label, style = MaterialTheme.typography.bodySmall)
-            }
+        ScreenHeader("IRs do usuário", "20 slots de resposta de impulso") {
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
         }
-        HorizontalDivider(color = Wv.line)
         if (irs == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Wv.accent) }
         } else {
@@ -684,19 +661,16 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Bateria", style = MaterialTheme.typography.headlineMedium)
-                val d = drums
-                Text("${d?.jInt("places") ?: 0} lugares · ${d?.jInt("sounds") ?: 0} sons · até ${d?.jInt("max_events") ?: 0} eventos",
-                    color = Wv.label, style = MaterialTheme.typography.bodySmall)
-            }
+        val d = drums
+        ScreenHeader(
+            "Bateria",
+            "${d?.jInt("places") ?: 0} lugares · ${d?.jInt("sounds") ?: 0} sons · até ${d?.jInt("max_events") ?: 0} eventos",
+        ) {
             TextButton(onClick = { importing = true }) { Text("Importar .mid") }
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
         }
-        HorizontalDivider(color = Wv.line)
         if (drums == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Wv.accent) }
         } else {
@@ -841,20 +815,14 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Global", style = MaterialTheme.typography.headlineMedium)
-                Text("Ajustes do pedal e EQ global", color = Wv.label, style = MaterialTheme.typography.bodySmall)
-            }
+        ScreenHeader("Global", "Ajustes do pedal e EQ global") {
             if (busy) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
             }
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
         }
-        HorizontalDivider(color = Wv.line)
         if (settings == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Wv.accent) }
         } else {
@@ -864,8 +832,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                     val rows = card.rows.filter { s[it.name] is JsonObject }
                     if (rows.isEmpty()) continue
                     item(key = "card_" + card.id) {
-                        Text(card.title, color = Wv.text, style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+                        SectionTitle(card.title)
                     }
                     items(rows, key = { it.name }) { r ->
                         val o = s[r.name] as JsonObject
@@ -875,8 +842,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                 }
                 item {
                     Spacer(Modifier.height(10.dp))
-                    Text("EQ global", color = Wv.text, style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(horizontal = 4.dp))
+                    SectionTitle("EQ global")
                     val eq = s["eq"] as? JsonArray
                     if (eq == null) Text("sem EQ", color = Wv.off)
                     else eq.forEachIndexed { i, el ->
@@ -1088,20 +1054,18 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Desempenho", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Desempenho", "Perfil do pedal e bench de amps") {
             OutlinedButton(onClick = { live = !live }, shape = RoundedCornerShape(7.dp)) {
                 Text(if (live) "Parar" else "Ao vivo")
             }
-            Spacer(Modifier.width(6.dp))
             OutlinedButton(onClick = { scope.launch { readProfile() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(5.dp))
                 Text("Ler perfil")
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
         val p = profile
         if (p == null) Text("Lendo o perfil…", color = Wv.label)
         else {
@@ -1200,6 +1164,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
         }
         Spacer(Modifier.height(20.dp))
     }
+        }
 }
 
 @Composable
