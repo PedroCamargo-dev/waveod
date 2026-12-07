@@ -1278,8 +1278,8 @@ export type MsgKey =
   | 'link.starting'
   | 'link.searching'
   | 'link.busy'
-  | 'link.silent'
   | 'link.boot'
+  | 'link.silent'
   | 'link.old'
   | 'link.failed'
   | 'link.updating'
@@ -2886,8 +2886,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "looking for the pedal…",
     "link.searching": "waiting for the pedal",
     "link.busy": "port in use by another program",
-    "link.silent": "the pedal did not answer",
     "link.boot": "update mode",
+    "link.silent": "the pedal did not answer",
     "link.old": "old firmware",
     "link.failed": "emulator stopped",
     "link.updating": "writing firmware…",
@@ -4493,8 +4493,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "procurando o pedal…",
     "link.searching": "esperando o pedal",
     "link.busy": "porta em uso por outro programa",
-    "link.silent": "o pedal não respondeu",
     "link.boot": "modo de atualização",
+    "link.silent": "o pedal não respondeu",
     "link.old": "firmware antigo",
     "link.failed": "emulador parado",
     "link.updating": "gravando firmware…",
@@ -6100,8 +6100,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "buscando el pedal…",
     "link.searching": "esperando el pedal",
     "link.busy": "puerto en uso por otro programa",
-    "link.silent": "el pedal no respondió",
     "link.boot": "modo de actualización",
+    "link.silent": "el pedal no respondió",
     "link.old": "firmware antiguo",
     "link.failed": "emulador detenido",
     "link.updating": "escribiendo firmware…",
@@ -7707,8 +7707,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "suche das Pedal…",
     "link.searching": "warte auf das Pedal",
     "link.busy": "Port von einem anderen Programm belegt",
-    "link.silent": "das Pedal hat nicht geantwortet",
     "link.boot": "Update-Modus",
+    "link.silent": "das Pedal hat nicht geantwortet",
     "link.old": "alte Firmware",
     "link.failed": "Emulator angehalten",
     "link.updating": "Firmware wird geschrieben…",
@@ -9314,8 +9314,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "ricerca del pedale…",
     "link.searching": "in attesa del pedale",
     "link.busy": "porta usata da un altro programma",
-    "link.silent": "il pedale non ha risposto",
     "link.boot": "modalità aggiornamento",
+    "link.silent": "il pedale non ha risposto",
     "link.old": "firmware vecchio",
     "link.failed": "emulatore fermo",
     "link.updating": "scrittura del firmware…",
