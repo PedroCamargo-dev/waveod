@@ -1,0 +1,101 @@
+[
+ {
+  "tag_name": "v9.0.0",
+  "draft": true,
+  "prerelease": false,
+  "body": "draft",
+  "html_url": "https://x/9",
+  "assets": [
+   {
+    "name": "waveod-studio-android-v9.0.0.apk",
+    "browser_download_url": "https://x/9.apk",
+    "size": 10,
+    "digest": "sha256:ebe68421d3d7219ba2ae84aaa7af57c6bc9bdf8e3407a76c1c98d8d076c0365c"
+   }
+  ]
+ },
+ {
+  "tag_name": "v8.0.0",
+  "draft": false,
+  "prerelease": true,
+  "body": "pre",
+  "html_url": "https://x/8",
+  "assets": [
+   {
+    "name": "waveod-studio-android-v8.0.0.apk",
+    "browser_download_url": "https://x/8.apk",
+    "size": 10,
+    "digest": "sha256:ebe68421d3d7219ba2ae84aaa7af57c6bc9bdf8e3407a76c1c98d8d076c0365c"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.4.3",
+  "draft": false,
+  "prerelease": false,
+  "body": "no apk here",
+  "html_url": "https://x/043",
+  "assets": [
+   {
+    "name": "waveod-v0.4.3.bin",
+    "browser_download_url": "https://x/fw.bin",
+    "size": 10
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.4.2",
+  "draft": false,
+  "prerelease": false,
+  "body": "the notes",
+  "html_url": "https://x/042",
+  "assets": [
+   {
+    "name": "waveod-studio-android-v0.4.2.apk",
+    "browser_download_url": "https://x/apk",
+    "size": 36,
+    "digest": "sha256:ebe68421d3d7219ba2ae84aaa7af57c6bc9bdf8e3407a76c1c98d8d076c0365c"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://x/sums",
+    "size": 100
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.4.1",
+  "draft": false,
+  "prerelease": false,
+  "body": "current",
+  "html_url": "https://x/041",
+  "assets": [
+   {
+    "name": "waveod-studio-android-v0.4.1.apk",
+    "browser_download_url": "https://x/old.apk",
+    "size": 10,
+    "digest": "sha256:ebe68421d3d7219ba2ae84aaa7af57c6bc9bdf8e3407a76c1c98d8d076c0365c"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.5.0",
+  "draft": false,
+  "prerelease": false,
+  "body": "underscores",
+  "html_url": "https://x/050",
+  "assets": [
+   {
+    "name": "WaveOD_Studio_Android-v0.5.0.apk",
+    "browser_download_url": "https://x/underscore.apk",
+    "size": 36,
+    "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+   },
+   {
+    "name": "SHA256SUMS.txt",
+    "browser_download_url": "https://x/sums",
+    "size": 100
+   }
+  ]
+ }
+]

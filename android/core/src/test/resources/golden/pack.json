@@ -1,0 +1,855 @@
+{
+ "needs": {
+  "clones": {
+   "0": [
+    0
+   ]
+  },
+  "irs": {
+   "3": [
+    1,
+    6
+   ],
+   "1": [
+    6
+   ]
+  },
+  "modules": {}
+ },
+ "plan": [
+  {
+   "key": "clone:0",
+   "type": "clone",
+   "src": 0,
+   "name": "Lead NAM",
+   "kind": "nam",
+   "size": 7620,
+   "dst": 5,
+   "options": [
+    {
+     "slot": 0,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 1,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 2,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 3,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 4,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 5,
+     "name": "Lead NAM",
+     "used": true,
+     "same": true
+    },
+    {
+     "slot": 6,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 7,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 8,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 9,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 10,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 11,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 12,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 13,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 14,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 15,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 16,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 17,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 18,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 19,
+     "name": "",
+     "used": false,
+     "same": false
+    }
+   ],
+   "action": "reuse"
+  },
+  {
+   "key": "ir:3",
+   "type": "ir",
+   "src": 3,
+   "name": "Cab A",
+   "kind": "user",
+   "size": 4096,
+   "dst": 0,
+   "options": [
+    {
+     "slot": 0,
+     "name": "Cab A here",
+     "used": true,
+     "same": true
+    },
+    {
+     "slot": 1,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 2,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 3,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 4,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 5,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 6,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 7,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 8,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 9,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 10,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 11,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 12,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 13,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 14,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 15,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 16,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 17,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 18,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 19,
+     "name": "",
+     "used": false,
+     "same": false
+    }
+   ],
+   "action": "reuse"
+  },
+  {
+   "key": "module:570f0001",
+   "type": "module",
+   "src": 1460600833,
+   "name": "Stereo Util",
+   "kind": "module",
+   "menu": 15,
+   "size": 2332,
+   "dst": null,
+   "category": "Utility",
+   "action": "skip"
+  }
+ ],
+ "plan_install": [
+  {
+   "key": "clone:0",
+   "type": "clone",
+   "src": 0,
+   "name": "Lead NAM",
+   "kind": "nam",
+   "size": 7620,
+   "dst": 5,
+   "options": [
+    {
+     "slot": 0,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 1,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 2,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 3,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 4,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 5,
+     "name": "Lead NAM",
+     "used": true,
+     "same": true
+    },
+    {
+     "slot": 6,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 7,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 8,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 9,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 10,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 11,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 12,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 13,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 14,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 15,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 16,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 17,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 18,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 19,
+     "name": "",
+     "used": false,
+     "same": false
+    }
+   ],
+   "action": "reuse"
+  },
+  {
+   "key": "ir:3",
+   "type": "ir",
+   "src": 3,
+   "name": "Cab A",
+   "kind": "user",
+   "size": 4096,
+   "dst": 0,
+   "options": [
+    {
+     "slot": 0,
+     "name": "Cab A here",
+     "used": true,
+     "same": true
+    },
+    {
+     "slot": 1,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 2,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 3,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 4,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 5,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 6,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 7,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 8,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 9,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 10,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 11,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 12,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 13,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 14,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 15,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 16,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 17,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 18,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 19,
+     "name": "",
+     "used": false,
+     "same": false
+    }
+   ],
+   "action": "reuse"
+  },
+  {
+   "key": "module:570f0001",
+   "type": "module",
+   "src": 1460600833,
+   "name": "Stereo Util",
+   "kind": "module",
+   "menu": 15,
+   "size": 2332,
+   "dst": null,
+   "category": "Utility",
+   "action": "install"
+  }
+ ],
+ "plan_no_room": [
+  {
+   "key": "clone:0",
+   "type": "clone",
+   "src": 0,
+   "name": "Lead NAM",
+   "kind": "nam",
+   "size": 7620,
+   "dst": 5,
+   "options": [
+    {
+     "slot": 0,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 1,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 2,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 3,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 4,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 5,
+     "name": "Lead NAM",
+     "used": true,
+     "same": true
+    },
+    {
+     "slot": 6,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 7,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 8,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 9,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 10,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 11,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 12,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 13,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 14,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 15,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 16,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 17,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 18,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 19,
+     "name": "",
+     "used": false,
+     "same": false
+    }
+   ],
+   "action": "reuse"
+  },
+  {
+   "key": "ir:3",
+   "type": "ir",
+   "src": 3,
+   "name": "Cab A",
+   "kind": "user",
+   "size": 4096,
+   "dst": 0,
+   "options": [
+    {
+     "slot": 0,
+     "name": "Cab A here",
+     "used": true,
+     "same": true
+    },
+    {
+     "slot": 1,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 2,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 3,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 4,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 5,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 6,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 7,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 8,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 9,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 10,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 11,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 12,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 13,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 14,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 15,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 16,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 17,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 18,
+     "name": "",
+     "used": false,
+     "same": false
+    },
+    {
+     "slot": 19,
+     "name": "",
+     "used": false,
+     "same": false
+    }
+   ],
+   "action": "reuse"
+  },
+  {
+   "key": "module:570f0001",
+   "type": "module",
+   "src": 1460600833,
+   "name": "Stereo Util",
+   "kind": "module",
+   "menu": 15,
+   "size": 2332,
+   "dst": null,
+   "category": "Utility",
+   "action": "no_room"
+  }
+ ],
+ "remap_hex": "575001000109005061636b205465737403130032007800000003000106ffffffffffffffffff04460000010b05000500000b0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004460001010600000a00000a0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004460006010500002100000a0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000104100000000000000000a2100000443000043000043000043000001060c00001041000020410000000000000000",
+ "remap_install_hex": "575001000109005061636b205465737403130032007800000003000106ffffffffffffffffff04460000010b05000500000b0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004460001010600000a00000a0f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004460006010500002100000a0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000104100000000000000000a2100000443000043000043000043000001060c00001041000020410000000000000000"
+}

@@ -197,8 +197,47 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the Mirror APK
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" || true
+          ls "$ANDROID_HOME/platforms" || true
+          bash android/waveod-mirror/build.sh
+
+      - name: Build the native Android app
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          cd android
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp android/WaveOD_Mirror.apk "dist/WaveOD_Mirror-$TAG.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/waveod-studio-android-$TAG.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+          if-no-files-found: error
+
   attach:
-    needs: [firmware, studio-macos]
+    needs: [firmware, studio-macos, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

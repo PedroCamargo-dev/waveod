@@ -1,0 +1,92 @@
+[
+ {
+  "name": "py.area_boot",
+  "note": "py.area_boot_note",
+  "start": 0,
+  "end": 131072,
+  "used": 4097,
+  "last": 131071,
+  "detail": ""
+ },
+ {
+  "name": "py.area_app",
+  "note": "py.area_app_note",
+  "start": 131072,
+  "end": 2752512,
+  "used": 4097,
+  "last": 2752511,
+  "detail": ""
+ },
+ {
+  "name": "py.area_wvlib",
+  "note": "py.area_wvlib_note",
+  "start": 2752512,
+  "end": 3813376,
+  "used": 4097,
+  "last": 3813375,
+  "detail": "sem biblioteca: restos de outro firmware"
+ },
+ {
+  "name": "py.area_wvpresets",
+  "note": "py.area_wvpresets_note",
+  "start": 3813376,
+  "end": 4235264,
+  "used": 4097,
+  "last": 4235263,
+  "detail": ""
+ },
+ {
+  "name": "py.area_clone",
+  "note": "py.area_clone_note",
+  "start": 4235264,
+  "end": 4456448,
+  "used": 4097,
+  "last": 4456447,
+  "detail": ""
+ },
+ {
+  "name": "py.area_factory",
+  "note": "py.area_factory_note",
+  "start": 4456448,
+  "end": 4718592,
+  "used": 4097,
+  "last": 4718591,
+  "detail": ""
+ },
+ {
+  "name": "py.area_effects",
+  "note": "py.area_effects_note",
+  "start": 4718592,
+  "end": 7340032,
+  "used": 4097,
+  "last": 7340031,
+  "detail": ""
+ },
+ {
+  "name": "py.area_factory_irs",
+  "note": "py.area_factory_irs_note",
+  "start": 7340032,
+  "end": 7680000,
+  "used": 4097,
+  "last": 7679999,
+  "detail": ""
+ },
+ {
+  "name": "py.area_user_irs",
+  "note": "py.area_user_irs_note",
+  "start": 7680000,
+  "end": 7864320,
+  "used": 4097,
+  "last": 7864319,
+  "detail": ""
+ },
+ {
+  "name": "py.area_records",
+  "note": "py.area_records_note",
+  "start": 7864320,
+  "end": 8388608,
+  "used": 4097,
+  "last": 8388607,
+  "detail": ""
+ }
+]

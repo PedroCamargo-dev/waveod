@@ -1,0 +1,71 @@
+# waveod Studio for Android
+
+APK nativo em Kotlin, com a interface Svelte do Studio num WebView e o pedal no USB MIDI.
+
+## Pré-requisitos
+
+- JDK 17
+- Android SDK 35 (`platforms;android-35`, `build-tools;35.0.0`, `platform-tools`)
+- Node 22+ (para a página)
+- WebView/Chrome 105+ no aparelho
+
+Crie `android/local.properties` com:
+
+```
+sdk.dir=/caminho/para/Android/Sdk
+```
+
+## Comandos
+
+```bash
+cd studio/ui && npm ci && npm run build      # a página em studio/waveod_studio/web
+cd ../../android
+./gradlew :core:test
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+O app já cobre as telas, o protocolo do Studio, os packs `.wvpack`, o update de firmware e o áudio
+USB de Reamp/Level no modo 6-in/4-out. O NAM → Clone roda com o `clonefit`
+embarcado (`libclonefit.so`, arm64-v8a e x86_64). A compilação de `.c` no Desempenho roda com o clang
+21.1.8 e o lld 21.1.8 embarcados (`jniLibs/libclang.so` e `libld.lld.so`; ver `android/toolchain/NOTICE.md`);
+  o `libLLVM.so` e o `libclang-cpp.so` viajam comprimidos em `android/toolchain/prebuilt/` (limite de
+  arquivo do GitHub) e o Gradle os descompacta em `jniLibs/` antes de empacotar;
+o APK fica maior por causa do compilador.
+
+## Fixtures dourados (protocolo)
+
+Os testes de `:core` comparam o protocolo Kotlin com respostas reais do firmware no emulador. Para
+regenerar (o `.bin` e o `.elf` precisam ser um par; `tools/buildfw.py` produz os dois):
+
+```bash
+python tools/android_golden.py out/QME-200_waveod.bin --out android/core/src/test/resources/golden
+```
+
+## Atualização do app
+
+O app consulta as releases de `PedroCamargo-dev/waveod` ao abrir. A release precisa trazer:
+
+- `waveod-studio-android-vX.Y.Z.apk`, assinado com a **mesma chave** do APK instalado (o
+  Android recusa uma assinatura diferente);
+- `SHA256SUMS.txt` com o SHA-256 desse APK (ou o `digest` do próprio asset na API do GitHub).
+
+O download é conferido pelo SHA-256 e o instalador do sistema abre com um toque. Sem a permissão
+de instalar apps desconhecidos, o app abre essa tela e oferece tentar de novo. `versionName` e
+`versionCode` vêm do arquivo `VERSION` da raiz (hoje `0.4.1` / `401`).
+
+## Checklist manual (aparelho Android 13+, pedal no modo 4-In/4-Out)
+
+1. Instalar o APK; abrir. Sem pedal: tela de espera (`searching`).
+2. Ligar o pedal no OTG: a Grade aparece com blocos e fios do preset ativo.
+3. Girar um knob no pedal: o app acompanha em ≤ 1 s.
+4. Desligar o pedal: tela de perda; religar: reconecta sozinho.
+5. Pedal com firmware antigo (< protocolo 8): fase `old`, sem dados.
+6. Firmware original/sem resposta: fase `silent`.
+7. Pedal: info, latência e dump de 8 MB; o mapa mostra as dez áreas do flash.
+8. Atualizar o firmware: o app faz o `.wvbak` antes, grava, espera o pedal voltar e restaura os presets.
+9. Atualização do app publicada numa release: o diálogo aparece, baixa, confere o SHA-256 e abre o instalador.
+   O Desempenho compila o `.c`, mostra o descritor e mede no pedal.
+12. NAM: escolher um `.nam` Lite e a opção Clone; o app converte com o `clonefit` e grava no slot.
+10. Pedal em **6-in/4-out**: Reamp toca o arquivo no canal 3 e o Level mede 3/4; o medidor mostra LUFS.
+11. Pedal em **2-in/2-out**: Reamp e Level mostram a mensagem pedindo 6/4, sem abrir áudio.

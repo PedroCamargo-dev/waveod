@@ -1,0 +1,195 @@
+{
+ "midi_b64": "TVRoZAAAAAYAAAABAeBNVHJrAAAAUAD/UQMHoSAA/1gEBAIYCAD/AwtEUlVNIFRFU1QhIQCZJGQAmSpQgXCZJm6BcJkkYACZLkaBcJktZIFwmSRkAJkmaYFwmSpAgXCZJFoA/y8A",
+ "acustico": {
+  "events": [
+   33124,
+   34384,
+   60,
+   34158,
+   60,
+   33120,
+   34630,
+   120,
+   33124,
+   34153,
+   60,
+   34368,
+   60,
+   33114,
+   120,
+   65535
+  ],
+  "bpm": 120,
+  "bars": 1,
+  "beats": 4.0,
+  "hits": 9,
+  "dropped": {
+   "45": 1
+  },
+  "channel": 9,
+  "cut": 0,
+  "name": "DRUM TEST",
+  "once": false,
+  "kit": "acustico"
+ },
+ "acustico_rec": "AQB4AERSVU0gVEVTVAAAAAAAAAAQAGSBUIY8AG6FPABggUaHeABkgWmFPABAhjwAWoF4AP//",
+ "acustico_summary": {
+  "name": "DRUM TEST",
+  "bpm": 120,
+  "bars": 1,
+  "beats": 4.0,
+  "seconds": 2.0,
+  "notes": 9,
+  "events": 16,
+  "dropped": "tom grave \u00d71",
+  "cut": 0,
+  "all_channels": false,
+  "once": false,
+  "kit": "acustico",
+  "hits": [
+   [
+    0,
+    1,
+    100
+   ],
+   [
+    0,
+    6,
+    80
+   ],
+   [
+    60,
+    5,
+    110
+   ],
+   [
+    120,
+    1,
+    96
+   ],
+   [
+    120,
+    7,
+    70
+   ],
+   [
+    240,
+    1,
+    100
+   ],
+   [
+    240,
+    5,
+    105
+   ],
+   [
+    300,
+    6,
+    64
+   ],
+   [
+    360,
+    1,
+    90
+   ]
+  ],
+  "length": 480,
+  "bar": 480
+ },
+ "eletronico": {
+  "events": [
+   32868,
+   34384,
+   60,
+   33646,
+   60,
+   32864,
+   34630,
+   120,
+   32868,
+   33641,
+   60,
+   34368,
+   60,
+   32858,
+   120,
+   65535
+  ],
+  "bpm": 120,
+  "bars": 1,
+  "beats": 4.0,
+  "hits": 9,
+  "dropped": {
+   "45": 1
+  },
+  "channel": 9,
+  "cut": 0,
+  "name": "DRUM TEST",
+  "once": false,
+  "kit": "eletronico"
+ },
+ "eletronico_rec": "AQB4AERSVU0gVEVTVAAAAAAAAAAQAGSAUIY8AG6DPABggEaHeABkgGmDPABAhjwAWoB4AP//",
+ "eletronico_summary": {
+  "name": "DRUM TEST",
+  "bpm": 120,
+  "bars": 1,
+  "beats": 4.0,
+  "seconds": 2.0,
+  "notes": 9,
+  "events": 16,
+  "dropped": "tom grave \u00d71",
+  "cut": 0,
+  "all_channels": false,
+  "once": false,
+  "kit": "eletronico",
+  "hits": [
+   [
+    0,
+    0,
+    100
+   ],
+   [
+    0,
+    6,
+    80
+   ],
+   [
+    60,
+    3,
+    110
+   ],
+   [
+    120,
+    0,
+    96
+   ],
+   [
+    120,
+    7,
+    70
+   ],
+   [
+    240,
+    0,
+    100
+   ],
+   [
+    240,
+    3,
+    105
+   ],
+   [
+    300,
+    6,
+    64
+   ],
+   [
+    360,
+    0,
+    90
+   ]
+  ],
+  "length": 480,
+  "bar": 480
+ }
+}
