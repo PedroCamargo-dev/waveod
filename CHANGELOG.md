@@ -2,6 +2,15 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.8
+
+- **Android app**: CONTROLES left the tab bar and now opens from the preset (the grid's ⋮, each preset's ⋮)
+  and the global table from Presets/Global, as in the Studio. The preset bar uses up to three rows on narrow
+  screens, so the preset name is readable again; every screen header stacks its actions when they do not fit.
+  The empty grid now holds a preset panel with volume, tempo/tap and the controls entry. The modulators sheet
+  opens expanded, keeps "Aplicar ao preset" reachable and cancels on dismiss; "Nova ligação" became a proper
+  form with pickers.
+
 ## v0.5.7
 
 - **Android app**: the CONTROLES screen also edits the **global table**, the **modulators** of a preset (LFO,

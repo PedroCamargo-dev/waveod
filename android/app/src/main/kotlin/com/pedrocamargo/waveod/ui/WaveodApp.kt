@@ -104,6 +104,12 @@ fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.p
         Box(Modifier.padding(pad).fillMaxSize()) {
             if (!state.connected) {
                 ConnectScreen(state)
+            } else if (state.controlsOpen) {
+                // CONTROLES belongs to the preset (or the global table): it opens over the screen it came from
+                ControlsScreen(session, state) {
+                    state.controlsOpen = false
+                    state.controlsIndex = null
+                }
             } else when (state.screen) {
                 WvScreen.Grid -> GradeScreen(state)
                 WvScreen.Presets -> PresetsScreen(session, state)

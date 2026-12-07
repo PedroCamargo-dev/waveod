@@ -27,6 +27,11 @@ enum class WvScreen(val title: String, val tab: String) {
 /** The native UI's one state: the link, the active preset and the selected block. */
 class PedalState(private val session: PedalSession, private val scope: CoroutineScope) {
     var screen by mutableStateOf(WvScreen.Grid)
+    /** the CONTROLES editor replaces the screen it was opened from (there is no tab for it) */
+    var controlsOpen by mutableStateOf(false)
+    var controlsGlobal by mutableStateOf(false)
+    /** the preset whose table is open (null: the live preset) */
+    var controlsIndex by mutableStateOf<Int?>(null)
     var status by mutableStateOf<LinkStatus?>(null)
     var midiDevices by mutableStateOf<List<String>>(emptyList())
     var rig by mutableStateOf<Rig?>(null)

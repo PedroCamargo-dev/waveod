@@ -2,6 +2,15 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.8
+
+- **App Android**: o CONTROLES saiu da barra de abas e agora abre do preset (⋮ da grade, ⋮ de cada preset) e a
+  tabela global em Presets/Global, como no Studio. A barra do preset usa até três linhas em telas estreitas, e
+  o nome do preset voltou a ser legível; todo cabeçalho de tela empilha as ações quando elas não cabem. A área
+  vazia da grade ganhou um painel do preset com volume, tempo/tap e a entrada dos controles. A folha dos
+  moduladores abre expandida, mantém “Aplicar ao preset” alcançável e cancela ao fechar; “Nova ligação” virou um
+  formulário com seletores.
+
 ## v0.5.7
 
 - **App Android**: a tela CONTROLES também edita a **tabela global**, os **moduladores** do preset (LFO,

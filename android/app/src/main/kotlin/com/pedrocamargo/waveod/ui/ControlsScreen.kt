@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +26,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,11 +41,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pedrocamargo.waveod.app.session.PedalSession
+import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,12 +86,12 @@ private fun JsonObject.jStr(k: String): String = (this[k] as? JsonPrimitive)?.co
 private fun fnName(code: Int): String = FUNCTIONS.firstOrNull { it.first == code }?.second ?: "Função $code"
 
 @Composable
-fun ControlsScreen(session: PedalSession, state: PedalState) {
+fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<JsonObject?>(null) }
     var links by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
     var mode by remember { mutableStateOf(1) }
-    var global by remember { mutableStateOf(false) }
+    var global by remember { mutableStateOf(state.controlsGlobal) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -93,7 +103,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
     var modSheet by remember { mutableStateOf(false) }
 
     suspend fun load() {
-        val index = state.rig?.index ?: 0
+        val index = state.controlsIndex ?: state.rig?.index ?: 0
         loading = true
         error = null
         try {
@@ -152,32 +162,46 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
 
     Column(Modifier.fillMaxSize()) {
         val rig = state.rig
+        val shown = state.controlsIndex ?: rig?.index ?: 0
+        val shownName = state.presets.firstOrNull { it.index == shown }?.name ?: rig?.name
         ScreenHeader(
             "Controles",
-            if (global) "Tabela global de controles"
-            else if (rig != null) "Ligações do preset ${rig.index + 1} · ${rig.name}" else "Ligações do preset",
+            if (global) "Tabela global de controles · todos os presets"
+            else if (shownName != null) "Ligações do preset ${PresetCodec.label(shown)} · $shownName"
+            else "Ligações do preset",
             actions = {
-                if (busy) CircularProgressIndicator(Modifier.height(18.dp).width(18.dp), color = Wv.accent, strokeWidth = 2.dp)
-                OutlinedButton(onClick = { scope.launch { load() } }, shape = RoundedCornerShape(7.dp)) {
-                    Text("Reler")
+                TextButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                    Icon(Icons.Outlined.ArrowBack, "Voltar", Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Voltar", maxLines = 1)
                 }
-                if (!global) {
-                    OutlinedButton(onClick = { modSheet = true }, shape = RoundedCornerShape(7.dp)) {
-                        Text("Moduladores…")
+                if (busy) CircularProgressIndicator(Modifier.height(18.dp).width(18.dp), color = Wv.accent, strokeWidth = 2.dp)
+                // the primary action first: the row scrolls, and "Gravar" must never hide
+                Button(onClick = { save() }, enabled = dirty && !busy && data?.get("table") != null,
+                    shape = RoundedCornerShape(7.dp)) { Text("Gravar", maxLines = 1) }
+                OutlinedButton(onClick = { adding = true }, shape = RoundedCornerShape(7.dp)) {
+                    Text("Nova ligação", maxLines = 1)
+                }
+                var tools by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { tools = true }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Outlined.MoreVert, "Mais", tint = Wv.off, modifier = Modifier.size(18.dp))
+                    }
+                    DropdownMenu(expanded = tools, onDismissRequest = { tools = false }, containerColor = Wv.raised) {
+                        DropdownMenuItem(text = { Text("Reler") }, onClick = { tools = false; scope.launch { load() } })
+                        if (!global) {
+                            DropdownMenuItem(text = { Text("Moduladores…") }, onClick = { tools = false; modSheet = true })
+                        }
                     }
                 }
-                Button(onClick = { save() }, enabled = dirty && !busy && data?.get("table") != null,
-                    shape = RoundedCornerShape(7.dp)) { Text("Gravar no pedal") }
             },
             second = {
-                WvChip("Preset", !global) { global = false }
-                WvChip("Global", global) { global = true }
-                Spacer(Modifier.width(6.dp))
+                WvChip("Preset", !global) { global = false; state.controlsGlobal = false }
+                WvChip("Global", global) { global = true; state.controlsGlobal = true }
+                Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(20.dp).background(Wv.line))
                 MODE_NAMES.forEach { (bit, name) ->
                     WvChip(name, mode == bit) { mode = bit }
                 }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { adding = true }, shape = RoundedCornerShape(7.dp)) { Text("Nova ligação") }
             },
         )
         if (loading) {
@@ -285,11 +309,11 @@ fun ControlsScreen(session: PedalSession, state: PedalState) {
         )
     }
     if (modSheet) {
-        ModSheet(mods) { updated ->
+        ModSheet(mods, onApply = { updated ->
             mods = updated
             dirty = true
             modSheet = false
-        }
+        }, onDismiss = { modSheet = false })
     }
     if (adding) {
         AddLinkDialog(
@@ -329,45 +353,69 @@ private fun FunctionDialog(title: String, current: Int, onClose: () -> Unit, onP
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddLinkDialog(onClose: () -> Unit, onAdd: (Int, Int, Int) -> Unit) {
     var key by remember { mutableStateOf(0) }
     var whenKind by remember { mutableStateOf(0) }
-    var fn by remember { mutableStateOf(8) }
-    AlertDialog(
+    var fnIndex by remember { mutableStateOf(FUNCTIONS.indexOfFirst { it.first == 8 }.coerceAtLeast(0)) }
+    ModalBottomSheet(
         onDismissRequest = onClose,
-        title = { Text("Nova ligação") },
-        text = {
-            Column {
-                Text("Tecla", color = Wv.label, style = MaterialTheme.typography.bodySmall)
-                LazyColumn(Modifier.height(150.dp)) {
-                    items(KEY_NAMES.indices.toList()) { k ->
-                        Row(Modifier.fillMaxWidth().clickable { key = k }.padding(vertical = 6.dp)) {
-                            Text(KEY_NAMES[k], color = if (key == k) Wv.accent else Wv.text,
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Wv.surface, contentColor = Wv.text) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            Text("Nova ligação", style = MaterialTheme.typography.headlineMedium)
+            Text("A tecla, quando ela age e o que ela faz.", color = Wv.label,
+                style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(16.dp))
+            Text("Tecla", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(4.dp))
+            PickerField(KEY_NAMES[key], KEY_NAMES, key) { key = it }
+            Spacer(Modifier.height(14.dp))
+            Text("Quando", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                WHEN_NAMES.forEachIndexed { i, name -> WvChip(name, whenKind == i) { whenKind = i } }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Função", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(4.dp))
+            PickerField(FUNCTIONS[fnIndex].second, FUNCTIONS.map { it.second }, fnIndex) { fnIndex = it }
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onClose, shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 11.dp)) {
+                    Text("Cancelar", maxLines = 1)
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WHEN_NAMES.forEachIndexed { i, name -> WvChip(name, whenKind == i) { whenKind = i } }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text("Função", color = Wv.label, style = MaterialTheme.typography.bodySmall)
-                LazyColumn(Modifier.height(150.dp)) {
-                    items(FUNCTIONS) { (code, name) ->
-                        Row(Modifier.fillMaxWidth().clickable { fn = code }.padding(vertical = 6.dp)) {
-                            Text(name, color = if (fn == code) Wv.accent else Wv.text,
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
+                Button(onClick = { onAdd(key, whenKind, FUNCTIONS[fnIndex].first) },
+                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(vertical = 11.dp)) {
+                    Text("Adicionar", maxLines = 1)
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { onAdd(key, whenKind, fn) }) { Text("Adicionar") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
-        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
-    )
+        }
+    }
+}
+
+/** a full-width field that opens its options: the one control a form needs here */
+@Composable
+private fun PickerField(text: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)) {
+            Text(options.getOrElse(selected) { text }, color = Wv.text, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("▾", color = Wv.off)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
+            options.forEachIndexed { i, name ->
+                DropdownMenuItem(text = { Text(name, color = if (i == selected) Wv.accent else Wv.text) },
+                    onClick = { open = false; onPick(i) })
+            }
+        }
+    }
 }
 
 
@@ -396,21 +444,23 @@ private fun JsonObject.mType(): String = (this["type"] as? JsonPrimitive)?.conte
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit) {
+private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit, onDismiss: () -> Unit) {
     var list by remember(mods) {
         mutableStateOf(List(4) { i -> mods.getOrNull(i) ?: defaultMod("off") })
     }
     fun set(i: Int, key: String, value: kotlinx.serialization.json.JsonElement) {
         list = list.toMutableList().also { it[i] = JsonObject(it[i] + (key to value)) }
     }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = { onApply(list) },
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Wv.surface, contentColor = Wv.text) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp)) {
             Text("Moduladores", style = MaterialTheme.typography.headlineMedium)
             Text("Os quatro moduladores do preset (LFO, envelope, sequência, ADSR).", color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+            LazyColumn(Modifier.weight(1f)) {
                 items(4) { i ->
                     val m = list[i]
                     val type = m.mType()
@@ -479,7 +529,7 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
             }
             Spacer(Modifier.height(8.dp))
             Button(onClick = { onApply(list) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                Text("Aplicar e gravar")
+                Text("Aplicar ao preset")
             }
         }
     }

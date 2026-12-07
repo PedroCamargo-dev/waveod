@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -126,7 +127,7 @@ fun GradeScreen(state: PedalState) {
                     when {
                         joint != null -> JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.weight(1f).fillMaxWidth())
                         state.selectedSlot != null -> ParamPanel(state, Modifier.weight(1f).fillMaxWidth())
-                        else -> KnobsHint()
+                        else -> PresetPanel(state, rig, Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -161,105 +162,145 @@ fun GradeScreen(state: PedalState) {
 private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: () -> Unit, onRoute: () -> Unit,
                       onTempo: () -> Unit, onScenes: () -> Unit, onPrev: () -> Unit, onNext: () -> Unit,
                       onSave: () -> Unit, onPreset: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Wv.bg).padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onPrev, enabled = rig.index > 0, shape = RoundedCornerShape(7.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-                Text("‹", style = MaterialTheme.typography.titleLarge, color = Wv.label)
-            }
-            Spacer(Modifier.width(6.dp))
-            Text(PresetCodec.label(rig.index), color = Wv.accent, style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { onPreset() }
-                    .padding(horizontal = 4.dp, vertical = 2.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(rig.name, color = Wv.text, style = MaterialTheme.typography.titleLarge, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (rig.dirty) {
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(7.dp).clip(CircleShape).background(Wv.accent))
-            }
-            Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = onNext, enabled = rig.index < 239, shape = RoundedCornerShape(7.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
-                Text("›", style = MaterialTheme.typography.titleLarge, color = Wv.label)
-            }
-            Spacer(Modifier.width(6.dp))
-            if (state.selectedSlot != null || state.clip != null) {
-                var blockMenu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { blockMenu = true }, shape = RoundedCornerShape(7.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
-                        Icon(Icons.Outlined.MoreVert, "Bloco", Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Bloco", style = MaterialTheme.typography.labelLarge)
-                    }
-                    DropdownMenu(expanded = blockMenu, onDismissRequest = { blockMenu = false }, containerColor = Wv.raised) {
-                        if (state.selectedSlot != null) {
-                            DropdownMenuItem(text = { Text("Mover ou inserir…") }, onClick = { blockMenu = false; onMove() })
-                            DropdownMenuItem(text = { Text("Copiar bloco") }, onClick = { blockMenu = false; state.copySelected() })
-                        }
-                        if (state.clip != null) {
-                            DropdownMenuItem(text = { Text("Colar ${state.clip?.name ?: ""}") },
-                                onClick = { blockMenu = false; state.pasteClipboard() })
-                        }
-                        if (state.selectedSlot != null) {
-                            DropdownMenuItem(text = { Text("Remover bloco", color = Wv.error) },
-                                onClick = { blockMenu = false; state.removeSelected() })
-                        }
-                    }
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Wv.bg)) {
+        val narrow = maxWidth < 600.dp
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onPrev, enabled = rig.index > 0, shape = RoundedCornerShape(7.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                    Text("‹", style = MaterialTheme.typography.titleLarge, color = Wv.label)
                 }
                 Spacer(Modifier.width(6.dp))
-            }
-            OutlinedButton(onClick = onAdd, shape = RoundedCornerShape(7.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(15.dp))
-                Spacer(Modifier.width(5.dp))
-                Text(if (state.selectedSlot != null) "Trocar" else "+ Bloco", style = MaterialTheme.typography.labelLarge)
-            }
-            Spacer(Modifier.width(6.dp))
-            Button(
-                onClick = onSave,
-                enabled = rig.dirty && !state.busy,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Wv.raised, contentColor = Wv.text,
-                    disabledContainerColor = Wv.surface, disabledContentColor = Wv.off,
-                ),
-                shape = RoundedCornerShape(7.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 7.dp),
-            ) { Text("Salvar", style = MaterialTheme.typography.labelLarge) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val scenes = rig.scene.names
-            scenes.forEachIndexed { i, name ->
-                val on = rig.scene.active == i
-                Box(
-                    Modifier.clip(RoundedCornerShape(6.dp))
-                        .background(if (on) Wv.accent else Wv.surface)
-                        .border(1.dp, if (on) Wv.accent else Wv.line, RoundedCornerShape(6.dp))
-                        .clickable { state.scene(i) }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text("C${i + 1}", color = if (on) Wv.accentInk else Wv.label,
-                        style = MaterialTheme.typography.labelSmall)
+                Text(PresetCodec.label(rig.index), color = Wv.accent, style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { onPreset() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(rig.name, color = Wv.text, style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (rig.dirty) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Wv.accent))
+                }
+                Spacer(Modifier.width(6.dp))
+                OutlinedButton(onClick = onNext, enabled = rig.index < 239, shape = RoundedCornerShape(7.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                    Text("›", style = MaterialTheme.typography.titleLarge, color = Wv.label)
+                }
+                if (!narrow) {
+                    Spacer(Modifier.width(6.dp))
+                    if (state.selectedSlot != null || state.clip != null) {
+                        BlockMenuButton(state, onMove)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    AddBlockButton(state.selectedSlot != null, onAdd)
+                    Spacer(Modifier.width(6.dp))
+                    SavePresetButton(rig.dirty && !state.busy, onSave)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            RouteSegmenter(rig.route.mode) { state.setRoute(it) }
-            var presetMenu by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { presetMenu = true }, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Outlined.MoreVert, "Mais do preset", tint = Wv.off, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val scenes = rig.scene.names
+                scenes.forEachIndexed { i, name ->
+                    val on = rig.scene.active == i
+                    Box(
+                        Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(if (on) Wv.accent else Wv.surface)
+                            .border(1.dp, if (on) Wv.accent else Wv.line, RoundedCornerShape(6.dp))
+                            .clickable { state.scene(i) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text("C${i + 1}", color = if (on) Wv.accentInk else Wv.label,
+                            style = MaterialTheme.typography.labelSmall)
+                    }
                 }
-                DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }, containerColor = Wv.raised) {
-                    DropdownMenuItem(text = { Text("Cenas…") }, onClick = { presetMenu = false; onScenes() })
-                    DropdownMenuItem(text = { Text("Roteamento…") }, onClick = { presetMenu = false; onRoute() })
-                    DropdownMenuItem(text = { Text("Tempo e volume…") }, onClick = { presetMenu = false; onTempo() })
+                Spacer(Modifier.weight(1f))
+                RouteSegmenter(rig.route.mode) { state.setRoute(it) }
+                var presetMenu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { presetMenu = true }, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Outlined.MoreVert, "Mais do preset", tint = Wv.off, modifier = Modifier.size(16.dp))
+                    }
+                    DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }, containerColor = Wv.raised) {
+                        DropdownMenuItem(text = { Text("Controles do preset…") }, onClick = {
+                            presetMenu = false
+                            state.controlsIndex = null
+                            state.controlsGlobal = false
+                            state.controlsOpen = true
+                        })
+                        DropdownMenuItem(text = { Text("Cenas…") }, onClick = { presetMenu = false; onScenes() })
+                        DropdownMenuItem(text = { Text("Roteamento…") }, onClick = { presetMenu = false; onRoute() })
+                        DropdownMenuItem(text = { Text("Tempo e volume…") }, onClick = { presetMenu = false; onTempo() })
+                    }
+                }
+            }
+            if (narrow) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (state.selectedSlot != null || state.clip != null) {
+                        BlockMenuButton(state, onMove)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    AddBlockButton(state.selectedSlot != null, onAdd)
+                    Spacer(Modifier.weight(1f))
+                    SavePresetButton(rig.dirty && !state.busy, onSave)
                 }
             }
         }
     }
     HorizontalDivider(color = Wv.line)
+}
+
+/** the selected block's actions (move/insert, copy, paste, remove) */
+@Composable
+private fun BlockMenuButton(state: PedalState, onMove: () -> Unit) {
+    var blockMenu by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { blockMenu = true }, shape = RoundedCornerShape(7.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+            Icon(Icons.Outlined.MoreVert, "Bloco", Modifier.size(15.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Bloco", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+        DropdownMenu(expanded = blockMenu, onDismissRequest = { blockMenu = false }, containerColor = Wv.raised) {
+            if (state.selectedSlot != null) {
+                DropdownMenuItem(text = { Text("Mover ou inserir…") }, onClick = { blockMenu = false; onMove() })
+                DropdownMenuItem(text = { Text("Copiar bloco") }, onClick = { blockMenu = false; state.copySelected() })
+            }
+            if (state.clip != null) {
+                DropdownMenuItem(text = { Text("Colar ${state.clip?.name ?: ""}") },
+                    onClick = { blockMenu = false; state.pasteClipboard() })
+            }
+            if (state.selectedSlot != null) {
+                DropdownMenuItem(text = { Text("Remover bloco", color = Wv.error) },
+                    onClick = { blockMenu = false; state.removeSelected() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddBlockButton(replacing: Boolean, onAdd: () -> Unit) {
+    OutlinedButton(onClick = onAdd, shape = RoundedCornerShape(7.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+        Icon(Icons.Outlined.Add, null, Modifier.size(15.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(if (replacing) "Trocar" else "Bloco", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+@Composable
+private fun SavePresetButton(enabled: Boolean, onSave: () -> Unit) {
+    Button(
+        onClick = onSave,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Wv.raised, contentColor = Wv.text,
+            disabledContainerColor = Wv.surface, disabledContentColor = Wv.off,
+        ),
+        shape = RoundedCornerShape(7.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+    ) { Text("Salvar", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -305,7 +346,10 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
             }
         }
         if (micOpen) {
-            ModalBottomSheet(onDismissRequest = { micOpen = false }, containerColor = Wv.surface, contentColor = Wv.text) {
+            ModalBottomSheet(
+                onDismissRequest = { micOpen = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = Wv.surface, contentColor = Wv.text) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Microfone do gabinete", style = MaterialTheme.typography.headlineMedium)
                     Text("O Microfone A, o Microfone B e a mistura entre eles.", color = Wv.label,
@@ -455,6 +499,11 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
     }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Presets", "${state.presets.size} presets") {
+            TextButton(onClick = {
+                state.controlsIndex = null
+                state.controlsGlobal = true
+                state.controlsOpen = true
+            }) { Text("Controles globais") }
             TextButton(onClick = { favoritesOpen = true }) { Text("Favoritos") }
             Box {
                 TextButton(onClick = { menu = true }) { Text("Dados") }
@@ -621,6 +670,12 @@ private fun PresetRow(p: PresetEntry, state: PedalState, onRename: () -> Unit, o
                 DropdownMenuItem(text = { Text("Copiar para…") }, onClick = { menu = false; onCopy() })
                 DropdownMenuItem(text = { Text("Mover para…") }, onClick = { menu = false; onMove() })
                 DropdownMenuItem(text = { Text("Duplicar") }, onClick = { menu = false; onDuplicate() })
+                DropdownMenuItem(text = { Text("Controles…") }, onClick = {
+                    menu = false
+                    state.controlsIndex = p.index
+                    state.controlsGlobal = false
+                    state.controlsOpen = true
+                })
             }
         }
     }
@@ -1174,17 +1229,76 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
 }
 
 
+/**
+ * What the preset itself holds, while no block is picked: its size and routing, its volume, its tempo. The
+ * controls of the preset open from here (they belong to the preset, not to a tab).
+ */
 @Composable
-private fun KnobsHint() {
-    Row(
-        Modifier.fillMaxWidth().background(Wv.surface).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Toque num bloco para ver e girar os knobs", color = Wv.off,
-            style = MaterialTheme.typography.bodySmall)
+private fun PresetPanel(state: PedalState, rig: Rig, modifier: Modifier) {
+    var volume by remember(rig.volume) { mutableFloatStateOf(rig.volume.toFloat()) }
+    var bpm by remember(rig.bpm, rig.tempo) {
+        mutableFloatStateOf((rig.bpm.takeIf { it in 40..300 } ?: rig.tempo).coerceIn(40, 300).toFloat())
+    }
+    var taps by remember { mutableStateOf<List<Long>>(emptyList()) }
+    val routing = when (rig.route.mode) { 0 -> "Série"; 1 -> "Paralelo"; else -> "Dual L/R" }
+    Column(modifier.background(Wv.surface)) {
+        HorizontalDivider(color = Wv.line)
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${rig.blocks.size} blocos · $routing", color = Wv.text,
+                    style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text("Toque num bloco para ver e girar os knobs", color = Wv.off,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(
+                onClick = {
+                    state.controlsIndex = null
+                    state.controlsGlobal = false
+                    state.controlsOpen = true
+                },
+                shape = RoundedCornerShape(7.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) { Text("Controles…", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Volume", color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
+            Slider(value = volume, onValueChange = { volume = it }, valueRange = 0f..100f,
+                onValueChangeFinished = { state.setVolume(volume.roundToInt()) },
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
+                    inactiveTrackColor = Wv.track))
+            Text(volume.roundToInt().toString(), color = Wv.text, style = MaterialTheme.typography.bodySmall,
+                fontFamily = Wv.mono, modifier = Modifier.width(40.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Tempo", color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(64.dp))
+            Slider(value = bpm, onValueChange = { bpm = it }, valueRange = 40f..300f,
+                onValueChangeFinished = { state.setBpm(bpm.roundToInt()) },
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
+                    inactiveTrackColor = Wv.track))
+            Text("${bpm.roundToInt()}", color = Wv.text, style = MaterialTheme.typography.bodySmall,
+                fontFamily = Wv.mono, modifier = Modifier.width(34.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            TextButton(onClick = {
+                val now = System.currentTimeMillis()
+                val list = (taps + now).let { if (it.size > 6) it.takeLast(6) else it }
+                taps = list
+                if (list.size >= 2) {
+                    val gaps = list.zipWithNext { a, b -> b - a }.filter { it in 120..2000 }
+                    if (gaps.isNotEmpty()) {
+                        val v = (60000.0 / gaps.average()).roundToInt().coerceIn(40, 300)
+                        bpm = v.toFloat()
+                        state.setBpm(v)
+                    }
+                }
+            }) { Text("TAP", style = MaterialTheme.typography.labelSmall) }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
-
 
 @Composable
 private fun RouteSegmenter(mode: Int, onPick: (Int) -> Unit) {

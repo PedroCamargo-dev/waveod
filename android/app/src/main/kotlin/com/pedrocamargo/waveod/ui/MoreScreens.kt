@@ -821,6 +821,11 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Global", "Ajustes do pedal e EQ global") {
+            TextButton(onClick = {
+                state.controlsIndex = null
+                state.controlsGlobal = true
+                state.controlsOpen = true
+            }) { Text("Controles globais") }
             if (busy) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
             }

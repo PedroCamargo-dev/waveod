@@ -12,7 +12,7 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 | Salvar abre folha com **nome + destino** | `PresetBar.svelte` | `SaveDialog` | ✅ |
 | Menu de cenas (copiar, renomear, voltar) | `PresetBar.svelte` | `ScenesSheet` (⋯) | ✅ |
 | Modos Série/Paralelo/Dual + **ROW 3** | `PresetBar.svelte` | segmento + folha Roteamento | ✅ / parcial |
-| Botão **CONTROLES** (ícone de link) | `PresetBar.svelte` | tela **Controles** (aba CTRL) | ✅ |
+| Botão **CONTROLES** (ícone de link) | `PresetBar.svelte` | editor aberto do preset (menu ⋮ da grade, ⋮ de cada preset, painel do preset) | ✅ |
 | Campos **BPM** e **VOL** editáveis | `PresetBar.svelte`, `LevelField.svelte` | adicionados agora (abrem o diálogo) | ✅ |
 | **Diamantes** de split/merge no fio, clicáveis | `Grid.svelte`, `wires.ts` | desenhados e clicáveis | ✅ |
 | Rótulos **CAMINHO A / CAMINHO B** | `Grid.svelte` | desenhados acima das linhas | ✅ |
@@ -20,7 +20,7 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 | Pontas de linha (IN/RTN/AUX, OUT/SND) com anel/pílula | `Grid.svelte` | IN/OUT; sem as pontas por linha | parcial |
 | Inserir bloco **na lacuna** (arrastar) | `Grid.svelte`, `routeInsert` | arrastar na borda insere; diálogo também | ✅ |
 | Parâmetros com **opções nomeadas** (ex.: tipo de delay) | `ParamPanel.svelte` | lista + switch + slider | ✅ |
-| Editor de microfone A/B do gabinete | `MicEditor.svelte` | não | ❌ |
+| Editor de microfone A/B do gabinete | `MicEditor.svelte` | folha “Microfone…” do gabinete | ✅ |
 | Marcar/editar valor **por cena** | `ParamPanel.svelte` | não | ❌ |
 | Arrastar split/merge, soltar bloco em gap | `Grid.svelte` | não | ❌ |
 
@@ -28,8 +28,9 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 
 Implementado no app: tabela por modo (PRESET/STOMP/CENAS), ligações de função editáveis, bloco/parâmetro/
 cena/MIDI com nome, adicionar/remover, gravar, **tabela global**, **editor de moduladores** (LFO/Envelope/
-Sequência/ADSR) e **microfone A/B** agrupado. Ainda não: curvas dos ADSR, passos individuais da sequência,
-cor/nome do LED e a marcação de “valor por cena”.
+Sequência/ADSR) e **microfone A/B** agrupado. O editor não é uma aba: abre do preset (⋮ da grade e ⋮ de cada
+preset) e a tabela global dos botões “Controles globais” (Presets e Global), como o Studio. Ainda não: curvas
+dos ADSR, passos individuais da sequência, cor/nome do LED e a marcação de “valor por cena”.
 
 ## P1 — outras telas
 
