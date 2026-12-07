@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,11 +42,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
 
@@ -102,11 +110,14 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
     val rows = rig.lanes?.rows ?: 2
     val gap = 8.dp
     val side = 30.dp
+    val topPad = 16.dp
+    val measurer = rememberTextMeasurer()
+    var drag by remember { mutableStateOf<Pair<Int, androidx.compose.ui.geometry.Offset>?>(null) }
     BoxWithConstraints(modifier) {
         val cell = ((maxWidth - 20.dp - side * 2 - gap * 5) / 6).coerceAtLeast(34.dp)
         val label = 20.dp
         val pitch = cell + label + 12.dp
-        val height = pitch * rows - 12.dp
+        val height = topPad + pitch * rows - 12.dp
         Box(
             Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(height)
                 .align(Alignment.Center),
@@ -119,7 +130,8 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                 val left = sidePx
                 val right = size.width - sidePx
                 val wire = 1.2.dp.toPx()
-                val rowY = { lane: Int -> lane * pitchPx + cellPx / 2 }
+                val topPadPx = topPad.toPx()
+                val rowY = { lane: Int -> topPadPx + lane * pitchPx + cellPx / 2 }
                 val xAt = { col: Int -> left + col * (cellPx + gapPx) }
                 val mode = rig.route.mode
                 val serial = mode == 0
@@ -169,6 +181,18 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                         else -> drawLine(Wv.wire, Offset(left, y), Offset(right, y), strokeWidth = wire)
                     }
                 }
+                // CAMINHO A / CAMINHO B: the lanes of a split routing, named above each row
+                if (rig.route.mode != 0) {
+                    val names = listOf("CAMINHO A", "CAMINHO B", "CAMINHO C")
+                    for (lane in 0 until rows) {
+                        drawText(
+                            measurer, names.getOrElse(lane) { "" },
+                            topLeft = Offset(left + 4.dp.toPx(), topPadPx + lane * pitchPx - 13.dp.toPx()),
+                            style = TextStyle(color = Wv.off, fontSize = 9.sp, fontFamily = Wv.display,
+                                letterSpacing = 0.6.sp),
+                        )
+                    }
+                }
                 // the split and merge diamonds, as the Studio puts them on the wire
                 if (rig.route.mode == 1 || rig.route.mode == 2) {
                     fun diamond(x: Float, y: Float) {
@@ -196,6 +220,7 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                 }
             }
             Column(Modifier.fillMaxSize()) {
+                Spacer(Modifier.height(topPad))
                 for (lane in 0 until rows) {
                     Row(Modifier.fillMaxWidth().height(cell + label)) {
                         Box(Modifier.width(side).height(cell), contentAlignment = Alignment.Center) {
@@ -204,13 +229,51 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                         for (col in 0..5) {
                             val cellIndex = lane * 6 + col
                             val block = rig.blocks.firstOrNull { it.cell == cellIndex }
-                            ChainCell(
-                                block = block,
-                                selected = if (block != null) state.selectedSlot == block.slot else state.selectedCell == cellIndex,
-                                width = cell,
-                                onClick = { if (block != null) state.select(block.slot, cellIndex) else { state.select(null, cellIndex); onAdd(cellIndex) } },
-                                onToggle = { block?.let { state.toggleBlock(it.slot) } },
-                            )
+                            Box(
+                                Modifier.pointerInput(block?.slot, cellIndex) {
+                                    val b = block ?: return@pointerInput
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { drag = b.slot to androidx.compose.ui.geometry.Offset.Zero },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            drag = drag?.let { it.first to (it.second + amount) }
+                                        },
+                                        onDragEnd = {
+                                            val d = drag
+                                            drag = null
+                                            if (d != null) {
+                                                val cw = (cell + gap).toPx()
+                                                val chh = (cell + label + 12.dp).toPx()
+                                                val colExact = (cellIndex % 6) + d.second.x / cw
+                                                val rowExact = (cellIndex / 6) + d.second.y / chh
+                                                val row = rowExact.roundToInt().coerceIn(0, rows - 1)
+                                                val frac = colExact - kotlin.math.floor(colExact.toDouble()).toFloat()
+                                                if (frac < 0.22f || frac > 0.78f) {
+                                                    val insertCol = (if (frac < 0.22f) kotlin.math.floor(colExact.toDouble()).toInt()
+                                                    else kotlin.math.floor(colExact.toDouble()).toInt() + 1).coerceIn(0, 5)
+                                                    val (lane, at) = com.pedrocamargo.waveod.core.protocol.Chain.insertPoint(
+                                                        rig.route.mode, rig.route.split, rig.route.merge,
+                                                        rig.lanes?.cells, row * 6 + insertCol,
+                                                    )
+                                                    state.insertBlock(b.slot, lane, at)
+                                                } else {
+                                                    val target = row * 6 + colExact.roundToInt().coerceIn(0, 5)
+                                                    if (target != cellIndex) state.moveBlock(b.slot, target)
+                                                }
+                                            }
+                                        },
+                                        onDragCancel = { drag = null },
+                                    )
+                                },
+                            ) {
+                                ChainCell(
+                                    block = block,
+                                    selected = if (block != null) state.selectedSlot == block.slot else state.selectedCell == cellIndex,
+                                    width = cell,
+                                    onClick = { if (block != null) state.select(block.slot, cellIndex) else { state.select(null, cellIndex); onAdd(cellIndex) } },
+                                    onToggle = { block?.let { state.toggleBlock(it.slot) } },
+                                )
+                            }
                             if (col < 5) Spacer(Modifier.width(gap))
                         }
                         Box(Modifier.width(side).height(cell), contentAlignment = Alignment.Center) {
@@ -228,7 +291,7 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                 }
             }
             if (rig.route.mode == 1 || rig.route.mode == 2) {
-                val y = cell / 2 - 13.dp
+                val y = topPad + cell / 2 - 13.dp
                 val xSplit = side + (cell + gap) * rig.route.split.coerceIn(0, 6) - 13.dp
                 Box(Modifier.offset(x = xSplit, y = y).size(26.dp).clickable { onJoint(0) })
                 if (rig.route.mode == 1) {

@@ -98,6 +98,7 @@ fun GradeScreen(state: PedalState) {
     var pendingLoad by remember { mutableStateOf<Int?>(null) }
     var joint by remember { mutableStateOf<Int?>(null) }
     var saveOpen by remember { mutableStateOf(false) }
+    var presetList by remember { mutableStateOf(false) }
     if (rig == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Lendo o preset…", color = Wv.label)
@@ -110,6 +111,7 @@ fun GradeScreen(state: PedalState) {
             PresetBar(state, rig, onAdd = { browser = true }, onMove = { moving = true }, onRoute = { routing = true },
                 onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true },
                 onSave = { saveOpen = true },
+                onPreset = { presetList = true },
                 onPrev = { val i = rig.index - 1; if (i >= 0) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } },
                 onNext = { val i = rig.index + 1; if (i < 240) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } })
             if (wide) {
@@ -136,6 +138,11 @@ fun GradeScreen(state: PedalState) {
     if (tempoOpen) TempoDialog(state, rig, onClose = { tempoOpen = false })
     if (scenesOpen) ScenesSheet(state, rig, onClose = { scenesOpen = false })
     if (saveOpen) SaveDialog(state, rig, onClose = { saveOpen = false })
+    if (presetList) PresetListSheet(state, rig.index, onClose = { presetList = false },
+        onPick = { index ->
+            presetList = false
+            if (rig.dirty) pendingLoad = index else state.loadPreset(index)
+        })
     pendingLoad?.let { index ->
         AlertDialog(
             onDismissRequest = { pendingLoad = null },
@@ -153,7 +160,7 @@ fun GradeScreen(state: PedalState) {
 @Composable
 private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: () -> Unit, onRoute: () -> Unit,
                       onTempo: () -> Unit, onScenes: () -> Unit, onPrev: () -> Unit, onNext: () -> Unit,
-                      onSave: () -> Unit) {
+                      onSave: () -> Unit, onPreset: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Wv.bg).padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onPrev, enabled = rig.index > 0, shape = RoundedCornerShape(7.dp),
@@ -161,7 +168,9 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                 Text("‹", style = MaterialTheme.typography.titleLarge, color = Wv.label)
             }
             Spacer(Modifier.width(6.dp))
-            Text(PresetCodec.label(rig.index), color = Wv.accent, style = MaterialTheme.typography.titleLarge)
+            Text(PresetCodec.label(rig.index), color = Wv.accent, style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { onPreset() }
+                    .padding(horizontal = 4.dp, vertical = 2.dp))
             Spacer(Modifier.width(10.dp))
             Text(rig.name, color = Wv.text, style = MaterialTheme.typography.titleLarge, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -1244,4 +1253,45 @@ private fun SaveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
         dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
+}
+
+
+/** the Studio's preset list in the bar: search by name or bank, load on tap */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PresetListSheet(state: PedalState, current: Int, onClose: () -> Unit, onPick: (Int) -> Unit) {
+    var filter by remember { mutableStateOf("") }
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text("Presets", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = filter, onValueChange = { filter = it }, singleLine = true,
+                placeholder = { Text("Buscar por nome ou banco") }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            val q = filter.trim().lowercase()
+            val shown = state.presets.filter {
+                q.isEmpty() || it.name.lowercase().contains(q) ||
+                    PresetCodec.label(it.index).lowercase().contains(q)
+            }
+            LazyColumn(Modifier.height(420.dp)) {
+                items(shown, key = { it.index }) { p ->
+                    Row(Modifier.fillMaxWidth()
+                        .background(if (p.index == current) Wv.raised else Color.Transparent)
+                        .clickable { onPick(p.index) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(PresetCodec.label(p.index), color = if (p.index == current) Wv.accent else Wv.label,
+                            style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(52.dp))
+                        Text(p.name.ifBlank { "sem nome" }, color = if (p.place == 2) Wv.off else Wv.text,
+                            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (p.place == 1) Text("original", color = Wv.off,
+                            style = MaterialTheme.typography.labelSmall)
+                    }
+                    HorizontalDivider(color = Wv.line.copy(alpha = 0.4f))
+                }
+            }
+        }
+    }
 }

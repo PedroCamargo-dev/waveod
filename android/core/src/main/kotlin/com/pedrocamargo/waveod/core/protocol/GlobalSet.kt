@@ -84,6 +84,11 @@ object GlobalSet {
             row("cursor", "Cursor", Ctl.Switch("Ligado", "Desligado")),
             row("language", "Idioma do pedal", Ctl.Choice(LANGUAGES)),
         )),
+        Card("system", "Sistema", listOf(
+            row("cpu_temp", "Temperatura da CPU", Ctl.Range("°C")),
+            row("cpu_temp_max", "Máxima desde o boot", Ctl.Range("°C")),
+            row("cpu_temp_min", "Mínima desde o boot", Ctl.Range("°C")),
+        )),
         Card("exp", "Pedais de expressão", listOf(
             row("exp1", "EXP 1", Ctl.Exp(1)),
             row("exp2", "EXP 2", Ctl.Exp(2)),
