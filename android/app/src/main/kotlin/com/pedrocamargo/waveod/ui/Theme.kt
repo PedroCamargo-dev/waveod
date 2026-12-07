@@ -32,11 +32,24 @@ object Wv {
     val accentInk = Color(0xFF1B1305)
     val ok = Color(0xFF75DF8F)
     val error = Color(0xFFFB5855)
+    // the pedal's 16 menus, exactly as src/ui/theme.c and studio/ui/src/lib/menus.ts list them
     val menu = listOf(
-        Color(0xFF17D0D8), Color(0xFFE698DF), Color(0xFFFE93A4), Color(0xFFFF958D),
-        Color(0xFFF4A25C), Color(0xFFD1B64A), Color(0xFF80CD82), Color(0xFFC4A4FE),
-        Color(0xFF73BDFF), Color(0xFF36D2BA), Color(0xFFFD9976), Color(0xFF9FB0FF),
-        Color(0xFFB5C159), Color(0xFF8A8780), Color(0xFF8A8780), Color(0xFF8A8780),
+        Color(0xFF17D0D8),   // 0 DYN
+        Color(0xFFE698DF),   // 1 FX
+        Color(0xFFFE93A4),   // 2 WAH
+        Color(0xFFFF958D),   // 3 DRV
+        Color(0xFFF4A25C),   // 4 AMP
+        Color(0xFFD1B64A),   // 5 CAB
+        Color(0xFFD1B64A),   // 6 IR
+        Color(0xFF80CD82),   // 7 EQ
+        Color(0xFFC4A4FE),   // 8 MOD
+        Color(0xFF73BDFF),   // 9 DLY
+        Color(0xFF36D2BA),   // 10 RVB
+        Color(0xFFFD9976),   // 11 CLONE
+        Color(0xFF9FB0FF),   // 12 LOOP
+        Color(0xFF9FB0FF),   // 13 SEND
+        Color(0xFF9FB0FF),   // 14 RETURN
+        Color(0xFFB5C159),   // 15 VOL
     )
     val menuNames = listOf("DYN", "FX", "WAH", "DRV", "AMP", "CAB", "IR", "EQ", "MOD", "DLY", "RVB", "CLONE",
         "LOOP", "SND", "RTN", "VOL")

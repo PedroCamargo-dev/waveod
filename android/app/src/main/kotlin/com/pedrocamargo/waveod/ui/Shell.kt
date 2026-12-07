@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,29 +38,35 @@ import com.pedrocamargo.waveod.core.link.LinkStatus
  */
 @Composable
 fun WvTabs(state: PedalState) {
-    Row(
-        Modifier.fillMaxWidth().background(Wv.bg).horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp),
-    ) {
-        WvScreen.entries.forEach { screen ->
-            val on = state.screen == screen
-            Column(
-                Modifier.clickable { state.screen = screen }.padding(horizontal = 11.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    screen.tab, color = if (on) Wv.text else Wv.label,
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, letterSpacing = 0.7.sp),
-                    maxLines = 1,
-                )
-                Spacer(Modifier.height(9.dp))
-                Box(
-                    Modifier.height(2.dp).width(if (on) 18.dp else 0.dp)
-                        .clip(RoundedCornerShape(2.dp)).background(Wv.accent),
-                )
+    Box(Modifier.fillMaxWidth().height(42.dp).background(Wv.bg)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+        ) {
+            WvScreen.entries.forEach { screen ->
+                val on = state.screen == screen
+                Column(
+                    Modifier.clickable { state.screen = screen }.padding(horizontal = 11.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        screen.tab, color = if (on) Wv.text else Wv.label,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, letterSpacing = 0.7.sp),
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(9.dp))
+                    Box(
+                        Modifier.height(2.dp).width(if (on) 18.dp else 0.dp)
+                            .clip(RoundedCornerShape(2.dp)).background(Wv.accent),
+                    )
+                }
             }
         }
+        // the tabs scroll: the fade says there are more to the right
+        Box(
+            Modifier.align(Alignment.CenterEnd).width(26.dp).fillMaxHeight()
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, Wv.bg))),
+        )
     }
     HorizontalDivider(color = Wv.line)
 }

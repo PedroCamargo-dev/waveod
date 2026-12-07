@@ -108,13 +108,14 @@ fun GradeScreen(state: PedalState) {
                 onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true })
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
-                    BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight())
-                    ParamPanel(state, Modifier.width(350.dp).fillMaxHeight())
+                    BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight(), onAdd = { cell -> state.select(null, cell); browser = true })
+                    if (state.selectedSlot != null) ParamPanel(state, Modifier.width(350.dp).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    BlockGrid(state, rig, Modifier.weight(1.15f).fillMaxWidth())
-                    ParamPanel(state, Modifier.weight(1f).fillMaxWidth())
+                    BlockGrid(state, rig, Modifier.weight(if (state.selectedSlot != null) 1.15f else 1f).fillMaxWidth(), onAdd = { cell -> state.select(null, cell); browser = true })
+                    if (state.selectedSlot != null) ParamPanel(state, Modifier.weight(1f).fillMaxWidth())
+                    else KnobsHint()
                 }
             }
         }
@@ -200,127 +201,22 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
-            IconButton(onClick = onScenes, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Outlined.MoreVert, "Cenas", tint = Wv.off, modifier = Modifier.size(16.dp))
-            }
             Spacer(Modifier.weight(1f))
-            Text(
-                "${rig.bpm.takeIf { it in 40..300 } ?: rig.tempo} BPM",
-                color = Wv.label, style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { onTempo() }
-                    .padding(horizontal = 7.dp, vertical = 4.dp),
-            )
-            Text(
-                when (rig.route.mode) { 0 -> "Série"; 1 -> "Paralelo"; 2 -> "Dual L/R"; else -> "Rota" },
-                color = Wv.label, style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.clip(RoundedCornerShape(5.dp)).clickable { onRoute() }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+            RouteSegmenter(rig.route.mode) { state.setRoute(it) }
+            var presetMenu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { presetMenu = true }, modifier = Modifier.size(30.dp)) {
+                    Icon(Icons.Outlined.MoreVert, "Mais do preset", tint = Wv.off, modifier = Modifier.size(16.dp))
+                }
+                DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }, containerColor = Wv.raised) {
+                    DropdownMenuItem(text = { Text("Cenas…") }, onClick = { presetMenu = false; onScenes() })
+                    DropdownMenuItem(text = { Text("Roteamento…") }, onClick = { presetMenu = false; onRoute() })
+                    DropdownMenuItem(text = { Text("Tempo e volume…") }, onClick = { presetMenu = false; onTempo() })
+                }
+            }
         }
     }
     HorizontalDivider(color = Wv.line)
-}
-
-@Composable
-private fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier) {
-    val lanes = rig.lanes?.rows ?: 2
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    var drag by remember { mutableStateOf<Pair<Int, Offset>?>(null) }      // the slot and how far the finger went
-    Column(modifier.onSizeChanged { size = it }.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (lane in 0 until lanes) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (col in 0..5) {
-                    val cell = lane * 6 + col
-                    val block = rig.blocks.firstOrNull { it.cell == cell }
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight()
-                            .pointerInput(block?.slot, cell) {
-                                val b = block ?: return@pointerInput
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { drag = b.slot to Offset.Zero },
-                                    onDrag = { change, amount ->
-                                        change.consume()
-                                        drag = drag?.let { it.first to (it.second + amount) }
-                                    },
-                                    onDragEnd = {
-                                        val d = drag
-                                        drag = null
-                                        if (d != null && size.width > 0 && size.height > 0) {
-                                            val cellW = (size.width - 20f - 8f * 5f) / 6f
-                                            val cellH = (size.height - 20f - 8f * (lanes - 1)) / lanes.toFloat()
-                                            val stepsX = (d.second.x / (cellW * 0.65f)).roundToInt()
-                                            val stepsY = (d.second.y / (cellH * 0.65f)).roundToInt()
-                                            val targetCol = (cell % 6 + stepsX).coerceIn(0, 5)
-                                            val targetRow = (cell / 6 + stepsY).coerceIn(0, lanes - 1)
-                                            val target = targetRow * 6 + targetCol
-                                            if (target != cell) state.moveBlock(b.slot, target)
-                                        }
-                                    },
-                                    onDragCancel = { drag = null },
-                                )
-                            },
-                    ) {
-                        BlockCard(
-                            block = block,
-                            selected = if (block != null) state.selectedSlot == block.slot else state.selectedCell == cell,
-                            onClick = { state.select(block?.slot, cell) },
-                            onToggle = { block?.let { state.toggleBlock(it.slot) } },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BlockCard(block: RigBlock?, selected: Boolean, onClick: () -> Unit, onToggle: () -> Unit, modifier: Modifier) {
-    val on = block?.on == true
-    val color = if (block != null && block.menu in 0..15) Wv.menu[block.menu] else Wv.dim
-    Column(
-        modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (block == null) Wv.bg else Wv.surface)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) Wv.accent else Wv.line, RoundedCornerShape(9.dp))
-            .clickable(enabled = block != null) { onClick() }
-            .padding(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(if (on) color else Wv.dim))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                if (block != null && block.menu in 0..15) Wv.menuNames[block.menu] else "—",
-                color = if (on) color else Wv.off,
-                style = MaterialTheme.typography.labelSmall,
-            )
-            Spacer(Modifier.weight(1f))
-            if (block != null) {
-                Box(
-                    Modifier.clip(RoundedCornerShape(4.dp))
-                        .background(if (on) Wv.raised else Color.Transparent)
-                        .border(1.dp, if (on) Wv.borderOff else Wv.line, RoundedCornerShape(4.dp))
-                        .clickable { onToggle() }
-                        .padding(horizontal = 5.dp, vertical = 2.dp),
-                ) {
-                    Text(if (on) "ON" else "OFF", color = if (on) Wv.text else Wv.off,
-                        style = MaterialTheme.typography.labelSmall)
-                }
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Text(
-            block?.name ?: "vazio",
-            color = if (block == null) Wv.off else if (on) Wv.text else Wv.label,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (block != null) {
-            Spacer(Modifier.height(2.dp))
-            Text(block.type, color = Wv.off, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-        }
-    }
 }
 
 @Composable
@@ -339,15 +235,26 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                 )
             }
             if (block != null) {
-                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Wv.menu.getOrElse(block.menu) { Wv.dim })
-                    .padding(horizontal = 8.dp, vertical = 3.dp)) {
-                    Text(if (block.on) "ON" else "OFF", color = Wv.bg, style = MaterialTheme.typography.labelSmall)
+                // the ON / OFF switch lives here, where a tap cannot be confused with selecting the block
+                Box(
+                    Modifier.clip(RoundedCornerShape(5.dp))
+                        .background(if (block.on) Wv.menu.getOrElse(block.menu) { Wv.dim } else Wv.raised)
+                        .border(1.dp, if (block.on) Wv.menu.getOrElse(block.menu) { Wv.dim } else Wv.borderOff,
+                            RoundedCornerShape(5.dp))
+                        .clickable { state.toggleBlock(block.slot) }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(if (block.on) "ON" else "OFF", color = if (block.on) Wv.bg else Wv.off,
+                        style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
         if (block == null || state.params.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Toque num bloco para ver os parâmetros", color = Wv.off, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (block == null) "Toque num bloco para ver os parâmetros" else "Lendo os parâmetros…",
+                    color = Wv.off, style = MaterialTheme.typography.bodySmall,
+                )
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 4.dp)) {
@@ -361,7 +268,6 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
 @Composable
 private fun ParamRow(p: Param, state: PedalState) {
     val value = p.value
-    val steps = if (p.step > 0 && p.max > p.min) ((p.max - p.min) / p.step).roundToInt() - 1 else 0
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.name, color = Wv.label, style = MaterialTheme.typography.bodyMedium,
@@ -372,9 +278,16 @@ private fun ParamRow(p: Param, state: PedalState) {
         Slider(
             value = value.coerceIn(p.min, p.max),
             onValueChange = { state.drag(true); state.setParam(p.k, it) },
-            onValueChangeFinished = { state.drag(false) },
+            onValueChangeFinished = {
+                state.drag(false)
+                // the pedal steps the value; snap so the readout matches what it will take (no tick marks on the track)
+                if (p.step > 0f) {
+                    val snapped = (p.min + ((value - p.min) / p.step).roundToInt() * p.step).coerceIn(p.min, p.max)
+                    if (snapped != value) state.setParam(p.k, snapped)
+                }
+            },
             valueRange = p.min..p.max,
-            steps = steps.coerceIn(0, 100),
+            steps = 0,
             colors = SliderDefaults.colors(
                 thumbColor = Wv.accent,
                 activeTrackColor = Wv.accent,
@@ -1139,4 +1052,39 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
         confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
+}
+
+
+@Composable
+private fun KnobsHint() {
+    Row(
+        Modifier.fillMaxWidth().background(Wv.surface).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Toque num bloco para ver e girar os knobs", color = Wv.off,
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+
+@Composable
+private fun RouteSegmenter(mode: Int, onPick: (Int) -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).background(Wv.surface)
+            .border(1.dp, Wv.line, RoundedCornerShape(8.dp)).padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        listOf("Série", "Paralelo", "Dual L/R").forEachIndexed { i, label ->
+            val on = mode == i
+            Box(
+                Modifier.clip(RoundedCornerShape(6.dp))
+                    .background(if (on) Wv.accent else Color.Transparent)
+                    .clickable { onPick(i) }
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+            ) {
+                Text(label, color = if (on) Wv.accentInk else Wv.label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1)
+            }
+        }
+    }
 }
