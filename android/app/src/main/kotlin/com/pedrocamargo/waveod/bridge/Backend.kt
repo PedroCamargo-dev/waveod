@@ -78,6 +78,9 @@ interface Backend {
     fun writeIr(slot: Int, name: String, data: ByteArray)
     fun renameIr(slot: Int, name: String)
     fun library(): JsonObject
+    fun wvlibList(q: String, menu: String): JsonObject = JsonObject(emptyMap())
+    fun wvlibPreview(slug: String, file: String): JsonObject = JsonObject(emptyMap())
+    fun wvlibInstall(slug: String): JsonObject = JsonObject(emptyMap())
     fun installModules(elfs: List<ByteArray>): JsonObject
     fun favorites(): kotlinx.serialization.json.JsonArray = kotlinx.serialization.json.JsonArray(emptyList())
     fun favoriteSave(slot: Int, name: String): kotlinx.serialization.json.JsonArray =

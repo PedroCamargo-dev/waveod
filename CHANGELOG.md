@@ -2,6 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.2
+
+- **wvlib in the Android app**: the Effects tab now has the same two sources as waveod Studio — the pedal's own
+  library and the community's (`wvlib`): search, menu filters, the module's descriptor before installing, and
+  **Install** / **Install and try** (the second puts the block in the edited chain).
+
 ## v0.5.1
 
 - **Android app: the 0.5.0 settings and chain controls that were missing**: GLOBAL now shows BANK SELECT

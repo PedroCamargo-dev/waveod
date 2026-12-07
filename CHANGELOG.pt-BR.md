@@ -2,6 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.2
+
+- **wvlib no app Android**: a aba Efeitos agora tem as mesmas duas fontes do waveod Studio — a biblioteca do
+  pedal e a da comunidade (`wvlib`): busca, filtros por menu, o descritor do módulo antes de instalar e
+  **Instalar** / **Instalar e testar** (o segundo já coloca o bloco na cadeia editada).
+
 ## v0.5.1
 
 - **App Android: os ajustes e controles de cadeia da 0.5.0 que faltavam**: o GLOBAL agora mostra SELEÇÃO DE

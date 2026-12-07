@@ -274,6 +274,35 @@ class PedalSession(
     override fun writeIr(slot: Int, name: String, data: ByteArray) = call { it.writeIr(slot, name, data) }
     override fun renameIr(slot: Int, name: String) = call { it.renameIr(slot, name) }
     override fun library(): JsonObject = call { it.libraryJson() }
+
+    // ------------------------------------------------------------------ the community's library (wvlib)
+    private val wvlibPreviewed = object : LinkedHashMap<String, ByteArray>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?) = size > 4
+    }
+
+    override fun wvlibList(q: String, menu: String): JsonObject = com.pedrocamargo.waveod.core.protocol.WvlibStore.list(q, menu)
+
+    override fun wvlibPreview(slug: String, file: String): JsonObject {
+        val elf = wvlibPreviewed[slug] ?: com.pedrocamargo.waveod.core.protocol.WvlibStore.download(slug)
+        val view = com.pedrocamargo.waveod.core.protocol.WvlibStore.describe(elf, slug, file)
+        if (((view["error"] as? JsonPrimitive)?.content ?: "erro").isEmpty())
+            synchronized(wvlibPreviewed) { wvlibPreviewed[slug] = elf }
+        return view
+    }
+
+    override fun wvlibInstall(slug: String): JsonObject {
+        val elf = synchronized(wvlibPreviewed) { wvlibPreviewed[slug] }
+            ?: com.pedrocamargo.waveod.core.protocol.WvlibStore.download(slug)
+        val module = com.pedrocamargo.waveod.core.protocol.Wvlib.describe(elf)
+        val lib = call { it.installModules(listOf(elf)) }
+        synchronized(wvlibPreviewed) { wvlibPreviewed[slug] = elf }
+        return buildJsonObject {
+            put("library", lib)
+            put("id", JsonPrimitive(module.id)); put("menu", JsonPrimitive(module.menu))
+            put("name", JsonPrimitive(module.name.orEmpty())); put("category", JsonPrimitive(module.category))
+            put("knobs", JsonPrimitive(module.params.size))
+        }
+    }
     override fun installModules(elfs: List<ByteArray>): JsonObject = call { it.installModules(elfs) }
     override fun removeModules(ids: List<Long>): JsonObject = call { it.removeModules(ids) }
 

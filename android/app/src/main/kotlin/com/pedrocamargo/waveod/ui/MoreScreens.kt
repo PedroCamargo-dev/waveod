@@ -116,6 +116,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
     var selected by remember { mutableStateOf<JsonObject?>(null) }
     var confirmRemove by remember { mutableStateOf<JsonObject?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var source by remember { mutableStateOf("pedal") }        // the pedal's own library or the community's (wvlib)
 
     suspend fun reload() {
         try {
@@ -149,15 +150,32 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
                 Text("${lib?.jArr("modules")?.size ?: 0} módulos  ·  $used / $cap bytes", color = Wv.label,
                     style = MaterialTheme.typography.bodySmall)
             }
-            Button(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Wv.raised, contentColor = Wv.text)) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Instalar .elf")
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("pedal" to "Pedal", "wvlib" to "wvlib").forEach { (id, label) ->
+                    val on = source == id
+                    Box(Modifier.clip(RoundedCornerShape(6.dp))
+                        .background(if (on) Wv.accent else Wv.raised)
+                        .clickable { source = id }
+                        .padding(horizontal = 9.dp, vertical = 5.dp)) {
+                        Text(label, color = if (on) Wv.accentInk else Wv.label,
+                            style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                if (source == "pedal") {
+                    Spacer(Modifier.width(4.dp))
+                    Button(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Wv.raised, contentColor = Wv.text)) {
+                        Icon(Icons.Outlined.Add, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Instalar .elf")
+                    }
+                }
             }
         }
         HorizontalDivider(color = Wv.line)
-        if (lib == null) {
+        if (source == "wvlib") {
+            WvlibPanel(session, state) { data -> lib = data }
+        } else if (lib == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Wv.accent) }
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
@@ -1986,5 +2004,218 @@ fun PackSheet(
             }
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
         }
+    }
+}
+
+/** The community's library (wvlib), under the pedal's own in Efeitos: the list, the search and the install. */
+@Composable
+private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (JsonObject) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var r by remember { mutableStateOf<JsonObject?>(null) }
+    var q by remember { mutableStateOf("") }
+    var menu by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var detail by remember { mutableStateOf<JsonObject?>(null) }      // the item picked in the list
+    var preview by remember { mutableStateOf<JsonObject?>(null) }     // its checked .elf
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    suspend fun load() {
+        loading = true
+        error = null
+        try {
+            val out = withContext(Dispatchers.IO) { session.wvlibList(q, menu) }
+            withContext(Dispatchers.Main) { r = out; loading = false }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) { error = e.message; r = null; loading = false }
+        }
+    }
+    LaunchedEffect(q, menu) {
+        delay(300)                     // a typed search follows a moment after the last key
+        load()
+    }
+
+    fun open(item: JsonObject) {
+        detail = item
+        preview = null
+        val slug = item.jStr("slug")
+        scope.launch(Dispatchers.IO) {
+            try {
+                val p = withContext(Dispatchers.IO) { session.wvlibPreview(slug, item.jStr("fileName")) }
+                withContext(Dispatchers.Main) { if (detail?.jStr("slug") == slug) preview = p }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    fun install(item: JsonObject, test: Boolean) {
+        val slug = item.jStr("slug")
+        busy = true
+        message = null
+        scope.launch(Dispatchers.IO) {
+            try {
+                val res = session.wvlibInstall(slug)
+                val libJson = res["library"] as? JsonObject
+                var placed = false
+                if (test) {
+                    val id = res.jLong("id")
+                    val m = res.jInt("menu")
+                    val hit = session.catalog(m).firstOrNull { it.id == id }
+                    if (hit != null) {
+                        withContext(Dispatchers.Main) { state.chooseModel(m, hit.index) }
+                        placed = true
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    busy = false
+                    detail = null
+                    preview = null
+                    libJson?.let(onLibrary)
+                    message = if (placed) "${item.jStr("name")}: instalado e colocado na cadeia"
+                    else "${item.jStr("name")}: instalado no pedal"
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { busy = false; error = e.message }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = q, onValueChange = { q = it.take(80) }, singleLine = true,
+                placeholder = { Text("Buscar no wvlib") }, modifier = Modifier.weight(1f),
+                leadingIcon = if (loading) {
+                    { CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp) }
+                } else null)
+            Spacer(Modifier.width(6.dp))
+            OutlinedButton(onClick = { scope.launch { load() } }, shape = RoundedCornerShape(7.dp)) {
+                Icon(Icons.Outlined.Refresh, null, Modifier.size(16.dp))
+            }
+        }
+        val rr = r
+        if (rr != null && rr.jArr("menus").isNotEmpty()) {
+            LazyRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                item {
+                    val on = menu.isEmpty()
+                    Box(Modifier.clip(RoundedCornerShape(5.dp))
+                        .background(if (on) Wv.accent else Wv.raised)
+                        .clickable { menu = "" }.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text("Todos (${rr.jInt("total")})", color = if (on) Wv.accentInk else Wv.label,
+                            style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                items((rr["menus"] as JsonObject).entries.toList()) { e ->
+                    val on = menu == e.key
+                    Box(Modifier.clip(RoundedCornerShape(5.dp))
+                        .background(if (on) Wv.accent else Wv.raised)
+                        .clickable { menu = e.key }.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text("${e.key} ${(e.value as JsonPrimitive).content}", color = if (on) Wv.accentInk else Wv.label,
+                            style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+        message?.let {
+            Text(it, color = Wv.ok, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
+        error?.let {
+            Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
+        if (loading && r == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Wv.accent)
+            }
+        } else if (r != null && r!!.jArr("items").isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Nenhum efeito para esta busca.", color = Wv.off)
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(r?.jArr("items")?.map { it.jsonObject } ?: emptyList(), key = { it.jStr("slug") }) { item ->
+                    Row(Modifier.fillMaxWidth().clickable { open(item) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(9.dp).clip(CircleShape).background(Wv.accent))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.jStr("name"), color = Wv.text, style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${item.jStr("menu")}  ·  ${item.jInt("fileSize") / 1024} KB" +
+                                    (if (item.jInt("downloads") > 0) "  ·  ${item.jInt("downloads")} downloads" else ""),
+                                color = Wv.label, style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = Wv.line.copy(alpha = 0.4f))
+                }
+            }
+        }
+    }
+
+    detail?.let { item ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) { detail = null; preview = null } },
+            title = { Text(item.jStr("name")) },
+            text = {
+                Column {
+                    Text("${item.jStr("menu")}  ·  ${item.jInt("fileSize") / 1024} KB" +
+                        (if (item.jStr("authorHandle").isNotEmpty()) "  ·  por ${item.jStr("authorHandle")}" else ""),
+                        color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                    item.jStr("description").takeIf { it.isNotEmpty() }?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, color = Wv.text, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    val p = preview
+                    Spacer(Modifier.height(8.dp))
+                    when {
+                        p == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Lendo o módulo…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                        }
+                        p.jStr("error").isNotEmpty() -> Text(p.jStr("error"), color = Wv.error,
+                            style = MaterialTheme.typography.bodySmall)
+                        else -> {
+                            Text("${Wv.menuNames.getOrElse(p.jInt("menu")) { item.jStr("menu") }}  ·  " +
+                                "${p.jInt("knobs")} parâmetros  ·  id ${p.jLong("id").toString(16).uppercase()}",
+                                color = Wv.text, style = MaterialTheme.typography.bodySmall)
+                            val params = p.jArr("params")
+                            params.take(5).forEach { el ->
+                                val o = el.jsonObject
+                                Text("• ${o.jStr("name")}  (${"%.0f".format(o.jFloat("min"))}..${"%.0f".format(o.jFloat("max"))})",
+                                    color = Wv.off, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    if (busy) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Instalando no pedal…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = { install(item, false) },
+                        enabled = preview?.jStr("error")?.isEmpty() == true && !busy) { Text("Instalar") }
+                    TextButton(onClick = { install(item, true) },
+                        enabled = preview?.jStr("error")?.isEmpty() == true && !busy && state.rig != null) {
+                        Text("Instalar e testar")
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { if (!busy) { detail = null; preview = null } }) { Text("Cancelar") } },
+            containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+        )
     }
 }
