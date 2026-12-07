@@ -2,6 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.6
+
+- **App Android, os últimos detalhes do Studio na cadeia**: rótulos CAMINHO A/B sobre as linhas do split; a lista
+  de presets com busca na barra; arrastar um bloco para uma lacuna insere ali; e o GLOBAL mostra a temperatura da
+  CPU (agora, máxima e mínima). O idioma do próprio app continua só em português (o do pedal está no GLOBAL).
+
 ## v0.5.5
 
 - **App Android: as peças do Studio que faltavam**: a tela **CONTROLES** (ligações por modo, leitura das ligações

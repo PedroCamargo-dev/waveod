@@ -2,6 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.6
+
+- **Android app, the last Studio details in the chain**: CAMINHO A/B labels over the split rows; the preset list with
+  search in the bar; dragging a block onto a gap inserts it there; and GLOBAL shows the CPU temperature (now,
+  highest and lowest). The app's own language is still Portuguese only (the pedal's language is in GLOBAL).
+
 ## v0.5.5
 
 - **Android app: the missing Studio pieces**: the CONTROLES screen (links per mode, read the block/parameter/scene
