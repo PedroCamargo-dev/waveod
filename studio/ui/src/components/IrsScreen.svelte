@@ -7,6 +7,7 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import T3kSheet from './T3kSheet.svelte';
+  import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { irs } from '../lib/irs.svelte';
   import { t3k } from '../lib/t3k.svelte';
   import type { IrFile } from '../lib/types';
@@ -117,7 +118,7 @@
               <Icon name="file" size={16} stroke={2.1} /> {s.used ? t('irs.replace_wav') : t('irs.write_wav')}
             </button>
             <button onclick={() => t3k.begin('ir', (f) => irs.offer(f as IrFile))}>
-              <Icon name="globe" size={16} stroke={2} /> {t('t3k.browse')}
+              <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
             {#if s.used}<button onclick={startRename} title="F2"><Icon name="pencil" size={15} stroke={2} /> {t('irs.rename')}</button>{/if}
           </div>
@@ -136,7 +137,7 @@
       · {d.file.channels === 1 ? t('irs.mono') : t('irs.channels', { n: d.file.channels })} · {num(d.file.ms, 1)} ms</p>
     {#if d.file.source}
       {@const src = d.file.source}
-      <p class="source"><Icon name="globe" size={14} stroke={2} />
+      <p class="source"><img src={t3kMark} alt="TONE3000" />
         <button onclick={() => t3k.open(src.url)}>{t('t3k.source', { title: src.title, creator: src.creator })}</button>
         {#if src.license}<span>· {src.license.toUpperCase()}</span>{/if}</p>
     {/if}
@@ -250,6 +251,8 @@
   .sheet h3 { margin: 0 0 6px; font: 700 22px var(--f-display); }
   .file { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; font: 500 12.5px var(--f-value); color: var(--label); }
   .source { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--label); }
+  .source img { height: 11px; width: auto; }
+  .acts button .t3k { height: 13px; width: auto; }
   .source button { padding: 0; font: 600 13px var(--f-display); color: var(--text); text-align: left; }
   .source button:hover { text-decoration: underline; }
   .facts { display: flex; gap: 28px; flex-wrap: wrap; margin: 10px 0 12px; }

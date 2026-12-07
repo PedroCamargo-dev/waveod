@@ -7,6 +7,7 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import T3kSheet from './T3kSheet.svelte';
+  import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { KIND, nam } from '../lib/nam.svelte';
   import { t3k } from '../lib/t3k.svelte';
   import { decimal, num, t } from '../lib/i18n.svelte';
@@ -80,7 +81,7 @@
               <Icon name="file" size={16} stroke={2.1} /> {s.kind === KIND.EMPTY ? t('nam.write_capture') : t('nam.replace_capture')}
             </button>
             <button onclick={() => t3k.begin('nam', (f) => nam.offer(f as NamFile))}>
-              <Icon name="globe" size={16} stroke={2} /> {t('t3k.browse')}
+              <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
           </div>
         </section>
@@ -97,7 +98,7 @@
     <p class="file"><Icon name="file" size={15} stroke={2} /> {d.file.file}</p>
     {#if d.file.source}
       {@const src = d.file.source}
-      <p class="source"><Icon name="globe" size={14} stroke={2} />
+      <p class="source"><img src={t3kMark} alt="TONE3000" />
         <button onclick={() => t3k.open(src.url)}>{t('t3k.source', { title: src.title, creator: src.creator })}</button>
         {#if src.license}<span>· {src.license.toUpperCase()}</span>{/if}</p>
     {/if}
@@ -198,6 +199,8 @@
   .sheet h3 { margin: 0 0 6px; font: 700 22px var(--f-display); }
   .file { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; font: 500 13px var(--f-value); color: var(--label); }
   .source { display: flex; align-items: center; gap: 6px; margin: -8px 0 14px; font-size: 13px; color: var(--label); }
+  .source img { height: 11px; width: auto; }
+  .detail button .t3k { height: 13px; width: auto; }
   .source button { padding: 0; font: 600 13px var(--f-display); color: var(--text); text-align: left; }
   .source button:hover { text-decoration: underline; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }

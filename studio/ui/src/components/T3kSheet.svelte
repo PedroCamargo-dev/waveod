@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import logo from '../assets/tone3000/tone3000-logo.svg';
   import { SITE, t3k } from '../lib/t3k.svelte';
   import { t, tn } from '../lib/i18n.svelte';
   import type { MsgKey } from '../lib/i18n.svelte';
@@ -34,13 +35,15 @@
 {#if st}
   <div class="veil" role="presentation" onclick={() => t3k.busy === null && st.state !== 'waiting' && st.state !== 'loading' && t3k.close()}></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t3k-title" tabindex="-1" onkeydown={key} use:focus>
+    <!-- the full logo first, at every entry to the flow (TONE3000's logo rules: the full logo before the T3K mark) -->
+    <img class="brand" class:big={st.state === 'intro'} src={logo} alt="TONE3000" />
     {#if st.state === 'intro'}
       <span class="label">{t('t3k.intro_kicker')}</span>
       <h3 id="t3k-title">{t('t3k.intro_title')}</h3>
       <p class="text">{t('t3k.intro_text')}</p>
       <p class="hint">{t('t3k.intro_hint')}</p>
       <footer>
-        <button class="powered" onclick={() => t3k.open(SITE)}>{t('t3k.powered')}</button>
+        <button class="powered" onclick={() => t3k.open(SITE)} title={t('t3k.powered')}>Powered by <img src={logo} alt="TONE3000" /></button>
         <button onclick={() => t3k.close()}>{t('common.cancel')}</button>
         <button class="primary" onclick={() => t3k.proceed()}>{t('t3k.continue')}</button>
       </footer>
@@ -83,7 +86,7 @@
         <p class="hint">{nam ? t('t3k.no_models_nam') : t('t3k.no_models_ir')}</p>
       {/if}
       <footer>
-        <button class="powered" onclick={() => t3k.open(SITE)}>{t('t3k.powered')}</button>
+        <button class="powered" onclick={() => t3k.open(SITE)} title={t('t3k.powered')}>Powered by <img src={logo} alt="TONE3000" /></button>
         <button onclick={() => t3k.again()} disabled={t3k.busy !== null}>{t('t3k.again')}</button>
         <button onclick={() => t3k.close()} disabled={t3k.busy !== null}>{t('common.cancel')}</button>
       </footer>
@@ -91,7 +94,7 @@
       <h3 id="t3k-title">{t('t3k.error_title')}</h3>
       <p class="text">{st.error}</p>
       <footer>
-        <button class="powered" onclick={() => t3k.open(SITE)}>{t('t3k.powered')}</button>
+        <button class="powered" onclick={() => t3k.open(SITE)} title={t('t3k.powered')}>Powered by <img src={logo} alt="TONE3000" /></button>
         <button onclick={() => t3k.again()}>{t('t3k.retry')}</button>
         <button class="primary" onclick={() => t3k.close()}>{t('t3k.close')}</button>
       </footer>
@@ -104,7 +107,7 @@
         <p class="hint">{nam ? t('t3k.scope_nam') : t('t3k.scope_ir')}</p>
       {/if}
       <footer>
-        <button class="powered" onclick={() => t3k.open(SITE)}>{t('t3k.powered')}</button>
+        <button class="powered" onclick={() => t3k.open(SITE)} title={t('t3k.powered')}>Powered by <img src={logo} alt="TONE3000" /></button>
         {#if t3k.inWindow && st.state === 'waiting'}<button onclick={() => t3k.show()}>{t('t3k.show')}</button>{/if}
         <button onclick={() => t3k.close()}>{t('common.cancel')}</button>
       </footer>
@@ -121,6 +124,8 @@
   }
   .sheet:focus { outline: none; }
   h3 { margin: 0 0 6px; font: 700 22px/1.2 var(--f-display); }
+  .brand { align-self: flex-start; height: 18px; width: auto; margin: 0 0 14px; }
+  .brand.big { height: 34px; margin-bottom: 18px; }
   .text { margin: 4px 0 10px; font-size: 14.5px; line-height: 1.55; }
   .hint { margin: 0 0 14px; font-size: 13px; line-height: 1.5; color: var(--label); }
   .wait { display: flex; align-items: center; gap: 10px; color: var(--label); }
@@ -180,5 +185,6 @@
     font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label);
   }
   footer .powered:hover { color: var(--text); }
+  footer .powered img { height: 12px; width: auto; }
   .primary { background: var(--accent) !important; color: var(--accent-ink); border-color: var(--accent) !important; font-weight: 700 !important; }
 </style>
