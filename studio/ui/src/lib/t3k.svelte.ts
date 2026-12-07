@@ -20,14 +20,31 @@ class T3k {
   private timer = 0;
   private onfile: ((f: NamFile | IrFile) => void) | null = null;
 
-  /** the catalog for a NAM capture or an IR; onfile gets the downloaded file */
+  /** the catalog for a NAM capture or an IR; onfile gets the downloaded file. The first time ever, the partnership's
+   * introduction comes first (TONE3000's design requirements: before the sign-in) */
   async begin(kind: T3kKind, onfile: (f: NamFile | IrFile) => void) {
     this.stopPolling();
     this.kind = kind;
     this.onfile = onfile;
     this.busy = null;
+    const p = await studio.direct((b) => b.prefs()).catch(() => ({} as Record<string, unknown>));
+    if (!p.t3k_intro) {
+      this.st = { state: 'intro' };
+      return;
+    }
+    await this.start();
+  }
+
+  /** the introduction read: never again, and the catalog opens */
+  async proceed() {
+    void studio.direct((b) => b.setPrefs({ t3k_intro: true })).catch(() => undefined);
+    await this.start();
+  }
+
+  private async start() {
     this.st = { state: 'waiting' };
     try {
+      const kind = this.kind;
       const r = await studio.direct((b) => b.t3kBegin(kind));
       this.inWindow = r.window;
       this.timer = window.setInterval(() => void this.poll(), POLL_MS);
@@ -87,8 +104,9 @@ class T3k {
 
   close() {
     this.stopPolling();
+    const was = this.st?.state;
     this.st = null;
-    void studio.direct((b) => b.t3kCancel()).catch(() => undefined);
+    if (was !== 'intro') void studio.direct((b) => b.t3kCancel()).catch(() => undefined);
   }
 }
 

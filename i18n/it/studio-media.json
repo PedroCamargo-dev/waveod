@@ -322,5 +322,10 @@
   "studio.t3k.gear_cab": "Cassa",
   "studio.t3k.gear_outboard": "Outboard",
   "studio.t3k.gear_space": "Ambiente",
-  "studio.t3k.gear_experimental": "Sperimentale"
+  "studio.t3k.gear_experimental": "Sperimentale",
+  "studio.t3k.intro_kicker": "TONE3000 · catture NAM e IR",
+  "studio.t3k.intro_title": "waveod Studio + TONE3000",
+  "studio.t3k.intro_text": "waveod Studio si collega a TONE3000 per darti accesso a una vasta libreria di catture Neural Amp Modeler (NAM) e IR di apparecchiature analogiche reali, create da una comunità globale di musicisti.",
+  "studio.t3k.intro_hint": "Accedi a TONE3000 con la tua email e un codice di 6 cifre; il catalogo si apre in una finestra dello Studio. waveod è un progetto indipendente.",
+  "studio.t3k.continue": "Continua"
 }

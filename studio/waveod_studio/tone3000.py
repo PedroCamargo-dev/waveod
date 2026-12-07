@@ -86,7 +86,7 @@ def parse_callback(query, state):
         return dict(outcome='error', error='state_mismatch')
     tone = q.get('tone_id') or ''
     if not tone.isdigit():
-        return dict(outcome='canceled')             # signed in, nothing picked
+        return dict(outcome='error', error='no_tone_id')
     return dict(outcome='ok', code=code, tone_id=int(tone))
 
 
@@ -94,6 +94,21 @@ def safe_name(name, fallback):
     """a file name from a URL or a model's name, without anything a path could do"""
     n = re.sub(r'[^\w .()+-]', '_', os.path.basename(str(name or '')), flags=re.UNICODE).strip(' .')
     return n[:96] or fallback
+
+
+class _Redirects(urllib.request.HTTPRedirectHandler):
+    """redirects as a browser's fetch() follows them: the Authorization header goes no further than the host it was
+    meant for (a model_url answered from storage elsewhere gets no token)"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
+            new.remove_header('Authorization')
+        return new
+
+
+def _opener():
+    return urllib.request.build_opener(_Redirects, urllib.request.HTTPSHandler(context=_tls()))
 
 
 class Error(Exception):
@@ -151,7 +166,7 @@ class Session:
         req = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept': accept,
                                                    'Authorization': 'Bearer ' + token})
         try:
-            return urllib.request.urlopen(req, timeout=TIMEOUT, context=_tls())
+            return _opener().open(req, timeout=TIMEOUT)
         except urllib.error.HTTPError as e:
             if e.code == 401 and retry:
                 with self._lock:

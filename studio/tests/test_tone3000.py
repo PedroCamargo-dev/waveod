@@ -83,7 +83,15 @@ class Fake:
                         dict(id=7, name='Gain 5', size='standard', architecture_version=2,
                              model_url=base + '/files/Gain%205.nam'),
                         dict(id=8, name='../../evil', size='lite', architecture_version=2,
-                             model_url=base + '/files/..%2F..%2Fevil.nam')], page=1, total=2, total_pages=1))
+                             model_url=base + '/files/..%2F..%2Fevil.nam'),
+                        dict(id=9, name='Stored', size='standard', architecture_version=2,
+                             model_url=base + '/files/redir')], page=1, total=3, total_pages=1))
+                if path == '/files/redir':      # model_url answered from storage on another host
+                    self.send_response(302)
+                    self.send_header('Location', 'http://localhost:%d/blob/Redirected.nam' % fake.storage_port)
+                    self.send_header('Content-Length', '0')
+                    self.end_headers()
+                    return
                 if path.startswith('/files/'):
                     if fake.expire_next:
                         fake.expire_next = False
@@ -98,6 +106,21 @@ class Fake:
             def log_message(self, *_):
                 pass
 
+        class Storage(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):                       # noqa: N802
+                fake.storage_auth.append(self.headers.get('Authorization'))
+                self.send_response(200)
+                self.send_header('Content-Length', str(len(NAM)))
+                self.end_headers()
+                self.wfile.write(NAM)
+
+            def log_message(self, *_):
+                pass
+
+        self.storage_auth = []
+        self.storage = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Storage)
+        self.storage_port = self.storage.server_address[1]
+        threading.Thread(target=self.storage.serve_forever, daemon=True).start()
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
         self.port = self.server.server_address[1]
         self.api = 'http://127.0.0.1:%d/api/v1' % self.port
@@ -164,7 +187,7 @@ def main():
         t = st['tone']
         check(t['id'] == 42 and t['title'] == 'Plexi' and t['creator'] == 'alice' and t['verified']
               and t['image'] == '' and t['avatar'] == 'https://img/alice.png', 'tone view (creator, no http image)')
-        check([m['id'] for m in st['models']] == [7, 8], 'models in the tone\'s order')
+        check([m['id'] for m in st['models']] == [7, 8, 9], 'models in the tone\'s order')
         tok = [s for s in fake.seen if s[0] == 'POST'][-1][2]
         check(tok['grant_type'] == 'authorization_code' and tok['redirect_uri'] == redirect
               and tok['client_id'] == 't3k_pub_test', 'token request: same redirect_uri, client_id, no secret')
@@ -176,6 +199,9 @@ def main():
         p = f.download(8)
         check(os.path.dirname(p) == os.path.join(tmp, '42') and os.path.basename(p) == 'evil.nam',
               'download: a hostile name stays inside the folder')
+        p = f.download(9)
+        check(os.path.basename(p) == 'Redirected.nam' and open(p, 'rb').read() == NAM and fake.storage_auth == [None],
+              'a redirect to another host is followed without the token (as fetch() does)')
         fake.expire_next = True
         p = f.download(7)
         check(os.path.exists(p) and fake.tokens == 2, 'a 401 refreshes the token once and retries')
@@ -192,7 +218,8 @@ def main():
     for query, want in ((dict(code='C0DE', state='nope', tone_id='42'), ('error', 'state_mismatch')),
                         (dict(canceled='true'), ('canceled', '')),
                         (dict(canceled='true', code='C0DE'), ('canceled', '')),
-                        (dict(error='access_denied'), ('error', 'access_denied'))):
+                        (dict(error='access_denied'), ('error', 'access_denied')),
+                        (dict(code='C0DE', state=None, tone_id='abc'), ('error', 'no_tone_id'))):
         f, q = new_flow(fake, tmp, 'ir')
         if query.get('state') is None and 'code' in query:
             query['state'] = q['state']

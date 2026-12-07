@@ -32,9 +32,19 @@
 </script>
 
 {#if st}
-  <div class="veil" role="presentation" onclick={() => t3k.busy === null && st.state !== 'waiting' && t3k.close()}></div>
+  <div class="veil" role="presentation" onclick={() => t3k.busy === null && st.state !== 'waiting' && st.state !== 'loading' && t3k.close()}></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t3k-title" tabindex="-1" onkeydown={key} use:focus>
-    {#if st.state === 'tone' && tone}
+    {#if st.state === 'intro'}
+      <span class="label">{t('t3k.intro_kicker')}</span>
+      <h3 id="t3k-title">{t('t3k.intro_title')}</h3>
+      <p class="text">{t('t3k.intro_text')}</p>
+      <p class="hint">{t('t3k.intro_hint')}</p>
+      <footer>
+        <button class="powered" onclick={() => t3k.open(SITE)}>{t('t3k.powered')}</button>
+        <button onclick={() => t3k.close()}>{t('common.cancel')}</button>
+        <button class="primary" onclick={() => t3k.proceed()}>{t('t3k.continue')}</button>
+      </footer>
+    {:else if st.state === 'tone' && tone}
       <div class="tone">
         {#if tone.image}<img class="cover" src={tone.image} alt="" referrerpolicy="no-referrer" />{:else}<div class="cover none"><Icon name={nam ? 'nam' : 'CAB'} size={26} stroke={1.8} /></div>{/if}
         <div class="who">
@@ -53,6 +63,7 @@
         </div>
         <button class="open" onclick={() => t3k.open(tone.url)} title={t('t3k.open_page')}><Icon name="link" size={15} stroke={2} /> {t('t3k.open_page')}</button>
       </div>
+      {#if tone.description}<p class="desc">{tone.description}</p>{/if}
 
       <span class="label">{tn('t3k.models', models.length)}</span>
       {#if models.length}
@@ -138,6 +149,10 @@
   }
   .open:hover { background: var(--track); }
 
+  .desc {
+    margin: -4px 0 14px; font-size: 13px; line-height: 1.5; color: var(--label); white-space: pre-line;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical;
+  }
   .label { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); margin-bottom: 8px; }
   .models { flex: 1 1 auto; min-height: 60px; max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
   .model {

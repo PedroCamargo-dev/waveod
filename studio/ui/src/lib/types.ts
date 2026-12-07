@@ -480,7 +480,7 @@ export interface T3kTone {
 }
 export interface T3kModel { id: number; name: string; size: string; arch: number | null }
 export interface T3kState {
-  state: 'idle' | 'waiting' | 'loading' | 'tone' | 'canceled' | 'error';
+  state: 'intro' | 'idle' | 'waiting' | 'loading' | 'tone' | 'canceled' | 'error';   // intro: the page's own
   error?: string;
   tone?: T3kTone;
   models?: T3kModel[];
