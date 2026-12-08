@@ -199,7 +199,7 @@ static void refresh_row(struct ui_ctx *ui)
 static void quick_tag(struct ui_ctx *ui, int slot, char *out, unsigned size)
 {
     const char *tag = ui_slot_tag(ui, slot);
-    if (slot >= 0 && !rig_is_routing(ui->rig, slot)) {
+    if (slot >= 0) {
         for (int i = 0; i < ui->topo.count; i++) {
             const struct topo_node *n = &ui->topo.node[i];
             if (n->slot == slot && n->cell >= 0) {
