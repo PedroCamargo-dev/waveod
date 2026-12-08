@@ -1074,6 +1074,30 @@ object Tr {
             Lang.DE to "wvlib",
             Lang.IT to "wvlib",
         ),
+        "média %s · p99 %s c · máx %s c · load %s c · crc %s" to mapOf(
+            Lang.EN to "average %s · p99 %s c · max %s c · load %s c · crc %s",
+            Lang.ES to "media %s · p99 %s c · máx %s c · load %s c · crc %s",
+            Lang.DE to "Durchschnitt %s · p99 %s c · max %s c · load %s c · crc %s",
+            Lang.IT to "media %s · p99 %s c · max %s c · load %s c · crc %s",
+        ),
+        "média %s · máx %s c · load %s c · crc %s" to mapOf(
+            Lang.EN to "average %s · max %s c · load %s c · crc %s",
+            Lang.ES to "media %s · máx %s c · load %s c · crc %s",
+            Lang.DE to "Durchschnitt %s · max %s c · load %s c · crc %s",
+            Lang.IT to "media %s · max %s c · load %s c · crc %s",
+        ),
+        "%d presets · janela %s s" to mapOf(
+            Lang.EN to "%d presets · window %s s",
+            Lang.ES to "%d presets · ventana %s s",
+            Lang.DE to "%d Presets · Fenster %s s",
+            Lang.IT to "%d preset · finestra %s s",
+        ),
+        "%d itens · %d já estão no pedal" to mapOf(
+            Lang.EN to "%d items · %d already on the pedal",
+            Lang.ES to "%d elementos · %d ya están en el pedal",
+            Lang.DE to "%d Elemente · %d bereits auf dem Pedal",
+            Lang.IT to "%d elementi · %d già sul pedale",
+        ),
     )
 
     val keys: Set<String> get() = source.keys

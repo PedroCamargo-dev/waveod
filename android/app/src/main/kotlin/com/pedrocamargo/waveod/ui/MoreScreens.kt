@@ -1187,7 +1187,8 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
                 CardBox {
                     Text(b.jStr("status_text"), color = if (b.jInt("status") == 0) Wv.ok else Wv.error,
                         style = MaterialTheme.typography.titleMedium)
-                    Text(tr("média %s").format("%.1f".format(b.jFloat("mean"))) + " · p99 ${b.jInt("p99")} c · máx ${b.jInt("max")} c · load ${b.jInt("load")} c · crc ${b.jStr("crc")}",
+                    Text(tr("média %s · p99 %s c · máx %s c · load %s c · crc %s").format(
+                        "%.1f".format(b.jFloat("mean")), b.jInt("p99"), b.jInt("max"), b.jInt("load"), b.jStr("crc")),
                         color = Wv.label, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -1211,7 +1212,8 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
             CardBox {
                 Text(b.jStr("status_text"), color = if (b.jInt("status") == 0) Wv.ok else Wv.error,
                     style = MaterialTheme.typography.titleMedium)
-                Text("média ${"%.1f".format(b.jFloat("mean"))} · máx ${b.jInt("max")} c · load ${b.jInt("load")} c · crc ${b.jStr("crc")}",
+                Text(tr("média %s · máx %s c · load %s c · crc %s").format(
+                    "%.1f".format(b.jFloat("mean")), b.jInt("max"), b.jInt("load"), b.jStr("crc")),
                     color = Wv.label, style = MaterialTheme.typography.bodySmall)
                 cLog?.let { Text(it.take(800), color = Wv.off, style = MaterialTheme.typography.bodySmall) }
             }
@@ -1430,7 +1432,7 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
             if (picked.isEmpty()) {
                 Text(tr("Escolha ao menos um preset abaixo."), color = Wv.off)
             } else {
-                Text("${picked.size} presets · janela ${"%.1f".format(window)} s", color = Wv.label,
+                Text(tr("%d presets · janela %s s").format(picked.size, "%.1f".format(window)), color = Wv.label,
                     style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(6.dp))
@@ -1912,7 +1914,8 @@ fun PackSheet(
                     style = MaterialTheme.typography.bodySmall)
                 val items = (p["items"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
                 val ready = (p["ready"] as? JsonPrimitive)?.content == "true"
-                Text("${items.size} itens · ${items.count { it.jStr("action") in setOf("reuse", "installed", "firmware") }} já estão no pedal",
+                Text(tr("%d itens · %d já estão no pedal").format(items.size,
+                    items.count { it.jStr("action") in setOf("reuse", "installed", "firmware") }),
                     color = Wv.label, style = MaterialTheme.typography.bodySmall)
 
                 val blocking = items.filter { it.jStr("action") in setOf("pick", "conflict", "no_room") }
