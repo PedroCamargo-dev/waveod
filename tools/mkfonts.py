@@ -49,7 +49,23 @@ def main():
         cmd = [npx, '--yes', CONV, '--font', ttf, '-r', ranges, '--size', str(size), '--bpp', '4',
                '--format', 'lvgl', '--no-compress', '--lv-include', 'lvgl.h', '--lv-font-name', name, '-o', out]
         subprocess.run(cmd, check=True)
+        to_sdram(out)
         print('%s: %s %dpx' % (name, weight, size))
+
+
+SDRAM = '#include "platform/sdram_code.h"'
+
+
+def to_sdram(path):
+    """the font's tables to SDRAM, not ITCM: only the main loop draws text (platform/sdram_code.h); the pragma
+    goes after the lvgl.h include block"""
+    s = open(path, encoding='utf-8', newline='').read()
+    if SDRAM in s:
+        return
+    i = s.index('lvgl.h')
+    k = s.index('\n', s.index('#endif', i)) + 1
+    nl = '\r\n' if '\r\n' in s[:k] else '\n'
+    open(path, 'w', encoding='utf-8', newline='').write(s[:k] + SDRAM + nl + s[k:])
 
 
 if __name__ == '__main__':
