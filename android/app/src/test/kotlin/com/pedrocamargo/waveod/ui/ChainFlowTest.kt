@@ -56,6 +56,19 @@ class ChainFlowTest {
         assertEquals((6..11).toList(), s[1].cells)
     }
 
+    @Test fun a_short_lanes_list_still_shows_both_bands() {
+        val s = ChainFlow.segments(1, 0, 6, listOf(1, 1, 1, 1, 1, 1), (0..10).toSet())
+        assertEquals(listOf("CAMINHO A", "CAMINHO B · EM PARALELO"), s.map { it.label })
+        assertEquals((0..5).toList(), s[0].cells)
+        assertEquals((6..11).toList(), s[1].cells)
+    }
+
+    @Test fun lanes_that_hide_the_second_lane_fall_back_to_the_mode() {
+        val s = ChainFlow.segments(2, 0, 6, List(12) { 0 }, (0..10).toSet())
+        assertEquals(listOf("CAMINHO L", "CAMINHO R"), s.map { it.label })
+        assertEquals((6..11).toList(), s[1].cells)
+    }
+
     @Test fun dual_labels_l_and_r() {
         val s = ChainFlow.segments(2, 0, 6, null, (0..9).toSet())
         assertEquals(listOf("CAMINHO L", "CAMINHO R"), s.map { it.label })

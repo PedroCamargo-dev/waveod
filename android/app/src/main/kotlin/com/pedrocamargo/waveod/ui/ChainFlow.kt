@@ -63,11 +63,22 @@ object ChainFlow {
      */
     fun segments(mode: Int, split: Int, merge: Int, lanes: List<Int>?, occupied: Set<Int>): List<Segment> {
         if (mode == Chain.SERIAL) return listOf(Segment(null, (0 until Chain.CELLS).toList()))
-        val groups = linkedMapOf<Int, MutableList<Int>>()
-        for (cell in 0 until Chain.CELLS) {
-            val lane = Chain.laneOf(mode, split, merge, lanes, cell)
-            groups.getOrPut(lane) { mutableListOf() }.add(cell)
+        fun build(useLanes: Boolean): LinkedHashMap<Int, MutableList<Int>> {
+            val groups = linkedMapOf<Int, MutableList<Int>>()
+            for (cell in 0 until Chain.CELLS) {
+                val lane = if (useLanes && lanes != null && cell < lanes.size && lanes[cell] in 0..3) lanes[cell]
+                           else Chain.laneOf(mode, split, merge, null, cell)
+                groups.getOrPut(lane) { mutableListOf() }.add(cell)
+            }
+            return groups
         }
+        val lanesOk = lanes != null && lanes.size >= Chain.CELLS && lanes.all { it in 0..3 }
+        val geometric = build(false)
+        val grouped = build(lanesOk)
+        // an old firmware (or a Série lanes map) may hide the second lane: the mode's geometry still knows the blocks
+        val secondHasBlocks = geometric[Chain.LANE_B].orEmpty().any { it in occupied }
+        val groupedSecond = grouped[Chain.LANE_B].orEmpty().any { it in occupied }
+        val groups = if (!lanesOk || (secondHasBlocks && !groupedSecond)) geometric else grouped
         val dual = mode == Chain.DUAL
         val pre = groups[Chain.LANE_PRE].orEmpty()
         val a = groups[Chain.LANE_A].orEmpty()

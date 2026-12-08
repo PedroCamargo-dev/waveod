@@ -177,7 +177,7 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
         val mergeDp = if (mode == Chain.PARALLEL) main?.seg?.mergeAt?.let { boundary(main, it) } else null
 
         val scroll = rememberScrollState()
-        Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = height > availH)) {
             Box(
                 Modifier.fillMaxWidth().height(maxOf(height, availH))
                     .padding(top = if (height < availH) (availH - height) / 2 else 0.dp),
