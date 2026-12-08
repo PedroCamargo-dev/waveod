@@ -35,12 +35,23 @@ void strip_create(struct strip *s, lv_obj_t *parent, int y, int h)
     }
 }
 
-static void place_block(struct strip *s, struct ui_ctx *ui, int pos, int x, int y, int w, int h)
+/* shown or hidden only when that changes: a refresh that changes nothing redraws nothing */
+static void show(lv_obj_t *o, int on)
+{
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* (not inlined: three callers, its copies would take SDRAM) */
+__attribute__((noinline)) static void place_block(struct strip *s, struct ui_ctx *ui, int pos, int x, int y, int w, int h)
 {
     const struct preset *p = &ui->rig->preset;
     struct tile *t = &s->tiles[pos];
     int slot = p->order[pos];
-    lv_obj_clear_flag(t->box, LV_OBJ_FLAG_HIDDEN);
     tile_place(t, x, y, w, h);
     tile_set(t, ui_slot_tag(ui, slot), p->slot[slot].menu, p->slot[slot].on);
 }
@@ -60,13 +71,11 @@ static void place_line(struct strip *s, struct ui_ctx *ui, int n, int h)
     }
 }
 
-int strip_refresh(struct strip *s, struct ui_ctx *ui, int line_h)
+static int lay(struct strip *s, struct ui_ctx *ui, int line_h)
 {
     const struct topology *t = &ui->topo;
-    for (int i = 0; i < PRESET_SLOTS; i++)
-        lv_obj_add_flag(s->tiles[i].box, LV_OBJ_FLAG_HIDDEN);
-    for (int i = 0; i < 2; i++)
-        lv_obj_add_flag(s->dividers[i], LV_OBJ_FLAG_HIDDEN);
+    show(s->dividers[0], !line_h && !t->rows && t->parallel);
+    show(s->dividers[1], !line_h && !t->rows && t->parallel && !t->dual);   /* dual L/R: the lanes end at the outputs */
 
     if (line_h) {                                   /* one line in chain order, whatever the layout */
         place_line(s, ui, t->count, line_h);
@@ -107,10 +116,7 @@ int strip_refresh(struct strip *s, struct ui_ctx *ui, int line_h)
     int x_post = x_lane + lane * (w + GAP) + DIVIDER + GAP;
     for (int i = 0; i < 2; i++)
         lv_obj_set_height(s->dividers[i], height);
-    lv_obj_clear_flag(s->dividers[0], LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_x(s->dividers[0], x_lane - GAP - DIVIDER);
-    if (!t->dual)                                   /* dual L/R: the lanes end at the outputs */
-        lv_obj_clear_flag(s->dividers[1], LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_x(s->dividers[1], x_post - GAP - DIVIDER);
     for (int i = 0; i < t->count; i++) {
         const struct topo_node *n = &t->node[i];
@@ -122,4 +128,12 @@ int strip_refresh(struct strip *s, struct ui_ctx *ui, int line_h)
             place_block(s, ui, i, x_lane + n->col * (w + GAP), n->lane == LANE_A ? 0 : LANE_H + LANE_GAP, w, LANE_H);
     }
     return height;
+}
+
+int strip_refresh(struct strip *s, struct ui_ctx *ui, int line_h)
+{
+    int h = lay(s, ui, line_h);
+    for (int i = 0; i < PRESET_SLOTS; i++)          /* placed above: the chain's blocks; the rest hidden */
+        show(s->tiles[i].box, i < ui->topo.count);
+    return h;
 }

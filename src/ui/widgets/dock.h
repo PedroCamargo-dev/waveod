@@ -27,3 +27,10 @@ void dock_create(struct dock *d, lv_obj_t *parent);
    quiet: a knob that turns nothing, or follows something else (the texts go grey). */
 void dock_set(struct dock *d, int i, const char *label, const char *tag, const char *value, float frac,
               uint32_t tint, int quiet);
+
+/* The same with the tag in a colour of its own (the chain screen's amber "Scene" over a category's bar). */
+void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
+                  float frac, uint32_t tint, int quiet);
+
+/* Card i turns nothing: a sunk card with nothing on it (dock_set brings it back). */
+void dock_empty(struct dock *d, int i);

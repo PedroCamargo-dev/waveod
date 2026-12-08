@@ -86,6 +86,7 @@ static struct {
     lv_obj_t *map;
     lv_obj_t *wire[ROUTE_ROWS];
     lv_point_precise_t pts[ROUTE_ROWS][M_WIRE_PTS];
+    uint8_t npts[ROUTE_ROWS];               /* the points each wire was given (0: none yet) */
     lv_obj_t *end[2 * ROUTE_ROWS], *end_text[2 * ROUTE_ROWS];
     struct cell cell[ROUTE_CELLS];
     lv_obj_t *joint[M_JOINTS];
@@ -246,8 +247,11 @@ static void refresh_cards(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- the chain view */
 
+/* shown or hidden only when that changes: a refresh that changes nothing redraws nothing */
 static void show(lv_obj_t *o, int on)
 {
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;
     if (on)
         lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
     else
@@ -305,15 +309,18 @@ static void create_chain(lv_obj_t *root)
         lv_obj_set_style_border_width(s.end[i], 2, 0);
         lv_obj_set_style_border_color(s.end[i], rgb(C_MAP_WIRE), 0);
         s.end_text[i] = theme_label(s.end[i], &font_label_12, C_SECOND, 0);
+        lv_obj_center(s.end_text[i]);           /* once: LVGL keeps it there as the text and the pill change */
     }
     for (int c = 0; c < ROUTE_CELLS; c++) {
         struct cell *n = &s.cell[c];
         n->box = theme_box(s.map, M_X0 + c % ROUTE_COLS * M_PITCH, 0, M_BW, M_CH2, C_SUNK);
         lv_obj_set_style_radius(n->box, R_TILE, 0);
         n->icon = theme_icon(n->box, 0, C_QUIET);
+        lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X, 0);     /* once: kept as the icon and height change */
         n->text = theme_label(n->box, &font_tag_12, C_QUIET, 0);
         lv_obj_set_width(n->text, M_BW - M_TEXT_X - 1);
         lv_label_set_long_mode(n->text, LV_LABEL_LONG_CLIP);
+        lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X, 0);
         show(n->box, 0);
     }
     for (int j = 0; j < M_JOINTS; j++) {
@@ -388,15 +395,20 @@ static int end_place(const struct preset_route *r, int row, int out)
     lv_obj_set_pos(o, x, y - M_PILL_H / 2);
     lv_obj_set_size(o, w, M_PILL_H);
     theme_set_text(s.end_text[i], text);
-    lv_obj_center(s.end_text[i]);
     return out ? x : x + w;
 }
 
 static void wire_set(int i, const int (*pts)[2], int n)
 {
-    for (int k = 0; k < n; k++)
+    int same = s.npts[i] == n;                  /* setting the points redraws the line: only when they change */
+    for (int k = 0; k < n; k++) {
+        same &= s.pts[i][k].x == pts[k][0] && s.pts[i][k].y == pts[k][1];
         s.pts[i][k] = (lv_point_precise_t){ pts[k][0], pts[k][1] };
-    lv_line_set_points(s.wire[i], s.pts[i], (uint32_t)n);
+    }
+    if (!same) {
+        s.npts[i] = (uint8_t)n;
+        lv_line_set_points(s.wire[i], s.pts[i], (uint32_t)n);
+    }
     show(s.wire[i], 1);
 }
 
@@ -499,10 +511,8 @@ static void refresh_map(struct ui_ctx *ui)
         uint32_t fg = on ? theme_menu_color(menu) : C_QUIET;
         theme_set_bg(n->box, on ? theme_menu_dim(menu) : C_SUNK);
         theme_set_icon(n->icon, ui_menu_icon(menu, 15), fg);
-        lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X, 0);
         theme_set_text(n->text, ui_slot_tag(ui, slot));
         theme_set_color(n->text, fg);
-        lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X, 0);
     }
 }
 

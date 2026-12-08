@@ -120,15 +120,24 @@ void fs_card_paint(struct fs_card *c, uint32_t bg, uint32_t ring, uint32_t key)
     theme_set_color(c->key, key);
 }
 
+/* shown or hidden only when that changes: a refresh that changes nothing redraws nothing */
+static void show(lv_obj_t *o, int on)
+{
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
 void fs_card_dot(struct fs_card *c, uint32_t col, int filled)
 {
     if (!c->dot)
         return;
-    if (!col) {
-        lv_obj_add_flag(c->dot, LV_OBJ_FLAG_HIDDEN);
+    show(c->dot, col != 0);
+    if (!col)
         return;
-    }
-    lv_obj_clear_flag(c->dot, LV_OBJ_FLAG_HIDDEN);
     theme_set_border(c->dot, col);
     theme_set_bg(c->dot, filled ? col : lv_color_to_u32(lv_obj_get_style_bg_color(c->box, 0)) & 0xFFFFFF);
 }
@@ -155,9 +164,8 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
     if (c->tag) {
         theme_set_text(c->tag, tag);
         theme_set_color(c->tag, tag_col);
-        /* the tag left of the dot */
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, c->dot && !lv_obj_has_flag(c->dot, LV_OBJ_FLAG_HIDDEN) ?
-                     -INSET - DOT - 6 : -INSET, tag_y(c->form));
+        /* the tag left of the dot (aligned top right since create: only its offset, and only when it changes) */
+        lv_obj_set_x(c->tag, c->dot && !lv_obj_has_flag(c->dot, LV_OBJ_FLAG_HIDDEN) ? -INSET - DOT - 6 : -INSET);
     }
     theme_set_text(c->name, name);
     theme_set_color(c->name, name_col);

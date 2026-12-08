@@ -13,6 +13,16 @@
 #define BAR_Y    (CARD_H - 6 - BAR_H)
 #define TAG_ROOM 34                 /* "DRV", "LOOP" and a gap */
 
+static void show(lv_obj_t *o, int on)
+{
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;                             /* as it is: no redraw */
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
 void dock_create(struct dock *d, lv_obj_t *parent)
 {
     for (int i = 0; i < DOCK_CELLS; i++) {
@@ -23,7 +33,7 @@ void dock_create(struct dock *d, lv_obj_t *parent)
         lv_obj_set_pos(c->label, PAD_X, LABEL_Y);
         theme_one_line(c->label, INNER_W);
         c->tag = theme_label(c->box, &font_label_12, C_SECOND, 0);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD_X, LABEL_Y);
+        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD_X, LABEL_Y);      /* stays aligned as its text changes */
         c->value = theme_label(c->box, &font_value_20, C_PRIMARY, 0);
         lv_obj_set_pos(c->value, PAD_X, VALUE_Y);
         lv_obj_set_width(c->value, INNER_W);
@@ -35,26 +45,40 @@ void dock_create(struct dock *d, lv_obj_t *parent)
     }
 }
 
-void dock_set(struct dock *d, int i, const char *label, const char *tag, const char *value, float frac,
-              uint32_t tint, int quiet)
+void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
+                  float frac, uint32_t tint, int quiet)
 {
     struct dock_cell *c = &d->cell[i];
+    theme_set_bg(c->box, C_SURFACE);
     theme_set_text(c->label, label);
     /* no tag: the name has the whole width (LVGL leaves a value that is the same alone) */
     lv_obj_set_width(c->label, tag[0] ? INNER_W - TAG_ROOM : INNER_W);
     theme_set_text(c->tag, tag);
-    theme_set_color(c->tag, quiet ? C_QUIET : tint);
-    lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD_X, LABEL_Y);
+    theme_set_color(c->tag, quiet ? C_QUIET : tag_color);
     theme_set_text(c->value, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
     theme_set_color(c->value, quiet ? C_QUIET : C_PRIMARY);
-    if (frac < 0) {
-        lv_obj_add_flag(c->track, LV_OBJ_FLAG_HIDDEN);
+    show(c->track, frac >= 0);
+    if (frac < 0)
         return;
-    }
-    lv_obj_clear_flag(c->track, LV_OBJ_FLAG_HIDDEN);
     if (frac > 1)
         frac = 1;
     lv_obj_set_width(c->fill, (int)(frac * (float)INNER_W + 0.5f));
     theme_set_bg(c->fill, quiet ? C_QUIET : tint);
+}
+
+void dock_set(struct dock *d, int i, const char *label, const char *tag, const char *value, float frac,
+              uint32_t tint, int quiet)
+{
+    dock_set_tag(d, i, label, tag, tint, value, frac, tint, quiet);
+}
+
+void dock_empty(struct dock *d, int i)
+{
+    struct dock_cell *c = &d->cell[i];
+    theme_set_bg(c->box, C_SUNK);
+    theme_set_text(c->label, "");
+    theme_set_text(c->tag, "");
+    theme_set_text(c->value, "");
+    show(c->track, 0);
 }
