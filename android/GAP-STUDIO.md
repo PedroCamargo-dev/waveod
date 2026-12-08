@@ -21,30 +21,32 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 | Inserir bloco **na lacuna** (arrastar) | `Grid.svelte`, `routeInsert` | arrastar na borda insere; diálogo também | ✅ |
 | Parâmetros com **opções nomeadas** (ex.: tipo de delay) | `ParamPanel.svelte` | lista + switch + slider | ✅ |
 | Editor de microfone A/B do gabinete | `MicEditor.svelte` | folha “Microfone…” do gabinete | ✅ |
+| Marcar valor **por cena** | `ParamPanel.svelte` | botão CENA em cada parâmetro | ✅ |
 | Marcar/editar valor **por cena** | `ParamPanel.svelte` | não | ❌ |
 | Arrastar split/merge, soltar bloco em gap | `Grid.svelte` | não | ❌ |
 
 ## CONTROLES — implementada
 
-Implementado no app: tabela por modo (PRESET/STOMP/CENAS), ligações de função editáveis, bloco/parâmetro/
-cena/MIDI com nome, adicionar/remover, gravar, **tabela global**, **editor de moduladores** (LFO/Envelope/
-Sequência/ADSR) e **microfone A/B** agrupado. O editor não é uma aba: abre do preset (⋮ da grade e ⋮ de cada
-preset) e a tabela global dos botões “Controles globais” (Presets e Global), como o Studio. Ainda não: curvas
-dos ADSR, passos individuais da sequência, cor/nome do LED e a marcação de “valor por cena”.
+Implementado no app: tabela por modo (PRESET/STOMP/CENAS), ligações de **função, bloco, parâmetro (solto/
+apertado), cena e MIDI CC** criadas e editadas, adicionar/remover, gravar, **tabela global**, **folha Teclas e
+LEDs** (nome, cor do LED, cor nas cenas e modo livre/alternado por modo), **editor de moduladores** (LFO/
+Envelope/Sequência/ADSR) com as **curvas do ADSR** e o **editor de barras dos 16 passos**, **microfone A/B** e a
+marcação de **valor por cena** (CENA, protocolo 10+). O editor não é uma aba: abre do preset (⋮ da grade e ⋮ de
+cada preset) e a tabela global dos botões “Controles globais” (Presets e Global), como o Studio.
 
 ## P1 — outras telas
 
 | Tela | O que o Studio tem e o app não |
 |---|---|
-| **Presets** | busca ✅, duplicar ✅, detalhe do preset, salvar-como pela barra ✅ |
-| **Efeitos** | editar os parâmetros de um módulo instalado (o app só lista/instala/remove) |
-| **NAM / Clone** | progresso do clonefit detalhado (o app tem a chamada), renomear sem regravar ✅, apagar ✅ |
+| **Presets** | busca ✅, duplicar ✅, **detalhes** (cadeia, cenas, controles) ✅, salvar-como pela barra ✅ |
+| **Efeitos** | a folha do módulo mostra **faixa e padrão** de cada parâmetro (como o Studio; os valores vêm do ELF) ✅ |
+| **NAM / Clone** | **progresso por passos do clonefit** ✅, renomear sem regravar ✅, apagar ✅ |
 | **IRs** | **gráfico de resposta em frequência** ✅ + impulso, detalhes de corte/reamostragem ✅ |
 | **Bateria** | **desenho do padrão** (roll) ✅, escolha do padrão do banco; importar MIDI ✅ |
 | **Global** | **EQ gráfico** ✅; nomes/faixas das 31 bandas ✅; **temperatura da CPU** ✅; idioma do app ainda não |
 | **Desempenho** | **gráfico do histórico** ✅, bench ✅, bench de `.c` ✅ |
 | **Pedal** | checagem de release/“Check now” na tela, reamp/level ✅ (movidos para o cabeçalho) |
-| **Shell** | **idioma do app** ainda só PT (o idioma do pedal já está no Global); pill de atualização ✅ |
+| **Shell** | **idioma do app**: cinco línguas (en, pt-BR, es, de, it) na casca, cabeçalhos e painéis, com seletor guardado ✅; **checagem de atualização no start + marca no topo** ✅; os formulários profundos ainda em PT |
 
 ## O que já está coberto
 
