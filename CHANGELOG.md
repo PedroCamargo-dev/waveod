@@ -2,8 +2,11 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.5.20
 
+- The pedal's interface is back to the fork's design: the top bar with a vertical level meter at each end and the
+  preset's tempo / volume / MASTER, the tuner's NEEDLE / STROBE / POLY view (the poly columns no longer blink on a
+  quiet string) and the smaller parameter cells (the value over a pill bar, the block tag and the name under it).
 - Auto Swell (DYN › Swell), a new built-in effect: every note fades in from silence, like a volume pedal swept by
   itself. It listens to the clean guitar at the input, so it works after a distorted amp too. ATTACK sets the
   swell's length (or a division of the tempo with SYNC), CURVE its shape, DEPTH where it starts and SENSITIVITY

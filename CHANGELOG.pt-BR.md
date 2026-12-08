@@ -2,7 +2,11 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.5.20
+
+- A interface do pedal volta ao desenho do fork: a barra do topo com um medidor vertical em cada ponta e o
+  tempo/volume/MASTER do preset, o visor do afinador AGULHA/STROBE/POLITUNE (as colunas do POLY não piscam mais em
+  corda fraca) e as células de parâmetro menores (o valor sobre a barra-pílula, a tag do bloco e o nome embaixo).
 
 - Auto Swell (DYN › Swell), um efeito novo embutido: cada nota entra em fade a partir do silêncio, como um pedal de
   volume que se move sozinho. Ele escuta a guitarra limpa na entrada, então funciona também depois de um amp
