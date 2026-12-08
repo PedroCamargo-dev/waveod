@@ -107,6 +107,21 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         }
     }
 
+    /** protocol 10+: the pedal marks a parameter as per-scene (its value then follows the active scene) */
+    val canScenes get() = (status?.protocol ?: 0) >= 10
+
+    fun sceneParam(slot: Int, k: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val r = session.edit(Commands.EDIT_SCENE_PARAM, slot, k, 0, 0f, null)
+                if (r.result < 0) throw PedalError("O pedal não aceitou marcar este parâmetro por cena")
+                loadParams(slot)
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
     fun setParam(k: Int, value: Float) {
         val list = params.map { if (it.k == k) it.copy(value = value) else it }
         params = list

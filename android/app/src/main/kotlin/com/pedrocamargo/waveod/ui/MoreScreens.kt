@@ -242,13 +242,25 @@ private fun ModuleSheet(m: JsonObject, onClose: () -> Unit) {
             Text("${m.jStr("category")} · ${m.jStr("hex")} · ${m.jInt("size") / 1024} KB", color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(12.dp))
-            var params by remember { mutableStateOf(m.jArr("params").map { it.jsonObject }) }
+            val params = m.jArr("params").map { it.jsonObject }
+            fun fmt(v: Float, step: Float) = if (step >= 1f) v.roundToInt().toString() else "%.1f".format(v)
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                Text("Parâmetro", color = Wv.off, style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.weight(1f))
+                Text("Faixa", color = Wv.off, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(104.dp))
+                Text("Padrão", color = Wv.off, style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.width(54.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
             params.forEach { p ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(p.jStr("name"), color = Wv.label, style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f))
-                    Text("${p.jFloat("default")}", color = Wv.text, style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = Wv.mono)
+                val step = p.jFloat("step")
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(p.jStr("name"), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text("${fmt(p.jFloat("min"), step)}–${fmt(p.jFloat("max"), step)}", color = Wv.off,
+                        style = MaterialTheme.typography.bodySmall, fontFamily = Wv.mono, modifier = Modifier.width(104.dp))
+                    Text(fmt(p.jFloat("default"), step), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = Wv.mono, modifier = Modifier.width(54.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -335,6 +347,14 @@ private fun NamSheet(
     var picked by remember { mutableStateOf<Picked?>(null) }
     var name by remember { mutableStateOf(existing?.jStr("name").orEmpty()) }
     var clone by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<JsonObject?>(null) }
+    LaunchedEffect(busy) {
+        while (busy) {
+            progress = session.progress()
+            kotlinx.coroutines.delay(250)
+        }
+        progress = null
+    }
     val pick = rememberFilePicker(arrayOf("*/*")) { picked = it }
 
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
@@ -379,6 +399,18 @@ private fun NamSheet(
             ) {
                 if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Wv.accentInk, strokeWidth = 2.dp)
                 else Text(if (clone) "Converter e gravar" else "Gravar no slot")
+            }
+            progress?.let { pg ->
+                val done = (pg["done"] as? JsonPrimitive)?.content?.toFloatOrNull() ?: 0f
+                val total = (pg["total"] as? JsonPrimitive)?.content?.toFloatOrNull() ?: 0f
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { if (total > 0f) (done / total).coerceIn(0f, 1f) else 0f },
+                    modifier = Modifier.fillMaxWidth(), color = Wv.accent, trackColor = Wv.track,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text("${done.roundToInt()} / ${total.roundToInt()} " + ((pg["unit"] as? JsonPrimitive)?.content ?: ""),
+                    color = Wv.off, style = MaterialTheme.typography.bodySmall, fontFamily = Wv.mono)
             }
             if (existing != null && name.isNotBlank() && name != existing.jStr("name")) {
                 Spacer(Modifier.height(6.dp))

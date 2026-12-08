@@ -77,12 +77,15 @@ import com.pedrocamargo.waveod.R
 import com.pedrocamargo.waveod.app.bridge.AppUpdates
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.link.LinkStatus
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import com.pedrocamargo.waveod.core.protocol.Param
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
@@ -93,12 +96,18 @@ fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.p
     val scope = rememberCoroutineScope()
     val state = remember { PedalState(session, scope).also { it.start() } }
     var updateOpen by remember { mutableStateOf(false) }
+    var available by remember { mutableStateOf<JsonObject?>(null) }
+    LaunchedEffect(updater) {
+        if (updater != null) {
+            available = withContext(Dispatchers.IO) { runCatching { updater.check() }.getOrNull() }
+        }
+    }
     var reampOpen by remember { mutableStateOf(false) }
     var levelOpen by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = Wv.bg,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        topBar = { WaveodTopBar(state) { updateOpen = true } },
+        topBar = { WaveodTopBar(state, available) { updateOpen = true } },
         bottomBar = { StatusBar(state) },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
@@ -136,7 +145,7 @@ fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.p
 }
 
 @Composable
-private fun WaveodTopBar(state: PedalState, onUpdate: () -> Unit) {
+private fun WaveodTopBar(state: PedalState, update: JsonObject?, onUpdate: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(Wv.bg).statusBarsPadding()) {
         Row(
@@ -154,8 +163,16 @@ private fun WaveodTopBar(state: PedalState, onUpdate: () -> Unit) {
                 IconButton(onClick = { menu = true }) {
                     Icon(Icons.Outlined.MoreVert, "Mais", tint = Wv.label, modifier = Modifier.size(20.dp))
                 }
+                if (update != null) {
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(7.dp)
+                            .clip(CircleShape).background(Wv.accent),
+                    )
+                }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Wv.raised) {
-                    DropdownMenuItem(text = { Text("Atualizar app") }, onClick = { menu = false; onUpdate() })
+                    val v = (update?.get("version") as? JsonPrimitive)?.content
+                    DropdownMenuItem(text = { Text(if (v != null) "Atualizar app (v$v)" else "Atualizar app") },
+                        onClick = { menu = false; onUpdate() })
                 }
             }
         }

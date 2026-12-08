@@ -25,6 +25,21 @@ class ControlsCodecTest {
         assertEquals(g.decoded, Json.parseToJsonElement(ControlsCodec.tableView(table).toString()))
     }
 
+    @Test fun sceneColourRoundTripsThroughTheChunkAndTheTableJson() {
+        val t = ControlsCodec.Table()
+        t.colour[0] = 2; t.label[0] = "ABC"; t.keymode[0] = 0x11
+        t.sceneColour[0] = 5; t.sceneColour[1] = 7
+        val back = ControlsCodec.fromChunk(t.chunk())!!
+        assertEquals(2, back.colour[0])
+        assertEquals("ABC", back.label[0])
+        assertEquals(0x11, back.keymode[0])
+        assertEquals(5, back.sceneColour[0])
+        assertEquals(7, back.sceneColour[1])
+        val fromJson = ControlsCodec.tableFrom(ControlsCodec.tableViewExt(t)!!)
+        assertEquals(5, fromJson.sceneColour[0])
+        assertEquals(7, fromJson.sceneColour[1])
+    }
+
     @Test fun presetModsMatchThePythonGolden() {
         val g = Golden.case("preset_mods0")
         val (_, data) = Pedal(FakeTransport(g.packets)).get(0)

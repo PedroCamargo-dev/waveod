@@ -51,6 +51,7 @@ object ControlsCodec {
         val colour: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
         val label: MutableList<String> = MutableList(FOOTSWITCH_KEYS) { "" },
         val keymode: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
+        val sceneColour: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
     ) {
         fun encode(): ByteArray {
             val out = java.io.ByteArrayOutputStream()
@@ -71,6 +72,7 @@ object ControlsCodec {
                 out.write(colour[k]); out.write(n); out.write(nb, 0, n)
             }
             for (m in keymode.data) out.write(m and 0x77)
+            for (c in sceneColour.data) out.write(c and 7)
             return out.toByteArray()
         }
 
@@ -82,7 +84,8 @@ object ControlsCodec {
 
         fun copy(): Table {
             val c = MutableIntList(colour.data.copyOf()); val k = MutableIntList(keymode.data.copyOf())
-            return Table(links.map { it.copy() }.toMutableList(), c, label.toMutableList(), k)
+            val sc = MutableIntList(sceneColour.data.copyOf())
+            return Table(links.map { it.copy() }.toMutableList(), c, label.toMutableList(), k, sc)
         }
     }
 
@@ -151,6 +154,12 @@ object ControlsCodec {
             t.keymode[k] = b[at].toInt() and 0x77
             at++
         }
+        // the scene-mode LED colours (a table from before them: automatic)
+        for (k in 0 until FOOTSWITCH_KEYS) {
+            if (at >= b.size) break
+            t.sceneColour[k] = b[at].toInt() and 7
+            at++
+        }
         return t
     }
 
@@ -213,6 +222,13 @@ object ControlsCodec {
         }
     }
 
+    /** tableView plus the scene-mode LED colours (the page's table; the golden keeps the plain view) */
+    fun tableViewExt(t: Table?): JsonObject? {
+        val o = tableView(t) ?: return null
+        val scene = t!!.sceneColour.toList().map { JsonPrimitive(it) }
+        return JsonObject(o + ("sceneColour" to JsonArray(scene)))
+    }
+
     fun tableFrom(o: JsonObject, isGlobal: Boolean = false): Table {
         val t = Table()
         val links = o["links"]?.jsonArray ?: JsonArray(emptyList())
@@ -237,6 +253,8 @@ object ControlsCodec {
         for (i in 0 until minOf(labels.size, FOOTSWITCH_KEYS)) t.label[i] = labels[i].jsonPrimitive.content.uppercase().take(LABEL_LEN)
         val modes = o["keymode"]?.jsonArray ?: JsonArray(emptyList())
         for (i in 0 until minOf(modes.size, FOOTSWITCH_KEYS)) t.keymode[i] = modes[i].jsonPrimitive.int and 0x77
+        val sceneColours = o["sceneColour"]?.jsonArray ?: JsonArray(emptyList())
+        for (i in 0 until minOf(sceneColours.size, FOOTSWITCH_KEYS)) t.sceneColour[i] = sceneColours[i].jsonPrimitive.int and 7
         return t
     }
 }

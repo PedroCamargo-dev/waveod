@@ -85,6 +85,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -385,6 +386,18 @@ private fun ParamRow(p: Param, state: PedalState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.name, color = Wv.label, style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (state.canScenes) {
+                val slot = state.selectedSlot
+                Box(
+                    Modifier.padding(end = 8.dp).clip(RoundedCornerShape(4.dp))
+                        .border(1.dp, if (p.scene) Wv.accent else Wv.borderOff, RoundedCornerShape(4.dp))
+                        .clickable { if (slot != null) state.sceneParam(slot, p.k) }
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                ) {
+                    Text(if (p.scene) "CENA" else "cena", color = if (p.scene) Wv.accent else Wv.off,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
             Text(p.text.ifBlank { formatValue(value, p) }, color = Wv.text,
                 style = MaterialTheme.typography.bodyMedium, fontFamily = Wv.mono)
         }
@@ -446,6 +459,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
     var packTarget by remember { mutableStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var favoritesOpen by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<PresetEntry?>(null) }
     var filter by remember { mutableStateOf("") }
     val save = rememberSaveFile("waveod presets.wvbak", "application/zip") { uri ->
         busy = true
@@ -536,6 +550,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(20.dp)) }
                 items(shown, key = { it.index }) { p ->
                     PresetRow(p, state,
+                        onDetails = { detail = p },
                         onRename = { dialog = "rename" to p },
                         onCopy = { dialog = "copy" to p },
                         onMove = { dialog = "move" to p },
@@ -558,6 +573,14 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                 }
             }
         }
+    }
+    detail?.let { p ->
+        PresetDetailSheet(session, state, p, onClose = { detail = null }, onControls = {
+            detail = null
+            state.controlsIndex = p.index
+            state.controlsGlobal = false
+            state.controlsOpen = true
+        })
     }
     if (busy) {
         Row(Modifier.fillMaxWidth().background(Wv.surface).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -640,9 +663,92 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
     }
 }
 
+private fun JsonObject.jInt(k: String): Int = (this[k] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+private fun JsonObject.jStr(k: String): String = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+
+/** The preset's details as waveod Studio's PresetDetail: its chain, scenes, controls and modulators. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PresetRow(p: PresetEntry, state: PedalState, onRename: () -> Unit, onCopy: () -> Unit, onMove: () -> Unit,
-                      onDuplicate: () -> Unit) {
+private fun PresetDetailSheet(
+    session: PedalSession, state: PedalState, p: PresetEntry,
+    onClose: () -> Unit, onControls: () -> Unit,
+) {
+    var info by remember { mutableStateOf<JsonObject?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(p.index) {
+        try {
+            info = withContext(Dispatchers.IO) { session.controls(p.index) }
+        } catch (e: Exception) {
+            error = e.message
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            Text(PresetCodec.label(p.index), color = Wv.accent, style = MaterialTheme.typography.labelLarge)
+            Text(p.name.ifBlank { "—" }, style = MaterialTheme.typography.headlineMedium, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+            Text(
+                when (p.place) { 0 -> "waveod"; 1 -> "original"; else -> "vazio" } +
+                    if (state.rig?.index == p.index) " · ATUAL" else "",
+                color = Wv.label, style = MaterialTheme.typography.bodySmall,
+            )
+            val c = info
+            if (c == null) {
+                Spacer(Modifier.height(14.dp))
+                if (error != null) Text(error!!, color = Wv.error, style = MaterialTheme.typography.bodySmall)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp)); Text("Lendo o preset…", color = Wv.label,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            } else {
+                val blocks: List<JsonObject> =
+                    ((c["blocks"] as? JsonArray) ?: JsonArray(emptyList())).map { it.jsonObject }
+                val scenes = (c["scenes"] as? JsonArray)?.map { (it as? JsonPrimitive)?.content.orEmpty() } ?: emptyList()
+                val mods = (c["mods"] as? JsonArray)?.filter {
+                    ((it as? JsonObject)?.get("type") as? JsonPrimitive)?.content != "off"
+                }?.size ?: 0
+                Spacer(Modifier.height(14.dp))
+                Text("CADEIA · ${blocks.size} blocos", color = Wv.off, style = MaterialTheme.typography.labelSmall)
+                Column(Modifier.padding(top = 4.dp)) {
+                    blocks.forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(
+                                Wv.menu.getOrElse(b.jInt("menu")) { Wv.dim }))
+                            Spacer(Modifier.width(8.dp))
+                            Text(b.jStr("name"), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("CENAS", color = Wv.off, style = MaterialTheme.typography.labelSmall)
+                Text(scenes.mapIndexed { i, n -> "C${i + 1} " + n.ifBlank { "—" } }.joinToString("   "),
+                    color = Wv.text, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(12.dp))
+                Text("CONTROLES", color = Wv.off, style = MaterialTheme.typography.labelSmall)
+                Text(
+                    (if (c["own"] == JsonPrimitive(true)) "tabela própria" else "usa a tabela global") +
+                        " · $mods modulador(es)",
+                    color = Wv.text, style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onClose(); state.loadPreset(p.index) }, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)) { Text("Carregar", maxLines = 1) }
+                    OutlinedButton(onClick = onControls, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp)) { Text("Controles…", maxLines = 1) }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+        }
+    }
+}
+
+@Composable
+private fun PresetRow(p: PresetEntry, state: PedalState, onDetails: () -> Unit, onRename: () -> Unit,
+                      onCopy: () -> Unit, onMove: () -> Unit, onDuplicate: () -> Unit) {
     val live = state.rig?.index == p.index
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -665,6 +771,7 @@ private fun PresetRow(p: PresetEntry, state: PedalState, onRename: () -> Unit, o
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "Ações", tint = Wv.off) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Wv.raised) {
+                DropdownMenuItem(text = { Text("Detalhes…") }, onClick = { menu = false; onDetails() })
                 DropdownMenuItem(text = { Text("Carregar") }, onClick = { menu = false; state.loadPreset(p.index) })
                 DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; onRename() })
                 DropdownMenuItem(text = { Text("Copiar para…") }, onClick = { menu = false; onCopy() })

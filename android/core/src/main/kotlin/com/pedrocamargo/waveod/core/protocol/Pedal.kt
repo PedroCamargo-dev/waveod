@@ -669,7 +669,7 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         return buildJsonObject {
             put("index", JsonPrimitive(index)); put("name", JsonPrimitive(pr.name))
             put("own", JsonPrimitive(pr.chunk(PresetCodec.CONTROLS) != null))
-            put("table", ControlsCodec.tableView(table) ?: JsonNull)
+            put("table", ControlsCodec.tableViewExt(table) ?: JsonNull)
             put("blocks", JsonArray(blocks.map { b ->
                 buildJsonObject {
                     put("slot", JsonPrimitive(b.slot)); put("menu", JsonPrimitive(b.menu)); put("name", JsonPrimitive(b.name))
@@ -686,7 +686,7 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
             put("scenes", JsonArray(pr.scenes().scenes.map { JsonPrimitive(it.name) }))
             put("mods", pr.mods())
             put("bpm", pr.main()?.let { JsonPrimitive(it.bpm) } ?: JsonNull)
-            put("global", ControlsCodec.tableView(glob) ?: JsonNull)
+            put("global", ControlsCodec.tableViewExt(glob) ?: JsonNull)
         }
     }
 
@@ -700,7 +700,7 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         return t.links.size
     }
 
-    fun globalControlsView(): JsonObject = ControlsCodec.tableView(globalControls())!!
+    fun globalControlsView(): JsonObject = ControlsCodec.tableViewExt(globalControls())!!
 
     fun writeGlobalControls(table: JsonObject): Int {
         val t = ControlsCodec.tableFrom(table, isGlobal = true)

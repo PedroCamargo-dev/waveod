@@ -1,7 +1,16 @@
 package com.pedrocamargo.waveod.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +38,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -101,6 +111,9 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
     var adding by remember { mutableStateOf(false) }
     var mods by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
     var modSheet by remember { mutableStateOf(false) }
+    var blocks by remember { mutableStateOf<List<JsonObject>>(emptyList()) }
+    var sceneNames by remember { mutableStateOf<List<String>>(emptyList()) }
+    var keysOpen by remember { mutableStateOf(false) }
 
     suspend fun load() {
         val index = state.controlsIndex ?: state.rig?.index ?: 0
@@ -112,6 +125,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                 withContext(Dispatchers.Main) {
                     data = buildJsonObject { put("index", 0); put("table", t) }
                     links = (t["links"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    blocks = emptyList(); sceneNames = emptyList()
                     dirty = false
                     loading = false
                 }
@@ -122,6 +136,8 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                     data = c
                     links = (t?.get("links") as? JsonArray)?.map { it.jsonObject } ?: emptyList()
                     mods = (c["mods"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    blocks = (c["blocks"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    sceneNames = (c["scenes"] as? JsonArray)?.map { (it as? JsonPrimitive)?.content ?: "" } ?: emptyList()
                     dirty = false
                     loading = false
                 }
@@ -150,6 +166,8 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                 withContext(Dispatchers.Main) {
                     data = fresh
                     links = (ft?.get("links") as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    blocks = (fresh["blocks"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+                    sceneNames = (fresh["scenes"] as? JsonArray)?.map { (it as? JsonPrimitive)?.content ?: "" } ?: emptyList()
                     dirty = false
                     busy = false
                     message = "Gravado no pedal"
@@ -189,6 +207,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                     }
                     DropdownMenu(expanded = tools, onDismissRequest = { tools = false }, containerColor = Wv.raised) {
                         DropdownMenuItem(text = { Text("Reler") }, onClick = { tools = false; scope.launch { load() } })
+                        DropdownMenuItem(text = { Text("Teclas e LEDs…") }, onClick = { tools = false; keysOpen = true })
                         if (!global) {
                             DropdownMenuItem(text = { Text("Moduladores…") }, onClick = { tools = false; modSheet = true })
                         }
@@ -267,13 +286,13 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                     }
                 }
                 items(rows, key = { l -> "$key-${links.indexOf(l)}" }) { l ->
-                    Row(Modifier.fillMaxWidth().clickable(enabled = l.jInt("action") == 1) { editing = l }
+                    Row(Modifier.fillMaxWidth().clickable(enabled = l.jInt("action") in 1..5) { editing = l }
                         .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(WHEN_NAMES.getOrElse(l.jInt("when")) { "?" }, color = Wv.off,
                             style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(72.dp))
                         Text(actionText(l), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        if (l.jInt("action") == 1) {
+                        if (l.jInt("action") in 1..5) {
                             Text("editar", color = Wv.accent, style = MaterialTheme.typography.labelSmall)
                         }
                         Spacer(Modifier.width(10.dp))
@@ -297,16 +316,27 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
     }
 
     editing?.let { l ->
-        FunctionDialog(
-            title = "Ligação de ${KEY_NAMES.getOrElse(l.jInt("key")) { "?" }}",
-            current = l.jInt("arg"),
+        LinkDialog(
+            existing = l, blocks = blocks, scenes = sceneNames, mode = mode,
+            allowed = if (global) listOf(1, 4, 5) else listOf(1, 2, 3, 4, 5),
             onClose = { editing = null },
-            onPick = { code ->
+            onSave = { add ->
                 editing = null
-                links = links.map { if (it === l) JsonObject(it + ("arg" to JsonPrimitive(code))) else it }
+                val merged = JsonObject(l + add)
+                links = links.map { if (it === l) merged else it }
                 dirty = true
             },
         )
+    }
+    if (keysOpen) {
+        val t = data?.get("table") as? JsonObject
+        if (t != null) {
+            KeysSheet(t, mode, global, onDismiss = { keysOpen = false }) { merged ->
+                data = JsonObject((data ?: JsonObject(emptyMap())) + ("table" to merged))
+                dirty = true
+                keysOpen = false
+            }
+        } else keysOpen = false
     }
     if (modSheet) {
         ModSheet(mods, onApply = { updated ->
@@ -316,14 +346,13 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
         }, onDismiss = { modSheet = false })
     }
     if (adding) {
-        AddLinkDialog(
+        LinkDialog(
+            existing = null, blocks = blocks, scenes = sceneNames, mode = mode,
+            allowed = if (global) listOf(1, 4, 5) else listOf(1, 2, 3, 4, 5),
             onClose = { adding = false },
-            onAdd = { key, whenKind, fn ->
-                val link = buildJsonObject {
-                    put("key", key); put("modes", mode); put("when", whenKind); put("action", 1)
-                    put("slot", -1); put("arg", fn); put("curve", 0); put("flags", 0)
-                    put("off", 0.0); put("on", 0.0)
-                }
+            onSave = { add ->
+                val link = JsonObject(add + ("modes" to JsonPrimitive(mode)) +
+                    ("curve" to JsonPrimitive(0)) + ("flags" to JsonPrimitive(0)))
                 links = links + link
                 dirty = true
                 adding = false
@@ -332,45 +361,74 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
     }
 }
 
-@Composable
-private fun FunctionDialog(title: String, current: Int, onClose: () -> Unit, onPick: (Int) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = {
-            LazyColumn(Modifier.height(340.dp)) {
-                items(FUNCTIONS) { (code, name) ->
-                    Row(Modifier.fillMaxWidth().clickable { onPick(code) }.padding(vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, color = if (code == current) Wv.accent else Wv.text,
-                            style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
-        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
-    )
-}
+private val LINK_ACTIONS = listOf(1 to "Função", 2 to "Bloco", 3 to "Parâmetro", 4 to "Cena", 5 to "MIDI")
+private val SCENE_CODES = listOf(0xFE, 0xFD, 0, 1, 2, 3)
 
+/**
+ * One link of a key: what it does (function, block, parameter, scene or MIDI CC), when, and for a parameter the two
+ * values (released/pressed). The mode (preset/stomp/scenes) belongs to the table, not to the link.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddLinkDialog(onClose: () -> Unit, onAdd: (Int, Int, Int) -> Unit) {
-    var key by remember { mutableStateOf(0) }
-    var whenKind by remember { mutableStateOf(0) }
-    var fnIndex by remember { mutableStateOf(FUNCTIONS.indexOfFirst { it.first == 8 }.coerceAtLeast(0)) }
+private fun LinkDialog(
+    existing: JsonObject?, blocks: List<JsonObject>, scenes: List<String>, mode: Int,
+    allowed: List<Int>, onClose: () -> Unit, onSave: (JsonObject) -> Unit,
+) {
+    var key by remember { mutableStateOf(existing?.jInt("key") ?: 0) }
+    var whenKind by remember { mutableStateOf(existing?.jInt("when") ?: 0) }
+    var action by remember { mutableStateOf(existing?.jInt("action")?.takeIf { it in allowed } ?: allowed.first()) }
+    var fnCode by remember { mutableStateOf(existing?.takeIf { it.jInt("action") == 1 }?.jInt("arg") ?: 8) }
+    var blockIndex by remember {
+        mutableStateOf(
+            blocks.indexOfFirst {
+                it.jInt("slot") == (existing?.takeIf { l -> l.jInt("action") == 2 || l.jInt("action") == 3 }?.jInt("slot") ?: -2)
+            }.coerceAtLeast(0),
+        )
+    }
+    var paramIndex by remember { mutableStateOf(existing?.takeIf { it.jInt("action") == 3 }?.jInt("arg") ?: 0) }
+    var sceneChoice by remember {
+        mutableStateOf(
+            (existing?.takeIf { it.jInt("action") == 4 }?.jInt("arg"))
+                ?.let { a -> SCENE_CODES.indexOf(a).takeIf { it >= 0 } } ?: 2,
+        )
+    }
+    var midiText by remember {
+        mutableStateOf((existing?.takeIf { it.jInt("action") == 5 }?.jInt("arg") ?: 1).toString())
+    }
+    var offText by remember {
+        mutableStateOf((existing?.takeIf { it.jInt("action") == 3 }?.get("off") as? JsonPrimitive)?.contentOrNull ?: "0")
+    }
+    var onText by remember {
+        mutableStateOf((existing?.takeIf { it.jInt("action") == 3 }?.get("on") as? JsonPrimitive)?.contentOrNull ?: "100")
+    }
+    val block = blocks.getOrNull(blockIndex)
+    val params = (block?.get("params") as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+    val fnIndex = FUNCTIONS.indexOfFirst { it.first == fnCode }.coerceAtLeast(0)
+    val sceneLabels = listOf("Próxima", "Anterior") + (0 until 4).map { n ->
+        "C${n + 1}" + scenes.getOrNull(n)?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+    }
+    val cc = midiText.toIntOrNull()?.takeIf { it in 1..127 && it != 68 && it != 69 }
+    val valid = when (action) {
+        2 -> blocks.isNotEmpty()
+        3 -> block != null && paramIndex in params.indices
+        5 -> cc != null
+        else -> true
+    }
+
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Wv.surface, contentColor = Wv.text) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("Nova ligação", style = MaterialTheme.typography.headlineMedium)
+        containerColor = Wv.surface, contentColor = Wv.text,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            Text(if (existing == null) "Nova ligação" else "Editar ligação",
+                style = MaterialTheme.typography.headlineMedium)
             Text("A tecla, quando ela age e o que ela faz.", color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(16.dp))
             Text("Tecla", color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
-            PickerField(KEY_NAMES[key], KEY_NAMES, key) { key = it }
+            PickerField(KEY_NAMES.getOrElse(key) { "?" }, KEY_NAMES, key) { key = it }
             Spacer(Modifier.height(14.dp))
             Text("Quando", color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
@@ -378,20 +436,196 @@ private fun AddLinkDialog(onClose: () -> Unit, onAdd: (Int, Int, Int) -> Unit) {
                 WHEN_NAMES.forEachIndexed { i, name -> WvChip(name, whenKind == i) { whenKind = i } }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Função", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text("O que faz", color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
-            PickerField(FUNCTIONS[fnIndex].second, FUNCTIONS.map { it.second }, fnIndex) { fnIndex = it }
-            Spacer(Modifier.height(22.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LINK_ACTIONS.forEach { (code, name) ->
+                    if (code in allowed) WvChip(name, action == code) { action = code }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            when (action) {
+                1 -> PickerField(FUNCTIONS[fnIndex].second, FUNCTIONS.map { it.second }, fnIndex) { fnCode = FUNCTIONS[it].first }
+                2 -> PickerField(block?.jStr("name") ?: "—", blocks.map { it.jStr("name") }, blockIndex) { blockIndex = it }
+                3 -> {
+                    PickerField(block?.jStr("name") ?: "—", blocks.map { it.jStr("name") }, blockIndex) {
+                        blockIndex = it
+                        paramIndex = 0
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    PickerField(params.getOrNull(paramIndex)?.jStr("name") ?: "—", params.map { it.jStr("name") }, paramIndex) {
+                        paramIndex = it
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = offText, onValueChange = { offText = it.take(8) },
+                            label = { Text("Solto", style = MaterialTheme.typography.labelSmall) }, singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = onText, onValueChange = { onText = it.take(8) },
+                            label = { Text("Apertado", style = MaterialTheme.typography.labelSmall) }, singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                4 -> PickerField(sceneLabels.getOrElse(sceneChoice) { "—" }, sceneLabels, sceneChoice) { sceneChoice = it }
+                5 -> OutlinedTextField(
+                    value = midiText,
+                    onValueChange = { midiText = it.filter { c -> c.isDigit() }.take(3) },
+                    label = { Text("Control change (1–127, fora 68/69)") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (!valid) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    when (action) {
+                        2, 3 -> "Este preset não tem blocos para escolher."
+                        5 -> "CC inválido: use 1–127, menos 68 e 69."
+                        else -> "Escolha um destino."
+                    },
+                    color = Wv.error, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onClose, shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 11.dp)) {
                     Text("Cancelar", maxLines = 1)
                 }
-                Button(onClick = { onAdd(key, whenKind, FUNCTIONS[fnIndex].first) },
+                Button(
+                    onClick = {
+                        val (slot, arg) = when (action) {
+                            1 -> -1 to fnCode
+                            2 -> (block?.jInt("slot") ?: 0) to 0
+                            3 -> (block?.jInt("slot") ?: 0) to paramIndex
+                            4 -> -1 to SCENE_CODES[sceneChoice]
+                            else -> 0 to (cc ?: 1)
+                        }
+                        onSave(buildJsonObject {
+                            put("key", key); put("when", whenKind); put("action", action)
+                            put("slot", slot); put("arg", arg)
+                            put("off", if (action == 3) (offText.toDoubleOrNull() ?: 0.0) else 0.0)
+                            put("on", if (action == 3) (onText.toDoubleOrNull() ?: 0.0) else 0.0)
+                        })
+                    },
+                    enabled = valid, shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 11.dp),
+                ) { Text(if (existing == null) "Adicionar" else "Salvar", maxLines = 1) }
+            }
+        }
+    }
+}
+
+private val LED_CSS = listOf("#00000000", "#ff4d4a", "#39d36b", "#ffd53d", "#3d8bff", "#ff4dd2", "#3de0ff", "#f2f2f2")
+private val LED_NAMES = listOf("Auto", "Vermelho", "Verde", "Amarelo", "Azul", "Magenta", "Ciano", "Branco")
+private val KEY_LABELS = listOf("A", "B", "C", "D", "BANK −", "BANK +")
+
+/**
+ * The six footswitches' card/LED: colour and name, the LED colour in scene mode and the key's mode (free or
+ * alternate) in the current footswitch mode. The mode's set bit means the preset sets it (KM_SET).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KeysSheet(
+    table: JsonObject, mode: Int, global: Boolean,
+    onDismiss: () -> Unit, onApply: (JsonObject) -> Unit,
+) {
+    fun ints(key: String): List<Int> = (table[key] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0 }
+        ?: List(6) { 0 }
+    var colour by remember { mutableStateOf(ints("colour")) }
+    var sceneColour by remember { mutableStateOf(ints("sceneColour")) }
+    var labels by remember {
+        mutableStateOf((table["label"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull.orEmpty() } ?: List(6) { "" })
+    }
+    var keymode by remember { mutableStateOf(ints("keymode")) }
+    var key by remember { mutableStateOf(0) }
+    val setBit = mode shl 4
+    val modeValue = if (!global && keymode[key] and setBit == 0) -1
+                    else if (keymode[key] and mode != 0) 1 else 0
+    fun setKeyMode(value: Int) {
+        val clear = (mode or setBit).inv()
+        val m = keymode[key] and clear
+        keymode = keymode.toMutableList().also {
+            it[key] = if (value < 0) m else m or setBit or (if (value > 0) mode else 0)
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Wv.surface, contentColor = Wv.text,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            Text("Teclas e LEDs", style = MaterialTheme.typography.headlineMedium)
+            Text("Cor e nome do cartão, a cor nas cenas e o modo da tecla.", color = Wv.label,
+                style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                KEY_LABELS.forEachIndexed { i, name -> WvChip(name, key == i) { key = i } }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Nome do cartão", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            OutlinedTextField(
+                value = labels.getOrElse(key) { "" },
+                onValueChange = { v ->
+                    labels = labels.toMutableList().also { it[key] = v.uppercase().take(8) }
+                },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(12.dp))
+            Text("Cor do LED (preset/stomp)", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Swatches(colour[key]) { v -> colour = colour.toMutableList().also { it[key] = v } }
+            Spacer(Modifier.height(12.dp))
+            Text("Cor nas cenas", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Swatches(sceneColour[key]) { v -> sceneColour = sceneColour.toMutableList().also { it[key] = v } }
+            Spacer(Modifier.height(14.dp))
+            Text("Modo da tecla (${when (mode) { 1 -> "preset"; 2 -> "stomp"; else -> "cenas" }})",
+                color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!global) WvChip("Global", modeValue == -1) { setKeyMode(-1) }
+                WvChip("Livre", modeValue == 0) { setKeyMode(0) }
+                WvChip("Alternado", modeValue == 1) { setKeyMode(1) }
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(vertical = 11.dp)) { Text("Cancelar", maxLines = 1) }
+                Button(
+                    onClick = {
+                        onApply(buildJsonObject {
+                            for ((k, v) in table) put(k, v)
+                            put("colour", JsonArray(colour.map { JsonPrimitive(it) }))
+                            put("sceneColour", JsonArray(sceneColour.map { JsonPrimitive(it) }))
+                            put("label", JsonArray(labels.map { JsonPrimitive(it) }))
+                            put("keymode", JsonArray(keymode.map { JsonPrimitive(it and 0x77) }))
+                        })
+                    },
                     modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(vertical = 11.dp)) {
-                    Text("Adicionar", maxLines = 1)
-                }
+                    contentPadding = PaddingValues(vertical = 11.dp),
+                ) { Text("Aplicar", maxLines = 1) }
+            }
+        }
+    }
+}
+
+/** a colour of the pedal's LED palette (0 = automatic) */
+@Composable
+private fun Swatches(selected: Int, onPick: (Int) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LED_CSS.forEachIndexed { i, css ->
+            val on = selected == i
+            Box(
+                Modifier.size(30.dp).clip(RoundedCornerShape(6.dp))
+                    .background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(if (i == 0) "#33322f" else css)))
+                    .border(if (on) 2.dp else 1.dp, if (on) Wv.accent else Wv.borderOff, RoundedCornerShape(6.dp))
+                    .clickable { onPick(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (i == 0) Text("A", color = Wv.off, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -511,6 +745,15 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
                                     }
                                     ModSlider("Passos", null, m.mInt("steps"), 1, 16) { v -> set(i, "steps", JsonPrimitive(v.toInt())) }
                                     ModSlider("Deslize (%)", null, m.mInt("glide"), 0, 100) { v -> set(i, "glide", JsonPrimitive(v.toInt())) }
+                                    Text("Passos (arraste as barras)", color = Wv.label,
+                                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                                    val steps = (m["step"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0 }
+                                        ?: List(16) { 0 }
+                                    StepBars(steps) { idx, value ->
+                                        val arr = steps.toMutableList()
+                                        arr[idx] = value
+                                        set(i, "step", JsonArray(arr.map { JsonPrimitive(it) }))
+                                    }
                                 }
                                 "adsr" -> {
                                     ModSlider("Ataque (ms)", null, m.mInt("attack"), 0, 10000) { v -> set(i, "attack", JsonPrimitive(v.toInt())) }
@@ -520,6 +763,18 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
                                     ModChoice("Disparo", MOD_TRIGS.map { MOD_TRIG_NAMES[it] ?: it }, MOD_TRIGS.indexOf((m["trig"] as? JsonPrimitive)?.content ?: "hold")) { idx ->
                                         set(i, "trig", JsonPrimitive(MOD_TRIGS[idx]))
                                     }
+                                    val curve = (m["curve"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0 }
+                                        ?: List(3) { 0 }
+                                    fun setCurve(at: Int, v: Float) {
+                                        val c = curve.toMutableList()
+                                        c[at] = v.toInt().coerceIn(-100, 100)
+                                        set(i, "curve", JsonArray(c.map { JsonPrimitive(it) }))
+                                    }
+                                    Text("Curvas (‑100 = lenta, +100 = rápida)", color = Wv.label,
+                                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                                    ModSlider("Curva do ataque", null, curve.getOrElse(0) { 0 }, -100, 100) { setCurve(0, it) }
+                                    ModSlider("Curva do decaimento", null, curve.getOrElse(1) { 0 }, -100, 100) { setCurve(1, it) }
+                                    ModSlider("Curva do retorno", null, curve.getOrElse(2) { 0 }, -100, 100) { setCurve(2, it) }
                                 }
                             }
                         }
@@ -531,6 +786,43 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
             Button(onClick = { onApply(list) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
                 Text("Aplicar ao preset")
             }
+        }
+    }
+}
+
+/** the 16 step values of a sequence: a bar per step, drag across to paint them */
+@Composable
+private fun StepBars(values: List<Int>, onChange: (Int, Int) -> Unit) {
+    Canvas(
+        Modifier.fillMaxWidth().height(104.dp).padding(top = 6.dp)
+            .pointerInput(Unit) {
+                fun paint(p: androidx.compose.ui.geometry.Offset) {
+                    if (values.isEmpty()) return
+                    val i = (p.x / size.width * values.size).toInt().coerceIn(0, values.size - 1)
+                    val v = ((1f - p.y / size.height) * 100f).roundToInt().coerceIn(0, 100)
+                    onChange(i, v)
+                }
+                detectDragGestures(
+                    onDragStart = { paint(it) },
+                    onDrag = { change, _ -> change.consume(); paint(change.position) },
+                )
+            },
+    ) {
+        val n = values.size
+        if (n == 0) return@Canvas
+        val w = size.width / n
+        val bar = 3.dp.toPx()
+        drawLine(Wv.line, androidx.compose.ui.geometry.Offset(0f, size.height - 1f),
+            androidx.compose.ui.geometry.Offset(size.width, size.height - 1f), 1.dp.toPx())
+        for (i in 0 until n) {
+            val v = values.getOrElse(i) { 0 }.coerceIn(0, 100)
+            val h = (size.height - 2.dp.toPx()) * v / 100f
+            drawRoundRect(
+                color = if (i % 4 == 0) Wv.accent else Wv.label,
+                topLeft = androidx.compose.ui.geometry.Offset(i * w + (w - bar) / 2f, size.height - h),
+                size = androidx.compose.ui.geometry.Size(bar, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+            )
         }
     }
 }
