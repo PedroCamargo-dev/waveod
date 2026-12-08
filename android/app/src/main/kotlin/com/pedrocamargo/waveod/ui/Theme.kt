@@ -51,6 +51,25 @@ object Wv {
         Color(0xFF9FB0FF),   // 14 RETURN
         Color(0xFFB5C159),   // 15 VOL
     )
+    // the fill of a selected block: the same per-menu darks as studio/ui/src/lib/menus.ts
+    val menuDark = listOf(
+        Color(0xFF002528),   // 0 DYN
+        Color(0xFF2B1729),   // 1 FX
+        Color(0xFF31151A),   // 2 WAH
+        Color(0xFF321614),   // 3 DRV
+        Color(0xFF2F1A07),   // 4 AMP
+        Color(0xFF261F03),   // 5 CAB
+        Color(0xFF261F03),   // 6 IR
+        Color(0xFF102511),   // 7 EQ
+        Color(0xFF231A31),   // 8 MOD
+        Color(0xFF0D2034),   // 9 DLY
+        Color(0xFF002620),   // 10 RVB
+        Color(0xFF31170E),   // 11 CLONE
+        Color(0xFF191D34),   // 12 LOOP
+        Color(0xFF191D34),   // 13 SEND
+        Color(0xFF191D34),   // 14 RETURN
+        Color(0xFF1F2206),   // 15 VOL
+    )
     val menuNames = listOf("DYN", "FX", "WAH", "DRV", "AMP", "CAB", "IR", "EQ", "MOD", "DLY", "RVB", "CLONE",
         "LOOP", "SND", "RTN", "VOL")
 

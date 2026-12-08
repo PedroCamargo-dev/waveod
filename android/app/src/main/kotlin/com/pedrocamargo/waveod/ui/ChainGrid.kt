@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -38,7 +40,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
@@ -86,12 +87,13 @@ private object ChainIcons {
 }
 
 @Composable
-fun MenuIcon(menu: Int, color: Color, sizeDp: Int = 26) {
+fun MenuIcon(menu: Int, color: Color, sizeDp: Int = 26, stroke: Float = 2.1f) {
     val path = ChainIcons.path(menu) ?: return
     Canvas(Modifier.size(sizeDp.dp)) {
         val s = size.minDimension / 24f
         withTransform({ scale(s, s, pivot = Offset.Zero) }) {
-            drawPath(path, color, style = Stroke(width = 2.1f / s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            // the Studio's SVG has a 24 viewBox: stroke 1.9 there becomes 1.9 * size / 24 px
+            drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
@@ -101,7 +103,7 @@ fun IconPlus(color: Color, sizeDp: Int = 22) {
     Canvas(Modifier.size(sizeDp.dp)) {
         val s = size.minDimension / 24f
         withTransform({ scale(s, s, pivot = Offset.Zero) }) {
-            drawPath(ChainIcons.plusPath(), color, style = Stroke(width = 2.1f / s, cap = StrokeCap.Round))
+            drawPath(ChainIcons.plusPath(), color, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
         }
     }
 }
@@ -386,19 +388,33 @@ private fun ChainCell(block: RigBlock?, selected: Boolean, zoom: Float) {
     val shape = RoundedCornerShape((20 * zoom).dp)
     val menu = block?.menu ?: -1
     val color = if (menu in Wv.menu.indices) Wv.menu[menu] else Wv.dim
+    val dark = if (menu in Wv.menuDark.indices) Wv.menuDark[menu] else Wv.surface
     val on = block?.on == true
     val icon = (36 * zoom).roundToInt().coerceAtLeast(16)
     Column(Modifier.width(side), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(side + (10 * zoom).dp), contentAlignment = Alignment.Center) {
+        // exactly the .spot's 84px: no extra padding, so the label sits 10px under the face
+        Box(Modifier.size(side), contentAlignment = Alignment.Center) {
             if (selected) {
+                // .block.selected .face: outline 2px, offset 3px (84 + 2 * (3 + 2)).
+                // requiredSize, not size: the 84px parent would clip it back to the face's size.
                 Box(
-                    Modifier.size(side + (8 * zoom).dp)
-                        .border((2 * zoom).dp, color, RoundedCornerShape((26 * zoom).dp)),
+                    Modifier.requiredSize(side + (10 * zoom).dp)
+                        .border(
+                            width = (2 * zoom).dp,
+                            color = if (on) color else Wv.dim,
+                            shape = RoundedCornerShape((25 * zoom).dp),
+                        ),
                 )
             }
             Box(
                 Modifier.size(side).clip(shape)
-                    .background(if (selected) color.copy(alpha = 0.16f).compositeOver(Wv.bg) else Wv.bg)
+                    .background(
+                        when {
+                            selected && on -> dark
+                            selected -> Wv.surface       // .block.off.selected .face
+                            else -> Wv.bg
+                        },
+                    )
                     .border(
                         width = ((if (selected) 3f else 2f) * zoom).dp,
                         color = if (on) color else Wv.borderOff,
@@ -406,7 +422,7 @@ private fun ChainCell(block: RigBlock?, selected: Boolean, zoom: Float) {
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (block != null) MenuIcon(menu, if (on) color else Wv.dim, icon)
+                if (block != null) MenuIcon(menu, if (on) color else Wv.off, icon, stroke = 1.9f)
             }
         }
         if (block != null) {
@@ -416,12 +432,13 @@ private fun ChainCell(block: RigBlock?, selected: Boolean, zoom: Float) {
                 color = if (on) Wv.text else Wv.off,
                 style = TextStyle(
                     fontFamily = Wv.display, fontWeight = FontWeight.SemiBold,
-                    fontSize = (14 * zoom).sp,
+                    fontSize = (14 * zoom).sp, lineHeight = (16 * zoom).sp,
                 ),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width((ChainStage.LABEL_W * zoom).dp),
+                // the Studio's .label is 116px wide, 16px wider than the block on each side
+                modifier = Modifier.requiredWidth((ChainStage.LABEL_W * zoom).dp),
             )
         }
     }
