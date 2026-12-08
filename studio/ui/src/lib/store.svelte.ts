@@ -8,8 +8,8 @@ import { connectBackend, errorText, type Backend } from './api';
 import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
-  BlockClip, CatalogItem, CtlTable, EditResult, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
-  Progress, Rig,
+  BlockClip, CatalogItem, CtlTable, EditResult, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param,
+  PresetDetail, PresetEntry, Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
 import { DST, RP, SRC, movesTo, routeInsert, type RouteShape } from './route';

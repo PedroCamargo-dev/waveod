@@ -2,7 +2,11 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.5.20
+
+- A interface do pedal volta ao desenho do fork: a barra do topo com um medidor vertical em cada ponta e o
+  tempo/volume/MASTER do preset, o visor do afinador AGULHA/STROBE/POLITUNE (as colunas do POLY não piscam mais em
+  corda fraca) e as células de parâmetro menores (o valor sobre a barra-pílula, a tag do bloco e o nome embaixo).
 
 - O waveod Studio explora o [TONE3000](https://www.tone3000.com): nas telas NAM e IRs, Browse TONE3000 abre o
   catálogo numa janela do próprio Studio, mostrando só o que o slot aceita (capturas NAM A2, que rodam no motor NAM
@@ -29,6 +33,81 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
   fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
   nessas teclas.
+
+## v0.5.9
+
+- **App Android**: a grade da cadeia ficou responsiva: 4 colunas de ~64–69 dp na tablet (antes 6 de 47 dp),
+  quebrando em fileiras, com o nome do preset, os nomes dos blocos e os fios em canaletas laterais próprias
+  (cantos arredondados, nunca sobre um nome). Série é um fluxo; Paralelo/Dual mostram a pista de cima e a de
+  baixo, com os diamantes de split/merge e o OUT. O tamanho também considera a altura disponível, então a
+  última fileira não fica escondida sob o painel do preset. A geometria vive num `ChainFlow` testado.
+
+## v0.5.8
+
+- **App Android**: o CONTROLES saiu da barra de abas e agora abre do preset (⋮ da grade, ⋮ de cada preset) e a
+  tabela global em Presets/Global, como no Studio. A barra do preset usa até três linhas em telas estreitas, e
+  o nome do preset voltou a ser legível; todo cabeçalho de tela empilha as ações quando elas não cabem. A área
+  vazia da grade ganhou um painel do preset com volume, tempo/tap e a entrada dos controles. A folha dos
+  moduladores abre expandida, mantém “Aplicar ao preset” alcançável e cancela ao fechar; “Nova ligação” virou um
+  formulário com seletores.
+
+## v0.5.7
+
+- **App Android**: a tela CONTROLES também edita a **tabela global**, os **moduladores** do preset (LFO,
+  envelope, sequência, ADSR) e um editor agrupado de **microfone A/B**. O firmware v0.5.6 foi gravado no pedal
+  pelo PC (26.136 pacotes, 99 s), os 204 presets restaurados, e o pedal reporta **v0.5.6, protocolo 19**.
+
+## v0.5.6
+
+- **App Android, os últimos detalhes do Studio na cadeia**: rótulos CAMINHO A/B sobre as linhas do split; a lista
+  de presets com busca na barra; arrastar um bloco para uma lacuna insere ali; e o GLOBAL mostra a temperatura da
+  CPU (agora, máxima e mínima). O idioma do próprio app continua só em português (o do pedal está no GLOBAL).
+
+## v0.5.5
+
+- **App Android: as peças do Studio que faltavam**: a tela **CONTROLES** (ligações por modo, leitura das ligações
+  de bloco/parâmetro/cena, edição das funções, adicionar/remover e gravar a tabela no pedal); **gráfico do EQ
+  global**; **resposta em frequência** da IR; **roll** do padrão da bateria; **histórico** do desempenho;
+  **busca** e **duplicar** preset; **opções nomeadas** e switches nos parâmetros; **diamantes de split/merge**
+  com o painel ROTEAMENTO; e a folha de **salvar com nome + destino**.
+
+## v0.5.4
+
+- **A cadeia desenhada como no waveod Studio**: blocos quadrados, coloridos, com os ícones de linha do pedal e o
+  nome embaixo; células vazias são um "+" tracejado; IN e OUT fecham o fio e o fluxo é o real — em série a linha 1
+  corre, dá a volta por baixo, volta à esquerda e corre a linha 2, saindo no fim dela; em paralelo o split e o
+  merge ficam no fio; em dual L/R há as duas saídas. As cores dos menus agora batem com `src/ui/theme.c` (EQ
+  verde, reverb turquesa, volume oliva), que estavam deslocadas em um.
+
+## v0.5.3
+
+- **Interface do app reorganizada**: as nove telas ficam sempre visíveis em abas (como no waveod Studio) em vez de
+  escondidas numa gaveta; toda tela abre com o mesmo cabeçalho (título, subtítulo e ações à direita), títulos de
+  seção separam os grupos e a barra de estado carrega só a conexão — Reamp e Level foram para a tela Pedal. Um
+  estilo de chip, um de cartão, um de botão.
+
+## v0.5.2
+
+- **wvlib no app Android**: a aba Efeitos agora tem as mesmas duas fontes do waveod Studio — a biblioteca do
+  pedal e a da comunidade (`wvlib`): busca, filtros por menu, o descritor do módulo antes de instalar e
+  **Instalar** / **Instalar e testar** (o segundo já coloca o bloco na cadeia editada).
+
+## v0.5.1
+
+- **App Android: os ajustes e controles de cadeia da 0.5.0 que faltavam**: o GLOBAL agora mostra SELEÇÃO DE
+  BANCO (ESPERAR / IMEDIATO) e DESLIGAR A TELA; a barra da cadeia tem volume e o tempo do preset com TAP
+  TEMPO; as cenas têm renomear, copiar uma sobre a outra e voltar ao que foi gravado.
+
+## v0.5.0
+
+- **App Android nativo (esta fork)**: as nove telas (cadeia, presets, efeitos, NAM/Clone, IRs, bateria,
+  global, desempenho, pedal) e as ferramentas do Studio (favoritos, packs, backups, reamp, level, bench,
+  update de firmware e o atualizador do app) em Jetpack Compose, por USB MIDI, sem WebView; a release
+  anexa o `waveod-studio-android-<versão>.apk`.
+- **wvlib no waveod Studio**: a biblioteca de efeitos da comunidade na aba Efeitos, com instalar, testar
+  e o catálogo offline.
+- **Ferramentas do MOD (esta fork)**: `tools/elfgen` (as fontes C e FAUST/Guitarix), `tools/fwemu` e o
+  `tools/run_linux.py` para compilar e rodar no Linux.
 
 ## v0.4.1
 

@@ -78,6 +78,9 @@ SINGLE = [
     ('mode_scene_28', 'M12 4l9 5-9 5-9-5zM3 14.5l9 5 9-5', 28, 2.0),
     ('save_20', 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', 20, 2.2),
     ('back_18', 'M15 5l-7 7 7 7', 18, 2.6),
+    # ours: the top bar's tempo and MASTER values (a metronome and a gauge with its needle)
+    ('tempo', 'M10 2h4M9 4h6L19 21H5zM12 21l3.5-13M13.8 11h1.6', 14, 2.0),
+    ('master', 'M4 18a8 8 0 0 1 16 0M12 18l4-6.5', 14, 2.2),
     # ours: the menu's cards
     ('m_chain', 'M2 12h3M19 12h3M5 8h5v8H5zM14 8h5v8h-5zM10 12h4', 22, 2.0),
     ('m_looper', 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4', 22, 2.0),
@@ -87,6 +90,10 @@ SINGLE = [
     # ours: play / stop (drum machine, looper)
     ('play_28', 'M8 4.5v15l12-7.5z', 28, 2.2),
     ('stop_28', 'M6 6h12v12H6z', 28, 2.2),
+    # ours: a locked scene chain (the badge's padlock)
+    ('lock', 'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v10H5z', 14, 2.2),
+    # ours: the locked chain's "EDIT" chip (a pencil)
+    ('edit', 'M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z', 14, 2.2),
     # ours: the favorites (a five-pointed star), and a model's default favorite
     ('star', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 15, 2.0),
     ('star_20', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 20, 2.0),

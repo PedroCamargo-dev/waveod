@@ -216,6 +216,63 @@ class Preset:
         """Store a control table (controls.Table). The chunk then wins over the original's footswitch fields."""
         self.set_chunk(CONTROLS, table.encode())
 
+    # ------------------------------------------------------------------ setters (block clipboard)
+    def set_main(self, m):
+        """Rewrite MAIN as given: volume, pan, BPM, FX loop, EXP 1 group, chain length, order (12, -1 padded)."""
+        order = (list(m['order']) + [-1] * SLOTS)[:SLOTS]
+        self.set_chunk(MAIN, struct.pack('<BbHBBB12b', m['volume'], m['pan'], m['bpm'], m['fx_loop'],
+                                         m['exp_group'], m['count'], *order))
+
+    def set_slot(self, slot, on, menu, index, id_, knobs):
+        """Replace the SLOT of `slot` (or add one): on, menu, index, id and the 15 knob values (zero padded)."""
+        body = bytearray(struct.pack('<BBbhIB', slot, on, menu, index, id_, KNOBS))
+        body += struct.pack('<%df' % KNOBS, *((list(knobs) + [0.0] * KNOBS)[:KNOBS]))
+        self.chunks = [(t, b) for t, b in self.chunks if t != SLOT or not b or b[0] != slot]
+        self.chunks.append((SLOT, bytes(body)))
+
+    def set_route_cell(self, slot, cell):
+        """Point the stored preset's ROUTE cell of `slot`; no-op without the chunk."""
+        b = self.chunk(ROUTE)
+        if not b or len(b) <= 4 + slot:
+            return
+        body = bytearray(b)
+        body[4 + slot] = cell & 0xFF
+        self.set_chunk(ROUTE, body)
+
+    def forget_qk(self, slot):
+        """Drop the quick-knob targets of `slot` in QK (target -1, parameter 0); no-op without the chunk."""
+        b = self.chunk(QK)
+        if not b or len(b) < 6:
+            return
+        values = struct.unpack_from('<3b3b', b)
+        target, param = list(values[:3]), list(values[3:])
+        for i in range(3):
+            if target[i] == slot:
+                target[i], param[i] = -1, 0
+        self.set_chunk(QK, struct.pack('<3b3b', *(target + param)))
+
+    def forget_exp(self, slot):
+        """Drop the EXP assignments of `slot` (slot -1, parameter 0, min 0, max 100); no-op without the chunk."""
+        b = self.chunk(EXP)
+        if not b:
+            return
+        body = bytearray(b)
+        for n in range(min(9, len(body) // 10)):
+            if struct.unpack_from('<b', body, n * 10)[0] == slot:
+                struct.pack_into('<bbff', body, n * 10, -1, 0, 0.0, 100.0)
+        self.set_chunk(EXP, body)
+
+    def set_ctrl_column(self, slot):
+        """Zero the legacy CTRL column of `slot` (member[5][12]); the footswitch functions stay."""
+        b = self.chunk(CTRL)
+        if not b:
+            return
+        body = bytearray(b)
+        for c in range(5):
+            if c * SLOTS + slot < len(body):
+                body[c * SLOTS + slot] = 0
+        self.set_chunk(CTRL, body)
+
     # ------------------------------------------------------------------ bytes
     def encode(self):
         out = bytearray(b'WP' + bytes([self.version, self.flags]))

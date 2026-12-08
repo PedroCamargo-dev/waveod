@@ -54,9 +54,10 @@ export const COLOUR_CSS = ['transparent', '#ff4d4a', '#39d36b', '#ffd53d', '#3d8
 // footswitch functions (enum fs_function), in the order the pedal offers them (ui_functions in ui/ui.c)
 const FUNCTION_NAMES: [number, string | MsgKey][] = [
   [8, 'shared.fn.tap'], [7, 'shared.fn.tuner'], [5, 'shared.fn.looper'], [6, 'shared.fn.drum'], [19, 'shared.fn.drum_prev'],
-  [18, 'shared.fn.drum_next'], [20, 'shared.fn.exp_ab'], [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'],
+  [18, 'shared.fn.drum_next'], [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'],
   [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'], [17, 'shared.fn.bank_menu'], [13, 'PRESET A'],
-  [14, 'PRESET B'], [15, 'PRESET C'], [16, 'PRESET D'], [23, 'shared.fn.mode'],
+  [14, 'PRESET B'], [15, 'PRESET C'], [16, 'PRESET D'], [1, 'CTRL 1'], [2, 'CTRL 2'], [3, 'CTRL 3'], [4, 'CTRL 4'],
+  [21, 'CTRL 5'], [22, 'CTRL 6'], [20, 'shared.fn.exp_ab'], [23, 'shared.fn.mode'],
 ];
 /** a catalog key's text, or the text itself (the names every language writes alike) */
 const word = (k: string | MsgKey) => (k.startsWith('shared.') ? t(k as MsgKey) : k);

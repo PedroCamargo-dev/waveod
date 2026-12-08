@@ -1,0 +1,21 @@
+#pragma once
+#include "sdk/wvfx_math.h"
+namespace std {
+using ::wvm_fabsf;
+using ::wvm_sinf;
+using ::wvm_cosf;
+using ::wvm_tanf;
+using ::wvm_atanf;
+using ::wvm_atan2f;
+using ::wvm_asinf;
+using ::wvm_acosf;
+using ::wvm_tanhf;
+using ::wvm_expf;
+using ::wvm_logf;
+using ::wvm_log10f;
+using ::wvm_powf;
+using ::wvm_sqrtf;
+using ::wvm_floorf;
+using ::wvm_ceilf;
+using ::wvm_fmodf;
+}

@@ -34,6 +34,7 @@ WORK = os.path.join(ROOT, 'work', 'studio')
 NAME = 'waveod-studio'
 
 MAC = sys.platform == 'darwin'
+LINUX = sys.platform.startswith('linux')
 
 README = """waveod Studio {version}
 
@@ -65,6 +66,22 @@ Source, firmware and documentation: https://github.com/zxmarcos/waveod
 MIT licence; the parts from others keep their own terms (THIRD_PARTY.md in the repository).
 """
 
+README_LINUX = """waveod Studio {version} for Linux
+
+The PC app of waveod, the open firmware for the Sonicake Matribox II Pro (QME-200).
+
+Run ./waveod-studio (or the launcher in this folder). No Python needed. It uses GTK 3
+and WebKit2GTK: on Debian/Ubuntu install libgtk-3-0, libwebkit2gtk-4.1-0 and
+libportaudio2; on Fedora install gtk3, webkit2gtk4.1 and portaudio.
+
+Connect the pedal by USB with the waveod firmware installed; close the stock PC editor
+first, it holds the pedal's MIDI port. The pedal's MIDI is ALSA rawmidi: your user must
+be in the audio group (sudo usermod -aG audio $USER, then log in again).
+
+Source, firmware and documentation: https://github.com/zxmarcos/waveod
+MIT licence; the parts from others keep their own terms (THIRD_PARTY.md in the repository).
+"""
+
 
 def run(cmd, **kw):
     print('>', ' '.join(cmd), flush=True)
@@ -90,8 +107,8 @@ def main():
     ap.add_argument('--clonefit', help='a converter already built (default: build it with tools/wvbuild.py)')
     ap.add_argument('--keep-ui', action='store_true', help='use the interface built already')
     a = ap.parse_args()
-    if os.name != 'nt' and not MAC:
-        sys.exit('o app é para Windows ou macOS')
+    if os.name != 'nt' and not MAC and not LINUX:
+        sys.exit('o app é para Windows, macOS ou Linux')
     v = version()
 
     if not a.keep_ui:
@@ -104,8 +121,11 @@ def main():
     os.makedirs(WORK)
     sep = os.pathsep
     mac = ['--osx-bundle-identifier', 'waveod.studio'] if MAC else []
+    icon = [] if LINUX else ['--icon', os.path.join(STUDIO, 'packaging', 'waveod-studio.ico')]
+    linux_hidden = (['--hidden-import=gi', '--hidden-import=gi.repository.Gtk',
+                     '--hidden-import=gi.repository.WebKit2'] if LINUX else [])
     run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed', '--name', NAME, *mac,
-         '--icon', os.path.join(STUDIO, 'packaging', 'waveod-studio.ico'),
+         *icon, *linux_hidden,
          '--paths', STUDIO,
          '--add-data', '%s%swaveod_studio/web' % (os.path.join(PKG, 'web'), sep),
          '--add-data', '%s%swaveod_studio/fonts' % (os.path.join(PKG, 'fonts'), sep),
@@ -129,8 +149,10 @@ def main():
         print('%s: waveod Studio v%s for macOS, %.1f MB' % (out, v, os.path.getsize(out) / 1e6))
         return
     app = os.path.join(WORK, 'dist', NAME)
-    with open(os.path.join(app, 'LEIA-ME.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
-        f.write(README.format(version='v' + v))
+    readme = README_LINUX if LINUX else README
+    newline = '\n' if LINUX else '\r\n'
+    with open(os.path.join(app, 'LEIA-ME.txt'), 'w', encoding='utf-8', newline=newline) as f:
+        f.write(readme.format(version='v' + v))
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for base, _, files in os.walk(app):
             for name in files:

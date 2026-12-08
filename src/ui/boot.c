@@ -3,25 +3,20 @@
 #include "ui/images/logo.h"
 #include "ui/theme.h"
 
-#define WAVE_START   150                    /* ms after start */
-#define WAVE_MS      750
-#define WORD_START   700
-#define WORD_MS      500
+#define MARK_START   150                    /* ms after start: the monogram fades in */
+#define MARK_MS      700
+#define WORD_START   900                    /* the name follows, rising into place */
+#define WORD_MS      550
 #define WORD_RISE    14                     /* px the name rises */
-#define TAG_START    1100
-#define TAG_MS       450
+#define TAG_START    1300
+#define TAG_MS       400
 #define END_MS       2350
 
 static struct {
-    lv_obj_t *screen, *wave_clip, *word, *tagline;
+    lv_obj_t *screen, *mark, *word, *tagline;
     uint32_t started;
     int running, finished;
 } b;
-
-static void set_width(void *obj, int32_t v)
-{
-    lv_obj_set_width(obj, v);
-}
 
 static void set_opa(void *obj, int32_t v)
 {
@@ -72,19 +67,24 @@ void boot_start(void)
     lv_obj_add_event_cb(b.screen, touched, LV_EVENT_PRESSED, 0);
     int x0 = (UI_W - LOGO_W) / 2, y0 = (UI_H - LOGO_H) / 2;
 
-    /* the wave: a box that widens over the picture, which stays put (children are clipped to it) */
-    b.wave_clip = theme_box(b.screen, x0 + LOGO_WAVE_X, y0 + LOGO_WAVE_Y, 0, logo_wave.header.h, 0);
-    lv_obj_set_style_bg_opa(b.wave_clip, LV_OPA_TRANSP, 0);
-    image(b.wave_clip, &logo_wave, 0, 0);
+    /* the monogram fades in on the black, then the name rises into place under it (a tagline, when the logo has one,
+       comes last) */
+    b.mark = image(b.screen, &logo_mark, x0 + LOGO_MARK_X, y0 + LOGO_MARK_Y);
+    set_opa(b.mark, LV_OPA_TRANSP);
     b.word = image(b.screen, &logo_word, x0 + LOGO_WORD_X, y0 + LOGO_WORD_Y + WORD_RISE);
     set_opa(b.word, LV_OPA_TRANSP);
+#if LOGO_BANDS > 2
     b.tagline = image(b.screen, &logo_tagline, x0 + LOGO_TAGLINE_X, y0 + LOGO_TAGLINE_Y);
     set_opa(b.tagline, LV_OPA_TRANSP);
+#endif
 
-    animate(b.wave_clip, set_width, 0, logo_wave.header.w, WAVE_START, WAVE_MS, lv_anim_path_ease_in_out);
+    animate(b.mark, set_opa, LV_OPA_TRANSP, LV_OPA_COVER, MARK_START, MARK_MS, lv_anim_path_ease_in_out);
     animate(b.word, set_opa, LV_OPA_TRANSP, LV_OPA_COVER, WORD_START, WORD_MS, lv_anim_path_linear);
-    animate(b.word, set_y, y0 + LOGO_WORD_Y + WORD_RISE, y0 + LOGO_WORD_Y, WORD_START, WORD_MS, lv_anim_path_ease_out);
+    animate(b.word, set_y, y0 + LOGO_WORD_Y + WORD_RISE, y0 + LOGO_WORD_Y, WORD_START, WORD_MS,
+             lv_anim_path_ease_out);
+#if LOGO_BANDS > 2
     animate(b.tagline, set_opa, LV_OPA_TRANSP, LV_OPA_COVER, TAG_START, TAG_MS, lv_anim_path_linear);
+#endif
 
     lv_obj_add_flag(lv_layer_top(), LV_OBJ_FLAG_HIDDEN);           /* top bar and notices wait */
     lv_screen_load(b.screen);
@@ -108,9 +108,11 @@ int boot_done(void)
     if (!b.running || time_ms() - b.started < END_MS)
         return 0;
     b.running = 0;
-    lv_anim_delete(b.wave_clip, 0);
+    lv_anim_delete(b.mark, 0);
     lv_anim_delete(b.word, 0);
+#if LOGO_BANDS > 2
     lv_anim_delete(b.tagline, 0);
+#endif
     lv_obj_clear_flag(lv_layer_top(), LV_OBJ_FLAG_HIDDEN);
     return 1;
 }

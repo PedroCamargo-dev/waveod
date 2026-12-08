@@ -27,6 +27,9 @@
   "fw.settings.brightness": "HELLIGKEIT",
   "fw.settings.cursor": "TOUCH-MARKE",
   "fw.settings.language": "SPRACHE",
+  "fw.settings.home_page": "STARTSEITE",
+  "fw.settings.home_chain": "KETTE",
+  "fw.settings.home_chain_stomp": "KETTE · STOMP",
   "fw.settings.cab_engine": "CAB / IR-ENGINE",
   "fw.settings.spill": "SPILLOVER",
   "fw.settings.scene_edit": "REGLER IN SZENE",
@@ -105,5 +108,6 @@
   "fw.settings.status_links": "%d ZUWEISUNGEN",
   "fw.settings.status_brightness": "HELLIGKEIT %d%%",
   "fw.settings.temp_max": "MAX %d°",
-  "fw.settings.save_failed": "Einstellungen nicht gespeichert"
+  "fw.settings.save_failed": "Einstellungen nicht gespeichert",
+  "fw.settings.poly": "POLY"
 }

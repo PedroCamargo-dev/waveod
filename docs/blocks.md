@@ -1,5 +1,8 @@
 # Effect blocks of waveod's own
 
+> Passo a passo em português: [criando_efeitos.md](criando_efeitos.md). Mapa da interface da pedaleira:
+> [editando_interface.md](editando_interface.md).
+
 The original firmware runs only the effects of its library (firmware section 1): ELF modules with a fixed
 call, whose names, knobs and display formats live in the library entry. waveod keeps that library as it is and
 adds effects of its own, written against one interface (`src/sdk/wvfx.h`) and shipped in two ways:

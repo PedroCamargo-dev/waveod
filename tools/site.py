@@ -33,8 +33,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-REPO = "https://github.com/zxmarcos/waveod"
-SITE_URL = "https://zxmarcos.github.io/waveod/"
+# This repository's site: the fork's Pages reads the fork's releases and links. Without GITHUB_REPOSITORY
+# (a local preview), it defaults to the upstream repository.
+_REPO_SLUG = os.environ.get("GITHUB_REPOSITORY", "zxmarcos/waveod")
+_OWNER, _NAME = _REPO_SLUG.split("/", 1)
+REPO = "https://github.com/" + _REPO_SLUG
+SITE_URL = "https://%s.github.io/%s/" % (_OWNER.lower(), _NAME)
 LANGS = ("en", "pt-br")          # the first is the default, at the site's root
 PAGES = ("home", "features", "download", "changes")
 
@@ -405,7 +409,7 @@ def page_home(ctx):
       <ul class="ticks">{points}</ul>
     </div>
     <div class="window">
-      
+
       <img src="{ctx.root}images/studio/studio_grid.png" width="1440" height="960" alt="{html.escape(h['studio_img_alt'])}" loading="lazy" decoding="async">
     </div>
   </div>

@@ -43,8 +43,8 @@ export type MsgKey =
   | 'py.link_none'
   | 'py.link_many'
   | 'py.link_busy'
-  | 'py.link_silent'
   | 'py.link_boot'
+  | 'py.link_silent'
   | 'py.link_old'
   | 'py.pedal_disconnected'
   | 'py.pedal_gone'
@@ -101,7 +101,6 @@ export type MsgKey =
   | 'py.arg_dev'
   | 'py.arg_debug'
   | 'py.need_pywebview'
-  | 'py.netfx_blocked'
   | 'py.page_missing'
   | 'py.cancelled'
   | 'py.empty'
@@ -122,7 +121,6 @@ export type MsgKey =
   | 'py.lat_route_r'
   | 'py.lat_route_send'
   | 'py.lat_route_preset'
-  | 'py.lat_route_aux'
   | 'py.lat_none'
   | 'py.lat_busy'
   | 'py.lat_ok'
@@ -143,7 +141,6 @@ export type MsgKey =
   | 'py.bad_info'
   | 'py.flash_status_short'
   | 'py.clocks_short'
-  | 'py.meters_short'
   | 'py.lock_test_short'
   | 'py.get_failed'
   | 'py.describe_failed'
@@ -168,10 +165,6 @@ export type MsgKey =
   | 'py.fav_of_failed'
   | 'py.fav_missing_model'
   | 'py.fav_apply_failed'
-  | 'py.clip_missing_model'
-  | 'py.clip_no_room'
-  | 'py.clip_bad'
-  | 'py.clip_empty'
   | 'py.fav_gone'
   | 'py.file_favorites'
   | 'py.drum_invalid'
@@ -204,7 +197,6 @@ export type MsgKey =
   | 'py.cli_warning'
   | 'py.cli_continue'
   | 'py.cli_normal_mode'
-  | 'py.cli_force'
   | 'py.cli_rebooting'
   | 'py.cli_progress'
   | 'py.cli_done'
@@ -380,28 +372,30 @@ export type MsgKey =
   | 'py.cli_pack_dry'
   | 'py.cli_pack_install'
   | 'py.cli_pack_done'
+  | 'py.block_paste_active'
+  | 'py.block_paste_empty'
+  | 'py.block_paste_full'
+  | 'py.block_paste_missing'
+  | 'py.block_paste_routing'
+  | 'py.block_clip_bad'
+  | 'py.wvlib_offline'
+  | 'py.wvlib_http'
+  | 'py.wvlib_answer'
+  | 'py.wvlib_too_big'
+  | 'py.wvlib_bad_slug'
+  | 'py.netfx_blocked'
+  | 'py.lat_route_aux'
+  | 'py.clip_missing_model'
+  | 'py.clip_no_room'
+  | 'py.clip_bad'
+  | 'py.clip_empty'
+  | 'py.cli_force'
   | 'py.upd_unreachable'
   | 'py.upd_none'
   | 'py.upd_downloading'
   | 'py.upd_mismatch'
   | 'py.upd_missing'
   | 'py.upd_bad_link'
-  | 'py.wvlib_offline'
-  | 'py.wvlib_http'
-  | 'py.wvlib_answer'
-  | 'py.wvlib_too_big'
-  | 'py.wvlib_bad_slug'
-  | 'py.t3k_back'
-  | 'py.t3k_window'
-  | 'py.t3k_no_tone'
-  | 'py.t3k_failed'
-  | 'py.t3k_denied'
-  | 'py.t3k_state'
-  | 'py.t3k_busy'
-  | 'py.t3k_too_large'
-  | 'py.t3k_expired'
-  | 'py.t3k_private'
-  | 'py.t3k_gone'
   | 'common.cancel'
   | 'common.writing'
   | 'common.remove'
@@ -865,44 +859,6 @@ export type MsgKey =
   | 'wvlib.placed'
   | 'wvlib.full'
   | 'wvlib.not_placed'
-  | 't3k.browse'
-  | 't3k.title_nam'
-  | 't3k.title_ir'
-  | 't3k.waiting_window'
-  | 't3k.waiting_browser'
-  | 't3k.scope_nam'
-  | 't3k.scope_ir'
-  | 't3k.show'
-  | 't3k.loading'
-  | 't3k.models_one'
-  | 't3k.models_other'
-  | 't3k.models_aria'
-  | 't3k.downloading'
-  | 't3k.pick_hint_nam'
-  | 't3k.pick_hint_ir'
-  | 't3k.no_models_nam'
-  | 't3k.no_models_ir'
-  | 't3k.open_page'
-  | 't3k.powered'
-  | 't3k.again'
-  | 't3k.error_title'
-  | 't3k.retry'
-  | 't3k.close'
-  | 't3k.source'
-  | 't3k.license'
-  | 't3k.verified'
-  | 't3k.gear_amp'
-  | 't3k.gear_amp_cab'
-  | 't3k.gear_pedal'
-  | 't3k.gear_cab'
-  | 't3k.gear_outboard'
-  | 't3k.gear_space'
-  | 't3k.gear_experimental'
-  | 't3k.intro_kicker'
-  | 't3k.intro_title'
-  | 't3k.intro_text'
-  | 't3k.intro_hint'
-  | 't3k.continue'
   | 'store.reconnected'
   | 'store.cancel_update_title'
   | 'store.cancel_update_text'
@@ -1367,8 +1323,8 @@ export type MsgKey =
   | 'link.starting'
   | 'link.searching'
   | 'link.busy'
-  | 'link.silent'
   | 'link.boot'
+  | 'link.silent'
   | 'link.old'
   | 'link.failed'
   | 'link.updating'
@@ -1379,13 +1335,6 @@ export type MsgKey =
   | 'status.aria'
   | 'status.firmware'
   | 'status.protocol'
-  | 'status.meters_title'
-  | 'status.cpu_title'
-  | 'status.mem_title'
-  | 'status.pool_code'
-  | 'status.pool_const'
-  | 'status.pool_state'
-  | 'status.pool_buffer'
   | 'tab.wvlib'
   | 'global.sub'
   | 'global.sending'
@@ -1490,10 +1439,6 @@ export type MsgKey =
   | 'global.minutes'
   | 'global.standby_hint'
   | 'global.cursor'
-  | 'global.scene_view'
-  | 'global.scene_cards'
-  | 'global.scene_chain'
-  | 'global.scene_chain_bank'
   | 'global.pedal_language'
   | 'global.card_exp'
   | 'global.exp_note'
@@ -1752,8 +1697,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_none": "No pedal connected.",
     "py.link_many": "More than one port looks like the pedal's: {ports}.",
     "py.link_busy": "The pedal's MIDI port is open in another program.",
-    "py.link_silent": "The pedal is connected but did not answer.",
     "py.link_boot": "The pedal is in update mode (bootloader), not running waveod.",
+    "py.link_silent": "The pedal is connected but did not answer.",
     "py.link_old": "The pedal's waveod (protocol {have}) is older than this interface (protocol {need}).",
     "py.pedal_disconnected": "pedal disconnected",
     "py.pedal_gone": "the pedal was disconnected",
@@ -1810,7 +1755,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "the page from Vite's server (npm run dev), with reload",
     "py.arg_debug": "developer tools in the window",
     "py.need_pywebview": "The new interface needs pywebview: pip install pywebview",
-    "py.netfx_blocked": "waveod Studio could not start .NET, which it needs to open its window.\n\nThis usually happens because the zip came from the internet and Windows blocked the files inside it. To fix it:\n1. Close this message and delete the folder\n   {folder}\n2. Right-click the downloaded zip > Properties, tick Unblock, click OK.\n3. Extract the zip again and open waveod-studio.exe.\n\nOr, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nIf it still fails, check whether your antivirus quarantined a file from the folder, and that .NET Framework 4.7.2 or later is installed.\n\nError: {error}",
     "py.page_missing": "The page was not built: cd studio/ui && npm install && npm run build",
     "py.cancelled": "cancelled",
     "py.empty": "empty",
@@ -1831,7 +1775,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "output R → input",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (no cable)",
-    "py.lat_route_aux": "output L → AUX IN",
     "py.lat_none": "not measured",
     "py.lat_busy": "measuring",
     "py.lat_ok": "ok",
@@ -1852,7 +1795,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.bad_info": "unexpected answer to the information request",
     "py.flash_status_short": "short answer to the flash status request (protocol 13?)",
     "py.clocks_short": "short answer to the clocks request (protocol 20?)",
-    "py.meters_short": "short answer to the meters request (protocol 21?)",
     "py.lock_test_short": "short answer to the lock test",
     "py.get_failed": "the pedal did not return preset {n}",
     "py.describe_failed": "the pedal did not describe preset {n}",
@@ -1877,10 +1819,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "That block cannot be a favorite",
     "py.fav_missing_model": "This favorite's model is not on the pedal",
     "py.fav_apply_failed": "The favorite could not go there",
-    "py.clip_missing_model": "The copied block's model is not on the pedal any more",
-    "py.clip_no_room": "The copied block could not go there",
-    "py.clip_bad": "The pedal did not take the copied block",
-    "py.clip_empty": "No block copied",
     "py.fav_gone": "That favorite is gone from the pedal",
     "py.file_favorites": "waveod favorites",
     "py.drum_invalid": "invalid pattern",
@@ -1913,7 +1851,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "The update rewrites all four sections, the Bank included: the pedal's presets will be replaced.",
     "py.cli_continue": "Continue? [y/N]",
     "py.cli_normal_mode": "the pedal is in normal mode: use --jump or power it on holding the footswitch combination",
-    "py.cli_force": "--force: no probe, the pedal must already be in update mode",
     "py.cli_rebooting": "restarting the pedal in update mode…",
     "py.cli_progress": "{pct}%  {done}/{total} packets  {left} s left",
     "py.cli_done": "done in {s} s: the pedal restarts in the new firmware",
@@ -2089,28 +2026,30 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "only show where everything would go",
     "py.cli_pack_install": "install the pack's effect modules (native code)",
     "py.cli_pack_done": "Pack imported into {label}.",
+    "py.block_paste_active": "This is the active preset: paste uses the live edit and you save afterwards.",
+    "py.block_paste_empty": "Slot {label} is empty.",
+    "py.block_paste_full": "The chain of {label} already has 12 blocks.",
+    "py.block_paste_missing": "The copied effect is not in this pedal's library.",
+    "py.block_paste_routing": "Split, Path B and Merge are not effects: they cannot be copied.",
+    "py.block_clip_bad": "The copied block is incomplete or invalid.",
+    "py.wvlib_offline": "wvlib did not answer. Check the connection.",
+    "py.wvlib_http": "wvlib answered with an error ({status}).",
+    "py.wvlib_answer": "wvlib sent an answer the Studio does not understand.",
+    "py.wvlib_too_big": "The module is larger than {max} KB.",
+    "py.wvlib_bad_slug": "Invalid effect address.",
+    "py.netfx_blocked": "waveod Studio could not start .NET, which it needs to open its window.\n\nThis usually happens because the zip came from the internet and Windows blocked the files inside it. To fix it:\n1. Close this message and delete the folder\n   {folder}\n2. Right-click the downloaded zip > Properties, tick Unblock, click OK.\n3. Extract the zip again and open waveod-studio.exe.\n\nOr, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nIf it still fails, check whether your antivirus quarantined a file from the folder, and that .NET Framework 4.7.2 or later is installed.\n\nError: {error}",
+    "py.lat_route_aux": "output L → AUX IN",
+    "py.clip_missing_model": "The copied block's model is not on the pedal any more",
+    "py.clip_no_room": "The copied block could not go there",
+    "py.clip_bad": "The pedal did not take the copied block",
+    "py.clip_empty": "No block copied",
+    "py.cli_force": "--force: no probe, the pedal must already be in update mode",
     "py.upd_unreachable": "Could not reach GitHub to look for a new version ({error}).",
     "py.upd_none": "Look for a new version first.",
     "py.upd_downloading": "Downloading {file}",
     "py.upd_mismatch": "The {file} downloaded does not match the release's checksum (SHA256SUMS.txt), so it was not used. Try again.",
     "py.upd_missing": "The release on GitHub lacks {file}.",
     "py.upd_bad_link": "Only the project's own pages open from here.",
-    "py.wvlib_offline": "wvlib did not answer. Check the connection.",
-    "py.wvlib_http": "wvlib answered with an error ({status}).",
-    "py.wvlib_answer": "wvlib sent an answer the Studio does not understand.",
-    "py.wvlib_too_big": "The module is larger than {max} KB.",
-    "py.wvlib_bad_slug": "Invalid effect address.",
-    "py.t3k_back": "Done. Back to waveod Studio: this window closes by itself.",
-    "py.t3k_window": "TONE3000",
-    "py.t3k_no_tone": "No tone from TONE3000 is open: browse the catalog again.",
-    "py.t3k_failed": "TONE3000: {error}",
-    "py.t3k_denied": "TONE3000 access was not allowed.",
-    "py.t3k_state": "The answer from TONE3000 did not match this request. Browse the catalog again.",
-    "py.t3k_busy": "TONE3000 is getting too many requests from this computer. Wait a minute and try again.",
-    "py.t3k_too_large": "The file from TONE3000 is too large for a slot.",
-    "py.t3k_expired": "The TONE3000 session ended. Browse the catalog again.",
-    "py.t3k_private": "This tone is private on TONE3000.",
-    "py.t3k_gone": "This tone is no longer on TONE3000.",
     "common.cancel": "Cancel",
     "common.writing": "Writing…",
     "common.remove": "Remove",
@@ -2574,44 +2513,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.placed": "{name} in the block — just play",
     "wvlib.full": "The chain is full: {name} was installed, but there is no free block.",
     "wvlib.not_placed": "{name} was installed, but it did not go into a block. Open the grid and choose it in {menu}.",
-    "t3k.browse": "Browse TONE3000",
-    "t3k.title_nam": "Pick a capture on TONE3000",
-    "t3k.title_ir": "Pick an IR on TONE3000",
-    "t3k.waiting_window": "TONE3000's catalog is open in its own window. Sign in there, pick a tone, and its models come back here.",
-    "t3k.waiting_browser": "TONE3000's catalog opened in your browser. Sign in there, pick a tone, and come back here.",
-    "t3k.scope_nam": "The catalog shows NAM A2 captures: they run on the pedal's own NAM engine.",
-    "t3k.scope_ir": "The catalog shows impulse responses (IRs).",
-    "t3k.show": "Show window",
-    "t3k.loading": "Reading the tone…",
-    "t3k.models_one": "{n} model",
-    "t3k.models_other": "{n} models",
-    "t3k.models_aria": "The tone's models",
-    "t3k.downloading": "Downloading…",
-    "t3k.pick_hint_nam": "Choose one: it is downloaded and checked, then you name it and confirm the slot, as with a file from disk.",
-    "t3k.pick_hint_ir": "Choose one: it is downloaded and converted, then you name it and confirm the slot, as with a file from disk.",
-    "t3k.no_models_nam": "This tone has no NAM A2 model the pedal can use.",
-    "t3k.no_models_ir": "This tone has no IR to download.",
-    "t3k.open_page": "Open on TONE3000",
-    "t3k.powered": "Powered by TONE3000",
-    "t3k.again": "Another tone",
-    "t3k.error_title": "TONE3000 did not answer as expected",
-    "t3k.retry": "Try again",
-    "t3k.close": "Close",
-    "t3k.source": "{title} by {creator} (TONE3000)",
-    "t3k.license": "License",
-    "t3k.verified": "Verified creator",
-    "t3k.gear_amp": "Amp",
-    "t3k.gear_amp_cab": "Amp + cab",
-    "t3k.gear_pedal": "Pedal",
-    "t3k.gear_cab": "Cab",
-    "t3k.gear_outboard": "Outboard",
-    "t3k.gear_space": "Space",
-    "t3k.gear_experimental": "Experimental",
-    "t3k.intro_kicker": "TONE3000 · NAM captures and IRs",
-    "t3k.intro_title": "waveod Studio + TONE3000",
-    "t3k.intro_text": "waveod Studio connects to TONE3000 to give you access to a massive library of Neural Amp Modeler (NAM) captures and IRs of real analog gear, created by a global community of musicians.",
-    "t3k.intro_hint": "You sign in on TONE3000 with your email and a 6-digit code; the catalog opens in a window of the Studio. waveod is an independent project.",
-    "t3k.continue": "Continue",
     "store.reconnected": "Pedal connected again",
     "store.cancel_update_title": "Cancel the write?",
     "store.cancel_update_text": "The pedal stays in update mode, without a complete firmware, until a new write finishes. You can try again later.",
@@ -3076,8 +2977,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "looking for the pedal…",
     "link.searching": "waiting for the pedal",
     "link.busy": "port in use by another program",
-    "link.silent": "the pedal did not answer",
     "link.boot": "update mode",
+    "link.silent": "the pedal did not answer",
     "link.old": "old firmware",
     "link.failed": "emulator stopped",
     "link.updating": "writing firmware…",
@@ -3088,13 +2989,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.aria": "Connection",
     "status.firmware": "firmware {version}",
     "status.protocol": "protocol {n}",
-    "status.meters_title": "The pedal's input and output levels (-48 to 0 dBFS) and its DSP load, as on its top bar",
-    "status.cpu_title": "The CPU's temperature and clock, as in GLOBAL › SYSTEM",
-    "status.mem_title": "The effects' memory: the fullest of its four pools, for the preset in play",
-    "status.pool_code": "Code",
-    "status.pool_const": "Constants",
-    "status.pool_state": "State",
-    "status.pool_buffer": "Buffers",
     "tab.wvlib": "wvlib",
     "global.sub": "The settings of the pedal's GLOBAL screen: they sound at once, and the pedal stores them two seconds after the last change.",
     "global.sending": "sending…",
@@ -3199,10 +3093,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.minutes": "{n} min",
     "global.standby_hint": "with no control touched for this long the screen goes dark; the next control lights it",
     "global.cursor": "Touch mark",
-    "global.scene_view": "Scene screen",
-    "global.scene_cards": "Cards",
-    "global.scene_chain": "Chain",
-    "global.scene_chain_bank": "Chain + bank",
     "global.pedal_language": "Pedal language",
     "global.card_exp": "EXP pedals",
     "global.exp_note": "Calibrate on the pedal: GLOBAL › EXP PEDALS › CALIBRATE.",
@@ -3460,8 +3350,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_none": "Nenhum pedal conectado.",
     "py.link_many": "Mais de uma porta parece ser do pedal: {ports}.",
     "py.link_busy": "A porta MIDI do pedal está aberta em outro programa.",
-    "py.link_silent": "O pedal está conectado mas não respondeu.",
     "py.link_boot": "O pedal está no modo de atualização (bootloader), não com o waveod.",
+    "py.link_silent": "O pedal está conectado mas não respondeu.",
     "py.link_old": "O waveod do pedal (protocolo {have}) é anterior a esta interface (protocolo {need}).",
     "py.pedal_disconnected": "pedal desconectado",
     "py.pedal_gone": "o pedal foi desconectado",
@@ -3518,7 +3408,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "a página do servidor do Vite (npm run dev), com recarga",
     "py.arg_debug": "ferramentas de desenvolvedor na janela",
     "py.need_pywebview": "A interface nova precisa do pywebview: pip install pywebview",
-    "py.netfx_blocked": "O waveod Studio não conseguiu iniciar o .NET, de que precisa para abrir a janela.\n\nIsso costuma acontecer porque o zip veio da internet e o Windows bloqueou os arquivos dentro dele. Para resolver:\n1. Feche esta mensagem e apague a pasta\n   {folder}\n2. Clique com o botão direito no zip baixado > Propriedades, marque Desbloquear e clique em OK.\n3. Extraia o zip de novo e abra o waveod-studio.exe.\n\nOu, no PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe ainda falhar, veja se o antivírus pôs em quarentena algum arquivo da pasta e se o .NET Framework 4.7.2 ou mais novo está instalado.\n\nErro: {error}",
     "py.page_missing": "A página não foi gerada: cd studio/ui && npm install && npm run build",
     "py.cancelled": "cancelado",
     "py.empty": "vazio",
@@ -3539,7 +3428,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "saída R → input",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (sem cabo)",
-    "py.lat_route_aux": "saída L → AUX IN",
     "py.lat_none": "sem medição",
     "py.lat_busy": "medindo",
     "py.lat_ok": "ok",
@@ -3560,7 +3448,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.bad_info": "resposta inesperada ao pedido de informações",
     "py.flash_status_short": "resposta curta ao pedido do estado da flash (protocolo 13?)",
     "py.clocks_short": "resposta curta ao pedido dos clocks (protocolo 20?)",
-    "py.meters_short": "resposta curta ao pedido dos medidores (protocolo 21?)",
     "py.lock_test_short": "resposta curta ao teste da trava",
     "py.get_failed": "o pedal não devolveu o preset {n}",
     "py.describe_failed": "o pedal não descreveu o preset {n}",
@@ -3585,10 +3472,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Esse bloco não pode virar favorito",
     "py.fav_missing_model": "O modelo desse favorito não está no pedal",
     "py.fav_apply_failed": "O favorito não coube ali",
-    "py.clip_missing_model": "O modelo do bloco copiado não está mais no pedal",
-    "py.clip_no_room": "O bloco copiado não coube ali",
-    "py.clip_bad": "O pedal não aceitou o bloco copiado",
-    "py.clip_empty": "Nenhum bloco copiado",
     "py.fav_gone": "Esse favorito não está mais no pedal",
     "py.file_favorites": "Favoritos waveod",
     "py.drum_invalid": "ritmo inválido",
@@ -3621,7 +3504,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "A atualização regrava as quatro seções, inclusive o Bank: os presets do pedal serão substituídos.",
     "py.cli_continue": "Continuar? [s/N]",
     "py.cli_normal_mode": "o pedal está no modo normal: use --jump ou ligue-o segurando a combinação de footswitches",
-    "py.cli_force": "--force: sem sondagem, o pedal precisa já estar no modo de atualização",
     "py.cli_rebooting": "reiniciando o pedal no modo de atualização…",
     "py.cli_progress": "{pct}%  {done}/{total} pacotes  {left} s restantes",
     "py.cli_done": "concluído em {s} s: o pedal reinicia no firmware novo",
@@ -3797,28 +3679,30 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "só mostrar para onde tudo iria",
     "py.cli_pack_install": "instalar os módulos de efeito do pacote (código nativo)",
     "py.cli_pack_done": "Pacote importado em {label}.",
+    "py.block_paste_active": "Este é o preset ativo: a colagem usa a edição viva e você salva depois.",
+    "py.block_paste_empty": "O lugar {label} está vazio.",
+    "py.block_paste_full": "A cadeia de {label} já tem 12 blocos.",
+    "py.block_paste_missing": "O efeito copiado não está na biblioteca deste pedal.",
+    "py.block_paste_routing": "Divisão, Caminho B e Junção não são efeitos: não podem ser copiados.",
+    "py.block_clip_bad": "O bloco copiado está incompleto ou inválido.",
+    "py.wvlib_offline": "O wvlib não respondeu. Confira a conexão.",
+    "py.wvlib_http": "O wvlib respondeu com um erro ({status}).",
+    "py.wvlib_answer": "O wvlib mandou uma resposta que o Studio não entende.",
+    "py.wvlib_too_big": "O módulo é maior que {max} KB.",
+    "py.wvlib_bad_slug": "Endereço de efeito inválido.",
+    "py.netfx_blocked": "O waveod Studio não conseguiu iniciar o .NET, de que precisa para abrir a janela.\n\nIsso costuma acontecer porque o zip veio da internet e o Windows bloqueou os arquivos dentro dele. Para resolver:\n1. Feche esta mensagem e apague a pasta\n   {folder}\n2. Clique com o botão direito no zip baixado > Propriedades, marque Desbloquear e clique em OK.\n3. Extraia o zip de novo e abra o waveod-studio.exe.\n\nOu, no PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe ainda falhar, veja se o antivírus pôs em quarentena algum arquivo da pasta e se o .NET Framework 4.7.2 ou mais novo está instalado.\n\nErro: {error}",
+    "py.lat_route_aux": "saída L → AUX IN",
+    "py.clip_missing_model": "O modelo do bloco copiado não está mais no pedal",
+    "py.clip_no_room": "O bloco copiado não coube ali",
+    "py.clip_bad": "O pedal não aceitou o bloco copiado",
+    "py.clip_empty": "Nenhum bloco copiado",
+    "py.cli_force": "--force: sem sondagem, o pedal precisa já estar no modo de atualização",
     "py.upd_unreachable": "Não foi possível falar com o GitHub para procurar uma versão nova ({error}).",
     "py.upd_none": "Procure uma versão nova primeiro.",
     "py.upd_downloading": "Baixando {file}",
     "py.upd_mismatch": "O {file} baixado não confere com o checksum da versão (SHA256SUMS.txt) e não foi usado. Tente de novo.",
     "py.upd_missing": "A versão no GitHub não tem o {file}.",
     "py.upd_bad_link": "Daqui só abrem as páginas do próprio projeto.",
-    "py.wvlib_offline": "O wvlib não respondeu. Confira a conexão.",
-    "py.wvlib_http": "O wvlib respondeu com um erro ({status}).",
-    "py.wvlib_answer": "O wvlib mandou uma resposta que o Studio não entende.",
-    "py.wvlib_too_big": "O módulo é maior que {max} KB.",
-    "py.wvlib_bad_slug": "Endereço de efeito inválido.",
-    "py.t3k_back": "Pronto. De volta ao waveod Studio: esta janela fecha sozinha.",
-    "py.t3k_window": "TONE3000",
-    "py.t3k_no_tone": "Nenhum tone do TONE3000 está aberto: explore o catálogo de novo.",
-    "py.t3k_failed": "TONE3000: {error}",
-    "py.t3k_denied": "O acesso ao TONE3000 não foi permitido.",
-    "py.t3k_state": "A resposta do TONE3000 não corresponde a este pedido. Explore o catálogo de novo.",
-    "py.t3k_busy": "O TONE3000 está recebendo pedidos demais deste computador. Espere um minuto e tente de novo.",
-    "py.t3k_too_large": "O arquivo do TONE3000 é grande demais para um slot.",
-    "py.t3k_expired": "A sessão do TONE3000 terminou. Explore o catálogo de novo.",
-    "py.t3k_private": "Este tone é privado no TONE3000.",
-    "py.t3k_gone": "Este tone não está mais no TONE3000.",
     "common.cancel": "Cancelar",
     "common.writing": "Gravando…",
     "common.remove": "Remover",
@@ -4282,44 +4166,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.placed": "{name} no bloco — é só tocar",
     "wvlib.full": "A cadeia está cheia: {name} foi instalado, mas não há bloco livre.",
     "wvlib.not_placed": "{name} foi instalado, mas não entrou num bloco. Abra a grade e escolha em {menu}.",
-    "t3k.browse": "Explorar TONE3000",
-    "t3k.title_nam": "Escolha uma captura no TONE3000",
-    "t3k.title_ir": "Escolha um IR no TONE3000",
-    "t3k.waiting_window": "O catálogo do TONE3000 está aberto numa janela própria. Entre na sua conta, escolha um tone e os modelos dele voltam para cá.",
-    "t3k.waiting_browser": "O catálogo do TONE3000 abriu no seu navegador. Entre na sua conta, escolha um tone e volte para cá.",
-    "t3k.scope_nam": "O catálogo mostra capturas NAM A2: elas rodam no motor NAM do próprio pedal.",
-    "t3k.scope_ir": "O catálogo mostra respostas ao impulso (IRs).",
-    "t3k.show": "Mostrar janela",
-    "t3k.loading": "Lendo o tone…",
-    "t3k.models_one": "{n} modelo",
-    "t3k.models_other": "{n} modelos",
-    "t3k.models_aria": "Os modelos do tone",
-    "t3k.downloading": "Baixando…",
-    "t3k.pick_hint_nam": "Escolha um: ele é baixado e verificado, depois você dá o nome e confirma o slot, como com um arquivo do disco.",
-    "t3k.pick_hint_ir": "Escolha um: ele é baixado e convertido, depois você dá o nome e confirma o slot, como com um arquivo do disco.",
-    "t3k.no_models_nam": "Este tone não tem modelo NAM A2 que o pedal possa usar.",
-    "t3k.no_models_ir": "Este tone não tem IR para baixar.",
-    "t3k.open_page": "Abrir no TONE3000",
-    "t3k.powered": "Powered by TONE3000",
-    "t3k.again": "Outro tone",
-    "t3k.error_title": "O TONE3000 não respondeu como esperado",
-    "t3k.retry": "Tentar de novo",
-    "t3k.close": "Fechar",
-    "t3k.source": "{title}, de {creator} (TONE3000)",
-    "t3k.license": "Licença",
-    "t3k.verified": "Criador verificado",
-    "t3k.gear_amp": "Amp",
-    "t3k.gear_amp_cab": "Amp + caixa",
-    "t3k.gear_pedal": "Pedal",
-    "t3k.gear_cab": "Caixa",
-    "t3k.gear_outboard": "Outboard",
-    "t3k.gear_space": "Ambiência",
-    "t3k.gear_experimental": "Experimental",
-    "t3k.intro_kicker": "TONE3000 · capturas NAM e IRs",
-    "t3k.intro_title": "waveod Studio + TONE3000",
-    "t3k.intro_text": "O waveod Studio se conecta ao TONE3000 para dar acesso a uma enorme biblioteca de capturas Neural Amp Modeler (NAM) e IRs de equipamentos analógicos reais, criadas por uma comunidade global de músicos.",
-    "t3k.intro_hint": "Você entra no TONE3000 com seu e-mail e um código de 6 dígitos; o catálogo abre numa janela do Studio. O waveod é um projeto independente.",
-    "t3k.continue": "Continuar",
     "store.reconnected": "Pedal conectado de novo",
     "store.cancel_update_title": "Cancelar a gravação?",
     "store.cancel_update_text": "O pedal fica no modo de atualização, sem firmware completo, até uma nova gravação terminar. Dá para tentar de novo depois.",
@@ -4784,8 +4630,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "procurando o pedal…",
     "link.searching": "esperando o pedal",
     "link.busy": "porta em uso por outro programa",
-    "link.silent": "o pedal não respondeu",
     "link.boot": "modo de atualização",
+    "link.silent": "o pedal não respondeu",
     "link.old": "firmware antigo",
     "link.failed": "emulador parado",
     "link.updating": "gravando firmware…",
@@ -4796,13 +4642,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.aria": "Conexão",
     "status.firmware": "firmware {version}",
     "status.protocol": "protocolo {n}",
-    "status.meters_title": "Os níveis de entrada e saída do pedal (-48 a 0 dBFS) e a carga do DSP, como na barra de cima dele",
-    "status.cpu_title": "A temperatura e o clock da CPU, como em GLOBAL › SYSTEM",
-    "status.mem_title": "A memória dos efeitos: a mais cheia das quatro áreas, para o preset em uso",
-    "status.pool_code": "Código",
-    "status.pool_const": "Constantes",
-    "status.pool_state": "Estado",
-    "status.pool_buffer": "Buffers",
     "tab.wvlib": "wvlib",
     "global.sub": "Os ajustes da tela GLOBAL do pedal: soam na hora, e o pedal os guarda dois segundos depois da última mudança.",
     "global.sending": "enviando…",
@@ -4907,10 +4746,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.minutes": "{n} min",
     "global.standby_hint": "sem nenhum controle tocado por esse tempo a tela apaga; o próximo controle a acende",
     "global.cursor": "Marca de toque",
-    "global.scene_view": "Tela de cenas",
-    "global.scene_cards": "Cartões",
-    "global.scene_chain": "Cadeia",
-    "global.scene_chain_bank": "Cadeia + banco",
     "global.pedal_language": "Idioma do pedal",
     "global.card_exp": "Pedais EXP",
     "global.exp_note": "Calibre no pedal: GLOBAL › PEDAIS EXP › CALIBRAR.",
@@ -5168,8 +5003,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_none": "Ningún pedal conectado.",
     "py.link_many": "Más de un puerto parece ser del pedal: {ports}.",
     "py.link_busy": "El puerto MIDI del pedal está abierto en otro programa.",
-    "py.link_silent": "El pedal está conectado pero no respondió.",
     "py.link_boot": "El pedal está en modo de actualización (bootloader), no con waveod.",
+    "py.link_silent": "El pedal está conectado pero no respondió.",
     "py.link_old": "El waveod del pedal (protocolo {have}) es anterior a esta interfaz (protocolo {need}).",
     "py.pedal_disconnected": "pedal desconectado",
     "py.pedal_gone": "el pedal se desconectó",
@@ -5226,7 +5061,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "la página del servidor de Vite (npm run dev), con recarga",
     "py.arg_debug": "herramientas de desarrollador en la ventana",
     "py.need_pywebview": "La interfaz nueva necesita pywebview: pip install pywebview",
-    "py.netfx_blocked": "waveod Studio no pudo iniciar .NET, que necesita para abrir su ventana.\n\nSuele pasar porque el zip vino de internet y Windows bloqueó los archivos que contiene. Para solucionarlo:\n1. Cierra este mensaje y borra la carpeta\n   {folder}\n2. Clic derecho en el zip descargado > Propiedades, marca Desbloquear y pulsa Aceptar.\n3. Extrae el zip de nuevo y abre waveod-studio.exe.\n\nO, en PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSi sigue fallando, comprueba si el antivirus puso en cuarentena algún archivo de la carpeta y que .NET Framework 4.7.2 o posterior esté instalado.\n\nError: {error}",
     "py.page_missing": "La página no se generó: cd studio/ui && npm install && npm run build",
     "py.cancelled": "cancelado",
     "py.empty": "vacío",
@@ -5247,7 +5081,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "salida R → entrada",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (sin cable)",
-    "py.lat_route_aux": "salida L → AUX IN",
     "py.lat_none": "sin medir",
     "py.lat_busy": "midiendo",
     "py.lat_ok": "ok",
@@ -5268,7 +5101,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.bad_info": "respuesta inesperada a la solicitud de información",
     "py.flash_status_short": "respuesta corta a la solicitud del estado de la flash (¿protocolo 13?)",
     "py.clocks_short": "respuesta corta a la solicitud de los relojes (¿protocolo 20?)",
-    "py.meters_short": "respuesta corta a la petición de los medidores (¿protocolo 21?)",
     "py.lock_test_short": "respuesta corta a la prueba del bloqueo",
     "py.get_failed": "el pedal no devolvió el preset {n}",
     "py.describe_failed": "el pedal no describió el preset {n}",
@@ -5293,10 +5125,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Ese bloque no puede ser favorito",
     "py.fav_missing_model": "El modelo de ese favorito no está en el pedal",
     "py.fav_apply_failed": "El favorito no cupo ahí",
-    "py.clip_missing_model": "El modelo del bloque copiado ya no está en el pedal",
-    "py.clip_no_room": "El bloque copiado no cupo ahí",
-    "py.clip_bad": "El pedal no aceptó el bloque copiado",
-    "py.clip_empty": "Ningún bloque copiado",
     "py.fav_gone": "Ese favorito ya no está en el pedal",
     "py.file_favorites": "Favoritos waveod",
     "py.drum_invalid": "patrón no válido",
@@ -5329,7 +5157,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "La actualización reescribe las cuatro secciones, incluido el Bank: los presets del pedal serán reemplazados.",
     "py.cli_continue": "¿Continuar? [s/N]",
     "py.cli_normal_mode": "el pedal está en modo normal: usa --jump o enciéndelo manteniendo pulsada la combinación de footswitches",
-    "py.cli_force": "--force: sin sondeo, el pedal ya debe estar en modo de actualización",
     "py.cli_rebooting": "reiniciando el pedal en modo de actualización…",
     "py.cli_progress": "{pct}%  {done}/{total} paquetes  quedan {left} s",
     "py.cli_done": "listo en {s} s: el pedal se reinicia con el firmware nuevo",
@@ -5505,28 +5332,30 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "solo mostrar adónde iría todo",
     "py.cli_pack_install": "instalar los módulos de efecto del paquete (código nativo)",
     "py.cli_pack_done": "Paquete importado en {label}.",
+    "py.block_paste_active": "Este es el preset activo: el pegado usa la edición en vivo y tú guardas después.",
+    "py.block_paste_empty": "El lugar {label} está vacío.",
+    "py.block_paste_full": "La cadena de {label} ya tiene 12 bloques.",
+    "py.block_paste_missing": "El efecto copiado no está en la biblioteca de este pedal.",
+    "py.block_paste_routing": "División, Vía B y Unión no son efectos: no se pueden copiar.",
+    "py.block_clip_bad": "El bloque copiado está incompleto o no es válido.",
+    "py.wvlib_offline": "El wvlib no respondió. Revisa la conexión.",
+    "py.wvlib_http": "El wvlib respondió con un error ({status}).",
+    "py.wvlib_answer": "El wvlib envió una respuesta que el Studio no entiende.",
+    "py.wvlib_too_big": "El módulo es mayor que {max} KB.",
+    "py.wvlib_bad_slug": "Dirección de efecto no válida.",
+    "py.netfx_blocked": "waveod Studio no pudo iniciar .NET, que necesita para abrir su ventana.\n\nSuele pasar porque el zip vino de internet y Windows bloqueó los archivos que contiene. Para solucionarlo:\n1. Cierra este mensaje y borra la carpeta\n   {folder}\n2. Clic derecho en el zip descargado > Propiedades, marca Desbloquear y pulsa Aceptar.\n3. Extrae el zip de nuevo y abre waveod-studio.exe.\n\nO, en PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSi sigue fallando, comprueba si el antivirus puso en cuarentena algún archivo de la carpeta y que .NET Framework 4.7.2 o posterior esté instalado.\n\nError: {error}",
+    "py.lat_route_aux": "salida L → AUX IN",
+    "py.clip_missing_model": "El modelo del bloque copiado ya no está en el pedal",
+    "py.clip_no_room": "El bloque copiado no cupo ahí",
+    "py.clip_bad": "El pedal no aceptó el bloque copiado",
+    "py.clip_empty": "Ningún bloque copiado",
+    "py.cli_force": "--force: sin sondeo, el pedal ya debe estar en modo de actualización",
     "py.upd_unreachable": "No se pudo contactar con GitHub para buscar una versión nueva ({error}).",
     "py.upd_none": "Busca primero una versión nueva.",
     "py.upd_downloading": "Descargando {file}",
     "py.upd_mismatch": "El {file} descargado no coincide con el checksum de la versión (SHA256SUMS.txt) y no se usó. Inténtalo de nuevo.",
     "py.upd_missing": "A la versión en GitHub le falta {file}.",
     "py.upd_bad_link": "Desde aquí solo se abren las páginas del propio proyecto.",
-    "py.wvlib_offline": "El wvlib no respondió. Revisa la conexión.",
-    "py.wvlib_http": "El wvlib respondió con un error ({status}).",
-    "py.wvlib_answer": "El wvlib envió una respuesta que el Studio no entiende.",
-    "py.wvlib_too_big": "El módulo es mayor que {max} KB.",
-    "py.wvlib_bad_slug": "Dirección de efecto no válida.",
-    "py.t3k_back": "Listo. De vuelta a waveod Studio: esta ventana se cierra sola.",
-    "py.t3k_window": "TONE3000",
-    "py.t3k_no_tone": "No hay ningún tono de TONE3000 abierto: explora el catálogo de nuevo.",
-    "py.t3k_failed": "TONE3000: {error}",
-    "py.t3k_denied": "No se permitió el acceso a TONE3000.",
-    "py.t3k_state": "La respuesta de TONE3000 no corresponde a esta petición. Explora el catálogo de nuevo.",
-    "py.t3k_busy": "TONE3000 está recibiendo demasiadas peticiones de este ordenador. Espera un minuto y reintenta.",
-    "py.t3k_too_large": "El archivo de TONE3000 es demasiado grande para un slot.",
-    "py.t3k_expired": "La sesión de TONE3000 terminó. Explora el catálogo de nuevo.",
-    "py.t3k_private": "Este tono es privado en TONE3000.",
-    "py.t3k_gone": "Este tono ya no está en TONE3000.",
     "common.cancel": "Cancelar",
     "common.writing": "Escribiendo…",
     "common.remove": "Quitar",
@@ -5990,44 +5819,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.placed": "{name} en el bloque — solo toca",
     "wvlib.full": "La cadena está llena: {name} se instaló, pero no hay bloque libre.",
     "wvlib.not_placed": "{name} se instaló, pero no entró en un bloque. Abre la rejilla y elígelo en {menu}.",
-    "t3k.browse": "Explorar TONE3000",
-    "t3k.title_nam": "Elige una captura en TONE3000",
-    "t3k.title_ir": "Elige un IR en TONE3000",
-    "t3k.waiting_window": "El catálogo de TONE3000 está abierto en su propia ventana. Inicia sesión, elige un tono y sus modelos vuelven aquí.",
-    "t3k.waiting_browser": "El catálogo de TONE3000 se abrió en tu navegador. Inicia sesión, elige un tono y vuelve aquí.",
-    "t3k.scope_nam": "El catálogo muestra capturas NAM A2: funcionan en el motor NAM propio del pedal.",
-    "t3k.scope_ir": "El catálogo muestra respuestas al impulso (IR).",
-    "t3k.show": "Mostrar ventana",
-    "t3k.loading": "Leyendo el tono…",
-    "t3k.models_one": "{n} modelo",
-    "t3k.models_other": "{n} modelos",
-    "t3k.models_aria": "Los modelos del tono",
-    "t3k.downloading": "Descargando…",
-    "t3k.pick_hint_nam": "Elige uno: se descarga y se comprueba; luego le pones nombre y confirmas el slot, como con un archivo del disco.",
-    "t3k.pick_hint_ir": "Elige uno: se descarga y se convierte; luego le pones nombre y confirmas el slot, como con un archivo del disco.",
-    "t3k.no_models_nam": "Este tono no tiene ningún modelo NAM A2 que el pedal pueda usar.",
-    "t3k.no_models_ir": "Este tono no tiene ningún IR para descargar.",
-    "t3k.open_page": "Abrir en TONE3000",
-    "t3k.powered": "Powered by TONE3000",
-    "t3k.again": "Otro tono",
-    "t3k.error_title": "TONE3000 no respondió como se esperaba",
-    "t3k.retry": "Reintentar",
-    "t3k.close": "Cerrar",
-    "t3k.source": "{title}, de {creator} (TONE3000)",
-    "t3k.license": "Licencia",
-    "t3k.verified": "Creador verificado",
-    "t3k.gear_amp": "Ampli",
-    "t3k.gear_amp_cab": "Ampli + caja",
-    "t3k.gear_pedal": "Pedal",
-    "t3k.gear_cab": "Caja",
-    "t3k.gear_outboard": "Outboard",
-    "t3k.gear_space": "Ambiente",
-    "t3k.gear_experimental": "Experimental",
-    "t3k.intro_kicker": "TONE3000 · capturas NAM e IR",
-    "t3k.intro_title": "waveod Studio + TONE3000",
-    "t3k.intro_text": "waveod Studio se conecta a TONE3000 para darte acceso a una enorme biblioteca de capturas Neural Amp Modeler (NAM) e IR de equipos analógicos reales, creadas por una comunidad global de músicos.",
-    "t3k.intro_hint": "Inicias sesión en TONE3000 con tu correo y un código de 6 dígitos; el catálogo se abre en una ventana del Studio. waveod es un proyecto independiente.",
-    "t3k.continue": "Continuar",
     "store.reconnected": "Pedal conectado de nuevo",
     "store.cancel_update_title": "¿Cancelar la escritura?",
     "store.cancel_update_text": "El pedal queda en modo de actualización, sin un firmware completo, hasta que termine una nueva escritura. Puedes volver a intentarlo más tarde.",
@@ -6492,8 +6283,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "buscando el pedal…",
     "link.searching": "esperando el pedal",
     "link.busy": "puerto en uso por otro programa",
-    "link.silent": "el pedal no respondió",
     "link.boot": "modo de actualización",
+    "link.silent": "el pedal no respondió",
     "link.old": "firmware antiguo",
     "link.failed": "emulador detenido",
     "link.updating": "escribiendo firmware…",
@@ -6504,13 +6295,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.aria": "Conexión",
     "status.firmware": "firmware {version}",
     "status.protocol": "protocolo {n}",
-    "status.meters_title": "Los niveles de entrada y salida del pedal (-48 a 0 dBFS) y la carga del DSP, como en su barra superior",
-    "status.cpu_title": "La temperatura y el reloj de la CPU, como en GLOBAL › SYSTEM",
-    "status.mem_title": "La memoria de los efectos: la más llena de sus cuatro áreas, para el preset en uso",
-    "status.pool_code": "Código",
-    "status.pool_const": "Constantes",
-    "status.pool_state": "Estado",
-    "status.pool_buffer": "Búferes",
     "tab.wvlib": "wvlib",
     "global.sub": "Los ajustes de la pantalla GLOBAL del pedal: suenan al instante, y el pedal los guarda dos segundos después del último cambio.",
     "global.sending": "enviando…",
@@ -6615,10 +6399,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.minutes": "{n} min",
     "global.standby_hint": "sin tocar ningún control durante ese tiempo la pantalla se apaga; el siguiente control la enciende",
     "global.cursor": "Marca de toque",
-    "global.scene_view": "Pantalla de escenas",
-    "global.scene_cards": "Tarjetas",
-    "global.scene_chain": "Cadena",
-    "global.scene_chain_bank": "Cadena + banco",
     "global.pedal_language": "Idioma del pedal",
     "global.card_exp": "Pedales EXP",
     "global.exp_note": "Calibra en el pedal: GLOBAL › PEDALES EXP › CALIBRAR.",
@@ -6876,8 +6656,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_none": "Kein Pedal verbunden.",
     "py.link_many": "Mehr als ein Port sieht nach dem des Pedals aus: {ports}.",
     "py.link_busy": "Der MIDI-Port des Pedals ist in einem anderen Programm geöffnet.",
-    "py.link_silent": "Das Pedal ist verbunden, hat aber nicht geantwortet.",
     "py.link_boot": "Das Pedal ist im Update-Modus (Bootloader), nicht mit waveod.",
+    "py.link_silent": "Das Pedal ist verbunden, hat aber nicht geantwortet.",
     "py.link_old": "Das waveod des Pedals (Protokoll {have}) ist älter als diese Oberfläche (Protokoll {need}).",
     "py.pedal_disconnected": "Pedal getrennt",
     "py.pedal_gone": "das Pedal wurde getrennt",
@@ -6934,7 +6714,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "die Seite vom Vite-Server (npm run dev), mit Reload",
     "py.arg_debug": "Entwicklertools im Fenster",
     "py.need_pywebview": "Die neue Oberfläche braucht pywebview: pip install pywebview",
-    "py.netfx_blocked": "waveod Studio konnte .NET nicht starten, das es zum Öffnen seines Fensters braucht.\n\nDas passiert meist, weil die ZIP-Datei aus dem Internet stammt und Windows die Dateien darin blockiert hat. So behebst du es:\n1. Schließe diese Meldung und lösche den Ordner\n   {folder}\n2. Rechtsklick auf die heruntergeladene ZIP-Datei > Eigenschaften, Zulassen anhaken, OK klicken.\n3. Die ZIP-Datei erneut entpacken und waveod-studio.exe öffnen.\n\nOder in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nWenn es weiterhin fehlschlägt, prüfe, ob dein Virenschutz eine Datei aus dem Ordner in Quarantäne verschoben hat und ob .NET Framework 4.7.2 oder neuer installiert ist.\n\nFehler: {error}",
     "py.page_missing": "Die Seite wurde nicht gebaut: cd studio/ui && npm install && npm run build",
     "py.cancelled": "abgebrochen",
     "py.empty": "leer",
@@ -6955,7 +6734,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "Ausgang R → Eingang",
     "py.lat_route_send": "FX Send → FX Return",
     "py.lat_route_preset": "Preset (ohne Kabel)",
-    "py.lat_route_aux": "Ausgang L → AUX IN",
     "py.lat_none": "nicht gemessen",
     "py.lat_busy": "misst",
     "py.lat_ok": "ok",
@@ -6976,7 +6754,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.bad_info": "unerwartete Antwort auf die Info-Anfrage",
     "py.flash_status_short": "kurze Antwort auf die Flash-Status-Anfrage (Protokoll 13?)",
     "py.clocks_short": "kurze Antwort auf die Takt-Anfrage (Protokoll 20?)",
-    "py.meters_short": "kurze Antwort auf die Anfrage der Pegelanzeigen (Protokoll 21?)",
     "py.lock_test_short": "kurze Antwort auf den Sperrtest",
     "py.get_failed": "das Pedal hat Preset {n} nicht geliefert",
     "py.describe_failed": "das Pedal hat Preset {n} nicht beschrieben",
@@ -7001,12 +6778,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Dieser Block kann kein Favorit werden",
     "py.fav_missing_model": "Das Modell dieses Favoriten ist nicht im Pedal",
     "py.fav_apply_failed": "Der Favorit passte dort nicht hin",
-    "py.clip_missing_model": "Das Modell des kopierten Blocks ist nicht mehr im Pedal",
-    "py.clip_no_room": "Der kopierte Block passte dort nicht hin",
-    "py.clip_bad": "Das Pedal hat den kopierten Block nicht angenommen",
-    "py.clip_empty": "Kein Block kopiert",
     "py.fav_gone": "Dieser Favorit ist nicht mehr im Pedal",
-    "py.file_favorites": "waveod Favoriten",
+    "py.file_favorites": "waveod-Favoriten",
     "py.drum_invalid": "ungültiges Pattern",
     "py.drum_empty": "Pattern {n} ist leer",
     "py.block_missing": "Block {n} ist nicht in der Kette",
@@ -7037,7 +6810,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "Das Update schreibt alle vier Abschnitte neu, auch die Bank: die Presets des Pedals werden ersetzt.",
     "py.cli_continue": "Fortfahren? [j/N]",
     "py.cli_normal_mode": "das Pedal ist im normalen Modus: verwenden Sie --jump oder schalten Sie es ein, während Sie die Footswitch-Kombination halten",
-    "py.cli_force": "--force: ohne Abfrage, das Pedal muss bereits im Update-Modus sein",
     "py.cli_rebooting": "Pedal wird im Update-Modus neu gestartet…",
     "py.cli_progress": "{pct}%  {done}/{total} Pakete  noch {left} s",
     "py.cli_done": "fertig in {s} s: das Pedal startet mit der neuen Firmware neu",
@@ -7213,28 +6985,30 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "nur zeigen, wohin alles käme",
     "py.cli_pack_install": "die Effektmodule des Pakets installieren (nativer Code)",
     "py.cli_pack_done": "Paket in {label} importiert.",
+    "py.block_paste_active": "Dies ist das aktive Preset: Einfügen nutzt die Live-Bearbeitung, und Sie speichern danach.",
+    "py.block_paste_empty": "Platz {label} ist leer.",
+    "py.block_paste_full": "Die Kette von {label} hat schon 12 Blöcke.",
+    "py.block_paste_missing": "Der kopierte Effekt ist nicht in der Bibliothek dieses Pedals.",
+    "py.block_paste_routing": "Split, Pfad B und Merge sind keine Effekte: sie lassen sich nicht kopieren.",
+    "py.block_clip_bad": "Der kopierte Block ist unvollständig oder ungültig.",
+    "py.wvlib_offline": "wvlib hat nicht geantwortet. Prüfe die Verbindung.",
+    "py.wvlib_http": "wvlib hat mit einem Fehler geantwortet ({status}).",
+    "py.wvlib_answer": "wvlib hat eine Antwort geschickt, die das Studio nicht versteht.",
+    "py.wvlib_too_big": "Das Modul ist größer als {max} KB.",
+    "py.wvlib_bad_slug": "Ungültige Effektadresse.",
+    "py.netfx_blocked": "waveod Studio konnte .NET nicht starten, das es zum Öffnen seines Fensters braucht.\n\nDas passiert meist, weil die ZIP-Datei aus dem Internet stammt und Windows die Dateien darin blockiert hat. So behebst du es:\n1. Schließe diese Meldung und lösche den Ordner\n   {folder}\n2. Rechtsklick auf die heruntergeladene ZIP-Datei > Eigenschaften, Zulassen anhaken, OK klicken.\n3. Die ZIP-Datei erneut entpacken und waveod-studio.exe öffnen.\n\nOder in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nWenn es weiterhin fehlschlägt, prüfe, ob dein Virenschutz eine Datei aus dem Ordner in Quarantäne verschoben hat und ob .NET Framework 4.7.2 oder neuer installiert ist.\n\nFehler: {error}",
+    "py.lat_route_aux": "Ausgang L → AUX IN",
+    "py.clip_missing_model": "Das Modell des kopierten Blocks ist nicht mehr im Pedal",
+    "py.clip_no_room": "Der kopierte Block passte dort nicht hin",
+    "py.clip_bad": "Das Pedal hat den kopierten Block nicht angenommen",
+    "py.clip_empty": "Kein Block kopiert",
+    "py.cli_force": "--force: ohne Abfrage, das Pedal muss bereits im Update-Modus sein",
     "py.upd_unreachable": "GitHub war nicht erreichbar, um nach einer neuen Version zu suchen ({error}).",
     "py.upd_none": "Suche zuerst nach einer neuen Version.",
     "py.upd_downloading": "{file} wird heruntergeladen",
     "py.upd_mismatch": "Die heruntergeladene {file} passt nicht zur Prüfsumme der Version (SHA256SUMS.txt) und wurde nicht verwendet. Versuche es noch einmal.",
     "py.upd_missing": "Der Version auf GitHub fehlt {file}.",
     "py.upd_bad_link": "Von hier aus öffnen sich nur die eigenen Seiten des Projekts.",
-    "py.wvlib_offline": "wvlib hat nicht geantwortet. Prüfe die Verbindung.",
-    "py.wvlib_http": "wvlib hat mit einem Fehler geantwortet ({status}).",
-    "py.wvlib_answer": "wvlib hat eine Antwort geschickt, die das Studio nicht versteht.",
-    "py.wvlib_too_big": "Das Modul ist größer als {max} KB.",
-    "py.wvlib_bad_slug": "Ungültige Effektadresse.",
-    "py.t3k_back": "Fertig. Zurück zu waveod Studio: Dieses Fenster schließt sich von selbst.",
-    "py.t3k_window": "TONE3000",
-    "py.t3k_no_tone": "Kein Tone von TONE3000 ist geöffnet: Katalog erneut durchsuchen.",
-    "py.t3k_failed": "TONE3000: {error}",
-    "py.t3k_denied": "Der Zugriff auf TONE3000 wurde nicht erlaubt.",
-    "py.t3k_state": "Die Antwort von TONE3000 passt nicht zu dieser Anfrage. Katalog erneut durchsuchen.",
-    "py.t3k_busy": "TONE3000 erhält zu viele Anfragen von diesem Computer. Eine Minute warten und erneut versuchen.",
-    "py.t3k_too_large": "Die Datei von TONE3000 ist zu groß für einen Slot.",
-    "py.t3k_expired": "Die Sitzung bei TONE3000 ist abgelaufen. Katalog erneut durchsuchen.",
-    "py.t3k_private": "Dieser Tone ist auf TONE3000 privat.",
-    "py.t3k_gone": "Dieser Tone ist nicht mehr auf TONE3000.",
     "common.cancel": "Abbrechen",
     "common.writing": "Wird geschrieben…",
     "common.remove": "Entfernen",
@@ -7698,44 +7472,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.placed": "{name} im Block — einfach spielen",
     "wvlib.full": "Die Kette ist voll: {name} wurde installiert, aber es gibt keinen freien Block.",
     "wvlib.not_placed": "{name} wurde installiert, aber nicht in einen Block gelegt. Öffne das Raster und wähle es unter {menu}.",
-    "t3k.browse": "TONE3000 durchsuchen",
-    "t3k.title_nam": "Capture auf TONE3000 wählen",
-    "t3k.title_ir": "IR auf TONE3000 wählen",
-    "t3k.waiting_window": "Der Katalog von TONE3000 ist in einem eigenen Fenster geöffnet. Dort anmelden, einen Tone wählen, und seine Modelle kommen hierher.",
-    "t3k.waiting_browser": "Der Katalog von TONE3000 wurde im Browser geöffnet. Dort anmelden, einen Tone wählen und hierher zurückkehren.",
-    "t3k.scope_nam": "Der Katalog zeigt NAM-A2-Captures: Sie laufen auf der eigenen NAM-Engine des Pedals.",
-    "t3k.scope_ir": "Der Katalog zeigt Impulsantworten (IRs).",
-    "t3k.show": "Fenster zeigen",
-    "t3k.loading": "Tone wird gelesen…",
-    "t3k.models_one": "{n} Modell",
-    "t3k.models_other": "{n} Modelle",
-    "t3k.models_aria": "Die Modelle des Tones",
-    "t3k.downloading": "Wird geladen…",
-    "t3k.pick_hint_nam": "Eines wählen: Es wird geladen und geprüft, dann vergibst du den Namen und bestätigst den Slot, wie bei einer Datei vom Datenträger.",
-    "t3k.pick_hint_ir": "Eines wählen: Es wird geladen und umgewandelt, dann vergibst du den Namen und bestätigst den Slot, wie bei einer Datei vom Datenträger.",
-    "t3k.no_models_nam": "Dieser Tone hat kein NAM-A2-Modell, das das Pedal nutzen kann.",
-    "t3k.no_models_ir": "Dieser Tone hat keine IR zum Herunterladen.",
-    "t3k.open_page": "Auf TONE3000 öffnen",
-    "t3k.powered": "Powered by TONE3000",
-    "t3k.again": "Anderer Tone",
-    "t3k.error_title": "TONE3000 hat nicht wie erwartet geantwortet",
-    "t3k.retry": "Erneut versuchen",
-    "t3k.close": "Schließen",
-    "t3k.source": "{title} von {creator} (TONE3000)",
-    "t3k.license": "Lizenz",
-    "t3k.verified": "Verifizierter Creator",
-    "t3k.gear_amp": "Amp",
-    "t3k.gear_amp_cab": "Amp + Box",
-    "t3k.gear_pedal": "Pedal",
-    "t3k.gear_cab": "Box",
-    "t3k.gear_outboard": "Outboard",
-    "t3k.gear_space": "Raum",
-    "t3k.gear_experimental": "Experimentell",
-    "t3k.intro_kicker": "TONE3000 · NAM-Captures und IRs",
-    "t3k.intro_title": "waveod Studio + TONE3000",
-    "t3k.intro_text": "waveod Studio verbindet sich mit TONE3000 und öffnet dir eine riesige Bibliothek von Neural Amp Modeler (NAM) Captures und IRs echter analoger Geräte, erstellt von einer weltweiten Community von Musikern.",
-    "t3k.intro_hint": "Du meldest dich bei TONE3000 mit deiner E-Mail und einem 6-stelligen Code an; der Katalog öffnet sich in einem Fenster des Studios. waveod ist ein unabhängiges Projekt.",
-    "t3k.continue": "Weiter",
     "store.reconnected": "Pedal wieder verbunden",
     "store.cancel_update_title": "Schreiben abbrechen?",
     "store.cancel_update_text": "Das Pedal bleibt im Update-Modus, ohne vollständige Firmware, bis ein neuer Schreibvorgang abgeschlossen ist. Sie können es später erneut versuchen.",
@@ -8200,8 +7936,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "suche das Pedal…",
     "link.searching": "warte auf das Pedal",
     "link.busy": "Port von einem anderen Programm belegt",
-    "link.silent": "das Pedal hat nicht geantwortet",
     "link.boot": "Update-Modus",
+    "link.silent": "das Pedal hat nicht geantwortet",
     "link.old": "alte Firmware",
     "link.failed": "Emulator angehalten",
     "link.updating": "Firmware wird geschrieben…",
@@ -8212,13 +7948,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.aria": "Verbindung",
     "status.firmware": "Firmware {version}",
     "status.protocol": "Protokoll {n}",
-    "status.meters_title": "Eingangs- und Ausgangspegel des Pedals (-48 bis 0 dBFS) und die DSP-Last, wie in seiner oberen Leiste",
-    "status.cpu_title": "Temperatur und Takt der CPU, wie unter GLOBAL › SYSTEM",
-    "status.mem_title": "Der Speicher der Effekte: der vollste der vier Bereiche, für das laufende Preset",
-    "status.pool_code": "Code",
-    "status.pool_const": "Konstanten",
-    "status.pool_state": "Zustand",
-    "status.pool_buffer": "Puffer",
     "tab.wvlib": "wvlib",
     "global.sub": "Die Einstellungen des GLOBAL-Bildschirms des Pedals: sie wirken sofort, und das Pedal speichert sie zwei Sekunden nach der letzten Änderung.",
     "global.sending": "wird gesendet…",
@@ -8323,10 +8052,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.minutes": "{n} min",
     "global.standby_hint": "wird so lange kein Bedienelement berührt, geht das Display aus; das nächste schaltet es wieder ein",
     "global.cursor": "Touch-Markierung",
-    "global.scene_view": "Szenen-Ansicht",
-    "global.scene_cards": "Karten",
-    "global.scene_chain": "Kette",
-    "global.scene_chain_bank": "Kette + Bank",
     "global.pedal_language": "Sprache des Pedals",
     "global.card_exp": "EXP-Pedale",
     "global.exp_note": "Kalibrieren Sie am Pedal: GLOBAL › EXP-PEDALE › KALIBRIEREN.",
@@ -8584,8 +8309,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.link_none": "Nessun pedale collegato.",
     "py.link_many": "Più di una porta sembra quella del pedale: {ports}.",
     "py.link_busy": "La porta MIDI del pedale è aperta in un altro programma.",
-    "py.link_silent": "Il pedale è collegato ma non ha risposto.",
     "py.link_boot": "Il pedale è in modalità aggiornamento (bootloader), non con waveod.",
+    "py.link_silent": "Il pedale è collegato ma non ha risposto.",
     "py.link_old": "Il waveod del pedale (protocollo {have}) è più vecchio di questa interfaccia (protocollo {need}).",
     "py.pedal_disconnected": "pedale scollegato",
     "py.pedal_gone": "il pedale è stato scollegato",
@@ -8642,7 +8367,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.arg_dev": "la pagina dal server di Vite (npm run dev), con ricaricamento",
     "py.arg_debug": "strumenti per sviluppatori nella finestra",
     "py.need_pywebview": "La nuova interfaccia richiede pywebview: pip install pywebview",
-    "py.netfx_blocked": "waveod Studio non è riuscito ad avviare .NET, che gli serve per aprire la finestra.\n\nDi solito succede perché lo zip è arrivato da internet e Windows ha bloccato i file al suo interno. Per risolvere:\n1. Chiudi questo messaggio ed elimina la cartella\n   {folder}\n2. Clic destro sullo zip scaricato > Proprietà, spunta Annulla blocco e fai clic su OK.\n3. Estrai di nuovo lo zip e apri waveod-studio.exe.\n\nOppure, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe non funziona ancora, controlla se l'antivirus ha messo in quarantena un file della cartella e che .NET Framework 4.7.2 o successivo sia installato.\n\nErrore: {error}",
     "py.page_missing": "La pagina non è stata generata: cd studio/ui && npm install && npm run build",
     "py.cancelled": "annullato",
     "py.empty": "vuoto",
@@ -8663,7 +8387,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.lat_route_r": "uscita R → ingresso",
     "py.lat_route_send": "FX send → FX return",
     "py.lat_route_preset": "preset (senza cavo)",
-    "py.lat_route_aux": "uscita L → AUX IN",
     "py.lat_none": "non misurata",
     "py.lat_busy": "misura in corso",
     "py.lat_ok": "ok",
@@ -8684,7 +8407,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.bad_info": "risposta inattesa alla richiesta di informazioni",
     "py.flash_status_short": "risposta troppo corta alla richiesta dello stato della flash (protocollo 13?)",
     "py.clocks_short": "risposta troppo corta alla richiesta dei clock (protocollo 20?)",
-    "py.meters_short": "risposta breve alla richiesta degli indicatori (protocollo 21?)",
     "py.lock_test_short": "risposta troppo corta al test del blocco",
     "py.get_failed": "il pedale non ha restituito il preset {n}",
     "py.describe_failed": "il pedale non ha descritto il preset {n}",
@@ -8709,10 +8431,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.fav_of_failed": "Quel blocco non può diventare un preferito",
     "py.fav_missing_model": "Il modello di quel preferito non è nel pedale",
     "py.fav_apply_failed": "Il preferito non è entrato lì",
-    "py.clip_missing_model": "Il modello del blocco copiato non è più nel pedale",
-    "py.clip_no_room": "Il blocco copiato non è entrato lì",
-    "py.clip_bad": "Il pedale non ha accettato il blocco copiato",
-    "py.clip_empty": "Nessun blocco copiato",
     "py.fav_gone": "Quel preferito non è più nel pedale",
     "py.file_favorites": "Preferiti waveod",
     "py.drum_invalid": "ritmo non valido",
@@ -8745,7 +8463,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_warning": "L'aggiornamento riscrive tutte e quattro le sezioni, Bank compresa: i preset del pedale saranno sostituiti.",
     "py.cli_continue": "Continuare? [s/N]",
     "py.cli_normal_mode": "il pedale è in modalità normale: usa --jump o accendilo tenendo premuta la combinazione di footswitch",
-    "py.cli_force": "--force: senza sondaggio, il pedale deve essere già in modalità aggiornamento",
     "py.cli_rebooting": "riavvio del pedale in modalità aggiornamento…",
     "py.cli_progress": "{pct}%  {done}/{total} pacchetti  {left} s rimanenti",
     "py.cli_done": "fatto in {s} s: il pedale si riavvia con il nuovo firmware",
@@ -8921,28 +8638,30 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.cli_pack_dry": "mostra solo dove andrebbe tutto",
     "py.cli_pack_install": "installa i moduli effetto del pacchetto (codice nativo)",
     "py.cli_pack_done": "Pacchetto importato in {label}.",
+    "py.block_paste_active": "Questo è il preset attivo: l'incollaggio usa la modifica dal vivo e poi si salva.",
+    "py.block_paste_empty": "La posizione {label} è vuota.",
+    "py.block_paste_full": "La catena di {label} ha già 12 blocchi.",
+    "py.block_paste_missing": "L'effetto copiato non è nella libreria di questo pedale.",
+    "py.block_paste_routing": "Split, Ramo B e Merge non sono effetti: non si possono copiare.",
+    "py.block_clip_bad": "Il blocco copiato è incompleto o non valido.",
+    "py.wvlib_offline": "wvlib non ha risposto. Controlla la connessione.",
+    "py.wvlib_http": "wvlib ha risposto con un errore ({status}).",
+    "py.wvlib_answer": "wvlib ha inviato una risposta che lo Studio non capisce.",
+    "py.wvlib_too_big": "Il modulo è più grande di {max} KB.",
+    "py.wvlib_bad_slug": "Indirizzo dell'effetto non valido.",
+    "py.netfx_blocked": "waveod Studio non è riuscito ad avviare .NET, che gli serve per aprire la finestra.\n\nDi solito succede perché lo zip è arrivato da internet e Windows ha bloccato i file al suo interno. Per risolvere:\n1. Chiudi questo messaggio ed elimina la cartella\n   {folder}\n2. Clic destro sullo zip scaricato > Proprietà, spunta Annulla blocco e fai clic su OK.\n3. Estrai di nuovo lo zip e apri waveod-studio.exe.\n\nOppure, in PowerShell:\n   Get-ChildItem -Recurse \"{folder}\" | Unblock-File\n\nSe non funziona ancora, controlla se l'antivirus ha messo in quarantena un file della cartella e che .NET Framework 4.7.2 o successivo sia installato.\n\nErrore: {error}",
+    "py.lat_route_aux": "uscita L → AUX IN",
+    "py.clip_missing_model": "Il modello del blocco copiato non è più nel pedale",
+    "py.clip_no_room": "Il blocco copiato non è entrato lì",
+    "py.clip_bad": "Il pedale non ha accettato il blocco copiato",
+    "py.clip_empty": "Nessun blocco copiato",
+    "py.cli_force": "--force: senza sondaggio, il pedale deve essere già in modalità aggiornamento",
     "py.upd_unreachable": "Impossibile raggiungere GitHub per cercare una nuova versione ({error}).",
     "py.upd_none": "Cerca prima una nuova versione.",
     "py.upd_downloading": "Download di {file}",
     "py.upd_mismatch": "Il {file} scaricato non corrisponde al checksum della versione (SHA256SUMS.txt) e non è stato usato. Riprova.",
     "py.upd_missing": "Alla versione su GitHub manca {file}.",
     "py.upd_bad_link": "Da qui si aprono solo le pagine del progetto.",
-    "py.wvlib_offline": "wvlib non ha risposto. Controlla la connessione.",
-    "py.wvlib_http": "wvlib ha risposto con un errore ({status}).",
-    "py.wvlib_answer": "wvlib ha inviato una risposta che lo Studio non capisce.",
-    "py.wvlib_too_big": "Il modulo è più grande di {max} KB.",
-    "py.wvlib_bad_slug": "Indirizzo dell'effetto non valido.",
-    "py.t3k_back": "Fatto. Torna a waveod Studio: questa finestra si chiude da sola.",
-    "py.t3k_window": "TONE3000",
-    "py.t3k_no_tone": "Nessun tone di TONE3000 è aperto: esplora di nuovo il catalogo.",
-    "py.t3k_failed": "TONE3000: {error}",
-    "py.t3k_denied": "L'accesso a TONE3000 non è stato consentito.",
-    "py.t3k_state": "La risposta di TONE3000 non corrisponde a questa richiesta. Esplora di nuovo il catalogo.",
-    "py.t3k_busy": "TONE3000 riceve troppe richieste da questo computer. Attendi un minuto e riprova.",
-    "py.t3k_too_large": "Il file di TONE3000 è troppo grande per uno slot.",
-    "py.t3k_expired": "La sessione di TONE3000 è terminata. Esplora di nuovo il catalogo.",
-    "py.t3k_private": "Questo tone è privato su TONE3000.",
-    "py.t3k_gone": "Questo tone non è più su TONE3000.",
     "common.cancel": "Annulla",
     "common.writing": "Scrittura…",
     "common.remove": "Rimuovi",
@@ -9406,44 +9125,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "wvlib.placed": "{name} nel blocco — basta suonare",
     "wvlib.full": "La catena è piena: {name} è stato installato, ma non c'è un blocco libero.",
     "wvlib.not_placed": "{name} è stato installato, ma non è entrato in un blocco. Apri la griglia e sceglilo in {menu}.",
-    "t3k.browse": "Esplora TONE3000",
-    "t3k.title_nam": "Scegli una cattura su TONE3000",
-    "t3k.title_ir": "Scegli un IR su TONE3000",
-    "t3k.waiting_window": "Il catalogo di TONE3000 è aperto in una sua finestra. Accedi, scegli un tone e i suoi modelli tornano qui.",
-    "t3k.waiting_browser": "Il catalogo di TONE3000 si è aperto nel browser. Accedi, scegli un tone e torna qui.",
-    "t3k.scope_nam": "Il catalogo mostra catture NAM A2: girano sul motore NAM del pedale stesso.",
-    "t3k.scope_ir": "Il catalogo mostra risposte all'impulso (IR).",
-    "t3k.show": "Mostra finestra",
-    "t3k.loading": "Lettura del tone…",
-    "t3k.models_one": "{n} modello",
-    "t3k.models_other": "{n} modelli",
-    "t3k.models_aria": "I modelli del tone",
-    "t3k.downloading": "Download…",
-    "t3k.pick_hint_nam": "Scegline uno: viene scaricato e verificato, poi gli dai un nome e confermi lo slot, come con un file dal disco.",
-    "t3k.pick_hint_ir": "Scegline uno: viene scaricato e convertito, poi gli dai un nome e confermi lo slot, come con un file dal disco.",
-    "t3k.no_models_nam": "Questo tone non ha un modello NAM A2 che il pedale possa usare.",
-    "t3k.no_models_ir": "Questo tone non ha IR da scaricare.",
-    "t3k.open_page": "Apri su TONE3000",
-    "t3k.powered": "Powered by TONE3000",
-    "t3k.again": "Altro tone",
-    "t3k.error_title": "TONE3000 non ha risposto come previsto",
-    "t3k.retry": "Riprova",
-    "t3k.close": "Chiudi",
-    "t3k.source": "{title} di {creator} (TONE3000)",
-    "t3k.license": "Licenza",
-    "t3k.verified": "Creatore verificato",
-    "t3k.gear_amp": "Ampli",
-    "t3k.gear_amp_cab": "Ampli + cassa",
-    "t3k.gear_pedal": "Pedale",
-    "t3k.gear_cab": "Cassa",
-    "t3k.gear_outboard": "Outboard",
-    "t3k.gear_space": "Ambiente",
-    "t3k.gear_experimental": "Sperimentale",
-    "t3k.intro_kicker": "TONE3000 · catture NAM e IR",
-    "t3k.intro_title": "waveod Studio + TONE3000",
-    "t3k.intro_text": "waveod Studio si collega a TONE3000 per darti accesso a una vasta libreria di catture Neural Amp Modeler (NAM) e IR di apparecchiature analogiche reali, create da una comunità globale di musicisti.",
-    "t3k.intro_hint": "Accedi a TONE3000 con la tua email e un codice di 6 cifre; il catalogo si apre in una finestra dello Studio. waveod è un progetto indipendente.",
-    "t3k.continue": "Continua",
     "store.reconnected": "Pedale di nuovo collegato",
     "store.cancel_update_title": "Annullare la scrittura?",
     "store.cancel_update_text": "Il pedale resta in modalità aggiornamento, senza un firmware completo, finché una nuova scrittura non termina. Puoi riprovare più tardi.",
@@ -9908,8 +9589,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "link.starting": "ricerca del pedale…",
     "link.searching": "in attesa del pedale",
     "link.busy": "porta usata da un altro programma",
-    "link.silent": "il pedale non ha risposto",
     "link.boot": "modalità aggiornamento",
+    "link.silent": "il pedale non ha risposto",
     "link.old": "firmware vecchio",
     "link.failed": "emulatore fermo",
     "link.updating": "scrittura del firmware…",
@@ -9920,13 +9601,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.aria": "Connessione",
     "status.firmware": "firmware {version}",
     "status.protocol": "protocollo {n}",
-    "status.meters_title": "I livelli di ingresso e uscita del pedale (da -48 a 0 dBFS) e il carico del DSP, come nella sua barra in alto",
-    "status.cpu_title": "La temperatura e il clock della CPU, come in GLOBAL › SYSTEM",
-    "status.mem_title": "La memoria degli effetti: la più piena delle sue quattro aree, per il preset in uso",
-    "status.pool_code": "Codice",
-    "status.pool_const": "Costanti",
-    "status.pool_state": "Stato",
-    "status.pool_buffer": "Buffer",
     "tab.wvlib": "wvlib",
     "global.sub": "Le impostazioni della schermata GLOBAL del pedale: hanno effetto subito, e il pedale le memorizza due secondi dopo l'ultima modifica.",
     "global.sending": "invio…",
@@ -10031,10 +9705,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.minutes": "{n} min",
     "global.standby_hint": "senza toccare alcun controllo per questo tempo lo schermo si spegne; il controllo successivo lo riaccende",
     "global.cursor": "Segno del tocco",
-    "global.scene_view": "Schermo scene",
-    "global.scene_cards": "Schede",
-    "global.scene_chain": "Catena",
-    "global.scene_chain_bank": "Catena + banco",
     "global.pedal_language": "Lingua del pedale",
     "global.card_exp": "Pedali EXP",
     "global.exp_note": "Calibra sul pedale: GLOBAL › PEDALI EXP › CALIBRA.",

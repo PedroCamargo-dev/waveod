@@ -27,6 +27,9 @@
   "fw.settings.brightness": "BRILHO",
   "fw.settings.cursor": "MARCA DE TOQUE",
   "fw.settings.language": "IDIOMA",
+  "fw.settings.home_page": "TELA INICIAL",
+  "fw.settings.home_chain": "CADEIA",
+  "fw.settings.home_chain_stomp": "CADEIA · STOMP",
   "fw.settings.cab_engine": "MOTOR CAB / IR",
   "fw.settings.spill": "RASTRO NA TROCA",
   "fw.settings.scene_edit": "KNOBS NA CENA",
@@ -105,5 +108,6 @@
   "fw.settings.status_links": "%d LIGAÇÕES",
   "fw.settings.status_brightness": "BRILHO %d%%",
   "fw.settings.temp_max": "MÁX %d°",
-  "fw.settings.save_failed": "Falha ao gravar as configurações"
+  "fw.settings.save_failed": "Falha ao gravar as configurações",
+  "fw.settings.poly": "POLI"
 }

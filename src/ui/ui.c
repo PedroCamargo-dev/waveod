@@ -6,7 +6,6 @@
 #include "ui/boot.h"
 #include "engine/drums.h"
 #include "engine/looper.h"
-#include "engine/pools.h"
 #include "ui/diag_panel.h"
 #include "ui/footswitch.h"
 #include "ui/leds.h"
@@ -884,7 +883,8 @@ void ui_tick(void)
     if (now - meter_at >= METER_MS) {
         meter_at = now;
         engine_stats(&ctx.stats);
-        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak, ctx.stats.worst_ms, pools_percent());
+        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak_l, ctx.stats.out_peak_r,
+                       input_pot(POT_MASTER), ctx.stats.worst_ms);
     }
     if (now - stats_at >= STATS_MS) {
         stats_at = now;

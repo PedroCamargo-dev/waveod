@@ -1,0 +1,63 @@
+name: Sync with Marcos
+
+# Keeps this fork's main following zxmarcos/waveod (Marcos): once a day it fetches Marcos' main, merges it
+# into a branch and opens a pull request. If the merge conflicts, the job fails and says which files need a
+# human — it never resolves on its own, because the fork's own work (Android app, wvlib, elfgen) lives in the
+# same files. Merging the PR keeps both sides current.
+
+on:
+  schedule:
+    - cron: '0 6 * * *'          # every day at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Marcos' main
+        run: |
+          git remote add upstream https://github.com/zxmarcos/waveod.git
+          git fetch upstream main
+
+      - name: Is there anything new?
+        id: new
+        run: |
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "new=0" >> "$GITHUB_OUTPUT"
+            echo "Marcos' main is already here."
+          else
+            echo "new=1" >> "$GITHUB_OUTPUT"
+            git log --oneline HEAD..upstream/main | head -40
+          fi
+
+      - name: Merge and open the pull request
+        if: steps.new.outputs.new == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "waveod sync"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B sync/marcos
+          if ! git merge --no-ff upstream/main -m "Merge Marcos' main (upstream)"; then
+            echo "::error::Conflito ao trazer a main do Marcos. Rode 'tools/sync_upstream.sh' na sua máquina e resolva os arquivos listados (o fork tem trabalho próprio neles)."
+            git merge --abort
+            exit 1
+          fi
+          short=$(git rev-parse --short upstream/main)
+          git push -f origin sync/marcos
+          if gh pr view sync/marcos --json number >/dev/null 2>&1; then
+            gh pr edit sync/marcos --title "Sync com o Marcos ($short)" \
+              --body "Traz a main de zxmarcos/waveod até $short. O merge foi limpo; revise e mescle para manter o fork em dia."
+          else
+            gh pr create --base main --head sync/marcos \
+              --title "Sync com o Marcos ($short)" \
+              --body "Traz a main de zxmarcos/waveod até $short. O merge foi limpo; revise e mescle para manter o fork em dia."
+          fi

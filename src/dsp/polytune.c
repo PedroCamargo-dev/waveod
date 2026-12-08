@@ -87,6 +87,7 @@ void polytune_reset(struct polytune *p)
     memset(p->prev, 0, sizeof p->prev);
     memset(p->hz, 0, sizeof p->hz);
     memset(p->amp2, 0, sizeof p->amp2);
+    memset(p->amp_hist, 0, sizeof p->amp_hist);
     p->nin = 0;
     for (int t = 0; t < POLYTUNE_TIERS; t++)
         p->pos[t] = p->fill[t] = p->frames[t] = 0;
@@ -172,6 +173,7 @@ static void frame(struct polytune *p, int t)
         }
         p->hz[s][p->at] = hz;
         p->amp2[s] = a2;
+        p->amp_hist[s][p->at] = a2;
     }
     memcpy(p->prev[t], X, sizeof X);
     p->frames[t]++;
@@ -222,9 +224,26 @@ int polytune_feed(struct polytune *p, const float *x, int n)
 
 int polytune_get(const struct polytune *p, struct polytune_string out[POLYTUNE_STRINGS])
 {
+    /* The gate reads the median of the string's last amplitudes, not the current frame's: on a plain string
+       that sits near REL2 below the wound ones, one weak frame would otherwise light and clear its column
+       every few frames (a blink). */
+    float amp[POLYTUNE_STRINGS];
+    for (int s = 0; s < POLYTUNE_STRINGS; s++) {
+        float a[POLYTUNE_HIST];
+        int n = 0;
+        for (int i = 0; i < POLYTUNE_HIST; i++)
+            if (p->amp_hist[s][i] > 0.0f) {      /* into a, sorted */
+                float x = p->amp_hist[s][i];
+                int j = n++;
+                for (; j > 0 && a[j - 1] > x; j--)
+                    a[j] = a[j - 1];
+                a[j] = x;
+            }
+        amp[s] = n ? a[n / 2] : 0.0f;
+    }
     float loud = 0.0f;
     for (int s = 0; s < POLYTUNE_STRINGS; s++)
-        loud = p->amp2[s] > loud ? p->amp2[s] : loud;
+        loud = amp[s] > loud ? amp[s] : loud;
     int low = 0;
     for (int s = 0; s < POLYTUNE_STRINGS; s++) {
         float v[POLYTUNE_HIST];
@@ -239,8 +258,8 @@ int polytune_get(const struct polytune *p, struct polytune_string out[POLYTUNE_S
             }
         const int seen = p->frames[0] < POLYTUNE_HIST ? p->frames[0] : POLYTUNE_HIST;
         out[s].level = 0.0f;
-        out[s].valid = n >= MIN_FRAMES && (float)n >= MIN_SHARE * (float)seen && p->amp2[s] > FLOOR2 &&
-                       p->amp2[s] > REL2 * loud && v[(3 * n) / 4] < SPREAD * v[n / 4];
+        out[s].valid = n >= MIN_FRAMES && (float)n >= MIN_SHARE * (float)seen && amp[s] > FLOOR2 &&
+                       amp[s] > REL2 * loud && v[(3 * n) / 4] < SPREAD * v[n / 4];
         out[s].hz = n ? v[n / 2] : 0.0f;
         out[s].cents = n ? 1200.0f * pitch_log2(out[s].hz / p->nominal[s]) : 0.0f;
         if (out[s].valid && s < 4)

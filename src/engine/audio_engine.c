@@ -348,6 +348,7 @@ void engine_stats(struct engine_stats *out)
     *out = eng.stats;
     hold(out);
     eng.stats.in_peak = eng.stats.out_peak = 0;
+    eng.stats.out_peak_l = eng.stats.out_peak_r = 0;
     eng.stats.worst_ms = 0;
 }
 
@@ -778,7 +779,7 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     float target = eng.master * eng.master * out_to * FULL_SCALE;   /* the original squares the MASTER knob */
     if (latency_quiet())
         target = 0.0f;
-    float step = (target - eng.out_gain) / (float)frames, g = eng.out_gain, out_peak = 0;
+    float step = (target - eng.out_gain) / (float)frames, g = eng.out_gain, out_peak = 0, out_peak_l = 0, out_peak_r = 0;
     const float *io = eng.io, *send = eng.fx_send;
     for (int f = 0; f < frames; f++) {               /* straight to the DMA buffer: the stores are buffered */
         g += step;
@@ -788,8 +789,11 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
         o[1] = to_dac(send[2 * f] * FULL_SCALE);
         o[2] = to_dac(r);
         o[3] = 0;
-        /* after level, MASTER, mute (VMAXNM: no flags) */
-        out_peak = __builtin_fmaxf(out_peak, __builtin_fmaxf(__builtin_fabsf(l), __builtin_fabsf(r)));
+        /* after level, MASTER, mute (VMAXNM: no flags); the channels apart for the OUT L / OUT R meters */
+        float al = __builtin_fabsf(l), ar = __builtin_fabsf(r);
+        out_peak = __builtin_fmaxf(out_peak, __builtin_fmaxf(al, ar));
+        out_peak_l = __builtin_fmaxf(out_peak_l, al);
+        out_peak_r = __builtin_fmaxf(out_peak_r, ar);
     }
     eng.out_gain = target;
     eng.fade = fade_to;
@@ -804,6 +808,12 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     out_peak *= 1.0f / CONV_SCALE;
     if (out_peak > st->out_peak)
         st->out_peak = out_peak;
+    out_peak_l *= 1.0f / CONV_SCALE;
+    out_peak_r *= 1.0f / CONV_SCALE;
+    if (out_peak_l > st->out_peak_l)
+        st->out_peak_l = out_peak_l;
+    if (out_peak_r > st->out_peak_r)
+        st->out_peak_r = out_peak_r;
     st->blocks++;
     float ms = (float)(time_cycles() - t0) * eng.cycles_to_ms;
     st->block_ms = ms;

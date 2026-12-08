@@ -1,16 +1,15 @@
 /*
- * 01 Preset (home, tab PRESET): the chain as blocks (with parallel lanes: the PRE blocks, lanes A and B
- * stacked between two dividers, the POST blocks), preset number, name, amp / cab and the bank's four
- * presets as dots, and the three quick knobs.
+ * 01 Preset (tab PRESET, over the chain, the home): the chain as blocks (with parallel lanes: the PRE
+ * blocks, lanes A and B stacked between two dividers, the POST blocks), preset number, name, amp / cab and
+ * the bank's four presets as dots, and the three quick knobs.
  *
- * Controls: MENU turns = previous / next preset, MENU press = chain tab, EFX = the next footswitch mode (preset
- * -> stomp -> scenes, the stomp and scene tabs share this), knobs 1-3 = quick knobs, CTRL = the controls map
- * (footswitches, pedals, MIDI, quick knobs; the stomp and scene tabs too).
+ * Controls: MENU turns = previous / next preset, MENU press = chain tab, EFX = the chain, unlocked to edit (the
+ * stomp and scene tabs share this; the mode changes in the top bar and the footswitch functions), knobs 1-3 =
+ * quick knobs, CTRL = the controls map (footswitches, pedals, MIDI, quick knobs; the stomp and scene tabs too).
  * Touch: tap a block = edit it, hold it = on/off (a bar fills along its bottom); swipe the preset name left /
  * right = next / previous preset, up / down = bank, tap it = the presets list; drag a quick knob = turn it, hold
  * it = what it turns (the assignments).
  */
-#include "ui/footswitch.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
@@ -28,7 +27,7 @@
 #define GAP        5
 #define DIVIDER    2
 #define MAX_W      64
-#define KNOBS_H    68
+#define KNOBS_H    56
 #define MID_Y      (ROW_Y + ROW_H)
 #define MID_H      (UI_H - MID_Y - KNOBS_H)
 #define DOT_W      17
@@ -39,6 +38,7 @@ static struct {
     struct block blocks[PRESET_SLOTS];
     lv_obj_t *dividers[2];
     lv_obj_t *number, *name, *subtitle, *dots[4], *edited, *style;
+    lv_obj_t *knobs_bg;
     struct param_cell knobs[QUICK_COUNT];
 } s SDRAM_BSS;
 
@@ -112,10 +112,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_label_set_text(s.edited, T(MSG_PRESET_EDITED));
     s.style = theme_label(root, &font_tag_12, C_OFF, 2);          /* the preset's style (Rock, Pop...) */
 
-    theme_box(root, 0, UI_H - KNOBS_H, UI_W, 1, C_LINE);
+    theme_box(root, 0, UI_H - KNOBS_H, UI_W, 1, C_WIRE);
+    s.knobs_bg = theme_box(root, 0, UI_H - KNOBS_H + 1, UI_W, KNOBS_H - 1, C_PANEL);
     for (int i = 0; i < QUICK_COUNT; i++) {
-        param_cell_create(&s.knobs[i], root, i * UI_W / 3, UI_H - KNOBS_H + 1, UI_W / 3, KNOBS_H - 1,
-                          &font_value_26, i > 0);
+        param_cell_create(&s.knobs[i], s.knobs_bg, param_cell_x(i, QUICK_COUNT, 0, UI_W), 0, PARAM_W, KNOBS_H - 1,
+                          &font_value_14, 0);
         gesture_bind_hold(s.knobs[i].box, on_knob, i, 0);
     }
 }
@@ -194,6 +195,22 @@ static void refresh_row(struct ui_ctx *ui)
     }
 }
 
+/* the block's place in the chain grid, like "A3-DRV": the row's letter, the column and the menu tag */
+static void quick_tag(struct ui_ctx *ui, int slot, char *out, unsigned size)
+{
+    const char *tag = ui_slot_tag(ui, slot);
+    if (slot >= 0) {
+        for (int i = 0; i < ui->topo.count; i++) {
+            const struct topo_node *n = &ui->topo.node[i];
+            if (n->slot == slot && n->cell >= 0) {
+                lv_snprintf(out, size, "%c%d-%s", n->cell / ROUTE_COLS ? 'B' : 'A', n->cell % ROUTE_COLS + 1, tag);
+                return;
+            }
+        }
+    }
+    lv_snprintf(out, size, "%s", tag);
+}
+
 static void refresh_knobs(struct ui_ctx *ui)
 {
     for (int i = 0; i < QUICK_COUNT; i++) {
@@ -202,14 +219,14 @@ static void refresh_knobs(struct ui_ctx *ui)
         if (q->slot == QUICK_VOLUME) {
             lv_snprintf(value, sizeof value, "%d", ui->rig->preset.volume);
             param_cell_set(&s.knobs[i], "PRESET VOL", "", value, ui->rig->preset.volume / 100.0f, C_LABEL,
-                           C_TEXT, C_ACCENT);
+                           C_ACCENT, C_ACCENT);
             continue;
         }
         if (q->slot == QUICK_BPM) {
             int bpm = ui->rig->preset.bpm, global = ui->rig->global_bpm != 0;
             lv_snprintf(value, sizeof value, "%d", bpm);
             param_cell_set(&s.knobs[i], "BPM", global ? "GLOBAL" : "", value, (bpm - 40) / 260.0f, C_LABEL,
-                           global ? C_LABEL : C_TEXT, global ? C_OFF : C_ACCENT);
+                           global ? C_LABEL : C_ACCENT, global ? C_OFF : C_ACCENT);
             continue;
         }
         struct rig_param p;
@@ -217,10 +234,11 @@ static void refresh_knobs(struct ui_ctx *ui)
             param_cell_set(&s.knobs[i], "-", "", "-", -1, C_OFF, C_OFF, C_ACCENT);
             continue;
         }
-        char label[24];
+        char label[24], tag[16];
         ui_param_label(&p, label, sizeof label);
-        param_cell_set(&s.knobs[i], label, ui_slot_tag(ui, q->slot), p.text, ui_param_frac(&p), C_LABEL,
-                       C_TEXT, C_ACCENT);
+        quick_tag(ui, q->slot, tag, sizeof tag);
+        param_cell_set(&s.knobs[i], label, tag, p.text, ui_param_frac(&p), C_LABEL,
+                       C_ACCENT, C_ACCENT);
     }
 }
 
@@ -311,8 +329,8 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         ui_go(SCR_CONTROL_MAP);
         return 1;
     }
-    if (ui_pressed(ev, BTN_EFX)) {                  /* the next mode: preset -> stomp -> scenes -> preset */
-        ui_set_mode((footswitch_mode(ui) + 1) % 3);
+    if (ui_pressed(ev, BTN_EFX)) {                  /* edit the chain */
+        ui_go(SCR_CHAIN);
         return 1;
     }
     return 0;

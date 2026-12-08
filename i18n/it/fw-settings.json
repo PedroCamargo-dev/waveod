@@ -27,6 +27,9 @@
   "fw.settings.brightness": "LUMINOSITÀ",
   "fw.settings.cursor": "SEGNO TOCCO",
   "fw.settings.language": "LINGUA",
+  "fw.settings.home_page": "PAGINA INIZIALE",
+  "fw.settings.home_chain": "CATENA",
+  "fw.settings.home_chain_stomp": "CATENA · STOMP",
   "fw.settings.cab_engine": "MOTORE CAB / IR",
   "fw.settings.spill": "SPILLOVER",
   "fw.settings.scene_edit": "MANOPOLE IN SCENA",
@@ -105,5 +108,6 @@
   "fw.settings.status_links": "%d COLLEG.",
   "fw.settings.status_brightness": "LUMINOSITÀ %d%%",
   "fw.settings.temp_max": "MAX %d°",
-  "fw.settings.save_failed": "Impossibile salvare le impostazioni"
+  "fw.settings.save_failed": "Impossibile salvare le impostazioni",
+  "fw.settings.poly": "POLY"
 }

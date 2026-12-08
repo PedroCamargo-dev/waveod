@@ -212,7 +212,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_radius(s.tag_box, 2, 0);
     s.tag_text = theme_label(s.tag_box, &font_tag_12, C_BG, 1);
     lv_obj_align(s.tag_text, LV_ALIGN_LEFT_MID, 0, 0);
-    s.name = theme_label(s.head, &font_value_26, C_TEXT, 0);
+    s.name = theme_label(s.head, &font_value_14, C_TEXT, 0);
     lv_label_set_long_mode(s.name, LV_LABEL_LONG_DOT);
     s.caret = caret_create(s.head);
 
@@ -252,8 +252,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind(s.rows[r], on_row, r);
         theme_box(s.rows[r], 0, 0, UI_W, 1, C_LINE);
         for (int i = 0; i < 3; i++) {
-            param_cell_create(&s.cells[r][i], s.rows[r], i * UI_W / 3, 1, UI_W / 3, ROW_H - 1, &font_value_26,
-                              i > 0);
+            param_cell_create(&s.cells[r][i], s.rows[r], param_cell_x(i, 3, 0, UI_W), 1, PARAM_W, ROW_H - 1,
+                              &font_value_14, 0);
             gesture_bind(s.cells[r][i].box, on_row, 2 + r * 3 + i);
         }
         s.edge[r] = theme_box(s.rows[r], 0, 1, EDGE_W, ROW_H - 1, C_ACCENT);
@@ -327,7 +327,7 @@ static void refresh(struct ui_ctx *ui)
     theme_set_bg(s.tag_box, col);
     theme_set_text(s.tag_text, ui_slot_tag(ui, slot));
     ui_slot_name(ui, slot, name, sizeof name);
-    lv_obj_set_style_text_font(s.name, scope ? &font_value_20 : &font_value_26, 0);
+    lv_obj_set_style_text_font(s.name, scope ? &font_value_20 : &font_value_14, 0);
     theme_set_text(s.name, name);
     lv_obj_update_layout(s.tag_box);
     int x = UI_PAD + lv_obj_get_width(s.tag_box) + 10;
@@ -398,7 +398,7 @@ static void refresh(struct ui_ctx *ui)
                     lv_snprintf(source, sizeof source, "%s", T(MSG_CHAIN_SCENE));
                 }
                 param_cell_set(&s.cells[rr][i], label, source, prm.text, ui_param_frac(&prm),
-                               active ? C_LABEL : C_DIM, active ? C_TEXT : C_OFF, active ? C_ACCENT : C_WIRE);
+                               active ? C_LABEL : C_DIM, active ? C_ACCENT : C_OFF, active ? C_ACCENT : C_WIRE);
                 if (scene || link >= 0)
                     theme_set_color(s.cells[rr][i].source, active ? C_ACCENT : C_LABEL);
             } else {

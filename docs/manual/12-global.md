@@ -45,7 +45,7 @@ Changes are heard at once. The pedal stores them when you leave the screen.
 | `TUNER` | `OPEN »` opens the tuner (see [Tuner](09-tuner.md)). |
 | `A4 REFERENCE` | The tuner's reference pitch, 430 to 450 Hz. |
 | `TUNER AUDIO` | `MUTE` silences the output while the tuner is open; `ON` lets the sound through. |
-| `DISPLAY` | `NEEDLE` or `STROBE`: how the tuner shows the note. |
+| `DISPLAY` | `NEEDLE`, `STROBE` or `POLY`: how the tuner shows the note, or the six strings together. |
 
 On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap **›**.
 

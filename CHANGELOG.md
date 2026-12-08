@@ -2,13 +2,11 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.5.20
 
-- waveod Studio browses [TONE3000](https://www.tone3000.com): on the NAM and IRs screens, Browse TONE3000 opens
-  its catalog in a window of the Studio, showing only what the slot takes (NAM A2 captures, which run on the
-  pedal's NAM engine, or IRs). Sign in there once, pick a tone, and the Studio lists its models with the creator,
-  gear and license; the one you click is downloaded and opens the usual sheet, which still asks before writing the
-  slot. Only what you pick is downloaded. Powered by TONE3000; see docs/tone3000.md.
+- The pedal's interface is back to the fork's design: the top bar with a vertical level meter at each end and the
+  preset's tempo / volume / MASTER, the tuner's NEEDLE / STROBE / POLY view (the poly columns no longer blink on a
+  quiet string) and the smaller parameter cells (the value over a pill bar, the block tag and the name under it).
 - Auto Swell (DYN › Swell), a new built-in effect: every note fades in from silence, like a volume pedal swept by
   itself. It listens to the clean guitar at the input, so it works after a distorted amp too. ATTACK sets the
   swell's length (or a division of the tempo with SYNC), CURVE its shape, DEPTH where it starts and SENSITIVITY
@@ -45,6 +43,81 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   pedal, so no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses, which the
   overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
   computer); the TRS output uses the same timer but was not checked with MIDI gear.
+
+## v0.5.9
+
+- **Android app**: the chain grid is responsive: 4 columns of ~64-69 dp on the tablet (6 at 47 dp before),
+  wrapping in rows, with the preset's name, the block names and the wires in their own side gutters (rounded
+  corners, never over a name). Série is one flow; Paralelo/Dual show the top lane and the second lane with the
+  split/merge diamonds and the OUT. The size follows the available height too, so the last row no longer hides
+  under the preset panel. Grid geometry lives in a tested `ChainFlow`.
+
+## v0.5.8
+
+- **Android app**: CONTROLES left the tab bar and now opens from the preset (the grid's ⋮, each preset's ⋮)
+  and the global table from Presets/Global, as in the Studio. The preset bar uses up to three rows on narrow
+  screens, so the preset name is readable again; every screen header stacks its actions when they do not fit.
+  The empty grid now holds a preset panel with volume, tempo/tap and the controls entry. The modulators sheet
+  opens expanded, keeps "Aplicar ao preset" reachable and cancels on dismiss; "Nova ligação" became a proper
+  form with pickers.
+
+## v0.5.7
+
+- **Android app**: the CONTROLES screen also edits the **global table**, the **modulators** of a preset (LFO,
+  envelope, sequence, ADSR) and a grouped **mic A/B** editor. The firmware v0.5.6 was written to the pedal from the
+  PC (26,136 packets, 99 s), the 204 presets restored, and the pedal reports **v0.5.6, protocol 19**.
+
+## v0.5.6
+
+- **Android app, the last Studio details in the chain**: CAMINHO A/B labels over the split rows; the preset list with
+  search in the bar; dragging a block onto a gap inserts it there; and GLOBAL shows the CPU temperature (now,
+  highest and lowest). The app's own language is still Portuguese only (the pedal's language is in GLOBAL).
+
+## v0.5.5
+
+- **Android app: the missing Studio pieces**: the CONTROLES screen (links per mode, read the block/parameter/scene
+  links, edit the functions, add and remove links, write the table to the pedal); a global **EQ graph**; the IR
+  **frequency response**; the drum pattern **roll**; the performance **history**; preset **search** and
+  **duplicate**; **named options** and switches for effect parameters; the **split/merge diamonds** with the
+  inline ROUTING panel; the **save sheet** with name and destination.
+
+## v0.5.4
+
+- **The chain drawn as waveod Studio**: the blocks are square, coloured tiles with the pedal's own line icons and
+  names under them; the empty cells are a dashed "+"; IN and OUT close the wire, and the signal flow is the real
+  one — series runs row 1, U-turns under it, comes back on the left and runs row 2, out at its end; parallel
+  splits and merges on the wire; dual L/R has the two outputs. The menu colours now match `src/ui/theme.c` (EQ
+  green, reverb teal, volume olive), which were off by one.
+
+## v0.5.3
+
+- **Android interface reorganized**: the nine screens are always visible as tabs (as in waveod Studio) instead of
+  hidden in a drawer; every screen opens with the same header (title, subtitle, actions on the right), section
+  titles separate the groups, and the status bar carries only the connection — Reamp and Level live in the Pedal
+  screen. One chip, one card, one button style.
+
+## v0.5.2
+
+- **wvlib in the Android app**: the Effects tab now has the same two sources as waveod Studio — the pedal's own
+  library and the community's (`wvlib`): search, menu filters, the module's descriptor before installing, and
+  **Install** / **Install and try** (the second puts the block in the edited chain).
+
+## v0.5.1
+
+- **Android app: the 0.5.0 settings and chain controls that were missing**: GLOBAL now shows BANK SELECT
+  (WAIT / INSTANT) and SCREEN TIMEOUT; the chain bar has the volume and the preset's tempo with TAP TEMPO;
+  the scenes have rename, copy one over another and "back to what was saved".
+
+## v0.5.0
+
+- **Native Android app (this fork)**: the nine screens (chain, presets, effects, NAM/Clone, IRs, drums,
+  global, performance, pedal) and the Studio's tools (favorites, packs, backups, re-amp, levelling, bench,
+  firmware update and the app updater) in Jetpack Compose, over USB MIDI, with no WebView; the release
+  attaches `waveod-studio-android-<version>.apk`.
+- **wvlib in waveod Studio**: the community effect library in the Effects tab, with install, test and the
+  offline catalogue.
+- **MOD tooling (this fork)**: `tools/elfgen` (the C and FAUST/Guitarix effect sources), `tools/fwemu` and
+  `tools/run_linux.py` for building and running on Linux.
 
 ## v0.4.1
 
