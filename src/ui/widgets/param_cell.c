@@ -1,5 +1,6 @@
 #include "ui/widgets/param_cell.h"
 #include "ui/theme.h"
+#include "ui/sdram_code.h"
 
 #define VALUE_GAP  3           /* value -> bar */
 #define BAR_H      8           /* the bar is a pill: 1 px outline + fill */
