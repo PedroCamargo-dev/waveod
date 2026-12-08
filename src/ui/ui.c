@@ -1,6 +1,7 @@
 #include "ui/ui.h"
 #include "model/modulation.h"
 #include "platform/display.h"
+#include "platform/sdram.h"
 #include "platform/time.h"
 #include "ui/alert.h"
 #include "ui/boot.h"
@@ -662,6 +663,64 @@ void ui_ctl_edited(struct ui_ctx *ui)
         rig_set_dirty(ui->rig, 1);
     modulation_update(ui->rig, 0);           /* a modulator's links or settings may have changed */
     ui_changed();
+}
+
+/* a peek (ui_internal.h): the preset's links before the change and right after it, of which preset load */
+static struct {
+    struct preset_controls before, after;
+    uint32_t loads;
+    int have, on, told;
+} peek SDRAM_BSS;
+
+SDRAM_FUNC static int same_links(const struct preset_controls *a, const struct preset_controls *b)
+{
+    return a->count == b->count && memcmp(a->c, b->c, a->count * sizeof a->c[0]) == 0;
+}
+
+SDRAM_FUNC void ui_ctl_peek(struct ui_ctx *ui)
+{
+    peek.have = peek.on = 0;
+    if (ui->ctl_global)
+        return;
+    peek.before = ui->rig->preset.controls;
+    peek.loads = ui->rig->loads;
+    peek.have = 1;
+}
+
+SDRAM_FUNC void ui_ctl_peek_arm(struct ui_ctx *ui, int told)
+{
+    if (!peek.have || peek.loads != ui->rig->loads || same_links(&peek.before, &ui->rig->preset.controls))
+        return;
+    peek.after = ui->rig->preset.controls;
+    peek.told = told;
+    peek.on = 1;
+}
+
+void ui_ctl_peek_done(struct ui_ctx *ui)
+{
+    (void)ui;
+    peek.have = peek.on = 0;
+}
+
+SDRAM_FUNC int ui_ctl_peek_end(struct ui_ctx *ui, int back)
+{
+    struct preset_controls *c = &ui->rig->preset.controls;
+    int have = peek.have, on = peek.on;
+    peek.have = peek.on = 0;
+    if (!have || ui->ctl_global || peek.loads != ui->rig->loads)   /* another preset since: not its table */
+        return 0;
+    if (!back && !(on && same_links(c, &peek.after))) {
+        if (on && peek.told)
+            ui_toast(T(MSG_CTL_COPIED));
+        return 0;
+    }
+    if (same_links(c, &peek.before))
+        return 0;
+    c->count = peek.before.count;
+    memcpy(c->c, peek.before.c, sizeof c->c);
+    modulation_update(ui->rig, 0);
+    ui_changed();
+    return 1;
 }
 
 /* the original's list without the CTRL groups and the slots (blocks are links now) */

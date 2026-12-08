@@ -134,6 +134,15 @@ void ui_global_controls(void);                  /* CONTROLES on the global table
 struct preset_controls *ui_ctl_table(struct ui_ctx *ui);   /* the table the control screens edit */
 void ui_ctl_edited(struct ui_ctx *ui);           /* that table changed: the preset is EDITADO, or the global table
                                                    is stored when the control screens are left */
+/* A preset's group made its own only to open one of its global links, or to add a link beside them: ui_ctl_peek
+   before that change (the table as it is), ui_ctl_peek_arm after it (told: COPIED TO THE PRESET shown if it
+   stays); ui_ctl_peek_end (the destination screen left; back: its new link was dropped unchosen, or the change
+   failed half way) puts the table back as it was when nothing else changed since. Looking at a global link then
+   leaves the preset as it was. The peek's steps do not mark the preset EDITADO. */
+void ui_ctl_peek(struct ui_ctx *ui);
+void ui_ctl_peek_arm(struct ui_ctx *ui, int told);
+int ui_ctl_peek_end(struct ui_ctx *ui, int back);   /* 1 = taken back */
+void ui_ctl_peek_done(struct ui_ctx *ui);           /* the change stays whatever follows (its link was removed) */
 extern const uint8_t ui_functions[];            /* the functions a link can run, in the screens' order */
 extern const int ui_function_count;
 

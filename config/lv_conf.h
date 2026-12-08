@@ -61,8 +61,9 @@
     /*Size of the memory available for `lv_malloc()` in bytes (>= 2kB)*/
     /* waveod: 80 KB under 1 MB, which the tuner's strummed reading, the chain screen's rows (with the routing's
        model, out of the ITCM), the BANK screen and the CPU clock setting took in the SDRAM (full up to the
-       looper's buffer). The screens use 592 KB of it at most, measured on the PC, where pointers are twice the
-       pedal's (waveod-sim's mem command). */
+       looper's buffer). The screens used 592 KB of it at most before the control screens' views, 626 KB with
+       them (the map and a footswitch's links opened), measured on the PC, where pointers are twice the pedal's
+       (waveod-sim's mem command). */
     #define LV_MEM_SIZE (944 * 1024U)           /*[bytes]*/
 
     /*Size of the memory expand for `lv_malloc()` in bytes*/

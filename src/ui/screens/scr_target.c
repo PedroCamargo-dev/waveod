@@ -285,11 +285,19 @@ static void set_dest(struct ui_ctx *ui, int i)
 static void remove_here(struct ui_ctx *ui)
 {
     struct preset_controls *c = ui_ctl_table(ui);
-    int key = c->c[ui->target_link].key, modes = 0;
+    struct control was = c->c[ui->target_link];
+    int key = was.key, modes = 0;
+    if (ui->target_new && !s.chosen) {              /* a new link that never went anywhere: dropped on the way out */
+        ui_back();
+        return;
+    }
     if (ui->ctl_global) {
         modes = preset_control_remove_alike(c, ui->target_link);
-    } else {
+    } else {                                        /* a preset: it stays out, not the global links back */
         preset_control_remove(c, ui->target_link);
+        if (was.action != CA_NOTHING)
+            control_keep_out(ui->rig, key, was.modes, was.when == CW_HOLD, (was.flags & CF_ALT) != 0);
+        ui_ctl_peek_done(ui);                       /* a copy made to come here stays, with this link out */
     }
     int several = key < CK_TOE && (modes & (modes - 1));          /* more than one mode bit */
     ui->target_new = 0;
@@ -298,11 +306,22 @@ static void remove_here(struct ui_ctx *ui)
     ui_back();
 }
 
+/* link l about to act on another kind of press: on a preset, when that takes it into a group that plays the
+   global table's links (long press <-> press / while held), those are copied in first, so the key keeps doing
+   them. 0 = no room (leave it as it is). */
+static int join_group(struct ui_ctx *ui, const struct control *l, int when)
+{
+    int hold = when == CW_HOLD;
+    if (ui->ctl_global || CK_PRESS_ONLY(l->key) || (l->when == CW_HOLD) == hold)
+        return 1;
+    return control_own_group(ui->rig, l->key, l->modes, hold, (l->flags & CF_ALT) != 0) == 0;
+}
+
 /* the link now triggers modulator `mod`: a footswitch holds its gate while down; an OFF modulator becomes an ADSR,
    another type is told (the trigger does nothing until it is an ADSR) */
 static void trigger(struct ui_ctx *ui, struct control *l, int mod)
 {
-    if (l->key < CK_KEYS && !press_only(ui))
+    if (l->key < CK_KEYS && !press_only(ui) && join_group(ui, l, CW_MOMENT))
         l->when = CW_MOMENT;
     struct preset_mod *m = &ui->rig->preset.mods.m[mod % MOD_COUNT];
     char text[64];
@@ -384,10 +403,14 @@ static void set_when(struct ui_ctx *ui, int v)
     if (!n)
         return;
     v = (v % n + n) % n;
-    if (sweeps(ui))
+    if (sweeps(ui)) {
         link(ui)->curve = (uint8_t)v;
-    else
+    } else if (!join_group(ui, link(ui), v)) {
+        ui_toast(T(MSG_COMMON_TABLE_FULL));
+        return;
+    } else {
         link(ui)->when = (uint8_t)v;
+    }
     edited(ui);
 }
 
@@ -450,11 +473,13 @@ static int valid(struct ui_ctx *ui)
 /* leaving by any way: a new link without a choice goes */
 static void leave(struct ui_ctx *ui)
 {
-    if (ui->target_new && !s.chosen && valid(ui)) {
+    int dropped = ui->target_new && !s.chosen && valid(ui);
+    if (dropped) {
         preset_control_remove(ui_ctl_table(ui), ui->target_link);
         ui_changed();
     }
     ui->target_new = 0;
+    ui_ctl_peek_end(ui, dropped);           /* a group copied only to come here, nothing changed: as it was */
 }
 
 /* the link went (another preset loaded): back */

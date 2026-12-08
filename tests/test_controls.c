@@ -806,7 +806,7 @@ static void test_own_group(void)
     r.preset.mods.m[0].type = MOD_ADSR;
     int before = c->count;
     CHECK(control_from_global(&r, CK_A, CM_SCENE, 0, 0), "01A: key A's scene comes from the global table");
-    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0) == 0 && c->count == before + 1 &&
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0, 0) == 0 && c->count == before + 1 &&
           c->c[before].action == CA_SCENE && c->c[before].arg == 0 && c->c[before].modes == CM_SCENE &&
           !control_from_global(&r, CK_A, CM_SCENE, 0, 0), "the group copied into the preset, scene mode only");
     struct control trig = { .key = CK_A, .modes = CM_SCENE, .when = CW_MOMENT, .action = CA_MOD, .slot = -1 };
@@ -819,11 +819,11 @@ static void test_own_group(void)
     CHECK(control_moment(&r, CK_A, CM_SCENE, 1, run, 0) == 1 && control_gates(&r, CK_A, CM_SCENE),
           "... and holds the ADSR's gate");
     control_moment(&r, CK_A, CM_SCENE, 0, run, 0);
-    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0) == 0 && c->count == before + 2, "the preset's own group: nothing copied");
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0, 0) == 0 && c->count == before + 2, "the preset's own group: nothing copied");
 
     /* every mode's keys (the toe switch): the global link in every mode */
     before = c->count;
-    CHECK(control_from_global(&r, CK_TOE, CM_ALL, 0, 0) && control_own_group(&r, CK_TOE, CM_ALL, 0) == 0 &&
+    CHECK(control_from_global(&r, CK_TOE, CM_ALL, 0, 0) && control_own_group(&r, CK_TOE, CM_ALL, 0, 0) == 0 &&
           c->count == before + 1 && c->c[before].modes == CM_ALL && c->c[before].arg == FSF_EXP_AB,
           "the toe switch's EXP A/B copied for every mode");
 
@@ -832,8 +832,80 @@ static void test_own_group(void)
                             .arg = FSF_TAP };
     while (c->count < CONTROL_MAX - 1)
         preset_control_add(c, &fill);
-    CHECK(control_from_global(&r, CK_B, CM_SCENE, 0, 0) && control_own_group(&r, CK_B, CM_SCENE, 0) == -1 &&
+    CHECK(control_from_global(&r, CK_B, CM_SCENE, 0, 0) && control_own_group(&r, CK_B, CM_SCENE, 0, 0) == -1 &&
           c->count == CONTROL_MAX - 1, "a full table: refused");
+}
+
+/* a group's source (control_source, control_set_source): the global table, the preset, nothing; turning back
+   loses no link */
+static void test_source(void)
+{
+    static struct rig r;
+    static struct control kept[CONTROL_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls;
+    int nkept = 0, before = c->count;
+    CHECK(control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_GLOBAL && control_source(&r, CK_A, CM_PRESET, 1, 0) == CS_GLOBAL,
+          "01A: preset mode's A from the global table, press and long press");
+    CHECK(control_source(&r, CK_A, CM_STOMP, 0, 0) == CS_PRESET, "... stomp mode's A the preset's");
+
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == 0 && c->count == before + 1 &&
+          c->c[before].action == CA_FN && c->c[before].arg == FSF_PRESET_A && c->c[before].modes == CM_PRESET &&
+          control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_PRESET && control_source(&r, CK_A, CM_PRESET, 1, 0) == CS_GLOBAL,
+          "to the preset: the global press link copied, the long press still global");
+
+    /* a link of two modes beside it, then nothing: both kept aside, the other mode keeps its link */
+    struct control tap = { .key = CK_A, .modes = CM_PRESET | CM_SCENE, .when = CW_MOMENT, .action = CA_FN, .slot = -1,
+                           .arg = FSF_TAP };
+    preset_control_add(c, &tap);
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_NOTHING, kept, &nkept) == 0 && nkept == 2 &&
+          kept[0].arg == FSF_PRESET_A && kept[1].arg == FSF_TAP && kept[1].modes == CM_PRESET &&
+          c->count == before + 2 && c->c[before].arg == FSF_TAP && c->c[before].modes == CM_SCENE &&
+          c->c[before + 1].action == CA_NOTHING && c->c[before + 1].when == CW_PRESS &&
+          control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_NOTHING, "to nothing: its links kept aside, one NOTHING link");
+    runs = 0;
+    control_press(&r, CK_A, CM_PRESET, 0, run, 0);
+    CHECK(runs == 0, "... and the key does nothing");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == 0 && nkept == 0 &&
+          c->count == before + 3 && c->c[before + 1].arg == FSF_PRESET_A && c->c[before + 2].arg == FSF_TAP &&
+          c->c[before + 2].when == CW_MOMENT && control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_PRESET,
+          "back to the preset: the kept links, not the global ones");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_GLOBAL, kept, &nkept) == 0 && nkept == 2 &&
+          c->count == before + 1 && control_from_global(&r, CK_A, CM_PRESET, 0, 0), "to the global table: kept aside again");
+    nkept = 0;
+
+    /* the long press group on its own */
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 1, 0, CS_NOTHING, kept, &nkept) == 0 && nkept == 0 &&
+          c->c[c->count - 1].action == CA_NOTHING && c->c[c->count - 1].when == CW_HOLD &&
+          control_source(&r, CK_A, CM_PRESET, 1, 0) == CS_NOTHING && control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_GLOBAL,
+          "the long press group to nothing: the press group stays global");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 1, 0, CS_GLOBAL, kept, &nkept) == 0 && c->count == before + 1,
+          "... and back");
+
+    /* nothing to make a group the preset's with: B+C has no global link */
+    CHECK(control_source(&r, CK_COMBO + 1, CM_PRESET, 0, 0) == CS_GLOBAL &&
+          control_set_source(&r, CK_COMBO + 1, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == 1 && c->count == before + 1,
+          "no global links and none kept: not the preset's");
+
+    /* the last link of a group removed by the player stays removed: a NOTHING link keeps the global ones out */
+    control_set_source(&r, CK_C, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept);
+    preset_control_remove(c, c->count - 1);
+    CHECK(control_from_global(&r, CK_C, CM_PRESET, 0, 0) && control_keep_out(&r, CK_C, CM_PRESET, 0, 0) == 1 &&
+          control_source(&r, CK_C, CM_PRESET, 0, 0) == CS_NOTHING && control_keep_out(&r, CK_C, CM_PRESET, 0, 0) == 0,
+          "the group's last link removed: NOTHING, once");
+    CHECK(control_keep_out(&r, CK_COMBO + 1, CM_PRESET, 0, 0) == 0 && control_source(&r, CK_COMBO + 1, CM_PRESET, 0, 0) == CS_GLOBAL,
+          "no global links for the group: nothing to keep out");
+
+    /* a full table: refused, nothing changed */
+    struct control fill = { .key = CK_AGAIN, .modes = CM_PRESET, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    while (c->count < CONTROL_MAX)
+        preset_control_add(c, &fill);
+    CHECK(control_set_source(&r, CK_B, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == -1 &&
+          control_set_source(&r, CK_B, CM_PRESET, 0, 0, CS_NOTHING, kept, &nkept) == -1 && c->count == CONTROL_MAX &&
+          control_source(&r, CK_B, CM_PRESET, 0, 0) == CS_GLOBAL, "a full table: refused");
 }
 
 /* a scene mode colour as the table's only change is saved with the preset */
@@ -992,6 +1064,7 @@ void test_controls(void)
     test_global();
     test_alt();
     test_own_group();
+    test_source();
     test_scene_colour();
     test_global_remove();
 }

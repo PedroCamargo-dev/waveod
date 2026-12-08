@@ -1,6 +1,7 @@
 #include "model/control.h"
 #include "engine/modulators.h"
 #include "midi/midi.h"
+#include "platform/sdram.h"
 
 static int midi_cc(const struct control *l)
 {
@@ -183,23 +184,117 @@ int control_alt_ready(const struct rig *r, int key, int mode)
     return 0;
 }
 
-int control_own_group(struct rig *r, int key, int modes, int alt)
+/* the global links of a group copied into the preset, as links of `modes` alone; the caller checked the room */
+SDRAM_FUNC static void copy_global(struct rig *r, int key, int modes, int hold, int lay)
+{
+    const struct preset_controls *g = &r->global;
+    for (int i = 0; i < g->count; i++)
+        if (in_group(&g->c[i], key, modes, hold, lay)) {
+            struct control l = g->c[i];
+            l.modes = (uint8_t)modes;
+            preset_control_add(&r->preset.controls, &l);
+        }
+}
+
+SDRAM_FUNC static int global_count(const struct rig *r, int key, int modes, int hold, int lay)
+{
+    int n = 0;
+    for (int i = 0; i < r->global.count; i++)
+        n += in_group(&r->global.c[i], key, modes, hold, lay);
+    return n;
+}
+
+int control_own_group(struct rig *r, int key, int modes, int hold, int alt)
+{
+    int lay = layer(r, key, modes, alt);
+    if (table_of(r, key, modes, hold, lay) != &r->global)
+        return 0;
+    if (r->preset.controls.count + global_count(r, key, modes, hold, lay) + 1 > CONTROL_MAX)
+        return -1;
+    copy_global(r, key, modes, hold, lay);
+    return 0;
+}
+
+SDRAM_FUNC int control_source(const struct rig *r, int key, int mode, int hold, int alt)
+{
+    int lay = layer(r, key, mode, alt), own = 0, real = 0;
+    const struct preset_controls *c = &r->preset.controls;
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, hold, lay)) {
+            own++;
+            real += c->c[i].action != CA_NOTHING;
+        }
+    return !own ? CS_GLOBAL : real ? CS_PRESET : CS_NOTHING;
+}
+
+SDRAM_FUNC int control_keep_out(struct rig *r, int key, int modes, int hold, int alt)
+{
+    if (!control_from_global(r, key, modes, hold, alt))
+        return 0;
+    struct control none = { .key = (uint8_t)key, .modes = (uint8_t)modes, .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS),
+                            .action = CA_NOTHING, .slot = -1, .flags = (uint8_t)(alt ? CF_ALT : 0) };
+    return preset_control_add(&r->preset.controls, &none) == 0;
+}
+
+SDRAM_FUNC int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int nothing_only,
+                                  struct control *out, int max)
 {
     int lay = layer(r, key, modes, alt), n = 0;
     struct preset_controls *c = &r->preset.controls;
-    const struct preset_controls *g = &r->global;
-    if (table_of(r, key, modes, 0, lay) != g)
-        return 0;
-    for (int i = 0; i < g->count; i++)
-        n += in_group(&g->c[i], key, modes, 0, lay);
-    if (c->count + n + 1 > CONTROL_MAX)
-        return -1;
-    for (int i = 0; i < g->count; i++)
-        if (in_group(&g->c[i], key, modes, 0, lay)) {
-            struct control l = g->c[i];
-            l.modes = (uint8_t)modes;
-            preset_control_add(c, &l);
+    for (int i = 0; i < c->count;) {
+        struct control *l = &c->c[i];
+        if (!in_group(l, key, modes, hold, lay) || (nothing_only && l->action != CA_NOTHING)) {
+            i++;
+            continue;
         }
+        if (out && n < max && l->action != CA_NOTHING) {
+            out[n] = *l;
+            out[n++].modes = (uint8_t)(l->modes & modes);
+        } else if (!out) {
+            n++;
+        }
+        if (l->modes & ~modes) {                    /* still in the other modes */
+            l->modes &= (uint8_t)~modes;
+            i++;
+        } else {
+            preset_control_remove(c, i);
+        }
+    }
+    return n;
+}
+
+SDRAM_FUNC int control_set_source(struct rig *r, int key, int modes, int hold, int alt, int to, struct control *kept,
+                                  int *nkept)
+{
+    int lay = layer(r, key, modes, alt), from = control_source(r, key, modes, hold, alt);
+    struct preset_controls *c = &r->preset.controls;
+    if (from == to)
+        return 0;
+    int back = to == CS_PRESET && kept && nkept ? *nkept : 0;      /* the links it had, brought back */
+    int in = to == CS_NOTHING ? 1 : to != CS_PRESET ? 0 : back ? back : global_count(r, key, modes, hold, lay);
+    if (to == CS_PRESET && !in)
+        return 1;                                   /* nothing to make it the preset's with */
+    int freed = 0;                                  /* the group's links that leave the table (not those other modes keep) */
+    for (int i = 0; i < c->count; i++)
+        freed += in_group(&c->c[i], key, modes, hold, lay) && !(c->c[i].modes & ~modes);
+    if (c->count - freed + in > CONTROL_MAX)
+        return -1;
+    if (from == CS_PRESET && kept && nkept)
+        *nkept = control_group_take(r, key, modes, hold, alt, 0, kept, CONTROL_MAX);
+    else
+        control_group_take(r, key, modes, hold, alt, 0, 0, 0);
+    if (to == CS_NOTHING) {
+        struct control none = { .key = (uint8_t)key, .modes = (uint8_t)modes,
+                                .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS), .action = CA_NOTHING, .slot = -1,
+                                .flags = (uint8_t)(lay == 2 ? CF_ALT : 0) };
+        preset_control_add(c, &none);
+    } else if (to == CS_PRESET && back) {
+        for (int i = 0; i < back; i++)
+            preset_control_add(c, &kept[i]);
+        *nkept = 0;
+    } else if (to == CS_PRESET) {
+        copy_global(r, key, modes, hold, lay);
+    }
     return 0;
 }
 

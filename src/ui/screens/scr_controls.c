@@ -25,17 +25,25 @@
  *
  * Two keys get a view of their own instead of the list, made of the system's cells and the map's cards:
  *   a LIVRE footswitch (A..D, BANK -/+, a pair, the preset's key again): TECLA, NOME NO CARD, COR and MODO as cells
- *     on top (knob 1 / MENU press as on the rows), below a column per kind of press (PRESSIONAR, SEGURAR, ENQUANTO
- *     PRESSIONADO), each with its links as cards (the block's tag in its colour and name, what it does below; the
- *     global table's in grey) and + NOVA LIGAÇÃO, which makes a link of that kind;
+ *     on top (knob 1 / MENU press as on the rows), below a column per kind of press (PRESSIONAR, ENQUANTO
+ *     PRESSIONADO, SEGURAR), each with its links as cards (the block's tag in its colour and name, what it does
+ *     below; the global table's in grey) and + NOVA LIGAÇÃO, which makes a link of that kind. On a preset a bar over
+ *     each group's columns (the press and while held links are one group, the long press ones another:
+ *     model/control.c) says where its links come from and changes it (knob 1, MENU press or a tap = the next one):
+ *     TABELA GLOBAL, ESTE PRESET (the global links copied, or the preset's own back) or NADA (a NOTHING link);
+ *     the preset's links of a group turned away are kept while the screen stays on the key, so turning back loses
+ *     none;
  *   an expression pedal (EXP 1A / 1B / 2): TECLA and the pedal's position as cells, below a card per link with its
  *     range (heel to toe) as a bar and the value now marked on it, following the pedal.
  * MENU turns over the cells and cards in reading order (column by column); hold a card = remove it.
  * Touch: tap a row to select it (tap again = MENU press), drag it sideways = knob 1, hold a link = remove it.
  * Changes are part of the preset (EDITADO) and saved with it; on the global table (GLOBAL › CONTROLES GLOBAIS,
  * ui->ctl_global) they are stored when the control screens are left. On a preset, the global links of the groups it
- * has no links in follow its own as GLOBAL rows: MENU press copies the group into the preset (then its destination),
- * MENU hold gives the group a CA_NOTHING link.
+ * has no links in follow its own as GLOBAL rows: MENU press opens one on the destination screen, on a copy of its
+ * group in the preset that stays only if something is changed there (ui_ctl_peek: looking changes nothing; the
+ * same for + NOVA LIGAÇÃO left without a destination); MENU hold takes that link out of this preset (the rest of
+ * its group copied). A link removed stays removed: the last one of a group the global table has links for leaves
+ * a CA_NOTHING link, not the global ones back (the group's source, or removing the NOTHING row, brings them).
  */
 #include "model/control.h"
 #include "model/param_format.h"
@@ -62,7 +70,10 @@
 #define SLOT_Y   (TITLE_Y + 18)
 #define SLOT_H   34
 #define SLOT_GAP 4
-#define SLOTS    4                              /* cards (and + NOVA LIGAÇÃO) shown per column */
+#define SLOTS    4                              /* cards (and + NOVA LIGAÇÃO) shown per column, at most */
+#define SRC_Y    (HEAD_H + 6)                   /* the groups' sources (a preset): a bar over each group's columns */
+#define SRC_H    20
+#define SRC_DY   (SRC_H + 5)                    /* ... which moves the titles and the cards down: one card less */
 #define C_CARD   0x2A2926                       /* the map's cards */
 #define C_FRAME  0x2A2926                       /* the top bar's buttons */
 
@@ -91,9 +102,14 @@ static struct {
     lv_obj_t *view, *head_edge, *col_title[3];
     struct param_cell head[R_LINKS];
     struct slot slots[3][SLOTS];
-    int8_t col_k[3][CONTROL_MAX + 1];       /* per column (press, hold, while down): s.links indexes, -1 = + NEW */
+    int8_t col_k[3][CONTROL_MAX + 1];       /* per column (col_when): s.links indexes, -1 = + NEW */
     int col_n[3], col_top[3];
-    int vsel;                               /* the view's cursor: the cells (R_KEY..R_MODE), then column by column */
+    lv_obj_t *src_box[2], *src_text[2];     /* a group's source (press and while held / long press), on a preset */
+    struct control kept[2][CONTROL_MAX];    /* the preset's links of a group turned to another source: back with it */
+    int nkept[2], kept_key, kept_mode;
+    uint32_t kept_loads;                    /* ... of that key and mode of the preset loaded then */
+    int vsel;                               /* the view's cursor: the cells (R_KEY..R_MODE), the sources (a preset),
+                                               then column by column */
     int follow;                             /* the cursor moved: the next refresh scrolls its column / the cards to it (a
                                                drag only scrolls) */
     int pedal_view;                         /* the pedal view instead of the list */
@@ -164,6 +180,9 @@ static int step_key(int mode, int key, int d)
         key = next_key(mode, key, -1);
     return key;
 }
+
+/* the view's columns: the press group's two kinds side by side (one source over both), then the long press */
+static const uint8_t col_when[3] = { CW_PRESS, CW_MOMENT, CW_HOLD };
 
 /* a link of the key's first function (alt 0) or its second one (alt 1, CF_ALT) */
 static int in_function(const struct control *l, int alt)
@@ -240,18 +259,28 @@ static void collect(struct ui_ctx *ui)
         if (!alt)
             s.npri = s.nlinks;
     }
-    /* a LIVRE footswitch (or pair, or the preset's key again): the view, its links by kind of press */
+    /* a LIVRE footswitch (or pair, or the preset's key again): the view, its links by kind of press (a NOTHING link
+       is no card: its group's source says it) */
     s.grid = s.key < CK_TOE && !s.alternate;
     s.pedal_view = CK_IS_PEDAL(s.key);
     for (int col = 0; col < 3; col++)
         s.col_n[col] = 0;
     for (int k = 0; s.grid && k < s.npri; k++) {
-        int when = (s.from_global[k] ? &g->c[s.links[k]] : &c->c[s.links[k]])->when;
-        int col = when == CW_HOLD ? 1 : when == CW_MOMENT ? 2 : 0;
-        s.col_k[col][s.col_n[col]++] = (int8_t)k;
+        const struct control *l = s.from_global[k] ? &g->c[s.links[k]] : &c->c[s.links[k]];
+        if (l->action == CA_NOTHING && !s.global)
+            continue;
+        for (int col = 0; col < 3; col++)
+            if (col_when[col] == l->when)
+                s.col_k[col][s.col_n[col]++] = (int8_t)k;
     }
     for (int col = 0; s.grid && col < 3; col++)
         s.col_k[col][s.col_n[col]++] = -1;
+    if (s.kept_key != s.key || s.kept_mode != s.mode || s.kept_loads != ui->rig->loads) {
+        s.nkept[0] = s.nkept[1] = 0;                /* another key, mode or preset: not its links */
+        s.kept_key = s.key;
+        s.kept_mode = s.mode;
+        s.kept_loads = ui->rig->loads;
+    }
 }
 
 static int row_global(int row)
@@ -280,26 +309,53 @@ static int key_modes(void)
     return s.key >= CK_TOE ? CM_ALL : s.mode;   /* the toe switch, the pedals, MIDI: the same in every mode */
 }
 
-/* the global links of a group (hold: the long press one) copied into the preset, which then has that group; the
-   table index of the copy of global link `which` (-1: none / the table is full) */
+/* how many global links a group (hold: the long press one) has before global link `upto` (-1: in all) */
+static int global_links(struct ui_ctx *ui, int hold, int alt, int upto)
+{
+    const struct preset_controls *g = &ui->rig->global;
+    int n = 0;
+    for (int i = 0; i < (upto < 0 ? g->count : upto); i++)
+        n += in_group(&g->c[i], hold, alt);
+    return n;
+}
+
+/* the global links of a group copied into the preset, which then has that group (control_own_group: all of them or
+   none); the table index of the copy of global link `which` (-1: the table is full) */
 static int copy_group(struct ui_ctx *ui, int hold, int alt, int which)
 {
     struct preset_controls *c = &ui->rig->preset.controls;
-    const struct preset_controls *g = &ui->rig->global;
-    int at = -1;
-    for (int i = 0; i < g->count; i++) {
-        if (!in_group(&g->c[i], hold, alt))
-            continue;
-        struct control l = g->c[i];
-        l.modes = (uint8_t)key_modes();
-        if (preset_control_add(c, &l) != 0) {
-            ui_toast(T(MSG_COMMON_TABLE_FULL));
-            return -1;
-        }
-        if (i == which)
-            at = c->count - 1;
+    int base = c->count, at = global_links(ui, hold, alt, which);
+    if (control_own_group(ui->rig, s.key, key_modes(), hold, alt) != 0 || c->count == base) {
+        ui_toast(T(MSG_COMMON_TABLE_FULL));
+        return -1;
     }
-    return at;
+    if (!alt)
+        s.nkept[hold] = 0;                  /* the preset's by another way than its source: nothing to bring back */
+    return base + at;
+}
+
+/* a group of the view (0: press and while held, 1: long press) given its next source (d: before / after), round:
+   GLOBAL TABLE, THIS PRESET, NOTHING. The preset's links are kept while the screen stays on the key, so turning
+   back brings them (control_set_source). A group the global table has no links for has nothing to choose. */
+static void step_source(struct ui_ctx *ui, int grp, int d)
+{
+    struct rig *r = ui->rig;
+    if (s.global || !global_links(ui, grp, 0, -1))
+        return;
+    int from = control_source(r, s.key, key_modes(), grp, 0), to = from;
+    for (int n = 0; n < 2; n++) {
+        to = (to + (d > 0 ? 1 : 2)) % 3;
+        int e = control_set_source(r, s.key, key_modes(), grp, 0, to, s.kept[grp], &s.nkept[grp]);
+        if (e < 0) {
+            ui_toast(T(MSG_COMMON_TABLE_FULL));
+            return;
+        }
+        if (e == 0) {
+            collect(ui);
+            ui_ctl_edited(ui);
+            return;
+        }
+    }
 }
 
 static void edited(struct ui_ctx *ui)
@@ -365,40 +421,57 @@ static void knob(struct ui_ctx *ui, int row, int d)
 
 /* a new link (pressed, held or while down) that does nothing yet: the destination screen gives it one, or drops
    it. On a preset whose group of that press is the global one, that group is copied in first (the new link joins
-   it). */
+   it), and a group that did nothing loses its NOTHING link; both are taken back with a link dropped
+   (ui_ctl_peek). */
 static void add_link(struct ui_ctx *ui, int alt, int when)
 {
     int hold = when == CW_HOLD;
-    if (!s.global && control_from_global(ui->rig, s.key, s.key >= CK_TOE ? CM_ALL : s.mode, hold, alt)) {
-        copy_group(ui, hold, alt, -1);
-        edited(ui);
+    ui_ctl_peek(ui);
+    if (!s.global) {
+        if (control_own_group(ui->rig, s.key, key_modes(), hold, alt) != 0) {
+            ui_toast(T(MSG_COMMON_TABLE_FULL));
+            ui_ctl_peek_end(ui, 1);
+            return;
+        }
+        control_group_take(ui->rig, s.key, key_modes(), hold, alt, 1, 0, 0);
+        ui_ctl_peek_arm(ui, 0);
     }
     struct control l = { .key = (uint8_t)s.key, .modes = (uint8_t)key_modes(),
                          .when = (uint8_t)when, .action = CA_FN, .slot = -1, .arg = FSF_NONE,
                          .flags = (uint8_t)(alt ? CF_ALT : 0) };
     if (preset_control_add(table(ui), &l) != 0) {
         ui_toast(T(MSG_COMMON_TABLE_FULL));
+        ui_ctl_peek_end(ui, 1);
+        collect(ui);
         return;
     }
+    if (!alt)
+        s.nkept[hold] = 0;                  /* the preset's by another way than its source: nothing to bring back */
     collect(ui);
     s.list.sel = alt ? row_add_alt() - 1 : row_add() - 1;
     ui_target(table(ui)->count - 1, 1);
 }
 
+/* a link just left a group of the preset: when that leaves the group without links and the global table has some
+   there, a NOTHING link keeps those out. What was removed stays removed; the group's source (the view's bar, or
+   removing the NOTHING row) brings the global links back. */
+static void keep_out(struct ui_ctx *ui, int hold, int alt)
+{
+    control_keep_out(ui->rig, s.key, key_modes(), hold, alt);
+}
+
 static void remove_link(struct ui_ctx *ui, int row)
 {
     struct preset_controls *c = table(ui);
-    if (row_global(row)) {                      /* not in this preset: its group gets a NOTHING link */
-        const struct control *g = row_control(ui, row);
-        struct control none = { .key = (uint8_t)s.key, .modes = (uint8_t)key_modes(),
-                                .when = (uint8_t)(g->when == CW_HOLD ? CW_HOLD : CW_PRESS), .action = CA_NOTHING,
-                                .slot = -1, .flags = (uint8_t)(row_alt(row) ? CF_ALT : 0) };
-        if (preset_control_add(c, &none) != 0) {
-            ui_toast(T(MSG_COMMON_TABLE_FULL));
+    if (row_global(row)) {                      /* out of this preset: its group becomes the preset's without it */
+        int hold = row_control(ui, row)->when == CW_HOLD, alt = row_alt(row);
+        int i = copy_group(ui, hold, alt, s.links[link_at(row)]);
+        if (i < 0)
             return;
-        }
+        preset_control_remove(c, i);
+        keep_out(ui, hold, alt);
         collect(ui);
-        ui_toast(T(MSG_CTL_NO_GLOBALS));
+        ui_toast(T(MSG_COMMON_LINK_REMOVED));
         edited(ui);
         return;
     }
@@ -412,10 +485,13 @@ static void remove_link(struct ui_ctx *ui, int row)
         edited(ui);
         return;
     }
+    int hold = c->c[i].when == CW_HOLD, alt = (c->c[i].flags & CF_ALT) != 0, real = c->c[i].action != CA_NOTHING;
     if (c->c[i].modes != s.mode && s.key < CK_TOE)
         c->c[i].modes &= (uint8_t)~s.mode;      /* still in the other modes */
     else
         preset_control_remove(c, i);
+    if (real)                                   /* a NOTHING link removed: the global links are back */
+        keep_out(ui, hold, alt);
     collect(ui);
     ui_toast(T(MSG_COMMON_LINK_REMOVED));
     edited(ui);
@@ -444,12 +520,15 @@ static void activate(struct ui_ctx *ui, int row)
         add_link(ui, 0, CW_PRESS);
     } else if (row == row_add_alt()) {
         add_link(ui, 1, CW_PRESS);
-    } else if (row_global(row)) {               /* made the preset's own (with the rest of its group) */
+    } else if (row_global(row)) {               /* opened on a copy of its group in the preset, which stays only if
+                                                   something is changed there (ui_ctl_peek) */
+        ui_ctl_peek(ui);
         int i = copy_group(ui, row_control(ui, row)->when == CW_HOLD, row_alt(row), s.links[link_at(row)]);
         if (i >= 0) {
-            ui_toast(T(MSG_CTL_COPIED));
-            edited(ui);
+            ui_ctl_peek_arm(ui, 1);
             ui_target(i, 0);
+        } else {
+            ui_ctl_peek_end(ui, 1);
         }
     } else if (row_link(row) >= 0) {
         int i = own(ui, row);
@@ -579,15 +658,33 @@ static void on_row(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- the footswitch view */
 
-static int view_count(void)
+/* the cursor's places: the cells, on a preset the two sources (press and while held, long press), then the cards */
+static int view_cards(void)
 {
-    return R_LINKS + s.col_n[0] + s.col_n[1] + s.col_n[2];
+    return R_LINKS + (s.global ? 0 : 2);
 }
 
-/* the column and entry under view cursor `sel`; 0 for a cell */
+/* the cards a column shows: one less under the sources' bars */
+static int view_rows(void)
+{
+    return s.global ? SLOTS : SLOTS - 1;
+}
+
+/* the group whose source is under view cursor `sel` (0 / 1), -1 = not one */
+static int view_src(int sel)
+{
+    return sel >= R_LINKS && sel < view_cards() ? sel - R_LINKS : -1;
+}
+
+static int view_count(void)
+{
+    return view_cards() + s.col_n[0] + s.col_n[1] + s.col_n[2];
+}
+
+/* the column and entry under view cursor `sel`; 0 for a cell or a source */
 static int view_at(int sel, int *col, int *idx)
 {
-    sel -= R_LINKS;
+    sel -= view_cards();
     for (int c = 0; sel >= 0 && c < 3; sel -= s.col_n[c++])
         if (sel < s.col_n[c]) {
             *col = c;
@@ -599,7 +696,7 @@ static int view_at(int sel, int *col, int *idx)
 
 static int view_sel(int col, int idx)
 {
-    int sel = R_LINKS + idx;
+    int sel = view_cards() + idx;
     for (int c = 0; c < col; c++)
         sel += s.col_n[c];
     return sel;
@@ -607,12 +704,13 @@ static int view_sel(int col, int idx)
 
 static void view_activate(struct ui_ctx *ui, int sel)
 {
-    static const uint8_t whens[3] = { CW_PRESS, CW_HOLD, CW_MOMENT };
     int col, idx;
-    if (!view_at(sel, &col, &idx))
+    if (view_src(sel) >= 0)
+        step_source(ui, view_src(sel), 1);
+    else if (!view_at(sel, &col, &idx))
         activate(ui, sel);
     else if (s.col_k[col][idx] < 0)
-        add_link(ui, 0, whens[col]);        /* the new card comes before + NOVA LIGAÇÃO: the cursor is on it */
+        add_link(ui, 0, col_when[col]);     /* the new card comes before + NOVA LIGAÇÃO: the cursor is on it */
     else
         activate(ui, s.first + s.col_k[col][idx]);
 }
@@ -640,6 +738,28 @@ static void on_head(struct ui_ctx *ui, const struct gesture *g)
             knob(ui, g->tag, steps - s.drag_start);
             s.drag_start = steps;
         }
+    }
+}
+
+/* a group's source (tag = the group): tap selects, again = the next one; dragged sideways = knob 1 */
+static void on_src(struct ui_ctx *ui, const struct gesture *g)
+{
+    int sel = R_LINKS + g->tag;
+    if (g->kind == GESTURE_TAP) {
+        if (s.vsel == sel)
+            step_source(ui, g->tag, 1);
+        s.vsel = sel;
+        ui->rev++;
+    } else if (g->kind == GESTURE_DRAG && !g->vertical) {
+        if (g->first)
+            s.drag_start = 0;
+        s.vsel = sel;
+        int steps = g->dx / DRAG_PX;
+        if (steps != s.drag_start) {
+            step_source(ui, g->tag, steps - s.drag_start);
+            s.drag_start = steps;
+        }
+        ui->rev++;
     }
 }
 
@@ -710,6 +830,18 @@ static void view_create(lv_obj_t *root)
     }
     s.head_edge = theme_box(s.view, 0, 0, 3, HEAD_H, C_ACCENT);      /* the edit screen's row edge */
     theme_box(s.view, 0, HEAD_H, UI_W, 1, C_LINE);
+    for (int g = 0; g < 2; g++) {                   /* the sources: a framed bar over the group's columns */
+        s.src_box[g] = theme_box(s.view, UI_PAD + (g ? 2 * (COL_W + COL_GAP) : 0), SRC_Y,
+                                 g ? COL_W : 2 * COL_W + COL_GAP, SRC_H, C_BG);
+        lv_obj_set_style_radius(s.src_box[g], 4, 0);
+        lv_obj_set_style_border_width(s.src_box[g], 1, 0);
+        theme_set_border(s.src_box[g], C_FRAME);
+        lv_obj_set_style_outline_color(s.src_box[g], rgb(C_ACCENT), 0);
+        lv_obj_set_style_outline_pad(s.src_box[g], 2, 0);
+        gesture_bind(s.src_box[g], on_src, g);
+        s.src_text[g] = theme_label(s.src_box[g], &font_tag_12, C_LABEL, 1);
+        lv_obj_align(s.src_text[g], LV_ALIGN_LEFT_MID, 7, 0);
+    }
     for (int c = 0; c < 3; c++) {
         int x = UI_PAD + c * (COL_W + COL_GAP);
         s.col_title[c] = theme_label(s.view, &font_tag_12, C_LABEL, 1);
@@ -815,8 +947,8 @@ static void refresh_slot(struct ui_ctx *ui, struct slot *sl, int k, int cursor)
 
 static void view_refresh(struct ui_ctx *ui)
 {
-    static const uint16_t whens[3] = { MSG_COMMON_WHEN_PRESS, MSG_COMMON_WHEN_HOLD, MSG_COMMON_WHEN_MOMENT };
     static const uint16_t heads[R_LINKS] = { MSG_CTL_ROW_KEY, MSG_CTL_ROW_NAME, MSG_CTL_ROW_COLOUR, MSG_CTL_ROW_MODE };
+    static const uint16_t sources[3] = { MSG_CTL_SRC_GLOBAL, MSG_CTL_SRC_PRESET, MSG_CTL_SRC_NOTHING };
     if (s.vsel >= view_count())
         s.vsel = view_count() - 1;
     int learning = ui->learned == learned;
@@ -837,29 +969,45 @@ static void view_refresh(struct ui_ctx *ui)
     } else {
         lv_obj_add_flag(s.head_edge, LV_OBJ_FLAG_HIDDEN);
     }
+    /* a preset: where each group's links come from, over its columns (grey: the global table's, like its cards;
+       dim: no global links for it, nothing to choose) */
+    int dy = s.global ? 0 : SRC_DY, rows = view_rows();
+    for (int g = 0; g < 2; g++) {
+        if (s.global) {
+            lv_obj_add_flag(s.src_box[g], LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        lv_obj_clear_flag(s.src_box[g], LV_OBJ_FLAG_HIDDEN);
+        int src = control_source(ui->rig, s.key, key_modes(), g, 0), any = global_links(ui, g, 0, -1);
+        theme_set_text(s.src_text[g], src == CS_GLOBAL && !any ? "\xE2\x80\x93" : T(sources[src]));
+        theme_set_color(s.src_text[g], !any ? C_OFF : view_src(s.vsel) == g ? C_ACCENT : src == CS_PRESET ? C_TEXT : C_LABEL);
+        lv_obj_set_style_outline_width(s.src_box[g], view_src(s.vsel) == g ? 2 : 0, 0);
+    }
     int ccol = -1, cidx = -1;
     view_at(s.vsel, &ccol, &cidx);
     for (int c = 0; c < 3; c++) {
         int n = s.col_n[c];
         if (s.follow && c == ccol && cidx < s.col_top[c])   /* the cursor in view */
             s.col_top[c] = cidx;
-        if (s.follow && c == ccol && cidx >= s.col_top[c] + SLOTS)
-            s.col_top[c] = cidx - SLOTS + 1;
-        if (s.col_top[c] > n - SLOTS)
-            s.col_top[c] = n - SLOTS;
+        if (s.follow && c == ccol && cidx >= s.col_top[c] + rows)
+            s.col_top[c] = cidx - rows + 1;
+        if (s.col_top[c] > n - rows)
+            s.col_top[c] = n - rows;
         if (s.col_top[c] < 0)
             s.col_top[c] = 0;
         char title[40];
-        if (n - 1 > SLOTS - 1)                          /* more cards than fit: how many */
-            lv_snprintf(title, sizeof title, "%s \xC2\xB7 %d", T(whens[c]), n - 1);
+        if (n - 1 > rows - 1)                           /* more cards than fit: how many */
+            lv_snprintf(title, sizeof title, "%s \xC2\xB7 %d", when_text(col_when[c]), n - 1);
         else
-            lv_snprintf(title, sizeof title, "%s", T(whens[c]));
+            lv_snprintf(title, sizeof title, "%s", when_text(col_when[c]));
         theme_set_text(s.col_title[c], title);
         theme_set_color(s.col_title[c], c == ccol ? C_TEXT : C_LABEL);
+        lv_obj_set_y(s.col_title[c], TITLE_Y + dy);
         for (int j = 0; j < SLOTS; j++) {
             int idx = s.col_top[c] + j;
             struct slot *sl = &s.slots[c][j];
-            if (idx >= n) {
+            lv_obj_set_y(sl->box, SLOT_Y + dy + j * (SLOT_H + SLOT_GAP));
+            if (idx >= n || j >= rows) {
                 lv_obj_add_flag(sl->box, LV_OBJ_FLAG_HIDDEN);
                 continue;
             }
@@ -1094,7 +1242,8 @@ static void enter(struct ui_ctx *ui)
             s.key = ui->controls_key;
         s.list.sel = 0;
         s.list.top = 0;
-        s.vsel = R_LINKS;                               /* the view: on the first press card */
+        s.vsel = view_cards();                          /* the view: on the first press card */
+        s.nkept[0] = s.nkept[1] = 0;                    /* opened anew: no links kept from a source turned */
         s.psel = 1;                                     /* the pedal view: on the first card */
         s.follow = 1;
         s.ptop = 0;
@@ -1217,6 +1366,8 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             knob(ui, s.list.sel, d);
         else if (s.vsel < R_LINKS)
             knob(ui, s.vsel, d);
+        else if (view_src(s.vsel) >= 0)
+            step_source(ui, view_src(s.vsel), d);
         return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {                 /* acts on release: held = remove */

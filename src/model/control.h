@@ -34,11 +34,30 @@ void control_alt_flip(struct rig *r, int key);
    empty second function) is not switched to: the key would do nothing until held again. */
 int control_alt_ready(const struct rig *r, int key, int mode);
 
-/* The global links of key's press group in `modes` (one enum control_mode bit; CM_ALL for the keys of every mode)
-   copied into the preset's table, when that group runs from the global one: a link then added to the preset there
-   joins them instead of taking their place. alt: the second function's group. 0, or -1 = no room for them and
-   the link to come (nothing copied). */
-int control_own_group(struct rig *r, int key, int modes, int alt);
+/* The global links of key's group in `modes` (one enum control_mode bit; CM_ALL for the keys of every mode; hold:
+   the long press group) copied into the preset's table, when that group runs from the global one: a link then
+   added to the preset there joins them instead of taking their place. alt: the second function's group. 0, or -1
+   = no room for them and the link to come (nothing copied). */
+int control_own_group(struct rig *r, int key, int modes, int hold, int alt);
+
+/* Where a group's links come from on a preset (the links screen names it and changes it): the global table (the
+   preset has no link there), the preset, or nowhere (the preset has only CA_NOTHING links there: the key does
+   nothing, the global links kept out). */
+enum control_source { CS_GLOBAL, CS_PRESET, CS_NOTHING };
+int control_source(const struct rig *r, int key, int mode, int hold, int alt);
+/* That group given another source, all or nothing: 0, -1 = the table is full, 1 = CS_PRESET with nothing to make
+   it of (no links kept, none in the global table). To CS_PRESET: the links in kept[] (*nkept of them, then 0) come
+   back, else the global ones are copied; from CS_PRESET: its links go to kept[] (CONTROL_MAX entries, *nkept set)
+   when given, so turning back loses nothing. A link of other modes too keeps those. */
+int control_set_source(struct rig *r, int key, int modes, int hold, int alt, int to, struct control *kept, int *nkept);
+/* A link just left that group of the preset (removed by the player): when the group has none left there and the
+   global table has links for it, a CA_NOTHING link keeps those out, so what was removed stays removed (the
+   group's source brings the global ones back). 1 = one was added. */
+int control_keep_out(struct rig *r, int key, int modes, int hold, int alt);
+/* The preset's links of that group taken out of `modes` (nothing_only: its CA_NOTHING links alone), the real ones
+   copied to out[] (at most max) when given: how many were copied, or taken when out is 0. */
+int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int nothing_only, struct control *out,
+                       int max);
 
 /* Whether link l acts now in `mode`: of the function its key plays (FREE: the links without CF_ALT; ALTERNATE:
    the function switched to, press links only; not a long press link of a key holding an ADSR's gate,
