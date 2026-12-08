@@ -2,10 +2,15 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## v0.5.21
+## v0.5.22
 
 - GLOBAL › DISPLAY › TELA INICIAL: escolhe o modo de footswitch com que a pedaleira abre (`ÚLTIMO USADO`, `PRESET`,
   `STOMP` ou `CENAS`); `ÚLTIMO USADO`, o padrão, mantém o comportamento de abrir no último modo usado.
+- App Android: o logo do waveod vira o ícone do app (adaptativo, com camada monocromática para ícones temáticos) e
+  uma tela de splash mostra o logo completo sobre o preto antes da interface.
+
+## v0.5.21
+
 - App Android: a grade da cadeia desenha a terceira linha (`LINHA 3`), com 18 células e as filas mais próximas do
   Studio.
 - As pontas de cada fila podem ser tocadas para escolher onde ela começa (IN, RTN, AUX) e onde termina (OUT, ENVIO,
