@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pedrocamargo.waveod.core.link.LinkStatus
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.i18n.tr
 
 /**
  * The app's chrome, one system for every screen: the nine tabs on top (as waveod Studio's top bar), a screen
@@ -181,12 +182,12 @@ fun ConnectionChip(status: LinkStatus?) {
 }
 
 internal fun phaseText(s: LinkStatus?): String = when (s?.phase) {
-    "connected" -> "conectado"
-    "starting" -> "iniciando…"
-    "searching" -> if (s.code == "py.link_busy") "porta MIDI em uso" else "procurando o pedal…"
-    "busy" -> "porta MIDI em uso"
-    "silent" -> "o pedal não respondeu"
-    "old" -> "firmware antigo (protocolo ${s.protocol})"
-    "updating" -> "gravando firmware…"
-    else -> s?.message?.ifBlank { "procurando o pedal…" } ?: "iniciando…"
+    "connected" -> tr("conectado")
+    "starting" -> tr("iniciando…")
+    "searching" -> if (s.code == "py.link_busy") tr("porta MIDI em uso") else tr("procurando o pedal…")
+    "busy" -> tr("porta MIDI em uso")
+    "silent" -> tr("o pedal não respondeu")
+    "old" -> tr("firmware antigo (protocolo %d)").format(s.protocol)
+    "updating" -> tr("gravando firmware…")
+    else -> s?.message?.ifBlank { tr("procurando o pedal…") } ?: tr("iniciando…")
 }

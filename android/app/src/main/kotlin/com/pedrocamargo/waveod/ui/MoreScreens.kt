@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -161,8 +162,8 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
                 }
             },
             second = {
-                WvChip("Pedal", source == "pedal") { source = "pedal" }
-                WvChip("wvlib", source == "wvlib") { source = "wvlib" }
+                WvChip(tr("Pedal"), source == "pedal") { source = "pedal" }
+                WvChip(tr("wvlib"), source == "wvlib") { source = "wvlib" }
             },
         )
         if (source == "wvlib") {
@@ -182,7 +183,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
     confirmRemove?.let { m ->
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
-            title = { Text("Remover módulo?") },
+            title = { Text(tr("Remover módulo?")) },
             text = { Text("${m.jStr("name")} será removido da biblioteca do pedal.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -199,12 +200,12 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
                     }
                 }) { Text(t("effects.remove"), color = Wv.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
     }
     error?.let {
-        AlertDialog(onDismissRequest = { error = null }, title = { Text("Efeitos") },
+        AlertDialog(onDismissRequest = { error = null }, title = { Text(tr("Efeitos")) },
             text = { Text(it) }, confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
@@ -332,7 +333,7 @@ fun NamScreen(session: PedalSession, state: PedalState) {
             }, onError = { error = it })
     }
     error?.let {
-        AlertDialog(onDismissRequest = { error = null }, title = { Text("NAM / Clone") }, text = { Text(it) },
+        AlertDialog(onDismissRequest = { error = null }, title = { Text(tr("NAM / Clone")) }, text = { Text(it) },
             confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
@@ -368,7 +369,7 @@ private fun NamSheet(
                 Text(picked?.name ?: "Escolher um .nam")
             }
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(value = name, onValueChange = { name = it.take(16) }, label = { Text("Nome") },
+            OutlinedTextField(value = name, onValueChange = { name = it.take(16) }, label = { Text(tr("Nome")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             if (canConvert) {
                 Spacer(Modifier.height(8.dp))
@@ -426,19 +427,19 @@ private fun NamSheet(
                         }
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(7.dp)) {
-                    Text("Só renomear")
+                    Text(tr("Só renomear"))
                 }
             }
             if (existing != null && existing.jInt("kind") != 0) {
                 Spacer(Modifier.height(6.dp))
                 var confirm by remember { mutableStateOf(false) }
                 TextButton(onClick = { confirm = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text("Apagar slot", color = Wv.off)
+                    Text(tr("Apagar slot"), color = Wv.off)
                 }
                 if (confirm) AlertDialog(
                     onDismissRequest = { confirm = false },
                     title = { Text("Apagar o slot ${slot + 1}?") },
-                    text = { Text("A captura é removida do pedal; presets que usam este slot ficam sem ela.") },
+                    text = { Text(tr("A captura é removida do pedal; presets que usam este slot ficam sem ela.")) },
                     confirmButton = {
                         TextButton(onClick = {
                             confirm = false
@@ -451,14 +452,14 @@ private fun NamSheet(
                                     withContext(Dispatchers.Main) { onBusy(false); onError(e.message ?: "falhou") }
                                 }
                             }
-                        }) { Text("Apagar", color = Wv.error) }
+                        }) { Text(tr("Apagar"), color = Wv.error) }
                     },
-                    dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
+                    dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Cancelar")) } },
                     containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
                 )
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
         }
     }
 }
@@ -518,7 +519,7 @@ fun IrsScreen(session: PedalSession, state: PedalState) {
             onError = { error = it })
     }
     error?.let {
-        AlertDialog(onDismissRequest = { error = null }, title = { Text("IRs") }, text = { Text(it) },
+        AlertDialog(onDismissRequest = { error = null }, title = { Text(tr("IRs")) }, text = { Text(it) },
             confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
@@ -572,11 +573,11 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 if (existing?.jBool("used") == true) {
                     var confirm by remember { mutableStateOf(false) }
-                    TextButton(onClick = { confirm = true }, enabled = !busy) { Text("Apagar", color = Wv.off) }
+                    TextButton(onClick = { confirm = true }, enabled = !busy) { Text(tr("Apagar"), color = Wv.off) }
                     if (confirm) AlertDialog(
                         onDismissRequest = { confirm = false },
                         title = { Text("Apagar a IR do slot ${slot + 1}?") },
-                        text = { Text("O slot fica vazio; presets que usam esta IR deixam de ter o filtro.") },
+                        text = { Text(tr("O slot fica vazio; presets que usam esta IR deixam de ter o filtro.")) },
                         confirmButton = {
                             TextButton(onClick = {
                                 confirm = false
@@ -589,9 +590,9 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
                                         withContext(Dispatchers.Main) { busy = false; onError(e.message ?: "falhou") }
                                     }
                                 }
-                            }) { Text("Apagar", color = Wv.error) }
+                            }) { Text(tr("Apagar"), color = Wv.error) }
                         },
-                        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancelar") } },
+                        dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Cancelar")) } },
                         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
                     )
                 }
@@ -623,7 +624,7 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
                         color = if (p.jBool("clipped")) Wv.error else Wv.off,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (p.jBool("clipped")) Text("O arquivo estoura; vai ser limitado.", color = Wv.error,
+                    if (p.jBool("clipped")) Text(tr("O arquivo estoura; vai ser limitado."), color = Wv.error,
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     IrResponse(samples)
@@ -631,13 +632,13 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
             }
             previewError?.let { Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(value = name, onValueChange = { name = it.take(16) }, label = { Text("Nome") },
+            OutlinedTextField(value = name, onValueChange = { name = it.take(16) }, label = { Text(tr("Nome")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 Switch(checked = normalize, onCheckedChange = { normalize = it },
                     colors = SwitchDefaults.colors(checkedThumbColor = Wv.bg, checkedTrackColor = Wv.accent))
                 Spacer(Modifier.width(8.dp))
-                Text("Normalizar ao padrão de fábrica", color = Wv.label, style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Normalizar ao padrão de fábrica"), color = Wv.label, style = MaterialTheme.typography.bodyMedium)
             }
             Button(
                 onClick = {
@@ -673,7 +674,7 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
                 else Text(if (picked != null) "Converter e gravar" else "Renomear")
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
         }
     }
 }
@@ -704,7 +705,7 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
             t("title.drums"),
             "${d?.jInt("places") ?: 0} lugares · ${d?.jInt("sounds") ?: 0} sons · até ${d?.jInt("max_events") ?: 0} eventos",
         ) {
-            TextButton(onClick = { importing = true }) { Text("Importar .mid") }
+            TextButton(onClick = { importing = true }) { Text(tr("Importar .mid")) }
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
@@ -783,8 +784,8 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
     }
     renaming?.let { place ->
         var name by remember(place) { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { renaming = null }, title = { Text("Renomear padrão") },
-            text = { OutlinedTextField(value = name, onValueChange = { name = it.take(16) }, label = { Text("Nome") }, singleLine = true) },
+        AlertDialog(onDismissRequest = { renaming = null }, title = { Text(tr("Renomear padrão")) },
+            text = { OutlinedTextField(value = name, onValueChange = { name = it.take(16) }, label = { Text(tr("Nome")) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     val n = name.trim()
@@ -797,13 +798,13 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
                             withContext(Dispatchers.Main) { error = e.message }
                         }
                     }
-                }) { Text("Salvar") }
+                }) { Text(tr("Salvar")) }
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
     error?.let {
-        AlertDialog(onDismissRequest = { error = null }, title = { Text("Bateria") }, text = { Text(it) },
+        AlertDialog(onDismissRequest = { error = null }, title = { Text(tr("Bateria")) }, text = { Text(it) },
             confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
@@ -858,7 +859,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                 state.controlsIndex = null
                 state.controlsGlobal = true
                 state.controlsOpen = true
-            }) { Text("Controles globais") }
+            }) { Text(tr("Controles globais")) }
             if (busy) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
             }
@@ -875,7 +876,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                     val rows = card.rows.filter { s[it.name] is JsonObject }
                     if (rows.isEmpty()) continue
                     item(key = "card_" + card.id) {
-                        SectionTitle(card.title)
+                        SectionTitle(tr(card.title))
                     }
                     items(rows, key = { it.name }) { r ->
                         val o = s[r.name] as JsonObject
@@ -885,9 +886,9 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                 }
                 item {
                     Spacer(Modifier.height(10.dp))
-                    SectionTitle("EQ global")
+                    SectionTitle(tr("EQ global"))
                     val eq = s["eq"] as? JsonArray
-                    if (eq == null) Text("sem EQ", color = Wv.off)
+                    if (eq == null) Text(tr("sem EQ"), color = Wv.off)
                     else {
                         val vals = eq.mapNotNull { (it as? JsonObject)?.let { o -> (o["value"] as? JsonPrimitive)?.content?.toFloatOrNull() } }.toFloatArray()
                         if (vals.size >= 30) EqGraph(vals)
@@ -910,7 +911,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
         }
     }
     error?.let {
-        AlertDialog(onDismissRequest = { error = null }, title = { Text("Global") }, text = { Text(it) },
+        AlertDialog(onDismissRequest = { error = null }, title = { Text(tr("Global")) }, text = { Text(it) },
             confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
@@ -942,12 +943,12 @@ private fun GlobalRow(
     val ctl = r.ctl
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(r.title, color = if (ro) Wv.off else Wv.label, style = MaterialTheme.typography.bodyMedium,
+            Text(tr(r.title), color = if (ro) Wv.off else Wv.label, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(com.pedrocamargo.waveod.core.protocol.GlobalSet.text(settings, r),
+            Text(tr(com.pedrocamargo.waveod.core.protocol.GlobalSet.text(settings, r)),
                 color = Wv.text, style = MaterialTheme.typography.bodyMedium, fontFamily = Wv.mono)
         }
-        r.hint?.let { Text(it, color = Wv.off, style = MaterialTheme.typography.bodySmall) }
+        r.hint?.let { Text(tr(it), color = Wv.off, style = MaterialTheme.typography.bodySmall) }
         when (ctl) {
             is Choice -> {
                 if (ctl.options.size <= 4) {
@@ -959,7 +960,7 @@ private fun GlobalRow(
                                 .background(if (on) Wv.accent else Wv.raised)
                                 .clickable(enabled = enabled && !ro) { onChange(i.toFloat()) }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                Text(name, color = if (on) Wv.accentInk else Wv.label,
+                                Text(tr(name), color = if (on) Wv.accentInk else Wv.label,
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -982,9 +983,9 @@ private fun GlobalRow(
             Tempo -> {
                 if ((raw ?: 0f) <= 0f) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Desligado", color = Wv.off, style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("Desligado"), color = Wv.off, style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.width(8.dp))
-                        TextButton(onClick = { if (enabled) onChange(120f) }, enabled = enabled) { Text("Usar 120") }
+                        TextButton(onClick = { if (enabled) onChange(120f) }, enabled = enabled) { Text(tr("Usar 120")) }
                     }
                 } else {
                     var value by remember(o) { mutableStateOf(raw ?: 120f) }
@@ -994,12 +995,12 @@ private fun GlobalRow(
                             valueRange = 40f..300f, enabled = enabled,
                             colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
                                 inactiveTrackColor = Wv.track), modifier = Modifier.weight(1f))
-                        TextButton(onClick = { if (enabled) onChange(0f) }, enabled = enabled) { Text("Desligar") }
+                        TextButton(onClick = { if (enabled) onChange(0f) }, enabled = enabled) { Text(tr("Desligar")) }
                     }
                 }
             }
             is Exp -> {
-                Text("Calibração do ${ctl.pedal}", color = Wv.off, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Calibração do %s").format(ctl.pedal), color = Wv.off, style = MaterialTheme.typography.bodySmall)
             }
             is Range -> {
                 if (raw != null && hi > lo && !ro) {
@@ -1116,12 +1117,12 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
             OutlinedButton(onClick = { scope.launch { readProfile() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("Ler perfil")
+                Text(tr("Ler perfil"))
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
         val p = profile
-        if (p == null) Text("Lendo o perfil…", color = Wv.label)
+        if (p == null) Text(tr("Lendo o perfil…"), color = Wv.label)
         else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Metric("Bloco", "%.2f ms".format(p.jFloat("block_ms")), Modifier.weight(1f))
@@ -1129,10 +1130,10 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
                 Metric("Orçamento", "${p.jLong("budget") / 1000} k", Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
-            Text("Histórico (ms por bloco)", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+            Text(tr("Histórico (ms por bloco)"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
             PerfHistory(history)
             Spacer(Modifier.height(12.dp))
-            Text("Slots", color = Wv.text, style = MaterialTheme.typography.titleLarge)
+            Text(tr("Slots"), color = Wv.text, style = MaterialTheme.typography.titleLarge)
             val slots = p.jArr("slots")
             slots.forEach { el ->
                 val s = el.jsonObject
@@ -1148,9 +1149,9 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Bench de um amp", color = Wv.text, style = MaterialTheme.typography.titleLarge)
+        Text(tr("Bench de um amp"), color = Wv.text, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(6.dp))
-        if (catalog.isEmpty()) Text("Sem catálogo de amps (protocolo 8+).", color = Wv.off)
+        if (catalog.isEmpty()) Text(tr("Sem catálogo de amps (protocolo 8+)."), color = Wv.off)
         else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(catalog.size) { i ->
@@ -1179,7 +1180,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
                 }
             }, enabled = !busy, shape = RoundedCornerShape(7.dp)) {
                 if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accentInk, strokeWidth = 2.dp)
-                else Text("Medir")
+                else Text(tr("Medir"))
             }
             bench?.let { b ->
                 Spacer(Modifier.height(10.dp))
@@ -1192,7 +1193,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Bench de um .c", color = Wv.text, style = MaterialTheme.typography.titleLarge)
+        Text(tr("Bench de um .c"), color = Wv.text, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { pickC() }, enabled = !cBusy && builder != null, shape = RoundedCornerShape(7.dp)) {
@@ -1202,7 +1203,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
                 Spacer(Modifier.width(10.dp))
                 CircularProgressIndicator(Modifier.size(18.dp), color = Wv.accent, strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Compilando e medindo…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Compilando e medindo…"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
             }
         }
         cResult?.let { b ->
@@ -1299,14 +1300,14 @@ fun ReampSheet(session: PedalSession, onClose: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text("Reamp", style = MaterialTheme.typography.headlineMedium)
-            Text("Um WAV entra na cadeia pela reprodução 3 do USB (pedal em 6-in/4-out).", color = Wv.label,
+            Text(tr("Reamp"), style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Um WAV entra na cadeia pela reprodução 3 do USB (pedal em 6-in/4-out)."), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(12.dp))
             val i = info
             val st = state
             if (i == null || ((i["frames"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L) == 0L) {
-                Text("Nenhum som carregado.", color = Wv.off, style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Nenhum som carregado."), color = Wv.off, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Text((i["name"] as? JsonPrimitive)?.content ?: "", color = Wv.text,
                     style = MaterialTheme.typography.titleMedium)
@@ -1422,12 +1423,12 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Level", style = MaterialTheme.typography.headlineMedium)
-            Text("Toca o loop em cada preset e mede o que volta do USB; o volume é ajustado para um alvo só.",
+            Text(tr("Level"), style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Toca o loop em cada preset e mede o que volta do USB; o volume é ajustado para um alvo só."),
                 color = Wv.label, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             if (picked.isEmpty()) {
-                Text("Escolha ao menos um preset abaixo.", color = Wv.off)
+                Text(tr("Escolha ao menos um preset abaixo."), color = Wv.off)
             } else {
                 Text("${picked.size} presets · janela ${"%.1f".format(window)} s", color = Wv.label,
                     style = MaterialTheme.typography.bodySmall)
@@ -1452,7 +1453,7 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { measure() }, enabled = !busy && picked.isNotEmpty(), shape = RoundedCornerShape(7.dp)) {
                     if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accentInk, strokeWidth = 2.dp)
-                    else Text("Medir")
+                    else Text(tr("Medir"))
                 }
                 OutlinedButton(onClick = {
                     val changes = rows.mapNotNull { r ->
@@ -1472,7 +1473,7 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
                             withContext(Dispatchers.Main) { error = e.message; busy = false }
                         }
                     }
-                }, enabled = !busy && rows.isNotEmpty(), shape = RoundedCornerShape(7.dp)) { Text("Aplicar") }
+                }, enabled = !busy && rows.isNotEmpty(), shape = RoundedCornerShape(7.dp)) { Text(tr("Aplicar")) }
                 if (undo != null) OutlinedButton(onClick = {
                     scope.launch(Dispatchers.IO) {
                         try {
@@ -1486,7 +1487,7 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
                             withContext(Dispatchers.Main) { error = e.message }
                         }
                     }
-                }, shape = RoundedCornerShape(7.dp)) { Text("Desfazer") }
+                }, shape = RoundedCornerShape(7.dp)) { Text(tr("Desfazer")) }
             }
             if (rows.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
@@ -1572,27 +1573,27 @@ fun FavoritesSheet(session: PedalSession, state: PedalState, onClose: () -> Unit
 
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Favoritos", style = MaterialTheme.typography.headlineMedium)
-            Text("Um bloco salvo por nome; toque para aplicar no preset atual.", color = Wv.label,
+            Text(tr("Favoritos"), style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Um bloco salvo por nome; toque para aplicar no preset atual."), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { pickFavorites@ run { saving = true; saveName = "" } },
                     enabled = state.selectedSlot != null && !busy, shape = RoundedCornerShape(7.dp)) {
-                    Text("Salvar bloco")
+                    Text(tr("Salvar bloco"))
                 }
-                OutlinedButton(onClick = { import() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) { Text("Importar .wvfav") }
-                OutlinedButton(onClick = { export() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) { Text("Exportar") }
+                OutlinedButton(onClick = { import() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) { Text(tr("Importar .wvfav")) }
+                OutlinedButton(onClick = { export() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) { Text(tr("Exportar")) }
             }
             Spacer(Modifier.height(6.dp))
             if (busy) Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp)); Text("Trabalhando…", color = Wv.label)
+                Spacer(Modifier.width(8.dp)); Text(tr("Trabalhando…"), color = Wv.label)
             }
             if (list == null) Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Wv.accent)
             } else if (list!!.isEmpty()) {
-                Text("Nenhum favorito no pedal.", color = Wv.off, style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Nenhum favorito no pedal."), color = Wv.off, style = MaterialTheme.typography.bodyMedium)
             } else {
                 LazyColumn(Modifier.height(320.dp)) {
                     items(list!!.size) { i ->
@@ -1649,9 +1650,9 @@ fun FavoritesSheet(session: PedalSession, state: PedalState, onClose: () -> Unit
     }
 
     if (saving) {
-        AlertDialog(onDismissRequest = { saving = false }, title = { Text("Salvar como favorito") },
+        AlertDialog(onDismissRequest = { saving = false }, title = { Text(tr("Salvar como favorito")) },
             text = { OutlinedTextField(value = saveName, onValueChange = { saveName = it.take(16) },
-                label = { Text("Nome") }, singleLine = true) },
+                label = { Text(tr("Nome")) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     val slot = state.selectedSlot
@@ -1668,17 +1669,17 @@ fun FavoritesSheet(session: PedalSession, state: PedalState, onClose: () -> Unit
                             }
                         }
                     }
-                }) { Text("Salvar") }
+                }) { Text(tr("Salvar")) }
             },
-            dismissButton = { TextButton(onClick = { saving = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { saving = false }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
     renaming?.let { pair ->
         val key = pair.first
         var text by remember(key) { mutableStateOf(pair.second) }
-        AlertDialog(onDismissRequest = { renaming = null }, title = { Text("Renomear favorito") },
+        AlertDialog(onDismissRequest = { renaming = null }, title = { Text(tr("Renomear favorito")) },
             text = { OutlinedTextField(value = text, onValueChange = { text = it.take(16) },
-                label = { Text("Nome") }, singleLine = true) },
+                label = { Text(tr("Nome")) }, singleLine = true) },
             confirmButton = {
                 TextButton(onClick = {
                     renaming = null
@@ -1690,9 +1691,9 @@ fun FavoritesSheet(session: PedalSession, state: PedalState, onClose: () -> Unit
                             withContext(Dispatchers.Main) { error = e.message }
                         }
                     }
-                }) { Text("Salvar") }
+                }) { Text(tr("Salvar")) }
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
 }
@@ -1742,10 +1743,10 @@ private fun MidiImportDialog(
 
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Importar MIDI") },
+        title = { Text(tr("Importar MIDI")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                Text("Um arquivo MIDI vira um padrão da bateria; só os sons do pedal entram.", color = Wv.label,
+                Text(tr("Um arquivo MIDI vira um padrão da bateria; só os sons do pedal entram."), color = Wv.label,
                     style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1770,20 +1771,20 @@ private fun MidiImportDialog(
                     Switch(checked = once, onCheckedChange = { once = it; preview = null; record = null },
                         colors = SwitchDefaults.colors(checkedThumbColor = Wv.accentInk, checkedTrackColor = Wv.accent))
                     Spacer(Modifier.width(8.dp))
-                    Text("Tocar uma vez (não repete)", color = Wv.text, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Tocar uma vez (não repete)"), color = Wv.text, style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = name, onValueChange = { name = it.take(16) },
-                    label = { Text("Nome (até 16)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    label = { Text(tr("Nome (até 16)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) {
-                        Text("Escolher .mid")
+                        Text(tr("Escolher .mid"))
                     }
                     if (busy) {
                         CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Lendo…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Lendo…"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 preview?.let { p ->
@@ -1794,14 +1795,14 @@ private fun MidiImportDialog(
                         Text("${"%.1f".format((p["beats"] as JsonPrimitive).content.toDouble())} tempos · " +
                             "${p.jInt("events")} eventos" + if (p.jInt("cut") > 0) " · ${p.jInt("cut")} compassos cortados" else "",
                             color = Wv.label, style = MaterialTheme.typography.bodySmall)
-                        if (p.jBool("all_channels")) Text("O arquivo não tem o canal 10; usei todos os canais.",
+                        if (p.jBool("all_channels")) Text(tr("O arquivo não tem o canal 10; usei todos os canais."),
                             color = Wv.off, style = MaterialTheme.typography.bodySmall)
                         val dropped = p.jStr("dropped")
                         if (dropped.isNotBlank()) Text("Fora do banco: $dropped", color = Wv.off,
                             style = MaterialTheme.typography.bodySmall)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Gravar no lugar", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Gravar no lugar"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         items(20) { i ->
                             val slot = (drums?.jArr("slots")?.getOrNull(i)) as? JsonObject
@@ -1839,9 +1840,9 @@ private fun MidiImportDialog(
                         withContext(Dispatchers.Main) { error = e.message; busy = false }
                     }
                 }
-            }, enabled = record != null && !busy) { Text("Gravar") }
+            }, enabled = record != null && !busy) { Text(tr("Gravar")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancelar")) } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
 }
@@ -1898,7 +1899,7 @@ fun PackSheet(
 
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Importar pack", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Importar pack"), style = MaterialTheme.typography.headlineMedium)
             val p = plan
             if (p == null) {
                 Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
@@ -1919,7 +1920,7 @@ fun PackSheet(
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     if (blocking.isNotEmpty()) {
                         item {
-                            Text("Escolha os slots", color = Wv.text, style = MaterialTheme.typography.titleMedium,
+                            Text(tr("Escolha os slots"), color = Wv.text, style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(vertical = 6.dp))
                         }
                     }
@@ -1936,7 +1937,7 @@ fun PackSheet(
                                 Text("A biblioteca de módulos não tem espaço para este pack.", color = Wv.error,
                                     style = MaterialTheme.typography.bodySmall)
                             } else {
-                                if (action == "conflict") Text("Duas coisas para o mesmo slot; escolha outro.",
+                                if (action == "conflict") Text(tr("Duas coisas para o mesmo slot; escolha outro."),
                                     color = Wv.error, style = MaterialTheme.typography.bodySmall)
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     items(options) { (slot, name) ->
@@ -1957,7 +1958,7 @@ fun PackSheet(
                                                 .background(if (on) Wv.error else Wv.raised)
                                                 .clickable { replan(choices + (key to "skip")) }
                                                 .padding(horizontal = 7.dp, vertical = 4.dp)) {
-                                                Text("Pular", color = if (on) Wv.bg else Wv.off,
+                                                Text(tr("Pular"), color = if (on) Wv.bg else Wv.off,
                                                     style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
@@ -1968,7 +1969,7 @@ fun PackSheet(
                     }
                     if (modules.isNotEmpty()) {
                         item {
-                            Text("Módulos de efeito", color = Wv.text, style = MaterialTheme.typography.titleMedium,
+                            Text(tr("Módulos de efeito"), color = Wv.text, style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
                         }
                         items(modules, key = { it.jStr("key") }) { it ->
@@ -2024,7 +2025,7 @@ fun PackSheet(
                 Spacer(Modifier.height(6.dp))
                 Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
         }
     }
 }
@@ -2108,7 +2109,7 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = q, onValueChange = { q = it.take(80) }, singleLine = true,
-                placeholder = { Text("Buscar no wvlib") }, modifier = Modifier.weight(1f),
+                placeholder = { Text(tr("Buscar no wvlib")) }, modifier = Modifier.weight(1f),
                 leadingIcon = if (loading) {
                     { CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp) }
                 } else null)
@@ -2155,7 +2156,7 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
             }
         } else if (r != null && r!!.jArr("items").isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Nenhum efeito para esta busca.", color = Wv.off)
+                Text(tr("Nenhum efeito para esta busca."), color = Wv.off)
             }
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
@@ -2200,7 +2201,7 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
                         p == null -> Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text("Lendo o módulo…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Lendo o módulo…"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
                         }
                         p.jStr("error").isNotEmpty() -> Text(p.jStr("error"), color = Wv.error,
                             style = MaterialTheme.typography.bodySmall)
@@ -2221,7 +2222,7 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text("Instalando no pedal…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Instalando no pedal…"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -2229,14 +2230,14 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
             confirmButton = {
                 Row {
                     TextButton(onClick = { install(item, false) },
-                        enabled = preview?.jStr("error")?.isEmpty() == true && !busy) { Text("Instalar") }
+                        enabled = preview?.jStr("error")?.isEmpty() == true && !busy) { Text(tr("Instalar")) }
                     TextButton(onClick = { install(item, true) },
                         enabled = preview?.jStr("error")?.isEmpty() == true && !busy && state.rig != null) {
-                        Text("Instalar e testar")
+                        Text(tr("Instalar e testar"))
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { if (!busy) { detail = null; preview = null } }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { if (!busy) { detail = null; preview = null } }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
     }

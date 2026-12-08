@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -216,8 +217,8 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                 }
             },
             second = {
-                WvChip("Preset", !global) { global = false; state.controlsGlobal = false }
-                WvChip("Global", global) { global = true; state.controlsGlobal = true }
+                WvChip(tr("Preset"), !global) { global = false; state.controlsGlobal = false }
+                WvChip(tr("Global"), global) { global = true; state.controlsGlobal = true }
                 Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(20.dp).background(Wv.line))
                 MODE_NAMES.forEach { (bit, name) ->
                     WvChip(name, mode == bit) { mode = bit }
@@ -233,7 +234,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
         val controls = data
         if (controls == null || controls["table"] == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Este preset não tem tabela de controles própria.", color = Wv.off)
+                Text(tr("Este preset não tem tabela de controles própria."), color = Wv.off)
             }
             return@Column
         }
@@ -268,7 +269,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
         LazyColumn(Modifier.fillMaxSize()) {
             if (visible.isEmpty()) {
                 item {
-                    Text("Nenhuma ligação neste modo. Use “Nova ligação”.", color = Wv.off,
+                    Text(tr("Nenhuma ligação neste modo. Use “Nova ligação”."), color = Wv.off,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(20.dp))
                 }
@@ -294,13 +295,13 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                         Text(actionText(l), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         if (l.jInt("action") in 1..5) {
-                            Text("editar", color = Wv.accent, style = MaterialTheme.typography.labelSmall)
+                            Text(tr("editar"), color = Wv.accent, style = MaterialTheme.typography.labelSmall)
                         }
                         Spacer(Modifier.width(10.dp))
                         TextButton(onClick = {
                             links = links - l
                             dirty = true
-                        }) { Text("Remover", color = Wv.off, style = MaterialTheme.typography.labelSmall) }
+                        }) { Text(tr("Remover"), color = Wv.off, style = MaterialTheme.typography.labelSmall) }
                     }
                     HorizontalDivider(color = Wv.line.copy(alpha = 0.4f))
                 }
@@ -706,11 +707,11 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
                             var open by remember(i) { mutableStateOf(false) }
                             Box {
                                 OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp)) {
-                                    Text(MOD_TYPE_NAMES[type] ?: type)
+                                    Text(tr(MOD_TYPE_NAMES[type] ?: type))
                                 }
                                 DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
                                     MOD_TYPES.forEach { t ->
-                                        DropdownMenuItem(text = { Text(MOD_TYPE_NAMES[t] ?: t) }, onClick = {
+                                        DropdownMenuItem(text = { Text(tr(MOD_TYPE_NAMES[t] ?: t)) }, onClick = {
                                             open = false
                                             val cur = list[i]
                                             val base = if (cur.mType() == "off" || cur.mType() != t) defaultMod(t) else cur
@@ -833,7 +834,7 @@ private fun ModSlider(label: String, options: List<String>?, value: Int, min: In
     var v by remember(value) { mutableStateOf(value.coerceIn(min, max).toFloat()) }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row {
-            Text(label, color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text(tr(label), color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             Text(options?.getOrNull(v.toInt()) ?: v.toInt().toString(), color = Wv.text,
                 style = MaterialTheme.typography.bodySmall, fontFamily = Wv.mono)
         }
@@ -848,14 +849,14 @@ private fun ModSlider(label: String, options: List<String>?, value: Int, min: In
 private fun ModChoice(label: String, options: List<String>, index: Int, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(tr(label), color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         Box {
             OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp)) {
-                Text(options.getOrNull(index) ?: "—")
+                Text(tr(options.getOrNull(index) ?: "—"))
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
                 options.forEachIndexed { i, name ->
-                    DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(i) })
+                    DropdownMenuItem(text = { Text(tr(name)) }, onClick = { open = false; onPick(i) })
                 }
             }
         }

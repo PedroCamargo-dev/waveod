@@ -78,6 +78,7 @@ import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.protocol.Param
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.i18n.tr
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
@@ -104,7 +105,7 @@ fun GradeScreen(state: PedalState) {
     var presetList by remember { mutableStateOf(false) }
     if (rig == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Lendo o preset…", color = Wv.label)
+            Text(tr("Lendo o preset…"), color = Wv.label)
         }
         return
     }
@@ -152,9 +153,9 @@ fun GradeScreen(state: PedalState) {
             title = { Text(t("discard.title")) },
             text = { Text(t("discard.text").format(PresetCodec.label(index))) },
             confirmButton = {
-                TextButton(onClick = { pendingLoad = null; state.loadPreset(index) }) { Text("Descartar e carregar", color = Wv.error) }
+                TextButton(onClick = { pendingLoad = null; state.loadPreset(index) }) { Text(tr("Descartar e carregar"), color = Wv.error) }
             },
-            dismissButton = { TextButton(onClick = { pendingLoad = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { pendingLoad = null }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
     }
@@ -224,15 +225,15 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                         Icon(Icons.Outlined.MoreVert, "Mais do preset", tint = Wv.off, modifier = Modifier.size(16.dp))
                     }
                     DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }, containerColor = Wv.raised) {
-                        DropdownMenuItem(text = { Text("Controles do preset…") }, onClick = {
+                        DropdownMenuItem(text = { Text(tr("Controles do preset…")) }, onClick = {
                             presetMenu = false
                             state.controlsIndex = null
                             state.controlsGlobal = false
                             state.controlsOpen = true
                         })
-                        DropdownMenuItem(text = { Text("Cenas…") }, onClick = { presetMenu = false; onScenes() })
-                        DropdownMenuItem(text = { Text("Roteamento…") }, onClick = { presetMenu = false; onRoute() })
-                        DropdownMenuItem(text = { Text("Tempo e volume…") }, onClick = { presetMenu = false; onTempo() })
+                        DropdownMenuItem(text = { Text(tr("Cenas…")) }, onClick = { presetMenu = false; onScenes() })
+                        DropdownMenuItem(text = { Text(tr("Roteamento…")) }, onClick = { presetMenu = false; onRoute() })
+                        DropdownMenuItem(text = { Text(tr("Tempo e volume…")) }, onClick = { presetMenu = false; onTempo() })
                     }
                 }
             }
@@ -266,15 +267,15 @@ private fun BlockMenuButton(state: PedalState, onMove: () -> Unit) {
         }
         DropdownMenu(expanded = blockMenu, onDismissRequest = { blockMenu = false }, containerColor = Wv.raised) {
             if (state.selectedSlot != null) {
-                DropdownMenuItem(text = { Text("Mover ou inserir…") }, onClick = { blockMenu = false; onMove() })
-                DropdownMenuItem(text = { Text("Copiar bloco") }, onClick = { blockMenu = false; state.copySelected() })
+                DropdownMenuItem(text = { Text(tr("Mover ou inserir…")) }, onClick = { blockMenu = false; onMove() })
+                DropdownMenuItem(text = { Text(tr("Copiar bloco")) }, onClick = { blockMenu = false; state.copySelected() })
             }
             if (state.clip != null) {
                 DropdownMenuItem(text = { Text("Colar ${state.clip?.name ?: ""}") },
                     onClick = { blockMenu = false; state.pasteClipboard() })
             }
             if (state.selectedSlot != null) {
-                DropdownMenuItem(text = { Text("Remover bloco", color = Wv.error) },
+                DropdownMenuItem(text = { Text(tr("Remover bloco"), color = Wv.error) },
                     onClick = { blockMenu = false; state.removeSelected() })
             }
         }
@@ -353,14 +354,14 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = Wv.surface, contentColor = Wv.text) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Microfone do gabinete", style = MaterialTheme.typography.headlineMedium)
-                    Text("O Microfone A, o Microfone B e a mistura entre eles.", color = Wv.label,
+                    Text(tr("Microfone do gabinete"), style = MaterialTheme.typography.headlineMedium)
+                    Text(tr("O Microfone A, o Microfone B e a mistura entre eles."), color = Wv.label,
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                         micParams.forEach { p -> ParamRow(p, state) }
                     }
-                    TextButton(onClick = { micOpen = false }, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+                    TextButton(onClick = { micOpen = false }, modifier = Modifier.fillMaxWidth()) { Text(tr("Fechar")) }
                 }
             }
         }
@@ -536,11 +537,11 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
         }
         OutlinedTextField(
             value = filter, onValueChange = { filter = it },
-            singleLine = true, placeholder = { Text("Buscar por nome ou banco") },
+            singleLine = true, placeholder = { Text(tr("Buscar por nome ou banco")) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
         if (state.presets.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Lendo presets…", color = Wv.label) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("Lendo presets…"), color = Wv.label) }
         } else {
             val q = filter.trim().lowercase()
             val shown = state.presets.filter {
@@ -588,7 +589,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
             verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(14.dp), color = Wv.accent, strokeWidth = 2.dp)
             Spacer(Modifier.width(8.dp))
-            Text("Lendo o backup…", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+            Text(tr("Lendo o backup…"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
         }
     }
     message?.let {
@@ -618,7 +619,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                     }
                 }) { Text(t("restore.confirm"), color = Wv.accent) }
             },
-            dismissButton = { TextButton(onClick = { restoring = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { restoring = null }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
     }
@@ -627,8 +628,8 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
         PackSheet(session, state, target, path, onClose = { packFile = null }) { message = "Pack importado" }
     }
     packError?.let {
-        AlertDialog(onDismissRequest = { packError = null }, title = { Text("Pack") }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { packError = null }) { Text("Fechar") } },
+        AlertDialog(onDismissRequest = { packError = null }, title = { Text(tr("Pack")) }, text = { Text(it) },
+            confirmButton = { TextButton(onClick = { packError = null }) { Text(tr("Fechar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
     dialog?.let { pair ->
@@ -662,7 +663,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                     dialog = null
                 }) { Text(if (action == "rename") t("preset.save") else "OK") }
             },
-            dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text(tr("Cancelar")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
     }
@@ -703,7 +704,7 @@ private fun PresetDetailSheet(
                 if (error != null) Text(error!!, color = Wv.error, style = MaterialTheme.typography.bodySmall)
                 else Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp)); Text("Lendo o preset…", color = Wv.label,
+                    Spacer(Modifier.width(8.dp)); Text(tr("Lendo o preset…"), color = Wv.label,
                         style = MaterialTheme.typography.bodySmall)
                 }
             } else {
@@ -714,7 +715,7 @@ private fun PresetDetailSheet(
                     ((it as? JsonObject)?.get("type") as? JsonPrimitive)?.content != "off"
                 }?.size ?: 0
                 Spacer(Modifier.height(14.dp))
-                Text("CADEIA · ${blocks.size} blocos", color = Wv.off, style = MaterialTheme.typography.labelSmall)
+                Text(tr("CADEIA · %d blocos").format(blocks.size), color = Wv.off, style = MaterialTheme.typography.labelSmall)
                 Column(Modifier.padding(top = 4.dp)) {
                     blocks.forEach { b ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -727,14 +728,14 @@ private fun PresetDetailSheet(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("CENAS", color = Wv.off, style = MaterialTheme.typography.labelSmall)
+                Text(tr("CENAS"), color = Wv.off, style = MaterialTheme.typography.labelSmall)
                 Text(scenes.mapIndexed { i, n -> "C${i + 1} " + n.ifBlank { "—" } }.joinToString("   "),
                     color = Wv.text, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(12.dp))
-                Text("CONTROLES", color = Wv.off, style = MaterialTheme.typography.labelSmall)
+                Text(tr("CONTROLES"), color = Wv.off, style = MaterialTheme.typography.labelSmall)
                 Text(
-                    (if (c["own"] == JsonPrimitive(true)) "tabela própria" else "usa a tabela global") +
-                        " · $mods modulador(es)",
+                    tr(if (c["own"] == JsonPrimitive(true)) "tabela própria" else "usa a tabela global") +
+                        " · " + tr("%d modulador(es)").format(mods),
                     color = Wv.text, style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(18.dp))
@@ -746,7 +747,7 @@ private fun PresetDetailSheet(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Fechar")) }
         }
     }
 }
@@ -864,7 +865,7 @@ private fun MoveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
         ) else null
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Mover ou inserir") },
+        title = { Text(tr("Mover ou inserir")) },
         text = {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -892,7 +893,7 @@ private fun MoveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
                     )
                 } else {
                     Spacer(Modifier.height(6.dp))
-                    Text("Se a célula estiver ocupada, os dois blocos trocam.", color = Wv.off,
+                    Text(tr("Se a célula estiver ocupada, os dois blocos trocam."), color = Wv.off,
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -908,7 +909,7 @@ private fun MoveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
                 onClose()
             }, enabled = cell != null && state.selectedSlot != null) { Text(if (insert) "Inserir" else "Mover") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancelar")) } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
 }
@@ -937,13 +938,13 @@ fun PedalScreen(
     }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(t("title.pedal"), "Memória, flash e firmware") {
-            OutlinedButton(onClick = onReamp, shape = RoundedCornerShape(7.dp)) { Text("Reamp") }
-            OutlinedButton(onClick = onLevel, shape = RoundedCornerShape(7.dp)) { Text("Level") }
+            OutlinedButton(onClick = onReamp, shape = RoundedCornerShape(7.dp)) { Text(tr("Reamp")) }
+            OutlinedButton(onClick = onLevel, shape = RoundedCornerShape(7.dp)) { Text(tr("Level")) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
         Card2 {
             if (info == null) {
-                Text("Lendo o pedal…", color = Wv.label)
+                Text(tr("Lendo o pedal…"), color = Wv.label)
             } else {
                 val store = (info["store"] as? JsonObject)?.let { s ->
                     "setores ${s.num("sectors")} · usados ${s.num("sectors") - s.num("free")} · livres ${s.num("free")}"
@@ -956,7 +957,7 @@ fun PedalScreen(
                 if (store.isNotEmpty()) Key("Memória", store)
             }
         }
-        SectionTitle("Flash")
+        SectionTitle(tr("Flash"))
         Card2 {
             var dumpBusy by remember { mutableStateOf(false) }
             var dumpMsg by remember { mutableStateOf<String?>(null) }
@@ -974,23 +975,23 @@ fun PedalScreen(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cópia somente leitura dos 8 MB do flash.", color = Wv.label,
+                Text(tr("Cópia somente leitura dos 8 MB do flash."), color = Wv.label,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 OutlinedButton(onClick = { saveDump() }, enabled = !dumpBusy, shape = RoundedCornerShape(7.dp)) {
                     if (dumpBusy) CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accent, strokeWidth = 2.dp)
-                    else Text("Dump de 8 MB")
+                    else Text(tr("Dump de 8 MB"))
                 }
             }
             dumpMsg?.let { Text(it, color = Wv.ok, style = MaterialTheme.typography.bodySmall) }
         }
-        SectionTitle("Firmware")
+        SectionTitle(tr("Firmware"))
         Card2 {
             val selected = fw
             if (selected == null) {
-                Text("Nenhum .bin escolhido. O update faz backup dos presets e restaura depois.", color = Wv.label,
+                Text(tr("Nenhum .bin escolhido. O update faz backup dos presets e restaura depois."), color = Wv.label,
                     style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(onClick = { pickFw() }, shape = RoundedCornerShape(7.dp)) { Text("Escolher firmware .bin") }
+                OutlinedButton(onClick = { pickFw() }, shape = RoundedCornerShape(7.dp)) { Text(tr("Escolher firmware .bin")) }
             } else {
                 val (path, fi) = selected
                 Key("Arquivo", (fi["file"] as? JsonPrimitive)?.content ?: path.substringAfterLast('/'))
@@ -1002,14 +1003,14 @@ fun PedalScreen(
                         state.updateFirmware(path)
                     }, enabled = !state.firmwareBusy, shape = RoundedCornerShape(7.dp)) {
                         if (state.firmwareBusy) CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accentInk, strokeWidth = 2.dp)
-                        else Text("Gravar no pedal")
+                        else Text(tr("Gravar no pedal"))
                     }
                     OutlinedButton(onClick = { if (state.firmwareBusy) state.cancelFirmware() else fw = null },
                         shape = RoundedCornerShape(7.dp)) {
                         Text(if (state.firmwareBusy) "Cancelar gravação" else "Cancelar")
                     }
                 }
-                if (state.firmwareBusy) Text("Gravando e restaurando os presets… não desconecte o pedal.", color = Wv.accent,
+                if (state.firmwareBusy) Text(tr("Gravando e restaurando os presets… não desconecte o pedal."), color = Wv.accent,
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             }
             state.firmwareResult?.let {
@@ -1022,7 +1023,7 @@ fun PedalScreen(
                 Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall)
             }
         }
-        SectionTitle("Latência")
+        SectionTitle(tr("Latência"))
         Card2 {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -1031,7 +1032,7 @@ fun PedalScreen(
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedButton(onClick = { state.measureLatency() }, shape = RoundedCornerShape(7.dp)) {
-                    Text("Medir")
+                    Text(tr("Medir"))
                 }
             }
         }
@@ -1071,7 +1072,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
     val dstNames = listOf("Próxima", "Out", "Send", "Merge")
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text("Roteamento", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Roteamento"), style = MaterialTheme.typography.headlineMedium)
             Text(if (lanes == null) "Este pedal não expõe as linhas; só o modo." else
                 "${lanes.rows} linha(s) · ${if (lanes.holds) "segura" else "livre"} · o sinal pode entrar e sair por linha",
                 color = Wv.label, style = MaterialTheme.typography.bodySmall)
@@ -1095,8 +1096,8 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                         colors = SwitchDefaults.colors(checkedThumbColor = Wv.bg, checkedTrackColor = Wv.accent))
                     Spacer(Modifier.width(8.dp))
                     Column {
-                        Text("Terceira linha", color = Wv.text, style = MaterialTheme.typography.bodyMedium)
-                        Text("Uma cópia do sinal, mixada no fim (não entra em laço)", color = Wv.off,
+                        Text(tr("Terceira linha"), color = Wv.text, style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("Uma cópia do sinal, mixada no fim (não entra em laço)"), color = Wv.off,
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -1108,7 +1109,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                     Text("Começa em ${srcNames.getOrElse(r.src) { "?" }} · termina em ${dstNames.getOrElse(r.dst) { "?" }}",
                         color = Wv.label, style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                        Text("Entrada", color = Wv.label, style = MaterialTheme.typography.bodySmall,
+                        Text(tr("Entrada"), color = Wv.label, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.width(80.dp))
                         RoutePicker(rowIn, r.inEnd.kind, "Entrada", enabled = true) { kind ->
                             if (row == 2) state.setRowEnd(2, false, kind, r.inEnd.row, r.inEnd.col)
@@ -1134,7 +1135,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                        Text("Saída", color = Wv.label, style = MaterialTheme.typography.bodySmall,
+                        Text(tr("Saída"), color = Wv.label, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.width(80.dp))
                         RoutePicker(rowOut, r.outEnd.kind, "Saída", enabled = true) { kind ->
                             if (row == 2) state.setRowEnd(2, true, kind, r.outEnd.row, r.outEnd.col)
@@ -1165,7 +1166,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                 }
                 if (lanes.rows >= 3) {
                     Spacer(Modifier.height(10.dp))
-                    Text("Split e merge da terceira linha", color = Wv.text,
+                    Text(tr("Split e merge da terceira linha"), color = Wv.text,
                         style = MaterialTheme.typography.titleMedium)
                     lanes.joint3.forEachIndexed { i, v ->
                         LevelSlider(if (i < 3) "Split ${i + 1}" else "Merge ${i - 2}", v, true) {
@@ -1175,7 +1176,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Fechar")) }
         }
     }
 }
@@ -1232,11 +1233,11 @@ private fun TempoDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
     var taps by remember { mutableStateOf<List<Long>>(emptyList()) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Tempo e volume") },
+        title = { Text(tr("Tempo e volume")) },
         text = {
             Column {
                 Row {
-                    Text("Volume", color = Wv.label, style = MaterialTheme.typography.bodyMedium,
+                    Text(tr("Volume"), color = Wv.label, style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f))
                     Text(volume.roundToInt().toString(), color = Wv.text, style = MaterialTheme.typography.bodyMedium,
                         fontFamily = Wv.mono)
@@ -1247,7 +1248,7 @@ private fun TempoDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
                         inactiveTrackColor = Wv.track))
                 Spacer(Modifier.height(6.dp))
                 Row {
-                    Text("Tempo do preset", color = Wv.label, style = MaterialTheme.typography.bodyMedium,
+                    Text(tr("Tempo do preset"), color = Wv.label, style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f))
                     Text("${bpm.roundToInt()} BPM", color = Wv.text, style = MaterialTheme.typography.bodyMedium,
                         fontFamily = Wv.mono)
@@ -1274,12 +1275,12 @@ private fun TempoDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
                                 state.setBpm(v)
                             }
                         }
-                    }, shape = RoundedCornerShape(7.dp)) { Text("TAP TEMPO") }
+                    }, shape = RoundedCornerShape(7.dp)) { Text(tr("TAP TEMPO")) }
                     Text("${taps.size} toque(s)", color = Wv.off, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Fechar")) } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
 }
@@ -1292,7 +1293,7 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
     var copyTo by remember { mutableStateOf(1) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Cenas") },
+        title = { Text(tr("Cenas")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 names.forEachIndexed { i, name ->
@@ -1304,13 +1305,13 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                             textStyle = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.width(4.dp))
                         TextButton(onClick = { state.renameScene(i, name) }, enabled = name.isNotBlank()) { Text("OK") }
-                        TextButton(onClick = { state.revertScene(i) }) { Text("Voltar", color = Wv.off) }
+                        TextButton(onClick = { state.revertScene(i) }) { Text(tr("Voltar"), color = Wv.off) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = Wv.line)
                 Spacer(Modifier.height(8.dp))
-                Text("Copiar uma cena para outra", color = Wv.text, style = MaterialTheme.typography.bodyMedium)
+                Text(tr("Copiar uma cena para outra"), color = Wv.text, style = MaterialTheme.typography.bodyMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (0..3).forEach { i ->
                         Box(Modifier.clip(RoundedCornerShape(5.dp))
@@ -1331,11 +1332,11 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                     }
                     Spacer(Modifier.weight(1f))
                     Button(onClick = { if (copyFrom != copyTo) state.copyScene(copyFrom, copyTo) },
-                        enabled = copyFrom != copyTo, shape = RoundedCornerShape(7.dp)) { Text("Copiar") }
+                        enabled = copyFrom != copyTo, shape = RoundedCornerShape(7.dp)) { Text(tr("Copiar")) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Fechar")) } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
 }
@@ -1404,7 +1405,7 @@ private fun JointPanel(state: PedalState, joint: Int, onClose: () -> Unit, modif
     Column(modifier.background(Wv.surface)) {
         HorizontalDivider(color = Wv.line)
         SectionTitle(if (split) "Roteamento · Divisão" else "Roteamento · Junção") {
-            TextButton(onClick = onClose) { Text("Fechar", color = Wv.off) }
+            TextButton(onClick = onClose) { Text(tr("Fechar"), color = Wv.off) }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             names.forEachIndexed { i, name ->
@@ -1461,7 +1462,7 @@ private fun SaveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
                 if (d != null) { state.saveAs(d, name); onClose() }
             }, enabled = destIndex != null && name.isNotBlank()) { Text(t("save.confirm")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancelar")) } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
     )
 }

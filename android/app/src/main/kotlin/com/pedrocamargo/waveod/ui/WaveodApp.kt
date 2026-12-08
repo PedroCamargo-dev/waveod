@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.pedrocamargo.waveod.i18n.AppLang
 import com.pedrocamargo.waveod.i18n.Lang
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.i18n.tr
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -161,7 +162,7 @@ private fun WaveodTopBar(state: PedalState, update: JsonObject?, onUpdate: () ->
         ) {
             Image(painterResource(R.drawable.mark), null, Modifier.height(22.dp))
             Spacer(Modifier.width(9.dp))
-            Text("waveod", color = Wv.text, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Text(tr("waveod"), color = Wv.text, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
             Spacer(Modifier.width(4.dp))
             Text("Studio", color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
             Spacer(Modifier.weight(1f))

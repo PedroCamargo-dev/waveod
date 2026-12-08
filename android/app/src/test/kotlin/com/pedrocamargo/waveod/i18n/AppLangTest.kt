@@ -20,6 +20,16 @@ class AppLangTest {
         assertEquals(listOf("en", "pt-BR", "es", "de", "it"), Lang.entries.map { it.code })
     }
 
+    @Test fun everySourceTextHasTheFourTargetLanguages() {
+        assertTrue("the source catalog should have the screens' texts", Tr.keys.size >= 140)
+        Tr.keys.forEach { pt ->
+            Lang.entries.filter { it != Lang.PT }.forEach { lang ->
+                val value = Tr.text(lang, pt)
+                assertTrue("$lang is missing $pt", value != null && value.isNotBlank())
+            }
+        }
+    }
+
     @Test fun formattedTextsKeepTheirPlaceholders() {
         assertEquals("12 presets", AppStrings.get(Lang.EN, "presets.count").format(12))
         assertEquals("10 blocos · Série", AppStrings.get(Lang.PT, "panel.blocks").format(10, "Série"))
