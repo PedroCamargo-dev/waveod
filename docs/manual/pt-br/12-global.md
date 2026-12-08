@@ -109,6 +109,8 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 
 ### `DISPLAY`
 
+![DISPLAY, os ajustes da segunda página: LANGUAGE e SCENE SCREEN em CHAIN + BANK](../images/12_global_display.png)
+
 | Ajuste | O que faz |
 |---|---|
 | `BRIGHTNESS` | O brilho da tela, de 10 a 100 % (60 % de fábrica). |

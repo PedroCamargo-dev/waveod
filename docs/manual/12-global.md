@@ -108,6 +108,8 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 
 ### `DISPLAY`
 
+![DISPLAY, its second settings: LANGUAGE and SCENE SCREEN on CHAIN + BANK](images/12_global_display.png)
+
 | Setting | What it does |
 |---|---|
 | `BRIGHTNESS` | The screen's brightness, 10 to 100 % (60 % from the factory). |
