@@ -1,0 +1,27 @@
+package com.pedrocamargo.waveod.i18n
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AppLangTest {
+    @Test fun everyLanguageHasEveryKeyAndNoBlankText() {
+        val keys = AppStrings.keys
+        assertTrue("the catalog should have the app's shell texts", keys.size >= 50)
+        Lang.entries.forEach { lang ->
+            assertEquals("$lang is missing keys", keys, AppStrings.catalog(lang).keys)
+            AppStrings.catalog(lang).forEach { (k, v) ->
+                assertTrue("$lang/$k is blank", v.isNotBlank())
+            }
+        }
+    }
+
+    @Test fun theFiveLanguagesAreTheSharedCatalogOnes() {
+        assertEquals(listOf("en", "pt-BR", "es", "de", "it"), Lang.entries.map { it.code })
+    }
+
+    @Test fun formattedTextsKeepTheirPlaceholders() {
+        assertEquals("12 presets", AppStrings.get(Lang.EN, "presets.count").format(12))
+        assertEquals("10 blocos · Série", AppStrings.get(Lang.PT, "panel.blocks").format(10, "Série"))
+    }
+}

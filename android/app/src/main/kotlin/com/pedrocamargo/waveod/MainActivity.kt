@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        com.pedrocamargo.waveod.i18n.AppLang.load(this)
         audio = AndroidUsbAudio(this, filesDir)
         session = PedalSession(
             AndroidMidiPorts(this), scope,

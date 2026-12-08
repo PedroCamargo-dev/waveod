@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pedrocamargo.waveod.core.link.LinkStatus
+import com.pedrocamargo.waveod.i18n.t
 
 /**
  * The app's chrome, one system for every screen: the nine tabs on top (as waveod Studio's top bar), a screen
@@ -52,7 +53,7 @@ fun WvTabs(state: PedalState) {
                 ) {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        screen.tab, color = if (on) Wv.text else Wv.label,
+                        t(screen.tabKey), color = if (on) Wv.text else Wv.label,
                         style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, letterSpacing = 0.7.sp),
                         maxLines = 1,
                     )

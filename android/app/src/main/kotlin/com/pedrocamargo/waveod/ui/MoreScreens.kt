@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
+import com.pedrocamargo.waveod.i18n.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -148,7 +149,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
         val used = lib?.jInt("used") ?: 0
         val cap = lib?.jInt("capacity") ?: 0
         ScreenHeader(
-            "Efeitos",
+            t("title.effects"),
             "${lib?.jArr("modules")?.size ?: 0} módulos  ·  $used / $cap bytes",
             actions = {
                 if (source == "pedal") {
@@ -290,7 +291,7 @@ fun NamScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("NAM / Clone", "Capturas de NAM e do Clone original nos 20 slots") {
+        ScreenHeader(t("title.nam"), "Capturas de NAM e do Clone original nos 20 slots") {
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
@@ -480,7 +481,7 @@ fun IrsScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("IRs do usuário", "20 slots de resposta de impulso") {
+        ScreenHeader(t("title.irs"), "20 slots de resposta de impulso") {
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
@@ -700,7 +701,7 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
     Column(Modifier.fillMaxSize()) {
         val d = drums
         ScreenHeader(
-            "Bateria",
+            t("title.drums"),
             "${d?.jInt("places") ?: 0} lugares · ${d?.jInt("sounds") ?: 0} sons · até ${d?.jInt("max_events") ?: 0} eventos",
         ) {
             TextButton(onClick = { importing = true }) { Text("Importar .mid") }
@@ -852,7 +853,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Global", "Ajustes do pedal e EQ global") {
+        ScreenHeader(t("title.global"), t("subtitle.global")) {
             TextButton(onClick = {
                 state.controlsIndex = null
                 state.controlsGlobal = true
@@ -1108,7 +1109,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Desempenho", "Perfil do pedal e bench de amps") {
+        ScreenHeader(t("title.perf"), "Perfil do pedal e bench de amps") {
             OutlinedButton(onClick = { live = !live }, shape = RoundedCornerShape(7.dp)) {
                 Text(if (live) "Parar" else "Ao vivo")
             }

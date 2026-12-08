@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
+import com.pedrocamargo.waveod.i18n.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -183,7 +184,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
         val shown = state.controlsIndex ?: rig?.index ?: 0
         val shownName = state.presets.firstOrNull { it.index == shown }?.name ?: rig?.name
         ScreenHeader(
-            "Controles",
+            t("title.controls"),
             if (global) "Tabela global de controles · todos os presets"
             else if (shownName != null) "Ligações do preset ${PresetCodec.label(shown)} · $shownName"
             else "Ligações do preset",
@@ -191,14 +192,14 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                 TextButton(onClick = onClose, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                     Icon(Icons.Outlined.ArrowBack, "Voltar", Modifier.size(17.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Voltar", maxLines = 1)
+                    Text(t("common.back"), maxLines = 1)
                 }
                 if (busy) CircularProgressIndicator(Modifier.height(18.dp).width(18.dp), color = Wv.accent, strokeWidth = 2.dp)
                 // the primary action first: the row scrolls, and "Gravar" must never hide
                 Button(onClick = { save() }, enabled = dirty && !busy && data?.get("table") != null,
-                    shape = RoundedCornerShape(7.dp)) { Text("Gravar", maxLines = 1) }
+                    shape = RoundedCornerShape(7.dp)) { Text(t("controls.grabar"), maxLines = 1) }
                 OutlinedButton(onClick = { adding = true }, shape = RoundedCornerShape(7.dp)) {
-                    Text("Nova ligação", maxLines = 1)
+                    Text(t("controls.new"), maxLines = 1)
                 }
                 var tools by remember { mutableStateOf(false) }
                 Box {
@@ -206,10 +207,10 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
                         Icon(Icons.Outlined.MoreVert, "Mais", tint = Wv.off, modifier = Modifier.size(18.dp))
                     }
                     DropdownMenu(expanded = tools, onDismissRequest = { tools = false }, containerColor = Wv.raised) {
-                        DropdownMenuItem(text = { Text("Reler") }, onClick = { tools = false; scope.launch { load() } })
-                        DropdownMenuItem(text = { Text("Teclas e LEDs…") }, onClick = { tools = false; keysOpen = true })
+                        DropdownMenuItem(text = { Text(t("controls.reler")) }, onClick = { tools = false; scope.launch { load() } })
+                        DropdownMenuItem(text = { Text(t("controls.keys")) }, onClick = { tools = false; keysOpen = true })
                         if (!global) {
-                            DropdownMenuItem(text = { Text("Moduladores…") }, onClick = { tools = false; modSheet = true })
+                            DropdownMenuItem(text = { Text(t("controls.mods")) }, onClick = { tools = false; modSheet = true })
                         }
                     }
                 }

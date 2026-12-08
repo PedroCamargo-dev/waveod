@@ -18,10 +18,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
-enum class WvScreen(val title: String, val tab: String) {
-    Grid("Grade", "GRADE"), Presets("Presets", "PRESETS"), Effects("Efeitos", "EFEITOS"),
-    Nam("NAM", "NAM"), Irs("IRs", "IRS"), Drums("Bateria", "BATERIA"), Global("Global", "GLOBAL"),
-    Controls("Controles", "CTRL"), Perf("Desempenho", "DESEMP."), Pedal("Pedal", "PEDAL"),
+enum class WvScreen(val titleKey: String, val tabKey: String) {
+    Grid("title.grade", "tab.grade"), Presets("title.presets", "tab.presets"),
+    Effects("title.effects", "tab.effects"), Nam("title.nam", "tab.nam"), Irs("title.irs", "tab.irs"),
+    Drums("title.drums", "tab.drums"), Global("title.global", "tab.global"),
+    Controls("title.controls", "tab.controls"), Perf("title.perf", "tab.perf"), Pedal("title.pedal", "tab.pedal"),
 }
 
 /** The native UI's one state: the link, the active preset and the selected block. */

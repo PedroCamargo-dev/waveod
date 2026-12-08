@@ -30,10 +30,15 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.platform.LocalContext
+import com.pedrocamargo.waveod.i18n.AppLang
+import com.pedrocamargo.waveod.i18n.Lang
+import com.pedrocamargo.waveod.i18n.t
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -147,6 +152,8 @@ fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.p
 @Composable
 private fun WaveodTopBar(state: PedalState, update: JsonObject?, onUpdate: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    var languageOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Column(Modifier.fillMaxWidth().background(Wv.bg).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 2.dp),
@@ -171,13 +178,49 @@ private fun WaveodTopBar(state: PedalState, update: JsonObject?, onUpdate: () ->
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Wv.raised) {
                     val v = (update?.get("version") as? JsonPrimitive)?.content
-                    DropdownMenuItem(text = { Text(if (v != null) "Atualizar app (v$v)" else "Atualizar app") },
+                    DropdownMenuItem(text = { Text(t("update.menu") + (v?.let { " (v$it)" } ?: "")) },
                         onClick = { menu = false; onUpdate() })
+                    DropdownMenuItem(text = { Text(t("title.language") + "…") },
+                        onClick = { menu = false; languageOpen = true })
                 }
             }
         }
         WvTabs(state)
     }
+    if (languageOpen) LanguageDialog(onClose = { languageOpen = false })
+}
+
+/** the app's own language: the system's or one of the five of the shared catalog */
+@Composable
+private fun LanguageDialog(onClose: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("title.language")) },
+        text = {
+            Column {
+                @Composable
+                fun row(label: String, value: Lang?, current: Boolean) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            AppLang.set(context, value)
+                            onClose()
+                        }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, color = if (current) Wv.accent else Wv.text,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f))
+                        if (current) Text("✓", color = Wv.accent)
+                    }
+                }
+                row(t("language.system"), null, AppLang.choice == null)
+                Lang.entries.forEach { l -> row(l.label, l, AppLang.choice == l) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(t("common.close")) } },
+        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+    )
 }
 
 @Composable
@@ -323,14 +366,14 @@ private fun UpdateSheet(updater: AppUpdates?, onClose: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text("Atualizar o app", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
+            Text(t("title.update"), style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             when {
                 checking -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), color = Wv.accent, strokeWidth = 2.dp)
-                    Spacer(Modifier.width(10.dp)); Text("Consultando as releases…", color = Wv.label)
+                    Spacer(Modifier.width(10.dp)); Text(t("update.checking"), color = Wv.label)
                 }
-                info == null -> Text("Você já está na versão mais nova.", color = Wv.label)
+                info == null -> Text(t("update.none"), color = Wv.label)
                 else -> {
                     val v = (info!!["version"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
                     val size = ((info!!["size"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L) / 1048576
@@ -357,10 +400,10 @@ private fun UpdateSheet(updater: AppUpdates?, onClose: () -> Unit) {
                         enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp),
                     ) {
                         if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Wv.accentInk, strokeWidth = 2.dp)
-                        else Text("Baixar e instalar")
+                        else Text(t("update.download"))
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("O APK é conferido pelo SHA-256 e o instalador do Android abre no fim.", color = Wv.off,
+                    Text(t("update.notes"), color = Wv.off,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                 }
             }
@@ -374,7 +417,7 @@ private fun UpdateSheet(updater: AppUpdates?, onClose: () -> Unit) {
                 Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(10.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(t("common.close")) }
         }
     }
 }

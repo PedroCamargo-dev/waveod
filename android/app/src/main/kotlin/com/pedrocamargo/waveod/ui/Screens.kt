@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.protocol.Param
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
+import com.pedrocamargo.waveod.i18n.t
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
@@ -261,7 +262,7 @@ private fun BlockMenuButton(state: PedalState, onMove: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
             Icon(Icons.Outlined.MoreVert, "Bloco", Modifier.size(15.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Bloco", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(t("bar.block"), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
         DropdownMenu(expanded = blockMenu, onDismissRequest = { blockMenu = false }, containerColor = Wv.raised) {
             if (state.selectedSlot != null) {
@@ -286,7 +287,7 @@ private fun AddBlockButton(replacing: Boolean, onAdd: () -> Unit) {
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
         Icon(Icons.Outlined.Add, null, Modifier.size(15.dp))
         Spacer(Modifier.width(5.dp))
-        Text(if (replacing) "Trocar" else "Bloco", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(if (replacing) t("bar.swap") else t("bar.block"), style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -301,7 +302,7 @@ private fun SavePresetButton(enabled: Boolean, onSave: () -> Unit) {
         ),
         shape = RoundedCornerShape(7.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
-    ) { Text("Salvar", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    ) { Text(t("bar.save"), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -329,7 +330,7 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                 )
             }
             if (block != null && block.menu in 5..6 && micParams.isNotEmpty()) {
-                TextButton(onClick = { micOpen = true }) { Text("Microfone…", color = Wv.off) }
+                TextButton(onClick = { micOpen = true }) { Text(t("param.mic"), color = Wv.off) }
             }
             if (block != null) {
                 // the ON / OFF switch lives here, where a tap cannot be confused with selecting the block
@@ -341,7 +342,7 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                         .clickable { state.toggleBlock(block.slot) }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
-                    Text(if (block.on) "ON" else "OFF", color = if (block.on) Wv.bg else Wv.off,
+                    Text(if (block.on) t("param.on") else t("param.off"), color = if (block.on) Wv.bg else Wv.off,
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
@@ -512,7 +513,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Presets", "${state.presets.size} presets") {
+        ScreenHeader(t("title.presets"), t("presets.count").format(state.presets.size)) {
             TextButton(onClick = {
                 state.controlsIndex = null
                 state.controlsGlobal = true
@@ -931,7 +932,7 @@ fun PedalScreen(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("O pedal", "Memória, flash e firmware") {
+        ScreenHeader(t("title.pedal"), "Memória, flash e firmware") {
             OutlinedButton(onClick = onReamp, shape = RoundedCornerShape(7.dp)) { Text("Reamp") }
             OutlinedButton(onClick = onLevel, shape = RoundedCornerShape(7.dp)) { Text("Level") }
         }
@@ -1342,15 +1343,15 @@ private fun ScenesSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
  */
 @Composable
 private fun PresetPanel(state: PedalState, rig: Rig, modifier: Modifier) {
-    val routing = when (rig.route.mode) { 0 -> "Série"; 1 -> "Paralelo"; else -> "Dual L/R" }
+    val routing = when (rig.route.mode) { 0 -> t("routing.serie"); 1 -> t("routing.paralelo"); else -> t("routing.dual") }
     Column(modifier.background(Wv.surface)) {
         HorizontalDivider(color = Wv.line)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${rig.blocks.size} blocos · $routing", color = Wv.text,
+                Text(t("panel.blocks").format(rig.blocks.size, routing), color = Wv.text,
                     style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text("Toque num bloco para ver e girar os knobs", color = Wv.off,
+                Text(t("panel.hint"), color = Wv.off,
                     style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
@@ -1361,7 +1362,7 @@ private fun PresetPanel(state: PedalState, rig: Rig, modifier: Modifier) {
                 },
                 shape = RoundedCornerShape(7.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            ) { Text("Controles…", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            ) { Text(t("bar.controls"), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
     }
 }
