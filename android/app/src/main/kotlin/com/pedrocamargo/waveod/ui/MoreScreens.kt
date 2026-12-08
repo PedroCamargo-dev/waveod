@@ -156,7 +156,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
                     OutlinedButton(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) {
                         Icon(Icons.Outlined.Add, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Instalar .elf")
+                        Text(t("effects.install"))
                     }
                 }
             },
@@ -197,7 +197,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
                             withContext(Dispatchers.Main) { error = e.message; busy = false }
                         }
                     }
-                }) { Text("Remover", color = Wv.error) }
+                }) { Text(t("effects.remove"), color = Wv.error) }
             },
             dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancelar") } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
@@ -205,7 +205,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
     }
     error?.let {
         AlertDialog(onDismissRequest = { error = null }, title = { Text("Efeitos") },
-            text = { Text(it) }, confirmButton = { TextButton(onClick = { error = null }) { Text("Fechar") } },
+            text = { Text(it) }, confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
 }
@@ -246,10 +246,10 @@ private fun ModuleSheet(m: JsonObject, onClose: () -> Unit) {
             val params = m.jArr("params").map { it.jsonObject }
             fun fmt(v: Float, step: Float) = if (step >= 1f) v.roundToInt().toString() else "%.1f".format(v)
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                Text("Parâmetro", color = Wv.off, style = MaterialTheme.typography.labelSmall,
+                Text(t("effects.param"), color = Wv.off, style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.weight(1f))
-                Text("Faixa", color = Wv.off, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(104.dp))
-                Text("Padrão", color = Wv.off, style = MaterialTheme.typography.labelSmall,
+                Text(t("effects.range"), color = Wv.off, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(104.dp))
+                Text(t("effects.default"), color = Wv.off, style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.width(54.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
             }
             params.forEach { p ->
@@ -266,7 +266,7 @@ private fun ModuleSheet(m: JsonObject, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Button(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                Text("Fechar")
+                Text(t("common.close"))
             }
         }
     }
@@ -333,7 +333,7 @@ fun NamScreen(session: PedalSession, state: PedalState) {
     }
     error?.let {
         AlertDialog(onDismissRequest = { error = null }, title = { Text("NAM / Clone") }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("Fechar") } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
 }
@@ -519,7 +519,7 @@ fun IrsScreen(session: PedalSession, state: PedalState) {
     }
     error?.let {
         AlertDialog(onDismissRequest = { error = null }, title = { Text("IRs") }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("Fechar") } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
 }
@@ -804,7 +804,7 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
     }
     error?.let {
         AlertDialog(onDismissRequest = { error = null }, title = { Text("Bateria") }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("Fechar") } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
 }
@@ -911,7 +911,7 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
     }
     error?.let {
         AlertDialog(onDismissRequest = { error = null }, title = { Text("Global") }, text = { Text(it) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("Fechar") } },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
 }
@@ -1357,7 +1357,7 @@ fun ReampSheet(session: PedalSession, onClose: () -> Unit) {
                 Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(10.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(t("common.close")) }
         }
     }
 }
@@ -1515,7 +1515,7 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
             }
             applied?.let { Text(it, color = Wv.ok, style = MaterialTheme.typography.bodySmall) }
             error?.let { Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall) }
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(t("common.close")) }
         }
     }
 }
@@ -1644,7 +1644,7 @@ fun FavoritesSheet(session: PedalSession, state: PedalState, onClose: () -> Unit
             }
             error?.let { Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Fechar") }
+            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(t("common.close")) }
         }
     }
 

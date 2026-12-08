@@ -261,31 +261,31 @@ private fun ConnectScreen(state: PedalState) {
         Spacer(Modifier.height(18.dp))
         Text(
             when (s?.phase) {
-                "silent" -> "O pedal não respondeu"
-                "busy" -> "A porta MIDI está em uso"
-                "old" -> "Firmware antigo"
-                else -> "Procurando o pedal…"
+                "silent" -> t("connect.title_silent")
+                "busy" -> t("connect.title_busy")
+                "old" -> t("connect.title_old")
+                else -> t("connect.title_search")
             },
             style = androidx.compose.material3.MaterialTheme.typography.displayLarge,
         )
         Spacer(Modifier.height(10.dp))
         Text(
             when (s?.phase) {
-                "silent" -> "O pedal aparece no USB mas não fala o protocolo waveod. Ele está com o firmware waveod?"
-                "busy" -> "Outro programa está com a porta MIDI do pedal. Feche o editor original ou o Studio clássico."
-                "old" -> "O waveod do pedal (protocolo ${s.protocol}) é mais antigo que este app (protocolo 8)."
-                else -> "O app conecta sozinho assim que o pedal aparecer. Não precisa fechar o programa."
+                "silent" -> t("connect.hint_silent")
+                "busy" -> t("connect.hint_busy")
+                "old" -> t("connect.hint_old").format(s.protocol)
+                else -> t("connect.hint_search")
             },
             color = Wv.label,
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
         )
         Spacer(Modifier.height(22.dp))
-        Step("1", "Ligue o pedal na fonte e espere a tela inicial.")
-        Step("2", "Conecte o cabo USB no celular: um cabo de dados, não só de carga.")
-        Step("3", "Feche outros programas que usam o pedal (o editor original, o Studio clássico).")
+        Step("1", t("connect.step1"))
+        Step("2", t("connect.step2"))
+        Step("3", t("connect.step3"))
         Spacer(Modifier.height(20.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("tentativa ${s?.attempts ?: 0}", color = Wv.off, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+            Text(t("connect.attempt").format(s?.attempts ?: 0), color = Wv.off, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             Spacer(Modifier.width(16.dp))
             Button(
                 onClick = { state.retry() },
@@ -294,13 +294,13 @@ private fun ConnectScreen(state: PedalState) {
             ) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Tentar agora")
+                Text(t("connect.try"))
             }
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            if (state.midiDevices.isEmpty()) "MIDI: nenhum dispositivo visível ao Android"
-            else "MIDI: " + state.midiDevices.joinToString(" · "),
+            if (state.midiDevices.isEmpty()) t("connect.midi_none")
+            else t("connect.midi").format(state.midiDevices.joinToString(" · ")),
             color = Wv.off, style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -377,7 +377,7 @@ private fun UpdateSheet(updater: AppUpdates?, onClose: () -> Unit) {
                 else -> {
                     val v = (info!!["version"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
                     val size = ((info!!["size"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 0L) / 1048576
-                    Text("waveod Studio $v disponível ($size MB).", color = Wv.text,
+                    Text(t("update.available").format(v, size), color = Wv.text,
                         style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
                     val notes = (info!!["notes"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
                     if (notes.isNotBlank()) {
@@ -409,7 +409,7 @@ private fun UpdateSheet(updater: AppUpdates?, onClose: () -> Unit) {
             }
             done?.let {
                 Spacer(Modifier.height(10.dp))
-                Text("Instalador aberto: confirme a atualização.", color = Wv.ok,
+                Text(t("update.installer_open"), color = Wv.ok,
                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
             }
             error?.let {

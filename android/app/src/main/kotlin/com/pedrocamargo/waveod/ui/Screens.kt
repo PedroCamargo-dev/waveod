@@ -149,8 +149,8 @@ fun GradeScreen(state: PedalState) {
     pendingLoad?.let { index ->
         AlertDialog(
             onDismissRequest = { pendingLoad = null },
-            title = { Text("Descartar as alterações?") },
-            text = { Text("O preset atual tem mudanças não salvas. Carregar ${PresetCodec.label(index)} e perder essas mudanças?") },
+            title = { Text(t("discard.title")) },
+            text = { Text(t("discard.text").format(PresetCodec.label(index))) },
             confirmButton = {
                 TextButton(onClick = { pendingLoad = null; state.loadPreset(index) }) { Text("Descartar e carregar", color = Wv.error) }
             },
@@ -395,7 +395,7 @@ private fun ParamRow(p: Param, state: PedalState) {
                         .clickable { if (slot != null) state.sceneParam(slot, p.k) }
                         .padding(horizontal = 5.dp, vertical = 2.dp),
                 ) {
-                    Text(if (p.scene) "CENA" else "cena", color = if (p.scene) Wv.accent else Wv.off,
+                    Text(if (p.scene) t("param.scene_on") else t("param.scene_off"), color = if (p.scene) Wv.accent else Wv.off,
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
@@ -518,17 +518,17 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                 state.controlsIndex = null
                 state.controlsGlobal = true
                 state.controlsOpen = true
-            }) { Text("Controles globais") }
-            TextButton(onClick = { favoritesOpen = true }) { Text("Favoritos") }
+            }) { Text(t("presets.controls_global")) }
+            TextButton(onClick = { favoritesOpen = true }) { Text(t("presets.favorites")) }
             Box {
-                TextButton(onClick = { menu = true }) { Text("Dados") }
+                TextButton(onClick = { menu = true }) { Text(t("presets.data")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Wv.raised) {
-                    DropdownMenuItem(text = { Text("Backup .wvbak") }, onClick = { menu = false; save() })
-                    DropdownMenuItem(text = { Text("Restaurar .wvbak") }, onClick = { menu = false; pickBackup() })
-                    DropdownMenuItem(text = { Text("Exportar pack .wvpack") }, onClick = {
+                    DropdownMenuItem(text = { Text(t("presets.backup")) }, onClick = { menu = false; save() })
+                    DropdownMenuItem(text = { Text(t("presets.restore")) }, onClick = { menu = false; pickBackup() })
+                    DropdownMenuItem(text = { Text(t("presets.export_pack")) }, onClick = {
                         menu = false; packTarget = state.rig?.index ?: 0; savePack()
                     })
-                    DropdownMenuItem(text = { Text("Importar pack .wvpack") }, onClick = {
+                    DropdownMenuItem(text = { Text(t("presets.import_pack")) }, onClick = {
                         menu = false; packTarget = state.rig?.index ?: 0; pickPack()
                     })
                 }
@@ -601,8 +601,8 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
     restoring?.let { bytes ->
         AlertDialog(
             onDismissRequest = { restoring = null },
-            title = { Text("Restaurar backup?") },
-            text = { Text("Os presets do arquivo serão escritos por cima dos atuais, e a tabela global será restaurada.") },
+            title = { Text(t("restore.title")) },
+            text = { Text(t("restore.text")) },
             confirmButton = {
                 TextButton(onClick = {
                     restoring = null
@@ -616,7 +616,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                             withContext(Dispatchers.Main) { busy = false; message = e.message }
                         }
                     }
-                }) { Text("Restaurar", color = Wv.accent) }
+                }) { Text(t("restore.confirm"), color = Wv.accent) }
             },
             dismissButton = { TextButton(onClick = { restoring = null }) { Text("Cancelar") } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
@@ -637,12 +637,16 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
         var text by remember(action, item.index) { mutableStateOf(if (action == "rename") item.name else "") }
         AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text(when (action) { "rename" -> "Renomear preset"; "copy" -> "Copiar para…"; else -> "Mover para…" }) },
+            title = {
+                Text(when (action) {
+                    "rename" -> t("preset.rename_title"); "copy" -> t("preset.copy_title"); else -> t("preset.move_title")
+                })
+            },
             text = {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.take(if (action == "rename") 17 else 3) },
-                    label = { Text(if (action == "rename") "Nome" else "Destino (1–240)") },
+                    label = { Text(if (action == "rename") t("preset.name") else t("preset.dest")) },
                     singleLine = true,
                 )
             },
@@ -656,7 +660,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                         }
                     }
                     dialog = null
-                }) { Text(if (action == "rename") "Salvar" else "OK") }
+                }) { Text(if (action == "rename") t("preset.save") else "OK") }
             },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancelar") } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
@@ -736,9 +740,9 @@ private fun PresetDetailSheet(
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { onClose(); state.loadPreset(p.index) }, modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)) { Text("Carregar", maxLines = 1) }
+                        shape = RoundedCornerShape(8.dp)) { Text(t("common.load"), maxLines = 1) }
                     OutlinedButton(onClick = onControls, modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(8.dp)) { Text("Controles…", maxLines = 1) }
+                        shape = RoundedCornerShape(8.dp)) { Text(t("bar.controls"), maxLines = 1) }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -772,13 +776,13 @@ private fun PresetRow(p: PresetEntry, state: PedalState, onDetails: () -> Unit, 
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "Ações", tint = Wv.off) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Wv.raised) {
-                DropdownMenuItem(text = { Text("Detalhes…") }, onClick = { menu = false; onDetails() })
-                DropdownMenuItem(text = { Text("Carregar") }, onClick = { menu = false; state.loadPreset(p.index) })
-                DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; onRename() })
-                DropdownMenuItem(text = { Text("Copiar para…") }, onClick = { menu = false; onCopy() })
-                DropdownMenuItem(text = { Text("Mover para…") }, onClick = { menu = false; onMove() })
-                DropdownMenuItem(text = { Text("Duplicar") }, onClick = { menu = false; onDuplicate() })
-                DropdownMenuItem(text = { Text("Controles…") }, onClick = {
+                DropdownMenuItem(text = { Text(t("common.details")) }, onClick = { menu = false; onDetails() })
+                DropdownMenuItem(text = { Text(t("common.load")) }, onClick = { menu = false; state.loadPreset(p.index) })
+                DropdownMenuItem(text = { Text(t("common.rename")) }, onClick = { menu = false; onRename() })
+                DropdownMenuItem(text = { Text(t("row.copy_to")) }, onClick = { menu = false; onCopy() })
+                DropdownMenuItem(text = { Text(t("row.move_to")) }, onClick = { menu = false; onMove() })
+                DropdownMenuItem(text = { Text(t("common.duplicate")) }, onClick = { menu = false; onDuplicate() })
+                DropdownMenuItem(text = { Text(t("bar.controls")) }, onClick = {
                     menu = false
                     state.controlsIndex = p.index
                     state.controlsGlobal = false
@@ -1432,22 +1436,22 @@ private fun SaveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
     val destIndex = dest.toIntOrNull()?.minus(1)?.takeIf { it in 0..239 }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Salvar preset") },
+        title = { Text(t("save.title")) },
         text = {
             Column {
                 OutlinedTextField(value = name, onValueChange = { name = it.take(17) }, singleLine = true,
-                    label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
+                    label = { Text(t("save.name")) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = dest, onValueChange = { dest = it.filter { c -> c.isDigit() }.take(3) },
-                    singleLine = true, label = { Text("Destino (1–240)") }, modifier = Modifier.fillMaxWidth())
+                    singleLine = true, label = { Text(t("save.dest")) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    destIndex?.let { "Vai para ${PresetCodec.label(it)}" }
-                        ?: "Digite o número do preset de destino",
+                    destIndex?.let { t("save.goes").format(PresetCodec.label(it)) }
+                        ?: t("save.type_dest"),
                     color = if (destIndex != null) Wv.label else Wv.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                if (rig.dirty) Text("As alterações não salvas vão junto.", color = Wv.off,
+                if (rig.dirty) Text(t("save.unsaved"), color = Wv.off,
                     style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -1455,7 +1459,7 @@ private fun SaveDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
             TextButton(onClick = {
                 val d = destIndex
                 if (d != null) { state.saveAs(d, name); onClose() }
-            }, enabled = destIndex != null && name.isNotBlank()) { Text("Salvar") }
+            }, enabled = destIndex != null && name.isNotBlank()) { Text(t("save.confirm")) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
         containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
@@ -1472,10 +1476,10 @@ private fun PresetListSheet(state: PedalState, current: Int, onClose: () -> Unit
         onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text("Presets", style = MaterialTheme.typography.headlineMedium)
+            Text(t("title.presets"), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = filter, onValueChange = { filter = it }, singleLine = true,
-                placeholder = { Text("Buscar por nome ou banco") }, modifier = Modifier.fillMaxWidth())
+                placeholder = { Text(t("presets.search")) }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             val q = filter.trim().lowercase()
             val shown = state.presets.filter {
@@ -1490,10 +1494,10 @@ private fun PresetListSheet(state: PedalState, current: Int, onClose: () -> Unit
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(PresetCodec.label(p.index), color = if (p.index == current) Wv.accent else Wv.label,
                             style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(52.dp))
-                        Text(p.name.ifBlank { "sem nome" }, color = if (p.place == 2) Wv.off else Wv.text,
+                        Text(p.name.ifBlank { t("presets.no_name") }, color = if (p.place == 2) Wv.off else Wv.text,
                             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (p.place == 1) Text("original", color = Wv.off,
+                        if (p.place == 1) Text(t("presets.original"), color = Wv.off,
                             style = MaterialTheme.typography.labelSmall)
                     }
                     HorizontalDivider(color = Wv.line.copy(alpha = 0.4f))

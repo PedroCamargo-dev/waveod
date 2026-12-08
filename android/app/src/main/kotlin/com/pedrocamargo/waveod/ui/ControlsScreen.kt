@@ -362,7 +362,7 @@ fun ControlsScreen(session: PedalSession, state: PedalState, onClose: () -> Unit
     }
 }
 
-private val LINK_ACTIONS = listOf(1 to "Função", 2 to "Bloco", 3 to "Parâmetro", 4 to "Cena", 5 to "MIDI")
+private val LINK_ACTIONS = listOf(1 to "links.fn", 2 to "links.block", 3 to "links.param", 4 to "links.scene", 5 to "links.midi")
 private val SCENE_CODES = listOf(0xFE, 0xFD, 0, 1, 2, 3)
 
 /**
@@ -422,26 +422,26 @@ private fun LinkDialog(
         containerColor = Wv.surface, contentColor = Wv.text,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text(if (existing == null) "Nova ligação" else "Editar ligação",
+            Text(if (existing == null) t("links.new") else t("links.edit"),
                 style = MaterialTheme.typography.headlineMedium)
-            Text("A tecla, quando ela age e o que ela faz.", color = Wv.label,
+            Text(t("links.subtitle"), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(16.dp))
-            Text("Tecla", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text(t("links.key"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
             PickerField(KEY_NAMES.getOrElse(key) { "?" }, KEY_NAMES, key) { key = it }
             Spacer(Modifier.height(14.dp))
-            Text("Quando", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text(t("links.when"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 WHEN_NAMES.forEachIndexed { i, name -> WvChip(name, whenKind == i) { whenKind = i } }
             }
             Spacer(Modifier.height(14.dp))
-            Text("O que faz", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text(t("links.what"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 LINK_ACTIONS.forEach { (code, name) ->
-                    if (code in allowed) WvChip(name, action == code) { action = code }
+                    if (code in allowed) WvChip(t(name), action == code) { action = code }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -461,12 +461,12 @@ private fun LinkDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = offText, onValueChange = { offText = it.take(8) },
-                            label = { Text("Solto", style = MaterialTheme.typography.labelSmall) }, singleLine = true,
+                            label = { Text(t("links.released"), style = MaterialTheme.typography.labelSmall) }, singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
                         OutlinedTextField(
                             value = onText, onValueChange = { onText = it.take(8) },
-                            label = { Text("Apertado", style = MaterialTheme.typography.labelSmall) }, singleLine = true,
+                            label = { Text(t("links.pressed"), style = MaterialTheme.typography.labelSmall) }, singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -475,7 +475,7 @@ private fun LinkDialog(
                 5 -> OutlinedTextField(
                     value = midiText,
                     onValueChange = { midiText = it.filter { c -> c.isDigit() }.take(3) },
-                    label = { Text("Control change (1–127, fora 68/69)") }, singleLine = true,
+                    label = { Text(t("links.cc")) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -483,9 +483,9 @@ private fun LinkDialog(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     when (action) {
-                        2, 3 -> "Este preset não tem blocos para escolher."
-                        5 -> "CC inválido: use 1–127, menos 68 e 69."
-                        else -> "Escolha um destino."
+                        2, 3 -> t("links.invalid_blocks")
+                        5 -> t("links.invalid_cc")
+                        else -> t("links.choose")
                     },
                     color = Wv.error, style = MaterialTheme.typography.bodySmall,
                 )
@@ -494,7 +494,7 @@ private fun LinkDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onClose, shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 11.dp)) {
-                    Text("Cancelar", maxLines = 1)
+                    Text(t("common.cancel"), maxLines = 1)
                 }
                 Button(
                     onClick = {
@@ -514,7 +514,7 @@ private fun LinkDialog(
                     },
                     enabled = valid, shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(vertical = 11.dp),
-                ) { Text(if (existing == null) "Adicionar" else "Salvar", maxLines = 1) }
+                ) { Text(if (existing == null) t("common.add") else t("common.save"), maxLines = 1) }
             }
         }
     }
@@ -560,15 +560,15 @@ private fun KeysSheet(
         containerColor = Wv.surface, contentColor = Wv.text,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text("Teclas e LEDs", style = MaterialTheme.typography.headlineMedium)
-            Text("Cor e nome do cartão, a cor nas cenas e o modo da tecla.", color = Wv.label,
+            Text(t("keys.title"), style = MaterialTheme.typography.headlineMedium)
+            Text(t("keys.subtitle"), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(14.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 KEY_LABELS.forEachIndexed { i, name -> WvChip(name, key == i) { key = i } }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Nome do cartão", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text(t("keys.name"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             OutlinedTextField(
                 value = labels.getOrElse(key) { "" },
                 onValueChange = { v ->
@@ -577,24 +577,24 @@ private fun KeysSheet(
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
-            Text("Cor do LED (preset/stomp)", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text(t("keys.led"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Swatches(colour[key]) { v -> colour = colour.toMutableList().also { it[key] = v } }
             Spacer(Modifier.height(12.dp))
-            Text("Cor nas cenas", color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Text(t("keys.scene_colour"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Swatches(sceneColour[key]) { v -> sceneColour = sceneColour.toMutableList().also { it[key] = v } }
             Spacer(Modifier.height(14.dp))
-            Text("Modo da tecla (${when (mode) { 1 -> "preset"; 2 -> "stomp"; else -> "cenas" }})",
+            Text(t("keys.mode").format(when (mode) { 1 -> t("tab.presets"); 2 -> t("tab.global"); else -> t("links.scene") }),
                 color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!global) WvChip("Global", modeValue == -1) { setKeyMode(-1) }
-                WvChip("Livre", modeValue == 0) { setKeyMode(0) }
-                WvChip("Alternado", modeValue == 1) { setKeyMode(1) }
+                if (!global) WvChip(t("keys.global"), modeValue == -1) { setKeyMode(-1) }
+                WvChip(t("keys.free"), modeValue == 0) { setKeyMode(0) }
+                WvChip(t("keys.alternate"), modeValue == 1) { setKeyMode(1) }
             }
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(vertical = 11.dp)) { Text("Cancelar", maxLines = 1) }
+                    contentPadding = PaddingValues(vertical = 11.dp)) { Text(t("common.cancel"), maxLines = 1) }
                 Button(
                     onClick = {
                         onApply(buildJsonObject {
@@ -607,7 +607,7 @@ private fun KeysSheet(
                     },
                     modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(vertical = 11.dp),
-                ) { Text("Aplicar", maxLines = 1) }
+                ) { Text(t("keys.apply"), maxLines = 1) }
             }
         }
     }
@@ -691,8 +691,8 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().fillMaxHeight().padding(16.dp)) {
-            Text("Moduladores", style = MaterialTheme.typography.headlineMedium)
-            Text("Os quatro moduladores do preset (LFO, envelope, sequência, ADSR).", color = Wv.label,
+            Text(t("mods.title"), style = MaterialTheme.typography.headlineMedium)
+            Text(t("mods.subtitle"), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             LazyColumn(Modifier.weight(1f)) {
@@ -746,7 +746,7 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
                                     }
                                     ModSlider("Passos", null, m.mInt("steps"), 1, 16) { v -> set(i, "steps", JsonPrimitive(v.toInt())) }
                                     ModSlider("Deslize (%)", null, m.mInt("glide"), 0, 100) { v -> set(i, "glide", JsonPrimitive(v.toInt())) }
-                                    Text("Passos (arraste as barras)", color = Wv.label,
+                                    Text(t("mods.steps"), color = Wv.label,
                                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                                     val steps = (m["step"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0 }
                                         ?: List(16) { 0 }
@@ -771,11 +771,11 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
                                         c[at] = v.toInt().coerceIn(-100, 100)
                                         set(i, "curve", JsonArray(c.map { JsonPrimitive(it) }))
                                     }
-                                    Text("Curvas (‑100 = lenta, +100 = rápida)", color = Wv.label,
+                                    Text(t("mods.curves"), color = Wv.label,
                                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-                                    ModSlider("Curva do ataque", null, curve.getOrElse(0) { 0 }, -100, 100) { setCurve(0, it) }
-                                    ModSlider("Curva do decaimento", null, curve.getOrElse(1) { 0 }, -100, 100) { setCurve(1, it) }
-                                    ModSlider("Curva do retorno", null, curve.getOrElse(2) { 0 }, -100, 100) { setCurve(2, it) }
+                                    ModSlider(t("mods.attack_curve"), null, curve.getOrElse(0) { 0 }, -100, 100) { setCurve(0, it) }
+                                    ModSlider(t("mods.decay_curve"), null, curve.getOrElse(1) { 0 }, -100, 100) { setCurve(1, it) }
+                                    ModSlider(t("mods.release_curve"), null, curve.getOrElse(2) { 0 }, -100, 100) { setCurve(2, it) }
                                 }
                             }
                         }
@@ -785,7 +785,7 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
             }
             Spacer(Modifier.height(8.dp))
             Button(onClick = { onApply(list) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
-                Text("Aplicar ao preset")
+                Text(t("mods.apply"))
             }
         }
     }
