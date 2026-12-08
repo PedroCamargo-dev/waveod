@@ -2,6 +2,10 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.24
+
+- App Android: o celular fica no retrato; o tablet continua girando.
+
 ## v0.5.23
 
 - O `EXIT` da pedaleira (sem tela atrás) e o `EXIT` segurado agora voltam para a tela escolhida em

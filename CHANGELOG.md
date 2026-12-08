@@ -2,6 +2,10 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.24
+
+- Android app: a phone stays in portrait; tablets still rotate.
+
 ## v0.5.23
 
 - The pedal's `EXIT` (with nothing to go back to) and a held `EXIT` now return to the page chosen in
