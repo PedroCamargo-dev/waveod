@@ -2,11 +2,18 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.23
+
+- The pedal's `EXIT` (with nothing to go back to) and a held `EXIT` now return to the page chosen in
+  GLOBAL › DISPLAY › INITIAL PAGE.
+- Android app: on a narrow phone the routing bar gets a row of its own, with the fourth chip (`ROW 3`) visible; a
+  phone in landscape uses the side-by-side layout and the chain grid shrinks to show both rows instead of clipping
+  the second.
+
 ## v0.5.22
 
 - GLOBAL › DISPLAY › INITIAL PAGE: sets the footswitch mode the pedal boots on (`LAST USED`, `PRESET`, `STOMP` or
-  `SCENES`); `LAST USED`, the factory setting, keeps booting on the last mode used. `EXIT` (with nothing to go back
-  to) and a held `EXIT` return to that same page.
+  `SCENES`); `LAST USED`, the factory setting, keeps booting on the last mode used.
 - Android app: the waveod logo is now the app icon (adaptive, with a monochrome layer for themed icons) and a
   splash screen shows the full logo on black before the interface.
 

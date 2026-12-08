@@ -2,11 +2,18 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.23
+
+- O `EXIT` da pedaleira (sem tela atrás) e o `EXIT` segurado agora voltam para a tela escolhida em
+  GLOBAL › DISPLAY › TELA INICIAL.
+- App Android: na tela estreita a barra de roteamento ganha uma linha própria, com o quarto chip (`LINHA 3`)
+  visível; um celular deitado usa o layout lado a lado e a grade encolhe para mostrar as duas filas em vez de
+  cortar a segunda.
+
 ## v0.5.22
 
 - GLOBAL › DISPLAY › TELA INICIAL: escolhe o modo de footswitch com que a pedaleira abre (`ÚLTIMO USADO`, `PRESET`,
-  `STOMP` ou `CENAS`); `ÚLTIMO USADO`, o padrão, mantém o comportamento de abrir no último modo usado. O `EXIT` (sem
-  tela atrás) e o `EXIT` segurado voltam para essa mesma tela.
+  `STOMP` ou `CENAS`); `ÚLTIMO USADO`, o padrão, mantém o comportamento de abrir no último modo usado.
 - App Android: o logo do waveod vira o ícone do app (adaptativo, com camada monocromática para ícones temáticos) e
   uma tela de splash mostra o logo completo sobre o preto antes da interface.
 
