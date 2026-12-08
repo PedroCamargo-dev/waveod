@@ -49,6 +49,7 @@
   "studio.global.muted": "Muted",
   "studio.global.tuner_display": "Display",
   "studio.global.needle": "Needle",
+  "studio.global.tuner_strum": "Six-string view",
   "studio.global.card_usb": "USB audio",
   "studio.global.usb_mode": "Channels",
   "studio.global.usb_mode_hint": "the computer sees the pedal again with the other configuration",

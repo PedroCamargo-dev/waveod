@@ -49,6 +49,7 @@
   "studio.global.muted": "Stumm",
   "studio.global.tuner_display": "Anzeige",
   "studio.global.needle": "Nadel",
+  "studio.global.tuner_strum": "Sechs-Saiten-Ansicht",
   "studio.global.card_usb": "USB-Audio",
   "studio.global.usb_mode": "Kanäle",
   "studio.global.usb_mode_hint": "der Computer erkennt das Pedal mit der anderen Konfiguration neu",

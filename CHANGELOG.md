@@ -4,6 +4,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- The tuner's strummed view can be turned off: Settings › Tuner › Six-string view (On as the pedal comes) set to Off
+  leaves the six strings out, and the tuner always reads one note, even when several strings ring. waveod Studio has
+  it in Global › Tuner, as Six-string view, when the pedal reports it. The Tuner group has four settings now, so
+  pushing MENU on it shows the next ones, as on the other groups; tapping the group again opens the tuner.
 - waveod Studio browses [TONE3000](https://www.tone3000.com): on the NAM and IRs screens, Browse TONE3000 opens
   its catalog in a window of the Studio, showing only what the slot takes (NAM A2 captures, which run on the
   pedal's NAM engine, or IRs). Sign in there once, pick a tone, and the Studio lists its models with the creator,

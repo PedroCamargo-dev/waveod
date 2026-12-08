@@ -18,8 +18,10 @@ time, one on each of **Knobs 1, 2, 3**. The line under the title says what pushi
 
 - `Display · 1 of 2 · push MENU for more`: the group has more than three settings; push the **MENU knob** for the
   next three.
-- `Tuner · push MENU to open`: the group opens a screen of its own (the tuner, the pedal calibration, the output EQ,
-  the actions of every preset, the latency test, `About`).
+- `Output EQ · push MENU to open`: the group opens a screen of its own (the pedal calibration, the output EQ, the
+  actions of every preset, the latency test, `About`).
+- `Tuner · 1 of 2 · MENU for more · tap to open`: the group has both. Push the **MENU knob** for its next settings;
+  tap the group again to open its screen (the tuner).
 - `The same for every preset · saved when you leave`: all of the group's settings are on the cards.
 
 A grey knob card only shows a value: the knob under it does nothing, and a tap on it opens what it shows (a pedal's
@@ -33,11 +35,11 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn | Select a group. The page follows. |
-| **MENU knob**: push | Open what the group opens, or show its next three settings. |
+| **MENU knob**: push | Open what the group opens, or show its next three settings (on `Tuner`, which has both: its next settings). |
 | **Knobs 1, 2, 3** | Change the setting on the card above each. |
 | **EXIT**, **GLOBAL** or **‹** | Back to the screen you came from. |
 | **EFX** | The chain. |
-| Tap a group | Select it. Tap it again: the same as pushing the **MENU knob**. |
+| Tap a group | Select it. Tap it again: the same as pushing the **MENU knob** (on `Tuner`: open the tuner). |
 | Swipe the groups sideways, or tap `Page 1` / `Page 2` | The other page. |
 | Tap a knob card | Step the setting to its next value (a setting with a range goes one step up). A grey card: open what it shows. |
 | Drag a knob card sideways | Change the setting: to the right raises it, to the left lowers it. |
@@ -63,8 +65,10 @@ Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `A4 reference` | The tuner's reference pitch, 430 to 450 Hz (`440 Hz` as the pedal comes). |
 | `Sound while tuning` | `Muted` (as the pedal comes) silences the output while the tuner is open; `On` lets the sound through. |
 | `Tuner view` | `Needle` (as the pedal comes) or `Strobe`: how the tuner shows the note. |
+| `Six-string view` | `On` (as the pedal comes) or `Off`: with `Off` the tuner never shows the six strings at once and always reads one note, even when several strings ring ([Strummed: all six strings](09-tuner.md#strummed-all-six-strings)). It takes effect the next time the tuner opens. |
 
-Pushing the **MENU knob** on this group opens the tuner (see [Tuner](09-tuner.md#the-tuner)).
+`Six-string view` is the group's fourth setting: push the **MENU knob** to see it. Tapping the group again opens the
+tuner (see [Tuner](09-tuner.md#the-tuner)).
 
 ### `USB audio`
 

@@ -24,6 +24,7 @@ static struct {
     struct polytune strings;
     struct tuner_view_state view;           /* the strummed / one-note view and its hysteresis */
     int strum_tick;
+    int strummed_on;                        /* the six strings are analysed (tuner_start) */
 } t SDRAM_BSS;
 
 static const char *const names[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
@@ -33,11 +34,12 @@ const char *tuner_note_name(int note)
     return note >= 0 && note < 12 ? names[note] : "-";
 }
 
-void tuner_start(uint16_t a4_hz, int mute)
+void tuner_start(uint16_t a4_hz, int mute, int strummed)
 {
     memset(&t, 0, sizeof t);
     t.a4 = a4_hz ? (float)a4_hz : 440.0f;
     t.running = 1;
+    t.strummed_on = strummed != 0;
     t.shown_midi = -1;
     polytune_init(&t.strings, t.a4);
     engine_set_mute(mute);
@@ -91,7 +93,7 @@ static int analyse(void)
     pitch_detect(t.buf, &p);
     uint32_t now = time_ms();
     int clear = p.hz > 0 && p.clarity >= MIN_CLARITY;
-    if (analyse_strings(clear))
+    if (t.strummed_on && analyse_strings(clear))
         return 1 | analyse_note(&p, now);
     return analyse_note(&p, now);
 }
@@ -141,9 +143,10 @@ int tuner_poll(void)
     float in[HOP];
     int changed = 0, n;
     while ((n = engine_tuner_read(in, HOP)) > 0) {
-        if (engine_tuner_gap())
+        if (engine_tuner_gap() && t.strummed_on)
             polytune_reset(&t.strings);         /* samples were lost: the frames before them do not go on */
-        polytune_feed(&t.strings, in, n);
+        if (t.strummed_on)
+            polytune_feed(&t.strings, in, n);   /* off: the strings cost nothing */
         memmove(t.buf, t.buf + n, sizeof(float) * (PITCH_N - n));
         memcpy(t.buf + PITCH_N - n, in, sizeof(float) * n);
         t.fresh += n;

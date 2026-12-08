@@ -65,13 +65,17 @@ menos duas das quatro cordas mais graves ainda estiverem soando, as seis colunas
 cordas param de soar em tempos diferentes, a tela não pula para a nota sozinha e volta. Nesta visualização não há
 escala para você tocar com o dedo.
 
+Para usar só o afinador de uma nota, ajuste Settings › `Tuner` › `Six-string view` para `Off` (ou, no waveod Studio,
+Global › Tuner › Six-string view): as seis colunas nunca aparecem, não importa o que você toque. Isso serve para
+instrumentos e afinações para os quais as seis colunas não foram feitas, como uma guitarra de sete cordas.
+
 ### Como abrir o afinador
 
 - Pise em **A** e **B** juntos (como vem de fábrica: uma ação de todos os presets, em todos os modos; veja
   [Pares e a tecla do preset](07-controls.md#pares-e-a-tecla-do-preset) para mudar isso).
 - Na tela do menu, toque em `Tuner` ([A tela do menu](01-getting-around.md#a-tela-do-menu)).
-- Nos ajustes, escolha o grupo `Tuner` (a linha dele diz `Tuner · push MENU to open`) e aperte o **knob MENU**, ou
-  toque no grupo de novo.
+- Nos ajustes, selecione o grupo `Tuner` (a linha dele diz `Tuner · 1 of 2 · MENU for more · tap to open`) e toque
+  nele de novo.
 - Um footswitch, um footswitch externo ou uma mensagem MIDI configurados para `Tuner` (veja
   [Funções](07-controls.md#funções)), ou o control change MIDI 58
   ([Mensagens MIDI fixas](07-controls.md#mensagens-midi-fixas)).
@@ -96,3 +100,5 @@ grupos:
 - `Sound while tuning`: `Muted` (como vem de fábrica) silencia as saídas enquanto o afinador está aberto, inclusive a
   bateria e um loop que esteja tocando; `On` deixa você se ouvir enquanto afina.
 - `Tuner view`: `Needle` ou `Strobe` (veja [O strobe](#o-strobe)).
+- `Six-string view`, depois de apertar o **knob MENU**: `On` (como vem de fábrica) ou `Off` (veja
+  [As seis cordas de uma vez](#as-seis-cordas-de-uma-vez)).

@@ -8,6 +8,9 @@
  * Strummed: when no single pitch is clear and several of the open strings sound (E2 A2 D3 G3 B3 E4 against the
  * reference), the reading is the six strings' (dsp/polytune.h), each with its cents. One string plucked alone is a
  * clear pitch again, and the reading goes back to the one note.
+ *
+ * The strummed reading can be turned off (Settings > Tuner > Six-string view, settings.tuner_mono): the strings are then
+ * not analysed at all and the reading is always the one note.
  */
 #pragma once
 
@@ -28,7 +31,8 @@ struct tuner_reading {
     } string[TUNER_STRINGS];                /* E2 A2 D3 G3 B3 E4 */
 };
 
-void tuner_start(uint16_t a4_hz, int mute);
+/* strummed: 0 leaves the six strings out (the one-note reading only) */
+void tuner_start(uint16_t a4_hz, int mute, int strummed);
 void tuner_stop(void);
 int tuner_running(void);
 

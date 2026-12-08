@@ -4,6 +4,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- A visualização das seis cordas do afinador pode ser desligada: Settings › Tuner › Six-string view (On de fábrica)
+  em Off deixa as seis cordas de fora, e o afinador sempre lê uma nota só, mesmo com várias cordas soando. O waveod
+  Studio tem o ajuste em Global › Tuner, como Six-string view, quando o pedal o informa. O grupo Tuner agora
+  tem quatro ajustes: apertar MENU nele mostra os próximos, como nos outros grupos, e tocar no grupo de novo abre o
+  afinador.
 - O waveod Studio explora o [TONE3000](https://www.tone3000.com): nas telas NAM e IRs, Browse TONE3000 abre o
   catálogo numa janela do próprio Studio, mostrando só o que o slot aceita (capturas NAM A2, que rodam no motor NAM
   do pedal, ou IRs). Entre na sua conta uma vez, escolha um tone e o Studio lista os modelos dele com o criador, o

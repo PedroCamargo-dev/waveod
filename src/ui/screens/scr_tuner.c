@@ -188,7 +188,7 @@ static void enter(struct ui_ctx *ui)
     s.tuned = 0;
     for (int i = 0; i < TUNER_STRINGS; i++)
         s.col[i].tuned = 0;
-    tuner_start(ui->settings->a4, ui->settings->tuner_mute);
+    tuner_start(ui->settings->a4, ui->settings->tuner_mute, !ui->settings->tuner_mono);
 }
 
 static void leave(struct ui_ctx *ui)

@@ -1437,6 +1437,7 @@ export type MsgKey =
   | 'global.muted'
   | 'global.tuner_display'
   | 'global.needle'
+  | 'global.tuner_strum'
   | 'global.card_usb'
   | 'global.usb_mode'
   | 'global.usb_mode_hint'
@@ -3146,6 +3147,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.muted": "Muted",
     "global.tuner_display": "Display",
     "global.needle": "Needle",
+    "global.tuner_strum": "Six-string view",
     "global.card_usb": "USB audio",
     "global.usb_mode": "Channels",
     "global.usb_mode_hint": "the computer sees the pedal again with the other configuration",
@@ -4854,6 +4856,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.muted": "Mudo",
     "global.tuner_display": "Visor",
     "global.needle": "Agulha",
+    "global.tuner_strum": "Visão das seis cordas",
     "global.card_usb": "Áudio USB",
     "global.usb_mode": "Canais",
     "global.usb_mode_hint": "o computador vê o pedal de novo com a outra configuração",
@@ -6562,6 +6565,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.muted": "Silenciado",
     "global.tuner_display": "Visualización",
     "global.needle": "Aguja",
+    "global.tuner_strum": "Vista de seis cuerdas",
     "global.card_usb": "Audio USB",
     "global.usb_mode": "Canales",
     "global.usb_mode_hint": "la computadora vuelve a detectar el pedal con la otra configuración",
@@ -8270,6 +8274,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.muted": "Stumm",
     "global.tuner_display": "Anzeige",
     "global.needle": "Nadel",
+    "global.tuner_strum": "Sechs-Saiten-Ansicht",
     "global.card_usb": "USB-Audio",
     "global.usb_mode": "Kanäle",
     "global.usb_mode_hint": "der Computer erkennt das Pedal mit der anderen Konfiguration neu",
@@ -9978,6 +9983,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.muted": "Muto",
     "global.tuner_display": "Visualizzazione",
     "global.needle": "Lancetta",
+    "global.tuner_strum": "Vista sei corde",
     "global.card_usb": "Audio USB",
     "global.usb_mode": "Canali",
     "global.usb_mode_hint": "il computer rileva di nuovo il pedale con l'altra configurazione",

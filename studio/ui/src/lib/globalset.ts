@@ -57,6 +57,10 @@ const standby: Row = { name: 'standby', get title() { return t('global.standby')
 const sceneView: Row = { name: 'scene_view', get title() { return t('global.scene_view'); }, optional: true,
                          control: choice('global.scene_cards', 'global.scene_chain', 'global.scene_chain_bank') };
 
+/** the tuner's strummed view of the six strings (setting 43, tuner_mono: 1 = off, the one-note tuner only) */
+const tunerStrum: Row = { name: 'tuner_mono', get title() { return t('global.tuner_strum'); }, optional: true,
+                          control: toggle('global.off', 'global.on') };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -68,6 +72,7 @@ export const CARDS: Card[] = [
     row('a4', 'global.a4', { kind: 'range', unit: 'Hz' }),
     row('tuner_mute', 'global.tuner_mute', toggle('global.muted', 'global.on')),
     row('tuner_strobe', 'global.tuner_display', toggle('=Strobe', 'global.needle')),
+    tunerStrum,
   ]),
   card('usb', 'global.card_usb', 'usb', [
     row('usb_mode', 'global.usb_mode', choice('=6 In / 4 Out', '=2 In / 2 Out'), 'global.usb_mode_hint'),

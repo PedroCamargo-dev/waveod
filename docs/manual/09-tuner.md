@@ -61,13 +61,17 @@ There is nothing to switch: pluck one string on its own and the tuner goes back 
 two of the four lower strings still sound, the six columns stay, so a strum that dies away unevenly does not flip to
 the single note and back. The scale is not there to tap in this view.
 
+To use only the one-note tuner, set Settings › `Tuner` › `Six-string view` to `Off` (or, in waveod Studio, Global ›
+Tuner › Six-string view): the six columns never show, whatever you strum. That is for instruments and tunings the
+six columns are not made for, such as a seven-string guitar.
+
 ### How to open the tuner
 
 - Step on **A** and **B** together (as the pedal comes: an action of every preset, in every mode; see
   [Pairs and the preset key](07-controls.md#pairs-and-the-preset-key) to change it).
 - On the menu screen, tap `Tuner` ([The menu screen](01-getting-around.md#the-menu-screen)).
-- In the settings, choose the `Tuner` group (its line reads `Tuner · push MENU to open`) and push the **MENU knob**,
-  or tap the group again.
+- In the settings, select the `Tuner` group (its line reads `Tuner · 1 of 2 · MENU for more · tap to open`) and tap
+  it again.
 - A footswitch, an external footswitch or a MIDI message set to `Tuner` (see [Functions](07-controls.md#functions)),
   or MIDI control change 58 ([Fixed MIDI messages](07-controls.md#fixed-midi-messages)).
 
@@ -90,3 +94,5 @@ They are in Settings › `Tuner` ([`Tuner`](12-global.md#tuner)), on the knob ca
 - `Sound while tuning`: `Muted` (as the pedal comes) silences the outputs while the tuner is open, the drums and a
   playing loop too; `On` lets you hear yourself while you tune.
 - `Tuner view`: `Needle` or `Strobe` (see [The strobe](#the-strobe)).
+- `Six-string view`, after a push of the **MENU knob**: `On` (as the pedal comes) or `Off` (see
+  [Strummed: all six strings](#strummed-all-six-strings)).

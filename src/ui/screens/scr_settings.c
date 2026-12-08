@@ -2,7 +2,9 @@
  * Settings (GLOBAL), in the rounded style (ui/theme.h): twelve groups as cards of three by two on two pages (Page 1 /
  * Page 2 in the bar), each with its icon, name and what it is set to; the selected group's settings on the knob dock,
  * three at a time (knob N turns card N). The bar's second line says what MENU does there: the next three settings
- * ("Display · 1 of 2 · push MENU for more"), or what the group opens ("Tuner · push MENU to open").
+ * ("Display · 1 of 2 · push MENU for more"), or what the group opens ("Output EQ · push MENU to open"). The Tuner
+ * has both, more than three settings and a screen: MENU shows the next settings and a tap on the group opens the
+ * tuner ("Tuner · 1 of 2 · MENU for more · tap to open").
  *
  * Two kinds of settings: the original's global settings (input, AUX IN, cabinets on the outputs, global EQ, MIDI,
  * USB; record 0, shared with the stock firmware) and waveod's own (tuner, display, touch, the processor's clock).
@@ -15,7 +17,7 @@
  * Controls: MENU turns = group, knobs 1-3 = its settings, MENU press = what it opens or its next three settings,
  * EXIT or GLOBAL = back (the diagnostics panel first, About to the groups), EFX = the chain tab (not while the
  * diagnostics panel is shown). Touch: tap a group to select it, tap it
- * again = MENU press; swipe the groups sideways or tap Page 1 / 2 = the other page; tap a setting to step it (a
+ * again = MENU press (the Tuner: open it); swipe the groups sideways or tap Page 1 / 2 = the other page; tap a setting to step it (a
  * pedal: calibrate it; links, last test: open them), drag it sideways to change it. About: MENU turns = row (the
  * white ring), knobs = its value, MENU press or a tap = step it / show the panel / run the test; drag up / down =
  * scroll, sideways = change.
@@ -73,7 +75,7 @@ enum row {
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
-    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_COUNT
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_TUNER_STRUM, R_COUNT
 };
 
 /* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
@@ -81,6 +83,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_A4] = MSG_SETTINGS_A4,
     [R_TUNER_OUT] = MSG_SETTINGS_TUNER_OUT,
     [R_TUNER_VIEW] = MSG_SETTINGS_TUNER_VIEW,
+    [R_TUNER_STRUM] = MSG_SETTINGS_TUNER_STRUM,
     [R_INPUT_LEVEL] = MSG_SETTINGS_INPUT_LEVEL,
     [R_INPUT_MODE] = MSG_SETTINGS_INPUT_MODE,
     [R_AUX] = MSG_SETTINGS_AUX,
@@ -140,7 +143,7 @@ static const struct card_def {
     int8_t open;
 } cards[] = {
     { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, -1 }, -1 },
-    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_A4, R_TUNER_OUT, R_TUNER_VIEW, -1 }, R_TUNER },
+    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_TUNER_STRUM, -1 }, R_TUNER },
     { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
     { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, -1 }, R_CALIBRATE },
     { MSG_MENU_CARD_EQ, &icon_g_eq, { R_EQ, -1 }, R_EQ_EDIT },
@@ -298,6 +301,10 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_TUNER_VIEW:
         if (d)
             st->tuner_strobe = !st->tuner_strobe;
+        break;
+    case R_TUNER_STRUM:                     /* from the next time the tuner opens */
+        if (d)
+            st->tuner_mono = !st->tuner_mono;
         break;
     case R_INPUT_LEVEL:
         g->input_level = (int8_t)clamp(g->input_level + d, -20, 20);
@@ -563,6 +570,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_A4:          lv_snprintf(out, size, "%d Hz", st->a4); return (st->a4 - 430) / 20.0f;
     case R_TUNER_OUT:   lv_snprintf(out, size, "%s", T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_FSKEYS_ON)); return -1;
     case R_TUNER_VIEW:  lv_snprintf(out, size, "%s", T(st->tuner_strobe ? MSG_SETTINGS_STROBE : MSG_SETTINGS_NEEDLE)); return -1;
+    case R_TUNER_STRUM: lv_snprintf(out, size, "%s", T(st->tuner_mono ? MSG_FSKEYS_OFF : MSG_FSKEYS_ON)); return -1;
     case R_INPUT_LEVEL: signed_db(out, size, g->input_level); return (g->input_level + 20) / 40.0f;
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;
@@ -750,11 +758,14 @@ static void select_card(struct ui_ctx *ui, int c)
     ui->rev++;
 }
 
-static void card_menu(struct ui_ctx *ui)
+/* MENU pushed on the selected group, or the group tapped again (touch). A group with more than three settings and
+   a screen of its own (the tuner): MENU shows its next settings, the tap opens the screen. */
+static void card_menu(struct ui_ctx *ui, int touch)
 {
-    if (cards[s.sel].open >= 0) {
-        activate(ui, cards[s.sel].open);
-    } else if (subs(s.sel) > 1) {
+    int more = subs(s.sel) > 1, open = cards[s.sel].open;
+    if (open >= 0 && (touch || !more)) {
+        activate(ui, open);
+    } else if (more) {
         s.sub = (s.sub + 1) % subs(s.sel);
         ui->rev++;
     }
@@ -769,7 +780,7 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
             select_card(ui, ((page - d + PAGES) % PAGES) * PER_PAGE);
     } else if (g->kind == GESTURE_TAP && c < CARDS) {
         if (c == s.sel)
-            card_menu(ui);
+            card_menu(ui, 1);
         else
             select_card(ui, c);
     }
@@ -1021,7 +1032,9 @@ static void refresh(struct ui_ctx *ui)
         /* the second line: what MENU does here */
         char note[96];
         int n = subs(s.sel);
-        if (cards[s.sel].open >= 0)
+        if (cards[s.sel].open >= 0 && n > 1)
+            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE_OPEN), T(cards[s.sel].name), s.sub + 1, n);
+        else if (cards[s.sel].open >= 0)
             lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_OPEN), T(cards[s.sel].name));
         else if (n > 1)
             lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE), T(cards[s.sel].name), s.sub + 1, n);
@@ -1073,7 +1086,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         if (s.in_about)
             activate(ui, about_rows[s.about_sel]);
         else
-            card_menu(ui);
+            card_menu(ui, 0);
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_GLOBAL)) {
