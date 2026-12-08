@@ -6,6 +6,7 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "platform/sdram.h"
+#include "ui/sdram_code.h"
 
 /*
  * One row of buttons a finger's height (36 px drawn, each taking taps over the bar's whole height) with a vertical

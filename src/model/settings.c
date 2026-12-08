@@ -19,7 +19,7 @@ struct stored {
     uint16_t a4;
     uint8_t cab_original;                   /* added: older records are 6 bytes, read as 0 */
     uint8_t spill;                          /* the choice + 1; 0 (older records) = the default */
-    uint8_t tuner_strobe;                   /* added: 0 (older records) = the needle */
+    uint8_t tuner_strobe;                   /* the tuner view (kept name): 0 needle, 1 strobe, 2 poly */
     uint8_t scene_manual;                   /* added: 0 (older records) = AUTO */
     uint8_t drum_user;                      /* added: 0 (older records) = the bank's pattern */
     uint8_t language;                       /* added: 0 (older records) = English */
@@ -58,7 +58,7 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->a4 = s->a4;
     o->cab_original = s->cab_original;
     o->spill = s->spill == SPILL_DEFAULT ? 0 : (uint8_t)(s->spill + 1);
-    o->tuner_strobe = s->tuner_strobe;
+    o->tuner_strobe = s->tuner_view;
     o->scene_manual = s->scene_manual;
     o->drum_user = s->drum_user;
     o->language = s->language;
@@ -82,7 +82,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->cab_original = o.cab_original == 1;
     if (o.spill >= 1 && o.spill <= SETTINGS_SPILL_CHOICES)
         s->spill = (uint8_t)(o.spill - 1);
-    s->tuner_strobe = o.tuner_strobe == 1;
+    s->tuner_view = o.tuner_strobe <= TUNER_POLY ? o.tuner_strobe : TUNER_NEEDLE;
     s->scene_manual = o.scene_manual == 1;
     s->drum_user = o.drum_user <= DRUM_USER_SLOTS ? o.drum_user : 0;
     s->language = o.language < SETTINGS_LANGUAGES ? o.language : 0;
@@ -121,7 +121,7 @@ int settings_save(const struct settings *s, struct preset_source *src)
     if (stored < 0 && s->brightness == defaults.brightness && s->a4 == defaults.a4 &&
         s->tuner_mute == defaults.tuner_mute && s->touch_cursor == defaults.touch_cursor &&
         s->scene_mode == defaults.scene_mode && s->cab_original == defaults.cab_original &&
-        s->spill == defaults.spill && s->tuner_strobe == defaults.tuner_strobe &&
+        s->spill == defaults.spill && s->tuner_view == defaults.tuner_view &&
         s->scene_manual == defaults.scene_manual && s->drum_user == defaults.drum_user &&
         s->language == defaults.language && s->ctl_list == defaults.ctl_list &&
         s->cpu_clock == defaults.cpu_clock)
