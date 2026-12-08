@@ -17,20 +17,14 @@
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/dock.h"
-#include "ui/widgets/tile.h"
+#include "ui/widgets/fs_keys.h"
+#include "ui/widgets/strip.h"
 #include "ui/widgets/top_bar.h"
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
 #define STRIP_Y    (UI_TOPBAR_H + 5)
-#define TILE_H     26               /* series blocks */
-#define LANE_H     19               /* two rows of tiles: lanes A and B, or two rows of their own */
-#define LANE_GAP   4
-#define ROW3_H     15               /* three rows */
-#define ROW3_GAP   3
-#define GAP        4
-#define DIVIDER    2
-#define MAX_W      64
+#define TILE_H     26               /* the strip's height with one row (ui/widgets/strip.c) */
 #define AVAIL      (UI_W - 2 * UI_GUTTER)
 #define PILL_H     30
 #define PILL_Y     (UI_H - UI_DOCK_H - UI_GAP - PILL_H)
@@ -44,24 +38,12 @@ struct pill {
 };
 
 static struct {
-    lv_obj_t *row, *mid;
-    struct tile tiles[PRESET_SLOTS];
-    lv_obj_t *dividers[2];
+    lv_obj_t *mid;
+    struct strip strip;
     lv_obj_t *number, *name, *subtitle;
     struct pill pills[KEYS];
     struct dock dock;
 } s SDRAM_BSS;
-
-/* a tile of the strip, tag = chain position */
-static void on_block(struct ui_ctx *ui, const struct gesture *g)
-{
-    if (g->kind == GESTURE_TAP) {
-        ui_edit(g->tag);
-    } else if (g->kind == GESTURE_LONG) {
-        rig_toggle(ui->rig, ui->rig->preset.order[g->tag]);
-        ui_changed();
-    }
-}
 
 static void on_title(struct ui_ctx *ui, const struct gesture *g)
 {
@@ -113,13 +95,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     static const char *const keys[KEYS] = { "A", "B", "C", "D" };
     s.mid = theme_box(root, 0, STRIP_Y + TILE_H, UI_W, PILL_Y - STRIP_Y - TILE_H, C_BG);
     gesture_bind(s.mid, on_title, 0);
-    s.row = theme_box(root, 0, STRIP_Y, UI_W, TILE_H, C_BG);
-    for (int i = 0; i < 2; i++)
-        s.dividers[i] = theme_box(s.row, 0, 0, DIVIDER, TILE_H, C_RAISED);
-    for (int i = 0; i < PRESET_SLOTS; i++) {
-        tile_create(&s.tiles[i], s.row);
-        gesture_bind_hold(s.tiles[i].box, on_block, i, s.tiles[i].track);
-    }
+    strip_create(&s.strip, root, STRIP_Y, TILE_H);
 
     s.number = theme_label(root, &font_hero_76, C_ACCENT, -1);
     s.name = theme_label(root, &font_title_40, C_PRIMARY, 0);
@@ -146,87 +122,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind_hold(s.dock.cell[i].box, on_knob, i, s.dock.cell[i].hold);
 }
 
-static void place_block(struct ui_ctx *ui, int pos, int x, int y, int w, int h)
-{
-    const struct preset *p = &ui->rig->preset;
-    struct tile *t = &s.tiles[pos];
-    int slot = p->order[pos];
-    lv_obj_clear_flag(t->box, LV_OBJ_FLAG_HIDDEN);
-    tile_place(t, x, y, w, h);
-    tile_set(t, ui_slot_tag(ui, slot), p->slot[slot].menu, p->slot[slot].on);
-}
-
-/* the strip; returns its height: one row of tiles, or two / three for lanes and rows */
-static int refresh_row(struct ui_ctx *ui)
-{
-    const struct topology *t = &ui->topo;
-    for (int i = 0; i < PRESET_SLOTS; i++)
-        lv_obj_add_flag(s.tiles[i].box, LV_OBJ_FLAG_HIDDEN);
-    for (int i = 0; i < 2; i++)
-        lv_obj_add_flag(s.dividers[i], LV_OBJ_FLAG_HIDDEN);
-
-    if (t->rows) {                                  /* rows with ends of their own: a line of tiles per row */
-        int most = 1, h = t->rows == 3 ? ROW3_H : t->rows == 2 ? LANE_H : TILE_H;
-        int gap = t->rows == 3 ? ROW3_GAP : LANE_GAP;
-        for (int r = 0; r < t->rows; r++)
-            if (t->row_cols[r] > most)
-                most = t->row_cols[r];
-        int w = (AVAIL - (most - 1) * GAP) / most;
-        w = w > MAX_W ? MAX_W : w;
-        for (int i = 0; i < t->count; i++) {
-            const struct topo_node *n = &t->node[i];
-            place_block(ui, i, UI_GUTTER + n->col * (w + GAP), n->row * (h + gap), w, h);
-        }
-        return t->rows * h + (t->rows - 1) * gap;
-    }
-
-    if (!t->parallel) {                             /* one row, left to right */
-        int n = t->count;
-        int w = n ? (AVAIL - (n - 1) * GAP) / n : 0;
-        for (int i = 0; i < n; i++) {
-            if (w > MAX_W) {                        /* a few blocks: from the left, not stretched */
-                place_block(ui, i, UI_GUTTER + i * (MAX_W + GAP), 0, MAX_W, TILE_H);
-            } else {                                /* edge to edge: the pixels left over go between them */
-                int x = i * (AVAIL + GAP) / n;
-                place_block(ui, i, UI_GUTTER + x, 0, (i + 1) * (AVAIL + GAP) / n - GAP - x, TILE_H);
-            }
-        }
-        return TILE_H;
-    }
-
-    /* PRE | lane A over lane B | POST, all tiles one width; the marks stand for Split and Merge */
-    int pre = t->cols[LANE_PRE], post = t->cols[LANE_POST];
-    int lane = t->cols[LANE_A] > t->cols[LANE_B] ? t->cols[LANE_A] : t->cols[LANE_B];
-    if (lane < 1)
-        lane = 1;
-    int cols = pre + lane + post;
-    int gaps = (cols - 1) * GAP + 2 * (DIVIDER + GAP);
-    int w = (AVAIL - gaps) / cols;
-    w = w > MAX_W ? MAX_W : w;
-    int height = 2 * LANE_H + LANE_GAP;
-    int x_lane = UI_GUTTER + pre * (w + GAP) + DIVIDER + GAP;
-    int x_post = x_lane + lane * (w + GAP) + DIVIDER + GAP;
-    for (int i = 0; i < 2; i++)
-        lv_obj_set_height(s.dividers[i], height);
-    lv_obj_clear_flag(s.dividers[0], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_x(s.dividers[0], x_lane - GAP - DIVIDER);
-    if (!t->dual)                                   /* dual L/R: the lanes end at the outputs */
-        lv_obj_clear_flag(s.dividers[1], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_x(s.dividers[1], x_post - GAP - DIVIDER);
-    for (int i = 0; i < t->count; i++) {
-        const struct topo_node *n = &t->node[i];
-        if (n->lane == LANE_PRE)
-            place_block(ui, i, UI_GUTTER + n->col * (w + GAP), (height - TILE_H) / 2, w, TILE_H);
-        else if (n->lane == LANE_POST)
-            place_block(ui, i, x_post + n->col * (w + GAP), (height - TILE_H) / 2, w, TILE_H);
-        else
-            place_block(ui, i, x_lane + n->col * (w + GAP), n->lane == LANE_A ? 0 : LANE_H + LANE_GAP, w, LANE_H);
-    }
-    return height;
-}
-
 /* what A-D do in this mode, as the footswitches would: the bank's presets (the factory's, and most presets'), else
-   the key's first link in the controls' words */
+   what the key does in the stomp cards' words */
 static void refresh_pills(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
@@ -248,8 +145,11 @@ static void refresh_pills(struct ui_ctx *ui)
         } else if (!l || l->action == CA_NOTHING) {
             quiet = 1;
             lv_snprintf(text, sizeof text, "%s", T(MSG_PRESET_NOTHING));
-        } else {
-            ui_link_text(ui, l, text, sizeof text);
+        } else {                                    /* as the stomp card names it: its own name, else its links */
+            const char *own = control_table(r, k, mode, 0)->label[k];
+            fs_key_text(ui, k, mode, 0, text, sizeof text);
+            if (own[0] && !control_alt(r, k, mode))
+                lv_snprintf(text, sizeof text, "%s", own);
             lit = control_state(r, k, mode, 0) == 1;
         }
         theme_set_bg(p->box, lit ? C_ACCENT_BG : C_SURFACE);
@@ -291,8 +191,8 @@ static void refresh(struct ui_ctx *ui)
     const struct rig *r = ui->rig;
     char label[8], sub[64];
     top_bar_tabs(SCR_PRESET);
-    int strip = refresh_row(ui);
-    lv_obj_set_height(s.row, strip);
+    int strip = strip_refresh(&s.strip, ui, 0);
+    lv_obj_set_height(s.strip.row, strip);
     /* the number and the name take what the strip leaves above the pills */
     int y0 = STRIP_Y + strip + UI_GAP, hh = PILL_Y - UI_GAP - y0;
     lv_obj_set_y(s.mid, y0);

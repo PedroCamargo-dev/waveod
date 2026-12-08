@@ -1,11 +1,11 @@
 /*
- * Scenes (tab CENAS, waveod's; footswitch scene mode), in one of two views (GLOBAL › DISPLAY › SCENE SCREEN):
+ * Scenes (tab CENAS, waveod's; footswitch scene mode), in one of three views (GLOBAL › DISPLAY › SCENE SCREEN):
  *
- *   CARDS  the four scenes of the preset on the footswitches A-D, like the stomp tab's cards, with the blocks
- *          each one has on (a mark per block of the chain, in its colour when on); the active scene is lit.
- *          BANK - and BANK + above C and D show what they do in scene mode (factory: the previous / next bank, on
- *          the BANK screen while BANK SELECT is WAIT); the preset's number, its name and the active scene fill
- *          the corner over A and B.
+ *   CARDS  the preset's number and name in the corner over A and B, BANK - and BANK + above C and D (what they do
+ *          in scene mode: factory, the previous / next bank, on the BANK screen while BANK SELECT is WAIT), the
+ *          chain's blocks as the home screen's strip of tiles on one line (lit while on: the scene playing), and the
+ *          four scenes on the footswitches A-D, each with a mark per block of the chain, in its colour when on in
+ *          that scene; the scene playing is lit.
  *   CHAIN  the chain as a small map on top, laid like the chain tab's grid (its rows, 2 or 3, the split and merge
  *          diamonds, each row's ends), every block lit in its colour while it is on; the four scenes below, as
  *          big keys. The map only shows: it takes no touch.
@@ -17,7 +17,8 @@
  * scene only (KNOBS NA CENA, GLOBAL › PRESETS).
  *
  * Controls: footswitches (ui/footswitch.c), the rest as on the home screen.
- * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = step on that key.
+ * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = step on that key;
+ * the strip as on the home screen: tap a tile = edit that block, hold it = on/off.
  */
 #include "model/route.h"
 #include "model/settings.h"
@@ -25,29 +26,25 @@
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/widgets/fs_keys.h"
+#include "ui/widgets/strip.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define GRID_GAP 7
-#define GRID_Y   (UI_TOPBAR_H + 8)
-#define CARD_W   ((UI_W - 2 * UI_PAD - 3 * GRID_GAP) / 4)
-#define CARD_H   ((UI_H - GRID_Y - UI_PAD - GRID_GAP) / 2)
-#define CARD_PAD 8
-#define MARK_H   8
-#define MARK_GAP 2
-#define MARK_Y   (CARD_H - CARD_PAD - 2 - MARK_H)
-#define MARK_MAX 14                         /* widest mark (few blocks) */
-#define C_ACTIVE 0x161514
-#define C_FRAME  0x2A2926
+#define MARK       6                        /* the cards' marks: a block each */
+#define MARK_GAP   2
+#define MARK_X     10
+#define MARK_Y     (FS_KEYS_H - 9 - MARK)
+#define C_MARK_OFF 0x3A3A3C
 
 /* the chain view: the map, then the keys */
 #define MAP_Y    (UI_TOPBAR_H + 4)
 #define MAP_H    88                         /* three rows fill it, two sit in its middle */
-#define KEYS_Y   (MAP_Y + MAP_H + 6)
-#define KEY_H    (UI_H - KEYS_Y - 8)
-#define HALF_H   ((KEY_H - GRID_GAP) / 2)    /* CHAIN + BANK: C / D and BANK - / + above them */
+#define KEYS_Y   (MAP_Y + MAP_H + 8)
+#define KEY_H    (UI_H - 8 - KEYS_Y)
+#define HALF_H   ((KEY_H - FS_ROW_GAP) / 2)  /* CHAIN + BANK: C / D and BANK - / + above them */
 #define M_X0     44                         /* the cells: the first one's x, from one column to the next, width */
 #define M_PITCH  68
 #define M_BW     52
@@ -66,14 +63,9 @@
 #define M_WIRE_PTS 10
 #define M_ICON_X 4
 #define M_TEXT_X 20                         /* the tag beside the icon: up to 4 letters (LOOP) */
-#define C_JOINT  0xC9C6BF
+#define C_MAP_WIRE 0x48484A
 
 enum { V_CARDS, V_CHAIN, V_CHAIN_BANK };     /* settings.scene_view */
-
-struct card {
-    lv_obj_t *box, *key, *tag, *name, *strip;
-    lv_obj_t *mark[PRESET_SLOTS];
-};
 
 struct cell {
     lv_obj_t *box, *icon, *text;
@@ -82,8 +74,12 @@ struct cell {
 static struct {
     int view;                               /* the view built: settings.scene_view */
     lv_obj_t *root;
-    lv_obj_t *number, *title, *scene;
-    struct card cards[6];                   /* scenes 1-4, BANK -, BANK + */
+    struct fs_card cards[6];                /* scenes 1-4, BANK -, BANK + */
+    /* the cards view */
+    struct fs_corner corner;
+    uint32_t mark[4][PRESET_SLOTS];         /* the marks' colours, drawn by the card (marks_draw) */
+    int marks, mark_w;
+    struct strip strip;                     /* the chain, as on the home screen but on one line */
     /* the chain view's map */
     int rows;                               /* the rows the cells are laid for (0: not yet) */
     struct route_ends e[ROUTE_ROWS];
@@ -91,21 +87,12 @@ static struct {
     lv_obj_t *wire[ROUTE_ROWS];
     lv_point_precise_t pts[ROUTE_ROWS][M_WIRE_PTS];
     lv_obj_t *end[2 * ROUTE_ROWS], *end_text[2 * ROUTE_ROWS];
-    uint8_t end_kind[2 * ROUTE_ROWS];       /* as last drawn: 1 pill, 2 ring (0: not yet) */
     struct cell cell[ROUTE_CELLS];
     lv_obj_t *joint[M_JOINTS];
     int jx[M_JOINTS];
 } s SDRAM_BSS;
 
-/* ---------------------------------------------------------------- the cards */
-
-/* grid cell of card i: the scenes in the bottom row, BANK -/+ in the top row's last two columns */
-static void cell(int i, int *x, int *y)
-{
-    int col = i < 4 ? i : i - 2;
-    *x = UI_PAD + col * (CARD_W + GRID_GAP);
-    *y = GRID_Y + (i < 4 ? CARD_H + GRID_GAP : 0);
-}
+static const char *const keys[4] = { "A", "B", "C", "D" };
 
 static void on_card(struct ui_ctx *ui, const struct gesture *g)
 {
@@ -125,154 +112,134 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
-static const char *const keys[6] = { "A", "B", "C", "D", "\xE2\x88\x92", "+" };
-
-static void create_cards(lv_obj_t *root)
+static void bind(struct fs_card *c, int i)
 {
-    s.number = theme_label(root, &font_value_26, C_ACCENT, 0);
-    lv_obj_set_pos(s.number, UI_PAD, GRID_Y + 2);
-    s.title = theme_label(root, &font_value_26, C_TEXT, 0);
-    lv_obj_set_width(s.title, 2 * CARD_W + GRID_GAP - 4);
-    lv_label_set_long_mode(s.title, LV_LABEL_LONG_DOT);
-    lv_obj_set_pos(s.title, UI_PAD, GRID_Y + 34);
-    s.scene = theme_label(root, &font_tag_12, C_ACCENT, 1);
-    lv_obj_set_pos(s.scene, UI_PAD, GRID_Y + CARD_H - 16);
-    for (int i = 0; i < 6; i++) {
-        struct card *c = &s.cards[i];
-        int x, y;
-        cell(i, &x, &y);
-        c->box = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
-        if (i < 4)
-            gesture_bind_hold(c->box, on_card, i, 0);
-        else
-            gesture_bind(c->box, on_card, i);
-        lv_obj_set_style_radius(c->box, 3, 0);
-        lv_obj_set_style_border_width(c->box, 2, 0);
-        c->key = theme_label(c->box, &font_letter_26, C_OFF, 0);
-        lv_obj_set_pos(c->key, CARD_PAD, CARD_PAD - 6);
-        lv_label_set_text_static(c->key, keys[i]);
-        c->tag = theme_label(c->box, &font_tag_12, C_OFF, 1);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -CARD_PAD, CARD_PAD);
-        c->name = theme_label(c->box, &font_value_20, C_OFF, 0);
-        lv_obj_set_width(c->name, CARD_W - 2 * CARD_PAD - 4);
-        lv_label_set_long_mode(c->name, LV_LABEL_LONG_WRAP);
-        c->strip = theme_box(c->box, CARD_PAD, MARK_Y, CARD_W - 2 * CARD_PAD - 4, MARK_H, C_BG);
-        lv_obj_set_style_bg_opa(c->strip, LV_OPA_TRANSP, 0);
-        lv_obj_clear_flag(c->strip, LV_OBJ_FLAG_CLICKABLE);
-        for (int m = 0; m < PRESET_SLOTS && i < 4; m++) {
-            c->mark[m] = theme_box(c->strip, 0, 0, 4, MARK_H, C_LINE);
-            lv_obj_set_style_radius(c->mark[m], 1, 0);
-        }
-    }
+    if (i < 4)
+        gesture_bind_hold(c->box, on_card, i, c->track);
+    else
+        gesture_bind(c->box, on_card, i);
 }
 
-/* the marks of scene n: a block of the chain each (not the split and merge), its colour when on there */
-static void marks(struct ui_ctx *ui, struct card *c, int n, int active)
-{
-    const struct rig *r = ui->rig;
-    int slots[PRESET_SLOTS], count = 0;
-    for (int i = 0; i < ui->topo.count; i++)
-        if (ui->topo.node[i].kind == NODE_EFFECT)
-            slots[count++] = ui->topo.node[i].slot;
-    int room = CARD_W - 2 * CARD_PAD - 4;
-    int w = count ? (room - (count - 1) * MARK_GAP) / count : 0;
-    w = w > MARK_MAX ? MARK_MAX : w;
-    for (int m = 0; m < PRESET_SLOTS; m++) {
-        if (m >= count) {
-            lv_obj_add_flag(c->mark[m], LV_OBJ_FLAG_HIDDEN);
-            continue;
-        }
-        int slot = slots[m];
-        int on = r->preset.scenes.on[n] >> slot & 1u;
-        lv_obj_clear_flag(c->mark[m], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(c->mark[m], m * (w + MARK_GAP), 0);
-        lv_obj_set_width(c->mark[m], w);
-        theme_set_bg(c->mark[m], on ? theme_menu_color(r->preset.slot[slot].menu) : active ? C_WIRE : C_LINE);
-    }
-}
-
-/* CHAIN + BANK: scenes 3 and 4 have half a key, under BANK - / + */
-static int half(int i)
-{
-    return s.view == V_CHAIN_BANK && i >= 2 && i < 4;
-}
-
-/* scene i's card or key: lit while active, in the key's scene mode colour (else the accent) */
+/* scene i's card or key: lit while it plays, in the key's scene mode colour (else amber) */
 static void scene_card(struct ui_ctx *ui, int i, int act)
 {
     const struct rig *r = ui->rig;
-    struct card *c = &s.cards[i];
-    char text[8], name[SCENE_NAME_LEN + 1];
-    int on = i == act;
-    rig_scene_name(r, i, name);
-    theme_set_bg(c->box, on ? C_ACTIVE : C_BG);
-    int own = control_colour(r, i, CM_SCENE);
+    struct fs_card *c = &s.cards[i];
+    char tag[24], name[24];
+    int on = i == act, own = control_colour(r, i, CM_SCENE), named = r->preset.scenes.name[i][0] != 0;
     uint32_t tint = own ? theme_led_colour(own) : C_ACCENT;
-    theme_set_border(c->box, on ? tint : C_FRAME);
-    theme_set_color(c->key, s.view ? (on ? tint : C_OFF) : on ? C_TEXT : C_OFF);
-    lv_snprintf(text, sizeof text, "%d", i + 1);
-    theme_set_text(c->tag, text);
-    theme_set_color(c->tag, on ? tint : C_OFF);
-    theme_set_text(c->name, name);
-    theme_set_color(c->name, on ? C_TEXT : C_LABEL);
-    if (s.view)                             /* a half key (CHAIN + BANK's C / D): closer to its edge */
-        lv_obj_align(c->name, LV_ALIGN_BOTTOM_LEFT, CARD_PAD - 2, half(i) ? -2 : -CARD_PAD + 2);
+    fs_card_paint(c, on ? (own ? fs_dim(tint) : C_ACCENT_BG) : C_SURFACE, on ? tint : 0, on ? tint : C_SECOND);
+    /* a scene without a name of its own is called by its number, which then leaves the tag */
+    if (named)
+        lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
     else
-        lv_obj_align_to(c->name, c->strip, LV_ALIGN_OUT_TOP_LEFT, 0, -8);
+        lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
+    if (on && named)
+        lv_snprintf(tag, sizeof tag, T(MSG_FSKEYS_PLAYING_N), i + 1);
+    else if (on)
+        lv_snprintf(tag, sizeof tag, "%s", T(MSG_FSKEYS_PLAYING));
+    else if (named)
+        lv_snprintf(tag, sizeof tag, T(MSG_FSKEYS_SCENE), i + 1);
+    else
+        tag[0] = 0;
+    fs_card_text(c, tag, on ? tint : C_SECOND, name, C_PRIMARY, 0, 0, 0);
 }
 
 /* BANK - / + (card 4 / 5): what the key does in scene mode, the bank, a preset or another function */
 static void bank_card(struct ui_ctx *ui, int i)
 {
-    const struct rig *r = ui->rig;
-    struct card *c = &s.cards[i];
-    char label[8], text[40];
-    const struct control *l = control_first(r, i, CM_SCENE, 0, CA_FN);
-    const char *own = control_table(r, i, CM_SCENE, 0)->label[i];
-    int fn = l ? l->arg : FSF_NONE, d = fn == FSF_BANK_UP || fn == FSF_PRESET_UP ? 1 : -1;
-    const char *tag = "";
-    if (own[0]) {
+    char text[40];
+    const char *own = control_table(ui->rig, i, CM_SCENE, 0)->label[i];
+    struct fs_what w = fs_key_text(ui, i, CM_SCENE, 0, text, sizeof text);
+    if (own[0])
         lv_snprintf(text, sizeof text, "%s", own);
-    } else if (fn == FSF_BANK_UP || fn == FSF_BANK_DOWN) {
-        int banks = PRESET_COUNT / 4;
-        lv_snprintf(text, sizeof text, T(MSG_BANK_TO), ((r->index / 4 + d) % banks + banks) % banks + 1);
-        tag = T(MSG_BANK_TITLE);
-    } else if (fn == FSF_PRESET_UP || fn == FSF_PRESET_DOWN) {
-        int index = ((r->index + d) % PRESET_COUNT + PRESET_COUNT) % PRESET_COUNT;
-        char pname[PRESET_NAME_LEN + 1];
-        presets_name(&r->src, index, pname);
-        preset_label(index, label);
-        lv_snprintf(text, sizeof text, "%s %s", label, pname[0] ? pname : T(MSG_SCREENS_EMPTY));
-        tag = "PRESET";
-    } else {
-        lv_snprintf(text, sizeof text, "%s", assign_fn_name(fn));
+    fs_card_paint(&s.cards[i], C_SURFACE, 0, C_SECOND);
+    fs_card_text(&s.cards[i], "", C_SECOND, text, w.kind == FSK_NOTHING && !own[0] ? C_QUIET : C_PRIMARY, 0, 0, 0);
+}
+
+/* ---------------------------------------------------------------- the cards */
+
+/* scene n's marks along its card's bottom (drawn, not objects: 48 of them) */
+static void marks_draw(lv_event_t *e)
+{
+    int n = (int)(intptr_t)lv_event_get_user_data(e);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_area_t a, m;
+    lv_obj_get_coords(s.cards[n].box, &a);
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.radius = 1;
+    for (int i = 0; i < s.marks; i++) {
+        m.x1 = a.x1 + MARK_X + i * (s.mark_w + MARK_GAP);
+        m.x2 = m.x1 + s.mark_w - 1;
+        m.y1 = a.y1 + MARK_Y;
+        m.y2 = m.y1 + MARK - 1;
+        d.bg_color = rgb(s.mark[n][i]);
+        lv_draw_rect(layer, &d, &m);
     }
-    theme_set_bg(c->box, C_BG);
-    theme_set_border(c->box, C_FRAME);
-    theme_set_color(c->key, C_LABEL);
-    theme_set_text(c->tag, tag);
-    theme_set_color(c->tag, C_OFF);
-    theme_set_text(c->name, text);
-    theme_set_color(c->name, C_LABEL);
-    lv_obj_align(c->name, LV_ALIGN_BOTTOM_LEFT, CARD_PAD - 2, s.view == V_CHAIN_BANK ? -2 : -CARD_PAD + 2);
+}
+
+static void create_cards(lv_obj_t *root)
+{
+    fs_corner_create(&s.corner, root, UI_GUTTER + 2, FS_HEAD_Y, 2 * FS_COL_W + FS_COL_GAP - 2, FS_HEAD_H);
+    for (int i = 4; i < 6; i++) {
+        fs_card_create(&s.cards[i], root, FS_BANK, 0, ui_key_name(i), FS_COL_X(i - 2), FS_HEAD_Y, FS_COL_W,
+                       FS_HEAD_H);
+        bind(&s.cards[i], i);
+    }
+    strip_create(&s.strip, root, FS_STRIP_Y, FS_STRIP_H);
+    for (int i = 0; i < 4; i++) {
+        struct fs_card *c = &s.cards[i];
+        fs_card_create(c, root, FS_CARD, FS_TAG | FS_HOLD, keys[i], FS_COL_X(i), FS_KEYS_Y, FS_COL_W, FS_KEYS_H);
+        bind(c, i);
+        lv_obj_add_event_cb(c->box, marks_draw, LV_EVENT_DRAW_MAIN_END, (void *)(intptr_t)i);
+    }
+}
+
+/* the chain's blocks (not the split and merge), in its order */
+static int chain_slots(struct ui_ctx *ui, int *slots)
+{
+    int count = 0;
+    for (int i = 0; i < ui->topo.count; i++)
+        if (ui->topo.node[i].kind == NODE_EFFECT)
+            slots[count++] = ui->topo.node[i].slot;
+    return count;
+}
+
+/* the marks: a block of the chain each, its colour when on in that scene; the cards drawn again when they change */
+static void marks(struct ui_ctx *ui, const int *slots, int count)
+{
+    const struct rig *r = ui->rig;
+    int room = FS_COL_W - 2 * MARK_X;
+    int w = count ? (room - (count - 1) * MARK_GAP) / count : 0;
+    w = w > MARK ? MARK : w;
+    int changed = count != s.marks || w != s.mark_w;
+    s.marks = count;
+    s.mark_w = w;
+    for (int n = 0; n < 4; n++) {
+        int redraw = changed;
+        for (int m = 0; m < count; m++) {
+            int slot = slots[m], on = r->preset.scenes.on[n] >> slot & 1u;
+            uint32_t col = on ? theme_menu_color(r->preset.slot[slot].menu) : C_MARK_OFF;
+            redraw |= s.mark[n][m] != col;
+            s.mark[n][m] = col;
+        }
+        if (redraw)
+            lv_obj_invalidate(s.cards[n].box);
+    }
 }
 
 static void refresh_cards(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
-    char label[8], text[40], name[SCENE_NAME_LEN + 1];
-    preset_label(r->index, label);
-    theme_set_text(s.number, label);
-    theme_set_text(s.title, r->preset.name);
+    int slots[PRESET_SLOTS], count = chain_slots(ui, slots);
+    fs_corner_set(&s.corner, r->index, r->preset.name);
+    /* one line in chain order: the home's lanes and rows would take height from the cards */
+    strip_refresh(&s.strip, ui, FS_STRIP_H);
     int act = rig_scene_active(r);
-    rig_scene_name(r, act, name);
-    lv_snprintf(text, sizeof text, T(MSG_SCENE_ACTIVE), name);
-    theme_set_text(s.scene, text);
-
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++)
         scene_card(ui, i, act);
-        marks(ui, &s.cards[i], i, i == act);
-    }
+    marks(ui, slots, count);
     for (int i = 4; i < 6; i++)
         bank_card(ui, i);
 }
@@ -314,65 +281,60 @@ static int gap_x(int g)                     /* between columns g-1 and g */
     return M_X0 + g * M_PITCH - (M_PITCH - M_BW) / 2;
 }
 
+/* CHAIN + BANK: scenes 3 and 4 have half a key, under BANK - / + */
+static int half(int i)
+{
+    return s.view == V_CHAIN_BANK && i >= 2 && i < 4;
+}
+
 static void create_chain(lv_obj_t *root)
 {
     s.rows = 0;
     s.map = theme_box(root, 0, MAP_Y, UI_W, MAP_H, C_BG);
-    lv_obj_clear_flag(s.map, LV_OBJ_FLAG_CLICKABLE);
     for (int i = ROUTE_ROWS - 1; i >= 0; i--) {     /* row 1's wire over the others */
         s.wire[i] = lv_line_create(s.map);
         lv_obj_set_pos(s.wire[i], 0, 0);
         lv_obj_set_style_line_width(s.wire[i], 2, 0);
-        lv_obj_set_style_line_color(s.wire[i], rgb(C_WIRE), 0);
+        lv_obj_set_style_line_color(s.wire[i], rgb(C_MAP_WIRE), 0);
         lv_obj_clear_flag(s.wire[i], LV_OBJ_FLAG_CLICKABLE);
     }
-    for (int i = 0; i < 2 * ROUTE_ROWS; i++) {
+    for (int i = 0; i < 2 * ROUTE_ROWS; i++) {      /* a row's end: its name on a pill, or a ring on the wire (the
+                                                       same radius makes both: a pill M_PILL_H high, a small circle) */
         s.end[i] = theme_box(s.map, 0, 0, M_PORT, M_PORT, C_BG);
+        lv_obj_set_style_radius(s.end[i], R_TILE, 0);
         lv_obj_set_style_border_width(s.end[i], 2, 0);
-        lv_obj_set_style_border_color(s.end[i], rgb(C_WIRE), 0);
-        lv_obj_clear_flag(s.end[i], LV_OBJ_FLAG_CLICKABLE);
-        s.end_text[i] = theme_label(s.end[i], &font_label_12, C_LABEL, 0);
+        lv_obj_set_style_border_color(s.end[i], rgb(C_MAP_WIRE), 0);
+        s.end_text[i] = theme_label(s.end[i], &font_label_12, C_SECOND, 0);
     }
     for (int c = 0; c < ROUTE_CELLS; c++) {
         struct cell *n = &s.cell[c];
-        n->box = theme_box(s.map, M_X0 + c % ROUTE_COLS * M_PITCH, 0, M_BW, M_CH2, C_BG);
-        lv_obj_set_style_radius(n->box, 4, 0);
-        lv_obj_set_style_border_width(n->box, 2, 0);
-        lv_obj_clear_flag(n->box, LV_OBJ_FLAG_CLICKABLE);
-        n->icon = theme_icon(n->box, 0, C_OFF);
-        n->text = theme_label(n->box, &font_tag_12, C_OFF, 0);
+        n->box = theme_box(s.map, M_X0 + c % ROUTE_COLS * M_PITCH, 0, M_BW, M_CH2, C_SUNK);
+        lv_obj_set_style_radius(n->box, R_TILE, 0);
+        n->icon = theme_icon(n->box, 0, C_QUIET);
+        n->text = theme_label(n->box, &font_tag_12, C_QUIET, 0);
         lv_obj_set_width(n->text, M_BW - M_TEXT_X - 1);
         lv_label_set_long_mode(n->text, LV_LABEL_LONG_CLIP);
         show(n->box, 0);
     }
     for (int j = 0; j < M_JOINTS; j++) {
-        s.joint[j] = theme_box(s.map, 0, 0, M_DIAMOND, M_DIAMOND, C_JOINT);
-        lv_obj_clear_flag(s.joint[j], LV_OBJ_FLAG_CLICKABLE);
+        s.joint[j] = theme_box(s.map, 0, 0, M_DIAMOND, M_DIAMOND, C_SECOND);
         lv_obj_set_style_transform_pivot_x(s.joint[j], M_DIAMOND / 2, 0);
         lv_obj_set_style_transform_pivot_y(s.joint[j], M_DIAMOND / 2, 0);
         lv_obj_set_style_transform_rotation(s.joint[j], 450, 0);
     }
     /* the keys: A-D, and with BANK the BANK - / + halves above C / D (cards 4 and 5) */
-    int w = (UI_W - 2 * UI_PAD - 3 * GRID_GAP) / 4, n = s.view == V_CHAIN_BANK ? 6 : 4;
+    int n = s.view == V_CHAIN_BANK ? 6 : 4;
     for (int i = 0; i < n; i++) {
-        struct card *c = &s.cards[i];
-        int col = i < 4 ? i : i - 2, small = half(i) || i >= 4;
-        int y = i < 4 && small ? KEYS_Y + HALF_H + GRID_GAP : KEYS_Y;
-        c->box = theme_box(root, UI_PAD + col * (w + GRID_GAP), y, w, small ? HALF_H : KEY_H, C_BG);
-        if (i < 4)
-            gesture_bind_hold(c->box, on_card, i, 0);
+        struct fs_card *c = &s.cards[i];
+        int x = FS_COL_X(i < 4 ? i : i - 2);
+        if (i >= 4)
+            fs_card_create(c, root, FS_BANK, 0, ui_key_name(i), x, KEYS_Y, FS_COL_W, HALF_H);
+        else if (half(i))
+            fs_card_create(c, root, FS_HALF, FS_TAG | FS_HOLD, keys[i], x, KEYS_Y + HALF_H + FS_ROW_GAP, FS_COL_W,
+                           HALF_H);
         else
-            gesture_bind(c->box, on_card, i);
-        lv_obj_set_style_radius(c->box, 3, 0);
-        lv_obj_set_style_border_width(c->box, 2, 0);
-        c->key = theme_label(c->box, small ? &font_letter_26 : &font_title_40, C_OFF, 0);
-        lv_obj_set_pos(c->key, CARD_PAD, 0);
-        lv_label_set_text_static(c->key, keys[i]);
-        c->tag = theme_label(c->box, &font_tag_12, C_OFF, 1);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -CARD_PAD, CARD_PAD);
-        c->name = theme_label(c->box, &font_value_20, C_OFF, 0);
-        lv_obj_set_width(c->name, w - 2 * CARD_PAD - 4);
-        lv_label_set_long_mode(c->name, small ? LV_LABEL_LONG_DOT : LV_LABEL_LONG_WRAP);
+            fs_card_create(c, root, FS_KEY, FS_TAG | FS_HOLD, keys[i], x, KEYS_Y, FS_COL_W, KEY_H);
+        bind(c, i);
     }
 }
 
@@ -411,10 +373,8 @@ static int end_place(const struct preset_route *r, int row, int out)
     show(o, kind != 0);
     if (!kind)
         return out ? M_X_R : M_X_L;
-    if (s.end_kind[i] != kind) {
-        s.end_kind[i] = (uint8_t)kind;
-        lv_obj_set_style_radius(o, kind == 2 ? M_PORT / 2 : M_PILL_H / 2, 0);
-    }
+    theme_set_bg(o, kind == 2 ? C_BG : C_SURFACE);
+    theme_set_border(o, kind == 2 ? C_MAP_WIRE : C_SURFACE);
     if (kind == 2) {
         int x = out ? M_X_R : M_X_L;
         lv_obj_set_pos(o, x - M_PORT / 2, y - M_PORT / 2);
@@ -536,14 +496,13 @@ static void refresh_map(struct ui_ctx *ui)
         if (slot < 0)
             continue;
         int on = p->slot[slot].on, menu = p->slot[slot].menu;
-        uint32_t col = theme_menu_color(menu), fg = on ? col : C_OFF;
-        theme_set_bg(n->box, on ? theme_menu_dim(menu) : C_BG);
-        theme_set_border(n->box, on ? col : C_WIRE);
+        uint32_t fg = on ? theme_menu_color(menu) : C_QUIET;
+        theme_set_bg(n->box, on ? theme_menu_dim(menu) : C_SUNK);
         theme_set_icon(n->icon, ui_menu_icon(menu, 15), fg);
-        lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X - 2, 0);
+        lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X, 0);
         theme_set_text(n->text, ui_slot_tag(ui, slot));
         theme_set_color(n->text, fg);
-        lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X - 2, 0);
+        lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X, 0);
     }
 }
 
