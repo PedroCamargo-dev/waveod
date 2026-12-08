@@ -1,5 +1,6 @@
 #include "ui/widgets/dock.h"
 #include "ui/theme.h"
+#include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
 #define CARD_Y   (UI_H - UI_DOCK_H)
@@ -12,6 +13,8 @@
 #define BAR_H    3
 #define BAR_Y    (CARD_H - 6 - BAR_H)
 #define TAG_ROOM 34                 /* "DRV", "LOOP" and a gap */
+#define TAG_GAP  6                  /* dock_set_source: between the name and its measured tag, */
+#define NAME_MIN 40                 /* and what the name keeps at least */
 
 static void show(lv_obj_t *o, int on)
 {
@@ -45,14 +48,14 @@ void dock_create(struct dock *d, lv_obj_t *parent)
     }
 }
 
-void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
-                  float frac, uint32_t tint, int quiet)
+static void set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
+                    float frac, uint32_t tint, int quiet, int tag_room)
 {
     struct dock_cell *c = &d->cell[i];
     theme_set_bg(c->box, C_SURFACE);
     theme_set_text(c->label, label);
     /* no tag: the name has the whole width (LVGL leaves a value that is the same alone) */
-    lv_obj_set_width(c->label, tag[0] ? INNER_W - TAG_ROOM : INNER_W);
+    lv_obj_set_width(c->label, tag[0] ? INNER_W - tag_room : INNER_W);
     theme_set_text(c->tag, tag);
     theme_set_color(c->tag, quiet ? C_QUIET : tag_color);
     theme_set_text(c->value, value);
@@ -65,6 +68,19 @@ void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uin
         frac = 1;
     lv_obj_set_width(c->fill, (int)(frac * (float)INNER_W + 0.5f));
     theme_set_bg(c->fill, quiet ? C_QUIET : tint);
+}
+
+void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
+                  float frac, uint32_t tint, int quiet)
+{
+    set_tag(d, i, label, tag, tag_color, value, frac, tint, quiet, TAG_ROOM);
+}
+
+void dock_set_source(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
+                     float frac, uint32_t tint, int quiet)
+{
+    int w = lv_text_get_width(tag, (uint32_t)strlen(tag), &font_label_12, 0) + TAG_GAP;
+    set_tag(d, i, label, tag, tag_color, value, frac, tint, quiet, w > INNER_W - NAME_MIN ? INNER_W - NAME_MIN : w);
 }
 
 void dock_set(struct dock *d, int i, const char *label, const char *tag, const char *value, float frac,

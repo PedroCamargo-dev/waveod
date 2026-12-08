@@ -9,8 +9,9 @@
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
-#define MAX_W    UI_W
-#define MAX_H    136
+#define MAX_W    (UI_W - 2 * UI_GUTTER)  /* the edit screen's plot: its pixels are the buffer below */
+#define AXIS_H   18                  /* the frequencies' line under the plot, out of the curves' way */
+#define MAX_H    (122 - AXIS_H)      /* the plot */
 #define TOP_DB   0.0f
 #define BOT_DB   (-90.0f)
 #define FALL_DB_S 30.0f              /* the curves' fall per second */
@@ -19,29 +20,38 @@
 #define CHUNK    512
 #define F_LO     20.0f
 #define F_HI     20000.0f
+#define RADIUS   R_CARD              /* the panel's corners, painted into the pixels */
+#define PAD      10                  /* the texts from the panel's edges */
+#define LH_12    14
+#define DOT      8
+#define C_GRID   0x232325
+#define C_BEFORE 0x8E8E93
 
-static const float grid_db[] = {-20.0f, -40.0f, -60.0f, -80.0f};
-static const struct { float hz; const char *text; int major; } grid_hz[] = {
-    {50, "50", 0}, {100, "100", 1}, {200, "200", 0}, {500, "500", 0}, {1000, "1k", 1}, {2000, "2k", 0},
-    {5000, "5k", 0}, {10000, "10k", 1},
+static const float grid_db[] = {-20.0f, -40.0f, -60.0f};
+static const struct { float hz; const char *text; } grid_hz[] = {
+    {100, "100 Hz"}, {1000, "1 kHz"}, {10000, "10 kHz"},
 };
 #define GRID_DB (int)(sizeof grid_db / sizeof grid_db[0])
 #define GRID_HZ (int)(sizeof grid_hz / sizeof grid_hz[0])
 
 static struct {
-    lv_obj_t *box, *canvas, *legend_b, *legend_a, *readout;
+    lv_obj_t *box, *canvas, *dot_b, *dot_a, *legend_b, *legend_a, *readout;
     lv_obj_t *db_lbl[GRID_DB], *hz_lbl[GRID_HZ];
     int w, h, shown;
     const struct chain *chain;
     int slot;
     enum analyzer_mode mode;
     uint32_t color;
+    int legend_mode;                            /* the legend as last laid out: mode, -1 none yet */
+    uint32_t legend_color;
     int cursor;                                 /* column, -1 = none */
     int frozen;
+    int drawn_empty;                            /* the last frame drawn had no curve: silence draws no more */
     uint32_t last_frame, last_data;
     int fresh;                                  /* samples since the last analysis */
     uint32_t head;                              /* the history rings' next sample */
-    uint8_t row_grid[MAX_H], col_grid[MAX_W];   /* 0 none, 1 minor, 2 major */
+    uint8_t row_grid[MAX_H];                    /* 1 = a dB line */
+    uint8_t corner[RADIUS][RADIUS];             /* how much of the panel covers each corner pixel (0..255) */
     float hist_b[SPEC_N], hist_a[SPEC_N];       /* rings of the last SPEC_N samples */
     float lin[SPEC_N], in_b[CHUNK], in_a[CHUNK];
     float new_b[SPEC_MAX_COLS], new_a[SPEC_MAX_COLS];
@@ -72,38 +82,63 @@ static int y_of(float db)
     return y < 0 ? 0 : y > a.h - 1 ? a.h - 1 : y;
 }
 
+static void show(lv_obj_t *o, int on)
+{
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;                             /* as it is: no redraw */
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+static int text_w(const char *t)
+{
+    return lv_text_get_width(t, (uint32_t)strlen(t), &font_label_12, 0);
+}
+
 /* ---------------------------------------------------------------- drawing */
 
-/* Row by row the background and the dB lines (contiguous stores), then the frequency lines; column by column the
-   "after" area (copied from a column of fill colours), the cursor and both curves on top. */
+static int above_floor(void);
+
+/* the panel's top corners: the screen's ground outside the curve, blended on its edge (the box rounds the bottom,
+   under the frequencies' line) */
+static void corners(void)
+{
+    const uint32_t bg = C_BG;
+    for (int y = 0; y < RADIUS; y++)
+        for (int x = 0; x < RADIUS; x++) {
+            int c = a.corner[y][x];
+            if (c == 255)
+                continue;
+            uint32_t *p[2] = { &a.px[y * a.w + x], &a.px[y * a.w + a.w - 1 - x] };
+            for (int i = 0; i < 2; i++)
+                *p[i] = px32(c ? mix(*p[i] & 0xffffff, bg, (float)c / 255.0f) : bg);
+        }
+}
+
+/* Row by row the background and the dB lines (contiguous stores); column by column the
+   "after" area (copied from a column of fill colours), the cursor and both curves on top; last the corners. */
 static void draw(void)
 {
-    const uint32_t bg = px32(C_BG), minor = px32(C_LINE), major = px32(C_BORDER_OFF), cur = px32(C_LABEL);
-    const uint32_t fill = px32(mix(a.color, C_BG, 0.22f)), fill_grid = px32(mix(a.color, C_BG, 0.32f));
-    const uint32_t line = px32(a.color), before = px32(C_LABEL);
+    const uint32_t bg = px32(C_SUNK), grid = px32(C_GRID), cur = px32(C_SECOND);
+    const uint32_t fill = px32(mix(a.color, C_SUNK, 0.22f)), fill_grid = px32(mix(a.color, C_SUNK, 0.30f));
+    const uint32_t line = px32(a.color), before = px32(C_BEFORE);
     uint32_t fill_col[MAX_H];
     for (int y = 0; y < a.h; y++) {
-        uint32_t v = a.row_grid[y] ? minor : bg, *row = a.px + y * a.w;
+        uint32_t v = a.row_grid[y] ? grid : bg, *row = a.px + y * a.w;
         for (int x = 0; x < a.w; x++)
             row[x] = v;
         fill_col[y] = a.row_grid[y] ? fill_grid : fill;
     }
-    for (int x = 0; x < a.w; x++)
-        if (a.col_grid[x])
-            for (int y = 0; y < a.h; y++)
-                a.px[y * a.w + x] = a.col_grid[x] == 2 ? major : minor;
+
     int pa = y_of(a.show_a[0]), pb = y_of(a.show_b[0]);
     for (int x = 0; x < a.w; x++) {
         int ya = y_of(a.show_a[x]), yb = y_of(a.show_b[x]);
         uint32_t *col = a.px + x;
-        if (a.show_a[x] > BOT_DB) {
-            if (a.col_grid[x])
-                for (int y = ya; y < a.h; y++)
-                    col[y * a.w] = fill_grid;
-            else
-                for (int y = ya; y < a.h; y++)
-                    col[y * a.w] = fill_col[y];
-        }
+        if (a.show_a[x] > BOT_DB)
+            for (int y = ya; y < a.h; y++)
+                col[y * a.w] = fill_col[y];
         if (x == a.cursor)
             for (int y = 0; y < a.h; y += 2)
                 col[y * a.w] = cur;
@@ -122,23 +157,33 @@ static void draw(void)
         pa = ya;
         pb = yb;
     }
+    corners();
+    a.drawn_empty = !above_floor();
     lv_obj_invalidate(a.canvas);
 }
 
+/* at the top left: a dot and the name of each curve, "after" in the block's colour; laid out when it changes */
 static void legend(void)
 {
-    theme_set_text(a.legend_b, T(a.mode == ANALYZER_PRESET ? MSG_WIDGET_INPUT : MSG_WIDGET_BEFORE));
-    theme_set_text(a.legend_a, T(a.mode == ANALYZER_PRESET ? MSG_WIDGET_OUTPUT : MSG_WIDGET_AFTER));
+    if (a.legend_mode == (int)a.mode && a.legend_color == a.color)
+        return;
+    a.legend_mode = (int)a.mode;
+    a.legend_color = a.color;
+    const char *b = T(a.mode == ANALYZER_PRESET ? MSG_WIDGET_INPUT : MSG_WIDGET_BEFORE);
+    const char *af = T(a.mode == ANALYZER_PRESET ? MSG_WIDGET_OUTPUT : MSG_WIDGET_AFTER);
+    theme_set_text(a.legend_b, b);
+    theme_set_text(a.legend_a, af);
     theme_set_color(a.legend_a, a.color);
-    lv_obj_update_layout(a.legend_a);
-    lv_obj_align(a.legend_a, LV_ALIGN_TOP_RIGHT, -6, 3);
-    lv_obj_align_to(a.legend_b, a.legend_a, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+    theme_set_bg(a.dot_a, a.color);
+    int x = PAD + DOT + 5 + text_w(b) + 12;
+    lv_obj_set_x(a.dot_a, x);
+    lv_obj_set_x(a.legend_a, x + DOT + 5);
 }
 
 static void readout(void)
 {
     if (a.cursor < 0 && !a.frozen) {
-        lv_obj_add_flag(a.readout, LV_OBJ_FLAG_HIDDEN);
+        show(a.readout, 0);
         return;
     }
     char text[64], hz[16] = "";
@@ -156,64 +201,85 @@ static void readout(void)
         lv_snprintf(text, sizeof text, "%s", T(MSG_WIDGET_PAUSED));
     }
     theme_set_text(a.readout, text);
-    lv_obj_clear_flag(a.readout, LV_OBJ_FLAG_HIDDEN);
+    show(a.readout, 1);
 }
 
 /* ---------------------------------------------------------------- set-up */
 
+static lv_obj_t *dot(int x, uint32_t color)
+{
+    lv_obj_t *d = theme_box(a.box, x, 7 + (LH_12 - DOT) / 2, DOT, DOT, color);
+    lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+    return d;
+}
+
 lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
 {
     a.w = w > MAX_W ? MAX_W : w;
+    h -= AXIS_H;
     a.h = h > MAX_H ? MAX_H : h;
     a.slot = -100;
     a.cursor = -1;
+    a.legend_mode = -1;
     spectrum_init(&a.sp, a.w, F_LO, F_HI, 44100.0f);
-    a.box = theme_box(parent, x, y, a.w, a.h, C_BG);
+    a.box = theme_box(parent, x, y, a.w, a.h + AXIS_H, C_SUNK);
+    lv_obj_set_style_radius(a.box, R_CARD, 0);
     a.canvas = lv_canvas_create(a.box);
     lv_canvas_set_buffer(a.canvas, a.px, a.w, a.h, LV_COLOR_FORMAT_XRGB8888);
     lv_obj_set_pos(a.canvas, 0, 0);
     lv_obj_remove_flag(a.canvas, LV_OBJ_FLAG_CLICKABLE);
+    for (int cy = 0; cy < RADIUS; cy++)             /* 4 x 4 samples per pixel against the corner's circle */
+        for (int cx = 0; cx < RADIUS; cx++) {
+            int in = 0;
+            for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++) {
+                    float dx = (float)RADIUS - ((float)cx + (sx + 0.5f) / 4.0f);
+                    float dy = (float)RADIUS - ((float)cy + (sy + 0.5f) / 4.0f);
+                    in += dx * dx + dy * dy <= (float)(RADIUS * RADIUS);
+                }
+            a.corner[cy][cx] = (uint8_t)(in * 255 / 16);
+        }
     memset(a.row_grid, 0, sizeof a.row_grid);
-    memset(a.col_grid, 0, sizeof a.col_grid);
-    for (int i = 0; i < GRID_DB; i++) {
+    for (int i = 0; i < GRID_DB; i++) {             /* the dB lines, their values at the right under them */
         int gy = y_of(grid_db[i]);
         a.row_grid[gy] = 1;
         char t[8];
         lv_snprintf(t, sizeof t, "%d", (int)grid_db[i]);
-        a.db_lbl[i] = theme_label(a.box, &font_label_12, C_OFF, 0);
+        a.db_lbl[i] = theme_label(a.box, &font_label_12, C_QUIET, 0);
         theme_set_text(a.db_lbl[i], t);
-        lv_obj_set_pos(a.db_lbl[i], 4, gy - 15);
+        lv_obj_set_pos(a.db_lbl[i], a.w - PAD - text_w(t), gy + 1);
     }
-    for (int i = 0; i < GRID_HZ; i++) {
-        int gx = (int)(spectrum_x(&a.sp, grid_hz[i].hz) + 0.5f);
-        if (gx > 0 && gx < a.w)
-            a.col_grid[gx] = (uint8_t)(grid_hz[i].major ? 2 : 1);
-        a.hz_lbl[i] = theme_label(a.box, &font_label_12, C_OFF, 0);
+    for (int i = 0; i < GRID_HZ; i++) {             /* 100 Hz, 1 kHz, 10 kHz under the plot */
+        int gx = (int)(spectrum_x(&a.sp, grid_hz[i].hz) + 0.5f), tw = text_w(grid_hz[i].text);
+        gx -= tw / 2;
+        gx = gx < PAD ? PAD : gx > a.w - PAD - tw ? a.w - PAD - tw : gx;
+        a.hz_lbl[i] = theme_label(a.box, &font_label_12, C_QUIET, 0);
         theme_set_text(a.hz_lbl[i], grid_hz[i].text);
-        lv_obj_update_layout(a.hz_lbl[i]);
-        lv_obj_set_pos(a.hz_lbl[i], gx + 3, a.h - 15);
+        lv_obj_set_pos(a.hz_lbl[i], gx, a.h + (AXIS_H - LH_12) / 2 - 1);
     }
-    a.legend_b = theme_label(a.box, &font_tag_12, C_LABEL, 1);
-    a.legend_a = theme_label(a.box, &font_tag_12, C_TEXT, 1);
-    a.readout = theme_label(a.box, &font_tag_12, C_TEXT, 0);
-    lv_obj_set_pos(a.readout, 40, 3);
+    a.dot_b = dot(PAD, C_BEFORE);
+    a.legend_b = theme_label(a.box, &font_label_12, C_SECOND, 0);
+    lv_obj_set_pos(a.legend_b, PAD + DOT + 5, 7);
+    a.dot_a = dot(PAD, C_ACCENT);
+    a.legend_a = theme_label(a.box, &font_label_12, C_ACCENT, 0);
+    lv_obj_set_y(a.legend_a, 7);
+    a.readout = theme_label(a.box, &font_label_12, C_PRIMARY, 0);
+    lv_obj_align(a.readout, LV_ALIGN_TOP_RIGHT, -PAD, 7);
     for (int c = 0; c < a.w; c++)
         a.show_a[c] = a.show_b[c] = SPEC_FLOOR_DB;
     a.color = C_ACCENT;
     legend();
     readout();
     draw();
-    analyzer_show(0);
+    show(a.box, 0);
+    a.shown = 0;
     return a.box;
 }
 
 void analyzer_show(int on)
 {
     a.shown = on;
-    if (on)
-        lv_obj_clear_flag(a.box, LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(a.box, LV_OBJ_FLAG_HIDDEN);
+    show(a.box, on);
 }
 
 static void clear(void)
@@ -229,6 +295,8 @@ static void clear(void)
 void analyzer_watch(const struct chain *c, int slot, enum analyzer_mode mode, uint32_t color)
 {
     int moved = c != a.chain || mode != a.mode || (mode == ANALYZER_BLOCK && slot != a.slot);
+    if (!moved && color == a.color)
+        return;                                     /* as it is: the next frame draws what comes */
     a.color = color;
     if (moved) {
         a.chain = c;
@@ -314,6 +382,8 @@ void analyzer_tick(void)
         return;
     }
     a.last_frame = now;
+    if (a.drawn_empty && !above_floor())
+        return;                                     /* silence on a silent plot: nothing to draw */
     draw();
     if (a.cursor >= 0)
         readout();
@@ -330,8 +400,8 @@ int analyzer_touch(const struct gesture *g)
     if (g->kind != GESTURE_TAP)
         return 0;
     lv_area_t r;
-    lv_obj_get_coords(a.legend_b, &r);
-    if (y < 24 && g->x >= r.x1 - 8)                 /* the legend: the other mode */
+    lv_obj_get_coords(a.legend_a, &r);
+    if (y < 28 && g->x <= r.x2 + 8)                /* the legend: the other mode */
         return 1;
     if (x < 0 || x >= a.w)
         return 0;

@@ -154,6 +154,9 @@ const lv_image_dsc_t *ui_menu_icon(int menu, int size);  /* the design's line ic
 const char *ui_menu_name(int menu);                 /* "Drive", "Modulação" */
 void ui_lane_name(const struct ui_ctx *ui, int pos, char *out, unsigned size);   /* "PRÉ · 1", "PISTA A · 2" */
 void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size);  /* the same for a grid cell */
+/* A grid cell's place in the rounded style's words: "Path A · 2", "Row 1 · 3"; "" in a plain series (the caller
+   says "5 of 11" or "Slot 12" there) */
+void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsigned size);
 void ui_preset_title(const struct ui_ctx *ui, char *out, unsigned size);   /* "01A CLEAN CRUNCH", "01A*" edited */
 int ui_turned(const struct input_event *ev, int enc);                 /* detents of ENC_x, else 0 */
 int ui_pressed(const struct input_event *ev, uint32_t button);

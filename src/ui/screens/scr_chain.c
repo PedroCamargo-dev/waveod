@@ -44,6 +44,7 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/widgets/block_pills.h"
 #include "ui/widgets/dock.h"
 #include "ui/widgets/tile.h"
 #include "ui/widgets/top_bar.h"
@@ -61,14 +62,11 @@
 #define PILL_H       32                     /* the bar's pills (R_ROUND) */
 #define PILL_Y       (BAR_Y + (BAR_H - PILL_H) / 2)
 #define PILL_PAD     11
-#define GAP          8
+#define GAP          PILLS_GAP
 #define LH_12        14                     /* font_label_12's line */
 #define LH_14        17                     /* font_body_14's */
 #define TITLE_Y      (BAR_Y + (BAR_H - LH_14) / 2)
 #define NOTE_Y       (TITLE_Y + 2)          /* a 12 px text on the 14 px title's baseline */
-#define ICON_W       14                     /* the power icon */
-#define DOT          8                      /* the effect's colour before its name */
-#define CARET        12
 #define SEGS         4                      /* the segments: the signal path's, or an end's choices */
 #define SEG_H        28
 #define SEG_PAD      11
@@ -137,9 +135,8 @@ static struct {
     struct tile_named fly;          /* the carried block, on the top layer */
     lv_obj_t *gap_bar;              /* a lane with no room: a red bar in the gap */
     /* the bar */
-    lv_obj_t *power, *power_icon, *power_text, *power_scene;
-    lv_obj_t *model, *model_dot, *model_name, *model_caret;
-    lv_obj_t *place, *page, *page_text, *page_caret, *edit;
+    struct block_pills pills;       /* On / Off, the effect, the page */
+    lv_obj_t *place, *edit;
     lv_obj_t *title, *note;
     lv_obj_t *seg, *segs[SEGS], *seg_text[SEGS];
     int seg_form;
@@ -148,7 +145,7 @@ static struct {
     int bin_lit;
     int16_t edit_x, tap_x, bin_x;   /* the fixed pills' left edges, set in create */
     /* the texts last given to the labels that may end in "..." (LVGL puts the dots into the label's own text) */
-    uint32_t model_set, title_set, note_set, drag_name_set, drag_text_set;
+    uint32_t title_set, note_set, drag_name_set, drag_text_set;
     struct dock dock;
 } s SDRAM_BSS;
 
@@ -1037,27 +1034,11 @@ static void bin_draw(lv_event_t *e)
 static void create_bar(lv_obj_t *root)
 {
     /* a block: On / Off, its effect, its place, the page, Edit */
-    s.power = pill(root, C_SURFACE);
-    gesture_bind(s.power, on_power, 0);
-    s.power_icon = theme_icon(s.power, &icon_power, C_SECOND);
-    lv_obj_set_pos(s.power_icon, PILL_PAD, (PILL_H - ICON_W) / 2);
-    s.power_text = theme_label(s.power, &font_body_14, C_SECOND, 0);
-    lv_obj_set_pos(s.power_text, PILL_PAD + ICON_W + 6, (PILL_H - LH_14) / 2);
-    s.power_scene = theme_label(s.power, &font_label_12, C_ACCENT, 0);     /* "C2": the switch goes to that scene */
-    s.model = pill(root, C_SURFACE);
-    gesture_bind(s.model, on_model, 0);
-    s.model_dot = theme_box(s.model, PILL_PAD, (PILL_H - DOT) / 2, DOT, DOT, C_QUIET);
-    lv_obj_set_style_radius(s.model_dot, R_TILE, 0);
-    s.model_name = theme_label(s.model, &font_body_14, C_PRIMARY, 0);
-    theme_one_line(s.model_name, 40);
-    lv_obj_set_pos(s.model_name, PILL_PAD + DOT + 6, (PILL_H - LH_14) / 2);
-    s.model_caret = theme_icon(s.model, &icon_next_12, C_SECOND);
+    block_pills_create(&s.pills, root, PILL_Y);
+    gesture_bind(s.pills.power, on_power, 0);
+    gesture_bind(s.pills.model, on_model, 0);
+    gesture_bind(s.pills.page, on_page, 0);
     s.place = theme_label(root, &font_label_12, C_SECOND, 0);
-    s.page = pill(root, C_SURFACE);
-    gesture_bind(s.page, on_page, 0);
-    s.page_text = theme_label(s.page, &font_body_14, C_PRIMARY, 0);
-    lv_obj_set_pos(s.page_text, PILL_PAD, (PILL_H - LH_14) / 2);
-    s.page_caret = theme_icon(s.page, &icon_next_12, C_SECOND);
     const char *edit = T(MSG_CHAIN_EDIT);
     int ew = 2 * PILL_PAD + text_w(edit, &font_body_14);
     s.edit = pill(root, C_ACCENT);
@@ -1118,10 +1099,10 @@ static void create_bar(lv_obj_t *root)
     lv_obj_set_pos(s.bin_text, BIN_PAD + 15 + 6, (BAR_H - LH_12) / 2);
     s.bin_lit = 0;
 
-    lv_obj_t *all[] = { s.power, s.model, s.place, s.page, s.edit, s.title, s.note, s.seg, s.tap, s.drag_box, s.bin };
+    lv_obj_t *all[] = { s.place, s.edit, s.title, s.note, s.seg, s.tap, s.drag_box, s.bin };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++)
         lv_obj_add_flag(all[i], LV_OBJ_FLAG_HIDDEN);
-    s.model_set = s.title_set = s.note_set = s.drag_name_set = s.drag_text_set = 0;
+    s.title_set = s.note_set = s.drag_name_set = s.drag_text_set = 0;
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
@@ -1318,23 +1299,7 @@ static void refresh_cells(struct ui_ctx *ui)
 /* where a cell is, apart from the series' order: "Path A · 2", "Row 2 · 3"; "" in series */
 static void lane_text(const struct ui_ctx *ui, int cell, char *out, unsigned size)
 {
-    const struct preset_route *r = route(ui);
-    int lane = route_lane(r, cell), col = cell % ROUTE_COLS, end = route_lanes_end(r);
-    out[0] = 0;
-    if (lane == ROUTE_HIDDEN)
-        return;
-    if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
-        lv_snprintf(out, size, T(MSG_CHAIN_PLACE_ROW), cell / ROUTE_COLS + 1, col + 1);
-        return;
-    }
-    if (r->mode == ROUTE_SERIAL)
-        return;
-    static const uint16_t names[2][4] = {
-        { MSG_CHAIN_LANE_PRE, MSG_CHAIN_LANE_A, MSG_CHAIN_LANE_B, MSG_CHAIN_LANE_POST },
-        { MSG_CHAIN_LANE_PRE, MSG_CHAIN_LANE_L, MSG_CHAIN_LANE_R, MSG_CHAIN_LANE_POST },
-    };
-    int n = lane == ROUTE_PRE || lane == ROUTE_B ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
-    lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
+    ui_place_text(ui, cell, out, size);
 }
 
 /* "goes to slot 12", "goes to Path B · 6" */
@@ -1456,18 +1421,7 @@ static int segs_lay(const char *const *texts, int n, unsigned lit, int right)
 /* the page button left of `right` when there is more than one page; returns what it leaves */
 static int page_lay(struct ui_ctx *ui, int right)
 {
-    int n = pages(ui);
-    show(s.page, n > 1);
-    if (n <= 1)
-        return right;
-    char t[8];
-    lv_snprintf(t, sizeof t, "%d/%d", sel.page + 1, n);
-    int tw = text_w(t, &font_body_14), w = PILL_PAD + tw + 2 + CARET + 7, x = right - w;
-    lv_obj_set_pos(s.page, x, PILL_Y);
-    lv_obj_set_width(s.page, w);
-    theme_set_text(s.page_text, t);
-    lv_obj_set_pos(s.page_caret, PILL_PAD + tw + 2, (PILL_H - CARET) / 2);
-    return x - GAP;
+    return block_pills_page(&s.pills, sel.page, pages(ui), right);
 }
 
 static void title_lay(const char *text, int right)
@@ -1483,26 +1437,10 @@ static void title_lay(const char *text, int right)
 static void bar_block(struct ui_ctx *ui, int slot)
 {
     const struct rig *r = ui->rig;
-    char name[32], place[32], sc[4] = "";
+    char name[32], place[32];
     int on = r->preset.slot[slot].on;
-    uint32_t c = slot_color(ui, slot), fg = on ? C_BG : C_SECOND;
-    /* On / Off, and the scene it goes to while one is edited */
-    const char *word = T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF);
-    if (rig_scene_editing(r))
-        sc[0] = 'C', sc[1] = (char)('1' + rig_scene_active(r) % SCENE_COUNT);
-    int ww = text_w(word, &font_body_14), pw = PILL_PAD + ICON_W + 6 + ww + PILL_PAD;
-    show(s.power_scene, sc[0] != 0);
-    if (sc[0]) {
-        theme_set_text(s.power_scene, sc);
-        lv_obj_set_pos(s.power_scene, pw - PILL_PAD + 6, (PILL_H - LH_12) / 2);
-        theme_set_color(s.power_scene, on ? C_BG : C_ACCENT);
-        pw += 6 + text_w(sc, &font_label_12);
-    }
-    lv_obj_set_width(s.power, pw);
-    theme_set_bg(s.power, on ? c : C_SURFACE);
-    theme_set_icon(s.power_icon, &icon_power, fg);
-    theme_set_text(s.power_text, word);
-    theme_set_color(s.power_text, on ? C_BG : C_SECOND);
+    uint32_t c = slot_color(ui, slot);
+    int pw = block_pills_power(&s.pills, r, slot, c, BAR_X);
 
     /* from the right: Edit (placed in create), the page, the place */
     int right = page_lay(ui, s.edit_x - GAP);
@@ -1515,18 +1453,9 @@ static void bar_block(struct ui_ctx *ui, int slot)
     lv_obj_set_pos(s.place, right - plw, BAR_Y + (BAR_H - LH_12) / 2);
 
     /* the effect: its colour, its name (cut to what is left), › */
-    int mx = BAR_X + pw + GAP, fixed = PILL_PAD + DOT + 6 + 6 + CARET + 7;
-    int room = right - plw - GAP - mx - fixed;
+    int mx = BAR_X + pw + GAP;
     ui_slot_name(ui, slot, name, sizeof name);
-    int nw = text_w(name, &font_body_14);
-    nw = nw > room ? room : nw;
-    nw = nw < 0 ? 0 : nw;
-    lv_obj_set_x(s.model, mx);
-    lv_obj_set_width(s.model, fixed + nw);
-    theme_set_bg(s.model_dot, on ? c : C_QUIET);
-    set_cut(s.model_name, &s.model_set, name);
-    lv_obj_set_width(s.model_name, nw);
-    lv_obj_set_pos(s.model_caret, PILL_PAD + DOT + 6 + nw + 6, (PILL_H - CARET) / 2);
+    block_pills_model(&s.pills, name, on, c, mx, right - plw - GAP - mx - PILLS_MODEL_FIXED);
 }
 
 static void refresh_bar(struct ui_ctx *ui)
@@ -1541,8 +1470,7 @@ static void refresh_bar(struct ui_ctx *ui)
         form = slot >= 0 ? F_BLOCK : F_EMPTY;
     else
         form = sel.kind == SEL_END && sel.cell ? F_END : F_PATH;
-    show(s.power, form == F_BLOCK);
-    show(s.model, form == F_BLOCK);
+    block_pills_show(&s.pills, form == F_BLOCK, form == F_BLOCK);
     show(s.place, form == F_BLOCK);
     show(s.edit, form == F_BLOCK);
     if (form == F_BLOCK || form == F_DRAG)
@@ -1553,7 +1481,7 @@ static void refresh_bar(struct ui_ctx *ui)
     show(s.drag_box, form == F_DRAG);
     show(s.bin, form == F_DRAG && drag.active);
     if (form != F_BLOCK && form != F_PATH && form != F_END)
-        show(s.page, 0);
+        show(s.pills.page, 0);
 
     switch (form) {
     case F_BLOCK:

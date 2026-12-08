@@ -32,5 +32,10 @@ void dock_set(struct dock *d, int i, const char *label, const char *tag, const c
 void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
                   float frac, uint32_t tint, int quiet);
 
+/* The same with a tag of any length (what moves a parameter: "EXP 1A", "MIDI CC 80 +"): the name gets what the tag,
+   measured, leaves (40 px at least). */
+void dock_set_source(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
+                     float frac, uint32_t tint, int quiet);
+
 /* Card i turns nothing: a sunk card with nothing on it (dock_set brings it back). */
 void dock_empty(struct dock *d, int i);

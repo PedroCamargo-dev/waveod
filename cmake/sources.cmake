@@ -128,6 +128,7 @@ set(WAVEOD_APP_SOURCES
     ui/ui.c
     ui/widgets/analyzer.c
     ui/widgets/block.c
+    ui/widgets/block_pills.c
     ui/widgets/dock.c
     ui/widgets/fs_keys.c
     ui/widgets/mod_graph.c

@@ -8,7 +8,10 @@
  * pixel buffer (an LVGL canvas: no objects per bar). The curves rise at once and fall 30 dB per second; with no
  * samples (a slot that does not run, the audio suspended) they fall to the floor.
  *
- * Touch (analyzer_touch): tap the mode tag (top right) = the other mode; tap the plot = a cursor with the frequency
+ * A rounded panel (the rounded style, ui/theme.h: the plot's top corners painted into its pixels), the curves' names at its top
+ * left, 100 Hz / 1 kHz / 10 kHz on a line of their own under the plot, the dB lines' values at its right.
+ *
+ * Touch (analyzer_touch): tap the legend (top left) = the other mode; tap the plot = a cursor with the frequency
  * and both levels there (tap it again = no cursor); hold = freeze / unfreeze.
  */
 #pragma once
@@ -24,7 +27,8 @@ struct gesture;
 
 enum analyzer_mode { ANALYZER_BLOCK, ANALYZER_PRESET };
 
-/* One panel at a time (its buffers are static); returns its object (for gesture_bind). */
+/* One panel at a time (its buffers are static: a 456 x 104 px plot at most, 122 with the frequencies' line under
+   it); returns its object (for gesture_bind). */
 lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h);
 void analyzer_show(int on);
 

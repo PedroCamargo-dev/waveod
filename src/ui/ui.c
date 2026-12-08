@@ -251,6 +251,27 @@ void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size)
     lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
 }
 
+SDRAM_FUNC void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsigned size)
+{
+    const struct preset_route *r = &ui->rig->preset.route;
+    int lane = route_lane(r, cell), col = cell % ROUTE_COLS, end = route_lanes_end(r);
+    out[0] = 0;
+    if (lane == ROUTE_HIDDEN)
+        return;
+    if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
+        lv_snprintf(out, size, T(MSG_CHAIN_PLACE_ROW), cell / ROUTE_COLS + 1, col + 1);
+        return;
+    }
+    if (r->mode == ROUTE_SERIAL)
+        return;
+    static const uint16_t names[2][4] = {
+        { MSG_CHAIN_LANE_PRE, MSG_CHAIN_LANE_A, MSG_CHAIN_LANE_B, MSG_CHAIN_LANE_POST },
+        { MSG_CHAIN_LANE_PRE, MSG_CHAIN_LANE_L, MSG_CHAIN_LANE_R, MSG_CHAIN_LANE_POST },
+    };
+    int n = lane == ROUTE_PRE || lane == ROUTE_B ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
+    lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
+}
+
 void ui_preset_title(const struct ui_ctx *ui, char *out, unsigned size)
 {
     char label[8];

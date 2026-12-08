@@ -1,68 +1,72 @@
 /*
- * 06 Models (browse), after the design's "Fluxo de uso 4,3" v2": choosing the effect of a block, or of an empty
- * slot, in three columns: category (with its icon; scrolls with the finger), type (the library's subgroup) and
- * model. Tapping a model loads it at once, so it is heard; below, the three parameters of the loaded effect
- * follow the knobs. With nothing loaded yet the knobs walk category / type / model.
+ * 06 Models (browse), in the rounded style (ui/theme.h): choosing the effect of a block, or of an empty slot, in
+ * three columns of rows on cards: category (its colour's dot; scrolls with the finger), type (the library's
+ * subgroup) and model. Tapping a model loads it at once, so it is heard; below, a line with a hint and the page of
+ * the loaded effect's parameters ("2/3 ›"), and the knob dock with those three parameters. With nothing loaded yet
+ * the knobs walk category / type / model, and the dock says so. The bar: "Add an effect" (a new block) or "Replace
+ * the effect", and under it the place (and the effect loaded there).
  *
- * Controls: MENU turns = the model under the cursor (whole category), MENU press = load it; knobs 1-3 = the
- * parameters shown, or with nothing loaded category / type / model; EXIT or ‹ = back (the model stays).
- * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; ‹ › = parameter pages.
- * Clone: the original's captures under "Capturas", NAM captures under "NAM" with their rate at the row's end
+ * Controls: MENU turns = the model under the cursor (whole category; the white ring), MENU press = load it; knobs
+ * 1-3 = the parameters shown, or with nothing loaded category / type / model; EXIT or ‹ = back (the model stays).
+ * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; the page button = the next
+ * three parameters (round to the first); drag a card of the dock sideways = turn its knob.
+ * Clone: the original's captures under "Captures", NAM captures under "NAM" with their rate at the row's end
  * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise).
+ * Each column's names take one size: 20 px when every one of them fits its row, else 14 (then "...").
  *
- * ★ FAVORITOS, the first category (model/favorites.h): one list, the browsed block's category first, then by
- * category and name; the type column jumps to a category of it. "+ SALVAR ESTE BLOCO" first (the name screen),
- * then the favorites, each with its model on the right (FALTA: not on the pedal) and a star when it is its model's
- * default. Tap = into the block (or the empty slot), like a model; hold (or MENU held) = its actions in the
- * footer: RENOMEAR, ATUALIZAR (with this block), PADRÃO (the model's default on / off), APAGAR (tap twice).
- * A model with a default favorite has the star at its row's end: choosing it starts from that favorite.
+ * Favorites, the first category (model/favorites.h): one list, the browsed block's category first, then by
+ * category and name, in the room of the type and model columns (knob 2 jumps between its categories). "+ Save this
+ * block as a favorite" first (the name screen), then the favorites, each with its model on the right ("Missing":
+ * not on the pedal) and "Default" when it is its model's default. Tap = into the block (or the empty slot), like a
+ * model; hold (or MENU held) = its actions in the dock's place: Rename, Update (with this block), Make default /
+ * Not default, Delete (tap twice). A model with a default favorite has the star at its row's end: choosing it starts
+ * from that favorite.
  */
 #include "model/favorites.h"
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/param_cell.h"
+#include "ui/widgets/block_pills.h"
+#include "ui/widgets/dock.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define AREA_Y     (UI_TOPBAR_H + 4)
-#define FOOT_H     52
-#define FOOT_Y     (UI_H - FOOT_H)
-#define AREA_H     (FOOT_Y - 4 - AREA_Y)
-/* the design's 13-14 px text is too small on the pedal: 20 px names, taller rows, fewer of them in view */
-#define CAT_X      4
-#define CAT_W      132
-#define CAT_ROW    34
-#define CAT_ROWS   7                        /* objects (one more than fit, for the partly shown one) */
-#define CAT_VIS    (AREA_H / CAT_ROW)       /* rows fully in view */
-#define GRP_X      (CAT_X + CAT_W + 4)
-#define GRP_W      112
-#define GRP_ROW    32
-#define GRP_PITCH  35
-#define GRP_ROWS   6
-#define GRP_VIS    ((AREA_H - 6) / GRP_PITCH)
-#define MOD_X      (GRP_X + GRP_W + 4)
-#define MOD_W      (UI_W - 4 - MOD_X)
-#define MOD_ROW    32
-#define MOD_PITCH  35
-#define MOD_ROWS   6
-#define MOD_VIS    ((AREA_H - 6) / MOD_PITCH)
-#define NAME_W     (MOD_W - 8 - 4 - 38 - 6)
-#define TAG_W      48                       /* a NAM capture's rate and icon at the row's right end */
+#define AVAIL      (UI_W - 2 * UI_GUTTER)
+#define LIST_Y     (UI_TOPBAR_H + 2)
+#define ROW_H      29
+#define LIST_PAD   3
+#define VIS        4                        /* rows in view (and the objects of a column) */
+#define LIST_H     (2 * LIST_PAD + VIS * ROW_H)
+#define CAT_X      UI_GUTTER
+#define CAT_W      136
+#define GRP_X      (CAT_X + CAT_W + UI_GAP)
+#define GRP_W      123
+#define MOD_X      (GRP_X + GRP_W + UI_GAP)
+#define MOD_W      (UI_W - UI_GUTTER - MOD_X)
+#define WIDE_W     (UI_W - UI_GUTTER - GRP_X)   /* the favorites: the type column's room too */
+#define ROW_R      7                        /* a row's right end from its card's: the scroll mark between */
+#define RING       2                        /* the rows' border (the cursor's ring): their content starts this far in */
+#define IN_H       (ROW_H - 2 * RING)
+#define TEXT_PAD   9
+#define DOT        8
+#define MARK_GAP   7
+#define TAG_GAP    7
+#define DOCK_Y     (UI_H - UI_DOCK_H)
+#define FOOT_Y     (DOCK_Y - UI_GAP - PILLS_H)
+#define LH_12      14
+#define ACT_H      36
+#define ACT_Y      (DOCK_Y + (UI_DOCK_H - 8 - ACT_H) / 2)
+#define ACT_W      ((AVAIL - 3 * UI_GAP) / 4)
 #define MAX_GROUPS 24
 #define MAX_MODELS 160
-#define ARROW_W    30
-#define C_FRAME    0x2A2926
-#define C_ITEM     0xC9C6BF
-#define C_ACTIVE   0x161514
-#define FAV_TAG_W  124                      /* a favorite's model at its row's right end */
-#define WIDE_W     (UI_W - 4 - GRP_X)       /* the favorites' list: the type column's room too */
+#define FAV_TAG_W  110                      /* a favorite's model at its row's right end */
 #define ACTIONS    4
 
 enum { ACT_RENAME, ACT_UPDATE, ACT_DEFAULT, ACT_DELETE };
+enum { COL_CAT, COL_GRP, COL_MOD, COLS };
 
 /* the favorites as listed (the browsed block's category first), read again when they change */
 struct fav_row {
@@ -80,35 +84,50 @@ static struct {
     int first[LIB_MAX_MENUS];               /* each one's first row */
 } fv;                                        /* OCRAM: the SDRAM is full */
 
+/* a row of a column: a mark at its left (a category's dot, the favorites' star, "+"), the name, at its right a
+   tag (a NAM capture's rate, a favorite's model), the resampler's icon and the default favorite's star; and after a
+   favorite's name "Default" */
+struct row {
+    lv_obj_t *box, *dot, *icon, *name, *dflt, *tag, *rs, *star;
+    uint32_t name_set, tag_set;             /* hashes of the texts last given (a cut one holds the dots) */
+};
+
+struct column {
+    lv_obj_t *card, *track, *thumb;
+    struct row rows[VIS];
+};
+
 static struct {
-    lv_obj_t *cat_box, *cat_rows[CAT_ROWS], *cat_bar[CAT_ROWS], *cat_icon[CAT_ROWS], *cat_name[CAT_ROWS];
-    lv_obj_t *cat_track, *cat_thumb;
-    lv_obj_t *grp_box, *grp_rows[GRP_ROWS], *grp_bar[GRP_ROWS], *grp_name[GRP_ROWS];
-    lv_obj_t *mod_box, *mod_rows[MOD_ROWS], *mod_num[MOD_ROWS], *mod_name[MOD_ROWS];
-    lv_obj_t *mod_tag[MOD_ROWS], *mod_rs[MOD_ROWS];     /* a NAM capture's rate, the resampler's icon */
-    lv_obj_t *mod_star[MOD_ROWS];                       /* a default favorite */
+    struct column col[COLS];
     lv_obj_t *acts[ACTIONS], *act_text[ACTIONS];
-    lv_obj_t *mod_track, *mod_thumb;
-    struct param_cell params[3];
-    lv_obj_t *prev, *next, *prev_icon, *next_icon, *page_text, *hint;
+    struct block_pills pills;               /* the page button alone */
+    lv_obj_t *hint;
+    struct dock dock;
     int menus[LIB_MAX_MENUS], nmenus;
     int cat_top, grp_top, mod_top;          /* first row shown */
     int follow;                             /* the cursor moved: the next refresh scrolls the type and model
                                                columns to it (a drag only scrolls: the cursor may leave the view) */
     int page;
+    int adding;                             /* came for a new block (the title says "Add") */
     /* the category's types and the models of the current one */
     const char *groups[MAX_GROUPS];
     int ngroups, group;
     int16_t models[MAX_MODELS];             /* catalog indices */
     int nmodels;
-    /* ★ FAVORITOS */
+    /* the columns' sizes (20 or 14 px): measured when their sets change */
+    const lv_font_t *font[COLS];
+    int font_lang;                          /* the language they were measured in */
+    int mod_key;                            /* the model set measured: menu, type, count */
+    int fav_font_stale;
+    /* favorites */
     int fav;                                /* the favorites are shown */
     int keep_fav;                           /* back from naming one: show them again */
     int fav_cur, fav_top;                   /* cursor and first row (the save row counts) */
-    int act, act_sel, act_delete;           /* favorite whose actions are shown (-1 none), the action, APAGAR asked */
+    int act, act_sel, act_delete;           /* favorite whose actions are shown (-1 none), the action, Delete asked */
     int applied;                            /* the favorite last put into the block */
     int menu_down;                          /* MENU pressed, not held yet: it acts on release */
     int wide;                               /* the model column takes the type column's place */
+    uint32_t hint_set;
 } s SDRAM_BSS;
 
 /* ---------------------------------------------------------------- the catalog by type */
@@ -121,7 +140,8 @@ static const char *group_of(int menu, const struct catalog_item *item)
         return T(MSG_BROWSE_USER);
     if (catalog_is_special(menu))
         return T(MSG_BROWSE_CABS);
-    return item->engine.category && item->engine.category[0] ? item->engine.category : "-";
+    const char *g = item->engine.category;
+    return g && g[0] && strcmp(g, "/") != 0 ? g : ui_menu_name(menu);   /* "/" in the library: no type of its own */
 }
 
 static int group_index(const char *g)
@@ -175,7 +195,7 @@ static int loaded_here(const struct ui_ctx *ui, int menu, int k)
     return slot >= 0 && catalog_item(&ui->rig->cat, menu, k, &item) == 0 && ui->rig->preset.slot[slot].id == item.id;
 }
 
-/* the category column: ★ FAVORITOS at 0, then the categories */
+/* the category column: favorites at 0, then the categories */
 static int menu_pos(const struct ui_ctx *ui)
 {
     if (s.fav)
@@ -269,7 +289,7 @@ static void set_index(struct ui_ctx *ui, int i)
     s.follow = 1;
 }
 
-/* ---------------------------------------------------------------- ★ FAVORITOS */
+/* ---------------------------------------------------------------- favorites */
 
 /* the browsed block, when it can be saved as a favorite */
 static int fav_block(const struct ui_ctx *ui)
@@ -328,6 +348,7 @@ static void fav_load(struct ui_ctx *ui)
             fv.menus[fv.nmenus] = fv.row[i].menu;
             fv.first[fv.nmenus++] = i;
         }
+    s.fav_font_stale = 1;
 }
 
 /* the model (menu, id) has a default favorite */
@@ -341,7 +362,7 @@ static int fav_default(int menu, uint32_t id)
 
 static void say(uint16_t msg, const char *name)
 {
-    char text[64];
+    char text[128];                         /* the longest of the messages in any language, and a name */
     lv_snprintf(text, sizeof text, T(msg), name);
     ui_toast(text);
 }
@@ -504,26 +525,27 @@ static void load(struct ui_ctx *ui)
 /* ---------------------------------------------------------------- touch */
 
 /* a column: tap = the row under the finger, drag = scroll by rows */
-static int column_touch(const struct gesture *g, int *top, int pitch, int y0, int rows, int total)
+static int column_touch(const struct gesture *g, int *top, int total)
 {
     static int base;
     if (g->kind == GESTURE_DRAG && g->vertical) {
         if (g->first)
             base = *top;
-        int t = base - g->dy / pitch;
-        t = t > total - rows ? total - rows : t;
+        int t = base - g->dy / ROW_H;
+        t = t > total - VIS ? total - VIS : t;
         *top = t < 0 ? 0 : t;
         return -2;
     }
     if (g->kind != GESTURE_TAP)
         return -1;
-    int i = *top + (g->y - y0) / pitch;
+    int r = (g->y - LIST_Y - LIST_PAD) / ROW_H;
+    int i = *top + (r < 0 ? 0 : r >= VIS ? VIS - 1 : r);
     return i >= 0 && i < total ? i : -1;
 }
 
 static void on_cats(struct ui_ctx *ui, const struct gesture *g)
 {
-    int i = column_touch(g, &s.cat_top, CAT_ROW, AREA_Y + 1, CAT_VIS, s.nmenus + 1);
+    int i = column_touch(g, &s.cat_top, s.nmenus + 1);
     if (i >= 0)
         set_menu(ui, i);
     else if (i == -2)
@@ -532,18 +554,7 @@ static void on_cats(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_groups(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (s.fav) {                            /* a category of the list: its first favorite */
-        int i = column_touch(g, &s.grp_top, GRP_PITCH, AREA_Y + 3, GRP_VIS, fv.nmenus);
-        if (i >= 0) {
-            s.fav_cur = fv.first[i] + fav_save_row(ui);
-            s.fav_top = s.fav_cur;
-            s.follow = 1;
-        }
-        if (i != -1)
-            ui->rev++;
-        return;
-    }
-    int i = column_touch(g, &s.grp_top, GRP_PITCH, AREA_Y + 3, GRP_VIS, s.ngroups);
+    int i = column_touch(g, &s.grp_top, s.ngroups);
     if (i >= 0)
         set_group(ui, i);
     else if (i == -2)
@@ -554,10 +565,11 @@ static void on_models(struct ui_ctx *ui, const struct gesture *g)
 {
     if (s.fav) {
         if (g->kind == GESTURE_LONG) {
-            act_open(ui, s.fav_top + (g->y - AREA_Y - 3) / MOD_PITCH);
+            int r = (g->y - LIST_Y - LIST_PAD) / ROW_H;
+            act_open(ui, s.fav_top + (r < 0 ? 0 : r >= VIS ? VIS - 1 : r));
             return;
         }
-        int i = column_touch(g, &s.fav_top, MOD_PITCH, AREA_Y + 3, MOD_VIS, fav_total(ui));
+        int i = column_touch(g, &s.fav_top, fav_total(ui));
         if (i >= 0) {
             if (s.act >= 0)
                 act_close(ui);
@@ -568,7 +580,7 @@ static void on_models(struct ui_ctx *ui, const struct gesture *g)
         }
         return;
     }
-    int i = column_touch(g, &s.mod_top, MOD_PITCH, AREA_Y + 3, MOD_VIS, s.nmodels);
+    int i = column_touch(g, &s.mod_top, s.nmodels);
     if (i >= 0) {
         set_index(ui, s.models[i]);
         load(ui);
@@ -604,115 +616,170 @@ static void on_param(struct ui_ctx *ui, const struct gesture *g)
         ui_param_drag(ui, loaded_slot(ui), k, g);
 }
 
+/* the page button: the next three parameters, round to the first */
 static void on_page(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    int n = pages(ui), p = s.page + (g->tag ? 1 : -1);
-    s.page = p < 0 ? 0 : p >= n ? n - 1 : p;
+    int n = pages(ui);
+    s.page = s.page + 1 >= n ? 0 : s.page + 1;
     ui->rev++;
 }
 
-/* ---------------------------------------------------------------- drawing */
+/* ---------------------------------------------------------------- drawing helpers */
 
-static lv_obj_t *frame(lv_obj_t *root, int x, int w, uint32_t border)
+static void show(lv_obj_t *o, int on)
 {
-    lv_obj_t *o = theme_box(root, x, AREA_Y, w, AREA_H, C_BG);
-    lv_obj_set_style_radius(o, 4, 0);
-    lv_obj_set_style_border_width(o, 1, 0);
-    lv_obj_set_style_border_color(o, rgb(border), 0);
-    lv_obj_set_style_clip_corner(o, 1, 0);
-    return o;
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;                             /* as it is: no redraw */
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+static int text_w(const char *t, const lv_font_t *f)
+{
+    return lv_text_get_width(t, (uint32_t)strlen(t), f, 0);
+}
+
+static uint32_t hash(const char *t)
+{
+    uint32_t h = 2166136261u;               /* FNV-1a */
+    for (; *t; t++)
+        h = (h ^ (uint8_t)*t) * 16777619u;
+    return h;
+}
+
+/* a one-line label that may end in "...": its font, its box (w wide, centred in the row from x), its text (set
+   when it is not the one set last) */
+static void label_set(lv_obj_t *l, uint32_t *last, const lv_font_t *f, int x, int w, const char *text)
+{
+    if (lv_obj_get_style_text_font(l, 0) != f)
+        lv_obj_set_style_text_font(l, f, 0);
+    int lh = lv_font_get_line_height(f);
+    lv_obj_set_size(l, w < 0 ? 0 : w, lh);  /* (LVGL leaves a value that is the same alone) */
+    lv_obj_set_pos(l, x, (IN_H - lh) / 2);
+    uint32_t h = hash(text);
+    if (h != *last) {
+        *last = h;
+        lv_label_set_text(l, text);
+    }
+}
+
+/* 20 px when the text fits w, else 14: the measure of one name of a set */
+static int fits_20(const char *t, int w)
+{
+    return text_w(t, &font_value_20) <= w;
+}
+
+/* the row's ground and ring: bg 0 = none */
+static void row_paint(struct row *r, uint32_t bg, int ring)
+{
+    lv_opa_t opa = bg ? LV_OPA_COVER : LV_OPA_TRANSP;
+    if (lv_obj_get_style_bg_opa(r->box, 0) != opa)
+        lv_obj_set_style_bg_opa(r->box, opa, 0);
+    if (bg)
+        theme_set_bg(r->box, bg);
+    lv_opa_t ro = ring ? LV_OPA_COVER : LV_OPA_TRANSP;
+    if (lv_obj_get_style_border_opa(r->box, 0) != ro)
+        lv_obj_set_style_border_opa(r->box, ro, 0);
+}
+
+static void thumb(struct column *c, int top, int total, int h)
+{
+    int on = total > VIS;
+    show(c->track, on);
+    if (!on)
+        return;
+    int th = (h - 2 * LIST_PAD) * VIS / total;
+    lv_obj_set_height(c->thumb, th < 8 ? 8 : th);
+    lv_obj_set_y(c->thumb, (h - 2 * LIST_PAD) * top / total);
+}
+
+/* ---------------------------------------------------------------- creating */
+
+enum { PART_DOT = 1, PART_ICON = 2, PART_TAGS = 4 };   /* what a column's rows carry besides the name */
+
+static void column_create(struct column *c, lv_obj_t *root, int x, int w, gesture_handler fn, int parts)
+{
+    c->card = theme_box(root, x, LIST_Y, w, LIST_H, C_SURFACE);
+    lv_obj_set_style_radius(c->card, R_CARD, 0);
+    gesture_bind(c->card, fn, 0);
+    for (int i = 0; i < VIS; i++) {
+        struct row *r = &c->rows[i];
+        r->box = theme_box(c->card, LIST_PAD, LIST_PAD + i * ROW_H, w - LIST_PAD - ROW_R, ROW_H, C_SURFACE);
+        lv_obj_set_style_radius(r->box, R_TILE, 0);
+        lv_obj_set_style_bg_opa(r->box, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_border_width(r->box, RING, 0);
+        lv_obj_set_style_border_color(r->box, rgb(C_PRIMARY), 0);
+        lv_obj_set_style_border_opa(r->box, LV_OPA_TRANSP, 0);
+        lv_obj_clear_flag(r->box, LV_OBJ_FLAG_CLICKABLE);       /* the card takes the touches */
+        r->name_set = r->tag_set = 0;
+        if (parts & PART_DOT) {
+            r->dot = theme_box(r->box, TEXT_PAD - RING, (IN_H - DOT) / 2, DOT, DOT, C_QUIET);
+            lv_obj_set_style_radius(r->dot, LV_RADIUS_CIRCLE, 0);
+            lv_obj_add_flag(r->dot, LV_OBJ_FLAG_HIDDEN);
+        }
+        if (parts & PART_ICON) {
+            r->icon = theme_icon(r->box, &icon_star, C_SECOND);
+            lv_obj_set_pos(r->icon, TEXT_PAD - RING - 1, (IN_H - 15) / 2);
+            lv_obj_add_flag(r->icon, LV_OBJ_FLAG_HIDDEN);
+        }
+        r->name = theme_label(r->box, &font_body_14, C_PRIMARY, 0);
+        lv_label_set_long_mode(r->name, LV_LABEL_LONG_DOT);
+        if (!(parts & PART_TAGS))
+            continue;
+        r->dflt = theme_label(r->box, &font_label_12, C_ACCENT, 0);
+        lv_obj_add_flag(r->dflt, LV_OBJ_FLAG_HIDDEN);
+        r->tag = theme_label(r->box, &font_label_12, C_SECOND, 0);
+        lv_label_set_long_mode(r->tag, LV_LABEL_LONG_DOT);
+        lv_obj_add_flag(r->tag, LV_OBJ_FLAG_HIDDEN);
+        r->rs = theme_icon(r->box, &icon_resample, C_SECOND);
+        lv_obj_add_flag(r->rs, LV_OBJ_FLAG_HIDDEN);
+        r->star = theme_icon(r->box, &icon_star, C_ACCENT);
+        lv_obj_add_flag(r->star, LV_OBJ_FLAG_HIDDEN);
+    }
+    c->track = theme_box(c->card, w - 5, LIST_PAD, 2, LIST_H - 2 * LIST_PAD, C_RAISED);
+    lv_obj_set_style_radius(c->track, 1, 0);
+    c->thumb = theme_box(c->track, 0, 0, 2, 10, C_QUIET);
+    lv_obj_set_style_radius(c->thumb, 1, 0);
+    lv_obj_add_flag(c->track, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     s.wide = 0;                             /* the objects below are laid out narrow */
-    /* categories */
-    s.cat_box = frame(root, CAT_X, CAT_W, C_FRAME);
-    gesture_bind(s.cat_box, on_cats, 0);
-    for (int i = 0; i < CAT_ROWS; i++) {
-        lv_obj_t *r = theme_box(s.cat_box, 1, 1 + i * CAT_ROW, CAT_W - 2 - 4, CAT_ROW, C_BG);
-        lv_obj_set_style_bg_opa(r, LV_OPA_TRANSP, 0);
-        s.cat_rows[i] = r;
-        s.cat_bar[i] = theme_box(r, 0, 0, 3, CAT_ROW, C_BG);
-        s.cat_icon[i] = theme_icon(r, 0, C_LABEL);
-        lv_obj_align(s.cat_icon[i], LV_ALIGN_LEFT_MID, 9, 0);
-        s.cat_name[i] = theme_label(r, &font_value_20, C_ITEM, 0);
-        lv_obj_set_width(s.cat_name[i], CAT_W - 2 - 4 - 36 - 2);
-        lv_label_set_long_mode(s.cat_name[i], LV_LABEL_LONG_DOT);
-        lv_obj_align(s.cat_name[i], LV_ALIGN_LEFT_MID, 36, 0);
-    }
-    s.cat_track = theme_box(s.cat_box, CAT_W - 4, 1, 2, AREA_H - 2, C_LINE);
-    s.cat_thumb = theme_box(s.cat_track, 0, 0, 2, 10, C_OFF);
+    column_create(&s.col[COL_CAT], root, CAT_X, CAT_W, on_cats, PART_DOT | PART_ICON);
+    column_create(&s.col[COL_GRP], root, GRP_X, GRP_W, on_groups, 0);
+    column_create(&s.col[COL_MOD], root, MOD_X, MOD_W, on_models, PART_ICON | PART_TAGS);
+    for (int c = 0; c < COLS; c++)
+        s.font[c] = 0;
+    s.font_lang = -1;
+    s.mod_key = -1;
+    s.fav_font_stale = 1;
 
-    /* types */
-    s.grp_box = frame(root, GRP_X, GRP_W, C_FRAME);
-    gesture_bind(s.grp_box, on_groups, 0);
-    for (int i = 0; i < GRP_ROWS; i++) {
-        lv_obj_t *r = theme_box(s.grp_box, 3, 3 + i * GRP_PITCH, GRP_W - 8, GRP_ROW, C_BG);
-        lv_obj_set_style_radius(r, 3, 0);
-        s.grp_rows[i] = r;
-        s.grp_bar[i] = theme_box(r, 0, 4, 3, GRP_ROW - 8, C_BG);
-        s.grp_name[i] = theme_label(r, &font_value_20, C_ITEM, 0);
-        lv_obj_set_width(s.grp_name[i], GRP_W - 8 - 16);
-        lv_label_set_long_mode(s.grp_name[i], LV_LABEL_LONG_DOT);
-        lv_obj_align(s.grp_name[i], LV_ALIGN_LEFT_MID, 8, 0);
-    }
+    /* the line over the dock: a hint, the page button at its right */
+    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    theme_one_line(s.hint, AVAIL - 4);
+    lv_obj_set_pos(s.hint, UI_GUTTER + 2, FOOT_Y + (PILLS_H - LH_12) / 2);
+    s.hint_set = 0;
+    block_pills_create(&s.pills, root, FOOT_Y);
+    gesture_bind(s.pills.page, on_page, 0);
 
-    /* models */
-    s.mod_box = frame(root, MOD_X, MOD_W, C_FRAME);
-    gesture_bind(s.mod_box, on_models, 0);
-    for (int i = 0; i < MOD_ROWS; i++) {
-        lv_obj_t *r = theme_box(s.mod_box, 3, 3 + i * MOD_PITCH, MOD_W - 8 - 4, MOD_ROW, C_BG);
-        lv_obj_set_style_radius(r, 3, 0);
-        lv_obj_set_style_border_width(r, 2, 0);
-        s.mod_rows[i] = r;
-        s.mod_num[i] = theme_label(r, &font_body_14, C_OFF, 0);
-        lv_obj_align(s.mod_num[i], LV_ALIGN_LEFT_MID, 8, 0);
-        s.mod_name[i] = theme_label(r, &font_value_20, C_ITEM, 0);
-        lv_obj_set_width(s.mod_name[i], NAME_W);
-        lv_label_set_long_mode(s.mod_name[i], LV_LABEL_LONG_DOT);
-        lv_obj_align(s.mod_name[i], LV_ALIGN_LEFT_MID, 36, 0);
-        s.mod_tag[i] = theme_label(r, &font_label_12, C_LABEL, 0);
-        lv_label_set_long_mode(s.mod_tag[i], LV_LABEL_LONG_DOT);
-        s.mod_rs[i] = theme_icon(r, &icon_resample, C_LABEL);
-        s.mod_star[i] = theme_icon(r, &icon_star, C_ACCENT);
-        lv_obj_add_flag(s.mod_star[i], LV_OBJ_FLAG_HIDDEN);
-    }
-    s.mod_track = theme_box(s.mod_box, MOD_W - 5, 3, 2, AREA_H - 6, C_LINE);
-    s.mod_thumb = theme_box(s.mod_track, 0, 0, 2, 10, C_OFF);
+    dock_create(&s.dock, root);
+    for (int i = 0; i < DOCK_CELLS; i++)
+        gesture_bind(s.dock.cell[i].box, on_param, i);
 
-    /* parameters of the loaded effect, or the hint */
-    theme_box(root, 0, FOOT_Y, UI_W, 1, C_LINE);
-    int w = (UI_W - 2 * ARROW_W) / 3;
-    s.prev = theme_box(root, 0, FOOT_Y + 1, ARROW_W, FOOT_H - 1, C_BG);
-    s.prev_icon = theme_icon(s.prev, &icon_prev_16, C_TEXT);
-    lv_obj_center(s.prev_icon);
-    gesture_bind(s.prev, on_page, 0);
-    for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.params[i], root, ARROW_W + i * w, FOOT_Y + 1, w, FOOT_H - 1, &font_value_20, i > 0);
-        gesture_bind(s.params[i].box, on_param, i);
-    }
-    s.next = theme_box(root, UI_W - ARROW_W, FOOT_Y + 1, ARROW_W, FOOT_H - 1, C_BG);
-    s.next_icon = theme_icon(s.next, &icon_next_16, C_TEXT);
-    lv_obj_align(s.next_icon, LV_ALIGN_CENTER, 0, -6);
-    s.page_text = theme_label(s.next, &font_label_12, C_OFF, 0);
-    gesture_bind(s.next, on_page, 1);
-    s.hint = theme_label(root, &font_body_14, C_LABEL, 0);
-    lv_obj_set_pos(s.hint, 14, FOOT_Y + (FOOT_H - 18) / 2);
-
-    /* a favorite's actions, over the parameters */
+    /* a favorite's actions, in the dock's place */
     for (int i = 0; i < ACTIONS; i++) {
-        int x = 6 + i * (UI_W - 12) / ACTIONS;
-        lv_obj_t *b = theme_box(root, x, FOOT_Y + 8, (UI_W - 12) / ACTIONS - 6, FOOT_H - 14, C_BG);
-        lv_obj_set_style_radius(b, 3, 0);
-        lv_obj_set_style_border_width(b, 2, 0);
-        lv_obj_set_style_outline_color(b, rgb(C_TEXT), 0);
-        lv_obj_set_style_outline_pad(b, 2, 0);
+        lv_obj_t *b = theme_box(root, UI_GUTTER + i * (ACT_W + UI_GAP), ACT_Y, ACT_W, ACT_H, C_SURFACE);
+        lv_obj_set_style_radius(b, R_ROUND, 0);
+        lv_obj_set_style_border_width(b, RING, 0);
+        lv_obj_set_style_border_color(b, rgb(C_SURFACE), 0);
         s.acts[i] = b;
-        s.act_text[i] = theme_label(b, &font_tag_12, C_TEXT, 1);
+        s.act_text[i] = theme_label(b, &font_body_14, C_PRIMARY, 0);
         lv_obj_center(s.act_text[i]);
         gesture_bind(b, on_act, i);
         lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
@@ -725,8 +792,10 @@ static void enter(struct ui_ctx *ui)
     s.fav = s.keep_fav;                     /* back from naming a favorite: the favorites again */
     s.keep_fav = 0;
     s.act = -1;
-    if (!s.fav)
+    if (!s.fav) {
         s.applied = -1;
+        s.adding = ui->browse_slot < 0;
+    }
     fav_load(ui);
     if (s.fav && s.fav_cur >= fav_total(ui))
         s.fav_cur = fav_total(ui) - 1;
@@ -742,166 +811,164 @@ static void enter(struct ui_ctx *ui)
     }
     s.page = 0;
     s.group = -1;
-    s.cat_top = menu_pos(ui) - 3;                   /* the category near the middle of its column */
-    keep_visible(&s.cat_top, menu_pos(ui), CAT_VIS, s.nmenus + 1);
+    s.cat_top = menu_pos(ui) - 1;                   /* the category near the top of its column */
+    keep_visible(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
     s.grp_top = s.mod_top = 0;
     s.follow = 1;                                   /* the loaded model in view */
 }
 
-static void thumb(lv_obj_t *track, lv_obj_t *t, int top, int rows, int total, int h)
-{
-    if (total <= rows) {
-        lv_obj_add_flag(track, LV_OBJ_FLAG_HIDDEN);
-        return;
-    }
-    lv_obj_clear_flag(track, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_height(t, h * rows / total);
-    lv_obj_set_y(t, h * top / total);
-}
+/* ---------------------------------------------------------------- refreshing */
 
-/* model row i: a NAM capture's rate at its right end, with the resampler's icon when it runs at 48 kHz */
-static void mod_tag(struct ui_ctx *ui, int i, int k, uint32_t color)
+/* the columns' sizes: each the biggest in which all its names fit their rows (measured when the set changes) */
+static void fonts(struct ui_ctx *ui)
 {
-    enum clone_kind kind = ui->browse_menu == MENU_CLONE ? catalog_clone_kind(&ui->rig->cat, k) : CLONE_ORIGINAL;
-    lv_obj_set_width(s.mod_name[i], kind == CLONE_ORIGINAL ? NAME_W : NAME_W - TAG_W);
-    if (kind == CLONE_ORIGINAL) {
-        lv_obj_add_flag(s.mod_tag[i], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(s.mod_rs[i], LV_OBJ_FLAG_HIDDEN);
+    int lang = i18n_lang;
+    if (lang != s.font_lang) {
+        s.font_lang = lang;
+        s.mod_key = -1;
+        s.fav_font_stale = 1;
+        int ok = fits_20(T(MSG_BROWSE_FAVORITES), CAT_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - 15 - MARK_GAP);
+        for (int i = 0; i < s.nmenus && ok; i++)
+            ok = fits_20(ui_menu_name(s.menus[i]), CAT_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - DOT - MARK_GAP);
+        s.font[COL_CAT] = ok ? &font_value_20 : &font_body_14;
+    }
+    /* the types: each category its own set */
+    int ok = 1;
+    for (int i = 0; i < s.ngroups && ok; i++)
+        ok = fits_20(s.groups[i], GRP_W - LIST_PAD - ROW_R - 2 * TEXT_PAD);
+    s.font[COL_GRP] = ok ? &font_value_20 : &font_body_14;
+    if (s.fav) {
+        if (!s.fav_font_stale)
+            return;
+        s.fav_font_stale = 0;
+        int room = WIDE_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - FAV_TAG_W - TAG_GAP;
+        ok = fits_20(T(MSG_BROWSE_FAV_SAVE), room + FAV_TAG_W - 15 - MARK_GAP);
+        for (int i = 0; i < fv.n && ok; i++) {
+            int dflt = fv.row[i].flags & FAV_DEFAULT ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_12) + TAG_GAP : 0;
+            ok = fits_20(fv.row[i].name, room - dflt);
+        }
+        s.font[COL_MOD] = ok ? &font_value_20 : &font_body_14;
+        s.mod_key = -1;
         return;
     }
-    lv_obj_clear_flag(s.mod_tag[i], LV_OBJ_FLAG_HIDDEN);
-    theme_set_text(s.mod_tag[i], kind == CLONE_NAM_48K ? "48k" : "44.1k");
-    theme_set_color(s.mod_tag[i], color);
-    lv_obj_align(s.mod_tag[i], LV_ALIGN_RIGHT_MID, -6, 0);
-    if (kind == CLONE_NAM_48K) {
-        lv_obj_clear_flag(s.mod_rs[i], LV_OBJ_FLAG_HIDDEN);
-        theme_set_icon(s.mod_rs[i], &icon_resample, color);
-        lv_obj_align_to(s.mod_rs[i], s.mod_tag[i], LV_ALIGN_OUT_LEFT_MID, -3, 0);
-    } else {
-        lv_obj_add_flag(s.mod_rs[i], LV_OBJ_FLAG_HIDDEN);
+    int key = ui->browse_menu << 16 | s.group << 8 | s.nmodels;
+    if (key == s.mod_key)
+        return;
+    s.mod_key = key;
+    ok = 1;
+    for (int i = 0; i < s.nmodels && ok; i++) {
+        struct catalog_item item;
+        int tag = ui->browse_menu == MENU_CLONE ? 48 : 0;       /* room for a capture's rate */
+        if (catalog_item(&ui->rig->cat, ui->browse_menu, s.models[i], &item) == 0)
+            ok = fits_20(item.name, MOD_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - tag - 20);
     }
+    s.font[COL_MOD] = ok ? &font_value_20 : &font_body_14;
+    s.fav_font_stale = 1;
 }
 
 static void refresh_cats(struct ui_ctx *ui)
 {
-    for (int i = 0; i < CAT_ROWS; i++) {
+    struct column *c = &s.col[COL_CAT];
+    int w = CAT_W - LIST_PAD - ROW_R - 2 * RING;
+    clamp_top(&s.cat_top, VIS, s.nmenus + 1);
+    for (int i = 0; i < VIS; i++) {
+        struct row *r = &c->rows[i];
         int k = s.cat_top + i;
-        lv_obj_t *r = s.cat_rows[i];
-        if (k > s.nmenus) {
-            lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+        show(r->box, k <= s.nmenus);
+        if (k > s.nmenus)
             continue;
-        }
         int m = k ? s.menus[k - 1] : -1, act = k ? !s.fav && m == ui->browse_menu : s.fav;
-        uint32_t c = k ? theme_menu_color(m) : C_ACCENT;
-        lv_obj_clear_flag(r, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_style_bg_opa(r, act ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(r, k ? theme_menu_dim(m) : C_ACTIVE);
-        lv_obj_set_style_bg_opa(s.cat_bar[i], act ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(s.cat_bar[i], c);
-        theme_set_icon(s.cat_icon[i], k ? ui_menu_icon(m, 20) : &icon_star_20, act ? c : C_LABEL);
-        theme_set_text(s.cat_name[i], k ? ui_menu_name(m) : T(MSG_BROWSE_FAVORITES));
-        theme_set_color(s.cat_name[i], act ? c : C_ITEM);
+        uint32_t col = k ? theme_menu_color(m) : C_ACCENT;
+        row_paint(r, act ? (k ? theme_menu_dim(m) : C_ACCENT_BG) : 0, 0);
+        show(r->dot, k != 0);
+        show(r->icon, k == 0);
+        if (k)
+            theme_set_bg(r->dot, col);
+        else
+            theme_set_icon(r->icon, &icon_star, act ? C_ACCENT : C_SECOND);
+        int x = TEXT_PAD - RING + (k ? DOT : 15) + MARK_GAP;
+        label_set(r->name, &r->name_set, s.font[COL_CAT], x, w - x - TEXT_PAD + RING,
+                  k ? ui_menu_name(m) : T(MSG_BROWSE_FAVORITES));
+        theme_set_color(r->name, act ? col : C_PRIMARY);
     }
-    thumb(s.cat_track, s.cat_thumb, s.cat_top, CAT_VIS, s.nmenus + 1, AREA_H - 2);
+    thumb(c, s.cat_top, s.nmenus + 1, LIST_H);
 }
 
-/* the favorites take the type column's room too (the knob 2 still steps through their categories) */
+/* the favorites take the type column's room too (knob 2 still steps through their categories) */
 static void layout(int wide)
 {
     if (wide == s.wide)
         return;
     s.wide = wide;
+    struct column *c = &s.col[COL_MOD];
     int w = wide ? WIDE_W : MOD_W;
-    if (wide)
-        lv_obj_add_flag(s.grp_box, LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_clear_flag(s.grp_box, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_pos(s.mod_box, wide ? GRP_X : MOD_X, AREA_Y);
-    lv_obj_set_width(s.mod_box, w);
-    for (int i = 0; i < MOD_ROWS; i++)
-        lv_obj_set_width(s.mod_rows[i], w - 8 - 4);
-    lv_obj_set_x(s.mod_track, w - 5);
+    show(s.col[COL_GRP].card, !wide);
+    lv_obj_set_pos(c->card, wide ? GRP_X : MOD_X, LIST_Y);
+    lv_obj_set_width(c->card, w);
+    for (int i = 0; i < VIS; i++)
+        lv_obj_set_width(c->rows[i].box, w - LIST_PAD - ROW_R);
+    lv_obj_set_x(c->track, w - 5);
+}
+
+/* the tag at the row's right end (w = the row's inner width), its text and colour; returns its width */
+static int row_tag(struct row *r, int w, int max, const char *text, uint32_t color)
+{
+    int tw = text_w(text, &font_label_12);
+    tw = tw > max ? max : tw;
+    show(r->tag, 1);
+    lv_obj_set_size(r->tag, tw, LH_12);
+    lv_obj_set_pos(r->tag, w - TEXT_PAD + RING - tw, (IN_H - LH_12) / 2);
+    uint32_t h = hash(text);
+    if (h != r->tag_set) {
+        r->tag_set = h;
+        lv_label_set_text(r->tag, text);
+    }
+    theme_set_color(r->tag, color);
+    return tw;
 }
 
 /* the model column lists the favorites */
 static void refresh_favs(struct ui_ctx *ui)
 {
-    int total = fav_total(ui), save = fav_save_row(ui), slot = loaded_slot(ui);
+    struct column *c = &s.col[COL_MOD];
+    int total = fav_total(ui), slot = loaded_slot(ui), w = WIDE_W - LIST_PAD - ROW_R - 2 * RING;
     if (s.fav_cur >= total)
         s.fav_cur = total - 1;
     if (s.fav_cur < 0)
         s.fav_cur = 0;
-    const struct fav_row *cur = fav_at(ui, s.fav_cur);
-    int cur_menu = cur ? cur->menu : -1, group = 0;
-    for (int g = 0; g < fv.nmenus; g++)
-        if (fv.menus[g] == cur_menu)
-            group = g;
     if (s.follow)
-        keep_visible(&s.grp_top, group, GRP_VIS, fv.nmenus);
+        keep_visible(&s.fav_top, s.fav_cur, VIS, total);
     else
-        clamp_top(&s.grp_top, GRP_VIS, fv.nmenus);
-    for (int i = 0; i < GRP_ROWS; i++) {
-        int g = s.grp_top + i;
-        lv_obj_t *r = s.grp_rows[i];
-        if (g >= fv.nmenus) {
-            lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
-            continue;
-        }
-        int act = cur && g == group;
-        uint32_t c = theme_menu_color(fv.menus[g]);
-        lv_obj_clear_flag(r, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_style_bg_opa(r, act ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(r, C_ACTIVE);
-        lv_obj_set_style_bg_opa(s.grp_bar[i], act ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(s.grp_bar[i], c);
-        theme_set_text(s.grp_name[i], ui_menu_name(fv.menus[g]));
-        theme_set_color(s.grp_name[i], act ? c : C_ITEM);
-    }
-
-    lv_obj_set_style_border_color(s.mod_box, rgb(C_ACCENT), 0);
-    if (s.follow)
-        keep_visible(&s.fav_top, s.fav_cur, MOD_VIS, total);
-    else
-        clamp_top(&s.fav_top, MOD_VIS, total);
+        clamp_top(&s.fav_top, VIS, total);
     s.follow = 0;
-    for (int i = 0; i < MOD_ROWS; i++) {
+    const lv_font_t *f = s.font[COL_MOD];
+    for (int i = 0; i < VIS; i++) {
+        struct row *r = &c->rows[i];
         int j = s.fav_top + i;
-        lv_obj_t *r = s.mod_rows[i];
-        lv_obj_add_flag(s.mod_rs[i], LV_OBJ_FLAG_HIDDEN);
-        if (j >= total) {
-            lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+        show(r->box, j < total);
+        show(r->rs, 0);
+        show(r->star, 0);
+        if (j >= total)
             continue;
-        }
-        lv_obj_clear_flag(r, LV_OBJ_FLAG_HIDDEN);
         const struct fav_row *row = fav_at(ui, j);
         int cursor = j == s.fav_cur, acting = row && row->key == s.act;
-        if (!row) {                         /* + SALVAR ESTE BLOCO */
-            lv_obj_set_style_bg_opa(r, LV_OPA_TRANSP, 0);
-            lv_obj_set_style_border_opa(r, cursor ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-            theme_set_border(r, C_ACCENT);
-            theme_set_text(s.mod_num[i], "");
-            lv_obj_set_width(s.mod_name[i], WIDE_W - 30);
-            theme_set_text(s.mod_name[i], T(MSG_BROWSE_FAV_SAVE));
-            theme_set_color(s.mod_name[i], C_ACCENT);
-            lv_obj_align(s.mod_name[i], LV_ALIGN_LEFT_MID, 8, 0);
-            lv_obj_add_flag(s.mod_tag[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(s.mod_star[i], LV_OBJ_FLAG_HIDDEN);
+        if (!row) {                         /* + Save this block as a favorite */
+            row_paint(r, 0, cursor);
+            show(r->icon, 1);
+            theme_set_icon(r->icon, icons_15[ICON_PLUS], C_ACCENT);
+            show(r->dflt, 0);
+            show(r->tag, 0);
+            int x = TEXT_PAD - RING + 15 + MARK_GAP;
+            label_set(r->name, &r->name_set, f, x, w - x - TEXT_PAD + RING, T(MSG_BROWSE_FAV_SAVE));
+            theme_set_color(r->name, C_ACCENT);
             continue;
         }
+        show(r->icon, 0);
         uint32_t col = theme_menu_color(row->menu);
         int on = slot >= 0 && row->key == s.applied;
-        char num[8], model[32] = "";
-        lv_snprintf(num, sizeof num, "%02d.", j - save + 1);
-        lv_obj_set_style_bg_opa(r, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(r, theme_menu_dim(row->menu));
-        lv_obj_set_style_border_opa(r, on || cursor || acting ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_border(r, acting ? C_ACCENT : on ? col : C_OFF);
-        theme_set_text(s.mod_num[i], num);
-        theme_set_color(s.mod_num[i], on ? col : C_OFF);
-        lv_obj_set_width(s.mod_name[i], WIDE_W - 12 - 36 - FAV_TAG_W - 8);
-        lv_obj_align(s.mod_name[i], LV_ALIGN_LEFT_MID, 36, 0);
-        theme_set_text(s.mod_name[i], row->name);
-        theme_set_color(s.mod_name[i], row->missing ? C_OFF : on ? C_TEXT : C_ITEM);
+        row_paint(r, on ? theme_menu_dim(row->menu) : acting ? C_RAISED : 0, cursor);
+        /* its model at the right ("Missing" when it is not on the pedal) */
+        char model[32] = "";
         if (row->missing) {
             lv_snprintf(model, sizeof model, "%s", T(MSG_BROWSE_FAV_MISSING));
         } else {
@@ -911,203 +978,218 @@ static void refresh_favs(struct ui_ctx *ui)
                 catalog_item(&ui->rig->cat, menu, index, &item) == 0)
                 lv_snprintf(model, sizeof model, "%s", item.name);
         }
-        int star = (row->flags & FAV_DEFAULT) != 0;
-        lv_obj_clear_flag(s.mod_tag[i], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_width(s.mod_tag[i], FAV_TAG_W - (star ? 20 : 0));
-        theme_set_text(s.mod_tag[i], model);
-        theme_set_color(s.mod_tag[i], row->missing ? C_CLIP : on ? col : C_LABEL);
-        lv_obj_align(s.mod_tag[i], LV_ALIGN_RIGHT_MID, star ? -24 : -6, 0);
-        if (star) {
-            lv_obj_clear_flag(s.mod_star[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_align(s.mod_star[i], LV_ALIGN_RIGHT_MID, -5, 0);
-        } else {
-            lv_obj_add_flag(s.mod_star[i], LV_OBJ_FLAG_HIDDEN);
+        int tw = row_tag(r, w, FAV_TAG_W, model, row->missing ? C_ACCENT : on ? col : C_SECOND);
+        /* the name, and "Default" after it */
+        int x = TEXT_PAD - RING, room = w - x - TEXT_PAD + RING - tw - TAG_GAP;
+        int dflt = (row->flags & FAV_DEFAULT) != 0;
+        int dw = dflt ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_12) : 0;
+        int nw = text_w(row->name, f), name_room = room - (dflt ? dw + TAG_GAP : 0);
+        nw = nw > name_room ? name_room : nw;
+        label_set(r->name, &r->name_set, f, x, nw, row->name);
+        theme_set_color(r->name, row->missing ? C_QUIET : on ? col : C_PRIMARY);
+        show(r->dflt, dflt);
+        if (dflt) {
+            theme_set_text(r->dflt, T(MSG_BROWSE_FAV_DEFAULT_TAG));
+            lv_obj_set_pos(r->dflt, x + nw + TAG_GAP, (IN_H - LH_12) / 2);
         }
     }
-    thumb(s.mod_track, s.mod_thumb, s.fav_top, MOD_VIS, total, AREA_H - 6);
+    thumb(c, s.fav_top, total, LIST_H);
 }
 
-static void refresh_columns(struct ui_ctx *ui)
+static void refresh_groups(void)
 {
-    uint32_t col = theme_menu_color(ui->browse_menu), dim = theme_menu_dim(ui->browse_menu);
-    refresh_cats(ui);
-    layout(s.fav);
-    if (s.fav) {
-        refresh_favs(ui);
-        return;
-    }
-
+    struct column *c = &s.col[COL_GRP];
+    int w = GRP_W - LIST_PAD - ROW_R - 2 * RING;
     if (s.follow)
-        keep_visible(&s.grp_top, s.group, GRP_VIS, s.ngroups);
+        keep_visible(&s.grp_top, s.group, VIS, s.ngroups);
     else
-        clamp_top(&s.grp_top, GRP_VIS, s.ngroups);
-    for (int i = 0; i < GRP_ROWS; i++) {
+        clamp_top(&s.grp_top, VIS, s.ngroups);
+    for (int i = 0; i < VIS; i++) {
+        struct row *r = &c->rows[i];
         int g = s.grp_top + i;
-        lv_obj_t *r = s.grp_rows[i];
-        if (g >= s.ngroups) {
-            lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+        show(r->box, g < s.ngroups);
+        if (g >= s.ngroups)
             continue;
-        }
         int act = g == s.group;
-        lv_obj_clear_flag(r, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_style_bg_opa(r, act ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(r, C_ACTIVE);
-        lv_obj_set_style_bg_opa(s.grp_bar[i], act ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(s.grp_bar[i], col);
-        theme_set_text(s.grp_name[i], s.groups[g]);
-        theme_set_color(s.grp_name[i], act ? col : C_ITEM);
+        row_paint(r, act ? theme_menu_dim(ui_context()->browse_menu) : 0, 0);
+        label_set(r->name, &r->name_set, s.font[COL_GRP], TEXT_PAD - RING, w - 2 * TEXT_PAD + 2 * RING, s.groups[g]);
+        theme_set_color(r->name, act ? theme_menu_color(ui_context()->browse_menu) : C_PRIMARY);
     }
+    thumb(c, s.grp_top, s.ngroups, LIST_H);
+}
 
-    lv_obj_set_style_border_color(s.mod_box, rgb(col), 0);
-    int cur = 0;
+static void refresh_models(struct ui_ctx *ui)
+{
+    struct column *c = &s.col[COL_MOD];
+    uint32_t col = theme_menu_color(ui->browse_menu), dim = theme_menu_dim(ui->browse_menu);
+    int w = MOD_W - LIST_PAD - ROW_R - 2 * RING, cur = 0;
     for (int i = 0; i < s.nmodels; i++)
         if (s.models[i] == ui->browse_index)
             cur = i;
     if (s.follow)
-        keep_visible(&s.mod_top, cur, MOD_VIS, s.nmodels);
+        keep_visible(&s.mod_top, cur, VIS, s.nmodels);
     else
-        clamp_top(&s.mod_top, MOD_VIS, s.nmodels);
+        clamp_top(&s.mod_top, VIS, s.nmodels);
     s.follow = 0;
-    for (int i = 0; i < MOD_ROWS; i++) {
+    for (int i = 0; i < VIS; i++) {
+        struct row *r = &c->rows[i];
         int j = s.mod_top + i;
-        lv_obj_t *r = s.mod_rows[i];
         struct catalog_item item;
-        if (j >= s.nmodels || catalog_item(&ui->rig->cat, ui->browse_menu, s.models[j], &item) != 0) {
-            lv_obj_add_flag(r, LV_OBJ_FLAG_HIDDEN);
+        int has = j < s.nmodels && catalog_item(&ui->rig->cat, ui->browse_menu, s.models[j], &item) == 0;
+        show(r->box, has);
+        show(r->icon, 0);
+        show(r->dflt, 0);
+        if (!has)
             continue;
-        }
         int on = loaded_here(ui, ui->browse_menu, s.models[j]), cursor = s.models[j] == ui->browse_index;
-        char num[8];
-        lv_snprintf(num, sizeof num, "%02d.", j + 1);
-        lv_obj_clear_flag(r, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_style_bg_opa(r, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_bg(r, dim);
-        lv_obj_set_style_border_opa(r, on || cursor ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        theme_set_border(r, on ? col : C_OFF);
-        theme_set_text(s.mod_num[i], num);
-        theme_set_color(s.mod_num[i], on ? col : C_OFF);
-        lv_obj_align(s.mod_name[i], LV_ALIGN_LEFT_MID, 36, 0);
-        theme_set_text(s.mod_name[i], item.name);
-        theme_set_color(s.mod_name[i], on ? C_TEXT : C_ITEM);
-        lv_obj_set_width(s.mod_tag[i], LV_SIZE_CONTENT);
-        mod_tag(ui, i, s.models[j], on ? col : C_LABEL);
-        /* a default favorite: the star at the row's end (before a NAM capture's rate) */
-        if (fav_default(ui->browse_menu, item.id)) {
-            lv_obj_clear_flag(s.mod_star[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_t *after = !lv_obj_has_flag(s.mod_rs[i], LV_OBJ_FLAG_HIDDEN) ? s.mod_rs[i]
-                              : !lv_obj_has_flag(s.mod_tag[i], LV_OBJ_FLAG_HIDDEN) ? s.mod_tag[i] : 0;
-            if (after)
-                lv_obj_align_to(s.mod_star[i], after, LV_ALIGN_OUT_LEFT_MID, -4, 0);
-            else
-                lv_obj_align(s.mod_star[i], LV_ALIGN_RIGHT_MID, -6, 0);
-            lv_obj_set_width(s.mod_name[i], (lv_obj_has_flag(s.mod_tag[i], LV_OBJ_FLAG_HIDDEN) ? NAME_W : NAME_W - TAG_W) - 20);
+        row_paint(r, on ? dim : 0, cursor);
+        /* from the right: a NAM capture's rate (with the resampler's icon at 48 kHz), the default's star */
+        int right = w - TEXT_PAD + RING;
+        enum clone_kind kind = ui->browse_menu == MENU_CLONE ? catalog_clone_kind(&ui->rig->cat, s.models[j])
+                                                             : CLONE_ORIGINAL;
+        uint32_t ink = on ? col : C_SECOND;
+        show(r->rs, kind == CLONE_NAM_48K);
+        if (kind == CLONE_ORIGINAL) {
+            show(r->tag, 0);
         } else {
-            lv_obj_add_flag(s.mod_star[i], LV_OBJ_FLAG_HIDDEN);
+            int tw = row_tag(r, w, 40, kind == CLONE_NAM_48K ? "48k" : "44.1k", ink);
+            right -= tw + 3;
+            if (kind == CLONE_NAM_48K) {
+                theme_set_icon(r->rs, &icon_resample, ink);
+                lv_obj_set_pos(r->rs, right - 14, (IN_H - 14) / 2);
+                right -= 14 + 3;
+            }
+            right -= TAG_GAP - 3;
         }
+        int star = fav_default(ui->browse_menu, item.id);
+        show(r->star, star);
+        if (star) {
+            lv_obj_set_pos(r->star, right - 15, (IN_H - 15) / 2);
+            right -= 15 + TAG_GAP;
+        }
+        label_set(r->name, &r->name_set, s.font[COL_MOD], TEXT_PAD - RING, right - TEXT_PAD + RING, item.name);
+        theme_set_color(r->name, on ? col : C_PRIMARY);
     }
-    thumb(s.mod_track, s.mod_thumb, s.mod_top, MOD_VIS, s.nmodels, AREA_H - 6);
+    thumb(c, s.mod_top, s.nmodels, LIST_H);
 }
 
-/* a favorite's actions in place of the parameters */
+/* a favorite's actions in the dock's place; returns 1 when they show */
 static int refresh_actions(struct ui_ctx *ui)
 {
     int shown = s.fav && s.act >= 0;
     for (int i = 0; i < ACTIONS; i++) {
-        if (!shown) {
-            lv_obj_add_flag(s.acts[i], LV_OBJ_FLAG_HIDDEN);
+        show(s.acts[i], shown);
+        if (!shown)
             continue;
-        }
-        static const uint16_t names[ACTIONS] = { MSG_BROWSE_FAV_RENAME, MSG_BROWSE_FAV_UPDATE, MSG_BROWSE_FAV_DEFAULT,
-                                                 MSG_BROWSE_FAV_DELETE };
         int k = fav_row_of(ui, s.act), on = 1;
         const struct fav_row *row = k >= 0 ? fav_at(ui, k) : 0;
-        uint32_t c = C_TEXT, border = C_BORDER_OFF, bg = C_BG;
+        uint16_t text = i == ACT_RENAME ? MSG_BROWSE_FAV_RENAME : i == ACT_UPDATE ? MSG_BROWSE_FAV_UPDATE
+                        : i == ACT_DELETE ? (s.act_delete ? MSG_BROWSE_FAV_DELETE_SURE : MSG_BROWSE_FAV_DELETE)
+                        : row && (row->flags & FAV_DEFAULT) ? MSG_BROWSE_FAV_NOT_DEFAULT : MSG_BROWSE_FAV_DEFAULT;
+        uint32_t ink = C_PRIMARY, bg = C_SURFACE;
         if (i == ACT_UPDATE && fav_block(ui) < 0)
             on = 0;                         /* no block to take the values from */
-        if (i == ACT_DEFAULT && row && (row->flags & FAV_DEFAULT))
-            c = border = C_ACCENT;
-        if (i == ACT_DELETE && s.act_delete) {
-            c = C_BG;
-            bg = border = C_CLIP;
+        if (i == ACT_DELETE) {
+            ink = s.act_delete ? C_BG : C_CLIP;
+            bg = s.act_delete ? C_CLIP : C_SURFACE;
         }
-        lv_obj_clear_flag(s.acts[i], LV_OBJ_FLAG_HIDDEN);
         theme_set_bg(s.acts[i], bg);
-        theme_set_border(s.acts[i], on ? border : C_FRAME);
-        lv_obj_set_style_outline_width(s.acts[i], i == s.act_sel ? 2 : 0, 0);
-        theme_set_text(s.act_text[i], T(i == ACT_DELETE && s.act_delete ? MSG_BROWSE_FAV_DELETE_SURE : names[i]));
-        theme_set_color(s.act_text[i], on ? c : C_OFF);
-        lv_obj_center(s.act_text[i]);
+        theme_set_border(s.acts[i], i == s.act_sel ? C_PRIMARY : bg);
+        theme_set_text(s.act_text[i], T(text));
+        theme_set_color(s.act_text[i], on ? ink : C_QUIET);
     }
     return shown;
 }
 
+static void hint_set(const char *text)
+{
+    uint32_t h = hash(text);
+    if (h != s.hint_set) {
+        s.hint_set = h;
+        lv_label_set_text(s.hint, text);
+    }
+}
+
+/* the line over the dock (a hint, the page button) and the dock: the loaded effect's parameters, or what the knobs
+   walk while nothing is loaded */
 static void refresh_foot(struct ui_ctx *ui)
 {
     int slot = loaded_slot(ui), total = param_total(ui), n = pages(ui);
-    int has = slot >= 0;
-    if (refresh_actions(ui)) {
-        lv_obj_t *objs[] = { s.prev, s.next, s.params[0].box, s.params[1].box, s.params[2].box, s.hint };
-        for (unsigned i = 0; i < sizeof objs / sizeof objs[0]; i++)
-            lv_obj_add_flag(objs[i], LV_OBJ_FLAG_HIDDEN);
-        return;
-    }
+    int acting = refresh_actions(ui);
+    for (int i = 0; i < DOCK_CELLS; i++)
+        show(s.dock.cell[i].box, !acting);
     if (s.page >= n)
         s.page = n - 1;
-    lv_obj_t *objs[] = { s.prev, s.next, s.params[0].box, s.params[1].box, s.params[2].box };
-    for (unsigned i = 0; i < sizeof objs / sizeof objs[0]; i++) {
-        if (has)
-            lv_obj_clear_flag(objs[i], LV_OBJ_FLAG_HIDDEN);
-        else
-            lv_obj_add_flag(objs[i], LV_OBJ_FLAG_HIDDEN);
-    }
-    if (!has) {
-        char lane[24], hint[64];
-        if (ui->browse_cell >= 0)
-            ui_cell_lane(ui, ui->browse_cell, lane, sizeof lane);
-        else
-            lv_snprintf(lane, sizeof lane, "%s", T(MSG_BROWSE_NEW_BLOCK));
-        lv_snprintf(hint, sizeof hint, T(MSG_BROWSE_TAP_HINT), lane);
-        theme_set_text(s.hint, hint);
-        lv_obj_clear_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+    int right = block_pills_page(&s.pills, s.page, acting ? 1 : n, UI_W - UI_GUTTER);
+    show(s.hint, !acting);
+    lv_obj_set_width(s.hint, right - UI_GUTTER - 2);
+    if (acting)
+        return;
+    hint_set(s.fav && !fv.n ? "" : T(s.fav ? MSG_BROWSE_HINT_FAVS : slot < 0 ? MSG_BROWSE_TAP_HINT
+                                                                             : MSG_BROWSE_HINT_MODELS));
+    if (slot < 0) {                         /* the knobs walk category / type / model */
+        uint32_t c = s.fav ? C_ACCENT : theme_menu_color(ui->browse_menu);
+        const char *cat = s.fav ? T(MSG_BROWSE_FAVORITES) : ui_menu_name(ui->browse_menu), *grp = "", *mod = "";
+        struct catalog_item item;
+        if (s.fav) {
+            const struct fav_row *row = fav_at(ui, s.fav_cur);
+            grp = row ? ui_menu_name(row->menu) : "";
+            mod = row ? row->name : "";
+        } else {
+            grp = s.ngroups ? s.groups[s.group] : "";
+            if (catalog_item(&ui->rig->cat, ui->browse_menu, ui->browse_index, &item) == 0)
+                mod = item.name;
+        }
+        dock_set(&s.dock, 0, T(MSG_BROWSE_K_CATEGORY), "", cat, -1, c, 0);
+        dock_set(&s.dock, 1, T(MSG_BROWSE_K_TYPE), "", grp, -1, c, 0);
+        dock_set(&s.dock, 2, T(MSG_BROWSE_K_MODEL), "", mod, -1, c, 0);
         return;
     }
-    lv_obj_add_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
     uint32_t col = theme_menu_color(ui->rig->preset.slot[slot].menu);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < DOCK_CELLS; i++) {
         int k = s.page * 3 + i;
         struct rig_param p;
-        char label[24];
         if (k >= total || rig_param(ui->rig, slot, k, &p) != 0) {
-            param_cell_set(&s.params[i], "", "", "", -1, C_LABEL, C_TEXT, col);
+            dock_empty(&s.dock, i);
             continue;
         }
-        ui_param_label(&p, label, sizeof label);
-        param_cell_set(&s.params[i], label, "", p.text, ui_param_frac(&p), C_LABEL, C_TEXT, col);
+        dock_set(&s.dock, i, p.def.name, "", p.text, ui_param_frac(&p), col, 0);
     }
-    theme_set_icon(s.prev_icon, &icon_prev_16, s.page > 0 ? C_TEXT : C_FRAME);
-    theme_set_icon(s.next_icon, &icon_next_16, s.page < n - 1 ? C_TEXT : C_FRAME);
-    char page[8] = "";
-    if (n > 1)
-        lv_snprintf(page, sizeof page, "%d/%d", s.page + 1, n);
-    theme_set_text(s.page_text, page);
-    lv_obj_align(s.page_text, LV_ALIGN_CENTER, 0, 10);
 }
 
 static void refresh(struct ui_ctx *ui)
 {
-    char lane[24], title[48];
-    if (ui->browse_slot >= 0)
-        ui_lane_name(ui, ui->browse_pos, lane, sizeof lane);
-    else if (ui->browse_cell >= 0)
-        ui_cell_lane(ui, ui->browse_cell, lane, sizeof lane);
-    else
-        lv_snprintf(lane, sizeof lane, "%s", T(MSG_BROWSE_NEW_BLOCK));
-    lv_snprintf(title, sizeof title, T(MSG_BROWSE_TITLE), lane);
-    top_bar_sub(title);
+    /* the bar: adding or replacing, and the place (with the effect there) */
+    char place[32], note[80], name[32];
+    int slot = loaded_slot(ui), cell = slot >= 0 ? ui->rig->preset.route.cell[slot] : ui->browse_cell;
+    place[0] = 0;
+    if (cell >= 0)
+        ui_place_text(ui, cell, place, sizeof place);
+    if (!place[0])
+        lv_snprintf(place, sizeof place, T(MSG_BROWSE_PLACE), slot >= 0 ? ui->browse_pos + 1
+                                                              : cell >= 0 ? cell + 1 : ui->browse_pos + 1);
+    if (slot >= 0) {
+        ui_slot_name(ui, slot, name, sizeof name);
+        lv_snprintf(note, sizeof note, "%s \xC2\xB7 %s", place, name);
+    } else {
+        lv_snprintf(note, sizeof note, "%s", place);
+    }
+    top_bar_sub_note(T(s.adding ? MSG_BROWSE_ADD : MSG_BROWSE_REPLACE), note);
+
     build(ui);
-    refresh_columns(ui);
+    fonts(ui);
+    refresh_cats(ui);
+    layout(s.fav);
+    if (s.fav)
+        refresh_favs(ui);
+    else {
+        refresh_groups();
+        refresh_models(ui);
+    }
     refresh_foot(ui);
 }
+
+/* ---------------------------------------------------------------- controls */
 
 /* the model cursor through the whole category (the type follows) */
 static void step_model(struct ui_ctx *ui, int d)
@@ -1116,7 +1198,7 @@ static void step_model(struct ui_ctx *ui, int d)
     s.group = -1;                               /* build() takes the cursor's */
 }
 
-/* ★ FAVORITOS: MENU turns = the row (the action while they are shown), press = it, held = the row's actions,
+/* favorites: MENU turns = the row (the action while they are shown), press = it, held = the row's actions,
    EXIT = close them; knobs as elsewhere (no block: category / the list's category / row) */
 static int input_favs(struct ui_ctx *ui, const struct input_event *ev)
 {
@@ -1160,7 +1242,7 @@ static int input_favs(struct ui_ctx *ui, const struct input_event *ev)
                 continue;
             if (k == ENC_KNOB1) {
                 set_menu(ui, menu_pos(ui) + d);
-                keep_visible(&s.cat_top, menu_pos(ui), CAT_VIS, s.nmenus + 1);
+                keep_visible(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
             } else {
                 int t = fav_total(ui), step = d;
                 if (k == ENC_KNOB2 && fv.nmenus) {   /* the next / previous category of the list */
@@ -1211,7 +1293,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             }
         } else if (i == 0) {
             set_menu(ui, menu_pos(ui) + d);
-            keep_visible(&s.cat_top, menu_pos(ui), CAT_VIS, s.nmenus + 1);
+            keep_visible(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
         } else if (i == 1) {
             set_group(ui, s.group + d);
         } else {
@@ -1229,4 +1311,4 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     return 0;
 }
 
-const struct screen screen_browse = { create, enter, refresh, input };
+const struct screen screen_browse = { create, enter, refresh, input, 0, 0 };
