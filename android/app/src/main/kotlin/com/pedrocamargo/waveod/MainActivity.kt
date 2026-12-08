@@ -3,6 +3,23 @@ package com.pedrocamargo.waveod
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.core.view.WindowCompat
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.audio.AndroidCloneFit
@@ -17,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 
 /** The Android app: native Kotlin, a Compose interface, the pedal on USB MIDI/audio. */
 class MainActivity : ComponentActivity() {
@@ -41,7 +59,33 @@ class MainActivity : ComponentActivity() {
         val builder = prepareSdk()?.let { root ->
             AndroidToolchain.find(this)?.let { AndroidModuleBuilder(root, it, java.io.File(cacheDir, "modules")) }
         }
-        setContent { WaveodTheme { WaveodApp(session, updater, builder) } }
+        setContent {
+            WaveodTheme {
+                var splash by remember { mutableStateOf(true) }
+                LaunchedEffect(Unit) {
+                    delay(900)
+                    splash = false
+                }
+                Crossfade(targetState = splash, animationSpec = tween(350), label = "splash") { show ->
+                    if (show) SplashScreen() else WaveodApp(session, updater, builder)
+                }
+            }
+        }
+    }
+
+    /** a marca da splash: o logo completo sobre o fundo preto, antes da interface */
+    @Composable
+    private fun SplashScreen() {
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF0A0A09)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.splash_full),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth(0.72f),
+            )
+        }
     }
 
     /** the SDK's headers, sources and linker script, from the APK's assets into the cache */
