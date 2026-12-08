@@ -22,11 +22,30 @@
 #define C_TUNED       0x75DF8F      /* green: in tune, meter below -15 dB */
 #define C_CLIP        0xFB5855      /* red: meter top segments */
 
+/* The rounded style (the top bar and the home screen so far; the other screens move to it one by one, and the
+   colours above go with the last of them): filled shapes on the ground, no frames. What can be touched is a
+   surface; amber is what is active; the category colours stay as they are (theme_menu_color / theme_menu_dim). */
+#define C_SURFACE     0x1C1C1E      /* cards, pills, round buttons */
+#define C_SUNK        0x141415      /* a block that is off */
+#define C_RAISED      0x2C2C2E      /* tracks, marks on a surface */
+#define C_PRIMARY     0xF5F5F7      /* text */
+#define C_SECOND      0xA1A1A6      /* labels, units */
+#define C_QUIET       0x7C7C82      /* what is off or empty */
+#define C_ACCENT_BG   0x33270F      /* behind amber text: the active one of a set */
+
 /* layout (480 x 272) */
 #define UI_W          480
 #define UI_H          272
 #define UI_PAD        14            /* side gutter */
+#define UI_GUTTER     12            /* the rounded style's side gutter */
+#define UI_GAP        6             /* and the gap between its cards */
 #define UI_TOPBAR_H   44            /* meters, then buttons tall enough for a finger (the whole bar takes taps, ~9 mm) */
+#define UI_DOCK_H     60            /* the three knobs' values along the bottom (widgets/dock.h) */
+
+/* corner radii: three only (the renderer keeps a few circles ready, lv_conf.h's LV_DRAW_SW_CIRCLE_CACHE_SIZE) */
+#define R_TILE        8             /* small tiles */
+#define R_CARD        12            /* cards and the footswitch pills */
+#define R_ROUND       16            /* the top bar's 32 px buttons: circles and pills */
 
 LV_FONT_DECLARE(font_label_12)
 LV_FONT_DECLARE(font_tag_12)
@@ -49,6 +68,10 @@ lv_obj_t *theme_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg);
 
 /* A label with font, colour and letter spacing. */
 lv_obj_t *theme_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int letter_space);
+
+/* The label kept to one line w wide: a text too long for it ends in "..." (without a height of its own a label
+   with dots wraps instead). */
+void theme_one_line(lv_obj_t *label, int w);
 
 /* A line icon (ui/images/icons.h, an A8 alpha map) drawn in `color`; set changes source / colour when they differ. */
 lv_obj_t *theme_icon(lv_obj_t *parent, const lv_image_dsc_t *icon, uint32_t color);

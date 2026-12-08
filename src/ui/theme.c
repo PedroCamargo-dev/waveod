@@ -55,6 +55,12 @@ lv_obj_t *theme_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, i
     return l;
 }
 
+void theme_one_line(lv_obj_t *label, int w)
+{
+    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_size(label, w, lv_font_get_line_height(lv_obj_get_style_text_font(label, 0)));
+}
+
 lv_obj_t *theme_icon(lv_obj_t *parent, const lv_image_dsc_t *icon, uint32_t color)
 {
     lv_obj_t *o = lv_image_create(parent);

@@ -128,9 +128,11 @@ set(WAVEOD_APP_SOURCES
     ui/ui.c
     ui/widgets/analyzer.c
     ui/widgets/block.c
+    ui/widgets/dock.c
     ui/widgets/mod_graph.c
     ui/widgets/param_cell.c
     ui/widgets/row_list.c
+    ui/widgets/tile.c
     ui/widgets/top_bar.c
     ui/fonts/font_body_14.c
     ui/fonts/font_hero_76.c

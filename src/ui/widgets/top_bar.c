@@ -6,43 +6,54 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "platform/sdram.h"
+#include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
 /*
- * One row of buttons a finger's height (36 px drawn, each taking taps over the bar's whole height) and under it a
- * 4 px strip with the meters: IN on the left, OUT in the middle, then the DSP load and the effects' memory (MEM, in
- * grey: it moves only with the preset) on the right (the MENU screen shows them with names and numbers). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three),
- * the preset with BPM / VOL inside it, SAVE; the other screens: ‹ and the title.
+ * One row of round buttons and pills (32 px drawn, each taking taps over the bar's whole height) and along the
+ * bar's bottom edge a 3 px strip with the meters: IN on the left, OUT in the middle (green, amber from -16 dB, red
+ * from -6 dB, a mark at the peak), then the DSP load and the effects' memory (MEM, darker: it moves only with the
+ * preset) on the right (the MENU screen shows them with names and numbers). Main screens: ≡ (the MENU screen), the
+ * footswitch mode (a chooser of the three), the preset, BPM / Vol, the scene, SAVE; the other screens: ‹ and the
+ * title.
  */
-#define ROW_H      40               /* the buttons' row; the meters below it */
-#define BTN_H      36
-#define BTN_Y      ((ROW_H - BTN_H) / 2)
-#define METER_Y    ROW_H
-#define METER_H    (UI_TOPBAR_H - ROW_H)
-#define TEMPO_H    (BTN_H - 8)      /* BPM / VOL, inside the preset */
-#define PAD        4
-#define GAP        4
-#define ICON_W     46               /* ≡, the mode, SAVE */
-#define BACK_W     56
-#define SEGS       24
-#define SEG_W      6
-#define IN_X       4
-#define OUT_X      (IN_X + SEGS * (SEG_W + 1) + 6)
-#define DSP_X      (OUT_X + SEGS * (SEG_W + 1) + 6)
-#define DSP_W      ((UI_W - 4 - DSP_X - 6) / 2)
-#define MEM_X      (DSP_X + DSP_W + 6)
-#define MEM_W      (UI_W - 4 - MEM_X)
-#define FLOOR_DB   48.0f            /* the meter shows -48..0 dBFS, 2 dB per segment */
+#define BTN_H      32
+#define BTN_Y      5
+#define METER_H    3
+#define METER_Y    (UI_TOPBAR_H - METER_H)
+#define PAD        UI_GUTTER
+#define GAP        UI_GAP
+#define ICON_W     32               /* ≡, SAVE, ‹, the view: circles */
+#define BACK_HIT   56               /* ‹ takes taps this far from the left edge */
+#define TITLE_X    (PAD + ICON_W + 10)
+#define MODE_X     (PAD + ICON_W + GAP)
+#define SAVE_X     (UI_W - PAD - ICON_W)
+#define SCENE_W    40
+#define SCENE_X    (SAVE_X - GAP - SCENE_W)                     /* the scene, before SAVE */
+#define METER_GAP  6
+#define METERS_W   (UI_W - 2 * PAD - 3 * METER_GAP)             /* IN and OUT three parts each, DSP and MEM one */
+#define LEVEL_W    ((METERS_W * 3 + 4) / 8)
+#define DSP_W      ((METERS_W - 2 * LEVEL_W) / 2)
+#define IN_X       PAD
+#define OUT_X      (IN_X + LEVEL_W + METER_GAP)
+#define DSP_X      (OUT_X + LEVEL_W + METER_GAP)
+#define MEM_X      (DSP_X + DSP_W + METER_GAP)
+#define MEM_W      (UI_W - PAD - MEM_X)
+#define AMBER_X    (LEVEL_W * 2 / 3)                            /* -16 dB */
+#define RED_X      (LEVEL_W * 7 / 8)                            /* -6 dB */
+#define PEAK_W     2
+#define FLOOR_DB   48.0f            /* the meter shows -48..0 dBFS */
 #define FALL       0.85f            /* level kept per update (the design's ballistics) */
 #define PEAK_FALL  0.012f           /* peak marker drop per update */
 #define DSP_FALL   0.9f
 #define C_FRAME    0x2A2926
 #define C_ACTIVE   0x161514
+#define C_PICKED   0x3A3A3C         /* the one shown of a row of pills */
+#define MODE_PAD   7                /* a pill with an icon: to the icon, then 4 to its name */
+#define PILL_PAD   10               /* a pill of text */
+#define C_MEM      0x636366
 #define POP_W      132              /* the mode chooser's buttons */
 #define POP_H      104
 #define POP_GAP    10
-#define PRESET_X   (PAD + 2 * (ICON_W + GAP))
-#define PRESET_W   (UI_W - PAD - ICON_W - GAP - PRESET_X)      /* without the scene button */
-#define SCENE_X    (UI_W - PAD - 2 * ICON_W - GAP)              /* the scene button, before SAVE */
 #define SP_X       20               /* the scene menu: four scenes, three actions */
 #define SP_GAP     8
 #define SP_W       ((UI_W - 2 * SP_X - 3 * SP_GAP) / 4)
@@ -62,21 +73,28 @@ enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
 
 static const uint16_t mode_names[3] = { MSG_TOP_MODE_PRESET, MSG_TOP_MODE_STOMP, MSG_TOP_SCENES };
 static const uint16_t mode_hints[3] = { MSG_TOP_HINT_PRESET, MSG_TOP_HINT_STOMP, MSG_TOP_HINT_SCENES };
+static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
+
+/* a level meter: the track and over it what is lit, a box per colour zone, and the peak's mark */
+struct level {
+    lv_obj_t *zone[3], *mark;
+};
 
 static struct {
     lv_obj_t *box;
-    lv_obj_t *menu_hit, *mode_hit, *mode, *mode_icon;
+    lv_obj_t *menu_hit, *mode_hit, *mode, *mode_icon, *mode_name;
     lv_obj_t *preset_hit, *preset, *number, *name;
-    lv_obj_t *tempo_hit, *tempo, *bpm, *vol;
+    lv_obj_t *tempo_hit, *tempo, *bpm, *bpm_unit, *vol, *vol_unit;
     int tempo_lit;
     lv_obj_t *scene_hit, *scene, *scene_text;
-    lv_obj_t *save_hit, *save, *save_icon;
+    int scene_shown;                                      /* on the main screens' bar: the preset ends before it */
+    lv_obj_t *save_hit, *save, *save_icon, *save_dot;
     lv_obj_t *back_hit, *title;
     lv_obj_t *view_hit, *view, *view_list, *view_cards;   /* a screen's two views (CONTROLES: cards / list) */
     void (*view_fn)(void);
     lv_obj_t *tab_hit[3], *tab[3], *tab_icon[3], *tab_name[3];  /* the footswitch mode a screen shows (CONTROLES) */
     void (*tab_fn)(int mode);
-    lv_obj_t *seg[2][SEGS];
+    struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
     float level[2], peak[2], dsp;
     lv_obj_t *pop, *pop_title, *pop_btn[3], *pop_icon[3], *pop_name[3], *pop_hint[3];
@@ -503,23 +521,40 @@ static lv_obj_t *view_icon(lv_obj_t *parent, int list)
     return o;
 }
 
-/* a drawn button of w x BTN_H at x, inside a hit box over the whole height of the bar */
+/* a button drawn w wide at x: its hit box takes the gaps around it too, and the screen's edge when it is the first
+   or the last of the row */
+static void place(lv_obj_t *hit, lv_obj_t *btn, int x, int w)
+{
+    int left = x <= PAD ? 0 : x - GAP / 2;
+    int right = x + w >= UI_W - PAD ? UI_W : x + w + GAP / 2;
+    lv_obj_set_x(hit, left);                        /* (LVGL leaves a value that is the same alone) */
+    lv_obj_set_width(hit, right - left);
+    lv_obj_set_x(btn, x - left);
+    lv_obj_set_width(btn, w);
+}
+
+/* a drawn button of w x BTN_H at x (a circle when w is BTN_H, else a pill), inside a hit box over the whole height
+   of the bar */
 static lv_obj_t *button(int x, int w, lv_obj_t **hit, gesture_handler fn, int tag)
 {
-    *hit = theme_box(s.box, x - GAP / 2, 0, w + GAP, UI_TOPBAR_H, C_BG);
+    *hit = theme_box(s.box, 0, 0, w, UI_TOPBAR_H, C_BG);
     lv_obj_set_style_bg_opa(*hit, LV_OPA_TRANSP, 0);
     gesture_bind(*hit, fn, tag);
-    lv_obj_t *b = theme_box(*hit, GAP / 2, BTN_Y, w, BTN_H, C_BG);
-    lv_obj_set_style_radius(b, 4, 0);
-    lv_obj_set_style_border_width(b, 1, 0);
-    lv_obj_set_style_border_color(b, rgb(C_FRAME), 0);
+    lv_obj_t *b = theme_box(*hit, 0, BTN_Y, w, BTN_H, C_SURFACE);
+    lv_obj_set_style_radius(b, R_ROUND, 0);
+    place(*hit, b, x, w);
     return b;
 }
 
 static void meter_create(int m, int x)
 {
-    for (int i = 0; i < SEGS; i++)
-        s.seg[m][i] = theme_box(s.box, x + i * (SEG_W + 1), METER_Y, SEG_W, METER_H, C_LINE);
+    static const uint32_t colour[3] = { C_TUNED, C_ACCENT, C_CLIP };
+    static const int16_t from[3] = { 0, AMBER_X, RED_X };
+    lv_obj_t *track = theme_box(s.box, x, METER_Y, LEVEL_W, METER_H, C_SURFACE);
+    for (int z = 0; z < 3; z++)
+        s.meter[m].zone[z] = theme_box(track, from[z], 0, 0, METER_H, colour[z]);
+    s.meter[m].mark = theme_box(track, 0, 0, PEAK_W, METER_H, C_TUNED);
+    show(s.meter[m].mark, 0);
 }
 
 static void pop_create(void)
@@ -554,58 +589,59 @@ void top_bar_init(void)
     /* meters: IN, OUT, the DSP load and the effects' memory along the bottom */
     meter_create(0, IN_X);
     meter_create(1, OUT_X);
-    lv_obj_t *track = theme_box(s.box, DSP_X, METER_Y, DSP_W, METER_H, C_LINE);
-    s.dsp_fill = theme_box(track, 0, 0, 0, METER_H, C_TUNED);
-    track = theme_box(s.box, MEM_X, METER_Y, MEM_W, METER_H, C_LINE);
-    s.mem_fill = theme_box(track, 0, 0, 0, METER_H, C_LABEL);
+    lv_obj_t *track = theme_box(s.box, DSP_X, METER_Y, DSP_W, METER_H, C_SURFACE);
+    s.dsp_fill = theme_box(track, 0, 0, 0, METER_H, C_SECOND);
+    track = theme_box(s.box, MEM_X, METER_Y, MEM_W, METER_H, C_SURFACE);
+    s.mem_fill = theme_box(track, 0, 0, 0, METER_H, C_MEM);
 
-    /* main screens: ≡, the mode, the preset, the scene, SAVE */
-    int x = PAD;
-    s.menu_hit = 0;
-    lv_obj_t *menu = button(x, ICON_W, &s.menu_hit, on_menu, 0);
-    lv_obj_center(theme_icon(menu, &icon_menu, C_TEXT));
-    x += ICON_W + GAP;
-    s.mode = button(x, ICON_W, &s.mode_hit, on_mode, 0);
+    /* main screens: ≡, the mode (its icon and name), the preset (no shape of its own), BPM / Vol, the scene, SAVE */
+    lv_obj_t *menu = button(PAD, ICON_W, &s.menu_hit, on_menu, 0);
+    lv_obj_center(theme_icon(menu, &icon_menu, C_PRIMARY));
+    s.mode = button(MODE_X, 80, &s.mode_hit, on_mode, 0);
     s.mode_icon = theme_icon(s.mode, &icon_mode_preset, C_ACCENT);
-    lv_obj_center(s.mode_icon);
-    s.preset = button(PRESET_X, PRESET_W, &s.preset_hit, on_preset, 0);
-    s.number = theme_label(s.preset, &font_value_20, C_ACCENT, 0);
-    lv_obj_align(s.number, LV_ALIGN_LEFT_MID, 8, 0);
-    s.name = theme_label(s.preset, &font_value_20, C_TEXT, 0);
-    lv_label_set_long_mode(s.name, LV_LABEL_LONG_DOT);
-    /* BPM / VOL: drawn inside the preset, its own hit box (over the preset's) the height of the bar */
-    s.tempo_hit = theme_box(s.box, 0, 0, 0, UI_TOPBAR_H, C_BG);
-    lv_obj_set_style_bg_opa(s.tempo_hit, LV_OPA_TRANSP, 0);
-    gesture_bind(s.tempo_hit, on_tempo, 0);
-    s.tempo = theme_box(s.tempo_hit, 0, BTN_Y + (BTN_H - TEMPO_H) / 2, 0, TEMPO_H, C_BG);
-    lv_obj_set_style_radius(s.tempo, 3, 0);
-    lv_obj_set_style_border_width(s.tempo, 1, 0);
-    lv_obj_set_style_border_color(s.tempo, rgb(C_WIRE), 0);
-    s.bpm = theme_label(s.tempo, &font_label_12, C_LABEL, 0);
-    s.vol = theme_label(s.tempo, &font_label_12, C_LABEL, 0);
-    s.scene = button(SCENE_X, ICON_W, &s.scene_hit, on_scene, 0);
-    s.scene_text = theme_label(s.scene, &font_value_20, C_LABEL, 0);
-    s.save = button(UI_W - PAD - ICON_W, ICON_W, &s.save_hit, on_save, 0);
-    s.save_icon = theme_icon(s.save, &icon_save_20, C_OFF);
+    lv_obj_align(s.mode_icon, LV_ALIGN_LEFT_MID, MODE_PAD, 0);
+    s.mode_name = theme_label(s.mode, &font_label_12, C_PRIMARY, 0);
+    lv_obj_align(s.mode_name, LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);
+    s.preset = button(MODE_X + 80 + GAP, 100, &s.preset_hit, on_preset, 0);
+    lv_obj_set_style_bg_opa(s.preset, LV_OPA_TRANSP, 0);
+    s.number = theme_label(s.preset, &font_body_14, C_ACCENT, 0);
+    lv_obj_align(s.number, LV_ALIGN_LEFT_MID, 4, 0);
+    s.name = theme_label(s.preset, &font_body_14, C_PRIMARY, 0);
+    theme_one_line(s.name, LV_SIZE_CONTENT);        /* refresh_preset: its own width, or the room there is */
+    s.tempo = button(SAVE_X - GAP - 100, 100, &s.tempo_hit, on_tempo, 0);
+    s.bpm = theme_label(s.tempo, &font_label_12, C_PRIMARY, 0);
+    s.bpm_unit = theme_label(s.tempo, &font_label_12, C_SECOND, 0);
+    lv_label_set_text_static(s.bpm_unit, "BPM");
+    s.vol_unit = theme_label(s.tempo, &font_label_12, C_SECOND, 0);
+    lv_label_set_text_static(s.vol_unit, "Vol");
+    s.vol = theme_label(s.tempo, &font_label_12, C_PRIMARY, 0);
+    s.scene = button(SCENE_X, SCENE_W, &s.scene_hit, on_scene, 0);
+    s.scene_text = theme_label(s.scene, &font_body_14, C_SECOND, 0);
+    s.save = button(SAVE_X, ICON_W, &s.save_hit, on_save, 0);
+    s.save_icon = theme_icon(s.save, &icon_save_20, C_SECOND);
     lv_obj_center(s.save_icon);
+    s.save_dot = theme_box(s.save, ICON_W - 9, 2, 7, 7, C_ACCENT);     /* unsaved changes */
+    lv_obj_set_style_radius(s.save_dot, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(s.save_dot, 1, 0);
+    lv_obj_set_style_border_color(s.save_dot, rgb(C_BG), 0);
 
     /* other screens: ‹ and the title */
-    lv_obj_t *back = button(PAD, BACK_W, &s.back_hit, on_back, 0);
-    theme_set_border(back, C_WIRE);
-    lv_obj_center(theme_icon(back, &icon_back_18, C_TEXT));
-    s.title = theme_label(s.box, &font_tag_12, C_TEXT, 1);
-    lv_obj_set_pos(s.title, PAD + BACK_W + GAP + 8, BTN_Y + (BTN_H - 15) / 2);
-    s.view = button(UI_W - PAD - ICON_W, ICON_W, &s.view_hit, on_view, 0);
+    lv_obj_t *back = button(PAD, ICON_W, &s.back_hit, on_back, 0);
+    lv_obj_set_width(s.back_hit, BACK_HIT);
+    lv_obj_center(theme_icon(back, &icon_back_18, C_PRIMARY));
+    s.title = theme_label(s.box, &font_tag_12, C_PRIMARY, 1);
+    lv_obj_set_pos(s.title, TITLE_X, BTN_Y + (BTN_H - 14) / 2);
+    s.view = button(SAVE_X, ICON_W, &s.view_hit, on_view, 0);
     s.view_list = view_icon(s.view, 1);
     s.view_cards = view_icon(s.view, 0);
     show(s.view_hit, 0);
     /* a screen's footswitch modes, right of the title (before the view button) */
     for (int m = 0; m < 3; m++) {
-        int x = UI_W - PAD - ICON_W - GAP - (3 - m) * (TAB_W + GAP);
+        int x = SAVE_X - (3 - m) * (TAB_W + GAP);
         s.tab[m] = button(x, TAB_W, &s.tab_hit[m], on_tab, m);
-        s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m, 0), C_LABEL);
-        lv_obj_align(s.tab_icon[m], LV_ALIGN_LEFT_MID, 6, 0);
-        s.tab_name[m] = theme_label(s.tab[m], &font_tag_12, C_LABEL, 1);
+        s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m, 0), C_SECOND);
+        lv_obj_align(s.tab_icon[m], LV_ALIGN_LEFT_MID, MODE_PAD, 0);
+        s.tab_name[m] = theme_label(s.tab[m], &font_label_12, C_SECOND, 0);
         show(s.tab_hit[m], 0);
     }
 
@@ -622,38 +658,46 @@ static void refresh_preset(void)
     char label[8], text[16];
     preset_label(r->index, label);
     theme_set_text(s.number, label);
-    lv_snprintf(text, sizeof text, "BPM %d", rig_tempo(r));
+    lv_snprintf(text, sizeof text, "%d", rig_tempo(r));
     theme_set_text(s.bpm, text);
-    lv_snprintf(text, sizeof text, "VOL %d", r->preset.volume);
+    lv_snprintf(text, sizeof text, "%d", r->preset.volume);
     theme_set_text(s.vol, text);
     theme_set_text(s.name, r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
-    /* BPM / VOL: a button at the right end of the preset, amber while the chain screen shows them */
-    lv_obj_update_layout(s.bpm);
-    lv_obj_update_layout(s.vol);
-    int bw = lv_obj_get_width(s.bpm), tw = 8 + bw + 8 + lv_obj_get_width(s.vol) + 8;
-    int px = lv_obj_get_x(s.preset_hit) + GAP / 2, pw = lv_obj_get_width(s.preset);
-    int tx = px + pw - 4 - tw;
-    lv_obj_set_pos(s.tempo_hit, tx - 3, 0);
-    lv_obj_set_width(s.tempo_hit, tw + 6);
-    lv_obj_set_pos(s.tempo, 3, BTN_Y + (BTN_H - TEMPO_H) / 2);
-    lv_obj_set_width(s.tempo, tw);
-    lv_obj_align(s.bpm, LV_ALIGN_LEFT_MID, 7, 0);
-    lv_obj_align(s.vol, LV_ALIGN_LEFT_MID, 7 + bw + 8, 0);
-    uint32_t tc = s.tempo_lit ? C_ACCENT : C_LABEL;
-    theme_set_border(s.tempo, s.tempo_lit ? C_ACCENT : C_WIRE);
-    theme_set_color(s.bpm, tc);
-    theme_set_color(s.vol, tc);
+    /* the mode: as wide as its name */
+    theme_set_text(s.mode_name, T(pill_names[footswitch_mode(ui)]));
+    lv_obj_update_layout(s.mode_name);
+    int mw = MODE_PAD + 20 + 4 + lv_obj_get_width(s.mode_name) + PILL_PAD;
+    place(s.mode_hit, s.mode, MODE_X, mw);
+    /* BPM / Vol: "120 BPM  Vol 40" before the scene or SAVE, amber while the chain screen shows them */
+    lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
+    static const uint8_t gap[4] = { PILL_PAD, 3, 8, 3 };
+    int tw = 0;
+    for (int i = 0; i < 4; i++) {
+        lv_obj_update_layout(part[i]);
+        tw += gap[i];
+        lv_obj_align(part[i], LV_ALIGN_LEFT_MID, tw, 0);
+        tw += lv_obj_get_width(part[i]);
+    }
+    tw += PILL_PAD;
+    int tx = (s.scene_shown ? SCENE_X : SAVE_X) - GAP - tw;
+    place(s.tempo_hit, s.tempo, tx, tw);
+    theme_set_bg(s.tempo, s.tempo_lit ? C_ACCENT_BG : C_SURFACE);
+    theme_set_color(s.bpm, s.tempo_lit ? C_ACCENT : C_PRIMARY);
+    theme_set_color(s.vol, s.tempo_lit ? C_ACCENT : C_PRIMARY);
+    /* the preset: what is left between them */
+    int px = MODE_X + mw + GAP, pw = tx - GAP - px;
+    place(s.preset_hit, s.preset, px, pw);
     lv_obj_update_layout(s.number);
-    int x = 8 + lv_obj_get_width(s.number) + 8;
-    int room = tx - px - 8 - x;
+    int x = 4 + lv_obj_get_width(s.number) + 6;
+    int room = pw - x - 2;
     lv_obj_set_width(s.name, LV_SIZE_CONTENT);
     lv_obj_update_layout(s.name);
     if (lv_obj_get_width(s.name) > room)
         lv_obj_set_width(s.name, room > 0 ? room : 0);
     lv_obj_align(s.name, LV_ALIGN_LEFT_MID, x, 0);
     /* SAVE lights up while the preset has unsaved changes */
-    theme_set_border(s.save, r->dirty ? C_ACCENT : C_FRAME);
-    theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT : C_OFF);
+    theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT : C_SECOND);
+    show(s.save_dot, r->dirty);
 }
 
 /* the scene button at x (its drawn left edge), "C2": amber framed while the scenes are in play (edits go there) */
@@ -662,12 +706,11 @@ static void scene_place(int x)
     const struct rig *r = ui_context()->rig;
     int playing = rig_scene_editing(r);
     char text[4] = { 'C', (char)('1' + rig_scene_active(r) % SCENE_COUNT), 0 };
-    lv_obj_set_x(s.scene_hit, x - GAP / 2);
+    place(s.scene_hit, s.scene, x, SCENE_W);
     theme_set_text(s.scene_text, text);
-    theme_set_color(s.scene_text, playing ? C_ACCENT : C_LABEL);
+    theme_set_color(s.scene_text, playing ? C_ACCENT : C_SECOND);
     lv_obj_center(s.scene_text);
-    theme_set_border(s.scene, playing ? C_ACCENT : C_FRAME);
-    theme_set_bg(s.scene, playing ? C_ACTIVE : C_BG);
+    theme_set_bg(s.scene, playing ? C_ACCENT_BG : C_SURFACE);
     show(s.scene_hit, 1);
     if (sp_shown())
         sp_refresh();
@@ -675,7 +718,7 @@ static void scene_place(int x)
 
 void top_bar_scene(void)
 {
-    scene_place(UI_W - PAD - ICON_W);
+    scene_place(UI_W - PAD - SCENE_W);
 }
 
 void top_bar_tabs(enum screen_id active)
@@ -693,20 +736,13 @@ void top_bar_tabs(enum screen_id active)
     s.tempo_lit = 0;
     /* the scene: always on the chain tab (where scenes are edited), on the others while they are in play; not on
        CENAS, which is the scenes */
-    int scene = active == SCR_CHAIN || (active != SCR_SCENE && rig_scene_editing(ui_context()->rig));
-    int pw = scene ? PRESET_W - ICON_W - GAP : PRESET_W;
-    lv_obj_set_width(s.preset_hit, pw + GAP);
-    lv_obj_set_width(s.preset, pw);
-    if (scene)
+    s.scene_shown = active == SCR_CHAIN || (active != SCR_SCENE && rig_scene_editing(ui_context()->rig));
+    if (s.scene_shown)
         scene_place(SCENE_X);
     else
         show(s.scene_hit, 0);
-    /* the footswitch mode, framed while its own tab is shown */
-    int mode = footswitch_mode(ui_context());
-    int home = active == ui_mode_tab();
-    theme_set_icon(s.mode_icon, mode_icon(mode, 0), C_ACCENT);
-    theme_set_border(s.mode, home ? C_ACCENT : C_FRAME);
-    theme_set_bg(s.mode, home ? C_ACTIVE : C_BG);
+    /* the footswitch mode: its icon, and its name in refresh_preset (the language may have changed) */
+    theme_set_icon(s.mode_icon, mode_icon(footswitch_mode(ui_context()), 0), C_ACCENT);
     refresh_preset();
     if (pop_shown())
         pop_refresh();
@@ -750,12 +786,11 @@ void top_bar_modes(int shown, void (*fn)(int mode))
     s.tab_fn = fn;
     for (int m = 0; m < 3; m++) {
         int on = m == shown;
-        theme_set_text(s.tab_name[m], T(mode_names[m]));
-        lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, 6 + 20 + 4, 0);
-        theme_set_icon(s.tab_icon[m], mode_icon(m, 0), m == live ? C_ACCENT : on ? C_TEXT : C_OFF);
-        theme_set_color(s.tab_name[m], on ? C_TEXT : C_LABEL);
-        theme_set_border(s.tab[m], on ? C_ACCENT : C_FRAME);
-        theme_set_bg(s.tab[m], on ? C_ACTIVE : C_BG);
+        theme_set_text(s.tab_name[m], T(pill_names[m]));
+        lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);
+        theme_set_icon(s.tab_icon[m], mode_icon(m, 0), m == live ? C_ACCENT : on ? C_PRIMARY : C_QUIET);
+        theme_set_color(s.tab_name[m], on ? C_PRIMARY : C_SECOND);
+        theme_set_bg(s.tab[m], on ? C_PICKED : C_SURFACE);
         show(s.tab_hit[m], 1);
     }
 }
@@ -794,12 +829,21 @@ void top_bar_meters(float in, float out, float block_ms, int mem_percent)
         float fall = s.level[m] * FALL;
         s.level[m] = v[m] > fall ? v[m] : fall;
         s.peak[m] = s.level[m] > s.peak[m] - PEAK_FALL ? s.level[m] : s.peak[m] - PEAK_FALL;
-        int lit = (int)(s.level[m] * SEGS + 0.5f), pk = (int)(s.peak[m] * SEGS + 0.5f) - 1;
-        if (pk > SEGS - 1)
-            pk = SEGS - 1;
-        for (int i = 0; i < SEGS; i++) {
-            uint32_t on = i >= 21 ? C_CLIP : i >= 16 ? C_ACCENT : C_TUNED;
-            theme_set_bg(s.seg[m][i], i < lit || i == pk ? on : C_LINE);
+        /* what is lit, cut at the colour zones' ends; the peak's mark in its zone's colour while it is ahead */
+        static const int16_t end[3] = { AMBER_X, RED_X, LEVEL_W };
+        static const uint32_t colour[3] = { C_TUNED, C_ACCENT, C_CLIP };
+        const struct level *l = &s.meter[m];
+        int lit = (int)(s.level[m] * LEVEL_W + 0.5f), pk = (int)(s.peak[m] * LEVEL_W + 0.5f) - PEAK_W;
+        for (int z = 0, from = 0; z < 3; from = end[z++]) {
+            int w = lit > end[z] ? end[z] - from : lit > from ? lit - from : 0;
+            lv_obj_set_width(l->zone[z], w);        /* (LVGL leaves a value that is the same alone) */
+        }
+        int ahead = pk > lit;
+        if (ahead != !lv_obj_has_flag(l->mark, LV_OBJ_FLAG_HIDDEN))
+            show(l->mark, ahead);
+        if (ahead) {
+            lv_obj_set_x(l->mark, pk);
+            theme_set_bg(l->mark, colour[pk + PEAK_W > RED_X ? 2 : pk + PEAK_W > AMBER_X ? 1 : 0]);
         }
     }
 
@@ -807,6 +851,6 @@ void top_bar_meters(float in, float out, float block_ms, int mem_percent)
     float pct = (float)top_bar_dsp_percent(block_ms);
     float fall = s.dsp * DSP_FALL;
     s.dsp = pct > fall ? pct : fall;
-    bar_set(s.dsp_fill, DSP_W, (int)(s.dsp + 0.5f), C_TUNED);
-    bar_set(s.mem_fill, MEM_W, mem_percent, C_LABEL);
+    bar_set(s.dsp_fill, DSP_W, (int)(s.dsp + 0.5f), C_SECOND);
+    bar_set(s.mem_fill, MEM_W, mem_percent, C_MEM);
 }
