@@ -6,6 +6,7 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "platform/sdram.h"
+#include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
 /*
@@ -45,35 +46,63 @@
 #define FALL       0.85f            /* level kept per update (the design's ballistics) */
 #define PEAK_FALL  0.012f           /* peak marker drop per update */
 #define DSP_FALL   0.9f
-#define C_FRAME    0x2A2926
-#define C_ACTIVE   0x161514
 #define C_PICKED   0x3A3A3C         /* the one shown of a row of pills */
 #define MODE_PAD   7                /* a pill with an icon: to the icon, then 4 to its name */
 #define PILL_PAD   10               /* a pill of text */
 #define C_MEM      0x636366
-#define POP_W      132              /* the mode chooser's buttons */
-#define POP_H      104
-#define POP_GAP    10
-#define SP_X       20               /* the scene menu: four scenes, three actions */
-#define SP_GAP     8
-#define SP_W       ((UI_W - 2 * SP_X - 3 * SP_GAP) / 4)
-#define SP_Y       60
-#define SP_H       86
-#define SP_ACT_Y   (SP_Y + SP_H + 12)
-#define SP_ACT_W   ((UI_W - 2 * SP_X - 2 * SP_GAP) / 3)
-#define SP_ACT_H   44
+#define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
+
+/* the overlays: a sheet rising from the bottom over the dimmed screen, a grabber, a header (the title, and Close on
+   the right), then its cards; a card's 2 px border is its own ground, white under the MENU knob's cursor */
+#define SH_PAD     UI_GUTTER
+#define SH_HEAD_Y  10
+#define SH_HEAD_H  36
+#define SH_BODY_Y  (SH_HEAD_Y + SH_HEAD_H)
+#define SH_BOTTOM  10
+#define SH_END_PAD 10               /* Close: the text in a pill (a ring when the cursor is there) */
+#define SH_END_R   6                /* its pill's right edge from the screen's */
+#define RING       2
+#define C_GRAB     0x48484A
+#define LH_12      14               /* font_label_12's line */
+#define LH_14      17               /* font_body_14's */
+#define POP_CARD_H 84               /* the mode chooser: three cards */
+#define POP_GAP    8
+#define POP_W      ((UI_W - 2 * SH_PAD - 2 * POP_GAP) / 3)
+#define POP_X0     ((UI_W - 3 * POP_W - 2 * POP_GAP) / 2)
+#define POP_IN_X   12               /* the cards' text and icon from their edges */
+#define POP_IN_Y   10
+#define POP_H      (SH_BODY_Y + POP_CARD_H + SH_BOTTOM)
+#define CHECK      14               /* the playing mode's check mark */
+#define SP_GAP     6                /* the scene menu: four scenes, three actions, a line of help */
+#define SP_W       ((UI_W - 2 * SH_PAD - 3 * SP_GAP) / 4)
+#define SP_X0      ((UI_W - 4 * SP_W - 3 * SP_GAP) / 2)
+#define SP_H       62
+#define SP_IN_X    10
+#define SP_ACT_Y   (SH_BODY_Y + SP_H + 6)
+#define SP_ACT_W   ((UI_W - 2 * SH_PAD - 2 * SP_GAP) / 3)
+#define SP_ACT_H   32
+#define SP_HINT_Y  (SP_ACT_Y + SP_ACT_H + 8)
+#define SP_HINT_COPY_Y (SH_BODY_Y + SP_H + 8)      /* copying: no actions */
+#define SP_FULL    (SP_HINT_Y + LH_12 + SH_BOTTOM)
+#define SP_SHORT   (SP_HINT_COPY_Y + LH_12 + SH_BOTTOM)
 #define SP_ITEMS   (SCENE_COUNT + 3)
 #define SP_OUTSIDE 9
-#define MARK_H     6
+#define SP_FADE    115              /* the scene copying cannot pick: 45 % of itself over the sheet */
+#define MARK       6                /* a scene's marks, as on the scene cards of the home */
 #define MARK_GAP   2
-#define MARK_MAX   12
-#define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
+#define MARK_X     10
+#define MARK_Y     (SP_H - 8 - MARK)
+#define C_MARK_OFF 0x3A3A3C
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
 
-static const uint16_t mode_names[3] = { MSG_TOP_MODE_PRESET, MSG_TOP_MODE_STOMP, MSG_TOP_SCENES };
-static const uint16_t mode_hints[3] = { MSG_TOP_HINT_PRESET, MSG_TOP_HINT_STOMP, MSG_TOP_HINT_SCENES };
+static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP, MSG_TOP_DOES_SCENES };
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
+
+/* an overlay: the dimmed screen (taps there close it), the sheet, its title and Close */
+struct sheet {
+    lv_obj_t *dim, *box, *title, *end, *end_text;
+};
 
 /* a level meter: the track and over it what is lit, a box per colour zone, and the peak's mark */
 struct level {
@@ -97,19 +126,20 @@ static struct {
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
     float level[2], peak[2], dsp;
-    lv_obj_t *pop, *pop_title, *pop_btn[3], *pop_icon[3], *pop_name[3], *pop_hint[3];
+    struct sheet pop;
+    lv_obj_t *pop_btn[3], *pop_icon[3], *pop_check[3], *pop_name[3], *pop_hint[3];
     int pop_sel;
-    lv_obj_t *sp, *sp_title, *sp_hint, *sp_item[SP_ITEMS], *sp_num[SCENE_COUNT], *sp_name[SP_ITEMS];
-    lv_obj_t *sp_mark[SCENE_COUNT][PRESET_SLOTS];
+    struct sheet sp;
+    lv_obj_t *sp_hint, *sp_item[SP_ITEMS], *sp_num[SCENE_COUNT], *sp_name[SP_ITEMS];
+    uint32_t sp_mark[SCENE_COUNT][PRESET_SLOTS];          /* the marks' colours, drawn by the card (sp_marks_draw) */
+    int sp_marks, sp_mark_w;
     int sp_sel, sp_copy;
 } s SDRAM_BSS;
 
-static const lv_image_dsc_t *mode_icon(int mode, int big)
+static const lv_image_dsc_t *mode_icon(int mode)
 {
-    static const lv_image_dsc_t *const small[3] = { &icon_mode_preset, &icon_mode_stomp, &icon_mode_scene };
-    static const lv_image_dsc_t *const large[3] = { &icon_mode_preset_28, &icon_mode_stomp_28,
-                                                    &icon_mode_scene_28 };
-    return big ? large[mode] : small[mode];
+    static const lv_image_dsc_t *const icon[3] = { &icon_mode_preset, &icon_mode_stomp, &icon_mode_scene };
+    return icon[mode];
 }
 
 static void show(lv_obj_t *o, int on)
@@ -120,28 +150,105 @@ static void show(lv_obj_t *o, int on)
         lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
+/* ---------------------------------------------------------------- the sheets */
+
+static void sheet_create(struct sheet *sh, gesture_handler fn, int outside)
+{
+    sh->dim = theme_box(lv_layer_top(), 0, 0, UI_W, UI_H, 0x000000);
+    lv_obj_set_style_bg_opa(sh->dim, LV_OPA_60, 0);
+    gesture_bind(sh->dim, fn, outside);
+    /* rounded on top only: its bottom corners are below the screen; taps on it fall through to the dim */
+    sh->box = theme_box(sh->dim, 0, UI_H - POP_H, UI_W, UI_H, C_SURFACE);
+    lv_obj_set_style_radius(sh->box, R_ROUND, 0);
+    lv_obj_t *grab = theme_box(sh->box, (UI_W - 36) / 2, 6, 36, 4, C_GRAB);
+    lv_obj_set_style_radius(grab, R_TILE, 0);
+    sh->title = theme_label(sh->box, &font_body_14, C_PRIMARY, 0);
+    lv_obj_set_pos(sh->title, SH_PAD + 2, SH_HEAD_Y + (SH_HEAD_H - LH_14) / 2);
+    sh->end = theme_box(sh->box, 0, SH_HEAD_Y + 2, 40, SH_HEAD_H - 4, C_SURFACE);
+    lv_obj_set_style_radius(sh->end, R_ROUND, 0);
+    lv_obj_set_style_border_width(sh->end, RING, 0);
+    lv_obj_set_style_border_color(sh->end, rgb(C_SURFACE), 0);
+    gesture_bind(sh->end, fn, outside);
+    sh->end_text = theme_label(sh->end, &font_body_14, C_ACCENT, 0);
+    show(sh->dim, 0);
+}
+
+/* the sheet h px tall; its title, and Close (or Cancel) on the right, ringed under the cursor */
+static void sheet_set(struct sheet *sh, int h, const char *title, const char *end, int ring)
+{
+    lv_obj_set_y(sh->box, UI_H - h);
+    theme_set_text(sh->title, title);
+    theme_set_text(sh->end_text, end);
+    lv_obj_update_layout(sh->end_text);
+    int w = lv_obj_get_width(sh->end_text) + 2 * SH_END_PAD;
+    lv_obj_set_width(sh->end, w);
+    lv_obj_set_x(sh->end, UI_W - SH_END_R - w);
+    lv_obj_center(sh->end_text);
+    theme_set_border(sh->end, ring ? C_PRIMARY : C_SURFACE);
+    /* the title takes what Close leaves */
+    lv_obj_set_width(sh->title, UI_W - SH_END_R - w - 8 - (SH_PAD + 2));
+}
+
+static int sheet_shown(const struct sheet *sh)
+{
+    return sh->dim && !lv_obj_has_flag(sh->dim, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void sheet_open(struct sheet *sh)
+{
+    show(sh->dim, 1);
+    lv_obj_move_foreground(sh->dim);
+}
+
+/* a card of a sheet: its ground, and its border the same (or the cursor's white ring) */
+static lv_obj_t *sheet_card(lv_obj_t *parent, int x, int y, int w, int h, int radius)
+{
+    lv_obj_t *b = theme_box(parent, x, y, w, h, C_RAISED);
+    lv_obj_set_style_radius(b, radius, 0);
+    lv_obj_set_style_border_width(b, RING, 0);
+    lv_obj_set_style_border_color(b, rgb(C_RAISED), 0);
+    return b;
+}
+
+static void card_paint(lv_obj_t *b, uint32_t bg, int ring)
+{
+    theme_set_bg(b, bg);
+    theme_set_border(b, ring ? C_PRIMARY : bg);
+}
+
 /* ---------------------------------------------------------------- the mode chooser */
 
+/* the playing mode amber (with a check mark), the MENU knob's cursor a white ring */
 static void pop_refresh(void)
 {
     int cur = footswitch_mode(ui_context());
     for (int m = 0; m < 3; m++) {
-        int on = m == cur, sel = m == s.pop_sel;
-        theme_set_border(s.pop_btn[m], sel ? C_TEXT : on ? C_ACCENT : C_FRAME);
-        lv_obj_set_style_border_width(s.pop_btn[m], sel ? 2 : 1, 0);
-        theme_set_bg(s.pop_btn[m], on ? C_ACTIVE : C_BG);
-        theme_set_icon(s.pop_icon[m], mode_icon(m, 1), on ? C_ACCENT : C_LABEL);
-        theme_set_color(s.pop_name[m], on ? C_ACCENT : C_TEXT);
+        int on = m == cur;
+        card_paint(s.pop_btn[m], on ? C_ACCENT_BG : C_RAISED, m == s.pop_sel);
+        theme_set_icon(s.pop_icon[m], mode_icon(m), on ? C_ACCENT : C_PRIMARY);
+        show(s.pop_check[m], on);
     }
+}
+
+/* a card's name on one line w wide, its baseline at y: 20 px, or 14 when that is too wide (then "...") */
+static void name_fit(lv_obj_t *l, const char *text, int w, int y)
+{
+    const lv_font_t *f = lv_text_get_width(text, strlen(text), &font_value_20, 0) > w ? &font_body_14 :
+                         &font_value_20;
+    if (lv_obj_get_style_text_font(l, 0) != f)
+        lv_obj_set_style_text_font(l, f, 0);
+    lv_obj_set_size(l, w, lv_font_get_line_height(f));
+    lv_obj_set_y(l, y - (lv_font_get_line_height(f) - f->base_line));
+    theme_set_text(l, text);
 }
 
 /* the texts: the language may have changed since the chooser was made (ui.c builds the screens again, not the bar) */
 static void pop_texts(void)
 {
-    lv_label_set_text_static(s.pop_title, T(MSG_TOP_FS_MODE));
+    sheet_set(&s.pop, POP_H, T(MSG_TOP_FS_TITLE), T(MSG_TOP_CLOSE), 0);
     for (int m = 0; m < 3; m++) {
-        lv_label_set_text_static(s.pop_name[m], T(mode_names[m]));
-        lv_label_set_text_static(s.pop_hint[m], T(mode_hints[m]));
+        name_fit(s.pop_name[m], T(pill_names[m]), POP_W - 2 * POP_IN_X, POP_CARD_H - RING - POP_IN_Y - LH_12 - 3);
+        theme_set_text(s.pop_hint[m], T(mode_hints[m]));
     }
 }
 
@@ -150,27 +257,16 @@ static void pop_open(void)
     pop_texts();
     s.pop_sel = footswitch_mode(ui_context());
     pop_refresh();
-    show(s.pop, 1);
-    lv_obj_move_foreground(s.pop);
+    sheet_open(&s.pop);
 }
 
 void top_bar_close(void)
 {
-    if (s.pop)
-        show(s.pop, 0);
-    if (s.sp)
-        show(s.sp, 0);
+    if (s.pop.dim)
+        show(s.pop.dim, 0);
+    if (s.sp.dim)
+        show(s.sp.dim, 0);
     s.sp_copy = 0;
-}
-
-static int pop_shown(void)
-{
-    return s.pop && !lv_obj_has_flag(s.pop, LV_OBJ_FLAG_HIDDEN);
-}
-
-static int sp_shown(void)
-{
-    return s.sp && !lv_obj_has_flag(s.sp, LV_OBJ_FLAG_HIDDEN);
 }
 
 /* a mode chosen: its tab (choosing the tab chooses the mode) */
@@ -189,72 +285,154 @@ static void on_pop(struct ui_ctx *ui, const struct gesture *g)
     if (g->tag < 3)
         pop_pick(g->tag);
     else
-        top_bar_close();                            /* outside the buttons */
+        top_bar_close();                            /* outside the cards, or Close */
+}
+
+static void pop_create(void)
+{
+    static const lv_point_precise_t check[3] = { { 2, 7 }, { 5, 10 }, { 12, 3 } };
+    sheet_create(&s.pop, on_pop, 3);
+    for (int m = 0; m < 3; m++) {
+        lv_obj_t *b = sheet_card(s.pop.box, POP_X0 + m * (POP_W + POP_GAP), SH_BODY_Y, POP_W, POP_CARD_H, R_CARD);
+        gesture_bind(b, on_pop, m);
+        s.pop_btn[m] = b;
+        /* children sit inside the border */
+        s.pop_icon[m] = theme_icon(b, mode_icon(m), C_PRIMARY);
+        lv_obj_set_pos(s.pop_icon[m], POP_IN_X - RING, POP_IN_Y - RING);
+        s.pop_check[m] = lv_line_create(b);
+        lv_line_set_points(s.pop_check[m], check, 3);
+        lv_obj_set_style_line_width(s.pop_check[m], 2, 0);
+        lv_obj_set_style_line_rounded(s.pop_check[m], 1, 0);
+        lv_obj_set_style_line_color(s.pop_check[m], rgb(C_ACCENT), 0);
+        lv_obj_set_pos(s.pop_check[m], POP_W - RING - POP_IN_X - CHECK, POP_IN_Y - RING + 3);
+        lv_obj_clear_flag(s.pop_check[m], LV_OBJ_FLAG_CLICKABLE);
+        int hint_y = POP_CARD_H - RING - POP_IN_Y - LH_12;
+        s.pop_name[m] = theme_label(b, &font_value_20, C_PRIMARY, 0);   /* name_fit places it */
+        lv_label_set_long_mode(s.pop_name[m], LV_LABEL_LONG_DOT);
+        lv_obj_set_x(s.pop_name[m], POP_IN_X - RING);
+        s.pop_hint[m] = theme_label(b, &font_label_12, C_SECOND, 0);
+        theme_one_line(s.pop_hint[m], POP_W - 2 * POP_IN_X);
+        lv_obj_set_pos(s.pop_hint[m], POP_IN_X - RING, hint_y);
+    }
+    pop_texts();
 }
 
 /* ---------------------------------------------------------------- the scene menu */
 
-/* a scene's marks: a block of the chain each (not the split and merge), its colour when on there */
-static void sp_marks(const struct ui_ctx *ui, int n)
+static uint32_t fade(uint32_t col)
+{
+    return lv_color_to_u32(lv_color_mix(rgb(col), rgb(C_SURFACE), SP_FADE)) & 0xFFFFFF;
+}
+
+/* scene n's marks along its card's bottom (drawn, not objects: 48 of them) */
+static void sp_marks_draw(lv_event_t *e)
+{
+    int n = (int)(intptr_t)lv_event_get_user_data(e);
+    lv_layer_t *layer = lv_event_get_layer(e);
+    lv_area_t a, m;
+    lv_obj_get_coords(s.sp_item[n], &a);
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.radius = 1;
+    for (int i = 0; i < s.sp_marks; i++) {
+        m.x1 = a.x1 + MARK_X + i * (s.sp_mark_w + MARK_GAP);
+        m.x2 = m.x1 + s.sp_mark_w - 1;
+        m.y1 = a.y1 + MARK_Y;
+        m.y2 = m.y1 + MARK - 1;
+        d.bg_color = rgb(s.sp_mark[n][i]);
+        lv_draw_rect(layer, &d, &m);
+    }
+}
+
+/* the marks: a block of the chain each (not the split and merge), its colour when on in that scene; the scene
+   copying cannot pick faded */
+static void sp_marks(const struct ui_ctx *ui, int faded)
 {
     const struct rig *r = ui->rig;
     int slots[PRESET_SLOTS], count = 0;
     for (int i = 0; i < ui->topo.count; i++)
         if (ui->topo.node[i].kind == NODE_EFFECT)
             slots[count++] = ui->topo.node[i].slot;
-    int room = SP_W - 20;
+    int room = SP_W - 2 * MARK_X;
     int w = count ? (room - (count - 1) * MARK_GAP) / count : 0;
-    w = w > MARK_MAX ? MARK_MAX : w;
-    for (int m = 0; m < PRESET_SLOTS; m++) {
-        lv_obj_t *o = s.sp_mark[n][m];
-        show(o, m < count);
-        if (m >= count)
-            continue;
-        int on = r->preset.scenes.on[n] >> slots[m] & 1u;
-        lv_obj_set_pos(o, 10 + m * (w + MARK_GAP), SP_H - 12 - MARK_H);
-        lv_obj_set_width(o, w);
-        theme_set_bg(o, on ? theme_menu_color(r->preset.slot[slots[m]].menu) : C_LINE);
+    w = w > MARK ? MARK : w;
+    int changed = count != s.sp_marks || w != s.sp_mark_w;
+    s.sp_marks = count;
+    s.sp_mark_w = w;
+    for (int n = 0; n < SCENE_COUNT; n++) {
+        int redraw = changed;
+        for (int m = 0; m < count; m++) {
+            int slot = slots[m], on = r->preset.scenes.on[n] >> slot & 1u;
+            uint32_t col = on ? theme_menu_color(r->preset.slot[slot].menu) : C_MARK_OFF;
+            col = n == faded ? fade(col) : col;
+            redraw |= s.sp_mark[n][m] != col;
+            s.sp_mark[n][m] = col;
+        }
+        if (redraw)
+            lv_obj_invalidate(s.sp_item[n]);
     }
+}
+
+/* a scene's name: its own, else "Scene 2" (as the scene cards); a size smaller when it is too wide, then "..." */
+static void sp_name(const struct rig *r, int n, uint32_t col)
+{
+    char name[24];
+    if (r->preset.scenes.name[n][0])
+        lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[n]);
+    else
+        lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), n + 1);
+    lv_obj_t *l = s.sp_name[n];
+    const lv_font_t *f = lv_text_get_width(name, strlen(name), &font_body_14, 0) > SP_W - 2 * SP_IN_X ?
+                         &font_label_12 : &font_body_14;
+    if (lv_obj_get_style_text_font(l, 0) != f)
+        lv_obj_set_style_text_font(l, f, 0);
+    theme_set_text(l, name);
+    theme_set_color(l, col);
+}
+
+/* what copying can pick: the other scenes, and Cancel */
+static int sp_pickable(int i)
+{
+    if (!s.sp_copy)
+        return 1;
+    return i == ACT_COPY || (i < SCENE_COUNT && i != rig_scene_active(ui_context()->rig));
 }
 
 static void sp_refresh(void)
 {
     const struct ui_ctx *ui = ui_context();
     const struct rig *r = ui->rig;
-    int act = rig_scene_active(r), playing = rig_scene_editing(r);
-    char text[72], name[SCENE_NAME_LEN + 1];
-    if (s.sp_copy)
-        lv_snprintf(text, sizeof text, T(MSG_TOP_COPY_TITLE), act + 1);
-    else if (playing)
-        lv_snprintf(text, sizeof text, T(MSG_TOP_EDITING_SCENE), act + 1);
+    int act = rig_scene_active(r), playing = rig_scene_editing(r), copy = s.sp_copy;
+    char title[48], hint[160];
+    if (copy)
+        lv_snprintf(title, sizeof title, T(MSG_TOP_SCENE_COPY_TITLE), act + 1);
     else
-        lv_snprintf(text, sizeof text, "%s", T(MSG_TOP_SCENES));
-    theme_set_text(s.sp_title, text);
-    theme_set_color(s.sp_title, s.sp_copy || playing ? C_ACCENT : C_LABEL);
-    const char *hint = T(s.sp_copy ? MSG_TOP_HINT_COPY
-                         : !playing ? MSG_TOP_HINT_CHOOSE
-                         : r->scene_auto ? MSG_TOP_HINT_AUTO
-                                         : MSG_TOP_HINT_MANUAL);
+        lv_snprintf(title, sizeof title, "%s", T(MSG_TOP_PILL_SCENES));
+    sheet_set(&s.sp, copy ? SP_SHORT : SP_FULL, title, T(copy ? MSG_TOP_SCENE_CANCEL : MSG_TOP_CLOSE),
+              copy && s.sp_sel == ACT_COPY);
+    if (copy || !playing)
+        lv_snprintf(hint, sizeof hint, "%s", T(copy ? MSG_TOP_SCENE_HINT_COPY : MSG_TOP_SCENE_HINT_CHOOSE));
+    else
+        lv_snprintf(hint, sizeof hint, T(r->scene_auto ? MSG_TOP_SCENE_HINT_AUTO : MSG_TOP_SCENE_HINT_MANUAL),
+                    act + 1);
     theme_set_text(s.sp_hint, hint);
-    for (int i = 0; i < SP_ITEMS; i++) {
-        int scene = i < SCENE_COUNT, on = scene && i == act && playing, sel = i == s.sp_sel;
-        int off = s.sp_copy ? (scene ? i == act : i != ACT_COPY) : 0;     /* what copying cannot pick */
-        uint32_t border = sel ? C_TEXT : on ? C_ACCENT : C_FRAME;
-        theme_set_border(s.sp_item[i], border);
-        lv_obj_set_style_border_width(s.sp_item[i], sel || on ? 2 : 1, 0);
-        theme_set_bg(s.sp_item[i], on ? C_ACTIVE : C_BG);
-        if (scene) {
-            rig_scene_name(r, i, name);
-            theme_set_text(s.sp_name[i], name);
-            theme_set_color(s.sp_name[i], off ? C_OFF : on ? C_TEXT : C_LABEL);
-            theme_set_color(s.sp_num[i], off ? C_OFF : on ? C_ACCENT : C_TEXT);
-            sp_marks(ui, i);
-        } else {
-            static const uint16_t names[3] = { MSG_TOP_COPY_TO, MSG_TOP_RENAME, MSG_TOP_REVERT };
-            theme_set_text(s.sp_name[i], T(i == ACT_COPY && s.sp_copy ? MSG_TOP_CANCEL : names[i - ACT_COPY]));
-            theme_set_color(s.sp_name[i], off ? C_OFF : C_TEXT);
-            lv_obj_center(s.sp_name[i]);
-        }
+    lv_obj_set_y(s.sp_hint, copy ? SP_HINT_COPY_Y : SP_HINT_Y);
+    /* the scenes: the one edits go to amber while the scenes are in play; copying fades the scene copied */
+    for (int n = 0; n < SCENE_COUNT; n++) {
+        int on = n == act && playing, src = copy && n == act;
+        uint32_t bg = src ? fade(C_RAISED) : on ? C_ACCENT_BG : C_RAISED;
+        card_paint(s.sp_item[n], bg, n == s.sp_sel);
+        theme_set_color(s.sp_num[n], src ? fade(C_PRIMARY) : on ? C_ACCENT : C_PRIMARY);
+        sp_name(r, n, src ? fade(C_PRIMARY) : C_PRIMARY);
+    }
+    sp_marks(ui, copy ? act : -1);
+    /* the actions, while not copying (Cancel is then at the top) */
+    static const uint16_t names[3] = { MSG_TOP_SCENE_COPY_TO, MSG_TOP_SCENE_RENAME, MSG_TOP_SCENE_REVERT };
+    for (int a = ACT_COPY; a < SP_ITEMS; a++) {
+        show(s.sp_item[a], !copy);
+        card_paint(s.sp_item[a], C_RAISED, !copy && a == s.sp_sel);
+        theme_set_text(s.sp_name[a], T(names[a - ACT_COPY]));
+        lv_obj_center(s.sp_name[a]);
     }
 }
 
@@ -263,8 +441,7 @@ static void sp_open(void)
     s.sp_copy = 0;
     s.sp_sel = rig_scene_active(ui_context()->rig);
     sp_refresh();
-    show(s.sp, 1);
-    lv_obj_move_foreground(s.sp);
+    sheet_open(&s.sp);
 }
 
 static void sp_pick(int i)
@@ -320,55 +497,50 @@ static void on_sp(struct ui_ctx *ui, const struct gesture *g)
         return;
     if (g->tag < SP_ITEMS)
         sp_pick(g->tag);
-    else if (s.sp_copy) {
+    else if (s.sp_copy) {                           /* outside the cards, or Cancel */
         s.sp_copy = 0;
         sp_refresh();
     } else {
-        top_bar_close();                            /* outside the buttons */
+        top_bar_close();                            /* outside the cards, or Close */
     }
 }
 
 static void sp_create(void)
 {
-    s.sp = theme_box(lv_layer_top(), 0, 0, UI_W, UI_H, 0x000000);
-    lv_obj_set_style_bg_opa(s.sp, LV_OPA_80, 0);
-    gesture_bind(s.sp, on_sp, SP_OUTSIDE);
-    s.sp_title = theme_label(s.sp, &font_tag_12, C_LABEL, 2);
-    lv_obj_set_pos(s.sp_title, SP_X, SP_Y - 24);
+    sheet_create(&s.sp, on_sp, SP_OUTSIDE);
     for (int n = 0; n < SCENE_COUNT; n++) {
-        lv_obj_t *b = theme_box(s.sp, SP_X + n * (SP_W + SP_GAP), SP_Y, SP_W, SP_H, C_BG);
-        lv_obj_set_style_radius(b, 6, 0);
+        lv_obj_t *b = sheet_card(s.sp.box, SP_X0 + n * (SP_W + SP_GAP), SH_BODY_Y, SP_W, SP_H, R_CARD);
         gesture_bind(b, on_sp, n);
+        lv_obj_add_event_cb(b, sp_marks_draw, LV_EVENT_DRAW_MAIN_END, (void *)(intptr_t)n);
         s.sp_item[n] = b;
-        s.sp_num[n] = theme_label(b, &font_letter_26, C_TEXT, 0);
-        lv_obj_set_pos(s.sp_num[n], 10, 4);
+        s.sp_num[n] = theme_label(b, &font_value_20, C_PRIMARY, 0);
+        lv_obj_set_pos(s.sp_num[n], SP_IN_X - RING, 0);
         char num[2] = { (char)('1' + n), 0 };
         lv_label_set_text(s.sp_num[n], num);
-        s.sp_name[n] = theme_label(b, &font_body_14, C_LABEL, 0);
-        lv_obj_set_width(s.sp_name[n], SP_W - 20);
-        lv_label_set_long_mode(s.sp_name[n], LV_LABEL_LONG_DOT);
-        lv_obj_set_pos(s.sp_name[n], 10, 40);
-        for (int m = 0; m < PRESET_SLOTS; m++) {
-            s.sp_mark[n][m] = theme_box(b, 0, 0, 4, MARK_H, C_LINE);
-            lv_obj_set_style_radius(s.sp_mark[n][m], 1, 0);
-        }
+        s.sp_name[n] = theme_label(b, &font_body_14, C_PRIMARY, 0);
+        theme_one_line(s.sp_name[n], SP_W - 2 * SP_IN_X);
+        lv_obj_set_pos(s.sp_name[n], SP_IN_X - RING, 24);
     }
     for (int a = 0; a < 3; a++) {
-        lv_obj_t *b = theme_box(s.sp, SP_X + a * (SP_ACT_W + SP_GAP), SP_ACT_Y, SP_ACT_W, SP_ACT_H, C_BG);
-        lv_obj_set_style_radius(b, 6, 0);
+        lv_obj_t *b = sheet_card(s.sp.box, SP_X0 + a * (SP_ACT_W + SP_GAP), SP_ACT_Y, SP_ACT_W, SP_ACT_H, R_ROUND);
         gesture_bind(b, on_sp, ACT_COPY + a);
         s.sp_item[ACT_COPY + a] = b;
-        s.sp_name[ACT_COPY + a] = theme_label(b, &font_tag_12, C_TEXT, 1);
+        s.sp_name[ACT_COPY + a] = theme_label(b, &font_body_14, C_PRIMARY, 0);
     }
-    s.sp_hint = theme_label(s.sp, &font_tag_12, C_OFF, 1);
-    lv_obj_set_pos(s.sp_hint, SP_X, SP_ACT_Y + SP_ACT_H + 16);
-    show(s.sp, 0);
+    s.sp_hint = theme_label(s.sp.box, &font_label_12, C_SECOND, 0);
+    theme_one_line(s.sp_hint, UI_W - 2 * SH_PAD - 4);
+    lv_obj_set_pos(s.sp_hint, SH_PAD + 2, SP_HINT_Y);
 }
 
 static int sp_input(const struct input_event *ev)
 {
     if (ev->type == IN_TURN && ev->id == ENC_MENU) {
-        s.sp_sel = ((s.sp_sel + ev->delta) % SP_ITEMS + SP_ITEMS) % SP_ITEMS;
+        /* a step at a time, over what can be picked */
+        int step = ev->delta > 0 ? 1 : -1;
+        for (int k = ev->delta > 0 ? ev->delta : -ev->delta; k > 0; k--)
+            do
+                s.sp_sel = ((s.sp_sel + step) % SP_ITEMS + SP_ITEMS) % SP_ITEMS;
+            while (!sp_pickable(s.sp_sel));
         sp_refresh();
         return 1;
     }
@@ -393,9 +565,9 @@ static int sp_input(const struct input_event *ev)
 
 int top_bar_input(const struct input_event *ev)
 {
-    if (sp_shown())
+    if (sheet_shown(&s.sp))
         return sp_input(ev);
-    if (!pop_shown())
+    if (!sheet_shown(&s.pop))
         return 0;
     if (ev->type == IN_TURN && ev->id == ENC_MENU) {
         s.pop_sel = ((s.pop_sel + ev->delta) % 3 + 3) % 3;
@@ -557,31 +729,6 @@ static void meter_create(int m, int x)
     show(s.meter[m].mark, 0);
 }
 
-static void pop_create(void)
-{
-    s.pop = theme_box(lv_layer_top(), 0, 0, UI_W, UI_H, 0x000000);
-    lv_obj_set_style_bg_opa(s.pop, LV_OPA_80, 0);
-    gesture_bind(s.pop, on_pop, 3);
-    s.pop_title = theme_label(s.pop, &font_tag_12, C_LABEL, 2);
-    lv_obj_align(s.pop_title, LV_ALIGN_TOP_MID, 0, (UI_H - POP_H) / 2 - 26);
-    int x = (UI_W - 3 * POP_W - 2 * POP_GAP) / 2;
-    for (int m = 0; m < 3; m++) {
-        lv_obj_t *b = theme_box(s.pop, x + m * (POP_W + POP_GAP), (UI_H - POP_H) / 2, POP_W, POP_H, C_BG);
-        lv_obj_set_style_radius(b, 6, 0);
-        lv_obj_set_style_border_width(b, 1, 0);
-        gesture_bind(b, on_pop, m);
-        s.pop_btn[m] = b;
-        s.pop_icon[m] = theme_icon(b, mode_icon(m, 1), C_LABEL);
-        lv_obj_align(s.pop_icon[m], LV_ALIGN_TOP_MID, 0, 14);
-        s.pop_name[m] = theme_label(b, &font_value_20, C_TEXT, 0);
-        lv_obj_align(s.pop_name[m], LV_ALIGN_TOP_MID, 0, 48);
-        s.pop_hint[m] = theme_label(b, &font_tag_12, C_OFF, 1);
-        lv_obj_align(s.pop_hint[m], LV_ALIGN_TOP_MID, 0, 78);
-    }
-    pop_texts();
-    show(s.pop, 0);
-}
-
 void top_bar_init(void)
 {
     s.box = theme_box(lv_layer_top(), 0, 0, UI_W, UI_TOPBAR_H, C_BG);
@@ -629,8 +776,9 @@ void top_bar_init(void)
     lv_obj_t *back = button(PAD, ICON_W, &s.back_hit, on_back, 0);
     lv_obj_set_width(s.back_hit, BACK_HIT);
     lv_obj_center(theme_icon(back, &icon_back_18, C_PRIMARY));
-    s.title = theme_label(s.box, &font_tag_12, C_PRIMARY, 1);
-    lv_obj_set_pos(s.title, TITLE_X, BTN_Y + (BTN_H - 14) / 2);
+    s.title = theme_label(s.box, &font_body_14, C_PRIMARY, 0);
+    theme_one_line(s.title, UI_W - PAD - TITLE_X);  /* title_fit: up to what stands at its right */
+    lv_obj_set_pos(s.title, TITLE_X, BTN_Y + (BTN_H - lv_font_get_line_height(&font_body_14)) / 2);
     s.view = button(SAVE_X, ICON_W, &s.view_hit, on_view, 0);
     s.view_list = view_icon(s.view, 1);
     s.view_cards = view_icon(s.view, 0);
@@ -639,7 +787,7 @@ void top_bar_init(void)
     for (int m = 0; m < 3; m++) {
         int x = SAVE_X - (3 - m) * (TAB_W + GAP);
         s.tab[m] = button(x, TAB_W, &s.tab_hit[m], on_tab, m);
-        s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m, 0), C_SECOND);
+        s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m), C_SECOND);
         lv_obj_align(s.tab_icon[m], LV_ALIGN_LEFT_MID, MODE_PAD, 0);
         s.tab_name[m] = theme_label(s.tab[m], &font_label_12, C_SECOND, 0);
         show(s.tab_hit[m], 0);
@@ -712,13 +860,32 @@ static void scene_place(int x)
     lv_obj_center(s.scene_text);
     theme_set_bg(s.scene, playing ? C_ACCENT_BG : C_SURFACE);
     show(s.scene_hit, 1);
-    if (sp_shown())
+    if (sheet_shown(&s.sp))
         sp_refresh();
+}
+
+static int visible(lv_obj_t *o)
+{
+    return !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* the title of the other screens: as wide as the bar leaves it, before the scene, the modes or the view button */
+static void title_fit(void)
+{
+    int right = UI_W - PAD;
+    if (visible(s.view_hit))
+        right = SAVE_X;
+    if (visible(s.tab_hit[0]))
+        right = SAVE_X - 3 * (TAB_W + GAP);         /* the first mode pill's left edge */
+    if (visible(s.scene_hit) && right > UI_W - PAD - SCENE_W)
+        right = UI_W - PAD - SCENE_W;
+    lv_obj_set_width(s.title, right - GAP - TITLE_X);
 }
 
 void top_bar_scene(void)
 {
     scene_place(UI_W - PAD - SCENE_W);
+    title_fit();
 }
 
 void top_bar_tabs(enum screen_id active)
@@ -742,9 +909,9 @@ void top_bar_tabs(enum screen_id active)
     else
         show(s.scene_hit, 0);
     /* the footswitch mode: its icon, and its name in refresh_preset (the language may have changed) */
-    theme_set_icon(s.mode_icon, mode_icon(footswitch_mode(ui_context()), 0), C_ACCENT);
+    theme_set_icon(s.mode_icon, mode_icon(footswitch_mode(ui_context())), C_ACCENT);
     refresh_preset();
-    if (pop_shown())
+    if (sheet_shown(&s.pop))
         pop_refresh();
 }
 
@@ -770,6 +937,7 @@ void top_bar_sub(const char *title)
     show(s.back_hit, 1);
     show(s.title, 1);
     theme_set_text(s.title, title);
+    title_fit();
 }
 
 void top_bar_view(int list, void (*fn)(void))
@@ -778,6 +946,7 @@ void top_bar_view(int list, void (*fn)(void))
     show(s.view_list, !list);                       /* the button shows the other view */
     show(s.view_cards, list);
     show(s.view_hit, 1);
+    title_fit();
 }
 
 void top_bar_modes(int shown, void (*fn)(int mode))
@@ -788,11 +957,12 @@ void top_bar_modes(int shown, void (*fn)(int mode))
         int on = m == shown;
         theme_set_text(s.tab_name[m], T(pill_names[m]));
         lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);
-        theme_set_icon(s.tab_icon[m], mode_icon(m, 0), m == live ? C_ACCENT : on ? C_PRIMARY : C_QUIET);
+        theme_set_icon(s.tab_icon[m], mode_icon(m), m == live ? C_ACCENT : on ? C_PRIMARY : C_QUIET);
         theme_set_color(s.tab_name[m], on ? C_PRIMARY : C_SECOND);
         theme_set_bg(s.tab[m], on ? C_PICKED : C_SURFACE);
         show(s.tab_hit[m], 1);
     }
+    title_fit();
 }
 
 /* 0..1 on the meter's dB scale */
