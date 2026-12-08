@@ -234,7 +234,8 @@ Each footswitch has a `MODE` in each footswitch mode:
 - `ALTERNATE`: the footswitch has two functions, `FUNCTION 1` and `FUNCTION 2`, each with its own links. Hold it for
   two seconds to switch to the other function; the screen says `A: FUNCTION 2`. A shorter press is a normal press,
   however long you hold it. Only `PRESS` links act, so the screen marks the others `HOLD · OFF`. Changing the mode
-  shows `ALTERNATE: ONLY PRESS LINKS ACT` when this matters.
+  shows `ALTERNATE: ONLY PRESS LINKS ACT` when this matters. While the other function has no links, the footswitch
+  does not switch to it: holding it is a normal press.
 
 The function a footswitch is on stays when you change presets.
 

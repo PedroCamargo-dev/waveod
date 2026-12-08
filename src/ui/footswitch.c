@@ -481,6 +481,8 @@ static void alt_tick(struct ui_ctx *ui, uint32_t now)
         if (!(fs.down & bit) || (fs.switched & bit) || (fs.in_combo & bit) || ui->learned ||
             now - fs.pressed_at[k] < ALT_HOLD_MS || !control_alternate(ui->rig, k, mode))
             continue;
+        if (!control_alt_ready(ui->rig, k, mode))
+            continue;                       /* the other function is empty: not switched to (a press when let go) */
         fs.switched |= bit;
         control_alt_flip(ui->rig, k);
         char text[48];

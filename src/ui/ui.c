@@ -848,6 +848,7 @@ void ui_tick(void)
     if (engine_overload_take()) {
         rig_overload_bypass(ctx.rig);
         ui_changed();
+        ui_wake();                              /* a dark screen (SCREEN TIMEOUT) would hide why the sound went dry */
         alert_show(T(MSG_UI_OVERLOAD_TITLE), T(MSG_UI_OVERLOAD_TEXT));
     }
     if (ctx.rig->loads != loads_seen) {        /* a preset loaded elsewhere (the editor): as ui_load_preset */

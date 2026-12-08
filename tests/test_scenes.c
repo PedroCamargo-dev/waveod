@@ -479,8 +479,50 @@ static void test_glide(void)
           ramp_blocks[gs][gi]);
 }
 
+static int blocks_on(const struct rig *r)
+{
+    int n = 0;
+    for (int i = 0; i < PRESET_SLOTS; i++)
+        n += rig_slot_used(r, i) && r->preset.slot[i].on && r->chain.slot[i].enabled;
+    return n;
+}
+
+/* a CPU overload switches the blocks off, it does not edit the scenes: recalling one brings its blocks back */
+static void test_overload_bypass(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
+    rig_load(&r, 0);
+    int all = blocks_on(&r);
+    uint16_t mask = r.preset.scenes.on[0];
+    CHECK(all > 1 && !preset_scenes_used(&r.preset), "01A: blocks on (%d), its scenes alike", all);
+    rig_overload_bypass(&r);
+    CHECK(blocks_on(&r) == 0 && r.dirty, "the overload: every block off, the preset edited");
+    CHECK(r.preset.scenes.on[0] == mask && !preset_scenes_used(&r.preset),
+          "the scenes keep their blocks (%x, was %x)", r.preset.scenes.on[0], mask);
+    rig_scene(&r, 0);
+    CHECK(blocks_on(&r) == all, "scene 1 again: its blocks back (%d of %d)", blocks_on(&r), all);
+
+    /* scenes in use, the overload in scene 2: that scene is not emptied either */
+    int a = -1;
+    for (int i = 0; i < PRESET_SLOTS && a < 0; i++)
+        if (rig_slot_used(&r, i) && r.preset.slot[i].on)
+            a = i;
+    r.scene_mode = 1;
+    rig_scene(&r, 1);
+    rig_toggle(&r, a);
+    CHECK(blocks_on(&r) == all - 1, "scene 2 with one block less");
+    rig_overload_bypass(&r);
+    rig_scene(&r, 0);
+    CHECK(blocks_on(&r) == all, "after an overload in scene 2: scene 1 whole");
+    rig_scene(&r, 1);
+    CHECK(blocks_on(&r) == all - 1 && !r.preset.slot[a].on, "... and scene 2 as it was");
+}
+
 void test_scenes(void)
 {
+    test_overload_bypass();
     test_format();
     test_largest();
     test_rig();

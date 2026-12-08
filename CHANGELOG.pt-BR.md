@@ -29,6 +29,17 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
   fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
   nessas teclas.
+- Corrigido: depois de um DSP OVERLOAD, o footswitch da cena que estava tocando (em geral o A, cena 1) chamava
+  essa cena com todos os blocos desligados, enquanto as outras cenas ainda traziam o som de volta. Agora a
+  sobrecarga desliga os blocos sem mexer nas cenas: o footswitch de qualquer cena, o da ativa também, liga os
+  blocos dela de novo. O aviso também acende a tela que o SCREEN TIMEOUT tinha apagado.
+- Corrigido: um gatilho de ADSR aprendido num footswitch (MODULATORS › + TRIGGER) tomava o lugar do que a tecla
+  fazia pelos controles globais: no modo SCENES, a tecla com gatilho parava de chamar a cena dela. Agora o gatilho
+  se junta a esses links. Num preset salvo com um gatilho assim, acrescente a cena de volta na tela CONTROLS da
+  tecla.
+- Um footswitch em ALTERNATE não passa mais para uma função sem links. Antes ele ia para a função vazia depois de
+  dois segundos e não fazia nada até ser segurado de novo; agora segurá-lo vale como uma pisada normal.
+- Corrigido: uma cor de footswitch definida só para o modo SCENES não era salva com o preset.
 
 ## v0.4.1
 

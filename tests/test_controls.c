@@ -746,9 +746,19 @@ static void test_alt(void)
     c->scene_colour[CK_B] = 0;
     c->colour[CK_B] = 0;
 
-    /* ALTERNATE with an empty second function: switched, the key does nothing */
-    preset_control_remove(c, 1);
+    /* the switch (held ALT_HOLD_MS) goes only to a function that has links */
+    CHECK(!control_alt(&r, CK_D, CM_STOMP) && control_alt_ready(&r, CK_D, CM_STOMP), "function 2 has TAP: the key switches");
     control_alt_flip(&r, CK_D);
+    CHECK(control_alt_ready(&r, CK_D, CM_STOMP), "... and back to function 1 (the block)");
+    control_alt_flip(&r, CK_D);
+    CHECK(!control_alt_ready(&r, CK_A, CM_STOMP), "a FREE key never switches");
+    preset_control_remove(c, 1);
+    CHECK(!control_alt_ready(&r, CK_D, CM_STOMP), "function 2 empty: the key does not switch to it");
+
+    /* ALTERNATE with an empty second function, switched all the same (its links were another preset's): the key
+       does nothing, and switches back */
+    control_alt_flip(&r, CK_D);
+    CHECK(control_alt_ready(&r, CK_D, CM_STOMP), "on an empty function 2: back to function 1");
     on = r.preset.slot[slot].on;
     runs = 0;
     control_press(&r, CK_D, CM_STOMP, 0, run, 0);
@@ -782,6 +792,63 @@ static void test_alt(void)
     r.global.count--;
     memset(r.global.keymode, 0, sizeof r.global.keymode);
     r.alt_keys = 0;
+}
+
+/* a link added to a group that runs from the global table joins its links (control_own_group): an ADSR trigger
+   learned on key A in scene mode leaves A recalling scene 1 */
+static void test_own_group(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls;
+    r.preset.mods.m[0].type = MOD_ADSR;
+    int before = c->count;
+    CHECK(control_from_global(&r, CK_A, CM_SCENE, 0, 0), "01A: key A's scene comes from the global table");
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0) == 0 && c->count == before + 1 &&
+          c->c[before].action == CA_SCENE && c->c[before].arg == 0 && c->c[before].modes == CM_SCENE &&
+          !control_from_global(&r, CK_A, CM_SCENE, 0, 0), "the group copied into the preset, scene mode only");
+    struct control trig = { .key = CK_A, .modes = CM_SCENE, .when = CW_MOMENT, .action = CA_MOD, .slot = -1 };
+    preset_control_add(c, &trig);
+    rig_scene(&r, 1);
+    runs = 0;
+    ran_scene = -1;
+    CHECK(control_press(&r, CK_A, CM_SCENE, 0, run, 0) == 1 && runs == 1 && ran_scene == 0,
+          "with the trigger: A still recalls scene 1");
+    CHECK(control_moment(&r, CK_A, CM_SCENE, 1, run, 0) == 1 && control_gates(&r, CK_A, CM_SCENE),
+          "... and holds the ADSR's gate");
+    control_moment(&r, CK_A, CM_SCENE, 0, run, 0);
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0) == 0 && c->count == before + 2, "the preset's own group: nothing copied");
+
+    /* every mode's keys (the toe switch): the global link in every mode */
+    before = c->count;
+    CHECK(control_from_global(&r, CK_TOE, CM_ALL, 0, 0) && control_own_group(&r, CK_TOE, CM_ALL, 0) == 0 &&
+          c->count == before + 1 && c->c[before].modes == CM_ALL && c->c[before].arg == FSF_EXP_AB,
+          "the toe switch's EXP A/B copied for every mode");
+
+    /* no room for the group and the link to come: nothing copied */
+    struct control fill = { .key = CK_AGAIN, .modes = CM_PRESET, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    while (c->count < CONTROL_MAX - 1)
+        preset_control_add(c, &fill);
+    CHECK(control_from_global(&r, CK_B, CM_SCENE, 0, 0) && control_own_group(&r, CK_B, CM_SCENE, 0) == -1 &&
+          c->count == CONTROL_MAX - 1, "a full table: refused");
+}
+
+/* a scene mode colour as the table's only change is saved with the preset */
+static void test_scene_colour(void)
+{
+    static struct rig r;
+    static struct preset q;
+    static uint8_t buf[WVP_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    r.preset.controls.scene_colour[CK_A] = 3;
+    int n = wvp_encode(&r.preset, buf, sizeof buf);
+    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.scene_colour[CK_A] == 3 &&
+          q.controls.count == r.preset.controls.count, "scene colour kept (%d)", q.controls.scene_colour[CK_A]);
 }
 
 /* the global table: where a preset has no links, its links run; stored and read back */
@@ -924,5 +991,7 @@ void test_controls(void)
     test_midi_links();
     test_global();
     test_alt();
+    test_own_group();
+    test_scene_colour();
     test_global_remove();
 }

@@ -363,7 +363,9 @@ static void learned(struct ui_ctx *ui, int key, int hold)
     struct control l = { .key = (uint8_t)key, .modes = (uint8_t)modes,
                          .when = (uint8_t)(key < CK_KEYS && !alt ? CW_MOMENT : CW_PRESS), .action = CA_MOD,
                          .slot = -1, .arg = (uint8_t)s.mod };
-    if (preset_control_add(table(ui), &l) != 0) {
+    /* a key whose press runs from the global table (scene mode's A = scene 1...): the trigger joins those links,
+       it does not take their place */
+    if (control_own_group(ui->rig, key, modes, 0) != 0 || preset_control_add(table(ui), &l) != 0) {
         ui_toast(T(MSG_COMMON_TABLE_FULL));
         return;
     }

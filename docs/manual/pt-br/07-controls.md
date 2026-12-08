@@ -235,7 +235,8 @@ Cada footswitch tem um `MODE` em cada modo dos footswitches:
 - `ALTERNATE`: o footswitch tem duas funções, `FUNCTION 1` e `FUNCTION 2`, cada uma com os seus próprios links.
   Segure-o por dois segundos para passar para a outra função; a tela mostra `A: FUNCTION 2`. Uma pisada mais curta é
   uma pisada normal, por mais que você segure. Só os links `PRESS` agem, então a tela marca os outros como
-  `HOLD · OFF`. Mudar o modo mostra `ALTERNATE: ONLY PRESS LINKS ACT` quando isso faz diferença.
+  `HOLD · OFF`. Mudar o modo mostra `ALTERNATE: ONLY PRESS LINKS ACT` quando isso faz diferença. Enquanto a outra
+  função não tem links, o footswitch não passa para ela: segurá-lo vale como uma pisada normal.
 
 A função em que um footswitch está continua a mesma quando você troca de preset.
 

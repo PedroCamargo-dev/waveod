@@ -82,7 +82,8 @@ static void text_chunk(struct writer *w, int tag, const char *s, unsigned max)
 static int controls_equal(const struct preset_controls *a, const struct preset_controls *b)
 {
     if (a->count != b->count || memcmp(a->colour, b->colour, sizeof a->colour) != 0 ||
-        memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0)
+        memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0 ||
+        memcmp(a->scene_colour, b->scene_colour, sizeof a->scene_colour) != 0)
         return 0;
     for (int k = 0; k < CK_KEYS; k++)
         if (strcmp(a->label[k], b->label[k]) != 0)

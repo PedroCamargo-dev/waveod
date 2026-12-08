@@ -45,6 +45,16 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   pedal, so no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses, which the
   overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
   computer); the TRS output uses the same timer but was not checked with MIDI gear.
+- Fixed: after a DSP OVERLOAD, the footswitch of the scene that was playing (usually A, scene 1) recalled that
+  scene with every block off, while the other scenes still brought the sound back. The overload now switches the
+  blocks off without changing the scenes: any scene's footswitch, the active one's too, turns its blocks on again.
+  The warning also lights a screen that SCREEN TIMEOUT had put out.
+- Fixed: an ADSR trigger learned on a footswitch (MODULATORS › + TRIGGER) took the place of what the key did from
+  the global controls: in SCENES mode, a key with a trigger stopped recalling its scene. The trigger now joins
+  those links. In a preset saved with such a trigger, add the scene back on the key's CONTROLS screen.
+- An ALTERNATE footswitch no longer switches to a function that has no links. It used to go to the empty function
+  after two seconds and do nothing until held again; now holding it is a normal press.
+- Fixed: a footswitch colour set for SCENES mode alone was not saved with the preset.
 
 ## v0.4.1
 

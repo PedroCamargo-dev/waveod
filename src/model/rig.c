@@ -700,7 +700,8 @@ int rig_scene_revert(struct rig *r, int n)
 void rig_overload_bypass(struct rig *r)
 {
     chain_bypass_all(&r->chain);
-    r->preset.scenes.on[r->preset.scenes.active] = 0;
+    /* the scenes keep their blocks: emptying the active one left its key recalling silence from then on, while
+       the others (alike until then) still brought the sound back */
     for (int i = 0; i < PRESET_SLOTS; i++) {                /* FUN_00022514: every slot, told one by one */
         r->preset.slot[i].on = 0;
         rig_set_dirty(r, 1);

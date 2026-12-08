@@ -171,6 +171,38 @@ static int playing(const struct rig *r, int key, int mode)
     return layer(r, key, mode, control_alt(r, key, mode));
 }
 
+int control_alt_ready(const struct rig *r, int key, int mode)
+{
+    if (!control_alternate(r, key, mode))
+        return 0;
+    int lay = control_alt(r, key, mode) ? 1 : 2;        /* the other function */
+    const struct preset_controls *c = table_of(r, key, mode, 0, lay);
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, 0, lay) && usable(r, &c->c[i]))
+            return 1;
+    return 0;
+}
+
+int control_own_group(struct rig *r, int key, int modes, int alt)
+{
+    int lay = layer(r, key, modes, alt), n = 0;
+    struct preset_controls *c = &r->preset.controls;
+    const struct preset_controls *g = &r->global;
+    if (table_of(r, key, modes, 0, lay) != g)
+        return 0;
+    for (int i = 0; i < g->count; i++)
+        n += in_group(&g->c[i], key, modes, 0, lay);
+    if (c->count + n + 1 > CONTROL_MAX)
+        return -1;
+    for (int i = 0; i < g->count; i++)
+        if (in_group(&g->c[i], key, modes, 0, lay)) {
+            struct control l = g->c[i];
+            l.modes = (uint8_t)modes;
+            preset_control_add(c, &l);
+        }
+    return 0;
+}
+
 int control_acts(const struct rig *r, const struct control *l, int mode, int global)
 {
     int key = l->key;

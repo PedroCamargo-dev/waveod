@@ -30,6 +30,15 @@ int control_from_global(const struct rig *r, int key, int mode, int hold, int al
 int control_alternate(const struct rig *r, int key, int mode);
 int control_alt(const struct rig *r, int key, int mode);
 void control_alt_flip(struct rig *r, int key);
+/* Whether an ALTERNATE key may switch now: the function it would go to has links that act here. One without (an
+   empty second function) is not switched to: the key would do nothing until held again. */
+int control_alt_ready(const struct rig *r, int key, int mode);
+
+/* The global links of key's press group in `modes` (one enum control_mode bit; CM_ALL for the keys of every mode)
+   copied into the preset's table, when that group runs from the global one: a link then added to the preset there
+   joins them instead of taking their place. alt: the second function's group. 0, or -1 = no room for them and
+   the link to come (nothing copied). */
+int control_own_group(struct rig *r, int key, int modes, int alt);
 
 /* Whether link l acts now in `mode`: of the function its key plays (FREE: the links without CF_ALT; ALTERNATE:
    the function switched to, press links only; not a long press link of a key holding an ADSR's gate,
