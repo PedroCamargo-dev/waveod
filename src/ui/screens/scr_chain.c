@@ -1124,13 +1124,13 @@ static void create_bar(lv_obj_t *root)
 
 static void create_params(lv_obj_t *root)
 {
-    int w = (UI_W - 2 * ARROW_W) / 3;
     s.prev = theme_box(root, 0, PARAMS_Y, ARROW_W, PARAMS_H, C_BG);
     s.prev_icon = theme_icon(s.prev, &icon_prev_16, C_TEXT);
     lv_obj_center(s.prev_icon);
     gesture_bind(s.prev, on_page, 0);
     for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.params[i], root, ARROW_W + i * w, PARAMS_Y, w, PARAMS_H, &font_value_26, i > 0);
+        param_cell_create(&s.params[i], root, param_cell_x(i, 3, ARROW_W, UI_W - ARROW_W), PARAMS_Y, PARAM_W,
+                          PARAMS_H, &font_value_14, 0);
         gesture_bind(s.params[i].box, on_param, i);
     }
     s.next = theme_box(root, UI_W - ARROW_W, PARAMS_Y, ARROW_W, PARAMS_H, C_BG);
@@ -1527,7 +1527,7 @@ static void refresh_params(struct ui_ctx *ui)
         int k = sel.page * 3 + i;
         struct param_cell *c = &s.params[i];
         if (k >= total) {
-            param_cell_set(c, "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
+            param_cell_set(c, "", "", "", -1, C_LABEL, C_ACCENT, C_ACCENT);
             continue;
         }
         if (sel.kind == SEL_TEMPO) {
@@ -1536,7 +1536,7 @@ static void refresh_params(struct ui_ctx *ui)
             char v[8];
             lv_snprintf(v, sizeof v, "%d", i ? r->preset.volume : bpm);
             param_cell_set(c, i ? "VOLUME" : "BPM", "", v, i ? r->preset.volume / 100.0f : (bpm - 40) / 260.0f,
-                           C_LABEL, C_TEXT, C_ACCENT);
+                           C_LABEL, C_ACCENT, C_ACCENT);
             continue;
         }
         if (sel.kind != SEL_CELL) {                 /* a diamond or a row's end */
@@ -1546,7 +1546,7 @@ static void refresh_params(struct ui_ctx *ui)
             rparams(ui, rp);
             cur = rp_get(ui, &rp[k], &max);
             if (rp[k].kind == RK_NONE) {
-                param_cell_set(c, "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
+                param_cell_set(c, "", "", "", -1, C_LABEL, C_ACCENT, C_ACCENT);
                 continue;
             }
             if (rp[k].kind == RK_LIST) {
@@ -1557,19 +1557,19 @@ static void refresh_params(struct ui_ctx *ui)
                 int shown = rp[k].kind == RK_ROW || (rp[k].kind == RK_POS && sel.kind == SEL_SPLIT3) ? cur + 1 : cur;
                 lv_snprintf(v, sizeof v, "%d", shown);
             }
-            param_cell_set(c, T(rp[k].label), "", v, rp[k].kind == RK_PARAM ? cur / 100.0f : -1, C_LABEL, C_TEXT,
+            param_cell_set(c, T(rp[k].label), "", v, rp[k].kind == RK_PARAM ? cur / 100.0f : -1, C_LABEL, C_ACCENT,
                            C_ACCENT);
             continue;
         }
         struct rig_param p;
         char label[24];
         if (rig_param(ui->rig, slot, k, &p) != 0) {
-            param_cell_set(c, "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
+            param_cell_set(c, "", "", "", -1, C_LABEL, C_ACCENT, C_ACCENT);
             continue;
         }
         ui_param_label(&p, label, sizeof label);
         int scene = rig_scene_param(ui->rig, slot, k);      /* its value is the active scene's */
-        param_cell_set(c, label, scene ? T(MSG_CHAIN_SCENE) : "", p.text, ui_param_frac(&p), C_LABEL, C_TEXT,
+        param_cell_set(c, label, scene ? T(MSG_CHAIN_SCENE) : "", p.text, ui_param_frac(&p), C_LABEL, C_ACCENT,
                        slot_color(ui, slot));
         if (scene)
             theme_set_color(c->source, C_ACCENT);
