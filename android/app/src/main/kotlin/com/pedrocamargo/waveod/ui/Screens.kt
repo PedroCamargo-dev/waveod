@@ -271,7 +271,7 @@ private fun BlockMenuButton(state: PedalState, onMove: () -> Unit) {
                 DropdownMenuItem(text = { Text(tr("Copiar bloco")) }, onClick = { blockMenu = false; state.copySelected() })
             }
             if (state.clip != null) {
-                DropdownMenuItem(text = { Text("Colar ${state.clip?.name ?: ""}") },
+                DropdownMenuItem(text = { Text(tr("Colar %s").format(state.clip?.name ?: "")) },
                     onClick = { blockMenu = false; state.pasteClipboard() })
             }
             if (state.selectedSlot != null) {
@@ -548,7 +548,7 @@ fun PresetsScreen(session: PedalSession, state: PedalState) {
                 q.isEmpty() || it.name.lowercase().contains(q) || PresetCodec.label(it.index).lowercase().contains(q)
             }
             LazyColumn(Modifier.fillMaxSize()) {
-                if (shown.isEmpty()) item { Text("Nenhum preset para “$filter”.", color = Wv.off,
+                if (shown.isEmpty()) item { Text(tr("Nenhum preset para “%s”.").format(filter), color = Wv.off,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(20.dp)) }
                 items(shown, key = { it.index }) { p ->
                     PresetRow(p, state,
@@ -1015,7 +1015,7 @@ fun PedalScreen(
             }
             state.firmwareResult?.let {
                 Spacer(Modifier.height(8.dp))
-                Text("Firmware ${it["version"]?.jsonPrimitive?.content ?: ""} gravado em ${it["seconds"]?.jsonPrimitive?.content ?: "?"} s.",
+                Text(tr("Firmware %s gravado em %s s.").format(it["version"]?.jsonPrimitive?.content ?: "", it["seconds"]?.jsonPrimitive?.content ?: "?"),
                     color = Wv.ok, style = MaterialTheme.typography.bodyMedium)
             }
             state.firmwareError?.let {
@@ -1104,9 +1104,9 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                 lanes.row.take(lanes.rows).forEachIndexed { row, r ->
                     Spacer(Modifier.height(10.dp))
                     HorizontalDivider(color = Wv.line)
-                    Text("Linha ${row + 1}", color = Wv.text, style = MaterialTheme.typography.titleMedium,
+                    Text(tr("Linha %d").format(row + 1), color = Wv.text, style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 8.dp))
-                    Text("Começa em ${srcNames.getOrElse(r.src) { "?" }} · termina em ${dstNames.getOrElse(r.dst) { "?" }}",
+                    Text(tr("Começa em %s · termina em %s").format(srcNames.getOrElse(r.src) { "?" }, dstNames.getOrElse(r.dst) { "?" }),
                         color = Wv.label, style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                         Text(tr("Entrada"), color = Wv.label, style = MaterialTheme.typography.bodySmall,
@@ -1118,7 +1118,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                     }
                     if (row == 2 && r.inEnd.kind == 4) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Copia a linha ${r.inEnd.row + 1} antes da coluna ${r.inEnd.col}", color = Wv.off,
+                            Text(tr("Copia a linha %d antes da coluna %d").format(r.inEnd.row + 1, r.inEnd.col), color = Wv.off,
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 (0..6).forEach { col ->
@@ -1144,7 +1144,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                     }
                     if (row == 2 && r.outEnd.kind == 3) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Mistura na linha ${r.outEnd.row + 1} antes da coluna ${r.outEnd.col}", color = Wv.off,
+                            Text(tr("Mistura na linha %d antes da coluna %d").format(r.outEnd.row + 1, r.outEnd.col), color = Wv.off,
                                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 (0..6).forEach { col ->
@@ -1276,7 +1276,7 @@ private fun TempoDialog(state: PedalState, rig: Rig, onClose: () -> Unit) {
                             }
                         }
                     }, shape = RoundedCornerShape(7.dp)) { Text(tr("TAP TEMPO")) }
-                    Text("${taps.size} toque(s)", color = Wv.off, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("%d toque(s)").format(taps.size), color = Wv.off, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

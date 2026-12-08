@@ -12,6 +12,12 @@ object Tr {
             Lang.DE to "%d Modulator(en)",
             Lang.IT to "%d modulatore/i",
         ),
+        "%d toque(s)" to mapOf(
+            Lang.EN to "%d tap(s)",
+            Lang.ES to "%d toque(s)",
+            Lang.DE to "%d Tipp(s)",
+            Lang.IT to "%d tocco/i",
+        ),
         "A biblioteca de módulos não tem espaço para este pack." to mapOf(
             Lang.EN to "The module library has no room for this pack.",
             Lang.ES to "La biblioteca de módulos no tiene espacio para este pack.",
@@ -30,11 +36,29 @@ object Tr {
             Lang.DE to "Zufall",
             Lang.IT to "Casuale",
         ),
+        "Alvo %s" to mapOf(
+            Lang.EN to "Target %s",
+            Lang.ES to "Objetivo %s",
+            Lang.DE to "Ziel %s",
+            Lang.IT to "Target %s",
+        ),
         "Apagar" to mapOf(
             Lang.EN to "Delete",
             Lang.ES to "Eliminar",
             Lang.DE to "Löschen",
             Lang.IT to "Elimina",
+        ),
+        "Apagar a IR do slot %d?" to mapOf(
+            Lang.EN to "Delete the IR in slot %d?",
+            Lang.ES to "¿Quitar la IR de la ranura %d?",
+            Lang.DE to "IR in Slot %d löschen?",
+            Lang.IT to "Eliminare l’IR dello slot %d?",
+        ),
+        "Apagar o slot %d?" to mapOf(
+            Lang.EN to "Delete slot %d?",
+            Lang.ES to "¿Quitar la ranura %d?",
+            Lang.DE to "Slot %d löschen?",
+            Lang.IT to "Eliminare lo slot %d?",
         ),
         "Apagar slot" to mapOf(
             Lang.EN to "Delete slot",
@@ -120,6 +144,18 @@ object Tr {
             Lang.DE to "Szenen…",
             Lang.IT to "Scene…",
         ),
+        "Colar %s" to mapOf(
+            Lang.EN to "Paste %s",
+            Lang.ES to "Pegar %s",
+            Lang.DE to "%s einfügen",
+            Lang.IT to "Incolla %s",
+        ),
+        "Começa em %s · termina em %s" to mapOf(
+            Lang.EN to "Starts at %s · ends at %s",
+            Lang.ES to "Empieza en %s · termina en %s",
+            Lang.DE to "Beginnt bei %s · endet bei %s",
+            Lang.IT to "Inizia a %s · termina a %s",
+        ),
         "Compilando e medindo…" to mapOf(
             Lang.EN to "Compiling and measuring…",
             Lang.ES to "Compilando y midiendo…",
@@ -137,6 +173,12 @@ object Tr {
             Lang.ES to "Controles globales",
             Lang.DE to "Globale Steuerung",
             Lang.IT to "Controlli globali",
+        ),
+        "Copia a linha %d antes da coluna %d" to mapOf(
+            Lang.EN to "Copies row %d before column %d",
+            Lang.ES to "Copia la fila %d antes de la columna %d",
+            Lang.DE to "Kopiert Reihe %d vor Spalte %d",
+            Lang.IT to "Copia la riga %d prima della colonna %d",
         ),
         "Copiar" to mapOf(
             Lang.EN to "Copy",
@@ -197,6 +239,12 @@ object Tr {
             Lang.ES to "Deslizamiento (%)",
             Lang.DE to "Glide (%)",
             Lang.IT to "Glide (%)",
+        ),
+        "Destino do preset: %s" to mapOf(
+            Lang.EN to "Preset destination: %s",
+            Lang.ES to "Destino del preset: %s",
+            Lang.DE to "Preset-Ziel: %s",
+            Lang.IT to "Destinazione del preset: %s",
         ),
         "Disparo" to mapOf(
             Lang.EN to "Trigger",
@@ -294,17 +342,35 @@ object Tr {
             Lang.DE to "Firmware",
             Lang.IT to "Firmware",
         ),
+        "Firmware %s gravado em %s s." to mapOf(
+            Lang.EN to "Firmware %s written in %s s.",
+            Lang.ES to "Firmware %s grabado en %s s.",
+            Lang.DE to "Firmware %s in %s s geschrieben.",
+            Lang.IT to "Firmware %s scritto in %s s.",
+        ),
         "Flash" to mapOf(
             Lang.EN to "Flash",
             Lang.ES to "Flash",
             Lang.DE to "Flash",
             Lang.IT to "Flash",
         ),
+        "Fora do banco: %s" to mapOf(
+            Lang.EN to "Out of the bank: %s",
+            Lang.ES to "Fuera del banco: %s",
+            Lang.DE to "Außerhalb der Bank: %s",
+            Lang.IT to "Fuori dal banco: %s",
+        ),
         "Forma" to mapOf(
             Lang.EN to "Shape",
             Lang.ES to "Forma",
             Lang.DE to "Form",
             Lang.IT to "Tipo",
+        ),
+        "Ganho %s" to mapOf(
+            Lang.EN to "Gain %s",
+            Lang.ES to "Ganancia %s",
+            Lang.DE to "Verstärkung %s",
+            Lang.IT to "Guadagno %s",
         ),
         "Global" to mapOf(
             Lang.EN to "Global",
@@ -450,6 +516,12 @@ object Tr {
             Lang.DE to "Pegel",
             Lang.IT to "Livello",
         ),
+        "Linha %d" to mapOf(
+            Lang.EN to "Row %d",
+            Lang.ES to "Fila %d",
+            Lang.DE to "Reihe %d",
+            Lang.IT to "Riga %d",
+        ),
         "Livre" to mapOf(
             Lang.EN to "Free",
             Lang.ES to "Libre",
@@ -467,6 +539,12 @@ object Tr {
             Lang.ES to "Micrófono del gabinete",
             Lang.DE to "Mikrofon des Gehäuses",
             Lang.IT to "Microfono del cabinet",
+        ),
+        "Mistura na linha %d antes da coluna %d" to mapOf(
+            Lang.EN to "Blends into row %d before column %d",
+            Lang.ES to "Mezcla en la fila %d antes de la columna %d",
+            Lang.DE to "Mischt in Reihe %d vor Spalte %d",
+            Lang.IT to "Mixa nella riga %d prima della colonna %d",
         ),
         "Mover ou inserir" to mapOf(
             Lang.EN to "Move or insert",
@@ -509,6 +587,12 @@ object Tr {
             Lang.ES to "Ningún favorito en el pedal.",
             Lang.DE to "Kein Favorit auf dem Pedal.",
             Lang.IT to "Nessun preferito sul pedale.",
+        ),
+        "Nenhum preset para “%s”." to mapOf(
+            Lang.EN to "No preset for “%s”.",
+            Lang.ES to "Ningún preset para “%s”.",
+            Lang.DE to "Kein Preset für „%s“.",
+            Lang.IT to "Nessun preset per “%s”.",
         ),
         "Nenhum som carregado." to mapOf(
             Lang.EN to "No sound loaded.",
@@ -569,6 +653,18 @@ object Tr {
             Lang.ES to "Pack",
             Lang.DE to "Pack",
             Lang.IT to "Pack",
+        ),
+        "Padrão: %s" to mapOf(
+            Lang.EN to "Default: %s",
+            Lang.ES to "Predeterminado: %s",
+            Lang.DE to "Standard: %s",
+            Lang.IT to "Predefinito: %s",
+        ),
+        "Para o preset %s" to mapOf(
+            Lang.EN to "To preset %s",
+            Lang.ES to "Al preset %s",
+            Lang.DE to "Zum Preset %s",
+            Lang.IT to "Al preset %s",
         ),
         "Passos" to mapOf(
             Lang.EN to "Steps",
@@ -678,6 +774,12 @@ object Tr {
             Lang.DE to "Ausgang",
             Lang.IT to "Uscita",
         ),
+        "Saída: %s" to mapOf(
+            Lang.EN to "Output: %s",
+            Lang.ES to "Salida: %s",
+            Lang.DE to "Ausgang: %s",
+            Lang.IT to "Uscita: %s",
+        ),
         "Se a célula estiver ocupada, os dois blocos trocam." to mapOf(
             Lang.EN to "If the cell is occupied, the two blocks swap.",
             Lang.ES to "Si la celda está ocupada, los dos bloques se intercambian.",
@@ -731,6 +833,12 @@ object Tr {
             Lang.ES to "Sincronía",
             Lang.DE to "Sync",
             Lang.IT to "Sincronia",
+        ),
+        "Slot %d" to mapOf(
+            Lang.EN to "Slot %d",
+            Lang.ES to "Ranura %d",
+            Lang.DE to "Slot %d",
+            Lang.IT to "Slot %d",
         ),
         "Slots" to mapOf(
             Lang.EN to "Slots",
@@ -803,6 +911,12 @@ object Tr {
             Lang.ES to "Reproducir una vez (no repite)",
             Lang.DE to "Einmal abspielen (keine Wiederholung)",
             Lang.IT to "Riproduci una volta (non ripete)",
+        ),
+        "Todos (%d)" to mapOf(
+            Lang.EN to "All (%d)",
+            Lang.ES to "Todos (%d)",
+            Lang.DE to "Alle (%d)",
+            Lang.IT to "Tutti (%d)",
         ),
         "Trabalhando…" to mapOf(
             Lang.EN to "Working…",
@@ -905,6 +1019,12 @@ object Tr {
             Lang.ES to "iniciando…",
             Lang.DE to "startet…",
             Lang.IT to "avvio…",
+        ),
+        "média %s" to mapOf(
+            Lang.EN to "average %s",
+            Lang.ES to "media %s",
+            Lang.DE to "Durchschnitt %s",
+            Lang.IT to "media %s",
         ),
         "o pedal não respondeu" to mapOf(
             Lang.EN to "the pedal did not answer",

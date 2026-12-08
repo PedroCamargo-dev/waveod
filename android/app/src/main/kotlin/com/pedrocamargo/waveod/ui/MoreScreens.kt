@@ -361,7 +361,7 @@ private fun NamSheet(
 
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text("Slot ${slot + 1}", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
             Text(existing?.let { kindText(it.jInt("kind")) } ?: "vazio", color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(14.dp))
@@ -438,7 +438,7 @@ private fun NamSheet(
                 }
                 if (confirm) AlertDialog(
                     onDismissRequest = { confirm = false },
-                    title = { Text("Apagar o slot ${slot + 1}?") },
+                    title = { Text(tr("Apagar o slot %d?").format(slot + 1)) },
                     text = { Text(tr("A captura é removida do pedal; presets que usam este slot ficam sem ela.")) },
                     confirmButton = {
                         TextButton(onClick = {
@@ -567,7 +567,7 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
 
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text("Slot ${slot + 1}", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(existing?.let { if (it.jBool("used")) "IR gravada" else "vazio" } ?: "vazio", color = Wv.label,
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
@@ -576,7 +576,7 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
                     TextButton(onClick = { confirm = true }, enabled = !busy) { Text(tr("Apagar"), color = Wv.off) }
                     if (confirm) AlertDialog(
                         onDismissRequest = { confirm = false },
-                        title = { Text("Apagar a IR do slot ${slot + 1}?") },
+                        title = { Text(tr("Apagar a IR do slot %d?").format(slot + 1)) },
                         text = { Text(tr("O slot fica vazio; presets que usam esta IR deixam de ter o filtro.")) },
                         confirmButton = {
                             TextButton(onClick = {
@@ -1187,7 +1187,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
                 CardBox {
                     Text(b.jStr("status_text"), color = if (b.jInt("status") == 0) Wv.ok else Wv.error,
                         style = MaterialTheme.typography.titleMedium)
-                    Text("média ${"%.1f".format(b.jFloat("mean"))} · p99 ${b.jInt("p99")} c · máx ${b.jInt("max")} c · load ${b.jInt("load")} c · crc ${b.jStr("crc")}",
+                    Text(tr("média %s").format("%.1f".format(b.jFloat("mean"))) + " · p99 ${b.jInt("p99")} c · máx ${b.jInt("max")} c · load ${b.jInt("load")} c · crc ${b.jStr("crc")}",
                         color = Wv.label, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -1334,7 +1334,7 @@ fun ReampSheet(session: PedalSession, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text("Ganho ${if (gain >= 0) "+" else ""}${"%.1f".format(gain)} dB", color = Wv.label,
+            Text(tr("Ganho %s").format((if (gain >= 0) "+" else "") + "%.1f".format(gain) + " dB"), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Slider(value = gain, onValueChange = { gain = it }, onValueChangeFinished = {
                 scope.launch(Dispatchers.IO) {
@@ -1350,7 +1350,7 @@ fun ReampSheet(session: PedalSession, onClose: () -> Unit) {
                     inactiveTrackColor = Wv.track))
             st?.let { s ->
                 val level = (s["level"] as? JsonPrimitive)?.content?.toFloatOrNull() ?: 0f
-                Text("Saída: ${"%.0f".format(level * 100)}%  ·  ${s["error"]?.jsonPrimitive?.contentOrNull.orEmpty()}",
+                Text(tr("Saída: %s").format("%.0f".format(level * 100) + "%  ·  " + s["error"]?.jsonPrimitive?.contentOrNull.orEmpty()),
                     color = if (level > 0.99f) Wv.error else Wv.label, style = MaterialTheme.typography.bodySmall)
             }
             error?.let {
@@ -1491,7 +1491,7 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
             }
             if (rows.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Alvo ${"%.1f".format(target)} LUFS", color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Alvo %s").format("%.1f".format(target) + " LUFS"), color = Wv.label, style = MaterialTheme.typography.bodySmall)
                 Slider(value = target, onValueChange = { target = it }, valueRange = -30f..-6f,
                     colors = SliderDefaults.colors(thumbColor = Wv.accent, activeTrackColor = Wv.accent,
                         inactiveTrackColor = Wv.track))
@@ -1798,7 +1798,7 @@ private fun MidiImportDialog(
                         if (p.jBool("all_channels")) Text(tr("O arquivo não tem o canal 10; usei todos os canais."),
                             color = Wv.off, style = MaterialTheme.typography.bodySmall)
                         val dropped = p.jStr("dropped")
-                        if (dropped.isNotBlank()) Text("Fora do banco: $dropped", color = Wv.off,
+                        if (dropped.isNotBlank()) Text(tr("Fora do banco: %s").format(dropped), color = Wv.off,
                             style = MaterialTheme.typography.bodySmall)
                     }
                     Spacer(Modifier.height(8.dp))
@@ -1908,7 +1908,7 @@ fun PackSheet(
             } else {
                 Text((p["name"] as? JsonPrimitive)?.content ?: "pack", color = Wv.text,
                     style = MaterialTheme.typography.titleMedium)
-                Text("Para o preset ${PresetCodec.label(target)}", color = Wv.label,
+                Text(tr("Para o preset %s").format(PresetCodec.label(target)), color = Wv.label,
                     style = MaterialTheme.typography.bodySmall)
                 val items = (p["items"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
                 val ready = (p["ready"] as? JsonPrimitive)?.content == "true"
@@ -1934,7 +1934,7 @@ fun PackSheet(
                             Text("${it.jStr("name")} (${if (it.jStr("type") == "clone") "captura" else "IR"})",
                                 color = Wv.text, style = MaterialTheme.typography.bodyMedium)
                             if (action == "no_room") {
-                                Text("A biblioteca de módulos não tem espaço para este pack.", color = Wv.error,
+                                Text(tr("A biblioteca de módulos não tem espaço para este pack."), color = Wv.error,
                                     style = MaterialTheme.typography.bodySmall)
                             } else {
                                 if (action == "conflict") Text(tr("Duas coisas para o mesmo slot; escolha outro."),
@@ -1999,7 +1999,7 @@ fun PackSheet(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Destino do preset: ${PresetCodec.label(target)}", color = Wv.label,
+                    Text(tr("Destino do preset: %s").format(PresetCodec.label(target)), color = Wv.label,
                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     Button(
                         onClick = {
@@ -2127,7 +2127,7 @@ private fun WvlibPanel(session: PedalSession, state: PedalState, onLibrary: (Jso
                     Box(Modifier.clip(RoundedCornerShape(5.dp))
                         .background(if (on) Wv.accent else Wv.raised)
                         .clickable { menu = "" }.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        Text("Todos (${rr.jInt("total")})", color = if (on) Wv.accentInk else Wv.label,
+                        Text(tr("Todos (%d)").format(rr.jInt("total")), color = if (on) Wv.accentInk else Wv.label,
                             style = MaterialTheme.typography.labelSmall)
                     }
                 }
@@ -2345,7 +2345,7 @@ private fun DrumRollCard(p: JsonObject) {
     val length = p.jInt("length").coerceAtLeast(1)
     Column(Modifier.fillMaxWidth().background(Wv.surface).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Padrão: ${p.jStr("name")}", color = Wv.text, style = MaterialTheme.typography.titleMedium,
+            Text(tr("Padrão: %s").format(p.jStr("name")), color = Wv.text, style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f))
             Text("${p.jInt("bpm")} BPM · ${p.jInt("events")} eventos", color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
