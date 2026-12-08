@@ -278,7 +278,7 @@ static void block_line(const struct control *l, char *out, unsigned size)
                                                                                        : MSG_COMMON_WHEN_PRESS));
 }
 
-/* knob 1: another block of the chain (block mode), in chain order, not the routing ones */
+/* knob 1: another block of the chain (block mode), in chain order */
 static void next_block(struct ui_ctx *ui, int d)
 {
     const struct preset *p = &ui->rig->preset;
@@ -288,7 +288,7 @@ static void next_block(struct ui_ctx *ui, int d)
             at = pos;
     for (int step = 1; step <= n; step++) {
         int slot = p->order[((at + d * step) % n + n) % n];
-        if (rig_slot_used(ui->rig, slot) && !rig_is_routing(ui->rig, slot)) {
+        if (rig_slot_used(ui->rig, slot)) {
             ui->link_slot = slot;
             return;
         }

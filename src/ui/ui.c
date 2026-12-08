@@ -597,7 +597,7 @@ void ui_link_param(int slot, int k)
 
 void ui_link_block(int slot)
 {
-    if (!rig_slot_used(ctx.rig, slot) || rig_is_routing(ctx.rig, slot))
+    if (!rig_slot_used(ctx.rig, slot))
         return;
     ctx.link_slot = slot;
     ctx.link_param = -1;

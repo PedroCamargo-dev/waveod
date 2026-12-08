@@ -1710,7 +1710,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     if (ui_pressed(ev, BTN_CTRL)) {                 /* a block: which footswitch switches it; else a new block */
-        if (block && !rig_is_routing(ui->rig, slot))
+        if (block)
             ui_link_block(slot);
         else
             browse(ui);
