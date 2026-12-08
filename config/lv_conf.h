@@ -154,15 +154,17 @@
 	 * - bitmaps with transparency may use ARGB8888
 	 */
 
-	#define LV_DRAW_SW_SUPPORT_RGB565		1
-	#define LV_DRAW_SW_SUPPORT_RGB565A8		1
+	/* waveod: the screen, the layers and the canvases are XRGB8888 / ARGB8888 (blended by the RGB888 and ARGB8888
+	   code), the images RGB888 and A8. The other targets are never drawn to: left out, they free ~50 KB of SDRAM. */
+	#define LV_DRAW_SW_SUPPORT_RGB565		0
+	#define LV_DRAW_SW_SUPPORT_RGB565A8		0
 	#define LV_DRAW_SW_SUPPORT_RGB888		1
 	#define LV_DRAW_SW_SUPPORT_XRGB8888		1
 	#define LV_DRAW_SW_SUPPORT_ARGB8888		1
-	#define LV_DRAW_SW_SUPPORT_L8			1
-	#define LV_DRAW_SW_SUPPORT_AL88			1
+	#define LV_DRAW_SW_SUPPORT_L8			0
+	#define LV_DRAW_SW_SUPPORT_AL88			0
 	#define LV_DRAW_SW_SUPPORT_A8			1
-	#define LV_DRAW_SW_SUPPORT_I1			1
+	#define LV_DRAW_SW_SUPPORT_I1			0
 
 	/* Set the number of draw unit.
      * > 1 requires an operating system enabled in `LV_USE_OS`
