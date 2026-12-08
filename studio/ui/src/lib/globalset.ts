@@ -53,6 +53,10 @@ const standby: Row = { name: 'standby', get title() { return t('global.standby')
                          return [[0, t('global.never')], ...[1, 5, 10, 30, 60].map((n) => [n * 60, t('global.minutes', { n })])] as [number, string][];
                        } } };
 
+/** the SCENES tab: the cards, or the chain's map over the scene keys (setting 42) */
+const sceneView: Row = { name: 'scene_view', get title() { return t('global.scene_view'); }, optional: true,
+                         control: choice('global.scene_cards', 'global.scene_chain', 'global.scene_chain_bank') };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -98,6 +102,7 @@ export const CARDS: Card[] = [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),
     standby,
     row('cursor', 'global.cursor', toggle('global.on_f', 'global.off_f')),
+    sceneView,
     language,
   ]),
   card('exp', 'global.card_exp', 'pedal', [

@@ -348,7 +348,7 @@ overdub shows until it is undone), the levels and a card per footswitch. The foo
 | MENU press | Erase the loop (stopped) |
 | SYNC / 1/2 / REV chips (touch, top right of the waveform) | The same three switches |
 
-Up to 90 s (PRE) or 45 s (POST) with undo, which the stock firmware keeps on; the levels and the place are the
+Up to 89 s (PRE) or 44 s (POST) with undo, which the stock firmware keeps on; the levels and the place are the
 stock firmware's global settings.
 
 **SYNC** (kept across restarts; the stock firmware clears it at its start). A loop closes on the nearest whole
@@ -657,7 +657,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
 | PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
-| DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger |
+| DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger; SCENE SCREEN: CARDS (factory) / CHAIN / CHAIN + BANK, the SCENES tab as the cards or as a map of the chain (its rows, joints and ends, each block lit while on, read only) over the four scene keys, with BANK - / + over C / D in halves on CHAIN + BANK |
 | LATENCY | TEST: opens the latency test, with the last result |
 | SYSTEM | DIAGNOSTICS: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTECTION: a knob picks FAULT / HANG / HANG, NO IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSION: git revision of the build |
 
