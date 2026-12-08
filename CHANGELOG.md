@@ -2,6 +2,16 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.21
+
+- Android app: the chain grid draws the third row (`ROW 3`), 18 cells with the Studio's closer rows.
+- Each row's ends can be tapped to choose where it starts (IN, RTN, AUX) and where it ends (OUT, SEND, merge): in
+  Dual L/R two chains can take two different inputs, and the third row gives a third chain of its own.
+- Dragging a block drops it into the gap under the finger (the pedal's `EDIT_INSERT`); the other blocks open the
+  space and slide into place with a short animation, instead of swapping with the block in front.
+- The app's Studio is the 0.5.20 one (the fork's top bar, tuner and smaller parameter cells) with its i18n tables
+  and the `meters` / TONE3000 backend calls complete.
+
 ## v0.5.20
 
 - The pedal's interface is back to the fork's design: the top bar with a vertical level meter at each end and the

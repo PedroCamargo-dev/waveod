@@ -2,6 +2,17 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.21
+
+- App Android: a grade da cadeia desenha a terceira linha (`LINHA 3`), com 18 células e as filas mais próximas do
+  Studio.
+- As pontas de cada fila podem ser tocadas para escolher onde ela começa (IN, RTN, AUX) e onde termina (OUT, ENVIO,
+  junção): no Dual L/R duas cadeias podem ter duas entradas diferentes, e a terceira linha dá uma terceira cadeia.
+- Arrastar um bloco agora o solta no vão sob o dedo (o `EDIT_INSERT` do pedal); os outros abrem o espaço e deslizam
+  para o lugar com uma animação curta, em vez de trocar com o bloco da frente.
+- O Studio do app é o da 0.5.20 (barra do fork, afinador e células de parâmetro menores), com as tabelas de i18n
+  e as chamadas de `meters` / TONE3000 do backend completas.
+
 ## v0.5.20
 
 - A interface do pedal volta ao desenho do fork: a barra do topo com um medidor vertical em cada ponta e o
