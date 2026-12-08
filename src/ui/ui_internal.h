@@ -118,6 +118,14 @@ void ui_name_favorite(int slot, int fav);       /* the name screen: save block `
 enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE): home */
 void ui_set_mode(int mode);                     /* enum fs_mode; on a mode tab its tab is shown, elsewhere the
                                                    screen stays and a toast tells the mode */
+
+/* GLOBAL > DISPLAY > START PAGE: the screen the pedal boots on, one row per settings_home value (ui.c). Adding a
+   page is a row there plus its text. */
+struct home_page {
+    enum screen_id screen;                      /* the tab it opens (LAST is resolved before the lookup) */
+    uint16_t name;                              /* enum i18n_msg */
+};
+const struct home_page *ui_home_page(int value);    /* its row, clamped to LAST */
 struct ui_ctx *ui_context(void);                /* for code driven from outside the screens (MIDI) */
 void ui_learn(ui_learn_fn fn);                  /* the next footswitch or pedal the player uses goes to fn (once;
                                                    0 = stop learning; showing another screen stops it too) */

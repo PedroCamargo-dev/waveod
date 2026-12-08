@@ -14,9 +14,9 @@ Os footswitches funcionam em um de três modos (veja em [Primeiros passos](01-ge
 - `STOMP`: **A** a **D** ligam e desligam blocos, como uma fileira de pedais.
 - `SCENES`: **A** a **D** chamam as quatro cenas do preset.
 
-Cada modo tem a sua própria tela inicial; segure **EXIT** para voltar a ela. A pedaleira liga no modo em que você a
-deixou. **EFX** em qualquer uma das três telas iniciais passa para o próximo modo: `PRESET` → `STOMP` → `SCENES` →
-`PRESET`.
+Cada modo tem a sua própria tela inicial; segure **EXIT** para voltar a ela. A pedaleira liga no modo escolhido em
+GLOBAL › `DISPLAY` › `TELA INICIAL` (`ÚLTIMO USADO` mantém o modo em que você a deixou). **EFX** em qualquer uma
+das três telas iniciais passa para o próximo modo: `PRESET` → `STOMP` → `SCENES` → `PRESET`.
 
 O que cada footswitch faz é parte do preset, e você pode mudar isso (veja [Controles](07-controls.md)). Este capítulo
 descreve os footswitches como a pedaleira vem de fábrica.

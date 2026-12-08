@@ -30,6 +30,7 @@
   "fw.settings.home_page": "INITIAL PAGE",
   "fw.settings.home_chain": "CHAIN",
   "fw.settings.home_chain_stomp": "CHAIN · STOMP",
+  "fw.settings.home_last": "LAST USED",
   "fw.settings.cab_engine": "CAB / IR ENGINE",
   "fw.settings.spill": "SPILLOVER",
   "fw.settings.scene_edit": "KNOBS IN SCENE",

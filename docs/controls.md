@@ -74,8 +74,8 @@ press (run when the footswitch is released), on a long press, or while it is dow
 several links; a pair runs its press when released (however long it was held, unless it has long press links:
 those run once the pair is held 700 ms, and then nothing on release), its momentary links while both are down. Bank and preset steps repeat while held. A key the preset has no links on
 (in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The pedal
-starts in the mode it was left in, however it was chosen (tab, EFX, the pair, MIDI; preset / stomp: the global
-settings; scene mode: waveod's settings).
+starts in the mode chosen in GLOBAL › DISPLAY › INITIAL PAGE (`LAST USED` keeps the mode it was left in, however
+it was chosen: tab, EFX, the pair, MIDI; preset / stomp: the global settings; scene mode: waveod's settings).
 The EXP 2 jack's footswitches (EXT. FS 1 / 2, keys CK_EXT1 / CK_EXT2, when GLOBAL › EXP 2 JACK takes them) are keys
 too, the same in every mode, with press, long press and while-down links like A-D; one without press links (in the
 preset or the global table) runs its GLOBAL function when released, as the original does.
@@ -135,7 +135,7 @@ pages no longer act on the pedal).
 | Tap | Tap tempo (40..300 BPM): the global tempo when it is on, otherwise the preset's; ignored while the tempo comes from a MIDI clock (GLOBAL › MIDI: TEMPO SOURCE) |
 | Tuner | Tuner |
 | EXP A/B | EXP 1 to the other group (its wah and volume blocks follow) |
-| Mode | The next mode: preset → stomp → scenes → preset (the pedal starts in the mode it was left in) |
+| Mode | The next mode: preset → stomp → scenes → preset (the pedal starts in the page of GLOBAL › DISPLAY › INITIAL PAGE) |
 | Looper | The looper screen (below) |
 | Drum machine | Start / stop; RHYTHM + / - the next / previous pattern |
 

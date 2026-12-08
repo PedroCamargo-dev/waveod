@@ -116,7 +116,8 @@ Neste cartão, apertar o **knob MENU** abre o afinador; para chegar a `DISPLAY`,
 | `BRIGHTNESS` | O brilho da tela, de 10 a 100 % (60 % de fábrica). |
 | `SCREEN TIMEOUT` | `NEVER` (o ajuste de fábrica), ou 1, 5, 10, 30 ou 60 minutos: se nenhum controle for tocado por esse tempo, a tela apaga para poupar o display. O próximo controle a acende de novo. Um footswitch também faz o que faz, então a música continua; um knob, botão ou toque só acende a tela. Mexer no knob MASTER ou num pedal de expressão também a acende. O firmware original guarda o mesmo ajuste (o Display Time dele). |
 | `TOUCH MARK` | `ON` mostra uma marca e a posição dela sob o seu dedo, para testar a tela sensível ao toque. |
-| `LANGUAGE` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` ou `ITALIANO`: o idioma das telas. Elas mudam na hora. |
+| `IDIOMA` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` ou `ITALIANO`: o idioma das telas. Elas mudam na hora. |
+| `TELA INICIAL` | `ÚLTIMO USADO` (o ajuste de fábrica): o pedal abre no modo de footswitch em que foi deixado. `PRESET`, `STOMP` ou `CENAS`: ele sempre abre nesse modo, qualquer que estivesse em uso quando foi desligado. Lido na partida. |
 | `SCENE SCREEN` | `CARDS` (o ajuste de fábrica), `CHAIN` ou `CHAIN + BANK`: o visual da tela SCENES. `CHAIN` mostra um mapa pequeno da cadeia sobre as quatro cenas, cada bloco aceso quando está ligado; `CHAIN + BANK` também põe BANK − e BANK + sobre C e D ([Tocando ao vivo](02-playing-live.md#a-tela-scenes)). |
 
 ### `LATENCY`

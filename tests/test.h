@@ -49,6 +49,7 @@ void test_midi(void);
 void test_wvstore(void);
 void test_wvpresets(void);
 void test_scenes(void);
+void test_settings(void);
 void test_controls(void);
 void test_latency(void);
 void test_cabir(void);

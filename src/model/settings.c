@@ -26,6 +26,7 @@ struct stored {
     uint8_t ctl_list;                       /* added: 0 (older records) = CONTROLES as cards */
     uint8_t cpu_clock;                      /* added: 0 (older records) = 600 MHz */
     uint8_t scene_view;                     /* added: 0 (older records) = the cards */
+    uint8_t home_page;                      /* added: 0 (older records) = LAST, the mode it was left in */
 };
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
@@ -34,7 +35,7 @@ struct stored {
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
 const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
 
-static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0, 0 };
+static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0, 0, SETTINGS_HOME_LAST };
 static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */
 static uint8_t clock_started;               /* settings_start_clock ran: the watchdogs are armed */
 
@@ -66,6 +67,7 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->ctl_list = s->ctl_list;
     o->cpu_clock = s->cpu_clock;
     o->scene_view = s->scene_view;
+    o->home_page = s->home_page;
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -91,6 +93,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->ctl_list = o.ctl_list == 1;
     s->cpu_clock = o.cpu_clock < SETTINGS_CPU_CHOICES ? o.cpu_clock : 0;
     s->scene_view = o.scene_view < SETTINGS_SCENE_VIEWS ? o.scene_view : 0;
+    s->home_page = o.home_page < SETTINGS_HOME_CHOICES ? o.home_page : SETTINGS_HOME_LAST;
 }
 
 void settings_apply(const struct settings *s)
@@ -127,7 +130,8 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->spill == defaults.spill && s->tuner_view == defaults.tuner_view &&
         s->scene_manual == defaults.scene_manual && s->drum_user == defaults.drum_user &&
         s->language == defaults.language && s->ctl_list == defaults.ctl_list &&
-        s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view)
+        s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view &&
+        s->home_page == defaults.home_page)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     int err = settings_record_write(src, &now, sizeof now);

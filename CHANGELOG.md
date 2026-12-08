@@ -4,6 +4,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## v0.5.21
 
+- GLOBAL › DISPLAY › INITIAL PAGE: sets the footswitch mode the pedal boots on (`LAST USED`, `PRESET`, `STOMP` or
+  `SCENES`); `LAST USED`, the factory setting, keeps booting on the last mode used.
 - Android app: the chain grid draws the third row (`ROW 3`), 18 cells with the Studio's closer rows.
 - Each row's ends can be tapped to choose where it starts (IN, RTN, AUX) and where it ends (OUT, SEND, merge): in
   Dual L/R two chains can take two different inputs, and the third row gives a third chain of its own.

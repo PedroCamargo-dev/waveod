@@ -56,7 +56,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
+    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_HOME_PAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
 };
 
 /* the settings' names (EXP 1 / EXP 2 and CPU/RAM/FLASH are the same in every language: title()) */
@@ -90,6 +90,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_BRIGHTNESS] = MSG_SETTINGS_BRIGHTNESS,
     [R_CURSOR] = MSG_SETTINGS_CURSOR,
     [R_LANGUAGE] = MSG_SETTINGS_LANGUAGE,
+    [R_HOME_PAGE] = MSG_SETTINGS_HOME_PAGE,
     [R_CAB_ENGINE] = MSG_SETTINGS_CAB_ENGINE,
     [R_SPILL] = MSG_SETTINGS_SPILL,
     [R_SCENE_EDIT] = MSG_SETTINGS_SCENE_EDIT,
@@ -133,7 +134,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, R_SCENE_VIEW, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, R_HOME_PAGE, R_SCENE_VIEW, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_CPU_CLOCK, R_CLOCKS, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
 };
@@ -396,6 +397,11 @@ static void change(struct ui_ctx *ui, int row, int d)
             settings_apply(st);
         }
         break;
+    case R_HOME_PAGE:                       /* the boot screen: read at the next start, nothing to apply now */
+        if (d)
+            st->home_page = (uint8_t)((st->home_page + SETTINGS_HOME_CHOICES + d % SETTINGS_HOME_CHOICES) %
+                                      SETTINGS_HOME_CHOICES);
+        break;
     case R_CAB_ENGINE:                      /* A / B: the preset reloads on the other engine */
         if (d) {
             st->cab_original = !st->cab_original;
@@ -548,6 +554,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "WAVEOD"); return -1;
     case R_LANGUAGE:    lv_snprintf(out, size, "%s", i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
+    case R_HOME_PAGE:   lv_snprintf(out, size, "%s", T(ui_home_page(st->home_page)->name)); return -1;
     case R_SPILL:
         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
             lv_snprintf(out, size, T(MSG_SETTINGS_SPILL_UP_TO), settings_spill_ms[st->spill] / 1000);

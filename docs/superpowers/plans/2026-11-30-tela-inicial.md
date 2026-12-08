@@ -1,7 +1,9 @@
 # TELA INICIAL — Implementation Plan
 
-> **Status:** implemented (2026-11-30/12-01); the unchecked steps below are the record of the plan, not an
-> outstanding task.
+> **Status:** implemented (2026-11-30/12-01), then **removed** by `dba269e` ("sync the firmware sources with
+> Marcos' main"). The part still wanted (boot on a chosen footswitch mode) came back on 2026-12-08 in
+> `2026-12-08-modo-inicial-design.md`; the chain pages are not back. The unchecked steps below are the record of
+> the original attempt, not an outstanding task.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

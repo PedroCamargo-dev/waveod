@@ -487,6 +487,22 @@ void ui_set_mode(int mode)
     ctx.rev++;
 }
 
+/* GLOBAL > DISPLAY > START PAGE: one row per settings_home value. A new page is a row here plus its text; LAST
+   never reaches the table (settings_home_page resolves it), the row only carries its name for the screen. */
+static const struct home_page home_pages[SETTINGS_HOME_CHOICES] = {
+    [SETTINGS_HOME_LAST]   = { SCR_PRESET, MSG_SETTINGS_HOME_LAST },
+    [SETTINGS_HOME_PRESET] = { SCR_PRESET, MSG_TOP_MODE_PRESET },
+    [SETTINGS_HOME_STOMP]  = { SCR_STOMP,  MSG_TOP_MODE_STOMP },
+    [SETTINGS_HOME_SCENES] = { SCR_SCENE,  MSG_TOP_SCENES },
+};
+
+const struct home_page *ui_home_page(int value)
+{
+    if (value < 0 || value >= SETTINGS_HOME_CHOICES)
+        value = SETTINGS_HOME_LAST;
+    return &home_pages[value];
+}
+
 void ui_name_scene(int n)
 {
     ctx.name_scene = n;
@@ -722,8 +738,8 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     expression_init(&pedals);
     expression_apply(&pedals, rig);
     ui_changed();
-    /* the mode the pedal was left in */
-    show(settings->scene_mode ? SCR_SCENE : globals->fs_group == FS_STOMP ? SCR_STOMP : SCR_PRESET);
+    /* the screen chosen in GLOBAL > DISPLAY > START PAGE (LAST: the footswitch mode it was left in) */
+    show(ui_home_page(settings_home_page(settings, settings->scene_mode, globals->fs_group == FS_STOMP))->screen);
     idle.at = time_ms();
     idle.master = input_pot(POT_MASTER);
     boot_start();

@@ -1,6 +1,7 @@
 /*
  * Pedal settings (waveod's own, see fw/settings_record.h): display brightness, tuner reference and output,
- * touch marker. Loaded at start-up, applied at once when changed, written to the flash on settings_save.
+ * touch marker, the screen the pedal boots on. Loaded at start-up, applied at once when changed,
+ * written to the flash on settings_save.
  */
 #pragma once
 
@@ -25,7 +26,28 @@ struct settings {
     uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
     uint8_t scene_view;                     /* the scenes tab: 0 the cards, 1 the chain over the scene keys, 2 the same with
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
+    uint8_t home_page;                      /* the screen the pedal boots on (enum settings_home) */
 };
+
+/* GLOBAL > DISPLAY > START PAGE: the screen the pedal boots on (ui_home_page in ui.c turns it into a screen).
+   LAST is the behavior without the setting: the footswitch mode it was left in. */
+enum settings_home {
+    SETTINGS_HOME_LAST = 0,                 /* scene_mode / globals fs_group, as before */
+    SETTINGS_HOME_PRESET,
+    SETTINGS_HOME_STOMP,
+    SETTINGS_HOME_SCENES,
+    SETTINGS_HOME_CHOICES,
+};
+
+/* The page the pedal boots on, LAST resolved: the mode it was left in (last_scene = settings.scene_mode,
+   last_stomp = globals.fs_group == FS_STOMP). Always a concrete page, never LAST. */
+static inline int settings_home_page(const struct settings *s, int last_scene, int last_stomp)
+{
+    if (s->home_page == SETTINGS_HOME_PRESET || s->home_page == SETTINGS_HOME_STOMP ||
+        s->home_page == SETTINGS_HOME_SCENES)
+        return s->home_page;
+    return last_scene ? SETTINGS_HOME_SCENES : last_stomp ? SETTINGS_HOME_STOMP : SETTINGS_HOME_PRESET;
+}
 
 #define TUNER_NEEDLE 0                  /* one note: the needle */
 #define TUNER_STROBE 1                  /* one note: the strobe */
