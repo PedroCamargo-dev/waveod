@@ -28,9 +28,14 @@ void fs_corner_set(struct fs_corner *c, int index, const char *name)
 {
     char label[8];
     preset_label(index, label);
-    theme_set_text(c->number, label);
-    theme_set_text(c->name, name[0] ? name : T(MSG_SCREENS_EMPTY));
-    theme_set_color(c->name, name[0] ? C_PRIMARY : C_QUIET);
+    fs_corner_text(c, label, name[0] ? name : T(MSG_SCREENS_EMPTY), name[0] ? C_PRIMARY : C_QUIET);
+}
+
+void fs_corner_text(struct fs_corner *c, const char *number, const char *name, uint32_t name_col)
+{
+    theme_set_text(c->number, number);
+    theme_set_text(c->name, name);
+    theme_set_color(c->name, name_col);
     /* the number in the middle of the row by its capitals, the name after it on the same baseline */
     int y = c->y + (c->h - lv_font_get_line_height(&font_letter_26)) / 2 - 1;
     lv_obj_set_pos(c->number, c->x, y);

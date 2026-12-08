@@ -26,6 +26,9 @@
 #define ICON_W     32               /* ≡, SAVE, ‹, the view: circles */
 #define BACK_HIT   56               /* ‹ takes taps this far from the left edge */
 #define TITLE_X    (PAD + ICON_W + 10)
+#define TITLE_Y    (BTN_Y + (BTN_H - LH_14) / 2)
+#define NOTE_Y     22               /* top_bar_sub_note's line; the title goes up over it */
+#define TITLE_NOTE_Y (NOTE_Y - LH_14 - 1)
 #define MODE_X     (PAD + ICON_W + GAP)
 #define SAVE_X     (UI_W - PAD - ICON_W)
 #define SCENE_W    40
@@ -118,7 +121,7 @@ static struct {
     lv_obj_t *scene_hit, *scene, *scene_text;
     int scene_shown;                                      /* on the main screens' bar: the preset ends before it */
     lv_obj_t *save_hit, *save, *save_icon, *save_dot;
-    lv_obj_t *back_hit, *title;
+    lv_obj_t *back_hit, *title, *note;
     lv_obj_t *view_hit, *view, *view_list, *view_cards;   /* a screen's two views (CONTROLES: cards / list) */
     void (*view_fn)(void);
     lv_obj_t *tab_hit[3], *tab[3], *tab_icon[3], *tab_name[3];  /* the footswitch mode a screen shows (CONTROLES) */
@@ -144,6 +147,8 @@ static const lv_image_dsc_t *mode_icon(int mode)
 
 static void show(lv_obj_t *o, int on)
 {
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;                             /* as it is: no redraw */
     if (on)
         lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
     else
@@ -778,7 +783,11 @@ void top_bar_init(void)
     lv_obj_center(theme_icon(back, &icon_back_18, C_PRIMARY));
     s.title = theme_label(s.box, &font_body_14, C_PRIMARY, 0);
     theme_one_line(s.title, UI_W - PAD - TITLE_X);  /* title_fit: up to what stands at its right */
-    lv_obj_set_pos(s.title, TITLE_X, BTN_Y + (BTN_H - lv_font_get_line_height(&font_body_14)) / 2);
+    lv_obj_set_pos(s.title, TITLE_X, TITLE_Y);
+    s.note = theme_label(s.box, &font_label_12, C_SECOND, 0);  /* top_bar_sub_note: a line under the title */
+    theme_one_line(s.note, UI_W - PAD - TITLE_X);
+    lv_obj_set_pos(s.note, TITLE_X, NOTE_Y);
+    show(s.note, 0);
     s.view = button(SAVE_X, ICON_W, &s.view_hit, on_view, 0);
     s.view_list = view_icon(s.view, 1);
     s.view_cards = view_icon(s.view, 0);
@@ -880,6 +889,7 @@ static void title_fit(void)
     if (visible(s.scene_hit) && right > UI_W - PAD - SCENE_W)
         right = UI_W - PAD - SCENE_W;
     lv_obj_set_width(s.title, right - GAP - TITLE_X);
+    lv_obj_set_width(s.note, right - GAP - TITLE_X);
 }
 
 void top_bar_scene(void)
@@ -892,6 +902,7 @@ void top_bar_tabs(enum screen_id active)
 {
     show(s.back_hit, 0);
     show(s.title, 0);
+    show(s.note, 0);
     show(s.view_hit, 0);
     for (int m = 0; m < 3; m++)
         show(s.tab_hit[m], 0);
@@ -925,6 +936,12 @@ void top_bar_tempo(int lit)
 
 void top_bar_sub(const char *title)
 {
+    top_bar_sub_note(title, 0);
+}
+
+void top_bar_sub_note(const char *title, const char *note)
+{
+    int has_note = note && note[0];
     show(s.menu_hit, 0);
     show(s.mode_hit, 0);
     show(s.preset_hit, 0);
@@ -937,6 +954,13 @@ void top_bar_sub(const char *title)
     show(s.back_hit, 1);
     show(s.title, 1);
     theme_set_text(s.title, title);
+    /* the second line, and the title up over it: changed only when they differ (no redraw on a plain refresh) */
+    if (has_note)
+        theme_set_text(s.note, note);
+    show(s.note, has_note);
+    int y = has_note ? TITLE_NOTE_Y : TITLE_Y;
+    if (lv_obj_get_style_y(s.title, 0) != y)
+        lv_obj_set_y(s.title, y);
     title_fit();
 }
 

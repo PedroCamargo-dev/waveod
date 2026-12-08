@@ -28,6 +28,8 @@ struct fs_corner {
 
 void fs_corner_create(struct fs_corner *c, lv_obj_t *parent, int x, int y, int w, int h);
 void fs_corner_set(struct fs_corner *c, int index, const char *name);
+/* The same with a number and a name of one's own (the BANK screen: the bank's number and the word "Bank"). */
+void fs_corner_text(struct fs_corner *c, const char *number, const char *name, uint32_t name_col);
 
 enum fs_form {
     FS_CARD,        /* A-D: the letter (and a dot), the name on up to two lines, a line under it, one along the bottom */

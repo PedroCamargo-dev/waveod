@@ -25,6 +25,10 @@ void top_bar_tempo(int lit);
 /* Other screens: back button and title, like "EDIT · PÓS". */
 void top_bar_sub(const char *title);
 
+/* The same with a line of small grey text under the title (what the screen is about, a hint); the title moves up
+   over it. note 0 or "" = no second line (top_bar_sub). */
+void top_bar_sub_note(const char *title, const char *note);
+
 /* After top_bar_sub: the scene button at the right end (the screens that edit a block). */
 void top_bar_scene(void);
 
