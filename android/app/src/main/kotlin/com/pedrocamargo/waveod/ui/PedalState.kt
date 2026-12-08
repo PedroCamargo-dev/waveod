@@ -40,6 +40,7 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
     var selectedSlot by mutableStateOf<Int?>(null)
     var selectedCell by mutableStateOf<Int?>(null)
     var params by mutableStateOf<List<Param>>(emptyList())
+    var paramsFailed by mutableStateOf(false)
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
     var info by mutableStateOf<JsonObject?>(null)
@@ -92,6 +93,7 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
     fun select(slot: Int?, cell: Int) {
         selectedSlot = slot
         selectedCell = cell
+        paramsFailed = false
         if (slot == null) {
             params = emptyList()
         } else {
@@ -102,9 +104,9 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
     private suspend fun loadParams(slot: Int) {
         try {
             val list = session.block(slot)
-            withContext(Dispatchers.Main) { params = list }
+            withContext(Dispatchers.Main) { params = list; paramsFailed = false }
         } catch (e: Exception) {
-            withContext(Dispatchers.Main) { params = emptyList() }
+            withContext(Dispatchers.Main) { params = emptyList(); paramsFailed = true }
         }
     }
 
@@ -205,6 +207,19 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
             try {
                 if (r.lanes != null) session.setMode(mode)
                 else session.edit(6, mode, r.route.split, r.route.merge, 0f, null)
+                reloadRig()
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message }
+            }
+        }
+    }
+
+    /** move a divisão/junção: the Studio's EDIT_ROUTE, with the same mode and the other joint kept */
+    fun setRoute(mode: Int, split: Int, merge: Int) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val r = session.edit(Commands.EDIT_ROUTE, mode, split, merge, 0f, null)
+                if (r.result < 0) throw PedalError("O pedal recusou esse roteamento")
                 reloadRig()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message }

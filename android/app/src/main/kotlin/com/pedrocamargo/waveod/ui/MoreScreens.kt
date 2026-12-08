@@ -151,7 +151,7 @@ fun EffectsScreen(session: PedalSession, state: PedalState) {
         val cap = lib?.jInt("capacity") ?: 0
         ScreenHeader(
             t("title.effects"),
-            "${lib?.jArr("modules")?.size ?: 0} módulos  ·  $used / $cap bytes",
+            tr("%d módulos").format(lib?.jArr("modules")?.size ?: 0) + "  ·  $used / $cap bytes",
             actions = {
                 if (source == "pedal") {
                     OutlinedButton(onClick = { pick() }, enabled = !busy, shape = RoundedCornerShape(7.dp)) {
@@ -292,7 +292,7 @@ fun NamScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(t("title.nam"), "Capturas de NAM e do Clone original nos 20 slots") {
+        ScreenHeader(t("title.nam"), tr("Capturas de NAM e do Clone original nos 20 slots")) {
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
@@ -312,7 +312,7 @@ fun NamScreen(session: PedalSession, state: PedalState) {
                         Column(Modifier.weight(1f)) {
                             Text(name, color = if (kind == 0) Wv.off else Wv.text,
                                 style = MaterialTheme.typography.titleMedium)
-                            Text(kindText(kind), color = if (kind == 0) Wv.off else Wv.label,
+                            Text(tr(kindText(kind)), color = if (kind == 0) Wv.off else Wv.label,
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         if (kind in 2..3) Text("%.1f kHz".format(o?.jFloat("sample_rate")?.div(1000f) ?: 0f),
@@ -362,7 +362,7 @@ private fun NamSheet(
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
-            Text(existing?.let { kindText(it.jInt("kind")) } ?: "vazio", color = Wv.label,
+            Text(existing?.let { tr(kindText(it.jInt("kind"))) } ?: tr("vazio"), color = Wv.label,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(14.dp))
             OutlinedButton(onClick = { pick() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(7.dp)) {
@@ -482,7 +482,7 @@ fun IrsScreen(session: PedalSession, state: PedalState) {
     LaunchedEffect(Unit) { reload() }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(t("title.irs"), "20 slots de resposta de impulso") {
+        ScreenHeader(t("title.irs"), tr("20 slots de resposta de impulso")) {
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
             }
@@ -500,7 +500,7 @@ fun IrsScreen(session: PedalSession, state: PedalState) {
                         Column(Modifier.weight(1f)) {
                             Text(s.jStr("name"), color = if (used) Wv.text else Wv.off,
                                 style = MaterialTheme.typography.titleMedium)
-                            Text(if (used) "IR gravada" else "vazio", color = if (used) Wv.label else Wv.off,
+                            Text(if (used) tr("IR gravada") else tr("vazio"), color = if (used) Wv.label else Wv.off,
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         val samples = (s["samples"] as? JsonArray)
@@ -569,7 +569,7 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(existing?.let { if (it.jBool("used")) "IR gravada" else "vazio" } ?: "vazio", color = Wv.label,
+                Text(existing?.let { if (it.jBool("used")) tr("IR gravada") else tr("vazio") } ?: tr("vazio"), color = Wv.label,
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 if (existing?.jBool("used") == true) {
                     var confirm by remember { mutableStateOf(false) }
@@ -703,7 +703,8 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
         val d = drums
         ScreenHeader(
             t("title.drums"),
-            "${d?.jInt("places") ?: 0} lugares · ${d?.jInt("sounds") ?: 0} sons · até ${d?.jInt("max_events") ?: 0} eventos",
+            tr("%d lugares · %d sons · até %d eventos").format(
+                d?.jInt("places") ?: 0, d?.jInt("sounds") ?: 0, d?.jInt("max_events") ?: 0),
         ) {
             TextButton(onClick = { importing = true }) { Text(tr("Importar .mid")) }
             OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
@@ -732,9 +733,9 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
                         Text("%02d".format(i + 1), color = Wv.label, style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.width(40.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(o?.jStr("name")?.ifBlank { "Padrão ${i + 1}" } ?: "vazio",
+                            Text(o?.jStr("name")?.ifBlank { tr("Padrão %d").format(i + 1) } ?: tr("vazio"),
                                 color = if (o == null) Wv.off else Wv.text, style = MaterialTheme.typography.titleMedium)
-                            if (o != null) Text("${o.jInt("bpm")} BPM · ${o.jInt("events")} eventos${if (o.jBool("once")) " · uma vez" else ""}",
+                            if (o != null) Text("${o.jInt("bpm")} BPM · " + tr("%d eventos").format(o.jInt("events")) + if (o.jBool("once")) " · " + tr("uma vez") else "",
                                 color = Wv.label, style = MaterialTheme.typography.bodySmall)
                         }
                         if (o != null) {
@@ -1110,9 +1111,9 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(t("title.perf"), "Perfil do pedal e bench de amps") {
+        ScreenHeader(t("title.perf"), tr("Perfil do pedal e bench de amps")) {
             OutlinedButton(onClick = { live = !live }, shape = RoundedCornerShape(7.dp)) {
-                Text(if (live) "Parar" else "Ao vivo")
+                Text(if (live) tr("Parar") else tr("Ao vivo"))
             }
             OutlinedButton(onClick = { scope.launch { readProfile() } }, shape = RoundedCornerShape(7.dp)) {
                 Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
@@ -1230,7 +1231,7 @@ fun PerfScreen(session: PedalSession, state: PedalState, builder: com.pedrocamar
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(8.dp)).background(Wv.surface).padding(10.dp)) {
-        Text(label.uppercase(), color = Wv.label, style = MaterialTheme.typography.labelSmall)
+        Text(tr(label).uppercase(), color = Wv.label, style = MaterialTheme.typography.labelSmall)
         Text(value, color = Wv.text, style = MaterialTheme.typography.titleLarge)
     }
 }

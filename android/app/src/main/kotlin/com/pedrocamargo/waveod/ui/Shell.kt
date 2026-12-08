@@ -140,7 +140,7 @@ fun SectionTitle(text: String, trailing: @Composable RowScope.() -> Unit = {}) {
     ) {
         Box(Modifier.size(3.dp, 16.dp).clip(RoundedCornerShape(2.dp)).background(Wv.accent))
         Spacer(Modifier.width(9.dp))
-        Text(text.uppercase(), color = Wv.text, style = MaterialTheme.typography.titleLarge,
+        Text(tr(text).uppercase(), color = Wv.text, style = MaterialTheme.typography.titleLarge,
             letterSpacing = 0.6.sp, modifier = Modifier.weight(1f))
         trailing()
     }

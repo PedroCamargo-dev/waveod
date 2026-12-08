@@ -22,16 +22,18 @@ import kotlinx.coroutines.cancel
 class MainActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var session: PedalSession
-    private lateinit var audio: AndroidUsbAudio
+    private var audio: AndroidUsbAudio? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         com.pedrocamargo.waveod.i18n.AppLang.load(this)
-        audio = AndroidUsbAudio(this, filesDir)
+        val demo = com.pedrocamargo.waveod.demo.DemoMode.enabled(this)
+        if (!demo) audio = AndroidUsbAudio(this, filesDir)
         session = PedalSession(
             AndroidMidiPorts(this), scope,
             audio = audio, dataDir = filesDir, cloneFit = AndroidCloneFit.find(this),
+            demo = if (demo) com.pedrocamargo.waveod.demo.DemoTransport(this) else null,
         )
         session.start()
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
@@ -69,7 +71,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (::audio.isInitialized) audio.close()
+        audio?.close()
         if (::session.isInitialized) session.close()
         scope.cancel()
         super.onDestroy()

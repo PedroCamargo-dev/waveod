@@ -4,7 +4,11 @@ import com.pedrocamargo.waveod.core.protocol.Commands
 import com.pedrocamargo.waveod.core.protocol.Pedal
 
 /** The connection state machine of webapp.Api._try / _present / _lost, without the emulator or the bootloader. */
-class LinkMachine(private val ports: MidiPorts, private val timeoutMs: Long = 4000) {
+class LinkMachine(
+    private val ports: MidiPorts,
+    private val timeoutMs: Long = 4000,
+    private val demo: com.pedrocamargo.waveod.core.transport.Transport? = null,
+) {
     @Volatile var status: LinkStatus = LinkStatus("starting")
         private set
 
@@ -18,6 +22,22 @@ class LinkMachine(private val ports: MidiPorts, private val timeoutMs: Long = 40
     fun retry() { /* tick() is the retry */ }
 
     fun tick(): LinkStatus {
+        // the demonstration's pedal: no ports, its recorded answers
+        demo?.let { transport ->
+            if (current == null) {
+                val pedal = Pedal(transport, timeoutMs)
+                val info = try {
+                    pedal.info()
+                } catch (e: Exception) {
+                    set("silent", "py.link_silent", e.message ?: "")
+                    return status
+                }
+                current = pedal
+                connections++
+                set("connected", "", "", name = "Demo", version = info.version, protocol = info.protocol)
+            }
+            return status
+        }
         val pedal = current
         if (pedal != null) {
             val present = try {

@@ -35,8 +35,10 @@ class PedalSession(
     private val audio: com.pedrocamargo.waveod.core.audio.UsbAudio? = null,
     private val dataDir: java.io.File? = null,
     private val cloneFit: com.pedrocamargo.waveod.core.audio.CloneFitRunner? = null,
+    demo: com.pedrocamargo.waveod.core.transport.Transport? = null,
 ) : Backend {
-    private val machine = LinkMachine(ports, timeoutMs)
+    private val demoMode = demo != null
+    private val machine = LinkMachine(ports, timeoutMs, demo)
     private val lock = Any()
     private var job: Job? = null
     @Volatile private var paused = false
@@ -107,10 +109,13 @@ class PedalSession(
         }
     }
 
-    private fun present(): Boolean = try {
-        ports.listOutputs().any { it == machine.status.name }
-    } catch (_: Exception) {
-        false
+    private fun present(): Boolean {
+        if (demoMode) return true
+        return try {
+            ports.listOutputs().any { it == machine.status.name }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     override fun rig(): Rig = call { it.rig() }
@@ -217,7 +222,8 @@ class PedalSession(
     override fun irNames(): List<String> = call { it.irNames() }
     override fun irs(): kotlinx.serialization.json.JsonArray {
         val names = irNames()
-        val slots = userIrs()
+        // the demonstration does not have a flash to read the IRs from: show the names, without audio
+        val slots = if (demoMode) emptyList<com.pedrocamargo.waveod.core.protocol.IrCodec.Slot?>() else userIrs()
         return kotlinx.serialization.json.JsonArray((0 until com.pedrocamargo.waveod.core.protocol.IrCodec.SLOTS).map { i ->
             val s = slots.getOrNull(i)
             buildJsonObject {

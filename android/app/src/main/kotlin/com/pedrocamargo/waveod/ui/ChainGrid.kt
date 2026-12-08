@@ -2,37 +2,35 @@ package com.pedrocamargo.waveod.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -40,22 +38,25 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import com.pedrocamargo.waveod.core.protocol.Chain
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
+import com.pedrocamargo.waveod.i18n.tr
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** The pedal's line icons (studio/ui/src/lib/menus.ts: the design's SVG paths, 24 x 24, round caps). */
 private object ChainIcons {
@@ -106,355 +107,386 @@ fun IconPlus(color: Color, sizeDp: Int = 22) {
 }
 
 /**
- * The chain as waveod Studio draws it: a wire with square, coloured, icon-led tiles and the empty cells as a
- * dashed "add"; IN and OUT close the wire.
- */
-private data class FlowSeg(val seg: ChainFlow.Segment, val top: Dp, val rows: Int)
-private data class FlowCell(val cell: Int, val seg: Int, val row: Int, val col: Int)
-
-/**
- * The chain as a flow: the 12 positions wrapped in the columns the width allows, the names below their tiles and
- * the wires in their own gutters, so nothing runs over a name. Série is one stretch, Paralelo/Dual two (the top
- * lane with Pré/Pós and the second lane), and the routing's diamonds sit on the boundaries between the blocks.
+ * A cadeia como o waveod Studio a desenha: duas filas de seis, blocos de 84 num passo de 120, os fios com as
+ * curvas do `wires.ts`, as pílulas de IN/OUT e os diamantes de divisão/junção — que se arrastam pela fila, como
+ * no Studio, para mudar onde o sinal divide e volta.
  */
 @Composable
 fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> Unit, onJoint: (Int) -> Unit = {}) {
+    val density = LocalDensity.current
     var drag by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
+    var jointDrag by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
     BoxWithConstraints(modifier) {
-        val availH = maxHeight
-        val widthLayout = ChainFlow.layout(maxWidth.value)
-        val cols = widthLayout.cols
-        val gap = ChainFlow.GAP.dp
-        val pad = ChainFlow.PAD.dp
-        val nameH = ChainFlow.NAME.dp
-        val vgap = ChainFlow.VGAP.dp
-        val labelH = ChainFlow.LABEL.dp
-        val between = ChainFlow.BETWEEN.dp
-        val occupied = rig.blocks.map { it.cell }.toSet()
-        val segs = ChainFlow.segments(rig.route.mode, rig.route.split, rig.route.merge, rig.lanes?.cells, occupied)
-        fun rowsOf(seg: ChainFlow.Segment) = ((seg.cells.size + cols - 1) / cols).coerceAtLeast(1)
-        val rowsTotal = segs.sumOf { rowsOf(it) }
-        val fixedH = segs.count { it.label != null } * ChainFlow.LABEL +
-            (segs.size - 1).coerceAtLeast(0) * ChainFlow.BETWEEN + rowsTotal * ChainFlow.NAME +
-            segs.fold(0f) { acc, seg -> acc + (rowsOf(seg) - 1) * ChainFlow.VGAP }
-        val tileDp = ChainFlow.fitTile(widthLayout.tile, availH.value, rowsTotal, fixedH)
-        val sideDp = maxOf(
-            ChainFlow.SIDE,
-            (maxWidth.value - ChainFlow.PAD * 2 - (cols * tileDp + (cols - 1) * ChainFlow.GAP)) / 2f,
-        )
-        val tile = tileDp.dp
-        val side = sideDp.dp
-        val rowPitch = tile + nameH + vgap
-        val left = pad + side
-        val right = left + (tile + gap) * cols.toFloat() - gap
-        var top = 0.dp
-        val placed = segs.map { seg ->
-            if (seg.label != null) top += labelH
-            val rows = ((seg.cells.size + cols - 1) / cols).coerceAtLeast(1)
-            val g = FlowSeg(seg, top, rows)
-            top += (tile + nameH) * rows.toFloat() + vgap * (rows - 1).toFloat() + between
-            g
-        }
-        val height = (top - between).coerceAtLeast(1.dp)
-        val cells = placed.flatMapIndexed { si, g ->
-            g.seg.cells.mapIndexed { i, c -> FlowCell(c, si, i / cols, i % cols) }
-        }
+        val maxW = maxWidth
+        val maxH = maxHeight
         val mode = rig.route.mode
-        val main = placed.firstOrNull { it.seg.splitAt != null } ?: placed.firstOrNull()
-        val other = placed.firstOrNull { it !== main }
+        val splitNow = rig.route.split.coerceIn(0, ChainStage.COLS)
+        val mergeNow = rig.route.merge.coerceIn(0, ChainStage.COLS)
+        val split = jointDrag?.takeIf { it.first == 0 }?.second ?: splitNow
+        val merge = jointDrag?.takeIf { it.first == 1 }?.second ?: mergeNow
+        val row2Used = rig.blocks.any { it.cell in ChainStage.COLS until ChainStage.CELLS }
+        val fold = mode == Chain.SERIAL && !row2Used
+        val stage = remember(mode, split, merge, fold) { ChainStage.stage(mode, split, merge, fold) }
+        val paths = remember(stage) { stage.paths.map { PathParser().parsePathString(it).toPath() } }
+        val occupied = remember(rig.blocks) { rig.blocks.map { it.cell }.toSet() }
 
-        fun boundary(g: FlowSeg, index: Int): Pair<Dp, Dp> {
-            val row = (index / cols).coerceIn(0, g.rows - 1)
-            val y = g.top + rowPitch * row.toFloat() + tile / 2
-            if (index >= g.seg.cells.size) return right to y
-            val col = index % cols
-            val x = if (col == 0) left - gap / 2 else left + (tile + gap) * col.toFloat() - gap / 2
-            return x to y
-        }
-        val splitDp = main?.seg?.splitAt?.let { s ->
-            if (s == 0) ChainFlow.BRANCH.dp to (main.top + tile / 2) else boundary(main, s)
-        }
-        val mergeDp = if (mode == Chain.PARALLEL) main?.seg?.mergeAt?.let { boundary(main, it) } else null
+        val fit = min(maxW.value / stage.w, maxH.value / stage.h)
+        val zoom = if (fit >= 0.55f) min(fit, 1.35f) else 0.55f
+        val stageW = (stage.w * zoom).dp
+        val stageH = (stage.h * zoom).dp
+        // um fio de arredondamento não deve transformar o arrasto direto em "segure para arrastar"
+        val overflowX = stageW > maxW + 1.dp
+        val overflowY = stageH > maxH + 1.dp
+        val needsScroll = overflowX || overflowY
+        val hScroll = rememberScrollState()
+        val vScroll = rememberScrollState()
 
-        val scroll = rememberScrollState()
-        Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = height > availH)) {
-            Box(
-                Modifier.fillMaxWidth().height(maxOf(height, availH))
-                    .padding(top = if (height < availH) (availH - height) / 2 else 0.dp),
-            ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val tilePx = tile.toPx()
-                val gapPx = gap.toPx()
-                val namePx = nameH.toPx()
-                val vgapPx = vgap.toPx()
-                val radius = 8.dp.toPx()
-                val w = 1.4.dp.toPx()
-                val dot = 1.8.dp.toPx()
-                val leftPx = left.toPx()
-                val rightPx = right.toPx()
-                val retL = ChainFlow.RETURN.dp.toPx()
-                val retR = size.width - retL
-                val collX = size.width - ChainFlow.COLLECTOR.dp.toPx()
-                fun rowY(g: FlowSeg, r: Int) = g.top.toPx() + r * (tilePx + namePx + vgapPx) + tilePx / 2
-                fun rowTop(g: FlowSeg, r: Int) = g.top.toPx() + r * (tilePx + namePx + vgapPx)
-                fun diamondAt(x: Float, y: Float) {
-                    val r = 6.dp.toPx()
-                    val outer = Path().apply {
-                        moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close()
-                    }
-                    drawPath(outer, Wv.accent)
-                    val i = 2.5.dp.toPx()
-                    val inner = Path().apply {
-                        moveTo(x, y - i); lineTo(x + i, y); lineTo(x, y + i); lineTo(x - i, y); close()
-                    }
-                    drawPath(inner, Wv.bg)
-                }
-
-                for (g in placed) {
-                    for (r in 0 until g.rows) {
-                        val y = rowY(g, r)
-                        drawLine(Wv.wire, Offset(leftPx, y), Offset(rightPx, y), strokeWidth = w)
-                        if (r < g.rows - 1) {
-                            val bus = rowTop(g, r) + tilePx + namePx + vgapPx / 2
-                            val yn = rowY(g, r + 1)
-                            val path = Path().apply {
-                                moveTo(rightPx, y)
-                                lineTo(retR - radius, y); quadraticBezierTo(retR, y, retR, y + radius)
-                                lineTo(retR, bus - radius); quadraticBezierTo(retR, bus, retR - radius, bus)
-                                lineTo(retL + radius, bus); quadraticBezierTo(retL, bus, retL, bus + radius)
-                                lineTo(retL, yn - radius); quadraticBezierTo(retL, yn, retL + radius, yn)
-                                lineTo(leftPx, yn)
-                            }
-                            drawPath(path, Wv.wire, style = Stroke(w))
-                        }
-                        val count = minOf(cols, g.seg.cells.size - r * cols)
-                        for (c in 0..count) {
-                            val x = leftPx + c * (tilePx + gapPx)
-                            if (x <= rightPx + 0.5f) drawCircle(Wv.wire, dot, Offset(x, y))
-                        }
-                    }
-                }
-
-                if (main != null) {
-                    val y0 = rowY(main, 0)
-                    val yl = rowY(main, main.rows - 1)
-                    if (mode == Chain.SERIAL) {
-                        drawLine(Wv.wire, Offset(leftPx - 8.dp.toPx(), y0), Offset(leftPx, y0), w)
-                        drawCircle(Wv.wire, dot, Offset(leftPx, y0))
-                    } else if (main.seg.splitAt != 0) {
-                        drawLine(Wv.wire, Offset(leftPx - 8.dp.toPx(), y0), Offset(leftPx, y0), w)
-                        drawCircle(Wv.wire, dot, Offset(leftPx, y0))
-                    }
-                    drawLine(Wv.wire, Offset(rightPx, yl), Offset(rightPx + 4.dp.toPx(), yl), w)
-                    drawCircle(Wv.wire, dot, Offset(rightPx, yl))
-                }
-                if (mode == Chain.DUAL && other != null) {
-                    val yl = rowY(other, other.rows - 1)
-                    drawLine(Wv.wire, Offset(rightPx, yl), Offset(rightPx + 4.dp.toPx(), yl), w)
-                    drawCircle(Wv.wire, dot, Offset(rightPx, yl))
-                }
-
-                if (main != null && other != null) {
-                    val split = main.seg.splitAt
-                    if (split != null && splitDp != null) {
-                        val sx = splitDp.first.toPx()
-                        val sy = splitDp.second.toPx()
-                        val yB = rowY(other, 0)
-                        val gutter = if (sx < (leftPx + rightPx) / 2) ChainFlow.BRANCH.dp.toPx() else retR
-                        val path = Path().apply {
-                            if (split == 0) {
-                                moveTo(2.dp.toPx(), sy); lineTo(sx, sy)
-                                moveTo(sx, sy); lineTo(leftPx, sy)
-                            } else {
-                                moveTo(sx, sy); lineTo(gutter, sy)
-                            }
-                            moveTo(gutter, sy); lineTo(gutter, yB)
-                            lineTo(if (gutter < leftPx) leftPx else rightPx, yB)
-                        }
-                        drawPath(path, Wv.wire, style = Stroke(w))
-                        drawCircle(Wv.wire, dot, Offset(if (gutter < leftPx) leftPx else rightPx, yB))
-                        diamondAt(sx, sy)
-                    }
-                    val merge = mergeDp
-                    if (merge != null && mode == Chain.PARALLEL) {
-                        val mx = merge.first.toPx()
-                        val my = merge.second.toPx()
-                        val yBe = rowY(other, other.rows - 1)
-                        // the B output loops under the top lane and joins at the merge diamond, not on the OUT
-                        val loopY = (main.top + (tile + nameH) * main.rows.toFloat() +
-                            vgap * (main.rows - 1).toFloat()).toPx() + 6.dp.toPx()
-                        val path = Path().apply {
-                            moveTo(rightPx, yBe); lineTo(collX, yBe)
-                            lineTo(collX, loopY); lineTo(mx, loopY)
-                            lineTo(mx, my)
-                        }
-                        drawPath(path, Wv.wire, style = Stroke(w))
-                        diamondAt(mx, my)
-                    }
-                }
-            }
-
-            placed.forEach { g ->
-                g.seg.label?.let { text ->
-                    Text(text, color = Wv.off,
-                        style = TextStyle(fontFamily = Wv.display, fontSize = 9.sp, letterSpacing = 0.6.sp),
-                        maxLines = 1,
-                        modifier = Modifier.offset(x = left, y = g.top - labelH + 2.dp))
-                }
-            }
-
-            if (main != null) {
-                val y0 = main.top + tile / 2
-                val yl = main.top + rowPitch * (main.rows - 1).toFloat() + tile / 2
-                if (mode == Chain.SERIAL) {
-                    Box(Modifier.offset(x = left - 32.dp, y = y0 - 11.dp)) { WirePill("IN") }
-                }
-                Box(Modifier.offset(x = right + 4.dp, y = yl - 11.dp)) {
-                    WirePill(if (mode == Chain.DUAL) "L" else "OUT")
-                }
-            }
-            if (mode == Chain.DUAL && other != null) {
-                val yl = other.top + rowPitch * (other.rows - 1).toFloat() + tile / 2
-                Box(Modifier.offset(x = right + 4.dp, y = yl - 11.dp)) { WirePill("R") }
-            }
-            splitDp?.let { (x, y) ->
-                Box(Modifier.offset(x = x - 13.dp, y = y - 13.dp).size(26.dp).clickable { onJoint(0) })
-            }
-            if (mode == Chain.PARALLEL) {
-                mergeDp?.let { (x, y) ->
-                    Box(Modifier.offset(x = x - 13.dp, y = y - 13.dp).size(26.dp).clickable { onJoint(1) })
-                }
-            }
-
-            cells.forEach { c ->
-                val x = left + (tile + gap) * c.col.toFloat()
-                val y = placed[c.seg].top + rowPitch * c.row.toFloat()
-                val block = rig.blocks.firstOrNull { it.cell == c.cell }
-                Box(
-                    Modifier.offset(x = x, y = y).width(tile).height(tile + nameH).pointerInput(block?.slot, c.cell) {
-                        if (block == null) return@pointerInput
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { drag = block.slot to Offset.Zero },
-                            onDrag = { change, amount ->
-                                change.consume()
-                                drag = drag?.let { it.first to it.second + amount }
-                            },
-                            onDragEnd = {
-                                val d = drag
-                                drag = null
-                                if (d != null) {
-                                    val tilePx = tile.toPx()
-                                    val gapPx = gap.toPx()
-                                    fun centerX(o: FlowCell) =
-                                        (left + (tile + gap) * o.col.toFloat()).toPx() + tilePx / 2
-                                    fun centerY(o: FlowCell) =
-                                        (placed[o.seg].top + rowPitch * o.row.toFloat()).toPx() + tilePx / 2
-                                    val px = centerX(c) + d.second.x
-                                    val py = centerY(c) + d.second.y
-                                    var best = c
-                                    var bestD = Float.MAX_VALUE
-                                    for (o in cells) {
-                                        val dx = centerX(o) - px
-                                        val dy = centerY(o) - py
-                                        val dd = dx * dx + dy * dy
-                                        if (dd < bestD) { bestD = dd; best = o }
-                                    }
-                                    val cellLeft = (left + (tile + gap) * best.col.toFloat()).toPx()
-                                    val frac = (px - cellLeft) / tilePx
-                                    if (frac < 0.24f || frac > 0.76f) {
-                                        val lanes = rig.lanes?.cells
-                                        val lane = Chain.laneOf(rig.route.mode, rig.route.split, rig.route.merge, lanes, best.cell)
-                                        val list = Chain.laneCells(rig.route.mode, rig.route.split, rig.route.merge, lanes, lane)
-                                        val at = (list.indexOf(best.cell) + if (frac > 0.76f) 1 else 0)
-                                            .coerceIn(0, list.size)
-                                        state.insertBlock(block.slot, lane, at)
-                                    } else if (best.cell != c.cell) {
-                                        state.moveBlock(block.slot, best.cell)
-                                    }
-                                }
-                            },
-                            onDragCancel = { drag = null },
-                        )
-                    },
-                ) {
-                    ChainCell(
-                        block = block,
-                        selected = block != null && state.selectedSlot == block.slot,
-                        width = tile,
-                        onClick = {
-                            if (block != null) state.select(block.slot, c.cell)
-                            else { state.select(null, c.cell); onAdd(c.cell) }
-                        },
-                        onToggle = { block?.let { state.toggleBlock(it.slot) } },
-                    )
-                }
-            }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WirePill(text: String) {
-    Box(
-        Modifier.clip(RoundedCornerShape(7.dp)).background(Wv.surface)
-            .border(1.dp, Wv.borderOff, RoundedCornerShape(7.dp))
-            .padding(horizontal = 6.dp, vertical = 5.dp),
-    ) {
-        Text(text, color = Wv.label, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun ChainCell(
-    block: RigBlock?,
-    selected: Boolean,
-    width: androidx.compose.ui.unit.Dp,
-    onClick: () -> Unit,
-    onToggle: () -> Unit,
-) {
-    val on = block?.on == true
-    val menu = block?.menu ?: -1
-    val color = if (menu in Wv.menu.indices) Wv.menu[menu] else Wv.dim
-    Column(Modifier.width(width)) {
         Box(
-            Modifier.size(width).clip(RoundedCornerShape(16.dp))
-                .background(Wv.bg)
-                .border(
-                    if (selected) 2.dp else 1.5.dp,
-                    if (selected) Wv.accent else if (on) color else Wv.borderOff,
-                    RoundedCornerShape(16.dp),
-                )
-                .clickable { onClick() },
+            Modifier.fillMaxSize()
+                .horizontalScroll(hScroll, enabled = overflowX)
+                .verticalScroll(vScroll, enabled = overflowY),
+        ) {
+            Box(
+                Modifier.width(maxOf(stageW, maxW)).height(maxOf(stageH, maxH)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(stageW, stageH)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val k = zoom * density.density
+                        withTransform({ scale(k, k, pivot = Offset.Zero) }) {
+                            paths.forEach { drawPath(it, Wv.wire, style = Stroke(2f)) }
+                            for (cell in 0 until ChainStage.CELLS) {
+                                if (cell in occupied) continue
+                                // o pontinho do Studio nas posições vazias (escondido quando a célula está escolhida)
+                                if (state.selectedSlot == null && state.selectedCell == cell) continue
+                                drawCircle(Wv.wire, 3.5f, Offset(ChainStage.cx(cell), ChainStage.cy(cell)))
+                            }
+                        }
+                    }
+
+                    if (mode != Chain.SERIAL) {
+                        val j = stage.joints.firstOrNull { it.which == ChainStage.JointMark.SPLIT }
+                        LaneLabel(
+                            text = tr(if (mode == Chain.DUAL) "CAMINHO L" else "CAMINHO A"),
+                            x = (j?.x ?: ChainStage.X0) + 12f, y = ChainStage.YS[0] - 66f, zoom = zoom,
+                        )
+                        LaneLabel(
+                            text = tr(if (mode == Chain.DUAL) "CAMINHO R" else "CAMINHO B"),
+                            x = ChainStage.X0 + 12f, y = ChainStage.YS[1] - 66f, zoom = zoom,
+                        )
+                    }
+
+                    stage.marks.forEach { StageMark(it, zoom) }
+
+                    for (cell in 0 until ChainStage.CELLS) {
+                        if (cell in occupied) continue
+                        EmptyCell(
+                            selected = state.selectedSlot == null && state.selectedCell == cell,
+                            zoom = zoom, x = ChainStage.cx(cell), y = ChainStage.cy(cell),
+                            onClick = { state.select(null, cell); onAdd(cell) },
+                        )
+                    }
+
+                    for (block in rig.blocks) {
+                        if (block.cell !in 0 until ChainStage.CELLS) continue
+                        val dragging = drag?.first == block.slot
+                        val delta = if (dragging) drag!!.second else Offset.Zero
+                        val side = ChainStage.BLOCK * zoom
+                        val dx = with(density) { delta.x.toDp() }
+                        val dy = with(density) { delta.y.toDp() }
+                        Box(
+                            Modifier
+                                .offset(
+                                    x = (ChainStage.cx(block.cell) * zoom).dp - (side / 2).dp + dx,
+                                    y = (ChainStage.cy(block.cell) * zoom).dp - (side / 2).dp + dy,
+                                )
+                                .width(side.dp)
+                                .zIndex(if (dragging) 2f else 0f)
+                                .pointerInput(block.slot, block.cell) {
+                                    detectTapGestures { state.select(block.slot, block.cell) }
+                                }
+                                .pointerInput(block.slot, block.cell, needsScroll) {
+                                    val start: (Offset) -> Unit = { drag = block.slot to Offset.Zero }
+                                    val move: (PointerInputChange, Offset) -> Unit = { change, amount ->
+                                        change.consume()
+                                        drag = drag?.let { it.first to it.second + amount }
+                                    }
+                                    val end: () -> Unit = {
+                                        val d = drag
+                                        drag = null
+                                        if (d != null) {
+                                            val px = ChainStage.cx(block.cell) + d.second.x / zoom
+                                            val py = ChainStage.cy(block.cell) + d.second.y / zoom
+                                            var best = block.cell
+                                            var bestD = Float.MAX_VALUE
+                                            for (cell in 0 until ChainStage.CELLS) {
+                                                val ox = ChainStage.cx(cell) - px
+                                                val oy = ChainStage.cy(cell) - py
+                                                val dd = ox * ox + oy * oy
+                                                if (dd < bestD) {
+                                                    bestD = dd
+                                                    best = cell
+                                                }
+                                            }
+                                            if (best != block.cell) state.moveBlock(block.slot, best)
+                                        }
+                                    }
+                                    val cancel: () -> Unit = { drag = null }
+                                    if (needsScroll) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = start, onDrag = move, onDragEnd = end, onDragCancel = cancel,
+                                        )
+                                    } else {
+                                        detectDragGestures(
+                                            onDragStart = start, onDrag = move, onDragEnd = end, onDragCancel = cancel,
+                                        )
+                                    }
+                                },
+                        ) {
+                            ChainCell(
+                                block = block,
+                                selected = state.selectedSlot == block.slot,
+                                zoom = zoom,
+                            )
+                        }
+                    }
+
+                    for (j in stage.joints) {
+                        val which = when (j.which) {
+                            ChainStage.JointMark.SPLIT -> 0
+                            ChainStage.JointMark.MERGE -> 1
+                            else -> continue
+                        }
+                        JointHandle(
+                            x = j.x,
+                            y = j.y,
+                            zoom = zoom,
+                            committed = if (which == 0) splitNow else mergeNow,
+                            range = if (which == 0) {
+                                0..(if (mode == Chain.PARALLEL) (mergeNow - 1).coerceAtLeast(0) else ChainStage.COLS - 1)
+                            } else {
+                                (splitNow + 1)..ChainStage.COLS
+                            },
+                            onTap = { onJoint(which) },
+                            onPreview = { col -> jointDrag = which to col },
+                            onPreviewEnd = { jointDrag = null },
+                            onCommit = { col ->
+                                val s = if (which == 0) col else splitNow
+                                val m = if (which == 1) col else mergeNow
+                                state.setRoute(mode, s, m)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StageMark(m: ChainStage.EndMark, zoom: Float) {
+    val side = (if (m.pill) ChainStage.PILL else ChainStage.RING * 2) * zoom
+    val x = (m.x * zoom).dp - side.dp / 2
+    val y = (m.y * zoom).dp - side.dp / 2
+    if (m.pill) {
+        val shape = RoundedCornerShape((14 * zoom).dp)
+        Box(
+            Modifier.offset(x, y).size(side.dp).clip(shape).background(Wv.surface)
+                .border((1 * zoom).dp, Wv.borderOff, shape),
             contentAlignment = Alignment.Center,
         ) {
-            if (block == null) {
-                // dashed "add" cell, as the Studio's empty gap
-                Canvas(Modifier.fillMaxSize()) {
-                    drawRoundRect(
-                        color = Wv.wire, style = Stroke(
-                            width = 1.2.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+            Text(
+                markText(m),
+                color = Wv.label,
+                style = TextStyle(
+                    fontFamily = Wv.display, fontWeight = FontWeight.Bold,
+                    fontSize = (15 * zoom).sp, letterSpacing = (0.9 * zoom).sp,
+                ),
+            )
+        }
+    } else {
+        Canvas(Modifier.offset(x, y).size(side.dp)) {
+            drawCircle(Wv.bg)
+            drawCircle(
+                Wv.wire, radius = size.minDimension / 2 - zoom * density,
+                style = Stroke(
+                    width = 2f * zoom * density,
+                    pathEffect = if (m.loose) PathEffect.dashPathEffect(
+                        floatArrayOf(3f * zoom * density, 3f * zoom * density),
+                    ) else null,
+                ),
+            )
+        }
+    }
+}
+
+private fun markText(m: ChainStage.EndMark): String {
+    if (!m.pill) return ""
+    if (!m.out) return when (m.kind) {
+        ChainStage.SRC_IN -> "IN"
+        ChainStage.SRC_RTN -> "RTN"
+        ChainStage.SRC_AUX -> "AUX"
+        else -> ""
+    }
+    return when {
+        m.kind == ChainStage.DST_SND -> "SND"
+        m.pan == 0 -> "L"
+        m.pan == 100 -> "R"
+        else -> "OUT"
+    }
+}
+
+@Composable
+private fun LaneLabel(text: String, x: Float, y: Float, zoom: Float) {
+    Text(
+        text,
+        color = Wv.dim,
+        style = TextStyle(
+            fontFamily = Wv.display, fontWeight = FontWeight.SemiBold,
+            fontSize = (11 * zoom).sp, letterSpacing = (1.1 * zoom).sp,
+        ),
+        maxLines = 1,
+        modifier = Modifier.offset(x = (x * zoom).dp, y = (y * zoom).dp),
+    )
+}
+
+/** uma posição vazia: o ponto do Studio; escolhida, o tracejado e o "+" */
+@Composable
+private fun EmptyCell(selected: Boolean, zoom: Float, x: Float, y: Float, onClick: () -> Unit) {
+    val side = (ChainStage.BLOCK * zoom).dp
+    Box(
+        Modifier.offset(x = (x * zoom).dp - side / 2, y = (y * zoom).dp - side / 2).size(side)
+            .pointerInput(Unit) { detectTapGestures { onClick() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawRoundRect(
+                    color = Wv.accent,
+                    style = Stroke(
+                        width = 2f * zoom * density,
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(5f * zoom * density, 4f * zoom * density),
                         ),
-                        cornerRadius = CornerRadius(16.dp.toPx()),
-                    )
-                }
-                IconPlus(Wv.dim, (width.value * 0.32f).toInt().coerceAtLeast(16))
-            } else {
-                MenuIcon(menu, if (on) color else Wv.dim, (width.value * 0.46f).toInt().coerceAtLeast(18))
+                    ),
+                    cornerRadius = CornerRadius(20f * zoom * density),
+                )
+            }
+            IconPlus(Wv.accent, (26 * zoom).roundToInt().coerceAtLeast(14))
+        }
+    }
+}
+
+/** o bloco: a face com o ícone do menu e o nome embaixo, como o `.spot` do Studio */
+@Composable
+private fun ChainCell(block: RigBlock?, selected: Boolean, zoom: Float) {
+    val side = (ChainStage.BLOCK * zoom).dp
+    val shape = RoundedCornerShape((20 * zoom).dp)
+    val menu = block?.menu ?: -1
+    val color = if (menu in Wv.menu.indices) Wv.menu[menu] else Wv.dim
+    val on = block?.on == true
+    val icon = (36 * zoom).roundToInt().coerceAtLeast(16)
+    Column(Modifier.width(side), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(side + (10 * zoom).dp), contentAlignment = Alignment.Center) {
+            if (selected) {
+                Box(
+                    Modifier.size(side + (8 * zoom).dp)
+                        .border((2 * zoom).dp, color, RoundedCornerShape((26 * zoom).dp)),
+                )
+            }
+            Box(
+                Modifier.size(side).clip(shape)
+                    .background(if (selected) color.copy(alpha = 0.16f).compositeOver(Wv.bg) else Wv.bg)
+                    .border(
+                        width = ((if (selected) 3f else 2f) * zoom).dp,
+                        color = if (on) color else Wv.borderOff,
+                        shape = shape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (block != null) MenuIcon(menu, if (on) color else Wv.dim, icon)
             }
         }
         if (block != null) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height((ChainStage.LABEL_GAP * zoom).dp))
             Text(
                 block.name,
-                color = if (on) Wv.text else Wv.label,
-                style = TextStyle(fontFamily = Wv.display, fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                color = if (on) Wv.text else Wv.off,
+                style = TextStyle(
+                    fontFamily = Wv.display, fontWeight = FontWeight.SemiBold,
+                    fontSize = (14 * zoom).sp,
+                ),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.width((ChainStage.LABEL_W * zoom).dp),
             )
         }
+    }
+}
+
+/**
+ * O diamante de divisão/junção: arrastar pela fila muda a coluna em que o sinal divide ou volta (o mesmo
+ * `EDIT_ROUTE` do Studio); um toque abre os níveis da divisão.
+ */
+@Composable
+private fun JointHandle(
+    x: Float,
+    y: Float,
+    zoom: Float,
+    committed: Int,
+    range: IntRange,
+    onTap: () -> Unit,
+    onPreview: (Int) -> Unit,
+    onPreviewEnd: () -> Unit,
+    onCommit: (Int) -> Unit,
+) {
+    val nowCommitted by rememberUpdatedState(committed)
+    val nowRange by rememberUpdatedState(range)
+    val nowZoom by rememberUpdatedState(zoom)
+    val tap by rememberUpdatedState(onTap)
+    val preview by rememberUpdatedState(onPreview)
+    val previewEnd by rememberUpdatedState(onPreviewEnd)
+    val commit by rememberUpdatedState(onCommit)
+    val hit = (34 * zoom).dp
+    Box(
+        Modifier
+            .offset(x = (x * zoom).dp - hit / 2, y = (y * zoom).dp - hit / 2)
+            .size(hit)
+            .pointerInput(Unit) { detectTapGestures { tap() } }
+            .pointerInput(Unit) {
+                var start = nowCommitted
+                var last = start
+                var acc = 0f
+                detectDragGestures(
+                    onDragStart = {
+                        start = nowCommitted
+                        last = start
+                        acc = 0f
+                        preview(start)
+                    },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        acc += amount.x
+                        val col = (start + (acc / (ChainStage.PITCH * nowZoom)).roundToInt())
+                            .coerceIn(nowRange.first, nowRange.last)
+                        last = col
+                        preview(col)
+                    },
+                    onDragEnd = {
+                        previewEnd()
+                        if (last != nowCommitted) commit(last)
+                    },
+                    onDragCancel = { previewEnd() },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size((ChainStage.JOINT * zoom).dp).rotate(45f)
+                .background(Wv.bg, RoundedCornerShape((3 * zoom).dp))
+                .border((2 * zoom).dp, Wv.accent, RoundedCornerShape((3 * zoom).dp)),
+        )
     }
 }

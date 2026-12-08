@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.pedrocamargo.waveod.i18n.AppLang
 import com.pedrocamargo.waveod.i18n.Lang
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.demo.DemoMode
 import com.pedrocamargo.waveod.i18n.tr
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -183,6 +184,13 @@ private fun WaveodTopBar(state: PedalState, update: JsonObject?, onUpdate: () ->
                         onClick = { menu = false; onUpdate() })
                     DropdownMenuItem(text = { Text(t("title.language") + "…") },
                         onClick = { menu = false; languageOpen = true })
+                    if (DemoMode.enabled(context)) {
+                        DropdownMenuItem(text = { Text(t("demo.exit")) }, onClick = {
+                            menu = false
+                            DemoMode.set(context, false)
+                            (context as? android.app.Activity)?.recreate()
+                        })
+                    }
                 }
             }
         }
@@ -298,6 +306,15 @@ private fun ConnectScreen(state: PedalState) {
                 Text(t("connect.try"))
             }
         }
+        Spacer(Modifier.height(12.dp))
+        val context = LocalContext.current
+        OutlinedButton(
+            onClick = {
+                DemoMode.set(context, true)
+                (context as? android.app.Activity)?.recreate()
+            },
+            shape = RoundedCornerShape(8.dp),
+        ) { Text(t("demo.enter")) }
         Spacer(Modifier.height(10.dp))
         Text(
             if (state.midiDevices.isEmpty()) t("connect.midi_none")

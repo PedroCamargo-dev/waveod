@@ -368,7 +368,11 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
         if (block == null || state.params.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    if (block == null) "Toque num bloco para ver os parâmetros" else "Lendo os parâmetros…",
+                    when {
+                        block == null -> tr("Toque num bloco para ver os parâmetros")
+                        state.paramsFailed -> tr("Não foi possível ler os parâmetros deste bloco")
+                        else -> tr("Lendo os parâmetros…")
+                    },
                     color = Wv.off, style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -694,8 +698,8 @@ private fun PresetDetailSheet(
             Text(p.name.ifBlank { "—" }, style = MaterialTheme.typography.headlineMedium, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
             Text(
-                when (p.place) { 0 -> "waveod"; 1 -> "original"; else -> "vazio" } +
-                    if (state.rig?.index == p.index) " · ATUAL" else "",
+                when (p.place) { 0 -> "waveod"; 1 -> "original"; else -> tr("vazio") } +
+                    if (state.rig?.index == p.index) " · " + tr("ATUAL") else "",
                 color = Wv.label, style = MaterialTheme.typography.bodySmall,
             )
             val c = info
@@ -770,7 +774,7 @@ private fun PresetRow(p: PresetEntry, state: PedalState, onDetails: () -> Unit, 
             Text(p.name, color = if (p.place == 2) Wv.off else Wv.text, style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                when (p.place) { 0 -> "waveod"; 1 -> "original"; else -> "vazio" } + if (live) " · ATUAL" else "",
+                when (p.place) { 0 -> "waveod"; 1 -> "original"; else -> tr("vazio") } + if (live) " · " + tr("ATUAL") else "",
                 color = if (live) Wv.accent else Wv.off, style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -937,7 +941,7 @@ fun PedalScreen(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(t("title.pedal"), "Memória, flash e firmware") {
+        ScreenHeader(t("title.pedal"), tr("Memória, flash e firmware")) {
             OutlinedButton(onClick = onReamp, shape = RoundedCornerShape(7.dp)) { Text(tr("Reamp")) }
             OutlinedButton(onClick = onLevel, shape = RoundedCornerShape(7.dp)) { Text(tr("Level")) }
         }
@@ -947,13 +951,15 @@ fun PedalScreen(
                 Text(tr("Lendo o pedal…"), color = Wv.label)
             } else {
                 val store = (info["store"] as? JsonObject)?.let { s ->
-                    "setores ${s.num("sectors")} · usados ${s.num("sectors") - s.num("free")} · livres ${s.num("free")}"
+                    tr("setores %d · usados %d · livres %d").format(
+                        s.num("sectors"), s.num("sectors") - s.num("free"), s.num("free"))
                 } ?: ""
                 Key("Modelo", info.str("name"))
                 Key("Firmware", "waveod ${info.str("version")}")
                 Key("Protocolo", info.int("protocol").toString())
                 Key("Preset ativo", PresetCodec.label(info.int("active")))
-                Key("Presets", "${info.int("own")} waveod · ${info.int("original")} originais · ${info.int("vacant")} vazios")
+                Key("Presets", tr("%d waveod · %d originais · %d vazios").format(
+                    info.int("own"), info.int("original"), info.int("vacant")))
                 if (store.isNotEmpty()) Key("Memória", store)
             }
         }
@@ -1051,7 +1057,7 @@ private fun Card2(content: @Composable () -> Unit) {
 @Composable
 private fun Key(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, color = Wv.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(120.dp))
+        Text(tr(label), color = Wv.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(120.dp))
         Text(value, color = Wv.text, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -1078,7 +1084,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                 color = Wv.label, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Série", "Paralelo", "Dual L/R").forEachIndexed { i, label ->
+                listOf(t("routing.serie"), t("routing.paralelo"), t("routing.dual")).forEachIndexed { i, label ->
                     val on = rig.route.mode == i
                     Box(Modifier.clip(RoundedCornerShape(6.dp))
                         .background(if (on) Wv.accent else Wv.raised)
@@ -1160,7 +1166,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                             }
                         }
                     }
-                    LevelSlider("Nível de entrada", r.inEnd.level, r.liveIn) { state.setJoint(12 + row, it) }
+                    LevelSlider(tr("Nível de entrada"), r.inEnd.level, r.liveIn) { state.setJoint(12 + row, it) }
                     LevelSlider("Nível de saída", r.outEnd.level, r.liveOut) { state.setJoint(15 + row, it) }
                     LevelSlider("Pan (Out A/B)", r.outEnd.pan, r.livePan) { state.setJoint(18 + row, it) }
                 }
@@ -1379,16 +1385,17 @@ private fun RouteSegmenter(mode: Int, onPick: (Int) -> Unit) {
             .border(1.dp, Wv.line, RoundedCornerShape(8.dp)).padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        listOf("Série", "Paralelo", "Dual L/R").forEachIndexed { i, label ->
+        listOf(t("routing.serie"), t("routing.paralelo"), t("routing.dual")).forEachIndexed { i, label ->
             val on = mode == i
             Box(
-                Modifier.clip(RoundedCornerShape(6.dp))
+                Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(6.dp))
                     .background(if (on) Wv.accent else Color.Transparent)
                     .clickable { onPick(i) }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(label, color = if (on) Wv.accentInk else Wv.label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), maxLines = 1)
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1)
             }
         }
     }
