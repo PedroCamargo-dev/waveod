@@ -199,7 +199,9 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
         val preview = plan?.takeIf { it.kind == Chain.INSERT_OK }?.cells
 
         val fit = min(maxW.value / stage.w, maxH.value / stage.h)
-        val zoom = if (fit >= 0.55f) min(fit, 1.35f) else 0.55f
+        // num celular deitado a altura é curta: deixa a grade inteira caber em vez de cortar a segunda fila
+        val minZoom = if (maxW > maxH && maxH.value < 500f) 0.30f else 0.55f
+        val zoom = if (fit >= minZoom) min(fit, 1.35f) else minZoom
         val stageW = (stage.w * zoom).dp
         val stageH = (stage.h * zoom).dp
         // um fio de arredondamento não deve transformar o arrasto direto em "segure para arrastar"

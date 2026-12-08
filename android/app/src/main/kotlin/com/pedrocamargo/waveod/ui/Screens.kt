@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -111,7 +112,10 @@ fun GradeScreen(state: PedalState) {
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 900.dp
+        // um celular deitado cabe lado a lado como o tablet, mesmo com menos de 900dp de largura
+        val landscape = maxWidth > maxHeight
+        val wide = maxWidth >= 900.dp || (landscape && maxWidth >= 560.dp)
+        val panelWidth = if (maxWidth >= 900.dp) 350.dp else 300.dp
         Column(Modifier.fillMaxSize()) {
             PresetBar(state, rig, onAdd = { browser = true }, onMove = { moving = true }, onRoute = { routing = true },
                 onTempo = { tempoOpen = true }, onScenes = { scenesOpen = true },
@@ -125,8 +129,8 @@ fun GradeScreen(state: PedalState) {
                         onAdd = { cell -> joint = null; state.select(null, cell); browser = true },
                         onBlock = { slot, cell -> joint = null; state.select(slot, cell) },
                         onJoint = { joint = it })
-                    if (joint != null) JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.width(330.dp).fillMaxHeight())
-                    else if (state.selectedSlot != null) ParamPanel(state, Modifier.width(350.dp).fillMaxHeight())
+                    if (joint != null) JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.width(panelWidth).fillMaxHeight())
+                    else if (state.selectedSlot != null) ParamPanel(state, Modifier.width(panelWidth).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -209,40 +213,25 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val scenes = rig.scene.names
-                scenes.forEachIndexed { i, name ->
-                    val on = rig.scene.active == i
-                    Box(
-                        Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(if (on) Wv.accent else Wv.surface)
-                            .border(1.dp, if (on) Wv.accent else Wv.line, RoundedCornerShape(6.dp))
-                            .clickable { state.scene(i) }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    ) {
-                        Text("C${i + 1}", color = if (on) Wv.accentInk else Wv.label,
-                            style = MaterialTheme.typography.labelSmall)
-                    }
+            if (narrow) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SceneChips(state, rig.scene.names)
+                    Spacer(Modifier.weight(1f))
+                    PresetMenu(state, onScenes, onRoute, onTempo)
                 }
-                Spacer(Modifier.weight(1f))
-                RouteSegmenter(rig.route.mode, rig.lanes,
-                    onPick = { state.setRoute(it) }, onRow3 = { state.setRow3(it) })
-                var presetMenu by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(onClick = { presetMenu = true }, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Outlined.MoreVert, "Mais do preset", tint = Wv.off, modifier = Modifier.size(16.dp))
-                    }
-                    DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }, containerColor = Wv.raised) {
-                        DropdownMenuItem(text = { Text(tr("Controles do preset…")) }, onClick = {
-                            presetMenu = false
-                            state.controlsIndex = null
-                            state.controlsGlobal = false
-                            state.controlsOpen = true
-                        })
-                        DropdownMenuItem(text = { Text(tr("Cenas…")) }, onClick = { presetMenu = false; onScenes() })
-                        DropdownMenuItem(text = { Text(tr("Roteamento…")) }, onClick = { presetMenu = false; onRoute() })
-                        DropdownMenuItem(text = { Text(tr("Tempo e volume…")) }, onClick = { presetMenu = false; onTempo() })
-                    }
+                Spacer(Modifier.height(6.dp))
+                // a barra de roteamento inteira numa linha só, com os quatro chips (inclusive a Linha 3)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    RouteSegmenter(rig.route.mode, rig.lanes,
+                        onPick = { state.setRoute(it) }, onRow3 = { state.setRow3(it) })
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SceneChips(state, rig.scene.names)
+                    Spacer(Modifier.weight(1f))
+                    RouteSegmenter(rig.route.mode, rig.lanes,
+                        onPick = { state.setRoute(it) }, onRow3 = { state.setRow3(it) })
+                    PresetMenu(state, onScenes, onRoute, onTempo)
                 }
             }
             if (narrow) {
@@ -260,6 +249,46 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
         }
     }
     HorizontalDivider(color = Wv.line)
+}
+
+/** os C1..C4 das cenas, iguais na barra larga e na estreita */
+@Composable
+private fun SceneChips(state: PedalState, names: List<String>) {
+    names.forEachIndexed { i, _ ->
+        val on = state.rig?.scene?.active == i
+        Box(
+            Modifier.clip(RoundedCornerShape(6.dp))
+                .background(if (on) Wv.accent else Wv.surface)
+                .border(1.dp, if (on) Wv.accent else Wv.line, RoundedCornerShape(6.dp))
+                .clickable { state.scene(i) }
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        ) {
+            Text("C${i + 1}", color = if (on) Wv.accentInk else Wv.label,
+                style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+/** o menu do preset (controles, cenas, roteamento, tempo e volume) */
+@Composable
+private fun PresetMenu(state: PedalState, onScenes: () -> Unit, onRoute: () -> Unit, onTempo: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(30.dp)) {
+            Icon(Icons.Outlined.MoreVert, "Mais do preset", tint = Wv.off, modifier = Modifier.size(16.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
+            DropdownMenuItem(text = { Text(tr("Controles do preset…")) }, onClick = {
+                open = false
+                state.controlsIndex = null
+                state.controlsGlobal = false
+                state.controlsOpen = true
+            })
+            DropdownMenuItem(text = { Text(tr("Cenas…")) }, onClick = { open = false; onScenes() })
+            DropdownMenuItem(text = { Text(tr("Roteamento…")) }, onClick = { open = false; onRoute() })
+            DropdownMenuItem(text = { Text(tr("Tempo e volume…")) }, onClick = { open = false; onTempo() })
+        }
+    }
 }
 
 /** the selected block's actions (move/insert, copy, paste, remove) */
