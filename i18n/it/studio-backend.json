@@ -107,6 +107,7 @@
   "studio.py.bad_info": "risposta inattesa alla richiesta di informazioni",
   "studio.py.flash_status_short": "risposta troppo corta alla richiesta dello stato della flash (protocollo 13?)",
   "studio.py.clocks_short": "risposta troppo corta alla richiesta dei clock (protocollo 20?)",
+  "studio.py.meters_short": "risposta breve alla richiesta degli indicatori (protocollo 21?)",
   "studio.py.lock_test_short": "risposta troppo corta al test del blocco",
   "studio.py.get_failed": "il pedale non ha restituito il preset {n}",
   "studio.py.describe_failed": "il pedale non ha descritto il preset {n}",

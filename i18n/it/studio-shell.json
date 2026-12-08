@@ -26,5 +26,7 @@
   "studio.status.aria": "Connessione",
   "studio.status.firmware": "firmware {version}",
   "studio.status.protocol": "protocollo {n}",
+  "studio.status.meters_title": "I livelli di ingresso e uscita del pedale (da -48 a 0 dBFS) e il carico del DSP, come nella sua barra in alto",
+  "studio.status.cpu_title": "La temperatura e il clock della CPU, come in GLOBAL › SYSTEM",
   "studio.tab.wvlib": "wvlib"
 }

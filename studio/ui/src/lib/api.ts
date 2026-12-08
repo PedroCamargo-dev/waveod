@@ -5,7 +5,7 @@
 import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
-  PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
+  PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState,
 } from './types';
 
@@ -16,6 +16,7 @@ export interface Backend {
   setLanguage(code: string): Promise<void>;
   status(): Promise<LinkStatus>;
   retry(): Promise<void>;
+  meters(): Promise<Meters | null>;      // the status bar's meters; null while the pedal is busy or too old
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -139,6 +140,7 @@ interface PyApi {
   set_language(code: string): Promise<null>;
   status(): Promise<LinkStatus>;
   retry(): Promise<null>;
+  meters(): Promise<Meters | null>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -261,6 +263,7 @@ class PyBackend implements Backend {
   async setLanguage(code: string) { await this.api.set_language(code); }
   status() { return this.api.status(); }
   async retry() { await this.api.retry(); }
+  meters() { return this.api.meters(); }
   hello() { return this.api.hello(); }
   rig() { return this.api.rig(); }
   block(slot: number) { return this.api.block(slot); }

@@ -11,7 +11,7 @@ import { routeInsert } from './route';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
-  PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
+  PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState,
 } from './types';
 import data from './demo.json';
@@ -52,6 +52,8 @@ interface Place { src: number; name: string; place: number; origin: number }
 const NO_FILES = 'Arquivos só no app (waveod-studio-web.bat): a demonstração no navegador não grava nada';
 
 const FIX = data as unknown as Fixture;
+/** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (the meters: 21) */
+const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 21);
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -182,7 +184,7 @@ export class DemoBackend implements Backend {
 
   async status(): Promise<LinkStatus> {
     const base = { transport: 'demonstração', attempts: ++this.tries, name: 'Matribox II Pro', version: demoVersion(),
-                   protocol: FIX.info.protocol, message: '', connections: 1 };
+                   protocol: DEMO_PROTOCOL, message: '', connections: 1 };
     const t = (Date.now() - this.born) / 1000;
     const fixed: Record<string, Partial<LinkStatus>> = {
       searching: { phase: 'searching', message: 'Nenhum pedal conectado.', name: '' },
@@ -204,10 +206,16 @@ export class DemoBackend implements Backend {
   }
 
   async retry() { this.tries = 0; }
+  async meters(): Promise<Meters | null> {     // a guitar-like level that comes and goes
+    const s = Date.now() / 1000, swell = 0.5 + 0.5 * Math.sin(s * 1.3);
+    const inp = 0.05 + 0.25 * swell * Math.random();
+    return { in_peak: inp, out_peak: Math.min(1, inp * 2.2), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
+             temp_c: 56.8, core_mhz: 816 };
+  }
 
   async hello(): Promise<Hello> {
     return { connected: true, transport: 'demonstração', name: 'demonstração', version: demoVersion(),
-             protocol: FIX.info.protocol };
+             protocol: DEMO_PROTOCOL };
   }
 
   async rig(): Promise<Rig> {

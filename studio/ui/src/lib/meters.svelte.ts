@@ -1,0 +1,64 @@
+// The status bar's meters: the pedal's IN and OUT peaks and its DSP load (protocol 21, 0x1F000028), drawn with
+// the ballistics of the pedal's top bar (src/ui/widgets/top_bar.c): -48..0 dBFS, the level falls back, a peak
+// marker drops slowly, the DSP load falls back too; then the CPU's temperature and clock (GLOBAL › SYSTEM's).
+// Read beside the other calls (never queued behind one: the backend answers null while the pedal is busy).
+
+import { studio } from './store.svelte';
+
+export const METERS_PROTOCOL = 21;
+const POLL_MS = 100;
+const FLOOR_DB = 48;
+// the pedal's are per 50 ms update; these per POLL_MS
+const FALL = 0.85 ** 2, PEAK_FALL = 0.024, DSP_FALL = 0.9 ** 2;
+
+/** 0..1 on the meter's dB scale (top_bar_meter_pos) */
+const pos = (peak: number) =>
+  peak <= 0 ? 0 : Math.min(1, Math.max(0, (20 * Math.log10(peak) + FLOOR_DB) / FLOOR_DB));
+
+class MeterState {
+  level = $state([0, 0]);              // IN, OUT: 0..1 of the scale
+  peak = $state([0, 0]);
+  dsp = $state(0);                     // %
+  live = $state(false);                // readings coming in
+  temp = $state<number | null>(null);  // C
+  mhz = $state(0);
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  start() {
+    if (this.timer) return;
+    const tick = async () => {
+      try {
+        const m = await studio.direct((b) => b.meters());
+        if (m) {
+          this.take(m.in_peak, m.out_peak, m.period_ms > 0 ? (100 * m.worst_ms) / m.period_ms : 0);
+          this.temp = m.temp_c;
+          this.mhz = m.core_mhz;
+        }
+      } catch { /* the pedal away: the link's own status says so */ }
+      if (this.timer) this.timer = setTimeout(tick, POLL_MS);
+    };
+    this.timer = setTimeout(tick, 0);
+  }
+
+  stop() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.level = [0, 0];
+    this.peak = [0, 0];
+    this.dsp = 0;
+    this.live = false;
+    this.temp = null;
+    this.mhz = 0;
+  }
+
+  private take(inp: number, out: number, dsp: number) {
+    const v = [pos(inp), pos(out)];
+    const level = this.level.map((l, i) => Math.max(v[i], l * FALL));
+    this.peak = this.peak.map((p, i) => Math.max(level[i], p - PEAK_FALL));
+    this.level = level;
+    this.dsp = Math.max(Math.min(100, dsp), this.dsp * DSP_FALL);
+    this.live = true;
+  }
+}
+
+export const meters = new MeterState();

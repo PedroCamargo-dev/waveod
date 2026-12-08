@@ -26,5 +26,7 @@
   "studio.status.aria": "Connection",
   "studio.status.firmware": "firmware {version}",
   "studio.status.protocol": "protocol {n}",
+  "studio.status.meters_title": "The pedal's input and output levels (-48 to 0 dBFS) and its DSP load, as on its top bar",
+  "studio.status.cpu_title": "The CPU's temperature and clock, as in GLOBAL › SYSTEM",
   "studio.tab.wvlib": "wvlib"
 }

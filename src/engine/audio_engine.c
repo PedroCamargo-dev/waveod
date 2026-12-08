@@ -323,9 +323,30 @@ int engine_tuner_gap(void)
     return g;
 }
 
+/* what engine_stats took since the editor last asked (engine_meters_take) */
+static struct { float in, out, worst; } held;
+
+static void hold(const struct engine_stats *st)
+{
+    held.in = st->in_peak > held.in ? st->in_peak : held.in;
+    held.out = st->out_peak > held.out ? st->out_peak : held.out;
+    held.worst = st->worst_ms > held.worst ? st->worst_ms : held.worst;
+}
+
+void engine_meters_take(float *in_peak, float *out_peak, float *worst_ms)
+{
+    struct engine_stats now = eng.stats;    /* and what the screen has not taken yet */
+    hold(&now);
+    *in_peak = held.in;
+    *out_peak = held.out;
+    *worst_ms = held.worst;
+    held.in = held.out = held.worst = 0;
+}
+
 void engine_stats(struct engine_stats *out)
 {
     *out = eng.stats;
+    hold(out);
     eng.stats.in_peak = eng.stats.out_peak = 0;
     eng.stats.worst_ms = 0;
 }

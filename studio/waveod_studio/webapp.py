@@ -608,6 +608,21 @@ class Api:
         """look for the pedal now instead of at the next try"""
         self._wake.set()
 
+    def meters(self):
+        """the status bar's meters (protocol.meters), or None: no pedal, one older than protocol 21, or another call
+        has it (the bar asks every 100 ms: never queued behind a call, and a short timeout)"""
+        if self._pedal is None or self._updating or (self._info or {}).get('protocol', 0) < 21:
+            return None
+        if not self._lock.acquire(blocking=False):
+            return None
+        try:
+            pedal = self._pedal
+            return pedal.meters() if pedal is not None else None
+        except Exception:                           # noqa: BLE001 - the link's own watch tells when it is gone
+            return None
+        finally:
+            self._lock.release()
+
     def hello(self):
         if self._emu:
             self._booted.wait()

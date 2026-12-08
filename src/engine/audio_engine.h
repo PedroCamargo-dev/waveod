@@ -99,6 +99,10 @@ void engine_stats(struct engine_stats *out);
 /* Copy without resetting anything (diagnostics). */
 void engine_stats_peek(struct engine_stats *out);
 
+/* The editor's meters (0x1F000028, the Studio's status bar): the peaks and the slowest block since its last read,
+   then reset, apart from the screen's (engine_stats resets those every 50 ms). Main loop only. */
+void engine_meters_take(float *in_peak, float *out_peak, float *worst_ms);
+
 /* Where the interrupt's block time goes besides the slots (protocol 11 profile, tools/bench.py --profile): the
    mean cycles of each section of engine_audio since the last reset. */
 enum engine_section {

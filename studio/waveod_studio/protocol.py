@@ -40,6 +40,7 @@ LOCK_TEST = 0x1F00001F                                              # test build
 CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 15: remote controls, the display
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
 CLOCKS = 0x1F000027                                                 # protocol 20: the clock tree's registers
+METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -228,6 +229,17 @@ class Pedal:
         now = [None if v < 0 else v for v in struct.unpack_from('<3h', r, 12)] if head >= 18 else sr
         return dict(jedec=jedec or None, sr=sr, sr_now=now, lock=r[10],
                     diag=r[head:].split(b'\0')[0].decode('latin-1'))
+
+    def meters(self, timeout=0.5):
+        """the meters since the last read (protocol 21): in_peak, out_peak (0..1 of full scale, as the pedal's top
+        bar), worst_ms (the slowest audio block) and period_ms (the block period: worst_ms / period_ms = the DSP
+        load), 	emp_c (the CPU's temperature, None unknown) and core_mhz (the core clock, measured)"""
+        r = self.request(METERS, timeout=timeout)
+        if len(r) < 24:
+            raise PedalError(tr('py.meters_short'))
+        i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
+        return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
+                    core_mhz=round(mhz))
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware

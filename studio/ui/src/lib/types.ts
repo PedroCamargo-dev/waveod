@@ -488,6 +488,13 @@ export interface T3kState {
 /** where a downloaded file came from (shown with it: TONE3000's attribution rules) */
 export interface T3kSource { title: string; creator: string; license: string; url: string; model: string }
 // re-amping (waveod_studio/reamp.py): a sound file looped into the chain over USB playback 3
+/** the pedal's meters since the last read (protocol 21): peaks 0..1 of full scale, the slowest block and the block period */
+export interface Meters {
+  in_peak: number; out_peak: number; worst_ms: number; period_ms: number;
+  temp_c: number | null;               // the CPU's temperature, null unknown
+  core_mhz: number;                    // the core clock, measured
+}
+
 export interface ReampState {
   available: boolean;   // the computer can play to the pedal (sounddevice installed)
   playing: boolean;
