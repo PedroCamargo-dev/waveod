@@ -40,8 +40,9 @@ Toda tela tem uma **barra superior**. Nas telas principais ela mostra, da esquer
    [Cenas](06-scenes.md).
 6. **O ícone de salvar**: acende quando o preset tem alterações não salvas. Toque nele para salvar.
 
-Abaixo dos botões, uma faixa fina mostra três medidores: o nível de entrada (à esquerda), o nível de saída (no meio)
-e o quanto o processador está ocupado (à direita). Eles ficam âmbar e depois vermelhos quando chegam perto do topo.
+Abaixo dos botões, uma faixa fina mostra quatro medidores: o nível de entrada (à esquerda), o nível de saída (no
+meio), o quanto o processador está ocupado e, em cinza na ponta direita, quanto da memória dos efeitos o preset usa
+(ele só muda quando o preset ou os blocos dele mudam). Eles ficam âmbar e depois vermelhos quando chegam perto do topo.
 
 As outras telas mostram **‹** e o nome da tela no lugar disso. **‹** faz o mesmo que **EXIT**.
 
@@ -87,7 +88,8 @@ capítulos delas explicam como.
 ![A tela MENU](../images/01_menu.png)
 
 Toque em **≡** para ver tudo o que não é uma das três telas dos footswitches. A linha de cima mostra os níveis de
-entrada e de saída e a carga do processador (`DSP` em %).
+entrada e de saída, a carga do processador (`DSP` em %) e a memória dos efeitos que o preset usa (`MEM` em %: a
+mais cheia das áreas de memória que os blocos dividem; perto de 100 % um bloco mais pesado pode não caber).
 
 | Cartão | Abre | Capítulo |
 |---|---|---|

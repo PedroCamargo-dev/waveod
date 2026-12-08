@@ -1381,6 +1381,11 @@ export type MsgKey =
   | 'status.protocol'
   | 'status.meters_title'
   | 'status.cpu_title'
+  | 'status.mem_title'
+  | 'status.pool_code'
+  | 'status.pool_const'
+  | 'status.pool_state'
+  | 'status.pool_buffer'
   | 'tab.wvlib'
   | 'global.sub'
   | 'global.sending'
@@ -3085,6 +3090,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.protocol": "protocol {n}",
     "status.meters_title": "The pedal's input and output levels (-48 to 0 dBFS) and its DSP load, as on its top bar",
     "status.cpu_title": "The CPU's temperature and clock, as in GLOBAL › SYSTEM",
+    "status.mem_title": "The effects' memory: the fullest of its four pools, for the preset in play",
+    "status.pool_code": "Code",
+    "status.pool_const": "Constants",
+    "status.pool_state": "State",
+    "status.pool_buffer": "Buffers",
     "tab.wvlib": "wvlib",
     "global.sub": "The settings of the pedal's GLOBAL screen: they sound at once, and the pedal stores them two seconds after the last change.",
     "global.sending": "sending…",
@@ -4788,6 +4798,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.protocol": "protocolo {n}",
     "status.meters_title": "Os níveis de entrada e saída do pedal (-48 a 0 dBFS) e a carga do DSP, como na barra de cima dele",
     "status.cpu_title": "A temperatura e o clock da CPU, como em GLOBAL › SYSTEM",
+    "status.mem_title": "A memória dos efeitos: a mais cheia das quatro áreas, para o preset em uso",
+    "status.pool_code": "Código",
+    "status.pool_const": "Constantes",
+    "status.pool_state": "Estado",
+    "status.pool_buffer": "Buffers",
     "tab.wvlib": "wvlib",
     "global.sub": "Os ajustes da tela GLOBAL do pedal: soam na hora, e o pedal os guarda dois segundos depois da última mudança.",
     "global.sending": "enviando…",
@@ -6491,6 +6506,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.protocol": "protocolo {n}",
     "status.meters_title": "Los niveles de entrada y salida del pedal (-48 a 0 dBFS) y la carga del DSP, como en su barra superior",
     "status.cpu_title": "La temperatura y el reloj de la CPU, como en GLOBAL › SYSTEM",
+    "status.mem_title": "La memoria de los efectos: la más llena de sus cuatro áreas, para el preset en uso",
+    "status.pool_code": "Código",
+    "status.pool_const": "Constantes",
+    "status.pool_state": "Estado",
+    "status.pool_buffer": "Búferes",
     "tab.wvlib": "wvlib",
     "global.sub": "Los ajustes de la pantalla GLOBAL del pedal: suenan al instante, y el pedal los guarda dos segundos después del último cambio.",
     "global.sending": "enviando…",
@@ -8194,6 +8214,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.protocol": "Protokoll {n}",
     "status.meters_title": "Eingangs- und Ausgangspegel des Pedals (-48 bis 0 dBFS) und die DSP-Last, wie in seiner oberen Leiste",
     "status.cpu_title": "Temperatur und Takt der CPU, wie unter GLOBAL › SYSTEM",
+    "status.mem_title": "Der Speicher der Effekte: der vollste der vier Bereiche, für das laufende Preset",
+    "status.pool_code": "Code",
+    "status.pool_const": "Konstanten",
+    "status.pool_state": "Zustand",
+    "status.pool_buffer": "Puffer",
     "tab.wvlib": "wvlib",
     "global.sub": "Die Einstellungen des GLOBAL-Bildschirms des Pedals: sie wirken sofort, und das Pedal speichert sie zwei Sekunden nach der letzten Änderung.",
     "global.sending": "wird gesendet…",
@@ -9897,6 +9922,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "status.protocol": "protocollo {n}",
     "status.meters_title": "I livelli di ingresso e uscita del pedale (da -48 a 0 dBFS) e il carico del DSP, come nella sua barra in alto",
     "status.cpu_title": "La temperatura e il clock della CPU, come in GLOBAL › SYSTEM",
+    "status.mem_title": "La memoria degli effetti: la più piena delle sue quattro aree, per il preset in uso",
+    "status.pool_code": "Codice",
+    "status.pool_const": "Costanti",
+    "status.pool_state": "Stato",
+    "status.pool_buffer": "Buffer",
     "tab.wvlib": "wvlib",
     "global.sub": "Le impostazioni della schermata GLOBAL del pedale: hanno effetto subito, e il pedale le memorizza due secondi dopo l'ultima modifica.",
     "global.sending": "invio…",

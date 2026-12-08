@@ -48,6 +48,13 @@ uint32_t pool_alloc(enum pool_id id, uint32_t size);
 /* Pointer for a device address inside any pool (0 if outside). */
 uint8_t *pool_ptr(uint32_t addr, uint32_t len);
 
+/* Bytes the preset in play holds in the pool: its side's (the other side may still hold the previous preset's tails). */
+uint32_t pool_used(enum pool_id id);
+
+/* The effects' memory for the top bar's MEM meter: the fullest pool's pool_used in % of its size, rounded (the
+   Studio shows the same from the meters message). */
+int pools_percent(void);
+
 /* What pool_alloc can still give: the bytes between the two sides. */
 uint32_t pool_room(enum pool_id id);
 

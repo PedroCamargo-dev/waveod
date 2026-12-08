@@ -28,5 +28,10 @@
   "studio.status.protocol": "protocolo {n}",
   "studio.status.meters_title": "Os níveis de entrada e saída do pedal (-48 a 0 dBFS) e a carga do DSP, como na barra de cima dele",
   "studio.status.cpu_title": "A temperatura e o clock da CPU, como em GLOBAL › SYSTEM",
+  "studio.status.mem_title": "A memória dos efeitos: a mais cheia das quatro áreas, para o preset em uso",
+  "studio.status.pool_code": "Código",
+  "studio.status.pool_const": "Constantes",
+  "studio.status.pool_state": "Estado",
+  "studio.status.pool_buffer": "Buffers",
   "studio.tab.wvlib": "wvlib"
 }

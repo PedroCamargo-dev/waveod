@@ -493,6 +493,9 @@ export interface Meters {
   in_peak: number; out_peak: number; worst_ms: number; period_ms: number;
   temp_c: number | null;               // the CPU's temperature, null unknown
   core_mhz: number;                    // the core clock, measured
+  /** per effect pool (code, constants, state, buffers: src/engine/pools.h) the preset in play's bytes; null from a
+   *  firmware that does not send them */
+  pools: { used: number; size: number }[] | null;
 }
 
 export interface ReampState {

@@ -231,15 +231,20 @@ class Pedal:
                     diag=r[head:].split(b'\0')[0].decode('latin-1'))
 
     def meters(self, timeout=0.5):
-        """the meters since the last read (protocol 21): in_peak, out_peak (0..1 of full scale, as the pedal's top
-        bar), worst_ms (the slowest audio block) and period_ms (the block period: worst_ms / period_ms = the DSP
-        load), 	emp_c (the CPU's temperature, None unknown) and core_mhz (the core clock, measured)"""
+        """the meters since the last read (protocol 21): `in_peak`, `out_peak` (0..1 of full scale, as the pedal's
+        top bar), `worst_ms` (the slowest audio block) and `period_ms` (the block period: worst_ms / period_ms = the
+        DSP load), `temp_c` (the CPU's temperature, None unknown), `core_mhz` (the core clock, measured) and `pools`:
+        per effect pool (code, constants, state, buffers) {used, size} in bytes, the preset in play's (None from a
+        firmware that does not send them)"""
         r = self.request(METERS, timeout=timeout)
         if len(r) < 24:
             raise PedalError(tr('py.meters_short'))
         i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
+        pools = None
+        if len(r) >= 24 + 4 * 8:
+            pools = [dict(used=a, size=b) for a, b in struct.iter_unpack('<II', r[24:24 + 4 * 8])]
         return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
-                    core_mhz=round(mhz))
+                    core_mhz=round(mhz), pools=pools)
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware

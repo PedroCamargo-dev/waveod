@@ -210,7 +210,9 @@ export class DemoBackend implements Backend {
     const s = Date.now() / 1000, swell = 0.5 + 0.5 * Math.sin(s * 1.3);
     const inp = 0.05 + 0.25 * swell * Math.random();
     return { in_peak: inp, out_peak: Math.min(1, inp * 2.2), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
-             temp_c: 56.8, core_mhz: 816 };
+             temp_c: 56.8, core_mhz: 816,
+             pools: [{ used: 41_216, size: 131_072 }, { used: 9_984, size: 131_072 }, { used: 158_720, size: 278_528 },
+                     { used: 1_258_496, size: 7_139_328 }] };
   }
 
   async hello(): Promise<Hello> {

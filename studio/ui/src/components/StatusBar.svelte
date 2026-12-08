@@ -29,6 +29,13 @@
   const lit = $derived(meters.level.map((v) => Math.round(v * 24)));
   const pk = $derived(meters.peak.map((v) => Math.min(23, Math.round(v * 24) - 1)));
   const dsp = $derived(Math.round(meters.dsp));
+  // the effects' memory: the fullest of the four pools (src/engine/pools.h), each one in the tooltip
+  const POOLS: MsgKey[] = ['status.pool_code', 'status.pool_const', 'status.pool_state', 'status.pool_buffer'];
+  const size = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+  const share = (p: { used: number; size: number }) => (p.size ? (100 * p.used) / p.size : 0);
+  const mem = $derived(meters.pools ? Math.round(Math.max(...meters.pools.map(share))) : null);
+  const memTitle = $derived(meters.pools ? [t('status.mem_title'), ...meters.pools.map((p, i) =>
+    `${t(POOLS[i])}: ${size(p.used)} / ${size(p.size)} (${Math.round(share(p))}%)`)].join('\n') : '');
   // the temperature: amber from 75 C, red from 85 C (the overclock's guard turns it off there: settings.c)
   const hot = $derived(meters.temp === null ? 0 : meters.temp >= 85 ? 2 : meters.temp >= 75 ? 1 : 0);
   const tone = $derived(!l || l.phase === 'starting' || l.phase === 'searching' ? 'look' : connected ? 'ok' : 'bad');
@@ -54,6 +61,12 @@
         <span class="dsp"><span style:width="{dsp}%" class:amber={dsp >= 75 && dsp < 90} class:red={dsp >= 90}></span></span>
         <span class="pct">{meters.live ? `${dsp}%` : '–'}</span>
       </span>
+      {#if mem !== null}
+        <span class="meter" title={memTitle}><span class="lbl">MEM</span>
+          <span class="dsp"><span style:width="{mem}%" class:amber={mem >= 75 && mem < 90} class:red={mem >= 90}></span></span>
+          <span class="pct">{mem}%</span>
+        </span>
+      {/if}
       {#if meters.live}
         <span class="meter" title={t('status.cpu_title')}><span class="lbl">CPU</span>
           <span class="val" class:amber={hot === 1} class:red={hot === 2}>{meters.temp === null ? '–' : `${meters.temp.toFixed(1)} °C`}</span>

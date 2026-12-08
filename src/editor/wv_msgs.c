@@ -104,8 +104,12 @@
  *                                                                     meters), f32 the slowest block (ms), f32 the
  *                                                                     block period (ms), since the last one; f32 the
  *                                                                     CPU's temperature (C, NaN unknown), f32 the core
- *                                                                     clock (MHz, measured)}; the Studio's status bar
- *                                                                     (protocol 21)
+ *                                                                     clock (MHz, measured), then per effect pool (code,
+ *                                                                     constants, state, buffers: engine/pools.h)
+ *                                                                     {u32 bytes the preset in play holds, u32 the
+ *                                                                     pool's size}}; the Studio's status bar (protocol
+ *                                                                     21; the first firmware with it sent only the
+ *                                                                     24 bytes before the pools)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -114,6 +118,7 @@
 #include "engine/audio_engine.h"
 #include "engine/drums.h"
 #include "engine/latency.h"
+#include "engine/pools.h"
 #include "fw/bytes.h"
 #include "fw/crc32.h"
 #include "fw/ir_fs.h"
@@ -238,7 +243,12 @@ static void meters_msg(const struct msg *m)
     v[4] = t == PLAT_TEMP_NONE ? __builtin_nanf("") : (float)t / 10.0f;
     v[5] = (float)plat_core_hz() / 1e6f;
     memcpy(out, v, sizeof v);
-    reply(m->cmd, out, sizeof v);
+    unsigned at = sizeof v;
+    for (int i = 0; i < POOL_COUNT; i++, at += 8) {
+        w32(at, pool_used((enum pool_id)i));
+        w32(at + 4, pools[i].size);
+    }
+    reply(m->cmd, out, at);
 }
 
 #ifdef WAVEOD_LOCK_TEST

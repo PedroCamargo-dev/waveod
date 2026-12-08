@@ -1,6 +1,7 @@
 // The status bar's meters: the pedal's IN and OUT peaks and its DSP load (protocol 21, 0x1F000028), drawn with
 // the ballistics of the pedal's top bar (src/ui/widgets/top_bar.c): -48..0 dBFS, the level falls back, a peak
-// marker drops slowly, the DSP load falls back too; then the CPU's temperature and clock (GLOBAL › SYSTEM's).
+// marker drops slowly, the DSP load falls back too; the effects' memory (its fullest pool); then the CPU's
+// temperature and clock (GLOBAL › SYSTEM's).
 // Read beside the other calls (never queued behind one: the backend answers null while the pedal is busy).
 
 import { studio } from './store.svelte';
@@ -22,6 +23,7 @@ class MeterState {
   live = $state(false);                // readings coming in
   temp = $state<number | null>(null);  // C
   mhz = $state(0);
+  pools = $state<{ used: number; size: number }[] | null>(null);   // the effects' memory (protocol.meters)
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   start() {
@@ -33,6 +35,7 @@ class MeterState {
           this.take(m.in_peak, m.out_peak, m.period_ms > 0 ? (100 * m.worst_ms) / m.period_ms : 0);
           this.temp = m.temp_c;
           this.mhz = m.core_mhz;
+          this.pools = m.pools ?? null;
         }
       } catch { /* the pedal away: the link's own status says so */ }
       if (this.timer) this.timer = setTimeout(tick, POLL_MS);
@@ -49,6 +52,7 @@ class MeterState {
     this.live = false;
     this.temp = null;
     this.mhz = 0;
+    this.pools = null;
   }
 
   private take(inp: number, out: number, dsp: number) {
