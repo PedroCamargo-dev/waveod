@@ -203,5 +203,15 @@
   "fw.drum.my_rhythm": "MEIN RHYTHMUS",
   "fw.drum.once": "EINMAL",
   "fw.drum.tempo": "TEMPO",
-  "fw.drum.tempo_sync": "TEMPO · SYNC"
+  "fw.drum.tempo_sync": "TEMPO · SYNC",
+  "fw.tuner.ref": "A = %d Hz",
+  "fw.tuner.muted": "der Ausgang ist stumm",
+  "fw.tuner.hint_strobe": "Skala antippen für den Strobe · jeder Footswitch beendet",
+  "fw.tuner.hint_needle": "Skala antippen für die Nadel · jeder Footswitch beendet",
+  "fw.tuner.hint_strum": "eine Saite zeigt ihren Ton · jeder Footswitch beendet",
+  "fw.tuner.low": "Zu tief",
+  "fw.tuner.high": "Zu hoch",
+  "fw.tuner.in_tune": "Gestimmt",
+  "fw.tuner.cent": "%s%d Cent",
+  "fw.tuner.cents": "%s%d Cent"
 }

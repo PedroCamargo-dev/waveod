@@ -98,6 +98,7 @@
 #define C_MARK_OFF 0x3A3A3C
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
+enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4 };
 
 static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP, MSG_TOP_DOES_SCENES };
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
@@ -122,10 +123,12 @@ static struct {
     int scene_shown;                                      /* on the main screens' bar: the preset ends before it */
     lv_obj_t *save_hit, *save, *save_icon, *save_dot;
     lv_obj_t *back_hit, *title, *note;
+    char name_set[48], title_set[64], note_set[96];    /* the texts last set in the labels that may end in "..." */
     lv_obj_t *view_hit, *view, *view_list, *view_cards;   /* a screen's two views (CONTROLES: cards / list) */
     void (*view_fn)(void);
     lv_obj_t *tab_hit[3], *tab[3], *tab_icon[3], *tab_name[3];  /* the footswitch mode a screen shows (CONTROLES) */
     void (*tab_fn)(int mode);
+    int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
     float level[2], peak[2], dsp;
@@ -153,6 +156,23 @@ static void show(lv_obj_t *o, int on)
         lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
     else
         lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* a one-line label's text, set only when it is not the one set last: a label that ends in "..." holds that text,
+   not the one given, so comparing with the label's own would set a long text again on every refresh (a text longer
+   than the copy kept: compared with the label's, as theme_set_text does) */
+static void set_kept(lv_obj_t *l, char *kept, size_t size, const char *text)
+{
+    if (strcmp(kept, text) == 0)
+        return;
+    size_t n = strlen(text);
+    if (n < size) {
+        lv_label_set_text(l, text);
+        memcpy(kept, text, n + 1);
+    } else {
+        theme_set_text(l, text);
+        kept[0] = 1, kept[1] = 0;
+    }
 }
 
 /* ---------------------------------------------------------------- the sheets */
@@ -737,6 +757,7 @@ static void meter_create(int m, int x)
 void top_bar_init(void)
 {
     s.box = theme_box(lv_layer_top(), 0, 0, UI_W, UI_TOPBAR_H, C_BG);
+    s.name_set[0] = s.title_set[0] = s.note_set[0] = 1;     /* nothing set yet */
 
     /* meters: IN, OUT, the DSP load and the effects' memory along the bottom */
     meter_create(0, IN_X);
@@ -767,8 +788,13 @@ void top_bar_init(void)
     s.vol_unit = theme_label(s.tempo, &font_label_12, C_SECOND, 0);
     lv_label_set_text_static(s.vol_unit, "Vol");
     s.vol = theme_label(s.tempo, &font_label_12, C_PRIMARY, 0);
+    lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
+    for (int i = 0; i < 4; i++)
+        lv_obj_align(part[i], LV_ALIGN_LEFT_MID, 0, 0);     /* refresh_preset: their x */
+    lv_obj_align(s.name, LV_ALIGN_LEFT_MID, 0, 0);
     s.scene = button(SCENE_X, SCENE_W, &s.scene_hit, on_scene, 0);
     s.scene_text = theme_label(s.scene, &font_body_14, C_SECOND, 0);
+    lv_obj_center(s.scene_text);
     s.save = button(SAVE_X, ICON_W, &s.save_hit, on_save, 0);
     s.save_icon = theme_icon(s.save, &icon_save_20, C_SECOND);
     lv_obj_center(s.save_icon);
@@ -799,6 +825,7 @@ void top_bar_init(void)
         s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m), C_SECOND);
         lv_obj_align(s.tab_icon[m], LV_ALIGN_LEFT_MID, MODE_PAD, 0);
         s.tab_name[m] = theme_label(s.tab[m], &font_label_12, C_SECOND, 0);
+        lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);   /* its text: top_bar_modes */
         show(s.tab_hit[m], 0);
     }
 
@@ -808,32 +835,40 @@ void top_bar_init(void)
 
 /* ---------------------------------------------------------------- refreshing */
 
+/* a text's width on one line (a label's own width, without laying it out) */
+static int text_w(const char *text, const lv_font_t *font)
+{
+    return lv_text_get_width(text, (uint32_t)strlen(text), font, 0);
+}
+
 static void refresh_preset(void)
 {
     const struct ui_ctx *ui = ui_context();
     const struct rig *r = ui->rig;
-    char label[8], text[16];
+    char label[8], bpm[16], vol[16];
     preset_label(r->index, label);
     theme_set_text(s.number, label);
-    lv_snprintf(text, sizeof text, "%d", rig_tempo(r));
-    theme_set_text(s.bpm, text);
-    lv_snprintf(text, sizeof text, "%d", r->preset.volume);
-    theme_set_text(s.vol, text);
-    theme_set_text(s.name, r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
-    /* the mode: as wide as its name */
-    theme_set_text(s.mode_name, T(pill_names[footswitch_mode(ui)]));
-    lv_obj_update_layout(s.mode_name);
-    int mw = MODE_PAD + 20 + 4 + lv_obj_get_width(s.mode_name) + PILL_PAD;
+    lv_snprintf(bpm, sizeof bpm, "%d", rig_tempo(r));
+    theme_set_text(s.bpm, bpm);
+    lv_snprintf(vol, sizeof vol, "%d", r->preset.volume);
+    theme_set_text(s.vol, vol);
+    const char *name = r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY);
+    set_kept(s.name, s.name_set, sizeof s.name_set, name);
+    /* Positions and widths from the texts' widths; the setters leave a value that is the same alone, so a refresh
+       that changes nothing redraws nothing (the alignments are set once, in top_bar_init). */
+    const char *mode = T(pill_names[footswitch_mode(ui)]);
+    theme_set_text(s.mode_name, mode);
+    int mw = MODE_PAD + 20 + 4 + text_w(mode, &font_label_12) + PILL_PAD;     /* the mode: as wide as its name */
     place(s.mode_hit, s.mode, MODE_X, mw);
     /* BPM / Vol: "120 BPM  Vol 40" before the scene or SAVE, amber while the chain screen shows them */
     lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
+    const char *const word[4] = { bpm, "BPM", "Vol", vol };
     static const uint8_t gap[4] = { PILL_PAD, 3, 8, 3 };
     int tw = 0;
     for (int i = 0; i < 4; i++) {
-        lv_obj_update_layout(part[i]);
         tw += gap[i];
-        lv_obj_align(part[i], LV_ALIGN_LEFT_MID, tw, 0);
-        tw += lv_obj_get_width(part[i]);
+        lv_obj_set_x(part[i], tw);
+        tw += text_w(word[i], &font_label_12);
     }
     tw += PILL_PAD;
     int tx = (s.scene_shown ? SCENE_X : SAVE_X) - GAP - tw;
@@ -844,14 +879,10 @@ static void refresh_preset(void)
     /* the preset: what is left between them */
     int px = MODE_X + mw + GAP, pw = tx - GAP - px;
     place(s.preset_hit, s.preset, px, pw);
-    lv_obj_update_layout(s.number);
-    int x = 4 + lv_obj_get_width(s.number) + 6;
+    int x = 4 + text_w(label, &font_body_14) + 6;
     int room = pw - x - 2;
-    lv_obj_set_width(s.name, LV_SIZE_CONTENT);
-    lv_obj_update_layout(s.name);
-    if (lv_obj_get_width(s.name) > room)
-        lv_obj_set_width(s.name, room > 0 ? room : 0);
-    lv_obj_align(s.name, LV_ALIGN_LEFT_MID, x, 0);
+    lv_obj_set_width(s.name, text_w(name, &font_body_14) <= room ? LV_SIZE_CONTENT : room > 0 ? room : 0);
+    lv_obj_set_x(s.name, x);
     /* SAVE lights up while the preset has unsaved changes */
     theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT : C_SECOND);
     show(s.save_dot, r->dirty);
@@ -864,29 +895,24 @@ static void scene_place(int x)
     int playing = rig_scene_editing(r);
     char text[4] = { 'C', (char)('1' + rig_scene_active(r) % SCENE_COUNT), 0 };
     place(s.scene_hit, s.scene, x, SCENE_W);
-    theme_set_text(s.scene_text, text);
+    theme_set_text(s.scene_text, text);             /* (centred once, in top_bar_init) */
     theme_set_color(s.scene_text, playing ? C_ACCENT : C_SECOND);
-    lv_obj_center(s.scene_text);
     theme_set_bg(s.scene, playing ? C_ACCENT_BG : C_SURFACE);
     show(s.scene_hit, 1);
     if (sheet_shown(&s.sp))
         sp_refresh();
 }
 
-static int visible(lv_obj_t *o)
-{
-    return !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN);
-}
-
-/* the title of the other screens: as wide as the bar leaves it, before the scene, the modes or the view button */
+/* the title of the other screens: as wide as the bar leaves it, before the scene, the modes or the view button
+   (the ones the screen's refresh asked for: top_bar_commit) */
 static void title_fit(void)
 {
     int right = UI_W - PAD;
-    if (visible(s.view_hit))
+    if (s.claimed & CLAIM_VIEW)
         right = SAVE_X;
-    if (visible(s.tab_hit[0]))
+    if (s.claimed & CLAIM_MODES)
         right = SAVE_X - 3 * (TAB_W + GAP);         /* the first mode pill's left edge */
-    if (visible(s.scene_hit) && right > UI_W - PAD - SCENE_W)
+    if ((s.claimed & CLAIM_SCENE) && right > UI_W - PAD - SCENE_W)
         right = UI_W - PAD - SCENE_W;
     lv_obj_set_width(s.title, right - GAP - TITLE_X);
     lv_obj_set_width(s.note, right - GAP - TITLE_X);
@@ -895,11 +921,26 @@ static void title_fit(void)
 void top_bar_scene(void)
 {
     scene_place(UI_W - PAD - SCENE_W);
+    s.claimed |= CLAIM_SCENE;
+}
+
+/* After the screen's refresh, before drawing. The other screens' bar: top_bar_sub_note forgets the scene, the view
+   button and the modes, and the refresh asks again for the ones it shows (top_bar_scene, _view, _modes); only here
+   do the others go and the title take its width, so a refresh that asks for the same ones redraws nothing. */
+void top_bar_commit(void)
+{
+    if (!s.claiming)
+        return;
+    show(s.scene_hit, (s.claimed & CLAIM_SCENE) != 0);
+    show(s.view_hit, (s.claimed & CLAIM_VIEW) != 0);
+    for (int m = 0; m < 3; m++)
+        show(s.tab_hit[m], (s.claimed & CLAIM_MODES) != 0);
     title_fit();
 }
 
 void top_bar_tabs(enum screen_id active)
 {
+    s.claiming = 0;                                 /* the main screens' bar: set here, as it is */
     show(s.back_hit, 0);
     show(s.title, 0);
     show(s.note, 0);
@@ -911,7 +952,8 @@ void top_bar_tabs(enum screen_id active)
     show(s.preset_hit, 1);
     show(s.tempo_hit, 1);
     show(s.save_hit, 1);
-    s.tempo_lit = 0;
+    if (active != SCR_CHAIN)
+        s.tempo_lit = 0;                            /* the chain screen sets it after this (top_bar_tempo) */
     /* the scene: always on the chain tab (where scenes are edited), on the others while they are in play; not on
        CENAS, which is the scenes */
     s.scene_shown = active == SCR_CHAIN || (active != SCR_SCENE && rig_scene_editing(ui_context()->rig));
@@ -947,21 +989,18 @@ void top_bar_sub_note(const char *title, const char *note)
     show(s.preset_hit, 0);
     show(s.tempo_hit, 0);
     show(s.save_hit, 0);
-    show(s.scene_hit, 0);
-    show(s.view_hit, 0);
-    for (int m = 0; m < 3; m++)
-        show(s.tab_hit[m], 0);
+    s.claiming = 1;                                 /* the scene, the view button, the modes: top_bar_commit */
+    s.claimed = 0;
     show(s.back_hit, 1);
     show(s.title, 1);
-    theme_set_text(s.title, title);
+    set_kept(s.title, s.title_set, sizeof s.title_set, title);
     /* the second line, and the title up over it: changed only when they differ (no redraw on a plain refresh) */
     if (has_note)
-        theme_set_text(s.note, note);
+        set_kept(s.note, s.note_set, sizeof s.note_set, note);
     show(s.note, has_note);
     int y = has_note ? TITLE_NOTE_Y : TITLE_Y;
     if (lv_obj_get_style_y(s.title, 0) != y)
         lv_obj_set_y(s.title, y);
-    title_fit();
 }
 
 void top_bar_view(int list, void (*fn)(void))
@@ -970,7 +1009,7 @@ void top_bar_view(int list, void (*fn)(void))
     show(s.view_list, !list);                       /* the button shows the other view */
     show(s.view_cards, list);
     show(s.view_hit, 1);
-    title_fit();
+    s.claimed |= CLAIM_VIEW;
 }
 
 void top_bar_modes(int shown, void (*fn)(int mode))
@@ -980,13 +1019,12 @@ void top_bar_modes(int shown, void (*fn)(int mode))
     for (int m = 0; m < 3; m++) {
         int on = m == shown;
         theme_set_text(s.tab_name[m], T(pill_names[m]));
-        lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);
         theme_set_icon(s.tab_icon[m], mode_icon(m), m == live ? C_ACCENT : on ? C_PRIMARY : C_QUIET);
         theme_set_color(s.tab_name[m], on ? C_PRIMARY : C_SECOND);
         theme_set_bg(s.tab[m], on ? C_PICKED : C_SURFACE);
         show(s.tab_hit[m], 1);
     }
-    title_fit();
+    s.claimed |= CLAIM_MODES;
 }
 
 /* 0..1 on the meter's dB scale */

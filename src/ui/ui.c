@@ -21,6 +21,11 @@
 #include <string.h>
 
 #define TOAST_MS      2500
+#define TOAST_PAD_X   14
+#define TOAST_PAD_Y   7
+#define TOAST_BOTTOM  70            /* its bottom edge this far up: over the knobs' dock */
+#define TOAST_TEXT_W  (UI_W - 2 * UI_GUTTER - 2 * TOAST_PAD_X)
+#define C_TOAST       0x3A3A3C
 #define METER_MS      50
 #define STATS_MS      250
 #define PEDAL_DRAW_MS 40
@@ -523,8 +528,18 @@ void ui_name_favorite(int slot, int fav)
     ui_go(SCR_NAME);
 }
 
-void ui_toast(const char *text)
+/* one line as wide as it needs; a text wider than the screen allows takes two lines, centred, then "..." */
+SDRAM_FUNC void ui_toast(const char *text)
 {
+    lv_point_t sz;
+    lv_text_get_size(&sz, text, &font_label_12, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    if (sz.x <= TOAST_TEXT_W) {
+        lv_label_set_long_mode(toast_text, LV_LABEL_LONG_WRAP);
+        lv_obj_set_size(toast_text, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    } else {
+        lv_label_set_long_mode(toast_text, LV_LABEL_LONG_DOT);
+        lv_obj_set_size(toast_text, TOAST_TEXT_W, 2 * lv_font_get_line_height(&font_label_12));
+    }
     theme_set_text(toast_text, text);
     lv_obj_clear_flag(toast_box, LV_OBJ_FLAG_HIDDEN);
     toast_until = time_ms() + TOAST_MS;
@@ -543,19 +558,25 @@ void ui_notice(const char *text)
 
 void ui_alert(const char *title, const char *text)
 {
-    alert_show(title, text);                /* the top layer stays hidden while the animation runs */
+    alert_show(ALERT_NOTE, title, text);    /* the top layer stays hidden while the animation runs */
 }
 
-static void toast_create(void)
+void ui_problem(const char *title, const char *text)
 {
-    toast_box = theme_box(lv_layer_top(), 0, 0, 10, 30, C_LINE);
-    lv_obj_set_size(toast_box, LV_SIZE_CONTENT, 30);
-    lv_obj_set_style_pad_hor(toast_box, 14, 0);
-    lv_obj_set_style_border_width(toast_box, 1, 0);
-    lv_obj_set_style_border_color(toast_box, rgb(C_OFF), 0);
-    lv_obj_align(toast_box, LV_ALIGN_BOTTOM_MID, 0, -40);
-    toast_text = theme_label(toast_box, &font_body_14, C_TEXT, 0);
-    lv_obj_center(toast_text);
+    alert_show(ALERT_PROBLEM, title, text);
+}
+
+/* a grey pill above the knobs' dock, a 12 px line */
+SDRAM_FUNC static void toast_create(void)
+{
+    toast_box = theme_box(lv_layer_top(), 0, 0, 10, 10, C_TOAST);
+    lv_obj_set_size(toast_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_radius(toast_box, R_ROUND, 0);
+    lv_obj_set_style_pad_hor(toast_box, TOAST_PAD_X, 0);
+    lv_obj_set_style_pad_ver(toast_box, TOAST_PAD_Y, 0);
+    lv_obj_align(toast_box, LV_ALIGN_BOTTOM_MID, 0, -TOAST_BOTTOM);
+    toast_text = theme_label(toast_box, &font_label_12, C_PRIMARY, 0);
+    lv_obj_set_style_text_align(toast_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_add_flag(toast_box, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -920,7 +941,7 @@ void ui_tick(void)
         rig_overload_bypass(ctx.rig);
         ui_changed();
         ui_wake();                              /* a dark screen (SCREEN TIMEOUT) would hide why the sound went dry */
-        alert_show(T(MSG_UI_OVERLOAD_TITLE), T(MSG_UI_OVERLOAD_TEXT));
+        alert_show(ALERT_NOTE, T(MSG_UI_OVERLOAD_HEAD), T(MSG_UI_OVERLOAD_BODY));
     }
     if (ctx.rig->loads != loads_seen) {        /* a preset loaded elsewhere (the editor): as ui_load_preset */
         loads_seen = ctx.rig->loads;
@@ -996,5 +1017,6 @@ void ui_tick(void)
         seen_rev[ctx.current] = ctx.rev;
         screens[ctx.current]->refresh(&ctx);
     }
+    top_bar_commit();
     lv_timer_handler();
 }

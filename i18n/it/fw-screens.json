@@ -203,5 +203,15 @@
   "fw.drum.my_rhythm": "IL MIO RITMO",
   "fw.drum.once": "UNA VOLTA",
   "fw.drum.tempo": "TEMPO",
-  "fw.drum.tempo_sync": "TEMPO · SINCRO"
+  "fw.drum.tempo_sync": "TEMPO · SINCRO",
+  "fw.tuner.ref": "A = %d Hz",
+  "fw.tuner.muted": "l'uscita è muta",
+  "fw.tuner.hint_strobe": "tocca la scala per lo strobo · ogni footswitch esce",
+  "fw.tuner.hint_needle": "tocca la scala per la lancetta · ogni footswitch esce",
+  "fw.tuner.hint_strum": "pizzica una sola corda per la sua nota · ogni footswitch esce",
+  "fw.tuner.low": "Troppo basso",
+  "fw.tuner.high": "Troppo alto",
+  "fw.tuner.in_tune": "Intonato",
+  "fw.tuner.cent": "%s%d cent",
+  "fw.tuner.cents": "%s%d cent"
 }

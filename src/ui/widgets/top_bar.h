@@ -45,6 +45,10 @@ void top_bar_modes(int shown, void (*fn)(int mode));
 int top_bar_input(const struct input_event *ev);
 void top_bar_close(void);
 
+/* Once per loop, after the screen's refresh and before drawing: on the other screens, the scene, the view button
+   and the modes the refresh did not ask for again go, and the title takes the width they leave. */
+void top_bar_commit(void);
+
 /* Peak levels since the last call, 0..1 of full scale, and the slowest audio block (ms); call at a steady
    rate (ballistics are per call); and the effects' memory in % (pools_percent). */
 void top_bar_meters(float in, float out, float block_ms, int mem_percent);
