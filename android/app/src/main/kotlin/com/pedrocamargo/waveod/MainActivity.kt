@@ -44,6 +44,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // o app é de tablet: no celular a tela fica no retrato, o tablet continua girando
+        if (resources.configuration.smallestScreenWidthDp < 600) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         com.pedrocamargo.waveod.i18n.AppLang.load(this)
         val demo = com.pedrocamargo.waveod.demo.DemoMode.enabled(this)
