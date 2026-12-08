@@ -5,7 +5,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 ## v0.5.22
 
 - GLOBAL › DISPLAY › TELA INICIAL: escolhe o modo de footswitch com que a pedaleira abre (`ÚLTIMO USADO`, `PRESET`,
-  `STOMP` ou `CENAS`); `ÚLTIMO USADO`, o padrão, mantém o comportamento de abrir no último modo usado.
+  `STOMP` ou `CENAS`); `ÚLTIMO USADO`, o padrão, mantém o comportamento de abrir no último modo usado. O `EXIT` (sem
+  tela atrás) e o `EXIT` segurado voltam para essa mesma tela.
 - App Android: o logo do waveod vira o ícone do app (adaptativo, com camada monocromática para ícones temáticos) e
   uma tela de splash mostra o logo completo sobre o preto antes da interface.
 

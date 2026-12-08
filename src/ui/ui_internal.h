@@ -115,7 +115,9 @@ void ui_name_key(int key);                      /* the name screen for footswitc
 void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
                                                    rename favorite `fav` (slot -1) */
-enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE): home */
+enum screen_id ui_mode_tab(void);               /* the tab of the footswitch mode (PRESET, STOMP or SCENE) */
+enum screen_id ui_home(void);                   /* the page chosen in GLOBAL > DISPLAY > START PAGE: the boot
+                                                   screen, the home of EXIT and of a held EXIT (LAST: the mode's tab) */
 void ui_set_mode(int mode);                     /* enum fs_mode; on a mode tab its tab is shown, elsewhere the
                                                    screen stays and a toast tells the mode */
 

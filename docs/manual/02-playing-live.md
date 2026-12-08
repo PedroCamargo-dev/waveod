@@ -15,7 +15,8 @@ The footswitches work in one of three modes (see [Getting around](01-getting-aro
 - `SCENES`: **A** to **D** call the preset's four scenes.
 
 Each mode has its own home screen; hold **EXIT** to get back to it. The pedal starts in the mode chosen in
-GLOBAL › `DISPLAY` › `INITIAL PAGE` (`LAST USED` keeps the mode you left it in).
+GLOBAL › `DISPLAY` › `INITIAL PAGE`, and `EXIT` (with nothing to go back to) goes there too (`LAST USED`, the
+factory setting, keeps the mode you left it in).
 **EFX** on any of the three home screens goes to the next mode: `PRESET` → `STOMP` → `SCENES` → `PRESET`.
 
 What each footswitch does is part of the preset, and you can change it (see [Controls](07-controls.md)). This

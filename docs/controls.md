@@ -11,8 +11,9 @@ The navigation follows the usage-flow design (claude.ai/design, same project as 
    is full (0.5 s) the block switches on / off. Lifting the finger earlier cancels.
 3. **On the chain, hold = drag.** On / off is the ON / OFF switch next to the name there.
 4. **The knobs follow the screen.**
-5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the tab of the footswitch mode
-   (PRESET, STOMP or SCENES): going back or home never changes what the footswitches do.
+5. **‹ or EXIT go back one level.** Holding EXIT goes home from anywhere. Home is the page chosen in
+   GLOBAL › DISPLAY › INITIAL PAGE (`LAST USED`, the factory setting, keeps the tab of the footswitch mode:
+   PRESET, STOMP or SCENES, as the mode is now). Going back or home to that tab does not change the mode.
 6. **≡ and the mode on top.** ≡ opens MENU (CHAIN, TUNER, PRESETS, CONTROLS, LOOPER, DRUMS, GLOBAL EQ, GLOBAL);
    the mode button (its icon: PRESET house, STOMP, SCENES) opens a chooser of the three footswitch modes, and choosing
    one shows its tab. CHAIN and TUNER are main screens too (no way back); MENU is left when a place is chosen.
@@ -75,7 +76,8 @@ several links; a pair runs its press when released (however long it was held, un
 those run once the pair is held 700 ms, and then nothing on release), its momentary links while both are down. Bank and preset steps repeat while held. A key the preset has no links on
 (in that mode, for that kind of press) plays the global table instead (see "Global controls" below). The pedal
 starts in the mode chosen in GLOBAL › DISPLAY › INITIAL PAGE (`LAST USED` keeps the mode it was left in, however
-it was chosen: tab, EFX, the pair, MIDI; preset / stomp: the global settings; scene mode: waveod's settings).
+it was chosen: tab, EFX, the pair, MIDI; preset / stomp: the global settings; scene mode: waveod's settings), and
+`EXIT` with nothing to go back to (and a held `EXIT`) returns to that page.
 The EXP 2 jack's footswitches (EXT. FS 1 / 2, keys CK_EXT1 / CK_EXT2, when GLOBAL › EXP 2 JACK takes them) are keys
 too, the same in every mode, with press, long press and while-down links like A-D; one without press links (in the
 preset or the global table) runs its GLOBAL function when released, as the original does.

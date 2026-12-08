@@ -433,9 +433,10 @@ void ui_back(void)
         show(ctx.stack[--ctx.depth]);
         return;
     }
-    /* a tab: up to the tab of the footswitch mode (home), which stays: going back never changes the mode */
-    if (ctx.current != ui_mode_tab())
-        show(ui_mode_tab());
+    /* home: the page chosen in GLOBAL > DISPLAY > START PAGE (LAST: the tab of the footswitch mode, which stays) */
+    enum screen_id home = ui_home();
+    if (ctx.current != home)
+        show(home);
 }
 
 void ui_tab(enum screen_id id)
@@ -501,6 +502,12 @@ const struct home_page *ui_home_page(int value)
     if (value < 0 || value >= SETTINGS_HOME_CHOICES)
         value = SETTINGS_HOME_LAST;
     return &home_pages[value];
+}
+
+enum screen_id ui_home(void)
+{
+    return ui_home_page(settings_home_page(ctx.settings, ctx.settings->scene_mode,
+                                           ctx.globals->fs_group == FS_STOMP))->screen;
 }
 
 void ui_name_scene(int n)
@@ -739,7 +746,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     expression_apply(&pedals, rig);
     ui_changed();
     /* the screen chosen in GLOBAL > DISPLAY > START PAGE (LAST: the footswitch mode it was left in) */
-    show(ui_home_page(settings_home_page(settings, settings->scene_mode, globals->fs_group == FS_STOMP))->screen);
+    show(ui_home());
     idle.at = time_ms();
     idle.master = input_pot(POT_MASTER);
     boot_start();
@@ -799,8 +806,8 @@ static int global_input(const struct input_event *ev)
         return 0;                                   /* these use every control themselves */
     }
     uint32_t b = 1u << ev->id;
-    if (ev->type == IN_HOLD && b == BTN_EXIT) {     /* the press went one level up already; home keeps the mode */
-        ui_tab(ui_mode_tab());
+    if (ev->type == IN_HOLD && b == BTN_EXIT) {     /* the press went one level up already; home is the chosen page */
+        ui_tab(ui_home());
         return 1;
     }
     if (ctx.current == SCR_PRESETS || ctx.current == SCR_BANK)  /* they take A-D and BANK themselves */

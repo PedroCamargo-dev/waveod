@@ -5,7 +5,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 ## v0.5.22
 
 - GLOBAL › DISPLAY › INITIAL PAGE: sets the footswitch mode the pedal boots on (`LAST USED`, `PRESET`, `STOMP` or
-  `SCENES`); `LAST USED`, the factory setting, keeps booting on the last mode used.
+  `SCENES`); `LAST USED`, the factory setting, keeps booting on the last mode used. `EXIT` (with nothing to go back
+  to) and a held `EXIT` return to that same page.
 - Android app: the waveod logo is now the app icon (adaptive, with a monochrome layer for themed icons) and a
   splash screen shows the full logo on black before the interface.
 

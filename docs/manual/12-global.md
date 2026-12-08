@@ -116,7 +116,7 @@ On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap
 | `SCREEN TIMEOUT` | `NEVER` (the factory setting), or 1, 5, 10, 30 or 60 minutes: when no control is touched for that long, the screen goes dark to spare the display. The next control lights it again. A footswitch also does its job, so the song goes on; a knob, button or touch only wakes the screen. Moving the MASTER knob or an expression pedal wakes it too. The original firmware keeps the same setting (its Display Time). |
 | `TOUCH MARK` | `ON` shows a mark and its position under your finger, to check the touch screen. |
 | `LANGUAGE` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` or `ITALIANO`: the language of the screens. They change at once. |
-| `INITIAL PAGE` | `LAST USED` (the factory setting): the pedal starts in the footswitch mode it was left in. `PRESET`, `STOMP` or `SCENES`: it always starts in that mode, whichever one was in use when it was turned off. Read at start-up. |
+| `INITIAL PAGE` | `LAST USED` (the factory setting): the pedal starts in the footswitch mode it was left in. `PRESET`, `STOMP` or `SCENES`: it always starts in that mode, whichever one was in use when it was turned off, and `EXIT` (with nothing to go back to) and a held `EXIT` go there too. Read at start-up. |
 | `SCENE SCREEN` | `CARDS` (the factory setting), `CHAIN` or `CHAIN + BANK`: how the SCENES screen looks. `CHAIN` shows a small map of the chain above the four scenes, each block lit while it is on; `CHAIN + BANK` also puts BANK − and BANK + over C and D ([Playing live](02-playing-live.md#the-scenes-screen)). |
 
 ### `LATENCY`

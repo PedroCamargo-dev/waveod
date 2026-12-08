@@ -61,7 +61,7 @@ These work on almost every screen:
 | Control | What it does |
 |---|---|
 | **EXIT** or **‹** | Back one screen. |
-| Hold **EXIT** | Home: the screen of the footswitch mode (`PRESET`, `STOMP` or `SCENES`). |
+| Hold **EXIT** | Home: the page chosen in GLOBAL › `DISPLAY` › `INITIAL PAGE` (`PRESET`, `STOMP`, `SCENES`, or the mode's own tab with `LAST USED`). |
 | **SAVE** | Save the preset. |
 | **GLOBAL** | Global settings. |
 | **DRUM** | The drum machine. |

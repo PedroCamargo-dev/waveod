@@ -62,7 +62,7 @@ Isto funciona em quase todas as telas:
 | Controle | O que faz |
 |---|---|
 | **EXIT** ou **‹** | Volta uma tela. |
-| Segurar **EXIT** | Tela inicial: a tela do modo dos footswitches (`PRESET`, `STOMP` ou `SCENES`). |
+| Segurar **EXIT** | Tela inicial: a tela escolhida em GLOBAL › `DISPLAY` › `TELA INICIAL` (`PRESET`, `STOMP`, `CENAS` ou a aba do próprio modo com `ÚLTIMO USADO`). |
 | **SAVE** | Salva o preset. |
 | **GLOBAL** | Configurações globais. |
 | **DRUM** | A bateria eletrônica. |
