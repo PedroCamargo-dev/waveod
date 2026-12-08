@@ -73,7 +73,7 @@ static const struct range {
     { WS_STANDBY, 0, 0, 7200, 1 },          /* screen timeout, s (0 = never) */
     { WS_A4, 0, 430, 450, 1 },              /* Hz */
     { WS_TUNER_MUTE, 0, 0, 1, 1 },
-    { WS_TUNER_STROBE, 0, 0, 1, 1 },
+    { WS_TUNER_STROBE, 0, 0, SETTINGS_TUNER_VIEWS - 1, 1 },     /* the view: needle, strobe, poly */
     { WS_BRIGHTNESS, 0, 10, 100, 10 },      /* % */
     { WS_CURSOR, 0, 0, 1, 1 },
     { WS_CAB_ORIGINAL, 0, 0, 1, 1 },        /* the original's Cab / IR engine instead of waveod's */
@@ -140,7 +140,7 @@ static float value_of(int id)
     case WS_STANDBY: return g->standby;
     case WS_A4: return st->a4;
     case WS_TUNER_MUTE: return st->tuner_mute;
-    case WS_TUNER_STROBE: return st->tuner_strobe;
+    case WS_TUNER_STROBE: return st->tuner_view;
     case WS_BRIGHTNESS: return st->brightness;
     case WS_CURSOR: return st->touch_cursor;
     case WS_CAB_ORIGINAL: return st->cab_original;
@@ -182,7 +182,7 @@ static int set(int id, float value)
         switch (id) {
         case WS_A4: st->a4 = (uint16_t)v; break;
         case WS_TUNER_MUTE: st->tuner_mute = v != 0; break;
-        case WS_TUNER_STROBE: st->tuner_strobe = v != 0; break;
+        case WS_TUNER_STROBE: st->tuner_view = (uint8_t)v; break;
         case WS_BRIGHTNESS: st->brightness = (uint8_t)v; break;
         case WS_CURSOR: st->touch_cursor = v != 0; break;     /* the UI sets the marker (settings_generation) */
         case WS_SPILL: st->spill = (uint8_t)v; break;

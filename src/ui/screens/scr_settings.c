@@ -246,7 +246,8 @@ static void change(struct ui_ctx *ui, int row, int d)
         break;
     case R_TUNER_VIEW:
         if (d)
-            st->tuner_strobe = !st->tuner_strobe;
+            st->tuner_view = (uint8_t)((st->tuner_view + SETTINGS_TUNER_VIEWS + (d > 0 ? 1 : -1)) %
+                                       SETTINGS_TUNER_VIEWS);
         break;
     case R_INPUT_LEVEL:
         g->input_level = (int8_t)clamp(g->input_level + d, -20, 20);
@@ -472,7 +473,11 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_TUNER:       lv_snprintf(out, size, "%s", T(MSG_SETTINGS_OPEN)); return -1;
     case R_A4:          lv_snprintf(out, size, "%d Hz", st->a4); return (st->a4 - 430) / 20.0f;
     case R_TUNER_OUT:   lv_snprintf(out, size, "%s", T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_COMMON_ON)); return -1;
-    case R_TUNER_VIEW:  lv_snprintf(out, size, "%s", T(st->tuner_strobe ? MSG_SETTINGS_STROBE : MSG_SETTINGS_NEEDLE)); return -1;
+    case R_TUNER_VIEW: {
+        static const uint16_t views[SETTINGS_TUNER_VIEWS] = { MSG_SETTINGS_NEEDLE, MSG_SETTINGS_STROBE, MSG_SETTINGS_POLY };
+        lv_snprintf(out, size, "%s", T(views[st->tuner_view < SETTINGS_TUNER_VIEWS ? st->tuner_view : 0]));
+        return -1;
+    }
     case R_INPUT_LEVEL: signed_db(out, size, g->input_level); return (g->input_level + 20) / 40.0f;
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;

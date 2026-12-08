@@ -15,7 +15,7 @@ struct settings {
     uint8_t scene_mode;                     /* the footswitches start in scene mode (else globals fs_group) */
     uint8_t cab_original;                   /* Cab / User IR on the original's engine instead of waveod's (A / B) */
     uint8_t spill;                          /* spillover: index of settings_spill_ms (0 = off) */
-    uint8_t tuner_strobe;                   /* the tuner shows a strobe instead of the needle */
+    uint8_t tuner_view;                     /* the tuner's view: TUNER_NEEDLE, TUNER_STROBE or TUNER_POLY */
     uint8_t scene_manual;                   /* KNOBS NA CENA: MANUAL (else AUTO: a parameter turned while the scenes
                                                are in play becomes a scene parameter; rig.scene_auto) */
     uint8_t drum_user;                      /* the drum machine plays MEUS RITMOS place drum_user - 1 (0 = the bank's
@@ -24,6 +24,10 @@ struct settings {
     uint8_t ctl_list;                       /* CONTROLES opens as the list of keys (else the cards) */
 };
 
+#define TUNER_NEEDLE 0                  /* one note: the needle */
+#define TUNER_STROBE 1                  /* one note: the strobe */
+#define TUNER_POLY   2                  /* the six strings together */
+#define SETTINGS_TUNER_VIEWS 3
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */

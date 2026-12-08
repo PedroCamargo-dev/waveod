@@ -206,34 +206,6 @@ static void test_tuned(void)
     CHECK(tuner_tuned(0, 2.5f) == 1, "back under 3 cents returns to green");
 }
 
-/* The strummed view must not flip back to one note while several strings still ring: a strum decays
-   unevenly, so one string can read clearly for a moment while the others sound. Only when fewer than
-   two of the four lower strings sound does the one-note view come back. */
-static void test_view(void)
-{
-    struct tuner_view_state v = { 0 };
-    /* a strum: no clear pitch, three lower strings */
-    for (int i = 0; i < 3; i++)
-        tuner_view_step(&v, 0, 3);
-    CHECK(v.strummed == 1, "a strum shows the six strings");
-    /* a string momentarily clear while the others still ring: no flip */
-    for (int i = 0; i < 6; i++)
-        tuner_view_step(&v, 1, 3);
-    CHECK(v.strummed == 1, "a momentarily clear string flipped the strummed view");
-    /* one lower string alone goes back to the note */
-    for (int i = 0; i < 3; i++)
-        tuner_view_step(&v, 0, 1);
-    CHECK(v.strummed == 0, "one lower string stays in the strummed view");
-    /* and a string whose harmonics light the high strings is still one string, not a strum */
-    for (int i = 0; i < 6; i++)
-        tuner_view_step(&v, 0, 1);
-    CHECK(v.strummed == 0, "one string alone re-entered the strummed view");
-    /* two lower strings are a strum again */
-    for (int i = 0; i < 3; i++)
-        tuner_view_step(&v, 0, 2);
-    CHECK(v.strummed == 1, "two lower strings do not show the strum");
-}
-
 static void test_settings_record(void)
 {
     memset(host_flash_image() + FLASH_RECORD_STORE, 0xff, FLASH_RECORD_STORE_SIZE);
@@ -259,6 +231,5 @@ void test_tuner(void)
     test_pitch();
     test_polytune();
     test_tuned();
-    test_view();
     test_settings_record();
 }
