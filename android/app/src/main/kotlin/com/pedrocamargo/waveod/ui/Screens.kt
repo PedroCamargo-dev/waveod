@@ -120,13 +120,19 @@ fun GradeScreen(state: PedalState) {
                 onNext = { val i = rig.index + 1; if (i < 240) { if (rig.dirty) pendingLoad = i else state.loadPreset(i) } })
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
-                    BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight(), onAdd = { cell -> state.select(null, cell); browser = true }, onJoint = { joint = it })
+                    BlockGrid(state, rig, Modifier.weight(1f).fillMaxHeight(),
+                        onAdd = { cell -> joint = null; state.select(null, cell); browser = true },
+                        onBlock = { slot, cell -> joint = null; state.select(slot, cell) },
+                        onJoint = { joint = it })
                     if (joint != null) JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.width(330.dp).fillMaxHeight())
                     else if (state.selectedSlot != null) ParamPanel(state, Modifier.width(350.dp).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    BlockGrid(state, rig, Modifier.weight(if (state.selectedSlot != null || joint != null) 1.15f else 1f).fillMaxWidth(), onAdd = { cell -> state.select(null, cell); browser = true }, onJoint = { joint = it })
+                    BlockGrid(state, rig, Modifier.weight(if (state.selectedSlot != null || joint != null) 1.15f else 1f).fillMaxWidth(),
+                        onAdd = { cell -> joint = null; state.select(null, cell); browser = true },
+                        onBlock = { slot, cell -> joint = null; state.select(slot, cell) },
+                        onJoint = { joint = it })
                     when {
                         joint != null -> JointPanel(state, joint!!, onClose = { joint = null }, modifier = Modifier.weight(1f).fillMaxWidth())
                         state.selectedSlot != null -> ParamPanel(state, Modifier.weight(1f).fillMaxWidth())

@@ -112,7 +112,8 @@ fun IconPlus(color: Color, sizeDp: Int = 22) {
  * no Studio, para mudar onde o sinal divide e volta.
  */
 @Composable
-fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> Unit, onJoint: (Int) -> Unit = {}) {
+fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> Unit,
+              onBlock: (slot: Int, cell: Int) -> Unit, onJoint: (Int) -> Unit = {}) {
     val density = LocalDensity.current
     var drag by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
     var jointDrag by remember { mutableStateOf<Pair<Int, Int>?>(null) }
@@ -204,7 +205,7 @@ fun BlockGrid(state: PedalState, rig: Rig, modifier: Modifier, onAdd: (Int) -> U
                                 .width(side.dp)
                                 .zIndex(if (dragging) 2f else 0f)
                                 .pointerInput(block.slot, block.cell) {
-                                    detectTapGestures { state.select(block.slot, block.cell) }
+                                    detectTapGestures { onBlock(block.slot, block.cell) }
                                 }
                                 .pointerInput(block.slot, block.cell, needsScroll) {
                                     val start: (Offset) -> Unit = { drag = block.slot to Offset.Zero }
