@@ -9,6 +9,7 @@
 #else
 #include "lvgl.h"
 #endif
+#include "platform/sdram_code.h"
 
 #ifndef FONT_NOTE_140
 #define FONT_NOTE_140 1

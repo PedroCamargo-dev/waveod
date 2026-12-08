@@ -1,10 +1,11 @@
 /*
- * MENU (≡ in the top bar): the meters with their names and the DSP load in %, and the places that are not the
+ * MENU (≡ in the top bar): the meters with their names, the DSP load and the effects' memory in %, and the places that are not the
  * footswitch modes as eight cards: CADEIA, AFINADOR, PRESETS, CONTROLES, LOOPER, BATERIA, EQ GLOBAL, GLOBAL.
  * A place chosen replaces the menu (‹ / EXIT there come back to where ≡ was tapped).
  *
  * Controls: MENU turns = a card, MENU press = open it, EXIT = back. Touch: tap a card = open it.
  */
+#include "engine/pools.h"
 #include "ui/images/icons.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
@@ -15,7 +16,7 @@
 
 #define METER_Y   (UI_TOPBAR_H + 10)
 #define METER_H   10
-#define METER_W   150
+#define METER_W   120
 #define GRID_Y    (UI_TOPBAR_H + 38)
 #define GRID_GAP  8
 #define CARDS     8
@@ -38,7 +39,7 @@ static const struct {
 
 static struct {
     lv_obj_t *card[CARDS], *icon[CARDS], *name[CARDS];
-    lv_obj_t *fill[2], *dsp;
+    lv_obj_t *fill[2], *dsp, *mem;
     float level[2];
     int sel;
     uint32_t meter_at;
@@ -77,7 +78,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     meter_create(root, 0, UI_PAD, "IN");
     meter_create(root, 1, UI_PAD + 34 + METER_W + 16, "OUT");
     s.dsp = theme_label(root, &font_tag_12, C_LABEL, 1);
-    lv_obj_align(s.dsp, LV_ALIGN_TOP_RIGHT, -UI_PAD, METER_Y - 3);
+    s.mem = theme_label(root, &font_tag_12, C_LABEL, 1);
     for (int i = 0; i < CARDS; i++) {
         int x = UI_PAD + i % 4 * (CARD_W + GRID_GAP), y = GRID_Y + i / 4 * (CARD_H + GRID_GAP);
         lv_obj_t *c = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
@@ -128,12 +129,17 @@ static void tick(struct ui_ctx *ui)
             lv_obj_set_width(s.fill[m], w);
         theme_set_bg(s.fill[m], s.level[m] >= 21.0f / 24 ? C_CLIP : s.level[m] >= 16.0f / 24 ? C_ACCENT : C_TUNED);
     }
-    int p = top_bar_dsp_percent(ui->stats.worst_ms);
-    char text[16];
-    lv_snprintf(text, sizeof text, "DSP %d%%", p);
-    theme_set_text(s.dsp, text);
-    theme_set_color(s.dsp, p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : C_LABEL);
-    lv_obj_align(s.dsp, LV_ALIGN_TOP_RIGHT, -UI_PAD, METER_Y - 3);
+    /* DSP %, then MEM % at the right edge */
+    int p[2] = { top_bar_dsp_percent(ui->stats.worst_ms), pools_percent() };
+    lv_obj_t *l[2] = { s.dsp, s.mem };
+    for (int i = 0; i < 2; i++) {
+        char text[16];
+        lv_snprintf(text, sizeof text, i ? "MEM %d%%" : "DSP %d%%", p[i]);
+        theme_set_text(l[i], text);
+        theme_set_color(l[i], p[i] >= 90 ? C_CLIP : p[i] >= 75 ? C_ACCENT : C_LABEL);
+    }
+    lv_obj_align(s.mem, LV_ALIGN_TOP_RIGHT, -UI_PAD, METER_Y - 3);
+    lv_obj_align_to(s.dsp, s.mem, LV_ALIGN_OUT_LEFT_MID, -14, 0);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)

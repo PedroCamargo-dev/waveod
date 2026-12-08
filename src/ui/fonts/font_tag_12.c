@@ -9,6 +9,7 @@
 #else
 #include "lvgl.h"
 #endif
+#include "platform/sdram_code.h"
 
 #ifndef FONT_TAG_12
 #define FONT_TAG_12 1

@@ -107,6 +107,7 @@
   "studio.py.bad_info": "respuesta inesperada a la solicitud de información",
   "studio.py.flash_status_short": "respuesta corta a la solicitud del estado de la flash (¿protocolo 13?)",
   "studio.py.clocks_short": "respuesta corta a la solicitud de los relojes (¿protocolo 20?)",
+  "studio.py.meters_short": "respuesta corta a la petición de los medidores (¿protocolo 21?)",
   "studio.py.lock_test_short": "respuesta corta a la prueba del bloqueo",
   "studio.py.get_failed": "el pedal no devolvió el preset {n}",
   "studio.py.describe_failed": "el pedal no describió el preset {n}",
@@ -353,5 +354,16 @@
   "studio.py.wvlib_http": "El wvlib respondió con un error ({status}).",
   "studio.py.wvlib_answer": "El wvlib envió una respuesta que el Studio no entiende.",
   "studio.py.wvlib_too_big": "El módulo es mayor que {max} KB.",
-  "studio.py.wvlib_bad_slug": "Dirección de efecto no válida."
+  "studio.py.wvlib_bad_slug": "Dirección de efecto no válida.",
+  "studio.py.t3k_back": "Listo. De vuelta a waveod Studio: esta ventana se cierra sola.",
+  "studio.py.t3k_window": "TONE3000",
+  "studio.py.t3k_no_tone": "No hay ningún tono de TONE3000 abierto: explora el catálogo de nuevo.",
+  "studio.py.t3k_failed": "TONE3000: {error}",
+  "studio.py.t3k_denied": "No se permitió el acceso a TONE3000.",
+  "studio.py.t3k_state": "La respuesta de TONE3000 no corresponde a esta petición. Explora el catálogo de nuevo.",
+  "studio.py.t3k_busy": "TONE3000 está recibiendo demasiadas peticiones de este ordenador. Espera un minuto y reintenta.",
+  "studio.py.t3k_too_large": "El archivo de TONE3000 es demasiado grande para un slot.",
+  "studio.py.t3k_expired": "La sesión de TONE3000 terminó. Explora el catálogo de nuevo.",
+  "studio.py.t3k_private": "Este tono es privado en TONE3000.",
+  "studio.py.t3k_gone": "Este tono ya no está en TONE3000."
 }

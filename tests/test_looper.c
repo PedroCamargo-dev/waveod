@@ -100,7 +100,7 @@ void test_looper(void)
     looper_arm(1);
     run(5, 0, LOOP_POST, 0);
     looper_status(&st);
-    CHECK(st.state == LOOP_EMPTY && st.armed && st.place == LOOP_POST && st.max == 0x792000 / 2,
+    CHECK(st.state == LOOP_EMPTY && st.armed && st.place == LOOP_POST && st.max == LOOPER_SAMPLES / 2,
           "armed and waiting (POST without undo: %u frames)", (unsigned)st.max);
     run(5, 1, LOOP_POST, 0);
     looper_status(&st);

@@ -4,6 +4,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- O waveod Studio explora o [TONE3000](https://www.tone3000.com): nas telas NAM e IRs, Browse TONE3000 abre o
+  catálogo numa janela do próprio Studio, mostrando só o que o slot aceita (capturas NAM A2, que rodam no motor NAM
+  do pedal, ou IRs). Entre na sua conta uma vez, escolha um tone e o Studio lista os modelos dele com o criador, o
+  tipo de equipamento e a licença; o que você clicar é baixado e abre a folha de sempre, que ainda pergunta antes
+  de gravar o slot. Só é baixado o que você escolhe. Powered by TONE3000; veja docs/tone3000.md.
 - Auto Swell (DYN › Swell), um efeito novo embutido: cada nota entra em fade a partir do silêncio, como um pedal de
   volume que se move sozinho. Ele escuta a guitarra limpa na entrada, então funciona também depois de um amp
   distorcido. ATTACK define a duração do swell (ou uma divisão do tempo com SYNC), CURVE a forma, DEPTH de onde ele

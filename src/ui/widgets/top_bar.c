@@ -9,8 +9,8 @@
 
 /*
  * One row of buttons a finger's height (36 px drawn, each taking taps over the bar's whole height) and under it a
- * 4 px strip with the meters: IN on the left, OUT in the middle, the DSP load on the right (the MENU screen shows
- * them with names and numbers). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three),
+ * 4 px strip with the meters: IN on the left, OUT in the middle, then the DSP load and the effects' memory (MEM, in
+ * grey: it moves only with the preset) on the right (the MENU screen shows them with names and numbers). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three),
  * the preset with BPM / VOL inside it, SAVE; the other screens: ‹ and the title.
  */
 #define ROW_H      40               /* the buttons' row; the meters below it */
@@ -24,11 +24,13 @@
 #define ICON_W     46               /* ≡, the mode, SAVE */
 #define BACK_W     56
 #define SEGS       24
-#define SEG_W      7
+#define SEG_W      6
 #define IN_X       4
 #define OUT_X      (IN_X + SEGS * (SEG_W + 1) + 6)
 #define DSP_X      (OUT_X + SEGS * (SEG_W + 1) + 6)
-#define DSP_W      (UI_W - 4 - DSP_X)
+#define DSP_W      ((UI_W - 4 - DSP_X - 6) / 2)
+#define MEM_X      (DSP_X + DSP_W + 6)
+#define MEM_W      (UI_W - 4 - MEM_X)
 #define FLOOR_DB   48.0f            /* the meter shows -48..0 dBFS, 2 dB per segment */
 #define FALL       0.85f            /* level kept per update (the design's ballistics) */
 #define PEAK_FALL  0.012f           /* peak marker drop per update */
@@ -72,7 +74,7 @@ static struct {
     lv_obj_t *view_hit, *view, *view_list, *view_cards;   /* a screen's two views (CONTROLES: cards / list) */
     void (*view_fn)(void);
     lv_obj_t *seg[2][SEGS];
-    lv_obj_t *dsp_fill;
+    lv_obj_t *dsp_fill, *mem_fill;
     float level[2], peak[2], dsp;
     lv_obj_t *pop, *pop_title, *pop_btn[3], *pop_icon[3], *pop_name[3], *pop_hint[3];
     int pop_sel;
@@ -538,11 +540,13 @@ void top_bar_init(void)
 {
     s.box = theme_box(lv_layer_top(), 0, 0, UI_W, UI_TOPBAR_H, C_BG);
 
-    /* meters: IN, OUT and the DSP load along the bottom */
+    /* meters: IN, OUT, the DSP load and the effects' memory along the bottom */
     meter_create(0, IN_X);
     meter_create(1, OUT_X);
     lv_obj_t *track = theme_box(s.box, DSP_X, METER_Y, DSP_W, METER_H, C_LINE);
     s.dsp_fill = theme_box(track, 0, 0, 0, METER_H, C_TUNED);
+    track = theme_box(s.box, MEM_X, METER_Y, MEM_W, METER_H, C_LINE);
+    s.mem_fill = theme_box(track, 0, 0, 0, METER_H, C_LABEL);
 
     /* main screens: ≡, the mode, the preset, the scene, SAVE */
     int x = PAD;
@@ -733,7 +737,17 @@ int top_bar_dsp_percent(float block_ms)
     return p > 100 ? 100 : p;
 }
 
-void top_bar_meters(float in, float out, float block_ms)
+/* a bar's fill: `p` % of `full` px, amber from 75 %, red from 90 % (the design's) */
+static void bar_set(lv_obj_t *fill, int full, int p, uint32_t base)
+{
+    p = p < 0 ? 0 : p > 100 ? 100 : p;
+    int w = full * p / 100;
+    if (lv_obj_get_width(fill) != w)
+        lv_obj_set_width(fill, w);
+    theme_set_bg(fill, p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : base);
+}
+
+void top_bar_meters(float in, float out, float block_ms, int mem_percent)
 {
     float v[2] = { top_bar_meter_pos(in), top_bar_meter_pos(out) };
     for (int m = 0; m < 2; m++) {
@@ -749,15 +763,10 @@ void top_bar_meters(float in, float out, float block_ms)
         }
     }
 
-    /* DSP: amber from 75 %, red from 90 % (the design's) */
+    /* DSP falls back slowly; MEM as it is (it changes with the preset only) */
     float pct = (float)top_bar_dsp_percent(block_ms);
     float fall = s.dsp * DSP_FALL;
     s.dsp = pct > fall ? pct : fall;
-    int p = (int)(s.dsp + 0.5f);
-    p = p > 100 ? 100 : p;
-    uint32_t c = p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : C_TUNED;
-    int w = DSP_W * p / 100;
-    if (lv_obj_get_width(s.dsp_fill) != w)
-        lv_obj_set_width(s.dsp_fill, w);
-    theme_set_bg(s.dsp_fill, c);
+    bar_set(s.dsp_fill, DSP_W, (int)(s.dsp + 0.5f), C_TUNED);
+    bar_set(s.mem_fill, MEM_W, mem_percent, C_LABEL);
 }

@@ -26,5 +26,12 @@
   "studio.status.aria": "Verbindung",
   "studio.status.firmware": "Firmware {version}",
   "studio.status.protocol": "Protokoll {n}",
+  "studio.status.meters_title": "Eingangs- und Ausgangspegel des Pedals (-48 bis 0 dBFS) und die DSP-Last, wie in seiner oberen Leiste",
+  "studio.status.cpu_title": "Temperatur und Takt der CPU, wie unter GLOBAL › SYSTEM",
+  "studio.status.mem_title": "Der Speicher der Effekte: der vollste der vier Bereiche, für das laufende Preset",
+  "studio.status.pool_code": "Code",
+  "studio.status.pool_const": "Konstanten",
+  "studio.status.pool_state": "Zustand",
+  "studio.status.pool_buffer": "Puffer",
   "studio.tab.wvlib": "wvlib"
 }

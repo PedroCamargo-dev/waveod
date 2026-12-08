@@ -57,7 +57,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
+    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
 };
 
 /* the settings' names (EXP 1 / EXP 2 and CPU/RAM/FLASH are the same in every language: title()) */
@@ -94,6 +94,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_CAB_ENGINE] = MSG_SETTINGS_CAB_ENGINE,
     [R_SPILL] = MSG_SETTINGS_SPILL,
     [R_SCENE_EDIT] = MSG_SETTINGS_SCENE_EDIT,
+    [R_SCENE_VIEW] = MSG_SETTINGS_SCENE_VIEW,
     [R_LATENCY] = MSG_SETTINGS_LATENCY,
     [R_CPU_TEMP] = MSG_SETTINGS_CPU_TEMP,
     [R_CPU_CLOCK] = MSG_SETTINGS_CPU_CLOCK,
@@ -133,7 +134,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, R_SCENE_VIEW, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_CPU_CLOCK, R_CLOCKS, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
 };
@@ -377,6 +378,9 @@ static void change(struct ui_ctx *ui, int row, int d)
             ui->rig->scene_auto = !st->scene_manual;
         }
         break;
+    case R_SCENE_VIEW:                      /* the scenes tab builds itself again when shown */
+        st->scene_view = (uint8_t)((st->scene_view + SETTINGS_SCENE_VIEWS + d % SETTINGS_SCENE_VIEWS) % SETTINGS_SCENE_VIEWS);
+        break;
     case R_SAFETY_TEST:
         s.test = (s.test + 4 + d % 4) % 4;
         break;
@@ -547,6 +551,12 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
             lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
         return st->spill / (float)(SETTINGS_SPILL_CHOICES - 1);
     case R_SCENE_EDIT:  lv_snprintf(out, size, "%s", T(st->scene_manual ? MSG_SETTINGS_MANUAL : MSG_SETTINGS_AUTO)); return -1;
+    case R_SCENE_VIEW: {
+        static const uint16_t views[SETTINGS_SCENE_VIEWS] = { MSG_SETTINGS_SCENE_CARDS, MSG_SETTINGS_SCENE_CHAIN,
+                                                              MSG_SETTINGS_SCENE_CHAIN_BANK };
+        lv_snprintf(out, size, "%s", T(views[st->scene_view < SETTINGS_SCENE_VIEWS ? st->scene_view : 0]));
+        return -1;
+    }
     case R_BANK_SELECT: lv_snprintf(out, size, "%s", T(g->bank_select == BANK_WAIT ? MSG_SETTINGS_BANK_WAIT : MSG_SETTINGS_BANK_INSTANT)); return -1;
     case R_CONTROLS:    lv_snprintf(out, size, "%d \xC2\xBB", ui->rig->global.count); return -1;
     case R_LATENCY: {

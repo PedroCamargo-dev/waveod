@@ -107,6 +107,7 @@
   "studio.py.bad_info": "unexpected answer to the information request",
   "studio.py.flash_status_short": "short answer to the flash status request (protocol 13?)",
   "studio.py.clocks_short": "short answer to the clocks request (protocol 20?)",
+  "studio.py.meters_short": "short answer to the meters request (protocol 21?)",
   "studio.py.lock_test_short": "short answer to the lock test",
   "studio.py.get_failed": "the pedal did not return preset {n}",
   "studio.py.describe_failed": "the pedal did not describe preset {n}",
@@ -353,5 +354,16 @@
   "studio.py.wvlib_http": "wvlib answered with an error ({status}).",
   "studio.py.wvlib_answer": "wvlib sent an answer the Studio does not understand.",
   "studio.py.wvlib_too_big": "The module is larger than {max} KB.",
-  "studio.py.wvlib_bad_slug": "Invalid effect address."
+  "studio.py.wvlib_bad_slug": "Invalid effect address.",
+  "studio.py.t3k_back": "Done. Back to waveod Studio: this window closes by itself.",
+  "studio.py.t3k_window": "TONE3000",
+  "studio.py.t3k_no_tone": "No tone from TONE3000 is open: browse the catalog again.",
+  "studio.py.t3k_failed": "TONE3000: {error}",
+  "studio.py.t3k_denied": "TONE3000 access was not allowed.",
+  "studio.py.t3k_state": "The answer from TONE3000 did not match this request. Browse the catalog again.",
+  "studio.py.t3k_busy": "TONE3000 is getting too many requests from this computer. Wait a minute and try again.",
+  "studio.py.t3k_too_large": "The file from TONE3000 is too large for a slot.",
+  "studio.py.t3k_expired": "The TONE3000 session ended. Browse the catalog again.",
+  "studio.py.t3k_private": "This tone is private on TONE3000.",
+  "studio.py.t3k_gone": "This tone is no longer on TONE3000."
 }

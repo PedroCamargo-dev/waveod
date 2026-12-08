@@ -38,8 +38,8 @@ int top_bar_input(const struct input_event *ev);
 void top_bar_close(void);
 
 /* Peak levels since the last call, 0..1 of full scale, and the slowest audio block (ms); call at a steady
-   rate (ballistics are per call). */
-void top_bar_meters(float in, float out, float block_ms);
+   rate (ballistics are per call); and the effects' memory in % (pools_percent). */
+void top_bar_meters(float in, float out, float block_ms, int mem_percent);
 
 /* The meters' scale (0..1 for -48..0 dBFS) and the DSP load in %, for the MENU screen. */
 float top_bar_meter_pos(float peak);

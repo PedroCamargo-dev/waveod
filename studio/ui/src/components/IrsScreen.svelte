@@ -6,7 +6,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
+  import T3kSheet from './T3kSheet.svelte';
+  import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { irs } from '../lib/irs.svelte';
+  import { t3k } from '../lib/t3k.svelte';
+  import type { IrFile } from '../lib/types';
   import { curvePath, response, topOf } from '../lib/irmath';
   import { num, t, tn } from '../lib/i18n.svelte';
 
@@ -113,6 +117,9 @@
             <button class={s.used ? 'warn' : 'primary'} onclick={() => irs.choose()}>
               <Icon name="file" size={16} stroke={2.1} /> {s.used ? t('irs.replace_wav') : t('irs.write_wav')}
             </button>
+            <button onclick={() => t3k.begin('ir', (f) => irs.offer(f as IrFile))}>
+              <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
+            </button>
             {#if s.used}<button onclick={startRename} title="F2"><Icon name="pencil" size={15} stroke={2} /> {t('irs.rename')}</button>{/if}
           </div>
         </section>
@@ -128,6 +135,12 @@
     <h3 id="ir-title">{t('irs.confirm_title', { n: d.slot + 1 })}</h3>
     <p class="file"><Icon name="file" size={15} stroke={2} /> {d.file.file} · {d.file.fmt} {d.file.bits} bits · {num(d.file.rate / 1000, 1)} kHz
       · {d.file.channels === 1 ? t('irs.mono') : t('irs.channels', { n: d.file.channels })} · {num(d.file.ms, 1)} ms</p>
+    {#if d.file.source}
+      {@const src = d.file.source}
+      <p class="source"><img src={t3kMark} alt="TONE3000" />
+        <button onclick={() => t3k.open(src.url)}>{t('t3k.source', { title: src.title, creator: src.creator })}</button>
+        {#if src.license}<span>· {src.license.toUpperCase()}</span>{/if}</p>
+    {/if}
     <div class="graph small">
       <svg viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label={t('irs.compare_aria')}>
         {#each [100, 1000, 10000] as f (f)}<line x1={(Math.log10(f / 20) / 3) * 1000} x2={(Math.log10(f / 20) / 3) * 1000} y1="0" y2="160" />{/each}
@@ -161,6 +174,8 @@
     </footer>
   </div>
 {/if}
+
+{#if t3k.st && t3k.kind === 'ir'}<T3kSheet />{/if}
 
 <style>
   .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -235,6 +250,11 @@
   .sheet:focus { outline: none; }
   .sheet h3 { margin: 0 0 6px; font: 700 22px var(--f-display); }
   .file { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; font: 500 12.5px var(--f-value); color: var(--label); }
+  .source { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--label); }
+  .source img { height: 11px; width: auto; }
+  .acts button .t3k { height: 13px; width: auto; }
+  .source button { padding: 0; font: 600 13px var(--f-display); color: var(--text); text-align: left; }
+  .source button:hover { text-decoration: underline; }
   .facts { display: flex; gap: 28px; flex-wrap: wrap; margin: 10px 0 12px; }
   .facts dt { font: 600 11.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
   .facts dd { margin: 3px 0 0; font: 500 13.5px var(--f-value); }

@@ -84,6 +84,20 @@ block of the chain (in the block's colour when it is on in that scene). The scen
 and its name is also shown in the top left corner (`ACTIVE · LEAD`). The two cards at the top show the bank before and
 after.
 
+![The SCENES screen with SCENE SCREEN on CHAIN](images/02_scenes_chain.png)
+
+With `SCENE SCREEN` on `CHAIN` (GLOBAL › `DISPLAY`), the screen shows the chain instead: a small map of the preset's
+chain at the top, laid out like the CHAIN screen (two or three rows, with the split and merge where they are), each
+block in its colour while it is on and grey while it is off. It follows the scene you call. The four scenes sit
+below it as large keys, and the bank cards are left out (**BANK −** and **BANK +** still work). The map is for
+looking only: tapping it does nothing.
+
+![The SCENES screen with SCENE SCREEN on CHAIN + BANK](images/02_scenes_chain_bank.png)
+
+`CHAIN + BANK` is the same with the **C** and **D** keys cut in two, like the footswitches on the pedal: the top
+halves are **BANK −** and **BANK +** (as on the cards, tap them to step on that key), the bottom halves scenes 3
+and 4.
+
 | Control | What it does |
 |---|---|
 | **A**–**D** | Call scene 1 to 4. |

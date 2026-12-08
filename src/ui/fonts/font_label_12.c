@@ -9,6 +9,7 @@
 #else
 #include "lvgl.h"
 #endif
+#include "platform/sdram_code.h"
 
 #ifndef FONT_LABEL_12
 #define FONT_LABEL_12 1

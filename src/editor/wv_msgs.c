@@ -99,6 +99,17 @@
  *                                                                     clock.c), u32 value now}, then the clock
  *                                                                     tree as text (platform/clocks.h), NUL ended
  *                                                                     (protocol 20)
+ *   0x1F000028 meters {}                                       -> {f32 IN peak, f32 OUT peak (0..1 of the
+ *                                                                     converters' full scale, as the top bar's
+ *                                                                     meters), f32 the slowest block (ms), f32 the
+ *                                                                     block period (ms), since the last one; f32 the
+ *                                                                     CPU's temperature (C, NaN unknown), f32 the core
+ *                                                                     clock (MHz, measured), then per effect pool (code,
+ *                                                                     constants, state, buffers: engine/pools.h)
+ *                                                                     {u32 bytes the preset in play holds, u32 the
+ *                                                                     pool's size}}; the Studio's status bar (protocol
+ *                                                                     21; the first firmware with it sent only the
+ *                                                                     24 bytes before the pools)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -107,6 +118,7 @@
 #include "engine/audio_engine.h"
 #include "engine/drums.h"
 #include "engine/latency.h"
+#include "engine/pools.h"
 #include "fw/bytes.h"
 #include "fw/crc32.h"
 #include "fw/ir_fs.h"
@@ -119,6 +131,7 @@
 #include "input/input.h"
 #include "input/remote.h"
 #include "model/drum_user.h"
+#include "model/sysmon.h"
 #include "platform/audio.h"
 #include "platform/clocks.h"
 #include "platform/display.h"
@@ -133,7 +146,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 20                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 21                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -146,7 +159,8 @@
                                                test into AUX IN, 19: a favorite record applied without
                                                storing it (wv_fav_msgs.c, the Studio's block clipboard),
                                                20: the clock tree's registers (0x1F000027) and the CPU clock
-                                               setting (wv_settings_msgs.c) */
+                                               setting (wv_settings_msgs.c), 21: the meters (0x1F000028) and
+                                               the scene screen setting (wv_settings_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -218,6 +232,23 @@ static void clocks_msg(const struct msg *m)
     }
     plat_clock_diag((char *)out + at, 512);
     reply(m->cmd, out, at + (uint32_t)strlen((char *)out + at) + 1);
+}
+
+static void meters_msg(const struct msg *m)
+{
+    float v[6];
+    engine_meters_take(&v[0], &v[1], &v[2]);
+    v[3] = 1000.0f * AUDIO_FRAMES / 44100.0f;      /* as the top bar's DSP load (top_bar_dsp_percent) */
+    int t = sysmon_get()->temp;                     /* GLOBAL > SYSTEM's */
+    v[4] = t == PLAT_TEMP_NONE ? __builtin_nanf("") : (float)t / 10.0f;
+    v[5] = (float)plat_core_hz() / 1e6f;
+    memcpy(out, v, sizeof v);
+    unsigned at = sizeof v;
+    for (int i = 0; i < POOL_COUNT; i++, at += 8) {
+        w32(at, pool_used((enum pool_id)i));
+        w32(at + 4, pools[i].size);
+    }
+    reply(m->cmd, out, at);
 }
 
 #ifdef WAVEOD_LOCK_TEST
@@ -691,6 +722,7 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_FLASH: flash_read(m); break;
     case CMD_WV_FLASH_STATUS: flash_status_msg(m); break;
     case CMD_WV_CLOCKS: clocks_msg(m); break;
+    case CMD_WV_METERS: meters_msg(m); break;
 #ifdef WAVEOD_LOCK_TEST
     case CMD_WV_LOCK_TEST: lock_test(m); break;
 #endif

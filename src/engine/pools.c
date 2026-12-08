@@ -62,6 +62,21 @@ uint32_t pool_alloc(enum pool_id id, uint32_t size)
     return p->addr + start;
 }
 
+uint32_t pool_used(enum pool_id id)
+{
+    return side_in_use ? pools[id].top : pools[id].used;
+}
+
+int pools_percent(void)
+{
+    uint32_t most = 0;                                  /* in 1/10000 */
+    for (int i = 0; i < POOL_COUNT; i++) {
+        uint32_t v = (uint32_t)((uint64_t)pool_used((enum pool_id)i) * 10000u / pools[i].size);
+        most = v > most ? v : most;
+    }
+    return (int)((most + 50) / 100);
+}
+
 uint32_t pool_room(enum pool_id id)
 {
     const struct pool *p = &pools[id];

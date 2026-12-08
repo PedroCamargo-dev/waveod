@@ -40,6 +40,7 @@ LOCK_TEST = 0x1F00001F                                              # test build
 CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 15: remote controls, the display
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
 CLOCKS = 0x1F000027                                                 # protocol 20: the clock tree's registers
+METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -52,6 +53,7 @@ SETTING_IDS = dict(
     ext1=18, ext2=19, exp1_min=20, exp1_max=21, exp2_min=22, exp2_max=23, bank_select=24, standby=25,
     a4=32, tuner_mute=33, tuner_strobe=34, brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
+    scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -227,6 +229,22 @@ class Pedal:
         now = [None if v < 0 else v for v in struct.unpack_from('<3h', r, 12)] if head >= 18 else sr
         return dict(jedec=jedec or None, sr=sr, sr_now=now, lock=r[10],
                     diag=r[head:].split(b'\0')[0].decode('latin-1'))
+
+    def meters(self, timeout=0.5):
+        """the meters since the last read (protocol 21): `in_peak`, `out_peak` (0..1 of full scale, as the pedal's
+        top bar), `worst_ms` (the slowest audio block) and `period_ms` (the block period: worst_ms / period_ms = the
+        DSP load), `temp_c` (the CPU's temperature, None unknown), `core_mhz` (the core clock, measured) and `pools`:
+        per effect pool (code, constants, state, buffers) {used, size} in bytes, the preset in play's (None from a
+        firmware that does not send them)"""
+        r = self.request(METERS, timeout=timeout)
+        if len(r) < 24:
+            raise PedalError(tr('py.meters_short'))
+        i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
+        pools = None
+        if len(r) >= 24 + 4 * 8:
+            pools = [dict(used=a, size=b) for a, b in struct.iter_unpack('<II', r[24:24 + 4 * 8])]
+        return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
+                    core_mhz=round(mhz), pools=pools)
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware

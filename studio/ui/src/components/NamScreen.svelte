@@ -6,8 +6,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
+  import T3kSheet from './T3kSheet.svelte';
+  import t3kMark from '../assets/tone3000/t3k-mark.svg';
   import { KIND, nam } from '../lib/nam.svelte';
+  import { t3k } from '../lib/t3k.svelte';
   import { decimal, num, t } from '../lib/i18n.svelte';
+  import type { NamFile } from '../lib/types';
 
   $effect(() => { untrack(() => void nam.enter()); });
 
@@ -72,9 +76,14 @@
             {:else if s.kind === KIND.BROKEN}{t('nam.hint_broken')}
             {:else}{t('nam.hint_nam')}{/if}
           </p>
-          <button class={s.kind === KIND.EMPTY ? 'primary' : 'warn'} onclick={() => nam.choose()}>
-            <Icon name="file" size={16} stroke={2.1} /> {s.kind === KIND.EMPTY ? t('nam.write_capture') : t('nam.replace_capture')}
-          </button>
+          <div class="acts">
+            <button class={s.kind === KIND.EMPTY ? 'primary' : 'warn'} onclick={() => nam.choose()}>
+              <Icon name="file" size={16} stroke={2.1} /> {s.kind === KIND.EMPTY ? t('nam.write_capture') : t('nam.replace_capture')}
+            </button>
+            <button onclick={() => t3k.begin('nam', (f) => nam.offer(f as NamFile))}>
+              <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
+            </button>
+          </div>
         </section>
       {/if}
     </div>
@@ -87,6 +96,12 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="nam-title" tabindex="-1" onkeydown={key}>
     <h3 id="nam-title">{t('nam.confirm_title', { n: d.slot + 1 })}</h3>
     <p class="file"><Icon name="file" size={15} stroke={2} /> {d.file.file}</p>
+    {#if d.file.source}
+      {@const src = d.file.source}
+      <p class="source"><img src={t3kMark} alt="TONE3000" />
+        <button onclick={() => t3k.open(src.url)}>{t('t3k.source', { title: src.title, creator: src.creator })}</button>
+        {#if src.license}<span>· {src.license.toUpperCase()}</span>{/if}</p>
+    {/if}
     <dl class="facts">
       <div><dt>{t('nam.network')}</dt><dd>{d.engine === 'nam' ? t('nam.weights', { n: d.file.weights }) : d.file.arch}</dd></div>
       <div><dt>{t('nam.trained')}</dt><dd>{khz(d.file.sample_rate)}</dd></div>
@@ -124,6 +139,8 @@
     </footer>
   </div>
 {/if}
+
+{#if t3k.st && t3k.kind === 'nam'}<T3kSheet />{/if}
 
 <style>
   .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -181,6 +198,12 @@
   .sheet:focus { outline: none; }
   .sheet h3 { margin: 0 0 6px; font: 700 22px var(--f-display); }
   .file { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; font: 500 13px var(--f-value); color: var(--label); }
+  .source { display: flex; align-items: center; gap: 6px; margin: -8px 0 14px; font-size: 13px; color: var(--label); }
+  .source img { height: 11px; width: auto; }
+  .detail button .t3k { height: 13px; width: auto; }
+  .source button { padding: 0; font: 600 13px var(--f-display); color: var(--text); text-align: left; }
+  .source button:hover { text-decoration: underline; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
   .name { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .name span { font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
   .name input { height: 36px; padding: 0 10px; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border-off); outline: none; font: 600 17px var(--f-display); user-select: text; }

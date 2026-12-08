@@ -85,6 +85,19 @@ bloco da cadeia (na cor do bloco quando ele está ligado naquela cena). A cena q
 âmbar, e o nome dela também aparece no canto superior esquerdo (`ACTIVE · LEAD`). Os dois cartões de cima mostram o
 banco anterior e o próximo.
 
+![A tela SCENES com SCENE SCREEN em CHAIN](../images/02_scenes_chain.png)
+
+Com `SCENE SCREEN` em `CHAIN` (GLOBAL › `DISPLAY`), a tela mostra a cadeia: um mapa pequeno da cadeia do preset em
+cima, no mesmo desenho da tela CHAIN (duas ou três linhas, com o split e o merge onde estão), cada bloco na sua cor
+quando está ligado e cinza quando está desligado. Ele acompanha a cena que você chama. As quatro cenas ficam embaixo,
+como teclas grandes, e os cartões de banco saem (**BANK −** e **BANK +** continuam funcionando). O mapa é só para
+ver: tocar nele não faz nada.
+
+![A tela SCENES com SCENE SCREEN em CHAIN + BANK](../images/02_scenes_chain_bank.png)
+
+`CHAIN + BANK` é igual, com as teclas **C** e **D** cortadas ao meio, como os footswitches no pedal: as metades de
+cima são **BANK −** e **BANK +** (como nos cartões, tocar nelas é pisar naquela tecla), as de baixo as cenas 3 e 4.
+
 | Controle | O que faz |
 |---|---|
 | **A**–**D** | Chamam as cenas 1 a 4. |

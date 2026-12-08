@@ -38,6 +38,18 @@ static void test_sides(void)
     CHECK(pool_alloc(POOL_STATE, 64) == p->addr, "side 0 from the start again");
     pools_reset();
     CHECK(p->used == 0 && p->top == 0, "pools_reset empties both");
+
+    /* the MEM meter: the side in play only, the fullest pool */
+    CHECK(pools_percent() == 0, "empty pools: 0 %%");
+    pool_alloc(POOL_STATE, p->size / 4);
+    pool_alloc(POOL_BUFFER, pools[POOL_BUFFER].size / 10);
+    CHECK(pools_percent() == 25, "fullest pool: %d %%", pools_percent());
+    pools_use(1);
+    CHECK(pool_used(POOL_STATE) == 0 && pools_percent() == 0, "the other side's tails do not count: %d %%",
+          pools_percent());
+    pool_alloc(POOL_STATE, p->size / 2);
+    CHECK(pool_used(POOL_STATE) == p->size / 2 && pools_percent() == 50, "side 1: %d %%", pools_percent());
+    pools_reset();
 }
 
 /* a chain of `n` slots in path order with menus `menus` (on unless negative: -menu - 1 = off) */

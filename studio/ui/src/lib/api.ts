@@ -5,8 +5,8 @@
 import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
-  PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState,
-  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList,
+  PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState,
 } from './types';
 
 export interface Backend {
@@ -16,6 +16,7 @@ export interface Backend {
   setLanguage(code: string): Promise<void>;
   status(): Promise<LinkStatus>;
   retry(): Promise<void>;
+  meters(): Promise<Meters | null>;      // the status bar's meters; null while the pedal is busy or too old
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -91,6 +92,13 @@ export interface Backend {
   irPreview(path: string, normalize: boolean): Promise<IrFile>;
   writeIr(slot: number, path: string, name: string, normalize: boolean): Promise<IrSlot[]>;
   renameIr(slot: number, name: string): Promise<string[]>;
+  // TONE3000's catalog (tone3000.py): not calls to the pedal
+  t3kBegin(kind: T3kKind): Promise<{ window: boolean }>;
+  t3kState(): Promise<T3kState>;
+  t3kCancel(): Promise<void>;
+  t3kShow(): Promise<void>;
+  t3kFetch(modelId: number): Promise<NamFile | IrFile>;
+  t3kOpen(url: string): Promise<void>;
   // the GLOBAL screen (protocol 9)
   settings(): Promise<SettingsReply>;
   setSettings(changes: SettingChanges): Promise<SettingsReply>;
@@ -132,6 +140,7 @@ interface PyApi {
   set_language(code: string): Promise<null>;
   status(): Promise<LinkStatus>;
   retry(): Promise<null>;
+  meters(): Promise<Meters | null>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -196,6 +205,12 @@ interface PyApi {
   ir_preview(path: string, normalize: boolean): Promise<IrFile>;
   write_ir(slot: number, path: string, name: string, normalize: boolean): Promise<IrSlot[]>;
   rename_ir(slot: number, name: string): Promise<string[]>;
+  t3k_begin(kind: T3kKind): Promise<{ window: boolean }>;
+  t3k_state(): Promise<T3kState>;
+  t3k_cancel(): Promise<void>;
+  t3k_show(): Promise<void>;
+  t3k_fetch(model_id: number): Promise<NamFile | IrFile>;
+  t3k_open(url: string): Promise<void>;
   settings(): Promise<SettingsReply>;
   set_settings(changes: SettingChanges): Promise<SettingsReply>;
   dump_flash(kind: string): Promise<DumpDone | null>;
@@ -248,6 +263,7 @@ class PyBackend implements Backend {
   async setLanguage(code: string) { await this.api.set_language(code); }
   status() { return this.api.status(); }
   async retry() { await this.api.retry(); }
+  meters() { return this.api.meters(); }
   hello() { return this.api.hello(); }
   rig() { return this.api.rig(); }
   block(slot: number) { return this.api.block(slot); }
@@ -316,6 +332,12 @@ class PyBackend implements Backend {
   irPreview(path: string, normalize: boolean) { return this.api.ir_preview(path, normalize); }
   writeIr(slot: number, path: string, name: string, normalize: boolean) { return this.api.write_ir(slot, path, name, normalize); }
   renameIr(slot: number, name: string) { return this.api.rename_ir(slot, name); }
+  t3kBegin(kind: T3kKind) { return this.api.t3k_begin(kind); }
+  t3kState() { return this.api.t3k_state(); }
+  async t3kCancel() { await this.api.t3k_cancel(); }
+  async t3kShow() { await this.api.t3k_show(); }
+  t3kFetch(modelId: number) { return this.api.t3k_fetch(modelId); }
+  async t3kOpen(url: string) { await this.api.t3k_open(url); }
   settings() { return this.api.settings(); }
   setSettings(changes: SettingChanges) { return this.api.set_settings(changes); }
   dumpFlash(kind: 'all' | 'boot') { return this.api.dump_flash(kind); }

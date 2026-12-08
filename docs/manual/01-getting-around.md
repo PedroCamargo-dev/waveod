@@ -40,8 +40,9 @@ Every screen has a **top bar**. On the main screens it holds, from left to right
    [Scenes](06-scenes.md).
 6. **The save icon**: lights up when the preset has unsaved changes. Tap it to save.
 
-Under the buttons, a thin strip shows three meters: the input level (left), the output level (middle) and how busy
-the processor is (right). They turn amber, then red, as they get close to the top.
+Under the buttons, a thin strip shows four meters: the input level (left), the output level (middle), how busy the
+processor is, and, in grey at the right end, how much of the effects' memory the preset uses (it only changes when the
+preset or its blocks change). They turn amber, then red, as they get close to the top.
 
 Other screens show **‹** and the screen's name instead. **‹** does the same as **EXIT**.
 
@@ -86,7 +87,8 @@ explain how.
 ![The MENU screen](images/01_menu.png)
 
 Tap **≡** to see everything that is not one of the three footswitch screens. The top row shows the input and output
-levels and the processor load (`DSP` in %).
+levels, the processor load (`DSP` in %) and the effects' memory the preset uses (`MEM` in %: the fullest of the
+memory areas the blocks share; near 100 % a heavier block may not fit).
 
 | Card | Opens | Chapter |
 |---|---|---|

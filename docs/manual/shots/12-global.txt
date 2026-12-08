@@ -1,5 +1,7 @@
 # 12-global: GLOBAL page 1 and page 2, GLOBAL EQ (band 2 raised, test tone for the spectrum), LATENCY with a cable
 wait:3000 press:GLOBAL wait:300 shot:12_global
 wait:3000 press:GLOBAL turn:MENU:7 wait:300 shot:12_global_page2
+# DISPLAY's second settings: LANGUAGE and SCENE SCREEN, turned to CHAIN + BANK
+wait:3000 press:GLOBAL wait:300 turn:MENU:9 wait:300 press:MENU wait:300 turn:K2:2 wait:300 shot:12_global_display
 wait:3000 tone:220 press:GLOBAL turn:MENU:4 press:MENU turn:MENU:3 press:EFX turn:K3:6 wait:1500 shot:12_eq
 wait:3000 loop:L:20 press:GLOBAL turn:MENU:10 press:MENU wait:300 press:MENU wait:4000 shot:12_latency

@@ -23,6 +23,8 @@ struct settings {
     uint8_t language;                       /* the screens' language: ui/i18n.h enum i18n_lang (0 = English) */
     uint8_t ctl_list;                       /* CONTROLES opens as the list of keys (else the cards) */
     uint8_t cpu_clock;                      /* index of settings_cpu_mhz: 0 = 600 MHz, else an overclock */
+    uint8_t scene_view;                     /* the scenes tab: 0 the cards, 1 the chain over the scene keys, 2 the same with
+                                               BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
 };
 
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
@@ -30,6 +32,7 @@ struct settings {
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */
 
 #define SETTINGS_CPU_CHOICES 5
+#define SETTINGS_SCENE_VIEWS 3
 extern const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES];        /* 600, 696, 720, 792, 816 */
 
 void settings_load(struct settings *s, const struct preset_source *src);
