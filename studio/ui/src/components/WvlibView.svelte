@@ -148,7 +148,7 @@
 {/if}
 
 <style>
-  .view { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }   /* min-height: the list and the detail scroll, not the page */
 
   .filters { display: flex; align-items: center; gap: 6px; padding: 10px 24px; border-bottom: 1px solid var(--line); }
   .chip {
