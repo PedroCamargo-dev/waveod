@@ -57,4 +57,49 @@ object Chain {
         val at = list.indexOf(cell).let { if (it < 0) list.size else it }
         return lane to at
     }
+
+    // route_insert (src/model/route.c, lib/route.ts): the blocks of a lane move along it to open the gap
+    const val INSERT_OK = 0
+    const val INSERT_NONE = 1
+    const val INSERT_FULL = 2
+
+    data class InsertPlan(val kind: Int, val cells: Map<Int, Int>)
+
+    /** `slot` into position `at` (0..n) of a lane's n cells; `blocks` = (slot, cell) of the chain */
+    fun insert(
+        mode: Int, split: Int, merge: Int, cells: List<Int>?,
+        blocks: List<Pair<Int, Int>>, slot: Int, lane: Int, at: Int, count: Int = CELLS,
+    ): InsertPlan {
+        val laneCells = laneCells(mode, split, merge, cells, lane, count)
+        val n = laneCells.size
+        val me = blocks.firstOrNull { it.first == slot } ?: return InsertPlan(INSERT_NONE, emptyMap())
+        if (me.second < 0 || n == 0 || at < 0 || at > n) return InsertPlan(INSERT_NONE, emptyMap())
+        val occ = laneCells.map { c -> blocks.firstOrNull { it.second == c }?.first ?: -1 }.toMutableList()
+        val o = occ.indexOf(slot)
+        if (o >= 0 && (at == o || at == o + 1)) return InsertPlan(INSERT_NONE, emptyMap())
+        val was = occ.toList()
+        if (o >= 0) occ[o] = -1
+        if (at > 0 && occ[at - 1] < 0) {
+            occ[at - 1] = slot
+        } else if (at < n && occ[at] < 0) {
+            occ[at] = slot
+        } else {
+            var h = at
+            while (h < n && occ[h] >= 0) h++
+            if (h < n) {
+                for (i in h downTo at + 1) occ[i] = occ[i - 1]
+                occ[at] = slot
+            } else {
+                h = at - 1
+                while (h >= 0 && occ[h] >= 0) h--
+                if (h < 0) return InsertPlan(INSERT_FULL, emptyMap())
+                for (i in h until at - 1) occ[i] = occ[i + 1]
+                occ[at - 1] = slot
+            }
+        }
+        if (occ == was) return InsertPlan(INSERT_NONE, emptyMap())
+        val out = blocks.filter { it.second >= 0 }.associate { it.first to it.second }.toMutableMap()
+        occ.forEachIndexed { i, s -> if (s >= 0) out[s] = laneCells[i] }
+        return InsertPlan(INSERT_OK, out)
+    }
 }

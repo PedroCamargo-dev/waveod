@@ -62,4 +62,28 @@ class ChainStageTest {
         assertEquals(936f, ChainStage.W, 0.01f)
         assertEquals(388f, ChainStage.H, 0.01f)
     }
+
+    @Test fun three_rows_stand_closer_like_the_studio() {
+        assertEquals(18, ChainStage.cells(3))
+        assertEquals(262f, ChainStage.cy(6, 3), 0.01f)
+        assertEquals(426f, ChainStage.cy(12, 3), 0.01f)
+        assertEquals(514f, ChainStage.height(3), 0.01f)
+    }
+
+    @Test fun the_third_row_is_drawn_with_its_own_diamonds() {
+        val ends = listOf(
+            ChainStage.RowEnd(ChainStage.SRC_IN, ChainStage.DST_NEXT),
+            ChainStage.RowEnd(ChainStage.SRC_PREV, ChainStage.DST_OUT),
+            ChainStage.RowEnd(ChainStage.SRC_SPLIT, ChainStage.DST_MERGE, scol = 0, drow = 1, dcol = 6),
+        )
+        val s = ChainStage.stage(ends, fold = false)
+        assertEquals(514f, s.h, 0.01f)
+        val split = s.joints.first { it.which == ChainStage.JointMark.SPLIT3 }
+        val merge = s.joints.first { it.which == ChainStage.JointMark.MERGE3 }
+        assertEquals(0, split.col)
+        assertEquals(ChainStage.YS3[0], split.y, 0.01f)
+        assertEquals(6, merge.col)
+        assertEquals(1, merge.row)
+        assertEquals(ChainStage.YS3[1], merge.y, 0.01f)
+    }
 }

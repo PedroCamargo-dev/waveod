@@ -3,6 +3,7 @@ package com.pedrocamargo.waveod.demo
 import android.content.Context
 import android.util.Log
 import com.pedrocamargo.waveod.core.protocol.Commands
+import com.pedrocamargo.waveod.core.protocol.Chain
 import com.pedrocamargo.waveod.core.protocol.ControlsCodec
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import com.pedrocamargo.waveod.core.transport.Sysex
@@ -52,6 +53,17 @@ class DemoTransport(context: Context) : Transport {
     /** where the signal divides and comes back, after dragging the diamonds (the Studio's split/merge) */
     private var routeSplit = -1
     private var routeMerge = -1
+
+    /** protocol 18: the stored ends of each row (0 = the mode's), the third row and its joints */
+    private val inKind = IntArray(3)
+    private val inRow = IntArray(3)
+    private val inCol = IntArray(3)
+    private val outKind = IntArray(3)
+    private val outRow = IntArray(3)
+    private val outCol = IntArray(3)
+    private val joint3 = intArrayOf(50, 100, 100, 50, 50, 50)
+    private var row3Refused = false
+    private var lastInsert = -1
 
     /** the preset the demonstration is "playing"; the recording has one body, copied for every preset */
     private var loadedIndex = -1
@@ -187,12 +199,58 @@ class DemoTransport(context: Context) : Transport {
                 when (op) {
                     Commands.EDIT_ON -> blockOn[a] = b2 != 0
                     Commands.EDIT_MOVE -> moveCell(a, b2)
-                    Commands.EDIT_MODE -> routeMode = a
+                    Commands.EDIT_MODE -> {
+                        routeMode = a
+                        // the mode links rows 1 and 2 again (route_set_mode), the third row follows the mode
+                        inKind[1] = RIN_LINK; inRow[1] = 0; inCol[1] = 0
+                        outKind[0] = ROUT_LINK; outKind[1] = ROUT_LINK
+                        outRow[0] = 0; outCol[0] = 0; outRow[1] = 0; outCol[1] = 0
+                    }
                     Commands.EDIT_ROUTE -> {
                         routeMode = a
                         routeSplit = b2
                         routeMerge = c
                     }
+                    Commands.EDIT_ROW3 -> {
+                        // off only while the third row is empty, as the pedal says ("Row 3 still has blocks")
+                        row3Refused = a == 0 && cellOf.values.any { it >= 12 }
+                        if (!row3Refused) setRow3(a != 0)
+                    }
+                    Commands.EDIT_INSERT -> {
+                        val mode = if (routeMode >= 0) routeMode else 0
+                        val split = if (routeSplit >= 0) routeSplit else 1
+                        val merge = if (routeMerge >= 0) routeMerge else 4
+                        val rows = if (inKind[2] != RIN_LINK) 3 else 2
+                        val map = laneMap(mode, split, merge, rows)
+                        val plan = Chain.insert(mode, split, merge, map,
+                            cellOf.map { it.key to it.value }, a, b2, c, rows * 6)
+                        lastInsert = if (plan.kind == Chain.INSERT_OK) {
+                            plan.cells.forEach { (s, cell) -> cellOf[s] = cell }
+                            0
+                        } else -1
+                    }
+                    Commands.EDIT_ROW_IN -> if (a in 0..2) {
+                        if (a == 2 && b2 == RIN_LINK && cellOf.values.any { it >= 12 }) {
+                            row3Refused = true                 // the third row still has blocks
+                        } else {
+                            row3Refused = false
+                            val at = c and 0xFF
+                            val col = (c ushr 8) and 0xFF
+                            inKind[a] = b2
+                            inRow[a] = if (b2 == RIN_SPLIT) at else 0
+                            inCol[a] = if (b2 == RIN_SPLIT) col else 0
+                            if (a == 2 && b2 == RIN_LINK) setRow3(false)
+                        }
+                    }
+                    Commands.EDIT_ROW_OUT -> if (a in 0..2) {
+                        row3Refused = false
+                        val at = c and 0xFF
+                        val col = (c ushr 8) and 0xFF
+                        outKind[a] = b2
+                        outRow[a] = if (b2 == ROUT_MERGE) at else 0
+                        outCol[a] = if (b2 == ROUT_MERGE) col else 0
+                    }
+                    Commands.EDIT_JOINT -> if (a in 6..11) joint3[a - 6] = b2
                     Commands.EDIT_SCENE, Commands.EDIT_SCENE_PICK -> sceneIndex = a
                     Commands.EDIT_NAME -> if (request.size > 20) {
                         val n = request[20].toInt() and 0xFF
@@ -306,6 +364,17 @@ class DemoTransport(context: Context) : Transport {
     private fun editAnswer(request: ByteArray): ByteArray? {
         if (request.size < 20) return null
         val b = ByteBuffer.wrap(request).order(ByteOrder.LITTLE_ENDIAN)
+        if (b.getInt(0) == Commands.EDIT_INSERT) {
+            // -1 = no room, or nothing to change (the pedal's route_insert)
+            return ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(0).putInt(lastInsert).putInt(7).array()
+        }
+        if (b.getInt(0) == Commands.EDIT_ROW3 || b.getInt(0) == Commands.EDIT_ROW_IN ||
+            b.getInt(0) == Commands.EDIT_ROW_OUT) {
+            // the pedal's routing edits: 1 when it changed, 0 when it refused (the third row still has blocks, a loop)
+            return ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(0).putInt(if (row3Refused) 0 else 1).putInt(7).array()
+        }
         if (b.getInt(0) != Commands.EDIT_PARAM) return null
         val slot = b.getInt(4)
         val k = b.getInt(8)
@@ -322,6 +391,123 @@ class DemoTransport(context: Context) : Transport {
         out.write(f32(value)); out.write(f32(value))
         out.write(text(p.name)); out.write(text(""))
         out.write(0)
+        return out.toByteArray()
+    }
+
+    /** the third row on/off with the defaults of src/model/route.c route_third; off keeps nothing of it */
+    private fun setRow3(on: Boolean) {
+        if (on) {
+            inKind[2] = RIN_SPLIT
+            inRow[2] = 0
+            inCol[2] = 0
+            // beside the others: serial/parallel mix it in at the end, dual sends it to both outputs (resolved below)
+            outKind[2] = BESIDE
+            outRow[2] = 0
+            outCol[2] = 0
+            joint3[0] = 50; joint3[1] = 100; joint3[2] = 100
+            joint3[3] = 50; joint3[4] = 50; joint3[5] = 50
+        } else {
+            inKind[2] = RIN_LINK; inRow[2] = 0; inCol[2] = 0
+            outKind[2] = ROUT_LINK; outRow[2] = 0; outCol[2] = 0
+            joint3.fill(0)
+        }
+    }
+
+    private data class LaneEnds(val src: Int, val srow: Int, val scol: Int, val dst: Int, val drow: Int, val dcol: Int)
+
+    private fun physical(kind: Int): Int = when (kind) {
+        RIN_IN -> E_IN
+        RIN_RTN -> E_RTN
+        RIN_AUX -> E_AUX
+        else -> -1
+    }
+
+    private fun effOutKind(row: Int, mode: Int): Int =
+        if (row == 2 && outKind[2] == BESIDE) if (mode == Chain.DUAL) ROUT_LINK else ROUT_MERGE else outKind[row]
+
+    private fun effOutRow(row: Int, mode: Int): Int =
+        if (row == 2 && outKind[2] == BESIDE && mode != Chain.DUAL) if (mode == Chain.SERIAL) 1 else 0 else outRow[row]
+
+    private fun effOutCol(row: Int, mode: Int): Int =
+        if (row == 2 && outKind[2] == BESIDE && mode != Chain.DUAL) Chain.COLS else outCol[row]
+
+    private fun panOf(mode: Int, row: Int): Int {
+        if (mode == Chain.DUAL && row < 2 && outKind[0] != ROUT_SND && outKind[1] != ROUT_SND)
+            return if (row == 1) 100 else 0
+        return 50
+    }
+
+    /** the lane of each of the 18 cells, as the grid and EDIT_INSERT read it */
+    private fun laneMap(mode: Int, split: Int, merge: Int, rows: Int): List<Int> = (0 until 18).map { cell ->
+        when {
+            cell < 12 -> Chain.laneOf(mode, split, merge, null, cell)
+            rows == 3 -> 3
+            else -> -1
+        }
+    }
+
+    /** src/model/route.c route_ends: what each row really is, the mode's links resolved */
+    private fun endsOf(mode: Int, split: Int, merge: Int): List<LaneEnds> {
+        val e = MutableList(3) { LaneEnds(E_OFF, 0, 0, E_NEXT, 0, 0) }
+        val p1 = physical(inKind[1])
+        e[1] = when {
+            p1 >= 0 -> e[1].copy(src = p1)
+            inKind[1] != RIN_LINK -> return emptyList()
+            mode == Chain.SERIAL -> e[1].copy(src = E_PREV)
+            else -> e[1].copy(src = E_SPLIT, scol = split)
+        }
+        e[1] = when {
+            outKind[1] == ROUT_SND -> e[1].copy(dst = E_SND)
+            outKind[1] == ROUT_OUT || (outKind[1] == ROUT_LINK && mode != Chain.PARALLEL) ->
+                e[1].copy(dst = E_OUT)
+            outKind[1] == ROUT_LINK -> e[1].copy(dst = E_MERGE, dcol = merge)
+            else -> return emptyList()
+        }
+        val p0 = physical(inKind[0])
+        if (p0 < 0 && inKind[0] != RIN_LINK) return emptyList()
+        e[0] = e[0].copy(src = if (p0 < 0) E_IN else p0)
+        e[0] = e[0].copy(dst = when {
+            e[1].src == E_PREV -> E_NEXT
+            outKind[0] == ROUT_SND -> E_SND
+            outKind[0] == ROUT_OUT || outKind[0] == ROUT_LINK -> E_OUT
+            else -> return emptyList()
+        })
+        if (inKind[2] == RIN_LINK) return e
+        val p2 = physical(inKind[2])
+        e[2] = if (p2 >= 0) e[2].copy(src = p2)
+               else e[2].copy(src = E_SPLIT, srow = inRow[2], scol = inCol[2])
+        e[2] = when (effOutKind(2, mode)) {
+            ROUT_SND -> e[2].copy(dst = E_SND)
+            ROUT_OUT, ROUT_LINK -> e[2].copy(dst = E_OUT)
+            ROUT_MERGE -> e[2].copy(dst = E_MERGE, drow = effOutRow(2, mode), dcol = effOutCol(2, mode))
+            else -> return emptyList()
+        }
+        return e
+    }
+
+    /** the protocol 18 block of the rig reply (wv_rig_msgs.c): rows, the ends of the three rows, joint3, the cells' lanes */
+    private fun lanesRecord(mode: Int, split: Int, merge: Int): ByteArray {
+        val ends = endsOf(mode, split, merge)
+        val rows = if (inKind[2] != RIN_LINK) 3 else 2
+        val holds = inKind[0] == RIN_LINK && inKind[1] == RIN_LINK &&
+            outKind[0] == ROUT_LINK && outKind[1] == ROUT_LINK
+        val out = ByteArrayOutputStream()
+        out.write(1)                                            // the lanes block
+        out.write(rows)
+        out.write(if (holds) 1 else 0)                          // rows 1 and 2 follow the mode
+        for (row in 0..2) {
+            val e = ends.getOrElse(row) { LaneEnds(E_OFF, 0, 0, E_NEXT, 0, 0) }
+            out.write(inKind[row]); out.write(inRow[row]); out.write(inCol[row]); out.write(100)
+            out.write(effOutKind(row, mode)); out.write(effOutRow(row, mode)); out.write(effOutCol(row, mode))
+            out.write(100)
+            out.write(panOf(mode, row))
+            out.write(e.src); out.write(e.srow); out.write(e.scol)
+            out.write(e.dst); out.write(e.drow); out.write(e.dcol)
+            out.write(0)                                        // the mode's levels: not live
+        }
+        joint3.forEach { out.write(it and 0xFF) }
+        val map = laneMap(mode, split, merge, rows)
+        for (cell in 0 until 18) out.write(map[cell] and 0xFF)
         return out.toByteArray()
     }
 
@@ -350,13 +536,17 @@ class DemoTransport(context: Context) : Transport {
     /** the rig of the demonstration: the recorded chain, with the slot and name of the loaded preset */
     private fun rigAnswer(body: ByteArray): ByteArray {
         if (body.size < 26) return body
-        val out = body.copyOf()
+        var out = body.copyOf()
         if (routeMode >= 0 && out.size > 14) out[14] = routeMode.toByte()
         if (routeSplit >= 0 && out.size > 15) out[15] = routeSplit.toByte()
         if (routeMerge >= 0 && out.size > 16) out[16] = routeMerge.toByte()
         if (out.size > 10) out[10] = if (dirty) 1 else 0        // dirty flag
         if (sceneIndex >= 0 && out.size > 23) out[23] = sceneIndex.toByte()
         patchBlocks(out)
+        // protocol 18: the lanes after everything an older reader sees (wv_rig_msgs.c), with what the grid shows
+        if (out.size > 16) out += lanesRecord(
+            out[14].toInt() and 0xFF, out[15].toInt() and 0xFF, out[16].toInt() and 0xFF,
+        )
         if (loadedIndex < 0) return out
         ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN).putShort(8, loadedIndex.toShort())
         val name = presetNames.getOrNull(loadedIndex)?.takeIf { it.isNotBlank() } ?: return out
@@ -463,6 +653,30 @@ class DemoTransport(context: Context) : Transport {
 
     private companion object {
         const val TAG = "waveod-demo"
+
+        // src/fw/preset_format.h: a row's stored source and destination (0 = what the mode says)
+        const val RIN_LINK = 0
+        const val RIN_IN = 1
+        const val RIN_RTN = 2
+        const val RIN_AUX = 3
+        const val RIN_SPLIT = 4
+        const val ROUT_LINK = 0
+        const val ROUT_OUT = 1
+        const val ROUT_SND = 2
+        const val ROUT_MERGE = 3
+        const val BESIDE = -2                                  // the third row beside the others (not stored)
+
+        // src/model/route.h: what the ends resolve to (enum route_end_src / route_end_dst)
+        const val E_OFF = 0
+        const val E_PREV = 1
+        const val E_IN = 2
+        const val E_RTN = 3
+        const val E_AUX = 4
+        const val E_SPLIT = 5
+        const val E_NEXT = 0
+        const val E_OUT = 1
+        const val E_SND = 2
+        const val E_MERGE = 3
 
         fun le32(v: Int): ByteArray = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(v).array()
 

@@ -82,6 +82,7 @@ import com.pedrocamargo.waveod.i18n.tr
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
 import com.pedrocamargo.waveod.core.protocol.Rig
 import com.pedrocamargo.waveod.core.protocol.RigBlock
+import com.pedrocamargo.waveod.core.protocol.Lanes
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -224,7 +225,8 @@ private fun PresetBar(state: PedalState, rig: Rig, onAdd: () -> Unit, onMove: ()
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                RouteSegmenter(rig.route.mode) { state.setRoute(it) }
+                RouteSegmenter(rig.route.mode, rig.lanes,
+                    onPick = { state.setRoute(it) }, onRow3 = { state.setRow3(it) })
                 var presetMenu by remember { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { presetMenu = true }, modifier = Modifier.size(30.dp)) {
@@ -1091,7 +1093,7 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(t("routing.serie"), t("routing.paralelo"), t("routing.dual")).forEachIndexed { i, label ->
-                    val on = rig.route.mode == i
+                    val on = rig.route.mode == i && (lanes?.holds ?: true)
                     Box(Modifier.clip(RoundedCornerShape(6.dp))
                         .background(if (on) Wv.accent else Wv.raised)
                         .clickable { state.setRoute(i) }
@@ -1385,14 +1387,15 @@ private fun PresetPanel(state: PedalState, rig: Rig, modifier: Modifier) {
 }
 
 @Composable
-private fun RouteSegmenter(mode: Int, onPick: (Int) -> Unit) {
+private fun RouteSegmenter(mode: Int, lanes: Lanes?, onPick: (Int) -> Unit, onRow3: (Boolean) -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(8.dp)).background(Wv.surface)
             .border(1.dp, Wv.line, RoundedCornerShape(8.dp)).padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(1.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(t("routing.serie"), t("routing.paralelo"), t("routing.dual")).forEachIndexed { i, label ->
-            val on = mode == i
+            val on = mode == i && (lanes?.holds ?: true)
             Box(
                 Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(6.dp))
                     .background(if (on) Wv.accent else Color.Transparent)
@@ -1404,27 +1407,50 @@ private fun RouteSegmenter(mode: Int, onPick: (Int) -> Unit) {
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1)
             }
         }
+        // o quarto chip do Studio (PresetBar.svelte: .row3, com 6px à esquerda): a terceira linha
+        if (lanes != null) {
+            Spacer(Modifier.width(6.dp))
+            val on = lanes.rows >= 3
+            Box(
+                Modifier.heightIn(min = 34.dp).clip(RoundedCornerShape(6.dp))
+                    .background(if (on) Wv.accent else Color.Transparent)
+                    .clickable { onRow3(!on) }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(t("routing.row3"), color = if (on) Wv.accentInk else Wv.label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), maxLines = 1)
+            }
+        }
     }
 }
 
 
-/** the Studio's ROTEAMENTO panel: the three parameters of the selected split or merge */
+/** the Studio's ROTEAMENTO panel: the three parameters of the selected split or merge (the third row has its own) */
 @Composable
 private fun JointPanel(state: PedalState, joint: Int, onClose: () -> Unit, modifier: Modifier) {
-    val split = joint == 0
+    val third = joint >= 2
+    val split = joint == 0 || joint == 2
     val names = if (split) listOf("Equilíbrio", "Nível A", "Nível B")
     else listOf("Mistura", "Pan A", "Pan B")
-    val base = if (split) 0 else 3
+    val base = if (third) { if (split) 6 else 9 } else if (split) 0 else 3
     Column(modifier.background(Wv.surface)) {
         HorizontalDivider(color = Wv.line)
-        SectionTitle(if (split) "Roteamento · Divisão" else "Roteamento · Junção") {
+        SectionTitle(
+            when {
+                third && split -> "Roteamento · Divisão · Linha 3"
+                third -> "Roteamento · Junção · Linha 3"
+                split -> "Roteamento · Divisão"
+                else -> "Roteamento · Junção"
+            },
+        ) {
             TextButton(onClick = onClose) { Text(tr("Fechar"), color = Wv.off) }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             names.forEachIndexed { i, name ->
-                var v by remember(state.rig?.route?.joints?.getOrNull(base + i) ?: 50) {
-                    mutableFloatStateOf((state.rig?.route?.joints?.getOrNull(base + i) ?: 50).toFloat())
-                }
+                val current = if (third) state.rig?.lanes?.joint3?.getOrNull((base - 6) + i) ?: 50
+                              else state.rig?.route?.joints?.getOrNull(base + i) ?: 50
+                var v by remember(current) { mutableFloatStateOf(current.toFloat()) }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text(name, color = Wv.label, style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f))

@@ -113,6 +113,9 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
     /** protocol 10+: the pedal marks a parameter as per-scene (its value then follows the active scene) */
     val canScenes get() = (status?.protocol ?: 0) >= 10
 
+    /** protocol 16+: the pedal inserts into a lane, moving the blocks along it (EDIT_INSERT) */
+    val canInsert get() = (status?.protocol ?: 0) >= 16
+
     fun sceneParam(slot: Int, k: Int) {
         scope.launch(Dispatchers.IO) {
             try {
@@ -231,7 +234,7 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         scope.launch(Dispatchers.IO) {
             try {
                 val r = session.setRow3(on)
-                if (r.result < 0) throw PedalError(if (on) "O pedal não conseguiu ligar a terceira linha agora" else "A terceira linha ainda está em uso")
+                if (r.result <= 0) throw PedalError(if (on) "O pedal não conseguiu ligar a terceira linha agora" else "A terceira linha ainda está em uso")
                 reloadRig()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message }
@@ -243,7 +246,7 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         scope.launch(Dispatchers.IO) {
             try {
                 val r = session.setRowEnd(row, out, kind, at, col)
-                if (r.result < 0) throw PedalError("O pedal recusou essa ligação (um laço, talvez)")
+                if (r.result <= 0) throw PedalError("O pedal recusou essa ligação (um laço, talvez)")
                 reloadRig()
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message }

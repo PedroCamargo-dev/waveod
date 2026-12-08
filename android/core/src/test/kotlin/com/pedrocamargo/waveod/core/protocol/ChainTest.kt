@@ -37,4 +37,15 @@ class ChainTest {
         assertEquals(18, Chain.path(Chain.DUAL, 1, 4, cells).size)
         assertEquals(listOf(0, 1, 12, 13, 14, 15, 16, 17), Chain.laneCells(Chain.DUAL, 1, 4, cells, Chain.LANE_PRE))
     }
+
+    @Test fun insertOpensTheGapAndMovesTheLaneAlong() {
+        // series: slots 0, 1, 2 in cells 0, 1, 2; slot 2 goes before cell 0
+        val blocks = listOf(0 to 0, 1 to 1, 2 to 2)
+        val plan = Chain.insert(Chain.SERIAL, 1, 4, null, blocks, 2, Chain.LANE_PRE, 0)
+        assertEquals(Chain.INSERT_OK, plan.kind)
+        assertEquals(mapOf(2 to 0, 0 to 1, 1 to 2), plan.cells)
+        // the same place twice changes nothing
+        assertEquals(Chain.INSERT_NONE,
+            Chain.insert(Chain.SERIAL, 1, 4, null, blocks, 1, Chain.LANE_PRE, 1).kind)
+    }
 }
