@@ -2,6 +2,17 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.26
+
+The Android app's APK is signed with one key from release to release, so the app updates itself again.
+
+- Android app: every release used to be signed with a key of its own, so the installer answered "the package
+  conflicts with an existing package by the same name" when the app tried to update itself. The release APK now
+  carries the stable key kept in the repository's secrets (`ANDROID_KEYSTORE_*`), and the app compares the
+  downloaded APK's certificate with its own before opening the installer, saying to uninstall once when the phone
+  still has an older, differently signed build.
+- Android app: the release APK is a `release` build (not debuggable) signed with that key.
+
 ## v0.5.25
 
 The Android app's APK installs on Android 11, and its floor is documented as API 30.

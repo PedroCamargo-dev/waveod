@@ -2,6 +2,17 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.26
+
+O APK do app Android é assinado com a mesma chave em toda versão, e o app volta a se atualizar sozinho.
+
+- App Android: cada release era assinado com uma chave própria, então o instalador respondia "o pacote está em
+  conflito com um pacote existente com o mesmo nome" quando o app tentava se atualizar. O APK da release agora
+  leva a chave estável guardada nos secrets do repositório (`ANDROID_KEYSTORE_*`), e o app compara o certificado
+  do APK baixado com o seu antes de abrir o instalador, avisando para desinstalar uma vez quando o celular ainda
+  tem um build antigo assinado com outra chave.
+- App Android: o APK da release é um build `release` (não depurável) assinado com essa chave.
+
 ## v0.5.25
 
 O APK do app Android instala no Android 11, e o piso documentado passou a ser a API 30.
