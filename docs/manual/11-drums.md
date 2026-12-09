@@ -46,7 +46,7 @@ the tempo, the volume and whether the drums follow the effects' tempo, also afte
 
 With the switch on (`Follow the preset tempo` `On`), the drums play at the same tempo as your delays and other tempo
 effects: the preset's `BPM`, any tap tempo or MIDI clock, or the global tempo when it is on (Settings › `Presets` ›
-`Global tempo`, see [Presets](12-global.md#presets)); the switch then reads `Follow the global tempo`. Change presets
+`Global tempo`, see [`Presets`](12-global.md#presets)); the switch then reads `Follow the global tempo`. Change presets
 and the drums follow the new tempo. The `Tempo` card shows `Preset` (or `Global`) in its corner, and **Knob 2**
 changes the preset's tempo (or the global tempo), so everything stays together. A change to the preset's tempo is a
 change to the preset: save it to keep it ([The save screen](03-saving.md#the-save-screen)).
@@ -61,7 +61,7 @@ The looper can close its loops on the drums' beat: see [Sync](10-looper.md#sync)
 
 `My rhythms`, the last style, holds 20 places for your own rhythms. You make them from MIDI drum files with the
 waveod Studio app on your computer, which loads them into the pedal. Each place shows its number and the rhythm's
-name, or `(empty)`. The line under the top bar reads `Your own rhythms`, and a line under the lists reminds you that
+name, or `(empty)`. The line under the title reads `Your own rhythms`, and a line under the lists reminds you that
 `Empty places are skipped. Add rhythms from MIDI files with waveod Studio.`
 
 - Choose one of your rhythms and it plays instead of the built-in one. The `Style` card then shows its place in its

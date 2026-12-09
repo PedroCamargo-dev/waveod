@@ -203,5 +203,5 @@ Set microphone B while it is on: with `Mic B` on `Off`, its knobs go back to the
 again.
 
 With Settings › `Presets` › `Cab / IR engine` set to `Original`, cabinet and IR blocks have no microphones: no `Mic`
-and no microphone rows ([Presets](12-global.md#presets)). How the microphones work:
+and no microphone rows ([`Presets`](12-global.md#presets)). How the microphones work:
 [Cab / IR engine and the virtual mic](../cab.md).

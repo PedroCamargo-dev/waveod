@@ -69,7 +69,7 @@ and you go back to the screen you came from. The save button's dot goes away. Th
 starts on the preset you saved last.
 
 If the pedal cannot write the preset, a message says so and the save screen stays open. The message points to
-`About` for the details (Settings › `About` › `Diagnostics`, see [About](12-global.md#about)): leave the save screen
+`About` for the details (Settings › `About` › `Diagnostics`, see [`About`](12-global.md#about)): leave the save screen
 first, since **GLOBAL** does nothing there.
 
 ### How to save your changes

@@ -181,7 +181,7 @@ Some things this is for:
   the send jack, and what comes back at the return jack goes through row 2 to the outputs.
 - **A second instrument or a backing track with its own effects.** Give a row the start `Aux in`. While a row plays
   the AUX IN, that jack is no longer mixed straight into the outputs, and the row's own `Level` sets its volume:
-  Settings › `Input and output` › `Aux in level` ([Input and output](12-global.md#input-and-output)) is the volume of
+  Settings › `Input and output` › `Aux in level` ([`Input and output`](12-global.md#input-and-output)) is the volume of
   the straight way only, so a row plays the jack even with it at 0.
 - **A separate feed**, for a second amp or a recorder: give a row the end `FX send`. **MASTER** changes the L / R
   outputs only, not the send.
@@ -229,7 +229,7 @@ them shown.
 | **MENU knob**: turn | Back to the blocks, with the white ring. |
 | **Knob 3** | Nothing. |
 
-With Settings › `Presets` › `Global tempo` on ([Presets](12-global.md#presets)), the effects follow the global
+With Settings › `Presets` › `Global tempo` on ([`Presets`](12-global.md#presets)), the effects follow the global
 tempo: the `Tempo` card says `Global`, and its value is the preset's own, kept for when the global tempo is off.
 waveod Studio changes the two values too, in its preset bar.
 

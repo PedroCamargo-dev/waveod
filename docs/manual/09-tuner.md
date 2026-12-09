@@ -49,7 +49,7 @@ Tap the scale to switch between the needle and the strobe, or set Settings › `
 
 ### Strummed: all six strings
 
-![The six strings strummed: four green, the A flat and the G sharp in amber](images/09_tuner_strings.png)
+![The six strings strummed: four green, the A string flat and the G string sharp in amber](images/09_tuner_strings.png)
 
 Strum all six open strings and the tuner shows them all at once: six columns, `E` `A` `D` `G` `B` `E`, each with a
 mark on a scale from −50 cents (bottom) to +50 cents (top), a white line at 0, and the cents under it. A string turns
@@ -83,7 +83,7 @@ To check all six at once, strum the open strings and tune each amber column unti
 
 ### Reference pitch and muting
 
-Both are in Settings › `Tuner` ([Tuner](12-global.md#tuner)), on the knob cards under the groups:
+They are in Settings › `Tuner` ([`Tuner`](12-global.md#tuner)), on the knob cards under the groups:
 
 - `A4 reference`: the pitch of A4, from 430 to 450 Hz (440 Hz as the pedal comes). The tuner's bottom line and the
   menu screen's `Tuner` card show it.

@@ -1,413 +1,755 @@
 # 7. Footswitches, pedais e MIDI
 
-Este capítulo mostra como decidir o que fazem os footswitches, os pedais de expressão e as mensagens MIDI.
+Cada footswitch, os dois pedais de expressão, a chave da ponta, os footswitches externos e cada control change MIDI
+podem ter **ações**: ligar ou desligar um bloco, mover um knob, chamar uma cena, executar uma função como o afinador,
+mandar uma mensagem MIDI ou disparar um modulador. Este capítulo mostra onde você vê as ações e como muda cada uma.
 
-A ideia é simples. Um **controle** é algo que você pisa, move ou envia: um footswitch, um par de footswitches, a
-chave da ponta, um pedal de expressão, um CC MIDI ou um modulador. Cada controle tem **links**, e cada link vai para
-um **destino**: um bloco (ligado ou desligado), um knob de um bloco, uma cena, uma função como `TAP` ou `TUNER`, ou
-uma mensagem MIDI enviada para fora. Um controle pode ter muitos links, então uma só pisada pode ligar um drive,
-desligar um chorus e aumentar o feedback do delay ao mesmo tempo.
+## Como as ações funcionam
 
-Cada preset tem seus próprios links, salvos com o preset. Há também um conjunto global de links que todos os presets
-compartilham (veja [Controles globais](#controles-globais)). Os moduladores têm um capítulo próprio:
-[Moduladores](08-modulators.md). Para os detalhes técnicos, veja [a referência dos controles](../../controls.md).
+- **Pisar e segurar.** Uma pisada é pisar num footswitch e tirar o pé. Segurar é manter o pé em cima dele por 0,7 s.
+  Cada footswitch tem as suas ações de `Press` e as suas ações de `Hold`, e quantas você quiser de cada: uma pisada
+  pode ligar e desligar três blocos de uma vez.
+- **Cada modo dos footswitches tem as suas.** **A** faz uma coisa no modo Presets, outra no modo Stomp e outra no
+  modo Cenas ([Escolhendo o modo dos footswitches](01-getting-around.md#escolhendo-o-modo-dos-footswitches)). A chave da
+  ponta, os pedais, os footswitches externos e o MIDI fazem o mesmo em todos os modos.
+- **Neste preset, ou em todos os presets.** A maioria das ações pertence ao preset e é salva com ele. Algumas
+  pertencem à pedaleira e funcionam em todos os presets: carregar presets no modo Presets, chamar cenas no modo Cenas,
+  trocar de banco, o afinador, o looper, a troca de modo, a chave da ponta. Um preset usa essas ações, a não ser que
+  tenha ações próprias para aquela pisada. [Ações de todos os presets](#ações-de-todos-os-presets) explica essas ações.
 
-## A tela CONTROLS
+Mudar as ações de um preset é como qualquer outra edição: o botão de salvar fica âmbar, e as mudanças só ficam se
+você salvar o preset ([Salvar e dar nome](03-saving.md)).
 
-![A tela CONTROLS no modo STOMP](../images/07_controls_cards.png)
+## O mapa dos footswitches
 
-Aperte **CTRL** na tela `PRESET`, `STOMP` ou `SCENES`, ou toque em `CONTROLS` na tela MENU. Os cartões ficam onde
-os controles estão na pedaleira: **A** a **D** embaixo, **BANK −** e **BANK +** acima de **C** e **D**, e os dois
-pedais de expressão acima de **A** e **B**. Cada cartão lista o que o seu controle faz, uma linha por link, e quantos
-links ele tem. `HOLD` na frente de uma linha quer dizer que ela age numa pisada longa. No cartão `EXP 1`, `A` e `B`
-são os dois grupos do pedal e `TOE` é a chave da ponta dele.
+![O mapa dos footswitches no modo Stomp](../images/07_map.png)
 
-O título mostra qual modo dos footswitches você está vendo (por exemplo `CONTROLS · STOMP MODE`). As linhas cinza vêm
-dos links globais. Abaixo dos cartões, a barra `MIDI` lista os CCs MIDI que têm links, e `KNOBS` mostra o que os três
-knobs rápidos ajustam. Uma segunda página traz os moduladores.
+Aperte **CTRL** numa tela inicial, ou toque em `Controls` na tela do menu. O mapa mostra os footswitches e os pedais
+no lugar onde eles ficam na pedaleira, cada um com o que faz agora. A segunda linha da barra superior diz
+`Tap a switch to edit it`.
 
-| Controle | O que faz |
-|---|---|
-| **knob MENU**: girar | Destaca um cartão, depois `MIDI`, `KNOBS` e os quatro moduladores (a página acompanha). |
-| **knob MENU**: apertar | Abre os links do controle destacado. `MIDI` abre o primeiro CC que tem links (ou o CC 1). `KNOBS` abre os knobs rápidos. |
-| Tocar num cartão | Abre os links dele. |
-| **EFX** | Mostra o próximo modo dos footswitches: `PRESET MODE`, `STOMP MODE`, `SCENES MODE`. Só muda o que você vê. |
-| **EXP** | Abre os links do `EXP 1`. |
-| O botão de visualização (no alto, à direita), ou segure **CTRL** | Passa para a visualização em lista. A pedaleira lembra a sua escolha. |
-| Deslizar para o lado, ou tocar num segmento embaixo | A outra página (`CONTROLS · MODULATORS`). |
-| **EXIT**, **‹** ou **CTRL** | Volta. |
+No canto superior direito, `Presets`, `Stomp` e `Scenes` escolhem de qual modo são os footswitches que você vê. Eles
+não mudam o modo: o modo em uso tem o ícone âmbar. O mapa abre no modo em uso.
 
-## A visualização em lista
+- **A linha de cima**: `EXP 1` (o pedal 1: a primeira ação dele, e `and 2 more` quando ele tem outras), `EXP 2`
+  (`Not used` quando ele não tem ações), **BANK −** e **BANK +**.
+- **Os pares**: `A + B`, `B + C` e `C + D`, o que acontece quando você pisa em dois footswitches juntos. Um par vazio
+  fica tracejado.
+- **A** a **D**: os mesmos cartões da tela inicial do modo Stomp
+  ([A tela inicial do modo Stomp](02-playing-live.md#a-tela-inicial-do-modo-stomp)): o nome, se o bloco está `On` ou `Off`
+  (no tap tempo, o andamento) e, embaixo, o que segurar o footswitch faz (`Hold: Preset A`). Um cartão cujas ações
+  são as de todos os presets tem o nome em cinza e diz `Every preset`. Um cartão cuja pisada está desligada neste
+  preset diz `Nothing` e `In this preset`.
+- **A faixa de baixo**: `Preset key` (só no modo Presets, veja [Pares e a tecla do preset](#pares-e-a-tecla-do-preset)),
+  `MIDI` (os control changes MIDI que têm ações), `Knobs` (o que os knobs da tela inicial giram, veja
+  [Os knobs da tela inicial](#os-knobs-da-tela-inicial)), `Modulators`
+  ([Abrindo os moduladores](08-modulators.md#abrindo-os-moduladores)) e, à direita, **BANK −** e **BANK +** pisados
+  juntos (`Next mode`, como vem de fábrica).
 
-![A visualização em lista da tela CONTROLS](../images/07_controls_list.png)
-
-As mesmas informações em forma de lista: uma linha por controle, em grupos (`FOOTSWITCHES`, `PAIRS`, `EXPRESSION`,
-`MODULATORS`, `MIDI`, e `KNOBS` no fim). Cada linha mostra os dois primeiros links, e `+2` e assim por diante para os
-outros. Uma linha cinza com a etiqueta `G` toca links do conjunto global. `NO LINKS` quer dizer que o controle não
-faz nada neste modo. `NOTHING (NO GLOBALS)` quer dizer que o preset bloqueia os links globais de propósito.
-
-O grupo `PAIRS` traz `A + B`, `B + C`, `C + D` e `BANK − & +` (dois footswitches pisados juntos). Os links `PRESS` de um par agem quando você o solta, por mais que o tenha
-segurado; os links `HOLD` agem quando os dois ficam pisados por um instante (e aí nada mais ao soltar), os
-`WHILE HELD` enquanto os dois estão pisados. No `PRESET MODE`
-ele também traz `ACTIVE PRESET`: o que acontece quando você pisa no footswitch do preset que já está tocando.
-
-| Controle | O que faz |
-|---|---|
-| **knob MENU**: girar | Move o cursor. |
-| **knob MENU**: apertar | Abre os links da linha. |
-| Tocar numa linha | Abre os links dela. |
-| Arrastar para cima ou para baixo | Rola a lista. |
-| **EFX** | Mostra o próximo modo dos footswitches. |
-| **EXP** | Abre os links do `EXP 1`. |
-| O botão de visualização, ou segure **CTRL** | Volta para os cartões. |
-| **EXIT**, **‹** ou **CTRL** | Volta. |
-
-## Os links de um controle
-
-![Os links do footswitch A no modo STOMP](../images/07_links.png)
-
-Esta tela lista os links de um controle. O título diz que tipo de controle ele é: `FOOTSWITCHES · STOMP MODE` para um
-footswitch (os links dele são diferentes em cada modo dos footswitches), `PEDALS · ALL MODES` para a chave da ponta e
-os pedais de expressão, `MIDI · ALL MODES` para um CC MIDI.
-
-As linhas:
-
-- `KEY`: o controle e quantos links ele tem (`A · 1`).
-- `CARD NAME`: o nome no cartão do footswitch na tela `STOMP`, com até 8 caracteres. `(AUTOMATIC)` usa o nome do
-  primeiro link.
-- `COLOR`: a cor do cartão e da luz do footswitch. `AUTOMATIC` usa a cor da categoria do primeiro bloco. O modo
-  `SCENES` tem uma cor própria para cada footswitch (escolha com o modo `SCENES` na tela): a luz da cena e o cartão
-  dela na aba `SCENES` usam essa cor enquanto a cena toca; lá, `AUTOMATIC` é ciano. Os modos `PRESET` e `STOMP`
-  dividem a outra.
-- `MODE`: `FREE` ou `ALTERNATE` (veja [Modos dos footswitches](#modos-dos-footswitches-free-e-alternate)).
-  `GLOBAL · FREE` quer dizer que o preset segue a configuração global.
-- Uma linha por link. O título dela diz quando ela age: `PRESS`, `HOLD` (uma pisada longa) ou `WHILE HELD` para um
-  footswitch, `PEDAL` para um pedal, `MIDI` para um CC. Linhas `GLOBAL · PRESS` são links globais tocando neste
-  preset.
-- `+ NEW LINK`: acrescenta um link.
-
-`CARD NAME`, `COLOR` e `MODE` mostram `-` para tudo o que não for um único footswitch.
+Quando uma ação não pode funcionar, porque o bloco dela foi removido ou trocado, o efeito dela não está instalado ou o
+knob não existe, o cartão dela ganha um anel âmbar e um sinal de aviso, com o motivo: `No block`, `Not installed`,
+`No parameter` ou `Not an ADSR`. A segunda linha da barra superior também diz isso. Em **A** a **D**, um botão
+`Choose` abre a ação para você dar a ela outro alvo.
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: girar | Seleciona uma linha. |
-| **knob MENU**: apertar | Ao soltar: em `KEY`, aprende o controle (próxima seção). Em `CARD NAME`: digite um nome. Em `COLOR` ou `MODE`: a próxima opção. Num link: abre o link (`WHERE TO`). Em `+ NEW LINK`: acrescenta um. Numa linha `GLOBAL ·`: copia esses links para o preset (`COPIED TO THE PRESET`) e abre o link. |
-| **knob 1** | Muda a linha selecionada: outro controle em `KEY`, a cor, o modo. |
-| Segurar o **knob MENU** | Remove o link selecionado (`LINK REMOVED`). Numa linha `GLOBAL ·`: este preset deixa de tocar esses links globais; a linha passa a mostrar `NOTHING (NO GLOBALS)` (`NO GLOBALS IN THIS PRESET`). |
-| **EFX** | O mesmo controle no próximo modo dos footswitches. |
-| **EXIT** | Para de aprender; fora isso, volta. |
-| **CTRL** ou **‹** | Volta. |
-| Tocar numa linha | Seleciona a linha. Toque de novo: o mesmo que apertar o **knob MENU**. |
-| Arrastar uma linha para o lado | O mesmo que girar o **knob 1**. |
-| Segurar um link | Remove o link. |
-| Arrastar para cima ou para baixo | Rola a lista. |
+| **knob MENU**: girar | Mover o anel branco pelos cartões e pelas etiquetas. |
+| **knob MENU**: apertar | Abrir a tela do footswitch. Em `MIDI`: o primeiro control change que tem ações (ou o CC 1). Em `Knobs`: os knobs da tela inicial. Em `Modulators`: os moduladores. |
+| Tocar em um cartão ou em uma etiqueta | O mesmo que apertar o **knob MENU** sobre ele. |
+| Tocar em `Choose` | Abrir a ação que não pode funcionar ([O que uma ação faz](#o-que-uma-ação-faz)). |
+| Tocar em `Presets`, `Stomp` ou `Scenes` | Mostrar os footswitches desse modo. |
+| Tocar no botão da visualização (no canto superior direito) | A visualização em lista ([abaixo](#a-visualização-em-lista)). |
+| Segurar **CTRL** | A visualização em lista. A pedaleira lembra a visualização que você escolheu. |
+| **CTRL** (apertar e soltar), **EXIT** ou **‹** | Voltar. |
+| **EFX** | A cadeia ([A cadeia](04-chain.md)). |
+| **EXP** | A tela do pedal de expressão 1. |
+| Deslizar para a esquerda | Os moduladores. |
+| Footswitches, pedais | Funcionar normalmente. |
+| **knobs 1, 2, 3** | Nada. |
+| Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
-### Como escolher um controle usando-o
+### A visualização em lista
 
-1. Selecione `KEY` e aperte o **knob MENU**. A linha mostra `PRESS, MOVE A PEDAL OR SEND A CC`.
-2. Pise num footswitch, mova um pedal, aperte a chave da ponta ou envie um CC MIDI do seu controlador.
-3. A tela passa a mostrar os links desse controle. Aperte **EXIT** para parar de esperar.
+![A visualização em lista](../images/07_map_list.png)
 
-Com o **knob 1** em `KEY` você também pode passar por todos os controles: `A` a `D`, `BANK −`, `BANK +`, os pares,
-`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2`, `EXT. FS 1`, `EXT. FS 2` e `MIDI CC 1` a
-`MIDI CC 127`.
+As mesmas teclas, como linhas, em grupos: `Footswitches` (**A** a **D**, **BANK −**, **BANK +** e os dois
+footswitches externos, `External 1` e `External 2`), `Pairs` (com `Preset key` no modo Presets), `Expression`
+(`Toe switch`, os dois lados do pedal 1 e o pedal 2), `Modulators`, `MIDI` (os control changes que têm ações) e
+`Knobs`. Cada linha mostra as duas primeiras ações dela (`+2` quando há mais) e, à direita, `Every preset` quando
+elas são as ações de todos os presets. A linha de baixo diz `MENU: open · hold CTRL: cards`.
 
-## Para onde vai um link (WHERE TO)
-
-![WHERE TO do footswitch A](../images/07_where_to.png)
-
-Esta tela abre quando você abre um link ou acrescenta um. Ela tem três colunas, como o navegador de efeitos:
-
-1. **Onde**: os blocos da cadeia, depois `Scenes`, `Functions`, `Modulator` e `MIDI`. Um pedal só oferece blocos
-   e `MIDI`.
-2. **O quê**: para um bloco, `TURN BLOCK ON`, `TURN BLOCK OFF` e os knobs dele; para o bloco de um pedal,
-   `ON WHEN MOVED` e `WITH THE GROUP`; as quatro cenas, `NEXT SCENE` e `PREVIOUS SCENE`; as funções (abaixo);
-   `SEND CC` e `SEND PC`.
-3. **Quando**: para um footswitch, `PRESS`, `HOLD` ou `WHILE DOWN`. Para um pedal ou um CC MIDI, a curva: `LINEAR`,
-   `SLOW` ou `FAST`.
-
-Escolher algo muda o link na hora, então você ouve o resultado imediatamente. O título dá o nome do controle e do
-modo (`A · STOMP » WHERE TO`).
-
-Como um link de footswitch age:
-
-- `PRESS`: cada pisada inverte o link. Com `TURN BLOCK ON` o bloco liga, e depois desliga na pisada seguinte.
-  `TURN BLOCK OFF` faz o contrário, então uma pisada pode ligar um bloco e desligar outro.
-- `HOLD`: o mesmo, numa pisada longa.
-- `WHILE DOWN`: ligado só enquanto o seu pé mantém o footswitch pisado; volta quando você solta.
-
-Todos os links de bloco e de knob de um footswitch compartilham um único estado ligado/desligado, então sempre mudam
-juntos.
-
-![Um link de knob: os valores embaixo](../images/07_where_to_param.png)
-
-Quando o link move um knob, os dois valores dele aparecem embaixo: `OFF` e `ON` para um footswitch (o valor antes e
-depois da pisada), `HEEL` e `TOE` para um pedal, `AT 0` e `AT 127` para um CC MIDI. O terceiro valor é `WHEN` ou
-`CURVE`.
+A lista é o único caminho para as telas dos footswitches externos.
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: girar | Move o cursor por todas as opções, um destino depois do outro. |
-| **knob MENU**: apertar | Escolhe a opção sob o cursor (ao soltar). |
-| Segurar o **knob MENU** | Remove o link (`LINK REMOVED`) e volta. |
-| **knob 1** | Num link de knob: o valor `OFF` / `HEEL` / `AT 0`. Num link MIDI: o número do CC ou do PC. Fora isso: o destino. |
-| **knob 2** | Num link de knob: o valor `ON` / `TOE` / `AT 127`. Num link MIDI: o canal. Fora isso: move o cursor. |
-| **knob 3** | `WHEN` ou `CURVE`. |
-| Tocar num destino | Mostra as opções dele. |
-| Tocar numa opção | Escolhe a opção. |
-| Tocar num `WHEN` ou numa curva | Escolhe. |
-| Arrastar uma coluna para cima ou para baixo | Rola a coluna. |
-| Arrastar um valor para o lado | Muda o valor. |
-| **EXIT** ou **‹** | Volta. Um link novo sem nada escolhido é descartado. |
+| **knob MENU**: girar | Mover o anel branco para uma linha. |
+| **knob MENU**: apertar, ou tocar em uma linha | Abrir a tela da linha. |
+| Arrastar a lista para cima ou para baixo | Rolar a lista. |
+| Segurar **CTRL**, ou tocar no botão da visualização | Voltar aos cartões. |
+| Outros controles | Como nos cartões. |
 
-`NONE (REMOVE)`, a primeira das funções, também remove o link. A chave da ponta e os footswitches em `ALTERNATE` não
-têm a coluna `WHEN`: eles só agem quando são pisados.
+## A tela de um footswitch
 
-### As funções
+![O footswitch A no modo Stomp](../images/07_key.png)
 
-| Função | O que faz |
-|---|---|
-| `TAP` | Tap tempo. |
-| `TUNER` | Abre o afinador. |
-| `LOOPER` | Abre o looper. |
-| `DRUMS` | Inicia ou para a bateria eletrônica. |
-| `RHYTHM -`, `RHYTHM +` | O padrão de bateria anterior ou o seguinte. |
-| `EXP A/B` | Alterna o EXP 1 entre os grupos A e B dele. |
-| `PRESET -`, `PRESET +` | O preset anterior ou o seguinte. Repete enquanto você segura. |
-| `BANK -`, `BANK +` | A tela BANK no banco anterior ou no seguinte, ou esse banco na hora com `BANK SELECT` em `INSTANT` ([Tocando ao vivo](02-playing-live.md)). Repete enquanto você segura. |
-| `BANKS` | Abre a tela BANK no banco que está tocando. |
-| `PRESET A` a `PRESET D` | Carrega esse preset do banco atual. |
-| `MODE` | O próximo modo dos footswitches: `PRESET`, `STOMP`, `SCENES`. |
+Toque num cartão do mapa dos footswitches, ou aperte o **knob MENU** sobre ele. No modo Stomp, você também pode
+segurar o cartão de um footswitch na tela inicial quando ele não tem bloco
+([A tela inicial do modo Stomp](02-playing-live.md#a-tela-inicial-do-modo-stomp)).
 
-### Links de saída MIDI
+A barra superior mostra o footswitch (`Switch A`), os três modos e, à direita, o que ele faz agora
+(`AC-Boost is off`). Os modos aqui escolhem de qual modo são as ações do mesmo footswitch que você edita; eles
+também não mudam o modo.
 
-![Um link de saída MIDI](../images/07_midi_out.png)
+Abaixo dela, uma linha para cada tipo de pisada:
 
-Escolha `MIDI`, depois `SEND CC` ou `SEND PC`, para enviar uma mensagem a outros equipamentos. A pedaleira envia a
-mensagem pelas duas saídas MIDI (o jack TRS e o USB). Os valores embaixo são o número, o `CHANNEL`, `WHEN` ou `CURVE`
-e, para um CC, os dois valores dele (`OFF` e `ON`, ou `HEEL` e `TOE`).
+- `Press`: o que uma pisada faz. Uma ação que só vale enquanto o pé está em cima também é uma etiqueta desta linha,
+  marcada `while held`.
+- `Hold`: o que segurar faz.
 
-- A partir de um footswitch, um CC alterna entre os seus dois valores como um bloco, e a luz do footswitch mostra
-  isso. Um PC é enviado a cada pisada.
-- A partir de um pedal ou de um CC MIDI, um CC acompanha a posição, do primeiro valor até o segundo.
+Cada ação é uma **etiqueta**: um ponto na cor do bloco, o nome daquilo em que ela age e como: `on / off`, `off / on`
+(invertida), `20 » 100` (um knob movido de um valor para outro), `while held`, `right away`, `ch 1` (MIDI). Quando
+uma linha tem mais etiquetas do que cabem, a última diz quantas há a mais (`+3`); toque nela para ver todas. À direita
+de cada linha, a [pílula de alcance](#este-preset-ou-todos-os-presets) diz de onde vêm as ações da linha.
 
-Os dois valores do CC só mudam se você os arrastar para o lado.
+Abaixo das linhas, uma linha de texto pode dizer por que o footswitch age com atraso:
 
-## O que controla este knob (FROM WHERE)
+- `Because Hold is in use, Press acts when you lift your foot.`
+- `Because a pair is in use, Press acts a moment late.`
 
-![FROM WHERE do GAIN do drive, depois de criar um link com o footswitch B](../images/07_from_where.png)
-
-O jeito mais rápido de criar um link para um knob. Na tela de edição de um bloco, segure o valor de um knob, ou
-aperte **EXP** para usar o último knob que você girou. Veja [Editando um bloco](05-editing-blocks.md).
-
-A tela mostra os footswitches e os pedais como a tela CONTROLS. Os cartões que já movem este knob ficam acesos, com
-os seus valores (`20 » 100`). Os outros mostram `+` e quantos links já têm (`IN USE: 1`). Enquanto a tela está
-aberta, a pedaleira espera por você:
-
-- Pise num footswitch (segure-o para um link `HOLD`). O link começa no valor atual do knob e vai até a outra ponta da
-  faixa dele. Os links de footswitch criados aqui funcionam no modo `STOMP`.
-- Mova um pedal de expressão: ele percorre a faixa inteira, do calcanhar à ponta, em todos os modos.
-- Envie um CC MIDI: ele percorre a faixa inteira, de 0 a 127.
-
-Depois, `WHERE TO` abre no link novo para você ajustar os valores dele.
+Depois vêm duas linhas que abrem um painel: [`Second function`](#a-segunda-função) e
+[`Name and colour`](#nome-e-cor).
 
 | Controle | O que faz |
 |---|---|
-| Pisar num footswitch, mover um pedal, enviar um CC | Cria um link dele com este knob. |
-| **knob MENU**: girar | Destaca um cartão (`MIDI` por último). |
-| **knob MENU**: apertar | Ao soltar: abre o link do cartão; um link novo, se o cartão não estiver aceso. Em `MIDI`: um lembrete para enviar um CC. |
-| Tocar num cartão | O mesmo que apertar o **knob MENU**. |
-| Segurar o **knob MENU** | Remove o link do cartão destacado com este knob. |
-| Segurar um cartão | Remove todos os links dele com este knob. |
-| **knob 1** | Outro knob do mesmo bloco. |
-| **EFX**, ou toque em `VALUE PER SCENE` | Dá a este knob um valor próprio em cada cena, ou não (veja [Cenas](06-scenes.md)). |
-| **EXIT**, **‹** ou **EXP** | Volta. |
+| **knob MENU**: girar | Mover o anel branco pelas etiquetas, pelos botões **+**, pelas pílulas e pelas linhas. |
+| **knob MENU**: apertar | Abrir o que está no anel (ao soltar). |
+| **knob MENU**: segurar | Remover a ação que está no anel. |
+| Tocar em uma etiqueta | Levar o anel até ela. Tocar de novo: abrir a ação ([O que uma ação faz](#o-que-uma-ação-faz)). |
+| Segurar uma etiqueta | Remover a ação. |
+| Tocar em **+** ou em `Add an action` | Uma nova ação para aquela linha. |
+| Tocar na pílula à direita de uma linha | O painel da pílula ([Este preset ou todos os presets](#este-preset-ou-todos-os-presets)). |
+| Tocar em uma linha | Levar o anel até ela. Tocar de novo: o painel dela. |
+| Tocar em um modo | O mesmo footswitch naquele modo. |
+| **EFX** | A cadeia. Com um painel aberto: fechar o painel. |
+| **CTRL**, **EXIT** ou **‹** | Voltar (com um painel aberto: fechar o painel). Editando todos os presets: primeiro voltar a este preset. |
+| Footswitches, pedais | Funcionar normalmente, para você ouvir a mudança. |
+| **EXP**, **knobs 1, 2, 3** | Nada. |
+| Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
-Na tela de edição, um canto de cada knob diz o que o move: um footswitch, um pedal, um modulador ou `SCENE`.
+### Adicionando e removendo ações
 
-## Modos dos footswitches: FREE e ALTERNATE
+Para adicionar uma ação, toque em **+** no fim de uma linha (`Add an action` numa linha vazia). A nova ação abre
+a tela de o que uma ação faz; escolha ali o que ela faz. Uma ação nova deixada sem escolha é descartada. Um
+preset guarda até 48 ações ao todo; passando disso, a tela diz `Control table full`.
 
-![Footswitch A em ALTERNATE](../images/07_alternate.png)
+Para remover uma, segure a etiqueta dela, ou ponha o anel branco sobre ela e segure o **knob MENU**. A tela diz
+`Action removed`.
 
-Cada footswitch tem um `MODE` em cada modo dos footswitches:
+- Quando essa era a última ação deste preset para a pisada, e a pedaleira tem ações para ela em todos os presets, a
+  pílula passa a `Nothing here`: a pisada fica vazia neste preset em vez de voltar às ações de todos os presets. Para
+  trazer essas ações de volta, escolha `Same as every preset` na pílula.
+- Uma etiqueta cinza é uma ação de todos os presets. Removê-la aqui a remove só neste preset: as outras ações daquela
+  pisada, se houver, são copiadas para o preset e a pílula passa a `This preset`; quando ela era a única, a pílula
+  passa a `Nothing here`.
+- Abrir uma etiqueta cinza deixa você mudá-la só para este preset. Se você mudar alguma coisa, a pisada ganha uma
+  cópia própria (`Copied to the preset`); se não mudar nada, o preset fica como estava.
+- **+** numa linha que usa as ações de todos os presets primeiro copia essas ações para o preset, e a nova ação se
+  junta a elas. Um gatilho de modulador criado na tela do modulador entra na linha `Press` de um footswitch do mesmo
+  jeito, sem perguntar ([Disparando um ADSR](08-modulators.md#disparando-um-adsr)); atribuir um footswitch a partir de
+  um bloco ou de um knob pergunta antes ([abaixo](#quando-o-footswitch-já-faz-alguma-coisa-em-todos-os-presets)).
 
-- `FREE` (o padrão): os links dele agem como foram configurados: `PRESS`, `HOLD` e `WHILE HELD`.
-- `ALTERNATE`: o footswitch tem duas funções, `FUNCTION 1` e `FUNCTION 2`, cada uma com os seus próprios links.
-  Segure-o por dois segundos para passar para a outra função; a tela mostra `A: FUNCTION 2`. Uma pisada mais curta é
-  uma pisada normal, por mais que você segure. Só os links `PRESS` agem, então a tela marca os outros como
-  `HOLD · OFF`. Mudar o modo mostra `ALTERNATE: ONLY PRESS LINKS ACT` quando isso faz diferença. Enquanto a outra
-  função não tem links, o footswitch não passa para ela: segurá-lo vale como uma pisada normal.
+### Este preset ou todos os presets
 
-A função em que um footswitch está continua a mesma quando você troca de preset.
+![O painel da pílula](../images/07_scope.png)
 
-### Como fazer um footswitch com duas funções
+A pílula à direita de cada linha diz de onde vêm as ações daquela pisada:
 
-1. Na tela CONTROLS, aperte **EFX** até o título mostrar o modo que você quer, e abra o footswitch.
-2. Selecione `MODE` e gire o **knob 1** até `ALTERNATE`.
-3. Acrescente links em `+ NEW LINK · FUNCTION 1` e `+ NEW LINK · FUNCTION 2`.
-4. Salve o preset.
+- `Every preset`: as ações de todos os presets valem aqui. As etiquetas delas são cinza.
+- `This preset`: o preset tem ações próprias.
+- `Nothing here`: o preset desligou a pisada.
+
+Quando a pedaleira não tem ações de todos os presets para aquela pisada, a pílula é cinza e não tem seta: não há o que
+escolher, as ações são deste preset.
+
+Toque na pílula para abrir o painel dela (`Pressing A`, `Holding A`, `A, second function`):
+
+- `Same as every preset`, mostrando o que é (`Preset A, like everywhere else`). As ações próprias deste preset para a
+  pisada ficam de lado. Elas voltam se você escolher `Different in this preset` antes de sair deste footswitch.
+- `Different in this preset`: `Starts as a copy. What you change stays in this preset.`
+- `Nothing in this preset`: `It does nothing here`.
+- `Change it for every preset`: editar as ações de todos os presets para este footswitch
+  ([abaixo](#editando-todos-os-presets)). A tecla do preset não tem essa opção.
+
+| Controle | O que faz |
+|---|---|
+| **knob MENU**: girar | Mover o anel branco para uma opção. |
+| **knob MENU**: apertar, ou tocar em uma opção | Escolher a opção. |
+| **EXIT**, **CTRL**, **EFX**, `Done` ou tocar acima do painel | Fechar o painel sem mudar nada. |
+
+#### Editando todos os presets
+
+![Editando todos os presets](../images/07_every.png)
+
+`Change it for every preset` passa a tela para as ações de todos os presets deste footswitch. Uma faixa diz
+`Editing every preset` e, quando alguns presets configuram essa pisada por conta própria, quantos são
+(`3 presets keep their own setup`). A barra superior mostra `Done`. Adicione, mude e remova ações como sempre: elas
+mudam em todos os presets, menos nesses (`Presets that set up A themselves are not changed.`). Só funções, cenas e
+MIDI podem ser ações de todos os presets.
+
+![A última linha: de volta a este preset](../images/07_every_end.png)
+
+`Done`, **EXIT**, **CTRL**, **‹** ou a última linha, `Change A only in this preset` (com o nome do preset), voltam às
+ações deste preset. As ações de todos os presets são guardadas quando você sai das telas dos footswitches; não é
+preciso salvá-las. Remover uma delas a remove de todos os modos em que ela está (`Removed in every mode`).
+
+### A segunda função
+
+![O painel da segunda função](../images/07_second.png)
+
+Um footswitch pode ter dois conjuntos de ações, e você alterna entre eles segurando o footswitch. `Second function`
+mostra `Off` ou `On`; toque nela duas vezes (ou aperte o **knob MENU** sobre ela) para abrir o painel dela,
+`A, second function`:
+
+- `Same as every preset (Off)`: `Follows the setting for every preset`.
+- `Off in this preset`: `One function: Press and Hold`.
+- `On in this preset`: `Hold it 2 s to switch.`
+
+Quando ela está ligada, as linhas são `Press` (a primeira função) e `Second` (a segunda):
+
+- Segure o footswitch por 2 s para passar para a outra função. A tela diz `A: second function` ou
+  `A: first function`. Uma pisada mais curta é uma pisada normal, por mais tempo que você mantenha o pé em cima.
+- Só as ações de `Press` funcionam. As ações de `Hold` e as ações que só valem enquanto o pé está em cima continuam
+  na tela em cinza, marcadas `off`, com a linha `Hold actions are off.` Ligar a segunda função mostra
+  `Second function: only Press actions work` quando o footswitch tem alguma dessas ações.
+- O footswitch não passa para uma função que não tem ações.
+- A função em que um footswitch está continua a mesma quando você troca de preset.
+
+Só **A** a **D**, **BANK −** e **BANK +** têm esta linha e a seguinte. Editando todos os presets, o painel oferece
+`Off` e `On`.
+
+### Nome e cor
+
+![O painel de nome e cor](../images/07_name.png)
+
+Toque duas vezes em `Name and colour` para abrir o painel dela, `Name and colour of A`:
+
+- `Name on the card`: o nome que o cartão do footswitch mostra no lugar do nome do bloco, com até 8 caracteres,
+  digitado no teclado de nomes ([O teclado de nomes](03-saving.md#o-teclado-de-nomes)). `Automatic` mostra o que o
+  footswitch faz.
+- As cores: `Automatic` e sete cores para a luz do footswitch. Toque em uma: ela é aplicada na hora e o painel
+  continua aberto. `Automatic` pega a cor do primeiro bloco que o footswitch liga e desliga (branco quando ele não
+  liga e desliga nenhum).
+
+O modo Cenas tem cores próprias (`Scenes mode has colours of its own`); os modos Presets e Stomp dividem um mesmo
+conjunto. No modo Cenas, `Automatic` é ciano para um footswitch que chama uma cena.
+
+| Controle | O que faz |
+|---|---|
+| **knob MENU**: girar | Mover o anel branco por `Name on the card` e pelas cores. |
+| **knob MENU**: apertar, ou tocar | Abrir o teclado de nomes, ou escolher a cor. |
+| **EXIT**, **CTRL**, **EFX**, `Done` ou tocar acima do painel | Fechar o painel. |
 
 ### Quando um footswitch age
 
-Um footswitch age no momento em que você pisa nele, a não ser que ele ainda possa virar outra coisa: uma pisada longa
-(ele tem links `HOLD`), uma troca de função (`ALTERNATE`) ou um par. Nesse caso ele age quando você solta, ou um
-instante depois da pisada quando só um par é possível. Com os links globais de fábrica, `A` a `D` no modo `PRESET`
-agem quando você solta.
+Um footswitch age no momento em que você pisa nele, a não ser que ele ainda possa virar outra coisa:
+
+- ele tem ações de `Hold`: age quando você tira o pé (se você segurar, quem age são as ações de `Hold`);
+- a segunda função dele está ligada: age quando você tira o pé;
+- ele faz parte de um par que tem ações: age um instante depois (0,18 s), caso o outro footswitch venha em seguida.
+
+A linha de texto abaixo das linhas diz quando isso acontece. Quando a primeira ação de segurar é `Bank −`, `Bank +`,
+`Preset −` ou `Preset +`, ela se repete cinco vezes por segundo enquanto você mantém o pé em cima.
+
+### Pares e a tecla do preset
+
+![O par A + B](../images/07_pair.png)
+
+Um **par** são dois footswitches pisados juntos: o segundo até 0,18 s depois do primeiro. A tela dele
+(`Pair A + B`) tem as linhas `Press` e `Hold`, como um footswitch:
+
+- `Press` age quando você tira os pés.
+- `Hold` age uma vez, quando você já segurou os dois por 0,7 s; tirar os pés depois disso não faz mais nada.
+- As ações que só valem enquanto o pé está em cima duram enquanto os dois footswitches estão pisados.
+
+De fábrica, `A + B` abre o afinador, `C + D` o looper, e **BANK −** com **BANK +** troca o modo dos footswitches, em
+todos os modos e em todos os presets.
+
+A **tecla do preset** (só no modo Presets) é o que acontece quando você pisa no footswitch do preset que já está
+tocando. A tela dela é `Preset key`, `In Presets mode`. As ações de `Press` dela valem nesse caso: o preset de
+fábrica `01A`, por exemplo, tem quatro ali.
+
+### Pedais e a chave da ponta
+
+![Pedal de expressão 1](../images/07_pedal.png)
+
+Toque em `EXP 1` ou `EXP 2` no mapa, ou aperte **EXP** na maioria das telas. A barra superior mostra
+`Expression pedal 1`, abaixo dele o lado em uso (`Side A is active`) e onde o pedal está, em %, e à direita
+`Pedal 1` e `Pedal 2` para trocar de pedal. As linhas são `Side A` e `Side B` no pedal 1, `Moves` no pedal 2. As
+ações dos pedais são as mesmas em todos os modos dos footswitches ([Os pedais de expressão](#os-pedais-de-expressão)).
+
+Abaixo dessas linhas, mais duas:
+
+- `Toe switch` (`Flips A and B`): a tela da chave da ponta, `Toe switch`, `In every mode`, com uma linha, `Press`.
+  De fábrica, ela alterna o pedal 1 entre os lados dele (`The toe switch flips between side A and side B.`).
+  **EXIT** ali volta para o pedal.
+- `Calibrate` (`Heel 0 · toe 200`): a calibração do pedal
+  ([Calibrando os pedais de expressão](#calibrando-os-pedais-de-expressão)).
+
+### Footswitches externos
+
+Com um ou dois footswitches no jack EXP 2 ([O jack EXP 2](#o-jack-exp-2)), abra-os pela visualização em lista:
+`External 1` e `External 2`. As telas deles dizem `In every mode` e têm as linhas `Press` e `Hold`, como **A** a
+**D**. Um footswitch externo sem ações de `Press` faz o que Settings › `Pedal 2 jack` › `Footswitch 1` (ou
+`Footswitch 2`) diz, quando você tira o pé ([`Pedal 2 jack`](12-global.md#pedal-2-jack)).
+
+### A tela de um CC MIDI
+
+![A tela de um CC MIDI](../images/07_midi_cc.png)
+
+Toque em `MIDI` no mapa, ou na linha de um control change na visualização em lista. A tela tem o nome do control
+change (`MIDI CC 1`), diz `In every mode` e tem uma linha, `Moves`. O cartão de baixo, `Controller`, é o número.
+
+| Controle | O que faz |
+|---|---|
+| **knob 1** | Outro control change (o 68 e o 69 são pulados: eles ajustam o andamento). |
+| **knob MENU**: apertar sobre `Controller`, ou tocar nele | `Listening`: `Send a control change from your MIDI device. EXIT cancels.` O próximo que chegar é o escolhido. |
+| **EXIT** enquanto escuta | Parar de escutar. |
+| Outros controles | Como na tela de um footswitch. |
+
+[O que um CC faz com as ações dele](#o-que-um-cc-faz-com-as-ações-dele) explica como o valor comanda as ações.
+
+## O que uma ação faz
+
+![O que uma ação faz: ligar e desligar um bloco](../images/07_target_block.png)
+
+Toque duas vezes numa etiqueta, ou toque em **+**. A barra superior dá o nome da pisada (`Press A`, `Hold A`,
+`Expression pedal 1 · Side A`), com o modo abaixo (`In Stomp mode`, `In every mode`) e, quando há espaço,
+`Tap what it should do` ou `Hold MENU to remove it`. À direita, os tipos de ação:
+
+| Tipo | O que faz |
+|---|---|
+| `Blocks` | Liga e desliga um bloco, ou move um dos knobs dele. |
+| `Scenes` | Chama uma cena ([Tocando com cenas](06-scenes.md#tocando-com-cenas)). |
+| `Functions` | Executa uma função: o afinador, o tap tempo, o próximo preset... ([abaixo](#funções)). |
+| `Modulators` | Dispara um modulador ADSR ([Disparando um ADSR](08-modulators.md#disparando-um-adsr)). |
+| `MIDI` | Manda uma mensagem MIDI para outros equipamentos. |
+
+Um pedal oferece só `Blocks` e `MIDI`. As ações de todos os presets não têm `Blocks` nem `Modulators`.
+
+O que você escolhe vale na hora, então dá para ouvir o resultado com o footswitch enquanto a tela está aberta.
+
+| Controle | O que faz |
+|---|---|
+| **knob MENU**: girar | Mover o anel branco por todas as escolhas e linhas, um tipo depois do outro. |
+| **knob MENU**: apertar | Escolher o que está no anel. Numa linha: ligar ou desligar a linha, ou abrir o painel dela. Num valor MIDI: gire o **knob MENU** para mudar o valor e aperte de novo para parar. |
+| **knob MENU**: segurar | Remover a ação. |
+| **knobs 1, 2, 3** | Os valores dos cartões de baixo (os dois valores de um knob e a curva dele, o número e o canal do MIDI). |
+| Tocar em um tipo ou em um bloco | Mostrar o tipo ou o bloco. |
+| Tocar em uma escolha | Escolher a opção. |
+| Tocar em uma linha | Ligar ou desligar a linha, ou abrir o painel dela. |
+| Arrastar um valor para o lado | Mudar o valor. |
+| Tocar em `Curve` ou `Sent` | A próxima escolha. |
+| **EXIT** ou **‹** | Voltar. Uma ação nova sem escolha é descartada. |
+| **EFX** | A cadeia (nada enquanto há um painel aberto). Uma ação nova sem escolha é descartada. |
+| Footswitches, pedais | Funcionar normalmente. |
+| **CTRL** | Nada. |
+| Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela); **EXP**: a tela do pedal de expressão 1). |
+
+### Blocos
+
+Os blocos da cadeia são retângulos no alto, ligados ou desligados como na cadeia. Toque em um para vê-lo; um ponto
+âmbar marca o bloco em que a ação age. Abaixo deles, o nome e a posição do bloco (`2nd in the chain`) e o que fazer
+com ele:
+
+- `Turn it on and off`: cada pisada liga ou desliga o bloco.
+- `Change a knob`: cada pisada move um dos knobs dele entre dois valores ([abaixo](#os-valores-de-um-knob)).
+
+Um pedal tem três escolhas no lugar dessas:
+
+- `On when it moves`: o bloco liga assim que o pedal sai do calcanhar, e desliga quando o pedal está de volta no
+  calcanhar há meio segundo. É o clássico wah que liga sozinho.
+- `On with this side` (só no pedal 1): o bloco fica ligado enquanto o pedal 1 está neste lado, e desligado no outro.
+- `Change a knob`: o pedal move um knob do calcanhar à ponta.
+
+Abaixo da escolha vêm as linhas do que ela faz:
+
+- `Only while held`: `On while your foot is down, off when you lift it`
+  ([abaixo](#only-while-held-right-away-reversed)).
+- `Reversed`: `Off when the switch is on, on when it is off`. Para um control change MIDI: `Off from 64 up, on below`.
+
+### Os valores de um knob
+
+![Um knob movido por um footswitch](../images/07_target_knob.png)
+
+Com `Change a knob`, a linha `Knob` diz qual é o knob; toque nela para abrir o painel `Choose a knob`. Os cartões de
+baixo guardam os valores dele:
+
+- num footswitch: `Value when off` e `Value when on`. Cada pisada alterna o knob entre os dois. Eles começam no valor
+  atual do knob e na ponta mais distante da faixa dele;
+- num pedal: `Heel`, `Toe` e `Curve`. Eles começam com a faixa inteira;
+- num control change MIDI: `At 0`, `At 127` e `Curve`.
+
+![Um pedal movendo um knob](../images/07_target_pedal.png)
+
+A `Curve` decide como o knob acompanha o pedal: `Linear`, `Slow` (ajuste mais fino perto do calcanhar) ou `Fast`
+(ajuste mais fino perto da ponta). Um pedal pode mover quantos knobs você quiser.
+
+Um knob também pode guardar um valor em cada cena: isso se ajusta onde você atribui um knob
+([Atribuindo um footswitch a um knob](#atribuindo-um-footswitch-a-um-knob)), e
+[Knobs nas cenas](06-scenes.md#knobs-nas-cenas) explica como funciona.
+
+### Cenas
+
+`Scene 1` a `Scene 4` (ou os nomes das cenas), depois `Next scene` e `Previous scene`. A linha `Right away`
+(`Acts when you step on it, not when you lift your foot`) faz a cena mudar na descida do pé, também quando o
+footswitch tem ações de `Hold`.
+
+### Funções
+
+![As funções](../images/07_target_functions.png)
+
+| Função | O que faz |
+|---|---|
+| `Tap tempo` | Marca o andamento. |
+| `Tuner` | Abre o afinador ([Afinador](09-tuner.md#o-afinador)). |
+| `Looper` | Abre o looper ([Looper](10-looper.md#o-looper)). |
+| `Drums` | Faz a bateria começar ou parar ([A bateria pelos footswitches](11-drums.md#a-bateria-pelos-footswitches)). |
+| `Rhythm −`, `Rhythm +` | O ritmo de bateria anterior ou o próximo. A tela diz o nome dele. |
+| `Pedal side A/B` | Alterna o pedal 1 entre o lado A e o lado B (`EXP 1: A`, `EXP 1: B`). |
+| `Preset −`, `Preset +` | O preset anterior ou o próximo. |
+| `Bank −`, `Bank +` | O banco anterior ou o próximo ([A seleção de banco](02-playing-live.md#a-seleção-de-banco)). Com Settings › `Presets` › `Bank change` em `Wait`, ou com a seleção de banco aberta, muda o banco mostrado ali. |
+| `Banks` | Abre a seleção de banco; de novo, fecha a seleção. |
+| `Preset A` a `Preset D` | Carrega aquele preset do banco que está tocando. No preset que já está tocando: a [tecla do preset](#pares-e-a-tecla-do-preset). |
+| `Next mode` | O próximo modo dos footswitches. |
+
+A lista termina com `Remove this action`.
+
+### Moduladores
+
+`Modulators` lista os quatro moduladores com o tipo de cada um. Uma ação aqui dispara um modulador ADSR
+([Disparando um ADSR](08-modulators.md#disparando-um-adsr)); a partir de uma linha `Press`, ele dura enquanto o
+footswitch estiver pisado. Escolher um modulador desligado o transforma num ADSR (`Modulator 1 is now an ADSR`); um de
+outro tipo fica como está e não dispara (`Modulator 2 is not an ADSR: it won't trigger`).
+
+### Saída MIDI
+
+![Uma ação MIDI](../images/07_target_midi.png)
+
+`Send a control change` ou `Send a program change` (um pedal só manda control changes). A mensagem
+`Goes out on the MIDI jack and on USB.` e o que ela faz:
+
+- a partir de um footswitch, um control change alterna entre `Value when off` e `Value when on` como um bloco, e a
+  luz do footswitch acompanha (`The switch flips between the two values and its light follows.`). Com
+  `Only while held`, o valor de ligado sai enquanto o footswitch está pisado, e o valor de desligado quando você tira o
+  pé;
+- a partir de um pedal, ele acompanha o pedal do calcanhar à ponta;
+- a partir de um control change MIDI recebido, ele acompanha o valor recebido, de 0 a 127;
+- um program change é enviado quando o footswitch age, ou cada vez que um control change recebido chega com valor 64
+  ou mais.
+
+Os cartões: `Value when off`, `Value when on` e `Sent` (`On press`, `While held`, `On a long press`, `Right away`) ou
+`Curve`; abaixo deles, `Controller` (ou `Program`) e `Channel`, nos **knobs 1** e **2**. Uma ação MIDI nova manda o
+control change 80 (na ação de um control change MIDI: o número dele), 0 e 127, no canal 1.
+
+### `Only while held`, `Right away`, `Reversed`
+
+`Only while held` aparece nas ações de `Press` dos footswitches, dos pares e dos footswitches externos sem segunda
+função. O bloco, o knob ou o control change volta ao que era quando você tira o pé. Para uma cena, uma função ou um
+program change, que agem uma vez só, a linha diz `Right away`: eles agem na descida do pé, em vez de quando você tira
+o pé.
+
+`Reversed` desliga um bloco quando o footswitch está ligado, e liga o bloco quando o footswitch está desligado.
+
+## Atribuindo um footswitch a um bloco
+
+![Atribuindo um footswitch a um bloco: o B atribuído](../images/07_link_block.png)
+
+Na cadeia, selecione um bloco e aperte **CTRL** ([A tela da cadeia](04-chain.md#a-tela-da-cadeia)). A barra
+superior dá o nome do bloco e diz `In Stomp mode`; a tela diz `Step on a footswitch` e
+`It will switch Gate 1. Hold it to use a long press.`
+
+Os cartões são **A** a **D**, com o que cada um faz agora (`Now switches`, `Now`, `Every preset`, `Nothing yet` e
+`Free`), e acima deles **BANK −**, `EXP 1`, `EXP 2`, `MIDI` e **BANK +**. Os que ligam e desligam este bloco ficam
+acesos na cor dele (`On press`, `Switches it`).
+
+Pise num footswitch: ele passa a ligar e desligar o bloco no modo Stomp, além do que já fazia, e a tela diz isso
+(`B: Gate 1 on / off`). Ou segure o footswitch, para usar a pisada longa. Pise no mesmo footswitch de novo para tirar
+a ação (`Action removed`). A tela continua aberta para o próximo.
+
+A chave da ponta, os pedais, os footswitches externos e o MIDI recebem o bloco em todos os modos: um pedal liga o
+bloco quando se move, um control change MIDI a partir de 64.
+
+| Controle | O que faz |
+|---|---|
+| Pisar num footswitch | Fazer o footswitch ligar e desligar o bloco (se você segurar: a pisada longa dele). De novo: desfazer. |
+| Mover um pedal, pisar na chave da ponta, mandar um control change MIDI | O mesmo, em todos os modos. |
+| Tocar num cartão aceso ou numa pílula acesa | Abrir a ação dele ([O que uma ação faz](#o-que-uma-ação-faz)). |
+| Tocar num cartão ou numa pílula apagados | O mesmo que pisar nele. `MIDI`: `Send a MIDI CC to assign it`. |
+| Segurar um cartão ou uma pílula, ou segurar o **knob MENU** sobre ele | Remover as ações dele neste bloco. |
+| **knob MENU**: girar | Mover o anel branco pelos cartões e pelas pílulas. |
+| **knob MENU**: apertar | O mesmo que tocar. |
+| **knob 1** | Outro bloco da cadeia. |
+| **EFX** | A cadeia. |
+| **CTRL**, **EXP**, **EXIT** ou **‹** | Voltar. |
+| **knobs 2, 3** | Nada. |
+
+### Quando o footswitch já faz alguma coisa em todos os presets
+
+![A pergunta](../images/07_link_question.png)
+
+Quando a pisada do footswitch usa as ações de todos os presets, um painel pergunta antes:
+`BANK − is Bank 60 in every preset` (para segurar, começa com `A long press on`), com
+`Replace it and BANK − switches Gate 1 in this preset only. Every other preset keeps Bank 60.`
+
+- `Keep both`: o footswitch continua fazendo aquilo neste preset, e também liga e desliga o bloco.
+- `Replace`: neste preset, ele só liga e desliga o bloco.
+- `Cancel`: nada muda.
+
+Vindo de um bloco, o anel branco começa em `Keep both`; vindo de um knob, em `Replace`. Os outros presets não mudam
+em nenhum dos casos. Enquanto o painel está aberto, os footswitches, os pedais e o MIDI não fazem nada.
+
+A chave da ponta, os pedais, os footswitches externos e os control changes MIDI não perguntam: a nova ação deles
+substitui as ações de todos os presets neste preset.
+
+| Controle | O que faz |
+|---|---|
+| **knob MENU**: girar | Mover o anel branco entre `Keep both` e `Replace`. |
+| **knob MENU**: apertar, ou tocar | Escolher a opção. |
+| **EXIT**, `Cancel` ou tocar acima do painel | Cancelar. |
+| **EFX**, **CTRL**, **EXP**, **knobs 1, 2, 3**, footswitches, pedais | Nada. |
+
+## Atribuindo um footswitch a um knob
+
+![Atribuindo um footswitch a um knob](../images/07_link_knob.png)
+
+Na tela de um bloco, segure um valor com o dedo, ou gire o knob dele e aperte **EXP**
+([O que move um knob](05-editing-blocks.md#o-que-move-um-knob)). A barra superior dá o nome do bloco e do knob; a
+tela diz `Move a pedal or step on a switch` e
+`It will move Threshold. Or send a MIDI control change. Hold a switch for a long press.`
+
+Os cartões são `EXP 1`, `EXP 2` e **A** a **D**, com **BANK −** e **BANK +** acima deles. Os que movem este knob ficam
+acesos na cor do bloco, com os valores (`20 » 100`, `Moves it`); os outros dizem quantas ações têm (`3 in use`) ou
+`Free`. Abaixo deles, `Different in each scene` e `MIDI CC` (`Moved by CC 80` quando um control change move o knob).
+
+Pise num footswitch (ou segure), mova um pedal ou mande um control change: o knob ganha uma ação, e a tela de o que
+uma ação faz abre com essa ação, com os dois valores. Um footswitch recebe a ação no modo Stomp; o resto, em todos
+os modos. Um footswitch cuja pisada usa as ações de todos os presets pergunta antes
+([acima](#quando-o-footswitch-já-faz-alguma-coisa-em-todos-os-presets)).
+
+`Different in each scene` (`Yes` ou `No`) dá ao knob um valor próprio em cada cena
+([Knobs nas cenas](06-scenes.md#knobs-nas-cenas)).
+
+| Controle | O que faz |
+|---|---|
+| Pisar num footswitch, mover um pedal, mandar um control change MIDI | Fazer o controle mover o knob, e abrir a ação. |
+| Tocar num cartão aceso | Abrir a ação dele. |
+| Tocar num cartão apagado | Uma ação nova a partir daquela tecla. `MIDI CC`: `Send a MIDI CC to assign it`. |
+| Segurar um cartão, ou segurar o **knob MENU** sobre ele | Remover as ações dele neste knob. |
+| Tocar em `Different in each scene`, ou **EFX** | Ligar ou desligar `Different in each scene`. |
+| **knob MENU**: girar | Mover o anel branco pelos cartões e pelas duas linhas. |
+| **knob MENU**: apertar | O mesmo que tocar. |
+| **knob 1** | Outro knob do bloco. |
+| **EXP**, **EXIT** ou **‹** | Voltar. |
+| **CTRL**, **knobs 2, 3** | Nada. |
 
 ## Os pedais de expressão
 
-![Os links do EXP 1A](../images/07_exp_links.png)
+O pedal embutido é o **pedal 1**. Ele tem dois lados, o **lado A** e o **lado B**, cada um com as suas ações; a
+**chave da ponta** (aperte a ponta do pedal com força) alterna entre eles. A luz EXP mostra o lado: verde para o A,
+vermelha para o B. Cada preset escolhe o lado em que começa ([Os knobs da tela inicial](#os-knobs-da-tela-inicial)). Um
+segundo pedal no jack EXP 2 é o **pedal 2**, com um só conjunto de ações.
 
-O pedal embutido é o **EXP 1**. Ele tem dois grupos de links, `EXP 1A` e `EXP 1B`. A chave da ponta (pise com força
-na ponta) alterna entre eles; essa é a função de fábrica do `EXP 1 TOE`. A luz EXP mostra o grupo: verde para A,
-vermelha para B. Um segundo pedal no **jack EXP 2** é o `EXP 2`. Os links dos pedais são os mesmos em todos os modos
-dos footswitches.
+As ações dos pedais são as mesmas em todos os modos dos footswitches. O que uma ação de pedal pode fazer:
 
-Aperte **EXP** em quase qualquer tela para abrir os links do grupo atual do EXP 1.
+- mover um knob do valor `Heel` ao valor `Toe` dele, seguindo a `Curve` dele;
+- ligar um bloco quando o pedal se move, ou com um lado do pedal 1;
+- mandar um control change MIDI que acompanha o pedal.
 
-![Um link de pedal em WHERE TO](../images/07_where_to_pedal.png)
-
-O que um link de pedal pode fazer:
-
-- Mover um knob do valor `HEEL` até o valor `TOE` dele. A `CURVE` decide como: `LINEAR`, `SLOW` (ajuste mais fino
-  perto do calcanhar) ou `FAST` (ajuste mais fino perto da ponta). Um pedal pode mover quantos knobs você quiser.
-- `ON WHEN MOVED`: o bloco liga assim que o pedal sai do calcanhar, e desliga depois de meio segundo de volta no
-  calcanhar. É o clássico wah que liga sozinho.
-- `WITH THE GROUP` (só EXP 1A e 1B): o bloco fica ligado enquanto o EXP 1 está nesse grupo, e desligado no outro.
-- `SEND CC`: um CC MIDI que acompanha o pedal.
-
-Mover um pedal não é uma edição: o preset não mostra alterações não salvas, e as cenas mantêm os seus valores.
+Aperte **EXP** na maioria das telas para ver as ações do pedal 1 no lado em uso. Na tela de um bloco, ele mostra, em
+vez disso, o que move o knob que você girou por último.
 
 ### O jack EXP 2
 
-Em GLOBAL › `EXP 2 / EXT. FS`, `EXP 2 JACK` define o que está conectado: `PEDAL`, `1 FOOTSWITCH` ou
-`2 FOOTSWITCHES`. Como footswitches, `EXT. FS 1` e `EXT. FS 2` são controles como **A** a **D**: dê links a eles na tela de
-controles (no grupo `FOOTSWITCHES`, ou aprenda pisando em um), com `PRESS`, `HOLD` e `WHILE HELD`. Os links deles
-são os mesmos em todos os modos dos footswitches. Um sem links executa a função que o GLOBAL dá a ele, em todos os
-presets, quando você solta. Veja [Configurações globais](12-global.md).
+Settings › `Pedal 2 jack` › `Pedal 2 jack` ([`Pedal 2 jack`](12-global.md#pedal-2-jack)) diz o que está conectado:
+`A pedal`, `1 footswitch` ou `2 footswitches`.
+Como footswitches, `External 1` e `External 2` funcionam como **A** a **D**, iguais em todos os modos
+([Footswitches externos](#footswitches-externos)).
 
 ## Calibrando os pedais de expressão
 
-![A calibração do EXP](../images/07_exp_cal.png)
+![A calibração do pedal](../images/07_cal.png)
 
-Se um pedal não alcança a faixa inteira, ou se a chave da ponta muda sozinha, calibre-o. Abra GLOBAL, selecione o
-cartão `EXP PEDALS` e aperte o **knob MENU** (ou toque ali na configuração `EXP 1` ou `EXP 2`).
+Se um pedal não alcança a faixa inteira, ou se a chave da ponta alterna sozinha, calibre o pedal. Abra os ajustes
+(**GLOBAL**), selecione o cartão `Expression pedals` ([`Expression pedals`](12-global.md#expression-pedals)) e aperte
+o **knob MENU**, ou toque em `Pedal 1` ou `Pedal 2` ali. A linha `Calibrate` da tela de um pedal também abre a
+calibração.
 
-O desenho se move junto com o pedal. A barra embaixo mostra o curso inteiro do pedal, a faixa calibrada, onde o pedal
-está agora (branco) e onde a chave da ponta começa (vermelho). Os pedais não movem nada enquanto esta tela está
-aberta.
+A barra superior diz `Calibrate pedal 1` e `Pedals move nothing while this is open`. O desenho acompanha o pedal, com
+a leitura dele (0 a 255). A barra abaixo dele mostra o curso inteiro do pedal: a faixa calibrada, onde o pedal está
+agora (branco) e onde começa a chave da ponta (vermelho). Os cartões de baixo são `Heel`, `Toe` e `Toe switch`.
+
+![O passo 1 da calibração](../images/07_cal_step.png)
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: apertar, ou toque no botão | `CALIBRATE`, depois `NEXT`, depois `SAVE`. |
-| **knob MENU**: girar, ou toque em `EXP 1` / `EXP 2` | Escolhe o pedal (não durante as etapas). |
-| **knobs 1, 2, 3** | Ajuste fino do calcanhar, da ponta e do ponto da chave da ponta, um passo de cada vez. |
-| **EXIT** ou **GLOBAL** | Durante as etapas: cancela, nada muda. Fora isso: volta. |
+| **knob MENU**: apertar, ou tocar no botão | `Start`, depois `Next`, depois `Save`. |
+| **knob MENU**: girar, ou tocar em `Pedal 1` / `Pedal 2` | Escolher o pedal (não durante os passos). |
+| **knobs 1, 2, 3** | Ajustar com precisão o calcanhar, a ponta e o ponto da chave da ponta, um passo de cada vez (não durante os passos). |
+| **EXIT**, **GLOBAL** ou **‹** | Durante os passos: cancelar os passos, e nada muda. Fora deles: voltar. |
+| Pedais | Não movem nada: eles só são medidos. |
+| **EFX**, **CTRL** | Nada. |
+| Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
 ### Como calibrar um pedal
 
-1. Aperte o **knob MENU** (`CALIBRATE`).
-2. Leve o pedal todo para trás, até o calcanhar, e aperte o **knob MENU** (`NEXT`).
-3. Empurre o pedal até o fim, na ponta, sem acionar a chave da ponta, e aperte o **knob MENU**. No EXP 2 isso é
-   `SAVE` e pronto.
-4. Só no EXP 1: pise com força na ponta, até passar pela chave, solte e aperte o **knob MENU** (`SAVE`).
+1. Aperte o **knob MENU** (`Start`). O pedal 1 tem três passos (`Three steps: heel, toe, toe switch`), o pedal 2 tem
+   dois.
+2. `Rock the pedal all the way back to the heel.` Aperte o **knob MENU** (`Next`).
+3. `Push the pedal all the way to the toe, without pressing the switch.` Aperte o **knob MENU**. No pedal 2, isto é
+   `Save` e pronto.
+4. Pedal 1: `Press the toe hard, down to the switch, and let go. No switch? Just save.` Aperte o **knob MENU**
+   (`Save`).
 
-`Range too short: start again from the heel` quer dizer que o pedal quase não se moveu. Se você pular a chave da
-ponta na etapa 4, o ponto antigo da chave continua valendo (`EXP 1 calibrated · switch not pressed`). A calibração é
+A tela diz `Pedal 1 calibrated`. `Range too short: start again from the heel` quer dizer que o pedal quase não se
+moveu. Se você pular a chave da ponta no passo 4, a tela diz `Pedal 1 calibrated · switch not pressed`: o ponto
+antigo da chave continua, ou o pedal fica sem nenhum quando o ponto antigo cai dentro da nova faixa. A calibração é
 guardada quando você sai da tela.
 
-## Os knobs rápidos e o EXP 1
+Com o jack EXP 2 configurado para footswitches, o pedal 2 diz
+`The pedal 2 jack is set for footswitches: Settings, Pedal 2 jack.`
 
-![A tela QUICK KNOBS AND EXP 1](../images/07_quick_knobs.png)
+## Os knobs da tela inicial
 
-Os três knobs rápidos são os **knobs 1, 2, 3** na tela `PRESET`. Aqui você escolhe o que cada um ajusta, e em qual
-grupo o EXP 1 começa quando o preset carrega. Abra esta tela com `KNOBS` na tela CONTROLS, ou segure o dedo num knob
-rápido na tela `PRESET`. As alterações são salvas com o preset.
+![Os knobs da tela inicial](../images/07_knobs.png)
+
+Os **knobs 1, 2, 3** nas telas iniciais giram três valores que o preset escolhe
+([Os cartões dos knobs](01-getting-around.md#os-cartões-dos-knobs)). Escolha esses valores aqui: toque em `Knobs` no mapa
+dos footswitches, ou segure um cartão de knob na tela inicial do modo Presets. A barra superior diz
+`Home screen knobs` e `Kept in this preset`: a escolha é salva com o preset.
+
+As linhas `Knob 1`, `Knob 2` e `Knob 3` mostram o que cada knob gira: um bloco e um dos valores dele
+(`AC-Boost · Gain`), `Preset tempo`, `Preset volume`, ou um traço quando não gira nada.
+`Knob 1 picks the block, knob 2 picks which of its values.` A última linha, `Pedal 1 starts on`, é o lado que o
+pedal 1 assume quando o preset carrega: `Side A` ou `Side B`.
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: girar | Seleciona uma linha. |
-| **knob 1** | Em `KNOB 1` a `KNOB 3`: o que ele ajusta: um bloco, `PRESET BPM`, `PRESET VOLUME`, ou `-` para nada. Em `EXP 1 STARTS ON`: `A` ou `B`. |
-| **knob 2** | O knob do bloco. |
-| **knob MENU**: apertar | A próxima opção, como o **knob 1**. |
-| Tocar numa linha | Seleciona a linha. Toque de novo: a próxima opção. |
+| **knob MENU**: girar | Mover o anel branco para uma linha. |
+| **knob 1** | Em `Knob 1` a `Knob 3`: o que o knob gira (um bloco da cadeia, `Preset tempo`, `Preset volume`, nada). Em `Pedal 1 starts on`: o lado. |
+| **knob 2** | O valor do bloco. |
+| **knob MENU**: apertar | Um passo do **knob 1**. |
+| Tocar em uma linha | Levar o anel até ela. Tocar de novo: um passo do **knob 1**. |
 | Arrastar uma linha para o lado | O mesmo que girar o **knob 1**. |
-| **EXIT**, **‹** ou **CTRL** | Volta. |
+| **EXIT**, **‹** ou **CTRL** | Voltar. |
+| **EFX** | A cadeia. |
+| **knob 3** | Nada. |
+| Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
+
+Os control changes MIDI 16 a 21 também giram os knobs da tela inicial ([abaixo](#mensagens-midi-fixas)).
 
 ## MIDI
 
-Um CC MIDI é um controle como um footswitch, o mesmo em todos os modos dos footswitches. Dê links a um CC na tela
-CONTROLS (`MIDI`, depois aprenda o CC em `KEY`), ou envie o CC enquanto `FROM WHERE` estiver aberta. Os CCs 0, 68 e
-69 não podem ter links.
+A pedaleira tem um jack MIDI (TRS) e MIDI pela USB. Settings › `MIDI` escolhe por onde ela escuta e em quais canais
+([`MIDI`](12-global.md#midi)):
 
-O que o valor de um CC faz com os links dele:
+- `MIDI in`: `Jack only`, `USB only` ou `Jack and USB`.
+- `Jack channel` e `USB channel`: Omni (todos os canais) ou um canal, de 1 a 16.
 
-- Knobs e CCs de saída MIDI acompanham o valor: 0 é o valor `AT 0`, 127 é o valor `AT 127`.
-- Blocos ligam de 64 para cima e desligam abaixo disso (`TURN BLOCK OFF`: ao contrário).
-- Funções, cenas e program changes são executados quando o valor é 64 ou mais.
+Toda mensagem recebida também é repassada para as duas saídas, quer a pedaleira escute essa mensagem, quer não.
 
-Um CC com links faz o que os links dele dizem, no lugar da sua função fixa, abaixo.
+### Program changes
+
+Um program change carrega um preset: de 0 a 119 carregam `01A` a `30D` (acima de 119: `30D`). Depois do control
+change 0 com valor 1, eles carregam `31A` a `60D`; o control change 0 com valor 0 volta para a primeira metade. Com
+outros valores do control change 0, os program changes não fazem nada.
+
+### O que um CC faz com as ações dele
+
+Um control change MIDI (CC) com ações funciona como um footswitch, igual em todos os modos dos footswitches. Dê ações
+a ele na tela dele ([A tela de um CC MIDI](#a-tela-de-um-cc-midi)), ou mande-o enquanto atribui um footswitch a um bloco
+ou a um knob. O CC 0, o 68 e o 69 não podem ter ações.
+
+- Um knob e um control change MIDI enviado acompanham o valor: 0 é o valor `At 0`, 127 o valor `At 127`.
+- Um bloco fica ligado de 64 para cima e desligado abaixo disso (`Reversed`: ao contrário).
+- Uma função, uma cena e um program change são executados cada vez que chega um valor de 64 ou mais. Um modulador
+  dispara a partir de 64 e para abaixo disso.
+
+Um CC com ações, neste preset ou em todos os presets, faz o que elas dizem em vez da função fixa dele, descrita
+abaixo.
 
 ### Mensagens MIDI fixas
 
-A pedaleira escuta nos canais definidos em GLOBAL › `MIDI` (veja [Configurações globais](12-global.md)). Um program
-change 0–119 carrega os presets `01A` a `30D`; depois de CC 0 = 1, ele carrega `31A` a `60D`.
-
 | CC | O que faz |
 |---|---|
-| 7 | Volume do preset (0–100). |
-| 11 | Posição do EXP 1 (0–100). |
-| 13 | Grupo do EXP 1: A abaixo de 64, B a partir de 64. |
-| 16, 18, 20 | Knob rápido 1, 2, 3 para uma posição (0–100 % da faixa dele). |
-| 17, 19, 21 | Knob rápido 1, 2, 3 um passo para baixo (abaixo de 64) ou para cima. |
-| 22, 23 | Próximo banco / banco anterior, na hora (seja qual for o `BANK SELECT`). Com a tela BANK aberta: o banco que ela mostra. |
-| 24, 25 | Próximo preset / preset anterior. |
-| 26, 27, 28 | A tela BANK: abre (64 para cima) ou volta para a tela inicial. Com ela aberta, 26 e 27 mostram o próximo banco e o anterior. |
-| 29 | Modo `PRESET` (abaixo de 64) ou modo `STOMP`. |
+| 7 | Volume do preset (0–100; valores maiores contam como 100). |
+| 11 | A posição do pedal 1 (0–100). |
+| 13 | O lado do pedal 1: A abaixo de 64, B a partir de 64. |
+| 16, 18, 20 | Knob 1, 2, 3 da tela inicial numa posição (0–100 % da faixa dele). |
+| 17, 19, 21 | Knob 1, 2, 3 da tela inicial um passo para baixo (abaixo de 64) ou para cima. |
+| 22, 23 | Banco seguinte / anterior, na hora (seja qual for o ajuste `Bank change`). Com a seleção de banco aberta: o banco que ela mostra. |
+| 24, 25 | Preset seguinte / anterior. |
+| 26, 27, 28 | A seleção de banco: abrir (64 para cima) ou voltar para a tela inicial. Com ela aberta, o 26 e o 27 mostram o banco seguinte e o anterior. |
+| 29 | Modo Presets (abaixo de 64) ou modo Stomp. |
 | 30 | Cena 1–4 (valores 0–3). |
-| 31 | Modo dos footswitches: 0 `PRESET`, 1 `STOMP`, 2 `SCENES`, 3–127 o próximo. |
-| 43–54 | O bloco na posição 1–12 da cadeia: desliga (abaixo de 64) ou liga. |
-| 58, 59, 92 | Afinador, looper, bateria eletrônica: abre (64 para cima) ou volta para a tela inicial. |
-| 60–67 | Looper: 60 gravar / overdub, 61 gravação automática, 62 parar (abaixo de 64) / tocar, 63 desfazer / refazer, 64 apagar, 65 / 66 nível de gravação / de reprodução, 67 `POST` (abaixo de 64) / `PRE`. |
-| 68, 69 | Andamento: o CC 69 é o BPM. Depois de CC 68 = 1, o CC 69 soma 128 (até CC 68 = 0). |
+| 31 | Modo dos footswitches: 0 Presets, 1 Stomp, 2 Cenas, 3–127 o próximo. |
+| 43–54 | O bloco na posição 1–12 da cadeia: desligado (abaixo de 64) ou ligado. |
+| 58, 59, 92 | Afinador, looper, bateria eletrônica: abrir (64 para cima) ou voltar para a tela inicial. |
+| 60–67 | Looper: 60 gravar / sobrepor, 61 gravação automática, 62 parar (abaixo de 64) / tocar, 63 desfazer / refazer, 64 apagar, 65 / 66 nível de gravação / de reprodução, 67 depois (abaixo de 64) / antes dos efeitos. |
+| 68, 69 | Andamento: o CC 69 é o BPM (40–300). Depois de CC 68 = 1, o CC 69 soma 128 (até CC 68 = 0). |
 | 70 | Tap tempo. |
-| 71–74 | O que os footswitches A–D fazem no modo `STOMP`. |
-| 75, 76, 77 | Reverso, meia velocidade e sincronização do looper: desliga (abaixo de 64) ou liga. |
-| 93 | Bateria eletrônica: para (abaixo de 64) ou toca. |
-| 94 | Padrão de bateria (0–99; 100–119 para os seus próprios ritmos 1–20). |
+| 71–74 | O que **A** a **D** fazem no modo Stomp. |
+| 75, 76, 77 | Reverso, meia velocidade e sync do looper: desligado (abaixo de 64) ou ligado. |
+| 93 | Bateria eletrônica: parar (abaixo de 64) ou tocar. |
+| 94 | Ritmo da bateria (0–99; 100–119 para os seus ritmos 1–20). |
 | 95 | Volume da bateria. |
 
-## Controles globais
+### Enviando MIDI
 
-![A tela GLOBAL CONTROLS](../images/07_global_controls.png)
+Um footswitch, um pedal ou um control change recebido pode mandar control changes e program changes
+([Saída MIDI](#saída-midi)). Eles saem pelo jack MIDI e pela USB ao mesmo tempo. A pedaleira também pode mandar o
+andamento dela como clock MIDI, e seguir um clock recebido: Settings › `MIDI` › `Tempo from` e `Send clock`
+([`MIDI`](12-global.md#midi)).
 
-Os links globais pertencem à pedaleira, não a um preset. Eles guardam tudo o que não tem nada a ver com os blocos de
-um preset: funções, cenas e saída MIDI. De fábrica, eles fazem as tarefas de sempre:
+## Ações de todos os presets
 
-- Modo `PRESET`: **A** a **D** carregam os presets A a D do banco; **BANK −** e **BANK +** trocam de banco.
-- Modo `SCENES`: **A** a **D** chamam as cenas 1 a 4; **BANK −** e **BANK +** trocam de banco, como nos
-  outros modos.
-- Em todos os modos: `A + B` abre o afinador, `C + D` o looper, `BANK − & +` troca o modo dos footswitches.
-- A chave da ponta alterna o EXP 1 entre A e B.
+![As ações de todos os presets](../images/07_global_map.png)
 
-Um preset toca os links globais de um controle, a não ser que tenha links próprios ali (para o mesmo tipo de pisada).
-Assim, um preset com um link `BANK +` próprio toca só esse; todos os outros presets mantêm o `BANK +` global.
+As ações de todos os presets pertencem à pedaleira, não a um preset. Elas só podem ser funções, cenas e MIDI. De
+fábrica, elas são:
 
-Abra-os em GLOBAL › `CONTROLS` › `LINKS`. A tela é a tela CONTROLS com o título `GLOBAL CONTROLS`, sem `KNOBS` e sem
-os moduladores; `WHERE TO` não oferece blocos nem `Modulator`. Remover um link global remove esse link de todos os
-modos dos footswitches em que ele está (`REMOVED IN EVERY MODE`). Os links globais são guardados quando você sai
+- Modo Presets: **A** a **D** carregam os presets A a D do banco, pisando ou segurando; **BANK −** e **BANK +** trocam
+  de banco, pisando ou segurando.
+- Modo Stomp: **BANK −** e **BANK +** trocam de banco quando você pisa. **A** a **D** não têm nenhuma: cada preset
+  define as deles.
+- Modo Cenas: **A** a **D** chamam as cenas 1 a 4; **BANK −** e **BANK +** trocam de banco, pisando ou segurando.
+- Todos os modos: `A + B` abre o afinador, `C + D` o looper, e **BANK −** com **BANK +** troca o modo dos
+  footswitches.
+- A chave da ponta alterna o pedal 1 entre o lado A e o lado B.
+
+Um preset usa as ações de todos os presets para uma pisada, a não ser que tenha ações próprias para aquela pisada ou
+que a tenha desligado (`Nothing here`).
+
+Para ver todas, abra Settings › `Controls` e aperte o **knob MENU** (o cartão do grupo mostra quantas são,
+`20 in every preset`; veja [`Controls`](12-global.md#controls)). O mapa dos footswitches abre com `Every preset`
+abaixo do título, sem a tecla do preset, os knobs e os moduladores. As telas dos footswitches dele editam as ações de
+todos os presets, como [Editando todos os presets](#editando-todos-os-presets) faz. Elas são guardadas quando você sai
 dessas telas.
 
-### Como mudar um link global só para um preset
+### Como mudar uma ação de todos os presets só para um preset
 
-1. Abra os links do controle na tela CONTROLS do preset. Os links globais dele aparecem como linhas `GLOBAL · PRESS`
-   (ou `GLOBAL · HOLD`).
-2. Selecione a linha e aperte o **knob MENU**. Os links são copiados para o preset (`COPIED TO THE PRESET`) e
-   `WHERE TO` abre.
-3. Escolha o novo destino. Acrescentar um link com `+ NEW LINK` também copia antes os links `PRESS` globais, então o
-   link novo se junta a eles.
-4. Salve o preset. Os outros presets mantêm os links globais. Para trazê-los de volta a este preset, remova os links
-   próprios dele nesse controle.
+1. No mapa dos footswitches, abra o footswitch. A linha dele mostra as etiquetas cinza e `Every preset`.
+2. Toque na pílula e escolha `Different in this preset`. As ações são copiadas para o preset.
+3. Mude, adicione ou remova ações: elas ficam neste preset.
+4. Salve o preset. Os outros presets continuam com as ações de todos os presets.
 
-Para desligar um link global em um só preset, sem um novo destino, selecione a linha `GLOBAL ·` dele e segure o
-**knob MENU** em vez de apertar: a linha passa a mostrar `NOTHING (NO GLOBALS)`. Salve o preset.
+Para desligar a pisada de um footswitch em um preset, escolha, em vez disso, `Nothing in this preset` na pílula. Para
+voltar às ações de todos os presets, escolha `Same as every preset`.
+
+### Como mudar uma ação para todos os presets
+
+1. No mapa dos footswitches, abra o footswitch.
+2. Toque na pílula e escolha `Change it for every preset`.
+3. Mude as ações e toque em `Done`. Os presets com ações próprias para aquela pisada continuam com elas.
+
+Ou abra Settings › `Controls` com o **knob MENU** e depois o footswitch: a tela dele edita as ações de todos os
+presets diretamente, sem pílula.

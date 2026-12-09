@@ -12,7 +12,7 @@ chapters assume you know it, and use its words.
 | **MASTER** | The output volume. It never changes a preset. |
 | **EXIT** | Goes back one screen. Hold it to go straight to the home screen. |
 | **EFX** | Opens the signal chain from most screens. On the chain and on a block's screen it turns the block on or off. |
-| **CTRL** | On the home screens: what the footswitches, pedals and knobs do. Elsewhere its job changes with the screen. |
+| **CTRL** | On the home screens: what the footswitches, pedals, MIDI and knobs do. Elsewhere its job changes with the screen. |
 | **SAVE** | Opens the save screen for the current preset. |
 | **DRUM** | Opens the drum machine. |
 | **GLOBAL** | Opens the settings. |
@@ -46,7 +46,7 @@ On the home screens, the chain and the tuner, the top bar holds from left to rig
 4. **Tempo and volume**: the preset's tempo in `BPM` and its volume (`Vol`). Tap them to change them: the chain
    screen opens with `Tempo and volume of this preset` under the blocks and the two values on the knob cards. They
    stay amber while it shows them; tap them again to go back to the block.
-5. **The scene** (`C1` to `C4`): always on the chain, on the other screens only while a scene is in play (never on
+5. **The scene** (`C1` to `C4`): always on the chain, on the other screens only while the scenes are in play (never on
    the Scenes home screen, which shows the scenes itself). Tap it for the scene menu; swipe it sideways for the next
    or previous scene. See [The scene button](06-scenes.md#the-scene-button).
 6. **The save button**: amber, with a dot, while the preset has changes you have not saved. Tap it to save (also on
@@ -164,7 +164,7 @@ Settings › `Display` › `Touch mark` shows a mark where your finger touches.
 Tap **≡** in the top bar to see everything that is not a home screen; no button opens it. The top line shows the
 input and output levels (`In`, `Out`), the processor load (`Processor`, in %) and the effects' memory the preset uses
 (`Memory`, in %: the fullest of the memory areas the blocks share; near 100 % a heavier block may not fit). Most
-cards show in a small line how their place is now.
+cards show in a small line how what they open is now.
 
 | Card | Opens | Chapter |
 |---|---|---|
@@ -177,7 +177,7 @@ cards show in a small line how their place is now.
 | `Output EQ` | The EQ on the pedal's output (`On` or `Off`) | [Global settings](12-global.md#the-output-eq) |
 | `Settings` | The settings | [Global settings](12-global.md#the-settings) |
 
-A place opened here takes the menu's place: **EXIT** there goes back to the screen where you tapped **≡**. From
+A screen opened here takes the menu's place: **EXIT** there goes back to the screen where you tapped **≡**. From
 `Chain` and `Tuner` it goes to the home screen.
 
 | Control | What it does |
@@ -234,7 +234,7 @@ details.
 | **MENU knob**: push | Opens or chooses what the ring is on. | Home screens: the chain. A block's screen: the next row of knobs (on a cabinet's or IR's microphone rows: the microphone screen). `Home screen knobs`: one step of knob 1. Microphone screen: the other microphone. Bank selection: the whole preset list. Save screen: save. Drums: start or stop. Output EQ: the selected stage on or off. Looper: erase the stopped loop. Tuner: leave. |
 | **MENU knob**: hold | The same as a push. | Removes what the ring is on: a block on the chain, an action on a footswitch's screen and on the screens that set an action up, a modulator's knob or trigger. On a favorite: its actions. |
 | **Knobs 1, 2, 3** | Turn the value on the card above each. | Preset list, bank selection: knob 1 steps a bank. Save screen: knob 1 the place, knob 2 the bank. Name keyboard: knob 1 a row of keys. Assigning a footswitch to a block or a knob: knob 1 another block or knob. `Home screen knobs`: knob 1 the block, knob 2 its value. Latency test: any knob picks the route. A MIDI CC's screen: knob 1 the CC. Menu screen, tuner, footswitch map, a footswitch's screen, the modulators' overview: nothing. |
-| **EXIT**, **‹** | Back one screen. | A sheet: closes it. Save screen: cancel. Name keyboard: back without changes. Settings › `About`: back to the groups. Pedal calibration, during its steps: cancels them. A footswitch's screen while editing every preset: back to this preset's actions. Home screens: nothing. |
+| **EXIT** or **‹** | Back one screen. | A sheet: closes it. Save screen: cancel. Name keyboard: back without changes. Settings › `About`: back to the groups. Pedal calibration, during its steps: cancels them. A footswitch's screen while editing every preset: back to this preset's actions. Home screens: nothing. |
 | Hold **EXIT** | The home screen. | The name keyboard of a preset's name: back to the save screen only. |
 | **EFX** | The chain. | See the next table. |
 | **CTRL** | Depends on the screen. | See the next table. |
@@ -250,7 +250,7 @@ details.
 |---|---|---|
 | Home screens (Presets, Stomp, Scenes) | The chain | The footswitch map |
 | Menu screen | Nothing | Nothing |
-| The chain | The selected block on or off (nothing when no block is selected) | A block selected: assign a footswitch to it (`Step on a footswitch`). An empty slot: the model list. |
+| The chain | The selected block on or off (nothing when no block is selected) | A block selected: assign a footswitch to it (`Step on a footswitch`). An empty place: the model list. |
 | A block's screen | The block on or off | The model list (`Replace the effect`) |
 | Model list | The chain (nothing while a favorite's actions are shown) | Nothing |
 | Microphone screen | The microphone back to where the IR was captured | Nothing |

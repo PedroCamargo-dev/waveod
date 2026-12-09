@@ -1,71 +1,94 @@
 # 3. Salvar e dar nome aos presets
 
-Toda alteração que você faz num preset (um bloco ligado ou desligado, um knob girado, um efeito novo) soa na hora,
-mas só fica guardada até você carregar outro preset. Este capítulo mostra como salvá-la, onde e com qual nome.
+Toda alteração que você faz num preset (um bloco ligado ou desligado, um knob girado, um efeito novo) já toca na
+hora, mas só fica guardada até você carregar outro preset. Este capítulo mostra como salvá-la, onde e com qual nome.
 
 ## Alterações não salvas
 
-![Um preset com alterações não salvas](../images/03_edited.png)
+![Um preset com alterações não salvas: o botão de salvar em âmbar, com um ponto](../images/03_edited.png)
 
 Assim que você muda alguma coisa, a pedaleira marca o preset como alterado:
 
-- `EDITED` aparece ao lado das marcas do banco na tela PRESET.
-- O ícone de salvar, à direita da barra superior, acende em âmbar.
-- Um `*` aparece depois do nome do preset na lista PRESETS, e depois do número dele nos títulos das outras telas
-  (`SAVE · 01A* ...`).
+- O botão de salvar, na ponta direita da barra superior, fica âmbar, com um ponto
+  ([A barra superior](01-getting-around.md#a-barra-superior)).
+- Na lista de presets e na seleção de banco, um `*` aparece depois do nome do preset que está tocando
+  ([A lista de presets](02-playing-live.md#a-lista-de-presets),
+  [A seleção de banco](02-playing-live.md#a-seleção-de-banco)).
+- Na tela de salvar, a linha abaixo do título diz que o preset `has changes`.
 
-Carregar outro preset descarta as alterações, sem perguntar. Salve antes se quiser guardá-las. Chamar uma cena não é
-uma alteração: não precisa ser salvo.
+Conta como alteração um bloco ligado ou desligado, também por um footswitch no modo Stomp; e também um knob girado, um
+bloco adicionado, movido ou removido, o andamento ou o volume, uma cena editada, uma ação deste preset, o nome. Chamar
+uma cena, ou mexer num pedal de expressão, não conta.
 
-## A tela SAVE
+Carregar outro preset descarta as alterações, sem perguntar. Salve antes se quiser ficar com elas.
 
-![A tela SAVE](../images/03_save.png)
+## A tela de salvar
 
-Aperte **SAVE**, ou toque no ícone de salvar na barra superior (no afinador, que usa o **SAVE** para ele mesmo, toque
-no ícone). A tela SAVE abre na posição de onde o preset veio. O número grande é onde ele vai ser salvo; ao lado dele
-aparecem o nome do preset que está lá agora, o que salvar vai fazer com ele e o nome com que o preset vai ser salvo
-(`Save as: ...`). O que salvar faz é um destes:
+![A tela de salvar, na posição do próprio preset](../images/03_save.png)
 
-- `Same preset: saves the changes`: o preset é salvo por cima dele mesmo.
-- `User preset: will be replaced` ou `Factory preset: will be replaced`: o preset que está lá é perdido.
-- `Free slot`: ainda não há nada lá.
+Aperte **SAVE**, ou toque no botão de salvar na barra superior (nas telas iniciais, na cadeia e no afinador). No
+afinador o **SAVE** não faz nada: toque no botão. No looper nenhum dos dois funciona: saia dele antes. A tela de
+salvar abre na posição de onde o preset veio. De cima para baixo:
 
-Enquanto esta tela está aberta, os botões e os footswitches funcionam só para ela.
+- O título, `Save`, e abaixo dele o preset que está sendo salvo: o número e o nome dele, `has changes` quando ele tem
+  alterações, e `A to D pick the letter`.
+- O cartão da posição, com o anel branco: a posição onde o preset vai ser salvo (o número dela em âmbar), o nome do
+  preset que está lá agora e o que salvar faz com ele. As setas à direita do cartão passam de uma posição para outra.
+  - `Same preset: keeps your changes`: a posição do próprio preset. Ele é salvo por cima de si mesmo.
+  - `Saving here replaces Love of God` (em âmbar): um preset que você salvou lá antes é perdido.
+  - `Saving here replaces a factory preset` (em âmbar): o preset de fábrica que está lá é perdido.
+  - `(empty)` e `Free place: nothing is replaced`: ainda não há nada lá.
+- `Name`: o nome com que o preset é salvo. Toque nele para mudá-lo ([abaixo](#o-teclado-de-nomes)).
+- `Bank`: o banco da posição; `Knob 2` diz qual knob muda o banco.
+- Três botões: `Cancel`; `Swap`, que vira `Swap the two` quando há um preset na posição e fica apagado na posição do
+  próprio preset; `Save`, que vira `Replace` quando salvar substitui um preset.
+
+Salvar por cima de outro preset não faz pergunta nenhuma: a linha âmbar e `Replace` são o único aviso.
+
+Enquanto esta tela está aberta, os botões e os footswitches só funcionam para ela.
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU** ou **knob 1**: girar | Escolhe a posição: um preset para a frente ou para trás. |
-| **knob 2** | Escolhe a posição um banco para a frente ou para trás. |
-| **A**–**D** | Escolhe essa letra no mesmo banco. |
-| **BANK −**, **BANK +** | Escolhe a posição um banco para trás ou para a frente. |
-| Tocar em `<` ou `>` | Escolhe a posição: um preset para trás ou para a frente. |
-| Deslizar para a esquerda ou para a direita | A próxima posição ou a anterior. |
-| Deslizar para cima ou para baixo | O próximo banco ou o anterior. |
-| **knob MENU**: apertar, **SAVE** ou `SAVE` | Salva. |
-| **CTRL** ou `NAME` | Dá nome ao preset (o teclado de nomes, abaixo). |
-| **EFX** ou `SWAP` | Troca os dois presets de lugar (veja abaixo). |
-| **EXIT**, **‹** ou `CANCEL` | Sai sem salvar. |
+| **knob MENU** ou **knob 1**: girar | A posição: um preset para a frente ou para trás. |
+| **knob 2** | A posição: um banco para a frente ou para trás. |
+| **A**–**D** | Essa letra no banco da posição. |
+| **BANK −**, **BANK +** | A posição: um banco para trás ou para a frente. |
+| Tocar em uma seta do cartão da posição | Uma posição para trás ou para a frente (segurar a seta também move uma posição). |
+| Deslizar o cartão da posição para a esquerda ou para a direita | A próxima posição ou a anterior. |
+| Deslizar o cartão da posição para cima ou para baixo | O próximo banco ou o anterior. |
+| **knob MENU**: apertar, **SAVE** ou tocar em `Save` (`Replace`) | Salvar. |
+| **CTRL** ou tocar em `Name` | O teclado de nomes ([abaixo](#o-teclado-de-nomes)). |
+| **EFX** ou tocar em `Swap` (`Swap the two`) | Trocar os dois presets de lugar ([abaixo](#como-trocar-dois-presets-de-lugar)). |
+| **EXIT**, **‹** ou tocar em `Cancel` | Sair sem salvar. |
+| Segurar **EXIT** | A tela inicial, sem salvar. |
+| Pedais de expressão | Funcionar normalmente. |
+| **DRUM**, **GLOBAL**, **EXP**, **knob 3**, os footswitches externos | Nada. |
 
-Quando o preset é salvo, o botão mostra `SAVING...`, aparece uma mensagem como `Preset saved to 01A` e você volta
-para a tela de onde veio. As marcas de alteração somem. Na próxima vez que você ligar a pedaleira, ela começa no
-último preset que você salvou.
+Quando o preset é salvo, o botão mostra `Saving...` por um instante, aparece uma mensagem como `Preset saved to 01A`,
+e você volta para a tela de onde veio. O ponto do botão de salvar some. Da próxima vez que você ligar a pedaleira, ela
+começa no último preset que você salvou.
+
+Se a pedaleira não conseguir gravar o preset, uma mensagem avisa e a tela de salvar continua aberta. A mensagem indica
+`About` para ver os detalhes (Settings › `About` › `Diagnostics`, veja [`About`](12-global.md#about)): saia da tela
+de salvar antes, porque o **GLOBAL** não faz nada nela.
 
 ### Como salvar suas alterações
 
 1. Aperte **SAVE**.
-2. Aperte **SAVE** de novo (ou aperte o **knob MENU**).
+2. Aperte **SAVE** de novo (ou aperte o **knob MENU**, ou toque em `Save`).
 
 ### Como salvar em outra posição
 
-![Salvando em outra posição](../images/03_save_other.png)
+![Salvando em outra posição: aqui a 01B, um preset de fábrica que salvar substitui](../images/03_save_other.png)
 
 1. Aperte **SAVE**.
-2. Gire o **knob MENU** (ou pise em **BANK −**/**BANK +** e **A**–**D**) até o número grande mostrar a posição que
-   você quer. Uma posição livre mostra `(empty)` e `Free slot`.
-3. Aperte **SAVE**.
+2. Gire o **knob MENU** (ou o **knob 2** para o banco, ou pise em **BANK −** / **BANK +** e depois em **A**–**D**)
+   até o cartão da posição mostrar a posição que você quer. Uma posição livre mostra `(empty)` e
+   `Free place: nothing is replaced`.
+3. Aperte **SAVE** (ou toque em `Save` ou `Replace`).
 
-A pedaleira passa a tocar o preset a partir da nova posição. A posição de onde ele veio mantém a versão que você
-salvou lá antes, então este também é o jeito de fazer uma cópia de um preset e alterar a cópia.
+Agora a pedaleira toca o preset a partir da nova posição dele. A posição de onde ele veio fica com a versão que você
+salvou lá antes; por isso este também é o jeito de fazer uma cópia de um preset e mudar a cópia.
 
 ### Como trocar dois presets de lugar
 
@@ -73,48 +96,66 @@ Trocar de lugar move um preset sem perder o que está na nova posição.
 
 1. Carregue o primeiro preset e aperte **SAVE**.
 2. Escolha a posição do segundo preset.
-3. Aperte **EFX** (ou toque em `SWAP`). O seu preset, com as alterações, vai para a nova posição, e o preset que
-   estava lá vai para a posição de onde o seu veio. Uma mensagem como `Swapped: 01A · 60D` confirma a troca.
+3. Aperte **EFX** (ou toque em `Swap the two`). O seu preset, com as alterações dele, vai para a nova posição, e o
+   preset que estava lá passa para a posição de onde o seu veio. Uma mensagem como `Swapped: 01A · 01B` confirma a
+   troca, e a pedaleira toca o seu preset a partir da nova posição dele.
 
-Se a posição mostrada for a do próprio preset, a pedaleira diz `Pick another slot to swap` e nada muda.
+Se a posição mostrada é a do próprio preset, `Swap` fica apagado: a pedaleira diz `Pick another place to swap` e nada
+muda. Trocar com uma posição livre leva o seu preset para lá e deixa um preset vazio na posição antiga dele, mostrado
+como `(no name)` e não como `(empty)`.
 
 ## O teclado de nomes
 
-![O teclado de nomes](../images/03_name.png)
+![O teclado de nomes: um nome novo digitado](../images/03_name.png)
 
-O teclado de nomes abre pelo `NAME` da tela SAVE. O nome aparece grande no alto, com quantas letras ele tem e
-quantas cabem (`15 / 17`). O título diz o que você está nomeando.
+O teclado de nomes abre quando você toca em `Name` na tela de salvar (ou aperta **CTRL** nela). O título diz o que
+você está nomeando (`Name`: o preset), e a linha abaixo dele, o número do preset. O nome aparece num campo no alto,
+com quantas letras ele tem e quantas cabem (`6 of 17`); a linha âmbar no fim do nome fica cinza quando o nome chega
+ao limite. O anel branco começa em `Done` e vai para cada tecla em que você toca.
 
 | Controle | O que faz |
 |---|---|
-| Tocar numa tecla | Digita a tecla. |
-| `abc` / `ABC` | Alterna entre letras minúsculas e maiúsculas. |
-| `SPACE` | Digita um espaço (não como primeira letra). |
-| `DELETE` | Apaga a última letra. |
-| Segurar `DELETE` | Apaga o nome inteiro. |
-| `OK` ou **SAVE** | Fica com o nome e volta. |
-| **EXIT** ou **‹** | Volta sem mudar o nome. |
-| **knob MENU**: girar | Move a moldura branca de tecla em tecla. |
-| **knob 1** | Move a moldura uma linha para cima ou para baixo. |
-| **knob MENU**: apertar | Digita a tecla da moldura. |
+| Tocar em uma tecla | Digitar a tecla. |
+| Tocar em `abc` (`ABC`) | Digitar letras minúsculas (maiúsculas) daí em diante. |
+| Tocar em `Space` | Digitar um espaço (não como primeira letra). |
+| Tocar em `Delete` | Apagar a última letra. |
+| Segurar `Delete` | Apagar o nome inteiro. |
+| Tocar em `Done`, ou **SAVE** | Ficar com o nome e voltar. |
+| **EXIT** ou **‹** | Voltar sem mudar o nome. |
+| Segurar **EXIT** | Voltar sem mudar o nome: para a tela de salvar no nome de um preset, para a tela inicial nos outros. |
+| **knob MENU**: girar | Mover o anel branco de tecla em tecla. |
+| **knob 1** | Mover o anel branco uma linha para cima ou para baixo. |
+| **knob MENU**: apertar | Digitar a tecla em que está o anel (em `Done`: ficar com o nome). |
+| **EFX**, **CTRL**, **DRUM**, **GLOBAL**, **EXP**, **knobs 2, 3**, footswitches | Nada. |
 
-Os footswitches não fazem nada enquanto você digita.
+Os espaços no fim de um nome são descartados.
 
-O mesmo teclado dá nome a outras coisas também. Ele funciona sempre do mesmo jeito; só mudam o título e o tamanho:
+`Done` não salva o preset. O nome novo vale na hora, como qualquer outra alteração: ele aparece na barra superior e
+nos footswitches, e o preset fica marcado como alterado. Ele só fica guardado quando você salva o preset; `Cancel` na
+tela de salvar o deixa como uma alteração não salva, e carregar outro preset faz você perdê-lo.
 
-| Título | Aberto por | Letras |
-|---|---|---|
-| `NAME · 01A* ...` | `NAME` na tela SAVE: o nome do preset | 17 |
-| `SCENE 2 NAME · 01A* ...` | `RENAME` no menu da cena ([Cenas](06-scenes.md)) | 10 |
-| `FOOTSWITCH NAME · 01A* ...` | `CARD NAME` na tela de um footswitch em CONTROLS: o nome que o cartão dele mostra ([Controles](07-controls.md)) | 8 |
-| `NEW FAVORITE`, `RENAME FAVORITE` | Salvar um bloco como favorito (a estrela na tela de edição, ou os favoritos na lista de efeitos), ou renomear um favorito ([Editando um bloco](05-editing-blocks.md)) | 16 |
+### Outros nomes
 
-Quando você dá a um favorito um nome que outro favorito já tem, o contador vira `EXISTS · OK REPLACES`: toque em
-`OK` de novo para substituir aquele favorito, ou mude o nome.
+O mesmo teclado dá nome a outras coisas também. Ele funciona do mesmo jeito; mudam o título, a linha abaixo dele e o
+tamanho:
+
+| Título | O que nomeia | Letras | Veja |
+|---|---|---|---|
+| `Name` | O preset, a partir da tela de salvar | 17 | Este capítulo |
+| `Scene 2 name` | Uma cena (`Rename` no menu de cenas) | 10 | [Como dar nome a uma cena](06-scenes.md#como-dar-nome-a-uma-cena) |
+| `Footswitch name` | O nome que o cartão de um footswitch mostra (`Name on the card`) | 8 | [Nome e cor](07-controls.md#nome-e-cor) |
+| `New favorite`, `Rename favorite` | Um favorito: um bloco guardado com os ajustes dele (a estrela na tela de um bloco, ou `Favorites` na lista de modelos) | 16 | [Favoritos](04-chain.md#favoritos), [Como salvar um bloco como favorito](05-editing-blocks.md#como-salvar-um-bloco-como-favorito) |
+| `Type TURBO` | Não é um nome: confirma um clock mais rápido do processador | 5 | [O processador mais rápido](12-global.md#o-processador-mais-rápido) |
+
+O nome de uma cena, e o nome de um footswitch neste preset, ficam guardados com o preset quando você o salva. O nome
+de um footswitch para todos os presets (a linha abaixo do título diz `Every preset`) e o nome de um favorito não
+precisam da tela de salvar. Um favorito é guardado assim que você toca em `Done` (`Favorite saved: Lead`); um nome que
+outro favorito já tem transforma o contador em `Name taken · Done replaces it`: toque em `Done` de novo para
+substituir aquele favorito, ou mude o nome.
 
 ### Como dar nome a um preset
 
-1. Aperte **SAVE** e depois toque em `NAME` (ou aperte **CTRL**).
-2. Segure `DELETE` para apagar o nome antigo e digite o novo.
-3. Toque em `OK`. Você volta para a tela SAVE, e `Save as:` mostra o novo nome.
+1. Aperte **SAVE** e toque em `Name` (ou aperte **CTRL**).
+2. Segure `Delete` para apagar o nome antigo, e digite o novo.
+3. Toque em `Done`. Você volta para a tela de salvar, e `Name` mostra o nome novo.
 4. Aperte **SAVE**. O nome só fica guardado quando o preset é salvo.

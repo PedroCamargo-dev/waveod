@@ -139,7 +139,7 @@ Calling a scene from another screen (the chain, for example) shows its name in a
 
 ### The chain views
 
-Settings › `Display` › `Scenes screen` ([Display](12-global.md#display)) chooses how this screen looks: `Cards`
+Settings › `Display` › `Scenes screen` ([`Display`](12-global.md#display)) chooses how this screen looks: `Cards`
 (above, as the pedal comes), `Chain` or `Chain + bank`.
 
 ![The Scenes home screen with Scenes screen on Chain](images/02_scenes_chain.png)
@@ -179,7 +179,7 @@ part of a pair that does something waits that long before it acts: in Stomp and 
 ![The bank selection](images/02_bank.png)
 
 What **BANK −** and **BANK +** open, with Settings › `Presets` › `Bank change` on `Wait` (as the pedal comes;
-[Presets](12-global.md#presets)). It
+[`Presets`](12-global.md#presets)). It
 shows one bank, laid out like the footswitches: its four presets along the bottom over **A** to **D**, each with its
 name and number, and above **C** and **D** the banks **BANK −** and **BANK +** go to (`Bank 01`, `Bank 03`). In the
 top left corner are the bank's number and the preset that is still playing (`Still playing 01A Matribox II PRO`;

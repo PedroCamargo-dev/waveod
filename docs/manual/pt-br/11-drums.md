@@ -1,75 +1,85 @@
 # 11. Bateria eletrônica
 
-A bateria eletrônica toca um ritmo de bateria para você estudar ou fazer uma jam: 100 ritmos embutidos em oito
+A bateria eletrônica toca um ritmo de bateria para você estudar ou improvisar junto: 100 ritmos internos em oito
 estilos, e até 20 ritmos seus. Ela pode ter o seu próprio andamento ou seguir o andamento dos seus efeitos.
 
 ## A bateria eletrônica
 
 ![A bateria eletrônica, tocando](../images/11_drums.png)
 
-Aperte **DRUM** para abri-la (ou toque em `DRUMS` na tela MENU). À esquerda, duas listas: o `STYLE` (`Rock`,
-`Blues`, `Funk`, `Jazz`, `Pop`, `Electronic`, `World`, `Metronome` e `MY RHYTHMS`) e os `RHYTHM`s desse estilo.
-O escolhido tem uma marca à esquerda, verde enquanto toca. À direita, o botão de iniciar / parar, com `PLAYING` ou
-`STOPPED` embaixo, e quatro pontos que acendem com as batidas do compasso.
+Aperte **DRUM** para abri-la, ou toque em `Drums` na tela do menu. A barra superior mostra **‹**, `Drums` e
+`They keep playing when you leave` e, à direita, uma chave, `Follow the preset tempo`, com `Off` ou `On`
+([abaixo](#seguindo-o-andamento-dos-efeitos)).
 
-Embaixo: `RHYTHM` (o número do ritmo, de 1 a 100), `TEMPO` e `VOLUME`. `TEMPO` passa a mostrar `TEMPO · SYNC`
-enquanto a bateria segue o andamento dos efeitos.
+À esquerda, duas listas: os estilos (`Rock`, `Blues`, `Funk`, `Jazz`, `Pop`, `Electronic`, `World`, `Metronome` e
+`My rhythms`) e os ritmos do estilo mostrado. O estilo e o ritmo escolhidos ficam âmbar; o ritmo fica verde enquanto
+toca. À direita, o botão de começar / parar (âmbar com ▶ quando a bateria está parada, verde com ■ enquanto ela toca),
+com `Stopped` ou `Playing` embaixo, e quatro pontos que acendem com os tempos do compasso, o primeiro em verde.
 
-A bateria continua tocando quando você sai da tela, e sai pelas duas saídas. A pedaleira guarda o ritmo, o andamento,
-o volume e o sync quando você sai da tela.
+Os cartões dos knobs: `Style` (no canto, o número do ritmo entre os 100: `Rhythm 1`), `Tempo` (40 a 300 `BPM`) e
+`Volume` (0 a 100).
+
+A bateria continua tocando quando você sai da tela, e o som dela vai para as duas saídas. A pedaleira lembra o ritmo,
+o andamento, o volume e se a bateria segue o andamento dos efeitos, também depois de reiniciar. O cartão `Drums` da
+tela do menu diz `Playing` ou `Stopped`.
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: girar | O próximo ritmo ou o anterior (no fim de um estilo, passa para o próximo estilo). |
-| **knob MENU**: apertar, **DRUM**, **EFX** | Inicia ou para a bateria. |
+| **knob MENU**: girar | O próximo ritmo ou o anterior (no fim de um estilo, continua no estilo seguinte). |
+| **knob MENU**: apertar, **DRUM** | Começar ou parar a bateria. |
 | **knob 1** | O estilo. |
-| **knob 2** | O andamento, de 40 a 300 BPM. Com `TEMPO · SYNC`, muda o andamento dos efeitos em vez disso (abaixo). |
+| **knob 2** | O andamento, de 40 a 300 BPM. Enquanto a bateria segue o andamento dos efeitos, ele muda, em vez disso, o andamento dos efeitos ([abaixo](#seguindo-o-andamento-dos-efeitos)). |
 | **knob 3** | O volume, de 0 a 100. |
-| **CTRL** | Segue ou deixa de seguir o andamento dos efeitos (`TEMPO · SYNC`). |
-| **EXIT** ou **‹** | Volta. A bateria continua tocando. |
-| Tocar num estilo ou num ritmo | Escolhe o estilo ou o ritmo. |
-| Arrastar uma lista para cima ou para baixo | Rola a lista. |
-| Tocar no botão redondo | Inicia ou para a bateria. |
-| Tocar em `TEMPO` | Segue ou deixa de seguir o andamento dos efeitos. |
-| Arrastar `RHYTHM`, `TEMPO` ou `VOLUME` para os lados | Muda o valor. |
-| Outros botões, footswitches | Como em todas as telas (veja [Primeiros passos](01-getting-around.md)). |
+| **CTRL** | Fazer a bateria seguir ou não o andamento dos efeitos. |
+| **EFX** | A cadeia ([A cadeia](04-chain.md#a-tela-da-cadeia)); a bateria continua tocando. **EXIT** a partir dela vai para a tela inicial. |
+| **EXIT** ou **‹** | Voltar. A bateria continua tocando. |
+| Tocar em um estilo ou um ritmo | Escolher o estilo ou o ritmo. |
+| Arrastar uma lista para cima ou para baixo | Rolar a lista. |
+| Tocar no botão redondo | Começar ou parar a bateria. |
+| Tocar na chave da barra superior, ou no cartão `Tempo` | Fazer a bateria seguir ou não o andamento dos efeitos. |
+| Arrastar `Style`, `Tempo` ou `Volume` para o lado | Mudar o valor. |
+| Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
 ### Seguindo o andamento dos efeitos
 
-Com `TEMPO · SYNC` ligado, a bateria toca no mesmo andamento dos seus delays e de outros efeitos com andamento: o
-`BPM` do preset, ou o andamento global quando ele está ligado (veja [Configurações globais](12-global.md)), e qualquer
-tap tempo ou MIDI clock. Troque de preset e a bateria segue o novo andamento. O **knob 2** passa então a mudar o
-andamento do preset (ou o andamento global, quando ele está ligado), para tudo ficar junto.
+![A bateria seguindo o andamento do preset](../images/11_drums_follow.png)
 
-Com `TEMPO · SYNC` desligado, a bateria mantém o seu próprio andamento, ajustado com o **knob 2**.
+Com a chave ligada (`Follow the preset tempo` `On`), a bateria toca no mesmo andamento dos seus delays e dos outros
+efeitos que seguem o andamento: o `BPM` do preset, qualquer tap tempo ou clock MIDI, ou o andamento global quando ele
+está ligado (Settings › `Presets` › `Global tempo`, veja [`Presets`](12-global.md#presets)); a chave passa então a
+mostrar `Follow the global tempo`. Troque de preset e a bateria segue o novo andamento. O cartão `Tempo` mostra
+`Preset` (ou `Global`) no canto, e o **knob 2** muda o andamento do preset (ou o andamento global), para tudo
+continuar no mesmo andamento. Mudar o andamento do preset é mudar o preset: salve para não perder a mudança
+([A tela de salvar](03-saving.md#a-tela-de-salvar)).
 
-O looper pode fechar os loops na batida da bateria: veja [Looper](10-looper.md).
+Com a chave desligada, a bateria fica com o seu próprio andamento, ajustado com o **knob 2**.
+
+O looper pode fechar os loops no tempo da bateria: veja [Sync](10-looper.md#sync).
 
 ### Meus ritmos
 
-![MY RHYTHMS, ainda sem nada importado](../images/11_drums_my_rhythms.png)
+![Meus ritmos, ainda sem nada importado](../images/11_drums_my_rhythms.png)
 
-`MY RHYTHMS`, o último estilo, tem 20 posições para os seus próprios ritmos. Você cria esses ritmos a partir de
-arquivos MIDI de bateria com o app waveod Studio no computador, que os carrega na pedaleira. Cada posição mostra o
-seu número e o nome do ritmo, ou `empty`.
+`My rhythms`, o último estilo, tem 20 lugares para os seus próprios ritmos. Você os cria a partir de arquivos MIDI de
+bateria com o app waveod Studio no computador, que os carrega na pedaleira. Cada lugar mostra o número dele e o nome
+do ritmo, ou `(empty)`. A linha abaixo do título diz `Your own rhythms`, e uma linha abaixo das listas lembra
+que `Empty places are skipped. Add rhythms from MIDI files with waveod Studio.`
 
-- Escolha um dos seus ritmos e ele toca no lugar do ritmo embutido. A caixa `RHYTHM` passa então a mostrar
-  `MY RHYTHM` com a posição (`M3`).
-- Se o arquivo MIDI tinha um andamento, a bateria usa esse andamento (a não ser que siga o andamento dos efeitos).
-- Um ritmo marcado com `ONCE` toca uma vez e para, em vez de repetir.
-- Girar o **knob MENU** pula as posições vazias. Tocar numa posição vazia mostra
-  `Empty slot · import a MIDI file with waveod Studio`.
-- Sem nenhum ritmo importado ainda, escolher o estilo mostra `No rhythms imported · use waveod Studio`, e o ritmo
-  embutido continua tocando.
+- Escolha um dos seus ritmos e ele toca no lugar do ritmo interno. O cartão `Style` mostra então o lugar dele no
+  canto (`M3`).
+- Se o arquivo MIDI tinha um andamento, a bateria passa a usá-lo (a não ser que ela siga o andamento dos efeitos).
+- Um ritmo marcado com `Once` toca uma vez e para, em vez de se repetir.
+- Girar o **knob MENU** pula os lugares vazios, e tocar em um deles não faz nada.
+- Enquanto nenhum ritmo foi importado, o ritmo interno que você tinha continua tocando.
 
 ### A bateria pelos footswitches
 
-Três funções de footswitch funcionam em qualquer tela (veja [Controles](07-controls.md) para ligá-las a um
-footswitch):
+Três ações de footswitch funcionam em qualquer tela ([Funções](07-controls.md#funções) explica como atribuir uma
+delas a um footswitch):
 
-- `DRUMS`: inicia ou para a bateria (`DRUMS ON` / `DRUMS STOPPED`).
-- `RHYTHM +` e `RHYTHM -`: o próximo ritmo ou o anterior; o nome dele aparece na parte de baixo da tela. Em
-  `MY RHYTHMS`, elas passam pelos seus próprios ritmos.
+- `Drums`: começar ou parar a bateria (a mensagem diz `Drums on` ou `Drums stopped`).
+- `Rhythm +` e `Rhythm −`: o próximo ritmo ou o anterior; uma mensagem mostra o nome dele. Em `My rhythms`, elas
+  passam pelos seus próprios ritmos.
 
 ### Como tocar junto com a bateria
 
@@ -78,4 +88,4 @@ footswitch):
 3. Aperte o **knob MENU** para começar.
 4. Ajuste o andamento com o **knob 2** (ou aperte **CTRL** para seguir o andamento do seu preset) e o volume com o
    **knob 3**.
-5. Aperte **EXIT** e toque. Para parar, aperte **DRUM** duas vezes (a primeira abre a bateria eletrônica).
+5. Aperte **EXIT** e toque. Para parar, aperte **DRUM** duas vezes (a primeira vez abre a bateria eletrônica).

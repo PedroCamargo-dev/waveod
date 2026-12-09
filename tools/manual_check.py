@@ -7,7 +7,8 @@
   a placeholder (%d, %s...) matching any value; texts that are not found are listed for a look (names of effects,
   presets and units are not in the catalog and are fine);
 - every Portuguese page keeps the shape of its English page: the same pictures in the same order, the same quoted
-  screen texts (they stay in English), as many headings of each level and as many table rows;
+  screen texts (they stay in English), as many headings of each level and as many table rows, links to the same
+  files in the same order and the same numbers in its prose (a decimal comma is a point);
 - every picture in docs/manual/images is used by a page.
 
     python tools/manual_check.py
@@ -54,13 +55,16 @@ def anchors(md: Path) -> set[str]:
 
 def shape(md: Path) -> dict:
     """what a translation must keep of a page: its pictures in order, the screen texts it quotes, how many headings
-    of each level and how many table rows it has"""
+    of each level and how many table rows it has, the files it links to in order, the numbers in its prose"""
     text = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8"), flags=re.S)
+    prose = re.sub(r"`[^`\n]+`|\]\([^)\s]*\)", "", text)       # no quoted texts, no link targets
     return {
         "pictures": re.findall(r"!\[[^\]]*\]\(([^)\s]*)\)", text),
         "quoted texts": sorted(set(re.findall(r"`([^`\n]+)`", text))),
         "headings": [len(m) for m in re.findall(r"^(#{1,6})\s", text, flags=re.M)],
         "table rows": len(re.findall(r"^\|", text, flags=re.M)),
+        "links": re.findall(r"(?<!!)\[[^\]]*\]\(([^)#\s]*)(?:#[^)\s]*)?\)", text),   # the files, in order
+        "numbers": sorted(n.replace(",", ".") for n in re.findall(r"\d+(?:[.,]\d+)?", prose)),
     }
 
 
@@ -76,15 +80,21 @@ def parity() -> int:
         if en.name == "README.md":                  # the copy's has the glossary too
             continue
         a, b = shape(en), shape(pt)
-        b["pictures"] = [p.removeprefix("../") for p in b["pictures"]]   # the copy is one folder down
+        for what in ("pictures", "links"):          # the copy is one folder down
+            b[what] = [p.removeprefix("../") for p in b[what]]
         for what in a:
             if a[what] == b[what]:
                 continue
             errors += 1
-            if what == "quoted texts":
-                only_en = [t for t in a[what] if t not in b[what]]
-                only_pt = [t for t in b[what] if t not in a[what]]
-                print(f"pt-br/{en.name}: quoted texts differ: {len(only_en)} only in English"
+            if what in ("quoted texts", "numbers"):
+                only_en, only_pt = list(a[what]), list(b[what])
+                for t in b[what]:
+                    if t in only_en:
+                        only_en.remove(t)
+                for t in a[what]:
+                    if t in only_pt:
+                        only_pt.remove(t)
+                print(f"pt-br/{en.name}: {what} differ: {len(only_en)} only in English"
                       f" ({', '.join(only_en[:6])}...), {len(only_pt)} only in the copy ({', '.join(only_pt[:6])}...)")
             else:
                 print(f"pt-br/{en.name}: {what} differ from the English page")

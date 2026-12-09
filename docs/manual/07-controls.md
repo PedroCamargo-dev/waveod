@@ -295,7 +295,7 @@ Two lines under the rows:
 With one or two footswitches in the EXP 2 jack ([The EXP 2 jack](#the-exp-2-jack)), open them from the list view:
 `External 1` and `External 2`. Their screens say `In every mode` and have `Press` and `Hold` rows, like **A** to
 **D**. An external footswitch with no `Press` actions does what Settings › `Pedal 2 jack` › `Footswitch 1` (or
-`Footswitch 2`) says, when you lift your foot ([Pedal 2 jack](12-global.md#pedal-2-jack)).
+`Footswitch 2`) says, when you lift your foot ([`Pedal 2 jack`](12-global.md#pedal-2-jack)).
 
 ### A MIDI CC's screen
 
@@ -444,7 +444,7 @@ The cards: `Value when off`, `Value when on` and `Sent` (`On press`, `While held
 `Curve`; under them `Controller` (or `Program`) and `Channel`, on **Knobs 1** and **2**. A new MIDI action sends
 control change 80 (a MIDI control change's action: its own number), 0 and 127, on channel 1.
 
-### Only while held, Right away, Reversed
+### `Only while held`, `Right away`, `Reversed`
 
 `Only while held` is offered on the `Press` actions of footswitches, pairs and external footswitches without a second
 function. The block, the knob or the control change goes back when you lift your foot. For a scene, a function or a
@@ -564,7 +564,7 @@ knob you turned last instead.
 
 ### The EXP 2 jack
 
-Settings › `Pedal 2 jack` › `Pedal 2 jack` ([Pedal 2 jack](12-global.md#pedal-2-jack)) says what is plugged in:
+Settings › `Pedal 2 jack` › `Pedal 2 jack` ([`Pedal 2 jack`](12-global.md#pedal-2-jack)) says what is plugged in:
 `A pedal`, `1 footswitch` or `2 footswitches`.
 As footswitches, `External 1` and `External 2` work like **A** to **D**, the same in every mode
 ([External footswitches](#external-footswitches)).
@@ -574,7 +574,7 @@ As footswitches, `External 1` and `External 2` work like **A** to **D**, the sam
 ![The pedal calibration](images/07_cal.png)
 
 If a pedal does not reach its full range, or the toe switch flips by itself, calibrate it. Open the settings
-(**GLOBAL**), select the `Expression pedals` card ([Expression pedals](12-global.md#expression-pedals)) and push the
+(**GLOBAL**), select the `Expression pedals` card ([`Expression pedals`](12-global.md#expression-pedals)) and push the
 **MENU knob**, or tap `Pedal 1` or `Pedal 2` there. The `Calibrate` line of a pedal's screen opens it too.
 
 The top bar says `Calibrate pedal 1` and `Pedals move nothing while this is open`. The drawing follows the pedal,
@@ -641,7 +641,7 @@ MIDI control changes 16 to 21 turn the home screen knobs too ([below](#fixed-mid
 ## MIDI
 
 The pedal has a MIDI jack (TRS) and MIDI over USB. Settings › `MIDI` chooses where it listens and on which channels
-([MIDI](12-global.md#midi)):
+([`MIDI`](12-global.md#midi)):
 
 - `MIDI in`: `Jack only`, `USB only` or `Jack and USB`.
 - `Jack channel` and `USB channel`: Omni (every channel) or one channel, 1 to 16.
@@ -697,7 +697,7 @@ A CC with actions, in this preset or in every preset, does what they say instead
 
 A footswitch, a pedal or a received control change can send control changes and program changes
 ([MIDI out](#midi-out)). They go out on the MIDI jack and on USB at the same time. The pedal can also send its tempo
-as MIDI clock, and follow one: Settings › `MIDI` › `Tempo from` and `Send clock` ([MIDI](12-global.md#midi)).
+as MIDI clock, and follow one: Settings › `MIDI` › `Tempo from` and `Send clock` ([`MIDI`](12-global.md#midi)).
 
 ## Actions of every preset
 
@@ -717,7 +717,7 @@ A preset plays the actions of every preset for a press unless it has its own for
 (`Nothing here`).
 
 To see them all, open Settings › `Controls` and push the **MENU knob** (the group's card counts them,
-`20 in every preset`; see [Controls](12-global.md#controls)). The footswitch map opens with `Every preset` under its
+`20 in every preset`; see [`Controls`](12-global.md#controls)). The footswitch map opens with `Every preset` under its
 title, without the preset key, the knobs and the modulators. Its footswitch screens edit the actions of every
 preset, as [Editing every preset](#editing-every-preset) does. They are stored when you leave these screens.
 

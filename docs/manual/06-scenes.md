@@ -180,7 +180,7 @@ and then make it a normal knob again: it keeps its new value in every scene
 ## Knobs in scenes
 
 How knobs become scene knobs depends on Settings › `Presets` › `Knobs in scenes`, on the settings' second page
-([Presets](12-global.md#presets)):
+([`Presets`](12-global.md#presets)):
 
 - `Auto` (as the pedal comes): while the scene button is amber, any knob you turn becomes a scene knob: on the chain,
   on a block's screen, with the home screen knobs (on the Scenes home screen too) or with the MIDI messages that turn
