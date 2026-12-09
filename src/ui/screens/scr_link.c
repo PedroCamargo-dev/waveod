@@ -775,8 +775,6 @@ static void refresh_pill(struct ui_ctx *ui, int it, uint32_t col)
             values(ui, l, words, sizeof words);
         } else {
             lv_snprintf(kbuf, sizeof kbuf, "%s", T(MSG_LINK_MIDI_CC));
-            lv_snprintf(words, sizeof words, "%s", T(MSG_LINK_MIDI_HOW));
-            wcol = C_SECOND;
         }
     } else if (k >= 0 && it == IT_MIDI) {
         lv_snprintf(words, sizeof words, "CC %d", ui->rig->preset.controls.c[k].key - CK_MIDI);

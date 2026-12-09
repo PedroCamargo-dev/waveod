@@ -218,39 +218,6 @@ int ui_menus(const struct ui_ctx *ui, int *out)
     return n;
 }
 
-void ui_lane_name(const struct ui_ctx *ui, int pos, char *out, unsigned size)
-{
-    if (pos < 0 || pos >= ui->topo.count) {
-        lv_snprintf(out, size, "%s", T(MSG_UI_NEW_BLOCK));
-        return;
-    }
-    ui_cell_lane(ui, ui->topo.node[pos].cell, out, size);
-}
-
-void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size)
-{
-    const struct preset_route *r = &ui->rig->preset.route;
-    int lane = route_lane(r, cell), col = cell % ROUTE_COLS, end = route_lanes_end(r);
-    if (lane == ROUTE_HIDDEN) {
-        out[0] = 0;
-        return;
-    }
-    if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
-        lv_snprintf(out, size, T(MSG_UI_ROW), cell / ROUTE_COLS + 1, col + 1);
-        return;
-    }
-    if (r->mode == ROUTE_SERIAL) {
-        lv_snprintf(out, size, T(MSG_UI_SERIES), cell + 1);
-        return;
-    }
-    static const uint16_t names[2][4] = {
-        { MSG_UI_LANE_PRE, MSG_UI_LANE_PATH_A, MSG_UI_LANE_PATH_B, MSG_UI_LANE_POST },
-        { MSG_UI_LANE_PRE, MSG_UI_LANE_OUT_L, MSG_UI_LANE_OUT_R, MSG_UI_LANE_POST },
-    };
-    int n = lane == ROUTE_PRE || lane == ROUTE_B ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
-    lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
-}
-
 SDRAM_FUNC void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsigned size)
 {
     const struct preset_route *r = &ui->rig->preset.route;
@@ -270,20 +237,6 @@ SDRAM_FUNC void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsi
     };
     int n = lane == ROUTE_PRE || lane == ROUTE_B ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
     lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
-}
-
-void ui_preset_title(const struct ui_ctx *ui, char *out, unsigned size)
-{
-    char label[8];
-    preset_label(ui->rig->index, label);
-    char name[PRESET_NAME_LEN + 1];
-    unsigned i = 0;
-    for (; ui->rig->preset.name[i] && i < PRESET_NAME_LEN; i++) {
-        char c = ui->rig->preset.name[i];
-        name[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
-    }
-    name[i] = 0;
-    lv_snprintf(out, size, "%s%s %s", label, ui->rig->dirty ? "*" : "", name);
 }
 
 int ui_turned(const struct input_event *ev, int enc)

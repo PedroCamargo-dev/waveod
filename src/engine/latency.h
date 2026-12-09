@@ -62,8 +62,7 @@ void latency_cancel(void);
 int latency_poll(void);
 
 void latency_get(struct latency_result *out);
-const char *latency_route_name(int route);      /* "SAÍDA L » INPUT" */
-const char *latency_status_name(int status);    /* "SEM SINAL" */
+const char *latency_route_name(int route);      /* "Out L » input" */
 
 /* ---- audio interrupt (engine_audio) */
 

@@ -139,7 +139,6 @@
   "fw.link.yes": "Sí",
   "fw.link.no": "No",
   "fw.link.midi_cc": "MIDI CC",
-  "fw.link.midi_how": "Envía un control change para enlazarlo",
   "fw.link.moved_by": "Movido por el CC %d",
   "fw.link.q_title": "%s es %s en todos los presets",
   "fw.link.q_title_hold": "Mantener %s es %s en todos los presets",
