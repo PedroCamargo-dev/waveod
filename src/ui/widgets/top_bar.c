@@ -57,6 +57,13 @@
 #define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
 #define NUM_PAD    12               /* top_bar_numbers: a number's segment, either side of it */
 #define NUMS_MAX   4
+#define WORDS_Y    (BTN_Y + 1)      /* top_bar_segments: a row of words, 30 px */
+#define WORDS_H    30
+#define WORD_PAD   11
+#define PILL_Y     (BTN_Y + 1)      /* top_bar_pills: 30 px */
+#define PILL_H     30
+#define PILLS_MAX  3
+#define PILL_ICON  14
 
 /* the overlays: a sheet rising from the bottom over the dimmed screen, a grabber, a header (the title, and Close on
    the right), then its cards; a card's 2 px border is its own ground, white under the MENU knob's cursor */
@@ -101,7 +108,8 @@
 #define C_MARK_OFF 0x3A3A3C
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
-enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8, CLAIM_SWITCH = 16 };
+enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8, CLAIM_SWITCH = 16, CLAIM_WORDS = 32,
+       CLAIM_PILLS = 64 };
 
 static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP, MSG_TOP_DOES_SCENES };
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
@@ -137,6 +145,12 @@ static struct {
     lv_obj_t *sw_hit, *sw, *sw_label, *sw_value;          /* a screen's switch at the right end (the drums' tempo) */
     void (*sw_fn)(void);
     int sw_x;                                             /* its left edge */
+    struct segs words;                                    /* a screen's row of words (the settings' pages) */
+    void (*words_fn)(int i);
+    int words_x;
+    lv_obj_t *pill_hit[PILLS_MAX], *pill[PILLS_MAX], *pill_icon[PILLS_MAX], *pill_text[PILLS_MAX], *pill_track;
+    void (*pill_fn)(int i, int held);                     /* a screen's pills (the output EQ's) */
+    int pills_x;
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
@@ -723,6 +737,22 @@ static void on_number(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
+static void on_word(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP && s.words_fn) {
+        s.words_fn(g->tag);
+        ui->rev++;
+    }
+}
+
+static void on_pill(struct ui_ctx *ui, const struct gesture *g)
+{
+    if ((g->kind == GESTURE_TAP || g->kind == GESTURE_LONG) && s.pill_fn) {
+        s.pill_fn(g->tag, g->kind == GESTURE_LONG);
+        ui->rev++;
+    }
+}
+
 /* ---------------------------------------------------------------- creating */
 
 /* the view button's two drawings, 18 x 14: a list (a mark and a line, three times) and cards (two rows of three) */
@@ -862,6 +892,26 @@ void top_bar_init(void)
     s.sw_value = theme_label(s.sw, &font_label_12, C_PRIMARY, 0);
     lv_obj_align(s.sw_value, LV_ALIGN_LEFT_MID, 0, 0);          /* its x: top_bar_switch */
     show(s.sw_hit, 0);
+    /* a screen's row of words and its pills, at the right end; the first pill takes a hold (its bar inside it) */
+    segs_create(&s.words, s.box, WORDS_Y, WORDS_H, &font_label_12, on_word);
+    for (int i = 0; i < PILLS_MAX; i++) {
+        s.pill_hit[i] = theme_box(s.box, 0, 0, ICON_W, UI_TOPBAR_H, C_BG);
+        lv_obj_set_style_bg_opa(s.pill_hit[i], LV_OPA_TRANSP, 0);
+        s.pill[i] = theme_box(s.pill_hit[i], 0, PILL_Y, ICON_W, PILL_H, C_SURFACE);
+        lv_obj_set_style_radius(s.pill[i], R_ROUND, 0);
+        s.pill_icon[i] = theme_icon(s.pill[i], &icon_power, C_SECOND);
+        lv_obj_align(s.pill_icon[i], LV_ALIGN_LEFT_MID, PILL_PAD + 1, 0);
+        s.pill_text[i] = theme_label(s.pill[i], &font_label_12, C_SECOND, 0);
+        lv_obj_align(s.pill_text[i], LV_ALIGN_LEFT_MID, PILL_PAD + 1, 0);   /* its x: top_bar_pills */
+        if (i == 0) {
+            s.pill_track = theme_box(s.pill[i], R_ROUND, PILL_H - 3, 0, 2, C_BG);
+            lv_obj_set_style_bg_opa(s.pill_track, LV_OPA_TRANSP, 0);
+            gesture_bind_hold(s.pill_hit[i], on_pill, i, s.pill_track);
+        } else {
+            gesture_bind(s.pill_hit[i], on_pill, i);
+        }
+        show(s.pill_hit[i], 0);
+    }
 
     pop_create();
     sp_create();
@@ -952,6 +1002,10 @@ static void title_fit(void)
         right = s.nums_x;
     if ((s.claimed & CLAIM_SWITCH) && right > s.sw_x)
         right = s.sw_x;
+    if ((s.claimed & CLAIM_WORDS) && right > s.words_x)
+        right = s.words_x;
+    if ((s.claimed & CLAIM_PILLS) && right > s.pills_x)
+        right = s.pills_x;
     lv_obj_set_width(s.title, right - GAP - TITLE_X);
     lv_obj_set_width(s.note, right - GAP - TITLE_X);
 }
@@ -976,6 +1030,10 @@ SDRAM_FUNC void top_bar_commit(void)
         show(s.tab_hit[m], (s.claimed & CLAIM_MODES) != 0);
     segs_show(&s.nums, (s.claimed & CLAIM_NUMBERS) != 0);
     show(s.sw_hit, (s.claimed & CLAIM_SWITCH) != 0);
+    segs_show(&s.words, (s.claimed & CLAIM_WORDS) != 0);
+    if (!(s.claimed & CLAIM_PILLS))
+        for (int i = 0; i < PILLS_MAX; i++)
+            show(s.pill_hit[i], 0);
     title_fit();
 }
 
@@ -990,6 +1048,9 @@ void top_bar_tabs(enum screen_id active)
         show(s.tab_hit[m], 0);
     segs_show(&s.nums, 0);
     show(s.sw_hit, 0);
+    segs_show(&s.words, 0);
+    for (int i = 0; i < PILLS_MAX; i++)
+        show(s.pill_hit[i], 0);
     show(s.menu_hit, 1);
     show(s.mode_hit, 1);
     show(s.preset_hit, 1);
@@ -1093,6 +1154,48 @@ void top_bar_switch(const char *label, const char *value, int on, void (*fn)(voi
     theme_set_bg(s.sw, on ? C_ACCENT_BG : C_SURFACE);
     show(s.sw_hit, 1);
     s.claimed |= CLAIM_SWITCH;
+}
+
+void top_bar_segments(const char *const *texts, int n, int shown, void (*fn)(int i))
+{
+    n = n > SEGS_MAX ? SEGS_MAX : n;
+    s.words_fn = fn;
+    s.words_x = segs_lay(&s.words, texts, n, 1u << shown, 0, UI_W - PAD, WORD_PAD);
+    segs_show(&s.words, 1);
+    s.claimed |= CLAIM_WORDS;
+}
+
+void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
+{
+    static const uint32_t bg[3] = { C_SURFACE, C_SURFACE, C_ACCENT }, fg[3] = { C_SECOND, C_PRIMARY, C_BG };
+    n = n > PILLS_MAX ? PILLS_MAX : n;
+    s.pill_fn = fn;
+    int x = UI_W - PAD;
+    for (int i = n - 1; i >= 0; i--) {
+        /* a pill with an icon has its name in 14 px, a pill of words in 12 */
+        const lv_font_t *f = p[i].icon ? &font_body_14 : &font_label_12;
+        int look = p[i].look < 0 ? 0 : p[i].look > 2 ? 2 : p[i].look, in = p[i].icon ? PILL_ICON + 6 : 0;
+        int w = PILL_PAD + 1 + in + text_w(p[i].text, f) + PILL_PAD + 1;
+        x -= w;
+        place(s.pill_hit[i], s.pill[i], x, w);
+        x -= GAP;
+        if (lv_obj_get_style_text_font(s.pill_text[i], 0) != f)
+            lv_obj_set_style_text_font(s.pill_text[i], f, 0);
+        theme_set_text(s.pill_text[i], p[i].text);
+        lv_obj_set_x(s.pill_text[i], PILL_PAD + 1 + in);
+        theme_set_color(s.pill_text[i], fg[look]);
+        theme_set_bg(s.pill[i], bg[look]);
+        show(s.pill_icon[i], p[i].icon != 0);
+        if (p[i].icon)
+            theme_set_icon(s.pill_icon[i], p[i].icon, fg[look]);
+        if (i == 0)
+            lv_obj_set_width(s.pill_track, w - 2 * R_ROUND);
+        show(s.pill_hit[i], 1);
+    }
+    for (int i = n; i < PILLS_MAX; i++)
+        show(s.pill_hit[i], 0);
+    s.pills_x = x + GAP;
+    s.claimed |= CLAIM_PILLS;
 }
 
 /* 0..1 on the meter's dB scale */

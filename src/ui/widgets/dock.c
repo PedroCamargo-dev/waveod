@@ -50,6 +50,7 @@ void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
         c->hold = theme_box(c->box, R_CARD, CARD_H - 3, CARD_W - 2 * R_CARD, 2, C_BG);
         lv_obj_set_style_bg_opa(c->hold, LV_OPA_TRANSP, 0);
         c->ring = 0;
+        c->label_set = c->value_set = 0;
     }
 }
 
@@ -121,4 +122,44 @@ void dock_empty(struct dock *d, int i)
     theme_set_text(c->tag, "");
     theme_set_text(c->value, "");
     show(c->track, 0);
+    c->label_set = c->value_set = 0;
+}
+
+/* a label's text when it is not the one given last (FNV-1a): a cut label holds the dots, not the text */
+static void kept(lv_obj_t *l, uint32_t *set, const char *text)
+{
+    uint32_t h = 2166136261u;
+    for (const char *t = text; *t; t++)
+        h = (h ^ (uint8_t)*t) * 16777619u;
+    if (h != *set) {
+        *set = h;
+        lv_label_set_text(l, text);
+    }
+}
+
+void dock_set_fit(struct dock *d, int i, const char *label, const char *value, float frac, uint32_t tint, int quiet)
+{
+    struct dock_cell *c = &d->cell[i];
+    const lv_font_t *f = lv_text_get_width(value, (uint32_t)strlen(value), &font_value_20, 0) <= INNER_W
+                             ? &font_value_20 : &font_body_14;
+    if (lv_obj_get_style_text_font(c->value, 0) != f || lv_label_get_long_mode(c->value) != LV_LABEL_LONG_DOT) {
+        int lh = lv_font_get_line_height(f), base = lv_font_get_line_height(&font_value_20) - font_value_20.base_line;
+        lv_obj_set_style_text_font(c->value, f, 0);
+        lv_label_set_long_mode(c->value, LV_LABEL_LONG_DOT);
+        lv_obj_set_height(c->value, lh);
+        lv_obj_set_y(c->value, VALUE_Y + base - (lh - f->base_line));     /* on the 20 px value's baseline */
+        c->value_set = 0;
+    }
+    theme_set_bg(c->box, C_SURFACE);
+    kept(c->label, &c->label_set, label);
+    lv_obj_set_width(c->label, INNER_W);
+    theme_set_text(c->tag, "");
+    kept(c->value, &c->value_set, value);
+    theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
+    theme_set_color(c->value, quiet ? C_QUIET : C_PRIMARY);
+    show(c->track, frac >= 0);
+    if (frac < 0)
+        return;
+    lv_obj_set_width(c->fill, (int)((frac > 1 ? 1 : frac) * (float)INNER_W + 0.5f));
+    theme_set_bg(c->fill, quiet ? C_QUIET : tint);
 }

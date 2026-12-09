@@ -34,10 +34,25 @@ static const struct { float hz; const char *text; } grid_hz[] = {
 #define GRID_DB (int)(sizeof grid_db / sizeof grid_db[0])
 #define GRID_HZ (int)(sizeof grid_hz / sizeof grid_hz[0])
 
+/* The backdrop: an RGB888 picture (LVGL draws it from these pixels; an A8 one it would copy every frame, and L8 is
+   not built in), one grey (C_BEFORE) over the card's ground (C_SUNK) at these strengths of 255, the corners blended
+   to the screen's ground. */
+#define BD_GRID   31                    /* a dB line */
+#define BD_AREA   23                    /* under the output's spectrum */
+#define BD_AREA_G 46                    /* the same on a dB line */
+#define BD_LINE   110                   /* the input's spectrum */
+#define BD_PX     3                     /* RGB888 in memory: B, G, R */
+
 static struct {
     lv_obj_t *box, *canvas, *dot_b, *dot_a, *legend_b, *legend_a, *readout;
     lv_obj_t *db_lbl[GRID_DB], *hz_lbl[GRID_HZ];
     int w, h, shown;
+    int cols;                                   /* the spectrum's columns now: the panel's or the backdrop's */
+    /* the backdrop (analyzer_backdrop_*): an RGB888 picture in the same pixels, bd_top down its card */
+    lv_obj_t *bd;
+    int bd_w, bd_h, bd_top, bd_x0, bd_cols, bd_stride, bd_on, bd_empty;
+    int lent;                                   /* the pixels and the spectrum are the backdrop's */
+    uint8_t bd_grid[MAX_W];                     /* the backdrop's dB lines (by row) */
     const struct chain *chain;
     int slot;
     enum analyzer_mode mode;
@@ -75,11 +90,16 @@ static inline uint32_t px32(uint32_t rgb)   /* XRGB8888 in memory: B, G, R, X */
     return 0xff000000u | rgb;
 }
 
-static int y_of(float db)
+static int y_in(float db, int h)
 {
     float t = (TOP_DB - db) / (TOP_DB - BOT_DB);
-    int y = (int)(t * (float)(a.h - 1) + 0.5f);
-    return y < 0 ? 0 : y > a.h - 1 ? a.h - 1 : y;
+    int y = (int)(t * (float)(h - 1) + 0.5f);
+    return y < 0 ? 0 : y > h - 1 ? h - 1 : y;
+}
+
+static int y_of(float db)
+{
+    return y_in(db, a.h);
 }
 
 static void show(lv_obj_t *o, int on)
@@ -213,21 +233,8 @@ static lv_obj_t *dot(int x, uint32_t color)
     return d;
 }
 
-lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
+static void corner_table(void)
 {
-    a.w = w > MAX_W ? MAX_W : w;
-    h -= AXIS_H;
-    a.h = h > MAX_H ? MAX_H : h;
-    a.slot = -100;
-    a.cursor = -1;
-    a.legend_mode = -1;
-    spectrum_init(&a.sp, a.w, F_LO, F_HI, 44100.0f);
-    a.box = theme_box(parent, x, y, a.w, a.h + AXIS_H, C_SUNK);
-    lv_obj_set_style_radius(a.box, R_CARD, 0);
-    a.canvas = lv_canvas_create(a.box);
-    lv_canvas_set_buffer(a.canvas, a.px, a.w, a.h, LV_COLOR_FORMAT_XRGB8888);
-    lv_obj_set_pos(a.canvas, 0, 0);
-    lv_obj_remove_flag(a.canvas, LV_OBJ_FLAG_CLICKABLE);
     for (int cy = 0; cy < RADIUS; cy++)             /* 4 x 4 samples per pixel against the corner's circle */
         for (int cx = 0; cx < RADIUS; cx++) {
             int in = 0;
@@ -239,6 +246,26 @@ lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
                 }
             a.corner[cy][cx] = (uint8_t)(in * 255 / 16);
         }
+}
+
+lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
+{
+    a.w = w > MAX_W ? MAX_W : w;
+    h -= AXIS_H;
+    a.h = h > MAX_H ? MAX_H : h;
+    a.slot = -100;
+    a.cursor = -1;
+    a.legend_mode = -1;
+    a.cols = a.w;
+    a.lent = 0;
+    spectrum_init(&a.sp, a.w, F_LO, F_HI, 44100.0f);
+    a.box = theme_box(parent, x, y, a.w, a.h + AXIS_H, C_SUNK);
+    lv_obj_set_style_radius(a.box, R_CARD, 0);
+    a.canvas = lv_canvas_create(a.box);
+    lv_canvas_set_buffer(a.canvas, a.px, a.w, a.h, LV_COLOR_FORMAT_XRGB8888);
+    lv_obj_set_pos(a.canvas, 0, 0);
+    lv_obj_remove_flag(a.canvas, LV_OBJ_FLAG_CLICKABLE);
+    corner_table();
     memset(a.row_grid, 0, sizeof a.row_grid);
     for (int i = 0; i < GRID_DB; i++) {             /* the dB lines, their values at the right under them */
         int gy = y_of(grid_db[i]);
@@ -286,10 +313,20 @@ static void clear(void)
 {
     memset(a.hist_b, 0, sizeof a.hist_b);
     memset(a.hist_a, 0, sizeof a.hist_a);
-    for (int c = 0; c < a.w; c++)
+    for (int c = 0; c < a.cols; c++)
         a.show_a[c] = a.show_b[c] = SPEC_FLOOR_DB;
     a.fresh = 0;
     a.frozen = 0;
+}
+
+/* the pixels and the spectrum back from the backdrop: the panel draws itself again when next watched */
+static void reclaim(void)
+{
+    if (!a.lent)
+        return;
+    a.lent = 0;
+    a.cols = a.w;
+    spectrum_init(&a.sp, a.w, F_LO, F_HI, 44100.0f);
 }
 
 void analyzer_watch(const struct chain *c, int slot, enum analyzer_mode mode, uint32_t color)
@@ -299,6 +336,7 @@ void analyzer_watch(const struct chain *c, int slot, enum analyzer_mode mode, ui
         return;                                     /* as it is: the next frame draws what comes */
     a.color = color;
     if (moved) {
+        reclaim();
         a.chain = c;
         a.slot = slot;
         a.mode = mode;
@@ -333,7 +371,7 @@ static void analyse(void)
 static void settle(const float *nb, const float *na, float dt)
 {
     float fall = FALL_DB_S * dt;
-    for (int c = 0; c < a.w; c++) {
+    for (int c = 0; c < a.cols; c++) {
         float *s[2] = {&a.show_b[c], &a.show_a[c]};
         float n[2] = {nb ? nb[c] : SPEC_FLOOR_DB, na ? na[c] : SPEC_FLOOR_DB};
         for (int k = 0; k < 2; k++) {
@@ -347,16 +385,16 @@ static void settle(const float *nb, const float *na, float dt)
 
 static int above_floor(void)
 {
-    for (int c = 0; c < a.w; c++)
+    for (int c = 0; c < a.cols; c++)
         if (a.show_a[c] > BOT_DB || a.show_b[c] > BOT_DB)
             return 1;
     return 0;
 }
 
-void analyzer_tick(void)
+/* new samples into the rings; at most every frame an analysis, or the curves falling while nothing comes: 1 = the
+   curves moved */
+static int feed(int frozen)
 {
-    if (!a.shown || !a.chain)
-        return;
     uint32_t now = time_ms();
     int n;
     while ((n = scope_read(a.in_b, a.in_a, CHUNK)) > 0) {
@@ -367,8 +405,8 @@ void analyzer_tick(void)
         a.fresh += n;
         a.last_data = now;
     }
-    if (a.frozen || now - a.last_frame < ANALYZER_FRAME_MS)
-        return;
+    if (frozen || now - a.last_frame < ANALYZER_FRAME_MS)
+        return 0;
     float dt = (float)(now - a.last_frame) * 0.001f;
     if (dt > 0.1f)
         dt = 0.1f;
@@ -379,14 +417,146 @@ void analyzer_tick(void)
     } else if (now - a.last_data > QUIET_MS && above_floor()) {
         settle(0, 0, dt);                           /* nothing comes: down to the floor */
     } else {
-        return;
+        return 0;
     }
     a.last_frame = now;
+    return 1;
+}
+
+void analyzer_tick(void)
+{
+    if (!a.shown || !a.chain)
+        return;
+    if (!feed(a.frozen))
+        return;
     if (a.drawn_empty && !above_floor())
         return;                                     /* silence on a silent plot: nothing to draw */
     draw();
     if (a.cursor >= 0)
         readout();
+}
+
+/* ---------------------------------------------------------------- the backdrop */
+
+/* Row by row the dB lines; column by column the output's area and the input's line; the corners last (all four:
+   the card is rounded all round; the picture bd_top below its top, as far above its bottom). */
+static inline void put(uint8_t *p, uint32_t c)
+{
+    p[0] = (uint8_t)c;
+    p[1] = (uint8_t)(c >> 8);
+    p[2] = (uint8_t)(c >> 16);
+}
+
+static void bd_draw(void)
+{
+    uint8_t *px = (uint8_t *)a.px;
+    int w = a.bd_w, h = a.bd_h, st = a.bd_stride, last = a.bd_cols - 1;
+    const uint32_t ground = C_SUNK, grid = mix(C_BEFORE, C_SUNK, BD_GRID / 255.0f),
+                   area = mix(C_BEFORE, C_SUNK, BD_AREA / 255.0f), area_g = mix(C_BEFORE, C_SUNK, BD_AREA_G / 255.0f),
+                   line = mix(C_BEFORE, C_SUNK, BD_LINE / 255.0f);
+    for (int y = 0; y < h; y++) {
+        uint8_t *row = px + y * st;
+        if (y && a.bd_grid[y] == a.bd_grid[y - 1]) {
+            memcpy(row, row - st, (size_t)(w * BD_PX));
+            continue;
+        }
+        uint32_t c = a.bd_grid[y] ? grid : ground;
+        for (int x = 0; x < w; x++)
+            put(row + x * BD_PX, c);
+    }
+    if (a.bd_on) {
+        int pb = -1;
+        for (int x = 0; x < w; x++) {
+            int c = x < a.bd_x0 ? 0 : x - a.bd_x0 > last ? last : x - a.bd_x0;
+            uint8_t *col = px + x * BD_PX;
+            if (a.show_a[c] > BOT_DB)
+                for (int y = y_in(a.show_a[c], h); y < h; y++)
+                    put(col + y * st, a.bd_grid[y] ? area_g : area);
+            int yb = a.show_b[c] > BOT_DB ? y_in(a.show_b[c], h) : -1;
+            if (yb >= 0) {                          /* the input: a line from the last column's height */
+                int y0 = pb >= 0 && pb < yb ? pb : yb, y1 = pb >= 0 && pb > yb ? pb : yb;
+                for (int y = y0; y <= y1; y++)
+                    put(col + y * st, line);
+            }
+            pb = yb;
+        }
+    }
+    for (int cy = a.bd_top; cy < RADIUS && cy < h; cy++)      /* the card's rows cy from its top and its bottom */
+        for (int x = 0; x < RADIUS; x++) {
+            int k = a.corner[cy][x];
+            if (k == 255)
+                continue;
+            int y = cy - a.bd_top;
+            uint8_t *p[4] = { px + y * st + x * BD_PX, px + y * st + (w - 1 - x) * BD_PX,
+                              px + (h - 1 - y) * st + x * BD_PX, px + (h - 1 - y) * st + (w - 1 - x) * BD_PX };
+            for (int i = 0; i < 4; i++)
+                for (int b = 0; b < BD_PX; b++) {
+                    int bg = (C_BG >> (8 * b)) & 0xff;
+                    p[i][b] = (uint8_t)((p[i][b] * k + bg * (255 - k) + 127) / 255);
+                }
+        }
+    a.bd_empty = !a.bd_on || !above_floor();
+    lv_obj_invalidate(a.bd);
+}
+
+lv_obj_t *analyzer_backdrop_create(lv_obj_t *parent, int w, int h, int top, int x0, int cols, const int16_t *rows,
+                                   int n)
+{
+    a.bd_w = w;
+    a.bd_h = h;
+    a.bd_top = top;
+    a.bd_x0 = x0;
+    a.bd_cols = cols > SPEC_MAX_COLS ? SPEC_MAX_COLS : cols;
+    a.bd_stride = (int)lv_draw_buf_width_to_stride((uint32_t)w, LV_COLOR_FORMAT_RGB888);
+    LV_ASSERT(a.bd_stride * h <= (int)sizeof a.px && h <= (int)sizeof a.bd_grid);
+    corner_table();
+    memset(a.bd_grid, 0, sizeof a.bd_grid);
+    for (int i = 0; i < n; i++)
+        if (rows[i] >= 0 && rows[i] < h)
+            a.bd_grid[rows[i]] = 1;
+    a.bd = lv_canvas_create(parent);
+    lv_canvas_set_buffer(a.bd, a.px, w, h, LV_COLOR_FORMAT_RGB888);
+    lv_obj_set_pos(a.bd, 0, top);
+    lv_obj_remove_flag(a.bd, LV_OBJ_FLAG_CLICKABLE);
+    return a.bd;
+}
+
+void analyzer_backdrop_enter(int on)
+{
+    analyzer_stop();                                /* the panel draws itself again when next watched */
+    a.lent = 1;
+    a.cols = a.bd_cols;
+    spectrum_init(&a.sp, a.bd_cols, F_LO, F_HI, 44100.0f);
+    a.bd_on = -1;
+    analyzer_backdrop_fft(on);
+}
+
+void analyzer_backdrop_fft(int on)
+{
+    on = on != 0;
+    if (on == a.bd_on)
+        return;
+    a.bd_on = on;
+    scope_watch(0, on ? SCOPE_EQ : SCOPE_OFF);
+    clear();
+    a.last_data = time_ms();
+    bd_draw();
+}
+
+void analyzer_backdrop_leave(void)
+{
+    scope_watch(0, SCOPE_OFF);
+    a.bd_on = 0;
+    reclaim();
+}
+
+void analyzer_backdrop_tick(void)
+{
+    if (a.bd_on != 1 || !feed(0))
+        return;
+    if (a.bd_empty && !above_floor())
+        return;                                     /* silence on a silent plot: nothing to draw */
+    bd_draw();
 }
 
 int analyzer_touch(const struct gesture *g)

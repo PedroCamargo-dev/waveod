@@ -48,6 +48,21 @@ void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i));
    on; a tap calls fn. */
 void top_bar_switch(const char *label, const char *value, int on, void (*fn)(void));
 
+/* After top_bar_sub: a row of words at the right end as segments ("Page 1", "Page 2"), `shown` chosen; a tap calls fn
+   with its index. */
+void top_bar_segments(const char *const *texts, int n, int shown, void (*fn)(int i));
+
+/* After top_bar_sub: up to three pills at the right end, the first at the left. A pill: its words, an icon or 0 (with
+   one the words are 14 px, else 12), and its look: quiet (grey words), plain (white) or lit (amber). A tap calls fn
+   with its index and held 0; the first pill also takes a hold (its bar fills), held 1. */
+enum top_pill_look { TOP_PILL_QUIET, TOP_PILL_PLAIN, TOP_PILL_LIT };
+struct top_pill {
+    const char *text;
+    const lv_image_dsc_t *icon;
+    int look;                       /* enum top_pill_look */
+};
+void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held));
+
 /* The mode chooser and the scene menu: MENU turns / press pick, EXIT closes (or leaves COPIAR PARA); 1 = consumed.
    Closed on a screen change. */
 int top_bar_input(const struct input_event *ev);

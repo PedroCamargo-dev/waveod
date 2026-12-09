@@ -15,6 +15,7 @@ struct dock_cell {
     lv_obj_t *hold;                 /* where a hold bar grows (gesture_bind_hold): under the value's bar, inside
                                        the rounded corners */
     lv_obj_t *ring;                 /* the MENU knob's cursor (dock_ring); 0 unless dock_ringed */
+    uint32_t label_set, value_set;  /* dock_set_fit: hashes of the texts last given (a cut one holds the dots) */
 };
 
 struct dock {
@@ -39,6 +40,10 @@ void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uin
    measured, leaves (40 px at least). */
 void dock_set_source(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
                      float frac, uint32_t tint, int quiet);
+
+/* The same for long texts (the settings): a value too wide for its 20 px drops to 14 on the same baseline, and a name
+   or a value still too wide ends in "..."; no tag. A dock set this way is set this way only. */
+void dock_set_fit(struct dock *d, int i, const char *label, const char *value, float frac, uint32_t tint, int quiet);
 
 /* Card i turns nothing: a sunk card with nothing on it (dock_set brings it back). */
 void dock_empty(struct dock *d, int i);

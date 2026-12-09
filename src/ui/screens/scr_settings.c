@@ -1,15 +1,23 @@
 /*
- * Settings (GLOBAL), laid out like the original's Global Settings: cards of three by two (two pages), each a
- * group of settings with its icon, name and what it is set to; below them the selected card's settings in three
- * cells, on the knobs (‹ › for more than three).
+ * Settings (GLOBAL), in the rounded style (ui/theme.h): twelve groups as cards of three by two on two pages (Page 1 /
+ * Page 2 in the bar), each with its icon, name and what it is set to; the selected group's settings on the knob dock,
+ * three at a time (knob N turns card N). The bar's second line says what MENU does there: the next three settings
+ * ("Display · 1 of 2 · push MENU for more"), or what the group opens ("Tuner · push MENU to open").
  *
- * Two kinds of settings: the original's global settings (input, AUX IN, cabinets on the outputs, global EQ;
- * record 0, shared with the stock firmware) and waveod's own (tuner, display, touch).
+ * Two kinds of settings: the original's global settings (input, AUX IN, cabinets on the outputs, global EQ, MIDI,
+ * USB; record 0, shared with the stock firmware) and waveod's own (tuner, display, touch, the processor's clock).
  *
- * Controls: MENU turns = card, knobs 1-3 = its settings, MENU press = what the card opens (tuner, EQ,
- * calibration, controls, latency) or its next three settings, EXIT or GLOBAL = back. Touch: tap a card to
- * select it, tap it again = MENU press; swipe the cards sideways = the other page; tap a setting to open / step
- * it, drag it sideways to change it; ‹ › = its other settings.
+ * What the groups open: Tuner the tuner, Expression pedals the calibration, Output EQ the EQ, Controls the global
+ * links, Latency the latency test, About a page of its own: the version, the processor (temperature, the highest
+ * since start-up, clock), the faster clock (a warning and TURBO typed first), the bootloader's protection, the
+ * diagnostics panel, the clocks of the processor, the memory and the flash, and the crash test.
+ *
+ * Controls: MENU turns = group, knobs 1-3 = its settings, MENU press = what it opens or its next three settings,
+ * EXIT or GLOBAL = back (the diagnostics panel first, About to the groups). Touch: tap a group to select it, tap it
+ * again = MENU press; swipe the groups sideways or tap Page 1 / 2 = the other page; tap a setting to step it (a
+ * pedal: calibrate it; links, last test: open them), drag it sideways to change it. About: MENU turns = row (the
+ * white ring), knobs = its value, MENU press or a tap = step it / show the panel / run the test; drag up / down =
+ * scroll, sideways = change.
  * Changes apply at once and are written to the flash when the screen is left.
  */
 #include "engine/latency.h"
@@ -26,8 +34,10 @@
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/param_cell.h"
+#include "ui/widgets/dock.h"
+#include "ui/widgets/list_col.h"
 #include "ui/widgets/top_bar.h"
+#include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
@@ -38,31 +48,34 @@
 #define COLS      3
 #define ROWS      2
 #define PER_PAGE  (COLS * ROWS)
-#define GAP       6
-#define GRID_Y    (UI_TOPBAR_H + 6)
-#define CARD_W    ((UI_W - 2 * UI_PAD - (COLS - 1) * GAP) / COLS)
-#define CARD_H    52
-#define PAGE_Y    (GRID_Y + ROWS * CARD_H + (ROWS - 1) * GAP + 6)
-#define CELLS_Y   (PAGE_Y + 8)
-#define CELLS_H   (UI_H - CELLS_Y)
-#define ARROW_W   28                        /* ‹ › beside the cells */
-#define CELL_W    ((UI_W - 2 * ARROW_W) / 3)
-#define ICON_X    10
-#define TEXT_X    40
+#define GRID_Y    (UI_TOPBAR_H + 2)
+#define GRID_H    (UI_H - UI_DOCK_H - 8 - GRID_Y)
+#define CARD_W    ((UI_W - 2 * UI_GUTTER - (COLS - 1) * UI_GAP) / COLS)
+#define CARD_H    ((GRID_H - (ROWS - 1) * UI_GAP) / ROWS)
+#define RING      2                         /* the cards' border: their ground, white under the cursor */
+#define IN_X      8                         /* the icon from the card's edge */
+#define ICON      22
+#define TEXT_X    (IN_X + ICON + 8)
+#define TEXT_W    (CARD_W - TEXT_X - IN_X)
+#define LH_12     14
 #define DRAG_PX   24                        /* finger travel per step */
-#define C_FRAME   0x2A2926
-#define C_SEL_BG  0x161514
+#define ABOUT_Y   GRID_Y
+#define ABOUT_ROW 40
+#define ABOUT_VIS 5
+#define ABOUT_PAD 10                        /* a row's texts from its ends */
+#define ABOUT_NAME_W 200
+#define CARET     12
 
 enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG, R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_COUNT
+    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_COUNT
 };
 
-/* the settings' names (EXP 1 / EXP 2 and CPU/RAM/FLASH are the same in every language: title()) */
+/* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
 static const uint16_t titles[R_COUNT] = {
-    [R_TUNER] = MSG_SHARED_FN_TUNER,
     [R_A4] = MSG_SETTINGS_A4,
     [R_TUNER_OUT] = MSG_SETTINGS_TUNER_OUT,
     [R_TUNER_VIEW] = MSG_SETTINGS_TUNER_VIEW,
@@ -80,10 +93,8 @@ static const uint16_t titles[R_COUNT] = {
     [R_MIDI_USB] = MSG_SETTINGS_MIDI_USB,
     [R_CLOCK_SOURCE] = MSG_SETTINGS_CLOCK_SOURCE,
     [R_CLOCK_OUT] = MSG_SETTINGS_CLOCK_OUT,
-    [R_EQ] = MSG_SETTINGS_EQ,
-    [R_EQ_EDIT] = MSG_SETTINGS_EQ_EDIT,
+    [R_EQ] = MSG_MENU_CARD_EQ,
     [R_TEMPO] = MSG_SETTINGS_TEMPO,
-    [R_CALIBRATE] = MSG_SETTINGS_CALIBRATE,
     [R_EXP2_JACK] = MSG_SETTINGS_EXP2_JACK,
     [R_EXT1] = MSG_SETTINGS_EXT1,
     [R_EXT2] = MSG_SETTINGS_EXT2,
@@ -106,19 +117,19 @@ static const uint16_t titles[R_COUNT] = {
     [R_STANDBY] = MSG_SETTINGS_STANDBY,
 };
 
-static const char *title(int row)
+static const char *title(int row, char *buf, unsigned size)
 {
-    if (row == R_EXP1_CAL)
-        return "EXP 1";
-    if (row == R_EXP2_CAL)
-        return "EXP 2";
+    if (row == R_EXP1_CAL || row == R_EXP2_CAL) {
+        lv_snprintf(buf, size, T(MSG_SETTINGS_EXP_PEDAL), row == R_EXP2_CAL ? 2 : 1);
+        return buf;
+    }
     if (row == R_CLOCKS)
-        return "CPU/RAM/FLASH";
+        return "CPU \xC2\xB7 RAM \xC2\xB7 flash";
     return T(titles[row]);
 }
 
-/* the cards: name, icon, settings (-1 ends), what MENU opens (-1 = the next settings) */
-#define CARD_ROWS 8
+/* the groups: name, icon, settings on the dock (-1 ends), what MENU opens (-1 = the next settings) */
+#define CARD_ROWS 6
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -126,24 +137,29 @@ static const struct card_def {
     int8_t open;
 } cards[] = {
     { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, -1 }, -1 },
-    { MSG_SHARED_FN_TUNER, &icon_g_tuner, { R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, -1 }, R_TUNER },
+    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_A4, R_TUNER_OUT, R_TUNER_VIEW, -1 }, R_TUNER },
     { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
-    { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, -1 }, R_CALIBRATE },
-    { MSG_SETTINGS_EQ, &icon_g_eq, { R_EQ, R_EQ_EDIT, -1 }, R_EQ_EDIT },
+    { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, -1 }, R_CALIBRATE },
+    { MSG_MENU_CARD_EQ, &icon_g_eq, { R_EQ, -1 }, R_EQ_EDIT },
     { MSG_SETTINGS_CARD_FS, &icon_g_fs, { R_EXP2_JACK, R_EXT1, R_EXT2, -1 }, -1 },
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_CURSOR, R_LANGUAGE, R_SCENE_VIEW, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_CURSOR, R_SCENE_VIEW, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
-    { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { R_CPU_TEMP, R_CPU_CLOCK, R_CLOCKS, R_BOOT_LOCK, R_DIAG, R_SAFETY_TEST, R_VERSION, -1 }, -1 },
+    { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { -1 }, R_ABOUT },
 };
 #define CARDS ((int)(sizeof cards / sizeof cards[0]))
 #define PAGES ((CARDS + PER_PAGE - 1) / PER_PAGE)
+#define C_ABOUT (CARDS - 1)
+
+/* About this pedal, from the top */
+static const int8_t about_rows[] = { R_VERSION, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_DIAG, R_CLOCKS, R_SAFETY_TEST };
+#define ABOUT_ROWS ((int)sizeof about_rows)
 
 static const uint16_t input_modes[3] = { MSG_SETTINGS_IN_ACOUSTIC, MSG_SETTINGS_IN_GUITAR, MSG_SETTINGS_IN_LINE };
-/* SCREEN TIMEOUT's choices in seconds (globals.standby): never, then up to an hour; the original offers
-   5 min / 30 min / always on */
+/* the screen's timeout in seconds (globals.standby): never, then up to an hour; the original offers 5 min / 30 min /
+   always on */
 static const uint16_t standby_s[] = { 0, 60, 300, 600, 1800, 3600 };
 #define STANDBY_CHOICES ((int)(sizeof standby_s / sizeof standby_s[0]))
 
@@ -167,18 +183,18 @@ static const uint8_t cab_cycle[4] = { 0, 2, 1, 3 };     /* order of the choices:
 static const uint16_t usb_wet[4] = { MSG_SETTINGS_WET_DD, MSG_SETTINGS_WET_WD, MSG_SETTINGS_WET_DW,
                                      MSG_SETTINGS_WET_WW };
 
-/* MIDI (midi/midi.h): the original editor's lists */
+/* MIDI (midi/midi.h): the original editor's lists (the TRS port is "the jack") */
 static const uint16_t midi_sources[3] = { MSG_SETTINGS_MIDI_TRS_ONLY, MSG_SETTINGS_MIDI_USB_ONLY,
                                           MSG_SETTINGS_TRS_USB };
 static const uint16_t clock_sources[5] = { MSG_SETTINGS_CLK_INTERNAL, MSG_SETTINGS_CLK_TRS, MSG_SETTINGS_CLK_USB,
                                            MSG_SETTINGS_CLK_EXTERNAL, MSG_SETTINGS_CLK_BOTH };
 
-/* the clock out: off, TRS, USB, TRS and USB (TRS / USB are the same in every language) */
+/* the clock out: off, the jack, USB, both */
 static const char *clock_out_name(int i)
 {
     switch (i & 3) {
-    case 0:  return T(MSG_COMMON_OFF);
-    case 1:  return "TRS";
+    case 0:  return T(MSG_FSKEYS_OFF);
+    case 1:  return T(MSG_SETTINGS_CLK_OUT_JACK);
     case 2:  return "USB";
     default: return T(MSG_SETTINGS_TRS_USB);
     }
@@ -194,17 +210,23 @@ static const uint16_t boot_lock_names[4] = { MSG_SETTINGS_LOCK_NONE, MSG_SETTING
 
 struct card_obj {
     lv_obj_t *box, *icon, *name, *status;
+    uint32_t name_set, status_set;          /* hashes of the texts given (a cut label holds the dots) */
 };
 
 static struct {
     struct card_obj card[PER_PAGE];
-    lv_obj_t *page_seg[PAGES];
-    struct param_cell cell[3];
-    lv_obj_t *cell_hit[3], *prev_hit, *next_hit, *prev, *next;
-    int sel;                                /* selected card */
+    struct dock dock;
+    struct list_col about;
+    lv_obj_t *about_value[LIST_COL_MAX], *about_caret[LIST_COL_MAX];
+    uint32_t about_value_set[LIST_COL_MAX];
+    int sel;                                /* selected group */
     int sub;                                /* its settings shown: from sub * 3 */
-    int drag_start;
-    int test;                               /* the safety test offered */
+    int drag_start, drag_row;
+    int test;                               /* the crash test offered */
+    int in_about, about_sel, about_top;     /* About this pedal: shown, the cursor's row, the first row shown */
+    int keep_about;                         /* left for the TURBO question: come back to About */
+    const lv_font_t *name_font;             /* the groups' names: one size, measured per language */
+    int name_lang;
     int exp_seen[2];                        /* pedal values shown */
     uint32_t lat_seen;
     uint32_t temp_seen;                     /* sysmon's seq shown */
@@ -213,6 +235,26 @@ static struct {
 static int clamp(int v, int lo, int hi)
 {
     return v < lo ? lo : v > hi ? hi : v;
+}
+
+static void show(lv_obj_t *o, int on)
+{
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;                             /* as it is: no redraw */
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* a label that may end in "...": set when the text is not the one given last */
+static void set_hashed(lv_obj_t *l, uint32_t *set, const char *text)
+{
+    uint32_t h = list_col_hash(text);
+    if (h != *set) {
+        *set = h;
+        lv_label_set_text(l, text);
+    }
 }
 
 static int card_rows(int c)
@@ -225,10 +267,11 @@ static int card_rows(int c)
 
 static int subs(int c)
 {
-    return (card_rows(c) + 2) / 3;
+    int n = card_rows(c);
+    return n ? (n + 2) / 3 : 1;
 }
 
-/* the setting in cell k of the selected card, -1 = none */
+/* the setting on knob k of the selected group, -1 = none */
 static int cell_row(int k)
 {
     int i = s.sub * 3 + k;
@@ -361,6 +404,7 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_CPU_CLOCK: {                     /* at once (settings_apply); a crash with it on turns it off */
         int to = clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
         if (!st->cpu_clock && to) {         /* the overclock going on: a warning, then TURBO typed (scr_name.c) */
+            s.keep_about = s.in_about;      /* and back to this page */
             ui_name_turbo(to);
             break;
         }
@@ -413,7 +457,7 @@ static void change(struct ui_ctx *ui, int row, int d)
     ui->rev++;
 }
 
-/* a tap on the setting, or MENU on a card that opens something */
+/* a tap on the setting, or MENU on a group that opens something */
 static void activate(struct ui_ctx *ui, int row)
 {
     switch (row) {
@@ -435,6 +479,10 @@ static void activate(struct ui_ctx *ui, int row)
         ui->exp_cal = row == R_EXP2_CAL;
         ui_go(SCR_EXP_CAL);
         break;
+    case R_ABOUT:
+        s.in_about = 1;
+        ui->rev++;
+        break;
     case R_SAFETY_TEST:
         if (!s.test)
             break;
@@ -453,16 +501,11 @@ static void activate(struct ui_ctx *ui, int row)
     }
 }
 
-/* shown, not set */
+/* shown, not set (a tap may open it) */
 static int is_info(int row)
 {
-    return row == R_VERSION || row == R_CPU_TEMP || row == R_BOOT_LOCK || row == R_CLOCKS;
-}
-
-static int is_action(int row)
-{
-    return row == R_TUNER || row == R_EQ_EDIT || row == R_CONTROLS || row == R_LATENCY || row == R_CALIBRATE ||
-           row == R_EXP1_CAL || row == R_EXP2_CAL;
+    return row == R_VERSION || row == R_CPU_TEMP || row == R_BOOT_LOCK || row == R_CLOCKS || row == R_CONTROLS ||
+           row == R_LATENCY || row == R_EXP1_CAL || row == R_EXP2_CAL;
 }
 
 static void signed_db(char *out, unsigned size, int db)
@@ -478,8 +521,28 @@ static void latency_text(char *out, unsigned size)
         int n = (int)(r.mean * (100000.0f / AUDIO_RATE) + 0.5f);       /* hundredths of a ms */
         lv_snprintf(out, size, "%d.%02d ms", n / 100, n % 100);
     } else {
-        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_MEASURE));
+        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_NOT_MEASURED));
     }
+}
+
+/* a language's own name ("PORTUGUÊS") in sentence case: the letters after the first in lower case (ASCII and the
+   Latin-1 capitals the names have) */
+static void sentence(char *out, unsigned size, const char *name)
+{
+    unsigned n = 0;
+    for (const uint8_t *p = (const uint8_t *)name; *p && n + 2 < size; p++) {
+        uint8_t c = *p;
+        if (n && c >= 'A' && c <= 'Z')
+            c = (uint8_t)(c + 32);
+        out[n++] = (char)c;
+        if (c == 0xC3 && p[1] >= 0x80 && p[1] <= 0x9E && p[1] != 0x97) {
+            int first = n == 1;             /* the C3 just written was the name's first byte */
+            out[n] = (char)(first ? p[1] : p[1] + 0x20);
+            n++;
+            p++;
+        }
+    }
+    out[n] = 0;
 }
 
 /* the value and its position in the range (-1 = no bar) */
@@ -488,39 +551,37 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     const struct settings *st = ui->settings;
     const struct globals *g = ui->globals;
     switch (row) {
-    case R_TUNER:       lv_snprintf(out, size, "%s", T(MSG_SETTINGS_OPEN)); return -1;
     case R_A4:          lv_snprintf(out, size, "%d Hz", st->a4); return (st->a4 - 430) / 20.0f;
-    case R_TUNER_OUT:   lv_snprintf(out, size, "%s", T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_COMMON_ON)); return -1;
+    case R_TUNER_OUT:   lv_snprintf(out, size, "%s", T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_FSKEYS_ON)); return -1;
     case R_TUNER_VIEW:  lv_snprintf(out, size, "%s", T(st->tuner_strobe ? MSG_SETTINGS_STROBE : MSG_SETTINGS_NEEDLE)); return -1;
     case R_INPUT_LEVEL: signed_db(out, size, g->input_level); return (g->input_level + 20) / 40.0f;
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;
     case R_CABS:        lv_snprintf(out, size, "%s", T(cab_outputs[g->no_cab[0] | g->no_cab[1] << 1])); return -1;
-    case R_USB_MODE:    lv_snprintf(out, size, g->usb_mode ? "2 IN / 2 OUT" : "6 IN / 4 OUT"); return -1;
+    case R_USB_MODE:    lv_snprintf(out, size, T(MSG_SETTINGS_USB_CHANNELS), g->usb_mode ? 2 : 6, g->usb_mode ? 2 : 4); return -1;
     case R_USB_REC:     signed_db(out, size, g->usb_rec_level); return (g->usb_rec_level + 20) / 40.0f;
     case R_USB_MON:     signed_db(out, size, g->usb_mon_level); return (g->usb_mon_level + 20) / 40.0f;
-    case R_USB_AUX:     lv_snprintf(out, size, "%s", T(g->usb_rec_aux ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
+    case R_USB_AUX:     lv_snprintf(out, size, "%s", T(g->usb_rec_aux ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
     case R_USB_WET:     lv_snprintf(out, size, "%s", T(usb_wet[g->usb_rec_wet[0] | g->usb_rec_wet[1] << 1])); return -1;
     case R_MIDI_SOURCE: lv_snprintf(out, size, "%s", T(midi_sources[g->midi_source < 3 ? g->midi_source : 2])); return -1;
     case R_MIDI_TRS:
     case R_MIDI_USB: {
         int ch = g->midi_channel[row == R_MIDI_USB];
         if (ch == 0)
-            lv_snprintf(out, size, "OMNI");
+            lv_snprintf(out, size, "Omni");
         else
             lv_snprintf(out, size, "%d", ch);
         return -1;
     }
     case R_CLOCK_SOURCE: lv_snprintf(out, size, "%s", g->clock_source < 5 ? T(clock_sources[g->clock_source]) : "-"); return -1;
     case R_CLOCK_OUT:   lv_snprintf(out, size, "%s", clock_out_name(g->clock_out)); return -1;
-    case R_EQ:          lv_snprintf(out, size, "%s", T(g->eq_on ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
-    case R_EQ_EDIT:     lv_snprintf(out, size, "%s", T(MSG_SETTINGS_EDIT)); return -1;
+    case R_EQ:          lv_snprintf(out, size, "%s", T(g->eq_on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
     case R_TEMPO:
         if (g->tempo_mode && g->bpm) {
             lv_snprintf(out, size, "%d BPM", g->bpm);
             return (g->bpm - 40) / 260.0f;
         }
-        lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
+        lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
         return 0;
     case R_EXP1_CAL:
     case R_EXP2_CAL: {                      /* the range; the bar is where the pedal is now */
@@ -528,7 +589,6 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         lv_snprintf(out, size, "%d \xE2\x80\x93 %d", g->exp_min[n], g->exp_max[n]);
         return expression_value(ui->pedals, n) / 255.0f;
     }
-    case R_CALIBRATE:   lv_snprintf(out, size, "%s", T(MSG_SETTINGS_OPEN)); return -1;
     case R_EXP2_JACK:   lv_snprintf(out, size, "%s", T(exp2_jacks[g->exp2_jack % 3])); return -1;
     case R_EXT1:
     case R_EXT2:        lv_snprintf(out, size, "%s", assign_fn_name(g->ext_fn[row == R_EXT2])); return -1;
@@ -541,14 +601,14 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         else
             lv_snprintf(out, size, T(MSG_SETTINGS_MINUTES), g->standby / 60);
         return standby_choice(g->standby) / (float)(STANDBY_CHOICES - 1);
-    case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_COMMON_ON : MSG_COMMON_OFF)); return -1;
-    case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "WAVEOD"); return -1;
-    case R_LANGUAGE:    lv_snprintf(out, size, "%s", i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
+    case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
+    case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "waveod"); return -1;
+    case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
     case R_SPILL:
         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
             lv_snprintf(out, size, T(MSG_SETTINGS_SPILL_UP_TO), settings_spill_ms[st->spill] / 1000);
         else
-            lv_snprintf(out, size, "%s", T(MSG_COMMON_OFF));
+            lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
         return st->spill / (float)(SETTINGS_SPILL_CHOICES - 1);
     case R_SCENE_EDIT:  lv_snprintf(out, size, "%s", T(st->scene_manual ? MSG_SETTINGS_MANUAL : MSG_SETTINGS_AUTO)); return -1;
     case R_SCENE_VIEW: {
@@ -558,19 +618,17 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         return -1;
     }
     case R_BANK_SELECT: lv_snprintf(out, size, "%s", T(g->bank_select == BANK_WAIT ? MSG_SETTINGS_BANK_WAIT : MSG_SETTINGS_BANK_INSTANT)); return -1;
-    case R_CONTROLS:    lv_snprintf(out, size, "%d \xC2\xBB", ui->rig->global.count); return -1;
-    case R_LATENCY: {
-        char ms[16];
-        latency_text(ms, sizeof ms);
-        lv_snprintf(out, size, "%s \xC2\xBB", ms);
-        return -1;
-    }
-    case R_DIAG:        lv_snprintf(out, size, "%s", T(diag_shown() ? MSG_SETTINGS_DIAG_SHOWN : MSG_SETTINGS_DIAG_HIDDEN)); return -1;
+    case R_CONTROLS:    lv_snprintf(out, size, "%d", ui->rig->global.count); return -1;
+    case R_LATENCY:     latency_text(out, size); return -1;
+    case R_DIAG:        lv_snprintf(out, size, "%s", T(diag_shown() ? MSG_SETTINGS_DIAG_HIDE : MSG_SETTINGS_DIAG_SHOW)); return -1;
     case R_SAFETY_TEST: lv_snprintf(out, size, "%s", T(safety_tests[s.test])); return -1;
     case R_VERSION:     lv_snprintf(out, size, "%s", WAVEOD_VERSION); return -1;
     case R_BOOT_LOCK:   lv_snprintf(out, size, "%s", T(boot_lock_names[flash_lock_state() & 3])); return -1;
     case R_CPU_CLOCK:
-        lv_snprintf(out, size, "%d MHz", settings_cpu_mhz[st->cpu_clock < SETTINGS_CPU_CHOICES ? st->cpu_clock : 0]);
+        if (st->cpu_clock && st->cpu_clock < SETTINGS_CPU_CHOICES)
+            lv_snprintf(out, size, "%d MHz", settings_cpu_mhz[st->cpu_clock]);
+        else
+            lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
         return st->cpu_clock / (float)(SETTINGS_CPU_CHOICES - 1);
     case R_CLOCKS: {                        /* the core, the SDRAM and the flash controllers, in MHz */
         struct clock_tree t;
@@ -578,25 +636,33 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         if (!t.core)
             lv_snprintf(out, size, "\xE2\x80\x93");     /* the fonts have no em dash */
         else
-            lv_snprintf(out, size, "%u \xC2\xB7 %u \xC2\xB7 %u", (unsigned)((t.core + 500000u) / 1000000u),
-                        (unsigned)((t.semc + 500000u) / 1000000u), (unsigned)((t.flexspi + 500000u) / 1000000u));
+            lv_snprintf(out, size, "%u \xC2\xB7 %u \xC2\xB7 %u MHz%s", (unsigned)((t.core + 500000u) / 1000000u),
+                        (unsigned)((t.semc + 500000u) / 1000000u), (unsigned)((t.flexspi + 500000u) / 1000000u),
+                        t.semc_on_core ? " \xC2\xB7 RAM = CPU" : "");     /* the SDRAM's clock is the core's */
         return -1;
     }
-    case R_CPU_TEMP: {                      /* the bar: 20 .. 95 C, the part's limit */
-        int t = sysmon_get()->temp;
-        sysmon_temp_text(t, out, size);
-        return t == PLAT_TEMP_NONE ? -1 : (t - 200) / 750.0f;
+    case R_CPU_TEMP: {                      /* now, the highest since start-up, the clock */
+        const struct sysmon *m = sysmon_get();
+        char now[24], max[32] = "";
+        sysmon_temp_text(m->temp, now, sizeof now);
+        if (m->temp_max != PLAT_TEMP_NONE) {
+            max[0] = ' ', max[1] = '\xC2', max[2] = '\xB7', max[3] = ' ';
+            lv_snprintf(max + 4, sizeof max - 4, T(MSG_SETTINGS_TEMP_MAX), (m->temp_max + 5) / 10);
+        }
+        lv_snprintf(out, size, "%s%s \xC2\xB7 %d MHz", now, max,
+                    settings_cpu_mhz[st->cpu_clock < SETTINGS_CPU_CHOICES ? st->cpu_clock : 0]);
+        return -1;
     }
     default:            out[0] = 0; return -1;
     }
 }
 
-/* the line under a card's name: what it is set to */
+/* the line under a group's name: what it is set to */
 static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size)
 {
     const struct settings *st = ui->settings;
     const struct globals *g = ui->globals;
-    char a[24], b[24];
+    char a[48], b[48];
     switch (c) {
     case 0:
         value_text(ui, R_INPUT_MODE, a, sizeof a);
@@ -604,7 +670,8 @@ static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size
         lv_snprintf(out, size, "%s \xC2\xB7 %s", a, b);
         break;
     case 1:
-        lv_snprintf(out, size, "%d Hz \xC2\xB7 %s", st->a4, T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_SETTINGS_SOUND));
+        lv_snprintf(out, size, T(st->tuner_mute ? MSG_SETTINGS_STATUS_TUNER_MUTE : MSG_SETTINGS_STATUS_TUNER_SOUND),
+                    st->a4);
         break;
     case 2:
         value_text(ui, R_USB_MODE, out, size);
@@ -623,12 +690,12 @@ static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size
         value_text(ui, R_MIDI_SOURCE, out, size);
         break;
     case 7:
-        if (g->tempo_mode && g->bpm) {
-            lv_snprintf(out, size, "%d BPM", g->bpm);
-        } else {
-            value_text(ui, R_SPILL, a, sizeof a);
-            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_SPILL), a);
-        }
+        if (g->tempo_mode && g->bpm)
+            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_TEMPO), g->bpm);
+        else if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
+            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_SPILL), settings_spill_ms[st->spill] / 1000);
+        else
+            lv_snprintf(out, size, "%s", T(MSG_SETTINGS_STATUS_NO_SPILL));
         break;
     case 8:
         lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_LINKS), ui->rig->global.count);
@@ -644,14 +711,11 @@ static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size
         if (st->cpu_clock && st->cpu_clock < SETTINGS_CPU_CHOICES) {   /* overclocked: say so */
             sysmon_temp_text(t, a, sizeof a);
             if (t != PLAT_TEMP_NONE)
-                lv_snprintf(out, size, "CPU %d MHz \xC2\xB7 %s", settings_cpu_mhz[st->cpu_clock], a);
+                lv_snprintf(out, size, "%d MHz \xC2\xB7 %s", settings_cpu_mhz[st->cpu_clock], a);
             else
-                lv_snprintf(out, size, "CPU %d MHz", settings_cpu_mhz[st->cpu_clock]);
-        } else if (t != PLAT_TEMP_NONE) {
-            sysmon_temp_text(t, a, sizeof a);
-            lv_snprintf(out, size, "CPU %s", a);
+                lv_snprintf(out, size, "%d MHz", settings_cpu_mhz[st->cpu_clock]);
         } else {
-            lv_snprintf(out, size, "waveod %s", WAVEOD_VERSION);
+            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_VERSION), WAVEOD_VERSION);
         }
         break;
     }
@@ -695,31 +759,58 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
+static void on_page(int i)
+{
+    if (i != s.sel / PER_PAGE)
+        select_card(ui_context(), i * PER_PAGE);
+}
+
+/* a drag sideways on a setting: a step per DRAG_PX */
+static void drag(struct ui_ctx *ui, const struct gesture *g, int row)
+{
+    if (g->first) {
+        s.drag_start = 0;
+        s.drag_row = row;
+    }
+    int steps = g->dx / DRAG_PX;
+    if (steps != s.drag_start && s.drag_row >= 0) {
+        change(ui, s.drag_row, steps - s.drag_start);
+        s.drag_start = steps;
+    }
+}
+
 static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 {
     int row = cell_row(g->tag);
     if (row < 0)
         return;
-    if (g->kind == GESTURE_TAP) {
+    if (g->kind == GESTURE_TAP)
         activate(ui, row);
-    } else if (g->kind == GESTURE_DRAG && !is_action(row) && !is_info(row)) {
-        if (g->first)
-            s.drag_start = 0;
-        int steps = g->dx / DRAG_PX;
-        if (steps != s.drag_start) {
-            change(ui, row, steps - s.drag_start);
-            s.drag_start = steps;
-        }
-    }
+    else if (g->kind == GESTURE_DRAG && !g->vertical && !is_info(row))
+        drag(ui, g, row);
 }
 
-static void on_arrow(struct ui_ctx *ui, const struct gesture *g)
+static void on_about(struct ui_ctx *ui, const struct gesture *g)
 {
-    int n = subs(s.sel);
-    if (g->kind != GESTURE_TAP || n < 2)
+    if (g->kind == GESTURE_DRAG && !g->vertical) {     /* sideways on a row: its value */
+        int i = g->first ? s.about_top + list_col_row_at(&s.about, g->y - g->dy) : -1;
+        if (g->first && i >= 0 && i < ABOUT_ROWS) {
+            s.about_sel = i;
+            ui->rev++;
+        }
+        int row = about_rows[s.about_sel];
+        if (row == R_CPU_CLOCK || row == R_DIAG || row == R_SAFETY_TEST)
+            drag(ui, g, g->first ? row : s.drag_row);
         return;
-    s.sub = (s.sub + g->tag + n) % n;
-    ui->rev++;
+    }
+    int i = list_col_touch(&s.about, g, &s.about_top, ABOUT_ROWS);
+    if (i == -2) {
+        ui->rev++;
+    } else if (i >= 0) {
+        s.about_sel = i;
+        activate(ui, about_rows[i]);
+        ui->rev++;
+    }
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -729,45 +820,42 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     (void)ui;
     for (int i = 0; i < PER_PAGE; i++) {
         struct card_obj *o = &s.card[i];
-        int x = UI_PAD + (i % COLS) * (CARD_W + GAP), y = GRID_Y + (i / COLS) * (CARD_H + GAP);
-        o->box = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
-        lv_obj_set_style_radius(o->box, 3, 0);
-        lv_obj_set_style_border_width(o->box, 1, 0);
-        lv_obj_set_style_border_color(o->box, rgb(C_FRAME), 0);
+        int x = UI_GUTTER + (i % COLS) * (CARD_W + UI_GAP), y = GRID_Y + (i / COLS) * (CARD_H + UI_GAP);
+        o->box = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
+        lv_obj_set_style_radius(o->box, R_CARD, 0);
+        lv_obj_set_style_border_width(o->box, RING, 0);
+        lv_obj_set_style_border_color(o->box, rgb(C_SURFACE), 0);
         gesture_bind(o->box, on_card, i);
-        o->icon = theme_icon(o->box, &icon_g_io, C_LABEL);
-        lv_obj_set_pos(o->icon, ICON_X, (CARD_H - 22) / 2 - 1);
-        o->name = theme_label(o->box, &font_body_14, C_TEXT, 0);
-        lv_obj_set_pos(o->name, TEXT_X, 8);
-        lv_obj_set_width(o->name, CARD_W - TEXT_X - 6);
+        /* children sit inside the border */
+        o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
+        lv_obj_set_pos(o->icon, IN_X - RING, (CARD_H - ICON) / 2 - RING);
+        o->name = theme_label(o->box, &font_body_14, C_PRIMARY, 0);
         lv_label_set_long_mode(o->name, LV_LABEL_LONG_DOT);
-        o->status = theme_label(o->box, &font_tag_12, C_OFF, 0);
-        lv_obj_set_pos(o->status, TEXT_X, 29);
-        lv_obj_set_width(o->status, CARD_W - TEXT_X - 6);
-        lv_label_set_long_mode(o->status, LV_LABEL_LONG_DOT);
+        lv_obj_set_x(o->name, TEXT_X - RING);
+        o->status = theme_label(o->box, &font_label_12, C_SECOND, 0);
+        theme_one_line(o->status, TEXT_W);
+        lv_obj_set_x(o->status, TEXT_X - RING);
+        o->name_set = o->status_set = 0;
     }
+    dock_create(&s.dock, root);
+    for (int i = 0; i < DOCK_CELLS; i++)
+        gesture_bind(s.dock.cell[i].box, on_cell, i);
 
-    /* the page: one segment per page on a hairline, like the original's */
-    theme_box(root, UI_PAD, PAGE_Y + 1, UI_W - 2 * UI_PAD, 1, C_LINE);
-    int seg_w = (UI_W - 2 * UI_PAD) / PAGES;
-    for (int p = 0; p < PAGES; p++)
-        s.page_seg[p] = theme_box(root, UI_PAD + p * seg_w, PAGE_Y, seg_w, 3, C_LINE);
-
-    /* the card's settings: three cells between ‹ and › */
-    theme_box(root, 0, CELLS_Y - 1, UI_W, 1, C_LINE);
-    for (int k = 0; k < 3; k++) {
-        param_cell_create(&s.cell[k], root, ARROW_W + k * CELL_W, CELLS_Y, CELL_W, CELLS_H, &font_value_20, k > 0);
-        s.cell_hit[k] = s.cell[k].box;
-        gesture_bind(s.cell_hit[k], on_cell, k);
+    list_col_create(&s.about, root, UI_GUTTER, ABOUT_Y, UI_W - 2 * UI_GUTTER, ABOUT_ROW, ABOUT_VIS, on_about);
+    int rw = UI_W - 2 * UI_GUTTER - LIST_COL_PAD - LIST_COL_END;
+    for (int i = 0; i < ABOUT_VIS; i++) {
+        lv_obj_t *box = s.about.rows[i].box;
+        s.about_value[i] = theme_label(box, &font_body_14, C_SECOND, 0);
+        lv_obj_align(s.about_value[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD, 0);
+        s.about_caret[i] = theme_icon(box, &icon_next_12, C_SECOND);
+        lv_obj_align(s.about_caret[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD + LIST_COL_RING, 0);
+        s.about_value_set[i] = 0;
+        if (i < ABOUT_VIS - 1)              /* the lines between the rows */
+            theme_box(s.about.card, LIST_COL_PAD + ABOUT_PAD, LIST_COL_PAD + (i + 1) * ABOUT_ROW, rw - ABOUT_PAD, 1,
+                      C_RAISED);
     }
-    s.prev_hit = theme_box(root, 0, CELLS_Y, ARROW_W, CELLS_H, C_BG);
-    gesture_bind(s.prev_hit, on_arrow, -1);
-    s.prev = theme_icon(s.prev_hit, &icon_prev_16, C_LABEL);
-    lv_obj_center(s.prev);
-    s.next_hit = theme_box(root, UI_W - ARROW_W, CELLS_Y, ARROW_W, CELLS_H, C_BG);
-    gesture_bind(s.next_hit, on_arrow, 1);
-    s.next = theme_icon(s.next_hit, &icon_next_16, C_LABEL);
-    lv_obj_center(s.next);
+    show(s.about.card, 0);
+    s.name_lang = -1;
 }
 
 static void enter(struct ui_ctx *ui)
@@ -781,13 +869,15 @@ static void leave(struct ui_ctx *ui)
 {
     if (diag_shown())
         diag_toggle();
+    s.in_about = s.keep_about;              /* About again only after the TURBO question */
+    s.keep_about = 0;
     int err = settings_save(ui->settings, &ui->rig->src);
     err |= globals_save(ui->globals, &ui->rig->src);
     if (err)
         ui_toast(T(MSG_SETTINGS_SAVE_FAILED));
 }
 
-/* the pedals' values and the latency result are on screen: redraw when they move */
+/* the pedals' values, the latency result and the temperature are on screen: redraw when they move */
 static void tick(struct ui_ctx *ui)
 {
     struct latency_result r;
@@ -795,7 +885,7 @@ static void tick(struct ui_ctx *ui)
     int moved = r.seq != s.lat_seen || sysmon_get()->seq != s.temp_seen;
     s.lat_seen = r.seq;
     s.temp_seen = sysmon_get()->seq;
-    if (s.sel == 3)
+    if (s.sel == 3 && !s.in_about)
         for (int n = 0; n < 2; n++) {
             int v = expression_value(ui->pedals, n);
             moved |= v != s.exp_seen[n];
@@ -805,99 +895,177 @@ static void tick(struct ui_ctx *ui)
         ui->rev++;
 }
 
-static void refresh(struct ui_ctx *ui)
+/* The groups' names in one size: 20 px when every one fits its card on at most two lines without a word cut, else
+   14 (two lines, then "..."); measured when the language changes. */
+static void measure_names(struct ui_ctx *ui)
 {
-    top_bar_sub("GLOBAL");
+    int lang = ui->settings->language;
+    if (lang == s.name_lang)
+        return;
+    s.name_lang = lang;
+    int lh = lv_font_get_line_height(&font_value_20), fit = 1;
+    for (int c = 0; c < CARDS && fit; c++) {
+        const char *t = T(cards[c].name);
+        lv_point_t size;
+        lv_text_get_size(&size, t, &font_value_20, 0, 0, TEXT_W, LV_TEXT_FLAG_NONE);
+        fit = size.y <= 2 * lh;
+        for (const char *w = t; *w && fit;) {      /* each word whole on its line ("Ausgangs-" may end one) */
+            const char *e = w;
+            while (*e && *e != ' ' && *e != '-')
+                e++;
+            if (*e == '-')
+                e++;
+            fit = lv_text_get_width(w, (uint32_t)(e - w), &font_value_20, 0) <= TEXT_W;
+            w = *e == ' ' ? e + 1 : e;
+        }
+    }
+    s.name_font = fit ? &font_value_20 : &font_body_14;
+}
+
+/* a group's name (one or two lines) and its line under it, centred on the card */
+static void card_texts(struct card_obj *o, const char *name, const char *status)
+{
+    const lv_font_t *f = s.name_font;
+    int lh = lv_font_get_line_height(f);
+    lv_point_t size;
+    lv_text_get_size(&size, name, f, 0, 0, TEXT_W, LV_TEXT_FLAG_NONE);
+    int lines = size.y > lh ? 2 : 1, top = (CARD_H - 2 * RING - lines * lh - LH_12) / 2;
+    if (lv_obj_get_style_text_font(o->name, 0) != f) {
+        lv_obj_set_style_text_font(o->name, f, 0);
+        o->name_set = 0;
+    }
+    lv_obj_set_size(o->name, TEXT_W, lines * lh);
+    lv_obj_set_y(o->name, top);
+    set_hashed(o->name, &o->name_set, name);
+    lv_obj_set_y(o->status, top + lines * lh);
+    set_hashed(o->status, &o->status_set, status);
+}
+
+static void refresh_grid(struct ui_ctx *ui)
+{
+    measure_names(ui);
     int page = s.sel / PER_PAGE;
     for (int i = 0; i < PER_PAGE; i++) {
         struct card_obj *o = &s.card[i];
-        int c = page * PER_PAGE + i, sel = c == s.sel;
-        if (c >= CARDS) {
-            lv_obj_add_flag(o->box, LV_OBJ_FLAG_HIDDEN);
+        int c = page * PER_PAGE + i;
+        show(o->box, c < CARDS);
+        if (c >= CARDS)
             continue;
-        }
-        lv_obj_clear_flag(o->box, LV_OBJ_FLAG_HIDDEN);
-        char status[40];
+        char status[64];
         card_status(ui, c, status, sizeof status);
-        theme_set_bg(o->box, sel ? C_SEL_BG : C_BG);
-        theme_set_border(o->box, sel ? C_ACCENT : C_FRAME);
-        lv_obj_set_style_border_width(o->box, sel ? 2 : 1, 0);
-        theme_set_icon(o->icon, cards[c].icon, sel ? C_ACCENT : C_LABEL);
-        theme_set_text(o->name, T(cards[c].name));
-        theme_set_color(o->name, sel ? C_TEXT : C_NEUTRAL_ON);
-        theme_set_text(o->status, status);
-        theme_set_color(o->status, sel ? C_LABEL : C_OFF);
+        theme_set_border(o->box, c == s.sel ? C_PRIMARY : C_SURFACE);   /* the cursor: the ring only */
+        theme_set_icon(o->icon, cards[c].icon, C_SECOND);
+        card_texts(o, T(cards[c].name), status);
     }
-    for (int p = 0; p < PAGES; p++)
-        theme_set_bg(s.page_seg[p], p == page ? C_ACCENT : C_LINE);
-
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < DOCK_CELLS; k++) {
         int row = cell_row(k);
         if (row < 0) {
-            param_cell_set(&s.cell[k], "", "", "", -1, C_LABEL, C_TEXT, C_ACCENT);
+            dock_empty(&s.dock, k);
             continue;
         }
-        char value[40];
+        char value[64], name[32];
         float frac = value_text(ui, row, value, sizeof value);
-        uint32_t vc = is_action(row) && row != R_EXP1_CAL && row != R_EXP2_CAL ? C_ACCENT
-                      : row == R_VERSION                                        ? C_LABEL
-                                                                                : C_TEXT;
-        char source[24] = "";
-        uint32_t fill = row == R_EXP1_CAL || row == R_EXP2_CAL ? C_TUNED : C_ACCENT;
-        if (row == R_CPU_TEMP) {            /* the highest since start-up beside the name; red from 85 C */
-            const struct sysmon *m = sysmon_get();
-            if (m->temp_max != PLAT_TEMP_NONE)
-                lv_snprintf(source, sizeof source, T(MSG_SETTINGS_TEMP_MAX), (m->temp_max + 5) / 10);
-            if (m->temp != PLAT_TEMP_NONE && m->temp >= 850)
-                fill = vc = C_CLIP;
-        }
-        if (row == R_CLOCKS) {              /* whether the SDRAM's clock is the core's (it would follow it up) */
-            struct clock_tree t;
-            plat_clock_tree(0, &t);
-            if (t.core && t.semc_on_core)
-                lv_snprintf(source, sizeof source, "RAM=CPU");
-        }
-        if (row == R_BOOT_LOCK) {           /* protected in green, a failed lock in red */
-            int lock = flash_lock_state();
-            vc = lock == FLASH_LOCK_ON ? C_TUNED : lock == FLASH_LOCK_FAILED ? C_CLIP : C_LABEL;
-        }
-        param_cell_set(&s.cell[k], title(row), source, value, frac, C_LABEL, vc, fill);
-        /* a long value ("INTERNO E CLOCK", a footswitch function) in the smaller type, on the same baseline */
-        const lv_font_t *font = lv_text_get_width(value, lv_strlen(value), &font_value_20, 0) > CELL_W - 28
-                                    ? &font_body_14 : &font_value_20;
-        if (lv_obj_get_style_text_font(s.cell[k].value, 0) != font) {
-            lv_obj_set_style_text_font(s.cell[k].value, font, 0);
-            lv_obj_set_style_translate_y(s.cell[k].value, font == &font_value_20 ? 0 : 5, 0);
-        }
+        dock_set_fit(&s.dock, k, title(row, name, sizeof name), value, frac, C_ACCENT, is_info(row));
     }
-    int more = subs(s.sel) > 1;
-    theme_set_icon(s.prev, &icon_prev_16, more ? C_LABEL : C_LINE);
-    theme_set_icon(s.next, &icon_next_16, more ? C_LABEL : C_LINE);
+}
+
+static void refresh_about(struct ui_ctx *ui)
+{
+    list_col_keep(&s.about_top, s.about_sel, ABOUT_VIS, ABOUT_ROWS);
+    list_col_thumb(&s.about, s.about_top, ABOUT_ROWS);
+    for (int i = 0; i < ABOUT_VIS; i++) {
+        int k = s.about_top + i, row = about_rows[k];
+        char value[96], name[32];
+        value_text(ui, row, value, sizeof value);
+        /* a row that does something: the caret (the crash test once one is chosen) */
+        int caret = row == R_CPU_CLOCK || row == R_DIAG || (row == R_SAFETY_TEST && s.test);
+        uint32_t vc = C_SECOND;
+        if (row == R_CPU_TEMP) {            /* red from 85 C */
+            int t = sysmon_get()->temp;
+            if (t != PLAT_TEMP_NONE && t >= 850)
+                vc = C_CLIP;
+        } else if (row == R_BOOT_LOCK) {    /* protected in green, a failed lock in red */
+            int lock = flash_lock_state();
+            vc = lock == FLASH_LOCK_ON ? C_TUNED : lock == FLASH_LOCK_FAILED ? C_CLIP : C_SECOND;
+        }
+        list_col_paint(&s.about, i, 0, k == s.about_sel);
+        list_col_name(&s.about, i, &font_body_14, ABOUT_PAD - LIST_COL_RING, ABOUT_NAME_W, title(row, name, sizeof name));
+        show(s.about_caret[i], caret);
+        lv_obj_set_x(s.about_value[i], caret ? -ABOUT_PAD - CARET - 6 + LIST_COL_RING : -ABOUT_PAD + LIST_COL_RING);
+        set_hashed(s.about_value[i], &s.about_value_set[i], value);
+        theme_set_color(s.about_value[i], vc);
+    }
+}
+
+static void refresh(struct ui_ctx *ui)
+{
+    if (s.in_about) {
+        top_bar_sub_note(T(MSG_SETTINGS_ABOUT_TITLE), T(MSG_MENU_CARD_SETTINGS));
+    } else {
+        /* the second line: what MENU does here */
+        char note[96];
+        int n = subs(s.sel);
+        if (cards[s.sel].open >= 0)
+            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_OPEN), T(cards[s.sel].name));
+        else if (n > 1)
+            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE), T(cards[s.sel].name), s.sub + 1, n);
+        else
+            lv_snprintf(note, sizeof note, "%s", T(MSG_SETTINGS_NOTE_GENERAL));
+        top_bar_sub_note(T(MSG_MENU_CARD_SETTINGS), note);
+        static char pages[PAGES][24];
+        const char *texts[PAGES];
+        for (int p = 0; p < PAGES; p++) {
+            lv_snprintf(pages[p], sizeof pages[p], T(MSG_SETTINGS_PAGE), p + 1);
+            texts[p] = pages[p];
+        }
+        top_bar_segments(texts, PAGES, s.sel / PER_PAGE, on_page);
+    }
+    for (int i = 0; i < PER_PAGE; i++)
+        if (s.in_about)
+            show(s.card[i].box, 0);
+    for (int k = 0; k < DOCK_CELLS; k++)
+        show(s.dock.cell[k].box, !s.in_about);
+    show(s.about.card, s.in_about);
+    if (s.in_about)
+        refresh_about(ui);
+    else
+        refresh_grid(ui);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     int d = ui_turned(ev, ENC_MENU);
     if (d) {
-        select_card(ui, s.sel + d);
+        if (s.in_about) {
+            s.about_sel = clamp(s.about_sel + d, 0, ABOUT_ROWS - 1);
+            ui->rev++;
+        } else {
+            select_card(ui, s.sel + d);
+        }
         return 1;
     }
     for (int k = ENC_KNOB1; k <= ENC_KNOB3; k++) {
         d = ui_turned(ev, k);
-        int row = cell_row(k - ENC_KNOB1);
-        if (d && row >= 0) {
-            if (!is_action(row) && !is_info(row))
-                change(ui, row, d);
-            return 1;
-        }
+        if (!d)
+            continue;
+        int row = s.in_about ? about_rows[s.about_sel] : cell_row(k - ENC_KNOB1);
+        if (row >= 0 && !is_info(row))
+            change(ui, row, d);
+        return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {
-        card_menu(ui);
+        if (s.in_about)
+            activate(ui, about_rows[s.about_sel]);
+        else
+            card_menu(ui);
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_GLOBAL)) {
         if (diag_shown()) {
             diag_toggle();
+            ui->rev++;
+        } else if (s.in_about) {
+            s.in_about = 0;
             ui->rev++;
         } else {
             ui_back();

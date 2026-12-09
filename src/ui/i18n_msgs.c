@@ -10,7 +10,7 @@ const char *const i18n_lang_names[LANG_COUNT] = {
     "ITALIANO",
 };
 
-static const char pool_lang_en[12103] =
+static const char pool_lang_en[12667] =
     "SCENE" "\0"
     "Routing" "\0"
     "Split" "\0"
@@ -331,50 +331,45 @@ static const char pool_lang_en[12103] =
     "Still playing %s %s" "\0"
     "Playing %s %s" "\0"
     "(no name)" "\0"
-    "LATENCY" "\0"
-    "OUTPUT L" "\0"
-    "OUTPUT R" "\0"
-    "NO CABLE" "\0"
-    "Cable from output L to INPUT. Turn off amp and headphones: the test makes a click." "\0"
-    "Cable from output R to INPUT. Turn off amp and headphones: the test makes a click." "\0"
-    "Cable from FX SEND to FX RETURN. Turn off amp and headphones: the test makes a click." "\0"
-    "Cable from output L to AUX IN. Turn off amp and headphones: the test makes a click." "\0"
-    "No cable: the test signal goes through the active preset; the outputs are muted." "\0"
-    "MEASURING" "\0"
-    "SIGNAL LEVEL %d dBFS" "\0"
-    "%s SAMPLES AT 44.1 kHz%s" "\0"
-    " \xC2\xB7 UNSTABLE" "\0"
-    "%d RUNS FROM %s TO %s%s \xC2\xB7 MATCH %d%%" "\0"
-    "NO SIGNAL" "\0"
-    "NOTHING CAME BACK, NOT EVEN AT -10 dBFS: CHECK THE CABLE" "\0"
-    "THE PRESET LET NOTHING THROUGH (GATE? VOLUME?)" "\0"
-    "CLIPPED" "\0"
-    "USE THE LINE INPUT (GLOBAL \xC2\xBB IN / OUT)" "\0"
-    "CANCELED" "\0"
-    "BUFFERS %d \xC2\xB7 %s ms" "\0"
-    "CONVERTERS %s \xC2\xB7 %s ms" "\0"
-    "THE PRESET ADDS %s ms" "\0"
-    "BUFFERS ALONE: %d SAMPLES \xC2\xB7 %s ms" "\0"
-    "MEASURE" "\0"
-    "GLOBAL EQ" "\0"
-    "LOW CUT" "\0"
-    "LOW SHELF" "\0"
-    "BAND 1" "\0"
-    "BAND 2" "\0"
-    "BAND 3" "\0"
-    "BAND 4" "\0"
-    "HIGH SHELF" "\0"
-    "HIGH CUT" "\0"
-    "LEVEL" "\0"
-    "LEVEL %d" "\0"
-    "FREQUENCY" "\0"
-    "GAIN" "\0"
-    "EQ flat \xC2\xB7 UNDO reverts" "\0"
-    "Hold FLAT to flatten the EQ" "\0"
+    "Latency test" "\0"
+    "Connect a cable from output L to the input. Turn off the amp and headphones: the test makes a click." "\0"
+    "Connect a cable from output R to the input. Turn off the amp and headphones: the test makes a click." "\0"
+    "Connect a cable from the FX send to the FX return. Turn off the amp and headphones: the test makes a click." "\0"
+    "Connect a cable from output L to the aux in. Turn off the amp and headphones: the test makes a click." "\0"
+    "No cable: the test signal goes through the preset playing, and the outputs are muted." "\0"
+    "Measuring..." "\0"
+    "Signal level %d dBFS" "\0"
+    "%s samples at 44.1 kHz%s" "\0"
+    " \xC2\xB7 unstable" "\0"
+    "%d runs from %s to %s" "\0"
+    "No signal" "\0"
+    "Nothing came back, not even at -10 dBFS: check the cable" "\0"
+    "The preset let nothing through (gate? volume?)" "\0"
+    "Clipped" "\0"
+    "Use the line input (Settings \xC2\xBB Input and output)" "\0"
+    "Canceled" "\0"
+    "Buffers %d \xC2\xB7 %s ms" "\0"
+    "Converters %s \xC2\xB7 %s ms" "\0"
+    "The preset adds %s ms" "\0"
+    "Buffers alone: %d samples \xC2\xB7 %s ms" "\0"
+    "Measure" "\0"
+    "Low cut" "\0"
+    "Low shelf" "\0"
+    "Band 1" "\0"
+    "Band 2" "\0"
+    "Band 3" "\0"
+    "Band 4" "\0"
+    "High shelf" "\0"
+    "High cut" "\0"
+    "Level %d" "\0"
+    "Frequency" "\0"
+    "Gain" "\0"
+    "EQ flat \xC2\xB7 Undo puts it back" "\0"
+    "Hold to flatten the EQ" "\0"
     "Could not save the EQ" "\0"
-    "EQ ON" "\0"
-    "EQ OFF" "\0"
-    "UNDO" "\0"
+    "EQ on" "\0"
+    "EQ off" "\0"
+    "Undo" "\0"
     "CALIBRATE EXP" "\0"
     "TOE SWITCH" "\0"
     "Range too short: start again from the heel" "\0"
@@ -486,7 +481,6 @@ static const char pool_lang_en[12103] =
     "Overdub" "\0"
     "Play" "\0"
     "Stop" "\0"
-    "Undo" "\0"
     "Redo" "\0"
     "Hold: erase" "\0"
     "Hold: sync" "\0"
@@ -525,105 +519,123 @@ static const char pool_lang_en[12103] =
     "In tune" "\0"
     "%s%d cent" "\0"
     "%s%d cents" "\0"
-    "A4 REFERENCE" "\0"
-    "TUNER AUDIO" "\0"
-    "DISPLAY" "\0"
-    "IN LEVEL" "\0"
-    "INPUT" "\0"
-    "AUX IN LEVEL" "\0"
-    "CAB ON OUTPUTS" "\0"
-    "CHANNELS" "\0"
-    "REC LEVEL" "\0"
-    "RECORDING 1 / 2" "\0"
-    "AUX IN REC" "\0"
-    "PC RETURN" "\0"
-    "TRS CHANNEL" "\0"
-    "USB CHANNEL" "\0"
-    "TEMPO SOURCE" "\0"
-    "SEND CLOCK" "\0"
-    "BANDS" "\0"
-    "GLOBAL TEMPO" "\0"
-    "EXP 2 JACK" "\0"
-    "EXT. FS 1" "\0"
-    "EXT. FS 2" "\0"
-    "LINKS" "\0"
-    "BRIGHTNESS" "\0"
-    "TOUCH MARK" "\0"
-    "LANGUAGE" "\0"
-    "CAB / IR ENGINE" "\0"
-    "SPILLOVER" "\0"
-    "KNOBS IN SCENE" "\0"
-    "SCENE SCREEN" "\0"
-    "CARDS" "\0"
-    "CHAIN" "\0"
-    "CHAIN + BANK" "\0"
-    "BANK SELECT" "\0"
-    "WAIT" "\0"
-    "INSTANT" "\0"
-    "SCREEN TIMEOUT" "\0"
-    "NEVER" "\0"
-    "%d MIN" "\0"
-    "TEST" "\0"
-    "CPU TEMP." "\0"
-    "CPU CLOCK" "\0"
-    "BOOTLOADER" "\0"
-    "DIAGNOSTICS" "\0"
-    "PROTECTION" "\0"
-    "VERSION" "\0"
-    "IN / OUT" "\0"
-    "USB AUDIO" "\0"
-    "EXP PEDALS" "\0"
-    "EXP 2 / EXT. FS" "\0"
+    "Out L \xC2\xBB input" "\0"
+    "Out R \xC2\xBB input" "\0"
+    "Send \xC2\xBB return" "\0"
+    "Out L \xC2\xBB aux in" "\0"
+    "Preset only" "\0"
+    "%d runs, all the same" "\0"
+    "%d dBFS \xC2\xB7 match %d%%" "\0"
+    "Match %d%%" "\0"
+    "Width" "\0"
+    "Hold to flatten" "\0"
+    "%s is on" "\0"
+    "%s is off" "\0"
+    "Level after the EQ" "\0"
+    "A4 reference" "\0"
+    "Sound while tuning" "\0"
+    "Tuner view" "\0"
+    "Input level" "\0"
+    "Aux in level" "\0"
+    "Cab sound on" "\0"
+    "Channels" "\0"
+    "Recording level" "\0"
+    "Recording 1 / 2" "\0"
+    "Aux in recorded" "\0"
+    "Computer's sound" "\0"
+    "MIDI in" "\0"
+    "Jack channel" "\0"
+    "USB channel" "\0"
+    "Tempo from" "\0"
+    "Send clock" "\0"
+    "Global tempo" "\0"
+    "Pedal 2 jack" "\0"
+    "Footswitch 1" "\0"
+    "Footswitch 2" "\0"
+    "Global links" "\0"
+    "Brightness" "\0"
+    "Touch mark" "\0"
+    "Language" "\0"
+    "Cab / IR engine" "\0"
+    "Trails" "\0"
+    "Knobs in scenes" "\0"
+    "Scenes screen" "\0"
+    "Cards" "\0"
+    "Chain + bank" "\0"
+    "Bank change" "\0"
+    "Wait" "\0"
+    "Instant" "\0"
+    "Screen turns off" "\0"
+    "Never" "\0"
+    "After %d min" "\0"
+    "Last test" "\0"
+    "Faster processor" "\0"
+    "Startup protection" "\0"
+    "Diagnostics" "\0"
+    "Crash test" "\0"
+    "Version" "\0"
+    "Input and output" "\0"
+    "USB audio" "\0"
+    "Expression pedals" "\0"
     "MIDI" "\0"
-    "PRESETS" "\0"
-    "SYSTEM" "\0"
-    "ACOUSTIC" "\0"
-    "GUITAR" "\0"
-    "LINE" "\0"
-    "MODE 4" "\0"
-    "PEDAL" "\0"
-    "1 FOOTSWITCH" "\0"
-    "2 FOOTSWITCHES" "\0"
-    "L AND R" "\0"
-    "R ONLY" "\0"
-    "L ONLY" "\0"
-    "DRY / DRY" "\0"
-    "WET / DRY" "\0"
-    "DRY / WET" "\0"
-    "WET / WET" "\0"
-    "TRS ONLY" "\0"
-    "USB ONLY" "\0"
-    "TRS AND USB" "\0"
-    "INTERNAL" "\0"
-    "TRS CLOCK" "\0"
-    "USB CLOCK" "\0"
-    "EXTERNAL CLOCK" "\0"
-    "INTERNAL + CLOCK" "\0"
-    "CHOOSE" "\0"
-    "FAULT" "\0"
-    "HANG" "\0"
-    "HANG, NO IRQ" "\0"
-    "UNPROTECTED" "\0"
-    "PROTECTED" "\0"
-    "FAILED" "\0"
-    "UNSUPPORTED" "\0"
-    "OPEN \xC2\xBB" "\0"
-    "EDIT \xC2\xBB" "\0"
-    "MUTE" "\0"
-    "SOUND" "\0"
-    "STROBE" "\0"
-    "NEEDLE" "\0"
-    "ORIGINAL" "\0"
-    "UP TO %d s" "\0"
-    "MANUAL" "\0"
-    "AUTO" "\0"
-    "SHOWN" "\0"
-    "HIDDEN" "\0"
-    "SPILL %s" "\0"
-    "%d LINKS" "\0"
-    "BRIGHTNESS %d%%" "\0"
-    "MAX %d\xC2\xB0" "\0"
+    "Display" "\0"
+    "Latency" "\0"
+    "About" "\0"
+    "Acoustic" "\0"
+    "Guitar" "\0"
+    "Line" "\0"
+    "Mode 4" "\0"
+    "A pedal" "\0"
+    "1 footswitch" "\0"
+    "2 footswitches" "\0"
+    "Right only" "\0"
+    "Left only" "\0"
+    "Neither" "\0"
+    "Dry / dry" "\0"
+    "Wet / dry" "\0"
+    "Dry / wet" "\0"
+    "Wet / wet" "\0"
+    "Jack only" "\0"
+    "USB only" "\0"
+    "Jack and USB" "\0"
+    "Internal" "\0"
+    "Jack clock" "\0"
+    "USB clock" "\0"
+    "External clock" "\0"
+    "Internal and clock" "\0"
+    "Choose" "\0"
+    "Fault" "\0"
+    "Hang" "\0"
+    "Hang, no IRQ" "\0"
+    "Failed" "\0"
+    "Not supported" "\0"
+    "Muted" "\0"
+    "Strobe" "\0"
+    "Needle" "\0"
+    "Up to %d s" "\0"
+    "Manual" "\0"
+    "Auto" "\0"
+    "Trails up to %d s" "\0"
+    "%d in every preset" "\0"
+    "Brightness %d%%" "\0"
+    "max %d \xC2\xB0" "C" "\0"
     "Could not save the settings" "\0"
+    "About this pedal" "\0"
+    "Page %d" "\0"
+    "The same for every preset \xC2\xB7 saved when you leave" "\0"
+    "%s \xC2\xB7 %d of %d \xC2\xB7 push MENU for more" "\0"
+    "%s \xC2\xB7 push MENU to open" "\0"
+    "Pedal %d" "\0"
+    "%d in \xC2\xB7 %d out" "\0"
+    "Jack" "\0"
+    "Show" "\0"
+    "Hide" "\0"
+    "Not measured" "\0"
+    "%d Hz \xC2\xB7 muted" "\0"
+    "%d Hz \xC2\xB7 sound on" "\0"
+    "Tempo %d BPM" "\0"
+    "No trails" "\0"
+    "Version %s" "\0"
     "processor hard fault" "\0"
     "forbidden memory access" "\0"
     "bus error" "\0"
@@ -696,7 +708,11 @@ static const char pool_lang_en[12103] =
     "OUT R \xC2\xBB INPUT" "\0"
     "OUT L \xC2\xBB AUX IN" "\0"
     "PRESET (NO CABLE)" "\0"
+    "MEASURING" "\0"
     "UNSTABLE" "\0"
+    "NO SIGNAL" "\0"
+    "CLIPPED" "\0"
+    "CANCELED" "\0"
     "Dynamics" "\0"
     "Effects" "\0"
     "Wah" "\0"
@@ -752,9 +768,11 @@ static const char pool_lang_en[12103] =
     "ACTIVE PRESET" "\0"
     "EXP 1 TOE" "\0"
     "BANK \xE2\x88\x92 & +" "\0"
+    "EXT. FS 1" "\0"
+    "EXT. FS 2" "\0"
     ;
 
-static const char pool_lang_pt_br[13161] =
+static const char pool_lang_pt_br[13766] =
     "CENA" "\0"
     "Roteamento" "\0"
     "Split" "\0"
@@ -1080,50 +1098,45 @@ static const char pool_lang_pt_br[13161] =
     "Ainda tocando %s %s" "\0"
     "Tocando %s %s" "\0"
     "(sem nome)" "\0"
-    "LAT\xC3\x8ANCIA" "\0"
-    "SA\xC3\x8D" "DA L" "\0"
-    "SA\xC3\x8D" "DA R" "\0"
-    "SEM CABO" "\0"
-    "Cabo da sa\xC3\xAD" "da L no INPUT. Desligue amplificador e fone: o teste d\xC3\xA1 um clique." "\0"
-    "Cabo da sa\xC3\xAD" "da R no INPUT. Desligue amplificador e fone: o teste d\xC3\xA1 um clique." "\0"
-    "Cabo do FX SEND no FX RETURN. Desligue amplificador e fone: o teste d\xC3\xA1 um clique." "\0"
-    "Cabo da sa\xC3\xAD" "da L no AUX IN. Desligue amplificador e fone: o teste d\xC3\xA1 um clique." "\0"
-    "Sem cabo: o sinal de teste passa pelo preset ativo; as sa\xC3\xAD" "das ficam mudas." "\0"
-    "MEDINDO" "\0"
-    "N\xC3\x8DVEL DO SINAL %d dBFS" "\0"
-    "%s AMOSTRAS A 44.1 kHz%s" "\0"
-    " \xC2\xB7 INST\xC3\x81VEL" "\0"
-    "%d MEDIDAS DE %s A %s%s \xC2\xB7 SEMELHAN\xC3\x87" "A %d%%" "\0"
-    "SEM SINAL" "\0"
-    "NADA VOLTOU, NEM A -10 dBFS: CONFIRA O CABO" "\0"
-    "O PRESET N\xC3\x83O DEIXOU PASSAR (GATE? VOLUME?)" "\0"
-    "SATUROU" "\0"
-    "USE A ENTRADA LINHA (GLOBAL \xC2\xBB IN / OUT)" "\0"
-    "CANCELADO" "\0"
-    "BUFFERS %d \xC2\xB7 %s ms" "\0"
-    "CONVERSORES %s \xC2\xB7 %s ms" "\0"
-    "O PRESET SOMA %s ms" "\0"
-    "S\xC3\x93 OS BUFFERS J\xC3\x81 D\xC3\x83O %d AMOSTRAS \xC2\xB7 %s ms" "\0"
-    "MEDIR" "\0"
-    "EQ GLOBAL" "\0"
-    "CORTE DE GRAVES" "\0"
-    "SHELF DE GRAVES" "\0"
-    "BANDA 1" "\0"
-    "BANDA 2" "\0"
-    "BANDA 3" "\0"
-    "BANDA 4" "\0"
-    "SHELF DE AGUDOS" "\0"
-    "CORTE DE AGUDOS" "\0"
-    "N\xC3\x8DVEL" "\0"
-    "N\xC3\x8DVEL %d" "\0"
-    "FREQU\xC3\x8ANCIA" "\0"
-    "GANHO" "\0"
-    "EQ plano \xC2\xB7 VOLTAR desfaz" "\0"
-    "Segure FLAT para deixar o EQ plano" "\0"
+    "Teste de lat\xC3\xAAncia" "\0"
+    "Ligue um cabo da sa\xC3\xAD" "da L na entrada. Desligue o amplificador e o fone: o teste d\xC3\xA1 um clique." "\0"
+    "Ligue um cabo da sa\xC3\xAD" "da R na entrada. Desligue o amplificador e o fone: o teste d\xC3\xA1 um clique." "\0"
+    "Ligue um cabo do FX send no FX return. Desligue o amplificador e o fone: o teste d\xC3\xA1 um clique." "\0"
+    "Ligue um cabo da sa\xC3\xAD" "da L no aux in. Desligue o amplificador e o fone: o teste d\xC3\xA1 um clique." "\0"
+    "Sem cabo: o sinal de teste passa pelo preset tocando, e as sa\xC3\xAD" "das ficam mudas." "\0"
+    "Medindo..." "\0"
+    "N\xC3\xADvel do sinal %d dBFS" "\0"
+    "%s amostras a 44.1 kHz%s" "\0"
+    " \xC2\xB7 inst\xC3\xA1vel" "\0"
+    "%d medidas de %s a %s" "\0"
+    "Sem sinal" "\0"
+    "Nada voltou, nem a -10 dBFS: confira o cabo" "\0"
+    "O preset n\xC3\xA3o deixou passar nada (gate? volume?)" "\0"
+    "Saturou" "\0"
+    "Use a entrada de linha (Ajustes \xC2\xBB Entrada e sa\xC3\xAD" "da)" "\0"
+    "Cancelado" "\0"
+    "Buffers %d \xC2\xB7 %s ms" "\0"
+    "Conversores %s \xC2\xB7 %s ms" "\0"
+    "O preset soma %s ms" "\0"
+    "S\xC3\xB3 os buffers: %d amostras \xC2\xB7 %s ms" "\0"
+    "Medir" "\0"
+    "Corte de graves" "\0"
+    "Shelf de graves" "\0"
+    "Banda 1" "\0"
+    "Banda 2" "\0"
+    "Banda 3" "\0"
+    "Banda 4" "\0"
+    "Shelf de agudos" "\0"
+    "Corte de agudos" "\0"
+    "N\xC3\xADvel %d" "\0"
+    "Frequ\xC3\xAAncia" "\0"
+    "Ganho" "\0"
+    "EQ plano \xC2\xB7 Voltar desfaz" "\0"
+    "Segure para deixar o EQ plano" "\0"
     "Falha ao gravar o EQ" "\0"
-    "EQ LIGADO" "\0"
-    "EQ DESLIGADO" "\0"
-    "VOLTAR" "\0"
+    "EQ ligado" "\0"
+    "EQ desligado" "\0"
+    "Voltar" "\0"
     "CALIBRAR EXP" "\0"
     "CHAVE DA PONTA" "\0"
     "Faixa curta: comece de novo pelo calcanhar" "\0"
@@ -1273,106 +1286,123 @@ static const char pool_lang_pt_br[13161] =
     "Afinado" "\0"
     "%s%d cent" "\0"
     "%s%d cents" "\0"
-    "REFER\xC3\x8ANCIA A4" "\0"
-    "SOM AO AFINAR" "\0"
-    "VISOR" "\0"
-    "N\xC3\x8DVEL IN" "\0"
-    "ENTRADA" "\0"
-    "N\xC3\x8DVEL AUX IN" "\0"
-    "CAB NAS SA\xC3\x8D" "DAS" "\0"
-    "CANAIS" "\0"
-    "N\xC3\x8DVEL GRAV." "\0"
-    "GRAVA\xC3\x87\xC3\x83O 1 / 2" "\0"
-    "AUX NA GRAV." "\0"
-    "RETORNO DO PC" "\0"
-    "CANAL DO TRS" "\0"
-    "CANAL DO USB" "\0"
-    "FONTE DO TEMPO" "\0"
-    "ENVIAR CLOCK" "\0"
-    "BANDAS" "\0"
-    "TEMPO GLOBAL" "\0"
-    "JACK EXP 2" "\0"
-    "FS EXT. 1" "\0"
-    "FS EXT. 2" "\0"
-    "LIGA\xC3\x87\xC3\x95" "ES" "\0"
-    "BRILHO" "\0"
-    "MARCA DE TOQUE" "\0"
-    "IDIOMA" "\0"
-    "MOTOR CAB / IR" "\0"
-    "RASTRO NA TROCA" "\0"
-    "KNOBS NA CENA" "\0"
-    "TELA DE CENAS" "\0"
-    "CART\xC3\x95" "ES" "\0"
-    "CADEIA" "\0"
-    "CADEIA + BANCO" "\0"
-    "TROCA DE BANCO" "\0"
-    "ESPERA" "\0"
-    "IMEDIATA" "\0"
-    "APAGAR TELA" "\0"
-    "NUNCA" "\0"
-    "%d MIN" "\0"
-    "TESTE" "\0"
-    "TEMP. CPU" "\0"
-    "CLOCK DA CPU" "\0"
-    "BOOTLOADER" "\0"
-    "DIAGN\xC3\x93STICO" "\0"
-    "PROTE\xC3\x87\xC3\x83O" "\0"
-    "VERS\xC3\x83O" "\0"
-    "IN / OUT" "\0"
-    "\xC3\x81UDIO USB" "\0"
-    "PEDAIS EXP" "\0"
-    "EXP 2 / FS EXT." "\0"
+    "Out L \xC2\xBB input" "\0"
+    "Out R \xC2\xBB input" "\0"
+    "Send \xC2\xBB return" "\0"
+    "Out L \xC2\xBB aux in" "\0"
+    "S\xC3\xB3 o preset" "\0"
+    "%d medidas, todas iguais" "\0"
+    "%d dBFS \xC2\xB7 semelhan\xC3\xA7" "a %d%%" "\0"
+    "Semelhan\xC3\xA7" "a %d%%" "\0"
+    "Largura" "\0"
+    "Segure: plano" "\0"
+    "Ligado: %s" "\0"
+    "Desligado: %s" "\0"
+    "N\xC3\xADvel depois do EQ" "\0"
+    "Refer\xC3\xAAncia A4" "\0"
+    "Som ao afinar" "\0"
+    "Visor do afinador" "\0"
+    "N\xC3\xADvel de entrada" "\0"
+    "N\xC3\xADvel do aux in" "\0"
+    "Som de cab em" "\0"
+    "Canais" "\0"
+    "Grava\xC3\xA7\xC3\xA3o 1 / 2" "\0"
+    "Aux in na grava\xC3\xA7\xC3\xA3o" "\0"
+    "Som do computador" "\0"
+    "Entrada MIDI" "\0"
+    "Canal do jack" "\0"
+    "Canal do USB" "\0"
+    "Tempo vem de" "\0"
+    "Enviar clock" "\0"
+    "Tempo global" "\0"
+    "Jack do pedal 2" "\0"
+    "Footswitch 1" "\0"
+    "Footswitch 2" "\0"
+    "Liga\xC3\xA7\xC3\xB5" "es globais" "\0"
+    "Brilho" "\0"
+    "Marca de toque" "\0"
+    "Idioma" "\0"
+    "Motor cab / IR" "\0"
+    "Rastro" "\0"
+    "Knobs nas cenas" "\0"
+    "Tela de cenas" "\0"
+    "Cart\xC3\xB5" "es" "\0"
+    "Cadeia + banco" "\0"
+    "Troca de banco" "\0"
+    "Espera" "\0"
+    "Imediata" "\0"
+    "Tela apaga" "\0"
+    "Nunca" "\0"
+    "Ap\xC3\xB3s %d min" "\0"
+    "\xC3\x9Altimo teste" "\0"
+    "Processador mais r\xC3\xA1pido" "\0"
+    "Prote\xC3\xA7\xC3\xA3o da inicializa\xC3\xA7\xC3\xA3o" "\0"
+    "Diagn\xC3\xB3stico" "\0"
+    "Teste de travamento" "\0"
+    "Vers\xC3\xA3o" "\0"
+    "Entrada e sa\xC3\xAD" "da" "\0"
+    "\xC3\x81udio USB" "\0"
+    "Pedais de express\xC3\xA3o" "\0"
     "MIDI" "\0"
-    "PRESETS" "\0"
-    "TELA" "\0"
-    "SISTEMA" "\0"
-    "VIOL\xC3\x83O" "\0"
-    "GUITARRA" "\0"
-    "LINHA" "\0"
-    "MODO 4" "\0"
-    "PEDAL" "\0"
-    "1 FOOTSWITCH" "\0"
-    "2 FOOTSWITCHES" "\0"
-    "L E R" "\0"
-    "S\xC3\x93 EM R" "\0"
-    "S\xC3\x93 EM L" "\0"
-    "SECA / SECA" "\0"
-    "PROC. / SECA" "\0"
-    "SECA / PROC." "\0"
-    "PROC. / PROC." "\0"
-    "S\xC3\x93 TRS" "\0"
-    "S\xC3\x93 USB" "\0"
-    "TRS E USB" "\0"
-    "INTERNO" "\0"
-    "CLOCK DO TRS" "\0"
-    "CLOCK DO USB" "\0"
-    "CLOCK EXTERNO" "\0"
-    "INTERNO E CLOCK" "\0"
-    "ESCOLHA" "\0"
-    "FALHA" "\0"
-    "TRAVAR" "\0"
-    "TRAVAR SEM IRQ" "\0"
-    "SEM PROTE\xC3\x87\xC3\x83O" "\0"
-    "PROTEGIDO" "\0"
-    "FALHOU" "\0"
-    "N\xC3\x83O SUPORTADO" "\0"
-    "ABRIR \xC2\xBB" "\0"
-    "EDITAR \xC2\xBB" "\0"
-    "MUDO" "\0"
-    "SOM" "\0"
-    "STROBE" "\0"
-    "AGULHA" "\0"
-    "ORIGINAL" "\0"
-    "AT\xC3\x89 %d s" "\0"
-    "MANUAL" "\0"
-    "AUTO" "\0"
-    "MOSTRANDO" "\0"
-    "OCULTO" "\0"
-    "RASTRO %s" "\0"
-    "%d LIGA\xC3\x87\xC3\x95" "ES" "\0"
-    "BRILHO %d%%" "\0"
-    "M\xC3\x81X %d\xC2\xB0" "\0"
+    "Tela" "\0"
+    "Lat\xC3\xAAncia" "\0"
+    "Sobre" "\0"
+    "Viol\xC3\xA3o" "\0"
+    "Guitarra" "\0"
+    "Modo 4" "\0"
+    "Um pedal" "\0"
+    "1 footswitch" "\0"
+    "2 footswitches" "\0"
+    "S\xC3\xB3 direita" "\0"
+    "S\xC3\xB3 esquerda" "\0"
+    "Nenhuma" "\0"
+    "Seca / seca" "\0"
+    "Proc. / seca" "\0"
+    "Seca / proc." "\0"
+    "Proc. / proc." "\0"
+    "S\xC3\xB3 jack" "\0"
+    "S\xC3\xB3 USB" "\0"
+    "Jack e USB" "\0"
+    "Interno" "\0"
+    "Clock do jack" "\0"
+    "Clock do USB" "\0"
+    "Clock externo" "\0"
+    "Interno e clock" "\0"
+    "Escolha" "\0"
+    "Falha" "\0"
+    "Travar" "\0"
+    "Travar sem IRQ" "\0"
+    "Desligada" "\0"
+    "Ligada" "\0"
+    "Falhou" "\0"
+    "N\xC3\xA3o suportada" "\0"
+    "Mudo" "\0"
+    "Strobe" "\0"
+    "Agulha" "\0"
+    "At\xC3\xA9 %d s" "\0"
+    "Manual" "\0"
+    "Auto" "\0"
+    "Rastro at\xC3\xA9 %d s" "\0"
+    "%d em cada preset" "\0"
+    "Brilho %d%%" "\0"
+    "m\xC3\xA1x %d \xC2\xB0" "C" "\0"
     "Falha ao gravar as configura\xC3\xA7\xC3\xB5" "es" "\0"
+    "Sobre este pedal" "\0"
+    "P\xC3\xA1gina %d" "\0"
+    "Iguais em todos os presets \xC2\xB7 gravados ao sair" "\0"
+    "%s \xC2\xB7 %d de %d \xC2\xB7 aperte MENU para mais" "\0"
+    "%s \xC2\xB7 aperte MENU para abrir" "\0"
+    "Pedal %d" "\0"
+    "%d entradas \xC2\xB7 %d sa\xC3\xAD" "das" "\0"
+    "Jack" "\0"
+    "Mostrar" "\0"
+    "Ocultar" "\0"
+    "N\xC3\xA3o medida" "\0"
+    "%d Hz \xC2\xB7 mudo" "\0"
+    "%d Hz \xC2\xB7 com som" "\0"
+    "Tempo %d BPM" "\0"
+    "Sem rastro" "\0"
+    "Vers\xC3\xA3o %s" "\0"
     "falha grave do processador" "\0"
     "acesso proibido \xC3\xA0 mem\xC3\xB3ria" "\0"
     "erro de barramento" "\0"
@@ -1445,7 +1475,11 @@ static const char pool_lang_pt_br[13161] =
     "SA\xC3\x8D" "DA R \xC2\xBB INPUT" "\0"
     "SA\xC3\x8D" "DA L \xC2\xBB AUX IN" "\0"
     "PRESET (SEM CABO)" "\0"
+    "MEDINDO" "\0"
     "INST\xC3\x81VEL" "\0"
+    "SEM SINAL" "\0"
+    "SATUROU" "\0"
+    "CANCELADO" "\0"
     "Din\xC3\xA2mica" "\0"
     "Efeitos" "\0"
     "Wah" "\0"
@@ -1466,6 +1500,8 @@ static const char pool_lang_pt_br[13161] =
     "PR\xC3\x89" "\0"
     "PISTA A" "\0"
     "PISTA B" "\0"
+    "SA\xC3\x8D" "DA L" "\0"
+    "SA\xC3\x8D" "DA R" "\0"
     "P\xC3\x93S" "\0"
     "Controles globais: falha ao gravar" "\0"
     "Demais para o processador" "\0"
@@ -1499,9 +1535,11 @@ static const char pool_lang_pt_br[13161] =
     "PRESET ATIVO" "\0"
     "BICO DO EXP 1" "\0"
     "BANK \xE2\x88\x92 E +" "\0"
+    "FS EXT. 1" "\0"
+    "FS EXT. 2" "\0"
     ;
 
-static const char pool_lang_es[13336] =
+static const char pool_lang_es[14043] =
     "ESCENA" "\0"
     "Ruteo" "\0"
     "Split" "\0"
@@ -1826,50 +1864,45 @@ static const char pool_lang_es[13336] =
     "Sigue sonando %s %s" "\0"
     "Sonando %s %s" "\0"
     "(sin nombre)" "\0"
-    "LATENCIA" "\0"
-    "SALIDA L" "\0"
-    "SALIDA R" "\0"
-    "SIN CABLE" "\0"
-    "Cable de la salida L a INPUT. Apaga ampli y auriculares: la prueba hace un clic." "\0"
-    "Cable de la salida R a INPUT. Apaga ampli y auriculares: la prueba hace un clic." "\0"
-    "Cable de FX SEND a FX RETURN. Apaga ampli y auriculares: la prueba hace un clic." "\0"
-    "Cable de la salida L a AUX IN. Apaga ampli y auriculares: la prueba hace un clic." "\0"
-    "Sin cable: la se\xC3\xB1" "al de prueba pasa por el preset activo; las salidas se silencian." "\0"
-    "MIDIENDO" "\0"
-    "NIVEL DE SE\xC3\x91" "AL %d dBFS" "\0"
-    "%s MUESTRAS A 44.1 kHz%s" "\0"
-    " \xC2\xB7 INESTABLE" "\0"
-    "%d MEDIDAS DE %s A %s%s \xC2\xB7 COINCIDE %d%%" "\0"
-    "SIN SE\xC3\x91" "AL" "\0"
-    "NO VOLVI\xC3\x93 NADA, NI A -10 dBFS: REVISA EL CABLE" "\0"
-    "EL PRESET NO DEJ\xC3\x93 PASAR NADA (\xC2\xBFGATE? \xC2\xBFVOLUMEN?)" "\0"
-    "SATURADO" "\0"
-    "USA LA ENTRADA DE L\xC3\x8DNEA (GLOBAL \xC2\xBB IN / OUT)" "\0"
-    "CANCELADO" "\0"
-    "BUFFERS %d \xC2\xB7 %s ms" "\0"
-    "CONVERSORES %s \xC2\xB7 %s ms" "\0"
-    "EL PRESET SUMA %s ms" "\0"
-    "SOLO BUFFERS: %d MUESTRAS \xC2\xB7 %s ms" "\0"
-    "MEDIR" "\0"
-    "EQ GLOBAL" "\0"
-    "CORTE GRAVES" "\0"
-    "SHELF GRAVES" "\0"
-    "BANDA 1" "\0"
-    "BANDA 2" "\0"
-    "BANDA 3" "\0"
-    "BANDA 4" "\0"
-    "SHELF AGUDOS" "\0"
-    "CORTE AGUDOS" "\0"
-    "NIVEL" "\0"
-    "NIVEL %d" "\0"
-    "FRECUENCIA" "\0"
-    "GANANCIA" "\0"
-    "EQ plano \xC2\xB7 DESHACER lo revierte" "\0"
-    "Mant\xC3\xA9n FLAT para dejar el EQ plano" "\0"
+    "Prueba de latencia" "\0"
+    "Conecta un cable de la salida L a la entrada. Apaga el ampli y los auriculares: la prueba hace un clic." "\0"
+    "Conecta un cable de la salida R a la entrada. Apaga el ampli y los auriculares: la prueba hace un clic." "\0"
+    "Conecta un cable del FX send al FX return. Apaga el ampli y los auriculares: la prueba hace un clic." "\0"
+    "Conecta un cable de la salida L al aux in. Apaga el ampli y los auriculares: la prueba hace un clic." "\0"
+    "Sin cable: la se\xC3\xB1" "al de prueba pasa por el preset que suena, y las salidas se silencian." "\0"
+    "Midiendo..." "\0"
+    "Nivel de se\xC3\xB1" "al %d dBFS" "\0"
+    "%s muestras a 44.1 kHz%s" "\0"
+    " \xC2\xB7 inestable" "\0"
+    "%d medidas de %s a %s" "\0"
+    "Sin se\xC3\xB1" "al" "\0"
+    "No volvi\xC3\xB3 nada, ni a -10 dBFS: revisa el cable" "\0"
+    "El preset no dej\xC3\xB3 pasar nada (\xC2\xBFgate? \xC2\xBFvolumen?)" "\0"
+    "Saturado" "\0"
+    "Usa la entrada de l\xC3\xADnea (Ajustes \xC2\xBB Entrada y salida)" "\0"
+    "Cancelado" "\0"
+    "Buffers %d \xC2\xB7 %s ms" "\0"
+    "Conversores %s \xC2\xB7 %s ms" "\0"
+    "El preset suma %s ms" "\0"
+    "Solo buffers: %d muestras \xC2\xB7 %s ms" "\0"
+    "Medir" "\0"
+    "Corte de graves" "\0"
+    "Shelf de graves" "\0"
+    "Banda 1" "\0"
+    "Banda 2" "\0"
+    "Banda 3" "\0"
+    "Banda 4" "\0"
+    "Shelf de agudos" "\0"
+    "Corte de agudos" "\0"
+    "Nivel %d" "\0"
+    "Frecuencia" "\0"
+    "Ganancia" "\0"
+    "EQ plano \xC2\xB7 Deshacer lo revierte" "\0"
+    "Mant\xC3\xA9n pulsado para dejar el EQ plano" "\0"
     "No se pudo guardar el EQ" "\0"
-    "EQ ON" "\0"
-    "EQ OFF" "\0"
-    "DESHACER" "\0"
+    "EQ activo" "\0"
+    "EQ apagado" "\0"
+    "Deshacer" "\0"
     "CALIBRAR EXP" "\0"
     "PULSADOR PUNTA" "\0"
     "Recorrido corto: empieza otra vez desde el tal\xC3\xB3n" "\0"
@@ -1980,7 +2013,6 @@ static const char pool_lang_es[13336] =
     "Sobregrabar" "\0"
     "Play" "\0"
     "Stop" "\0"
-    "Deshacer" "\0"
     "Rehacer" "\0"
     "Mant\xC3\xA9n: borra" "\0"
     "Mant\xC3\xA9n: sync" "\0"
@@ -2019,107 +2051,124 @@ static const char pool_lang_es[13336] =
     "Afinado" "\0"
     "%s%d cent" "\0"
     "%s%d cents" "\0"
-    "REFERENCIA A4" "\0"
-    "AUDIO AFINADOR" "\0"
-    "VISTA" "\0"
-    "NIVEL IN" "\0"
-    "ENTRADA" "\0"
-    "NIVEL AUX IN" "\0"
-    "CAB EN SALIDAS" "\0"
-    "CANALES" "\0"
-    "NIVEL GRAB." "\0"
-    "GRABACI\xC3\x93N 1 / 2" "\0"
-    "AUX EN GRAB." "\0"
-    "RETORNO DEL PC" "\0"
-    "CANAL TRS" "\0"
-    "CANAL USB" "\0"
-    "FUENTE DE TEMPO" "\0"
-    "ENVIAR CLOCK" "\0"
-    "BANDAS" "\0"
-    "TEMPO GLOBAL" "\0"
-    "JACK EXP 2" "\0"
-    "FS EXT. 1" "\0"
-    "FS EXT. 2" "\0"
-    "ENLACES" "\0"
-    "BRILLO" "\0"
-    "MARCA DE TOQUE" "\0"
-    "IDIOMA" "\0"
-    "MOTOR CAB / IR" "\0"
-    "SPILLOVER" "\0"
-    "KNOBS EN ESCENA" "\0"
-    "PANTALLA ESCENAS" "\0"
-    "TARJETAS" "\0"
-    "CADENA" "\0"
-    "CADENA + BANCO" "\0"
-    "CAMBIO DE BANCO" "\0"
-    "ESPERA" "\0"
-    "INMEDIATO" "\0"
-    "APAGAR PANTALLA" "\0"
-    "NUNCA" "\0"
-    "%d MIN" "\0"
-    "PRUEBA" "\0"
-    "TEMP. CPU" "\0"
-    "RELOJ CPU" "\0"
-    "BOOTLOADER" "\0"
-    "DIAGN\xC3\x93STICO" "\0"
-    "PROTECCI\xC3\x93N" "\0"
-    "VERSI\xC3\x93N" "\0"
-    "IN / OUT" "\0"
-    "AUDIO USB" "\0"
-    "PEDALES EXP" "\0"
-    "EXP 2 / FS EXT." "\0"
+    "Out L \xC2\xBB input" "\0"
+    "Out R \xC2\xBB input" "\0"
+    "Send \xC2\xBB return" "\0"
+    "Out L \xC2\xBB aux in" "\0"
+    "Solo el preset" "\0"
+    "%d medidas, todas iguales" "\0"
+    "%d dBFS \xC2\xB7 coincide %d%%" "\0"
+    "Coincide %d%%" "\0"
+    "Anchura" "\0"
+    "Mant\xC3\xA9n: plano" "\0"
+    "Activado: %s" "\0"
+    "Desactivado: %s" "\0"
+    "Nivel tras el EQ" "\0"
+    "Referencia A4" "\0"
+    "Sonido al afinar" "\0"
+    "Vista del afinador" "\0"
+    "Nivel de entrada" "\0"
+    "Nivel del aux in" "\0"
+    "Sonido de cab en" "\0"
+    "Canales" "\0"
+    "Grabaci\xC3\xB3n 1 / 2" "\0"
+    "Aux in en la grabaci\xC3\xB3n" "\0"
+    "Sonido del ordenador" "\0"
+    "Entrada MIDI" "\0"
+    "Canal del jack" "\0"
+    "Canal USB" "\0"
+    "Tempo desde" "\0"
+    "Enviar clock" "\0"
+    "Tempo global" "\0"
+    "Jack del pedal 2" "\0"
+    "Footswitch 1" "\0"
+    "Footswitch 2" "\0"
+    "Enlaces globales" "\0"
+    "Brillo" "\0"
+    "Marca t\xC3\xA1" "ctil" "\0"
+    "Idioma" "\0"
+    "Motor cab / IR" "\0"
+    "Colas" "\0"
+    "Knobs en escenas" "\0"
+    "Pantalla de escenas" "\0"
+    "Tarjetas" "\0"
+    "Cadena + banco" "\0"
+    "Cambio de banco" "\0"
+    "Espera" "\0"
+    "Inmediato" "\0"
+    "Pantalla se apaga" "\0"
+    "Nunca" "\0"
+    "Tras %d min" "\0"
+    "\xC3\x9Altima prueba" "\0"
+    "Procesador m\xC3\xA1s r\xC3\xA1pido" "\0"
+    "Protecci\xC3\xB3n del arranque" "\0"
+    "Diagn\xC3\xB3stico" "\0"
+    "Prueba de fallo" "\0"
+    "Versi\xC3\xB3n" "\0"
+    "Entrada y salida" "\0"
+    "Audio USB" "\0"
+    "Pedales de expresi\xC3\xB3n" "\0"
     "MIDI" "\0"
-    "PRESETS" "\0"
-    "PANTALLA" "\0"
-    "SISTEMA" "\0"
-    "AC\xC3\x9ASTICA" "\0"
-    "GUITARRA" "\0"
-    "L\xC3\x8DNEA" "\0"
-    "MODO 4" "\0"
-    "PEDAL" "\0"
-    "1 FOOTSWITCH" "\0"
-    "2 FOOTSWITCHES" "\0"
-    "L Y R" "\0"
-    "SOLO R" "\0"
-    "SOLO L" "\0"
-    "NINGUNA" "\0"
-    "SECO / SECO" "\0"
-    "PROC. / SECO" "\0"
-    "SECO / PROC." "\0"
-    "PROC. / PROC." "\0"
-    "SOLO TRS" "\0"
-    "SOLO USB" "\0"
-    "TRS Y USB" "\0"
-    "INTERNO" "\0"
-    "CLOCK TRS" "\0"
-    "CLOCK USB" "\0"
-    "CLOCK EXTERNO" "\0"
-    "INTERNO + CLOCK" "\0"
-    "ELIGE" "\0"
-    "FALLO" "\0"
-    "BLOQUEO" "\0"
-    "BLOQUEO, SIN IRQ" "\0"
-    "SIN PROTECCI\xC3\x93N" "\0"
-    "PROTEGIDO" "\0"
-    "FALL\xC3\x93" "\0"
-    "NO SOPORTADO" "\0"
-    "ABRIR \xC2\xBB" "\0"
-    "EDITAR \xC2\xBB" "\0"
-    "SILENCIO" "\0"
-    "SONIDO" "\0"
-    "STROBE" "\0"
-    "AGUJA" "\0"
-    "ORIGINAL" "\0"
-    "HASTA %d s" "\0"
-    "MANUAL" "\0"
-    "AUTO" "\0"
-    "VISIBLE" "\0"
-    "OCULTO" "\0"
-    "SPILL %s" "\0"
-    "%d ENLACES" "\0"
-    "BRILLO %d%%" "\0"
-    "M\xC3\x81X %d\xC2\xB0" "\0"
+    "Pantalla" "\0"
+    "Latencia" "\0"
+    "Acerca de" "\0"
+    "Ac\xC3\xBAstica" "\0"
+    "Guitarra" "\0"
+    "L\xC3\xADnea" "\0"
+    "Modo 4" "\0"
+    "Un pedal" "\0"
+    "1 footswitch" "\0"
+    "2 footswitches" "\0"
+    "Solo derecha" "\0"
+    "Solo izquierda" "\0"
+    "Ninguna" "\0"
+    "Seca / seca" "\0"
+    "Proc. / seca" "\0"
+    "Seca / proc." "\0"
+    "Proc. / proc." "\0"
+    "Solo jack" "\0"
+    "Solo USB" "\0"
+    "Jack y USB" "\0"
+    "Interno" "\0"
+    "Clock del jack" "\0"
+    "Clock USB" "\0"
+    "Clock externo" "\0"
+    "Interno y clock" "\0"
+    "Elige" "\0"
+    "Fallo" "\0"
+    "Bloqueo" "\0"
+    "Bloqueo sin IRQ" "\0"
+    "Inactiva" "\0"
+    "Activa" "\0"
+    "Fall\xC3\xB3" "\0"
+    "No compatible" "\0"
+    "Silenciado" "\0"
+    "Strobe" "\0"
+    "Aguja" "\0"
+    "Hasta %d s" "\0"
+    "Manual" "\0"
+    "Auto" "\0"
+    "Colas hasta %d s" "\0"
+    "%d en cada preset" "\0"
+    "Brillo %d%%" "\0"
+    "m\xC3\xA1x %d \xC2\xB0" "C" "\0"
     "No se pudo guardar la configuraci\xC3\xB3n" "\0"
+    "Acerca de este pedal" "\0"
+    "P\xC3\xA1gina %d" "\0"
+    "Iguales en todos los presets \xC2\xB7 se guardan al salir" "\0"
+    "%s \xC2\xB7 %d de %d \xC2\xB7 pulsa MENU para m\xC3\xA1s" "\0"
+    "%s \xC2\xB7 pulsa MENU para abrir" "\0"
+    "Pedal %d" "\0"
+    "%d entradas \xC2\xB7 %d salidas" "\0"
+    "Jack" "\0"
+    "Mostrar" "\0"
+    "Ocultar" "\0"
+    "Sin medir" "\0"
+    "%d Hz \xC2\xB7 silenciado" "\0"
+    "%d Hz \xC2\xB7 con sonido" "\0"
+    "Tempo %d BPM" "\0"
+    "Sin colas" "\0"
+    "Versi\xC3\xB3n %s" "\0"
     "fallo grave del procesador" "\0"
     "acceso prohibido a memoria" "\0"
     "error de bus" "\0"
@@ -2192,7 +2241,11 @@ static const char pool_lang_es[13336] =
     "SALIDA R \xC2\xBB INPUT" "\0"
     "SALIDA L \xC2\xBB AUX IN" "\0"
     "PRESET (SIN CABLE)" "\0"
+    "MIDIENDO" "\0"
     "INESTABLE" "\0"
+    "SIN SE\xC3\x91" "AL" "\0"
+    "SATURADO" "\0"
+    "CANCELADO" "\0"
     "Din\xC3\xA1mica" "\0"
     "Efectos" "\0"
     "Wah" "\0"
@@ -2213,6 +2266,8 @@ static const char pool_lang_es[13336] =
     "PRE" "\0"
     "V\xC3\x8D" "A A" "\0"
     "V\xC3\x8D" "A B" "\0"
+    "SALIDA L" "\0"
+    "SALIDA R" "\0"
     "POST" "\0"
     "Controles globales: error al guardar" "\0"
     "Demasiado para el procesador" "\0"
@@ -2246,9 +2301,11 @@ static const char pool_lang_es[13336] =
     "PRESET ACTIVO" "\0"
     "PUNTA EXP 1" "\0"
     "BANCO \xE2\x88\x92 Y +" "\0"
+    "FS EXT. 1" "\0"
+    "FS EXT. 2" "\0"
     ;
 
-static const char pool_lang_de[13097] =
+static const char pool_lang_de[13682] =
     "SZENE" "\0"
     "Routing" "\0"
     "Split" "\0"
@@ -2569,50 +2626,45 @@ static const char pool_lang_de[13097] =
     "Es l\xC3\xA4uft noch %s %s" "\0"
     "Es l\xC3\xA4uft %s %s" "\0"
     "(ohne Name)" "\0"
-    "LATENZ" "\0"
-    "AUSGANG L" "\0"
-    "AUSGANG R" "\0"
-    "OHNE KABEL" "\0"
-    "Kabel von Ausgang L zu INPUT. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
-    "Kabel von Ausgang R zu INPUT. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
-    "Kabel von FX SEND zu FX RETURN. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
-    "Kabel von Ausgang L zu AUX IN. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
-    "Ohne Kabel: das Testsignal l\xC3\xA4uft durch das aktive Preset; die Ausg\xC3\xA4nge sind stumm." "\0"
-    "MESSUNG" "\0"
-    "SIGNALPEGEL %d dBFS" "\0"
-    "%s SAMPLES BEI 44.1 kHz%s" "\0"
-    " \xC2\xB7 INSTABIL" "\0"
-    "%d L\xC3\x84UFE VON %s BIS %s%s \xC2\xB7 TREFFER %d%%" "\0"
-    "KEIN SIGNAL" "\0"
-    "NICHTS KAM ZUR\xC3\x9C" "CK, AUCH NICHT BEI -10 dBFS: KABEL PR\xC3\x9C" "FEN" "\0"
-    "DAS PRESET LIESS NICHTS DURCH (GATE? LAUTST\xC3\x84RKE?)" "\0"
-    "\xC3\x9C" "BERSTEUERT" "\0"
-    "LINE-EINGANG NUTZEN (GLOBAL \xC2\xBB IN / OUT)" "\0"
-    "ABGEBROCHEN" "\0"
-    "PUFFER %d \xC2\xB7 %s ms" "\0"
-    "WANDLER %s \xC2\xB7 %s ms" "\0"
-    "DAS PRESET ADDIERT %s ms" "\0"
-    "NUR PUFFER: %d SAMPLES \xC2\xB7 %s ms" "\0"
-    "MESSEN" "\0"
-    "GLOBALER EQ" "\0"
-    "LOW CUT" "\0"
-    "LOW SHELF" "\0"
-    "BAND 1" "\0"
-    "BAND 2" "\0"
-    "BAND 3" "\0"
-    "BAND 4" "\0"
-    "HIGH SHELF" "\0"
-    "HIGH CUT" "\0"
-    "PEGEL" "\0"
-    "PEGEL %d" "\0"
-    "FREQUENZ" "\0"
-    "GAIN" "\0"
-    "EQ flach \xC2\xB7 UNDO = zur\xC3\xBC" "ck" "\0"
-    "FLAT halten macht den EQ flach" "\0"
+    "Latenztest" "\0"
+    "Kabel von Ausgang L zum Eingang stecken. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
+    "Kabel von Ausgang R zum Eingang stecken. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
+    "Kabel von FX Send zu FX Return stecken. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
+    "Kabel von Ausgang L zu Aux In stecken. Amp und Kopfh\xC3\xB6rer aus: der Test erzeugt einen Klick." "\0"
+    "Ohne Kabel: das Testsignal l\xC3\xA4uft durch das spielende Preset, die Ausg\xC3\xA4nge sind stumm." "\0"
+    "Messung..." "\0"
+    "Signalpegel %d dBFS" "\0"
+    "%s Samples bei 44.1 kHz%s" "\0"
+    " \xC2\xB7 instabil" "\0"
+    "%d L\xC3\xA4ufe von %s bis %s" "\0"
+    "Kein Signal" "\0"
+    "Nichts kam zur\xC3\xBC" "ck, auch nicht bei -10 dBFS: Kabel pr\xC3\xBC" "fen" "\0"
+    "Das Preset lie\xC3\x9F nichts durch (Gate? Lautst\xC3\xA4rke?)" "\0"
+    "\xC3\x9C" "bersteuert" "\0"
+    "Line-Eingang nutzen (Einstellungen \xC2\xBB Ein- und Ausgang)" "\0"
+    "Abgebrochen" "\0"
+    "Puffer %d \xC2\xB7 %s ms" "\0"
+    "Wandler %s \xC2\xB7 %s ms" "\0"
+    "Das Preset addiert %s ms" "\0"
+    "Nur Puffer: %d Samples \xC2\xB7 %s ms" "\0"
+    "Messen" "\0"
+    "Low Cut" "\0"
+    "Low Shelf" "\0"
+    "Band 1" "\0"
+    "Band 2" "\0"
+    "Band 3" "\0"
+    "Band 4" "\0"
+    "High Shelf" "\0"
+    "High Cut" "\0"
+    "Pegel %d" "\0"
+    "Frequenz" "\0"
+    "Gain" "\0"
+    "EQ flach \xC2\xB7 Zur\xC3\xBC" "ck stellt ihn wieder her" "\0"
+    "Halten macht den EQ flach" "\0"
     "EQ nicht gespeichert" "\0"
-    "EQ EIN" "\0"
-    "EQ AUS" "\0"
-    "UNDO" "\0"
+    "EQ an" "\0"
+    "EQ aus" "\0"
+    "Zur\xC3\xBC" "ck" "\0"
     "EXP KALIBRIEREN" "\0"
     "SCHALTER" "\0"
     "Weg zu kurz: neu bei der Ferse beginnen" "\0"
@@ -2759,105 +2811,122 @@ static const char pool_lang_de[13097] =
     "Zu hoch" "\0"
     "Gestimmt" "\0"
     "%s%d Cent" "\0"
-    "REFERENZ A4" "\0"
-    "TUNER-AUDIO" "\0"
-    "ANZEIGE" "\0"
-    "IN-PEGEL" "\0"
-    "EINGANG" "\0"
-    "AUX-IN-PEGEL" "\0"
-    "CAB AN AUSG\xC3\x84NGEN" "\0"
-    "KAN\xC3\x84LE" "\0"
-    "REC-PEGEL" "\0"
-    "AUFNAHME 1 / 2" "\0"
-    "AUX IN REC" "\0"
-    "VOM PC" "\0"
-    "TRS-KANAL" "\0"
-    "USB-KANAL" "\0"
-    "TEMPOQUELLE" "\0"
-    "CLOCK SENDEN" "\0"
-    "B\xC3\x84NDER" "\0"
-    "GLOBALES TEMPO" "\0"
-    "EXP 2 BUCHSE" "\0"
-    "EXT. FS 1" "\0"
-    "EXT. FS 2" "\0"
-    "ZUWEISUNGEN" "\0"
-    "HELLIGKEIT" "\0"
-    "TOUCH-MARKE" "\0"
-    "SPRACHE" "\0"
-    "CAB / IR-ENGINE" "\0"
-    "SPILLOVER" "\0"
-    "REGLER IN SZENE" "\0"
-    "SZENEN-ANSICHT" "\0"
-    "KARTEN" "\0"
-    "KETTE" "\0"
-    "KETTE + BANK" "\0"
-    "BANKWECHSEL" "\0"
-    "WARTEN" "\0"
-    "SOFORT" "\0"
-    "DISPLAY AUS" "\0"
-    "NIE" "\0"
-    "%d MIN" "\0"
-    "TEST" "\0"
-    "CPU-TEMP." "\0"
-    "CPU-TAKT" "\0"
-    "BOOTLOADER" "\0"
-    "DIAGNOSE" "\0"
-    "SCHUTZ" "\0"
-    "VERSION" "\0"
-    "IN / OUT" "\0"
-    "USB-AUDIO" "\0"
-    "EXP-PEDALE" "\0"
-    "EXP 2 / EXT. FS" "\0"
+    "Out L \xC2\xBB input" "\0"
+    "Out R \xC2\xBB input" "\0"
+    "Send \xC2\xBB return" "\0"
+    "Out L \xC2\xBB aux in" "\0"
+    "Nur Preset" "\0"
+    "%d L\xC3\xA4ufe, alle gleich" "\0"
+    "%d dBFS \xC2\xB7 Treffer %d%%" "\0"
+    "Treffer %d%%" "\0"
+    "Breite" "\0"
+    "Halten: flach" "\0"
+    "%s ist an" "\0"
+    "%s ist aus" "\0"
+    "Pegel nach dem EQ" "\0"
+    "Referenz A4" "\0"
+    "Ton beim Stimmen" "\0"
+    "Stimmger\xC3\xA4t-Ansicht" "\0"
+    "Eingangspegel" "\0"
+    "Aux-In-Pegel" "\0"
+    "Cab-Sound auf" "\0"
+    "Kan\xC3\xA4le" "\0"
+    "Aufnahme 1 / 2" "\0"
+    "Aux In aufnehmen" "\0"
+    "Ton vom Computer" "\0"
+    "MIDI-Eingang" "\0"
+    "Kanal Buchse" "\0"
+    "Kanal USB" "\0"
+    "Tempo von" "\0"
+    "Clock senden" "\0"
+    "Globales Tempo" "\0"
+    "Buchse Pedal 2" "\0"
+    "Fu\xC3\x9Fschalter 1" "\0"
+    "Fu\xC3\x9Fschalter 2" "\0"
+    "Globale Zuweisungen" "\0"
+    "Helligkeit" "\0"
+    "Touch-Marke" "\0"
+    "Sprache" "\0"
+    "Cab/IR-Engine" "\0"
+    "Ausklang" "\0"
+    "Regler in Szenen" "\0"
+    "Szenen-Ansicht" "\0"
+    "Karten" "\0"
+    "Kette + Bank" "\0"
+    "Bankwechsel" "\0"
+    "Warten" "\0"
+    "Sofort" "\0"
+    "Display aus" "\0"
+    "Nie" "\0"
+    "Nach %d min" "\0"
+    "Letzter Test" "\0"
+    "Schnellerer Prozessor" "\0"
+    "Startschutz" "\0"
+    "Diagnose" "\0"
+    "Absturztest" "\0"
+    "Version" "\0"
+    "Ein- und Ausgang" "\0"
+    "USB-Audio" "\0"
+    "EXP-Pedale" "\0"
     "MIDI" "\0"
-    "PRESETS" "\0"
-    "SYSTEM" "\0"
-    "AKUSTIK" "\0"
-    "GITARRE" "\0"
-    "LINE" "\0"
-    "MODUS 4" "\0"
-    "PEDAL" "\0"
-    "1 FOOTSWITCH" "\0"
-    "2 FOOTSWITCHES" "\0"
-    "L UND R" "\0"
-    "NUR R" "\0"
-    "NUR L" "\0"
-    "KEINE" "\0"
-    "DRY / DRY" "\0"
-    "WET / DRY" "\0"
-    "DRY / WET" "\0"
-    "WET / WET" "\0"
-    "NUR TRS" "\0"
-    "NUR USB" "\0"
-    "TRS UND USB" "\0"
-    "INTERN" "\0"
-    "TRS-CLOCK" "\0"
-    "USB-CLOCK" "\0"
-    "EXTERNE CLOCK" "\0"
-    "INTERN + CLOCK" "\0"
-    "W\xC3\x84HLEN" "\0"
-    "FEHLER" "\0"
-    "H\xC3\x84NGER" "\0"
-    "H\xC3\x84NGER, OHNE IRQ" "\0"
-    "UNGESCH\xC3\x9CTZT" "\0"
-    "GESCH\xC3\x9CTZT" "\0"
-    "NICHT M\xC3\x96GLICH" "\0"
-    "\xC3\x96" "FFNEN \xC2\xBB" "\0"
-    "EDIT \xC2\xBB" "\0"
-    "STUMM" "\0"
-    "TON" "\0"
-    "STROBE" "\0"
-    "NADEL" "\0"
-    "ORIGINAL" "\0"
-    "BIS %d s" "\0"
-    "MANUELL" "\0"
-    "AUTO" "\0"
-    "SICHTBAR" "\0"
-    "VERBORGEN" "\0"
-    "SPILL %s" "\0"
-    "%d ZUWEISUNGEN" "\0"
-    "HELLIGKEIT %d%%" "\0"
-    "MAX %d\xC2\xB0" "\0"
+    "Anzeige" "\0"
+    "Latenz" "\0"
+    "Info" "\0"
+    "Akustik" "\0"
+    "Gitarre" "\0"
+    "Line" "\0"
+    "Modus 4" "\0"
+    "Ein Pedal" "\0"
+    "1 Fu\xC3\x9Fschalter" "\0"
+    "2 Fu\xC3\x9Fschalter" "\0"
+    "Nur rechts" "\0"
+    "Nur links" "\0"
+    "Keine" "\0"
+    "Dry / dry" "\0"
+    "Wet / dry" "\0"
+    "Dry / wet" "\0"
+    "Wet / wet" "\0"
+    "Nur Buchse" "\0"
+    "Nur USB" "\0"
+    "Buchse und USB" "\0"
+    "Intern" "\0"
+    "Buchsen-Clock" "\0"
+    "USB-Clock" "\0"
+    "Externe Clock" "\0"
+    "Intern und Clock" "\0"
+    "W\xC3\xA4hlen" "\0"
+    "Fehler" "\0"
+    "H\xC3\xA4nger" "\0"
+    "H\xC3\xA4nger ohne IRQ" "\0"
+    "Fehlgeschlagen" "\0"
+    "Nicht m\xC3\xB6glich" "\0"
+    "Stumm" "\0"
+    "Strobe" "\0"
+    "Nadel" "\0"
+    "Bis %d s" "\0"
+    "Manuell" "\0"
+    "Auto" "\0"
+    "Ausklang bis %d s" "\0"
+    "%d in jedem Preset" "\0"
+    "Helligkeit %d%%" "\0"
+    "max %d \xC2\xB0" "C" "\0"
     "Einstellungen nicht gespeichert" "\0"
+    "\xC3\x9C" "ber dieses Pedal" "\0"
+    "Seite %d" "\0"
+    "F\xC3\xBCr alle Presets gleich \xC2\xB7 beim Verlassen gespeichert" "\0"
+    "%s \xC2\xB7 %d von %d \xC2\xB7 MENU dr\xC3\xBC" "cken f\xC3\xBCr mehr" "\0"
+    "%s \xC2\xB7 MENU dr\xC3\xBC" "cken zum \xC3\x96" "ffnen" "\0"
+    "Pedal %d" "\0"
+    "%d ein \xC2\xB7 %d aus" "\0"
+    "Buchse" "\0"
+    "Zeigen" "\0"
+    "Ausblenden" "\0"
+    "Nicht gemessen" "\0"
+    "%d Hz \xC2\xB7 stumm" "\0"
+    "%d Hz \xC2\xB7 mit Ton" "\0"
+    "Tempo %d BPM" "\0"
+    "Kein Ausklang" "\0"
+    "Version %s" "\0"
     "Prozessor-Hard-Fault" "\0"
     "verbotener Speicherzugriff" "\0"
     "Busfehler" "\0"
@@ -2930,7 +2999,11 @@ static const char pool_lang_de[13097] =
     "OUT R \xC2\xBB INPUT" "\0"
     "OUT L \xC2\xBB AUX IN" "\0"
     "PRESET (OHNE KABEL)" "\0"
+    "MESSUNG" "\0"
     "INSTABIL" "\0"
+    "KEIN SIGNAL" "\0"
+    "\xC3\x9C" "BERSTEUERT" "\0"
+    "ABGEBROCHEN" "\0"
     "Dynamik" "\0"
     "Wah" "\0"
     "Drive" "\0"
@@ -2985,9 +3058,11 @@ static const char pool_lang_de[13097] =
     "AKTIVES PRESET" "\0"
     "EXP 1 SPITZE" "\0"
     "BANK \xE2\x88\x92 & +" "\0"
+    "EXT. FS 1" "\0"
+    "EXT. FS 2" "\0"
     ;
 
-static const char pool_lang_it[13280] =
+static const char pool_lang_it[13897] =
     "SCENA" "\0"
     "Percorso" "\0"
     "Split" "\0"
@@ -3310,50 +3385,44 @@ static const char pool_lang_it[13280] =
     "Suona ancora %s %s" "\0"
     "Suona %s %s" "\0"
     "(senza nome)" "\0"
-    "LATENZA" "\0"
-    "USCITA L" "\0"
-    "USCITA R" "\0"
-    "SENZA CAVO" "\0"
-    "Cavo dall'uscita L a INPUT. Spegni ampli e cuffie: il test fa un clic." "\0"
-    "Cavo dall'uscita R a INPUT. Spegni ampli e cuffie: il test fa un clic." "\0"
-    "Cavo da FX SEND a FX RETURN. Spegni ampli e cuffie: il test fa un clic." "\0"
-    "Cavo dall'uscita L a AUX IN. Spegni ampli e cuffie: il test fa un clic." "\0"
-    "Senza cavo: il segnale di test passa nel preset attivo; le uscite sono mute." "\0"
-    "MISURAZIONE" "\0"
-    "LIVELLO SEGNALE %d dBFS" "\0"
-    "%s CAMPIONI A 44.1 kHz%s" "\0"
-    " \xC2\xB7 INSTABILE" "\0"
-    "%d MISURE DA %s A %s%s \xC2\xB7 COERENZA %d%%" "\0"
-    "NESSUN SEGNALE" "\0"
-    "NON \xC3\x88 TORNATO NULLA, NEANCHE A -10 dBFS: CONTROLLA IL CAVO" "\0"
-    "IL PRESET NON HA FATTO PASSARE NULLA (GATE? VOLUME?)" "\0"
-    "SATURATO" "\0"
-    "USA L'INGRESSO LINEA (GLOBAL \xC2\xBB IN / OUT)" "\0"
-    "ANNULLATO" "\0"
-    "BUFFER %d \xC2\xB7 %s ms" "\0"
-    "CONVERTITORI %s \xC2\xB7 %s ms" "\0"
-    "IL PRESET AGGIUNGE %s ms" "\0"
-    "SOLO BUFFER: %d CAMPIONI \xC2\xB7 %s ms" "\0"
-    "MISURA" "\0"
-    "EQ GLOBALE" "\0"
-    "TAGLIO BASSI" "\0"
-    "SHELF BASSI" "\0"
-    "BANDA 1" "\0"
-    "BANDA 2" "\0"
-    "BANDA 3" "\0"
-    "BANDA 4" "\0"
-    "SHELF ALTI" "\0"
-    "TAGLIO ALTI" "\0"
-    "LIVELLO" "\0"
-    "LIVELLO %d" "\0"
-    "FREQUENZA" "\0"
-    "GUADAGNO" "\0"
-    "EQ piatto \xC2\xB7 INDIETRO ripristina" "\0"
-    "Tieni FLAT per appiattire l'EQ" "\0"
+    "Test di latenza" "\0"
+    "Collega un cavo dall'uscita L all'ingresso. Spegni ampli e cuffie: il test fa un clic." "\0"
+    "Collega un cavo dall'uscita R all'ingresso. Spegni ampli e cuffie: il test fa un clic." "\0"
+    "Collega un cavo dall'FX send all'FX return. Spegni ampli e cuffie: il test fa un clic." "\0"
+    "Collega un cavo dall'uscita L all'aux in. Spegni ampli e cuffie: il test fa un clic." "\0"
+    "Senza cavo: il segnale di test passa nel preset in uso, e le uscite sono mute." "\0"
+    "Misurazione..." "\0"
+    "Livello segnale %d dBFS" "\0"
+    "%s campioni a 44.1 kHz%s" "\0"
+    " \xC2\xB7 instabile" "\0"
+    "%d misure da %s a %s" "\0"
+    "Nessun segnale" "\0"
+    "Non \xC3\xA8 tornato nulla, neanche a -10 dBFS: controlla il cavo" "\0"
+    "Il preset non ha fatto passare nulla (gate? volume?)" "\0"
+    "Saturato" "\0"
+    "Usa l'ingresso linea (Impostazioni \xC2\xBB Ingresso e uscita)" "\0"
+    "Annullato" "\0"
+    "Buffer %d \xC2\xB7 %s ms" "\0"
+    "Convertitori %s \xC2\xB7 %s ms" "\0"
+    "Il preset aggiunge %s ms" "\0"
+    "Solo buffer: %d campioni \xC2\xB7 %s ms" "\0"
+    "Misura" "\0"
+    "Taglio bassi" "\0"
+    "Shelf bassi" "\0"
+    "Banda 1" "\0"
+    "Banda 2" "\0"
+    "Banda 3" "\0"
+    "Banda 4" "\0"
+    "Shelf alti" "\0"
+    "Taglio alti" "\0"
+    "Livello %d" "\0"
+    "Frequenza" "\0"
+    "Guadagno" "\0"
+    "EQ piatto \xC2\xB7 Annulla lo ripristina" "\0"
+    "Tieni premuto per appiattire l'EQ" "\0"
     "Impossibile salvare l'EQ" "\0"
-    "EQ ON" "\0"
-    "EQ OFF" "\0"
-    "INDIETRO" "\0"
+    "EQ attivo" "\0"
+    "EQ spento" "\0"
     "CALIBRA EXP" "\0"
     "SWITCH PUNTA" "\0"
     "Escursione troppo corta: ricomincia dal tallone" "\0"
@@ -3499,105 +3568,124 @@ static const char pool_lang_it[13280] =
     "Troppo alto" "\0"
     "Intonato" "\0"
     "%s%d cent" "\0"
-    "RIFERIMENTO A4" "\0"
-    "AUDIO ACCORD." "\0"
-    "DISPLAY" "\0"
-    "LIVELLO IN" "\0"
-    "INGRESSO" "\0"
-    "LIVELLO AUX IN" "\0"
-    "CAB SULLE USCITE" "\0"
-    "CANALI" "\0"
-    "LIVELLO REC" "\0"
-    "REGISTRAZ. 1 / 2" "\0"
-    "AUX IN REC" "\0"
-    "RITORNO PC" "\0"
-    "CANALE TRS" "\0"
-    "CANALE USB" "\0"
-    "FONTE TEMPO" "\0"
-    "INVIA CLOCK" "\0"
-    "BANDE" "\0"
-    "TEMPO GLOBALE" "\0"
-    "JACK EXP 2" "\0"
-    "FS EST. 1" "\0"
-    "FS EST. 2" "\0"
-    "COLLEGAMENTI" "\0"
-    "LUMINOSIT\xC3\x80" "\0"
-    "SEGNO TOCCO" "\0"
-    "LINGUA" "\0"
-    "MOTORE CAB / IR" "\0"
-    "SPILLOVER" "\0"
-    "MANOPOLE IN SCENA" "\0"
-    "SCHERMO SCENE" "\0"
-    "SCHEDE" "\0"
-    "CATENA" "\0"
-    "CATENA + BANCO" "\0"
-    "CAMBIO BANCO" "\0"
-    "ATTESA" "\0"
-    "IMMEDIATO" "\0"
-    "SPEGNI SCHERMO" "\0"
-    "MAI" "\0"
-    "%d MIN" "\0"
-    "TEST" "\0"
-    "TEMP. CPU" "\0"
-    "CLOCK CPU" "\0"
-    "BOOTLOADER" "\0"
-    "DIAGNOSTICA" "\0"
-    "PROTEZIONE" "\0"
-    "VERSIONE" "\0"
-    "IN / OUT" "\0"
-    "AUDIO USB" "\0"
-    "PEDALI EXP" "\0"
-    "EXP 2 / FS EST." "\0"
+    "Out L \xC2\xBB input" "\0"
+    "Out R \xC2\xBB input" "\0"
+    "Send \xC2\xBB return" "\0"
+    "Out L \xC2\xBB aux in" "\0"
+    "Solo preset" "\0"
+    "%d misure, tutte uguali" "\0"
+    "%d dBFS \xC2\xB7 coerenza %d%%" "\0"
+    "Coerenza %d%%" "\0"
+    "Larghezza" "\0"
+    "Tieni: piatto" "\0"
+    "Attivo: %s" "\0"
+    "Spento: %s" "\0"
+    "Livello dopo l'EQ" "\0"
+    "Riferimento A4" "\0"
+    "Suono accordando" "\0"
+    "Vista accordatore" "\0"
+    "Livello ingresso" "\0"
+    "Livello aux in" "\0"
+    "Suono cab su" "\0"
+    "Canali" "\0"
+    "Livello registrazione" "\0"
+    "Registrazione 1 / 2" "\0"
+    "Aux in registrato" "\0"
+    "Suono dal computer" "\0"
+    "Ingresso MIDI" "\0"
+    "Canale jack" "\0"
+    "Canale USB" "\0"
+    "Tempo da" "\0"
+    "Invia clock" "\0"
+    "Tempo globale" "\0"
+    "Jack pedale 2" "\0"
+    "Footswitch 1" "\0"
+    "Footswitch 2" "\0"
+    "Collegamenti globali" "\0"
+    "Luminosit\xC3\xA0" "\0"
+    "Segno tocco" "\0"
+    "Lingua" "\0"
+    "Motore cab / IR" "\0"
+    "Coda" "\0"
+    "Manopole in scena" "\0"
+    "Schermata scene" "\0"
+    "Schede" "\0"
+    "Catena + banco" "\0"
+    "Cambio banco" "\0"
+    "Attesa" "\0"
+    "Immediato" "\0"
+    "Schermo si spegne" "\0"
+    "Mai" "\0"
+    "Dopo %d min" "\0"
+    "Ultimo test" "\0"
+    "Processore pi\xC3\xB9 veloce" "\0"
+    "Protezione avvio" "\0"
+    "Diagnostica" "\0"
+    "Test di crash" "\0"
+    "Versione" "\0"
+    "Ingresso e uscita" "\0"
+    "Audio USB" "\0"
+    "Pedali EXP" "\0"
     "MIDI" "\0"
-    "PRESET" "\0"
-    "SISTEMA" "\0"
-    "ACUSTICA" "\0"
-    "CHITARRA" "\0"
-    "LINEA" "\0"
-    "MODALIT\xC3\x80 4" "\0"
-    "PEDALE" "\0"
-    "1 FOOTSWITCH" "\0"
-    "2 FOOTSWITCH" "\0"
-    "L E R" "\0"
-    "SOLO R" "\0"
-    "SOLO L" "\0"
-    "DRY / DRY" "\0"
-    "WET / DRY" "\0"
-    "DRY / WET" "\0"
-    "WET / WET" "\0"
-    "SOLO TRS" "\0"
-    "SOLO USB" "\0"
-    "TRS E USB" "\0"
-    "INTERNO" "\0"
-    "CLOCK TRS" "\0"
-    "CLOCK USB" "\0"
-    "CLOCK ESTERNO" "\0"
-    "INTERNO + CLOCK" "\0"
-    "SCEGLI" "\0"
-    "ERRORE" "\0"
-    "STALLO" "\0"
-    "STALLO SENZA IRQ" "\0"
-    "NON PROTETTO" "\0"
-    "PROTETTO" "\0"
-    "FALLITO" "\0"
-    "NON SUPPORTATO" "\0"
-    "APRI \xC2\xBB" "\0"
-    "MODIFICA \xC2\xBB" "\0"
-    "MUTO" "\0"
-    "SUONO" "\0"
-    "STROBO" "\0"
-    "LANCETTA" "\0"
-    "ORIGINALE" "\0"
-    "FINO A %d s" "\0"
-    "MANUALE" "\0"
-    "AUTO" "\0"
-    "VISIBILE" "\0"
-    "NASCOSTO" "\0"
-    "SPILL %s" "\0"
-    "%d COLLEG." "\0"
-    "LUMINOSIT\xC3\x80 %d%%" "\0"
-    "MAX %d\xC2\xB0" "\0"
+    "Display" "\0"
+    "Latenza" "\0"
+    "Info" "\0"
+    "Acustica" "\0"
+    "Chitarra" "\0"
+    "Linea" "\0"
+    "Modo 4" "\0"
+    "Un pedale" "\0"
+    "1 footswitch" "\0"
+    "2 footswitch" "\0"
+    "Solo destra" "\0"
+    "Solo sinistra" "\0"
+    "Nessuna" "\0"
+    "Dry / dry" "\0"
+    "Wet / dry" "\0"
+    "Dry / wet" "\0"
+    "Wet / wet" "\0"
+    "Solo jack" "\0"
+    "Solo USB" "\0"
+    "Jack e USB" "\0"
+    "Interno" "\0"
+    "Clock jack" "\0"
+    "Clock USB" "\0"
+    "Clock esterno" "\0"
+    "Interno e clock" "\0"
+    "Scegli" "\0"
+    "Errore" "\0"
+    "Blocco senza IRQ" "\0"
+    "Disattiva" "\0"
+    "Attiva" "\0"
+    "Fallita" "\0"
+    "Non supportata" "\0"
+    "Muto" "\0"
+    "Strobe" "\0"
+    "Ago" "\0"
+    "Fino a %d s" "\0"
+    "Manuale" "\0"
+    "Auto" "\0"
+    "Coda fino a %d s" "\0"
+    "%d in ogni preset" "\0"
+    "Luminosit\xC3\xA0 %d%%" "\0"
+    "max %d \xC2\xB0" "C" "\0"
     "Impossibile salvare le impostazioni" "\0"
+    "Info su questo pedale" "\0"
+    "Pagina %d" "\0"
+    "Uguali per ogni preset \xC2\xB7 salvate all'uscita" "\0"
+    "%s \xC2\xB7 %d di %d \xC2\xB7 premi MENU per altro" "\0"
+    "%s \xC2\xB7 premi MENU per aprire" "\0"
+    "Pedale %d" "\0"
+    "%d in \xC2\xB7 %d out" "\0"
+    "Jack" "\0"
+    "Mostra" "\0"
+    "Nascondi" "\0"
+    "Non misurata" "\0"
+    "%d Hz \xC2\xB7 muto" "\0"
+    "%d Hz \xC2\xB7 con suono" "\0"
+    "Tempo %d BPM" "\0"
+    "Nessuna coda" "\0"
+    "Versione %s" "\0"
     "errore grave del processore" "\0"
     "accesso vietato alla memoria" "\0"
     "errore di bus" "\0"
@@ -3670,7 +3758,11 @@ static const char pool_lang_it[13280] =
     "USCITA R \xC2\xBB INPUT" "\0"
     "USCITA L \xC2\xBB AUX IN" "\0"
     "PRESET (SENZA CAVO)" "\0"
+    "MISURAZIONE" "\0"
     "INSTABILE" "\0"
+    "NESSUN SEGNALE" "\0"
+    "SATURATO" "\0"
+    "ANNULLATO" "\0"
     "Dinamica" "\0"
     "Effetti" "\0"
     "Wah" "\0"
@@ -3690,6 +3782,8 @@ static const char pool_lang_it[13280] =
     "PRE" "\0"
     "RAMO A" "\0"
     "RAMO B" "\0"
+    "USCITA L" "\0"
+    "USCITA R" "\0"
     "POST" "\0"
     "Controlli globali: non salvati" "\0"
     "Troppo per il processore" "\0"
@@ -3723,6 +3817,8 @@ static const char pool_lang_it[13280] =
     "PRESET ATTIVO" "\0"
     "PUNTA EXP 1" "\0"
     "BANK \xE2\x88\x92 E +" "\0"
+    "FS EST. 1" "\0"
+    "FS EST. 2" "\0"
     ;
 
 const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
@@ -4060,466 +4156,484 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_BANK_PLAYING_NOW] = pool_lang_en + 4545,
         [MSG_SCREENS_UNNAMED] = pool_lang_en + 4559,
         [MSG_LATENCY_SCR_TITLE] = pool_lang_en + 4569,
-        [MSG_LATENCY_SCR_ROUTE_OUT_L] = pool_lang_en + 4577,
-        [MSG_LATENCY_SCR_ROUTE_OUT_R] = pool_lang_en + 4586,
-        [MSG_LATENCY_SCR_NO_CABLE] = pool_lang_en + 4595,
-        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_en + 4604,
-        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_en + 4687,
-        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_en + 4770,
-        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_en + 4856,
-        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_en + 4940,
-        [MSG_LATENCY_SCR_MEASURING] = pool_lang_en + 5021,
-        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_en + 5031,
-        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_en + 5052,
-        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_en + 5077,
-        [MSG_LATENCY_SCR_RUNS] = pool_lang_en + 5090,
-        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_en + 5128,
-        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_en + 5138,
-        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_en + 5195,
-        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_en + 5242,
-        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_en + 5250,
-        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_en + 5290,
-        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_en + 5299,
-        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_en + 5319,
-        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_en + 5342,
-        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_en + 5364,
-        [MSG_LATENCY_SCR_MEASURE] = pool_lang_en + 5399,
-        [MSG_EQ_TITLE] = pool_lang_en + 5407,
-        [MSG_EQ_LOW_CUT] = pool_lang_en + 5417,
-        [MSG_EQ_LOW_SHELF] = pool_lang_en + 5425,
-        [MSG_EQ_BAND_1] = pool_lang_en + 5435,
-        [MSG_EQ_BAND_2] = pool_lang_en + 5442,
-        [MSG_EQ_BAND_3] = pool_lang_en + 5449,
-        [MSG_EQ_BAND_4] = pool_lang_en + 5456,
-        [MSG_EQ_HIGH_SHELF] = pool_lang_en + 5463,
-        [MSG_EQ_HIGH_CUT] = pool_lang_en + 5474,
-        [MSG_EQ_LEVEL] = pool_lang_en + 5483,
-        [MSG_EQ_LEVEL_VALUE] = pool_lang_en + 5489,
-        [MSG_EQ_FREQUENCY] = pool_lang_en + 5498,
-        [MSG_EQ_GAIN] = pool_lang_en + 5508,
-        [MSG_EQ_FLATTENED] = pool_lang_en + 5513,
-        [MSG_EQ_HOLD_FLAT] = pool_lang_en + 5537,
-        [MSG_EQ_SAVE_FAILED] = pool_lang_en + 5565,
-        [MSG_EQ_EQ_ON] = pool_lang_en + 5587,
-        [MSG_EQ_EQ_OFF] = pool_lang_en + 5593,
-        [MSG_EQ_UNDO] = pool_lang_en + 5600,
-        [MSG_EXPCAL_TITLE] = pool_lang_en + 5605,
+        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_en + 4582,
+        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_en + 4683,
+        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_en + 4784,
+        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_en + 4892,
+        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_en + 4994,
+        [MSG_LATENCY_SCR_MEASURING] = pool_lang_en + 5080,
+        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_en + 5093,
+        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_en + 5114,
+        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_en + 5139,
+        [MSG_LATENCY_SCR_RUNS] = pool_lang_en + 5152,
+        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_en + 5174,
+        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_en + 5184,
+        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_en + 5241,
+        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_en + 5288,
+        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_en + 5296,
+        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_en + 5346,
+        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_en + 5355,
+        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_en + 5375,
+        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_en + 5398,
+        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_en + 5420,
+        [MSG_LATENCY_SCR_MEASURE] = pool_lang_en + 5455,
+        [MSG_EQ_LOW_CUT] = pool_lang_en + 5463,
+        [MSG_EQ_LOW_SHELF] = pool_lang_en + 5471,
+        [MSG_EQ_BAND_1] = pool_lang_en + 5481,
+        [MSG_EQ_BAND_2] = pool_lang_en + 5488,
+        [MSG_EQ_BAND_3] = pool_lang_en + 5495,
+        [MSG_EQ_BAND_4] = pool_lang_en + 5502,
+        [MSG_EQ_HIGH_SHELF] = pool_lang_en + 5509,
+        [MSG_EQ_HIGH_CUT] = pool_lang_en + 5520,
+        [MSG_EQ_LEVEL] = pool_lang_en + 824,
+        [MSG_EQ_LEVEL_VALUE] = pool_lang_en + 5529,
+        [MSG_EQ_FREQUENCY] = pool_lang_en + 5538,
+        [MSG_EQ_GAIN] = pool_lang_en + 5548,
+        [MSG_EQ_FLATTENED] = pool_lang_en + 5553,
+        [MSG_EQ_HOLD_FLAT] = pool_lang_en + 5582,
+        [MSG_EQ_SAVE_FAILED] = pool_lang_en + 5605,
+        [MSG_EQ_EQ_ON] = pool_lang_en + 5627,
+        [MSG_EQ_EQ_OFF] = pool_lang_en + 5633,
+        [MSG_EQ_UNDO] = pool_lang_en + 5640,
+        [MSG_EXPCAL_TITLE] = pool_lang_en + 5645,
         [MSG_EXPCAL_HEEL] = pool_lang_en + 1739,
         [MSG_EXPCAL_TOE] = pool_lang_en + 1744,
-        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_en + 5619,
-        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_en + 5630,
-        [MSG_EXPCAL_CALIBRATED] = pool_lang_en + 5673,
-        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_en + 5691,
-        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_en + 5731,
-        [MSG_EXPCAL_NONE] = pool_lang_en + 5762,
-        [MSG_EXPCAL_HINT_HEEL] = pool_lang_en + 5767,
-        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_en + 5812,
-        [MSG_EXPCAL_HINT_TOE] = pool_lang_en + 5880,
-        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_en + 5919,
-        [MSG_EXPCAL_HINT_JACK] = pool_lang_en + 5994,
-        [MSG_EXPCAL_HINT_IDLE] = pool_lang_en + 6061,
-        [MSG_EXPCAL_NEXT] = pool_lang_en + 6124,
-        [MSG_EXPCAL_CALIBRATE] = pool_lang_en + 6129,
-        [MSG_EXPCAL_NOW] = pool_lang_en + 6139,
-        [MSG_EXPCAL_K1_HEEL] = pool_lang_en + 6143,
-        [MSG_EXPCAL_K2_TOE] = pool_lang_en + 6151,
-        [MSG_EXPCAL_K3_SWITCH] = pool_lang_en + 6158,
-        [MSG_SAVE_SAVED] = pool_lang_en + 6168,
-        [MSG_SAVE_PICK_OTHER] = pool_lang_en + 6187,
-        [MSG_SAVE_SWAPPED] = pool_lang_en + 6213,
-        [MSG_SAVE_BAR] = pool_lang_en + 6231,
-        [MSG_SAVE_NOTE_CHANGED] = pool_lang_en + 6236,
-        [MSG_SAVE_NOTE] = pool_lang_en + 6280,
-        [MSG_SAVE_TO] = pool_lang_en + 6312,
-        [MSG_SAVE_SAME] = pool_lang_en + 6320,
-        [MSG_SAVE_REPLACES_USER] = pool_lang_en + 6352,
-        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_en + 6376,
-        [MSG_SAVE_FREE] = pool_lang_en + 6414,
-        [MSG_SAVE_ROW_NAME] = pool_lang_en + 6446,
-        [MSG_SAVE_KNOB2] = pool_lang_en + 6451,
+        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_en + 5659,
+        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_en + 5670,
+        [MSG_EXPCAL_CALIBRATED] = pool_lang_en + 5713,
+        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_en + 5731,
+        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_en + 5771,
+        [MSG_EXPCAL_NONE] = pool_lang_en + 5802,
+        [MSG_EXPCAL_HINT_HEEL] = pool_lang_en + 5807,
+        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_en + 5852,
+        [MSG_EXPCAL_HINT_TOE] = pool_lang_en + 5920,
+        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_en + 5959,
+        [MSG_EXPCAL_HINT_JACK] = pool_lang_en + 6034,
+        [MSG_EXPCAL_HINT_IDLE] = pool_lang_en + 6101,
+        [MSG_EXPCAL_NEXT] = pool_lang_en + 6164,
+        [MSG_EXPCAL_CALIBRATE] = pool_lang_en + 6169,
+        [MSG_EXPCAL_NOW] = pool_lang_en + 6179,
+        [MSG_EXPCAL_K1_HEEL] = pool_lang_en + 6183,
+        [MSG_EXPCAL_K2_TOE] = pool_lang_en + 6191,
+        [MSG_EXPCAL_K3_SWITCH] = pool_lang_en + 6198,
+        [MSG_SAVE_SAVED] = pool_lang_en + 6208,
+        [MSG_SAVE_PICK_OTHER] = pool_lang_en + 6227,
+        [MSG_SAVE_SWAPPED] = pool_lang_en + 6253,
+        [MSG_SAVE_BAR] = pool_lang_en + 6271,
+        [MSG_SAVE_NOTE_CHANGED] = pool_lang_en + 6276,
+        [MSG_SAVE_NOTE] = pool_lang_en + 6320,
+        [MSG_SAVE_TO] = pool_lang_en + 6352,
+        [MSG_SAVE_SAME] = pool_lang_en + 6360,
+        [MSG_SAVE_REPLACES_USER] = pool_lang_en + 6392,
+        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_en + 6416,
+        [MSG_SAVE_FREE] = pool_lang_en + 6454,
+        [MSG_SAVE_ROW_NAME] = pool_lang_en + 6486,
+        [MSG_SAVE_KNOB2] = pool_lang_en + 6491,
         [MSG_SAVE_CANCEL] = pool_lang_en + 2369,
-        [MSG_SAVE_SWAP_BTN] = pool_lang_en + 6458,
-        [MSG_SAVE_SWAP_TWO] = pool_lang_en + 6463,
-        [MSG_SAVE_REPLACE] = pool_lang_en + 6476,
-        [MSG_SAVE_SAVING] = pool_lang_en + 6484,
-        [MSG_NAME_BAR_SCENE] = pool_lang_en + 6494,
-        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_en + 6508,
-        [MSG_NAME_BAR_FAV] = pool_lang_en + 6524,
-        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_en + 6537,
+        [MSG_SAVE_SWAP_BTN] = pool_lang_en + 6498,
+        [MSG_SAVE_SWAP_TWO] = pool_lang_en + 6503,
+        [MSG_SAVE_REPLACE] = pool_lang_en + 6516,
+        [MSG_SAVE_SAVING] = pool_lang_en + 6524,
+        [MSG_NAME_BAR_SCENE] = pool_lang_en + 6534,
+        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_en + 6548,
+        [MSG_NAME_BAR_FAV] = pool_lang_en + 6564,
+        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_en + 6577,
         [MSG_NAME_COUNT] = pool_lang_en + 116,
-        [MSG_NAME_EXISTS] = pool_lang_en + 6553,
-        [MSG_NAME_KEY_SPACE] = pool_lang_en + 6584,
+        [MSG_NAME_EXISTS] = pool_lang_en + 6593,
+        [MSG_NAME_KEY_SPACE] = pool_lang_en + 6624,
         [MSG_NAME_KEY_DELETE] = pool_lang_en + 1243,
-        [MSG_NAME_KEY_DONE] = pool_lang_en + 6590,
-        [MSG_TURBO_TITLE] = pool_lang_en + 6595,
-        [MSG_TURBO_WARNING] = pool_lang_en + 6601,
-        [MSG_TURBO_BAR] = pool_lang_en + 6862,
-        [MSG_TURBO_NOTE] = pool_lang_en + 6873,
-        [MSG_PRESETS_NOTE] = pool_lang_en + 6889,
-        [MSG_MENU_TITLE] = pool_lang_en + 6939,
-        [MSG_MENU_CARD_CHAIN] = pool_lang_en + 6944,
+        [MSG_NAME_KEY_DONE] = pool_lang_en + 6630,
+        [MSG_TURBO_TITLE] = pool_lang_en + 6635,
+        [MSG_TURBO_WARNING] = pool_lang_en + 6641,
+        [MSG_TURBO_BAR] = pool_lang_en + 6902,
+        [MSG_TURBO_NOTE] = pool_lang_en + 6913,
+        [MSG_PRESETS_NOTE] = pool_lang_en + 6929,
+        [MSG_MENU_TITLE] = pool_lang_en + 6979,
+        [MSG_MENU_CARD_CHAIN] = pool_lang_en + 6984,
         [MSG_MENU_CARD_PRESETS] = pool_lang_en + 2264,
-        [MSG_MENU_CARD_CONTROLS] = pool_lang_en + 6950,
-        [MSG_MENU_CARD_EQ] = pool_lang_en + 6959,
-        [MSG_MENU_CARD_SETTINGS] = pool_lang_en + 6969,
-        [MSG_MENU_IN] = pool_lang_en + 6978,
-        [MSG_MENU_OUT] = pool_lang_en + 6981,
-        [MSG_MENU_PROCESSOR] = pool_lang_en + 6985,
-        [MSG_MENU_MEMORY] = pool_lang_en + 6995,
-        [MSG_MENU_BLOCK_ONE] = pool_lang_en + 7002,
-        [MSG_MENU_BLOCKS] = pool_lang_en + 7010,
-        [MSG_MENU_A4] = pool_lang_en + 7020,
-        [MSG_MENU_BANK_OF] = pool_lang_en + 7030,
-        [MSG_MENU_LOOP_EMPTY] = pool_lang_en + 7046,
-        [MSG_MENU_LOOP_ARMED] = pool_lang_en + 7052,
-        [MSG_MENU_LOOP_STOPPED] = pool_lang_en + 7071,
-        [MSG_MENU_LOOP_PLAYING] = pool_lang_en + 7079,
-        [MSG_MENU_LOOP_RECORDING] = pool_lang_en + 7087,
-        [MSG_MENU_LOOP_OVERDUB] = pool_lang_en + 7097,
-        [MSG_MENU_DRUM_PLAYING] = pool_lang_en + 7079,
-        [MSG_MENU_DRUM_STOPPED] = pool_lang_en + 7071,
-        [MSG_PRESET_USER] = pool_lang_en + 7109,
-        [MSG_PRESET_FACTORY] = pool_lang_en + 7121,
-        [MSG_PRESET_VOLUME] = pool_lang_en + 7136,
-        [MSG_PRESET_GLOBAL] = pool_lang_en + 7150,
-        [MSG_PRESET_NOTHING] = pool_lang_en + 7157,
-        [MSG_FSKEYS_ON] = pool_lang_en + 7165,
+        [MSG_MENU_CARD_CONTROLS] = pool_lang_en + 6990,
+        [MSG_MENU_CARD_EQ] = pool_lang_en + 6999,
+        [MSG_MENU_CARD_SETTINGS] = pool_lang_en + 7009,
+        [MSG_MENU_IN] = pool_lang_en + 7018,
+        [MSG_MENU_OUT] = pool_lang_en + 7021,
+        [MSG_MENU_PROCESSOR] = pool_lang_en + 7025,
+        [MSG_MENU_MEMORY] = pool_lang_en + 7035,
+        [MSG_MENU_BLOCK_ONE] = pool_lang_en + 7042,
+        [MSG_MENU_BLOCKS] = pool_lang_en + 7050,
+        [MSG_MENU_A4] = pool_lang_en + 7060,
+        [MSG_MENU_BANK_OF] = pool_lang_en + 7070,
+        [MSG_MENU_LOOP_EMPTY] = pool_lang_en + 7086,
+        [MSG_MENU_LOOP_ARMED] = pool_lang_en + 7092,
+        [MSG_MENU_LOOP_STOPPED] = pool_lang_en + 7111,
+        [MSG_MENU_LOOP_PLAYING] = pool_lang_en + 7119,
+        [MSG_MENU_LOOP_RECORDING] = pool_lang_en + 7127,
+        [MSG_MENU_LOOP_OVERDUB] = pool_lang_en + 7137,
+        [MSG_MENU_DRUM_PLAYING] = pool_lang_en + 7119,
+        [MSG_MENU_DRUM_STOPPED] = pool_lang_en + 7111,
+        [MSG_PRESET_USER] = pool_lang_en + 7149,
+        [MSG_PRESET_FACTORY] = pool_lang_en + 7161,
+        [MSG_PRESET_VOLUME] = pool_lang_en + 7176,
+        [MSG_PRESET_GLOBAL] = pool_lang_en + 7190,
+        [MSG_PRESET_NOTHING] = pool_lang_en + 7197,
+        [MSG_FSKEYS_ON] = pool_lang_en + 7205,
         [MSG_FSKEYS_OFF] = pool_lang_en + 3623,
-        [MSG_FSKEYS_HOLD] = pool_lang_en + 7168,
-        [MSG_FSKEYS_EVERY] = pool_lang_en + 7177,
-        [MSG_FSKEYS_BANK] = pool_lang_en + 7190,
-        [MSG_FSKEYS_SCENE] = pool_lang_en + 7200,
-        [MSG_FSKEYS_PLAYING] = pool_lang_en + 7079,
-        [MSG_FSKEYS_PLAYING_N] = pool_lang_en + 7209,
-        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_en + 7223,
-        [MSG_FSKEYS_SCENE_PREV] = pool_lang_en + 7234,
-        [MSG_FSKEYS_FN_LOOPER] = pool_lang_en + 7249,
-        [MSG_FSKEYS_FN_DRUM] = pool_lang_en + 7256,
-        [MSG_FSKEYS_FN_TUNER] = pool_lang_en + 7262,
-        [MSG_FSKEYS_FN_TAP] = pool_lang_en + 7268,
-        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_en + 7278,
-        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_en + 7285,
-        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_en + 7294,
-        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_en + 7303,
-        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_en + 7314,
-        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_en + 7324,
-        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_en + 7330,
-        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_en + 7339,
-        [MSG_FSKEYS_FN_MODE] = pool_lang_en + 7350,
-        [MSG_FSKEYS_FN_BLOCK] = pool_lang_en + 7360,
+        [MSG_FSKEYS_HOLD] = pool_lang_en + 7208,
+        [MSG_FSKEYS_EVERY] = pool_lang_en + 7217,
+        [MSG_FSKEYS_BANK] = pool_lang_en + 7230,
+        [MSG_FSKEYS_SCENE] = pool_lang_en + 7240,
+        [MSG_FSKEYS_PLAYING] = pool_lang_en + 7119,
+        [MSG_FSKEYS_PLAYING_N] = pool_lang_en + 7249,
+        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_en + 7263,
+        [MSG_FSKEYS_SCENE_PREV] = pool_lang_en + 7274,
+        [MSG_FSKEYS_FN_LOOPER] = pool_lang_en + 7289,
+        [MSG_FSKEYS_FN_DRUM] = pool_lang_en + 7296,
+        [MSG_FSKEYS_FN_TUNER] = pool_lang_en + 7302,
+        [MSG_FSKEYS_FN_TAP] = pool_lang_en + 7308,
+        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_en + 7318,
+        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_en + 7325,
+        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_en + 7334,
+        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_en + 7343,
+        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_en + 7354,
+        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_en + 7364,
+        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_en + 7370,
+        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_en + 7379,
+        [MSG_FSKEYS_FN_MODE] = pool_lang_en + 7390,
+        [MSG_FSKEYS_FN_BLOCK] = pool_lang_en + 7400,
         [MSG_STOMP_SCENE_TAG] = pool_lang_en + 0,
-        [MSG_LOOPER_PRE] = pool_lang_en + 7366,
-        [MSG_LOOPER_POST] = pool_lang_en + 7376,
-        [MSG_LOOPER_ERASE_FIRST] = pool_lang_en + 7385,
-        [MSG_LOOPER_SAVE_FAILED] = pool_lang_en + 7427,
-        [MSG_LOOPER_EMPTY] = pool_lang_en + 7046,
-        [MSG_LOOPER_STOPPED] = pool_lang_en + 7071,
-        [MSG_LOOPER_PLAYING] = pool_lang_en + 7079,
-        [MSG_LOOPER_RECORDING] = pool_lang_en + 7087,
-        [MSG_LOOPER_OVERDUBBING] = pool_lang_en + 7097,
-        [MSG_LOOPER_ARMED] = pool_lang_en + 7453,
-        [MSG_LOOPER_START_PLAYING] = pool_lang_en + 7476,
-        [MSG_LOOPER_SYNC] = pool_lang_en + 7524,
-        [MSG_LOOPER_HALF] = pool_lang_en + 7529,
-        [MSG_LOOPER_REVERSE] = pool_lang_en + 7540,
-        [MSG_LOOPER_PRESS_A] = pool_lang_en + 7548,
-        [MSG_LOOPER_CELL_REC] = pool_lang_en + 7588,
-        [MSG_LOOPER_CELL_PLACE] = pool_lang_en + 7601,
-        [MSG_LOOPER_CELL_PLAY] = pool_lang_en + 7609,
-        [MSG_LOOPER_REC] = pool_lang_en + 7618,
-        [MSG_LOOPER_DUB] = pool_lang_en + 7625,
-        [MSG_LOOPER_PLAY] = pool_lang_en + 7633,
-        [MSG_LOOPER_STOP] = pool_lang_en + 7638,
-        [MSG_LOOPER_UNDO] = pool_lang_en + 7643,
-        [MSG_LOOPER_REDO] = pool_lang_en + 7648,
-        [MSG_LOOPER_HOLD_ERASE] = pool_lang_en + 7653,
-        [MSG_LOOPER_HOLD_SYNC] = pool_lang_en + 7665,
-        [MSG_LOOPER_AUTO_ON] = pool_lang_en + 7676,
-        [MSG_LOOPER_AUTO_OFF] = pool_lang_en + 7689,
-        [MSG_LOOPER_WAIT_BEAT] = pool_lang_en + 7703,
-        [MSG_LOOPER_NO_LOOP] = pool_lang_en + 7724,
-        [MSG_LOOPER_TIME_OF] = pool_lang_en + 7736,
-        [MSG_LOOPER_BEATS] = pool_lang_en + 7745,
-        [MSG_LOOPER_SYNC_ON] = pool_lang_en + 7760,
-        [MSG_LOOPER_SYNC_OFF] = pool_lang_en + 7793,
-        [MSG_LOOPER_HALF_ON] = pool_lang_en + 7802,
-        [MSG_LOOPER_HALF_OFF] = pool_lang_en + 7816,
-        [MSG_LOOPER_REV_ON] = pool_lang_en + 7831,
-        [MSG_LOOPER_REV_OFF] = pool_lang_en + 7842,
-        [MSG_LOOPER_NOTE] = pool_lang_en + 7854,
-        [MSG_DRUM_NO_PATTERNS] = pool_lang_en + 7929,
-        [MSG_DRUM_NOTE] = pool_lang_en + 7969,
-        [MSG_DRUM_NOTE_USER] = pool_lang_en + 8002,
-        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_en + 8019,
-        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_en + 8043,
-        [MSG_DRUM_STYLE] = pool_lang_en + 8067,
-        [MSG_DRUM_SAVE_FAILED] = pool_lang_en + 8073,
-        [MSG_DRUM_MY_RHYTHMS] = pool_lang_en + 8098,
-        [MSG_DRUM_NO_RHYTHMS] = pool_lang_en + 8109,
-        [MSG_DRUM_HINT_USER] = pool_lang_en + 8120,
-        [MSG_DRUM_PLAYING] = pool_lang_en + 7079,
-        [MSG_DRUM_STOPPED] = pool_lang_en + 7071,
-        [MSG_DRUM_ONCE] = pool_lang_en + 8194,
+        [MSG_LOOPER_PRE] = pool_lang_en + 7406,
+        [MSG_LOOPER_POST] = pool_lang_en + 7416,
+        [MSG_LOOPER_ERASE_FIRST] = pool_lang_en + 7425,
+        [MSG_LOOPER_SAVE_FAILED] = pool_lang_en + 7467,
+        [MSG_LOOPER_EMPTY] = pool_lang_en + 7086,
+        [MSG_LOOPER_STOPPED] = pool_lang_en + 7111,
+        [MSG_LOOPER_PLAYING] = pool_lang_en + 7119,
+        [MSG_LOOPER_RECORDING] = pool_lang_en + 7127,
+        [MSG_LOOPER_OVERDUBBING] = pool_lang_en + 7137,
+        [MSG_LOOPER_ARMED] = pool_lang_en + 7493,
+        [MSG_LOOPER_START_PLAYING] = pool_lang_en + 7516,
+        [MSG_LOOPER_SYNC] = pool_lang_en + 7564,
+        [MSG_LOOPER_HALF] = pool_lang_en + 7569,
+        [MSG_LOOPER_REVERSE] = pool_lang_en + 7580,
+        [MSG_LOOPER_PRESS_A] = pool_lang_en + 7588,
+        [MSG_LOOPER_CELL_REC] = pool_lang_en + 7628,
+        [MSG_LOOPER_CELL_PLACE] = pool_lang_en + 7641,
+        [MSG_LOOPER_CELL_PLAY] = pool_lang_en + 7649,
+        [MSG_LOOPER_REC] = pool_lang_en + 7658,
+        [MSG_LOOPER_DUB] = pool_lang_en + 7665,
+        [MSG_LOOPER_PLAY] = pool_lang_en + 7673,
+        [MSG_LOOPER_STOP] = pool_lang_en + 7678,
+        [MSG_LOOPER_UNDO] = pool_lang_en + 5640,
+        [MSG_LOOPER_REDO] = pool_lang_en + 7683,
+        [MSG_LOOPER_HOLD_ERASE] = pool_lang_en + 7688,
+        [MSG_LOOPER_HOLD_SYNC] = pool_lang_en + 7700,
+        [MSG_LOOPER_AUTO_ON] = pool_lang_en + 7711,
+        [MSG_LOOPER_AUTO_OFF] = pool_lang_en + 7724,
+        [MSG_LOOPER_WAIT_BEAT] = pool_lang_en + 7738,
+        [MSG_LOOPER_NO_LOOP] = pool_lang_en + 7759,
+        [MSG_LOOPER_TIME_OF] = pool_lang_en + 7771,
+        [MSG_LOOPER_BEATS] = pool_lang_en + 7780,
+        [MSG_LOOPER_SYNC_ON] = pool_lang_en + 7795,
+        [MSG_LOOPER_SYNC_OFF] = pool_lang_en + 7828,
+        [MSG_LOOPER_HALF_ON] = pool_lang_en + 7837,
+        [MSG_LOOPER_HALF_OFF] = pool_lang_en + 7851,
+        [MSG_LOOPER_REV_ON] = pool_lang_en + 7866,
+        [MSG_LOOPER_REV_OFF] = pool_lang_en + 7877,
+        [MSG_LOOPER_NOTE] = pool_lang_en + 7889,
+        [MSG_DRUM_NO_PATTERNS] = pool_lang_en + 7964,
+        [MSG_DRUM_NOTE] = pool_lang_en + 8004,
+        [MSG_DRUM_NOTE_USER] = pool_lang_en + 8037,
+        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_en + 8054,
+        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_en + 8078,
+        [MSG_DRUM_STYLE] = pool_lang_en + 8102,
+        [MSG_DRUM_SAVE_FAILED] = pool_lang_en + 8108,
+        [MSG_DRUM_MY_RHYTHMS] = pool_lang_en + 8133,
+        [MSG_DRUM_NO_RHYTHMS] = pool_lang_en + 8144,
+        [MSG_DRUM_HINT_USER] = pool_lang_en + 8155,
+        [MSG_DRUM_PLAYING] = pool_lang_en + 7119,
+        [MSG_DRUM_STOPPED] = pool_lang_en + 7111,
+        [MSG_DRUM_ONCE] = pool_lang_en + 8229,
         [MSG_DRUM_TEMPO] = pool_lang_en + 402,
         [MSG_DRUM_VOLUME] = pool_lang_en + 408,
-        [MSG_DRUM_TAG_RHYTHM] = pool_lang_en + 8199,
-        [MSG_DRUM_TAG_PRESET] = pool_lang_en + 8209,
-        [MSG_TUNER_REF] = pool_lang_en + 7020,
-        [MSG_TUNER_MUTED] = pool_lang_en + 8216,
-        [MSG_TUNER_HINT_STROBE] = pool_lang_en + 8236,
-        [MSG_TUNER_HINT_NEEDLE] = pool_lang_en + 8290,
-        [MSG_TUNER_HINT_STRUM] = pool_lang_en + 8344,
-        [MSG_TUNER_LOW] = pool_lang_en + 8399,
-        [MSG_TUNER_HIGH] = pool_lang_en + 8407,
-        [MSG_TUNER_IN_TUNE] = pool_lang_en + 8416,
-        [MSG_TUNER_CENT] = pool_lang_en + 8424,
-        [MSG_TUNER_CENTS] = pool_lang_en + 8434,
-        [MSG_SETTINGS_A4] = pool_lang_en + 8445,
-        [MSG_SETTINGS_TUNER_OUT] = pool_lang_en + 8458,
-        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_en + 8470,
-        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_en + 8478,
-        [MSG_SETTINGS_INPUT_MODE] = pool_lang_en + 8487,
-        [MSG_SETTINGS_AUX] = pool_lang_en + 8493,
-        [MSG_SETTINGS_CABS] = pool_lang_en + 8506,
-        [MSG_SETTINGS_USB_MODE] = pool_lang_en + 8521,
-        [MSG_SETTINGS_USB_REC] = pool_lang_en + 8530,
-        [MSG_SETTINGS_USB_WET] = pool_lang_en + 8540,
-        [MSG_SETTINGS_USB_AUX] = pool_lang_en + 8556,
-        [MSG_SETTINGS_USB_MON] = pool_lang_en + 8567,
-        [MSG_SETTINGS_MIDI_IN] = pool_lang_en + 8487,
-        [MSG_SETTINGS_MIDI_TRS] = pool_lang_en + 8577,
-        [MSG_SETTINGS_MIDI_USB] = pool_lang_en + 8589,
-        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_en + 8601,
-        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_en + 8614,
-        [MSG_SETTINGS_EQ] = pool_lang_en + 5407,
-        [MSG_SETTINGS_EQ_EDIT] = pool_lang_en + 8625,
-        [MSG_SETTINGS_TEMPO] = pool_lang_en + 8631,
-        [MSG_SETTINGS_CALIBRATE] = pool_lang_en + 6129,
-        [MSG_SETTINGS_EXP2_JACK] = pool_lang_en + 8644,
-        [MSG_SETTINGS_EXT1] = pool_lang_en + 8655,
-        [MSG_SETTINGS_EXT2] = pool_lang_en + 8665,
-        [MSG_SETTINGS_CONTROLS] = pool_lang_en + 8675,
-        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_en + 8681,
-        [MSG_SETTINGS_CURSOR] = pool_lang_en + 8692,
-        [MSG_SETTINGS_LANGUAGE] = pool_lang_en + 8703,
-        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_en + 8712,
-        [MSG_SETTINGS_SPILL] = pool_lang_en + 8728,
-        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_en + 8738,
-        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_en + 8753,
-        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_en + 8766,
-        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_en + 8772,
-        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_en + 8778,
-        [MSG_SETTINGS_BANK_SELECT] = pool_lang_en + 8791,
-        [MSG_SETTINGS_BANK_WAIT] = pool_lang_en + 8803,
-        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_en + 8808,
-        [MSG_SETTINGS_STANDBY] = pool_lang_en + 8816,
-        [MSG_SETTINGS_NEVER] = pool_lang_en + 8831,
-        [MSG_SETTINGS_MINUTES] = pool_lang_en + 8837,
-        [MSG_SETTINGS_LATENCY] = pool_lang_en + 8844,
-        [MSG_SETTINGS_CPU_TEMP] = pool_lang_en + 8849,
-        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_en + 8859,
-        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_en + 8869,
-        [MSG_SETTINGS_DIAG] = pool_lang_en + 8880,
-        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_en + 8892,
-        [MSG_SETTINGS_VERSION] = pool_lang_en + 8903,
-        [MSG_SETTINGS_CARD_IO] = pool_lang_en + 8911,
-        [MSG_SETTINGS_CARD_USB] = pool_lang_en + 8920,
-        [MSG_SETTINGS_CARD_EXP] = pool_lang_en + 8930,
-        [MSG_SETTINGS_CARD_FS] = pool_lang_en + 8941,
-        [MSG_SETTINGS_CARD_MIDI] = pool_lang_en + 8957,
-        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_en + 8962,
-        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_en + 2885,
-        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_en + 8470,
-        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_en + 4569,
-        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_en + 8970,
-        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_en + 8977,
-        [MSG_SETTINGS_IN_GUITAR] = pool_lang_en + 8986,
-        [MSG_SETTINGS_IN_LINE] = pool_lang_en + 8993,
-        [MSG_SETTINGS_IN_MODE4] = pool_lang_en + 8998,
-        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_en + 9005,
-        [MSG_SETTINGS_JACK_FS1] = pool_lang_en + 9011,
-        [MSG_SETTINGS_JACK_FS2] = pool_lang_en + 9024,
-        [MSG_SETTINGS_CAB_BOTH] = pool_lang_en + 9039,
-        [MSG_SETTINGS_CAB_R] = pool_lang_en + 9047,
-        [MSG_SETTINGS_CAB_L] = pool_lang_en + 9054,
-        [MSG_SETTINGS_CAB_NONE] = pool_lang_en + 5762,
-        [MSG_SETTINGS_WET_DD] = pool_lang_en + 9061,
-        [MSG_SETTINGS_WET_WD] = pool_lang_en + 9071,
-        [MSG_SETTINGS_WET_DW] = pool_lang_en + 9081,
-        [MSG_SETTINGS_WET_WW] = pool_lang_en + 9091,
-        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_en + 9101,
-        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_en + 9110,
-        [MSG_SETTINGS_TRS_USB] = pool_lang_en + 9119,
-        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_en + 9131,
-        [MSG_SETTINGS_CLK_TRS] = pool_lang_en + 9140,
-        [MSG_SETTINGS_CLK_USB] = pool_lang_en + 9150,
-        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_en + 9160,
-        [MSG_SETTINGS_CLK_BOTH] = pool_lang_en + 9175,
-        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_en + 9192,
-        [MSG_SETTINGS_TEST_FAULT] = pool_lang_en + 9199,
-        [MSG_SETTINGS_TEST_HANG] = pool_lang_en + 9205,
-        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_en + 9210,
-        [MSG_SETTINGS_LOCK_NONE] = pool_lang_en + 9223,
-        [MSG_SETTINGS_LOCK_ON] = pool_lang_en + 9235,
-        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_en + 9245,
-        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_en + 9252,
-        [MSG_SETTINGS_MEASURE] = pool_lang_en + 5399,
-        [MSG_SETTINGS_OPEN] = pool_lang_en + 9264,
-        [MSG_SETTINGS_EDIT] = pool_lang_en + 9272,
-        [MSG_SETTINGS_MUTE] = pool_lang_en + 9280,
-        [MSG_SETTINGS_SOUND] = pool_lang_en + 9285,
-        [MSG_SETTINGS_STROBE] = pool_lang_en + 9291,
-        [MSG_SETTINGS_NEEDLE] = pool_lang_en + 9298,
-        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_en + 9305,
-        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_en + 9314,
-        [MSG_SETTINGS_MANUAL] = pool_lang_en + 9325,
-        [MSG_SETTINGS_AUTO] = pool_lang_en + 9332,
-        [MSG_SETTINGS_DIAG_SHOWN] = pool_lang_en + 9337,
-        [MSG_SETTINGS_DIAG_HIDDEN] = pool_lang_en + 9343,
-        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_en + 9350,
-        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_en + 9359,
-        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_en + 9368,
-        [MSG_SETTINGS_TEMP_MAX] = pool_lang_en + 9384,
-        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_en + 9393,
-        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_en + 9421,
-        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_en + 9442,
-        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_en + 9466,
-        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_en + 9476,
-        [MSG_SYS_CAUSE_NMI] = pool_lang_en + 9496,
-        [MSG_SYS_CAUSE_IRQ] = pool_lang_en + 9519,
-        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_en + 9539,
-        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_en + 9570,
-        [MSG_SYS_CAUSE_CLOCK] = pool_lang_en + 9610,
-        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_en + 9646,
-        [MSG_SYS_WHERE_BLOCK] = pool_lang_en + 9660,
-        [MSG_SYS_WHERE_AUDIO] = pool_lang_en + 9693,
-        [MSG_SYS_WHERE_LOADING] = pool_lang_en + 9710,
-        [MSG_SYS_WHERE_ITEM] = pool_lang_en + 9724,
-        [MSG_SYS_WHERE_PRESET] = pool_lang_en + 9743,
-        [MSG_SYS_SAFE_MANUAL] = pool_lang_en + 9757,
-        [MSG_SYS_SAFE_CRASH] = pool_lang_en + 9835,
-        [MSG_SYS_CRASH] = pool_lang_en + 9944,
-        [MSG_SYS_CRASH_AGAIN] = pool_lang_en + 9987,
-        [MSG_SYS_CLOCK_OFF] = pool_lang_en + 10045,
-        [MSG_SYS_CAUSE_TEMP] = pool_lang_en + 10111,
-        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_en + 10181,
-        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_en + 10340,
-        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_en + 10373,
-        [MSG_SYS_ALERT_OK] = pool_lang_en + 10406,
-        [MSG_SYS_SAFE_HEAD] = pool_lang_en + 10409,
-        [MSG_SYS_RESTARTED_HEAD] = pool_lang_en + 10419,
-        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_en + 10435,
-        [MSG_SYS_HOT_HEAD] = pool_lang_en + 10449,
-        [MSG_SYS_CURSOR_RELEASED] = pool_lang_en + 10461,
-        [MSG_SYS_TEMPO_BPM] = pool_lang_en + 10479,
-        [MSG_SYS_TEMPO_MIDI] = pool_lang_en + 10492,
-        [MSG_SYS_DRUMS_MISSING] = pool_lang_en + 7929,
-        [MSG_SYS_DRUMS_ON] = pool_lang_en + 10519,
-        [MSG_SYS_DRUMS_STOPPED] = pool_lang_en + 10528,
-        [MSG_SYS_DIAG_WD_OFF] = pool_lang_en + 10542,
-        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_en + 10555,
-        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_en + 10569,
-        [MSG_SYS_DIAG_CRASH] = pool_lang_en + 10599,
-        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_en + 10668,
-        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_en + 10675,
-        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_en + 10679,
-        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_en + 10687,
-        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_en + 10695,
-        [MSG_SYS_DIAG_FLASH] = pool_lang_en + 10698,
-        [MSG_SYS_DIAG_SPAN] = pool_lang_en + 10726,
-        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_en + 10756,
-        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_en + 10792,
-        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_en + 10825,
-        [MSG_SYS_DIAG_USB_BUS] = pool_lang_en + 10900,
-        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_en + 10972,
-        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_en + 11022,
-        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_en + 11033,
-        [MSG_SYS_DIAG_CPU] = pool_lang_en + 11045,
-        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_en + 11087,
-        [MSG_SYS_DIAG_DSP] = pool_lang_en + 11096,
-        [MSG_SYS_DIAG_TAILS] = pool_lang_en + 11164,
-        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_en + 11193,
-        [MSG_SYS_DIAG_LATENCY] = pool_lang_en + 11205,
-        [MSG_RIG_NO_LIBRARY] = pool_lang_en + 11249,
-        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_en + 11272,
-        [MSG_RIG_SAFE_MODE] = pool_lang_en + 11283,
-        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_en + 11293,
-        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_en + 11331,
-        [MSG_RIG_SCENE_LIMIT] = pool_lang_en + 11365,
-        [MSG_RIG_CHAIN_FULL] = pool_lang_en + 11394,
-        [MSG_RIG_SAVE_FAILED] = pool_lang_en + 11417,
-        [MSG_RIG_SWAP_FAILED] = pool_lang_en + 11454,
-        [MSG_RIG_SCENE_DEFAULT] = pool_lang_en + 11471,
-        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_en + 11480,
-        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_en + 11495,
-        [MSG_LATENCY_ROUTE_AUX] = pool_lang_en + 11510,
-        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_en + 11526,
-        [MSG_LATENCY_STATUS_BUSY] = pool_lang_en + 5021,
-        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_en + 11544,
-        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_en + 5128,
-        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_en + 5242,
-        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_en + 5290,
+        [MSG_DRUM_TAG_RHYTHM] = pool_lang_en + 8234,
+        [MSG_DRUM_TAG_PRESET] = pool_lang_en + 8244,
+        [MSG_TUNER_REF] = pool_lang_en + 7060,
+        [MSG_TUNER_MUTED] = pool_lang_en + 8251,
+        [MSG_TUNER_HINT_STROBE] = pool_lang_en + 8271,
+        [MSG_TUNER_HINT_NEEDLE] = pool_lang_en + 8325,
+        [MSG_TUNER_HINT_STRUM] = pool_lang_en + 8379,
+        [MSG_TUNER_LOW] = pool_lang_en + 8434,
+        [MSG_TUNER_HIGH] = pool_lang_en + 8442,
+        [MSG_TUNER_IN_TUNE] = pool_lang_en + 8451,
+        [MSG_TUNER_CENT] = pool_lang_en + 8459,
+        [MSG_TUNER_CENTS] = pool_lang_en + 8469,
+        [MSG_LATENCY_SCR_ROUTE_L] = pool_lang_en + 8480,
+        [MSG_LATENCY_SCR_ROUTE_R] = pool_lang_en + 8495,
+        [MSG_LATENCY_SCR_ROUTE_SEND] = pool_lang_en + 8510,
+        [MSG_LATENCY_SCR_ROUTE_AUX] = pool_lang_en + 8525,
+        [MSG_LATENCY_SCR_ROUTE_PRESET] = pool_lang_en + 8541,
+        [MSG_LATENCY_SCR_RUNS_SAME] = pool_lang_en + 8553,
+        [MSG_LATENCY_SCR_LEVEL_MATCH] = pool_lang_en + 8575,
+        [MSG_LATENCY_SCR_MATCH] = pool_lang_en + 8597,
+        [MSG_LATENCY_SCR_CANCEL] = pool_lang_en + 2369,
+        [MSG_EQ_WIDTH] = pool_lang_en + 8608,
+        [MSG_EQ_FLAT] = pool_lang_en + 8614,
+        [MSG_EQ_SPECTRUM] = pool_lang_en + 874,
+        [MSG_EQ_STAGE_ON] = pool_lang_en + 8630,
+        [MSG_EQ_STAGE_OFF] = pool_lang_en + 8639,
+        [MSG_EQ_LEVEL_NOTE] = pool_lang_en + 8649,
+        [MSG_SETTINGS_A4] = pool_lang_en + 8668,
+        [MSG_SETTINGS_TUNER_OUT] = pool_lang_en + 8681,
+        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_en + 8700,
+        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_en + 8711,
+        [MSG_SETTINGS_INPUT_MODE] = pool_lang_en + 325,
+        [MSG_SETTINGS_AUX] = pool_lang_en + 8723,
+        [MSG_SETTINGS_CABS] = pool_lang_en + 8736,
+        [MSG_SETTINGS_USB_MODE] = pool_lang_en + 8749,
+        [MSG_SETTINGS_USB_REC] = pool_lang_en + 8758,
+        [MSG_SETTINGS_USB_WET] = pool_lang_en + 8774,
+        [MSG_SETTINGS_USB_AUX] = pool_lang_en + 8790,
+        [MSG_SETTINGS_USB_MON] = pool_lang_en + 8806,
+        [MSG_SETTINGS_MIDI_IN] = pool_lang_en + 8823,
+        [MSG_SETTINGS_MIDI_TRS] = pool_lang_en + 8831,
+        [MSG_SETTINGS_MIDI_USB] = pool_lang_en + 8844,
+        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_en + 8856,
+        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_en + 8867,
+        [MSG_SETTINGS_TEMPO] = pool_lang_en + 8878,
+        [MSG_SETTINGS_EXP2_JACK] = pool_lang_en + 8891,
+        [MSG_SETTINGS_EXT1] = pool_lang_en + 8904,
+        [MSG_SETTINGS_EXT2] = pool_lang_en + 8917,
+        [MSG_SETTINGS_CONTROLS] = pool_lang_en + 8930,
+        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_en + 8943,
+        [MSG_SETTINGS_CURSOR] = pool_lang_en + 8954,
+        [MSG_SETTINGS_LANGUAGE] = pool_lang_en + 8965,
+        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_en + 8974,
+        [MSG_SETTINGS_SPILL] = pool_lang_en + 8990,
+        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_en + 8997,
+        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_en + 9013,
+        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_en + 9027,
+        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_en + 6984,
+        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_en + 9033,
+        [MSG_SETTINGS_BANK_SELECT] = pool_lang_en + 9046,
+        [MSG_SETTINGS_BANK_WAIT] = pool_lang_en + 9058,
+        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_en + 9063,
+        [MSG_SETTINGS_STANDBY] = pool_lang_en + 9071,
+        [MSG_SETTINGS_NEVER] = pool_lang_en + 9088,
+        [MSG_SETTINGS_MINUTES] = pool_lang_en + 9094,
+        [MSG_SETTINGS_LATENCY] = pool_lang_en + 9107,
+        [MSG_SETTINGS_CPU_TEMP] = pool_lang_en + 7025,
+        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_en + 9117,
+        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_en + 9134,
+        [MSG_SETTINGS_DIAG] = pool_lang_en + 9153,
+        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_en + 9165,
+        [MSG_SETTINGS_VERSION] = pool_lang_en + 9176,
+        [MSG_SETTINGS_CARD_IO] = pool_lang_en + 9184,
+        [MSG_SETTINGS_CARD_USB] = pool_lang_en + 9201,
+        [MSG_SETTINGS_CARD_EXP] = pool_lang_en + 9211,
+        [MSG_SETTINGS_CARD_FS] = pool_lang_en + 8891,
+        [MSG_SETTINGS_CARD_MIDI] = pool_lang_en + 9229,
+        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_en + 2264,
+        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_en + 6990,
+        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_en + 9234,
+        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_en + 9242,
+        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_en + 9250,
+        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_en + 9256,
+        [MSG_SETTINGS_IN_GUITAR] = pool_lang_en + 9265,
+        [MSG_SETTINGS_IN_LINE] = pool_lang_en + 9272,
+        [MSG_SETTINGS_IN_MODE4] = pool_lang_en + 9277,
+        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_en + 9284,
+        [MSG_SETTINGS_JACK_FS1] = pool_lang_en + 9292,
+        [MSG_SETTINGS_JACK_FS2] = pool_lang_en + 9305,
+        [MSG_SETTINGS_CAB_BOTH] = pool_lang_en + 266,
+        [MSG_SETTINGS_CAB_R] = pool_lang_en + 9320,
+        [MSG_SETTINGS_CAB_L] = pool_lang_en + 9331,
+        [MSG_SETTINGS_CAB_NONE] = pool_lang_en + 9341,
+        [MSG_SETTINGS_WET_DD] = pool_lang_en + 9349,
+        [MSG_SETTINGS_WET_WD] = pool_lang_en + 9359,
+        [MSG_SETTINGS_WET_DW] = pool_lang_en + 9369,
+        [MSG_SETTINGS_WET_WW] = pool_lang_en + 9379,
+        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_en + 9389,
+        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_en + 9399,
+        [MSG_SETTINGS_TRS_USB] = pool_lang_en + 9408,
+        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_en + 9421,
+        [MSG_SETTINGS_CLK_TRS] = pool_lang_en + 9430,
+        [MSG_SETTINGS_CLK_USB] = pool_lang_en + 9441,
+        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_en + 9451,
+        [MSG_SETTINGS_CLK_BOTH] = pool_lang_en + 9466,
+        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_en + 9485,
+        [MSG_SETTINGS_TEST_FAULT] = pool_lang_en + 9492,
+        [MSG_SETTINGS_TEST_HANG] = pool_lang_en + 9498,
+        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_en + 9503,
+        [MSG_SETTINGS_LOCK_NONE] = pool_lang_en + 3623,
+        [MSG_SETTINGS_LOCK_ON] = pool_lang_en + 7205,
+        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_en + 9516,
+        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_en + 9523,
+        [MSG_SETTINGS_MUTE] = pool_lang_en + 9537,
+        [MSG_SETTINGS_STROBE] = pool_lang_en + 9543,
+        [MSG_SETTINGS_NEEDLE] = pool_lang_en + 9550,
+        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_en + 1573,
+        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_en + 9557,
+        [MSG_SETTINGS_MANUAL] = pool_lang_en + 9568,
+        [MSG_SETTINGS_AUTO] = pool_lang_en + 9575,
+        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_en + 9580,
+        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_en + 9598,
+        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_en + 9617,
+        [MSG_SETTINGS_TEMP_MAX] = pool_lang_en + 9633,
+        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_en + 9644,
+        [MSG_SETTINGS_ABOUT_TITLE] = pool_lang_en + 9672,
+        [MSG_SETTINGS_PAGE] = pool_lang_en + 9689,
+        [MSG_SETTINGS_NOTE_GENERAL] = pool_lang_en + 9697,
+        [MSG_SETTINGS_NOTE_MORE] = pool_lang_en + 9747,
+        [MSG_SETTINGS_NOTE_OPEN] = pool_lang_en + 9784,
+        [MSG_SETTINGS_EXP_PEDAL] = pool_lang_en + 9808,
+        [MSG_SETTINGS_USB_CHANNELS] = pool_lang_en + 9817,
+        [MSG_SETTINGS_CLK_OUT_JACK] = pool_lang_en + 9833,
+        [MSG_SETTINGS_DIAG_SHOW] = pool_lang_en + 9838,
+        [MSG_SETTINGS_DIAG_HIDE] = pool_lang_en + 9843,
+        [MSG_SETTINGS_NOT_MEASURED] = pool_lang_en + 9848,
+        [MSG_SETTINGS_STATUS_TUNER_MUTE] = pool_lang_en + 9861,
+        [MSG_SETTINGS_STATUS_TUNER_SOUND] = pool_lang_en + 9876,
+        [MSG_SETTINGS_STATUS_TEMPO] = pool_lang_en + 9894,
+        [MSG_SETTINGS_STATUS_NO_SPILL] = pool_lang_en + 9907,
+        [MSG_SETTINGS_STATUS_VERSION] = pool_lang_en + 9917,
+        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_en + 9928,
+        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_en + 9949,
+        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_en + 9973,
+        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_en + 9983,
+        [MSG_SYS_CAUSE_NMI] = pool_lang_en + 10003,
+        [MSG_SYS_CAUSE_IRQ] = pool_lang_en + 10026,
+        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_en + 10046,
+        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_en + 10077,
+        [MSG_SYS_CAUSE_CLOCK] = pool_lang_en + 10117,
+        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_en + 10153,
+        [MSG_SYS_WHERE_BLOCK] = pool_lang_en + 10167,
+        [MSG_SYS_WHERE_AUDIO] = pool_lang_en + 10200,
+        [MSG_SYS_WHERE_LOADING] = pool_lang_en + 10217,
+        [MSG_SYS_WHERE_ITEM] = pool_lang_en + 10231,
+        [MSG_SYS_WHERE_PRESET] = pool_lang_en + 10250,
+        [MSG_SYS_SAFE_MANUAL] = pool_lang_en + 10264,
+        [MSG_SYS_SAFE_CRASH] = pool_lang_en + 10342,
+        [MSG_SYS_CRASH] = pool_lang_en + 10451,
+        [MSG_SYS_CRASH_AGAIN] = pool_lang_en + 10494,
+        [MSG_SYS_CLOCK_OFF] = pool_lang_en + 10552,
+        [MSG_SYS_CAUSE_TEMP] = pool_lang_en + 10618,
+        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_en + 10688,
+        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_en + 10847,
+        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_en + 10880,
+        [MSG_SYS_ALERT_OK] = pool_lang_en + 10913,
+        [MSG_SYS_SAFE_HEAD] = pool_lang_en + 10916,
+        [MSG_SYS_RESTARTED_HEAD] = pool_lang_en + 10926,
+        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_en + 10942,
+        [MSG_SYS_HOT_HEAD] = pool_lang_en + 10956,
+        [MSG_SYS_CURSOR_RELEASED] = pool_lang_en + 10968,
+        [MSG_SYS_TEMPO_BPM] = pool_lang_en + 10986,
+        [MSG_SYS_TEMPO_MIDI] = pool_lang_en + 10999,
+        [MSG_SYS_DRUMS_MISSING] = pool_lang_en + 7964,
+        [MSG_SYS_DRUMS_ON] = pool_lang_en + 11026,
+        [MSG_SYS_DRUMS_STOPPED] = pool_lang_en + 11035,
+        [MSG_SYS_DIAG_WD_OFF] = pool_lang_en + 11049,
+        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_en + 11062,
+        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_en + 11076,
+        [MSG_SYS_DIAG_CRASH] = pool_lang_en + 11106,
+        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_en + 11175,
+        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_en + 11182,
+        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_en + 11186,
+        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_en + 11194,
+        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_en + 11202,
+        [MSG_SYS_DIAG_FLASH] = pool_lang_en + 11205,
+        [MSG_SYS_DIAG_SPAN] = pool_lang_en + 11233,
+        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_en + 11263,
+        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_en + 11299,
+        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_en + 11332,
+        [MSG_SYS_DIAG_USB_BUS] = pool_lang_en + 11407,
+        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_en + 11479,
+        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_en + 11529,
+        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_en + 11540,
+        [MSG_SYS_DIAG_CPU] = pool_lang_en + 11552,
+        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_en + 11594,
+        [MSG_SYS_DIAG_DSP] = pool_lang_en + 11603,
+        [MSG_SYS_DIAG_TAILS] = pool_lang_en + 11671,
+        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_en + 11700,
+        [MSG_SYS_DIAG_LATENCY] = pool_lang_en + 11712,
+        [MSG_RIG_NO_LIBRARY] = pool_lang_en + 11756,
+        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_en + 11779,
+        [MSG_RIG_SAFE_MODE] = pool_lang_en + 11790,
+        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_en + 11800,
+        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_en + 11838,
+        [MSG_RIG_SCENE_LIMIT] = pool_lang_en + 11872,
+        [MSG_RIG_CHAIN_FULL] = pool_lang_en + 11901,
+        [MSG_RIG_SAVE_FAILED] = pool_lang_en + 11924,
+        [MSG_RIG_SWAP_FAILED] = pool_lang_en + 11961,
+        [MSG_RIG_SCENE_DEFAULT] = pool_lang_en + 11978,
+        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_en + 11987,
+        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_en + 12002,
+        [MSG_LATENCY_ROUTE_AUX] = pool_lang_en + 12017,
+        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_en + 12033,
+        [MSG_LATENCY_STATUS_BUSY] = pool_lang_en + 12051,
+        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_en + 12061,
+        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_en + 12070,
+        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_en + 12080,
+        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_en + 12088,
         [MSG_UI_EMPTY_SLOT] = pool_lang_en + 181,
-        [MSG_UI_MENU_DYN] = pool_lang_en + 11553,
-        [MSG_UI_MENU_FX] = pool_lang_en + 11562,
-        [MSG_UI_MENU_WAH] = pool_lang_en + 11570,
-        [MSG_UI_MENU_DRV] = pool_lang_en + 11574,
-        [MSG_UI_MENU_AMP] = pool_lang_en + 11580,
-        [MSG_UI_MENU_CAB] = pool_lang_en + 11584,
-        [MSG_UI_MENU_IR] = pool_lang_en + 10695,
-        [MSG_UI_MENU_EQ] = pool_lang_en + 11592,
-        [MSG_UI_MENU_MOD] = pool_lang_en + 11595,
-        [MSG_UI_MENU_DLY] = pool_lang_en + 11606,
-        [MSG_UI_MENU_RVB] = pool_lang_en + 11612,
-        [MSG_UI_MENU_CLONE] = pool_lang_en + 11619,
-        [MSG_UI_MENU_LOOP] = pool_lang_en + 11625,
-        [MSG_UI_MENU_SND] = pool_lang_en + 11633,
-        [MSG_UI_MENU_RTN] = pool_lang_en + 11638,
+        [MSG_UI_MENU_DYN] = pool_lang_en + 12097,
+        [MSG_UI_MENU_FX] = pool_lang_en + 12106,
+        [MSG_UI_MENU_WAH] = pool_lang_en + 12114,
+        [MSG_UI_MENU_DRV] = pool_lang_en + 12118,
+        [MSG_UI_MENU_AMP] = pool_lang_en + 12124,
+        [MSG_UI_MENU_CAB] = pool_lang_en + 12128,
+        [MSG_UI_MENU_IR] = pool_lang_en + 11202,
+        [MSG_UI_MENU_EQ] = pool_lang_en + 12136,
+        [MSG_UI_MENU_MOD] = pool_lang_en + 12139,
+        [MSG_UI_MENU_DLY] = pool_lang_en + 12150,
+        [MSG_UI_MENU_RVB] = pool_lang_en + 12156,
+        [MSG_UI_MENU_CLONE] = pool_lang_en + 12163,
+        [MSG_UI_MENU_LOOP] = pool_lang_en + 12169,
+        [MSG_UI_MENU_SND] = pool_lang_en + 12177,
+        [MSG_UI_MENU_RTN] = pool_lang_en + 12182,
         [MSG_UI_MENU_VOL] = pool_lang_en + 408,
-        [MSG_UI_NEW_BLOCK] = pool_lang_en + 11645,
-        [MSG_UI_SERIES] = pool_lang_en + 11655,
-        [MSG_UI_ROW] = pool_lang_en + 11668,
-        [MSG_UI_LANE_PRE] = pool_lang_en + 11681,
-        [MSG_UI_LANE_PATH_A] = pool_lang_en + 11685,
-        [MSG_UI_LANE_PATH_B] = pool_lang_en + 11692,
-        [MSG_UI_LANE_OUT_L] = pool_lang_en + 11699,
-        [MSG_UI_LANE_OUT_R] = pool_lang_en + 11705,
-        [MSG_UI_LANE_POST] = pool_lang_en + 11711,
-        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_en + 11716,
-        [MSG_UI_OVERLOAD_HEAD] = pool_lang_en + 11745,
-        [MSG_UI_OVERLOAD_BODY] = pool_lang_en + 11772,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_en + 11879,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_en + 11886,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_en + 11891,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_en + 11896,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_en + 11906,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_en + 11910,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_en + 11916,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_en + 11923,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_en + 11928,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_en + 11936,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_en + 11941,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_en + 11947,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_en + 11958,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_en + 11973,
-        [MSG_SHARED_FN_DRUM] = pool_lang_en + 11980,
-        [MSG_SHARED_FN_TUNER] = pool_lang_en + 11986,
-        [MSG_SHARED_FN_TAP] = pool_lang_en + 11992,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_en + 11996,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_en + 12003,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_en + 12010,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_en + 12019,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_en + 12028,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_en + 12034,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_en + 12043,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_en + 12052,
+        [MSG_UI_NEW_BLOCK] = pool_lang_en + 12189,
+        [MSG_UI_SERIES] = pool_lang_en + 12199,
+        [MSG_UI_ROW] = pool_lang_en + 12212,
+        [MSG_UI_LANE_PRE] = pool_lang_en + 12225,
+        [MSG_UI_LANE_PATH_A] = pool_lang_en + 12229,
+        [MSG_UI_LANE_PATH_B] = pool_lang_en + 12236,
+        [MSG_UI_LANE_OUT_L] = pool_lang_en + 12243,
+        [MSG_UI_LANE_OUT_R] = pool_lang_en + 12249,
+        [MSG_UI_LANE_POST] = pool_lang_en + 12255,
+        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_en + 12260,
+        [MSG_UI_OVERLOAD_HEAD] = pool_lang_en + 12289,
+        [MSG_UI_OVERLOAD_BODY] = pool_lang_en + 12316,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_en + 12423,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_en + 12430,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_en + 12435,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_en + 12440,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_en + 12450,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_en + 12454,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_en + 12460,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_en + 12467,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_en + 12472,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_en + 12480,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_en + 12485,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_en + 12491,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_en + 12502,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_en + 12517,
+        [MSG_SHARED_FN_DRUM] = pool_lang_en + 12524,
+        [MSG_SHARED_FN_TUNER] = pool_lang_en + 12530,
+        [MSG_SHARED_FN_TAP] = pool_lang_en + 12536,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_en + 12540,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_en + 12547,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_en + 12554,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_en + 12563,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_en + 12572,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_en + 12578,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_en + 12587,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_en + 12596,
         [MSG_SHARED_FN_MODE] = pool_lang_en + 3351,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_en + 12060,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_en + 12066,
-        [MSG_SHARED_KEY_TOE] = pool_lang_en + 12080,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_en + 12090,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_en + 8655,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_en + 8665,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_en + 12604,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_en + 12610,
+        [MSG_SHARED_KEY_TOE] = pool_lang_en + 12624,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_en + 12634,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_en + 12647,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_en + 12657,
     },
     [LANG_PT_BR] = {
         [MSG_CHAIN_SCENE] = pool_lang_pt_br + 0,
@@ -4855,466 +4969,484 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_BANK_PLAYING_NOW] = pool_lang_pt_br + 5080,
         [MSG_SCREENS_UNNAMED] = pool_lang_pt_br + 5094,
         [MSG_LATENCY_SCR_TITLE] = pool_lang_pt_br + 5105,
-        [MSG_LATENCY_SCR_ROUTE_OUT_L] = pool_lang_pt_br + 5115,
-        [MSG_LATENCY_SCR_ROUTE_OUT_R] = pool_lang_pt_br + 5124,
-        [MSG_LATENCY_SCR_NO_CABLE] = pool_lang_pt_br + 5133,
-        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_pt_br + 5142,
-        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_pt_br + 5222,
-        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_pt_br + 5302,
-        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_pt_br + 5385,
-        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_pt_br + 5466,
-        [MSG_LATENCY_SCR_MEASURING] = pool_lang_pt_br + 5542,
-        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_pt_br + 5550,
-        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_pt_br + 5574,
-        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_pt_br + 5599,
-        [MSG_LATENCY_SCR_RUNS] = pool_lang_pt_br + 5613,
-        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_pt_br + 5657,
-        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_pt_br + 5667,
-        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_pt_br + 5711,
-        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_pt_br + 5755,
-        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_pt_br + 5763,
-        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_pt_br + 5804,
-        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_pt_br + 5814,
-        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_pt_br + 5834,
-        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_pt_br + 5858,
-        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_pt_br + 5878,
-        [MSG_LATENCY_SCR_MEASURE] = pool_lang_pt_br + 5923,
-        [MSG_EQ_TITLE] = pool_lang_pt_br + 5929,
-        [MSG_EQ_LOW_CUT] = pool_lang_pt_br + 5939,
-        [MSG_EQ_LOW_SHELF] = pool_lang_pt_br + 5955,
-        [MSG_EQ_BAND_1] = pool_lang_pt_br + 5971,
-        [MSG_EQ_BAND_2] = pool_lang_pt_br + 5979,
-        [MSG_EQ_BAND_3] = pool_lang_pt_br + 5987,
-        [MSG_EQ_BAND_4] = pool_lang_pt_br + 5995,
-        [MSG_EQ_HIGH_SHELF] = pool_lang_pt_br + 6003,
-        [MSG_EQ_HIGH_CUT] = pool_lang_pt_br + 6019,
-        [MSG_EQ_LEVEL] = pool_lang_pt_br + 6035,
-        [MSG_EQ_LEVEL_VALUE] = pool_lang_pt_br + 6042,
-        [MSG_EQ_FREQUENCY] = pool_lang_pt_br + 6052,
-        [MSG_EQ_GAIN] = pool_lang_pt_br + 6064,
-        [MSG_EQ_FLATTENED] = pool_lang_pt_br + 6070,
-        [MSG_EQ_HOLD_FLAT] = pool_lang_pt_br + 6096,
-        [MSG_EQ_SAVE_FAILED] = pool_lang_pt_br + 6131,
-        [MSG_EQ_EQ_ON] = pool_lang_pt_br + 6152,
-        [MSG_EQ_EQ_OFF] = pool_lang_pt_br + 6162,
-        [MSG_EQ_UNDO] = pool_lang_pt_br + 6175,
-        [MSG_EXPCAL_TITLE] = pool_lang_pt_br + 6182,
+        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_pt_br + 5124,
+        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_pt_br + 5219,
+        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_pt_br + 5314,
+        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_pt_br + 5410,
+        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_pt_br + 5504,
+        [MSG_LATENCY_SCR_MEASURING] = pool_lang_pt_br + 5584,
+        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_pt_br + 5595,
+        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_pt_br + 5619,
+        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_pt_br + 5644,
+        [MSG_LATENCY_SCR_RUNS] = pool_lang_pt_br + 5658,
+        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_pt_br + 5680,
+        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_pt_br + 5690,
+        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_pt_br + 5734,
+        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_pt_br + 5783,
+        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_pt_br + 5791,
+        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_pt_br + 5844,
+        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_pt_br + 5854,
+        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_pt_br + 5874,
+        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_pt_br + 5898,
+        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_pt_br + 5918,
+        [MSG_LATENCY_SCR_MEASURE] = pool_lang_pt_br + 5955,
+        [MSG_EQ_LOW_CUT] = pool_lang_pt_br + 5961,
+        [MSG_EQ_LOW_SHELF] = pool_lang_pt_br + 5977,
+        [MSG_EQ_BAND_1] = pool_lang_pt_br + 5993,
+        [MSG_EQ_BAND_2] = pool_lang_pt_br + 6001,
+        [MSG_EQ_BAND_3] = pool_lang_pt_br + 6009,
+        [MSG_EQ_BAND_4] = pool_lang_pt_br + 6017,
+        [MSG_EQ_HIGH_SHELF] = pool_lang_pt_br + 6025,
+        [MSG_EQ_HIGH_CUT] = pool_lang_pt_br + 6041,
+        [MSG_EQ_LEVEL] = pool_lang_pt_br + 907,
+        [MSG_EQ_LEVEL_VALUE] = pool_lang_pt_br + 6057,
+        [MSG_EQ_FREQUENCY] = pool_lang_pt_br + 6067,
+        [MSG_EQ_GAIN] = pool_lang_pt_br + 6079,
+        [MSG_EQ_FLATTENED] = pool_lang_pt_br + 6085,
+        [MSG_EQ_HOLD_FLAT] = pool_lang_pt_br + 6111,
+        [MSG_EQ_SAVE_FAILED] = pool_lang_pt_br + 6141,
+        [MSG_EQ_EQ_ON] = pool_lang_pt_br + 6162,
+        [MSG_EQ_EQ_OFF] = pool_lang_pt_br + 6172,
+        [MSG_EQ_UNDO] = pool_lang_pt_br + 6185,
+        [MSG_EXPCAL_TITLE] = pool_lang_pt_br + 6192,
         [MSG_EXPCAL_HEEL] = pool_lang_pt_br + 1924,
         [MSG_EXPCAL_TOE] = pool_lang_pt_br + 1934,
-        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_pt_br + 6195,
-        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_pt_br + 6210,
-        [MSG_EXPCAL_CALIBRATED] = pool_lang_pt_br + 6253,
-        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_pt_br + 6270,
-        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_pt_br + 6308,
-        [MSG_EXPCAL_NONE] = pool_lang_pt_br + 6339,
-        [MSG_EXPCAL_HINT_HEEL] = pool_lang_pt_br + 6347,
-        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_pt_br + 6386,
-        [MSG_EXPCAL_HINT_TOE] = pool_lang_pt_br + 6440,
-        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_pt_br + 6474,
-        [MSG_EXPCAL_HINT_JACK] = pool_lang_pt_br + 6542,
-        [MSG_EXPCAL_HINT_IDLE] = pool_lang_pt_br + 6606,
-        [MSG_EXPCAL_NEXT] = pool_lang_pt_br + 6671,
-        [MSG_EXPCAL_CALIBRATE] = pool_lang_pt_br + 6680,
-        [MSG_EXPCAL_NOW] = pool_lang_pt_br + 6689,
-        [MSG_EXPCAL_K1_HEEL] = pool_lang_pt_br + 6695,
-        [MSG_EXPCAL_K2_TOE] = pool_lang_pt_br + 6708,
-        [MSG_EXPCAL_K3_SWITCH] = pool_lang_pt_br + 6717,
-        [MSG_SAVE_SAVED] = pool_lang_pt_br + 6726,
-        [MSG_SAVE_PICK_OTHER] = pool_lang_pt_br + 6745,
-        [MSG_SAVE_SWAPPED] = pool_lang_pt_br + 6781,
-        [MSG_SAVE_BAR] = pool_lang_pt_br + 6800,
-        [MSG_SAVE_NOTE_CHANGED] = pool_lang_pt_br + 6807,
-        [MSG_SAVE_NOTE] = pool_lang_pt_br + 6856,
-        [MSG_SAVE_TO] = pool_lang_pt_br + 6888,
-        [MSG_SAVE_SAME] = pool_lang_pt_br + 6898,
-        [MSG_SAVE_REPLACES_USER] = pool_lang_pt_br + 6937,
-        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_pt_br + 6962,
-        [MSG_SAVE_FREE] = pool_lang_pt_br + 7006,
-        [MSG_SAVE_ROW_NAME] = pool_lang_pt_br + 7044,
-        [MSG_SAVE_KNOB2] = pool_lang_pt_br + 7049,
+        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_pt_br + 6205,
+        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_pt_br + 6220,
+        [MSG_EXPCAL_CALIBRATED] = pool_lang_pt_br + 6263,
+        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_pt_br + 6280,
+        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_pt_br + 6318,
+        [MSG_EXPCAL_NONE] = pool_lang_pt_br + 6349,
+        [MSG_EXPCAL_HINT_HEEL] = pool_lang_pt_br + 6357,
+        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_pt_br + 6396,
+        [MSG_EXPCAL_HINT_TOE] = pool_lang_pt_br + 6450,
+        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_pt_br + 6484,
+        [MSG_EXPCAL_HINT_JACK] = pool_lang_pt_br + 6552,
+        [MSG_EXPCAL_HINT_IDLE] = pool_lang_pt_br + 6616,
+        [MSG_EXPCAL_NEXT] = pool_lang_pt_br + 6681,
+        [MSG_EXPCAL_CALIBRATE] = pool_lang_pt_br + 6690,
+        [MSG_EXPCAL_NOW] = pool_lang_pt_br + 6699,
+        [MSG_EXPCAL_K1_HEEL] = pool_lang_pt_br + 6705,
+        [MSG_EXPCAL_K2_TOE] = pool_lang_pt_br + 6718,
+        [MSG_EXPCAL_K3_SWITCH] = pool_lang_pt_br + 6727,
+        [MSG_SAVE_SAVED] = pool_lang_pt_br + 6736,
+        [MSG_SAVE_PICK_OTHER] = pool_lang_pt_br + 6755,
+        [MSG_SAVE_SWAPPED] = pool_lang_pt_br + 6791,
+        [MSG_SAVE_BAR] = pool_lang_pt_br + 6810,
+        [MSG_SAVE_NOTE_CHANGED] = pool_lang_pt_br + 6817,
+        [MSG_SAVE_NOTE] = pool_lang_pt_br + 6866,
+        [MSG_SAVE_TO] = pool_lang_pt_br + 6898,
+        [MSG_SAVE_SAME] = pool_lang_pt_br + 6908,
+        [MSG_SAVE_REPLACES_USER] = pool_lang_pt_br + 6947,
+        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_pt_br + 6972,
+        [MSG_SAVE_FREE] = pool_lang_pt_br + 7016,
+        [MSG_SAVE_ROW_NAME] = pool_lang_pt_br + 7054,
+        [MSG_SAVE_KNOB2] = pool_lang_pt_br + 7059,
         [MSG_SAVE_CANCEL] = pool_lang_pt_br + 2634,
-        [MSG_SAVE_SWAP_BTN] = pool_lang_pt_br + 7056,
-        [MSG_SAVE_SWAP_TWO] = pool_lang_pt_br + 7063,
-        [MSG_SAVE_REPLACE] = pool_lang_pt_br + 7078,
-        [MSG_SAVE_SAVING] = pool_lang_pt_br + 7089,
-        [MSG_NAME_BAR_SCENE] = pool_lang_pt_br + 7101,
-        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_pt_br + 7117,
-        [MSG_NAME_BAR_FAV] = pool_lang_pt_br + 7136,
-        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_pt_br + 7150,
+        [MSG_SAVE_SWAP_BTN] = pool_lang_pt_br + 7066,
+        [MSG_SAVE_SWAP_TWO] = pool_lang_pt_br + 7073,
+        [MSG_SAVE_REPLACE] = pool_lang_pt_br + 7088,
+        [MSG_SAVE_SAVING] = pool_lang_pt_br + 7099,
+        [MSG_NAME_BAR_SCENE] = pool_lang_pt_br + 7111,
+        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_pt_br + 7127,
+        [MSG_NAME_BAR_FAV] = pool_lang_pt_br + 7146,
+        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_pt_br + 7160,
         [MSG_NAME_COUNT] = pool_lang_pt_br + 134,
-        [MSG_NAME_EXISTS] = pool_lang_pt_br + 7168,
-        [MSG_NAME_KEY_SPACE] = pool_lang_pt_br + 7206,
+        [MSG_NAME_EXISTS] = pool_lang_pt_br + 7178,
+        [MSG_NAME_KEY_SPACE] = pool_lang_pt_br + 7216,
         [MSG_NAME_KEY_DELETE] = pool_lang_pt_br + 1390,
-        [MSG_NAME_KEY_DONE] = pool_lang_pt_br + 7214,
-        [MSG_TURBO_TITLE] = pool_lang_pt_br + 7221,
-        [MSG_TURBO_WARNING] = pool_lang_pt_br + 7227,
-        [MSG_TURBO_BAR] = pool_lang_pt_br + 7488,
-        [MSG_TURBO_NOTE] = pool_lang_pt_br + 7501,
-        [MSG_PRESETS_NOTE] = pool_lang_pt_br + 7513,
-        [MSG_MENU_TITLE] = pool_lang_pt_br + 7562,
-        [MSG_MENU_CARD_CHAIN] = pool_lang_pt_br + 7567,
+        [MSG_NAME_KEY_DONE] = pool_lang_pt_br + 7224,
+        [MSG_TURBO_TITLE] = pool_lang_pt_br + 7231,
+        [MSG_TURBO_WARNING] = pool_lang_pt_br + 7237,
+        [MSG_TURBO_BAR] = pool_lang_pt_br + 7498,
+        [MSG_TURBO_NOTE] = pool_lang_pt_br + 7511,
+        [MSG_PRESETS_NOTE] = pool_lang_pt_br + 7523,
+        [MSG_MENU_TITLE] = pool_lang_pt_br + 7572,
+        [MSG_MENU_CARD_CHAIN] = pool_lang_pt_br + 7577,
         [MSG_MENU_CARD_PRESETS] = pool_lang_pt_br + 2509,
-        [MSG_MENU_CARD_CONTROLS] = pool_lang_pt_br + 7574,
-        [MSG_MENU_CARD_EQ] = pool_lang_pt_br + 7584,
-        [MSG_MENU_CARD_SETTINGS] = pool_lang_pt_br + 7593,
+        [MSG_MENU_CARD_CONTROLS] = pool_lang_pt_br + 7584,
+        [MSG_MENU_CARD_EQ] = pool_lang_pt_br + 7594,
+        [MSG_MENU_CARD_SETTINGS] = pool_lang_pt_br + 7603,
         [MSG_MENU_IN] = pool_lang_pt_br + 385,
         [MSG_MENU_OUT] = pool_lang_pt_br + 411,
-        [MSG_MENU_PROCESSOR] = pool_lang_pt_br + 7601,
-        [MSG_MENU_MEMORY] = pool_lang_pt_br + 7613,
-        [MSG_MENU_BLOCK_ONE] = pool_lang_pt_br + 7622,
-        [MSG_MENU_BLOCKS] = pool_lang_pt_br + 7630,
-        [MSG_MENU_A4] = pool_lang_pt_br + 7640,
-        [MSG_MENU_BANK_OF] = pool_lang_pt_br + 7650,
-        [MSG_MENU_LOOP_EMPTY] = pool_lang_pt_br + 7667,
-        [MSG_MENU_LOOP_ARMED] = pool_lang_pt_br + 7673,
-        [MSG_MENU_LOOP_STOPPED] = pool_lang_pt_br + 7689,
-        [MSG_MENU_LOOP_PLAYING] = pool_lang_pt_br + 7696,
-        [MSG_MENU_LOOP_RECORDING] = pool_lang_pt_br + 7704,
-        [MSG_MENU_LOOP_OVERDUB] = pool_lang_pt_br + 7713,
-        [MSG_MENU_DRUM_PLAYING] = pool_lang_pt_br + 7696,
-        [MSG_MENU_DRUM_STOPPED] = pool_lang_pt_br + 7724,
-        [MSG_PRESET_USER] = pool_lang_pt_br + 7731,
-        [MSG_PRESET_FACTORY] = pool_lang_pt_br + 7750,
-        [MSG_PRESET_VOLUME] = pool_lang_pt_br + 7769,
-        [MSG_PRESET_GLOBAL] = pool_lang_pt_br + 7786,
-        [MSG_PRESET_NOTHING] = pool_lang_pt_br + 7793,
-        [MSG_FSKEYS_ON] = pool_lang_pt_br + 7798,
+        [MSG_MENU_PROCESSOR] = pool_lang_pt_br + 7611,
+        [MSG_MENU_MEMORY] = pool_lang_pt_br + 7623,
+        [MSG_MENU_BLOCK_ONE] = pool_lang_pt_br + 7632,
+        [MSG_MENU_BLOCKS] = pool_lang_pt_br + 7640,
+        [MSG_MENU_A4] = pool_lang_pt_br + 7650,
+        [MSG_MENU_BANK_OF] = pool_lang_pt_br + 7660,
+        [MSG_MENU_LOOP_EMPTY] = pool_lang_pt_br + 7677,
+        [MSG_MENU_LOOP_ARMED] = pool_lang_pt_br + 7683,
+        [MSG_MENU_LOOP_STOPPED] = pool_lang_pt_br + 7699,
+        [MSG_MENU_LOOP_PLAYING] = pool_lang_pt_br + 7706,
+        [MSG_MENU_LOOP_RECORDING] = pool_lang_pt_br + 7714,
+        [MSG_MENU_LOOP_OVERDUB] = pool_lang_pt_br + 7723,
+        [MSG_MENU_DRUM_PLAYING] = pool_lang_pt_br + 7706,
+        [MSG_MENU_DRUM_STOPPED] = pool_lang_pt_br + 7734,
+        [MSG_PRESET_USER] = pool_lang_pt_br + 7741,
+        [MSG_PRESET_FACTORY] = pool_lang_pt_br + 7760,
+        [MSG_PRESET_VOLUME] = pool_lang_pt_br + 7779,
+        [MSG_PRESET_GLOBAL] = pool_lang_pt_br + 7796,
+        [MSG_PRESET_NOTHING] = pool_lang_pt_br + 7803,
+        [MSG_FSKEYS_ON] = pool_lang_pt_br + 7808,
         [MSG_FSKEYS_OFF] = pool_lang_pt_br + 4029,
-        [MSG_FSKEYS_HOLD] = pool_lang_pt_br + 7805,
-        [MSG_FSKEYS_EVERY] = pool_lang_pt_br + 7817,
-        [MSG_FSKEYS_BANK] = pool_lang_pt_br + 7834,
-        [MSG_FSKEYS_SCENE] = pool_lang_pt_br + 7845,
-        [MSG_FSKEYS_PLAYING] = pool_lang_pt_br + 7696,
-        [MSG_FSKEYS_PLAYING_N] = pool_lang_pt_br + 7853,
-        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_pt_br + 7867,
-        [MSG_FSKEYS_SCENE_PREV] = pool_lang_pt_br + 7881,
-        [MSG_FSKEYS_FN_LOOPER] = pool_lang_pt_br + 7895,
-        [MSG_FSKEYS_FN_DRUM] = pool_lang_pt_br + 7902,
-        [MSG_FSKEYS_FN_TUNER] = pool_lang_pt_br + 7910,
-        [MSG_FSKEYS_FN_TAP] = pool_lang_pt_br + 7919,
-        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_pt_br + 7929,
-        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_pt_br + 7937,
-        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_pt_br + 7947,
-        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_pt_br + 7956,
-        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_pt_br + 7967,
-        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_pt_br + 7977,
-        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_pt_br + 7984,
-        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_pt_br + 7992,
-        [MSG_FSKEYS_FN_MODE] = pool_lang_pt_br + 8002,
-        [MSG_FSKEYS_FN_BLOCK] = pool_lang_pt_br + 8016,
+        [MSG_FSKEYS_HOLD] = pool_lang_pt_br + 7815,
+        [MSG_FSKEYS_EVERY] = pool_lang_pt_br + 7827,
+        [MSG_FSKEYS_BANK] = pool_lang_pt_br + 7844,
+        [MSG_FSKEYS_SCENE] = pool_lang_pt_br + 7855,
+        [MSG_FSKEYS_PLAYING] = pool_lang_pt_br + 7706,
+        [MSG_FSKEYS_PLAYING_N] = pool_lang_pt_br + 7863,
+        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_pt_br + 7877,
+        [MSG_FSKEYS_SCENE_PREV] = pool_lang_pt_br + 7891,
+        [MSG_FSKEYS_FN_LOOPER] = pool_lang_pt_br + 7905,
+        [MSG_FSKEYS_FN_DRUM] = pool_lang_pt_br + 7912,
+        [MSG_FSKEYS_FN_TUNER] = pool_lang_pt_br + 7920,
+        [MSG_FSKEYS_FN_TAP] = pool_lang_pt_br + 7929,
+        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_pt_br + 7939,
+        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_pt_br + 7947,
+        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_pt_br + 7957,
+        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_pt_br + 7966,
+        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_pt_br + 7977,
+        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_pt_br + 7987,
+        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_pt_br + 7994,
+        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_pt_br + 8002,
+        [MSG_FSKEYS_FN_MODE] = pool_lang_pt_br + 8012,
+        [MSG_FSKEYS_FN_BLOCK] = pool_lang_pt_br + 8026,
         [MSG_STOMP_SCENE_TAG] = pool_lang_pt_br + 0,
-        [MSG_LOOPER_PRE] = pool_lang_pt_br + 8022,
-        [MSG_LOOPER_POST] = pool_lang_pt_br + 8034,
-        [MSG_LOOPER_ERASE_FIRST] = pool_lang_pt_br + 8047,
-        [MSG_LOOPER_SAVE_FAILED] = pool_lang_pt_br + 8087,
-        [MSG_LOOPER_EMPTY] = pool_lang_pt_br + 7667,
-        [MSG_LOOPER_STOPPED] = pool_lang_pt_br + 7689,
-        [MSG_LOOPER_PLAYING] = pool_lang_pt_br + 7696,
-        [MSG_LOOPER_RECORDING] = pool_lang_pt_br + 7704,
-        [MSG_LOOPER_OVERDUBBING] = pool_lang_pt_br + 7713,
-        [MSG_LOOPER_ARMED] = pool_lang_pt_br + 8112,
-        [MSG_LOOPER_START_PLAYING] = pool_lang_pt_br + 8133,
-        [MSG_LOOPER_SYNC] = pool_lang_pt_br + 8185,
-        [MSG_LOOPER_HALF] = pool_lang_pt_br + 8190,
-        [MSG_LOOPER_REVERSE] = pool_lang_pt_br + 8206,
-        [MSG_LOOPER_PRESS_A] = pool_lang_pt_br + 8214,
-        [MSG_LOOPER_CELL_REC] = pool_lang_pt_br + 8253,
-        [MSG_LOOPER_CELL_PLACE] = pool_lang_pt_br + 8274,
-        [MSG_LOOPER_CELL_PLAY] = pool_lang_pt_br + 8280,
-        [MSG_LOOPER_REC] = pool_lang_pt_br + 8293,
-        [MSG_LOOPER_DUB] = pool_lang_pt_br + 8300,
-        [MSG_LOOPER_PLAY] = pool_lang_pt_br + 8309,
-        [MSG_LOOPER_STOP] = pool_lang_pt_br + 8315,
-        [MSG_LOOPER_UNDO] = pool_lang_pt_br + 8321,
-        [MSG_LOOPER_REDO] = pool_lang_pt_br + 8330,
-        [MSG_LOOPER_HOLD_ERASE] = pool_lang_pt_br + 8338,
-        [MSG_LOOPER_HOLD_SYNC] = pool_lang_pt_br + 8352,
-        [MSG_LOOPER_AUTO_ON] = pool_lang_pt_br + 8365,
-        [MSG_LOOPER_AUTO_OFF] = pool_lang_pt_br + 8379,
-        [MSG_LOOPER_WAIT_BEAT] = pool_lang_pt_br + 8394,
-        [MSG_LOOPER_NO_LOOP] = pool_lang_pt_br + 8412,
-        [MSG_LOOPER_TIME_OF] = pool_lang_pt_br + 8430,
-        [MSG_LOOPER_BEATS] = pool_lang_pt_br + 8439,
-        [MSG_LOOPER_SYNC_ON] = pool_lang_pt_br + 8455,
-        [MSG_LOOPER_SYNC_OFF] = pool_lang_pt_br + 8490,
-        [MSG_LOOPER_HALF_ON] = pool_lang_pt_br + 8505,
-        [MSG_LOOPER_HALF_OFF] = pool_lang_pt_br + 8528,
-        [MSG_LOOPER_REV_ON] = pool_lang_pt_br + 8554,
-        [MSG_LOOPER_REV_OFF] = pool_lang_pt_br + 8569,
-        [MSG_LOOPER_NOTE] = pool_lang_pt_br + 8587,
-        [MSG_DRUM_NO_PATTERNS] = pool_lang_pt_br + 8662,
-        [MSG_DRUM_NOTE] = pool_lang_pt_br + 8709,
-        [MSG_DRUM_NOTE_USER] = pool_lang_pt_br + 8744,
-        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_pt_br + 8756,
-        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_pt_br + 8781,
-        [MSG_DRUM_STYLE] = pool_lang_pt_br + 8803,
-        [MSG_DRUM_SAVE_FAILED] = pool_lang_pt_br + 8810,
-        [MSG_DRUM_MY_RHYTHMS] = pool_lang_pt_br + 8836,
-        [MSG_DRUM_NO_RHYTHMS] = pool_lang_pt_br + 8848,
-        [MSG_DRUM_HINT_USER] = pool_lang_pt_br + 8859,
-        [MSG_DRUM_PLAYING] = pool_lang_pt_br + 7696,
-        [MSG_DRUM_STOPPED] = pool_lang_pt_br + 7724,
-        [MSG_DRUM_ONCE] = pool_lang_pt_br + 8942,
+        [MSG_LOOPER_PRE] = pool_lang_pt_br + 8032,
+        [MSG_LOOPER_POST] = pool_lang_pt_br + 8044,
+        [MSG_LOOPER_ERASE_FIRST] = pool_lang_pt_br + 8057,
+        [MSG_LOOPER_SAVE_FAILED] = pool_lang_pt_br + 8097,
+        [MSG_LOOPER_EMPTY] = pool_lang_pt_br + 7677,
+        [MSG_LOOPER_STOPPED] = pool_lang_pt_br + 7699,
+        [MSG_LOOPER_PLAYING] = pool_lang_pt_br + 7706,
+        [MSG_LOOPER_RECORDING] = pool_lang_pt_br + 7714,
+        [MSG_LOOPER_OVERDUBBING] = pool_lang_pt_br + 7723,
+        [MSG_LOOPER_ARMED] = pool_lang_pt_br + 8122,
+        [MSG_LOOPER_START_PLAYING] = pool_lang_pt_br + 8143,
+        [MSG_LOOPER_SYNC] = pool_lang_pt_br + 8195,
+        [MSG_LOOPER_HALF] = pool_lang_pt_br + 8200,
+        [MSG_LOOPER_REVERSE] = pool_lang_pt_br + 8216,
+        [MSG_LOOPER_PRESS_A] = pool_lang_pt_br + 8224,
+        [MSG_LOOPER_CELL_REC] = pool_lang_pt_br + 8263,
+        [MSG_LOOPER_CELL_PLACE] = pool_lang_pt_br + 8284,
+        [MSG_LOOPER_CELL_PLAY] = pool_lang_pt_br + 8290,
+        [MSG_LOOPER_REC] = pool_lang_pt_br + 8303,
+        [MSG_LOOPER_DUB] = pool_lang_pt_br + 8310,
+        [MSG_LOOPER_PLAY] = pool_lang_pt_br + 8319,
+        [MSG_LOOPER_STOP] = pool_lang_pt_br + 8325,
+        [MSG_LOOPER_UNDO] = pool_lang_pt_br + 8331,
+        [MSG_LOOPER_REDO] = pool_lang_pt_br + 8340,
+        [MSG_LOOPER_HOLD_ERASE] = pool_lang_pt_br + 8348,
+        [MSG_LOOPER_HOLD_SYNC] = pool_lang_pt_br + 8362,
+        [MSG_LOOPER_AUTO_ON] = pool_lang_pt_br + 8375,
+        [MSG_LOOPER_AUTO_OFF] = pool_lang_pt_br + 8389,
+        [MSG_LOOPER_WAIT_BEAT] = pool_lang_pt_br + 8404,
+        [MSG_LOOPER_NO_LOOP] = pool_lang_pt_br + 8422,
+        [MSG_LOOPER_TIME_OF] = pool_lang_pt_br + 8440,
+        [MSG_LOOPER_BEATS] = pool_lang_pt_br + 8449,
+        [MSG_LOOPER_SYNC_ON] = pool_lang_pt_br + 8465,
+        [MSG_LOOPER_SYNC_OFF] = pool_lang_pt_br + 8500,
+        [MSG_LOOPER_HALF_ON] = pool_lang_pt_br + 8515,
+        [MSG_LOOPER_HALF_OFF] = pool_lang_pt_br + 8538,
+        [MSG_LOOPER_REV_ON] = pool_lang_pt_br + 8564,
+        [MSG_LOOPER_REV_OFF] = pool_lang_pt_br + 8579,
+        [MSG_LOOPER_NOTE] = pool_lang_pt_br + 8597,
+        [MSG_DRUM_NO_PATTERNS] = pool_lang_pt_br + 8672,
+        [MSG_DRUM_NOTE] = pool_lang_pt_br + 8719,
+        [MSG_DRUM_NOTE_USER] = pool_lang_pt_br + 8754,
+        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_pt_br + 8766,
+        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_pt_br + 8791,
+        [MSG_DRUM_STYLE] = pool_lang_pt_br + 8813,
+        [MSG_DRUM_SAVE_FAILED] = pool_lang_pt_br + 8820,
+        [MSG_DRUM_MY_RHYTHMS] = pool_lang_pt_br + 8846,
+        [MSG_DRUM_NO_RHYTHMS] = pool_lang_pt_br + 8858,
+        [MSG_DRUM_HINT_USER] = pool_lang_pt_br + 8869,
+        [MSG_DRUM_PLAYING] = pool_lang_pt_br + 7706,
+        [MSG_DRUM_STOPPED] = pool_lang_pt_br + 7734,
+        [MSG_DRUM_ONCE] = pool_lang_pt_br + 8952,
         [MSG_DRUM_TEMPO] = pool_lang_pt_br + 464,
         [MSG_DRUM_VOLUME] = pool_lang_pt_br + 470,
-        [MSG_DRUM_TAG_RHYTHM] = pool_lang_pt_br + 8950,
-        [MSG_DRUM_TAG_PRESET] = pool_lang_pt_br + 8959,
-        [MSG_TUNER_REF] = pool_lang_pt_br + 7640,
-        [MSG_TUNER_MUTED] = pool_lang_pt_br + 8966,
-        [MSG_TUNER_HINT_STROBE] = pool_lang_pt_br + 8986,
-        [MSG_TUNER_HINT_NEEDLE] = pool_lang_pt_br + 9044,
-        [MSG_TUNER_HINT_STRUM] = pool_lang_pt_br + 9101,
-        [MSG_TUNER_LOW] = pool_lang_pt_br + 9164,
-        [MSG_TUNER_HIGH] = pool_lang_pt_br + 9177,
-        [MSG_TUNER_IN_TUNE] = pool_lang_pt_br + 9189,
-        [MSG_TUNER_CENT] = pool_lang_pt_br + 9197,
-        [MSG_TUNER_CENTS] = pool_lang_pt_br + 9207,
-        [MSG_SETTINGS_A4] = pool_lang_pt_br + 9218,
-        [MSG_SETTINGS_TUNER_OUT] = pool_lang_pt_br + 9233,
-        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_pt_br + 9247,
-        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_pt_br + 9253,
-        [MSG_SETTINGS_INPUT_MODE] = pool_lang_pt_br + 9263,
-        [MSG_SETTINGS_AUX] = pool_lang_pt_br + 9271,
-        [MSG_SETTINGS_CABS] = pool_lang_pt_br + 9285,
-        [MSG_SETTINGS_USB_MODE] = pool_lang_pt_br + 9301,
-        [MSG_SETTINGS_USB_REC] = pool_lang_pt_br + 9308,
-        [MSG_SETTINGS_USB_WET] = pool_lang_pt_br + 9321,
-        [MSG_SETTINGS_USB_AUX] = pool_lang_pt_br + 9338,
-        [MSG_SETTINGS_USB_MON] = pool_lang_pt_br + 9351,
-        [MSG_SETTINGS_MIDI_IN] = pool_lang_pt_br + 9263,
-        [MSG_SETTINGS_MIDI_TRS] = pool_lang_pt_br + 9365,
-        [MSG_SETTINGS_MIDI_USB] = pool_lang_pt_br + 9378,
-        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_pt_br + 9391,
-        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_pt_br + 9406,
-        [MSG_SETTINGS_EQ] = pool_lang_pt_br + 5929,
-        [MSG_SETTINGS_EQ_EDIT] = pool_lang_pt_br + 9419,
-        [MSG_SETTINGS_TEMPO] = pool_lang_pt_br + 9426,
-        [MSG_SETTINGS_CALIBRATE] = pool_lang_pt_br + 6680,
-        [MSG_SETTINGS_EXP2_JACK] = pool_lang_pt_br + 9439,
-        [MSG_SETTINGS_EXT1] = pool_lang_pt_br + 9450,
-        [MSG_SETTINGS_EXT2] = pool_lang_pt_br + 9460,
-        [MSG_SETTINGS_CONTROLS] = pool_lang_pt_br + 9470,
-        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_pt_br + 9481,
-        [MSG_SETTINGS_CURSOR] = pool_lang_pt_br + 9488,
-        [MSG_SETTINGS_LANGUAGE] = pool_lang_pt_br + 9503,
-        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_pt_br + 9510,
-        [MSG_SETTINGS_SPILL] = pool_lang_pt_br + 9525,
-        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_pt_br + 9541,
-        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_pt_br + 9555,
-        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_pt_br + 9569,
-        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_pt_br + 9578,
-        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_pt_br + 9585,
-        [MSG_SETTINGS_BANK_SELECT] = pool_lang_pt_br + 9600,
-        [MSG_SETTINGS_BANK_WAIT] = pool_lang_pt_br + 9615,
-        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_pt_br + 9622,
-        [MSG_SETTINGS_STANDBY] = pool_lang_pt_br + 9631,
-        [MSG_SETTINGS_NEVER] = pool_lang_pt_br + 9643,
-        [MSG_SETTINGS_MINUTES] = pool_lang_pt_br + 9649,
-        [MSG_SETTINGS_LATENCY] = pool_lang_pt_br + 9656,
-        [MSG_SETTINGS_CPU_TEMP] = pool_lang_pt_br + 9662,
-        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_pt_br + 9672,
-        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_pt_br + 9685,
-        [MSG_SETTINGS_DIAG] = pool_lang_pt_br + 9696,
-        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_pt_br + 9709,
-        [MSG_SETTINGS_VERSION] = pool_lang_pt_br + 9720,
-        [MSG_SETTINGS_CARD_IO] = pool_lang_pt_br + 9728,
-        [MSG_SETTINGS_CARD_USB] = pool_lang_pt_br + 9737,
-        [MSG_SETTINGS_CARD_EXP] = pool_lang_pt_br + 9748,
-        [MSG_SETTINGS_CARD_FS] = pool_lang_pt_br + 9759,
-        [MSG_SETTINGS_CARD_MIDI] = pool_lang_pt_br + 9775,
-        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_pt_br + 9780,
-        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_pt_br + 3221,
-        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_pt_br + 9788,
-        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_pt_br + 5105,
-        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_pt_br + 9793,
-        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_pt_br + 9801,
-        [MSG_SETTINGS_IN_GUITAR] = pool_lang_pt_br + 9809,
-        [MSG_SETTINGS_IN_LINE] = pool_lang_pt_br + 9818,
-        [MSG_SETTINGS_IN_MODE4] = pool_lang_pt_br + 9824,
-        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_pt_br + 9831,
-        [MSG_SETTINGS_JACK_FS1] = pool_lang_pt_br + 9837,
-        [MSG_SETTINGS_JACK_FS2] = pool_lang_pt_br + 9850,
-        [MSG_SETTINGS_CAB_BOTH] = pool_lang_pt_br + 9865,
-        [MSG_SETTINGS_CAB_R] = pool_lang_pt_br + 9871,
-        [MSG_SETTINGS_CAB_L] = pool_lang_pt_br + 9880,
-        [MSG_SETTINGS_CAB_NONE] = pool_lang_pt_br + 6339,
-        [MSG_SETTINGS_WET_DD] = pool_lang_pt_br + 9889,
-        [MSG_SETTINGS_WET_WD] = pool_lang_pt_br + 9901,
-        [MSG_SETTINGS_WET_DW] = pool_lang_pt_br + 9914,
-        [MSG_SETTINGS_WET_WW] = pool_lang_pt_br + 9927,
-        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_pt_br + 9941,
-        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_pt_br + 9949,
-        [MSG_SETTINGS_TRS_USB] = pool_lang_pt_br + 9957,
-        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_pt_br + 9967,
-        [MSG_SETTINGS_CLK_TRS] = pool_lang_pt_br + 9975,
-        [MSG_SETTINGS_CLK_USB] = pool_lang_pt_br + 9988,
-        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_pt_br + 10001,
-        [MSG_SETTINGS_CLK_BOTH] = pool_lang_pt_br + 10015,
-        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_pt_br + 10031,
-        [MSG_SETTINGS_TEST_FAULT] = pool_lang_pt_br + 10039,
-        [MSG_SETTINGS_TEST_HANG] = pool_lang_pt_br + 10045,
-        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_pt_br + 10052,
-        [MSG_SETTINGS_LOCK_NONE] = pool_lang_pt_br + 10067,
-        [MSG_SETTINGS_LOCK_ON] = pool_lang_pt_br + 10082,
-        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_pt_br + 10092,
-        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_pt_br + 10099,
-        [MSG_SETTINGS_MEASURE] = pool_lang_pt_br + 5923,
-        [MSG_SETTINGS_OPEN] = pool_lang_pt_br + 10114,
-        [MSG_SETTINGS_EDIT] = pool_lang_pt_br + 10123,
-        [MSG_SETTINGS_MUTE] = pool_lang_pt_br + 10133,
-        [MSG_SETTINGS_SOUND] = pool_lang_pt_br + 10138,
-        [MSG_SETTINGS_STROBE] = pool_lang_pt_br + 10142,
-        [MSG_SETTINGS_NEEDLE] = pool_lang_pt_br + 10149,
-        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_pt_br + 10156,
-        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_pt_br + 10165,
-        [MSG_SETTINGS_MANUAL] = pool_lang_pt_br + 10175,
-        [MSG_SETTINGS_AUTO] = pool_lang_pt_br + 10182,
-        [MSG_SETTINGS_DIAG_SHOWN] = pool_lang_pt_br + 10187,
-        [MSG_SETTINGS_DIAG_HIDDEN] = pool_lang_pt_br + 10197,
-        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_pt_br + 10204,
-        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_pt_br + 10214,
-        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_pt_br + 10228,
-        [MSG_SETTINGS_TEMP_MAX] = pool_lang_pt_br + 10240,
-        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_pt_br + 10250,
-        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_pt_br + 10285,
-        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_pt_br + 10312,
-        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_pt_br + 10340,
-        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_pt_br + 10359,
-        [MSG_SYS_CAUSE_NMI] = pool_lang_pt_br + 10381,
-        [MSG_SYS_CAUSE_IRQ] = pool_lang_pt_br + 10412,
-        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_pt_br + 10441,
-        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_pt_br + 10471,
-        [MSG_SYS_CAUSE_CLOCK] = pool_lang_pt_br + 10508,
-        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_pt_br + 10546,
-        [MSG_SYS_WHERE_BLOCK] = pool_lang_pt_br + 10565,
-        [MSG_SYS_WHERE_AUDIO] = pool_lang_pt_br + 10598,
-        [MSG_SYS_WHERE_LOADING] = pool_lang_pt_br + 10619,
-        [MSG_SYS_WHERE_ITEM] = pool_lang_pt_br + 10631,
-        [MSG_SYS_WHERE_PRESET] = pool_lang_pt_br + 10650,
-        [MSG_SYS_SAFE_MANUAL] = pool_lang_pt_br + 10664,
-        [MSG_SYS_SAFE_CRASH] = pool_lang_pt_br + 10754,
-        [MSG_SYS_CRASH] = pool_lang_pt_br + 10874,
-        [MSG_SYS_CRASH_AGAIN] = pool_lang_pt_br + 10921,
-        [MSG_SYS_CLOCK_OFF] = pool_lang_pt_br + 10980,
-        [MSG_SYS_CAUSE_TEMP] = pool_lang_pt_br + 11042,
-        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_pt_br + 11121,
-        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_pt_br + 11268,
-        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_pt_br + 11301,
-        [MSG_SYS_ALERT_OK] = pool_lang_pt_br + 11335,
-        [MSG_SYS_SAFE_HEAD] = pool_lang_pt_br + 11338,
-        [MSG_SYS_RESTARTED_HEAD] = pool_lang_pt_br + 11350,
-        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_pt_br + 11367,
-        [MSG_SYS_HOT_HEAD] = pool_lang_pt_br + 11387,
-        [MSG_SYS_CURSOR_RELEASED] = pool_lang_pt_br + 11405,
-        [MSG_SYS_TEMPO_BPM] = pool_lang_pt_br + 11420,
-        [MSG_SYS_TEMPO_MIDI] = pool_lang_pt_br + 11433,
-        [MSG_SYS_DRUMS_MISSING] = pool_lang_pt_br + 8662,
-        [MSG_SYS_DRUMS_ON] = pool_lang_pt_br + 11459,
-        [MSG_SYS_DRUMS_STOPPED] = pool_lang_pt_br + 11474,
-        [MSG_SYS_DIAG_WD_OFF] = pool_lang_pt_br + 11489,
-        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_pt_br + 11508,
-        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_pt_br + 11525,
-        [MSG_SYS_DIAG_CRASH] = pool_lang_pt_br + 11559,
-        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_pt_br + 11631,
-        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_pt_br + 11639,
-        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_pt_br + 11643,
-        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_pt_br + 11651,
-        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_pt_br + 11659,
-        [MSG_SYS_DIAG_FLASH] = pool_lang_pt_br + 11662,
-        [MSG_SYS_DIAG_SPAN] = pool_lang_pt_br + 11687,
-        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_pt_br + 11716,
-        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_pt_br + 11754,
-        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_pt_br + 11790,
-        [MSG_SYS_DIAG_USB_BUS] = pool_lang_pt_br + 11862,
-        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_pt_br + 11942,
-        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_pt_br + 11996,
-        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_pt_br + 12008,
-        [MSG_SYS_DIAG_CPU] = pool_lang_pt_br + 12023,
-        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_pt_br + 12065,
-        [MSG_SYS_DIAG_DSP] = pool_lang_pt_br + 12074,
-        [MSG_SYS_DIAG_TAILS] = pool_lang_pt_br + 12151,
-        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_pt_br + 12188,
-        [MSG_SYS_DIAG_LATENCY] = pool_lang_pt_br + 12198,
-        [MSG_RIG_NO_LIBRARY] = pool_lang_pt_br + 12245,
-        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_pt_br + 12275,
-        [MSG_RIG_SAFE_MODE] = pool_lang_pt_br + 12290,
-        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_pt_br + 12302,
-        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_pt_br + 12334,
-        [MSG_RIG_SCENE_LIMIT] = pool_lang_pt_br + 12364,
-        [MSG_RIG_CHAIN_FULL] = pool_lang_pt_br + 12397,
-        [MSG_RIG_SAVE_FAILED] = pool_lang_pt_br + 12422,
-        [MSG_RIG_SWAP_FAILED] = pool_lang_pt_br + 12464,
-        [MSG_RIG_SCENE_DEFAULT] = pool_lang_pt_br + 12488,
-        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_pt_br + 12496,
-        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_pt_br + 12514,
-        [MSG_LATENCY_ROUTE_AUX] = pool_lang_pt_br + 12532,
-        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_pt_br + 12551,
-        [MSG_LATENCY_STATUS_BUSY] = pool_lang_pt_br + 5542,
-        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_pt_br + 12569,
-        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_pt_br + 5657,
-        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_pt_br + 5755,
-        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_pt_br + 5804,
+        [MSG_DRUM_TAG_RHYTHM] = pool_lang_pt_br + 8960,
+        [MSG_DRUM_TAG_PRESET] = pool_lang_pt_br + 8969,
+        [MSG_TUNER_REF] = pool_lang_pt_br + 7650,
+        [MSG_TUNER_MUTED] = pool_lang_pt_br + 8976,
+        [MSG_TUNER_HINT_STROBE] = pool_lang_pt_br + 8996,
+        [MSG_TUNER_HINT_NEEDLE] = pool_lang_pt_br + 9054,
+        [MSG_TUNER_HINT_STRUM] = pool_lang_pt_br + 9111,
+        [MSG_TUNER_LOW] = pool_lang_pt_br + 9174,
+        [MSG_TUNER_HIGH] = pool_lang_pt_br + 9187,
+        [MSG_TUNER_IN_TUNE] = pool_lang_pt_br + 9199,
+        [MSG_TUNER_CENT] = pool_lang_pt_br + 9207,
+        [MSG_TUNER_CENTS] = pool_lang_pt_br + 9217,
+        [MSG_LATENCY_SCR_ROUTE_L] = pool_lang_pt_br + 9228,
+        [MSG_LATENCY_SCR_ROUTE_R] = pool_lang_pt_br + 9243,
+        [MSG_LATENCY_SCR_ROUTE_SEND] = pool_lang_pt_br + 9258,
+        [MSG_LATENCY_SCR_ROUTE_AUX] = pool_lang_pt_br + 9273,
+        [MSG_LATENCY_SCR_ROUTE_PRESET] = pool_lang_pt_br + 9289,
+        [MSG_LATENCY_SCR_RUNS_SAME] = pool_lang_pt_br + 9302,
+        [MSG_LATENCY_SCR_LEVEL_MATCH] = pool_lang_pt_br + 9327,
+        [MSG_LATENCY_SCR_MATCH] = pool_lang_pt_br + 9355,
+        [MSG_LATENCY_SCR_CANCEL] = pool_lang_pt_br + 2634,
+        [MSG_EQ_WIDTH] = pool_lang_pt_br + 9372,
+        [MSG_EQ_FLAT] = pool_lang_pt_br + 9380,
+        [MSG_EQ_SPECTRUM] = pool_lang_pt_br + 964,
+        [MSG_EQ_STAGE_ON] = pool_lang_pt_br + 9394,
+        [MSG_EQ_STAGE_OFF] = pool_lang_pt_br + 9405,
+        [MSG_EQ_LEVEL_NOTE] = pool_lang_pt_br + 9419,
+        [MSG_SETTINGS_A4] = pool_lang_pt_br + 9439,
+        [MSG_SETTINGS_TUNER_OUT] = pool_lang_pt_br + 9454,
+        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_pt_br + 9468,
+        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_pt_br + 9486,
+        [MSG_SETTINGS_INPUT_MODE] = pool_lang_pt_br + 385,
+        [MSG_SETTINGS_AUX] = pool_lang_pt_br + 9504,
+        [MSG_SETTINGS_CABS] = pool_lang_pt_br + 9521,
+        [MSG_SETTINGS_USB_MODE] = pool_lang_pt_br + 9535,
+        [MSG_SETTINGS_USB_REC] = pool_lang_pt_br + 8263,
+        [MSG_SETTINGS_USB_WET] = pool_lang_pt_br + 9542,
+        [MSG_SETTINGS_USB_AUX] = pool_lang_pt_br + 9559,
+        [MSG_SETTINGS_USB_MON] = pool_lang_pt_br + 9580,
+        [MSG_SETTINGS_MIDI_IN] = pool_lang_pt_br + 9598,
+        [MSG_SETTINGS_MIDI_TRS] = pool_lang_pt_br + 9611,
+        [MSG_SETTINGS_MIDI_USB] = pool_lang_pt_br + 9625,
+        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_pt_br + 9638,
+        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_pt_br + 9651,
+        [MSG_SETTINGS_TEMPO] = pool_lang_pt_br + 9664,
+        [MSG_SETTINGS_EXP2_JACK] = pool_lang_pt_br + 9677,
+        [MSG_SETTINGS_EXT1] = pool_lang_pt_br + 9693,
+        [MSG_SETTINGS_EXT2] = pool_lang_pt_br + 9706,
+        [MSG_SETTINGS_CONTROLS] = pool_lang_pt_br + 9719,
+        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_pt_br + 9738,
+        [MSG_SETTINGS_CURSOR] = pool_lang_pt_br + 9745,
+        [MSG_SETTINGS_LANGUAGE] = pool_lang_pt_br + 9760,
+        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_pt_br + 9767,
+        [MSG_SETTINGS_SPILL] = pool_lang_pt_br + 9782,
+        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_pt_br + 9789,
+        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_pt_br + 9805,
+        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_pt_br + 9819,
+        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_pt_br + 7577,
+        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_pt_br + 9828,
+        [MSG_SETTINGS_BANK_SELECT] = pool_lang_pt_br + 9843,
+        [MSG_SETTINGS_BANK_WAIT] = pool_lang_pt_br + 9858,
+        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_pt_br + 9865,
+        [MSG_SETTINGS_STANDBY] = pool_lang_pt_br + 9874,
+        [MSG_SETTINGS_NEVER] = pool_lang_pt_br + 9885,
+        [MSG_SETTINGS_MINUTES] = pool_lang_pt_br + 9891,
+        [MSG_SETTINGS_LATENCY] = pool_lang_pt_br + 9904,
+        [MSG_SETTINGS_CPU_TEMP] = pool_lang_pt_br + 7611,
+        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_pt_br + 9918,
+        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_pt_br + 9943,
+        [MSG_SETTINGS_DIAG] = pool_lang_pt_br + 9973,
+        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_pt_br + 9986,
+        [MSG_SETTINGS_VERSION] = pool_lang_pt_br + 10006,
+        [MSG_SETTINGS_CARD_IO] = pool_lang_pt_br + 10014,
+        [MSG_SETTINGS_CARD_USB] = pool_lang_pt_br + 10031,
+        [MSG_SETTINGS_CARD_EXP] = pool_lang_pt_br + 10042,
+        [MSG_SETTINGS_CARD_FS] = pool_lang_pt_br + 9677,
+        [MSG_SETTINGS_CARD_MIDI] = pool_lang_pt_br + 10063,
+        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_pt_br + 2509,
+        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_pt_br + 7584,
+        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_pt_br + 10068,
+        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_pt_br + 10073,
+        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_pt_br + 10083,
+        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_pt_br + 10089,
+        [MSG_SETTINGS_IN_GUITAR] = pool_lang_pt_br + 10097,
+        [MSG_SETTINGS_IN_LINE] = pool_lang_pt_br + 928,
+        [MSG_SETTINGS_IN_MODE4] = pool_lang_pt_br + 10106,
+        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_pt_br + 10113,
+        [MSG_SETTINGS_JACK_FS1] = pool_lang_pt_br + 10122,
+        [MSG_SETTINGS_JACK_FS2] = pool_lang_pt_br + 10135,
+        [MSG_SETTINGS_CAB_BOTH] = pool_lang_pt_br + 307,
+        [MSG_SETTINGS_CAB_R] = pool_lang_pt_br + 10150,
+        [MSG_SETTINGS_CAB_L] = pool_lang_pt_br + 10162,
+        [MSG_SETTINGS_CAB_NONE] = pool_lang_pt_br + 10175,
+        [MSG_SETTINGS_WET_DD] = pool_lang_pt_br + 10183,
+        [MSG_SETTINGS_WET_WD] = pool_lang_pt_br + 10195,
+        [MSG_SETTINGS_WET_DW] = pool_lang_pt_br + 10208,
+        [MSG_SETTINGS_WET_WW] = pool_lang_pt_br + 10221,
+        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_pt_br + 10235,
+        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_pt_br + 10244,
+        [MSG_SETTINGS_TRS_USB] = pool_lang_pt_br + 10252,
+        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_pt_br + 10263,
+        [MSG_SETTINGS_CLK_TRS] = pool_lang_pt_br + 10271,
+        [MSG_SETTINGS_CLK_USB] = pool_lang_pt_br + 10285,
+        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_pt_br + 10298,
+        [MSG_SETTINGS_CLK_BOTH] = pool_lang_pt_br + 10312,
+        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_pt_br + 10328,
+        [MSG_SETTINGS_TEST_FAULT] = pool_lang_pt_br + 10336,
+        [MSG_SETTINGS_TEST_HANG] = pool_lang_pt_br + 10342,
+        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_pt_br + 10349,
+        [MSG_SETTINGS_LOCK_NONE] = pool_lang_pt_br + 10364,
+        [MSG_SETTINGS_LOCK_ON] = pool_lang_pt_br + 10374,
+        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_pt_br + 10381,
+        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_pt_br + 10388,
+        [MSG_SETTINGS_MUTE] = pool_lang_pt_br + 10403,
+        [MSG_SETTINGS_STROBE] = pool_lang_pt_br + 10408,
+        [MSG_SETTINGS_NEEDLE] = pool_lang_pt_br + 10415,
+        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_pt_br + 1758,
+        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_pt_br + 10422,
+        [MSG_SETTINGS_MANUAL] = pool_lang_pt_br + 10432,
+        [MSG_SETTINGS_AUTO] = pool_lang_pt_br + 10439,
+        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_pt_br + 10444,
+        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_pt_br + 10461,
+        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_pt_br + 10479,
+        [MSG_SETTINGS_TEMP_MAX] = pool_lang_pt_br + 10491,
+        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_pt_br + 10503,
+        [MSG_SETTINGS_ABOUT_TITLE] = pool_lang_pt_br + 10538,
+        [MSG_SETTINGS_PAGE] = pool_lang_pt_br + 10555,
+        [MSG_SETTINGS_NOTE_GENERAL] = pool_lang_pt_br + 10566,
+        [MSG_SETTINGS_NOTE_MORE] = pool_lang_pt_br + 10613,
+        [MSG_SETTINGS_NOTE_OPEN] = pool_lang_pt_br + 10653,
+        [MSG_SETTINGS_EXP_PEDAL] = pool_lang_pt_br + 10682,
+        [MSG_SETTINGS_USB_CHANNELS] = pool_lang_pt_br + 10691,
+        [MSG_SETTINGS_CLK_OUT_JACK] = pool_lang_pt_br + 10717,
+        [MSG_SETTINGS_DIAG_SHOW] = pool_lang_pt_br + 10722,
+        [MSG_SETTINGS_DIAG_HIDE] = pool_lang_pt_br + 10730,
+        [MSG_SETTINGS_NOT_MEASURED] = pool_lang_pt_br + 10738,
+        [MSG_SETTINGS_STATUS_TUNER_MUTE] = pool_lang_pt_br + 10750,
+        [MSG_SETTINGS_STATUS_TUNER_SOUND] = pool_lang_pt_br + 10764,
+        [MSG_SETTINGS_STATUS_TEMPO] = pool_lang_pt_br + 10781,
+        [MSG_SETTINGS_STATUS_NO_SPILL] = pool_lang_pt_br + 10794,
+        [MSG_SETTINGS_STATUS_VERSION] = pool_lang_pt_br + 10805,
+        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_pt_br + 10816,
+        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_pt_br + 10843,
+        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_pt_br + 10871,
+        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_pt_br + 10890,
+        [MSG_SYS_CAUSE_NMI] = pool_lang_pt_br + 10912,
+        [MSG_SYS_CAUSE_IRQ] = pool_lang_pt_br + 10943,
+        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_pt_br + 10972,
+        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_pt_br + 11002,
+        [MSG_SYS_CAUSE_CLOCK] = pool_lang_pt_br + 11039,
+        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_pt_br + 11077,
+        [MSG_SYS_WHERE_BLOCK] = pool_lang_pt_br + 11096,
+        [MSG_SYS_WHERE_AUDIO] = pool_lang_pt_br + 11129,
+        [MSG_SYS_WHERE_LOADING] = pool_lang_pt_br + 11150,
+        [MSG_SYS_WHERE_ITEM] = pool_lang_pt_br + 11162,
+        [MSG_SYS_WHERE_PRESET] = pool_lang_pt_br + 11181,
+        [MSG_SYS_SAFE_MANUAL] = pool_lang_pt_br + 11195,
+        [MSG_SYS_SAFE_CRASH] = pool_lang_pt_br + 11285,
+        [MSG_SYS_CRASH] = pool_lang_pt_br + 11405,
+        [MSG_SYS_CRASH_AGAIN] = pool_lang_pt_br + 11452,
+        [MSG_SYS_CLOCK_OFF] = pool_lang_pt_br + 11511,
+        [MSG_SYS_CAUSE_TEMP] = pool_lang_pt_br + 11573,
+        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_pt_br + 11652,
+        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_pt_br + 11799,
+        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_pt_br + 11832,
+        [MSG_SYS_ALERT_OK] = pool_lang_pt_br + 11866,
+        [MSG_SYS_SAFE_HEAD] = pool_lang_pt_br + 11869,
+        [MSG_SYS_RESTARTED_HEAD] = pool_lang_pt_br + 11881,
+        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_pt_br + 11898,
+        [MSG_SYS_HOT_HEAD] = pool_lang_pt_br + 11918,
+        [MSG_SYS_CURSOR_RELEASED] = pool_lang_pt_br + 11936,
+        [MSG_SYS_TEMPO_BPM] = pool_lang_pt_br + 11951,
+        [MSG_SYS_TEMPO_MIDI] = pool_lang_pt_br + 11964,
+        [MSG_SYS_DRUMS_MISSING] = pool_lang_pt_br + 8672,
+        [MSG_SYS_DRUMS_ON] = pool_lang_pt_br + 11990,
+        [MSG_SYS_DRUMS_STOPPED] = pool_lang_pt_br + 12005,
+        [MSG_SYS_DIAG_WD_OFF] = pool_lang_pt_br + 12020,
+        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_pt_br + 12039,
+        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_pt_br + 12056,
+        [MSG_SYS_DIAG_CRASH] = pool_lang_pt_br + 12090,
+        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_pt_br + 12162,
+        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_pt_br + 12170,
+        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_pt_br + 12174,
+        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_pt_br + 12182,
+        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_pt_br + 12190,
+        [MSG_SYS_DIAG_FLASH] = pool_lang_pt_br + 12193,
+        [MSG_SYS_DIAG_SPAN] = pool_lang_pt_br + 12218,
+        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_pt_br + 12247,
+        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_pt_br + 12285,
+        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_pt_br + 12321,
+        [MSG_SYS_DIAG_USB_BUS] = pool_lang_pt_br + 12393,
+        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_pt_br + 12473,
+        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_pt_br + 12527,
+        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_pt_br + 12539,
+        [MSG_SYS_DIAG_CPU] = pool_lang_pt_br + 12554,
+        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_pt_br + 12596,
+        [MSG_SYS_DIAG_DSP] = pool_lang_pt_br + 12605,
+        [MSG_SYS_DIAG_TAILS] = pool_lang_pt_br + 12682,
+        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_pt_br + 12719,
+        [MSG_SYS_DIAG_LATENCY] = pool_lang_pt_br + 12729,
+        [MSG_RIG_NO_LIBRARY] = pool_lang_pt_br + 12776,
+        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_pt_br + 12806,
+        [MSG_RIG_SAFE_MODE] = pool_lang_pt_br + 12821,
+        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_pt_br + 12833,
+        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_pt_br + 12865,
+        [MSG_RIG_SCENE_LIMIT] = pool_lang_pt_br + 12895,
+        [MSG_RIG_CHAIN_FULL] = pool_lang_pt_br + 12928,
+        [MSG_RIG_SAVE_FAILED] = pool_lang_pt_br + 12953,
+        [MSG_RIG_SWAP_FAILED] = pool_lang_pt_br + 12995,
+        [MSG_RIG_SCENE_DEFAULT] = pool_lang_pt_br + 13019,
+        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_pt_br + 13027,
+        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_pt_br + 13045,
+        [MSG_LATENCY_ROUTE_AUX] = pool_lang_pt_br + 13063,
+        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_pt_br + 13082,
+        [MSG_LATENCY_STATUS_BUSY] = pool_lang_pt_br + 13100,
+        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_pt_br + 13108,
+        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_pt_br + 13118,
+        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_pt_br + 13128,
+        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_pt_br + 13136,
         [MSG_UI_EMPTY_SLOT] = pool_lang_pt_br + 210,
-        [MSG_UI_MENU_DYN] = pool_lang_pt_br + 12579,
-        [MSG_UI_MENU_FX] = pool_lang_pt_br + 12589,
-        [MSG_UI_MENU_WAH] = pool_lang_pt_br + 12597,
-        [MSG_UI_MENU_DRV] = pool_lang_pt_br + 12601,
-        [MSG_UI_MENU_AMP] = pool_lang_pt_br + 12607,
-        [MSG_UI_MENU_CAB] = pool_lang_pt_br + 12611,
-        [MSG_UI_MENU_IR] = pool_lang_pt_br + 11659,
-        [MSG_UI_MENU_EQ] = pool_lang_pt_br + 12620,
-        [MSG_UI_MENU_MOD] = pool_lang_pt_br + 12623,
-        [MSG_UI_MENU_DLY] = pool_lang_pt_br + 12635,
-        [MSG_UI_MENU_RVB] = pool_lang_pt_br + 12641,
-        [MSG_UI_MENU_CLONE] = pool_lang_pt_br + 12648,
-        [MSG_UI_MENU_LOOP] = pool_lang_pt_br + 12654,
-        [MSG_UI_MENU_SND] = pool_lang_pt_br + 12662,
-        [MSG_UI_MENU_RTN] = pool_lang_pt_br + 12667,
+        [MSG_UI_MENU_DYN] = pool_lang_pt_br + 13146,
+        [MSG_UI_MENU_FX] = pool_lang_pt_br + 13156,
+        [MSG_UI_MENU_WAH] = pool_lang_pt_br + 13164,
+        [MSG_UI_MENU_DRV] = pool_lang_pt_br + 13168,
+        [MSG_UI_MENU_AMP] = pool_lang_pt_br + 13174,
+        [MSG_UI_MENU_CAB] = pool_lang_pt_br + 13178,
+        [MSG_UI_MENU_IR] = pool_lang_pt_br + 12190,
+        [MSG_UI_MENU_EQ] = pool_lang_pt_br + 13187,
+        [MSG_UI_MENU_MOD] = pool_lang_pt_br + 13190,
+        [MSG_UI_MENU_DLY] = pool_lang_pt_br + 13202,
+        [MSG_UI_MENU_RVB] = pool_lang_pt_br + 13208,
+        [MSG_UI_MENU_CLONE] = pool_lang_pt_br + 13215,
+        [MSG_UI_MENU_LOOP] = pool_lang_pt_br + 13221,
+        [MSG_UI_MENU_SND] = pool_lang_pt_br + 13229,
+        [MSG_UI_MENU_RTN] = pool_lang_pt_br + 13234,
         [MSG_UI_MENU_VOL] = pool_lang_pt_br + 470,
-        [MSG_UI_NEW_BLOCK] = pool_lang_pt_br + 12674,
-        [MSG_UI_SERIES] = pool_lang_pt_br + 12685,
-        [MSG_UI_ROW] = pool_lang_pt_br + 12698,
-        [MSG_UI_LANE_PRE] = pool_lang_pt_br + 12713,
-        [MSG_UI_LANE_PATH_A] = pool_lang_pt_br + 12718,
-        [MSG_UI_LANE_PATH_B] = pool_lang_pt_br + 12726,
-        [MSG_UI_LANE_OUT_L] = pool_lang_pt_br + 5115,
-        [MSG_UI_LANE_OUT_R] = pool_lang_pt_br + 5124,
-        [MSG_UI_LANE_POST] = pool_lang_pt_br + 12734,
-        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_pt_br + 12739,
-        [MSG_UI_OVERLOAD_HEAD] = pool_lang_pt_br + 12774,
-        [MSG_UI_OVERLOAD_BODY] = pool_lang_pt_br + 12800,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_pt_br + 12912,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_pt_br + 12919,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_pt_br + 12925,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_pt_br + 12933,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_pt_br + 12945,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_pt_br + 12954,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_pt_br + 12960,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_pt_br + 12968,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_pt_br + 12973,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_pt_br + 12981,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_pt_br + 12987,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_pt_br + 12994,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_pt_br + 13008,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_pt_br + 13022,
-        [MSG_SHARED_FN_DRUM] = pool_lang_pt_br + 13029,
-        [MSG_SHARED_FN_TUNER] = pool_lang_pt_br + 13037,
-        [MSG_SHARED_FN_TAP] = pool_lang_pt_br + 13046,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_pt_br + 13050,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_pt_br + 13058,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_pt_br + 13066,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_pt_br + 13075,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_pt_br + 13084,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_pt_br + 13091,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_pt_br + 13099,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_pt_br + 13107,
+        [MSG_UI_NEW_BLOCK] = pool_lang_pt_br + 13241,
+        [MSG_UI_SERIES] = pool_lang_pt_br + 13252,
+        [MSG_UI_ROW] = pool_lang_pt_br + 13265,
+        [MSG_UI_LANE_PRE] = pool_lang_pt_br + 13280,
+        [MSG_UI_LANE_PATH_A] = pool_lang_pt_br + 13285,
+        [MSG_UI_LANE_PATH_B] = pool_lang_pt_br + 13293,
+        [MSG_UI_LANE_OUT_L] = pool_lang_pt_br + 13301,
+        [MSG_UI_LANE_OUT_R] = pool_lang_pt_br + 13310,
+        [MSG_UI_LANE_POST] = pool_lang_pt_br + 13319,
+        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_pt_br + 13324,
+        [MSG_UI_OVERLOAD_HEAD] = pool_lang_pt_br + 13359,
+        [MSG_UI_OVERLOAD_BODY] = pool_lang_pt_br + 13385,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_pt_br + 13497,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_pt_br + 13504,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_pt_br + 13510,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_pt_br + 13518,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_pt_br + 13530,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_pt_br + 13539,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_pt_br + 13545,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_pt_br + 13553,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_pt_br + 13558,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_pt_br + 13566,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_pt_br + 13572,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_pt_br + 13579,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_pt_br + 13593,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_pt_br + 13607,
+        [MSG_SHARED_FN_DRUM] = pool_lang_pt_br + 13614,
+        [MSG_SHARED_FN_TUNER] = pool_lang_pt_br + 13622,
+        [MSG_SHARED_FN_TAP] = pool_lang_pt_br + 13631,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_pt_br + 13635,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_pt_br + 13643,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_pt_br + 13651,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_pt_br + 13660,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_pt_br + 13669,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_pt_br + 13676,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_pt_br + 13684,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_pt_br + 13692,
         [MSG_SHARED_FN_MODE] = pool_lang_pt_br + 3724,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_pt_br + 13115,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_pt_br + 13121,
-        [MSG_SHARED_KEY_TOE] = pool_lang_pt_br + 13134,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_pt_br + 13148,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_pt_br + 9450,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_pt_br + 9460,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_pt_br + 13700,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_pt_br + 13706,
+        [MSG_SHARED_KEY_TOE] = pool_lang_pt_br + 13719,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_pt_br + 13733,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_pt_br + 13746,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_pt_br + 13756,
     },
     [LANG_ES] = {
         [MSG_CHAIN_SCENE] = pool_lang_es + 0,
@@ -5650,466 +5782,484 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_BANK_PLAYING_NOW] = pool_lang_es + 5105,
         [MSG_SCREENS_UNNAMED] = pool_lang_es + 5119,
         [MSG_LATENCY_SCR_TITLE] = pool_lang_es + 5132,
-        [MSG_LATENCY_SCR_ROUTE_OUT_L] = pool_lang_es + 5141,
-        [MSG_LATENCY_SCR_ROUTE_OUT_R] = pool_lang_es + 5150,
-        [MSG_LATENCY_SCR_NO_CABLE] = pool_lang_es + 5159,
-        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_es + 5169,
-        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_es + 5250,
-        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_es + 5331,
-        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_es + 5412,
-        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_es + 5494,
-        [MSG_LATENCY_SCR_MEASURING] = pool_lang_es + 5578,
-        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_es + 5587,
-        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_es + 5611,
-        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_es + 5636,
-        [MSG_LATENCY_SCR_RUNS] = pool_lang_es + 5650,
-        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_es + 5691,
-        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_es + 5702,
-        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_es + 5750,
-        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_es + 5801,
-        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_es + 5810,
-        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_es + 5856,
-        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_es + 5866,
-        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_es + 5886,
-        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_es + 5910,
-        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_es + 5931,
-        [MSG_LATENCY_SCR_MEASURE] = pool_lang_es + 5966,
-        [MSG_EQ_TITLE] = pool_lang_es + 5972,
-        [MSG_EQ_LOW_CUT] = pool_lang_es + 5982,
-        [MSG_EQ_LOW_SHELF] = pool_lang_es + 5995,
-        [MSG_EQ_BAND_1] = pool_lang_es + 6008,
-        [MSG_EQ_BAND_2] = pool_lang_es + 6016,
-        [MSG_EQ_BAND_3] = pool_lang_es + 6024,
-        [MSG_EQ_BAND_4] = pool_lang_es + 6032,
-        [MSG_EQ_HIGH_SHELF] = pool_lang_es + 6040,
-        [MSG_EQ_HIGH_CUT] = pool_lang_es + 6053,
-        [MSG_EQ_LEVEL] = pool_lang_es + 6066,
-        [MSG_EQ_LEVEL_VALUE] = pool_lang_es + 6072,
-        [MSG_EQ_FREQUENCY] = pool_lang_es + 6081,
-        [MSG_EQ_GAIN] = pool_lang_es + 6092,
-        [MSG_EQ_FLATTENED] = pool_lang_es + 6101,
-        [MSG_EQ_HOLD_FLAT] = pool_lang_es + 6134,
-        [MSG_EQ_SAVE_FAILED] = pool_lang_es + 6170,
-        [MSG_EQ_EQ_ON] = pool_lang_es + 6195,
-        [MSG_EQ_EQ_OFF] = pool_lang_es + 6201,
-        [MSG_EQ_UNDO] = pool_lang_es + 6208,
-        [MSG_EXPCAL_TITLE] = pool_lang_es + 6217,
+        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_es + 5151,
+        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_es + 5255,
+        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_es + 5359,
+        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_es + 5460,
+        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_es + 5561,
+        [MSG_LATENCY_SCR_MEASURING] = pool_lang_es + 5650,
+        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_es + 5662,
+        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_es + 5686,
+        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_es + 5711,
+        [MSG_LATENCY_SCR_RUNS] = pool_lang_es + 5725,
+        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_es + 5747,
+        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_es + 5758,
+        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_es + 5806,
+        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_es + 5857,
+        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_es + 5866,
+        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_es + 5921,
+        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_es + 5931,
+        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_es + 5951,
+        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_es + 5975,
+        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_es + 5996,
+        [MSG_LATENCY_SCR_MEASURE] = pool_lang_es + 6031,
+        [MSG_EQ_LOW_CUT] = pool_lang_es + 6037,
+        [MSG_EQ_LOW_SHELF] = pool_lang_es + 6053,
+        [MSG_EQ_BAND_1] = pool_lang_es + 6069,
+        [MSG_EQ_BAND_2] = pool_lang_es + 6077,
+        [MSG_EQ_BAND_3] = pool_lang_es + 6085,
+        [MSG_EQ_BAND_4] = pool_lang_es + 6093,
+        [MSG_EQ_HIGH_SHELF] = pool_lang_es + 6101,
+        [MSG_EQ_HIGH_CUT] = pool_lang_es + 6117,
+        [MSG_EQ_LEVEL] = pool_lang_es + 917,
+        [MSG_EQ_LEVEL_VALUE] = pool_lang_es + 6133,
+        [MSG_EQ_FREQUENCY] = pool_lang_es + 6142,
+        [MSG_EQ_GAIN] = pool_lang_es + 6153,
+        [MSG_EQ_FLATTENED] = pool_lang_es + 6162,
+        [MSG_EQ_HOLD_FLAT] = pool_lang_es + 6195,
+        [MSG_EQ_SAVE_FAILED] = pool_lang_es + 6234,
+        [MSG_EQ_EQ_ON] = pool_lang_es + 6259,
+        [MSG_EQ_EQ_OFF] = pool_lang_es + 6269,
+        [MSG_EQ_UNDO] = pool_lang_es + 6280,
+        [MSG_EXPCAL_TITLE] = pool_lang_es + 6289,
         [MSG_EXPCAL_HEEL] = pool_lang_es + 1938,
         [MSG_EXPCAL_TOE] = pool_lang_es + 1945,
-        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_es + 6230,
-        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_es + 6245,
-        [MSG_EXPCAL_CALIBRATED] = pool_lang_es + 6295,
-        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_es + 6312,
-        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_es + 6351,
-        [MSG_EXPCAL_NONE] = pool_lang_es + 6386,
-        [MSG_EXPCAL_HINT_HEEL] = pool_lang_es + 6394,
-        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_es + 6439,
-        [MSG_EXPCAL_HINT_TOE] = pool_lang_es + 6497,
-        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_es + 6532,
-        [MSG_EXPCAL_HINT_JACK] = pool_lang_es + 6612,
-        [MSG_EXPCAL_HINT_IDLE] = pool_lang_es + 6677,
-        [MSG_EXPCAL_NEXT] = pool_lang_es + 6740,
-        [MSG_EXPCAL_CALIBRATE] = pool_lang_es + 6750,
-        [MSG_EXPCAL_NOW] = pool_lang_es + 6759,
-        [MSG_EXPCAL_K1_HEEL] = pool_lang_es + 6765,
-        [MSG_EXPCAL_K2_TOE] = pool_lang_es + 6775,
-        [MSG_EXPCAL_K3_SWITCH] = pool_lang_es + 6784,
-        [MSG_SAVE_SAVED] = pool_lang_es + 6796,
-        [MSG_SAVE_PICK_OTHER] = pool_lang_es + 6818,
-        [MSG_SAVE_SWAPPED] = pool_lang_es + 6847,
-        [MSG_SAVE_BAR] = pool_lang_es + 6867,
-        [MSG_SAVE_NOTE_CHANGED] = pool_lang_es + 6875,
-        [MSG_SAVE_NOTE] = pool_lang_es + 6920,
-        [MSG_SAVE_TO] = pool_lang_es + 6951,
-        [MSG_SAVE_SAME] = pool_lang_es + 6962,
-        [MSG_SAVE_REPLACES_USER] = pool_lang_es + 6995,
-        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_es + 7022,
-        [MSG_SAVE_FREE] = pool_lang_es + 7068,
-        [MSG_SAVE_ROW_NAME] = pool_lang_es + 7106,
-        [MSG_SAVE_KNOB2] = pool_lang_es + 7113,
+        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_es + 6302,
+        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_es + 6317,
+        [MSG_EXPCAL_CALIBRATED] = pool_lang_es + 6367,
+        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_es + 6384,
+        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_es + 6423,
+        [MSG_EXPCAL_NONE] = pool_lang_es + 6458,
+        [MSG_EXPCAL_HINT_HEEL] = pool_lang_es + 6466,
+        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_es + 6511,
+        [MSG_EXPCAL_HINT_TOE] = pool_lang_es + 6569,
+        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_es + 6604,
+        [MSG_EXPCAL_HINT_JACK] = pool_lang_es + 6684,
+        [MSG_EXPCAL_HINT_IDLE] = pool_lang_es + 6749,
+        [MSG_EXPCAL_NEXT] = pool_lang_es + 6812,
+        [MSG_EXPCAL_CALIBRATE] = pool_lang_es + 6822,
+        [MSG_EXPCAL_NOW] = pool_lang_es + 6831,
+        [MSG_EXPCAL_K1_HEEL] = pool_lang_es + 6837,
+        [MSG_EXPCAL_K2_TOE] = pool_lang_es + 6847,
+        [MSG_EXPCAL_K3_SWITCH] = pool_lang_es + 6856,
+        [MSG_SAVE_SAVED] = pool_lang_es + 6868,
+        [MSG_SAVE_PICK_OTHER] = pool_lang_es + 6890,
+        [MSG_SAVE_SWAPPED] = pool_lang_es + 6919,
+        [MSG_SAVE_BAR] = pool_lang_es + 6939,
+        [MSG_SAVE_NOTE_CHANGED] = pool_lang_es + 6947,
+        [MSG_SAVE_NOTE] = pool_lang_es + 6992,
+        [MSG_SAVE_TO] = pool_lang_es + 7023,
+        [MSG_SAVE_SAME] = pool_lang_es + 7034,
+        [MSG_SAVE_REPLACES_USER] = pool_lang_es + 7067,
+        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_es + 7094,
+        [MSG_SAVE_FREE] = pool_lang_es + 7140,
+        [MSG_SAVE_ROW_NAME] = pool_lang_es + 7178,
+        [MSG_SAVE_KNOB2] = pool_lang_es + 7185,
         [MSG_SAVE_CANCEL] = pool_lang_es + 2659,
-        [MSG_SAVE_SWAP_BTN] = pool_lang_es + 7120,
-        [MSG_SAVE_SWAP_TWO] = pool_lang_es + 7128,
-        [MSG_SAVE_REPLACE] = pool_lang_es + 7144,
-        [MSG_SAVE_SAVING] = pool_lang_es + 7155,
-        [MSG_NAME_BAR_SCENE] = pool_lang_es + 7168,
-        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_es + 7191,
-        [MSG_NAME_BAR_FAV] = pool_lang_es + 7213,
-        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_es + 7228,
+        [MSG_SAVE_SWAP_BTN] = pool_lang_es + 7192,
+        [MSG_SAVE_SWAP_TWO] = pool_lang_es + 7200,
+        [MSG_SAVE_REPLACE] = pool_lang_es + 7216,
+        [MSG_SAVE_SAVING] = pool_lang_es + 7227,
+        [MSG_NAME_BAR_SCENE] = pool_lang_es + 7240,
+        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_es + 7263,
+        [MSG_NAME_BAR_FAV] = pool_lang_es + 7285,
+        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_es + 7300,
         [MSG_NAME_COUNT] = pool_lang_es + 130,
-        [MSG_NAME_EXISTS] = pool_lang_es + 7247,
-        [MSG_NAME_KEY_SPACE] = pool_lang_es + 7285,
+        [MSG_NAME_EXISTS] = pool_lang_es + 7319,
+        [MSG_NAME_KEY_SPACE] = pool_lang_es + 7357,
         [MSG_NAME_KEY_DELETE] = pool_lang_es + 1397,
-        [MSG_NAME_KEY_DONE] = pool_lang_es + 7293,
-        [MSG_TURBO_TITLE] = pool_lang_es + 7299,
-        [MSG_TURBO_WARNING] = pool_lang_es + 7305,
-        [MSG_TURBO_BAR] = pool_lang_es + 7586,
-        [MSG_TURBO_NOTE] = pool_lang_es + 7600,
-        [MSG_PRESETS_NOTE] = pool_lang_es + 7614,
-        [MSG_MENU_TITLE] = pool_lang_es + 7662,
-        [MSG_MENU_CARD_CHAIN] = pool_lang_es + 7668,
+        [MSG_NAME_KEY_DONE] = pool_lang_es + 7365,
+        [MSG_TURBO_TITLE] = pool_lang_es + 7371,
+        [MSG_TURBO_WARNING] = pool_lang_es + 7377,
+        [MSG_TURBO_BAR] = pool_lang_es + 7658,
+        [MSG_TURBO_NOTE] = pool_lang_es + 7672,
+        [MSG_PRESETS_NOTE] = pool_lang_es + 7686,
+        [MSG_MENU_TITLE] = pool_lang_es + 7734,
+        [MSG_MENU_CARD_CHAIN] = pool_lang_es + 7740,
         [MSG_MENU_CARD_PRESETS] = pool_lang_es + 2535,
-        [MSG_MENU_CARD_CONTROLS] = pool_lang_es + 7675,
-        [MSG_MENU_CARD_EQ] = pool_lang_es + 7685,
-        [MSG_MENU_CARD_SETTINGS] = pool_lang_es + 7698,
+        [MSG_MENU_CARD_CONTROLS] = pool_lang_es + 7747,
+        [MSG_MENU_CARD_EQ] = pool_lang_es + 7757,
+        [MSG_MENU_CARD_SETTINGS] = pool_lang_es + 7770,
         [MSG_MENU_IN] = pool_lang_es + 376,
         [MSG_MENU_OUT] = pool_lang_es + 402,
-        [MSG_MENU_PROCESSOR] = pool_lang_es + 7706,
-        [MSG_MENU_MEMORY] = pool_lang_es + 7717,
-        [MSG_MENU_BLOCK_ONE] = pool_lang_es + 7725,
-        [MSG_MENU_BLOCKS] = pool_lang_es + 7734,
-        [MSG_MENU_A4] = pool_lang_es + 7745,
-        [MSG_MENU_BANK_OF] = pool_lang_es + 7755,
-        [MSG_MENU_LOOP_EMPTY] = pool_lang_es + 7772,
-        [MSG_MENU_LOOP_ARMED] = pool_lang_es + 7779,
-        [MSG_MENU_LOOP_STOPPED] = pool_lang_es + 7796,
-        [MSG_MENU_LOOP_PLAYING] = pool_lang_es + 7803,
-        [MSG_MENU_LOOP_RECORDING] = pool_lang_es + 7811,
-        [MSG_MENU_LOOP_OVERDUB] = pool_lang_es + 7820,
-        [MSG_MENU_DRUM_PLAYING] = pool_lang_es + 7803,
-        [MSG_MENU_DRUM_STOPPED] = pool_lang_es + 7834,
-        [MSG_PRESET_USER] = pool_lang_es + 7841,
-        [MSG_PRESET_FACTORY] = pool_lang_es + 7859,
-        [MSG_PRESET_VOLUME] = pool_lang_es + 7878,
-        [MSG_PRESET_GLOBAL] = pool_lang_es + 7897,
-        [MSG_PRESET_NOTHING] = pool_lang_es + 7904,
-        [MSG_FSKEYS_ON] = pool_lang_es + 7909,
+        [MSG_MENU_PROCESSOR] = pool_lang_es + 7778,
+        [MSG_MENU_MEMORY] = pool_lang_es + 7789,
+        [MSG_MENU_BLOCK_ONE] = pool_lang_es + 7797,
+        [MSG_MENU_BLOCKS] = pool_lang_es + 7806,
+        [MSG_MENU_A4] = pool_lang_es + 7817,
+        [MSG_MENU_BANK_OF] = pool_lang_es + 7827,
+        [MSG_MENU_LOOP_EMPTY] = pool_lang_es + 7844,
+        [MSG_MENU_LOOP_ARMED] = pool_lang_es + 7851,
+        [MSG_MENU_LOOP_STOPPED] = pool_lang_es + 7868,
+        [MSG_MENU_LOOP_PLAYING] = pool_lang_es + 7875,
+        [MSG_MENU_LOOP_RECORDING] = pool_lang_es + 7883,
+        [MSG_MENU_LOOP_OVERDUB] = pool_lang_es + 7892,
+        [MSG_MENU_DRUM_PLAYING] = pool_lang_es + 7875,
+        [MSG_MENU_DRUM_STOPPED] = pool_lang_es + 7906,
+        [MSG_PRESET_USER] = pool_lang_es + 7913,
+        [MSG_PRESET_FACTORY] = pool_lang_es + 7931,
+        [MSG_PRESET_VOLUME] = pool_lang_es + 7950,
+        [MSG_PRESET_GLOBAL] = pool_lang_es + 7969,
+        [MSG_PRESET_NOTHING] = pool_lang_es + 7976,
+        [MSG_FSKEYS_ON] = pool_lang_es + 7981,
         [MSG_FSKEYS_OFF] = pool_lang_es + 4056,
-        [MSG_FSKEYS_HOLD] = pool_lang_es + 7919,
-        [MSG_FSKEYS_EVERY] = pool_lang_es + 7932,
-        [MSG_FSKEYS_BANK] = pool_lang_es + 7950,
-        [MSG_FSKEYS_SCENE] = pool_lang_es + 7961,
-        [MSG_FSKEYS_PLAYING] = pool_lang_es + 7803,
-        [MSG_FSKEYS_PLAYING_N] = pool_lang_es + 7971,
-        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_es + 7985,
-        [MSG_FSKEYS_SCENE_PREV] = pool_lang_es + 8002,
-        [MSG_FSKEYS_FN_LOOPER] = pool_lang_es + 8018,
-        [MSG_FSKEYS_FN_DRUM] = pool_lang_es + 8025,
-        [MSG_FSKEYS_FN_TUNER] = pool_lang_es + 8034,
-        [MSG_FSKEYS_FN_TAP] = pool_lang_es + 8043,
-        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_es + 8053,
-        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_es + 8061,
-        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_es + 8071,
-        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_es + 8080,
-        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_es + 8091,
-        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_es + 8101,
-        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_es + 8108,
-        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_es + 8116,
-        [MSG_FSKEYS_FN_MODE] = pool_lang_es + 8126,
-        [MSG_FSKEYS_FN_BLOCK] = pool_lang_es + 8141,
+        [MSG_FSKEYS_HOLD] = pool_lang_es + 7991,
+        [MSG_FSKEYS_EVERY] = pool_lang_es + 8004,
+        [MSG_FSKEYS_BANK] = pool_lang_es + 8022,
+        [MSG_FSKEYS_SCENE] = pool_lang_es + 8033,
+        [MSG_FSKEYS_PLAYING] = pool_lang_es + 7875,
+        [MSG_FSKEYS_PLAYING_N] = pool_lang_es + 8043,
+        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_es + 8057,
+        [MSG_FSKEYS_SCENE_PREV] = pool_lang_es + 8074,
+        [MSG_FSKEYS_FN_LOOPER] = pool_lang_es + 8090,
+        [MSG_FSKEYS_FN_DRUM] = pool_lang_es + 8097,
+        [MSG_FSKEYS_FN_TUNER] = pool_lang_es + 8106,
+        [MSG_FSKEYS_FN_TAP] = pool_lang_es + 8115,
+        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_es + 8125,
+        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_es + 8133,
+        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_es + 8143,
+        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_es + 8152,
+        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_es + 8163,
+        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_es + 8173,
+        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_es + 8180,
+        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_es + 8188,
+        [MSG_FSKEYS_FN_MODE] = pool_lang_es + 8198,
+        [MSG_FSKEYS_FN_BLOCK] = pool_lang_es + 8213,
         [MSG_STOMP_SCENE_TAG] = pool_lang_es + 0,
-        [MSG_LOOPER_PRE] = pool_lang_es + 8148,
-        [MSG_LOOPER_POST] = pool_lang_es + 8160,
-        [MSG_LOOPER_ERASE_FIRST] = pool_lang_es + 8168,
-        [MSG_LOOPER_SAVE_FAILED] = pool_lang_es + 8208,
-        [MSG_LOOPER_EMPTY] = pool_lang_es + 7772,
-        [MSG_LOOPER_STOPPED] = pool_lang_es + 7796,
-        [MSG_LOOPER_PLAYING] = pool_lang_es + 7803,
-        [MSG_LOOPER_RECORDING] = pool_lang_es + 7811,
-        [MSG_LOOPER_OVERDUBBING] = pool_lang_es + 7820,
-        [MSG_LOOPER_ARMED] = pool_lang_es + 8237,
-        [MSG_LOOPER_START_PLAYING] = pool_lang_es + 8259,
-        [MSG_LOOPER_SYNC] = pool_lang_es + 8314,
-        [MSG_LOOPER_HALF] = pool_lang_es + 8319,
-        [MSG_LOOPER_REVERSE] = pool_lang_es + 8335,
-        [MSG_LOOPER_PRESS_A] = pool_lang_es + 8343,
-        [MSG_LOOPER_CELL_REC] = pool_lang_es + 8383,
-        [MSG_LOOPER_CELL_PLACE] = pool_lang_es + 8403,
-        [MSG_LOOPER_CELL_PLAY] = pool_lang_es + 8409,
-        [MSG_LOOPER_REC] = pool_lang_es + 8423,
-        [MSG_LOOPER_DUB] = pool_lang_es + 8430,
-        [MSG_LOOPER_PLAY] = pool_lang_es + 8442,
-        [MSG_LOOPER_STOP] = pool_lang_es + 8447,
-        [MSG_LOOPER_UNDO] = pool_lang_es + 8452,
-        [MSG_LOOPER_REDO] = pool_lang_es + 8461,
-        [MSG_LOOPER_HOLD_ERASE] = pool_lang_es + 8469,
-        [MSG_LOOPER_HOLD_SYNC] = pool_lang_es + 8484,
-        [MSG_LOOPER_AUTO_ON] = pool_lang_es + 8498,
-        [MSG_LOOPER_AUTO_OFF] = pool_lang_es + 8512,
-        [MSG_LOOPER_WAIT_BEAT] = pool_lang_es + 8525,
-        [MSG_LOOPER_NO_LOOP] = pool_lang_es + 8544,
-        [MSG_LOOPER_TIME_OF] = pool_lang_es + 8561,
-        [MSG_LOOPER_BEATS] = pool_lang_es + 8570,
-        [MSG_LOOPER_SYNC_ON] = pool_lang_es + 8586,
-        [MSG_LOOPER_SYNC_OFF] = pool_lang_es + 8624,
-        [MSG_LOOPER_HALF_ON] = pool_lang_es + 8641,
-        [MSG_LOOPER_HALF_OFF] = pool_lang_es + 8666,
-        [MSG_LOOPER_REV_ON] = pool_lang_es + 8694,
-        [MSG_LOOPER_REV_OFF] = pool_lang_es + 8711,
-        [MSG_LOOPER_NOTE] = pool_lang_es + 8731,
-        [MSG_DRUM_NO_PATTERNS] = pool_lang_es + 8805,
-        [MSG_DRUM_NOTE] = pool_lang_es + 8847,
-        [MSG_DRUM_NOTE_USER] = pool_lang_es + 8874,
-        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_es + 8885,
-        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_es + 8912,
-        [MSG_DRUM_STYLE] = pool_lang_es + 8935,
-        [MSG_DRUM_SAVE_FAILED] = pool_lang_es + 8942,
-        [MSG_DRUM_MY_RHYTHMS] = pool_lang_es + 8973,
-        [MSG_DRUM_NO_RHYTHMS] = pool_lang_es + 8984,
-        [MSG_DRUM_HINT_USER] = pool_lang_es + 8995,
-        [MSG_DRUM_PLAYING] = pool_lang_es + 7803,
-        [MSG_DRUM_STOPPED] = pool_lang_es + 7834,
-        [MSG_DRUM_ONCE] = pool_lang_es + 9079,
+        [MSG_LOOPER_PRE] = pool_lang_es + 8220,
+        [MSG_LOOPER_POST] = pool_lang_es + 8232,
+        [MSG_LOOPER_ERASE_FIRST] = pool_lang_es + 8240,
+        [MSG_LOOPER_SAVE_FAILED] = pool_lang_es + 8280,
+        [MSG_LOOPER_EMPTY] = pool_lang_es + 7844,
+        [MSG_LOOPER_STOPPED] = pool_lang_es + 7868,
+        [MSG_LOOPER_PLAYING] = pool_lang_es + 7875,
+        [MSG_LOOPER_RECORDING] = pool_lang_es + 7883,
+        [MSG_LOOPER_OVERDUBBING] = pool_lang_es + 7892,
+        [MSG_LOOPER_ARMED] = pool_lang_es + 8309,
+        [MSG_LOOPER_START_PLAYING] = pool_lang_es + 8331,
+        [MSG_LOOPER_SYNC] = pool_lang_es + 8386,
+        [MSG_LOOPER_HALF] = pool_lang_es + 8391,
+        [MSG_LOOPER_REVERSE] = pool_lang_es + 8407,
+        [MSG_LOOPER_PRESS_A] = pool_lang_es + 8415,
+        [MSG_LOOPER_CELL_REC] = pool_lang_es + 8455,
+        [MSG_LOOPER_CELL_PLACE] = pool_lang_es + 8475,
+        [MSG_LOOPER_CELL_PLAY] = pool_lang_es + 8481,
+        [MSG_LOOPER_REC] = pool_lang_es + 8495,
+        [MSG_LOOPER_DUB] = pool_lang_es + 8502,
+        [MSG_LOOPER_PLAY] = pool_lang_es + 8514,
+        [MSG_LOOPER_STOP] = pool_lang_es + 8519,
+        [MSG_LOOPER_UNDO] = pool_lang_es + 6280,
+        [MSG_LOOPER_REDO] = pool_lang_es + 8524,
+        [MSG_LOOPER_HOLD_ERASE] = pool_lang_es + 8532,
+        [MSG_LOOPER_HOLD_SYNC] = pool_lang_es + 8547,
+        [MSG_LOOPER_AUTO_ON] = pool_lang_es + 8561,
+        [MSG_LOOPER_AUTO_OFF] = pool_lang_es + 8575,
+        [MSG_LOOPER_WAIT_BEAT] = pool_lang_es + 8588,
+        [MSG_LOOPER_NO_LOOP] = pool_lang_es + 8607,
+        [MSG_LOOPER_TIME_OF] = pool_lang_es + 8624,
+        [MSG_LOOPER_BEATS] = pool_lang_es + 8633,
+        [MSG_LOOPER_SYNC_ON] = pool_lang_es + 8649,
+        [MSG_LOOPER_SYNC_OFF] = pool_lang_es + 8687,
+        [MSG_LOOPER_HALF_ON] = pool_lang_es + 8704,
+        [MSG_LOOPER_HALF_OFF] = pool_lang_es + 8729,
+        [MSG_LOOPER_REV_ON] = pool_lang_es + 8757,
+        [MSG_LOOPER_REV_OFF] = pool_lang_es + 8774,
+        [MSG_LOOPER_NOTE] = pool_lang_es + 8794,
+        [MSG_DRUM_NO_PATTERNS] = pool_lang_es + 8868,
+        [MSG_DRUM_NOTE] = pool_lang_es + 8910,
+        [MSG_DRUM_NOTE_USER] = pool_lang_es + 8937,
+        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_es + 8948,
+        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_es + 8975,
+        [MSG_DRUM_STYLE] = pool_lang_es + 8998,
+        [MSG_DRUM_SAVE_FAILED] = pool_lang_es + 9005,
+        [MSG_DRUM_MY_RHYTHMS] = pool_lang_es + 9036,
+        [MSG_DRUM_NO_RHYTHMS] = pool_lang_es + 9047,
+        [MSG_DRUM_HINT_USER] = pool_lang_es + 9058,
+        [MSG_DRUM_PLAYING] = pool_lang_es + 7875,
+        [MSG_DRUM_STOPPED] = pool_lang_es + 7906,
+        [MSG_DRUM_ONCE] = pool_lang_es + 9142,
         [MSG_DRUM_TEMPO] = pool_lang_es + 458,
         [MSG_DRUM_VOLUME] = pool_lang_es + 464,
-        [MSG_DRUM_TAG_RHYTHM] = pool_lang_es + 9087,
-        [MSG_DRUM_TAG_PRESET] = pool_lang_es + 9096,
-        [MSG_TUNER_REF] = pool_lang_es + 7745,
-        [MSG_TUNER_MUTED] = pool_lang_es + 9103,
-        [MSG_TUNER_HINT_STROBE] = pool_lang_es + 9124,
-        [MSG_TUNER_HINT_NEEDLE] = pool_lang_es + 9183,
-        [MSG_TUNER_HINT_STRUM] = pool_lang_es + 9241,
-        [MSG_TUNER_LOW] = pool_lang_es + 9302,
-        [MSG_TUNER_HIGH] = pool_lang_es + 9317,
-        [MSG_TUNER_IN_TUNE] = pool_lang_es + 9332,
-        [MSG_TUNER_CENT] = pool_lang_es + 9340,
-        [MSG_TUNER_CENTS] = pool_lang_es + 9350,
-        [MSG_SETTINGS_A4] = pool_lang_es + 9361,
-        [MSG_SETTINGS_TUNER_OUT] = pool_lang_es + 9375,
-        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_es + 9390,
-        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_es + 9396,
-        [MSG_SETTINGS_INPUT_MODE] = pool_lang_es + 9405,
-        [MSG_SETTINGS_AUX] = pool_lang_es + 9413,
-        [MSG_SETTINGS_CABS] = pool_lang_es + 9426,
-        [MSG_SETTINGS_USB_MODE] = pool_lang_es + 9441,
-        [MSG_SETTINGS_USB_REC] = pool_lang_es + 9449,
-        [MSG_SETTINGS_USB_WET] = pool_lang_es + 9461,
-        [MSG_SETTINGS_USB_AUX] = pool_lang_es + 9478,
-        [MSG_SETTINGS_USB_MON] = pool_lang_es + 9491,
-        [MSG_SETTINGS_MIDI_IN] = pool_lang_es + 9405,
-        [MSG_SETTINGS_MIDI_TRS] = pool_lang_es + 9506,
-        [MSG_SETTINGS_MIDI_USB] = pool_lang_es + 9516,
-        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_es + 9526,
-        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_es + 9542,
-        [MSG_SETTINGS_EQ] = pool_lang_es + 5972,
-        [MSG_SETTINGS_EQ_EDIT] = pool_lang_es + 9555,
-        [MSG_SETTINGS_TEMPO] = pool_lang_es + 9562,
-        [MSG_SETTINGS_CALIBRATE] = pool_lang_es + 6750,
-        [MSG_SETTINGS_EXP2_JACK] = pool_lang_es + 9575,
-        [MSG_SETTINGS_EXT1] = pool_lang_es + 9586,
-        [MSG_SETTINGS_EXT2] = pool_lang_es + 9596,
-        [MSG_SETTINGS_CONTROLS] = pool_lang_es + 9606,
-        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_es + 9614,
-        [MSG_SETTINGS_CURSOR] = pool_lang_es + 9621,
-        [MSG_SETTINGS_LANGUAGE] = pool_lang_es + 9636,
-        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_es + 9643,
-        [MSG_SETTINGS_SPILL] = pool_lang_es + 9658,
-        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_es + 9668,
-        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_es + 9684,
-        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_es + 9701,
-        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_es + 9710,
-        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_es + 9717,
-        [MSG_SETTINGS_BANK_SELECT] = pool_lang_es + 9732,
-        [MSG_SETTINGS_BANK_WAIT] = pool_lang_es + 9748,
-        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_es + 9755,
-        [MSG_SETTINGS_STANDBY] = pool_lang_es + 9765,
-        [MSG_SETTINGS_NEVER] = pool_lang_es + 9781,
-        [MSG_SETTINGS_MINUTES] = pool_lang_es + 9787,
-        [MSG_SETTINGS_LATENCY] = pool_lang_es + 9794,
-        [MSG_SETTINGS_CPU_TEMP] = pool_lang_es + 9801,
-        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_es + 9811,
-        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_es + 9821,
-        [MSG_SETTINGS_DIAG] = pool_lang_es + 9832,
-        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_es + 9845,
-        [MSG_SETTINGS_VERSION] = pool_lang_es + 9857,
-        [MSG_SETTINGS_CARD_IO] = pool_lang_es + 9866,
-        [MSG_SETTINGS_CARD_USB] = pool_lang_es + 9875,
-        [MSG_SETTINGS_CARD_EXP] = pool_lang_es + 9885,
-        [MSG_SETTINGS_CARD_FS] = pool_lang_es + 9897,
-        [MSG_SETTINGS_CARD_MIDI] = pool_lang_es + 9913,
-        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_es + 9918,
-        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_es + 3237,
-        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_es + 9926,
-        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_es + 5132,
-        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_es + 9935,
-        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_es + 9943,
-        [MSG_SETTINGS_IN_GUITAR] = pool_lang_es + 9953,
-        [MSG_SETTINGS_IN_LINE] = pool_lang_es + 9962,
-        [MSG_SETTINGS_IN_MODE4] = pool_lang_es + 9969,
-        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_es + 9976,
-        [MSG_SETTINGS_JACK_FS1] = pool_lang_es + 9982,
-        [MSG_SETTINGS_JACK_FS2] = pool_lang_es + 9995,
-        [MSG_SETTINGS_CAB_BOTH] = pool_lang_es + 10010,
-        [MSG_SETTINGS_CAB_R] = pool_lang_es + 10016,
-        [MSG_SETTINGS_CAB_L] = pool_lang_es + 10023,
-        [MSG_SETTINGS_CAB_NONE] = pool_lang_es + 10030,
-        [MSG_SETTINGS_WET_DD] = pool_lang_es + 10038,
-        [MSG_SETTINGS_WET_WD] = pool_lang_es + 10050,
-        [MSG_SETTINGS_WET_DW] = pool_lang_es + 10063,
-        [MSG_SETTINGS_WET_WW] = pool_lang_es + 10076,
-        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_es + 10090,
-        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_es + 10099,
-        [MSG_SETTINGS_TRS_USB] = pool_lang_es + 10108,
-        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_es + 10118,
-        [MSG_SETTINGS_CLK_TRS] = pool_lang_es + 10126,
-        [MSG_SETTINGS_CLK_USB] = pool_lang_es + 10136,
-        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_es + 10146,
-        [MSG_SETTINGS_CLK_BOTH] = pool_lang_es + 10160,
-        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_es + 10176,
-        [MSG_SETTINGS_TEST_FAULT] = pool_lang_es + 10182,
-        [MSG_SETTINGS_TEST_HANG] = pool_lang_es + 10188,
-        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_es + 10196,
-        [MSG_SETTINGS_LOCK_NONE] = pool_lang_es + 10213,
-        [MSG_SETTINGS_LOCK_ON] = pool_lang_es + 10229,
-        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_es + 10239,
-        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_es + 10246,
-        [MSG_SETTINGS_MEASURE] = pool_lang_es + 5966,
-        [MSG_SETTINGS_OPEN] = pool_lang_es + 10259,
-        [MSG_SETTINGS_EDIT] = pool_lang_es + 10268,
-        [MSG_SETTINGS_MUTE] = pool_lang_es + 10278,
-        [MSG_SETTINGS_SOUND] = pool_lang_es + 10287,
-        [MSG_SETTINGS_STROBE] = pool_lang_es + 10294,
-        [MSG_SETTINGS_NEEDLE] = pool_lang_es + 10301,
-        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_es + 10307,
-        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_es + 10316,
-        [MSG_SETTINGS_MANUAL] = pool_lang_es + 10327,
-        [MSG_SETTINGS_AUTO] = pool_lang_es + 10334,
-        [MSG_SETTINGS_DIAG_SHOWN] = pool_lang_es + 10339,
-        [MSG_SETTINGS_DIAG_HIDDEN] = pool_lang_es + 10347,
-        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_es + 10354,
-        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_es + 10363,
-        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_es + 10374,
-        [MSG_SETTINGS_TEMP_MAX] = pool_lang_es + 10386,
-        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_es + 10396,
-        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_es + 10433,
-        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_es + 10460,
-        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_es + 10487,
-        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_es + 10500,
-        [MSG_SYS_CAUSE_NMI] = pool_lang_es + 10523,
-        [MSG_SYS_CAUSE_IRQ] = pool_lang_es + 10553,
-        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_es + 10579,
-        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_es + 10610,
-        [MSG_SYS_CAUSE_CLOCK] = pool_lang_es + 10650,
-        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_es + 10692,
-        [MSG_SYS_WHERE_BLOCK] = pool_lang_es + 10710,
-        [MSG_SYS_WHERE_AUDIO] = pool_lang_es + 10747,
-        [MSG_SYS_WHERE_LOADING] = pool_lang_es + 10764,
-        [MSG_SYS_WHERE_ITEM] = pool_lang_es + 10774,
-        [MSG_SYS_WHERE_PRESET] = pool_lang_es + 10796,
-        [MSG_SYS_SAFE_MANUAL] = pool_lang_es + 10813,
-        [MSG_SYS_SAFE_CRASH] = pool_lang_es + 10900,
-        [MSG_SYS_CRASH] = pool_lang_es + 11007,
-        [MSG_SYS_CRASH_AGAIN] = pool_lang_es + 11052,
-        [MSG_SYS_CLOCK_OFF] = pool_lang_es + 11105,
-        [MSG_SYS_CAUSE_TEMP] = pool_lang_es + 11170,
-        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_es + 11254,
-        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_es + 11415,
-        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_es + 11450,
-        [MSG_SYS_ALERT_OK] = pool_lang_es + 11486,
-        [MSG_SYS_SAFE_HEAD] = pool_lang_es + 11489,
-        [MSG_SYS_RESTARTED_HEAD] = pool_lang_es + 11501,
-        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_es + 11518,
-        [MSG_SYS_HOT_HEAD] = pool_lang_es + 11540,
-        [MSG_SYS_CURSOR_RELEASED] = pool_lang_es + 11563,
-        [MSG_SYS_TEMPO_BPM] = pool_lang_es + 11580,
-        [MSG_SYS_TEMPO_MIDI] = pool_lang_es + 11593,
-        [MSG_SYS_DRUMS_MISSING] = pool_lang_es + 8805,
-        [MSG_SYS_DRUMS_ON] = pool_lang_es + 11619,
-        [MSG_SYS_DRUMS_STOPPED] = pool_lang_es + 11631,
-        [MSG_SYS_DIAG_WD_OFF] = pool_lang_es + 11647,
-        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_es + 11664,
-        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_es + 11682,
-        [MSG_SYS_DIAG_CRASH] = pool_lang_es + 11719,
-        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_es + 11791,
-        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_es + 11798,
-        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_es + 11802,
-        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_es + 11810,
-        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_es + 11818,
-        [MSG_SYS_DIAG_FLASH] = pool_lang_es + 11821,
-        [MSG_SYS_DIAG_SPAN] = pool_lang_es + 11851,
-        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_es + 11881,
-        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_es + 11916,
-        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_es + 11947,
-        [MSG_SYS_DIAG_USB_BUS] = pool_lang_es + 12027,
-        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_es + 12108,
-        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_es + 12162,
-        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_es + 12174,
-        [MSG_SYS_DIAG_CPU] = pool_lang_es + 12181,
-        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_es + 12225,
-        [MSG_SYS_DIAG_DSP] = pool_lang_es + 12234,
-        [MSG_SYS_DIAG_TAILS] = pool_lang_es + 12306,
-        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_es + 12341,
-        [MSG_SYS_DIAG_LATENCY] = pool_lang_es + 12352,
-        [MSG_RIG_NO_LIBRARY] = pool_lang_es + 12398,
-        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_es + 12429,
-        [MSG_RIG_SAFE_MODE] = pool_lang_es + 12444,
-        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_es + 12456,
-        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_es + 12488,
-        [MSG_RIG_SCENE_LIMIT] = pool_lang_es + 12517,
-        [MSG_RIG_CHAIN_FULL] = pool_lang_es + 12553,
-        [MSG_RIG_SAVE_FAILED] = pool_lang_es + 12579,
-        [MSG_RIG_SWAP_FAILED] = pool_lang_es + 12622,
-        [MSG_RIG_SCENE_DEFAULT] = pool_lang_es + 12649,
-        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_es + 12659,
-        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_es + 12677,
-        [MSG_LATENCY_ROUTE_AUX] = pool_lang_es + 12695,
-        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_es + 12714,
-        [MSG_LATENCY_STATUS_BUSY] = pool_lang_es + 5578,
-        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_es + 12733,
-        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_es + 5691,
-        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_es + 5801,
-        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_es + 5856,
+        [MSG_DRUM_TAG_RHYTHM] = pool_lang_es + 9150,
+        [MSG_DRUM_TAG_PRESET] = pool_lang_es + 9159,
+        [MSG_TUNER_REF] = pool_lang_es + 7817,
+        [MSG_TUNER_MUTED] = pool_lang_es + 9166,
+        [MSG_TUNER_HINT_STROBE] = pool_lang_es + 9187,
+        [MSG_TUNER_HINT_NEEDLE] = pool_lang_es + 9246,
+        [MSG_TUNER_HINT_STRUM] = pool_lang_es + 9304,
+        [MSG_TUNER_LOW] = pool_lang_es + 9365,
+        [MSG_TUNER_HIGH] = pool_lang_es + 9380,
+        [MSG_TUNER_IN_TUNE] = pool_lang_es + 9395,
+        [MSG_TUNER_CENT] = pool_lang_es + 9403,
+        [MSG_TUNER_CENTS] = pool_lang_es + 9413,
+        [MSG_LATENCY_SCR_ROUTE_L] = pool_lang_es + 9424,
+        [MSG_LATENCY_SCR_ROUTE_R] = pool_lang_es + 9439,
+        [MSG_LATENCY_SCR_ROUTE_SEND] = pool_lang_es + 9454,
+        [MSG_LATENCY_SCR_ROUTE_AUX] = pool_lang_es + 9469,
+        [MSG_LATENCY_SCR_ROUTE_PRESET] = pool_lang_es + 9485,
+        [MSG_LATENCY_SCR_RUNS_SAME] = pool_lang_es + 9500,
+        [MSG_LATENCY_SCR_LEVEL_MATCH] = pool_lang_es + 9526,
+        [MSG_LATENCY_SCR_MATCH] = pool_lang_es + 9551,
+        [MSG_LATENCY_SCR_CANCEL] = pool_lang_es + 2659,
+        [MSG_EQ_WIDTH] = pool_lang_es + 9565,
+        [MSG_EQ_FLAT] = pool_lang_es + 9573,
+        [MSG_EQ_SPECTRUM] = pool_lang_es + 974,
+        [MSG_EQ_STAGE_ON] = pool_lang_es + 9588,
+        [MSG_EQ_STAGE_OFF] = pool_lang_es + 9601,
+        [MSG_EQ_LEVEL_NOTE] = pool_lang_es + 9617,
+        [MSG_SETTINGS_A4] = pool_lang_es + 9634,
+        [MSG_SETTINGS_TUNER_OUT] = pool_lang_es + 9648,
+        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_es + 9665,
+        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_es + 9684,
+        [MSG_SETTINGS_INPUT_MODE] = pool_lang_es + 376,
+        [MSG_SETTINGS_AUX] = pool_lang_es + 9701,
+        [MSG_SETTINGS_CABS] = pool_lang_es + 9718,
+        [MSG_SETTINGS_USB_MODE] = pool_lang_es + 9735,
+        [MSG_SETTINGS_USB_REC] = pool_lang_es + 8455,
+        [MSG_SETTINGS_USB_WET] = pool_lang_es + 9743,
+        [MSG_SETTINGS_USB_AUX] = pool_lang_es + 9760,
+        [MSG_SETTINGS_USB_MON] = pool_lang_es + 9784,
+        [MSG_SETTINGS_MIDI_IN] = pool_lang_es + 9805,
+        [MSG_SETTINGS_MIDI_TRS] = pool_lang_es + 9818,
+        [MSG_SETTINGS_MIDI_USB] = pool_lang_es + 9833,
+        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_es + 9843,
+        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_es + 9855,
+        [MSG_SETTINGS_TEMPO] = pool_lang_es + 9868,
+        [MSG_SETTINGS_EXP2_JACK] = pool_lang_es + 9881,
+        [MSG_SETTINGS_EXT1] = pool_lang_es + 9898,
+        [MSG_SETTINGS_EXT2] = pool_lang_es + 9911,
+        [MSG_SETTINGS_CONTROLS] = pool_lang_es + 9924,
+        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_es + 9941,
+        [MSG_SETTINGS_CURSOR] = pool_lang_es + 9948,
+        [MSG_SETTINGS_LANGUAGE] = pool_lang_es + 9962,
+        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_es + 9969,
+        [MSG_SETTINGS_SPILL] = pool_lang_es + 9984,
+        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_es + 9990,
+        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_es + 10007,
+        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_es + 10027,
+        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_es + 7740,
+        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_es + 10036,
+        [MSG_SETTINGS_BANK_SELECT] = pool_lang_es + 10051,
+        [MSG_SETTINGS_BANK_WAIT] = pool_lang_es + 10067,
+        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_es + 10074,
+        [MSG_SETTINGS_STANDBY] = pool_lang_es + 10084,
+        [MSG_SETTINGS_NEVER] = pool_lang_es + 10102,
+        [MSG_SETTINGS_MINUTES] = pool_lang_es + 10108,
+        [MSG_SETTINGS_LATENCY] = pool_lang_es + 10120,
+        [MSG_SETTINGS_CPU_TEMP] = pool_lang_es + 7778,
+        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_es + 10135,
+        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_es + 10159,
+        [MSG_SETTINGS_DIAG] = pool_lang_es + 10184,
+        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_es + 10197,
+        [MSG_SETTINGS_VERSION] = pool_lang_es + 10213,
+        [MSG_SETTINGS_CARD_IO] = pool_lang_es + 10222,
+        [MSG_SETTINGS_CARD_USB] = pool_lang_es + 10239,
+        [MSG_SETTINGS_CARD_EXP] = pool_lang_es + 10249,
+        [MSG_SETTINGS_CARD_FS] = pool_lang_es + 9881,
+        [MSG_SETTINGS_CARD_MIDI] = pool_lang_es + 10271,
+        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_es + 2535,
+        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_es + 7747,
+        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_es + 10276,
+        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_es + 10285,
+        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_es + 10294,
+        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_es + 10304,
+        [MSG_SETTINGS_IN_GUITAR] = pool_lang_es + 10314,
+        [MSG_SETTINGS_IN_LINE] = pool_lang_es + 10323,
+        [MSG_SETTINGS_IN_MODE4] = pool_lang_es + 10330,
+        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_es + 10337,
+        [MSG_SETTINGS_JACK_FS1] = pool_lang_es + 10346,
+        [MSG_SETTINGS_JACK_FS2] = pool_lang_es + 10359,
+        [MSG_SETTINGS_CAB_BOTH] = pool_lang_es + 301,
+        [MSG_SETTINGS_CAB_R] = pool_lang_es + 10374,
+        [MSG_SETTINGS_CAB_L] = pool_lang_es + 10387,
+        [MSG_SETTINGS_CAB_NONE] = pool_lang_es + 10402,
+        [MSG_SETTINGS_WET_DD] = pool_lang_es + 10410,
+        [MSG_SETTINGS_WET_WD] = pool_lang_es + 10422,
+        [MSG_SETTINGS_WET_DW] = pool_lang_es + 10435,
+        [MSG_SETTINGS_WET_WW] = pool_lang_es + 10448,
+        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_es + 10462,
+        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_es + 10472,
+        [MSG_SETTINGS_TRS_USB] = pool_lang_es + 10481,
+        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_es + 10492,
+        [MSG_SETTINGS_CLK_TRS] = pool_lang_es + 10500,
+        [MSG_SETTINGS_CLK_USB] = pool_lang_es + 10515,
+        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_es + 10525,
+        [MSG_SETTINGS_CLK_BOTH] = pool_lang_es + 10539,
+        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_es + 10555,
+        [MSG_SETTINGS_TEST_FAULT] = pool_lang_es + 10561,
+        [MSG_SETTINGS_TEST_HANG] = pool_lang_es + 10567,
+        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_es + 10575,
+        [MSG_SETTINGS_LOCK_NONE] = pool_lang_es + 10591,
+        [MSG_SETTINGS_LOCK_ON] = pool_lang_es + 10600,
+        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_es + 10607,
+        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_es + 10614,
+        [MSG_SETTINGS_MUTE] = pool_lang_es + 10628,
+        [MSG_SETTINGS_STROBE] = pool_lang_es + 10639,
+        [MSG_SETTINGS_NEEDLE] = pool_lang_es + 10646,
+        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_es + 1773,
+        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_es + 10652,
+        [MSG_SETTINGS_MANUAL] = pool_lang_es + 10663,
+        [MSG_SETTINGS_AUTO] = pool_lang_es + 10670,
+        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_es + 10675,
+        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_es + 10692,
+        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_es + 10710,
+        [MSG_SETTINGS_TEMP_MAX] = pool_lang_es + 10722,
+        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_es + 10734,
+        [MSG_SETTINGS_ABOUT_TITLE] = pool_lang_es + 10771,
+        [MSG_SETTINGS_PAGE] = pool_lang_es + 10792,
+        [MSG_SETTINGS_NOTE_GENERAL] = pool_lang_es + 10803,
+        [MSG_SETTINGS_NOTE_MORE] = pool_lang_es + 10855,
+        [MSG_SETTINGS_NOTE_OPEN] = pool_lang_es + 10894,
+        [MSG_SETTINGS_EXP_PEDAL] = pool_lang_es + 10922,
+        [MSG_SETTINGS_USB_CHANNELS] = pool_lang_es + 10931,
+        [MSG_SETTINGS_CLK_OUT_JACK] = pool_lang_es + 10957,
+        [MSG_SETTINGS_DIAG_SHOW] = pool_lang_es + 10962,
+        [MSG_SETTINGS_DIAG_HIDE] = pool_lang_es + 10970,
+        [MSG_SETTINGS_NOT_MEASURED] = pool_lang_es + 10978,
+        [MSG_SETTINGS_STATUS_TUNER_MUTE] = pool_lang_es + 10988,
+        [MSG_SETTINGS_STATUS_TUNER_SOUND] = pool_lang_es + 11008,
+        [MSG_SETTINGS_STATUS_TEMPO] = pool_lang_es + 11028,
+        [MSG_SETTINGS_STATUS_NO_SPILL] = pool_lang_es + 11041,
+        [MSG_SETTINGS_STATUS_VERSION] = pool_lang_es + 11051,
+        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_es + 11063,
+        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_es + 11090,
+        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_es + 11117,
+        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_es + 11130,
+        [MSG_SYS_CAUSE_NMI] = pool_lang_es + 11153,
+        [MSG_SYS_CAUSE_IRQ] = pool_lang_es + 11183,
+        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_es + 11209,
+        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_es + 11240,
+        [MSG_SYS_CAUSE_CLOCK] = pool_lang_es + 11280,
+        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_es + 11322,
+        [MSG_SYS_WHERE_BLOCK] = pool_lang_es + 11340,
+        [MSG_SYS_WHERE_AUDIO] = pool_lang_es + 11377,
+        [MSG_SYS_WHERE_LOADING] = pool_lang_es + 11394,
+        [MSG_SYS_WHERE_ITEM] = pool_lang_es + 11404,
+        [MSG_SYS_WHERE_PRESET] = pool_lang_es + 11426,
+        [MSG_SYS_SAFE_MANUAL] = pool_lang_es + 11443,
+        [MSG_SYS_SAFE_CRASH] = pool_lang_es + 11530,
+        [MSG_SYS_CRASH] = pool_lang_es + 11637,
+        [MSG_SYS_CRASH_AGAIN] = pool_lang_es + 11682,
+        [MSG_SYS_CLOCK_OFF] = pool_lang_es + 11735,
+        [MSG_SYS_CAUSE_TEMP] = pool_lang_es + 11800,
+        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_es + 11884,
+        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_es + 12045,
+        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_es + 12080,
+        [MSG_SYS_ALERT_OK] = pool_lang_es + 12116,
+        [MSG_SYS_SAFE_HEAD] = pool_lang_es + 12119,
+        [MSG_SYS_RESTARTED_HEAD] = pool_lang_es + 12131,
+        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_es + 12148,
+        [MSG_SYS_HOT_HEAD] = pool_lang_es + 12170,
+        [MSG_SYS_CURSOR_RELEASED] = pool_lang_es + 12193,
+        [MSG_SYS_TEMPO_BPM] = pool_lang_es + 12210,
+        [MSG_SYS_TEMPO_MIDI] = pool_lang_es + 12223,
+        [MSG_SYS_DRUMS_MISSING] = pool_lang_es + 8868,
+        [MSG_SYS_DRUMS_ON] = pool_lang_es + 12249,
+        [MSG_SYS_DRUMS_STOPPED] = pool_lang_es + 12261,
+        [MSG_SYS_DIAG_WD_OFF] = pool_lang_es + 12277,
+        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_es + 12294,
+        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_es + 12312,
+        [MSG_SYS_DIAG_CRASH] = pool_lang_es + 12349,
+        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_es + 12421,
+        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_es + 12428,
+        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_es + 12432,
+        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_es + 12440,
+        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_es + 12448,
+        [MSG_SYS_DIAG_FLASH] = pool_lang_es + 12451,
+        [MSG_SYS_DIAG_SPAN] = pool_lang_es + 12481,
+        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_es + 12511,
+        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_es + 12546,
+        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_es + 12577,
+        [MSG_SYS_DIAG_USB_BUS] = pool_lang_es + 12657,
+        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_es + 12738,
+        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_es + 12792,
+        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_es + 12804,
+        [MSG_SYS_DIAG_CPU] = pool_lang_es + 12811,
+        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_es + 12855,
+        [MSG_SYS_DIAG_DSP] = pool_lang_es + 12864,
+        [MSG_SYS_DIAG_TAILS] = pool_lang_es + 12936,
+        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_es + 12971,
+        [MSG_SYS_DIAG_LATENCY] = pool_lang_es + 12982,
+        [MSG_RIG_NO_LIBRARY] = pool_lang_es + 13028,
+        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_es + 13059,
+        [MSG_RIG_SAFE_MODE] = pool_lang_es + 13074,
+        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_es + 13086,
+        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_es + 13118,
+        [MSG_RIG_SCENE_LIMIT] = pool_lang_es + 13147,
+        [MSG_RIG_CHAIN_FULL] = pool_lang_es + 13183,
+        [MSG_RIG_SAVE_FAILED] = pool_lang_es + 13209,
+        [MSG_RIG_SWAP_FAILED] = pool_lang_es + 13252,
+        [MSG_RIG_SCENE_DEFAULT] = pool_lang_es + 13279,
+        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_es + 13289,
+        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_es + 13307,
+        [MSG_LATENCY_ROUTE_AUX] = pool_lang_es + 13325,
+        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_es + 13344,
+        [MSG_LATENCY_STATUS_BUSY] = pool_lang_es + 13363,
+        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_es + 13372,
+        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_es + 13382,
+        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_es + 13393,
+        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_es + 13402,
         [MSG_UI_EMPTY_SLOT] = pool_lang_es + 202,
-        [MSG_UI_MENU_DYN] = pool_lang_es + 12743,
-        [MSG_UI_MENU_FX] = pool_lang_es + 12753,
-        [MSG_UI_MENU_WAH] = pool_lang_es + 12761,
-        [MSG_UI_MENU_DRV] = pool_lang_es + 12765,
-        [MSG_UI_MENU_AMP] = pool_lang_es + 12771,
-        [MSG_UI_MENU_CAB] = pool_lang_es + 12775,
-        [MSG_UI_MENU_IR] = pool_lang_es + 11818,
-        [MSG_UI_MENU_EQ] = pool_lang_es + 12784,
-        [MSG_UI_MENU_MOD] = pool_lang_es + 12787,
-        [MSG_UI_MENU_DLY] = pool_lang_es + 12799,
-        [MSG_UI_MENU_RVB] = pool_lang_es + 12805,
-        [MSG_UI_MENU_CLONE] = pool_lang_es + 12812,
-        [MSG_UI_MENU_LOOP] = pool_lang_es + 12818,
-        [MSG_UI_MENU_SND] = pool_lang_es + 12826,
-        [MSG_UI_MENU_RTN] = pool_lang_es + 12831,
+        [MSG_UI_MENU_DYN] = pool_lang_es + 13412,
+        [MSG_UI_MENU_FX] = pool_lang_es + 13422,
+        [MSG_UI_MENU_WAH] = pool_lang_es + 13430,
+        [MSG_UI_MENU_DRV] = pool_lang_es + 13434,
+        [MSG_UI_MENU_AMP] = pool_lang_es + 13440,
+        [MSG_UI_MENU_CAB] = pool_lang_es + 13444,
+        [MSG_UI_MENU_IR] = pool_lang_es + 12448,
+        [MSG_UI_MENU_EQ] = pool_lang_es + 13453,
+        [MSG_UI_MENU_MOD] = pool_lang_es + 13456,
+        [MSG_UI_MENU_DLY] = pool_lang_es + 13468,
+        [MSG_UI_MENU_RVB] = pool_lang_es + 13474,
+        [MSG_UI_MENU_CLONE] = pool_lang_es + 13481,
+        [MSG_UI_MENU_LOOP] = pool_lang_es + 13487,
+        [MSG_UI_MENU_SND] = pool_lang_es + 13495,
+        [MSG_UI_MENU_RTN] = pool_lang_es + 13500,
         [MSG_UI_MENU_VOL] = pool_lang_es + 464,
-        [MSG_UI_NEW_BLOCK] = pool_lang_es + 12838,
-        [MSG_UI_SERIES] = pool_lang_es + 12851,
-        [MSG_UI_ROW] = pool_lang_es + 12863,
-        [MSG_UI_LANE_PRE] = pool_lang_es + 12877,
-        [MSG_UI_LANE_PATH_A] = pool_lang_es + 12881,
-        [MSG_UI_LANE_PATH_B] = pool_lang_es + 12888,
-        [MSG_UI_LANE_OUT_L] = pool_lang_es + 5141,
-        [MSG_UI_LANE_OUT_R] = pool_lang_es + 5150,
-        [MSG_UI_LANE_POST] = pool_lang_es + 12895,
-        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_es + 12900,
-        [MSG_UI_OVERLOAD_HEAD] = pool_lang_es + 12937,
-        [MSG_UI_OVERLOAD_BODY] = pool_lang_es + 12966,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_es + 13084,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_es + 13091,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_es + 13097,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_es + 13105,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_es + 13117,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_es + 13122,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_es + 13128,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_es + 13137,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_es + 13142,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_es + 13150,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_es + 13155,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_es + 13162,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_es + 13179,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_es + 13195,
-        [MSG_SHARED_FN_DRUM] = pool_lang_es + 13202,
-        [MSG_SHARED_FN_TUNER] = pool_lang_es + 13211,
-        [MSG_SHARED_FN_TAP] = pool_lang_es + 13220,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_es + 13224,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_es + 13232,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_es + 13240,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_es + 13249,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_es + 13258,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_es + 13265,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_es + 13273,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_es + 13281,
+        [MSG_UI_NEW_BLOCK] = pool_lang_es + 13507,
+        [MSG_UI_SERIES] = pool_lang_es + 13520,
+        [MSG_UI_ROW] = pool_lang_es + 13532,
+        [MSG_UI_LANE_PRE] = pool_lang_es + 13546,
+        [MSG_UI_LANE_PATH_A] = pool_lang_es + 13550,
+        [MSG_UI_LANE_PATH_B] = pool_lang_es + 13557,
+        [MSG_UI_LANE_OUT_L] = pool_lang_es + 13564,
+        [MSG_UI_LANE_OUT_R] = pool_lang_es + 13573,
+        [MSG_UI_LANE_POST] = pool_lang_es + 13582,
+        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_es + 13587,
+        [MSG_UI_OVERLOAD_HEAD] = pool_lang_es + 13624,
+        [MSG_UI_OVERLOAD_BODY] = pool_lang_es + 13653,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_es + 13771,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_es + 13778,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_es + 13784,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_es + 13792,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_es + 13804,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_es + 13809,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_es + 13815,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_es + 13824,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_es + 13829,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_es + 13837,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_es + 13842,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_es + 13849,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_es + 13866,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_es + 13882,
+        [MSG_SHARED_FN_DRUM] = pool_lang_es + 13889,
+        [MSG_SHARED_FN_TUNER] = pool_lang_es + 13898,
+        [MSG_SHARED_FN_TAP] = pool_lang_es + 13907,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_es + 13911,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_es + 13919,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_es + 13927,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_es + 13936,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_es + 13945,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_es + 13952,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_es + 13960,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_es + 13968,
         [MSG_SHARED_FN_MODE] = pool_lang_es + 3761,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_es + 13289,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_es + 13296,
-        [MSG_SHARED_KEY_TOE] = pool_lang_es + 13310,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_es + 13322,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_es + 9586,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_es + 9596,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_es + 13976,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_es + 13983,
+        [MSG_SHARED_KEY_TOE] = pool_lang_es + 13997,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_es + 14009,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_es + 14023,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_es + 14033,
     },
     [LANG_DE] = {
         [MSG_CHAIN_SCENE] = pool_lang_de + 0,
@@ -6445,466 +6595,484 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_BANK_PLAYING_NOW] = pool_lang_de + 4978,
         [MSG_SCREENS_UNNAMED] = pool_lang_de + 4994,
         [MSG_LATENCY_SCR_TITLE] = pool_lang_de + 5006,
-        [MSG_LATENCY_SCR_ROUTE_OUT_L] = pool_lang_de + 5013,
-        [MSG_LATENCY_SCR_ROUTE_OUT_R] = pool_lang_de + 5023,
-        [MSG_LATENCY_SCR_NO_CABLE] = pool_lang_de + 5033,
-        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_de + 5044,
-        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_de + 5128,
-        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_de + 5212,
-        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_de + 5298,
-        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_de + 5383,
-        [MSG_LATENCY_SCR_MEASURING] = pool_lang_de + 5468,
-        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_de + 5476,
-        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_de + 5496,
-        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_de + 5522,
-        [MSG_LATENCY_SCR_RUNS] = pool_lang_de + 5535,
-        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_de + 5577,
-        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_de + 5589,
-        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_de + 5648,
-        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_de + 5699,
-        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_de + 5712,
-        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_de + 5753,
-        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_de + 5765,
-        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_de + 5784,
-        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_de + 5804,
-        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_de + 5829,
-        [MSG_LATENCY_SCR_MEASURE] = pool_lang_de + 5861,
-        [MSG_EQ_TITLE] = pool_lang_de + 5868,
-        [MSG_EQ_LOW_CUT] = pool_lang_de + 5880,
-        [MSG_EQ_LOW_SHELF] = pool_lang_de + 5888,
-        [MSG_EQ_BAND_1] = pool_lang_de + 5898,
-        [MSG_EQ_BAND_2] = pool_lang_de + 5905,
-        [MSG_EQ_BAND_3] = pool_lang_de + 5912,
-        [MSG_EQ_BAND_4] = pool_lang_de + 5919,
-        [MSG_EQ_HIGH_SHELF] = pool_lang_de + 5926,
-        [MSG_EQ_HIGH_CUT] = pool_lang_de + 5937,
-        [MSG_EQ_LEVEL] = pool_lang_de + 5946,
-        [MSG_EQ_LEVEL_VALUE] = pool_lang_de + 5952,
-        [MSG_EQ_FREQUENCY] = pool_lang_de + 5961,
-        [MSG_EQ_GAIN] = pool_lang_de + 5970,
-        [MSG_EQ_FLATTENED] = pool_lang_de + 5975,
-        [MSG_EQ_HOLD_FLAT] = pool_lang_de + 6002,
-        [MSG_EQ_SAVE_FAILED] = pool_lang_de + 6033,
-        [MSG_EQ_EQ_ON] = pool_lang_de + 6054,
-        [MSG_EQ_EQ_OFF] = pool_lang_de + 6061,
-        [MSG_EQ_UNDO] = pool_lang_de + 6068,
-        [MSG_EXPCAL_TITLE] = pool_lang_de + 6073,
+        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_de + 5017,
+        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_de + 5112,
+        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_de + 5207,
+        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_de + 5301,
+        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_de + 5394,
+        [MSG_LATENCY_SCR_MEASURING] = pool_lang_de + 5482,
+        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_de + 5493,
+        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_de + 5513,
+        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_de + 5539,
+        [MSG_LATENCY_SCR_RUNS] = pool_lang_de + 5552,
+        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_de + 5576,
+        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_de + 5588,
+        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_de + 5647,
+        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_de + 5698,
+        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_de + 5711,
+        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_de + 5767,
+        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_de + 5779,
+        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_de + 5798,
+        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_de + 5818,
+        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_de + 5843,
+        [MSG_LATENCY_SCR_MEASURE] = pool_lang_de + 5875,
+        [MSG_EQ_LOW_CUT] = pool_lang_de + 5882,
+        [MSG_EQ_LOW_SHELF] = pool_lang_de + 5890,
+        [MSG_EQ_BAND_1] = pool_lang_de + 5900,
+        [MSG_EQ_BAND_2] = pool_lang_de + 5907,
+        [MSG_EQ_BAND_3] = pool_lang_de + 5914,
+        [MSG_EQ_BAND_4] = pool_lang_de + 5921,
+        [MSG_EQ_HIGH_SHELF] = pool_lang_de + 5928,
+        [MSG_EQ_HIGH_CUT] = pool_lang_de + 5939,
+        [MSG_EQ_LEVEL] = pool_lang_de + 871,
+        [MSG_EQ_LEVEL_VALUE] = pool_lang_de + 5948,
+        [MSG_EQ_FREQUENCY] = pool_lang_de + 5957,
+        [MSG_EQ_GAIN] = pool_lang_de + 5966,
+        [MSG_EQ_FLATTENED] = pool_lang_de + 5971,
+        [MSG_EQ_HOLD_FLAT] = pool_lang_de + 6013,
+        [MSG_EQ_SAVE_FAILED] = pool_lang_de + 6039,
+        [MSG_EQ_EQ_ON] = pool_lang_de + 6060,
+        [MSG_EQ_EQ_OFF] = pool_lang_de + 6066,
+        [MSG_EQ_UNDO] = pool_lang_de + 6073,
+        [MSG_EXPCAL_TITLE] = pool_lang_de + 6081,
         [MSG_EXPCAL_HEEL] = pool_lang_de + 1899,
         [MSG_EXPCAL_TOE] = pool_lang_de + 1905,
-        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_de + 6089,
-        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_de + 6098,
-        [MSG_EXPCAL_CALIBRATED] = pool_lang_de + 6138,
-        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_de + 6156,
-        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_de + 6202,
-        [MSG_EXPCAL_NONE] = pool_lang_de + 6233,
-        [MSG_EXPCAL_HINT_HEEL] = pool_lang_de + 6240,
-        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_de + 6281,
-        [MSG_EXPCAL_HINT_TOE] = pool_lang_de + 6344,
-        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_de + 6376,
-        [MSG_EXPCAL_HINT_JACK] = pool_lang_de + 6463,
-        [MSG_EXPCAL_HINT_IDLE] = pool_lang_de + 6540,
-        [MSG_EXPCAL_NEXT] = pool_lang_de + 6608,
-        [MSG_EXPCAL_CALIBRATE] = pool_lang_de + 6615,
-        [MSG_EXPCAL_NOW] = pool_lang_de + 6627,
-        [MSG_EXPCAL_K1_HEEL] = pool_lang_de + 6633,
-        [MSG_EXPCAL_K2_TOE] = pool_lang_de + 6642,
-        [MSG_EXPCAL_K3_SWITCH] = pool_lang_de + 6652,
-        [MSG_SAVE_SAVED] = pool_lang_de + 6664,
-        [MSG_SAVE_PICK_OTHER] = pool_lang_de + 6689,
-        [MSG_SAVE_SWAPPED] = pool_lang_de + 6723,
-        [MSG_SAVE_BAR] = pool_lang_de + 6743,
-        [MSG_SAVE_NOTE_CHANGED] = pool_lang_de + 6753,
-        [MSG_SAVE_NOTE] = pool_lang_de + 6807,
-        [MSG_SAVE_TO] = pool_lang_de + 6847,
-        [MSG_SAVE_SAME] = pool_lang_de + 6861,
-        [MSG_SAVE_REPLACES_USER] = pool_lang_de + 6904,
-        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_de + 6930,
-        [MSG_SAVE_FREE] = pool_lang_de + 6969,
-        [MSG_SAVE_ROW_NAME] = pool_lang_de + 7003,
-        [MSG_SAVE_KNOB2] = pool_lang_de + 7008,
+        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_de + 6097,
+        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_de + 6106,
+        [MSG_EXPCAL_CALIBRATED] = pool_lang_de + 6146,
+        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_de + 6164,
+        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_de + 6210,
+        [MSG_EXPCAL_NONE] = pool_lang_de + 6241,
+        [MSG_EXPCAL_HINT_HEEL] = pool_lang_de + 6248,
+        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_de + 6289,
+        [MSG_EXPCAL_HINT_TOE] = pool_lang_de + 6352,
+        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_de + 6384,
+        [MSG_EXPCAL_HINT_JACK] = pool_lang_de + 6471,
+        [MSG_EXPCAL_HINT_IDLE] = pool_lang_de + 6548,
+        [MSG_EXPCAL_NEXT] = pool_lang_de + 6616,
+        [MSG_EXPCAL_CALIBRATE] = pool_lang_de + 6623,
+        [MSG_EXPCAL_NOW] = pool_lang_de + 6635,
+        [MSG_EXPCAL_K1_HEEL] = pool_lang_de + 6641,
+        [MSG_EXPCAL_K2_TOE] = pool_lang_de + 6650,
+        [MSG_EXPCAL_K3_SWITCH] = pool_lang_de + 6660,
+        [MSG_SAVE_SAVED] = pool_lang_de + 6672,
+        [MSG_SAVE_PICK_OTHER] = pool_lang_de + 6697,
+        [MSG_SAVE_SWAPPED] = pool_lang_de + 6731,
+        [MSG_SAVE_BAR] = pool_lang_de + 6751,
+        [MSG_SAVE_NOTE_CHANGED] = pool_lang_de + 6761,
+        [MSG_SAVE_NOTE] = pool_lang_de + 6815,
+        [MSG_SAVE_TO] = pool_lang_de + 6855,
+        [MSG_SAVE_SAME] = pool_lang_de + 6869,
+        [MSG_SAVE_REPLACES_USER] = pool_lang_de + 6912,
+        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_de + 6938,
+        [MSG_SAVE_FREE] = pool_lang_de + 6977,
+        [MSG_SAVE_ROW_NAME] = pool_lang_de + 7011,
+        [MSG_SAVE_KNOB2] = pool_lang_de + 7016,
         [MSG_SAVE_CANCEL] = pool_lang_de + 2586,
-        [MSG_SAVE_SWAP_BTN] = pool_lang_de + 7015,
-        [MSG_SAVE_SWAP_TWO] = pool_lang_de + 7024,
-        [MSG_SAVE_REPLACE] = pool_lang_de + 7039,
-        [MSG_SAVE_SAVING] = pool_lang_de + 7048,
-        [MSG_NAME_BAR_SCENE] = pool_lang_de + 7061,
-        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_de + 7079,
-        [MSG_NAME_BAR_FAV] = pool_lang_de + 7095,
-        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_de + 7109,
+        [MSG_SAVE_SWAP_BTN] = pool_lang_de + 7023,
+        [MSG_SAVE_SWAP_TWO] = pool_lang_de + 7032,
+        [MSG_SAVE_REPLACE] = pool_lang_de + 7047,
+        [MSG_SAVE_SAVING] = pool_lang_de + 7056,
+        [MSG_NAME_BAR_SCENE] = pool_lang_de + 7069,
+        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_de + 7087,
+        [MSG_NAME_BAR_FAV] = pool_lang_de + 7103,
+        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_de + 7117,
         [MSG_NAME_COUNT] = pool_lang_de + 131,
-        [MSG_NAME_EXISTS] = pool_lang_de + 7128,
-        [MSG_NAME_KEY_SPACE] = pool_lang_de + 7164,
+        [MSG_NAME_EXISTS] = pool_lang_de + 7136,
+        [MSG_NAME_KEY_SPACE] = pool_lang_de + 7172,
         [MSG_NAME_KEY_DELETE] = pool_lang_de + 1368,
-        [MSG_NAME_KEY_DONE] = pool_lang_de + 7174,
-        [MSG_TURBO_TITLE] = pool_lang_de + 7181,
-        [MSG_TURBO_WARNING] = pool_lang_de + 7187,
-        [MSG_TURBO_BAR] = pool_lang_de + 7509,
-        [MSG_TURBO_NOTE] = pool_lang_de + 7524,
-        [MSG_PRESETS_NOTE] = pool_lang_de + 7544,
-        [MSG_MENU_TITLE] = pool_lang_de + 7601,
-        [MSG_MENU_CARD_CHAIN] = pool_lang_de + 7607,
+        [MSG_NAME_KEY_DONE] = pool_lang_de + 7182,
+        [MSG_TURBO_TITLE] = pool_lang_de + 7189,
+        [MSG_TURBO_WARNING] = pool_lang_de + 7195,
+        [MSG_TURBO_BAR] = pool_lang_de + 7517,
+        [MSG_TURBO_NOTE] = pool_lang_de + 7532,
+        [MSG_PRESETS_NOTE] = pool_lang_de + 7552,
+        [MSG_MENU_TITLE] = pool_lang_de + 7609,
+        [MSG_MENU_CARD_CHAIN] = pool_lang_de + 7615,
         [MSG_MENU_CARD_PRESETS] = pool_lang_de + 2456,
-        [MSG_MENU_CARD_CONTROLS] = pool_lang_de + 7613,
-        [MSG_MENU_CARD_EQ] = pool_lang_de + 7623,
-        [MSG_MENU_CARD_SETTINGS] = pool_lang_de + 7635,
+        [MSG_MENU_CARD_CONTROLS] = pool_lang_de + 7621,
+        [MSG_MENU_CARD_EQ] = pool_lang_de + 7631,
+        [MSG_MENU_CARD_SETTINGS] = pool_lang_de + 7643,
         [MSG_MENU_IN] = pool_lang_de + 362,
         [MSG_MENU_OUT] = pool_lang_de + 387,
-        [MSG_MENU_PROCESSOR] = pool_lang_de + 7649,
-        [MSG_MENU_MEMORY] = pool_lang_de + 7659,
-        [MSG_MENU_BLOCK_ONE] = pool_lang_de + 7668,
-        [MSG_MENU_BLOCKS] = pool_lang_de + 7676,
-        [MSG_MENU_A4] = pool_lang_de + 7687,
-        [MSG_MENU_BANK_OF] = pool_lang_de + 7697,
-        [MSG_MENU_LOOP_EMPTY] = pool_lang_de + 7714,
-        [MSG_MENU_LOOP_ARMED] = pool_lang_de + 7719,
-        [MSG_MENU_LOOP_STOPPED] = pool_lang_de + 7737,
-        [MSG_MENU_LOOP_PLAYING] = pool_lang_de + 7746,
-        [MSG_MENU_LOOP_RECORDING] = pool_lang_de + 7753,
-        [MSG_MENU_LOOP_OVERDUB] = pool_lang_de + 7762,
-        [MSG_MENU_DRUM_PLAYING] = pool_lang_de + 7746,
-        [MSG_MENU_DRUM_STOPPED] = pool_lang_de + 7737,
-        [MSG_PRESET_USER] = pool_lang_de + 7770,
-        [MSG_PRESET_FACTORY] = pool_lang_de + 7782,
-        [MSG_PRESET_VOLUME] = pool_lang_de + 7794,
-        [MSG_PRESET_GLOBAL] = pool_lang_de + 7813,
-        [MSG_PRESET_NOTHING] = pool_lang_de + 7820,
-        [MSG_FSKEYS_ON] = pool_lang_de + 7827,
+        [MSG_MENU_PROCESSOR] = pool_lang_de + 7657,
+        [MSG_MENU_MEMORY] = pool_lang_de + 7667,
+        [MSG_MENU_BLOCK_ONE] = pool_lang_de + 7676,
+        [MSG_MENU_BLOCKS] = pool_lang_de + 7684,
+        [MSG_MENU_A4] = pool_lang_de + 7695,
+        [MSG_MENU_BANK_OF] = pool_lang_de + 7705,
+        [MSG_MENU_LOOP_EMPTY] = pool_lang_de + 7722,
+        [MSG_MENU_LOOP_ARMED] = pool_lang_de + 7727,
+        [MSG_MENU_LOOP_STOPPED] = pool_lang_de + 7745,
+        [MSG_MENU_LOOP_PLAYING] = pool_lang_de + 7754,
+        [MSG_MENU_LOOP_RECORDING] = pool_lang_de + 7761,
+        [MSG_MENU_LOOP_OVERDUB] = pool_lang_de + 7770,
+        [MSG_MENU_DRUM_PLAYING] = pool_lang_de + 7754,
+        [MSG_MENU_DRUM_STOPPED] = pool_lang_de + 7745,
+        [MSG_PRESET_USER] = pool_lang_de + 7778,
+        [MSG_PRESET_FACTORY] = pool_lang_de + 7790,
+        [MSG_PRESET_VOLUME] = pool_lang_de + 7802,
+        [MSG_PRESET_GLOBAL] = pool_lang_de + 7821,
+        [MSG_PRESET_NOTHING] = pool_lang_de + 7828,
+        [MSG_FSKEYS_ON] = pool_lang_de + 7835,
         [MSG_FSKEYS_OFF] = pool_lang_de + 3942,
-        [MSG_FSKEYS_HOLD] = pool_lang_de + 7830,
-        [MSG_FSKEYS_EVERY] = pool_lang_de + 7841,
-        [MSG_FSKEYS_BANK] = pool_lang_de + 7854,
-        [MSG_FSKEYS_SCENE] = pool_lang_de + 7864,
-        [MSG_FSKEYS_PLAYING] = pool_lang_de + 7873,
-        [MSG_FSKEYS_PLAYING_N] = pool_lang_de + 7879,
-        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_de + 7891,
-        [MSG_FSKEYS_SCENE_PREV] = pool_lang_de + 7906,
-        [MSG_FSKEYS_FN_LOOPER] = pool_lang_de + 7919,
-        [MSG_FSKEYS_FN_DRUM] = pool_lang_de + 7926,
-        [MSG_FSKEYS_FN_TUNER] = pool_lang_de + 7932,
-        [MSG_FSKEYS_FN_TAP] = pool_lang_de + 7938,
-        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_de + 7948,
-        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_de + 7955,
-        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_de + 7964,
-        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_de + 7973,
-        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_de + 7984,
-        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_de + 7994,
-        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_de + 8001,
-        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_de + 8012,
-        [MSG_FSKEYS_FN_MODE] = pool_lang_de + 8025,
-        [MSG_FSKEYS_FN_BLOCK] = pool_lang_de + 8041,
+        [MSG_FSKEYS_HOLD] = pool_lang_de + 7838,
+        [MSG_FSKEYS_EVERY] = pool_lang_de + 7849,
+        [MSG_FSKEYS_BANK] = pool_lang_de + 7862,
+        [MSG_FSKEYS_SCENE] = pool_lang_de + 7872,
+        [MSG_FSKEYS_PLAYING] = pool_lang_de + 7881,
+        [MSG_FSKEYS_PLAYING_N] = pool_lang_de + 7887,
+        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_de + 7899,
+        [MSG_FSKEYS_SCENE_PREV] = pool_lang_de + 7914,
+        [MSG_FSKEYS_FN_LOOPER] = pool_lang_de + 7927,
+        [MSG_FSKEYS_FN_DRUM] = pool_lang_de + 7934,
+        [MSG_FSKEYS_FN_TUNER] = pool_lang_de + 7940,
+        [MSG_FSKEYS_FN_TAP] = pool_lang_de + 7946,
+        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_de + 7956,
+        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_de + 7963,
+        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_de + 7972,
+        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_de + 7981,
+        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_de + 7992,
+        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_de + 8002,
+        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_de + 8009,
+        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_de + 8020,
+        [MSG_FSKEYS_FN_MODE] = pool_lang_de + 8033,
+        [MSG_FSKEYS_FN_BLOCK] = pool_lang_de + 8049,
         [MSG_STOMP_SCENE_TAG] = pool_lang_de + 0,
-        [MSG_LOOPER_PRE] = pool_lang_de + 8047,
-        [MSG_LOOPER_POST] = pool_lang_de + 8054,
-        [MSG_LOOPER_ERASE_FIRST] = pool_lang_de + 8062,
-        [MSG_LOOPER_SAVE_FAILED] = pool_lang_de + 8110,
-        [MSG_LOOPER_EMPTY] = pool_lang_de + 7714,
-        [MSG_LOOPER_STOPPED] = pool_lang_de + 7737,
-        [MSG_LOOPER_PLAYING] = pool_lang_de + 7746,
-        [MSG_LOOPER_RECORDING] = pool_lang_de + 7753,
-        [MSG_LOOPER_OVERDUBBING] = pool_lang_de + 7762,
-        [MSG_LOOPER_ARMED] = pool_lang_de + 8135,
-        [MSG_LOOPER_START_PLAYING] = pool_lang_de + 8158,
-        [MSG_LOOPER_SYNC] = pool_lang_de + 8207,
-        [MSG_LOOPER_HALF] = pool_lang_de + 8212,
-        [MSG_LOOPER_REVERSE] = pool_lang_de + 8222,
-        [MSG_LOOPER_PRESS_A] = pool_lang_de + 8234,
-        [MSG_LOOPER_CELL_REC] = pool_lang_de + 8276,
-        [MSG_LOOPER_CELL_PLACE] = pool_lang_de + 8290,
-        [MSG_LOOPER_CELL_PLAY] = pool_lang_de + 8300,
-        [MSG_LOOPER_REC] = pool_lang_de + 7753,
-        [MSG_LOOPER_DUB] = pool_lang_de + 7762,
-        [MSG_LOOPER_PLAY] = pool_lang_de + 8311,
-        [MSG_LOOPER_STOP] = pool_lang_de + 8316,
-        [MSG_LOOPER_UNDO] = pool_lang_de + 8321,
-        [MSG_LOOPER_REDO] = pool_lang_de + 8326,
-        [MSG_LOOPER_HOLD_ERASE] = pool_lang_de + 8331,
-        [MSG_LOOPER_HOLD_SYNC] = pool_lang_de + 8346,
-        [MSG_LOOPER_AUTO_ON] = pool_lang_de + 8357,
-        [MSG_LOOPER_AUTO_OFF] = pool_lang_de + 8370,
-        [MSG_LOOPER_WAIT_BEAT] = pool_lang_de + 8384,
-        [MSG_LOOPER_NO_LOOP] = pool_lang_de + 8404,
-        [MSG_LOOPER_TIME_OF] = pool_lang_de + 8419,
-        [MSG_LOOPER_BEATS] = pool_lang_de + 8429,
-        [MSG_LOOPER_SYNC_ON] = pool_lang_de + 8447,
-        [MSG_LOOPER_SYNC_OFF] = pool_lang_de + 8481,
-        [MSG_LOOPER_HALF_ON] = pool_lang_de + 8490,
-        [MSG_LOOPER_HALF_OFF] = pool_lang_de + 8515,
-        [MSG_LOOPER_REV_ON] = pool_lang_de + 8541,
-        [MSG_LOOPER_REV_OFF] = pool_lang_de + 8556,
-        [MSG_LOOPER_NOTE] = pool_lang_de + 8572,
-        [MSG_DRUM_NO_PATTERNS] = pool_lang_de + 8653,
-        [MSG_DRUM_NOTE] = pool_lang_de + 8698,
-        [MSG_DRUM_NOTE_USER] = pool_lang_de + 8728,
-        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_de + 8743,
-        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_de + 8767,
-        [MSG_DRUM_STYLE] = pool_lang_de + 8793,
-        [MSG_DRUM_SAVE_FAILED] = pool_lang_de + 8798,
-        [MSG_DRUM_MY_RHYTHMS] = pool_lang_de + 8822,
-        [MSG_DRUM_NO_RHYTHMS] = pool_lang_de + 8837,
-        [MSG_DRUM_HINT_USER] = pool_lang_de + 8852,
-        [MSG_DRUM_PLAYING] = pool_lang_de + 7746,
-        [MSG_DRUM_STOPPED] = pool_lang_de + 7737,
-        [MSG_DRUM_ONCE] = pool_lang_de + 8942,
+        [MSG_LOOPER_PRE] = pool_lang_de + 8055,
+        [MSG_LOOPER_POST] = pool_lang_de + 8062,
+        [MSG_LOOPER_ERASE_FIRST] = pool_lang_de + 8070,
+        [MSG_LOOPER_SAVE_FAILED] = pool_lang_de + 8118,
+        [MSG_LOOPER_EMPTY] = pool_lang_de + 7722,
+        [MSG_LOOPER_STOPPED] = pool_lang_de + 7745,
+        [MSG_LOOPER_PLAYING] = pool_lang_de + 7754,
+        [MSG_LOOPER_RECORDING] = pool_lang_de + 7761,
+        [MSG_LOOPER_OVERDUBBING] = pool_lang_de + 7770,
+        [MSG_LOOPER_ARMED] = pool_lang_de + 8143,
+        [MSG_LOOPER_START_PLAYING] = pool_lang_de + 8166,
+        [MSG_LOOPER_SYNC] = pool_lang_de + 8215,
+        [MSG_LOOPER_HALF] = pool_lang_de + 8220,
+        [MSG_LOOPER_REVERSE] = pool_lang_de + 8230,
+        [MSG_LOOPER_PRESS_A] = pool_lang_de + 8242,
+        [MSG_LOOPER_CELL_REC] = pool_lang_de + 8284,
+        [MSG_LOOPER_CELL_PLACE] = pool_lang_de + 8298,
+        [MSG_LOOPER_CELL_PLAY] = pool_lang_de + 8308,
+        [MSG_LOOPER_REC] = pool_lang_de + 7761,
+        [MSG_LOOPER_DUB] = pool_lang_de + 7770,
+        [MSG_LOOPER_PLAY] = pool_lang_de + 8319,
+        [MSG_LOOPER_STOP] = pool_lang_de + 8324,
+        [MSG_LOOPER_UNDO] = pool_lang_de + 8329,
+        [MSG_LOOPER_REDO] = pool_lang_de + 8334,
+        [MSG_LOOPER_HOLD_ERASE] = pool_lang_de + 8339,
+        [MSG_LOOPER_HOLD_SYNC] = pool_lang_de + 8354,
+        [MSG_LOOPER_AUTO_ON] = pool_lang_de + 8365,
+        [MSG_LOOPER_AUTO_OFF] = pool_lang_de + 8378,
+        [MSG_LOOPER_WAIT_BEAT] = pool_lang_de + 8392,
+        [MSG_LOOPER_NO_LOOP] = pool_lang_de + 8412,
+        [MSG_LOOPER_TIME_OF] = pool_lang_de + 8427,
+        [MSG_LOOPER_BEATS] = pool_lang_de + 8437,
+        [MSG_LOOPER_SYNC_ON] = pool_lang_de + 8455,
+        [MSG_LOOPER_SYNC_OFF] = pool_lang_de + 8489,
+        [MSG_LOOPER_HALF_ON] = pool_lang_de + 8498,
+        [MSG_LOOPER_HALF_OFF] = pool_lang_de + 8523,
+        [MSG_LOOPER_REV_ON] = pool_lang_de + 8549,
+        [MSG_LOOPER_REV_OFF] = pool_lang_de + 8564,
+        [MSG_LOOPER_NOTE] = pool_lang_de + 8580,
+        [MSG_DRUM_NO_PATTERNS] = pool_lang_de + 8661,
+        [MSG_DRUM_NOTE] = pool_lang_de + 8706,
+        [MSG_DRUM_NOTE_USER] = pool_lang_de + 8736,
+        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_de + 8751,
+        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_de + 8775,
+        [MSG_DRUM_STYLE] = pool_lang_de + 8801,
+        [MSG_DRUM_SAVE_FAILED] = pool_lang_de + 8806,
+        [MSG_DRUM_MY_RHYTHMS] = pool_lang_de + 8830,
+        [MSG_DRUM_NO_RHYTHMS] = pool_lang_de + 8845,
+        [MSG_DRUM_HINT_USER] = pool_lang_de + 8860,
+        [MSG_DRUM_PLAYING] = pool_lang_de + 7754,
+        [MSG_DRUM_STOPPED] = pool_lang_de + 7745,
+        [MSG_DRUM_ONCE] = pool_lang_de + 8950,
         [MSG_DRUM_TEMPO] = pool_lang_de + 449,
         [MSG_DRUM_VOLUME] = pool_lang_de + 455,
-        [MSG_DRUM_TAG_RHYTHM] = pool_lang_de + 8949,
-        [MSG_DRUM_TAG_PRESET] = pool_lang_de + 8961,
-        [MSG_TUNER_REF] = pool_lang_de + 7687,
-        [MSG_TUNER_MUTED] = pool_lang_de + 8968,
-        [MSG_TUNER_HINT_STROBE] = pool_lang_de + 8990,
-        [MSG_TUNER_HINT_NEEDLE] = pool_lang_de + 9049,
-        [MSG_TUNER_HINT_STRUM] = pool_lang_de + 9107,
-        [MSG_TUNER_LOW] = pool_lang_de + 9162,
-        [MSG_TUNER_HIGH] = pool_lang_de + 9170,
-        [MSG_TUNER_IN_TUNE] = pool_lang_de + 9178,
-        [MSG_TUNER_CENT] = pool_lang_de + 9187,
-        [MSG_TUNER_CENTS] = pool_lang_de + 9187,
-        [MSG_SETTINGS_A4] = pool_lang_de + 9197,
-        [MSG_SETTINGS_TUNER_OUT] = pool_lang_de + 9209,
-        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_de + 9221,
-        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_de + 9229,
-        [MSG_SETTINGS_INPUT_MODE] = pool_lang_de + 9238,
-        [MSG_SETTINGS_AUX] = pool_lang_de + 9246,
-        [MSG_SETTINGS_CABS] = pool_lang_de + 9259,
-        [MSG_SETTINGS_USB_MODE] = pool_lang_de + 9277,
-        [MSG_SETTINGS_USB_REC] = pool_lang_de + 9285,
-        [MSG_SETTINGS_USB_WET] = pool_lang_de + 9295,
-        [MSG_SETTINGS_USB_AUX] = pool_lang_de + 9310,
-        [MSG_SETTINGS_USB_MON] = pool_lang_de + 9321,
-        [MSG_SETTINGS_MIDI_IN] = pool_lang_de + 9238,
-        [MSG_SETTINGS_MIDI_TRS] = pool_lang_de + 9328,
-        [MSG_SETTINGS_MIDI_USB] = pool_lang_de + 9338,
-        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_de + 9348,
-        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_de + 9360,
-        [MSG_SETTINGS_EQ] = pool_lang_de + 5868,
-        [MSG_SETTINGS_EQ_EDIT] = pool_lang_de + 9373,
-        [MSG_SETTINGS_TEMPO] = pool_lang_de + 9381,
-        [MSG_SETTINGS_CALIBRATE] = pool_lang_de + 6615,
-        [MSG_SETTINGS_EXP2_JACK] = pool_lang_de + 9396,
-        [MSG_SETTINGS_EXT1] = pool_lang_de + 9409,
-        [MSG_SETTINGS_EXT2] = pool_lang_de + 9419,
-        [MSG_SETTINGS_CONTROLS] = pool_lang_de + 9429,
-        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_de + 9441,
-        [MSG_SETTINGS_CURSOR] = pool_lang_de + 9452,
-        [MSG_SETTINGS_LANGUAGE] = pool_lang_de + 9464,
-        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_de + 9472,
-        [MSG_SETTINGS_SPILL] = pool_lang_de + 9488,
-        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_de + 9498,
-        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_de + 9514,
-        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_de + 9529,
-        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_de + 9536,
-        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_de + 9542,
-        [MSG_SETTINGS_BANK_SELECT] = pool_lang_de + 9555,
-        [MSG_SETTINGS_BANK_WAIT] = pool_lang_de + 9567,
-        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_de + 9574,
-        [MSG_SETTINGS_STANDBY] = pool_lang_de + 9581,
-        [MSG_SETTINGS_NEVER] = pool_lang_de + 9593,
-        [MSG_SETTINGS_MINUTES] = pool_lang_de + 9597,
-        [MSG_SETTINGS_LATENCY] = pool_lang_de + 9604,
-        [MSG_SETTINGS_CPU_TEMP] = pool_lang_de + 9609,
-        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_de + 9619,
-        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_de + 9628,
-        [MSG_SETTINGS_DIAG] = pool_lang_de + 9639,
-        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_de + 9648,
-        [MSG_SETTINGS_VERSION] = pool_lang_de + 9655,
-        [MSG_SETTINGS_CARD_IO] = pool_lang_de + 9663,
-        [MSG_SETTINGS_CARD_USB] = pool_lang_de + 9672,
-        [MSG_SETTINGS_CARD_EXP] = pool_lang_de + 9682,
-        [MSG_SETTINGS_CARD_FS] = pool_lang_de + 9693,
-        [MSG_SETTINGS_CARD_MIDI] = pool_lang_de + 9709,
-        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_de + 9714,
-        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_de + 3152,
-        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_de + 9221,
-        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_de + 5006,
-        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_de + 9722,
-        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_de + 9729,
-        [MSG_SETTINGS_IN_GUITAR] = pool_lang_de + 9737,
-        [MSG_SETTINGS_IN_LINE] = pool_lang_de + 9745,
-        [MSG_SETTINGS_IN_MODE4] = pool_lang_de + 9750,
-        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_de + 9758,
-        [MSG_SETTINGS_JACK_FS1] = pool_lang_de + 9764,
-        [MSG_SETTINGS_JACK_FS2] = pool_lang_de + 9777,
-        [MSG_SETTINGS_CAB_BOTH] = pool_lang_de + 9792,
-        [MSG_SETTINGS_CAB_R] = pool_lang_de + 9800,
-        [MSG_SETTINGS_CAB_L] = pool_lang_de + 9806,
-        [MSG_SETTINGS_CAB_NONE] = pool_lang_de + 9812,
-        [MSG_SETTINGS_WET_DD] = pool_lang_de + 9818,
-        [MSG_SETTINGS_WET_WD] = pool_lang_de + 9828,
-        [MSG_SETTINGS_WET_DW] = pool_lang_de + 9838,
-        [MSG_SETTINGS_WET_WW] = pool_lang_de + 9848,
-        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_de + 9858,
-        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_de + 9866,
-        [MSG_SETTINGS_TRS_USB] = pool_lang_de + 9874,
-        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_de + 9886,
-        [MSG_SETTINGS_CLK_TRS] = pool_lang_de + 9893,
-        [MSG_SETTINGS_CLK_USB] = pool_lang_de + 9903,
-        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_de + 9913,
-        [MSG_SETTINGS_CLK_BOTH] = pool_lang_de + 9927,
-        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_de + 9942,
-        [MSG_SETTINGS_TEST_FAULT] = pool_lang_de + 9950,
-        [MSG_SETTINGS_TEST_HANG] = pool_lang_de + 9957,
-        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_de + 9965,
-        [MSG_SETTINGS_LOCK_NONE] = pool_lang_de + 9983,
-        [MSG_SETTINGS_LOCK_ON] = pool_lang_de + 9996,
-        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_de + 9950,
-        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_de + 10007,
-        [MSG_SETTINGS_MEASURE] = pool_lang_de + 5861,
-        [MSG_SETTINGS_OPEN] = pool_lang_de + 10022,
-        [MSG_SETTINGS_EDIT] = pool_lang_de + 10033,
-        [MSG_SETTINGS_MUTE] = pool_lang_de + 10041,
-        [MSG_SETTINGS_SOUND] = pool_lang_de + 10047,
-        [MSG_SETTINGS_STROBE] = pool_lang_de + 10051,
-        [MSG_SETTINGS_NEEDLE] = pool_lang_de + 10058,
-        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_de + 10064,
-        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_de + 10073,
-        [MSG_SETTINGS_MANUAL] = pool_lang_de + 10082,
-        [MSG_SETTINGS_AUTO] = pool_lang_de + 10090,
-        [MSG_SETTINGS_DIAG_SHOWN] = pool_lang_de + 10095,
-        [MSG_SETTINGS_DIAG_HIDDEN] = pool_lang_de + 10104,
-        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_de + 10114,
-        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_de + 10123,
-        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_de + 10138,
-        [MSG_SETTINGS_TEMP_MAX] = pool_lang_de + 10154,
-        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_de + 10163,
-        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_de + 10195,
-        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_de + 10216,
-        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_de + 10243,
-        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_de + 10253,
-        [MSG_SYS_CAUSE_NMI] = pool_lang_de + 10272,
-        [MSG_SYS_CAUSE_IRQ] = pool_lang_de + 10301,
-        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_de + 10325,
-        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_de + 10359,
-        [MSG_SYS_CAUSE_CLOCK] = pool_lang_de + 10405,
-        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_de + 10451,
-        [MSG_SYS_WHERE_BLOCK] = pool_lang_de + 10470,
-        [MSG_SYS_WHERE_AUDIO] = pool_lang_de + 10503,
-        [MSG_SYS_WHERE_LOADING] = pool_lang_de + 10529,
-        [MSG_SYS_WHERE_ITEM] = pool_lang_de + 10540,
-        [MSG_SYS_WHERE_PRESET] = pool_lang_de + 10559,
-        [MSG_SYS_SAFE_MANUAL] = pool_lang_de + 10573,
-        [MSG_SYS_SAFE_CRASH] = pool_lang_de + 10669,
-        [MSG_SYS_CRASH] = pool_lang_de + 10799,
-        [MSG_SYS_CRASH_AGAIN] = pool_lang_de + 10849,
-        [MSG_SYS_CLOCK_OFF] = pool_lang_de + 10906,
-        [MSG_SYS_CAUSE_TEMP] = pool_lang_de + 10991,
-        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_de + 11070,
-        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_de + 11258,
-        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_de + 11291,
-        [MSG_SYS_ALERT_OK] = pool_lang_de + 11326,
-        [MSG_SYS_SAFE_HEAD] = pool_lang_de + 11329,
-        [MSG_SYS_RESTARTED_HEAD] = pool_lang_de + 11338,
-        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_de + 11358,
-        [MSG_SYS_HOT_HEAD] = pool_lang_de + 11375,
-        [MSG_SYS_CURSOR_RELEASED] = pool_lang_de + 11388,
-        [MSG_SYS_TEMPO_BPM] = pool_lang_de + 11409,
-        [MSG_SYS_TEMPO_MIDI] = pool_lang_de + 11422,
-        [MSG_SYS_DRUMS_MISSING] = pool_lang_de + 8653,
-        [MSG_SYS_DRUMS_ON] = pool_lang_de + 11448,
-        [MSG_SYS_DRUMS_STOPPED] = pool_lang_de + 11458,
-        [MSG_SYS_DIAG_WD_OFF] = pool_lang_de + 11473,
-        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_de + 11486,
-        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_de + 11500,
-        [MSG_SYS_DIAG_CRASH] = pool_lang_de + 11529,
-        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_de + 11602,
-        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_de + 11609,
-        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_de + 11613,
-        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_de + 11622,
-        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_de + 11630,
-        [MSG_SYS_DIAG_FLASH] = pool_lang_de + 11633,
-        [MSG_SYS_DIAG_SPAN] = pool_lang_de + 11659,
-        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_de + 11687,
-        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_de + 11721,
-        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_de + 11755,
-        [MSG_SYS_DIAG_USB_BUS] = pool_lang_de + 11826,
-        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_de + 11901,
-        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_de + 11956,
-        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_de + 11969,
-        [MSG_SYS_DIAG_CPU] = pool_lang_de + 11983,
-        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_de + 12025,
-        [MSG_SYS_DIAG_DSP] = pool_lang_de + 12032,
-        [MSG_SYS_DIAG_TAILS] = pool_lang_de + 12103,
-        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_de + 12137,
-        [MSG_SYS_DIAG_LATENCY] = pool_lang_de + 12147,
-        [MSG_RIG_NO_LIBRARY] = pool_lang_de + 12189,
-        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_de + 12212,
-        [MSG_RIG_SAFE_MODE] = pool_lang_de + 12229,
-        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_de + 12238,
-        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_de + 12280,
-        [MSG_RIG_SCENE_LIMIT] = pool_lang_de + 12320,
-        [MSG_RIG_CHAIN_FULL] = pool_lang_de + 12346,
-        [MSG_RIG_SAVE_FAILED] = pool_lang_de + 12370,
-        [MSG_RIG_SWAP_FAILED] = pool_lang_de + 12410,
-        [MSG_RIG_SCENE_DEFAULT] = pool_lang_de + 12432,
-        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_de + 12441,
-        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_de + 12456,
-        [MSG_LATENCY_ROUTE_AUX] = pool_lang_de + 12471,
-        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_de + 12487,
-        [MSG_LATENCY_STATUS_BUSY] = pool_lang_de + 5468,
-        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_de + 12507,
-        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_de + 5577,
-        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_de + 5699,
-        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_de + 5753,
+        [MSG_DRUM_TAG_RHYTHM] = pool_lang_de + 8957,
+        [MSG_DRUM_TAG_PRESET] = pool_lang_de + 8969,
+        [MSG_TUNER_REF] = pool_lang_de + 7695,
+        [MSG_TUNER_MUTED] = pool_lang_de + 8976,
+        [MSG_TUNER_HINT_STROBE] = pool_lang_de + 8998,
+        [MSG_TUNER_HINT_NEEDLE] = pool_lang_de + 9057,
+        [MSG_TUNER_HINT_STRUM] = pool_lang_de + 9115,
+        [MSG_TUNER_LOW] = pool_lang_de + 9170,
+        [MSG_TUNER_HIGH] = pool_lang_de + 9178,
+        [MSG_TUNER_IN_TUNE] = pool_lang_de + 9186,
+        [MSG_TUNER_CENT] = pool_lang_de + 9195,
+        [MSG_TUNER_CENTS] = pool_lang_de + 9195,
+        [MSG_LATENCY_SCR_ROUTE_L] = pool_lang_de + 9205,
+        [MSG_LATENCY_SCR_ROUTE_R] = pool_lang_de + 9220,
+        [MSG_LATENCY_SCR_ROUTE_SEND] = pool_lang_de + 9235,
+        [MSG_LATENCY_SCR_ROUTE_AUX] = pool_lang_de + 9250,
+        [MSG_LATENCY_SCR_ROUTE_PRESET] = pool_lang_de + 9266,
+        [MSG_LATENCY_SCR_RUNS_SAME] = pool_lang_de + 9277,
+        [MSG_LATENCY_SCR_LEVEL_MATCH] = pool_lang_de + 9300,
+        [MSG_LATENCY_SCR_MATCH] = pool_lang_de + 9324,
+        [MSG_LATENCY_SCR_CANCEL] = pool_lang_de + 2586,
+        [MSG_EQ_WIDTH] = pool_lang_de + 9337,
+        [MSG_EQ_FLAT] = pool_lang_de + 9344,
+        [MSG_EQ_SPECTRUM] = pool_lang_de + 924,
+        [MSG_EQ_STAGE_ON] = pool_lang_de + 9358,
+        [MSG_EQ_STAGE_OFF] = pool_lang_de + 9368,
+        [MSG_EQ_LEVEL_NOTE] = pool_lang_de + 9379,
+        [MSG_SETTINGS_A4] = pool_lang_de + 9397,
+        [MSG_SETTINGS_TUNER_OUT] = pool_lang_de + 9409,
+        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_de + 9426,
+        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_de + 9446,
+        [MSG_SETTINGS_INPUT_MODE] = pool_lang_de + 362,
+        [MSG_SETTINGS_AUX] = pool_lang_de + 9460,
+        [MSG_SETTINGS_CABS] = pool_lang_de + 9473,
+        [MSG_SETTINGS_USB_MODE] = pool_lang_de + 9487,
+        [MSG_SETTINGS_USB_REC] = pool_lang_de + 8284,
+        [MSG_SETTINGS_USB_WET] = pool_lang_de + 9495,
+        [MSG_SETTINGS_USB_AUX] = pool_lang_de + 9510,
+        [MSG_SETTINGS_USB_MON] = pool_lang_de + 9527,
+        [MSG_SETTINGS_MIDI_IN] = pool_lang_de + 9544,
+        [MSG_SETTINGS_MIDI_TRS] = pool_lang_de + 9557,
+        [MSG_SETTINGS_MIDI_USB] = pool_lang_de + 9570,
+        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_de + 9580,
+        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_de + 9590,
+        [MSG_SETTINGS_TEMPO] = pool_lang_de + 9603,
+        [MSG_SETTINGS_EXP2_JACK] = pool_lang_de + 9618,
+        [MSG_SETTINGS_EXT1] = pool_lang_de + 9633,
+        [MSG_SETTINGS_EXT2] = pool_lang_de + 9648,
+        [MSG_SETTINGS_CONTROLS] = pool_lang_de + 9663,
+        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_de + 9683,
+        [MSG_SETTINGS_CURSOR] = pool_lang_de + 9694,
+        [MSG_SETTINGS_LANGUAGE] = pool_lang_de + 9706,
+        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_de + 9714,
+        [MSG_SETTINGS_SPILL] = pool_lang_de + 9728,
+        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_de + 9737,
+        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_de + 9754,
+        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_de + 9769,
+        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_de + 7615,
+        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_de + 9776,
+        [MSG_SETTINGS_BANK_SELECT] = pool_lang_de + 9789,
+        [MSG_SETTINGS_BANK_WAIT] = pool_lang_de + 9801,
+        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_de + 9808,
+        [MSG_SETTINGS_STANDBY] = pool_lang_de + 9815,
+        [MSG_SETTINGS_NEVER] = pool_lang_de + 9827,
+        [MSG_SETTINGS_MINUTES] = pool_lang_de + 9831,
+        [MSG_SETTINGS_LATENCY] = pool_lang_de + 9843,
+        [MSG_SETTINGS_CPU_TEMP] = pool_lang_de + 7657,
+        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_de + 9856,
+        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_de + 9878,
+        [MSG_SETTINGS_DIAG] = pool_lang_de + 9890,
+        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_de + 9899,
+        [MSG_SETTINGS_VERSION] = pool_lang_de + 9911,
+        [MSG_SETTINGS_CARD_IO] = pool_lang_de + 9919,
+        [MSG_SETTINGS_CARD_USB] = pool_lang_de + 9936,
+        [MSG_SETTINGS_CARD_EXP] = pool_lang_de + 9946,
+        [MSG_SETTINGS_CARD_FS] = pool_lang_de + 9618,
+        [MSG_SETTINGS_CARD_MIDI] = pool_lang_de + 9957,
+        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_de + 2456,
+        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_de + 7621,
+        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_de + 9962,
+        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_de + 9970,
+        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_de + 9977,
+        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_de + 9982,
+        [MSG_SETTINGS_IN_GUITAR] = pool_lang_de + 9990,
+        [MSG_SETTINGS_IN_LINE] = pool_lang_de + 9998,
+        [MSG_SETTINGS_IN_MODE4] = pool_lang_de + 10003,
+        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_de + 10011,
+        [MSG_SETTINGS_JACK_FS1] = pool_lang_de + 10021,
+        [MSG_SETTINGS_JACK_FS2] = pool_lang_de + 10036,
+        [MSG_SETTINGS_CAB_BOTH] = pool_lang_de + 293,
+        [MSG_SETTINGS_CAB_R] = pool_lang_de + 10051,
+        [MSG_SETTINGS_CAB_L] = pool_lang_de + 10062,
+        [MSG_SETTINGS_CAB_NONE] = pool_lang_de + 10072,
+        [MSG_SETTINGS_WET_DD] = pool_lang_de + 10078,
+        [MSG_SETTINGS_WET_WD] = pool_lang_de + 10088,
+        [MSG_SETTINGS_WET_DW] = pool_lang_de + 10098,
+        [MSG_SETTINGS_WET_WW] = pool_lang_de + 10108,
+        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_de + 10118,
+        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_de + 10129,
+        [MSG_SETTINGS_TRS_USB] = pool_lang_de + 10137,
+        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_de + 10152,
+        [MSG_SETTINGS_CLK_TRS] = pool_lang_de + 10159,
+        [MSG_SETTINGS_CLK_USB] = pool_lang_de + 10173,
+        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_de + 10183,
+        [MSG_SETTINGS_CLK_BOTH] = pool_lang_de + 10197,
+        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_de + 10214,
+        [MSG_SETTINGS_TEST_FAULT] = pool_lang_de + 10222,
+        [MSG_SETTINGS_TEST_HANG] = pool_lang_de + 10229,
+        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_de + 10237,
+        [MSG_SETTINGS_LOCK_NONE] = pool_lang_de + 3942,
+        [MSG_SETTINGS_LOCK_ON] = pool_lang_de + 7835,
+        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_de + 10254,
+        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_de + 10269,
+        [MSG_SETTINGS_MUTE] = pool_lang_de + 10284,
+        [MSG_SETTINGS_STROBE] = pool_lang_de + 10290,
+        [MSG_SETTINGS_NEEDLE] = pool_lang_de + 10297,
+        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_de + 1742,
+        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_de + 10303,
+        [MSG_SETTINGS_MANUAL] = pool_lang_de + 10312,
+        [MSG_SETTINGS_AUTO] = pool_lang_de + 10320,
+        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_de + 10325,
+        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_de + 10343,
+        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_de + 10362,
+        [MSG_SETTINGS_TEMP_MAX] = pool_lang_de + 10378,
+        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_de + 10389,
+        [MSG_SETTINGS_ABOUT_TITLE] = pool_lang_de + 10421,
+        [MSG_SETTINGS_PAGE] = pool_lang_de + 10440,
+        [MSG_SETTINGS_NOTE_GENERAL] = pool_lang_de + 10449,
+        [MSG_SETTINGS_NOTE_MORE] = pool_lang_de + 10504,
+        [MSG_SETTINGS_NOTE_OPEN] = pool_lang_de + 10547,
+        [MSG_SETTINGS_EXP_PEDAL] = pool_lang_de + 10579,
+        [MSG_SETTINGS_USB_CHANNELS] = pool_lang_de + 10588,
+        [MSG_SETTINGS_CLK_OUT_JACK] = pool_lang_de + 10605,
+        [MSG_SETTINGS_DIAG_SHOW] = pool_lang_de + 10612,
+        [MSG_SETTINGS_DIAG_HIDE] = pool_lang_de + 10619,
+        [MSG_SETTINGS_NOT_MEASURED] = pool_lang_de + 10630,
+        [MSG_SETTINGS_STATUS_TUNER_MUTE] = pool_lang_de + 10645,
+        [MSG_SETTINGS_STATUS_TUNER_SOUND] = pool_lang_de + 10660,
+        [MSG_SETTINGS_STATUS_TEMPO] = pool_lang_de + 10677,
+        [MSG_SETTINGS_STATUS_NO_SPILL] = pool_lang_de + 10690,
+        [MSG_SETTINGS_STATUS_VERSION] = pool_lang_de + 10704,
+        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_de + 10715,
+        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_de + 10736,
+        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_de + 10763,
+        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_de + 10773,
+        [MSG_SYS_CAUSE_NMI] = pool_lang_de + 10792,
+        [MSG_SYS_CAUSE_IRQ] = pool_lang_de + 10821,
+        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_de + 10845,
+        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_de + 10879,
+        [MSG_SYS_CAUSE_CLOCK] = pool_lang_de + 10925,
+        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_de + 10971,
+        [MSG_SYS_WHERE_BLOCK] = pool_lang_de + 10990,
+        [MSG_SYS_WHERE_AUDIO] = pool_lang_de + 11023,
+        [MSG_SYS_WHERE_LOADING] = pool_lang_de + 11049,
+        [MSG_SYS_WHERE_ITEM] = pool_lang_de + 11060,
+        [MSG_SYS_WHERE_PRESET] = pool_lang_de + 11079,
+        [MSG_SYS_SAFE_MANUAL] = pool_lang_de + 11093,
+        [MSG_SYS_SAFE_CRASH] = pool_lang_de + 11189,
+        [MSG_SYS_CRASH] = pool_lang_de + 11319,
+        [MSG_SYS_CRASH_AGAIN] = pool_lang_de + 11369,
+        [MSG_SYS_CLOCK_OFF] = pool_lang_de + 11426,
+        [MSG_SYS_CAUSE_TEMP] = pool_lang_de + 11511,
+        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_de + 11590,
+        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_de + 11778,
+        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_de + 11811,
+        [MSG_SYS_ALERT_OK] = pool_lang_de + 11846,
+        [MSG_SYS_SAFE_HEAD] = pool_lang_de + 11849,
+        [MSG_SYS_RESTARTED_HEAD] = pool_lang_de + 11858,
+        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_de + 11878,
+        [MSG_SYS_HOT_HEAD] = pool_lang_de + 11895,
+        [MSG_SYS_CURSOR_RELEASED] = pool_lang_de + 11908,
+        [MSG_SYS_TEMPO_BPM] = pool_lang_de + 11929,
+        [MSG_SYS_TEMPO_MIDI] = pool_lang_de + 11942,
+        [MSG_SYS_DRUMS_MISSING] = pool_lang_de + 8661,
+        [MSG_SYS_DRUMS_ON] = pool_lang_de + 11968,
+        [MSG_SYS_DRUMS_STOPPED] = pool_lang_de + 11978,
+        [MSG_SYS_DIAG_WD_OFF] = pool_lang_de + 11993,
+        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_de + 12006,
+        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_de + 12020,
+        [MSG_SYS_DIAG_CRASH] = pool_lang_de + 12049,
+        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_de + 12122,
+        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_de + 12129,
+        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_de + 12133,
+        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_de + 12142,
+        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_de + 12150,
+        [MSG_SYS_DIAG_FLASH] = pool_lang_de + 12153,
+        [MSG_SYS_DIAG_SPAN] = pool_lang_de + 12179,
+        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_de + 12207,
+        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_de + 12241,
+        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_de + 12275,
+        [MSG_SYS_DIAG_USB_BUS] = pool_lang_de + 12346,
+        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_de + 12421,
+        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_de + 12476,
+        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_de + 12489,
+        [MSG_SYS_DIAG_CPU] = pool_lang_de + 12503,
+        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_de + 12545,
+        [MSG_SYS_DIAG_DSP] = pool_lang_de + 12552,
+        [MSG_SYS_DIAG_TAILS] = pool_lang_de + 12623,
+        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_de + 12657,
+        [MSG_SYS_DIAG_LATENCY] = pool_lang_de + 12667,
+        [MSG_RIG_NO_LIBRARY] = pool_lang_de + 12709,
+        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_de + 12732,
+        [MSG_RIG_SAFE_MODE] = pool_lang_de + 12749,
+        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_de + 12758,
+        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_de + 12800,
+        [MSG_RIG_SCENE_LIMIT] = pool_lang_de + 12840,
+        [MSG_RIG_CHAIN_FULL] = pool_lang_de + 12866,
+        [MSG_RIG_SAVE_FAILED] = pool_lang_de + 12890,
+        [MSG_RIG_SWAP_FAILED] = pool_lang_de + 12930,
+        [MSG_RIG_SCENE_DEFAULT] = pool_lang_de + 12952,
+        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_de + 12961,
+        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_de + 12976,
+        [MSG_LATENCY_ROUTE_AUX] = pool_lang_de + 12991,
+        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_de + 13007,
+        [MSG_LATENCY_STATUS_BUSY] = pool_lang_de + 13027,
+        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_de + 13035,
+        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_de + 13044,
+        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_de + 13056,
+        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_de + 13069,
         [MSG_UI_EMPTY_SLOT] = pool_lang_de + 199,
-        [MSG_UI_MENU_DYN] = pool_lang_de + 12516,
-        [MSG_UI_MENU_FX] = pool_lang_de + 11622,
-        [MSG_UI_MENU_WAH] = pool_lang_de + 12524,
-        [MSG_UI_MENU_DRV] = pool_lang_de + 12528,
-        [MSG_UI_MENU_AMP] = pool_lang_de + 12534,
-        [MSG_UI_MENU_CAB] = pool_lang_de + 12538,
-        [MSG_UI_MENU_IR] = pool_lang_de + 11630,
-        [MSG_UI_MENU_EQ] = pool_lang_de + 12542,
-        [MSG_UI_MENU_MOD] = pool_lang_de + 12545,
-        [MSG_UI_MENU_DLY] = pool_lang_de + 12556,
-        [MSG_UI_MENU_RVB] = pool_lang_de + 12562,
-        [MSG_UI_MENU_CLONE] = pool_lang_de + 12569,
-        [MSG_UI_MENU_LOOP] = pool_lang_de + 12575,
-        [MSG_UI_MENU_SND] = pool_lang_de + 12583,
-        [MSG_UI_MENU_RTN] = pool_lang_de + 12588,
+        [MSG_UI_MENU_DYN] = pool_lang_de + 13081,
+        [MSG_UI_MENU_FX] = pool_lang_de + 12142,
+        [MSG_UI_MENU_WAH] = pool_lang_de + 13089,
+        [MSG_UI_MENU_DRV] = pool_lang_de + 13093,
+        [MSG_UI_MENU_AMP] = pool_lang_de + 13099,
+        [MSG_UI_MENU_CAB] = pool_lang_de + 13103,
+        [MSG_UI_MENU_IR] = pool_lang_de + 12150,
+        [MSG_UI_MENU_EQ] = pool_lang_de + 13107,
+        [MSG_UI_MENU_MOD] = pool_lang_de + 13110,
+        [MSG_UI_MENU_DLY] = pool_lang_de + 13121,
+        [MSG_UI_MENU_RVB] = pool_lang_de + 13127,
+        [MSG_UI_MENU_CLONE] = pool_lang_de + 13134,
+        [MSG_UI_MENU_LOOP] = pool_lang_de + 13140,
+        [MSG_UI_MENU_SND] = pool_lang_de + 13148,
+        [MSG_UI_MENU_RTN] = pool_lang_de + 13153,
         [MSG_UI_MENU_VOL] = pool_lang_de + 455,
-        [MSG_UI_NEW_BLOCK] = pool_lang_de + 12595,
-        [MSG_UI_SERIES] = pool_lang_de + 12607,
-        [MSG_UI_ROW] = pool_lang_de + 12621,
-        [MSG_UI_LANE_PRE] = pool_lang_de + 12636,
-        [MSG_UI_LANE_PATH_A] = pool_lang_de + 12640,
-        [MSG_UI_LANE_PATH_B] = pool_lang_de + 12647,
-        [MSG_UI_LANE_OUT_L] = pool_lang_de + 12654,
-        [MSG_UI_LANE_OUT_R] = pool_lang_de + 12660,
-        [MSG_UI_LANE_POST] = pool_lang_de + 12666,
-        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_de + 12671,
-        [MSG_UI_OVERLOAD_HEAD] = pool_lang_de + 12705,
-        [MSG_UI_OVERLOAD_BODY] = pool_lang_de + 12732,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_de + 12857,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_de + 12864,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_de + 12872,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_de + 12880,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_de + 12892,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_de + 12896,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_de + 12902,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_de + 12907,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_de + 12912,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_de + 12920,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_de + 12925,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_de + 12931,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_de + 12946,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_de + 12959,
-        [MSG_SHARED_FN_DRUM] = pool_lang_de + 12966,
-        [MSG_SHARED_FN_TUNER] = pool_lang_de + 12972,
-        [MSG_SHARED_FN_TAP] = pool_lang_de + 12978,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_de + 12982,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_de + 12989,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_de + 12996,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_de + 13005,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_de + 13014,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_de + 13020,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_de + 13031,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_de + 13042,
+        [MSG_UI_NEW_BLOCK] = pool_lang_de + 13160,
+        [MSG_UI_SERIES] = pool_lang_de + 13172,
+        [MSG_UI_ROW] = pool_lang_de + 13186,
+        [MSG_UI_LANE_PRE] = pool_lang_de + 13201,
+        [MSG_UI_LANE_PATH_A] = pool_lang_de + 13205,
+        [MSG_UI_LANE_PATH_B] = pool_lang_de + 13212,
+        [MSG_UI_LANE_OUT_L] = pool_lang_de + 13219,
+        [MSG_UI_LANE_OUT_R] = pool_lang_de + 13225,
+        [MSG_UI_LANE_POST] = pool_lang_de + 13231,
+        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_de + 13236,
+        [MSG_UI_OVERLOAD_HEAD] = pool_lang_de + 13270,
+        [MSG_UI_OVERLOAD_BODY] = pool_lang_de + 13297,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_de + 13422,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_de + 13429,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_de + 13437,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_de + 13445,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_de + 13457,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_de + 13461,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_de + 13467,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_de + 13472,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_de + 13477,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_de + 13485,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_de + 13490,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_de + 13496,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_de + 13511,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_de + 13524,
+        [MSG_SHARED_FN_DRUM] = pool_lang_de + 13531,
+        [MSG_SHARED_FN_TUNER] = pool_lang_de + 13537,
+        [MSG_SHARED_FN_TAP] = pool_lang_de + 13543,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_de + 13547,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_de + 13554,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_de + 13561,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_de + 13570,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_de + 13579,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_de + 13585,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_de + 13596,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_de + 13607,
         [MSG_SHARED_FN_MODE] = pool_lang_de + 3660,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_de + 13050,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_de + 13056,
-        [MSG_SHARED_KEY_TOE] = pool_lang_de + 13071,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_de + 13084,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_de + 9409,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_de + 9419,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_de + 13615,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_de + 13621,
+        [MSG_SHARED_KEY_TOE] = pool_lang_de + 13636,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_de + 13649,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_de + 13662,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_de + 13672,
     },
     [LANG_IT] = {
         [MSG_CHAIN_SCENE] = pool_lang_it + 0,
@@ -7240,465 +7408,483 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_BANK_PLAYING_NOW] = pool_lang_it + 5087,
         [MSG_SCREENS_UNNAMED] = pool_lang_it + 5099,
         [MSG_LATENCY_SCR_TITLE] = pool_lang_it + 5112,
-        [MSG_LATENCY_SCR_ROUTE_OUT_L] = pool_lang_it + 5120,
-        [MSG_LATENCY_SCR_ROUTE_OUT_R] = pool_lang_it + 5129,
-        [MSG_LATENCY_SCR_NO_CABLE] = pool_lang_it + 5138,
-        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_it + 5149,
-        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_it + 5220,
-        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_it + 5291,
-        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_it + 5363,
-        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_it + 5435,
-        [MSG_LATENCY_SCR_MEASURING] = pool_lang_it + 5512,
-        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_it + 5524,
-        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_it + 5548,
-        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_it + 5573,
-        [MSG_LATENCY_SCR_RUNS] = pool_lang_it + 5587,
-        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_it + 5627,
-        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_it + 5642,
-        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_it + 5702,
-        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_it + 5755,
-        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_it + 5764,
-        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_it + 5806,
-        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_it + 5816,
-        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_it + 5835,
-        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_it + 5860,
-        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_it + 5885,
-        [MSG_LATENCY_SCR_MEASURE] = pool_lang_it + 5919,
-        [MSG_EQ_TITLE] = pool_lang_it + 5926,
-        [MSG_EQ_LOW_CUT] = pool_lang_it + 5937,
-        [MSG_EQ_LOW_SHELF] = pool_lang_it + 5950,
-        [MSG_EQ_BAND_1] = pool_lang_it + 5962,
-        [MSG_EQ_BAND_2] = pool_lang_it + 5970,
-        [MSG_EQ_BAND_3] = pool_lang_it + 5978,
-        [MSG_EQ_BAND_4] = pool_lang_it + 5986,
-        [MSG_EQ_HIGH_SHELF] = pool_lang_it + 5994,
-        [MSG_EQ_HIGH_CUT] = pool_lang_it + 6005,
-        [MSG_EQ_LEVEL] = pool_lang_it + 6017,
-        [MSG_EQ_LEVEL_VALUE] = pool_lang_it + 6025,
-        [MSG_EQ_FREQUENCY] = pool_lang_it + 6036,
-        [MSG_EQ_GAIN] = pool_lang_it + 6046,
-        [MSG_EQ_FLATTENED] = pool_lang_it + 6055,
-        [MSG_EQ_HOLD_FLAT] = pool_lang_it + 6088,
-        [MSG_EQ_SAVE_FAILED] = pool_lang_it + 6119,
-        [MSG_EQ_EQ_ON] = pool_lang_it + 6144,
-        [MSG_EQ_EQ_OFF] = pool_lang_it + 6150,
-        [MSG_EQ_UNDO] = pool_lang_it + 6157,
-        [MSG_EXPCAL_TITLE] = pool_lang_it + 6166,
+        [MSG_LATENCY_SCR_HINT_OUT_L] = pool_lang_it + 5128,
+        [MSG_LATENCY_SCR_HINT_OUT_R] = pool_lang_it + 5215,
+        [MSG_LATENCY_SCR_HINT_FX] = pool_lang_it + 5302,
+        [MSG_LATENCY_SCR_HINT_AUX] = pool_lang_it + 5389,
+        [MSG_LATENCY_SCR_HINT_PRESET] = pool_lang_it + 5474,
+        [MSG_LATENCY_SCR_MEASURING] = pool_lang_it + 5553,
+        [MSG_LATENCY_SCR_SIGNAL_LEVEL] = pool_lang_it + 5568,
+        [MSG_LATENCY_SCR_SAMPLES] = pool_lang_it + 5592,
+        [MSG_LATENCY_SCR_UNSTABLE] = pool_lang_it + 5617,
+        [MSG_LATENCY_SCR_RUNS] = pool_lang_it + 5631,
+        [MSG_LATENCY_SCR_NO_SIGNAL] = pool_lang_it + 5652,
+        [MSG_LATENCY_SCR_NOTHING_BACK] = pool_lang_it + 5667,
+        [MSG_LATENCY_SCR_PRESET_BLOCKED] = pool_lang_it + 5727,
+        [MSG_LATENCY_SCR_CLIPPED] = pool_lang_it + 5780,
+        [MSG_LATENCY_SCR_USE_LINE] = pool_lang_it + 5789,
+        [MSG_LATENCY_SCR_CANCELLED] = pool_lang_it + 5846,
+        [MSG_LATENCY_SCR_BUFFERS] = pool_lang_it + 5856,
+        [MSG_LATENCY_SCR_CONVERTERS] = pool_lang_it + 5875,
+        [MSG_LATENCY_SCR_PRESET_ADDS] = pool_lang_it + 5900,
+        [MSG_LATENCY_SCR_BUFFERS_ALONE] = pool_lang_it + 5925,
+        [MSG_LATENCY_SCR_MEASURE] = pool_lang_it + 5959,
+        [MSG_EQ_LOW_CUT] = pool_lang_it + 5966,
+        [MSG_EQ_LOW_SHELF] = pool_lang_it + 5979,
+        [MSG_EQ_BAND_1] = pool_lang_it + 5991,
+        [MSG_EQ_BAND_2] = pool_lang_it + 5999,
+        [MSG_EQ_BAND_3] = pool_lang_it + 6007,
+        [MSG_EQ_BAND_4] = pool_lang_it + 6015,
+        [MSG_EQ_HIGH_SHELF] = pool_lang_it + 6023,
+        [MSG_EQ_HIGH_CUT] = pool_lang_it + 6034,
+        [MSG_EQ_LEVEL] = pool_lang_it + 906,
+        [MSG_EQ_LEVEL_VALUE] = pool_lang_it + 6046,
+        [MSG_EQ_FREQUENCY] = pool_lang_it + 6057,
+        [MSG_EQ_GAIN] = pool_lang_it + 6067,
+        [MSG_EQ_FLATTENED] = pool_lang_it + 6076,
+        [MSG_EQ_HOLD_FLAT] = pool_lang_it + 6111,
+        [MSG_EQ_SAVE_FAILED] = pool_lang_it + 6145,
+        [MSG_EQ_EQ_ON] = pool_lang_it + 6170,
+        [MSG_EQ_EQ_OFF] = pool_lang_it + 6180,
+        [MSG_EQ_UNDO] = pool_lang_it + 2641,
+        [MSG_EXPCAL_TITLE] = pool_lang_it + 6190,
         [MSG_EXPCAL_HEEL] = pool_lang_it + 1941,
         [MSG_EXPCAL_TOE] = pool_lang_it + 1949,
-        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_it + 6178,
-        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_it + 6191,
-        [MSG_EXPCAL_CALIBRATED] = pool_lang_it + 6239,
-        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_it + 6256,
-        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_it + 6295,
-        [MSG_EXPCAL_NONE] = pool_lang_it + 6331,
-        [MSG_EXPCAL_HINT_HEEL] = pool_lang_it + 6339,
-        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_it + 6384,
-        [MSG_EXPCAL_HINT_TOE] = pool_lang_it + 6445,
-        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_it + 6481,
-        [MSG_EXPCAL_HINT_JACK] = pool_lang_it + 6563,
-        [MSG_EXPCAL_HINT_IDLE] = pool_lang_it + 6635,
-        [MSG_EXPCAL_NEXT] = pool_lang_it + 6701,
-        [MSG_EXPCAL_CALIBRATE] = pool_lang_it + 6708,
-        [MSG_EXPCAL_NOW] = pool_lang_it + 6716,
-        [MSG_EXPCAL_K1_HEEL] = pool_lang_it + 6720,
-        [MSG_EXPCAL_K2_TOE] = pool_lang_it + 6731,
-        [MSG_EXPCAL_K3_SWITCH] = pool_lang_it + 6740,
-        [MSG_SAVE_SAVED] = pool_lang_it + 6750,
-        [MSG_SAVE_PICK_OTHER] = pool_lang_it + 6771,
-        [MSG_SAVE_SWAPPED] = pool_lang_it + 6805,
-        [MSG_SAVE_BAR] = pool_lang_it + 6825,
-        [MSG_SAVE_NOTE_CHANGED] = pool_lang_it + 6831,
-        [MSG_SAVE_NOTE] = pool_lang_it + 6877,
-        [MSG_SAVE_TO] = pool_lang_it + 6910,
-        [MSG_SAVE_SAME] = pool_lang_it + 6919,
-        [MSG_SAVE_REPLACES_USER] = pool_lang_it + 6957,
-        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_it + 6984,
-        [MSG_SAVE_FREE] = pool_lang_it + 7030,
-        [MSG_SAVE_ROW_NAME] = pool_lang_it + 7073,
-        [MSG_SAVE_KNOB2] = pool_lang_it + 7078,
+        [MSG_EXPCAL_TOE_SWITCH] = pool_lang_it + 6202,
+        [MSG_EXPCAL_SHORT_RANGE] = pool_lang_it + 6215,
+        [MSG_EXPCAL_CALIBRATED] = pool_lang_it + 6263,
+        [MSG_EXPCAL_CALIBRATED_NO_SWITCH] = pool_lang_it + 6280,
+        [MSG_EXPCAL_SAVE_FAILED] = pool_lang_it + 6319,
+        [MSG_EXPCAL_NONE] = pool_lang_it + 6355,
+        [MSG_EXPCAL_HINT_HEEL] = pool_lang_it + 6363,
+        [MSG_EXPCAL_HINT_TOE_SWITCH] = pool_lang_it + 6408,
+        [MSG_EXPCAL_HINT_TOE] = pool_lang_it + 6469,
+        [MSG_EXPCAL_HINT_SWITCH] = pool_lang_it + 6505,
+        [MSG_EXPCAL_HINT_JACK] = pool_lang_it + 6587,
+        [MSG_EXPCAL_HINT_IDLE] = pool_lang_it + 6659,
+        [MSG_EXPCAL_NEXT] = pool_lang_it + 6725,
+        [MSG_EXPCAL_CALIBRATE] = pool_lang_it + 6732,
+        [MSG_EXPCAL_NOW] = pool_lang_it + 6740,
+        [MSG_EXPCAL_K1_HEEL] = pool_lang_it + 6744,
+        [MSG_EXPCAL_K2_TOE] = pool_lang_it + 6755,
+        [MSG_EXPCAL_K3_SWITCH] = pool_lang_it + 6764,
+        [MSG_SAVE_SAVED] = pool_lang_it + 6774,
+        [MSG_SAVE_PICK_OTHER] = pool_lang_it + 6795,
+        [MSG_SAVE_SWAPPED] = pool_lang_it + 6829,
+        [MSG_SAVE_BAR] = pool_lang_it + 6849,
+        [MSG_SAVE_NOTE_CHANGED] = pool_lang_it + 6855,
+        [MSG_SAVE_NOTE] = pool_lang_it + 6901,
+        [MSG_SAVE_TO] = pool_lang_it + 6934,
+        [MSG_SAVE_SAME] = pool_lang_it + 6943,
+        [MSG_SAVE_REPLACES_USER] = pool_lang_it + 6981,
+        [MSG_SAVE_REPLACES_FACTORY] = pool_lang_it + 7008,
+        [MSG_SAVE_FREE] = pool_lang_it + 7054,
+        [MSG_SAVE_ROW_NAME] = pool_lang_it + 7097,
+        [MSG_SAVE_KNOB2] = pool_lang_it + 7102,
         [MSG_SAVE_CANCEL] = pool_lang_it + 2641,
-        [MSG_SAVE_SWAP_BTN] = pool_lang_it + 7089,
-        [MSG_SAVE_SWAP_TWO] = pool_lang_it + 7097,
-        [MSG_SAVE_REPLACE] = pool_lang_it + 7111,
-        [MSG_SAVE_SAVING] = pool_lang_it + 7123,
-        [MSG_NAME_BAR_SCENE] = pool_lang_it + 7138,
-        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_it + 7158,
-        [MSG_NAME_BAR_FAV] = pool_lang_it + 7178,
-        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_it + 7194,
+        [MSG_SAVE_SWAP_BTN] = pool_lang_it + 7113,
+        [MSG_SAVE_SWAP_TWO] = pool_lang_it + 7121,
+        [MSG_SAVE_REPLACE] = pool_lang_it + 7135,
+        [MSG_SAVE_SAVING] = pool_lang_it + 7147,
+        [MSG_NAME_BAR_SCENE] = pool_lang_it + 7162,
+        [MSG_NAME_BAR_FOOTSWITCH] = pool_lang_it + 7182,
+        [MSG_NAME_BAR_FAV] = pool_lang_it + 7202,
+        [MSG_NAME_BAR_FAV_RENAME] = pool_lang_it + 7218,
         [MSG_NAME_COUNT] = pool_lang_it + 129,
-        [MSG_NAME_EXISTS] = pool_lang_it + 7213,
-        [MSG_NAME_KEY_SPACE] = pool_lang_it + 7253,
-        [MSG_NAME_KEY_DELETE] = pool_lang_it + 7260,
-        [MSG_NAME_KEY_DONE] = pool_lang_it + 7269,
-        [MSG_TURBO_TITLE] = pool_lang_it + 7275,
-        [MSG_TURBO_WARNING] = pool_lang_it + 7281,
-        [MSG_TURBO_BAR] = pool_lang_it + 7564,
-        [MSG_TURBO_NOTE] = pool_lang_it + 7577,
-        [MSG_PRESETS_NOTE] = pool_lang_it + 7591,
-        [MSG_MENU_TITLE] = pool_lang_it + 7641,
-        [MSG_MENU_CARD_CHAIN] = pool_lang_it + 7646,
+        [MSG_NAME_EXISTS] = pool_lang_it + 7237,
+        [MSG_NAME_KEY_SPACE] = pool_lang_it + 7277,
+        [MSG_NAME_KEY_DELETE] = pool_lang_it + 7284,
+        [MSG_NAME_KEY_DONE] = pool_lang_it + 7293,
+        [MSG_TURBO_TITLE] = pool_lang_it + 7299,
+        [MSG_TURBO_WARNING] = pool_lang_it + 7305,
+        [MSG_TURBO_BAR] = pool_lang_it + 7588,
+        [MSG_TURBO_NOTE] = pool_lang_it + 7601,
+        [MSG_PRESETS_NOTE] = pool_lang_it + 7615,
+        [MSG_MENU_TITLE] = pool_lang_it + 7665,
+        [MSG_MENU_CARD_CHAIN] = pool_lang_it + 7670,
         [MSG_MENU_CARD_PRESETS] = pool_lang_it + 2515,
-        [MSG_MENU_CARD_CONTROLS] = pool_lang_it + 7653,
-        [MSG_MENU_CARD_EQ] = pool_lang_it + 7663,
-        [MSG_MENU_CARD_SETTINGS] = pool_lang_it + 7676,
+        [MSG_MENU_CARD_CONTROLS] = pool_lang_it + 7677,
+        [MSG_MENU_CARD_EQ] = pool_lang_it + 7687,
+        [MSG_MENU_CARD_SETTINGS] = pool_lang_it + 7700,
         [MSG_MENU_IN] = pool_lang_it + 374,
         [MSG_MENU_OUT] = pool_lang_it + 401,
-        [MSG_MENU_PROCESSOR] = pool_lang_it + 7689,
-        [MSG_MENU_MEMORY] = pool_lang_it + 7700,
-        [MSG_MENU_BLOCK_ONE] = pool_lang_it + 7708,
-        [MSG_MENU_BLOCKS] = pool_lang_it + 7717,
-        [MSG_MENU_A4] = pool_lang_it + 7728,
-        [MSG_MENU_BANK_OF] = pool_lang_it + 7738,
-        [MSG_MENU_LOOP_EMPTY] = pool_lang_it + 7755,
-        [MSG_MENU_LOOP_ARMED] = pool_lang_it + 7761,
-        [MSG_MENU_LOOP_STOPPED] = pool_lang_it + 7780,
-        [MSG_MENU_LOOP_PLAYING] = pool_lang_it + 7786,
-        [MSG_MENU_LOOP_RECORDING] = pool_lang_it + 7792,
-        [MSG_MENU_LOOP_OVERDUB] = pool_lang_it + 7801,
-        [MSG_MENU_DRUM_PLAYING] = pool_lang_it + 7786,
-        [MSG_MENU_DRUM_STOPPED] = pool_lang_it + 7809,
-        [MSG_PRESET_USER] = pool_lang_it + 7815,
-        [MSG_PRESET_FACTORY] = pool_lang_it + 7829,
-        [MSG_PRESET_VOLUME] = pool_lang_it + 7848,
-        [MSG_PRESET_GLOBAL] = pool_lang_it + 7866,
-        [MSG_PRESET_NOTHING] = pool_lang_it + 7874,
-        [MSG_FSKEYS_ON] = pool_lang_it + 7881,
+        [MSG_MENU_PROCESSOR] = pool_lang_it + 7713,
+        [MSG_MENU_MEMORY] = pool_lang_it + 7724,
+        [MSG_MENU_BLOCK_ONE] = pool_lang_it + 7732,
+        [MSG_MENU_BLOCKS] = pool_lang_it + 7741,
+        [MSG_MENU_A4] = pool_lang_it + 7752,
+        [MSG_MENU_BANK_OF] = pool_lang_it + 7762,
+        [MSG_MENU_LOOP_EMPTY] = pool_lang_it + 7779,
+        [MSG_MENU_LOOP_ARMED] = pool_lang_it + 7785,
+        [MSG_MENU_LOOP_STOPPED] = pool_lang_it + 7804,
+        [MSG_MENU_LOOP_PLAYING] = pool_lang_it + 7810,
+        [MSG_MENU_LOOP_RECORDING] = pool_lang_it + 7816,
+        [MSG_MENU_LOOP_OVERDUB] = pool_lang_it + 7825,
+        [MSG_MENU_DRUM_PLAYING] = pool_lang_it + 7810,
+        [MSG_MENU_DRUM_STOPPED] = pool_lang_it + 7833,
+        [MSG_PRESET_USER] = pool_lang_it + 7839,
+        [MSG_PRESET_FACTORY] = pool_lang_it + 7853,
+        [MSG_PRESET_VOLUME] = pool_lang_it + 7872,
+        [MSG_PRESET_GLOBAL] = pool_lang_it + 7890,
+        [MSG_PRESET_NOTHING] = pool_lang_it + 7898,
+        [MSG_FSKEYS_ON] = pool_lang_it + 7905,
         [MSG_FSKEYS_OFF] = pool_lang_it + 4064,
-        [MSG_FSKEYS_HOLD] = pool_lang_it + 7888,
-        [MSG_FSKEYS_EVERY] = pool_lang_it + 7898,
-        [MSG_FSKEYS_BANK] = pool_lang_it + 7913,
-        [MSG_FSKEYS_SCENE] = pool_lang_it + 7924,
-        [MSG_FSKEYS_PLAYING] = pool_lang_it + 7933,
-        [MSG_FSKEYS_PLAYING_N] = pool_lang_it + 7940,
-        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_it + 7953,
-        [MSG_FSKEYS_SCENE_PREV] = pool_lang_it + 7970,
-        [MSG_FSKEYS_FN_LOOPER] = pool_lang_it + 7987,
-        [MSG_FSKEYS_FN_DRUM] = pool_lang_it + 7994,
-        [MSG_FSKEYS_FN_TUNER] = pool_lang_it + 8003,
-        [MSG_FSKEYS_FN_TAP] = pool_lang_it + 8015,
-        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_it + 8025,
-        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_it + 8033,
-        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_it + 8043,
-        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_it + 8052,
-        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_it + 8063,
-        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_it + 8073,
-        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_it + 8080,
-        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_it + 8088,
-        [MSG_FSKEYS_FN_MODE] = pool_lang_it + 8098,
-        [MSG_FSKEYS_FN_BLOCK] = pool_lang_it + 8119,
+        [MSG_FSKEYS_HOLD] = pool_lang_it + 7912,
+        [MSG_FSKEYS_EVERY] = pool_lang_it + 7922,
+        [MSG_FSKEYS_BANK] = pool_lang_it + 7937,
+        [MSG_FSKEYS_SCENE] = pool_lang_it + 7948,
+        [MSG_FSKEYS_PLAYING] = pool_lang_it + 7957,
+        [MSG_FSKEYS_PLAYING_N] = pool_lang_it + 7964,
+        [MSG_FSKEYS_SCENE_NEXT] = pool_lang_it + 7977,
+        [MSG_FSKEYS_SCENE_PREV] = pool_lang_it + 7994,
+        [MSG_FSKEYS_FN_LOOPER] = pool_lang_it + 8011,
+        [MSG_FSKEYS_FN_DRUM] = pool_lang_it + 8018,
+        [MSG_FSKEYS_FN_TUNER] = pool_lang_it + 8027,
+        [MSG_FSKEYS_FN_TAP] = pool_lang_it + 8039,
+        [MSG_FSKEYS_FN_BANK_UP] = pool_lang_it + 8049,
+        [MSG_FSKEYS_FN_BANK_DOWN] = pool_lang_it + 8057,
+        [MSG_FSKEYS_FN_PRESET_UP] = pool_lang_it + 8067,
+        [MSG_FSKEYS_FN_PRESET_DOWN] = pool_lang_it + 8076,
+        [MSG_FSKEYS_FN_PRESET_N] = pool_lang_it + 8087,
+        [MSG_FSKEYS_FN_BANK_MENU] = pool_lang_it + 8097,
+        [MSG_FSKEYS_FN_DRUM_NEXT] = pool_lang_it + 8104,
+        [MSG_FSKEYS_FN_DRUM_PREV] = pool_lang_it + 8112,
+        [MSG_FSKEYS_FN_MODE] = pool_lang_it + 8122,
+        [MSG_FSKEYS_FN_BLOCK] = pool_lang_it + 8143,
         [MSG_STOMP_SCENE_TAG] = pool_lang_it + 0,
-        [MSG_LOOPER_PRE] = pool_lang_it + 8126,
-        [MSG_LOOPER_POST] = pool_lang_it + 8135,
-        [MSG_LOOPER_ERASE_FIRST] = pool_lang_it + 8143,
-        [MSG_LOOPER_SAVE_FAILED] = pool_lang_it + 8187,
-        [MSG_LOOPER_EMPTY] = pool_lang_it + 7755,
-        [MSG_LOOPER_STOPPED] = pool_lang_it + 7780,
-        [MSG_LOOPER_PLAYING] = pool_lang_it + 7786,
-        [MSG_LOOPER_RECORDING] = pool_lang_it + 7792,
-        [MSG_LOOPER_OVERDUBBING] = pool_lang_it + 7801,
-        [MSG_LOOPER_ARMED] = pool_lang_it + 8217,
-        [MSG_LOOPER_START_PLAYING] = pool_lang_it + 8237,
-        [MSG_LOOPER_SYNC] = pool_lang_it + 8294,
-        [MSG_LOOPER_HALF] = pool_lang_it + 8299,
-        [MSG_LOOPER_REVERSE] = pool_lang_it + 8315,
-        [MSG_LOOPER_PRESS_A] = pool_lang_it + 8323,
-        [MSG_LOOPER_CELL_REC] = pool_lang_it + 8367,
-        [MSG_LOOPER_CELL_PLACE] = pool_lang_it + 7792,
-        [MSG_LOOPER_CELL_PLAY] = pool_lang_it + 8392,
-        [MSG_LOOPER_REC] = pool_lang_it + 7792,
-        [MSG_LOOPER_DUB] = pool_lang_it + 7801,
-        [MSG_LOOPER_PLAY] = pool_lang_it + 8405,
-        [MSG_LOOPER_STOP] = pool_lang_it + 8410,
+        [MSG_LOOPER_PRE] = pool_lang_it + 8150,
+        [MSG_LOOPER_POST] = pool_lang_it + 8159,
+        [MSG_LOOPER_ERASE_FIRST] = pool_lang_it + 8167,
+        [MSG_LOOPER_SAVE_FAILED] = pool_lang_it + 8211,
+        [MSG_LOOPER_EMPTY] = pool_lang_it + 7779,
+        [MSG_LOOPER_STOPPED] = pool_lang_it + 7804,
+        [MSG_LOOPER_PLAYING] = pool_lang_it + 7810,
+        [MSG_LOOPER_RECORDING] = pool_lang_it + 7816,
+        [MSG_LOOPER_OVERDUBBING] = pool_lang_it + 7825,
+        [MSG_LOOPER_ARMED] = pool_lang_it + 8241,
+        [MSG_LOOPER_START_PLAYING] = pool_lang_it + 8261,
+        [MSG_LOOPER_SYNC] = pool_lang_it + 8318,
+        [MSG_LOOPER_HALF] = pool_lang_it + 8323,
+        [MSG_LOOPER_REVERSE] = pool_lang_it + 8339,
+        [MSG_LOOPER_PRESS_A] = pool_lang_it + 8347,
+        [MSG_LOOPER_CELL_REC] = pool_lang_it + 8391,
+        [MSG_LOOPER_CELL_PLACE] = pool_lang_it + 7816,
+        [MSG_LOOPER_CELL_PLAY] = pool_lang_it + 8416,
+        [MSG_LOOPER_REC] = pool_lang_it + 7816,
+        [MSG_LOOPER_DUB] = pool_lang_it + 7825,
+        [MSG_LOOPER_PLAY] = pool_lang_it + 8429,
+        [MSG_LOOPER_STOP] = pool_lang_it + 8434,
         [MSG_LOOPER_UNDO] = pool_lang_it + 2641,
-        [MSG_LOOPER_REDO] = pool_lang_it + 8415,
-        [MSG_LOOPER_HOLD_ERASE] = pool_lang_it + 8422,
-        [MSG_LOOPER_HOLD_SYNC] = pool_lang_it + 8436,
-        [MSG_LOOPER_AUTO_ON] = pool_lang_it + 8448,
-        [MSG_LOOPER_AUTO_OFF] = pool_lang_it + 8462,
-        [MSG_LOOPER_WAIT_BEAT] = pool_lang_it + 8475,
-        [MSG_LOOPER_NO_LOOP] = pool_lang_it + 8494,
-        [MSG_LOOPER_TIME_OF] = pool_lang_it + 8513,
-        [MSG_LOOPER_BEATS] = pool_lang_it + 8522,
-        [MSG_LOOPER_SYNC_ON] = pool_lang_it + 8539,
-        [MSG_LOOPER_SYNC_OFF] = pool_lang_it + 8575,
-        [MSG_LOOPER_HALF_ON] = pool_lang_it + 8590,
-        [MSG_LOOPER_HALF_OFF] = pool_lang_it + 8613,
-        [MSG_LOOPER_REV_ON] = pool_lang_it + 8639,
-        [MSG_LOOPER_REV_OFF] = pool_lang_it + 8654,
-        [MSG_LOOPER_NOTE] = pool_lang_it + 8672,
-        [MSG_DRUM_NO_PATTERNS] = pool_lang_it + 8749,
-        [MSG_DRUM_NOTE] = pool_lang_it + 8789,
-        [MSG_DRUM_NOTE_USER] = pool_lang_it + 8820,
-        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_it + 8833,
-        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_it + 8859,
-        [MSG_DRUM_STYLE] = pool_lang_it + 8882,
-        [MSG_DRUM_SAVE_FAILED] = pool_lang_it + 8888,
-        [MSG_DRUM_MY_RHYTHMS] = pool_lang_it + 8920,
-        [MSG_DRUM_NO_RHYTHMS] = pool_lang_it + 8933,
-        [MSG_DRUM_HINT_USER] = pool_lang_it + 8946,
-        [MSG_DRUM_PLAYING] = pool_lang_it + 7786,
-        [MSG_DRUM_STOPPED] = pool_lang_it + 7809,
-        [MSG_DRUM_ONCE] = pool_lang_it + 9024,
+        [MSG_LOOPER_REDO] = pool_lang_it + 8439,
+        [MSG_LOOPER_HOLD_ERASE] = pool_lang_it + 8446,
+        [MSG_LOOPER_HOLD_SYNC] = pool_lang_it + 8460,
+        [MSG_LOOPER_AUTO_ON] = pool_lang_it + 8472,
+        [MSG_LOOPER_AUTO_OFF] = pool_lang_it + 8486,
+        [MSG_LOOPER_WAIT_BEAT] = pool_lang_it + 8499,
+        [MSG_LOOPER_NO_LOOP] = pool_lang_it + 8518,
+        [MSG_LOOPER_TIME_OF] = pool_lang_it + 8537,
+        [MSG_LOOPER_BEATS] = pool_lang_it + 8546,
+        [MSG_LOOPER_SYNC_ON] = pool_lang_it + 8563,
+        [MSG_LOOPER_SYNC_OFF] = pool_lang_it + 8599,
+        [MSG_LOOPER_HALF_ON] = pool_lang_it + 8614,
+        [MSG_LOOPER_HALF_OFF] = pool_lang_it + 8637,
+        [MSG_LOOPER_REV_ON] = pool_lang_it + 8663,
+        [MSG_LOOPER_REV_OFF] = pool_lang_it + 8678,
+        [MSG_LOOPER_NOTE] = pool_lang_it + 8696,
+        [MSG_DRUM_NO_PATTERNS] = pool_lang_it + 8773,
+        [MSG_DRUM_NOTE] = pool_lang_it + 8813,
+        [MSG_DRUM_NOTE_USER] = pool_lang_it + 8844,
+        [MSG_DRUM_FOLLOW_PRESET] = pool_lang_it + 8857,
+        [MSG_DRUM_FOLLOW_GLOBAL] = pool_lang_it + 8883,
+        [MSG_DRUM_STYLE] = pool_lang_it + 8906,
+        [MSG_DRUM_SAVE_FAILED] = pool_lang_it + 8912,
+        [MSG_DRUM_MY_RHYTHMS] = pool_lang_it + 8944,
+        [MSG_DRUM_NO_RHYTHMS] = pool_lang_it + 8957,
+        [MSG_DRUM_HINT_USER] = pool_lang_it + 8970,
+        [MSG_DRUM_PLAYING] = pool_lang_it + 7810,
+        [MSG_DRUM_STOPPED] = pool_lang_it + 7833,
+        [MSG_DRUM_ONCE] = pool_lang_it + 9048,
         [MSG_DRUM_TEMPO] = pool_lang_it + 459,
         [MSG_DRUM_VOLUME] = pool_lang_it + 465,
-        [MSG_DRUM_TAG_RHYTHM] = pool_lang_it + 9034,
+        [MSG_DRUM_TAG_RHYTHM] = pool_lang_it + 9058,
         [MSG_DRUM_TAG_PRESET] = pool_lang_it + 2515,
-        [MSG_TUNER_REF] = pool_lang_it + 7728,
-        [MSG_TUNER_MUTED] = pool_lang_it + 9043,
-        [MSG_TUNER_HINT_STROBE] = pool_lang_it + 9060,
-        [MSG_TUNER_HINT_NEEDLE] = pool_lang_it + 9113,
-        [MSG_TUNER_HINT_STRUM] = pool_lang_it + 9168,
-        [MSG_TUNER_LOW] = pool_lang_it + 9231,
-        [MSG_TUNER_HIGH] = pool_lang_it + 9244,
-        [MSG_TUNER_IN_TUNE] = pool_lang_it + 9256,
-        [MSG_TUNER_CENT] = pool_lang_it + 9265,
-        [MSG_TUNER_CENTS] = pool_lang_it + 9265,
-        [MSG_SETTINGS_A4] = pool_lang_it + 9275,
-        [MSG_SETTINGS_TUNER_OUT] = pool_lang_it + 9290,
-        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_it + 9304,
-        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_it + 9312,
-        [MSG_SETTINGS_INPUT_MODE] = pool_lang_it + 9323,
-        [MSG_SETTINGS_AUX] = pool_lang_it + 9332,
-        [MSG_SETTINGS_CABS] = pool_lang_it + 9347,
-        [MSG_SETTINGS_USB_MODE] = pool_lang_it + 9364,
-        [MSG_SETTINGS_USB_REC] = pool_lang_it + 9371,
-        [MSG_SETTINGS_USB_WET] = pool_lang_it + 9383,
-        [MSG_SETTINGS_USB_AUX] = pool_lang_it + 9400,
-        [MSG_SETTINGS_USB_MON] = pool_lang_it + 9411,
-        [MSG_SETTINGS_MIDI_IN] = pool_lang_it + 9323,
-        [MSG_SETTINGS_MIDI_TRS] = pool_lang_it + 9422,
-        [MSG_SETTINGS_MIDI_USB] = pool_lang_it + 9433,
-        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_it + 9444,
-        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_it + 9456,
-        [MSG_SETTINGS_EQ] = pool_lang_it + 5926,
-        [MSG_SETTINGS_EQ_EDIT] = pool_lang_it + 9468,
-        [MSG_SETTINGS_TEMPO] = pool_lang_it + 9474,
-        [MSG_SETTINGS_CALIBRATE] = pool_lang_it + 6708,
-        [MSG_SETTINGS_EXP2_JACK] = pool_lang_it + 9488,
-        [MSG_SETTINGS_EXT1] = pool_lang_it + 9499,
-        [MSG_SETTINGS_EXT2] = pool_lang_it + 9509,
-        [MSG_SETTINGS_CONTROLS] = pool_lang_it + 9519,
-        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_it + 9532,
-        [MSG_SETTINGS_CURSOR] = pool_lang_it + 9544,
-        [MSG_SETTINGS_LANGUAGE] = pool_lang_it + 9556,
-        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_it + 9563,
-        [MSG_SETTINGS_SPILL] = pool_lang_it + 9579,
-        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_it + 9589,
-        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_it + 9607,
-        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_it + 9621,
-        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_it + 9628,
-        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_it + 9635,
-        [MSG_SETTINGS_BANK_SELECT] = pool_lang_it + 9650,
-        [MSG_SETTINGS_BANK_WAIT] = pool_lang_it + 9663,
-        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_it + 9670,
-        [MSG_SETTINGS_STANDBY] = pool_lang_it + 9680,
-        [MSG_SETTINGS_NEVER] = pool_lang_it + 9695,
-        [MSG_SETTINGS_MINUTES] = pool_lang_it + 9699,
-        [MSG_SETTINGS_LATENCY] = pool_lang_it + 9706,
-        [MSG_SETTINGS_CPU_TEMP] = pool_lang_it + 9711,
-        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_it + 9721,
-        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_it + 9731,
-        [MSG_SETTINGS_DIAG] = pool_lang_it + 9742,
-        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_it + 9754,
-        [MSG_SETTINGS_VERSION] = pool_lang_it + 9765,
-        [MSG_SETTINGS_CARD_IO] = pool_lang_it + 9774,
-        [MSG_SETTINGS_CARD_USB] = pool_lang_it + 9783,
-        [MSG_SETTINGS_CARD_EXP] = pool_lang_it + 9793,
-        [MSG_SETTINGS_CARD_FS] = pool_lang_it + 9804,
-        [MSG_SETTINGS_CARD_MIDI] = pool_lang_it + 9820,
-        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_it + 9825,
-        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_it + 3236,
-        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_it + 9304,
-        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_it + 5112,
-        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_it + 9832,
-        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_it + 9840,
-        [MSG_SETTINGS_IN_GUITAR] = pool_lang_it + 9849,
-        [MSG_SETTINGS_IN_LINE] = pool_lang_it + 9858,
-        [MSG_SETTINGS_IN_MODE4] = pool_lang_it + 9864,
-        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_it + 9876,
-        [MSG_SETTINGS_JACK_FS1] = pool_lang_it + 9883,
-        [MSG_SETTINGS_JACK_FS2] = pool_lang_it + 9896,
-        [MSG_SETTINGS_CAB_BOTH] = pool_lang_it + 9909,
-        [MSG_SETTINGS_CAB_R] = pool_lang_it + 9915,
-        [MSG_SETTINGS_CAB_L] = pool_lang_it + 9922,
-        [MSG_SETTINGS_CAB_NONE] = pool_lang_it + 6331,
-        [MSG_SETTINGS_WET_DD] = pool_lang_it + 9929,
-        [MSG_SETTINGS_WET_WD] = pool_lang_it + 9939,
-        [MSG_SETTINGS_WET_DW] = pool_lang_it + 9949,
-        [MSG_SETTINGS_WET_WW] = pool_lang_it + 9959,
-        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_it + 9969,
-        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_it + 9978,
-        [MSG_SETTINGS_TRS_USB] = pool_lang_it + 9987,
-        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_it + 9997,
-        [MSG_SETTINGS_CLK_TRS] = pool_lang_it + 10005,
-        [MSG_SETTINGS_CLK_USB] = pool_lang_it + 10015,
-        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_it + 10025,
-        [MSG_SETTINGS_CLK_BOTH] = pool_lang_it + 10039,
-        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_it + 10055,
-        [MSG_SETTINGS_TEST_FAULT] = pool_lang_it + 10062,
-        [MSG_SETTINGS_TEST_HANG] = pool_lang_it + 10069,
-        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_it + 10076,
-        [MSG_SETTINGS_LOCK_NONE] = pool_lang_it + 10093,
-        [MSG_SETTINGS_LOCK_ON] = pool_lang_it + 10106,
-        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_it + 10115,
-        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_it + 10123,
-        [MSG_SETTINGS_MEASURE] = pool_lang_it + 5919,
-        [MSG_SETTINGS_OPEN] = pool_lang_it + 10138,
-        [MSG_SETTINGS_EDIT] = pool_lang_it + 10146,
-        [MSG_SETTINGS_MUTE] = pool_lang_it + 10158,
-        [MSG_SETTINGS_SOUND] = pool_lang_it + 10163,
-        [MSG_SETTINGS_STROBE] = pool_lang_it + 10169,
-        [MSG_SETTINGS_NEEDLE] = pool_lang_it + 10176,
-        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_it + 10185,
-        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_it + 10195,
-        [MSG_SETTINGS_MANUAL] = pool_lang_it + 10207,
-        [MSG_SETTINGS_AUTO] = pool_lang_it + 10215,
-        [MSG_SETTINGS_DIAG_SHOWN] = pool_lang_it + 10220,
-        [MSG_SETTINGS_DIAG_HIDDEN] = pool_lang_it + 10229,
-        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_it + 10238,
-        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_it + 10247,
-        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_it + 10258,
-        [MSG_SETTINGS_TEMP_MAX] = pool_lang_it + 10275,
-        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_it + 10284,
-        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_it + 10320,
-        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_it + 10348,
-        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_it + 10377,
-        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_it + 10391,
-        [MSG_SYS_CAUSE_NMI] = pool_lang_it + 10413,
-        [MSG_SYS_CAUSE_IRQ] = pool_lang_it + 10440,
-        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_it + 10462,
-        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_it + 10499,
-        [MSG_SYS_CAUSE_CLOCK] = pool_lang_it + 10543,
-        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_it + 10590,
-        [MSG_SYS_WHERE_BLOCK] = pool_lang_it + 10609,
-        [MSG_SYS_WHERE_AUDIO] = pool_lang_it + 10644,
-        [MSG_SYS_WHERE_LOADING] = pool_lang_it + 10663,
-        [MSG_SYS_WHERE_ITEM] = pool_lang_it + 10678,
-        [MSG_SYS_WHERE_PRESET] = pool_lang_it + 10698,
-        [MSG_SYS_SAFE_MANUAL] = pool_lang_it + 10713,
-        [MSG_SYS_SAFE_CRASH] = pool_lang_it + 10811,
-        [MSG_SYS_CRASH] = pool_lang_it + 10940,
-        [MSG_SYS_CRASH_AGAIN] = pool_lang_it + 10990,
-        [MSG_SYS_CLOCK_OFF] = pool_lang_it + 11044,
-        [MSG_SYS_CAUSE_TEMP] = pool_lang_it + 11117,
-        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_it + 11200,
-        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_it + 11370,
-        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_it + 11403,
-        [MSG_SYS_ALERT_OK] = pool_lang_it + 11439,
-        [MSG_SYS_SAFE_HEAD] = pool_lang_it + 11442,
-        [MSG_SYS_RESTARTED_HEAD] = pool_lang_it + 11459,
-        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_it + 11476,
-        [MSG_SYS_HOT_HEAD] = pool_lang_it + 11498,
-        [MSG_SYS_CURSOR_RELEASED] = pool_lang_it + 11515,
-        [MSG_SYS_TEMPO_BPM] = pool_lang_it + 11535,
-        [MSG_SYS_TEMPO_MIDI] = pool_lang_it + 11548,
-        [MSG_SYS_DRUMS_MISSING] = pool_lang_it + 8749,
-        [MSG_SYS_DRUMS_ON] = pool_lang_it + 11574,
-        [MSG_SYS_DRUMS_STOPPED] = pool_lang_it + 11586,
-        [MSG_SYS_DIAG_WD_OFF] = pool_lang_it + 11601,
-        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_it + 11617,
-        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_it + 11635,
-        [MSG_SYS_DIAG_CRASH] = pool_lang_it + 11671,
-        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_it + 11743,
-        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_it + 11750,
-        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_it + 11754,
-        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_it + 11763,
-        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_it + 11771,
-        [MSG_SYS_DIAG_FLASH] = pool_lang_it + 11774,
-        [MSG_SYS_DIAG_SPAN] = pool_lang_it + 11801,
-        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_it + 11832,
-        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_it + 11866,
-        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_it + 11899,
-        [MSG_SYS_DIAG_USB_BUS] = pool_lang_it + 11980,
-        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_it + 12056,
-        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_it + 12108,
-        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_it + 12120,
-        [MSG_SYS_DIAG_CPU] = pool_lang_it + 12136,
-        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_it + 12178,
-        [MSG_SYS_DIAG_DSP] = pool_lang_it + 12188,
-        [MSG_SYS_DIAG_TAILS] = pool_lang_it + 12263,
-        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_it + 12299,
-        [MSG_SYS_DIAG_LATENCY] = pool_lang_it + 12309,
-        [MSG_RIG_NO_LIBRARY] = pool_lang_it + 12353,
-        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_it + 12379,
-        [MSG_RIG_SAFE_MODE] = pool_lang_it + 12394,
-        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_it + 12411,
-        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_it + 12453,
-        [MSG_RIG_SCENE_LIMIT] = pool_lang_it + 12494,
-        [MSG_RIG_CHAIN_FULL] = pool_lang_it + 12526,
-        [MSG_RIG_SAVE_FAILED] = pool_lang_it + 12552,
-        [MSG_RIG_SWAP_FAILED] = pool_lang_it + 12590,
-        [MSG_RIG_SCENE_DEFAULT] = pool_lang_it + 12610,
-        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_it + 12619,
-        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_it + 12637,
-        [MSG_LATENCY_ROUTE_AUX] = pool_lang_it + 12655,
-        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_it + 12674,
-        [MSG_LATENCY_STATUS_BUSY] = pool_lang_it + 5512,
-        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_it + 12694,
-        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_it + 5627,
-        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_it + 5755,
-        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_it + 5806,
+        [MSG_TUNER_REF] = pool_lang_it + 7752,
+        [MSG_TUNER_MUTED] = pool_lang_it + 9067,
+        [MSG_TUNER_HINT_STROBE] = pool_lang_it + 9084,
+        [MSG_TUNER_HINT_NEEDLE] = pool_lang_it + 9137,
+        [MSG_TUNER_HINT_STRUM] = pool_lang_it + 9192,
+        [MSG_TUNER_LOW] = pool_lang_it + 9255,
+        [MSG_TUNER_HIGH] = pool_lang_it + 9268,
+        [MSG_TUNER_IN_TUNE] = pool_lang_it + 9280,
+        [MSG_TUNER_CENT] = pool_lang_it + 9289,
+        [MSG_TUNER_CENTS] = pool_lang_it + 9289,
+        [MSG_LATENCY_SCR_ROUTE_L] = pool_lang_it + 9299,
+        [MSG_LATENCY_SCR_ROUTE_R] = pool_lang_it + 9314,
+        [MSG_LATENCY_SCR_ROUTE_SEND] = pool_lang_it + 9329,
+        [MSG_LATENCY_SCR_ROUTE_AUX] = pool_lang_it + 9344,
+        [MSG_LATENCY_SCR_ROUTE_PRESET] = pool_lang_it + 9360,
+        [MSG_LATENCY_SCR_RUNS_SAME] = pool_lang_it + 9372,
+        [MSG_LATENCY_SCR_LEVEL_MATCH] = pool_lang_it + 9396,
+        [MSG_LATENCY_SCR_MATCH] = pool_lang_it + 9421,
+        [MSG_LATENCY_SCR_CANCEL] = pool_lang_it + 2641,
+        [MSG_EQ_WIDTH] = pool_lang_it + 9435,
+        [MSG_EQ_FLAT] = pool_lang_it + 9445,
+        [MSG_EQ_SPECTRUM] = pool_lang_it + 964,
+        [MSG_EQ_STAGE_ON] = pool_lang_it + 9459,
+        [MSG_EQ_STAGE_OFF] = pool_lang_it + 9470,
+        [MSG_EQ_LEVEL_NOTE] = pool_lang_it + 9481,
+        [MSG_SETTINGS_A4] = pool_lang_it + 9499,
+        [MSG_SETTINGS_TUNER_OUT] = pool_lang_it + 9514,
+        [MSG_SETTINGS_TUNER_VIEW] = pool_lang_it + 9531,
+        [MSG_SETTINGS_INPUT_LEVEL] = pool_lang_it + 9549,
+        [MSG_SETTINGS_INPUT_MODE] = pool_lang_it + 374,
+        [MSG_SETTINGS_AUX] = pool_lang_it + 9566,
+        [MSG_SETTINGS_CABS] = pool_lang_it + 9581,
+        [MSG_SETTINGS_USB_MODE] = pool_lang_it + 9594,
+        [MSG_SETTINGS_USB_REC] = pool_lang_it + 9601,
+        [MSG_SETTINGS_USB_WET] = pool_lang_it + 9623,
+        [MSG_SETTINGS_USB_AUX] = pool_lang_it + 9643,
+        [MSG_SETTINGS_USB_MON] = pool_lang_it + 9661,
+        [MSG_SETTINGS_MIDI_IN] = pool_lang_it + 9680,
+        [MSG_SETTINGS_MIDI_TRS] = pool_lang_it + 9694,
+        [MSG_SETTINGS_MIDI_USB] = pool_lang_it + 9706,
+        [MSG_SETTINGS_CLOCK_SOURCE] = pool_lang_it + 9717,
+        [MSG_SETTINGS_CLOCK_OUT] = pool_lang_it + 9726,
+        [MSG_SETTINGS_TEMPO] = pool_lang_it + 9738,
+        [MSG_SETTINGS_EXP2_JACK] = pool_lang_it + 9752,
+        [MSG_SETTINGS_EXT1] = pool_lang_it + 9766,
+        [MSG_SETTINGS_EXT2] = pool_lang_it + 9779,
+        [MSG_SETTINGS_CONTROLS] = pool_lang_it + 9792,
+        [MSG_SETTINGS_BRIGHTNESS] = pool_lang_it + 9813,
+        [MSG_SETTINGS_CURSOR] = pool_lang_it + 9825,
+        [MSG_SETTINGS_LANGUAGE] = pool_lang_it + 9837,
+        [MSG_SETTINGS_CAB_ENGINE] = pool_lang_it + 9844,
+        [MSG_SETTINGS_SPILL] = pool_lang_it + 9860,
+        [MSG_SETTINGS_SCENE_EDIT] = pool_lang_it + 9865,
+        [MSG_SETTINGS_SCENE_VIEW] = pool_lang_it + 9883,
+        [MSG_SETTINGS_SCENE_CARDS] = pool_lang_it + 9899,
+        [MSG_SETTINGS_SCENE_CHAIN] = pool_lang_it + 7670,
+        [MSG_SETTINGS_SCENE_CHAIN_BANK] = pool_lang_it + 9906,
+        [MSG_SETTINGS_BANK_SELECT] = pool_lang_it + 9921,
+        [MSG_SETTINGS_BANK_WAIT] = pool_lang_it + 9934,
+        [MSG_SETTINGS_BANK_INSTANT] = pool_lang_it + 9941,
+        [MSG_SETTINGS_STANDBY] = pool_lang_it + 9951,
+        [MSG_SETTINGS_NEVER] = pool_lang_it + 9969,
+        [MSG_SETTINGS_MINUTES] = pool_lang_it + 9973,
+        [MSG_SETTINGS_LATENCY] = pool_lang_it + 9985,
+        [MSG_SETTINGS_CPU_TEMP] = pool_lang_it + 7713,
+        [MSG_SETTINGS_CPU_CLOCK] = pool_lang_it + 9997,
+        [MSG_SETTINGS_BOOT_LOCK] = pool_lang_it + 10020,
+        [MSG_SETTINGS_DIAG] = pool_lang_it + 10037,
+        [MSG_SETTINGS_SAFETY_TEST] = pool_lang_it + 10049,
+        [MSG_SETTINGS_VERSION] = pool_lang_it + 10063,
+        [MSG_SETTINGS_CARD_IO] = pool_lang_it + 10072,
+        [MSG_SETTINGS_CARD_USB] = pool_lang_it + 10090,
+        [MSG_SETTINGS_CARD_EXP] = pool_lang_it + 10100,
+        [MSG_SETTINGS_CARD_FS] = pool_lang_it + 9752,
+        [MSG_SETTINGS_CARD_MIDI] = pool_lang_it + 10111,
+        [MSG_SETTINGS_CARD_PRESETS] = pool_lang_it + 2515,
+        [MSG_SETTINGS_CARD_CONTROLS] = pool_lang_it + 7677,
+        [MSG_SETTINGS_CARD_DISPLAY] = pool_lang_it + 10116,
+        [MSG_SETTINGS_CARD_LATENCY] = pool_lang_it + 10124,
+        [MSG_SETTINGS_CARD_SYSTEM] = pool_lang_it + 10132,
+        [MSG_SETTINGS_IN_ACOUSTIC] = pool_lang_it + 10137,
+        [MSG_SETTINGS_IN_GUITAR] = pool_lang_it + 10146,
+        [MSG_SETTINGS_IN_LINE] = pool_lang_it + 10155,
+        [MSG_SETTINGS_IN_MODE4] = pool_lang_it + 10161,
+        [MSG_SETTINGS_JACK_PEDAL] = pool_lang_it + 10168,
+        [MSG_SETTINGS_JACK_FS1] = pool_lang_it + 10178,
+        [MSG_SETTINGS_JACK_FS2] = pool_lang_it + 10191,
+        [MSG_SETTINGS_CAB_BOTH] = pool_lang_it + 303,
+        [MSG_SETTINGS_CAB_R] = pool_lang_it + 10204,
+        [MSG_SETTINGS_CAB_L] = pool_lang_it + 10216,
+        [MSG_SETTINGS_CAB_NONE] = pool_lang_it + 10230,
+        [MSG_SETTINGS_WET_DD] = pool_lang_it + 10238,
+        [MSG_SETTINGS_WET_WD] = pool_lang_it + 10248,
+        [MSG_SETTINGS_WET_DW] = pool_lang_it + 10258,
+        [MSG_SETTINGS_WET_WW] = pool_lang_it + 10268,
+        [MSG_SETTINGS_MIDI_TRS_ONLY] = pool_lang_it + 10278,
+        [MSG_SETTINGS_MIDI_USB_ONLY] = pool_lang_it + 10288,
+        [MSG_SETTINGS_TRS_USB] = pool_lang_it + 10297,
+        [MSG_SETTINGS_CLK_INTERNAL] = pool_lang_it + 10308,
+        [MSG_SETTINGS_CLK_TRS] = pool_lang_it + 10316,
+        [MSG_SETTINGS_CLK_USB] = pool_lang_it + 10327,
+        [MSG_SETTINGS_CLK_EXTERNAL] = pool_lang_it + 10337,
+        [MSG_SETTINGS_CLK_BOTH] = pool_lang_it + 10351,
+        [MSG_SETTINGS_TEST_CHOOSE] = pool_lang_it + 10367,
+        [MSG_SETTINGS_TEST_FAULT] = pool_lang_it + 10374,
+        [MSG_SETTINGS_TEST_HANG] = pool_lang_it + 8143,
+        [MSG_SETTINGS_TEST_HANG_NOIRQ] = pool_lang_it + 10381,
+        [MSG_SETTINGS_LOCK_NONE] = pool_lang_it + 10398,
+        [MSG_SETTINGS_LOCK_ON] = pool_lang_it + 10408,
+        [MSG_SETTINGS_LOCK_FAILED] = pool_lang_it + 10415,
+        [MSG_SETTINGS_LOCK_UNSUPPORTED] = pool_lang_it + 10423,
+        [MSG_SETTINGS_MUTE] = pool_lang_it + 10438,
+        [MSG_SETTINGS_STROBE] = pool_lang_it + 10443,
+        [MSG_SETTINGS_NEEDLE] = pool_lang_it + 10450,
+        [MSG_SETTINGS_CAB_ORIGINAL] = pool_lang_it + 1787,
+        [MSG_SETTINGS_SPILL_UP_TO] = pool_lang_it + 10454,
+        [MSG_SETTINGS_MANUAL] = pool_lang_it + 10466,
+        [MSG_SETTINGS_AUTO] = pool_lang_it + 10474,
+        [MSG_SETTINGS_STATUS_SPILL] = pool_lang_it + 10479,
+        [MSG_SETTINGS_STATUS_LINKS] = pool_lang_it + 10496,
+        [MSG_SETTINGS_STATUS_BRIGHTNESS] = pool_lang_it + 10514,
+        [MSG_SETTINGS_TEMP_MAX] = pool_lang_it + 10531,
+        [MSG_SETTINGS_SAVE_FAILED] = pool_lang_it + 10542,
+        [MSG_SETTINGS_ABOUT_TITLE] = pool_lang_it + 10578,
+        [MSG_SETTINGS_PAGE] = pool_lang_it + 10600,
+        [MSG_SETTINGS_NOTE_GENERAL] = pool_lang_it + 10610,
+        [MSG_SETTINGS_NOTE_MORE] = pool_lang_it + 10655,
+        [MSG_SETTINGS_NOTE_OPEN] = pool_lang_it + 10694,
+        [MSG_SETTINGS_EXP_PEDAL] = pool_lang_it + 10722,
+        [MSG_SETTINGS_USB_CHANNELS] = pool_lang_it + 10732,
+        [MSG_SETTINGS_CLK_OUT_JACK] = pool_lang_it + 10748,
+        [MSG_SETTINGS_DIAG_SHOW] = pool_lang_it + 10753,
+        [MSG_SETTINGS_DIAG_HIDE] = pool_lang_it + 10760,
+        [MSG_SETTINGS_NOT_MEASURED] = pool_lang_it + 10769,
+        [MSG_SETTINGS_STATUS_TUNER_MUTE] = pool_lang_it + 10782,
+        [MSG_SETTINGS_STATUS_TUNER_SOUND] = pool_lang_it + 10796,
+        [MSG_SETTINGS_STATUS_TEMPO] = pool_lang_it + 10815,
+        [MSG_SETTINGS_STATUS_NO_SPILL] = pool_lang_it + 10828,
+        [MSG_SETTINGS_STATUS_VERSION] = pool_lang_it + 10841,
+        [MSG_SYS_CAUSE_HARDFAULT] = pool_lang_it + 10853,
+        [MSG_SYS_CAUSE_MEMMANAGE] = pool_lang_it + 10881,
+        [MSG_SYS_CAUSE_BUSFAULT] = pool_lang_it + 10910,
+        [MSG_SYS_CAUSE_USAGEFAULT] = pool_lang_it + 10924,
+        [MSG_SYS_CAUSE_NMI] = pool_lang_it + 10946,
+        [MSG_SYS_CAUSE_IRQ] = pool_lang_it + 10973,
+        [MSG_SYS_CAUSE_WATCHDOG] = pool_lang_it + 10995,
+        [MSG_SYS_CAUSE_HW_WATCHDOG] = pool_lang_it + 11032,
+        [MSG_SYS_CAUSE_CLOCK] = pool_lang_it + 11076,
+        [MSG_SYS_CAUSE_UNKNOWN] = pool_lang_it + 11123,
+        [MSG_SYS_WHERE_BLOCK] = pool_lang_it + 11142,
+        [MSG_SYS_WHERE_AUDIO] = pool_lang_it + 11177,
+        [MSG_SYS_WHERE_LOADING] = pool_lang_it + 11196,
+        [MSG_SYS_WHERE_ITEM] = pool_lang_it + 11211,
+        [MSG_SYS_WHERE_PRESET] = pool_lang_it + 11231,
+        [MSG_SYS_SAFE_MANUAL] = pool_lang_it + 11246,
+        [MSG_SYS_SAFE_CRASH] = pool_lang_it + 11344,
+        [MSG_SYS_CRASH] = pool_lang_it + 11473,
+        [MSG_SYS_CRASH_AGAIN] = pool_lang_it + 11523,
+        [MSG_SYS_CLOCK_OFF] = pool_lang_it + 11577,
+        [MSG_SYS_CAUSE_TEMP] = pool_lang_it + 11650,
+        [MSG_SYS_HOT_CLOCK_OFF] = pool_lang_it + 11733,
+        [MSG_SYS_BOOT_TOUCH_OK] = pool_lang_it + 11903,
+        [MSG_SYS_BOOT_NO_TOUCH] = pool_lang_it + 11936,
+        [MSG_SYS_ALERT_OK] = pool_lang_it + 11972,
+        [MSG_SYS_SAFE_HEAD] = pool_lang_it + 11975,
+        [MSG_SYS_RESTARTED_HEAD] = pool_lang_it + 11992,
+        [MSG_SYS_CLOCK_OFF_HEAD] = pool_lang_it + 12009,
+        [MSG_SYS_HOT_HEAD] = pool_lang_it + 12031,
+        [MSG_SYS_CURSOR_RELEASED] = pool_lang_it + 12048,
+        [MSG_SYS_TEMPO_BPM] = pool_lang_it + 12068,
+        [MSG_SYS_TEMPO_MIDI] = pool_lang_it + 12081,
+        [MSG_SYS_DRUMS_MISSING] = pool_lang_it + 8773,
+        [MSG_SYS_DRUMS_ON] = pool_lang_it + 12107,
+        [MSG_SYS_DRUMS_STOPPED] = pool_lang_it + 12119,
+        [MSG_SYS_DIAG_WD_OFF] = pool_lang_it + 12134,
+        [MSG_SYS_DIAG_CHIP_WD] = pool_lang_it + 12150,
+        [MSG_SYS_DIAG_NO_CRASH] = pool_lang_it + 12168,
+        [MSG_SYS_DIAG_CRASH] = pool_lang_it + 12204,
+        [MSG_SYS_DIAG_IN_AUDIO] = pool_lang_it + 12276,
+        [MSG_SYS_DIAG_SPAN_APP] = pool_lang_it + 12283,
+        [MSG_SYS_DIAG_SPAN_APP_END] = pool_lang_it + 12287,
+        [MSG_SYS_DIAG_SPAN_EFFECTS] = pool_lang_it + 12296,
+        [MSG_SYS_DIAG_SPAN_IR] = pool_lang_it + 12304,
+        [MSG_SYS_DIAG_FLASH] = pool_lang_it + 12307,
+        [MSG_SYS_DIAG_SPAN] = pool_lang_it + 12334,
+        [MSG_SYS_DIAG_LATENCY_LAST] = pool_lang_it + 12365,
+        [MSG_SYS_DIAG_LATENCY_NONE] = pool_lang_it + 12399,
+        [MSG_SYS_DIAG_USB_AUDIO] = pool_lang_it + 12432,
+        [MSG_SYS_DIAG_USB_BUS] = pool_lang_it + 12513,
+        [MSG_SYS_DIAG_MIDI_IN] = pool_lang_it + 12589,
+        [MSG_SYS_DIAG_USB_CONFIGURED] = pool_lang_it + 12641,
+        [MSG_SYS_DIAG_USB_NO_HOST] = pool_lang_it + 12653,
+        [MSG_SYS_DIAG_CPU] = pool_lang_it + 12669,
+        [MSG_SYS_DIAG_TOUCH_MISSING] = pool_lang_it + 12711,
+        [MSG_SYS_DIAG_DSP] = pool_lang_it + 12721,
+        [MSG_SYS_DIAG_TAILS] = pool_lang_it + 12796,
+        [MSG_SYS_DIAG_TAILS_SOUNDING] = pool_lang_it + 12832,
+        [MSG_SYS_DIAG_LATENCY] = pool_lang_it + 12842,
+        [MSG_RIG_NO_LIBRARY] = pool_lang_it + 12886,
+        [MSG_RIG_NO_LIBRARY_NAME] = pool_lang_it + 12912,
+        [MSG_RIG_SAFE_MODE] = pool_lang_it + 12927,
+        [MSG_RIG_NO_MEMORY_CHAIN] = pool_lang_it + 12944,
+        [MSG_RIG_NO_MEMORY_BLOCK] = pool_lang_it + 12986,
+        [MSG_RIG_SCENE_LIMIT] = pool_lang_it + 13027,
+        [MSG_RIG_CHAIN_FULL] = pool_lang_it + 13059,
+        [MSG_RIG_SAVE_FAILED] = pool_lang_it + 13085,
+        [MSG_RIG_SWAP_FAILED] = pool_lang_it + 13123,
+        [MSG_RIG_SCENE_DEFAULT] = pool_lang_it + 13143,
+        [MSG_LATENCY_ROUTE_OUT_L] = pool_lang_it + 13152,
+        [MSG_LATENCY_ROUTE_OUT_R] = pool_lang_it + 13170,
+        [MSG_LATENCY_ROUTE_AUX] = pool_lang_it + 13188,
+        [MSG_LATENCY_ROUTE_PRESET] = pool_lang_it + 13207,
+        [MSG_LATENCY_STATUS_BUSY] = pool_lang_it + 13227,
+        [MSG_LATENCY_STATUS_UNSTABLE] = pool_lang_it + 13239,
+        [MSG_LATENCY_STATUS_NO_SIGNAL] = pool_lang_it + 13249,
+        [MSG_LATENCY_STATUS_CLIPPED] = pool_lang_it + 13264,
+        [MSG_LATENCY_STATUS_CANCELLED] = pool_lang_it + 13273,
         [MSG_UI_EMPTY_SLOT] = pool_lang_it + 201,
-        [MSG_UI_MENU_DYN] = pool_lang_it + 12704,
-        [MSG_UI_MENU_FX] = pool_lang_it + 12713,
-        [MSG_UI_MENU_WAH] = pool_lang_it + 12721,
-        [MSG_UI_MENU_DRV] = pool_lang_it + 12725,
-        [MSG_UI_MENU_AMP] = pool_lang_it + 12731,
+        [MSG_UI_MENU_DYN] = pool_lang_it + 13283,
+        [MSG_UI_MENU_FX] = pool_lang_it + 13292,
+        [MSG_UI_MENU_WAH] = pool_lang_it + 13300,
+        [MSG_UI_MENU_DRV] = pool_lang_it + 13304,
+        [MSG_UI_MENU_AMP] = pool_lang_it + 13310,
         [MSG_UI_MENU_CAB] = pool_lang_it + 1045,
-        [MSG_UI_MENU_IR] = pool_lang_it + 11771,
-        [MSG_UI_MENU_EQ] = pool_lang_it + 12735,
-        [MSG_UI_MENU_MOD] = pool_lang_it + 12738,
-        [MSG_UI_MENU_DLY] = pool_lang_it + 12749,
-        [MSG_UI_MENU_RVB] = pool_lang_it + 12755,
-        [MSG_UI_MENU_CLONE] = pool_lang_it + 12762,
-        [MSG_UI_MENU_LOOP] = pool_lang_it + 12768,
-        [MSG_UI_MENU_SND] = pool_lang_it + 12776,
-        [MSG_UI_MENU_RTN] = pool_lang_it + 12781,
+        [MSG_UI_MENU_IR] = pool_lang_it + 12304,
+        [MSG_UI_MENU_EQ] = pool_lang_it + 13314,
+        [MSG_UI_MENU_MOD] = pool_lang_it + 13317,
+        [MSG_UI_MENU_DLY] = pool_lang_it + 13328,
+        [MSG_UI_MENU_RVB] = pool_lang_it + 13334,
+        [MSG_UI_MENU_CLONE] = pool_lang_it + 13341,
+        [MSG_UI_MENU_LOOP] = pool_lang_it + 13347,
+        [MSG_UI_MENU_SND] = pool_lang_it + 13355,
+        [MSG_UI_MENU_RTN] = pool_lang_it + 13360,
         [MSG_UI_MENU_VOL] = pool_lang_it + 465,
-        [MSG_UI_NEW_BLOCK] = pool_lang_it + 12788,
-        [MSG_UI_SERIES] = pool_lang_it + 12801,
-        [MSG_UI_ROW] = pool_lang_it + 12813,
-        [MSG_UI_LANE_PRE] = pool_lang_it + 12827,
-        [MSG_UI_LANE_PATH_A] = pool_lang_it + 12831,
-        [MSG_UI_LANE_PATH_B] = pool_lang_it + 12838,
-        [MSG_UI_LANE_OUT_L] = pool_lang_it + 5120,
-        [MSG_UI_LANE_OUT_R] = pool_lang_it + 5129,
-        [MSG_UI_LANE_POST] = pool_lang_it + 12845,
-        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_it + 12850,
-        [MSG_UI_OVERLOAD_HEAD] = pool_lang_it + 12881,
-        [MSG_UI_OVERLOAD_BODY] = pool_lang_it + 12906,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_it + 13027,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_it + 13035,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_it + 13041,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_it + 13048,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_it + 13059,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_it + 13065,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_it + 13071,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_it + 13078,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_it + 13082,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_it + 13090,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_it + 13096,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_it + 13103,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_it + 13120,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_it + 13137,
-        [MSG_SHARED_FN_DRUM] = pool_lang_it + 13144,
-        [MSG_SHARED_FN_TUNER] = pool_lang_it + 13153,
-        [MSG_SHARED_FN_TAP] = pool_lang_it + 13165,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_it + 13169,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_it + 13177,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_it + 13185,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_it + 13194,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_it + 13203,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_it + 13210,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_it + 13218,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_it + 13226,
+        [MSG_UI_NEW_BLOCK] = pool_lang_it + 13367,
+        [MSG_UI_SERIES] = pool_lang_it + 13380,
+        [MSG_UI_ROW] = pool_lang_it + 13392,
+        [MSG_UI_LANE_PRE] = pool_lang_it + 13406,
+        [MSG_UI_LANE_PATH_A] = pool_lang_it + 13410,
+        [MSG_UI_LANE_PATH_B] = pool_lang_it + 13417,
+        [MSG_UI_LANE_OUT_L] = pool_lang_it + 13424,
+        [MSG_UI_LANE_OUT_R] = pool_lang_it + 13433,
+        [MSG_UI_LANE_POST] = pool_lang_it + 13442,
+        [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_it + 13447,
+        [MSG_UI_OVERLOAD_HEAD] = pool_lang_it + 13478,
+        [MSG_UI_OVERLOAD_BODY] = pool_lang_it + 13503,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_it + 13624,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_it + 13632,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_it + 13638,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_it + 13645,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_it + 13656,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_it + 13662,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_it + 13668,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_it + 13675,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_it + 13679,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_it + 13687,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_it + 13693,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_it + 13700,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_it + 13717,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_it + 13734,
+        [MSG_SHARED_FN_DRUM] = pool_lang_it + 13741,
+        [MSG_SHARED_FN_TUNER] = pool_lang_it + 13750,
+        [MSG_SHARED_FN_TAP] = pool_lang_it + 13762,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_it + 13766,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_it + 13774,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_it + 13782,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_it + 13791,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_it + 13800,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_it + 13807,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_it + 13815,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_it + 13823,
         [MSG_SHARED_FN_MODE] = pool_lang_it + 3758,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_it + 13234,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_it + 13241,
-        [MSG_SHARED_KEY_TOE] = pool_lang_it + 13255,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_it + 13267,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_it + 9499,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_it + 9509,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_it + 13831,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_it + 13838,
+        [MSG_SHARED_KEY_TOE] = pool_lang_it + 13852,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_it + 13864,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_it + 13877,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_it + 13887,
     },
 };
