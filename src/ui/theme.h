@@ -10,21 +10,14 @@
 /* palette */
 #define C_BG          0x0A0A09
 #define C_LINE        0x1F1E1C
-#define C_TRACK       0x22211F
-#define C_WIRE        0x3A3936
-#define C_BORDER_OFF  0x2E2D2A
-#define C_DIM         0x4A4844
 #define C_OFF         0x5E5C57
-#define C_LABEL       0x8A8780
 #define C_TEXT        0xEDEBE6
-#define C_NEUTRAL_ON  0xD8D5CE
 #define C_ACCENT      0xF2AF48      /* amber */
 #define C_TUNED       0x75DF8F      /* green: in tune, meter below -15 dB */
 #define C_CLIP        0xFB5855      /* red: meter top segments */
 
-/* The rounded style (the top bar and the home screen so far; the other screens move to it one by one, and the
-   colours above go with the last of them): filled shapes on the ground, no frames. What can be touched is a
-   surface; amber is what is active; the category colours stay as they are (theme_menu_color / theme_menu_dim). */
+/* The rounded style, on every screen: filled shapes on the ground, no frames. What can be touched is a surface;
+   amber is what is active; the category colours are theme_menu_color / theme_menu_dim. */
 #define C_SURFACE     0x1C1C1E      /* cards, pills, round buttons */
 #define C_SUNK        0x141415      /* a block that is off */
 #define C_RAISED      0x2C2C2E      /* tracks, marks on a surface */
@@ -36,7 +29,6 @@
 /* layout (480 x 272) */
 #define UI_W          480
 #define UI_H          272
-#define UI_PAD        14            /* side gutter */
 #define UI_GUTTER     12            /* the rounded style's side gutter */
 #define UI_GAP        6             /* and the gap between its cards */
 #define UI_TOPBAR_H   44            /* meters, then buttons tall enough for a finger (the whole bar takes taps, ~9 mm) */
