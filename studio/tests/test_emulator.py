@@ -585,7 +585,7 @@ def scene_menu(p):
           'and the preset\'s again')
     e = p.edit(PR.EDIT_SCENE_REVERT, 0)
     rr = p.rig()
-    check(e['result'] == 0 and rr['scene']['names'][0] == 'SCENE 1' and
+    check(e['result'] == 0 and rr['scene']['names'][0] == 'Scene 1' and
           next(x for x in rr['blocks'] if x['slot'] == b['slot'])['on'], 'scene 1 reverted: its name and blocks as stored')
     check(p.edit(PR.EDIT_SCENE_COPY, 1, 1)['result'] == -21, 'a scene over itself refused')
     p.load(1)

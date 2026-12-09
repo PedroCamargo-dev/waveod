@@ -14,8 +14,8 @@
  * and a mark on a vertical scale of -50..+50 cents (up is sharp), green within 3 cents, and the cents under it; a
  * string that does not sound is quiet. Plucking one string brings the one-note view back (model/tuner.h).
  *
- * Opened from the MENU screen, by a footswitch link to TUNER (factory presets: A + B) or from the settings. Any
- * footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (ui.c: footswitch_skip). EFX opens
+ * Opened from the MENU screen, by a footswitch link to TUNER (factory presets: A + B) or from the settings. A to
+ * D, EXIT, MENU or GLOBAL go back; the footswitches do nothing else (ui.c: footswitch_skip). EFX opens
  * the chain tab. The knobs do nothing; the top bar is the home screens'.
  *
  * Per frame (a note sounding) only what moved is redrawn: the bar (its old and new place) or the strobe's box,

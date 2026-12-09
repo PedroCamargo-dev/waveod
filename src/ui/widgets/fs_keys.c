@@ -317,7 +317,7 @@ const char *fs_fn_name(int fn)
         [FSF_TAP] = MSG_FSKEYS_FN_TAP, [FSF_BANK_UP] = MSG_FSKEYS_FN_BANK_UP, [FSF_BANK_DOWN] = MSG_FSKEYS_FN_BANK_DOWN,
         [FSF_PRESET_UP] = MSG_FSKEYS_FN_PRESET_UP, [FSF_PRESET_DOWN] = MSG_FSKEYS_FN_PRESET_DOWN,
         [FSF_BANK_MENU] = MSG_FSKEYS_FN_BANK_MENU, [FSF_DRUM_NEXT] = MSG_FSKEYS_FN_DRUM_NEXT,
-        [FSF_DRUM_PREV] = MSG_FSKEYS_FN_DRUM_PREV, [FSF_MODE] = MSG_FSKEYS_FN_MODE,
+        [FSF_DRUM_PREV] = MSG_FSKEYS_FN_DRUM_PREV, [FSF_EXP_AB] = MSG_FSKEYS_FN_EXP_AB, [FSF_MODE] = MSG_FSKEYS_FN_MODE,
     };
     static char text[24];
     if (fn >= FSF_CTRL1 && fn <= FSF_CTRL4) {
@@ -331,8 +331,6 @@ const char *fs_fn_name(int fn)
     }
     if (fn >= FSF_SLOT1 && fn <= FSF_SLOT12)
         return T(MSG_FSKEYS_FN_BLOCK);
-    if (fn == FSF_EXP_AB)
-        return "EXP A/B";
     if (fn > 0 && fn < (int)(sizeof names / sizeof names[0]) && names[fn])
         return T(names[fn]);
     return T(MSG_PRESET_NOTHING);

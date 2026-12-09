@@ -120,7 +120,7 @@
   "fw.target.dest_functions": "Funciones",
   "fw.target.mod_made_adsr": "Modulador %d ahora es ADSR",
   "fw.target.mod_not_adsr": "Modulador %d no es ADSR: no se dispara",
-  "fw.link.send_cc": "Envía un CC MIDI para enlazar",
+  "fw.link.send_cc": "Envía un CC MIDI para asignarlo",
   "fw.link.linked": "%s: enciende / apaga %s",
   "fw.link.step": "Pisa un pulsador",
   "fw.link.step_hint": "Encenderá y apagará %s. Mantenlo para una pulsación larga.",

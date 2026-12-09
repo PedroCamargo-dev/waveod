@@ -120,7 +120,7 @@
   "fw.target.dest_functions": "Functions",
   "fw.target.mod_made_adsr": "Modulator %d is now an ADSR",
   "fw.target.mod_not_adsr": "Modulator %d is not an ADSR: it won't trigger",
-  "fw.link.send_cc": "Send a MIDI CC to link",
+  "fw.link.send_cc": "Send a MIDI CC to assign it",
   "fw.link.linked": "%s: %s on / off",
   "fw.link.step": "Step on a footswitch",
   "fw.link.step_hint": "It will switch %s. Hold it to use a long press.",

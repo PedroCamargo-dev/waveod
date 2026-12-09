@@ -36,6 +36,7 @@
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/dock.h"
+#include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
@@ -592,7 +593,11 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     }
     case R_EXP2_JACK:   lv_snprintf(out, size, "%s", T(exp2_jacks[g->exp2_jack % 3])); return -1;
     case R_EXT1:
-    case R_EXT2:        lv_snprintf(out, size, "%s", assign_fn_name(g->ext_fn[row == R_EXT2])); return -1;
+    case R_EXT2: {
+        int fn = g->ext_fn[row == R_EXT2];
+        lv_snprintf(out, size, "%s", fn == FSF_NONE ? "-" : fs_fn_name(fn));
+        return -1;
+    }
     case R_BRIGHTNESS:  lv_snprintf(out, size, "%d%%", st->brightness); return st->brightness / 100.0f;
     case R_STANDBY:
         if (!g->standby)

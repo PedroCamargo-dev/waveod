@@ -261,11 +261,6 @@ static void ring(lv_obj_t *b, uint32_t bg, int on)
 
 /* ---------------------------------------------------------------- the key */
 
-static const char *key_name(int key)
-{
-    return key == CK_AGAIN ? T(MSG_CTLMAP_PRESET_KEY) : key == CK_TOE ? T(MSG_CTLMAP_TOE) : ui_key_name(key);
-}
-
 static struct preset_controls *table(struct ui_ctx *ui)
 {
     return ui_ctl_table(ui);
@@ -606,7 +601,8 @@ static const char *every_or_this(int src)
     return T(src == CS_GLOBAL ? MSG_FSKEYS_EVERY : src == CS_PRESET ? MSG_CTLKEY_THIS_PRESET : MSG_CTLKEY_NOTHING_HERE);
 }
 
-static const uint16_t curve_names[CC_COUNT] = { MSG_SHARED_CURVE_LINEAR, MSG_SHARED_CURVE_SLOW, MSG_SHARED_CURVE_FAST };
+/* a curve after the values, in small letters as the modulators' screen writes it (linear is not written) */
+static const uint16_t curve_names[CC_COUNT] = { MSG_TARGET_CURVE_LINEAR, MSG_MODS_CURVE_SLOW, MSG_MODS_CURVE_FAST };
 
 /* a chip's words: the dot's colour (0 none), the name and what it does ("on / off", "20 » 80", "while held") */
 static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *name, unsigned ns, char *what,
@@ -712,14 +708,14 @@ void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigne
         lv_snprintf(out, size, "MOD %d \xC2\xB7 %s", l->arg % MOD_COUNT + 1,
                     T(types[ui->rig->preset.mods.m[l->arg % MOD_COUNT].type % MOD_TYPES]));
     } else if (l->action == CA_SCENE) {
-        if (l->arg < SCENE_COUNT) {
-            rig_scene_name(ui->rig, l->arg, name);
-            lv_snprintf(out, size, T(MSG_CTL_SCENE), l->arg + 1, name);
-        } else {
-            lv_snprintf(out, size, "%s", T(l->arg == SCENE_NEXT ? MSG_SHARED_SCENE_NEXT : MSG_SHARED_SCENE_PREV));
-        }
+        if (l->arg < SCENE_COUNT && ui->rig->preset.scenes.name[l->arg][0])
+            lv_snprintf(out, size, T(MSG_CTL_SCENE), l->arg + 1, ui->rig->preset.scenes.name[l->arg]);
+        else if (l->arg < SCENE_COUNT)                  /* no name: "Scene 2" once */
+            lv_snprintf(out, size, T(MSG_FSKEYS_SCENE), l->arg + 1);
+        else
+            lv_snprintf(out, size, "%s", T(l->arg == SCENE_NEXT ? MSG_FSKEYS_SCENE_NEXT : MSG_FSKEYS_SCENE_PREV));
     } else {
-        lv_snprintf(out, size, "%s", assign_fn_name(l->arg));
+        lv_snprintf(out, size, "%s", l->arg == FSF_NONE ? "-" : fs_fn_name(l->arg));
     }
 }
 
@@ -791,7 +787,7 @@ static void sheet_close_all(void)
 
 static const char *row_title(const struct row *w, char *out, unsigned size)
 {
-    const char *k = key_name(s.key);
+    const char *k = ui_key_name(s.key);
     if (CK_SWEEPS(w->key))
         lv_snprintf(out, size, T(MSG_CTLKEY_SH_MOVE), ui_key_name(w->key));
     else if (w->alt)
@@ -868,14 +864,14 @@ static int sheet_fill(struct ui_ctx *ui)
             h_opt[2] = OPT_H;
         }
         h_opt[0] = h_opt[1] = OPT_H;
-        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_SH_SECOND), key_name(s.key));
+        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_SH_SECOND), ui_key_name(s.key));
     } else {
         const struct preset_controls *c = table(ui);
         opt_set(OPTS, 1, 0, T(MSG_CTLKEY_NAME_ROW), 0, 0);
         h_opt[OPTS] = LINE_H;
         show(s.opt_val, 1);
         theme_set_text(s.opt_val, c->label[s.key][0] ? c->label[s.key] : T(MSG_CTLKEY_AUTOMATIC));
-        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_NAME_TITLE), key_name(s.key));
+        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_NAME_TITLE), ui_key_name(s.key));
     }
     /* lay the options, then the row that opens something */
     for (int i = 0; i <= OPTS; i++) {
@@ -1672,7 +1668,7 @@ static void hint_text(struct ui_ctx *ui, char *out, unsigned size)
         if (any_off(OFF_SECOND))
             second_hint(out, size);
         else
-            lv_snprintf(out, size, T(MSG_CTLKEY_GLOBAL_HINT), key_name(s.key));
+            lv_snprintf(out, size, T(MSG_CTLKEY_GLOBAL_HINT), ui_key_name(s.key));
     } else if (s.key == CK_TOE || pedal1()) {
         const struct control *l = control_first(ui->rig, CK_TOE, CM_ALL, 0, CA_FN);
         if (l && l->arg == FSF_EXP_AB)
@@ -1734,7 +1730,7 @@ static void line_refresh(struct ui_ctx *ui, int obj, int i)
     default: {
         static char t[64] SDRAM_BSS;
         char pn[8];
-        lv_snprintf(t, sizeof t, T(MSG_CTLKEY_ONLY_THIS), key_name(s.key));
+        lv_snprintf(t, sizeof t, T(MSG_CTLKEY_ONLY_THIS), ui_key_name(s.key));
         name = t;
         preset_label(r->index, pn);
         lv_snprintf(value, sizeof value, "%s %s", pn, r->preset.name);
@@ -1803,7 +1799,7 @@ static void bar_refresh(struct ui_ctx *ui)
     else if (CK_IS_MIDI(s.key))
         lv_snprintf(title, sizeof title, "MIDI CC %d", s.key - CK_MIDI);
     else
-        lv_snprintf(title, sizeof title, "%s", key_name(s.key));
+        lv_snprintf(title, sizeof title, "%s", ui_key_name(s.key));
     if (CK_IS_PEDAL(s.key)) {                       /* where the pedal is: only this line follows it */
         float p = ui->pedals->pos[s.key == CK_EXP2];
         int pct = (int)(p * 100.0f + 0.5f);

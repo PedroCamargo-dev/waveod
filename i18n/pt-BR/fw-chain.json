@@ -120,7 +120,7 @@
   "fw.target.dest_functions": "Funções",
   "fw.target.mod_made_adsr": "Modulador %d agora é ADSR",
   "fw.target.mod_not_adsr": "Modulador %d não é ADSR: não vai disparar",
-  "fw.link.send_cc": "Mande um CC MIDI para ligar",
+  "fw.link.send_cc": "Mande um CC MIDI para atribuir",
   "fw.link.linked": "%s: liga / desliga %s",
   "fw.link.step": "Pise em um footswitch",
   "fw.link.step_hint": "Vai ligar e desligar %s. Segure para usar a pressão longa.",

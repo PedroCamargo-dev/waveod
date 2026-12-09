@@ -503,7 +503,9 @@ static void remove_here(struct ui_ctx *ui)
     }
     int several = key < CK_TOE && (modes & (modes - 1));          /* more than one mode bit */
     ui->target_new = 0;
-    ui_toast(T(several ? MSG_CTL_REMOVED_ALL_MODES : MSG_COMMON_LINK_REMOVED));
+    /* a modulator's trigger or knob: the words of the modulators' screen */
+    ui_toast(T(several ? MSG_CTL_REMOVED_ALL_MODES : was.action == CA_MOD ? MSG_MODS_TOAST_TRIGGER_GONE :
+               CK_IS_MOD(key) ? MSG_MODS_TOAST_LINK_GONE : MSG_COMMON_LINK_REMOVED));
     edited(ui);
     ui_back();
 }
@@ -1160,11 +1162,6 @@ static void tick(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- drawing */
 
-static const char *key_name(int key)
-{
-    return key == CK_AGAIN ? T(MSG_CTLMAP_PRESET_KEY) : ui_key_name(key);
-}
-
 /* the bar: the link's key and kind of press; under it the mode (dropped whole when it does not fit) and a hint;
    the destinations at the right */
 static void refresh_bar(struct ui_ctx *ui)
@@ -1188,12 +1185,12 @@ static void refresh_bar(struct ui_ctx *ui)
     } else if (CK_IS_MIDI(key)) {
         lv_snprintf(title, sizeof title, "MIDI CC %d", key - CK_MIDI);
     } else if (CK_IS_MOD(key)) {
-        lv_snprintf(title, sizeof title, "MOD %d", key - CK_MOD1 + 1);
+        lv_snprintf(title, sizeof title, T(MSG_MODS_MODULATOR), key - CK_MOD1 + 1);
     } else if (l->flags & CF_ALT) {
-        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_SH_SECOND), key_name(key));
+        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_SH_SECOND), ui_key_name(key));
     } else {
         lv_snprintf(title, sizeof title, T(l->when == CW_HOLD ? MSG_TARGET_HOLD_TITLE : MSG_TARGET_PRESS_TITLE),
-                    key_name(key));
+                    ui_key_name(key));
     }
     if (!CK_IS_MOD(key))
         lv_snprintf(mode, sizeof mode, "%s", T(key >= CK_TOE || l->modes == CM_ALL ? MSG_CTLKEY_IN_EVERY :
@@ -1224,7 +1221,7 @@ static void refresh_bar(struct ui_ctx *ui)
     int composed = key < CK_TOE || CK_IS_EXT(key);
     if (composed && text_w(title, &font_body_14) > room) {
         lead = T(l->flags & CF_ALT ? MSG_CTLKEY_SECOND_FN : l->when == CW_HOLD ? MSG_CTLKEY_HOLD : MSG_CTLKEY_PRESS);
-        lv_snprintf(title, sizeof title, "%s", key_name(key));
+        lv_snprintf(title, sizeof title, "%s", ui_key_name(key));
     }
     /* the parts that fit whole, dropped in this order: the mode, the hint, both, "Every preset" too, all */
     static const uint8_t drops[6] = { 0, 4, 8, 12, 14, 15 };            /* bits: 1 lead, 2 every, 4 mode, 8 hint */

@@ -757,14 +757,14 @@ const char *ui_key_name(int key)
         0, 0, "EXP 1A", "EXP 1B", "EXP 2", "MOD 1", "MOD 2", "MOD 3", "MOD 4", 0, 0,
     };
     _Static_assert(CK_COUNT == 21, "a name for every key");
-    if (key == CK_COMBO + 3)
+    if (key == CK_COMBO + 3)                    /* BANK as printed on the pedal (the Studio's text) */
         return T(MSG_SHARED_KEY_BANKS);
     if (CK_IS_EXT(key))
-        return T(key == CK_EXT1 ? MSG_SHARED_KEY_EXT1 : MSG_SHARED_KEY_EXT2);
+        return T(key == CK_EXT1 ? MSG_CTLMAP_EXT1 : MSG_CTLMAP_EXT2);
     if (key == CK_AGAIN)
-        return T(MSG_SHARED_KEY_AGAIN);
+        return T(MSG_CTLMAP_PRESET_KEY);
     if (key == CK_TOE)
-        return T(MSG_SHARED_KEY_TOE);
+        return T(MSG_CTLMAP_TOE);
     if (key >= 0 && CK_IS_MIDI(key)) {          /* two at a time ("CC 1 · CC 2") */
         static char midi[2][12];
         static int turn;
