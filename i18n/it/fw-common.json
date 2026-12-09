@@ -1,12 +1,8 @@
 {
-  "fw.common.on": "ON",
-  "fw.common.off": "OFF",
   "fw.common.table_full": "Tabella controlli piena",
-  "fw.common.link_removed": "COLLEGAMENTO RIMOSSO",
-  "fw.common.mode_preset": "MODALITÀ PRESET",
-  "fw.common.mode_stomp": "MODALITÀ STOMP",
-  "fw.common.mode_scenes": "MODALITÀ SCENE",
-  "fw.common.when_press": "PREMI",
-  "fw.common.when_hold": "TIENI",
-  "fw.common.missing": "MANCANTE"
+  "fw.common.link_removed": "Collegamento rimosso",
+  "fw.common.mode_preset": "Modalità Preset",
+  "fw.common.mode_stomp": "Modalità Stomp",
+  "fw.common.mode_scenes": "Modalità Scene",
+  "fw.common.missing": "Mancante"
 }

@@ -219,7 +219,7 @@ void test_latency(void)
     s.gain = 40;                        /* -30 dBFS already clips */
     run(&s, LAT_AUX, &r);
     CHECK(r.status == LAT_CLIPPED, "AUX clipping: status %d", r.status);
-    CHECK(!strcmp(latency_route_name(LAT_AUX), "OUT L \xC2\xBB AUX IN"), "AUX route name");
+    CHECK(!strcmp(latency_route_name(LAT_AUX), "Out L \xC2\xBB aux in"), "AUX route name");
 
     cable(&s, LAT_OUT_L);
     latency_start(LAT_OUT_L);
@@ -228,5 +228,5 @@ void test_latency(void)
     latency_cancel();
     latency_get(&r);
     CHECK(r.status == LAT_CANCELLED && !latency_quiet() && !latency_preset(), "cancelled: status %d", r.status);
-    CHECK(!strcmp(latency_status_name(LAT_NO_SIGNAL), "NO SIGNAL"), "status name");
+    CHECK(!strcmp(latency_status_name(LAT_NO_SIGNAL), "No signal"), "status name");
 }

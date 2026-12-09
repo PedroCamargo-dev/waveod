@@ -1,12 +1,8 @@
 {
-  "fw.common.on": "ON",
-  "fw.common.off": "OFF",
   "fw.common.table_full": "Tabla de controles llena",
-  "fw.common.link_removed": "ENLACE ELIMINADO",
-  "fw.common.mode_preset": "MODO PRESET",
-  "fw.common.mode_stomp": "MODO STOMP",
-  "fw.common.mode_scenes": "MODO ESCENAS",
-  "fw.common.when_press": "PULSAR",
-  "fw.common.when_hold": "MANTENER",
-  "fw.common.missing": "AUSENTE"
+  "fw.common.link_removed": "Enlace eliminado",
+  "fw.common.mode_preset": "Modo Presets",
+  "fw.common.mode_stomp": "Modo Stomp",
+  "fw.common.mode_scenes": "Modo Escenas",
+  "fw.common.missing": "Ausente"
 }
