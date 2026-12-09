@@ -19,7 +19,9 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.pedrocamargo.waveod"
-        minSdk = 33
+        // Android 11 (API 30). The code needs nothing above API 26 (`canRequestPackageInstalls`); with a higher
+        // floor the installer on an older phone answers "There was a problem parsing the package".
+        minSdk = 30
         targetSdk = 35
         versionName = waveodVersion
         versionCode = waveodCode

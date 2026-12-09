@@ -12,7 +12,9 @@ os dados da tela.
 O caminho escolhido pelo usuário foi o **B**: app **nativo em Kotlin**, com a interface atual (Svelte 5)
 dentro de um WebView e **toda a lógica reescrita em Kotlin**. O usuário também escolheu **redesenhar as
 nove telas para celular** (retrato e paisagem, com toque de verdade), e **paridade completa no
-Desempenho**, incluindo compilar blocos `.c` no próprio celular. O piso é **Android 13 (API 33)**.
+Desempenho**, incluindo compilar blocos `.c` no próprio celular. O piso é **Android 11 (API 30)** — era
+Android 13 (API 33), baixado porque o instalador dos celulares Android 11 respondia "There was a problem
+parsing the package".
 
 ## Por que agora
 
@@ -22,7 +24,7 @@ app é mais uma janela para ele, agora no bolso.
 
 ## Objetivos
 
-- **G1 — APK instalável**, `minSdk 33` (Android 13+), `arm64-v8a` (aparelho) e `x86_64` (emulador de
+- **G1 — APK instalável**, `minSdk 30` (Android 11+), `arm64-v8a` (aparelho) e `x86_64` (emulador de
   desenvolvimento), sem Python, sem Play Services e sem root.
 - **G2 — Paridade funcional** com o Studio: Grade, Presets, Controles (do preset e globais), Efeitos,
   NAM (incluindo NAM → Clone), IRs, Bateria, Global, Desempenho (perfil, bench e **compilação de `.c`**)
@@ -314,7 +316,7 @@ continuam no catálogo do `studio/ui`; nomes de menus, efeitos e parâmetros vê
 
 - Pacote: `com.pedrocamargo.waveod`; nome exibido: **waveod Studio**; versão = `VERSION` (versionCode
   derivado da tag, ex. `0.3.0` → `300`).
-- `minSdk 33`, `targetSdk 35`, `compileSdk 35`, AGP 8.7+, Kotlin 2.x, JDK 17, NDK r27.
+- `minSdk 30`, `targetSdk 35`, `compileSdk 35`, AGP 8.7+, Kotlin 2.x, JDK 17, NDK r27.
 - Assinatura de release com keystore estável em segredos do GitHub (`ANDROID_KEYSTORE_BASE64`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`). Builds de PR são debug.
 - `android:extractNativeLibs="true"` para o clang/lld; `REQUEST_INSTALL_PACKAGES`, `POST_NOTIFICATIONS`
@@ -407,7 +409,7 @@ A interface mobile corre junto com cada tela, não no fim.
 
 - Caminho **B** (Kotlin nativo + WebView), escolhido pelo usuário.
 - Conexão **USB** apenas.
-- **Android 13+** (`minSdk 33`).
+- **Android 11+** (`minSdk 30`).
 - Atualizar **os três**: app, firmware e estado.
 - **Redesenhar as nove telas** para celular, retrato e paisagem, com toque.
 - **Paridade completa** no Desempenho: compilar `.c` no celular com clang/lld embarcados.

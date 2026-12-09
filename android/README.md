@@ -54,7 +54,7 @@ O download é conferido pelo SHA-256 e o instalador do sistema abre com um toque
 de instalar apps desconhecidos, o app abre essa tela e oferece tentar de novo. `versionName` e
 `versionCode` vêm do arquivo `VERSION` da raiz (hoje `0.4.1` / `401`).
 
-## Checklist manual (aparelho Android 13+, pedal no modo 4-In/4-Out)
+## Checklist manual (aparelho Android 11+, pedal no modo 4-In/4-Out)
 
 1. Instalar o APK; abrir. Sem pedal: tela de espera (`searching`).
 2. Ligar o pedal no OTG: a Grade aparece com blocos e fios do preset ativo.
