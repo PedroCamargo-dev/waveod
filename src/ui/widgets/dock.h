@@ -14,6 +14,7 @@ struct dock_cell {
     lv_obj_t *label, *tag, *value, *track, *fill;
     lv_obj_t *hold;                 /* where a hold bar grows (gesture_bind_hold): under the value's bar, inside
                                        the rounded corners */
+    lv_obj_t *ring;                 /* the MENU knob's cursor (dock_ring); 0 unless dock_ringed */
 };
 
 struct dock {
@@ -39,3 +40,8 @@ void dock_set_source(struct dock *d, int i, const char *label, const char *tag, 
 
 /* Card i turns nothing: a sunk card with nothing on it (dock_set brings it back). */
 void dock_empty(struct dock *d, int i);
+
+/* A screen whose MENU cursor goes over the cards: after dock_create, the rings (hidden). dock_ring shows card i's,
+   a white ring over its edge (nothing on the card moves). */
+void dock_ringed(struct dock *d);
+void dock_ring(struct dock *d, int i, int on);

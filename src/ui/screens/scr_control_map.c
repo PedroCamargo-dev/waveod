@@ -8,9 +8,8 @@
  * footswitches they join, a hairline bracket from one to the other and a chip with what they do (A+B, B+C, C+D under
  * the bottom row, BANK - & + under the top one). Next to that, MIDI (the CCs that have links, every mode) and KNOBS:
  * the preset's quick knobs (opens the assignments, scr_assign.c; not on the global table).
- * A second page (on a preset; not on the global table), MODULADORES: a card per modulator (MOD 1-4) with its type
- * and rate, a small drawing of it playing (ui/widgets/mod_graph.c) and its first link; it opens the modulators
- * screen (scr_mods.c) on it. A segment per page along the bottom.
+ * The modulators (on a preset; not on the global table): the second of the two segments along the bottom opens their
+ * overview (scr_mods.c); EXIT there comes back here.
  * Not in the design. On a preset the cards also show the global links that play there (the groups the
  * preset has none in) in grey; opened from GLOBAL › CONTROLES GLOBAIS (ui->ctl_global) it shows the global table.
  *
@@ -19,10 +18,10 @@
  * knobs), each with its first two links (+n for the others; grey with G when they are the global table's); a row
  * opens the key's links screen, the pairs included.
  *
- * Controls: MENU turns = a card (MIDI and KNOBS last, then MOD 1-4: the page follows) or a row, MENU press = its links (scr_controls.c: the pairs and the active
- * preset's key are there too, on knob 1 of TECLA; MIDI: the first CC's, or CC 1), EFX = the mode shown (preset,
+ * Controls: MENU turns = a card (MIDI and KNOBS last, then the modulators' segment, amber) or a row, MENU press = its links (scr_controls.c: the pairs and the active
+ * preset's key are there too, on knob 1 of TECLA; MIDI: the first CC's, or CC 1; the segment: the modulators), EFX = the mode shown (preset,
  * stomp, scenes), CTRL held = the other view, EXIT or CTRL (pressed and let go) = back.
- * Touch: tap a card or a row = its links; swipe sideways (or tap a page's segment) = the other page; drag the list
+ * Touch: tap a card or a row = its links; swipe to the left (or tap the second segment) = the modulators; drag the list
  * up / down = scroll it.
  */
 #include "model/control.h"
@@ -34,9 +33,7 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/mod_graph.h"
 #include "ui/widgets/top_bar.h"
-#include "platform/time.h"
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
@@ -61,15 +58,11 @@
 #define PAIR0    CARDS                      /* .. + PAIRS - 1: the pairs' chips, after the cards */
 #define MIDI     (CARDS + PAIRS)            /* the MIDI chip */
 #define KNOBS    (MIDI + 1)                 /* the quick knobs, right of it */
-#define MODS     (KNOBS + 1)                /* .. + MOD_COUNT - 1: the modulators' cards, on the second page */
+#define MODS     (KNOBS + 1)                /* the modulators: the second segment (their overview, scr_mods.c) */
 #define C_CHIP   0x2A2926                   /* a chip's frame, like the top bar's buttons */
-#define PAGES    2
-#define PAGE_TAG 100                        /* gestures on a page's empty space (swipes) */
-#define SEG_TAG  110                        /* .. + 1: a page's segment */
-#define MCARD_W  ((UI_W - 2 * UI_PAD - GRID_GAP) / 2)
-#define MCARD_H  ((PAGE_Y - 6 - GRID_Y - GRID_GAP) / 2)
-#define MGRAPH_Y 30
-#define MGRAPH_H (MCARD_H - MGRAPH_Y - 26)
+#define PAGES    2                          /* the segments: this page, the modulators */
+#define PAGE_TAG 100                        /* gestures on the page's empty space (swipes) */
+#define SEG_TAG  110                        /* .. + 1: a segment */
 
 /* the list view: a row per key (grouped), the cursor on one, scrolled to keep it in view */
 #define LIST_Y     (UI_TOPBAR_H + 4)
@@ -109,18 +102,11 @@ struct pair {
     lv_obj_t *box, *text, *wire, *tick[2];
 };
 
-struct mod_card {
-    lv_obj_t *box, *name, *info, *link;
-    struct mod_graph graph;
-};
-
 static struct {
     struct card cards[CARDS];
     struct pair pairs[PAIRS];
-    struct mod_card mods[MOD_COUNT];
-    lv_obj_t *page[PAGES], *seg[PAGES];
+    lv_obj_t *page, *seg[PAGES];
     lv_obj_t *midi, *midi_text, *knobs, *knobs_text;
-    uint32_t last_tick;
     int sel;
     int mode;                               /* enum control_mode bit shown */
     int opened;                             /* a card's links were opened: coming back keeps the mode */
@@ -370,15 +356,10 @@ static int first_midi(struct ui_ctx *ui)
     return 0;
 }
 
-/* items MENU turns through: the cards, the pairs, MIDI and (on a preset) KNOBS and the modulators */
+/* items MENU turns through: the cards, the pairs, MIDI and (on a preset) KNOBS and the modulators' segment */
 static int items(const struct ui_ctx *ui)
 {
-    return ui->ctl_global ? MIDI + 1 : MODS + MOD_COUNT;
-}
-
-static int page_of(int item)
-{
-    return item >= MODS ? 1 : 0;
+    return ui->ctl_global ? MIDI + 1 : MODS + 1;
 }
 
 static void open(struct ui_ctx *ui, int i)
@@ -389,9 +370,9 @@ static void open(struct ui_ctx *ui, int i)
         ui_go(SCR_ASSIGN);
         return;
     }
-    if (i >= MODS && i < MODS + MOD_COUNT) {
+    if (i == MODS) {                                /* their overview */
         s.opened = 1;
-        ui_mods(i - MODS, -1);
+        ui_mods(-1, -1);
         return;
     }
     if (i == MIDI) {
@@ -412,25 +393,18 @@ static void open(struct ui_ctx *ui, int i)
     ui_controls(key, s.mode, -1);
 }
 
-/* the other page: its first item */
-static void to_page(struct ui_ctx *ui, int page)
-{
-    if (ui->ctl_global || page == page_of(s.sel))
-        return;
-    s.sel = page ? MODS : 0;
-    ui->rev++;
-}
-
 static void on_tap(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_DRAG_END && gesture_swipe_x(g)) {   /* finger to the left = the next page */
-        to_page(ui, gesture_swipe_x(g) < 0 ? 1 : 0);
+    if (g->kind == GESTURE_DRAG_END && gesture_swipe_x(g)) {   /* finger to the left = the modulators */
+        if (!ui->ctl_global && gesture_swipe_x(g) < 0)
+            open(ui, MODS);
         return;
     }
     if (g->kind != GESTURE_TAP)
         return;
     if (g->tag >= SEG_TAG) {
-        to_page(ui, g->tag - SEG_TAG);
+        if (!ui->ctl_global && g->tag == SEG_TAG + 1)
+            open(ui, MODS);
     } else if (g->tag < PAGE_TAG) {
         s.sel = g->tag;
         open(ui, g->tag);
@@ -801,35 +775,6 @@ static void refresh_list(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- screen */
 
-static void create_mod_cards(struct ui_ctx *ui, lv_obj_t *page)
-{
-    for (int i = 0; i < MOD_COUNT; i++) {
-        struct mod_card *c = &s.mods[i];
-        int x = UI_PAD + (i % 2) * (MCARD_W + GRID_GAP), y = GRID_Y + (i / 2) * (MCARD_H + GRID_GAP);
-        char name[8];
-        c->box = theme_box(page, x, y, MCARD_W, MCARD_H, C_BG);
-        gesture_bind(c->box, on_tap, MODS + i);
-        lv_obj_set_style_radius(c->box, 3, 0);
-        lv_obj_set_style_border_width(c->box, 2, 0);
-        lv_obj_set_style_outline_color(c->box, rgb(C_ACCENT), 0);
-        lv_obj_set_style_outline_pad(c->box, 2, 0);
-        c->name = theme_label(c->box, &font_value_20, C_TEXT, 0);
-        lv_obj_set_pos(c->name, CARD_PAD, CARD_PAD - 2);
-        lv_snprintf(name, sizeof name, "MOD %d", i + 1);
-        lv_label_set_text(c->name, name);
-        c->info = theme_label(c->box, &font_tag_12, C_LABEL, 1);
-        lv_obj_set_width(c->info, MCARD_W - 90);
-        lv_obj_set_style_text_align(c->info, LV_TEXT_ALIGN_RIGHT, 0);
-        lv_label_set_long_mode(c->info, LV_LABEL_LONG_DOT);
-        lv_obj_align(c->info, LV_ALIGN_TOP_RIGHT, -CARD_PAD, CARD_PAD + 2);
-        mod_graph_create(&c->graph, c->box, CARD_PAD - 2, MGRAPH_Y, MCARD_W - 2 * CARD_PAD + 4, MGRAPH_H, ui, i, 2, 1);
-        c->link = theme_label(c->box, &font_body_14, C_TEXT, 0);
-        lv_obj_set_width(c->link, MCARD_W - 2 * CARD_PAD - 4);
-        lv_label_set_long_mode(c->link, LV_LABEL_LONG_DOT);
-        lv_obj_set_pos(c->link, CARD_PAD, MCARD_H - 24);
-    }
-}
-
 /* a chip: one line of text in a thin frame like the top bar's buttons, item `tag` on a tap, outlined when selected */
 static lv_obj_t *chip(lv_obj_t *parent, int x, int y, int w, int tag, lv_obj_t **text)
 {
@@ -860,12 +805,10 @@ static void chip_set(lv_obj_t *b, lv_obj_t *text, const char *t, int n, int glob
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
-    for (int p = 0; p < PAGES; p++) {
-        s.page[p] = theme_box(root, 0, 0, UI_W, PAGE_Y - 1, C_BG);
-        gesture_bind(s.page[p], on_tap, PAGE_TAG + p);
-    }
-    lv_obj_t *page0 = s.page[0];
-    create_mod_cards(ui, s.page[1]);
+    (void)ui;
+    s.page = theme_box(root, 0, 0, UI_W, PAGE_Y - 1, C_BG);
+    gesture_bind(s.page, on_tap, PAGE_TAG);
+    lv_obj_t *page0 = s.page;
     s.page_line = theme_box(root, UI_PAD, PAGE_Y + 1, UI_W - 2 * UI_PAD, 1, C_LINE);   /* the pages: a segment each on a hairline */
     for (int p = 0; p < PAGES; p++) {
         int w = (UI_W - 2 * UI_PAD) / PAGES;
@@ -1024,43 +967,6 @@ static void refresh_footswitch(struct ui_ctx *ui, int i, const struct control **
     lv_obj_set_style_outline_width(c->box, i == s.sel ? 2 : 0, 0);
 }
 
-/* the modulators' cards: the type and rate, the drawing, the first link and how many */
-static void refresh_mods(struct ui_ctx *ui)
-{
-    const struct preset_controls *c = &ui->rig->preset.controls;
-    for (int i = 0; i < MOD_COUNT; i++) {
-        const struct preset_mod *m = &ui->rig->preset.mods.m[i];
-        struct mod_card *mc = &s.mods[i];
-        char info[48], text[48];
-        mod_info(ui, i, info, sizeof info);
-        theme_set_text(mc->info, info);
-        theme_set_color(mc->info, m->type == MOD_OFF ? C_OFF : C_LABEL);
-        theme_set_color(mc->name, m->type == MOD_OFF ? C_OFF : C_TEXT);
-        const struct control *first = 0;
-        int n = 0;
-        for (int k = 0; k < c->count; k++)
-            if (c->c[k].key == CK_MOD1 + i) {
-                if (!n)
-                    first = &c->c[k];
-                n++;
-            }
-        if (first) {
-            brief(ui, first, text, sizeof text);
-            if (n > 1) {
-                unsigned at = (unsigned)strlen(text);
-                lv_snprintf(text + at, sizeof text - at, "  +%d", n - 1);
-            }
-        } else {
-            lv_snprintf(text, sizeof text, "%s", m->type == MOD_OFF ? "\xE2\x80\x93" : T(MSG_CTLMAP_NO_LINKS));
-        }
-        theme_set_text(mc->link, text);
-        theme_set_color(mc->link, first && m->type != MOD_OFF ? C_TEXT : C_OFF);
-        theme_set_border(mc->box, m->type != MOD_OFF ? C_ACCENT : 0x2A2926);
-        lv_obj_set_style_outline_width(mc->box, s.sel == MODS + i ? 2 : 0, 0);
-        lv_obj_invalidate(mc->graph.box);
-    }
-}
-
 /* "MIDI · CC 7 VOLUME · CC 80 ..." (each CC once, its first link; G = a global one on a preset) */
 static void refresh_midi(struct ui_ctx *ui)
 {
@@ -1117,7 +1023,6 @@ static void pick_mode(int m)
 static void refresh(struct ui_ctx *ui)
 {
     int list = list_view(ui);
-    int page = ui->ctl_global || list ? 0 : page_of(s.sel);
     show_obj(s.list, list);
     show_obj(s.hint, list);
     show_obj(s.hint_line, list);                    /* (it would cross the MIDI and KNOBS bars) */
@@ -1128,31 +1033,22 @@ static void refresh(struct ui_ctx *ui)
         top_bar_sub(T(ui->ctl_global ? MSG_CTLMAP_TITLE_GLOBAL : MSG_CTLMAP_TITLE));
         top_bar_modes(mode_index(), pick_mode);
         top_bar_view(1, switch_view);
-        for (int p = 0; p < PAGES; p++) {
-            show_obj(s.page[p], 0);
+        show_obj(s.page, 0);
+        for (int p = 0; p < PAGES; p++)
             show_obj(s.seg[p], 0);
-        }
         refresh_list(ui);
         return;
     }
-    top_bar_sub(T(page ? MSG_CTLMAP_TITLE_MODS : ui->ctl_global ? MSG_CTLMAP_TITLE_GLOBAL : MSG_CTLMAP_TITLE));
-    if (!page)                                      /* the modulators play in every mode */
-        top_bar_modes(mode_index(), pick_mode);
+    top_bar_sub(T(ui->ctl_global ? MSG_CTLMAP_TITLE_GLOBAL : MSG_CTLMAP_TITLE));
+    top_bar_modes(mode_index(), pick_mode);
     top_bar_view(0, switch_view);
-    for (int p = 0; p < PAGES; p++) {
-        if (p == page)
-            lv_obj_clear_flag(s.page[p], LV_OBJ_FLAG_HIDDEN);
-        else
-            lv_obj_add_flag(s.page[p], LV_OBJ_FLAG_HIDDEN);
-        theme_set_bg(s.seg[p], p == page ? C_LABEL : C_LINE);
-        if (ui->ctl_global)                         /* one page: no segments */
+    lv_obj_clear_flag(s.page, LV_OBJ_FLAG_HIDDEN);
+    for (int p = 0; p < PAGES; p++) {               /* this page lit; the modulators' amber under the cursor */
+        theme_set_bg(s.seg[p], p == 0 ? C_LABEL : s.sel == MODS ? C_ACCENT : C_LINE);
+        if (ui->ctl_global)                         /* no modulators: no segments */
             lv_obj_add_flag(s.seg[p], LV_OBJ_FLAG_HIDDEN);
         else
             lv_obj_clear_flag(s.seg[p], LV_OBJ_FLAG_HIDDEN);
-    }
-    if (page) {
-        refresh_mods(ui);
-        return;
     }
     static const struct control *links[CARD_MAX];
     static uint8_t global[CARD_MAX];
@@ -1191,16 +1087,6 @@ static void refresh(struct ui_ctx *ui)
     refresh_pairs(ui);
     refresh_midi(ui);
     refresh_knobs(ui);
-}
-
-/* the modulators' drawings move 25 times a second while their page is shown */
-static void tick(struct ui_ctx *ui)
-{
-    if (ui->ctl_global || !page_of(s.sel) || time_ms() - s.last_tick < MOD_GRAPH_TICK_MS)
-        return;
-    s.last_tick = time_ms();
-    for (int i = 0; i < MOD_COUNT; i++)
-        mod_graph_tick(&s.mods[i].graph);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
@@ -1258,4 +1144,4 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     return 0;
 }
 
-const struct screen screen_control_map = { create, enter, refresh, input, 0, tick };
+const struct screen screen_control_map = { create, enter, refresh, input, 0, 0 };

@@ -64,7 +64,8 @@ struct ui_ctx {
     int scope_mode;                 /* its enum analyzer_mode: the block's input / output, or the preset's */
     int link_slot, link_param;      /* assign screen: the parameter (rig_param order) of a block */
     int controls_key, controls_mode, controls_link;   /* links screen: open on these, -1 / 0 = as it was */
-    int mods_mod, mods_link;        /* modulators screen: open on modulator mods_mod (-1 = as it was), link selected */
+    int mods_mod, mods_link;        /* modulators screen: open on modulator mods_mod (-1 = as it was, MOD_COUNT = the
+                                       overview), link selected */
     int target_link, target_new;    /* destination screen: the link (table index); new = dropped if left unset */
     int ctl_global;                 /* CONTROLES, a key's links, the destination and the card name edit the global table
                                        (GLOBAL › CONTROLES GLOBAIS) instead of the preset's */
@@ -125,7 +126,8 @@ void ui_link_param(int slot, int k);            /* what controls parameter k of 
 void ui_link_block(int slot);                   /* which footswitch switches slot on and off (the same screen) */
 void ui_controls(int key, int mode, int link);  /* key's links in mode (0 = the footswitch mode), link selected;
                                                    a modulator's key opens the modulators screen */
-void ui_mods(int mod, int link);                /* the modulators screen on modulator mod (0..3), link selected (-1) */
+void ui_mods(int mod, int link);                /* the modulators screen on modulator mod (0..3), link selected (-1);
+                                                   mod -1 = their overview (EXIT on a modulator opened there: back to it) */
 void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigned size);   /* a link, one line */
 const char *ui_key_name(int key);               /* "A", "BANK +", "A + B", "EXP 1A", "MIDI CC 80" */
 void ui_target(int link, int is_new);           /* where link goes (the destination screen); is_new: a link just

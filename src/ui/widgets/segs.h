@@ -1,0 +1,37 @@
+/*
+ * Segments (the rounded style, ui/theme.h): a row of choices in one rounded box, the chosen ones on a lighter
+ * ground (the chain screen's signal path and a row end's choices, the modulators' types, the top bar's 1-4). Laid
+ * out by the caller: sized to their texts and right-aligned, or sharing a given width equally. The MENU knob's
+ * cursor on the row is a white ring around the box.
+ */
+#pragma once
+
+#include "ui/gesture.h"
+
+#define SEGS_MAX 5
+
+struct segs {
+    lv_obj_t *box, *seg[SEGS_MAX], *text[SEGS_MAX];
+    lv_obj_t *ring;                 /* 0 unless segs_ringed */
+    const lv_font_t *font;
+};
+
+/* The box at y, h high (the segments 4 px less, inside it), hidden until shown; a tap on segment i calls fn with
+   tag i. */
+void segs_create(struct segs *g, lv_obj_t *parent, int y, int h, const lv_font_t *font, gesture_handler fn);
+
+/* n segments sized to their texts plus `pad` px each side, the box ending at `right`; those in `lit` (bit i)
+   chosen, those in `quiet` greyed (a modulator that is off). Returns the box's left edge. */
+int segs_lay(struct segs *g, const char *const *texts, int n, unsigned lit, unsigned quiet, int right, int pad);
+
+/* n segments sharing the box from x, w wide, equally. */
+void segs_fill(struct segs *g, const char *const *texts, int n, unsigned lit, unsigned quiet, int x, int w);
+
+/* The width segs_lay gives n texts with `pad`. */
+int segs_width(const struct segs *g, const char *const *texts, int n, int pad);
+
+void segs_show(struct segs *g, int on);
+
+/* A row the MENU cursor goes over: after segs_create, the ring (hidden); segs_ring shows it. */
+void segs_ringed(struct segs *g);
+void segs_ring(struct segs *g, int on);

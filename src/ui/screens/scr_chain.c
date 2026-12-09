@@ -46,6 +46,7 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/block_pills.h"
 #include "ui/widgets/dock.h"
+#include "ui/widgets/segs.h"
 #include "ui/widgets/tile.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
@@ -68,13 +69,11 @@
 #define TITLE_Y      (BAR_Y + (BAR_H - LH_14) / 2)
 #define NOTE_Y       (TITLE_Y + 2)          /* a 12 px text on the 14 px title's baseline */
 #define SEGS         4                      /* the segments: the signal path's, or an end's choices */
-#define SEG_H        28
 #define SEG_PAD      11
 #define SEG_PAD_MIN  5
 #define TITLE_MIN    90                     /* the title keeps this much beside the segments */
 #define BIN_PAD      12
 #define C_TRACE      0x48484A               /* the wires, a linked end's ring */
-#define C_PICKED     0x3A3A3C               /* the chosen one of the segments */
 
 /* the grid, in the graph */
 #define X0           46
@@ -138,7 +137,7 @@ static struct {
     struct block_pills pills;       /* On / Off, the effect, the page */
     lv_obj_t *place, *edit;
     lv_obj_t *title, *note;
-    lv_obj_t *seg, *segs[SEGS], *seg_text[SEGS];
+    struct segs seg;
     int seg_form;
     lv_obj_t *tap;
     lv_obj_t *drag_box, *drag_name, *drag_text, *bin, *bin_icon, *bin_text;
@@ -1057,15 +1056,7 @@ static void create_bar(lv_obj_t *root)
     lv_obj_set_pos(s.title, BAR_X, TITLE_Y);
     s.note = theme_label(root, &font_label_12, C_SECOND, 0);
     theme_one_line(s.note, 100);
-    s.seg = theme_box(root, 0, PILL_Y, PILL_H, PILL_H, C_SURFACE);
-    lv_obj_set_style_radius(s.seg, R_TILE, 0);
-    for (int i = 0; i < SEGS; i++) {
-        s.segs[i] = theme_box(s.seg, 2, (PILL_H - SEG_H) / 2, 20, SEG_H, C_SURFACE);
-        lv_obj_set_style_radius(s.segs[i], R_TILE, 0);
-        gesture_bind(s.segs[i], on_seg, i);
-        s.seg_text[i] = theme_label(s.segs[i], &font_label_12, C_SECOND, 0);
-        lv_obj_center(s.seg_text[i]);
-    }
+    segs_create(&s.seg, root, PILL_Y, PILL_H, &font_label_12, on_seg);
     const char *tap = T(MSG_FSKEYS_FN_TAP);
     int tw = 2 * PILL_PAD + text_w(tap, &font_body_14);
     s.tap = pill(root, C_ACCENT);
@@ -1099,7 +1090,7 @@ static void create_bar(lv_obj_t *root)
     lv_obj_set_pos(s.bin_text, BIN_PAD + 15 + 6, (BAR_H - LH_12) / 2);
     s.bin_lit = 0;
 
-    lv_obj_t *all[] = { s.place, s.edit, s.title, s.note, s.seg, s.tap, s.drag_box, s.bin };
+    lv_obj_t *all[] = { s.place, s.edit, s.title, s.note, s.seg.box, s.tap, s.drag_box, s.bin };
     for (unsigned i = 0; i < sizeof all / sizeof all[0]; i++)
         lv_obj_add_flag(all[i], LV_OBJ_FLAG_HIDDEN);
     s.title_set = s.note_set = s.drag_name_set = s.drag_text_set = 0;
@@ -1390,32 +1381,13 @@ static int drag_texts(struct ui_ctx *ui, char *name, unsigned nsize, char *out, 
     return 0;
 }
 
-/* the segments, right-aligned at `right`, n of them, those in `lit` picked; returns their left edge */
-static int segs_lay(const char *const *texts, int n, unsigned lit, int right)
+/* the segments, right-aligned at `right`, n of them, those in `lit` picked, padded as the title beside them leaves
+   room; returns their left edge */
+static int bar_segs(const char *const *texts, int n, unsigned lit, int right)
 {
-    int t[SEGS], sum = 0;
-    for (int i = 0; i < n; i++) {
-        t[i] = text_w(texts[i], &font_label_12);
-        sum += t[i];
-    }
-    int pad = (right - BAR_X - TITLE_MIN - GAP - 4 - sum) / (2 * n);
+    int pad = (right - BAR_X - TITLE_MIN - GAP - segs_width(&s.seg, texts, n, 0)) / (2 * n);
     pad = pad > SEG_PAD ? SEG_PAD : pad < SEG_PAD_MIN ? SEG_PAD_MIN : pad;
-    int w = sum + 2 * pad * n + 4, x = right - w, sx = 2;
-    lv_obj_set_pos(s.seg, x, PILL_Y);
-    lv_obj_set_width(s.seg, w);
-    for (int i = 0; i < SEGS; i++) {
-        show(s.segs[i], i < n);
-        if (i >= n)
-            continue;
-        int on = lit >> i & 1;
-        lv_obj_set_x(s.segs[i], sx);
-        lv_obj_set_width(s.segs[i], t[i] + 2 * pad);
-        sx += t[i] + 2 * pad;
-        theme_set_bg(s.segs[i], on ? C_PICKED : C_SURFACE);
-        theme_set_text(s.seg_text[i], texts[i]);
-        theme_set_color(s.seg_text[i], on ? C_PRIMARY : C_SECOND);
-    }
-    return x;
+    return segs_lay(&s.seg, texts, n, lit, 0, right, pad);
 }
 
 /* the page button left of `right` when there is more than one page; returns what it leaves */
@@ -1476,7 +1448,7 @@ static void refresh_bar(struct ui_ctx *ui)
     if (form == F_BLOCK || form == F_DRAG)
         show(s.title, 0);                   /* the others: title_lay */
     show(s.note, form == F_EMPTY);
-    show(s.seg, form == F_PATH || form == F_END);
+    segs_show(&s.seg, form == F_PATH || form == F_END);
     show(s.tap, form == F_TEMPO);
     show(s.drag_box, form == F_DRAG);
     show(s.bin, form == F_DRAG && drag.active);
@@ -1512,7 +1484,7 @@ static void refresh_bar(struct ui_ctx *ui)
         for (int i = 0; i < SEGS; i++)
             t[i] = T(names[i]);
         s.seg_form = SF_MODES;
-        int x = page_lay(ui, segs_lay(t, SEGS, lit, BAR_R) - GAP);
+        int x = page_lay(ui, bar_segs(t, SEGS, lit, BAR_R) - GAP);
         title_lay(T(MSG_CHAIN_SIGNAL_PATH), x);
         break;
     }
@@ -1524,7 +1496,7 @@ static void refresh_bar(struct ui_ctx *ui)
         for (int i = 0; i < n; i++)
             t[i] = end_text(ui, row, out, kinds[i], opt[i], sizeof opt[i]);
         s.seg_form = SF_END;
-        int x = page_lay(ui, segs_lay(t, n, 1u << cur, BAR_R) - GAP);
+        int x = page_lay(ui, bar_segs(t, n, 1u << cur, BAR_R) - GAP);
         lv_snprintf(text, sizeof text, T(out ? MSG_CHAIN_ENDS_IN : MSG_CHAIN_STARTS_FROM), row + 1);
         title_lay(text, x);
         break;

@@ -26,6 +26,7 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/analyzer.h"
 #include "ui/widgets/block_pills.h"
+#include "ui/widgets/card_row.h"
 #include "ui/widgets/dock.h"
 #include "ui/widgets/tile.h"
 #include "ui/widgets/top_bar.h"
@@ -45,19 +46,12 @@
 #define LH_12     14                            /* font_label_12's line */
 #define LH_14     17                            /* font_body_14's */
 #define DOCK_Y    (UI_H - UI_DOCK_H)
-#define NEXT_H    38                            /* the next row's cards */
-#define NEXT_Y    (DOCK_Y - UI_GAP - NEXT_H)
-#define NEXT_W    ((AVAIL - 2 * UI_GAP) / 3)
-#define NEXT_PAD  10
+#define NEXT_Y    (DOCK_Y - UI_GAP - CARD_ROW_H)  /* the next row's cards */
 #define HINT_Y    (NEXT_Y - 4 - LH_12)
 /* with the spectrum analyser: the pills at the top, the plot down to the dock */
 #define SC_PILLS_Y TABS_Y
 #define PLOT_Y    (SC_PILLS_Y + PILLS_H + UI_GAP)
 #define PLOT_H    (DOCK_Y - UI_GAP - PLOT_Y)
-
-struct next_card {
-    lv_obj_t *box, *label, *tag, *value;
-};
 
 static struct {
     struct tile_named tabs[PRESET_SLOTS];
@@ -67,7 +61,7 @@ static struct {
     int16_t spec_x, mic_w;                      /* placed from their texts' widths in create */
     lv_obj_t *scope;
     lv_obj_t *hint;
-    struct next_card next[3];
+    struct card_row next;
     struct dock dock;
 } s SDRAM_BSS;
 
@@ -282,20 +276,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
     theme_one_line(s.hint, AVAIL - 4);
     lv_obj_set_pos(s.hint, UI_GUTTER + 2, HINT_Y);
-    for (int i = 0; i < 3; i++) {
-        struct next_card *c = &s.next[i];
-        c->box = theme_box(root, UI_GUTTER + i * (NEXT_W + UI_GAP), NEXT_Y, NEXT_W, NEXT_H, C_SUNK);
-        lv_obj_set_style_radius(c->box, R_TILE, 0);
-        gesture_bind(c->box, on_next, i);
-        c->label = theme_label(c->box, &font_label_12, C_SECOND, 0);
-        theme_one_line(c->label, NEXT_W - 2 * NEXT_PAD);
-        lv_obj_set_pos(c->label, NEXT_PAD, 3);
-        c->tag = theme_label(c->box, &font_label_12, C_ACCENT, 0);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -NEXT_PAD, 3);
-        c->value = theme_label(c->box, &font_body_14, C_PRIMARY, 0);
-        theme_one_line(c->value, NEXT_W - 2 * NEXT_PAD);
-        lv_obj_set_pos(c->value, NEXT_PAD, 3 + LH_12);
-    }
+    card_row_create(&s.next, root, NEXT_Y, on_next);
 
     dock_create(&s.dock, root);
     for (int i = 0; i < DOCK_CELLS; i++)
@@ -405,24 +386,17 @@ static void refresh_next(struct ui_ctx *ui, int slot, int rows, int shown)
         int on_mic = mic >= 0 && ui->edit_row >= mic / 3 && ui->edit_row <= (mic + CABIR_PARAMS - 1) / 3;
         theme_set_text(s.hint, T(on_mic ? MSG_EDIT_MIC_ROW : MSG_EDIT_NEXT_ROW));
     }
+    card_row_show(&s.next, shown);
     for (int i = 0; i < 3; i++) {
-        struct next_card *c = &s.next[i];
         int k = row * 3 + i;
         struct rig_param p;
-        int has = shown && k < np && rig_param(r, slot, k, &p) == 0;
-        show(c->box, shown);
-        show(c->label, has);
-        show(c->value, has);
-        show(c->tag, has);
-        if (!has)
+        if (!shown || k >= np || rig_param(r, slot, k, &p) != 0) {
+            card_row_set(&s.next, i, 0, "", "");
             continue;
+        }
         char source[32];
         source_text(r, slot, k, &p, source, sizeof source);
-        theme_set_text(c->tag, source);
-        int tw = source[0] ? text_w(source, &font_label_12) + 6 : 0;
-        lv_obj_set_width(c->label, NEXT_W - 2 * NEXT_PAD - tw);
-        theme_set_text(c->label, p.def.name);
-        theme_set_text(c->value, p.text);
+        card_row_set(&s.next, i, p.def.name, source, p.text);
     }
 }
 

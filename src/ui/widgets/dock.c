@@ -45,7 +45,27 @@ void dock_create(struct dock *d, lv_obj_t *parent)
         c->fill = theme_box(c->track, 0, 0, 0, BAR_H, C_ACCENT);
         c->hold = theme_box(c->box, R_CARD, CARD_H - 3, CARD_W - 2 * R_CARD, 2, C_BG);
         lv_obj_set_style_bg_opa(c->hold, LV_OPA_TRANSP, 0);
+        c->ring = 0;
     }
+}
+
+void dock_ringed(struct dock *d)
+{
+    for (int i = 0; i < DOCK_CELLS; i++) {
+        struct dock_cell *c = &d->cell[i];
+        c->ring = theme_box(c->box, 0, 0, CARD_W, CARD_H, C_BG);
+        lv_obj_set_style_bg_opa(c->ring, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_radius(c->ring, R_CARD, 0);
+        lv_obj_set_style_border_width(c->ring, 2, 0);
+        lv_obj_set_style_border_color(c->ring, rgb(C_PRIMARY), 0);
+        lv_obj_add_flag(c->ring, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+void dock_ring(struct dock *d, int i, int on)
+{
+    if (d->cell[i].ring)
+        show(d->cell[i].ring, on);
 }
 
 static void set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,

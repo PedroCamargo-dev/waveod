@@ -40,13 +40,17 @@ void top_bar_view(int list, void (*fn)(void));
    framed; the icon of the one the footswitches play now is amber. A tap calls fn with its mode. */
 void top_bar_modes(int shown, void (*fn)(int mode));
 
+/* After top_bar_sub: the numbers 1..n (4 at most) as segments at the right end, `shown` (0..n-1) chosen, those in
+   `quiet` (bit i) grey (the modulators: 1-4, the ones off grey). A tap calls fn with its index. */
+void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i));
+
 /* The mode chooser and the scene menu: MENU turns / press pick, EXIT closes (or leaves COPIAR PARA); 1 = consumed.
    Closed on a screen change. */
 int top_bar_input(const struct input_event *ev);
 void top_bar_close(void);
 
-/* Once per loop, after the screen's refresh and before drawing: on the other screens, the scene, the view button
-   and the modes the refresh did not ask for again go, and the title takes the width they leave. */
+/* Once per loop, after the screen's refresh and before drawing: on the other screens, the scene, the view button,
+   the modes and the numbers the refresh did not ask for again go, and the title takes the width they leave. */
 void top_bar_commit(void);
 
 /* Peak levels since the last call, 0..1 of full scale, and the slowest audio block (ms); call at a steady

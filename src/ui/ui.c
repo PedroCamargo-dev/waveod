@@ -668,7 +668,7 @@ void ui_controls(int key, int mode, int link)
 
 void ui_mods(int mod, int link)
 {
-    ctx.mods_mod = mod & 3;
+    ctx.mods_mod = mod < 0 ? MOD_COUNT : mod & 3;  /* MOD_COUNT: their overview */
     ctx.mods_link = link;
     if (ctx.current == SCR_MODS)
         screen_mods.enter(&ctx);

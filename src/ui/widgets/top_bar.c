@@ -5,6 +5,7 @@
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
+#include "ui/widgets/segs.h"
 #include "platform/sdram.h"
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
@@ -54,6 +55,8 @@
 #define PILL_PAD   10               /* a pill of text */
 #define C_MEM      0x636366
 #define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
+#define NUM_PAD    12               /* top_bar_numbers: a number's segment, either side of it */
+#define NUMS_MAX   4
 
 /* the overlays: a sheet rising from the bottom over the dimmed screen, a grabber, a header (the title, and Close on
    the right), then its cards; a card's 2 px border is its own ground, white under the MENU knob's cursor */
@@ -98,7 +101,7 @@
 #define C_MARK_OFF 0x3A3A3C
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
-enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4 };
+enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8 };
 
 static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP, MSG_TOP_DOES_SCENES };
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
@@ -128,6 +131,9 @@ static struct {
     void (*view_fn)(void);
     lv_obj_t *tab_hit[3], *tab[3], *tab_icon[3], *tab_name[3];  /* the footswitch mode a screen shows (CONTROLES) */
     void (*tab_fn)(int mode);
+    struct segs nums;                                     /* a screen's numbered items (the modulators' 1-4) */
+    void (*nums_fn)(int i);
+    int nums_x;                                           /* their left edge */
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
@@ -698,6 +704,14 @@ static void on_tab(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
+static void on_number(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP && s.nums_fn) {
+        s.nums_fn(g->tag);
+        ui->rev++;
+    }
+}
+
 /* ---------------------------------------------------------------- creating */
 
 /* the view button's two drawings, 18 x 14: a list (a mark and a line, three times) and cards (two rows of three) */
@@ -828,6 +842,8 @@ void top_bar_init(void)
         lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);   /* its text: top_bar_modes */
         show(s.tab_hit[m], 0);
     }
+    /* a screen's numbered items, at the right end */
+    segs_create(&s.nums, s.box, BTN_Y, BTN_H, &font_body_14, on_number);
 
     pop_create();
     sp_create();
@@ -914,6 +930,8 @@ static void title_fit(void)
         right = SAVE_X - 3 * (TAB_W + GAP);         /* the first mode pill's left edge */
     if ((s.claimed & CLAIM_SCENE) && right > UI_W - PAD - SCENE_W)
         right = UI_W - PAD - SCENE_W;
+    if ((s.claimed & CLAIM_NUMBERS) && right > s.nums_x)
+        right = s.nums_x;
     lv_obj_set_width(s.title, right - GAP - TITLE_X);
     lv_obj_set_width(s.note, right - GAP - TITLE_X);
 }
@@ -925,9 +943,10 @@ void top_bar_scene(void)
 }
 
 /* After the screen's refresh, before drawing. The other screens' bar: top_bar_sub_note forgets the scene, the view
-   button and the modes, and the refresh asks again for the ones it shows (top_bar_scene, _view, _modes); only here
-   do the others go and the title take its width, so a refresh that asks for the same ones redraws nothing. */
-void top_bar_commit(void)
+   button, the modes and the numbers, and the refresh asks again for the ones it shows (top_bar_scene, _view, _modes,
+   _numbers); only here do the others go and the title take its width, so a refresh that asks for the same ones
+   redraws nothing. Kept out of the main loop's ITCM code (not inlined there). */
+SDRAM_FUNC void top_bar_commit(void)
 {
     if (!s.claiming)
         return;
@@ -935,6 +954,7 @@ void top_bar_commit(void)
     show(s.view_hit, (s.claimed & CLAIM_VIEW) != 0);
     for (int m = 0; m < 3; m++)
         show(s.tab_hit[m], (s.claimed & CLAIM_MODES) != 0);
+    segs_show(&s.nums, (s.claimed & CLAIM_NUMBERS) != 0);
     title_fit();
 }
 
@@ -947,6 +967,7 @@ void top_bar_tabs(enum screen_id active)
     show(s.view_hit, 0);
     for (int m = 0; m < 3; m++)
         show(s.tab_hit[m], 0);
+    segs_show(&s.nums, 0);
     show(s.menu_hit, 1);
     show(s.mode_hit, 1);
     show(s.preset_hit, 1);
@@ -1025,6 +1046,16 @@ void top_bar_modes(int shown, void (*fn)(int mode))
         show(s.tab_hit[m], 1);
     }
     s.claimed |= CLAIM_MODES;
+}
+
+void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i))
+{
+    static const char *const digits[NUMS_MAX] = { "1", "2", "3", "4" };
+    n = n > NUMS_MAX ? NUMS_MAX : n;
+    s.nums_fn = fn;
+    s.nums_x = segs_lay(&s.nums, digits, n, 1u << shown, quiet, UI_W - PAD, NUM_PAD);
+    segs_show(&s.nums, 1);
+    s.claimed |= CLAIM_NUMBERS;
 }
 
 /* 0..1 on the meter's dB scale */
