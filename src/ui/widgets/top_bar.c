@@ -51,10 +51,10 @@
 #define FALL       0.85f            /* level kept per update (the design's ballistics) */
 #define PEAK_FALL  0.012f           /* peak marker drop per update */
 #define DSP_FALL   0.9f
-#define C_PICKED   0x3A3A3C         /* the one shown of a row of pills */
+#define C_PICKED   C_PICKED_BG      /* the one shown of a row of pills */
 #define MODE_PAD   7                /* a pill with an icon: to the icon, then 4 to its name */
 #define PILL_PAD   10               /* a pill of text */
-#define C_MEM      0x636366
+#define C_MEM      C_FAINT 
 #define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
 #define NUM_PAD    12               /* top_bar_numbers: a number's segment, either side of it */
 #define NUMS_MAX   4
@@ -101,7 +101,7 @@
 #define MARK_GAP   2
 #define MARK_X     10
 #define MARK_Y     (SP_H - 8 - MARK)
-#define C_MARK_OFF 0x3A3A3C
+#define C_MARK_OFF C_PICKED_BG
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
 enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8, CLAIM_SWITCH = 16, CLAIM_WORDS = 32,
@@ -727,13 +727,23 @@ static lv_obj_t *button(int x, int w, lv_obj_t **hit, gesture_handler fn, int ta
 
 static void meter_create(int m, int x)
 {
-    static const uint32_t colour[3] = { C_TUNED, C_ACCENT, C_CLIP };
+    const uint32_t colour[3] = { C_TUNED, C_WARN, C_CLIP };
     static const int16_t from[3] = { 0, AMBER_X, RED_X };
     lv_obj_t *track = theme_box(s.box, x, METER_Y, LEVEL_W, METER_H, C_SURFACE);
     for (int z = 0; z < 3; z++)
         s.meter[m].zone[z] = theme_box(track, from[z], 0, 0, METER_H, colour[z]);
     s.meter[m].mark = theme_box(track, 0, 0, PEAK_W, METER_H, C_TUNED);
     show(s.meter[m].mark, 0);
+}
+
+/* A theme taken while the bar stands: theme_recolour goes by value, and Dark's amber is also its accent, so the
+   meters' zones (coloured once) are given theirs by name. */
+void top_bar_retheme(void)
+{
+    const uint32_t colour[3] = { C_TUNED, C_WARN, C_CLIP };
+    for (int m = 0; m < 2; m++)
+        for (int z = 0; z < 3; z++)
+            theme_set_bg(s.meter[m].zone[z], colour[z]);
 }
 
 void top_bar_init(void)
@@ -1120,7 +1130,7 @@ int top_bar_segments_width(const char *const *texts, int n)
 
 void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
 {
-    static const uint32_t bg[3] = { C_SURFACE, C_SURFACE, C_ACCENT }, fg[3] = { C_SECOND, C_PRIMARY, C_BG };
+    const uint32_t bg[3] = { C_SURFACE, C_SURFACE, C_ACCENT }, fg[3] = { C_SECOND, C_PRIMARY, C_BG };
     n = n > PILLS_MAX ? PILLS_MAX : n;
     s.pill_fn = fn;
     int x = s.right;
@@ -1227,7 +1237,7 @@ void top_bar_meters(float in, float out, float block_ms, int mem_percent)
         s.peak[m] = s.level[m] > s.peak[m] - PEAK_FALL ? s.level[m] : s.peak[m] - PEAK_FALL;
         /* what is lit, cut at the colour zones' ends; the peak's mark in its zone's colour while it is ahead */
         static const int16_t end[3] = { AMBER_X, RED_X, LEVEL_W };
-        static const uint32_t colour[3] = { C_TUNED, C_ACCENT, C_CLIP };
+        const uint32_t colour[3] = { C_TUNED, C_WARN, C_CLIP };
         const struct level *l = &s.meter[m];
         int lit = (int)(s.level[m] * LEVEL_W + 0.5f), pk = (int)(s.peak[m] * LEVEL_W + 0.5f) - PEAK_W;
         for (int z = 0, from = 0; z < 3; from = end[z++]) {

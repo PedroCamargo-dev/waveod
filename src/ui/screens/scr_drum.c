@@ -52,7 +52,7 @@
 #define TAG_GAP   6
 #define HINT_X    (UI_GUTTER + 4)
 #define DRAG_PX   10
-#define C_ON_TEXT 0x1A1204                  /* the icon on the green / amber button */
+#define C_ON_TEXT theme_rgb(TR_ON_FILL)     /* the icon on the green / amber button */
 
 enum list { L_STYLE, L_PATTERN };
 #define G_USER  DRUM_GENRES                 /* My rhythms, after the bank's styles */
@@ -469,7 +469,7 @@ static void knobs(const struct ui_ctx *ui, int bpm)
     int user = drum_user_selected(), p = globals_drum_pattern(g), sync = g->drum_sync, global = ui->rig->global_bpm;
     uint32_t h = (uint32_t)(user + 1) | (uint32_t)p << 5 | (uint32_t)s.user_view << 12 | (uint32_t)bpm << 13 |
                  (uint32_t)g->drum_volume << 22;
-    h ^= (uint32_t)(sync | global << 1) << 29 ^ (uint32_t)i18n_lang * 2654435761u ^ (uint32_t)g->drum_genre * 40503u;
+    h ^= (uint32_t)(sync | global << 1) << 29 ^ (uint32_t)(i18n_lang | theme_current() << 4) * 2654435761u ^ (uint32_t)g->drum_genre * 40503u;
     if (h == s.dock_set)
         return;
     s.dock_set = h;

@@ -15,6 +15,7 @@
 #include "ui/ui_internal.h"
 
 void top_bar_init(void);
+void top_bar_retheme(void);            /* after theme_set + theme_recolour: what goes by name */
 
 /* Main screens (PRESET, STOMP, CENAS, CHAIN, TUNER): ≡, the mode (framed when `active` is its tab), the preset. */
 void top_bar_tabs(enum screen_id active);

@@ -87,7 +87,7 @@
 #define PAR_VIS    5
 #define DOT        5
 #define DRAG_RANGE 200                      /* px for a value's whole range */
-#define C_OFF_TRACK 0x3A3A3C                /* a switch that is off */
+#define C_OFF_TRACK C_PICKED_BG             /* a switch that is off */
 #define MAX_STOPS  32
 #define PARTS      20
 

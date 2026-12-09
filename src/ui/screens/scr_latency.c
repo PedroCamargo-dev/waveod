@@ -44,7 +44,7 @@
 #define BAR_W     (UI_W - 2 * UI_GUTTER)
 #define PART_GAP  2
 #define PARTS_Y   (BAR_Y + BAR_H + 4)
-#define C_PART    0x8E8E93                      /* the buffers' part */
+#define C_PART    C_MID                         /* the buffers' part */
 
 /* the segments from left to right: the cables, then the one without (the routes' numbers are the protocol's) */
 static const uint8_t order[LAT_ROUTES] = { LAT_OUT_L, LAT_OUT_R, LAT_SEND, LAT_AUX, LAT_PRESET };

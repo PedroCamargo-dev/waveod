@@ -25,7 +25,7 @@
 #define TOAST_PAD_Y   7
 #define TOAST_BOTTOM  70            /* its bottom edge this far up: over the knobs' dock */
 #define TOAST_TEXT_W  (UI_W - 2 * UI_GUTTER - 2 * TOAST_PAD_X)
-#define C_TOAST       0x3A3A3C
+#define C_TOAST       C_PICKED_BG
 #define METER_MS      50
 #define STATS_MS      250
 #define PEDAL_DRAW_MS 40
@@ -798,6 +798,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     loads_seen = rig->loads;
     rig->scene_auto = !settings->scene_manual;
     i18n_set(settings->language);
+    theme_set(settings->theme);
     top_bar_init();
     gesture_cursor_set(settings->touch_cursor);
     ui_changed();
@@ -820,19 +821,37 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     boot_start();
 }
 
-/* The language changed: every screen is built again in it (texts set once at creation follow too), the one shown
-   entered again where it was. Called from ui_tick, never while a screen handles an event. */
-static void relang(void)
+/* Every screen built again (its texts and colours set once at creation follow the language and the theme), the one
+   shown entered again where it was. Called from ui_tick, never while a screen handles an event. */
+static void rebuild(void)
 {
-    i18n_set(ctx.settings->language);
     top_bar_close();
     for (int i = 0; i < SCR_COUNT; i++) {
         lv_obj_clean(roots[i]);
+        lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
         screens[i]->create(&ctx, roots[i]);
     }
     if (screens[ctx.current]->enter)
         screens[ctx.current]->enter(&ctx);
     ui_changed();
+}
+
+static void relang(void)
+{
+    i18n_set(ctx.settings->language);
+    rebuild();
+}
+
+/* The theme changed. What lives on the top layer is made once (the bar, the sheets, the toast, the notices): its
+   colours are turned into the new theme's where they stand. */
+_Static_assert(THEME_COUNT == SETTINGS_THEMES, "settings.theme holds an enum theme_id");
+static void retheme(void)
+{
+    int from = theme_current();
+    theme_set(ctx.settings->theme);
+    theme_recolour(lv_layer_top(), from);
+    top_bar_retheme();
+    rebuild();
 }
 
 /* ---------------------------------------------------------------- input */
@@ -970,6 +989,8 @@ void ui_tick(void)
         gesture_cursor_set(ctx.settings->touch_cursor);
         if (ctx.settings->language != i18n_lang)
             relang();
+        if (ctx.settings->theme != theme_current())
+            retheme();
         ui_changed();
     }
     if (ctx.rig->gen != rig_gen || globals_generation() != globals_gen) {      /* changed elsewhere (the editor) */

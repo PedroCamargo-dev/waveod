@@ -37,7 +37,7 @@
 #define MARK_GAP   2
 #define MARK_X     10
 #define MARK_Y     (FS_KEYS_H - 9 - MARK)
-#define C_MARK_OFF 0x3A3A3C
+#define C_MARK_OFF C_PICKED_BG
 
 /* the chain view: the map, then the keys */
 #define MAP_Y    (UI_TOPBAR_H + 4)
@@ -63,7 +63,7 @@
 #define M_WIRE_PTS 10
 #define M_ICON_X 4
 #define M_TEXT_X 20                         /* the tag beside the icon: up to 4 letters (LOOP) */
-#define C_MAP_WIRE 0x48484A
+#define C_MAP_WIRE C_EDGE  
 
 enum { V_CARDS, V_CHAIN, V_CHAIN_BANK };     /* settings.scene_view */
 

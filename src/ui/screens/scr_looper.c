@@ -464,12 +464,12 @@ static void cards(const struct looper_status *st)
 {
     int a = st->state == LOOP_EMPTY ? 0 : st->state == LOOP_PLAY ? 1 : 2;      /* A records, overdubs, plays */
     int on = looper_auto(), layer = st->layer;
-    uint32_t h = (uint32_t)(a | layer << 2 | on << 4 | st->state << 5) ^ (uint32_t)i18n_lang << 12;
+    uint32_t h = (uint32_t)(a | layer << 2 | on << 4 | st->state << 5) ^ (uint32_t)i18n_lang << 12 ^ (uint32_t)theme_current() << 16;
     if (h == s.cards_set)
         return;
     s.cards_set = h;
     static const uint16_t a_names[3] = { MSG_LOOPER_REC, MSG_LOOPER_DUB, MSG_LOOPER_PLAY };
-    static const uint32_t a_cols[3] = { C_CLIP, C_ACCENT, C_TUNED };
+    const uint32_t a_cols[3] = { C_CLIP, C_ACCENT, C_TUNED };
     int rec = st->state == LOOP_REC, dub = st->state == LOOP_DUB;
     fs_card_paint(&s.cards[0], rec ? fs_dim(C_CLIP) : dub ? C_ACCENT_BG : C_SURFACE, 0, a_cols[a]);
     fs_card_text(&s.cards[0], 0, 0, T(a_names[a]), C_PRIMARY, "", C_SECOND, 0);
@@ -486,7 +486,7 @@ static void cards(const struct looper_status *st)
 /* the knobs: the levels, and where it records (only while empty) */
 static void knobs(const struct globals *g, int post, int fixed)
 {
-    uint32_t h = (uint32_t)(g->loop_rec | g->loop_play << 8 | post << 16 | fixed << 17) ^ (uint32_t)i18n_lang << 20;
+    uint32_t h = (uint32_t)(g->loop_rec | g->loop_play << 8 | post << 16 | fixed << 17) ^ (uint32_t)i18n_lang << 20 ^ (uint32_t)theme_current() << 24;
     if (h == s.dock_set)
         return;
     s.dock_set = h;

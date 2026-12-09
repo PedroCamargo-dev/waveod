@@ -24,8 +24,8 @@
 #define PAD      10                  /* the texts from the panel's edges */
 #define LH_12    14
 #define DOT      8
-#define C_GRID   0x232325
-#define C_BEFORE 0x8E8E93
+#define C_GRID   C_DEEP  
+#define C_BEFORE C_MID   
 
 static const float grid_db[] = {-20.0f, -40.0f, -60.0f};
 static const struct { float hz; const char *text; } grid_hz[] = {

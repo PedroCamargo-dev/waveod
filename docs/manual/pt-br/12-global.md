@@ -141,6 +141,7 @@ todos os presets, que funcionam sempre que o preset não tem uma ação própria
 | `Brightness` | O brilho da tela, de 10 a 100 % em passos de 10 (`60%` de fábrica). |
 | `Screen turns off` | `Never` (como vem de fábrica), ou `After 1 min`, 5, 10, 30 ou 60 minutos: quando nenhum controle é tocado por esse tempo, a tela apaga. O próximo controle a acende de novo; mexer no **MASTER** ou num pedal de expressão também. Veja [Quando a tela apaga](01-getting-around.md#quando-a-tela-apaga). |
 | `Language` | `English`, `Português`, `Español`, `Deutsch` ou `Italiano`: o idioma das telas. Elas mudam na hora. |
+| `Theme` | As cores das telas: `Dark` (como vem de fábrica), `Midnight` (fundo preto-azulado, com azul no que está ativo), `Carbon` (preto e branco, só os blocos têm cor) ou `Light` (cartões brancos sobre fundo claro). Elas mudam na hora. |
 | `Touch mark` | `On` mostra uma marca onde o dedo toca, para testar a tela sensível ao toque. `Off` como vem de fábrica. |
 | `Scenes screen` | Como é a tela inicial do modo Cenas: `Cards` (como vem de fábrica), `Chain` (um pequeno mapa da cadeia acima das quatro cenas, cada bloco aceso enquanto está ligado) ou `Chain + bank` (o mesmo, com **BANK −** e **BANK +** sobre as cenas 3 e 4). Veja [As visualizações da cadeia](02-playing-live.md#as-visualizações-da-cadeia). |
 

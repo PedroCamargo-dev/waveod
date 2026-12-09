@@ -72,7 +72,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
+    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
     R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_COUNT
 };
 
@@ -104,6 +104,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_BRIGHTNESS] = MSG_SETTINGS_BRIGHTNESS,
     [R_CURSOR] = MSG_SETTINGS_CURSOR,
     [R_LANGUAGE] = MSG_SETTINGS_LANGUAGE,
+    [R_THEME] = MSG_SETTINGS_THEME,
     [R_CAB_ENGINE] = MSG_SETTINGS_CAB_ENGINE,
     [R_SPILL] = MSG_SETTINGS_SPILL,
     [R_SCENE_EDIT] = MSG_SETTINGS_SCENE_EDIT,
@@ -147,7 +148,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_CURSOR, R_SCENE_VIEW, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME, R_CURSOR, R_SCENE_VIEW }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { -1 }, R_ABOUT },
 };
@@ -442,6 +443,12 @@ static void change(struct ui_ctx *ui, int row, int d)
             settings_apply(st);
         }
         break;
+    case R_THEME:                           /* ui_tick builds every screen again in its colours */
+        if (d) {
+            st->theme = (uint8_t)((st->theme + THEME_COUNT + d % THEME_COUNT) % THEME_COUNT);
+            settings_apply(st);
+        }
+        break;
     case R_CAB_ENGINE:                      /* A / B: the preset reloads on the other engine */
         if (d) {
             st->cab_original = !st->cab_original;
@@ -610,6 +617,9 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "waveod"); return -1;
     case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
+    case R_THEME:
+        lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (st->theme < THEME_COUNT ? st->theme : 0)));
+        return -1;
     case R_SPILL:
         if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
             lv_snprintf(out, size, T(MSG_SETTINGS_SPILL_UP_TO), settings_spill_ms[st->spill] / 1000);

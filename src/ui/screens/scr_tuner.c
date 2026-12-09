@@ -54,7 +54,7 @@ LV_FONT_DECLARE(font_note_140)
 #define ROW_Y       (SCALE_Y + SCALE_H + 6)  /* the reading: Hz, the word, the cents */
 #define ROW_X       (PAD + 4)
 #define HINT_Y      (ROW_Y + 24 + 6)
-#define C_TICK      0x48484A
+#define C_TICK      C_EDGE  
 #define STROBE_IN   6                       /* the stripes' box inside the scale's */
 #define STROBE_X    (SCALE_X + STROBE_IN)
 #define STROBE_W    436                     /* about as wide as the ticks */

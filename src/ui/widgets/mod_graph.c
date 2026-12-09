@@ -5,7 +5,7 @@
 #include "ui/sdram_code.h"           /* last: drawn from SDRAM like the screens */
 
 #define CYCLES 2                    /* LFO cycles drawn */
-#define C_STEP 0x3A3A3C             /* a sequence's steps */
+#define C_STEP C_PICKED_BG          /* a sequence's steps */
 #define MARGIN 2                    /* redrawn around the point (its edge is smoothed) */
 
 struct area { int l, r, t, b; };

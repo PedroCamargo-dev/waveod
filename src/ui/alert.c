@@ -24,10 +24,10 @@
 #define ICON_GAP   6
 #define ROW_H      44               /* a note's OK, under the line */
 #define PILL_H     30               /* a problem's OK */
-#define C_TEXT_NOTE    0xC7C7CC
-#define C_LINE_NOTE    0x48484A
-#define C_PROBLEM_BG   0x2B210E
-#define C_TEXT_PROBLEM 0xD9B77A
+#define C_TEXT_NOTE    theme_rgb(TR_NOTE)
+#define C_LINE_NOTE    C_EDGE  
+#define C_PROBLEM_BG   theme_rgb(TR_PROBLEM_BG)
+#define C_TEXT_PROBLEM theme_rgb(TR_PROBLEM)
 
 static lv_obj_t *veil, *box, *icon, *title, *text, *line, *ok, *ok_text;
 

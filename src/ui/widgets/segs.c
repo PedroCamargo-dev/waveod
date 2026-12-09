@@ -5,7 +5,13 @@
 
 #define INSET     2                 /* the segments inside the box */
 #define RING      2
-#define C_PICKED  0x3A3A3C          /* the chosen ones */
+#define C_PICKED  C_PICKED_BG       /* the chosen ones */
+#define GROUND_SURFACE 0xFFFFFFFFu  /* segs.ground until segs_ground: the surface of the theme of now */
+
+static uint32_t ground(const struct segs *g)
+{
+    return g->ground == GROUND_SURFACE ? C_SURFACE : g->ground;
+}
 
 static void show(lv_obj_t *o, int on)
 {
@@ -26,7 +32,7 @@ void segs_create(struct segs *g, lv_obj_t *parent, int y, int h, const lv_font_t
 {
     g->font = font;
     g->ring = 0;
-    g->ground = C_SURFACE;
+    g->ground = GROUND_SURFACE;
     g->cursor = -2;
     g->lit = 0;
     g->box = theme_box(parent, 0, y, h, h, C_SURFACE);
@@ -48,9 +54,9 @@ static void paint(struct segs *g, int i, const char *text, int sx, int w, int on
     g->lit = (uint8_t)((g->lit & ~(1u << i)) | (unsigned)(on != 0) << i);
     lv_obj_set_x(g->seg[i], sx);                    /* (LVGL leaves a value that is the same alone) */
     lv_obj_set_width(g->seg[i], w);
-    theme_set_bg(g->seg[i], on ? C_PICKED : g->ground);
+    theme_set_bg(g->seg[i], on ? C_PICKED : ground(g));
     if (g->cursor > -2)                             /* the cursor's ring: its ground when not on it */
-        theme_set_border(g->seg[i], i == g->cursor ? C_PRIMARY : on ? C_PICKED : g->ground);
+        theme_set_border(g->seg[i], i == g->cursor ? C_PRIMARY : on ? C_PICKED : ground(g));
     theme_set_text(g->text[i], text);
     theme_set_color(g->text[i], quiet ? C_QUIET : on ? C_PRIMARY : C_SECOND);
 }
@@ -138,5 +144,5 @@ void segs_cursor(struct segs *g, int i)
             lv_obj_set_style_border_width(g->seg[k], RING, 0);
     g->cursor = (int8_t)(i < 0 ? -1 : i);
     for (int k = 0; k < SEGS_MAX; k++)
-        theme_set_border(g->seg[k], k == g->cursor ? C_PRIMARY : (g->lit >> k & 1) ? C_PICKED : g->ground);
+        theme_set_border(g->seg[k], k == g->cursor ? C_PRIMARY : (g->lit >> k & 1) ? C_PICKED : ground(g));
 }

@@ -53,7 +53,7 @@
 #define LEVEL_PAD 9
 #define RING      2
 #define BD_TOP    10                        /* the spectrum's picture from the card's top and bottom (138 rows) */
-#define C_HANDLE  0x3A3A3C                  /* a stage that is on */
+#define C_HANDLE  C_PICKED_BG               /* a stage that is on */
 #define STAGES    9
 #define BANDS     8                         /* stages with a handle (not the level) */
 

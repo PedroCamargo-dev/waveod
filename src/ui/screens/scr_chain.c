@@ -74,7 +74,7 @@
 #define TITLE_MIN    90                     /* the title keeps this much beside the segments */
 #define BIN_PAD      12
 #define BIN_REACH    12                     /* a drop this far outside the bin still counts as on it */
-#define C_TRACE      0x48484A               /* the wires, a linked end's ring */
+#define C_TRACE      C_EDGE                 /* the wires, a linked end's ring */
 
 /* the grid, in the graph */
 #define X0           46

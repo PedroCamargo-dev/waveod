@@ -19,6 +19,7 @@
 #include "platform/safety.h"
 #include "platform/touch.h"
 #include "ui/i18n.h"
+#include "ui/theme.h"
 #include "ui/ui.h"
 #include "usb/usb_device.h"
 #include "editor/editor.h"
@@ -64,6 +65,7 @@ void app_init(void)
     int started_safe = boot == 1;
     settings_load(&settings, &rig.src);
     i18n_set(settings.language);
+    theme_set(settings.theme);
     boot_texts(boot);
     recovery_clock(&settings);              /* after a crash with the CPU overclocked: back to 600 MHz */
     settings_apply(&settings);

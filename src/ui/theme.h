@@ -7,24 +7,74 @@
 
 #include "lvgl.h"
 
-/* palette */
-#define C_BG          0x0A0A09
-#define C_LINE        0x1F1E1C
-#define C_OFF         0x5E5C57
-#define C_TEXT        0xEDEBE6
-#define C_ACCENT      0xF2AF48      /* amber */
-#define C_TUNED       0x75DF8F      /* green: in tune, meter below -15 dB */
-#define C_CLIP        0xFB5855      /* red: meter top segments */
+/* The palette: a colour is a role, and the theme chosen (Settings › Display › Theme, settings.theme) gives each role
+   its value. THEME_DARK is the design's own; the values beside the roles are its. C_* reads the table, so it is not
+   a constant: a static table of colours keeps roles (enum theme_role) and reads theme_rgb. */
+enum theme_id { THEME_DARK, THEME_MIDNIGHT, THEME_CARBON, THEME_LIGHT, THEME_COUNT };
+
+enum theme_role {
+    TR_BG,          /* 0x0A0A09 the ground */
+    TR_LINE,        /* 0x1F1E1C */
+    TR_OFF,         /* 0x5E5C57 */
+    TR_TEXT,        /* 0xEDEBE6 */
+    TR_ACCENT,      /* 0xF2AF48 what is active (the design's amber); text on a fill of it is the ground's colour */
+    TR_TUNED,       /* 0x75DF8F green: in tune, meter below -15 dB */
+    TR_CLIP,        /* 0xFB5855 red: meter top segments */
+    TR_SURFACE,     /* 0x1C1C1E cards, pills, round buttons */
+    TR_SUNK,        /* 0x141415 a block that is off */
+    TR_RAISED,      /* 0x2C2C2E tracks, marks on a surface */
+    TR_PRIMARY,     /* 0xF5F5F7 text */
+    TR_SECOND,      /* 0xA1A1A6 labels, units */
+    TR_QUIET,       /* 0x7C7C82 what is off or empty */
+    TR_ACCENT_BG,   /* 0x33270F behind accent text: the active one of a set */
+    TR_WARN,        /* 0xF2AF48 amber that means "careful" whatever the accent: meters, the looper's overdub, LEDs */
+    TR_EDGE,        /* 0x48484A wires, ticks, dashed frames, a key under the finger */
+    TR_PICKED,      /* 0x3A3A3C the chosen one of a row of pills, an off switch's track, the toast */
+    TR_DEEP,        /* 0x232325 grid lines, the speaker's cap */
+    TR_MID,         /* 0x8E8E93 */
+    TR_FAINT,       /* 0x636366 */
+    TR_NOTE,        /* 0xC7C7CC a note's text */
+    TR_PROBLEM_BG,  /* 0x2B210E a problem's card */
+    TR_PROBLEM,     /* 0xD9B77A and its text */
+    TR_ACCENT_DIM,  /* 0x93692C the accent half way to the ground */
+    TR_ACCENT_LOW,  /* 0x5C4520 the accent dim on a surface */
+    TR_ON_FILL,     /* 0x1A1204 an icon on a green / amber button */
+    TR_COUNT
+};
+
+extern const uint32_t *theme_now;           /* the chosen theme's values, by role */
+#define theme_rgb(role) (theme_now[role])
+
+#define C_BG          theme_rgb(TR_BG)
+#define C_LINE        theme_rgb(TR_LINE)
+#define C_OFF         theme_rgb(TR_OFF)
+#define C_TEXT        theme_rgb(TR_TEXT)
+#define C_ACCENT      theme_rgb(TR_ACCENT)
+#define C_TUNED       theme_rgb(TR_TUNED)
+#define C_CLIP        theme_rgb(TR_CLIP)
 
 /* The rounded style, on every screen: filled shapes on the ground, no frames. What can be touched is a surface;
-   amber is what is active; the category colours are theme_menu_color / theme_menu_dim. */
-#define C_SURFACE     0x1C1C1E      /* cards, pills, round buttons */
-#define C_SUNK        0x141415      /* a block that is off */
-#define C_RAISED      0x2C2C2E      /* tracks, marks on a surface */
-#define C_PRIMARY     0xF5F5F7      /* text */
-#define C_SECOND      0xA1A1A6      /* labels, units */
-#define C_QUIET       0x7C7C82      /* what is off or empty */
-#define C_ACCENT_BG   0x33270F      /* behind amber text: the active one of a set */
+   the accent is what is active; the category colours are theme_menu_color / theme_menu_dim. */
+#define C_SURFACE     theme_rgb(TR_SURFACE)
+#define C_SUNK        theme_rgb(TR_SUNK)
+#define C_RAISED      theme_rgb(TR_RAISED)
+#define C_PRIMARY     theme_rgb(TR_PRIMARY)
+#define C_SECOND      theme_rgb(TR_SECOND)
+#define C_QUIET       theme_rgb(TR_QUIET)
+#define C_ACCENT_BG   theme_rgb(TR_ACCENT_BG)
+#define C_WARN        theme_rgb(TR_WARN)
+#define C_EDGE        theme_rgb(TR_EDGE)
+#define C_PICKED_BG   theme_rgb(TR_PICKED)
+#define C_DEEP        theme_rgb(TR_DEEP)
+#define C_MID         theme_rgb(TR_MID)
+#define C_FAINT       theme_rgb(TR_FAINT)
+
+/* The theme from now on (out of range: THEME_DARK). Objects made before keep their colours: theme_recolour gives
+   an object and its children the new theme's value wherever they hold the old one's (ui.c, for the top layer; the
+   screens are built again). */
+void theme_set(int theme);
+int theme_current(void);
+void theme_recolour(lv_obj_t *obj, int from);
 
 /* layout (480 x 272) */
 #define UI_W          480
@@ -50,7 +100,7 @@ LV_FONT_DECLARE(font_hero_76)
 
 static inline lv_color_t rgb(uint32_t c) { return lv_color_hex(c); }
 
-/* Category colour of a menu: bright (block on) and dim (card background). Routing blocks are white. */
+/* Category colour of a menu: bright (block on) and dim (card background), for the theme. Routing blocks are white. */
 uint32_t theme_menu_color(int menu);
 uint32_t theme_menu_dim(int menu);
 uint32_t theme_led_colour(int led);              /* enum led_colour as a screen colour */

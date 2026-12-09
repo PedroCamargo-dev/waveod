@@ -4,7 +4,7 @@
 
 #define END_PAD    10               /* Close: the text in a pill (a ring when the cursor is there) */
 #define END_R      6                /* its pill's right edge from the screen's */
-#define C_GRAB     0x48484A
+#define C_GRAB     C_EDGE  
 #define LH_14      17               /* font_body_14's line */
 
 static void show(lv_obj_t *o, int on)

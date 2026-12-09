@@ -140,6 +140,7 @@ every preset, which work wherever the preset has none of its own.
 | `Brightness` | The screen's brightness, 10 to 100 % in steps of 10 (`60%` as the pedal comes). |
 | `Screen turns off` | `Never` (as the pedal comes), or `After 1 min`, 5, 10, 30 or 60 minutes: when no control has been touched for that long, the screen goes dark. The next control lights it again; moving **MASTER** or an expression pedal does too. See [When the screen goes dark](01-getting-around.md#when-the-screen-goes-dark). |
 | `Language` | `English`, `Português`, `Español`, `Deutsch` or `Italiano`: the language of the screens. They change at once. |
+| `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own) or `Light` (white cards on a light ground). They change at once. |
 | `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
 | `Scenes screen` | How the Scenes home screen looks: `Cards` (as the pedal comes), `Chain` (a small map of the chain above the four scenes, each block lit while it is on) or `Chain + bank` (the same, with **BANK −** and **BANK +** over scenes 3 and 4). See [The chain views](02-playing-live.md#the-chain-views). |
 

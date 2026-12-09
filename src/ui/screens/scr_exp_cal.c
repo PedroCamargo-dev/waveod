@@ -42,7 +42,7 @@
 #define LH_12      14
 #define MIN_SPAN   32                       /* a shorter range is a mistake */
 #define TOE_MARGIN 8                        /* a press this far past the toe is the toe switch */
-#define C_RANGE    0x5C4520                 /* the calibrated range on the travel: dim amber */
+#define C_RANGE    theme_rgb(TR_ACCENT_LOW) /* the calibrated range on the travel: dim amber */
 
 /* the pedal drawn (in the card): its base, the treadle on its pivot, the toe switch on the base under the toe */
 #define BASE_X     22

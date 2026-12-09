@@ -35,7 +35,7 @@
 #define CORNER_W  (2 * FS_COL_W + FS_COL_GAP - 2)
 #define NUMBER_Y  (FS_HEAD_Y + 6)           /* the number's line, then the preset playing under it */
 #define NUMBER_H  28
-#define C_AMBER_DIM 0x93692C                /* the playing letter between blinks: amber half on its ground */
+#define C_AMBER_DIM theme_rgb(TR_ACCENT_DIM) /* the playing letter between blinks: amber half on its ground */
 
 static struct {
     struct fs_corner corner;

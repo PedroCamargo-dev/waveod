@@ -67,9 +67,9 @@
 #define PI_F        3.14159265f
 #define GRAB_R      22                          /* px around a mic (front) or its body (side) that pick it up */
 #define TAIL_R      14                          /* px around the back of its body that take the angle */
-#define C_STROKE    0x48484A                    /* the speaker's lines */
-#define C_CAP       0x232325
-#define C_OTHER     0x3A3A3C                    /* the other mic */
+#define C_STROKE    C_EDGE                      /* the speaker's lines */
+#define C_CAP       C_DEEP  
+#define C_OTHER     C_PICKED_BG                 /* the other mic */
 
 enum { GRAB_NONE, GRAB_MIC, GRAB_TAIL };
 

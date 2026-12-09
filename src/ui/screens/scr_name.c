@@ -34,7 +34,7 @@
 #define PITCH_Y   (KEY_H + KEY_GAP)
 #define KEY_W     ((UI_W - 2 * UI_GUTTER - 9 * KEY_GAP) / 10)
 #define PITCH_X   (KEY_W + KEY_GAP)
-#define C_PRESSED 0x48484A                  /* a key under the finger */
+#define C_PRESSED C_EDGE                    /* a key under the finger */
 
 static const char *const letters[4] = { "1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM.'/" };
 
