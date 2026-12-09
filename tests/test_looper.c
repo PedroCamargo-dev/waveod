@@ -108,6 +108,26 @@ void test_looper(void)
     looper_command(LOOP_CMD_CLEAR);
     run(1, 0, LOOP_POST, 0);
 
+    /* stopping or erasing gives the wait up: the guitar no longer starts anything; arming again waits again */
+    for (int k = 0; k < 2; k++) {
+        looper_arm(1);
+        run(2, 0, LOOP_POST, 0);
+        looper_command(k ? LOOP_CMD_CLEAR : LOOP_CMD_STOP);
+        run(1, 0, LOOP_POST, 0);
+        looper_status(&st);
+        int off = !st.armed;
+        run(5, 1, LOOP_POST, 0);
+        looper_status(&st);
+        CHECK(off && st.state == LOOP_EMPTY && !st.armed, "%s ends the wait of auto record: the guitar starts nothing",
+              k ? "erasing" : "stopping");
+    }
+    looper_arm(1);
+    run(5, 1, LOOP_POST, 0);
+    looper_status(&st);
+    CHECK(st.state == LOOP_REC, "armed again after that: the guitar starts the recording");
+    looper_command(LOOP_CMD_CLEAR);
+    run(1, 0, LOOP_POST, 0);
+
     test_looper_modes();
     test_looper_sync();
     test_looper_drums();

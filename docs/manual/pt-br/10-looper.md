@@ -37,7 +37,7 @@ baixo:
 | Controle | O que faz |
 |---|---|
 | **A** | `Record` com o looper vazio; `Play` enquanto grava (o loop fecha e toca); `Overdub` enquanto toca; `Play` enquanto sobrepõe ou com o loop parado. Com a gravação automática ligada, a gravação e as sobreposições esperam a guitarra ([abaixo](#gravação-automática)). |
-| **B** | Parar. Também cancela uma gravação ou reprodução que está esperando o tempo para começar. |
+| **B** | Parar. Também cancela uma gravação ou reprodução que está esperando o tempo ou a guitarra para começar. |
 | Segurar **B** | Apagar o loop. |
 | **C** | Desfazer a última sobreposição, quando você tira o pé; pise de novo para refazer. Não funciona durante uma sobreposição. |
 | **D** | Ligar ou desligar a gravação automática, quando você tira o pé. |
@@ -80,9 +80,9 @@ e toca.
 
 Com a gravação automática ligada (**D**: o cartão mostra `Auto rec: on`), pisar em **A** não começa a gravar na hora:
 o looper mostra `Waiting for the guitar` (e, com o looper vazio, `Start playing: recording starts with the guitar`) e
-começa quando você começa a tocar. Isso vale também para as sobreposições. Para desistir da espera, desligue a
-gravação automática com **D**: parar ou apagar não cancela a espera. A gravação automática fica desligada toda vez
-que a pedaleira liga.
+começa quando você começa a tocar. Isso vale também para as sobreposições. Para desistir da espera, pise em **B**
+(isso também para um loop que está tocando) ou desligue a gravação automática com **D**. Apagar o loop também encerra
+a espera. A gravação automática fica desligada toda vez que a pedaleira liga.
 
 ### Meia velocidade e reverso
 

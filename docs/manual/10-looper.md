@@ -36,7 +36,7 @@ The top bar shows **‹**, `Looper`, and under it a reminder of what the buttons
 | Control | What it does |
 |---|---|
 | **A** | `Record` when empty; `Play` while recording (the loop closes and plays); `Overdub` while playing; `Play` while overdubbing or stopped. With auto record on, recording and overdubs wait for the guitar ([below](#auto-record)). |
-| **B** | Stop. It also cancels a start that waits for the beat. |
+| **B** | Stop. It also cancels a start that waits for the beat or for the guitar. |
 | Hold **B** | Erase the loop. |
 | **C** | Undo the last overdub, when you let it go; step on it again to redo it. Not while overdubbing. |
 | **D** | Turn auto record on or off, when you let it go. |
@@ -77,8 +77,9 @@ Either way the drums are not recorded. When a recording reaches the longest a lo
 
 With auto record on (**D**: the card reads `Auto rec: on`), stepping on **A** does not start recording at once: the
 looper shows `Waiting for the guitar` (and, while empty, `Start playing: recording starts with the guitar`), and
-starts when you begin to play. It works for overdubs too. To give up waiting, turn auto record off with **D**:
-stopping or erasing does not cancel it. Auto record is off every time the pedal starts.
+starts when you begin to play. It works for overdubs too. To give up waiting, step on **B** (it also stops a loop
+that is playing) or turn auto record off with **D**. Erasing the loop ends the wait too. Auto record is off every
+time the pedal starts.
 
 ### Half speed and reverse
 

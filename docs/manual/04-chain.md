@@ -85,8 +85,8 @@ what will happen when you let go: the block's name, then what happens to it.
 | On an empty place | The block moves there. | `goes to slot 12` |
 | On another block | The two swap places. | `swaps places with AC-Boost` |
 | In the gap between two places | The block goes in between, and the blocks after the gap move along by one. The chain shows the result while your finger is there. | `goes between Gate 1 and AC-Boost` (at the ends of a path: `goes before Room`, `goes after Volume`) |
-| On the bar under the chain, or lower | The block is removed. `Drop here to remove`, at the right of the bar, turns red. | `is removed when you let go` |
-| Back on its own place, on the top bar, or away from the places | Nothing changes. | `stays where it was` |
+| On `Drop here to remove`, at the right of the bar under the chain | The block is removed. `Drop here to remove` turns red. | `is removed when you let go` |
+| Back on its own place, on the top bar, on the rest of the bar, or away from the places | Nothing changes. | `stays where it was` |
 
 With two paths ([below](#two-paths-and-left-and-right)), a block dropped into a gap joins the path of that gap; next
 to a ◆, the side of it your finger is on chooses the path. The blocks that move along to make room stay on their own
@@ -95,9 +95,9 @@ path. If that path has no empty place left, a red line shows in the gap and the 
 
 ### How to remove a block
 
-![Carrying the drive onto the bar: it is removed when you let go](images/04_remove.png)
+![Carrying the drive onto Drop here to remove: it is removed when you let go](images/04_remove.png)
 
-1. Hold the block and drag it down onto the bar under the chain. `Drop here to remove` turns red.
+1. Hold the block and drag it down onto `Drop here to remove`, at the right of the bar under the chain. It turns red.
 2. Let go. `Block removed` appears and the place is empty.
 
 Or turn the **MENU knob** to the block and hold the knob down until `Block removed` appears.
@@ -312,6 +312,6 @@ An effect you add to the pedal from your computer can be removed again later. A 
 block, but its name shows `Missing`. The block lets the sound through unchanged, so the rest of the preset works as
 before.
 
-You can leave it, remove it (drag it onto the bar under the chain), or give it another effect: select it and tap its
+You can leave it, remove it (drag it onto `Drop here to remove`), or give it another effect: select it and tap its
 name in the bar, or press **CTRL** on its screen, and choose one. If the effect is put back on the pedal, the block
 works again.

@@ -221,5 +221,5 @@ void rig_library_changed(struct rig *r);
 int rig_save(struct rig *r, int index);
 
 /* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index
-   goes where the edited preset came from (an empty place leaves an empty preset). 0 = both written. */
+   goes where the edited preset came from (a free place leaves that one free). 0 = both written. */
 int rig_swap(struct rig *r, int index);

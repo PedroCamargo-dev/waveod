@@ -434,9 +434,13 @@ static void mod_knob(struct ui_ctx *ui, int field, int d)
     }
 }
 
-/* modulator `mod` shown, the cursor on its types */
+static void learned(struct ui_ctx *ui, int key, int hold);
+
+/* modulator `mod` shown, the cursor on its types; a trigger one was waiting for is not waited for any more */
 static void choose(struct ui_ctx *ui, int mod)
 {
+    if (ui->learned == learned)
+        ui_learn(0);
     s.mod = ((mod % MOD_COUNT) + MOD_COUNT) % MOD_COUNT;
     s.at = stop_of(K_TYPE, 0);
     s.row = 0;
@@ -484,8 +488,11 @@ static void knob(struct ui_ctx *ui, struct stop a, int d)
     case K_TRIG:  trig_when(ui, a.id, d); return;
     default:      return;
     }
-    if (m->type != type)
+    if (m->type != type) {
         s.row = 0;
+        if (ui->learned == learned)                 /* no longer an ADSR: no trigger to wait for */
+            ui_learn(0);
+    }
     collect(ui);                                    /* a type, sync or mode change shows other settings */
     edited(ui);
 }
@@ -523,6 +530,7 @@ static void remove_at(struct ui_ctx *ui)
 static void learned(struct ui_ctx *ui, int key, int hold)
 {
     (void)hold;
+    ui->rev++;                              /* the wait is over whatever came: "Waiting..." is the + again */
     if (the_mod(ui)->type != MOD_ADSR)
         return;
     if (CK_IS_PEDAL(key)) {

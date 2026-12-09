@@ -3,8 +3,8 @@
 wait:3000 press:MENU wait:400 shot:04_chain
 # carry the drive into the gap between the gate and the boost
 wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108,68 wait:300 shot:04_insert up
-# carry the drive down onto the bar under the blocks
-wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,120 wait:100 move:300,165 wait:300 shot:04_remove up
+# carry the drive down onto the bin at the right of the bar under the blocks
+wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,120 wait:100 move:420,150 wait:300 shot:04_remove up
 # two paths (tap IN, Two paths), then the split selected
 wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:290,162 wait:400 tap:108,68 wait:300 shot:04_parallel
 # left and right (tap IN, Left and right)

@@ -100,8 +100,7 @@ Swapping moves a preset without losing the one at the new place.
    plays your preset from its new place.
 
 If the place shown is the preset's own place, `Swap` is dim: the pedal says `Pick another place to swap` and nothing
-changes. Swapping with a free place moves your preset there and leaves an empty preset at its old place, shown as
-`(no name)` rather than `(empty)`.
+changes. Swapping with a free place moves your preset there and leaves its old place free, shown as `(empty)`.
 
 ## The name keyboard
 

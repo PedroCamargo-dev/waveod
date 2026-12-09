@@ -101,8 +101,8 @@ Trocar de lugar move um preset sem perder o que está na nova posição.
    troca, e a pedaleira toca o seu preset a partir da nova posição dele.
 
 Se a posição mostrada é a do próprio preset, `Swap` fica apagado: a pedaleira diz `Pick another place to swap` e nada
-muda. Trocar com uma posição livre leva o seu preset para lá e deixa um preset vazio na posição antiga dele, mostrado
-como `(no name)` e não como `(empty)`.
+muda. Trocar com uma posição livre leva o seu preset para lá e deixa livre a posição antiga dele, mostrada como
+`(empty)`.
 
 ## O teclado de nomes
 

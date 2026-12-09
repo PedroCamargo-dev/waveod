@@ -270,8 +270,12 @@ From the factory, `A + B` opens the tuner, `C + D` the looper, and **BANK −** 
 mode, in every mode and every preset.
 
 The **preset key** (Presets mode only) is what happens when you step on the footswitch of the preset that is already
-playing. Its screen is `Preset key`, `In Presets mode`. Its `Press` actions play then: factory preset `01A`, for
-example, has four there.
+playing. Its screen is `Preset key`, `In Presets mode`, with `Press` and `Hold` rows. Its `Press` actions play then:
+factory preset `01A`, for example, has four there. With `Hold` actions, holding that footswitch plays them in place
+of the footswitch's own `Hold` actions, and its press acts when you lift your foot; without any, a hold does what the
+footswitch's `Hold` row says (from the factory its preset again, so the `Press` actions). Actions that hold only
+while your foot is down last while that footswitch is down. External footswitches and MIDI reach its `Press` actions
+only, through the functions `Preset A` to `Preset D`.
 
 ### Pedals and the toe switch
 
@@ -413,7 +417,7 @@ footswitch has `Hold` actions.
 | `Preset −`, `Preset +` | The previous or next preset. |
 | `Bank −`, `Bank +` | The previous or next bank ([The bank selection](02-playing-live.md#the-bank-selection)). With Settings › `Presets` › `Bank change` set to `Wait`, or the bank selection open, it moves the bank shown there. |
 | `Banks` | Opens the bank selection; again, closes it. |
-| `Preset A` to `Preset D` | Loads that preset of the bank playing. On the preset already playing: the [preset key](#pairs-and-the-preset-key). |
+| `Preset A` to `Preset D` | Loads that preset of the bank playing. On the preset already playing: the [preset key](#pairs-and-the-preset-key), its `Press` actions. |
 | `Next mode` | The next footswitch mode. |
 
 The list ends with `Remove this action`.
@@ -446,8 +450,8 @@ control change 80 (a MIDI control change's action: its own number), 0 and 127, o
 
 ### `Only while held`, `Right away`, `Reversed`
 
-`Only while held` is offered on the `Press` actions of footswitches, pairs and external footswitches without a second
-function. The block, the knob or the control change goes back when you lift your foot. For a scene, a function or a
+`Only while held` is offered on the `Press` actions of footswitches, pairs, the preset key and external footswitches
+without a second function. The block, the knob or the control change goes back when you lift your foot. For a scene, a function or a
 program change, which act once, the row reads `Right away`: they act on the way down instead of when you lift your
 foot.
 

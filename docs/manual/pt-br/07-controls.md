@@ -275,8 +275,12 @@ De fábrica, `A + B` abre o afinador, `C + D` o looper, e **BANK −** com **BAN
 todos os modos e em todos os presets.
 
 A **tecla do preset** (só no modo Presets) é o que acontece quando você pisa no footswitch do preset que já está
-tocando. A tela dela é `Preset key`, `In Presets mode`. As ações de `Press` dela valem nesse caso: o preset de
-fábrica `01A`, por exemplo, tem quatro ali.
+tocando. A tela dela é `Preset key`, `In Presets mode`, com as linhas `Press` e `Hold`. As ações de `Press` dela
+valem nesse caso: o preset de fábrica `01A`, por exemplo, tem quatro ali. Com ações de `Hold`, segurar esse
+footswitch faz essas ações agirem no lugar das ações de `Hold` do próprio footswitch, e a pisada age quando você tira
+o pé; sem nenhuma, segurar faz o que a linha `Hold` do footswitch diz (de fábrica, o preset dele de novo, ou seja, as
+ações de `Press`). As ações que só valem enquanto o pé está em cima duram enquanto esse footswitch está pisado. Os
+footswitches externos e o MIDI só chegam às ações de `Press` dela, pelas funções `Preset A` a `Preset D`.
 
 ### Pedais e a chave da ponta
 
@@ -419,7 +423,7 @@ footswitch tem ações de `Hold`.
 | `Preset −`, `Preset +` | O preset anterior ou o próximo. |
 | `Bank −`, `Bank +` | O banco anterior ou o próximo ([A seleção de banco](02-playing-live.md#a-seleção-de-banco)). Com Settings › `Presets` › `Bank change` em `Wait`, ou com a seleção de banco aberta, muda o banco mostrado ali. |
 | `Banks` | Abre a seleção de banco; de novo, fecha a seleção. |
-| `Preset A` a `Preset D` | Carrega aquele preset do banco que está tocando. No preset que já está tocando: a [tecla do preset](#pares-e-a-tecla-do-preset). |
+| `Preset A` a `Preset D` | Carrega aquele preset do banco que está tocando. No preset que já está tocando: a [tecla do preset](#pares-e-a-tecla-do-preset), as ações de `Press` dela. |
 | `Next mode` | O próximo modo dos footswitches. |
 
 A lista termina com `Remove this action`.
@@ -453,8 +457,8 @@ control change 80 (na ação de um control change MIDI: o número dele), 0 e 127
 
 ### `Only while held`, `Right away`, `Reversed`
 
-`Only while held` aparece nas ações de `Press` dos footswitches, dos pares e dos footswitches externos sem segunda
-função. O bloco, o knob ou o control change volta ao que era quando você tira o pé. Para uma cena, uma função ou um
+`Only while held` aparece nas ações de `Press` dos footswitches, dos pares, da tecla do preset e dos footswitches
+externos sem segunda função. O bloco, o knob ou o control change volta ao que era quando você tira o pé. Para uma cena, uma função ou um
 program change, que agem uma vez só, a linha diz `Right away`: eles agem na descida do pé, em vez de quando você tira
 o pé.
 

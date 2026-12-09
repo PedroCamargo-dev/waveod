@@ -524,8 +524,62 @@ static void test_overload_bypass(void)
     CHECK(blocks_on(&r) == all - 1 && !r.preset.slot[a].on, "... and scene 2 as it was");
 }
 
+/* swapping with a free place (the save screen): the preset goes there and the place it came from is free, not an
+   empty preset; read from the flash again too. One of waveod's own records, then one of the original's. */
+static void test_swap_free(void)
+{
+    static struct rig r;
+    static struct preset p;
+    static struct preset_source again;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    int a = -1, b = -1;                             /* two free places */
+    for (int i = PRESET_COUNT - 1; i >= 0 && a < 0; i--)
+        if (presets_origin(&r.src, i) == PRESET_EMPTY) {
+            a = b;
+            b = i;
+        }
+    CHECK(a >= 0, "two free places (%d, %d)", a, b);
+    if (a < 0)
+        return;
+
+    CHECK(rig_save(&r, a) == 0 && r.index == a && presets_place(&r.src, a) == PLACE_WAVEOD, "01A saved at a free place");
+    CHECK(rig_swap(&r, b) == 0 && r.index == b, "swapped with the other free place");
+    CHECK(presets_origin(&r.src, a) == PRESET_EMPTY && presets_place(&r.src, a) == PLACE_EMPTY &&
+          presets_origin(&r.src, b) == PRESET_USER, "the place it came from is free, the preset at the other");
+    presets_open(&again);
+    CHECK(presets_place(&again, a) == PLACE_EMPTY && presets_load(&again, a, &p) == PRESET_EMPTY &&
+          presets_load(&again, b, &p) == PRESET_USER && strcmp(p.name, r.preset.name) == 0,
+          "... as the flash has it (\"%s\")", p.name);
+    CHECK(rig_swap(&r, a) == 0 && presets_origin(&r.src, a) == PRESET_USER && presets_place(&r.src, b) == PLACE_EMPTY,
+          "and back");
+
+    /* a preset of the original's, never saved by waveod: its place has no record to drop, only the map changes */
+    int f = 119;
+    rig_load(&r, f);
+    int rec = presets_map_value(&r.src, f);
+    char name[PRESET_NAME_LEN + 1];
+    memcpy(name, r.preset.name, sizeof name);
+    CHECK(presets_place(&r.src, f) == PLACE_ORIGINAL && r.origin != PRESET_EMPTY, "30D is the original's (\"%s\")", name);
+    CHECK(rig_swap(&r, b) == 0 && presets_place(&r.src, f) == PLACE_EMPTY && presets_origin(&r.src, f) == PRESET_EMPTY &&
+          presets_map_value(&r.src, f) == rec, "swapped with a free place: 30D is free, its record number kept");
+    presets_open(&again);
+    CHECK(presets_load(&again, f, &p) == PRESET_EMPTY && presets_load(&again, b, &p) == PRESET_USER &&
+          strcmp(p.name, name) == 0, "... as the flash has it");
+
+    /* two presets still change places */
+    rig_load(&r, a);                                /* 01A's copy */
+    CHECK(rig_swap(&r, b) == 0 && presets_load(&r.src, a, &p) == PRESET_USER && strcmp(p.name, name) == 0 &&
+          presets_origin(&r.src, b) == PRESET_USER, "two presets swapped: both still there");
+    rig_load(&r, a);
+    CHECK(rig_swap(&r, f) == 0 && presets_place(&r.src, a) == PLACE_EMPTY && presets_load(&r.src, f, &p) == PRESET_USER &&
+          strcmp(p.name, name) == 0, "30D back at its place");
+}
+
 void test_scenes(void)
 {
+    test_swap_free();
     test_overload_bypass();
     test_format();
     test_largest();

@@ -25,8 +25,8 @@
  *   - Hold or drag a block = move it: onto an empty slot it goes there, onto a block (its middle) the two swap,
  *     into the gap between two slots it is inserted there and the blocks after the gap move one slot on in its
  *     lane (model/route.h route_insert; the grid shows the result while the finger is there; at a diamond the
- *     side of it picks the lane); the bar below the grid becomes a bin (dropping there deletes the block),
- *     anywhere else cancels.
+ *     side of it picks the lane); the bar below the grid shows a bin at its right (dropping on it deletes the
+ *     block), anywhere else cancels.
  *   - Drag a diamond sideways: it snaps between the slots; the merge dragged onto OUT splits the outputs (dual);
  *     the third row's diamonds also go up and down, to the other row.
  *   - Tap a diamond or IN: the bar shows the signal path (a mode links rows 1 and 2 as it says again) and the
@@ -73,6 +73,7 @@
 #define SEG_PAD_MIN  5
 #define TITLE_MIN    90                     /* the title keeps this much beside the segments */
 #define BIN_PAD      12
+#define BIN_REACH    12                     /* a drop this far outside the bin still counts as on it */
 #define C_TRACE      0x48484A               /* the wires, a linked end's ring */
 
 /* the grid, in the graph */
@@ -367,8 +368,10 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
     memset(t, 0, sizeof *t);
     if (x < 0 || x >= UI_W)
         return;
-    if (y >= BAR_Y) {
-        t->kind = T_TRASH;
+    if (y >= BAR_Y) {                       /* the bin as drawn, a finger's reach round it; the rest of the bar and
+                                               the knob cards under it leave the block where it was */
+        if (x >= s.bin_x - BIN_REACH && y < BAR_Y + BAR_H + BIN_REACH)
+            t->kind = T_TRASH;
         return;
     }
     int gy = y - GRAPH_Y;

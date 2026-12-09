@@ -322,6 +322,28 @@ int presets_store(struct preset_source *src, int index, const struct preset *p)
     return err;
 }
 
+int presets_erase(struct preset_source *src, int index)
+{
+    if (index < 0 || index >= PRESET_COUNT)
+        return -10;
+    uint16_t was = src->wmap[index];
+    if (was == WMAP_EMPTY)
+        return 0;
+    int16_t rec_was = src->wrec[index];
+    if (is_stock(was))                      /* as presets_store: the original's record number stays in the list */
+        src->wrec[index] = src->map[was & ~WMAP_STOCK];
+    src->wmap[index] = WMAP_EMPTY;
+    int err = save_map(src);
+    if (err) {
+        src->wrec[index] = rec_was;
+        src->wmap[index] = was;
+        return err;
+    }
+    if (own(was))                           /* the map first: a power cut between leaves a record nothing points at */
+        wvs_forget(WVS_PRESET, was);
+    return 0;
+}
+
 int presets_save(struct preset_source *src, int index, const uint8_t rec[PRESET_RECORD_SIZE])
 {
     if (index < 0 || index >= PRESET_COUNT)

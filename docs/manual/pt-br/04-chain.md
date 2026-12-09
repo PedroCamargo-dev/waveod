@@ -88,8 +88,8 @@ cadeia diz o que vai acontecer quando você soltar: o nome do bloco, depois o qu
 | Numa posição vazia | O bloco vai para lá. | `goes to slot 12` |
 | Em outro bloco | Os dois trocam de lugar. | `swaps places with AC-Boost` |
 | No vão entre duas posições | O bloco entra no meio, e os blocos depois do vão andam uma posição. A cadeia mostra o resultado enquanto o seu dedo está ali. | `goes between Gate 1 and AC-Boost` (nas pontas de uma pista: `goes before Room`, `goes after Volume`) |
-| Na barra abaixo da cadeia, ou mais para baixo | O bloco é removido. `Drop here to remove`, à direita da barra, fica vermelho. | `is removed when you let go` |
-| De volta na própria posição, na barra superior ou longe das posições | Nada muda. | `stays where it was` |
+| Em `Drop here to remove`, à direita da barra abaixo da cadeia | O bloco é removido. `Drop here to remove` fica vermelho. | `is removed when you let go` |
+| De volta na própria posição, na barra superior, no resto da barra ou longe das posições | Nada muda. | `stays where it was` |
 
 Com duas pistas ([abaixo](#duas-pistas-e-esquerda-e-direita)), um bloco solto num vão entra na pista desse vão; ao lado de
 um ◆, o lado do ◆ em que o seu dedo está escolhe a pista. Os blocos que andam para abrir espaço ficam na pista deles.
@@ -98,9 +98,10 @@ Se essa pista não tem mais nenhuma posição vazia, aparece uma linha vermelha 
 
 ### Como remover um bloco
 
-![Levando o drive até a barra: ele é removido ao soltar](../images/04_remove.png)
+![Levando o drive até Drop here to remove: ele é removido ao soltar](../images/04_remove.png)
 
-1. Segure o bloco e arraste-o para baixo, até a barra abaixo da cadeia. `Drop here to remove` fica vermelho.
+1. Segure o bloco e arraste-o para baixo, até `Drop here to remove`, à direita da barra abaixo da cadeia. Ele fica
+   vermelho.
 2. Solte. Aparece `Block removed` e a posição fica vazia.
 
 Ou gire o **knob MENU** até o bloco e segure o knob apertado até aparecer `Block removed`.
@@ -320,6 +321,6 @@ Um efeito que você adiciona à pedaleira pelo computador pode ser removido de n
 efeito mantém o bloco, mas o nome dele mostra `Missing`. O bloco deixa o som passar sem mudança, então o resto do
 preset funciona como antes.
 
-Você pode deixar o bloco assim, removê-lo (arraste-o para a barra abaixo da cadeia) ou dar a ele outro efeito:
+Você pode deixar o bloco assim, removê-lo (arraste-o até `Drop here to remove`) ou dar a ele outro efeito:
 selecione o bloco e toque no nome dele na barra, ou aperte **CTRL** na tela dele, e escolha um. Se o efeito voltar
 para a pedaleira, o bloco funciona de novo.

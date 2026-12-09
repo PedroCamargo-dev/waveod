@@ -487,10 +487,13 @@ static void step(void)
         lp.beats = 0;
         lp.want_rev = lp.want_half = 0;
         lp.ring_fill = 0;
+        lp.armed = 0;                       /* nor does auto record go on waiting for the input */
         cmd = 0;
     }
-    if (cmd & LOOP_CMD_STOP)
+    if (cmd & LOOP_CMD_STOP) {
         lp.wait = 0;
+        lp.armed = 0;
+    }
     uint8_t st = lp.state;
     if (lp.want_rev != lp.rev || lp.want_half != lp.half) {
         if ((st == LOOP_PLAY || st == LOOP_DUB) && lp.beats && lp.sync)
