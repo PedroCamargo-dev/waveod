@@ -36,6 +36,7 @@ enum fs_form {
     FS_KEY,         /* a scene key under the chain: a big letter, the name along the bottom */
     FS_HALF,        /* half a key: the letter, the name along the bottom on one line */
     FS_BANK,        /* BANK - / +: the key's name small (and a dot), what it does under it */
+    FS_SIDE,        /* a low card (the looper's): the letter at the left, the name and the sub beside it, small */
 };
 
 enum fs_part { FS_TAG = 1, FS_DOT = 2, FS_SUB = 4, FS_FOOT = 8, FS_HOLD = 16 };

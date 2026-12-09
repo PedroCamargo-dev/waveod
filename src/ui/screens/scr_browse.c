@@ -29,6 +29,7 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/block_pills.h"
 #include "ui/widgets/dock.h"
+#include "ui/widgets/list_col.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
@@ -37,9 +38,8 @@
 #define AVAIL      (UI_W - 2 * UI_GUTTER)
 #define LIST_Y     (UI_TOPBAR_H + 2)
 #define ROW_H      29
-#define LIST_PAD   3
-#define VIS        4                        /* rows in view (and the objects of a column) */
-#define LIST_H     (2 * LIST_PAD + VIS * ROW_H)
+#define LIST_PAD   LIST_COL_PAD
+#define VIS        4                        /* rows in view */
 #define CAT_X      UI_GUTTER
 #define CAT_W      136
 #define GRP_X      (CAT_X + CAT_W + UI_GAP)
@@ -47,8 +47,8 @@
 #define MOD_X      (GRP_X + GRP_W + UI_GAP)
 #define MOD_W      (UI_W - UI_GUTTER - MOD_X)
 #define WIDE_W     (UI_W - UI_GUTTER - GRP_X)   /* the favorites: the type column's room too */
-#define ROW_R      7                        /* a row's right end from its card's: the scroll mark between */
-#define RING       2                        /* the rows' border (the cursor's ring): their content starts this far in */
+#define ROW_R      LIST_COL_END
+#define RING       LIST_COL_RING
 #define IN_H       (ROW_H - 2 * RING)
 #define TEXT_PAD   9
 #define DOT        8
@@ -84,16 +84,16 @@ static struct {
     int first[LIB_MAX_MENUS];               /* each one's first row */
 } fv;                                        /* OCRAM: the SDRAM is full */
 
-/* a row of a column: a mark at its left (a category's dot, the favorites' star, "+"), the name, at its right a
-   tag (a NAM capture's rate, a favorite's model), the resampler's icon and the default favorite's star; and after a
-   favorite's name "Default" */
+/* what a row of a column carries besides its name (widgets/list_col.h): a mark at its left (a category's dot, the
+   favorites' star, "+"), at its right a tag (a NAM capture's rate, a favorite's model), the resampler's icon and the
+   default favorite's star; and after a favorite's name "Default" */
 struct row {
-    lv_obj_t *box, *dot, *icon, *name, *dflt, *tag, *rs, *star;
-    uint32_t name_set, tag_set;             /* hashes of the texts last given (a cut one holds the dots) */
+    lv_obj_t *box, *dot, *icon, *dflt, *tag, *rs, *star;
+    uint32_t tag_set;                       /* a hash of the tag last given (a cut one holds the dots) */
 };
 
 struct column {
-    lv_obj_t *card, *track, *thumb;
+    struct list_col list;
     struct row rows[VIS];
 };
 
@@ -204,27 +204,6 @@ static int menu_pos(const struct ui_ctx *ui)
         if (s.menus[i] == ui->browse_menu)
             return i + 1;
     return 1;
-}
-
-/* the first row shown, inside the list */
-static void clamp_top(int *top, int rows, int total)
-{
-    if (*top > total - rows)
-        *top = total - rows;
-    if (*top < 0)
-        *top = 0;
-}
-
-static void keep_visible(int *top, int cur, int rows, int total)
-{
-    if (cur < *top)
-        *top = cur;
-    if (cur > *top + rows - 1)
-        *top = cur - rows + 1;
-    if (*top > total - rows)
-        *top = total - rows;
-    if (*top < 0)
-        *top = 0;
 }
 
 static void fav_load(struct ui_ctx *ui);
@@ -524,28 +503,10 @@ static void load(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- touch */
 
-/* a column: tap = the row under the finger, drag = scroll by rows */
-static int column_touch(const struct gesture *g, int *top, int total)
-{
-    static int base;
-    if (g->kind == GESTURE_DRAG && g->vertical) {
-        if (g->first)
-            base = *top;
-        int t = base - g->dy / ROW_H;
-        t = t > total - VIS ? total - VIS : t;
-        *top = t < 0 ? 0 : t;
-        return -2;
-    }
-    if (g->kind != GESTURE_TAP)
-        return -1;
-    int r = (g->y - LIST_Y - LIST_PAD) / ROW_H;
-    int i = *top + (r < 0 ? 0 : r >= VIS ? VIS - 1 : r);
-    return i >= 0 && i < total ? i : -1;
-}
-
+/* a column: tap = the row under the finger, drag = scroll by rows (list_col_touch) */
 static void on_cats(struct ui_ctx *ui, const struct gesture *g)
 {
-    int i = column_touch(g, &s.cat_top, s.nmenus + 1);
+    int i = list_col_touch(&s.col[COL_CAT].list, g, &s.cat_top, s.nmenus + 1);
     if (i >= 0)
         set_menu(ui, i);
     else if (i == -2)
@@ -554,7 +515,7 @@ static void on_cats(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_groups(struct ui_ctx *ui, const struct gesture *g)
 {
-    int i = column_touch(g, &s.grp_top, s.ngroups);
+    int i = list_col_touch(&s.col[COL_GRP].list, g, &s.grp_top, s.ngroups);
     if (i >= 0)
         set_group(ui, i);
     else if (i == -2)
@@ -565,11 +526,10 @@ static void on_models(struct ui_ctx *ui, const struct gesture *g)
 {
     if (s.fav) {
         if (g->kind == GESTURE_LONG) {
-            int r = (g->y - LIST_Y - LIST_PAD) / ROW_H;
-            act_open(ui, s.fav_top + (r < 0 ? 0 : r >= VIS ? VIS - 1 : r));
+            act_open(ui, s.fav_top + list_col_row_at(&s.col[COL_MOD].list, g->y));
             return;
         }
-        int i = column_touch(g, &s.fav_top, fav_total(ui));
+        int i = list_col_touch(&s.col[COL_MOD].list, g, &s.fav_top, fav_total(ui));
         if (i >= 0) {
             if (s.act >= 0)
                 act_close(ui);
@@ -580,7 +540,7 @@ static void on_models(struct ui_ctx *ui, const struct gesture *g)
         }
         return;
     }
-    int i = column_touch(g, &s.mod_top, s.nmodels);
+    int i = list_col_touch(&s.col[COL_MOD].list, g, &s.mod_top, s.nmodels);
     if (i >= 0) {
         set_index(ui, s.models[i]);
         load(ui);
@@ -643,79 +603,17 @@ static int text_w(const char *t, const lv_font_t *f)
     return lv_text_get_width(t, (uint32_t)strlen(t), f, 0);
 }
 
-static uint32_t hash(const char *t)
-{
-    uint32_t h = 2166136261u;               /* FNV-1a */
-    for (; *t; t++)
-        h = (h ^ (uint8_t)*t) * 16777619u;
-    return h;
-}
-
-/* a one-line label that may end in "...": its font, its box (w wide, centred in the row from x), its text (set
-   when it is not the one set last) */
-static void label_set(lv_obj_t *l, uint32_t *last, const lv_font_t *f, int x, int w, const char *text)
-{
-    if (lv_obj_get_style_text_font(l, 0) != f)
-        lv_obj_set_style_text_font(l, f, 0);
-    int lh = lv_font_get_line_height(f);
-    lv_obj_set_size(l, w < 0 ? 0 : w, lh);  /* (LVGL leaves a value that is the same alone) */
-    lv_obj_set_pos(l, x, (IN_H - lh) / 2);
-    uint32_t h = hash(text);
-    if (h != *last) {
-        *last = h;
-        lv_label_set_text(l, text);
-    }
-}
-
-/* 20 px when the text fits w, else 14: the measure of one name of a set */
-static int fits_20(const char *t, int w)
-{
-    return text_w(t, &font_value_20) <= w;
-}
-
-/* the row's ground and ring: bg 0 = none */
-static void row_paint(struct row *r, uint32_t bg, int ring)
-{
-    lv_opa_t opa = bg ? LV_OPA_COVER : LV_OPA_TRANSP;
-    if (lv_obj_get_style_bg_opa(r->box, 0) != opa)
-        lv_obj_set_style_bg_opa(r->box, opa, 0);
-    if (bg)
-        theme_set_bg(r->box, bg);
-    lv_opa_t ro = ring ? LV_OPA_COVER : LV_OPA_TRANSP;
-    if (lv_obj_get_style_border_opa(r->box, 0) != ro)
-        lv_obj_set_style_border_opa(r->box, ro, 0);
-}
-
-static void thumb(struct column *c, int top, int total, int h)
-{
-    int on = total > VIS;
-    show(c->track, on);
-    if (!on)
-        return;
-    int th = (h - 2 * LIST_PAD) * VIS / total;
-    lv_obj_set_height(c->thumb, th < 8 ? 8 : th);
-    lv_obj_set_y(c->thumb, (h - 2 * LIST_PAD) * top / total);
-}
-
 /* ---------------------------------------------------------------- creating */
 
 enum { PART_DOT = 1, PART_ICON = 2, PART_TAGS = 4 };   /* what a column's rows carry besides the name */
 
 static void column_create(struct column *c, lv_obj_t *root, int x, int w, gesture_handler fn, int parts)
 {
-    c->card = theme_box(root, x, LIST_Y, w, LIST_H, C_SURFACE);
-    lv_obj_set_style_radius(c->card, R_CARD, 0);
-    gesture_bind(c->card, fn, 0);
+    list_col_create(&c->list, root, x, LIST_Y, w, ROW_H, VIS, fn);
     for (int i = 0; i < VIS; i++) {
         struct row *r = &c->rows[i];
-        r->box = theme_box(c->card, LIST_PAD, LIST_PAD + i * ROW_H, w - LIST_PAD - ROW_R, ROW_H, C_SURFACE);
-        lv_obj_set_style_radius(r->box, R_TILE, 0);
-        lv_obj_set_style_bg_opa(r->box, LV_OPA_TRANSP, 0);
-        lv_obj_set_style_border_width(r->box, RING, 0);
-        lv_obj_set_style_border_color(r->box, rgb(C_PRIMARY), 0);
-        lv_obj_set_style_border_opa(r->box, LV_OPA_TRANSP, 0);
-        lv_obj_clear_flag(r->box, LV_OBJ_FLAG_CLICKABLE);       /* the card takes the touches */
-        r->name_set = r->tag_set = 0;
+        r->box = c->list.rows[i].box;
+        r->tag_set = 0;
         if (parts & PART_DOT) {
             r->dot = theme_box(r->box, TEXT_PAD - RING, (IN_H - DOT) / 2, DOT, DOT, C_QUIET);
             lv_obj_set_style_radius(r->dot, LV_RADIUS_CIRCLE, 0);
@@ -726,8 +624,6 @@ static void column_create(struct column *c, lv_obj_t *root, int x, int w, gestur
             lv_obj_set_pos(r->icon, TEXT_PAD - RING - 1, (IN_H - 15) / 2);
             lv_obj_add_flag(r->icon, LV_OBJ_FLAG_HIDDEN);
         }
-        r->name = theme_label(r->box, &font_body_14, C_PRIMARY, 0);
-        lv_label_set_long_mode(r->name, LV_LABEL_LONG_DOT);
         if (!(parts & PART_TAGS))
             continue;
         r->dflt = theme_label(r->box, &font_label_12, C_ACCENT, 0);
@@ -740,11 +636,6 @@ static void column_create(struct column *c, lv_obj_t *root, int x, int w, gestur
         r->star = theme_icon(r->box, &icon_star, C_ACCENT);
         lv_obj_add_flag(r->star, LV_OBJ_FLAG_HIDDEN);
     }
-    c->track = theme_box(c->card, w - 5, LIST_PAD, 2, LIST_H - 2 * LIST_PAD, C_RAISED);
-    lv_obj_set_style_radius(c->track, 1, 0);
-    c->thumb = theme_box(c->track, 0, 0, 2, 10, C_QUIET);
-    lv_obj_set_style_radius(c->thumb, 1, 0);
-    lv_obj_add_flag(c->track, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
@@ -812,7 +703,7 @@ static void enter(struct ui_ctx *ui)
     s.page = 0;
     s.group = -1;
     s.cat_top = menu_pos(ui) - 1;                   /* the category near the top of its column */
-    keep_visible(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
+    list_col_keep(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
     s.grp_top = s.mod_top = 0;
     s.follow = 1;                                   /* the loaded model in view */
 }
@@ -827,27 +718,27 @@ static void fonts(struct ui_ctx *ui)
         s.font_lang = lang;
         s.mod_key = -1;
         s.fav_font_stale = 1;
-        int ok = fits_20(T(MSG_BROWSE_FAVORITES), CAT_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - 15 - MARK_GAP);
+        int ok = list_col_fits(T(MSG_BROWSE_FAVORITES), CAT_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - 15 - MARK_GAP);
         for (int i = 0; i < s.nmenus && ok; i++)
-            ok = fits_20(ui_menu_name(s.menus[i]), CAT_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - DOT - MARK_GAP);
-        s.font[COL_CAT] = ok ? &font_value_20 : &font_body_14;
+            ok = list_col_fits(ui_menu_name(s.menus[i]), CAT_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - DOT - MARK_GAP);
+        s.font[COL_CAT] = list_col_font(ok);
     }
     /* the types: each category its own set */
     int ok = 1;
     for (int i = 0; i < s.ngroups && ok; i++)
-        ok = fits_20(s.groups[i], GRP_W - LIST_PAD - ROW_R - 2 * TEXT_PAD);
-    s.font[COL_GRP] = ok ? &font_value_20 : &font_body_14;
+        ok = list_col_fits(s.groups[i], GRP_W - LIST_PAD - ROW_R - 2 * TEXT_PAD);
+    s.font[COL_GRP] = list_col_font(ok);
     if (s.fav) {
         if (!s.fav_font_stale)
             return;
         s.fav_font_stale = 0;
         int room = WIDE_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - FAV_TAG_W - TAG_GAP;
-        ok = fits_20(T(MSG_BROWSE_FAV_SAVE), room + FAV_TAG_W - 15 - MARK_GAP);
+        ok = list_col_fits(T(MSG_BROWSE_FAV_SAVE), room + FAV_TAG_W - 15 - MARK_GAP);
         for (int i = 0; i < fv.n && ok; i++) {
             int dflt = fv.row[i].flags & FAV_DEFAULT ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_12) + TAG_GAP : 0;
-            ok = fits_20(fv.row[i].name, room - dflt);
+            ok = list_col_fits(fv.row[i].name, room - dflt);
         }
-        s.font[COL_MOD] = ok ? &font_value_20 : &font_body_14;
+        s.font[COL_MOD] = list_col_font(ok);
         s.mod_key = -1;
         return;
     }
@@ -860,9 +751,9 @@ static void fonts(struct ui_ctx *ui)
         struct catalog_item item;
         int tag = ui->browse_menu == MENU_CLONE ? 48 : 0;       /* room for a capture's rate */
         if (catalog_item(&ui->rig->cat, ui->browse_menu, s.models[i], &item) == 0)
-            ok = fits_20(item.name, MOD_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - tag - 20);
+            ok = list_col_fits(item.name, MOD_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - tag - 20);
     }
-    s.font[COL_MOD] = ok ? &font_value_20 : &font_body_14;
+    s.font[COL_MOD] = list_col_font(ok);
     s.fav_font_stale = 1;
 }
 
@@ -870,7 +761,7 @@ static void refresh_cats(struct ui_ctx *ui)
 {
     struct column *c = &s.col[COL_CAT];
     int w = CAT_W - LIST_PAD - ROW_R - 2 * RING;
-    clamp_top(&s.cat_top, VIS, s.nmenus + 1);
+    list_col_clamp(&s.cat_top, VIS, s.nmenus + 1);
     for (int i = 0; i < VIS; i++) {
         struct row *r = &c->rows[i];
         int k = s.cat_top + i;
@@ -879,7 +770,7 @@ static void refresh_cats(struct ui_ctx *ui)
             continue;
         int m = k ? s.menus[k - 1] : -1, act = k ? !s.fav && m == ui->browse_menu : s.fav;
         uint32_t col = k ? theme_menu_color(m) : C_ACCENT;
-        row_paint(r, act ? (k ? theme_menu_dim(m) : C_ACCENT_BG) : 0, 0);
+        list_col_paint(&c->list, i, act ? (k ? theme_menu_dim(m) : C_ACCENT_BG) : 0, 0);
         show(r->dot, k != 0);
         show(r->icon, k == 0);
         if (k)
@@ -887,11 +778,11 @@ static void refresh_cats(struct ui_ctx *ui)
         else
             theme_set_icon(r->icon, &icon_star, act ? C_ACCENT : C_SECOND);
         int x = TEXT_PAD - RING + (k ? DOT : 15) + MARK_GAP;
-        label_set(r->name, &r->name_set, s.font[COL_CAT], x, w - x - TEXT_PAD + RING,
+        list_col_name(&c->list, i, s.font[COL_CAT], x, w - x - TEXT_PAD + RING,
                   k ? ui_menu_name(m) : T(MSG_BROWSE_FAVORITES));
-        theme_set_color(r->name, act ? col : C_PRIMARY);
+        theme_set_color(c->list.rows[i].name, act ? col : C_PRIMARY);
     }
-    thumb(c, s.cat_top, s.nmenus + 1, LIST_H);
+    list_col_thumb(&c->list, s.cat_top, s.nmenus + 1);
 }
 
 /* the favorites take the type column's room too (knob 2 still steps through their categories) */
@@ -900,14 +791,8 @@ static void layout(int wide)
     if (wide == s.wide)
         return;
     s.wide = wide;
-    struct column *c = &s.col[COL_MOD];
-    int w = wide ? WIDE_W : MOD_W;
-    show(s.col[COL_GRP].card, !wide);
-    lv_obj_set_pos(c->card, wide ? GRP_X : MOD_X, LIST_Y);
-    lv_obj_set_width(c->card, w);
-    for (int i = 0; i < VIS; i++)
-        lv_obj_set_width(c->rows[i].box, w - LIST_PAD - ROW_R);
-    lv_obj_set_x(c->track, w - 5);
+    show(s.col[COL_GRP].list.card, !wide);
+    list_col_place(&s.col[COL_MOD].list, wide ? GRP_X : MOD_X, wide ? WIDE_W : MOD_W);
 }
 
 /* the tag at the row's right end (w = the row's inner width), its text and colour; returns its width */
@@ -918,7 +803,7 @@ static int row_tag(struct row *r, int w, int max, const char *text, uint32_t col
     show(r->tag, 1);
     lv_obj_set_size(r->tag, tw, LH_12);
     lv_obj_set_pos(r->tag, w - TEXT_PAD + RING - tw, (IN_H - LH_12) / 2);
-    uint32_t h = hash(text);
+    uint32_t h = list_col_hash(text);
     if (h != r->tag_set) {
         r->tag_set = h;
         lv_label_set_text(r->tag, text);
@@ -937,9 +822,9 @@ static void refresh_favs(struct ui_ctx *ui)
     if (s.fav_cur < 0)
         s.fav_cur = 0;
     if (s.follow)
-        keep_visible(&s.fav_top, s.fav_cur, VIS, total);
+        list_col_keep(&s.fav_top, s.fav_cur, VIS, total);
     else
-        clamp_top(&s.fav_top, VIS, total);
+        list_col_clamp(&s.fav_top, VIS, total);
     s.follow = 0;
     const lv_font_t *f = s.font[COL_MOD];
     for (int i = 0; i < VIS; i++) {
@@ -953,20 +838,20 @@ static void refresh_favs(struct ui_ctx *ui)
         const struct fav_row *row = fav_at(ui, j);
         int cursor = j == s.fav_cur, acting = row && row->key == s.act;
         if (!row) {                         /* + Save this block as a favorite */
-            row_paint(r, 0, cursor);
+            list_col_paint(&c->list, i, 0, cursor);
             show(r->icon, 1);
             theme_set_icon(r->icon, icons_15[ICON_PLUS], C_ACCENT);
             show(r->dflt, 0);
             show(r->tag, 0);
             int x = TEXT_PAD - RING + 15 + MARK_GAP;
-            label_set(r->name, &r->name_set, f, x, w - x - TEXT_PAD + RING, T(MSG_BROWSE_FAV_SAVE));
-            theme_set_color(r->name, C_ACCENT);
+            list_col_name(&c->list, i, f, x, w - x - TEXT_PAD + RING, T(MSG_BROWSE_FAV_SAVE));
+            theme_set_color(c->list.rows[i].name, C_ACCENT);
             continue;
         }
         show(r->icon, 0);
         uint32_t col = theme_menu_color(row->menu);
         int on = slot >= 0 && row->key == s.applied;
-        row_paint(r, on ? theme_menu_dim(row->menu) : acting ? C_RAISED : 0, cursor);
+        list_col_paint(&c->list, i, on ? theme_menu_dim(row->menu) : acting ? C_RAISED : 0, cursor);
         /* its model at the right ("Missing" when it is not on the pedal) */
         char model[32] = "";
         if (row->missing) {
@@ -985,15 +870,15 @@ static void refresh_favs(struct ui_ctx *ui)
         int dw = dflt ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_12) : 0;
         int nw = text_w(row->name, f), name_room = room - (dflt ? dw + TAG_GAP : 0);
         nw = nw > name_room ? name_room : nw;
-        label_set(r->name, &r->name_set, f, x, nw, row->name);
-        theme_set_color(r->name, row->missing ? C_QUIET : on ? col : C_PRIMARY);
+        list_col_name(&c->list, i, f, x, nw, row->name);
+        theme_set_color(c->list.rows[i].name, row->missing ? C_QUIET : on ? col : C_PRIMARY);
         show(r->dflt, dflt);
         if (dflt) {
             theme_set_text(r->dflt, T(MSG_BROWSE_FAV_DEFAULT_TAG));
             lv_obj_set_pos(r->dflt, x + nw + TAG_GAP, (IN_H - LH_12) / 2);
         }
     }
-    thumb(c, s.fav_top, total, LIST_H);
+    list_col_thumb(&c->list, s.fav_top, total);
 }
 
 static void refresh_groups(void)
@@ -1001,9 +886,9 @@ static void refresh_groups(void)
     struct column *c = &s.col[COL_GRP];
     int w = GRP_W - LIST_PAD - ROW_R - 2 * RING;
     if (s.follow)
-        keep_visible(&s.grp_top, s.group, VIS, s.ngroups);
+        list_col_keep(&s.grp_top, s.group, VIS, s.ngroups);
     else
-        clamp_top(&s.grp_top, VIS, s.ngroups);
+        list_col_clamp(&s.grp_top, VIS, s.ngroups);
     for (int i = 0; i < VIS; i++) {
         struct row *r = &c->rows[i];
         int g = s.grp_top + i;
@@ -1011,11 +896,11 @@ static void refresh_groups(void)
         if (g >= s.ngroups)
             continue;
         int act = g == s.group;
-        row_paint(r, act ? theme_menu_dim(ui_context()->browse_menu) : 0, 0);
-        label_set(r->name, &r->name_set, s.font[COL_GRP], TEXT_PAD - RING, w - 2 * TEXT_PAD + 2 * RING, s.groups[g]);
-        theme_set_color(r->name, act ? theme_menu_color(ui_context()->browse_menu) : C_PRIMARY);
+        list_col_paint(&c->list, i, act ? theme_menu_dim(ui_context()->browse_menu) : 0, 0);
+        list_col_name(&c->list, i, s.font[COL_GRP], TEXT_PAD - RING, w - 2 * TEXT_PAD + 2 * RING, s.groups[g]);
+        theme_set_color(c->list.rows[i].name, act ? theme_menu_color(ui_context()->browse_menu) : C_PRIMARY);
     }
-    thumb(c, s.grp_top, s.ngroups, LIST_H);
+    list_col_thumb(&c->list, s.grp_top, s.ngroups);
 }
 
 static void refresh_models(struct ui_ctx *ui)
@@ -1027,9 +912,9 @@ static void refresh_models(struct ui_ctx *ui)
         if (s.models[i] == ui->browse_index)
             cur = i;
     if (s.follow)
-        keep_visible(&s.mod_top, cur, VIS, s.nmodels);
+        list_col_keep(&s.mod_top, cur, VIS, s.nmodels);
     else
-        clamp_top(&s.mod_top, VIS, s.nmodels);
+        list_col_clamp(&s.mod_top, VIS, s.nmodels);
     s.follow = 0;
     for (int i = 0; i < VIS; i++) {
         struct row *r = &c->rows[i];
@@ -1042,7 +927,7 @@ static void refresh_models(struct ui_ctx *ui)
         if (!has)
             continue;
         int on = loaded_here(ui, ui->browse_menu, s.models[j]), cursor = s.models[j] == ui->browse_index;
-        row_paint(r, on ? dim : 0, cursor);
+        list_col_paint(&c->list, i, on ? dim : 0, cursor);
         /* from the right: a NAM capture's rate (with the resampler's icon at 48 kHz), the default's star */
         int right = w - TEXT_PAD + RING;
         enum clone_kind kind = ui->browse_menu == MENU_CLONE ? catalog_clone_kind(&ui->rig->cat, s.models[j])
@@ -1067,10 +952,10 @@ static void refresh_models(struct ui_ctx *ui)
             lv_obj_set_pos(r->star, right - 15, (IN_H - 15) / 2);
             right -= 15 + TAG_GAP;
         }
-        label_set(r->name, &r->name_set, s.font[COL_MOD], TEXT_PAD - RING, right - TEXT_PAD + RING, item.name);
-        theme_set_color(r->name, on ? col : C_PRIMARY);
+        list_col_name(&c->list, i, s.font[COL_MOD], TEXT_PAD - RING, right - TEXT_PAD + RING, item.name);
+        theme_set_color(c->list.rows[i].name, on ? col : C_PRIMARY);
     }
-    thumb(c, s.mod_top, s.nmodels, LIST_H);
+    list_col_thumb(&c->list, s.mod_top, s.nmodels);
 }
 
 /* a favorite's actions in the dock's place; returns 1 when they show */
@@ -1103,7 +988,7 @@ static int refresh_actions(struct ui_ctx *ui)
 
 static void hint_set(const char *text)
 {
-    uint32_t h = hash(text);
+    uint32_t h = list_col_hash(text);
     if (h != s.hint_set) {
         s.hint_set = h;
         lv_label_set_text(s.hint, text);
@@ -1242,7 +1127,7 @@ static int input_favs(struct ui_ctx *ui, const struct input_event *ev)
                 continue;
             if (k == ENC_KNOB1) {
                 set_menu(ui, menu_pos(ui) + d);
-                keep_visible(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
+                list_col_keep(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
             } else {
                 int t = fav_total(ui), step = d;
                 if (k == ENC_KNOB2 && fv.nmenus) {   /* the next / previous category of the list */
@@ -1293,7 +1178,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             }
         } else if (i == 0) {
             set_menu(ui, menu_pos(ui) + d);
-            keep_visible(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
+            list_col_keep(&s.cat_top, menu_pos(ui), VIS, s.nmenus + 1);
         } else if (i == 1) {
             set_group(ui, s.group + d);
         } else {

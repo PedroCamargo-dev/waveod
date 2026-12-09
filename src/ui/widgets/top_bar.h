@@ -44,6 +44,10 @@ void top_bar_modes(int shown, void (*fn)(int mode));
    `quiet` (bit i) grey (the modulators: 1-4, the ones off grey). A tap calls fn with its index. */
 void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i));
 
+/* After top_bar_sub: a switch at the right end, its name and its state ("Follow the preset tempo  Off"), amber while
+   on; a tap calls fn. */
+void top_bar_switch(const char *label, const char *value, int on, void (*fn)(void));
+
 /* The mode chooser and the scene menu: MENU turns / press pick, EXIT closes (or leaves COPIAR PARA); 1 = consumed.
    Closed on a screen change. */
 int top_bar_input(const struct input_event *ev);

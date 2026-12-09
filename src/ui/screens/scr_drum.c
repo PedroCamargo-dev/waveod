@@ -1,19 +1,20 @@
 /*
- * Drum machine (DRUM button; footswitch functions BATERIA, RITMO + / -), laid out like the original's: the
- * genres and the patterns of the genre in two lists, a play / stop button with the bar's four beats, and the
- * tempo / volume in cells.
+ * Drum machine (DRUM button; footswitch functions BATERIA, RITMO + / -), in the rounded style (ui/theme.h): the
+ * styles and the patterns of the style in two lists, a play / stop button with the bar's four beats beside them,
+ * and the knobs in the dock (style, tempo, volume). The top bar's switch says whether the tempo follows the effects'.
  *
- * Controls: DRUM, MENU press or EFX = start / stop; MENU turns = pattern; knob 1 = genre; knob 2 = tempo
+ * Controls: DRUM, MENU press or EFX = start / stop; MENU turns = pattern; knob 1 = style; knob 2 = tempo
  * (when it follows the effects' tempo, that tempo: the preset's or the global one); knob 3 = volume;
- * CTRL = follow the effects' tempo on / off; EXIT = back. Touch: tap a genre or a pattern = choose it, drag a
- * list up / down = scroll it; the button = start / stop; tap TEMPO = follow on / off; drag a cell sideways = its
- * knob. Pattern, tempo, volume and following are global settings shared with the stock firmware, written when
- * the screen is left.
+ * CTRL = follow the effects' tempo on / off; EXIT = back. Touch: tap a style or a pattern = choose it, drag a
+ * list up / down = scroll it; the button = start / stop; the bar's switch or a tap on the tempo = follow on / off;
+ * drag a knob's card sideways = that knob. Pattern, tempo, volume and following are global settings shared with the
+ * stock firmware, written when the screen is left.
  *
- * The last style, MEUS RITMOS, lists waveod's own patterns (model/drum_user.h: MIDI files imported by waveod
+ * The last style, My rhythms, lists waveod's own patterns (model/drum_user.h: MIDI files imported by waveod
  * Studio, 20 places); choosing one plays it instead of the bank's (a waveod setting: the stock firmware keeps its
  * own choice), and its tempo becomes the drums' while they do not follow the effects'. Empty places are listed
- * but skipped by MENU turns.
+ * but skipped by MENU turns; the lists lose a row to a hint under them.
+ * Redraw: while the drums play only the lamp that changes; stopped, nothing.
  */
 #include "engine/drums.h"
 #include "model/drum_names.h"
@@ -24,43 +25,52 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/param_cell.h"
+#include "ui/widgets/dock.h"
+#include "ui/widgets/fs_keys.h"
+#include "ui/widgets/list_col.h"
 #include "ui/widgets/top_bar.h"
+#include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define LIST_Y    (UI_TOPBAR_H + 6)
-#define CELLS_Y   (UI_H - 72)
-#define ROW_H     25
-#define ROWS      5                         /* rows shown in a list */
-#define HEAD_H    18                        /* the lists' headings */
-#define GENRE_X   UI_PAD
-#define GENRE_W   124
-#define PAT_X     (GENRE_X + GENRE_W + 6)
-#define PAT_W     150
-#define SIDE_X    (PAT_X + PAT_W + 12)
-#define SIDE_W    (UI_W - UI_PAD - SIDE_X)
-#define BUTTON    60
-#define DOT       18
+#define LIST_Y    (UI_TOPBAR_H + 2)
+#define ROW_H     30
+#define ROWS      5                         /* rows shown in a list; 4 with My rhythms (the hint below) */
+#define SIDE_W    118                       /* the play button's column */
+#define STYLE_X   UI_GUTTER
+#define STYLE_W   148                       /* the lists share what the column leaves 1 : 1.2 */
+#define PAT_X     (STYLE_X + STYLE_W + UI_GAP)
+#define PAT_W     (UI_W - UI_GUTTER - SIDE_W - UI_GAP - PAT_X)
+#define SIDE_X    (UI_W - UI_GUTTER - SIDE_W)
+#define BUTTON    64
+#define LAMP      12
+#define LAMP_GAP  8
+#define SIDE_GAP  10                        /* button, state, lamps */
+#define LH_12     14
+#define SIDE_H    (BUTTON + SIDE_GAP + LH_12 + SIDE_GAP + LAMP)
+#define TEXT_X    (9 - LIST_COL_RING)       /* a row's text from its edge (inside the ring) */
+#define TAG_GAP   6
+#define HINT_X    (UI_GUTTER + 4)
 #define DRAG_PX   10
-#define C_SEL_BG  0x161514
-#define C_FRAME   0x2A2926
+#define C_ON_TEXT 0x1A1204                  /* the icon on the green / amber button */
 
-enum list { L_GENRE, L_PATTERN };
-#define G_USER  DRUM_GENRES                 /* MEUS RITMOS, after the bank's styles */
+enum list { L_STYLE, L_PATTERN };
+#define G_USER  DRUM_GENRES                 /* My rhythms, after the bank's styles */
 #define GENRES  (DRUM_GENRES + 1)
 
-struct list_obj {
-    lv_obj_t *box, *row[ROWS], *edge[ROWS], *text[ROWS];
-    int top, drag_top, shown_sel;           /* shown_sel: the choice it last scrolled to */
-};
-
 static struct {
-    struct list_obj list[2];
-    lv_obj_t *button, *icon, *state, *dots[4];
-    struct param_cell cells[3];
+    struct list_col list[2];
+    int top[2], shown_sel[2];               /* shown_sel: the choice each list last scrolled to */
+    lv_obj_t *once[ROWS];                   /* the pattern rows' "Once" */
+    uint32_t once_set[ROWS];
+    const lv_font_t *font[2];               /* each list's names: 20 px when all of them fit, else 14 */
+    uint32_t font_key[2];                   /* the set they were measured for */
+    lv_obj_t *button, *icon, *state, *lamps[4], *hint;
+    struct dock dock;
+    uint32_t dock_set;                      /* what the dock shows (a hash): set again only when it changes */
+    int side_y, lamp_lit;
     int drag_start;
-    int user_view;                          /* MEUS RITMOS shown though none of them plays (none imported) */
+    int user_view;                          /* My rhythms shown though none of them plays (none imported) */
     int was_playing;
 } s SDRAM_BSS;
 
@@ -74,12 +84,7 @@ static int cur_genre(const struct ui_ctx *ui)
     return user_genre() ? G_USER : ui->globals->drum_genre % DRUM_GENRES;
 }
 
-static void no_user_patterns(void)
-{
-    ui_toast(T(MSG_DRUM_NO_USER));
-}
-
-/* a pattern of the bank: it plays instead of MEUS RITMOS */
+/* a pattern of the bank: it plays instead of My rhythms */
 static void bank_pattern(struct ui_ctx *ui, int p)
 {
     s.user_view = 0;
@@ -101,9 +106,7 @@ static void pattern(struct ui_ctx *ui, int d)
 {
     if (user_genre()) {
         int next = drum_user_step(drum_user_selected(), d);
-        if (next < 0)
-            no_user_patterns();
-        else
+        if (next >= 0)                      /* none imported: the hint under the lists says so */
             drum_user_select(next);
     } else {
         bank_pattern(ui, globals_drum_pattern(ui->globals) + d);
@@ -117,9 +120,7 @@ static void genre(struct ui_ctx *ui, int d)
     if (g == G_USER) {
         s.user_view = 1;
         int first = drum_user_step(-1, 1);
-        if (first < 0)
-            no_user_patterns();
-        else
+        if (first >= 0)
             drum_user_select(first);
     } else {
         bank_pattern(ui, drum_genre_first(g));
@@ -154,6 +155,18 @@ static void volume(struct ui_ctx *ui, int d)
     ui->rev++;
 }
 
+static void follow_toggle(struct ui_ctx *ui)
+{
+    ui->globals->drum_sync = !ui->globals->drum_sync;
+    globals_apply(ui->globals);
+    ui->rev++;
+}
+
+static void on_follow(void)                 /* the top bar's switch */
+{
+    follow_toggle(ui_context());
+}
+
 static int bpm_of(const struct ui_ctx *ui)
 {
     return ui->globals->drum_sync ? rig_tempo(ui->rig) : ui->globals->drum_bpm;
@@ -162,61 +175,61 @@ static int bpm_of(const struct ui_ctx *ui)
 /* the lists: how many rows, which is chosen */
 static int list_count(const struct ui_ctx *ui, int l)
 {
-    if (l == L_GENRE)
+    if (l == L_STYLE)
         return GENRES;
     return user_genre() ? DRUM_USER_SLOTS : drum_genre_count[ui->globals->drum_genre % DRUM_GENRES];
 }
 
 static int list_sel(const struct ui_ctx *ui, int l)
 {
-    if (l == L_GENRE)
+    if (l == L_STYLE)
         return cur_genre(ui);
     if (user_genre())
         return drum_user_selected();
     return globals_drum_pattern(ui->globals) - drum_genre_first(ui->globals->drum_genre % DRUM_GENRES);
 }
 
-static int clamp_top(const struct ui_ctx *ui, int l, int top)
-{
-    int max = list_count(ui, l) - ROWS;
-    return top > max ? (max > 0 ? max : 0) : top < 0 ? 0 : top;
-}
-
 /* keep the chosen row in view when the choice changes (a list scrolled by hand stays where it is) */
 static void follow(const struct ui_ctx *ui, int l)
 {
-    struct list_obj *o = &s.list[l];
-    int sel = list_sel(ui, l);
-    if (sel == o->shown_sel)
+    int sel = list_sel(ui, l), rows = s.list[l].vis;
+    if (sel == s.shown_sel[l])
         return;
-    o->shown_sel = sel;
-    if (sel < o->top + 1 || sel > o->top + ROWS - 2)
-        o->top = clamp_top(ui, l, sel - ROWS / 2);
+    s.shown_sel[l] = sel;
+    if (sel < s.top[l] + 1 || sel > s.top[l] + rows - 2) {
+        s.top[l] = sel - rows / 2;
+        list_col_clamp(&s.top[l], rows, list_count(ui, l));
+    }
 }
 
 /* ---------------------------------------------------------------- touch */
 
-static void on_row(struct ui_ctx *ui, const struct gesture *g)
+static void list_touch(struct ui_ctx *ui, int l, const struct gesture *g)
 {
-    int l = g->tag / ROWS, r = g->tag % ROWS;
-    struct list_obj *o = &s.list[l];
-    if (g->kind == GESTURE_DRAG && g->vertical) {           /* scroll */
-        if (g->first)
-            o->drag_top = o->top;
-        o->top = clamp_top(ui, l, o->drag_top - g->dy / ROW_H);
+    int i = list_col_touch(&s.list[l], g, &s.top[l], list_count(ui, l));
+    if (i == -2) {
         ui->rev++;
-    } else if (g->kind == GESTURE_TAP) {
-        int i = o->top + r;
-        if (i >= list_count(ui, l))
-            return;
-        if (l == L_GENRE)
-            genre(ui, i - list_sel(ui, L_GENRE));
-        else if (user_genre() && drum_user_select(i) != 0)
-            ui_toast(T(MSG_DRUM_EMPTY_SLOT));
-        else if (!user_genre())
-            bank_pattern(ui, drum_genre_first(ui->globals->drum_genre % DRUM_GENRES) + i);
-        ui->rev++;
+        return;
     }
+    if (i < 0)
+        return;
+    if (l == L_STYLE)
+        genre(ui, i - list_sel(ui, L_STYLE));
+    else if (user_genre())
+        drum_user_select(i);                /* an empty place: nothing (the hint says they are skipped) */
+    else
+        bank_pattern(ui, drum_genre_first(ui->globals->drum_genre % DRUM_GENRES) + i);
+    ui->rev++;
+}
+
+static void on_styles(struct ui_ctx *ui, const struct gesture *g)
+{
+    list_touch(ui, L_STYLE, g);
+}
+
+static void on_patterns(struct ui_ctx *ui, const struct gesture *g)
+{
+    list_touch(ui, L_PATTERN, g);
 }
 
 static void on_button(struct ui_ctx *ui, const struct gesture *g)
@@ -225,12 +238,10 @@ static void on_button(struct ui_ctx *ui, const struct gesture *g)
         play(ui, !drums_playing());
 }
 
-static void on_cell(struct ui_ctx *ui, const struct gesture *g)
+static void on_knob(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind == GESTURE_TAP && g->tag == 1) {
-        ui->globals->drum_sync = !ui->globals->drum_sync;
-        globals_apply(ui->globals);
-        ui->rev++;
+        follow_toggle(ui);
         return;
     }
     if (g->kind != GESTURE_DRAG || g->vertical)
@@ -241,7 +252,7 @@ static void on_cell(struct ui_ctx *ui, const struct gesture *g)
     if (steps != s.drag_start) {
         int d = steps - s.drag_start;
         if (g->tag == 0)
-            pattern(ui, d);
+            genre(ui, d);
         else if (g->tag == 1)
             tempo(ui, d);
         else
@@ -252,67 +263,84 @@ static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- screen */
 
-static void list_create(lv_obj_t *root, int l, int x, int w, const char *heading)
+static int text_w(const char *t, const lv_font_t *f)
 {
-    struct list_obj *o = &s.list[l];
-    lv_obj_t *h = theme_label(root, &font_tag_12, C_LABEL, 2);
-    lv_label_set_text_static(h, heading);
-    lv_obj_set_pos(h, x + 2, LIST_Y);
-    o->box = theme_box(root, x, LIST_Y + HEAD_H, w, ROWS * ROW_H + 2, C_BG);
-    lv_obj_set_style_border_width(o->box, 1, 0);
-    lv_obj_set_style_border_color(o->box, rgb(C_FRAME), 0);
-    lv_obj_set_style_radius(o->box, 3, 0);
-    for (int r = 0; r < ROWS; r++) {
-        o->row[r] = theme_box(o->box, 0, r * ROW_H, w - 2, ROW_H, C_BG);
-        gesture_bind(o->row[r], on_row, l * ROWS + r);
-        o->edge[r] = theme_box(o->row[r], 0, 0, 3, ROW_H, C_ACCENT);
-        o->text[r] = theme_label(o->row[r], &font_body_14, C_NEUTRAL_ON, 0);
-        lv_obj_set_pos(o->text[r], 10, (ROW_H - 18) / 2);
-        lv_obj_set_width(o->text[r], w - 16);
-        lv_label_set_long_mode(o->text[r], LV_LABEL_LONG_DOT);
-    }
+    return lv_text_get_width(t, (uint32_t)strlen(t), f, 0);
+}
+
+static int list_h(int rows)
+{
+    return 2 * LIST_COL_PAD + rows * ROW_H;
+}
+
+/* the button, its state and the lamps, centred beside the lists */
+static void side_place(int rows)
+{
+    int y = LIST_Y + (list_h(rows) - SIDE_H) / 2;
+    if (y == s.side_y)
+        return;
+    s.side_y = y;
+    lv_obj_set_y(s.button, y);
+    lv_obj_set_y(s.state, y + BUTTON + SIDE_GAP);
+    for (int i = 0; i < 4; i++)
+        lv_obj_set_y(s.lamps[i], y + BUTTON + SIDE_GAP + LH_12 + SIDE_GAP);
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    list_create(root, L_GENRE, GENRE_X, GENRE_W, T(MSG_DRUM_STYLE));
-    list_create(root, L_PATTERN, PAT_X, PAT_W, T(MSG_DRUM_RHYTHM));
+    list_col_create(&s.list[L_STYLE], root, STYLE_X, LIST_Y, STYLE_W, ROW_H, ROWS, on_styles);
+    list_col_create(&s.list[L_PATTERN], root, PAT_X, LIST_Y, PAT_W, ROW_H, ROWS, on_patterns);
+    for (int r = 0; r < ROWS; r++) {
+        s.once[r] = theme_label(s.list[L_PATTERN].rows[r].box, &font_label_12, C_SECOND, 0);
+        lv_obj_set_y(s.once[r], (list_col_in_h(&s.list[L_PATTERN]) - LH_12) / 2);
+        s.once_set[r] = 0;
+    }
 
     /* play / stop, its state, the bar's beats */
-    int bx = SIDE_X + (SIDE_W - BUTTON) / 2;
-    s.button = theme_box(root, bx, LIST_Y + HEAD_H, BUTTON, BUTTON, C_BG);
+    s.button = theme_box(root, SIDE_X + (SIDE_W - BUTTON) / 2, LIST_Y, BUTTON, BUTTON, C_ACCENT);
     lv_obj_set_style_radius(s.button, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_border_width(s.button, 2, 0);
+    lv_obj_set_style_outline_width(s.button, 2, 0);
+    lv_obj_set_style_outline_color(s.button, rgb(C_PRIMARY), 0);
+    lv_obj_set_style_outline_opa(s.button, LV_OPA_COVER, 0);
     gesture_bind(s.button, on_button, 0);
-    s.icon = theme_icon(s.button, &icon_play_28, C_TEXT);
+    s.icon = theme_icon(s.button, &icon_play_28, C_ON_TEXT);
     lv_obj_center(s.icon);
-    s.state = theme_label(root, &font_label_12, C_LABEL, 2);
-    lv_obj_set_width(s.state, SIDE_W);
+    s.state = theme_label(root, &font_label_12, C_SECOND, 0);
+    lv_obj_set_size(s.state, SIDE_W, LH_12);
+    lv_obj_set_x(s.state, SIDE_X);
+    lv_label_set_long_mode(s.state, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(s.state, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_pos(s.state, SIDE_X, LIST_Y + HEAD_H + BUTTON + 8);
-    int dx = (SIDE_W - 4 * DOT) / 5;
+    int lx = SIDE_X + (SIDE_W - 4 * LAMP - 3 * LAMP_GAP) / 2;
     for (int i = 0; i < 4; i++) {
-        s.dots[i] = theme_box(root, SIDE_X + dx + i * (DOT + dx), LIST_Y + HEAD_H + BUTTON + 34, DOT, DOT, C_TRACK);
-        lv_obj_set_style_radius(s.dots[i], LV_RADIUS_CIRCLE, 0);
+        s.lamps[i] = theme_box(root, lx + i * (LAMP + LAMP_GAP), LIST_Y, LAMP, LAMP, C_RAISED);
+        lv_obj_set_style_radius(s.lamps[i], LV_RADIUS_CIRCLE, 0);
     }
+    s.side_y = -1;
+    side_place(ROWS);
 
-    theme_box(root, 0, CELLS_Y, UI_W, 1, C_LINE);
-    for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.cells[i], root, i * UI_W / 3, CELLS_Y + 1, UI_W / 3, UI_H - CELLS_Y - 1, &font_value_26,
-                          i > 0);
-        gesture_bind(s.cells[i].box, on_cell, i);
-    }
+    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    lv_obj_set_width(s.hint, UI_W - 2 * HINT_X);
+    lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(s.hint, HINT_X, LIST_Y + list_h(ROWS - 1) + UI_GAP);
+    lv_obj_add_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+
+    dock_create(&s.dock, root);
+    for (int i = 0; i < DOCK_CELLS; i++)
+        gesture_bind(s.dock.cell[i].box, on_knob, i);
 }
 
 static void enter(struct ui_ctx *ui)
 {
     s.user_view = 0;
+    s.dock_set = ~0u;                       /* (no hash: set on the first refresh) */
+    s.font_key[0] = s.font_key[1] = ~0u;
+    s.lamp_lit = -2;
     for (int l = 0; l < 2; l++) {
-        s.list[l].top = 0;
-        s.list[l].shown_sel = -1;
+        s.top[l] = 0;
+        s.shown_sel[l] = -1;
     }
-    follow(ui, L_GENRE);
+    follow(ui, L_STYLE);
     follow(ui, L_PATTERN);
 }
 
@@ -322,79 +350,176 @@ static void leave(struct ui_ctx *ui)
         ui_toast(T(MSG_DRUM_SAVE_FAILED));
 }
 
-static void list_refresh(const struct ui_ctx *ui, int l, int playing)
+/* row i of the patterns list: its text, its "Once" ("" = none); 1 = an empty place of My rhythms */
+static int pattern_text(const struct ui_ctx *ui, int i, char *text, int size, const char **once)
 {
-    struct list_obj *o = &s.list[l];
-    int n = list_count(ui, l), sel = list_sel(ui, l);
-    o->top = clamp_top(ui, l, o->top);
+    *once = "";
+    if (!user_genre()) {
+        lv_snprintf(text, size, "%s", drum_pattern_names[drum_genre_first(ui->globals->drum_genre % DRUM_GENRES) + i]);
+        return 0;
+    }
+    struct drum_user_info info;
+    int empty = drum_user_info(i, &info) != 0;
+    lv_snprintf(text, size, "%d \xC2\xB7 %s", i + 1, empty ? T(MSG_SCREENS_EMPTY) : info.name);
+    if (!empty && (info.flags & DRUM_USER_ONCE))
+        *once = T(MSG_DRUM_ONCE);
+    return empty;
+}
+
+static int name_room(const struct list_col *c)     /* a row's name, inside the ring and the text's insets */
+{
+    int w = c == &s.list[L_STYLE] ? STYLE_W : PAT_W;        /* (the card's: the objects' sizes wait for a layout) */
+    return w - LIST_COL_PAD - LIST_COL_END - 2 * LIST_COL_RING - 2 * TEXT_X;
+}
+
+/* each list's size, from all of its names (one size per list): measured when its set changes (the language, the
+   style shown, My rhythms' names), not on every refresh */
+static void fonts(const struct ui_ctx *ui)
+{
+    uint32_t key = (uint32_t)i18n_lang;
+    if (key != s.font_key[L_STYLE]) {
+        s.font_key[L_STYLE] = key;
+        int w = name_room(&s.list[L_STYLE]), ok = list_col_fits(T(MSG_DRUM_MY_RHYTHMS), w);
+        for (int i = 0; i < DRUM_GENRES && ok; i++)
+            ok = list_col_fits(drum_genre_names[i], w);
+        s.font[L_STYLE] = list_col_font(ok);
+    }
+    int n = list_count(ui, L_PATTERN), user = user_genre();
+    key = (uint32_t)i18n_lang * 2654435761u ^ (user ? 0x8000u : (uint32_t)(ui->globals->drum_genre % DRUM_GENRES));
+    for (int i = 0; user && i < n; i++) {           /* My rhythms: what each place holds */
+        struct drum_user_info info;
+        key = key * 31u ^ (drum_user_info(i, &info) ? (uint32_t)i : list_col_hash(info.name) ^ info.flags);
+    }
+    if (key == s.font_key[L_PATTERN])
+        return;
+    s.font_key[L_PATTERN] = key;
+    int w = name_room(&s.list[L_PATTERN]), ok = 1;
+    for (int i = 0; i < n && ok; i++) {
+        char text[DRUM_USER_NAME + 40];
+        const char *once;
+        pattern_text(ui, i, text, sizeof text, &once);
+        ok = list_col_fits(text, w - (once[0] ? lv_text_get_width(once, (uint32_t)strlen(once), &font_label_12, 0) +
+                                                   TAG_GAP : 0));
+    }
+    s.font[L_PATTERN] = list_col_font(ok);
+}
+
+static void style_rows(const struct ui_ctx *ui)
+{
+    struct list_col *c = &s.list[L_STYLE];
+    int sel = list_sel(ui, L_STYLE), w = name_room(c);
+    list_col_clamp(&s.top[L_STYLE], c->vis, GENRES);
+    for (int r = 0; r < c->vis; r++) {
+        int i = s.top[L_STYLE] + r, cur = i == sel;
+        if (lv_obj_has_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN))     /* (back from My rhythms' four rows) */
+            lv_obj_clear_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN);
+        list_col_paint(c, r, cur ? C_ACCENT_BG : 0, 0);
+        list_col_name(c, r, s.font[L_STYLE], TEXT_X, w, i < DRUM_GENRES ? drum_genre_names[i] : T(MSG_DRUM_MY_RHYTHMS));
+        theme_set_color(c->rows[r].name, cur ? C_ACCENT : C_PRIMARY);
+    }
+    list_col_thumb(c, s.top[L_STYLE], GENRES);
+}
+
+static void pattern_rows(const struct ui_ctx *ui, int playing)
+{
+    struct list_col *c = &s.list[L_PATTERN];
+    int n = list_count(ui, L_PATTERN), sel = list_sel(ui, L_PATTERN), w = name_room(c);
+    list_col_clamp(&s.top[L_PATTERN], c->vis, n);
     for (int r = 0; r < ROWS; r++) {
-        int i = o->top + r, cur = i == sel;
-        if (i >= n) {
-            lv_obj_add_flag(o->row[r], LV_OBJ_FLAG_HIDDEN);
+        int i = s.top[L_PATTERN] + r, cur = i == sel;
+        if (r >= c->vis || i >= n) {
+            if (!lv_obj_has_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN))
+                lv_obj_add_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
-        lv_obj_clear_flag(o->row[r], LV_OBJ_FLAG_HIDDEN);
-        int empty = 0;
-        if (l == L_GENRE) {
-            theme_set_text(o->text[r], i < DRUM_GENRES ? drum_genre_names[i] : T(MSG_DRUM_MY_RHYTHMS));
-        } else if (user_genre()) {
-            struct drum_user_info info;
-            char text[DRUM_USER_NAME + 8];
-            empty = drum_user_info(i, &info) != 0;
-            lv_snprintf(text, sizeof text, "%d  %s", i + 1, empty ? T(MSG_DRUM_SLOT_EMPTY) : info.name);
-            theme_set_text(o->text[r], text);
-        } else {
-            theme_set_text(o->text[r], drum_pattern_names[drum_genre_first(ui->globals->drum_genre % DRUM_GENRES) + i]);
+        if (lv_obj_has_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN))
+            lv_obj_clear_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN);
+        char text[DRUM_USER_NAME + 40];
+        const char *once;
+        int empty = pattern_text(ui, i, text, sizeof text, &once);
+        int tw = once[0] ? text_w(once, &font_label_12) : 0;
+        uint32_t h = list_col_hash(once) ^ (uint32_t)w;
+        if (h != s.once_set[r]) {           /* "Once" at the row's right end */
+            s.once_set[r] = h;
+            lv_label_set_text(s.once[r], once);
+            lv_obj_set_x(s.once[r], TEXT_X + w - tw);
         }
-        theme_set_bg(o->row[r], cur ? C_SEL_BG : C_BG);
-        theme_set_bg(o->edge[r], cur && playing ? C_TUNED : C_ACCENT);
-        if (cur)
-            lv_obj_clear_flag(o->edge[r], LV_OBJ_FLAG_HIDDEN);
-        else
-            lv_obj_add_flag(o->edge[r], LV_OBJ_FLAG_HIDDEN);
-        theme_set_color(o->text[r], cur ? C_TEXT : empty ? C_OFF : C_LABEL);
+        uint32_t bg = !cur ? 0 : playing ? fs_dim(C_TUNED) : C_ACCENT_BG;
+        list_col_paint(c, r, bg, 0);
+        list_col_name(c, r, s.font[L_PATTERN], TEXT_X, w - (tw ? tw + TAG_GAP : 0), text);
+        theme_set_color(c->rows[r].name, cur ? (playing ? C_TUNED : C_ACCENT) : empty ? C_QUIET : C_PRIMARY);
+        theme_set_color(s.once[r], cur ? (playing ? C_TUNED : C_ACCENT) : C_SECOND);
     }
+    list_col_thumb(c, s.top[L_PATTERN], n);
+}
+
+/* the beat lamps: the one of the bar's beat lit (the first green), the others dark */
+static void lamps(int lit)
+{
+    if (lit == s.lamp_lit)
+        return;
+    s.lamp_lit = lit;
+    for (int i = 0; i < 4; i++)
+        theme_set_bg(s.lamps[i], lit == i ? (i ? C_ACCENT : C_TUNED) : C_RAISED);
+}
+
+static void knobs(const struct ui_ctx *ui, int bpm)
+{
+    const struct globals *g = ui->globals;
+    int user = drum_user_selected(), p = globals_drum_pattern(g), sync = g->drum_sync, global = ui->rig->global_bpm;
+    uint32_t h = (uint32_t)(user + 1) | (uint32_t)p << 5 | (uint32_t)s.user_view << 12 | (uint32_t)bpm << 13 |
+                 (uint32_t)g->drum_volume << 22;
+    h ^= (uint32_t)(sync | global << 1) << 29 ^ (uint32_t)i18n_lang * 2654435761u ^ (uint32_t)g->drum_genre * 40503u;
+    if (h == s.dock_set)
+        return;
+    s.dock_set = h;
+    char tag[24], v[16];
+    if (user >= 0)
+        lv_snprintf(tag, sizeof tag, "M%d", user + 1);
+    else if (s.user_view)
+        tag[0] = 0;
+    else
+        lv_snprintf(tag, sizeof tag, T(MSG_DRUM_TAG_RHYTHM), p + 1);
+    dock_set_source(&s.dock, 0, T(MSG_DRUM_STYLE), tag, C_SECOND,
+                    user_genre() ? T(MSG_DRUM_MY_RHYTHMS) : drum_genre_names[g->drum_genre % DRUM_GENRES], -1,
+                    C_ACCENT, 0);
+    lv_snprintf(v, sizeof v, "%d BPM", bpm);
+    dock_set_tag(&s.dock, 1, T(MSG_DRUM_TEMPO), sync ? T(global ? MSG_PRESET_GLOBAL : MSG_DRUM_TAG_PRESET) : "",
+                 C_ACCENT, v, (float)(bpm - 40) / 260.0f, C_ACCENT, 0);
+    lv_snprintf(v, sizeof v, "%d", g->drum_volume);
+    dock_set(&s.dock, 2, T(MSG_DRUM_VOLUME), "", v, g->drum_volume / 100.0f, C_ACCENT, 0);
 }
 
 static void refresh(struct ui_ctx *ui)
 {
-    const struct globals *g = ui->globals;
-    int p = globals_drum_pattern(g), on = drums_playing(), bpm = bpm_of(ui);
-    top_bar_sub(T(MSG_SHARED_FN_DRUM));
-    follow(ui, L_GENRE);
-    follow(ui, L_PATTERN);
-    list_refresh(ui, L_GENRE, on);
-    list_refresh(ui, L_PATTERN, on);
+    int on = drums_playing(), bpm = bpm_of(ui), avail = drums_available(), user = user_genre();
+    top_bar_sub_note(T(MSG_FSKEYS_FN_DRUM), T(user ? MSG_DRUM_NOTE_USER : MSG_DRUM_NOTE));
+    top_bar_switch(T(ui->rig->global_bpm ? MSG_DRUM_FOLLOW_GLOBAL : MSG_DRUM_FOLLOW_PRESET),
+                   T(ui->globals->drum_sync ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF), ui->globals->drum_sync, on_follow);
 
-    uint32_t col = !drums_available() ? C_DIM : on ? C_TUNED : C_ACCENT;
-    theme_set_bg(s.button, on ? 0x12241A : C_SEL_BG);
-    theme_set_border(s.button, col);
-    theme_set_icon(s.icon, on ? &icon_stop_28 : &icon_play_28, col);
-    lv_obj_center(s.icon);
-    theme_set_text(s.state, T(!drums_available() ? MSG_DRUM_NO_RHYTHMS : on ? MSG_DRUM_PLAYING : MSG_DRUM_STOPPED));
-    theme_set_color(s.state, on ? C_TUNED : C_LABEL);
-    uint32_t beat = on ? time_ms() * (uint32_t)bpm / 60000u : 0;
-    for (int i = 0; i < 4; i++)
-        theme_set_bg(s.dots[i], on && (int)(beat % 4) == i ? (i ? C_ACCENT : C_TUNED) : C_TRACK);
-
-    char v[16];
-    int user = drum_user_selected();
-    if (user >= 0) {
-        struct drum_user_info info;
-        int once = drum_user_info(user, &info) == 0 && (info.flags & DRUM_USER_ONCE);
-        lv_snprintf(v, sizeof v, "M%d", user + 1);
-        param_cell_set(&s.cells[0], T(MSG_DRUM_MY_RHYTHM), once ? T(MSG_DRUM_ONCE) : "", v,
-                       (float)user / (DRUM_USER_SLOTS - 1), C_LABEL, C_TEXT, C_ACCENT);
-    } else {
-        lv_snprintf(v, sizeof v, "%d", p + 1);
-        param_cell_set(&s.cells[0], T(MSG_DRUM_RHYTHM), "", v, (float)p / (DRUM_PATTERNS - 1), C_LABEL, C_TEXT,
-                       C_ACCENT);
+    int rows = user ? ROWS - 1 : ROWS;
+    for (int l = 0; l < 2; l++)
+        list_col_rows(&s.list[l], rows);
+    side_place(rows);
+    theme_set_text(s.hint, user ? T(MSG_DRUM_HINT_USER) : "");
+    if (user == lv_obj_has_flag(s.hint, LV_OBJ_FLAG_HIDDEN)) {
+        if (user)
+            lv_obj_clear_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
+        else
+            lv_obj_add_flag(s.hint, LV_OBJ_FLAG_HIDDEN);
     }
-    lv_snprintf(v, sizeof v, "%d BPM", bpm);
-    param_cell_set(&s.cells[1], T(g->drum_sync ? MSG_DRUM_TEMPO_SYNC : MSG_DRUM_TEMPO), "", v,
-                   (float)(bpm - 40) / 260.0f, C_LABEL, C_TEXT, g->drum_sync ? C_OFF : C_ACCENT);
-    lv_snprintf(v, sizeof v, "%d", g->drum_volume);
-    param_cell_set(&s.cells[2], "VOLUME", "", v, g->drum_volume / 100.0f, C_LABEL, C_TEXT, C_ACCENT);
+    follow(ui, L_STYLE);
+    follow(ui, L_PATTERN);
+    fonts(ui);
+    style_rows(ui);
+    pattern_rows(ui, on);
+
+    theme_set_bg(s.button, !avail ? C_SURFACE : on ? C_TUNED : C_ACCENT);
+    theme_set_icon(s.icon, on ? &icon_stop_28 : &icon_play_28, avail ? C_ON_TEXT : C_QUIET);
+    theme_set_text(s.state, T(!avail ? MSG_DRUM_NO_RHYTHMS : on ? MSG_DRUM_PLAYING : MSG_DRUM_STOPPED));
+    theme_set_color(s.state, !avail ? C_QUIET : on ? C_TUNED : C_SECOND);
+    lamps(on ? (int)(time_ms() * (uint32_t)bpm / 60000u % 4) : -1);
+    knobs(ui, bpm);
 }
 
 static void tick(struct ui_ctx *ui)
@@ -438,9 +563,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     if (ui_pressed(ev, BTN_CTRL)) {
-        ui->globals->drum_sync = !ui->globals->drum_sync;
-        globals_apply(ui->globals);
-        ui->rev++;
+        follow_toggle(ui);
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT)) {

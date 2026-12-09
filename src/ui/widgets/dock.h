@@ -23,6 +23,8 @@ struct dock {
 
 /* Along the bottom UI_DOCK_H of parent. */
 void dock_create(struct dock *d, lv_obj_t *parent);
+/* The same UI_DOCK_H band from y (the looper: above its footswitch cards). */
+void dock_create_at(struct dock *d, lv_obj_t *parent, int y);
 
 /* Card i: tag "" = none; frac 0..1, < 0 = no bar; tint = the colour of the tag and the bar (a category's, amber).
    quiet: a knob that turns nothing, or follows something else (the texts go grey). */

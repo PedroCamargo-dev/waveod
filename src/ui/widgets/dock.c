@@ -3,7 +3,6 @@
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
-#define CARD_Y   (UI_H - UI_DOCK_H)
 #define CARD_H   (UI_DOCK_H - 8)
 #define CARD_W   ((UI_W - 2 * UI_GUTTER - (DOCK_CELLS - 1) * UI_GAP) / DOCK_CELLS)
 #define PAD_X    10
@@ -28,9 +27,14 @@ static void show(lv_obj_t *o, int on)
 
 void dock_create(struct dock *d, lv_obj_t *parent)
 {
+    dock_create_at(d, parent, UI_H - UI_DOCK_H);
+}
+
+void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
+{
     for (int i = 0; i < DOCK_CELLS; i++) {
         struct dock_cell *c = &d->cell[i];
-        c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), CARD_Y, CARD_W, CARD_H, C_SURFACE);
+        c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, C_SURFACE);
         lv_obj_set_style_radius(c->box, R_CARD, 0);
         c->label = theme_label(c->box, &font_label_12, C_SECOND, 0);
         lv_obj_set_pos(c->label, PAD_X, LABEL_Y);

@@ -101,7 +101,7 @@
 #define C_MARK_OFF 0x3A3A3C
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
-enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8 };
+enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8, CLAIM_SWITCH = 16 };
 
 static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP, MSG_TOP_DOES_SCENES };
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
@@ -134,6 +134,9 @@ static struct {
     struct segs nums;                                     /* a screen's numbered items (the modulators' 1-4) */
     void (*nums_fn)(int i);
     int nums_x;                                           /* their left edge */
+    lv_obj_t *sw_hit, *sw, *sw_label, *sw_value;          /* a screen's switch at the right end (the drums' tempo) */
+    void (*sw_fn)(void);
+    int sw_x;                                             /* its left edge */
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
@@ -704,6 +707,14 @@ static void on_tab(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
+static void on_switch(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP && s.sw_fn) {
+        s.sw_fn();
+        ui->rev++;
+    }
+}
+
 static void on_number(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind == GESTURE_TAP && s.nums_fn) {
@@ -844,6 +855,13 @@ void top_bar_init(void)
     }
     /* a screen's numbered items, at the right end */
     segs_create(&s.nums, s.box, BTN_Y, BTN_H, &font_body_14, on_number);
+    /* a screen's switch, at the right end: its name, then On / Off */
+    s.sw = button(SAVE_X, ICON_W, &s.sw_hit, on_switch, 0);
+    s.sw_label = theme_label(s.sw, &font_label_12, C_SECOND, 0);
+    lv_obj_align(s.sw_label, LV_ALIGN_LEFT_MID, PILL_PAD, 0);
+    s.sw_value = theme_label(s.sw, &font_label_12, C_PRIMARY, 0);
+    lv_obj_align(s.sw_value, LV_ALIGN_LEFT_MID, 0, 0);          /* its x: top_bar_switch */
+    show(s.sw_hit, 0);
 
     pop_create();
     sp_create();
@@ -932,6 +950,8 @@ static void title_fit(void)
         right = UI_W - PAD - SCENE_W;
     if ((s.claimed & CLAIM_NUMBERS) && right > s.nums_x)
         right = s.nums_x;
+    if ((s.claimed & CLAIM_SWITCH) && right > s.sw_x)
+        right = s.sw_x;
     lv_obj_set_width(s.title, right - GAP - TITLE_X);
     lv_obj_set_width(s.note, right - GAP - TITLE_X);
 }
@@ -955,6 +975,7 @@ SDRAM_FUNC void top_bar_commit(void)
     for (int m = 0; m < 3; m++)
         show(s.tab_hit[m], (s.claimed & CLAIM_MODES) != 0);
     segs_show(&s.nums, (s.claimed & CLAIM_NUMBERS) != 0);
+    show(s.sw_hit, (s.claimed & CLAIM_SWITCH) != 0);
     title_fit();
 }
 
@@ -968,6 +989,7 @@ void top_bar_tabs(enum screen_id active)
     for (int m = 0; m < 3; m++)
         show(s.tab_hit[m], 0);
     segs_show(&s.nums, 0);
+    show(s.sw_hit, 0);
     show(s.menu_hit, 1);
     show(s.mode_hit, 1);
     show(s.preset_hit, 1);
@@ -1056,6 +1078,21 @@ void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i))
     s.nums_x = segs_lay(&s.nums, digits, n, 1u << shown, quiet, UI_W - PAD, NUM_PAD);
     segs_show(&s.nums, 1);
     s.claimed |= CLAIM_NUMBERS;
+}
+
+void top_bar_switch(const char *label, const char *value, int on, void (*fn)(void))
+{
+    int lw = text_w(label, &font_label_12), w = PILL_PAD + lw + 6 + text_w(value, &font_label_12) + PILL_PAD;
+    s.sw_fn = fn;
+    s.sw_x = UI_W - PAD - w;
+    place(s.sw_hit, s.sw, s.sw_x, w);
+    theme_set_text(s.sw_label, label);
+    theme_set_text(s.sw_value, value);
+    lv_obj_set_x(s.sw_value, PILL_PAD + lw + 6);    /* (LVGL leaves a value that is the same alone) */
+    theme_set_color(s.sw_value, on ? C_ACCENT : C_PRIMARY);
+    theme_set_bg(s.sw, on ? C_ACCENT_BG : C_SURFACE);
+    show(s.sw_hit, 1);
+    s.claimed |= CLAIM_SWITCH;
 }
 
 /* 0..1 on the meter's dB scale */

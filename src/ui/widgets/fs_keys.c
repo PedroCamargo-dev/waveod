@@ -4,6 +4,7 @@
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
 #define PAD_X   10                  /* the text's inset from the card's outer edge */
@@ -13,6 +14,8 @@
 #define NAME_Y  32                  /* FS_CARD: the name under the letter */
 #define FOOT_Y  24                  /* FS_CARD: the bottom line, from the card's bottom */
 #define LINES   2                   /* FS_CARD / FS_KEY: the name's lines at most */
+#define SIDE_GAP 8                  /* FS_SIDE: between the letter and the words */
+#define LH_12   14                  /* font_label_12's line */
 
 /* ---------------------------------------------------------------- the corner */
 
@@ -51,7 +54,14 @@ void fs_corner_text(struct fs_corner *c, const char *number, const char *name, u
 
 static const lv_font_t *name_font(int form)
 {
-    return form == FS_HALF || form == FS_BANK ? &font_body_14 : &font_value_20;
+    return form == FS_SIDE ? &font_label_12 : form == FS_HALF || form == FS_BANK ? &font_body_14 : &font_value_20;
+}
+
+/* FS_SIDE: the words' left edge inside the card, after its letter */
+static int side_x(const struct fs_card *c)
+{
+    const char *k = lv_label_get_text(c->key);
+    return INSET + lv_text_get_width(k, (uint32_t)strlen(k), &font_value_20, 0) + SIDE_GAP;
 }
 
 static int tag_y(int form)                  /* the tag beside the letter, on its capitals' middle */
@@ -71,15 +81,17 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
     c->track = c->tag = c->dot = c->sub = c->foot = 0;
     if (parts & FS_HOLD) {
         /* children sit inside the 2 px border; the bar clears the bottom line of text */
-        int ty = form == FS_KEY || form == FS_HALF ? h - 6 : h - 7;
+        int ty = form == FS_KEY || form == FS_HALF || form == FS_SIDE ? h - 6 : h - 7;
         c->track = theme_box(c->box, INSET, ty, w - 2 * PAD_X, 2, C_BG);
         lv_obj_set_style_bg_opa(c->track, LV_OPA_TRANSP, 0);
     }
 
-    const lv_font_t *kf = form == FS_KEY ? &font_title_40 : form == FS_BANK ? &font_label_12 : &font_letter_26;
+    const lv_font_t *kf = form == FS_KEY ? &font_title_40 : form == FS_BANK ? &font_label_12
+                          : form == FS_SIDE ? &font_value_20 : &font_letter_26;
     c->key = theme_label(c->box, kf, C_SECOND, 0);
     lv_label_set_text_static(c->key, key);
-    lv_obj_set_pos(c->key, INSET, form == FS_KEY ? -2 : form == FS_HALF ? 0 : form == FS_BANK ? 3 : 1);
+    lv_obj_set_pos(c->key, INSET, form == FS_KEY ? -2 : form == FS_HALF ? 0 : form == FS_BANK ? 3
+                                  : form == FS_SIDE ? (h - 2 * BORDER - lv_font_get_line_height(kf)) / 2 : 1);
 
     if (parts & FS_TAG) {
         c->tag = theme_label(c->box, &font_label_12, C_SECOND, 0);
@@ -94,6 +106,15 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
     }
 
     c->name = theme_label(c->box, name_font(form), C_PRIMARY, 0);
+    if (form == FS_SIDE) {                          /* the words beside the letter; fs_card_text places them */
+        int x = side_x(c);
+        theme_one_line(c->name, w - PAD_X - BORDER - x);
+        lv_obj_set_x(c->name, x);
+        c->sub = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        theme_one_line(c->sub, w - PAD_X - BORDER - x);
+        lv_obj_set_x(c->sub, x);
+        return;
+    }
     if (form == FS_HALF || form == FS_BANK) {
         theme_one_line(c->name, w - 2 * PAD_X);
         lv_obj_set_pos(c->name, INSET, form == FS_BANK ? 16 : h - 6 - lv_font_get_line_height(&font_body_14));
@@ -169,6 +190,12 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
     }
     theme_set_text(c->name, name);
     theme_set_color(c->name, name_col);
+    if (c->form == FS_SIDE) {                       /* one line or two, in the card's middle */
+        int inner = c->h - 2 * BORDER, two = sub && sub[0];
+        int y = (inner - (two ? 2 : 1) * LH_12) / 2;
+        lv_obj_set_y(c->name, y);                   /* (LVGL leaves a value that is the same alone) */
+        lv_obj_set_y(c->sub, y + LH_12);
+    }
     if (c->form == FS_CARD || c->form == FS_KEY) {
         /* up to two lines, "..." after that; FS_KEY: on the card's bottom, FS_CARD: under the letter. A word too
            wide for the card takes the smaller type rather than being cut in two. */
