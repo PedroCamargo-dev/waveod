@@ -65,6 +65,15 @@ int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int
 int control_group_links(const struct rig *r, const struct preset_controls *c, int key, int mode, int hold, int alt,
                         int global, const struct control **out, int max);
 
+/* Whether table c sets anything of its own for key in `mode` (an enum control_mode bit; CM_ALL for the keys of
+   every mode): any link of the key there, whatever it does, CA_NOTHING and links that do nothing now included
+   (a FREE key's CF_ALT links, an ALTERNATE key's long press ones). The global table itself sets nothing of its own
+   (c == global: 0). control_preset_sets: the same for preset place `index` (the loaded one as edited, the others
+   as stored; an empty place 0); control_presets_own: how many places do (scanning all of them). */
+int control_table_sets(const struct preset_controls *c, const struct preset_controls *global, int key, int mode);
+int control_preset_sets(const struct rig *r, int index, int key, int mode);
+int control_presets_own(const struct rig *r, int key, int mode);
+
 /* Why link l does nothing (control_link_problem): its block's slot is empty (CP_NO_BLOCK), its block's effect is
    not installed (CP_NOT_INSTALLED), its parameter is not found in the block (CP_NO_PARAM), its modulator is not an
    ADSR (CP_NOT_ADSR); CP_NONE when nothing is wrong (CA_NOTHING too: chosen silence). */

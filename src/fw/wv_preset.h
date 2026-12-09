@@ -34,5 +34,9 @@ int wvp_decode_controls(const uint8_t *in, unsigned len, struct preset_controls 
 /* Decode; -1 when the data is not this format (out is then an empty preset). */
 int wvp_decode(const uint8_t *in, unsigned len, struct preset *out);
 
+/* The control table only, from the preset's own T_CONTROLS chunk; -1 when it has none (or it is malformed): its
+   table then comes from the whole preset (wvp_decode: the original's footswitch functions). */
+int wvp_controls(const uint8_t *in, unsigned len, struct preset_controls *out);
+
 /* The name only; -1 when the data is not this format. */
 int wvp_name(const uint8_t *in, unsigned len, char out[PRESET_NAME_LEN + 1]);

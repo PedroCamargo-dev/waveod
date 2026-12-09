@@ -65,6 +65,10 @@ struct top_pill {
 };
 void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held));
 
+/* After top_bar_sub: a state at the right end, grey words after a dot of colour `dot` (0 = no dot); no button
+   ("Blues OD is on"). */
+void top_bar_status(const char *text, uint32_t dot);
+
 /* The mode chooser and the scene menu: MENU turns / press pick, EXIT closes (or leaves COPIAR PARA); 1 = consumed.
    Closed on a screen change. */
 int top_bar_input(const struct input_event *ev);

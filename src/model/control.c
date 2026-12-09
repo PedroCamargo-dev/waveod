@@ -312,6 +312,35 @@ SDRAM_FUNC int control_group_links(const struct rig *r, const struct preset_cont
     return n;
 }
 
+SDRAM_FUNC int control_table_sets(const struct preset_controls *c, const struct preset_controls *global, int key,
+                                  int mode)
+{
+    if (c == global)
+        return 0;
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == key && (c->c[i].modes & mode))
+            return 1;
+    return 0;
+}
+
+SDRAM_FUNC int control_preset_sets(const struct rig *r, int index, int key, int mode)
+{
+    static struct preset_controls c SDRAM_BSS;
+    if (index == r->index)                          /* the loaded one as it is now, edits too */
+        return control_table_sets(&r->preset.controls, &r->global, key, mode);
+    if (presets_controls(&r->src, index, &c) != 0)
+        return 0;                                   /* an empty place */
+    return control_table_sets(&c, &r->global, key, mode);
+}
+
+SDRAM_FUNC int control_presets_own(const struct rig *r, int key, int mode)
+{
+    int n = 0;
+    for (int i = 0; i < PRESET_COUNT; i++)
+        n += control_preset_sets(r, i, key, mode);
+    return n;
+}
+
 SDRAM_FUNC int control_link_problem(const struct rig *r, const struct control *l)
 {
     if (l->action == CA_MOD)

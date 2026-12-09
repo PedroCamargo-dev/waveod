@@ -38,6 +38,10 @@ struct preset_source {
 void presets_open(struct preset_source *src);
 enum preset_origin presets_load(const struct preset_source *src, int index, struct preset *out);
 
+/* Preset `index`'s control table alone, as presets_load gives it (a waveod preset's own chunk read without the rest;
+   the others decoded whole); -1 for an empty place (out empty). */
+int presets_controls(const struct preset_source *src, int index, struct preset_controls *out);
+
 /* Store preset `index` in waveod's store. 0 = written; -10 bad index, -12 does not encode, -21 bad arguments,
    -22 store full, -23 flash failure. Blocks while the flash is written: suspend the audio first. */
 int presets_store(struct preset_source *src, int index, const struct preset *p);

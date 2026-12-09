@@ -6,6 +6,7 @@
 #include "model/drum_user.h"
 #include "model/settings.h"
 #include "model/tempo.h"
+#include "platform/sdram.h"
 #include "platform/time.h"
 #include "ui/i18n.h"
 
@@ -267,6 +268,17 @@ static int no_long_press(struct ui_ctx *ui, int k, int mode)
 static int acts_when_down(struct ui_ctx *ui, int k, int mode)
 {
     return !ui->learned && !control_alternate(ui->rig, k, mode) && no_long_press(ui, k, mode);
+}
+
+SDRAM_FUNC int footswitch_acts_late(struct ui_ctx *ui, int k, int mode)
+{
+    if (k < 0 || k >= KEYS)
+        return FS_LATE_NONE;
+    if (control_alternate(ui->rig, k, mode))
+        return FS_LATE_SECOND;
+    if (!no_long_press(ui, k, mode))
+        return FS_LATE_HOLD;
+    return in_live_pair(ui, k, mode) ? FS_LATE_PAIR : FS_LATE_NONE;
 }
 
 static struct {

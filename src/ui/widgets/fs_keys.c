@@ -81,6 +81,7 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
     c->name_set = c->sub_set = c->foot_set = 0;
     c->big_fits = 1;
     c->warn = 0;
+    c->broken = 0;
     c->box = theme_box(parent, x, y, w, h, C_SURFACE);
     lv_obj_set_style_radius(c->box, R_CARD, 0);
     lv_obj_set_style_border_width(c->box, BORDER, 0);
@@ -173,12 +174,15 @@ void fs_card_dot(struct fs_card *c, uint32_t col, int filled)
     theme_set_bg(c->dot, filled ? col : lv_color_to_u32(lv_obj_get_style_bg_color(c->box, 0)) & 0xFFFFFF);
 }
 
+/* the widest word, as LVGL breaks the lines: at a space, after a "-" ("Tap-" / "Tempo") */
 static int widest_word(const char *text, const lv_font_t *f)
 {
     int most = 0;
     while (*text) {
         uint32_t n = 0;
-        while (text[n] && text[n] != ' ')
+        while (text[n] && text[n] != ' ' && text[n] != '-')
+            n++;
+        if (text[n] == '-')
             n++;
         int w = lv_text_get_width(text, n, f, 0);
         most = w > most ? w : most;
@@ -199,24 +203,6 @@ static void set_kept(lv_obj_t *l, uint32_t *set, const char *t)
     }
 }
 
-/* each word of text whole on a line w wide, broken where LVGL breaks one: at a space, after a "-" */
-static int words_fit(const char *text, const lv_font_t *f, int w)
-{
-    while (*text) {
-        const char *e = text;
-        while (*e && *e != ' ' && *e != '-')
-            e++;
-        if (*e == '-')
-            e++;
-        if (lv_text_get_width(text, (uint32_t)(e - text), f, 0) > w)
-            return 0;
-        text = e;
-        while (*text == ' ')
-            text++;
-    }
-    return 1;
-}
-
 /* FS_CARD in a set font (the map): the foot along the bottom on one line or two, the sub under the name, the name
    on the lines left between them */
 static void card_set(struct fs_card *c, const char *name, const char *sub, uint32_t sub_col, const char *foot)
@@ -230,15 +216,15 @@ static void card_set(struct fs_card *c, const char *name, const char *sub, uint3
         feet = fs.y > LH_12 ? 2 : 1;
     }
     int under = c->sub && sub[0] ? LH_12 - 2 : 0;
-    /* the foot 6 px over the bottom; two lines under a sub: down to the bottom */
-    int foot_y = !feet ? inner : feet == 2 && under ? inner - 2 * LH_12 : inner - 6 - feet * LH_12;
+    /* the foot 6 px over the bottom (two lines: the name, and with it the set, may drop to the smaller type) */
+    int foot_y = !feet ? inner : inner - 6 - feet * LH_12;
     int room = foot_y - NAME_Y - under + 1;
     const lv_font_t *big = name_font(c->form);
     int big_lines = room / lv_font_get_line_height(big);
     lv_point_t size;
     lv_text_get_size(&size, name, big, 0, 0, tw, LV_TEXT_FLAG_NONE);
     c->big_fits = (uint8_t)(big_lines > 0 && size.y <= big_lines * lv_font_get_line_height(big) &&
-                            words_fit(name, big, tw));
+                            widest_word(name, big) <= tw);
     const lv_font_t *f = c->font;
     if (lv_obj_get_style_text_font(c->name, 0) != f)
         lv_obj_set_style_text_font(c->name, f, 0);
@@ -539,7 +525,12 @@ static void fill_global(struct ui_ctx *ui, struct fs_card *c, int key, int mode)
         if (fs_links_words(ui, group, n, FSW_PLUS | FSW_ACTING, what, sizeof what).kind != FSK_NOTHING)
             foot_text(c, FSC_GLOBAL, MSG_FSKEYS_HOLD, what, foot, sizeof foot);
     }
-    card_texts(c, "", name, w.kind == FSK_NOTHING ? C_QUIET : C_PRIMARY, sub, on ? col : C_SECOND, foot);
+    uint32_t name_col = w.kind == FSK_NOTHING ? C_QUIET : C_PRIMARY;
+    if (w.kind == FSK_NOTHING && c->broken) {       /* no press link acts: what is wrong, not "Nothing" */
+        lv_snprintf(name, sizeof name, "%s", c->broken);
+        name_col = C_SECOND;
+    }
+    card_texts(c, "", name, name_col, sub, on ? col : C_SECOND, foot);
 }
 
 void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int flags)
@@ -586,6 +577,10 @@ void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int f
     if (flags & FSC_MAP) {
         if (from && w.kind != FSK_NOTHING)
             name_col = C_SECOND;                    /* grey: the global table's links */
+        if (w.kind == FSK_NOTHING && c->broken) {   /* no press link acts: what is wrong, not "Nothing" */
+            lv_snprintf(name, sizeof name, "%s", c->broken);
+            name_col = C_SECOND;
+        }
         if (control_source(r, key, mode, 0, alt) == CS_NOTHING) {   /* silenced here: what plays elsewhere */
             int n = control_group_links(r, &r->global, key, mode, 0, alt, 0, group, CONTROL_MAX);
             if (fs_links_text(ui, group, n > CONTROL_MAX ? CONTROL_MAX : n, what, sizeof what).kind != FSK_NOTHING) {

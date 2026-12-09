@@ -208,6 +208,22 @@ enum preset_origin presets_load(const struct preset_source *src, int index, stru
     return PRESET_EMPTY;
 }
 
+SDRAM_FUNC int presets_controls(const struct preset_source *src, int index, struct preset_controls *out)
+{
+    static struct preset p SDRAM_BSS;
+    uint16_t v = entry(src, index);
+    unsigned len;
+    const uint8_t *d = own(v) ? wvs_get(WVS_PRESET, v, &len) : 0;
+    if (d && wvp_controls(d, len, out) == 0)
+        return 0;
+    if (presets_load(src, index, &p) == PRESET_EMPTY) {
+        memset(out, 0, sizeof *out);
+        return -1;
+    }
+    *out = p.controls;
+    return 0;
+}
+
 void presets_read(const struct preset_source *src, int index, uint8_t out[PRESET_RECORD_SIZE])
 {
     uint16_t v = entry(src, index);

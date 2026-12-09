@@ -91,6 +91,7 @@ static struct {
     struct fs_card cards[CARDS];
     lv_obj_t *warn[CARDS], *choose[4];
     int fix[4];                             /* A-D: the broken link's table index, -1 */
+    char broken[4][40];                     /* A-D: a press link's problem, the name when no press link acts */
     struct chip chips[CHIPS];
     const lv_font_t *chip_font;
     int big;                                /* A-D's names in 20 px (else 14) */
@@ -216,7 +217,21 @@ static int problem(struct ui_ctx *ui, int key, int *kind, int *works)
     return first;
 }
 
-/* a problem in a few words: the card's name, the reason under it, the bar's note */
+/* the first of key's press links (not its long press) with a problem, as problem() */
+static int press_problem(struct ui_ctx *ui, int key, int *kind)
+{
+    int n = key_links(ui, key, 1, links, link_global, 0);
+    for (int k = 0; k < n; k++) {
+        int p = link_global[k] || links[k]->when == CW_HOLD ? CP_NONE : control_link_problem(ui->rig, links[k]);
+        if (p != CP_NONE) {
+            *kind = p;
+            return (int)(links[k] - ui_ctl_table(ui)->c);
+        }
+    }
+    return -1;
+}
+
+/* a problem in a few words: the card's name, the reason under it, the bar's note ("EXP 1A: No block") */
 static void problem_text(struct ui_ctx *ui, int key, int link, int kind, char *name, unsigned nsize, char *why,
                          unsigned wsize, char *note, unsigned notesize)
 {
@@ -226,20 +241,17 @@ static void problem_text(struct ui_ctx *ui, int key, int link, int kind, char *n
     if (kind == CP_NO_BLOCK) {
         lv_snprintf(name, nsize, "%s", T(MSG_CTLMAP_NO_BLOCK));
         lv_snprintf(why, wsize, "%s", T(MSG_UI_EMPTY_SLOT));
-        lv_snprintf(note, notesize, T(MSG_CTLMAP_NEEDS_BLOCK), k);
     } else if (kind == CP_NOT_INSTALLED) {
         lv_snprintf(name, nsize, "%s", T(MSG_CTLMAP_NOT_INSTALLED));
         lv_snprintf(why, wsize, "%s", ui_menu_name(ui->rig->preset.slot[l->slot].menu));
-        lv_snprintf(note, notesize, T(MSG_CTLMAP_NEEDS_INSTALL), k);
     } else if (kind == CP_NO_PARAM) {
         lv_snprintf(name, nsize, "%s", T(MSG_CTLMAP_NO_PARAM));
         ui_slot_name(ui, l->slot, why, wsize);
-        lv_snprintf(note, notesize, T(MSG_CTLMAP_NEEDS_PARAM), k);
     } else {
         lv_snprintf(name, nsize, "%s", T(MSG_CTLMAP_NOT_ADSR));
         lv_snprintf(why, wsize, "MOD %d", l->arg + 1);
-        lv_snprintf(note, notesize, T(MSG_CTLMAP_NEEDS_ADSR), k, l->arg + 1);
     }
+    lv_snprintf(note, notesize, "%s: %s", k, name);
 }
 
 /* what key's press group does in the mode shown, in a few words; *grey = it is the global table's (on a preset) */
@@ -946,6 +958,16 @@ static void refresh_cards(struct ui_ctx *ui, char *note, unsigned notesize)
                 if (whole) {
                     card_problem(i, name, why);
                     continue;
+                }
+            }
+            c->broken = 0;
+            if (i < 4 && link >= 0) {                /* fs_card_fill names it when no press link acts */
+                int pk, pl = press_problem(ui, card_key[i], &pk);
+                char why[40], n[96];
+                if (pl >= 0) {
+                    problem_text(ui, card_key[i], pl, pk, s.broken[i], sizeof s.broken[i], why, sizeof why, n,
+                                 sizeof n);
+                    c->broken = s.broken[i];
                 }
             }
             if (i == IT_EXP1 || i == IT_EXP2) {

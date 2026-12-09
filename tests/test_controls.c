@@ -1150,6 +1150,146 @@ static void test_global_remove(void)
     CHECK(presets_store_global_controls(&back) == 0, "factory table stored back");
 }
 
+/* control_set_source on a second function (alt 1) and on the keys of every mode (CM_ALL) */
+static void test_source_more(void)
+{
+    static struct rig r;
+    static struct control kept[CONTROL_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    int nkept = 0, before = c->count;
+
+    /* C in scene mode, ALTERNATE in the global table with the tuner as its second function */
+    struct control tuner = { .key = CK_C, .modes = CM_SCENE, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                             .arg = FSF_TUNER, .flags = CF_ALT };
+    preset_control_add(g, &tuner);
+    control_set_keymode(g, CK_C, CM_SCENE, 1);
+    int src0 = control_source(&r, CK_C, CM_SCENE, 0, 0);
+    CHECK(control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_GLOBAL, "alt 1: the second function from the global table");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_PRESET, kept, &nkept) == 0 && c->count == before + 1 &&
+          c->c[before].arg == FSF_TUNER && (c->c[before].flags & CF_ALT) && c->c[before].modes == CM_SCENE &&
+          control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_PRESET && control_source(&r, CK_C, CM_SCENE, 0, 0) == src0,
+          "alt 1 to the preset: the tuner copied with CF_ALT, the first function as it was");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_NOTHING, kept, &nkept) == 0 && nkept == 1 &&
+          kept[0].arg == FSF_TUNER && c->count == before + 1 && c->c[before].action == CA_NOTHING &&
+          (c->c[before].flags & CF_ALT) && control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_NOTHING,
+          "alt 1 to nothing: a NOTHING link of the second function, the tuner kept aside");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_PRESET, kept, &nkept) == 0 && nkept == 0 &&
+          c->count == before + 1 && c->c[before].arg == FSF_TUNER && (c->c[before].flags & CF_ALT),
+          "alt 1 back to the preset: the kept tuner");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_GLOBAL, 0, 0) == 0 && c->count == before &&
+          control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_GLOBAL, "alt 1 back to the global table");
+
+    /* the toe switch (every mode): the global EXP A/B copied for all three modes, then nothing, then global */
+    CHECK(control_source(&r, CK_TOE, CM_ALL, 0, 0) == CS_GLOBAL &&
+          control_set_source(&r, CK_TOE, CM_ALL, 0, 0, CS_PRESET, kept, &nkept) == 0 && c->count == before + 1 &&
+          c->c[before].arg == FSF_EXP_AB && c->c[before].modes == CM_ALL &&
+          control_source(&r, CK_TOE, CM_ALL, 0, 0) == CS_PRESET, "CM_ALL: the toe switch's global link copied");
+    CHECK(control_set_source(&r, CK_TOE, CM_ALL, 0, 0, CS_NOTHING, kept, &nkept) == 0 && nkept == 1 &&
+          c->c[before].action == CA_NOTHING && c->c[before].modes == CM_ALL &&
+          control_source(&r, CK_TOE, CM_PRESET, 0, 0) == CS_NOTHING, "CM_ALL to nothing: one NOTHING link for all modes");
+    CHECK(control_set_source(&r, CK_TOE, CM_ALL, 0, 0, CS_GLOBAL, kept, &nkept) == 0 && c->count == before,
+          "CM_ALL back to the global table");
+    nkept = 0;
+
+    /* a pedal with links of its own: to the global table (none there) and back, nothing lost */
+    int own = 0, first = -1;
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == CK_EXP1A) {
+            own++;
+            first = first < 0 ? i : first;
+        }
+    struct control was = first >= 0 ? c->c[first] : (struct control){ 0 };
+    CHECK(own > 0 && control_source(&r, CK_EXP1A, CM_ALL, 0, 0) == CS_PRESET &&
+          control_set_source(&r, CK_EXP1A, CM_ALL, 0, 0, CS_GLOBAL, kept, &nkept) == 0 && nkept == own &&
+          c->count == before - own && control_source(&r, CK_EXP1A, CM_ALL, 0, 0) == CS_GLOBAL,
+          "CM_ALL: EXP 1A's %d links kept aside", own);
+    int back = -1;
+    CHECK(control_set_source(&r, CK_EXP1A, CM_ALL, 0, 0, CS_PRESET, kept, &nkept) == 0 && nkept == 0 &&
+          c->count == before && (back = find(c, CK_EXP1A, CM_ALL, was.when, was.action, was.slot, was.arg)) >= 0 &&
+          c->c[back].off == was.off && c->c[back].on == was.on && c->c[back].modes == was.modes,
+          "... and back, as they were");
+}
+
+static int sets_brute(const struct preset_controls *c, int key, int mode)
+{
+    int n = 0;
+    for (int i = 0; i < c->count; i++)
+        n += c->c[i].key == key && (c->c[i].modes & mode) != 0;
+    return n > 0;
+}
+
+/* how many presets set a key up themselves (control_presets_own): the cheap read, a brute force, an edit, an empty
+   place */
+static void test_presets_own(void)
+{
+    static struct rig r;
+    static struct preset p;
+    static struct preset_controls t;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+
+    /* one of waveod's own records too (place 237, an EXT 2 link of its own) */
+    presets_load(&r.src, 237, &p);
+    struct control ext = { .key = CK_EXT2, .modes = CM_ALL, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                           .arg = FSF_TAP };
+    preset_control_add(&p.controls, &ext);
+    CHECK(presets_store(&r.src, 237, &p) == 0 && presets_place(&r.src, 237) == PLACE_WAVEOD, "place 237 stored by waveod");
+
+    int same = 1, places = 0;
+    for (int i = 0; i < PRESET_COUNT; i++) {
+        int empty = presets_load(&r.src, i, &p) == PRESET_EMPTY, got = presets_controls(&r.src, i, &t);
+        places += !empty;
+        same &= (got != 0) == empty &&
+                (empty || (t.count == p.controls.count && memcmp(t.c, p.controls.c, t.count * sizeof t.c[0]) == 0 &&
+                           memcmp(t.keymode, p.controls.keymode, sizeof t.keymode) == 0));
+    }
+    CHECK(same, "presets_controls = presets_load's table, %d places", places);
+
+    static const int keys[] = { CK_A, CK_B, CK_C, CK_D, CK_BANK_UP, CK_COMBO, CK_AGAIN, CK_TOE, CK_EXP1A, CK_EXP2,
+                                CK_EXT1, CK_EXT2, CK_MIDI + 7 };
+    static const int modes[] = { CM_PRESET, CM_STOMP, CM_SCENE };
+    int ok = 1, tried = 0, some = 0;
+    for (unsigned k = 0; k < sizeof keys / sizeof keys[0]; k++)
+        for (unsigned m = 0; m < 3; m++) {
+            int key = keys[k], mode = CK_EVERY_MODE(key) ? CM_ALL : modes[m], brute = 0;
+            for (int i = 0; i < PRESET_COUNT; i++) {
+                if (i == r.index) {
+                    brute += sets_brute(&r.preset.controls, key, mode);
+                } else if (presets_load(&r.src, i, &p) != PRESET_EMPTY) {
+                    brute += sets_brute(&p.controls, key, mode);
+                }
+            }
+            int n = control_presets_own(&r, key, mode);
+            ok &= n == brute;
+            some += n > 0;
+            tried++;
+        }
+    CHECK(ok && some > 0, "control_presets_own = a brute force (%d keys and modes, %d with presets of their own)",
+          tried, some);
+    CHECK(control_preset_sets(&r, 237, CK_EXT2, CM_ALL) == 1, "waveod's own record read cheap: its EXT 2 link");
+    CHECK(control_table_sets(&r.global, &r.global, CK_A, CM_PRESET) == 0, "the global table sets nothing of its own");
+
+    /* the loaded preset as edited */
+    int n0 = control_presets_own(&r, CK_EXT1, CM_ALL), was = r.preset.controls.count;
+    struct control none = { .key = CK_EXT1, .modes = CM_ALL, .when = CW_PRESS, .action = CA_NOTHING, .slot = -1 };
+    CHECK(!sets_brute(&r.preset.controls, CK_EXT1, CM_ALL), "01A: no EXT 1 link of its own");
+    preset_control_add(&r.preset.controls, &none);
+    CHECK(control_presets_own(&r, CK_EXT1, CM_ALL) == n0 + 1, "a NOTHING link added to the loaded preset: one more");
+    r.preset.controls.count = (uint8_t)was;
+
+    /* an empty place is not counted */
+    int n3 = control_presets_own(&r, CK_EXT2, CM_ALL);
+    uint16_t keep = r.src.wmap[237];
+    r.src.wmap[237] = WMAP_EMPTY;
+    CHECK(control_preset_sets(&r, 237, CK_EXT2, CM_ALL) == 0 && control_presets_own(&r, CK_EXT2, CM_ALL) == n3 - 1,
+          "an empty place: not counted");
+    r.src.wmap[237] = keep;
+}
+
 void test_controls(void)
 {
     test_legacy();
@@ -1166,4 +1306,6 @@ void test_controls(void)
     test_group_links();
     test_scene_colour();
     test_global_remove();
+    test_source_more();
+    test_presets_own();
 }

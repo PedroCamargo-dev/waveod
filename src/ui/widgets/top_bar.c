@@ -6,6 +6,7 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/widgets/segs.h"
+#include "ui/widgets/sheet.h"
 #include "platform/sdram.h"
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
@@ -64,18 +65,13 @@
 #define PILL_H     30
 #define PILLS_MAX  3
 #define PILL_ICON  14
+#define STATUS_DOT 10               /* top_bar_status */
 
-/* the overlays: a sheet rising from the bottom over the dimmed screen, a grabber, a header (the title, and Close on
-   the right), then its cards; a card's 2 px border is its own ground, white under the MENU knob's cursor */
-#define SH_PAD     UI_GUTTER
-#define SH_HEAD_Y  10
-#define SH_HEAD_H  36
-#define SH_BODY_Y  (SH_HEAD_Y + SH_HEAD_H)
-#define SH_BOTTOM  10
-#define SH_END_PAD 10               /* Close: the text in a pill (a ring when the cursor is there) */
-#define SH_END_R   6                /* its pill's right edge from the screen's */
-#define RING       2
-#define C_GRAB     0x48484A
+/* the overlays: sheets (widgets/sheet.h) */
+#define SH_PAD     SHEET_PAD
+#define SH_BODY_Y  SHEET_BODY_Y
+#define SH_BOTTOM  SHEET_BOTTOM
+#define RING       SHEET_RING
 #define LH_12      14               /* font_label_12's line */
 #define LH_14      17               /* font_body_14's */
 #define POP_CARD_H 84               /* the mode chooser: three cards */
@@ -109,15 +105,10 @@
 
 enum { ACT_COPY = SCENE_COUNT, ACT_NAME, ACT_REVERT };
 enum { CLAIM_SCENE = 1, CLAIM_VIEW = 2, CLAIM_MODES = 4, CLAIM_NUMBERS = 8, CLAIM_SWITCH = 16, CLAIM_WORDS = 32,
-       CLAIM_PILLS = 64 };
+       CLAIM_PILLS = 64, CLAIM_STATUS = 128 };
 
 static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP, MSG_TOP_DOES_SCENES };
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
-
-/* an overlay: the dimmed screen (taps there close it), the sheet, its title and Close */
-struct sheet {
-    lv_obj_t *dim, *box, *title, *end, *end_text;
-};
 
 /* a level meter: the track and over it what is lit, a box per colour zone, and the peak's mark */
 struct level {
@@ -151,6 +142,8 @@ static struct {
     lv_obj_t *pill_hit[PILLS_MAX], *pill[PILLS_MAX], *pill_icon[PILLS_MAX], *pill_text[PILLS_MAX], *pill_track;
     void (*pill_fn)(int i, int held);                     /* a screen's pills (the output EQ's) */
     int pills_x;
+    lv_obj_t *status, *status_dot, *status_text;          /* a screen's state at the right end (a key's links) */
+    int status_x;
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
@@ -198,72 +191,6 @@ static void set_kept(lv_obj_t *l, char *kept, size_t size, const char *text)
     }
 }
 
-/* ---------------------------------------------------------------- the sheets */
-
-static void sheet_create(struct sheet *sh, gesture_handler fn, int outside)
-{
-    sh->dim = theme_box(lv_layer_top(), 0, 0, UI_W, UI_H, 0x000000);
-    lv_obj_set_style_bg_opa(sh->dim, LV_OPA_60, 0);
-    gesture_bind(sh->dim, fn, outside);
-    /* rounded on top only: its bottom corners are below the screen; taps on it fall through to the dim */
-    sh->box = theme_box(sh->dim, 0, UI_H - POP_H, UI_W, UI_H, C_SURFACE);
-    lv_obj_set_style_radius(sh->box, R_ROUND, 0);
-    lv_obj_t *grab = theme_box(sh->box, (UI_W - 36) / 2, 6, 36, 4, C_GRAB);
-    lv_obj_set_style_radius(grab, R_TILE, 0);
-    sh->title = theme_label(sh->box, &font_body_14, C_PRIMARY, 0);
-    lv_obj_set_pos(sh->title, SH_PAD + 2, SH_HEAD_Y + (SH_HEAD_H - LH_14) / 2);
-    sh->end = theme_box(sh->box, 0, SH_HEAD_Y + 2, 40, SH_HEAD_H - 4, C_SURFACE);
-    lv_obj_set_style_radius(sh->end, R_ROUND, 0);
-    lv_obj_set_style_border_width(sh->end, RING, 0);
-    lv_obj_set_style_border_color(sh->end, rgb(C_SURFACE), 0);
-    gesture_bind(sh->end, fn, outside);
-    sh->end_text = theme_label(sh->end, &font_body_14, C_ACCENT, 0);
-    show(sh->dim, 0);
-}
-
-/* the sheet h px tall; its title, and Close (or Cancel) on the right, ringed under the cursor */
-static void sheet_set(struct sheet *sh, int h, const char *title, const char *end, int ring)
-{
-    lv_obj_set_y(sh->box, UI_H - h);
-    theme_set_text(sh->title, title);
-    theme_set_text(sh->end_text, end);
-    lv_obj_update_layout(sh->end_text);
-    int w = lv_obj_get_width(sh->end_text) + 2 * SH_END_PAD;
-    lv_obj_set_width(sh->end, w);
-    lv_obj_set_x(sh->end, UI_W - SH_END_R - w);
-    lv_obj_center(sh->end_text);
-    theme_set_border(sh->end, ring ? C_PRIMARY : C_SURFACE);
-    /* the title takes what Close leaves */
-    lv_obj_set_width(sh->title, UI_W - SH_END_R - w - 8 - (SH_PAD + 2));
-}
-
-static int sheet_shown(const struct sheet *sh)
-{
-    return sh->dim && !lv_obj_has_flag(sh->dim, LV_OBJ_FLAG_HIDDEN);
-}
-
-static void sheet_open(struct sheet *sh)
-{
-    show(sh->dim, 1);
-    lv_obj_move_foreground(sh->dim);
-}
-
-/* a card of a sheet: its ground, and its border the same (or the cursor's white ring) */
-static lv_obj_t *sheet_card(lv_obj_t *parent, int x, int y, int w, int h, int radius)
-{
-    lv_obj_t *b = theme_box(parent, x, y, w, h, C_RAISED);
-    lv_obj_set_style_radius(b, radius, 0);
-    lv_obj_set_style_border_width(b, RING, 0);
-    lv_obj_set_style_border_color(b, rgb(C_RAISED), 0);
-    return b;
-}
-
-static void card_paint(lv_obj_t *b, uint32_t bg, int ring)
-{
-    theme_set_bg(b, bg);
-    theme_set_border(b, ring ? C_PRIMARY : bg);
-}
-
 /* ---------------------------------------------------------------- the mode chooser */
 
 /* the playing mode amber (with a check mark), the MENU knob's cursor a white ring */
@@ -272,7 +199,7 @@ static void pop_refresh(void)
     int cur = footswitch_mode(ui_context());
     for (int m = 0; m < 3; m++) {
         int on = m == cur;
-        card_paint(s.pop_btn[m], on ? C_ACCENT_BG : C_RAISED, m == s.pop_sel);
+        sheet_card_paint(s.pop_btn[m], on ? C_ACCENT_BG : C_RAISED, m == s.pop_sel);
         theme_set_icon(s.pop_icon[m], mode_icon(m), on ? C_ACCENT : C_PRIMARY);
         show(s.pop_check[m], on);
     }
@@ -310,10 +237,8 @@ static void pop_open(void)
 
 void top_bar_close(void)
 {
-    if (s.pop.dim)
-        show(s.pop.dim, 0);
-    if (s.sp.dim)
-        show(s.sp.dim, 0);
+    sheet_close(&s.pop);
+    sheet_close(&s.sp);
     s.sp_copy = 0;
 }
 
@@ -469,7 +394,7 @@ static void sp_refresh(void)
     for (int n = 0; n < SCENE_COUNT; n++) {
         int on = n == act && playing, src = copy && n == act;
         uint32_t bg = src ? fade(C_RAISED) : on ? C_ACCENT_BG : C_RAISED;
-        card_paint(s.sp_item[n], bg, n == s.sp_sel);
+        sheet_card_paint(s.sp_item[n], bg, n == s.sp_sel);
         theme_set_color(s.sp_num[n], src ? fade(C_PRIMARY) : on ? C_ACCENT : C_PRIMARY);
         sp_name(r, n, src ? fade(C_PRIMARY) : C_PRIMARY);
     }
@@ -478,7 +403,7 @@ static void sp_refresh(void)
     static const uint16_t names[3] = { MSG_TOP_SCENE_COPY_TO, MSG_TOP_SCENE_RENAME, MSG_TOP_SCENE_REVERT };
     for (int a = ACT_COPY; a < SP_ITEMS; a++) {
         show(s.sp_item[a], !copy);
-        card_paint(s.sp_item[a], C_RAISED, !copy && a == s.sp_sel);
+        sheet_card_paint(s.sp_item[a], C_RAISED, !copy && a == s.sp_sel);
         theme_set_text(s.sp_name[a], T(names[a - ACT_COPY]));
         lv_obj_center(s.sp_name[a]);
     }
@@ -913,6 +838,15 @@ void top_bar_init(void)
         show(s.pill_hit[i], 0);
     }
 
+    /* a screen's state at the right end: a dot and a few words, no button */
+    s.status = theme_box(s.box, 0, BTN_Y, 1, BTN_H, C_BG);
+    lv_obj_set_style_bg_opa(s.status, LV_OPA_TRANSP, 0);
+    s.status_dot = theme_box(s.status, 0, (BTN_H - STATUS_DOT) / 2, STATUS_DOT, STATUS_DOT, C_SECOND);
+    lv_obj_set_style_radius(s.status_dot, LV_RADIUS_CIRCLE, 0);
+    s.status_text = theme_label(s.status, &font_label_12, C_SECOND, 0);
+    lv_obj_align(s.status_text, LV_ALIGN_LEFT_MID, STATUS_DOT + 6, 0);
+    show(s.status, 0);
+
     pop_create();
     sp_create();
 }
@@ -1006,6 +940,8 @@ static void title_fit(void)
         right = s.words_x;
     if ((s.claimed & CLAIM_PILLS) && right > s.pills_x)
         right = s.pills_x;
+    if ((s.claimed & CLAIM_STATUS) && right > s.status_x)
+        right = s.status_x;
     lv_obj_set_width(s.title, right - GAP - TITLE_X);
     lv_obj_set_width(s.note, right - GAP - TITLE_X);
 }
@@ -1034,6 +970,7 @@ SDRAM_FUNC void top_bar_commit(void)
     if (!(s.claimed & CLAIM_PILLS))
         for (int i = 0; i < PILLS_MAX; i++)
             show(s.pill_hit[i], 0);
+    show(s.status, (s.claimed & CLAIM_STATUS) != 0);
     title_fit();
 }
 
@@ -1051,6 +988,7 @@ void top_bar_tabs(enum screen_id active)
     segs_show(&s.words, 0);
     for (int i = 0; i < PILLS_MAX; i++)
         show(s.pill_hit[i], 0);
+    show(s.status, 0);
     show(s.menu_hit, 1);
     show(s.mode_hit, 1);
     show(s.preset_hit, 1);
@@ -1202,6 +1140,21 @@ void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
         show(s.pill_hit[i], 0);
     s.pills_x = x + GAP;
     s.claimed |= CLAIM_PILLS;
+}
+
+void top_bar_status(const char *text, uint32_t dot)
+{
+    int w = (dot ? STATUS_DOT + 6 : 0) + text_w(text, &font_label_12);
+    s.status_x = UI_W - PAD - w;
+    lv_obj_set_x(s.status, s.status_x);                /* (LVGL leaves a value that is the same alone) */
+    lv_obj_set_width(s.status, w);
+    show(s.status_dot, dot != 0);
+    if (dot)
+        theme_set_bg(s.status_dot, dot);
+    lv_obj_set_x(s.status_text, dot ? STATUS_DOT + 6 : 0);
+    theme_set_text(s.status_text, text);
+    show(s.status, 1);
+    s.claimed |= CLAIM_STATUS;
 }
 
 /* 0..1 on the meter's dB scale */

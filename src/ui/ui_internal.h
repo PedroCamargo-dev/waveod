@@ -74,6 +74,7 @@ struct ui_ctx {
     int assign_row;                 /* assignments screen: open on this row (quick knob 0-2), -1 = as it was */
     int preset_cursor;              /* presets list: the preset under the cursor (its bank: the footswitches') */
     ui_learn_fn learned;            /* learning (ui_learn): footswitches and pedals go here instead of acting */
+    ui_learn_fn learned_cc;         /* listening for a MIDI CC (ui_learn_cc): footswitches and pedals keep acting */
 
     uint32_t rev;                   /* bumped on every model change; screens redraw when it moves */
 };
@@ -122,6 +123,9 @@ void ui_set_mode(int mode);                     /* enum fs_mode; on a mode tab i
 struct ui_ctx *ui_context(void);                /* for code driven from outside the screens (MIDI) */
 void ui_learn(ui_learn_fn fn);                  /* the next footswitch or pedal the player uses goes to fn (once;
                                                    0 = stop learning; showing another screen stops it too) */
+void ui_learn_cc(ui_learn_fn fn);               /* the next MIDI control change received (CK_MIDI_CC_OK) goes to fn
+                                                   as CK_MIDI + its number instead of acting (once; 0 = stop; showing
+                                                   another screen stops it); nothing else is captured */
 void ui_link_param(int slot, int k);            /* what controls parameter k of slot (the assign screen) */
 void ui_link_block(int slot);                   /* which footswitch switches slot on and off (the same screen) */
 void ui_controls(int key, int mode, int link);  /* key's links in mode (0 = the footswitch mode), link selected;
@@ -133,6 +137,8 @@ const char *ui_key_name(int key);               /* "A", "BANK +", "A + B", "EXP 
 void ui_target(int link, int is_new);           /* where link goes (the destination screen); is_new: a link just
                                                    added, removed again when left without choosing one */
 void ui_global_controls(void);                  /* CONTROLES on the global table */
+void ui_ctl_global_set(int on);                 /* the control screens go over to the global table (1) or back to the
+                                                   preset's (0: the global one stored when it changed) */
 struct preset_controls *ui_ctl_table(struct ui_ctx *ui);   /* the table the control screens edit */
 void ui_ctl_edited(struct ui_ctx *ui);           /* that table changed: the preset is EDITADO, or the global table
                                                    is stored when the control screens are left */

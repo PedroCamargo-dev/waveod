@@ -602,6 +602,18 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
     return 0;
 }
 
+int wvp_controls(const uint8_t *in, unsigned len, struct preset_controls *out)
+{
+    memset(out, 0, sizeof *out);
+    if (!header_ok(in, len))
+        return -1;
+    struct chunk c = { 0 };
+    while (next_chunk(in, len, &c))
+        if (c.tag == T_CONTROLS)
+            return decode_controls(c.b, c.n, out) ? 0 : -1;
+    return -1;
+}
+
 int wvp_name(const uint8_t *in, unsigned len, char out[PRESET_NAME_LEN + 1])
 {
     out[0] = 0;

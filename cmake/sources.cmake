@@ -137,6 +137,7 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/param_cell.c
     ui/widgets/row_list.c
     ui/widgets/segs.c
+    ui/widgets/sheet.c
     ui/widgets/strip.c
     ui/widgets/tile.c
     ui/widgets/top_bar.c

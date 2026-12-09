@@ -413,17 +413,33 @@ void ui_changed(void)
     ctx.rev++;
 }
 
-/* the control screens on the global table: left for another screen, the table is stored when it changed */
-static void global_leave(enum screen_id id)
+/* the global table edited: stored when it changed */
+static void global_store(void)
 {
-    if (!ctx.ctl_global || id == SCR_CONTROL_MAP || id == SCR_CONTROLS || id == SCR_TARGET || id == SCR_NAME)
-        return;
-    ctx.ctl_global = 0;
     if (ctx.global_dirty) {
         ctx.global_dirty = 0;
         if (rig_store_global(ctx.rig) != 0)
             ui_toast(T(MSG_UI_GLOBAL_SAVE_FAILED));
     }
+}
+
+/* the control screens on the global table: left for another screen, the table is stored when it changed (the
+   calibration opened from a pedal's links comes back to them) */
+static void global_leave(enum screen_id id)
+{
+    if (!ctx.ctl_global || id == SCR_CONTROL_MAP || id == SCR_CONTROLS || id == SCR_TARGET || id == SCR_NAME ||
+        id == SCR_EXP_CAL)
+        return;
+    ctx.ctl_global = 0;
+    global_store();
+}
+
+SDRAM_FUNC void ui_ctl_global_set(int on)
+{
+    if (!on && ctx.ctl_global)
+        global_store();
+    ctx.ctl_global = on != 0;
+    ctx.rev++;
 }
 
 static void show(enum screen_id id)
@@ -434,6 +450,7 @@ static void show(enum screen_id id)
     top_bar_close();                                /* the mode chooser belongs to the screen it was opened on */
     ctx.current = id;
     ctx.learned = 0;                                /* learning belongs to the screen that started it */
+    ctx.learned_cc = 0;
     if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE)       /* the footswitches follow the tab */
         footswitch_set_mode(&ctx, id == SCR_SCENE ? FS_MODE_SCENE : id == SCR_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
     if (screens[id]->enter)
@@ -622,6 +639,12 @@ void ui_learn(ui_learn_fn fn)
     ctx.learned = fn;
     if (fn)
         expression_learn_start(&pedals);
+    ctx.rev++;
+}
+
+SDRAM_FUNC void ui_learn_cc(ui_learn_fn fn)
+{
+    ctx.learned_cc = fn;
     ctx.rev++;
 }
 
