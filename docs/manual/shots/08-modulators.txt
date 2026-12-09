@@ -1,9 +1,13 @@
-# 08-modulators: the CONTROLS · MODULATORS page, the MODULATORS screen (LFO, ENVELOPE, SEQUENCE), WHERE TO for a modulator
-# MOD 1 = LFO with a link to the Volume block, MOD 2 = ENVELOPE, MOD 3 = SEQUENCE, MOD 4 = ADSR; back to the page
-wait:3000 press:CTRL wait:300 turn:MENU:10 press:MENU wait:300 turn:K1:1 turn:MENU:5 press:MENU wait:300 turn:K1:10 press:MENU wait:300 press:EXIT wait:300 turn:K2:1 turn:K1:2 turn:K2:1 turn:K1:3 turn:K2:1 turn:K1:4 wait:300 press:EXIT wait:1000 shot:08_controls_mods
-# MOD 1 as an LFO: + NEW LINK, knob 1 to the Volume block, its first parameter; WHERE TO, then the screen
-wait:3000 press:CTRL wait:300 turn:MENU:10 press:MENU wait:300 turn:K1:1 turn:MENU:5 press:MENU wait:300 turn:K1:10 press:MENU wait:300 shot:08_where_to press:EXIT wait:300 turn:MENU:-1 wait:700 shot:08_lfo
-# MOD 1 as an ENVELOPE
-wait:3000 press:CTRL wait:300 turn:MENU:10 press:MENU wait:300 turn:K1:2 wait:1000 shot:08_env
-# MOD 1 as a SEQUENCE, the cursor on STEP 1
-wait:3000 press:CTRL wait:300 turn:MENU:10 press:MENU wait:300 turn:K1:3 turn:MENU:5 wait:1000 shot:08_seq
+# 08-modulators: the modulators' overview, a modulator's screen for each type, the link screen of a modulator,
+# waiting for a trigger, an ADSR playing
+# Stomp mode. Modulator 1 = LFO moving the reverb's Mix (10 » 50): its link screen, then its screen; 2 = Envelope;
+# 3 = Sequence (glide 30 %); 4 = ADSR started by A; then the overview
+wait:3000 cc:29:127 wait:500 press:CTRL wait:700 tap:330,253 wait:700 tap:120,90 wait:700 tap:147,62 wait:500 tap:67,189 wait:800 tap:399,62 wait:600 tap:240,136 wait:700 tap:240,141 wait:700 turn:K1:10 turn:K2:-50 wait:3000 shot:08_link press:EXIT wait:1200 shot:08_lfo tap:388,22 wait:500 tap:240,62 wait:500 tap:419,22 wait:500 tap:330,62 wait:500 turn:K3:6 wait:500 tap:450,22 wait:500 tap:420,62 wait:500 tap:89,148 wait:300 press:A wait:300 press:EXIT wait:3000 shot:08_overview
+# Modulator 1 as an Envelope, the guitar (a tone) played in three notes
+wait:3000 press:CTRL wait:700 tap:330,253 wait:700 tap:120,90 wait:700 tap:240,62 wait:500 tone:220 wait:700 tone:0 wait:900 tone:220 wait:400 tone:0 wait:500 tone:220 wait:900 tone:0 wait:300 shot:08_env
+# Modulator 1 as a Sequence, glide 30 %
+wait:3000 press:CTRL wait:700 tap:330,253 wait:700 tap:120,90 wait:700 tap:330,62 wait:500 turn:K3:6 wait:1400 shot:08_seq
+# Modulator 1 as an ADSR: + under Starts with, waiting for a footswitch
+wait:3000 press:CTRL wait:700 tap:330,253 wait:700 tap:120,90 wait:700 tap:420,62 wait:500 tap:89,148 wait:400 shot:08_learn
+# Stomp mode. Modulator 1 as an ADSR started by A, moving the reverb's Mix; Mode Latch; A pressed once: at the sustain
+wait:3000 cc:29:127 wait:500 press:CTRL wait:700 tap:330,253 wait:700 tap:120,90 wait:700 tap:420,62 wait:500 tap:89,148 wait:300 press:A wait:300 tap:370,148 wait:800 tap:399,62 wait:600 tap:240,136 wait:700 tap:240,141 wait:700 press:EXIT wait:800 tap:240,185 wait:300 turn:K2:1 wait:3000 press:A wait:900 shot:08_adsr

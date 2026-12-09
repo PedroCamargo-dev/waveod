@@ -1,407 +1,741 @@
 # 7. Footswitches, pedals and MIDI
 
-This chapter shows how to decide what the footswitches, the expression pedals and MIDI messages do.
+Every footswitch, both expression pedals, the toe switch, the external footswitches and each MIDI control change can
+have **actions**: turn a block on or off, move a knob, call a scene, run a function such as the tuner, send a MIDI
+message, or start a modulator. This chapter shows where you see them and how you change them.
 
-The idea is simple. A **control** is something you step on, move or send: a footswitch, a pair of footswitches, the
-toe switch, an expression pedal, a MIDI CC or a modulator. Each control has **links**, and each link goes to a
-**target**: a block (on or off), a knob of a block, a scene, a function such as `TAP` or `TUNER`, or a MIDI message
-sent out. One control can have many links, so one press can turn a drive on, a chorus off and raise the delay's
-feedback at the same time.
+## How actions work
 
-Each preset has its own links, saved with the preset. There is also one global set of links that every preset
-shares (see [Global controls](#global-controls)). Modulators have their own chapter: [Modulators](08-modulators.md).
-For the technical details see [the controls reference](../controls.md).
+- **Press and hold.** A press is stepping on a footswitch and lifting your foot. A hold is keeping it down for 0.7 s.
+  Each footswitch has its own `Press` actions and `Hold` actions, and any number of each: one press can switch three
+  blocks at once.
+- **Each footswitch mode has its own.** **A** does one thing in Presets mode, another in Stomp mode and another in
+  Scenes mode ([Choosing the footswitch mode](01-getting-around.md#choosing-the-footswitch-mode)). The toe switch,
+  the pedals, the external footswitches and MIDI do the same in every mode.
+- **In this preset, or in every preset.** Most actions belong to the preset and are saved with it. Some belong to the
+  pedal and work in every preset: loading presets in Presets mode, calling scenes in Scenes mode, changing banks, the
+  tuner, the looper, the mode change, the toe switch. A preset plays those unless it has actions of its own for
+  that press. [Actions of every preset](#actions-of-every-preset) explains them.
 
-## The CONTROLS screen
+Changes to a preset's actions are like any edit: the save button turns amber, and they stay only if you save the
+preset ([Saving and naming](03-saving.md)).
 
-![The CONTROLS screen in STOMP mode](images/07_controls_cards.png)
+## The footswitch map
 
-Press **CTRL** on the `PRESET`, `STOMP` or `SCENES` screen, or tap `CONTROLS` on the MENU screen. The cards sit
-where the controls are on the pedal: **A** to **D** along the bottom, **BANK −** and **BANK +** above **C** and
-**D**, and the two expression pedals above **A** and **B**. Each card lists what its control does, one line per link,
-and how many links it has. `HOLD` in front of a line means it acts on a long press. On the `EXP 1` card, `A` and `B`
-are the pedal's two groups and `TOE` is its toe switch.
+![The footswitch map in Stomp mode](images/07_map.png)
 
-The title shows which footswitch mode you are looking at (for example `CONTROLS · STOMP MODE`). Grey lines come
-from the global links. Below the cards, the `MIDI` bar lists the MIDI CCs that have links, and `KNOBS` shows what
-the three quick knobs turn. A second page holds the modulators.
+Press **CTRL** on a home screen, or tap `Controls` on the menu screen. The map shows the footswitches and pedals where
+they sit on the pedal, each with what it does now. The second line of the top bar says `Tap a switch to edit it`.
 
-| Control | What it does |
-|---|---|
-| **MENU knob**: turn | Highlight a card, then `MIDI`, `KNOBS` and the four modulators (the page follows). |
-| **MENU knob**: push | Open the highlighted control's links. `MIDI` opens the first CC that has links (or CC 1). `KNOBS` opens the quick knobs. |
-| Tap a card | Open its links. |
-| **EFX** | Show the next footswitch mode: `PRESET MODE`, `STOMP MODE`, `SCENES MODE`. It only changes what you see. |
-| **EXP** | Open the links of `EXP 1`. |
-| The view button (top right), or hold **CTRL** | Switch to the list view. The pedal remembers your choice. |
-| Swipe sideways, or tap a segment along the bottom | The other page (`CONTROLS · MODULATORS`). |
-| **EXIT**, **‹** or **CTRL** | Back. |
+At the top right, `Presets`, `Stomp` and `Scenes` choose which mode's footswitches you see. They do not change the
+mode: the one playing has an amber icon. The map opens on the mode playing.
 
-## The list view
+- **The top row**: `EXP 1` (pedal 1: its first action, and `and 2 more` when it has others), `EXP 2` (`Not used`
+  when it has no actions), **BANK −** and **BANK +**.
+- **The pairs**: `A + B`, `B + C` and `C + D`, what stepping on two footswitches together does. An empty pair is
+  dashed.
+- **A** to **D**: the same cards as on the Stomp home screen
+  ([The Stomp home screen](02-playing-live.md#the-stomp-home-screen)): the name, whether
+  the block is `On` or `Off` (the tempo for tap tempo), and at the bottom what holding the footswitch does
+  (`Hold: Preset A`). A card whose actions are those of every preset has its name in grey and says `Every preset`. A
+  card whose press is turned off in this preset says `Nothing` and `In this preset`.
+- **The bottom strip**: `Preset key` (Presets mode only, see [Pairs and the preset key](#pairs-and-the-preset-key)),
+  `MIDI` (the MIDI control changes that have actions), `Knobs` (what the home screen knobs turn, see
+  [The home screen knobs](#the-home-screen-knobs)), `Modulators`
+  ([Opening the modulators](08-modulators.md#opening-the-modulators)) and, at the right,
+  **BANK −** and **BANK +** stepped on together (`Next mode` as the pedal comes).
 
-![The CONTROLS list view](images/07_controls_list.png)
-
-The same information as a list: one row per control, in groups (`FOOTSWITCHES`, `PAIRS`, `EXPRESSION`,
-`MODULATORS`, `MIDI`, and `KNOBS` at the end). Each row shows the first two links, and `+2` and so on for the others.
-A grey row with a `G` tag plays links from the global set. `NO LINKS` means the control does nothing in this mode.
-`NOTHING (NO GLOBALS)` means the preset blocks the global links on purpose.
-
-The `PAIRS` group holds `A + B`, `B + C`, `C + D` and `BANK − & +` (two footswitches stepped on together). A pair's `PRESS` links run when you let go of it, however long you
-held it; its `HOLD` links run once both have been held for a moment (then nothing more on letting go), its
-`WHILE HELD` links while both are down. In
-`PRESET MODE` it also holds `ACTIVE PRESET`: what happens when you step on the footswitch of the preset that is
-already playing.
+When an action cannot work, because its block was removed or replaced, its effect is not installed or the knob is not
+there, its card gets an amber ring and a warning sign, with the reason: `No block`, `Not installed`, `No parameter`
+or `Not an ADSR`. The second line of the top bar says it too. On **A** to **D** a `Choose` button opens the action so
+you can give it another target.
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Move the cursor. |
-| **MENU knob**: push | Open the row's links. |
-| Tap a row | Open its links. |
-| Drag up or down | Scroll. |
-| **EFX** | Show the next footswitch mode. |
-| **EXP** | Open the links of `EXP 1`. |
-| The view button, or hold **CTRL** | Back to the cards. |
-| **EXIT**, **‹** or **CTRL** | Back. |
+| **MENU knob**: turn | Move the white ring over the cards and the chips. |
+| **MENU knob**: push | Open the footswitch's screen. On `MIDI`: the first control change that has actions (or CC 1). On `Knobs`: the home screen knobs. On `Modulators`: the modulators. |
+| Tap a card or a chip | The same as pushing the **MENU knob** on it. |
+| Tap `Choose` | Open the action that cannot work ([What an action does](#what-an-action-does)). |
+| Tap `Presets`, `Stomp` or `Scenes` | Show that mode's footswitches. |
+| Tap the view button (top right) | The list view ([below](#the-list-view)). |
+| Hold **CTRL** | The list view. The pedal remembers the view you chose. |
+| **CTRL** (press and let go), **EXIT** or **‹** | Back. |
+| **EFX** | The chain ([The chain](04-chain.md)). |
+| **EXP** | Expression pedal 1's screen. |
+| Swipe to the left | The modulators. |
+| Footswitches, pedals | Play as usual. |
+| **Knobs 1, 2, 3** | Nothing. |
+| Other buttons | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
-## A control's links
+### The list view
 
-![The links of footswitch A in STOMP mode](images/07_links.png)
+![The list view](images/07_map_list.png)
 
-This screen lists one control's links. Its title says what kind of control it is: `FOOTSWITCHES · STOMP MODE` for
-a footswitch (its links are different in each footswitch mode), `PEDALS · ALL MODES` for the toe switch and the
-expression pedals, `MIDI · ALL MODES` for a MIDI CC.
+The same keys as rows, in groups: `Footswitches` (**A** to **D**, **BANK −**, **BANK +** and the two external
+footswitches, `External 1` and `External 2`), `Pairs` (with `Preset key` in Presets mode), `Expression` (`Toe switch`,
+the two sides of pedal 1 and pedal 2), `Modulators`, `MIDI` (the control changes that have actions) and `Knobs`. Each
+row shows its first two actions (`+2` when there are more) and, at the right, `Every preset` when they are the
+actions of every preset. The bottom line says `MENU: open · hold CTRL: cards`.
 
-The rows:
-
-- `KEY`: the control and how many links it has (`A · 1`).
-- `CARD NAME`: the name on the footswitch's card on the `STOMP` screen, up to 8 characters. `(AUTOMATIC)` uses the
-  first link's name.
-- `COLOR`: the card's and the footswitch light's colour. `AUTOMATIC` takes the colour of the first block's
-  category. `SCENES` mode has a colour of its own for each footswitch (set it with `SCENES` mode shown): the scene's
-  light and its card on the `SCENES` tab take it while that scene plays; `AUTOMATIC` there is cyan. `PRESET` and
-  `STOMP` mode share the other one.
-- `MODE`: `FREE` or `ALTERNATE` (see [Footswitch modes](#footswitch-modes-free-and-alternate)). `GLOBAL · FREE`
-  means the preset follows the global setting.
-- One row per link. Its title says when it acts: `PRESS`, `HOLD` (a long press) or `WHILE HELD` for a footswitch,
-  `PEDAL` for a pedal, `MIDI` for a CC. `GLOBAL · PRESS` rows are global links playing in this preset.
-- `+ NEW LINK`: add a link.
-
-`CARD NAME`, `COLOR` and `MODE` show `-` for anything that is not a single footswitch.
+The list is the only way to the external footswitches' screens.
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Select a row. |
-| **MENU knob**: push | When you let go: on `KEY`, learn the control (next section). On `CARD NAME`: type a name. On `COLOR` or `MODE`: the next choice. On a link: open it (`WHERE TO`). On `+ NEW LINK`: add one. On a `GLOBAL ·` row: copy those links into the preset (`COPIED TO THE PRESET`) and open it. |
-| **Knob 1** | Change the selected row: another control on `KEY`, the colour, the mode. |
-| Hold **MENU knob** | Remove the selected link (`LINK REMOVED`). On a `GLOBAL ·` row: this preset stops playing those global links; the row reads `NOTHING (NO GLOBALS)` (`NO GLOBALS IN THIS PRESET`). |
-| **EFX** | The same control in the next footswitch mode. |
-| **EXIT** | Stop learning; otherwise back. |
-| **CTRL** or **‹** | Back. |
-| Tap a row | Select it. Tap it again: the same as pushing the **MENU knob**. |
-| Drag a row sideways | The same as turning **Knob 1**. |
-| Hold a link | Remove it. |
-| Drag up or down | Scroll. |
+| **MENU knob**: turn | Move the white ring to a row. |
+| **MENU knob**: push, or tap a row | Open its screen. |
+| Drag the list up or down | Scroll it. |
+| Hold **CTRL**, or tap the view button | Back to the cards. |
+| Other controls | As on the cards. |
 
-### How to pick a control by using it
+## A footswitch's screen
 
-1. Select `KEY` and push the **MENU knob**. The row reads `PRESS, MOVE A PEDAL OR SEND A CC`.
-2. Step on a footswitch, move a pedal, press the toe switch, or send a MIDI CC from your controller.
-3. The screen now shows that control's links. Press **EXIT** to stop waiting.
+![Switch A in Stomp mode](images/07_key.png)
 
-With **Knob 1** on `KEY` you can also step through every control: `A` to `D`, `BANK −`, `BANK +`, the pairs,
-`ACTIVE PRESET AGAIN`, `EXP 1 TOE`, `EXP 1A`, `EXP 1B`, `EXP 2`, `EXT. FS 1`, `EXT. FS 2` and `MIDI CC 1` to
-`MIDI CC 127`.
+Tap a card of the footswitch map, or push the **MENU knob** on it. In Stomp mode you can also hold a footswitch card
+on the home screen when it has no block ([The Stomp home screen](02-playing-live.md#the-stomp-home-screen)).
 
-## Where a link goes (WHERE TO)
+The top bar shows the footswitch (`Switch A`), the three modes, and at the right what it does now
+(`AC-Boost is off`). The modes here choose which mode's actions of the same footswitch you edit; they do not change
+the mode either.
 
-![WHERE TO for footswitch A](images/07_where_to.png)
+Under it, one row for each kind of press:
 
-This screen opens when you open a link or add one. It has three columns, like the effect browser:
+- `Press`: what a press does. An action that holds only while your foot is down is a chip of this row too, marked
+  `while held`.
+- `Hold`: what a hold does.
 
-1. **Where**: the blocks of the chain, then `Scenes`, `Functions`, `Modulator` and `MIDI`. A pedal only offers blocks
-   and `MIDI`.
-2. **What**: for a block, `TURN BLOCK ON`, `TURN BLOCK OFF` and its knobs; for a pedal's block, `ON WHEN MOVED` and
-   `WITH THE GROUP`; the four scenes, `NEXT SCENE` and `PREVIOUS SCENE`; the functions (below); `SEND CC` and
-   `SEND PC`.
-3. **When**: for a footswitch, `PRESS`, `HOLD` or `WHILE DOWN`. For a pedal or a MIDI CC, the curve: `LINEAR`,
-   `SLOW` or `FAST`.
+Each action is a **chip**: a dot in the block's colour, the name of what it acts on, and how: `on / off`, `off / on`
+(reversed), `20 » 100` (a knob moved from one value to another), `while held`, `right away`, `ch 1` (MIDI). When a row
+has more chips than fit, the last one says how many more (`+3`); tap it to see them. At the right of each row, the
+[scope pill](#this-preset-or-every-preset) says where its actions come from.
 
-Choosing something changes the link at once, so you hear it straight away. The title names the control and the
-mode (`A · STOMP » WHERE TO`).
+Under the rows a line may say why the footswitch acts late:
 
-How a footswitch link acts:
+- `Because Hold is in use, Press acts when you lift your foot.`
+- `Because a pair is in use, Press acts a moment late.`
 
-- `PRESS`: each press flips the link. With `TURN BLOCK ON` the block goes on, then off at the next press.
-  `TURN BLOCK OFF` does the opposite, so one press can turn one block on and another off.
-- `HOLD`: the same, on a long press.
-- `WHILE DOWN`: on only while your foot holds the footswitch down; it goes back when you let go.
-
-All the block and knob links of one footswitch share one on/off state, so they always switch together.
-
-![A knob link: the values at the bottom](images/07_where_to_param.png)
-
-When the link moves a knob, its two values appear at the bottom: `OFF` and `ON` for a footswitch (the value before
-and after the press), `HEEL` and `TOE` for a pedal, `AT 0` and `AT 127` for a MIDI CC. The third value is `WHEN` or
-`CURVE`.
+Then two lines that open a sheet: [`Second function`](#the-second-function) and
+[`Name and colour`](#name-and-colour).
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Move the cursor through every choice, destination after destination. |
-| **MENU knob**: push | Take the choice under the cursor (when you let go). |
-| Hold **MENU knob** | Remove the link (`LINK REMOVED`) and go back. |
-| **Knob 1** | A knob link: the `OFF` / `HEEL` / `AT 0` value. A MIDI link: the CC or PC number. Otherwise: the destination. |
-| **Knob 2** | A knob link: the `ON` / `TOE` / `AT 127` value. A MIDI link: the channel. Otherwise: move the cursor. |
-| **Knob 3** | `WHEN` or `CURVE`. |
-| Tap a destination | Show its choices. |
-| Tap a choice | Take it. |
-| Tap a `WHEN` or curve | Choose it. |
-| Drag a column up or down | Scroll it. |
-| Drag a value sideways | Change it. |
-| **EXIT** or **‹** | Back. A new link with nothing chosen is dropped. |
+| **MENU knob**: turn | Move the white ring over the chips, the **+** buttons, the pills and the lines. |
+| **MENU knob**: push | Open what the ring is on (when you let go). |
+| **MENU knob**: hold | Remove the action the ring is on. |
+| Tap a chip | Move the ring there. Tap it again: open the action ([What an action does](#what-an-action-does)). |
+| Hold a chip | Remove the action. |
+| Tap **+** or `Add an action` | A new action for that row. |
+| Tap the pill at the right of a row | Its sheet ([This preset or every preset](#this-preset-or-every-preset)). |
+| Tap a line | Move the ring there. Tap it again: its sheet. |
+| Tap a mode | The same footswitch in that mode. |
+| **EFX** | The chain. With a sheet open: close the sheet. |
+| **CTRL**, **EXIT** or **‹** | Back (with a sheet open: close it). While editing every preset: back to this preset first. |
+| Footswitches, pedals | Play as usual, so you can hear the change. |
+| **EXP**, **Knobs 1, 2, 3** | Nothing. |
+| Other buttons | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
-`NONE (REMOVE)`, the first of the functions, also removes the link. The toe switch and `ALTERNATE` footswitches have
-no `WHEN` column: they act on a press only.
+### Adding and removing actions
 
-### The functions
+To add an action, tap **+** at the end of a row (`Add an action` on an empty row). What an action does opens for the
+new action; choose what it does there. A new action left without a choice is dropped. A preset holds up to 48
+actions in all; past that the screen says `Control table full`.
 
-| Function | What it does |
-|---|---|
-| `TAP` | Tap tempo. |
-| `TUNER` | Opens the tuner. |
-| `LOOPER` | Opens the looper. |
-| `DRUMS` | Starts or stops the drum machine. |
-| `RHYTHM -`, `RHYTHM +` | The previous or next drum pattern. |
-| `EXP A/B` | Flips EXP 1 between its groups A and B. |
-| `PRESET -`, `PRESET +` | The previous or next preset. Repeats while held. |
-| `BANK -`, `BANK +` | The BANK screen on the previous or next bank, or that bank at once with `BANK SELECT` on `INSTANT` ([Playing live](02-playing-live.md)). Repeats while held. |
-| `BANKS` | Opens the BANK screen on the bank that is playing. |
-| `PRESET A` to `PRESET D` | Loads that preset of the current bank. |
-| `MODE` | The next footswitch mode: `PRESET`, `STOMP`, `SCENES`. |
+To remove one, hold its chip, or put the white ring on it and hold the **MENU knob**. The screen says
+`Action removed`.
 
-### MIDI out links
+- When that was this preset's last action for the press, and the pedal has actions for it in every preset, the pill
+  turns to `Nothing here`: the press stays empty in this preset instead of going back to the actions of every
+  preset. To bring those back, choose `Same as every preset` on the pill.
+- A grey chip is an action of every preset. Removing it here removes it in this preset only: the other actions of
+  that press, if any, are copied into the preset and the pill turns to `This preset`; when it was the only one, the
+  pill turns to `Nothing here`.
+- Opening a grey chip lets you change it for this preset only. If you change something, the press gets a copy of its
+  own (`Copied to the preset`); if you change nothing, the preset stays as it was.
+- **+** on a row playing the actions of every preset copies them into the preset first, so the new action joins
+  them. A modulator's trigger made on the modulator's screen joins a footswitch's `Press` row the same way, without
+  asking ([Starting an ADSR](08-modulators.md#starting-an-adsr)); assigning a footswitch from a block or a knob asks
+  first ([below](#when-the-footswitch-already-does-something-in-every-preset)).
 
-![A MIDI out link](images/07_midi_out.png)
+### This preset or every preset
 
-Choose `MIDI`, then `SEND CC` or `SEND PC`, to send a message to other gear. The pedal sends it on both MIDI outputs
-(the TRS jack and USB). The values at the bottom are the number, the `CHANNEL`, `WHEN` or `CURVE`, and for a CC
-its two values (`OFF` and `ON`, or `HEEL` and `TOE`).
+![The pill's sheet](images/07_scope.png)
 
-- From a footswitch, a CC flips between its two values like a block, and the footswitch's light shows it. A PC is
-  sent on every press.
-- From a pedal or a MIDI CC, a CC follows the position, from its first value to its second.
+The pill at the right of each row says where that press's actions come from:
 
-The two CC values change only by dragging them sideways.
+- `Every preset`: the actions of every preset play here. Their chips are grey.
+- `This preset`: the preset has its own.
+- `Nothing here`: the preset turned the press off.
 
-## What controls this knob (FROM WHERE)
+When the pedal has no actions of every preset for that press, the pill is grey and has no arrow: there is nothing to
+choose, the actions are this preset's.
 
-![FROM WHERE for the drive's GAIN, after footswitch B was linked](images/07_from_where.png)
+Tap the pill for its sheet (`Pressing A`, `Holding A`, `A, second function`):
 
-The quickest way to link a knob. On the edit screen of a block, hold a knob's value, or press **EXP** to use the
-last knob you turned. See [Editing blocks](05-editing-blocks.md).
-
-The screen shows the footswitches and pedals like the CONTROLS screen. Cards that already move this knob are lit,
-with their values (`20 » 100`). The others show `+` and how many links they have already (`IN USE: 1`). While the
-screen is open, the pedal waits for you:
-
-- Step on a footswitch (hold it for a `HOLD` link). The link starts at the knob's value now and goes to the other
-  end of its range. Footswitch links made here work in `STOMP` mode.
-- Move an expression pedal: it sweeps the whole range, heel to toe, in every mode.
-- Send a MIDI CC: it sweeps the whole range, 0 to 127.
-
-Then `WHERE TO` opens on the new link so you can set its values.
+- `Same as every preset`, with what it is (`Preset A, like everywhere else`). This preset's own actions for the press
+  are set aside. They come back if you choose `Different in this preset` before you leave this footswitch.
+- `Different in this preset`: `Starts as a copy. What you change stays in this preset.`
+- `Nothing in this preset`: `It does nothing here`.
+- `Change it for every preset`: edit the actions of every preset for this footswitch ([below](#editing-every-preset)).
+  The preset key does not have it.
 
 | Control | What it does |
 |---|---|
-| Step on a footswitch, move a pedal, send a CC | Link it to this knob. |
-| **MENU knob**: turn | Highlight a card (`MIDI` last). |
-| **MENU knob**: push | When you let go: open the card's link; a new one when it is not lit. On `MIDI`: a reminder to send a CC. |
-| Tap a card | The same as pushing the **MENU knob**. |
-| Hold **MENU knob** | Remove the highlighted card's link to this knob. |
-| Hold a card | Remove all its links to this knob. |
-| **Knob 1** | Another knob of the same block. |
-| **EFX**, or tap `VALUE PER SCENE` | Give this knob its own value in each scene, or not (see [Scenes](06-scenes.md)). |
-| **EXIT**, **‹** or **EXP** | Back. |
+| **MENU knob**: turn | Move the white ring to an option. |
+| **MENU knob**: push, or tap an option | Take it. |
+| **EXIT**, **CTRL**, **EFX**, `Done`, or tap above the sheet | Close it without changing anything. |
 
-On the edit screen, a corner of each knob names what moves it: a footswitch, a pedal, a modulator or `SCENE`.
+#### Editing every preset
 
-## Footswitch modes: FREE and ALTERNATE
+![Editing every preset](images/07_every.png)
 
-![Footswitch A set to ALTERNATE](images/07_alternate.png)
+`Change it for every preset` turns the screen to the actions of every preset for this footswitch. A banner says
+`Editing every preset`, and how many presets set up this press themselves when some do
+(`3 presets keep their own setup`). The top bar shows `Done`. Add, change and remove actions as usual: they change
+in every preset except those (`Presets that set up A themselves are not changed.`). Only functions, scenes and MIDI
+can be actions of every preset.
 
-Each footswitch has a `MODE` in each footswitch mode:
+![The last line: back to this preset](images/07_every_end.png)
 
-- `FREE` (the default): its links act as set: `PRESS`, `HOLD` and `WHILE HELD`.
-- `ALTERNATE`: the footswitch has two functions, `FUNCTION 1` and `FUNCTION 2`, each with its own links. Hold it for
-  two seconds to switch to the other function; the screen says `A: FUNCTION 2`. A shorter press is a normal press,
-  however long you hold it. Only `PRESS` links act, so the screen marks the others `HOLD · OFF`. Changing the mode
-  shows `ALTERNATE: ONLY PRESS LINKS ACT` when this matters. While the other function has no links, the footswitch
-  does not switch to it: holding it is a normal press.
+`Done`, **EXIT**, **CTRL**, **‹**, or the last line `Change A only in this preset` (with the preset's name) go back to
+this preset's actions. The actions of every preset are stored when you leave the footswitch screens; they need no
+saving. Removing one removes it from every mode it is in (`Removed in every mode`).
 
-The function a footswitch is on stays when you change presets.
+### The second function
 
-### How to make a footswitch with two functions
+![The second function sheet](images/07_second.png)
 
-1. On the CONTROLS screen, press **EFX** until the title shows the mode you want, and open the footswitch.
-2. Select `MODE` and turn **Knob 1** to `ALTERNATE`.
-3. Add links under `+ NEW LINK · FUNCTION 1` and `+ NEW LINK · FUNCTION 2`.
-4. Save the preset.
+A footswitch can have two sets of actions, and you switch between them by holding it. `Second function` shows `Off`
+or `On`; tap it twice (or push the **MENU knob** on it) for its sheet, `A, second function`:
+
+- `Same as every preset (Off)`: `Follows the setting for every preset`.
+- `Off in this preset`: `One function: Press and Hold`.
+- `On in this preset`: `Hold it 2 s to switch.`
+
+When it is on, the rows are `Press` (the first function) and `Second` (the second):
+
+- Hold the footswitch for 2 s to switch to the other function. The screen says `A: second function` or
+  `A: first function`. A shorter press is a normal press, however long you keep your foot down.
+- Only press actions work. Hold actions and actions that hold only while your foot is down stay on the screen in
+  grey, marked `off`, with the line `Hold actions are off.` Turning the second function on says
+  `Second function: only Press actions work` when the footswitch has some.
+- The footswitch does not switch to a function that has no actions.
+- The function a footswitch is on stays when you change presets.
+
+Only **A** to **D**, **BANK −** and **BANK +** have this line and the next one. While editing every preset, the sheet
+offers `Off` and `On`.
+
+### Name and colour
+
+![The name and colour sheet](images/07_name.png)
+
+Tap `Name and colour` twice for its sheet, `Name and colour of A`:
+
+- `Name on the card`: the name the footswitch's card shows instead of the block's, up to 8 characters, typed on the
+  name keyboard ([The name keyboard](03-saving.md#the-name-keyboard)). `Automatic` shows what the footswitch does.
+- The colours: `Automatic` and seven colours for the footswitch's light. Tap one: it is taken at once and the sheet
+  stays open. `Automatic` takes the colour of the first block the footswitch switches (white when it switches none).
+
+Scenes mode has its own colours (`Scenes mode has colours of its own`); Presets and Stomp mode share one set. In
+Scenes mode, `Automatic` is cyan for a footswitch that calls a scene.
+
+| Control | What it does |
+|---|---|
+| **MENU knob**: turn | Move the white ring over `Name on the card` and the colours. |
+| **MENU knob**: push, or tap | Open the name keyboard, or take the colour. |
+| **EXIT**, **CTRL**, **EFX**, `Done`, or tap above the sheet | Close it. |
 
 ### When a footswitch acts
 
-A footswitch acts the moment you step on it, unless it can still become something else: a long press (it has
-`HOLD` links), a switch of function (`ALTERNATE`), or a pair. Then it acts when you let go, or a moment after you
-step on it when only a pair is possible. With the factory global links, `A` to `D` in `PRESET` mode act when you let
-go.
+A footswitch acts the moment you step on it, unless it could still become something else:
+
+- it has `Hold` actions: it acts when you lift your foot (a hold runs the `Hold` actions instead);
+- its second function is on: it acts when you lift your foot;
+- it is part of a pair that has actions: it acts a moment later (0.18 s), in case the other footswitch follows.
+
+The line under the rows says when this happens. A hold whose first action is `Bank −`, `Bank +`, `Preset −` or
+`Preset +` repeats five times a second while you keep your foot down.
+
+### Pairs and the preset key
+
+![The pair A + B](images/07_pair.png)
+
+A **pair** is two footswitches stepped on together: the second within 0.18 s of the first. Its screen (`Pair A + B`)
+has `Press` and `Hold` rows like a footswitch:
+
+- `Press` acts when you lift your feet.
+- `Hold` acts once when you have held both for 0.7 s; lifting them then does nothing more.
+- Actions that hold only while your feet are down last while both footswitches are down.
+
+From the factory, `A + B` opens the tuner, `C + D` the looper, and **BANK −** with **BANK +** changes the footswitch
+mode, in every mode and every preset.
+
+The **preset key** (Presets mode only) is what happens when you step on the footswitch of the preset that is already
+playing. Its screen is `Preset key`, `In Presets mode`. Its `Press` actions play then: factory preset `01A`, for
+example, has four there.
+
+### Pedals and the toe switch
+
+![Expression pedal 1](images/07_pedal.png)
+
+Tap `EXP 1` or `EXP 2` on the map, or press **EXP** on most screens. The top bar shows `Expression pedal 1`, under it
+the side in use (`Side A is active`) and where the pedal is, in %, and at the right `Pedal 1` and `Pedal 2` to change
+pedal. The rows are `Side A` and `Side B` for pedal 1, `Moves` for pedal 2. Pedal actions are the same in every
+footswitch mode ([The expression pedals](#the-expression-pedals)).
+
+Two lines under the rows:
+
+- `Toe switch` (`Flips A and B`): the toe switch's screen, `Toe switch`, `In every mode`, with one row, `Press`. From
+  the factory it flips pedal 1 between its sides (`The toe switch flips between side A and side B.`). **EXIT** there
+  goes back to the pedal.
+- `Calibrate` (`Heel 0 · toe 200`): the pedal calibration ([Calibrating the expression
+  pedals](#calibrating-the-expression-pedals)).
+
+### External footswitches
+
+With one or two footswitches in the EXP 2 jack ([The EXP 2 jack](#the-exp-2-jack)), open them from the list view:
+`External 1` and `External 2`. Their screens say `In every mode` and have `Press` and `Hold` rows, like **A** to
+**D**. An external footswitch with no `Press` actions does what Settings › `Pedal 2 jack` › `Footswitch 1` (or
+`Footswitch 2`) says, when you lift your foot ([Pedal 2 jack](12-global.md#pedal-2-jack)).
+
+### A MIDI CC's screen
+
+![A MIDI CC's screen](images/07_midi_cc.png)
+
+Tap `MIDI` on the map, or a control change's row in the list view. The screen is named after the control change
+(`MIDI CC 1`), says `In every mode`, and has one row, `Moves`. The card at the bottom, `Controller`, is the number.
+
+| Control | What it does |
+|---|---|
+| **Knob 1** | Another control change (68 and 69 are skipped: they set the tempo). |
+| **MENU knob**: push on `Controller`, or tap it | `Listening`: `Send a control change from your MIDI device. EXIT cancels.` The next one received is taken. |
+| **EXIT** while listening | Stop listening. |
+| Other controls | As on a footswitch's screen. |
+
+[What a CC does to its actions](#what-a-cc-does-to-its-actions) explains how the value drives them.
+
+## What an action does
+
+![What an action does: a block on and off](images/07_target_block.png)
+
+Tap a chip twice, or **+**. The top bar names the press (`Press A`, `Hold A`, `Expression pedal 1 · Side A`), with
+the mode under it (`In Stomp mode`, `In every mode`) and, when there is room, `Tap what it should do` or
+`Hold MENU to remove it`. At the right, the kinds of action:
+
+| Kind | What it does |
+|---|---|
+| `Blocks` | Turns a block on and off, or moves one of its knobs. |
+| `Scenes` | Calls a scene ([Playing scenes](06-scenes.md#playing-scenes)). |
+| `Functions` | Runs a function: the tuner, tap tempo, the next preset... ([below](#functions)). |
+| `Modulators` | Starts an ADSR modulator ([Starting an ADSR](08-modulators.md#starting-an-adsr)). |
+| `MIDI` | Sends a MIDI message to other gear. |
+
+A pedal offers `Blocks` and `MIDI` only. The actions of every preset have no `Blocks` and no `Modulators`.
+
+What you pick is set at once, so you can hear it with the footswitch while the screen is open.
+
+| Control | What it does |
+|---|---|
+| **MENU knob**: turn | Move the white ring over every choice and row, one kind after the other. |
+| **MENU knob**: push | Take what the ring is on. A row: switch it, or open its sheet. A MIDI value: turn the **MENU knob** to change it, push again to stop. |
+| **MENU knob**: hold | Remove the action. |
+| **Knobs 1, 2, 3** | The values on the cards at the bottom (a knob's two values and its curve, MIDI's number and channel). |
+| Tap a kind or a block | Look at it. |
+| Tap a choice | Take it. |
+| Tap a row | Switch it, or open its sheet. |
+| Drag a value sideways | Change it. |
+| Tap `Curve` or `Sent` | The next choice. |
+| **EXIT** or **‹** | Back. A new action without a choice is dropped. |
+| **EFX** | The chain (nothing while a sheet is open). A new action without a choice is dropped. |
+| Footswitches, pedals | Play as usual. |
+| **CTRL** | Nothing. |
+| Other buttons | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen); **EXP**: expression pedal 1's screen). |
+
+### Blocks
+
+The chain's blocks are tiles along the top, on or off as on the chain. Tap one to look at it; an amber dot marks the
+block the action acts on. Under them, the block's name and place (`2nd in the chain`), and what to do with it:
+
+- `Turn it on and off`: each press turns the block on or off.
+- `Change a knob`: each press moves one of its knobs between two values ([below](#a-knobs-values)).
+
+A pedal has three choices instead:
+
+- `On when it moves`: the block turns on as soon as the pedal leaves the heel, and off when the pedal has been back
+  at the heel for half a second. This is the classic auto-engaging wah.
+- `On with this side` (pedal 1 only): the block is on while pedal 1 is on this side, off on the other.
+- `Change a knob`: the pedal moves a knob from heel to toe.
+
+Under the choice, rows for what it does:
+
+- `Only while held`: `On while your foot is down, off when you lift it`
+  ([below](#only-while-held-right-away-reversed)).
+- `Reversed`: `Off when the switch is on, on when it is off`. For a MIDI control change: `Off from 64 up, on below`.
+
+### A knob's values
+
+![A knob moved by a footswitch](images/07_target_knob.png)
+
+With `Change a knob`, the `Knob` row says which knob; tap it for the sheet `Choose a knob`. The cards at the bottom
+hold its values:
+
+- a footswitch: `Value when off` and `Value when on`. Each press flips the knob between them. They start at the
+  knob's value now and the far end of its range;
+- a pedal: `Heel`, `Toe` and `Curve`. They start at the whole range;
+- a MIDI control change: `At 0`, `At 127` and `Curve`.
+
+![A pedal moving a knob](images/07_target_pedal.png)
+
+The `Curve` decides how the knob follows the pedal: `Linear`, `Slow` (finer near the heel) or `Fast` (finer near the
+toe). One pedal can move any number of knobs.
+
+A knob can also keep one value in each scene: that is set where you assign a knob
+([Assigning a footswitch to a knob](#assigning-a-footswitch-to-a-knob)), and
+[Knobs in scenes](06-scenes.md#knobs-in-scenes) explains it.
+
+### Scenes
+
+`Scene 1` to `Scene 4` (or the scenes' names), then `Next scene` and `Previous scene`. The row `Right away`
+(`Acts when you step on it, not when you lift your foot`) makes the scene change on the way down, also when the
+footswitch has `Hold` actions.
+
+### Functions
+
+![The functions](images/07_target_functions.png)
+
+| Function | What it does |
+|---|---|
+| `Tap tempo` | Taps the tempo. |
+| `Tuner` | Opens the tuner ([Tuner](09-tuner.md#the-tuner)). |
+| `Looper` | Opens the looper ([Looper](10-looper.md#the-looper)). |
+| `Drums` | Starts or stops the drums ([Drums from the footswitches](11-drums.md#drums-from-the-footswitches)). |
+| `Rhythm −`, `Rhythm +` | The previous or next drum rhythm. The screen says its name. |
+| `Pedal side A/B` | Flips pedal 1 between side A and side B (`EXP 1: A`, `EXP 1: B`). |
+| `Preset −`, `Preset +` | The previous or next preset. |
+| `Bank −`, `Bank +` | The previous or next bank ([The bank selection](02-playing-live.md#the-bank-selection)). With Settings › `Presets` › `Bank change` set to `Wait`, or the bank selection open, it moves the bank shown there. |
+| `Banks` | Opens the bank selection; again, closes it. |
+| `Preset A` to `Preset D` | Loads that preset of the bank playing. On the preset already playing: the [preset key](#pairs-and-the-preset-key). |
+| `Next mode` | The next footswitch mode. |
+
+The list ends with `Remove this action`.
+
+### Modulators
+
+`Modulators` lists the four modulators with their type. An action here starts an ADSR modulator
+([Starting an ADSR](08-modulators.md#starting-an-adsr)); from a `Press` row it lasts as long as the footswitch is
+down. Choosing a modulator that is off makes it an ADSR (`Modulator 1 is now an ADSR`); one of another type is left
+as it is and does not start (`Modulator 2 is not an ADSR: it won't trigger`).
+
+### MIDI out
+
+![A MIDI action](images/07_target_midi.png)
+
+`Send a control change` or `Send a program change` (a pedal sends control changes only). The message
+`Goes out on the MIDI jack and on USB.` and what it does:
+
+- from a footswitch, a control change flips between `Value when off` and `Value when on` like a block, and the
+  footswitch's light follows (`The switch flips between the two values and its light follows.`). With
+  `Only while held`, the value when on goes out while the footswitch is down, the value when off when you lift it;
+- from a pedal, it follows the pedal from heel to toe;
+- from a MIDI control change received, it follows its value from 0 to 127;
+- a program change is sent when the footswitch acts, or each time a control change received has a value of 64 or
+  more.
+
+The cards: `Value when off`, `Value when on` and `Sent` (`On press`, `While held`, `On a long press`, `Right away`) or
+`Curve`; under them `Controller` (or `Program`) and `Channel`, on **Knobs 1** and **2**. A new MIDI action sends
+control change 80 (a MIDI control change's action: its own number), 0 and 127, on channel 1.
+
+### Only while held, Right away, Reversed
+
+`Only while held` is offered on the `Press` actions of footswitches, pairs and external footswitches without a second
+function. The block, the knob or the control change goes back when you lift your foot. For a scene, a function or a
+program change, which act once, the row reads `Right away`: they act on the way down instead of when you lift your
+foot.
+
+`Reversed` turns a block off when the footswitch is on, and on when it is off.
+
+## Assigning a footswitch to a block
+
+![Assigning a footswitch to a block: B taken](images/07_link_block.png)
+
+On the chain, select a block and press **CTRL** ([The chain screen](04-chain.md#the-chain-screen)). The top bar
+names the block and says `In Stomp mode`; the screen says `Step on a footswitch` and
+`It will switch Gate 1. Hold it to use a long press.`
+
+The cards are **A** to **D** with what each does now (`Now switches`, `Now`, `Every preset`, `Nothing yet` and
+`Free`), and over them **BANK −**, `EXP 1`, `EXP 2`, `MIDI` and **BANK +**. Those that switch this block are lit in
+its colour (`On press`, `Switches it`).
+
+Step on a footswitch: it now switches the block in Stomp mode, as well as what it did before, and the screen says so
+(`B: Gate 1 on / off`). Hold it for a long press instead. Step on the same footswitch again to take the action away
+(`Action removed`). The screen stays open for the next one.
+
+The toe switch, the pedals, the external footswitches and MIDI take the block in every mode: a pedal turns it on when
+it moves, a MIDI control change from 64 up.
+
+| Control | What it does |
+|---|---|
+| Step on a footswitch | It switches the block (a hold: its long press does). Again: no longer. |
+| Move a pedal, press the toe switch, send a MIDI control change | The same, in every mode. |
+| Tap a lit card or pill | Open its action ([What an action does](#what-an-action-does)). |
+| Tap a card or pill that is not lit | The same as stepping on it. `MIDI`: `Send a MIDI CC to assign it`. |
+| Hold a card or pill, or hold the **MENU knob** on it | Remove its actions on this block. |
+| **MENU knob**: turn | Move the white ring over the cards and pills. |
+| **MENU knob**: push | The same as tapping. |
+| **Knob 1** | Another block of the chain. |
+| **EFX** | The chain. |
+| **CTRL**, **EXP**, **EXIT** or **‹** | Back. |
+| **Knobs 2, 3** | Nothing. |
+
+### When the footswitch already does something in every preset
+
+![The question](images/07_link_question.png)
+
+When the footswitch's press plays the actions of every preset, a sheet asks first:
+`BANK − is Bank 60 in every preset` (for a hold it starts `A long press on`), with
+`Replace it and BANK − switches Gate 1 in this preset only. Every other preset keeps Bank 60.`
+
+- `Keep both`: the footswitch keeps doing that in this preset, and switches the block too.
+- `Replace`: in this preset it only switches the block.
+- `Cancel`: nothing changes.
+
+Coming from a block the white ring starts on `Keep both`; coming from a knob, on `Replace`. The other presets are not
+changed either way. While the sheet is open, footswitches, pedals and MIDI do nothing.
+
+The toe switch, the pedals, the external footswitches and MIDI control changes do not ask: their new action replaces
+the actions of every preset in this preset.
+
+| Control | What it does |
+|---|---|
+| **MENU knob**: turn | Move the white ring between `Keep both` and `Replace`. |
+| **MENU knob**: push, or tap | Take it. |
+| **EXIT**, `Cancel`, or tap above the sheet | Cancel. |
+| **EFX**, **CTRL**, **EXP**, **Knobs 1, 2, 3**, footswitches, pedals | Nothing. |
+
+## Assigning a footswitch to a knob
+
+![Assigning a footswitch to a knob](images/07_link_knob.png)
+
+On a block's screen, hold a value with your finger, or turn its knob and press **EXP**
+([What moves a knob](05-editing-blocks.md#what-moves-a-knob)). The top bar names the block and the knob; the screen
+says `Move a pedal or step on a switch` and
+`It will move Threshold. Or send a MIDI control change. Hold a switch for a long press.`
+
+The cards are `EXP 1`, `EXP 2` and **A** to **D**, with **BANK −** and **BANK +** over them. Those that move this knob
+are lit in the block's colour with their values (`20 » 100`, `Moves it`); the others say how many actions they have
+(`3 in use`) or `Free`. Under them, `Different in each scene` and `MIDI CC` (`Moved by CC 80` when a control change
+moves the knob).
+
+Step on a footswitch (or hold it), move a pedal or send a control change: the knob gets an action and what an action
+does opens on it, with its two values. A footswitch takes it in Stomp mode, the rest in every mode. A footswitch
+whose press plays the actions of every preset asks first
+([above](#when-the-footswitch-already-does-something-in-every-preset)).
+
+`Different in each scene` (`Yes` or `No`) gives the knob its own value in each scene
+([Knobs in scenes](06-scenes.md#knobs-in-scenes)).
+
+| Control | What it does |
+|---|---|
+| Step on a footswitch, move a pedal, send a MIDI control change | Make it move the knob, and open the action. |
+| Tap a lit card | Open its action. |
+| Tap a card that is not lit | A new action from that key. `MIDI CC`: `Send a MIDI CC to assign it`. |
+| Hold a card, or hold the **MENU knob** on it | Remove its actions on this knob. |
+| Tap `Different in each scene`, or **EFX** | Switch it. |
+| **MENU knob**: turn | Move the white ring over the cards and the two lines. |
+| **MENU knob**: push | The same as tapping. |
+| **Knob 1** | Another knob of the block. |
+| **EXP**, **EXIT** or **‹** | Back. |
+| **CTRL**, **Knobs 2, 3** | Nothing. |
 
 ## The expression pedals
 
-![The links of EXP 1A](images/07_exp_links.png)
+The built-in pedal is **pedal 1**. It has two sides, **side A** and **side B**, each with its own actions; the
+**toe switch** (press the toe down hard) flips between them. The EXP light shows the side: green for A, red for B.
+Each preset chooses the side it starts on ([The home screen knobs](#the-home-screen-knobs)). A second pedal in the
+EXP 2 jack is **pedal 2**, with one set of actions.
 
-The built-in pedal is **EXP 1**. It has two groups of links, `EXP 1A` and `EXP 1B`. The toe switch (press hard on the
-toe) flips between them; that is the factory job of `EXP 1 TOE`. The EXP light shows the group: green for A, red
-for B. A second pedal in the **EXP 2 jack** is `EXP 2`. Pedal links are the same in every footswitch mode.
+Pedal actions are the same in every footswitch mode. What a pedal action can do:
 
-Press **EXP** on almost any screen to open the links of EXP 1's current group.
+- move a knob from its `Heel` value to its `Toe` value, along its `Curve`;
+- turn a block on when it moves, or with a side of pedal 1;
+- send a MIDI control change that follows it.
 
-![A pedal link in WHERE TO](images/07_where_to_pedal.png)
-
-What a pedal link can do:
-
-- Move a knob from its `HEEL` value to its `TOE` value. The `CURVE` decides how: `LINEAR`, `SLOW` (finer near the
-  heel) or `FAST` (finer near the toe). One pedal can move any number of knobs.
-- `ON WHEN MOVED`: the block turns on as soon as the pedal leaves the heel, and off after half a second back at the
-  heel. This is the classic auto-engaging wah.
-- `WITH THE GROUP` (EXP 1A and 1B only): the block is on while EXP 1 is in that group, off in the other.
-- `SEND CC`: a MIDI CC that follows the pedal.
-
-Moving a pedal is not an edit: the preset does not show unsaved changes, and the scenes keep their values.
+Press **EXP** on most screens to see pedal 1's actions on the side in use. On a block's screen it shows what moves the
+knob you turned last instead.
 
 ### The EXP 2 jack
 
-In GLOBAL › `EXP 2 / EXT. FS`, `EXP 2 JACK` sets what is plugged in: `PEDAL`, `1 FOOTSWITCH` or `2 FOOTSWITCHES`.
-As footswitches, `EXT. FS 1` and `EXT. FS 2` are controls like **A** to **D**: give them links on the controls
-screen (in the `FOOTSWITCHES` group, or learn them by stepping on one), with `PRESS`, `HOLD` and `WHILE HELD`.
-Their links are the same in every footswitch mode. One without links runs the function GLOBAL gives it, for every
-preset, when you let go. See [Global settings](12-global.md).
+Settings › `Pedal 2 jack` › `Pedal 2 jack` ([Pedal 2 jack](12-global.md#pedal-2-jack)) says what is plugged in:
+`A pedal`, `1 footswitch` or `2 footswitches`.
+As footswitches, `External 1` and `External 2` work like **A** to **D**, the same in every mode
+([External footswitches](#external-footswitches)).
 
 ## Calibrating the expression pedals
 
-![The EXP calibration](images/07_exp_cal.png)
+![The pedal calibration](images/07_cal.png)
 
-If a pedal does not reach the full range, or the toe switch flips by itself, calibrate it. Open GLOBAL, select the
-`EXP PEDALS` card and push the **MENU knob** (or tap the `EXP 1` or `EXP 2` setting there).
+If a pedal does not reach its full range, or the toe switch flips by itself, calibrate it. Open the settings
+(**GLOBAL**), select the `Expression pedals` card ([Expression pedals](12-global.md#expression-pedals)) and push the
+**MENU knob**, or tap `Pedal 1` or `Pedal 2` there. The `Calibrate` line of a pedal's screen opens it too.
 
-The drawing moves with the pedal. The bar at the bottom shows the pedal's whole travel, the calibrated range, where
-the pedal is now (white) and where the toe switch starts (red). The pedals move nothing while this screen is open.
+The top bar says `Calibrate pedal 1` and `Pedals move nothing while this is open`. The drawing follows the pedal,
+with its reading (0 to 255). The bar under it shows the pedal's whole travel: the calibrated range, where the pedal is
+now (white) and where the toe switch starts (red). The cards at the bottom are `Heel`, `Toe` and `Toe switch`.
+
+![Step 1 of the calibration](images/07_cal_step.png)
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: push, or tap the button | `CALIBRATE`, then `NEXT`, then `SAVE`. |
-| **MENU knob**: turn, or tap `EXP 1` / `EXP 2` | Choose the pedal (not during the steps). |
-| **Knobs 1, 2, 3** | Fine-tune the heel, the toe and the toe switch point, one step at a time. |
-| **EXIT** or **GLOBAL** | During the steps: cancel, nothing changes. Otherwise: back. |
+| **MENU knob**: push, or tap the button | `Start`, then `Next`, then `Save`. |
+| **MENU knob**: turn, or tap `Pedal 1` / `Pedal 2` | Choose the pedal (not during the steps). |
+| **Knobs 1, 2, 3** | Fine-tune the heel, the toe and the toe switch point, one step at a time (not during the steps). |
+| **EXIT**, **GLOBAL** or **‹** | During the steps: cancel them, nothing changes. Otherwise: back. |
+| Pedals | Move nothing: they are only measured. |
+| **EFX**, **CTRL** | Nothing. |
+| Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
 ### How to calibrate a pedal
 
-1. Push the **MENU knob** (`CALIBRATE`).
-2. Rock the pedal all the way back to the heel and push the **MENU knob** (`NEXT`).
-3. Push the pedal all the way to the toe without pressing the toe switch, and push the **MENU knob**. For EXP 2 this
-   is `SAVE` and you are done.
-4. EXP 1 only: press the toe hard, down through the switch, let go, and push the **MENU knob** (`SAVE`).
+1. Push the **MENU knob** (`Start`). Pedal 1 has three steps (`Three steps: heel, toe, toe switch`), pedal 2 two.
+2. `Rock the pedal all the way back to the heel.` Push the **MENU knob** (`Next`).
+3. `Push the pedal all the way to the toe, without pressing the switch.` Push the **MENU knob**. For pedal 2 this is
+   `Save` and you are done.
+4. Pedal 1: `Press the toe hard, down to the switch, and let go. No switch? Just save.` Push the **MENU knob**
+   (`Save`).
 
-`Range too short: start again from the heel` means the pedal hardly moved. If you skip the toe switch in step 4, the
-old switch point stays (`EXP 1 calibrated · switch not pressed`). The calibration is stored when you leave the
-screen.
+The screen says `Pedal 1 calibrated`. `Range too short: start again from the heel` means the pedal hardly moved. If
+you skip the toe switch in step 4, the screen says `Pedal 1 calibrated · switch not pressed`: the old switch point
+stays, or the pedal gets none when the old point falls inside the new range. The calibration is stored when you leave
+the screen.
 
-## The quick knobs and EXP 1
+With the EXP 2 jack set for footswitches, pedal 2 says
+`The pedal 2 jack is set for footswitches: Settings, Pedal 2 jack.`
 
-![QUICK KNOBS AND EXP 1](images/07_quick_knobs.png)
+## The home screen knobs
 
-The three quick knobs are **Knobs 1, 2, 3** on the `PRESET` screen. Here you choose what each one turns, and which
-group EXP 1 starts in when the preset loads. Open it with `KNOBS` on the CONTROLS screen, or hold your finger on a quick
-knob on the `PRESET` screen. Changes are saved with the preset.
+![The home screen knobs](images/07_knobs.png)
+
+**Knobs 1, 2, 3** on the home screens turn three values the preset chooses
+([The knob cards](01-getting-around.md#the-knob-cards)). Choose them here: tap `Knobs` on the footswitch map, or hold
+a knob card on the Presets home screen. The top bar says `Home screen knobs` and `Kept in this preset`: the choice is
+saved with the preset.
+
+The rows `Knob 1`, `Knob 2` and `Knob 3` show what each turns: a block and one of its values (`AC-Boost · Gain`),
+`Preset tempo`, `Preset volume`, or a dash for nothing. `Knob 1 picks the block, knob 2 picks which of its values.`
+The last row, `Pedal 1 starts on`, is the side pedal 1 takes when the preset loads: `Side A` or `Side B`.
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Select a row. |
-| **Knob 1** | On `KNOB 1` to `KNOB 3`: what it turns: a block, `PRESET BPM`, `PRESET VOLUME`, or `-` for nothing. On `EXP 1 STARTS ON`: `A` or `B`. |
-| **Knob 2** | The block's knob. |
-| **MENU knob**: push | The next choice, like **Knob 1**. |
-| Tap a row | Select it. Tap it again: the next choice. |
+| **MENU knob**: turn | Move the white ring to a row. |
+| **Knob 1** | On `Knob 1` to `Knob 3`: what it turns (a block of the chain, `Preset tempo`, `Preset volume`, nothing). On `Pedal 1 starts on`: the side. |
+| **Knob 2** | The block's value. |
+| **MENU knob**: push | One step of **Knob 1**. |
+| Tap a row | Move the ring there. Tap it again: one step of **Knob 1**. |
 | Drag a row sideways | The same as turning **Knob 1**. |
 | **EXIT**, **‹** or **CTRL** | Back. |
+| **EFX** | The chain. |
+| **Knob 3** | Nothing. |
+| Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
+
+MIDI control changes 16 to 21 turn the home screen knobs too ([below](#fixed-midi-messages)).
 
 ## MIDI
 
-A MIDI CC is a control like a footswitch, the same in every footswitch mode. Give a CC links on the CONTROLS screen
-(`MIDI`, then learn it on `KEY`), or send it while `FROM WHERE` is open. CC 0, 68 and 69 cannot have links.
+The pedal has a MIDI jack (TRS) and MIDI over USB. Settings › `MIDI` chooses where it listens and on which channels
+([MIDI](12-global.md#midi)):
 
-What a CC's value does to its links:
+- `MIDI in`: `Jack only`, `USB only` or `Jack and USB`.
+- `Jack channel` and `USB channel`: Omni (every channel) or one channel, 1 to 16.
 
-- Knobs and MIDI out CCs follow the value: 0 is the `AT 0` value, 127 the `AT 127` value.
-- Blocks turn on from 64 up and off below (`TURN BLOCK OFF`: the other way round).
-- Functions, scenes and program changes run when the value is 64 or more.
+Every message received is also sent on to both outputs, whether the pedal listens to it or not.
 
-A CC with links does what its links say instead of its fixed job, below.
+### Program changes
+
+A program change loads a preset: 0 to 119 load `01A` to `30D` (above 119: `30D`). After control change 0 with value 1
+they load `31A` to `60D`; control change 0 with value 0 goes back to the first half. Other values of control change 0
+make program changes do nothing.
+
+### What a CC does to its actions
+
+A MIDI control change (CC) with actions works like a footswitch, the same in every footswitch mode. Give it actions on
+its screen ([A MIDI CC's screen](#a-midi-ccs-screen)), or send it while assigning a footswitch to a block or a knob.
+CC 0, 68 and 69 cannot have actions.
+
+- A knob and a MIDI control change sent out follow the value: 0 is the `At 0` value, 127 the `At 127` value.
+- A block is on from 64 up and off below (`Reversed`: the other way round).
+- A function, a scene and a program change run each time a value of 64 or more arrives. A modulator starts from 64
+  and stops below.
+
+A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below.
 
 ### Fixed MIDI messages
 
-The pedal listens on the channels set in GLOBAL › `MIDI` (see [Global settings](12-global.md)). A program change
-0–119 loads presets `01A` to `30D`; after CC 0 = 1 it loads `31A` to `60D`.
-
 | CC | What it does |
 |---|---|
-| 7 | Preset volume (0–100). |
-| 11 | EXP 1 position (0–100). |
-| 13 | EXP 1 group: A below 64, B from 64. |
-| 16, 18, 20 | Quick knob 1, 2, 3 to a position (0–100 % of its range). |
-| 17, 19, 21 | Quick knob 1, 2, 3 one step down (below 64) or up. |
-| 22, 23 | Next / previous bank, at once (whatever `BANK SELECT` says). With the BANK screen open: the bank it shows. |
+| 7 | Preset volume (0–100; higher values count as 100). |
+| 11 | Pedal 1's position (0–100). |
+| 13 | Pedal 1's side: A below 64, B from 64. |
+| 16, 18, 20 | Home screen knob 1, 2, 3 to a position (0–100 % of its range). |
+| 17, 19, 21 | Home screen knob 1, 2, 3 one step down (below 64) or up. |
+| 22, 23 | Next / previous bank, at once (whatever `Bank change` says). With the bank selection open: the bank it shows. |
 | 24, 25 | Next / previous preset. |
-| 26, 27, 28 | The BANK screen: open (64 and up) or back home. With it open, 26 and 27 show the next and previous bank. |
-| 29 | `PRESET` mode (below 64) or `STOMP` mode. |
+| 26, 27, 28 | The bank selection: open (64 and up) or back to the home screen. With it open, 26 and 27 show the next and previous bank. |
+| 29 | Presets mode (below 64) or Stomp mode. |
 | 30 | Scene 1–4 (values 0–3). |
-| 31 | Footswitch mode: 0 `PRESET`, 1 `STOMP`, 2 `SCENES`, 3–127 the next one. |
+| 31 | Footswitch mode: 0 Presets, 1 Stomp, 2 Scenes, 3–127 the next one. |
 | 43–54 | The block at chain position 1–12: off (below 64) or on. |
-| 58, 59, 92 | Tuner, looper, drum machine: open (64 and up) or back home. |
-| 60–67 | Looper: 60 record / overdub, 61 auto record, 62 stop (below 64) / play, 63 undo / redo, 64 erase, 65 / 66 record / playback level, 67 `POST` (below 64) / `PRE`. |
-| 68, 69 | Tempo: CC 69 is the BPM. After CC 68 = 1, CC 69 adds 128 (until CC 68 = 0). |
+| 58, 59, 92 | Tuner, looper, drum machine: open (64 and up) or back to the home screen. |
+| 60–67 | Looper: 60 record / overdub, 61 auto record, 62 stop (below 64) / play, 63 undo / redo, 64 erase, 65 / 66 record / playback level, 67 after (below 64) / before the effects. |
+| 68, 69 | Tempo: CC 69 is the BPM (40–300). After CC 68 = 1, CC 69 adds 128 (until CC 68 = 0). |
 | 70 | Tap tempo. |
-| 71–74 | What footswitches A–D do in `STOMP` mode. |
+| 71–74 | What **A** to **D** do in Stomp mode. |
 | 75, 76, 77 | Looper reverse, half speed, sync: off (below 64) or on. |
 | 93 | Drum machine: stop (below 64) or play. |
-| 94 | Drum pattern (0–99; 100–119 for your own rhythms 1–20). |
+| 94 | Drum rhythm (0–99; 100–119 for your own rhythms 1–20). |
 | 95 | Drum volume. |
 
-## Global controls
+### Sending MIDI
 
-![GLOBAL CONTROLS](images/07_global_controls.png)
+A footswitch, a pedal or a received control change can send control changes and program changes
+([MIDI out](#midi-out)). They go out on the MIDI jack and on USB at the same time. The pedal can also send its tempo
+as MIDI clock, and follow one: Settings › `MIDI` › `Tempo from` and `Send clock` ([MIDI](12-global.md#midi)).
 
-The global links belong to the pedal, not to a preset. They hold everything that has nothing to do with a preset's
-blocks: functions, scenes and MIDI out. From the factory they do the usual jobs:
+## Actions of every preset
 
-- `PRESET` mode: **A** to **D** load presets A to D of the bank; **BANK −** and **BANK +** change banks.
-- `SCENES` mode: **A** to **D** call scenes 1 to 4; **BANK −** and **BANK +** change banks, as in the other modes.
-- In every mode: `A + B` opens the tuner, `C + D` the looper, `BANK − & +` changes the footswitch mode.
-- The toe switch flips EXP 1 between A and B.
+![The actions of every preset](images/07_global_map.png)
 
-A preset plays the global links for a control unless it has its own links there (for the same kind of press). So
-a preset with its own `BANK +` link plays only that one; every other preset keeps the global `BANK +`.
+The actions of every preset belong to the pedal, not to a preset. They can be functions, scenes and MIDI only. From
+the factory they are:
 
-Open them from GLOBAL › `CONTROLS` › `LINKS`. The screen is the CONTROLS screen titled `GLOBAL CONTROLS`, without
-`KNOBS` and modulators; `WHERE TO` offers no blocks and no `Modulator`. Removing a global link removes it from
-every footswitch mode it is in (`REMOVED IN EVERY MODE`). The global links are stored when you leave these screens.
+- Presets mode: **A** to **D** load presets A to D of the bank, pressed or held; **BANK −** and **BANK +** change
+  banks, pressed or held.
+- Stomp mode: **BANK −** and **BANK +** change banks when pressed. **A** to **D** have none: each preset sets them.
+- Scenes mode: **A** to **D** call scenes 1 to 4; **BANK −** and **BANK +** change banks, pressed or held.
+- Every mode: `A + B` opens the tuner, `C + D` the looper, and **BANK −** with **BANK +** changes the footswitch mode.
+- The toe switch flips pedal 1 between side A and side B.
 
-### How to change a global link for one preset only
+A preset plays the actions of every preset for a press unless it has its own for that press, or turned it off
+(`Nothing here`).
 
-1. Open the control's links from the preset's CONTROLS screen. Its global links show as `GLOBAL · PRESS` (or
-   `GLOBAL · HOLD`) rows.
-2. Select the row and push the **MENU knob**. The links are copied into the preset (`COPIED TO THE PRESET`) and
-   `WHERE TO` opens.
-3. Choose the new target. Adding a link with `+ NEW LINK` copies the global `PRESS` links first too, so the new
-   link joins them.
-4. Save the preset. Other presets keep the global links. To bring them back to this preset, remove its own links on
-   that control.
+To see them all, open Settings › `Controls` and push the **MENU knob** (the group's card counts them,
+`20 in every preset`; see [Controls](12-global.md#controls)). The footswitch map opens with `Every preset` under its
+title, without the preset key, the knobs and the modulators. Its footswitch screens edit the actions of every
+preset, as [Editing every preset](#editing-every-preset) does. They are stored when you leave these screens.
 
-To turn a global link off for one preset, without a new target, select its `GLOBAL ·` row and hold the **MENU knob**
-instead: the row reads `NOTHING (NO GLOBALS)`. Save the preset.
+### How to change an action of every preset for one preset only
+
+1. On the footswitch map, open the footswitch. Its row shows the grey chips and `Every preset`.
+2. Tap the pill and choose `Different in this preset`. The actions are copied into the preset.
+3. Change, add or remove actions: they stay in this preset.
+4. Save the preset. The other presets keep the actions of every preset.
+
+To turn a footswitch's press off in one preset, choose `Nothing in this preset` on the pill instead. To go back to
+the actions of every preset, choose `Same as every preset`.
+
+### How to change an action for every preset
+
+1. On the footswitch map, open the footswitch.
+2. Tap the pill and choose `Change it for every preset`.
+3. Change the actions, then tap `Done`. Presets with their own actions for that press keep them.
+
+Or open Settings › `Controls` with the **MENU knob**, then the footswitch: its screen edits the actions of every
+preset directly, with no pill.

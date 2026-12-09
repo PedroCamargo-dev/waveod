@@ -5,63 +5,86 @@ until you load another preset. This chapter shows how to save it, where, and und
 
 ## Unsaved changes
 
-![A preset with unsaved changes](images/03_edited.png)
+![A preset with unsaved changes: the save button in amber, with a dot](images/03_edited.png)
 
 As soon as you change something, the pedal marks the preset as changed:
 
-- `EDITED` appears next to the bank marks on the PRESET screen.
-- The save icon at the right of the top bar lights up in amber.
-- A `*` follows the preset's name in the PRESETS list, and its number in the titles of other screens
-  (`SAVE · 01A* ...`).
+- The save button at the right end of the top bar turns amber, with a dot
+  ([The top bar](01-getting-around.md#the-top-bar)).
+- In the preset list and the bank selection, a `*` follows the name of the preset playing
+  ([The preset list](02-playing-live.md#the-preset-list),
+  [The bank selection](02-playing-live.md#the-bank-selection)).
+- On the save screen, the line under the title says the preset `has changes`.
 
-Loading another preset throws the changes away, without asking. Save first if you want to keep them. Calling a scene
-is not a change: it does not need saving.
+A block switched on or off counts, also with a footswitch in Stomp mode; so does a knob turned, a block added, moved
+or removed, the tempo or volume, a scene edited, an action of this preset, the name. Calling a scene, or moving an
+expression pedal, does not.
 
-## The SAVE screen
+Loading another preset throws the changes away, without asking. Save first if you want to keep them.
 
-![The SAVE screen](images/03_save.png)
+## The save screen
 
-Press **SAVE**, or tap the save icon in the top bar (on the tuner, which uses **SAVE** itself, tap the icon). The SAVE screen opens on the place the preset
-came from. The big number is where it will be saved; next to it are the name of the preset there now, what saving
-will do to it, and the name the preset will be saved with (`Save as: ...`). What saving does is one of:
+![The save screen, on the preset's own place](images/03_save.png)
 
-- `Same preset: saves the changes`: the preset is saved over itself.
-- `User preset: will be replaced` or `Factory preset: will be replaced`: the preset there is lost.
-- `Free slot`: nothing is there yet.
+Press **SAVE**, or tap the save button in the top bar (on the home screens, the chain and the tuner). On the tuner
+**SAVE** does nothing: tap the button there. On the looper neither works: leave it first. The save screen opens on the
+place the preset came from. From the top:
+
+- The title, `Save`, and under it the preset being saved: its number and name, `has changes` when it has, and
+  `A to D pick the letter`.
+- The place card, with the white ring: the place where the preset will be saved (its number in amber), the name of the
+  preset there now, and what saving does to it. The arrows at its right step from place to place.
+  - `Same preset: keeps your changes`: the preset's own place. It is saved over itself.
+  - `Saving here replaces Love of God` (in amber): a preset you saved there before is lost.
+  - `Saving here replaces a factory preset` (in amber): the factory preset there is lost.
+  - `(empty)` and `Free place: nothing is replaced`: nothing is there yet.
+- `Name`: the name the preset is saved under. Tap it to change it ([below](#the-name-keyboard)).
+- `Bank`: the bank of the place; `Knob 2` says which knob changes it.
+- Three buttons: `Cancel`; `Swap`, which reads `Swap the two` when a preset is at the place, and is dim on the
+  preset's own place; `Save`, which reads `Replace` when saving replaces a preset.
+
+Saving over another preset asks no question: the amber line and `Replace` are the only warning.
 
 While this screen is open, the buttons and footswitches work for it only.
 
 | Control | What it does |
 |---|---|
-| **MENU knob** or **Knob 1**: turn | Choose the place: one preset forward or back. |
-| **Knob 2** | Choose the place one bank forward or back. |
-| **A**–**D** | Choose that letter in the same bank. |
-| **BANK −**, **BANK +** | Choose the place one bank back or forward. |
-| Tap `<` or `>` | Choose the place: one preset back or forward. |
-| Swipe left or right | The next or previous place. |
-| Swipe up or down | The next or previous bank. |
-| **MENU knob**: push, **SAVE** or `SAVE` | Save. |
-| **CTRL** or `NAME` | Name the preset (the naming keyboard, below). |
-| **EFX** or `SWAP` | Swap the two presets (see below). |
-| **EXIT**, **‹** or `CANCEL` | Leave without saving. |
+| **MENU knob** or **Knob 1**: turn | The place: one preset forward or back. |
+| **Knob 2** | The place: one bank forward or back. |
+| **A**–**D** | That letter in the place's bank. |
+| **BANK −**, **BANK +** | The place: one bank back or forward. |
+| Tap an arrow on the place card | One place back or forward (holding it also moves one place). |
+| Swipe the place card to the left or right | The next or previous place. |
+| Swipe the place card up or down | The next or previous bank. |
+| **MENU knob**: push, **SAVE**, or tap `Save` (`Replace`) | Save. |
+| **CTRL**, or tap `Name` | The name keyboard ([below](#the-name-keyboard)). |
+| **EFX**, or tap `Swap` (`Swap the two`) | Swap the two presets ([below](#how-to-swap-two-presets)). |
+| **EXIT**, **‹**, or tap `Cancel` | Leave without saving. |
+| Hold **EXIT** | The home screen, without saving. |
+| Expression pedals | Work as usual. |
+| **DRUM**, **GLOBAL**, **EXP**, **Knob 3**, the external footswitches | Nothing. |
 
-When the preset is saved, the button shows `SAVING...`, a message such as `Preset saved to 01A` appears, and you go
-back to the screen you came from. The changed marks go away. Next time you turn the pedal on, it starts on the preset
-you saved last.
+When the preset is saved, the button shows `Saving...` for a moment, a message such as `Preset saved to 01A` appears,
+and you go back to the screen you came from. The save button's dot goes away. The next time you turn the pedal on, it
+starts on the preset you saved last.
+
+If the pedal cannot write the preset, a message says so and the save screen stays open. The message points to
+`About` for the details (Settings › `About` › `Diagnostics`, see [About](12-global.md#about)): leave the save screen
+first, since **GLOBAL** does nothing there.
 
 ### How to save your changes
 
 1. Press **SAVE**.
-2. Press **SAVE** again (or push the **MENU knob**).
+2. Press **SAVE** again (or push the **MENU knob**, or tap `Save`).
 
 ### How to save to another place
 
-![Saving to another place](images/03_save_other.png)
+![Saving to another place: here 01B, a factory preset that saving replaces](images/03_save_other.png)
 
 1. Press **SAVE**.
-2. Turn the **MENU knob** (or step on **BANK −**/**BANK +** and **A**–**D**) until the big number shows the place you
-   want. A free place shows `(empty)` and `Free slot`.
-3. Press **SAVE**.
+2. Turn the **MENU knob** (or **Knob 2** for the bank, or step on **BANK −** / **BANK +** and then **A**–**D**) until
+   the place card shows the place you want. A free place shows `(empty)` and `Free place: nothing is replaced`.
+3. Press **SAVE** (or tap `Save` or `Replace`).
 
 The pedal now plays the preset from its new place. The place it came from keeps the version you saved there before,
 so this is also the way to make a copy of a preset and change the copy.
@@ -72,48 +95,64 @@ Swapping moves a preset without losing the one at the new place.
 
 1. Load the first preset and press **SAVE**.
 2. Choose the place of the second preset.
-3. Press **EFX** (or tap `SWAP`). Your preset, with its changes, goes to the new place, and the preset that was there
-   moves to the place yours came from. A message such as `Swapped: 01A · 60D` confirms it.
+3. Press **EFX** (or tap `Swap the two`). Your preset, with its changes, goes to the new place, and the preset that
+   was there moves to the place yours came from. A message such as `Swapped: 01A · 01B` confirms it, and the pedal
+   plays your preset from its new place.
 
-If the place shown is the preset's own place, the pedal says `Pick another slot to swap` and nothing changes.
+If the place shown is the preset's own place, `Swap` is dim: the pedal says `Pick another place to swap` and nothing
+changes. Swapping with a free place moves your preset there and leaves an empty preset at its old place, shown as
+`(no name)` rather than `(empty)`.
 
-## The naming keyboard
+## The name keyboard
 
-![The naming keyboard](images/03_name.png)
+![The name keyboard: a new name typed](images/03_name.png)
 
-The naming keyboard opens from `NAME` on the SAVE screen. The name is shown large at the top, with how many letters
-it has and how many fit (`15 / 17`). The title says what you are naming.
+The name keyboard opens when you tap `Name` on the save screen (or press **CTRL** there). The title says what you are
+naming (`Name`: the preset), and the line under it the preset's number. The name is shown in a field at the top, with
+how many letters it has and how many fit (`6 of 17`); the amber line at its end turns grey when the name is full. The
+white ring starts on `Done`, and moves to each key you tap.
 
 | Control | What it does |
 |---|---|
 | Tap a key | Type it. |
-| `abc` / `ABC` | Switch between small and capital letters. |
-| `SPACE` | Type a space (not as the first letter). |
-| `DELETE` | Erase the last letter. |
-| Hold `DELETE` | Erase the whole name. |
-| `OK` or **SAVE** | Keep the name and go back. |
+| Tap `abc` (`ABC`) | Type small letters (capitals) from now on. |
+| Tap `Space` | Type a space (not as the first letter). |
+| Tap `Delete` | Erase the last letter. |
+| Hold `Delete` | Erase the whole name. |
+| Tap `Done`, or **SAVE** | Keep the name and go back. |
 | **EXIT** or **‹** | Go back without changing the name. |
-| **MENU knob**: turn | Move the white frame from key to key. |
-| **Knob 1** | Move the frame one row up or down. |
-| **MENU knob**: push | Type the framed key. |
+| Hold **EXIT** | Back without changing the name: to the save screen for a preset's name, to the home screen for the others. |
+| **MENU knob**: turn | Move the white ring from key to key. |
+| **Knob 1** | Move the white ring one row up or down. |
+| **MENU knob**: push | Type the key the ring is on (on `Done`: keep the name). |
+| **EFX**, **CTRL**, **DRUM**, **GLOBAL**, **EXP**, **Knobs 2, 3**, footswitches | Nothing. |
 
-The footswitches do nothing while you type.
+Spaces at the end of a name are dropped.
 
-The same keyboard names other things too. It always works the same way; only the title and the length change:
+`Done` does not save the preset. The new name plays at once, like any other change: it shows in the top bar and on the
+footswitches, and the preset is marked as changed. It is kept only when you save the preset; `Cancel` on the save
+screen leaves it as an unsaved change, and loading another preset loses it.
 
-| Title | Opened from | Letters |
-|---|---|---|
-| `NAME · 01A* ...` | `NAME` on the SAVE screen: the preset's name | 17 |
-| `SCENE 2 NAME · 01A* ...` | `RENAME` in the scene menu ([Scenes](06-scenes.md)) | 10 |
-| `FOOTSWITCH NAME · 01A* ...` | `CARD NAME` on a footswitch's screen in CONTROLS: the name its card shows ([Controls](07-controls.md)) | 8 |
-| `NEW FAVORITE`, `RENAME FAVORITE` | Saving a block as a favorite (the star on the edit screen, or the favorites in the list of effects), or renaming a favorite ([Editing blocks](05-editing-blocks.md)) | 16 |
+### Other names
 
-When you name a favorite with a name another favorite already has, the counter turns into `EXISTS · OK REPLACES`:
-tap `OK` again to replace that favorite, or change the name.
+The same keyboard names other things too. It works the same way; the title, the line under it and the length change:
+
+| Title | What it names | Letters | See |
+|---|---|---|---|
+| `Name` | The preset, from the save screen | 17 | This chapter |
+| `Scene 2 name` | A scene (`Rename` in the scene menu) | 10 | [How to name a scene](06-scenes.md#how-to-name-a-scene) |
+| `Footswitch name` | The name a footswitch's card shows (`Name on the card`) | 8 | [Name and colour](07-controls.md#name-and-colour) |
+| `New favorite`, `Rename favorite` | A favorite: a block kept with its settings (the star on a block's screen, or `Favorites` in the model list) | 16 | [Favorites](04-chain.md#favorites), [How to save a block as a favorite](05-editing-blocks.md#how-to-save-a-block-as-a-favorite) |
+| `Type TURBO` | Not a name: it confirms a faster processor clock | 5 | [The faster processor](12-global.md#the-faster-processor) |
+
+A scene's name, and a footswitch's name in this preset, are kept with the preset when you save it. A footswitch's name
+for every preset (the line under the title says `Every preset`) and a favorite's name do not need the save screen. A
+favorite is stored as soon as you tap `Done` (`Favorite saved: Lead`); a name another favorite already has turns the
+counter into `Name taken · Done replaces it`: tap `Done` again to replace that favorite, or change the name.
 
 ### How to name a preset
 
-1. Press **SAVE**, then tap `NAME` (or press **CTRL**).
-2. Hold `DELETE` to clear the old name, then type the new one.
-3. Tap `OK`. You are back on the SAVE screen, and `Save as:` shows the new name.
+1. Press **SAVE**, then tap `Name` (or press **CTRL**).
+2. Hold `Delete` to clear the old name, then type the new one.
+3. Tap `Done`. You are back on the save screen, and `Name` shows the new name.
 4. Press **SAVE**. The name is kept only when the preset is saved.

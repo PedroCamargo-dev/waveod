@@ -1,3 +1,9 @@
-# 05-editing-blocks: the EDIT screen of factory preset 01A's amp, and of its cabinet (with MIC)
-wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:300 shot:05_edit
-wait:3000 press:MENU wait:300 tap:410,72 wait:200 press:MENU wait:300 shot:05_edit_cab
+# 05-editing-blocks: factory preset 01A. A block's screen (the amp, row 1 of 3); the wah on its second row (a knob
+# moved by expression pedal 1, side B); the cabinet on its first microphone row; the spectrum analyser on the cabinet
+# with its cuts turned in (a tone), then the cursor and the whole preset; the microphone screen (mic B turned on, mic
+# A moved, another type)
+wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:600 shot:05_edit
+wait:3000 press:MENU wait:300 tap:210,72 wait:200 press:MENU wait:500 turn:MENU:1 wait:300 shot:05_edit_source
+wait:3000 press:MENU wait:300 tap:410,72 wait:200 press:MENU wait:500 turn:MENU:1 wait:300 shot:05_edit_cab
+wait:3000 press:MENU wait:300 tap:410,72 wait:200 press:MENU wait:500 drag:200,240:300,240 wait:200 drag:360,240:200,240 wait:200 tap:428,95 wait:300 tone:220 wait:1500 shot:05_spectrum tap:215,150 wait:200 tap:60,99 wait:1500 shot:05_spectrum_preset
+wait:3000 press:MENU wait:300 tap:410,72 wait:200 press:MENU wait:500 turn:MENU:2 turn:K2:1 wait:300 tap:362,95 wait:600 turn:K1:3 turn:K2:2 turn:K3:15 turn:MENU:1 wait:600 shot:05_mic

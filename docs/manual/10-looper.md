@@ -1,106 +1,122 @@
 # 10. Looper
 
-The looper records what you play and plays it back while you play over it. You can add layers (overdubs), take
-the last one back, play the loop at half speed or backwards, and make it close on the beat.
+The looper records what you play and plays it back while you play over it. You can add layers (overdubs), take the
+last one back, play the loop at half speed or backwards, and make it close on the beat.
 
 ## The looper
 
 ![The looper, empty](images/10_looper.png)
 
-Open it with **C** and **D** together (on the factory presets), or with `LOOPER` on the MENU screen. While it is
-open, the footswitches work the looper. Leaving the screen does not stop the loop: it keeps playing.
+Open it with **C** and **D** together (as the pedal comes), with `Looper` on the menu screen, or with a footswitch or
+MIDI message set to `Looper` ([Functions](07-controls.md#functions)); MIDI control changes 59 to 67 and 75 to 77 work
+it too ([Fixed MIDI messages](07-controls.md#fixed-midi-messages)). While it is open, the footswitches
+work the looper. Leaving the screen does not stop the loop: it keeps playing. The menu screen's `Looper` card says how
+it is (`Empty`, `Playing`...).
 
-The screen shows, from the top:
+The top bar shows **‹**, `Looper`, and under it a reminder of what the buttons do:
+`BANK −: reverse · BANK +: half speed · C + D leaves, the loop plays on`. Under the top bar, from the top:
 
-- **The state**: `EMPTY`, `RECORDING` (red), `PLAYING` (green), `OVERDUBBING` (red), `STOPPED`,
-  `WAITING FOR SIGNAL` or `WAITING FOR THE BEAT` (amber). On the right, the time: how long a loop can be while it is
-  empty (`up to 90.0 s`), then where the loop is and how long it is (`1.1 s / 2.6 s`).
-- **The waveform** of the loop. The part already played in this pass is brighter, and a white line shows where you
-  are. The frame turns red while you record. The `SYNC`, `1/2` and `REV` buttons sit on its top right; they light up
-  when they are on.
-- **Three settings**: `RECORD` (the recording level), `POSITION` (`PRE` or `POST`, below) and `PLAYBACK` (the loop's
-  level). At 100 / 100 the loop plays back as loud as you played it.
-- **A card per footswitch**, with what it does now. The **A** card is lit while you record or overdub.
+- **The state**, in a word: `Empty`, `Recording` (red), `Playing` (green), `Overdubbing` (amber), `Stopped`,
+  `Waiting for the guitar` or `Waiting for the beat` (amber). Beside it, the time: `No loop yet`, the seconds
+  recorded while you record (`2.1 s`), then where the loop is and how long it is (`0.8 s of 2.1 s`).
+- **Three switches** at the right of the same row: `Sync`, `Half speed` and `Reverse`. They turn amber when they are
+  on.
+- **The waveform** of the loop, in the colour of the state. The part already played in this pass is brighter, and a
+  white line shows where you are. While the looper is empty it says what to do:
+  `Step on A to record · up to 90 seconds`.
+- **The knob cards**: `Record level`, `Records` (`Before FX` or `After FX`, [below](#before-or-after-the-effects))
+  and `Playback` (the loop's level). At 100 / 100 the loop plays back as loud as you played it. `Records` is grey
+  while there is a loop: it can only change while the looper is empty.
+- **A card per footswitch**, with what it does now: **A** `Record`, `Play` or `Overdub` (red while you record, amber
+  while you overdub), **B** `Stop` and `Hold: erase`, **C** `Undo` or `Redo` (grey while there is nothing to undo),
+  **D** `Auto rec: off` or `Auto rec: on` (amber) and `Hold: sync`.
 
 ![The looper, playing a loop with an overdub](images/10_looper_playing.png)
 
 | Control | What it does |
 |---|---|
-| **A** | `RECORD` when empty, `PLAY` while recording (the loop closes and plays), `OVERDUB` while playing, `PLAY` while overdubbing or stopped. |
-| **B** | `STOP`. |
+| **A** | `Record` when empty; `Play` while recording (the loop closes and plays); `Overdub` while playing; `Play` while overdubbing or stopped. With auto record on, recording and overdubs wait for the guitar ([below](#auto-record)). |
+| **B** | Stop. It also cancels a start that waits for the beat. |
 | Hold **B** | Erase the loop. |
-| **C** | `UNDO` the last overdub, when you let it go; press again to `REDO` it. Not while overdubbing. |
-| **D** | Turn auto record on or off (`AUTO REC ON` / `AUTO REC OFF`), when you let it go. |
-| Hold **D** | Turn `SYNC` on or off. |
+| **C** | Undo the last overdub, when you let it go; step on it again to redo it. Not while overdubbing. |
+| **D** | Turn auto record on or off, when you let it go. |
+| Hold **D** | Turn `Sync` on or off (`Sync on: loops close on the beat`, `Sync off`). |
 | **C** and **D** together | Leave the looper; the loop keeps playing. Nothing is undone, even if **C** goes down a moment first. |
-| **BANK −** | Reverse on or off. |
-| **BANK +** | Half speed on or off. |
-| **Knob 1** | `RECORD` level, 0 to 100. |
-| **Knob 2** | `POSITION`: `PRE` or `POST`. Only while the looper is empty. |
-| **Knob 3** | `PLAYBACK` level, 0 to 100. |
+| **BANK −** | Reverse on or off (`Reverse on`, `Reverse off`). |
+| **BANK +** | Half speed on or off (`Half speed on`, `Half speed off`). |
+| **Knob 1** | `Record level`, 0 to 100. |
+| **Knob 2** | `Records`: `Before FX` or `After FX`. Only while the looper is empty; otherwise the message `Erase the loop to change where it records`. |
+| **Knob 3** | `Playback` level, 0 to 100. |
 | **MENU knob**: push | Erase the loop, when it is stopped. |
 | **EXIT** or **‹** | Leave the looper; the loop keeps playing. |
-| Tap a footswitch card | The same as pressing that footswitch. |
-| Hold the **B** card | Erase the loop. |
-| Tap `SYNC`, `1/2` or `REV` | Turn sync, half speed or reverse on or off. |
-| Tap `POSITION` | Switch between `PRE` and `POST` (only while empty). |
-| Drag `RECORD` or `PLAYBACK` sideways | Change the level. |
-| **MENU knob**: turn, **EFX**, **CTRL**, **SAVE**, **DRUM**, **GLOBAL**, **EXP** | Nothing while the looper is open. |
+| **EFX** | The chain ([The chain](04-chain.md#the-chain-screen)); the loop keeps playing. **EXIT** from there goes to the home screen. |
+| Tap a footswitch card | The same as stepping on that footswitch. |
+| Hold the **B** card | Erase the loop: a bar fills along the card, and the loop is erased when it is full. |
+| Tap `Sync`, `Half speed` or `Reverse` | Turn it on or off. |
+| Tap `Records` | Switch between `Before FX` and `After FX` (only while the looper is empty). |
+| Drag `Record level` or `Playback` sideways | Change the level. |
+| **MENU knob**: turn, **CTRL**, **SAVE**, **DRUM**, **GLOBAL**, **EXP**, external footswitches | Nothing while the looper is open. Holding the **D** card does nothing either: tap `Sync` instead. |
 
-The footswitch lights show the looper too: **A** and **B** are red while recording, green while playing (blinking
-when stopped), blue while overdubbing, and blink red while an empty looper waits to start recording. **D** is cyan while auto record
-is on, **BANK −** magenta while the loop plays backwards and **BANK +** yellow at half speed.
+The footswitch lights show the looper too: **A** and **B** are red while you record, green while the loop plays
+(blinking when it is stopped), blue while you overdub, and blink red while the empty looper waits for the guitar or
+the beat (a loop that waits to overdub or to play stays green). **D** is cyan while auto record is on, **BANK −**
+magenta while `Reverse` is on and **BANK +** yellow while `Half speed` is on.
 
-### PRE or POST
+The levels, `Records` and `Sync` are kept when you leave the screen, and after the pedal restarts.
 
-- `PRE` records your guitar before the effects, and plays it back into the start of the chain. The loop goes through
-  the effects, so changing the preset or a block changes how the loop sounds.
-- `POST` records the pedal's output, with all its effects, in stereo. Its loops can be half as long as `PRE` ones.
+### Before or after the effects
 
-The screen's title says which one is in use (`LOOPER · PRE`). You can only change it while the looper is empty;
-otherwise you get `PRE / POST: erase the loop first`.
+- `Before FX` records your guitar before the effects, and plays it back into the start of the chain. The loop goes
+  through the effects, so changing the preset or a block changes how the loop sounds.
+- `After FX` records the pedal's output, with all its effects, in stereo, and plays it back after them. Its loops can
+  be half as long: the empty looper says `Step on A to record · up to 45 seconds` instead of 90.
+
+Either way the drums are not recorded. When a recording reaches the longest a loop can be, the loop closes and plays.
 
 ### Auto record
 
-With auto record on (**D**), pressing **A** does not start recording at once: the looper shows
-`WAITING FOR SIGNAL` and starts when you begin to play. It works for overdubs too. Auto record is off every time the
-pedal starts.
+With auto record on (**D**: the card reads `Auto rec: on`), stepping on **A** does not start recording at once: the
+looper shows `Waiting for the guitar` (and, while empty, `Start playing: recording starts with the guitar`), and
+starts when you begin to play. It works for overdubs too. To give up waiting, turn auto record off with **D**:
+stopping or erasing does not cancel it. Auto record is off every time the pedal starts.
 
 ### Half speed and reverse
 
-- **Half speed** (`1/2`, **BANK +**) plays the loop an octave lower and twice as long.
-- **Reverse** (`REV`, **BANK −**) plays the loop backwards from where it is.
+- **Half speed** (`Half speed`, **BANK +**) plays the loop an octave lower and twice as long; the time shows the
+  length as you hear it.
+- **Reverse** (`Reverse`, **BANK −**) plays the loop backwards from where it is.
 
-Both work while you overdub, and both turn off when you erase the loop.
+Both work while you overdub, and both turn off when you erase the loop. On a loop closed with `Sync`, they switch on
+the loop's next beat, so it stays in time.
 
 ### Sync
 
-With `SYNC` on, a loop always lasts a whole number of beats: close it a little early and the recording goes on up to
-the beat; close it a little late and the extra bit is cut. The time line then also shows the length in beats
-(`2.0 s / 2.0 s · 4 beats`).
+![A loop closed with Sync on: four beats](images/10_looper_sync.png)
 
-The beat comes from the drum machine while it plays (see [Drum machine](11-drums.md)), otherwise from the effects'
-tempo (the preset's `BPM`, the global tempo, tap tempo or MIDI clock). While the drums play, recording an empty
-loop and playing a stopped one start on the drums' next beat (the screen shows `WAITING FOR THE BEAT`). If you press
-a little after a beat (up to a quarter of a beat), the loop starts from that beat and keeps what you played since.
+With `Sync` on, a loop always lasts a whole number of beats: close it a little early and the recording goes on up to
+the beat; close it a little late and the extra bit is cut. The time then also shows the length in beats
+(`1.6 s of 2.0 s · 4 beats`).
 
-On a loop closed with `SYNC`, half speed and reverse switch on the loop's next beat, so it stays in time.
-
-`SYNC` stays on or off after the pedal restarts.
+The beat comes from the drum machine while it plays
+([Following the effects' tempo](11-drums.md#following-the-effects-tempo)), otherwise from the effects' tempo
+(the preset's `BPM`, or the global tempo, tap tempo or MIDI clock). While the drums play, recording an empty loop and
+playing a stopped one start on the drums' next beat (the screen shows `Waiting for the beat`; **B** cancels it). If
+you step on **A** a little after a beat (up to a quarter of a beat), the loop starts from that beat and keeps what you
+played since.
 
 ### How to record a loop
 
-1. Press **C** and **D** together to open the looper.
-2. Press **A** and play.
-3. Press **A** at the end of the phrase: the loop closes and starts playing.
-4. Press **A** to add an overdub, and **A** again when you are done.
-5. Didn't like it? Press **C** to take the last overdub back (and **C** again to bring it back).
-6. Press **B** to stop. Hold **B** to erase the loop.
+1. Step on **C** and **D** together to open the looper.
+2. Step on **A** and play.
+3. Step on **A** at the end of the phrase: the loop closes and starts playing.
+4. Step on **A** to add an overdub, and on **A** again when you are done.
+5. Didn't like it? Step on **C** to take the last overdub back (and on **C** again to bring it back).
+6. Step on **B** to stop. Hold **B** to erase the loop.
 
 ### How to loop in time with the drums
 
-1. Press **DRUM**, choose a rhythm and push the **MENU knob** to start it. (The **DRUM** button does nothing while the
-   looper is open, so start the drums first.)
-2. Open the looper and turn `SYNC` on (tap it, or hold **D**).
-3. Press **A**. The looper waits for the next beat and starts recording.
-4. Press **A** near the end of the last bar. The loop closes on the nearest beat and plays in time with the drums.
+1. Press **DRUM**, choose a rhythm and push the **MENU knob** to start it, then press **EXIT**. (The **DRUM** button
+   does nothing while the looper is open, so start the drums first.)
+2. Open the looper and turn `Sync` on (tap it, or hold **D**).
+3. Step on **A**. The looper waits for the next beat and starts recording.
+4. Step on **A** near the end of the last bar. The loop closes on the nearest beat and plays in time with the drums.
