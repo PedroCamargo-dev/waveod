@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.zip.GZIPInputStream
 
 plugins {
@@ -14,6 +15,12 @@ val waveodCode = waveodVersion.split('.').let {
         (it.getOrNull(2)?.toIntOrNull() ?: 0)
 }
 
+// Android installs an update over the app already there only when both carry the same signing key; with a key of its
+// own per build the installer answers "the package conflicts with an existing package by the same name". The release
+// workflow decodes `ANDROID_KEYSTORE_BASE64` into a file and points these variables at it; a build without them (a
+// developer's phone, a PR) falls back to the debug key.
+val releaseKey = System.getenv("ANDROID_KEYSTORE_FILE")?.let { File(it) }?.takeIf { it.isFile }
+
 android {
     namespace = "com.pedrocamargo.waveod"
     compileSdk = 35
@@ -26,6 +33,21 @@ android {
         versionName = waveodVersion
         versionCode = waveodCode
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = releaseKey
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").orEmpty()
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS").orEmpty()
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD").orEmpty()
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
     }
     packaging {
         jniLibs { useLegacyPackaging = true }

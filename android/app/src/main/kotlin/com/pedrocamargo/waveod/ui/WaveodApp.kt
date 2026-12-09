@@ -432,7 +432,8 @@ private fun UpdateSheet(updater: AppUpdates?, onClose: () -> Unit) {
             }
             error?.let {
                 Spacer(Modifier.height(10.dp))
-                Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                val message = if (it == "update.other_key") t("update.other_key") else it
+                Text(message, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(10.dp))
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(t("common.close")) }

@@ -52,6 +52,11 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
    - `fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`, `fwports-vX.Y.Z-linux.zip`: fwports as an app of
      its own, without Python (`tools/package_fwports.py`, docs/fwports.md).
    - `WaveOD_Mirror-vX.Y.Z.apk`: the Android Mirror app.
+   - `waveod-studio-android-vX.Y.Z.apk`: the native Android app, the one that updates itself from the releases.
+     It is signed with the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEYSTORE_PASSWORD` /
+     `ANDROID_KEY_PASSWORD` secrets and must keep that key for ever: Android only installs an update over the
+     app already there when both carry the same signature. Without the secret the workflow builds a debug-signed
+     APK and warns; it installs on a phone that has no waveod yet, and not over one that has.
    - `SHA256SUMS.txt`, made by the last job over all of them.
 
    It refuses a tag that differs from `VERSION`, a build that would not show `vX.Y.Z`, a converter that needs the

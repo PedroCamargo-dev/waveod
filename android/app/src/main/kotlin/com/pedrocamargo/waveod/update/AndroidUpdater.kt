@@ -2,12 +2,14 @@ package com.pedrocamargo.waveod.update
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.pedrocamargo.waveod.app.bridge.AppUpdates
 import com.pedrocamargo.waveod.core.update.AppUpdate
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -62,6 +64,7 @@ class AndroidUpdater(
         } finally {
             progressJson = null
         }
+        checkKey(apk)
         startInstaller(apk)
         return buildJsonObject {
             put("version", JsonPrimitive(release.tag.removePrefix("v")))
@@ -71,6 +74,28 @@ class AndroidUpdater(
     }
 
     override fun progress(): JsonObject? = progressJson
+
+    /**
+     * The downloaded APK must carry this app's signing key: Android only installs an update over the app already
+     * there when both are signed alike, and otherwise answers "the package conflicts with an existing package by the
+     * same name". Finding that here, before the installer opens, turns a dead end into a message that says what to
+     * do (uninstall this once, install the new APK).
+     */
+    private fun checkKey(apk: File) {
+        val pm = activity.packageManager
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES
+        fun keys(info: android.content.pm.PackageInfo?): Set<String> =
+            info?.signingInfo?.apkContentsSigners.orEmpty().map { signer ->
+                MessageDigest.getInstance("SHA-256").digest(signer.toByteArray())
+                    .joinToString("") { "%02x".format(it) }
+            }.toSet()
+
+        val mine = keys(pm.getPackageInfo(activity.packageName, flags))
+        val theirs = keys(pm.getPackageArchiveInfo(apk.absolutePath, flags))
+        if (mine.isNotEmpty() && theirs.isNotEmpty() && mine != theirs) {
+            throw IllegalStateException("update.other_key")
+        }
+    }
 
     /** open the system installer; without the unknown-sources permission, its settings first */
     private fun startInstaller(apk: File) {

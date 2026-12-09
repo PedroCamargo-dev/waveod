@@ -277,17 +277,47 @@ jobs:
           ls "$ANDROID_HOME/platforms" || true
           bash android/waveod-mirror/build.sh
 
+      # The key that lets Android install this APK over the previous version (`ANDROID_KEYSTORE_BASE64` and the three
+      # companions, in the repository's secrets). Without it the build still works, signed with the debug key, but the
+      # phone answers "the package conflicts with an existing package by the same name" when updating.
+      - name: The signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: the APK is signed with the debug key and will not install over a previous release"
+            exit 0
+          fi
+          keystore="$RUNNER_TEMP/waveod-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          {
+            echo "ANDROID_KEYSTORE_FILE=$keystore"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Build the native Android app
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           cd android
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:assembleRelease --no-daemon
 
       - name: Package
         run: |
           mkdir -p dist
           cp android/WaveOD_Mirror.apk "dist/WaveOD_Mirror-$TAG.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/waveod-studio-android-$TAG.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/waveod-studio-android-$TAG.apk"
+
+      - name: The APK's signing certificate
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          build_tools="$(ls -d "$ANDROID_HOME/build-tools"/* | sort | tail -1)"
+          "$build_tools/apksigner" verify --print-certs "dist/waveod-studio-android-$TAG.apk" \
+            | grep "SHA-256 digest"
 
       - uses: actions/upload-artifact@v4
         with:

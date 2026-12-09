@@ -47,12 +47,26 @@ python tools/android_golden.py out/QME-200_waveod.bin --out android/core/src/tes
 O app consulta as releases de `PedroCamargo-dev/waveod` ao abrir. A release precisa trazer:
 
 - `waveod-studio-android-vX.Y.Z.apk`, assinado com a **mesma chave** do APK instalado (o
-  Android recusa uma assinatura diferente);
+  Android recusa uma assinatura diferente com "o pacote está em conflito com um pacote
+  existente com o mesmo nome");
 - `SHA256SUMS.txt` com o SHA-256 desse APK (ou o `digest` do próprio asset na API do GitHub).
 
-O download é conferido pelo SHA-256 e o instalador do sistema abre com um toque. Sem a permissão
-de instalar apps desconhecidos, o app abre essa tela e oferece tentar de novo. `versionName` e
-`versionCode` vêm do arquivo `VERSION` da raiz (hoje `0.4.1` / `401`).
+A chave é estável e vem dos secrets do repositório: `ANDROID_KEYSTORE_BASE64` (o `.jks` em
+base64), `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_PASSWORD`. O
+`.github/workflows/release.yml` decodifica o keystore num arquivo temporário e compila com
+`./gradlew :app:assembleRelease`; o `android/app/build.gradle.kts` usa essa chave quando
+`ANDROID_KEYSTORE_FILE` existe e cai na chave de debug quando não existe (build local, PR).
+O release imprime a impressão digital do certificado (`apksigner verify --print-certs`) para
+conferir que não mudou de uma versão para outra.
+
+O download é conferido pelo SHA-256, o app compara o certificado do APK baixado com o seu antes
+de abrir o instalador (se for outro, avisa que é preciso desinstalar uma vez) e o instalador do
+sistema abre com um toque. Sem a permissão de instalar apps desconhecidos, o app abre essa tela e
+oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` da raiz.
+
+> ⚠️ **Quem instalou um APK antigo (0.5.25 ou anterior) precisa desinstalar uma vez:** aqueles
+> APKs foram assinados com a chave de debug de cada build do CI, e nenhum deles instala por cima
+> do outro. Do 0.5.26 em diante a chave é a mesma e a atualização pelo app passa a funcionar.
 
 ## Checklist manual (aparelho Android 11+, pedal no modo 4-In/4-Out)
 
