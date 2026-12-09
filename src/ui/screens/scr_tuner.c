@@ -15,8 +15,8 @@
  * string that does not sound is quiet. Plucking one string brings the one-note view back (model/tuner.h).
  *
  * Opened from the MENU screen, by a footswitch link to TUNER (factory presets: A + B) or from the settings. Any
- * footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (ui.c: footswitch_skip). The knobs
- * do nothing; the top bar is the home screens'.
+ * footswitch, EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (ui.c: footswitch_skip). EFX opens
+ * the chain tab. The knobs do nothing; the top bar is the home screens'.
  *
  * Per frame (a note sounding) only what moved is redrawn: the bar (its old and new place) or the strobe's box,
  * and a label whose text changed.
@@ -397,7 +397,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     (void)ui;
     if (b & (BTN_FS_A | BTN_FS_B | BTN_FS_C | BTN_FS_D | BTN_EXIT | BTN_MENU | BTN_GLOBAL))
         ui_back();
-    return 1;
+    return b != BTN_EFX;                    /* EFX: the chain tab (ui.c) */
 }
 
 const struct screen screen_tuner = { create, enter, refresh, input, leave, tick };

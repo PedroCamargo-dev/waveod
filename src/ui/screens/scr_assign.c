@@ -10,7 +10,7 @@
  * Rows and controls (knob 1 / knob 2):
  *   Knob 1-3            target (the chain's blocks, tempo, volume, nothing) / its parameter
  *   Pedal 1 starts on   A / B
- * MENU turns pick a row (round), MENU press = knob 1 one step, EXIT or CTRL goes back. Touch: tap a row to select
+ * MENU turns pick a row (round), MENU press = knob 1 one step, EXIT or CTRL goes back, EFX = the chain tab. Touch: tap a row to select
  * it (tap again = MENU press), drag it sideways = knob 1. Changes are part of the preset (EDITADO) and saved with it.
  */
 #include "platform/sdram.h"

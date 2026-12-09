@@ -3,9 +3,9 @@
  * styles and the patterns of the style in two lists, a play / stop button with the bar's four beats beside them,
  * and the knobs in the dock (style, tempo, volume). The top bar's switch says whether the tempo follows the effects'.
  *
- * Controls: DRUM, MENU press or EFX = start / stop; MENU turns = pattern; knob 1 = style; knob 2 = tempo
+ * Controls: DRUM or MENU press = start / stop; MENU turns = pattern; knob 1 = style; knob 2 = tempo
  * (when it follows the effects' tempo, that tempo: the preset's or the global one); knob 3 = volume;
- * CTRL = follow the effects' tempo on / off; EXIT = back. Touch: tap a style or a pattern = choose it, drag a
+ * CTRL = follow the effects' tempo on / off; EFX = the chain tab; EXIT = back. Touch: tap a style or a pattern = choose it, drag a
  * list up / down = scroll it; the button = start / stop; the bar's switch or a tap on the tempo = follow on / off;
  * drag a knob's card sideways = that knob. Pattern, tempo, volume and following are global settings shared with the
  * stock firmware, written when the screen is left.
@@ -558,8 +558,12 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         volume(ui, ev->delta);
         return 1;
     }
-    if (ui_pressed(ev, BTN_MENU) || ui_pressed(ev, BTN_EFX) || ui_pressed(ev, BTN_DRUM)) {
+    if (ui_pressed(ev, BTN_MENU) || ui_pressed(ev, BTN_DRUM)) {
         play(ui, !drums_playing());
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_EFX)) {
+        ui_tab(SCR_CHAIN);
         return 1;
     }
     if (ui_pressed(ev, BTN_CTRL)) {

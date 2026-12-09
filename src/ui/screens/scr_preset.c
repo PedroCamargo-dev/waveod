@@ -4,9 +4,9 @@
  * own: a line of tiles per row), the preset's number and name with its amp / cab, what footswitches A-D do as four
  * pills over them (the bank's four presets, the one playing in amber), and the three quick knobs in the dock.
  *
- * Controls: MENU turns = previous / next preset, MENU press = chain tab, EFX = the next footswitch mode (preset
- * -> stomp -> scenes, the stomp and scene tabs share this), knobs 1-3 = quick knobs, CTRL = the controls map
- * (footswitches, pedals, MIDI, quick knobs; the stomp and scene tabs too).
+ * Controls: MENU turns = previous / next preset, MENU press or EFX = chain tab (the stomp and scene tabs share
+ * this), knobs 1-3 = quick knobs, CTRL = the controls map (footswitches, pedals, MIDI, quick knobs; the stomp and
+ * scene tabs too).
  * Touch: tap a tile = edit that block, hold it = on/off (a bar fills along its bottom); swipe the preset name left /
  * right = next / previous preset, up / down = bank, tap it = the presets list; a pill is its footswitch: tap = step
  * on it; drag a quick knob = turn it, hold it = what it turns (the assignments).
@@ -258,16 +258,12 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         ui_changed();
         return 1;
     }
-    if (ui_pressed(ev, BTN_MENU)) {
+    if (ui_pressed(ev, BTN_MENU) || ui_pressed(ev, BTN_EFX)) {
         ui_tab(SCR_CHAIN);
         return 1;
     }
     if (ui_pressed(ev, BTN_CTRL)) {                 /* the footswitches, pedals, MIDI and quick knobs */
         ui_go(SCR_CONTROL_MAP);
-        return 1;
-    }
-    if (ui_pressed(ev, BTN_EFX)) {                  /* the next mode: preset -> stomp -> scenes -> preset */
-        ui_set_mode((footswitch_mode(ui) + 1) % 3);
         return 1;
     }
     return 0;

@@ -402,7 +402,8 @@ static void show(enum screen_id id)
     global_leave(id);
     top_bar_close();                                /* the mode chooser belongs to the screen it was opened on */
     ctx.current = id;
-    ctx.learned = 0;                                /* learning belongs to the screen that started it */
+    ctx.tabs += !ctx.depth;                         /* screens below lose what they were doing (their links' mode) */
+    ctx.learned = 0;                               /* learning belongs to the screen that started it */
     ctx.learned_cc = 0;
     if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE)       /* the footswitches follow the tab */
         footswitch_set_mode(&ctx, id == SCR_SCENE ? FS_MODE_SCENE : id == SCR_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
@@ -905,6 +906,18 @@ static int global_input(const struct input_event *ev)
     return 0;
 }
 
+/* EFX left alone by the screen: the chain tab, as MENU on the home screen, from these screens only (the name
+   keyboard, the calibration, the latency test, the bank selection and the menu keep it out) */
+SDRAM_FUNC static int efx_chain(const struct input_event *ev)
+{
+    const uint32_t from = 1u << SCR_ASSIGN | 1u << SCR_TARGET | 1u << SCR_BROWSE | 1u << SCR_PRESETS |
+                          1u << SCR_SETTINGS | 1u << SCR_TUNER | 1u << SCR_LOOPER;
+    if (!ui_pressed(ev, BTN_EFX) || !(from >> ctx.current & 1))
+        return 0;
+    ui_tab(SCR_CHAIN);
+    return 1;
+}
+
 void ui_input(const struct input_event *ev)
 {
     if (idle_input(ev))
@@ -913,7 +926,8 @@ void ui_input(const struct input_event *ev)
         boot_skip();
         return;
     }
-    int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev);
+    int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev) ||
+               efx_chain(ev);
     if (ev->type != IN_TURN && (1u << ev->id) == BTN_MENU) {    /* ui_menu_down: held once, released once */
         if (ev->type == IN_HOLD)
             menu_held = 1;

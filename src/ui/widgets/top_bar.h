@@ -50,9 +50,14 @@ void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i));
    on; a tap calls fn. */
 void top_bar_switch(const char *label, const char *value, int on, void (*fn)(void));
 
+/* The segments, the pills and the state below stand at the right end in the order they are asked for: each one
+   after the first goes left of the one before (a key's links: its state, then the modes as segments). */
+
 /* After top_bar_sub: a row of words at the right end as segments ("Page 1", "Page 2"), `shown` chosen; a tap calls fn
    with its index. */
 void top_bar_segments(const char *const *texts, int n, int shown, void (*fn)(int i));
+/* The width top_bar_segments gives those texts. */
+int top_bar_segments_width(const char *const *texts, int n);
 
 /* After top_bar_sub: up to three pills at the right end, the first at the left. A pill: its words, an icon or 0 (with
    one the words are 14 px, else 12), and its look: quiet (grey words), plain (white) or lit (amber). A tap calls fn
@@ -68,6 +73,9 @@ void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
 /* After top_bar_sub: a state at the right end, grey words after a dot of colour `dot` (0 = no dot); no button
    ("Blues OD is on"). */
 void top_bar_status(const char *text, uint32_t dot);
+/* The same, `shorter` in its place when `text` would leave less than `keep` px between the title and it (for what is
+   asked for after it). */
+void top_bar_status_or(const char *text, const char *shorter, uint32_t dot, int keep);
 
 /* The mode chooser and the scene menu: MENU turns / press pick, EXIT closes (or leaves COPIAR PARA); 1 = consumed.
    Closed on a screen change. */

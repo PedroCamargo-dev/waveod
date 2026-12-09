@@ -40,7 +40,8 @@ struct ui_ctx {
     enum screen_id current;
     enum screen_id stack[UI_STACK]; /* screens to go back to (‹ / EXIT), the last one on top */
     int depth;
-    int stomp_mode;                 /* footswitches toggle blocks instead of selecting presets */
+    uint32_t tabs;                  /* counts the screens shown with nothing to go back to (a tab, home) */
+    int stomp_mode;                /* footswitches toggle blocks instead of selecting presets */
     int scene_mode;                 /* footswitches A-D recall scenes (stomp_mode is 0 then) */
 
     int sel;                        /* selected chain position (chain and edit screens), count = "+" */
@@ -96,7 +97,7 @@ extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edi
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
    one level (ui_back); holding EXIT goes home from anywhere. Home is the tab of the footswitch mode: only
-   choosing a mode (its tab, EFX on a mode tab, the mode footswitch function, MIDI) changes what the
+   choosing a mode (its tab, the mode chooser, the mode footswitch function, MIDI) changes what the
    footswitches do, never going back or home. */
 void ui_go(enum screen_id id);                  /* open id, ‹ / EXIT come back here */
 void ui_back(void);                             /* one level up; the home screen at the top */

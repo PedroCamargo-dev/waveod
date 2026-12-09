@@ -4,7 +4,7 @@
  * whether it is on, what holding the key does), BANK - and BANK + above C and D, the preset's number and name in the
  * corner over A and B, and between the rows what the pairs A + B, B + C and C + D do.
  *
- * Controls: footswitches (ui/footswitch.c), EFX = the next mode (scenes), MENU press = chain tab, CTRL = the
+ * Controls: footswitches (ui/footswitch.c), MENU press or EFX = chain tab, CTRL = the
  * footswitches and pedals (scr_control_map.c), knobs 1-3 = quick knobs (same as the home screen).
  * Touch: a card is its footswitch: tap = step on it, hold = its detail (a bar fills along its bottom): the block's
  * edit screen, or the key's links (CONTROLES) when it has no block. The pairs only show (no touch: a stray finger on

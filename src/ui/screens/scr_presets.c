@@ -6,7 +6,7 @@
  * MIDI CC 26-28.
  *
  * Controls: MENU turns = cursor, knob 1 = cursor a bank down / up, MENU press = load the cursor's preset (the list
- * stays), EXIT = back.
+ * stays), EXIT = back, EFX = the chain tab.
  * Footswitches (the original's bank menu): BANK - / + = the cursor a bank down / up (nothing loads), A-D = load
  * that preset of the cursor's bank and go back. LEDs: BANK - / + blinking cyan, A-D cyan, the active preset's
  * key white (ui/leds.c).

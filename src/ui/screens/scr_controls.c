@@ -4,8 +4,10 @@
  * preset's control table (fw/preset_format.h, model/control.c); where each link goes is chosen on the destination
  * screen (scr_target.c). The rounded style (ui/theme.h), the design's boards 2, 4, 7 and 9.
  *
- * Bar: the key ("Switch B") and the mode edited ("In Stomp mode"); at the right what the key's group is now
- * ("Blues OD is on"), on a pedal the pedals as segments, on the global table Done.
+ * Bar: the key ("Switch B"); at the right what the key's group is now ("Blues OD is on", "On" when the room is short),
+ * on the global table Done, and left of it the mode edited: on a footswitch or a pair the three modes as segments (a
+ * tap = that mode, the same key), on the preset's key, the toe switch, MIDI and EXT a line under the key ("In
+ * Presets mode", "In every mode"); on a pedal the pedals as segments and the side in use.
  * A card of rows, a kind of press each, its links as chips (a dot in the block's colour, the name, what it does):
  *   Press, Hold               a FREE footswitch (A..D, BANK -/+), a pair, the preset's key, EXT FS 1 / 2; a link
  *                             while the key is down is a Press chip saying "while held"
@@ -25,9 +27,10 @@
  * knob 1 steps the CC, MENU press or a tap listens for the next CC received (EXIT stops).
  *
  * MENU turns = the cursor (chips, "+", the pill, the rows), MENU press = open (a chip on the destination screen),
- * MENU hold = remove the chip; EFX = the mode edited; EXIT / CTRL / ‹ = back (out of the global table or the
- * toe switch first). Touch: tap a chip or a row to select it, again to open it; hold a chip = remove it; "+" and
- * the pill open at once; drag up / down = scroll. The footswitches and pedals play meanwhile.
+ * MENU hold = remove the chip; EFX = the chain tab (a sheet: closes it); EXIT / CTRL / ‹ = back (out of the global
+ * table or the toe switch first). Touch: tap a chip or a row to select it, again to open it; hold a chip = remove it;
+ * "+" and the pill open at once; a mode's segment = that mode; drag up / down = scroll. The footswitches and pedals
+ * play meanwhile.
  * Changes are part of the preset (EDITADO) and saved with it; on the global table they are stored when the
  * control screens are left. A global link opened on a preset is opened on a copy of its group that stays only if
  * something is changed there (ui_ctl_peek); removing one takes it out of this preset (the rest of its group
@@ -1756,8 +1759,34 @@ static void line_refresh(struct ui_ctx *ui, int obj, int i)
 
 static void done_pill(int i, int held);
 static void pick_pedal(int i);
+static void pick_mode(int i);
 
-/* the bar: the key, the mode (or the pedal's side and position), what the key's group is now */
+/* a key of one mode at a time (the footswitches, BANK - / +, the pairs): the modes as segments in the bar; not the
+   preset's key, which is preset mode only */
+static int has_modes(void)
+{
+    return s.key < CK_AGAIN;
+}
+
+/* the modes' names, as the footswitch map's */
+static const char *const *mode_names(void)
+{
+    static const char *names[3] SDRAM_BSS;
+    names[0] = T(MSG_TOP_PILL_PRESET);
+    names[1] = T(MSG_TOP_PILL_STOMP);
+    names[2] = T(MSG_TOP_PILL_SCENES);
+    return names;
+}
+
+/* the modes' segments, left of the state or Done at the right end */
+static void bar_modes(void)
+{
+    if (has_modes())
+        top_bar_segments(mode_names(), 3, s.mode == CM_PRESET ? 0 : s.mode == CM_STOMP ? 1 : 2, pick_mode);
+}
+
+/* the bar: the key, the mode (or the pedal's side and position; the segments when the key has them), what the key's
+   group is now */
 static void bar_refresh(struct ui_ctx *ui)
 {
     static const uint16_t in_mode[] = { 0, MSG_CTLKEY_IN_PRESET, MSG_CTLKEY_IN_STOMP, 0, MSG_CTLKEY_IN_SCENES };
@@ -1789,13 +1818,14 @@ static void bar_refresh(struct ui_ctx *ui)
     } else {
         lv_snprintf(note, sizeof note, "%s", T(s.key >= CK_TOE ? MSG_CTLKEY_IN_EVERY : in_mode[s.mode]));
     }
-    top_bar_sub_note(title, note);
+    top_bar_sub_note(title, has_modes() ? 0 : note);   /* the segments say the mode */
     if (s.global) {
         static struct top_pill done SDRAM_BSS;
         done.text = T(MSG_CTLKEY_DONE);
         done.icon = 0;
         done.look = TOP_PILL_LIT;
         top_bar_pills(&done, 1, done_pill);
+        bar_modes();
         return;
     }
     if (CK_IS_PEDAL(s.key)) {
@@ -1814,15 +1844,18 @@ static void bar_refresh(struct ui_ctx *ui)
         const struct control *b = control_first(r, s.key, mode, 0, CA_BLOCK);
         if (st >= 0) {
             char name[24], text[48];
-            if (b && rig_slot_used(r, b->slot)) {
+            const char *bare = T(st ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF);
+            if (b && rig_slot_used(r, b->slot)) {   /* "Blues OD is on", or "On" when the segments need the room */
                 ui_slot_name(ui, b->slot, name, sizeof name);
                 lv_snprintf(text, sizeof text, T(st ? MSG_CTLKEY_IS_ON : MSG_CTLKEY_IS_OFF), name);
-                top_bar_status(text, st ? theme_menu_color(r->preset.slot[b->slot].menu) : C_QUIET);
+                top_bar_status_or(text, bare, st ? theme_menu_color(r->preset.slot[b->slot].menu) : C_QUIET,
+                                  has_modes() ? top_bar_segments_width(mode_names(), 3) + UI_GAP : 0);
             } else {
-                top_bar_status(T(st ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF), st ? C_ACCENT : C_QUIET);
+                top_bar_status(bare, st ? C_ACCENT : C_QUIET);
             }
         }
     }
+    bar_modes();
 }
 
 /* the order's places: item i's top and height in the body (scrolling to the cursor) */
@@ -1983,6 +2016,25 @@ static void done_pill(int i, int held)
     ui_context()->rev++;
 }
 
+/* the mode edited (the bar's segments): the same key, or A when the key is not one of that mode */
+static void set_mode(struct ui_ctx *ui, int mode)
+{
+    if (mode == s.mode)
+        return;
+    s.mode = mode;
+    if (!key_ok(s.mode, s.key))
+        s.key = 0;
+    collect(ui);
+    s.follow = 1;
+    ui->rev++;
+}
+
+static void pick_mode(int i)
+{
+    static const uint8_t bit[3] = { CM_PRESET, CM_STOMP, CM_SCENE };
+    set_mode(ui_context(), bit[i % 3]);
+}
+
 static void pick_pedal(int i)
 {
     struct ui_ctx *ui = ui_context();
@@ -2117,13 +2169,8 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         activate(ui, s.cur);
         return 1;
     }
-    if (ui_pressed(ev, BTN_EFX)) {                  /* the next mode */
-        s.mode = s.mode == CM_PRESET ? CM_STOMP : s.mode == CM_STOMP ? CM_SCENE : CM_PRESET;
-        if (!key_ok(s.mode, s.key))
-            s.key = 0;
-        collect(ui);
-        s.follow = 1;
-        ui->rev++;
+    if (ui_pressed(ev, BTN_EFX)) {
+        ui_tab(SCR_CHAIN);
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_CTRL)) {

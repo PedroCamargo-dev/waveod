@@ -83,7 +83,7 @@
   "fw.ctlmap.group_pairs": "Pares",
   "fw.ctlmap.group_pedals": "Pedais",
   "fw.ctlmap.group_mods": "Moduladores",
-  "fw.ctlmap.hint_list": "MENU: abrir · EFX: próximo modo · segure CTRL: cards",
+  "fw.ctlmap.hint_list": "MENU: abrir · segure CTRL: cards",
   "fw.ctlmap.hold": "Segure: %s",
   "fw.ctlmap.mode_short": "Modo",
   "fw.ctlmap.note": "Toque para editar",

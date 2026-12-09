@@ -83,7 +83,7 @@
   "fw.ctlmap.group_pairs": "Paare",
   "fw.ctlmap.group_pedals": "Expression",
   "fw.ctlmap.group_mods": "Modulatoren",
-  "fw.ctlmap.hint_list": "MENU: öffnen · EFX: nächster Modus · CTRL halten: Karten",
+  "fw.ctlmap.hint_list": "MENU: öffnen · CTRL halten: Karten",
   "fw.ctlmap.hold": "Lang: %s",
   "fw.ctlmap.mode_short": "Modus",
   "fw.ctlmap.note": "Zum Ändern tippen",

@@ -7,7 +7,8 @@
  * the effect", and under it the place (and the effect loaded there).
  *
  * Controls: MENU turns = the model under the cursor (whole category; the white ring), MENU press = load it; knobs
- * 1-3 = the parameters shown, or with nothing loaded category / type / model; EXIT or ‹ = back (the model stays).
+ * 1-3 = the parameters shown, or with nothing loaded category / type / model; EXIT or ‹ = back (the model stays);
+ * EFX = the chain tab (not while a favorite's actions are shown).
  * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; the page button = the next
  * three parameters (round to the first); drag a card of the dock sideways = turn its knob.
  * Clone: the original's captures under "Captures", NAM captures under "NAM" with their rate at the row's end
@@ -1120,6 +1121,8 @@ static int input_favs(struct ui_ctx *ui, const struct input_event *ev)
         act_close(ui);
         return 1;
     }
+    if (s.act >= 0 && ui_pressed(ev, BTN_EFX))     /* the actions stay up: not the chain under them */
+        return 1;
     if (loaded_slot(ui) < 0) {
         for (int k = ENC_KNOB1; k <= ENC_KNOB3; k++) {
             d = ui_turned(ev, k);

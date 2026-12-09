@@ -18,7 +18,7 @@
  * they are the global table's); a row opens the key's links screen. The only way to EXT FS 1 / 2's links.
  *
  * Controls: MENU turns = the cursor (the white ring) over the cards and the chips, or the rows; MENU press = open it
- * (a key's links: scr_controls.c; MIDI: the first CC's, or CC 1); EFX = the mode shown; EXP = EXP 1; CTRL held = the
+ * (a key's links: scr_controls.c; MIDI: the first CC's, or CC 1); EFX = the chain tab; EXP = EXP 1; CTRL held = the
  * other view; EXIT or CTRL (pressed and let go) = back. The footswitches play here as everywhere.
  * Touch: tap a card, a chip or a row = open it; "Choose" = the broken link's destination; swipe to the left = the
  * modulators; drag the list up / down = scroll it.
@@ -98,6 +98,7 @@ static struct {
     int sel;                                /* IT_* under the cursor */
     int mode;                               /* enum control_mode bit shown */
     int opened;                             /* a card's links were opened: coming back keeps the mode */
+    uint32_t tabs;                          /* ui->tabs when shown: a tab or home since then = not coming back */
     /* the list view */
     struct list_col lc;
     lv_obj_t *hint;
@@ -876,8 +877,9 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
 static void enter(struct ui_ctx *ui)
 {
-    if (!s.opened || !s.mode)
+    if (!s.opened || !s.mode || s.tabs != ui->tabs)   /* left for the chain (EFX) or home (held EXIT) */
         s.mode = footswitch_mode_bit(ui);
+    s.tabs = ui->tabs;
     s.opened = 0;
     s.follow = 1;
     s.ctrl_down = s.ctrl_held = 0;
@@ -1121,9 +1123,8 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         open(ui, s.sel);
         return 1;
     }
-    if (ui_pressed(ev, BTN_EFX)) {                  /* the next mode */
-        s.mode = s.mode == CM_PRESET ? CM_STOMP : s.mode == CM_STOMP ? CM_SCENE : CM_PRESET;
-        ui->rev++;
+    if (ui_pressed(ev, BTN_EFX)) {
+        ui_tab(SCR_CHAIN);
         return 1;
     }
     if (ui_pressed(ev, BTN_EXP)) {

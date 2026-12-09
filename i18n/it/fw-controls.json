@@ -83,7 +83,7 @@
   "fw.ctlmap.group_pairs": "Coppie",
   "fw.ctlmap.group_pedals": "Espressione",
   "fw.ctlmap.group_mods": "Modulatori",
-  "fw.ctlmap.hint_list": "MENU: apri · EFX: modalità seguente · tieni CTRL: schede",
+  "fw.ctlmap.hint_list": "MENU: apri · tieni CTRL: schede",
   "fw.ctlmap.hold": "Tieni: %s",
   "fw.ctlmap.mode_short": "Modo",
   "fw.ctlmap.note": "Tocca per modificare",

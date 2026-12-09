@@ -10,6 +10,7 @@
  *   BANK v / BANK ^  reverse / half speed on / off (waveod's; the original's engine has both, its screen not)
  *   knob 1 / knob 3  record / playback level, knob 2  before / after the effects (while the looper is empty)
  *   MENU press       erase the loop (stopped)
+ *   EFX              the chain tab (the loop plays on)
  * The screen, top to bottom: the state and the time (with SYNC the loop's length in beats; what the line has no room
  * for goes to the waveform's corner) and the switches Sync, Half speed and Reverse; the loop's waveform with the
  * playback position, in the state's colour (red recording, amber overdubbing, green playing), brighter where this

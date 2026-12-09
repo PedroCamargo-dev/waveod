@@ -26,7 +26,7 @@
  *
  * Controls: MENU turns = the cursor over the pills and cards (and the two pills under them), MENU press = as a tap,
  * MENU hold = the card's links to the block or knob removed; knob 1 = another block or parameter; EFX = Different
- * in each scene; EXIT, EXP (or CTRL from a block) = back. The sheet: MENU turns and presses, EXIT = Cancel.
+ * in each scene (from a block: the chain tab); EXIT, EXP (or CTRL from a block) = back. The sheet: MENU turns and presses, EXIT = Cancel.
  * Touch: tap a lit card or pill = its link on the destination screen, an unlit one = a new link from that key (MIDI:
  * told to send a CC), hold one = its links removed; tap Different in each scene = flip it.
  */
@@ -923,11 +923,13 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         ui->rev++;
         return 1;
     }
-    if (ui_pressed(ev, BTN_EFX)) {
-        if (!block_mode(ui)) {
-            rig_scene_param_toggle(ui->rig, ui->link_slot, ui->link_param);
-            ui_changed();
+    if (ui_pressed(ev, BTN_EFX)) {                  /* a knob: Different in each scene; a block: the chain tab */
+        if (block_mode(ui)) {
+            ui_tab(SCR_CHAIN);
+            return 1;
         }
+        rig_scene_param_toggle(ui->rig, ui->link_slot, ui->link_param);
+        ui_changed();
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_EXP) || (block_mode(ui) && ui_pressed(ev, BTN_CTRL))) {

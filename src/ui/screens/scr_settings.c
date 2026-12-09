@@ -13,7 +13,8 @@
  * diagnostics panel, the clocks of the processor, the memory and the flash, and the crash test.
  *
  * Controls: MENU turns = group, knobs 1-3 = its settings, MENU press = what it opens or its next three settings,
- * EXIT or GLOBAL = back (the diagnostics panel first, About to the groups). Touch: tap a group to select it, tap it
+ * EXIT or GLOBAL = back (the diagnostics panel first, About to the groups), EFX = the chain tab (not while the
+ * diagnostics panel is shown). Touch: tap a group to select it, tap it
  * again = MENU press; swipe the groups sideways or tap Page 1 / 2 = the other page; tap a setting to step it (a
  * pedal: calibrate it; links, last test: open them), drag it sideways to change it. About: MENU turns = row (the
  * white ring), knobs = its value, MENU press or a tap = step it / show the panel / run the test; drag up / down =
@@ -1072,7 +1073,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         }
         return 1;
     }
-    return 0;
+    return ui_pressed(ev, BTN_EFX) && diag_shown();    /* the panel stays up: not the chain under it */
 }
 
 const struct screen screen_settings = { create, enter, refresh, input, leave, tick };

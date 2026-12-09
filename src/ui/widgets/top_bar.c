@@ -144,6 +144,7 @@ static struct {
     int pills_x;
     lv_obj_t *status, *status_dot, *status_text;          /* a screen's state at the right end (a key's links) */
     int status_x;
+    int right;                  /* the other screens: where the next of the segments, pills or state ends (its right) */
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
     struct level meter[2];
     lv_obj_t *dsp_fill, *mem_fill;
@@ -533,7 +534,8 @@ static int sp_input(const struct input_event *ev)
         }
         return 1;
     }
-    return 0;                                       /* the footswitches (scenes in scene mode) act as always */
+    /* EFX: nothing under the sheet; the footswitches (scenes in scene mode) act as always */
+    return b == BTN_EFX;
 }
 
 int top_bar_input(const struct input_event *ev)
@@ -558,7 +560,7 @@ int top_bar_input(const struct input_event *ev)
         top_bar_close();
         return 1;
     }
-    return 0;                                       /* the footswitches and the rest act as always */
+    return b == BTN_EFX;                            /* EFX: nothing under the sheet; the rest acts as always */
 }
 
 /* ---------------------------------------------------------------- touch */
@@ -1039,6 +1041,7 @@ void top_bar_sub_note_col(const char *title, const char *note, uint32_t col)
     show(s.save_hit, 0);
     s.claiming = 1;                                 /* the scene, the view button, the modes: top_bar_commit */
     s.claimed = 0;
+    s.right = UI_W - PAD;
     show(s.back_hit, 1);
     show(s.title, 1);
     set_kept(s.title, s.title_set, sizeof s.title_set, title);
@@ -1104,9 +1107,15 @@ void top_bar_segments(const char *const *texts, int n, int shown, void (*fn)(int
 {
     n = n > SEGS_MAX ? SEGS_MAX : n;
     s.words_fn = fn;
-    s.words_x = segs_lay(&s.words, texts, n, 1u << shown, 0, UI_W - PAD, WORD_PAD);
+    s.words_x = segs_lay(&s.words, texts, n, 1u << shown, 0, s.right, WORD_PAD);
+    s.right = s.words_x - GAP;
     segs_show(&s.words, 1);
     s.claimed |= CLAIM_WORDS;
+}
+
+int top_bar_segments_width(const char *const *texts, int n)
+{
+    return segs_width(&s.words, texts, n > SEGS_MAX ? SEGS_MAX : n, WORD_PAD);
 }
 
 void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
@@ -1114,7 +1123,7 @@ void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
     static const uint32_t bg[3] = { C_SURFACE, C_SURFACE, C_ACCENT }, fg[3] = { C_SECOND, C_PRIMARY, C_BG };
     n = n > PILLS_MAX ? PILLS_MAX : n;
     s.pill_fn = fn;
-    int x = UI_W - PAD;
+    int x = s.right;
     for (int i = n - 1; i >= 0; i--) {
         /* a pill with an icon has its name in 14 px, a pill of words in 12 */
         const lv_font_t *f = p[i].icon ? &font_body_14 : &font_label_12;
@@ -1139,13 +1148,38 @@ void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
     for (int i = n; i < PILLS_MAX; i++)
         show(s.pill_hit[i], 0);
     s.pills_x = x + GAP;
+    s.right = x;
     s.claimed |= CLAIM_PILLS;
+}
+
+static int status_w(const char *text, uint32_t dot)
+{
+    return (dot ? STATUS_DOT + 6 : 0) + text_w(text, &font_label_12);
+}
+
+/* the width of a kept text (set_kept): a text too long for the copy counts as the whole bar */
+static int kept_w(const char *kept, const lv_font_t *f)
+{
+    return kept[0] == 1 && !kept[1] ? UI_W : text_w(kept, f);
+}
+
+void top_bar_status_or(const char *text, const char *shorter, uint32_t dot, int keep)
+{
+    int left = TITLE_X + kept_w(s.title_set, &font_body_14);
+    if (!lv_obj_has_flag(s.note, LV_OBJ_FLAG_HIDDEN)) {
+        int n = TITLE_X + kept_w(s.note_set, &font_label_12);
+        left = n > left ? n : left;
+    }
+    if (shorter && status_w(text, dot) > s.right - keep - GAP - left)
+        text = shorter;
+    top_bar_status(text, dot);
 }
 
 void top_bar_status(const char *text, uint32_t dot)
 {
-    int w = (dot ? STATUS_DOT + 6 : 0) + text_w(text, &font_label_12);
-    s.status_x = UI_W - PAD - w;
+    int w = status_w(text, dot);
+    s.status_x = s.right - w;
+    s.right = s.status_x - GAP;
     lv_obj_set_x(s.status, s.status_x);                /* (LVGL leaves a value that is the same alone) */
     lv_obj_set_width(s.status, w);
     show(s.status_dot, dot != 0);

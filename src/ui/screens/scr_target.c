@@ -28,7 +28,8 @@
  *
  * Controls: MENU turns = the cursor over every choice and row, destination after destination; MENU press = take it
  * (a row: flip it or open its sheet; a MIDI value: turn it with MENU, press again to end); MENU hold = remove; the
- * knobs as the dock shows; EXIT or ‹ = back (a new link left without a choice is dropped).
+ * knobs as the dock shows; EXIT or ‹ = back (a new link left without a choice is dropped); EFX = the chain tab
+ * (dropped the same way; not while the sheet is up).
  * Touch: tap a destination or a tile = look at it; tap a choice = take it; tap a row = flip it or open it; drag a
  * value sideways = turn it; tap the curve or Sent = the next; drag the functions up / down = scroll. The
  * footswitches and pedals play meanwhile.
@@ -1628,7 +1629,7 @@ static int sheet_input(struct ui_ctx *ui, const struct input_event *ev)
         ui->rev++;
         return 1;
     }
-    return ui_turned(ev, ENC_KNOB1) || ui_turned(ev, ENC_KNOB2) || ui_turned(ev, ENC_KNOB3);
+    return ui_turned(ev, ENC_KNOB1) || ui_turned(ev, ENC_KNOB2) || ui_turned(ev, ENC_KNOB3) || ui_pressed(ev, BTN_EFX);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
