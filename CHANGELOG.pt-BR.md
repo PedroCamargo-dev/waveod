@@ -2,6 +2,13 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.25
+
+O APK do app Android instala no Android 11, e o piso documentado passou a ser a API 30.
+
+- App Android: o APK instala no Android 11 (API 30); o piso era o Android 13 (API 33) e os celulares mais
+  antigos respondiam "There was a problem parsing the package" (o mesmo APK roda no Android 13 e acima).
+
 ## v0.5.24
 
 - App Android: o celular fica no retrato; o tablet continua girando.

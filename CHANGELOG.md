@@ -2,6 +2,13 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.25
+
+The Android app's APK installs on Android 11, and its floor is documented as API 30.
+
+- Android app: the APK installs on Android 11 (API 30), the floor was Android 13 (API 33) and the older phones
+  answered "There was a problem parsing the package" (the same APK runs on Android 13 and newer).
+
 ## v0.5.24
 
 - Android app: a phone stays in portrait; tablets still rotate.
