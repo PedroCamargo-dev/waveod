@@ -1,7 +1,5 @@
 {
   "fw.ctlmap.title": "Fußschalter",
-  "fw.ctlmap.prefix_toe": "SPITZE ",
-  "fw.ctlmap.prefix_hold": "LANG ",
   "fw.ctlmap.knobs": "Regler",
   "fw.ctl.no_globals": "KEINE GLOBALEN IN DIESEM PRESET",
   "fw.ctl.copied": "INS PRESET KOPIERT",

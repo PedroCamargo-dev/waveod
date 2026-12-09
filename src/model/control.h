@@ -174,3 +174,16 @@ int control_moment_ok(const struct rig *r, const struct preset_controls *c, cons
 /* Whether a momentary link holds something while the key is down (a block, a parameter, a MIDI CC out, a
    modulator's gate) rather than acting once on the way down (a function, a scene, a program change). */
 int control_holds(const struct control *l);
+
+/* The assign screen's block links (a footswitch: its press group, or held its long press, in stomp mode; the toe
+   switch, the pedals, the external footswitches and MIDI: every mode, pressed). control_find_block: the preset's
+   first link of key switching slot there (hold: the long press one), or -1. control_add_block: a new one at the end
+   of the table (a pedal: on when it moves; a key playing its second function: that function's), keep = the group's
+   global links copied in first (control_own_group) so the key goes on doing them too; its index, or -1 (a full
+   table, no block there: nothing written). */
+int control_find_block(const struct rig *r, int key, int slot, int hold);
+int control_add_block(struct rig *r, int key, int hold, int slot, int keep);
+
+/* control_add_param with the group's global links copied in first (control_own_group, the first function's), all or
+   nothing: its index, or -1 (a full table, no such parameter: nothing written). */
+int control_add_param_keep(struct rig *r, int key, int modes, int when, int slot, int k);

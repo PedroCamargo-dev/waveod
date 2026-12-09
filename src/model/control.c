@@ -697,6 +697,47 @@ SDRAM_FUNC int control_holds(const struct control *l)
     return stateful(l) || l->action == CA_MOD;
 }
 
+SDRAM_FUNC int control_find_block(const struct rig *r, int key, int slot, int hold)
+{
+    const struct preset_controls *c = &r->preset.controls;
+    int every = CK_EVERY_MODE(key);
+    for (int i = 0; i < c->count; i++) {
+        const struct control *l = &c->c[i];
+        if (l->key == key && l->action == CA_BLOCK && l->slot == slot &&
+            (every || ((l->modes & CM_STOMP) && (l->when == CW_HOLD) == (hold != 0))))
+            return i;
+    }
+    return -1;
+}
+
+SDRAM_FUNC int control_add_block(struct rig *r, int key, int hold, int slot, int keep)
+{
+    int every = CK_EVERY_MODE(key), modes = every ? CM_ALL : CM_STOMP;
+    int alt = !every && control_alt(r, key, CM_STOMP);
+    hold = !every && hold;
+    if (key < 0 || !CK_VALID(key) || CK_IS_MOD(key) || !rig_slot_used(r, slot))
+        return -1;
+    if (keep && control_own_group(r, key, modes, hold, alt) != 0)
+        return -1;
+    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)modes, .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS),
+                         .action = CA_BLOCK, .slot = (int8_t)slot,
+                         .arg = (uint8_t)(CK_IS_PEDAL(key) ? 1 : 0),        /* a pedal: on when it moves */
+                         .flags = (uint8_t)(alt ? CF_ALT : 0) };
+    struct preset_controls *c = &r->preset.controls;
+    return preset_control_add(c, &l) == 0 ? c->count - 1 : -1;
+}
+
+SDRAM_FUNC int control_add_param_keep(struct rig *r, int key, int modes, int when, int slot, int k)
+{
+    struct rig_param p;
+    if (key < 0 || !CK_VALID(key) || rig_param(r, slot, k, &p) != 0 || p.def.idx >= PRESET_KNOBS)
+        return -1;                                  /* what control_add_param would refuse: nothing copied */
+    int every = CK_EVERY_MODE(key), hold = !CK_PRESS_ONLY(key) && when == CW_HOLD;
+    if (control_own_group(r, key, every ? CM_ALL : modes, hold, 0) != 0)
+        return -1;
+    return control_add_param(r, key, modes, when, slot, k);
+}
+
 int control_find_param(const struct rig *r, int slot, int knob, int from)
 {
     const struct preset_controls *c = &r->preset.controls;

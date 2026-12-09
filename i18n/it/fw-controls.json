@@ -1,7 +1,5 @@
 {
   "fw.ctlmap.title": "Pedali",
-  "fw.ctlmap.prefix_toe": "PUNTA ",
-  "fw.ctlmap.prefix_hold": "TIENI ",
   "fw.ctlmap.knobs": "Manopole",
   "fw.ctl.no_globals": "SENZA GLOBALI IN QUESTO PRESET",
   "fw.ctl.copied": "COPIATO NEL PRESET",

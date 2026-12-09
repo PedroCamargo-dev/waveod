@@ -1,7 +1,5 @@
 {
   "fw.ctlmap.title": "Footswitches",
-  "fw.ctlmap.prefix_toe": "TOE ",
-  "fw.ctlmap.prefix_hold": "HOLD ",
   "fw.ctlmap.knobs": "Knobs",
   "fw.ctl.no_globals": "NO GLOBALS IN THIS PRESET",
   "fw.ctl.copied": "COPIED TO THE PRESET",

@@ -1,7 +1,5 @@
 {
   "fw.ctlmap.title": "Pés",
-  "fw.ctlmap.prefix_toe": "BICO ",
-  "fw.ctlmap.prefix_hold": "SEG ",
   "fw.ctlmap.knobs": "Knobs",
   "fw.ctl.no_globals": "SEM AS GLOBAIS NESTE PRESET",
   "fw.ctl.copied": "COPIADA PARA O PRESET",

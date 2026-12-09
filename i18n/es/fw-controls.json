@@ -1,7 +1,5 @@
 {
   "fw.ctlmap.title": "Pulsadores",
-  "fw.ctlmap.prefix_toe": "PUNTA ",
-  "fw.ctlmap.prefix_hold": "MANT ",
   "fw.ctlmap.knobs": "Knobs",
   "fw.ctl.no_globals": "SIN GLOBALES EN ESTE PRESET",
   "fw.ctl.copied": "COPIADO AL PRESET",
