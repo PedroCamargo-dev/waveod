@@ -677,6 +677,26 @@ int control_param_index(const struct rig *r, const struct control *l, struct rig
     return -1;
 }
 
+SDRAM_FUNC int control_moment_ok(const struct rig *r, const struct preset_controls *c, const struct control *l)
+{
+    int key = l->key;
+    if (l->when == CW_HOLD || CK_SWEEPS(key) || key == CK_TOE || !CK_VALID(key))
+        return 0;
+    if (key >= CK_KEYS)                         /* a pair, the preset's key, an external footswitch */
+        return 1;
+    if (l->flags & CF_ALT)
+        return 0;
+    for (int m = CM_PRESET; m <= CM_SCENE; m <<= 1)
+        if ((l->modes & m) && !control_edit_alternate(r, c, key, m))
+            return 1;
+    return 0;
+}
+
+SDRAM_FUNC int control_holds(const struct control *l)
+{
+    return stateful(l) || l->action == CA_MOD;
+}
+
 int control_find_param(const struct rig *r, int slot, int knob, int from)
 {
     const struct preset_controls *c = &r->preset.controls;

@@ -124,6 +124,7 @@
   "fw.ctlkey.off_on": "desliga / liga",
   "fw.ctlkey.with_group": "com o grupo",
   "fw.ctlkey.on_move": "liga ao mover",
+  "fw.ctlkey.right_away": "na hora",
   "fw.ctlkey.channel": "canal %d",
   "fw.ctlkey.late_hold": "Como Segurar está em uso, Pressionar age quando você levanta o pé.",
   "fw.ctlkey.late_pair": "Como um par está em uso, Pressionar age um instante depois.",

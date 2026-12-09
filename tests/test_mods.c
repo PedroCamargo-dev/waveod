@@ -321,6 +321,21 @@ static void test_routes(void)
         for (int b = 0; b < 110; b++)                   /* 50 ms held + 100 ms release */
             mods_run(&t.chain, in, 64, 500);
         CHECK(tap == 1.0f && mods_value(0) == 0.0f, "footswitch B press: a tap up to %g and back down", tap);
+        {   /* a long press trigger (the destination screen leaves one on a Hold link): a tap, no gate */
+            struct control kc = { .key = CK_C, .modes = CM_ALL, .when = CW_HOLD, .action = CA_MOD, .slot = -1 };
+            preset_control_add(&t.preset.controls, &kc);
+            int gates = control_gates(&t, CK_C, CM_PRESET), down = control_moment(&t, CK_C, CM_PRESET, 1, 0, 0);
+            int held = control_press(&t, CK_C, CM_PRESET, 1, 0, 0);
+            mods_run(&t.chain, in, 64, 500);
+            float top = mods_value(0);
+            control_moment(&t, CK_C, CM_PRESET, 0, 0, 0);
+            for (int b = 0; b < 110; b++)
+                mods_run(&t.chain, in, 64, 500);
+            CHECK(!gates && down == 0 && held == 1 && top == 1.0f && mods_value(0) == 0.0f,
+                  "footswitch C held (a long press trigger): a tap up to %g and back down, no gate (%d %d %d)", top,
+                  gates, down, held);
+            preset_control_remove(&t.preset.controls, t.preset.controls.count - 1);
+        }
         t.preset.controls.c[t.preset.controls.count - 3].key = (uint8_t)(CK_MIDI + 20);    /* A's link -> CC 20 */
         control_midi(&t, 20, 100, 0, 0);
         mods_run(&t.chain, in, 64, 500);

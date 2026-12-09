@@ -26,6 +26,9 @@ void segs_create(struct segs *g, lv_obj_t *parent, int y, int h, const lv_font_t
 {
     g->font = font;
     g->ring = 0;
+    g->ground = C_SURFACE;
+    g->cursor = -2;
+    g->lit = 0;
     g->box = theme_box(parent, 0, y, h, h, C_SURFACE);
     lv_obj_set_style_radius(g->box, R_TILE, 0);
     for (int i = 0; i < SEGS_MAX; i++) {
@@ -42,9 +45,12 @@ void segs_create(struct segs *g, lv_obj_t *parent, int y, int h, const lv_font_t
 static void paint(struct segs *g, int i, const char *text, int sx, int w, int on, int quiet)
 {
     show(g->seg[i], 1);
+    g->lit = (uint8_t)((g->lit & ~(1u << i)) | (unsigned)(on != 0) << i);
     lv_obj_set_x(g->seg[i], sx);                    /* (LVGL leaves a value that is the same alone) */
     lv_obj_set_width(g->seg[i], w);
-    theme_set_bg(g->seg[i], on ? C_PICKED : C_SURFACE);
+    theme_set_bg(g->seg[i], on ? C_PICKED : g->ground);
+    if (g->cursor > -2)                             /* the cursor's ring: its ground when not on it */
+        theme_set_border(g->seg[i], i == g->cursor ? C_PRIMARY : on ? C_PICKED : g->ground);
     theme_set_text(g->text[i], text);
     theme_set_color(g->text[i], quiet ? C_QUIET : on ? C_PRIMARY : C_SECOND);
 }
@@ -100,6 +106,12 @@ void segs_show(struct segs *g, int on)
     show(g->box, on);
 }
 
+void segs_ground(struct segs *g, uint32_t color)
+{
+    g->ground = color;
+    theme_set_bg(g->box, color);
+}
+
 /* the ring: a frame of its own over the box's edge (the segments sit inside it), so nothing moves */
 void segs_ringed(struct segs *g)
 {
@@ -115,4 +127,16 @@ void segs_ring(struct segs *g, int on)
 {
     if (g->ring)
         show(g->ring, on);
+}
+
+/* the cursor on segment i (-1 none): a white ring of the segment's own (the first call gives the segments their
+   border, the same colour as their ground until the cursor is on one) */
+void segs_cursor(struct segs *g, int i)
+{
+    if (g->cursor == -2)
+        for (int k = 0; k < SEGS_MAX; k++)
+            lv_obj_set_style_border_width(g->seg[k], RING, 0);
+    g->cursor = (int8_t)(i < 0 ? -1 : i);
+    for (int k = 0; k < SEGS_MAX; k++)
+        theme_set_border(g->seg[k], k == g->cursor ? C_PRIMARY : (g->lit >> k & 1) ? C_PICKED : g->ground);
 }

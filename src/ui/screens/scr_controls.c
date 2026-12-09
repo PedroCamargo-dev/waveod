@@ -657,8 +657,8 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
     } else {
         lv_snprintf(name, ns, "%s", fs_fn_name(l->arg));
     }
-    if (l->when == CW_MOMENT && !CK_SWEEPS(l->key))
-        lv_snprintf(what, ws, "%s", T(MSG_MODS_WHEN_MOMENT));
+    if (l->when == CW_MOMENT && !CK_SWEEPS(l->key))     /* a function, a scene, a PC: once on the way down */
+        lv_snprintf(what, ws, "%s", T(control_holds(l) ? MSG_MODS_WHEN_MOMENT : MSG_CTLKEY_RIGHT_AWAY));
     return dot;
 }
 

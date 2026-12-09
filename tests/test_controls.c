@@ -836,6 +836,80 @@ static void test_own_group(void)
           c->count == CONTROL_MAX - 1, "a full table: refused");
 }
 
+/* which links may be momentary (control_moment_ok) and what a momentary link does (control_holds) */
+static void test_moment_ok(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    memset(c->keymode, 0, sizeof c->keymode);
+    memset(g->keymode, 0, sizeof g->keymode);
+    struct control l = { .key = CK_B, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                         .arg = FSF_TAP };
+    CHECK(control_moment_ok(&r, c, &l), "a FREE footswitch's press link may be momentary");
+    l.when = CW_MOMENT;
+    CHECK(control_moment_ok(&r, c, &l), "... and back (a momentary one is a press link too)");
+    l.when = CW_HOLD;
+    CHECK(!control_moment_ok(&r, c, &l), "a long press link may not");
+    l.when = CW_PRESS;
+    static const int yes[] = { CK_COMBO, CK_COMBO + 3, CK_AGAIN, CK_EXT1, CK_EXT2, CK_BANK_UP };
+    static const int no[] = { CK_TOE, CK_EXP1A, CK_EXP1B, CK_EXP2, CK_MOD1, CK_MIDI + 20 };
+    int ok = 1;
+    for (unsigned i = 0; i < sizeof yes / sizeof yes[0]; i++) {
+        l.key = (uint8_t)yes[i];
+        ok &= control_moment_ok(&r, c, &l);
+    }
+    CHECK(ok, "a pair, the preset's key, the external footswitches, BANK +: yes");
+    ok = 1;
+    for (unsigned i = 0; i < sizeof no / sizeof no[0]; i++) {
+        l.key = (uint8_t)no[i];
+        ok &= !control_moment_ok(&r, c, &l);
+    }
+    CHECK(ok, "the toe switch, the pedals, a modulator, a MIDI CC: no");
+
+    l.key = CK_B;
+    l.flags = CF_ALT;
+    CHECK(!control_moment_ok(&r, c, &l), "a second function's link: no");
+    l.flags = 0;
+    control_set_keymode(c, CK_B, CM_STOMP, 1);
+    CHECK(!control_moment_ok(&r, c, &l), "an ALTERNATE key's first function: no");
+    l.modes = CM_STOMP | CM_SCENE;
+    CHECK(control_moment_ok(&r, c, &l), "... unless the link is also in a mode where the key is FREE");
+    l.modes = CM_STOMP;
+    control_set_keymode(c, CK_B, CM_STOMP, -1);
+    control_set_keymode(g, CK_B, CM_STOMP, 1);
+    CHECK(!control_moment_ok(&r, c, &l) && control_moment_ok(&r, c, &l) == control_moment_ok(&r, g, &l),
+          "ALTERNATE in the global table, the preset as every preset: no (either table)");
+    control_set_keymode(c, CK_B, CM_STOMP, 0);
+    CHECK(control_moment_ok(&r, c, &l) && !control_moment_ok(&r, g, &l), "the preset FREE: yes there, not globally");
+    memset(c->keymode, 0, sizeof c->keymode);
+    memset(g->keymode, 0, sizeof g->keymode);
+
+    struct control h = { .key = CK_A, .modes = CM_STOMP, .when = CW_MOMENT, .slot = 0 };
+    static const int holds[] = { CA_BLOCK, CA_PARAM, CA_MOD };
+    static const int once[] = { CA_FN, CA_SCENE, CA_NOTHING, CA_NONE };
+    ok = 1;
+    for (unsigned i = 0; i < sizeof holds / sizeof holds[0]; i++) {
+        h.action = (uint8_t)holds[i];
+        ok &= control_holds(&h);
+    }
+    h.action = CA_MIDI;
+    h.flags = 0;
+    ok &= control_holds(&h);
+    CHECK(ok, "a block, a parameter, a MIDI CC out, a modulator's gate: held while down");
+    ok = 1;
+    for (unsigned i = 0; i < sizeof once / sizeof once[0]; i++) {
+        h.action = (uint8_t)once[i];
+        ok &= !control_holds(&h);
+    }
+    h.action = CA_MIDI;
+    h.flags = CF_PC;
+    ok &= !control_holds(&h);
+    CHECK(ok, "a function, a scene, a program change: once, on the way down");
+}
+
 /* a group's source (control_source, control_set_source): the global table, the preset, nothing; turning back
    loses no link */
 static void test_source(void)
@@ -1302,6 +1376,7 @@ void test_controls(void)
     test_global();
     test_alt();
     test_own_group();
+    test_moment_ok();
     test_source();
     test_group_links();
     test_scene_colour();

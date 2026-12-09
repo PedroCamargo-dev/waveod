@@ -124,6 +124,7 @@
   "fw.ctlkey.off_on": "aus / an",
   "fw.ctlkey.with_group": "mit der Gruppe",
   "fw.ctlkey.on_move": "an beim Bewegen",
+  "fw.ctlkey.right_away": "sofort",
   "fw.ctlkey.channel": "Kanal %d",
   "fw.ctlkey.late_hold": "Weil Halten belegt ist, wirkt Drücken beim Loslassen.",
   "fw.ctlkey.late_pair": "Weil ein Paar belegt ist, wirkt Drücken einen Moment später.",

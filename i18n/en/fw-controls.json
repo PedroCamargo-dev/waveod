@@ -124,6 +124,7 @@
   "fw.ctlkey.off_on": "off / on",
   "fw.ctlkey.with_group": "with the group",
   "fw.ctlkey.on_move": "on when moved",
+  "fw.ctlkey.right_away": "right away",
   "fw.ctlkey.channel": "ch %d",
   "fw.ctlkey.late_hold": "Because Hold is in use, Press acts when you lift your foot.",
   "fw.ctlkey.late_pair": "Because a pair is in use, Press acts a moment late.",

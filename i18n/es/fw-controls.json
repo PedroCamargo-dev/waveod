@@ -124,6 +124,7 @@
   "fw.ctlkey.off_on": "apaga / enciende",
   "fw.ctlkey.with_group": "con el grupo",
   "fw.ctlkey.on_move": "se enciende al mover",
+  "fw.ctlkey.right_away": "al instante",
   "fw.ctlkey.channel": "canal %d",
   "fw.ctlkey.late_hold": "Como Mantener está en uso, Pulsar actúa al levantar el pie.",
   "fw.ctlkey.late_pair": "Como un par está en uso, Pulsar actúa un instante después.",
