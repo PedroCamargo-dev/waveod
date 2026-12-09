@@ -9,7 +9,7 @@
 
 #include "ui/gesture.h"
 
-#define LIST_COL_MAX  5             /* row objects of a column: the most rows one shows */
+#define LIST_COL_MAX  6             /* row objects of a column: the most rows one shows */
 #define LIST_COL_PAD  3             /* the rows inside the card */
 #define LIST_COL_RING 2             /* a row's border (the cursor's ring): its content starts this far in */
 #define LIST_COL_END  7             /* a row's right end from its card's: the scroll mark between */

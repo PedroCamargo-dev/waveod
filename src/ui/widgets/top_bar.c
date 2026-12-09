@@ -1087,7 +1087,13 @@ void top_bar_sub(const char *title)
 
 void top_bar_sub_note(const char *title, const char *note)
 {
+    top_bar_sub_note_col(title, note, C_SECOND);
+}
+
+void top_bar_sub_note_col(const char *title, const char *note, uint32_t col)
+{
     int has_note = note && note[0];
+    theme_set_color(s.note, col);
     show(s.menu_hit, 0);
     show(s.mode_hit, 0);
     show(s.preset_hit, 0);

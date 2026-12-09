@@ -85,54 +85,6 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
 }
 
-/* footswitch i's card: what it does (its own name, else from its links), on / off, what holding it does */
-static void refresh_card(struct ui_ctx *ui, int i)
-{
-    const struct rig *r = ui->rig;
-    struct fs_card *c = &s.cards[i];
-    char name[40], sub[32] = "", foot[48] = "", what[40];
-    const struct preset_controls *tab = control_table(r, i, CM_STOMP, 0);
-    int alt = control_alt(r, i, CM_STOMP);           /* its second function: the card's name is the first one's */
-    struct fs_what w = fs_key_text(ui, i, CM_STOMP, 0, name, sizeof name);
-    if (!alt && tab->label[i][0])
-        lv_snprintf(name, sizeof name, "%s", tab->label[i]);
-    int state = control_state(r, i, CM_STOMP, 0), on = state == 1;
-    int menu = w.slot >= 0 ? r->preset.slot[w.slot].menu : -1, own = tab->colour[i];
-    uint32_t col = own ? theme_led_colour(own) : menu >= 0 ? theme_menu_color(menu) : C_ACCENT;
-    uint32_t bg = !on ? C_SURFACE : own ? fs_dim(col) : menu >= 0 ? theme_menu_dim(menu) : C_ACCENT_BG;
-    fs_card_paint(c, bg, 0, on ? C_PRIMARY : C_SECOND);
-    /* the dot: filled while on (or when the key runs something without a state), a ring while off; BANK - / + only
-       with a state or a colour of their own (the bank steps are their usual job) */
-    int dot = w.kind != FSK_NOTHING && (i < 4 || state >= 0 || own);
-    fs_card_dot(c, dot ? col : 0, state >= 0 ? on : 1);
-
-    if (state >= 0 && (w.kind == FSK_PARAM || w.kind == FSK_MIDI))  /* whose: the block's tag, or MIDI */
-        lv_snprintf(sub, sizeof sub, "%s \xC2\xB7 %s", w.kind == FSK_MIDI ? "MIDI" : ui_slot_tag(ui, w.slot),
-                    T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
-    else if (state >= 0)
-        lv_snprintf(sub, sizeof sub, "%s", T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
-    else if (w.kind == FSK_FN && w.arg == FSF_TAP)
-        lv_snprintf(sub, sizeof sub, "%d BPM", rig_tempo(r));
-    else if (w.kind == FSK_SCENE && w.arg < SCENE_COUNT && r->preset.scenes.name[w.arg][0])
-        lv_snprintf(sub, sizeof sub, T(MSG_FSKEYS_SCENE), w.arg + 1);
-    else if (w.kind == FSK_MIDI)
-        lv_snprintf(sub, sizeof sub, "MIDI");
-
-    /* holding it: an ALTERNATE key switches to its other function; else its long press, or where its links are */
-    if (control_alternate(r, i, CM_STOMP)) {
-        lv_snprintf(foot, sizeof foot, T(MSG_FSKEYS_HOLD), alt ? "F1" : "F2");
-    } else if (control_gates(r, i, CM_STOMP)) {
-        foot[0] = 0;                                     /* held: a modulator's gate open, no long press */
-    } else if (control_count(r, i, CM_STOMP, 1, CA_NONE)) {
-        if (fs_key_text(ui, i, CM_STOMP, 1, what, sizeof what).kind != FSK_NOTHING)
-            lv_snprintf(foot, sizeof foot, T(MSG_FSKEYS_HOLD), what);
-    } else if (control_from_global(r, i, CM_STOMP, 0, alt)) {
-        lv_snprintf(foot, sizeof foot, "%s", T(MSG_FSKEYS_EVERY));
-    }                                                    /* else quiet: holding it does nothing */
-    fs_card_text(c, alt ? "F2" : "", C_ACCENT, name, w.kind == FSK_NOTHING ? C_QUIET : C_PRIMARY, sub,
-                 on ? col : C_SECOND, foot);
-}
-
 /* what pair i does; one that does nothing: its keys only, quiet */
 static void refresh_pair(struct ui_ctx *ui, int i)
 {
@@ -157,8 +109,8 @@ static void refresh(struct ui_ctx *ui)
 {
     top_bar_tabs(SCR_STOMP);
     fs_corner_set(&s.corner, ui->rig->index, ui->rig->preset.name);
-    for (int i = 0; i < STOMP_COUNT; i++)
-        refresh_card(ui, i);
+    for (int i = 0; i < STOMP_COUNT; i++)           /* footswitch i is key i (A-D, BANK -, BANK +) */
+        fs_card_fill(ui, &s.cards[i], i, CM_STOMP, 0);
     for (int i = 0; i < PAIRS; i++)
         refresh_pair(ui, i);
 }

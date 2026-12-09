@@ -59,6 +59,18 @@ int control_keep_out(struct rig *r, int key, int modes, int hold, int alt);
 int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int nothing_only, struct control *out,
                        int max);
 
+/* The links of key's group in table c (the preset's or r->global; hold: the long press group; alt: the second
+   function's), CA_NOTHING and links that do nothing included, in table order: how many, the first `max` in out[].
+   The key's mode (FREE / ALTERNATE) as r plays it, or (global) as the global table has it (editing it). */
+int control_group_links(const struct rig *r, const struct preset_controls *c, int key, int mode, int hold, int alt,
+                        int global, const struct control **out, int max);
+
+/* Why link l does nothing (control_link_problem): its block's slot is empty (CP_NO_BLOCK), its block's effect is
+   not installed (CP_NOT_INSTALLED), its parameter is not found in the block (CP_NO_PARAM), its modulator is not an
+   ADSR (CP_NOT_ADSR); CP_NONE when nothing is wrong (CA_NOTHING too: chosen silence). */
+enum control_problem { CP_NONE, CP_NO_BLOCK, CP_NOT_INSTALLED, CP_NO_PARAM, CP_NOT_ADSR };
+int control_link_problem(const struct rig *r, const struct control *l);
+
 /* Whether link l acts now in `mode`: of the function its key plays (FREE: the links without CF_ALT; ALTERNATE:
    the function switched to, press links only; not a long press link of a key holding an ADSR's gate,
    control_gates). global: the key's mode as the global table has it (editing it). */

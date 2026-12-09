@@ -10,7 +10,7 @@
 #define TAG_LH   14
 #define DASH     3
 #define DASH_GAP 3
-#define C_DASH   0x48484A           /* an empty place's frame */
+#define C_DASH   TILE_DASH
 
 void tile_create(struct tile *t, lv_obj_t *parent)
 {

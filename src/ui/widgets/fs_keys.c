@@ -1,9 +1,11 @@
 #include "ui/widgets/fs_keys.h"
 #include "fw/presets.h"
 #include "model/control.h"
+#include "platform/sdram.h"
 #include "ui/i18n.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/widgets/list_col.h"
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
@@ -74,6 +76,11 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
 {
     c->form = (uint8_t)form;
     c->w = (int16_t)w, c->h = (int16_t)h;
+    c->font = 0;
+    c->ring = 0;
+    c->name_set = c->sub_set = c->foot_set = 0;
+    c->big_fits = 1;
+    c->warn = 0;
     c->box = theme_box(parent, x, y, w, h, C_SURFACE);
     lv_obj_set_style_radius(c->box, R_CARD, 0);
     lv_obj_set_style_border_width(c->box, BORDER, 0);
@@ -126,6 +133,8 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
     if (parts & FS_SUB) {
         c->sub = theme_label(c->box, &font_label_12, C_SECOND, 0);
         theme_one_line(c->sub, w - 2 * PAD_X);
+        if (form == FS_BANK)                        /* under the name */
+            lv_obj_set_pos(c->sub, INSET, 16 + lv_font_get_line_height(&font_body_14));
     }
     if (parts & FS_FOOT) {
         c->foot = theme_label(c->box, &font_label_12, C_SECOND, 0);
@@ -136,6 +145,7 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
 
 void fs_card_paint(struct fs_card *c, uint32_t bg, uint32_t ring, uint32_t key)
 {
+    ring = c->ring ? c->ring : ring;
     theme_set_bg(c->box, bg);
     theme_set_border(c->box, ring ? ring : bg);
     theme_set_color(c->key, key);
@@ -156,7 +166,7 @@ void fs_card_dot(struct fs_card *c, uint32_t col, int filled)
 {
     if (!c->dot)
         return;
-    show(c->dot, col != 0);
+    show(c->dot, col != 0 && !c->warn);
     if (!col)
         return;
     theme_set_border(c->dot, col);
@@ -179,6 +189,76 @@ static int widest_word(const char *text, const lv_font_t *f)
     return most;
 }
 
+/* a label that may end in "..." holds the dots, not the text: set only when the text is not the one set last */
+static void set_kept(lv_obj_t *l, uint32_t *set, const char *t)
+{
+    uint32_t h = list_col_hash(t);
+    if (h != *set) {
+        *set = h;
+        lv_label_set_text(l, t);
+    }
+}
+
+/* each word of text whole on a line w wide, broken where LVGL breaks one: at a space, after a "-" */
+static int words_fit(const char *text, const lv_font_t *f, int w)
+{
+    while (*text) {
+        const char *e = text;
+        while (*e && *e != ' ' && *e != '-')
+            e++;
+        if (*e == '-')
+            e++;
+        if (lv_text_get_width(text, (uint32_t)(e - text), f, 0) > w)
+            return 0;
+        text = e;
+        while (*text == ' ')
+            text++;
+    }
+    return 1;
+}
+
+/* FS_CARD in a set font (the map): the foot along the bottom on one line or two, the sub under the name, the name
+   on the lines left between them */
+static void card_set(struct fs_card *c, const char *name, const char *sub, uint32_t sub_col, const char *foot)
+{
+    int tw = c->w - 2 * PAD_X, inner = c->h - 2 * BORDER, feet = 0;
+    sub = sub ? sub : "";
+    foot = foot ? foot : "";
+    if (c->foot && foot[0]) {
+        lv_point_t fs;
+        lv_text_get_size(&fs, foot, &font_label_12, 0, 0, tw, LV_TEXT_FLAG_NONE);
+        feet = fs.y > LH_12 ? 2 : 1;
+    }
+    int under = c->sub && sub[0] ? LH_12 - 2 : 0;
+    /* the foot 6 px over the bottom; two lines under a sub: down to the bottom */
+    int foot_y = !feet ? inner : feet == 2 && under ? inner - 2 * LH_12 : inner - 6 - feet * LH_12;
+    int room = foot_y - NAME_Y - under + 1;
+    const lv_font_t *big = name_font(c->form);
+    int big_lines = room / lv_font_get_line_height(big);
+    lv_point_t size;
+    lv_text_get_size(&size, name, big, 0, 0, tw, LV_TEXT_FLAG_NONE);
+    c->big_fits = (uint8_t)(big_lines > 0 && size.y <= big_lines * lv_font_get_line_height(big) &&
+                            words_fit(name, big, tw));
+    const lv_font_t *f = c->font;
+    if (lv_obj_get_style_text_font(c->name, 0) != f)
+        lv_obj_set_style_text_font(c->name, f, 0);
+    int lh = lv_font_get_line_height(f), lines = room / lh;
+    lines = lines < 1 ? 1 : lines < LINES ? lines : LINES;
+    lv_text_get_size(&size, name, f, 0, 0, tw, LV_TEXT_FLAG_NONE);
+    int h = size.y > lines * lh ? lines * lh : size.y < lh ? lh : size.y;
+    lv_obj_set_height(c->name, h);
+    if (c->sub) {
+        lv_obj_set_pos(c->sub, INSET, NAME_Y + h - 2);
+        set_kept(c->sub, &c->sub_set, sub);
+        theme_set_color(c->sub, sub_col);
+    }
+    if (c->foot) {
+        lv_obj_set_y(c->foot, feet ? foot_y : inner - 6 - LH_12);
+        lv_obj_set_height(c->foot, (feet > 1 ? 2 : 1) * LH_12);
+        set_kept(c->foot, &c->foot_set, foot);
+    }
+}
+
 void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const char *name, uint32_t name_col,
                   const char *sub, uint32_t sub_col, const char *foot)
 {
@@ -186,10 +266,16 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
         theme_set_text(c->tag, tag);
         theme_set_color(c->tag, tag_col);
         /* the tag left of the dot (aligned top right since create: only its offset, and only when it changes) */
-        lv_obj_set_x(c->tag, c->dot && !lv_obj_has_flag(c->dot, LV_OBJ_FLAG_HIDDEN) ? -INSET - DOT - 6 : -INSET);
+        int dot = c->dot && (c->warn || !lv_obj_has_flag(c->dot, LV_OBJ_FLAG_HIDDEN));
+        lv_obj_set_x(c->tag, dot ? -INSET - DOT - 6 : -INSET);
     }
-    theme_set_text(c->name, name);
+    set_kept(c->name, &c->name_set, name);
     theme_set_color(c->name, name_col);
+    if (c->form == FS_CARD && c->font) {
+        card_set(c, name, sub, sub_col, foot);
+        return;
+    }
+    c->big_fits = (uint8_t)(lv_text_get_width(name, (uint32_t)strlen(name), name_font(c->form), 0) <= c->w - 2 * PAD_X);
     if (c->form == FS_SIDE) {                       /* one line or two, in the card's middle */
         int inner = c->h - 2 * BORDER, two = sub && sub[0];
         int y = (inner - (two ? 2 : 1) * LH_12) / 2;
@@ -198,15 +284,20 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
     }
     if (c->form == FS_CARD || c->form == FS_KEY) {
         /* up to two lines, "..." after that; FS_KEY: on the card's bottom, FS_CARD: under the letter. A word too
-           wide for the card takes the smaller type rather than being cut in two. */
-        const lv_font_t *f = widest_word(name, name_font(c->form)) > c->w - 2 * PAD_X ? &font_body_14 :
-                             name_font(c->form);
+           wide for the card takes the smaller type rather than being cut in two (unless the caller set the font of
+           a set of cards). A low FS_CARD takes the lines that fit above the sub and the foot. */
+        const lv_font_t *f = c->font ? c->font : widest_word(name, name_font(c->form)) > c->w - 2 * PAD_X ?
+                             &font_body_14 : name_font(c->form);
         if (lv_obj_get_style_text_font(c->name, 0) != f)
             lv_obj_set_style_text_font(c->name, f, 0);
-        int lh = lv_font_get_line_height(f);
+        int lh = lv_font_get_line_height(f), lines = LINES;
+        if (c->form == FS_CARD) {
+            int fit = (c->h - FOOT_Y - NAME_Y - LH_12 + 2) / lh;
+            lines = fit < 1 ? 1 : fit < LINES ? fit : LINES;
+        }
         lv_point_t size;
         lv_text_get_size(&size, name, f, 0, 0, c->w - 2 * PAD_X, LV_TEXT_FLAG_NONE);
-        int h = size.y > LINES * lh ? LINES * lh : size.y < lh ? lh : size.y;
+        int h = size.y > lines * lh ? lines * lh : size.y < lh ? lh : size.y;
         lv_obj_set_height(c->name, h);
         if (c->form == FS_KEY)
             lv_obj_set_y(c->name, c->h - 4 - h);
@@ -214,11 +305,16 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
             lv_obj_set_pos(c->sub, INSET, NAME_Y + h - 2);
     }
     if (c->sub) {
-        theme_set_text(c->sub, sub);
+        set_kept(c->sub, &c->sub_set, sub);
         theme_set_color(c->sub, sub_col);
     }
     if (c->foot)
-        theme_set_text(c->foot, foot);
+        set_kept(c->foot, &c->foot_set, foot);
+}
+
+int fs_card_fits(const struct fs_card *c)
+{
+    return c->big_fits;
 }
 
 uint32_t fs_dim(uint32_t col)
@@ -274,33 +370,69 @@ static void fn_text(const struct rig *r, int fn, char *out, unsigned size)
     }
 }
 
-struct fs_what fs_key_text(struct ui_ctx *ui, int key, int mode, int hold, char *out, unsigned size)
+int fs_link_usable(const struct rig *r, const struct control *l)
+{
+    int p = l->action == CA_NOTHING ? CP_NO_BLOCK : control_link_problem(r, l);
+    return p != CP_NO_BLOCK && p != CP_NOT_ADSR;
+}
+
+/* a group's links, gathered for the texts (one group at a time) */
+static const struct control *group[CONTROL_MAX] SDRAM_BSS;
+
+struct fs_what fs_key_words(struct ui_ctx *ui, int key, int mode, int hold, int words, char *out, unsigned size)
 {
     const struct rig *r = ui->rig;
-    struct fs_what w = { FSK_NOTHING, -1, 0 };
-    const struct control *any = control_first(r, key, mode, hold, CA_NONE);
-    const struct control *blk = control_first(r, key, mode, hold, CA_BLOCK);
-    const struct control *prm = control_first(r, key, mode, hold, CA_PARAM);
-    const struct control *sc = control_first(r, key, mode, hold, CA_SCENE);
-    const struct control *mid = control_first(r, key, mode, hold, CA_MIDI);
-    const struct control *fn = control_first(r, key, mode, hold, CA_FN);
-    int members = control_count(r, key, mode, hold, CA_BLOCK) + control_count(r, key, mode, hold, CA_PARAM);
+    int alt = control_alt(r, key, mode);
+    int n = control_group_links(r, control_table_alt(r, key, mode, hold, alt), key, mode, hold, alt, 0, group,
+                                CONTROL_MAX);
+    return fs_links_words(ui, group, n > CONTROL_MAX ? CONTROL_MAX : n, words, out, size);
+}
+
+struct fs_what fs_key_text(struct ui_ctx *ui, int key, int mode, int hold, char *out, unsigned size)
+{
+    return fs_key_words(ui, key, mode, hold, FSW_PLUS, out, size);
+}
+
+struct fs_what fs_links_text(struct ui_ctx *ui, const struct control *const *links, int n, char *out, unsigned size)
+{
+    return fs_links_words(ui, links, n, FSW_PLUS, out, size);
+}
+
+struct fs_what fs_links_words(struct ui_ctx *ui, const struct control *const *links, int n, int words, char *out,
+                              unsigned size)
+{
+    const struct rig *r = ui->rig;
+    struct fs_what w = { FSK_NOTHING, -1, 0, 0 };
+    const struct control *any = 0, *blk = 0, *prm = 0, *sc = 0, *mid = 0, *fn = 0;
+    int members = 0, plus = words & FSW_PLUS;
+    for (int i = 0; i < n; i++) {               /* the first of each kind among those that act */
+        const struct control *l = links[i];
+        if (!fs_link_usable(r, l) || ((words & FSW_ACTING) && control_link_problem(r, l) != CP_NONE))
+            continue;
+        any = any ? any : l;
+        blk = blk || l->action != CA_BLOCK ? blk : l;
+        prm = prm || l->action != CA_PARAM ? prm : l;
+        sc = sc || l->action != CA_SCENE ? sc : l;
+        mid = mid || l->action != CA_MIDI ? mid : l;
+        fn = fn || l->action != CA_FN ? fn : l;
+        members += l->action == CA_BLOCK || l->action == CA_PARAM;
+    }
     char first[24];
     if (!any || any->action == CA_NOTHING) {
         lv_snprintf(out, size, "%s", T(MSG_PRESET_NOTHING));
     } else if (blk && rig_slot_used(r, blk->slot)) {    /* a block, and how many more blocks and parameters */
-        w.kind = FSK_BLOCK, w.slot = blk->slot;
+        w.kind = FSK_BLOCK, w.slot = blk->slot, w.more = members - 1;
         ui_slot_name(ui, blk->slot, first, sizeof first);
-        if (members > 1)
+        if (members > 1 && plus)
             lv_snprintf(out, size, "%s +%d", first, members - 1);
         else
             lv_snprintf(out, size, "%s", first);
     } else if (prm && rig_slot_used(r, prm->slot)) {    /* a parameter: its name */
         struct rig_param p;
-        w.kind = FSK_PARAM, w.slot = prm->slot;
+        w.kind = FSK_PARAM, w.slot = prm->slot, w.more = members - 1;
         lv_snprintf(first, sizeof first, "%s",
                     control_param_index(r, prm, &p) >= 0 ? p.def.name : ui_slot_tag(ui, prm->slot));
-        if (members > 1)
+        if (members > 1 && plus)
             lv_snprintf(out, size, "%s +%d", first, members - 1);
         else
             lv_snprintf(out, size, "%s", first);
@@ -323,4 +455,145 @@ struct fs_what fs_key_text(struct ui_ctx *ui, int key, int mode, int hold, char 
         ui_link_text(ui, any, out, size);
     }
     return w;
+}
+
+/* ---------------------------------------------------------------- a footswitch's card */
+
+/* under the name: On / Off (and whose: a parameter's block, MIDI), the tempo of a tap key, a named scene's number */
+static void state_text(struct ui_ctx *ui, struct fs_what w, int state, char *sub, unsigned size)
+{
+    int on = state == 1;
+    if (state >= 0 && (w.kind == FSK_PARAM || w.kind == FSK_MIDI))
+        lv_snprintf(sub, size, "%s \xC2\xB7 %s", w.kind == FSK_MIDI ? "MIDI" : ui_slot_tag(ui, w.slot),
+                    T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
+    else if (state >= 0)
+        lv_snprintf(sub, size, "%s", T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
+    else if (w.kind == FSK_FN && w.arg == FSF_TAP)
+        lv_snprintf(sub, size, "%d BPM", rig_tempo(ui->rig));
+    else if (w.kind == FSK_SCENE && w.arg < SCENE_COUNT && ui->rig->preset.scenes.name[w.arg][0])
+        lv_snprintf(sub, size, T(MSG_FSKEYS_SCENE), w.arg + 1);
+    else if (w.kind == FSK_MIDI)
+        lv_snprintf(sub, size, "MIDI");
+}
+
+/* the texts set; a card with a sub line and no foot (BANK - / + on the map) says the foot there when it has no state */
+static void card_texts(struct fs_card *c, const char *tag, const char *name, uint32_t name_col, const char *sub,
+                       uint32_t sub_col, const char *foot)
+{
+    if (!c->foot && !sub[0])
+        sub = foot, sub_col = C_SECOND;
+    fs_card_text(c, tag, C_ACCENT, name, name_col, sub, sub_col, foot);
+}
+
+/* the map's state line: the blocks and parameters after the first one counted there ("Off · and 2 more") */
+static void more_text(struct fs_what w, int state, char *sub, unsigned size)
+{
+    char more[32];
+    if (w.more <= 0)
+        return;
+    lv_snprintf(more, sizeof more, T(MSG_CTLMAP_AND_MORE), w.more);
+    if (state >= 0)
+        lv_snprintf(sub, size, "%s \xC2\xB7 %s", T(state == 1 ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF), more);
+    else
+        lv_snprintf(sub, size, "%s", more);
+}
+
+/* a foot line ("Hold: %s"); on the map in its own words, and when wider than the card on two lines, the words after
+   the colon on the second */
+static void foot_text(const struct fs_card *c, int flags, uint16_t msg, const char *what, char *out, unsigned size)
+{
+    const char *fmt = T(flags && msg == MSG_FSKEYS_HOLD ? MSG_CTLMAP_HOLD : msg);
+    lv_snprintf(out, size, fmt, what);
+    if (!flags || !c->foot || lv_text_get_width(out, (uint32_t)strlen(out), &font_label_12, 0) <= c->w - 2 * PAD_X)
+        return;
+    char head[32];
+    lv_snprintf(head, sizeof head, fmt, "");
+    unsigned n = (unsigned)strlen(head);
+    while (n && head[n - 1] == ' ')
+        head[--n] = 0;
+    lv_snprintf(out, size, "%s\n%s", head, what);
+}
+
+/* the global table's card: its links as written (the first function); a state only while they are what plays */
+static void fill_global(struct ui_ctx *ui, struct fs_card *c, int key, int mode)
+{
+    const struct rig *r = ui->rig;
+    struct preset_controls *g = &ui->rig->global;
+    char name[40], sub[48] = "", foot[48] = "", what[40];
+    int n = control_group_links(r, g, key, mode, 0, 0, 1, group, CONTROL_MAX);
+    struct fs_what w = fs_links_words(ui, group, n > CONTROL_MAX ? CONTROL_MAX : n, FSW_ACTING, name, sizeof name);
+    if (g->label[key][0])
+        lv_snprintf(name, sizeof name, "%s", g->label[key]);
+    int live = control_table(r, key, mode, 0) == g && !control_alt(r, key, mode);
+    int state = live ? control_state(r, key, mode, 0) : -1, on = state == 1, own = control_colours(g, mode)[key];
+    uint32_t col = own ? theme_led_colour(own) : C_ACCENT;
+    fs_card_paint(c, !on ? C_SURFACE : own ? fs_dim(col) : C_ACCENT_BG, 0, on ? C_PRIMARY : C_SECOND);
+    fs_card_dot(c, w.kind != FSK_NOTHING && (key < CK_BANK_DOWN || state >= 0 || own) ? col : 0, state >= 0 ? on : 1);
+    state_text(ui, w, state, sub, sizeof sub);
+    more_text(w, state, sub, sizeof sub);
+    if (control_keymode(g, key, mode, 1) == 1) {
+        foot_text(c, FSC_GLOBAL, MSG_FSKEYS_HOLD, "F2", foot, sizeof foot);
+    } else {
+        n = control_group_links(r, g, key, mode, 1, 0, 1, group, CONTROL_MAX);
+        n = n > CONTROL_MAX ? CONTROL_MAX : n;
+        if (fs_links_words(ui, group, n, FSW_PLUS | FSW_ACTING, what, sizeof what).kind != FSK_NOTHING)
+            foot_text(c, FSC_GLOBAL, MSG_FSKEYS_HOLD, what, foot, sizeof foot);
+    }
+    card_texts(c, "", name, w.kind == FSK_NOTHING ? C_QUIET : C_PRIMARY, sub, on ? col : C_SECOND, foot);
+}
+
+void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int flags)
+{
+    if (flags & FSC_GLOBAL) {
+        fill_global(ui, c, key, mode);
+        return;
+    }
+    const struct rig *r = ui->rig;
+    char name[40], sub[48] = "", foot[48] = "", what[40];
+    const struct preset_controls *tab = control_table(r, key, mode, 0);
+    int alt = control_alt(r, key, mode);            /* its second function: the card's name is the first one's */
+    struct fs_what w = fs_key_words(ui, key, mode, 0, flags ? FSW_ACTING : FSW_PLUS, name, sizeof name);
+    if (!alt && tab->label[key][0])
+        lv_snprintf(name, sizeof name, "%s", tab->label[key]);
+    int state = control_state(r, key, mode, 0), on = state == 1;
+    int menu = w.slot >= 0 ? r->preset.slot[w.slot].menu : -1;
+    int own = control_colours((struct preset_controls *)tab, mode)[key];
+    uint32_t col = own ? theme_led_colour(own) : menu >= 0 ? theme_menu_color(menu) : C_ACCENT;
+    uint32_t bg = !on ? C_SURFACE : own ? fs_dim(col) : menu >= 0 ? theme_menu_dim(menu) : C_ACCENT_BG;
+    fs_card_paint(c, bg, 0, on ? C_PRIMARY : C_SECOND);
+    /* the dot: filled while on (or when the key runs something without a state), a ring while off; BANK - / + only
+       with a state or a colour of their own (the bank steps are their usual job) */
+    int dot = w.kind != FSK_NOTHING && (key < CK_BANK_DOWN || state >= 0 || own);
+    fs_card_dot(c, dot ? col : 0, state >= 0 ? on : 1);
+    state_text(ui, w, state, sub, sizeof sub);
+    if (flags)
+        more_text(w, state, sub, sizeof sub);
+
+    /* holding it: an ALTERNATE key switches to its other function; else its long press, or where its links are */
+    int from = control_from_global(r, key, mode, 0, alt);
+    if (control_alternate(r, key, mode)) {
+        foot_text(c, flags, MSG_FSKEYS_HOLD, alt ? "F1" : "F2", foot, sizeof foot);
+    } else if (control_gates(r, key, mode)) {
+        foot[0] = 0;                                /* held: a modulator's gate open, no long press */
+    } else if (control_count(r, key, mode, 1, CA_NONE)) {
+        int words = flags ? FSW_PLUS | FSW_ACTING : FSW_PLUS;
+        if (fs_key_words(ui, key, mode, 1, words, what, sizeof what).kind != FSK_NOTHING)
+            foot_text(c, flags, MSG_FSKEYS_HOLD, what, foot, sizeof foot);
+    } else if (from) {
+        lv_snprintf(foot, sizeof foot, "%s", T(MSG_FSKEYS_EVERY));
+    }                                               /* else quiet: holding it does nothing */
+    uint32_t name_col = w.kind == FSK_NOTHING ? C_QUIET : C_PRIMARY;
+    if (flags & FSC_MAP) {
+        if (from && w.kind != FSK_NOTHING)
+            name_col = C_SECOND;                    /* grey: the global table's links */
+        if (control_source(r, key, mode, 0, alt) == CS_NOTHING) {   /* silenced here: what plays elsewhere */
+            int n = control_group_links(r, &r->global, key, mode, 0, alt, 0, group, CONTROL_MAX);
+            if (fs_links_text(ui, group, n > CONTROL_MAX ? CONTROL_MAX : n, what, sizeof what).kind != FSK_NOTHING) {
+                lv_snprintf(sub, sizeof sub, "%s", T(MSG_FSKEYS_IN_PRESET));
+                if (!foot[0])
+                    foot_text(c, flags, MSG_FSKEYS_ELSEWHERE, what, foot, sizeof foot);
+            }
+        }
+    }
+    card_texts(c, alt ? "F2" : "", name, name_col, sub, on ? col : C_SECOND, foot);
 }

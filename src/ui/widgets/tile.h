@@ -44,5 +44,7 @@ void tile_named_empty(struct tile_named *n, uint32_t ring);
 /* Where a carried block would land: the block as it would be on, in a dashed frame of colour dash. */
 void tile_named_ghost(struct tile_named *n, const char *tag, const char *name, int menu, uint32_t dash);
 
+#define TILE_DASH 0x48484A          /* an empty place's dashed frame */
+
 /* A 1 px dashed frame inside a with rounded corners, as the empty tiles have it (other drop targets). */
 void tile_dashes(lv_layer_t *layer, const lv_area_t *a, int radius, uint32_t color);

@@ -132,6 +132,8 @@
   "fw.fskeys.off": "Apagado",
   "fw.fskeys.hold": "Mantener: %s",
   "fw.fskeys.every": "Todos los presets",
+  "fw.fskeys.in_preset": "En este preset",
+  "fw.fskeys.elsewhere": "En los demás: %s",
   "fw.fskeys.bank": "Banco %02d",
   "fw.fskeys.scene": "Escena %d",
   "fw.fskeys.playing": "Sonando",

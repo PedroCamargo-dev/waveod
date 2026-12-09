@@ -298,6 +298,34 @@ SDRAM_FUNC int control_set_source(struct rig *r, int key, int modes, int hold, i
     return 0;
 }
 
+SDRAM_FUNC int control_group_links(const struct rig *r, const struct preset_controls *c, int key, int mode, int hold,
+                                   int alt, int global, const struct control **out, int max)
+{
+    int alternate = global ? control_keymode(&r->global, key, mode, 1) == 1 : control_alternate(r, key, mode);
+    int lay = !alternate ? (alt ? -1 : 0) : alt ? 2 : 1, n = 0;
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, hold, lay)) {
+            if (out && n < max)
+                out[n] = &c->c[i];
+            n++;
+        }
+    return n;
+}
+
+SDRAM_FUNC int control_link_problem(const struct rig *r, const struct control *l)
+{
+    if (l->action == CA_MOD)
+        return l->arg < MOD_COUNT && r->preset.mods.m[l->arg].type == MOD_ADSR ? CP_NONE : CP_NOT_ADSR;
+    if (l->action != CA_BLOCK && l->action != CA_PARAM)
+        return CP_NONE;
+    if (!rig_slot_used(r, l->slot))
+        return CP_NO_BLOCK;
+    if (r->preset.slot[l->slot].index == CATALOG_MISSING)
+        return CP_NOT_INSTALLED;
+    struct rig_param p;
+    return l->action == CA_PARAM && control_param_index(r, l, &p) < 0 ? CP_NO_PARAM : CP_NONE;
+}
+
 int control_acts(const struct rig *r, const struct control *l, int mode, int global)
 {
     int key = l->key;

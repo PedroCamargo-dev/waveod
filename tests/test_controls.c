@@ -908,6 +908,104 @@ static void test_source(void)
           control_source(&r, CK_B, CM_PRESET, 0, 0) == CS_GLOBAL, "a full table: refused");
 }
 
+/* a group's links in a table of one's choice (control_group_links), and why a link does nothing
+   (control_link_problem) */
+static void test_group_links(void)
+{
+    static struct rig r;
+    const struct control *out[CONTROL_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    int n = control_group_links(&r, g, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX);
+    CHECK(n >= 1 && out[0]->action == CA_FN && out[0]->arg == FSF_PRESET_A &&
+          control_group_links(&r, c, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX) == 0,
+          "01A preset mode A: preset A in the global table, nothing in the preset's");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_NOTHING, 0, 0) == 0 &&
+          control_group_links(&r, c, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX) == 1 && out[0]->action == CA_NOTHING &&
+          control_group_links(&r, g, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX) == n && out[0]->arg == FSF_PRESET_A,
+          "nothing in the preset: its NOTHING link; the global one still there (elsewhere)");
+    CHECK(control_group_links(&r, c, CK_A, CM_PRESET, 1, 0, 0, out, CONTROL_MAX) == 0, "... the long press group apart");
+    n = control_group_links(&r, g, CK_TOE, CM_ALL, 0, 0, 0, out, CONTROL_MAX);
+    CHECK(n >= 1 && out[0]->arg == FSF_EXP_AB, "the toe switch, every mode: EXP A/B");
+
+    /* the press group with its momentary links, without the long press and the second function's */
+    int press = 0, moment = 0;
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == CK_B && (c->c[i].modes & CM_STOMP) && !(c->c[i].flags & CF_ALT)) {
+            press += c->c[i].when != CW_HOLD;
+            moment += c->c[i].when == CW_MOMENT;
+        }
+    struct control down = { .key = CK_B, .modes = CM_STOMP, .when = CW_MOMENT, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    struct control held = { .key = CK_B, .modes = CM_STOMP, .when = CW_HOLD, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TUNER };
+    struct control second = { .key = CK_B, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                              .arg = FSF_LOOPER, .flags = CF_ALT };
+    preset_control_add(c, &down);
+    preset_control_add(c, &held);
+    preset_control_add(c, &second);
+    n = control_group_links(&r, c, CK_B, CM_STOMP, 0, 0, 0, out, CONTROL_MAX);
+    CHECK(n == press + 1 && out[n - 1]->when == CW_MOMENT && out[n - 1]->arg == FSF_TAP,
+          "FREE B: the press group, the while held link last (%d of %d)", n, press + 1);
+    CHECK(control_group_links(&r, c, CK_B, CM_STOMP, 1, 0, 0, out, CONTROL_MAX) >= 1 && control_group_links(&r, c,
+          CK_B, CM_STOMP, 0, 1, 0, out, CONTROL_MAX) == 0, "FREE B: a long press; no second function");
+    control_set_keymode(c, CK_B, CM_STOMP, 1);
+    n = control_group_links(&r, c, CK_B, CM_STOMP, 0, 1, 0, out, CONTROL_MAX);
+    CHECK(n == 1 && out[0]->arg == FSF_LOOPER && control_group_links(&r, c, CK_B, CM_STOMP, 1, 0, 0, out, 0) == 0 &&
+          control_group_links(&r, c, CK_B, CM_STOMP, 0, 0, 0, out, CONTROL_MAX) == press - moment,
+          "ALTERNATE B: the second function's press link; no long press; the first one's press links only");
+    CHECK(control_group_links(&r, c, CK_B, CM_STOMP, 0, 0, 0, out, 1) == press - moment, "max: the count all the same");
+
+    /* the key's mode as played (the preset sets FREE) or as the global table has it (ALTERNATE) */
+    struct control g2 = { .key = CK_C, .modes = CM_SCENE, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                          .arg = FSF_TUNER, .flags = CF_ALT };
+    preset_control_add(g, &g2);
+    control_set_keymode(g, CK_C, CM_SCENE, 1);
+    control_set_keymode(c, CK_C, CM_SCENE, 0);
+    CHECK(control_group_links(&r, g, CK_C, CM_SCENE, 0, 1, 1, out, CONTROL_MAX) == 1 && out[0]->arg == FSF_TUNER &&
+          control_group_links(&r, g, CK_C, CM_SCENE, 0, 1, 0, out, CONTROL_MAX) == 0,
+          "global: the global table's mode; else the preset's");
+
+    /* what is wrong with a link */
+    int used = -1, empty = -1;
+    for (int s = 0; s < PRESET_SLOTS; s++) {
+        if (rig_slot_used(&r, s) && used < 0)
+            used = s;
+        if (!rig_slot_used(&r, s) && empty < 0)
+            empty = s;
+    }
+    struct control blk = { .key = CK_A, .modes = CM_STOMP, .action = CA_BLOCK, .slot = (int8_t)used };
+    CHECK(used >= 0 && control_link_problem(&r, &blk) == CP_NONE, "a block in the chain: fine");
+    int16_t index = r.preset.slot[used].index;
+    r.preset.slot[used].index = CATALOG_MISSING;
+    CHECK(control_link_problem(&r, &blk) == CP_NOT_INSTALLED, "its effect not installed");
+    r.preset.slot[used].index = index;
+    blk.slot = (int8_t)empty;
+    CHECK(empty >= 0 && control_link_problem(&r, &blk) == CP_NO_BLOCK, "an empty slot: no block");
+    struct rig_param p;
+    int ps = -1, k = some_param(&r, &ps, &p);
+    struct control prm = { .key = CK_A, .modes = CM_STOMP, .action = CA_PARAM, .slot = (int8_t)ps };
+    CHECK(k >= 0 && control_set_param(&r, &prm, k) == 0 && control_link_problem(&r, &prm) == CP_NONE,
+          "a parameter link: fine");
+    prm.arg = 200;
+    CHECK(control_link_problem(&r, &prm) == CP_NO_PARAM, "a parameter the block has not");
+    prm.slot = (int8_t)empty;
+    CHECK(control_link_problem(&r, &prm) == CP_NO_BLOCK, "a parameter of an empty slot: no block");
+    struct control mod = { .key = CK_A, .modes = CM_STOMP, .when = CW_MOMENT, .action = CA_MOD, .slot = -1, .arg = 1 };
+    r.preset.mods.m[1].type = MOD_LFO;
+    CHECK(control_link_problem(&r, &mod) == CP_NOT_ADSR, "a trigger of an LFO: does nothing");
+    r.preset.mods.m[1].type = MOD_ADSR;
+    CHECK(control_link_problem(&r, &mod) == CP_NONE, "... of an ADSR: fine");
+    mod.arg = MOD_COUNT;
+    CHECK(control_link_problem(&r, &mod) == CP_NOT_ADSR, "... of no modulator");
+    struct control fn = { .key = CK_A, .modes = CM_STOMP, .action = CA_FN, .slot = -1, .arg = FSF_TAP };
+    struct control none = { .key = CK_A, .modes = CM_STOMP, .action = CA_NOTHING, .slot = -1 };
+    CHECK(control_link_problem(&r, &fn) == CP_NONE && control_link_problem(&r, &none) == CP_NONE,
+          "a function, chosen silence: fine");
+}
+
 /* a scene mode colour as the table's only change is saved with the preset */
 static void test_scene_colour(void)
 {
@@ -1065,6 +1163,7 @@ void test_controls(void)
     test_alt();
     test_own_group();
     test_source();
+    test_group_links();
     test_scene_colour();
     test_global_remove();
 }
