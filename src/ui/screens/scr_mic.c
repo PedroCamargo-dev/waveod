@@ -512,10 +512,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
 
     /* the type: the MENU knob's (ringed), its response change inside */
-    s.type = theme_box(root, RIGHT_X, TYPE_Y, RIGHT_W, TYPE_H, C_SURFACE);
-    lv_obj_set_style_radius(s.type, R_CARD, 0);
+    s.type = theme_frame(root, RIGHT_X, TYPE_Y, RIGHT_W, TYPE_H, R_CARD, C_PRIMARY);
     lv_obj_set_style_border_width(s.type, RING, 0);
-    lv_obj_set_style_border_color(s.type, rgb(C_PRIMARY), 0);
     gesture_bind(s.type, on_type, 0);
     lv_obj_t *l = theme_label(s.type, &font_label_14, C_SECOND, 0);
     theme_set_text(l, T(MSG_MIC_TYPE));

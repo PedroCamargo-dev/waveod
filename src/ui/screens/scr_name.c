@@ -224,8 +224,7 @@ static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    s.field = theme_box(root, UI_GUTTER, FIELD_Y, UI_W - 2 * UI_GUTTER, FIELD_H, C_SURFACE);
-    lv_obj_set_style_radius(s.field, R_CARD, 0);
+    s.field = theme_frame(root, UI_GUTTER, FIELD_Y, UI_W - 2 * UI_GUTTER, FIELD_H, R_CARD, C_OUTLINE);
     s.text = theme_label(s.field, &font_value_20, C_PRIMARY, 0);
     theme_one_line(s.text, 1);                      /* refresh: as wide as it is, or the room the counter leaves */
     lv_obj_align(s.text, LV_ALIGN_LEFT_MID, FIELD_PAD, 0);
