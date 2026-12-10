@@ -47,6 +47,12 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // The x86_64 half of the embedded clang/LLVM toolchain only serves the emulator: on a phone it is dead
+            // weight that doubles the download and the space the install needs. The release APK carries arm64-v8a
+            // alone; `-PwaveodAbis=x86_64` (or a list) builds the copy for testing on the emulator.
+            val abis = (project.findProperty("waveodAbis") as String?)?.split(',')?.map { it.trim() }
+                ?: listOf("arm64-v8a")
+            ndk { abiFilters += abis }
         }
     }
     packaging {

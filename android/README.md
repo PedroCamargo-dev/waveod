@@ -22,6 +22,8 @@ cd studio/ui && npm ci && npm run build      # a página em studio/waveod_studio
 cd ../../android
 ./gradlew :core:test
 ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+# o APK da release (arm64-v8a, assinado com a chave dos secrets); para testar no emulador x86_64:
+./gradlew :app:assembleRelease -PwaveodAbis=x86_64
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
