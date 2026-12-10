@@ -136,15 +136,15 @@ O ajuste Settings › `Display` › `Scenes screen` ([`Display`](12-global.md#di
 
 Em `Chain`, um pequeno mapa da cadeia do preset ocupa a parte de cima, organizado como a tela da cadeia (as duas ou
 três linhas dela, com o split e o merge onde eles estão): cada bloco na cor dele enquanto está ligado, cinza enquanto
-está desligado. O mapa acompanha a cena que você chama. As quatro cenas ficam abaixo dele, como teclas grandes; o
-número e o nome do preset ficam só na barra superior, e os cartões de **BANK −** e **BANK +** saem da tela (os
-footswitches continuam funcionando). O mapa é só para ver: tocar nele não faz nada.
+está desligado. O mapa acompanha a cena que você chama. As quatro cenas ficam abaixo dele, como as mesmas placas da
+vista de cartões; o número e o nome do preset ficam só na barra superior, e as teclas de **BANK −** e **BANK +** saem
+da tela (os footswitches continuam funcionando). O mapa é só para ver: tocar nele não faz nada.
 
 ![A tela inicial do modo Cenas com Scenes screen em Chain + bank](../images/02_scenes_chain_bank.png)
 
-`Chain + bank` é igual, mas com as teclas **C** e **D** cortadas em duas, como os footswitches na pedaleira: as
-metades de cima são **BANK −** e **BANK +** (tocar nelas é o mesmo que pisar nesse footswitch), as de baixo são as
-cenas 3 e 4.
+`Chain + bank` é igual, mas com as colunas **C** e **D** cortadas em duas, como os footswitches na pedaleira: as
+metades de cima são as placas de **BANK −** e **BANK +** (tocar nelas é o mesmo que pisar nesse footswitch), as de
+baixo são as cenas 3 e 4, na forma compacta.
 
 Os controles são os da tabela acima, sem a linha de blocos.
 
