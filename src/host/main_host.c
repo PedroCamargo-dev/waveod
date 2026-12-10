@@ -43,6 +43,8 @@
  *   aout=PATH    the outputs (L, R) into PATH from now on, float32 pairs (1.0 = the converters' full scale)
  *   at:MS        let time pass up to MS ms after the last rec= (the script's start before one)
  *   hold:B:MS    B held MS ms *   leds         print the footswitch LEDs
+ *   window[:N]   the screen in a window N times its size (1..4, 2 if not given), played with the mouse and the
+ *                keyboard (the keys are printed); the script goes on when it is closed. Windows only
  */
 #include "app/app.h"
 #include "engine/audio_engine.h"
@@ -127,6 +129,14 @@ static int lookup(const char *const *names, int n, const char *name)
 }
 
 static int touch_x, touch_y;            /* finger of down / move / up */
+static const char *window_dir;          /* where the window's own commands (its pictures) write */
+
+static void command(const char *cmd, const char *out_dir);
+
+static void window_command(const char *cmd)
+{
+    command(cmd, window_dir);
+}
 
 static void command(const char *cmd, const char *out_dir)
 {
@@ -284,6 +294,9 @@ static void command(const char *cmd, const char *out_dir)
         lv_mem_monitor(&mon);
         printf("ui heap: %u of %u bytes used, %u at most so far, largest free %u\n", (unsigned)(mon.total_size - mon.free_size),
                (unsigned)mon.total_size, (unsigned)mon.max_used, (unsigned)mon.free_biggest_size);
+    } else if (strcmp(a, "window") == 0) {
+        window_dir = out_dir;
+        host_window(run, window_command, out_dir, b[0] ? atoi(b) : 2);
     } else if (strcmp(a, "theme") == 0) {        /* as the settings screen sets it */
         app_settings()->theme = (uint8_t)atoi(b);
         settings_apply(app_settings());

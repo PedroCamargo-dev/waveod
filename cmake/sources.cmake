@@ -193,6 +193,7 @@ set(WAVEOD_HOST_SOURCES
     host/host_system.c
     host/host_touch.c
     host/host_usb.c
+    host/host_window.c
     host/png.c
     host/main_host.c
 )
