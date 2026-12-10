@@ -4,6 +4,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Presets podem ser apagados, na pedaleira e no waveod Studio; a posição fica livre, mostrada como `(empty)`, e os
+  outros presets continuam onde estão. Na pedaleira, abra a lista de presets e segure um preset (ou aperte CTRL no
+  que está com o anel branco): uma pergunta mostra o número e o nome dele, e MENU ou Delete apaga, EXIT ou Cancel
+  mantém. No waveod Studio, escolha um preset em Presets e clique em Delete (ou aperte a tecla Delete); ele faz a
+  mesma pergunta, e Undo devolve o preset enquanto a posição dele continua vazia. Os dois avisam quando é o preset
+  que está tocando com alterações não salvas, que vão junto; a pedaleira então toca um preset vazio nessa posição.
+  Um preset de fábrica, ou um salvo com o firmware original, é apagado só do waveod: o firmware original guarda a
+  própria cópia. O Studio mostra Delete com uma pedaleira cujo waveod já tem isso (protocolo 22).
 - Auto cab: escolher um amplificador também põe o gabinete que combina com ele (o firmware original da pedaleira
   tem isso como Auto CAB Match). Todo bloco Cabinet por onde o som do amplificador passa, até o próximo
   amplificador ou Clone, muda para o gabinete desse amplificador; com duas pistas, um gabinete na outra pista fica,

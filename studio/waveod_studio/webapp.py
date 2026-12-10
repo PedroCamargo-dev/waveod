@@ -423,6 +423,7 @@ class Api:
         self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
         self._levelling = False
         self._clip = None                           # the block clipboard: a favorite record (block_copy)
+        self._erased = None                         # (index, the preset's bytes): the last preset deleted (undo_erase)
         self._release = None                        # the latest release update_check found (updates.latest)
         self._t3k = None                            # TONE3000's Select flow under way (tone3000.Flow)
         self._t3k_win = None                        # its window
@@ -672,6 +673,32 @@ class Api:
 
     def copy(self, src, dst):
         self._call(lambda p: p.copy(int(src), int(dst)))
+
+    def erase(self, index):
+        """delete a stored preset (protocol 22): its place is empty from then on. The preset as it was stored is
+        kept here, for undo_erase (the active one's unsaved edits are not in it)"""
+        i = int(index)
+
+        def go(p):
+            data = p.get(i)[1]
+            p.erase(i)
+            return data
+        self._erased = (i, self._call(go))
+
+    def undo_erase(self, index):
+        """the preset erase() deleted back at its place while that place is still empty (as one of waveod's own
+        records); the pedal loads it again when it is the active one"""
+        i = int(index)
+        kept = self._erased
+        if not kept or kept[0] != i:
+            raise P.PedalError(tr('py.erase_undo_gone', label=WP.preset_label(i)))
+
+        def go(p):
+            if p.get(i)[0] != 2:                    # PRESET_EMPTY: something else is there now
+                raise P.PedalError(tr('py.erase_undo_taken', label=WP.preset_label(i)))
+            p.put(i, kept[1])
+        self._call(go)
+        self._erased = None
 
     def progress(self):
         """the long task under way (backup, restore): dict(label, done, total) or None; free of the pedal's lock"""

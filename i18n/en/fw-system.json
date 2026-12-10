@@ -67,6 +67,7 @@
   "fw.rig.chain_full": "Chain full (12 blocks)",
   "fw.rig.save_failed": "Save failed (E%d) · About: details",
   "fw.rig.swap_failed": "Swap save failed",
+  "fw.rig.erase_failed": "Delete failed (E%d) · About: details",
   "fw.rig.scene_default": "Scene %d",
   "fw.latency.route_out_l": "Out L » input",
   "fw.latency.route_out_r": "Out R » input",

@@ -67,6 +67,7 @@
   "fw.rig.chain_full": "Kette voll (12 Blöcke)",
   "fw.rig.save_failed": "Speicherfehler (E%d) · Info: Details",
   "fw.rig.swap_failed": "Tausch fehlgeschlagen",
+  "fw.rig.erase_failed": "Löschfehler (E%d) · Info: Details",
   "fw.rig.scene_default": "Szene %d",
   "fw.latency.route_out_l": "Out L » input",
   "fw.latency.route_out_r": "Out R » input",

@@ -232,12 +232,14 @@ While the list is open, the footswitches pick presets from it instead of doing t
 | **Knob 1** | Move the white ring one bank. |
 | **MENU knob**: push | Load the preset the ring is on. The list stays open. |
 | Tap a preset | Load it. The list stays open. |
+| Hold a preset | Delete it, after a question ([Deleting a preset](03-saving.md#deleting-a-preset)). |
 | Drag the list up or down | Scroll through the banks. |
 | **BANK −**, **BANK +** | Move the white ring one bank. Nothing loads, so you can look ahead while you play. |
 | **A**–**D** | Load that preset of the bank the ring is in, and close the list. |
+| **CTRL** | Delete the preset the ring is on, after the same question. |
 | **EXIT** or **‹** | Close the list. |
 | **EFX** | The chain. |
-| **CTRL**, **Knobs 2, 3** | Nothing. |
+| **Knobs 2, 3** | Nothing. |
 | Other buttons | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
 ### How to jump to a preset far away with your feet

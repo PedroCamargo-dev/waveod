@@ -157,6 +157,11 @@
         <button onclick={() => studio.duplicatePreset(i)} title={t('preset.duplicate_title')}>{t('preset.duplicate')}</button>
         <button class="wide" onclick={() => studio.exportPreset(i)}>{t('preset.export')}</button>
         <button class="wide" onclick={() => studio.importPreset(i)}>{t('preset.import_over')}</button>
+        {#if studio.canErase}
+          <button class="wide danger" onclick={() => studio.erasePreset(i)} title={t('preset.delete_title')}>
+            <Icon name="trash" size={15} stroke={2} /> {t('preset.delete')}
+          </button>
+        {/if}
       {/if}
     </footer>
   {/if}
@@ -269,4 +274,6 @@
   .actions .wide { grid-column: 1 / -1; }
   .actions .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
   .actions .primary:hover { background: #f7c169; }
+  .actions .danger { color: #ffb3b0; }
+  .actions .danger:hover { background: #2a1312; border-color: #6b2523; }
 </style>

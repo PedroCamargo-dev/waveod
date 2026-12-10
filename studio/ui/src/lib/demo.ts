@@ -52,8 +52,8 @@ interface Place { src: number; name: string; place: number; origin: number }
 const NO_FILES = 'Arquivos só no app (waveod-studio-web.bat): a demonstração no navegador não grava nada';
 
 const FIX = data as unknown as Fixture;
-/** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (the meters: 21) */
-const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 21);
+/** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (deleting a preset: 22) */
+const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 22);
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -307,6 +307,26 @@ export class DemoBackend implements Backend {
     this.places[dst] = { ...this.places[src], place: 0, origin: 0 };
     this.rigs.delete(dst);
     if (dst === this.index) this.gen++;
+  }
+
+  /** the place empty from then on (wv_msgs.c erase); the active one plays an empty preset */
+  private erased: { index: number; place: Place } | null = null;
+  async erase(index: number) {
+    await delay(80);
+    this.erased = { index, place: { ...this.places[index] } };
+    this.places[index] = { src: -1, name: '', place: 2, origin: 2 };
+    this.rigs.delete(index);
+    if (index === this.index) this.gen++;
+  }
+
+  async undoErase(index: number) {
+    await delay(80);
+    const e = this.erased;
+    if (!e || e.index !== index || this.places[index].place !== 2) throw new Error('Nada para desfazer');
+    this.places[index] = { ...e.place, place: 0, origin: 0 };
+    this.erased = null;
+    this.rigs.delete(index);
+    if (index === this.index) this.gen++;
   }
 
   // ---------------------------------------------------------------- the drums screen

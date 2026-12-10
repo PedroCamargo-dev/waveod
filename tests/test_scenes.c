@@ -582,9 +582,72 @@ static void test_swap_free(void)
           strcmp(p.name, name) == 0, "30D back at its place");
 }
 
+/* deleting a stored preset (rig_erase: the presets screen, the Studio): its place is free, its record goes, the
+   neighbours stay; the preset playing is left to its caller, which loads the free place again */
+static void test_erase(void)
+{
+    static struct rig r;
+    static struct preset p, keep, was;
+    static struct preset_source again;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    int a = 50;                                     /* 13C, between two factory presets; put back at the end */
+    CHECK(presets_load(&r.src, a, &was) != PRESET_EMPTY && presets_origin(&r.src, a - 1) != PRESET_EMPTY &&
+          presets_origin(&r.src, a + 1) != PRESET_EMPTY, "13B, 13C, 13D hold presets");
+    char before[PRESET_NAME_LEN + 1], after[PRESET_NAME_LEN + 1], name[PRESET_NAME_LEN + 1];
+    char left[PRESET_NAME_LEN + 1], right[PRESET_NAME_LEN + 1];
+    presets_name(&r.src, a - 1, left);
+    presets_name(&r.src, a + 1, right);
+    int places = (int)presets_place(&r.src, a - 1) * 3 + (int)presets_place(&r.src, a + 1);
+
+    /* one of waveod's records: the map entry and the record go */
+    CHECK(rig_save(&r, a) == 0 && presets_place(&r.src, a) == PLACE_WAVEOD, "01A saved at %d", a);
+    uint16_t key = r.src.wmap[a];
+    unsigned len;
+    rig_load(&r, 0);
+    CHECK(rig_erase(&r, a) == 0 && presets_place(&r.src, a) == PLACE_EMPTY && presets_origin(&r.src, a) == PRESET_EMPTY,
+          "deleted: the place is free");
+    CHECK(!wvs_get(WVS_PRESET, key, &len), "its record is gone (key %u)", key);
+    presets_name(&r.src, a - 1, before);
+    presets_name(&r.src, a + 1, after);
+    CHECK(left[0] && right[0] && strcmp(before, left) == 0 && strcmp(after, right) == 0 &&
+          (int)presets_place(&r.src, a - 1) * 3 + (int)presets_place(&r.src, a + 1) == places,
+          "the neighbours stay (\"%s\", \"%s\")", before, after);
+    presets_open(&again);
+    CHECK(presets_place(&again, a) == PLACE_EMPTY && presets_load(&again, a, &p) == PRESET_EMPTY, "... as the flash has it");
+    CHECK(rig_erase(&r, a) == 0 && presets_place(&r.src, a) == PLACE_EMPTY, "a free place deleted again: nothing to do");
+    CHECK(rig_erase(&r, -1) == -10 && rig_erase(&r, PRESET_COUNT) == -10, "out of range: refused");
+    CHECK(rig_save(&r, a) == 0 && presets_place(&r.src, a) == PLACE_WAVEOD, "the place takes a preset again");
+
+    /* the preset playing, with changes: the stored one goes, the rig keeps what it plays until it loads again */
+    rig_load(&r, a);
+    rig_set_volume(&r, r.preset.volume == 30 ? 31 : 30);
+    CHECK(r.dirty, "the preset playing has changes");
+    CHECK(rig_erase(&r, a) == 0 && presets_place(&r.src, a) == PLACE_EMPTY && r.dirty && r.index == a,
+          "deleted while it plays: the edits still play");
+    rig_load(&r, a);
+    CHECK(r.origin == PRESET_EMPTY && !r.dirty && r.preset.name[0] == 0, "loaded again: an empty preset, nothing changed");
+    CHECK(presets_store(&r.src, a, &was) == 0, "13C put back");
+    rig_load(&r, 0);
+
+    /* one of the original's (never saved by waveod): only the map changes, its record number stays for the editor */
+    int f = 118;
+    presets_load(&r.src, f, &keep);
+    int rec = presets_map_value(&r.src, f);
+    presets_name(&r.src, f, name);
+    CHECK(presets_place(&r.src, f) == PLACE_ORIGINAL, "30C is the original's (\"%s\")", name);
+    CHECK(rig_erase(&r, f) == 0 && presets_place(&r.src, f) == PLACE_EMPTY && presets_map_value(&r.src, f) == rec,
+          "deleted: 30C is free, its record number kept");
+    presets_open(&again);
+    CHECK(presets_load(&again, f, &p) == PRESET_EMPTY, "... as the flash has it");
+    CHECK(presets_store(&r.src, f, &keep) == 0, "30C put back");
+}
+
 void test_scenes(void)
 {
     test_swap_free();
+    test_erase();
     test_overload_bypass();
     test_format();
     test_largest();

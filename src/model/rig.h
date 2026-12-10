@@ -228,3 +228,9 @@ int rig_save(struct rig *r, int index);
 /* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index
    goes where the edited preset came from (a free place leaves that one free). 0 = both written. */
 int rig_swap(struct rig *r, int index);
+
+/* Delete stored preset `index`: its place is empty from then on (fw/presets.h presets_erase; an original preset
+   the place showed stays in the original's store). The edited preset is not touched: when `index` is the active
+   one the caller loads it again (an empty preset, its unsaved edits gone). 0 = written, else presets_erase's
+   error (-10 bad index, -21..-23 the store's), told in a notice. Blocks while the flash is written. */
+int rig_erase(struct rig *r, int index);

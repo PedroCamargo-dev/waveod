@@ -1283,3 +1283,18 @@ int rig_swap(struct rig *r, int index)
     }
     return 0;
 }
+
+int rig_erase(struct rig *r, int index)
+{
+    if (index < 0 || index >= PRESET_COUNT)
+        return -10;
+    int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+    int err = presets_erase(&r->src, index);
+    engine_flash_end(flash);
+    if (err) {
+        char text[RIG_NOTICE_LEN];
+        format_int(text, sizeof text, T(MSG_RIG_ERASE_FAILED), -err);
+        notice(r, text);
+    }
+    return err;
+}

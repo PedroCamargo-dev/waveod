@@ -104,6 +104,37 @@ Se a posição mostrada é a do próprio preset, `Swap` fica apagado: a pedaleir
 muda. Trocar com uma posição livre leva o seu preset para lá e deixa livre a posição antiga dele, mostrada como
 `(empty)`.
 
+## Apagar um preset
+
+![Apagando um preset: a pergunta sobre a lista de presets](../images/03_delete.png)
+
+Apagar um preset deixa a posição dele livre, mostrada como `(empty)`. Os outros presets continuam onde estão. Você
+apaga pela lista de presets ([A lista de presets](02-playing-live.md#a-lista-de-presets)).
+
+### Como apagar um preset
+
+1. Abra a lista de presets (toque no preset na barra superior).
+2. Segure o preset até a barra embaixo dele se encher, ou leve o anel branco até ele e aperte **CTRL**.
+3. A pergunta cobre a lista: o número do preset (em vermelho), o nome dele e o que vai junto. Isso é
+   `Its place becomes empty`, ou `Its unsaved changes go too` (em âmbar) para o preset que está tocando quando ele tem
+   alterações não salvas.
+4. Aperte o **knob MENU** ou toque em `Delete`. O botão mostra `Deleting...` por um instante, e uma mensagem como
+   `01B deleted` confirma. **EXIT**, **CTRL** ou `Cancel` mantêm o preset.
+
+Enquanto a pergunta está aberta, os footswitches não carregam nada e a linha abaixo do título deixa de dizer
+`A to D load from the selected bank`. Numa posição livre nada é perguntado: a pedaleira diz `01B is empty already`.
+
+Apagar o preset que está tocando deixa a pedaleira tocando um preset vazio nessa posição (`(empty)` na barra
+superior) até você carregar outro. A pedaleira não tem desfazer. O waveod Studio também apaga (`Delete`, na lista de
+presets dele): ele faz a mesma pergunta e oferece `Undo` logo depois. O `Undo` devolve o preset como estava salvo,
+sem as mudanças não salvas, e, se era o preset que tocava, a pedaleira volta a tocá-lo.
+
+Um preset que veio com a pedaleira (um preset de fábrica, ou um salvo com o firmware original) é apagado só do waveod.
+O firmware original guarda a própria cópia e a encontra de novo se você voltar para ele.
+
+Se a pedaleira não conseguir gravar a mudança, uma mensagem avisa, indicando `About` para ver os detalhes, como ao
+salvar.
+
 ## O teclado de nomes
 
 ![O teclado de nomes: um nome novo digitado](../images/03_name.png)

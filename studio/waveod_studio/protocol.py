@@ -41,6 +41,7 @@ CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 1
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
 CLOCKS = 0x1F000027                                                 # protocol 20: the clock tree's registers
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
+ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -370,6 +371,14 @@ class Pedal:
 
     def copy(self, src, dst):
         self._pair(COPY, src, dst)
+
+    def erase(self, index):
+        """delete stored preset `index`: its place is empty from then on (an original preset it showed stays in the
+        original's store); the active one is loaded again, empty, its unsaved edits gone (protocol 22)"""
+        r = self.request(ERASE, struct.pack('<I', index), timeout=8.0)
+        idx, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.erase_failed', n=index, error=error_text(err)))
 
     def _pair(self, cmd, a, b):
         r = self.request(cmd, struct.pack('<II', a, b), timeout=8.0)

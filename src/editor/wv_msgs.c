@@ -110,6 +110,11 @@
  *                                                                     pool's size}}; the Studio's status bar (protocol
  *                                                                     21; the first firmware with it sent only the
  *                                                                     24 bytes before the pools)
+ *   0x1F000029 erase  {u32 index}                              -> {u32 index, i32 error}; the place is empty from
+ *                                                                     then on (an original preset it showed stays
+ *                                                                     in the original's store); the active preset
+ *                                                                     is loaded again, empty, its unsaved edits
+ *                                                                     gone (protocol 22)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -146,7 +151,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 21                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 22                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -160,7 +165,8 @@
                                                storing it (wv_fav_msgs.c, the Studio's block clipboard),
                                                20: the clock tree's registers (0x1F000027) and the CPU clock
                                                setting (wv_settings_msgs.c), 21: the meters (0x1F000028) and
-                                               the scene screen setting (wv_settings_msgs.c) */
+                                               the scene screen setting (wv_settings_msgs.c), 22: a stored preset
+                                               deleted (0x1F000029) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -683,6 +689,19 @@ static void move_or_copy(const struct msg *m, int move)
     answer(m->cmd, 3, (uint32_t)from, (uint32_t)to, err);
 }
 
+static void erase(const struct msg *m)
+{
+    struct rig *r = srv.rig;
+    uint32_t index = msg_word(m, 2);
+    int err = -10;
+    if (index < PRESET_COUNT) {
+        err = rig_erase(r, (int)index);
+        if (!err && (int)index == r->index)
+            rig_load(r, (int)index);                /* the place is empty now: so is the preset that plays */
+    }
+    answer(m->cmd, 2, index, 0, err);
+}
+
 static void controls(const struct msg *m)
 {
     int32_t turn[ENC_COUNT];
@@ -737,6 +756,7 @@ void msg_waveod(const struct msg *m){
         break;
     case CMD_WV_MOVE: move_or_copy(m, 1); break;
     case CMD_WV_COPY: move_or_copy(m, 0); break;
+    case CMD_WV_ERASE: erase(m); break;
     case CMD_WV_DESCRIBE: describe(m); break;
     case CMD_WV_GLOBAL: global_get(m); break;
     case CMD_WV_GLOBAL_PUT: global_put(m); break;

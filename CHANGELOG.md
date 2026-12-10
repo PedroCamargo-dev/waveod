@@ -4,6 +4,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Presets can be deleted, on the pedal and in waveod Studio; the place is left free, shown as `(empty)`, and the
+  other presets stay where they are. On the pedal, open the preset list and hold a preset (or press CTRL on the one
+  the white ring is on): a question shows its number and name, and MENU or Delete deletes it, EXIT or Cancel keep
+  it. In waveod Studio, pick a preset in Presets and click Delete (or press the Delete key); it asks the same
+  question, and Undo puts the preset back while its place is still empty. Both warn when it is the preset playing
+  with unsaved changes, which go too; the pedal then plays an empty preset at that place. A factory preset, or one
+  saved with the original firmware, is deleted from waveod only: the original firmware keeps its own copy. The
+  Studio shows Delete with a pedal whose waveod has it (protocol 22).
 - Auto cab: choosing an amp also sets the cabinet that goes with it (the pedal's original firmware has this as
   Auto CAB Match). Every Cabinet block the amp's sound goes through, up to the next amp or Clone, changes to that
   amp's cabinet; with two paths, a cabinet on the other path stays, and so does one after the merge when each path

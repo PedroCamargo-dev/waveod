@@ -104,6 +104,73 @@ def main():
     _, edited = p.get(0xFFFF)
     check(wvpreset.Preset.decode(edited).name == 'STUDIO 5', 'the edited preset')
 
+    # protocol 22: deleting a stored preset (its place empty), the one playing too; on free places (after the 120
+    # factory presets), so that the presets counted below are the same
+    if p.info()['protocol'] >= 22:
+        a, b = 150, 151
+        check(p.presets()[a]['origin'] == 2 and p.presets()[b]['origin'] == 2, 'erase: %d and %d are free' % (a, b))
+        p.copy(9, a)
+        p.copy(9, b)
+        p.erase(a)
+        lst = p.presets()
+        check(lst[a]['place'] == 2 and lst[a]['origin'] == 2 and lst[b]['name'] == 'STUDIO 5' and lst[9]['active'],
+              'erase %d: empty, %d and the active 9 stay' % (a, b))
+        p.erase(a)
+        check(p.presets()[a]['place'] == 2, 'erase %d again: nothing to do' % a)
+        p.load(b)
+        p.erase(b)
+        info = p.info()
+        origin, edited = p.get(0xFFFF)
+        check(info['active'] == b and not info['modified'] and origin == 2 and wvpreset.Preset.decode(edited).name == '',
+              'erase the active %d: it plays an empty preset (%s, origin %d)' % (b, info, origin))
+        try:
+            p.erase(240)
+            check(False, 'erase 240 refused')
+        except PedalError as e:
+            check(True, 'erase 240 refused: %s' % e)
+        p.load(9)
+
+        # the Studio's Delete and Undo (webapp.Api.erase / undo_erase, their pedal calls on this one)
+        from types import SimpleNamespace
+        from waveod_studio import webapp
+        api = SimpleNamespace(_erased=None, _call=lambda fn: fn(p))
+        p.copy(9, a)
+        _, stored = p.get(a)
+        webapp.Api.erase(api, a)
+        check(p.presets()[a]['origin'] == 2 and api._erased == (a, stored), 'Studio Delete: %d empty, its bytes kept' % a)
+        webapp.Api.undo_erase(api, a)
+        _, back = p.get(a)
+        lst = p.presets()
+        check(back == stored and lst[a]['place'] == 0 and lst[a]['name'] == 'STUDIO 5' and api._erased is None,
+              'Studio Undo: %d back as it was stored, one of waveod\'s records' % a)
+        try:
+            webapp.Api.undo_erase(api, a)
+            check(False, 'a second Undo refused')
+        except PedalError as e:
+            check(True, 'a second Undo refused: %s' % e)
+        webapp.Api.erase(api, a)
+        p.copy(9, a)
+        try:
+            webapp.Api.undo_erase(api, a)
+            check(False, 'Undo over a place taken again refused')
+        except PedalError as e:
+            check(True, 'Undo over a place taken again refused: %s' % e)
+        p.erase(a)
+        # Delete and Undo on the preset that plays: Undo gives back what was heard, not only the list's line
+        p.copy(9, a)
+        p.load(a)
+        webapp.Api.erase(api, a)
+        webapp.Api.undo_erase(api, a)
+        info = p.info()
+        origin, edited = p.get(0xFFFF)
+        check(info['active'] == a and not info['modified'] and origin != 2
+              and wvpreset.Preset.decode(edited).name == 'STUDIO 5',
+              'Studio Undo on the active %d: it plays the preset again (%s, origin %d)' % (a, info, origin))
+        p.load(9)
+        p.erase(a)
+    else:
+        check(False, 'protocol 22: erase')
+
     # scenes: stored by the pedal as given, the active one plays
     pr = wvpreset.Preset.decode(data)
     pr.name = 'CENAS'

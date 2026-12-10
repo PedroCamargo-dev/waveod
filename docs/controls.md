@@ -440,11 +440,20 @@ MENU on the BANK screen.
 | MENU press | Load the cursor's preset (the list stays) |
 | BANK - / + | Cursor a bank down / up; nothing loads |
 | A-D | Load that preset of the cursor's bank and close the list |
+| CTRL | Delete the cursor's preset (asked first) |
 | EXIT | Back |
 
 The footswitches belong to the list while it is shown (in every footswitch mode), like the BANK screen:
 BANK -/+ blink cyan, A-D are cyan with the active preset's key white. Touch: tap a preset = load it (the list
-stays), drag the list up / down = scroll it. Loading another preset drops unsaved changes, as everywhere else.
+stays), hold it = delete it (asked first; the hold bar fills along its bottom), drag the list up / down = scroll it.
+Loading another preset drops unsaved changes, as everywhere else.
+
+Deleting asks over the list: the preset's number (red) and name, then "Its place becomes empty", or "Its unsaved
+changes go too" (amber) for the active preset with changes; Cancel / Delete along the bottom. MENU press or Delete
+deletes (model/rig.c rig_erase -> fw/presets.c presets_erase: the place is WMAP_EMPTY, a waveod record is dropped,
+an original preset stays in the original's store); EXIT, CTRL or Cancel keep it; the footswitches load nothing
+meanwhile and the bar's note leaves out "A to D load...". The active preset deleted is loaded again (empty, not
+edited). A free place asks nothing ("01B is empty already"). The Studio deletes through 0x1F000029 (protocol 22).
 
 ## 01 Preset (tab PRESET, home)
 

@@ -1,7 +1,8 @@
 <!--
   THESIS: the pedal's memory as the pedal has it: 60 banks of four footswitches, every preset's chain at a glance.
   FORM: bank rows (01 … 60) of four cards A-D; the chain under each name as a strip of its blocks' colours;
-  the picked preset's details on the right. Drag a card to move it (Ctrl copies); arrows walk, Enter activates.
+  the picked preset's details on the right. Drag a card to move it (Ctrl copies); arrows walk, Enter activates,
+  Delete deletes (asked first).
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -61,6 +62,9 @@
     } else if (e.key === 'F2' && studio.picked !== null) {
       e.preventDefault();
       studio.renaming = true;
+    } else if (e.key === 'Delete' && studio.picked !== null && !studio.placing && !isVacant(studio.presets[i])) {
+      e.preventDefault();
+      void studio.erasePreset(i);
     } else if (e.key === 'Escape' && studio.placing) {
       e.stopPropagation();
       studio.placing = null;

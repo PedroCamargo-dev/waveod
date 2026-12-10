@@ -29,6 +29,9 @@ export interface Backend {
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<void>;
   copy(src: number, dst: number): Promise<void>;
+  /** protocol 22: the stored preset deleted (its place empty); undoErase puts it back while the place is empty */
+  erase(index: number): Promise<void>;
+  undoErase(index: number): Promise<void>;
   progress(): Promise<Progress | null>;
   exportPreset(index: number): Promise<ExportDone | null>;     // null when cancelled
   pickPreset(): Promise<PresetFile | null>;
@@ -152,6 +155,8 @@ interface PyApi {
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<null>;
   copy(src: number, dst: number): Promise<null>;
+  erase(index: number): Promise<null>;
+  undo_erase(index: number): Promise<null>;
   progress(): Promise<Progress | null>;
   export_preset(index: number): Promise<ExportDone | null>;
   pick_preset(): Promise<PresetFile | null>;
@@ -275,6 +280,8 @@ class PyBackend implements Backend {
   rename(index: number, name: string) { return this.api.rename(index, name); }
   async move(src: number, dst: number) { await this.api.move(src, dst); }
   async copy(src: number, dst: number) { await this.api.copy(src, dst); }
+  async erase(index: number) { await this.api.erase(index); }
+  async undoErase(index: number) { await this.api.undo_erase(index); }
   progress() { return this.api.progress(); }
   exportPreset(index: number) { return this.api.export_preset(index); }
   pickPreset() { return this.api.pick_preset(); }

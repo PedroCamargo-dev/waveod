@@ -102,6 +102,36 @@ Swapping moves a preset without losing the one at the new place.
 If the place shown is the preset's own place, `Swap` is dim: the pedal says `Pick another place to swap` and nothing
 changes. Swapping with a free place moves your preset there and leaves its old place free, shown as `(empty)`.
 
+## Deleting a preset
+
+![Deleting a preset: the question over the preset list](images/03_delete.png)
+
+Deleting a preset leaves its place free, shown as `(empty)`. The other presets stay where they are. You delete from
+the preset list ([The preset list](02-playing-live.md#the-preset-list)).
+
+### How to delete a preset
+
+1. Open the preset list (tap the preset in the top bar).
+2. Hold the preset until the bar along its bottom fills, or move the white ring onto it and press **CTRL**.
+3. The question covers the list: the preset's number (in red), its name, and what goes with it. That is
+   `Its place becomes empty`, or `Its unsaved changes go too` (in amber) for the preset playing when it has unsaved
+   changes.
+4. Push the **MENU knob**, or tap `Delete`. The button shows `Deleting...` for a moment, and a message such as
+   `01B deleted` confirms it. **EXIT**, **CTRL** or `Cancel` keep the preset.
+
+While the question is open, the footswitches load nothing and the line under the title leaves out
+`A to D load from the selected bank`. On a free place nothing is asked: the pedal says `01B is empty already`.
+
+Deleting the preset that is playing leaves the pedal playing an empty preset at that place (`(empty)` in the top bar)
+until you load another one. The pedal has no undo. waveod Studio deletes too (`Delete`, in its preset list): it asks
+the same question and offers `Undo` right after. `Undo` puts the preset back as it was stored, without the unsaved
+changes, and if it was the preset playing, the pedal plays it again.
+
+A preset that came with the pedal (a factory preset, or one saved with the original firmware) is deleted from waveod
+only. The original firmware keeps its own copy and finds it again if you go back to it.
+
+If the pedal cannot write the change, a message says so, pointing to `About` for the details, as when saving.
+
 ## The name keyboard
 
 ![The name keyboard: a new name typed](images/03_name.png)
