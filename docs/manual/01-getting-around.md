@@ -38,19 +38,22 @@ cards for the knobs along the bottom.
 On the home screens, the chain and the tuner, the top bar holds from left to right:
 
 1. **≡**: opens the menu screen ([below](#the-menu-screen)).
-2. **The mode button**: the footswitch mode's icon and name (`Presets`, `Stomp` or `Scenes`). Tap it to choose what
-   the footswitches do.
-3. **The preset**: its number and name.
-   - Tap it for the preset list ([Playing live](02-playing-live.md#the-preset-list)).
-   - Swipe it to the left for the next preset, to the right for the previous one.
-4. **Tempo and volume**: the preset's tempo in `BPM` and its volume (`Vol`). Tap them to change them: the chain
-   screen opens with `Tempo and volume of this preset` under the blocks and the two values on the knob cards. They
-   stay amber while it shows them; tap them again to go back to the block.
-5. **The scene** (`C1` to `C4`): always on the chain, on the other screens only while the scenes are in play (never on
-   the Scenes home screen, which shows the scenes itself). Tap it for the scene menu; swipe it sideways for the next
-   or previous scene. See [The scene button](06-scenes.md#the-scene-button).
+2. **The three modes**, a button each: `Presets`, `Stomp` and `Scenes`, the one playing filled amber. Tap another to
+   change what the footswitches do (and open its home screen). Tap the mode already playing to choose with what each
+   one does written under it.
+3. **Tempo and volume**: the preset's tempo (a metronome's icon) and its volume (a knob's icon). Tap them to change
+   them: the chain screen opens with `Tempo and volume of this preset` under the blocks and the two values on the
+   knob cards. They stay amber while it shows them; tap them again to go back to the block.
+4. **The controls map**: the footswitches, pedals, MIDI and knobs ([The footswitch map](07-controls.md#the-footswitch-map)).
+5. **The scene** (`C1` to `C4`): on the home screens and the chain, and on the other screens while the scenes are in
+   play (never on the Scenes home screen, which shows the scenes itself). Tap it for the scene menu; swipe it
+   sideways for the next or previous scene. See [The scene button](06-scenes.md#the-scene-button).
 6. **The save button**: amber, with a dot, while the preset has changes you have not saved. Tap it to save (also on
    the tuner, where the **SAVE** button does nothing).
+
+The chain and the tuner also show **the preset's number and name** between the modes and the tempo: tap it for the
+preset list ([Playing live](02-playing-live.md#the-preset-list)), or swipe it for the next or previous preset. On the
+three home screens the preset is big in the middle of the screen instead.
 
 ![The settings: ‹, the title and a second line, and the pages at the right](images/01_settings.png)
 
@@ -61,15 +64,9 @@ numbers 1 to 4, the block's screen and the microphone screen the scene. Each cha
 
 ### The meters
 
-Along the bottom edge of the top bar, on every screen, a thin strip shows four meters:
-
-- the input level (left) and the output level (middle): green, then amber and red near the top, with a mark at the
-  last peak;
-- how busy the processor is: grey, amber from 75 %, red from 90 %;
-- in darker grey at the right end, how much of the effects' memory the preset uses. It changes only when the preset or
-  its blocks change.
-
-The menu screen shows the same four with their names and numbers.
+At the two ends of the top bar, on every screen, a ladder of small segments shows the input level (left) and the
+output level (right): green, then amber and red at the top. The menu screen shows the same two, and also how busy the
+processor is and how much of the effects' memory the preset uses, with their names and numbers.
 
 ### The knob cards
 

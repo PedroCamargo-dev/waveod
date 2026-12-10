@@ -38,19 +38,23 @@ cartões para os knobs na parte de baixo.
 Nas telas iniciais, na cadeia e no afinador, a barra superior mostra, da esquerda para a direita:
 
 1. **≡**: abre a tela do menu ([abaixo](#a-tela-do-menu)).
-2. **O botão do modo**: o ícone e o nome do modo dos footswitches (`Presets`, `Stomp` ou `Scenes`). Toque nele para
-   escolher o que os footswitches fazem.
-3. **O preset**: o número e o nome dele.
-   - Toque nele para ver a lista de presets ([Tocando ao vivo](02-playing-live.md#a-lista-de-presets)).
-   - Deslize-o para a esquerda para ir ao próximo preset, para a direita para ir ao anterior.
-4. **Andamento e volume**: o andamento do preset em `BPM` e o volume dele (`Vol`). Toque neles para mudá-los: a tela
-   da cadeia abre com `Tempo and volume of this preset` abaixo dos blocos e os dois valores nos cartões dos knobs.
-   Eles ficam âmbar enquanto ela os mostra; toque neles de novo para voltar ao bloco.
-5. **A cena** (`C1` a `C4`): sempre na cadeia; nas outras telas, só enquanto as cenas estão em uso (nunca na tela
-   inicial do modo Cenas, que já mostra as cenas). Toque nela para abrir o menu de cenas; deslize-a para o
+2. **Os três modos**, um botão cada: `Presets`, `Stomp` e `Scenes`, o que está tocando preenchido de âmbar. Toque em
+   outro para mudar o que os footswitches fazem (e abrir a tela inicial dele). Toque no modo que já está tocando para
+   escolher com o que cada um faz escrito embaixo.
+3. **Andamento e volume**: o andamento do preset (um ícone de metrônomo) e o volume dele (um ícone de knob). Toque
+   neles para mudá-los: a tela da cadeia abre com `Tempo and volume of this preset` abaixo dos blocos e os dois valores
+   nos cartões dos knobs. Eles ficam âmbar enquanto ela os mostra; toque neles de novo para voltar ao bloco.
+4. **O mapa dos controles**: os footswitches, os pedais, o MIDI e os knobs
+   ([O mapa dos footswitches](07-controls.md#o-mapa-dos-footswitches)).
+5. **A cena** (`C1` a `C4`): nas telas iniciais e na cadeia, e nas outras telas enquanto as cenas estão em uso (nunca
+   na tela inicial do modo Cenas, que já mostra as cenas). Toque nela para abrir o menu de cenas; deslize-a para o
    lado para ir à próxima cena ou à anterior. Veja [O botão da cena](06-scenes.md#o-botão-da-cena).
 6. **O botão de salvar**: âmbar, com um ponto, enquanto o preset tem alterações que você não salvou. Toque nele para
    salvar (também no afinador, onde o botão **SAVE** não faz nada).
+
+A cadeia e o afinador também mostram **o número e o nome do preset** entre os modos e o andamento: toque neles para
+ver a lista de presets ([Tocando ao vivo](02-playing-live.md#a-lista-de-presets)), ou deslize-os para ir ao próximo
+preset ou ao anterior. Nas três telas iniciais o preset fica grande no meio da tela, no lugar disso.
 
 ![Os ajustes: ‹, o título e uma segunda linha, e as páginas à direita](../images/01_settings.png)
 
@@ -61,15 +65,9 @@ moduladores, os números de 1 a 4; a tela do bloco e a tela do microfone, a cena
 
 ### Os medidores
 
-Ao longo da borda de baixo da barra superior, em todas as telas, uma faixa fina mostra quatro medidores:
-
-- o nível de entrada (à esquerda) e o nível de saída (no meio): verdes, depois âmbar e vermelhos perto do topo, com
-  uma marca no último pico;
-- o quanto o processador está ocupado: cinza, âmbar a partir de 75 %, vermelho a partir de 90 %;
-- em cinza mais escuro, na ponta direita, quanto da memória dos efeitos o preset usa. Ele só muda quando o preset ou
-  os blocos dele mudam.
-
-A tela do menu mostra os mesmos quatro, com os nomes e os números.
+Nas duas pontas da barra superior, em todas as telas, uma escada de segmentos mostra o nível de entrada (à
+esquerda) e o de saída (à direita): verdes, depois âmbar e vermelhos no topo. A tela do menu mostra esses dois e
+também o quanto o processador está ocupado e quanto da memória dos efeitos o preset usa, com os nomes e os números.
 
 ### Os cartões dos knobs
 
