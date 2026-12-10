@@ -117,8 +117,18 @@ static void refresh(struct ui_ctx *ui)
     theme_set_text(s.pname, name);
     theme_set_color(s.pname, r->preset.name[0] ? C_PRIMARY : C_QUIET);
 
-    for (int i = 0; i < 2; i++)                     /* the bank keys: their own names, as on the pedal */
-        home_card_set(&s.bank[i], "", ui_key_name(4 + i), "", 0, 0);
+    for (int i = 0; i < 2; i++) {                   /* the bank keys: their names while they step the bank, else
+                                                       what they do (a preset may remap them) */
+        const struct control *l = control_first(r, 4 + i, CM_STOMP, 0, CA_NONE);
+        char what[40];
+        int bank_step = l && l->action == CA_FN && (l->arg == FSF_BANK_DOWN || l->arg == FSF_BANK_UP);
+        if (bank_step || !l || l->action == CA_NOTHING)
+            home_card_set(&s.bank[i], "", ui_key_name(4 + i), "", 0, 0);
+        else {
+            fs_key_text(ui, 4 + i, CM_STOMP, 0, what, sizeof what);
+            home_card_set(&s.bank[i], "", what, "", 0, 0);
+        }
+    }
     for (int i = 0; i < 4; i++)
         refresh_key(ui, &s.keys[i], i);
 }
