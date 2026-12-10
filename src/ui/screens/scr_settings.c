@@ -56,8 +56,8 @@
 #define GRID_H    (UI_H - UI_DOCK_H - 8 - GRID_Y)
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - (COLS - 1) * UI_GAP) / COLS)
 #define CARD_H    52                        /* the groups' short cards, the value under the name */
-#define CELLS_Y   (GRID_Y + ROWS * CARD_H + (ROWS - 1) * UI_GAP + 16)
-#define CELLS_H   (UI_H - CELLS_Y - 6)
+#define CELLS_Y   (UI_H - 64 - 16)          /* at the foot of the screen, under the cards */
+#define CELLS_H   64                        /* the three settings: short, the value and its bar */
 #define ARROW_W   26
 #define RING      2                         /* the cards' border: their ground, white under the cursor */
 #define IN_X      8                         /* the icon from the card's edge */
@@ -905,7 +905,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.cell_value[k] = theme_label(s.cell[k], &font_value_26, C_PRIMARY, 0);
         theme_one_line(s.cell_value[k], cw - 12);
         lv_obj_set_pos(s.cell_value[k], 6, 20);
-        s.cell_track[k] = theme_box(s.cell[k], 6, 58, cw - 12, 3, C_OUTLINE);
+        s.cell_track[k] = theme_box(s.cell[k], 6, 50, cw - 12, 3, C_OUTLINE);
         s.cell_fill[k] = theme_box(s.cell_track[k], 0, 0, 0, 3, C_ACCENT);
     }
     for (int a = 0; a < 2; a++) {
