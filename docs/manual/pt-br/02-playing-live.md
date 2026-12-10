@@ -31,18 +31,16 @@ O que cada footswitch faz é parte do preset, ou vale para todos os presets, e v
 
 A tela inicial do modo Presets. Abaixo da [barra superior](01-getting-around.md#a-barra-superior), de cima para baixo:
 
-- **A cadeia**: uma linha de retângulos, um para cada bloco, na cor da categoria dele enquanto está ligado e cinza
-  enquanto está desligado. Uma cadeia que se divide em duas mostra as duas pistas, uma acima da outra.
-- **O preset**: o número dele em letras grandes âmbar e o nome, com o amplificador e o gabinete da cadeia abaixo do
-  nome (`Brit 50JP · Brit MD 4x12`). Um preset sem amplificador ou sem gabinete mostra ali `Factory preset` ou
-  `User preset`, e uma posição sem nenhum preset mostra `(empty)`.
-- **Quatro pílulas** sobre **A** a **D**: o que os footswitches fazem. Como vem de fábrica, elas mostram os quatro
-  presets do banco, o que está tocando em âmbar. Um footswitch que faz outra coisa mostra isso como a tela inicial do
-  modo Stomp mostraria (aceso enquanto está ligado), e um que não faz nada mostra `Nothing`.
-- **Os cartões dos knobs**: os [knobs da tela inicial](01-getting-around.md#os-cartões-dos-knobs), os três valores que o
-  preset põe nos **knobs 1, 2, 3**. Cada cartão mostra o nome do valor, a categoria do bloco dele (`DYN`) e o valor.
-  Um cartão de andamento mostra `Global` enquanto o andamento global está em uso, já que nesse caso o andamento do
-  próprio preset não é o que está tocando.
+- **O preset**: o número dele em um cartão, em letras grandes de estêncil (`01B` é o banco 1, preset B), com uma seta
+  de cada lado para o preset anterior e o próximo, e o nome dele em uma barra embaixo.
+- **A cadeia como uma régua**: um traço para cada posição da cadeia, alto quando a posição tem um bloco e âmbar
+  enquanto esse bloco está ligado; uma posição vazia é um traço curto e cinza. Toque nela para a cadeia
+  ([A cadeia](04-chain.md#a-tela-da-cadeia)).
+- **As três barras**: os [knobs da tela inicial](01-getting-around.md#os-cartões-dos-knobs), os três valores que o
+  preset põe nos **knobs 1, 2, 3**. Cada barra mostra o valor em âmbar sobre a linha e, embaixo, de onde ele vem
+  (`A3-DRV Volume`: a célula do bloco e a categoria dele, e então o nome do valor). Uma barra de andamento mostra
+  `Global` enquanto o andamento global está em uso, já que nesse caso o andamento do próprio preset não é o que está
+  tocando.
 
 Com alterações não salvas, o botão de salvar da barra superior fica âmbar.
 
@@ -55,14 +53,12 @@ Com alterações não salvas, o botão de salvar da barra superior fica âmbar.
 | **knob MENU**: apertar, ou **EFX** | A cadeia ([A cadeia](04-chain.md#a-tela-da-cadeia)). |
 | **knobs 1, 2, 3** | Girar os três knobs da tela inicial. |
 | **CTRL** | O mapa dos footswitches: o que os footswitches, os pedais, o MIDI e os knobs fazem ([O mapa dos footswitches](07-controls.md#o-mapa-dos-footswitches)). |
-| Tocar em um bloco | A tela do bloco ([A tela de um bloco](05-editing-blocks.md#a-tela-de-um-bloco)). |
-| Segurar um bloco | Ligar ou desligar o bloco (antes, uma barra se enche ao longo da parte de baixo dele; [Usando a tela sensível ao toque](01-getting-around.md#usando-a-tela-sensível-ao-toque)). |
 | Tocar no número ou no nome do preset | A lista de presets ([abaixo](#a-lista-de-presets)). |
 | Deslizar o nome do preset para a esquerda ou para a direita | O próximo preset (para a esquerda) ou o anterior. |
 | Deslizar o nome do preset para cima ou para baixo | O mesmo que pisar em **BANK +** (para cima) ou em **BANK −** (para baixo). |
-| Tocar em uma pílula | O mesmo que pisar no footswitch dela. |
-| Arrastar um cartão de knob | Girar o valor do cartão. |
-| Segurar um cartão de knob | Escolher o que os três knobs giram (`Home screen knobs`, [Os knobs da tela inicial](07-controls.md#os-knobs-da-tela-inicial)). |
+| Tocar em um traço da régua | A cadeia ([A cadeia](04-chain.md#a-tela-da-cadeia)). |
+| Arrastar uma barra | Girar o valor dela. |
+| Segurar uma barra | Escolher o que os três knobs giram (`Home screen knobs`, [Os knobs da tela inicial](07-controls.md#os-knobs-da-tela-inicial)). |
 | **EXIT** | Nada: esta é a tela inicial. |
 | Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
@@ -71,24 +67,18 @@ Com alterações não salvas, o botão de salvar da barra superior fica âmbar.
 ![A tela inicial no modo Stomp](../images/02_stomp.png)
 
 A tela inicial do modo Stomp. Cada cartão é um footswitch, posicionado como os footswitches na pedaleira: **A** a
-**D** na parte de baixo, **BANK −** e **BANK +** acima de **C** e **D**. O número e o nome do preset ficam no canto superior
-esquerdo.
+**D** na parte de baixo, **BANK −** e **BANK +** acima de **C** e **D**. O número e o nome do preset ficam no cartão
+do canto superior esquerdo.
 
-Um cartão mostra o que o footswitch dele faz quando você pisa nele:
+Cada cartão traz o número dele em uma aba no canto (1 a 4 em **A** a **D**, 5 e 6 nos bancos) e a letra da tecla em
+letras grandes, cinza enquanto o bloco dela está desligado e âmbar enquanto está ligado. Embaixo, o cartão mostra o
+que o footswitch dele faz quando você pisa nele:
 
-- normalmente um bloco, pelo nome (`Blues OD`), ou alguns blocos: o nome do primeiro e quantos mais (`Blues OD +2`);
-- ou uma função, como `Tap tempo` (com o andamento abaixo, `120 BPM`) ou `Bank 02` em **BANK +**.
+- normalmente um bloco: a célula em que ele está (`A3`) e a categoria dele (`DRV`), com `On` ou `Off` ao lado;
+- ou uma função, como `Tap tempo`, ou `BANK −` / `BANK +` nos bancos.
 
-Um cartão que liga e desliga alguma coisa mostra `On` ou `Off` abaixo do nome e, enquanto está ligado, ganha a cor do
-bloco dele (ou a cor que você deu ao footswitch). O ponto no canto superior direito fica cheio enquanto está ligado e
-vira um anel enquanto está desligado. Na parte de baixo de um cartão, `Hold: Tuner` (por exemplo) diz o que segurar
-o footswitch faz, e `Every preset` diz que o que ele faz vale para todos os presets. Um footswitch com segunda função
-mostra `F2` no canto enquanto a segunda função está valendo
-([A segunda função](07-controls.md#a-segunda-função)).
-
-A linha de texto entre as duas linhas de cartões diz o que os pares fazem: `A + B` (`Tuner`), `B + C` (nada, como vem
-de fábrica) e `C + D` (`Looper`); veja [Dois footswitches de uma vez](#dois-footswitches-de-uma-vez). Ela só informa:
-tocar nela não faz nada.
+Uma barra ao longo da parte de baixo do cartão fica âmbar enquanto o bloco está ligado. Segurar um cartão abre a tela
+do bloco dele ou, em uma tecla sem bloco, as ligações dessa tecla.
 
 | Controle | O que faz |
 |---|---|
@@ -113,16 +103,13 @@ e muda as cenas na cadeia; [Onde as cenas são editadas](06-scenes.md#onde-as-ce
 
 De cima para baixo:
 
-- o número e o nome do preset no canto superior esquerdo, e **BANK −** e **BANK +** acima de **C** e **D**, com o que
-  eles fazem (`Bank 60`, `Bank 02`);
-- a cadeia, como na tela inicial do modo Presets, mas sempre numa linha só: cada bloco na cor dele enquanto está
-  ligado na cena que está tocando;
-- as quatro cenas em **A** a **D**: cada cartão tem o nome da cena (`Scene 2` até você dar um nome a ela) e, ao longo
-  da parte de baixo, uma marca para cada bloco da cadeia, na cor do bloco quando ele está ligado nessa cena. A cena
-  que está tocando tem uma moldura e mostra `Playing` (`2 · playing` quando a cena tem um nome próprio); ela fica
-  âmbar, ou da cor que você deu ao footswitch dela ([Nome e cor](07-controls.md#nome-e-cor)).
+- o número e o nome do preset no cartão do canto superior esquerdo, e **BANK −** e **BANK +** ao lado dele, cada um
+  com o seu número (5 e 6);
+- as quatro cenas em **A** a **D** como placas: o número da tecla em uma aba, a letra dela em letras grandes, cinza
+  enquanto a cena não está tocando, e o nome da cena na parte de baixo (`Scene 2` até você dar um nome a ela). A cena
+  que está tocando fica inteira âmbar, o número dela em uma aba escura, a letra e o nome escuros.
 
-Na imagem, a cena 2 está tocando, com o delay ligado; a cena 3 também tem a modulação ligada.
+Na imagem, a cena 2 está tocando.
 
 | Controle | O que faz |
 |---|---|
@@ -131,8 +118,6 @@ Na imagem, a cena 2 está tocando, com o delay ligado; a cena 3 também tem a mo
 | Tocar em uma cena | Chamar a cena. |
 | Segurar uma cena | Editar a cena: ela passa a tocar e a cadeia abre ([Onde as cenas são editadas](06-scenes.md#onde-as-cenas-são-editadas)). |
 | Tocar no cartão de **BANK −** ou de **BANK +** | O mesmo que pisar nesse footswitch. |
-| Tocar em um bloco | A tela do bloco ([A tela de um bloco](05-editing-blocks.md#a-tela-de-um-bloco)). |
-| Segurar um bloco | Ligar ou desligar o bloco na cena que está tocando. |
 | **knob MENU**: girar | O preset anterior ou o próximo. |
 | **knob MENU**: apertar, ou **EFX** | A cadeia. |
 | **knobs 1, 2, 3** | Girar os knobs da tela inicial do preset, como na tela inicial do modo Presets (aqui eles não aparecem). |

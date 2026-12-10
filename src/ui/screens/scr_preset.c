@@ -1,48 +1,49 @@
 /*
- * 01 Preset (home, tab PRESET), top to bottom as the pedal is laid out: the chain as a strip of tiles (with
- * parallel lanes: the PRE blocks, lanes A and B stacked between two marks, the POST blocks; rows with ends of their
- * own: a line of tiles per row), the preset's number and name with its amp / cab, what footswitches A-D do as four
- * pills over them (the bank's four presets, the one playing in amber), and the three quick knobs in the dock.
+ * 01 Preset (home, tab PRESET), the face perforated by dots: the preset's number in stencil letters in a card that
+ * is a window in the face (a swipe on it = the next / previous preset, up / down = bank), its name under it (tap =
+ * the presets list), the chain as a ruler (a tick per slot: lit while its block is on; tap = the chain tab) and the
+ * three quick knobs as bars along the bottom: the value over the line, the target under it.
  *
  * Controls: MENU turns = previous / next preset, MENU press or EFX = chain tab (the stomp and scene tabs share
  * this), knobs 1-3 = quick knobs, CTRL = the controls map (footswitches, pedals, MIDI, quick knobs; the stomp and
  * scene tabs too).
- * Touch: tap a tile = edit that block, hold it = on/off (a bar fills along its bottom); swipe the preset name left /
- * right = next / previous preset, up / down = bank, tap it = the presets list; a pill is its footswitch: tap = step
- * on it; drag a quick knob = turn it, hold it = what it turns (the assignments).
+ * Touch: swipe the number left / right = next / previous preset, up / down = bank, tap it = the presets list; a
+ * ruler tick = the chain tab; drag a knob's bar = turn it, hold it = what it turns (the assignments).
  */
 #include "fw/presets.h"
 #include "ui/footswitch.h"
 #include "ui/i18n.h"
+#include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/dock.h"
-#include "ui/widgets/fs_keys.h"
-#include "ui/widgets/strip.h"
 #include "ui/widgets/top_bar.h"
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define STRIP_Y    (UI_TOPBAR_H + 5)
-#define TILE_H     26               /* the strip's height with one row (ui/widgets/strip.c) */
+#define CARD_Y     (UI_TOPBAR_H + 5)
+#define CARD_H     90
+#define NAME_Y     (CARD_Y + CARD_H + 8)
+#define NAME_H     30
+#define RULER_Y    (NAME_Y + NAME_H + 7)
+#define TICK_TALL  14
+#define TICK_LOW   8
+#define VALUE_Y    207               /* the quick bars: the value, the line, the target */
+#define LINE_Y     234
+#define LABEL_Y    243
 #define AVAIL      (UI_W - 2 * UI_GUTTER)
-#define PILL_H     30
-#define PILL_Y     (UI_H - UI_DOCK_H - UI_GAP - PILL_H)
-#define PILL_PAD   9
-#define PILL_NAME  (PILL_PAD + 17)  /* a pill's text, after its letter */
-#define HERO_X     (UI_GUTTER + 2)
-#define KEYS       4                /* A-D */
+#define BAR_GAP    10
+#define BAR_W      ((AVAIL - 2 * BAR_GAP) / 3)
+#define BAR_X(i)   (UI_GUTTER + (i) * (BAR_W + BAR_GAP))
+#define ARROW_PAD  13
 
-struct pill {
-    lv_obj_t *box, *key, *name;
+struct bar {
+    lv_obj_t *hit, *value, *track, *fill, *label;
 };
 
 static struct {
-    lv_obj_t *mid;
-    struct strip strip;
-    lv_obj_t *number, *name, *subtitle;
-    struct pill pills[KEYS];
-    struct dock dock;
+    lv_obj_t *card, *number, *prev, *next, *name_bar, *name, *ruler_hit;
+    lv_obj_t *ticks[PRESET_SLOTS];
+    struct bar bars[QUICK_COUNT];
 } s SDRAM_BSS;
 
 static void on_title(struct ui_ctx *ui, const struct gesture *g)
@@ -61,15 +62,12 @@ static void on_title(struct ui_ctx *ui, const struct gesture *g)
         ui_press(d < 0 ? BTN_BANK_UP : BTN_BANK_DOWN);
 }
 
-/* a pill is its footswitch (tag = the key): tap = step on it; a swipe that starts on it is the name's */
-static void on_pill(struct ui_ctx *ui, const struct gesture *g)
+static void on_ruler(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_TAP) {
-        footswitch_press(ui, g->tag);
-        ui_changed();
-    } else {
-        on_title(ui, g);
-    }
+    if (g->kind == GESTURE_TAP)
+        ui_tab(SCR_CHAIN);
+    else
+        on_title(ui, g);                            /* a swipe that starts low is the number's */
 }
 
 /* drag = turn it, hold = what it turns (the assignments, on its row) */
@@ -89,153 +87,144 @@ static void on_knob(struct ui_ctx *ui, const struct gesture *g)
         ui_param_drag(ui, q->slot, q->k, g);
 }
 
+/* a label centred on x, its baseline as the font lays it */
+static void centre_at(lv_obj_t *label, int cx, int y)
+{
+    lv_obj_update_layout(label);
+    lv_obj_set_pos(label, cx - lv_obj_get_width(label) / 2, y);
+}
+
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    static const char *const keys[KEYS] = { "A", "B", "C", "D" };
-    s.mid = theme_box(root, 0, STRIP_Y + TILE_H, UI_W, PILL_Y - STRIP_Y - TILE_H, C_BG);
-    gesture_bind(s.mid, on_title, 0);
-    strip_create(&s.strip, root, STRIP_Y, TILE_H);
+    theme_face(root);
 
-    s.number = theme_label(root, &font_hero_76, C_ACCENT, -1);
-    s.name = theme_label(root, &font_title_40, C_PRIMARY, 0);
-    theme_one_line(s.name, 100);
-    s.subtitle = theme_label(root, &font_label_14, C_SECOND, 0);
-    theme_one_line(s.subtitle, 100);
+    /* the number, a card that is a window in the face; the chevrons say a swipe moves it */
+    s.card = theme_frame(root, UI_GUTTER, CARD_Y, AVAIL, CARD_H, R_ROUND, C_OUTLINE);
+    gesture_bind(s.card, on_title, 0);
+    s.number = theme_label(s.card, &font_stencil_76, C_ACCENT, 0);
+    theme_set_text(s.number, "01A");
+    s.prev = theme_icon(s.card, &icon_prev_16, C_ACCENT);
+    s.next = theme_icon(s.card, &icon_next_16, C_ACCENT);
+    lv_obj_align(s.prev, LV_ALIGN_LEFT_MID, ARROW_PAD, 0);
+    lv_obj_align(s.next, LV_ALIGN_RIGHT_MID, -ARROW_PAD, 0);
 
-    for (int k = 0; k < KEYS; k++) {
-        struct pill *p = &s.pills[k];
-        int x = UI_GUTTER + k * (AVAIL + UI_GAP) / KEYS;
-        int w = UI_GUTTER + (k + 1) * (AVAIL + UI_GAP) / KEYS - UI_GAP - x;
-        p->box = theme_box(root, x, PILL_Y, w, PILL_H, C_SURFACE);
-        lv_obj_set_style_radius(p->box, R_CARD, 0);
-        gesture_bind(p->box, on_pill, k);
-        p->key = theme_label(p->box, &font_body_16, C_SECOND, 0);
-        lv_label_set_text_static(p->key, keys[k]);
-        lv_obj_align(p->key, LV_ALIGN_LEFT_MID, PILL_PAD, 0);
-        p->name = theme_label(p->box, &font_label_14, C_SECOND, 0);
-        theme_one_line(p->name, w - PILL_NAME - PILL_PAD);
-        lv_obj_align(p->name, LV_ALIGN_LEFT_MID, PILL_NAME, 0);
+    /* its name, in a bar of its own: the same card, a line high */
+    s.name_bar = theme_frame(root, UI_GUTTER, NAME_Y, AVAIL, NAME_H, R_CARD, C_OUTLINE);
+    gesture_bind(s.name_bar, on_title, 0);
+    s.name = theme_label(s.name_bar, &font_value_20, C_PRIMARY, 0);
+    lv_obj_set_width(s.name, AVAIL - 2 * 16);
+    lv_obj_set_style_text_align(s.name, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_center(s.name);
+
+    /* the chain as a ruler: one tick per slot, tall while the slot has a block */
+    s.ruler_hit = theme_box(root, 0, RULER_Y - 3, UI_W, TICK_TALL + 6, C_BG);
+    lv_obj_set_style_bg_opa(s.ruler_hit, LV_OPA_TRANSP, 0);
+    gesture_bind(s.ruler_hit, on_ruler, 0);
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        int x = UI_GUTTER + i * (AVAIL - 2) / (PRESET_SLOTS - 1);
+        s.ticks[i] = theme_box(root, x, RULER_Y, 2, TICK_LOW, C_OUTLINE);
     }
-    dock_create(&s.dock, root);
-    for (int i = 0; i < QUICK_COUNT; i++)
-        gesture_bind_hold(s.dock.cell[i].box, on_knob, i, s.dock.cell[i].hold);
-}
 
-/* what A-D do in this mode, as the footswitches would: the bank's presets (the factory's, and most presets'), else
-   what the key does in the stomp cards' words */
-static void refresh_pills(struct ui_ctx *ui)
-{
-    const struct rig *r = ui->rig;
-    int bank = r->index / KEYS, mode = footswitch_mode_bit(ui);
-    for (int k = 0; k < KEYS; k++) {
-        struct pill *p = &s.pills[k];
-        const struct control *l = control_first(r, k, mode, 0, CA_NONE);
-        char text[48], stored[PRESET_NAME_LEN + 1];
-        int lit = 0, quiet = 0;
-        if (l && l->action == CA_FN && l->arg >= FSF_PRESET_A && l->arg <= FSF_PRESET_D) {
-            int n = l->arg - FSF_PRESET_A;
-            lit = bank * KEYS + n == r->index;
-            /* the playing one as edited, the others as stored: read every time (a table look-up), the Studio may
-               have stored or moved one of them meanwhile */
-            presets_name(&r->src, bank * KEYS + n, stored);
-            const char *name = lit ? r->preset.name : stored;
-            quiet = !name[0];
-            lv_snprintf(text, sizeof text, "%s", name[0] ? name : T(MSG_SCREENS_EMPTY));
-        } else if (!l || l->action == CA_NOTHING) {
-            quiet = 1;
-            lv_snprintf(text, sizeof text, "%s", T(MSG_PRESET_NOTHING));
-        } else {                                    /* as the stomp card names it: its own name, else its links */
-            const char *own = control_table(r, k, mode, 0)->label[k];
-            fs_key_text(ui, k, mode, 0, text, sizeof text);
-            if (own[0] && !control_alt(r, k, mode))
-                lv_snprintf(text, sizeof text, "%s", own);
-            lit = control_state(r, k, mode, 0) == 1;
-        }
-        theme_set_bg(p->box, lit ? C_ACCENT_BG : C_SURFACE);
-        theme_set_color(p->key, lit ? C_ACCENT : C_SECOND);
-        theme_set_text(p->name, text);
-        theme_set_color(p->name, lit ? C_PRIMARY : quiet ? C_QUIET : C_SECOND);
-    }
-}
-
-static void refresh_knobs(struct ui_ctx *ui)
-{
+    /* the three quick knobs: the value over a line, the target under it */
     for (int i = 0; i < QUICK_COUNT; i++) {
-        const struct quick_knob *q = &ui->assign.quick[i];
-        char value[24];
-        if (q->slot == QUICK_VOLUME) {
-            lv_snprintf(value, sizeof value, "%d", ui->rig->preset.volume);
-            dock_set(&s.dock, i, T(MSG_PRESET_VOLUME), "", value, ui->rig->preset.volume / 100.0f, C_ACCENT, 0);
-            continue;
+        struct bar *b = &s.bars[i];
+        b->value = theme_label(root, &font_value_20, C_ACCENT, 0);
+        lv_obj_set_width(b->value, BAR_W);
+        lv_obj_set_style_text_align(b->value, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_pos(b->value, BAR_X(i), VALUE_Y);
+        theme_one_line(b->value, BAR_W);
+        b->track = theme_box(root, BAR_X(i), LINE_Y, BAR_W, 2, C_OUTLINE);
+        b->fill = theme_box(root, BAR_X(i), LINE_Y, 0, 2, C_ACCENT);
+        b->label = theme_label(root, &font_tag_15, C_PRIMARY, 0);
+        lv_obj_set_width(b->label, BAR_W);
+        lv_obj_set_style_text_align(b->label, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_pos(b->label, BAR_X(i), LABEL_Y);
+        theme_one_line(b->label, BAR_W);
+        b->hit = theme_box(root, BAR_X(i) - 2, VALUE_Y - 4, BAR_W + 4, UI_H - VALUE_Y, C_BG);
+        lv_obj_set_style_bg_opa(b->hit, LV_OPA_TRANSP, 0);
+        gesture_bind_hold(b->hit, on_knob, i, 0);
+    }
+}
+
+/* the block's place in the chain grid, like "A3-DRV": the row's letter, the column and the menu tag */
+static void quick_tag(struct ui_ctx *ui, int slot, char *out, unsigned size)
+{
+    const char *tag = ui_slot_tag(ui, slot);
+    if (slot >= 0) {
+        for (int i = 0; i < ui->topo.count; i++) {
+            const struct topo_node *n = &ui->topo.node[i];
+            if (n->slot == slot && n->cell >= 0) {
+                lv_snprintf(out, size, "%c%d-%s", n->cell / ROUTE_COLS ? 'B' : 'A', n->cell % ROUTE_COLS + 1, tag);
+                return;
+            }
         }
-        if (q->slot == QUICK_BPM) {                 /* the global tempo: the preset's is not what plays */
-            int bpm = ui->rig->preset.bpm, global = ui->rig->global_bpm != 0;
-            lv_snprintf(value, sizeof value, "%d", bpm);
-            dock_set(&s.dock, i, "BPM", global ? T(MSG_PRESET_GLOBAL) : "", value, (bpm - 40) / 260.0f, C_ACCENT,
-                     global);
-            continue;
-        }
+    }
+    lv_snprintf(out, size, "%s", tag);
+}
+
+/* one quick knob: its value, the line's fill, the target under it */
+static void refresh_bar(struct ui_ctx *ui, int i)
+{
+    struct bar *b = &s.bars[i];
+    const struct quick_knob *q = &ui->assign.quick[i];
+    char value[24], text[48];
+    float frac = 0.0f;
+    if (q->slot == QUICK_VOLUME) {
+        lv_snprintf(value, sizeof value, "%d", ui->rig->preset.volume);
+        lv_snprintf(text, sizeof text, "%s", T(MSG_PRESET_VOLUME));
+        frac = ui->rig->preset.volume / 100.0f;
+    } else if (q->slot == QUICK_BPM) {
+        int bpm = ui->rig->preset.bpm;
+        lv_snprintf(value, sizeof value, "%d", bpm);
+        lv_snprintf(text, sizeof text, "BPM%s%s", ui->rig->global_bpm ? " \xC2\xB7 " : "",
+                    ui->rig->global_bpm ? T(MSG_PRESET_GLOBAL) : "");
+        frac = (bpm - 40) / 260.0f;
+    } else {
         struct rig_param p;
         if (q->slot < 0 || rig_param(ui->rig, q->slot, q->k, &p) != 0) {
-            dock_set(&s.dock, i, "", "", "\xE2\x80\x93", -1, C_ACCENT, 1);
-            continue;
+            theme_set_text(b->value, "\xE2\x80\x93");
+            theme_set_text(b->label, "");
+            lv_obj_set_width(b->fill, 0);
+            return;
         }
-        dock_set(&s.dock, i, p.def.name, ui_slot_tag(ui, q->slot), p.text, ui_param_frac(&p),
-                 theme_menu_color(ui->rig->preset.slot[q->slot].menu), 0);
+        char tag[24];
+        quick_tag(ui, q->slot, tag, sizeof tag);
+        lv_snprintf(value, sizeof value, "%s", p.text);
+        lv_snprintf(text, sizeof text, "%s %s", tag, p.def.name);
+        frac = ui_param_frac(&p);
     }
+    theme_set_text(b->value, value);
+    theme_set_text(b->label, text);
+    int w = (int)(frac * BAR_W + 0.5f);
+    lv_obj_set_width(b->fill, w);
 }
 
 static void refresh(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
-    char label[8], sub[64];
+    char label[8], name[PRESET_NAME_LEN + 1];
     top_bar_tabs(SCR_PRESET);
-    int strip = strip_refresh(&s.strip, ui, 0);
-    lv_obj_set_height(s.strip.row, strip);
-    /* the number and the name take what the strip leaves above the pills */
-    int y0 = STRIP_Y + strip + UI_GAP, hh = PILL_Y - UI_GAP - y0;
-    lv_obj_set_y(s.mid, y0);
-    lv_obj_set_height(s.mid, hh);
 
     preset_label(r->index, label);
     theme_set_text(s.number, label);
-    theme_set_text(s.name, r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
-    theme_set_color(s.name, r->preset.name[0] ? C_PRIMARY : C_QUIET);
-    /* subtitle: the amp and cab of the preset, like "Brit 800 · 4x12 V30" */
-    sub[0] = 0;
-    int amp = -1, cab = -1;
-    for (int pos = 0; pos < r->preset.count; pos++) {
-        int slot = r->preset.order[pos], m = r->preset.slot[slot].menu;
-        if (amp < 0 && (m == MENU_AMP || m == MENU_CLONE))
-            amp = slot;
-        if (cab < 0 && (m == MENU_CAB || m == MENU_IR))
-            cab = slot;
-    }
-    char a[24] = "", c[24] = "";
-    if (amp >= 0)
-        ui_slot_name(ui, amp, a, sizeof a);
-    if (cab >= 0)
-        ui_slot_name(ui, cab, c, sizeof c);
-    lv_snprintf(sub, sizeof sub, "%s%s%s", a, a[0] && c[0] ? " \xC2\xB7 " : "", c);
-    if (!sub[0])
-        lv_snprintf(sub, sizeof sub, "%s", T(r->origin == PRESET_USER ? MSG_PRESET_USER : MSG_PRESET_FACTORY));
-    theme_set_text(s.subtitle, sub);
-
-    /* the number, and next to it the name over the subtitle: both centred on the area's middle by what is drawn
-       of them (the capitals), not by their lines */
-    int num_h = lv_font_get_line_height(&font_hero_76), name_h = lv_font_get_line_height(&font_title_40);
-    lv_obj_set_pos(s.number, HERO_X, y0 + (hh - num_h) / 2 + 3);
     lv_obj_update_layout(s.number);
-    int x = HERO_X + lv_obj_get_width(s.number) + 14;
-    int top = y0 + hh / 2 - 35;
-    lv_obj_set_pos(s.name, x, top);
-    lv_obj_set_width(s.name, UI_W - UI_GUTTER - x);
-    lv_obj_set_pos(s.subtitle, x + 2, top + name_h - 3);
-    lv_obj_set_width(s.subtitle, UI_W - UI_GUTTER - x - 2);
+    lv_obj_align(s.number, LV_ALIGN_CENTER, 0, 1);
+    lv_snprintf(name, sizeof name, "%s", r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
+    theme_set_text(s.name, name);
+    theme_set_color(s.name, r->preset.name[0] ? C_PRIMARY : C_QUIET);
 
-    refresh_pills(ui);
-    refresh_knobs(ui);
+    /* the ruler: a slot with a block is tall, its block on amber, off quiet; an empty slot is a low line */
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        int used = i < r->preset.count;
+        int slot = used ? r->preset.order[i] : -1;
+        int on = used && r->preset.slot[slot].on;
+        lv_obj_set_height(s.ticks[i], used ? TICK_TALL : TICK_LOW);
+        lv_obj_set_y(s.ticks[i], used ? RULER_Y : RULER_Y + (TICK_TALL - TICK_LOW) / 2);
+        theme_set_bg(s.ticks[i], on ? C_ACCENT : used ? C_FAINT : C_OUTLINE);
+    }
+    for (int i = 0; i < QUICK_COUNT; i++)
+        refresh_bar(ui, i);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)

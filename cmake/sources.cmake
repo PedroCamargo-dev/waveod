@@ -131,6 +131,7 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/card_row.c
     ui/widgets/dock.c
     ui/widgets/fs_keys.c
+    ui/widgets/home_card.c
     ui/widgets/list_col.c
     ui/widgets/mod_graph.c
     ui/widgets/segs.c
@@ -141,8 +142,11 @@ set(WAVEOD_APP_SOURCES
     ui/fonts/font_body_16.c
     ui/fonts/font_hero_76.c
     ui/fonts/font_label_14.c
+    ui/fonts/font_letter_44.c
     ui/fonts/font_letter_26.c
     ui/fonts/font_note_140.c
+    ui/fonts/font_stencil_30.c
+    ui/fonts/font_stencil_76.c
     ui/fonts/font_tag_15.c
     ui/fonts/font_title_40.c
     ui/fonts/font_value_20.c

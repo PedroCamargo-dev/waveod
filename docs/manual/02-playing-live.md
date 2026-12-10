@@ -28,19 +28,17 @@ What each footswitch does is part of the preset, or set for every preset, and yo
 
 ![The home screen in Presets mode](images/02_preset.png)
 
-The home screen of Presets mode. Under the [top bar](01-getting-around.md#the-top-bar), from top to bottom:
+The home screen of Presets mode, the face perforated by dots. Under the
+[top bar](01-getting-around.md#the-top-bar), from top to bottom:
 
-- **The chain**: a row of tiles, one for each block, in the colour of its kind while it is on and grey while it is
-  off. A chain that splits in two shows its two paths one above the other.
-- **The preset**: its number in large amber type and its name, with the amp and the cab of the chain under the name
-  (`Brit 50JP · Brit MD 4x12`). A preset without an amp or a cab says `Factory preset` or `User preset` there
-  instead, and a place with no preset in it shows `(empty)`.
-- **Four pills** over **A** to **D**: what the footswitches do. As the pedal comes they show the four presets of the
-  bank, the one playing in amber. A footswitch that does something else shows it as the Stomp home screen would
-  (lit while it is on), and one that does nothing says `Nothing`.
-- **The knob cards**: the [home screen knobs](01-getting-around.md#the-knob-cards), the three values the preset puts
-  on **Knobs 1, 2, 3**. Each card shows the value's name, the kind of its block (`DYN`) and the value. A tempo card
-  says `Global` while the global tempo is in use, since the preset's own tempo is not the one playing then.
+- **The preset**: its number in a card, in large stencil type (`01B` is bank 1, preset B), with a chevron on each
+  side for the previous and next preset, and its name in a bar under it.
+- **The chain as a ruler**: one tick per slot of the chain, tall while the slot has a block and amber while that
+  block is on; an empty slot is a short grey line. Tap it for the chain ([The chain](04-chain.md#the-chain-screen)).
+- **The three bars**: the [home screen knobs](01-getting-around.md#the-knob-cards), the three values the preset puts
+  on **Knobs 1, 2, 3**. Each bar shows the value in amber over its line, and under it where the value comes from
+  (`A3-DRV Volume`: the block's cell and its kind, then the value's name). A tempo bar says `Global` while the
+  global tempo is in use, since the preset's own tempo is not the one playing then.
 
 Unsaved changes turn the save button in the top bar amber.
 
@@ -53,14 +51,12 @@ Unsaved changes turn the save button in the top bar amber.
 | **MENU knob**: push, or **EFX** | The chain ([The chain](04-chain.md#the-chain-screen)). |
 | **Knobs 1, 2, 3** | Turn the three home screen knobs. |
 | **CTRL** | The footswitch map: what the footswitches, pedals, MIDI and knobs do ([The footswitch map](07-controls.md#the-footswitch-map)). |
-| Tap a block | Its screen ([A block's screen](05-editing-blocks.md#a-blocks-screen)). |
-| Hold a block | Turn it on or off (a bar fills along its bottom first; [Using the touch screen](01-getting-around.md#using-the-touch-screen)). |
 | Tap the preset's number or name | The preset list ([below](#the-preset-list)). |
+| Tap a tick of the ruler | The chain ([The chain](04-chain.md#the-chain-screen)). |
 | Swipe the preset's name left or right | The next (to the left) or previous preset. |
 | Swipe the preset's name up or down | The same as stepping on **BANK +** (up) or **BANK −** (down). |
-| Tap a pill | The same as stepping on its footswitch. |
-| Drag a knob card | Turn its value. |
-| Hold a knob card | Choose what the three knobs turn (`Home screen knobs`, [The home screen knobs](07-controls.md#the-home-screen-knobs)). |
+| Drag a bar | Turn its value. |
+| Hold a bar | Choose what the three knobs turn (`Home screen knobs`, [The home screen knobs](07-controls.md#the-home-screen-knobs)). |
 | **EXIT** | Nothing: this is the home screen. |
 | Other buttons | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
@@ -70,21 +66,17 @@ Unsaved changes turn the save button in the top bar amber.
 
 The home screen of Stomp mode. Each card is a footswitch, placed like the footswitches on the pedal: **A** to **D**
 along the bottom, **BANK −** and **BANK +** above **C** and **D**. The preset's number and name sit in the top left
-corner.
+card.
 
-A card shows what its footswitch does when you step on it:
+Every card carries its number in a tab at the corner (1 to 4 on **A** to **D**, 5 and 6 on the banks) and the key's
+letter in large type, grey while its block is off and amber while it is on. Under it, a card shows what its
+footswitch does when you step on it:
 
-- usually a block, by its name (`Blues OD`), or a few blocks: the first one's name and how many more (`Blues OD +2`);
-- or a job, such as `Tap tempo` (with the tempo under it, `120 BPM`) or `Bank 02` on **BANK +**.
+- usually a block: the cell it sits in (`A3`) and its kind (`DRV`), with `On` or `Off` beside it;
+- or a job, such as `Tap tempo`, or `BANK −` / `BANK +` on the banks.
 
-A card that switches something says `On` or `Off` under its name, and while it is on it takes the colour of its
-block (or the colour you gave the footswitch). The dot in its top right corner is filled while it is on and a ring
-while it is off. At the bottom of a card, `Hold: Tuner` (for example) says what holding the footswitch does, and
-`Every preset` that what it does is set for every preset. A footswitch with a second function shows `F2` in its
-corner while the second function plays ([The second function](07-controls.md#the-second-function)).
-
-The line between the two rows says what the pairs do: `A + B` (`Tuner`), `B + C` (nothing, as the pedal comes) and
-`C + D` (`Looper`); see [Two footswitches at once](#two-footswitches-at-once). It only shows: tapping it does nothing.
+A bar along the bottom of the card is amber while the block is on. Holding a card opens its block's screen, or, for
+a key without a block, that key's links.
 
 | Control | What it does |
 |---|---|
@@ -109,16 +101,13 @@ scenes on the chain; [Where scenes are edited](06-scenes.md#where-scenes-are-edi
 
 From top to bottom:
 
-- the preset's number and name in the top left corner, and **BANK −** and **BANK +** above **C** and **D**, with what
-  they do (`Bank 60`, `Bank 02`);
-- the chain, as on the Presets home screen but always on one line: each block in its colour while it is on in the
-  scene playing;
-- the four scenes on **A** to **D**: each card has the scene's name (`Scene 2` until you give it one) and, along its
-  bottom, a mark for each block of the chain, in the block's colour when it is on in that scene. The scene playing is
-  framed and says `Playing` (`2 · playing` when the scene has a name of its own); it is amber, or the colour you gave
-  its footswitch ([Name and colour](07-controls.md#name-and-colour)).
+- the preset's number and name in the top left card, and **BANK −** and **BANK +** beside it, each with its number
+  (5 and 6);
+- the four scenes on **A** to **D** as plates: the key's number in a tab, its letter in large type, grey while the
+  scene is not playing, and the scene's name at the bottom (`Scene 2` until you give it one). The scene playing turns
+  whole amber, its number in a dark tab, the letter and the name dark.
 
-In the picture scene 2 plays, with the delay on; scene 3 also has the modulation on.
+In the picture scene 2 plays.
 
 | Control | What it does |
 |---|---|
@@ -127,8 +116,6 @@ In the picture scene 2 plays, with the delay on; scene 3 also has the modulation
 | Tap a scene | Call it. |
 | Hold a scene | Edit it: it plays and the chain opens ([Where scenes are edited](06-scenes.md#where-scenes-are-edited)). |
 | Tap the **BANK −** or **BANK +** card | The same as stepping on that footswitch. |
-| Tap a block | Its screen ([A block's screen](05-editing-blocks.md#a-blocks-screen)). |
-| Hold a block | Turn it on or off in the scene playing. |
 | **MENU knob**: turn | The previous or next preset. |
 | **MENU knob**: push, or **EFX** | The chain. |
 | **Knobs 1, 2, 3** | Turn the preset's home screen knobs, as on the Presets home screen (they are not shown here). |

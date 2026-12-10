@@ -39,6 +39,7 @@ enum theme_role {
     TR_ACCENT_DIM,  /* 0x93692C the accent half way to the ground */
     TR_ACCENT_LOW,  /* 0x5C4520 the accent dim on a surface */
     TR_ON_FILL,     /* 0x1A1204 an icon on a green / amber button */
+    TR_OUTLINE,     /* 0x2E2D2A the hairline of a card that is a window in the face */
     TR_COUNT
 };
 
@@ -68,6 +69,7 @@ extern const uint32_t *theme_now;           /* the chosen theme's values, by rol
 #define C_DEEP        theme_rgb(TR_DEEP)
 #define C_MID         theme_rgb(TR_MID)
 #define C_FAINT       theme_rgb(TR_FAINT)
+#define C_OUTLINE     theme_rgb(TR_OUTLINE)
 
 /* The theme from now on (out of range: THEME_DARK). Objects made before keep their colours: theme_recolour gives
    an object and its children the new theme's value wherever they hold the old one's (ui.c, for the top layer; the
@@ -97,6 +99,9 @@ LV_FONT_DECLARE(font_value_26)
 LV_FONT_DECLARE(font_letter_26)
 LV_FONT_DECLARE(font_title_40)
 LV_FONT_DECLARE(font_hero_76)
+LV_FONT_DECLARE(font_letter_44)             /* the homes' big key letters, A-D */
+LV_FONT_DECLARE(font_stencil_30)            /* the preset's number, stencil, in the homes' corner */
+LV_FONT_DECLARE(font_stencil_76)            /* and over the preset tab, big */
 
 static inline lv_color_t rgb(uint32_t c) { return lv_color_hex(c); }
 
@@ -107,6 +112,13 @@ uint32_t theme_led_colour(int led);              /* enum led_colour as a screen 
 
 /* A plain rectangle with no padding, border, radius or scrolling. */
 lv_obj_t *theme_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg);
+
+/* The perforated face: the ground with a dot every 8 px, tiled over the whole of `root` (the homes' backdrop).
+   Cards over it are transparent (theme_frame), so one grid crosses the screen. */
+void theme_face(lv_obj_t *root);
+
+/* A card that is a window in the face: no fill, a one px line and the radius (R_CARD or R_ROUND). */
+lv_obj_t *theme_frame(lv_obj_t *parent, int x, int y, int w, int h, int radius, uint32_t line);
 
 /* A label with font, colour and letter spacing. */
 lv_obj_t *theme_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int letter_space);
