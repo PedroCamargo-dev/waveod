@@ -138,10 +138,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     /* the destination: children sit inside the ring */
-    s.dest = theme_box(root, CARD_X, DEST_Y, CARD_W, DEST_H, C_SURFACE);
-    lv_obj_set_style_radius(s.dest, R_CARD, 0);
+    s.dest = theme_frame(root, CARD_X, DEST_Y, CARD_W, DEST_H, R_CARD, C_PRIMARY);
     lv_obj_set_style_border_width(s.dest, RING, 0);
-    lv_obj_set_style_border_color(s.dest, rgb(C_PRIMARY), 0);
     gesture_bind(s.dest, on_dest, 0);
     s.number = theme_label(s.dest, &font_title_40, C_ACCENT, 0);
     lv_obj_set_pos(s.number, NUM_X - RING, (DEST_H - 2 * RING - lv_font_get_line_height(&font_title_40)) / 2);
@@ -166,11 +164,12 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
 
     /* the name it is saved under (tap = the keyboard), the bank (knob 2) */
-    lv_obj_t *rows = theme_box(root, CARD_X, ROWS_Y, CARD_W, 2 * ROW_H + 1, C_SURFACE);
-    lv_obj_set_style_radius(rows, R_CARD, 0);
+    lv_obj_t *rows = theme_frame(root, CARD_X, ROWS_Y, CARD_W, 2 * ROW_H + 1, R_CARD, C_OUTLINE);
     lv_obj_t *row = theme_box(rows, 0, 0, CARD_W, ROW_H, C_SURFACE);
     lv_obj_set_style_radius(row, R_CARD, 0);
+    lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_color(row, rgb(C_RAISED), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
     gesture_bind(row, on_name, 0);
     lv_obj_t *t = theme_label(row, &font_body_16, C_PRIMARY, 0);
     lv_label_set_text(t, T(MSG_SAVE_ROW_NAME));
