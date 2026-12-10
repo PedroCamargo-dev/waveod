@@ -18,6 +18,11 @@ git fetch fork
 
 if git merge-base --is-ancestor origin/main main; then
     echo "Marcos' main is already in main."
+    # a merge resolved by hand (the script stopped on conflicts) still has to go to fork/main
+    if ! git merge-base --is-ancestor main fork/main; then
+        git push fork main
+        echo "Done: fork/main now has main's $(git rev-parse --short main)."
+    fi
     exit 0
 fi
 
