@@ -4,6 +4,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio: the controls editor plays the preset that plays as you edit it. Modulators, footswitch links,
+  pedals and MIDI CCs are heard on the pedal at each change, without writing anything first; the header shows
+  `Live`. The preset counts as modified, and `Save preset` stores the controls with the preset's other edits, as
+  the pedal's SAVE does; the editor stays open. Closing with changes asks whether to save them, keep them unsaved
+  (like edits to the chain) or undo them. On another preset, or if another preset starts playing (`Not playing`),
+  the editor writes the stored preset as before. Needs a pedal whose waveod has it (protocol 23).
 - Presets can be deleted, on the pedal and in waveod Studio; the place is left free, shown as `(empty)`, and the
   other presets stay where they are. On the pedal, open the preset list and hold a preset (or press CTRL on the one
   the white ring is on): a question shows its number and name, and MENU or Delete deletes it, EXIT or Cancel keep

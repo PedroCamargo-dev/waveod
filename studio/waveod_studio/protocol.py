@@ -42,6 +42,7 @@ FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  
 CLOCKS = 0x1F000027                                                 # protocol 20: the clock tree's registers
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
+LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -379,6 +380,15 @@ class Pedal:
         idx, err = struct.unpack_from('<Ii', r)
         if err:
             raise PedalError(tr('py.erase_failed', n=index, error=error_text(err)))
+
+    def live(self, index, data):
+        """the edited preset's control table and modulators from `data` (waveod's format holding a CONTROLS chunk
+        and maybe a MODS one; modulators left out are off), played at once and not stored: the preset counts as
+        modified. Refused unless `index` is the preset that plays (protocol 23)"""
+        r = self.request(LIVE, struct.pack('<II', index, len(data)) + bytes(data))
+        idx, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.live_failed', n=index, error=error_text(err)))
 
     def _pair(self, cmd, a, b):
         r = self.request(cmd, struct.pack('<II', a, b), timeout=8.0)

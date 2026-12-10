@@ -53,7 +53,7 @@ const NO_FILES = 'Arquivos só no app (waveod-studio-web.bat): a demonstração 
 
 const FIX = data as unknown as Fixture;
 /** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (deleting a preset: 22) */
-const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 22);
+const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 23);
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -577,18 +577,20 @@ export class DemoBackend implements Backend {
 
   // ---------------------------------------------------------------- the control tables
   private ctlWritten = new Map<number, { table: CtlTable; mods: ModSettings[] | null }>();
+  private ctlLive = new Map<number, { table: CtlTable; mods: ModSettings[] | null }>();   // the edited preset's
   private glob: CtlTable | null = FIX.ctl ? clone(FIX.ctl.global) : null;
 
-  async controls(index: number): Promise<ControlsData> {
+  async controls(index: number, edited = false): Promise<ControlsData> {
     await delay(160);
     const at = this.places[index];
     const src = at && at.src >= 0 ? FIX.ctl?.presets[String(at.src)] : undefined;
     if (!src) throw new Error(at && at.src >= 0 ? 'A demonstração não tem os controles deste preset.' : 'Lugar vazio.');
     const off: ModSettings = { type: 'off', shape: 'sine', sync: 0, rate: 1, steps: 8, phase: 0, glide: 0, sens: 0,
                                attack: 10, release: 200, step: [0, 14, 28, 42, 57, 71, 85, 100, 0, 14, 28, 42, 57, 71, 85, 100] };
-    const w = this.ctlWritten.get(index);
+    const live = edited && index === this.index;
+    const w = (live ? this.ctlLive.get(index) : undefined) ?? this.ctlWritten.get(index);
     return {
-      ...clone(src), index, name: at.name, own: src.own || !!w,
+      ...clone(src), index, live, modified: live && !!this.cur().dirty, name: at.name, own: src.own || !!w,
       blocks: src.blocks.map((b) => ({ slot: b.slot, menu: b.menu, name: b.name, params: clone(FIX.ctl!.models[b.model]) })),
       table: clone(w?.table ?? src.table),
       mods: clone(w?.mods ?? (src.mods ?? [null, null, null, null]).map((m) => m ?? off)),
@@ -608,6 +610,17 @@ export class DemoBackend implements Backend {
       d.controls = true;
       if (mods) d.mods = mods.filter((m) => m.type !== 'off').length;
     }
+    return table.links.length;
+  }
+
+  /** the edited preset's table, apart from the stored one until SAVE (a load drops it); the preset is modified */
+  async liveControls(index: number, table: CtlTable, mods: ModSettings[] | null) {
+    await delay(40);
+    if (index !== this.index) throw new Error('not the preset that plays');
+    const before = this.ctlLive.get(index) ?? this.ctlWritten.get(index);
+    this.ctlLive.set(index, { table: clone(table), mods: clone(mods ?? before?.mods ?? null) });
+    this.cur().dirty = true;
+    this.gen++;
     return table.links.length;
   }
 
@@ -961,6 +974,7 @@ export class DemoBackend implements Backend {
   async load(index: number) {
     await delay(60);
     this.rigs.delete(index);
+    this.ctlLive.clear();                     // the edited preset's live controls go with its other edits
     this.index = index;
     this.gen++;
   }
@@ -1057,6 +1071,9 @@ export class DemoBackend implements Backend {
         const was = this.places[this.index];
         this.places[a] = { ...was, name: r.name, place: 0, origin: 0 };
         r.dirty = false;
+        const live = this.ctlLive.get(this.index);
+        if (live) this.ctlWritten.set(a, live);     // the live controls stored with the rest
+        this.ctlLive.clear();
         if (a !== this.index) {
           this.rigs.delete(this.index);         // the old place keeps what it had stored
           this.places[this.index] = was;

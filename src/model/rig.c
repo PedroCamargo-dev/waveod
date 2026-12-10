@@ -36,6 +36,20 @@ void rig_set_dirty(struct rig *r, int dirty)
     emit(r, RIG_EV_DIRTY, r->dirty, 0);
 }
 
+void rig_set_controls(struct rig *r, const struct preset_controls *c, const struct preset_mods *m)
+{
+    struct preset_controls *now = &r->preset.controls;
+    if (c->count != now->count || memcmp(c->c, now->c, (size_t)c->count * sizeof c->c[0]) != 0)
+        memset(r->midi_sent, 0, sizeof r->midi_sent);
+    for (int k = 0; k < CK_KEYS; k++)
+        if (c->keymode[k] != now->keymode[k])
+            r->alt_keys &= (uint8_t)~(1u << k);
+    *now = *c;
+    r->preset.mods = *m;
+    rig_set_dirty(r, 1);
+    r->gen++;                                   /* the screens and the modulators read them again */
+}
+
 static void notice(struct rig *r, const char *text)
 {
     strncpy(r->notice, text, RIG_NOTICE_LEN - 1);

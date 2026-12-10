@@ -118,6 +118,7 @@
   "studio.py.global_not_written": "global controls not written: {error}",
   "studio.py.put_failed": "preset {n} not written: {error}",
   "studio.py.erase_failed": "preset {n} not deleted: {error}",
+  "studio.py.live_failed": "preset {n} did not take the controls: {error}",
   "studio.py.erase_undo_gone": "There is no deletion of {label} to undo.",
   "studio.py.erase_undo_taken": "{label} holds another preset now: the deleted one was not put back.",
   "studio.py.lib_too_big": "the library ({size} KB) does not fit in the pedal ({capacity} KB)",

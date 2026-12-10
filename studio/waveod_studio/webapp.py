@@ -1150,20 +1150,27 @@ class Api:
                     modules=[module_view(m) for m in lib])
 
     # ------------------------------------------------------------------ the control tables (protocols 2 and 3)
-    def controls(self, index):
+    def controls(self, index, edited=False):
         """what the controls editor needs of preset `index`: its table as the pedal plays it (converted from the
         original's fields when it has none), the blocks and parameters a link can point at, the knobs' stored
-        values (a footswitch link starts from them), the scenes' names, the modulators and the global table"""
+        values (a footswitch link starts from them), the scenes' names, the modulators and the global table.
+        `edited`: the preset that plays as it is now, its unsaved edits included (the live editor), when `index` is
+        the one that plays (else the stored one); `live` says which was read, `modified` whether it had unsaved
+        edits"""
         i = int(index)
 
         def go(p):
-            table, blocks = p.describe(i)
-            origin, data = p.get(i)
+            info = p.info()
+            live = bool(edited) and info['active'] == i
+            src = P.EDITED if live else i
+            table, blocks = p.describe(src)
+            origin, data = p.get(src)
             glob = p.global_controls() if (self._info or {}).get('protocol', 0) >= 3 else None
-            return table, blocks, origin, data, glob
-        table, blocks, origin, data, glob = self._call(go)
+            return table, blocks, origin, data, glob, live, live and info['modified']
+        table, blocks, origin, data, glob, live, modified = self._call(go)
         pr = WP.Preset.decode(data)
-        return dict(index=i, name=pr.name, own=pr.chunk(WP.CONTROLS) is not None, table=table_view(table),
+        return dict(index=i, live=live, modified=modified, name=pr.name, own=pr.chunk(WP.CONTROLS) is not None,
+                    table=table_view(table),
                     blocks=[dict(slot=b.slot, menu=b.menu, name=b.name,
                                  params=[dict(index=q.index, knob=q.knob, name=q.name, min=q.min, max=q.max,
                                               step=q.step) for q in b.params]) for b in blocks],
@@ -1184,6 +1191,23 @@ class Api:
             if ms is not None:
                 pr.set_mods(ms)
             p.put(i, pr.encode())
+        self._call(go)
+        return len(t.links)
+
+    def live_controls(self, index, table, mods=None):
+        """the edited table (and modulators) played by preset `index`, the one that plays, without storing them:
+        the pedal counts the preset as modified (protocol 23). The number of links sent."""
+        t = table_from(table)
+        ms = mods_from(mods) if mods is not None else None
+        i = int(index)
+
+        def go(p):
+            if ms is None:          # the modulators the pedal plays stay as they are
+                cur = WP.Preset.decode(p.get(P.EDITED)[1]).mods()
+            pr = WP.Preset()
+            pr.set_controls(t)
+            pr.set_mods(ms if ms is not None else cur)
+            p.live(i, pr.encode())
         self._call(go)
         return len(t.links)
 

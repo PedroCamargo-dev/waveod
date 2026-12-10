@@ -118,6 +118,7 @@
   "studio.py.global_not_written": "controlli globali non scritti: {error}",
   "studio.py.put_failed": "preset {n} non scritto: {error}",
   "studio.py.erase_failed": "preset {n} non eliminato: {error}",
+  "studio.py.live_failed": "il preset {n} non ha accettato i controlli: {error}",
   "studio.py.erase_undo_gone": "Non c'è un'eliminazione di {label} da annullare.",
   "studio.py.erase_undo_taken": "{label} ora contiene un altro preset: quello eliminato non è stato rimesso.",
   "studio.py.lib_too_big": "la libreria ({size} KB) non entra nel pedale ({capacity} KB)",

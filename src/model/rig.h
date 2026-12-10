@@ -73,6 +73,12 @@ void rig_listen(struct rig *r, rig_listener fn);
 /* the modified flag (r->dirty) as the original keeps it: setting it tells the listener when it changes */
 void rig_set_dirty(struct rig *r, int dirty);
 
+/* The edited preset's control table and modulators replaced, nothing stored (the Studio's live edits): the preset
+   counts as modified and the change is told (r->gen: modulation_poll hands the engine the new routes, the
+   modulators run on from where they are). The MIDI values sent are forgotten when the links changed; a footswitch
+   whose mode changed starts again on its first function. */
+void rig_set_controls(struct rig *r, const struct preset_controls *c, const struct preset_mods *m);
+
 /* Open the library and load the power-up preset, unless it is `avoid` (RIG_AVOID_ANY: whichever it is): then
    the rig starts at its place on an empty chain named "MODO SEGURO" (after a crash in it, or on request).
    Returns 0, 1 = started that way, -1 = no effect library. */

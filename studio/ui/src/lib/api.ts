@@ -42,8 +42,10 @@ export interface Backend {
   pickBackup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
   // the control tables (a preset's and the global one)
-  controls(index: number): Promise<ControlsData>;
+  controls(index: number, edited?: boolean): Promise<ControlsData>;
   writeControls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
+  /** protocol 23: the table and modulators played by the active preset `index`, not stored (it counts as modified) */
+  liveControls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
   globalControls(): Promise<CtlTable>;
   writeGlobalControls(table: CtlTable): Promise<number>;
   // the drums screen (MEUS RITMOS)
@@ -166,8 +168,9 @@ interface PyApi {
   backup(): Promise<BackupInfo | null>;
   pick_backup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
-  controls(index: number): Promise<ControlsData>;
+  controls(index: number, edited?: boolean): Promise<ControlsData>;
   write_controls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
+  live_controls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
   global_controls(): Promise<CtlTable>;
   write_global_controls(table: CtlTable): Promise<number>;
   drums(): Promise<DrumState>;
@@ -293,8 +296,9 @@ class PyBackend implements Backend {
   backup() { return this.api.backup(); }
   pickBackup() { return this.api.pick_backup(); }
   restore(path: string) { return this.api.restore(path); }
-  controls(index: number) { return this.api.controls(index); }
+  controls(index: number, edited = false) { return this.api.controls(index, edited); }
   writeControls(index: number, table: CtlTable, mods: ModSettings[] | null) { return this.api.write_controls(index, table, mods); }
+  liveControls(index: number, table: CtlTable, mods: ModSettings[] | null) { return this.api.live_controls(index, table, mods); }
   globalControls() { return this.api.global_controls(); }
   writeGlobalControls(table: CtlTable) { return this.api.write_global_controls(table); }
   drums() { return this.api.drums(); }

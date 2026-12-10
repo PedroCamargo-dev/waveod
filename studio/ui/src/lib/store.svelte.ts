@@ -1036,6 +1036,10 @@ class Studio {
   /** protocol 22: the pedal deletes stored presets (its place empty from then on) */
   get canErase() { return (this.hello?.protocol ?? 0) >= 22 || this.link?.transport === 'demonstração'; }
 
+  /** protocol 23: the controls editor plays the preset that plays as it is edited (links and modulators heard at
+   *  once, stored only by Save) */
+  get canLive() { return (this.hello?.protocol ?? 0) >= 23 || this.link?.transport === 'demonstração'; }
+
   /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays
    *  empty (the stored preset comes back, not the unsaved edits) */
   async erasePreset(index: number) {

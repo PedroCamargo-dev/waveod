@@ -1,6 +1,7 @@
 <!--
   THESIS: the pedal's CONTROLES / PARA ONDE screens at desk size: every key on the left, what the picked one does
-  on the right, and where the picked link goes below it. Nothing reaches the pedal before "Gravar no pedal".
+  on the right, and where the picked link goes below it. On the preset that plays every change is heard at once
+  (lib/ctl.svelte.ts `live`) and Save stores it; on another preset nothing reaches the pedal before Save.
   FORM: key rail (footswitches with their LED colour and card name, pedals, modulators, MIDI CCs) | the key's
   links as cards, the global ones greyed under them | the picked link's destination, what, when / curve, values.
 -->
@@ -61,6 +62,11 @@
   });
   let focusStep = $state<number | null>(null);
 
+  // live (the preset that plays): every change of the draft is heard on the pedal at once
+  $effect(() => {
+    if (ctl.live && ctl.draft) void ctl.sync();
+  });
+
   function keydown(e: KeyboardEvent) {
     if (e.key === 'Escape' && !studio.dialog && (e.target as HTMLElement).tagName !== 'SELECT') {
       e.preventDefault();
@@ -96,10 +102,15 @@
                 onclick={() => ctl.setMode(m.mode)}>{m.label}</button>
       {/each}
     </div>
+    {#if ctl.live}
+      <span class="live" title={t('ctl.live_hint')}><i></i>{t('ctl.live')}</span>
+    {:else if ctl.liveLost}
+      <span class="live lost" title={t('ctl.live_lost_hint')}>{t('ctl.live_lost')}</span>
+    {/if}
     <span class="usage" class:full={used >= C.CONTROL_MAX}>{t('ctl.usage', { used, max: C.CONTROL_MAX })}</span>
     <button class="ghost" onclick={() => ctl.close()} disabled={ctl.busy}>{t('common.cancel')}</button>
     <button class="primary" onclick={() => ctl.write()} disabled={!ctl.dirty || ctl.busy || ctl.loading} title="Ctrl+S">
-      <Icon name="save" size={16} stroke={2.1} /> {ctl.busy ? t('common.writing') : t('ctl.write')}
+      <Icon name="save" size={16} stroke={2.1} /> {ctl.busy ? t('common.writing') : ctl.live ? t('ctl.live_save') : t('ctl.write')}
     </button>
   </header>
 
@@ -368,6 +379,9 @@
   .seg button.on { background: var(--accent); color: var(--accent-ink); }
   .usage { font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
   .usage.full { color: var(--error); }
+  .live { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--f-value); color: var(--ok); white-space: nowrap; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .live.lost { color: var(--label); }
   .tools > .ghost, .tools > .primary {
     display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-sm);
     border: 1px solid var(--border-off); font: 600 15px var(--f-display); white-space: nowrap;

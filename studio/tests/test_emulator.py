@@ -350,8 +350,63 @@ def main():
     favorites(p)
     fx_loop(p)
     lanes(p)
+    live_controls(p)
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def live_controls(p):
+    """protocol 23 (0x1F00002A): the controls editor on the preset that plays sends its table and modulators as they
+    are edited; the pedal plays them unstored (the preset modified), and SAVE stores them"""
+    if p.info()['protocol'] < 23:
+        check(False, 'protocol 23: live controls')
+        return
+    a = p.info()['active']
+    stored = p.get(a)[1]
+    table, blocks = p.describe(PR.EDITED)
+    blk = next((b for b in blocks if b.params), None)
+    if blk is None:
+        check(False, 'live: a block with parameters in preset %d' % a)
+        return
+    q = blk.params[0]
+    t = table.copy()
+    t.links.append(controls.Link(key=controls.MOD1, modes=controls.ALL, when=controls.PRESS, action=controls.PARAM,
+                                 slot=blk.slot, arg=q.knob, off=q.min, on=q.max))
+    mods = [wvpreset.mod_default('off') for _ in range(controls.MOD_COUNT)]
+    mods[0] = wvpreset.mod_default('lfo')
+    mods[0]['rate'] = 2.5
+    pr = wvpreset.Preset()
+    pr.set_controls(t)
+    pr.set_mods(mods)
+    p.live(a, pr.encode())
+    ed = wvpreset.Preset.decode(p.get(PR.EDITED)[1]).mods()
+    t2, _ = p.describe(PR.EDITED)
+    check(len(t2.links) == len(t.links) and ed[0]['type'] == 'lfo' and abs(ed[0]['rate'] - 2.5) < 1e-6,
+          'live: the edited preset plays the table sent (%d links) and MOD 1 as an LFO at %g Hz'
+          % (len(t2.links), ed[0]['rate']))
+    check(p.info()['modified'] and p.get(a)[1] == stored, 'live: the preset counts as modified, nothing stored')
+    try:
+        p.live((a + 1) % 240, pr.encode())
+        check(False, 'live: another preset than the one that plays refused')
+    except PedalError:
+        check(True, 'live: another preset than the one that plays refused')
+    try:
+        p.live(a, b'WP\x01\x00' + bytes((12, 0, 0)))
+        check(False, 'live: modulators without a control table refused')
+    except PedalError:
+        check(True, 'live: modulators without a control table refused')
+    off = wvpreset.Preset()
+    off.set_controls(t)
+    off.set_mods([wvpreset.mod_default('off') for _ in range(controls.MOD_COUNT)])
+    p.live(a, off.encode())
+    check(all(m['type'] == 'off' for m in wvpreset.Preset.decode(p.get(PR.EDITED)[1]).mods()),
+          'live: every modulator off when none is sent')
+    p.live(a, pr.encode())
+    r = p.edit(PR.EDIT_SAVE, a)
+    kept = wvpreset.Preset.decode(p.get(a)[1]).mods()
+    check(r['result'] >= 0 and not p.info()['modified'] and kept[0]['type'] == 'lfo',
+          'live: SAVE stores the table and the modulators')
+    p.put(a, stored)                                    # the preset as it was
 
 
 def chain_screen(p):

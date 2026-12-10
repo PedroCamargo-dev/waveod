@@ -118,6 +118,7 @@
   "studio.py.global_not_written": "globale Steuerung nicht geschrieben: {error}",
   "studio.py.put_failed": "Preset {n} nicht geschrieben: {error}",
   "studio.py.erase_failed": "Preset {n} nicht gelöscht: {error}",
+  "studio.py.live_failed": "Preset {n} hat die Steuerungen nicht übernommen: {error}",
   "studio.py.erase_undo_gone": "Es gibt kein Löschen von {label}, das sich rückgängig machen lässt.",
   "studio.py.erase_undo_taken": "{label} enthält jetzt ein anderes Preset: das gelöschte wurde nicht zurückgelegt.",
   "studio.py.lib_too_big": "die Bibliothek ({size} KB) passt nicht ins Pedal ({capacity} KB)",

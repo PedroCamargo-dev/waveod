@@ -154,6 +154,7 @@ export type MsgKey =
   | 'py.global_not_written'
   | 'py.put_failed'
   | 'py.erase_failed'
+  | 'py.live_failed'
   | 'py.erase_undo_gone'
   | 'py.erase_undo_taken'
   | 'py.lib_too_big'
@@ -531,6 +532,17 @@ export type MsgKey =
   | 'ctl.no_global_fw'
   | 'ctl.discard_title'
   | 'ctl.discard_text'
+  | 'ctl.live'
+  | 'ctl.live_hint'
+  | 'ctl.live_lost'
+  | 'ctl.live_lost_hint'
+  | 'ctl.live_save'
+  | 'ctl.live_keep'
+  | 'ctl.live_undo'
+  | 'ctl.live_not_heard'
+  | 'ctl.live_lost_unsafe'
+  | 'ctl.live_close_title'
+  | 'ctl.live_close_text'
   | 'ctl.global_saved_one'
   | 'ctl.global_saved_other'
   | 'mod.knob_sync'
@@ -1880,6 +1892,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "global controls not written: {error}",
     "py.put_failed": "preset {n} not written: {error}",
     "py.erase_failed": "preset {n} not deleted: {error}",
+    "py.live_failed": "preset {n} did not take the controls: {error}",
     "py.erase_undo_gone": "There is no deletion of {label} to undo.",
     "py.erase_undo_taken": "{label} holds another preset now: the deleted one was not put back.",
     "py.lib_too_big": "the library ({size} KB) does not fit in the pedal ({capacity} KB)",
@@ -2257,6 +2270,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.no_global_fw": "The pedal's firmware has no global controls: update waveod",
     "ctl.discard_title": "Discard the changes?",
     "ctl.discard_text": "The changes to the controls are not written to the pedal yet.",
+    "ctl.live": "Live",
+    "ctl.live_hint": "This preset is playing: every change is heard on the pedal at once. Save stores it.",
+    "ctl.live_lost": "Not playing",
+    "ctl.live_lost_hint": "Another preset is playing now: changes are no longer heard. Write to the pedal stores them in this preset.",
+    "ctl.live_save": "Save preset",
+    "ctl.live_keep": "Keep unsaved",
+    "ctl.live_undo": "Undo changes",
+    "ctl.live_not_heard": "The pedal is not playing these changes yet: nothing saved.",
+    "ctl.live_lost_unsafe": "This preset had unsaved edits that went when another preset started playing. Load it and open its controls again.",
+    "ctl.live_close_title": "Keep the changes to the controls?",
+    "ctl.live_close_text": "The pedal is already playing them, but they are not saved: the preset shows as modified until you save it.",
     "ctl.global_saved_one": "Global controls written ({n} link)",
     "ctl.global_saved_other": "Global controls written ({n} links)",
     "mod.knob_sync": "Sync",
@@ -3605,6 +3629,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "controles globais não gravados: {error}",
     "py.put_failed": "preset {n} não gravado: {error}",
     "py.erase_failed": "preset {n} não apagado: {error}",
+    "py.live_failed": "o preset {n} não aceitou os controles: {error}",
     "py.erase_undo_gone": "Não há exclusão de {label} para desfazer.",
     "py.erase_undo_taken": "{label} tem outro preset agora: o apagado não foi devolvido.",
     "py.lib_too_big": "a biblioteca ({size} KB) não cabe no pedal ({capacity} KB)",
@@ -3982,6 +4007,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.no_global_fw": "O firmware do pedal não tem controles globais: atualize o waveod",
     "ctl.discard_title": "Descartar as alterações?",
     "ctl.discard_text": "As mudanças nos controles ainda não foram gravadas no pedal.",
+    "ctl.live": "Ao vivo",
+    "ctl.live_hint": "Este preset está tocando: cada mudança já soa no pedal. Salvar grava.",
+    "ctl.live_lost": "Fora do ar",
+    "ctl.live_lost_hint": "Outro preset está tocando agora: as mudanças não soam mais. Gravar no pedal guarda neste preset.",
+    "ctl.live_save": "Salvar preset",
+    "ctl.live_keep": "Manter sem salvar",
+    "ctl.live_undo": "Desfazer mudanças",
+    "ctl.live_not_heard": "O pedal ainda não está tocando essas mudanças: nada foi salvo.",
+    "ctl.live_lost_unsafe": "Este preset tinha edições não salvas, que se perderam quando outro preset começou a tocar. Carregue-o e abra os controles de novo.",
+    "ctl.live_close_title": "Manter as mudanças nos controles?",
+    "ctl.live_close_text": "O pedal já está tocando com elas, mas não foram salvas: o preset aparece como modificado até você salvar.",
     "ctl.global_saved_one": "Controles globais gravados ({n} ligação)",
     "ctl.global_saved_other": "Controles globais gravados ({n} ligações)",
     "mod.knob_sync": "Sincronia",
@@ -5330,6 +5366,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "controles globales no escritos: {error}",
     "py.put_failed": "preset {n} no escrito: {error}",
     "py.erase_failed": "preset {n} no borrado: {error}",
+    "py.live_failed": "el preset {n} no aceptó los controles: {error}",
     "py.erase_undo_gone": "No hay un borrado de {label} que deshacer.",
     "py.erase_undo_taken": "{label} tiene otro preset ahora: el borrado no se devolvió.",
     "py.lib_too_big": "la biblioteca ({size} KB) no cabe en el pedal ({capacity} KB)",
@@ -5707,6 +5744,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.no_global_fw": "El firmware del pedal no tiene controles globales: actualiza waveod",
     "ctl.discard_title": "¿Descartar los cambios?",
     "ctl.discard_text": "Los cambios en los controles todavía no se escribieron en el pedal.",
+    "ctl.live": "En vivo",
+    "ctl.live_hint": "Este preset está sonando: cada cambio se oye al instante en el pedal. Guardar lo almacena.",
+    "ctl.live_lost": "No suena",
+    "ctl.live_lost_hint": "Ahora suena otro preset: los cambios ya no se oyen. Escribir en el pedal los guarda en este preset.",
+    "ctl.live_save": "Guardar preset",
+    "ctl.live_keep": "Mantener sin guardar",
+    "ctl.live_undo": "Deshacer cambios",
+    "ctl.live_not_heard": "El pedal todavía no suena con estos cambios: no se guardó nada.",
+    "ctl.live_lost_unsafe": "Este preset tenía ediciones sin guardar, que se perdieron cuando empezó a sonar otro preset. Cárgalo y abre sus controles de nuevo.",
+    "ctl.live_close_title": "¿Mantener los cambios en los controles?",
+    "ctl.live_close_text": "El pedal ya suena con ellos, pero no están guardados: el preset aparece como modificado hasta que lo guardes.",
     "ctl.global_saved_one": "Controles globales escritos ({n} enlace)",
     "ctl.global_saved_other": "Controles globales escritos ({n} enlaces)",
     "mod.knob_sync": "Sincronización",
@@ -7055,6 +7103,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "globale Steuerung nicht geschrieben: {error}",
     "py.put_failed": "Preset {n} nicht geschrieben: {error}",
     "py.erase_failed": "Preset {n} nicht gelöscht: {error}",
+    "py.live_failed": "Preset {n} hat die Steuerungen nicht übernommen: {error}",
     "py.erase_undo_gone": "Es gibt kein Löschen von {label}, das sich rückgängig machen lässt.",
     "py.erase_undo_taken": "{label} enthält jetzt ein anderes Preset: das gelöschte wurde nicht zurückgelegt.",
     "py.lib_too_big": "die Bibliothek ({size} KB) passt nicht ins Pedal ({capacity} KB)",
@@ -7432,6 +7481,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.no_global_fw": "Die Firmware des Pedals hat keine globale Steuerung: aktualisieren Sie waveod",
     "ctl.discard_title": "Änderungen verwerfen?",
     "ctl.discard_text": "Die Änderungen an der Steuerung sind noch nicht ins Pedal geschrieben.",
+    "ctl.live": "Live",
+    "ctl.live_hint": "Dieses Preset spielt: jede Änderung ist sofort am Pedal zu hören. Speichern sichert sie.",
+    "ctl.live_lost": "Spielt nicht",
+    "ctl.live_lost_hint": "Jetzt spielt ein anderes Preset: Änderungen sind nicht mehr zu hören. Ins Pedal schreiben speichert sie in diesem Preset.",
+    "ctl.live_save": "Preset speichern",
+    "ctl.live_keep": "Ungespeichert lassen",
+    "ctl.live_undo": "Änderungen verwerfen",
+    "ctl.live_not_heard": "Das Pedal spielt diese Änderungen noch nicht: nichts gespeichert.",
+    "ctl.live_lost_unsafe": "Dieses Preset hatte ungespeicherte Änderungen, die beim Wechsel zu einem anderen Preset verloren gingen. Lade es und öffne seine Steuerungen erneut.",
+    "ctl.live_close_title": "Änderungen an den Steuerungen behalten?",
+    "ctl.live_close_text": "Das Pedal spielt sie schon, aber sie sind nicht gespeichert: das Preset gilt als geändert, bis du es speicherst.",
     "ctl.global_saved_one": "Globale Steuerung geschrieben ({n} Zuweisung)",
     "ctl.global_saved_other": "Globale Steuerung geschrieben ({n} Zuweisungen)",
     "mod.knob_sync": "Sync",
@@ -8780,6 +8840,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.global_not_written": "controlli globali non scritti: {error}",
     "py.put_failed": "preset {n} non scritto: {error}",
     "py.erase_failed": "preset {n} non eliminato: {error}",
+    "py.live_failed": "il preset {n} non ha accettato i controlli: {error}",
     "py.erase_undo_gone": "Non c'è un'eliminazione di {label} da annullare.",
     "py.erase_undo_taken": "{label} ora contiene un altro preset: quello eliminato non è stato rimesso.",
     "py.lib_too_big": "la libreria ({size} KB) non entra nel pedale ({capacity} KB)",
@@ -9157,6 +9218,17 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.no_global_fw": "Il firmware del pedale non ha controlli globali: aggiorna waveod",
     "ctl.discard_title": "Scartare le modifiche?",
     "ctl.discard_text": "Le modifiche ai controlli non sono ancora scritte nel pedale.",
+    "ctl.live": "Dal vivo",
+    "ctl.live_hint": "Questo preset sta suonando: ogni modifica si sente subito sul pedale. Salva la memorizza.",
+    "ctl.live_lost": "Non in uso",
+    "ctl.live_lost_hint": "Ora suona un altro preset: le modifiche non si sentono più. Scrivi sul pedale le salva in questo preset.",
+    "ctl.live_save": "Salva preset",
+    "ctl.live_keep": "Tieni senza salvare",
+    "ctl.live_undo": "Annulla modifiche",
+    "ctl.live_not_heard": "Il pedale non sta ancora suonando queste modifiche: nulla salvato.",
+    "ctl.live_lost_unsafe": "Questo preset aveva modifiche non salvate, perse quando ha iniziato a suonare un altro preset. Caricalo e riapri i suoi controlli.",
+    "ctl.live_close_title": "Tenere le modifiche ai controlli?",
+    "ctl.live_close_text": "Il pedale li sta già suonando, ma non sono salvati: il preset risulta modificato finché non lo salvi.",
     "ctl.global_saved_one": "Controlli globali scritti ({n} collegamento)",
     "ctl.global_saved_other": "Controlli globali scritti ({n} collegamenti)",
     "mod.knob_sync": "Sync",

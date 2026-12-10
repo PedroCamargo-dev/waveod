@@ -38,5 +38,11 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out);
    table then comes from the whole preset (wvp_decode: the original's footswitch functions). */
 int wvp_controls(const uint8_t *in, unsigned len, struct preset_controls *out);
 
+/* The control table and the modulators alone, from data in this format that holds a T_CONTROLS chunk and maybe a
+   T_MODS one (the modulators it leaves out are off, as a stored preset reads): the Studio's live edits. -1 when the
+   data is not this format or has no control table (c and m are then untouched), or the table is malformed (c and m
+   are then not to be used). */
+int wvp_live(const uint8_t *in, unsigned len, struct preset_controls *c, struct preset_mods *m);
+
 /* The name only; -1 when the data is not this format. */
 int wvp_name(const uint8_t *in, unsigned len, char out[PRESET_NAME_LEN + 1]);

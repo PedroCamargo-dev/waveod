@@ -443,6 +443,8 @@ export interface ModSettings {
 }
 export interface ControlsData {
   index: number;
+  live?: boolean;                   // asked for the edited preset: it was the one that plays, read as it is now
+  modified?: boolean;               // ... and it had unsaved edits then
   name: string;
   own: boolean;                     // the preset stores a table (else it is converted from the original's fields)
   table: CtlTable;

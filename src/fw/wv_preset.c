@@ -450,6 +450,66 @@ int wvp_decode_controls(const uint8_t *in, unsigned len, struct preset_controls 
     return decode_controls(in + 3, rd16(in + 1), out) ? 0 : -1;
 }
 
+/* the T_MODS chunk into mods (the modulators it leaves out are left as they are) */
+static void decode_mods(const uint8_t *b, unsigned n, struct preset_mods *mods)
+{
+    for (unsigned at = 0; at + MOD_BYTES <= n; at += MOD_BYTES) {
+        const uint8_t *e = b + at;
+        if (e[0] >= MOD_COUNT || e[1] >= MOD_TYPES)
+            continue;
+        struct preset_mod *m = &mods->m[e[0]];
+        preset_mod_default(m, e[1]);        /* the fields its type does not store */
+        m->type = e[1];
+        m->shape = e[2] < MS_SHAPES ? e[2] : MS_SINE;
+        m->sync = e[3] <= 11 ? e[3] : 0;
+        m->rate = rdf32(e + 4);
+        m->steps = e[8] >= 1 && e[8] <= MOD_STEPS ? e[8] : MOD_STEPS;
+        m->phase = e[9];
+        m->glide = e[10];
+        m->sens = (int8_t)e[11];
+        m->attack = rd16(e + 12);
+        m->release = rd16(e + 14);
+        if (m->type == MOD_ADSR) {
+            m->decay = rd16(e + 16);
+            m->hold = rd16(e + 18);
+            m->sustain = e[20] <= 100 ? e[20] : 100;
+            m->trig = e[21] < MT_COUNT ? e[21] : MT_HOLD;
+            for (int k = 0; k < 3; k++) {
+                int c = (int8_t)e[22 + k];
+                m->curve[k] = (int8_t)(c < -100 ? -100 : c > 100 ? 100 : c);
+            }
+            m->retrig = e[25] != 0;
+        } else {
+            memcpy(m->step, e + 16, MOD_STEPS);
+        }
+    }
+}
+
+int wvp_live(const uint8_t *in, unsigned len, struct preset_controls *c, struct preset_mods *m)
+{
+    if (!header_ok(in, len))
+        return -1;
+    struct chunk ch = { 0 };
+    int controls = 0;
+    while (next_chunk(in, len, &ch))                /* the table first: without one nothing is written */
+        if (ch.tag == T_CONTROLS)
+            controls = 1;
+    if (!controls)
+        return -1;
+    memset(m, 0, sizeof *m);                        /* left out = off, as a stored preset reads */
+    controls = 0;
+    ch.at = 0;
+    while (next_chunk(in, len, &ch)) {
+        if (ch.tag == T_CONTROLS) {
+            memset(c, 0, sizeof *c);
+            controls = decode_controls(ch.b, ch.n, c);
+        } else if (ch.tag == T_MODS) {
+            decode_mods(ch.b, ch.n, m);
+        }
+    }
+    return controls ? 0 : -1;
+}
+
 int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
 {
     preset_clear(out, "");
@@ -547,36 +607,7 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
             controls = decode_controls(b, n, &out->controls);
             break;
         case T_MODS:
-            for (unsigned at = 0; at + MOD_BYTES <= n; at += MOD_BYTES) {
-                const uint8_t *e = b + at;
-                if (e[0] >= MOD_COUNT || e[1] >= MOD_TYPES)
-                    continue;
-                struct preset_mod *m = &out->mods.m[e[0]];
-                preset_mod_default(m, e[1]);        /* the fields its type does not store */
-                m->type = e[1];
-                m->shape = e[2] < MS_SHAPES ? e[2] : MS_SINE;
-                m->sync = e[3] <= 11 ? e[3] : 0;
-                m->rate = rdf32(e + 4);
-                m->steps = e[8] >= 1 && e[8] <= MOD_STEPS ? e[8] : MOD_STEPS;
-                m->phase = e[9];
-                m->glide = e[10];
-                m->sens = (int8_t)e[11];
-                m->attack = rd16(e + 12);
-                m->release = rd16(e + 14);
-                if (m->type == MOD_ADSR) {
-                    m->decay = rd16(e + 16);
-                    m->hold = rd16(e + 18);
-                    m->sustain = e[20] <= 100 ? e[20] : 100;
-                    m->trig = e[21] < MT_COUNT ? e[21] : MT_HOLD;
-                    for (int k = 0; k < 3; k++) {
-                        int c = (int8_t)e[22 + k];
-                        m->curve[k] = (int8_t)(c < -100 ? -100 : c > 100 ? 100 : c);
-                    }
-                    m->retrig = e[25] != 0;
-                } else {
-                    memcpy(m->step, e + 16, MOD_STEPS);
-                }
-            }
+            decode_mods(b, n, &out->mods);
             break;
         default:
             break;                          /* a later version's */

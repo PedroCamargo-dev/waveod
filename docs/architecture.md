@@ -77,8 +77,10 @@ preset `map[s] - 2`, exactly like the stock loader; ids are resolved per menu wi
 waveod's own (`editor/wv_msgs.c`): pedal info, the preset list, presets in waveod's format (get / put, resolved like
 `rig_load`), load, move, copy, flash reads, and (protocol 2) describe: a preset's control table as the pedal plays it
 (converted from the stock fields when it has none) with its blocks' names and parameter ranges, so the Studio's
-controls editor (`studio/waveod_studio/ui/controlsview.py`) needs no effect library. The Studio writes the table
-back as chunk 11 of the preset it puts. Protocol 3 adds the global control table: `0x1F000009` answers it as a
+controls editor (`studio/ui/src/components/ControlsEditor.svelte`) needs no effect library. The Studio writes the
+table back as chunk 11 of the preset it puts; on the preset that plays (protocol 23) it sends it as it is edited
+instead, `0x1F00002A` {u32 index, u32 n, data with chunks 11 and 12}: the edited preset's links and modulators
+replaced unstored (`rig_set_controls`, the preset modified), refused unless index is the active preset. Protocol 3 adds the global control table: `0x1F000009` answers it as a
 chunk 11, `0x1F00000A` {u32 n, the chunk} stores it (`rig_store_global`) and answers {i32 error}. Protocol 4
 adds the latency test: `0x1F00000B` starts or cancels it, `0x1F00000C` answers its result
 ([latency.md](latency.md)). Protocol 8 (`editor/wv_rig_msgs.c`) serves the Studio's new GRID screen: `0x1F000015`

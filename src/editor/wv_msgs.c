@@ -115,6 +115,12 @@
  *                                                                     in the original's store); the active preset
  *                                                                     is loaded again, empty, its unsaved edits
  *                                                                     gone (protocol 22)
+ *   0x1F00002A live   {u32 index, u32 n, data}                 -> {u32 index, i32 error}; data in waveod's format
+ *                                                                     holding a control table (and modulators;
+ *                                                                     those left out are off) that replaces the
+ *                                                                     edited preset's, nothing stored: the preset
+ *                                                                     counts as modified. Refused (-10) unless
+ *                                                                     index is the preset that plays (protocol 23)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -151,7 +157,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 22                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 23                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -166,7 +172,8 @@
                                                20: the clock tree's registers (0x1F000027) and the CPU clock
                                                setting (wv_settings_msgs.c), 21: the meters (0x1F000028) and
                                                the scene screen setting (wv_settings_msgs.c), 22: a stored preset
-                                               deleted (0x1F000029) */
+                                               deleted (0x1F000029), 23: the edited preset's links and modulators
+                                               played without storing them (0x1F00002A) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -702,6 +709,22 @@ static void erase(const struct msg *m)
     answer(m->cmd, 2, index, 0, err);
 }
 
+/* the Studio's controls editor on the preset that plays: its links and modulators heard as they are edited */
+static void live(const struct msg *m)
+{
+    static struct preset_controls c SDRAM_BSS;
+    static struct preset_mods mods SDRAM_BSS;
+    struct rig *r = srv.rig;
+    uint32_t index = msg_word(m, 2), n = msg_word(m, 3);
+    int err = -10;
+    if ((int)index == r->index && 16 + n <= m->len) {
+        err = wvp_live(m->data + 16, n, &c, &mods) == 0 ? 0 : -12;
+        if (!err)
+            rig_set_controls(r, &c, &mods);
+    }
+    answer(m->cmd, 2, index, 0, err);
+}
+
 static void controls(const struct msg *m)
 {
     int32_t turn[ENC_COUNT];
@@ -757,6 +780,7 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_MOVE: move_or_copy(m, 1); break;
     case CMD_WV_COPY: move_or_copy(m, 0); break;
     case CMD_WV_ERASE: erase(m); break;
+    case CMD_WV_LIVE: live(m); break;
     case CMD_WV_DESCRIBE: describe(m); break;
     case CMD_WV_GLOBAL: global_get(m); break;
     case CMD_WV_GLOBAL_PUT: global_put(m); break;

@@ -116,7 +116,13 @@ the modulators screen (`ui/screens/scr_mods.c`) on it; an ADSR's card names its 
 
 Presets › Controls…: the keys list has MODULATORS (MOD 1-4).
 - A modulator's settings show above its links, the step values as a row of fields.
-- "Write to the pedal" stores the links and the modulators together.
+- On the preset that plays (protocol 23) the editor is live: each change goes to the pedal at once
+  (0x1F00002A, `rig_set_controls`), so a modulator, a link or a footswitch is heard while it is edited. The preset
+  counts as modified and nothing is stored: "Save preset" stores it with the preset's other edits (the pedal's
+  SAVE). Closing with changes asks: save, keep them unsaved (like the chain's edits), or undo them (the preset is
+  loaded again if it had no other edits, else the table it had is sent back). If another preset starts playing
+  meanwhile the header shows "Not playing" and the editor goes back to writing the stored preset.
+- On another preset (or an older firmware) "Write to the pedal" stores the links and the modulators together.
 - `wvpreset.Preset.mods()` / `set_mods()` read and write the chunk.
 - **ADSR** (`ui/src/lib/adsr.ts`, the engine's per-block math in TypeScript; `modwave.ts` draws it):
   - The drawing plays the envelope as the pedal would: a key held about a quarter of the whole shape (at least

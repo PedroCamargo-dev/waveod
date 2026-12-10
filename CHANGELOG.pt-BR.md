@@ -4,6 +4,13 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- waveod Studio: o editor de controles toca o preset que está tocando enquanto você edita. Moduladores, ligações
+  dos footswitches, pedais e MIDI CCs soam na pedaleira a cada mudança, sem gravar nada antes; o cabeçalho mostra
+  `Live`. O preset conta como modificado, e `Save preset` grava os controles junto com as outras edições do preset,
+  como o SAVE da pedaleira; o editor continua aberto. Fechar com mudanças pergunta se quer salvá-las, mantê-las sem
+  salvar (como as edições da cadeia) ou desfazê-las. Em outro preset, ou se outro preset começar a tocar
+  (`Not playing`), o editor grava o preset armazenado como antes. Precisa de uma pedaleira com um waveod que tenha
+  isso (protocolo 23).
 - Presets podem ser apagados, na pedaleira e no waveod Studio; a posição fica livre, mostrada como `(empty)`, e os
   outros presets continuam onde estão. Na pedaleira, abra a lista de presets e segure um preset (ou aperte CTRL no
   que está com o anel branco): uma pergunta mostra o número e o nome dele, e MENU ou Delete apaga, EXIT ou Cancel
