@@ -2,3 +2,4 @@
 *.ttf binary
 *.png binary
 *.bin binary
+waveod-sim.bat text eol=crlf
