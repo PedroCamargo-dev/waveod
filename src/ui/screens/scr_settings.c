@@ -55,9 +55,9 @@
 #define GRID_Y    (UI_TOPBAR_H + 2)
 #define GRID_H    (UI_H - UI_DOCK_H - 8 - GRID_Y)
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - (COLS - 1) * UI_GAP) / COLS)
-#define CARD_H    52                        /* the groups' short cards, the value under the name */
-#define CELLS_Y   (UI_H - 64 - 16)          /* at the foot of the screen, under the cards */
-#define CELLS_H   64                        /* the three settings: short, the value and its bar */
+#define CARD_H    68                        /* the groups' cards: the name and its value, the icon at the left */
+#define CELLS_Y   (UI_H - 60 - 8)           /* the foot: the Presets tab's three bars */
+#define CELLS_H   60                        /* the three settings, as the home's bars */
 #define ARROW_W   26
 #define RING      2                         /* the cards' border: their ground, white under the cursor */
 #define IN_X      8                         /* the icon from the card's edge */
@@ -899,14 +899,18 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.cell[k] = theme_box(root, x, CELLS_Y, cw, CELLS_H, C_BG);
         lv_obj_set_style_bg_opa(s.cell[k], LV_OPA_TRANSP, 0);
         gesture_bind(s.cell[k], on_cell, k);
-        s.cell_label[k] = theme_label(s.cell[k], &font_label_14, C_SECOND, 0);
-        theme_one_line(s.cell_label[k], cw - 12);
-        lv_obj_set_pos(s.cell_label[k], 6, 2);
-        s.cell_value[k] = theme_label(s.cell[k], &font_value_26, C_PRIMARY, 0);
-        theme_one_line(s.cell_value[k], cw - 12);
-        lv_obj_set_pos(s.cell_value[k], 6, 20);
-        s.cell_track[k] = theme_box(s.cell[k], 6, 50, cw - 12, 3, C_OUTLINE);
-        s.cell_fill[k] = theme_box(s.cell_track[k], 0, 0, 0, 3, C_ACCENT);
+        s.cell_value[k] = theme_label(s.cell[k], &font_value_20, C_ACCENT, 0);
+        lv_obj_set_width(s.cell_value[k], cw - 8);
+        lv_obj_set_style_text_align(s.cell_value[k], LV_TEXT_ALIGN_CENTER, 0);
+        theme_one_line(s.cell_value[k], cw - 8);
+        lv_obj_set_pos(s.cell_value[k], 4, 0);
+        s.cell_track[k] = theme_box(s.cell[k], 4, 26, cw - 8, 2, C_OUTLINE);
+        s.cell_fill[k] = theme_box(s.cell_track[k], 0, 0, 0, 2, C_ACCENT);
+        s.cell_label[k] = theme_label(s.cell[k], &font_tag_15, C_SECOND, 0);
+        lv_obj_set_width(s.cell_label[k], cw - 8);
+        lv_obj_set_style_text_align(s.cell_label[k], LV_TEXT_ALIGN_CENTER, 0);
+        theme_one_line(s.cell_label[k], cw - 8);
+        lv_obj_set_pos(s.cell_label[k], 4, 33);
     }
     for (int a = 0; a < 2; a++) {
         s.arrow[a] = theme_box(root, a ? UI_W - ARROW_W : 0, CELLS_Y, ARROW_W, CELLS_H, C_BG);
@@ -1034,13 +1038,12 @@ static void refresh_grid(struct ui_ctx *ui)
         float frac = value_text(ui, row, value, sizeof value);
         const char *l = title(row, name, sizeof name);
         theme_set_text(s.cell_label[k], l);
+        theme_set_color(s.cell_label[k], C_PRIMARY);
         theme_set_text(s.cell_value[k], value);
-        theme_set_color(s.cell_value[k], is_info(row) ? C_SECOND : C_PRIMARY);
+        theme_set_color(s.cell_value[k], is_info(row) ? C_QUIET : C_ACCENT);   /* as the home's bars */
         int room = cw_cell() - 12;
-        const lv_font_t *f = lv_text_get_width(value, (uint32_t)lv_strlen(value), &font_value_26, 0) <= room
-                                 ? &font_value_26
-                                 : lv_text_get_width(value, (uint32_t)lv_strlen(value), &font_value_20, 0) <= room
-                                       ? &font_value_20 : &font_body_16;
+        const lv_font_t *f = lv_text_get_width(value, (uint32_t)lv_strlen(value), &font_value_20, 0) <= room
+                                 ? &font_value_20 : &font_body_16;
         if (lv_obj_get_style_text_font(s.cell_value[k], 0) != f)
             lv_obj_set_style_text_font(s.cell_value[k], f, 0);
         show(s.cell_track[k], frac >= 0);
