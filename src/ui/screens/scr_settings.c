@@ -135,7 +135,7 @@ static const char *title(int row, char *buf, unsigned size)
 }
 
 /* the groups: name, icon, settings on the dock (-1 ends), what MENU opens (-1 = the next settings) */
-#define CARD_ROWS 6
+#define CARD_ROWS 7
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -151,7 +151,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_HOME_PAGE, R_THEME, R_CURSOR, R_SCENE_VIEW }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME, R_CURSOR, R_SCENE_VIEW, R_HOME_PAGE }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { -1 }, R_ABOUT },
 };

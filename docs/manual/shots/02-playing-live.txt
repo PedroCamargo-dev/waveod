@@ -8,7 +8,7 @@ wait:3000 cc:31:2 wait:500 press:B wait:400 long:362,117 wait:400 press:C wait:4
 # the same with Settings › Display › Scenes screen (knob 3 on the group's second row) on Chain, then on Chain + bank
 wait:3000 cc:31:2 wait:500 press:B wait:400 long:362,117 wait:400 press:C wait:400 long:322,117 wait:400 long:362,117 wait:400 press:B wait:600 press:GLOBAL wait:500 tap:437,22 wait:500 tap:87,170 wait:400 press:MENU wait:400 turn:K3:1 wait:300 hold:EXIT wait:800 shot:02_scenes_chain
 wait:3000 cc:31:2 wait:500 press:B wait:400 long:362,117 wait:400 press:C wait:400 long:322,117 wait:400 long:362,117 wait:400 press:B wait:600 press:GLOBAL wait:500 tap:437,22 wait:500 tap:87,170 wait:400 press:MENU wait:400 turn:K3:2 wait:300 hold:EXIT wait:800 shot:02_scenes_chain_bank
-# the preset list (the preset tapped in the top bar), the white ring turned to 02C
-wait:3000 tap:200,20 wait:500 turn:MENU:6 wait:300 shot:02_presets
+# the preset list (the preset's name tapped on the home screen), the white ring turned to 02C
+wait:3000 tap:240,163 wait:500 turn:MENU:6 wait:300 shot:02_presets
 # the bank selection opened with BANK + (Bank change on Wait): bank 02 shown while 01A plays
 wait:3000 press:UP wait:300 shot:02_bank
