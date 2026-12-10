@@ -1,24 +1,18 @@
 /*
- * Scenes (tab CENAS, waveod's; footswitch scene mode), in one of three views (GLOBAL › DISPLAY › SCENE SCREEN):
+ * Scenes (tab CENAS, waveod's; footswitch scene mode), on the face perforated by dots, the same language as the
+ * Presets and Stomp tabs: the preset's number and name in a card, BANK - and BANK + beside it with their numbers (5
+ * and 6), and the four scenes as plates, each with its number in a tab, its key's letter big and its name at the
+ * bottom. The scene playing turns whole amber, its number in a dark tab, the letter and the name dark.
  *
- *   CARDS  the preset's number and name in the corner over A and B, BANK - and BANK + above C and D (what they do
- *          in scene mode: factory, the previous / next bank, on the BANK screen while BANK SELECT is WAIT), the
- *          chain's blocks as the home screen's strip of tiles on one line (lit while on: the scene playing), and the
- *          four scenes on the footswitches A-D, each with a mark per block of the chain, in its colour when on in
- *          that scene; the scene playing is lit.
- *   CHAIN  the chain as a small map on top, laid like the chain tab's grid (its rows, 2 or 3, the split and merge
- *          diamonds, each row's ends), every block lit in its colour while it is on; the four scenes below, as
- *          big keys. The map only shows: it takes no touch.
- *   CHAIN + BANK  the same, with C and D cut in two like the pedal's footswitches: BANK - and BANK + (as on the
- *          cards) in their top halves, scenes 3 and 4 below.
+ * (The screen's old chain views are kept below, unused: the setting that chose them is gone, so this tab always shows
+ * the plates.)
  *
  * This tab is for playing: scenes are edited on the chain (and block) screens, with the scene button of the top
  * bar (C1..C4: choose, copy, rename, revert); there switching blocks and turning parameters change the active
  * scene only (KNOBS NA CENA, GLOBAL › PRESETS).
  *
  * Controls: footswitches (ui/footswitch.c), the rest as on the home screen.
- * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = step on that key;
- * the strip as on the home screen: tap a tile = edit that block, hold it = on/off.
+ * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = step on that key.
  */
 #include "model/route.h"
 #include "model/settings.h"
@@ -480,15 +474,15 @@ static void refresh_chain(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- the screen */
 
+/* The Scenes tab is the cards view, always: the same plates as the Presets and Stomp tabs. (The chain views' code
+   stays below, unused; the setting that chose them is gone.) */
 static void build(struct ui_ctx *ui, lv_obj_t *root)
 {
+    (void)ui;
     memset(&s, 0, sizeof s);
     s.root = root;
-    s.view = ui->settings->scene_view;
-    if (s.view)
-        create_chain(root);
-    else
-        create_cards(root);
+    s.view = V_CARDS;
+    create_cards(root);
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
@@ -498,15 +492,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
 static void refresh(struct ui_ctx *ui)
 {
-    if (ui->settings->scene_view != s.view) {  /* the view changed (GLOBAL, the editor): built again */
-        lv_obj_clean(s.root);
-        build(ui, s.root);
-    }
     top_bar_tabs(SCR_SCENE);
-    if (s.view)
-        refresh_chain(ui);
-    else
-        refresh_cards(ui);
+    refresh_cards(ui);
 }
 
 /* knobs, MENU and EFX behave as on the preset tab; EXIT stays (this is home in scene mode) */

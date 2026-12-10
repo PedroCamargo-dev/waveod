@@ -145,7 +145,6 @@ every preset, which work wherever the preset has none of its own.
 | `Initial page` | `Last used` (as the pedal comes): the pedal starts in the footswitch mode it was left in. `Preset`, `Stomp` or `Scenes`: it always starts in that mode, whichever one was in use when it was turned off, and **EXIT** (with nothing to go back to) and a held **EXIT** go there too. Read at start-up. |
 | `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own) or `Light` (white cards on a light ground). They change at once. |
 | `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
-| `Scenes screen` | How the Scenes home screen looks: `Cards` (as the pedal comes), `Chain` (a small map of the chain above the four scenes, each block lit while it is on) or `Chain + bank` (the same, with **BANK −** and **BANK +** over scenes 3 and 4). See [The chain views](02-playing-live.md#the-chain-views). |
 
 ### `Latency`
 

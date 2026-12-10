@@ -146,7 +146,6 @@ todos os presets, que funcionam sempre que o preset não tem uma ação própria
 | `Initial page` | `Last used` (como vem de fábrica): a pedaleira começa no modo dos footswitches em que foi deixada. `Preset`, `Stomp` ou `Scenes`: ela sempre começa nesse modo, qualquer que estivesse em uso quando foi desligada, e o **EXIT** (sem tela atrás) e o **EXIT** segurado vão para lá. Lido na partida. |
 | `Theme` | As cores das telas: `Dark` (como vem de fábrica), `Midnight` (fundo preto-azulado, com azul no que está ativo), `Carbon` (preto e branco, só os blocos têm cor) ou `Light` (cartões brancos sobre fundo claro). Elas mudam na hora. |
 | `Touch mark` | `On` mostra uma marca onde o dedo toca, para testar a tela sensível ao toque. `Off` como vem de fábrica. |
-| `Scenes screen` | Como é a tela inicial do modo Cenas: `Cards` (como vem de fábrica), `Chain` (um pequeno mapa da cadeia acima das quatro cenas, cada bloco aceso enquanto está ligado) ou `Chain + bank` (o mesmo, com **BANK −** e **BANK +** sobre as cenas 3 e 4). Veja [As visualizações da cadeia](02-playing-live.md#as-visualizações-da-cadeia). |
 
 ### `Latency`
 

@@ -125,27 +125,6 @@ In the picture scene 2 plays.
 
 Calling a scene from another screen (the chain, for example) shows its name in a message.
 
-### The chain views
-
-Settings › `Display` › `Scenes screen` ([`Display`](12-global.md#display)) chooses how this screen looks: `Cards`
-(above, as the pedal comes), `Chain` or `Chain + bank`.
-
-![The Scenes home screen with Scenes screen on Chain](images/02_scenes_chain.png)
-
-On `Chain`, a small map of the preset's chain fills the top, laid out like the chain screen (its two or three rows,
-with the split and the merge where they are): each block in its colour while it is on, grey while it is off. It
-follows the scene you call. The four scenes sit below it as the same plates as the cards view; the preset's number
-and name are only in the top bar, and the **BANK −** and **BANK +** keys are left out (the footswitches still work).
-The map is for looking only: tapping it does nothing.
-
-![The Scenes home screen with Scenes screen on Chain + bank](images/02_scenes_chain_bank.png)
-
-`Chain + bank` is the same with the **C** and **D** columns cut in two, like the footswitches on the pedal: the top
-halves are **BANK −** and **BANK +** plates (tap them to step on that footswitch), the bottom halves scenes 3 and 4,
-in their compact form.
-
-The controls are those of the table above, without the blocks' row.
-
 ## Two footswitches at once
 
 Step on two neighbouring footswitches together to reach a few things without looking. They work the same in all
