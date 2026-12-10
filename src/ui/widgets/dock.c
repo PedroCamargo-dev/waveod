@@ -36,10 +36,10 @@ void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
         struct dock_cell *c = &d->cell[i];
         c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, C_SURFACE);
         lv_obj_set_style_radius(c->box, R_CARD, 0);
-        c->label = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
         lv_obj_set_pos(c->label, PAD_X, LABEL_Y);
         theme_one_line(c->label, INNER_W);
-        c->tag = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->tag = theme_label(c->box, &font_label_14, C_SECOND, 0);
         lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD_X, LABEL_Y);      /* stays aligned as its text changes */
         c->value = theme_label(c->box, &font_value_20, C_PRIMARY, 0);
         lv_obj_set_pos(c->value, PAD_X, VALUE_Y);
@@ -104,7 +104,7 @@ void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uin
 void dock_set_source(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
                      float frac, uint32_t tint, int quiet)
 {
-    int w = lv_text_get_width(tag, (uint32_t)strlen(tag), &font_label_12, 0) + TAG_GAP;
+    int w = lv_text_get_width(tag, (uint32_t)strlen(tag), &font_label_14, 0) + TAG_GAP;
     set_tag(d, i, label, tag, tag_color, value, frac, tint, quiet, w > INNER_W - NAME_MIN ? INNER_W - NAME_MIN : w);
 }
 
@@ -141,7 +141,7 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
 {
     struct dock_cell *c = &d->cell[i];
     const lv_font_t *f = lv_text_get_width(value, (uint32_t)strlen(value), &font_value_20, 0) <= INNER_W
-                             ? &font_value_20 : &font_body_14;
+                             ? &font_value_20 : &font_body_16;
     if (lv_obj_get_style_text_font(c->value, 0) != f || lv_label_get_long_mode(c->value) != LV_LABEL_LONG_DOT) {
         int lh = lv_font_get_line_height(f), base = lv_font_get_line_height(&font_value_20) - font_value_20.base_line;
         lv_obj_set_style_text_font(c->value, f, 0);

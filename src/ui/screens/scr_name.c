@@ -215,7 +215,7 @@ static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
     lv_obj_set_style_outline_color(b, rgb(C_PRIMARY), 0);
     lv_obj_set_style_outline_pad(b, 0, 0);
     /* a character in the biggest type its key takes, the bottom row's words smaller */
-    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_14, ok ? C_BG : C_PRIMARY, 0);
+    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, ok ? C_BG : C_PRIMARY, 0);
     lv_obj_center(s.labels[k]);
     gesture_bind(b, on_key, k);
     return b;
@@ -230,7 +230,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     theme_one_line(s.text, 1);                      /* refresh: as wide as it is, or the room the counter leaves */
     lv_obj_align(s.text, LV_ALIGN_LEFT_MID, FIELD_PAD, 0);
     s.caret = theme_box(s.field, FIELD_PAD, (FIELD_H - CARET_H) / 2, 2, CARET_H, C_ACCENT);
-    s.count = theme_label(s.field, &font_label_12, C_SECOND, 0);
+    s.count = theme_label(s.field, &font_label_14, C_SECOND, 0);
     for (int k = 0; k < K_CHARS; k++)
         s.keys[k] = key_box(root, k, KEYS_X + (k % 10) * PITCH_X, KEYS_Y + (k / 10) * PITCH_Y, KEY_W);
     int x = KEYS_X;

@@ -355,11 +355,11 @@ static void front_mic(lv_layer_t *layer, int cx, int cy, int b)
     disc(layer, x, y, R_MARK, set && !off ? C_ACCENT : C_OTHER, LV_OPA_COVER, C_SUNK, 2);
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
-    d.font = &font_tag_12;
+    d.font = &font_tag_15;
     d.color = rgb(set && !off ? C_SUNK : set ? C_PRIMARY : C_SECOND);
     d.align = LV_TEXT_ALIGN_CENTER;
     d.text = b ? "B" : "A";
-    int lh = lv_font_get_line_height(&font_tag_12);
+    int lh = lv_font_get_line_height(&font_tag_15);
     lv_area_t a = { x - R_MARK, y - lh / 2, x + R_MARK, y - lh / 2 + lh - 1 };
     lv_draw_label(layer, &d, &a);
 }
@@ -480,7 +480,7 @@ static lv_obj_t *view(lv_obj_t *root, int x, int w, uint16_t name, lv_event_cb_t
     lv_obj_t *o = theme_box(root, x, VIEW_Y, w, VIEW_H, C_SUNK);
     lv_obj_set_style_radius(o, R_CARD, 0);
     lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN_END, 0);
-    lv_obj_t *l = theme_label(o, &font_label_12, C_SECOND, 0);
+    lv_obj_t *l = theme_label(o, &font_label_14, C_SECOND, 0);
     theme_set_text(l, T(name));
     lv_obj_set_pos(l, 8, 6);
     return o;
@@ -502,7 +502,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.ab[b] = theme_box(s.seg, 2 + b * bw, 2, bw, SEG_H - 4, C_SURFACE);
         lv_obj_set_style_radius(s.ab[b], R_TILE, 0);
         gesture_bind(s.ab[b], on_ab, b);
-        s.ab_text[b] = theme_label(s.ab[b], &font_body_14, C_SECOND, 0);
+        s.ab_text[b] = theme_label(s.ab[b], &font_body_16, C_SECOND, 0);
         theme_set_text(s.ab_text[b], b ? "B" : "A");
         if (b) {                                            /* "B · off": one line, centred, cut if it must */
             theme_one_line(s.ab_text[b], bw - 8);
@@ -517,10 +517,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_border_width(s.type, RING, 0);
     lv_obj_set_style_border_color(s.type, rgb(C_PRIMARY), 0);
     gesture_bind(s.type, on_type, 0);
-    lv_obj_t *l = theme_label(s.type, &font_label_12, C_SECOND, 0);
+    lv_obj_t *l = theme_label(s.type, &font_label_14, C_SECOND, 0);
     theme_set_text(l, T(MSG_MIC_TYPE));
     lv_obj_set_pos(l, CURVE_X, 4);
-    s.type_name = theme_label(s.type, &font_body_14, C_PRIMARY, 0);
+    s.type_name = theme_label(s.type, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.type_name, CURVE_W);
     lv_obj_set_pos(s.type_name, CURVE_X, 18);
     s.curve = theme_box(s.type, CURVE_X, CURVE_Y, CURVE_W, CURVE_H, C_SURFACE);
@@ -530,7 +530,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.put = theme_box(root, RIGHT_X, TYPE_Y + TYPE_H + UI_GAP, RIGHT_W, PUT_H, C_SURFACE);
     lv_obj_set_style_radius(s.put, R_CARD, 0);
     gesture_bind(s.put, on_put, 0);
-    s.put_text = theme_label(s.put, &font_body_14, C_PRIMARY, 0);
+    s.put_text = theme_label(s.put, &font_body_16, C_PRIMARY, 0);
     theme_set_text(s.put_text, T(MSG_MIC_PUT_BACK));
     lv_obj_center(s.put_text);
 
@@ -559,14 +559,14 @@ static void refresh(struct ui_ctx *ui)
     top_bar_sub_note(title, name);
     top_bar_scene();
 
-    /* A | B: halves, or "B · off" the room it needs (in 12 px when 14 does not fit) */
+    /* A | B: halves, or "B · off" the room it needs (in 14 px when 16 does not fit) */
     const char *bt = s.v.b_on ? "B" : T(MSG_MIC_B_OFF);
-    int room = RIGHT_W - 4, bw = room / 2, tw = lv_text_get_width(bt, (uint32_t)strlen(bt), &font_body_14, 0);
-    const lv_font_t *bf = &font_body_14;
+    int room = RIGHT_W - 4, bw = room / 2, tw = lv_text_get_width(bt, (uint32_t)strlen(bt), &font_body_16, 0);
+    const lv_font_t *bf = &font_body_16;
     if (tw + 16 > bw) {
         bw = room - SEG_A_W;
         if (tw + 12 > bw)
-            bf = &font_label_12;
+            bf = &font_label_14;
     }
     lv_obj_set_width(s.ab[0], room - bw);
     lv_obj_set_x(s.ab[1], 2 + room - bw);

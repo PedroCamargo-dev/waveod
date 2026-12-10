@@ -965,11 +965,11 @@ static void row_create(struct row *r, lv_obj_t *parent, int tag, int knob)
     lv_obj_set_style_radius(r->box, R_TILE, 0);
     lv_obj_set_style_border_width(r->box, RING, 0);
     gesture_bind(r->box, on_stop, tag);
-    r->title = theme_label(r->box, knob ? &font_label_12 : &font_body_14, knob ? C_SECOND : C_PRIMARY, 0);
-    r->sub = theme_label(r->box, &font_label_12, C_SECOND, 0);
+    r->title = theme_label(r->box, knob ? &font_label_14 : &font_body_16, knob ? C_SECOND : C_PRIMARY, 0);
+    r->sub = theme_label(r->box, &font_label_14, C_SECOND, 0);
     r->value = r->chev = r->track = r->knob = 0;
     if (knob) {
-        r->value = theme_label(r->box, &font_body_14, C_PRIMARY, 0);
+        r->value = theme_label(r->box, &font_body_16, C_PRIMARY, 0);
         lv_label_set_long_mode(r->value, LV_LABEL_LONG_DOT);
         r->chev = theme_icon(r->box, &icon_next_12, C_SECOND);
         show(r->sub, 0);
@@ -992,7 +992,7 @@ static void row_switch(struct row *r, int x, int y, int w, int h, const char *ti
     size(r->box, w, h);
     ring(r->box, C_SURFACE, cursor);
     int tw = w - 2 * ROW_PAD - SWITCH_W - 8;
-    int with_sub = sub && h >= ROW_H && text_w(sub, &font_label_12) <= tw;
+    int with_sub = sub && h >= ROW_H && text_w(sub, &font_label_14) <= tw;
     theme_set_text(r->title, title);
     size(r->title, tw, LH_14);
     int top = (h - 2 * RING - LH_14 - 1 - LH_12) / 2;   /* the name and its sentence, centred together */
@@ -1015,7 +1015,7 @@ static void row_knob(struct row *r, int x, int y, int w, int h, const char *valu
     size(r->box, w, h);
     ring(r->box, C_BG, cursor);
     const char *label = T(MSG_TARGET_KNOB);
-    int lw = text_w(label, &font_label_12), in_h = h - 2 * RING;
+    int lw = text_w(label, &font_label_14), in_h = h - 2 * RING;
     theme_set_text(r->title, label);
     pos(r->title, ROW_PAD, (in_h - LH_12) / 2);
     int vx = ROW_PAD + lw + 8, vw = w - 2 * RING - vx - 12 - 12;
@@ -1032,9 +1032,9 @@ static void choice_create(struct choice *c, lv_obj_t *parent, int i)
     lv_obj_set_style_radius(c->box, R_TILE, 0);
     lv_obj_set_style_border_width(c->box, RING, 0);
     gesture_bind(c->box, on_choice, i);
-    c->top = theme_label(c->box, &font_body_14, C_SECOND, 0);
+    c->top = theme_label(c->box, &font_body_16, C_SECOND, 0);
     lv_obj_set_pos(c->top, 10 - RING, 8 - RING);
-    c->name = theme_label(c->box, &font_body_14, C_PRIMARY, 0);
+    c->name = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
     lv_obj_set_size(c->name, CHOICE_W - 2 * 10, LH_14);
     lv_label_set_long_mode(c->name, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(c->name, 10 - RING, CHOICE_H - 8 - LH_14 - RING);
@@ -1046,10 +1046,10 @@ static void cell_create(struct cell *c, lv_obj_t *root, int i)
     lv_obj_set_style_radius(c->box, R_CARD, 0);
     lv_obj_set_style_border_width(c->box, RING, 0);
     gesture_bind(c->box, on_cell, i);
-    c->label = theme_label(c->box, &font_label_12, C_SECOND, 0);
+    c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
     lv_obj_set_pos(c->label, 10 - RING, 3);
     theme_one_line(c->label, CELL_W - 2 * 10);
-    c->value = theme_label(c->box, &font_body_14, C_PRIMARY, 0);
+    c->value = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
     lv_obj_set_pos(c->value, 10 - RING, 3 + LH_12);
     theme_one_line(c->value, CELL_W - 2 * 10);
 }
@@ -1076,16 +1076,16 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
     s.card = theme_box(root, CARD_X, BLOCK_Y, CARD_W, 100, C_SURFACE);
     lv_obj_set_style_radius(s.card, R_CARD, 0);
-    s.name = theme_label(s.card, &font_body_14, C_PRIMARY, 0);
+    s.name = theme_label(s.card, &font_body_16, C_PRIMARY, 0);
     lv_obj_set_height(s.name, LH_14);
     lv_label_set_long_mode(s.name, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(s.name, IN_X, HEAD_Y);
-    s.place = theme_label(s.card, &font_label_12, C_SECOND, 0);
-    segs_create(&s.acts, s.card, ACTS_Y, SEG_H, &font_body_14, on_acts);
+    s.place = theme_label(s.card, &font_label_14, C_SECOND, 0);
+    segs_create(&s.acts, s.card, ACTS_Y, SEG_H, &font_body_16, on_acts);
     segs_ground(&s.acts, C_BG);
-    segs_create(&s.steps, s.card, STEP_Y, SEG_H, &font_body_14, on_steps);
+    segs_create(&s.steps, s.card, STEP_Y, SEG_H, &font_body_16, on_steps);
     segs_ground(&s.steps, C_BG);
-    segs_create(&s.kinds, s.card, HEAD_Y, SEG_H, &font_body_14, on_kinds);
+    segs_create(&s.kinds, s.card, HEAD_Y, SEG_H, &font_body_16, on_kinds);
     segs_ground(&s.kinds, C_BG);
     s.sep = theme_box(s.card, IN_X, SEP_Y, IN_W, 1, C_RAISED);
     s.sep2 = theme_box(s.card, IN_X, SEP_Y, IN_W, 1, C_RAISED);
@@ -1100,7 +1100,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     row_create(&s.knob, s.card, STOP(ST_KNOB, 0), 1);
     row_create(&s.moment, s.card, STOP(ST_MOMENT, 0), 0);
     row_create(&s.reverse, s.card, STOP(ST_REVERSE, 0), 0);
-    s.text = theme_label(s.card, &font_label_12, C_SECOND, 0);
+    s.text = theme_label(s.card, &font_label_14, C_SECOND, 0);
     lv_obj_set_width(s.text, IN_W);
     lv_label_set_long_mode(s.text, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_line_space(s.text, 2, 0);
@@ -1210,7 +1210,7 @@ static void refresh_bar(struct ui_ctx *ui)
     if (n > 1) {
         segw = 4;
         for (int i = 0; i < n; i++)
-            segw += text_w(texts[i], &font_label_12) + 2 * 11;   /* top_bar_segments' padding */
+            segw += text_w(texts[i], &font_label_14) + 2 * 11;   /* top_bar_segments' padding */
     }
     int room = UI_W - UI_GUTTER - segw - UI_GAP - (UI_GUTTER + 32 + 10);
     const char *hint = T(unset(ui) || applied_dest(ui) < 0 ? MSG_TARGET_HINT_TAP : MSG_TARGET_HINT_HOLD);
@@ -1219,7 +1219,7 @@ static void refresh_bar(struct ui_ctx *ui)
     /* a footswitch's title too long beside the destinations ("Pressionar Tecla do preset"): the key's name alone,
        the kind of press first in the note */
     int composed = key < CK_TOE || CK_IS_EXT(key);
-    if (composed && text_w(title, &font_body_14) > room) {
+    if (composed && text_w(title, &font_body_16) > room) {
         lead = T(l->flags & CF_ALT ? MSG_CTLKEY_SECOND_FN : l->when == CW_HOLD ? MSG_CTLKEY_HOLD : MSG_CTLKEY_PRESS);
         lv_snprintf(title, sizeof title, "%s", ui_key_name(key));
     }
@@ -1231,7 +1231,7 @@ static void refresh_bar(struct ui_ctx *ui)
         for (int i = 0; i < 4; i++)
             if (parts[i][0] && !(drops[d] >> i & 1))
                 lv_snprintf(note + strlen(note), sizeof note - strlen(note), "%s%s", note[0] ? sep : "", parts[i]);
-        if (text_w(note, &font_label_12) <= room)
+        if (text_w(note, &font_label_14) <= room)
             break;
     }
     top_bar_sub_note(title, note);
@@ -1276,7 +1276,7 @@ static void refresh_head(struct ui_ctx *ui, int slot)
             lv_snprintf(place, sizeof place, T(MSG_TARGET_PLACE), n, T(suffix));
         }
     }
-    int nw = text_w(name, &font_body_14), pw = text_w(place, &font_label_12);
+    int nw = text_w(name, &font_body_16), pw = text_w(place, &font_label_14);
     int both = place[0] && nw + 8 + pw <= IN_W;
     show(s.name, 1);
     theme_set_text(s.name, name);

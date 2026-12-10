@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 16 px
  * Bpp: 4
- * Opts: --font D:\dev\waveod\assets\fonts\src\BarlowSemiCondensed-Medium.ttf -r 0x20-0x7E,0xA0-0xFF,0x2013,0x2212 --size 16 --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --lv-font-name font_body_14 -o D:\dev\waveod\src\ui\fonts\font_body_14.c
+ * Opts: --font D:\dev\waveod\assets\fonts\src\BarlowSemiCondensed-Medium.ttf -r 0x20-0x7E,0xA0-0xFF,0x2013,0x2212 --size 16 --bpp 4 --format lvgl --no-compress --lv-include lvgl.h --lv-font-name font_body_16 -o D:\dev\waveod\src\ui\fonts\font_body_16.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -11,11 +11,11 @@
 #endif
 #include "platform/sdram_code.h"
 
-#ifndef FONT_BODY_14
-#define FONT_BODY_14 1
+#ifndef FONT_BODY_16
+#define FONT_BODY_16 1
 #endif
 
-#if FONT_BODY_14
+#if FONT_BODY_16
 
 /*-----------------
  *    BITMAPS
@@ -1945,9 +1945,9 @@ static lv_font_fmt_txt_dsc_t font_dsc = {
 
 /*Initialize a public general font descriptor*/
 #if LVGL_VERSION_MAJOR >= 8
-const lv_font_t font_body_14 = {
+const lv_font_t font_body_16 = {
 #else
-lv_font_t font_body_14 = {
+lv_font_t font_body_16 = {
 #endif
     .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
     .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,    /*Function pointer to get glyph's bitmap*/
@@ -1969,5 +1969,5 @@ lv_font_t font_body_14 = {
 
 
 
-#endif /*#if FONT_BODY_14*/
+#endif /*#if FONT_BODY_16*/
 

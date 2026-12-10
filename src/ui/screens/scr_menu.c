@@ -95,11 +95,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     for (int m = 0; m < 2; m++) {
-        s.meter_name[m] = theme_label(root, &font_label_12, C_SECOND, 0);
+        s.meter_name[m] = theme_label(root, &font_label_14, C_SECOND, 0);
         s.track[m] = bar(root, 0, C_SURFACE);
         s.fill[m] = bar(s.track[m], 0, C_TUNED);
-        s.load_name[m] = theme_label(root, &font_label_12, C_SECOND, 0);
-        s.load[m] = theme_label(root, &font_label_12, C_PRIMARY, 0);
+        s.load_name[m] = theme_label(root, &font_label_14, C_SECOND, 0);
+        s.load[m] = theme_label(root, &font_label_14, C_PRIMARY, 0);
     }
     for (int i = 0; i < CARDS; i++) {
         int x = UI_GUTTER + i % 4 * (CARD_W + GRID_GAP), y = GRID_Y + i / 4 * (CARD_H + GRID_GAP);
@@ -116,7 +116,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.name[i] = theme_label(c, &font_value_20, C_PRIMARY, 0);        /* name_set places it */
         lv_label_set_long_mode(s.name[i], LV_LABEL_LONG_DOT);
         lv_obj_set_x(s.name[i], IN_X - RING);
-        s.sub[i] = theme_label(c, &font_label_12, C_SECOND, 0);
+        s.sub[i] = theme_label(c, &font_label_14, C_SECOND, 0);
         theme_one_line(s.sub[i], CARD_W - 2 * IN_X);
         lv_obj_set_pos(s.sub[i], IN_X - RING, sub_y);
     }
@@ -139,15 +139,15 @@ static void layout_meters(void)
 {
     static const uint16_t meter[2] = { MSG_MENU_IN, MSG_MENU_OUT };
     static const uint16_t load[2] = { MSG_MENU_PROCESSOR, MSG_MENU_MEMORY };
-    int num_w = text_w("100%", &font_label_12), right = 0;
+    int num_w = text_w("100%", &font_label_14), right = 0;
     for (int m = 0; m < 2; m++) {
         theme_set_text(s.load_name[m], T(load[m]));
-        right += text_w(T(load[m]), &font_label_12) + NAME_GAP + num_w + ROW_GAP;
+        right += text_w(T(load[m]), &font_label_14) + NAME_GAP + num_w + ROW_GAP;
     }
     int x = ROW_X, part = (ROW_W - right - ROW_GAP) / 2, label_y = ROW_Y + (ROW_H - LH_12) / 2;
     for (int m = 0; m < 2; m++) {
         theme_set_text(s.meter_name[m], T(meter[m]));
-        int nw = text_w(T(meter[m]), &font_label_12);
+        int nw = text_w(T(meter[m]), &font_label_14);
         lv_obj_set_pos(s.meter_name[m], x, label_y);
         s.bar_w[m] = part - nw - NAME_GAP;
         lv_obj_set_pos(s.track[m], x + nw + NAME_GAP, ROW_Y + (ROW_H - BAR_H) / 2);
@@ -156,7 +156,7 @@ static void layout_meters(void)
     }
     for (int m = 0; m < 2; m++) {
         lv_obj_set_pos(s.load_name[m], x, label_y);
-        x += text_w(T(load[m]), &font_label_12) + NAME_GAP;
+        x += text_w(T(load[m]), &font_label_14) + NAME_GAP;
         lv_obj_set_pos(s.load[m], x, label_y);
         x += num_w + ROW_GAP;
     }
@@ -214,7 +214,7 @@ static void refresh(struct ui_ctx *ui)
     const lv_font_t *f = &font_value_20;
     for (int i = 0; i < CARDS; i++)
         if (text_w(T(items[i].name), &font_value_20) > CARD_W - 2 * IN_X)
-            f = &font_body_14;
+            f = &font_body_16;
     for (int i = 0; i < CARDS; i++) {
         theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : C_SURFACE);   /* the cursor: the ring only */
         name_set(s.name[i], T(items[i].name), f);

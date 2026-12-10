@@ -375,12 +375,12 @@ static void question_fill(struct ui_ctx *ui)
         lv_snprintf(what, sizeof what, "%s", p.def.name);
     else
         what[0] = 0;
-    int room = UI_W - 6 - (text_w(end, &font_body_14) + 20) - 8 - (SHEET_PAD + 2);
+    int room = UI_W - 6 - (text_w(end, &font_body_16) + 20) - 8 - (SHEET_PAD + 2);
     lv_snprintf(title, sizeof title, T(s.q_hold ? MSG_LINK_Q_TITLE_HOLD : MSG_LINK_Q_TITLE), key, words);
-    if (text_w(title, &font_body_14) > room)         /* what it does dropped whole */
+    if (text_w(title, &font_body_16) > room)         /* what it does dropped whole */
         lv_snprintf(title, sizeof title, T(s.q_hold ? MSG_LINK_Q_SHORT_HOLD : MSG_LINK_Q_SHORT), key);
     lv_snprintf(text, sizeof text, T(block_mode(ui) ? MSG_LINK_Q_SWITCH : MSG_LINK_Q_MOVE), key, what, words);
-    int tw = UI_W - 2 * (SHEET_PAD + 2), th = text_h(text, &font_label_12, tw);
+    int tw = UI_W - 2 * (SHEET_PAD + 2), th = text_h(text, &font_label_14, tw);
     theme_set_text(s.q_text, text);
     size(s.q_text, tw, th);
     int y = SHEET_BODY_Y + th + Q_GAP;
@@ -447,13 +447,13 @@ static void question_create(void)
     if (s.sh.dim)
         return;                                     /* on the top layer: made once */
     sheet_create(&s.sh, on_sheet, T_OUTSIDE);
-    s.q_text = theme_label(s.sh.box, &font_label_12, C_SECOND, 0);
+    s.q_text = theme_label(s.sh.box, &font_label_14, C_SECOND, 0);
     lv_label_set_long_mode(s.q_text, LV_LABEL_LONG_WRAP);
     lv_obj_set_pos(s.q_text, SHEET_PAD + 2, SHEET_BODY_Y);
     for (int i = 0; i < 2; i++) {
         s.q_opt[i] = sheet_card(s.sh.box, SHEET_PAD, SHEET_BODY_Y, (UI_W - 2 * SHEET_PAD - Q_GAP) / 2, Q_OPT_H, R_CARD);
         gesture_bind(s.q_opt[i], on_sheet, T_Q + i);
-        s.q_name[i] = theme_label(s.q_opt[i], &font_body_14, i == Q_REPLACE ? C_ACCENT : C_PRIMARY, 0);
+        s.q_name[i] = theme_label(s.q_opt[i], &font_body_16, i == Q_REPLACE ? C_ACCENT : C_PRIMARY, 0);
         lv_obj_center(s.q_name[i]);
     }
 }
@@ -496,7 +496,7 @@ static void pad_create(struct pad *p, lv_obj_t *root, int it)
     p->key = theme_label(p->box, &font_letter_26, C_SECOND, 0);
     lv_label_set_text_static(p->key, names[it]);
     for (int i = 0; i < 2; i++)
-        p->line[i] = theme_label(p->box, &font_label_12, C_SECOND, 0);
+        p->line[i] = theme_label(p->box, &font_label_14, C_SECOND, 0);
     p->dash = 0;
 }
 
@@ -512,9 +512,9 @@ static void pill_create(struct pill *p, lv_obj_t *root, int it)
         gesture_bind(p->box, on_touch, it);
     else
         gesture_bind_hold(p->box, on_touch, it, p->track);
-    p->keys = theme_label(p->box, &font_label_12, C_SECOND, 0);
-    p->words = theme_label(p->box, &font_label_12, C_PRIMARY, 0);
-    p->font = &font_label_12;
+    p->keys = theme_label(p->box, &font_label_14, C_SECOND, 0);
+    p->words = theme_label(p->box, &font_label_14, C_PRIMARY, 0);
+    p->font = &font_label_14;
 }
 
 /* a card's ground, ring (the cursor's white over a lit one's colour) and key colour; dashed: no ground */
@@ -574,9 +574,9 @@ static void lay(int block)
         size(p->box, w, h);
         pos(p->track, in, h - 2 * RING - 5);
         size(p->track, w - 2 * in - 2 * RING, 2);
-        font(p->key, block ? &font_letter_26 : &font_body_14);
+        font(p->key, block ? &font_letter_26 : &font_body_16);
         pos(p->key, in, block ? 1 : 3);
-        font(p->line[1], block ? &font_body_14 : &font_label_12);
+        font(p->line[1], block ? &font_body_16 : &font_label_14);
         for (int l = 0; l < 2; l++) {
             lv_label_set_long_mode(p->line[l], block ? LV_LABEL_LONG_DOT : LV_LABEL_LONG_WRAP);
             lv_obj_set_width(p->line[l], w - 2 * in - 2 * RING);
@@ -617,7 +617,7 @@ static void lay(int block)
         lv_obj_set_style_radius(p->box, h == WIDE_H ? R_ROUND : R_TILE, 0);
         pos(p->track, PILL_PAD - RING, h - 2 * RING - 4);
         size(p->track, w - 2 * PILL_PAD, 2);
-        p->font = h == WIDE_H ? &font_body_14 : &font_label_12;
+        p->font = h == WIDE_H ? &font_body_16 : &font_label_14;
         font(p->keys, p->font);
         font(p->words, p->font);
     }
@@ -678,7 +678,7 @@ static void block_pad(struct ui_ctx *ui, int it, uint32_t col)
     if (k >= 0) {
         const char *w = when_words(&r->preset.controls.c[k]);
         lv_snprintf(top, sizeof top, "%s", w ? w : T(MSG_TARGET_SENT_PRESS));
-        plus(top, sizeof top, item_links(ui, it), &font_label_12, room);
+        plus(top, sizeof top, item_links(ui, it), &font_label_14, room);
         lv_snprintf(name, sizeof name, "%s", T(MSG_LINK_SWITCHES_IT));
         top_col = col;
         bg = fs_dim(col);
@@ -715,19 +715,19 @@ static void knob_pad(struct ui_ctx *ui, int it, uint32_t col)
     if (k >= 0) {
         const struct control *l = &ui->rig->preset.controls.c[k];
         values(ui, l, val, sizeof val);
-        if (text_w(val, &font_label_12) > tw)       /* "-12.0dB »" over "6.0dB" */
+        if (text_w(val, &font_label_14) > tw)       /* "-12.0dB »" over "6.0dB" */
             for (char *at = val; at[0] && at[1] && at[2]; at++)
                 if (at[0] == '\xC2' && at[1] == '\xBB' && at[2] == ' ') {
                     at[2] = '\n';
                     break;
                 }
-        vh = text_h(val, &font_label_12, tw);
+        vh = text_h(val, &font_label_14, tw);
         const char *w = when_words(l);
         if (!w && !(l->modes & CM_STOMP) && !CK_EVERY_MODE(l->key))
             w = T(l->modes & CM_SCENE ? MSG_CTLKEY_IN_SCENES : MSG_CTLKEY_IN_PRESET);
         lv_snprintf(words, sizeof words, "%s", w ? w : T(MSG_LINK_MOVES_IT));
-        plus(words, sizeof words, item_links(ui, it), &font_label_12, 1000);
-        wh = text_h(words, &font_label_12, tw);
+        plus(words, sizeof words, item_links(ui, it), &font_label_14, 1000);
+        wh = text_h(words, &font_label_14, tw);
         if (vh + wh > 3 * LH_12) {                  /* no room under the key: what it says drops whole */
             words[0] = 0;
             wh = 0;
@@ -742,7 +742,7 @@ static void knob_pad(struct ui_ctx *ui, int it, uint32_t col)
     }
     theme_set_text(p->line[0], val);
     theme_set_color(p->line[0], col);
-    font(p->line[0], &font_label_12);
+    font(p->line[0], &font_label_14);
     show(p->line[0], vh > 0);
     pos(p->line[0], K_PAD - RING, bottom - wh - vh);
     size(p->line[0], tw, vh > 0 ? vh : LH_12);
@@ -805,7 +805,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_text_align(s.title, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_x(s.title, GX);
     theme_one_line(s.title, FULL_W);
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(s.hint, FULL_W);
     lv_obj_set_style_text_align(s.hint, LV_TEXT_ALIGN_CENTER, 0);
@@ -858,7 +858,7 @@ static void refresh(struct ui_ctx *ui)
     /* the heading, in the middle of the room over the pills */
     lv_snprintf(title, sizeof title, "%s", T(block ? MSG_LINK_STEP : MSG_LINK_MOVE));
     lv_snprintf(hint, sizeof hint, T(block ? MSG_LINK_STEP_HINT : MSG_LINK_MOVE_HINT), block ? name : knob);
-    int hh = text_h(hint, &font_label_12, FULL_W), bottom = (block ? B_PILL_Y : K_PILL_Y) - 8;
+    int hh = text_h(hint, &font_label_14, FULL_W), bottom = (block ? B_PILL_Y : K_PILL_Y) - 8;
     int y = HEAD_Y + (bottom - HEAD_Y - TITLE_LH - 4 - hh) / 2;
     theme_set_text(s.title, title);
     theme_set_text(s.hint, hint);

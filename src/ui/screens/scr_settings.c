@@ -845,10 +845,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         /* children sit inside the border */
         o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
         lv_obj_set_pos(o->icon, IN_X - RING, (CARD_H - ICON) / 2 - RING);
-        o->name = theme_label(o->box, &font_body_14, C_PRIMARY, 0);
+        o->name = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
         lv_label_set_long_mode(o->name, LV_LABEL_LONG_DOT);
         lv_obj_set_x(o->name, TEXT_X - RING);
-        o->status = theme_label(o->box, &font_label_12, C_SECOND, 0);
+        o->status = theme_label(o->box, &font_label_14, C_SECOND, 0);
         theme_one_line(o->status, TEXT_W);
         lv_obj_set_x(o->status, TEXT_X - RING);
         o->name_set = o->status_set = 0;
@@ -861,7 +861,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     int rw = UI_W - 2 * UI_GUTTER - LIST_COL_PAD - LIST_COL_END;
     for (int i = 0; i < ABOUT_VIS; i++) {
         lv_obj_t *box = s.about.rows[i].box;
-        s.about_value[i] = theme_label(box, &font_body_14, C_SECOND, 0);
+        s.about_value[i] = theme_label(box, &font_body_16, C_SECOND, 0);
         lv_obj_align(s.about_value[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD, 0);
         s.about_caret[i] = theme_icon(box, &icon_next_12, C_SECOND);
         lv_obj_align(s.about_caret[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD + LIST_COL_RING, 0);
@@ -912,7 +912,7 @@ static void tick(struct ui_ctx *ui)
 }
 
 /* The groups' names in one size: 20 px when every one fits its card on at most two lines without a word cut, else
-   14 (two lines, then "..."); measured when the language changes. */
+   16 (two lines, then "..."); measured when the language changes. */
 static void measure_names(struct ui_ctx *ui)
 {
     int lang = ui->settings->language;
@@ -935,7 +935,7 @@ static void measure_names(struct ui_ctx *ui)
             w = *e == ' ' ? e + 1 : e;
         }
     }
-    s.name_font = fit ? &font_value_20 : &font_body_14;
+    s.name_font = fit ? &font_value_20 : &font_body_16;
 }
 
 /* a group's name (one or two lines) and its line under it, centred on the card */
@@ -1005,7 +1005,7 @@ static void refresh_about(struct ui_ctx *ui)
             vc = lock == FLASH_LOCK_ON ? C_TUNED : lock == FLASH_LOCK_FAILED ? C_CLIP : C_SECOND;
         }
         list_col_paint(&s.about, i, 0, k == s.about_sel);
-        list_col_name(&s.about, i, &font_body_14, ABOUT_PAD - LIST_COL_RING, ABOUT_NAME_W, title(row, name, sizeof name));
+        list_col_name(&s.about, i, &font_body_16, ABOUT_PAD - LIST_COL_RING, ABOUT_NAME_W, title(row, name, sizeof name));
         show(s.about_caret[i], caret);
         lv_obj_set_x(s.about_value[i], caret ? -ABOUT_PAD - CARET - 6 + LIST_COL_RING : -ABOUT_PAD + LIST_COL_RING);
         set_hashed(s.about_value[i], &s.about_value_set[i], value);

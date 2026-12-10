@@ -57,8 +57,8 @@
 #define BOTTOM       (DOCK_Y - 8)                   /* the views end 8 px over the dock (the boards') */
 #define RING         2                              /* the cursor's white ring: a border, the content inside it */
 #define DRAG_PX      24
-#define LH_12        14                             /* font_label_12's line, baseline 2 px over its bottom */
-#define LH_14        17                             /* font_body_14's line, 3 px */
+#define LH_12        14                             /* the labels' line as laid out (font_label_14's own: 16) */
+#define LH_14        17                             /* the body text's (font_body_16's own: 18) */
 #define LH_20        27                             /* font_value_20's line, 5 px */
 /* the overview's cards */
 #define OV_Y         (UI_TOPBAR_H + 2)
@@ -981,14 +981,14 @@ static void create_overview(struct ui_ctx *ui)
         gesture_bind(c->box, on_card, i);
         c->num = theme_label(c->box, &font_value_20, C_ACCENT, 0);
         lv_obj_set_pos(c->num, OV_PAD - RING, OV_BASE - (LH_20 - 5) - RING);
-        c->type = theme_label(c->box, &font_body_14, C_PRIMARY, 0);
+        c->type = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
         lv_obj_set_y(c->type, OV_BASE - (LH_14 - 3) - RING);
-        c->sum = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->sum = theme_label(c->box, &font_label_14, C_SECOND, 0);
         theme_one_line(c->sum, 40);
         lv_obj_set_y(c->sum, OV_BASE - (LH_12 - 2) - RING);
         mod_graph_create(&c->graph, c->box, 6 - RING, OV_GRAPH_Y - RING, OV_W - 12, OV_GRAPH_H, ui, i, 4, 1);
         mod_graph_insets(&c->graph, 4, 4, 4);
-        c->moves = theme_label(c->box, &font_label_12, C_PRIMARY, 0);
+        c->moves = theme_label(c->box, &font_label_14, C_PRIMARY, 0);
         theme_one_line(c->moves, OV_W - 2 * OV_PAD);
         lv_obj_set_pos(c->moves, OV_PAD - RING, OV_MOVES_Y - RING);
     }
@@ -1001,10 +1001,10 @@ static void create_strip(void)
     gesture_bind(s.strip, on_strip, 0);
     s.line = theme_box(s.strip, 0, 0, AVAIL, STRIP_H, C_BG);
     lv_obj_set_style_bg_opa(s.line, LV_OPA_TRANSP, 0);
-    s.starts = theme_label(s.line, &font_label_12, C_SECOND, 0);
+    s.starts = theme_label(s.line, &font_label_14, C_SECOND, 0);
     lv_label_set_text(s.starts, T(MSG_MODS_STARTS));
     lv_obj_set_y(s.starts, (STRIP_H - LH_12) / 2);
-    s.moves = theme_label(s.line, &font_label_12, C_SECOND, 0);
+    s.moves = theme_label(s.line, &font_label_14, C_SECOND, 0);
     lv_label_set_text(s.moves, T(MSG_MODS_MOVES));
     lv_obj_set_y(s.moves, (STRIP_H - LH_12) / 2);
     for (int i = 0; i < POOL; i++) {
@@ -1015,10 +1015,10 @@ static void create_strip(void)
         p->track = theme_box(p->box, TRACK_IN - RING, STRIP_H - 2 * RING - 3 - 3, 1, 3, C_RAISED);
         lv_obj_set_style_bg_opa(p->track, LV_OPA_TRANSP, 0);
         gesture_bind_hold(p->box, on_pill, i, p->track);
-        p->name = theme_label(p->box, &font_body_14, C_PRIMARY, 0);
+        p->name = theme_label(p->box, &font_body_16, C_PRIMARY, 0);
         theme_one_line(p->name, 10);
         lv_obj_set_pos(p->name, PILL_PAD - RING, (STRIP_H - LH_14) / 2 - RING);
-        p->rest = theme_label(p->box, &font_body_14, C_SECOND, 0);
+        p->rest = theme_label(p->box, &font_body_16, C_SECOND, 0);
         theme_one_line(p->rest, 10);
         lv_obj_set_y(p->rest, (STRIP_H - LH_14) / 2 - RING);
         lv_obj_add_flag(p->box, LV_OBJ_FLAG_HIDDEN);
@@ -1029,10 +1029,10 @@ static void create_strip(void)
         gesture_bind(s.add[k], on_add, k);
     }
     s.wait = ringed_box(s.line, 0, 0, STRIP_H, STRIP_H, C_ACCENT_BG, R_ROUND);
-    s.wait_text = theme_label(s.wait, &font_body_14, C_ACCENT, 0);
+    s.wait_text = theme_label(s.wait, &font_body_16, C_ACCENT, 0);
     lv_label_set_text(s.wait_text, T(MSG_MODS_WAITING));
     lv_obj_set_pos(s.wait_text, PILL_PAD - RING, (STRIP_H - LH_14) / 2 - RING);
-    lv_obj_set_width(s.wait, 2 * PILL_PAD + text_w(T(MSG_MODS_WAITING), &font_body_14));
+    lv_obj_set_width(s.wait, 2 * PILL_PAD + text_w(T(MSG_MODS_WAITING), &font_body_16));
     gesture_bind(s.wait, on_add, 0);
     lv_obj_add_flag(s.wait, LV_OBJ_FLAG_HIDDEN);
 }
@@ -1043,18 +1043,18 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.det = view_box(root);
     create_overview(ui);
 
-    segs_create(&s.types, s.det, SEG_Y, SEG_H, &font_label_12, on_type);
+    segs_create(&s.types, s.det, SEG_Y, SEG_H, &font_label_14, on_type);
     segs_ringed(&s.types);
     s.panel = ringed_box(s.det, UI_GUTTER, PANEL_Y, AVAIL, PANEL_H, C_SUNK, R_CARD);
     gesture_bind(s.panel, on_panel, 0);
     mod_graph_create(&s.graph, s.panel, -RING, -RING, AVAIL, PANEL_H, ui, s.mod, 26, 0);
     mod_graph_insets(&s.graph, IN_PAD, 26, 8);
-    s.caption = theme_label(s.panel, &font_label_12, C_SECOND, 0);
+    s.caption = theme_label(s.panel, &font_label_14, C_SECOND, 0);
     theme_one_line(s.caption, AVAIL - 2 * IN_PAD - NOW_W);
     lv_obj_set_pos(s.caption, IN_PAD - RING, CAP_Y - RING);
-    s.now = theme_label(s.panel, &font_label_12, C_PRIMARY, 0);
+    s.now = theme_label(s.panel, &font_label_14, C_PRIMARY, 0);
     lv_obj_set_y(s.now, CAP_Y - RING);
-    s.hint = theme_label(s.panel, &font_body_14, C_QUIET, 0);
+    s.hint = theme_label(s.panel, &font_body_16, C_QUIET, 0);
     lv_obj_set_y(s.hint, (PANEL_H - LH_14) / 2 - RING);
     create_strip();
     block_pills_create(&s.page, s.det, STRIP_Y - (PILLS_H - STRIP_H) / 2);
@@ -1131,8 +1131,8 @@ static void refresh_card(struct ui_ctx *ui, int i)
             lv_snprintf(text, sizeof text, "%s", T(mode_names[m->trig % MT_COUNT]));
         }
     }
-    int right = OV_W - OV_PAD, room = right - (tx + text_w(type, &font_body_14) + 8);
-    int sw = mini(text_w(text, &font_label_12), room > 0 ? room : 0);
+    int right = OV_W - OV_PAD, room = right - (tx + text_w(type, &font_body_16) + 8);
+    int sw = mini(text_w(text, &font_label_14), room > 0 ? room : 0);
     theme_set_text(c->sum, text);
     lv_obj_set_width(c->sum, sw);
     lv_obj_set_x(c->sum, right - sw - RING);
@@ -1174,7 +1174,7 @@ static void panel_texts(struct ui_ctx *ui)
     if (shows) {
         lv_snprintf(text, sizeof text, "%d%%", (int)(mods_value(s.mod) * 100.0f + 0.5f));
         theme_set_text(s.now, text);
-        lv_obj_set_x(s.now, AVAIL - IN_PAD - text_w(text, &font_label_12) - RING);
+        lv_obj_set_x(s.now, AVAIL - IN_PAD - text_w(text, &font_label_14) - RING);
     }
     show(s.hint, m->type == MOD_OFF);
 }
@@ -1230,7 +1230,7 @@ static int lay_item(struct ui_ctx *ui, int i, int x)
 {
     char name[48], rest[112];
     item_texts(ui, i, name, sizeof name, rest, sizeof rest);
-    int nw = mini(text_w(name, &font_body_14), NAME_MAX), rw = rest[0] ? mini(text_w(rest, &font_body_14), REST_MAX) : 0;
+    int nw = mini(text_w(name, &font_body_16), NAME_MAX), rw = rest[0] ? mini(text_w(rest, &font_body_16), REST_MAX) : 0;
     int w = 2 * PILL_PAD + nw + (rw ? PILL_IN + rw : 0);
     s.pill_x[i] = (int16_t)x;
     s.pill_w[i] = (int16_t)(w > PILL_MIN ? w : PILL_MIN);
@@ -1304,7 +1304,7 @@ static void refresh_strip(struct ui_ctx *ui)
     if (adsr) {
         s.label_x[0] = (int16_t)x;
         lv_obj_set_x(s.starts, x);
-        x += text_w(T(MSG_MODS_STARTS), &font_label_12) + ITEM_GAP;
+        x += text_w(T(MSG_MODS_STARTS), &font_label_14) + ITEM_GAP;
         for (int k = 0; k < s.ntrigs; k++)
             x = lay_item(ui, k, x);
         x = place_add(0, learning ? s.wait : s.add[0], x, s.at.kind == K_ADD_TRIG, learning ? C_ACCENT_BG : C_RAISED) +
@@ -1312,7 +1312,7 @@ static void refresh_strip(struct ui_ctx *ui)
     }
     s.label_x[1] = (int16_t)x;
     lv_obj_set_x(s.moves, x);
-    x += text_w(T(MSG_MODS_MOVES), &font_label_12) + ITEM_GAP;
+    x += text_w(T(MSG_MODS_MOVES), &font_label_14) + ITEM_GAP;
     for (int k = 0; k < s.nlinks; k++)
         x = lay_item(ui, s.ntrigs + k, x);
     x = place_add(1, s.add[1], x, s.at.kind == K_ADD_LINK, C_RAISED);
@@ -1378,7 +1378,7 @@ static void refresh_mod(struct ui_ctx *ui)
     theme_set_border(s.panel, s.at.kind == K_SHAPE ? C_PRIMARY : C_SUNK);
     const char *hint = T(MSG_MODS_CAP_OFF);
     theme_set_text(s.hint, hint);
-    lv_obj_set_x(s.hint, (AVAIL - text_w(hint, &font_body_14)) / 2 - RING);
+    lv_obj_set_x(s.hint, (AVAIL - text_w(hint, &font_body_16)) / 2 - RING);
     panel_texts(ui);
 
     refresh_dock(ui);

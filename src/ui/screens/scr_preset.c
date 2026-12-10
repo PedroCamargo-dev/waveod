@@ -100,7 +100,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.number = theme_label(root, &font_hero_76, C_ACCENT, -1);
     s.name = theme_label(root, &font_title_40, C_PRIMARY, 0);
     theme_one_line(s.name, 100);
-    s.subtitle = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.subtitle = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.subtitle, 100);
 
     for (int k = 0; k < KEYS; k++) {
@@ -110,10 +110,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         p->box = theme_box(root, x, PILL_Y, w, PILL_H, C_SURFACE);
         lv_obj_set_style_radius(p->box, R_CARD, 0);
         gesture_bind(p->box, on_pill, k);
-        p->key = theme_label(p->box, &font_body_14, C_SECOND, 0);
+        p->key = theme_label(p->box, &font_body_16, C_SECOND, 0);
         lv_label_set_text_static(p->key, keys[k]);
         lv_obj_align(p->key, LV_ALIGN_LEFT_MID, PILL_PAD, 0);
-        p->name = theme_label(p->box, &font_label_12, C_SECOND, 0);
+        p->name = theme_label(p->box, &font_label_14, C_SECOND, 0);
         theme_one_line(p->name, w - PILL_NAME - PILL_PAD);
         lv_obj_align(p->name, LV_ALIGN_LEFT_MID, PILL_NAME, 0);
     }

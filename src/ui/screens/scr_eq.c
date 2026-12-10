@@ -329,7 +329,7 @@ static void text_at(lv_layer_t *layer, const char *text, int x, int y, uint32_t 
 {
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
-    d.font = &font_label_12;
+    d.font = &font_label_14;
     d.color = rgb(colour);
     d.text = text;
     d.align = LV_TEXT_ALIGN_CENTER;
@@ -491,20 +491,20 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     const int16_t rows[] = { (int16_t)(y_of_db(9.0f) - BD_TOP), (int16_t)(y_of_db(0.0f) - BD_TOP),
                              (int16_t)(y_of_db(-9.0f) - BD_TOP) };
     analyzer_backdrop_create(s.graph, GRAPH_W, GRAPH_H - 2 * BD_TOP, BD_TOP, MARGIN, AXIS_W, rows, 3);
-    lv_obj_t *top = theme_label(s.graph, &font_label_12, C_SECOND, 0);
+    lv_obj_t *top = theme_label(s.graph, &font_label_14, C_SECOND, 0);
     lv_label_set_text(top, "+18 dB");
     lv_obj_set_pos(top, PAD, 6);
     for (int i = 0; i < NAMES_HZ; i++) {
-        lv_obj_t *l = theme_label(s.graph, &font_label_12, C_QUIET, 0);
+        lv_obj_t *l = theme_label(s.graph, &font_label_14, C_QUIET, 0);
         lv_label_set_text(l, names_hz[i].text);
-        int w = lv_text_get_width(names_hz[i].text, (uint32_t)strlen(names_hz[i].text), &font_label_12, 0);
+        int w = lv_text_get_width(names_hz[i].text, (uint32_t)strlen(names_hz[i].text), &font_label_14, 0);
         lv_obj_set_pos(l, x_of_hz(names_hz[i].hz) - w / 2, GRAPH_H - 5 - LH_12);
     }
     s.level = theme_box(s.graph, 0, 4, 10, LEVEL_H, C_SURFACE);
     lv_obj_set_style_radius(s.level, LEVEL_H / 2, 0);
     lv_obj_set_style_border_width(s.level, RING, 0);
     lv_obj_set_style_border_color(s.level, rgb(C_SURFACE), 0);
-    s.level_text = theme_label(s.level, &font_label_12, C_SECOND, 0);
+    s.level_text = theme_label(s.level, &font_label_14, C_SECOND, 0);
     lv_obj_center(s.level_text);
     gesture_bind(s.level, on_level, 0);
     lv_obj_add_event_cb(s.graph, graph_draw, LV_EVENT_DRAW_POST, ui);
@@ -561,7 +561,7 @@ static void refresh(struct ui_ctx *ui)
     char level[24];
     lv_snprintf(level, sizeof level, T(MSG_EQ_LEVEL_VALUE), (int)(g->eq[EQ_LEVEL] + 0.5f));
     theme_set_text(s.level_text, level);
-    int w = lv_text_get_width(level, (uint32_t)strlen(level), &font_label_12, 0) + 2 * LEVEL_PAD + 2 * RING;
+    int w = lv_text_get_width(level, (uint32_t)strlen(level), &font_label_14, 0) + 2 * LEVEL_PAD + 2 * RING;
     lv_obj_set_width(s.level, w);
     lv_obj_set_x(s.level, GRAPH_W - 6 - w);   /* its text stays centred (aligned in create) */
     theme_set_border(s.level, s.sel == STAGES - 1 ? C_PRIMARY : C_SURFACE);

@@ -64,10 +64,10 @@
 #define PILL_Y       (BAR_Y + (BAR_H - PILL_H) / 2)
 #define PILL_PAD     11
 #define GAP          PILLS_GAP
-#define LH_12        14                     /* font_label_12's line */
-#define LH_14        17                     /* font_body_14's */
+#define LH_12        14                     /* the labels' line as laid out (font_label_14's own: 16) */
+#define LH_14        17                     /* the body text's (font_body_16's own: 18) */
 #define TITLE_Y      (BAR_Y + (BAR_H - LH_14) / 2)
-#define NOTE_Y       (TITLE_Y + 2)          /* a 12 px text on the 14 px title's baseline */
+#define NOTE_Y       (TITLE_Y + 2)          /* a 14 px text on the 16 px title's baseline */
 #define SEGS         4                      /* the segments: the signal path's, or an end's choices */
 #define SEG_PAD      11
 #define SEG_PAD_MIN  5
@@ -995,7 +995,7 @@ static void create_graph(lv_obj_t *root)
         lv_obj_set_style_border_width(s.ends[i], 2, 0);
         lv_obj_set_style_border_color(s.ends[i], rgb(C_SURFACE), 0);
         lv_obj_set_ext_click_area(s.ends[i], 8);
-        s.end_text[i] = theme_label(s.ends[i], &font_label_12, C_SECOND, 0);
+        s.end_text[i] = theme_label(s.ends[i], &font_label_14, C_SECOND, 0);
         lv_obj_center(s.end_text[i]);
         gesture_bind(s.ends[i], on_pill, i);
     }
@@ -1040,55 +1040,55 @@ static void create_bar(lv_obj_t *root)
     gesture_bind(s.pills.power, on_power, 0);
     gesture_bind(s.pills.model, on_model, 0);
     gesture_bind(s.pills.page, on_page, 0);
-    s.place = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.place = theme_label(root, &font_label_14, C_SECOND, 0);
     const char *edit = T(MSG_CHAIN_EDIT);
-    int ew = 2 * PILL_PAD + text_w(edit, &font_body_14);
+    int ew = 2 * PILL_PAD + text_w(edit, &font_body_16);
     s.edit = pill(root, C_ACCENT);
     s.edit_x = (int16_t)(BAR_R - ew);
     lv_obj_set_pos(s.edit, BAR_R - ew, PILL_Y);
     lv_obj_set_width(s.edit, ew);
     ringed(s.edit);
     gesture_bind(s.edit, on_edit, 0);
-    lv_obj_t *et = theme_label(s.edit, &font_body_14, C_BG, 0);
+    lv_obj_t *et = theme_label(s.edit, &font_body_16, C_BG, 0);
     lv_label_set_text(et, edit);
     lv_obj_center(et);
 
     /* the other forms: a title (and a note), the segments, Tap tempo */
-    s.title = theme_label(root, &font_body_14, C_PRIMARY, 0);
+    s.title = theme_label(root, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.title, 100);
     lv_obj_set_pos(s.title, BAR_X, TITLE_Y);
-    s.note = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.note = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.note, 100);
-    segs_create(&s.seg, root, PILL_Y, PILL_H, &font_label_12, on_seg);
+    segs_create(&s.seg, root, PILL_Y, PILL_H, &font_label_14, on_seg);
     const char *tap = T(MSG_FSKEYS_FN_TAP);
-    int tw = 2 * PILL_PAD + text_w(tap, &font_body_14);
+    int tw = 2 * PILL_PAD + text_w(tap, &font_body_16);
     s.tap = pill(root, C_ACCENT);
     s.tap_x = (int16_t)(BAR_R - tw);
     lv_obj_set_pos(s.tap, BAR_R - tw, PILL_Y);
     lv_obj_set_width(s.tap, tw);
     ringed(s.tap);
     gesture_bind(s.tap, on_tap, 0);
-    lv_obj_t *tt = theme_label(s.tap, &font_body_14, C_BG, 0);
+    lv_obj_t *tt = theme_label(s.tap, &font_body_16, C_BG, 0);
     lv_label_set_text(tt, tap);
     lv_obj_center(tt);
 
     /* carrying: what letting go does, and the bin */
     s.drag_box = theme_box(root, BAR_X, BAR_Y, 100, BAR_H, C_SURFACE);
     lv_obj_set_style_radius(s.drag_box, R_CARD, 0);
-    s.drag_name = theme_label(s.drag_box, &font_body_14, C_PRIMARY, 0);
+    s.drag_name = theme_label(s.drag_box, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.drag_name, 60);
     lv_obj_set_pos(s.drag_name, 12, (BAR_H - LH_14) / 2);
-    s.drag_text = theme_label(s.drag_box, &font_label_12, C_SECOND, 0);
+    s.drag_text = theme_label(s.drag_box, &font_label_14, C_SECOND, 0);
     theme_one_line(s.drag_text, 60);
     const char *bin = T(MSG_CHAIN_BIN);
-    int bw = 2 * BIN_PAD + 15 + 6 + text_w(bin, &font_label_12);
+    int bw = 2 * BIN_PAD + 15 + 6 + text_w(bin, &font_label_14);
     s.bin_x = (int16_t)(BAR_R - bw);
     s.bin = theme_box(root, BAR_R - bw, BAR_Y, bw, BAR_H, C_BG);
     lv_obj_set_style_radius(s.bin, R_CARD, 0);
     lv_obj_add_event_cb(s.bin, bin_draw, LV_EVENT_DRAW_MAIN_END, 0);
     s.bin_icon = theme_icon(s.bin, &icon_trash, C_CLIP);
     lv_obj_set_pos(s.bin_icon, BIN_PAD, (BAR_H - 15) / 2);
-    s.bin_text = theme_label(s.bin, &font_label_12, C_CLIP, 0);
+    s.bin_text = theme_label(s.bin, &font_label_14, C_CLIP, 0);
     lv_label_set_text(s.bin_text, bin);
     lv_obj_set_pos(s.bin_text, BIN_PAD + 15 + 6, (BAR_H - LH_12) / 2);
     s.bin_lit = 0;
@@ -1147,7 +1147,7 @@ static int end_place(const struct ui_ctx *ui, int row, int out)
         return x;
     }
     const char *text = end_name(ui, row, out);
-    int w = text_w(text, &font_label_12) + 2 * (2 + 4);
+    int w = text_w(text, &font_label_14) + 2 * (2 + 4);
     w = w < END_W ? END_W : w;
     int x = out ? (w > END_W ? UI_W - 4 - w : X_OUT) : X_IN;     /* a wider OUT L / OUT R takes the gutter */
     lv_obj_set_pos(o, x, y - END_H / 2);
@@ -1401,7 +1401,7 @@ static int page_lay(struct ui_ctx *ui, int right)
 
 static void title_lay(const char *text, int right)
 {
-    int fits = text_w(text, &font_body_14) <= right - BAR_X;
+    int fits = text_w(text, &font_body_16) <= right - BAR_X;
     show(s.title, fits);                    /* cut short it says less than the segments beside it: left out */
     if (!fits)
         return;
@@ -1424,7 +1424,7 @@ static void bar_block(struct ui_ctx *ui, int slot)
     else
         lane_text(ui, sel.cell, place, sizeof place);
     theme_set_text(s.place, place);
-    int plw = text_w(place, &font_label_12);
+    int plw = text_w(place, &font_label_14);
     lv_obj_set_pos(s.place, right - plw, BAR_Y + (BAR_H - LH_12) / 2);
 
     /* the effect: its colour, its name (cut to what is left), › */
@@ -1468,7 +1468,7 @@ static void refresh_bar(struct ui_ctx *ui)
         if (!place[0])
             lv_snprintf(place, sizeof place, T(MSG_CHAIN_SLOT_N), sel.cell + 1);
         const char *title = T(MSG_CHAIN_EMPTY_TITLE);
-        int tw = text_w(title, &font_body_14);
+        int tw = text_w(title, &font_body_16);
         title_lay(title, BAR_X + tw);
         lv_snprintf(text, sizeof text, T(MSG_CHAIN_EMPTY_HINT), place);
         set_cut(s.note, &s.note_set, text);
@@ -1512,7 +1512,7 @@ static void refresh_bar(struct ui_ctx *ui)
         int over = drag_texts(ui, name, sizeof name, text, sizeof text, &color);
         int bx = drag.active ? s.bin_x - GAP : BAR_R, w = bx - BAR_X;
         lv_obj_set_width(s.drag_box, w);
-        int nw = text_w(name, &font_body_14);
+        int nw = text_w(name, &font_body_16);
         nw = nw > w / 2 ? w / 2 : nw;
         set_cut(s.drag_name, &s.drag_name_set, name);
         lv_obj_set_width(s.drag_name, nw);

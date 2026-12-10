@@ -44,7 +44,7 @@ não mudam o modo: o modo em uso tem o ícone âmbar. O mapa abre no modo em uso
   `MIDI` (os control changes MIDI que têm ações), `Knobs` (o que os knobs da tela inicial giram, veja
   [Os knobs da tela inicial](#os-knobs-da-tela-inicial)), `Modulators`
   ([Abrindo os moduladores](08-modulators.md#abrindo-os-moduladores)) e, à direita, **BANK −** e **BANK +** pisados
-  juntos (`Next mode`, como vem de fábrica).
+  juntos (`Next mode`, como vem de fábrica; a faixa abrevia para `Mode`).
 
 Quando uma ação não pode funcionar, porque o bloco dela foi removido ou trocado, o efeito dela não está instalado ou o
 knob não existe, o cartão dela ganha um anel âmbar e um sinal de aviso, com o motivo: `No block`, `Not installed`,

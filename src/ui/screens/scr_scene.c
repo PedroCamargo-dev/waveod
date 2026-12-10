@@ -308,7 +308,7 @@ static void create_chain(lv_obj_t *root)
         lv_obj_set_style_radius(s.end[i], R_TILE, 0);
         lv_obj_set_style_border_width(s.end[i], 2, 0);
         lv_obj_set_style_border_color(s.end[i], rgb(C_MAP_WIRE), 0);
-        s.end_text[i] = theme_label(s.end[i], &font_label_12, C_SECOND, 0);
+        s.end_text[i] = theme_label(s.end[i], &font_label_14, C_SECOND, 0);
         lv_obj_center(s.end_text[i]);           /* once: LVGL keeps it there as the text and the pill change */
     }
     for (int c = 0; c < ROUTE_CELLS; c++) {
@@ -317,7 +317,7 @@ static void create_chain(lv_obj_t *root)
         lv_obj_set_style_radius(n->box, R_TILE, 0);
         n->icon = theme_icon(n->box, 0, C_QUIET);
         lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X, 0);     /* once: kept as the icon and height change */
-        n->text = theme_label(n->box, &font_tag_12, C_QUIET, 0);
+        n->text = theme_label(n->box, &font_tag_15, C_QUIET, 0);
         lv_obj_set_width(n->text, M_BW - M_TEXT_X - 1);
         lv_label_set_long_mode(n->text, LV_LABEL_LONG_CLIP);
         lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X, 0);

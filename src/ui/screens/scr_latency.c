@@ -24,7 +24,7 @@
 #define SEGS_H    30
 #define TEXT_X    (UI_GUTTER + 2)
 #define TEXT_W    (UI_W - 2 * TEXT_X)
-#define LH_12     14                            /* font_label_12's line */
+#define LH_12     14                            /* the labels' line as laid out (font_label_14's own: 16) */
 #define HINT_Y    (SEGS_Y + SEGS_H + 8)         /* two lines */
 #define MID_Y     (HINT_Y + 2 * LH_12 + 8)      /* the result's row, its items centred */
 #define MID_H     (BAR_Y - 8 - MID_Y)
@@ -171,15 +171,15 @@ static lv_obj_t *part(lv_obj_t *parent, uint32_t c)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    segs_create(&s.routes, root, SEGS_Y, SEGS_H, &font_label_12, on_route);
+    segs_create(&s.routes, root, SEGS_Y, SEGS_H, &font_label_14, on_route);
 
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_label_set_long_mode(s.hint, LV_LABEL_LONG_DOT);
     lv_obj_set_size(s.hint, TEXT_W, 2 * LH_12);
     lv_obj_set_pos(s.hint, TEXT_X, HINT_Y);
 
     /* the button as wide as the longer of its two words, so nothing moves when it changes */
-    int bw = text_w(T(MSG_LATENCY_SCR_MEASURE), &font_body_14), cw = text_w(T(MSG_LATENCY_SCR_CANCEL), &font_body_14);
+    int bw = text_w(T(MSG_LATENCY_SCR_MEASURE), &font_body_16), cw = text_w(T(MSG_LATENCY_SCR_CANCEL), &font_body_16);
     s.button_w = 2 * BUTTON_PAD + (bw > cw ? bw : cw);
     int bx = UI_W - TEXT_X - s.button_w;
     s.button = theme_box(root, bx, BUTTON_Y, s.button_w, BUTTON_H, C_ACCENT);
@@ -187,7 +187,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_border_width(s.button, RING, 0);               /* the MENU knob's ring: MENU press is it */
     lv_obj_set_style_border_color(s.button, rgb(C_PRIMARY), 0);
     gesture_bind(s.button, on_button, 0);
-    s.button_text = theme_label(s.button, &font_body_14, C_BG, 0);
+    s.button_text = theme_label(s.button, &font_body_16, C_BG, 0);
     lv_obj_center(s.button_text);
     int seg = (s.button_w - (LAT_RUNS - 1) * RUNS_GAP) / LAT_RUNS;
     for (int i = 0; i < LAT_RUNS; i++) {
@@ -197,7 +197,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
     s.big = theme_label(root, &font_title_40, C_QUIET, 0);
     lv_obj_set_pos(s.big, TEXT_X, MID_C - lv_font_get_line_height(&font_title_40) / 2);
-    s.lines = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.lines = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_label_set_long_mode(s.lines, LV_LABEL_LONG_DOT);
     lv_obj_set_size(s.lines, COL_MIN, COL_LINES * LH_12);
     lv_obj_set_y(s.lines, MID_C - COL_LINES * LH_12 / 2);
@@ -206,9 +206,9 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_radius(s.track, R_TILE, 0);
     s.part_a = part(s.track, C_PART);
     s.part_b = part(s.track, C_ACCENT);
-    s.label_a = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.label_a = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_obj_set_pos(s.label_a, TEXT_X, PARTS_Y);
-    s.label_b = theme_label(root, &font_label_12, C_ACCENT, 0);
+    s.label_b = theme_label(root, &font_label_14, C_ACCENT, 0);
     lv_obj_align(s.label_b, LV_ALIGN_TOP_RIGHT, -TEXT_X, PARTS_Y);
     s.hint_set = s.lines_set = s.a_set = s.b_set = 0;
 }
@@ -270,7 +270,7 @@ static void figures(const char *big, uint32_t colour, const char *lines, uint32_
     theme_set_color(s.big, colour);
     int x = TEXT_X + text_w(big, f) + GAP, w = bx - GAP - x;
     lv_point_t size;                                /* centred on the figures: as high as its lines */
-    lv_text_get_size(&size, lines, &font_label_12, 0, 0, w, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&size, lines, &font_label_14, 0, 0, w, LV_TEXT_FLAG_NONE);
     int h = size.y < LH_12 ? LH_12 : size.y > COL_LINES * LH_12 ? COL_LINES * LH_12 : size.y;
     lv_obj_set_pos(s.lines, x, MID_C - h / 2);
     lv_obj_set_size(s.lines, w, h);

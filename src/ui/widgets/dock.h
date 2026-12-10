@@ -41,7 +41,7 @@ void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uin
 void dock_set_source(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
                      float frac, uint32_t tint, int quiet);
 
-/* The same for long texts (the settings): a value too wide for its 20 px drops to 14 on the same baseline, and a name
+/* The same for long texts (the settings): a value too wide for its 20 px drops to 16 on the same baseline, and a name
    or a value still too wide ends in "..."; no tag. A dock set this way is set this way only. */
 void dock_set_fit(struct dock *d, int i, const char *label, const char *value, float frac, uint32_t tint, int quiet);
 

@@ -43,8 +43,8 @@
 #define PILLS_Y   (TABS_Y + TAB_H + UI_GAP)
 #define BAR_R     (UI_W - UI_GUTTER)
 #define PILL_PAD  11
-#define LH_12     14                            /* font_label_12's line */
-#define LH_14     17                            /* font_body_14's */
+#define LH_12     14                            /* the labels' line as laid out (font_label_14's own: 16) */
+#define LH_14     17                            /* the body text's (font_body_16's own: 18) */
 #define DOCK_Y    (UI_H - UI_DOCK_H)
 #define NEXT_Y    (DOCK_Y - UI_GAP - CARD_ROW_H)  /* the next row's cards */
 #define HINT_Y    (NEXT_Y - 4 - LH_12)
@@ -234,8 +234,8 @@ static lv_obj_t *pill(lv_obj_t *root, int w)
 /* a pill of one word, right of nothing yet: refresh places it */
 static lv_obj_t *word_pill(lv_obj_t *root, const char *word, lv_obj_t **text)
 {
-    lv_obj_t *o = pill(root, 2 * PILL_PAD + text_w(word, &font_body_14));
-    lv_obj_t *t = theme_label(o, &font_body_14, C_PRIMARY, 0);
+    lv_obj_t *o = pill(root, 2 * PILL_PAD + text_w(word, &font_body_16));
+    lv_obj_t *t = theme_label(o, &font_body_16, C_PRIMARY, 0);
     lv_label_set_text(t, word);
     lv_obj_center(t);
     if (text)
@@ -273,7 +273,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.scope = analyzer_create(root, UI_GUTTER, PLOT_Y, AVAIL, PLOT_H);
     gesture_bind(s.scope, on_scope, 0);
 
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, AVAIL - 4);
     lv_obj_set_pos(s.hint, UI_GUTTER + 2, HINT_Y);
     card_row_create(&s.next, root, NEXT_Y, on_next);

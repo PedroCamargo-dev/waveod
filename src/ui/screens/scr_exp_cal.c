@@ -224,19 +224,19 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.deg_drawn = 1000;                     /* none yet */
     s.pivot = theme_box(s.art, PIVOT_X - 3, PIVOT_Y - 3, 7, 7, C_QUIET);
     lv_obj_set_style_radius(s.pivot, LV_RADIUS_CIRCLE, 0);
-    s.heel_tag = theme_label(s.art, &font_label_12, C_SECOND, 0);
+    s.heel_tag = theme_label(s.art, &font_label_14, C_SECOND, 0);
     lv_obj_align(s.heel_tag, LV_ALIGN_BOTTOM_LEFT, TAG_X, -2);
-    s.toe_tag = theme_label(s.art, &font_label_12, C_SECOND, 0);
+    s.toe_tag = theme_label(s.art, &font_label_14, C_SECOND, 0);
     lv_obj_align(s.toe_tag, LV_ALIGN_BOTTOM_RIGHT, -TAG_X, -2);
     s.now = theme_label(s.art, &font_value_20, C_PRIMARY, 0);
     lv_obj_align(s.now, LV_ALIGN_BOTTOM_MID, 0, 0);
 
     /* what to do, and the button */
-    s.title = theme_label(root, &font_body_14, C_PRIMARY, 0);
+    s.title = theme_label(root, &font_body_16, C_PRIMARY, 0);
     lv_obj_set_pos(s.title, COL_X, BODY_Y + 2);
     lv_obj_set_width(s.title, COL_W);
     lv_label_set_long_mode(s.title, LV_LABEL_LONG_WRAP);
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_obj_set_x(s.hint, COL_X);
     lv_obj_set_width(s.hint, COL_W);
     lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);
@@ -245,7 +245,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_border_width(s.button, RING, 0);
     lv_obj_set_style_border_color(s.button, rgb(C_PRIMARY), 0);
     gesture_bind(s.button, on_button, 0);
-    s.button_text = theme_label(s.button, &font_body_14, C_BG, 0);
+    s.button_text = theme_label(s.button, &font_body_16, C_BG, 0);
     theme_one_line(s.button_text, COL_W - 2 * R_CARD);
     lv_obj_set_style_text_align(s.button_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(s.button_text);
@@ -415,7 +415,7 @@ static void refresh(struct ui_ctx *ui)
     }
     theme_set_text(s.title, title);
     lv_point_t size;
-    lv_text_get_size(&size, title, &font_body_14, 0, 0, COL_W, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&size, title, &font_body_16, 0, 0, COL_W, LV_TEXT_FLAG_NONE);
     lv_obj_set_y(s.hint, BODY_Y + 2 + size.y + 4);
     theme_set_text(s.hint, hint);
     theme_set_text(s.button_text, button);

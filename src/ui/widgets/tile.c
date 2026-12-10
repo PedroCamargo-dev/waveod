@@ -16,7 +16,7 @@ void tile_create(struct tile *t, lv_obj_t *parent)
 {
     t->box = theme_box(parent, 0, 0, 30, 26, C_SUNK);
     lv_obj_set_style_radius(t->box, R_TILE, 0);
-    t->text = theme_label(t->box, &font_tag_12, C_QUIET, 0);
+    t->text = theme_label(t->box, &font_tag_15, C_QUIET, 0);
     lv_obj_center(t->text);
     t->track = theme_box(t->box, R_TILE, 0, 1, TRACK_H, C_BG);
     lv_obj_set_style_bg_opa(t->track, LV_OPA_TRANSP, 0);
@@ -103,7 +103,7 @@ void tile_named_create(struct tile_named *n, lv_obj_t *parent)
     lv_obj_add_flag(n->t.track, LV_OBJ_FLAG_HIDDEN);        /* no hold bar: a held block is carried */
     lv_obj_set_style_border_width(n->t.box, RING, 0);
     lv_obj_set_style_border_opa(n->t.box, LV_OPA_TRANSP, 0);
-    n->name = theme_label(n->t.box, &font_label_12, C_QUIET, 0);
+    n->name = theme_label(n->t.box, &font_label_14, C_QUIET, 0);
     lv_label_set_long_mode(n->name, LV_LABEL_LONG_DOT);
     lv_obj_set_pos(n->name, PAD_X - RING, PAD_Y - RING + TAG_LH);
     n->plus = theme_icon(n->t.box, icons_15[ICON_PLUS], C_SECOND);

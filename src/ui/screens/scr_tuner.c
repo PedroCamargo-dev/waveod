@@ -152,13 +152,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
     /* the reading on one baseline: the Hz at the left, the word in the middle, the cents at the right */
     int base = ROW_Y + lv_font_get_line_height(&font_value_20) - font_value_20.base_line;
-    s.hz = theme_label(root, &font_body_14, C_SECOND, 0);
-    lv_obj_set_pos(s.hz, ROW_X, top_for(&font_body_14, base));
+    s.hz = theme_label(root, &font_body_16, C_SECOND, 0);
+    lv_obj_set_pos(s.hz, ROW_X, top_for(&font_body_16, base));
     s.word = theme_label(root, &font_value_20, C_ACCENT, 0);
     lv_obj_align(s.word, LV_ALIGN_TOP_MID, 0, ROW_Y);
-    s.cents = theme_label(root, &font_body_14, C_ACCENT, 0);
-    lv_obj_align(s.cents, LV_ALIGN_TOP_RIGHT, -ROW_X, top_for(&font_body_14, base));
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.cents = theme_label(root, &font_body_16, C_ACCENT, 0);
+    lv_obj_align(s.cents, LV_ALIGN_TOP_RIGHT, -ROW_X, top_for(&font_body_16, base));
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, UI_W - 2 * ROW_X);
     lv_obj_set_pos(s.hint, ROW_X, HINT_Y);
 
@@ -176,7 +176,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.col[i].mark = theme_box(root, cx - COL_MARK_W / 2, COL_Y0 + 50 - COL_MARK_H / 2, COL_MARK_W, COL_MARK_H,
                                   C_ACCENT);
         lv_obj_set_style_radius(s.col[i].mark, R_TILE, 0);
-        s.col[i].cents = theme_label(root, &font_label_12, C_SECOND, 0);
+        s.col[i].cents = theme_label(root, &font_label_14, C_SECOND, 0);
         lv_obj_set_width(s.col[i].cents, COL_W);
         lv_obj_set_style_text_align(s.col[i].cents, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_pos(s.col[i].cents, cx - COL_W / 2, COL_Y0 + 104);

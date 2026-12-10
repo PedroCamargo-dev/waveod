@@ -114,7 +114,7 @@ static void show(lv_obj_t *o, int on)
 
 static int text_w(const char *t)
 {
-    return lv_text_get_width(t, (uint32_t)strlen(t), &font_label_12, 0);
+    return lv_text_get_width(t, (uint32_t)strlen(t), &font_label_14, 0);
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -272,7 +272,7 @@ lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
         a.row_grid[gy] = 1;
         char t[8];
         lv_snprintf(t, sizeof t, "%d", (int)grid_db[i]);
-        a.db_lbl[i] = theme_label(a.box, &font_label_12, C_QUIET, 0);
+        a.db_lbl[i] = theme_label(a.box, &font_label_14, C_QUIET, 0);
         theme_set_text(a.db_lbl[i], t);
         lv_obj_set_pos(a.db_lbl[i], a.w - PAD - text_w(t), gy + 1);
     }
@@ -280,17 +280,17 @@ lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
         int gx = (int)(spectrum_x(&a.sp, grid_hz[i].hz) + 0.5f), tw = text_w(grid_hz[i].text);
         gx -= tw / 2;
         gx = gx < PAD ? PAD : gx > a.w - PAD - tw ? a.w - PAD - tw : gx;
-        a.hz_lbl[i] = theme_label(a.box, &font_label_12, C_QUIET, 0);
+        a.hz_lbl[i] = theme_label(a.box, &font_label_14, C_QUIET, 0);
         theme_set_text(a.hz_lbl[i], grid_hz[i].text);
         lv_obj_set_pos(a.hz_lbl[i], gx, a.h + (AXIS_H - LH_12) / 2 - 1);
     }
     a.dot_b = dot(PAD, C_BEFORE);
-    a.legend_b = theme_label(a.box, &font_label_12, C_SECOND, 0);
+    a.legend_b = theme_label(a.box, &font_label_14, C_SECOND, 0);
     lv_obj_set_pos(a.legend_b, PAD + DOT + 5, 7);
     a.dot_a = dot(PAD, C_ACCENT);
-    a.legend_a = theme_label(a.box, &font_label_12, C_ACCENT, 0);
+    a.legend_a = theme_label(a.box, &font_label_14, C_ACCENT, 0);
     lv_obj_set_y(a.legend_a, 7);
-    a.readout = theme_label(a.box, &font_label_12, C_PRIMARY, 0);
+    a.readout = theme_label(a.box, &font_label_14, C_PRIMARY, 0);
     lv_obj_align(a.readout, LV_ALIGN_TOP_RIGHT, -PAD, 7);
     for (int c = 0; c < a.w; c++)
         a.show_a[c] = a.show_b[c] = SPEC_FLOOR_DB;

@@ -89,9 +89,9 @@ void theme_recolour(lv_obj_t *obj, int from);
 #define R_CARD        12            /* cards and the footswitch pills */
 #define R_ROUND       16            /* the top bar's 32 px buttons: circles and pills */
 
-LV_FONT_DECLARE(font_label_12)
-LV_FONT_DECLARE(font_tag_12)
-LV_FONT_DECLARE(font_body_14)
+LV_FONT_DECLARE(font_label_14)
+LV_FONT_DECLARE(font_tag_15)
+LV_FONT_DECLARE(font_body_16)
 LV_FONT_DECLARE(font_value_20)
 LV_FONT_DECLARE(font_value_26)
 LV_FONT_DECLARE(font_letter_26)

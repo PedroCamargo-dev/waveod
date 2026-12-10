@@ -43,7 +43,7 @@ mode: the one playing has an amber icon. The map opens on the mode playing.
   `MIDI` (the MIDI control changes that have actions), `Knobs` (what the home screen knobs turn, see
   [The home screen knobs](#the-home-screen-knobs)), `Modulators`
   ([Opening the modulators](08-modulators.md#opening-the-modulators)) and, at the right,
-  **BANK −** and **BANK +** stepped on together (`Next mode` as the pedal comes).
+  **BANK −** and **BANK +** stepped on together (`Next mode` as the pedal comes; the strip shortens it to `Mode`).
 
 When an action cannot work, because its block was removed or replaced, its effect is not installed or the knob is not
 there, its card gets an amber ring and a warning sign, with the reason: `No block`, `Not installed`, `No parameter`

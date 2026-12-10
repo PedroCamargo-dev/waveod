@@ -76,7 +76,7 @@
 #define PLUS_S     10                       /* ... and in "Add an action" */
 #define PILL_PAD   6
 #define CHEVRON    12
-#define HINT_H     14                       /* font_label_12's line */
+#define HINT_H     14                       /* the labels' line as laid out (font_label_14's own: 16) */
 #define LH_14      17
 #define CHIPS      6                        /* chip objects a row shows at most */
 #define ROWS       2
@@ -1040,9 +1040,9 @@ static void opt_create(struct opt_objs *o, int tag, int chevron)
     lv_obj_set_style_line_color(o->check, rgb(C_BG), 0);
     lv_obj_set_pos(o->check, -2, -2);
     lv_obj_clear_flag(o->check, LV_OBJ_FLAG_CLICKABLE);
-    o->title = theme_label(o->box, &font_body_14, C_PRIMARY, 0);
+    o->title = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
     theme_one_line(o->title, UI_W - 12 - 46 - 40);
-    o->sub = theme_label(o->box, &font_label_12, C_SECOND, 0);
+    o->sub = theme_label(o->box, &font_label_14, C_SECOND, 0);
     theme_one_line(o->sub, UI_W - 12 - 46 - 12);
     o->sep = theme_box(o->box, 46 - 6 - RING, OPT_H - 1 - RING, UI_W - 12 - 46, 1, C_RAISED);
     if (chevron) {
@@ -1058,7 +1058,7 @@ static void sheet_create_once(void)
     sheet_create(&s.sh, on_sheet, T_OUTSIDE);
     for (int i = 0; i <= OPTS; i++)
         opt_create(&s.opt[i], T_SHEET + i, i == OPTS);
-    s.opt_val = theme_label(s.opt[OPTS].box, &font_body_14, C_SECOND, 0);
+    s.opt_val = theme_label(s.opt[OPTS].box, &font_body_16, C_SECOND, 0);
     lv_obj_align(s.opt_val, LV_ALIGN_RIGHT_MID, -(SHEET_PAD - 6) - CHEVRON - 6, 0);
     static const lv_point_precise_t check[3] = { { 15, 17 }, { 19, 21 }, { 27, 13 } };
     for (int i = 0; i < SWATCHES; i++) {
@@ -1074,9 +1074,9 @@ static void sheet_create_once(void)
         lv_obj_clear_flag(s.sw_check[i], LV_OBJ_FLAG_CLICKABLE);
         show(s.sw[i], 0);
     }
-    s.sw_auto = theme_label(s.sw[0], &font_label_12, C_PRIMARY, 0);
+    s.sw_auto = theme_label(s.sw[0], &font_label_14, C_PRIMARY, 0);
     lv_obj_center(s.sw_auto);
-    s.sh_note = theme_label(s.sh.box, &font_label_12, C_SECOND, 0);
+    s.sh_note = theme_label(s.sh.box, &font_label_14, C_SECOND, 0);
     theme_one_line(s.sh_note, UI_W - 2 * SHEET_PAD - 4);
 }
 
@@ -1352,7 +1352,7 @@ static lv_obj_t *round_box(lv_obj_t *parent, int w, uint32_t bg)
 static void row_create(struct row_objs *o, int r)
 {
     o->line = theme_box(s.card, LABEL_X, 0, CARD_W - LABEL_X, 1, C_RAISED);
-    o->label = theme_label(s.card, &font_body_14, C_PRIMARY, 0);
+    o->label = theme_label(s.card, &font_body_16, C_PRIMARY, 0);
     theme_one_line(o->label, LABEL_MAX);
     o->strip = theme_box(s.card, 0, 0, 10, ROW_H, C_SURFACE);
     lv_obj_set_style_bg_opa(o->strip, LV_OPA_TRANSP, 0);
@@ -1362,9 +1362,9 @@ static void row_create(struct row_objs *o, int r)
         gesture_bind_hold(c->box, on_chip, r * 16 + j, 0);
         c->dot = theme_box(c->box, CHIP_PAD - RING, (CHIP_H - DOT) / 2 - RING, DOT, DOT, C_SECOND);
         lv_obj_set_style_radius(c->dot, LV_RADIUS_CIRCLE, 0);
-        c->name = theme_label(c->box, &font_body_14, C_PRIMARY, 0);
+        c->name = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
         theme_one_line(c->name, 10);
-        c->what = theme_label(c->box, &font_body_14, C_SECOND, 0);
+        c->what = theme_label(c->box, &font_body_16, C_SECOND, 0);
         theme_one_line(c->what, 10);
         lv_obj_set_y(c->name, (CHIP_H - LH_14) / 2 - RING);
         lv_obj_set_y(c->what, (CHIP_H - LH_14) / 2 - RING);
@@ -1382,19 +1382,19 @@ static void row_create(struct row_objs *o, int r)
     plus(o->empty, PLUS_S, &o->empty_h, &o->empty_v);
     lv_obj_set_pos(o->empty_h, CHIP_PAD - RING, (CHIP_H - 2) / 2 - RING);
     lv_obj_set_pos(o->empty_v, CHIP_PAD - RING + (PLUS_S - 2) / 2, (CHIP_H - PLUS_S) / 2 - RING);
-    o->empty_text = theme_label(o->empty, &font_body_14, C_ACCENT, 0);
+    o->empty_text = theme_label(o->empty, &font_body_16, C_ACCENT, 0);
     lv_obj_set_pos(o->empty_text, CHIP_PAD - RING + PLUS_S + 6, (CHIP_H - LH_14) / 2 - RING);
     o->empty_dash = 0;
     o->more = round_box(o->strip, MORE_W, C_RAISED);
     gesture_bind(o->more, on_row_button, r * 16 + T_MORE);
-    o->more_text = theme_label(o->more, &font_label_12, C_SECOND, 0);
+    o->more_text = theme_label(o->more, &font_label_14, C_SECOND, 0);
     lv_obj_center(o->more_text);
     o->pill =theme_box(s.card, 0, 1, 60, ROW_H - 2, C_SURFACE);
     lv_obj_set_style_radius(o->pill, R_TILE, 0);
     lv_obj_set_style_border_width(o->pill, RING, 0);
     lv_obj_set_style_border_color(o->pill, rgb(C_SURFACE), 0);
     gesture_bind(o->pill, on_row_button, r * 16 + T_PILL);
-    o->pill_text = theme_label(o->pill, &font_label_12, C_SECOND, 0);
+    o->pill_text = theme_label(o->pill, &font_label_14, C_SECOND, 0);
     lv_obj_align(o->pill_text, LV_ALIGN_LEFT_MID, PILL_PAD - RING, 0);
     o->pill_chev = theme_icon(o->pill, &icon_next_12, C_SECOND);
     lv_obj_align(o->pill_chev, LV_ALIGN_RIGHT_MID, -(PILL_PAD - RING), 0);
@@ -1408,11 +1408,11 @@ static void line_create(struct line_objs *o, lv_obj_t *card, int i)
     lv_obj_set_style_border_width(o->box, RING, 0);
     lv_obj_set_style_border_color(o->box, rgb(C_SURFACE), 0);
     gesture_bind(o->box, on_line, T_LINE + i);
-    o->name = theme_label(o->box, &font_body_14, C_PRIMARY, 0);
+    o->name = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
     lv_obj_align(o->name, LV_ALIGN_LEFT_MID, LABEL_X - 2 - RING, 0);
     o->chev = theme_icon(o->box, &icon_next_12, C_SECOND);
     lv_obj_align(o->chev, LV_ALIGN_RIGHT_MID, -(LABEL_X - 2 - RING), 0);
-    o->value = theme_label(o->box, &font_body_14, C_SECOND, 0);
+    o->value = theme_label(o->box, &font_body_16, C_SECOND, 0);
     theme_one_line(o->value, 200);
     lv_obj_set_style_text_align(o->value, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_align(o->value, LV_ALIGN_RIGHT_MID, -(LABEL_X - 2 - RING) - CHEVRON - 6, 0);
@@ -1439,14 +1439,14 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     gesture_bind(s.body, on_page, T_PAGE);
     s.banner = theme_box(s.body, CARD_X, TOP, CARD_W, BANNER_H, C_ACCENT_BG);
     lv_obj_set_style_radius(s.banner, R_TILE, 0);
-    s.banner_text = theme_label(s.banner, &font_label_12, C_ACCENT, 0);
+    s.banner_text = theme_label(s.banner, &font_label_14, C_ACCENT, 0);
     lv_obj_align(s.banner_text, LV_ALIGN_LEFT_MID, LABEL_X, 0);
-    s.banner_count = theme_label(s.banner, &font_label_12, C_SECOND, 0);
+    s.banner_count = theme_label(s.banner, &font_label_14, C_SECOND, 0);
     lv_obj_align(s.banner_count, LV_ALIGN_RIGHT_MID, -LABEL_X, 0);
     s.card = card_create(s.body);
     for (int r = 0; r < ROWS; r++)
         row_create(&s.ro[r], r);
-    s.hint = theme_label(s.body, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(s.body, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, CARD_W - 2 * LABEL_X);
     s.hint_set = 0;
     s.card2 = card_create(s.body);
@@ -1494,8 +1494,8 @@ static void chip_measure(struct ui_ctx *ui, const struct item *it, struct chip_l
         k->nc = C_SECOND;
         k->dot = k->dot ? C_QUIET : 0;
     }
-    k->nw = text_w(k->name, &font_body_14);
-    k->ww = k->what[0] ? text_w(k->what, &font_body_14) : 0;
+    k->nw = text_w(k->name, &font_body_16);
+    k->ww = k->what[0] ? text_w(k->what, &font_body_16) : 0;
     int in = k->dot ? DOT + DOT_GAP : 0, room = (s.chip_max > 0 ? s.chip_max : CHIP_MAX) - 2 * CHIP_PAD - in;
     if (k->nw + (k->ww ? DOT_GAP + k->ww : 0) > room) {   /* too wide: what it does goes whole, the name is cut last */
         k->ww = 0;
@@ -1534,7 +1534,7 @@ static int item_w(struct ui_ctx *ui, int r, int k)
 {
     const struct row *w = &s.rows[r];
     if (k >= w->n)
-        return w->n ? CHIP_H : 2 * CHIP_PAD + PLUS_S + 6 + text_w(T(MSG_CTLKEY_ADD), &font_body_14);
+        return w->n ? CHIP_H : 2 * CHIP_PAD + PLUS_S + 6 + text_w(T(MSG_CTLKEY_ADD), &font_body_16);
     struct chip_look look;
     chip_measure(ui, &w->it[k], &look);
     return look.w;
@@ -1557,7 +1557,7 @@ static void row_refresh(struct ui_ctx *ui, int r, int y, int lw)
     if (pill) {
         int src = control_source(rig, w->key, key_modes(w->key), w->hold, w->alt);
         const char *t = quiet && src == CS_GLOBAL ? T(MSG_CTLKEY_THIS_PRESET) : every_or_this(src);
-        int pw = PILL_PAD + text_w(t, &font_label_12) + (quiet ? 0 : 5 + CHEVRON) + PILL_PAD;
+        int pw = PILL_PAD + text_w(t, &font_label_14) + (quiet ? 0 : 5 + CHEVRON) + PILL_PAD;
         right -= pw;
         pos(o->pill, right, y + 1);
         size(o->pill, pw, ROW_H - 2);
@@ -1743,7 +1743,7 @@ static void line_refresh(struct ui_ctx *ui, int obj, int i)
     /* the value's width: what the name leaves */
     lv_obj_update_layout(o->name);
     int room = CARD_W - 4 - 2 * (LABEL_X - 2) - lv_obj_get_width(o->name) - 16 - CHEVRON - 6 - (dot ? 16 : 0);
-    int vw = text_w(value, &font_body_14);
+    int vw = text_w(value, &font_body_16);
     vw = vw > room ? room : vw;
     size(o->value, vw > 1 ? vw : 1, LH_14);
     show(o->dot, dot != 0);
@@ -1901,7 +1901,7 @@ static void refresh(struct ui_ctx *ui)
     /* the rows */
     int lw = LABEL_MIN;
     for (int k = 0; k < s.nrows; k++) {
-        int t = text_w(T(s.rows[k].label), &font_body_14);
+        int t = text_w(T(s.rows[k].label), &font_body_16);
         lw = t > lw ? t : lw;
     }
     lw = lw > LABEL_MAX ? LABEL_MAX : lw;

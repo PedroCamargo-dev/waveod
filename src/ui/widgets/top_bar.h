@@ -61,7 +61,7 @@ void top_bar_segments(const char *const *texts, int n, int shown, void (*fn)(int
 int top_bar_segments_width(const char *const *texts, int n);
 
 /* After top_bar_sub: up to three pills at the right end, the first at the left. A pill: its words, an icon or 0 (with
-   one the words are 14 px, else 12), and its look: quiet (grey words), plain (white) or lit (amber). A tap calls fn
+   one the words are 16 px, else 14), and its look: quiet (grey words), plain (white) or lit (amber). A tap calls fn
    with its index and held 0; the first pill also takes a hold (its bar fills), held 1. */
 enum top_pill_look { TOP_PILL_QUIET, TOP_PILL_PLAIN, TOP_PILL_LIT };
 struct top_pill {

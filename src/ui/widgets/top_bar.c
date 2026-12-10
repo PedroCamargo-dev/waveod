@@ -72,8 +72,8 @@
 #define SH_BODY_Y  SHEET_BODY_Y
 #define SH_BOTTOM  SHEET_BOTTOM
 #define RING       SHEET_RING
-#define LH_12      14               /* font_label_12's line */
-#define LH_14      17               /* font_body_14's */
+#define LH_12      14               /* the labels' line as laid out (font_label_14's own: 16) */
+#define LH_14      17               /* the body text's (font_body_16's own: 18) */
 #define POP_CARD_H 84               /* the mode chooser: three cards */
 #define POP_GAP    8
 #define POP_W      ((UI_W - 2 * SH_PAD - 2 * POP_GAP) / 3)
@@ -209,7 +209,7 @@ static void pop_refresh(void)
 /* a card's name on one line w wide, its baseline at y: 20 px, or 14 when that is too wide (then "...") */
 static void name_fit(lv_obj_t *l, const char *text, int w, int y)
 {
-    const lv_font_t *f = lv_text_get_width(text, strlen(text), &font_value_20, 0) > w ? &font_body_14 :
+    const lv_font_t *f = lv_text_get_width(text, strlen(text), &font_value_20, 0) > w ? &font_body_16 :
                          &font_value_20;
     if (lv_obj_get_style_text_font(l, 0) != f)
         lv_obj_set_style_text_font(l, f, 0);
@@ -284,7 +284,7 @@ static void pop_create(void)
         s.pop_name[m] = theme_label(b, &font_value_20, C_PRIMARY, 0);   /* name_fit places it */
         lv_label_set_long_mode(s.pop_name[m], LV_LABEL_LONG_DOT);
         lv_obj_set_x(s.pop_name[m], POP_IN_X - RING);
-        s.pop_hint[m] = theme_label(b, &font_label_12, C_SECOND, 0);
+        s.pop_hint[m] = theme_label(b, &font_label_14, C_SECOND, 0);
         theme_one_line(s.pop_hint[m], POP_W - 2 * POP_IN_X);
         lv_obj_set_pos(s.pop_hint[m], POP_IN_X - RING, hint_y);
     }
@@ -356,8 +356,8 @@ static void sp_name(const struct rig *r, int n, uint32_t col)
     else
         lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), n + 1);
     lv_obj_t *l = s.sp_name[n];
-    const lv_font_t *f = lv_text_get_width(name, strlen(name), &font_body_14, 0) > SP_W - 2 * SP_IN_X ?
-                         &font_label_12 : &font_body_14;
+    const lv_font_t *f = lv_text_get_width(name, strlen(name), &font_body_16, 0) > SP_W - 2 * SP_IN_X ?
+                         &font_label_14 : &font_body_16;
     if (lv_obj_get_style_text_font(l, 0) != f)
         lv_obj_set_style_text_font(l, f, 0);
     theme_set_text(l, name);
@@ -491,7 +491,7 @@ static void sp_create(void)
         lv_obj_set_pos(s.sp_num[n], SP_IN_X - RING, 0);
         char num[2] = { (char)('1' + n), 0 };
         lv_label_set_text(s.sp_num[n], num);
-        s.sp_name[n] = theme_label(b, &font_body_14, C_PRIMARY, 0);
+        s.sp_name[n] = theme_label(b, &font_body_16, C_PRIMARY, 0);
         theme_one_line(s.sp_name[n], SP_W - 2 * SP_IN_X);
         lv_obj_set_pos(s.sp_name[n], SP_IN_X - RING, 24);
     }
@@ -499,9 +499,9 @@ static void sp_create(void)
         lv_obj_t *b = sheet_card(s.sp.box, SP_X0 + a * (SP_ACT_W + SP_GAP), SP_ACT_Y, SP_ACT_W, SP_ACT_H, R_ROUND);
         gesture_bind(b, on_sp, ACT_COPY + a);
         s.sp_item[ACT_COPY + a] = b;
-        s.sp_name[ACT_COPY + a] = theme_label(b, &font_body_14, C_PRIMARY, 0);
+        s.sp_name[ACT_COPY + a] = theme_label(b, &font_body_16, C_PRIMARY, 0);
     }
-    s.sp_hint = theme_label(s.sp.box, &font_label_12, C_SECOND, 0);
+    s.sp_hint = theme_label(s.sp.box, &font_label_14, C_SECOND, 0);
     theme_one_line(s.sp_hint, UI_W - 2 * SH_PAD - 4);
     lv_obj_set_pos(s.sp_hint, SH_PAD + 2, SP_HINT_Y);
 }
@@ -765,27 +765,27 @@ void top_bar_init(void)
     s.mode = button(MODE_X, 80, &s.mode_hit, on_mode, 0);
     s.mode_icon = theme_icon(s.mode, &icon_mode_preset, C_ACCENT);
     lv_obj_align(s.mode_icon, LV_ALIGN_LEFT_MID, MODE_PAD, 0);
-    s.mode_name = theme_label(s.mode, &font_label_12, C_PRIMARY, 0);
+    s.mode_name = theme_label(s.mode, &font_label_14, C_PRIMARY, 0);
     lv_obj_align(s.mode_name, LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);
     s.preset = button(MODE_X + 80 + GAP, 100, &s.preset_hit, on_preset, 0);
     lv_obj_set_style_bg_opa(s.preset, LV_OPA_TRANSP, 0);
-    s.number = theme_label(s.preset, &font_body_14, C_ACCENT, 0);
+    s.number = theme_label(s.preset, &font_body_16, C_ACCENT, 0);
     lv_obj_align(s.number, LV_ALIGN_LEFT_MID, 4, 0);
-    s.name = theme_label(s.preset, &font_body_14, C_PRIMARY, 0);
+    s.name = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.name, LV_SIZE_CONTENT);        /* refresh_preset: its own width, or the room there is */
     s.tempo = button(SAVE_X - GAP - 100, 100, &s.tempo_hit, on_tempo, 0);
-    s.bpm = theme_label(s.tempo, &font_label_12, C_PRIMARY, 0);
-    s.bpm_unit = theme_label(s.tempo, &font_label_12, C_SECOND, 0);
+    s.bpm = theme_label(s.tempo, &font_label_14, C_PRIMARY, 0);
+    s.bpm_unit = theme_label(s.tempo, &font_label_14, C_SECOND, 0);
     lv_label_set_text_static(s.bpm_unit, "BPM");
-    s.vol_unit = theme_label(s.tempo, &font_label_12, C_SECOND, 0);
+    s.vol_unit = theme_label(s.tempo, &font_label_14, C_SECOND, 0);
     lv_label_set_text_static(s.vol_unit, "Vol");
-    s.vol = theme_label(s.tempo, &font_label_12, C_PRIMARY, 0);
+    s.vol = theme_label(s.tempo, &font_label_14, C_PRIMARY, 0);
     lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
     for (int i = 0; i < 4; i++)
         lv_obj_align(part[i], LV_ALIGN_LEFT_MID, 0, 0);     /* refresh_preset: their x */
     lv_obj_align(s.name, LV_ALIGN_LEFT_MID, 0, 0);
     s.scene = button(SCENE_X, SCENE_W, &s.scene_hit, on_scene, 0);
-    s.scene_text = theme_label(s.scene, &font_body_14, C_SECOND, 0);
+    s.scene_text = theme_label(s.scene, &font_body_16, C_SECOND, 0);
     lv_obj_center(s.scene_text);
     s.save = button(SAVE_X, ICON_W, &s.save_hit, on_save, 0);
     s.save_icon = theme_icon(s.save, &icon_save_20, C_SECOND);
@@ -799,10 +799,10 @@ void top_bar_init(void)
     lv_obj_t *back = button(PAD, ICON_W, &s.back_hit, on_back, 0);
     lv_obj_set_width(s.back_hit, BACK_HIT);
     lv_obj_center(theme_icon(back, &icon_back_18, C_PRIMARY));
-    s.title = theme_label(s.box, &font_body_14, C_PRIMARY, 0);
+    s.title = theme_label(s.box, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.title, UI_W - PAD - TITLE_X);  /* title_fit: up to what stands at its right */
     lv_obj_set_pos(s.title, TITLE_X, TITLE_Y);
-    s.note = theme_label(s.box, &font_label_12, C_SECOND, 0);  /* top_bar_sub_note: a line under the title */
+    s.note = theme_label(s.box, &font_label_14, C_SECOND, 0);  /* top_bar_sub_note: a line under the title */
     theme_one_line(s.note, UI_W - PAD - TITLE_X);
     lv_obj_set_pos(s.note, TITLE_X, NOTE_Y);
     show(s.note, 0);
@@ -816,21 +816,21 @@ void top_bar_init(void)
         s.tab[m] = button(x, TAB_W, &s.tab_hit[m], on_tab, m);
         s.tab_icon[m] = theme_icon(s.tab[m], mode_icon(m), C_SECOND);
         lv_obj_align(s.tab_icon[m], LV_ALIGN_LEFT_MID, MODE_PAD, 0);
-        s.tab_name[m] = theme_label(s.tab[m], &font_label_12, C_SECOND, 0);
+        s.tab_name[m] = theme_label(s.tab[m], &font_label_14, C_SECOND, 0);
         lv_obj_align(s.tab_name[m], LV_ALIGN_LEFT_MID, MODE_PAD + 20 + 4, 0);   /* its text: top_bar_modes */
         show(s.tab_hit[m], 0);
     }
     /* a screen's numbered items, at the right end */
-    segs_create(&s.nums, s.box, BTN_Y, BTN_H, &font_body_14, on_number);
+    segs_create(&s.nums, s.box, BTN_Y, BTN_H, &font_body_16, on_number);
     /* a screen's switch, at the right end: its name, then On / Off */
     s.sw = button(SAVE_X, ICON_W, &s.sw_hit, on_switch, 0);
-    s.sw_label = theme_label(s.sw, &font_label_12, C_SECOND, 0);
+    s.sw_label = theme_label(s.sw, &font_label_14, C_SECOND, 0);
     lv_obj_align(s.sw_label, LV_ALIGN_LEFT_MID, PILL_PAD, 0);
-    s.sw_value = theme_label(s.sw, &font_label_12, C_PRIMARY, 0);
+    s.sw_value = theme_label(s.sw, &font_label_14, C_PRIMARY, 0);
     lv_obj_align(s.sw_value, LV_ALIGN_LEFT_MID, 0, 0);          /* its x: top_bar_switch */
     show(s.sw_hit, 0);
     /* a screen's row of words and its pills, at the right end; the first pill takes a hold (its bar inside it) */
-    segs_create(&s.words, s.box, WORDS_Y, WORDS_H, &font_label_12, on_word);
+    segs_create(&s.words, s.box, WORDS_Y, WORDS_H, &font_label_14, on_word);
     for (int i = 0; i < PILLS_MAX; i++) {
         s.pill_hit[i] = theme_box(s.box, 0, 0, ICON_W, UI_TOPBAR_H, C_BG);
         lv_obj_set_style_bg_opa(s.pill_hit[i], LV_OPA_TRANSP, 0);
@@ -838,7 +838,7 @@ void top_bar_init(void)
         lv_obj_set_style_radius(s.pill[i], R_ROUND, 0);
         s.pill_icon[i] = theme_icon(s.pill[i], &icon_power, C_SECOND);
         lv_obj_align(s.pill_icon[i], LV_ALIGN_LEFT_MID, PILL_PAD + 1, 0);
-        s.pill_text[i] = theme_label(s.pill[i], &font_label_12, C_SECOND, 0);
+        s.pill_text[i] = theme_label(s.pill[i], &font_label_14, C_SECOND, 0);
         lv_obj_align(s.pill_text[i], LV_ALIGN_LEFT_MID, PILL_PAD + 1, 0);   /* its x: top_bar_pills */
         if (i == 0) {
             s.pill_track = theme_box(s.pill[i], R_ROUND, PILL_H - 3, 0, 2, C_BG);
@@ -855,7 +855,7 @@ void top_bar_init(void)
     lv_obj_set_style_bg_opa(s.status, LV_OPA_TRANSP, 0);
     s.status_dot = theme_box(s.status, 0, (BTN_H - STATUS_DOT) / 2, STATUS_DOT, STATUS_DOT, C_SECOND);
     lv_obj_set_style_radius(s.status_dot, LV_RADIUS_CIRCLE, 0);
-    s.status_text = theme_label(s.status, &font_label_12, C_SECOND, 0);
+    s.status_text = theme_label(s.status, &font_label_14, C_SECOND, 0);
     lv_obj_align(s.status_text, LV_ALIGN_LEFT_MID, STATUS_DOT + 6, 0);
     show(s.status, 0);
 
@@ -888,7 +888,7 @@ static void refresh_preset(void)
        that changes nothing redraws nothing (the alignments are set once, in top_bar_init). */
     const char *mode = T(pill_names[footswitch_mode(ui)]);
     theme_set_text(s.mode_name, mode);
-    int mw = MODE_PAD + 20 + 4 + text_w(mode, &font_label_12) + PILL_PAD;     /* the mode: as wide as its name */
+    int mw = MODE_PAD + 20 + 4 + text_w(mode, &font_label_14) + PILL_PAD;     /* the mode: as wide as its name */
     place(s.mode_hit, s.mode, MODE_X, mw);
     /* BPM / Vol: "120 BPM  Vol 40" before the scene or SAVE, amber while the chain screen shows them */
     lv_obj_t *const part[4] = { s.bpm, s.bpm_unit, s.vol_unit, s.vol };
@@ -898,7 +898,7 @@ static void refresh_preset(void)
     for (int i = 0; i < 4; i++) {
         tw += gap[i];
         lv_obj_set_x(part[i], tw);
-        tw += text_w(word[i], &font_label_12);
+        tw += text_w(word[i], &font_label_14);
     }
     tw += PILL_PAD;
     int tx = (s.scene_shown ? SCENE_X : SAVE_X) - GAP - tw;
@@ -909,9 +909,9 @@ static void refresh_preset(void)
     /* the preset: what is left between them */
     int px = MODE_X + mw + GAP, pw = tx - GAP - px;
     place(s.preset_hit, s.preset, px, pw);
-    int x = 4 + text_w(label, &font_body_14) + 6;
+    int x = 4 + text_w(label, &font_body_16) + 6;
     int room = pw - x - 2;
-    lv_obj_set_width(s.name, text_w(name, &font_body_14) <= room ? LV_SIZE_CONTENT : room > 0 ? room : 0);
+    lv_obj_set_width(s.name, text_w(name, &font_body_16) <= room ? LV_SIZE_CONTENT : room > 0 ? room : 0);
     lv_obj_set_x(s.name, x);
     /* SAVE lights up while the preset has unsaved changes */
     theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT : C_SECOND);
@@ -1100,7 +1100,7 @@ void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i))
 
 void top_bar_switch(const char *label, const char *value, int on, void (*fn)(void))
 {
-    int lw = text_w(label, &font_label_12), w = PILL_PAD + lw + 6 + text_w(value, &font_label_12) + PILL_PAD;
+    int lw = text_w(label, &font_label_14), w = PILL_PAD + lw + 6 + text_w(value, &font_label_14) + PILL_PAD;
     s.sw_fn = fn;
     s.sw_x = UI_W - PAD - w;
     place(s.sw_hit, s.sw, s.sw_x, w);
@@ -1135,8 +1135,8 @@ void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
     s.pill_fn = fn;
     int x = s.right;
     for (int i = n - 1; i >= 0; i--) {
-        /* a pill with an icon has its name in 14 px, a pill of words in 12 */
-        const lv_font_t *f = p[i].icon ? &font_body_14 : &font_label_12;
+        /* a pill with an icon has its name in 16 px, a pill of words in 14 */
+        const lv_font_t *f = p[i].icon ? &font_body_16 : &font_label_14;
         int look = p[i].look < 0 ? 0 : p[i].look > 2 ? 2 : p[i].look, in = p[i].icon ? PILL_ICON + 6 : 0;
         int w = PILL_PAD + 1 + in + text_w(p[i].text, f) + PILL_PAD + 1;
         x -= w;
@@ -1164,7 +1164,7 @@ void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
 
 static int status_w(const char *text, uint32_t dot)
 {
-    return (dot ? STATUS_DOT + 6 : 0) + text_w(text, &font_label_12);
+    return (dot ? STATUS_DOT + 6 : 0) + text_w(text, &font_label_14);
 }
 
 /* the width of a kept text (set_kept): a text too long for the copy counts as the whole bar */
@@ -1175,9 +1175,9 @@ static int kept_w(const char *kept, const lv_font_t *f)
 
 void top_bar_status_or(const char *text, const char *shorter, uint32_t dot, int keep)
 {
-    int left = TITLE_X + kept_w(s.title_set, &font_body_14);
+    int left = TITLE_X + kept_w(s.title_set, &font_body_16);
     if (!lv_obj_has_flag(s.note, LV_OBJ_FLAG_HIDDEN)) {
-        int n = TITLE_X + kept_w(s.note_set, &font_label_12);
+        int n = TITLE_X + kept_w(s.note_set, &font_label_14);
         left = n > left ? n : left;
     }
     if (shorter && status_w(text, dot) > s.right - keep - GAP - left)

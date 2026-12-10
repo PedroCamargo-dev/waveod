@@ -543,7 +543,7 @@ static void strip_place(struct ui_ctx *ui)
     }
 }
 
-/* the chips' words, one size for all of them: 14 px when every chip's keys fit its narrowest place, else 12 */
+/* the chips' words, one size for all of them: 16 px when every chip's keys fit its narrowest place, else 14 */
 static const lv_font_t *chip_font(void)
 {
     static const char *const fixed[] = { "A + B", "B + C", "C + D", "\xE2\x88\x92 & +", "MIDI" };
@@ -551,10 +551,10 @@ static const lv_font_t *chip_font(void)
     int narrow = (UI_W - 2 * UI_GUTTER - PAIR_W - 4 * FS_COL_GAP) / 4 - 2 * RING - 2 * CHIP_PAD;
     int fit = 1;
     for (unsigned i = 0; i < sizeof fixed / sizeof fixed[0]; i++)
-        fit &= lv_text_get_width(fixed[i], (uint32_t)strlen(fixed[i]), &font_body_14, 0) <= narrow;
+        fit &= lv_text_get_width(fixed[i], (uint32_t)strlen(fixed[i]), &font_body_16, 0) <= narrow;
     for (unsigned i = 0; i < sizeof named / sizeof named[0]; i++)
-        fit &= lv_text_get_width(named[i], (uint32_t)strlen(named[i]), &font_body_14, 0) <= narrow;
-    return fit ? &font_body_14 : &font_label_12;
+        fit &= lv_text_get_width(named[i], (uint32_t)strlen(named[i]), &font_body_16, 0) <= narrow;
+    return fit ? &font_body_16 : &font_label_14;
 }
 
 /* ---------------------------------------------------------------- the list view */
@@ -712,20 +712,20 @@ static const lv_font_t *key_font(void)
 static void list_create(lv_obj_t *root)
 {
     list_col_create(&s.lc, root, UI_GUTTER, LIST_Y, UI_W - 2 * UI_GUTTER, ROW_H, ROWS, on_list);
-    int lh = lv_font_get_line_height(&font_body_14), in = list_col_in_h(&s.lc);
+    int lh = lv_font_get_line_height(&font_body_16), in = list_col_in_h(&s.lc);
     for (int i = 0; i < LIST_COL_MAX; i++) {
         lv_obj_t *row = s.lc.rows[i].box;
-        s.what[i] = theme_label(row, &font_body_14, C_PRIMARY, 0);
+        s.what[i] = theme_label(row, &font_body_16, C_PRIMARY, 0);
         theme_one_line(s.what[i], 1);
         lv_obj_set_pos(s.what[i], WHAT_X, (in - lh) / 2);
-        s.more[i] = theme_label(row, &font_label_12, C_SECOND, 0);
-        lv_obj_set_y(s.more[i], (in - lv_font_get_line_height(&font_label_12)) / 2);
-        s.every[i] = theme_label(row, &font_label_12, C_SECOND, 0);
+        s.more[i] = theme_label(row, &font_label_14, C_SECOND, 0);
+        lv_obj_set_y(s.more[i], (in - lv_font_get_line_height(&font_label_14)) / 2);
+        s.every[i] = theme_label(row, &font_label_14, C_SECOND, 0);
         lv_label_set_text_static(s.every[i], T(MSG_FSKEYS_EVERY));
-        lv_obj_set_y(s.every[i], (in - lv_font_get_line_height(&font_label_12)) / 2);
+        lv_obj_set_y(s.every[i], (in - lv_font_get_line_height(&font_label_14)) / 2);
         s.what_set[i] = 0;
     }
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, UI_W - 2 * UI_GUTTER - 8);
     lv_obj_set_pos(s.hint, UI_GUTTER + 8, HINT_Y);
     lv_label_set_text(s.hint, T(MSG_CTLMAP_HINT_LIST));    /* (a copy: a cut label writes its dots in it) */
@@ -741,7 +741,7 @@ static void row_fill(struct ui_ctx *ui, int n, const struct entry *e, int cur)
     uint32_t col = C_PRIMARY;
     list_col_paint(&s.lc, n, 0, cur);
     if (head) {
-        list_col_name(&s.lc, n, &font_label_12, KEY_X, 300, e->key ? T(e->key) : "MIDI");
+        list_col_name(&s.lc, n, &font_label_14, KEY_X, 300, e->key ? T(e->key) : "MIDI");
         theme_set_color(name, C_SECOND);
         show(s.what[n], 0);
         show(s.more[n], 0);
@@ -794,14 +794,14 @@ static void row_fill(struct ui_ctx *ui, int n, const struct entry *e, int cur)
     show(s.more[n], more[0] != 0);
     if (more[0]) {
         theme_set_text(s.more[n], more);
-        right -= lv_text_get_width(more, (uint32_t)strlen(more), &font_label_12, 0);
+        right -= lv_text_get_width(more, (uint32_t)strlen(more), &font_label_14, 0);
         lv_obj_set_x(s.more[n], right);
         right -= 6;
     }
     show(s.every[n], any_global);
     if (any_global) {
         const char *ev = T(MSG_FSKEYS_EVERY);
-        right -= lv_text_get_width(ev, (uint32_t)strlen(ev), &font_label_12, 0);
+        right -= lv_text_get_width(ev, (uint32_t)strlen(ev), &font_label_14, 0);
         lv_obj_set_x(s.every[n], right);
         right -= 8;
     }
@@ -855,7 +855,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
                                     CHOOSE_H, C_ACCENT);
             lv_obj_set_style_radius(b, R_TILE, 0);
             gesture_bind(b, on_tap, CHOOSE_TAG + i);
-            lv_obj_t *t = theme_label(b, &font_label_12, C_BG, 0);
+            lv_obj_t *t = theme_label(b, &font_label_14, C_BG, 0);
             lv_label_set_text_static(t, T(MSG_CTLMAP_CHOOSE));
             lv_obj_center(t);
             lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
@@ -945,7 +945,7 @@ static void refresh_cards(struct ui_ctx *ui, char *note, unsigned notesize)
             int whole = link >= 0 && !works;        /* nothing on it acts: the problem in its place */
             struct fs_card *c = &s.cards[i];
             c->ring = s.sel == i ? C_PRIMARY : link >= 0 ? C_ACCENT : 0;
-            c->font = i < 4 ? (s.big ? &font_value_20 : &font_body_14) : 0;
+            c->font = i < 4 ? (s.big ? &font_value_20 : &font_body_16) : 0;
             c->warn = (uint8_t)(link >= 0);
             show(s.warn[i], link >= 0);
             if (i < 4) {

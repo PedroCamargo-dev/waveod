@@ -257,7 +257,7 @@ void gesture_cursor_set(int on)
         lv_obj_set_style_bg_opa(cursor, LV_OPA_TRANSP, 0);
         lv_obj_set_style_radius(cursor, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_border_width(cursor, 2, 0);
-        cursor_text = theme_label(lv_layer_top(), &font_label_12, C_ACCENT, 1);
+        cursor_text = theme_label(lv_layer_top(), &font_label_14, C_ACCENT, 1);
         lv_obj_add_flag(cursor, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(cursor_text, LV_OBJ_FLAG_HIDDEN);
     }

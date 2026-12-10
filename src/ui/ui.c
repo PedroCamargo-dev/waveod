@@ -524,13 +524,13 @@ void ui_name_favorite(int slot, int fav)
 SDRAM_FUNC void ui_toast(const char *text)
 {
     lv_point_t sz;
-    lv_text_get_size(&sz, text, &font_label_12, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&sz, text, &font_label_14, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     if (sz.x <= TOAST_TEXT_W) {
         lv_label_set_long_mode(toast_text, LV_LABEL_LONG_WRAP);
         lv_obj_set_size(toast_text, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     } else {
         lv_label_set_long_mode(toast_text, LV_LABEL_LONG_DOT);
-        lv_obj_set_size(toast_text, TOAST_TEXT_W, 2 * lv_font_get_line_height(&font_label_12));
+        lv_obj_set_size(toast_text, TOAST_TEXT_W, 2 * lv_font_get_line_height(&font_label_14));
     }
     theme_set_text(toast_text, text);
     lv_obj_clear_flag(toast_box, LV_OBJ_FLAG_HIDDEN);
@@ -558,7 +558,7 @@ void ui_problem(const char *title, const char *text)
     alert_show(ALERT_PROBLEM, title, text);
 }
 
-/* a grey pill above the knobs' dock, a 12 px line */
+/* a grey pill above the knobs' dock, a 14 px line */
 SDRAM_FUNC static void toast_create(void)
 {
     toast_box = theme_box(lv_layer_top(), 0, 0, 10, 10, C_TOAST);
@@ -567,7 +567,7 @@ SDRAM_FUNC static void toast_create(void)
     lv_obj_set_style_pad_hor(toast_box, TOAST_PAD_X, 0);
     lv_obj_set_style_pad_ver(toast_box, TOAST_PAD_Y, 0);
     lv_obj_align(toast_box, LV_ALIGN_BOTTOM_MID, 0, -TOAST_BOTTOM);
-    toast_text = theme_label(toast_box, &font_label_12, C_PRIMARY, 0);
+    toast_text = theme_label(toast_box, &font_label_14, C_PRIMARY, 0);
     lv_obj_set_style_text_align(toast_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_add_flag(toast_box, LV_OBJ_FLAG_HIDDEN);
 }

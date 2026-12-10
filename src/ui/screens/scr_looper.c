@@ -353,13 +353,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.state = theme_label(root, &font_value_20, C_PRIMARY, 0);
     theme_one_line(s.state, 100);
     lv_obj_set_pos(s.state, ROW_X, ROW_Y + (ROW_H - lv_font_get_line_height(&font_value_20)) / 2);
-    s.time = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.time = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.time, 100);
     lv_obj_set_y(s.time, ROW_Y + (ROW_H - LH_12) / 2);
     for (int i = 0; i < SWITCHES; i++) {
         s.sw[i] = theme_box(root, ROW_R, ROW_Y, PILL_H, PILL_H, C_SURFACE);
         lv_obj_set_style_radius(s.sw[i], R_ROUND, 0);
-        s.sw_text[i] = theme_label(s.sw[i], &font_label_12, C_SECOND, 0);
+        s.sw_text[i] = theme_label(s.sw[i], &font_label_14, C_SECOND, 0);
         lv_obj_align(s.sw_text[i], LV_ALIGN_LEFT_MID, PILL_PAD, 0);
         gesture_bind(s.sw[i], on_switch, i);
     }
@@ -371,9 +371,9 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         float db = v ? 6.0206f * pitch_log2((float)v / 255.0f) : -99.0f, h = (db + 42.0f) / 42.0f;
         s.height[v] = (uint8_t)(h <= 0 ? 0 : h >= 1 ? HALF : (int)(h * HALF + 0.5f));
     }
-    s.hint = theme_label(s.wave, &font_body_14, C_SECOND, 0);
+    s.hint = theme_label(s.wave, &font_body_16, C_SECOND, 0);
     lv_obj_align(s.hint, LV_ALIGN_CENTER, 0, 0);
-    s.corner = theme_label(s.wave, &font_label_12, C_SECOND, 0);  /* on a patch of the ground: over the columns and
+    s.corner = theme_label(s.wave, &font_label_14, C_SECOND, 0);  /* on a patch of the ground: over the columns and
                                                                         the position mark, as wide as its text */
     lv_obj_set_style_bg_color(s.corner, rgb(C_SUNK), 0);
     lv_obj_set_style_bg_opa(s.corner, LV_OPA_COVER, 0);
@@ -428,7 +428,7 @@ static int switches(const struct looper_status *st)
     int x = ROW_R;
     for (int i = SWITCHES - 1; i >= 0; i--) {
         const char *w = T(words[i]);
-        int pw = 2 * PILL_PAD + text_w(w, &font_label_12);
+        int pw = 2 * PILL_PAD + text_w(w, &font_label_14);
         x -= pw;
         lv_obj_set_x(s.sw[i], x);                   /* (LVGL leaves a value that is the same alone) */
         lv_obj_set_width(s.sw[i], pw);
@@ -443,7 +443,7 @@ static int switches(const struct looper_status *st)
 /* the state and the time before the switches; a time with no room there goes to the waveform's corner */
 static void row(const char *state, uint32_t col, const char *time, int right)
 {
-    int room = right - TEXT_GAP - ROW_X, sw = text_w(state, &font_value_20), tw = text_w(time, &font_label_12);
+    int room = right - TEXT_GAP - ROW_X, sw = text_w(state, &font_value_20), tw = text_w(time, &font_label_14);
     sw = sw > room ? room : sw;
     theme_set_color(s.state, col);
     uint32_t h = list_col_hash(state) ^ (uint32_t)sw * 7919u;

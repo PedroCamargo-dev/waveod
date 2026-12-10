@@ -146,13 +146,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.number = theme_label(s.dest, &font_title_40, C_ACCENT, 0);
     lv_obj_set_pos(s.number, NUM_X - RING, (DEST_H - 2 * RING - lv_font_get_line_height(&font_title_40)) / 2);
     int top = (DEST_H - 2 * RING - (2 * LH_12 + LH_20)) / 2;
-    s.to = theme_label(s.dest, &font_label_12, C_SECOND, 0);
+    s.to = theme_label(s.dest, &font_label_14, C_SECOND, 0);
     lv_label_set_text(s.to, T(MSG_SAVE_TO));
     lv_obj_set_y(s.to, top);
     s.name = theme_label(s.dest, &font_value_20, C_PRIMARY, 0);
     theme_one_line(s.name, 100);
     lv_obj_set_y(s.name, top + LH_12);
-    s.state = theme_label(s.dest, &font_label_12, C_SECOND, 0);
+    s.state = theme_label(s.dest, &font_label_14, C_SECOND, 0);
     theme_one_line(s.state, 100);
     lv_obj_set_y(s.state, top + LH_12 + LH_20);
     for (int i = 0; i < 2; i++) {
@@ -172,23 +172,23 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_radius(row, R_CARD, 0);
     lv_obj_set_style_bg_color(row, rgb(C_RAISED), LV_STATE_PRESSED);
     gesture_bind(row, on_name, 0);
-    lv_obj_t *t = theme_label(row, &font_body_14, C_PRIMARY, 0);
+    lv_obj_t *t = theme_label(row, &font_body_16, C_PRIMARY, 0);
     lv_label_set_text(t, T(MSG_SAVE_ROW_NAME));
     lv_obj_align(t, LV_ALIGN_LEFT_MID, ROW_PAD, 0);
     s.name_arrow = theme_icon(row, &icon_next_12, C_SECOND);
     lv_obj_align(s.name_arrow, LV_ALIGN_RIGHT_MID, -ROW_PAD + 3, 0);
-    s.name_value = theme_label(row, &font_body_14, C_SECOND, 0);
+    s.name_value = theme_label(row, &font_body_16, C_SECOND, 0);
     theme_one_line(s.name_value, CARD_W / 2);
     lv_obj_set_style_text_align(s.name_value, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_align(s.name_value, LV_ALIGN_RIGHT_MID, -ROW_PAD - 14, 0);
     theme_box(rows, ROW_PAD, ROW_H, CARD_W - ROW_PAD, 1, C_RAISED);
-    t = theme_label(rows, &font_body_14, C_PRIMARY, 0);
+    t = theme_label(rows, &font_body_16, C_PRIMARY, 0);
     lv_label_set_text(t, T(MSG_BANK_WORD));
     lv_obj_set_pos(t, ROW_PAD, ROW_H + 1 + (ROW_H - 17) / 2);
-    s.bank_hint = theme_label(rows, &font_label_12, C_QUIET, 0);
+    s.bank_hint = theme_label(rows, &font_label_14, C_QUIET, 0);
     lv_label_set_text(s.bank_hint, T(MSG_SAVE_KNOB2));
     lv_obj_align(s.bank_hint, LV_ALIGN_TOP_RIGHT, -ROW_PAD, ROW_H + 1 + (ROW_H - LH_12) / 2);
-    s.bank_value = theme_label(rows, &font_body_14, C_SECOND, 0);
+    s.bank_value = theme_label(rows, &font_body_16, C_SECOND, 0);
 
     /* Cancel, Swap, Save */
     static const uint16_t words[BUTTONS] = { MSG_SAVE_CANCEL, MSG_SAVE_SWAP_BTN, MSG_SAVE_BAR };
@@ -201,7 +201,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_bg_color(b, rgb(save ? C_PRIMARY : C_RAISED), LV_STATE_PRESSED);
         gesture_bind(b, on_button, i);
         s.btn[i] = b;
-        s.btn_text[i] = theme_label(b, &font_body_14, save ? C_BG : C_PRIMARY, 0);
+        s.btn_text[i] = theme_label(b, &font_body_16, save ? C_BG : C_PRIMARY, 0);
         theme_one_line(s.btn_text[i], w - 16);
         lv_obj_set_style_text_align(s.btn_text[i], LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_text(s.btn_text[i], T(words[i]));

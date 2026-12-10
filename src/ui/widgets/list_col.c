@@ -37,7 +37,7 @@ void list_col_create(struct list_col *c, lv_obj_t *parent, int x, int y, int w, 
         lv_obj_set_style_border_color(r->box, rgb(C_PRIMARY), 0);
         lv_obj_set_style_border_opa(r->box, LV_OPA_TRANSP, 0);
         lv_obj_clear_flag(r->box, LV_OBJ_FLAG_CLICKABLE);       /* the card takes the touches */
-        r->name = theme_label(r->box, &font_body_14, C_PRIMARY, 0);
+        r->name = theme_label(r->box, &font_body_16, C_PRIMARY, 0);
         lv_label_set_long_mode(r->name, LV_LABEL_LONG_DOT);
         r->name_set = 0;
         if (i >= vis)
@@ -99,7 +99,7 @@ int list_col_fits(const char *t, int w)
 
 const lv_font_t *list_col_font(int all_fit)
 {
-    return all_fit ? &font_value_20 : &font_body_14;
+    return all_fit ? &font_value_20 : &font_body_16;
 }
 
 void list_col_name(struct list_col *c, int i, const lv_font_t *f, int x, int w, const char *text)

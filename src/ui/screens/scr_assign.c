@@ -176,9 +176,9 @@ static void line_create(struct line *l, lv_obj_t *box)
 {
     l->dot = theme_box(box, PAD - LIST_COL_RING, (ROW_H - 2 * LIST_COL_RING - DOT) / 2, DOT, DOT, C_ACCENT);
     lv_obj_set_style_radius(l->dot, LV_RADIUS_CIRCLE, 0);
-    l->value = theme_label(box, &font_body_14, C_SECOND, 0);
+    l->value = theme_label(box, &font_body_16, C_SECOND, 0);
     lv_label_set_long_mode(l->value, LV_LABEL_LONG_DOT);
-    lv_obj_set_height(l->value, lv_font_get_line_height(&font_body_14));
+    lv_obj_set_height(l->value, lv_font_get_line_height(&font_body_16));
     lv_obj_align(l->value, LV_ALIGN_RIGHT_MID, -(PAD - LIST_COL_RING), 0);
     l->value_set = 0;
 }
@@ -192,7 +192,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         if (i < QUICK_KNOBS - 1)            /* the lines between the rows */
             theme_box(s.knobs.card, LIST_COL_PAD + PAD, LIST_COL_PAD + (i + 1) * ROW_H, ROW_W - PAD, 1, C_RAISED);
     }
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_obj_set_pos(s.hint, CARD_X + PAD + LIST_COL_PAD, HINT_Y);
     lv_obj_set_width(s.hint, CARD_W - 2 * (PAD + LIST_COL_PAD));
     lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);
@@ -210,7 +210,7 @@ static void enter(struct ui_ctx *ui)
 
 static int text_w(const char *t)
 {
-    return lv_text_get_width(t, (uint32_t)strlen(t), &font_body_14, 0);
+    return lv_text_get_width(t, (uint32_t)strlen(t), &font_body_16, 0);
 }
 
 /* what quick knob i turns, in the room the name leaves: "Blues OD · Gain", the block alone when that does not fit */
@@ -257,7 +257,7 @@ static void row_refresh(struct ui_ctx *ui, struct list_col *c, int i, int row)
     int vw = text_w(value);
     vw = vw > room ? room : vw;
     list_col_paint(c, i, 0, s.sel == row);
-    list_col_name(c, i, &font_body_14, nx, nw, name);
+    list_col_name(c, i, &font_body_16, nx, nw, name);
     if (row < R_EXP_GROUP) {
         if (dot)
             theme_set_bg(l->dot, dot);

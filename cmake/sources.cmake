@@ -138,12 +138,12 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/strip.c
     ui/widgets/tile.c
     ui/widgets/top_bar.c
-    ui/fonts/font_body_14.c
+    ui/fonts/font_body_16.c
     ui/fonts/font_hero_76.c
-    ui/fonts/font_label_12.c
+    ui/fonts/font_label_14.c
     ui/fonts/font_letter_26.c
     ui/fonts/font_note_140.c
-    ui/fonts/font_tag_12.c
+    ui/fonts/font_tag_15.c
     ui/fonts/font_title_40.c
     ui/fonts/font_value_20.c
     ui/fonts/font_value_26.c

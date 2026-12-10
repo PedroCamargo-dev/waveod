@@ -17,7 +17,7 @@
 #define FOOT_Y  24                  /* FS_CARD: the bottom line, from the card's bottom */
 #define LINES   2                   /* FS_CARD / FS_KEY: the name's lines at most */
 #define SIDE_GAP 8                  /* FS_SIDE: between the letter and the words */
-#define LH_12   14                  /* font_label_12's line */
+#define LH_12   14                  /* the labels' line as laid out (font_label_14's own: 16) */
 
 /* ---------------------------------------------------------------- the corner */
 
@@ -56,7 +56,7 @@ void fs_corner_text(struct fs_corner *c, const char *number, const char *name, u
 
 static const lv_font_t *name_font(int form)
 {
-    return form == FS_SIDE ? &font_label_12 : form == FS_HALF || form == FS_BANK ? &font_body_14 : &font_value_20;
+    return form == FS_SIDE ? &font_label_14 : form == FS_HALF || form == FS_BANK ? &font_body_16 : &font_value_20;
 }
 
 /* FS_SIDE: the words' left edge inside the card, after its letter */
@@ -94,7 +94,7 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
         lv_obj_set_style_bg_opa(c->track, LV_OPA_TRANSP, 0);
     }
 
-    const lv_font_t *kf = form == FS_KEY ? &font_title_40 : form == FS_BANK ? &font_label_12
+    const lv_font_t *kf = form == FS_KEY ? &font_title_40 : form == FS_BANK ? &font_label_14
                           : form == FS_SIDE ? &font_value_20 : &font_letter_26;
     c->key = theme_label(c->box, kf, C_SECOND, 0);
     lv_label_set_text_static(c->key, key);
@@ -102,7 +102,7 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
                                   : form == FS_SIDE ? (h - 2 * BORDER - lv_font_get_line_height(kf)) / 2 : 1);
 
     if (parts & FS_TAG) {
-        c->tag = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->tag = theme_label(c->box, &font_label_14, C_SECOND, 0);
         lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -INSET, tag_y(form));
     }
 
@@ -118,27 +118,27 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
         int x = side_x(c);
         theme_one_line(c->name, w - PAD_X - BORDER - x);
         lv_obj_set_x(c->name, x);
-        c->sub = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->sub = theme_label(c->box, &font_label_14, C_SECOND, 0);
         theme_one_line(c->sub, w - PAD_X - BORDER - x);
         lv_obj_set_x(c->sub, x);
         return;
     }
     if (form == FS_HALF || form == FS_BANK) {
         theme_one_line(c->name, w - 2 * PAD_X);
-        lv_obj_set_pos(c->name, INSET, form == FS_BANK ? 16 : h - 6 - lv_font_get_line_height(&font_body_14));
+        lv_obj_set_pos(c->name, INSET, form == FS_BANK ? 16 : h - 6 - lv_font_get_line_height(&font_body_16));
     } else {
         lv_label_set_long_mode(c->name, LV_LABEL_LONG_DOT);
         lv_obj_set_width(c->name, w - 2 * PAD_X);
         lv_obj_set_pos(c->name, INSET, NAME_Y);
     }
     if (parts & FS_SUB) {
-        c->sub = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->sub = theme_label(c->box, &font_label_14, C_SECOND, 0);
         theme_one_line(c->sub, w - 2 * PAD_X);
         if (form == FS_BANK)                        /* under the name */
-            lv_obj_set_pos(c->sub, INSET, 16 + lv_font_get_line_height(&font_body_14));
+            lv_obj_set_pos(c->sub, INSET, 16 + lv_font_get_line_height(&font_body_16));
     }
     if (parts & FS_FOOT) {
-        c->foot = theme_label(c->box, &font_label_12, C_SECOND, 0);
+        c->foot = theme_label(c->box, &font_label_14, C_SECOND, 0);
         theme_one_line(c->foot, w - 2 * PAD_X);
         lv_obj_set_pos(c->foot, INSET, h - FOOT_Y);
     }
@@ -212,7 +212,7 @@ static void card_set(struct fs_card *c, const char *name, const char *sub, uint3
     foot = foot ? foot : "";
     if (c->foot && foot[0]) {
         lv_point_t fs;
-        lv_text_get_size(&fs, foot, &font_label_12, 0, 0, tw, LV_TEXT_FLAG_NONE);
+        lv_text_get_size(&fs, foot, &font_label_14, 0, 0, tw, LV_TEXT_FLAG_NONE);
         feet = fs.y > LH_12 ? 2 : 1;
     }
     int under = c->sub && sub[0] ? LH_12 - 2 : 0;
@@ -273,7 +273,7 @@ void fs_card_text(struct fs_card *c, const char *tag, uint32_t tag_col, const ch
            wide for the card takes the smaller type rather than being cut in two (unless the caller set the font of
            a set of cards). A low FS_CARD takes the lines that fit above the sub and the foot. */
         const lv_font_t *f = c->font ? c->font : widest_word(name, name_font(c->form)) > c->w - 2 * PAD_X ?
-                             &font_body_14 : name_font(c->form);
+                             &font_body_16 : name_font(c->form);
         if (lv_obj_get_style_text_font(c->name, 0) != f)
             lv_obj_set_style_text_font(c->name, f, 0);
         int lh = lv_font_get_line_height(f), lines = LINES;
@@ -488,7 +488,7 @@ static void foot_text(const struct fs_card *c, int flags, uint16_t msg, const ch
 {
     const char *fmt = T(flags && msg == MSG_FSKEYS_HOLD ? MSG_CTLMAP_HOLD : msg);
     lv_snprintf(out, size, fmt, what);
-    if (!flags || !c->foot || lv_text_get_width(out, (uint32_t)strlen(out), &font_label_12, 0) <= c->w - 2 * PAD_X)
+    if (!flags || !c->foot || lv_text_get_width(out, (uint32_t)strlen(out), &font_label_14, 0) <= c->w - 2 * PAD_X)
         return;
     char head[32];
     lv_snprintf(head, sizeof head, fmt, "");

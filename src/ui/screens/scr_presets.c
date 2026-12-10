@@ -95,7 +95,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     (void)ui;
     static const char *const letters[4] = { "A", "B", "C", "D" };
     for (int c = 0; c < 4; c++) {
-        lv_obj_t *h = theme_label(root, &font_tag_12, C_SECOND, 0);
+        lv_obj_t *h = theme_label(root, &font_tag_15, C_SECOND, 0);
         lv_label_set_text_static(h, letters[c]);
         lv_obj_set_pos(h, CELL_X + c * (CELL_W + GAP) + IN_X, HEAD_Y);
     }
@@ -110,7 +110,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
             lv_obj_set_style_border_color(b, rgb(C_SURFACE), 0);
             gesture_bind(b, on_cell, r * 4 + c);
             s.cell[r][c] = b;
-            lv_obj_t *t = theme_label(b, &font_body_14, C_PRIMARY, 0);
+            lv_obj_t *t = theme_label(b, &font_body_16, C_PRIMARY, 0);
             lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
             lv_obj_set_width(t, NAME_W);
             lv_obj_set_x(t, IN_X - RING);
@@ -153,7 +153,7 @@ static int widest_word(const char *text, const lv_font_t *f)
    rather than being cut in two; in the middle of the cell either way */
 static void name_set(lv_obj_t *t, const char *text)
 {
-    const lv_font_t *f = widest_word(text, &font_body_14) > NAME_W ? &font_label_12 : &font_body_14;
+    const lv_font_t *f = widest_word(text, &font_body_16) > NAME_W ? &font_label_14 : &font_body_16;
     if (lv_obj_get_style_text_font(t, 0) != f)
         lv_obj_set_style_text_font(t, f, 0);
     theme_set_text(t, text);

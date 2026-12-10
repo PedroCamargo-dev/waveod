@@ -75,11 +75,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         /* text on the ground, no pill: it shows, it is not pressed */
         p->box = theme_box(root, UI_GUTTER + (1 + 2 * i) * (PAIR_COL + FS_COL_GAP), FS_STRIP_Y, PAIR_W, FS_STRIP_H,
                            C_BG);
-        p->keys = theme_label(p->box, &font_label_12, C_SECOND, 0);
+        p->keys = theme_label(p->box, &font_label_14, C_SECOND, 0);
         lv_label_set_text_static(p->keys, ui_key_name(CK_COMBO + i));
-        p->name = theme_label(p->box, &font_label_12, C_PRIMARY, 0);
+        p->name = theme_label(p->box, &font_label_14, C_PRIMARY, 0);
         theme_one_line(p->name, 1);
-        int y = (FS_STRIP_H - lv_font_get_line_height(&font_label_12)) / 2 - 1;
+        int y = (FS_STRIP_H - lv_font_get_line_height(&font_label_14)) / 2 - 1;
         lv_obj_set_y(p->keys, y);
         lv_obj_set_y(p->name, y);
     }
@@ -95,8 +95,8 @@ static void refresh_pair(struct ui_ctx *ui, int i)
     theme_set_text(p->name, empty ? "" : text);
     /* "A + B  Tuner" in the middle of its two columns, the name cut short when it is too long */
     const char *keys = lv_label_get_text(p->keys);
-    int kw = lv_text_get_width(keys, (uint32_t)strlen(keys), &font_label_12, 0);
-    int nw = empty ? 0 : lv_text_get_width(text, (uint32_t)strlen(text), &font_label_12, 0);
+    int kw = lv_text_get_width(keys, (uint32_t)strlen(keys), &font_label_14, 0);
+    int nw = empty ? 0 : lv_text_get_width(text, (uint32_t)strlen(text), &font_label_14, 0);
     int room = PAIR_W - 2 * PAIR_PAD - kw - PAIR_GAP;
     nw = nw > room ? room : nw;
     int x = (PAIR_W - kw - (nw ? PAIR_GAP + nw : 0)) / 2;

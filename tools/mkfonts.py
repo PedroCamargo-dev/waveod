@@ -23,9 +23,9 @@ BACK = TEXT + ',0x2039'                              # + the back chevron (top b
 
 # name, weight, size, ranges
 FONTS = [
-    ('font_label_12', 'SemiBold', 14, BACK),
-    ('font_tag_12', 'Bold', 15, TEXT),
-    ('font_body_14', 'Medium', 16, TEXT),
+    ('font_label_14', 'SemiBold', 14, BACK),
+    ('font_tag_15', 'Bold', 15, TEXT),
+    ('font_body_16', 'Medium', 16, TEXT),
     ('font_value_20', 'SemiBold', 20, BACK),
     ('font_value_26', 'SemiBold', 26, TEXT),
     ('font_letter_26', 'Bold', 26, TEXT),

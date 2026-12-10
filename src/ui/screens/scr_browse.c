@@ -13,7 +13,7 @@
  * three parameters (round to the first); drag a card of the dock sideways = turn its knob.
  * Clone: the original's captures under "Captures", NAM captures under "NAM" with their rate at the row's end
  * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise).
- * Each column's names take one size: 20 px when every one of them fits its row, else 14 (then "...").
+ * Each column's names take one size: 20 px when every one of them fits its row, else 16 (then "...").
  *
  * Favorites, the first category (model/favorites.h): one list, the browsed block's category first, then by
  * category and name, in the room of the type and model columns (knob 2 jumps between its categories). "+ Save this
@@ -115,7 +115,7 @@ static struct {
     int ngroups, group;
     int16_t models[MAX_MODELS];             /* catalog indices */
     int nmodels;
-    /* the columns' sizes (20 or 14 px): measured when their sets change */
+    /* the columns' sizes (20 or 16 px): measured when their sets change */
     const lv_font_t *font[COLS];
     int font_lang;                          /* the language they were measured in */
     int mod_key;                            /* the model set measured: menu, type, count */
@@ -627,9 +627,9 @@ static void column_create(struct column *c, lv_obj_t *root, int x, int w, gestur
         }
         if (!(parts & PART_TAGS))
             continue;
-        r->dflt = theme_label(r->box, &font_label_12, C_ACCENT, 0);
+        r->dflt = theme_label(r->box, &font_label_14, C_ACCENT, 0);
         lv_obj_add_flag(r->dflt, LV_OBJ_FLAG_HIDDEN);
-        r->tag = theme_label(r->box, &font_label_12, C_SECOND, 0);
+        r->tag = theme_label(r->box, &font_label_14, C_SECOND, 0);
         lv_label_set_long_mode(r->tag, LV_LABEL_LONG_DOT);
         lv_obj_add_flag(r->tag, LV_OBJ_FLAG_HIDDEN);
         r->rs = theme_icon(r->box, &icon_resample, C_SECOND);
@@ -653,7 +653,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.fav_font_stale = 1;
 
     /* the line over the dock: a hint, the page button at its right */
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, AVAIL - 4);
     lv_obj_set_pos(s.hint, UI_GUTTER + 2, FOOT_Y + (PILLS_H - LH_12) / 2);
     s.hint_set = 0;
@@ -671,7 +671,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_border_width(b, RING, 0);
         lv_obj_set_style_border_color(b, rgb(C_SURFACE), 0);
         s.acts[i] = b;
-        s.act_text[i] = theme_label(b, &font_body_14, C_PRIMARY, 0);
+        s.act_text[i] = theme_label(b, &font_body_16, C_PRIMARY, 0);
         lv_obj_center(s.act_text[i]);
         gesture_bind(b, on_act, i);
         lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
@@ -736,7 +736,7 @@ static void fonts(struct ui_ctx *ui)
         int room = WIDE_W - LIST_PAD - ROW_R - 2 * TEXT_PAD - FAV_TAG_W - TAG_GAP;
         ok = list_col_fits(T(MSG_BROWSE_FAV_SAVE), room + FAV_TAG_W - 15 - MARK_GAP);
         for (int i = 0; i < fv.n && ok; i++) {
-            int dflt = fv.row[i].flags & FAV_DEFAULT ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_12) + TAG_GAP : 0;
+            int dflt = fv.row[i].flags & FAV_DEFAULT ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_14) + TAG_GAP : 0;
             ok = list_col_fits(fv.row[i].name, room - dflt);
         }
         s.font[COL_MOD] = list_col_font(ok);
@@ -799,7 +799,7 @@ static void layout(int wide)
 /* the tag at the row's right end (w = the row's inner width), its text and colour; returns its width */
 static int row_tag(struct row *r, int w, int max, const char *text, uint32_t color)
 {
-    int tw = text_w(text, &font_label_12);
+    int tw = text_w(text, &font_label_14);
     tw = tw > max ? max : tw;
     show(r->tag, 1);
     lv_obj_set_size(r->tag, tw, LH_12);
@@ -868,7 +868,7 @@ static void refresh_favs(struct ui_ctx *ui)
         /* the name, and "Default" after it */
         int x = TEXT_PAD - RING, room = w - x - TEXT_PAD + RING - tw - TAG_GAP;
         int dflt = (row->flags & FAV_DEFAULT) != 0;
-        int dw = dflt ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_12) : 0;
+        int dw = dflt ? text_w(T(MSG_BROWSE_FAV_DEFAULT_TAG), &font_label_14) : 0;
         int nw = text_w(row->name, f), name_room = room - (dflt ? dw + TAG_GAP : 0);
         nw = nw > name_room ? name_room : nw;
         list_col_name(&c->list, i, f, x, nw, row->name);

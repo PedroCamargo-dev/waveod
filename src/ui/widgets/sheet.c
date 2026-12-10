@@ -5,7 +5,7 @@
 #define END_PAD    10               /* Close: the text in a pill (a ring when the cursor is there) */
 #define END_R      6                /* its pill's right edge from the screen's */
 #define C_GRAB     C_EDGE  
-#define LH_14      17               /* font_body_14's line */
+#define LH_14      17               /* the body text's line as laid out (font_body_16's own: 18) */
 
 static void show(lv_obj_t *o, int on)
 {
@@ -28,14 +28,14 @@ void sheet_create(struct sheet *sh, gesture_handler fn, int outside)
     lv_obj_set_style_radius(sh->box, R_ROUND, 0);
     lv_obj_t *grab = theme_box(sh->box, (UI_W - 36) / 2, 6, 36, 4, C_GRAB);
     lv_obj_set_style_radius(grab, R_TILE, 0);
-    sh->title = theme_label(sh->box, &font_body_14, C_PRIMARY, 0);
+    sh->title = theme_label(sh->box, &font_body_16, C_PRIMARY, 0);
     lv_obj_set_pos(sh->title, SHEET_PAD + 2, SHEET_HEAD_Y + (SHEET_HEAD_H - LH_14) / 2);
     sh->end = theme_box(sh->box, 0, SHEET_HEAD_Y + 2, 40, SHEET_HEAD_H - 4, C_SURFACE);
     lv_obj_set_style_radius(sh->end, R_ROUND, 0);
     lv_obj_set_style_border_width(sh->end, SHEET_RING, 0);
     lv_obj_set_style_border_color(sh->end, rgb(C_SURFACE), 0);
     gesture_bind(sh->end, fn, outside);
-    sh->end_text = theme_label(sh->end, &font_body_14, C_ACCENT, 0);
+    sh->end_text = theme_label(sh->end, &font_body_16, C_ACCENT, 0);
     show(sh->dim, 0);
 }
 

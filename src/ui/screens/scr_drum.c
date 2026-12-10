@@ -292,7 +292,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     list_col_create(&s.list[L_STYLE], root, STYLE_X, LIST_Y, STYLE_W, ROW_H, ROWS, on_styles);
     list_col_create(&s.list[L_PATTERN], root, PAT_X, LIST_Y, PAT_W, ROW_H, ROWS, on_patterns);
     for (int r = 0; r < ROWS; r++) {
-        s.once[r] = theme_label(s.list[L_PATTERN].rows[r].box, &font_label_12, C_SECOND, 0);
+        s.once[r] = theme_label(s.list[L_PATTERN].rows[r].box, &font_label_14, C_SECOND, 0);
         lv_obj_set_y(s.once[r], (list_col_in_h(&s.list[L_PATTERN]) - LH_12) / 2);
         s.once_set[r] = 0;
     }
@@ -306,7 +306,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     gesture_bind(s.button, on_button, 0);
     s.icon = theme_icon(s.button, &icon_play_28, C_ON_TEXT);
     lv_obj_center(s.icon);
-    s.state = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.state = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_obj_set_size(s.state, SIDE_W, LH_12);
     lv_obj_set_x(s.state, SIDE_X);
     lv_label_set_long_mode(s.state, LV_LABEL_LONG_DOT);
@@ -319,7 +319,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.side_y = -1;
     side_place(ROWS);
 
-    s.hint = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_obj_set_width(s.hint, UI_W - 2 * HINT_X);
     lv_label_set_long_mode(s.hint, LV_LABEL_LONG_WRAP);
     lv_obj_set_pos(s.hint, HINT_X, LIST_Y + list_h(ROWS - 1) + UI_GAP);
@@ -398,7 +398,7 @@ static void fonts(const struct ui_ctx *ui)
         char text[DRUM_USER_NAME + 40];
         const char *once;
         pattern_text(ui, i, text, sizeof text, &once);
-        ok = list_col_fits(text, w - (once[0] ? lv_text_get_width(once, (uint32_t)strlen(once), &font_label_12, 0) +
+        ok = list_col_fits(text, w - (once[0] ? lv_text_get_width(once, (uint32_t)strlen(once), &font_label_14, 0) +
                                                    TAG_GAP : 0));
     }
     s.font[L_PATTERN] = list_col_font(ok);
@@ -437,7 +437,7 @@ static void pattern_rows(const struct ui_ctx *ui, int playing)
         char text[DRUM_USER_NAME + 40];
         const char *once;
         int empty = pattern_text(ui, i, text, sizeof text, &once);
-        int tw = once[0] ? text_w(once, &font_label_12) : 0;
+        int tw = once[0] ? text_w(once, &font_label_14) : 0;
         uint32_t h = list_col_hash(once) ^ (uint32_t)w;
         if (h != s.once_set[r]) {           /* "Once" at the row's right end */
             s.once_set[r] = h;

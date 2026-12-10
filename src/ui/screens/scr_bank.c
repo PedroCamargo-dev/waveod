@@ -114,7 +114,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_t *corner = theme_box(root, UI_GUTTER, FS_HEAD_Y, 2 * FS_COL_W + FS_COL_GAP, FS_HEAD_H, C_BG);
     gesture_bind(corner, on_corner, 0);
     fs_corner_create(&s.corner, root, CORNER_X, NUMBER_Y, CORNER_W, NUMBER_H);
-    s.playing = theme_label(root, &font_label_12, C_SECOND, 0);
+    s.playing = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.playing, CORNER_W);
     lv_obj_set_pos(s.playing, CORNER_X, NUMBER_Y + NUMBER_H);
     for (int i = 0; i < KEYS; i++) {

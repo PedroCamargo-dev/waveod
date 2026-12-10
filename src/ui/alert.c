@@ -18,8 +18,8 @@
 #define PAD_T      14
 #define PAD_B      12
 #define TITLE_GAP  5
-#define LINE_SP    2                /* the text's 12 px on 16 px lines */
-#define LH_14      17               /* font_body_14's line */
+#define LINE_SP    2                /* between the text's lines */
+#define LH_14      17               /* the body text's line as laid out (font_body_16's own: 18) */
 #define ICON       16
 #define ICON_GAP   6
 #define ROW_H      44               /* a note's OK, under the line */
@@ -62,15 +62,15 @@ static void create(void)
     lv_obj_set_style_radius(box, R_CARD, 0);
     lv_obj_set_style_border_width(box, RING, 0);
     icon = theme_icon(box, &icon_warn_16, C_ACCENT);
-    title = theme_label(box, &font_body_14, C_PRIMARY, 0);
+    title = theme_label(box, &font_body_16, C_PRIMARY, 0);
     lv_label_set_long_mode(title, LV_LABEL_LONG_WRAP);
-    text = theme_label(box, &font_label_12, C_TEXT_NOTE, 0);
+    text = theme_label(box, &font_label_14, C_TEXT_NOTE, 0);
     lv_label_set_long_mode(text, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_line_space(text, LINE_SP, 0);
     line = theme_box(box, 0, 0, BOX_W, 1, C_LINE_NOTE);
     ok = theme_box(box, 0, 0, BOX_W, ROW_H, C_ACCENT);
     lv_obj_set_style_radius(ok, R_ROUND, 0);
-    ok_text = theme_label(ok, &font_body_14, C_ACCENT, 0);
+    ok_text = theme_label(ok, &font_body_16, C_ACCENT, 0);
 }
 
 /* the height of `s` in `font` on lines w wide */
@@ -85,8 +85,8 @@ static int text_h(const char *s, const lv_font_t *font, int line_sp, int w)
 static int box_h(int problem, int w)
 {
     int in = w - 2 * RING - 2 * PAD_X;
-    int th = text_h(lv_label_get_text(title), &font_body_14, 0, problem ? in - ICON - ICON_GAP : in);
-    int h = PAD_T + th + TITLE_GAP + text_h(lv_label_get_text(text), &font_label_12, LINE_SP, in) + PAD_B;
+    int th = text_h(lv_label_get_text(title), &font_body_16, 0, problem ? in - ICON - ICON_GAP : in);
+    int h = PAD_T + th + TITLE_GAP + text_h(lv_label_get_text(text), &font_label_14, LINE_SP, in) + PAD_B;
     return 2 * RING + h + (problem ? PILL_H + PAD_B : 1 + ROW_H);
 }
 
