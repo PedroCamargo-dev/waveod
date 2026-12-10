@@ -1483,6 +1483,8 @@ export type MsgKey =
   | 'global.bank_wait'
   | 'global.bank_instant'
   | 'global.bank_select_hint'
+  | 'global.auto_cab'
+  | 'global.auto_cab_hint'
   | 'global.original'
   | 'global.card_screen'
   | 'global.brightness'
@@ -3193,6 +3195,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.bank_wait": "Wait",
     "global.bank_instant": "Instant",
     "global.bank_select_hint": "Wait: BANK − / + show the next bank, A–D choose the preset",
+    "global.auto_cab": "Auto cab",
+    "global.auto_cab_hint": "choosing an amp also sets its matching cabinet in the Cab blocks after it",
     "global.original": "Original",
     "global.card_screen": "Display",
     "global.brightness": "Brightness",
@@ -4902,6 +4906,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.bank_wait": "Espera",
     "global.bank_instant": "Imediata",
     "global.bank_select_hint": "Espera: BANK − / + mostram o próximo banco, A–D escolhem o preset",
+    "global.auto_cab": "Cab automático",
+    "global.auto_cab_hint": "escolher um amp também põe o gabinete dele nos blocos Cab depois dele",
     "global.original": "Original",
     "global.card_screen": "Tela",
     "global.brightness": "Brilho",
@@ -6611,6 +6617,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.bank_wait": "Espera",
     "global.bank_instant": "Inmediato",
     "global.bank_select_hint": "Espera: BANK − / + muestran el banco siguiente, A–D eligen el preset",
+    "global.auto_cab": "Cab automático",
+    "global.auto_cab_hint": "al elegir un amp, su gabinete pasa también a los bloques Cab que le siguen",
     "global.original": "Original",
     "global.card_screen": "Pantalla",
     "global.brightness": "Brillo",
@@ -8320,6 +8328,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.bank_wait": "Warten",
     "global.bank_instant": "Sofort",
     "global.bank_select_hint": "Warten: BANK − / + zeigen die nächste Bank, A–D wählen das Preset",
+    "global.auto_cab": "Auto-Cab",
+    "global.auto_cab_hint": "ein gewählter Amp setzt auch seine Box in die Cab-Blöcke nach ihm",
     "global.original": "Original",
     "global.card_screen": "Display",
     "global.brightness": "Helligkeit",
@@ -10029,6 +10039,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.bank_wait": "Attesa",
     "global.bank_instant": "Immediato",
     "global.bank_select_hint": "Attesa: BANK − / + mostrano il banco successivo, A–D scelgono il preset",
+    "global.auto_cab": "Cab automatico",
+    "global.auto_cab_hint": "scegliendo un amp, anche i blocchi Cab dopo di lui prendono il suo cabinet",
     "global.original": "Originale",
     "global.card_screen": "Display",
     "global.brightness": "Luminosità",

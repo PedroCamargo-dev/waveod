@@ -4,6 +4,15 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Auto cab: choosing an amp also sets the cabinet that goes with it (the pedal's original firmware has this as
+  Auto CAB Match). Every Cabinet block the amp's sound goes through, up to the next amp or Clone, changes to that
+  amp's cabinet; with two paths, a cabinet on the other path stays, and so does one after the merge when each path
+  has its own amp. Only the cabinet changes: the block's level, cuts and microphones stay as they were. IR blocks
+  never change, no block is added, and a cabinet you choose yourself stays until you choose an amp again. It is on
+  as the pedal comes (the setting is the original firmware's own, so a pedal that had it off there stays off), which
+  means trying one amp after another in the model list now changes the cabinet each time. Settings › Presets › Auto
+  cab turns it off; waveod Studio has it in Global › Presets, as Auto cab, when the pedal reports it. Amps installed
+  from waveod Studio and Clone captures have no cabinet of their own and change none.
 - A footswitch whose own action in a preset changes preset (a preset or bank function) could jump twice: the preset
   it landed on ran its own action for the same footswitch in the same press. It jumps once now, also when the
   function is set to `Right away` and when a MIDI control change does it. An action of every preset is as before:

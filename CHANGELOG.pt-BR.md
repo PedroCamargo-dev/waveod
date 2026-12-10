@@ -4,6 +4,16 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Auto cab: escolher um amplificador também põe o gabinete que combina com ele (o firmware original da pedaleira
+  tem isso como Auto CAB Match). Todo bloco Cabinet por onde o som do amplificador passa, até o próximo
+  amplificador ou Clone, muda para o gabinete desse amplificador; com duas pistas, um gabinete na outra pista fica,
+  e também um depois do merge quando cada pista tem o seu amplificador. Só o gabinete muda: o volume, os cortes e os
+  microfones do bloco ficam como estavam. Os blocos IR nunca mudam, nenhum bloco é adicionado, e um gabinete que
+  você mesmo escolhe fica até você escolher um amplificador de novo. Vem ligado de fábrica (o ajuste é o do próprio
+  firmware original, então uma pedaleira que o tinha desligado lá continua desligada), o que quer dizer que
+  experimentar um amplificador depois do outro na lista de modelos agora muda o gabinete a cada vez. Settings ›
+  Presets › Auto cab desliga; o waveod Studio tem o ajuste em Global › Presets, como Auto cab, quando o pedal o
+  informa. Amplificadores instalados pelo waveod Studio e capturas Clone não têm gabinete próprio e não mudam nenhum.
 - Um footswitch cuja ação própria num preset troca de preset (uma função de preset ou de banco) podia saltar duas
   vezes: o preset de destino executava a ação dele para o mesmo footswitch no mesmo pisão. Agora salta uma vez só,
   também quando a função está em `Right away` e quando é um control change MIDI que faz a troca. Uma ação de todos os

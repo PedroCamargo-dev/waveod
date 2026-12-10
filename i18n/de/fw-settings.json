@@ -40,6 +40,7 @@
   "fw.settings.bank_select": "Bankwechsel",
   "fw.settings.bank_wait": "Warten",
   "fw.settings.bank_instant": "Sofort",
+  "fw.settings.auto_cab": "Auto-Cab",
   "fw.settings.standby": "Display aus",
   "fw.settings.never": "Nie",
   "fw.settings.minutes": "Nach %d min",

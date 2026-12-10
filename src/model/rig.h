@@ -31,6 +31,7 @@ enum rig_event {
 };
 
 struct rig;
+struct globals;
 typedef void (*rig_listener)(struct rig *r, enum rig_event ev, int a, int b);
 
 struct rig {
@@ -46,7 +47,9 @@ struct rig {
     char notice[RIG_NOTICE_LEN];    /* last message for the UI, cleared by the reader */
     uint16_t global_bpm;            /* the global tempo when it is on, else 0 (rig_set_global_tempo) */
     rig_listener listener;
-    uint8_t quiet;                  /* events held back (expression pedal moves) */
+    const struct globals *globals;  /* the pedal's settings the rig follows (auto cab: rig_replace), 0 = none; set by
+                                       the application, kept by rig_init */
+    uint8_t quiet;                 /* events held back (expression pedal moves) */
     uint8_t performing;             /* parameter moves that are not edits (expression pedal): scenes keep theirs */
     uint32_t heel_at[3];            /* pedal links (CK_EXP1A..CK_EXP2): when it came to the heel, 0 = not there */
     uint8_t midi_sent[CONTROL_MAX]; /* MIDI out links (by table index): the CC value sent last + 1, 0 = none yet */
@@ -175,7 +178,9 @@ void rig_overload_bypass(struct rig *r);
 void rig_set_name(struct rig *r, const char *name);     /* up to PRESET_NAME_LEN characters, saved by rig_save */
 void rig_set_volume(struct rig *r, int volume);
 
-/* Structural edits: chain position `pos`, catalog item (menu, index). Return 0 or -1 (notice says why). */
+/* Structural edits: chain position `pos`, catalog item (menu, index). Return 0 or -1 (notice says why). With the
+   auto cab on (r->globals), an amp chosen by any of them (rig_replace, rig_insert, rig_place, so a favorite and a
+   pasted block too) also sets its cabinet in the Cab blocks it plays through (rig.c, auto cab). */
 int rig_replace(struct rig *r, int slot, int menu, int index);
 int rig_insert(struct rig *r, int pos, int menu, int index);
 int rig_remove(struct rig *r, int pos);

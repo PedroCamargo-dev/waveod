@@ -5,6 +5,7 @@
 #include "engine/audio_engine.h"
 #include "engine/blocks.h"
 #include "engine/cabir.h"
+#include "fw/globals_format.h"
 #include "model/param_format.h"
 #include "model/route.h"
 #include "platform/safety.h"
@@ -183,8 +184,10 @@ static void relink(struct rig *r)
 int rig_init(struct rig *r, int avoid)
 {
     rig_listener keep = r->listener;
+    const struct globals *globals = r->globals;
     memset(r, 0, sizeof *r);
     r->listener = keep;
+    r->globals = globals;
     int err = catalog_open(&r->cat);
     if (!err)
         cabir_sources(&r->cat);
@@ -879,6 +882,97 @@ static void model_default(struct rig *r, int slot)
         favorite_knobs(r, slot, &f);
 }
 
+/* ---------------------------------------------------------------- auto cab */
+
+/*
+ * Auto cab (the original's Auto CAB Match, record 0 +0x11: FUN_00022230 -> FUN_0001eec8): a slot that gets an amp
+ * takes the amp's cabinet to the Cab blocks after it. The library names the cabinet of each amp (lib_entry link_id,
+ * an id of the IR directory; FUN_0001b250 -> FUN_000252a4).
+ *
+ * As the original does: every Cab block the amp plays through up to the next amp, never a User IR; nothing is
+ * inserted; an amp without a cabinet of its own, or with one this pedal does not have, changes nothing; a cabinet
+ * chosen by hand stays until an amp is chosen again.
+ *
+ * Not as the original does:
+ *  - "after the amp" follows the routing, not the chain order: a lane beside the amp's is not after it, and where
+ *    two amps are mixed the cabinet is neither's;
+ *  - a Clone is an amp too: the cabinets after a capture are its own;
+ *  - the cabinet's knobs stay (the original loads its defaults): here they are the microphones' too, and the
+ *    browser loads every model it passes;
+ *  - a block that becomes a Cab keeps the cabinet asked for (the original gives it the cabinet of the amp before).
+ */
+#define AMP_NONE  (-1)
+#define AMP_MIXED (-2)
+
+/* the Cab blocks (bit = slot) that play the amp in `slot`: the ones its signal reaches before another amp */
+static uint32_t cabs_of_amp(const struct preset *p, int slot)
+{
+    struct route_plan pl;
+    uint32_t cabs = 0;
+    int8_t amp[ROUTE_ROWS];                 /* per strand: the amp its signal passed last */
+    memset(amp, AMP_NONE, sizeof amp);
+    if (!route_plan(&p->route, &pl)) {      /* a routing that cannot be played: the chain order */
+        for (int pos = 0; pos < p->count; pos++) {
+            int s = p->order[pos];
+            if (s < 0 || s >= PRESET_SLOTS)
+                continue;
+            if (p->slot[s].menu == MENU_AMP || p->slot[s].menu == MENU_CLONE)
+                amp[0] = (int8_t)s;
+            else if (p->slot[s].menu == MENU_CAB && amp[0] == slot)
+                cabs |= 1u << s;
+        }
+        return cabs;
+    }
+    for (int i = 0; i < pl.nop; i++) {
+        const struct route_op *op = &pl.op[i];
+        switch (op->kind) {
+        case ROP_SRC:
+            amp[op->a] = AMP_NONE;
+            break;
+        case ROP_TAP:
+            amp[op->b] = amp[op->a];
+            break;
+        case ROP_MIX:                       /* a dry strand takes the other's amp; two amps make it neither's */
+            if (amp[op->a] == AMP_NONE)
+                amp[op->a] = amp[op->b];
+            else if (amp[op->b] != AMP_NONE && amp[op->b] != amp[op->a])
+                amp[op->a] = AMP_MIXED;
+            break;
+        case ROP_RUN:
+            for (int c = pl.seg[op->b].first; c < pl.seg[op->b].end; c++) {
+                int s = route_slot_at(p, c);
+                if (s < 0)
+                    continue;
+                if (p->slot[s].menu == MENU_AMP || p->slot[s].menu == MENU_CLONE)
+                    amp[op->a] = (int8_t)s;
+                else if (p->slot[s].menu == MENU_CAB && amp[op->a] == slot)
+                    cabs |= 1u << s;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return cabs;
+}
+
+/* `slot` just got `item` (before the chain is rebuilt: a rebuild that fails takes the cabinets back too) */
+static void auto_cab(struct rig *r, int slot, const struct catalog_item *item)
+{
+    struct preset *p = &r->preset;
+    int menu = MENU_CAB, index = 0;
+    if (!r->globals || !r->globals->auto_cab || p->slot[slot].menu != MENU_AMP || item->engine.link_id == -1 ||
+        catalog_resolve(&r->cat, &menu, (uint32_t)item->engine.link_id, &index) != RESOLVE_EXACT || menu != MENU_CAB)
+        return;
+    route_fit(p);                           /* a block just inserted has no cell before it */
+    uint32_t cabs = cabs_of_amp(p, slot);
+    for (int s = 0; s < PRESET_SLOTS; s++)
+        if (cabs >> s & 1) {
+            p->slot[s].index = (int16_t)index;
+            p->slot[s].id = (uint32_t)item->engine.link_id;
+        }
+}
+
 int rig_favorite_apply(struct rig *r, const struct favorite *f, int slot, int cell)
 {
     int menu = f->menu, index = 0;
@@ -915,6 +1009,7 @@ int rig_replace(struct rig *r, int slot, int menu, int index)
     load_defaults(&item, s->menu, s->knobs);
     if (before.slot[slot].menu == menu)
         revalidate(r, slot, &item);
+    auto_cab(r, slot, &item);
     if (commit(r, &before, slot, 1) != 0)
         return -1;
     model_default(r, slot);
@@ -952,6 +1047,7 @@ int rig_insert(struct rig *r, int pos, int menu, int index)
         p->order[i] = p->order[i - 1];
     p->order[pos] = (int8_t)slot;
     p->count++;
+    auto_cab(r, slot, &item);
     if (commit(r, &before, slot, 1) != 0)
         return -1;
     model_default(r, slot);
@@ -1025,6 +1121,7 @@ int rig_place(struct rig *r, int cell, int menu, int index)
     p->route.cell[slot] = (int8_t)cell;
     scene_all(r, slot, 1);
     route_apply_order(p);
+    auto_cab(r, slot, &item);
     if (commit(r, &before, slot, 1) != 0)
         return -1;
     model_default(r, slot);

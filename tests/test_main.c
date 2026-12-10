@@ -80,6 +80,7 @@ int main(int argc, char **argv)
         test_scenes();
         test_favorites_rig();
         test_controls();
+        test_autocab();
         test_latency();
         test_assign();
         test_route();

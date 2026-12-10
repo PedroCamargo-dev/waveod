@@ -61,6 +61,12 @@ const sceneView: Row = { name: 'scene_view', get title() { return t('global.scen
 const tunerStrum: Row = { name: 'tuner_mono', get title() { return t('global.tuner_strum'); }, optional: true,
                           control: toggle('global.off', 'global.on') };
 
+/** an amp chosen takes its cabinet to the Cab blocks after it (record 0 +0x11, the stock firmware's Auto CAB Match;
+ *  setting 26) */
+const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab'); },
+                       get hint() { return t('global.auto_cab_hint'); }, optional: true,
+                       control: toggle('global.on', 'global.off') };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -102,6 +108,7 @@ export const CARDS: Card[] = [
     row('scene_manual', 'global.scene_knobs', toggle('global.manual', 'global.auto'), 'global.scene_knobs_hint'),
     row('cab_original', 'global.cab_engine', toggle('global.original', '=waveod'), 'global.cab_engine_hint'),
     bankSelect,
+    autoCab,
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),

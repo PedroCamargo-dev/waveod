@@ -577,6 +577,17 @@ Opened on an empty slot the first load places the new block there, later ones re
 parameters of the loaded effect, with ‹ › for the other pages; before anything is loaded, "TAP A MODEL TO
 ADD IT TO ...".
 
+Auto cab (GLOBAL › PRESETS › AUTO CAB, on as the pedal comes; `model/rig.c`): a block that gets an amp, by this
+screen, a favorite, a pasted block or either editor, takes the amp's cabinet to the Cab blocks after it. The
+library names one cabinet per amp of the original's (the entry's link id, an id of the IR directory). Every Cab
+block the amp's signal passes changes, up to the next amp or Clone, following the routing: not a lane beside the
+amp's, not the blocks after a merge of two amps. Only the cabinet changes: the block's knobs (level, cuts,
+microphones) and its scene parameters stay. User IR blocks never change, nothing is inserted, a cabinet chosen by
+hand stays until an amp is chosen again, and an amp without a cabinet of its own (waveod's blocks and modules, a
+Clone) changes none. The stock firmware differs in four things: it goes by the chain order, a Clone does
+not end an amp's cabinets there, it loads the cabinet's default values, and a block that becomes a Cab takes the
+cabinet of the amp before it instead of the one asked for.
+
 A category lists the original's effects, then waveod's own (built in, then the modules installed from waveod
 Studio; docs/blocks.md). A preset block whose module is not installed shows as MISSING, keeps its knobs and lets
 the signal through until the module is installed again.
@@ -655,7 +666,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
 | EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
-| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
+| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
 | DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger; SCENE SCREEN: CARDS (factory) / CHAIN / CHAIN + BANK, the SCENES tab as the cards or as a map of the chain (its rows, joints and ends, each block lit while on, read only) over the four scene keys, with BANK - / + over C / D in halves on CHAIN + BANK |
 | LATENCY | TEST: opens the latency test, with the last result |

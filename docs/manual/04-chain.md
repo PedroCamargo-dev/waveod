@@ -272,6 +272,25 @@ under NAM, with their rate (`44.1k` or `48k`) at the end of the row (see [NAM](.
 | **CTRL** | Nothing. |
 | Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
+### The cabinet follows the amp
+
+Each of the pedal's own amps has a cabinet that goes with it: `TWD Deluxe` has `Prince 1x10`, `Dark Double` has
+`Twin Verb 2x12`. With Settings › `Presets` › `Auto cab` on `On` (as the pedal comes), choosing an amp also puts
+its cabinet in the `Cabinet` blocks after it. Because tapping an amp loads it, the cabinet changes with every amp
+you try. The pedal's original firmware has this too, as Auto CAB Match.
+
+- Only the cabinet changes. The block's settings (its level, its cuts, its microphones) stay as you left them.
+- It changes every `Cabinet` block the amp's sound goes through, up to the next amp or `Clone` block. With
+  [two paths](#two-paths-and-left-and-right), a cabinet on the other path stays as it is, and so does a cabinet
+  after the merge when each path has an amp of its own. An amp before the split changes the cabinets of both paths.
+- `IR` blocks never change, and no block is added: a chain without a `Cabinet` block stays without one.
+- A cabinet you choose yourself stays until you choose an amp again.
+- An amp that comes from a favorite counts as chosen.
+- `Clone` blocks and amps that are not the pedal's own (installed from waveod Studio) have no cabinet of their own:
+  choosing one changes no cabinet.
+
+Set `Auto cab` to `Off` and the cabinets stay where they are, whatever amp you choose.
+
 ## Favorites
 
 ![Favorites, with a favorite's actions](images/04_favorites.png)

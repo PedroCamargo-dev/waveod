@@ -95,6 +95,8 @@
   "studio.global.bank_wait": "Attesa",
   "studio.global.bank_instant": "Immediato",
   "studio.global.bank_select_hint": "Attesa: BANK − / + mostrano il banco successivo, A–D scelgono il preset",
+  "studio.global.auto_cab": "Cab automatico",
+  "studio.global.auto_cab_hint": "scegliendo un amp, anche i blocchi Cab dopo di lui prendono il suo cabinet",
   "studio.global.original": "Originale",
   "studio.global.card_screen": "Display",
   "studio.global.brightness": "Luminosità",

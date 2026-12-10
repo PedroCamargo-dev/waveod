@@ -95,6 +95,8 @@
   "studio.global.bank_wait": "Wait",
   "studio.global.bank_instant": "Instant",
   "studio.global.bank_select_hint": "Wait: BANK − / + show the next bank, A–D choose the preset",
+  "studio.global.auto_cab": "Auto cab",
+  "studio.global.auto_cab_hint": "choosing an amp also sets its matching cabinet in the Cab blocks after it",
   "studio.global.original": "Original",
   "studio.global.card_screen": "Display",
   "studio.global.brightness": "Brightness",

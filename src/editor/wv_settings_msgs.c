@@ -30,6 +30,7 @@ enum wv_setting {
     WS_INPUT_MODE = 1, WS_INPUT_LEVEL, WS_AUX, WS_CABS, WS_USB_MODE, WS_USB_REC, WS_USB_MON, WS_USB_WET, WS_USB_AUX,
     WS_MIDI_SOURCE, WS_MIDI_TRS, WS_MIDI_USB, WS_CLOCK_SOURCE, WS_CLOCK_OUT, WS_EQ_ON, WS_TEMPO, WS_EXP2_JACK,
     WS_EXT1, WS_EXT2, WS_EXP1_MIN, WS_EXP1_MAX, WS_EXP2_MIN, WS_EXP2_MAX, WS_BANK_SELECT, WS_STANDBY,
+    WS_AUTO_CAB,
     /* waveod's */
     WS_A4 = 32, WS_TUNER_MUTE, WS_TUNER_STROBE, WS_BRIGHTNESS, WS_CURSOR, WS_CAB_ORIGINAL, WS_SPILL, WS_SCENE_MANUAL,
     WS_LANGUAGE,
@@ -74,6 +75,7 @@ static const struct range {
     { WS_EXP2_MAX, RO, 0, 255, 1 },
     { WS_BANK_SELECT, 0, 0, 1, 1 },         /* enum bank_select: 0 WAIT, 1 INSTANT */
     { WS_STANDBY, 0, 0, 7200, 1 },          /* screen timeout, s (0 = never) */
+    { WS_AUTO_CAB, 0, 0, 1, 1 },            /* an amp chosen takes its cabinet along (the original's +0x11) */
     { WS_A4, 0, 430, 450, 1 },              /* Hz */
     { WS_TUNER_MUTE, 0, 0, 1, 1 },
     { WS_TUNER_STROBE, 0, 0, 1, 1 },
@@ -144,6 +146,7 @@ static float value_of(int id)
     case WS_EXP2_MAX: return g->exp_max[1];
     case WS_BANK_SELECT: return g->bank_select;
     case WS_STANDBY: return g->standby;
+    case WS_AUTO_CAB: return g->auto_cab;
     case WS_A4: return st->a4;
     case WS_TUNER_MUTE: return st->tuner_mute;
     case WS_TUNER_STROBE: return st->tuner_strobe;
@@ -242,6 +245,7 @@ static int set(int id, float value)
     case WS_EXP2_JACK: g->exp2_jack = (uint8_t)v; break;
     case WS_BANK_SELECT: g->bank_select = v ? BANK_INSTANT : BANK_WAIT; break;
     case WS_STANDBY: g->standby = (uint16_t)v; break;
+    case WS_AUTO_CAB: g->auto_cab = v != 0; break;
     case WS_EXT1:
     case WS_EXT2:
         if (assign_fn_step(v, 0) != v)      /* not a function the pedal offers */

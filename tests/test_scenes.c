@@ -34,6 +34,11 @@ int chain_build(struct chain *c, const struct catalog *cat, const struct preset 
     return failed;
 }
 
+void test_break_module(uint32_t id)
+{
+    broken_id = id;
+}
+
 void chain_set_tempo(struct chain *c, uint16_t bpm) { (void)c; (void)bpm; }
 static int ramp_blocks[PRESET_SLOTS][PRESET_KNOBS];  /* the last chain_ramp's length per knob, -1 = none */
 void chain_ramp(struct chain *c, int slot, int knob, float value, int blocks)

@@ -280,6 +280,27 @@ e as capturas NAM em NAM, com a taxa delas (`44.1k` ou `48k`) no fim da linha (v
 | **CTRL** | Nada. |
 | Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
+### O gabinete acompanha o amplificador
+
+Cada amplificador da própria pedaleira tem um gabinete que combina com ele: o `TWD Deluxe` tem o `Prince 1x10`, o
+`Dark Double` tem o `Twin Verb 2x12`. Com Settings › `Presets` › `Auto cab` em `On` (como vem de fábrica), escolher
+um amplificador também põe o gabinete dele nos blocos `Cabinet` que vêm depois. Como tocar num amplificador já o
+carrega, o gabinete muda a cada amplificador que você experimenta. O firmware original da pedaleira também tem
+isso, com o nome Auto CAB Match.
+
+- Só o gabinete muda. Os ajustes do bloco (o volume, os cortes, os microfones) ficam como você deixou.
+- Muda todo bloco `Cabinet` por onde o som do amplificador passa, até o próximo amplificador ou bloco `Clone`. Com
+  [duas pistas](#duas-pistas-e-esquerda-e-direita), um gabinete na outra pista fica como está, e também um gabinete
+  depois do merge quando cada pista tem o seu amplificador. Um amplificador antes do split muda os gabinetes das
+  duas pistas.
+- Os blocos `IR` nunca mudam, e nenhum bloco é adicionado: uma cadeia sem bloco `Cabinet` continua sem.
+- Um gabinete que você mesmo escolhe fica até você escolher um amplificador de novo.
+- Um amplificador que vem de um favorito conta como escolhido.
+- Os blocos `Clone` e os amplificadores que não são da própria pedaleira (instalados pelo waveod Studio) não têm
+  gabinete próprio: escolher um deles não muda gabinete nenhum.
+
+Ponha `Auto cab` em `Off` e os gabinetes ficam onde estão, seja qual for o amplificador escolhido.
+
 ## Favoritos
 
 ![Favoritos, com as ações de um favorito](../images/04_favorites.png)
