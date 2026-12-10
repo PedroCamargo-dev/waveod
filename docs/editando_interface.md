@@ -106,6 +106,9 @@ Use `rgb(C_ACCENT)`, `theme_menu_color(menu)` / `theme_menu_dim(menu)` para a co
 
 ```c
 lv_obj_t *theme_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg);
+void theme_face(lv_obj_t *root);          /* a face perfurada: pontos de 8 em 8 px sobre a tela toda */
+lv_obj_t *theme_frame(lv_obj_t *parent, int x, int y, int w, int h, int radius, uint32_t line);
+                                          /* um cartão que é janela na face: sem fundo, uma linha de 1 px */
 lv_obj_t *theme_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, int letter_space);
 lv_obj_t *theme_icon(lv_obj_t *parent, const lv_image_dsc_t *icon, uint32_t color);
 void theme_set_text(lv_obj_t *label, const char *text);   /* só muda se diferente */
@@ -118,16 +121,22 @@ void theme_set_border(lv_obj_t *obj, uint32_t color);
 
 | Widget | Uso |
 |---|---|
-| `widgets/top_bar.h` | barra superior: abas, preset, cena, SAVE, medidores, DSP |
-| `widgets/param_cell.h` | um parâmetro (valor, barra fina, nome com a tag do bloco) |
-| `widgets/row_list.h` | lista de linhas com seleção e rolagem |
-| `widgets/block.h` | bloco/tag da cadeia com anel de seleção |
+| `widgets/top_bar.h` | barra superior: menu, modo, preset, andamento / volume, cena, SAVE, medidores |
+| `widgets/home_card.h` | os cartões das telas iniciais: aba numerada, letra grande, célula, nome, ON / OFF, barra |
+| `widgets/fs_keys.h` | as peças das telas iniciais: o canto do preset e os cartões das chaves (vistas da cadeia) |
+| `widgets/dock.h` | os três knobs da tela inicial (as outras telas) |
+| `widgets/strip.h` | a cadeia como fileira de blocos (a tela da cadeia) |
+| `widgets/tile.h` | um bloco da cadeia, com anel de seleção e barra de hold |
+| `widgets/segs.h` | segmentos de texto na barra superior (páginas, modos) |
+| `widgets/sheet.h` | folha que sobe da base (o seletor de modo, o menu da cena) |
 | `widgets/analyzer.h` | analisador de espectro |
 
 ### Fontes, ícones e logo
 
 ```bash
 python3 tools/mkfonts.py          # precisa de Node/npx; gera src/ui/fonts/*.c
+                                  # (font_letter_44 e font_stencil_30/76: as letras das telas iniciais e o número
+                                  #  do preset, Saira Stencil One, OFL em assets/fonts/src/)
 python3 tools/mkicons.py          # sem dependências; gera src/ui/images/icons.c/.h
 python3 tools/mkimages.py         # precisa de Pillow; gera o logo do boot
 ```
