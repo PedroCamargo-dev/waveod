@@ -73,11 +73,12 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_pos(s.pname, INSET, 44);
 
     for (int i = 0; i < 2; i++) {                   /* BANK - / BANK + */
-        home_card_create(&s.bank[i], root, tabs[4 + i], 0, BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20);
+        home_card_create(&s.bank[i], root, tabs[4 + i], 0, BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20, 0);
         gesture_bind_hold(s.bank[i].box, on_card, 4 + i, 0);
     }
     for (int i = 0; i < 4; i++) {                   /* A-D */
-        home_card_create(&s.keys[i], root, tabs[i], letters[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_20);
+        home_card_create(&s.keys[i], root, tabs[i], letters[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_20,
+                         HC_CELL | HC_STATE | HC_BAR);
         gesture_bind_hold(s.keys[i].box, on_card, i, 0);
     }
 }

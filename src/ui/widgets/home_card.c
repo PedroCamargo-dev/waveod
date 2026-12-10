@@ -9,8 +9,9 @@
 #define INSET      14
 
 void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, const char *letter, int x, int y, int w,
-                      int h, const lv_font_t *name_font)
+                      int h, const lv_font_t *name_font, unsigned parts)
 {
+    int compact = h < 90;
     c->box = theme_frame(parent, x, y, w, h, R_ROUND, C_OUTLINE);
     c->tab = theme_box(c->box, 0, 0, TAB_W, TAB_H, C_ACCENT);
     lv_obj_set_style_radius(c->tab, R_TILE, 0);
@@ -22,23 +23,28 @@ void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, co
     c->w = w;
     c->name_room = w - 2 * INSET - (letter ? 26 : 0);
     if (letter) {
-        c->letter = theme_label(c->box, &font_letter_44, C_ACCENT, 0);
+        c->letter = theme_label(c->box, compact ? &font_letter_26 : &font_letter_44, C_ACCENT, 0);
         lv_label_set_text_static(c->letter, letter);
         lv_obj_set_width(c->letter, w);
         lv_obj_set_style_text_align(c->letter, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_y(c->letter, 14);
-        c->cell = theme_label(c->box, &font_tag_15, C_SECOND, 0);
-        lv_obj_set_pos(c->cell, INSET, h - 54);
+        lv_obj_set_y(c->letter, compact ? 0 : 14);
         c->name = theme_label(c->box, name_font, C_PRIMARY, 0);
-        theme_one_line(c->name, w - 2 * INSET - 26);
-        lv_obj_set_pos(c->name, INSET, h - 40);
-        c->state = theme_label(c->box, &font_tag_15, C_ACCENT, 0);
-        lv_obj_align(c->state, LV_ALIGN_BOTTOM_RIGHT, -INSET, -18);
-        c->bar = theme_box(c->box, INSET, h - 11, w - 2 * INSET, 4, C_OUTLINE);
+        theme_one_line(c->name, w - 2 * INSET - (compact ? 0 : 26));
+        lv_obj_set_pos(c->name, INSET, compact ? h - lv_font_get_line_height(name_font) - 4 : h - 40);
+        if (parts & HC_CELL) {
+            c->cell = theme_label(c->box, &font_tag_15, C_SECOND, 0);
+            lv_obj_set_pos(c->cell, INSET, h - 54);
+        }
+        if (parts & HC_STATE) {
+            c->state = theme_label(c->box, &font_tag_15, C_ACCENT, 0);
+            lv_obj_align(c->state, LV_ALIGN_BOTTOM_RIGHT, -INSET, -18);
+        }
+        if (parts & HC_BAR)
+            c->bar = theme_box(c->box, INSET, h - 11, w - 2 * INSET, 4, C_OUTLINE);
     } else {
         c->name = theme_label(c->box, name_font, C_PRIMARY, 0);
         theme_one_line(c->name, w - 2 * INSET);
-        lv_obj_set_pos(c->name, INSET, h - 40);
+        lv_obj_set_pos(c->name, INSET, compact ? h - lv_font_get_line_height(name_font) - 4 : h - 40);
     }
 }
 

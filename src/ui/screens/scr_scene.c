@@ -75,7 +75,6 @@ struct cell {
 static struct {
     int view;                               /* the view built: settings.scene_view */
     lv_obj_t *root;
-    struct fs_card cards[6];                /* the chain views: scenes 1-4, BANK -, BANK + */
     /* the cards view */
     lv_obj_t *preset, *number, *pname;
     struct home_card hcard[6];              /* scenes 1-4, BANK -, BANK + */
@@ -120,42 +119,6 @@ static void bind(struct fs_card *c, int i)
         gesture_bind(c->box, on_card, i);
 }
 
-/* scene i's card in the chain views: lit while it plays, in the key's scene mode colour (else amber) */
-static void scene_card(struct ui_ctx *ui, int i, int act)
-{
-    const struct rig *r = ui->rig;
-    struct fs_card *c = &s.cards[i];
-    char tag[24], name[24];
-    int on = i == act, own = control_colour(r, i, CM_SCENE), named = r->preset.scenes.name[i][0] != 0;
-    uint32_t tint = own ? theme_led_colour(own) : C_ACCENT;
-    fs_card_paint(c, on ? (own ? fs_dim(tint) : C_ACCENT_BG) : C_SURFACE, on ? tint : 0, on ? tint : C_SECOND);
-    if (named)
-        lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
-    else
-        lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
-    if (on && named)
-        lv_snprintf(tag, sizeof tag, T(MSG_FSKEYS_PLAYING_N), i + 1);
-    else if (on)
-        lv_snprintf(tag, sizeof tag, "%s", T(MSG_FSKEYS_PLAYING));
-    else if (named)
-        lv_snprintf(tag, sizeof tag, T(MSG_FSKEYS_SCENE), i + 1);
-    else
-        tag[0] = 0;
-    fs_card_text(c, tag, on ? tint : C_SECOND, name, C_PRIMARY, 0, 0, 0);
-}
-
-/* BANK - / + (card 4 / 5): what the key does in scene mode, the bank, a preset or another function */
-static void bank_card(struct ui_ctx *ui, int i)
-{
-    char text[40];
-    const char *own = control_table(ui->rig, i, CM_SCENE, 0)->label[i];
-    struct fs_what w = fs_key_text(ui, i, CM_SCENE, 0, text, sizeof text);
-    if (own[0])
-        lv_snprintf(text, sizeof text, "%s", own);
-    fs_card_paint(&s.cards[i], C_SURFACE, 0, C_SECOND);
-    fs_card_text(&s.cards[i], "", C_SECOND, text, w.kind == FSK_NOTHING && !own[0] ? C_QUIET : C_PRIMARY, 0, 0, 0);
-}
-
 /* the cards view: the preset in the corner, BANK - / + beside it and the four scenes as plates, the one playing
    whole amber */
 #define CARD_TOP   (UI_TOPBAR_H + 4)
@@ -191,13 +154,13 @@ static void create_cards(lv_obj_t *root)
     for (int i = 4; i < 6; i++) {
         struct home_card *c = &s.hcard[i];
         int x = UI_GUTTER + CARD_PRESET_W + CARD_GAP + (i - 4) * (CARD_BANK_W + CARD_GAP);
-        home_card_create(c, root, tabs[i], 0, x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20);
+        home_card_create(c, root, tabs[i], 0, x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20, 0);
         bind_card(c, i);
     }
     for (int i = 0; i < 4; i++) {
         struct home_card *c = &s.hcard[i];
         home_card_create(c, root, tabs[i], keys[i], CARD_KEY_X(i), CARD_KEYS_Y, CARD_KEY_W, CARD_KEY_H,
-                         &font_value_26);
+                         &font_value_26, 0);
         bind_card(c, i);
     }
 }
@@ -309,19 +272,20 @@ static void create_chain(lv_obj_t *root)
         lv_obj_set_style_transform_pivot_y(s.joint[j], M_DIAMOND / 2, 0);
         lv_obj_set_style_transform_rotation(s.joint[j], 450, 0);
     }
-    /* the keys: A-D, and with BANK the BANK - / + halves above C / D (cards 4 and 5) */
+    /* the keys: A-D as the home screens' plates, and with BANK the BANK - / + halves above C / D */
+    static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
     int n = s.view == V_CHAIN_BANK ? 6 : 4;
     for (int i = 0; i < n; i++) {
-        struct fs_card *c = &s.cards[i];
-        int x = FS_COL_X(i < 4 ? i : i - 2);
+        struct home_card *c = &s.hcard[i];
+        int x = CARD_KEY_X(i < 4 ? i : i - 2);
         if (i >= 4)
-            fs_card_create(c, root, FS_BANK, 0, ui_key_name(i), x, KEYS_Y, FS_COL_W, HALF_H);
-        else if (half(i))
-            fs_card_create(c, root, FS_HALF, FS_TAG | FS_HOLD, keys[i], x, KEYS_Y + HALF_H + FS_ROW_GAP, FS_COL_W,
-                           HALF_H);
+            home_card_create(c, root, tabs[i], 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
+        else if (half(i))                    /* a compact plate under BANK - / + */
+            home_card_create(c, root, tabs[i], keys[i], x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H,
+                             &font_body_16, 0);
         else
-            fs_card_create(c, root, FS_KEY, FS_TAG | FS_HOLD, keys[i], x, KEYS_Y, FS_COL_W, KEY_H);
-        bind(c, i);
+            home_card_create(c, root, tabs[i], keys[i], x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
+        bind_card(c, i);
     }
 }
 
@@ -499,12 +463,19 @@ static void refresh_map(struct ui_ctx *ui)
 static void refresh_chain(struct ui_ctx *ui)
 {
     refresh_map(ui);
-    int act = rig_scene_active(ui->rig);
-    for (int i = 0; i < 4; i++)
-        scene_card(ui, i, act);
+    const struct rig *r = ui->rig;
+    int act = rig_scene_active(r);
+    char name[PRESET_NAME_LEN + 1];
+    for (int i = 0; i < 4; i++) {
+        if (r->preset.scenes.name[i][0])
+            lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
+        else
+            lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
+        home_card_set(&s.hcard[i], "", name, "", 0, i == act);
+    }
     if (s.view == V_CHAIN_BANK)
         for (int i = 4; i < 6; i++)
-            bank_card(ui, i);
+            home_card_set(&s.hcard[i], "", ui_key_name(i), "", 0, 0);
 }
 
 /* ---------------------------------------------------------------- the screen */

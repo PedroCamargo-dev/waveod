@@ -17,9 +17,13 @@ struct home_card {
     int name_room, w;
 };
 
-/* `tab`: the number at the corner; `letter`: the key's letter or 0; `name_font`: the name's font */
+/* what a full card carries besides the number, the letter and the name */
+enum home_card_part { HC_CELL = 1, HC_STATE = 2, HC_BAR = 4 };
+
+/* `tab`: the number at the corner; `letter`: the key's letter or 0; `name_font`: the name's font; `parts`: enum
+   home_card_part (a card shorter than 90 px is compact: no cell, state or bar, a smaller letter) */
 void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, const char *letter, int x, int y, int w,
-                      int h, const lv_font_t *name_font);
+                      int h, const lv_font_t *name_font, unsigned parts);
 /* What it switches: the cell ("" for none), the name, the state's word ("" for none), whether it is on; a scene
    that plays turns the card amber (its letter and name dark). */
 void home_card_set(struct home_card *c, const char *cell, const char *name, const char *state, int on, int active);
