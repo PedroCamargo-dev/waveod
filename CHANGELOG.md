@@ -2,6 +2,15 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.27
+
+The Android APK is half the size: the release carries the phone's ABI alone.
+
+- Android app: the release APK carries `arm64-v8a` alone (86 MB instead of 159 MB). The `x86_64` copy of the
+  embedded clang/LLVM only served the emulator and doubled both the download and the space an install needs, which
+  is what an older phone with little free storage runs out of. The emulator's build is
+  `./gradlew :app:assembleRelease -PwaveodAbis=x86_64`.
+
 ## v0.5.26
 
 The Android app's APK is signed with one key from release to release, so the app updates itself again.

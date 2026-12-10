@@ -2,6 +2,15 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.27
+
+O APK Android tem a metade do tamanho: a release leva só a ABI do celular.
+
+- App Android: o APK da release leva só `arm64-v8a` (86 MB em vez de 159 MB). A cópia `x86_64` do clang/LLVM
+  embarcado só servia ao emulador e dobrava o download e o espaço que a instalação precisa — que é o que falta num
+  celular mais antigo com pouco armazenamento livre. O build do emulador é
+  `./gradlew :app:assembleRelease -PwaveodAbis=x86_64`.
+
 ## v0.5.26
 
 O APK do app Android é assinado com a mesma chave em toda versão, e o app volta a se atualizar sozinho.
