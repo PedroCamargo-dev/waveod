@@ -215,8 +215,9 @@ static const uint16_t boot_lock_names[4] = { MSG_SETTINGS_LOCK_NONE, MSG_SETTING
                                              MSG_SETTINGS_LOCK_UNSUPPORTED };
 
 struct card_obj {
-    lv_obj_t *box, *icon, *name, *status;
-    uint32_t name_set, status_set;          /* hashes of the texts given (a cut label holds the dots) */
+    lv_obj_t *box, *icon, *name;
+    lv_obj_t *p_label[2], *p_value[2];      /* its first two settings: the value at the right end */
+    uint32_t name_set;                      /* the hash of the text given (a cut label holds the dots) */
 };
 
 static struct {
@@ -688,69 +689,6 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
 }
 
 /* the line under a group's name: what it is set to */
-static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size)
-{
-    const struct settings *st = ui->settings;
-    const struct globals *g = ui->globals;
-    char a[48], b[48];
-    switch (c) {
-    case 0:
-        value_text(ui, R_INPUT_MODE, a, sizeof a);
-        value_text(ui, R_INPUT_LEVEL, b, sizeof b);
-        lv_snprintf(out, size, "%s \xC2\xB7 %s", a, b);
-        break;
-    case 1:
-        lv_snprintf(out, size, T(st->tuner_mute ? MSG_SETTINGS_STATUS_TUNER_MUTE : MSG_SETTINGS_STATUS_TUNER_SOUND),
-                    st->a4);
-        break;
-    case 2:
-        value_text(ui, R_USB_MODE, out, size);
-        break;
-    case 3:
-        lv_snprintf(out, size, "%d\xE2\x80\x93%d \xC2\xB7 %d\xE2\x80\x93%d", g->exp_min[0], g->exp_max[0], g->exp_min[1],
-                    g->exp_max[1]);
-        break;
-    case 4:
-        value_text(ui, R_EQ, out, size);
-        break;
-    case 5:
-        value_text(ui, R_EXP2_JACK, out, size);
-        break;
-    case 6:
-        value_text(ui, R_MIDI_SOURCE, out, size);
-        break;
-    case 7:
-        if (g->tempo_mode && g->bpm)
-            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_TEMPO), g->bpm);
-        else if (st->spill && st->spill < SETTINGS_SPILL_CHOICES)
-            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_SPILL), settings_spill_ms[st->spill] / 1000);
-        else
-            lv_snprintf(out, size, "%s", T(MSG_SETTINGS_STATUS_NO_SPILL));
-        break;
-    case 8:
-        lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_LINKS), ui->rig->global.count);
-        break;
-    case 9:
-        lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_BRIGHTNESS), st->brightness);
-        break;
-    case 10:
-        latency_text(out, size);
-        break;
-    default: {
-        int t = sysmon_get()->temp;
-        if (st->cpu_clock && st->cpu_clock < SETTINGS_CPU_CHOICES) {   /* overclocked: say so */
-            sysmon_temp_text(t, a, sizeof a);
-            if (t != PLAT_TEMP_NONE)
-                lv_snprintf(out, size, "%d MHz \xC2\xB7 %s", settings_cpu_mhz[st->cpu_clock], a);
-            else
-                lv_snprintf(out, size, "%d MHz", settings_cpu_mhz[st->cpu_clock]);
-        } else {
-            lv_snprintf(out, size, T(MSG_SETTINGS_STATUS_VERSION), WAVEOD_VERSION);
-        }
-        break;
-    }
-    }
-}
 
 /* ---------------------------------------------------------------- touch */
 
@@ -859,14 +797,21 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind(o->box, on_card, i);
         /* children sit inside the border */
         o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
-        lv_obj_set_pos(o->icon, IN_X - RING, (CARD_H - ICON) / 2 - RING);
-        o->name = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
-        lv_label_set_long_mode(o->name, LV_LABEL_LONG_DOT);
-        lv_obj_set_x(o->name, TEXT_X - RING);
-        o->status = theme_label(o->box, &font_label_14, C_SECOND, 0);
-        theme_one_line(o->status, TEXT_W);
-        lv_obj_set_x(o->status, TEXT_X - RING);
-        o->name_set = o->status_set = 0;
+        lv_obj_set_pos(o->icon, CARD_W - IN_X - 18 - RING, 8 - RING);
+        o->name = theme_label(o->box, &font_label_14, C_PRIMARY, 0);
+        theme_one_line(o->name, CARD_W - 2 * IN_X - 20);
+        lv_obj_set_pos(o->name, IN_X - RING, 7 - RING);
+        /* its first two settings, the value at the right end: the parameters in every card */
+        for (int k = 0; k < 2; k++) {
+            o->p_label[k] = theme_label(o->box, &font_label_14, C_SECOND, 0);
+            theme_one_line(o->p_label[k], CARD_W / 2 + 4);
+            lv_obj_set_pos(o->p_label[k], IN_X - RING, 30 + k * 18 - RING);
+            o->p_value[k] = theme_label(o->box, &font_label_14, C_PRIMARY, 0);
+            theme_one_line(o->p_value[k], CARD_W / 2 - 6);
+            lv_obj_set_style_text_align(o->p_value[k], LV_TEXT_ALIGN_RIGHT, 0);
+            lv_obj_set_pos(o->p_value[k], CARD_W / 2 - 4, 30 + k * 18 - RING);
+        }
+        o->name_set = 0;
     }
     dock_create(&s.dock, root);
     for (int i = 0; i < DOCK_CELLS; i++)
@@ -928,53 +873,11 @@ static void tick(struct ui_ctx *ui)
 
 /* The groups' names in one size: 20 px when every one fits its card on at most two lines without a word cut, else
    16 (two lines, then "..."); measured when the language changes. */
-static void measure_names(struct ui_ctx *ui)
-{
-    int lang = ui->settings->language;
-    if (lang == s.name_lang)
-        return;
-    s.name_lang = lang;
-    int lh = lv_font_get_line_height(&font_value_20), fit = 1;
-    for (int c = 0; c < CARDS && fit; c++) {
-        const char *t = T(cards[c].name);
-        lv_point_t size;
-        lv_text_get_size(&size, t, &font_value_20, 0, 0, TEXT_W, LV_TEXT_FLAG_NONE);
-        fit = size.y <= 2 * lh;
-        for (const char *w = t; *w && fit;) {      /* each word whole on its line ("Ausgangs-" may end one) */
-            const char *e = w;
-            while (*e && *e != ' ' && *e != '-')
-                e++;
-            if (*e == '-')
-                e++;
-            fit = lv_text_get_width(w, (uint32_t)(e - w), &font_value_20, 0) <= TEXT_W;
-            w = *e == ' ' ? e + 1 : e;
-        }
-    }
-    s.name_font = fit ? &font_value_20 : &font_body_16;
-}
 
 /* a group's name (one or two lines) and its line under it, centred on the card */
-static void card_texts(struct card_obj *o, const char *name, const char *status)
-{
-    const lv_font_t *f = s.name_font;
-    int lh = lv_font_get_line_height(f);
-    lv_point_t size;
-    lv_text_get_size(&size, name, f, 0, 0, TEXT_W, LV_TEXT_FLAG_NONE);
-    int lines = size.y > lh ? 2 : 1, top = (CARD_H - 2 * RING - lines * lh - LH_12) / 2;
-    if (lv_obj_get_style_text_font(o->name, 0) != f) {
-        lv_obj_set_style_text_font(o->name, f, 0);
-        o->name_set = 0;
-    }
-    lv_obj_set_size(o->name, TEXT_W, lines * lh);
-    lv_obj_set_y(o->name, top);
-    set_hashed(o->name, &o->name_set, name);
-    lv_obj_set_y(o->status, top + lines * lh);
-    set_hashed(o->status, &o->status_set, status);
-}
 
 static void refresh_grid(struct ui_ctx *ui)
 {
-    measure_names(ui);
     int page = s.sel / PER_PAGE;
     for (int i = 0; i < PER_PAGE; i++) {
         struct card_obj *o = &s.card[i];
@@ -982,11 +885,22 @@ static void refresh_grid(struct ui_ctx *ui)
         show(o->box, c < CARDS);
         if (c >= CARDS)
             continue;
-        char status[64];
-        card_status(ui, c, status, sizeof status);
+        set_hashed(o->name, &o->name_set, T(cards[c].name));
         theme_set_border(o->box, c == s.sel ? C_PRIMARY : C_OUTLINE);   /* the cursor: the ring only */
         theme_set_icon(o->icon, cards[c].icon, C_SECOND);
-        card_texts(o, T(cards[c].name), status);
+        for (int k = 0; k < 2; k++) {
+            int row = cards[c].rows[k];
+            if (row < 0) {
+                theme_set_text(o->p_label[k], "");
+                theme_set_text(o->p_value[k], "");
+                continue;
+            }
+            char label[24], value[48];
+            const char *l = title(row, label, sizeof label);   /* the EXP pedals write the buffer, the others do not */
+            value_text(ui, row, value, sizeof value);
+            theme_set_text(o->p_label[k], l);
+            theme_set_text(o->p_value[k], value);
+        }
     }
     for (int k = 0; k < DOCK_CELLS; k++) {
         int row = cell_row(k);
