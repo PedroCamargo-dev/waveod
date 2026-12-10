@@ -1,6 +1,9 @@
 package com.pedrocamargo.waveod.audio
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -43,9 +46,12 @@ class AndroidUsbAudio(context: Context, private val dir: File) : UsbAudio {
         const val MIN_REGION = Level.RATE / 10
         const val MAX_SECONDS = 300
         const val IN_5POINT1 = 0xFC            // AUDIO_CHANNEL_IN_5POINT1, not in the public AudioFormat
+        const val RECORD_REQUEST = 4901
         val HINTS = listOf("matribox", "qme", "sonicake", "waveod")
     }
 
+    private val appContext = context.applicationContext
+    private val activity = context as? Activity
     private val manager = context.getSystemService(AudioManager::class.java)
     private val lock = Any()
     private val capture = Level.MeterCapture()
@@ -348,6 +354,14 @@ class AndroidUsbAudio(context: Context, private val dir: File) : UsbAudio {
         if (record != null) return
         val d = devices()
         val dev = d.input ?: throw IllegalStateException(if (d.seen) "studio.reamp.two_two" else "py.level_no_input")
+        // Since Android 6 the recording permission is granted at run time, not by the manifest alone. Ask for it and
+        // say why the meter did not open; the next tap goes through once the user allows it.
+        if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            activity?.runOnUiThread {
+                activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), RECORD_REQUEST)
+            }
+            throw IllegalStateException("py.level_perm")
+        }
         val rec = try {
             val format = AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)

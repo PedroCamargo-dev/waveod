@@ -2,6 +2,14 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.29
+
+- App Android: o medidor de nível e o reamp agora pedem a permissão de microfone, que o Android 6.0 e acima só
+  concede em tempo de execução. O manifesto não declarava `RECORD_AUDIO`, então a gravação USB do pedal nunca
+  abria em nenhuma versão do Android; o lint pegou isso. A tela de nivelamento agora mostra no idioma do app as
+  mensagens de backend que ela conhece.
+- App Android: continua `minSdk 23` e `arm64-v8a`.
+
 ## v0.5.28
 
 O app Android instala no Android 6.0 (API 23), quatro versões de plataforma abaixo da release anterior.

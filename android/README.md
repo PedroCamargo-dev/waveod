@@ -83,5 +83,7 @@ oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` 
 9. Atualização do app publicada numa release: o diálogo aparece, baixa, confere o SHA-256 e abre o instalador.
    O Desempenho compila o `.c`, mostra o descritor e mede no pedal.
 12. NAM: escolher um `.nam` Lite e a opção Clone; o app converte com o `clonefit` e grava no slot.
-10. Pedal em **6-in/4-out**: Reamp toca o arquivo no canal 3 e o Level mede 3/4; o medidor mostra LUFS.
+10. Pedal em **6-in/4-out**: Reamp toca o arquivo no canal 3 e o Level mede 3/4; o medidor mostra LUFS. Na
+    primeira medição o Android pede a permissão de microfone (é a gravação USB que volta pelo `AudioRecord`);
+    permita e toque em Medir de novo.
 11. Pedal em **2-in/2-out**: Reamp e Level mostram a mensagem pedindo 6/4, sem abrir áudio.

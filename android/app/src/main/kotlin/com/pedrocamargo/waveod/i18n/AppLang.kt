@@ -70,6 +70,7 @@ fun t(key: String): String = AppStrings.get(AppLang.lang, key)
 object AppStrings {
     private val strings: Map<Lang, Map<String, String>> = mapOf(
         Lang.EN to mapOf(
+            "py.level_perm" to "Allow the microphone so the app can measure the pedal's audio, then tap Measure again.",
             "demo.enter" to "Demo mode",
             "demo.exit" to "Leave demo mode",
             "tab.grade" to "GRID",
@@ -228,6 +229,7 @@ object AppStrings {
             "update.available" to "waveod Studio %s available (%d MB).",
         ),
         Lang.PT to mapOf(
+            "py.level_perm" to "Permita o microfone para o app medir o áudio do pedal e toque em Medir de novo.",
             "demo.enter" to "Modo demonstração",
             "demo.exit" to "Sair do modo demonstração",
             "tab.grade" to "GRADE",
@@ -386,6 +388,7 @@ object AppStrings {
             "update.available" to "waveod Studio %s disponível (%d MB).",
         ),
         Lang.ES to mapOf(
+            "py.level_perm" to "Permite el micrófono para que la app mida el audio del pedal y toca Medir otra vez.",
             "demo.enter" to "Modo demostración",
             "demo.exit" to "Salir del modo demostración",
             "tab.grade" to "CADENA",
@@ -544,6 +547,7 @@ object AppStrings {
             "update.available" to "waveod Studio %s disponible (%d MB).",
         ),
         Lang.DE to mapOf(
+            "py.level_perm" to "Erlaube das Mikrofon, damit die App das Pedal-Audio messen kann, und tippe erneut auf Messen.",
             "demo.enter" to "Demo-Modus",
             "demo.exit" to "Demo-Modus verlassen",
             "tab.grade" to "KETTE",
@@ -702,6 +706,7 @@ object AppStrings {
             "update.available" to "waveod Studio %s verfügbar (%d MB).",
         ),
         Lang.IT to mapOf(
+            "py.level_perm" to "Consenti il microfono così l'app può misurare l'audio del pedal: tocca di nuovo Misura.",
             "demo.enter" to "Modalità demo",
             "demo.exit" to "Esci dalla modalità demo",
             "tab.grade" to "CATENA",

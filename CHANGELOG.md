@@ -2,6 +2,14 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.29
+
+- Android app: the level meter and the reamp now ask for the microphone permission, which Android 6.0 and later
+  grant only at run time. The manifest did not declare `RECORD_AUDIO` at all, so the pedal's USB recording could
+  never open on any Android version; lint caught it. The leveling screen now shows the app's language for the
+  backend messages it knows.
+- Android app: still `minSdk 23` and `arm64-v8a`.
+
 ## v0.5.28
 
 The Android app installs on Android 6.0 (API 23), four platform versions older than the previous release.

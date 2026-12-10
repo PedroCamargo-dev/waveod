@@ -1518,7 +1518,8 @@ fun LevelSheet(session: PedalSession, state: PedalState, onClose: () -> Unit) {
                 }
             }
             applied?.let { Text(it, color = Wv.ok, style = MaterialTheme.typography.bodySmall) }
-            error?.let { Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall) }
+            // a backend key (`py.*`) gets the app's language; a plain sentence passes through
+            error?.let { Text(t(it), color = Wv.error, style = MaterialTheme.typography.bodySmall) }
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(t("common.close")) }
         }
     }
