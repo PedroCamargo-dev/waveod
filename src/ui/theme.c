@@ -11,27 +11,45 @@ static const uint32_t themes[THEME_COUNT][TR_COUNT] = {
     [THEME_DARK] = {
         0x0A0A09, 0x1F1E1C, 0x5E5C57, 0xEDEBE6, 0xF2AF48, 0x75DF8F, 0xFB5855, 0x1C1C1E, 0x141415,
         0x2C2C2E, 0xF5F5F7, 0xA1A1A6, 0x7C7C82, 0x33270F, 0xF2AF48, 0x48484A, 0x3A3A3C, 0x232325,
-        0x8E8E93, 0x636366, 0xC7C7CC, 0x2B210E, 0xD9B77A, 0x93692C, 0x5C4520, 0x1A1204,
+        0x8E8E93, 0x636366, 0xC7C7CC, 0x2B210E, 0xD9B77A, 0x93692C, 0x5C4520, 0x1A1204, 0x2E2D2A,
     },
     [THEME_MIDNIGHT] = {
         0x070A11, 0x182031, 0x56617B, 0xE4EAF5, 0x6FB8FF, 0x6FE3A0, 0xFF5C68, 0x151B28, 0x0E131D,
         0x232C3E, 0xF1F5FB, 0x9BA8BF, 0x727F98, 0x10263F, 0xF2AF48, 0x3C4960, 0x2F3A4F, 0x1B2232,
-        0x8895AD, 0x5B6780, 0xC3CCDC, 0x2A220F, 0xD9B77A, 0x3B6189, 0x254465, 0x06121F,
+        0x8895AD, 0x5B6780, 0xC3CCDC, 0x2A220F, 0xD9B77A, 0x3B6189, 0x254465, 0x06121F, 0x2A3549,
     },
     [THEME_CARBON] = {
         0x040404, 0x1B1B1B, 0x626262, 0xEFEFEF, 0xFFFFFF, 0x75DF8F, 0xFF5A57, 0x171717, 0x0D0D0D,
         0x2B2B2B, 0xF6F6F6, 0xA9A9A9, 0x7B7B7B, 0x404040, 0xF2AF48, 0x4B4B4B, 0x383838, 0x212121,
-        0x919191, 0x676767, 0xCBCBCB, 0x2B210E, 0xD9B77A, 0x808080, 0x555555, 0x101010,
+        0x919191, 0x676767, 0xCBCBCB, 0x2B210E, 0xD9B77A, 0x808080, 0x555555, 0x101010, 0x333333,
     },
     [THEME_LIGHT] = {
         0xE8E6E1, 0xD3D1CB, 0x9D9B95, 0x1E1D1B, 0x9C4E00, 0x127A42, 0xD3302D, 0xFFFFFF, 0xF3F2EF,
         0xDCDAD5, 0x151517, 0x56565B, 0x6E6E74, 0xFCEBCF, 0xB86A00, 0xB4B2AC, 0xCFCDC7, 0xE5E3DE,
-        0x606065, 0x8A8A8F, 0x3B3B40, 0xFAECCD, 0x6F4A00, 0xCB9B66, 0xE9C492, 0xFEFEFE,
+        0x606065, 0x8A8A8F, 0x3B3B40, 0xFAECCD, 0x6F4A00, 0xCB9B66, 0xE9C492, 0xFEFEFE, 0xB9B7B1,
     },
 };
 
 static uint8_t theme_id;
 const uint32_t *theme_now = themes[THEME_DARK];
+
+/* The perforated face's tile: 8 x 8 px of the ground with a 2 x 2 dot at its corner, tiled over the screen. */
+#define FACE_STEP 8
+static LV_ATTRIBUTE_MEM_ALIGN uint32_t face_px[FACE_STEP * FACE_STEP];
+static lv_image_dsc_t face = {
+    .header = { .magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_ARGB8888, .w = FACE_STEP, .h = FACE_STEP,
+                .stride = FACE_STEP * 4 },
+    .data_size = sizeof face_px,
+    .data = (const uint8_t *)face_px,
+};
+
+static void face_build(void)
+{
+    uint32_t bg = lv_color_to_u32(rgb(theme_now[TR_BG])), dot = lv_color_to_u32(rgb(theme_now[TR_LINE]));
+    for (int i = 0; i < FACE_STEP * FACE_STEP; i++)
+        face_px[i] = bg;
+    face_px[0] = face_px[1] = face_px[FACE_STEP] = face_px[FACE_STEP + 1] = dot;
+}
 
 /* the blocks' colours on a light ground: oklch(0.50 0.14 h) / oklch(0.925 0.045 h), the hues below */
 static const uint32_t light_bright[LIB_MAX_MENUS] = {
@@ -75,6 +93,7 @@ void theme_set(int theme)
 {
     theme_id = (uint8_t)(theme >= 0 && theme < THEME_COUNT ? theme : THEME_DARK);
     theme_now = themes[theme_id];
+    face_build();
 }
 
 int theme_current(void)
@@ -156,6 +175,28 @@ lv_obj_t *theme_box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg)
     lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_color(o, rgb(bg), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    return o;
+}
+
+void theme_face(lv_obj_t *root)
+{
+    lv_obj_set_style_bg_color(root, rgb(theme_now[TR_BG]), 0);
+    lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_image_src(root, &face, 0);
+    lv_obj_set_style_bg_image_tiled(root, true, 0);
+}
+
+lv_obj_t *theme_frame(lv_obj_t *parent, int x, int y, int w, int h, int radius, uint32_t line)
+{
+    lv_obj_t *o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_pos(o, x, y);
+    lv_obj_set_size(o, w, h);
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_radius(o, radius, 0);
+    lv_obj_set_style_border_width(o, 1, 0);
+    lv_obj_set_style_border_color(o, rgb(line), 0);
     return o;
 }
 

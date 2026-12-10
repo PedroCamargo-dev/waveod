@@ -20,8 +20,10 @@ TEXT = '0x20-0x7E,0xA0-0xFF,0x2013,0x2212'
 HERO = '0x20,0x2D,0x30-0x39,0x41-0x5A'
 NOTE = '0x23,0x2D,0x41-0x47'                         # tuner: note letters, sharp, dash
 BACK = TEXT + ',0x2039'                              # + the back chevron (top bar, hints)
+STENCIL = '0x30-0x39,0x41-0x44'                     # the preset's number: bank digits and the key letter
+LETTERS = '0x41-0x44'                                # the homes' big key letters
 
-# name, weight, size, ranges
+# name, weight, size, ranges, file (default: BarlowSemiCondensed-<weight>.ttf)
 FONTS = [
     ('font_label_14', 'SemiBold', 14, BACK),
     ('font_tag_15', 'Bold', 15, TEXT),
@@ -32,6 +34,9 @@ FONTS = [
     ('font_title_40', 'SemiBold', 40, TEXT),
     ('font_hero_76', 'Bold', 76, HERO),
     ('font_note_140', 'Bold', 140, NOTE),
+    ('font_letter_44', 'SemiBold', 44, LETTERS),
+    ('font_stencil_30', 'Regular', 30, STENCIL, 'SairaStencilOne-Regular.ttf'),
+    ('font_stencil_76', 'Regular', 76, STENCIL, 'SairaStencilOne-Regular.ttf'),
 ]
 
 
@@ -41,10 +46,11 @@ def main():
     if not npx:
         sys.exit('npx (Node.js) not found')
     os.makedirs(OUT, exist_ok=True)
-    for name, weight, size, ranges in FONTS:
+    for spec in FONTS:
+        name, weight, size, ranges = spec[:4]
         if only and name not in only:
             continue
-        ttf = os.path.join(SRC, 'BarlowSemiCondensed-%s.ttf' % weight)
+        ttf = os.path.join(SRC, spec[4] if len(spec) > 4 else 'BarlowSemiCondensed-%s.ttf' % weight)
         out = os.path.join(OUT, name + '.c')
         cmd = [npx, '--yes', CONV, '--font', ttf, '-r', ranges, '--size', str(size), '--bpp', '4',
                '--format', 'lvgl', '--no-compress', '--lv-include', 'lvgl.h', '--lv-font-name', name, '-o', out]

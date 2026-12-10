@@ -27,6 +27,7 @@
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
+#include "ui/widgets/home_card.h"
 #include "ui/widgets/strip.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
@@ -74,12 +75,10 @@ struct cell {
 static struct {
     int view;                               /* the view built: settings.scene_view */
     lv_obj_t *root;
-    struct fs_card cards[6];                /* scenes 1-4, BANK -, BANK + */
+    struct fs_card cards[6];                /* the chain views: scenes 1-4, BANK -, BANK + */
     /* the cards view */
-    struct fs_corner corner;
-    uint32_t mark[4][PRESET_SLOTS];         /* the marks' colours, drawn by the card (marks_draw) */
-    int marks, mark_w;
-    struct strip strip;                     /* the chain, as on the home screen but on one line */
+    lv_obj_t *preset, *number, *pname;
+    struct home_card hcard[6];              /* scenes 1-4, BANK -, BANK + */
     /* the chain view's map */
     int rows;                               /* the rows the cells are laid for (0: not yet) */
     struct route_ends e[ROUTE_ROWS];
@@ -121,7 +120,7 @@ static void bind(struct fs_card *c, int i)
         gesture_bind(c->box, on_card, i);
 }
 
-/* scene i's card or key: lit while it plays, in the key's scene mode colour (else amber) */
+/* scene i's card in the chain views: lit while it plays, in the key's scene mode colour (else amber) */
 static void scene_card(struct ui_ctx *ui, int i, int act)
 {
     const struct rig *r = ui->rig;
@@ -130,7 +129,6 @@ static void scene_card(struct ui_ctx *ui, int i, int act)
     int on = i == act, own = control_colour(r, i, CM_SCENE), named = r->preset.scenes.name[i][0] != 0;
     uint32_t tint = own ? theme_led_colour(own) : C_ACCENT;
     fs_card_paint(c, on ? (own ? fs_dim(tint) : C_ACCENT_BG) : C_SURFACE, on ? tint : 0, on ? tint : C_SECOND);
-    /* a scene without a name of its own is called by its number, which then leaves the tag */
     if (named)
         lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
     else
@@ -158,91 +156,73 @@ static void bank_card(struct ui_ctx *ui, int i)
     fs_card_text(&s.cards[i], "", C_SECOND, text, w.kind == FSK_NOTHING && !own[0] ? C_QUIET : C_PRIMARY, 0, 0, 0);
 }
 
-/* ---------------------------------------------------------------- the cards */
+/* the cards view: the preset in the corner, BANK - / + beside it and the four scenes as plates, the one playing
+   whole amber */
+#define CARD_TOP   (UI_TOPBAR_H + 4)
+#define CARD_TOP_H 80
+#define CARD_PRESET_W 224
+#define CARD_GAP   8
+#define CARD_BANK_W ((AVAIL_C - CARD_PRESET_W - 2 * CARD_GAP) / 2)
+#define CARD_KEYS_Y (CARD_TOP + CARD_TOP_H + 8)
+#define CARD_KEY_H (UI_H - 10 - CARD_KEYS_Y)
+#define CARD_KEY_W ((AVAIL_C - 3 * CARD_GAP) / 4)
+#define CARD_KEY_X(i) (UI_GUTTER + (i) * (CARD_KEY_W + CARD_GAP))
+#define AVAIL_C    (UI_W - 2 * UI_GUTTER)
 
-/* scene n's marks along its card's bottom (drawn, not objects: 48 of them) */
-static void marks_draw(lv_event_t *e)
+static void bind_card(struct home_card *c, int i)
 {
-    int n = (int)(intptr_t)lv_event_get_user_data(e);
-    lv_layer_t *layer = lv_event_get_layer(e);
-    lv_area_t a, m;
-    lv_obj_get_coords(s.cards[n].box, &a);
-    lv_draw_rect_dsc_t d;
-    lv_draw_rect_dsc_init(&d);
-    d.radius = 1;
-    for (int i = 0; i < s.marks; i++) {
-        m.x1 = a.x1 + MARK_X + i * (s.mark_w + MARK_GAP);
-        m.x2 = m.x1 + s.mark_w - 1;
-        m.y1 = a.y1 + MARK_Y;
-        m.y2 = m.y1 + MARK - 1;
-        d.bg_color = rgb(s.mark[n][i]);
-        lv_draw_rect(layer, &d, &m);
-    }
+    if (i < 4)
+        gesture_bind_hold(c->box, on_card, i, 0);
+    else
+        gesture_bind(c->box, on_card, i);
 }
 
 static void create_cards(lv_obj_t *root)
 {
-    fs_corner_create(&s.corner, root, UI_GUTTER + 2, FS_HEAD_Y, 2 * FS_COL_W + FS_COL_GAP - 2, FS_HEAD_H);
+    static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
+    theme_face(root);
+    s.preset = theme_frame(root, UI_GUTTER, CARD_TOP, CARD_PRESET_W, CARD_TOP_H, R_ROUND, C_OUTLINE);
+    s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT, 0);
+    lv_obj_set_pos(s.number, 14, 10);
+    s.pname = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
+    theme_one_line(s.pname, CARD_PRESET_W - 28);
+    lv_obj_set_pos(s.pname, 14, 44);
+
     for (int i = 4; i < 6; i++) {
-        fs_card_create(&s.cards[i], root, FS_BANK, 0, ui_key_name(i), FS_COL_X(i - 2), FS_HEAD_Y, FS_COL_W,
-                       FS_HEAD_H);
-        bind(&s.cards[i], i);
+        struct home_card *c = &s.hcard[i];
+        int x = UI_GUTTER + CARD_PRESET_W + CARD_GAP + (i - 4) * (CARD_BANK_W + CARD_GAP);
+        home_card_create(c, root, tabs[i], 0, x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20);
+        bind_card(c, i);
     }
-    strip_create(&s.strip, root, FS_STRIP_Y, FS_STRIP_H);
     for (int i = 0; i < 4; i++) {
-        struct fs_card *c = &s.cards[i];
-        fs_card_create(c, root, FS_CARD, FS_TAG | FS_HOLD, keys[i], FS_COL_X(i), FS_KEYS_Y, FS_COL_W, FS_KEYS_H);
-        bind(c, i);
-        lv_obj_add_event_cb(c->box, marks_draw, LV_EVENT_DRAW_MAIN_END, (void *)(intptr_t)i);
+        struct home_card *c = &s.hcard[i];
+        home_card_create(c, root, tabs[i], keys[i], CARD_KEY_X(i), CARD_KEYS_Y, CARD_KEY_W, CARD_KEY_H,
+                         &font_value_26);
+        bind_card(c, i);
     }
 }
 
-/* the chain's blocks (not the split and merge), in its order */
-static int chain_slots(struct ui_ctx *ui, int *slots)
-{
-    int count = 0;
-    for (int i = 0; i < ui->topo.count; i++)
-        if (ui->topo.node[i].kind == NODE_EFFECT)
-            slots[count++] = ui->topo.node[i].slot;
-    return count;
-}
-
-/* the marks: a block of the chain each, its colour when on in that scene; the cards drawn again when they change */
-static void marks(struct ui_ctx *ui, const int *slots, int count)
-{
-    const struct rig *r = ui->rig;
-    int room = FS_COL_W - 2 * MARK_X;
-    int w = count ? (room - (count - 1) * MARK_GAP) / count : 0;
-    w = w > MARK ? MARK : w;
-    int changed = count != s.marks || w != s.mark_w;
-    s.marks = count;
-    s.mark_w = w;
-    for (int n = 0; n < 4; n++) {
-        int redraw = changed;
-        for (int m = 0; m < count; m++) {
-            int slot = slots[m], on = r->preset.scenes.on[n] >> slot & 1u;
-            uint32_t col = on ? theme_menu_color(r->preset.slot[slot].menu) : C_MARK_OFF;
-            redraw |= s.mark[n][m] != col;
-            s.mark[n][m] = col;
-        }
-        if (redraw)
-            lv_obj_invalidate(s.cards[n].box);
-    }
-}
-
+/* a scene's plate: its name, whole amber while it plays */
 static void refresh_cards(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
-    int slots[PRESET_SLOTS], count = chain_slots(ui, slots);
-    fs_corner_set(&s.corner, r->index, r->preset.name);
-    /* one line in chain order: the home's lanes and rows would take height from the cards */
-    strip_refresh(&s.strip, ui, FS_STRIP_H);
+    char label[8], name[PRESET_NAME_LEN + 1];
     int act = rig_scene_active(r);
-    for (int i = 0; i < 4; i++)
-        scene_card(ui, i, act);
-    marks(ui, slots, count);
+    preset_label(r->index, label);
+    theme_set_text(s.number, label);
+    lv_snprintf(name, sizeof name, "%s", r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
+    theme_set_text(s.pname, name);
+    theme_set_color(s.pname, r->preset.name[0] ? C_PRIMARY : C_QUIET);
+    for (int i = 0; i < 4; i++) {
+        int named = r->preset.scenes.name[i][0] != 0;
+        if (named)
+            lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
+        else
+            lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
+        home_card_set(&s.hcard[i], "", name, "", 0, i == act);
+    }
     for (int i = 4; i < 6; i++)
-        bank_card(ui, i);
+        home_card_set(&s.hcard[i], "", ui_key_name(i), "", 0, 0);
 }
 
 /* ---------------------------------------------------------------- the chain view */

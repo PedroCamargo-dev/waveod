@@ -1,14 +1,13 @@
 /*
- * 02 Stomp (tab STOMP): what each footswitch does in stomp mode, as cards laid like the footswitches on the pedal:
- * A-D along the bottom (usually CTRL 1-4, each switching its member blocks: the first one's name and how many more,
- * whether it is on, what holding the key does), BANK - and BANK + above C and D, the preset's number and name in the
- * corner over A and B, and between the rows what the pairs A + B, B + C and C + D do.
+ * 02 Stomp (tab STOMP), the face perforated by dots: the preset's number and name in the corner over A and B,
+ * BANK - and BANK + beside it, and A-D along the bottom as four cards laid like the footswitches, each with its
+ * number in a tab (1-4; 5 and 6 on the banks), the key's letter big, the block's cell and name at the bottom and a
+ * bar along it while the block is on.
  *
- * Controls: footswitches (ui/footswitch.c), MENU press or EFX = chain tab, CTRL = the
- * footswitches and pedals (scr_control_map.c), knobs 1-3 = quick knobs (same as the home screen).
+ * Controls: footswitches (ui/footswitch.c), MENU press or EFX = chain tab, CTRL = the footswitches and pedals
+ * (scr_control_map.c), knobs 1-3 = quick knobs (same as the home screen).
  * Touch: a card is its footswitch: tap = step on it, hold = its detail (a bar fills along its bottom): the block's
- * edit screen, or the key's links (CONTROLES) when it has no block. The pairs only show (no touch: a stray finger on
- * them would start the tuner or the looper).
+ * edit screen, or the key's links (CONTROLES) when it has no block.
  */
 #include "model/control.h"
 #include "ui/footswitch.h"
@@ -16,25 +15,29 @@
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
+#include "ui/widgets/home_card.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define PAIRS      3                        /* A + B, B + C, C + D (BANK - + BANK + has no room here) */
-#define PAIR_COL   ((UI_W - 2 * UI_GUTTER - 7 * FS_COL_GAP) / 8)
-#define PAIR_W     (2 * PAIR_COL + FS_COL_GAP)
-#define PAIR_PAD   8
-#define PAIR_GAP   5                        /* between "A + B" and what it does */
-
-struct pair {
-    lv_obj_t *box, *keys, *name;
-};
+#define AVAIL_W    (UI_W - 2 * UI_GUTTER)
+#define GAP        8
+#define TOP_Y      (UI_TOPBAR_H + 4)
+#define TOP_H      80
+#define PRESET_W   224
+#define BANK_W     ((AVAIL_W - PRESET_W - 2 * GAP) / 2)
+#define BANK_X(i)  (UI_GUTTER + PRESET_W + GAP + (i) * (BANK_W + GAP))
+#define KEYS_Y     (TOP_Y + TOP_H + 8)
+#define KEY_H      (UI_H - 10 - KEYS_Y)
+#define KEY_W      ((AVAIL_W - 3 * GAP) / 4)
+#define KEY_X(i)   (UI_GUTTER + (i) * (KEY_W + GAP))
+#define INSET      14
 
 static struct {
-    struct fs_corner corner;
-    struct fs_card cards[STOMP_COUNT];
-    struct pair pairs[PAIRS];
+    lv_obj_t *preset, *number, *pname;
+    struct home_card bank[2];
+    struct home_card keys[4];
 } s SDRAM_BSS;
 
 /* a card is its footswitch: tap = step on it, hold = its detail (the block's edit screen, else the key's links) */
@@ -58,61 +61,66 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    static const char *const keys[4] = { "A", "B", "C", "D" };
-    fs_corner_create(&s.corner, root, UI_GUTTER + 2, FS_HEAD_Y, 2 * FS_COL_W + FS_COL_GAP - 2, FS_HEAD_H);
-    for (int i = 0; i < STOMP_COUNT; i++) {
-        struct fs_card *c = &s.cards[i];
-        int parts = FS_TAG | FS_DOT | FS_HOLD;
-        if (i < 4)
-            fs_card_create(c, root, FS_CARD, parts | FS_SUB | FS_FOOT, keys[i], FS_COL_X(i), FS_KEYS_Y, FS_COL_W,
-                           FS_KEYS_H);
-        else
-            fs_card_create(c, root, FS_BANK, parts, ui_key_name(i), FS_COL_X(i - 2), FS_HEAD_Y, FS_COL_W, FS_HEAD_H);
-        gesture_bind_hold(c->box, on_card, i, c->track);
+    static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
+    static const char *const letters[4] = { "A", "B", "C", "D" };
+    theme_face(root);
+
+    s.preset = theme_frame(root, UI_GUTTER, TOP_Y, PRESET_W, TOP_H, R_ROUND, C_OUTLINE);
+    s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT, 0);
+    lv_obj_set_pos(s.number, INSET, 10);
+    s.pname = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
+    theme_one_line(s.pname, PRESET_W - 2 * INSET);
+    lv_obj_set_pos(s.pname, INSET, 44);
+
+    for (int i = 0; i < 2; i++) {                   /* BANK - / BANK + */
+        home_card_create(&s.bank[i], root, tabs[4 + i], 0, BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20);
+        gesture_bind_hold(s.bank[i].box, on_card, 4 + i, 0);
     }
-    for (int i = 0; i < PAIRS; i++) {
-        struct pair *p = &s.pairs[i];
-        /* text on the ground, no pill: it shows, it is not pressed */
-        p->box = theme_box(root, UI_GUTTER + (1 + 2 * i) * (PAIR_COL + FS_COL_GAP), FS_STRIP_Y, PAIR_W, FS_STRIP_H,
-                           C_BG);
-        p->keys = theme_label(p->box, &font_label_14, C_SECOND, 0);
-        lv_label_set_text_static(p->keys, ui_key_name(CK_COMBO + i));
-        p->name = theme_label(p->box, &font_label_14, C_PRIMARY, 0);
-        theme_one_line(p->name, 1);
-        int y = (FS_STRIP_H - lv_font_get_line_height(&font_label_14)) / 2 - 1;
-        lv_obj_set_y(p->keys, y);
-        lv_obj_set_y(p->name, y);
+    for (int i = 0; i < 4; i++) {                   /* A-D */
+        home_card_create(&s.keys[i], root, tabs[i], letters[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_20);
+        gesture_bind_hold(s.keys[i].box, on_card, i, 0);
     }
 }
 
-/* what pair i does; one that does nothing: its keys only, quiet */
-static void refresh_pair(struct ui_ctx *ui, int i)
+/* a key's card as the pedal plays it: the cell it switches, the block's tag, on / off, the bar */
+static void refresh_key(struct ui_ctx *ui, struct home_card *c, int key)
 {
-    struct pair *p = &s.pairs[i];
-    char text[40];
-    int empty = fs_key_text(ui, CK_COMBO + i, CM_STOMP, 0, text, sizeof text).kind == FSK_NOTHING;
-    theme_set_color(p->keys, empty ? C_QUIET : C_SECOND);
-    theme_set_text(p->name, empty ? "" : text);
-    /* "A + B  Tuner" in the middle of its two columns, the name cut short when it is too long */
-    const char *keys = lv_label_get_text(p->keys);
-    int kw = lv_text_get_width(keys, (uint32_t)strlen(keys), &font_label_14, 0);
-    int nw = empty ? 0 : lv_text_get_width(text, (uint32_t)strlen(text), &font_label_14, 0);
-    int room = PAIR_W - 2 * PAIR_PAD - kw - PAIR_GAP;
-    nw = nw > room ? room : nw;
-    int x = (PAIR_W - kw - (nw ? PAIR_GAP + nw : 0)) / 2;
-    lv_obj_set_x(p->keys, x);
-    lv_obj_set_x(p->name, x + kw + PAIR_GAP);
-    lv_obj_set_width(p->name, nw > 0 ? nw : 1);
+    const struct control *l = control_first(ui->rig, key, CM_STOMP, 0, CA_NONE);
+    int slot = ui->assign.stomp[key].slot;
+    const char *tag = slot >= 0 && rig_slot_used(ui->rig, slot) ? ui_slot_tag(ui, slot) : 0;
+    char cell[16] = "", name[48];
+    if (tag) {
+        for (int i = 0; i < ui->topo.count; i++)
+            if (ui->topo.node[i].slot == slot && ui->topo.node[i].cell >= 0)
+                lv_snprintf(cell, sizeof cell, "%c%d", ui->topo.node[i].cell / ROUTE_COLS ? 'B' : 'A',
+                            ui->topo.node[i].cell % ROUTE_COLS + 1);
+        lv_snprintf(name, sizeof name, "%s", tag);
+    } else {
+        fs_key_text(ui, key, CM_STOMP, 0, name, sizeof name);
+    }
+    int on = l != 0 && control_state(ui->rig, key, CM_STOMP, 0) == 1;
+    int empty = !l || l->action == CA_NOTHING;
+    home_card_wide_name(c, !tag);               /* a function's name takes the state's room; a block's tag does not */
+    home_card_set(c, cell, name, tag ? T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF) : "", on, 0);
+    if (empty)
+        theme_set_color(c->name, C_QUIET);
 }
 
 static void refresh(struct ui_ctx *ui)
 {
+    const struct rig *r = ui->rig;
+    char label[8], name[PRESET_NAME_LEN + 1];
     top_bar_tabs(SCR_STOMP);
-    fs_corner_set(&s.corner, ui->rig->index, ui->rig->preset.name);
-    for (int i = 0; i < STOMP_COUNT; i++)           /* footswitch i is key i (A-D, BANK -, BANK +) */
-        fs_card_fill(ui, &s.cards[i], i, CM_STOMP, 0);
-    for (int i = 0; i < PAIRS; i++)
-        refresh_pair(ui, i);
+    preset_label(r->index, label);
+    theme_set_text(s.number, label);
+    lv_snprintf(name, sizeof name, "%s", r->preset.name[0] ? r->preset.name : T(MSG_SCREENS_EMPTY));
+    theme_set_text(s.pname, name);
+    theme_set_color(s.pname, r->preset.name[0] ? C_PRIMARY : C_QUIET);
+
+    for (int i = 0; i < 2; i++)                     /* the bank keys: their own names, as on the pedal */
+        home_card_set(&s.bank[i], "", ui_key_name(4 + i), "", 0, 0);
+    for (int i = 0; i < 4; i++)
+        refresh_key(ui, &s.keys[i], i);
 }
 
 /* knobs, MENU and EFX behave as on the preset tab; EXIT stays (this is home in stomp mode) */
