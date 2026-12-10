@@ -2,6 +2,17 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.5.28
+
+The Android app installs on Android 6.0 (API 23), four platform versions older than the previous release.
+
+- Android app: `minSdk` drops from 30 (Android 11) to 23 (Android 6.0), the floor of the USB MIDI API the app
+  uses. The four places that needed a newer platform now have older-API equivalents: the system locales
+  (`Configuration.locales`, API 24), the backup's timestamp (`java.time`, API 26), the demo recorder's
+  `java.util.Base64` (API 26) and a `putIfAbsent` (API 24), plus the theme attributes that need API 27, which
+  moved to `values-v27`. Tested installing and opening on Android 6.0 and on Android 11.
+- Android app: still `arm64-v8a` only, so a phone that is 32-bit (a few 2015-2016 models) cannot install it.
+
 ## v0.5.27
 
 The Android APK is half the size: the release carries the phone's ABI alone.

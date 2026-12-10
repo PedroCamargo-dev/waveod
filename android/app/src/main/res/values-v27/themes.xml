@@ -1,0 +1,7 @@
+<resources>
+    <!-- API 27 attributes: they stay out of values/themes.xml, which Android 6.0 to 8.0 also reads -->
+    <style name="Theme.Waveod" parent="Theme.Waveod.Base">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

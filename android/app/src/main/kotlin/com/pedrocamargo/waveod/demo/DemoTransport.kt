@@ -85,14 +85,14 @@ class DemoTransport(context: Context) : Transport {
         for ((_, element) in cases) {
             val c = element.jsonObject
             val packets = (c["packets_b64"] as JsonArray).map {
-                java.util.Base64.getDecoder().decode(it.jsonPrimitive.content)
+                android.util.Base64.decode(it.jsonPrimitive.content, android.util.Base64.DEFAULT)
             }
             // a recording may hold notifications before the reply: keep every message it carried
             val r = Sysex.Reassembler()
             for (p in packets) {
                 val f = r.feed(p) ?: continue
                 // get0, preset_view0 and preset_mods0 are the same recording
-                map.putIfAbsent(f.cmd, f.payload)
+                if (map[f.cmd] == null) map[f.cmd] = f.payload
             }
         }
         answers = map
@@ -104,7 +104,7 @@ class DemoTransport(context: Context) : Transport {
 
     private fun framesOf(c: JsonObject): List<Sysex.Frame> {
         val packets = (c["packets_b64"] as JsonArray).map {
-            java.util.Base64.getDecoder().decode(it.jsonPrimitive.content)
+            android.util.Base64.decode(it.jsonPrimitive.content, android.util.Base64.DEFAULT)
         }
         val r = Sysex.Reassembler()
         val out = mutableListOf<Sysex.Frame>()

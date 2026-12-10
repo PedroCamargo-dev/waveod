@@ -2,6 +2,17 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.5.28
+
+O app Android instala no Android 6.0 (API 23), quatro versões de plataforma abaixo da release anterior.
+
+- App Android: o `minSdk` cai de 30 (Android 11) para 23 (Android 6.0), o piso da API de MIDI por USB que o app
+  usa. Os quatro pontos que pediam plataforma mais nova agora têm equivalente antigo: os locales do sistema
+  (`Configuration.locales`, API 24), o carimbo do backup (`java.time`, API 26), o `java.util.Base64` do gravador
+  de demo (API 26) e um `putIfAbsent` (API 24), além dos atributos de tema que pedem API 27, que foram para
+  `values-v27`. Testado instalando e abrindo no Android 6.0 e no Android 11.
+- App Android: continua só `arm64-v8a`, então um celular de 32 bits (alguns modelos de 2015-2016) não instala.
+
 ## v0.5.27
 
 O APK Android tem a metade do tamanho: a release leva só a ABI do celular.

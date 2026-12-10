@@ -42,9 +42,16 @@ object AppLang {
 
     /** the catalog's language for the device's tag (pt -> pt-BR), English when none matches */
     fun systemLang(context: Context? = null): Lang {
+        val configuration = context?.resources?.configuration
         val tags = buildList {
-            context?.resources?.configuration?.locales?.let { locales ->
-                for (i in 0 until locales.size()) add(locales[i].toLanguageTag())
+            // `Configuration.locales` is API 24; before it the single `locale` is the one that answers
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                configuration?.locales?.let { locales ->
+                    for (i in 0 until locales.size()) add(locales[i].toLanguageTag())
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                configuration?.locale?.toLanguageTag()?.let { add(it) }
             }
             java.util.Locale.getDefault()?.toLanguageTag()?.let { add(it) }
         }

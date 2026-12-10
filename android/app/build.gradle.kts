@@ -26,9 +26,9 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.pedrocamargo.waveod"
-        // Android 11 (API 30). The code needs nothing above API 26 (`canRequestPackageInstalls`); with a higher
-        // floor the installer on an older phone answers "There was a problem parsing the package".
-        minSdk = 30
+        // Android 6.0 (API 23): the floor is the USB MIDI API, and nothing here needs a newer one. The app once asked
+        // for Android 13 and older phones could not install it at all.
+        minSdk = 23
         targetSdk = 35
         versionName = waveodVersion
         versionCode = waveodCode

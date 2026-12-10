@@ -83,12 +83,20 @@ class AndroidUpdater(
      */
     private fun checkKey(apk: File) {
         val pm = activity.packageManager
-        val flags = PackageManager.GET_SIGNING_CERTIFICATES
-        fun keys(info: android.content.pm.PackageInfo?): Set<String> =
-            info?.signingInfo?.apkContentsSigners.orEmpty().map { signer ->
+        // GET_SIGNING_CERTIFICATES and SigningInfo are API 28; on Android 6 to 8 the old `signatures` field is the
+        // one that answers.
+        val flags = if (android.os.Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else 0
+        fun keys(info: android.content.pm.PackageInfo?): Set<String> {
+            val signers = if (android.os.Build.VERSION.SDK_INT >= 28) {
+                info?.signingInfo?.apkContentsSigners.orEmpty()
+            } else {
+                @Suppress("DEPRECATION") info?.signatures.orEmpty()
+            }
+            return signers.map { signer ->
                 MessageDigest.getInstance("SHA-256").digest(signer.toByteArray())
                     .joinToString("") { "%02x".format(it) }
             }.toSet()
+        }
 
         val mine = keys(pm.getPackageInfo(activity.packageName, flags))
         val theirs = keys(pm.getPackageArchiveInfo(apk.absolutePath, flags))
@@ -97,9 +105,11 @@ class AndroidUpdater(
         }
     }
 
-    /** open the system installer; without the unknown-sources permission, its settings first */
+    /** open the system installer; from Android 8 on, without the per-app unknown-sources permission, its settings first */
     private fun startInstaller(apk: File) {
-        if (!activity.packageManager.canRequestPackageInstalls()) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            !activity.packageManager.canRequestPackageInstalls()
+        ) {
             activity.runOnUiThread {
                 activity.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")),

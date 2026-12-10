@@ -2,7 +2,9 @@ package com.pedrocamargo.waveod.app.bridge
 
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import java.io.ByteArrayOutputStream
-import java.time.LocalDateTime
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -23,6 +25,9 @@ import kotlinx.serialization.json.put
  */
 object BackupArchive {
     data class Built(val data: ByteArray, val presets: Int, val global: Boolean)
+
+    /** ISO like the Studio's `LocalDateTime`; `java.time` is API 26 and the app runs from Android 6 (API 23) */
+    private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
     private val json = Json { ignoreUnknownKeys = true }
 
     fun build(backend: Backend): Built {
@@ -49,7 +54,7 @@ object BackupArchive {
             }
             val manifest = buildJsonObject {
                 put("format", JsonPrimitive("waveod-backup")); put("version", JsonPrimitive(1))
-                put("created", JsonPrimitive(LocalDateTime.now().withNano(0).toString()))
+                put("created", JsonPrimitive(stamp()))
                 put("firmware", JsonPrimitive(backend.hello().version))
                 put("presets", JsonArray(items))
                 if (global) put("global_controls", buildJsonObject {

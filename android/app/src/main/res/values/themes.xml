@@ -1,12 +1,12 @@
 <resources>
-    <style name="Theme.Waveod" parent="android:Theme.Material.NoActionBar">
+    <!-- what every Android from 6.0 (API 23) reads; the attributes that need a newer platform live in values-v27 -->
+    <style name="Theme.Waveod.Base" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0A0A09</item>
         <item name="android:statusBarColor">#0A0A09</item>
         <item name="android:navigationBarColor">#0A0A09</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
+    <style name="Theme.Waveod" parent="Theme.Waveod.Base" />
     <style name="Theme.Waveod.Starting" parent="Theme.Waveod" />
 </resources>

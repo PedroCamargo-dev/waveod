@@ -70,7 +70,7 @@ oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` 
 > APKs foram assinados com a chave de debug de cada build do CI, e nenhum deles instala por cima
 > do outro. Do 0.5.26 em diante a chave é a mesma e a atualização pelo app passa a funcionar.
 
-## Checklist manual (aparelho Android 11+, pedal no modo 4-In/4-Out)
+## Checklist manual (aparelho Android 6.0+ / API 23+, pedal no modo 4-In/4-Out)
 
 1. Instalar o APK; abrir. Sem pedal: tela de espera (`searching`).
 2. Ligar o pedal no OTG: a Grade aparece com blocos e fios do preset ativo.
