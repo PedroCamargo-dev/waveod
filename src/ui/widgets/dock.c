@@ -3,14 +3,16 @@
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
+/* The home's parameter: the value in amber over a thin line, the target under it, as the Presets tab draws its
+   three quick knobs. No card: on the face, the line is the cell. */
 #define CARD_H   (UI_DOCK_H - 8)
 #define CARD_W   ((UI_W - 2 * UI_GUTTER - (DOCK_CELLS - 1) * UI_GAP) / DOCK_CELLS)
-#define PAD_X    10
+#define PAD_X    6
 #define INNER_W  (CARD_W - 2 * PAD_X)
-#define LABEL_Y  5
-#define VALUE_Y  17
-#define BAR_H    3
-#define BAR_Y    (CARD_H - 6 - BAR_H)
+#define VALUE_Y  0
+#define BAR_H    2
+#define BAR_Y    27
+#define LABEL_Y  33
 #define TAG_ROOM 34                 /* "DRV", "LOOP" and a gap */
 #define TAG_GAP  6                  /* dock_set_source: between the name and its measured tag, */
 #define NAME_MIN 40                 /* and what the name keeps at least */
@@ -34,19 +36,23 @@ void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
 {
     for (int i = 0; i < DOCK_CELLS; i++) {
         struct dock_cell *c = &d->cell[i];
-        c->box = theme_frame(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, R_CARD, C_OUTLINE);
-        c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
-        lv_obj_set_pos(c->label, PAD_X, LABEL_Y);
-        theme_one_line(c->label, INNER_W);
-        c->tag = theme_label(c->box, &font_label_14, C_SECOND, 0);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD_X, LABEL_Y);      /* stays aligned as its text changes */
-        c->value = theme_label(c->box, &font_value_20, C_PRIMARY, 0);
-        lv_obj_set_pos(c->value, PAD_X, VALUE_Y);
-        lv_obj_set_width(c->value, INNER_W);
+        c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, C_BG);
+        lv_obj_set_style_bg_opa(c->box, LV_OPA_TRANSP, 0);      /* the face shows: no card around a parameter */
+        c->value = theme_label(c->box, &font_value_20, C_ACCENT, 0);
+        lv_obj_set_pos(c->value, 0, VALUE_Y);
+        lv_obj_set_width(c->value, CARD_W);
+        lv_obj_set_style_text_align(c->value, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_long_mode(c->value, LV_LABEL_LONG_CLIP);
-        c->track = theme_box(c->box, PAD_X, BAR_Y, INNER_W, BAR_H, C_RAISED);
+        c->track = theme_box(c->box, PAD_X, BAR_Y, INNER_W, BAR_H, C_OUTLINE);
         c->fill = theme_box(c->track, 0, 0, 0, BAR_H, C_ACCENT);
-        c->hold = theme_box(c->box, R_CARD, CARD_H - 3, CARD_W - 2 * R_CARD, 2, C_BG);
+        c->label = theme_label(c->box, &font_tag_15, C_PRIMARY, 0);
+        lv_obj_set_pos(c->label, 0, LABEL_Y);
+        lv_obj_set_width(c->label, CARD_W);
+        lv_obj_set_style_text_align(c->label, LV_TEXT_ALIGN_CENTER, 0);
+        theme_one_line(c->label, CARD_W);
+        c->tag = theme_label(c->box, &font_tag_15, C_SECOND, 0);        /* composed into the label: kept empty */
+        lv_obj_set_pos(c->tag, 0, LABEL_Y);
+        c->hold = theme_box(c->box, 6, CARD_H - 2, CARD_W - 12, 2, C_BG);
         lv_obj_set_style_bg_opa(c->hold, LV_OPA_TRANSP, 0);
         c->ring = 0;
         c->label_set = c->value_set = 0;
@@ -76,14 +82,14 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
                     float frac, uint32_t tint, int quiet, int tag_room)
 {
     struct dock_cell *c = &d->cell[i];
-    theme_set_text(c->label, label);
-    /* no tag: the name has the whole width (LVGL leaves a value that is the same alone) */
-    lv_obj_set_width(c->label, tag[0] ? INNER_W - tag_room : INNER_W);
-    theme_set_text(c->tag, tag);
-    theme_set_color(c->tag, quiet ? C_QUIET : tag_color);
+    (void)tag_room;
+    char text[64];
+    lv_snprintf(text, sizeof text, "%s%s%s", tag, tag[0] && label[0] ? " " : "", label);     /* "DRV VOLUME" */
+    theme_set_text(c->label, text);
+    theme_set_text(c->tag, "");
     theme_set_text(c->value, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
-    theme_set_color(c->value, quiet ? C_QUIET : C_PRIMARY);
+    theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;
@@ -115,7 +121,6 @@ void dock_set(struct dock *d, int i, const char *label, const char *tag, const c
 void dock_empty(struct dock *d, int i)
 {
     struct dock_cell *c = &d->cell[i];
-    theme_set_bg(c->box, C_SUNK);
     theme_set_text(c->label, "");
     theme_set_text(c->tag, "");
     theme_set_text(c->value, "");
@@ -149,11 +154,11 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
         c->value_set = 0;
     }
     kept(c->label, &c->label_set, label);
-    lv_obj_set_width(c->label, INNER_W);
+    lv_obj_set_width(c->label, CARD_W);
     theme_set_text(c->tag, "");
     kept(c->value, &c->value_set, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
-    theme_set_color(c->value, quiet ? C_QUIET : C_PRIMARY);
+    theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;
