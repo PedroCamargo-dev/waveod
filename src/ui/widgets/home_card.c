@@ -6,6 +6,8 @@
 
 #define TAB_W      30
 #define TAB_H      22
+#define TAB_X      6                /* the number's badge: inside the card, clear of its corner */
+#define TAB_Y      6
 #define INSET      14
 
 void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, const char *letter, int x, int y, int w,
@@ -13,8 +15,8 @@ void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, co
 {
     int compact = h < 90;
     c->box = theme_frame(parent, x, y, w, h, R_ROUND, C_OUTLINE);
-    c->tab = theme_box(c->box, 0, 0, TAB_W, TAB_H, C_ACCENT);
-    lv_obj_set_style_radius(c->tab, R_TILE, 0);
+    c->tab = theme_box(c->box, TAB_X, TAB_Y, TAB_W, TAB_H, C_ACCENT);
+    lv_obj_set_style_radius(c->tab, R_CARD, 0);
     c->tab_text = theme_label(c->tab, &font_tag_15, C_BG, 0);
     lv_label_set_text_static(c->tab_text, tab);
     lv_obj_center(c->tab_text);
