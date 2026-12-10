@@ -137,6 +137,13 @@ def package_firmware():
         print(f"   Base: {base}")
         print(f"   ELF:  {elf}")
         return False
+    # a stale ELF packed once already shipped the old firmware: the sources must not be newer than it
+    newest = max(os.path.getmtime(os.path.join(dp, f))
+                 for dp, _, fs in os.walk(os.path.join(ROOT, 'src')) for f in fs
+                 if os.path.splitext(f)[1] in ('.c', '.h', '.S'))
+    if os.path.getmtime(elf) < newest:
+        print(f"❌ O firmware está mais velho que as fontes: python3 tools/run_linux.py fw")
+        return False
     
     run(['python3', 'tools/mkfw.py', base, out])
     print(f"✅ Update gerado: {out}")
@@ -280,7 +287,10 @@ def main():
         run_tests()
     
     elif cmd == 'package':
-        package_firmware()
+        if not build_firmware():
+            sys.exit(1)
+        if not package_firmware():
+            sys.exit(1)
     
     elif cmd == 'emu':
         test_emulator()
