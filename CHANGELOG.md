@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- A footswitch whose own action in a preset changes preset (a preset or bank function) could jump twice: the preset
+  it landed on ran its own action for the same footswitch in the same press. It jumps once now, also when the
+  function is set to `Right away` and when a MIDI control change does it. An action of every preset is as before:
+  what comes after the preset function on the same footswitch (a scene, for example) still runs, on the preset just
+  loaded.
 - The tuner's strummed view can be turned off: Settings › Tuner › Six-string view (On as the pedal comes) set to Off
   leaves the six strings out, and the tuner always reads one note, even when several strings ring. waveod Studio has
   it in Global › Tuner, as Six-string view, when the pedal reports it. The Tuner group has four settings now, so

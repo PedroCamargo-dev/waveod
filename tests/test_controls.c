@@ -1495,6 +1495,87 @@ static void test_assign_links(void)
           control_add_block(&r, CK_B, 0, slot, 0) < 0 && c->count == CONTROL_MAX, "replace fits; then full: refused");
 }
 
+/* A link that loads a preset while its key's links are run (a PRESET / BANK function, as ui/footswitch.c runs it):
+   rig_load writes the new preset's links over the table being read. */
+static struct rig *jump_rig;
+static int jumps, jump_key, scenes;
+
+static void jump(void *ctx, const struct control *l)
+{
+    (void)ctx;
+    if (l->action != CA_FN || l->arg != FSF_PRESET_UP) {
+        scenes += l->action == CA_SCENE;
+        return;
+    }
+    jumps++;
+    rig_load(jump_rig, jump_rig->index + 1);
+    if (jump_key < 0)
+        return;
+    /* the preset landed on has its own link for the same key, further down its table */
+    struct preset_controls *c = &jump_rig->preset.controls;
+    struct control fill = { .key = CK_B, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    struct control fn = { .key = (uint8_t)jump_key, .modes = CM_ALL, .when = l->when, .action = CA_FN, .slot = -1,
+                          .arg = FSF_PRESET_UP };
+    c->count = 0;
+    for (int i = 0; i < 3; i++)
+        preset_control_add(c, &fill);
+    preset_control_add(c, &fn);
+}
+
+static void test_load_in_press(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    jump_rig = &r;
+    struct preset_controls *c = &r.preset.controls;
+    struct control fn = { .key = CK_A, .modes = CM_ALL, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                          .arg = FSF_PRESET_UP };
+
+    /* the preset's own link: one jump, not the next preset's link for the key too */
+    c->count = 0;
+    preset_control_add(c, &fn);
+    jumps = 0, jump_key = CK_A;
+    control_press(&r, CK_A, CM_STOMP, 0, jump, 0);
+    CHECK(jumps == 1 && r.index == 1, "a key that changes preset jumped %d times, to preset %d", jumps, r.index);
+
+    /* the same for a function that runs as the key goes down (Right away: CW_MOMENT) */
+    rig_load(&r, 0);
+    fn.when = CW_MOMENT;
+    c->count = 0;
+    preset_control_add(c, &fn);
+    jumps = 0;
+    control_moment(&r, CK_A, CM_STOMP, 1, jump, 0);
+    CHECK(jumps == 1 && r.index == 1, "a Right away function that changes preset jumped %d times, to preset %d", jumps, r.index);
+
+    /* and from a MIDI control change */
+    rig_load(&r, 0);
+    fn.when = CW_PRESS;
+    fn.key = CK_MIDI + 20;
+    c->count = 0;
+    preset_control_add(c, &fn);
+    jumps = 0, jump_key = CK_MIDI + 20;
+    control_midi(&r, 20, 127, jump, 0);
+    CHECK(jumps == 1 && r.index == 1 && r.performing == 0, "a control change that changes preset jumped %d times, to preset %d",
+          jumps, r.index);
+
+    /* an action of every preset is not written over by the load: what comes after the preset function still runs,
+       on the preset just loaded */
+    rig_load(&r, 0);
+    c->count = 0;
+    r.global.count = 0;
+    struct control gfn = { .key = CK_C, .modes = CM_ALL, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                           .arg = FSF_PRESET_UP };
+    struct control gsc = { .key = CK_C, .modes = CM_ALL, .when = CW_PRESS, .action = CA_SCENE, .slot = -1, .arg = 1 };
+    preset_control_add(&r.global, &gfn);
+    preset_control_add(&r.global, &gsc);
+    jumps = 0, scenes = 0, jump_key = -1;
+    CHECK(control_press(&r, CK_C, CM_STOMP, 0, jump, 0) == 2 && jumps == 1 && scenes == 1 && r.index == 1,
+          "every preset's preset + scene: %d jumps, the scene ran %d times", jumps, scenes);
+}
+
 void test_controls(void)
 {
     test_legacy();
@@ -1515,4 +1596,5 @@ void test_controls(void)
     test_source_more();
     test_presets_own();
     test_assign_links();
+    test_load_in_press();
 }

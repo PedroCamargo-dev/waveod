@@ -4,6 +4,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Um footswitch cuja ação própria num preset troca de preset (uma função de preset ou de banco) podia saltar duas
+  vezes: o preset de destino executava a ação dele para o mesmo footswitch no mesmo pisão. Agora salta uma vez só,
+  também quando a função está em `Right away` e quando é um control change MIDI que faz a troca. Uma ação de todos os
+  presets continua como antes: o que vem depois da função de preset no mesmo footswitch (uma cena, por exemplo)
+  ainda é executado, no preset recém-carregado.
 - A visualização das seis cordas do afinador pode ser desligada: Settings › Tuner › Six-string view (On de fábrica)
   em Off deixa as seis cordas de fora, e o afinador sempre lê uma nota só, mesmo com várias cordas soando. O waveod
   Studio tem o ajuste em Global › Tuner, como Six-string view, quando o pedal o informa. O grupo Tuner agora

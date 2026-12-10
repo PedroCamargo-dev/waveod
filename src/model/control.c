@@ -417,14 +417,21 @@ int control_state(const struct rig *r, int key, int mode, int hold)
     return state_of(r, key, mode, hold, playing(r, key, mode));
 }
 
+/* A link that ran loaded a preset (a PRESET / BANK function): rig_load wrote the new preset's links over
+   r->preset.controls. A loop reading that table stops there, or it would run the new preset's links for the same key
+   as if they were this press's (a second jump). The global table is not written: its remaining links still run, on
+   the preset just loaded (a scene of it, a program change). */
+static int table_gone(const struct rig *r, const struct preset_controls *c, uint32_t loads)
+{
+    return c == &r->preset.controls && r->loads != loads;
+}
+
 int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run, void *ctx)
 {
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, hold, lay);
     int state = state_of(r, key, mode, hold, lay), n = 0;
-    uint32_t loads = r->loads;              /* a link may load a preset (a PRESET / BANK function): that overwrites
-                                               r->preset.controls, which c points into, so stop before reading the
-                                               new preset's links as if they were this one's (a second jump) */
+    uint32_t loads = r->loads;
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
         if (!in_group(l, key, mode, hold, lay) || l->when == CW_MOMENT || !usable(r, l))
@@ -434,7 +441,7 @@ int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run
         else
             run_link(l, run, ctx);
         n++;
-        if (r->loads != loads)
+        if (table_gone(r, c, loads))
             break;
     }
     return n;
@@ -445,7 +452,7 @@ int control_moment(struct rig *r, int key, int mode, int down, control_run_fn ru
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, 0, lay);
     int n = 0;
-    uint32_t loads = r->loads;              /* as control_press: a link that loads a preset invalidates c */
+    uint32_t loads = r->loads;
     if (!down)                              /* the gates it holds, links or not (the preset or mode may have changed) */
         mods_key_up(key);
     for (int i = 0; i < c->count; i++) {
@@ -460,7 +467,7 @@ int control_moment(struct rig *r, int key, int mode, int down, control_run_fn ru
         else if (down)
             run_link(l, run, ctx);
         n++;
-        if (r->loads != loads)
+        if (table_gone(r, c, loads))
             break;
     }
     return n;
@@ -568,6 +575,7 @@ int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx
     if (!CK_MIDI_CC_OK(cc))
         return 0;
     const struct preset_controls *c = control_table(r, key, CM_ALL, 0);
+    uint32_t loads = r->loads;
     r->performing++;
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
@@ -584,6 +592,8 @@ int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx
                 continue;
         }
         n++;
+        if (table_gone(r, c, loads))
+            break;
     }
     r->performing--;
     return n;
