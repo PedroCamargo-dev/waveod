@@ -34,21 +34,19 @@ turns = the row (the action while they are shown), MENU = it (on release), EXIT 
 loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to 128 favorites, kept apart from the
 presets (a firmware update keeps them).
 
-The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) with a
-vertical level meter at each end: IN on the left; OUT L and OUT R on the right (each -48..0 dBFS of the converters,
-4 dB per segment, green / amber / red, with a falling peak marker; the output meters show what leaves the pedal, after
-the preset level, MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS
-there, as in the original's output loop) and the DSP load as a slim bar at the far right (the slowest audio block
-against the 1.45 ms the block lasts; amber from 75 %, red from 90 %). MENU shows the levels with their names and the
-DSP load in %. On the main screens the row has ≡, the footswitch mode (framed on its own tab), the preset (number,
-name; swipe it sideways = next / previous preset, tap = the PRESETS list) with, inside it, the tempo (metronome), the
-preset volume (speaker) and the MASTER knob's position (gauge, 0-100 of the knob's travel; the gain is its square,
-like the stock firmware); the tempo / volume pair is the button that shows them on the chain screen, lit amber while
-they are (tap again = back to the block; from a mode tab the tap opens the chain, see "05 Chain"). Then the scene
-(C1-C4, see Scenes: always on the CHAIN tab, on the PRESET / STOMP tabs while the scenes are in play, not on
-SCENES) and SAVE, lit while the preset has unsaved changes; on the other screens ‹ and the screen's name, and on
-EDIT and MIC the scene at the right end. The mode chooser and the scene menu also take MENU turns / press; EXIT
-closes them, the footswitches keep working.
+The top bar is 44 px: a row of buttons 32 px high (each taking taps over the bar's whole height, ~9 mm) with a
+vertical level meter at each end, a ladder of 8 segments (each -48..0 dBFS of the converters, 6 dB per segment, green /
+amber / red): IN on the left, OUT on the right (what leaves the pedal, after the preset level, MASTER and the tuner's
+mute, at the DAC's full scale). MENU shows the same two with their names, and the DSP load and the effects' memory in
+%. On the main screens the row has ≡ (the MENU screen), the three footswitch modes as round buttons (Presets, Stomp,
+Scenes; the playing one filled amber), the tempo (metronome) and the preset volume (knob) as one pill -- the button
+that shows them on the chain screen, lit amber while they are (tap again = back to the block) --, the controls map,
+the scene (C1-C4: on the three homes and the CHAIN tab, elsewhere while the scenes are in play) and SAVE, lit while
+the preset has unsaved changes. The CHAIN and TUNER tabs also show the preset's number and name between the modes and
+the tempo (tap = the PRESETS list, swipe = next / previous preset); the three homes show the preset big in the body
+instead. On the other screens the row has ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
+mode chooser (a tap on the mode already playing) and the scene menu also take MENU turns / press; EXIT closes them,
+the footswitches keep working.
 
 At power-up the waveOD logo animates for about 2.5 s while the sound already runs; any control or touch skips it.
 
@@ -654,7 +652,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | Card | Settings (what MENU press opens) |
 |---|---|
 | IN / OUT | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); IN LEVEL -20..+20 dB; CAB ON OUTPUTS: L AND R / L ONLY / R ONLY / NONE (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
-| TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE (the tuner); SIX-STRING VIEW: ON (factory) / OFF, OFF leaves the six strings out and the tuner reads one note only, from the next time it opens (settings.tuner_mono, editor setting 43) |
+| TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three) |
 | USB AUDIO | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | EXP PEDALS | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRATE (the calibration, below) |
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
@@ -662,7 +660,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
 | PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
-| DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger; SCENE SCREEN: CARDS (factory) / CHAIN / CHAIN + BANK, the SCENES tab as the cards or as a map of the chain (its rows, joints and ends, each block lit while on, read only) over the four scene keys, with BANK - / + over C / D in halves on CHAIN + BANK |
+| DISPLAY | BRIGHTNESS 10..100 %; SCREEN TURNS OFF: NEVER / 1, 5, 10, 30 or 60 min; LANGUAGE; THEME: DARK / MIDNIGHT / CARBON / LIGHT; TOUCH MARK: marker and coordinates under the finger; INITIAL PAGE: LAST USED (factory) / PRESET / STOMP / SCENES, the screen the pedal boots on |
 | LATENCY | TEST: opens the latency test, with the last result |
 | SYSTEM | DIAGNOSTICS: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTECTION: a knob picks FAULT / HANG / HANG, NO IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSION: git revision of the build |
 
