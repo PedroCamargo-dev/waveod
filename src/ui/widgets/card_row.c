@@ -23,6 +23,7 @@ void card_row_create(struct card_row *r, lv_obj_t *parent, int y, gesture_handle
     for (int i = 0; i < 3; i++) {
         struct card_row_cell *c = &r->cell[i];
         c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_ROW_H, C_SUNK);
+        lv_obj_set_style_bg_opa(c->box, LV_OPA_TRANSP, 0);        /* the face shows through */
         lv_obj_set_style_radius(c->box, R_TILE, 0);
         gesture_bind(c->box, fn, i);
         c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
