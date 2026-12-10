@@ -97,6 +97,8 @@ SINGLE = [
     # ours: the favorites (a five-pointed star), and a model's default favorite
     ('star', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 15, 2.0),
     ('star_20', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z', 20, 2.0),
+    # ours: an alert about a fault (a triangle with "!")
+    ('warn_16', 'M12 2.9L22.3 21.4H1.7zM12 9.8v5.5M12 18.2v.2', 16, 2.4),
 ]
 
 NUM = r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?'

@@ -169,7 +169,8 @@ void rig_scene_name(const struct rig *r, int n, char out[SCENE_NAME_LEN + 1]);
 void rig_scene_copy(struct rig *r, int from, int to);
 
 /* After a CPU overload (engine_overload_take): the engine switched every slot off, the preset follows and
-   counts as edited, like the original (FUN_00022514). */
+   counts as edited, like the original (FUN_00022514). The scenes are left as they are (it is no edit of theirs):
+   recalling one, the active one too, switches its blocks on again. */
 void rig_overload_bypass(struct rig *r);
 void rig_set_name(struct rig *r, const char *name);     /* up to PRESET_NAME_LEN characters, saved by rig_save */
 void rig_set_volume(struct rig *r, int volume);
@@ -220,5 +221,5 @@ void rig_library_changed(struct rig *r);
 int rig_save(struct rig *r, int index);
 
 /* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index
-   goes where the edited preset came from (an empty place leaves an empty preset). 0 = both written. */
+   goes where the edited preset came from (a free place leaves that one free). 0 = both written. */
 int rig_swap(struct rig *r, int index);

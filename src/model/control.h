@@ -30,6 +30,55 @@ int control_from_global(const struct rig *r, int key, int mode, int hold, int al
 int control_alternate(const struct rig *r, int key, int mode);
 int control_alt(const struct rig *r, int key, int mode);
 void control_alt_flip(struct rig *r, int key);
+/* Whether an ALTERNATE key may switch now: the function it would go to has links that act here. One without (an
+   empty second function) is not switched to: the key would do nothing until held again. */
+int control_alt_ready(const struct rig *r, int key, int mode);
+
+/* The global links of key's group in `modes` (one enum control_mode bit; CM_ALL for the keys of every mode; hold:
+   the long press group) copied into the preset's table, when that group runs from the global one: a link then
+   added to the preset there joins them instead of taking their place. alt: the second function's group. 0, or -1
+   = no room for them and the link to come (nothing copied). */
+int control_own_group(struct rig *r, int key, int modes, int hold, int alt);
+
+/* Where a group's links come from on a preset (the links screen names it and changes it): the global table (the
+   preset has no link there), the preset, or nowhere (the preset has only CA_NOTHING links there: the key does
+   nothing, the global links kept out). */
+enum control_source { CS_GLOBAL, CS_PRESET, CS_NOTHING };
+int control_source(const struct rig *r, int key, int mode, int hold, int alt);
+/* That group given another source, all or nothing: 0, -1 = the table is full, 1 = CS_PRESET with nothing to make
+   it of (no links kept, none in the global table). To CS_PRESET: the links in kept[] (*nkept of them, then 0) come
+   back, else the global ones are copied; from CS_PRESET: its links go to kept[] (CONTROL_MAX entries, *nkept set)
+   when given, so turning back loses nothing. A link of other modes too keeps those. */
+int control_set_source(struct rig *r, int key, int modes, int hold, int alt, int to, struct control *kept, int *nkept);
+/* A link just left that group of the preset (removed by the player): when the group has none left there and the
+   global table has links for it, a CA_NOTHING link keeps those out, so what was removed stays removed (the
+   group's source brings the global ones back). 1 = one was added. */
+int control_keep_out(struct rig *r, int key, int modes, int hold, int alt);
+/* The preset's links of that group taken out of `modes` (nothing_only: its CA_NOTHING links alone), the real ones
+   copied to out[] (at most max) when given: how many were copied, or taken when out is 0. */
+int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int nothing_only, struct control *out,
+                       int max);
+
+/* The links of key's group in table c (the preset's or r->global; hold: the long press group; alt: the second
+   function's), CA_NOTHING and links that do nothing included, in table order: how many, the first `max` in out[].
+   The key's mode (FREE / ALTERNATE) as r plays it, or (global) as the global table has it (editing it). */
+int control_group_links(const struct rig *r, const struct preset_controls *c, int key, int mode, int hold, int alt,
+                        int global, const struct control **out, int max);
+
+/* Whether table c sets anything of its own for key in `mode` (an enum control_mode bit; CM_ALL for the keys of
+   every mode): any link of the key there, whatever it does, CA_NOTHING and links that do nothing now included
+   (a FREE key's CF_ALT links, an ALTERNATE key's long press ones). The global table itself sets nothing of its own
+   (c == global: 0). control_preset_sets: the same for preset place `index` (the loaded one as edited, the others
+   as stored; an empty place 0); control_presets_own: how many places do (scanning all of them). */
+int control_table_sets(const struct preset_controls *c, const struct preset_controls *global, int key, int mode);
+int control_preset_sets(const struct rig *r, int index, int key, int mode);
+int control_presets_own(const struct rig *r, int key, int mode);
+
+/* Why link l does nothing (control_link_problem): its block's slot is empty (CP_NO_BLOCK), its block's effect is
+   not installed (CP_NOT_INSTALLED), its parameter is not found in the block (CP_NO_PARAM), its modulator is not an
+   ADSR (CP_NOT_ADSR); CP_NONE when nothing is wrong (CA_NOTHING too: chosen silence). */
+enum control_problem { CP_NONE, CP_NO_BLOCK, CP_NOT_INSTALLED, CP_NO_PARAM, CP_NOT_ADSR };
+int control_link_problem(const struct rig *r, const struct control *l);
 
 /* Whether link l acts now in `mode`: of the function its key plays (FREE: the links without CF_ALT; ALTERNATE:
    the function switched to, press links only; not a long press link of a key holding an ADSR's gate,
@@ -115,3 +164,26 @@ int control_param_index(const struct rig *r, const struct control *link, struct 
 
 /* The first parameter link from table index `from` on that moves knob position `knob` of slot, or -1. */
 int control_find_param(const struct rig *r, int slot, int knob, int from);
+
+/* Whether link l of table c (the preset's or r->global) may be a momentary one (CW_MOMENT, or CW_PRESS again): a
+   press link of a key with a long press that plays it, i.e. a FREE footswitch, a pair, the preset's key or an
+   external footswitch; not a long press link, the toe switch, a pedal, a MIDI CC, a modulator, nor a link of an
+   ALTERNATE key's functions (they play press links only). */
+int control_moment_ok(const struct rig *r, const struct preset_controls *c, const struct control *l);
+
+/* Whether a momentary link holds something while the key is down (a block, a parameter, a MIDI CC out, a
+   modulator's gate) rather than acting once on the way down (a function, a scene, a program change). */
+int control_holds(const struct control *l);
+
+/* The assign screen's block links (a footswitch: its press group, or held its long press, in stomp mode; the toe
+   switch, the pedals, the external footswitches and MIDI: every mode, pressed). control_find_block: the preset's
+   first link of key switching slot there (hold: the long press one), or -1. control_add_block: a new one at the end
+   of the table (a pedal: on when it moves; a key playing its second function: that function's), keep = the group's
+   global links copied in first (control_own_group) so the key goes on doing them too; its index, or -1 (a full
+   table, no block there: nothing written). */
+int control_find_block(const struct rig *r, int key, int slot, int hold);
+int control_add_block(struct rig *r, int key, int hold, int slot, int keep);
+
+/* control_add_param with the group's global links copied in first (control_own_group, the first function's), all or
+   nothing: its index, or -1 (a full table, no such parameter: nothing written). */
+int control_add_param_keep(struct rig *r, int key, int modes, int when, int slot, int k);

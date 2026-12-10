@@ -40,7 +40,8 @@ struct ui_ctx {
     enum screen_id current;
     enum screen_id stack[UI_STACK]; /* screens to go back to (‹ / EXIT), the last one on top */
     int depth;
-    int stomp_mode;                 /* footswitches toggle blocks instead of selecting presets */
+    uint32_t tabs;                  /* counts the screens shown with nothing to go back to (a tab, home) */
+    int stomp_mode;                /* footswitches toggle blocks instead of selecting presets */
     int scene_mode;                 /* footswitches A-D recall scenes (stomp_mode is 0 then) */
 
     int sel;                        /* selected chain position (chain and edit screens), count = "+" */
@@ -64,7 +65,8 @@ struct ui_ctx {
     int scope_mode;                 /* its enum analyzer_mode: the block's input / output, or the preset's */
     int link_slot, link_param;      /* assign screen: the parameter (rig_param order) of a block */
     int controls_key, controls_mode, controls_link;   /* links screen: open on these, -1 / 0 = as it was */
-    int mods_mod, mods_link;        /* modulators screen: open on modulator mods_mod (-1 = as it was), link selected */
+    int mods_mod, mods_link;        /* modulators screen: open on modulator mods_mod (-1 = as it was, MOD_COUNT = the
+                                       overview), link selected */
     int target_link, target_new;    /* destination screen: the link (table index); new = dropped if left unset */
     int ctl_global;                 /* CONTROLES, a key's links, the destination and the card name edit the global table
                                        (GLOBAL › CONTROLES GLOBAIS) instead of the preset's */
@@ -73,6 +75,7 @@ struct ui_ctx {
     int assign_row;                 /* assignments screen: open on this row (quick knob 0-2), -1 = as it was */
     int preset_cursor;              /* presets list: the preset under the cursor (its bank: the footswitches') */
     ui_learn_fn learned;            /* learning (ui_learn): footswitches and pedals go here instead of acting */
+    ui_learn_fn learned_cc;         /* listening for a MIDI CC (ui_learn_cc): footswitches and pedals keep acting */
 
     uint32_t rev;                   /* bumped on every model change; screens redraw when it moves */
 };
@@ -94,7 +97,7 @@ extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edi
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
    one level (ui_back); holding EXIT goes home from anywhere. Home is the tab of the footswitch mode: only
-   choosing a mode (its tab, EFX on a mode tab, the mode footswitch function, MIDI) changes what the
+   choosing a mode (its tab, the mode chooser, the mode footswitch function, MIDI) changes what the
    footswitches do, never going back or home. */
 void ui_go(enum screen_id id);                  /* open id, ‹ / EXIT come back here */
 void ui_back(void);                             /* one level up; the home screen at the top */
@@ -131,18 +134,34 @@ const struct home_page *ui_home_page(int value);    /* its row, clamped to LAST 
 struct ui_ctx *ui_context(void);                /* for code driven from outside the screens (MIDI) */
 void ui_learn(ui_learn_fn fn);                  /* the next footswitch or pedal the player uses goes to fn (once;
                                                    0 = stop learning; showing another screen stops it too) */
+void ui_learn_cc(ui_learn_fn fn);               /* the next MIDI control change received (CK_MIDI_CC_OK) goes to fn
+                                                   as CK_MIDI + its number instead of acting (once; 0 = stop; showing
+                                                   another screen stops it); nothing else is captured */
 void ui_link_param(int slot, int k);            /* what controls parameter k of slot (the assign screen) */
+void ui_link_block(int slot);                   /* which footswitch switches slot on and off (the same screen) */
 void ui_controls(int key, int mode, int link);  /* key's links in mode (0 = the footswitch mode), link selected;
                                                    a modulator's key opens the modulators screen */
-void ui_mods(int mod, int link);                /* the modulators screen on modulator mod (0..3), link selected (-1) */
+void ui_mods(int mod, int link);                /* the modulators screen on modulator mod (0..3), link selected (-1);
+                                                   mod -1 = their overview (EXIT on a modulator opened there: back to it) */
 void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigned size);   /* a link, one line */
 const char *ui_key_name(int key);               /* "A", "BANK +", "A + B", "EXP 1A", "MIDI CC 80" */
 void ui_target(int link, int is_new);           /* where link goes (the destination screen); is_new: a link just
                                                    added, removed again when left without choosing one */
 void ui_global_controls(void);                  /* CONTROLES on the global table */
+void ui_ctl_global_set(int on);                 /* the control screens go over to the global table (1) or back to the
+                                                   preset's (0: the global one stored when it changed) */
 struct preset_controls *ui_ctl_table(struct ui_ctx *ui);   /* the table the control screens edit */
 void ui_ctl_edited(struct ui_ctx *ui);           /* that table changed: the preset is EDITADO, or the global table
                                                    is stored when the control screens are left */
+/* A preset's group made its own only to open one of its global links, or to add a link beside them: ui_ctl_peek
+   before that change (the table as it is), ui_ctl_peek_arm after it (told: COPIED TO THE PRESET shown if it
+   stays); ui_ctl_peek_end (the destination screen left; back: its new link was dropped unchosen, or the change
+   failed half way) puts the table back as it was when nothing else changed since. Looking at a global link then
+   leaves the preset as it was. The peek's steps do not mark the preset EDITADO. */
+void ui_ctl_peek(struct ui_ctx *ui);
+void ui_ctl_peek_arm(struct ui_ctx *ui, int told);
+int ui_ctl_peek_end(struct ui_ctx *ui, int back);   /* 1 = taken back */
+void ui_ctl_peek_done(struct ui_ctx *ui);           /* the change stays whatever follows (its link was removed) */
 extern const uint8_t ui_functions[];            /* the functions a link can run, in the screens' order */
 extern const int ui_function_count;
 
@@ -152,9 +171,9 @@ void ui_slot_name(const struct ui_ctx *ui, int slot, char *out, unsigned size);
 int ui_menus(const struct ui_ctx *ui, int *out);    /* categories with effects (LIB_MAX_MENUS), library order */
 const lv_image_dsc_t *ui_menu_icon(int menu, int size);  /* the design's line icon, 15 or 20 px (A8: recolor) */
 const char *ui_menu_name(int menu);                 /* "Drive", "Modulação" */
-void ui_lane_name(const struct ui_ctx *ui, int pos, char *out, unsigned size);   /* "PRÉ · 1", "PISTA A · 2" */
-void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size);  /* the same for a grid cell */
-void ui_preset_title(const struct ui_ctx *ui, char *out, unsigned size);   /* "01A CLEAN CRUNCH", "01A*" edited */
+/* A grid cell's place in the rounded style's words: "Path A · 2", "Row 1 · 3"; "" in a plain series (the caller
+   says "5 of 11" or "Slot 12" there) */
+void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsigned size);
 int ui_turned(const struct input_event *ev, int enc);                 /* detents of ENC_x, else 0 */
 int ui_pressed(const struct input_event *ev, uint32_t button);
 /* MENU with a long press: the screen calls ui_menu_down() on its press; then ui_menu_click() is true on the release

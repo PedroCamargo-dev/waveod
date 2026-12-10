@@ -16,8 +16,10 @@ void ui_input(const struct input_event *ev);
 /* Short message at the bottom of the screen. */
 void ui_notice(const char *text);
 
-/* A warning that stays until a tap or a button press (shown once the start-up animation is over). */
+/* A message that stays until a tap or a button press (shown once the start-up animation is over): a note, or a
+   problem (a fault, something taken away: amber, with a warning sign). */
 void ui_alert(const char *title, const char *text);
+void ui_problem(const char *title, const char *text);
 
 /* Run LVGL and refresh what changed; call from the main loop. */
 void ui_tick(void);

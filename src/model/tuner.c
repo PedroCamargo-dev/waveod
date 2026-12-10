@@ -6,7 +6,6 @@
 #include "platform/time.h"
 #include <string.h>
 #include "platform/sdram.h"
-#include "ui/sdram_code.h"
 
 #define HOP          256                    /* new samples between estimates */
 #define MIN_CLARITY  0.80f
@@ -39,7 +38,7 @@ void tuner_start(uint16_t a4_hz, int mute, int view)
 {
     memset(&t, 0, sizeof t);
     t.a4 = a4_hz ? (float)a4_hz : 440.0f;
-    t.view = view;
+    t.view = view >= 0 && view < SETTINGS_TUNER_VIEWS ? view : TUNER_NEEDLE;
     t.running = 1;
     t.shown_midi = -1;
     polytune_init(&t.strings, t.a4);
@@ -49,7 +48,13 @@ void tuner_start(uint16_t a4_hz, int mute, int view)
 
 void tuner_set_view(int view)
 {
+    if (view < 0 || view >= SETTINGS_TUNER_VIEWS)
+        view = TUNER_NEEDLE;
+    if (view == t.view)
+        return;
     t.view = view;
+    polytune_reset(&t.strings);              /* the frames before the change do not go on */
+    t.strum_tick = 0;
 }
 
 void tuner_set_mute(int mute)
@@ -150,9 +155,10 @@ int tuner_poll(void)
     float in[HOP];
     int changed = 0, n;
     while ((n = engine_tuner_read(in, HOP)) > 0) {
-        if (engine_tuner_gap())
+        if (engine_tuner_gap() && t.view == TUNER_POLY)
             polytune_reset(&t.strings);         /* samples were lost: the frames before them do not go on */
-        polytune_feed(&t.strings, in, n);
+        if (t.view == TUNER_POLY)
+            polytune_feed(&t.strings, in, n);   /* the one-note views: the strings cost nothing */
         memmove(t.buf, t.buf + n, sizeof(float) * (PITCH_N - n));
         memcpy(t.buf + PITCH_N - n, in, sizeof(float) * n);
         t.fresh += n;

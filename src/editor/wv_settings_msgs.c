@@ -35,6 +35,7 @@ enum wv_setting {
     WS_LANGUAGE,
     WS_CPU_CLOCK,
     WS_SCENE_VIEW,
+    WS_TUNER_MONO,                          /* retired: the six-string view is the POLY value of WS_TUNER_STROBE */
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* the global EQ: WS_EQ + enum eq_param */

@@ -2,6 +2,56 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- Um footswitch cuja ação própria num preset troca de preset (uma função de preset ou de banco) podia saltar duas
+  vezes: o preset de destino executava a ação dele para o mesmo footswitch no mesmo pisão. Agora salta uma vez só,
+  também quando a função está em `Right away` e quando é um control change MIDI que faz a troca. Uma ação de todos os
+  presets continua como antes: o que vem depois da função de preset no mesmo footswitch (uma cena, por exemplo)
+  ainda é executado, no preset recém-carregado.
+- O afinador tem uma visualização só, `NEEDLE`, `STROBE` ou `POLY` (Settings › Tuner › Display): `POLY` mostra as
+  seis cordas juntas, as outras duas leem uma nota. Tocar na escala passa pelas três, e a tela obedece; ela não troca
+  mais sozinha. O waveod Studio tem o ajuste em Global › Tuner, como Display.
+- O waveod Studio explora o [TONE3000](https://www.tone3000.com): nas telas NAM e IRs, Browse TONE3000 abre o
+  catálogo numa janela do próprio Studio, mostrando só o que o slot aceita (capturas NAM A2, que rodam no motor NAM
+  do pedal, ou IRs). Entre na sua conta uma vez, escolha um tone e o Studio lista os modelos dele com o criador, o
+  tipo de equipamento e a licença; o que você clicar é baixado e abre a folha de sempre, que ainda pergunta antes
+  de gravar o slot. Só é baixado o que você escolhe. Powered by TONE3000; veja docs/tone3000.md.
+- Auto Swell (DYN › Swell), um efeito novo embutido: cada nota entra em fade a partir do silêncio, como um pedal de
+  volume que se move sozinho. Ele escuta a guitarra limpa na entrada, então funciona também depois de um amp
+  distorcido. ATTACK define a duração do swell (ou uma divisão do tempo com SYNC), CURVE a forma, DEPTH de onde ele
+  parte e SENSITIVITY o que conta como nota nova. Com TRIGGER em Every Note, uma palhetada nova sobre uma nota que
+  ainda soa faz o swell de novo; After Silence só faz o swell de uma nota que começa depois do silêncio. Coloque-o
+  antes dos delays e reverbs. Ligado, o som sai 6 ms depois: esse lookahead permite abaixar a nota que ainda soa
+  antes de a palhetada nova chegar, então uma nota nova nunca dá clique. Em bypass não há atraso.
+- O waveod Studio procura versões novas: ao abrir, ele pergunta ao GitHub qual é a última versão e, quando o
+  firmware do pedal ou o próprio Studio está mais antigo, mostra o que mudou (em português também) com um botão para
+  cada um. Atualizar o pedal baixa o firmware, confere com o `SHA256SUMS.txt` da versão e abre a janela de firmware
+  de sempre, que continua perguntando antes de gravar; Baixar o Studio baixa o zip novo pelo navegador. Um aviso na
+  barra do topo fica enquanto houver algo mais antigo; Pular esta versão impede que a janela abra sozinha para
+  aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
+  ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
+  entre versões não é comparado.
+- No modo SCENES, BANK − e BANK + agora trocam de banco como nos outros modos: com GLOBAL › PRESETS › BANK
+  SELECT em WAIT (o ajuste de fábrica) eles abrem a tela BANK; em INSTANT carregam o banco seguinte na hora. Antes
+  eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
+  fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
+  nessas teclas.
+- Corrigido: depois de um DSP OVERLOAD, o footswitch da cena que estava tocando (em geral o A, cena 1) chamava
+  essa cena com todos os blocos desligados, enquanto as outras cenas ainda traziam o som de volta. Agora a
+  sobrecarga desliga os blocos sem mexer nas cenas: o footswitch de qualquer cena, o da ativa também, liga os
+  blocos dela de novo. O aviso também acende a tela que o SCREEN TIMEOUT tinha apagado.
+- Corrigido: um gatilho de ADSR aprendido num footswitch (MODULATORS › + TRIGGER) tomava o lugar do que a tecla
+  fazia pelos controles globais: no modo SCENES, a tecla com gatilho parava de chamar a cena dela. Agora o gatilho
+  se junta a esses links. Num preset salvo com um gatilho assim, acrescente a cena de volta na tela CONTROLS da
+  tecla.
+- Um footswitch em ALTERNATE não passa mais para uma função sem links. Antes ele ia para a função vazia depois de
+  dois segundos e não fazia nada até ser segurado de novo; agora segurá-lo vale como uma pisada normal.
+- Corrigido: uma cor de footswitch definida só para o modo SCENES não era salva com o preset.
+- O pedal e o waveod Studio recebem o redesenho do upstream: o estilo arredondado (cartões, o dock na base), as fontes
+  nomeadas pelo tamanho, os temas de cor e o simulador de PC. O trabalho do fork fica por cima: a TELA INICIAL, as
+  três visualizações do afinador e as mensagens de ajustes do editor.
+
 ## v0.5.29
 
 - App Android: o medidor de nível e o reamp agora pedem a permissão de microfone, que o Android 6.0 e acima só

@@ -1,6 +1,7 @@
 #include "model/control.h"
 #include "engine/modulators.h"
 #include "midi/midi.h"
+#include "platform/sdram.h"
 
 static int midi_cc(const struct control *l)
 {
@@ -171,6 +172,189 @@ static int playing(const struct rig *r, int key, int mode)
     return layer(r, key, mode, control_alt(r, key, mode));
 }
 
+int control_alt_ready(const struct rig *r, int key, int mode)
+{
+    if (!control_alternate(r, key, mode))
+        return 0;
+    int lay = control_alt(r, key, mode) ? 1 : 2;        /* the other function */
+    const struct preset_controls *c = table_of(r, key, mode, 0, lay);
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, 0, lay) && usable(r, &c->c[i]))
+            return 1;
+    return 0;
+}
+
+/* the global links of a group copied into the preset, as links of `modes` alone; the caller checked the room */
+SDRAM_FUNC static void copy_global(struct rig *r, int key, int modes, int hold, int lay)
+{
+    const struct preset_controls *g = &r->global;
+    for (int i = 0; i < g->count; i++)
+        if (in_group(&g->c[i], key, modes, hold, lay)) {
+            struct control l = g->c[i];
+            l.modes = (uint8_t)modes;
+            preset_control_add(&r->preset.controls, &l);
+        }
+}
+
+SDRAM_FUNC static int global_count(const struct rig *r, int key, int modes, int hold, int lay)
+{
+    int n = 0;
+    for (int i = 0; i < r->global.count; i++)
+        n += in_group(&r->global.c[i], key, modes, hold, lay);
+    return n;
+}
+
+int control_own_group(struct rig *r, int key, int modes, int hold, int alt)
+{
+    int lay = layer(r, key, modes, alt);
+    if (table_of(r, key, modes, hold, lay) != &r->global)
+        return 0;
+    if (r->preset.controls.count + global_count(r, key, modes, hold, lay) + 1 > CONTROL_MAX)
+        return -1;
+    copy_global(r, key, modes, hold, lay);
+    return 0;
+}
+
+SDRAM_FUNC int control_source(const struct rig *r, int key, int mode, int hold, int alt)
+{
+    int lay = layer(r, key, mode, alt), own = 0, real = 0;
+    const struct preset_controls *c = &r->preset.controls;
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, hold, lay)) {
+            own++;
+            real += c->c[i].action != CA_NOTHING;
+        }
+    return !own ? CS_GLOBAL : real ? CS_PRESET : CS_NOTHING;
+}
+
+SDRAM_FUNC int control_keep_out(struct rig *r, int key, int modes, int hold, int alt)
+{
+    if (!control_from_global(r, key, modes, hold, alt))
+        return 0;
+    struct control none = { .key = (uint8_t)key, .modes = (uint8_t)modes, .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS),
+                            .action = CA_NOTHING, .slot = -1, .flags = (uint8_t)(alt ? CF_ALT : 0) };
+    return preset_control_add(&r->preset.controls, &none) == 0;
+}
+
+SDRAM_FUNC int control_group_take(struct rig *r, int key, int modes, int hold, int alt, int nothing_only,
+                                  struct control *out, int max)
+{
+    int lay = layer(r, key, modes, alt), n = 0;
+    struct preset_controls *c = &r->preset.controls;
+    for (int i = 0; i < c->count;) {
+        struct control *l = &c->c[i];
+        if (!in_group(l, key, modes, hold, lay) || (nothing_only && l->action != CA_NOTHING)) {
+            i++;
+            continue;
+        }
+        if (out && n < max && l->action != CA_NOTHING) {
+            out[n] = *l;
+            out[n++].modes = (uint8_t)(l->modes & modes);
+        } else if (!out) {
+            n++;
+        }
+        if (l->modes & ~modes) {                    /* still in the other modes */
+            l->modes &= (uint8_t)~modes;
+            i++;
+        } else {
+            preset_control_remove(c, i);
+        }
+    }
+    return n;
+}
+
+SDRAM_FUNC int control_set_source(struct rig *r, int key, int modes, int hold, int alt, int to, struct control *kept,
+                                  int *nkept)
+{
+    int lay = layer(r, key, modes, alt), from = control_source(r, key, modes, hold, alt);
+    struct preset_controls *c = &r->preset.controls;
+    if (from == to)
+        return 0;
+    int back = to == CS_PRESET && kept && nkept ? *nkept : 0;      /* the links it had, brought back */
+    int in = to == CS_NOTHING ? 1 : to != CS_PRESET ? 0 : back ? back : global_count(r, key, modes, hold, lay);
+    if (to == CS_PRESET && !in)
+        return 1;                                   /* nothing to make it the preset's with */
+    int freed = 0;                                  /* the group's links that leave the table (not those other modes keep) */
+    for (int i = 0; i < c->count; i++)
+        freed += in_group(&c->c[i], key, modes, hold, lay) && !(c->c[i].modes & ~modes);
+    if (c->count - freed + in > CONTROL_MAX)
+        return -1;
+    if (from == CS_PRESET && kept && nkept)
+        *nkept = control_group_take(r, key, modes, hold, alt, 0, kept, CONTROL_MAX);
+    else
+        control_group_take(r, key, modes, hold, alt, 0, 0, 0);
+    if (to == CS_NOTHING) {
+        struct control none = { .key = (uint8_t)key, .modes = (uint8_t)modes,
+                                .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS), .action = CA_NOTHING, .slot = -1,
+                                .flags = (uint8_t)(lay == 2 ? CF_ALT : 0) };
+        preset_control_add(c, &none);
+    } else if (to == CS_PRESET && back) {
+        for (int i = 0; i < back; i++)
+            preset_control_add(c, &kept[i]);
+        *nkept = 0;
+    } else if (to == CS_PRESET) {
+        copy_global(r, key, modes, hold, lay);
+    }
+    return 0;
+}
+
+SDRAM_FUNC int control_group_links(const struct rig *r, const struct preset_controls *c, int key, int mode, int hold,
+                                   int alt, int global, const struct control **out, int max)
+{
+    int alternate = global ? control_keymode(&r->global, key, mode, 1) == 1 : control_alternate(r, key, mode);
+    int lay = !alternate ? (alt ? -1 : 0) : alt ? 2 : 1, n = 0;
+    for (int i = 0; i < c->count; i++)
+        if (in_group(&c->c[i], key, mode, hold, lay)) {
+            if (out && n < max)
+                out[n] = &c->c[i];
+            n++;
+        }
+    return n;
+}
+
+SDRAM_FUNC int control_table_sets(const struct preset_controls *c, const struct preset_controls *global, int key,
+                                  int mode)
+{
+    if (c == global)
+        return 0;
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == key && (c->c[i].modes & mode))
+            return 1;
+    return 0;
+}
+
+SDRAM_FUNC int control_preset_sets(const struct rig *r, int index, int key, int mode)
+{
+    static struct preset_controls c SDRAM_BSS;
+    if (index == r->index)                          /* the loaded one as it is now, edits too */
+        return control_table_sets(&r->preset.controls, &r->global, key, mode);
+    if (presets_controls(&r->src, index, &c) != 0)
+        return 0;                                   /* an empty place */
+    return control_table_sets(&c, &r->global, key, mode);
+}
+
+SDRAM_FUNC int control_presets_own(const struct rig *r, int key, int mode)
+{
+    int n = 0;
+    for (int i = 0; i < PRESET_COUNT; i++)
+        n += control_preset_sets(r, i, key, mode);
+    return n;
+}
+
+SDRAM_FUNC int control_link_problem(const struct rig *r, const struct control *l)
+{
+    if (l->action == CA_MOD)
+        return l->arg < MOD_COUNT && r->preset.mods.m[l->arg].type == MOD_ADSR ? CP_NONE : CP_NOT_ADSR;
+    if (l->action != CA_BLOCK && l->action != CA_PARAM)
+        return CP_NONE;
+    if (!rig_slot_used(r, l->slot))
+        return CP_NO_BLOCK;
+    if (r->preset.slot[l->slot].index == CATALOG_MISSING)
+        return CP_NOT_INSTALLED;
+    struct rig_param p;
+    return l->action == CA_PARAM && control_param_index(r, l, &p) < 0 ? CP_NO_PARAM : CP_NONE;
+}
+
 int control_acts(const struct rig *r, const struct control *l, int mode, int global)
 {
     int key = l->key;
@@ -233,11 +417,21 @@ int control_state(const struct rig *r, int key, int mode, int hold)
     return state_of(r, key, mode, hold, playing(r, key, mode));
 }
 
+/* A link that ran loaded a preset (a PRESET / BANK function): rig_load wrote the new preset's links over
+   r->preset.controls. A loop reading that table stops there, or it would run the new preset's links for the same key
+   as if they were this press's (a second jump). The global table is not written: its remaining links still run, on
+   the preset just loaded (a scene of it, a program change). */
+static int table_gone(const struct rig *r, const struct preset_controls *c, uint32_t loads)
+{
+    return c == &r->preset.controls && r->loads != loads;
+}
+
 int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run, void *ctx)
 {
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, hold, lay);
     int state = state_of(r, key, mode, hold, lay), n = 0;
+    uint32_t loads = r->loads;
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
         if (!in_group(l, key, mode, hold, lay) || l->when == CW_MOMENT || !usable(r, l))
@@ -247,6 +441,8 @@ int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run
         else
             run_link(l, run, ctx);
         n++;
+        if (table_gone(r, c, loads))
+            break;
     }
     return n;
 }
@@ -256,6 +452,7 @@ int control_moment(struct rig *r, int key, int mode, int down, control_run_fn ru
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, 0, lay);
     int n = 0;
+    uint32_t loads = r->loads;
     if (!down)                              /* the gates it holds, links or not (the preset or mode may have changed) */
         mods_key_up(key);
     for (int i = 0; i < c->count; i++) {
@@ -270,6 +467,8 @@ int control_moment(struct rig *r, int key, int mode, int down, control_run_fn ru
         else if (down)
             run_link(l, run, ctx);
         n++;
+        if (table_gone(r, c, loads))
+            break;
     }
     return n;
 }
@@ -376,6 +575,7 @@ int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx
     if (!CK_MIDI_CC_OK(cc))
         return 0;
     const struct preset_controls *c = control_table(r, key, CM_ALL, 0);
+    uint32_t loads = r->loads;
     r->performing++;
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
@@ -392,6 +592,8 @@ int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx
                 continue;
         }
         n++;
+        if (table_gone(r, c, loads))
+            break;
     }
     r->performing--;
     return n;
@@ -491,6 +693,67 @@ int control_param_index(const struct rig *r, const struct control *l, struct rig
         if (rig_param(r, l->slot, k, out) == 0 && out->def.idx == knob)
             return k;
     return -1;
+}
+
+SDRAM_FUNC int control_moment_ok(const struct rig *r, const struct preset_controls *c, const struct control *l)
+{
+    int key = l->key;
+    if (l->when == CW_HOLD || CK_SWEEPS(key) || key == CK_TOE || !CK_VALID(key))
+        return 0;
+    if (key >= CK_KEYS)                         /* a pair, the preset's key, an external footswitch */
+        return 1;
+    if (l->flags & CF_ALT)
+        return 0;
+    for (int m = CM_PRESET; m <= CM_SCENE; m <<= 1)
+        if ((l->modes & m) && !control_edit_alternate(r, c, key, m))
+            return 1;
+    return 0;
+}
+
+SDRAM_FUNC int control_holds(const struct control *l)
+{
+    return stateful(l) || l->action == CA_MOD;
+}
+
+SDRAM_FUNC int control_find_block(const struct rig *r, int key, int slot, int hold)
+{
+    const struct preset_controls *c = &r->preset.controls;
+    int every = CK_EVERY_MODE(key);
+    for (int i = 0; i < c->count; i++) {
+        const struct control *l = &c->c[i];
+        if (l->key == key && l->action == CA_BLOCK && l->slot == slot &&
+            (every || ((l->modes & CM_STOMP) && (l->when == CW_HOLD) == (hold != 0))))
+            return i;
+    }
+    return -1;
+}
+
+SDRAM_FUNC int control_add_block(struct rig *r, int key, int hold, int slot, int keep)
+{
+    int every = CK_EVERY_MODE(key), modes = every ? CM_ALL : CM_STOMP;
+    int alt = !every && control_alt(r, key, CM_STOMP);
+    hold = !every && hold;
+    if (key < 0 || !CK_VALID(key) || CK_IS_MOD(key) || !rig_slot_used(r, slot))
+        return -1;
+    if (keep && control_own_group(r, key, modes, hold, alt) != 0)
+        return -1;
+    struct control l = { .key = (uint8_t)key, .modes = (uint8_t)modes, .when = (uint8_t)(hold ? CW_HOLD : CW_PRESS),
+                         .action = CA_BLOCK, .slot = (int8_t)slot,
+                         .arg = (uint8_t)(CK_IS_PEDAL(key) ? 1 : 0),        /* a pedal: on when it moves */
+                         .flags = (uint8_t)(alt ? CF_ALT : 0) };
+    struct preset_controls *c = &r->preset.controls;
+    return preset_control_add(c, &l) == 0 ? c->count - 1 : -1;
+}
+
+SDRAM_FUNC int control_add_param_keep(struct rig *r, int key, int modes, int when, int slot, int k)
+{
+    struct rig_param p;
+    if (key < 0 || !CK_VALID(key) || rig_param(r, slot, k, &p) != 0 || p.def.idx >= PRESET_KNOBS)
+        return -1;                                  /* what control_add_param would refuse: nothing copied */
+    int every = CK_EVERY_MODE(key), hold = !CK_PRESS_ONLY(key) && when == CW_HOLD;
+    if (control_own_group(r, key, every ? CM_ALL : modes, hold, 0) != 0)
+        return -1;
+    return control_add_param(r, key, modes, when, slot, k);
 }
 
 int control_find_param(const struct rig *r, int slot, int knob, int from)

@@ -232,8 +232,10 @@ static void test_rig(void)
     char name[SCENE_NAME_LEN + 1];
     rig_scene_name(&r, 3, name);
     CHECK(strcmp(name, "solo") == 0, "scene name");
-    rig_scene_set_name(&r, 2, "SCENE 3");
+    rig_scene_set_name(&r, 2, "Scene 3");
     CHECK(r.preset.scenes.name[2][0] == 0, "the default name is stored as none");
+    rig_scene_name(&r, 2, name);
+    CHECK(strcmp(name, "Scene 3") == 0, "a scene without a name shows the default");
     rig_scene_copy(&r, 1, 3);
     CHECK(r.preset.scenes.on[3] == r.preset.scenes.on[1] && r.preset.scenes.param[i].value[3] == in2, "copy");
 
@@ -250,6 +252,8 @@ static void test_rig(void)
     CHECK(p.value == base && r.preset.slot[a].on == !a_on, "scene 1 from the flash");
     rig_scene_name(&r, 3, name);
     CHECK(strcmp(name, "solo") == 0, "name from the flash");
+    rig_scene_name(&r, 2, name);
+    CHECK(strcmp(name, "Scene 3") == 0, "no name in the flash: the default");
 
     /* a new block is on in every scene; a removed one leaves no scene parameter */
     int pos = -1;
@@ -479,8 +483,104 @@ static void test_glide(void)
           ramp_blocks[gs][gi]);
 }
 
+static int blocks_on(const struct rig *r)
+{
+    int n = 0;
+    for (int i = 0; i < PRESET_SLOTS; i++)
+        n += rig_slot_used(r, i) && r->preset.slot[i].on && r->chain.slot[i].enabled;
+    return n;
+}
+
+/* a CPU overload switches the blocks off, it does not edit the scenes: recalling one brings its blocks back */
+static void test_overload_bypass(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
+    rig_load(&r, 0);
+    int all = blocks_on(&r);
+    uint16_t mask = r.preset.scenes.on[0];
+    CHECK(all > 1 && !preset_scenes_used(&r.preset), "01A: blocks on (%d), its scenes alike", all);
+    rig_overload_bypass(&r);
+    CHECK(blocks_on(&r) == 0 && r.dirty, "the overload: every block off, the preset edited");
+    CHECK(r.preset.scenes.on[0] == mask && !preset_scenes_used(&r.preset),
+          "the scenes keep their blocks (%x, was %x)", r.preset.scenes.on[0], mask);
+    rig_scene(&r, 0);
+    CHECK(blocks_on(&r) == all, "scene 1 again: its blocks back (%d of %d)", blocks_on(&r), all);
+
+    /* scenes in use, the overload in scene 2: that scene is not emptied either */
+    int a = -1;
+    for (int i = 0; i < PRESET_SLOTS && a < 0; i++)
+        if (rig_slot_used(&r, i) && r.preset.slot[i].on)
+            a = i;
+    r.scene_mode = 1;
+    rig_scene(&r, 1);
+    rig_toggle(&r, a);
+    CHECK(blocks_on(&r) == all - 1, "scene 2 with one block less");
+    rig_overload_bypass(&r);
+    rig_scene(&r, 0);
+    CHECK(blocks_on(&r) == all, "after an overload in scene 2: scene 1 whole");
+    rig_scene(&r, 1);
+    CHECK(blocks_on(&r) == all - 1 && !r.preset.slot[a].on, "... and scene 2 as it was");
+}
+
+/* swapping with a free place (the save screen): the preset goes there and the place it came from is free, not an
+   empty preset; read from the flash again too. One of waveod's own records, then one of the original's. */
+static void test_swap_free(void)
+{
+    static struct rig r;
+    static struct preset p;
+    static struct preset_source again;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    int a = -1, b = -1;                             /* two free places */
+    for (int i = PRESET_COUNT - 1; i >= 0 && a < 0; i--)
+        if (presets_origin(&r.src, i) == PRESET_EMPTY) {
+            a = b;
+            b = i;
+        }
+    CHECK(a >= 0, "two free places (%d, %d)", a, b);
+    if (a < 0)
+        return;
+
+    CHECK(rig_save(&r, a) == 0 && r.index == a && presets_place(&r.src, a) == PLACE_WAVEOD, "01A saved at a free place");
+    CHECK(rig_swap(&r, b) == 0 && r.index == b, "swapped with the other free place");
+    CHECK(presets_origin(&r.src, a) == PRESET_EMPTY && presets_place(&r.src, a) == PLACE_EMPTY &&
+          presets_origin(&r.src, b) == PRESET_USER, "the place it came from is free, the preset at the other");
+    presets_open(&again);
+    CHECK(presets_place(&again, a) == PLACE_EMPTY && presets_load(&again, a, &p) == PRESET_EMPTY &&
+          presets_load(&again, b, &p) == PRESET_USER && strcmp(p.name, r.preset.name) == 0,
+          "... as the flash has it (\"%s\")", p.name);
+    CHECK(rig_swap(&r, a) == 0 && presets_origin(&r.src, a) == PRESET_USER && presets_place(&r.src, b) == PLACE_EMPTY,
+          "and back");
+
+    /* a preset of the original's, never saved by waveod: its place has no record to drop, only the map changes */
+    int f = 119;
+    rig_load(&r, f);
+    int rec = presets_map_value(&r.src, f);
+    char name[PRESET_NAME_LEN + 1];
+    memcpy(name, r.preset.name, sizeof name);
+    CHECK(presets_place(&r.src, f) == PLACE_ORIGINAL && r.origin != PRESET_EMPTY, "30D is the original's (\"%s\")", name);
+    CHECK(rig_swap(&r, b) == 0 && presets_place(&r.src, f) == PLACE_EMPTY && presets_origin(&r.src, f) == PRESET_EMPTY &&
+          presets_map_value(&r.src, f) == rec, "swapped with a free place: 30D is free, its record number kept");
+    presets_open(&again);
+    CHECK(presets_load(&again, f, &p) == PRESET_EMPTY && presets_load(&again, b, &p) == PRESET_USER &&
+          strcmp(p.name, name) == 0, "... as the flash has it");
+
+    /* two presets still change places */
+    rig_load(&r, a);                                /* 01A's copy */
+    CHECK(rig_swap(&r, b) == 0 && presets_load(&r.src, a, &p) == PRESET_USER && strcmp(p.name, name) == 0 &&
+          presets_origin(&r.src, b) == PRESET_USER, "two presets swapped: both still there");
+    rig_load(&r, a);
+    CHECK(rig_swap(&r, f) == 0 && presets_place(&r.src, a) == PLACE_EMPTY && presets_load(&r.src, f, &p) == PRESET_USER &&
+          strcmp(p.name, name) == 0, "30D back at its place");
+}
+
 void test_scenes(void)
 {
+    test_swap_free();
+    test_overload_bypass();
     test_format();
     test_largest();
     test_rig();

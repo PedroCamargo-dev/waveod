@@ -1,3 +1,6 @@
-# 09-tuner: the tuner opened with A + B (factory presets), a test tone a little sharp of A (112 Hz), needle and strobe
+# 09-tuner: the tuner opened with A + B (as the pedal comes) and a test tone a little sharp of A (112 Hz): the note
+# view, then the strobe (a tap on the scale); the six open strings strummed ({strum}: the synthetic strum that
+# tools/manual_shots.py makes)
 wait:3000 tone:112 press:A+B wait:1500 shot:09_tuner
-wait:3000 tone:112 press:A+B wait:300 tap:240,199 wait:1500 shot:09_tuner_strobe
+wait:3000 tone:112 press:A+B wait:300 tap:240,193 wait:1500 shot:09_tuner_strobe
+wait:3000 wav={strum} press:A+B wait:1500 shot:09_tuner_strings

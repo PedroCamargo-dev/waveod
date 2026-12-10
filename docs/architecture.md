@@ -471,7 +471,9 @@ are gone) live in SDRAM like LVGL; ITCM keeps the audio path and the rest of the
 As in the original (`FUN_00021D28` / `FUN_00022514`), a block that takes longer than 1.25 ms counts and the third
 slow block in a row switches every slot off (`engine/overload.c`). The audio interrupt does it itself, because
 an overloaded interrupt may starve the main loop; the main loop then sets the preset's on/off flags to match
-(the preset counts as edited) and shows the warning (`ui/alert.c`). The modules stay loaded. Block times,
+(the preset counts as edited) and shows the warning (`ui/alert.c`), lighting a screen the timeout had put out.
+The scenes keep their blocks: recalling one, the active one too, switches its blocks on again. The modules stay
+loaded. Block times,
 slow blocks and overloads are in the diagnostics panel of the settings.
 
 ## Preset assignments

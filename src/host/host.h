@@ -63,5 +63,9 @@ extern int host_safety_tests;
 /* footswitch LEDs: "A=green B=off ..." */
 void host_leds_text(char *out, unsigned size);
 
+/* The screen in a window, played by hand until it is closed (host_window.c; Windows). run lets time pass, command
+   takes one of the script's commands, its pictures go to dir. */
+void host_window(void (*run)(uint32_t ms), void (*command)(const char *cmd), const char *dir, int scale);
+
 /* PNG encoder (RGB, uncompressed deflate) */
 int png_write_xrgb(const char *path, const uint32_t *pixels, int w, int h);

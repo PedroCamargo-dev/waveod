@@ -208,6 +208,22 @@ enum preset_origin presets_load(const struct preset_source *src, int index, stru
     return PRESET_EMPTY;
 }
 
+SDRAM_FUNC int presets_controls(const struct preset_source *src, int index, struct preset_controls *out)
+{
+    static struct preset p SDRAM_BSS;
+    uint16_t v = entry(src, index);
+    unsigned len;
+    const uint8_t *d = own(v) ? wvs_get(WVS_PRESET, v, &len) : 0;
+    if (d && wvp_controls(d, len, out) == 0)
+        return 0;
+    if (presets_load(src, index, &p) == PRESET_EMPTY) {
+        memset(out, 0, sizeof *out);
+        return -1;
+    }
+    *out = p.controls;
+    return 0;
+}
+
 void presets_read(const struct preset_source *src, int index, uint8_t out[PRESET_RECORD_SIZE])
 {
     uint16_t v = entry(src, index);
@@ -304,6 +320,28 @@ int presets_store(struct preset_source *src, int index, const struct preset *p)
         wvs_forget(WVS_PRESET, key);
     }
     return err;
+}
+
+int presets_erase(struct preset_source *src, int index)
+{
+    if (index < 0 || index >= PRESET_COUNT)
+        return -10;
+    uint16_t was = src->wmap[index];
+    if (was == WMAP_EMPTY)
+        return 0;
+    int16_t rec_was = src->wrec[index];
+    if (is_stock(was))                      /* as presets_store: the original's record number stays in the list */
+        src->wrec[index] = src->map[was & ~WMAP_STOCK];
+    src->wmap[index] = WMAP_EMPTY;
+    int err = save_map(src);
+    if (err) {
+        src->wrec[index] = rec_was;
+        src->wmap[index] = was;
+        return err;
+    }
+    if (own(was))                           /* the map first: a power cut between leaves a record nothing points at */
+        wvs_forget(WVS_PRESET, was);
+    return 0;
 }
 
 int presets_save(struct preset_source *src, int index, const uint8_t rec[PRESET_RECORD_SIZE])

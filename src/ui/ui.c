@@ -1,10 +1,12 @@
 #include "ui/ui.h"
 #include "model/modulation.h"
 #include "platform/display.h"
+#include "platform/sdram.h"
 #include "platform/time.h"
 #include "ui/alert.h"
 #include "ui/boot.h"
 #include "engine/drums.h"
+#include "engine/pools.h"
 #include "engine/looper.h"
 #include "ui/diag_panel.h"
 #include "ui/footswitch.h"
@@ -19,6 +21,11 @@
 #include <string.h>
 
 #define TOAST_MS      2500
+#define TOAST_PAD_X   14
+#define TOAST_PAD_Y   7
+#define TOAST_BOTTOM  70            /* its bottom edge this far up: over the knobs' dock */
+#define TOAST_TEXT_W  (UI_W - 2 * UI_GUTTER - 2 * TOAST_PAD_X)
+#define C_TOAST       C_PICKED_BG
 #define METER_MS      50
 #define STATS_MS      250
 #define PEDAL_DRAW_MS 40
@@ -211,51 +218,25 @@ int ui_menus(const struct ui_ctx *ui, int *out)
     return n;
 }
 
-void ui_lane_name(const struct ui_ctx *ui, int pos, char *out, unsigned size)
-{
-    if (pos < 0 || pos >= ui->topo.count) {
-        lv_snprintf(out, size, "%s", T(MSG_UI_NEW_BLOCK));
-        return;
-    }
-    ui_cell_lane(ui, ui->topo.node[pos].cell, out, size);
-}
-
-void ui_cell_lane(const struct ui_ctx *ui, int cell, char *out, unsigned size)
+SDRAM_FUNC void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsigned size)
 {
     const struct preset_route *r = &ui->rig->preset.route;
     int lane = route_lane(r, cell), col = cell % ROUTE_COLS, end = route_lanes_end(r);
-    if (lane == ROUTE_HIDDEN) {
-        out[0] = 0;
+    out[0] = 0;
+    if (lane == ROUTE_HIDDEN)
         return;
-    }
     if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
-        lv_snprintf(out, size, T(MSG_UI_ROW), cell / ROUTE_COLS + 1, col + 1);
+        lv_snprintf(out, size, T(MSG_CHAIN_PLACE_ROW), cell / ROUTE_COLS + 1, col + 1);
         return;
     }
-    if (r->mode == ROUTE_SERIAL) {
-        lv_snprintf(out, size, T(MSG_UI_SERIES), cell + 1);
+    if (r->mode == ROUTE_SERIAL)
         return;
-    }
     static const uint16_t names[2][4] = {
-        { MSG_UI_LANE_PRE, MSG_UI_LANE_PATH_A, MSG_UI_LANE_PATH_B, MSG_UI_LANE_POST },
-        { MSG_UI_LANE_PRE, MSG_UI_LANE_OUT_L, MSG_UI_LANE_OUT_R, MSG_UI_LANE_POST },
+        { MSG_CHAIN_LANE_PRE, MSG_CHAIN_LANE_A, MSG_CHAIN_LANE_B, MSG_CHAIN_LANE_POST },
+        { MSG_CHAIN_LANE_PRE, MSG_CHAIN_LANE_L, MSG_CHAIN_LANE_R, MSG_CHAIN_LANE_POST },
     };
     int n = lane == ROUTE_PRE || lane == ROUTE_B ? col + 1 : lane == ROUTE_POST ? col - end + 1 : col - r->split + 1;
     lv_snprintf(out, size, "%s \xC2\xB7 %d", T(names[r->mode == ROUTE_DUAL][lane]), n);
-}
-
-void ui_preset_title(const struct ui_ctx *ui, char *out, unsigned size)
-{
-    char label[8];
-    preset_label(ui->rig->index, label);
-    char name[PRESET_NAME_LEN + 1];
-    unsigned i = 0;
-    for (; ui->rig->preset.name[i] && i < PRESET_NAME_LEN; i++) {
-        char c = ui->rig->preset.name[i];
-        name[i] = (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
-    }
-    name[i] = 0;
-    lv_snprintf(out, size, "%s%s %s", label, ui->rig->dirty ? "*" : "", name);
 }
 
 int ui_turned(const struct input_event *ev, int enc)
@@ -385,17 +366,33 @@ void ui_changed(void)
     ctx.rev++;
 }
 
-/* the control screens on the global table: left for another screen, the table is stored when it changed */
-static void global_leave(enum screen_id id)
+/* the global table edited: stored when it changed */
+static void global_store(void)
 {
-    if (!ctx.ctl_global || id == SCR_CONTROL_MAP || id == SCR_CONTROLS || id == SCR_TARGET || id == SCR_NAME)
-        return;
-    ctx.ctl_global = 0;
     if (ctx.global_dirty) {
         ctx.global_dirty = 0;
         if (rig_store_global(ctx.rig) != 0)
             ui_toast(T(MSG_UI_GLOBAL_SAVE_FAILED));
     }
+}
+
+/* the control screens on the global table: left for another screen, the table is stored when it changed (the
+   calibration opened from a pedal's links comes back to them) */
+static void global_leave(enum screen_id id)
+{
+    if (!ctx.ctl_global || id == SCR_CONTROL_MAP || id == SCR_CONTROLS || id == SCR_TARGET || id == SCR_NAME ||
+        id == SCR_EXP_CAL)
+        return;
+    ctx.ctl_global = 0;
+    global_store();
+}
+
+SDRAM_FUNC void ui_ctl_global_set(int on)
+{
+    if (!on && ctx.ctl_global)
+        global_store();
+    ctx.ctl_global = on != 0;
+    ctx.rev++;
 }
 
 static void show(enum screen_id id)
@@ -405,7 +402,9 @@ static void show(enum screen_id id)
     global_leave(id);
     top_bar_close();                                /* the mode chooser belongs to the screen it was opened on */
     ctx.current = id;
-    ctx.learned = 0;                                /* learning belongs to the screen that started it */
+    ctx.tabs += !ctx.depth;                         /* screens below lose what they were doing (their links' mode) */
+    ctx.learned = 0;                               /* learning belongs to the screen that started it */
+    ctx.learned_cc = 0;
     if (id == SCR_PRESET || id == SCR_STOMP || id == SCR_SCENE)       /* the footswitches follow the tab */
         footswitch_set_mode(&ctx, id == SCR_SCENE ? FS_MODE_SCENE : id == SCR_STOMP ? FS_MODE_STOMP : FS_MODE_PRESET);
     if (screens[id]->enter)
@@ -492,9 +491,9 @@ void ui_set_mode(int mode)
    never reaches the table (settings_home_page resolves it), the row only carries its name for the screen. */
 static const struct home_page home_pages[SETTINGS_HOME_CHOICES] = {
     [SETTINGS_HOME_LAST]   = { SCR_PRESET, MSG_SETTINGS_HOME_LAST },
-    [SETTINGS_HOME_PRESET] = { SCR_PRESET, MSG_TOP_MODE_PRESET },
-    [SETTINGS_HOME_STOMP]  = { SCR_STOMP,  MSG_TOP_MODE_STOMP },
-    [SETTINGS_HOME_SCENES] = { SCR_SCENE,  MSG_TOP_SCENES },
+    [SETTINGS_HOME_PRESET] = { SCR_PRESET, MSG_TOP_PILL_PRESET },
+    [SETTINGS_HOME_STOMP]  = { SCR_STOMP,  MSG_TOP_PILL_STOMP },
+    [SETTINGS_HOME_SCENES] = { SCR_SCENE,  MSG_TOP_PILL_SCENES },
 };
 
 const struct home_page *ui_home_page(int value)
@@ -544,8 +543,18 @@ void ui_name_favorite(int slot, int fav)
     ui_go(SCR_NAME);
 }
 
-void ui_toast(const char *text)
+/* one line as wide as it needs; a text wider than the screen allows takes two lines, centred, then "..." */
+SDRAM_FUNC void ui_toast(const char *text)
 {
+    lv_point_t sz;
+    lv_text_get_size(&sz, text, &font_label_14, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    if (sz.x <= TOAST_TEXT_W) {
+        lv_label_set_long_mode(toast_text, LV_LABEL_LONG_WRAP);
+        lv_obj_set_size(toast_text, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    } else {
+        lv_label_set_long_mode(toast_text, LV_LABEL_LONG_DOT);
+        lv_obj_set_size(toast_text, TOAST_TEXT_W, 2 * lv_font_get_line_height(&font_label_14));
+    }
     theme_set_text(toast_text, text);
     lv_obj_clear_flag(toast_box, LV_OBJ_FLAG_HIDDEN);
     toast_until = time_ms() + TOAST_MS;
@@ -564,19 +573,25 @@ void ui_notice(const char *text)
 
 void ui_alert(const char *title, const char *text)
 {
-    alert_show(title, text);                /* the top layer stays hidden while the animation runs */
+    alert_show(ALERT_NOTE, title, text);    /* the top layer stays hidden while the animation runs */
 }
 
-static void toast_create(void)
+void ui_problem(const char *title, const char *text)
 {
-    toast_box = theme_box(lv_layer_top(), 0, 0, 10, 30, C_LINE);
-    lv_obj_set_size(toast_box, LV_SIZE_CONTENT, 30);
-    lv_obj_set_style_pad_hor(toast_box, 14, 0);
-    lv_obj_set_style_border_width(toast_box, 1, 0);
-    lv_obj_set_style_border_color(toast_box, rgb(C_OFF), 0);
-    lv_obj_align(toast_box, LV_ALIGN_BOTTOM_MID, 0, -40);
-    toast_text = theme_label(toast_box, &font_body_14, C_TEXT, 0);
-    lv_obj_center(toast_text);
+    alert_show(ALERT_PROBLEM, title, text);
+}
+
+/* a grey pill above the knobs' dock, a 14 px line */
+SDRAM_FUNC static void toast_create(void)
+{
+    toast_box = theme_box(lv_layer_top(), 0, 0, 10, 10, C_TOAST);
+    lv_obj_set_size(toast_box, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_radius(toast_box, R_ROUND, 0);
+    lv_obj_set_style_pad_hor(toast_box, TOAST_PAD_X, 0);
+    lv_obj_set_style_pad_ver(toast_box, TOAST_PAD_Y, 0);
+    lv_obj_align(toast_box, LV_ALIGN_BOTTOM_MID, 0, -TOAST_BOTTOM);
+    toast_text = theme_label(toast_box, &font_label_14, C_PRIMARY, 0);
+    lv_obj_set_style_text_align(toast_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_add_flag(toast_box, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -604,6 +619,12 @@ void ui_learn(ui_learn_fn fn)
     ctx.rev++;
 }
 
+SDRAM_FUNC void ui_learn_cc(ui_learn_fn fn)
+{
+    ctx.learned_cc = fn;
+    ctx.rev++;
+}
+
 void ui_link_param(int slot, int k)
 {
     if (!rig_slot_used(ctx.rig, slot) || k < 0 ||
@@ -611,6 +632,18 @@ void ui_link_param(int slot, int k)
         return;
     ctx.link_slot = slot;
     ctx.link_param = k;
+    if (ctx.current == SCR_LINK)
+        ctx.rev++;
+    else
+        ui_go(SCR_LINK);
+}
+
+void ui_link_block(int slot)
+{
+    if (!rig_slot_used(ctx.rig, slot))
+        return;
+    ctx.link_slot = slot;
+    ctx.link_param = -1;
     if (ctx.current == SCR_LINK)
         ctx.rev++;
     else
@@ -635,7 +668,7 @@ void ui_controls(int key, int mode, int link)
 
 void ui_mods(int mod, int link)
 {
-    ctx.mods_mod = mod & 3;
+    ctx.mods_mod = mod < 0 ? MOD_COUNT : mod & 3;  /* MOD_COUNT: their overview */
     ctx.mods_link = link;
     if (ctx.current == SCR_MODS)
         screen_mods.enter(&ctx);
@@ -674,6 +707,64 @@ void ui_ctl_edited(struct ui_ctx *ui)
     ui_changed();
 }
 
+/* a peek (ui_internal.h): the preset's links before the change and right after it, of which preset load */
+static struct {
+    struct preset_controls before, after;
+    uint32_t loads;
+    int have, on, told;
+} peek SDRAM_BSS;
+
+SDRAM_FUNC static int same_links(const struct preset_controls *a, const struct preset_controls *b)
+{
+    return a->count == b->count && memcmp(a->c, b->c, a->count * sizeof a->c[0]) == 0;
+}
+
+SDRAM_FUNC void ui_ctl_peek(struct ui_ctx *ui)
+{
+    peek.have = peek.on = 0;
+    if (ui->ctl_global)
+        return;
+    peek.before = ui->rig->preset.controls;
+    peek.loads = ui->rig->loads;
+    peek.have = 1;
+}
+
+SDRAM_FUNC void ui_ctl_peek_arm(struct ui_ctx *ui, int told)
+{
+    if (!peek.have || peek.loads != ui->rig->loads || same_links(&peek.before, &ui->rig->preset.controls))
+        return;
+    peek.after = ui->rig->preset.controls;
+    peek.told = told;
+    peek.on = 1;
+}
+
+void ui_ctl_peek_done(struct ui_ctx *ui)
+{
+    (void)ui;
+    peek.have = peek.on = 0;
+}
+
+SDRAM_FUNC int ui_ctl_peek_end(struct ui_ctx *ui, int back)
+{
+    struct preset_controls *c = &ui->rig->preset.controls;
+    int have = peek.have, on = peek.on;
+    peek.have = peek.on = 0;
+    if (!have || ui->ctl_global || peek.loads != ui->rig->loads)   /* another preset since: not its table */
+        return 0;
+    if (!back && !(on && same_links(c, &peek.after))) {
+        if (on && peek.told)
+            ui_toast(T(MSG_CTL_COPIED));
+        return 0;
+    }
+    if (same_links(c, &peek.before))
+        return 0;
+    c->count = peek.before.count;
+    memcpy(c->c, peek.before.c, sizeof c->c);
+    modulation_update(ui->rig, 0);
+    ui_changed();
+    return 1;
+}
+
 /* the original's list without the CTRL groups and the slots (blocks are links now) */
 const uint8_t ui_functions[] = {
     FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT, FSF_EXP_AB, FSF_PRESET_DOWN,
@@ -689,14 +780,14 @@ const char *ui_key_name(int key)
         0, 0, "EXP 1A", "EXP 1B", "EXP 2", "MOD 1", "MOD 2", "MOD 3", "MOD 4", 0, 0,
     };
     _Static_assert(CK_COUNT == 21, "a name for every key");
-    if (key == CK_COMBO + 3)
+    if (key == CK_COMBO + 3)                    /* BANK as printed on the pedal (the Studio's text) */
         return T(MSG_SHARED_KEY_BANKS);
     if (CK_IS_EXT(key))
-        return T(key == CK_EXT1 ? MSG_SHARED_KEY_EXT1 : MSG_SHARED_KEY_EXT2);
+        return T(key == CK_EXT1 ? MSG_CTLMAP_EXT1 : MSG_CTLMAP_EXT2);
     if (key == CK_AGAIN)
-        return T(MSG_SHARED_KEY_AGAIN);
+        return T(MSG_CTLMAP_PRESET_KEY);
     if (key == CK_TOE)
-        return T(MSG_SHARED_KEY_TOE);
+        return T(MSG_CTLMAP_TOE);
     if (key >= 0 && CK_IS_MIDI(key)) {          /* two at a time ("CC 1 · CC 2") */
         static char midi[2][12];
         static int turn;
@@ -730,6 +821,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     loads_seen = rig->loads;
     rig->scene_auto = !settings->scene_manual;
     i18n_set(settings->language);
+    theme_set(settings->theme);
     top_bar_init();
     gesture_cursor_set(settings->touch_cursor);
     ui_changed();
@@ -752,19 +844,37 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     boot_start();
 }
 
-/* The language changed: every screen is built again in it (texts set once at creation follow too), the one shown
-   entered again where it was. Called from ui_tick, never while a screen handles an event. */
-static void relang(void)
+/* Every screen built again (its texts and colours set once at creation follow the language and the theme), the one
+   shown entered again where it was. Called from ui_tick, never while a screen handles an event. */
+static void rebuild(void)
 {
-    i18n_set(ctx.settings->language);
     top_bar_close();
     for (int i = 0; i < SCR_COUNT; i++) {
         lv_obj_clean(roots[i]);
+        lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
         screens[i]->create(&ctx, roots[i]);
     }
     if (screens[ctx.current]->enter)
         screens[ctx.current]->enter(&ctx);
     ui_changed();
+}
+
+static void relang(void)
+{
+    i18n_set(ctx.settings->language);
+    rebuild();
+}
+
+/* The theme changed. What lives on the top layer is made once (the bar, the sheets, the toast, the notices): its
+   colours are turned into the new theme's where they stand. */
+_Static_assert(THEME_COUNT == SETTINGS_THEMES, "settings.theme holds an enum theme_id");
+static void retheme(void)
+{
+    int from = theme_current();
+    theme_set(ctx.settings->theme);
+    theme_recolour(lv_layer_top(), from);
+    top_bar_retheme();
+    rebuild();
 }
 
 /* ---------------------------------------------------------------- input */
@@ -838,6 +948,18 @@ static int global_input(const struct input_event *ev)
     return 0;
 }
 
+/* EFX left alone by the screen: the chain tab, as MENU on the home screen, from these screens only (the name
+   keyboard, the calibration, the latency test, the bank selection and the menu keep it out) */
+SDRAM_FUNC static int efx_chain(const struct input_event *ev)
+{
+    const uint32_t from = 1u << SCR_ASSIGN | 1u << SCR_TARGET | 1u << SCR_BROWSE | 1u << SCR_PRESETS |
+                          1u << SCR_SETTINGS | 1u << SCR_TUNER | 1u << SCR_LOOPER;
+    if (!ui_pressed(ev, BTN_EFX) || !(from >> ctx.current & 1))
+        return 0;
+    ui_tab(SCR_CHAIN);
+    return 1;
+}
+
 void ui_input(const struct input_event *ev)
 {
     if (idle_input(ev))
@@ -846,7 +968,8 @@ void ui_input(const struct input_event *ev)
         boot_skip();
         return;
     }
-    int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev);
+    int used = alert_input(ev) || top_bar_input(ev) || global_input(ev) || screens[ctx.current]->input(&ctx, ev) ||
+               efx_chain(ev);
     if (ev->type != IN_TURN && (1u << ev->id) == BTN_MENU) {    /* ui_menu_down: held once, released once */
         if (ev->type == IN_HOLD)
             menu_held = 1;
@@ -870,7 +993,8 @@ void ui_tick(void)
     if (engine_overload_take()) {
         rig_overload_bypass(ctx.rig);
         ui_changed();
-        alert_show(T(MSG_UI_OVERLOAD_TITLE), T(MSG_UI_OVERLOAD_TEXT));
+        ui_wake();                              /* a dark screen (SCREEN TIMEOUT) would hide why the sound went dry */
+        alert_show(ALERT_NOTE, T(MSG_UI_OVERLOAD_HEAD), T(MSG_UI_OVERLOAD_BODY));
     }
     if (ctx.rig->loads != loads_seen) {        /* a preset loaded elsewhere (the editor): as ui_load_preset */
         loads_seen = ctx.rig->loads;
@@ -888,6 +1012,8 @@ void ui_tick(void)
         gesture_cursor_set(ctx.settings->touch_cursor);
         if (ctx.settings->language != i18n_lang)
             relang();
+        if (ctx.settings->theme != theme_current())
+            retheme();
         ui_changed();
     }
     if (ctx.rig->gen != rig_gen || globals_generation() != globals_gen) {      /* changed elsewhere (the editor) */
@@ -906,8 +1032,7 @@ void ui_tick(void)
     if (now - meter_at >= METER_MS) {
         meter_at = now;
         engine_stats(&ctx.stats);
-        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak_l, ctx.stats.out_peak_r,
-                       input_pot(POT_MASTER), ctx.stats.worst_ms);
+        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak, ctx.stats.worst_ms, pools_percent());
     }
     if (now - stats_at >= STATS_MS) {
         stats_at = now;
@@ -947,5 +1072,6 @@ void ui_tick(void)
         seen_rev[ctx.current] = ctx.rev;
         screens[ctx.current]->refresh(&ctx);
     }
+    top_bar_commit();
     lv_timer_handler();
 }

@@ -1,3 +1,5 @@
-# 11-drums: the drum machine playing; the MY RHYTHMS list (empty in the simulator)
+# 11-drums: the drum machine playing; playing and following the preset's tempo (CTRL); My rhythms (knob 1 back one
+# style from Rock; empty in the simulator)
 wait:3000 press:DRUM press:MENU wait:700 shot:11_drums
+wait:3000 press:DRUM press:CTRL wait:300 press:MENU wait:700 shot:11_drums_follow
 wait:3000 press:DRUM turn:K1:-1 wait:3000 shot:11_drums_my_rhythms

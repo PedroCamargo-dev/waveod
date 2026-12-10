@@ -1,6 +1,6 @@
-# 03-saving: a preset with an unsaved change (a block switched), the SAVE screen (same place, another place) and
-# the naming keyboard
+# 03-saving: a preset with an unsaved change (a block held on the home screen's row), the save screen (its own
+# place, another place: 01B, a factory preset) and the name keyboard (opened from Name, cleared, LEAD 2 typed)
 wait:3000 long:72,72 wait:800 shot:03_edited
-wait:3000 long:72,72 wait:300 press:SAVE wait:500 shot:03_save
-wait:3000 long:72,72 wait:300 press:SAVE wait:300 turn:MENU:-1 wait:500 shot:03_save_other
-wait:3000 long:72,72 wait:300 press:SAVE wait:300 press:CTRL wait:500 shot:03_name
+wait:3000 long:72,72 wait:800 press:SAVE wait:500 shot:03_save
+wait:3000 long:72,72 wait:800 press:SAVE wait:500 turn:MENU:1 wait:400 shot:03_save_other
+wait:3000 long:72,72 wait:800 press:SAVE wait:500 tap:230,142 wait:500 long:340,247 wait:300 tap:403,176 tap:125,138 tap:32,176 tap:125,176 tap:210,247 tap:78,101 wait:300 shot:03_name

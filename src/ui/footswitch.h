@@ -22,6 +22,12 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev);
    release or hold does not act when it comes after that screen closed. */
 void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev);
 
+/* Why key k's press (A..D, BANK -/+) does not act the moment it is stepped on in `mode` (an enum control_mode bit),
+   as the loaded preset plays it: it has a second function (acts when lifted, unless held to switch), its long press
+   is in use (acts when lifted), or it is in a pair with links (acts a moment late); FS_LATE_NONE = at once. */
+enum fs_late { FS_LATE_NONE, FS_LATE_HOLD, FS_LATE_SECOND, FS_LATE_PAIR };
+int footswitch_acts_late(struct ui_ctx *ui, int k, int mode);
+
 /* Run what pressing key k (0..3 = A..D) does in the current mode, e.g. from a touch on its card. */
 void footswitch_press(struct ui_ctx *ui, int key);
 

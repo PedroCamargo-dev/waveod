@@ -127,19 +127,24 @@ set(WAVEOD_APP_SOURCES
     ui/theme.c
     ui/ui.c
     ui/widgets/analyzer.c
-    ui/widgets/block.c
+    ui/widgets/block_pills.c
+    ui/widgets/card_row.c
+    ui/widgets/dock.c
+    ui/widgets/fs_keys.c
+    ui/widgets/list_col.c
     ui/widgets/mod_graph.c
-    ui/widgets/param_cell.c
-    ui/widgets/row_list.c
+    ui/widgets/segs.c
+    ui/widgets/sheet.c
+    ui/widgets/strip.c
+    ui/widgets/tile.c
     ui/widgets/top_bar.c
-    ui/fonts/font_body_14.c
+    ui/fonts/font_body_16.c
     ui/fonts/font_hero_76.c
-    ui/fonts/font_label_12.c
+    ui/fonts/font_label_14.c
     ui/fonts/font_letter_26.c
     ui/fonts/font_note_140.c
-    ui/fonts/font_tag_12.c
+    ui/fonts/font_tag_15.c
     ui/fonts/font_title_40.c
-    ui/fonts/font_value_14.c
     ui/fonts/font_value_20.c
     ui/fonts/font_value_26.c
     usb/usb_audio.c
@@ -188,6 +193,7 @@ set(WAVEOD_HOST_SOURCES
     host/host_system.c
     host/host_touch.c
     host/host_usb.c
+    host/host_window.c
     host/png.c
     host/main_host.c
 )
@@ -205,7 +211,7 @@ set(WAVEOD_TESTED_SOURCES
     engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
-    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c
+    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
 )
 
 # the unit tests (paths relative to tests/)

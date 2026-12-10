@@ -51,9 +51,10 @@ SETTING_IDS = dict(
     input_mode=1, input_level=2, aux=3, cabs=4, usb_mode=5, usb_rec=6, usb_mon=7, usb_wet=8, usb_aux=9,
     midi_source=10, midi_trs=11, midi_usb=12, clock_source=13, clock_out=14, eq_on=15, tempo=16, exp2_jack=17,
     ext1=18, ext2=19, exp1_min=20, exp1_max=21, exp2_min=22, exp2_max=23, bank_select=24, standby=25,
-    a4=32, tuner_mute=33, tuner_strobe=34, brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
+    a4=32, tuner_mute=33, tuner_strobe=34,   # tuner_strobe: 0 needle, 1 strobe, 2 poly brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
+    tuner_mono=43,                                                  # retired: the six-string view is tuner_strobe=2 (Poly)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param

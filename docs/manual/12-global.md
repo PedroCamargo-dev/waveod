@@ -1,255 +1,331 @@
 # 12. Global settings
 
-Global settings are the same for every preset: the input and outputs, USB audio, MIDI, the tuner, the display and
-so on. This chapter also covers the GLOBAL EQ on the pedal's output and the latency test.
+Global settings are the same for every preset: the input and outputs, USB audio, the expression pedals, MIDI, the
+display and so on. This chapter covers the settings screen, the output EQ on the pedal's output, and the latency
+test.
 
-## GLOBAL
+## The settings
 
-![GLOBAL, first page](images/12_global.png)
+![The settings, page 1, with USB audio selected](images/12_global.png)
 
-Press **GLOBAL** (or tap `GLOBAL` on the MENU screen). The settings are grouped in twelve cards, six per page; the bar
-under the cards shows which page you are on. Each card shows its name and what it is set to. The selected card's
-settings are in the three boxes at the bottom, on **Knobs 1, 2, 3**; when a card has more than three, **‹** and **›**
-beside the boxes show the others.
+Press **GLOBAL** (or tap `Settings` on the [menu screen](01-getting-around.md#the-menu-screen)). The settings are
+sorted into twelve groups, shown as cards, six on each page: `Page 1` and `Page 2` at the right of the top bar say
+which page you are on. Each card shows the group's name and, under it, what it is set to. The white ring marks the
+selected group.
 
-Changes are heard at once. The pedal stores them when you leave the screen.
+The selected group's settings are on the [knob cards](01-getting-around.md#the-knob-cards) at the bottom, three at a
+time, one on each of **Knobs 1, 2, 3**. The line under the title says what pushing the **MENU knob** does there:
 
-![GLOBAL, second page, with PRESETS selected](images/12_global_page2.png)
+- `Display · 1 of 2 · push MENU for more`: the group has more than three settings; push the **MENU knob** for the
+  next three.
+- `Output EQ · push MENU to open`: the group opens a screen of its own (the pedal calibration, the output EQ, the
+  actions of every preset, the latency test, `About`).
+- `Tuner · 1 of 2 · MENU for more · tap to open`: the group has both. Push the **MENU knob** for its next settings;
+  tap the group again to open its screen (the tuner).
+- `The same for every preset · saved when you leave`: all of the group's settings are on the cards.
+
+A grey knob card only shows a value: the knob under it does nothing, and a tap on it opens what it shows (a pedal's
+calibration, the actions of every preset, the latency test).
+
+Changes are heard at once. The pedal stores them when you leave the settings; if that fails it says
+`Could not save the settings`.
+
+![The settings, page 2, with Display selected](images/12_global_page2.png)
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Select a card (the page follows). |
-| **MENU knob**: push | Open what the card opens (the tuner, the pedal calibration, the GLOBAL EQ, the global links, the latency test), or show the card's next settings. |
-| **Knobs 1, 2, 3** | Change the setting above them. |
-| **EXIT**, **GLOBAL**, or **‹** in the top bar | Back. If the diagnostics panel is shown, **EXIT** and **GLOBAL** hide it first. |
-| Tap a card | Select it. Tap it again: the same as pushing the **MENU knob**. |
-| Swipe the cards sideways | The other page. |
-| Tap a setting | Open it (`OPEN »`, `EDIT »`), or step it to its next value. |
-| Drag a setting sideways | Change it. |
-| Tap **‹** or **›** beside the boxes | The card's other settings. |
-| Other buttons, footswitches | As on every screen (see [Getting around](01-getting-around.md)). |
+| **MENU knob**: turn | Select a group. The page follows. |
+| **MENU knob**: push | Open what the group opens, or show its next three settings (on `Tuner`, which has both: its next settings). |
+| **Knobs 1, 2, 3** | Change the setting on the card above each. |
+| **EXIT**, **GLOBAL** or **‹** | Back to the screen you came from. |
+| **EFX** | The chain. |
+| Tap a group | Select it. Tap it again: the same as pushing the **MENU knob** (on `Tuner`: open the tuner). |
+| Swipe the groups sideways, or tap `Page 1` / `Page 2` | The other page. |
+| Tap a knob card | Step the setting to its next value (a setting with a range goes one step up). A grey card: open what it shows. |
+| Drag a knob card sideways | Change the setting: to the right raises it, to the left lowers it. |
+| **CTRL** | Nothing. |
+| Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
-### `IN / OUT`
+The groups, page 1: `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack`.
+Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 
-| Setting | What it does |
-|---|---|
-| `INPUT` | `ACOUSTIC`, `GUITAR` or `LINE`: sets the input for what you plug into it (an acoustic guitar, an electric guitar, or a line-level source). |
-| `IN LEVEL` | The input level, −20 to +20 dB, before the effects. |
-| `CAB ON OUTPUTS` | `L AND R`, `L ONLY`, `R ONLY` or `NONE`: which outputs get the Cab and IR blocks. The other output gets the same sound without them, for example to feed a real guitar amp. See [the Cab block](../cab.md). |
-| `AUX IN LEVEL` | The volume of the AUX IN jack, 0 to 100. |
-
-### `TUNER`
+### `Input and output`
 
 | Setting | What it does |
 |---|---|
-| `TUNER` | `OPEN »` opens the tuner (see [Tuner](09-tuner.md)). |
-| `A4 REFERENCE` | The tuner's reference pitch, 430 to 450 Hz. |
-| `TUNER AUDIO` | `MUTE` silences the output while the tuner is open; `ON` lets the sound through. |
-| `DISPLAY` | `NEEDLE`, `STROBE` or `POLY`: how the tuner shows the note, or the six strings together. |
+| `Input` | `Acoustic`, `Guitar` (as the pedal comes) or `Line`: sets the input for what you plug into it (an acoustic guitar, an electric guitar, or a line-level source such as a keyboard). |
+| `Input level` | The input level before the effects, −20 to +20 dB (`0 dB` as the pedal comes). |
+| `Cab sound on` | Which outputs get the Cab and IR blocks: `Left and right` (as the pedal comes), `Left only`, `Right only` or `Neither`. The other output gets the same sound without them, for example to feed a real guitar amp. See [the Cab block](../cab.md). |
+| `Aux in level` | The volume of the AUX IN jack, 0 to 100 (`50` as the pedal comes). |
 
-On this card, pushing the **MENU knob** opens the tuner; to reach `DISPLAY`, tap **›**.
-
-### `USB AUDIO`
+### `Tuner`
 
 | Setting | What it does |
 |---|---|
-| `CHANNELS` | `6 IN / 4 OUT` (the factory setting) or `2 IN / 2 OUT`: how many audio channels the computer sees. After a change the computer finds the pedal again. `2 IN / 2 OUT` is audio only: there is no USB MIDI, so waveod Studio cannot connect. |
-| `REC LEVEL` | The level of recording channels 1 and 2 on the computer, −20 to +20 dB. |
-| `PC RETURN` | The level of the computer's sound in the pedal's outputs, −20 to +20 dB. |
-| `RECORDING 1 / 2` | `DRY / DRY`, `WET / DRY`, `DRY / WET` or `WET / WET`: whether recording channels 1 and 2 get your dry guitar or the sound with effects. |
-| `AUX IN REC` | `ON` mixes the AUX IN jack into the recording too. |
+| `A4 reference` | The tuner's reference pitch, 430 to 450 Hz (`440 Hz` as the pedal comes). |
+| `Sound while tuning` | `Muted` (as the pedal comes) silences the output while the tuner is open; `On` lets the sound through. |
+| `Tuner view` | `Needle` (as the pedal comes), `Strobe` or `Poly`: how the tuner shows the note, or the six strings together with each one's cents ([The six strings together](09-tuner.md#the-six-strings-together)). Tapping the scale steps through the three, and the screen obeys. |
 
-### `EXP PEDALS`
+Tapping the group again opens the tuner (see [Tuner](09-tuner.md#the-tuner)).
 
-| Setting | What it does |
-|---|---|
-| `EXP 1`, `EXP 2` | Each pedal's calibrated range (`0 – 200`), and a bar that follows the pedal as you move it. Tap to calibrate that pedal. |
-| `CALIBRATE` | `OPEN »` opens the calibration (also with the **MENU knob**). See [Controls](07-controls.md). |
-
-### `GLOBAL EQ`
+### `USB audio`
 
 | Setting | What it does |
 |---|---|
-| `GLOBAL EQ` | `ON` or `OFF`: the whole EQ on the pedal's output. |
-| `BANDS` | `EDIT »` opens the GLOBAL EQ screen (below; also with the **MENU knob**). |
+| `Channels` | `6 in · 4 out` (as the pedal comes) or `2 in · 2 out`: how many audio channels the computer sees. After a change the computer finds the pedal again. `2 in · 2 out` is audio only: there is no USB MIDI, so waveod Studio cannot connect. |
+| `Recording level` | The level of recording channels 1 and 2 on the computer, −20 to +20 dB. |
+| `Computer's sound` | The level of the computer's sound in the pedal's outputs, −20 to +20 dB. |
+| `Recording 1 / 2` | Whether recording channels 1 and 2 get your dry guitar or the sound with the effects: `Dry / dry`, `Wet / dry`, `Dry / wet` or `Wet / wet` (as the pedal comes). |
+| `Aux in recorded` | `On` (as the pedal comes) mixes the AUX IN jack into the recording too; `Off` leaves it out. |
 
-### `EXP 2 / EXT. FS`
+### `Expression pedals`
 
 | Setting | What it does |
 |---|---|
-| `EXP 2 JACK` | What is plugged into the **EXP 2 jack**: `PEDAL` (an expression pedal), `1 FOOTSWITCH` or `2 FOOTSWITCHES`. Set as a footswitch input, the jack no longer moves the EXP 2 links. |
-| `EXT. FS 1` | What the first external footswitch does when it has no links on the controls screen ([Controls](07-controls.md)), when you let it go: `-` (nothing), `CTRL 1` to `CTRL 4` (what **A** to **D** do in `STOMP` mode), `TAP`, `LOOPER`, `DRUMS`, `RHYTHM -`, `RHYTHM +`, `TUNER`, `EXP A/B`, `PRESET -`, `PRESET +`, `BANK -`, `BANK +`, `PRESET A` to `PRESET D`, `MODE` (the next footswitch mode). |
-| `EXT. FS 2` | The same for the second footswitch (only with `2 FOOTSWITCHES`). |
+| `Pedal 1`, `Pedal 2` | Each pedal's calibrated range (`0 – 200` as the pedal comes), with a bar that follows the pedal as you move it. Shown only: tap a card to calibrate that pedal. |
+
+Pushing the **MENU knob** on this group opens the pedal calibration of pedal 1 (`Calibrate pedal 1`); tap `Pedal 2`
+for the second pedal. [Calibrating the expression pedals](07-controls.md#calibrating-the-expression-pedals) explains
+the calibration.
+
+### `Output EQ`
+
+| Setting | What it does |
+|---|---|
+| `Output EQ` | `On` or `Off` (as the pedal comes): the whole EQ on the pedal's output. |
+
+Pushing the **MENU knob** on this group opens the output EQ ([below](#the-output-eq)).
+
+### `Pedal 2 jack`
+
+What is plugged into the EXP 2 jack, and what external footswitches plugged there do.
+
+| Setting | What it does |
+|---|---|
+| `Pedal 2 jack` | `A pedal` (an expression pedal, as the pedal comes), `1 footswitch` or `2 footswitches`. Set for footswitches, the jack no longer moves what pedal 2 moves. |
+| `Footswitch 1` | What the first external footswitch does when you let it go, when it has no action of its own on the footswitch map ([External footswitches](07-controls.md#external-footswitches)): `-` (nothing, as the pedal comes), `CTRL 1` to `CTRL 4` (what **A** to **D** do in Stomp mode), `Tap tempo`, `Looper`, `Drums`, `Rhythm −`, `Rhythm +`, `Tuner`, `Pedal side A/B` (pedal 1 to its other side), `Preset −`, `Preset +`, `Bank −`, `Bank +`, `Preset A` to `Preset D` (that letter in the bank playing), `Next mode`. |
+| `Footswitch 2` | The same for the second footswitch (only with `2 footswitches`). |
 
 ### `MIDI`
 
 | Setting | What it does |
 |---|---|
-| `INPUT` | `TRS ONLY`, `USB ONLY` or `TRS AND USB`: where the pedal takes MIDI program and control changes from. |
-| `TRS CHANNEL`, `USB CHANNEL` | The MIDI channel each port listens on: `OMNI` (all) or 1 to 16. |
-| `TEMPO SOURCE` | Who sets the tempo. `INTERNAL`: tap tempo, not the MIDI clock. `TRS CLOCK` or `USB CLOCK`: only the MIDI clock from that port. `EXTERNAL CLOCK`: only the MIDI clock, from either port. `INTERNAL + CLOCK`: both. When tap tempo is not allowed, a tap shows `TEMPO: EXTERNAL MIDI CLOCK`. |
-| `SEND CLOCK` | `OFF`, `TRS`, `USB` or `TRS AND USB`: sends MIDI clock at the current tempo. |
+| `MIDI in` | Where the pedal takes MIDI program and control changes from: `Jack only`, `USB only` or `Jack and USB` (as the pedal comes). The jack is the MIDI TRS jack. |
+| `Jack channel`, `USB channel` | The MIDI channel each port listens on: `Omni` (every channel, as the pedal comes) or 1 to 16. |
+| `Tempo from` | What can set the tempo while you play. `Internal`: tap tempo; the MIDI clock is ignored. `Jack clock` or `USB clock`: only the MIDI clock from that port; tap tempo does nothing. `External clock`: only the MIDI clock, from either port. `Internal and clock` (as the pedal comes): both. When tap tempo is not allowed, a tap shows `Tempo: external MIDI clock`. The tempo you give a preset on the chain is not affected. |
+| `Send clock` | `Off` (as the pedal comes), `Jack`, `USB` or `Jack and USB`: sends MIDI clock at the current tempo. |
 
-### `PRESETS`
-
-| Setting | What it does |
-|---|---|
-| `GLOBAL TEMPO` | `OFF`, or 40 to 300 BPM. While it is on, every preset uses this tempo instead of its own. |
-| `SPILLOVER` | `OFF`, `UP TO 2 s`, `UP TO 5 s`, `UP TO 10 s` (the factory setting) or `UP TO 20 s`: when you change presets, the delays and reverbs of the preset you left keep ringing for at most that long. It takes effect from the next preset change. See [Spillover](../spillover.md). |
-| `KNOBS IN SCENE` | `AUTO` (the factory setting): a parameter you turn while the scenes are in use gets its own value in each scene. `MANUAL`: only the parameters set to `VALUE PER SCENE: YES` do. See [Scenes](06-scenes.md). |
-| `CAB / IR ENGINE` | `WAVEOD` (the factory setting) or `ORIGINAL`: the sound engine of the Cab and IR blocks. The preset reloads when you change it. See [the Cab block](../cab.md). |
-| `BANK SELECT` | `WAIT` (the factory setting): **BANK −** and **BANK +** open the BANK screen, and the preset playing goes on until you choose one with **A**–**D** ([Playing live](02-playing-live.md)). `INSTANT`: they load the preset with the same letter in the next bank at once. The original firmware keeps the same setting. |
-
-### `CONTROLS`
+### `Presets`
 
 | Setting | What it does |
 |---|---|
-| `LINKS` | The number of global links (`24 »`); opens them. Global links work in every preset, wherever the preset has no link of its own. See [Controls](07-controls.md). |
+| `Global tempo` | `Off` (as the pedal comes), or 40 to 300 BPM. While it is on, every preset uses this tempo instead of its own. |
+| `Trails` | `Off`, `Up to 2 s`, `Up to 5 s`, `Up to 10 s` (as the pedal comes) or `Up to 20 s`: when you change presets, the delays and reverbs of the preset you left keep ringing for at most that long. It takes effect from the next preset change. See [Spillover](../spillover.md). |
+| `Knobs in scenes` | `Auto` (as the pedal comes): a knob you turn while a scene is in play gets its own value in each scene. `Manual`: only the knobs set to a value per scene do. See [Knobs in scenes](06-scenes.md#knobs-in-scenes). |
+| `Cab / IR engine` | `waveod` (as the pedal comes) or `Original`: the sound engine of the Cab and IR blocks. The preset reloads when you change it. See [the Cab block](../cab.md). |
+| `Bank change` | `Wait` (as the pedal comes): **BANK −** and **BANK +** open the bank selection, and the preset playing goes on until you choose one with **A**–**D**. `Instant`: they load the preset with the same letter in the previous or next bank at once. See [The bank selection](02-playing-live.md#the-bank-selection). |
 
-### `DISPLAY`
-
-![DISPLAY, its second settings: LANGUAGE and SCENE SCREEN on CHAIN + BANK](images/12_global_display.png)
-
-| Setting | What it does |
-|---|---|
-| `BRIGHTNESS` | The screen's brightness, 10 to 100 % (60 % from the factory). |
-| `SCREEN TIMEOUT` | `NEVER` (the factory setting), or 1, 5, 10, 30 or 60 minutes: when no control is touched for that long, the screen goes dark to spare the display. The next control lights it again. A footswitch also does its job, so the song goes on; a knob, button or touch only wakes the screen. Moving the MASTER knob or an expression pedal wakes it too. The original firmware keeps the same setting (its Display Time). |
-| `TOUCH MARK` | `ON` shows a mark and its position under your finger, to check the touch screen. |
-| `LANGUAGE` | `ENGLISH`, `PORTUGUÊS`, `ESPAÑOL`, `DEUTSCH` or `ITALIANO`: the language of the screens. They change at once. |
-| `INITIAL PAGE` | `LAST USED` (the factory setting): the pedal starts in the footswitch mode it was left in. `PRESET`, `STOMP` or `SCENES`: it always starts in that mode, whichever one was in use when it was turned off, and `EXIT` (with nothing to go back to) and a held `EXIT` go there too. Read at start-up. |
-| `SCENE SCREEN` | `CARDS` (the factory setting), `CHAIN` or `CHAIN + BANK`: how the SCENES screen looks. `CHAIN` shows a small map of the chain above the four scenes, each block lit while it is on; `CHAIN + BANK` also puts BANK − and BANK + over C and D ([Playing live](02-playing-live.md#the-scenes-screen)). |
-
-### `LATENCY`
+### `Controls`
 
 | Setting | What it does |
 |---|---|
-| `TEST` | The last result (`3.47 ms »`), or `MEASURE »` before the first test. Opens the latency test (below). |
+| `Actions of every preset` | How many actions work in every preset (`20` as the pedal comes; the group's card says `20 in every preset`). Shown only: tap it to see them. |
 
-### `SYSTEM`
+Pushing the **MENU knob** on this group opens the footswitch map with `Every preset` under its title: the actions of
+every preset, which work wherever the preset has none of its own.
+[Actions of every preset](07-controls.md#actions-of-every-preset) explains them.
+
+### `Display`
 
 | Setting | What it does |
 |---|---|
-| `CPU TEMP.` | The processor's temperature, with the highest since the pedal started (`MAX 57°`). It turns red from 85 °C. |
-| `CPU CLOCK` | `600 MHz` (the factory setting, the original firmware's clock), `696 MHz`, `720 MHz`, or the experimental `792 MHz` and `816 MHz`: a faster processor gives the effects more room (see [Overclock](#overclock) below). |
-| `CPU/RAM/FLASH` | The clocks of the processor, the memory and the flash, in MHz, as the pedal measures them. Shown only. |
-| `BOOTLOADER` | Whether the part of the pedal that installs firmware updates is protected from being overwritten: `PROTECTED`, `UNPROTECTED`, `FAILED` or `UNSUPPORTED`. Shown only. |
-| `DIAGNOSTICS` | `SHOWN` puts a panel of technical details over the screen, for troubleshooting. **EXIT** hides it. |
-| `PROTECTION` | Tests the pedal's crash protection. Choose `FAULT`, `HANG` or `HANG, NO IRQ` with the knob, then tap it: the pedal crashes on purpose, restarts and tells you what happened. Your settings are stored first, but unsaved changes to the preset are lost. |
-| `VERSION` | The firmware version. |
+| `Brightness` | The screen's brightness, 10 to 100 % in steps of 10 (`60%` as the pedal comes). |
+| `Screen turns off` | `Never` (as the pedal comes), or `After 1 min`, 5, 10, 30 or 60 minutes: when no control has been touched for that long, the screen goes dark. The next control lights it again; moving **MASTER** or an expression pedal does too. See [When the screen goes dark](01-getting-around.md#when-the-screen-goes-dark). |
+| `Language` | `English`, `Português`, `Español`, `Deutsch` or `Italiano`: the language of the screens. They change at once. |
+| `Initial page` | `Last used` (as the pedal comes): the pedal starts in the footswitch mode it was left in. `Preset`, `Stomp` or `Scenes`: it always starts in that mode, whichever one was in use when it was turned off, and **EXIT** (with nothing to go back to) and a held **EXIT** go there too. Read at start-up. |
+| `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own) or `Light` (white cards on a light ground). They change at once. |
+| `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
+| `Scenes screen` | How the Scenes home screen looks: `Cards` (as the pedal comes), `Chain` (a small map of the chain above the four scenes, each block lit while it is on) or `Chain + bank` (the same, with **BANK −** and **BANK +** over scenes 3 and 4). See [The chain views](02-playing-live.md#the-chain-views). |
 
-### Pedal calibration
+### `Latency`
 
-`EXP PEDALS` › `CALIBRATE` sets the range of the expression pedals. [Controls](07-controls.md) explains it.
+| Setting | What it does |
+|---|---|
+| `Last test` | The last result of the latency test (`3.27 ms`), or `Not measured`. Shown only: tap it to open the test. |
 
-### Overclock
+Pushing the **MENU knob** on this group opens the latency test ([below](#the-latency-test)).
 
-`SYSTEM` › `CPU CLOCK` sets the processor's speed. The original firmware runs it at 600 MHz; a faster clock gives
-every effect more room in the same proportion: about 20 % more at 720 MHz, 36 % more at 816 MHz. A preset that
-overloads at 600 MHz (the pedal switches its blocks off) can play at a faster clock. The clock changes at once,
-without a restart, and the pedal keeps it when you turn it off.
+### `About`
+
+![About this pedal](images/12_global_about.png)
+
+The card shows the firmware version (`Version v0.4.1`), or the processor's clock and temperature while it runs
+faster. Push the **MENU knob** on it, or tap it again, for the page `About this pedal`: a list of rows, each with its
+value at the right. A row with **›** after its value does something when you push the **MENU knob**.
+
+| Row | What it shows |
+|---|---|
+| `Version` | The firmware version. |
+| `Processor` | The processor's temperature, the highest since the pedal started (`max 61 °C`), and its clock (`600 MHz`). The temperature turns red from 85 °C. |
+| `Faster processor` | `Off` (600 MHz, as the pedal comes), `696 MHz`, `720 MHz`, or the experimental `792 MHz` and `816 MHz`. See [The faster processor](#the-faster-processor). |
+| `Startup protection` | Whether the part of the pedal that installs firmware updates is protected from being overwritten: `On` (in green), `Off`, `Failed` (in red) or `Not supported`. Shown only. |
+| `Diagnostics` | `Show` puts a panel of technical details over the screen, for troubleshooting; `Hide`, **EXIT** or **GLOBAL** takes it away. |
+| `CPU · RAM · flash` | The clocks of the processor, the memory and the flash, in MHz, as the pedal measures them. Shown only. |
+| `Crash test` | Tests the pedal's protection against crashes. Choose `Fault`, `Hang` or `Hang, no IRQ` with a knob, then push the **MENU knob**: the pedal crashes on purpose, restarts and tells you what happened (`Pedal restarted`). Your settings are stored first, but unsaved changes to the preset are lost. With `Choose` it does nothing. |
+
+| Control | What it does |
+|---|---|
+| **MENU knob**: turn | Move the white ring to a row. |
+| **MENU knob**: push | On `Faster processor`: one step faster. On `Diagnostics`: show or hide the panel. On `Crash test`: run the test chosen. |
+| **Knobs 1, 2, 3** | Change the value of the row with the white ring (`Faster processor`, `Diagnostics`, `Crash test`). |
+| Tap a row | Move the white ring there and do what pushing the **MENU knob** does. |
+| Drag up or down | Scroll the list. |
+| Drag a row sideways | Change its value. |
+| **EXIT**, **GLOBAL** or **‹** | Back to the groups. While the diagnostics are shown: hide them first. |
+| **EFX** | The chain (nothing while the diagnostics are shown). |
+| **CTRL** | Nothing. |
+| Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
+
+### The faster processor
+
+Settings › `About` › `Faster processor` sets the processor's speed. The pedal's original firmware runs it at
+600 MHz; a faster clock gives every effect more room in the same proportion: about 20 % more at 720 MHz, 36 % more
+at 816 MHz. A preset that is `Too much for the processor` at 600 MHz (the pedal turns its blocks off) can play at a
+faster clock. The clock changes at once, without a restart, and the pedal keeps it when you turn it off.
 
 Every clock above 600 MHz is past what the chip's maker rates it for, and needs a higher core voltage: the chip runs
-hotter and may not last as long. 792 and 816 MHz are experimental. So the first step up from 600 MHz shows a
-warning, then opens the [naming keyboard](03-saving.md#the-naming-keyboard) titled `TYPE TURBO · 696 MHz` (the
-clock you chose): type `TURBO` and tap `OK`. Another word turns the counter into a red `TYPE TURBO`; **EXIT** leaves
-the clock at 600 MHz. Moving between the faster clocks, or back to 600 MHz, needs no confirmation.
+hotter and may not last as long. 792 and 816 MHz are experimental. So the first step up from `Off` asks first:
 
-The pedal goes back to 600 MHz by itself, and tells you why at start-up or at once:
+![The faster processor's warning, over the keyboard where TURBO is typed](images/12_global_turbo.png)
 
-- **Too hot.** When `CPU TEMP.` stays at 85 °C or above for 3 seconds with the overclock on, the pedal drops to 600
-  MHz and shows `CPU TOO HOT`. Turn the overclock on again once it has cooled down.
+1. A message in a box, `TURBO`, says what the faster clock does. Tap `OK` or press any button.
+2. The name keyboard ([The name keyboard](03-saving.md#the-name-keyboard)) shows, titled `Type TURBO`, with the
+   clock you chose under it (`Turns on 696 MHz`). Type `TURBO` (capitals or not) and tap `Done`, or press **SAVE**.
+   The settings come back at `About this pedal`, with the new clock.
+3. Another word is not taken: the counter at the right reads `Type TURBO` and the keyboard stays. **EXIT** leaves
+   the processor at 600 MHz.
+
+Moving between the faster clocks, or back to `Off`, asks nothing.
+
+The pedal goes back to 600 MHz by itself, and tells you why in a message in a box:
+
+- **Too hot.** When `Processor` stays at 85 °C or above for 3 seconds with a faster clock, the pedal drops to
+  600 MHz and shows `CPU too hot`. Turn the faster clock on again once it has cooled down.
 - **Very hot.** At 95 °C the chip's own protection restarts the pedal, whatever the clock. It comes back at 600 MHz
-  and says the CPU overheated. This protection comes on once the chip has been below 80 °C.
-- **After a crash.** A crash with the overclock on, or a restart by the chip's watchdog, brings the pedal back at
-  600 MHz.
-- **On request.** Hold **EXIT** while you power the pedal on: it starts at 600 MHz (and in safe mode, without the
-  power-up preset).
+  and says the processor overheated. This protection comes on once the chip has been below 80 °C.
+- **After a crash.** A crash with a faster clock, or a restart by the chip's watchdog, brings the pedal back at
+  600 MHz (`Overclock off`).
+- **On request.** Hold **EXIT** while you power the pedal on: it starts at 600 MHz, in `Safe mode`, without loading
+  the power-up preset.
 
-## GLOBAL EQ
+#### How to turn on the faster processor
 
-![The GLOBAL EQ, band 2 raised](images/12_eq.png)
+1. Press **GLOBAL**, turn the **MENU knob** to `About` and push it.
+2. Turn the **MENU knob** to `Faster processor` and turn **Knob 1** one step to the right (`696 MHz`).
+3. Read the message and tap `OK`.
+4. Type `TURBO` and tap `Done`.
+5. Watch `Processor` for the temperature the first times you play at the new clock.
+
+## The output EQ
+
+![The output EQ, band 2 raised, with the spectrum of a test tone](images/12_eq.png)
 
 An EQ on the pedal's output, after the effects, for every preset: use it to suit the pedal to a room, a PA or
-headphones without touching your presets. Open it with `GLOBAL EQ` on the MENU screen, or GLOBAL › `GLOBAL EQ` ›
-`BANDS`.
+headphones without touching your presets. Open it with `Output EQ` on the menu screen, or Settings › `Output EQ`
+and push the **MENU knob**.
 
-It has nine stages, in the strip under the top line: `L.CUT` (low cut), `L.SHF` (low shelf), `B1` to `B4` (bands 1 to
-4), `H.SHF` (high shelf), `H.CUT` (high cut) and `LEVEL`. A stage's bar is lit while it is on. The graph shows the EQ's
-curve from 20 Hz to 20 kHz, with a round handle per stage at its frequency and gain; `LEVEL 50` is on its top right.
-The boxes at the bottom are the selected stage's `FREQUENCY`, `Q` (how wide the band is) and `GAIN`. `L.CUT` and
-`H.CUT` read `OFF` at the end of their range.
+It has nine stages: `Low cut`, `Low shelf`, `Band 1` to `Band 4`, `High shelf`, `High cut`, and `Level`. The graph
+shows the EQ's curve from 20 Hz to 20 kHz (±18 dB), amber while the EQ is on, with a round handle for each of the
+first eight stages at its frequency and gain: `LC`, `LS`, `1` to `4`, `HS`, `HC`. A stage that is on has a dark
+handle; one that is off a faint one; the selected stage has the white ring, and is amber while it is heard. `Level`
+is the pill at the top right of the graph (`Level 50`).
 
-The top line shows the selected stage's name and four buttons: `FLAT`, `FFT`, `EQ ON` / `EQ OFF` (the whole EQ) and
-`ON` / `OFF` (the selected stage).
+The line under the title says whether the selected stage is on (`Band 2 is on`, `Band 2 is off`); for `Level` it
+says `Level after the EQ`. The knob cards are the selected stage's values, grey while the stage or the whole EQ is
+off:
 
-- `FFT`: behind the curve, a picture of what you are playing: the line is the sound going into the EQ, the filled
-  area the sound coming out. It is on when the pedal starts.
-- `FLAT`: hold it to flatten the EQ: every gain to 0 dB, both cuts off and the level to 50 (the frequencies, the Q
-  and which stages are on stay). The button then reads `UNDO`: tap it to get your EQ back. Any other change makes the
-  flat EQ final.
+| Card | What it sets |
+|---|---|
+| `Frequency` (**Knob 1**) | 20 Hz to 20 kHz. Turn fast for big steps. On `Low cut` and `High cut` the end of the range reads `Off`: the cut does nothing there. |
+| `Width` (**Knob 2**) | How wide the stage is (its Q), 0.10 to 10.00. |
+| `Gain` (**Knob 3**) | −20 to +20 dB. The cuts have none. |
+| `Level` (**Knob 1**, on the `Level` stage) | The level after the EQ, 0 to 100. 50 leaves it as it is. |
+
+At the right of the top bar:
+
+- `Hold to flatten`: hold it to flatten the EQ: every gain to 0 dB, both cuts off and the level to 50 (the
+  frequencies, the widths and which stages are on stay). A message says `EQ flat · Undo puts it back`, and the pill
+  reads `Undo`: tap it to get your EQ back. Any change to a stage, or leaving the screen, makes the flat EQ final.
+  A tap on `Hold to flatten` only shows `Hold to flatten the EQ`.
+- `Spectrum`: behind the curve, a picture of what you are playing: the line is the sound going into the EQ, the
+  filled area the sound coming out. It is on when the pedal starts.
+- `EQ on` / `EQ off`: the whole EQ.
 
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn | Select a stage. |
-| **MENU knob**: push | Turn the stage on or off. |
-| **Knob 1** | `FREQUENCY` (on the `LEVEL` stage: the level). |
-| **Knob 2** | `Q`. |
-| **Knob 3** | `GAIN`. |
-| **EFX** | The whole EQ on or off (`EQ ON` / `EQ OFF`). |
-| **CTRL** | `FFT` on or off. |
+| **MENU knob**: push | Turn the selected stage on or off (not `Level`). |
+| **Knobs 1, 2, 3** | Change the value on the card above each. |
+| **EFX** | The whole EQ on or off (`EQ on` / `EQ off`). |
+| **CTRL** | `Spectrum` on or off. |
 | **EXIT**, **GLOBAL** or **‹** | Back. |
-| Tap a stage, or its handle on the graph | Select it. |
-| Hold a stage | Turn it on or off (when the bar under it fills). |
+| Tap a handle, or `Level 50` | Select that stage. |
+| Hold a handle | Turn that stage on or off. |
 | Drag a handle | Sideways: the frequency; up or down: the gain. A stage that is off turns on. Drag the low or high cut to the edge of the graph to turn it off. |
-| Tap `FFT`, `EQ ON` / `EQ OFF`, `ON` / `OFF` | The same as **CTRL**, **EFX** and pushing the **MENU knob**. |
-| Hold `FLAT` | Flatten the EQ. Tapping it only shows `Hold FLAT to flatten the EQ`. |
-| Tap `UNDO` | Put the EQ back as it was before `FLAT`. |
-| Drag a box sideways | Change it. |
-| Other buttons, footswitches | As on every screen (see [Getting around](01-getting-around.md)). |
+| Hold `Hold to flatten` | Flatten the EQ. |
+| Tap `Undo` | Put the EQ back as it was before it was flattened. |
+| Tap `Spectrum`, `EQ on` / `EQ off` | The same as **CTRL** and **EFX**. |
+| Drag a knob card sideways | Change its value. |
+| Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
-## LATENCY
+The pedal stores the EQ when you leave the screen; if that fails it says `Could not save the EQ`.
+
+## The latency test
 
 ![The latency test, after a test with a cable](images/12_latency.png)
 
-Latency is the short time the sound takes to go through the pedal, from the input to the output. This screen
-measures it. Open it with GLOBAL › `LATENCY`.
+Latency is the short time the sound takes to go through the pedal, from the input to the output. This screen,
+`Latency test`, measures it. Open it with Settings › `Latency` and push the **MENU knob**.
 
 Choose a test on the top row:
 
-- `OUTPUT L` or `OUTPUT R` (`» INPUT`): with a cable from that output to the INPUT jack, it measures the whole pedal,
+- `Out L » input` or `Out R » input`: with a cable from that output to the INPUT jack, it measures the whole pedal,
   without the effects.
-- `FX SEND` (`» FX RETURN`): the same through the FX loop jacks.
-- `OUTPUT L` (`» AUX IN`): the same from output L to the AUX IN jack. The AUX IN level in GLOBAL does not change
-  the result.
-- `PRESET` (`NO CABLE`): what the active preset adds on top. The test signal goes through the preset instead of a
-  cable, and the outputs are muted. With delays or reverbs in the preset, the first strong sound counts.
+- `Send » return`: the same through the FX loop jacks, with a cable from FX SEND to FX RETURN.
+- `Out L » aux in`: the same from output L to the AUX IN jack. Settings › `Input and output` › `Aux in level` does not
+  change the result.
+- `Preset only`: what the preset playing adds on top. No cable: the test signal goes through the preset, and the
+  outputs are muted. With delays or reverbs in the preset, the first strong sound counts.
 
-The line under the cards says what to plug in. The cable tests play a short sweep out of the output (you hear it as a
-click) and look for it at the input. It starts quiet and gets louder if nothing comes back. Eight runs are made; the
-dashes under the button fill as they are done.
+The line under the row says what to plug in. `Measure` starts the test. The cable tests play a short sweep out of
+the output (you hear it as a click) and look for it at the input; they start quiet and get louder if nothing comes
+back (`Signal level -30 dBFS`). Eight runs are made; the dashes under the button fill as they are done. While it
+runs the screen shows `Measuring...` and the button reads `Cancel`.
 
-The result shows in large figures (`3.47 ms`) with the same in samples under it (`153.0 SAMPLES AT 44.1 kHz`). With a
-cable, the bar shows the two parts: the pedal's audio buffers (`BUFFERS 124 · 2.81 ms`) and the converters
-(`CONVERTERS 29.0 · 0.66 ms`); with `PRESET`, `THE PRESET ADDS` how much. The last line shows the runs' range, the
-test level and how well the runs matched (`8 RUNS FROM 153.0 TO 153.0 · -30 dBFS · MATCH 100%`).
+The result shows in large figures (`3.27 ms`) with, beside them, the same in samples (`144.0 samples at 44.1 kHz`),
+the runs' range (`8 runs, all the same`, or `8 runs from 143.0 to 144.0`) and, with a cable, the test level and how
+well the runs matched (`-30 dBFS · match 100%`). The bar at the bottom shows, with a cable, the two parts: the
+pedal's audio buffers (`Buffers 124 · 2.81 ms`, the same for every test) and the converters
+(`Converters 20.0 · 0.45 ms`); with `Preset only`, how much the preset adds (`The preset adds 0.10 ms`).
 
 Other results:
 
-- `· UNSTABLE` after the samples: the runs did not agree. Try again.
-- `NO SIGNAL`: with a cable, `NOTHING CAME BACK, NOT EVEN AT -10 dBFS: CHECK THE CABLE`; with `PRESET`,
-  `THE PRESET LET NOTHING THROUGH (GATE? VOLUME?)`.
-- `CLIPPED`: the input was overloaded even at the lowest level: `USE THE LINE INPUT (GLOBAL » IN / OUT)` (not shown
-  for AUX IN, which has no input type).
-- `CANCELED`: you stopped the test.
+- `· unstable` after the samples, the figures in red: the runs did not agree. Try again.
+- `No signal`: with a cable, `Nothing came back, not even at -10 dBFS: check the cable`; with `Preset only`,
+  `The preset let nothing through (gate? volume?)`.
+- `Clipped`: the input was overloaded even at the lowest level: `Use the line input (Settings » Input and output)`
+  (not shown for the aux in, which has no input type).
+- `Canceled`: you stopped the test.
 
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn, **Knobs 1, 2, 3** | Choose the test (not while one runs). |
-| **MENU knob**: push | `MEASURE`; `CANCEL` while a test runs. |
-| Tap a test | Choose it. |
-| Tap `MEASURE` / `CANCEL` | Start or stop the test. |
-| **EXIT**, **GLOBAL** or **‹** | Back to GLOBAL. A test that is running stops. |
-| Other buttons, footswitches | As on every screen (see [Getting around](01-getting-around.md)). |
+| **MENU knob**: push | `Measure`; `Cancel` while a test runs. |
+| Tap a test | Choose it (not while one runs). |
+| Tap `Measure` / `Cancel` | Start or stop the test. |
+| **EXIT**, **GLOBAL** or **‹** | Back to the settings. A test that is running stops. |
+| **EFX**, **CTRL** | Nothing. |
+| Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). Leaving the screen stops a test that is running. |
 
 A test started from waveod Studio on the computer shows here too.
 
@@ -257,18 +333,18 @@ A test started from waveod Studio on the computer shows here too.
 
 1. Turn off your amp and take off your headphones: the test makes a click.
 2. Connect a cable from output L to the INPUT jack.
-3. Press **GLOBAL**, select `LATENCY` and push the **MENU knob**.
-4. Choose `OUTPUT L` and push the **MENU knob** to start.
+3. Press **GLOBAL**, turn the **MENU knob** to `Latency` (page 2) and push it.
+4. Choose `Out L » input` and push the **MENU knob** to start.
 5. Wait for the eight runs, then read the result.
 
-If it says `CLIPPED`, set GLOBAL › `IN / OUT` › `INPUT` to `LINE` and try again (set it back afterwards).
+If it says `Clipped`, set Settings › `Input and output` › `Input` to `Line` and try again (set it back afterwards).
 
-While the cable is plugged, the pedal's output goes back into its own input. The test mutes the preset while it
+While the cable is plugged in, the pedal's output goes back into its own input. The test mutes the preset while it
 runs, but before and after it the preset can feed back and howl: keep **MASTER** down. With the cable in AUX IN this
-happens when `AUX IN LEVEL` is up or when a row of the preset starts at `AUX`.
+happens when `Aux in level` is up or when a row of the preset starts at the aux in.
 
 ### How to measure what a preset adds
 
 1. Load the preset.
-2. Open the latency test, choose `PRESET` and push the **MENU knob**. No cable is needed.
+2. Open the latency test, choose `Preset only` and push the **MENU knob**. No cable is needed.
 3. The result is the time the preset adds to the pedal's own latency.

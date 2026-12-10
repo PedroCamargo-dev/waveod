@@ -1,18 +1,23 @@
-# 04-chain: the CHAIN screen of factory preset 01A, routing, tempo and volume, SELECT EFFECT, favorites, insert
-wait:3000 press:MENU wait:300 shot:04_chain
-# parallel, with the split selected (tap IN, PARALLEL, then the split's diamond)
-wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:274,182 wait:300 tap:104,72 wait:300 shot:04_parallel
-# dual L/R
-wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:360,182 wait:300 shot:04_dual
-# BPM / VOL in the top bar
-wait:3000 press:MENU wait:300 tap:318,20 wait:300 shot:04_tempo
-# the empty place at the end of row 2
-wait:3000 press:MENU wait:300 tap:410,132 wait:300 shot:04_select_effect
-# save the amp as a favorite, open SELECT EFFECT, scroll to FAVORITES, hold the favorite for its actions
-wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:300 tap:342,105 wait:300 press:SAVE wait:300 press:CTRL wait:3000 drag:70,70:70,230 wait:300 tap:70,66 wait:300 long:300,105 wait:300 shot:04_favorites
-# carry the drive into the gap between the two dynamics blocks
-wait:3000 press:MENU wait:300 down:274,72 wait:400 move:200,80 wait:100 move:104,72 wait:200 shot:04_insert up
-# rows with ends of their own: four cables (row 1 ends in the FX send, row 2 starts at the FX return), row 2's input selected
-wait:3000 rin:1:RTN rout:0:SND press:MENU wait:300 tap:17,132 wait:300 shot:04_lanes
-# the third row on (tap IN, then ROW 3)
-wait:3000 press:MENU wait:300 tap:17,72 wait:300 tap:432,182 wait:400 shot:04_row3
+# 04-chain: the chain of factory preset 01A, carrying a block (into a gap, over the bin), two paths, left and right,
+# rows with their own ends, the third row, tempo and volume, the model list (adding, replacing), favorites
+wait:3000 press:MENU wait:400 shot:04_chain
+# carry the drive into the gap between the gate and the boost
+wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108,68 wait:300 shot:04_insert up
+# carry the drive down onto the bin at the right of the bar under the blocks
+wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,120 wait:100 move:420,150 wait:300 shot:04_remove up
+# two paths (tap IN, Two paths), then the split selected
+wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:290,162 wait:400 tap:108,68 wait:300 shot:04_parallel
+# left and right (tap IN, Left and right)
+wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:355,162 wait:400 shot:04_dual
+# four cables: row 2 starts from the FX return, row 1 ends in the FX send, then row 2's start selected again
+wait:3000 press:MENU wait:400 tap:20,116 wait:300 tap:380,162 wait:400 tap:459,68 wait:300 tap:435,162 wait:400 tap:20,116 wait:300 shot:04_lanes
+# the third row (tap IN, Third row): its start is selected
+wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:432,162 wait:400 shot:04_row3
+# tempo and volume in the top bar
+wait:3000 press:MENU wait:400 tap:330,20 wait:400 shot:04_tempo
+# the model list opened on the empty place at the end of row 2
+wait:3000 press:MENU wait:400 tap:405,116 wait:600 shot:04_add
+# the model list opened for the amp (select it, tap its name in the bar)
+wait:3000 press:MENU wait:400 tap:339,68 wait:300 tap:120,162 wait:600 shot:04_replace
+# save the amp as a favorite (Favorites, Save as favorite, SAVE on the name keyboard), then hold it for its actions
+wait:3000 press:MENU wait:400 tap:339,68 wait:300 tap:120,162 wait:600 drag:70,60:70,250 wait:400 tap:70,65 wait:400 tap:310,65 wait:600 press:SAVE wait:3000 long:310,94 wait:300 shot:04_favorites

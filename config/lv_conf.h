@@ -61,8 +61,9 @@
     /*Size of the memory available for `lv_malloc()` in bytes (>= 2kB)*/
     /* waveod: 80 KB under 1 MB, which the tuner's strummed reading, the chain screen's rows (with the routing's
        model, out of the ITCM), the BANK screen and the CPU clock setting took in the SDRAM (full up to the
-       looper's buffer). The screens use 592 KB of it at most, measured on the PC, where pointers are twice the
-       pedal's (waveod-sim's mem command). */
+       looper's buffer). The screens used 592 KB of it at most before the control screens' views, 626 KB with
+       them (the map and a footswitch's links opened), measured on the PC, where pointers are twice the pedal's
+       (waveod-sim's mem command). */
     #define LV_MEM_SIZE (944 * 1024U)           /*[bytes]*/
 
     /*Size of the memory expand for `lv_malloc()` in bytes*/
@@ -153,15 +154,17 @@
 	 * - bitmaps with transparency may use ARGB8888
 	 */
 
-	#define LV_DRAW_SW_SUPPORT_RGB565		1
-	#define LV_DRAW_SW_SUPPORT_RGB565A8		1
+	/* waveod: the screen, the layers and the canvases are XRGB8888 / ARGB8888 (blended by the RGB888 and ARGB8888
+	   code), the images RGB888 and A8. The other targets are never drawn to: left out, they free ~50 KB of SDRAM. */
+	#define LV_DRAW_SW_SUPPORT_RGB565		0
+	#define LV_DRAW_SW_SUPPORT_RGB565A8		0
 	#define LV_DRAW_SW_SUPPORT_RGB888		1
 	#define LV_DRAW_SW_SUPPORT_XRGB8888		1
 	#define LV_DRAW_SW_SUPPORT_ARGB8888		1
-	#define LV_DRAW_SW_SUPPORT_L8			1
-	#define LV_DRAW_SW_SUPPORT_AL88			1
+	#define LV_DRAW_SW_SUPPORT_L8			0
+	#define LV_DRAW_SW_SUPPORT_AL88			0
 	#define LV_DRAW_SW_SUPPORT_A8			1
-	#define LV_DRAW_SW_SUPPORT_I1			1
+	#define LV_DRAW_SW_SUPPORT_I1			0
 
 	/* Set the number of draw unit.
      * > 1 requires an operating system enabled in `LV_USE_OS`
@@ -188,7 +191,7 @@
         * The circumference of 1/4 circle are saved for anti-aliasing
         * radius * 4 bytes are used per circle (the most often used radiuses are saved)
         * 0: to disable caching */
-        #define LV_DRAW_SW_CIRCLE_CACHE_SIZE 4
+        #define LV_DRAW_SW_CIRCLE_CACHE_SIZE 8
     #endif
 
     #define  LV_USE_DRAW_SW_ASM     LV_DRAW_SW_ASM_NONE
@@ -526,10 +529,10 @@
 /*Optionally declare custom fonts here.
  *You can use these fonts as default font too and they will be available globally.
  *E.g. #define LV_FONT_CUSTOM_DECLARE   LV_FONT_DECLARE(my_font_1) LV_FONT_DECLARE(my_font_2)*/
-#define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(font_body_14)
+#define LV_FONT_CUSTOM_DECLARE LV_FONT_DECLARE(font_body_16)
 
 /*Always set a default font*/
-#define LV_FONT_DEFAULT &font_body_14
+#define LV_FONT_DEFAULT &font_body_16
 
 /*Enable handling large font and/or fonts with a lot of characters.
  *The limit depends on the font size, font face and bpp.

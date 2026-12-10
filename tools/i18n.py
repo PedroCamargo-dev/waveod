@@ -33,7 +33,7 @@ FW_C = os.path.join(ROOT, 'src', 'ui', 'i18n_msgs.c')
 TS = os.path.join(ROOT, 'studio', 'ui', 'src', 'lib', 'i18n', 'strings.ts')
 PY = os.path.join(ROOT, 'studio', 'waveod_studio', 'i18n_strings.py')
 FONTS = os.path.join(ROOT, 'src', 'ui', 'fonts')
-TEXT_FONTS = ('font_body_14', 'font_label_12', 'font_tag_12', 'font_value_20', 'font_value_26', 'font_letter_26',
+TEXT_FONTS = ('font_body_16', 'font_label_14', 'font_tag_15', 'font_value_20', 'font_value_26', 'font_letter_26',
               'font_title_40')                       # the fonts texts are drawn with (not the big digits)
 
 PRINTF = re.compile(r'%[-+ #0]*(\d+|\*)?(\.(\d+|\*))?(hh|h|ll|l|z)?[diuxXfFeEgGcsp%]')

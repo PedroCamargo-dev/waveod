@@ -7,7 +7,8 @@
  *
  * The six open strings (E2 A2 D3 G3 B3 E4 against the reference) are read together and given every so many
  * estimates (dsp/polytune.h); the screen shows them when the tuner's view is TUNER_POLY, or the one note when it
- * is TUNER_NEEDLE / TUNER_STROBE (model/settings.h). The reading does not decide the view.
+ * is TUNER_NEEDLE / TUNER_STROBE (model/settings.h). The reading does not decide the view, and the strings cost
+ * nothing while a one-note view is up.
  */
 #pragma once
 

@@ -1,16 +1,16 @@
 /*
  * Preset or scene name (ui->name_scene): an on-screen keyboard, opened from the save screen or by holding a scene;
- * also a favorite's name (ui->name_fav_slot: save that block as one, ui->name_fav: rename it), where a name another
- * favorite has asks first (JÁ EXISTE · OK SUBSTITUI: OK again replaces that one, a key typed asks no more).
- * Not in the design; keys are the chain
- * blocks' outlined rectangles, the name is shown large on top with its length.
+ * also a footswitch card's name (ui->name_key) and a favorite's name (ui->name_fav_slot: save that block as one,
+ * ui->name_fav: rename it), where a name another favorite has asks first (the counter says so: Done again replaces
+ * that one, a key typed asks no more). The name in a field on top with its caret and length, the keys under it;
+ * the bar says what is named.
  *
- * Touch: tap the keys; hold APAGAR = clear the name. Without touch: MENU turns = key (knob 1 = row), MENU
- * press = type it. SAVE or OK = keep the name, EXIT = back without changes. Either way the save screen comes
+ * Touch: tap the keys; hold Delete = clear the name. Without touch: MENU turns = key (knob 1 = row), MENU
+ * press = type it. SAVE or Done = keep the name, EXIT = back without changes. Either way the save screen comes
  * back; the name is written with the preset.
  *
  * Also the overclock's confirmation (ui->name_turbo, from GLOBAL's CPU CLOCK): a warning on top first, then the
- * word TURBO typed and OK turn it on; anything else typed stays here, EXIT leaves it off.
+ * word TURBO typed and Done turn it on; anything else typed stays here, EXIT leaves it off.
  */
 #include "model/favorites.h"
 #include "model/settings.h"
@@ -23,14 +23,18 @@
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define FIELD_Y   UI_TOPBAR_H
-#define FIELD_H   46
-#define KEYS_Y    (FIELD_Y + FIELD_H + 2)
-#define ROWS      5
-#define PITCH_Y   ((UI_H - KEYS_Y - 2) / ROWS)
-#define PITCH_X   45
+#define FIELD_Y   (UI_TOPBAR_H + 2)
+#define FIELD_H   36
+#define FIELD_PAD 12
+#define CARET_H   20
 #define KEY_GAP   4
-#define KEYS_X    (UI_PAD + (UI_W - 2 * UI_PAD - (10 * PITCH_X - KEY_GAP)) / 2)
+#define KEYS_X    UI_GUTTER
+#define KEYS_Y    (FIELD_Y + FIELD_H + KEY_GAP)
+#define KEY_H     32                        /* no smaller than the outlined keys before */
+#define PITCH_Y   (KEY_H + KEY_GAP)
+#define KEY_W     ((UI_W - 2 * UI_GUTTER - 9 * KEY_GAP) / 10)
+#define PITCH_X   (KEY_W + KEY_GAP)
+#define C_PRESSED C_EDGE                    /* a key under the finger */
 
 static const char *const letters[4] = { "1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM.'/" };
 
@@ -40,13 +44,13 @@ enum { K_CHARS = 40, K_SHIFT = K_CHARS, K_SPACE, K_BACK, K_OK, K_COUNT };
 static const struct { int key, units; } bottom[] = { { K_SHIFT, 2 }, { K_SPACE, 4 }, { K_BACK, 2 }, { K_OK, 2 } };
 
 static struct {
-    lv_obj_t *text, *caret, *count;
+    lv_obj_t *field, *text, *caret, *count;
     lv_obj_t *keys[K_COUNT], *labels[K_COUNT];
     char name[PRESET_NAME_LEN + 1];
     int selected, lower;
     int max;                                /* PRESET_NAME_LEN, SCENE_NAME_LEN or FAV_NAME_LEN */
-    int clash;                              /* the favorite this name would replace: asked, OK again replaces */
-    int wrong;                              /* TURBO: OK with another word */
+    int clash;                              /* the favorite this name would replace: asked, Done again replaces */
+    int wrong;                              /* TURBO: Done with another word */
 } s SDRAM_BSS;
 
 #define TURBO_WORD "TURBO"
@@ -116,7 +120,7 @@ static int favorite_done(struct ui_ctx *ui)
         return 0;
     }
     int err;
-    char text[48];
+    char text[64];                          /* the longest toast with a 16-letter name is 48 bytes (de) */
     if (ui->name_fav >= 0) {
         if (favorites_get(ui->name_fav, &f) != 0)
             return 1;
@@ -199,17 +203,19 @@ static void on_key(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- drawing */
 
+/* a key: the characters on the raised grey, the bottom row's words on the card grey, Done in amber; the cursor is
+   a white ring round it (in the gap between the keys) */
 static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
 {
     int ok = k == K_OK;
-    lv_obj_t *b = theme_box(root, x, y, w, PITCH_Y - KEY_GAP, ok ? C_ACCENT : C_BG);
-    lv_obj_set_style_radius(b, 3, 0);
-    lv_obj_set_style_border_width(b, 2, 0);
-    lv_obj_set_style_border_color(b, rgb(ok ? C_ACCENT : C_BORDER_OFF), 0);
-    lv_obj_set_style_bg_color(b, rgb(ok ? C_TEXT : C_TRACK), LV_STATE_PRESSED);
-    lv_obj_set_style_outline_color(b, rgb(C_TEXT), 0);
-    lv_obj_set_style_outline_pad(b, 2, 0);
-    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_tag_12, ok ? C_BG : C_TEXT, k < K_CHARS ? 0 : 1);
+    uint32_t bg = ok ? C_ACCENT : k < K_CHARS ? C_RAISED : C_SURFACE;
+    lv_obj_t *b = theme_box(root, x, y, w, KEY_H, bg);
+    lv_obj_set_style_radius(b, R_TILE, 0);
+    lv_obj_set_style_bg_color(b, rgb(ok ? C_PRIMARY : C_PRESSED), LV_STATE_PRESSED);
+    lv_obj_set_style_outline_color(b, rgb(C_PRIMARY), 0);
+    lv_obj_set_style_outline_pad(b, 0, 0);
+    /* a character in the biggest type its key takes, the bottom row's words smaller */
+    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, ok ? C_BG : C_PRIMARY, 0);
     lv_obj_center(s.labels[k]);
     gesture_bind(b, on_key, k);
     return b;
@@ -218,24 +224,21 @@ static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    theme_box(root, 0, FIELD_Y + FIELD_H, UI_W, 1, C_LINE);
-    s.text = theme_label(root, &font_value_26, C_TEXT, 0);
-    lv_obj_set_pos(s.text, UI_PAD, FIELD_Y + (FIELD_H - 30) / 2);
-    s.caret = theme_box(root, UI_PAD, FIELD_Y + FIELD_H - 10, 14, 3, C_ACCENT);
-    s.count = theme_label(root, &font_label_12, C_LABEL, 1);
+    s.field = theme_box(root, UI_GUTTER, FIELD_Y, UI_W - 2 * UI_GUTTER, FIELD_H, C_SURFACE);
+    lv_obj_set_style_radius(s.field, R_CARD, 0);
+    s.text = theme_label(s.field, &font_value_20, C_PRIMARY, 0);
+    theme_one_line(s.text, 1);                      /* refresh: as wide as it is, or the room the counter leaves */
+    lv_obj_align(s.text, LV_ALIGN_LEFT_MID, FIELD_PAD, 0);
+    s.caret = theme_box(s.field, FIELD_PAD, (FIELD_H - CARET_H) / 2, 2, CARET_H, C_ACCENT);
+    s.count = theme_label(s.field, &font_label_14, C_SECOND, 0);
     for (int k = 0; k < K_CHARS; k++)
-        s.keys[k] = key_box(root, k, KEYS_X + (k % 10) * PITCH_X, KEYS_Y + (k / 10) * PITCH_Y, PITCH_X - KEY_GAP);
+        s.keys[k] = key_box(root, k, KEYS_X + (k % 10) * PITCH_X, KEYS_Y + (k / 10) * PITCH_Y, KEY_W);
     int x = KEYS_X;
     for (unsigned i = 0; i < sizeof bottom / sizeof bottom[0]; i++) {
         int w = bottom[i].units * PITCH_X - KEY_GAP;
         s.keys[bottom[i].key] = key_box(root, bottom[i].key, x, KEYS_Y + 4 * PITCH_Y, w);
         x += bottom[i].units * PITCH_X;
     }
-    theme_set_text(s.labels[K_SPACE], T(MSG_NAME_SPACE));
-    theme_set_text(s.labels[K_BACK], T(MSG_NAME_DELETE));
-    theme_set_text(s.labels[K_OK], "OK");
-    for (int k = K_SPACE; k <= K_OK; k++)
-        lv_obj_center(s.labels[k]);
 }
 
 static void enter(struct ui_ctx *ui)
@@ -276,37 +279,66 @@ static void enter(struct ui_ctx *ui)
     s.selected = K_OK;
 }
 
+/* the bar: what is named, and whose (the preset's number and name; nothing for a favorite) */
+static void bar(struct ui_ctx *ui)
+{
+    char title[48], note[PRESET_NAME_LEN + 16], label[8];
+    const char *pname = ui->rig->preset.name[0] ? ui->rig->preset.name : T(MSG_SCREENS_UNNAMED);
+    preset_label(ui->rig->index, label);
+    lv_snprintf(note, sizeof note, "%s %s", label, pname);
+    if (ui->name_turbo) {
+        lv_snprintf(note, sizeof note, T(MSG_TURBO_NOTE), settings_cpu_mhz[ui->name_turbo]);
+        lv_snprintf(title, sizeof title, "%s", T(MSG_TURBO_BAR));
+    } else if (naming_favorite(ui)) {
+        lv_snprintf(title, sizeof title, "%s", T(ui->name_fav >= 0 ? MSG_NAME_BAR_FAV_RENAME : MSG_NAME_BAR_FAV));
+        note[0] = 0;
+    } else if (ui->name_key >= 0) {
+        lv_snprintf(title, sizeof title, "%s", T(MSG_NAME_BAR_FOOTSWITCH));
+        if (ui->ctl_global)
+            lv_snprintf(note, sizeof note, "%s", T(MSG_FSKEYS_EVERY));
+    } else if (ui->name_scene >= 0) {
+        lv_snprintf(title, sizeof title, T(MSG_NAME_BAR_SCENE), ui->name_scene + 1);
+    } else {
+        lv_snprintf(title, sizeof title, "%s", T(MSG_SAVE_ROW_NAME));
+        lv_snprintf(note, sizeof note, "%s", label);   /* the name itself is in the field */
+    }
+    top_bar_sub_note(title, note);
+}
+
 static void refresh(struct ui_ctx *ui)
 {
-    char title[48], cur[40], count[16];
-    ui_preset_title(ui, cur, sizeof cur);
-    if (ui->name_turbo)
-        lv_snprintf(title, sizeof title, T(MSG_TURBO_TYPE), settings_cpu_mhz[ui->name_turbo]);
-    else if (naming_favorite(ui))
-        lv_snprintf(title, sizeof title, "%s", T(ui->name_fav >= 0 ? MSG_NAME_TITLE_FAV_RENAME : MSG_NAME_TITLE_FAV));
-    else if (ui->name_key >= 0)
-        lv_snprintf(title, sizeof title, T(MSG_NAME_TITLE_FOOTSWITCH), ui->ctl_global ? "GLOBAL" : cur);
-    else if (ui->name_scene >= 0)
-        lv_snprintf(title, sizeof title, T(MSG_NAME_TITLE_SCENE), ui->name_scene + 1, cur);
-    else
-        lv_snprintf(title, sizeof title, T(MSG_NAME_TITLE), cur);
-    top_bar_sub(title);
-    theme_set_text(s.text, s.name);
-    lv_obj_update_layout(s.text);
+    char count[48];
+    bar(ui);
     size_t len = strlen(s.name);
-    lv_obj_set_x(s.caret, UI_PAD + lv_obj_get_width(s.text) + 2);
-    theme_set_bg(s.caret, (int)len < s.max ? C_ACCENT : C_OFF);
-    lv_snprintf(count, sizeof count, "%d / %d", (int)len, s.max);
-    theme_set_text(s.count, s.wrong ? T(MSG_TURBO_WRONG) : s.clash >= 0 ? T(MSG_NAME_FAV_EXISTS) : count);
-    theme_set_color(s.count, s.clash >= 0 || s.wrong ? C_CLIP : C_LABEL);
-    lv_obj_align(s.count, LV_ALIGN_TOP_RIGHT, -UI_PAD, FIELD_Y + (FIELD_H - 14) / 2);
+    if (s.wrong)
+        lv_snprintf(count, sizeof count, "%s", T(MSG_TURBO_BAR));
+    else if (s.clash >= 0)
+        lv_snprintf(count, sizeof count, "%s", T(MSG_NAME_EXISTS));
+    else
+        lv_snprintf(count, sizeof count, T(MSG_NAME_COUNT), (int)len, s.max);
+    theme_set_text(s.count, count);
+    theme_set_color(s.count, s.wrong ? C_CLIP : s.clash >= 0 ? C_ACCENT : C_SECOND);
+    lv_obj_align(s.count, LV_ALIGN_RIGHT_MID, -FIELD_PAD, 0);
+    /* the name as wide as it is; one that would reach the counter's words ends in "..." before them */
+    lv_obj_update_layout(s.count);
+    int room = UI_W - 2 * UI_GUTTER - 2 * FIELD_PAD - lv_obj_get_width(s.count) - 12;
+    int w = lv_text_get_width(s.name, (uint32_t)len, &font_value_20, 0);
+    w = w > room ? room : w;
+    theme_set_text(s.text, s.name);
+    lv_obj_set_width(s.text, w > 0 ? w : 1);
+    lv_obj_set_x(s.caret, FIELD_PAD + (len ? w + 2 : 0));
+    theme_set_bg(s.caret, (int)len < s.max ? C_ACCENT : C_QUIET);   /* full: no more letters */
     for (int k = 0; k < K_CHARS; k++) {
         char c[2] = { key_char(k), 0 };
         theme_set_text(s.labels[k], c);
         lv_obj_center(s.labels[k]);
     }
     theme_set_text(s.labels[K_SHIFT], s.lower ? "ABC" : "abc");
-    lv_obj_center(s.labels[K_SHIFT]);
+    theme_set_text(s.labels[K_SPACE], T(MSG_NAME_KEY_SPACE));
+    theme_set_text(s.labels[K_BACK], T(MSG_NAME_KEY_DELETE));
+    theme_set_text(s.labels[K_OK], T(MSG_NAME_KEY_DONE));
+    for (int k = K_SHIFT; k <= K_OK; k++)
+        lv_obj_center(s.labels[k]);
     for (int k = 0; k < K_COUNT; k++)
         if (lv_obj_get_style_outline_width(s.keys[k], 0) != (k == s.selected ? 2 : 0))
             lv_obj_set_style_outline_width(s.keys[k], k == s.selected ? 2 : 0, 0);

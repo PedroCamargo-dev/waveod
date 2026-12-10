@@ -2,6 +2,71 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- A footswitch whose own action in a preset changes preset (a preset or bank function) could jump twice: the preset
+  it landed on ran its own action for the same footswitch in the same press. It jumps once now, also when the
+  function is set to `Right away` and when a MIDI control change does it. An action of every preset is as before:
+  what comes after the preset function on the same footswitch (a scene, for example) still runs, on the preset just
+  loaded.
+- The tuner's view is one setting, `NEEDLE`, `STROBE` or `POLY` (Settings › Tuner › Display): `POLY` shows the
+  six strings together, the other two read one note. Tapping the scale steps through the three, and the screen
+  obeys; it no longer switches by itself. waveod Studio has it in Global › Tuner as Display.
+- waveod Studio browses [TONE3000](https://www.tone3000.com): on the NAM and IRs screens, Browse TONE3000 opens
+  its catalog in a window of the Studio, showing only what the slot takes (NAM A2 captures, which run on the
+  pedal's NAM engine, or IRs). Sign in there once, pick a tone, and the Studio lists its models with the creator,
+  gear and license; the one you click is downloaded and opens the usual sheet, which still asks before writing the
+  slot. Only what you pick is downloaded. Powered by TONE3000; see docs/tone3000.md.
+- Auto Swell (DYN › Swell), a new built-in effect: every note fades in from silence, like a volume pedal swept by
+  itself. It listens to the clean guitar at the input, so it works after a distorted amp too. ATTACK sets the
+  swell's length (or a division of the tempo with SYNC), CURVE its shape, DEPTH where it starts and SENSITIVITY
+  what counts as a new note. With TRIGGER on Every Note, a new pick over a ringing note swells again; After Silence
+  swells only a note that starts out of silence. Put it before the delays and reverbs. While it is on, the sound
+  comes 6 ms later: that look-ahead lets it fade the ringing note out before the new pick arrives, so a new note
+  never clicks. Bypassed, there is no delay.
+- waveod Studio looks for new versions: when it opens, it asks GitHub for the latest release and, when the pedal's
+  firmware or the Studio itself is older, shows what changed (in Portuguese too) with a button for each. Update the
+  pedal downloads the firmware, checks it against the release's `SHA256SUMS.txt` and opens the usual firmware sheet,
+  which still asks before writing; Download the Studio gets the new zip in your browser. A notice in the top bar
+  stays while something is older; Skip this version stops the sheet from opening by itself for that version. The
+  check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
+  information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
+  compared.
+- In SCENES mode, BANK − and BANK + now change banks like in the other modes: with GLOBAL › PRESETS › BANK
+  SELECT on WAIT (the factory setting) they open the BANK screen, on INSTANT they load the next bank at once. They
+  used to step to the previous or next preset. The SCENES screen's two top cards show what the keys do. A global
+  controls table saved earlier changes too, unless you had set those keys to something else.
+- Overclock: GLOBAL › SYSTEM › CPU CLOCK runs the processor at 696 or 720 MHz, or at an experimental 792 or 816
+  MHz, instead of the original 600 MHz (the factory setting). The effects get room in proportion: 20 % more at
+  720 MHz, 36 % more at 816, so a preset that overloads at 600 MHz can play. The faster clocks need a higher core
+  voltage, and the chip runs hotter and may not last as long, so turning it on from 600 MHz shows a warning and
+  asks you to type TURBO; moving between the faster clocks, or back to 600 MHz, is immediate. The CPU/RAM/FLASH
+  row below it shows the clocks the pedal measures. The pedal goes back to 600 MHz by itself after a crash with the
+  overclock on, and when you hold EXIT at power-up.
+- CPU temperature protection: when the processor stays at 85 °C or above for 3 seconds with the overclock on, the
+  pedal goes back to 600 MHz and says so (CPU TOO HOT); turn the overclock on again once it has cooled down. At 95
+  °C the chip's own protection restarts the pedal, whatever the clock; the next start-up tells you the CPU
+  overheated and comes up at 600 MHz.
+- Changing CPU CLOCK no longer risks a restart when the preset is near its limit: the overload guard follows the
+  new clock at once.
+- MIDI clock out (GLOBAL › MIDI › SEND CLOCK) works: its timer counted a clock input that does not run on this
+  pedal, so no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses, which the
+  overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
+  computer); the TRS output uses the same timer but was not checked with MIDI gear.
+- Fixed: after a DSP OVERLOAD, the footswitch of the scene that was playing (usually A, scene 1) recalled that
+  scene with every block off, while the other scenes still brought the sound back. The overload now switches the
+  blocks off without changing the scenes: any scene's footswitch, the active one's too, turns its blocks on again.
+  The warning also lights a screen that SCREEN TIMEOUT had put out.
+- Fixed: an ADSR trigger learned on a footswitch (MODULATORS › + TRIGGER) took the place of what the key did from
+  the global controls: in SCENES mode, a key with a trigger stopped recalling its scene. The trigger now joins
+  those links. In a preset saved with such a trigger, add the scene back on the key's CONTROLS screen.
+- An ALTERNATE footswitch no longer switches to a function that has no links. It used to go to the empty function
+  after two seconds and do nothing until held again; now holding it is a normal press.
+- Fixed: a footswitch colour set for SCENES mode alone was not saved with the preset.
+- The pedal and waveod Studio take upstream's redesign: the rounded style (cards, the dock along the bottom), the
+  fonts named by their sizes, the colour themes and the PC simulator. The fork's work stays on top of it: INITIAL
+  PAGE, the tuner's three views and the editor's settings messages.
+
 ## v0.5.29
 
 - Android app: the level meter and the reamp now ask for the microphone permission, which Android 6.0 and later

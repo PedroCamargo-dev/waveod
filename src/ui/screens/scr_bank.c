@@ -1,9 +1,9 @@
 /*
  * BANK: the original's bank screen (0x0E, FUN_80002694), opened by BANK - / + with GLOBAL › PRESETS › BANK SELECT
  * on WAIT (record 0 +0x2D = 0, the factory setting) and by the BANK MENU function. One bank at a time, laid out
- * like the footswitches (as the STOMP tab): the four presets of the bank along the bottom over A-D, the banks
- * BANK - / + go to above C and D, the bank's number in the corner over A and B with the preset still playing.
- * Nothing loads until A-D choose: the preset playing goes on while the banks are looked through.
+ * like the footswitches (the STOMP tab's cards, ui/widgets/fs_keys.h): the four presets of the bank along the bottom
+ * over A-D, the banks BANK - / + go to above C and D, the bank's number in the corner over A and B with the preset
+ * still playing. Nothing loads until A-D choose: the preset playing goes on while the banks are looked through.
  *
  * Controls (the original's event table 0x800C1E4C): BANK - / + = the bank before / after (wrapping 01 <-> 60;
  * held: one every REPEAT_MS), A-D = load that preset of the bank and go back (on the press, like the original),
@@ -20,6 +20,7 @@
 #include "ui/leds.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/widgets/fs_keys.h"
 #include "ui/widgets/top_bar.h"
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
@@ -27,24 +28,19 @@
 #define BANKS     (PRESET_COUNT / 4)
 #define KEYS      6                         /* A, B, C, D, BANK -, BANK + */
 #define REPEAT_MS 200                       /* a held BANK key: a bank every so often (ui/footswitch.c's) */
-#define GRID_GAP  7                         /* the STOMP tab's grid */
-#define GRID_Y    (UI_TOPBAR_H + 8)
-#define CARD_W    ((UI_W - 2 * UI_PAD - 3 * GRID_GAP) / 4)
-#define CARD_H    ((UI_H - GRID_Y - UI_PAD - GRID_GAP) / 2)
-#define CARD_PAD  8
-#define CORNER_W  (2 * CARD_W + GRID_GAP)   /* over A and B */
-#define COL_X     (UI_PAD + 104)            /* the playing preset, right of the bank's number */
-#define COL_W     (UI_PAD + CORNER_W - COL_X)
-#define C_FRAME   0x2A2926
-#define C_ACTIVE  0x161514
-
-struct card {
-    lv_obj_t *box, *key, *tag, *name;
-};
+#define ROW_GAP   8
+#define KEYS_Y    (FS_HEAD_Y + FS_HEAD_H + ROW_GAP)
+#define KEYS_H    (UI_H - 8 - KEYS_Y)
+#define CORNER_X  (UI_GUTTER + 2)
+#define CORNER_W  (2 * FS_COL_W + FS_COL_GAP - 2)
+#define NUMBER_Y  (FS_HEAD_Y + 6)           /* the number's line, then the preset playing under it */
+#define NUMBER_H  28
+#define C_AMBER_DIM theme_rgb(TR_ACCENT_DIM) /* the playing letter between blinks: amber half on its ground */
 
 static struct {
-    lv_obj_t *number, *playing_tag, *playing_label, *playing_name;
-    struct card cards[KEYS];
+    struct fs_corner corner;
+    lv_obj_t *playing;
+    struct fs_card cards[KEYS];
     char names[4][PRESET_NAME_LEN + 1];     /* the shown bank's, as stored */
     int bank;                               /* the bank shown, 0..59 */
     int names_bank;                         /* the bank `names` holds, -1 = read again */
@@ -111,54 +107,23 @@ static void on_corner(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- screen */
 
-/* grid cell of key i: A-D in the bottom row, BANK -/+ in the top row's last two columns (the STOMP tab's) */
-static void cell(int i, int *x, int *y)
-{
-    int col = i < 4 ? i : i - 2;
-    *x = UI_PAD + col * (CARD_W + GRID_GAP);
-    *y = GRID_Y + (i < 4 ? CARD_H + GRID_GAP : 0);
-}
-
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    static const char *const keys[KEYS] = { "A", "B", "C", "D", "\xE2\x88\x92", "+" };
-    lv_obj_t *corner = theme_box(root, UI_PAD, GRID_Y, CORNER_W, CARD_H, C_BG);
+    static const char *const keys[4] = { "A", "B", "C", "D" };
+    lv_obj_t *corner = theme_box(root, UI_GUTTER, FS_HEAD_Y, 2 * FS_COL_W + FS_COL_GAP, FS_HEAD_H, C_BG);
     gesture_bind(corner, on_corner, 0);
-    lv_obj_t *t = theme_label(corner, &font_tag_12, C_LABEL, 1);
-    lv_label_set_text(t, T(MSG_BANK_TITLE));
-    lv_obj_set_pos(t, 0, 0);
-    s.number = theme_label(corner, &font_hero_76, C_ACCENT, -1);
-    lv_obj_set_pos(s.number, 0, 18);
-    s.playing_tag = theme_label(corner, &font_tag_12, C_OFF, 1);
-    lv_label_set_text(s.playing_tag, T(MSG_BANK_PLAYING));
-    lv_obj_set_pos(s.playing_tag, COL_X - UI_PAD, 0);
-    s.playing_label = theme_label(corner, &font_value_20, C_ACCENT, 0);
-    lv_obj_set_pos(s.playing_label, COL_X - UI_PAD, 18);
-    s.playing_name = theme_label(corner, &font_body_14, C_LABEL, 0);
-    lv_obj_set_width(s.playing_name, COL_W);
-    lv_label_set_long_mode(s.playing_name, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_max_height(s.playing_name, CARD_H - 46, 0);
-    lv_obj_set_pos(s.playing_name, COL_X - UI_PAD, 46);
-
+    fs_corner_create(&s.corner, root, CORNER_X, NUMBER_Y, CORNER_W, NUMBER_H);
+    s.playing = theme_label(root, &font_label_14, C_SECOND, 0);
+    theme_one_line(s.playing, CORNER_W);
+    lv_obj_set_pos(s.playing, CORNER_X, NUMBER_Y + NUMBER_H);
     for (int i = 0; i < KEYS; i++) {
-        struct card *c = &s.cards[i];
-        int x, y;
-        cell(i, &x, &y);
-        c->box = theme_box(root, x, y, CARD_W, CARD_H, C_BG);
+        struct fs_card *c = &s.cards[i];
+        if (i < 4)
+            fs_card_create(c, root, FS_CARD, FS_TAG | FS_FOOT, keys[i], FS_COL_X(i), KEYS_Y, FS_COL_W, KEYS_H);
+        else
+            fs_card_create(c, root, FS_BANK, 0, ui_key_name(i), FS_COL_X(i - 2), FS_HEAD_Y, FS_COL_W, FS_HEAD_H);
         gesture_bind(c->box, on_card, i);
-        lv_obj_set_style_radius(c->box, 3, 0);
-        lv_obj_set_style_border_width(c->box, 2, 0);
-        c->key = theme_label(c->box, &font_letter_26, C_TEXT, 0);
-        lv_obj_set_pos(c->key, CARD_PAD, CARD_PAD - 6);
-        lv_label_set_text_static(c->key, keys[i]);
-        c->tag = theme_label(c->box, &font_tag_12, C_OFF, 1);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -CARD_PAD, CARD_PAD);
-        c->name = theme_label(c->box, &font_value_20, C_TEXT, 0);
-        lv_obj_set_width(c->name, CARD_W - 2 * CARD_PAD - 4);
-        lv_label_set_long_mode(c->name, LV_LABEL_LONG_WRAP);
-        lv_obj_set_style_max_height(c->name, 2 * lv_font_get_line_height(&font_value_20), 0);
-        lv_obj_align(c->name, LV_ALIGN_BOTTOM_LEFT, CARD_PAD - 2, -CARD_PAD + 2);
     }
 }
 
@@ -170,8 +135,9 @@ static void enter(struct ui_ctx *ui)
     s.lit = -1;
 }
 
-/* the letters blink with the LEDs: lit = text colour, else dim; the playing preset's in amber */
-static void blink(const struct ui_ctx *ui)
+/* the cards' grounds and letters; the letters blink with the LEDs (between blinks: quiet), the playing preset's
+   in amber */
+static void paint(const struct ui_ctx *ui)
 {
     int lit = leds_bank_lit();
     if (lit == s.lit)
@@ -179,54 +145,51 @@ static void blink(const struct ui_ctx *ui)
     s.lit = lit;
     for (int i = 0; i < KEYS; i++) {
         int playing = i < 4 && s.bank * 4 + i == ui->rig->index;
-        theme_set_color(s.cards[i].key, !lit ? C_OFF : playing ? C_ACCENT : C_TEXT);
+        if (playing)
+            fs_card_paint(&s.cards[i], C_ACCENT_BG, C_ACCENT, lit ? C_ACCENT : C_AMBER_DIM);
+        else
+            fs_card_paint(&s.cards[i], C_SURFACE, 0, lit ? C_PRIMARY : C_QUIET);
     }
 }
 
 static void refresh(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
-    char text[PRESET_NAME_LEN + 8], label[8];
-    top_bar_sub(T(MSG_BANK_TITLE));
+    char text[PRESET_NAME_LEN + 40], label[8];
+    top_bar_sub_note(T(MSG_BANK_STEP_ON), T(MSG_BANK_NOTE));
     if (s.names_bank != s.bank) {
         for (int k = 0; k < 4; k++)
             presets_name(&r->src, s.bank * 4 + k, s.names[k]);
         s.names_bank = s.bank;
     }
     lv_snprintf(text, sizeof text, "%02d", s.bank + 1);
-    theme_set_text(s.number, text);
+    fs_corner_text(&s.corner, text, T(MSG_BANK_WORD), C_PRIMARY);
     preset_label(r->index, label);
-    theme_set_text(s.playing_label, label);
-    lv_snprintf(text, sizeof text, "%s%s", r->preset.name, r->dirty ? "*" : "");
-    theme_set_text(s.playing_name, text);
+    char name[PRESET_NAME_LEN + 16];
+    /* a playing preset without a name: "(empty)" when its place is free, else "(no name)" */
+    const char *unnamed = T(r->origin == PRESET_EMPTY ? MSG_SCREENS_EMPTY : MSG_SCREENS_UNNAMED);
+    lv_snprintf(name, sizeof name, "%s%s", r->preset.name[0] ? r->preset.name : unnamed, r->dirty ? "*" : "");
+    lv_snprintf(text, sizeof text, T(r->index / 4 == s.bank ? MSG_BANK_PLAYING_NOW : MSG_BANK_STILL_PLAYING), label,
+                name);
+    theme_set_text(s.playing, text);
 
     for (int k = 0; k < 4; k++) {
-        struct card *c = &s.cards[k];
         int i = s.bank * 4 + k, playing = i == r->index;
-        const char *name = playing ? r->preset.name : s.names[k];  /* the playing one: as edited */
-        if (name[0])
-            lv_snprintf(text, sizeof text, "%s%s", name, playing && r->dirty ? "*" : "");
+        const char *stored = playing ? r->preset.name : s.names[k];  /* the playing one: as edited */
+        if (stored[0])
+            lv_snprintf(name, sizeof name, "%s%s", stored, playing && r->dirty ? "*" : "");
         else
-            lv_snprintf(text, sizeof text, "%s", T(MSG_SCREENS_EMPTY));
-        theme_set_text(c->name, text);
-        theme_set_color(c->name, playing ? C_ACCENT : name[0] ? C_TEXT : C_DIM);
+            lv_snprintf(name, sizeof name, "%s", playing ? unnamed : T(MSG_SCREENS_EMPTY));
         preset_label(i, label);
-        theme_set_text(c->tag, label);
-        theme_set_color(c->tag, playing ? C_ACCENT : C_OFF);
-        theme_set_bg(c->box, playing ? C_ACTIVE : C_BG);
-        theme_set_border(c->box, playing ? C_ACCENT : C_FRAME);
+        fs_card_text(&s.cards[k], playing ? T(MSG_FSKEYS_PLAYING) : "", C_ACCENT, name,
+                     stored[0] ? C_PRIMARY : C_QUIET, 0, 0, label);
     }
     for (int k = 4; k < KEYS; k++) {        /* where BANK - / + go */
-        struct card *c = &s.cards[k];
-        lv_snprintf(text, sizeof text, T(MSG_BANK_TO), wrap(s.bank + (k == 5 ? 1 : -1)) + 1);
-        theme_set_text(c->name, text);
-        theme_set_color(c->name, C_LABEL);
-        theme_set_text(c->tag, "");
-        theme_set_bg(c->box, C_BG);
-        theme_set_border(c->box, C_FRAME);
+        lv_snprintf(text, sizeof text, T(MSG_FSKEYS_BANK), wrap(s.bank + (k == 5 ? 1 : -1)) + 1);
+        fs_card_text(&s.cards[k], "", 0, text, C_PRIMARY, 0, 0, 0);
     }
-    s.lit = -1;                             /* the letters' colours again */
-    blink(ui);
+    s.lit = -1;                             /* the grounds and letters again */
+    paint(ui);
 }
 
 /* footswitch k (0..3 = A..D, 4 = BANK -, 5 = BANK +), -1 = another control */
@@ -286,7 +249,7 @@ static void tick(struct ui_ctx *ui)
         s.repeat_at += REPEAT_MS;
         set_bank(ui, s.bank + s.repeat);
     }
-    blink(ui);
+    paint(ui);
 }
 
 const struct screen screen_bank = { create, enter, refresh, input, 0, tick };

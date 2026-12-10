@@ -700,7 +700,8 @@ int rig_scene_revert(struct rig *r, int n)
 void rig_overload_bypass(struct rig *r)
 {
     chain_bypass_all(&r->chain);
-    r->preset.scenes.on[r->preset.scenes.active] = 0;
+    /* the scenes keep their blocks: emptying the active one left its key recalling silence from then on, while
+       the others (alike until then) still brought the sound back */
     for (int i = 0; i < PRESET_SLOTS; i++) {                /* FUN_00022514: every slot, told one by one */
         r->preset.slot[i].on = 0;
         rig_set_dirty(r, 1);
@@ -1172,12 +1173,12 @@ int rig_swap(struct rig *r, int index)
     int from = r->index;
     if (index < 0 || index >= PRESET_COUNT || index == from)
         return -1;
-    if (presets_load(&r->src, index, &other) == PRESET_EMPTY)
-        preset_clear(&other, "");
+    int vacant = presets_load(&r->src, index, &other) == PRESET_EMPTY;
     if (rig_save(r, index) != 0)
         return -1;
     int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
-    int err = presets_store(&r->src, from, &other);
+    /* a free place swapped with: the place the preset came from is the free one now, not an empty preset */
+    int err = vacant ? presets_erase(&r->src, from) : presets_store(&r->src, from, &other);
     engine_flash_end(flash);
     if (err) {
         notice(r, T(MSG_RIG_SWAP_FAILED));

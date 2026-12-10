@@ -6,9 +6,9 @@ in any order. [Versão em português](pt-br/README.md).
 | Chapter | What it covers |
 |---|---|
 | [1. Getting around](01-getting-around.md) | The controls, the parts of the screen, moving between screens, the touch screen |
-| [2. Playing live](02-playing-live.md) | The footswitch modes (PRESET, STOMP, SCENES), banks, the list of presets |
-| [3. Saving and naming](03-saving.md) | Saving a preset, the naming keyboard |
-| [4. The chain](04-chain.md) | Adding, moving and removing blocks, choosing effects, favorites, parallel paths, tempo and volume |
+| [2. Playing live](02-playing-live.md) | The footswitch modes (Presets, Stomp, Scenes), banks, the preset list |
+| [3. Saving and naming](03-saving.md) | Saving a preset, the name keyboard |
+| [4. The chain](04-chain.md) | Adding, moving and removing blocks, choosing effects, favorites, two paths, tempo and volume |
 | [5. Editing a block](05-editing-blocks.md) | Changing an effect's knobs, the spectrum analyser, the cabinet microphones |
 | [6. Scenes](06-scenes.md) | Four variations of a preset, one footswitch each |
 | [7. Footswitches, pedals and MIDI](07-controls.md) | What each footswitch, expression pedal and MIDI message controls |
@@ -16,7 +16,7 @@ in any order. [Versão em português](pt-br/README.md).
 | [9. Tuner](09-tuner.md) | Tuning one string, or all six at once |
 | [10. Looper](10-looper.md) | Recording and layering loops |
 | [11. Drum machine](11-drums.md) | Rhythms to play along with |
-| [12. Global settings](12-global.md) | Settings for the whole pedal, the global EQ, the latency test |
+| [12. Global settings](12-global.md) | Settings for the whole pedal, the output EQ, the latency test |
 
 ## The PC app
 
@@ -35,4 +35,4 @@ python tools/manual_check.py          # broken links, and quoted screen texts mi
 ```
 
 Screen texts are quoted from the English catalog (`i18n/en`). The pedal can also show them in Portuguese, Spanish,
-German or Italian (GLOBAL › DISPLAY › LANGUAGE).
+German or Italian (Settings › `Display` › `Language`; **GLOBAL** opens the settings).

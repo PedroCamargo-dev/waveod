@@ -1,7 +1,10 @@
-/* Tuner pitch detection on synthetic strings, and the settings record next to the original's records. */
+/* Tuner pitch detection on synthetic strings, the tuner with its strummed reading on and off, and the settings record
+   next to the original's records. */
 #include "dsp/pitch.h"
 #include "dsp/polytune.h"
+#include "engine/audio_engine.h"
 #include "fw/flash_map.h"
+#include "model/settings.h"
 #include "model/tuner.h"
 #include "fw/settings_record.h"
 #include "host/host.h"
@@ -179,6 +182,73 @@ static void test_polytune(void)
         CHECK(!r[s].valid, "noise lit string %d (%.2f Hz)", s, r[s].hz);
 }
 
+/* The tuner (model/tuner.c) in each view (Settings > Tuner > Display, settings.tuner_view): the engine's tuner input
+   is played from a buffer, 256 samples per poll, about 12 ms apart. */
+static struct {
+    const float *x;
+    int n, at, budget;                      /* budget: what the engine collected since the last poll */
+} feed;
+extern uint32_t test_now;                   /* tests/test_midi.c: time_ms */
+
+void engine_set_mute(int on) { (void)on; }
+void engine_tuner_feed(int on) { (void)on; }
+int engine_tuner_gap(void) { return 0; }
+int engine_tuner_read(float *dst, int max)
+{
+    int n = feed.n - feed.at < max ? feed.n - feed.at : max;
+    if (n > feed.budget)
+        n = feed.budget;
+    feed.budget -= n > 0 ? n : 0;
+    memcpy(dst, feed.x + feed.at, sizeof(float) * (n > 0 ? n : 0));
+    feed.at += n > 0 ? n : 0;
+    return n;
+}
+
+/* plays x through the tuner; returns how many polls showed the six strings, and the last one-note reading */
+static int play(const float *x, int n, int view, struct tuner_reading *note)
+{
+    feed.x = x;
+    feed.n = n;
+    feed.at = 0;
+    test_now = 1000;
+    tuner_start(440, 1, view);
+    int shown = 0;
+    memset(note, 0, sizeof *note);
+    while (feed.at < feed.n) {
+        feed.budget = 256;
+        tuner_poll();
+        test_now += 12;
+        struct tuner_reading r;
+        tuner_get(&r);
+        if (view == TUNER_POLY)
+            for (int s = 0; s < TUNER_STRINGS; s++)
+                shown += r.string[s].valid != 0;
+        if (r.valid)
+            *note = r;
+    }
+    tuner_stop();
+    test_now = 0;
+    return shown;
+}
+
+static void test_tuner_view(void)
+{
+    static float x[STRUM_N];
+    float f[POLYTUNE_STRINGS];
+    struct tuner_reading note;
+    float cents[POLYTUNE_STRINGS] = { 3, -4, 12, -20, 8, -6 };
+    strum(x, cents, 440.0f, f, 99);
+    CHECK(play(x, STRUM_N, TUNER_POLY, &note) > 0, "the poly view: a strum shows the six strings");
+    CHECK(play(x, STRUM_N, TUNER_NEEDLE, &note) == 0, "the needle view: a strum showed the six strings");
+    CHECK(play(x, STRUM_N, TUNER_STROBE, &note) == 0, "the strobe view: a strum showed the six strings");
+
+    /* the one-note views still read a lone string as its note: the A, 10 cents sharp */
+    float lone[POLYTUNE_STRINGS] = { NAN, 10, NAN, NAN, NAN, NAN };
+    strum(x, lone, 440.0f, f, 4);
+    CHECK(play(x, STRUM_N, TUNER_NEEDLE, &note) == 0 && note.valid && note.note == 9 && note.octave == 2 && fabsf(note.cents - 10.0f) < 3.0f,
+          "the needle view: the A read as %d / %d, %.1f cents (valid %d)", note.note, note.octave, note.cents, note.valid);
+}
+
 /* The in-tune light (green) must not blink while the reading jitters around 3 cents: it enters green
    under 3 and only leaves it at 6 or more. */
 static void test_tuned(void)
@@ -231,5 +301,6 @@ void test_tuner(void)
     test_pitch();
     test_polytune();
     test_tuned();
+    test_tuner_view();
     test_settings_record();
 }

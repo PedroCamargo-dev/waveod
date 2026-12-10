@@ -746,9 +746,19 @@ static void test_alt(void)
     c->scene_colour[CK_B] = 0;
     c->colour[CK_B] = 0;
 
-    /* ALTERNATE with an empty second function: switched, the key does nothing */
-    preset_control_remove(c, 1);
+    /* the switch (held ALT_HOLD_MS) goes only to a function that has links */
+    CHECK(!control_alt(&r, CK_D, CM_STOMP) && control_alt_ready(&r, CK_D, CM_STOMP), "function 2 has TAP: the key switches");
     control_alt_flip(&r, CK_D);
+    CHECK(control_alt_ready(&r, CK_D, CM_STOMP), "... and back to function 1 (the block)");
+    control_alt_flip(&r, CK_D);
+    CHECK(!control_alt_ready(&r, CK_A, CM_STOMP), "a FREE key never switches");
+    preset_control_remove(c, 1);
+    CHECK(!control_alt_ready(&r, CK_D, CM_STOMP), "function 2 empty: the key does not switch to it");
+
+    /* ALTERNATE with an empty second function, switched all the same (its links were another preset's): the key
+       does nothing, and switches back */
+    control_alt_flip(&r, CK_D);
+    CHECK(control_alt_ready(&r, CK_D, CM_STOMP), "on an empty function 2: back to function 1");
     on = r.preset.slot[slot].on;
     runs = 0;
     control_press(&r, CK_D, CM_STOMP, 0, run, 0);
@@ -782,6 +792,307 @@ static void test_alt(void)
     r.global.count--;
     memset(r.global.keymode, 0, sizeof r.global.keymode);
     r.alt_keys = 0;
+}
+
+/* a link added to a group that runs from the global table joins its links (control_own_group): an ADSR trigger
+   learned on key A in scene mode leaves A recalling scene 1 */
+static void test_own_group(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls;
+    r.preset.mods.m[0].type = MOD_ADSR;
+    int before = c->count;
+    CHECK(control_from_global(&r, CK_A, CM_SCENE, 0, 0), "01A: key A's scene comes from the global table");
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0, 0) == 0 && c->count == before + 1 &&
+          c->c[before].action == CA_SCENE && c->c[before].arg == 0 && c->c[before].modes == CM_SCENE &&
+          !control_from_global(&r, CK_A, CM_SCENE, 0, 0), "the group copied into the preset, scene mode only");
+    struct control trig = { .key = CK_A, .modes = CM_SCENE, .when = CW_MOMENT, .action = CA_MOD, .slot = -1 };
+    preset_control_add(c, &trig);
+    rig_scene(&r, 1);
+    runs = 0;
+    ran_scene = -1;
+    CHECK(control_press(&r, CK_A, CM_SCENE, 0, run, 0) == 1 && runs == 1 && ran_scene == 0,
+          "with the trigger: A still recalls scene 1");
+    CHECK(control_moment(&r, CK_A, CM_SCENE, 1, run, 0) == 1 && control_gates(&r, CK_A, CM_SCENE),
+          "... and holds the ADSR's gate");
+    control_moment(&r, CK_A, CM_SCENE, 0, run, 0);
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0, 0) == 0 && c->count == before + 2, "the preset's own group: nothing copied");
+
+    /* every mode's keys (the toe switch): the global link in every mode */
+    before = c->count;
+    CHECK(control_from_global(&r, CK_TOE, CM_ALL, 0, 0) && control_own_group(&r, CK_TOE, CM_ALL, 0, 0) == 0 &&
+          c->count == before + 1 && c->c[before].modes == CM_ALL && c->c[before].arg == FSF_EXP_AB,
+          "the toe switch's EXP A/B copied for every mode");
+
+    /* no room for the group and the link to come: nothing copied */
+    struct control fill = { .key = CK_AGAIN, .modes = CM_PRESET, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    while (c->count < CONTROL_MAX - 1)
+        preset_control_add(c, &fill);
+    CHECK(control_from_global(&r, CK_B, CM_SCENE, 0, 0) && control_own_group(&r, CK_B, CM_SCENE, 0, 0) == -1 &&
+          c->count == CONTROL_MAX - 1, "a full table: refused");
+}
+
+/* which links may be momentary (control_moment_ok) and what a momentary link does (control_holds) */
+static void test_moment_ok(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    memset(c->keymode, 0, sizeof c->keymode);
+    memset(g->keymode, 0, sizeof g->keymode);
+    struct control l = { .key = CK_B, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                         .arg = FSF_TAP };
+    CHECK(control_moment_ok(&r, c, &l), "a FREE footswitch's press link may be momentary");
+    l.when = CW_MOMENT;
+    CHECK(control_moment_ok(&r, c, &l), "... and back (a momentary one is a press link too)");
+    l.when = CW_HOLD;
+    CHECK(!control_moment_ok(&r, c, &l), "a long press link may not");
+    l.when = CW_PRESS;
+    static const int yes[] = { CK_COMBO, CK_COMBO + 3, CK_AGAIN, CK_EXT1, CK_EXT2, CK_BANK_UP };
+    static const int no[] = { CK_TOE, CK_EXP1A, CK_EXP1B, CK_EXP2, CK_MOD1, CK_MIDI + 20 };
+    int ok = 1;
+    for (unsigned i = 0; i < sizeof yes / sizeof yes[0]; i++) {
+        l.key = (uint8_t)yes[i];
+        ok &= control_moment_ok(&r, c, &l);
+    }
+    CHECK(ok, "a pair, the preset's key, the external footswitches, BANK +: yes");
+    ok = 1;
+    for (unsigned i = 0; i < sizeof no / sizeof no[0]; i++) {
+        l.key = (uint8_t)no[i];
+        ok &= !control_moment_ok(&r, c, &l);
+    }
+    CHECK(ok, "the toe switch, the pedals, a modulator, a MIDI CC: no");
+
+    l.key = CK_B;
+    l.flags = CF_ALT;
+    CHECK(!control_moment_ok(&r, c, &l), "a second function's link: no");
+    l.flags = 0;
+    control_set_keymode(c, CK_B, CM_STOMP, 1);
+    CHECK(!control_moment_ok(&r, c, &l), "an ALTERNATE key's first function: no");
+    l.modes = CM_STOMP | CM_SCENE;
+    CHECK(control_moment_ok(&r, c, &l), "... unless the link is also in a mode where the key is FREE");
+    l.modes = CM_STOMP;
+    control_set_keymode(c, CK_B, CM_STOMP, -1);
+    control_set_keymode(g, CK_B, CM_STOMP, 1);
+    CHECK(!control_moment_ok(&r, c, &l) && control_moment_ok(&r, c, &l) == control_moment_ok(&r, g, &l),
+          "ALTERNATE in the global table, the preset as every preset: no (either table)");
+    control_set_keymode(c, CK_B, CM_STOMP, 0);
+    CHECK(control_moment_ok(&r, c, &l) && !control_moment_ok(&r, g, &l), "the preset FREE: yes there, not globally");
+    memset(c->keymode, 0, sizeof c->keymode);
+    memset(g->keymode, 0, sizeof g->keymode);
+
+    struct control h = { .key = CK_A, .modes = CM_STOMP, .when = CW_MOMENT, .slot = 0 };
+    static const int holds[] = { CA_BLOCK, CA_PARAM, CA_MOD };
+    static const int once[] = { CA_FN, CA_SCENE, CA_NOTHING, CA_NONE };
+    ok = 1;
+    for (unsigned i = 0; i < sizeof holds / sizeof holds[0]; i++) {
+        h.action = (uint8_t)holds[i];
+        ok &= control_holds(&h);
+    }
+    h.action = CA_MIDI;
+    h.flags = 0;
+    ok &= control_holds(&h);
+    CHECK(ok, "a block, a parameter, a MIDI CC out, a modulator's gate: held while down");
+    ok = 1;
+    for (unsigned i = 0; i < sizeof once / sizeof once[0]; i++) {
+        h.action = (uint8_t)once[i];
+        ok &= !control_holds(&h);
+    }
+    h.action = CA_MIDI;
+    h.flags = CF_PC;
+    ok &= !control_holds(&h);
+    CHECK(ok, "a function, a scene, a program change: once, on the way down");
+}
+
+/* a group's source (control_source, control_set_source): the global table, the preset, nothing; turning back
+   loses no link */
+static void test_source(void)
+{
+    static struct rig r;
+    static struct control kept[CONTROL_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls;
+    int nkept = 0, before = c->count;
+    CHECK(control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_GLOBAL && control_source(&r, CK_A, CM_PRESET, 1, 0) == CS_GLOBAL,
+          "01A: preset mode's A from the global table, press and long press");
+    CHECK(control_source(&r, CK_A, CM_STOMP, 0, 0) == CS_PRESET, "... stomp mode's A the preset's");
+
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == 0 && c->count == before + 1 &&
+          c->c[before].action == CA_FN && c->c[before].arg == FSF_PRESET_A && c->c[before].modes == CM_PRESET &&
+          control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_PRESET && control_source(&r, CK_A, CM_PRESET, 1, 0) == CS_GLOBAL,
+          "to the preset: the global press link copied, the long press still global");
+
+    /* a link of two modes beside it, then nothing: both kept aside, the other mode keeps its link */
+    struct control tap = { .key = CK_A, .modes = CM_PRESET | CM_SCENE, .when = CW_MOMENT, .action = CA_FN, .slot = -1,
+                           .arg = FSF_TAP };
+    preset_control_add(c, &tap);
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_NOTHING, kept, &nkept) == 0 && nkept == 2 &&
+          kept[0].arg == FSF_PRESET_A && kept[1].arg == FSF_TAP && kept[1].modes == CM_PRESET &&
+          c->count == before + 2 && c->c[before].arg == FSF_TAP && c->c[before].modes == CM_SCENE &&
+          c->c[before + 1].action == CA_NOTHING && c->c[before + 1].when == CW_PRESS &&
+          control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_NOTHING, "to nothing: its links kept aside, one NOTHING link");
+    runs = 0;
+    control_press(&r, CK_A, CM_PRESET, 0, run, 0);
+    CHECK(runs == 0, "... and the key does nothing");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == 0 && nkept == 0 &&
+          c->count == before + 3 && c->c[before + 1].arg == FSF_PRESET_A && c->c[before + 2].arg == FSF_TAP &&
+          c->c[before + 2].when == CW_MOMENT && control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_PRESET,
+          "back to the preset: the kept links, not the global ones");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_GLOBAL, kept, &nkept) == 0 && nkept == 2 &&
+          c->count == before + 1 && control_from_global(&r, CK_A, CM_PRESET, 0, 0), "to the global table: kept aside again");
+    nkept = 0;
+
+    /* the long press group on its own */
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 1, 0, CS_NOTHING, kept, &nkept) == 0 && nkept == 0 &&
+          c->c[c->count - 1].action == CA_NOTHING && c->c[c->count - 1].when == CW_HOLD &&
+          control_source(&r, CK_A, CM_PRESET, 1, 0) == CS_NOTHING && control_source(&r, CK_A, CM_PRESET, 0, 0) == CS_GLOBAL,
+          "the long press group to nothing: the press group stays global");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 1, 0, CS_GLOBAL, kept, &nkept) == 0 && c->count == before + 1,
+          "... and back");
+
+    /* nothing to make a group the preset's with: B+C has no global link */
+    CHECK(control_source(&r, CK_COMBO + 1, CM_PRESET, 0, 0) == CS_GLOBAL &&
+          control_set_source(&r, CK_COMBO + 1, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == 1 && c->count == before + 1,
+          "no global links and none kept: not the preset's");
+
+    /* the last link of a group removed by the player stays removed: a NOTHING link keeps the global ones out */
+    control_set_source(&r, CK_C, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept);
+    preset_control_remove(c, c->count - 1);
+    CHECK(control_from_global(&r, CK_C, CM_PRESET, 0, 0) && control_keep_out(&r, CK_C, CM_PRESET, 0, 0) == 1 &&
+          control_source(&r, CK_C, CM_PRESET, 0, 0) == CS_NOTHING && control_keep_out(&r, CK_C, CM_PRESET, 0, 0) == 0,
+          "the group's last link removed: NOTHING, once");
+    CHECK(control_keep_out(&r, CK_COMBO + 1, CM_PRESET, 0, 0) == 0 && control_source(&r, CK_COMBO + 1, CM_PRESET, 0, 0) == CS_GLOBAL,
+          "no global links for the group: nothing to keep out");
+
+    /* a full table: refused, nothing changed */
+    struct control fill = { .key = CK_AGAIN, .modes = CM_PRESET, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    while (c->count < CONTROL_MAX)
+        preset_control_add(c, &fill);
+    CHECK(control_set_source(&r, CK_B, CM_PRESET, 0, 0, CS_PRESET, kept, &nkept) == -1 &&
+          control_set_source(&r, CK_B, CM_PRESET, 0, 0, CS_NOTHING, kept, &nkept) == -1 && c->count == CONTROL_MAX &&
+          control_source(&r, CK_B, CM_PRESET, 0, 0) == CS_GLOBAL, "a full table: refused");
+}
+
+/* a group's links in a table of one's choice (control_group_links), and why a link does nothing
+   (control_link_problem) */
+static void test_group_links(void)
+{
+    static struct rig r;
+    const struct control *out[CONTROL_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    int n = control_group_links(&r, g, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX);
+    CHECK(n >= 1 && out[0]->action == CA_FN && out[0]->arg == FSF_PRESET_A &&
+          control_group_links(&r, c, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX) == 0,
+          "01A preset mode A: preset A in the global table, nothing in the preset's");
+    CHECK(control_set_source(&r, CK_A, CM_PRESET, 0, 0, CS_NOTHING, 0, 0) == 0 &&
+          control_group_links(&r, c, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX) == 1 && out[0]->action == CA_NOTHING &&
+          control_group_links(&r, g, CK_A, CM_PRESET, 0, 0, 0, out, CONTROL_MAX) == n && out[0]->arg == FSF_PRESET_A,
+          "nothing in the preset: its NOTHING link; the global one still there (elsewhere)");
+    CHECK(control_group_links(&r, c, CK_A, CM_PRESET, 1, 0, 0, out, CONTROL_MAX) == 0, "... the long press group apart");
+    n = control_group_links(&r, g, CK_TOE, CM_ALL, 0, 0, 0, out, CONTROL_MAX);
+    CHECK(n >= 1 && out[0]->arg == FSF_EXP_AB, "the toe switch, every mode: EXP A/B");
+
+    /* the press group with its momentary links, without the long press and the second function's */
+    int press = 0, moment = 0;
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == CK_B && (c->c[i].modes & CM_STOMP) && !(c->c[i].flags & CF_ALT)) {
+            press += c->c[i].when != CW_HOLD;
+            moment += c->c[i].when == CW_MOMENT;
+        }
+    struct control down = { .key = CK_B, .modes = CM_STOMP, .when = CW_MOMENT, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    struct control held = { .key = CK_B, .modes = CM_STOMP, .when = CW_HOLD, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TUNER };
+    struct control second = { .key = CK_B, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                              .arg = FSF_LOOPER, .flags = CF_ALT };
+    preset_control_add(c, &down);
+    preset_control_add(c, &held);
+    preset_control_add(c, &second);
+    n = control_group_links(&r, c, CK_B, CM_STOMP, 0, 0, 0, out, CONTROL_MAX);
+    CHECK(n == press + 1 && out[n - 1]->when == CW_MOMENT && out[n - 1]->arg == FSF_TAP,
+          "FREE B: the press group, the while held link last (%d of %d)", n, press + 1);
+    CHECK(control_group_links(&r, c, CK_B, CM_STOMP, 1, 0, 0, out, CONTROL_MAX) >= 1 && control_group_links(&r, c,
+          CK_B, CM_STOMP, 0, 1, 0, out, CONTROL_MAX) == 0, "FREE B: a long press; no second function");
+    control_set_keymode(c, CK_B, CM_STOMP, 1);
+    n = control_group_links(&r, c, CK_B, CM_STOMP, 0, 1, 0, out, CONTROL_MAX);
+    CHECK(n == 1 && out[0]->arg == FSF_LOOPER && control_group_links(&r, c, CK_B, CM_STOMP, 1, 0, 0, out, 0) == 0 &&
+          control_group_links(&r, c, CK_B, CM_STOMP, 0, 0, 0, out, CONTROL_MAX) == press - moment,
+          "ALTERNATE B: the second function's press link; no long press; the first one's press links only");
+    CHECK(control_group_links(&r, c, CK_B, CM_STOMP, 0, 0, 0, out, 1) == press - moment, "max: the count all the same");
+
+    /* the key's mode as played (the preset sets FREE) or as the global table has it (ALTERNATE) */
+    struct control g2 = { .key = CK_C, .modes = CM_SCENE, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                          .arg = FSF_TUNER, .flags = CF_ALT };
+    preset_control_add(g, &g2);
+    control_set_keymode(g, CK_C, CM_SCENE, 1);
+    control_set_keymode(c, CK_C, CM_SCENE, 0);
+    CHECK(control_group_links(&r, g, CK_C, CM_SCENE, 0, 1, 1, out, CONTROL_MAX) == 1 && out[0]->arg == FSF_TUNER &&
+          control_group_links(&r, g, CK_C, CM_SCENE, 0, 1, 0, out, CONTROL_MAX) == 0,
+          "global: the global table's mode; else the preset's");
+
+    /* what is wrong with a link */
+    int used = -1, empty = -1;
+    for (int s = 0; s < PRESET_SLOTS; s++) {
+        if (rig_slot_used(&r, s) && used < 0)
+            used = s;
+        if (!rig_slot_used(&r, s) && empty < 0)
+            empty = s;
+    }
+    struct control blk = { .key = CK_A, .modes = CM_STOMP, .action = CA_BLOCK, .slot = (int8_t)used };
+    CHECK(used >= 0 && control_link_problem(&r, &blk) == CP_NONE, "a block in the chain: fine");
+    int16_t index = r.preset.slot[used].index;
+    r.preset.slot[used].index = CATALOG_MISSING;
+    CHECK(control_link_problem(&r, &blk) == CP_NOT_INSTALLED, "its effect not installed");
+    r.preset.slot[used].index = index;
+    blk.slot = (int8_t)empty;
+    CHECK(empty >= 0 && control_link_problem(&r, &blk) == CP_NO_BLOCK, "an empty slot: no block");
+    struct rig_param p;
+    int ps = -1, k = some_param(&r, &ps, &p);
+    struct control prm = { .key = CK_A, .modes = CM_STOMP, .action = CA_PARAM, .slot = (int8_t)ps };
+    CHECK(k >= 0 && control_set_param(&r, &prm, k) == 0 && control_link_problem(&r, &prm) == CP_NONE,
+          "a parameter link: fine");
+    prm.arg = 200;
+    CHECK(control_link_problem(&r, &prm) == CP_NO_PARAM, "a parameter the block has not");
+    prm.slot = (int8_t)empty;
+    CHECK(control_link_problem(&r, &prm) == CP_NO_BLOCK, "a parameter of an empty slot: no block");
+    struct control mod = { .key = CK_A, .modes = CM_STOMP, .when = CW_MOMENT, .action = CA_MOD, .slot = -1, .arg = 1 };
+    r.preset.mods.m[1].type = MOD_LFO;
+    CHECK(control_link_problem(&r, &mod) == CP_NOT_ADSR, "a trigger of an LFO: does nothing");
+    r.preset.mods.m[1].type = MOD_ADSR;
+    CHECK(control_link_problem(&r, &mod) == CP_NONE, "... of an ADSR: fine");
+    mod.arg = MOD_COUNT;
+    CHECK(control_link_problem(&r, &mod) == CP_NOT_ADSR, "... of no modulator");
+    struct control fn = { .key = CK_A, .modes = CM_STOMP, .action = CA_FN, .slot = -1, .arg = FSF_TAP };
+    struct control none = { .key = CK_A, .modes = CM_STOMP, .action = CA_NOTHING, .slot = -1 };
+    CHECK(control_link_problem(&r, &fn) == CP_NONE && control_link_problem(&r, &none) == CP_NONE,
+          "a function, chosen silence: fine");
+}
+
+/* a scene mode colour as the table's only change is saved with the preset */
+static void test_scene_colour(void)
+{
+    static struct rig r;
+    static struct preset q;
+    static uint8_t buf[WVP_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    r.preset.controls.scene_colour[CK_A] = 3;
+    int n = wvp_encode(&r.preset, buf, sizeof buf);
+    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.scene_colour[CK_A] == 3 &&
+          q.controls.count == r.preset.controls.count, "scene colour kept (%d)", q.controls.scene_colour[CK_A]);
 }
 
 /* the global table: where a preset has no links, its links run; stored and read back */
@@ -913,6 +1224,358 @@ static void test_global_remove(void)
     CHECK(presets_store_global_controls(&back) == 0, "factory table stored back");
 }
 
+/* control_set_source on a second function (alt 1) and on the keys of every mode (CM_ALL) */
+static void test_source_more(void)
+{
+    static struct rig r;
+    static struct control kept[CONTROL_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    int nkept = 0, before = c->count;
+
+    /* C in scene mode, ALTERNATE in the global table with the tuner as its second function */
+    struct control tuner = { .key = CK_C, .modes = CM_SCENE, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                             .arg = FSF_TUNER, .flags = CF_ALT };
+    preset_control_add(g, &tuner);
+    control_set_keymode(g, CK_C, CM_SCENE, 1);
+    int src0 = control_source(&r, CK_C, CM_SCENE, 0, 0);
+    CHECK(control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_GLOBAL, "alt 1: the second function from the global table");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_PRESET, kept, &nkept) == 0 && c->count == before + 1 &&
+          c->c[before].arg == FSF_TUNER && (c->c[before].flags & CF_ALT) && c->c[before].modes == CM_SCENE &&
+          control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_PRESET && control_source(&r, CK_C, CM_SCENE, 0, 0) == src0,
+          "alt 1 to the preset: the tuner copied with CF_ALT, the first function as it was");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_NOTHING, kept, &nkept) == 0 && nkept == 1 &&
+          kept[0].arg == FSF_TUNER && c->count == before + 1 && c->c[before].action == CA_NOTHING &&
+          (c->c[before].flags & CF_ALT) && control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_NOTHING,
+          "alt 1 to nothing: a NOTHING link of the second function, the tuner kept aside");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_PRESET, kept, &nkept) == 0 && nkept == 0 &&
+          c->count == before + 1 && c->c[before].arg == FSF_TUNER && (c->c[before].flags & CF_ALT),
+          "alt 1 back to the preset: the kept tuner");
+    CHECK(control_set_source(&r, CK_C, CM_SCENE, 0, 1, CS_GLOBAL, 0, 0) == 0 && c->count == before &&
+          control_source(&r, CK_C, CM_SCENE, 0, 1) == CS_GLOBAL, "alt 1 back to the global table");
+
+    /* the toe switch (every mode): the global EXP A/B copied for all three modes, then nothing, then global */
+    CHECK(control_source(&r, CK_TOE, CM_ALL, 0, 0) == CS_GLOBAL &&
+          control_set_source(&r, CK_TOE, CM_ALL, 0, 0, CS_PRESET, kept, &nkept) == 0 && c->count == before + 1 &&
+          c->c[before].arg == FSF_EXP_AB && c->c[before].modes == CM_ALL &&
+          control_source(&r, CK_TOE, CM_ALL, 0, 0) == CS_PRESET, "CM_ALL: the toe switch's global link copied");
+    CHECK(control_set_source(&r, CK_TOE, CM_ALL, 0, 0, CS_NOTHING, kept, &nkept) == 0 && nkept == 1 &&
+          c->c[before].action == CA_NOTHING && c->c[before].modes == CM_ALL &&
+          control_source(&r, CK_TOE, CM_PRESET, 0, 0) == CS_NOTHING, "CM_ALL to nothing: one NOTHING link for all modes");
+    CHECK(control_set_source(&r, CK_TOE, CM_ALL, 0, 0, CS_GLOBAL, kept, &nkept) == 0 && c->count == before,
+          "CM_ALL back to the global table");
+    nkept = 0;
+
+    /* a pedal with links of its own: to the global table (none there) and back, nothing lost */
+    int own = 0, first = -1;
+    for (int i = 0; i < c->count; i++)
+        if (c->c[i].key == CK_EXP1A) {
+            own++;
+            first = first < 0 ? i : first;
+        }
+    struct control was = first >= 0 ? c->c[first] : (struct control){ 0 };
+    CHECK(own > 0 && control_source(&r, CK_EXP1A, CM_ALL, 0, 0) == CS_PRESET &&
+          control_set_source(&r, CK_EXP1A, CM_ALL, 0, 0, CS_GLOBAL, kept, &nkept) == 0 && nkept == own &&
+          c->count == before - own && control_source(&r, CK_EXP1A, CM_ALL, 0, 0) == CS_GLOBAL,
+          "CM_ALL: EXP 1A's %d links kept aside", own);
+    int back = -1;
+    CHECK(control_set_source(&r, CK_EXP1A, CM_ALL, 0, 0, CS_PRESET, kept, &nkept) == 0 && nkept == 0 &&
+          c->count == before && (back = find(c, CK_EXP1A, CM_ALL, was.when, was.action, was.slot, was.arg)) >= 0 &&
+          c->c[back].off == was.off && c->c[back].on == was.on && c->c[back].modes == was.modes,
+          "... and back, as they were");
+}
+
+static int sets_brute(const struct preset_controls *c, int key, int mode)
+{
+    int n = 0;
+    for (int i = 0; i < c->count; i++)
+        n += c->c[i].key == key && (c->c[i].modes & mode) != 0;
+    return n > 0;
+}
+
+/* how many presets set a key up themselves (control_presets_own): the cheap read, a brute force, an edit, an empty
+   place */
+static void test_presets_own(void)
+{
+    static struct rig r;
+    static struct preset p;
+    static struct preset_controls t;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+
+    /* one of waveod's own records too (place 237, an EXT 2 link of its own) */
+    presets_load(&r.src, 237, &p);
+    struct control ext = { .key = CK_EXT2, .modes = CM_ALL, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                           .arg = FSF_TAP };
+    preset_control_add(&p.controls, &ext);
+    CHECK(presets_store(&r.src, 237, &p) == 0 && presets_place(&r.src, 237) == PLACE_WAVEOD, "place 237 stored by waveod");
+
+    int same = 1, places = 0;
+    for (int i = 0; i < PRESET_COUNT; i++) {
+        int empty = presets_load(&r.src, i, &p) == PRESET_EMPTY, got = presets_controls(&r.src, i, &t);
+        places += !empty;
+        same &= (got != 0) == empty &&
+                (empty || (t.count == p.controls.count && memcmp(t.c, p.controls.c, t.count * sizeof t.c[0]) == 0 &&
+                           memcmp(t.keymode, p.controls.keymode, sizeof t.keymode) == 0));
+    }
+    CHECK(same, "presets_controls = presets_load's table, %d places", places);
+
+    static const int keys[] = { CK_A, CK_B, CK_C, CK_D, CK_BANK_UP, CK_COMBO, CK_AGAIN, CK_TOE, CK_EXP1A, CK_EXP2,
+                                CK_EXT1, CK_EXT2, CK_MIDI + 7 };
+    static const int modes[] = { CM_PRESET, CM_STOMP, CM_SCENE };
+    int ok = 1, tried = 0, some = 0;
+    for (unsigned k = 0; k < sizeof keys / sizeof keys[0]; k++)
+        for (unsigned m = 0; m < 3; m++) {
+            int key = keys[k], mode = CK_EVERY_MODE(key) ? CM_ALL : modes[m], brute = 0;
+            for (int i = 0; i < PRESET_COUNT; i++) {
+                if (i == r.index) {
+                    brute += sets_brute(&r.preset.controls, key, mode);
+                } else if (presets_load(&r.src, i, &p) != PRESET_EMPTY) {
+                    brute += sets_brute(&p.controls, key, mode);
+                }
+            }
+            int n = control_presets_own(&r, key, mode);
+            ok &= n == brute;
+            some += n > 0;
+            tried++;
+        }
+    CHECK(ok && some > 0, "control_presets_own = a brute force (%d keys and modes, %d with presets of their own)",
+          tried, some);
+    CHECK(control_preset_sets(&r, 237, CK_EXT2, CM_ALL) == 1, "waveod's own record read cheap: its EXT 2 link");
+    CHECK(control_table_sets(&r.global, &r.global, CK_A, CM_PRESET) == 0, "the global table sets nothing of its own");
+
+    /* the loaded preset as edited */
+    int n0 = control_presets_own(&r, CK_EXT1, CM_ALL), was = r.preset.controls.count;
+    struct control none = { .key = CK_EXT1, .modes = CM_ALL, .when = CW_PRESS, .action = CA_NOTHING, .slot = -1 };
+    CHECK(!sets_brute(&r.preset.controls, CK_EXT1, CM_ALL), "01A: no EXT 1 link of its own");
+    preset_control_add(&r.preset.controls, &none);
+    CHECK(control_presets_own(&r, CK_EXT1, CM_ALL) == n0 + 1, "a NOTHING link added to the loaded preset: one more");
+    r.preset.controls.count = (uint8_t)was;
+
+    /* an empty place is not counted */
+    int n3 = control_presets_own(&r, CK_EXT2, CM_ALL);
+    uint16_t keep = r.src.wmap[237];
+    r.src.wmap[237] = WMAP_EMPTY;
+    CHECK(control_preset_sets(&r, 237, CK_EXT2, CM_ALL) == 0 && control_presets_own(&r, CK_EXT2, CM_ALL) == n3 - 1,
+          "an empty place: not counted");
+    r.src.wmap[237] = keep;
+}
+
+static int count_key(const struct preset_controls *c, int key)
+{
+    int n = 0;
+    for (int i = 0; i < c->count; i++)
+        n += c->c[i].key == key;
+    return n;
+}
+
+/* the assign screen's links (control_add_block, control_find_block, control_add_param_keep): a free key, a key
+   with its own links, a key playing the global table's with and without them kept, a long press, the keys of
+   every mode, a second function, a full table (nothing written) */
+static void test_assign_links(void)
+{
+    static struct rig r;
+    struct rig_param p;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    struct preset_controls *c = &r.preset.controls, *g = &r.global;
+    memset(c->keymode, 0, sizeof c->keymode);
+    memset(g->keymode, 0, sizeof g->keymode);
+    int slot = -1, k = some_param(&r, &slot, &p);
+    CHECK(k >= 0, "assign: a block with a parameter");
+    for (int i = c->count - 1; i >= 0; i--)
+        if (c->c[i].key == CK_B)
+            preset_control_remove(c, i);
+    for (int i = g->count - 1; i >= 0; i--)
+        if (g->c[i].key == CK_B)
+            preset_control_remove(g, i);
+    int n0 = c->count, i = control_add_block(&r, CK_B, 0, slot, 1);
+    CHECK(i == n0 && c->count == n0 + 1 && c->c[i].key == CK_B && c->c[i].modes == CM_STOMP &&
+          c->c[i].when == CW_PRESS && c->c[i].action == CA_BLOCK && c->c[i].slot == slot && c->c[i].arg == 0 &&
+          c->c[i].flags == 0, "a free key: one block link, stomp mode, pressed");
+    CHECK(control_find_block(&r, CK_B, slot, 0) == i && control_find_block(&r, CK_B, slot, 1) < 0 &&
+          control_find_block(&r, CK_B, slot == 0 ? 1 : 0, 0) < 0, "found again on its press, not on the long press");
+    c->c[i].modes = CM_PRESET;
+    CHECK(control_find_block(&r, CK_B, slot, 0) < 0, "a link out of stomp mode is not the screen's");
+    preset_control_remove(c, i);
+
+    /* a key with its own links: nothing copied */
+    int own = count_key(c, CK_A);
+    CHECK(own > 0 && !control_from_global(&r, CK_A, CM_STOMP, 0, 0), "01A: stomp A has links of its own");
+    n0 = c->count;
+    i = control_add_block(&r, CK_A, 0, slot, 1);
+    CHECK(i == n0 && c->count == n0 + 1 && count_key(c, CK_A) == own + 1, "its own group: the link added, nothing copied");
+    preset_control_remove(c, i);
+
+    /* a key playing the global table's links: kept (copied for stomp mode) or replaced */
+    int gn = g->count, in_global = count_key(g, CK_BANK_DOWN);
+    CHECK(control_from_global(&r, CK_BANK_DOWN, CM_STOMP, 0, 0) && count_key(c, CK_BANK_DOWN) == 0,
+          "01A: stomp BANK - plays the global table's");
+    n0 = c->count;
+    int busy = control_count(&r, CK_BANK_DOWN, CM_STOMP, 0, CA_NONE) + control_count(&r, CK_BANK_DOWN, CM_STOMP, 1, CA_NONE);
+    CHECK(busy > 0, "it is in use (%d)", busy);
+    i = control_add_block(&r, CK_BANK_DOWN, 0, slot, 1);
+    int copied = find(c, CK_BANK_DOWN, CM_STOMP, CW_PRESS, CA_FN, -2, FSF_BANK_DOWN);
+    CHECK(i == c->count - 1 && c->count > n0 + 1 && copied >= n0 && copied < i && c->c[copied].modes == CM_STOMP &&
+          !control_from_global(&r, CK_BANK_DOWN, CM_STOMP, 0, 0) && g->count == gn &&
+          count_key(g, CK_BANK_DOWN) == in_global, "keep both: the global bank step copied, stomp mode, global untouched");
+    CHECK(control_count(&r, CK_BANK_DOWN, CM_STOMP, 0, CA_FN) == 1 && control_count(&r, CK_BANK_DOWN, CM_STOMP, 0, CA_BLOCK) == 1,
+          "... and both act");
+    while (count_key(c, CK_BANK_DOWN))
+        for (int j = 0; j < c->count; j++)
+            if (c->c[j].key == CK_BANK_DOWN) {
+                preset_control_remove(c, j);
+                break;
+            }
+    n0 = c->count;
+    i = control_add_block(&r, CK_BANK_DOWN, 0, slot, 0);
+    CHECK(i == n0 && c->count == n0 + 1 && control_count(&r, CK_BANK_DOWN, CM_STOMP, 0, CA_FN) == 0 &&
+          control_count(&r, CK_BANK_DOWN, CM_STOMP, 0, CA_BLOCK) == 1, "replace: the block alone, the bank step gone here");
+    preset_control_remove(c, i);
+
+    /* the long press */
+    for (int j = c->count - 1; j >= 0; j--)
+        if (c->c[j].key == CK_C && c->c[j].when == CW_HOLD)
+            preset_control_remove(c, j);
+    i = control_add_block(&r, CK_C, 1, slot, 1);
+    CHECK(i >= 0 && c->c[i].when == CW_HOLD && c->c[i].modes == CM_STOMP && control_find_block(&r, CK_C, slot, 1) == i &&
+          control_find_block(&r, CK_C, slot, 0) != i, "held: a long press link");
+    preset_control_remove(c, i);
+
+    /* the keys of every mode: pressed; a pedal on when it moves */
+    static const int every[] = { CK_EXP1A, CK_EXP2, CK_TOE, CK_EXT1, CK_MIDI + 20 };
+    int ok = 1;
+    for (unsigned e = 0; e < sizeof every / sizeof every[0]; e++) {
+        i = control_add_block(&r, every[e], 1, slot, 0);
+        ok &= i >= 0 && c->c[i].modes == CM_ALL && c->c[i].when == CW_PRESS &&
+              c->c[i].arg == (CK_IS_PEDAL(every[e]) ? 1 : 0) && control_find_block(&r, every[e], slot, 0) == i &&
+              control_find_block(&r, every[e], slot, 1) == i;
+        if (i >= 0)
+            preset_control_remove(c, i);
+    }
+    CHECK(ok, "a pedal, the toe switch, an external footswitch, a MIDI CC: every mode, pressed (a pedal: arg 1)");
+    CHECK(control_add_block(&r, CK_MOD1, 0, slot, 0) < 0 && control_add_block(&r, CK_A, 0, PRESET_SLOTS - 1, 0) < 0 &&
+          !rig_slot_used(&r, PRESET_SLOTS - 1), "a modulator, an empty place: refused");
+
+    /* an ALTERNATE key playing its second function: that function's link */
+    control_set_keymode(c, CK_D, CM_STOMP, 1);
+    r.alt_keys = 1u << CK_D;
+    i = control_add_block(&r, CK_D, 0, slot, 1);
+    CHECK(i >= 0 && c->c[i].flags == CF_ALT, "an ALTERNATE key on its second function: CF_ALT");
+    preset_control_remove(c, i);
+    r.alt_keys = 0;
+    memset(c->keymode, 0, sizeof c->keymode);
+
+    /* a parameter, the global links kept */
+    in_global = count_key(g, CK_BANK_UP);
+    CHECK(control_from_global(&r, CK_BANK_UP, CM_STOMP, 0, 0), "01A: stomp BANK + plays the global table's");
+    n0 = c->count;
+    CHECK(control_add_param_keep(&r, CK_BANK_UP, CM_STOMP, CW_PRESS, slot, rig_param_count(&r, slot)) < 0 &&
+          c->count == n0, "no such parameter: nothing copied");
+    i = control_add_param_keep(&r, CK_BANK_UP, CM_STOMP, CW_PRESS, slot, k);
+    CHECK(i == c->count - 1 && c->count > n0 + 1 && c->c[i].action == CA_PARAM &&
+          find(c, CK_BANK_UP, CM_STOMP, CW_PRESS, CA_FN, -2, FSF_BANK_UP) >= n0 && count_key(g, CK_BANK_UP) == in_global,
+          "keep both: the bank step copied, then the parameter");
+    for (int j = c->count - 1; j >= n0; j--)
+        preset_control_remove(c, j);
+
+    /* a full table: all or nothing */
+    struct control fill = { .key = CK_AGAIN, .modes = CM_PRESET, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    while (c->count < CONTROL_MAX - 1)
+        preset_control_add(c, &fill);
+    CHECK(control_add_block(&r, CK_BANK_DOWN, 0, slot, 1) < 0 && c->count == CONTROL_MAX - 1 &&
+          control_add_param_keep(&r, CK_BANK_DOWN, CM_STOMP, CW_PRESS, slot, k) < 0 && c->count == CONTROL_MAX - 1,
+          "room for the link, not for the global ones too: nothing written");
+    CHECK(control_add_block(&r, CK_BANK_DOWN, 0, slot, 0) == CONTROL_MAX - 1 && c->count == CONTROL_MAX &&
+          control_add_block(&r, CK_B, 0, slot, 0) < 0 && c->count == CONTROL_MAX, "replace fits; then full: refused");
+}
+
+/* A link that loads a preset while its key's links are run (a PRESET / BANK function, as ui/footswitch.c runs it):
+   rig_load writes the new preset's links over the table being read. */
+static struct rig *jump_rig;
+static int jumps, jump_key, scenes;
+
+static void jump(void *ctx, const struct control *l)
+{
+    (void)ctx;
+    if (l->action != CA_FN || l->arg != FSF_PRESET_UP) {
+        scenes += l->action == CA_SCENE;
+        return;
+    }
+    jumps++;
+    rig_load(jump_rig, jump_rig->index + 1);
+    if (jump_key < 0)
+        return;
+    /* the preset landed on has its own link for the same key, further down its table */
+    struct preset_controls *c = &jump_rig->preset.controls;
+    struct control fill = { .key = CK_B, .modes = CM_STOMP, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                            .arg = FSF_TAP };
+    struct control fn = { .key = (uint8_t)jump_key, .modes = CM_ALL, .when = l->when, .action = CA_FN, .slot = -1,
+                          .arg = FSF_PRESET_UP };
+    c->count = 0;
+    for (int i = 0; i < 3; i++)
+        preset_control_add(c, &fill);
+    preset_control_add(c, &fn);
+}
+
+static void test_load_in_press(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    jump_rig = &r;
+    struct preset_controls *c = &r.preset.controls;
+    struct control fn = { .key = CK_A, .modes = CM_ALL, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                          .arg = FSF_PRESET_UP };
+
+    /* the preset's own link: one jump, not the next preset's link for the key too */
+    c->count = 0;
+    preset_control_add(c, &fn);
+    jumps = 0, jump_key = CK_A;
+    control_press(&r, CK_A, CM_STOMP, 0, jump, 0);
+    CHECK(jumps == 1 && r.index == 1, "a key that changes preset jumped %d times, to preset %d", jumps, r.index);
+
+    /* the same for a function that runs as the key goes down (Right away: CW_MOMENT) */
+    rig_load(&r, 0);
+    fn.when = CW_MOMENT;
+    c->count = 0;
+    preset_control_add(c, &fn);
+    jumps = 0;
+    control_moment(&r, CK_A, CM_STOMP, 1, jump, 0);
+    CHECK(jumps == 1 && r.index == 1, "a Right away function that changes preset jumped %d times, to preset %d", jumps, r.index);
+
+    /* and from a MIDI control change */
+    rig_load(&r, 0);
+    fn.when = CW_PRESS;
+    fn.key = CK_MIDI + 20;
+    c->count = 0;
+    preset_control_add(c, &fn);
+    jumps = 0, jump_key = CK_MIDI + 20;
+    control_midi(&r, 20, 127, jump, 0);
+    CHECK(jumps == 1 && r.index == 1 && r.performing == 0, "a control change that changes preset jumped %d times, to preset %d",
+          jumps, r.index);
+
+    /* an action of every preset is not written over by the load: what comes after the preset function still runs,
+       on the preset just loaded */
+    rig_load(&r, 0);
+    c->count = 0;
+    r.global.count = 0;
+    struct control gfn = { .key = CK_C, .modes = CM_ALL, .when = CW_PRESS, .action = CA_FN, .slot = -1,
+                           .arg = FSF_PRESET_UP };
+    struct control gsc = { .key = CK_C, .modes = CM_ALL, .when = CW_PRESS, .action = CA_SCENE, .slot = -1, .arg = 1 };
+    preset_control_add(&r.global, &gfn);
+    preset_control_add(&r.global, &gsc);
+    jumps = 0, scenes = 0, jump_key = -1;
+    CHECK(control_press(&r, CK_C, CM_STOMP, 0, jump, 0) == 2 && jumps == 1 && scenes == 1 && r.index == 1,
+          "every preset's preset + scene: %d jumps, the scene ran %d times", jumps, scenes);
+}
+
 void test_controls(void)
 {
     test_legacy();
@@ -924,5 +1587,14 @@ void test_controls(void)
     test_midi_links();
     test_global();
     test_alt();
+    test_own_group();
+    test_moment_ok();
+    test_source();
+    test_group_links();
+    test_scene_colour();
     test_global_remove();
+    test_source_more();
+    test_presets_own();
+    test_assign_links();
+    test_load_in_press();
 }

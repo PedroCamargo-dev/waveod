@@ -1,118 +1,101 @@
 /*
- * Global EQ (from the settings): the original's post-chain EQ, shared with the stock firmware (record 0).
- * A head with the stage's name and switches, a strip with the nine stages, the response on a graph (a grid of
- * frequencies and dB, the area under the curve filled, one handle per stage at its frequency and gain), and the
- * stage's parameters in cells like the edit screen.
+ * Output EQ (from the settings), in the rounded style (ui/theme.h): the original's post-chain EQ, shared with the
+ * stock firmware (record 0). The response on a sunk card (the curve, a handle per stage at its frequency and gain,
+ * the level at the top right), the selected stage's parameters on the knob dock; the bar says whether the stage is
+ * on, its pills flatten the EQ, show the spectrum and switch the whole EQ.
  *
- * Behind the curve, the spectrum of what is playing (FFT, on by default): the EQ's input as a grey line, its
- * output as a grey area, in dB of full scale (0 at the top, -90 at the bottom), rising at once and falling
- * 30 dB per second like the edit screen's analyser.
+ * Behind the curve, the spectrum of what is playing (on by default): the EQ's input as a grey line, its output as a
+ * grey area, drawn by the spectrum panel's backdrop (widgets/analyzer.h, its pixels and its analysis: no second
+ * buffer), -90 .. 0 dB of full scale over the card's height but 10 px at its top and bottom.
  *
- * FLAT (hold it): every gain to 0 dB, both cuts off, the level to 50; the frequencies, Qs and switches stay. It
- * then reads VOLTAR, which puts the EQ back as it was (until the next change).
+ * Handles that would cover each other (the defaults put the low cut on the low shelf, the high shelf on the high
+ * cut) show side by side (spread()); only where they show moves, the stages keep their frequency and gain.
  *
- * Controls: MENU turns = stage, knobs 1-3 = frequency / Q / gain (the level on the last stage), MENU press =
- * stage on / off, EFX = whole EQ on / off, CTRL = FFT on / off, EXIT or GLOBAL = back.
- * Touch: tap a stage or its handle = select it, hold a stage = on / off; drag a handle = frequency sideways, gain
- * up / down (a stage that is off comes on); tap FFT / EQ / ON-OFF in the head, hold FLAT; drag a cell sideways =
- * turn its knob; ‹ = back. Changes are heard at once and written to the flash when the screen is left.
+ * Hold to flatten (the bar's first pill): every gain to 0 dB, both cuts off, the level to 50; the frequencies,
+ * widths and switches stay. The pill then reads Undo, which puts the EQ back as it was (until the next change).
+ *
+ * Controls: MENU turns = stage, knobs 1-3 = frequency / width (Q) / gain (the level on the last stage), MENU press =
+ * stage on / off, EFX = whole EQ on / off, CTRL = spectrum on / off, EXIT or GLOBAL = back.
+ * Touch: tap a handle or the level = select it, hold a handle = that stage on / off; drag a handle = frequency
+ * sideways, gain up / down (a stage that is off comes on); the bar's pills: hold the first to flatten (tap it for
+ * Undo), tap Spectrum, tap EQ on / off; drag a dock card sideways = turn its knob; ‹ = back. Changes are heard at
+ * once and written to the flash when the screen is left.
  */
 #include "dsp/fmath.h"
 #include "dsp/global_eq.h"
 #include "dsp/pitch.h"
-#include "dsp/spectrum.h"
-#include "engine/scope.h"
 #include "model/globals.h"
-#include "platform/time.h"
 #include "ui/i18n.h"
+#include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/param_cell.h"
+#include "ui/widgets/analyzer.h"
+#include "ui/widgets/dock.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define HEAD_Y    UI_TOPBAR_H
-#define HEAD_H    30
-#define STRIP_Y   (HEAD_Y + HEAD_H)
-#define STRIP_H   22
-#define GRAPH_Y   (STRIP_Y + STRIP_H + 2)
-#define GRAPH_H   90
-#define GRAPH_W   (UI_W - 2 * UI_PAD)
-#define CELLS_Y   (GRAPH_Y + GRAPH_H + 2)
-#define CELLS_H   (UI_H - CELLS_Y)
-#define PILL_H    22
-#define PILL_GAP  6
+#define GRAPH_X   UI_GUTTER
+#define GRAPH_Y   (UI_TOPBAR_H + 2)
+#define GRAPH_W   (UI_W - 2 * UI_GUTTER)
+#define GRAPH_H   (UI_H - UI_DOCK_H - 8 - GRAPH_Y)
 #define POINTS    114
-#define DB_RANGE  18.0f                     /* the graph shows +-18 dB */
-#define DRAG_PX   12                        /* finger travel per step (cells) */
-#define HANDLE    18                        /* handle diameter */
-#define MARGIN    (HANDLE / 2 + 1)          /* 20 Hz and 20 kHz this far inside, so their handles show whole */
+#define DB_RANGE  18.0f                     /* the curve: +-18 dB */
+#define DRAG_PX   12                        /* finger travel per step (dock) */
+#define HANDLE    22                        /* handle diameter */
+#define MARGIN    (HANDLE / 2 + 5)          /* 20 Hz and 20 kHz this far inside, so their handles show whole */
 #define AXIS_W    (GRAPH_W - 2 * MARGIN)
 #define HIT_PX    28                        /* a tap this close to a handle selects it */
+#define PAD       10                        /* the texts from the card's edges */
+#define LH_12     14
+#define LEVEL_H   22
+#define LEVEL_PAD 9
+#define RING      2
+#define BD_TOP    10                        /* the spectrum's picture from the card's top and bottom (138 rows) */
+#define C_HANDLE  C_PICKED_BG               /* a stage that is on */
 #define STAGES    9
 #define BANDS     8                         /* stages with a handle (not the level) */
 
-/* the spectrum */
-#define SPEC_TOP    0.0f
-#define SPEC_BOT    (-90.0f)
-#define FRAME_MS    40
-#define HOP         1024
-#define CHUNK       512
-#define FALL_DB_S   30.0f
-#define RISE        0.7f
-#define QUIET_MS    150
-
 struct stage {
-    const char *tag, *mark;                 /* tag 0: the name (the level) */
+    const char *mark;                       /* on the handle */
     uint16_t name;                          /* message id */
     int8_t on, f, q, g;                     /* parameter indexes (enum eq_param), -1 = none */
 };
 
 static const struct stage stages[STAGES] = {
-    { "L.CUT", "L",  MSG_EQ_LOW_CUT,    EQ_LOCUT_ON,   EQ_LOCUT_F,   EQ_LOCUT_Q,   -1 },
-    { "L.SHF", "LS", MSG_EQ_LOW_SHELF,  EQ_LOSHELF_ON, EQ_LOSHELF_F, EQ_LOSHELF_Q, EQ_LOSHELF_G },
-    { "B1",    "1",  MSG_EQ_BAND_1,     EQ_B1_ON,      EQ_B1_F,      EQ_B1_Q,      EQ_B1_G },
-    { "B2",    "2",  MSG_EQ_BAND_2,     EQ_B2_ON,      EQ_B2_F,      EQ_B2_Q,      EQ_B2_G },
-    { "B3",    "3",  MSG_EQ_BAND_3,     EQ_B3_ON,      EQ_B3_F,      EQ_B3_Q,      EQ_B3_G },
-    { "B4",    "4",  MSG_EQ_BAND_4,     EQ_B4_ON,      EQ_B4_F,      EQ_B4_Q,      EQ_B4_G },
-    { "H.SHF", "HS", MSG_EQ_HIGH_SHELF, EQ_HISHELF_ON, EQ_HISHELF_F, EQ_HISHELF_Q, EQ_HISHELF_G },
-    { "H.CUT", "H",  MSG_EQ_HIGH_CUT,   EQ_HICUT_ON,   EQ_HICUT_F,   EQ_HICUT_Q,   -1 },
-    { 0,       "",   MSG_EQ_LEVEL,      -1,            EQ_LEVEL,     -1,           -1 },
+    { "LC", MSG_EQ_LOW_CUT,    EQ_LOCUT_ON,   EQ_LOCUT_F,   EQ_LOCUT_Q,   -1 },
+    { "LS", MSG_EQ_LOW_SHELF,  EQ_LOSHELF_ON, EQ_LOSHELF_F, EQ_LOSHELF_Q, EQ_LOSHELF_G },
+    { "1",  MSG_EQ_BAND_1,     EQ_B1_ON,      EQ_B1_F,      EQ_B1_Q,      EQ_B1_G },
+    { "2",  MSG_EQ_BAND_2,     EQ_B2_ON,      EQ_B2_F,      EQ_B2_Q,      EQ_B2_G },
+    { "3",  MSG_EQ_BAND_3,     EQ_B3_ON,      EQ_B3_F,      EQ_B3_Q,      EQ_B3_G },
+    { "4",  MSG_EQ_BAND_4,     EQ_B4_ON,      EQ_B4_F,      EQ_B4_Q,      EQ_B4_G },
+    { "HS", MSG_EQ_HIGH_SHELF, EQ_HISHELF_ON, EQ_HISHELF_F, EQ_HISHELF_Q, EQ_HISHELF_G },
+    { "HC", MSG_EQ_HIGH_CUT,   EQ_HICUT_ON,   EQ_HICUT_F,   EQ_HICUT_Q,   -1 },
+    { "",   MSG_EQ_LEVEL,      -1,            EQ_LEVEL,     -1,           -1 },
 };
 
-/* the grid: frequencies (the labelled ones get text) and dB */
-static const struct { uint16_t hz; const char *text; } grid_hz[] = {
-    { 50, 0 }, { 100, "100" }, { 200, 0 }, { 500, 0 }, { 1000, "1k" }, { 2000, 0 }, { 5000, 0 }, { 10000, "10k" },
+/* the frequencies named under the curve */
+static const struct { uint16_t hz; const char *text; } names_hz[] = {
+    { 100, "100 Hz" }, { 1000, "1 kHz" }, { 10000, "10 kHz" },
 };
-static const struct { int8_t db; const char *text; } grid_db[] = {
-    { 12, "+12" }, { 6, 0 }, { -6, 0 }, { -12, "\xE2\x80\x93" "12" },
-};
-#define GRID_HZ (int)(sizeof grid_hz / sizeof grid_hz[0])
-#define GRID_DB (int)(sizeof grid_db / sizeof grid_db[0])
+#define NAMES_HZ (int)(sizeof names_hz / sizeof names_hz[0])
 
 static struct {
     int sel;
-    lv_obj_t *name, *eq_pill, *eq_text, *on_pill, *on_text, *fft_pill, *fft_text, *flat_pill, *flat_text;
-    lv_obj_t *chips[STAGES], *chip_text[STAGES], *chip_bar[STAGES];
-    lv_obj_t *graph, *canvas;
-    struct param_cell cells[3];
+    lv_obj_t *graph, *level, *level_text;
+    struct dock dock;
     int drag_start;
     int drag_stage, drag_x, drag_y;         /* the handle dragged, where it was when the drag began */
     int16_t y[POINTS];                      /* the curve, pixel rows in the graph */
-    int16_t hx[BANDS], hy[BANDS];           /* the handles' centres in the graph */
-    float undo[EQ_PARAMS];                  /* the EQ before FLAT */
+    int16_t rx[BANDS], ry[BANDS];           /* where the stages are in the graph (frequency, gain) */
+    int16_t hx[BANDS], hy[BANDS];           /* where their handles show: apart, inside the card (spread()) */
+    float undo[EQ_PARAMS];                  /* the EQ before flattening */
     int undo_ok;
     int fft;                                /* the spectrum is shown */
-    uint8_t row_grid[GRAPH_H], col_grid[GRAPH_W];
-    /* the spectrum: rings of the last SPEC_N samples, the curves shown */
-    uint32_t head, last_frame, last_data;
-    int fresh;
-    float hist_b[SPEC_N], hist_a[SPEC_N], lin[SPEC_N], in_b[CHUNK], in_a[CHUNK];
-    float new_b[AXIS_W], new_a[AXIS_W], show_b[AXIS_W], show_a[AXIS_W];
-    struct spectrum sp;
-    uint32_t px[GRAPH_W * GRAPH_H] __attribute__((aligned(8)));
+    /* what the graph shows now: redrawn only when one of these moves */
+    float drawn[EQ_PARAMS];
+    int drawn_on, drawn_sel, drawn_ok;
 } s SDRAM_BSS;
 
 static int knob_param(int stage, int knob)
@@ -149,6 +132,13 @@ static void toggle_eq(struct ui_ctx *ui)
     changed(ui);
 }
 
+static void set_fft(struct ui_ctx *ui, int on)
+{
+    s.fft = on;
+    analyzer_backdrop_fft(on);
+    ui->rev++;
+}
+
 static void nudge(struct ui_ctx *ui, int knob, int steps)
 {
     int k = knob_param(s.sel, knob);
@@ -173,7 +163,7 @@ static void set_param(struct ui_ctx *ui, int k, float v)
     }
 }
 
-/* FLAT: no gain, no cut, unity level; VOLTAR: as it was */
+/* flat: no gain, no cut, unity level; Undo: as it was */
 static void flatten(struct ui_ctx *ui)
 {
     float *eq = ui->globals->eq;
@@ -181,8 +171,8 @@ static void flatten(struct ui_ctx *ui)
     static const int8_t gains[] = { EQ_LOSHELF_G, EQ_B1_G, EQ_B2_G, EQ_B3_G, EQ_B4_G, EQ_HISHELF_G };
     for (unsigned i = 0; i < sizeof gains; i++)
         eq[gains[i]] = 0.0f;
-    eq[EQ_LOCUT_F] = eq_param_ranges[EQ_LOCUT_F].min;      /* 19 Hz: OFF */
-    eq[EQ_HICUT_F] = eq_param_ranges[EQ_HICUT_F].max;      /* 20001 Hz: OFF */
+    eq[EQ_LOCUT_F] = eq_param_ranges[EQ_LOCUT_F].min;      /* 19 Hz: off */
+    eq[EQ_HICUT_F] = eq_param_ranges[EQ_HICUT_F].max;      /* 20001 Hz: off */
     eq[EQ_LEVEL] = 50.0f;
     s.undo_ok = 1;
     changed(ui);
@@ -203,10 +193,8 @@ static void param_text(const struct globals *g, int k, char *out, unsigned size)
     float v = g->eq[k];
     if (k == EQ_LEVEL) {
         lv_snprintf(out, size, "%d", (int)(v + 0.5f));
-    } else if (k == EQ_LOCUT_F && v <= 19.0f) {
-        lv_snprintf(out, size, "OFF");
-    } else if (k == EQ_HICUT_F && v >= 20001.0f) {
-        lv_snprintf(out, size, "OFF");
+    } else if ((k == EQ_LOCUT_F && v <= 19.0f) || (k == EQ_HICUT_F && v >= 20001.0f)) {
+        lv_snprintf(out, size, "%s", T(MSG_FSKEYS_OFF));
     } else if (k == stages[s.sel].f) {
         int hz = (int)(v + 0.5f);
         if (hz >= 1000)
@@ -218,7 +206,7 @@ static void param_text(const struct globals *g, int k, char *out, unsigned size)
         lv_snprintf(out, size, "%d.%02d", t / 100, t % 100);
     } else {
         int db = (int)(v + (v >= 0 ? 0.5f : -0.5f));
-        lv_snprintf(out, size, "%s%d dB", db > 0 ? "+" : "", db);
+        lv_snprintf(out, size, "%s%d dB", db > 0 ? "+" : db < 0 ? "\xE2\x88\x92" : "", db < 0 ? -db : db);
     }
 }
 
@@ -255,119 +243,101 @@ static float db_of_y(int y)
     return DB_RANGE * (1.0f - 2.0f * (float)y / (float)(GRAPH_H - 1));
 }
 
-static int y_of_spec(float db)
+/* Where the handles show (display only: what a stage is set to, and what a drag sets, is rx / ry). Handles whose
+   circles would touch (closer than STEP sideways and HANDLE up / down) make a group, laid side by side STEP apart in
+   the stages' order of frequency (then of the stages), centred on where they are, kept inside the card; groups that
+   then touch merge and are laid again. Up / down they stay, inside the card. Run when the EQ changes, never idle. */
+#define STEP      (HANDLE + 2)
+#define HX_LO     (HANDLE / 2 + 1)
+#define HX_HI     (GRAPH_W - 1 - HX_LO)
+
+static int touching(int a, int b)
 {
-    float t = (SPEC_TOP - db) / (SPEC_TOP - SPEC_BOT);
-    int y = (int)(t * (float)(GRAPH_H - 1) + 0.5f);
-    return y < 0 ? 0 : y > GRAPH_H - 1 ? GRAPH_H - 1 : y;
+    int dx = s.hx[a] - s.hx[b], dy = s.hy[a] - s.hy[b];
+    return dx <= STEP && dx >= -STEP && dy < HANDLE && dy > -HANDLE;   /* side by side counts: a group stays one */
 }
 
-/* ---------------------------------------------------------------- the background: grid, spectrum, EQ area */
-
-static uint32_t mix(uint32_t c1, uint32_t c2, float t)     /* t of c1 over c2 */
+static void spread(void)
 {
-    uint32_t out = 0;
-    for (int sh = 0; sh <= 16; sh += 8) {
-        float v = (float)((c1 >> sh) & 0xff) * t + (float)((c2 >> sh) & 0xff) * (1.0f - t);
-        out |= (uint32_t)(v + 0.5f) << sh;
+    int order[BANDS];
+    for (int i = 0; i < BANDS; i++) {               /* by frequency, the stages' own order on a tie */
+        int b = i, k = i;
+        while (k > 0 && s.rx[order[k - 1]] > s.rx[b])
+            order[k] = order[k - 1], k--;
+        order[k] = b;
     }
-    return 0xff000000u | out;
-}
-
-/* Column by column into the canvas's pixels: each pixel's colour from what it is (spectrum area, grid line, EQ
-   area), then the EQ input's line and the 0 dB line on top. */
-static void render(const struct globals *g)
-{
-    uint32_t eq_col = g->eq_on ? C_ACCENT : C_OFF;
-    float eq_t = g->eq_on ? 0.20f : 0.10f;
-    uint32_t base[2][2], col[2][2][2];          /* [spectrum][grid], then [eq area] */
-    base[0][0] = 0xff000000u | C_BG;
-    base[0][1] = 0xff000000u | C_LINE;
-    base[1][0] = mix(C_LABEL, C_BG, 0.16f);
-    base[1][1] = mix(C_LABEL, C_LINE, 0.20f);
-    for (int a = 0; a < 2; a++)
-        for (int b = 0; b < 2; b++) {
-            col[a][b][0] = base[a][b];
-            col[a][b][1] = mix(eq_col, base[a][b] & 0xffffff, eq_t);
-        }
-    uint32_t pre = mix(C_LABEL, C_BG, 0.55f), zero_c = 0xff000000u | C_WIRE;
-    int zero = y_of_db(0), pb = -1;
-    for (int x = 0; x < GRAPH_W; x++) {
-        int c = x < MARGIN ? 0 : x - MARGIN >= AXIS_W ? AXIS_W - 1 : x - MARGIN;
-        int ya = s.fft && s.show_a[c] > SPEC_BOT ? y_of_spec(s.show_a[c]) : GRAPH_H;
-        int yb = s.fft && s.show_b[c] > SPEC_BOT ? y_of_spec(s.show_b[c]) : -1;
-        int i = x * (POINTS - 1) / (GRAPH_W - 1), r = x * (POINTS - 1) % (GRAPH_W - 1);
-        int ye = i + 1 < POINTS ? s.y[i] + (s.y[i + 1] - s.y[i]) * r / (GRAPH_W - 1) : s.y[i];
-        int e0 = ye < zero ? ye : zero, e1 = ye < zero ? zero : ye;
-        uint32_t *p = s.px + x;
-        int cg = s.col_grid[x];
-        for (int y = 0; y < GRAPH_H; y++)
-            p[y * GRAPH_W] = col[y >= ya][cg || s.row_grid[y]][y >= e0 && y <= e1 && ye != zero];
-        if (yb >= 0) {                          /* the EQ's input: a line from the last column's height */
-            int y0 = pb >= 0 && pb < yb ? pb : yb, y1 = pb >= 0 && pb > yb ? pb : yb;
-            for (int y = y0; y <= y1; y++)
-                p[y * GRAPH_W] = pre;
-        }
-        pb = yb;
-        p[zero * GRAPH_W] = zero_c;
+    for (int b = 0; b < BANDS; b++) {
+        int y = s.ry[b];
+        s.hx[b] = s.rx[b];
+        s.hy[b] = (int16_t)(y < HX_LO ? HX_LO : y > GRAPH_H - 1 - HX_LO ? GRAPH_H - 1 - HX_LO : y);
     }
-    lv_obj_invalidate(s.canvas);
+    for (int pass = 0; pass < BANDS; pass++) {
+        int moved = 0;
+        for (int i = 0; i < BANDS;) {
+            int j = i + 1;                          /* the group order[i .. j-1] */
+            for (int in = 1; in && j < BANDS;) {
+                in = 0;
+                for (int k = i; k < j && !in; k++)
+                    in = touching(order[j], order[k]);
+                j += in;
+            }
+            if (j - i > 1) {
+                int sum = 0;
+                for (int k = i; k < j; k++)
+                    sum += s.rx[order[k]];
+                int w = (j - i - 1) * STEP, left = sum / (j - i) - w / 2;
+                left = left < HX_LO ? HX_LO : left + w > HX_HI ? HX_HI - w : left;
+                for (int k = i; k < j; k++) {
+                    int x = left + (k - i) * STEP;
+                    moved |= s.hx[order[k]] != x;
+                    s.hx[order[k]] = (int16_t)x;
+                }
+            }
+            i = j;
+        }
+        if (!moved)
+            break;
+    }
 }
 
-static void spectrum_clear(void)
-{
-    memset(s.hist_b, 0, sizeof s.hist_b);
-    memset(s.hist_a, 0, sizeof s.hist_a);
-    for (int c = 0; c < AXIS_W; c++)
-        s.show_a[c] = s.show_b[c] = SPEC_FLOOR_DB;
-    s.fresh = 0;
-    s.last_data = time_ms();
-}
-
-static void set_fft(struct ui_ctx *ui, int on)
-{
-    s.fft = on;
-    scope_watch(0, on ? SCOPE_EQ : SCOPE_OFF);
-    spectrum_clear();
-    render(ui->globals);
-    ui->rev++;
-}
-
+/* The curve and the handles from the EQ; the card redrawn only when the EQ, its switch or the selection moved. */
 static void graph_update(const struct globals *g)
 {
-    static float drawn[EQ_PARAMS];
-    static int valid, drawn_on;
-    if (!valid || drawn_on != g->eq_on || memcmp(drawn, g->eq, sizeof drawn) != 0) {
-        memcpy(drawn, g->eq, sizeof drawn);
-        drawn_on = g->eq_on;
-        valid = 1;
+    if (s.drawn_ok && s.drawn_on == g->eq_on && s.drawn_sel == s.sel && !memcmp(s.drawn, g->eq, sizeof s.drawn))
+        return;
+    int moved = !s.drawn_ok || memcmp(s.drawn, g->eq, sizeof s.drawn);
+    memcpy(s.drawn, g->eq, sizeof s.drawn);
+    s.drawn_on = g->eq_on;
+    s.drawn_sel = s.sel;
+    s.drawn_ok = 1;
+    if (moved) {
         for (int i = 0; i < POINTS; i++)
             s.y[i] = (int16_t)y_of_db(global_eq_response_db(g->eq, hz_of_x(MARGIN + (AXIS_W - 1) * i / (POINTS - 1))));
         for (int b = 0; b < BANDS; b++) {
             const struct stage *st = &stages[b];
             float hz = g->eq[st->f];
-            s.hx[b] = (int16_t)x_of_hz(hz);
+            s.rx[b] = (int16_t)x_of_hz(hz);
             /* a stage with gain sits at its gain; a cut on the curve, where its slope is */
-            s.hy[b] = (int16_t)(st->g >= 0 ? y_of_db(g->eq[st->g]) : y_of_db(global_eq_response_db(g->eq, hz)));
+            s.ry[b] = (int16_t)(st->g >= 0 ? y_of_db(g->eq[st->g]) : y_of_db(global_eq_response_db(g->eq, hz)));
         }
-        render(g);
+        spread();
     }
-    lv_obj_invalidate(s.graph);             /* the colours follow the switches and the selection */
+    lv_obj_invalidate(s.graph);
 }
 
-static void text_at(lv_layer_t *layer, const char *text, int x, int y, uint32_t colour, lv_text_align_t align, int w)
+static void text_at(lv_layer_t *layer, const char *text, int x, int y, uint32_t colour, int w)
 {
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
-    d.font = &font_tag_12;
+    d.font = &font_label_14;
     d.color = rgb(colour);
     d.text = text;
-    d.align = align;
-    lv_area_t a = { x, y, x + w - 1, y + 14 };
+    d.align = LV_TEXT_ALIGN_CENTER;
+    lv_area_t a = { x, y, x + w - 1, y + LH_12 };
     lv_draw_label(layer, &d, &a);
 }
 
-/* over the canvas: the grid's labels, the curve, the level, the handles */
+/* over the backdrop: the curve, then the handles (the selected one last, on top) */
 static void graph_draw(lv_event_t *e)
 {
     struct ui_ctx *ui = lv_event_get_user_data(e);
@@ -377,17 +347,9 @@ static void graph_draw(lv_event_t *e)
     lv_obj_get_coords(s.graph, &a);
     int on = g->eq_on;
 
-    for (int i = 0; i < GRID_HZ; i++)
-        if (grid_hz[i].text)
-            text_at(layer, grid_hz[i].text, a.x1 + x_of_hz(grid_hz[i].hz) + 3, a.y2 - 13, C_DIM, LV_TEXT_ALIGN_LEFT, 30);
-    for (int i = 0; i < GRID_DB; i++)
-        if (grid_db[i].text)
-            text_at(layer, grid_db[i].text, a.x1 + 3, a.y1 + y_of_db(grid_db[i].db) - 13, C_DIM, LV_TEXT_ALIGN_LEFT, 30);
-
-    /* the curve, from edge to edge */
-    lv_draw_line_dsc_t d;
+    lv_draw_line_dsc_t d;                   /* from edge to edge */
     lv_draw_line_dsc_init(&d);
-    d.color = rgb(on ? C_ACCENT : C_OFF);
+    d.color = rgb(on ? C_ACCENT : C_QUIET);
     d.width = 2;
     d.round_start = d.round_end = 1;
     for (int i = 1; i < POINTS; i++) {
@@ -398,11 +360,6 @@ static void graph_draw(lv_event_t *e)
         lv_draw_line(layer, &d);
     }
 
-    char level[24];
-    lv_snprintf(level, sizeof level, T(MSG_EQ_LEVEL_VALUE), (int)(g->eq[EQ_LEVEL] + 0.5f));
-    text_at(layer, level, a.x2 - 100, a.y1 + 2, s.sel == STAGES - 1 ? C_ACCENT : C_LABEL, LV_TEXT_ALIGN_RIGHT, 97);
-
-    /* the handles: the selected one last, on top */
     for (int n = 0; n <= BANDS; n++) {
         int b = n < BANDS ? n : s.sel;
         if (b >= BANDS || (n < BANDS && b == s.sel))
@@ -414,49 +371,34 @@ static void graph_draw(lv_event_t *e)
         lv_draw_rect_dsc_t r;
         lv_draw_rect_dsc_init(&r);
         r.radius = LV_RADIUS_CIRCLE;
-        r.bg_color = rgb(cur ? (live && on ? C_ACCENT : C_LABEL) : live ? 0x2A2926 : C_BG);
-        r.border_width = cur ? 0 : 1;
-        r.border_color = rgb(live ? (on ? C_ACCENT : C_LABEL) : C_DIM);
+        /* the cursor: the white ring; amber only for a stage that is heard */
+        uint32_t fill = cur && live && on ? C_ACCENT : live ? C_HANDLE : C_SURFACE;
+        r.bg_color = rgb(fill);
+        r.border_width = cur ? RING : 0;
+        r.border_color = rgb(C_PRIMARY);
         lv_draw_rect(layer, &r, &h);
-        text_at(layer, stages[b].mark, h.x1, h.y1 + 1, cur ? C_BG : live ? C_TEXT : C_DIM, LV_TEXT_ALIGN_CENTER,
+        text_at(layer, stages[b].mark, h.x1, h.y1 + (HANDLE - LH_12) / 2, fill == C_ACCENT ? C_BG : live ? C_PRIMARY : C_QUIET,
                 HANDLE);
     }
 }
 
 /* ---------------------------------------------------------------- touch */
 
-static void on_chip(struct ui_ctx *ui, const struct gesture *g)
+static void on_pill(int i, int held)
 {
-    if (g->kind == GESTURE_TAP && s.sel != g->tag) {
-        s.sel = g->tag;
-        ui->rev++;
-    } else if (g->kind == GESTURE_LONG) {
-        toggle_stage(ui, g->tag);
-    }
-}
-
-enum { PILL_EQ, PILL_ON, PILL_FFT };
-
-static void on_pill(struct ui_ctx *ui, const struct gesture *g)
-{
-    if (g->kind != GESTURE_TAP)
-        return;
-    if (g->tag == PILL_ON)
-        toggle_stage(ui, s.sel);
-    else if (g->tag == PILL_FFT)
+    struct ui_ctx *ui = ui_context();
+    if (i == 0) {                           /* hold: flat; tap: Undo, or how to flatten */
+        if (held && !s.undo_ok)
+            flatten(ui);
+        else if (!held && s.undo_ok)
+            restore(ui);
+        else if (!held)
+            ui_toast(T(MSG_EQ_HOLD_FLAT));
+    } else if (i == 1) {
         set_fft(ui, !s.fft);
-    else
+    } else {
         toggle_eq(ui);
-}
-
-static void on_flat(struct ui_ctx *ui, const struct gesture *g)
-{
-    if (g->kind == GESTURE_LONG && !s.undo_ok)
-        flatten(ui);
-    else if (g->kind == GESTURE_TAP && s.undo_ok)
-        restore(ui);
-    else if (g->kind == GESTURE_TAP)
-        ui_toast(T(MSG_EQ_HOLD_FLAT));
+    }
 }
 
 /* the handle nearest to (x, y) in the graph, -1 = none close enough */
@@ -477,12 +419,16 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
 {
     lv_area_t a;
     lv_obj_get_coords(s.graph, &a);
-    if (g->kind == GESTURE_TAP) {
+    if (g->kind == GESTURE_TAP || g->kind == GESTURE_LONG) {
         int b = handle_at(g->x - a.x1, g->y - a.y1);
-        if (b >= 0 && b != s.sel) {
+        if (b < 0)
+            return;
+        if (b != s.sel) {
             s.sel = b;
             ui->rev++;
         }
+        if (g->kind == GESTURE_LONG)
+            toggle_stage(ui, b);
         return;
     }
     if (g->kind != GESTURE_DRAG)
@@ -492,8 +438,8 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
         if (s.drag_stage < 0)
             return;
         s.sel = s.drag_stage;
-        s.drag_x = s.hx[s.sel];
-        s.drag_y = s.hy[s.sel];
+        s.drag_x = s.rx[s.sel];             /* from the stage's own place: a handle shown aside moves no setting */
+        s.drag_y = s.ry[s.sel];
         if (!stage_on(ui->globals, s.sel))
             toggle_stage(ui, s.sel);
     }
@@ -514,6 +460,14 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
     ui->rev++;
 }
 
+static void on_level(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP && s.sel != STAGES - 1) {
+        s.sel = STAGES - 1;
+        ui->rev++;
+    }
+}
+
 static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_DRAG || g->vertical)
@@ -529,181 +483,101 @@ static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- drawing */
 
-static lv_obj_t *pill_create(lv_obj_t *root, int x, int w, lv_obj_t **text)
-{
-    lv_obj_t *p = theme_box(root, x, HEAD_Y + (HEAD_H - PILL_H) / 2, w, PILL_H, C_BG);
-    lv_obj_set_style_radius(p, 2, 0);
-    lv_obj_set_style_border_width(p, 2, 0);
-    *text = theme_label(p, &font_tag_12, C_OFF, 2);
-    lv_obj_center(*text);
-    return p;
-}
-
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
-    s.name = theme_label(root, &font_value_14, C_TEXT, 0);
-    lv_obj_set_pos(s.name, UI_PAD, HEAD_Y + 3);
-    /* the head's switches from the right: ON (the stage), EQ, FFT, FLAT */
-    int x = UI_W - UI_PAD - 44;
-    s.on_pill = pill_create(root, x, 44, &s.on_text);
-    gesture_bind(s.on_pill, on_pill, PILL_ON);
-    x -= PILL_GAP + 110;
-    s.eq_pill = pill_create(root, x, 110, &s.eq_text);
-    gesture_bind(s.eq_pill, on_pill, PILL_EQ);
-    x -= PILL_GAP + 44;
-    s.fft_pill = pill_create(root, x, 44, &s.fft_text);
-    gesture_bind(s.fft_pill, on_pill, PILL_FFT);
-    x -= PILL_GAP + 64;
-    s.flat_pill = pill_create(root, x, 64, &s.flat_text);
-    gesture_bind_hold(s.flat_pill, on_flat, 0, 0);
-
-    int w = (UI_W - 2 * UI_PAD) / STAGES;
-    for (int i = 0; i < STAGES; i++) {
-        s.chips[i] = theme_box(root, UI_PAD + i * w, STRIP_Y, w, STRIP_H, C_BG);
-        s.chip_text[i] = theme_label(s.chips[i], &font_tag_12, C_OFF, 1);
-        lv_label_set_text(s.chip_text[i], stages[i].tag ? stages[i].tag : T(stages[i].name));
-        lv_obj_align(s.chip_text[i], LV_ALIGN_TOP_MID, 0, 1);
-        s.chip_bar[i] = theme_box(s.chips[i], 3, STRIP_H - 5, w - 6, 3, C_BORDER_OFF);
-        lv_obj_set_style_outline_color(s.chip_bar[i], rgb(C_TEXT), 0);
-        lv_obj_set_style_outline_pad(s.chip_bar[i], 1, 0);
-        gesture_bind_hold(s.chips[i], on_chip, i, s.chip_bar[i]);
+    /* the card: the backdrop (the dB lines at +-9 and 0, the spectrum), the texts, the level; the rest drawn over it */
+    s.graph = theme_box(root, GRAPH_X, GRAPH_Y, GRAPH_W, GRAPH_H, C_SUNK);
+    lv_obj_set_style_radius(s.graph, R_CARD, 0);
+    const int16_t rows[] = { (int16_t)(y_of_db(9.0f) - BD_TOP), (int16_t)(y_of_db(0.0f) - BD_TOP),
+                             (int16_t)(y_of_db(-9.0f) - BD_TOP) };
+    analyzer_backdrop_create(s.graph, GRAPH_W, GRAPH_H - 2 * BD_TOP, BD_TOP, MARGIN, AXIS_W, rows, 3);
+    lv_obj_t *top = theme_label(s.graph, &font_label_14, C_SECOND, 0);
+    lv_label_set_text(top, "+18 dB");
+    lv_obj_set_pos(top, PAD, 6);
+    for (int i = 0; i < NAMES_HZ; i++) {
+        lv_obj_t *l = theme_label(s.graph, &font_label_14, C_QUIET, 0);
+        lv_label_set_text(l, names_hz[i].text);
+        int w = lv_text_get_width(names_hz[i].text, (uint32_t)strlen(names_hz[i].text), &font_label_14, 0);
+        lv_obj_set_pos(l, x_of_hz(names_hz[i].hz) - w / 2, GRAPH_H - 5 - LH_12);
     }
-
-    /* the graph: the canvas (grid, spectrum, EQ area), the rest drawn over it */
-    s.graph = theme_box(root, UI_PAD, GRAPH_Y, GRAPH_W, GRAPH_H, C_BG);
-    s.canvas = lv_canvas_create(s.graph);
-    lv_canvas_set_buffer(s.canvas, s.px, GRAPH_W, GRAPH_H, LV_COLOR_FORMAT_XRGB8888);
-    lv_obj_set_pos(s.canvas, 0, 0);
-    lv_obj_remove_flag(s.canvas, LV_OBJ_FLAG_CLICKABLE);
+    s.level = theme_box(s.graph, 0, 4, 10, LEVEL_H, C_SURFACE);
+    lv_obj_set_style_radius(s.level, LEVEL_H / 2, 0);
+    lv_obj_set_style_border_width(s.level, RING, 0);
+    lv_obj_set_style_border_color(s.level, rgb(C_SURFACE), 0);
+    s.level_text = theme_label(s.level, &font_label_14, C_SECOND, 0);
+    lv_obj_center(s.level_text);
+    gesture_bind(s.level, on_level, 0);
     lv_obj_add_event_cb(s.graph, graph_draw, LV_EVENT_DRAW_POST, ui);
     gesture_bind(s.graph, on_graph, 0);
     s.drag_stage = -1;
-    for (int i = 0; i < GRID_HZ; i++)
-        s.col_grid[x_of_hz(grid_hz[i].hz)] = 1;
-    for (int i = 0; i < GRID_DB; i++)
-        s.row_grid[y_of_db(grid_db[i].db)] = 1;
-    spectrum_init(&s.sp, AXIS_W, 20.0f, 20000.0f, 44100.0f);
-    spectrum_clear();
+    s.drawn_ok = 0;
     s.fft = 1;
 
-    theme_box(root, 0, CELLS_Y, UI_W, 1, C_LINE);
-    for (int i = 0; i < 3; i++) {
-        param_cell_create(&s.cells[i], root, param_cell_x(i, 3, 0, UI_W), CELLS_Y + 1, PARAM_W, CELLS_H - 1, &font_value_14, 0);
-        gesture_bind(s.cells[i].box, on_cell, i);
-    }
+    dock_create(&s.dock, root);
+    for (int i = 0; i < DOCK_CELLS; i++)
+        gesture_bind(s.dock.cell[i].box, on_cell, i);
 }
 
 static void enter(struct ui_ctx *ui)
 {
     s.undo_ok = 0;
-    set_fft(ui, s.fft);
+    s.drawn_ok = 0;
+    analyzer_backdrop_enter(s.fft);
     graph_update(ui->globals);
 }
 
 static void leave(struct ui_ctx *ui)
 {
-    scope_watch(0, SCOPE_OFF);
+    analyzer_backdrop_leave();
     if (globals_save(ui->globals, &ui->rig->src))
         ui_toast(T(MSG_EQ_SAVE_FAILED));
 }
 
-/* the spectrum: new samples into the rings; at most every FRAME_MS a new analysis, the curves settled */
 static void tick(struct ui_ctx *ui)
 {
-    if (!s.fft)
-        return;
-    uint32_t now = time_ms();
-    int n;
-    while ((n = scope_read(s.in_b, s.in_a, CHUNK)) > 0) {
-        for (int i = 0; i < n; i++, s.head++) {
-            s.hist_b[s.head & (SPEC_N - 1)] = s.in_b[i];
-            s.hist_a[s.head & (SPEC_N - 1)] = s.in_a[i];
-        }
-        s.fresh += n;
-        s.last_data = now;
-    }
-    if (now - s.last_frame < FRAME_MS)
-        return;
-    float dt = (float)(now - s.last_frame) * 0.001f;
-    dt = dt > 0.1f ? 0.1f : dt;
-    int fresh = s.fresh >= HOP;
-    if (fresh) {
-        for (int pass = 0; pass < 2; pass++) {
-            const float *ring = pass ? s.hist_a : s.hist_b;
-            for (int i = 0; i < SPEC_N; i++)        /* oldest first */
-                s.lin[i] = ring[(s.head + (uint32_t)i) & (SPEC_N - 1)];
-            spectrum_run(&s.sp, s.lin, pass ? s.new_a : s.new_b);
-        }
-        s.fresh = 0;
-    } else if (now - s.last_data <= QUIET_MS) {
-        return;
-    }
-    float fall = FALL_DB_S * dt;
-    int lit = 0;
-    for (int c = 0; c < AXIS_W; c++) {
-        float *v[2] = { &s.show_b[c], &s.show_a[c] };
-        float to[2] = { fresh ? s.new_b[c] : SPEC_FLOOR_DB, fresh ? s.new_a[c] : SPEC_FLOOR_DB };
-        for (int k = 0; k < 2; k++) {
-            if (to[k] > *v[k])
-                *v[k] += RISE * (to[k] - *v[k]);
-            else
-                *v[k] = *v[k] - fall > to[k] ? *v[k] - fall : to[k];
-            lit |= *v[k] > SPEC_BOT;
-        }
-    }
-    s.last_frame = now;
-    if (fresh || lit)
-        render(ui->globals);
-}
-
-static void set_pill(lv_obj_t *pill, lv_obj_t *text, const char *label, int on)
-{
-    theme_set_text(text, label);
-    lv_obj_center(text);
-    theme_set_color(text, on ? C_BG : C_OFF);
-    theme_set_bg(pill, on ? C_ACCENT : C_BG);
-    theme_set_border(pill, on ? C_ACCENT : C_BORDER_OFF);
+    (void)ui;
+    analyzer_backdrop_tick();
 }
 
 static void refresh(struct ui_ctx *ui)
 {
     const struct globals *g = ui->globals;
     const struct stage *st = &stages[s.sel];
-    top_bar_sub(T(MSG_EQ_TITLE));
-    theme_set_text(s.name, T(st->name));
-    set_pill(s.eq_pill, s.eq_text, T(g->eq_on ? MSG_EQ_EQ_ON : MSG_EQ_EQ_OFF), g->eq_on);
-    set_pill(s.fft_pill, s.fft_text, "FFT", 0);
-    theme_set_color(s.fft_text, s.fft ? C_TEXT : C_OFF);
-    theme_set_border(s.fft_pill, s.fft ? C_LABEL : C_BORDER_OFF);
-    set_pill(s.flat_pill, s.flat_text, s.undo_ok ? T(MSG_EQ_UNDO) : "FLAT", 0);
-    theme_set_color(s.flat_text, s.undo_ok ? C_ACCENT : C_LABEL);
-    theme_set_border(s.flat_pill, s.undo_ok ? C_ACCENT : C_BORDER_OFF);
-    if (st->on >= 0) {
-        lv_obj_clear_flag(s.on_pill, LV_OBJ_FLAG_HIDDEN);
-        set_pill(s.on_pill, s.on_text, g->eq[st->on] != 0.0f ? "ON" : "OFF", g->eq[st->on] != 0.0f);
-    } else {
-        lv_obj_add_flag(s.on_pill, LV_OBJ_FLAG_HIDDEN);
-    }
 
-    for (int i = 0; i < STAGES; i++) {
-        int on = stage_on(g, i), cur = i == s.sel;
-        theme_set_color(s.chip_text[i], cur ? C_TEXT : on ? C_LABEL : C_DIM);
-        theme_set_bg(s.chip_bar[i], on ? (g->eq_on ? C_ACCENT : C_OFF) : C_BORDER_OFF);
-        lv_obj_set_style_outline_width(s.chip_bar[i], cur ? 2 : 0, 0);
-    }
+    char note[96];
+    if (st->on >= 0)
+        lv_snprintf(note, sizeof note, T(stage_on(g, s.sel) ? MSG_EQ_STAGE_ON : MSG_EQ_STAGE_OFF), T(st->name));
+    else
+        lv_snprintf(note, sizeof note, "%s", T(MSG_EQ_LEVEL_NOTE));
+    top_bar_sub_note(T(MSG_MENU_CARD_EQ), note);
+    const struct top_pill pills[3] = {
+        { s.undo_ok ? T(MSG_EQ_UNDO) : T(MSG_EQ_FLAT), 0, s.undo_ok ? TOP_PILL_PLAIN : TOP_PILL_QUIET },
+        { T(MSG_EQ_SPECTRUM), 0, s.fft ? TOP_PILL_LIT : TOP_PILL_QUIET },
+        { T(g->eq_on ? MSG_EQ_EQ_ON : MSG_EQ_EQ_OFF), &icon_power, g->eq_on ? TOP_PILL_LIT : TOP_PILL_QUIET },
+    };
+    top_bar_pills(pills, 3, on_pill);
 
-    for (int i = 0; i < 3; i++) {
+    /* the level, at the card's top right: ringed when it is the stage */
+    char level[24];
+    lv_snprintf(level, sizeof level, T(MSG_EQ_LEVEL_VALUE), (int)(g->eq[EQ_LEVEL] + 0.5f));
+    theme_set_text(s.level_text, level);
+    int w = lv_text_get_width(level, (uint32_t)strlen(level), &font_label_14, 0) + 2 * LEVEL_PAD + 2 * RING;
+    lv_obj_set_width(s.level, w);
+    lv_obj_set_x(s.level, GRAPH_W - 6 - w);   /* its text stays centred (aligned in create) */
+    theme_set_border(s.level, s.sel == STAGES - 1 ? C_PRIMARY : C_SURFACE);
+    theme_set_color(s.level_text, s.sel == STAGES - 1 ? C_PRIMARY : C_SECOND);
+
+    int live = g->eq_on && stage_on(g, s.sel);
+    for (int i = 0; i < DOCK_CELLS; i++) {
         int k = knob_param(s.sel, i);
-        char v[24];
         if (k < 0) {
-            param_cell_set(&s.cells[i], "", "", "", -1.0f, C_LABEL, C_TEXT, C_ACCENT);
+            dock_empty(&s.dock, i);
             continue;
         }
+        char v[24];
         param_text(g, k, v, sizeof v);
-        int live = g->eq_on && stage_on(g, s.sel);
-        const char *label = k == EQ_LEVEL ? T(MSG_EQ_LEVEL) : i == 1 ? "Q" : T(i ? MSG_EQ_GAIN : MSG_EQ_FREQUENCY);
-        param_cell_set(&s.cells[i], label, "", v, frac_of(k, g->eq[k]),
-                       C_LABEL, live ? C_ACCENT : C_LABEL, live ? C_ACCENT : C_OFF);
+        const char *label = k == EQ_LEVEL ? T(MSG_EQ_LEVEL) : T(i == 0 ? MSG_EQ_FREQUENCY : i == 1 ? MSG_EQ_WIDTH : MSG_EQ_GAIN);
+        dock_set(&s.dock, i, label, "", v, frac_of(k, g->eq[k]), C_ACCENT, !live);
     }
     graph_update(g);
 }

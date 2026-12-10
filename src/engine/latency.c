@@ -260,19 +260,6 @@ const char *latency_route_name(int route)
     }
 }
 
-const char *latency_status_name(int status)
-{
-    switch (status) {
-    case LAT_BUSY:      return T(MSG_LATENCY_STATUS_BUSY);
-    case LAT_OK:        return "OK";
-    case LAT_UNSTABLE:  return T(MSG_LATENCY_STATUS_UNSTABLE);
-    case LAT_NO_SIGNAL: return T(MSG_LATENCY_STATUS_NO_SIGNAL);
-    case LAT_CLIPPED:   return T(MSG_LATENCY_STATUS_CLIPPED);
-    case LAT_CANCELLED: return T(MSG_LATENCY_STATUS_CANCELLED);
-    default:            return "-";
-    }
-}
-
 /* ---------------------------------------------------------------- audio interrupt */
 
 int latency_quiet(void) { return lat.phase != P_IDLE; }

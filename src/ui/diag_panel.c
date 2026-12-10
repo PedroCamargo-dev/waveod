@@ -191,7 +191,7 @@ void diag_toggle(void)
         lv_obj_set_style_border_width(panel, 1, 0);
         lv_obj_set_style_border_color(panel, rgb(C_ACCENT), 0);
         lv_obj_set_style_pad_all(panel, 8, 0);
-        text = theme_label(panel, &font_body_14, C_TEXT, 0);
+        text = theme_label(panel, &font_body_16, C_TEXT, 0);
         lv_obj_set_width(text, UI_W - 16 - 18);
         lv_label_set_long_mode(text, LV_LABEL_LONG_WRAP);
         lv_obj_add_flag(panel, LV_OBJ_FLAG_HIDDEN);

@@ -82,7 +82,8 @@ static void text_chunk(struct writer *w, int tag, const char *s, unsigned max)
 static int controls_equal(const struct preset_controls *a, const struct preset_controls *b)
 {
     if (a->count != b->count || memcmp(a->colour, b->colour, sizeof a->colour) != 0 ||
-        memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0)
+        memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0 ||
+        memcmp(a->scene_colour, b->scene_colour, sizeof a->scene_colour) != 0)
         return 0;
     for (int k = 0; k < CK_KEYS; k++)
         if (strcmp(a->label[k], b->label[k]) != 0)
@@ -599,6 +600,18 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
             sc->param[i].value[sc->active] = out->slot[sc->param[i].slot].knobs[sc->param[i].knob];
     }
     return 0;
+}
+
+int wvp_controls(const uint8_t *in, unsigned len, struct preset_controls *out)
+{
+    memset(out, 0, sizeof *out);
+    if (!header_ok(in, len))
+        return -1;
+    struct chunk c = { 0 };
+    while (next_chunk(in, len, &c))
+        if (c.tag == T_CONTROLS)
+            return decode_controls(c.b, c.n, out) ? 0 : -1;
+    return -1;
 }
 
 int wvp_name(const uint8_t *in, unsigned len, char out[PRESET_NAME_LEN + 1])

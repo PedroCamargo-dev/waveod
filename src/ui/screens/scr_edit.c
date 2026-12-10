@@ -1,17 +1,21 @@
 /*
- * 03 Effect edit (opened from a block): a strip with every block of the chain, the effect's category and
- * model with an ON / OFF switch, and its parameters in rows of three; the three knobs act on the active row.
+ * 03 Effect edit (opened from a block), in the rounded style (ui/theme.h): the bar names the effect, its category
+ * and its place; under it the chain's blocks as tiles (the edited one ringed), a line of pills (On / Off, the
+ * effect ›, the row of three parameters "2/3 ›", the star, Mic on a Cab / IR block on waveod's engine, Spectrum),
+ * the next row of parameters in small cards, and the knob dock with the active row: knobs 1-3 turn it.
  *
  * Controls: MENU turns = active row, knobs 1-3 = the row's parameters, EFX = on/off, CTRL = models (browse),
  * EXP = what controls the row's parameter turned last (scr_link.c: scenes, pedals, footswitches), MENU press =
- * the next row (on a Cab / IR block's mic rows: the MIC screen, scr_mic.c, at mic B on its rows), EXIT = back. A parameter's cell names what moves it: CENA, a pedal or a footswitch.
- * Touch: strip: tap a block = edit it instead, hold = switch it on/off; tap the model name = models, tap
- * ON / OFF = on/off; tap a parameter row = make it active, drag a parameter sideways = turn its knob, swipe
- * the parameters up / down = next / previous page; hold a parameter = what controls it (as EXP); ‹ = back.
- * ★ (tap) = save the block as a favorite (the name screen; model/favorites.h).
- * FFT (tap) = the spectrum analyser (ui/widgets/analyzer.h, docs/spectrum.md) in the upper half, without the
- * strip, and the active row alone below (swipe = next / previous row); its own touches: the legend = block /
- * preset, tap = cursor, hold = freeze.
+ * the next row (on a Cab / IR block's mic rows: the MIC screen, scr_mic.c, at mic B on its rows), EXIT = back. A
+ * parameter's card names what moves it: a pedal, a footswitch, a modulator ("EXP 1A", "MOD 2"), "Scene" for a
+ * value per scene, "+" when there is more.
+ * Touch: a tile: tap = edit that block instead, hold = switch it on/off; On / Off = on/off; the effect = models;
+ * the row button = the next row; a card of the dock or of the next row: tap = make its row active, drag sideways
+ * = turn its knob, swipe up / down = next / previous row, hold = what controls it (as EXP); ‹ = back.
+ * The star (tap) = save the block as a favorite (the name screen; model/favorites.h).
+ * Spectrum (tap) = the spectrum analyser (ui/widgets/analyzer.h, docs/spectrum.md) in place of the tiles and the next
+ * row, the pills above it; its own touches: the legend = block / preset, tap = cursor, hold = freeze. The pill is
+ * amber while it shows; a tap closes it.
  */
 #include "engine/cabir.h"
 #include "engine/cabmic.h"
@@ -21,36 +25,44 @@
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/analyzer.h"
-#include "ui/widgets/param_cell.h"
+#include "ui/widgets/block_pills.h"
+#include "ui/widgets/card_row.h"
+#include "ui/widgets/dock.h"
+#include "ui/widgets/tile.h"
 #include "ui/widgets/top_bar.h"
+#include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define STRIP_Y   UI_TOPBAR_H
-#define STRIP_H   36
-#define STRIP_GAP 4
-#define BAR_H     5
-#define HEAD_Y    (STRIP_Y + STRIP_H)
-#define HEAD_H    50
-#define PILL_W    44
-#define PILL_H    26
-#define ROWS_Y    (HEAD_Y + HEAD_H)
-#define ROW_H     ((UI_H - ROWS_Y) / 2)
-#define EDGE_W    3
-/* with the spectrum analyser: a thinner head without the strip, the analyser, the active row at the bottom */
-#define SC_HEAD_Y UI_TOPBAR_H
-#define SC_HEAD_H 32
-#define SC_PLOT_Y (SC_HEAD_Y + SC_HEAD_H)
-#define SC_ROW_Y  (UI_H - ROW_H)
-#define SC_PLOT_H (SC_ROW_Y - SC_PLOT_Y)
+#define TABS_Y    (UI_TOPBAR_H + 2)
+#define TAB_H     26
+#define TAB_GAP   4
+#define TAB_MAX_W 64                            /* a few blocks: tiles from the left, not stretched */
+#define TAB_RING  2                             /* tile_named's ring: its content starts this far in */
+#define AVAIL     (UI_W - 2 * UI_GUTTER)
+#define PILLS_Y   (TABS_Y + TAB_H + UI_GAP)
+#define BAR_R     (UI_W - UI_GUTTER)
+#define PILL_PAD  11
+#define LH_12     14                            /* the labels' line as laid out (font_label_14's own: 16) */
+#define LH_14     17                            /* the body text's (font_body_16's own: 18) */
+#define DOCK_Y    (UI_H - UI_DOCK_H)
+#define NEXT_Y    (DOCK_Y - UI_GAP - CARD_ROW_H)  /* the next row's cards */
+#define HINT_Y    (NEXT_Y - 4 - LH_12)
+/* with the spectrum analyser: the pills at the top, the plot down to the dock */
+#define SC_PILLS_Y TABS_Y
+#define PLOT_Y    (SC_PILLS_Y + PILLS_H + UI_GAP)
+#define PLOT_H    (DOCK_Y - UI_GAP - PLOT_Y)
 
 static struct {
-    lv_obj_t *cols[PRESET_SLOTS], *col_text[PRESET_SLOTS], *col_bar[PRESET_SLOTS];
-    int col_pos[PRESET_SLOTS];                  /* chain position shown in each column */
-    lv_obj_t *head_line, *scope, *fft, *fft_text, *fav, *fav_icon;
-    lv_obj_t *head, *tag_box, *tag_text, *name, *caret, *pill, *pill_text, *mic, *mic_text;
-    lv_obj_t *rows[2], *edge[2];
-    struct param_cell cells[2][3];
+    struct tile_named tabs[PRESET_SLOTS];
+    int8_t tab_pos[PRESET_SLOTS];               /* chain position shown in each tile */
+    struct block_pills pills;
+    lv_obj_t *fav, *mic, *spec, *spec_text;
+    int16_t spec_x, mic_w;                      /* placed from their texts' widths in create */
+    lv_obj_t *scope;
+    lv_obj_t *hint;
+    struct card_row next;
+    struct dock dock;
 } s SDRAM_BSS;
 
 static int selected_slot(const struct ui_ctx *ui)
@@ -70,11 +82,32 @@ static int row_count(const struct ui_ctx *ui)
     return n ? (n + 2) / 3 : 1;
 }
 
+/* the row shown in the next row's cards: round to the first */
+static int next_row(const struct ui_ctx *ui)
+{
+    return (ui->edit_row + 1) % row_count(ui);
+}
+
+static void show(lv_obj_t *o, int on)
+{
+    if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return;                             /* as it is: no redraw */
+    if (on)
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+static int text_w(const char *t, const lv_font_t *f)
+{
+    return lv_text_get_width(t, (uint32_t)strlen(t), f, 0);
+}
+
 /* ---------------------------------------------------------------- touch */
 
-static void on_col(struct ui_ctx *ui, const struct gesture *g)
+static void on_tab(struct ui_ctx *ui, const struct gesture *g)
 {
-    int pos = s.col_pos[g->tag];
+    int pos = s.tab_pos[g->tag];
     if (g->kind == GESTURE_TAP && pos != ui->sel) {
         ui_edit(pos);
     } else if (g->kind == GESTURE_LONG) {
@@ -83,18 +116,27 @@ static void on_col(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
-static void on_name(struct ui_ctx *ui, const struct gesture *g)
+static void on_model(struct ui_ctx *ui, const struct gesture *g)
 {
     (void)ui;
     if (g->kind == GESTURE_TAP)
         ui_press(BTN_CTRL);
 }
 
-static void on_pill(struct ui_ctx *ui, const struct gesture *g)
+static void on_power(struct ui_ctx *ui, const struct gesture *g)
 {
     (void)ui;
     if (g->kind == GESTURE_TAP)
         ui_press(BTN_EFX);
+}
+
+/* the row button: the next row, round to the first */
+static void on_page(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP)
+        return;
+    ui->edit_row = next_row(ui);
+    ui->rev++;
 }
 
 /* MIC B when the active row holds mic B's settings, else MIC A */
@@ -111,7 +153,7 @@ static void on_mic(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
-static void on_fft(struct ui_ctx *ui, const struct gesture *g)
+static void on_spec(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
@@ -136,155 +178,225 @@ static void on_scope(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
-/* parameter row on the page (tag 0 / 1) or one of its cells (tag 2 + row * 3 + column) */
-static void on_row(struct ui_ctx *ui, const struct gesture *g)
+/* a parameter card of row `row`, column i */
+static void card_touch(struct ui_ctx *ui, const struct gesture *g, int row, int i)
 {
-    int on_page = g->tag < 2 ? g->tag : (g->tag - 2) / 3;
-    int row = ui->edit_scope ? ui->edit_row : ui->edit_row / 2 * 2 + on_page;   /* one row with the analyser */
+    int slot = selected_slot(ui), rows = row_count(ui), k = row * 3 + i;
     if (g->kind == GESTURE_DRAG || g->kind == GESTURE_DRAG_END) {
-        if (g->vertical) {
-            int d = gesture_swipe_y(g), rows = row_count(ui);
-            int to = ui->edit_scope ? ui->edit_row + (d < 0 ? 1 : -1) : ui->edit_row / 2 * 2 + (d < 0 ? 2 : -2);
+        if (g->vertical) {                  /* a swipe: the next / previous row */
+            int d = gesture_swipe_y(g), to = ui->edit_row + (d < 0 ? 1 : -1);
             if (d && to >= 0 && to < rows) {
                 ui->edit_row = to;
                 ui->rev++;
             }
             return;
         }
-        if (g->tag < 2 || row >= row_count(ui))
-            return;
-        int k = row * 3 + (g->tag - 2) % 3;
         if (ui->edit_row != row) {
             ui->edit_row = row;
             ui->rev++;
         }
-        if (g->kind == GESTURE_DRAG && k < rig_param_count(ui->rig, selected_slot(ui))) {
-            ui->edit_knob = k % 3;
-            ui_param_drag(ui, selected_slot(ui), k, g);
+        if (g->kind == GESTURE_DRAG && k < rig_param_count(ui->rig, slot)) {
+            ui->edit_knob = i;
+            ui_param_drag(ui, slot, k, g);
         }
         return;
     }
-    /* hold a parameter: what controls it */
-    if (g->kind == GESTURE_LONG && g->tag >= 2 && row < row_count(ui)) {
-        int k = row * 3 + (g->tag - 2) % 3;
-        ui->edit_knob = k % 3;
-        ui_link_param(selected_slot(ui), k);
+    if (g->kind == GESTURE_LONG && k < rig_param_count(ui->rig, slot)) {   /* what controls it */
+        ui->edit_knob = i;
+        ui_link_param(slot, k);
         return;
     }
-    if (g->kind == GESTURE_TAP && row < row_count(ui) && ui->edit_row != row) {
+    if (g->kind == GESTURE_TAP && ui->edit_row != row) {
         ui->edit_row = row;
         ui->rev++;
     }
 }
 
-/* ---------------------------------------------------------------- drawing */
-
-/* the "▾" after the model name (not in the font): five rows of pixels */
-static lv_obj_t *caret_create(lv_obj_t *parent)
+static void on_dock(struct ui_ctx *ui, const struct gesture *g)
 {
-    lv_obj_t *c = theme_box(parent, 0, 0, 9, 5, C_BG);
-    lv_obj_set_style_bg_opa(c, LV_OPA_TRANSP, 0);
-    for (int i = 0; i < 5; i++)
-        theme_box(c, i, i, 9 - 2 * i, 1, C_OFF);
-    return c;
+    card_touch(ui, g, ui->edit_row, g->tag);
+}
+
+static void on_next(struct ui_ctx *ui, const struct gesture *g)
+{
+    card_touch(ui, g, next_row(ui), g->tag);
+}
+
+/* ---------------------------------------------------------------- creating */
+
+static lv_obj_t *pill(lv_obj_t *root, int w)
+{
+    lv_obj_t *o = theme_box(root, 0, PILLS_Y, w, PILLS_H, C_SURFACE);
+    lv_obj_set_style_radius(o, R_ROUND, 0);
+    return o;
+}
+
+/* a pill of one word, right of nothing yet: refresh places it */
+static lv_obj_t *word_pill(lv_obj_t *root, const char *word, lv_obj_t **text)
+{
+    lv_obj_t *o = pill(root, 2 * PILL_PAD + text_w(word, &font_body_16));
+    lv_obj_t *t = theme_label(o, &font_body_16, C_PRIMARY, 0);
+    lv_label_set_text(t, word);
+    lv_obj_center(t);
+    if (text)
+        *text = t;
+    return o;
 }
 
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     for (int i = 0; i < PRESET_SLOTS; i++) {
-        s.cols[i] = theme_box(root, 0, STRIP_Y, 10, STRIP_H, C_BG);
-        lv_obj_set_style_bg_opa(s.cols[i], LV_OPA_TRANSP, 0);
-        s.col_text[i] = theme_label(s.cols[i], &font_tag_12, C_OFF, 1);
-        lv_obj_align(s.col_text[i], LV_ALIGN_TOP_MID, 0, 4);
-        s.col_bar[i] = theme_box(s.cols[i], 0, STRIP_H - 9 - BAR_H, 10, BAR_H, C_BORDER_OFF);
-        lv_obj_set_style_outline_color(s.col_bar[i], rgb(C_TEXT), 0);
-        lv_obj_set_style_outline_pad(s.col_bar[i], 1, 0);
-        gesture_bind_hold(s.cols[i], on_col, i, s.col_bar[i]);
+        struct tile_named *n = &s.tabs[i];
+        tile_named_create(n, root);
+        lv_obj_clear_flag(n->t.track, LV_OBJ_FLAG_HIDDEN);     /* a hold switches the block: its bar */
+        gesture_bind_hold(n->t.box, on_tab, i, n->t.track);
+        lv_obj_add_flag(n->t.box, LV_OBJ_FLAG_HIDDEN);
     }
 
-    s.head_line = theme_box(root, 0, HEAD_Y, UI_W, 1, C_LINE);
-    s.head = theme_box(root, 0, HEAD_Y + 1, UI_W - UI_PAD - PILL_W - 8, HEAD_H - 1, C_BG);
-    gesture_bind(s.head, on_name, 0);
-    s.tag_box = theme_box(s.head, UI_PAD, (HEAD_H - 1 - 23) / 2, 40, 23, C_TEXT);
-    lv_obj_set_size(s.tag_box, LV_SIZE_CONTENT, 23);
-    lv_obj_set_style_pad_hor(s.tag_box, 7, 0);
-    lv_obj_set_style_radius(s.tag_box, 2, 0);
-    s.tag_text = theme_label(s.tag_box, &font_tag_12, C_BG, 1);
-    lv_obj_align(s.tag_text, LV_ALIGN_LEFT_MID, 0, 0);
-    s.name = theme_label(s.head, &font_value_14, C_TEXT, 0);
-    lv_label_set_long_mode(s.name, LV_LABEL_LONG_DOT);
-    s.caret = caret_create(s.head);
-
-    s.pill = theme_box(root, UI_W - UI_PAD - PILL_W, HEAD_Y + 1 + (HEAD_H - 1 - PILL_H) / 2, PILL_W, PILL_H, C_BG);
-    lv_obj_set_style_radius(s.pill, 2, 0);
-    lv_obj_set_style_border_width(s.pill, 2, 0);
-    s.pill_text = theme_label(s.pill, &font_tag_12, C_OFF, 2);
-    lv_obj_center(s.pill_text);
-    gesture_bind(s.pill, on_pill, 0);
-    s.mic = theme_box(root, UI_W - UI_PAD - 2 * PILL_W - 8, HEAD_Y + 1 + (HEAD_H - 1 - PILL_H) / 2, PILL_W, PILL_H, C_BG);
-    lv_obj_set_style_radius(s.mic, 2, 0);
-    lv_obj_set_style_border_width(s.mic, 2, 0);
-    s.mic_text = theme_label(s.mic, &font_tag_12, C_LABEL, 2);
-    lv_label_set_text(s.mic_text, "MIC");
-    lv_obj_center(s.mic_text);
+    block_pills_create(&s.pills, root, PILLS_Y);
+    gesture_bind(s.pills.power, on_power, 0);
+    gesture_bind(s.pills.model, on_model, 0);
+    gesture_bind(s.pills.page, on_page, 0);
+    block_pills_show(&s.pills, 1, 1);
+    s.spec = word_pill(root, T(MSG_EDIT_SPECTRUM), &s.spec_text);
+    s.spec_x = (int16_t)(BAR_R - lv_obj_get_style_width(s.spec, 0));
+    lv_obj_set_x(s.spec, s.spec_x);
+    gesture_bind(s.spec, on_spec, 0);
+    s.mic = word_pill(root, T(MSG_EDIT_MIC), 0);
+    s.mic_w = (int16_t)lv_obj_get_style_width(s.mic, 0);
     gesture_bind(s.mic, on_mic, 0);
-    s.fft = theme_box(root, 0, 0, PILL_W, PILL_H, C_BG);
-    lv_obj_set_style_radius(s.fft, 2, 0);
-    lv_obj_set_style_border_width(s.fft, 2, 0);
-    s.fft_text = theme_label(s.fft, &font_tag_12, C_LABEL, 2);
-    lv_label_set_text(s.fft_text, "FFT");
-    lv_obj_center(s.fft_text);
-    gesture_bind(s.fft, on_fft, 0);
-    s.fav = theme_box(root, 0, 0, PILL_W, PILL_H, C_BG);
-    lv_obj_set_style_radius(s.fav, 2, 0);
-    lv_obj_set_style_border_width(s.fav, 2, 0);
-    lv_obj_set_style_border_color(s.fav, rgb(C_BORDER_OFF), 0);
-    s.fav_icon = theme_icon(s.fav, &icon_star, C_LABEL);
-    lv_obj_center(s.fav_icon);
+    s.fav = pill(root, PILLS_H);
+    lv_obj_center(theme_icon(s.fav, &icon_star, C_PRIMARY));
     gesture_bind(s.fav, on_fav, 0);
 
-    s.scope = analyzer_create(root, 0, SC_PLOT_Y, UI_W, SC_PLOT_H);
+    s.scope = analyzer_create(root, UI_GUTTER, PLOT_Y, AVAIL, PLOT_H);
     gesture_bind(s.scope, on_scope, 0);
 
-    for (int r = 0; r < 2; r++) {
-        s.rows[r] = theme_box(root, 0, ROWS_Y + r * ROW_H, UI_W, ROW_H, C_BG);
-        gesture_bind(s.rows[r], on_row, r);
-        theme_box(s.rows[r], 0, 0, UI_W, 1, C_LINE);
-        for (int i = 0; i < 3; i++) {
-            param_cell_create(&s.cells[r][i], s.rows[r], param_cell_x(i, 3, 0, UI_W), 1, PARAM_W, ROW_H - 1,
-                              &font_value_14, 0);
-            gesture_bind(s.cells[r][i].box, on_row, 2 + r * 3 + i);
+    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
+    theme_one_line(s.hint, AVAIL - 4);
+    lv_obj_set_pos(s.hint, UI_GUTTER + 2, HINT_Y);
+    card_row_create(&s.next, root, NEXT_Y, on_next);
+
+    dock_create(&s.dock, root);
+    for (int i = 0; i < DOCK_CELLS; i++)
+        gesture_bind(s.dock.cell[i].box, on_dock, i);
+}
+
+/* ---------------------------------------------------------------- refreshing */
+
+/* the chain's effects as tiles in chain order (the split and merge are on the chain screen), the edited one ringed */
+static void refresh_tabs(struct ui_ctx *ui, int shown)
+{
+    const struct preset *p = &ui->rig->preset;
+    int n = 0;
+    for (int i = 0; i < ui->topo.count && shown; i++)
+        if (ui->topo.node[i].kind == NODE_EFFECT)
+            s.tab_pos[n++] = (int8_t)i;
+    int w = n ? (AVAIL - (n - 1) * TAB_GAP) / n : 0;
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        struct tile_named *t = &s.tabs[i];
+        show(t->t.box, i < n);
+        if (i >= n)
+            continue;
+        int x = UI_GUTTER + i * (TAB_MAX_W + TAB_GAP), tw = TAB_MAX_W;
+        if (w <= TAB_MAX_W) {               /* many: edge to edge, the pixels left over between them */
+            x = i * (AVAIL + TAB_GAP) / n;
+            tw = (i + 1) * (AVAIL + TAB_GAP) / n - TAB_GAP - x;
+            x += UI_GUTTER;
         }
-        s.edge[r] = theme_box(s.rows[r], 0, 1, EDGE_W, ROW_H - 1, C_ACCENT);
+        int pos = s.tab_pos[i], sl = p->order[pos], menu = p->slot[sl].menu;
+        tile_named_place(t, x, TABS_Y, tw, TAB_H);
+        tile_named_set(t, ui_slot_tag(ui, sl), "", menu, p->slot[sl].on,
+                       pos == ui->sel ? theme_menu_color(menu) : 0);
+        /* the hold bar inside the ring and the rounded corners */
+        lv_obj_set_pos(t->t.track, R_TILE - TAB_RING, TAB_H - 2 - 2 - TAB_RING);
+        lv_obj_set_width(t->t.track, tw - 2 * R_TILE);
     }
 }
 
-static void refresh_strip(struct ui_ctx *ui)
+/* the pills from the right: Spectrum, Mic, the star, the row; then On / Off and the effect from the left */
+static void refresh_pills(struct ui_ctx *ui, int slot, int rows, int scope)
 {
     const struct rig *r = ui->rig;
-    const struct preset *p = &r->preset;
-    int n = 0;
-    for (int i = 0; i < ui->topo.count; i++)    /* the effects; the split and merge are on the chain tab */
-        if (ui->topo.node[i].kind == NODE_EFFECT)
-            s.col_pos[n++] = i;
-    int w = n ? (UI_W - 2 * UI_PAD - (n - 1) * STRIP_GAP) / n : 0;
-    for (int i = 0; i < PRESET_SLOTS; i++) {
-        if (i >= n) {
-            lv_obj_add_flag(s.cols[i], LV_OBJ_FLAG_HIDDEN);
+    int has_mic = mic_first(ui, slot) >= 0, y = scope ? SC_PILLS_Y : PILLS_Y;
+    uint32_t c = theme_menu_color(r->preset.slot[slot].menu);
+    block_pills_y(&s.pills, y);
+    lv_obj_set_y(s.spec, y);
+    lv_obj_set_y(s.mic, y);
+    lv_obj_set_y(s.fav, y);
+    theme_set_bg(s.spec, scope ? C_ACCENT : C_SURFACE);
+    theme_set_color(s.spec_text, scope ? C_BG : C_PRIMARY);
+    int x = s.spec_x - PILLS_GAP;
+    show(s.mic, has_mic);
+    if (has_mic) {
+        x -= s.mic_w;
+        lv_obj_set_x(s.mic, x);
+        x -= PILLS_GAP;
+    }
+    x -= PILLS_H;
+    lv_obj_set_x(s.fav, x);
+    int right = block_pills_page(&s.pills, ui->edit_row, rows, x - PILLS_GAP);
+    int pw = block_pills_power(&s.pills, r, slot, c, UI_GUTTER), mx = UI_GUTTER + pw + PILLS_GAP;
+    char name[32];
+    ui_slot_name(ui, slot, name, sizeof name);
+    block_pills_model(&s.pills, name, r->preset.slot[slot].on, c, mx, right - mx - PILLS_MODEL_FIXED);
+}
+
+/* what moves parameter k (prm) of the slot: the first link's key ("+" with a scene value or more links), or
+   "Scene"; "" = nothing */
+static void source_text(const struct rig *r, int slot, int k, const struct rig_param *prm, char *out, unsigned size)
+{
+    int scene = rig_scene_param(r, slot, k), link = control_find_param(r, slot, prm->def.idx, 0);
+    out[0] = 0;
+    if (link >= 0) {
+        int more = scene || control_find_param(r, slot, prm->def.idx, link + 1) >= 0;
+        lv_snprintf(out, size, "%s%s", ui_key_name(r->preset.controls.c[link].key), more ? " +" : "");
+    } else if (scene) {
+        lv_snprintf(out, size, "%s", T(MSG_CHAIN_P_SCENE));
+    }
+}
+
+static void refresh_dock(struct ui_ctx *ui, int slot)
+{
+    const struct rig *r = ui->rig;
+    int np = rig_param_count(r, slot);
+    uint32_t c = theme_menu_color(r->preset.slot[slot].menu);
+    for (int i = 0; i < DOCK_CELLS; i++) {
+        int k = ui->edit_row * 3 + i;
+        struct rig_param p;
+        char source[32];
+        if (k >= np || rig_param(r, slot, k, &p) != 0) {
+            dock_empty(&s.dock, i);
             continue;
         }
-        int pos = s.col_pos[i], sl = p->order[pos], cur = pos == ui->sel, on = p->slot[sl].on;
-        uint32_t c = theme_menu_color(p->slot[sl].menu);
-        lv_obj_clear_flag(s.cols[i], LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(s.cols[i], UI_PAD + i * (w + STRIP_GAP), STRIP_Y);
-        lv_obj_set_width(s.cols[i], w);
-        lv_obj_set_width(s.col_bar[i], w);
-        theme_set_text(s.col_text[i], ui_slot_tag(ui, sl));
-        theme_set_color(s.col_text[i], cur ? C_TEXT : on ? C_LABEL : C_DIM);
-        lv_obj_align(s.col_text[i], LV_ALIGN_TOP_MID, 0, 4);
-        theme_set_bg(s.col_bar[i], on ? c : C_BORDER_OFF);
-        lv_obj_set_style_outline_width(s.col_bar[i], cur ? 2 : 0, 0);
+        source_text(r, slot, k, &p, source, sizeof source);
+        dock_set_source(&s.dock, i, p.def.name, source, C_ACCENT, p.text, ui_param_frac(&p), c, 0);
+    }
+}
+
+/* the next row in small cards, and the hint over them: what MENU does */
+static void refresh_next(struct ui_ctx *ui, int slot, int rows, int shown)
+{
+    const struct rig *r = ui->rig;
+    int np = rig_param_count(r, slot), row = next_row(ui), mic = mic_first(ui, slot);
+    shown = shown && rows > 1;
+    show(s.hint, shown);
+    if (shown) {
+        int on_mic = mic >= 0 && ui->edit_row >= mic / 3 && ui->edit_row <= (mic + CABIR_PARAMS - 1) / 3;
+        theme_set_text(s.hint, T(on_mic ? MSG_EDIT_MIC_ROW : MSG_EDIT_NEXT_ROW));
+    }
+    card_row_show(&s.next, shown);
+    for (int i = 0; i < 3; i++) {
+        int k = row * 3 + i;
+        struct rig_param p;
+        if (!shown || k >= np || rig_param(r, slot, k, &p) != 0) {
+            card_row_set(&s.next, i, 0, "", "");
+            continue;
+        }
+        char source[32];
+        source_text(r, slot, k, &p, source, sizeof source);
+        card_row_set(&s.next, i, p.def.name, source, p.text);
     }
 }
 
@@ -297,115 +409,30 @@ static void refresh(struct ui_ctx *ui)
     int rows = row_count(ui);
     if (ui->edit_row >= rows)
         ui->edit_row = rows - 1;
-    int scope = ui->edit_scope, page = ui->edit_row / 2, pages = (rows + 1) / 2;
-    char title[48], lane[24], name[32];
-    ui_lane_name(ui, ui->sel, lane, sizeof lane);
-    if (scope && rows > 1)
-        lv_snprintf(title, sizeof title, T(MSG_EDIT_TITLE_ROW), lane, ui->edit_row + 1, rows);
-    else if (!scope && pages > 1)
-        lv_snprintf(title, sizeof title, T(MSG_EDIT_TITLE_PAGE), lane, page + 1, pages);
-    else
-        lv_snprintf(title, sizeof title, "EDIT \xC2\xB7 %s", lane);
-    top_bar_sub(title);
-    top_bar_scene();
-    if (scope)
-        for (int i = 0; i < PRESET_SLOTS; i++)
-            lv_obj_add_flag(s.cols[i], LV_OBJ_FLAG_HIDDEN);
-    else
-        refresh_strip(ui);
+    int scope = ui->edit_scope;
 
-    /* the head: tag, name, then FFT, MIC (a Cab / IR on waveod's engine), ON from the right */
-    const struct preset *p = &r->preset;
-    int on = p->slot[slot].on, has_mic = mic_first(ui, slot) >= 0;
-    int head_y = scope ? SC_HEAD_Y : HEAD_Y, head_h = scope ? SC_HEAD_H : HEAD_H;
-    int pill_y = head_y + 1 + (head_h - 1 - PILL_H) / 2, pills = 2 + has_mic;
-    uint32_t col = theme_menu_color(p->slot[slot].menu);
-    lv_obj_set_y(s.head_line, head_y);
-    lv_obj_set_pos(s.head, 0, head_y + 1);
-    lv_obj_set_size(s.head, UI_W - UI_PAD - (pills + 1) * (PILL_W + 8), head_h - 1);
-    lv_obj_set_y(s.tag_box, (head_h - 1 - 23) / 2);
-    theme_set_bg(s.tag_box, col);
-    theme_set_text(s.tag_text, ui_slot_tag(ui, slot));
+    /* the bar: the effect, its category and its place */
+    char name[32], note[64], place[32];
     ui_slot_name(ui, slot, name, sizeof name);
-    lv_obj_set_style_text_font(s.name, scope ? &font_value_20 : &font_value_14, 0);
-    theme_set_text(s.name, name);
-    lv_obj_update_layout(s.tag_box);
-    int x = UI_PAD + lv_obj_get_width(s.tag_box) + 10;
-    int max_w = lv_obj_get_width(s.head) - x - 24;
-    lv_obj_set_pos(s.pill, UI_W - UI_PAD - PILL_W, pill_y);
-    if (has_mic) {
-        lv_obj_clear_flag(s.mic, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_pos(s.mic, UI_W - UI_PAD - 2 * PILL_W - 8, pill_y);
-        theme_set_border(s.mic, C_BORDER_OFF);
-    } else {
-        lv_obj_add_flag(s.mic, LV_OBJ_FLAG_HIDDEN);
-    }
-    lv_obj_set_pos(s.fft, UI_W - UI_PAD - pills * PILL_W - (pills - 1) * 8, pill_y);
-    lv_obj_clear_flag(s.fav, LV_OBJ_FLAG_HIDDEN);   /* ★ left of FFT: save the block as a favorite */
-    lv_obj_set_pos(s.fav, UI_W - UI_PAD - (pills + 1) * PILL_W - pills * 8, pill_y);
-    theme_set_bg(s.fft, scope ? C_TEXT : C_BG);
-    theme_set_border(s.fft, scope ? C_TEXT : C_BORDER_OFF);
-    theme_set_color(s.fft_text, scope ? C_BG : C_LABEL);
-    lv_obj_set_width(s.name, LV_SIZE_CONTENT);
-    lv_obj_update_layout(s.name);
-    if (lv_obj_get_width(s.name) > max_w)
-        lv_obj_set_width(s.name, max_w);
-    lv_obj_set_pos(s.name, x, (head_h - 1 - (scope ? 24 : 30)) / 2);
-    lv_obj_update_layout(s.name);
-    lv_obj_set_pos(s.caret, x + lv_obj_get_width(s.name) + 10, (head_h - 1) / 2 - 1);
+    const char *cat = ui_menu_name(r->preset.slot[slot].menu);
+    ui_place_text(ui, r->preset.route.cell[slot], place, sizeof place);
+    if (place[0])
+        lv_snprintf(note, sizeof note, "%s \xC2\xB7 %s", cat, place);
+    else
+        lv_snprintf(note, sizeof note, T(MSG_EDIT_NOTE_PLACE), cat, ui->sel + 1, r->preset.count);
+    top_bar_sub_note(name, note);
+    top_bar_scene();
 
-    theme_set_text(s.pill_text, on ? "ON" : "OFF");
-    theme_set_color(s.pill_text, on ? C_BG : C_OFF);
-    theme_set_bg(s.pill, on ? col : C_BG);
-    theme_set_border(s.pill, on ? col : C_BORDER_OFF);
-    lv_obj_center(s.pill_text);
-
-    /* the analyser between the head and the active row, or two rows of parameters */
+    refresh_tabs(ui, !scope);
+    refresh_pills(ui, slot, rows, scope);
+    refresh_next(ui, slot, rows, !scope);
     if (scope) {
         analyzer_show(1);
-        analyzer_watch(&ui->rig->chain, slot, (enum analyzer_mode)ui->scope_mode, col);
-        lv_obj_set_y(s.rows[0], SC_ROW_Y);
-        lv_obj_add_flag(s.rows[1], LV_OBJ_FLAG_HIDDEN);
+        analyzer_watch(&r->chain, slot, (enum analyzer_mode)ui->scope_mode, theme_menu_color(r->preset.slot[slot].menu));
     } else {
         analyzer_show(0);
-        lv_obj_set_y(s.rows[0], ROWS_Y);
-        lv_obj_clear_flag(s.rows[1], LV_OBJ_FLAG_HIDDEN);
     }
-
-    int np = rig_param_count(r, slot);
-    for (int rr = 0; rr < 2; rr++) {
-        int row = scope ? (rr == 0 ? ui->edit_row : rows) : page * 2 + rr, active = row == ui->edit_row;
-        theme_set_bg(s.edge[rr], col);
-        if (active)
-            lv_obj_clear_flag(s.edge[rr], LV_OBJ_FLAG_HIDDEN);
-        else
-            lv_obj_add_flag(s.edge[rr], LV_OBJ_FLAG_HIDDEN);
-        for (int i = 0; i < 3; i++) {
-            int k = row * 3 + i;
-            struct rig_param prm;
-            if (row < rows && k < np && rig_param(r, slot, k, &prm) == 0) {
-                char label[24];
-                ui_param_label(&prm, label, sizeof label);
-                int scene = rig_scene_param(r, slot, k);
-                int link = control_find_param(r, slot, prm.def.idx, 0);
-                char source[32] = "";
-                if (link >= 0) {
-                    int more = control_find_param(r, slot, prm.def.idx, link + 1) >= 0;
-                    lv_snprintf(source, sizeof source, "%s%s%s%s", scene ? T(MSG_CHAIN_SCENE) : "",
-                                scene ? " \xC2\xB7 " : "", ui_key_name(r->preset.controls.c[link].key),
-                                more ? " +" : "");
-                } else if (scene) {
-                    lv_snprintf(source, sizeof source, "%s", T(MSG_CHAIN_SCENE));
-                }
-                param_cell_set(&s.cells[rr][i], label, source, prm.text, ui_param_frac(&prm),
-                               active ? C_LABEL : C_DIM, active ? C_ACCENT : C_OFF, active ? C_ACCENT : C_WIRE);
-                if (scene || link >= 0)
-                    theme_set_color(s.cells[rr][i].source, active ? C_ACCENT : C_LABEL);
-            } else {
-                param_cell_set(&s.cells[rr][i], "", "", "", -1, C_DIM, C_OFF, C_WIRE);
-            }
-        }
-    }
+    refresh_dock(ui, slot);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
@@ -451,7 +478,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             ui->mic_b = mic_b_row(ui, mic);
             ui_go(SCR_MIC);
         } else {                            /* the next row, round (EXIT goes back) */
-            ui->edit_row = (ui->edit_row + 1) % row_count(ui);
+            ui->edit_row = next_row(ui);
             ui->rev++;
         }
         return 1;

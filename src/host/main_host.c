@@ -1,11 +1,13 @@
 /*
  * waveod-sim: runs the application on the PC against a firmware image and a control script.
  *
- *   waveod-sim --fw QME-200_FW_USB_V1.2.2.bin [--flash DUMP] [--lang N] [--out DIR] [--hold B] [--crash C,P,S,T,N[,A]]
+ *   waveod-sim --fw QME-200_FW_USB_V1.2.2.bin [--flash DUMP] [--lang N] [--theme N] [--out DIR] [--hold B]
+ *              [--crash C,P,S,T,N[,A]]
  *              COMMAND...
  *
  * --flash DUMP: a pedal's whole flash (8 MB) in place of the update's sections. --lang N: the screens' language
- * (ui/i18n_msgs.h enum i18n_lang, 0 = English) whatever the settings say.
+ * (ui/i18n_msgs.h enum i18n_lang, 0 = English) whatever the settings say. --theme N: their colours (ui/theme.h
+ * enum theme_id, 0 = Dark); the command theme:N changes them on the way.
  *
  * --hold B: button B held at power-up (EXIT = safe mode). --crash: the previous run ended in a crash of cause C
  * (enum crash_cause) in preset P, slot S (255 = none), T s after its start-up, the Nth in a row, A = 1 in audio.
@@ -41,6 +43,8 @@
  *   aout=PATH    the outputs (L, R) into PATH from now on, float32 pairs (1.0 = the converters' full scale)
  *   at:MS        let time pass up to MS ms after the last rec= (the script's start before one)
  *   hold:B:MS    B held MS ms *   leds         print the footswitch LEDs
+ *   window[:N]   the screen in a window N times its size (1..4, 2 if not given), played with the mouse and the
+ *                keyboard (the keys are printed); the script goes on when it is closed. Windows only
  */
 #include "app/app.h"
 #include "engine/audio_engine.h"
@@ -125,6 +129,14 @@ static int lookup(const char *const *names, int n, const char *name)
 }
 
 static int touch_x, touch_y;            /* finger of down / move / up */
+static const char *window_dir;          /* where the window's own commands (its pictures) write */
+
+static void command(const char *cmd, const char *out_dir);
+
+static void window_command(const char *cmd)
+{
+    command(cmd, window_dir);
+}
 
 static void command(const char *cmd, const char *out_dir)
 {
@@ -282,6 +294,13 @@ static void command(const char *cmd, const char *out_dir)
         lv_mem_monitor(&mon);
         printf("ui heap: %u of %u bytes used, %u at most so far, largest free %u\n", (unsigned)(mon.total_size - mon.free_size),
                (unsigned)mon.total_size, (unsigned)mon.max_used, (unsigned)mon.free_biggest_size);
+    } else if (strcmp(a, "window") == 0) {
+        window_dir = out_dir;
+        host_window(run, window_command, out_dir, b[0] ? atoi(b) : 2);
+    } else if (strcmp(a, "theme") == 0) {        /* as the settings screen sets it */
+        app_settings()->theme = (uint8_t)atoi(b);
+        settings_apply(app_settings());
+        run(STEP_MS);
     } else if (strcmp(a, "wait") == 0) {
         run((uint32_t)atoi(b));
     } else if (strcmp(a, "shot") == 0) {
@@ -306,7 +325,7 @@ static void command(const char *cmd, const char *out_dir)
 int main(int argc, char **argv)
 {
     const char *fw = 0, *out = ".", *hold = 0, *flash_dump = 0;
-    int lang = -1;
+    int lang = -1, theme = -1;
     int first = argc;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--fw") == 0 && i + 1 < argc)
@@ -319,6 +338,8 @@ int main(int argc, char **argv)
             flash_dump = argv[++i];
         else if (strcmp(argv[i], "--lang") == 0 && i + 1 < argc)
             lang = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--theme") == 0 && i + 1 < argc)
+            theme = atoi(argv[++i]);
         else if (strcmp(argv[i], "--crash") == 0 && i + 1 < argc) {
             unsigned v[6] = { 0, 0, SAFETY_NONE, 0, 1, 0 };
             sscanf(argv[++i], "%u,%u,%u,%u,%u,%u", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]);
@@ -349,6 +370,8 @@ int main(int argc, char **argv)
     app_init();
     if (lang >= 0)
         app_settings()->language = (uint8_t)lang;   /* the UI builds its screens again on the next tick */
+    if (theme >= 0)
+        app_settings()->theme = (uint8_t)theme;
     run(200);
     if (hold)
         host_buttons_set(button(hold), 0);

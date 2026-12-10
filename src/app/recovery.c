@@ -104,7 +104,7 @@ void recovery_report(const struct rig *r, int started_safe)
     if (manual) {
         lv_snprintf(text, sizeof text, T(MSG_SYS_SAFE_MANUAL), label);
         append_clock_off(text, sizeof text);
-        ui_alert(T(MSG_SYS_SAFE_TITLE), text);
+        ui_alert(T(MSG_SYS_SAFE_HEAD), text);         /* asked for: a note */
         return;
     }
     struct crash_info c;
@@ -114,12 +114,12 @@ void recovery_report(const struct rig *r, int started_safe)
     if (started_safe) {
         lv_snprintf(text, sizeof text, T(MSG_SYS_SAFE_CRASH), where, cause_text(c.cause));
         append_clock_off(text, sizeof text);
-        ui_alert(T(MSG_SYS_SAFE_TITLE), text);
+        ui_problem(T(MSG_SYS_SAFE_HEAD), text);
     } else {
         lv_snprintf(text, sizeof text, T(MSG_SYS_CRASH), where, cause_text(c.cause),
                     c.preset != SAFETY_NONE && !clock_off ? T(MSG_SYS_CRASH_AGAIN) : "");
         append_clock_off(text, sizeof text);
-        ui_alert(T(clock_off ? MSG_SYS_CLOCK_OFF_TITLE : MSG_SYS_RESTARTED_TITLE), text);
+        ui_problem(T(clock_off ? MSG_SYS_CLOCK_OFF_HEAD : MSG_SYS_RESTARTED_HEAD), text);
     }
 }
 
@@ -150,5 +150,5 @@ void recovery_thermal(struct settings *s)
     char text[300], deg[16];
     sysmon_temp_text(t, deg, sizeof deg);
     lv_snprintf(text, sizeof text, T(MSG_SYS_HOT_CLOCK_OFF), deg, settings_cpu_mhz[was]);
-    ui_alert(T(MSG_SYS_HOT_TITLE), text);
+    ui_problem(T(MSG_SYS_HOT_HEAD), text);
 }

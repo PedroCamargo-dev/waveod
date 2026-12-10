@@ -1,11 +1,13 @@
 #include "ui/footswitch.h"
 #include "engine/drums.h"
+#include "engine/modulators.h"
 #include "ui/leds.h"
 #include "model/control.h"
 #include "model/drum_names.h"
 #include "model/drum_user.h"
 #include "model/settings.h"
 #include "model/tempo.h"
+#include "platform/sdram.h"
 #include "platform/time.h"
 #include "ui/i18n.h"
 
@@ -27,6 +29,8 @@ static struct {
     uint8_t switched;                       /* keys that switched functions while down (ALT_HOLD_MS) */
     uint8_t fired;                          /* keys whose press already ran when stepped on */
     uint8_t pending;                        /* ... runs COMBO_MS after, unless the pair's other key came */
+    uint8_t again;                          /* keys stepped on as the preset key (preset_key), of preset again_index */
+    int16_t again_index;
     uint32_t pressed_at[KEYS];
     int combo;                              /* pair index while its keys are down, -1 */
     uint8_t combo_held;                     /* the pair's long press ran (its press does not on release) */
@@ -110,6 +114,56 @@ void footswitch_scene(struct ui_ctx *ui, int n)
     ui_changed();
 }
 
+/* The preset key (CK_AGAIN): the footswitch of the preset that plays, stepped on again. Its press links run through
+   the key's function (FSF_PRESET_A.., run below), from any key or MIDI; its long press and while held links belong to
+   the key itself (footswitch_input, A-D and BANK only). The key's own function among its links would come back here
+   for ever: once. */
+static void preset_key_press(struct ui_ctx *ui, int hold)
+{
+    static uint8_t busy;
+    if (busy)
+        return;
+    busy = 1;
+    int n = control_press(ui->rig, CK_AGAIN, CM_ALL, hold, footswitch_link, ui);
+    busy = 0;
+    if (n) {
+        leds_preset_ctrl(ui->rig->index % 4);
+        ui_changed();
+    }
+}
+
+/* key k's press is the function of the preset that plays: stepping on it is the preset key */
+static int preset_key(struct ui_ctx *ui, int k, int mode)
+{
+    if (k >= KEYS || mode != CM_PRESET)
+        return 0;
+    const struct control *l = control_first(ui->rig, k, mode, 0, CA_FN);
+    return l && l->arg == FSF_PRESET_A + ui->rig->index % 4;
+}
+
+/* the preset key has a long press (holding an ADSR's gate it has none, like a footswitch) */
+static int preset_key_holds(struct ui_ctx *ui)
+{
+    return control_count(ui->rig, CK_AGAIN, CM_ALL, 1, CA_NONE) && !control_gates(ui->rig, CK_AGAIN, CM_ALL);
+}
+
+/* its while held links, as key `bit` (stepped on as the preset key: fs.again) goes down or up; on another preset by
+   now it is that no more, and going up only the gates it holds end */
+static void preset_key_moment(struct ui_ctx *ui, uint8_t bit, int down)
+{
+    struct rig *r = ui->rig;
+    if (!(fs.again & bit))
+        return;
+    if (!down || r->index != fs.again_index)
+        fs.again &= (uint8_t)~bit;
+    if (r->index != fs.again_index) {
+        if (!down)
+            mods_key_up(CK_AGAIN);
+        return;
+    }
+    if (control_moment(r, CK_AGAIN, CM_ALL, down, footswitch_link, ui))
+        ui_changed();
+}
 
 /* one footswitch function (FUN_0002693C) */
 static void run(struct ui_ctx *ui, int fn)
@@ -193,10 +247,8 @@ static void run(struct ui_ctx *ui, int fn)
         int target = index / 4 * 4 + fn - FSF_PRESET_A;
         if (target != index)
             load(ui, target);
-        else if (control_press(r, CK_AGAIN, CM_ALL, 0, footswitch_link, ui)) {    /* the active preset again */
-            leds_preset_ctrl(index % 4);
-            ui_changed();
-        }
+        else
+            preset_key_press(ui, 0);        /* the active preset again */
     } else if (fn >= FSF_SLOT1 && fn <= FSF_SLOT12) {
         rig_toggle(r, fn - FSF_SLOT1);
         ui_changed();
@@ -258,15 +310,28 @@ static int in_live_pair(struct ui_ctx *ui, int k, int mode)
     return 0;
 }
 
-/* a key holding an ADSR's gate has no long press (control_gates) */
+/* a key holding an ADSR's gate has no long press (control_gates); the preset key's long press is the key's too */
 static int no_long_press(struct ui_ctx *ui, int k, int mode)
 {
-    return !control_count(ui->rig, k, mode, 1, CA_NONE) || control_gates(ui->rig, k, mode);
+    if (control_gates(ui->rig, k, mode))
+        return 1;
+    return !control_count(ui->rig, k, mode, 1, CA_NONE) && !(preset_key(ui, k, mode) && preset_key_holds(ui));
 }
 
 static int acts_when_down(struct ui_ctx *ui, int k, int mode)
 {
     return !ui->learned && !control_alternate(ui->rig, k, mode) && no_long_press(ui, k, mode);
+}
+
+SDRAM_FUNC int footswitch_acts_late(struct ui_ctx *ui, int k, int mode)
+{
+    if (k < 0 || k >= KEYS)
+        return FS_LATE_NONE;
+    if (control_alternate(ui->rig, k, mode))
+        return FS_LATE_SECOND;
+    if (!no_long_press(ui, k, mode))
+        return FS_LATE_HOLD;
+    return in_live_pair(ui, k, mode) ? FS_LATE_PAIR : FS_LATE_NONE;
 }
 
 static struct {
@@ -358,7 +423,14 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         fs.fired &= (uint8_t)~bit;
         fs.pending &= (uint8_t)~bit;
         fs.pressed_at[k] = now;
+        fs.again &= (uint8_t)~bit;
+        /* (told before anything of this press runs: a preset this very step loads is not stepped on again) */
+        if (!ui->learned && preset_key(ui, k, footswitch_mode_bit(ui))) {
+            fs.again |= bit;
+            fs.again_index = (int16_t)ui->rig->index;
+        }
         moment(ui, k, 1);
+        preset_key_moment(ui, bit, 1);
         for (int c = 0; c < 4 && fs.combo < 0; c++) {
             int other = pairs[c].a == k ? pairs[c].b : pairs[c].b == k ? pairs[c].a : -1;
             if (other >= 0 && (fs.down & (1u << other)) && !(fs.held & (1u << other)) &&
@@ -396,6 +468,12 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
             return 1;                       /* ALTERNATE: holding it switches functions (ALT_HOLD_MS), no long press */
         if (!ui->learned && control_gates(ui->rig, k, footswitch_mode_bit(ui)))
             return 1;                       /* held for an ADSR's gate: no long press */
+        if ((fs.again & bit) && !ui->learned && ui->rig->index == fs.again_index && preset_key_holds(ui)) {
+            preset_key_press(ui, 1);        /* the preset key's long press, in place of the footswitch's own (without
+                                               one the footswitch's runs, from the factory the preset's function:
+                                               the preset key's press) */
+            return 1;
+        }
         const struct control *l = control_first(ui->rig, k, footswitch_mode_bit(ui), 1, CA_FN);
         int fn = l && !ui->learned ? l->arg : FSF_NONE;
         press(ui, k, 1);
@@ -411,6 +489,7 @@ int footswitch_input(struct ui_ctx *ui, const struct input_event *ev)
         fs.repeat_fn = 0;
         if (!(fs.switched & bit))           /* (switched: an ALTERNATE key, without momentary links) */
             moment(ui, k, 0);
+        preset_key_moment(ui, bit, 0);
         uint8_t fired = fs.fired & bit;
         fs.fired &= (uint8_t)~bit;
         fs.pending &= (uint8_t)~bit;
@@ -456,6 +535,9 @@ void footswitch_skip(struct ui_ctx *ui, const struct input_event *ev)
     uint8_t bit = (uint8_t)(1u << k);
     if (ev->type == IN_RELEASE && (fs.down & bit) && !(fs.switched & bit))
         moment(ui, k, 0);                   /* a momentary link its press started still ends */
+    if (ev->type == IN_RELEASE)
+        preset_key_moment(ui, bit, 0);
+    fs.again &= (uint8_t)~bit;
     if (fs.down & bit)
         fs.repeat_fn = 0;
     fs.down &= (uint8_t)~bit;
@@ -481,6 +563,8 @@ static void alt_tick(struct ui_ctx *ui, uint32_t now)
         if (!(fs.down & bit) || (fs.switched & bit) || (fs.in_combo & bit) || ui->learned ||
             now - fs.pressed_at[k] < ALT_HOLD_MS || !control_alternate(ui->rig, k, mode))
             continue;
+        if (!control_alt_ready(ui->rig, k, mode))
+            continue;                       /* the other function is empty: not switched to (a press when let go) */
         fs.switched |= bit;
         control_alt_flip(ui->rig, k);
         char text[48];

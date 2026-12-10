@@ -1,9 +1,12 @@
 #include "ui/widgets/mod_graph.h"
 #include "engine/modulators.h"
 #include "ui/theme.h"
+#include <string.h>
 #include "ui/sdram_code.h"           /* last: drawn from SDRAM like the screens */
 
 #define CYCLES 2                    /* LFO cycles drawn */
+#define C_STEP C_PICKED_BG          /* a sequence's steps */
+#define MARGIN 2                    /* redrawn around the point (its edge is smoothed) */
 
 struct area { int l, r, t, b; };
 
@@ -78,10 +81,27 @@ static void rect(lv_layer_t *layer, int x1, int y1, int x2, int y2, uint32_t fil
     lv_draw_rect(layer, &d, &a);
 }
 
+static int dot_r(const struct mod_graph *g)
+{
+    return g->small ? 3 : 4;
+}
+
+/* the point, plain amber, where tick last put it (what it invalidated) */
 static void dot(const struct mod_graph *g, lv_layer_t *layer, int x, int y)
 {
-    int r = g->small ? 3 : 4;
-    rect(layer, x - r, y - r, x + r, y + r, C_ACCENT, C_TEXT, LV_RADIUS_CIRCLE);
+    int r = dot_r(g);
+    if (g->dot_set)
+        x = g->dot_x, y = g->dot_y;
+    rect(layer, x - r, y - r, x + r, y + r, C_ACCENT, 0, LV_RADIUS_CIRCLE);
+}
+
+/* where an LFO's point is now on its two cycles */
+static void lfo_point(const struct mod_graph *g, const struct area *a, int *x, int *y)
+{
+    int w = a->r - a->l;
+    float pos = ((float)(mods_cycle(g->mod) % CYCLES) + mods_phase(g->mod)) / (float)CYCLES;
+    *x = a->l + (int)(pos * (float)w + 0.5f);
+    *y = ypos(a, mods_value(g->mod));
 }
 
 static void draw_lfo(const struct mod_graph *g, lv_layer_t *layer, const struct area *a, const struct preset_mod *m)
@@ -110,12 +130,11 @@ static void draw_lfo(const struct mod_graph *g, lv_layer_t *layer, const struct 
     }
     if (m->phase) {                             /* where it starts when the preset loads */
         int x = a->l + (int)((float)m->phase * 0.01f * (float)w / (float)CYCLES);
-        line(layer, x, a->b - 6, x, a->b + 3, 2, C_LABEL, LV_OPA_COVER);
+        line(layer, x, a->b - 6, x, a->b + 3, 2, C_QUIET, LV_OPA_COVER);
     }
-    float pos = ((float)(mods_cycle(g->mod) % CYCLES) + mods_phase(g->mod)) / (float)CYCLES;
-    int x = a->l + (int)(pos * (float)w + 0.5f);
-    line(layer, x, a->t, x, a->b, 1, C_TEXT, LV_OPA_40);
-    dot(g, layer, x, ypos(a, mods_value(g->mod)));
+    int x, y;
+    lfo_point(g, a, &x, &y);
+    dot(g, layer, x, y);
 }
 
 /* what the modulator did over the last seconds, the newest on the right */
@@ -134,29 +153,49 @@ static void draw_history(const struct mod_graph *g, lv_layer_t *layer, const str
     dot(g, layer, px, py);
 }
 
+static int seq_steps(const struct preset_mod *m)
+{
+    return m->steps >= 1 && m->steps <= MOD_STEPS ? m->steps : 1;
+}
+
+/* step i's column, the gap between columns left out */
+static void seq_column(const struct mod_graph *g, const struct area *a, int n, int i, int *x1, int *x2)
+{
+    int w = a->r - a->l, gap = g->small && n > 8 ? 1 : 2;
+    *x1 = a->l + i * w / n + gap;
+    *x2 = a->l + (i + 1) * w / n - gap;
+}
+
+/* a bar per step from the bottom, the one playing amber (tick's), the outlined one in a white ring, the glides as
+   ramps over them */
 static void draw_seq(const struct mod_graph *g, lv_layer_t *layer, const struct area *a, const struct preset_mod *m)
 {
-    int n = m->steps >= 1 && m->steps <= MOD_STEPS ? m->steps : 1, w = a->r - a->l;
-    int cur = (int)(mods_cycle(g->mod) % (uint32_t)n), gap = g->small && n > 8 ? 1 : 2;
+    int n = seq_steps(m), w = a->r - a->l;
     for (int i = 0; i < n; i++) {
-        int x1 = a->l + i * w / n + gap, x2 = a->l + (i + 1) * w / n - gap;
-        int y = ypos(a, (float)(m->step[i] > 100 ? 100 : m->step[i]) * 0.01f);
-        rect(layer, x1, a->t, x2, a->b, C_LINE, i == g->outline_step ? C_TEXT : 0, 2);
-        rect(layer, x1, y < a->b - 2 ? y : a->b - 2, x2, a->b, i == cur ? C_ACCENT : C_WIRE, 0, 2);
+        int x1, x2, y = ypos(a, (float)(m->step[i] > 100 ? 100 : m->step[i]) * 0.01f);
+        seq_column(g, a, n, i, &x1, &x2);
+        rect(layer, x1, y < a->b - 2 ? y : a->b - 2, x2, a->b, i == g->play ? C_ACCENT : C_STEP, 0, 2);
+        if (i == g->outline_step) {
+            lv_draw_rect_dsc_t d;
+            lv_draw_rect_dsc_init(&d);
+            d.radius = R_TILE;
+            d.bg_opa = LV_OPA_TRANSP;
+            d.border_color = rgb(C_PRIMARY);
+            d.border_width = 2;
+            lv_area_t r = { x1 - 3, a->t - 3, x2 + 3, a->b + 3 };
+            lv_draw_rect(layer, &d, &r);
+        }
     }
-    if (m->glide) {                             /* the ramp into each step */
+    if (m->glide) {
         float gl = (float)(m->glide > 100 ? 100 : m->glide) * 0.01f;
         for (int i = 0; i < n; i++) {
             int x0 = a->l + i * w / n, x1 = a->l + (i + 1) * w / n;
             int xg = x0 + (int)(gl * (float)(x1 - x0));
             int yu = ypos(a, (float)m->step[(i + n - 1) % n] * 0.01f), yv = ypos(a, (float)m->step[i] * 0.01f);
-            line(layer, x0, yu, xg, yv, 1, C_TEXT, LV_OPA_70);
-            line(layer, xg, yv, x1, yv, 1, C_TEXT, LV_OPA_70);
+            line(layer, x0, yu, xg, yv, 1, C_PRIMARY, LV_OPA_70);
+            line(layer, xg, yv, x1, yv, 1, C_PRIMARY, LV_OPA_70);
         }
     }
-    int x = a->l + (int)(((float)cur + mods_phase(g->mod)) * (float)w / (float)n + 0.5f);
-    line(layer, x, a->t, x, a->b, 1, C_TEXT, LV_OPA_60);
-    dot(g, layer, x, ypos(a, mods_value(g->mod)));
 }
 
 /* where along a stage (0..1) its bend reaches y (bisection: the bend only rises) */
@@ -188,7 +227,8 @@ static void adsr_stage(const struct mod_graph *g, lv_layer_t *layer, const struc
 
 /* the ADSR's shape, the stages as wide as their times (each at least a little; the sustain a fifth when the key
    holds it, as long as `hold` on a SHOT), the point where it is now on it */
-static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct area *a, const struct preset_mod *m)
+/* the stages' ends along the plot */
+static void adsr_ends(const struct area *a, const struct preset_mod *m, int x[5])
 {
     int w = a->r - a->l, shot = m->trig == MT_SHOT;
     float t[4] = { (float)m->attack, (float)m->decay, shot ? (float)m->hold : 0.0f, (float)m->release };
@@ -199,17 +239,16 @@ static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct
             wd[k] = 0.06f * (float)w;
         total += wd[k];
     }
-    int x[5] = { a->l };
+    x[0] = a->l;
     for (int k = 0; k < 4; k++)
         x[k + 1] = k == 3 ? a->r : x[k] + (int)(wd[k] * (float)w / total + 0.5f);
-    float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
-    adsr_stage(g, layer, a, x[0], x[1], 0.0f, 1.0f, m->curve[0]);
-    adsr_stage(g, layer, a, x[1], x[2], 1.0f, sus, m->curve[1]);
-    line(layer, x[2], ypos(a, sus), x[3], ypos(a, sus), g->small ? 1 : 2, C_ACCENT, shot ? LV_OPA_COVER : LV_OPA_60);
-    adsr_stage(g, layer, a, x[3], x[4], sus, 0.0f, m->curve[2]);
-    for (int k = 1; k < 4 && !g->small; k++)        /* the stages' ends */
-        line(layer, x[k], a->b - 3, x[k], a->b + 2, 1, C_LABEL, LV_OPA_COVER);
+}
 
+/* where the ADSR is now on its shape; returns its stage */
+static int adsr_point(const struct mod_graph *g, const struct area *a, const struct preset_mod *m, const int x[5],
+                      int *px_out, int *py_out)
+{
+    float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
     float v = mods_value(g->mod), u = 0.0f;
     int st = mods_stage(g->mod), px = a->l;
     if (st == MST_ATTACK) {
@@ -224,19 +263,36 @@ static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct
         u = sus > 0.0f && v < sus ? bend_at(m->curve[2], 1.0f - v / sus) : 0.0f;
         px = x[3] + (int)(u * (float)(x[4] - x[3]));
     }
-    if (st != MST_IDLE)
-        line(layer, px, a->t, px, a->b, 1, C_TEXT, LV_OPA_40);
-    dot(g, layer, px, ypos(a, v));
+    *px_out = px;
+    *py_out = ypos(a, v);
+    return st;
+}
+
+static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct area *a, const struct preset_mod *m)
+{
+    int shot = m->trig == MT_SHOT, x[5];
+    adsr_ends(a, m, x);
+    float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
+    adsr_stage(g, layer, a, x[0], x[1], 0.0f, 1.0f, m->curve[0]);
+    adsr_stage(g, layer, a, x[1], x[2], 1.0f, sus, m->curve[1]);
+    line(layer, x[2], ypos(a, sus), x[3], ypos(a, sus), g->small ? 1 : 2, C_ACCENT, shot ? LV_OPA_COVER : LV_OPA_60);
+    adsr_stage(g, layer, a, x[3], x[4], sus, 0.0f, m->curve[2]);
+    for (int k = 1; k < 4 && !g->small; k++)        /* the stages' ends */
+        line(layer, x[k], a->b - 3, x[k], a->b + 2, 1, C_QUIET, LV_OPA_COVER);
+
+    int px, py;
+    adsr_point(g, a, m, x, &px, &py);
+    dot(g, layer, px, py);
 }
 
 static void area_of(const struct mod_graph *g, struct area *out)
 {
     lv_area_t a;
     lv_obj_get_coords(g->box, &a);
-    out->l = a.x1 + g->pad;
-    out->r = a.x2 - g->pad;
+    out->l = a.x1 + g->side;
+    out->r = a.x2 - g->side;
     out->t = a.y1 + g->top;
-    out->b = a.y2 - g->pad;
+    out->b = a.y2 - g->bottom;
 }
 
 static void draw(lv_event_t *e)
@@ -248,10 +304,6 @@ static void draw(lv_event_t *e)
         return;
     struct area a;
     area_of(g, &a);
-    for (int k = 0; k <= 2; k++) {              /* 0, 50 and 100 % */
-        int y = ypos(&a, (float)k * 0.5f);
-        line(layer, a.l, y, a.r, y, 1, C_LINE, LV_OPA_COVER);
-    }
     if (m->type == MOD_SEQ)
         draw_seq(g, layer, &a, m);
     else if (m->type == MOD_ADSR)
@@ -269,12 +321,87 @@ void mod_graph_create(struct mod_graph *g, lv_obj_t *parent, int x, int y, int w
     lv_obj_set_style_bg_opa(g->box, LV_OPA_TRANSP, 0);
     g->ui = ui;
     g->mod = mod & 3;
-    g->top = top;
-    g->pad = small ? 2 : 6;
     g->small = small;
     g->outline_step = -1;
     g->hist_n = g->hist_at = 0;
     lv_obj_add_event_cb(g->box, draw, LV_EVENT_DRAW_MAIN, g);
+    mod_graph_insets(g, 0, top, 0);
+}
+
+void mod_graph_insets(struct mod_graph *g, int side, int top, int bottom)
+{
+    g->side = side;
+    g->top = top;
+    g->bottom = bottom;
+    g->dot_set = 0;
+    g->play = -1;
+    g->same = 0;
+    g->drawn_outline = -1;
+    memset(&g->drawn, 0xFF, sizeof g->drawn);       /* nothing drawn yet: the first sync draws */
+}
+
+/* where the point is now (LFO shapes, ADSR); 0 = none of those */
+static int point_now(const struct mod_graph *g, const struct preset_mod *m, int *x, int *y)
+{
+    struct area a;
+    area_of(g, &a);
+    if (m->type == MOD_ADSR) {
+        int ends[5];
+        adsr_ends(&a, m, ends);
+        adsr_point(g, &a, m, ends, x, y);
+        return 1;
+    }
+    if (drawn_shape(m)) {
+        lfo_point(g, &a, x, y);
+        return 1;
+    }
+    return 0;
+}
+
+static void invalidate_dot(struct mod_graph *g, int x, int y)
+{
+    int r = dot_r(g) + MARGIN;
+    lv_area_t a = { x - r, y - r, x + r, y + r };
+    lv_obj_invalidate_area(g->box, &a);
+}
+
+/* a sequence's step lit now */
+static int seq_play(const struct mod_graph *g, const struct preset_mod *m)
+{
+    return (int)(mods_cycle(g->mod) % (uint32_t)seq_steps(m));
+}
+
+/* the point, a sequence's lit step, where they are now (before a whole redraw) */
+static void take_now(struct mod_graph *g, const struct preset_mod *m)
+{
+    g->dot_set = point_now(g, m, &g->dot_x, &g->dot_y);
+    g->play = m->type == MOD_SEQ ? seq_play(g, m) : -1;
+}
+
+/* the settings a drawing shows (a rate, a sensitivity, an envelope's times move the point or the history only) */
+static int drawn_same(const struct preset_mod *a, const struct preset_mod *b)
+{
+    if (a->type != b->type)
+        return 0;
+    switch (a->type) {
+    case MOD_LFO: return a->shape == b->shape && a->phase == b->phase;
+    case MOD_SEQ: return a->steps == b->steps && a->glide == b->glide && !memcmp(a->step, b->step, sizeof a->step);
+    case MOD_ADSR:
+        return (a->trig == MT_SHOT) == (b->trig == MT_SHOT) && a->attack == b->attack && a->decay == b->decay && a->sustain == b->sustain &&
+               a->hold == b->hold && a->release == b->release && !memcmp(a->curve, b->curve, sizeof a->curve);
+    default:      return 1;
+    }
+}
+
+void mod_graph_sync(struct mod_graph *g)
+{
+    const struct preset_mod *m = mod_of(g);
+    if (drawn_same(&g->drawn, m) && g->drawn_outline == g->outline_step)
+        return;
+    g->drawn = *m;
+    g->drawn_outline = g->outline_step;
+    take_now(g, m);
+    lv_obj_invalidate(g->box);
 }
 
 void mod_graph_set_mod(struct mod_graph *g, int mod)
@@ -282,7 +409,49 @@ void mod_graph_set_mod(struct mod_graph *g, int mod)
     if ((mod & 3) != g->mod)
         g->hist_n = 0;
     g->mod = mod & 3;
-    lv_obj_invalidate(g->box);
+    memset(&g->drawn, 0xFF, sizeof g->drawn);       /* the next sync draws it */
+    g->same = 0;
+}
+
+/* what moved since the last tick */
+static void tick_moved(struct mod_graph *g, const struct preset_mod *m, float v)
+{
+    struct area a;
+    area_of(g, &a);
+    if (m->type == MOD_SEQ) {                       /* the lit step: its old and new column */
+        int cur = seq_play(g, m), x1, x2;
+        if (cur == g->play)
+            return;
+        int n = seq_steps(m);
+        for (int k = 0; k < 2; k++) {
+            int i = k ? cur : g->play;
+            if (i < 0 || i >= n)
+                continue;
+            seq_column(g, &a, n, i, &x1, &x2);
+            lv_area_t c = { x1 - 4, a.t - 4, x2 + 4, a.b + 4 };
+            lv_obj_invalidate_area(g->box, &c);
+        }
+        g->play = cur;
+        return;
+    }
+    int x, y;
+    if (point_now(g, m, &x, &y)) {                  /* a shape: the point, from where it was to where it is */
+        if (g->dot_set && x == g->dot_x && y == g->dot_y)
+            return;
+        if (g->dot_set)
+            invalidate_dot(g, g->dot_x, g->dot_y);
+        invalidate_dot(g, x, y);
+        g->dot_x = x, g->dot_y = y, g->dot_set = 1;
+        return;
+    }
+    /* a history: all of it moves on, unless it is full of one value (a flat line, as drawn) */
+    float last = g->hist[(g->hist_at + MOD_GRAPH_HIST - 2) % MOD_GRAPH_HIST];
+    g->same = g->hist_n > 1 && v == last ? g->same + 1 : 0;
+    if (g->hist_n == MOD_GRAPH_HIST && g->same >= MOD_GRAPH_HIST)
+        return;
+    int r = dot_r(g) + MARGIN;
+    lv_area_t c = { a.l - r, a.t - r, a.r + r, a.b + r };
+    lv_obj_invalidate_area(g->box, &c);
 }
 
 void mod_graph_tick(struct mod_graph *g)
@@ -292,14 +461,16 @@ void mod_graph_tick(struct mod_graph *g)
         g->hist_type = m->type;
         g->hist_shape = m->shape;
         g->hist_n = 0;
+        g->same = 0;
     }
     if (m->type == MOD_OFF)
         return;
-    g->hist[g->hist_at] = mods_value(g->mod);
+    float v = mods_value(g->mod);
+    g->hist[g->hist_at] = v;
     g->hist_at = (g->hist_at + 1) % MOD_GRAPH_HIST;
     if (g->hist_n < MOD_GRAPH_HIST)
         g->hist_n++;
-    lv_obj_invalidate(g->box);
+    tick_moved(g, m, v);
 }
 
 int mod_graph_step_at(const struct mod_graph *g, int x)

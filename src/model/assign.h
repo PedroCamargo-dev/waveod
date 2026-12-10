@@ -40,6 +40,3 @@ void assign_build(const struct rig *r, struct assign *a);
 
 /* The footswitch function d steps after cur in the list offered (the editor's order, then the others). */
 int assign_fn_step(int cur, int d);
-
-/* Short name of a footswitch function, for the cards ("CTRL 1", "TAP", "AFINADOR"...). */
-const char *assign_fn_name(int fn);

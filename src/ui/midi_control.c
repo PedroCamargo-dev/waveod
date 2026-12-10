@@ -35,6 +35,7 @@
 #include "model/drum_names.h"
 #include "model/drum_user.h"
 #include "model/tempo.h"
+#include "platform/sdram.h"
 #include "ui/boot.h"
 #include "ui/footswitch.h"
 #include "ui/ui.h"
@@ -166,10 +167,23 @@ static void drums(struct ui_ctx *ui, int cc, int value)
     globals_touch();
 }
 
+/* listening for a CC alone (ui_learn_cc): 1 = cc went there */
+SDRAM_FUNC static int cc_listened(struct ui_ctx *ui, int cc)
+{
+    if (!CK_MIDI_CC_OK(cc) || boot_running())
+        return 0;
+    ui_learn_fn fn = ui->learned_cc;
+    ui->learned_cc = 0;
+    fn(ui, CK_MIDI + cc, 0);
+    return 1;
+}
+
 void ui_midi_control(int cc, int value)
 {
     struct ui_ctx *ui = ui_context();
     struct rig *r = ui->rig;
+    if (ui->learned_cc && cc_listened(ui, cc))
+        return;
     if (ui->learned && CK_MIDI_CC_OK(cc) && !boot_running()) {
         ui_learn_fn fn = ui->learned;
         ui->learned = 0;
