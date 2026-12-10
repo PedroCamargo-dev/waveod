@@ -958,6 +958,7 @@ static void on_page(struct ui_ctx *ui, const struct gesture *g)
 static lv_obj_t *view_box(lv_obj_t *root)
 {
     lv_obj_t *v = theme_box(root, 0, 0, UI_W, UI_H, C_BG);
+    lv_obj_set_style_bg_opa(v, LV_OPA_TRANSP, 0);      /* the face shows through */
     lv_obj_set_style_bg_opa(v, LV_OPA_TRANSP, 0);
     return v;
 }

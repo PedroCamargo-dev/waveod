@@ -104,10 +104,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.bank[r] = theme_label(root, &font_value_20, C_SECOND, 0);
         lv_obj_set_pos(s.bank[r], UI_GUTTER, y + (CELL_H - lv_font_get_line_height(&font_value_20)) / 2);
         for (int c = 0; c < 4; c++) {
-            lv_obj_t *b = theme_box(root, CELL_X + c * (CELL_W + GAP), y, CELL_W, CELL_H, C_SURFACE);
-            lv_obj_set_style_radius(b, R_CARD, 0);
+            lv_obj_t *b = theme_frame(root, CELL_X + c * (CELL_W + GAP), y, CELL_W, CELL_H, R_CARD, C_OUTLINE);
             lv_obj_set_style_border_width(b, RING, 0);
-            lv_obj_set_style_border_color(b, rgb(C_SURFACE), 0);
             gesture_bind(b, on_cell, r * 4 + c);
             s.cell[r][c] = b;
             lv_obj_t *t = theme_label(b, &font_body_16, C_PRIMARY, 0);
@@ -198,9 +196,9 @@ static void refresh(struct ui_ctx *ui)
                 lv_snprintf(text, sizeof text, "%s", active ? unnamed : T(MSG_SCREENS_EMPTY));
             name_set(s.name[row][c], text);
             theme_set_color(s.name[row][c], active ? C_ACCENT : name[0] ? C_PRIMARY : C_QUIET);
-            uint32_t bg = active ? C_ACCENT_BG : C_SURFACE;
-            theme_set_bg(s.cell[row][c], bg);
-            theme_set_border(s.cell[row][c], cursor ? C_PRIMARY : bg);     /* the cursor: the ring only */
+            lv_obj_set_style_bg_opa(s.cell[row][c], active ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+            theme_set_bg(s.cell[row][c], C_ACCENT_BG);
+            theme_set_border(s.cell[row][c], cursor ? C_PRIMARY : C_OUTLINE);   /* the cursor: the ring only */
         }
     }
 }

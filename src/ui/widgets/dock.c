@@ -34,8 +34,7 @@ void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
 {
     for (int i = 0; i < DOCK_CELLS; i++) {
         struct dock_cell *c = &d->cell[i];
-        c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, C_SURFACE);
-        lv_obj_set_style_radius(c->box, R_CARD, 0);
+        c->box = theme_frame(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, R_CARD, C_OUTLINE);
         c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
         lv_obj_set_pos(c->label, PAD_X, LABEL_Y);
         theme_one_line(c->label, INNER_W);
@@ -77,7 +76,6 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
                     float frac, uint32_t tint, int quiet, int tag_room)
 {
     struct dock_cell *c = &d->cell[i];
-    theme_set_bg(c->box, C_SURFACE);
     theme_set_text(c->label, label);
     /* no tag: the name has the whole width (LVGL leaves a value that is the same alone) */
     lv_obj_set_width(c->label, tag[0] ? INNER_W - tag_room : INNER_W);
@@ -150,7 +148,6 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
         lv_obj_set_y(c->value, VALUE_Y + base - (lh - f->base_line));     /* on the 20 px value's baseline */
         c->value_set = 0;
     }
-    theme_set_bg(c->box, C_SURFACE);
     kept(c->label, &c->label_set, label);
     lv_obj_set_width(c->label, INNER_W);
     theme_set_text(c->tag, "");

@@ -831,6 +831,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
         lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
         lv_obj_set_style_bg_opa(roots[i], LV_OPA_COVER, 0);
         lv_obj_clear_flag(roots[i], LV_OBJ_FLAG_SCROLLABLE);
+        theme_face(roots[i]);                  /* the perforated face, on every screen */
         screens[i]->create(&ctx, roots[i]);
     }
     toast_create();
@@ -852,6 +853,7 @@ static void rebuild(void)
     for (int i = 0; i < SCR_COUNT; i++) {
         lv_obj_clean(roots[i]);
         lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
+        theme_face(roots[i]);
         screens[i]->create(&ctx, roots[i]);
     }
     if (screens[ctx.current]->enter)

@@ -834,6 +834,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     (void)ui;
     static const char *const keys[CARDS] = { "A", "B", "C", "D", "EXP 1", "EXP 2" };
     s.page = theme_box(root, 0, 0, UI_W, UI_H, C_BG);
+    lv_obj_set_style_bg_opa(s.page, LV_OPA_TRANSP, 0);   /* the face shows through */
     gesture_bind(s.page, on_tap, PAGE_TAG);
     for (int i = 0; i < CARDS; i++) {
         struct fs_card *c = &s.cards[i];

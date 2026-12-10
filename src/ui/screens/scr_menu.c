@@ -103,10 +103,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
     for (int i = 0; i < CARDS; i++) {
         int x = UI_GUTTER + i % 4 * (CARD_W + GRID_GAP), y = GRID_Y + i / 4 * (CARD_H + GRID_GAP);
-        lv_obj_t *c = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
-        lv_obj_set_style_radius(c, R_CARD, 0);
+        lv_obj_t *c = theme_frame(root, x, y, CARD_W, CARD_H, R_CARD, C_OUTLINE);
         lv_obj_set_style_border_width(c, RING, 0);
-        lv_obj_set_style_border_color(c, rgb(C_SURFACE), 0);
         gesture_bind(c, on_card, i);
         s.card[i] = c;
         /* children sit inside the border */
@@ -216,7 +214,7 @@ static void refresh(struct ui_ctx *ui)
         if (text_w(T(items[i].name), &font_value_20) > CARD_W - 2 * IN_X)
             f = &font_body_16;
     for (int i = 0; i < CARDS; i++) {
-        theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : C_SURFACE);   /* the cursor: the ring only */
+        theme_set_border(s.card[i], i == s.sel ? C_PRIMARY : C_OUTLINE);   /* the cursor: the ring only */
         name_set(s.name[i], T(items[i].name), f);
     }
     subs(ui);

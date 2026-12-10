@@ -147,8 +147,10 @@ void fs_card_create(struct fs_card *c, lv_obj_t *parent, int form, int parts, co
 void fs_card_paint(struct fs_card *c, uint32_t bg, uint32_t ring, uint32_t key)
 {
     ring = c->ring ? c->ring : ring;
+    int window = bg == C_SURFACE;           /* off / inactive: a window in the face; lit: filled */
+    lv_obj_set_style_bg_opa(c->box, window ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
     theme_set_bg(c->box, bg);
-    theme_set_border(c->box, ring ? ring : bg);
+    theme_set_border(c->box, ring ? ring : window ? C_OUTLINE : bg);
     theme_set_color(c->key, key);
 }
 

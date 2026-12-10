@@ -854,10 +854,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     for (int i = 0; i < PER_PAGE; i++) {
         struct card_obj *o = &s.card[i];
         int x = UI_GUTTER + (i % COLS) * (CARD_W + UI_GAP), y = GRID_Y + (i / COLS) * (CARD_H + UI_GAP);
-        o->box = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
-        lv_obj_set_style_radius(o->box, R_CARD, 0);
+        o->box = theme_frame(root, x, y, CARD_W, CARD_H, R_CARD, C_OUTLINE);
         lv_obj_set_style_border_width(o->box, RING, 0);
-        lv_obj_set_style_border_color(o->box, rgb(C_SURFACE), 0);
         gesture_bind(o->box, on_card, i);
         /* children sit inside the border */
         o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
@@ -986,7 +984,7 @@ static void refresh_grid(struct ui_ctx *ui)
             continue;
         char status[64];
         card_status(ui, c, status, sizeof status);
-        theme_set_border(o->box, c == s.sel ? C_PRIMARY : C_SURFACE);   /* the cursor: the ring only */
+        theme_set_border(o->box, c == s.sel ? C_PRIMARY : C_OUTLINE);   /* the cursor: the ring only */
         theme_set_icon(o->icon, cards[c].icon, C_SECOND);
         card_texts(o, T(cards[c].name), status);
     }
