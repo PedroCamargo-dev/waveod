@@ -24,8 +24,7 @@ void list_col_create(struct list_col *c, lv_obj_t *parent, int x, int y, int w, 
     c->row_h = (int16_t)row_h;
     c->vis = (uint8_t)vis;
     c->base = 0;
-    c->card = theme_box(parent, x, y, w, card_h(c), C_SURFACE);
-    lv_obj_set_style_radius(c->card, R_CARD, 0);
+    c->card = theme_frame(parent, x, y, w, card_h(c), R_CARD, C_OUTLINE);
     gesture_bind(c->card, fn, 0);
     for (int i = 0; i < LIST_COL_MAX; i++) {
         struct list_row *r = &c->rows[i];
