@@ -6,6 +6,7 @@ import type { Backend } from './api';
 import { fxValue } from './fx.svelte';
 import { stepped, valueText } from './format';
 import { MENUS } from './menus';
+import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
 import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
@@ -756,12 +757,17 @@ export class DemoBackend implements Backend {
   private slots: CloneSlot[] = (() => {
     const s = clone(FIX.nam?.slots ?? []);
     for (let i = s.length; s.length && i < 20; i++)
-      s.push({ slot: i, kind: 0, kind_text: 'vazio', named: false, name: `Clone ${i + 1}` });
+      s.push({ slot: i, kind: 0, kind_text: '', named: false, name: `Clone ${i + 1}` });
     return s;
   })();
   private namPicks = 0;
+  // the kind in the Studio's language, as webapp.py words it (protocol.CLONE_KINDS); the capture's own text is pt-BR
+  private slotsOut() {
+    const KINDS: MsgKey[] = ['py.empty', 'py.clone_original', 'py.clone_nam', 'py.clone_nam48', 'py.clone_broken'];
+    return clone(this.slots).map((s) => ({ ...s, kind_text: KINDS[s.kind] ? t(KINDS[s.kind]) : '?' }));
+  }
 
-  async clones() { await delay(40); return clone(this.slots); }
+  async clones() { await delay(40); return this.slotsOut(); }
 
   async pickNam(): Promise<NamFile | null> {
     const all = FIX.nam?.picks ?? [];
@@ -773,16 +779,16 @@ export class DemoBackend implements Backend {
     await delay(400);
     const f = (FIX.nam?.picks ?? []).find((x) => x.path === path);
     const r48 = !!f?.rate48 && !native;
-    this.slots[slot] = { slot, kind: r48 ? 3 : 2, kind_text: r48 ? 'NAM a 48 kHz (reamostrado)' : 'NAM a 44,1 kHz',
+    this.slots[slot] = { slot, kind: r48 ? 3 : 2, kind_text: '',
                          named: true, name: name.trim().slice(0, 16), sample_rate: f?.sample_rate ?? 48000,
                          loudness: f?.loudness ?? -18, crc: 0x5eed0000 + slot };
-    return clone(this.slots);
+    return this.slotsOut();
   }
 
   async writeCloneFit(slot: number, _path: string, name: string) {
     await delay(1200);
-    this.slots[slot] = { slot, kind: 1, kind_text: 'captura do Clone original', named: true, name: name.trim().slice(0, 16) };
-    return clone(this.slots);
+    this.slots[slot] = { slot, kind: 1, kind_text: '', named: true, name: name.trim().slice(0, 16) };
+    return this.slotsOut();
   }
 
   // ---------------------------------------------------------------- the firmware
