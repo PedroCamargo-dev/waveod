@@ -55,9 +55,9 @@
 
 /* areas */
 #define GRAPH_Y      (UI_TOPBAR_H + 4)
-#define GRAPH_H      88
-#define BAR_Y        (GRAPH_Y + GRAPH_H + 8)
 #define BAR_H        36
+#define BAR_Y        (UI_H - UI_DOCK_H - 8 - BAR_H)     /* the actions sit right over the dock, as elsewhere */
+#define GRAPH_H      (BAR_Y - 8 - GRAPH_Y)              /* and the chain takes what they leave */
 #define BAR_X        UI_GUTTER
 #define BAR_R        (UI_W - UI_GUTTER)     /* the bar's right edge */
 #define PILL_H       32                     /* the bar's pills (R_ROUND) */
@@ -205,9 +205,15 @@ static int cell_h(void)
     return view.rows == 3 ? CH3 : CH2;
 }
 
+static int rows_h(void)                     /* the rows' own height, to sit them in the middle of the graph */
+{
+    return view.rows == 3 ? 2 * R3_PITCH + CH3 : R1 + CH2;
+}
+
 static int row_y(int row)
 {
-    return view.rows == 3 ? row * R3_PITCH : row ? R1 : 0;
+    int y0 = (GRAPH_H - rows_h()) / 2;
+    return y0 + (view.rows == 3 ? row * R3_PITCH : row ? R1 : 0);
 }
 
 static int wire_y(int row)                  /* a row's wire: through the middle of its cells */
@@ -217,7 +223,8 @@ static int wire_y(int row)                  /* a row's wire: through the middle 
 
 static int mid_y(int row)                   /* the corridor below a row */
 {
-    return view.rows == 3 ? row_y(row) + CH3 + (R3_PITCH - CH3) / 2 : Y_M;
+    return view.rows == 3 ? row_y(row) + CH3 + (R3_PITCH - CH3) / 2
+                          : (GRAPH_H - rows_h()) / 2 + Y_M;
 }
 
 static int cell_y(int cell)
