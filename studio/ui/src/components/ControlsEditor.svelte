@@ -338,7 +338,7 @@
           <button class="mrow" class:on={key === k} aria-current={key === k} onclick={() => ctl.setKey(k)}>
             <span class="mtext">
               <span class="mname">{t('ctl.modulator', { n: k - C.MOD1 + 1 })}</span>
-              <span class="msub">{C.MOD_TYPES.find((x) => x.id === mk.type)?.label}{#if modLine(k, mk)} · {modLine(k, mk)}{/if}</span>
+              <span class="msub">{C.MOD_TYPES.find((x) => x.id === mk.type)?.label}{#if modLine(k, mk)}{` · ${modLine(k, mk)}`}{/if}</span>
               {#if w.name}<span class="msub moves">{t('ctl.moves_link', { what: w.name })}{#if w.more} +{w.more}{/if}</span>{/if}
             </span>
             {#if mk.type === 'off'}

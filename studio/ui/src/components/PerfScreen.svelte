@@ -223,7 +223,7 @@
                   <tr class:shown={perf.shown === r.id} onclick={() => (perf.shown = r.id)}>
                     <td>
                       <span class="name"><i class="chip" style:background={menuInfo(r.result.menu).color}></i><b>{r.label}</b>{#if r.result.cold}<span class="flag">{t('perf.flag_cold')}</span>{/if}{#if r.result.bypass}<span class="flag">{t('perf.flag_bypass')}</span>{/if}</span>
-                      <small>{r.detail} · {tn('perf.n_blocks', r.result.blocks)}{#if r.result.build_s} · {t('perf.built_in', { s: comma(r.result.build_s, 1) })}{/if} · {new Date(r.at).toLocaleTimeString(i18n.lang)}</small>
+                      <small>{r.detail} · {tn('perf.n_blocks', r.result.blocks)}{#if r.result.build_s}{` · ${t('perf.built_in', { s: comma(r.result.build_s, 1) })}`}{/if} · {new Date(r.at).toLocaleTimeString(i18n.lang)}</small>
                     </td>
                     <td class="n strong">{kc(r.result.median)}</td>
                     <td class="n wideonly">{kc(r.result.p99)}</td>

@@ -125,5 +125,7 @@
   .knobs { display: flex; flex-wrap: wrap; gap: 10px; }
   .slot { display: flex; flex: 1 1 0; min-width: 106px; max-width: 190px; }
   .slot :global(.knob) { flex: 1; max-width: none; }
+  /* nine cards in a row are narrow: a list's value ("While held") smaller so it is not cut */
+  .slot :global(.listed) { font-size: 14px; padding: 0 8px; }
   .slot.dim :global(.text) { color: var(--quiet); }
 </style>
