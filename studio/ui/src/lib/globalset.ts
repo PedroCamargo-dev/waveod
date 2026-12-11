@@ -57,10 +57,6 @@ const standby: Row = { name: 'standby', get title() { return t('global.standby')
 const sceneView: Row = { name: 'scene_view', get title() { return t('global.scene_view'); }, optional: true,
                          control: choice('global.scene_cards', 'global.scene_chain', 'global.scene_chain_bank') };
 
-/** the tuner's strummed view of the six strings (setting 43, tuner_mono: 1 = off, the one-note tuner only) */
-const tunerStrum: Row = { name: 'tuner_mono', get title() { return t('global.tuner_strum'); }, optional: true,
-                          control: toggle('global.off', 'global.on') };
-
 /** an amp chosen takes its cabinet to the Cab blocks after it (record 0 +0x11, the stock firmware's Auto CAB Match;
  *  setting 26) */
 const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab'); },
@@ -78,7 +74,6 @@ export const CARDS: Card[] = [
     row('a4', 'global.a4', { kind: 'range', unit: 'Hz' }),
     row('tuner_mute', 'global.tuner_mute', toggle('global.muted', 'global.on')),
     row('tuner_strobe', 'global.tuner_display', choice('global.needle', '=Strobe', '=Poly')),
-    tunerStrum,
   ]),
   card('usb', 'global.card_usb', 'usb', [
     row('usb_mode', 'global.usb_mode', choice('=6 In / 4 Out', '=2 In / 2 Out'), 'global.usb_mode_hint'),
