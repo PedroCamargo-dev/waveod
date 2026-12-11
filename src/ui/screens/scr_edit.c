@@ -26,7 +26,6 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/analyzer.h"
 #include "ui/widgets/block_pills.h"
-#include "ui/widgets/card_row.h"
 #include "ui/widgets/dock.h"
 #include "ui/widgets/tile.h"
 #include "ui/widgets/top_bar.h"
@@ -60,8 +59,7 @@ static struct {
     lv_obj_t *fav, *mic, *spec, *spec_text;
     int16_t spec_x, mic_w;                      /* placed from their texts' widths in create */
     lv_obj_t *scope;
-    lv_obj_t *hint;
-    struct card_row next;
+    lv_obj_t *rows_hit;
     struct dock dock;
 } s SDRAM_BSS;
 
@@ -217,9 +215,18 @@ static void on_dock(struct ui_ctx *ui, const struct gesture *g)
     card_touch(ui, g, ui->edit_row, g->tag);
 }
 
-static void on_next(struct ui_ctx *ui, const struct gesture *g)
+
+/* a sideways swipe on the band: the next / previous row (the rows are pages; the pill and MENU do the same) */
+static void on_rows(struct ui_ctx *ui, const struct gesture *g)
 {
-    card_touch(ui, g, next_row(ui), g->tag);
+    int d = gesture_swipe_x(g);
+    if (g->kind != GESTURE_DRAG_END || !d)
+        return;
+    int to = ui->edit_row + (d < 0 ? 1 : -1);      /* finger to the left = the next row */
+    if (to < 0 || to >= row_count(ui))
+        return;
+    ui->edit_row = to;
+    ui->rev++;
 }
 
 /* ---------------------------------------------------------------- creating */
@@ -270,13 +277,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_center(theme_icon(s.fav, &icon_star, C_PRIMARY));
     gesture_bind(s.fav, on_fav, 0);
 
+    /* the empty band takes a sideways swipe: the next / previous row of parameters (the "scroll") */
+    s.rows_hit = theme_box(root, 0, PLOT_Y, UI_W, DOCK_Y - UI_GAP - PLOT_Y, C_BG);
+    lv_obj_set_style_bg_opa(s.rows_hit, LV_OPA_TRANSP, 0);
+    gesture_bind(s.rows_hit, on_rows, 0);
+
     s.scope = analyzer_create(root, UI_GUTTER, PLOT_Y, AVAIL, PLOT_H);
     gesture_bind(s.scope, on_scope, 0);
-
-    s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
-    theme_one_line(s.hint, AVAIL - 4);
-    lv_obj_set_pos(s.hint, UI_GUTTER + 2, HINT_Y);
-    card_row_create(&s.next, root, NEXT_Y, on_next);
 
     dock_create(&s.dock, root);
     for (int i = 0; i < DOCK_CELLS; i++)
@@ -337,7 +344,7 @@ static void refresh_pills(struct ui_ctx *ui, int slot, int rows, int scope)
     x -= PILLS_H;
     lv_obj_set_x(s.fav, x);
     int right = block_pills_page(&s.pills, ui->edit_row, rows, x - PILLS_GAP);
-    int pw = block_pills_power(&s.pills, r, slot, c, UI_GUTTER), mx = UI_GUTTER + pw + PILLS_GAP;
+    int pw = block_pills_power(&s.pills, r, slot, C_ACCENT, UI_GUTTER), mx = UI_GUTTER + pw + PILLS_GAP;
     char name[32];
     ui_slot_name(ui, slot, name, sizeof name);
     block_pills_model(&s.pills, name, r->preset.slot[slot].on, c, mx, right - mx - PILLS_MODEL_FIXED);
@@ -375,31 +382,6 @@ static void refresh_dock(struct ui_ctx *ui, int slot)
     }
 }
 
-/* the next row in small cards, and the hint over them: what MENU does */
-static void refresh_next(struct ui_ctx *ui, int slot, int rows, int shown)
-{
-    const struct rig *r = ui->rig;
-    int np = rig_param_count(r, slot), row = next_row(ui), mic = mic_first(ui, slot);
-    shown = shown && rows > 1;
-    show(s.hint, shown);
-    if (shown) {
-        int on_mic = mic >= 0 && ui->edit_row >= mic / 3 && ui->edit_row <= (mic + CABIR_PARAMS - 1) / 3;
-        theme_set_text(s.hint, T(on_mic ? MSG_EDIT_MIC_ROW : MSG_EDIT_NEXT_ROW));
-    }
-    card_row_show(&s.next, shown);
-    for (int i = 0; i < 3; i++) {
-        int k = row * 3 + i;
-        struct rig_param p;
-        if (!shown || k >= np || rig_param(r, slot, k, &p) != 0) {
-            card_row_set(&s.next, i, 0, "", "");
-            continue;
-        }
-        char source[32];
-        source_text(r, slot, k, &p, source, sizeof source);
-        card_row_set(&s.next, i, p.def.name, source, p.text);
-    }
-}
-
 static void refresh(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
@@ -425,7 +407,6 @@ static void refresh(struct ui_ctx *ui)
 
     refresh_tabs(ui, !scope);
     refresh_pills(ui, slot, rows, scope);
-    refresh_next(ui, slot, rows, !scope);
     if (scope) {
         analyzer_show(1);
         analyzer_watch(&r->chain, slot, (enum analyzer_mode)ui->scope_mode, theme_menu_color(r->preset.slot[slot].menu));

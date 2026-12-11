@@ -376,6 +376,11 @@ class Studio {
       const p = this.params.find((x) => x.k === k);
       if (r?.param && p && this.paramsFor === slot && !this.sending.has(key)) Object.assign(p, r.param);
     }
+    // after the last value is sent, re-read params from the pedal so the UI shows the real value
+    // even when the edit reply did not include param (older firmware, or gen matched ownGen skipping poll)
+    if (this.paramsFor === slot && this.selectedBlock?.slot === slot) {
+      await this.fetchParams(slot);
+    }
   }
 
   /** the preset volume (0..100, 50 = unity) and its own BPM (40..300), as the pedal's VOL / BPM: shown at once,

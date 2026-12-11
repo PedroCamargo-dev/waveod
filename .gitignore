@@ -25,3 +25,4 @@ android/app/src/main/jniLibs/**/libclang-cpp.so
 
 # superpowers: specs, plans and sdd ledgers stay local
 docs/superpowers/
+.superpowers/
