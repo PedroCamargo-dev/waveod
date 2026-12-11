@@ -78,7 +78,7 @@
   "studio.ctl.unsaved_text": "L'editor dei controlli parte dal preset memorizzato (i suoi blocchi e valori). Salva prima, così le modifiche fatte sul pedale entrano nei controlli.",
   "studio.ctl.save_continue": "Salva e continua",
   "studio.ctl.continue": "Continua senza salvare",
-  "studio.ctl.no_global_fw": "Il firmware del pedale non ha controlli globali: aggiorna waveod",
+  "studio.ctl.no_global_fw": "Il firmware del pedale non ha azioni di tutti i preset: aggiorna waveod",
   "studio.ctl.discard_title": "Scartare le modifiche?",
   "studio.ctl.discard_text": "Le modifiche ai controlli non sono ancora scritte nel pedale.",
   "studio.ctl.live": "Dal vivo",

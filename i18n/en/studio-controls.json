@@ -78,7 +78,7 @@
   "studio.ctl.unsaved_text": "The controls editor starts from the stored preset (its blocks and values). Save first so the edits made on the pedal go into the controls.",
   "studio.ctl.save_continue": "Save and continue",
   "studio.ctl.continue": "Continue without saving",
-  "studio.ctl.no_global_fw": "The pedal's firmware has no global controls: update waveod",
+  "studio.ctl.no_global_fw": "The pedal's firmware has no actions of every preset: update waveod",
   "studio.ctl.discard_title": "Discard the changes?",
   "studio.ctl.discard_text": "The changes to the controls are not written to the pedal yet.",
   "studio.ctl.live": "Live",

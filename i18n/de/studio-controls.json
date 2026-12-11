@@ -78,7 +78,7 @@
   "studio.ctl.unsaved_text": "Der Steuerungseditor geht vom gespeicherten Preset aus (seinen Blöcken und Werten). Speichern Sie zuerst, damit die Änderungen am Pedal in die Steuerung übernommen werden.",
   "studio.ctl.save_continue": "Speichern und fortfahren",
   "studio.ctl.continue": "Ohne Speichern fortfahren",
-  "studio.ctl.no_global_fw": "Die Firmware des Pedals hat keine globale Steuerung: aktualisieren Sie waveod",
+  "studio.ctl.no_global_fw": "Die Firmware des Pedals hat keine Aktionen aller Presets: aktualisieren Sie waveod",
   "studio.ctl.discard_title": "Änderungen verwerfen?",
   "studio.ctl.discard_text": "Die Änderungen an der Steuerung sind noch nicht ins Pedal geschrieben.",
   "studio.ctl.live": "Live",

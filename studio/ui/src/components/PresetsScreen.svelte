@@ -111,20 +111,20 @@
         <span class="count">{t('presets.count', { stored: counts.stored, vacant: counts.vacant })}</span>
       </div>
       <label class="search">
-        <Icon name="search" size={17} stroke={2} />
-        <input type="search" placeholder={t('presets.search')} bind:value={query} />
+        <Icon name="search" size={16} stroke={2} />
+        <input type="search" placeholder={t('presets.search')} aria-label={t('presets.search')} bind:value={query} />
       </label>
-      <button class="ghost" onclick={() => level.show()} title={t('level.button_title')}>
-        <Icon name="VOL" size={16} stroke={2} /> {t('level.button')}
+      <button class="pill" onclick={() => level.show()} title={t('level.button_title')}>
+        <Icon name="sliders" size={16} stroke={2} /> <span class="ptext">{t('level.button')}</span>
       </button>
-      <button class="ghost" onclick={() => ctl.openGlobal()} title={t('presets.global_title')}>
-        <Icon name="globe" size={16} stroke={2} /> {t('presets.global')}
+      <button class="pill" onclick={() => ctl.openGlobal()} title={t('presets.global_title')}>
+        <Icon name="fs" size={16} stroke={2} /> <span class="ptext">{t('presets.global')}</span>
       </button>
-      <button class="ghost" onclick={() => studio.restore()} title={t('presets.restore_title')}>
-        {t('presets.restore')}
+      <button class="pill" onclick={() => studio.restore()} title={t('presets.restore_title')}>
+        <Icon name="upload" size={16} stroke={2} /> <span class="ptext">{t('presets.restore')}</span>
       </button>
-      <button class="primary" onclick={() => studio.backup()} title={t('presets.backup_title')}>
-        <Icon name="save" size={16} stroke={2.1} /> {t('store.backup')}
+      <button class="pill fill" onclick={() => studio.backup()} title={t('presets.backup_title')}>
+        <Icon name="download" size={16} stroke={2.1} /> {t('store.backup')}
       </button>
     </header>
 
@@ -164,7 +164,7 @@
                 <span class="name">{vacant ? t('presets.vacant') : p.name || t('ctl.unnamed')}</span>
                 {#if p.active}
                   <span class="live" title={studio.rig?.dirty ? t('presets.live_dirty') : t('presets.live')}
-                        class:dirty={studio.rig?.dirty}></span>
+                        class:dirty={studio.rig?.dirty}><i></i><span>{t(studio.rig?.dirty ? 'bar.edited' : 'presets.playing')}</span></span>
                 {/if}
               </span>
               <span class="strip" aria-hidden="true">
@@ -189,65 +189,73 @@
 </div>
 
 <style>
-  .screen { flex: 1; display: flex; min-height: 0; min-width: 0; }
+  .screen { flex: 1; display: flex; gap: 8px; min-height: 0; min-width: 0; padding-bottom: 16px; }
   .browse { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .tools {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 16px 24px 14px;
-    border-bottom: 1px solid var(--line);
+    padding: 8px 12px 14px 20px;
   }
-  .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
-  h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .count { min-width: 0; font: 500 13px var(--f-value); color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { display: flex; align-items: baseline; gap: 14px; flex: none; margin-right: auto; }
+  h1 { margin: 0; font: 600 26px/30px var(--f-display); }
+  .count { flex: none; font-size: 14px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1260px) { .count { display: none; } }
   .search {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex: 0 1 280px;
-    min-width: 150px;
-    height: 36px;
-    padding: 0 10px;
-    border-radius: var(--r-sm);
+    flex: 0 1 240px;
+    min-width: 140px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 16px;
     background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--label);
+    color: var(--second);
   }
-  .search:focus-within { border-color: var(--dim); }
-  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; height: 100%; }
-  .tools > button {
+  .search:focus-within { box-shadow: inset 0 0 0 1.5px var(--edge); }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; height: 100%; font-size: 14px; }
+  .search input::placeholder { color: var(--quiet); }
+  .pill {
     flex: none;
     display: flex;
     align-items: center;
     gap: 7px;
-    height: 36px;
+    height: 32px;
     padding: 0 14px;
-    border-radius: var(--r-sm);
-    font: 600 15px var(--f-display);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--primary);
+    font: 600 15px/1 var(--f-display);
+    white-space: nowrap;
+    transition: background 0.15s;
   }
-  .ghost { border: 1px solid var(--border-off); color: var(--text); }
-  .ghost:hover { background: var(--raised); }
-  .primary { background: var(--accent); color: var(--accent-ink); font-weight: 700 !important; }
-  .primary:hover { background: #f7c169; }
+  .pill :global(svg) { color: var(--second); }
+  .pill:hover { background: var(--raised); }
+  .pill.fill { background: var(--accent); color: var(--on-fill); }
+  .pill.fill :global(svg) { color: var(--on-fill); }
+  .pill.fill:hover { background: #f7c169; }
+  @media (max-width: 1360px) { .ptext { display: none; } .pill:not(.fill) { padding: 0 9px; } }
 
   .placing {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin: 12px 24px 0;
-    padding: 9px 10px 9px 14px;
-    border-radius: var(--r-md);
-    background: #2a1f0c;
-    border: 1px solid #5a4114;
-    font-size: 13.5px;
-    color: #f6dcae;
+    margin: 0 12px 10px 56px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 12px;
+    background: var(--accent-bg);
+    font-size: 14px;
+    color: var(--accent);
   }
   .placing span { flex: 1; }
-  .placing.hint { background: var(--raised); border-color: var(--border-off); color: var(--text); }
-  .placing button { height: 30px; padding: 0 10px; border-radius: var(--r-sm); font: 600 14px var(--f-display); }
-  .placing button:hover { background: rgba(255, 255, 255, 0.06); }
+  .placing.hint { background: var(--surface); color: var(--second); }
+  .placing.hint b { color: var(--primary); }
+  .placing button {
+    height: 28px; padding: 0 12px; border-radius: 14px; background: var(--deep); color: var(--primary);
+    font: 600 14px var(--f-display);
+  }
+  .placing button:hover { background: var(--raised); }
   kbd {
     font: 500 11px var(--f-value);
     padding: 1px 5px;
@@ -256,69 +264,56 @@
     opacity: 0.75;
   }
 
-  .banks { flex: 1; overflow-y: auto; padding: 12px 24px 28px; }
+  .banks { flex: 1; overflow-y: auto; padding: 0 12px 12px 20px; }
   .bank {
     display: grid;
-    grid-template-columns: 40px repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: 26px repeat(4, minmax(0, 1fr));
+    align-items: center;
+    column-gap: 8px;
     margin-bottom: 8px;
   }
-  .num {
-    align-self: center;
-    font: 500 15px var(--f-value);
-    color: var(--dim);
-    text-align: right;
-    padding-right: 6px;
-  }
+  .num { font-size: 15px; color: var(--quiet); margin-right: 2px; }
   .card {
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 7px;
-    height: 62px;
-    padding: 0 12px 0 10px;
-    border-radius: var(--r-md);
+    justify-content: space-between;
+    height: 58px;
+    padding: 9px 14px;
+    border-radius: 12px;
     background: var(--surface);
-    border: 1px solid var(--line);
     text-align: left;
-    transition: border-color 0.12s, background 0.12s;
+    transition: background 0.15s, box-shadow 0.15s, opacity 0.15s;
   }
-  .card:hover { border-color: var(--border-off); background: var(--raised); }
-  .card.picked { border-color: var(--label); background: var(--raised); }
-  .card.active::before {
-    content: '';
-    position: absolute;
-    left: -1px;
-    top: 10px;
-    bottom: 10px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--accent);
-  }
-  .card.vacant { background: transparent; border-style: dashed; border-color: var(--line); }
-  .card.vacant:hover { border-color: var(--border-off); }
+  .card:hover { background: var(--deep); }
+  .card.picked { box-shadow: inset 0 0 0 2px var(--primary); }
+  .card.vacant { justify-content: center; background: var(--sunk); }
+  .card.vacant:hover { background: var(--surface); }
+  .card.vacant.picked { box-shadow: inset 0 0 0 2px var(--mid); }
   .card.dim { opacity: 0.28; }
   .card.from { opacity: 0.45; }
-  .card.over, .picking .card:hover { border-color: var(--accent); border-style: solid; background: #1e1a12; }
-  .top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .fs { font: 500 12px var(--f-value); color: var(--label); flex: none; }
+  .card.over, .picking .card:hover { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-bg); }
+  .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .fs { font: 700 15px var(--f-display); color: var(--second); flex: none; }
   .active .fs { color: var(--accent); }
+  .vacant .fs { color: var(--faint); }
   .name {
     flex: 1;
     min-width: 0;
     font: 600 16px/1.15 var(--f-display);
-    color: var(--text);
+    color: var(--primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .vacant .name { color: var(--dim); font-weight: 500; }
-  .live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; align-self: center; }
-  .live.dirty { background: var(--accent); }
-  .strip { display: flex; gap: 3px; height: 6px; padding-left: 20px; overflow: hidden; }
-  .strip i { flex: 0 1 14px; min-width: 4px; height: 6px; border-radius: 2px; background: var(--c); }
-  .strip i.off { background: none; box-shadow: inset 0 0 0 1px var(--dim); }
-  .strip i.wait { background: var(--track); }
-  .none { color: var(--label); margin: 24px 0; text-align: center; }
+  .vacant .name { color: var(--faint); font-weight: 500; font-size: 15px; }
+  .live { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; color: var(--ok); }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .live.dirty { color: var(--accent); }
+  @media (max-width: 1300px) { .live span { display: none; } }
+  .strip { display: flex; gap: 3px; height: 4px; padding-left: 21px; overflow: hidden; }
+  .strip i { flex: 0 1 12px; min-width: 4px; height: 4px; border-radius: 2px; background: var(--c); }
+  .strip i.off { background: var(--edge); }
+  .strip i.wait { background: var(--raised); }
+  .none { color: var(--second); margin: 24px 0; text-align: center; }
 </style>

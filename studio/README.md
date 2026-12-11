@@ -34,7 +34,7 @@ latency [L|R|SEND|AUX|PRESET]`.
   Modulators and MIDI; Second function, Name and colour); "Write to the pedal" writes the preset with its table.
   With protocol 3 each row says where its actions come from: Every preset (the global ones, shown dashed), This
   preset or Nothing here, and its pill changes it; the details mark them (G).
-- **Global controls…** (the Presets bar, protocol 3): the pedal's global table in the same editor (functions,
+- **Actions of every preset** (the Presets bar, protocol 3): the pedal's global table in the same editor (functions,
   scenes and MIDI out; no blocks), written at once.
 - **Effects** (protocol 5): the effect modules installed in the pedal's library (waveod/docs/blocks.md): install
   `.elf` modules built by `../tools/wvfx.py build`, remove them. The pedal checks the library and rebuilds the
@@ -129,7 +129,7 @@ as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctr
 next empty place; the active preset's unsaved edits are saved first or left out, as asked), export / import `.wvp`,
 backup / restore `.wvbak`. These use the protocol's older requests (GET, PUT, MOVE, COPY): any waveod firmware.
 
-**Controls** (from a preset's details, protocol 2; **Global controls…** in the Presets bar, protocol 3): the control
+**Controls** (from a preset's details, protocol 2; **Actions of every preset** in the Presets bar, protocol 3): the control
 table editor, with the classic one's rules (`lib/controls.ts` follows `controls.py`'s table rules; its texts are the
 pedal's, not `controls.py`'s) and the pedal's screens' groups and words (`lib/ctlgroups.ts` ports `model/control.c`'s sources and
 `scr_controls.c`'s rows; `tests/ctlgroups_ts.mjs` runs `tests/test_controls.c`'s cases on it). The footswitch map on
