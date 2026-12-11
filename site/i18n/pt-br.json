@@ -96,12 +96,12 @@
     "studio_title": "A pedaleira no seu computador.",
     "studio_text": "O app de PC para Windows e macOS edita a pedaleira ao vivo e mantém tudo sincronizado nos dois sentidos.",
     "studio_points": [
-      "Edite a cadeia na grade, com todos os knobs do bloco selecionado.",
+      "Edite a cadeia na grade 2 × 6, com todos os knobs do bloco selecionado.",
       "Organize e faça backup dos presets, e compartilhe-os como pacotes de preset.",
       "Converta e carregue capturas NAM, IRs e ritmos de bateria.",
       "Passe um arquivo de áudio pela cadeia (Reamp) e nivele o volume dos seus presets."
     ],
-    "studio_img_alt": "waveod Studio: o editor em grade",
+    "studio_img_alt": "waveod Studio: o editor da cadeia",
     "latest_kicker": "Última versão",
     "latest_more": "As {n} mudanças",
     "install_title": "Instale em três passos.",
@@ -148,7 +148,7 @@
       {
         "title": "waveod Studio",
         "items": [
-          { "menu": "AMP", "icon": "grid", "title": "O editor em grade", "text": "A cadeia, o navegador de efeitos e os knobs do bloco selecionado, ao vivo na pedaleira." },
+          { "menu": "AMP", "icon": "grid", "title": "O editor da cadeia", "text": "A cadeia, o navegador de efeitos e os knobs do bloco selecionado, ao vivo na pedaleira." },
           { "menu": "CLN", "icon": "presets", "title": "Presets e pacotes de preset", "text": "Organize e faça backup dos presets. Um pacote de preset leva um preset com suas capturas NAM, IRs e módulos de efeito para outra pedaleira." },
           { "menu": "DLY", "icon": "play", "title": "Reamp e nivelamento de volume", "text": "Toque um arquivo de áudio pela cadeia via USB para testar timbres sem tocar, e iguale a altura dos presets." },
           { "menu": "CAB", "icon": "usb", "title": "Capturas, IRs, ritmos, atualizações", "text": "Carregue capturas NAM e IRs, instale blocos de efeito, importe ritmos, ajuste as opções globais e atualize o firmware. Windows e macOS." }
@@ -163,7 +163,7 @@
       }
     ],
     "studio_shots": [
-      { "img": "studio_grid", "alt": "waveod Studio: o editor em grade" },
+      { "img": "studio_grid", "alt": "waveod Studio: o editor da cadeia" },
       { "img": "studio_presets", "alt": "waveod Studio: presets" }
     ],
     "pedal_title": "Na pedaleira",

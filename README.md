@@ -73,14 +73,14 @@ footswitch does there, in plain words.
 
 ## waveod Studio
 
-The PC companion for Windows: edit the chain on the grid, organise and back up presets, share them as preset
+The PC companion for Windows: edit the chain on its 2 x 6 grid, organise and back up presets, share them as preset
 packs, install effect blocks, convert and load NAM captures, manage IRs and rhythms, set the controls and the
 modulators, set the global options, and profile the CPU cost of every block. Each [release](https://github.com/zxmarcos/waveod/releases) has it ready to run
 (`waveod-studio-vX.Y.Z-windows.zip`: unzip, open `waveod-studio.exe`, no Python needed); from the sources it is
 `python -m waveod_studio --web` (`studio/`).
 
 <p align="center">
-  <img src="docs/images/studio_grid.png" width="820" alt="waveod Studio: the grid">
+  <img src="docs/images/studio_grid.png" width="820" alt="waveod Studio: the chain">
 </p>
 <p align="center">
   <img src="docs/images/studio_presets.png" width="820" alt="waveod Studio: presets">

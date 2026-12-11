@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio has the pedal's new look: the same colours, typeface (Barlow Semi Condensed) and words as the
+  pedal's screens, on every tab, sheet and question. The pedal's four themes (Dark, Midnight, Carbon, Light) are
+  picked with the sun / moon button by the language and kept between sessions. The GRID tab is now `Chain` and
+  GLOBAL is `Settings`; the model browser lists the categories, then a category's models. Reamp, the volume
+  levelling and the README's pictures follow it. `studio/DESIGN.md` describes the system.
 - waveod Studio, editing the sound:
   - A parameter a modulator moves shows it on its knob: a thin arc over the range the modulator sweeps, and the
     pointer follows the value the pedal plays now (read ten times a second, so a fast LFO looks sampled).

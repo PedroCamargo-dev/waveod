@@ -4,6 +4,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- O waveod Studio ganhou o visual novo da pedaleira: as mesmas cores, fonte (Barlow Semi Condensed) e palavras das
+  telas da pedaleira, em todas as abas, folhas e perguntas. Os quatro temas da pedaleira (Dark, Midnight, Carbon,
+  Light) são escolhidos no botão de sol / lua ao lado do idioma e ficam guardados entre as sessões. A aba GRID
+  agora é `Chain` e GLOBAL é `Settings`; o navegador de modelos lista as categorias e depois os modelos de uma
+  categoria. O Reamp, o nivelamento de volumes e as imagens do README seguem o visual. `studio/DESIGN.md` descreve
+  o sistema.
 - waveod Studio, edição do som:
   - Um parâmetro que um modulador move mostra isso no knob: um arco fino sobre a faixa que o modulador percorre, e
     o ponteiro segue o valor que a pedaleira toca agora (lido dez vezes por segundo, então um LFO rápido aparece
