@@ -357,12 +357,13 @@ class Studio {
   /** a knob moved: shown at once, sent coalesced */
   setParam(k: number, value: number) {
     const blk = this.selectedBlock;
-    const p = this.params.find((x) => x.k === k);
-    if (!blk || !p) return;
+    const idx = this.params.findIndex((x) => x.k === k);
+    if (!blk || idx < 0) return;
+    const p = this.params[idx];
     const v = stepped(p, value);
     if (v === p.value) return;
-    p.value = v;
-    p.text = valueText(p, v);
+    // replace the object so Svelte 5's $state tracking picks up the change in Knob's $derived
+    this.params[idx] = { ...p, value: v, text: valueText(p, v) };
     const key = `${blk.slot}/${k}`;
     const inFlight = this.sending.has(key);
     this.sending.set(key, v);
