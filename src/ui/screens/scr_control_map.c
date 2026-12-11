@@ -848,15 +848,15 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         }
         gesture_bind(c->box, on_tap, i);
         /* a problem: the warning sign where the dot is, and on A-D "Choose" along the bottom */
-        s.warn[i] = theme_icon(c->box, &icon_warn_16, C_ACCENT);
+        s.warn[i] = theme_icon(c->box, &icon_warn_16, C_ACCENT_INK);
         lv_obj_set_pos(s.warn[i], FS_COL_W - 2 * BORDER - INSET - WARN, i < 4 ? 10 : 2);
         lv_obj_add_flag(s.warn[i], LV_OBJ_FLAG_HIDDEN);
         if (i < 4) {
             lv_obj_t *b = theme_box(c->box, INSET, CARD_H - 2 * BORDER - CHOOSE_H - 3, FS_COL_W - 2 * BORDER - 2 * INSET,
-                                    CHOOSE_H, C_ACCENT);
+                                    CHOOSE_H, C_ACCENT_INK);
             lv_obj_set_style_radius(b, R_TILE, 0);
             gesture_bind(b, on_tap, CHOOSE_TAG + i);
-            lv_obj_t *t = theme_label(b, &font_label_14, C_BG, 0);
+            lv_obj_t *t = theme_label(b, &font_label_14, C_PRIMARY, 0);
             lv_label_set_text_static(t, T(MSG_CTLMAP_CHOOSE));
             lv_obj_center(t);
             lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
@@ -905,7 +905,7 @@ static void card_problem(int i, const char *name, char *why)
         why[0] = 0;                                 /* two lines: no room above "Choose" */
     fs_card_paint(c, C_ACCENT_BG, C_ACCENT, C_ACCENT);
     fs_card_dot(c, 0, 0);
-    fs_card_text(c, "", C_ACCENT, name, C_PRIMARY, why, C_ACCENT, "");
+    fs_card_text(c, "", C_ACCENT_INK, name, C_PRIMARY, why, C_ACCENT_INK, "");
     if (i < 4)                                      /* "Choose" along the bottom: in 20 px, one line */
         c->big_fits = (uint8_t)(lv_text_get_width(name, (uint32_t)strlen(name), &font_value_20, 0) <= FS_COL_W - 20);
 }
@@ -923,7 +923,7 @@ static void pedal_fill(struct ui_ctx *ui, int i)
         }
     if (!u) {                                       /* free: quiet */
         fs_card_paint(c, C_SUNK, 0, C_SECOND);
-        fs_card_text(c, "", C_ACCENT, T(MSG_CTLMAP_NOT_USED), C_QUIET, "", C_SECOND, "");
+        fs_card_text(c, "", C_ACCENT_INK, T(MSG_CTLMAP_NOT_USED), C_QUIET, "", C_SECOND, "");
         return;
     }
     fs_links_text(ui, &links[first], 1, name, sizeof name);
@@ -932,7 +932,7 @@ static void pedal_fill(struct ui_ctx *ui, int i)
     else if (link_global[first])
         lv_snprintf(sub, sizeof sub, "%s", T(MSG_FSKEYS_EVERY));
     fs_card_paint(c, C_SURFACE, 0, C_SECOND);
-    fs_card_text(c, "", C_ACCENT, name, link_global[first] ? C_SECOND : C_PRIMARY, sub, C_SECOND, "");
+    fs_card_text(c, "", C_ACCENT_INK, name, link_global[first] ? C_SECOND : C_PRIMARY, sub, C_SECOND, "");
 }
 
 /* the cards; *note: the first problem's words for the bar ("" none) */
@@ -945,7 +945,7 @@ static void refresh_cards(struct ui_ctx *ui, char *note, unsigned notesize)
             int i = look[j], kind = 0, works, link = problem(ui, card_key[i], &kind, &works);
             int whole = link >= 0 && !works;        /* nothing on it acts: the problem in its place */
             struct fs_card *c = &s.cards[i];
-            c->ring = s.sel == i ? C_PRIMARY : link >= 0 ? C_ACCENT : 0;
+            c->ring = s.sel == i ? C_PRIMARY : link >= 0 ? C_ACCENT_INK : 0;
             c->font = i < 4 ? (s.big ? &font_value_20 : &font_body_16) : 0;
             c->warn = (uint8_t)(link >= 0);
             show(s.warn[i], link >= 0);
@@ -1006,12 +1006,12 @@ static void refresh_chips(struct ui_ctx *ui, char *note, unsigned notesize)
             if (link >= 0) {
                 char why[40], n[96];
                 problem_text(ui, key, link, kind, text, sizeof text, why, sizeof why, n, sizeof n);
-                ring = ring ? ring : C_ACCENT;
+                ring = ring ? ring : C_ACCENT_INK;
                 if (!note[0])
                     lv_snprintf(note, notesize, "%s", n);
             }
             if (link >= 0 && !works) {              /* nothing on it acts: what is wrong, in amber */
-                col = C_ACCENT;
+                col = C_ACCENT_INK;
             } else {
                 struct fs_what w = key_what(ui, key, &grey, text, sizeof text);
                 empty = w.kind == FSK_NOTHING;
@@ -1074,7 +1074,7 @@ static void refresh(struct ui_ctx *ui)
     int problem_note = note[0] != 0;
     if (!problem_note)
         lv_snprintf(note, sizeof note, "%s", T(ui->ctl_global ? MSG_FSKEYS_EVERY : MSG_CTLMAP_NOTE));
-    top_bar_sub_note_col(T(MSG_CTLMAP_TITLE), note, problem_note ? C_ACCENT : C_SECOND);
+    top_bar_sub_note_col(T(MSG_CTLMAP_TITLE), note, problem_note ? C_ACCENT_INK : C_SECOND);
     top_bar_modes(mode_index(), pick_mode);
     top_bar_view(0, switch_view);
 }

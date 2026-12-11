@@ -156,9 +156,9 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     int base = ROW_Y + lv_font_get_line_height(&font_value_20) - font_value_20.base_line;
     s.hz = theme_label(root, &font_body_16, C_SECOND, 0);
     lv_obj_set_pos(s.hz, ROW_X, top_for(&font_body_16, base));
-    s.word = theme_label(root, &font_value_20, C_ACCENT, 0);
+    s.word = theme_label(root, &font_value_20, C_ACCENT_INK, 0);
     lv_obj_align(s.word, LV_ALIGN_TOP_MID, 0, ROW_Y);
-    s.cents = theme_label(root, &font_body_16, C_ACCENT, 0);
+    s.cents = theme_label(root, &font_body_16, C_ACCENT_INK, 0);
     lv_obj_align(s.cents, LV_ALIGN_TOP_RIGHT, -ROW_X, top_for(&font_body_16, base));
     s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, UI_W - 2 * ROW_X);
@@ -176,7 +176,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.col[i].bottom = theme_box(root, cx - 6, COL_Y0 + 99, 12, 2, C_TICK);
         s.col[i].zero = theme_box(root, cx - 14, COL_Y0 + 49, 28, 2, C_PRIMARY);
         s.col[i].mark = theme_box(root, cx - COL_MARK_W / 2, COL_Y0 + 50 - COL_MARK_H / 2, COL_MARK_W, COL_MARK_H,
-                                  C_ACCENT);
+                                  C_ACCENT_INK);
         lv_obj_set_style_radius(s.col[i].mark, R_TILE, 0);
         s.col[i].cents = theme_label(root, &font_label_14, C_SECOND, 0);
         lv_obj_set_width(s.col[i].cents, COL_W);
@@ -281,7 +281,7 @@ static void refresh_strings(const struct tuner_reading *r)
         }
         float c = r->string[i].cents < -50 ? -50 : r->string[i].cents > 50 ? 50 : r->string[i].cents;
         s.col[i].tuned = tuner_tuned(s.col[i].tuned, c);
-        uint32_t color = s.col[i].tuned ? C_TUNED : C_ACCENT;
+        uint32_t color = s.col[i].tuned ? C_TUNED : C_ACCENT_INK;
         int ci = (int)(c >= 0 ? c + 0.5f : c - 0.5f);
         theme_set_color(s.col[i].name, color);
         theme_set_bg(s.col[i].mark, color);
@@ -363,7 +363,7 @@ static void reading(struct ui_ctx *ui)
     }
     float c = r.cents < -50 ? -50 : r.cents > 50 ? 50 : r.cents;
     s.tuned = tuner_tuned(s.tuned, c);
-    uint32_t color = s.tuned ? C_TUNED : C_ACCENT;
+    uint32_t color = s.tuned ? C_TUNED : C_ACCENT_INK;
     theme_set_text(s.note, tuner_note_name(r.note));
     theme_set_color(s.note, color);
     lv_snprintf(oct, sizeof oct, "%d", r.octave);

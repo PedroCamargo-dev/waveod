@@ -141,7 +141,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.dest = theme_frame(root, CARD_X, DEST_Y, CARD_W, DEST_H, R_CARD, C_PRIMARY);
     lv_obj_set_style_border_width(s.dest, RING, 0);
     gesture_bind(s.dest, on_dest, 0);
-    s.number = theme_label(s.dest, &font_title_40, C_ACCENT, 0);
+    s.number = theme_label(s.dest, &font_title_40, C_ACCENT_INK, 0);
     lv_obj_set_pos(s.number, NUM_X - RING, (DEST_H - 2 * RING - lv_font_get_line_height(&font_title_40)) / 2);
     int top = (DEST_H - 2 * RING - (2 * LH_12 + LH_20)) / 2;
     s.to = theme_label(s.dest, &font_label_14, C_SECOND, 0);
@@ -200,7 +200,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_bg_color(b, rgb(save ? C_PRIMARY : C_RAISED), LV_STATE_PRESSED);
         gesture_bind(b, on_button, i);
         s.btn[i] = b;
-        s.btn_text[i] = theme_label(b, &font_body_16, save ? C_BG : C_PRIMARY, 0);
+        s.btn_text[i] = theme_label(b, &font_body_16, C_PRIMARY, 0);
         theme_one_line(s.btn_text[i], w - 16);
         lv_obj_set_style_text_align(s.btn_text[i], LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_text(s.btn_text[i], T(words[i]));
@@ -236,7 +236,7 @@ static void refresh(struct ui_ctx *ui)
     else
         lv_snprintf(text, sizeof text, T(MSG_SAVE_REPLACES_USER), there);
     theme_set_text(s.state, text);
-    theme_set_color(s.state, same || empty ? C_SECOND : C_ACCENT);
+    theme_set_color(s.state, same || empty ? C_SECOND : C_ACCENT_INK);
     lv_obj_update_layout(s.number);
     int x = NUM_X - RING + lv_obj_get_width(s.number) + 12, w = ARROWS_X - x - 4;
     lv_obj_set_x(s.to, x);

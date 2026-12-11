@@ -38,7 +38,7 @@ void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
         struct dock_cell *c = &d->cell[i];
         c->box = theme_box(parent, UI_GUTTER + i * (CARD_W + UI_GAP), y, CARD_W, CARD_H, C_BG);
         lv_obj_set_style_bg_opa(c->box, LV_OPA_TRANSP, 0);      /* the face shows: no card around a parameter */
-        c->value = theme_label(c->box, &font_value_20, C_ACCENT, 0);
+        c->value = theme_label(c->box, &font_value_20, C_ACCENT_INK, 0);
         lv_obj_set_pos(c->value, 0, VALUE_Y);
         lv_obj_set_width(c->value, CARD_W);
         lv_obj_set_style_text_align(c->value, LV_TEXT_ALIGN_CENTER, 0);
@@ -89,7 +89,7 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
     theme_set_text(c->tag, "");
     theme_set_text(c->value, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_PRIMARY);
-    theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
+    theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT_INK);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;
@@ -159,7 +159,7 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
     theme_set_text(c->tag, "");
     kept(c->value, &c->value_set, value);
     theme_set_color(c->label, quiet ? C_QUIET : C_PRIMARY);
-    theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
+    theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT_INK);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;

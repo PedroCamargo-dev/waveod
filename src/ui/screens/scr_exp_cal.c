@@ -245,7 +245,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_border_width(s.button, RING, 0);
     lv_obj_set_style_border_color(s.button, rgb(C_PRIMARY), 0);
     gesture_bind(s.button, on_button, 0);
-    s.button_text = theme_label(s.button, &font_body_16, C_BG, 0);
+    s.button_text = theme_label(s.button, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.button_text, COL_W - 2 * R_CARD);
     lv_obj_set_style_text_align(s.button_text, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(s.button_text);
@@ -349,7 +349,7 @@ static void dock_refresh(struct ui_ctx *ui, int now, int pressed)
         } else if ((int)s.step == ST_HEEL + i) {    /* the step being taken: live */
             val = i < 2 ? now : s.peak;
             tag = T(i == 2 && pressed ? MSG_EXPCAL_PRESSED : MSG_EXPCAL_NOW_TAG);
-            tag_col = i == 2 && pressed ? C_CLIP : C_ACCENT;
+            tag_col = i == 2 && pressed ? C_CLIP : C_ACCENT_INK;
         } else if ((int)s.step > ST_HEEL + i) {     /* done */
             val = i == 0 ? s.lo : s.hi;
             quiet = 1;
@@ -377,7 +377,7 @@ static void refresh(struct ui_ctx *ui)
     /* the pedal: in the steps against its whole travel, else against the calibration; its toe switch; where it is */
     int lo = s.step == ST_IDLE ? g->exp_min[n] : 0, hi = s.step == ST_IDLE ? g->exp_max[n] : 255;
     float pos = hi > lo ? (float)(clamp(now, lo, hi) - lo) / (float)(hi - lo) : 0.0f;
-    draw_treadle(pos, s.step == ST_HEEL || s.step == ST_TOE ? C_ACCENT : C_PRIMARY);
+    draw_treadle(pos, s.step == ST_HEEL || s.step == ST_TOE ? C_ACCENT_INK : C_PRIMARY);
     int pressed = sw && (s.step == ST_SWITCH ? now > s.hi + TOE_MARGIN : s.step == ST_IDLE && now > g->exp_toe[n]);
     show(s.toe_sw, sw);
     theme_set_bg(s.toe_sw, pressed ? C_CLIP : s.step == ST_SWITCH ? C_ACCENT : C_RAISED);

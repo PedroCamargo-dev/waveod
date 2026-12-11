@@ -627,14 +627,14 @@ static void column_create(struct column *c, lv_obj_t *root, int x, int w, gestur
         }
         if (!(parts & PART_TAGS))
             continue;
-        r->dflt = theme_label(r->box, &font_label_14, C_ACCENT, 0);
+        r->dflt = theme_label(r->box, &font_label_14, C_ACCENT_INK, 0);
         lv_obj_add_flag(r->dflt, LV_OBJ_FLAG_HIDDEN);
         r->tag = theme_label(r->box, &font_label_14, C_SECOND, 0);
         lv_label_set_long_mode(r->tag, LV_LABEL_LONG_DOT);
         lv_obj_add_flag(r->tag, LV_OBJ_FLAG_HIDDEN);
         r->rs = theme_icon(r->box, &icon_resample, C_SECOND);
         lv_obj_add_flag(r->rs, LV_OBJ_FLAG_HIDDEN);
-        r->star = theme_icon(r->box, &icon_star, C_ACCENT);
+        r->star = theme_icon(r->box, &icon_star, C_ACCENT_INK);
         lv_obj_add_flag(r->star, LV_OBJ_FLAG_HIDDEN);
     }
 }
@@ -770,14 +770,14 @@ static void refresh_cats(struct ui_ctx *ui)
         if (k > s.nmenus)
             continue;
         int m = k ? s.menus[k - 1] : -1, act = k ? !s.fav && m == ui->browse_menu : s.fav;
-        uint32_t col = k ? theme_menu_color(m) : C_ACCENT;
+        uint32_t col = k ? theme_menu_color(m) : C_ACCENT_INK;
         list_col_paint(&c->list, i, act ? (k ? theme_menu_dim(m) : C_ACCENT_BG) : 0, 0);
         show(r->dot, k != 0);
         show(r->icon, k == 0);
         if (k)
             theme_set_bg(r->dot, col);
         else
-            theme_set_icon(r->icon, &icon_star, act ? C_ACCENT : C_SECOND);
+            theme_set_icon(r->icon, &icon_star, act ? C_ACCENT_INK : C_SECOND);
         int x = TEXT_PAD - RING + (k ? DOT : 15) + MARK_GAP;
         list_col_name(&c->list, i, s.font[COL_CAT], x, w - x - TEXT_PAD + RING,
                   k ? ui_menu_name(m) : T(MSG_BROWSE_FAVORITES));
@@ -841,12 +841,12 @@ static void refresh_favs(struct ui_ctx *ui)
         if (!row) {                         /* + Save this block as a favorite */
             list_col_paint(&c->list, i, 0, cursor);
             show(r->icon, 1);
-            theme_set_icon(r->icon, icons_15[ICON_PLUS], C_ACCENT);
+            theme_set_icon(r->icon, icons_15[ICON_PLUS], C_ACCENT_INK);
             show(r->dflt, 0);
             show(r->tag, 0);
             int x = TEXT_PAD - RING + 15 + MARK_GAP;
             list_col_name(&c->list, i, f, x, w - x - TEXT_PAD + RING, T(MSG_BROWSE_FAV_SAVE));
-            theme_set_color(c->list.rows[i].name, C_ACCENT);
+            theme_set_color(c->list.rows[i].name, C_ACCENT_INK);
             continue;
         }
         show(r->icon, 0);
@@ -864,7 +864,7 @@ static void refresh_favs(struct ui_ctx *ui)
                 catalog_item(&ui->rig->cat, menu, index, &item) == 0)
                 lv_snprintf(model, sizeof model, "%s", item.name);
         }
-        int tw = row_tag(r, w, FAV_TAG_W, model, row->missing ? C_ACCENT : on ? col : C_SECOND);
+        int tw = row_tag(r, w, FAV_TAG_W, model, row->missing ? C_ACCENT_INK : on ? col : C_SECOND);
         /* the name, and "Default" after it */
         int x = TEXT_PAD - RING, room = w - x - TEXT_PAD + RING - tw - TAG_GAP;
         int dflt = (row->flags & FAV_DEFAULT) != 0;
@@ -1014,7 +1014,7 @@ static void refresh_foot(struct ui_ctx *ui)
     hint_set(s.fav && !fv.n ? "" : T(s.fav ? MSG_BROWSE_HINT_FAVS : slot < 0 ? MSG_BROWSE_TAP_HINT
                                                                              : MSG_BROWSE_HINT_MODELS));
     if (slot < 0) {                         /* the knobs walk category / type / model */
-        uint32_t c = s.fav ? C_ACCENT : theme_menu_color(ui->browse_menu);
+        uint32_t c = s.fav ? C_ACCENT_INK : theme_menu_color(ui->browse_menu);
         const char *cat = s.fav ? T(MSG_BROWSE_FAVORITES) : ui_menu_name(ui->browse_menu), *grp = "", *mod = "";
         struct catalog_item item;
         if (s.fav) {

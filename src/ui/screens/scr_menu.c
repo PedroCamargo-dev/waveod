@@ -241,7 +241,7 @@ static void tick(struct ui_ctx *ui)
         char text[8];
         lv_snprintf(text, sizeof text, "%d%%", p[i]);
         theme_set_text(s.load[i], text);
-        theme_set_color(s.load[i], p[i] >= 90 ? C_CLIP : p[i] >= 75 ? C_ACCENT : C_PRIMARY);
+        theme_set_color(s.load[i], p[i] >= 90 ? C_CLIP : p[i] >= 75 ? C_ACCENT_INK : C_PRIMARY);
     }
     subs(ui);
 }

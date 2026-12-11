@@ -754,7 +754,7 @@ static void refresh_sheet(void)
         list_col_paint(&s.pars, r, lit ? C_ACCENT_BG : 0, i == s.par_cur);
         list_col_name(&s.pars, r, s.par_font, 12 - LIST_COL_RING, lv_obj_get_style_width(s.pars.rows[r].box, 0) -
                       2 * 12, p.def.name);
-        theme_set_color(s.pars.rows[r].name, lit ? C_ACCENT : C_PRIMARY);
+        theme_set_color(s.pars.rows[r].name, lit ? C_ACCENT_INK : C_PRIMARY);
     }
     list_col_thumb(&s.pars, s.par_top, s.npars);
 }
@@ -1422,9 +1422,9 @@ static void refresh_choices(struct ui_ctx *ui, int kind)
         show(c->box, 1);
         ring(c->box, lit ? C_ACCENT_BG : C_BG, cursor_on(st));
         theme_set_text(c->top, top);
-        theme_set_color(c->top, lit ? C_ACCENT : C_SECOND);
+        theme_set_color(c->top, lit ? C_ACCENT_INK : C_SECOND);
         theme_set_text(c->name, name);
-        theme_set_color(c->name, lit ? C_ACCENT : C_PRIMARY);
+        theme_set_color(c->name, lit ? C_ACCENT_INK : C_PRIMARY);
     }
     int y = HEAD_Y + CHOICE_H + 8;
     if (kind == D_SCENE) {
@@ -1456,7 +1456,7 @@ static void refresh_fns(struct ui_ctx *ui)
         list_col_paint(&s.fns, r, lit ? C_ACCENT_BG : 0, cursor_on(st));
         list_col_name(&s.fns, r, s.fn_font, IN_X - LIST_COL_PAD - LIST_COL_RING, w,
                       rem ? T(MSG_TARGET_REMOVE_ROW) : fs_fn_name(ui_functions[i]));
-        theme_set_color(s.fns.rows[r].name, lit ? C_ACCENT : rem ? C_SECOND : C_PRIMARY);
+        theme_set_color(s.fns.rows[r].name, lit ? C_ACCENT_INK : rem ? C_SECOND : C_PRIMARY);
     }
     list_col_thumb(&s.fns, s.fn_top, total);
     refresh_moment_at(ui, 2 * LIST_COL_PAD + vis * FN_ROW_H);
@@ -1510,7 +1510,7 @@ static void refresh_midi(struct ui_ctx *ui, int dock)
         ring(c->box, edit ? C_ACCENT_BG : C_SUNK, cursor_on(st));
         theme_set_text(c->label, label);
         theme_set_text(c->value, value);
-        theme_set_color(c->value, edit ? C_ACCENT : C_PRIMARY);
+        theme_set_color(c->value, edit ? C_ACCENT_INK : C_PRIMARY);
     }
 }
 
@@ -1549,8 +1549,8 @@ static void refresh_dock(struct ui_ctx *ui, int kind)
         lv_snprintf(a, sizeof a, "%d", l->arg);
         lv_snprintf(b, sizeof b, "%d", (l->slot & 15) + 1);
         dock_set(&s.dock, 0, T(midi_pc(ui) ? MSG_TARGET_PROGRAM : MSG_CTLKEY_CONTROLLER), "", a, (float)l->arg / 127.0f,
-                 C_ACCENT, 0);
-        dock_set(&s.dock, 1, T(MSG_TARGET_CHANNEL_S), "", b, (float)(l->slot & 15) / 15.0f, C_ACCENT, 0);
+                 C_ACCENT_INK, 0);
+        dock_set(&s.dock, 1, T(MSG_TARGET_CHANNEL_S), "", b, (float)(l->slot & 15) / 15.0f, C_ACCENT_INK, 0);
         dock_empty(&s.dock, 2);
         return;
     }
@@ -1565,7 +1565,7 @@ static void refresh_dock(struct ui_ctx *ui, int kind)
     dock_set(&s.dock, 0, end_label(ui, 0), tag, a, (l->off - p.def.min) / span, col, 0);
     dock_set(&s.dock, 1, end_label(ui, 1), tag, b, (l->on - p.def.min) / span, col, 0);
     if (sweeps(ui))
-        dock_set(&s.dock, 2, T(MSG_TARGET_CURVE_S), "", T(curves[l->curve % CC_COUNT]), -1, C_ACCENT, 0);
+        dock_set(&s.dock, 2, T(MSG_TARGET_CURVE_S), "", T(curves[l->curve % CC_COUNT]), -1, C_ACCENT_INK, 0);
     else
         dock_empty(&s.dock, 2);
 }

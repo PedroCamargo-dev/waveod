@@ -469,7 +469,7 @@ static void cards(const struct looper_status *st)
         return;
     s.cards_set = h;
     static const uint16_t a_names[3] = { MSG_LOOPER_REC, MSG_LOOPER_DUB, MSG_LOOPER_PLAY };
-    const uint32_t a_cols[3] = { C_CLIP, C_ACCENT, C_TUNED };
+    const uint32_t a_cols[3] = { C_CLIP, C_ACCENT_INK, C_TUNED };
     int rec = st->state == LOOP_REC, dub = st->state == LOOP_DUB;
     fs_card_paint(&s.cards[0], rec ? fs_dim(C_CLIP) : dub ? C_ACCENT_BG : C_SURFACE, 0, a_cols[a]);
     fs_card_text(&s.cards[0], 0, 0, T(a_names[a]), C_PRIMARY, "", C_SECOND, 0);
@@ -492,10 +492,10 @@ static void knobs(const struct globals *g, int post, int fixed)
     s.dock_set = h;
     char v[8];
     lv_snprintf(v, sizeof v, "%d", g->loop_rec);
-    dock_set(&s.dock, 0, T(MSG_LOOPER_CELL_REC), "", v, g->loop_rec / 100.0f, C_ACCENT, 0);
-    dock_set(&s.dock, 1, T(MSG_LOOPER_CELL_PLACE), "", T(post ? MSG_LOOPER_POST : MSG_LOOPER_PRE), -1, C_ACCENT, fixed);
+    dock_set(&s.dock, 0, T(MSG_LOOPER_CELL_REC), "", v, g->loop_rec / 100.0f, C_ACCENT_INK, 0);
+    dock_set(&s.dock, 1, T(MSG_LOOPER_CELL_PLACE), "", T(post ? MSG_LOOPER_POST : MSG_LOOPER_PRE), -1, C_ACCENT_INK, fixed);
     lv_snprintf(v, sizeof v, "%d", g->loop_play);
-    dock_set(&s.dock, 2, T(MSG_LOOPER_CELL_PLAY), "", v, g->loop_play / 100.0f, C_ACCENT, 0);
+    dock_set(&s.dock, 2, T(MSG_LOOPER_CELL_PLAY), "", v, g->loop_play / 100.0f, C_ACCENT_INK, 0);
 }
 
 static void refresh(struct ui_ctx *ui)
@@ -509,7 +509,7 @@ static void refresh(struct ui_ctx *ui)
                                       [2] = MSG_LOOPER_STOPPED, [LOOP_PLAY] = MSG_LOOPER_PLAYING,
                                       [LOOP_REC] = MSG_LOOPER_RECORDING, [LOOP_DUB] = MSG_LOOPER_OVERDUBBING };
     const char *name = T(st.wait ? MSG_LOOPER_WAIT_BEAT : st.armed ? MSG_LOOPER_ARMED : names[st.state]);
-    uint32_t col = st.state == LOOP_REC ? C_CLIP : st.state == LOOP_DUB ? C_ACCENT : st.state == LOOP_PLAY ? C_TUNED
+    uint32_t col = st.state == LOOP_REC ? C_CLIP : st.state == LOOP_DUB ? C_ACCENT_INK : st.state == LOOP_PLAY ? C_TUNED
                                                                                                          : C_PRIMARY;
 
     /* the time as heard: twice as long at half speed, counting from the end backwards */
@@ -530,7 +530,7 @@ static void refresh(struct ui_ctx *ui)
         lv_snprintf(time, sizeof time, "%s", line);
         lv_snprintf(line, sizeof line, T(MSG_LOOPER_BEATS), time, (unsigned)(st.beats * slow));
     }
-    row(name, st.armed || st.wait ? C_ACCENT : col, line, switches(&st));
+    row(name, st.armed || st.wait ? C_ACCENT_INK : col, line, switches(&st));
 
     /* the waveform, and what to do while there is none */
     wave_update(&st, col == C_PRIMARY ? C_SECOND : col);

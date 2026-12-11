@@ -61,7 +61,7 @@ static void create(void)
     box = theme_box(veil, 0, 0, BOX_W, 100, C_RAISED);
     lv_obj_set_style_radius(box, R_CARD, 0);
     lv_obj_set_style_border_width(box, RING, 0);
-    icon = theme_icon(box, &icon_warn_16, C_ACCENT);
+    icon = theme_icon(box, &icon_warn_16, C_ACCENT_INK);
     title = theme_label(box, &font_body_16, C_PRIMARY, 0);
     lv_label_set_long_mode(title, LV_LABEL_LONG_WRAP);
     text = theme_label(box, &font_label_14, C_TEXT_NOTE, 0);
@@ -70,7 +70,7 @@ static void create(void)
     line = theme_box(box, 0, 0, BOX_W, 1, C_LINE_NOTE);
     ok = theme_box(box, 0, 0, BOX_W, ROW_H, C_ACCENT);
     lv_obj_set_style_radius(ok, R_ROUND, 0);
-    ok_text = theme_label(ok, &font_body_16, C_ACCENT, 0);
+    ok_text = theme_label(ok, &font_body_16, C_ACCENT_INK, 0);
 }
 
 /* the height of `s` in `font` on lines w wide */
@@ -127,10 +127,10 @@ void alert_show(enum alert_kind kind, const char *t, const char *body)
     lv_obj_set_style_text_align(title, align, 0);
     lv_obj_set_style_text_align(text, align, 0);
     theme_set_bg(box, problem ? C_PROBLEM_BG : C_RAISED);
-    theme_set_border(box, problem ? C_ACCENT : C_RAISED);
+    theme_set_border(box, problem ? C_ACCENT_INK : C_RAISED);
     theme_set_color(text, problem ? C_TEXT_PROBLEM : C_TEXT_NOTE);
     lv_obj_set_style_bg_opa(ok, problem ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-    theme_set_color(ok_text, problem ? C_BG : C_ACCENT);
+    theme_set_color(ok_text, C_PRIMARY);
     show(icon, problem);
     show(line, !problem);
     int w = BOX_W, h;

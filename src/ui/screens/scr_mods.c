@@ -980,7 +980,7 @@ static void create_overview(struct ui_ctx *ui)
         c->box = ringed_box(s.ov, UI_GUTTER + (i & 1) * (OV_W + OV_GAP), OV_Y + (i >> 1) * (OV_H + OV_GAP), OV_W,
                             OV_H, C_SURFACE, R_CARD);
         gesture_bind(c->box, on_card, i);
-        c->num = theme_label(c->box, &font_value_20, C_ACCENT, 0);
+        c->num = theme_label(c->box, &font_value_20, C_ACCENT_INK, 0);
         lv_obj_set_pos(c->num, OV_PAD - RING, OV_BASE - (LH_20 - 5) - RING);
         c->type = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
         lv_obj_set_y(c->type, OV_BASE - (LH_14 - 3) - RING);
@@ -1026,11 +1026,11 @@ static void create_strip(void)
     }
     for (int k = 0; k < 2; k++) {
         s.add[k] = ringed_box(s.line, 0, 0, STRIP_H, STRIP_H, C_RAISED, R_ROUND);
-        lv_obj_center(theme_icon(s.add[k], icons_15[ICON_PLUS], C_ACCENT));
+        lv_obj_center(theme_icon(s.add[k], icons_15[ICON_PLUS], C_ACCENT_INK));
         gesture_bind(s.add[k], on_add, k);
     }
     s.wait = ringed_box(s.line, 0, 0, STRIP_H, STRIP_H, C_ACCENT_BG, R_ROUND);
-    s.wait_text = theme_label(s.wait, &font_body_16, C_ACCENT, 0);
+    s.wait_text = theme_label(s.wait, &font_body_16, C_ACCENT_INK, 0);
     lv_label_set_text(s.wait_text, T(MSG_MODS_WAITING));
     lv_obj_set_pos(s.wait_text, PILL_PAD - RING, (STRIP_H - LH_14) / 2 - RING);
     lv_obj_set_width(s.wait, 2 * PILL_PAD + text_w(T(MSG_MODS_WAITING), &font_body_16));
@@ -1100,7 +1100,7 @@ static void refresh_card(struct ui_ctx *ui, int i)
     char text[112], rate[16];
     lv_snprintf(text, sizeof text, "%d", i + 1);
     theme_set_text(c->num, text);
-    theme_set_color(c->num, off ? C_QUIET : C_ACCENT);
+    theme_set_color(c->num, off ? C_QUIET : C_ACCENT_INK);
     const char *type = T(kind_names[m->type % MOD_TYPES]);
     theme_set_text(c->type, type);
     theme_set_color(c->type, off ? C_QUIET : C_PRIMARY);
@@ -1194,7 +1194,7 @@ static void refresh_dock(struct ui_ctx *ui)
             continue;
         }
         field_value(m, f, value, sizeof value);
-        dock_set(&s.dock, i, field_label(f, label, sizeof label), "", value, field_frac(m, f), C_ACCENT,
+        dock_set(&s.dock, i, field_label(f, label, sizeof label), "", value, field_frac(m, f), C_ACCENT_INK,
                  quiet_field(m, f));
         dock_ring(&s.dock, i, s.at.kind == K_ROW);  /* the cursor on the dock: its cards ringed, the row's */
     }

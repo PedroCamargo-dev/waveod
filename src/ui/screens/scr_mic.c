@@ -352,7 +352,7 @@ static void front_mic(lv_layer_t *layer, int cx, int cy, int b)
 {
     int x, y, set = b == s.v.b, off = b && !s.v.b_on;
     front_pos(b, cx, cy, &x, &y);
-    disc(layer, x, y, R_MARK, set && !off ? C_ACCENT : C_OTHER, LV_OPA_COVER, C_SUNK, 2);
+    disc(layer, x, y, R_MARK, set && !off ? C_ACCENT_INK : C_OTHER, LV_OPA_COVER, C_SUNK, 2);
     lv_draw_label_dsc_t d;
     lv_draw_label_dsc_init(&d);
     d.font = &font_tag_15;
@@ -387,7 +387,7 @@ static void side_mic(lv_layer_t *layer, int gx, int cy, int b, int dim)
     side_at(b, gx, cy, &m);
     int tx = m.tx, ty = m.ty, t = m.t, w = m.w;
     float ux = m.ux, uy = m.uy;
-    uint32_t body = dim ? C_OTHER : C_SECOND, head = dim ? C_STROKE : C_PRIMARY, tip = dim ? C_STROKE : C_ACCENT;
+    uint32_t body = dim ? C_OTHER : C_SECOND, head = dim ? C_STROKE : C_PRIMARY, tip = dim ? C_STROKE : C_ACCENT_INK;
     line(layer, tx, ty, m.ex, m.ey, w, body);
     if (t == 1) {                                           /* the 57's grille, a dark band where it screws on */
         int gx2 = tx + (int)(16 * ux + 0.5f), gy2 = ty + (int)(16 * uy + 0.5f);
@@ -437,7 +437,7 @@ static void curve_draw(lv_event_t *e)
     lv_draw_line_dsc_init(&d);
     d.width = 2;
     d.round_start = d.round_end = 1;
-    d.color = rgb(s.v.b && !s.v.b_on ? C_QUIET : C_ACCENT);
+    d.color = rgb(s.v.b && !s.v.b_on ? C_QUIET : C_ACCENT_INK);
     for (int i = 1; i < POINTS; i++) {
         d.p1.x = a.x1 + (w - 1) * (i - 1) / (POINTS - 1);
         d.p2.x = a.x1 + (w - 1) * i / (POINTS - 1);

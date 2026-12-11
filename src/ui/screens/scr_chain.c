@@ -1043,13 +1043,13 @@ static void create_bar(lv_obj_t *root)
     s.place = theme_label(root, &font_label_14, C_SECOND, 0);
     const char *edit = T(MSG_CHAIN_EDIT);
     int ew = 2 * PILL_PAD + text_w(edit, &font_body_16);
-    s.edit = pill(root, C_ACCENT);
+    s.edit = pill(root, C_ACCENT_INK);
     s.edit_x = (int16_t)(BAR_R - ew);
     lv_obj_set_pos(s.edit, BAR_R - ew, PILL_Y);
     lv_obj_set_width(s.edit, ew);
     ringed(s.edit);
     gesture_bind(s.edit, on_edit, 0);
-    lv_obj_t *et = theme_label(s.edit, &font_body_16, C_BG, 0);
+    lv_obj_t *et = theme_label(s.edit, &font_body_16, C_PRIMARY, 0);
     lv_label_set_text(et, edit);
     lv_obj_center(et);
 
@@ -1062,13 +1062,13 @@ static void create_bar(lv_obj_t *root)
     segs_create(&s.seg, root, PILL_Y, PILL_H, &font_label_14, on_seg);
     const char *tap = T(MSG_FSKEYS_FN_TAP);
     int tw = 2 * PILL_PAD + text_w(tap, &font_body_16);
-    s.tap = pill(root, C_ACCENT);
+    s.tap = pill(root, C_ACCENT_INK);
     s.tap_x = (int16_t)(BAR_R - tw);
     lv_obj_set_pos(s.tap, BAR_R - tw, PILL_Y);
     lv_obj_set_width(s.tap, tw);
     ringed(s.tap);
     gesture_bind(s.tap, on_tap, 0);
-    lv_obj_t *tt = theme_label(s.tap, &font_body_16, C_BG, 0);
+    lv_obj_t *tt = theme_label(s.tap, &font_body_16, C_PRIMARY, 0);
     lv_label_set_text(tt, tap);
     lv_obj_center(tt);
 
@@ -1526,7 +1526,7 @@ static void refresh_bar(struct ui_ctx *ui)
         }
         theme_set_bg(s.bin, over ? C_CLIP : C_BG);
         theme_set_icon(s.bin_icon, &icon_trash, over ? C_BG : C_CLIP);
-        theme_set_color(s.bin_text, over ? C_BG : C_CLIP);
+        theme_set_color(s.bin_text, C_PRIMARY);
         break;
     }
     }
@@ -1549,14 +1549,14 @@ static void refresh_params(struct ui_ctx *ui)
         if (sel.kind == SEL_TEMPO) {                /* as the home's quick knobs show them */
             if (i) {
                 lv_snprintf(v, sizeof v, "%d", r->preset.volume);
-                dock_set(&s.dock, i, T(MSG_CHAIN_VOLUME), "", v, r->preset.volume / 100.0f, C_ACCENT, 0);
+                dock_set(&s.dock, i, T(MSG_CHAIN_VOLUME), "", v, r->preset.volume / 100.0f, C_ACCENT_INK, 0);
             } else {
                 /* what knob 1 moves: the preset's tempo (rig_set_bpm), the one playing unless the global tempo
                    is on, which "Global" then says, as on the home */
                 int global = r->global_bpm != 0, bpm = global ? r->preset.bpm : rig_tempo(r);
                 lv_snprintf(v, sizeof v, T(MSG_CHAIN_BPM), bpm);
                 dock_set(&s.dock, i, T(MSG_CHAIN_TEMPO), global ? T(MSG_PRESET_GLOBAL) : "", v, (bpm - 40) / 260.0f,
-                         C_ACCENT, global);
+                         C_ACCENT_INK, global);
             }
             continue;
         }
@@ -1578,7 +1578,7 @@ static void refresh_params(struct ui_ctx *ui)
                 int shown = rp[k].kind == RK_ROW || (rp[k].kind == RK_POS && sel.kind == SEL_SPLIT3) ? cur + 1 : cur;
                 lv_snprintf(v, sizeof v, "%d", shown);
             }
-            dock_set(&s.dock, i, T(rp[k].label), "", value, rp[k].kind == RK_PARAM ? cur / 100.0f : -1, C_ACCENT, 0);
+            dock_set(&s.dock, i, T(rp[k].label), "", value, rp[k].kind == RK_PARAM ? cur / 100.0f : -1, C_ACCENT_INK, 0);
             continue;
         }
         struct rig_param p;
@@ -1590,7 +1590,7 @@ static void refresh_params(struct ui_ctx *ui)
         int scene = rig_scene_param(r, slot, k);
         uint32_t c = slot_color(ui, slot);
         const char *tag = scene ? T(MSG_CHAIN_P_SCENE) : i == 0 ? ui_slot_tag(ui, slot) : "";
-        dock_set_tag(&s.dock, i, p.def.name, tag, scene ? C_ACCENT : c, p.text, ui_param_frac(&p), c, 0);
+        dock_set_tag(&s.dock, i, p.def.name, tag, scene ? C_ACCENT_INK : c, p.text, ui_param_frac(&p), c, 0);
     }
 }
 

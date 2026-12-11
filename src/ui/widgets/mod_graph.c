@@ -92,7 +92,7 @@ static void dot(const struct mod_graph *g, lv_layer_t *layer, int x, int y)
     int r = dot_r(g);
     if (g->dot_set)
         x = g->dot_x, y = g->dot_y;
-    rect(layer, x - r, y - r, x + r, y + r, C_ACCENT, 0, LV_RADIUS_CIRCLE);
+    rect(layer, x - r, y - r, x + r, y + r, C_ACCENT_INK, 0, LV_RADIUS_CIRCLE);
 }
 
 /* where an LFO's point is now on its two cycles */
@@ -115,7 +115,7 @@ static void draw_lfo(const struct mod_graph *g, lv_layer_t *layer, const struct 
                 int x = a->l + (int)(((float)cy + c[2 * k]) * (float)w / (float)CYCLES + 0.5f);
                 int y = ypos(a, c[2 * k + 1]);
                 if (!first)
-                    line(layer, px, py, x, y, lw, C_ACCENT, LV_OPA_COVER);
+                    line(layer, px, py, x, y, lw, C_ACCENT_INK, LV_OPA_COVER);
                 px = x, py = y, first = 0;
             }
     } else {                                    /* the sine, a point every 3 px */
@@ -124,7 +124,7 @@ static void draw_lfo(const struct mod_graph *g, lv_layer_t *layer, const struct 
         for (int i = 1; i <= n; i++) {
             float t = (float)i * (float)CYCLES / (float)n, p = t - (float)(int)t;
             int x = a->l + i * w / n, y = ypos(a, shape_at(m->shape, p));
-            line(layer, px, py, x, y, lw, C_ACCENT, LV_OPA_COVER);
+            line(layer, px, py, x, y, lw, C_ACCENT_INK, LV_OPA_COVER);
             px = x, py = y;
         }
     }
@@ -147,7 +147,7 @@ static void draw_history(const struct mod_graph *g, lv_layer_t *layer, const str
         float v = g->hist[(g->hist_at + MOD_GRAPH_HIST - g->hist_n + k) % MOD_GRAPH_HIST];
         int x = a->r - (g->hist_n - 1 - k) * w / (MOD_GRAPH_HIST - 1), y = ypos(a, v);
         if (k)
-            line(layer, px, py, x, y, lw, C_ACCENT, LV_OPA_COVER);
+            line(layer, px, py, x, y, lw, C_ACCENT_INK, LV_OPA_COVER);
         px = x, py = y;
     }
     dot(g, layer, px, py);
@@ -174,7 +174,7 @@ static void draw_seq(const struct mod_graph *g, lv_layer_t *layer, const struct 
     for (int i = 0; i < n; i++) {
         int x1, x2, y = ypos(a, (float)(m->step[i] > 100 ? 100 : m->step[i]) * 0.01f);
         seq_column(g, a, n, i, &x1, &x2);
-        rect(layer, x1, y < a->b - 2 ? y : a->b - 2, x2, a->b, i == g->play ? C_ACCENT : C_STEP, 0, 2);
+        rect(layer, x1, y < a->b - 2 ? y : a->b - 2, x2, a->b, i == g->play ? C_ACCENT_INK : C_STEP, 0, 2);
         if (i == g->outline_step) {
             lv_draw_rect_dsc_t d;
             lv_draw_rect_dsc_init(&d);
@@ -220,7 +220,7 @@ static void adsr_stage(const struct mod_graph *g, lv_layer_t *layer, const struc
     for (int i = 1; i <= n; i++) {
         float u = (float)i / (float)n;
         int x = x0 + (int)(u * (float)(x1 - x0) + 0.5f), y = ypos(a, v0 + (v1 - v0) * mod_bend(c, u));
-        line(layer, px, py, x, y, lw, C_ACCENT, LV_OPA_COVER);
+        line(layer, px, py, x, y, lw, C_ACCENT_INK, LV_OPA_COVER);
         px = x, py = y;
     }
 }
@@ -275,7 +275,7 @@ static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct
     float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
     adsr_stage(g, layer, a, x[0], x[1], 0.0f, 1.0f, m->curve[0]);
     adsr_stage(g, layer, a, x[1], x[2], 1.0f, sus, m->curve[1]);
-    line(layer, x[2], ypos(a, sus), x[3], ypos(a, sus), g->small ? 1 : 2, C_ACCENT, shot ? LV_OPA_COVER : LV_OPA_60);
+    line(layer, x[2], ypos(a, sus), x[3], ypos(a, sus), g->small ? 1 : 2, C_ACCENT_INK, shot ? LV_OPA_COVER : LV_OPA_60);
     adsr_stage(g, layer, a, x[3], x[4], sus, 0.0f, m->curve[2]);
     for (int k = 1; k < 4 && !g->small; k++)        /* the stages' ends */
         line(layer, x[k], a->b - 3, x[k], a->b + 2, 1, C_QUIET, LV_OPA_COVER);

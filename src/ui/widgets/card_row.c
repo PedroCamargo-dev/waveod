@@ -29,7 +29,7 @@ void card_row_create(struct card_row *r, lv_obj_t *parent, int y, gesture_handle
         c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
         theme_one_line(c->label, CARD_W - 2 * PAD);
         lv_obj_set_pos(c->label, PAD, 3);
-        c->tag = theme_label(c->box, &font_label_14, C_ACCENT, 0);
+        c->tag = theme_label(c->box, &font_label_14, C_ACCENT_INK, 0);
         lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD, 3);
         c->value = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
         theme_one_line(c->value, CARD_W - 2 * PAD);

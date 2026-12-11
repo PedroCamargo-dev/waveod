@@ -814,7 +814,7 @@ static void opt_set(int i, int kind, int val, const char *title, const char *sub
         lv_opa_t opa = chosen ? LV_OPA_COVER : LV_OPA_TRANSP;
         if (lv_obj_get_style_bg_opa(o->radio, 0) != opa)
             lv_obj_set_style_bg_opa(o->radio, opa, 0);
-        theme_set_border(o->radio, chosen ? C_ACCENT : C_QUIET);
+        theme_set_border(o->radio, chosen ? C_ACCENT_INK : C_QUIET);
     }
 }
 
@@ -905,7 +905,7 @@ static int sheet_fill(struct ui_ctx *ui)
             x += w + SW_GAP;
         }
         theme_set_text(s.sw_auto, T(MSG_CTLKEY_AUTOMATIC));
-        theme_set_color(s.sw_auto, have == 0 ? C_ACCENT : C_PRIMARY);
+        theme_set_color(s.sw_auto, have == 0 ? C_ACCENT_INK : C_PRIMARY);
         y += SW_H;
         if (s.mode == CM_SCENE) {
             y += 8;
@@ -1037,7 +1037,7 @@ static void opt_create(struct opt_objs *o, int tag, int chevron)
     lv_line_set_points(o->check, check, 3);
     lv_obj_set_style_line_width(o->check, 2, 0);
     lv_obj_set_style_line_rounded(o->check, 1, 0);
-    lv_obj_set_style_line_color(o->check, rgb(C_BG), 0);
+    lv_obj_set_style_line_color(o->check, rgb(C_PRIMARY), 0);
     lv_obj_set_pos(o->check, -2, -2);
     lv_obj_clear_flag(o->check, LV_OBJ_FLAG_CLICKABLE);
     o->title = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
@@ -1069,7 +1069,7 @@ static void sheet_create_once(void)
         lv_line_set_points(s.sw_check[i], check, 3);
         lv_obj_set_style_line_width(s.sw_check[i], 2, 0);
         lv_obj_set_style_line_rounded(s.sw_check[i], 1, 0);
-        lv_obj_set_style_line_color(s.sw_check[i], rgb(C_BG), 0);
+        lv_obj_set_style_line_color(s.sw_check[i], rgb(C_PRIMARY), 0);
         lv_obj_set_pos(s.sw_check[i], (SW_W - 42) / 2 - RING, (SW_H - 34) / 2 - RING);
         lv_obj_clear_flag(s.sw_check[i], LV_OBJ_FLAG_CLICKABLE);
         show(s.sw[i], 0);
@@ -1382,7 +1382,7 @@ static void row_create(struct row_objs *o, int r)
     plus(o->empty, PLUS_S, &o->empty_h, &o->empty_v);
     lv_obj_set_pos(o->empty_h, CHIP_PAD - RING, (CHIP_H - 2) / 2 - RING);
     lv_obj_set_pos(o->empty_v, CHIP_PAD - RING + (PLUS_S - 2) / 2, (CHIP_H - PLUS_S) / 2 - RING);
-    o->empty_text = theme_label(o->empty, &font_body_16, C_ACCENT, 0);
+    o->empty_text = theme_label(o->empty, &font_body_16, C_ACCENT_INK, 0);
     lv_obj_set_pos(o->empty_text, CHIP_PAD - RING + PLUS_S + 6, (CHIP_H - LH_14) / 2 - RING);
     o->empty_dash = 0;
     o->more = round_box(o->strip, MORE_W, C_RAISED);
@@ -1439,7 +1439,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     gesture_bind(s.body, on_page, T_PAGE);
     s.banner = theme_box(s.body, CARD_X, TOP, CARD_W, BANNER_H, C_ACCENT_BG);
     lv_obj_set_style_radius(s.banner, R_TILE, 0);
-    s.banner_text = theme_label(s.banner, &font_label_14, C_ACCENT, 0);
+    s.banner_text = theme_label(s.banner, &font_label_14, C_ACCENT_INK, 0);
     lv_obj_align(s.banner_text, LV_ALIGN_LEFT_MID, LABEL_X, 0);
     s.banner_count = theme_label(s.banner, &font_label_14, C_SECOND, 0);
     lv_obj_align(s.banner_count, LV_ALIGN_RIGHT_MID, -LABEL_X, 0);
@@ -1488,7 +1488,7 @@ static void chip_measure(struct ui_ctx *ui, const struct item *it, struct chip_l
         if (p == CP_NO_BLOCK)
             k->what[0] = 0;
         k->nc = C_SECOND;
-        k->wc = C_ACCENT;
+        k->wc = C_ACCENT_INK;
         k->dot = 0;
     } else if (it->global) {                        /* every preset's: grey */
         k->nc = C_SECOND;
@@ -1847,7 +1847,7 @@ static void bar_refresh(struct ui_ctx *ui)
                 top_bar_status_or(text, bare, st ? theme_menu_color(r->preset.slot[b->slot].menu) : C_QUIET,
                                   has_modes() ? top_bar_segments_width(mode_names(), 3) + UI_GAP : 0);
             } else {
-                top_bar_status(bare, st ? C_ACCENT : C_QUIET);
+                top_bar_status(bare, st ? C_ACCENT_INK : C_QUIET);
             }
         }
     }
@@ -1994,7 +1994,7 @@ static void refresh(struct ui_ctx *ui)
         char cc[24];
         lv_snprintf(cc, sizeof cc, "CC %d", s.key - CK_MIDI);
         dock_set(&s.dock, 0, T(MSG_CTLKEY_CONTROLLER), "", s.listening ? T(MSG_CTLKEY_LISTENING) : cc, -1,
-                 C_ACCENT, 0);
+                 C_ACCENT_INK, 0);
         dock_empty(&s.dock, 1);
         dock_empty(&s.dock, 2);
         dock_ring(&s.dock, 0, s.cur == ITEM(IK_CTRL, 0, 0));

@@ -189,7 +189,7 @@ void diag_toggle(void)
         lv_obj_set_height(panel, LV_SIZE_CONTENT);
         lv_obj_set_style_bg_opa(panel, LV_OPA_90, 0);
         lv_obj_set_style_border_width(panel, 1, 0);
-        lv_obj_set_style_border_color(panel, rgb(C_ACCENT), 0);
+        lv_obj_set_style_border_color(panel, rgb(C_ACCENT_INK), 0);
         lv_obj_set_style_pad_all(panel, 8, 0);
         text = theme_label(panel, &font_body_16, C_TEXT, 0);
         lv_obj_set_width(text, UI_W - 16 - 18);

@@ -257,7 +257,7 @@ void gesture_cursor_set(int on)
         lv_obj_set_style_bg_opa(cursor, LV_OPA_TRANSP, 0);
         lv_obj_set_style_radius(cursor, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_border_width(cursor, 2, 0);
-        cursor_text = theme_label(lv_layer_top(), &font_label_14, C_ACCENT, 1);
+        cursor_text = theme_label(lv_layer_top(), &font_label_14, C_ACCENT_INK, 1);
         lv_obj_add_flag(cursor, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(cursor_text, LV_OBJ_FLAG_HIDDEN);
     }
@@ -286,7 +286,7 @@ void gesture_tick(void)
     else
         lv_snprintf(text, sizeof text, T(MSG_SYS_CURSOR_RELEASED), last.x, last.y);
     theme_set_text(cursor_text, text);
-    theme_set_border(cursor, last.pressed ? C_ACCENT : C_OFF);
+    theme_set_border(cursor, last.pressed ? C_ACCENT_INK : C_OFF);
     lv_obj_set_pos(cursor, last.x - CURSOR_SIZE / 2, last.y - CURSOR_SIZE / 2);
     /* the coordinates go to the side of the finger that has room */
     int tx = last.x + 12 < UI_W - 90 ? last.x + 12 : last.x - 100;

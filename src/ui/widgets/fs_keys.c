@@ -24,7 +24,7 @@
 void fs_corner_create(struct fs_corner *c, lv_obj_t *parent, int x, int y, int w, int h)
 {
     c->x = (int16_t)x, c->y = (int16_t)y, c->w = (int16_t)w, c->h = (int16_t)h;
-    c->number = theme_label(parent, &font_letter_26, C_ACCENT, 0);
+    c->number = theme_label(parent, &font_letter_26, C_ACCENT_INK, 0);
     c->name = theme_label(parent, &font_value_20, C_PRIMARY, 0);
     theme_one_line(c->name, w);
 }
@@ -468,7 +468,7 @@ static void card_texts(struct fs_card *c, const char *tag, const char *name, uin
 {
     if (!c->foot && !sub[0])
         sub = foot, sub_col = C_SECOND;
-    fs_card_text(c, tag, C_ACCENT, name, name_col, sub, sub_col, foot);
+    fs_card_text(c, tag, C_ACCENT_INK, name, name_col, sub, sub_col, foot);
 }
 
 /* the map's state line: the blocks and parameters after the first one counted there ("Off · and 2 more") */
@@ -512,7 +512,7 @@ static void fill_global(struct ui_ctx *ui, struct fs_card *c, int key, int mode)
         lv_snprintf(name, sizeof name, "%s", g->label[key]);
     int live = control_table(r, key, mode, 0) == g && !control_alt(r, key, mode);
     int state = live ? control_state(r, key, mode, 0) : -1, on = state == 1, own = control_colours(g, mode)[key];
-    uint32_t col = own ? theme_led_colour(own) : C_ACCENT;
+    uint32_t col = own ? theme_led_colour(own) : C_ACCENT_INK;
     fs_card_paint(c, !on ? C_SURFACE : own ? fs_dim(col) : C_ACCENT_BG, 0, on ? C_PRIMARY : C_SECOND);
     fs_card_dot(c, w.kind != FSK_NOTHING && (key < CK_BANK_DOWN || state >= 0 || own) ? col : 0, state >= 0 ? on : 1);
     state_text(ui, w, state, sub, sizeof sub);
@@ -549,7 +549,7 @@ void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int f
     int state = control_state(r, key, mode, 0), on = state == 1;
     int menu = w.slot >= 0 ? r->preset.slot[w.slot].menu : -1;
     int own = control_colours((struct preset_controls *)tab, mode)[key];
-    uint32_t col = own ? theme_led_colour(own) : menu >= 0 ? theme_menu_color(menu) : C_ACCENT;
+    uint32_t col = own ? theme_led_colour(own) : menu >= 0 ? theme_menu_color(menu) : C_ACCENT_INK;
     uint32_t bg = !on ? C_SURFACE : own ? fs_dim(col) : menu >= 0 ? theme_menu_dim(menu) : C_ACCENT_BG;
     fs_card_paint(c, bg, 0, on ? C_PRIMARY : C_SECOND);
     /* the dot: filled while on (or when the key runs something without a state), a ring while off; BANK - / + only

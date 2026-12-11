@@ -17,7 +17,8 @@ enum theme_role {
     TR_LINE,        /* 0x1F1E1C */
     TR_OFF,         /* 0x5E5C57 */
     TR_TEXT,        /* 0xEDEBE6 */
-    TR_ACCENT,      /* 0xF2AF48 what is active (the design's amber); text on a fill of it is the ground's colour */
+    TR_ACCENT,      /* 0x0047AB what is active: the cobalt, filled; text or icons on a fill of it are white */
+    TR_ACCENT_INK,  /* 0x5B8DEF the same cobalt lightened: text, icons and thin lines on the dark ground */
     TR_TUNED,       /* 0x75DF8F green: in tune, meter below -15 dB */
     TR_CLIP,        /* 0xFB5855 red: meter top segments */
     TR_SURFACE,     /* 0x1C1C1E cards, pills, round buttons */
@@ -51,6 +52,7 @@ extern const uint32_t *theme_now;           /* the chosen theme's values, by rol
 #define C_OFF         theme_rgb(TR_OFF)
 #define C_TEXT        theme_rgb(TR_TEXT)
 #define C_ACCENT      theme_rgb(TR_ACCENT)
+#define C_ACCENT_INK  theme_rgb(TR_ACCENT_INK)
 #define C_TUNED       theme_rgb(TR_TUNED)
 #define C_CLIP        theme_rgb(TR_CLIP)
 

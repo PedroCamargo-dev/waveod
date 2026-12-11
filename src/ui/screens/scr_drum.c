@@ -415,7 +415,7 @@ static void style_rows(const struct ui_ctx *ui)
             lv_obj_clear_flag(c->rows[r].box, LV_OBJ_FLAG_HIDDEN);
         list_col_paint(c, r, cur ? C_ACCENT_BG : 0, 0);
         list_col_name(c, r, s.font[L_STYLE], TEXT_X, w, i < DRUM_GENRES ? drum_genre_names[i] : T(MSG_DRUM_MY_RHYTHMS));
-        theme_set_color(c->rows[r].name, cur ? C_ACCENT : C_PRIMARY);
+        theme_set_color(c->rows[r].name, cur ? C_ACCENT_INK : C_PRIMARY);
     }
     list_col_thumb(c, s.top[L_STYLE], GENRES);
 }
@@ -447,8 +447,8 @@ static void pattern_rows(const struct ui_ctx *ui, int playing)
         uint32_t bg = !cur ? 0 : playing ? fs_dim(C_TUNED) : C_ACCENT_BG;
         list_col_paint(c, r, bg, 0);
         list_col_name(c, r, s.font[L_PATTERN], TEXT_X, w - (tw ? tw + TAG_GAP : 0), text);
-        theme_set_color(c->rows[r].name, cur ? (playing ? C_TUNED : C_ACCENT) : empty ? C_QUIET : C_PRIMARY);
-        theme_set_color(s.once[r], cur ? (playing ? C_TUNED : C_ACCENT) : C_SECOND);
+        theme_set_color(c->rows[r].name, cur ? (playing ? C_TUNED : C_ACCENT_INK) : empty ? C_QUIET : C_PRIMARY);
+        theme_set_color(s.once[r], cur ? (playing ? C_TUNED : C_ACCENT_INK) : C_SECOND);
     }
     list_col_thumb(c, s.top[L_PATTERN], n);
 }
@@ -482,12 +482,12 @@ static void knobs(const struct ui_ctx *ui, int bpm)
         lv_snprintf(tag, sizeof tag, T(MSG_DRUM_TAG_RHYTHM), p + 1);
     dock_set_source(&s.dock, 0, T(MSG_DRUM_STYLE), tag, C_SECOND,
                     user_genre() ? T(MSG_DRUM_MY_RHYTHMS) : drum_genre_names[g->drum_genre % DRUM_GENRES], -1,
-                    C_ACCENT, 0);
+                    C_ACCENT_INK, 0);
     lv_snprintf(v, sizeof v, "%d BPM", bpm);
     dock_set_tag(&s.dock, 1, T(MSG_DRUM_TEMPO), sync ? T(global ? MSG_PRESET_GLOBAL : MSG_DRUM_TAG_PRESET) : "",
-                 C_ACCENT, v, (float)(bpm - 40) / 260.0f, C_ACCENT, 0);
+                 C_ACCENT_INK, v, (float)(bpm - 40) / 260.0f, C_ACCENT_INK, 0);
     lv_snprintf(v, sizeof v, "%d", g->drum_volume);
-    dock_set(&s.dock, 2, T(MSG_DRUM_VOLUME), "", v, g->drum_volume / 100.0f, C_ACCENT, 0);
+    dock_set(&s.dock, 2, T(MSG_DRUM_VOLUME), "", v, g->drum_volume / 100.0f, C_ACCENT_INK, 0);
 }
 
 static void refresh(struct ui_ctx *ui)

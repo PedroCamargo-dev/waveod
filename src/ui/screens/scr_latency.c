@@ -205,10 +205,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.track = theme_box(root, UI_GUTTER, BAR_Y, BAR_W, BAR_H, C_SURFACE);
     lv_obj_set_style_radius(s.track, R_TILE, 0);
     s.part_a = part(s.track, C_PART);
-    s.part_b = part(s.track, C_ACCENT);
+    s.part_b = part(s.track, C_ACCENT_INK);
     s.label_a = theme_label(root, &font_label_14, C_SECOND, 0);
     lv_obj_set_pos(s.label_a, TEXT_X, PARTS_Y);
-    s.label_b = theme_label(root, &font_label_14, C_ACCENT, 0);
+    s.label_b = theme_label(root, &font_label_14, C_ACCENT_INK, 0);
     lv_obj_align(s.label_b, LV_ALIGN_TOP_RIGHT, -TEXT_X, PARTS_Y);
     s.hint_set = s.lines_set = s.a_set = s.b_set = 0;
 }
@@ -282,7 +282,7 @@ static void show_result(const struct latency_result *r)
 {
     char big[48], lines[192], a[16], b[16], c[16], ta[64], tb[64];
     int cable = r->route != LAT_PRESET, measured = r->status == LAT_OK || r->status == LAT_UNSTABLE;
-    uint32_t colour = C_ACCENT, lc = C_SECOND;
+    uint32_t colour = C_ACCENT_INK, lc = C_SECOND;
     lines[0] = ta[0] = tb[0] = 0;
     switch (r->status) {
     case LAT_BUSY:
@@ -296,7 +296,7 @@ static void show_result(const struct latency_result *r)
         char smp[64], spread[64], match[64];
         decimal(a, sizeof a, to_ms(r->mean), 1);
         lv_snprintf(big, sizeof big, "%s ms", a);
-        colour = r->status == LAT_OK ? C_ACCENT : C_CLIP;
+        colour = r->status == LAT_OK ? C_ACCENT_INK : C_CLIP;
         decimal(b, sizeof b, r->mean, 0);
         lv_snprintf(smp, sizeof smp, T(MSG_LATENCY_SCR_SAMPLES), b,
                     r->status == LAT_UNSTABLE ? T(MSG_LATENCY_SCR_UNSTABLE) : "");
@@ -376,7 +376,7 @@ static void refresh(struct ui_ctx *ui)
     set_hashed(s.hint, &s.hint_set, T(hints[route]));
     theme_set_text(s.button_text, T(on ? MSG_LATENCY_SCR_CANCEL : MSG_LATENCY_SCR_MEASURE));
     theme_set_bg(s.button, on ? C_SURFACE : C_ACCENT);
-    theme_set_color(s.button_text, on ? C_PRIMARY : C_BG);
+    theme_set_color(s.button_text, C_PRIMARY);
     for (int i = 0; i < LAT_RUNS; i++) {
         int done = (on || r.status == LAT_OK || r.status == LAT_UNSTABLE) && i < r.runs;
         theme_set_bg(s.runs[i], done ? (on ? C_SECOND : C_ACCENT) : on && i == r.runs ? C_QUIET : C_RAISED);

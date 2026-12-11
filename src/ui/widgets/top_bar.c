@@ -211,7 +211,7 @@ static void pop_refresh(void)
     for (int m = 0; m < 3; m++) {
         int on = m == cur;
         sheet_card_paint(s.pop_btn[m], on ? C_ACCENT_BG : C_RAISED, m == s.pop_sel);
-        theme_set_icon(s.pop_icon[m], mode_icon(m), on ? C_ACCENT : C_PRIMARY);
+        theme_set_icon(s.pop_icon[m], mode_icon(m), on ? C_ACCENT_INK : C_PRIMARY);
         show(s.pop_check[m], on);
     }
 }
@@ -287,7 +287,7 @@ static void pop_create(void)
         lv_line_set_points(s.pop_check[m], check, 3);
         lv_obj_set_style_line_width(s.pop_check[m], 2, 0);
         lv_obj_set_style_line_rounded(s.pop_check[m], 1, 0);
-        lv_obj_set_style_line_color(s.pop_check[m], rgb(C_ACCENT), 0);
+        lv_obj_set_style_line_color(s.pop_check[m], rgb(C_ACCENT_INK), 0);
         lv_obj_set_pos(s.pop_check[m], POP_W - RING - POP_IN_X - CHECK, POP_IN_Y - RING + 3);
         lv_obj_clear_flag(s.pop_check[m], LV_OBJ_FLAG_CLICKABLE);
         int hint_y = POP_CARD_H - RING - POP_IN_Y - LH_12;
@@ -406,7 +406,7 @@ static void sp_refresh(void)
         int on = n == act && playing, src = copy && n == act;
         uint32_t bg = src ? fade(C_RAISED) : on ? C_ACCENT_BG : C_RAISED;
         sheet_card_paint(s.sp_item[n], bg, n == s.sp_sel);
-        theme_set_color(s.sp_num[n], src ? fade(C_PRIMARY) : on ? C_ACCENT : C_PRIMARY);
+        theme_set_color(s.sp_num[n], src ? fade(C_PRIMARY) : on ? C_ACCENT_INK : C_PRIMARY);
         sp_name(r, n, src ? fade(C_PRIMARY) : C_PRIMARY);
     }
     sp_marks(ui, copy ? act : -1);
@@ -787,7 +787,7 @@ void top_bar_init(void)
     lv_obj_center(s.controls_icon);
     s.preset = button(HOMETAB_X(2) + HOMETAB_W + GAP, 100, &s.preset_hit, on_preset, 0);
     lv_obj_set_style_bg_opa(s.preset, LV_OPA_TRANSP, 0);
-    s.number = theme_label(s.preset, &font_body_16, C_ACCENT, 0);
+    s.number = theme_label(s.preset, &font_body_16, C_ACCENT_INK, 0);
     lv_obj_align(s.number, LV_ALIGN_LEFT_MID, 4, 0);
     s.name = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.name, LV_SIZE_CONTENT);        /* refresh_preset: its own width, or the room there is */
@@ -924,8 +924,8 @@ static void refresh_preset(void)
     int tx = right - GAP - tw;
     place(s.tempo_hit, s.tempo, tx, tw);
     theme_set_bg(s.tempo, s.tempo_lit ? C_ACCENT_BG : C_SURFACE);
-    theme_set_color(s.bpm, s.tempo_lit ? C_ACCENT : C_PRIMARY);
-    theme_set_color(s.vol, s.tempo_lit ? C_ACCENT : C_PRIMARY);
+    theme_set_color(s.bpm, s.tempo_lit ? C_ACCENT_INK : C_PRIMARY);
+    theme_set_color(s.vol, s.tempo_lit ? C_ACCENT_INK : C_PRIMARY);
     /* the preset: what is left between the modes and the tempo */
     int px = HOMETAB_X(2) + HOMETAB_W + GAP, pw = tx - GAP - px;
     place(s.preset_hit, s.preset, px, pw);
@@ -934,7 +934,7 @@ static void refresh_preset(void)
     lv_obj_set_width(s.name, text_w(name, &font_body_16) <= room ? LV_SIZE_CONTENT : room > 0 ? room : 0);
     lv_obj_set_x(s.name, x);
     /* SAVE lights up while the preset has unsaved changes */
-    theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT : C_SECOND);
+    theme_set_icon(s.save_icon, &icon_save_20, r->dirty ? C_ACCENT_INK : C_SECOND);
     show(s.save_dot, r->dirty);
 }
 
@@ -946,7 +946,7 @@ static void scene_place(int x)
     char text[4] = { 'C', (char)('1' + rig_scene_active(r) % SCENE_COUNT), 0 };
     place(s.scene_hit, s.scene, x, SCENE_W);
     theme_set_text(s.scene_text, text);             /* (centred once, in top_bar_init) */
-    theme_set_color(s.scene_text, playing ? C_ACCENT : C_SECOND);
+    theme_set_color(s.scene_text, playing ? C_ACCENT_INK : C_SECOND);
     theme_set_bg(s.scene, playing ? C_ACCENT_BG : C_SURFACE);
     show(s.scene_hit, 1);
     if (sheet_shown(&s.sp))
@@ -1106,7 +1106,7 @@ void top_bar_modes(int shown, void (*fn)(int mode))
     for (int m = 0; m < 3; m++) {
         int on = m == shown;
         theme_set_text(s.tab_name[m], T(pill_names[m]));
-        theme_set_icon(s.tab_icon[m], mode_icon(m), m == live ? C_ACCENT : on ? C_PRIMARY : C_QUIET);
+        theme_set_icon(s.tab_icon[m], mode_icon(m), m == live ? C_ACCENT_INK : on ? C_PRIMARY : C_QUIET);
         theme_set_color(s.tab_name[m], on ? C_PRIMARY : C_SECOND);
         theme_set_bg(s.tab[m], on ? C_PICKED : C_SURFACE);
         show(s.tab_hit[m], 1);
@@ -1133,7 +1133,7 @@ void top_bar_switch(const char *label, const char *value, int on, void (*fn)(voi
     theme_set_text(s.sw_label, label);
     theme_set_text(s.sw_value, value);
     lv_obj_set_x(s.sw_value, PILL_PAD + lw + 6);    /* (LVGL leaves a value that is the same alone) */
-    theme_set_color(s.sw_value, on ? C_ACCENT : C_PRIMARY);
+    theme_set_color(s.sw_value, on ? C_ACCENT_INK : C_PRIMARY);
     theme_set_bg(s.sw, on ? C_ACCENT_BG : C_SURFACE);
     show(s.sw_hit, 1);
     s.claimed |= CLAIM_SWITCH;
@@ -1156,7 +1156,7 @@ int top_bar_segments_width(const char *const *texts, int n)
 
 void top_bar_pills(const struct top_pill *p, int n, void (*fn)(int i, int held))
 {
-    const uint32_t bg[3] = { C_SURFACE, C_SURFACE, C_ACCENT }, fg[3] = { C_SECOND, C_PRIMARY, C_BG };
+    const uint32_t bg[3] = { C_SURFACE, C_SURFACE, C_ACCENT_INK }, fg[3] = { C_SECOND, C_PRIMARY, C_BG };
     n = n > PILLS_MAX ? PILLS_MAX : n;
     s.pill_fn = fn;
     int x = s.right;

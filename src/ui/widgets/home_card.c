@@ -25,7 +25,7 @@ void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, co
     c->w = w;
     c->name_room = w - 2 * INSET - (letter ? 26 : 0);
     if (letter) {
-        c->letter = theme_label(c->box, compact ? &font_letter_26 : &font_letter_44, C_ACCENT, 0);
+        c->letter = theme_label(c->box, compact ? &font_letter_26 : &font_letter_44, C_ACCENT_INK, 0);
         lv_label_set_text_static(c->letter, letter);
         lv_obj_set_width(c->letter, w);
         lv_obj_set_style_text_align(c->letter, LV_TEXT_ALIGN_CENTER, 0);
@@ -38,7 +38,7 @@ void home_card_create(struct home_card *c, lv_obj_t *parent, const char *tab, co
             lv_obj_set_pos(c->cell, INSET, h - 54);
         }
         if (parts & HC_STATE) {
-            c->state = theme_label(c->box, &font_tag_15, C_ACCENT, 0);
+            c->state = theme_label(c->box, &font_tag_15, C_ACCENT_INK, 0);
             lv_obj_align(c->state, LV_ALIGN_BOTTOM_RIGHT, -INSET, -18);
         }
         if (parts & HC_BAR)
@@ -69,19 +69,19 @@ void home_card_set(struct home_card *c, const char *cell, const char *name, cons
     /* a scene that plays: the whole card amber, its number in a dark tab */
     theme_set_bg(c->box, active ? C_ACCENT : C_BG);
     lv_obj_set_style_bg_opa(c->box, active ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-    theme_set_border(c->box, active ? C_ACCENT : C_OUTLINE);
+    theme_set_border(c->box, active ? C_ACCENT_INK : C_OUTLINE);
     theme_set_bg(c->tab, active ? C_BG : C_ACCENT);
-    theme_set_color(c->tab_text, active ? C_ACCENT : C_BG);
-    theme_set_color(c->name, active ? C_BG : C_PRIMARY);
+    theme_set_color(c->tab_text, active ? C_ACCENT_INK : C_PRIMARY);
+    theme_set_color(c->name, C_PRIMARY);
     if (c->cell) {
         theme_set_text(c->cell, cell);
-        theme_set_color(c->cell, active ? C_BG : C_SECOND);
+        theme_set_color(c->cell, active ? C_PRIMARY : C_SECOND);
     }
     if (c->letter)
-        theme_set_color(c->letter, active ? C_BG : on ? C_ACCENT : C_QUIET);
+        theme_set_color(c->letter, active ? C_PRIMARY : on ? C_ACCENT_INK : C_QUIET);
     if (c->state) {
         theme_set_text(c->state, state);
-        theme_set_color(c->state, active ? C_BG : on ? C_ACCENT : C_QUIET);
-        theme_set_bg(c->bar, active ? C_BG : on ? C_ACCENT : C_OUTLINE);
+        theme_set_color(c->state, active ? C_PRIMARY : on ? C_ACCENT_INK : C_QUIET);
+        theme_set_bg(c->bar, active ? C_PRIMARY : C_OUTLINE);
     }
 }

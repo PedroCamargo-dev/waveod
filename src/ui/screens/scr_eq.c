@@ -349,7 +349,7 @@ static void graph_draw(lv_event_t *e)
 
     lv_draw_line_dsc_t d;                   /* from edge to edge */
     lv_draw_line_dsc_init(&d);
-    d.color = rgb(on ? C_ACCENT : C_QUIET);
+    d.color = rgb(on ? C_ACCENT_INK : C_QUIET);
     d.width = 2;
     d.round_start = d.round_end = 1;
     for (int i = 1; i < POINTS; i++) {
@@ -372,12 +372,12 @@ static void graph_draw(lv_event_t *e)
         lv_draw_rect_dsc_init(&r);
         r.radius = LV_RADIUS_CIRCLE;
         /* the cursor: the white ring; amber only for a stage that is heard */
-        uint32_t fill = cur && live && on ? C_ACCENT : live ? C_HANDLE : C_SURFACE;
+        uint32_t fill = cur && live && on ? C_ACCENT_INK : live ? C_HANDLE : C_SURFACE;
         r.bg_color = rgb(fill);
         r.border_width = cur ? RING : 0;
         r.border_color = rgb(C_PRIMARY);
         lv_draw_rect(layer, &r, &h);
-        text_at(layer, stages[b].mark, h.x1, h.y1 + (HANDLE - LH_12) / 2, fill == C_ACCENT ? C_BG : live ? C_PRIMARY : C_QUIET,
+        text_at(layer, stages[b].mark, h.x1, h.y1 + (HANDLE - LH_12) / 2, fill == C_ACCENT_INK ? C_BG : live ? C_PRIMARY : C_QUIET,
                 HANDLE);
     }
 }
@@ -577,7 +577,7 @@ static void refresh(struct ui_ctx *ui)
         char v[24];
         param_text(g, k, v, sizeof v);
         const char *label = k == EQ_LEVEL ? T(MSG_EQ_LEVEL) : T(i == 0 ? MSG_EQ_FREQUENCY : i == 1 ? MSG_EQ_WIDTH : MSG_EQ_GAIN);
-        dock_set(&s.dock, i, label, "", v, frac_of(k, g->eq[k]), C_ACCENT, !live);
+        dock_set(&s.dock, i, label, "", v, frac_of(k, g->eq[k]), C_ACCENT_INK, !live);
     }
     graph_update(g);
 }

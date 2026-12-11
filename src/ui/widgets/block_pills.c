@@ -43,7 +43,7 @@ void block_pills_create(struct block_pills *b, lv_obj_t *parent, int y)
     lv_obj_set_pos(b->power_icon, PAD, (PILLS_H - ICON_W) / 2);
     b->power_text = theme_label(b->power, &font_body_16, C_SECOND, 0);
     lv_obj_set_pos(b->power_text, PAD + ICON_W + 6, (PILLS_H - LH_14) / 2);
-    b->power_scene = theme_label(b->power, &font_label_14, C_ACCENT, 0);   /* "C2": the switch goes to that scene */
+    b->power_scene = theme_label(b->power, &font_label_14, C_ACCENT_INK, 0);   /* "C2": the switch goes to that scene */
     b->model = pill(parent, y);
     b->model_dot = theme_box(b->model, PAD, (PILLS_H - DOT) / 2, DOT, DOT, C_QUIET);
     lv_obj_set_style_radius(b->model_dot, R_TILE, 0);
@@ -85,7 +85,7 @@ int block_pills_power(struct block_pills *b, const struct rig *r, int slot, uint
     if (sc[0]) {
         theme_set_text(b->power_scene, sc);
         lv_obj_set_pos(b->power_scene, pw - PAD + 6, (PILLS_H - LH_12) / 2);
-        theme_set_color(b->power_scene, on ? C_BG : C_ACCENT);
+        theme_set_color(b->power_scene, C_ACCENT_INK);
         pw += 6 + text_w(sc, &font_label_14);
     }
     lv_obj_set_x(b->power, x);
@@ -93,7 +93,7 @@ int block_pills_power(struct block_pills *b, const struct rig *r, int slot, uint
     theme_set_bg(b->power, on ? color : C_SURFACE);
     theme_set_icon(b->power_icon, &icon_power, fg);
     theme_set_text(b->power_text, word);
-    theme_set_color(b->power_text, on ? C_BG : C_SECOND);
+    theme_set_color(b->power_text, on ? C_PRIMARY : C_SECOND);
     return pw;
 }
 

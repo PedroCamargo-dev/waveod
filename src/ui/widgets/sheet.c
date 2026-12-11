@@ -35,7 +35,7 @@ void sheet_create(struct sheet *sh, gesture_handler fn, int outside)
     lv_obj_set_style_border_width(sh->end, SHEET_RING, 0);
     lv_obj_set_style_border_color(sh->end, rgb(C_SURFACE), 0);
     gesture_bind(sh->end, fn, outside);
-    sh->end_text = theme_label(sh->end, &font_body_16, C_ACCENT, 0);
+    sh->end_text = theme_label(sh->end, &font_body_16, C_ACCENT_INK, 0);
     show(sh->dim, 0);
 }
 

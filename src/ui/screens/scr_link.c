@@ -225,7 +225,7 @@ static int busy(struct ui_ctx *ui, int it)
 static uint32_t block_colour(struct ui_ctx *ui)
 {
     return rig_slot_used(ui->rig, ui->link_slot) ? theme_menu_color(ui->rig->preset.slot[ui->link_slot].menu)
-                                                 : C_ACCENT;
+                                                 : C_ACCENT_INK;
 }
 
 static void edited(struct ui_ctx *ui)
@@ -453,7 +453,7 @@ static void question_create(void)
     for (int i = 0; i < 2; i++) {
         s.q_opt[i] = sheet_card(s.sh.box, SHEET_PAD, SHEET_BODY_Y, (UI_W - 2 * SHEET_PAD - Q_GAP) / 2, Q_OPT_H, R_CARD);
         gesture_bind(s.q_opt[i], on_sheet, T_Q + i);
-        s.q_name[i] = theme_label(s.q_opt[i], &font_body_16, i == Q_REPLACE ? C_ACCENT : C_PRIMARY, 0);
+        s.q_name[i] = theme_label(s.q_opt[i], &font_body_16, i == Q_REPLACE ? C_ACCENT_INK : C_PRIMARY, 0);
         lv_obj_center(s.q_name[i]);
     }
 }
@@ -479,7 +479,7 @@ static void pad_dash(lv_event_t *e)
     if (!p->dash)
         return;
     lv_obj_get_coords(p->box, &a);
-    tile_dashes(lv_event_get_layer(e), &a, R_CARD, C_ACCENT);
+    tile_dashes(lv_event_get_layer(e), &a, R_CARD, C_ACCENT_INK);
 }
 
 static void pad_create(struct pad *p, lv_obj_t *root, int it)
@@ -687,7 +687,7 @@ static void block_pad(struct ui_ctx *ui, int it, uint32_t col)
         int nothing = control_source(r, key, CM_STOMP, 0, control_alt(r, key, CM_STOMP)) == CS_NOTHING;
         lv_snprintf(top, sizeof top, "%s", T(nothing ? MSG_LINK_NOTHING_HERE : MSG_LINK_NOTHING_YET));
         lv_snprintf(name, sizeof name, "%s", T(MSG_LINK_FREE));
-        name_col = key_col = C_ACCENT;
+        name_col = key_col = C_ACCENT_INK;
         dash = 1;
     } else {
         int hold = control_count(r, key, CM_STOMP, 0, CA_NONE) == 0;
@@ -767,7 +767,7 @@ static void refresh_pill(struct ui_ctx *ui, int it, uint32_t col)
         int on = rig_scene_param(ui->rig, ui->link_slot, ui->link_param);
         lv_snprintf(kbuf, sizeof kbuf, "%s", T(MSG_LINK_PER_SCENE));
         lv_snprintf(words, sizeof words, "%s", T(on ? MSG_LINK_YES : MSG_LINK_NO));
-        wcol = on ? C_ACCENT : C_PRIMARY;
+        wcol = on ? C_ACCENT_INK : C_PRIMARY;
     } else if (it == IT_MIDI && !block) {
         if (k >= 0) {
             const struct control *l = &ui->rig->preset.controls.c[k];

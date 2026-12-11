@@ -66,7 +66,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     theme_face(root);
 
     s.preset = theme_frame(root, UI_GUTTER, TOP_Y, PRESET_W, TOP_H, R_ROUND, C_OUTLINE);
-    s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT, 0);
+    s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT_INK, 0);
     lv_obj_set_pos(s.number, INSET, 10);
     s.pname = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.pname, PRESET_W - 2 * INSET);

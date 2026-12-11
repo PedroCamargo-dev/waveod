@@ -99,10 +99,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     /* the number, a card that is a window in the face; the chevrons say a swipe moves it */
     s.card = theme_frame(root, UI_GUTTER, CARD_Y, AVAIL, CARD_H, R_ROUND, C_OUTLINE);
     gesture_bind(s.card, on_title, 0);
-    s.number = theme_label(s.card, &font_stencil_76, C_ACCENT, 0);
+    s.number = theme_label(s.card, &font_stencil_76, C_ACCENT_INK, 0);
     theme_set_text(s.number, "01A");
-    s.prev = theme_icon(s.card, &icon_prev_16, C_ACCENT);
-    s.next = theme_icon(s.card, &icon_next_16, C_ACCENT);
+    s.prev = theme_icon(s.card, &icon_prev_16, C_ACCENT_INK);
+    s.next = theme_icon(s.card, &icon_next_16, C_ACCENT_INK);
     lv_obj_align(s.prev, LV_ALIGN_LEFT_MID, ARROW_PAD, 0);
     lv_obj_align(s.next, LV_ALIGN_RIGHT_MID, -ARROW_PAD, 0);
 
@@ -165,17 +165,17 @@ static void refresh_bar(struct ui_ctx *ui, int i)
     } else {
         struct rig_param p;
         if (q->slot < 0 || rig_param(ui->rig, q->slot, q->k, &p) != 0) {
-            param_bar_set(&s.bars[i], "\xE2\x80\x93", "", "", -1, C_ACCENT, 1);
+            param_bar_set(&s.bars[i], "\xE2\x80\x93", "", "", -1, C_ACCENT_INK, 1);
             return;
         }
         char tag[24];
         quick_tag(ui, q->slot, tag, sizeof tag);
         lv_snprintf(value, sizeof value, "%s", p.text);
         lv_snprintf(text, sizeof text, "%s", p.def.name);
-        param_bar_set(&s.bars[i], value, tag, text, ui_param_frac(&p), C_ACCENT, 0);
+        param_bar_set(&s.bars[i], value, tag, text, ui_param_frac(&p), C_ACCENT_INK, 0);
         return;
     }
-    param_bar_set(&s.bars[i], value, "", text, frac, C_ACCENT, 0);
+    param_bar_set(&s.bars[i], value, "", text, frac, C_ACCENT_INK, 0);
 }
 
 static void refresh(struct ui_ctx *ui)

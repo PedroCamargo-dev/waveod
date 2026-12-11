@@ -287,14 +287,14 @@ lv_obj_t *analyzer_create(lv_obj_t *parent, int x, int y, int w, int h)
     a.dot_b = dot(PAD, C_BEFORE);
     a.legend_b = theme_label(a.box, &font_label_14, C_SECOND, 0);
     lv_obj_set_pos(a.legend_b, PAD + DOT + 5, 7);
-    a.dot_a = dot(PAD, C_ACCENT);
-    a.legend_a = theme_label(a.box, &font_label_14, C_ACCENT, 0);
+    a.dot_a = dot(PAD, C_ACCENT_INK);
+    a.legend_a = theme_label(a.box, &font_label_14, C_ACCENT_INK, 0);
     lv_obj_set_y(a.legend_a, 7);
     a.readout = theme_label(a.box, &font_label_14, C_PRIMARY, 0);
     lv_obj_align(a.readout, LV_ALIGN_TOP_RIGHT, -PAD, 7);
     for (int c = 0; c < a.w; c++)
         a.show_a[c] = a.show_b[c] = SPEC_FLOOR_DB;
-    a.color = C_ACCENT;
+    a.color = C_ACCENT_INK;
     legend();
     readout();
     draw();

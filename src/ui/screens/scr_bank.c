@@ -181,7 +181,7 @@ static void refresh(struct ui_ctx *ui)
         else
             lv_snprintf(name, sizeof name, "%s", playing ? unnamed : T(MSG_SCREENS_EMPTY));
         preset_label(i, label);
-        fs_card_text(&s.cards[k], playing ? T(MSG_FSKEYS_PLAYING) : "", C_ACCENT, name,
+        fs_card_text(&s.cards[k], playing ? T(MSG_FSKEYS_PLAYING) : "", C_ACCENT_INK, name,
                      stored[0] ? C_PRIMARY : C_QUIET, 0, 0, label);
     }
     for (int k = 4; k < KEYS; k++) {        /* where BANK - / + go */

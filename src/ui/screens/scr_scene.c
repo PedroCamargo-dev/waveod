@@ -139,7 +139,7 @@ static void create_cards(lv_obj_t *root)
     static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
     theme_face(root);
     s.preset = theme_frame(root, UI_GUTTER, CARD_TOP, CARD_PRESET_W, CARD_TOP_H, R_ROUND, C_OUTLINE);
-    s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT, 0);
+    s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT_INK, 0);
     lv_obj_set_pos(s.number, 14, 10);
     s.pname = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.pname, CARD_PRESET_W - 28);

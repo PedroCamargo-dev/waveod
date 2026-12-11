@@ -8,7 +8,7 @@ void param_bar_create(struct param_bar *b, lv_obj_t *parent, int x, int y, int w
 {
     b->box = theme_box(parent, x, y, w, PARAM_BAR_H, C_BG);
     lv_obj_set_style_bg_opa(b->box, LV_OPA_TRANSP, 0);
-    b->value = theme_label(b->box, &font_value_20, C_ACCENT, 0);
+    b->value = theme_label(b->box, &font_value_20, C_ACCENT_INK, 0);
     lv_obj_set_width(b->value, w);
     lv_obj_set_style_text_align(b->value, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(b->value, LV_LABEL_LONG_DOT);
@@ -31,7 +31,7 @@ void param_bar_set(struct param_bar *b, const char *value, const char *tag, cons
     char text[64];
     lv_snprintf(text, sizeof text, "%s%s%s", tag, tag[0] && label[0] ? " " : "", label);
     theme_set_text(b->label, text);
-    theme_set_color(b->value, quiet ? C_QUIET : C_ACCENT);
+    theme_set_color(b->value, quiet ? C_QUIET : C_ACCENT_INK);
     theme_set_color(b->label, quiet ? C_QUIET : C_PRIMARY);
     if (frac < 0) {
         lv_obj_add_flag(b->track, LV_OBJ_FLAG_HIDDEN);

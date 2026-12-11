@@ -182,7 +182,7 @@ static void refresh(struct ui_ctx *ui)
         int bank = s.top + row;
         lv_snprintf(text, sizeof text, "%02d", bank + 1);
         theme_set_text(s.bank[row], text);
-        theme_set_color(s.bank[row], bank == r->index / 4 ? C_ACCENT : C_SECOND);
+        theme_set_color(s.bank[row], bank == r->index / 4 ? C_ACCENT_INK : C_SECOND);
         for (int c = 0; c < 4; c++) {
             int i = bank * 4 + c, active = i == r->index, cursor = i == ui->preset_cursor;
             /* the active one as edited, the others as stored: read every time (a table look-up), a save or the
@@ -195,7 +195,7 @@ static void refresh(struct ui_ctx *ui)
             else
                 lv_snprintf(text, sizeof text, "%s", active ? unnamed : T(MSG_SCREENS_EMPTY));
             name_set(s.name[row][c], text);
-            theme_set_color(s.name[row][c], active ? C_ACCENT : name[0] ? C_PRIMARY : C_QUIET);
+            theme_set_color(s.name[row][c], active ? C_ACCENT_INK : name[0] ? C_PRIMARY : C_QUIET);
             lv_obj_set_style_bg_opa(s.cell[row][c], active ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
             theme_set_bg(s.cell[row][c], C_ACCENT_BG);
             theme_set_border(s.cell[row][c], cursor ? C_PRIMARY : C_OUTLINE);   /* the cursor: the ring only */

@@ -994,7 +994,7 @@ static void refresh_grid(struct ui_ctx *ui)
         char value[64], name[32];
         float frac = value_text(ui, row, value, sizeof value);
         const char *l = title(row, name, sizeof name);
-        param_bar_set(&s.bar[k], value, "", l, frac, C_ACCENT, is_info(row));
+        param_bar_set(&s.bar[k], value, "", l, frac, C_ACCENT_INK, is_info(row));
     }
 }
 

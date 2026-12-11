@@ -326,7 +326,7 @@ static void refresh_pills(struct ui_ctx *ui, int slot, int rows, int scope)
     lv_obj_set_y(s.mic, y);
     lv_obj_set_y(s.fav, y);
     theme_set_bg(s.spec, scope ? C_ACCENT : C_SURFACE);
-    theme_set_color(s.spec_text, scope ? C_BG : C_PRIMARY);
+    theme_set_color(s.spec_text, C_PRIMARY);
     int x = s.spec_x - PILLS_GAP;
     show(s.mic, has_mic);
     if (has_mic) {
@@ -371,7 +371,7 @@ static void refresh_dock(struct ui_ctx *ui, int slot)
             continue;
         }
         source_text(r, slot, k, &p, source, sizeof source);
-        dock_set_source(&s.dock, i, p.def.name, source, C_ACCENT, p.text, ui_param_frac(&p), c, 0);
+        dock_set_source(&s.dock, i, p.def.name, source, C_ACCENT_INK, p.text, ui_param_frac(&p), c, 0);
     }
 }
 

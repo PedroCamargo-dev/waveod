@@ -215,7 +215,7 @@ static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
     lv_obj_set_style_outline_color(b, rgb(C_PRIMARY), 0);
     lv_obj_set_style_outline_pad(b, 0, 0);
     /* a character in the biggest type its key takes, the bottom row's words smaller */
-    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, ok ? C_BG : C_PRIMARY, 0);
+    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, C_PRIMARY, 0);
     lv_obj_center(s.labels[k]);
     gesture_bind(b, on_key, k);
     return b;
@@ -316,7 +316,7 @@ static void refresh(struct ui_ctx *ui)
     else
         lv_snprintf(count, sizeof count, T(MSG_NAME_COUNT), (int)len, s.max);
     theme_set_text(s.count, count);
-    theme_set_color(s.count, s.wrong ? C_CLIP : s.clash >= 0 ? C_ACCENT : C_SECOND);
+    theme_set_color(s.count, s.wrong ? C_CLIP : s.clash >= 0 ? C_ACCENT_INK : C_SECOND);
     lv_obj_align(s.count, LV_ALIGN_RIGHT_MID, -FIELD_PAD, 0);
     /* the name as wide as it is; one that would reach the counter's words ends in "..." before them */
     lv_obj_update_layout(s.count);

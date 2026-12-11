@@ -221,7 +221,7 @@ static void target_words(struct ui_ctx *ui, int i, int room, char *out, unsigned
     *dot = 0;
     if (slot == QK_BPM || slot == QK_VOLUME) {
         lv_snprintf(out, size, "%s", T(slot == QK_BPM ? MSG_ASSIGN_TEMPO : MSG_PRESET_VOLUME));
-        *dot = C_ACCENT;
+        *dot = C_ACCENT_INK;
     } else if (slot >= 0 && slot < PRESET_SLOTS && rig_slot_used(ui->rig, slot)) {
         struct rig_param prm;
         char name[32];
