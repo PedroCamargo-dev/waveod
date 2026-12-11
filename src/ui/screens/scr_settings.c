@@ -964,9 +964,9 @@ static void card_texts(struct card_obj *o, const char *name, const char *status)
         lv_obj_set_style_text_font(o->name, &font_label_14, 0);
         o->name_set = 0;
     }
-    lv_obj_set_pos(o->name, TEXT_X - RING, 4 - RING);
+    lv_obj_set_pos(o->name, TEXT_X - RING, 17 - RING);      /* the pair centred on the card's line */
     set_hashed(o->name, &o->name_set, name);
-    lv_obj_set_pos(o->status, TEXT_X - RING, 21 - RING);
+    lv_obj_set_pos(o->status, TEXT_X - RING, 35 - RING);
     set_hashed(o->status, &o->status_set, status);
 }
 
