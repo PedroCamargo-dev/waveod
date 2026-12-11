@@ -383,7 +383,7 @@ static void test_auto_swell(void)
         CHECK(0, "Auto Swell built in");
         return;
     }
-    defaults(d, k);                                     /* 50 %, 400 ms, Log, -90 dB, Every Note, key Input */
+    defaults(d, k);                                     /* 75 %, 400 ms, Log, -90 dB, Every Note, key Input */
     d->init(st, 0, &env, k);
     float load = run_swell(d, st, k, 1, 0.3f, 441.0f, 20, &t);
     CHECK(load > 0.99f, "Auto Swell: starts at unity, no dip on loading (%g)", load);
