@@ -232,6 +232,7 @@ static struct {
     int sel;                                /* selected group */
     int sub;                                /* its settings shown: from sub * 3 */
     int drag_start, drag_row;
+    int cursor;                             /* the cell the knobs just turned, -1 = none (its value is amber) */
     int test;                               /* the crash test offered */
     int in_about, about_sel, about_top;     /* About this pedal: shown, the cursor's row, the first row shown */
     int keep_about;                         /* left for the TURBO question: come back to About */
@@ -881,8 +882,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         gesture_bind(o->box, on_card, i);
         /* children sit inside the border */
         /* the content centred: the icon, the group's name, its value */
-        o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
-        lv_obj_align(o->icon, LV_ALIGN_TOP_MID, 0, 6 - RING);
+        lv_obj_t *slot = theme_box(o->box, 0, 6 - RING, 24, 24, C_BG);   /* one 24 px slot: every icon centres in it */
+        lv_obj_set_style_bg_opa(slot, LV_OPA_TRANSP, 0);
+        lv_obj_align(slot, LV_ALIGN_TOP_MID, 0, 0);
+        o->icon = theme_icon(slot, &icon_g_io, C_SECOND);
+        lv_obj_center(o->icon);
         o->name = theme_label(o->box, &font_label_14, C_SECOND, 0);
         lv_obj_set_width(o->name, CARD_W - 12);
         lv_obj_set_style_text_align(o->name, LV_TEXT_ALIGN_CENTER, 0);
@@ -1039,7 +1043,7 @@ static void refresh_grid(struct ui_ctx *ui)
         theme_set_text(s.cell_label[k], l);
         theme_set_color(s.cell_label[k], C_PRIMARY);
         theme_set_text(s.cell_value[k], value);
-        theme_set_color(s.cell_value[k], is_info(row) ? C_QUIET : C_ACCENT);   /* as the home's bars */
+        theme_set_color(s.cell_value[k], is_info(row) ? C_QUIET : s.cursor == k ? C_ACCENT : C_PRIMARY);
         int room = cw_cell() - 12;
         const lv_font_t *f = lv_text_get_width(value, (uint32_t)lv_strlen(value), &font_value_20, 0) <= room
                                  ? &font_value_20 : &font_body_16;
@@ -1132,8 +1136,10 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         if (!d)
             continue;
         int row = s.in_about ? about_rows[s.about_sel] : cell_row(k - ENC_KNOB1);
-        if (row >= 0 && !is_info(row))
+        if (row >= 0 && !is_info(row)) {
+            s.cursor = k - ENC_KNOB1;
             change(ui, row, d);
+        }
         return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {

@@ -384,7 +384,7 @@ static void refresh_next(struct ui_ctx *ui, int slot, int rows, int shown)
     show(s.hint, shown);
     if (shown) {
         int on_mic = mic >= 0 && ui->edit_row >= mic / 3 && ui->edit_row <= (mic + CABIR_PARAMS - 1) / 3;
-        theme_set_text(s.hint, T(on_mic ? MSG_EDIT_MIC_ROW : MSG_EDIT_NEXT_ROW));
+        theme_set_text(s.hint, "");              /* the page pill says which row; no system hint */
     }
     card_row_show(&s.next, shown);
     for (int i = 0; i < 3; i++) {

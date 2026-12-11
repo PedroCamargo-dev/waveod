@@ -103,9 +103,12 @@ void tile_named_create(struct tile_named *n, lv_obj_t *parent)
     lv_obj_add_flag(n->t.track, LV_OBJ_FLAG_HIDDEN);        /* no hold bar: a held block is carried */
     lv_obj_set_style_border_width(n->t.box, RING, 0);
     lv_obj_set_style_border_opa(n->t.box, LV_OPA_TRANSP, 0);
+    n->edge = theme_box(n->t.box, RING + 2, 6, 3, 12, C_SUNK);
+    lv_obj_set_style_radius(n->edge, 2, 0);
+    lv_obj_clear_flag(n->edge, LV_OBJ_FLAG_CLICKABLE);
     n->name = theme_label(n->t.box, &font_label_14, C_QUIET, 0);
     lv_label_set_long_mode(n->name, LV_LABEL_LONG_DOT);
-    lv_obj_set_pos(n->name, PAD_X - RING, PAD_Y - RING + TAG_LH);
+    lv_obj_set_pos(n->name, PAD_X - RING + 5, PAD_Y - RING + TAG_LH);
     n->plus = theme_icon(n->t.box, icons_15[ICON_PLUS], C_SECOND);
     lv_obj_center(n->plus);
     lv_obj_add_flag(n->plus, LV_OBJ_FLAG_HIDDEN);
@@ -123,11 +126,13 @@ void tile_named_place(struct tile_named *n, int x, int y, int w, int h)
     if (tall != n->tall) {                  /* the form: only when it changes (an alignment always redraws) */
         n->tall = (int8_t)tall;
         if (tall)
-            lv_obj_align(n->t.text, LV_ALIGN_TOP_LEFT, PAD_X - RING, PAD_Y - RING);
+            lv_obj_align(n->t.text, LV_ALIGN_TOP_LEFT, PAD_X - RING + 5, PAD_Y - RING);
         else
             lv_obj_center(n->t.text);
     }
-    lv_obj_set_size(n->name, w - PAD_X - RING - 1, TAG_LH);    /* the name may run up to the ring */
+    lv_obj_set_size(n->name, w - PAD_X - RING - 6, TAG_LH);    /* the name may run up to the ring */
+    lv_obj_set_size(n->edge, 3, h - 14);
+    lv_obj_set_pos(n->edge, RING + 2, 7);
 }
 
 static void ring_set(struct tile_named *n, uint32_t ring)
@@ -153,6 +158,7 @@ static void fill(struct tile_named *n, const char *tag, const char *name, uint32
     show(n->plus, 0);
     show(n->t.text, 1);
     show(n->name, n->tall == 1);
+    show(n->edge, n->tall == 1);
     theme_set_bg(n->t.box, bg);
     theme_set_text(n->t.text, tag);
     theme_set_color(n->t.text, tag_color);
@@ -168,10 +174,19 @@ static void fill(struct tile_named *n, const char *tag, const char *name, uint32
 
 void tile_named_set(struct tile_named *n, const char *tag, const char *name, int menu, int on, uint32_t ring)
 {
+    /* a window in the face: the block's category as a 3 px bar at its left edge, its tag in that colour */
+    lv_obj_set_style_bg_opa(n->t.box, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(n->t.box, ring ? RING : 1, 0);
+    lv_obj_set_style_border_opa(n->t.box, LV_OPA_COVER, 0);
+    theme_set_border(n->t.box, C_EDGE);      /* visible over the dots */
+    theme_set_bg(n->edge, on ? theme_menu_color(menu) : theme_menu_dim(menu));
     fill(n, tag, name, on ? theme_menu_dim(menu) : C_SUNK, on ? theme_menu_color(menu) : C_QUIET,
          on ? C_PRIMARY : C_QUIET);
-    ring_set(n, ring);
     dash_set(n, 0);
+    /* the window's line, or the ring of a selected block (never transparent: the frame is the card) */
+    lv_obj_set_style_border_opa(n->t.box, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(n->t.box, ring ? RING : 1, 0);
+    theme_set_border(n->t.box, ring ? ring : C_EDGE);
 }
 
 void tile_named_ghost(struct tile_named *n, const char *tag, const char *name, int menu, uint32_t dash)
