@@ -122,6 +122,8 @@
 {/if}
 
 <style>
-  .knobs { display: flex; flex-wrap: wrap; gap: 4px 6px; }
-  .slot.dim :global(.text) { color: var(--off); }
+  .knobs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .slot { display: flex; flex: 1 1 0; min-width: 106px; max-width: 190px; }
+  .slot :global(.knob) { flex: 1; max-width: none; }
+  .slot.dim :global(.text) { color: var(--quiet); }
 </style>

@@ -104,7 +104,8 @@ The function a key plays stays across presets (a key FREE in a preset plays its 
 its mode starts it on FUNCTION 1. The global table has a mode per key, and a preset uses it unless it sets its own
 (MODE: GLOBAL · ... on a preset). Where the mode is set: the key's links screen (CONTROLS › key, the MODE row; in
 ALTERNATE the rows FUNCTION 1 · ..., + NEW LINK · FUNCTION 1, FUNCTION 2 · ..., + NEW LINK · FUNCTION 2), and the
-Studio's controls editor (the key's Mode field; Function 1 / Function 2 sections; the key shows 2 functions in the list).
+Studio's controls editor, in the pedal's words (the key's Second function line: Same as every preset, Off in this preset,
+On in this preset; then the rows Press and Second; the key's card says Hold: F2).
 The destination screen offers no WHEN for an ALTERNATE key's links. The stomp cards and CONTROLS show the
 function each key plays (F2). Stored in the table (chunk 11): FUNCTION 2's links as `when + 0x80`, the modes as one
 byte per key after the labels (the mode's bit = ALTERNATE, the bit << 4 = set by the preset); earlier firmware drops
@@ -286,8 +287,21 @@ is written to the flash when those screens are left. Removing a link there (MENU
 takes it out of every mode it is in, toast REMOVED IN EVERY MODE: C + D's looper goes from the pair in preset,
 stomp and scene mode at once (on a preset a removal stays the edited mode's). There is no NOTHING link in the global
 table: a key without links already does nothing; NOTHING belongs to a preset, where it keeps the global links out.
-waveod Studio's controls editor does the same (None (remove the link) first among the functions; the remove
-button of a global link: from every mode).
+waveod Studio's controls editor does the same (Remove this action, at the top of the destination and last among the
+Functions; a chip's × on the global table: from every mode, toast Removed in every mode).
+
+In waveod Studio (Presets › Controls…, or Controls in the chain's bar) the editor follows these screens and their
+words. On the left the footswitch map (the mode as Presets / Stomp / Scenes, A-D as cards with Not used, and N more,
+Every preset and Hold: …; then Footswitches, Pairs, Expression, External switches and MIDI); on the right the picked
+key's screen: its rows (Press and Hold, or Press and Second; Side A and Side B for expression pedal 1; Moves), each
+with its actions as chips, Add an action, and a pill saying where they come from, Every preset / This preset /
+Nothing here, which opens Same as every preset / Different in this preset / Nothing in this preset. Under the rows
+the same hint as the pedal's, then Second function and Name and colour (Toe switch for expression pedal 1). Opening a
+chip puts the action's destination in place of the map: Blocks (Turn it on and off or Change a knob; a pedal's On
+when it moves / On with this side; Knob, Only while held, Reversed, the two values and the curve), Scenes,
+Functions, Modulators and MIDI (Send a control change / Send a program change, Controller or Program, Channel,
+Value when off / on, Sent or Curve). As on the pedal, a new action left without a choice goes, and an Every preset
+chip opened becomes the preset's only if something is changed (the copy of its group is taken back otherwise).
 
 On a preset, CONTROLS shows the global links that play there in grey ("(G)" on the MIDI bar); the links screen
 lists them as GLOBAL · PRESS / HOLD rows: MENU press on one copies its group into the preset (to edit it
