@@ -40,6 +40,7 @@
 #include "ui/widgets/dock.h"
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/list_col.h"
+#include "ui/widgets/param_bar.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
@@ -56,9 +57,10 @@
 #define GRID_H    (UI_H - UI_DOCK_H - 8 - GRID_Y)
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - (COLS - 1) * UI_GAP) / COLS)
 #define CARD_H    52                        /* the groups' short cards, the value under the name */
-#define CELLS_Y   (GRID_Y + ROWS * CARD_H + (ROWS - 1) * UI_GAP + 16)
-#define CELLS_H   (UI_H - CELLS_Y - 6)
-#define ARROW_W   26
+/* the foot: the Presets tab's three bars, same x, y and width (scr_preset's BAR_W / BAR_X / VALUE_Y) */
+#define FOOT_W    ((UI_W - 2 * UI_GUTTER - 2 * 10) / 3)
+#define FOOT_X(i) (UI_GUTTER + (i) * (FOOT_W + 10))
+#define FOOT_Y    207
 #define RING      2                         /* the cards' border: their ground, white under the cursor */
 #define IN_X      8                         /* the icon from the card's edge */
 #define ICON      22
@@ -224,8 +226,7 @@ struct card_obj {
 
 static struct {
     struct card_obj card[PER_PAGE];
-    lv_obj_t *cell[3], *cell_label[3], *cell_value[3], *cell_track[3], *cell_fill[3];
-    lv_obj_t *arrow[2];
+    struct param_bar bar[3];
     struct list_col about;
     lv_obj_t *about_value[LIST_COL_MAX], *about_caret[LIST_COL_MAX];
     uint32_t about_value_set[LIST_COL_MAX];
@@ -288,23 +289,7 @@ static int cell_row(int k)
     return i < card_rows(s.sel) ? cards[s.sel].rows[i] : -1;
 }
 
-static int cw_cell(void)
-{
-    return (UI_W - 2 * ARROW_W - 2 * UI_GUTTER) / 3;
-}
 
-/* ‹ ›: the selected group's next / previous three settings */
-static void on_cell_arrow(struct ui_ctx *ui, const struct gesture *g)
-{
-    (void)ui;
-    if (g->kind != GESTURE_TAP)
-        return;
-    int n = subs(s.sel);
-    if (n < 2)
-        return;
-    s.sub = (uint8_t)((s.sub + (g->tag > 0 ? 1 : n - 1)) % n);
-    ui->rev++;
-}
 
 /* ---------------------------------------------------------------- values */
 
@@ -890,31 +875,12 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_x(o->status, TEXT_X - RING);
         o->name_set = o->status_set = 0;
     }
-    /* the selected group's settings: three cells under the grid, the value big, the bar under it, ‹ › for the next
-       three (as the original's Global Settings) */
-    theme_box(root, UI_GUTTER, CELLS_Y - 8, UI_W - 2 * UI_GUTTER, 1, C_LINE);
-    int cw = (UI_W - 2 * ARROW_W - 2 * UI_GUTTER) / 3;
+    /* the selected group's settings: the Presets tab's three bars, at the same place (no arrows: MENU pages them) */
+    theme_box(root, UI_GUTTER, FOOT_Y - 8, UI_W - 2 * UI_GUTTER, 1, C_LINE);
     for (int k = 0; k < 3; k++) {
-        int x = ARROW_W + UI_GUTTER + k * cw;
-        s.cell[k] = theme_box(root, x, CELLS_Y, cw, CELLS_H, C_BG);
-        lv_obj_set_style_bg_opa(s.cell[k], LV_OPA_TRANSP, 0);
-        gesture_bind(s.cell[k], on_cell, k);
-        s.cell_label[k] = theme_label(s.cell[k], &font_label_14, C_SECOND, 0);
-        theme_one_line(s.cell_label[k], cw - 12);
-        lv_obj_set_pos(s.cell_label[k], 6, 2);
-        s.cell_value[k] = theme_label(s.cell[k], &font_value_26, C_PRIMARY, 0);
-        theme_one_line(s.cell_value[k], cw - 12);
-        lv_obj_set_pos(s.cell_value[k], 6, 20);
-        s.cell_track[k] = theme_box(s.cell[k], 6, 58, cw - 12, 3, C_OUTLINE);
-        s.cell_fill[k] = theme_box(s.cell_track[k], 0, 0, 0, 3, C_ACCENT);
+        param_bar_create(&s.bar[k], root, FOOT_X(k), FOOT_Y, FOOT_W);
+        gesture_bind(s.bar[k].box, on_cell, k);
     }
-    for (int a = 0; a < 2; a++) {
-        s.arrow[a] = theme_box(root, a ? UI_W - ARROW_W : 0, CELLS_Y, ARROW_W, CELLS_H, C_BG);
-        lv_obj_set_style_bg_opa(s.arrow[a], LV_OPA_TRANSP, 0);
-        lv_obj_center(theme_icon(s.arrow[a], a ? &icon_next_16 : &icon_prev_16, C_PRIMARY));
-        gesture_bind(s.arrow[a], on_cell_arrow, a ? 1 : -1);
-    }
-
     list_col_create(&s.about, root, UI_GUTTER, ABOUT_Y, UI_W - 2 * UI_GUTTER, ABOUT_ROW, ABOUT_VIS, on_about);
     int rw = UI_W - 2 * UI_GUTTER - LIST_COL_PAD - LIST_COL_END;
     for (int i = 0; i < ABOUT_VIS; i++) {
@@ -1027,27 +993,14 @@ static void refresh_grid(struct ui_ctx *ui)
     }
     for (int k = 0; k < 3; k++) {
         int row = cell_row(k);
-        show(s.cell[k], row >= 0 && !s.in_about);
+        show(s.bar[k].box, row >= 0 && !s.in_about);
         if (row < 0)
             continue;
         char value[64], name[32];
         float frac = value_text(ui, row, value, sizeof value);
         const char *l = title(row, name, sizeof name);
-        theme_set_text(s.cell_label[k], l);
-        theme_set_text(s.cell_value[k], value);
-        theme_set_color(s.cell_value[k], is_info(row) ? C_SECOND : C_PRIMARY);
-        int room = cw_cell() - 12;
-        const lv_font_t *f = lv_text_get_width(value, (uint32_t)lv_strlen(value), &font_value_26, 0) <= room
-                                 ? &font_value_26
-                                 : lv_text_get_width(value, (uint32_t)lv_strlen(value), &font_value_20, 0) <= room
-                                       ? &font_value_20 : &font_body_16;
-        if (lv_obj_get_style_text_font(s.cell_value[k], 0) != f)
-            lv_obj_set_style_text_font(s.cell_value[k], f, 0);
-        show(s.cell_track[k], frac >= 0);
-        lv_obj_set_width(s.cell_fill[k], frac < 0 ? 0 : (int)((frac > 1 ? 1 : frac) * (cw_cell() - 12) + 0.5f));
+        param_bar_set(&s.bar[k], value, "", l, frac, C_ACCENT, is_info(row));
     }
-    for (int a = 0; a < 2; a++)
-        show(s.arrow[a], !s.in_about && subs(s.sel) > 1);
 }
 
 static void refresh_about(struct ui_ctx *ui)

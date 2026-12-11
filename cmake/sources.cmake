@@ -132,6 +132,7 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/dock.c
     ui/widgets/fs_keys.c
     ui/widgets/home_card.c
+    ui/widgets/param_bar.c
     ui/widgets/list_col.c
     ui/widgets/mod_graph.c
     ui/widgets/segs.c

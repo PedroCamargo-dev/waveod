@@ -15,6 +15,7 @@
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
+#include "ui/widgets/param_bar.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/top_bar.h"
 #include "platform/sdram.h"
@@ -36,14 +37,10 @@
 #define BAR_X(i)   (UI_GUTTER + (i) * (BAR_W + BAR_GAP))
 #define ARROW_PAD  13
 
-struct bar {
-    lv_obj_t *hit, *value, *track, *fill, *label;
-};
-
 static struct {
     lv_obj_t *card, *number, *prev, *next, *name_bar, *name, *ruler_hit;
     lv_obj_t *ticks[PRESET_SLOTS];
-    struct bar bars[QUICK_COUNT];
+    struct param_bar bars[QUICK_COUNT];
 } s SDRAM_BSS;
 
 static void on_title(struct ui_ctx *ui, const struct gesture *g)
@@ -126,24 +123,10 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.ticks[i] = theme_box(root, x, RULER_Y, 2, TICK_LOW, C_OUTLINE);
     }
 
-    /* the three quick knobs: the value over a line, the target under it */
+    /* the three quick knobs, as every parameter in the pedal: the shared bar */
     for (int i = 0; i < QUICK_COUNT; i++) {
-        struct bar *b = &s.bars[i];
-        b->value = theme_label(root, &font_value_20, C_ACCENT, 0);
-        lv_obj_set_width(b->value, BAR_W);
-        lv_obj_set_style_text_align(b->value, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_pos(b->value, BAR_X(i), VALUE_Y);
-        theme_one_line(b->value, BAR_W);
-        b->track = theme_box(root, BAR_X(i), LINE_Y, BAR_W, 2, C_OUTLINE);
-        b->fill = theme_box(root, BAR_X(i), LINE_Y, 0, 2, C_ACCENT);
-        b->label = theme_label(root, &font_tag_15, C_PRIMARY, 0);
-        lv_obj_set_width(b->label, BAR_W);
-        lv_obj_set_style_text_align(b->label, LV_TEXT_ALIGN_CENTER, 0);
-        lv_obj_set_pos(b->label, BAR_X(i), LABEL_Y);
-        theme_one_line(b->label, BAR_W);
-        b->hit = theme_box(root, BAR_X(i) - 2, VALUE_Y - 4, BAR_W + 4, UI_H - VALUE_Y, C_BG);
-        lv_obj_set_style_bg_opa(b->hit, LV_OPA_TRANSP, 0);
-        gesture_bind_hold(b->hit, on_knob, i, 0);
+        param_bar_create(&s.bars[i], root, BAR_X(i), VALUE_Y, BAR_W);
+        gesture_bind_hold(s.bars[i].box, on_knob, i, 0);
     }
 }
 
@@ -166,9 +149,8 @@ static void quick_tag(struct ui_ctx *ui, int slot, char *out, unsigned size)
 /* one quick knob: its value, the line's fill, the target under it */
 static void refresh_bar(struct ui_ctx *ui, int i)
 {
-    struct bar *b = &s.bars[i];
     const struct quick_knob *q = &ui->assign.quick[i];
-    char value[24], text[48];
+    char value[24], text[64];
     float frac = 0.0f;
     if (q->slot == QUICK_VOLUME) {
         lv_snprintf(value, sizeof value, "%d", ui->rig->preset.volume);
@@ -183,21 +165,17 @@ static void refresh_bar(struct ui_ctx *ui, int i)
     } else {
         struct rig_param p;
         if (q->slot < 0 || rig_param(ui->rig, q->slot, q->k, &p) != 0) {
-            theme_set_text(b->value, "\xE2\x80\x93");
-            theme_set_text(b->label, "");
-            lv_obj_set_width(b->fill, 0);
+            param_bar_set(&s.bars[i], "\xE2\x80\x93", "", "", -1, C_ACCENT, 1);
             return;
         }
         char tag[24];
         quick_tag(ui, q->slot, tag, sizeof tag);
         lv_snprintf(value, sizeof value, "%s", p.text);
-        lv_snprintf(text, sizeof text, "%s %s", tag, p.def.name);
-        frac = ui_param_frac(&p);
+        lv_snprintf(text, sizeof text, "%s", p.def.name);
+        param_bar_set(&s.bars[i], value, tag, text, ui_param_frac(&p), C_ACCENT, 0);
+        return;
     }
-    theme_set_text(b->value, value);
-    theme_set_text(b->label, text);
-    int w = (int)(frac * BAR_W + 0.5f);
-    lv_obj_set_width(b->fill, w);
+    param_bar_set(&s.bars[i], value, "", text, frac, C_ACCENT, 0);
 }
 
 static void refresh(struct ui_ctx *ui)

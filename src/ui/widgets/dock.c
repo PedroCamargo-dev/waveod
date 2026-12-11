@@ -12,7 +12,7 @@
 #define VALUE_Y  0
 #define BAR_H    2
 #define BAR_Y    27
-#define LABEL_Y  33
+#define LABEL_Y  36               /* the shared bar's label line (param_bar.h) */
 #define TAG_ROOM 34                 /* "DRV", "LOOP" and a gap */
 #define TAG_GAP  6                  /* dock_set_source: between the name and its measured tag, */
 #define NAME_MIN 40                 /* and what the name keeps at least */
@@ -29,7 +29,7 @@ static void show(lv_obj_t *o, int on)
 
 void dock_create(struct dock *d, lv_obj_t *parent)
 {
-    dock_create_at(d, parent, UI_H - UI_DOCK_H);
+    dock_create_at(d, parent, UI_H - UI_DOCK_H - 5);      /* the bar's top at 207: the Presets tab's) */
 }
 
 void dock_create_at(struct dock *d, lv_obj_t *parent, int y)
@@ -88,7 +88,7 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
     theme_set_text(c->label, text);
     theme_set_text(c->tag, "");
     theme_set_text(c->value, value);
-    theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
+    theme_set_color(c->label, quiet ? C_QUIET : C_PRIMARY);
     theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
     show(c->track, frac >= 0);
     if (frac < 0)
@@ -96,7 +96,8 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
     if (frac > 1)
         frac = 1;
     lv_obj_set_width(c->fill, (int)(frac * (float)INNER_W + 0.5f));
-    theme_set_bg(c->fill, quiet ? C_QUIET : tint);
+    theme_set_bg(c->fill, quiet ? C_QUIET : C_ACCENT);   /* the same line colour as the Presets tab */
+    (void)tint;
 }
 
 void dock_set_tag(struct dock *d, int i, const char *label, const char *tag, uint32_t tag_color, const char *value,
@@ -157,11 +158,12 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
     lv_obj_set_width(c->label, CARD_W);
     theme_set_text(c->tag, "");
     kept(c->value, &c->value_set, value);
-    theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
+    theme_set_color(c->label, quiet ? C_QUIET : C_PRIMARY);
     theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
     show(c->track, frac >= 0);
     if (frac < 0)
         return;
     lv_obj_set_width(c->fill, (int)((frac > 1 ? 1 : frac) * (float)INNER_W + 0.5f));
-    theme_set_bg(c->fill, quiet ? C_QUIET : tint);
+    theme_set_bg(c->fill, quiet ? C_QUIET : C_ACCENT);   /* the same line colour as the Presets tab */
+    (void)tint;
 }
