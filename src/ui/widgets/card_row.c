@@ -26,14 +26,21 @@ void card_row_create(struct card_row *r, lv_obj_t *parent, int y, gesture_handle
         lv_obj_set_style_bg_opa(c->box, LV_OPA_TRANSP, 0);        /* the face shows through */
         lv_obj_set_style_radius(c->box, R_TILE, 0);
         gesture_bind(c->box, fn, i);
-        c->label = theme_label(c->box, &font_label_14, C_SECOND, 0);
-        theme_one_line(c->label, CARD_W - 2 * PAD);
-        lv_obj_set_pos(c->label, PAD, 3);
-        c->tag = theme_label(c->box, &font_label_14, C_ACCENT, 0);
-        lv_obj_align(c->tag, LV_ALIGN_TOP_RIGHT, -PAD, 3);
-        c->value = theme_label(c->box, &font_body_16, C_PRIMARY, 0);
+        /* the value over a thin line, the target under it: the dock's and the home's bar, compact */
+        c->value = theme_label(c->box, &font_body_16, C_ACCENT, 0);
+        lv_obj_set_width(c->value, CARD_W - 2 * PAD);
+        lv_obj_set_style_text_align(c->value, LV_TEXT_ALIGN_CENTER, 0);
         theme_one_line(c->value, CARD_W - 2 * PAD);
-        lv_obj_set_pos(c->value, PAD, 3 + LH_12);
+        lv_obj_set_pos(c->value, PAD, 0);
+        c->track = theme_box(c->box, PAD, 19, CARD_W - 2 * PAD, 2, C_OUTLINE);
+        c->fill = theme_box(c->track, 0, 0, 0, 2, C_ACCENT);
+        c->label = theme_label(c->box, &font_label_14, C_PRIMARY, 0);
+        lv_obj_set_width(c->label, CARD_W - 2 * PAD);
+        lv_obj_set_style_text_align(c->label, LV_TEXT_ALIGN_CENTER, 0);
+        theme_one_line(c->label, CARD_W - 2 * PAD);
+        lv_obj_set_pos(c->label, PAD, 22);
+        c->tag = theme_label(c->box, &font_label_14, C_SECOND, 0);      /* composed into the label: kept empty */
+        lv_obj_set_pos(c->tag, PAD, 22);
     }
 }
 
@@ -46,15 +53,19 @@ void card_row_show(struct card_row *r, int on)
 void card_row_set(struct card_row *r, int i, const char *label, const char *tag, const char *value)
 {
     struct card_row_cell *c = &r->cell[i];
-    int has = label != 0;
-    show(c->label, has);
-    show(c->value, has);
-    show(c->tag, has);
-    if (!has)
+    if (!label) {
+        show(c->label, 0);
+        show(c->value, 0);
+        show(c->tag, 0);
+        show(c->track, 0);
         return;
-    theme_set_text(c->tag, tag);
-    int tw = tag[0] ? lv_text_get_width(tag, (uint32_t)strlen(tag), &font_label_14, 0) + TAG_GAP : 0;
-    lv_obj_set_width(c->label, CARD_W - 2 * PAD - tw);
-    theme_set_text(c->label, label);
+    }
+    show(c->label, 1);
+    show(c->value, 1);
+    show(c->track, 1);
+    theme_set_text(c->tag, "");
+    char text[64];
+    lv_snprintf(text, sizeof text, "%s%s%s", tag, tag[0] && label[0] ? " " : "", label);   /* "DRV VOLUME" */
+    theme_set_text(c->label, text);
     theme_set_text(c->value, value);
 }

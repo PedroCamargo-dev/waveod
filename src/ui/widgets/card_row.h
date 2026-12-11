@@ -1,7 +1,7 @@
 /*
- * A row of three small sunk cards (the rounded style, ui/theme.h) over the knob dock: the next row of settings (the
- * edit screen's next row of parameters, an ADSR's next settings). A card: the name and, at its right, what moves it
- * (amber), the value under them.
+ * A row of three parameters over the knob dock: the next row of settings (the edit screen's next row of parameters, an
+ * ADSR's next settings). The dock's compact form: the value in amber over a thin line, the target under it
+ * ("DRV VOLUME").
  */
 #pragma once
 
@@ -12,6 +12,7 @@
 struct card_row_cell {
     lv_obj_t *box;                  /* bind the touches here */
     lv_obj_t *label, *tag, *value;
+    lv_obj_t *track, *fill;         /* the bar under the value */
 };
 
 struct card_row {

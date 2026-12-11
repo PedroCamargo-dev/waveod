@@ -88,7 +88,7 @@ static void set_tag(struct dock *d, int i, const char *label, const char *tag, u
     theme_set_text(c->label, text);
     theme_set_text(c->tag, "");
     theme_set_text(c->value, value);
-    theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
+    theme_set_color(c->label, quiet ? C_QUIET : C_PRIMARY);
     theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
     show(c->track, frac >= 0);
     if (frac < 0)
@@ -157,7 +157,7 @@ void dock_set_fit(struct dock *d, int i, const char *label, const char *value, f
     lv_obj_set_width(c->label, CARD_W);
     theme_set_text(c->tag, "");
     kept(c->value, &c->value_set, value);
-    theme_set_color(c->label, quiet ? C_QUIET : C_SECOND);
+    theme_set_color(c->label, quiet ? C_QUIET : C_PRIMARY);
     theme_set_color(c->value, quiet ? C_QUIET : C_ACCENT);
     show(c->track, frac >= 0);
     if (frac < 0)
