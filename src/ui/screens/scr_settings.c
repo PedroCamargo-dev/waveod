@@ -56,7 +56,7 @@
 #define GRID_Y    (UI_TOPBAR_H + 2)
 #define GRID_H    (UI_H - UI_DOCK_H - 8 - GRID_Y)
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - (COLS - 1) * UI_GAP) / COLS)
-#define CARD_H    52                        /* the groups' short cards, the value under the name */
+#define CARD_H    68                        /* the groups' cards: they fill the room down to the divider */
 /* the foot: the Presets tab's three bars, same x, y and width (scr_preset's BAR_W / BAR_X / VALUE_Y) */
 #define FOOT_W    ((UI_W - 2 * UI_GUTTER - 2 * 10) / 3)
 #define FOOT_X(i) (UI_GUTTER + (i) * (FOOT_W + 10))
@@ -799,11 +799,6 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
     }
 }
 
-static void on_page(int i)
-{
-    if (i != s.sel / PER_PAGE)
-        select_card(ui_context(), i * PER_PAGE);
-}
 
 /* a drag sideways on a setting: a step per DRAG_PX */
 static void drag(struct ui_ctx *ui, const struct gesture *g, int row)
@@ -1047,14 +1042,7 @@ static void refresh(struct ui_ctx *ui)
             lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE), T(cards[s.sel].name), s.sub + 1, n);
         else
             lv_snprintf(note, sizeof note, "%s", T(MSG_SETTINGS_NOTE_GENERAL));
-        top_bar_sub_note(T(MSG_MENU_CARD_SETTINGS), note);
-        static char pages[PAGES][24];
-        const char *texts[PAGES];
-        for (int p = 0; p < PAGES; p++) {
-            lv_snprintf(pages[p], sizeof pages[p], T(MSG_SETTINGS_PAGE), p + 1);
-            texts[p] = pages[p];
-        }
-        top_bar_segments(texts, PAGES, s.sel / PER_PAGE, on_page);
+        top_bar_sub_note(T(MSG_MENU_CARD_SETTINGS), note);      /* the groups scroll sideways: no page buttons */
     }
     for (int i = 0; i < PER_PAGE; i++)
         if (s.in_about)
