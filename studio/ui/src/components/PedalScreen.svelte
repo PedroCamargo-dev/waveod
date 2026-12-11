@@ -30,19 +30,22 @@
 </script>
 
 <div class="screen">
-  <header class="tools"><h1>{t('tab.pedal')}</h1></header>
+  <header class="tools">
+    <h1>{t('tab.pedal')}</h1>
+    <span class="sub">{t('pedal.sub')}</span>
+  </header>
   <div class="cards">
-    <section class="card about" aria-label={t('pedal.this')}>
+    <section class="panel about" aria-label={t('pedal.this')}>
       <h2>{t('pedal.this')}</h2>
       {#if i}
-        <p class="model"><Icon name="pedal" size={18} stroke={2} /> {i.name}</p>
-        <dl>
+        <p class="model"><Icon name="pedal" size={16} stroke={2} />{i.name}</p>
+        <dl class="facts">
           <div><dt>{t('pedal.firmware')}</dt><dd>waveod {i.version}</dd></div>
           <div><dt>{t('pedal.protocol')}</dt><dd>{i.protocol}</dd></div>
-          <div><dt>{t('pedal.active')}</dt><dd>{presetLabel(studio.rig?.index ?? i.active)}{studio.rig?.dirty ? ` · ${t('pedal.edited')}` : ''}</dd></div>
+          <div><dt>{t('pedal.active')}</dt><dd>{presetLabel(studio.rig?.index ?? i.active)}{#if studio.rig?.dirty}<em>{t('pedal.edited')}</em>{/if}</dd></div>
           <div><dt>{t('tab.presets')}</dt><dd>{t('pedal.preset_counts', { own: i.own, original: i.original, vacant: i.vacant })}</dd></div>
         </dl>
-        <h3>{t('pedal.memory')}</h3>
+        <div class="memhead"><span>{t('pedal.memory')}</span><b>{Math.round(usedPct)}%</b></div>
         <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(usedPct)}
              aria-label={t('pedal.sectors_used')}>
           <span style:width="{Math.max(usedPct, 1)}%"></span>
@@ -53,24 +56,23 @@
       {/if}
     </section>
 
-    <section class="card fw" aria-label={t('pedal.firmware')}>
+    <section class="panel fw" aria-label={t('pedal.firmware')}>
       <h2>{t('pedal.fw_title')}</h2>
-      <p class="small">{t('pedal.fw_text')}</p>
-      <div class="fwrow">
-        <button class="primary" onclick={() => pedal.pickFirmware()}><Icon name="file" size={15} stroke={2} /> {t('pedal.pick_fw')}</button>
-        <button onclick={() => studio.show('presets')}><Icon name="save" size={15} stroke={2} /> {t('pedal.go_backup')}</button>
+      <p class="text">{t('pedal.fw_text')}</p>
+      <div class="row">
+        <button class="pill primary" onclick={() => pedal.pickFirmware()}><Icon name="upload" size={16} stroke={2} />{t('pedal.pick_fw')}</button>
+        <button class="pill" onclick={() => studio.show('presets')}><Icon name="download" size={16} stroke={2} />{t('pedal.go_backup')}</button>
       </div>
 
-      <h3>{t('upd.h')}</h3>
-      <label class="auto">
-        <input type="checkbox" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} />
+      <label class="switch">
+        <input type="checkbox" role="switch" checked={updates.auto} onchange={(e) => updates.setAuto(e.currentTarget.checked)} />
         <span>{t('upd.auto')}</span>
       </label>
-      <div class="fwrow">
-        <button onclick={() => updates.check(true)} disabled={updates.checking}>
-          <Icon name="download" size={15} stroke={2} /> {updates.checking ? t('upd.checking') : t('upd.check_now')}</button>
+      <div class="row tight">
+        <button class="pill" onclick={() => updates.check(true)} disabled={updates.checking}>
+          <Icon name="globe" size={16} stroke={2} />{updates.checking ? t('upd.checking') : t('upd.check_now')}</button>
         {#if updates.release && updates.any}
-          <button onclick={() => (updates.open = true)}>{t('upd.see', { version: updates.release.tag })}</button>
+          <button class="pill warn" onclick={() => (updates.open = true)}>{t('upd.see', { version: updates.release.tag })}</button>
         {/if}
       </div>
       {#if updates.error}
@@ -83,9 +85,9 @@
       <p class="small">{t('upd.privacy')}</p>
     </section>
 
-    <section class="card lat" aria-label={t('pedal.latency')}>
+    <section class="panel lat" aria-label={t('pedal.latency')}>
       <h2>{t('pedal.latency')}</h2>
-      <p class="small">{t('pedal.lat_text')}</p>
+      <p class="text">{t('pedal.lat_text')}</p>
       <div class="row">
         <div class="seg" role="radiogroup" aria-label={t('pedal.route')}>
           {#each routes as r (r.route)}
@@ -93,12 +95,12 @@
                     onclick={() => (pedal.route = r.route)}>{r.label}</button>
           {/each}
         </div>
-        <button class="primary" onclick={() => pedal.measure()}>{t('pedal.measure')}</button>
+        <button class="pill primary" onclick={() => pedal.measure()}>{t('pedal.measure')}</button>
       </div>
 
       {#if l && good}
         <div class="result" class:unstable={l.status === 3}>
-          <div class="big"><b>{num(l.ms, 2)}</b> ms</div>
+          <div class="big"><b>{num(l.ms, 2)}</b><span>ms</span></div>
           <div class="what">
             <p>{ROUTES[l.route]?.label} · {t('pedal.lat_line', { samples: num(l.mean), khz: num(l.rate / 1000, 1) })}{l.status === 3 ? ` · ${t('pedal.unstable')}` : ''}</p>
             {#if l.route !== ROUTE_PRESET}
@@ -122,9 +124,9 @@
       {/if}
     </section>
 
-    <section class="card flash" aria-label={t('pedal.dump_title')}>
+    <section class="panel flash" class:wide={!!pedal.dump?.summary} aria-label={t('pedal.dump_title')}>
       <h2>{t('pedal.dump_title')}</h2>
-      <p class="small">{t('pedal.dump_text')}</p>
+      <p class="text">{t('pedal.dump_text')}</p>
       <div class="row">
         <div class="seg" role="radiogroup" aria-label={t('pedal.dump_what')}>
           {#each DUMPS as [k, label] (k)}
@@ -132,9 +134,9 @@
                     onclick={() => (pedal.dumpKind = k)}>{t(label)}</button>
           {/each}
         </div>
-        <button class="primary" onclick={() => pedal.makeDump()}><Icon name="save" size={15} stroke={2} /> {t('pedal.dump_make')}</button>
-        <button class="ghost" onclick={() => pedal.openDump()} title={t('pedal.dump_open_title')}>
-          <Icon name="file" size={15} stroke={2} /> {t('pedal.dump_open')}</button>
+        <button class="pill primary" onclick={() => pedal.makeDump()}><Icon name="download" size={16} stroke={2} />{t('pedal.dump_make')}</button>
+        <button class="pill" onclick={() => pedal.openDump()} title={t('pedal.dump_open_title')}>
+          <Icon name="upload" size={16} stroke={2} />{t('pedal.dump_open')}</button>
       </div>
 
       {#if pedal.dump?.summary}
@@ -149,19 +151,21 @@
           {/each}
         </div>
         <div class="ticks" aria-hidden="true"><span>0</span><span>2 MB</span><span>4 MB</span><span>6 MB</span><span>8 MB</span></div>
-        <table class="areas">
-          <thead><tr><th>{t('pedal.col_area')}</th><th>{t('pedal.col_range')}</th><th>{t('pedal.col_used')}</th><th>{t('pedal.col_last')}</th></tr></thead>
-          <tbody>
-            {#each areas as a, n (a.name)}
-              <tr class:empty={!a.used} class:hot={hover === n} onpointerenter={() => (hover = n)} onpointerleave={() => (hover = -1)}>
-                <td><b>{a.name}</b><small>{a.detail || a.note}</small></td>
-                <td class="mono">{hex(a.start)}–{hex(a.end)}</td>
-                <td class="mono">{kb(a.used)} <em>{Math.round((100 * a.used) / (a.end - a.start))}%</em></td>
-                <td class="mono">{a.last === null ? '—' : hex(a.last)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+        <div class="tcard">
+          <table class="areas">
+            <thead><tr><th>{t('pedal.col_area')}</th><th>{t('pedal.col_range')}</th><th>{t('pedal.col_used')}</th><th>{t('pedal.col_last')}</th></tr></thead>
+            <tbody>
+              {#each areas as a, n (a.name)}
+                <tr class:empty={!a.used} class:hot={hover === n} onpointerenter={() => (hover = n)} onpointerleave={() => (hover = -1)}>
+                  <td><b>{a.name}</b><small>{a.detail || a.note}</small></td>
+                  <td class="mono">{hex(a.start)}–{hex(a.end)}</td>
+                  <td class="mono">{kb(a.used)} <em>{Math.round((100 * a.used) / (a.end - a.start))}%</em></td>
+                  <td class="mono">{a.last === null ? '—' : hex(a.last)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
       {/if}
     </section>
   </div>
@@ -169,90 +173,101 @@
 
 <style>
   .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
-  .tools { padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
-  h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    padding: 20px 24px 28px;
-    max-width: 1280px;
+  .tools { display: flex; align-items: baseline; gap: 14px; padding: 8px 20px 14px; min-width: 0; }
+  h1 { margin: 0; font: 600 26px/30px var(--f-display); }
+  .sub { font-size: 14px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 20px 16px; align-items: start; }
+  .panel { padding: 20px 24px 24px; border-radius: 16px; background: var(--sunk); min-height: 250px; }
+  .panel.wide { grid-column: 1 / -1; }
+  h2 { margin: 0 0 8px; font: 600 22px/28px var(--f-display); }
+  h3 { margin: 20px 0 8px; font: 600 15px var(--f-display); color: var(--primary); }
+  .text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--second); }
+  .small { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+
+  .model { display: flex; align-items: center; gap: 8px; margin: -2px 0 16px; font: 600 15px var(--f-display); color: var(--second); }
+  .model :global(svg) { color: var(--quiet); }
+  .facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px 36px; margin: 0 0 20px; }
+  .facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .facts dt { font-size: 13px; color: var(--quiet); }
+  .facts dd { margin: 0; font: 600 17px var(--f-display); }
+  .facts em { margin-left: 6px; font-style: normal; font: 600 13px var(--f-display); color: var(--accent); }
+  .memhead { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; color: var(--second); }
+  .memhead b { font: 600 15px var(--f-display); color: var(--primary); }
+  .meter { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+  .meter span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .row.tight { margin-top: 10px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 18px;
+    background: var(--surface); font: 600 15px var(--f-display); color: var(--primary); white-space: nowrap;
   }
-  .card { padding: 18px 20px 20px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
-  .lat, .flash { grid-column: 1 / -1; }
-  .row .ghost {
-    display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-sm);
-    border: 1px solid var(--border-off); font: 600 15px var(--f-display);
+  .pill :global(svg) { color: var(--second); }
+  .pill:hover:not(:disabled) { background: var(--raised); }
+  .pill:disabled { opacity: 0.55; cursor: default; }
+  .pill.primary { background: var(--accent); color: var(--on-fill); }
+  .pill.primary :global(svg) { color: var(--on-fill); }
+  .pill.primary:hover { filter: brightness(1.08); background: var(--accent); }
+  .pill.warn { background: var(--accent-bg); color: var(--accent); }
+
+  /* the update check: a switch, amber when on */
+  .switch { display: flex; align-items: center; gap: 12px; margin-top: 18px; font: 600 15px var(--f-display); cursor: pointer; }
+  .switch input {
+    -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 36px; height: 22px; margin: 0;
+    border-radius: 11px; background: var(--raised); cursor: pointer; transition: background 0.15s;
   }
-  .row .ghost:hover { background: var(--raised); }
-  .flash h3 { text-transform: none; letter-spacing: 0; font: 500 13px var(--f-value); color: var(--text); }
-  .map { display: flex; gap: 2px; height: 26px; margin-top: 4px; }
-  .area { position: relative; min-width: 6px; border-radius: 3px; background: var(--track); overflow: hidden; cursor: default; }
-  .area i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); opacity: 0.75; }
-  .area.hot { box-shadow: inset 0 0 0 1px var(--text); }
-  .area.hot i { opacity: 1; }
-  .ticks { display: flex; justify-content: space-between; margin: 4px 0 14px; font: 500 11px var(--f-value); color: var(--off); }
-  .areas { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  .areas th {
-    text-align: left; padding: 0 12px 6px 0; font: 600 11.5px var(--f-display); letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--label); border-bottom: 1px solid var(--line);
+  .switch input::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--second); transition: transform 0.15s, background 0.15s;
   }
-  .areas td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .areas td b { display: block; font: 600 14.5px var(--f-display); }
-  .areas td small { display: block; margin-top: 1px; font-size: 12px; color: var(--label); }
-  .areas .mono { font: 500 13px var(--f-value); white-space: nowrap; }
-  .areas em { font-style: normal; color: var(--off); margin-left: 4px; }
-  .areas tr.empty td b, .areas tr.empty .mono { color: var(--off); }
-  .areas tr.hot td { background: var(--raised); }
-  h2 { margin: 0 0 12px; font: 700 20px var(--f-display); }
-  h3 { margin: 18px 0 8px; font: 600 12.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .model { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 16px var(--f-display); color: var(--accent); }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; }
-  dl div { display: contents; }
-  dt { font: 600 11.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); align-self: center; }
-  dd { margin: 0; font: 500 14px var(--f-value); }
-  .small { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--label); }
-  .meter { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
-  .meter span { display: block; height: 100%; background: var(--accent); }
-  .fw button, .row .primary {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 14px;
-    margin-top: 14px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border-off);
-    font: 600 15px var(--f-display);
-  }
-  .fw button:hover { background: var(--raised); }
-  .fwrow { display: flex; gap: 8px; flex-wrap: wrap; }
-  .fw button:disabled { opacity: 0.55; cursor: default; }
-  .auto { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
-  .auto input { margin-top: 3px; accent-color: var(--accent); }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(14px); background: var(--on-fill); }
+  .switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ok-line { color: var(--ok); }
-  .fail-line { color: #ffb3b0; }
-  .fw .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  .fw .primary:hover { background: #f7c169; }
-  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
-  .row .primary { margin: 0; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  .row .primary:hover { background: #f7c169; }
-  .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
-  .seg button { height: 30px; padding: 0 12px; border-radius: 7px; font: 600 14.5px var(--f-display); color: var(--label); }
-  .seg button:hover:not(.on) { color: var(--text); background: var(--track); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
-  .result { display: flex; gap: 28px; align-items: flex-start; margin-top: 20px; }
-  .big { font: 500 18px var(--f-value); color: var(--label); white-space: nowrap; }
-  .big b { font: 700 56px/1 var(--f-display); color: var(--ok); }
-  .unstable .big b { color: #f6c15a; }
+  .fail-line { color: var(--error); }
+
+  .seg { display: flex; gap: 2px; height: 36px; padding: 3px; border-radius: 18px; background: var(--surface); }
+  .seg button {
+    padding: 0 12px; border-radius: 15px; font: 600 15px var(--f-display); color: var(--second); white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg button:hover:not(.on) { color: var(--primary); }
+  .seg button.on { background: var(--raised); color: var(--primary); }
+
+  .result { display: flex; gap: 24px; align-items: flex-start; margin-top: 20px; }
+  .big { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .big b { font: 600 52px/1 var(--f-display); color: var(--primary); }
+  .big span { font: 600 26px var(--f-display); color: var(--primary); }
+  .unstable .big b, .unstable .big span { color: var(--accent); }
   .what { flex: 1; min-width: 0; }
-  .what > p:first-child { margin: 4px 0 10px; font: 500 14px var(--f-value); }
-  .split { display: flex; gap: 3px; height: 10px; max-width: 520px; }
+  .what > p:first-child { margin: 2px 0 10px; font-size: 15px; color: var(--second); }
+  .split { display: flex; gap: 3px; height: 6px; max-width: 520px; }
   .split span { border-radius: 3px; }
   .buf { background: var(--ok); }
-  .conv { background: var(--dim); }
-  .key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
-  .fail { margin: 18px 0 0; color: #ffb3b0; font-size: 14px; }
+  .conv { background: var(--quiet); }
+  .key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .fail { margin: 18px 0 0; color: var(--error); font-size: 15px; }
   .none { margin-top: 16px; }
-  @media (max-width: 1240px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+
+  .map { display: flex; gap: 2px; height: 20px; margin-top: 4px; }
+  .area { position: relative; min-width: 6px; border-radius: 4px; background: var(--raised); overflow: hidden; cursor: default; }
+  .area i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); opacity: 0.8; }
+  .area.hot { box-shadow: inset 0 0 0 1px var(--primary); }
+  .area.hot i { opacity: 1; }
+  .ticks { display: flex; justify-content: space-between; margin: 6px 0 14px; font-size: 12px; color: var(--quiet); }
+  .tcard { border-radius: 12px; background: var(--surface); padding: 4px 16px 6px; overflow-x: auto; }
+  .areas { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .areas th { text-align: left; padding: 10px 12px 8px 0; font: 500 13px var(--f-display); color: var(--quiet); }
+  .areas td { padding: 8px 12px 8px 0; border-top: 1px solid var(--deep); vertical-align: top; }
+  .areas td b { display: block; font: 600 15px var(--f-display); }
+  .areas td small { display: block; margin-top: 1px; font-size: 13px; color: var(--quiet); }
+  .areas .mono { font: 500 13px var(--f-value); color: var(--second); white-space: nowrap; }
+  .areas em { font-style: normal; color: var(--quiet); margin-left: 4px; }
+  .areas tr.empty td b, .areas tr.empty .mono { color: var(--quiet); }
+  .areas tr.hot td { background: var(--deep); }
+  @media (max-width: 1240px) {
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .panel { min-height: 0; }
+    .facts { grid-template-columns: repeat(2, auto); gap: 12px 36px; }
+  }
 </style>

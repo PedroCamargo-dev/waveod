@@ -133,7 +133,7 @@
   "studio.pedal.this": "Dieses Pedal",
   "studio.pedal.firmware": "Firmware",
   "studio.pedal.protocol": "Protokoll",
-  "studio.pedal.active": "Aktives Preset",
+  "studio.pedal.active": "Laufendes Preset",
   "studio.pedal.edited": "bearbeitet",
   "studio.pedal.preset_counts": "{own} waveod · {original} original · {vacant} leer",
   "studio.pedal.memory": "waveod-Speicher",
@@ -143,7 +143,7 @@
   "studio.pedal.fw_title": "Firmware aktualisieren",
   "studio.pedal.fw_text": "Schreibt eine waveod-.bin (oder die Original-Firmware, um zurückzukehren) über USB, wie der Originaleditor: das Pedal startet im Update-Modus neu und empfängt die Firmware. Die waveod-Presets, die NAM-Captures und die User-IRs bleiben erhalten; die Original-Presets werden auf die der Datei zurückgesetzt. Machen Sie vorher ein Backup.",
   "studio.pedal.pick_fw": "Firmware wählen…",
-  "studio.pedal.go_backup": "Zum Backup",
+  "studio.pedal.go_backup": "Zuerst sichern",
   "studio.pedal.latency": "Latenz",
   "studio.pedal.lat_text": "Das Pedal misst, wie lange der Ton vom Eingang zum Ausgang braucht. Mit einem Kabel vom gewählten Ausgang zum Eingang spielt der Test einen Klick auf diesem Ausgang (schalten Sie Verstärker und Kopfhörer aus). Ohne Kabel misst er, wie viel das aktive Preset hinzufügt. Derselbe Test steht am Pedal unter GLOBAL › LATENZ.",
   "studio.pedal.route": "Weg",
@@ -327,5 +327,6 @@
   "studio.global.keeps": "Das Pedal speichert Einstellungen zwei Sekunden nach der letzten Änderung.",
   "studio.perf.bench_file": "Eine Datei kommt nur in den RAM und wird bei jeder Messung neu von der Festplatte gelesen; die .c-Quelle eines Blocks wird zuerst vom SDK gebaut (src/sdk/wvfx.h). Mit <b>Beobachten</b> wird bei jedem Speichern der Datei neu gemessen: bearbeiten, speichern, vergleichen.",
   "studio.perf.runs": "Gemessene Effekte",
-  "studio.perf.blocks_label": "Blöcke"
+  "studio.perf.blocks_label": "Blöcke",
+  "studio.pedal.sub": "Das Pedal selbst: Firmware, Speicher, Latenz"
 }

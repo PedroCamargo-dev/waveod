@@ -133,7 +133,7 @@
   "studio.pedal.this": "Este pedal",
   "studio.pedal.firmware": "Firmware",
   "studio.pedal.protocol": "Protocolo",
-  "studio.pedal.active": "Preset ativo",
+  "studio.pedal.active": "Preset tocando",
   "studio.pedal.edited": "alterado",
   "studio.pedal.preset_counts": "{own} do waveod · {original} originais · {vacant} vazios",
   "studio.pedal.memory": "Memória do waveod",
@@ -143,7 +143,7 @@
   "studio.pedal.fw_title": "Atualizar o firmware",
   "studio.pedal.fw_text": "Grava um .bin do waveod (ou o firmware original, para voltar) pela USB, como o editor original: o pedal reinicia no modo de atualização e recebe o firmware. Os presets do waveod, as capturas NAM e os IRs de usuário são mantidos; os presets originais voltam aos do arquivo. Faça um backup antes.",
   "studio.pedal.pick_fw": "Escolher firmware…",
-  "studio.pedal.go_backup": "Ir ao backup",
+  "studio.pedal.go_backup": "Fazer o backup antes",
   "studio.pedal.latency": "Latência",
   "studio.pedal.lat_text": "O pedal mede quanto o som leva da entrada à saída. Com um cabo da saída escolhida na entrada, o teste toca um clique nessa saída (desligue o amplificador e o fone). Sem cabo, mede quanto o preset ativo acrescenta. O mesmo teste fica em GLOBAL › LATÊNCIA no pedal.",
   "studio.pedal.route": "Rota",
@@ -327,5 +327,6 @@
   "studio.global.keeps": "O pedal guarda os ajustes dois segundos depois da última mudança.",
   "studio.perf.bench_file": "Um arquivo vai só para a memória RAM e é lido do disco de novo a cada medição; a fonte .c de um bloco é compilada pelo SDK antes (src/sdk/wvfx.h). Com <b>Vigiar</b>, cada vez que o arquivo é salvo ele é medido de novo: edite, salve, compare.",
   "studio.perf.runs": "Efeitos medidos",
-  "studio.perf.blocks_label": "Blocos"
+  "studio.perf.blocks_label": "Blocos",
+  "studio.pedal.sub": "O próprio pedal: o firmware, a memória, o tempo do som"
 }

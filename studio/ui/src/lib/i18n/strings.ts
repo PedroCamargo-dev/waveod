@@ -1869,7 +1869,8 @@ export type MsgKey =
   | 'global.keeps'
   | 'perf.bench_file'
   | 'perf.runs'
-  | 'perf.blocks_label';
+  | 'perf.blocks_label'
+  | 'pedal.sub';
 
 export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
   'en': {
@@ -3545,7 +3546,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.this": "This pedal",
     "pedal.firmware": "Firmware",
     "pedal.protocol": "Protocol",
-    "pedal.active": "Active preset",
+    "pedal.active": "Preset playing",
     "pedal.edited": "edited",
     "pedal.preset_counts": "{own} waveod · {original} original · {vacant} empty",
     "pedal.memory": "waveod memory",
@@ -3555,7 +3556,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.fw_title": "Update the firmware",
     "pedal.fw_text": "Writes a waveod .bin (or the original firmware, to go back) over USB, like the original editor: the pedal restarts in update mode and receives the firmware. The waveod presets, the NAM captures and the user IRs are kept; the original presets go back to the file's. Make a backup first.",
     "pedal.pick_fw": "Choose firmware…",
-    "pedal.go_backup": "Go to the backup",
+    "pedal.go_backup": "Back up first",
     "pedal.latency": "Latency",
     "pedal.lat_text": "The pedal measures how long the sound takes from the input to the output. With a cable from the chosen output to the input, the test plays a click on that output (turn off the amplifier and the headphones). Without a cable, it measures how much the active preset adds. The same test is in GLOBAL › LATENCY on the pedal.",
     "pedal.route": "Route",
@@ -3740,6 +3741,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.bench_file": "A file goes only to the RAM and is read from the disk again at every measurement; a block's .c source is built by the SDK first (src/sdk/wvfx.h). With <b>Watch</b>, each time the file is saved it is measured again: edit, save, compare.",
     "perf.runs": "Measured effects",
     "perf.blocks_label": "Blocks",
+    "pedal.sub": "The pedal itself: its firmware, its memory, its timing",
   },
   'pt-BR': {
     "shared.curve.linear": "LINEAR",
@@ -5414,7 +5416,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.this": "Este pedal",
     "pedal.firmware": "Firmware",
     "pedal.protocol": "Protocolo",
-    "pedal.active": "Preset ativo",
+    "pedal.active": "Preset tocando",
     "pedal.edited": "alterado",
     "pedal.preset_counts": "{own} do waveod · {original} originais · {vacant} vazios",
     "pedal.memory": "Memória do waveod",
@@ -5424,7 +5426,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.fw_title": "Atualizar o firmware",
     "pedal.fw_text": "Grava um .bin do waveod (ou o firmware original, para voltar) pela USB, como o editor original: o pedal reinicia no modo de atualização e recebe o firmware. Os presets do waveod, as capturas NAM e os IRs de usuário são mantidos; os presets originais voltam aos do arquivo. Faça um backup antes.",
     "pedal.pick_fw": "Escolher firmware…",
-    "pedal.go_backup": "Ir ao backup",
+    "pedal.go_backup": "Fazer o backup antes",
     "pedal.latency": "Latência",
     "pedal.lat_text": "O pedal mede quanto o som leva da entrada à saída. Com um cabo da saída escolhida na entrada, o teste toca um clique nessa saída (desligue o amplificador e o fone). Sem cabo, mede quanto o preset ativo acrescenta. O mesmo teste fica em GLOBAL › LATÊNCIA no pedal.",
     "pedal.route": "Rota",
@@ -5609,6 +5611,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.bench_file": "Um arquivo vai só para a memória RAM e é lido do disco de novo a cada medição; a fonte .c de um bloco é compilada pelo SDK antes (src/sdk/wvfx.h). Com <b>Vigiar</b>, cada vez que o arquivo é salvo ele é medido de novo: edite, salve, compare.",
     "perf.runs": "Efeitos medidos",
     "perf.blocks_label": "Blocos",
+    "pedal.sub": "O próprio pedal: o firmware, a memória, o tempo do som",
   },
   'es': {
     "shared.curve.linear": "LINEAL",
@@ -7283,7 +7286,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.this": "Este pedal",
     "pedal.firmware": "Firmware",
     "pedal.protocol": "Protocolo",
-    "pedal.active": "Preset activo",
+    "pedal.active": "Preset sonando",
     "pedal.edited": "editado",
     "pedal.preset_counts": "{own} de waveod · {original} originales · {vacant} vacíos",
     "pedal.memory": "Memoria de waveod",
@@ -7293,7 +7296,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.fw_title": "Actualizar el firmware",
     "pedal.fw_text": "Escribe un .bin de waveod (o el firmware original, para volver) por USB, como el editor original: el pedal se reinicia en modo de actualización y recibe el firmware. Se conservan los presets de waveod, las capturas NAM y los IR de usuario; los presets originales vuelven a ser los del archivo. Haz una copia de seguridad antes.",
     "pedal.pick_fw": "Elegir firmware…",
-    "pedal.go_backup": "Ir a la copia de seguridad",
+    "pedal.go_backup": "Hacer la copia antes",
     "pedal.latency": "Latencia",
     "pedal.lat_text": "El pedal mide cuánto tarda el sonido de la entrada a la salida. Con un cable de la salida elegida a la entrada, la prueba toca un clic en esa salida (apaga el amplificador y los auriculares). Sin cable, mide cuánto agrega el preset activo. La misma prueba está en GLOBAL › LATENCIA en el pedal.",
     "pedal.route": "Ruta",
@@ -7478,6 +7481,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.bench_file": "Un archivo va solo a la RAM y se vuelve a leer del disco en cada medición; la fuente .c de un bloque la compila antes el SDK (src/sdk/wvfx.h). Con <b>Vigilar</b>, cada vez que se guarda el archivo se vuelve a medir: edita, guarda, compara.",
     "perf.runs": "Efectos medidos",
     "perf.blocks_label": "Bloques",
+    "pedal.sub": "El propio pedal: su firmware, su memoria, su latencia",
   },
   'de': {
     "shared.curve.linear": "LINEAR",
@@ -9152,7 +9156,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.this": "Dieses Pedal",
     "pedal.firmware": "Firmware",
     "pedal.protocol": "Protokoll",
-    "pedal.active": "Aktives Preset",
+    "pedal.active": "Laufendes Preset",
     "pedal.edited": "bearbeitet",
     "pedal.preset_counts": "{own} waveod · {original} original · {vacant} leer",
     "pedal.memory": "waveod-Speicher",
@@ -9162,7 +9166,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.fw_title": "Firmware aktualisieren",
     "pedal.fw_text": "Schreibt eine waveod-.bin (oder die Original-Firmware, um zurückzukehren) über USB, wie der Originaleditor: das Pedal startet im Update-Modus neu und empfängt die Firmware. Die waveod-Presets, die NAM-Captures und die User-IRs bleiben erhalten; die Original-Presets werden auf die der Datei zurückgesetzt. Machen Sie vorher ein Backup.",
     "pedal.pick_fw": "Firmware wählen…",
-    "pedal.go_backup": "Zum Backup",
+    "pedal.go_backup": "Zuerst sichern",
     "pedal.latency": "Latenz",
     "pedal.lat_text": "Das Pedal misst, wie lange der Ton vom Eingang zum Ausgang braucht. Mit einem Kabel vom gewählten Ausgang zum Eingang spielt der Test einen Klick auf diesem Ausgang (schalten Sie Verstärker und Kopfhörer aus). Ohne Kabel misst er, wie viel das aktive Preset hinzufügt. Derselbe Test steht am Pedal unter GLOBAL › LATENZ.",
     "pedal.route": "Weg",
@@ -9347,6 +9351,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.bench_file": "Eine Datei kommt nur in den RAM und wird bei jeder Messung neu von der Festplatte gelesen; die .c-Quelle eines Blocks wird zuerst vom SDK gebaut (src/sdk/wvfx.h). Mit <b>Beobachten</b> wird bei jedem Speichern der Datei neu gemessen: bearbeiten, speichern, vergleichen.",
     "perf.runs": "Gemessene Effekte",
     "perf.blocks_label": "Blöcke",
+    "pedal.sub": "Das Pedal selbst: Firmware, Speicher, Latenz",
   },
   'it': {
     "shared.curve.linear": "LINEARE",
@@ -11021,7 +11026,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.this": "Questo pedale",
     "pedal.firmware": "Firmware",
     "pedal.protocol": "Protocollo",
-    "pedal.active": "Preset attivo",
+    "pedal.active": "Preset in uso",
     "pedal.edited": "modificato",
     "pedal.preset_counts": "{own} waveod · {original} originali · {vacant} vuoti",
     "pedal.memory": "Memoria waveod",
@@ -11031,7 +11036,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pedal.fw_title": "Aggiorna il firmware",
     "pedal.fw_text": "Scrive un .bin di waveod (o il firmware originale, per tornare indietro) via USB, come l'editor originale: il pedale si riavvia in modalità aggiornamento e riceve il firmware. I preset waveod, le catture NAM e gli IR utente vengono mantenuti; i preset originali tornano a quelli del file. Fai prima un backup.",
     "pedal.pick_fw": "Scegli il firmware…",
-    "pedal.go_backup": "Vai al backup",
+    "pedal.go_backup": "Prima il backup",
     "pedal.latency": "Latenza",
     "pedal.lat_text": "Il pedale misura quanto tempo impiega il suono dall'ingresso all'uscita. Con un cavo dall'uscita scelta all'ingresso, il test suona un clic su quell'uscita (spegni l'amplificatore e le cuffie). Senza cavo, misura quanto aggiunge il preset attivo. Lo stesso test è in GLOBAL › LATENZA sul pedale.",
     "pedal.route": "Percorso",
@@ -11216,5 +11221,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.bench_file": "Un file va solo nella RAM e viene riletto dal disco a ogni misura; il sorgente .c di un blocco viene prima compilato dall'SDK (src/sdk/wvfx.h). Con <b>Osserva</b>, ogni volta che il file viene salvato è misurato di nuovo: modifica, salva, confronta.",
     "perf.runs": "Effetti misurati",
     "perf.blocks_label": "Blocchi",
+    "pedal.sub": "Il pedale stesso: firmware, memoria, latenza",
   },
 };
