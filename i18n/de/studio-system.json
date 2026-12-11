@@ -202,7 +202,7 @@
   "studio.fw.note_power": "Schalten Sie das Pedal während des Schreibens nicht aus und ziehen Sie das Kabel nicht ab.",
   "studio.fw.agree": "Verstanden: das Pedal hat während des Schreibens keinen Ton, das dauert einige Minuten.",
   "studio.fw.write": "{version} ins Pedal schreiben",
-  "studio.perf.sub": "Zyklen des Prozessors im Pedal pro Block von 64 Samples (1,451 ms bei 44,1 kHz). Am Pedal selbst gemessen.",
+  "studio.perf.sub": "Prozessorzyklen pro Block von 64 Samples (1,451 ms bei 44,1 kHz), am Pedal selbst gemessen",
   "studio.perf.unsupported": "Die Firmware des Pedals (Protokoll {protocol}) misst keine Zyklen: schreiben Sie ein waveod mit Protokoll 11 oder neuer.",
   "studio.perf.emu_label": "Emulator:",
   "studio.perf.emu_text": "die Zyklen hier sind nichts wert (der Zähler des Emulators läuft pro Messung einen festen Schritt); der CRC zählt und stimmt mit dem des Pedals überein, wenn der Code dasselbe berechnet.",
@@ -237,7 +237,7 @@
   "studio.perf.sec_chain": "Kette",
   "studio.perf.sec_after": "Zwischen Kette und Pegel",
   "studio.perf.sec_level": "Pegel / USB-Aufnahme",
-  "studio.perf.sec_eq": "Globaler EQ",
+  "studio.perf.sec_eq": "Ausgangs-EQ",
   "studio.perf.sec_drums": "Drums",
   "studio.perf.sec_aux": "AUX / USB",
   "studio.perf.sec_out_filter": "Ausgangsfilter",
@@ -248,7 +248,7 @@
   "studio.perf.profile_note_one": "{n} Block seit der vorigen Messung · Kern mit {mhz} MHz · jeder Slot im Audio-Interrupt gemessen, mit echtem Cache und Signal.",
   "studio.perf.profile_note_other": "{n} Blöcke seit der vorigen Messung · Kern mit {mhz} MHz · jeder Slot im Audio-Interrupt gemessen, mit echtem Cache und Signal.",
   "studio.perf.bench": "Effekt messen",
-  "studio.perf.bench_text": "Das Pedal lädt den Effekt einzeln und spielt ein Testsignal hindurch: der Ton ist einige Sekunden stumm, danach kommt das Preset wie zuvor zurück. Eine Datei kommt nur in den RAM (nichts wird geschrieben) und wird bei jeder Messung neu von der Festplatte gelesen; die .c-Quelle eines Blocks wird zuerst vom SDK gebaut (src/sdk/wvfx.h). Mit <b>Beobachten</b> wird bei jedem Speichern der Datei neu gemessen: bearbeiten, speichern, vergleichen.",
+  "studio.perf.bench_text": "Das Pedal lässt den Effekt einzeln mit einem Testsignal laufen: der Ton ist einige Sekunden stumm, danach kommt das Preset wie zuvor zurück. Nichts wird geschrieben.",
   "studio.perf.what": "Was messen",
   "studio.perf.from_pedal": "Vom Pedal",
   "studio.perf.from_file": ".elf- / .c-Datei",
@@ -324,5 +324,8 @@
   "studio.upd.download_failed": "Download fehlgeschlagen",
   "studio.upd.studio_how": "Dein Browser lädt das neue Studio herunter: schließe dieses, entpacke das ZIP und öffne das neue.",
   "studio.upd.pending": "{version} ist da, aber GitHub bereitet die Dateien noch vor. Versuche es in ein paar Minuten noch einmal.",
-  "studio.global.keeps": "Das Pedal speichert Einstellungen zwei Sekunden nach der letzten Änderung."
+  "studio.global.keeps": "Das Pedal speichert Einstellungen zwei Sekunden nach der letzten Änderung.",
+  "studio.perf.bench_file": "Eine Datei kommt nur in den RAM und wird bei jeder Messung neu von der Festplatte gelesen; die .c-Quelle eines Blocks wird zuerst vom SDK gebaut (src/sdk/wvfx.h). Mit <b>Beobachten</b> wird bei jedem Speichern der Datei neu gemessen: bearbeiten, speichern, vergleichen.",
+  "studio.perf.runs": "Gemessene Effekte",
+  "studio.perf.blocks_label": "Blöcke"
 }

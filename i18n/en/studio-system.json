@@ -202,7 +202,7 @@
   "studio.fw.note_power": "Do not turn the pedal off or unplug the cable during the write.",
   "studio.fw.agree": "I understand: the pedal has no sound during the write, which takes a few minutes.",
   "studio.fw.write": "Write {version} to the pedal",
-  "studio.perf.sub": "Cycles of the pedal's processor per block of 64 samples (1.451 ms at 44.1 kHz). Measured on the pedal itself.",
+  "studio.perf.sub": "Processor cycles per block of 64 samples (1.451 ms at 44.1 kHz), measured on the pedal itself",
   "studio.perf.unsupported": "The pedal's firmware (protocol {protocol}) does not measure cycles: write a waveod with protocol 11 or newer.",
   "studio.perf.emu_label": "Emulator:",
   "studio.perf.emu_text": "the cycles here are worth nothing (the emulator's counter moves a fixed step per reading); the CRC counts, and matches the pedal's when the code computes the same.",
@@ -237,7 +237,7 @@
   "studio.perf.sec_chain": "Chain",
   "studio.perf.sec_after": "Between chain and level",
   "studio.perf.sec_level": "Level / USB recording",
-  "studio.perf.sec_eq": "Global EQ",
+  "studio.perf.sec_eq": "Output EQ",
   "studio.perf.sec_drums": "Drums",
   "studio.perf.sec_aux": "AUX / USB",
   "studio.perf.sec_out_filter": "Output filter",
@@ -248,7 +248,7 @@
   "studio.perf.profile_note_one": "{n} block since the previous reading · core at {mhz} MHz · each slot measured inside the audio interrupt, with the real cache and signal.",
   "studio.perf.profile_note_other": "{n} blocks since the previous reading · core at {mhz} MHz · each slot measured inside the audio interrupt, with the real cache and signal.",
   "studio.perf.bench": "Measure an effect",
-  "studio.perf.bench_text": "The pedal loads the effect on its own and plays a test signal through it: the audio is muted for a few seconds and the preset comes back as it was. A file goes only to the RAM (nothing is written) and is read from the disk again at every measurement; a block's .c source is built by the SDK first (src/sdk/wvfx.h). With <b>Watch</b>, each time the file is saved it is measured again: edit, save, compare.",
+  "studio.perf.bench_text": "The pedal runs the effect on its own with a test signal: the audio is muted for a few seconds, then the preset comes back as it was. Nothing is written.",
   "studio.perf.what": "What to measure",
   "studio.perf.from_pedal": "From the pedal",
   "studio.perf.from_file": ".elf / .c file",
@@ -324,5 +324,8 @@
   "studio.upd.download_failed": "Download failed",
   "studio.upd.studio_how": "Your browser is downloading the new Studio: close this one, extract the zip and open the new one.",
   "studio.upd.pending": "{version} is out, but GitHub is still preparing its files. Try again in a few minutes.",
-  "studio.global.keeps": "The pedal keeps settings two seconds after the last change."
+  "studio.global.keeps": "The pedal keeps settings two seconds after the last change.",
+  "studio.perf.bench_file": "A file goes only to the RAM and is read from the disk again at every measurement; a block's .c source is built by the SDK first (src/sdk/wvfx.h). With <b>Watch</b>, each time the file is saved it is measured again: edit, save, compare.",
+  "studio.perf.runs": "Measured effects",
+  "studio.perf.blocks_label": "Blocks"
 }

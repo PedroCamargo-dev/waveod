@@ -202,7 +202,7 @@
   "studio.fw.note_power": "Non spegnere il pedale e non scollegare il cavo durante la scrittura.",
   "studio.fw.agree": "Ho capito: il pedale resta senza suono durante la scrittura, che richiede qualche minuto.",
   "studio.fw.write": "Scrivi {version} nel pedale",
-  "studio.perf.sub": "Cicli del processore del pedale per blocco di 64 campioni (1,451 ms a 44,1 kHz). Misurati sul pedale stesso.",
+  "studio.perf.sub": "Cicli del processore per blocco di 64 campioni (1,451 ms a 44,1 kHz), misurati sul pedale stesso",
   "studio.perf.unsupported": "Il firmware del pedale (protocollo {protocol}) non misura i cicli: scrivi un waveod con protocollo 11 o più recente.",
   "studio.perf.emu_label": "Emulatore:",
   "studio.perf.emu_text": "qui i cicli non valgono niente (il contatore dell'emulatore avanza di un passo fisso a ogni lettura); conta il CRC, che coincide con quello del pedale quando il codice calcola lo stesso.",
@@ -237,7 +237,7 @@
   "studio.perf.sec_chain": "Catena",
   "studio.perf.sec_after": "Tra catena e livello",
   "studio.perf.sec_level": "Livello / registrazione USB",
-  "studio.perf.sec_eq": "EQ globale",
+  "studio.perf.sec_eq": "EQ di uscita",
   "studio.perf.sec_drums": "Batteria",
   "studio.perf.sec_aux": "AUX / USB",
   "studio.perf.sec_out_filter": "Filtro d'uscita",
@@ -248,7 +248,7 @@
   "studio.perf.profile_note_one": "{n} blocco dalla lettura precedente · core a {mhz} MHz · ogni slot misurato dentro l'interrupt audio, con la cache e il segnale reali.",
   "studio.perf.profile_note_other": "{n} blocchi dalla lettura precedente · core a {mhz} MHz · ogni slot misurato dentro l'interrupt audio, con la cache e il segnale reali.",
   "studio.perf.bench": "Misura un effetto",
-  "studio.perf.bench_text": "Il pedale carica l'effetto da solo e ci fa passare un segnale di test: l'audio resta muto per qualche secondo e il preset torna com'era. Un file va solo nella RAM (non si scrive nulla) e viene riletto dal disco a ogni misura; il sorgente .c di un blocco viene prima compilato dall'SDK (src/sdk/wvfx.h). Con <b>Osserva</b>, ogni volta che il file viene salvato è misurato di nuovo: modifica, salva, confronta.",
+  "studio.perf.bench_text": "Il pedale esegue l'effetto da solo con un segnale di test: l'audio resta muto per qualche secondo e il preset torna com'era. Non si scrive nulla.",
   "studio.perf.what": "Cosa misurare",
   "studio.perf.from_pedal": "Dal pedale",
   "studio.perf.from_file": "File .elf / .c",
@@ -324,5 +324,8 @@
   "studio.upd.download_failed": "Download non riuscito",
   "studio.upd.studio_how": "Il browser sta scaricando il nuovo Studio: chiudi questo, estrai lo zip e apri quello nuovo.",
   "studio.upd.pending": "{version} è uscita, ma GitHub sta ancora preparando i suoi file. Riprova tra qualche minuto.",
-  "studio.global.keeps": "Il pedale memorizza le impostazioni due secondi dopo l'ultima modifica."
+  "studio.global.keeps": "Il pedale memorizza le impostazioni due secondi dopo l'ultima modifica.",
+  "studio.perf.bench_file": "Un file va solo nella RAM e viene riletto dal disco a ogni misura; il sorgente .c di un blocco viene prima compilato dall'SDK (src/sdk/wvfx.h). Con <b>Osserva</b>, ogni volta che il file viene salvato è misurato di nuovo: modifica, salva, confronta.",
+  "studio.perf.runs": "Effetti misurati",
+  "studio.perf.blocks_label": "Blocchi"
 }
