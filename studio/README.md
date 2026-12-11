@@ -193,9 +193,9 @@ volume, before the global EQ and MASTER), its short-term loudness in LUFS and it
 A review table first; "Write" writes the ticked volumes and keeps the old ones for "Undo". See
 `../docs/preset_level.md`.
 
-**Global** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The global EQ on top as the
+**Settings** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The Output EQ first, as the
 pedal's EQ screen draws it (`lib/globalset.ts` computes the response with the firmware's own designs; drag a
-stage's handle, pick a stage for its frequency / Q / gain, FLAT / UNDO), then the same cards as the pedal (In / Out,
+stage's handle, pick a stage for its frequency / Q / gain, Flatten / Undo), then the same cards as the pedal (In / Out,
 Tuner, USB audio, EXP 2 / external FS, MIDI, Presets, Display, EXP pedals). Every change sounds at once and the
 pedal stores it after 2 s without changes; the expression pedals' calibration is shown, and done on the pedal.
 An older waveod (protocol 8) gets a note to update it.

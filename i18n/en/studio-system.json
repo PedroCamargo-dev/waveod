@@ -1,5 +1,5 @@
 {
-  "studio.global.sub": "The settings of the pedal's GLOBAL screen: they sound at once, and the pedal stores them two seconds after the last change.",
+  "studio.global.sub": "The pedal's own settings, the same in every preset",
   "studio.global.sending": "sending…",
   "studio.global.go_pedal": "Go to the Pedal tab",
   "studio.global.loading": "Reading the pedal's settings…",
@@ -112,13 +112,13 @@
   "studio.global.pedal_language": "Pedal language",
   "studio.global.card_exp": "EXP pedals",
   "studio.global.exp_note": "Calibrate on the pedal: GLOBAL › EXP PEDALS › CALIBRATE.",
-  "studio.eq.title": "Global EQ",
-  "studio.eq.sub": "after the chain, in every preset",
-  "studio.eq.on_aria": "Global EQ on",
+  "studio.eq.title": "Output EQ",
+  "studio.eq.sub": "After the chain, in every preset",
+  "studio.eq.on_aria": "Output EQ on",
   "studio.eq.undo": "Undo",
-  "studio.eq.flat": "Flat",
+  "studio.eq.flat": "Flatten",
   "studio.eq.flat_title": "Every gain at 0 dB, the cuts off, the level at 50",
-  "studio.eq.graph_aria": "Global EQ response",
+  "studio.eq.graph_aria": "Output EQ response",
   "studio.eq.stages_aria": "EQ stages",
   "studio.eq.toggle_title": "Double-click turns it on / off",
   "studio.eq.freq": "Frequency",
@@ -323,5 +323,6 @@
   "studio.upd.downloading": "Downloading the firmware from GitHub…",
   "studio.upd.download_failed": "Download failed",
   "studio.upd.studio_how": "Your browser is downloading the new Studio: close this one, extract the zip and open the new one.",
-  "studio.upd.pending": "{version} is out, but GitHub is still preparing its files. Try again in a few minutes."
+  "studio.upd.pending": "{version} is out, but GitHub is still preparing its files. Try again in a few minutes.",
+  "studio.global.keeps": "The pedal keeps settings two seconds after the last change."
 }

@@ -142,7 +142,7 @@
           <button class="sec" class:on={globals.section === x.id} data-id={x.id} role="tab" aria-selected={globals.section === x.id}
                   tabindex={globals.section === x.id ? 0 : -1}
                   onclick={() => (globals.section = x.id)}>
-            <span class="ic"><Icon name={x.icon} size={19} stroke={1.9} /></span>
+            <span class="ic"><Icon name={x.icon} size={18} stroke={2} /></span>
             <span class="tx"><b>{x.title}</b><small>{summary(x.id)}</small></span>
           </button>
         {/each}
@@ -153,7 +153,7 @@
           <EqPanel />
         {:else if globals.section === 'system'}
           <header class="head">
-            <h2><Icon name="chip" size={22} stroke={1.9} /> {t('global.sec_system')}</h2>
+            <h2>{t('global.sec_system')}</h2>
             <p>{about('system')}</p>
           </header>
           {#if !globals.hasTemp}
@@ -204,7 +204,7 @@
           {/if}
         {:else if card}
           <header class="head">
-            <h2><Icon name={card.icon} size={22} stroke={1.9} /> {card.title}</h2>
+            <h2>{card.title}</h2>
             <p>{about(card.id)}</p>
           </header>
           <div class="rows">
@@ -239,7 +239,7 @@
                   {:else if c.kind === 'range' && s(r.name)}
                     {@const x = s(r.name)!}
                     <div class="range">
-                      <input type="range" min={x.min} max={x.max} step={x.step} value={x.value} aria-label={r.title}
+                      <input type="range" min={x.min} max={x.max} step={x.step} value={x.value} aria-label={r.title} style:--p="{((x.value - x.min) / Math.max(1e-9, x.max - x.min)) * 100}%"
                              oninput={(e) => globals.set(r.name, Number(e.currentTarget.value))} />
                       <b>{valueText(r)}</b>
                     </div>
@@ -250,7 +250,7 @@
                         <button role="radio" aria-checked={!!v('tempo')} class:on={!!v('tempo')} onclick={() => tempo(true)}>{t('global.on')}</button>
                       </div>
                       {#if v('tempo')}
-                        <input type="range" min="40" max="300" step="1" value={v('tempo')} aria-label="BPM"
+                        <input type="range" min="40" max="300" step="1" value={v('tempo')} aria-label="BPM" style:--p="{((v('tempo') - 40) / 260) * 100}%"
                                oninput={(e) => globals.set('tempo', Number(e.currentTarget.value))} />
                         <b>{v('tempo')} BPM</b>
                       {/if}
@@ -269,6 +269,7 @@
           </div>
           {#if card.note}<p class="note">{card.note}</p>{/if}
         {/if}
+        {#if globals.section !== 'system'}<p class="keeps">{t('global.keeps')}</p>{/if}
       </div>
     </div>
   {/if}
@@ -276,95 +277,106 @@
 
 <style>
   .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .tools { display: flex; align-items: center; gap: 16px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
-  .title { display: flex; flex-direction: column; gap: 4px; margin-right: auto; min-width: 0; }
-  h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .sub { font-size: 13px; color: var(--label); }
-  .busy { font: 500 12.5px var(--f-value); color: var(--accent); }
-  .loading { margin: 40px auto; color: var(--label); }
-  .old { margin: 40px auto; max-width: 560px; text-align: center; color: var(--label); line-height: 1.55; }
+  .tools { display: flex; align-items: center; gap: 12px; padding: 8px 20px 14px; }
+  .title { display: flex; align-items: baseline; gap: 14px; margin-right: auto; min-width: 0; }
+  h1 { margin: 0; font: 600 26px/30px var(--f-display); }
+  .sub { font-size: 14px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .busy { font-size: 14px; color: var(--accent); }
+  .loading { margin: 40px auto; color: var(--second); }
+  .old { margin: 40px auto; max-width: 560px; text-align: center; color: var(--second); line-height: 1.5; }
   .old .primary {
-    height: 36px; padding: 0 16px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink);
-    font: 700 15px var(--f-display);
+    height: 36px; padding: 0 18px; border-radius: 18px; background: var(--accent); color: var(--on-fill);
+    font: 600 15px/1 var(--f-display);
   }
 
-  .body { flex: 1; min-height: 0; display: flex; }
-  .sections {
-    flex: none; width: 272px; overflow-y: auto; padding: 12px 10px; background: var(--surface);
-    border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px;
-  }
+  .body { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 0 20px 16px; }
+  /* the sections: on the ground, the chosen one raised to the surface grey */
+  .sections { flex: none; width: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
   .sec {
-    display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border-radius: var(--r-sm);
-    text-align: left; color: var(--text);
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; border-radius: 12px;
+    text-align: left; color: var(--primary); transition: background 0.15s;
   }
-  .sec:hover:not(.on) { background: var(--raised); }
-  .sec.on { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
-  .ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--bg); color: var(--label); }
+  .sec:hover:not(.on) { background: var(--sunk); }
+  .sec.on { background: var(--surface); }
+  .ic { flex: none; width: 22px; display: grid; place-items: center; color: var(--second); }
   .sec.on .ic { color: var(--accent); }
   .tx { display: flex; flex-direction: column; min-width: 0; }
-  .tx b { font: 600 15.5px var(--f-display); }
-  .tx small { font-size: 12px; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx b { font: 600 16px var(--f-display); }
+  .tx small { font-size: 13px; color: var(--second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .page { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 28px 32px; }
-  .page :global(.eq) { max-width: 1100px; }
-  .head { margin-bottom: 14px; max-width: 760px; }
-  h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 26px var(--f-display); }
-  h2 :global(svg) { color: var(--accent); }
-  .head p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--label); }
-  .rows { max-width: 760px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); padding: 4px 20px; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .page { flex: 1; min-width: 0; overflow-y: auto; padding: 20px 24px 28px; border-radius: 16px; background: var(--sunk); }
+  .head { margin-bottom: 16px; max-width: 760px; }
+  h2 { margin: 0; font: 600 26px/30px var(--f-display); }
+  .head p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--second); }
+  .rows { max-width: 760px; border-radius: 12px; background: var(--surface); padding: 4px 20px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; padding: 10px 0; border-top: 1px solid var(--deep); }
   .row:first-child { border-top: 0; }
   .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .t { font: 600 16px var(--f-display); }
-  .h { font-size: 12.5px; color: var(--label); }
+  .h { font-size: 13px; color: var(--second); }
   .ctl { flex: none; }
-  .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
-  .seg button { height: 30px; padding: 0 12px; border-radius: 7px; font: 600 14px var(--f-display); color: var(--label); white-space: nowrap; }
-  .seg button:hover:not(.on) { color: var(--text); background: var(--track); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .seg { display: flex; gap: 2px; height: 32px; padding: 3px; border-radius: 16px; background: var(--sunk); }
+  .seg button {
+    padding: 0 12px; border-radius: 13px; font: 600 15px var(--f-display); color: var(--second); white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg button:hover:not(.on) { color: var(--primary); }
+  .seg button.on { background: var(--raised); color: var(--primary); }
   select {
-    height: 34px; min-width: 180px; padding: 0 8px; border-radius: var(--r-sm); background: var(--bg); color: var(--text);
-    border: 1px solid var(--border-off); font: 500 14px var(--f-body); cursor: pointer;
+    height: 32px; min-width: 180px; padding: 0 10px; border-radius: 10px; background: var(--sunk); color: var(--primary);
+    border: 0; font: 600 15px var(--f-display); cursor: pointer;
   }
   .range { display: flex; align-items: center; gap: 12px; }
-  .range input { width: 200px; accent-color: var(--accent); cursor: pointer; }
-  .range b { min-width: 70px; text-align: right; font: 500 14px var(--f-value); }
-  .cal { position: relative; width: 200px; height: 8px; border-radius: 4px; background: var(--track); }
-  .cal i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--label); }
-  .note { max-width: 760px; margin: 10px 2px 0; font-size: 13px; color: var(--label); }
+  .range b { min-width: 70px; text-align: right; font: 600 16px var(--f-display); }
+  /* a thin track filled in amber up to the value */
+  input[type='range'] {
+    -webkit-appearance: none; appearance: none; width: 200px; height: 18px; background: transparent; cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--raised) var(--p, 0%));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+    background: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .cal { position: relative; width: 200px; height: 4px; border-radius: 2px; background: var(--raised); }
+  .cal i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
+  .note { max-width: 760px; margin: 12px 2px 0; font-size: 15px; color: var(--second); }
+  .keeps { margin: 20px 2px 0; font-size: 14px; color: var(--quiet); }
 
-  /* SISTEMA */
+  /* System */
   .temp { display: flex; align-items: flex-end; gap: 40px; max-width: 760px; margin: 8px 0 16px; }
   .temp .big { display: flex; flex-direction: column; gap: 4px; }
-  .temp .big b { font: 700 56px/1 var(--f-display); color: var(--text); }
-  .temp .big span { font: 500 13px var(--f-value); color: var(--label); }
-  .temp.warm .big b { color: #f6c15a; }
+  .temp .big b { font: 600 56px/1 var(--f-display); color: var(--primary); }
+  .temp .big span { font-size: 14px; color: var(--second); }
+  .temp.warm .big b { color: var(--accent); }
   .temp.hot .big b { color: var(--error); }
   .temp dl { display: flex; gap: 32px; margin: 0 0 6px; }
-  .temp dl div { display: flex; flex-direction: column; gap: 3px; }
-  .temp dt { font: 600 11.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .temp dd { margin: 0; font: 500 18px var(--f-value); }
-  .tbar { position: relative; max-width: 760px; height: 14px; border-radius: 7px; background: var(--track); }
-  .tbar .span { position: absolute; top: 0; bottom: 0; border-radius: 7px; background: var(--border-off); }
-  .tbar .fill { position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 3px; background: var(--accent); }
-  .tbar.warm .fill { background: #f6c15a; }
+  .temp dl div { display: flex; flex-direction: column; gap: 2px; }
+  .temp dt { font-size: 13px; color: var(--quiet); }
+  .temp dd { margin: 0; font: 600 18px var(--f-display); }
+  .tbar { position: relative; max-width: 760px; height: 12px; border-radius: 6px; background: var(--surface); }
+  .tbar .span { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--raised); }
+  .tbar .fill { position: absolute; left: 0; top: 4px; bottom: 4px; border-radius: 2px; background: var(--ok); }
+  .tbar.warm .fill { background: var(--accent); }
   .tbar.hot .fill { background: var(--error); }
   .tbar .limit { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--error); border-radius: 1px; opacity: 0.7; }
-  .tscale { position: relative; display: flex; justify-content: space-between; max-width: 760px; margin: 5px 0 0; font: 500 11px var(--f-value); color: var(--off); }
+  .tscale { position: relative; display: flex; justify-content: space-between; max-width: 760px; margin: 5px 0 0; font-size: 13px; color: var(--quiet); }
   .tscale .mark { position: absolute; transform: translateX(-50%); color: var(--error); opacity: 0.8; }
-  .hint { max-width: 760px; margin: 12px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--label); }
-  .hist { position: relative; max-width: 760px; margin: 22px 0 0; padding: 14px 16px 10px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
-  .hist figcaption { font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); margin-bottom: 6px; }
+  .hint { max-width: 760px; margin: 12px 2px 0; font-size: 14px; line-height: 1.45; color: var(--second); }
+  .hist { position: relative; max-width: 760px; margin: 22px 0 0; padding: 14px 16px 10px; border-radius: 12px; background: var(--bg); }
+  .hist figcaption { font-size: 13px; color: var(--quiet); margin-bottom: 6px; }
   .hist .plot { position: relative; }
   .hist svg { display: block; }
-  .hist .grid { stroke: var(--line); stroke-width: 1; }
-  .hist .ax { font: 500 11px var(--f-value); fill: var(--label); }
+  .hist .grid { stroke: var(--surface); stroke-width: 1; }
+  .hist .ax { font: 500 12px var(--f-display); fill: var(--quiet); }
   .hist .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
-  .hist .cross { stroke: var(--label); stroke-width: 1; }
-  .hist .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .hist .cross { stroke: var(--second); stroke-width: 1; }
+  .hist .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
   .htip {
-    position: absolute; top: 4px; margin-left: 10px; white-space: nowrap; pointer-events: none; padding: 4px 8px;
-    border-radius: var(--r-sm); background: var(--raised); border: 1px solid var(--border-off); font: 500 12px var(--f-value);
+    position: absolute; top: 4px; margin-left: 10px; white-space: nowrap; pointer-events: none; padding: 4px 10px;
+    border-radius: 10px; background: var(--raised); font: 600 13px var(--f-display);
   }
-  @media (max-width: 1240px) { .sections { width: 230px; } .range input, .cal { width: 150px; } }
+  @media (max-width: 1240px) { .sections { width: 230px; } input[type='range'], .cal { width: 150px; } }
 </style>

@@ -1,5 +1,5 @@
 {
-  "studio.global.sub": "Le impostazioni della schermata GLOBAL del pedale: hanno effetto subito, e il pedale le memorizza due secondi dopo l'ultima modifica.",
+  "studio.global.sub": "Le impostazioni del pedale stesso, uguali in ogni preset",
   "studio.global.sending": "invio…",
   "studio.global.go_pedal": "Vai alla scheda Pedale",
   "studio.global.loading": "Lettura delle impostazioni del pedale…",
@@ -112,13 +112,13 @@
   "studio.global.pedal_language": "Lingua del pedale",
   "studio.global.card_exp": "Pedali EXP",
   "studio.global.exp_note": "Calibra sul pedale: GLOBAL › PEDALI EXP › CALIBRA.",
-  "studio.eq.title": "EQ globale",
-  "studio.eq.sub": "dopo la catena, in ogni preset",
-  "studio.eq.on_aria": "EQ globale acceso",
+  "studio.eq.title": "EQ di uscita",
+  "studio.eq.sub": "Dopo la catena, in ogni preset",
+  "studio.eq.on_aria": "EQ di uscita acceso",
   "studio.eq.undo": "Annulla",
-  "studio.eq.flat": "Flat",
+  "studio.eq.flat": "Appiattisci",
   "studio.eq.flat_title": "Tutti i guadagni a 0 dB, i tagli spenti, il livello a 50",
-  "studio.eq.graph_aria": "Risposta dell'EQ globale",
+  "studio.eq.graph_aria": "Risposta dell'EQ di uscita",
   "studio.eq.stages_aria": "Stadi dell'EQ",
   "studio.eq.toggle_title": "Il doppio clic lo accende / spegne",
   "studio.eq.freq": "Frequenza",
@@ -323,5 +323,6 @@
   "studio.upd.downloading": "Download del firmware da GitHub…",
   "studio.upd.download_failed": "Download non riuscito",
   "studio.upd.studio_how": "Il browser sta scaricando il nuovo Studio: chiudi questo, estrai lo zip e apri quello nuovo.",
-  "studio.upd.pending": "{version} è uscita, ma GitHub sta ancora preparando i suoi file. Riprova tra qualche minuto."
+  "studio.upd.pending": "{version} è uscita, ma GitHub sta ancora preparando i suoi file. Riprova tra qualche minuto.",
+  "studio.global.keeps": "Il pedale memorizza le impostazioni due secondi dopo l'ultima modifica."
 }
