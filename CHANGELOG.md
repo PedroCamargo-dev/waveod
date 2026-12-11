@@ -2,7 +2,11 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.5.0
+
+A new look on the pedal and in waveod Studio, with colour themes; presets that can be deleted, Auto cab and the
+Auto Swell effect; two NAM blocks in a preset; the Studio's controls editor playing live, wvlib and TONE3000;
+the overclock, the CPU temperature guard and MIDI clock out; and a set of footswitch, looper and save fixes.
 
 - A new interface on the pedal. Every screen is drawn again: filled shapes on the dark ground instead of frames,
   amber only for what is active, sentence case and plain words, and bigger small type (labels 14 px, tags 15, body

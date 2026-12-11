@@ -2,7 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.5.0
+
+Um visual novo na pedaleira e no waveod Studio, com temas de cores; presets que podem ser apagados, Auto cab e o
+efeito Auto Swell; dois blocos NAM num preset; o editor de controles do Studio tocando ao vivo, wvlib e TONE3000;
+o overclock, a proteção de temperatura da CPU e o MIDI clock de saída; e várias correções de footswitch, looper e
+gravação.
 
 - Uma interface nova na pedaleira. Todas as telas foram desenhadas de novo: formas preenchidas sobre o fundo escuro
   em vez de molduras, âmbar só para o que está ativo, textos em sentence case e palavras simples, e letras pequenas
