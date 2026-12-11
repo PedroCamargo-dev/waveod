@@ -1,5 +1,6 @@
 package com.pedrocamargo.waveod.ui
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.border
@@ -415,7 +416,7 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                state.params.forEach { p -> ParamRow(p, state) }
+                state.params.forEachIndexed { i, p -> key(p.k) { ParamRow(i, state) } }
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -423,7 +424,8 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
 }
 
 @Composable
-private fun ParamRow(p: Param, state: PedalState) {
+private fun ParamRow(index: Int, state: PedalState) {
+    val p = state.params[index]
     val value = p.value
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
