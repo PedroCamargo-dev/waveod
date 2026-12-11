@@ -116,7 +116,7 @@
 {/if}
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(620px, calc(100vw - 48px));
     max-height: calc(100vh - 80px); display: flex; flex-direction: column;
@@ -184,5 +184,5 @@
   footer .powered:hover { color: var(--primary); }
   footer .powered img { height: 12px; width: auto; }
   footer .primary { background: var(--accent); color: var(--on-fill); }
-  footer .primary:hover:not(:disabled) { background: #f7c169; }
+  footer .primary:hover:not(:disabled) { background: var(--accent-hover); }
 </style>

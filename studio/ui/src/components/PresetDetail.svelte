@@ -264,10 +264,10 @@
   .actions .wide { grid-column: 1 / -1; }
   .actions .primary { height: 40px; border-radius: 20px; background: var(--accent); color: var(--on-fill); margin-bottom: 4px; }
   .actions .primary :global(svg) { color: var(--on-fill); }
-  .actions .primary:hover { background: #f7c169; }
+  .actions .primary:hover { background: var(--accent-hover); }
   .actions .danger { background: transparent; color: var(--error); }
   .actions .danger :global(svg) { color: var(--error); }
-  .actions .danger:hover { background: #2a1312; }
+  .actions .danger:hover { background: var(--error-bg); }
   /* a low window: the panel scrolls as a whole, the actions under the details */
   @media (max-height: 860px) {
     .detail { overflow-y: auto; }

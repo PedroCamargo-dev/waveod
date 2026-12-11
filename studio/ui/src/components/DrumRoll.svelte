@@ -73,7 +73,7 @@
   .names span.unused::before { background: var(--raised); }
   .scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-right: 12px; }
   svg { display: block; }
-  .band { fill: rgba(255, 255, 255, 0.015); }
+  .band { fill: color-mix(in srgb, var(--primary) 2%, transparent); }
   .beat { stroke: var(--sunk); stroke-width: 1; }
   .bar { stroke: var(--raised); stroke-width: 1; }
   .end { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 3 3; }

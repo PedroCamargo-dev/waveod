@@ -34,7 +34,7 @@
     {#each picks as p (p.slug ?? p.path ?? p.file)}
       {@const mi = p.menu !== undefined ? menuInfo(p.menu) : null}
       {@const old = effects.installed(p.id)}
-      <li class:bad={!!p.error} style:--c={mi?.color ?? 'var(--error)'} style:--dark={mi?.dark ?? '#2a1312'}>
+      <li class:bad={!!p.error} style:--c={mi?.color ?? 'var(--error)'} style:--dark={mi?.dark ?? 'var(--error-bg)'}>
         <span class="ic">{#if mi}<Icon name={mi.icon} size={18} stroke={2} />{:else}<Icon name="close" size={18} stroke={2} />{/if}</span>
         <div class="txt">
           <b>{p.error ? p.file : p.name}</b>
@@ -53,7 +53,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 45%; transform: translate(-50%, -50%);
     width: min(620px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow-y: auto;
@@ -78,6 +78,6 @@
   }
   .sheet footer button:not(.primary):hover { background: var(--picked); }
   .sheet footer button.primary { background: var(--accent); color: var(--on-fill); }
-  .sheet footer button.primary:hover:not(:disabled) { background: #f7c169; }
+  .sheet footer button.primary:hover:not(:disabled) { background: var(--accent-hover); }
   .sheet footer button.primary:disabled { opacity: 0.5; cursor: default; }
 </style>

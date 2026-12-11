@@ -179,7 +179,7 @@
     display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 16px;
     background: var(--accent); color: var(--on-fill); font: 600 15px/1 var(--f-display); white-space: nowrap;
   }
-  .primary:hover:not(:disabled) { background: #f7c169; }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
   .primary:disabled { opacity: 0.5; cursor: default; }
   .note { margin: 24px; color: var(--second); }
   .empty { max-width: 560px; margin: 60px auto; text-align: center; }
@@ -213,7 +213,7 @@
     display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 16px;
     font: 600 15px/1 var(--f-display); color: var(--error); align-self: flex-start;
   }
-  .danger:hover { background: #2a1312; }
+  .danger:hover { background: var(--error-bg); }
   .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
   .facts dt { font-size: 13px; color: var(--quiet); }
   .facts dd { margin: 2px 0 0; font: 600 17px var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

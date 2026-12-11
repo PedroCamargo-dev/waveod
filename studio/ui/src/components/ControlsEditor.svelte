@@ -840,7 +840,7 @@
   .pill:disabled { color: var(--faint); cursor: default; }
   .save { background: var(--accent); color: var(--on-fill); }
   .save :global(svg) { color: var(--on-fill); }
-  .save:hover:not(:disabled) { background: #f7c169; }
+  .save:hover:not(:disabled) { background: var(--accent-hover); }
   .save:disabled { background: var(--surface); color: var(--faint); }
   .save:disabled :global(svg) { color: var(--faint); }
   .loading { margin: 40px auto; color: var(--second); }

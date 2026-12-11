@@ -234,7 +234,7 @@
   .pill:hover { background: var(--raised); }
   .pill.fill { background: var(--accent); color: var(--on-fill); }
   .pill.fill :global(svg) { color: var(--on-fill); }
-  .pill.fill:hover { background: #f7c169; }
+  .pill.fill:hover { background: var(--accent-hover); }
   @media (max-width: 1360px) { .ptext { display: none; } .pill:not(.fill) { padding: 0 9px; } }
 
   .placing {

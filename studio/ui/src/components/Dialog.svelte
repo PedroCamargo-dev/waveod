@@ -61,7 +61,7 @@
 {/if}
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.66); animation: fade 0.18s; }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); animation: fade 0.18s; }
   .box {
     position: fixed; z-index: 61; left: 50%; top: 40%; transform: translate(-50%, -50%);
     width: min(460px, calc(100vw - 32px)); padding: 24px 24px 22px; border-radius: 16px;
@@ -84,7 +84,7 @@
   .actions button:hover { background: var(--picked); }
   .actions .primary { background: var(--accent); color: var(--on-fill); }
   .actions .primary:hover { background: var(--accent); filter: brightness(1.08); }
-  .actions .danger { background: var(--error); color: #1f0605; }
+  .actions .danger { background: var(--error); color: var(--on-error); }
   .actions .danger:hover { background: var(--error); filter: brightness(1.08); }
   .actions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .busy p { margin-bottom: 14px; font-size: 14px; color: var(--second); }

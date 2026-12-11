@@ -1,6 +1,7 @@
 // The drums screen's state: MEUS RITMOS, the 20 places of the pedal's own drum patterns (protocol 7), what each
 // plays (read once per change), and a MIDI file on its way in.
 
+import { MENUS } from './menus';
 import { errorText, type Backend } from './api';
 import { t, tn, type MsgKey } from './i18n.svelte';
 import { studio } from './store.svelte';
@@ -16,10 +17,10 @@ const SOUND_KEYS: MsgKey[] = [
 ];
 export const soundName = (s: number) => (SOUND_KEYS[s] ? t(SOUND_KEYS[s]) : `${s}`);
 export const ROW_ORDER = [8, 10, 9, 7, 6, 12, 11, 4, 2, 5, 3, 1, 0];
-/** a colour per family: cymbals, hats, percussion, snares, kicks */
+/** a colour per family, the menus' in the theme now: cymbals (DLY), hats (RVB), percussion (MOD), snares (DRV),
+    kicks (the accent's hue, AMP) */
 export const SOUND_COLOR = (s: number) =>
-  s === 8 || s === 9 || s === 10 ? '#73BDFF' : s === 6 || s === 7 ? '#36D2BA' : s === 11 || s === 12 ? '#C4A4FE'
-  : s === 0 || s === 1 ? '#FF958D' : '#F2AF48';
+  MENUS[s === 8 || s === 9 || s === 10 ? 9 : s === 6 || s === 7 ? 10 : s === 11 || s === 12 ? 8 : s === 0 || s === 1 ? 3 : 4].color;
 
 export interface ImportDraft {
   place: number;

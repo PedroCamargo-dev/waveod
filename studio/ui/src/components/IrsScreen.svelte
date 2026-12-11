@@ -258,12 +258,12 @@
   .acts button .t3k { height: 13px; width: auto; }
   .acts .primary, .sheet .primary { background: var(--accent); color: var(--on-fill); }
   .acts .primary :global(svg) { color: var(--on-fill); }
-  .acts .primary:hover:not(:disabled), .sheet .primary:hover:not(:disabled) { background: #f7c169; }
+  .acts .primary:hover:not(:disabled), .sheet .primary:hover:not(:disabled) { background: var(--accent-hover); }
   .acts .warn { background: var(--accent-bg); color: var(--accent); }
   .acts .warn :global(svg) { color: var(--accent); }
   .acts .warn:hover { background: var(--accent-low); }
 
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 48%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 48px));
     max-height: calc(100vh - 40px); overflow-y: auto;
@@ -297,7 +297,7 @@
   .sheet footer button { height: 36px; padding: 0 16px; background: var(--raised); }
   .sheet footer button:not(.primary):not(.danger):hover:not(:disabled) { background: var(--picked); }
   .sheet footer button:disabled { opacity: 0.5; cursor: default; }
-  .danger { background: var(--error) !important; color: #1f0605; }
-  .danger:hover:not(:disabled) { background: #ff7a77 !important; }
+  .danger { background: var(--error) !important; color: var(--on-error); }
+  .danger:hover:not(:disabled) { background: var(--error-hover) !important; }
   @media (max-width: 1240px) { .slots { width: 300px; grid-template-columns: 1fr; } }
 </style>

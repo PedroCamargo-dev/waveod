@@ -40,7 +40,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 62; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 62; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 63; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(580px, calc(100vw - 48px));
     max-height: calc(100vh - 48px); overflow-y: auto;
@@ -54,7 +54,7 @@
   .secs b { font: 500 13px var(--f-value); color: var(--label); }
   .notes { margin: 0 0 14px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: var(--label); }
   .notes li { margin-bottom: 6px; }
-  .notes b { color: #f6dcae; font-weight: 600; }
+  .notes b { color: var(--problem); font-weight: 600; }
   .agree { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; font-size: 14px; cursor: pointer; }
   .agree input { margin-top: 3px; accent-color: var(--accent); }
   footer { display: flex; justify-content: flex-end; gap: 8px; }
@@ -62,5 +62,5 @@
   footer button:hover:not(:disabled) { background: var(--track); }
   footer button:disabled { opacity: 0.45; cursor: default; }
   .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  .primary:hover:not(:disabled) { background: #f7c169; }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
 </style>

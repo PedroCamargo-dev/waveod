@@ -93,7 +93,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(620px, calc(100vw - 48px));
     max-height: calc(100vh - 48px); overflow-y: auto;
@@ -121,7 +121,7 @@
   button { height: 36px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--border-off); font: 600 15px var(--f-display); white-space: nowrap; }
   button:hover { background: var(--track); }
   .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  .primary:hover { background: #f7c169; }
+  .primary:hover { background: var(--accent-hover); }
   .link { border-color: transparent; padding: 0 6px; color: var(--label); text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { background: none; color: var(--text); }
 </style>

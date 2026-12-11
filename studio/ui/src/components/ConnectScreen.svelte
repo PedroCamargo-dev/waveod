@@ -106,7 +106,7 @@
 <style>
   .wait { flex: 1; display: grid; place-items: center; padding: 24px; min-height: 0; overflow-y: auto; }
   .wait.overlay {
-    position: fixed; inset: 52px 0 0; z-index: 55; background: rgba(10, 10, 9, 0.78); backdrop-filter: blur(3px);
+    position: fixed; inset: 52px 0 0; z-index: 55; background: var(--veil-strong); backdrop-filter: blur(3px);
     animation: fade 0.25s;
   }
   .card { width: min(560px, 100%); text-align: center; }

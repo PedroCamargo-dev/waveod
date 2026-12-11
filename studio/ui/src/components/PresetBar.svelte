@@ -296,7 +296,7 @@
   .pill:disabled { color: var(--faint); cursor: default; }
   .save { background: var(--accent); color: var(--on-fill); }
   .save :global(svg) { color: var(--on-fill); }
-  .save:hover:not(:disabled) { background: #f7c169; }
+  .save:hover:not(:disabled) { background: var(--accent-hover); }
   .save.idle { background: var(--surface); color: var(--second); }
   .save.idle :global(svg) { color: var(--second); }
   .save.idle:hover:not(:disabled) { background: var(--raised); color: var(--primary); }
@@ -405,5 +405,5 @@
   }
   .actions button:hover { background: var(--edge); }
   .actions .primary { background: var(--accent); color: var(--on-fill); }
-  .actions .primary:hover { background: #f7c169; }
+  .actions .primary:hover { background: var(--accent-hover); }
 </style>

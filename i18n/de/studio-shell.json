@@ -33,5 +33,10 @@
   "studio.status.pool_const": "Konstanten",
   "studio.status.pool_state": "Zustand",
   "studio.status.pool_buffer": "Puffer",
-  "studio.tab.wvlib": "wvlib"
+  "studio.tab.wvlib": "wvlib",
+  "studio.top.theme": "Farbschema",
+  "studio.top.theme_dark": "Dunkel",
+  "studio.top.theme_midnight": "Mitternacht",
+  "studio.top.theme_carbon": "Carbon",
+  "studio.top.theme_light": "Hell"
 }

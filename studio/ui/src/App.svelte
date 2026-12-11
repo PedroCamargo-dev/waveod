@@ -39,11 +39,19 @@
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
   import { studio } from './lib/store.svelte';
+  import { look } from './lib/theme.svelte';
   import { updates } from './lib/updates.svelte';
   import UpdateSheet from './components/UpdateSheet.svelte';
   import { untrack } from 'svelte';
 
-  $effect(() => { void studio.start().then(() => updates.init()); });
+  $effect(() => {
+    void studio.start().then(() => {
+      updates.init();
+      // the theme kept in the Studio's preferences
+      look.save = (theme) => void studio.direct((b) => b.setPrefs({ theme })).catch(() => {});
+      void studio.direct((b) => b.prefs()).then((p) => look.load(p)).catch(() => {});
+    });
+  });
   // a pedal connected (again, maybe with another firmware): the update sheet by itself when its firmware is older
   $effect(() => {
     void studio.link?.version;

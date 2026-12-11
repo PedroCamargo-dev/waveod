@@ -4,6 +4,11 @@
   import { i18n, LANGUAGES, systemLang, t, type Choice, type MsgKey } from '../lib/i18n.svelte';
   import { studio, type Screen } from '../lib/store.svelte';
   import { updates } from '../lib/updates.svelte';
+  import { look, THEMES, type Theme } from '../lib/theme.svelte';
+
+  const THEME_NAMES: Record<Theme, MsgKey> = {
+    dark: 'top.theme_dark', midnight: 'top.theme_midnight', carbon: 'top.theme_carbon', light: 'top.theme_light',
+  };
 
   // the screens still in the classic app (python -m waveod_studio) while this one grows
   const TABS: { id: Screen; label: MsgKey; ready: boolean }[] = [
@@ -43,6 +48,13 @@
       <span>{t('upd.pill', { version: updates.release.tag })}</span>
     </button>
   {/if}
+  <!-- the theme, the pedal's four: a sun or a moon; the native list laid over it names them -->
+  <label class="lang theme" title="{t('top.theme')}: {t(THEME_NAMES[look.theme])}">
+    <Icon name={look.light ? 'sun' : 'moon'} size={16} stroke={2} />
+    <select value={look.theme} aria-label={t('top.theme')} onchange={(e) => look.set(e.currentTarget.value as Theme)}>
+      {#each THEMES as x (x)}<option value={x}>{t(THEME_NAMES[x])}</option>{/each}
+    </select>
+  </label>
   <!-- the language: the globe and two letters; the native list (a select laid over them) names them in full -->
   <label class="lang" title="{t('lang.label')}: {langName}">
     <Icon name="globe" size={16} stroke={2} />
@@ -112,6 +124,7 @@
   }
   .lang:hover, .lang:focus-within { color: var(--primary); background: var(--raised); }
   .code { font: 600 14px/1 var(--f-display); color: var(--primary); }
+  .theme { width: 32px; padding: 0; justify-content: center; margin-right: -10px; }
   .lang select {
     position: absolute;
     inset: 0;

@@ -168,19 +168,19 @@
     font-size: 14px; color: var(--second); white-space: nowrap;
   }
   .transport:not(.on) { padding: 0 4px; }
-  .transport.on { color: var(--primary); background: #13281a; }
+  .transport.on { color: var(--primary); background: var(--ok-bg); }
   .transport b { font-weight: 600; }
   .transport button {
     display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; border-radius: 13px;
-    background: rgba(255, 255, 255, 0.08); font: 600 14px/1 var(--f-display);
+    background: color-mix(in srgb, var(--primary) 8%, transparent); font: 600 14px/1 var(--f-display);
   }
-  .transport button:hover { background: rgba(255, 255, 255, 0.14); }
+  .transport button:hover { background: color-mix(in srgb, var(--primary) 14%, transparent); }
   .tools > .primary, .empty .primary {
     display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 16px;
     background: var(--accent); color: var(--on-fill); font: 600 15px/1 var(--f-display); white-space: nowrap;
   }
   .empty .primary { height: 40px; padding: 0 18px; border-radius: 20px; }
-  .primary:hover:not(:disabled) { background: #f7c169; }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
   .primary:disabled { background: var(--surface); color: var(--faint); cursor: default; }
 
   .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
@@ -228,14 +228,14 @@
   }
   .actions button :global(svg) { color: var(--second); }
   .actions button:hover { background: var(--raised); }
-  .actions .play { background: var(--ok); color: #08210f; min-width: 150px; justify-content: center; }
-  .actions .play :global(svg) { color: #08210f; }
-  .actions .play:hover { background: #8de8a2; }
-  .actions .play.on { background: #13281a; color: var(--ok); }
+  .actions .play { background: var(--ok); color: var(--on-ok); min-width: 150px; justify-content: center; }
+  .actions .play :global(svg) { color: var(--on-ok); }
+  .actions .play:hover { background: var(--ok-hover); }
+  .actions .play.on { background: var(--ok-bg); color: var(--ok); }
   .actions .play.on :global(svg) { color: var(--ok); }
   .actions .danger { background: transparent; color: var(--error); }
   .actions .danger :global(svg) { color: var(--error); }
-  .actions .danger:hover { background: #2a1312; }
+  .actions .danger:hover { background: var(--error-bg); }
   .hint { margin: 14px 0 0; font-size: 15px; color: var(--second); }
   .empty { max-width: 560px; margin: 60px auto; text-align: center; }
   .empty .big { font: 700 40px var(--f-display); color: var(--faint); }

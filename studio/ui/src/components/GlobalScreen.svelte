@@ -338,7 +338,7 @@
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
-    background: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   }
   .cal { position: relative; width: 200px; height: 4px; border-radius: 2px; background: var(--raised); }
   .cal i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }

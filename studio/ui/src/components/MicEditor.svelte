@@ -293,7 +293,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.66); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%);
     /* the views and the curve follow the window's height, so the whole sheet fits a short screen */
@@ -370,7 +370,7 @@
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
-    background: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   }
   input[type='range']:disabled { cursor: default; }
 

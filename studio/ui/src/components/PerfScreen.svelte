@@ -488,7 +488,7 @@
   .file { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--surface); font-size: 13px; color: var(--second); word-break: break-all; }
   .file b { color: var(--primary); font: 600 16px var(--f-display); word-break: normal; }
   .side .toggle { align-self: flex-start; }
-  .buildlog { padding: 10px 14px; border-radius: 12px; background: #1f0605; }
+  .buildlog { padding: 10px 14px; border-radius: 12px; background: var(--error-bg); }
   .buildlog p { margin: 0; font-size: 14px; color: var(--error); }
   .buildlog pre {
     margin: 8px 0 0; max-height: 260px; overflow: auto; font: 500 12.5px/1.45 var(--f-value); color: var(--primary);

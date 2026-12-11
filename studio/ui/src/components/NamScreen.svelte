@@ -205,13 +205,13 @@
   .detail button .t3k { height: 13px; width: auto; }
   .detail .primary, .sheet .primary { background: var(--accent); color: var(--on-fill); }
   .detail .primary :global(svg) { color: var(--on-fill); }
-  .detail .primary:hover:not(:disabled), .sheet .primary:hover:not(:disabled) { background: #f7c169; }
+  .detail .primary:hover:not(:disabled), .sheet .primary:hover:not(:disabled) { background: var(--accent-hover); }
   /* replacing a capture: still the app's own action, but not the loud fill */
   .detail .warn { background: var(--accent-bg); color: var(--accent); }
   .detail .warn :global(svg) { color: var(--accent); }
   .detail .warn:hover { background: var(--accent-low); }
 
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 48px));
     padding: 22px 22px 20px; border-radius: 16px; background: var(--deep); box-shadow: var(--float-shadow);
@@ -244,8 +244,8 @@
   .sheet footer button { height: 36px; padding: 0 16px; background: var(--raised); }
   .sheet footer button:not(.primary):not(.danger):hover:not(:disabled) { background: var(--picked); }
   .sheet footer button:disabled { opacity: 0.5; cursor: default; }
-  .danger { background: var(--error) !important; color: #1f0605; }
-  .danger:hover:not(:disabled) { background: #ff7a77 !important; }
+  .danger { background: var(--error) !important; color: var(--on-error); }
+  .danger:hover:not(:disabled) { background: var(--error-hover) !important; }
   @media (max-width: 1240px) {
     .slots { width: 300px; grid-template-columns: 1fr; }
     .detail .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

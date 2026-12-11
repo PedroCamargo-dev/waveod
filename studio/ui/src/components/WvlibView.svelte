@@ -202,7 +202,7 @@
   .ghost :global(svg) { color: var(--second); }
   .ghost:hover:not(:disabled) { background: var(--raised); }
   .primary { background: var(--accent); color: var(--on-fill); }
-  .primary:hover:not(:disabled) { background: #f7c169; }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
 
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 24px; margin: 0 0 22px; }
   .facts dt { font-size: 13px; color: var(--quiet); }

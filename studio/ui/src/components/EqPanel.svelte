@@ -234,7 +234,7 @@
   }
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
-    background: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.15s;
+    background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.15s;
   }
   .cell:hover input[type='range']::-webkit-slider-thumb, input[type='range']:focus-visible::-webkit-slider-thumb { opacity: 1; }
   @media (max-width: 960px) { .params { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

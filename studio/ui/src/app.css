@@ -1,5 +1,5 @@
 /* waveod Studio: the pedal's identity (DESIGN.md). Tokens first, then the few global rules.
-   Colours are the pedal's theme roles (src/ui/theme.c, Dark); one typeface, Barlow Semi Condensed, as on the pedal. */
+   Colours are the pedal's theme roles (src/ui/theme.c: Dark here, the other three below); one typeface, Barlow Semi Condensed, as on the pedal. */
 
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-Medium.ttf'); font-weight: 400 500; }
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-SemiBold.ttf'); font-weight: 600; }
@@ -28,6 +28,19 @@
   --problem: #d9b77a;
   --problem-bg: #2b210e;
 
+  /* derived: hovers, text on red / green fills, tinted grounds, the veil behind a sheet */
+  --hover-mix: white;
+  --accent-hover: color-mix(in srgb, var(--accent) 80%, var(--hover-mix));
+  --error-hover: color-mix(in srgb, var(--error) 80%, var(--hover-mix));
+  --ok-hover: color-mix(in srgb, var(--ok) 80%, var(--hover-mix));
+  --on-error: #1f0605;
+  --on-ok: #08210f;
+  --error-bg: color-mix(in srgb, var(--error) 14%, var(--bg));
+  --ok-bg: color-mix(in srgb, var(--ok) 14%, var(--bg));
+  --veil: rgba(5, 5, 4, 0.62);
+  --veil-strong: color-mix(in srgb, var(--bg) 80%, transparent);
+  --thumb: var(--primary);
+
   /* the older names the screens not yet redrawn use, on the roles above */
   --line: var(--deep);
   --track: var(--raised);
@@ -51,6 +64,81 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   color-scheme: dark;
+}
+
+/* the pedal's other themes (GLOBAL › DISPLAY › THEME), the same roles: html[data-theme], set by lib/theme.svelte.ts */
+:root[data-theme='midnight'] {
+  --bg: #070a11;
+  --sunk: #0e131d;
+  --surface: #151b28;
+  --deep: #1b2232;
+  --raised: #232c3e;
+  --picked: #2f3a4f;
+  --edge: #3c4960;
+  --faint: #5b6780;
+  --quiet: #727f98;
+  --mid: #8895ad;
+  --second: #9ba8bf;
+  --primary: #f1f5fb;
+  --accent: #6fb8ff;
+  --accent-bg: #10263f;
+  --accent-low: #254465;
+  --on-fill: #06121f;
+  --ok: #6fe3a0;
+  --error: #ff5c68;
+  --problem: #d9b77a;
+  --problem-bg: #2a220f;
+}
+:root[data-theme='carbon'] {
+  --bg: #040404;
+  --sunk: #0d0d0d;
+  --surface: #171717;
+  --deep: #212121;
+  --raised: #2b2b2b;
+  --picked: #383838;
+  --edge: #4b4b4b;
+  --faint: #676767;
+  --quiet: #7b7b7b;
+  --mid: #919191;
+  --second: #a9a9a9;
+  --primary: #f6f6f6;
+  --accent: #ffffff;
+  --accent-bg: #404040;
+  --accent-low: #555555;
+  --on-fill: #101010;
+  --ok: #75df8f;
+  --error: #ff5a57;
+  --problem: #d9b77a;
+  --problem-bg: #2b210e;
+}
+:root[data-theme='light'] {
+  --bg: #e8e6e1;
+  --sunk: #f3f2ef;
+  --surface: #ffffff;
+  --deep: #e5e3de;
+  --raised: #dcdad5;
+  --picked: #cfcdc7;
+  --edge: #b4b2ac;
+  --faint: #8a8a8f;
+  --quiet: #6e6e74;
+  --mid: #606065;
+  --second: #56565b;
+  --primary: #151517;
+  --accent: #9c4e00;
+  --accent-bg: #fcebcf;
+  --accent-low: #e9c492;
+  --on-fill: #fefefe;
+  --ok: #127a42;
+  --error: #d3302d;
+  --problem: #6f4a00;
+  --problem-bg: #faeccd;
+  --hover-mix: black;
+  --thumb: #ffffff;
+  --on-error: #ffffff;
+  --on-ok: #ffffff;
+  --veil: rgba(40, 38, 34, 0.34);
+  --float-shadow: 0 12px 32px rgba(40, 38, 34, 0.22), 0 2px 6px rgba(40, 38, 34, 0.14);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }

@@ -169,7 +169,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 51; background: rgba(5, 5, 4, 0.62); animation: fade 0.18s; }
+  .veil { position: fixed; inset: 0; z-index: 51; background: var(--veil); animation: fade 0.18s; }
   .sheet {
     position: fixed; z-index: 52; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: min(760px, calc(100vw - 48px)); max-height: min(760px, calc(100vh - 48px));

@@ -84,7 +84,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); animation: fade 0.18s; }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); animation: fade 0.18s; }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow-y: auto;
@@ -126,9 +126,9 @@
   footer button:hover:not(:disabled) { background: var(--picked); }
   footer button:disabled { opacity: 0.5; cursor: default; }
   footer .primary { background: var(--accent); color: var(--on-fill); }
-  footer .primary:hover:not(:disabled) { background: #f7c169; }
-  footer .danger { background: var(--error); color: #1f0605; }
-  footer .danger:hover:not(:disabled) { background: #ff7a77; }
+  footer .primary:hover:not(:disabled) { background: var(--accent-hover); }
+  footer .danger { background: var(--error); color: var(--on-error); }
+  footer .danger:hover:not(:disabled) { background: var(--error-hover); }
   @keyframes fade { from { opacity: 0; } }
   @keyframes rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
 </style>
