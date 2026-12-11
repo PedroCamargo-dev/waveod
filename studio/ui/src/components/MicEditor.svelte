@@ -158,11 +158,10 @@
 <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mic-title" tabindex="-1" onkeydown={key} use:take>
   <header>
     <div class="title">
-      <span class="kicker">{t('mic.kicker')}</span>
-      <h3 id="mic-title">{blk?.name ?? ''}</h3>
+      <h3 id="mic-title"><span class="kicker">{t('mic.kicker')}</span>{blk?.name ?? ''}</h3>
     </div>
     <button class="ghost" onclick={neutral} title={t('mic.neutral_title')}>
-      <Icon name="loop" size={15} stroke={2} /> {t('mic.neutral')}
+      <Icon name="loop" size={16} stroke={2} />{t('mic.neutral')}
     </button>
     <button class="close" onclick={onclose} aria-label={t('mic.close')}><Icon name="close" size={18} stroke={2.2} /></button>
   </header>
@@ -244,7 +243,7 @@
       <label class="val">
         <span class="n">{x.name}</span>
         <b>{x.word} <em>{x.unit ? `${Math.round(x.v)}${x.unit}` : signed(x.v)}</em></b>
-        <input type="range" min={x.min} max={x.max} step="1" value={x.v}
+        <input type="range" min={x.min} max={x.max} step="1" value={x.v} style:--p="{((x.v - x.min) / (x.max - x.min)) * 100}%"
                oninput={(e) => set(x.which as keyof typeof P, Number(e.currentTarget.value))} />
       </label>
     {/each}
@@ -261,13 +260,13 @@
       <label class="val" class:dimmed={!bOn}>
         <span class="n">{t('mic.mix')}</span>
         <b><em>{mixText(B.mix?.value ?? 0)}</em></b>
-        <input type="range" min="-100" max="100" step="1" value={B.mix?.value ?? 0} disabled={!bOn}
+        <input type="range" min="-100" max="100" step="1" value={B.mix?.value ?? 0} disabled={!bOn} style:--p="{((B.mix?.value ?? 0) + 100) / 2}%"
                oninput={(e) => setB('mix', Number(e.currentTarget.value))} />
       </label>
       <label class="val" class:dimmed={!bOn}>
         <span class="n">{t('mic.delay')}</span>
         <b><em>{(B.delay?.value ?? 0).toFixed(2)} ms</em></b>
-        <input type="range" min="0" max={B.delay?.max ?? 1} step="0.01" value={B.delay?.value ?? 0} disabled={!bOn}
+        <input type="range" min="0" max={B.delay?.max ?? 1} step="0.01" value={B.delay?.value ?? 0} disabled={!bOn} style:--p="{((B.delay?.value ?? 0) / (B.delay?.max || 1)) * 100}%"
                oninput={(e) => setB('delay', Number(e.currentTarget.value))} />
       </label>
       <label class="check" class:dimmed={!bOn}>
@@ -294,87 +293,114 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.66); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%);
     /* the views and the curve follow the window's height, so the whole sheet fits a short screen */
-    --view-h: clamp(120px, calc(52vh - 190px), 280px);
-    --curve-h: clamp(60px, calc(22vh - 64px), 130px);
+    --view-h: clamp(120px, calc(52vh - 210px), 280px);
+    --curve-h: clamp(60px, calc(22vh - 70px), 130px);
     width: min(980px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow-y: auto;
-    padding: 14px 20px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-off);
-    box-shadow: var(--float-shadow);
+    padding: 20px 24px 22px; border-radius: 16px; background: var(--deep); box-shadow: var(--float-shadow);
   }
   .sheet:focus { outline: none; }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
   .title { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
-  .mics { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px; }
-  .kicker { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-  h3 { margin: 2px 0 0; font: 700 24px/1.1 var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
-  .seg button { height: 30px; padding: 0 12px; border-radius: 7px; font: 600 14px var(--f-display); color: var(--label); white-space: nowrap; }
-  .seg button:hover:not(.on) { color: var(--text); background: var(--track); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
-  .ghost { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--r-sm);
-           border: 1px solid var(--border-off); font: 600 14px var(--f-display); white-space: nowrap; }
-  .ghost:hover { background: var(--track); }
-  .close { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); color: var(--label); }
-  .close:hover { background: var(--track); color: var(--text); }
+  h3 { display: flex; align-items: center; gap: 12px; margin: 0; font: 600 28px/32px var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kicker {
+    flex: none; padding: 4px 10px; border-radius: 12px; background: var(--accent-bg); color: var(--accent);
+    font: 600 13px/16px var(--f-display);
+  }
+  .mics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; }
+  .seg { display: flex; gap: 2px; height: 34px; padding: 3px; border-radius: 17px; background: var(--surface); }
+  .seg button {
+    padding: 0 12px; border-radius: 14px; font: 600 15px var(--f-display); color: var(--second); white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg button:hover:not(.on) { color: var(--primary); }
+  .seg button.on { background: var(--raised); color: var(--primary); }
+  .ghost {
+    display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px;
+    background: var(--raised); font: 600 15px var(--f-display); color: var(--primary); white-space: nowrap;
+  }
+  .ghost :global(svg) { color: var(--second); }
+  .ghost:hover { background: var(--picked); }
+  .close { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 16px; background: var(--raised); color: var(--second); }
+  .close:hover { background: var(--picked); color: var(--primary); }
 
-  .views { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
-  figure { margin: 0; }
-  figcaption { margin: 0 0 6px; font: 600 12.5px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
-  figcaption span { margin-left: 8px; font: 400 12px var(--f-body); letter-spacing: 0; text-transform: none; color: var(--off); }
-  .views svg { display: block; height: var(--view-h); border-radius: 10px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  /* each view in a black card, its name inside */
+  .views { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  figure { margin: 0; padding: 12px 14px 14px; border-radius: 12px; background: var(--bg); }
+  figcaption { margin: 0 0 6px; font: 500 14px var(--f-display); color: var(--second); }
+  figcaption span { margin-left: 8px; font-size: 13px; color: var(--quiet); }
+  .views svg { display: block; height: var(--view-h); touch-action: none; cursor: crosshair; }
   .views svg:focus { outline: none; }
   .front svg { width: var(--view-h); }
   .side svg { width: 100%; }
-  .surround { fill: var(--line); stroke: var(--wire); stroke-width: 2; }
-  .cone { fill: var(--track); stroke: var(--border-off); stroke-width: 1; }
-  .ring { fill: none; stroke: var(--line); stroke-width: 1; }
-  .cap { fill: var(--border-off); stroke: var(--wire); stroke-width: 1; }
-  .ray { stroke: var(--off); stroke-width: 1; }
-  .mic { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
-  .dot { fill: var(--bg); }
-  .spk { stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; }
-  .capside { fill: none; stroke: var(--border-off); stroke-width: 2.5; stroke-linejoin: round; }
-  .grille { stroke: var(--off); stroke-width: 2.5; stroke-dasharray: 3 4; }
-  .axis { stroke: var(--line); stroke-width: 1; }
-  .tick { stroke: var(--dim); stroke-width: 1.5; }
-  .body { stroke: var(--label); stroke-width: 12; stroke-linecap: round; }
+  .surround { fill: var(--sunk); stroke: var(--raised); stroke-width: 2; }
+  .cone { fill: var(--surface); stroke: var(--raised); stroke-width: 1; }
+  .ring { fill: none; stroke: var(--raised); stroke-width: 1; }
+  .cap { fill: var(--deep); stroke: var(--edge); stroke-width: 1; }
+  .ray { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.8; }
+  .mic { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+  .dot { fill: var(--accent); }
+  .spk { stroke: var(--edge); stroke-width: 2.5; stroke-linecap: round; }
+  .capside { fill: none; stroke: var(--raised); stroke-width: 2.5; stroke-linejoin: round; }
+  .grille { stroke: var(--quiet); stroke-width: 2.5; stroke-dasharray: 3 4; }
+  .axis { stroke: var(--surface); stroke-width: 1; }
+  .tick { stroke: var(--faint); stroke-width: 1.5; }
+  .body { stroke: var(--accent-low); stroke-width: 12; stroke-linecap: round; }
   .body.slim { stroke-width: 9; }
-  .head { stroke: var(--text); stroke-width: 12; stroke-linecap: round; }
+  .head { stroke: var(--second); stroke-width: 12; stroke-linecap: round; }
   .tip { stroke: var(--accent); stroke-width: 14; stroke-linecap: round; }
   .tail { fill: var(--bg); stroke: var(--accent); stroke-width: 2; cursor: grab; }
 
-  .values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 12px 0 10px; }
-  .val { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
-  .val .n { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .val b { font: 600 15px var(--f-display); text-align: right; }
-  .val em { font: 500 13px var(--f-value); font-style: normal; color: var(--label); margin-left: 4px; }
-  .val input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); cursor: pointer; }
+  /* the three values as cards: name, value, a thin amber track */
+  .values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .val { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px 10px; border-radius: 12px; background: var(--surface); }
+  .val .n { font-size: 14px; color: var(--second); }
+  .val b { font: 600 17px var(--f-display); text-align: right; color: var(--primary); }
+  .val em { font: 500 14px var(--f-display); font-style: normal; color: var(--quiet); margin-left: 4px; }
+  input[type='range'] {
+    grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 4px 0 0;
+    background: transparent; cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--raised) var(--p, 0%));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+    background: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  input[type='range']:disabled { cursor: default; }
 
-  .curve svg { display: block; width: 100%; height: var(--curve-h); border-radius: 10px; background: var(--bg); }
-  .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .zero { stroke: var(--wire); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .curve svg { display: block; width: 100%; height: var(--curve-h); }
+  .grid { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .zero { stroke: var(--raised); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .change { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-  .change.other, .change.dim { stroke: var(--off); stroke-width: 1.5; }
+  .change.other, .change.dim { stroke: var(--quiet); stroke-width: 1.5; }
 
-  .seg.ab button.off:not(.on) { color: var(--off); }
-  .mic.dim { fill: var(--off); }
-  .body.other { stroke: var(--line); stroke-width: 10; }
-  .tip.other { stroke: var(--off); stroke-width: 11; }
-  g.dim .tip, g.dim .head { stroke: var(--off); }
-  g.dim .tail { stroke: var(--off); }
-  .pair { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto; gap: 18px;
-          align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
-  .pair select { grid-column: 1 / -1; height: 32px; padding: 0 8px; border-radius: var(--r-sm); background: var(--bg);
-                 color: var(--text); border: 1px solid var(--border-off); font: 600 14px var(--f-display); }
+  .seg.ab button.off:not(.on) { color: var(--quiet); }
+  .mic.dim { fill: var(--surface); stroke: var(--quiet); }
+  .body.other { stroke: var(--surface); stroke-width: 10; }
+  .tip.other { stroke: var(--quiet); stroke-width: 11; }
+  g.dim .body { stroke: var(--surface); }
+  g.dim .tip, g.dim .head { stroke: var(--quiet); }
+  g.dim .tail { stroke: var(--quiet); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) auto; gap: 12px; align-items: stretch; }
+  .pair select {
+    grid-column: 1 / -1; height: 34px; margin-top: 4px; padding: 0 10px; border: 0; border-radius: 10px;
+    background: var(--raised); color: var(--primary); font: 600 15px var(--f-display); cursor: pointer;
+  }
   .dimmed { opacity: 0.45; }
-  .check { display: flex; align-items: center; gap: 8px; height: 32px; font: 600 13px var(--f-display); white-space: nowrap; }
+  .check {
+    display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; background: var(--surface);
+    font: 600 15px var(--f-display); white-space: nowrap; cursor: pointer;
+  }
   .check input { accent-color: var(--accent); width: 16px; height: 16px; }
-  .note { margin: 6px 0 0; font: 400 12.5px var(--f-body); color: var(--off); }
+  .note { margin: 8px 2px 0; font-size: 14px; color: var(--quiet); }
   .curve { margin-top: 12px; }
-  .curve .axis { position: relative; height: 18px; font: 500 11px var(--f-value); color: var(--off); stroke: none; }
+  .curve .axis { position: relative; height: 18px; font: 500 12px var(--f-display); color: var(--quiet); stroke: none; }
   .curve .axis span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
   .curve .axis .db { right: 4px; left: auto; transform: none; top: calc(4px - var(--curve-h)); }
   @media (max-height: 680px) {
