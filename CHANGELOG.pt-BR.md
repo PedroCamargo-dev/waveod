@@ -4,6 +4,48 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Uma interface nova na pedaleira. Todas as telas foram desenhadas de novo: formas preenchidas sobre o fundo escuro
+  em vez de molduras, âmbar só para o que está ativo, textos em sentence case e palavras simples, e letras pequenas
+  maiores (rótulos de 14 px, etiquetas de 15, corpo de 16), que se leem melhor de pé. A barra do topo tem botões
+  redondos, o modo pelo nome, BPM, Vol e a cena como pílulas, um ponto em Save enquanto o preset tem alterações não
+  salvas, e os medidores como uma faixa fina na borda. A home Preset mostra a cadeia em blocos, o que A a D carregam
+  e os três knobs rápidos em cartões; a home Stomp, um cartão por footswitch, com o que ele faz quando segurado; a
+  home Scenes, cada cena com os seus blocos. O botão **EFFECTS** agora abre a cadeia de quase todas as telas; o modo
+  muda como antes com **BANK −** e **BANK +** juntos, com o botão de modo da barra do topo ou por MIDI. Os
+  footswitches externos se chamam `External 1` e `External 2`.
+- Os controles na pedaleira, no visual novo: o mapa dos footswitches tem botões Presets, Stomp e Scenes para o modo
+  que mostra, um cartão por footswitch com a primeira ação e o que ele faz segurado, e os pares como chips sob os
+  seus dois footswitches. A tela de um footswitch lista as ações por tipo de pisada (`Press`, `Hold`, `Second`), e
+  cada grupo diz de onde vêm as ações: de todos os presets, `This preset` ou `Nothing here`, trocado com um toque. A
+  tela de um pedal de expressão mostra a faixa de cada ação, do calcanhar à ponta, com a posição do pedal sobre
+  ela. Escolher para onde vai uma ação mostra os blocos da cadeia numa faixa, depois cenas, funções, moduladores e
+  MIDI. Olhar uma ação de todos os presets não a copia mais para o preset, e uma ação removida fica removida.
+  Experimental: na cadeia, **CTRL** com um bloco selecionado o liga ao próximo footswitch que você pisar (liga e
+  desliga no modo Stomp), ou a um pedal ou a um CC MIDI; o mesmo footswitch de novo remove a ligação.
+- Temas de cor: Settings › `Display` › `Theme` escolhe `Dark` (de fábrica), `Midnight` (um fundo preto-azulado com
+  azul para o que está ativo), `Carbon` (preto e branco, com cor só nos blocos) ou `Light` (cartões brancos sobre um
+  fundo claro, com as cores dos blocos refeitas para ele). Muda na hora.
+- A home Scenes pode mostrar a cadeia: Settings › `Display` › `Scenes screen` em `Chain` desenha um mapa pequeno da
+  cadeia sobre as quatro cenas, cada bloco aceso na sua cor enquanto está ligado e acompanhando a cena que toca;
+  `Chain + bank` também põe **BANK −** e **BANK +** sobre as cenas 3 e 4, como nos footswitches. `Cards` (de
+  fábrica) é a tela como era. O waveod Studio tem o ajuste em Settings › Display quando o pedal o informa.
+- Um medidor MEM mostra quanto da memória dos efeitos o preset que toca usa (o mais cheio dos seus espaços:
+  código, constantes, estado, buffers): cinza, ao lado do DSP nos medidores da barra do topo, e na tela Menu como
+  `DSP n%  MEM n%`.
+- Cabem dois blocos NAM num preset: a memória de estado dos efeitos cresce de 192 para 272 KB. Os módulos antigos
+  Split, Path B e Merge do firmware original saíram (o roteamento da própria cadeia os substituiu); um preset que
+  ainda tenha um deles o toca como bloco ausente, que deixa o sinal passar.
+- A barra de status do waveod Studio mostra o que a barra do topo da pedaleira mostra: os medidores IN e OUT, a
+  carga do DSP, a temperatura e o clock da CPU, e o MEM (âmbar a partir de 75 %, vermelho a partir de 90 %).
+  Precisa de uma pedaleira cujo waveod os envie (protocolo 21); o MEM some numa que não o informa.
+- A aba Effects do waveod Studio explora o wvlib, a biblioteca de módulos de efeito da comunidade: busca, filtros
+  por menu, a página de um efeito, Install e Install and try (grava o módulo na pedaleira e o põe no preset em
+  edição). Contribuição de Pedro Camargo (#21).
+- O manual do usuário (docs/manual) foi escrito de novo para as telas novas, em inglês e português, com todas as
+  imagens tiradas de novo.
+- Para desenvolvedores: `waveod-sim window` abre a tela da pedaleira numa janela no Windows e roda o firmware em
+  velocidade real (o mouse é a tela de toque, o teclado os footswitches, botões, knobs e pedais; F12 salva uma
+  imagem); `waveod-sim.bat` compila o simulador e o abre.
 - O waveod Studio ganhou o visual novo da pedaleira: as mesmas cores, fonte (Barlow Semi Condensed) e palavras das
   telas da pedaleira, em todas as abas, folhas e perguntas. Os quatro temas da pedaleira (Dark, Midnight, Carbon,
   Light) são escolhidos no botão de sol / lua ao lado do idioma e ficam guardados entre as sessões. A aba GRID
@@ -14,7 +56,7 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   - Um parâmetro que um modulador move mostra isso no knob: um arco fino sobre a faixa que o modulador percorre, e
     o ponteiro segue o valor que a pedaleira toca agora (lido dez vezes por segundo, então um LFO rápido aparece
     em amostras).
-  - A GRID marca os blocos que mudam de uma cena para outra, com quatro barrinhas (C1 a C4, acesas onde o bloco
+  - A aba Chain marca os blocos que mudam de uma cena para outra, com quatro barrinhas (C1 a C4, acesas onde o bloco
     está ligado). Um bloco selecionado que está ligado em umas cenas e desligado em outras mostra quais, e
     `Same in every scene` aplica o ligado ou desligado da cena ativa nas quatro.
   - Um parâmetro de cena cujos valores diferem entre as cenas tem uma marca por cena em volta do knob, a da cena que
@@ -40,24 +82,24 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   que está tocando com alterações não salvas, que vão junto; a pedaleira então toca um preset vazio nessa posição.
   Um preset de fábrica, ou um salvo com o firmware original, é apagado só do waveod: o firmware original guarda a
   própria cópia. O Studio mostra Delete com uma pedaleira cujo waveod já tem isso (protocolo 22).
-- Auto cab: escolher um amplificador também põe o gabinete que combina com ele (o firmware original da pedaleira
-  tem isso como Auto CAB Match). Todo bloco Cabinet por onde o som do amplificador passa, até o próximo
-  amplificador ou Clone, muda para o gabinete desse amplificador; com duas pistas, um gabinete na outra pista fica,
-  e também um depois do merge quando cada pista tem o seu amplificador. Só o gabinete muda: o volume, os cortes e os
-  microfones do bloco ficam como estavam. Os blocos IR nunca mudam, nenhum bloco é adicionado, e um gabinete que
-  você mesmo escolhe fica até você escolher um amplificador de novo. Vem ligado de fábrica (o ajuste é o do próprio
-  firmware original, então uma pedaleira que o tinha desligado lá continua desligada), o que quer dizer que
-  experimentar um amplificador depois do outro na lista de modelos agora muda o gabinete a cada vez. Settings ›
-  Presets › Auto cab desliga; o waveod Studio tem o ajuste em Global › Presets, como Auto cab, quando o pedal o
-  informa. Amplificadores instalados pelo waveod Studio e capturas Clone não têm gabinete próprio e não mudam nenhum.
+- Auto cab: escolher um amplificador também põe o gabinete que combina com ele (o firmware original da pedaleira tem
+  isso como Auto CAB Match). Todo bloco Cabinet por onde o som do amplificador passa, até o próximo amplificador ou
+  Clone, muda para o gabinete desse amplificador; com duas pistas, um gabinete na outra pista fica, e também um
+  depois do merge quando cada pista tem o seu amplificador. Só o gabinete muda: o volume, os cortes e os microfones
+  do bloco ficam como estavam. Os blocos IR nunca mudam, nenhum bloco é adicionado, e um gabinete que você mesmo
+  escolhe fica até você escolher um amplificador de novo. Vem ligado de fábrica (o ajuste é o do próprio firmware
+  original, então uma pedaleira que o tinha desligado lá continua desligada), o que quer dizer que experimentar um
+  amplificador depois do outro na lista de modelos agora muda o gabinete a cada vez. Settings › Presets › Auto cab
+  desliga; o waveod Studio tem o ajuste em Settings › Presets, como Auto cab, quando o pedal o informa.
+  Amplificadores instalados pelo waveod Studio e capturas Clone não têm gabinete próprio e não mudam nenhum.
 - Um footswitch cuja ação própria num preset troca de preset (uma função de preset ou de banco) podia saltar duas
   vezes: o preset de destino executava a ação dele para o mesmo footswitch no mesmo pisão. Agora salta uma vez só,
-  também quando a função está em `Right away` e quando é um control change MIDI que faz a troca. Uma ação de todos os
-  presets continua como antes: o que vem depois da função de preset no mesmo footswitch (uma cena, por exemplo)
+  também quando a função está em `Right away` e quando é um control change MIDI que faz a troca. Uma ação de todos
+  os presets continua como antes: o que vem depois da função de preset no mesmo footswitch (uma cena, por exemplo)
   ainda é executado, no preset recém-carregado.
 - A visualização das seis cordas do afinador pode ser desligada: Settings › Tuner › Six-string view (On de fábrica)
   em Off deixa as seis cordas de fora, e o afinador sempre lê uma nota só, mesmo com várias cordas soando. O waveod
-  Studio tem o ajuste em Global › Tuner, como Six-string view, quando o pedal o informa. O grupo Tuner agora
+  Studio tem o ajuste em Settings › Tuner, como Six-string view, quando o pedal o informa. O grupo Tuner agora
   tem quatro ajustes: apertar MENU nele mostra os próximos, como nos outros grupos, e tocar no grupo de novo abre o
   afinador.
 - O waveod Studio explora o [TONE3000](https://www.tone3000.com): nas telas NAM e IRs, Browse TONE3000 abre o
@@ -80,22 +122,43 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   aquela versão. A verificação vem ligada e se desliga na aba Pedal, que também tem Verificar agora. Só são pedidas
   ao GitHub as informações públicas da versão: nada sobre você ou o seu pedal é enviado. Um firmware compilado
   entre versões não é comparado.
-- No modo SCENES, BANK − e BANK + agora trocam de banco como nos outros modos: com GLOBAL › PRESETS › BANK
-  SELECT em WAIT (o ajuste de fábrica) eles abrem a tela BANK; em INSTANT carregam o banco seguinte na hora. Antes
-  eles passavam para o preset anterior ou o próximo. Os dois cartões de cima da tela SCENES mostram o que as teclas
-  fazem. Uma tabela global de controles salva antes também muda, a não ser que você tenha posto outra coisa
-  nessas teclas.
-- Corrigido: depois de um DSP OVERLOAD, o footswitch da cena que estava tocando (em geral o A, cena 1) chamava
-  essa cena com todos os blocos desligados, enquanto as outras cenas ainda traziam o som de volta. Agora a
-  sobrecarga desliga os blocos sem mexer nas cenas: o footswitch de qualquer cena, o da ativa também, liga os
-  blocos dela de novo. O aviso também acende a tela que o SCREEN TIMEOUT tinha apagado.
-- Corrigido: um gatilho de ADSR aprendido num footswitch (MODULATORS › + TRIGGER) tomava o lugar do que a tecla
-  fazia pelos controles globais: no modo SCENES, a tecla com gatilho parava de chamar a cena dela. Agora o gatilho
-  se junta a esses links. Num preset salvo com um gatilho assim, acrescente a cena de volta na tela CONTROLS da
-  tecla.
+- No modo Scenes, BANK − e BANK + agora trocam de banco como nos outros modos: com Settings › `Presets` › `Bank
+  change` em `Wait` (de fábrica) eles abrem a seleção de banco; em `Instant` carregam o banco seguinte na hora.
+  Antes eles passavam para o preset anterior ou o próximo. A home Scenes mostra o que as teclas fazem. Uma tabela
+  global de controles salva antes também muda, a não ser que você tenha posto outra coisa nessas teclas.
+- Overclock: Settings › `About` › `Faster processor` roda o processador a 696 ou 720 MHz, ou a 792 ou 816 MHz
+  (experimentais), em vez dos 600 MHz originais (o ajuste de fábrica). Os efeitos ganham espaço na mesma proporção:
+  20 % a mais a 720 MHz, 36 % a mais a 816, então um preset que sobrecarrega a 600 MHz pode tocar. Os clocks mais
+  rápidos precisam de uma tensão de núcleo maior, e o chip esquenta mais e pode durar menos, por isso ligá-lo a
+  partir de 600 MHz mostra um aviso e pede que você digite TURBO; passar entre os clocks rápidos, ou voltar para
+  600 MHz, é imediato. A linha `CPU · RAM · flash` logo abaixo mostra os clocks que a pedaleira mede. A pedaleira
+  volta sozinha para 600 MHz depois de um travamento com o overclock ligado, e quando você segura EXIT ao ligar.
+- Proteção de temperatura da CPU: quando o processador fica a 85 °C ou mais por 3 segundos com o overclock ligado,
+  a pedaleira volta para 600 MHz e avisa (`CPU too hot`); ligue o overclock de novo depois que ela esfriar. A 95 °C
+  a proteção do próprio chip reinicia a pedaleira, seja qual for o clock; a inicialização seguinte avisa que a CPU
+  superaqueceu e sobe a 600 MHz.
+- Mudar `Faster processor` não arrisca mais um reinício quando o preset está perto do limite: a proteção contra
+  sobrecarga acompanha o clock novo na hora.
+- O MIDI clock de saída (Settings › `MIDI` › `Send clock`) funciona: o timer dele contava um clock de entrada que
+  não roda nesta pedaleira, então nenhum clock era enviado. Agora conta o mesmo clock de 24 MHz que o resto do
+  firmware usa, que o overclock não muda. Conferido por USB a 211 BPM com a CPU a 816 MHz (211,02 BPM medidos no
+  computador); a saída TRS usa o mesmo timer, mas não foi conferida com equipamento MIDI.
+- Corrigido: depois de `Too much for the processor`, o footswitch da cena que estava tocando (em geral o A, cena 1)
+  chamava essa cena com todos os blocos desligados, enquanto as outras cenas ainda traziam o som de volta. Agora a
+  sobrecarga desliga os blocos sem mexer nas cenas: o footswitch de qualquer cena, o da ativa também, liga os blocos
+  dela de novo. O aviso também acende a tela que o `Screen turns off` tinha apagado.
+- Corrigido: um gatilho de ADSR aprendido num footswitch (na tela dos moduladores) tomava o lugar do que a tecla
+  fazia pelos controles globais: no modo Scenes, a tecla com gatilho parava de chamar a cena dela. Agora o gatilho
+  se junta a esses links. Num preset salvo com um gatilho assim, acrescente a cena de volta na tela do
+  footswitch, em Controls.
 - Um footswitch em ALTERNATE não passa mais para uma função sem links. Antes ele ia para a função vazia depois de
   dois segundos e não fazia nada até ser segurado de novo; agora segurá-lo vale como uma pisada normal.
-- Corrigido: uma cor de footswitch definida só para o modo SCENES não era salva com o preset.
+- Corrigido: uma cor de footswitch definida só para o modo Scenes não era salva com o preset.
+- Corrigido: parar ou apagar o looper deixava a gravação automática esperando a guitarra.
+- Corrigido: as ações definidas para pisar de novo no footswitch do preset que toca ignoravam as de `Hold` e `Only
+  while held`. Segurar esse footswitch agora as executa no lugar das do próprio footswitch (sem nenhuma, as dele
+  valem como antes).
+- Corrigido: salvar trocando com uma posição livre deixava um preset vazio na posição antiga; agora ela fica livre.
 
 ## v0.4.1
 

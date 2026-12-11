@@ -4,6 +4,46 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- A new interface on the pedal. Every screen is drawn again: filled shapes on the dark ground instead of frames,
+  amber only for what is active, sentence case and plain words, and bigger small type (labels 14 px, tags 15, body
+  16) that reads better from standing height. The top bar has round buttons, the mode by its name, BPM, Vol and the
+  scene as pills, a dot on Save while the preset has unsaved changes, and the meters as a thin strip along its edge.
+  The Preset home shows the chain as tiles, what A to D load and the three quick knobs as cards; the Stomp home a
+  card per footswitch, with what a hold does; the Scenes home each scene with its blocks. The **EFFECTS** button now
+  opens the chain from almost every screen; the mode changes as before with **BANK −** and **BANK +** together, the
+  top bar's mode button or MIDI. The external footswitches are called `External 1` and `External 2`.
+- Controls on the pedal, in the new look: the footswitch map has Presets, Stomp and Scenes buttons for the mode it
+  shows, a card per footswitch with its first action and its hold, and the pairs as chips under their two
+  footswitches. A footswitch's screen lists its actions by kind of press (`Press`, `Hold`, `Second`), each group
+  saying where its actions come from: every preset, `This preset` or `Nothing here`, changed with a tap. An
+  expression pedal's screen shows each action's heel-to-toe range with the pedal's position on it. Choosing where
+  an action goes shows the chain's blocks as a strip, then scenes, functions, modulators and MIDI. Looking at an
+  action of every preset no longer copies it into the preset, and an action removed stays removed. Experimental:
+  on the chain, **CTRL** with a block selected links it to the footswitch you step on next (on and off in Stomp
+  mode), or to a pedal or a MIDI CC; the same footswitch again removes the link.
+- Colour themes: Settings › `Display` › `Theme` chooses `Dark` (as the pedal comes), `Midnight` (a blue-black
+  ground with blue for what is active), `Carbon` (black and white, colour only in the blocks) or `Light` (white
+  cards on a light ground, the blocks' colours remade for it). It changes at once.
+- The Scenes home can show the chain: Settings › `Display` › `Scenes screen` set to `Chain` draws a small map of the
+  chain over the four scenes, each block lit in its colour while it is on and following the scene that plays;
+  `Chain + bank` also puts **BANK −** and **BANK +** over scenes 3 and 4, like the footswitches. `Cards` (as the
+  pedal comes) is the screen as it was. waveod Studio has it in Settings › Display when the pedal reports it.
+- A MEM meter shows how full the effects' memory is for the preset that plays (the fullest of its pools: code,
+  constants, state, buffers): grey, next to DSP in the top bar's meters, and on the Menu screen as `DSP n%  MEM n%`.
+- Two NAM blocks fit in a preset: the effects' state memory grows from 192 to 272 KB. The old Split, Path B and
+  Merge modules for the original firmware are gone (the chain's own routing replaced them); a preset that still
+  has one plays it as a missing block that passes the signal on.
+- waveod Studio's status bar shows what the pedal's top bar does: IN and OUT meters, the DSP load, the CPU's
+  temperature and clock, and MEM (amber from 75 %, red from 90 %). Needs a pedal whose waveod sends them
+  (protocol 21); MEM hides on one that does not report it.
+- waveod Studio's Effects tab browses wvlib, the community's library of effect modules: search, menu filters, an
+  effect's page, Install, and Install and try (writes the module to the pedal and drops it into the edited preset).
+  Contributed by Pedro Camargo (#21).
+- The user manual (docs/manual) is written again for the new screens, in English and Portuguese, with every
+  picture taken again.
+- For developers: `waveod-sim window` opens the pedal's screen in a window on Windows and runs the firmware at real
+  speed (the mouse is the touch screen, the keyboard the footswitches, buttons, knobs and pedals; F12 saves a
+  picture); `waveod-sim.bat` builds the simulator and opens it.
 - waveod Studio has the pedal's new look: the same colours, typeface (Barlow Semi Condensed) and words as the
   pedal's screens, on every tab, sheet and question. The pedal's four themes (Dark, Midnight, Carbon, Light) are
   picked with the sun / moon button by the language and kept between sessions. The GRID tab is now `Chain` and
@@ -12,7 +52,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - waveod Studio, editing the sound:
   - A parameter a modulator moves shows it on its knob: a thin arc over the range the modulator sweeps, and the
     pointer follows the value the pedal plays now (read ten times a second, so a fast LFO looks sampled).
-  - The GRID marks the blocks that change from scene to scene, with four small bars (C1 to C4, lit where the
+  - The Chain tab marks the blocks that change from scene to scene, with four small bars (C1 to C4, lit where the
     block is on). A selected block that is on in some scenes and off in others shows which, and `Same in every
     scene` sets the active scene's on or off in all four.
   - A scene parameter whose values differ between scenes has a tick per scene around its knob, the playing
@@ -37,14 +77,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   with unsaved changes, which go too; the pedal then plays an empty preset at that place. A factory preset, or one
   saved with the original firmware, is deleted from waveod only: the original firmware keeps its own copy. The
   Studio shows Delete with a pedal whose waveod has it (protocol 22).
-- Auto cab: choosing an amp also sets the cabinet that goes with it (the pedal's original firmware has this as
-  Auto CAB Match). Every Cabinet block the amp's sound goes through, up to the next amp or Clone, changes to that
-  amp's cabinet; with two paths, a cabinet on the other path stays, and so does one after the merge when each path
-  has its own amp. Only the cabinet changes: the block's level, cuts and microphones stay as they were. IR blocks
-  never change, no block is added, and a cabinet you choose yourself stays until you choose an amp again. It is on
-  as the pedal comes (the setting is the original firmware's own, so a pedal that had it off there stays off), which
-  means trying one amp after another in the model list now changes the cabinet each time. Settings › Presets › Auto
-  cab turns it off; waveod Studio has it in Global › Presets, as Auto cab, when the pedal reports it. Amps installed
+- Auto cab: choosing an amp also sets the cabinet that goes with it (the pedal's original firmware has this as Auto
+  CAB Match). Every Cabinet block the amp's sound goes through, up to the next amp or Clone, changes to that amp's
+  cabinet; with two paths, a cabinet on the other path stays, and so does one after the merge when each path has its
+  own amp. Only the cabinet changes: the block's level, cuts and microphones stay as they were. IR blocks never
+  change, no block is added, and a cabinet you choose yourself stays until you choose an amp again. It is on as the
+  pedal comes (the setting is the original firmware's own, so a pedal that had it off there stays off), which means
+  trying one amp after another in the model list now changes the cabinet each time. Settings › Presets › Auto cab
+  turns it off; waveod Studio has it in Settings › Presets, as Auto cab, when the pedal reports it. Amps installed
   from waveod Studio and Clone captures have no cabinet of their own and change none.
 - A footswitch whose own action in a preset changes preset (a preset or bank function) could jump twice: the preset
   it landed on ran its own action for the same footswitch in the same press. It jumps once now, also when the
@@ -53,7 +93,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   loaded.
 - The tuner's strummed view can be turned off: Settings › Tuner › Six-string view (On as the pedal comes) set to Off
   leaves the six strings out, and the tuner always reads one note, even when several strings ring. waveod Studio has
-  it in Global › Tuner, as Six-string view, when the pedal reports it. The Tuner group has four settings now, so
+  it in Settings › Tuner, as Six-string view, when the pedal reports it. The Tuner group has four settings now, so
   pushing MENU on it shows the next ones, as on the other groups; tapping the group again opens the tuner.
 - waveod Studio browses [TONE3000](https://www.tone3000.com): on the NAM and IRs screens, Browse TONE3000 opens
   its catalog in a window of the Studio, showing only what the slot takes (NAM A2 captures, which run on the
@@ -75,38 +115,42 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   check is on by default and turns off in the Pedal tab, which also has Check now. Only GitHub's public release
   information is asked for: nothing about you or your pedal is sent. A firmware built between releases is not
   compared.
-- In SCENES mode, BANK − and BANK + now change banks like in the other modes: with GLOBAL › PRESETS › BANK
-  SELECT on WAIT (the factory setting) they open the BANK screen, on INSTANT they load the next bank at once. They
-  used to step to the previous or next preset. The SCENES screen's two top cards show what the keys do. A global
-  controls table saved earlier changes too, unless you had set those keys to something else.
-- Overclock: GLOBAL › SYSTEM › CPU CLOCK runs the processor at 696 or 720 MHz, or at an experimental 792 or 816
-  MHz, instead of the original 600 MHz (the factory setting). The effects get room in proportion: 20 % more at
-  720 MHz, 36 % more at 816, so a preset that overloads at 600 MHz can play. The faster clocks need a higher core
-  voltage, and the chip runs hotter and may not last as long, so turning it on from 600 MHz shows a warning and
-  asks you to type TURBO; moving between the faster clocks, or back to 600 MHz, is immediate. The CPU/RAM/FLASH
-  row below it shows the clocks the pedal measures. The pedal goes back to 600 MHz by itself after a crash with the
+- In Scenes mode, BANK − and BANK + now change banks like in the other modes: with Settings › `Presets` › `Bank
+  change` on `Wait` (as the pedal comes) they open the bank selection, on `Instant` they load the next bank at once.
+  They used to step to the previous or next preset. The Scenes home shows what the keys do. A global controls table
+  saved earlier changes too, unless you had set those keys to something else.
+- Overclock: Settings › `About` › `Faster processor` runs the processor at 696 or 720 MHz, or at an experimental 792
+  or 816 MHz, instead of the original 600 MHz (the factory setting). The effects get room in proportion: 20 % more
+  at 720 MHz, 36 % more at 816, so a preset that overloads at 600 MHz can play. The faster clocks need a higher core
+  voltage, and the chip runs hotter and may not last as long, so turning it on from 600 MHz shows a warning and asks
+  you to type TURBO; moving between the faster clocks, or back to 600 MHz, is immediate. The `CPU · RAM · flash` row
+  below it shows the clocks the pedal measures. The pedal goes back to 600 MHz by itself after a crash with the
   overclock on, and when you hold EXIT at power-up.
 - CPU temperature protection: when the processor stays at 85 °C or above for 3 seconds with the overclock on, the
-  pedal goes back to 600 MHz and says so (CPU TOO HOT); turn the overclock on again once it has cooled down. At 95
+  pedal goes back to 600 MHz and says so (`CPU too hot`); turn the overclock on again once it has cooled down. At 95
   °C the chip's own protection restarts the pedal, whatever the clock; the next start-up tells you the CPU
   overheated and comes up at 600 MHz.
-- Changing CPU CLOCK no longer risks a restart when the preset is near its limit: the overload guard follows the
-  new clock at once.
-- MIDI clock out (GLOBAL › MIDI › SEND CLOCK) works: its timer counted a clock input that does not run on this
+- Changing `Faster processor` no longer risks a restart when the preset is near its limit: the overload guard
+  follows the new clock at once.
+- MIDI clock out (Settings › `MIDI` › `Send clock`) works: its timer counted a clock input that does not run on this
   pedal, so no clock was sent. It now counts the same 24 MHz clock the rest of the firmware uses, which the
   overclock does not change. Checked over USB at 211 BPM with the CPU at 816 MHz (211.02 BPM measured on the
   computer); the TRS output uses the same timer but was not checked with MIDI gear.
-- Fixed: after a DSP OVERLOAD, the footswitch of the scene that was playing (usually A, scene 1) recalled that
-  scene with every block off, while the other scenes still brought the sound back. The overload now switches the
-  blocks off without changing the scenes: any scene's footswitch, the active one's too, turns its blocks on again.
-  The warning also lights a screen that SCREEN TIMEOUT had put out.
-- Fixed: an ADSR trigger learned on a footswitch (MODULATORS › + TRIGGER) took the place of what the key did from
-  the global controls: in SCENES mode, a key with a trigger stopped recalling its scene. The trigger now joins
-  those links. In a preset saved with such a trigger, add the scene back on the key's CONTROLS screen.
+- Fixed: after `Too much for the processor`, the footswitch of the scene that was playing (usually A, scene 1)
+  recalled that scene with every block off, while the other scenes still brought the sound back. The overload now
+  switches the blocks off without changing the scenes: any scene's footswitch, the active one's too, turns its
+  blocks on again. The warning also lights a screen that `Screen turns off` had put out.
+- Fixed: an ADSR trigger learned on a footswitch (on the modulators screen) took the place of what the key did from
+  the global controls: in Scenes mode, a key with a trigger stopped recalling its scene. The trigger now joins
+  those links. In a preset saved with such a trigger, add the scene back on the footswitch's screen in Controls.
 - An ALTERNATE footswitch no longer switches to a function that has no links. It used to go to the empty function
   after two seconds and do nothing until held again; now holding it is a normal press.
-- Fixed: a footswitch colour set for SCENES mode alone was not saved with the preset.
-
+- Fixed: a footswitch colour set for Scenes mode alone was not saved with the preset.
+- Fixed: stopping or erasing the looper left auto record waiting for the guitar.
+- Fixed: the actions set for pressing the playing preset's footswitch again ignored their `Hold` and `Only while
+  held` ones. Holding that footswitch now runs them in place of the footswitch's own (without any, its own run as
+  before).
+- Fixed: saving over a free place by swapping left an empty preset at the old place; it is free now.
 ## v0.4.1
 
 Three fixes: noise on heavy presets, the screen going off while an expression pedal moves, and waveod Studio not
