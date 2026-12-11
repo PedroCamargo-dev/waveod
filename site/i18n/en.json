@@ -169,8 +169,8 @@
     "pedal_title": "On the pedal",
     "pedal_shots": [
       { "img": "scenes", "caption": "Scenes: four per preset, one footswitch each." },
-      { "img": "select", "caption": "SELECT EFFECT: tap an effect and hear it at once." },
-      { "img": "edit", "caption": "EDIT: every knob of a block." },
+      { "img": "select", "caption": "Add an effect: every model, by category and type." },
+      { "img": "edit", "caption": "A block's screen: every knob of the block." },
       { "img": "strobe", "caption": "The tuner's strobe." }
     ]
   },

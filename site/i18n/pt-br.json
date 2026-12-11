@@ -169,8 +169,8 @@
     "pedal_title": "Na pedaleira",
     "pedal_shots": [
       { "img": "scenes", "caption": "Cenas: quatro por preset, um footswitch para cada." },
-      { "img": "select", "caption": "SELECIONAR EFEITO: toque num efeito e ouça na hora." },
-      { "img": "edit", "caption": "EDIT: todos os knobs de um bloco." },
+      { "img": "select", "caption": "Add an effect: todos os modelos, por categoria e tipo." },
+      { "img": "edit", "caption": "A tela de um bloco: todos os knobs dele." },
       { "img": "strobe", "caption": "O strobe do afinador." }
     ]
   },

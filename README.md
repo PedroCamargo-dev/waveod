@@ -60,12 +60,12 @@ still there, and the stock firmware is one update away.
 |---|---|
 | <img src="docs/images/pedal_spectrum.png" width="400" alt="Editing a drive with the spectrum analyser"> | <img src="docs/images/pedal_mic.png" width="400" alt="The virtual mics of the Cab / IR engine"> |
 | Edit any block with a live spectrum of its input and output | Place two mics on the speaker: position, distance, angle, type |
-| <img src="docs/images/pedal_adsr.png" width="400" alt="An ADSR modulator on the MODULATORS screen"> | <img src="docs/images/pedal_insert.png" width="400" alt="Inserting a block between two others on the chain"> |
+| <img src="docs/images/pedal_adsr.png" width="400" alt="An ADSR modulator started by footswitch A"> | <img src="docs/images/pedal_insert.png" width="400" alt="Inserting a block between two others on the chain"> |
 | An ADSR played by footswitch A, drawn as it moves | Drop a block between two others to insert it |
 | <img src="docs/images/pedal_scenes.png" width="400" alt="Scenes"> | <img src="docs/images/pedal_tuner_poly.png" width="400" alt="The tuner reading six strings at once"> |
 | Four scenes per preset, one footswitch each | Strum the open strings: the tuner reads all six |
 
-The screens are 480 x 272 (shown here at 1.5 x), captured from waveod running in its PC simulator and, where
+The screens are 480 x 272, captured from waveod running in its PC simulator and, where
 sound is needed, in its ARM emulator.
 
 **How to use it:** the [user manual](docs/manual/README.md) walks through every screen, what each button, knob and
