@@ -397,7 +397,10 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                        micParams.forEach { p -> ParamRow(p, state) }
+                        micParams.forEach { p ->
+                            val idx = state.params.indexOfFirst { it.k == p.k }
+                            if (idx >= 0) key(p.k) { ParamRow(idx, state) }
+                        }
                     }
                     TextButton(onClick = { micOpen = false }, modifier = Modifier.fillMaxWidth()) { Text(tr("Fechar")) }
                 }
