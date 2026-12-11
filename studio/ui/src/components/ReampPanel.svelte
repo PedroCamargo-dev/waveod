@@ -91,10 +91,7 @@
 <div class="panel" class:over role="dialog" aria-labelledby="reamp-title" tabindex="-1" onkeydown={key} use:take
          ondragover={(e) => { e.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={drop}>
   <header>
-    <div class="title">
-      <span class="kicker" id="reamp-title">{t('reamp.kicker')}</span>
-      <h3 title={info?.name}>{info?.name || t('reamp.none')}</h3>
-    </div>
+    <h3 id="reamp-title"><span class="kicker">{t('reamp.kicker')}</span><span class="name" class:none={!info?.name} title={info?.name}>{info?.name || t('reamp.none')}</span></h3>
     <button class="ghost" onclick={() => input?.click()} disabled={reamp.loading !== null}>
       <Icon name="file" size={15} stroke={2} /> {t('reamp.open')}
     </button>
@@ -146,6 +143,7 @@
       <span class="n">{t('reamp.level')}</span>
       <b>{dbText(info?.gain_db ?? 0)}</b>
       <input type="range" min="-30" max="12" step="0.5" value={info?.gain_db ?? 0} disabled={!frames}
+             style:--p="{(((info?.gain_db ?? 0) + 30) / 42) * 100}%"
              oninput={(e) => void reamp.gain(Number(e.currentTarget.value))}
              ondblclick={() => void reamp.gain(0)} />
     </label>
@@ -171,57 +169,88 @@
 </div>
 
 <style>
+  /* a floating sheet over the page, above the status bar */
   .panel {
-    position: fixed; z-index: 55; right: 16px; bottom: 36px; width: min(600px, calc(100vw - 32px));
-    padding: 14px 18px 14px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-off);
-    box-shadow: var(--float-shadow);
+    position: fixed; z-index: 55; right: 16px; bottom: 44px; width: min(620px, calc(100vw - 32px));
+    padding: 18px 20px 18px; border-radius: 16px; background: var(--deep); box-shadow: var(--float-shadow);
   }
   .panel:focus { outline: none; }
-  .panel.over { border-color: var(--accent); }
-  header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .title { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
-  .kicker { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-  h3 { margin: 2px 0 0; font: 700 19px/1.15 var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ghost { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r-sm);
-           border: 1px solid var(--border-off); font: 600 14px var(--f-display); white-space: nowrap; }
-  .ghost:hover:not(:disabled) { background: var(--track); }
-  .close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-sm); color: var(--label); }
-  .close:hover { background: var(--track); color: var(--text); }
+  .panel.over { outline: 2px solid var(--accent); outline-offset: -2px; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  h3 { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0 auto 0 0; font: 600 22px/28px var(--f-display); color: var(--primary); }
+  .kicker { flex: none; padding: 3px 10px; border-radius: 12px; background: var(--accent-bg); color: var(--accent); font: 600 13px/16px var(--f-display); }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name.none { color: var(--quiet); }
+  .ghost {
+    display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px;
+    background: var(--raised); font: 600 15px var(--f-display); color: var(--primary); white-space: nowrap;
+  }
+  .ghost :global(svg) { color: var(--second); }
+  .ghost:hover:not(:disabled) { background: var(--picked); }
+  .ghost:disabled { opacity: 0.45; cursor: default; }
+  .close { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 16px; background: var(--raised); color: var(--second); }
+  .close:hover { background: var(--picked); color: var(--primary); }
+  .warn { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--problem-bg); font: 500 14px/1.4 var(--f-display); color: var(--problem); }
 
-  .wavebox { height: 96px; border-radius: 10px; background: var(--bg); overflow: hidden; }
+  /* the sound in a black card */
+  .wavebox { height: 96px; border-radius: 12px; background: var(--bg); overflow: hidden; }
   .wavebox svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-  .wave { fill: var(--label); }
-  .loop { fill: var(--track); }
+  .wave { fill: var(--second); }
+  .loop { fill: var(--surface); }
   .shade { fill: var(--bg); opacity: 0.62; }
-  .head { stroke: var(--off); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .head { stroke: var(--quiet); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .head.on { stroke: var(--accent); }
-  .empty { display: grid; place-items: center; width: 100%; height: 100%; font: 500 13px var(--f-body); color: var(--off); }
-  .drop { border: 1px dashed var(--border-off); border-radius: 10px; }
-  .drop:hover { color: var(--text); border-color: var(--wire); }
-  .times { display: flex; justify-content: space-between; margin-top: 5px; font: 500 12px var(--f-value); color: var(--label); }
-  .loopinfo { color: var(--off); }
+  .empty { display: grid; place-items: center; width: 100%; height: 100%; padding: 0 20px; font: 500 14px var(--f-display); color: var(--quiet); text-align: center; }
+  .drop { border: 1.5px dashed var(--raised); border-radius: 12px; }
+  .drop:hover { color: var(--primary); border-color: var(--edge); }
+  .times { display: flex; justify-content: space-between; margin: 6px 2px 0; font: 500 13px var(--f-display); color: var(--second); }
+  .loopinfo { color: var(--quiet); }
 
-  .controls { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr); gap: 18px; align-items: end; margin-top: 12px; }
-  .play { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--r-md);
-          background: var(--accent); color: var(--accent-ink); font: 700 14px var(--f-display); white-space: nowrap; }
-  .play.on { background: var(--track); color: var(--text); border: 1px solid var(--border-off); }
+  /* Play, then the level and what reaches the chain as value cards */
+  .controls { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: stretch; margin-top: 12px; }
+  .play {
+    display: flex; align-items: center; align-self: center; gap: 8px; height: 36px; padding: 0 18px; border-radius: 18px;
+    background: var(--accent); color: var(--on-fill); font: 600 15px var(--f-display); white-space: nowrap;
+  }
+  .play:hover:not(:disabled) { background: var(--accent-hover); }
+  .play.on { background: var(--raised); color: var(--primary); }
+  .play.on:hover:not(:disabled) { background: var(--picked); }
   .play:disabled { opacity: 0.4; cursor: default; }
-  .gain, .meter { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; }
-  .n { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .gain b, .meter b { font: 500 13px var(--f-value); color: var(--text); text-align: right; }
+  .gain, .meter {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline;
+    padding: 10px 14px 10px; border-radius: 12px; background: var(--surface);
+  }
+  .n { font: 500 14px var(--f-display); color: var(--second); white-space: nowrap; }
+  .gain b, .meter b { font: 600 17px var(--f-display); color: var(--primary); text-align: right; white-space: nowrap; }
   .meter b.clip { color: var(--error); }
-  .gain input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); cursor: pointer; }
-  .bar { grid-column: 1 / -1; height: 8px; margin: 5px 0 4px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  input[type='range'] {
+    grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 4px 0 0;
+    background: transparent; cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--raised) var(--p, 0%));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+    background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.15s;
+  }
+  .gain:hover input[type='range']::-webkit-slider-thumb, input[type='range']:focus-visible::-webkit-slider-thumb { opacity: 1; }
+  input[type='range']:disabled { cursor: default; }
+  input[type='range']:focus-visible { outline: none; }
+  .bar { grid-column: 1 / -1; height: 4px; margin: 11px 0 7px; border-radius: 2px; background: var(--raised); overflow: hidden; }
   .bar i { display: block; width: 100%; height: 100%; background: var(--ok); transform-origin: left;
            transition: transform 0.08s linear; }
   .bar i.clip { background: var(--error); }
-  .out { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; margin-top: 10px; }
+  .out {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 14px; align-items: center;
+    margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface);
+  }
   .out .bar { grid-column: auto; margin: 0; }
   .out .bar i { background: var(--accent); }
-  .out b { font: 500 13px var(--f-value); color: var(--text); min-width: 84px; text-align: right; }
-  .out .pk { font: 500 12px var(--f-value); color: var(--off); white-space: nowrap; }
-  .out .err { grid-column: 2 / -1; font: 500 12.5px var(--f-body); color: var(--error); }
-  .note { margin: 10px 0 0; font: 400 12.5px/1.45 var(--f-body); color: var(--off); }
-  .warn { margin: 0 0 10px; font: 500 13px/1.4 var(--f-body); color: var(--error); }
-  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+  .out b { font: 600 17px var(--f-display); color: var(--primary); min-width: 84px; text-align: right; white-space: nowrap; }
+  .out .pk { font: 500 14px var(--f-display); color: var(--quiet); white-space: nowrap; }
+  .out .err { grid-column: 2 / -1; font: 500 14px var(--f-display); color: var(--error); }
+  .note { margin: 12px 2px 0; font: 500 14px/1.45 var(--f-display); color: var(--quiet); }
+  @media (prefers-reduced-motion: reduce) { .bar i, input[type='range']::-webkit-slider-thumb { transition: none; } }
 </style>
