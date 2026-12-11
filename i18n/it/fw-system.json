@@ -67,6 +67,7 @@
   "fw.rig.chain_full": "Catena piena (12 blocchi)",
   "fw.rig.save_failed": "Non salvato (E%d) · Info: dettagli",
   "fw.rig.swap_failed": "Scambio non salvato",
+  "fw.rig.erase_failed": "Non eliminato (E%d) · Info: dettagli",
   "fw.rig.scene_default": "Scena %d",
   "fw.latency.route_out_l": "Out L » input",
   "fw.latency.route_out_r": "Out R » input",

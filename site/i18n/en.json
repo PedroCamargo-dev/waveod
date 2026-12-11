@@ -96,12 +96,12 @@
     "studio_title": "The pedal on your computer.",
     "studio_text": "The PC app for Windows and macOS edits the pedal live and keeps everything in sync both ways.",
     "studio_points": [
-      "Edit the chain on the grid, with every knob of the selected block.",
+      "Edit the chain on its 2 × 6 grid, with every knob of the selected block.",
       "Organise and back up presets, and share them as preset packs.",
       "Convert and load NAM captures, IRs and drum rhythms.",
       "Reamp a sound file through the chain, and even out your presets' volume."
     ],
-    "studio_img_alt": "waveod Studio: the grid editor",
+    "studio_img_alt": "waveod Studio: the chain editor",
     "latest_kicker": "Latest version",
     "latest_more": "All {n} changes",
     "install_title": "Install it in three steps.",
@@ -148,7 +148,7 @@
       {
         "title": "waveod Studio",
         "items": [
-          { "menu": "AMP", "icon": "grid", "title": "The grid editor", "text": "The chain, the effect browser and the knobs of the selected block, live on the pedal." },
+          { "menu": "AMP", "icon": "grid", "title": "The chain editor", "text": "The chain, the effect browser and the knobs of the selected block, live on the pedal." },
           { "menu": "CLN", "icon": "presets", "title": "Presets and preset packs", "text": "Organise and back up presets. A preset pack carries a preset with its NAM captures, IRs and effect modules to another pedal." },
           { "menu": "DLY", "icon": "play", "title": "Reamp and volume levelling", "text": "Play a sound file through the chain over USB to try tones without playing, and even out the presets' loudness." },
           { "menu": "CAB", "icon": "usb", "title": "Captures, IRs, rhythms, updates", "text": "Load NAM captures and IRs, install effect blocks, import rhythms, set the global options, update the firmware. Windows and macOS." }
@@ -163,14 +163,14 @@
       }
     ],
     "studio_shots": [
-      { "img": "studio_grid", "alt": "waveod Studio: the grid editor" },
+      { "img": "studio_grid", "alt": "waveod Studio: the chain editor" },
       { "img": "studio_presets", "alt": "waveod Studio: presets" }
     ],
     "pedal_title": "On the pedal",
     "pedal_shots": [
       { "img": "scenes", "caption": "Scenes: four per preset, one footswitch each." },
-      { "img": "select", "caption": "SELECT EFFECT: tap an effect and hear it at once." },
-      { "img": "edit", "caption": "EDIT: every knob of a block." },
+      { "img": "select", "caption": "Add an effect: every model, by category and type." },
+      { "img": "edit", "caption": "A block's screen: every knob of the block." },
       { "img": "strobe", "caption": "The tuner's strobe." }
     ]
   },

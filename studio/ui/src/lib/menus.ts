@@ -2,6 +2,7 @@
 // (tools/mkicons.py: the design's SVG paths, 24 x 24, round caps).
 
 import { t, type MsgKey } from './i18n.svelte';
+import { look } from './theme.svelte';
 
 export const ICONS = {
   DYN: 'M12 3v6M9 6l3 3 3-3M12 21v-6M9 18l3-3 3 3M4 12h16',
@@ -45,6 +46,7 @@ export const ICONS = {
   plus: 'M12 5v14M5 12h14',
   // the block clipboard: two sheets (copy), a clipboard (paste)
   copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  compare: 'M4 4h6v16H4zM14 4h6v16h-6M14 9h6M14 14h6',
   paste: 'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M9 12h6M9 16h4',
   globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9',
   io: 'M3 12h5M16 12h5M18.5 9.5L21 12l-2.5 2.5M8 7h8v10H8z',
@@ -57,9 +59,12 @@ export const ICONS = {
   mic: 'M9 3h6v9a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6',
   // favorites (the pedal's star, tools/mkicons.py)
   star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z',
+  more: 'M5 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M16.6 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 8h.01',
   upload: 'M12 15V4M8 8l4-4 4 4M4 15v5h16v-5',
   download: 'M12 4v11M8 11l4 4 4-4M4 15v5h16v-5',
+  sun: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
+  moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z',
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -73,32 +78,34 @@ export interface MenuInfo {
   icon: IconName;
 }
 
-const RAW: [string, MsgKey, string, string, IconName][] = [
-  ['DYN', 'menu.dyn', '#17D0D8', '#002528', 'DYN'],
-  ['FX', 'menu.fx', '#E698DF', '#2B1729', 'FLT'],
-  ['WAH', 'menu.wah', '#FE93A4', '#31151A', 'WAH'],
-  ['DRV', 'menu.drv', '#FF958D', '#321614', 'DRV'],
-  ['AMP', 'menu.amp', '#F4A25C', '#2F1A07', 'AMP'],
-  ['CAB', 'menu.cab', '#D1B64A', '#261F03', 'CAB'],
-  ['IR', 'menu.ir', '#D1B64A', '#261F03', 'CAB'],
-  ['EQ', 'menu.eq', '#80CD82', '#102511', 'EQ'],
-  ['MOD', 'menu.mod', '#C4A4FE', '#231A31', 'MOD'],
-  ['DLY', 'menu.dly', '#73BDFF', '#0D2034', 'DLY'],
-  ['RVB', 'menu.rvb', '#36D2BA', '#002620', 'RVB'],
-  ['CLN', 'menu.cln', '#FD9976', '#31170E', 'AMP'],
-  ['LOOP', 'menu.loop', '#9FB0FF', '#191D34', 'SR'],
-  ['SND', 'menu.snd', '#9FB0FF', '#191D34', 'SND'],
-  ['RTN', 'menu.rtn', '#9FB0FF', '#191D34', 'RTN'],
-  ['VOL', 'menu.vol', '#B5C159', '#1F2206', 'VOL'],
+/** tag, name, then bright / fill on the dark themes and on Light (src/ui/theme.c menu_bright / menu_dark,
+    light_bright / light_dim), the icon */
+const RAW: [string, MsgKey, string, string, string, string, IconName][] = [
+  ['DYN', 'menu.dyn', '#17D0D8', '#002528', '#057176', '#C4F0F2', 'DYN'],
+  ['FX', 'menu.fx', '#E698DF', '#2B1729', '#8E4089', '#F8DCF5', 'FLT'],
+  ['WAH', 'menu.wah', '#FE93A4', '#31151A', '#A23950', '#FEDDE0', 'WAH'],
+  ['DRV', 'menu.drv', '#FF958D', '#321614', '#A43B38', '#FEDDDA', 'DRV'],
+  ['AMP', 'menu.amp', '#F4A25C', '#2F1A07', '#925004', '#FEE0C9', 'AMP'],
+  ['CAB', 'menu.cab', '#D1B64A', '#261F03', '#756208', '#EFE7C5', 'CAB'],
+  ['IR', 'menu.ir', '#D1B64A', '#261F03', '#756208', '#EFE7C5', 'CAB'],
+  ['EQ', 'menu.eq', '#80CD82', '#102511', '#1F7729', '#D5EFD4', 'EQ'],
+  ['MOD', 'menu.mod', '#C4A4FE', '#231A31', '#704CA6', '#EAE1FE', 'MOD'],
+  ['DLY', 'menu.dly', '#73BDFF', '#0D2034', '#0967A7', '#D3E9FE', 'DLY'],
+  ['RVB', 'menu.rvb', '#36D2BA', '#002620', '#0C7365', '#C7F1E7', 'RVB'],
+  ['CLN', 'menu.cln', '#FD9976', '#31170E', '#A24019', '#FDDFD4', 'AMP'],
+  ['LOOP', 'menu.loop', '#9FB0FF', '#191D34', '#4C59B2', '#DFE5FD', 'SR'],
+  ['SND', 'menu.snd', '#9FB0FF', '#191D34', '#4C59B2', '#DFE5FD', 'SND'],
+  ['RTN', 'menu.rtn', '#9FB0FF', '#191D34', '#4C59B2', '#DFE5FD', 'RTN'],
+  ['VOL', 'menu.vol', '#B5C159', '#1F2206', '#626A03', '#E5EAC9', 'VOL'],
 ];
 
-/** name: in the language now (a getter, so a page reading it follows the language) */
-export const MENUS: MenuInfo[] = RAW.map(([tag, key, color, dark, icon], menu) =>
-  ({ menu, tag, get name() { return t(key); }, color, dark, icon }));
-
+/** name: in the language now; colours: in the theme now (getters, so a page reading them follows both) */
+export const MENUS: MenuInfo[] = RAW.map(([tag, key, color, dark, lcolor, ldark, icon], menu) =>
+  ({ menu, tag, get name() { return t(key); }, get color() { return look.light ? lcolor : color; },
+     get dark() { return look.light ? ldark : dark; }, icon }));
 /** the menus the browser offers: all of them, FX Loop, Send and Return included (ui_menus, since waveod runs them) */
 export const BROWSABLE = MENUS;
 
 export function menuInfo(menu: number): MenuInfo {
-  return MENUS[menu] ?? { menu, tag: '?', name: '?', color: '#8A8780', dark: '#1F1E1C', icon: 'PLUS' };
+  return MENUS[menu] ?? { menu, tag: '?', name: '?', color: 'var(--quiet)', dark: 'var(--surface)', icon: 'PLUS' };
 }

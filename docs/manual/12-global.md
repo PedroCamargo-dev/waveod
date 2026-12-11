@@ -124,6 +124,7 @@ What is plugged into the EXP 2 jack, and what external footswitches plugged ther
 | `Knobs in scenes` | `Auto` (as the pedal comes): a knob you turn while a scene is in play gets its own value in each scene. `Manual`: only the knobs set to a value per scene do. See [Knobs in scenes](06-scenes.md#knobs-in-scenes). |
 | `Cab / IR engine` | `waveod` (as the pedal comes) or `Original`: the sound engine of the Cab and IR blocks. The preset reloads when you change it. See [the Cab block](../cab.md). |
 | `Bank change` | `Wait` (as the pedal comes): **BANK −** and **BANK +** open the bank selection, and the preset playing goes on until you choose one with **A**–**D**. `Instant`: they load the preset with the same letter in the previous or next bank at once. See [The bank selection](02-playing-live.md#the-bank-selection). |
+| `Auto cab` | `On` (as the pedal comes) or `Off`. With `On`, choosing an amp also puts the cabinet that goes with it in the `Cabinet` blocks after it. See [The cabinet follows the amp](04-chain.md#the-cabinet-follows-the-amp). |
 
 ### `Controls`
 

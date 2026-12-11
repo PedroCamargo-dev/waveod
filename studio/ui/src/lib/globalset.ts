@@ -30,11 +30,10 @@ const card = (id: string, title: Txt, icon: IconName, rows: Row[], note?: MsgKey
 
 /** the footswitch functions of the jack's footswitches, in the pedal's order (model/assign.c functions[]) */
 const EXT_FUNCTIONS: [number, Txt][] = [
-  [0, '=—'], [8, 'shared.fn.tap'], [7, 'shared.fn.tuner'], [5, 'shared.fn.looper'], [6, 'shared.fn.drum'],
-  [19, 'shared.fn.drum_prev'], [18, 'shared.fn.drum_next'], [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'],
-  [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'], [13, '=PRESET A'], [14, '=PRESET B'], [15, '=PRESET C'],
-  [16, '=PRESET D'], [1, '=CTRL 1'], [2, '=CTRL 2'], [3, '=CTRL 3'], [4, '=CTRL 4'], [20, 'shared.fn.exp_ab'],
-  [23, 'shared.fn.mode'],
+  [0, '=—'], [1, '=CTRL 1'], [2, '=CTRL 2'], [3, '=CTRL 3'], [4, '=CTRL 4'], [8, 'shared.fn.tap'], [5, 'shared.fn.looper'],
+  [6, 'shared.fn.drum'], [19, 'shared.fn.drum_prev'], [18, 'shared.fn.drum_next'], [7, 'shared.fn.tuner'], [20, 'shared.fn.exp_ab'],
+  [12, 'shared.fn.preset_down'], [11, 'shared.fn.preset_up'], [10, 'shared.fn.bank_down'], [9, 'shared.fn.bank_up'],
+  [13, '=PRESET A'], [14, '=PRESET B'], [15, '=PRESET C'], [16, '=PRESET D'], [23, 'shared.fn.mode'],
 ];
 const CHANNELS: [number, string][] = [[0, 'OMNI'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `${i + 1}`] as [number, string])];
 const signedDb = (v: number) => `${v > 0 ? '+' : ''}${v} dB`;
@@ -58,6 +57,16 @@ const standby: Row = { name: 'standby', get title() { return t('global.standby')
 const sceneView: Row = { name: 'scene_view', get title() { return t('global.scene_view'); }, optional: true,
                          control: choice('global.scene_cards', 'global.scene_chain', 'global.scene_chain_bank') };
 
+/** the tuner's strummed view of the six strings (setting 43, tuner_mono: 1 = off, the one-note tuner only) */
+const tunerStrum: Row = { name: 'tuner_mono', get title() { return t('global.tuner_strum'); }, optional: true,
+                          control: toggle('global.off', 'global.on') };
+
+/** an amp chosen takes its cabinet to the Cab blocks after it (record 0 +0x11, the stock firmware's Auto CAB Match;
+ *  setting 26) */
+const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab'); },
+                       get hint() { return t('global.auto_cab_hint'); }, optional: true,
+                       control: toggle('global.on', 'global.off') };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -69,6 +78,7 @@ export const CARDS: Card[] = [
     row('a4', 'global.a4', { kind: 'range', unit: 'Hz' }),
     row('tuner_mute', 'global.tuner_mute', toggle('global.muted', 'global.on')),
     row('tuner_strobe', 'global.tuner_display', choice('global.needle', '=Strobe', '=Poly')),
+    tunerStrum,
   ]),
   card('usb', 'global.card_usb', 'usb', [
     row('usb_mode', 'global.usb_mode', choice('=6 In / 4 Out', '=2 In / 2 Out'), 'global.usb_mode_hint'),
@@ -98,6 +108,7 @@ export const CARDS: Card[] = [
     row('scene_manual', 'global.scene_knobs', toggle('global.manual', 'global.auto'), 'global.scene_knobs_hint'),
     row('cab_original', 'global.cab_engine', toggle('global.original', '=waveod'), 'global.cab_engine_hint'),
     bankSelect,
+    autoCab,
   ]),
   card('screen', 'global.card_screen', 'screen', [
     row('brightness', 'global.brightness', { kind: 'range', unit: '%' }),

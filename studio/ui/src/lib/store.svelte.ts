@@ -75,6 +75,7 @@ class Studio {
   details = $state<Record<number, PresetDetail>>({});     // stored presets read so far
   placing = $state<{ op: 'move' | 'copy'; src: number } | null>(null);   // "Mover para…": waiting for a place
   renaming = $state(false);                               // the details' name is being edited
+  comparing = $state<number | null>(null);                // the preset being compared with another (CompareSheet)
   progress = $state<Progress | null>(null);               // a long task (backup, restore)
   dialog = $state<(DialogSpec & { answer: (id: string | null) => void }) | null>(null);
   private prefetching = false;
@@ -779,6 +780,14 @@ class Studio {
     await this.fetchParams(slot);
   }
 
+  /** the active scene's value of parameter k of slot (a scene parameter), or with k = -1 the block's switch, in
+   *  every scene */
+  async sceneFill(slot: number, k: number) {
+    const r = await this.edit(EDIT.SCENE_FILL, slot, k);
+    if (r && r.result > 0)
+      this.say(t(k < 0 ? 'store.scene_fill_block' : 'store.scene_fill_param', { n: (this.rig?.scene.active ?? 0) + 1 }));
+    await this.refresh(true);
+  }
 
   /** the edited preset's name goes with EDIT_SAVE (protocol 12; the demonstration has it too) */
   get canName() { return (this.hello?.protocol ?? 0) >= 12 || this.link?.transport === 'demonstração'; }
@@ -1015,6 +1024,10 @@ class Studio {
 
   async copyPreset(src: number, dst: number) {
     if (!this.backend || src === dst) return;
+    if (isVacant(this.presets[src])) {                    // deleted since it was picked (Ctrl+C, "Copy to…")
+      this.say(t('store.copy_vacant', { label: presetLabel(src) }), 'error');
+      return;
+    }
     const to = this.presets[dst];
     if (!isVacant(to)) {
       const live = this.rig?.index === dst && this.rig.dirty ? t('store.copy_live_lost') : '';
@@ -1032,6 +1045,43 @@ class Studio {
       this.picked = dst;
       this.say(t('store.copied', { src: presetLabel(src), dst: presetLabel(dst) }));
     }
+  }
+
+  /** protocol 22: the pedal deletes stored presets (its place empty from then on) */
+  get canErase() { return (this.hello?.protocol ?? 0) >= 22 || this.link?.transport === 'demonstração'; }
+
+  /** protocol 23: the controls editor plays the preset that plays as it is edited (links and modulators heard at
+   *  once, stored only by Save) */
+  get canLive() { return (this.hello?.protocol ?? 0) >= 23 || this.link?.transport === 'demonstração'; }
+
+  /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays
+   *  empty (the stored preset comes back, not the unsaved edits) */
+  async erasePreset(index: number) {
+    const p = this.presets[index];
+    if (!this.backend || !this.canErase || !p || isVacant(p)) return;
+    const name = p.name || t('ctl.unnamed');
+    const live = this.rig?.index === index;
+    const id = await this.ask({
+      title: t('store.erase_title', { label: presetLabel(index) }),
+      text: t('store.erase_text', { label: presetLabel(index), name }) +
+            (live ? ' ' + t(this.rig?.dirty ? 'store.erase_live_dirty' : 'store.erase_live') : '') +
+            (p.place === 1 ? ' ' + t('store.erase_original') : ''),
+      actions: [{ id: 'go', label: t('store.erase_go'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (id !== 'go') return;
+    if (this.placing?.src === index) this.placing = null;
+    const ok = await this.change(() => this.backend!.erase(index));
+    this.forget([index]);
+    if (!ok) return;
+    this.say(t('store.erased', { label: presetLabel(index), name }), 'info',
+             { label: t('store.undo'), run: () => void this.undoErase(index, name) });
+  }
+
+  private async undoErase(index: number, name: string) {
+    if (!this.backend) return;
+    const ok = await this.change(() => this.backend!.undoErase(index));
+    this.forget([index]);
+    if (ok) this.say(t('store.erase_undone', { label: presetLabel(index), name }));
   }
 
   /** the stored preset `src` copied into the first empty place after it (around to 01A), which is then shown. The

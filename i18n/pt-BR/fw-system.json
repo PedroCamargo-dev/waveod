@@ -67,6 +67,7 @@
   "fw.rig.chain_full": "Cadeia cheia (12 blocos)",
   "fw.rig.save_failed": "Falha ao gravar (E%d) · Sobre: detalhes",
   "fw.rig.swap_failed": "Falha ao gravar a troca",
+  "fw.rig.erase_failed": "Falha ao apagar (E%d) · Sobre: detalhes",
   "fw.rig.scene_default": "Cena %d",
   "fw.latency.route_out_l": "Out L » input",
   "fw.latency.route_out_r": "Out R » input",

@@ -109,7 +109,21 @@
  *                                                                     {u32 bytes the preset in play holds, u32 the
  *                                                                     pool's size}}; the Studio's status bar (protocol
  *                                                                     21; the first firmware with it sent only the
- *                                                                     24 bytes before the pools)
+ *                                                                     24 bytes before the pools). Protocol 24 adds
+ *                                                                     the parameters the modulators move: {u8 n, per
+ *                                                                     route {u8 modulator, u8 slot, u8 knob position,
+ *                                                                     f32 value now, f32 value at 0, f32 value at 1}}
+ *   0x1F000029 erase  {u32 index}                              -> {u32 index, i32 error}; the place is empty from
+ *                                                                     then on (an original preset it showed stays
+ *                                                                     in the original's store); the active preset
+ *                                                                     is loaded again, empty, its unsaved edits
+ *                                                                     gone (protocol 22)
+ *   0x1F00002A live   {u32 index, u32 n, data}                 -> {u32 index, i32 error}; data in waveod's format
+ *                                                                     holding a control table (and modulators;
+ *                                                                     those left out are off) that replaces the
+ *                                                                     edited preset's, nothing stored: the preset
+ *                                                                     counts as modified. Refused (-10) unless
+ *                                                                     index is the preset that plays (protocol 23)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -131,6 +145,7 @@
 #include "input/input.h"
 #include "input/remote.h"
 #include "model/drum_user.h"
+#include "model/modulation.h"
 #include "model/sysmon.h"
 #include "platform/audio.h"
 #include "platform/clocks.h"
@@ -146,7 +161,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 21                        /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 24                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -160,7 +175,11 @@
                                                storing it (wv_fav_msgs.c, the Studio's block clipboard),
                                                20: the clock tree's registers (0x1F000027) and the CPU clock
                                                setting (wv_settings_msgs.c), 21: the meters (0x1F000028) and
-                                               the scene screen setting (wv_settings_msgs.c) */
+                                               the scene screen setting (wv_settings_msgs.c), 22: a stored preset
+                                               deleted (0x1F000029), 23: the edited preset's links and modulators
+                                               played without storing them (0x1F00002A), 24: the modulated
+                                               parameters in the meters, the scenes' blocks and values in the rig
+                                               and EDIT_SCENE_FILL (wv_rig_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -247,6 +266,19 @@ static void meters_msg(const struct msg *m)
     for (int i = 0; i < POOL_COUNT; i++, at += 8) {
         w32(at, pool_used((enum pool_id)i));
         w32(at + 4, pools[i].size);
+    }
+    /* protocol 24: what the modulators move, as the chain plays it now (the Studio's knobs follow it) */
+    static struct mod_route routes[MOD_ROUTES] SDRAM_BSS;
+    const struct rig *r = srv.rig;
+    int n = modulation_routes(r, routes, MOD_ROUTES);
+    out[at++] = (uint8_t)n;
+    for (int k = 0; k < n; k++, at += 15) {
+        const struct mod_route *rt = &routes[k];
+        float f[3] = { chain_knob(&r->chain, rt->slot, rt->knob), rt->off, rt->on };
+        out[at] = rt->mod;
+        out[at + 1] = rt->slot;
+        out[at + 2] = rt->knob;
+        memcpy(out + at + 3, f, sizeof f);
     }
     reply(m->cmd, out, at);
 }
@@ -683,6 +715,35 @@ static void move_or_copy(const struct msg *m, int move)
     answer(m->cmd, 3, (uint32_t)from, (uint32_t)to, err);
 }
 
+static void erase(const struct msg *m)
+{
+    struct rig *r = srv.rig;
+    uint32_t index = msg_word(m, 2);
+    int err = -10;
+    if (index < PRESET_COUNT) {
+        err = rig_erase(r, (int)index);
+        if (!err && (int)index == r->index)
+            rig_load(r, (int)index);                /* the place is empty now: so is the preset that plays */
+    }
+    answer(m->cmd, 2, index, 0, err);
+}
+
+/* the Studio's controls editor on the preset that plays: its links and modulators heard as they are edited */
+static void live(const struct msg *m)
+{
+    static struct preset_controls c SDRAM_BSS;
+    static struct preset_mods mods SDRAM_BSS;
+    struct rig *r = srv.rig;
+    uint32_t index = msg_word(m, 2), n = msg_word(m, 3);
+    int err = -10;
+    if ((int)index == r->index && 16 + n <= m->len) {
+        err = wvp_live(m->data + 16, n, &c, &mods) == 0 ? 0 : -12;
+        if (!err)
+            rig_set_controls(r, &c, &mods);
+    }
+    answer(m->cmd, 2, index, 0, err);
+}
+
 static void controls(const struct msg *m)
 {
     int32_t turn[ENC_COUNT];
@@ -737,6 +798,8 @@ void msg_waveod(const struct msg *m){
         break;
     case CMD_WV_MOVE: move_or_copy(m, 1); break;
     case CMD_WV_COPY: move_or_copy(m, 0); break;
+    case CMD_WV_ERASE: erase(m); break;
+    case CMD_WV_LIVE: live(m); break;
     case CMD_WV_DESCRIBE: describe(m); break;
     case CMD_WV_GLOBAL: global_get(m); break;
     case CMD_WV_GLOBAL_PUT: global_put(m); break;

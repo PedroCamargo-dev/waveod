@@ -29,12 +29,12 @@ latency [L|R|SEND|AUX|PRESET]`.
   per place, plus the global control table as `global_controls.wvc` with protocol 3; restoring the backup writes
   that table back too, older backups leave the pedal's as it is).
 - **Controls** (a preset's details, firmware with protocol 2): what each footswitch does per footswitch mode, the
-  toe switch, the pedals and the MIDI CCs, edited like the pedal's CONTROLS / WHERE TO screens (destination,
-  what of it, when or the curve, values; MIDI out with number and channel), the card names and LED colours;
-  "Write to the pedal" writes the preset with its table. With protocol 3 the global links that play in the preset
-  (the keys it has no links on) show greyed under its own: "Copy" makes them the preset's, "No globals" leaves
-  the key doing nothing there; the details mark them (G).
-- **Global controls…** (the Presets bar, protocol 3): the pedal's global table in the same editor (functions,
+  toe switch, the pedals and the MIDI CCs, edited like the pedal's key and destination screens and in their words
+  (rows Press / Hold / Second / Moves with their actions as chips; the destination's Blocks, Scenes, Functions,
+  Modulators and MIDI; Second function, Name and colour); "Write to the pedal" writes the preset with its table.
+  With protocol 3 each row says where its actions come from: Every preset (the global ones, shown dashed), This
+  preset or Nothing here, and its pill changes it; the details mark them (G).
+- **Actions of every preset** (the Presets bar, protocol 3): the pedal's global table in the same editor (functions,
   scenes and MIDI out; no blocks), written at once.
 - **Effects** (protocol 5): the effect modules installed in the pedal's library (waveod/docs/blocks.md): install
   `.elf` modules built by `../tools/wvfx.py build`, remove them. The pedal checks the library and rebuilds the
@@ -89,7 +89,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 ## The new interface (`--web`)
 
 The classic window is being replaced by a web page in a native window ([pywebview](https://pywebview.flowrl.com),
-WebView2 on Windows), screen by screen. The first one is **Grid**: the edited preset's chain on the
+WebView2 on Windows), screen by screen. The first one is **Chain**: the edited preset's chain on the
 pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R; with
 protocol 18 the lanes, experimental: each row's ends are marks that take a click to pick its source (IN, RTN, AUX)
 or destination (OUT, SND) with a level and a pan, and a Row 3 switch beside the modes adds a third row whose split
@@ -129,11 +129,12 @@ as the pedal's MOVE does; "Undo" moves it back), copy (Ctrl + drag, Ctrl+C / Ctr
 next empty place; the active preset's unsaved edits are saved first or left out, as asked), export / import `.wvp`,
 backup / restore `.wvbak`. These use the protocol's older requests (GET, PUT, MOVE, COPY): any waveod firmware.
 
-**Controls** (from a preset's details, protocol 2; **Global controls…** in the Presets bar, protocol 3): the control
-table editor, with the classic one's rules (`lib/controls.ts` follows `controls.py`; every link text is checked
-against it). The keys on the left, each with what it does (the global link that plays there, marked G); the picked
-key's links in the footswitch mode on top, the global ones under them (Copy / No globals); the picked link's
-destination, what of it, when or the curve, its values. Footswitch card names and LED colours, the modulators
+**Controls** (from a preset's details, protocol 2; **Actions of every preset** in the Presets bar, protocol 3): the control
+table editor, with the classic one's rules (`lib/controls.ts` follows `controls.py`'s table rules; its texts are the
+pedal's, not `controls.py`'s) and the pedal's screens' groups and words (`lib/ctlgroups.ts` ports `model/control.c`'s sources and
+`scr_controls.c`'s rows; `tests/ctlgroups_ts.mjs` runs `tests/test_controls.c`'s cases on it). The footswitch map on
+the left (or the picked action's destination), the picked key's screen on the right: its rows, chips, Add an action,
+the Every preset / This preset / Nothing here pill, Second function, Name and colour. The modulators
 MOD 1-4: each drawn as the pedal plays it (`lib/modwave.ts` follows `../src/engine/modulators.c`; the key list shows
 a thumbnail). An LFO's shape over two cycles (the random ones: the values it takes after the preset loads) with its
 start phase, picked from thumbnails of the seven shapes; an envelope following two plucked notes, so attack, release
@@ -192,9 +193,9 @@ volume, before the global EQ and MASTER), its short-term loudness in LUFS and it
 A review table first; "Write" writes the ticked volumes and keeps the old ones for "Undo". See
 `../docs/preset_level.md`.
 
-**Global** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The global EQ on top as the
+**Settings** (protocol 9, `../src/editor/wv_settings_msgs.c`): the pedal's GLOBAL screen. The Output EQ first, as the
 pedal's EQ screen draws it (`lib/globalset.ts` computes the response with the firmware's own designs; drag a
-stage's handle, pick a stage for its frequency / Q / gain, FLAT / UNDO), then the same cards as the pedal (In / Out,
+stage's handle, pick a stage for its frequency / Q / gain, Flatten / Undo), then the same cards as the pedal (In / Out,
 Tuner, USB audio, EXP 2 / external FS, MIDI, Presets, Display, EXP pedals). Every change sounds at once and the
 pedal stores it after 2 s without changes; the expression pedals' calibration is shown, and done on the pedal.
 An older waveod (protocol 8) gets a note to update it.

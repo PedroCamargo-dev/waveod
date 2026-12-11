@@ -225,7 +225,7 @@ set(WAVEOD_TEST_SOURCES
     test_route.c test_looper.c test_drums.c test_editor.c test_midi.c test_wvstore.c test_scenes.c test_controls.c
     test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_modfx.c
     test_delay.c test_reverb.c test_plate.c test_nam.c test_spectrum.c test_synth.c test_favorites.c test_lanes.c
-    test_safety.c test_settings.c
+    test_safety.c test_settings.c test_autocab.c
 )
 
 # the files that show the version (cmake/version.cmake)

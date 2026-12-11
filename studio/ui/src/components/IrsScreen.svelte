@@ -87,14 +87,19 @@
 
       {#if s}
         <section class="detail" class:empty={!s.used} aria-label="IR {s.slot + 1}">
-          <span class="label">IR {s.slot + 1}</span>
-          {#if irs.renaming}
-            <input class="rename" bind:value={draftName} maxlength="16" spellcheck="false" use:take onkeydown={renameKey}
-                   onblur={() => (irs.renaming = false)} aria-label={t('irs.name_aria')} />
-            <p class="hint">{t('irs.rename_hint')}</p>
-          {:else}
-            <h2>{s.used ? s.name : t('irs.empty_title')}</h2>
-          {/if}
+          <div class="headrow">
+            <div class="who">
+              <span class="label">IR {s.slot + 1}</span>
+              {#if irs.renaming}
+                <input class="rename" bind:value={draftName} maxlength="16" spellcheck="false" use:take onkeydown={renameKey}
+                       onblur={() => (irs.renaming = false)} aria-label={t('irs.name_aria')} />
+                <p class="hint">{t('irs.rename_hint')}</p>
+              {:else}
+                <h2>{s.used ? s.name : t('irs.empty_title')}</h2>
+              {/if}
+            </div>
+            {#if s.used && !irs.renaming}<button class="pill" onclick={startRename} title="F2"><Icon name="pencil" size={15} stroke={2} /> {t('irs.rename')}</button>{/if}
+          </div>
           {#if big && s.samples}
             <div class="graph">
               <svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label={t('irs.response_aria')}>
@@ -115,12 +120,11 @@
           {/if}
           <div class="acts">
             <button class={s.used ? 'warn' : 'primary'} onclick={() => irs.choose()}>
-              <Icon name="file" size={16} stroke={2.1} /> {s.used ? t('irs.replace_wav') : t('irs.write_wav')}
+              <Icon name="upload" size={16} stroke={2.1} /> {s.used ? t('irs.replace_wav') : t('irs.write_wav')}
             </button>
             <button onclick={() => t3k.begin('ir', (f) => irs.offer(f as IrFile))}>
               <img class="t3k" src={t3kMark} alt="" /> {t('t3k.browse')}
             </button>
-            {#if s.used}<button onclick={startRename} title="F2"><Icon name="pencil" size={15} stroke={2} /> {t('irs.rename')}</button>{/if}
           </div>
         </section>
       {/if}
@@ -179,99 +183,121 @@
 
 <style>
   .screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .tools { display: flex; align-items: center; gap: 18px; padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
-  .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
-  h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .sub { font-size: 13px; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .count { font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
-  .note { margin: 24px; color: var(--label); }
-  .body { flex: 1; min-height: 0; display: flex; }
+  .tools { display: flex; align-items: center; gap: 12px; padding: 8px 20px 14px; }
+  .title { display: flex; align-items: baseline; gap: 14px; flex: 1; min-width: 0; }
+  h1 { margin: 0; font: 600 26px/30px var(--f-display); }
+  .sub { font-size: 14px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .count { font-size: 14px; color: var(--second); white-space: nowrap; }
+  .note { margin: 24px; color: var(--second); }
+  .body { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 0 20px 16px; }
+
+  /* the slots: two columns; a used one's number in amber and its response at the right, empty ones sunk */
   .slots {
-    flex: none; width: 520px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; align-content: start;
-    padding: 18px 20px; overflow-y: auto; border-right: 1px solid var(--line); background: var(--surface);
+    flex: none; width: 400px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    align-content: start; overflow-y: auto;
   }
   .slot {
-    display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto 26px; column-gap: 8px; row-gap: 2px; align-items: center;
-    height: 66px; padding: 6px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); text-align: left;
+    display: grid; grid-template-columns: 26px minmax(0, 1fr) 48px; column-gap: 8px; align-items: center;
+    height: 56px; padding: 0 12px 0 14px; border-radius: 12px; background: var(--surface); text-align: left;
+    transition: background 0.15s, box-shadow 0.15s;
   }
-  .slot:hover { border-color: var(--border-off); }
-  .slot.picked { border-color: var(--label); background: var(--raised); }
-  .slot.empty { border-style: dashed; background: transparent; }
-  .num { grid-row: 1 / 3; font: 500 18px var(--f-value); color: var(--accent); }
-  .empty .num { color: var(--dim); }
-  .nm { font: 600 15px var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .empty .nm { color: var(--dim); font-weight: 500; grid-row: 1 / 3; }
-  .spark { width: 100%; height: 26px; }
-  .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.85; }
-  .detail { flex: 1; min-width: 0; overflow-y: auto; padding: 24px 28px; }
-  .label { font: 500 14px var(--f-value); color: var(--accent); }
-  h2 { margin: 4px 0 14px; font: 700 32px/1.1 var(--f-display); overflow-wrap: anywhere; }
-  .empty h2 { color: var(--off); }
+  .slot:hover { background: var(--deep); }
+  .slot.picked { box-shadow: inset 0 0 0 2px var(--primary); }
+  .slot.empty { background: var(--sunk); }
+  .slot.empty:hover { background: var(--surface); }
+  .slot.empty.picked { box-shadow: inset 0 0 0 2px var(--mid); }
+  .num { font: 700 17px var(--f-display); color: var(--accent); }
+  .empty .num { color: var(--faint); font-size: 15px; }
+  .nm { font: 600 16px var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty .nm { color: var(--faint); font-weight: 500; font-size: 15px; grid-column: 2 / 4; }
+  .spark { width: 48px; height: 20px; }
+  .spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+  .detail {
+    flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 20px 24px 24px;
+    border-radius: 16px; background: var(--sunk);
+  }
+  .headrow { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .who { flex: 1; min-width: 0; }
+  .label { font: 700 15px var(--f-display); color: var(--accent); }
+  h2 { margin: 2px 0 0; font: 600 32px/36px var(--f-display); overflow-wrap: anywhere; }
+  .empty h2 { color: var(--faint); }
   .rename {
-    display: block; width: min(420px, 100%); height: 44px; margin: 4px 0 4px; padding: 0 10px; border-radius: var(--r-sm);
-    background: var(--bg); border: 1px solid var(--accent); outline: none; font: 700 26px var(--f-display); user-select: text;
+    display: block; width: min(420px, 100%); height: 40px; margin: 4px 0 4px; padding: 0 12px; border-radius: 10px;
+    background: var(--deep); border: 0; box-shadow: inset 0 0 0 1.5px var(--accent); outline: none;
+    font: 600 24px var(--f-display); user-select: text;
   }
-  .graph { position: relative; max-width: 900px; }
-  .graph svg { display: block; width: 100%; height: 220px; border-radius: 8px; background: var(--bg); }
-  .graph.small svg { height: 160px; }
-  .graph line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .graph { position: relative; }
+  .detail .graph { padding: 16px 20px 6px; border-radius: 12px; background: var(--bg); }
+  .graph svg { display: block; width: 100%; height: 220px; }
+  .graph.small svg { height: 160px; border-radius: 10px; background: var(--sunk); }
+  .graph line { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .graph .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-  .graph .was { fill: none; stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
-  .axis { position: relative; height: 18px; font: 500 11px var(--f-value); color: var(--off); }
-  .axis span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
-  .axis .db { right: 0; left: auto !important; transform: none; top: -220px; padding: 4px 6px; }
-  .axis .db.low { top: -20px; }
-  .legend { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 12.5px; color: var(--label); }
+  .graph .was { fill: none; stroke: var(--second); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+  .axis { position: relative; height: 20px; font-size: 13px; color: var(--quiet); }
+  .axis span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+  .axis .db { right: 0; left: auto !important; transform: none; top: -220px; padding: 2px 4px; }
+  .axis .db.low { top: -22px; }
+  .legend { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 13px; color: var(--second); }
   .k { width: 18px; height: 0; border-top: 2.5px solid var(--accent); margin-left: 8px; }
   .k:first-child { margin-left: 0; }
-  .k.old { border-top: 1.5px dashed var(--label); }
-  .imp { display: flex; align-items: center; gap: 12px; max-width: 900px; margin: 10px 0 12px; }
-  .imp span { flex: none; font: 600 11.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .imp svg { flex: 1; height: 60px; border-radius: 6px; background: var(--bg); }
-  .imp path { fill: none; stroke: var(--label); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-  .hint { margin: 0 0 16px; max-width: 620px; font-size: 13.5px; line-height: 1.55; color: var(--label); }
-  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .acts button, .sheet footer button {
-    display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-sm);
-    border: 1px solid var(--border-off); font: 600 15px var(--f-display);
+  .k.old { border-top: 1.5px dashed var(--second); }
+  .imp { display: flex; align-items: center; gap: 12px; margin: 12px 0 14px; }
+  .imp span { flex: none; font-size: 13px; color: var(--quiet); }
+  .imp svg { flex: 1; height: 56px; border-radius: 10px; background: var(--bg); }
+  .imp path { fill: none; stroke: var(--second); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .hint { margin: 0 0 16px; max-width: 680px; font-size: 15px; line-height: 1.45; color: var(--second); }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; }
+  .acts button, .pill, .sheet footer button {
+    display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 18px; border-radius: 20px;
+    background: var(--surface); font: 600 15px/1 var(--f-display); white-space: nowrap; transition: background 0.15s;
   }
-  .acts button:hover { background: var(--raised); }
-  .primary { background: var(--accent) !important; color: var(--accent-ink); border-color: var(--accent) !important; font-weight: 700 !important; }
-  .primary:hover:not(:disabled) { background: #f7c169 !important; }
-  .warn { color: #f6c15a; }
-  .warn:hover { background: #2a1f0c !important; border-color: #5a4114 !important; }
+  .pill { height: 32px; padding: 0 14px; flex: none; }
+  .acts button :global(svg), .pill :global(svg) { color: var(--second); }
+  .acts button:hover, .pill:hover { background: var(--raised); }
+  .acts button .t3k { height: 13px; width: auto; }
+  .acts .primary, .sheet .primary { background: var(--accent); color: var(--on-fill); }
+  .acts .primary :global(svg) { color: var(--on-fill); }
+  .acts .primary:hover:not(:disabled), .sheet .primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .acts .warn { background: var(--accent-bg); color: var(--accent); }
+  .acts .warn :global(svg) { color: var(--accent); }
+  .acts .warn:hover { background: var(--accent-low); }
 
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {
     position: fixed; z-index: 61; left: 50%; top: 48%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 48px));
     max-height: calc(100vh - 40px); overflow-y: auto;
-    padding: 20px 22px 18px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border-off); box-shadow: var(--float-shadow);
+    padding: 22px 22px 20px; border-radius: 16px; background: var(--deep); box-shadow: var(--float-shadow);
   }
   .sheet:focus { outline: none; }
-  .sheet h3 { margin: 0 0 6px; font: 700 22px var(--f-display); }
-  .file { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; font: 500 12.5px var(--f-value); color: var(--label); }
-  .source { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 13px; color: var(--label); }
+  .sheet h3 { margin: 0 0 6px; font: 600 22px var(--f-display); }
+  .file { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; font-size: 14px; color: var(--second); }
+  .source { display: flex; align-items: center; gap: 6px; margin: -6px 0 12px; font-size: 14px; color: var(--second); }
   .source img { height: 11px; width: auto; }
-  .acts button .t3k { height: 13px; width: auto; }
-  .source button { padding: 0; font: 600 13px var(--f-display); color: var(--text); text-align: left; }
+  .source button { padding: 0; font: 600 14px var(--f-display); color: var(--primary); text-align: left; }
   .source button:hover { text-decoration: underline; }
-  .facts { display: flex; gap: 28px; flex-wrap: wrap; margin: 10px 0 12px; }
-  .facts dt { font: 600 11.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .facts dd { margin: 3px 0 0; font: 500 13.5px var(--f-value); }
-  .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; }
-  .seg button { flex: 1; height: 30px; border-radius: 7px; font: 600 14px var(--f-display); color: var(--label); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .facts { display: flex; gap: 28px; flex-wrap: wrap; margin: 12px 0 14px; }
+  .facts dt { font-size: 13px; color: var(--quiet); }
+  .facts dd { margin: 2px 0 0; font: 600 16px var(--f-display); }
+  .seg { display: flex; gap: 2px; height: 34px; padding: 3px; border-radius: 17px; background: var(--sunk); margin-bottom: 12px; }
+  .seg button { flex: 1; border-radius: 14px; font: 600 15px var(--f-display); color: var(--second); transition: background 0.15s, color 0.15s; }
+  .seg button:hover { color: var(--primary); }
+  .seg button.on { background: var(--raised); color: var(--primary); }
   .name { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-  .name span { font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
-  .name input { height: 36px; padding: 0 10px; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--border-off); outline: none; font: 600 17px var(--f-display); user-select: text; }
-  .name input:focus { border-color: var(--accent); }
-  .lost { margin: 6px 0 14px; font-size: 14px; line-height: 1.5; color: #f6dcae; }
-  .lost.safe { color: var(--label); }
-  .lost b { font-weight: 600; color: var(--text); }
+  .name span { font-size: 13px; color: var(--quiet); }
+  .name input {
+    height: 38px; padding: 0 12px; border-radius: 10px; background: var(--sunk); border: 0; outline: none;
+    font: 600 17px var(--f-display); user-select: text;
+  }
+  .name input:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .lost { margin: 6px 0 16px; font-size: 15px; line-height: 1.45; color: var(--accent); }
+  .lost.safe { color: var(--second); }
+  .lost b { font-weight: 600; color: var(--primary); }
   .sheet footer { display: flex; justify-content: flex-end; gap: 8px; }
-  .sheet footer button:hover:not(:disabled) { background: var(--track); }
+  .sheet footer button { height: 36px; padding: 0 16px; background: var(--raised); }
+  .sheet footer button:not(.primary):not(.danger):hover:not(:disabled) { background: var(--picked); }
   .sheet footer button:disabled { opacity: 0.5; cursor: default; }
-  .danger { background: #3a1716 !important; color: #ffd6d4; border-color: #6b2523 !important; }
-  .danger:hover:not(:disabled) { background: #4a1c1b !important; }
-  @media (max-width: 1240px) { .slots { width: 380px; grid-template-columns: 1fr; } }
+  .danger { background: var(--error) !important; color: var(--on-error); }
+  .danger:hover:not(:disabled) { background: var(--error-hover) !important; }
+  @media (max-width: 1240px) { .slots { width: 300px; grid-template-columns: 1fr; } }
 </style>

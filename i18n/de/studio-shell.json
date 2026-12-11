@@ -1,11 +1,11 @@
 {
-  "studio.tab.grid": "Raster",
+  "studio.tab.grid": "Kette",
   "studio.tab.presets": "Presets",
   "studio.tab.effects": "Effekte",
   "studio.tab.nam": "NAM",
   "studio.tab.irs": "IRs",
   "studio.tab.drums": "Drums",
-  "studio.tab.global": "Global",
+  "studio.tab.global": "Einstellungen",
   "studio.tab.perf": "Leistung",
   "studio.tab.pedal": "Pedal",
   "studio.top.screens": "Bildschirme",
@@ -34,5 +34,10 @@
   "studio.status.pool_const": "Konstanten",
   "studio.status.pool_state": "Zustand",
   "studio.status.pool_buffer": "Puffer",
-  "studio.tab.wvlib": "wvlib"
+  "studio.tab.wvlib": "wvlib",
+  "studio.top.theme": "Farbschema",
+  "studio.top.theme_dark": "Dunkel",
+  "studio.top.theme_midnight": "Mitternacht",
+  "studio.top.theme_carbon": "Carbon",
+  "studio.top.theme_light": "Hell"
 }

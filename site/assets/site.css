@@ -1,5 +1,5 @@
 /* waveod's website. The look is waveod Studio's (studio/DESIGN.md): near-black ground in three steps, amber only
-   for actions, every effect in its menu colour, Barlow Semi Condensed for names, IBM Plex for text and values.
+   for actions, every effect in its menu colour, Barlow Semi Condensed for everything, tabular figures.
 
    THESIS: the round trip. The pedal's own screen leads, then what stays, what is new, and the way back; no
    generic feature-card grid. OWN-WORLD: Studio blocks (84px rounded squares in menu colours) on 2px wires
@@ -11,9 +11,6 @@
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('fonts/BarlowSemiCondensed-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('fonts/BarlowSemiCondensed-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('fonts/BarlowSemiCondensed-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'IBM Plex Sans'; src: url('fonts/IBMPlexSans-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'IBM Plex Sans'; src: url('fonts/IBMPlexSans-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('fonts/IBMPlexMono-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
 
 :root {
   --bg: #0a0a09;
@@ -34,8 +31,8 @@
   --error: #fb5855;
 
   --f-display: 'Barlow Semi Condensed', 'Segoe UI', system-ui, sans-serif;
-  --f-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
-  --f-value: 'IBM Plex Mono', Consolas, monospace;
+  --f-body: var(--f-display);
+  --f-value: var(--f-display);
 
   --r-sm: 6px;
   --r-md: 10px;
@@ -55,7 +52,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 400 16px/1.6 var(--f-body);
+  font: 500 17px/1.55 var(--f-body);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

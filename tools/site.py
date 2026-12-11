@@ -55,7 +55,8 @@ def menus():
     icons = dict(re.findall(r"^\s+(\w+): '([^']+)',", src, re.M))
     table = {}
     for tag, _key, color, dark, icon in re.findall(
-            r"\['(\w+)', '([\w.]+)', '(#[0-9A-Fa-f]{6})', '(#[0-9A-Fa-f]{6})', '(\w+)'\]", src):
+            # the Dark theme's two colours; the Light theme's pair after them (if any) is not the site's
+            r"\['(\w+)', '([\w.]+)', '(#[0-9A-Fa-f]{6})', '(#[0-9A-Fa-f]{6})', (?:'#[0-9A-Fa-f]{6}', '#[0-9A-Fa-f]{6}', )?'(\w+)'\]", src):
         table[tag] = (color, dark, icons[icon])
     return table, icons
 
@@ -608,8 +609,7 @@ def build(out):
         shutil.copy(SITE / "assets" / f, out / "assets" / f)
     fonts = ROOT / "studio" / "ui" / "src" / "assets" / "fonts"
     for f in ("BarlowSemiCondensed-Medium.ttf", "BarlowSemiCondensed-SemiBold.ttf", "BarlowSemiCondensed-Bold.ttf",
-              "IBMPlexSans-Regular.ttf", "IBMPlexSans-Medium.ttf", "IBMPlexMono-Medium.ttf",
-              "OFL-Barlow.txt", "OFL-IBMPlex.txt"):
+              "OFL-Barlow.txt"):
         shutil.copy(fonts / f, out / "assets" / "fonts" / f)
     shutil.copy(ROOT / "studio" / "ui" / "src" / "assets" / "mark.png", out / "assets" / "mark.png")
     shutil.copy(SITE / "assets" / "favicon.png", out / "assets" / "favicon.png")

@@ -28,7 +28,7 @@
 enum { K_SENS, K_ATTACK, K_CURVE, K_DEPTH, K_TRIGGER, K_KEY, K_SYNC };
 
 static const struct wvfx_param params[] = {
-    { "Sensitivity", 0.0f, 100.0f, 1.0f, 50.0f, K_SENS, 0, 0, 0, 0, "%.0f%%" },
+    { "Sensitivity", 0.0f, 100.0f, 1.0f, 75.0f, K_SENS, 0, 0, 0, 0, "%.0f%%" },
     { "Attack", 10.0f, 4000.0f, 10.0f, 400.0f, K_ATTACK, 0, 0x10 | K_SYNC, 0, 0, "%.0f ms" },
     { "Curve", 0.0f, 2.0f, 1.0f, 1.0f, K_CURVE, 0, 0, 0, "Linear\0Log\0S-Curve\0", 0 },
     { "Depth", -90.0f, -6.0f, 1.0f, -90.0f, K_DEPTH, 0, 0, 0, 0, "%.0f dB" },

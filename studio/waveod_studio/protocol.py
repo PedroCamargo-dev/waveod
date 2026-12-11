@@ -33,7 +33,8 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_SCENE_PICK, EDIT_SCENE_COPY, EDIT_SCENE_REVERT, EDIT_SCENE_NAME, EDIT_SCENE_PARAM,   # 12..: protocol 10
  EDIT_NAME,                                                                                # protocol 12
  EDIT_INSERT,                                                                              # protocol 16
- EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE) = range(23)                                 # protocol 18: lanes
+ EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE,                                          # protocol 18: lanes
+ EDIT_SCENE_FILL) = range(24)                                                              # protocol 24
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -41,6 +42,8 @@ CONTROLS, SCREEN = 0x1F000020, 0x1F000021                           # protocol 1
 FAVORITES, FAV_GET, FAV_PUT, FAV_OF, FAV_APPLY = range(0x1F000022, 0x1F000027)  # protocol 17 (favorites.py)
 CLOCKS = 0x1F000027                                                 # protocol 20: the clock tree's registers
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
+ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
+LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -51,7 +54,9 @@ SETTING_IDS = dict(
     input_mode=1, input_level=2, aux=3, cabs=4, usb_mode=5, usb_rec=6, usb_mon=7, usb_wet=8, usb_aux=9,
     midi_source=10, midi_trs=11, midi_usb=12, clock_source=13, clock_out=14, eq_on=15, tempo=16, exp2_jack=17,
     ext1=18, ext2=19, exp1_min=20, exp1_max=21, exp2_min=22, exp2_max=23, bank_select=24, standby=25,
-    a4=32, tuner_mute=33, tuner_strobe=34,   # tuner_strobe: 0 needle, 1 strobe, 2 poly brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
+    auto_cab=26,                                                    # an amp chosen takes its cabinet along (the stock record's +0x11)
+    a4=32, tuner_mute=33, tuner_strobe=34,                         # 0 needle, 1 strobe, 2 poly (the fork's three views)
+    brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
     tuner_mono=43,                                                  # retired: the six-string view is tuner_strobe=2 (Poly)
@@ -236,16 +241,28 @@ class Pedal:
         top bar), `worst_ms` (the slowest audio block) and `period_ms` (the block period: worst_ms / period_ms = the
         DSP load), `temp_c` (the CPU's temperature, None unknown), `core_mhz` (the core clock, measured) and `pools`:
         per effect pool (code, constants, state, buffers) {used, size} in bytes, the preset in play's (None from a
-        firmware that does not send them)"""
+        firmware that does not send them), `mods` (protocol 24): per modulated parameter {mod, slot, knob (its
+        knob position), value (as the chain plays it now), off, on (the values at the modulator's 0 and 1)}"""
         r = self.request(METERS, timeout=timeout)
         if len(r) < 24:
             raise PedalError(tr('py.meters_short'))
         i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
-        pools = None
+        pools = mods = None
         if len(r) >= 24 + 4 * 8:
             pools = [dict(used=a, size=b) for a, b in struct.iter_unpack('<II', r[24:24 + 4 * 8])]
+        at = 24 + 4 * 8
+        if len(r) > at:                     # protocol 24: the parameters the modulators move, as they are now
+            n, at = r[at], at + 1
+            mods = []
+            for _ in range(n):
+                if at + 15 > len(r):
+                    break
+                mod, slot, knob = r[at], r[at + 1], r[at + 2]
+                now, lo, hi = struct.unpack_from('<3f', r, at + 3)
+                mods.append(dict(mod=mod, slot=slot, knob=knob, value=now, off=lo, on=hi))
+                at += 15
         return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
-                    core_mhz=round(mhz), pools=pools)
+                    core_mhz=round(mhz), pools=pools, mods=mods)
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware
@@ -369,6 +386,23 @@ class Pedal:
 
     def copy(self, src, dst):
         self._pair(COPY, src, dst)
+
+    def erase(self, index):
+        """delete stored preset `index`: its place is empty from then on (an original preset it showed stays in the
+        original's store); the active one is loaded again, empty, its unsaved edits gone (protocol 22)"""
+        r = self.request(ERASE, struct.pack('<I', index), timeout=8.0)
+        idx, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.erase_failed', n=index, error=error_text(err)))
+
+    def live(self, index, data):
+        """the edited preset's control table and modulators from `data` (waveod's format holding a CONTROLS chunk
+        and maybe a MODS one; modulators left out are off), played at once and not stored: the preset counts as
+        modified. Refused unless `index` is the preset that plays (protocol 23)"""
+        r = self.request(LIVE, struct.pack('<II', index, len(data)) + bytes(data))
+        idx, err = struct.unpack_from('<Ii', r)
+        if err:
+            raise PedalError(tr('py.live_failed', n=index, error=error_text(err)))
 
     def _pair(self, cmd, a, b):
         r = self.request(cmd, struct.pack('<II', a, b), timeout=8.0)
@@ -609,7 +643,8 @@ class Pedal:
         """the edited preset as the pedal's chain screen shows it: gen (moves on every change), loads, index,
         dirty, volume, tempo, route {mode, split, merge, joints}, scene {active, editing, names}, name, order
         (slots in signal order), blocks [{slot, on, menu, index, id, cell, kind, params, name, type}]; newer
-        pedals add bpm (the preset's own: tempo is the global one while that is on) and global_tempo (0 = off)"""
+        pedals add bpm (the preset's own: tempo is the global one while that is on) and global_tempo (0 = off);
+        protocol 24 scenes {on: [mask per scene], params: [{slot, knob (position), values: [per scene]}]}"""
         r = _Reader(self.request(RIG))
         out = dict(gen=r.u32(), loads=r.u32(), index=r.u16(), dirty=bool(r.u8()), volume=r.u8(), tempo=r.u16())
         out['route'] = dict(mode=r.u8(), split=r.u8(), merge=r.u8(), joints=[r.u8() for _ in range(6)])
@@ -631,6 +666,13 @@ class Pedal:
                 out['lanes'] = _lanes(r)
             elif tag == 2:                  # the preset's own BPM and the global tempo (0 = off)
                 out['bpm'], out['global_tempo'] = r.u16(), r.u16()
+            elif tag == 3:                  # protocol 24: each scene's blocks (bit = slot) and scene parameters
+                on = [r.u16() for _ in range(4)]
+                params = []
+                for _ in range(r.u8()):
+                    slot, knob = r.u8(), r.u8()
+                    params.append(dict(slot=slot, knob=knob, values=[r.f32() for _ in range(4)]))
+                out['scenes'] = dict(on=on, params=params)
             else:
                 break
         return out

@@ -4,6 +4,7 @@
   comes on), the eight stages in a strip, the picked stage's frequency / Q / gain, the level, FLAT / VOLTAR.
 -->
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { EQ_LEVEL, STAGES, hzText, responseDb } from '../lib/globalset';
   import { globals } from '../lib/globals.svelte';
   import { num, t } from '../lib/i18n.svelte';
@@ -62,6 +63,13 @@
   const cells = $derived([
     { k: st.f, label: t('eq.freq') }, { k: st.q, label: t('eq.width') }, ...(st.g >= 0 ? [{ k: st.g, label: t('eq.gain') }] : []),
   ]);
+  /** a readout split into the number and its unit (the unit drawn small) */
+  const split = (s: string): [string, string] => {
+    const m = s.match(/^(.*?)\s*([a-zA-Z]+)$/);
+    return m ? [m[1], m[2]] : [s, ''];
+  };
+  const pct = (k: number, lo: number, hi: number, v: number) =>
+    `${((toSlider(k, v) - toSlider(k, lo)) / Math.max(1e-9, toSlider(k, hi) - toSlider(k, lo))) * 100}%`;
   /** frequency sliders move on a log scale */
   const toSlider = (k: number, v: number) => (k === st.f ? Math.log10(v) : v);
   const fromSlider = (k: number, v: number) => (k === st.f ? Math.round(Math.pow(10, v)) : v);
@@ -69,75 +77,83 @@
 
 <section class="eq" class:off={!on} aria-label={t('eq.title')}>
   <header>
-    <h2>{t('eq.title')}</h2>
-    <span class="sub">{t('eq.sub')}</span>
-    <div class="seg" role="radiogroup" aria-label={t('eq.on_aria')}>
-      <button role="radio" aria-checked={!on} class:on={!on} onclick={() => globals.set('eq_on', 0)}>{t('global.off')}</button>
-      <button role="radio" aria-checked={on} class:on onclick={() => globals.set('eq_on', 1)}>{t('global.on')}</button>
+    <div class="ttl">
+      <h2>{t('eq.title')}</h2>
+      <span class="sub">{t('eq.sub')}</span>
     </div>
     {#if globals.canUndoFlat}
-      <button class="ghost" onclick={() => globals.undoFlat()}>{t('eq.undo')}</button>
+      <button class="pill" onclick={() => globals.undoFlat()}><Icon name="prev" size={16} stroke={2} />{t('eq.undo')}</button>
     {:else}
-      <button class="ghost" onclick={() => globals.flatten()} title={t('eq.flat_title')}>{t('eq.flat')}</button>
+      <button class="pill" onclick={() => globals.flatten()} title={t('eq.flat_title')}><Icon name="loop" size={16} stroke={2} />{t('eq.flat')}</button>
     {/if}
+    <div class="seg" role="radiogroup" aria-label={t('eq.on_aria')}>
+      <button role="radio" aria-checked={!on} class:on={!on} onclick={() => globals.set('eq_on', 0)}>{t('global.off')}</button>
+      <button role="radio" aria-checked={on} class:on class="lit" onclick={() => globals.set('eq_on', 1)}>{t('global.on')}</button>
+    </div>
   </header>
 
-  <svg bind:this={svg} bind:clientWidth={W} viewBox="0 0 {W} {H}" class="graph" role="img"
-       aria-label={t('eq.graph_aria')} onpointermove={move} onpointerup={up} onpointercancel={up}>
-    {#each [50, 100, 200, 500, 1000, 2000, 5000, 10000] as f (f)}
-      <line class="grid" x1={x(f)} x2={x(f)} y1="0" y2={H} />
-    {/each}
-    {#each [-12, -6, 6, 12] as d (d)}<line class="grid" x1="0" x2={W} y1={y(d)} y2={y(d)} />{/each}
-    <line class="zero" x1="0" x2={W} y1={y(0)} y2={y(0)} />
-    {#if p.length}
-      <path class="area" d={area} />
-      <path class="mine" d={mine} />
-      <path class="total" d={total} />
-      {#each STAGES as s, i (s.short)}
-        <g class="handle" class:sel={globals.stage === i} class:dim={!p[s.on]} role="slider" tabindex="-1"
-           aria-label={s.name} aria-valuenow={p[s.f]} onpointerdown={(e) => down(e, i)}>
-          <circle cx={x(p[s.f])} cy={handleY(i)} r="13" />
-          <text x={x(p[s.f])} y={handleY(i) + 4}>{i < 2 ? ['L', 'LS'][i] : i < 6 ? i - 1 : ['HS', 'H'][i - 6]}</text>
-        </g>
+  <div class="card">
+    <svg bind:this={svg} bind:clientWidth={W} viewBox="0 0 {W} {H}" class="graph" role="img"
+         aria-label={t('eq.graph_aria')} onpointermove={move} onpointerup={up} onpointercancel={up}>
+      {#each [50, 100, 200, 500, 1000, 2000, 5000, 10000] as f (f)}
+        <line class="grid" x1={x(f)} x2={x(f)} y1="0" y2={H} />
       {/each}
-    {/if}
-  </svg>
-  <div class="axis" aria-hidden="true">
-    {#each [[100, '100'], [1000, '1k'], [10000, '10k']] as [f, t] (f)}<span style:left="{x(Number(f))}px">{t}</span>{/each}
+      {#each [-12, -6, 6, 12] as d (d)}<line class="grid" x1="0" x2={W} y1={y(d)} y2={y(d)} />{/each}
+      <line class="zero" x1="0" x2={W} y1={y(0)} y2={y(0)} />
+      {#if p.length}
+        <path class="area" d={area} />
+        <path class="mine" d={mine} />
+        <path class="total" d={total} />
+        {#each STAGES as s, i (s.short)}
+          <g class="handle" class:sel={globals.stage === i} class:dim={!p[s.on]} role="slider" tabindex="-1"
+             aria-label={s.name} aria-valuenow={p[s.f]} onpointerdown={(e) => down(e, i)}>
+            <circle cx={x(p[s.f])} cy={handleY(i)} r="12" />
+            <text x={x(p[s.f])} y={handleY(i) + 4}>{i < 2 ? ['L', 'LS'][i] : i < 6 ? i - 1 : ['HS', 'H'][i - 6]}</text>
+          </g>
+        {/each}
+      {/if}
+    </svg>
+    <div class="axis" aria-hidden="true">
+      {#each [[100, '100'], [1000, '1k'], [10000, '10k']] as [f, t] (f)}<span style:left="{x(Number(f))}px">{t}</span>{/each}
+    </div>
   </div>
 
-  <div class="strip" role="tablist" aria-label={t('eq.stages_aria')}>
-    {#each STAGES as s, i (s.short)}
-      <button role="tab" aria-selected={globals.stage === i} class:sel={globals.stage === i} class:lit={!!p[s.on]}
-              onclick={() => (globals.stage = i)} ondblclick={() => globals.setEq(s.on, p[s.on] ? 0 : 1)}
-              title={t('eq.toggle_title')}>
-        <i></i>{s.short}
-      </button>
-    {/each}
+  <div class="stripline">
+    <div class="strip" role="tablist" aria-label={t('eq.stages_aria')}>
+      {#each STAGES as s, i (s.short)}
+        <button role="tab" aria-selected={globals.stage === i} class:sel={globals.stage === i} class:lit={!!p[s.on]}
+                onclick={() => (globals.stage = i)} ondblclick={() => globals.setEq(s.on, p[s.on] ? 0 : 1)}
+                title={t('eq.toggle_title')}>
+          <i></i>{s.name}
+        </button>
+      {/each}
+    </div>
+    {#if p.length}
+      <span class="stname">{st.name}</span>
+      <div class="seg small" role="radiogroup" aria-label={st.name}>
+        <button role="radio" aria-checked={!p[st.on]} class:on={!p[st.on]} onclick={() => globals.setEq(st.on, 0)}>{t('global.off')}</button>
+        <button role="radio" aria-checked={!!p[st.on]} class:on={!!p[st.on]} onclick={() => globals.setEq(st.on, 1)}>{t('global.on')}</button>
+      </div>
+    {/if}
   </div>
 
   {#if p.length}
-    <div class="params">
-      <div class="stage">
-        <b>{st.name}</b>
-        <button class="pow" class:lit={!!p[st.on]} onclick={() => globals.setEq(st.on, p[st.on] ? 0 : 1)}>
-          {p[st.on] ? t('global.on') : t('global.off')}
-        </button>
-      </div>
+    <div class="params" class:dimmed={!p[st.on]}>
       {#each cells as c (c.k)}
         {@const r = globals.eq[c.k]}
+        {@const [val, unit] = split(fmt(c.k))}
         <label class="cell">
           <span>{c.label}</span>
-          <b>{fmt(c.k)}</b>
+          <b>{val}{#if unit}<small>{unit}</small>{/if}</b>
           <input type="range" min={toSlider(c.k, r.min)} max={toSlider(c.k, r.max)}
-                 step={c.k === st.f ? 0.002 : r.step} value={toSlider(c.k, r.value)}
+                 step={c.k === st.f ? 0.002 : r.step} value={toSlider(c.k, r.value)} style:--p={pct(c.k, r.min, r.max, r.value)}
                  oninput={(e) => globals.setEq(c.k, fromSlider(c.k, Number(e.currentTarget.value)))} />
         </label>
       {/each}
       <label class="cell level">
         <span>{t('eq.level')}</span>
         <b>{Math.round(p[EQ_LEVEL])}</b>
-        <input type="range" min="0" max="100" step="1" value={p[EQ_LEVEL]}
+        <input type="range" min="0" max="100" step="1" value={p[EQ_LEVEL]} style:--p="{p[EQ_LEVEL]}%"
                oninput={(e) => globals.setEq(EQ_LEVEL, Number(e.currentTarget.value))} />
       </label>
     </div>
@@ -145,54 +161,81 @@
 </section>
 
 <style>
-  .eq { padding: 18px 20px 20px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-  h2 { margin: 0; font: 700 20px var(--f-display); }
-  .sub { margin-right: auto; font-size: 12.5px; color: var(--label); }
-  .seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--line); }
-  .seg button { height: 28px; padding: 0 12px; border-radius: 7px; font: 600 14px var(--f-display); color: var(--label); }
-  .seg button:hover:not(.on) { color: var(--text); background: var(--track); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
-  .ghost { height: 34px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--border-off); font: 600 14.5px var(--f-display); }
-  .ghost:hover { background: var(--raised); }
+  .eq { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .ttl { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
+  h2 { margin: 0; font: 600 26px/30px var(--f-display); }
+  .sub { font-size: 15px; color: var(--second); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px;
+    background: var(--surface); font: 600 15px var(--f-display); color: var(--primary);
+  }
+  .pill :global(svg) { color: var(--second); }
+  .pill:hover { background: var(--raised); }
+  .seg { display: flex; gap: 2px; height: 32px; padding: 3px; border-radius: 16px; background: var(--surface); }
+  .seg button {
+    padding: 0 12px; border-radius: 13px; font: 600 15px var(--f-display); color: var(--second);
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg button:hover:not(.on) { color: var(--primary); }
+  .seg button.on { background: var(--raised); color: var(--primary); }
+  /* the EQ's own switch: on is amber, as on the pedal */
+  .seg button.lit.on { background: var(--accent); color: var(--on-fill); }
+  .stname { font-size: 14px; color: var(--second); white-space: nowrap; }
+  .seg.small { height: 30px; }
+  .seg.small button { font-size: 14px; padding: 0 10px; }
 
-  .graph { display: block; width: 100%; height: 230px; border-radius: 8px; background: var(--bg); touch-action: none; }
-  .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .zero { stroke: var(--wire); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .area { fill: var(--accent); opacity: 0.12; }
-  .mine { fill: none; stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; opacity: 0.7; }
+  .card { border-radius: 12px; background: var(--bg); padding: 12px 12px 4px; }
+  .graph { display: block; width: 100%; height: 230px; touch-action: none; }
+  .grid { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .zero { stroke: var(--raised); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .area { fill: var(--accent); opacity: 0.14; }
+  .mine { fill: none; stroke: var(--second); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; opacity: 0.6; }
   .total { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
   .off .area { opacity: 0.04; }
-  .off .total { stroke: var(--off); }
+  .off .total { stroke: var(--quiet); }
   .handle { cursor: grab; }
-  .handle circle { fill: var(--raised); stroke: var(--label); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-  .handle text { font: 600 12px var(--f-display); fill: var(--text); text-anchor: middle; pointer-events: none; }
-  .handle.dim circle { stroke: var(--dim); fill: var(--bg); }
-  .handle.dim text { fill: var(--off); }
-  .handle.sel circle { stroke: var(--accent); stroke-width: 2.5; fill: #2a2212; }
-  .axis { position: relative; height: 16px; font: 500 11px var(--f-value); color: var(--off); }
-  .axis span { position: absolute; top: 2px; transform: translateX(-50%); }
+  .handle circle { fill: var(--bg); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .handle text { font: 700 12px var(--f-display); fill: var(--primary); text-anchor: middle; pointer-events: none; }
+  .handle.dim circle { stroke: var(--quiet); fill: var(--deep); }
+  .handle.dim text { fill: var(--quiet); }
+  .handle.sel circle { fill: var(--accent); stroke: var(--accent); }
+  .handle.sel text { fill: var(--on-fill); }
+  .off .handle:not(.sel) circle { stroke: var(--quiet); }
+  .axis { position: relative; height: 22px; font: 500 12px var(--f-display); color: var(--quiet); }
+  .axis span { position: absolute; top: 3px; transform: translateX(-50%); }
 
-  .strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 8px; }
+  .stripline { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
   .strip button {
-    display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: var(--r-sm);
-    border: 1px solid var(--line); font: 600 13.5px var(--f-display); color: var(--label);
+    display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 16px;
+    background: var(--surface); font: 600 15px var(--f-display); color: var(--quiet); white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
   }
-  .strip button:hover { background: var(--raised); }
-  .strip button.sel { border-color: var(--accent); color: var(--text); }
-  .strip i { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
-  .strip .lit i { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+  .strip button.lit { color: var(--primary); }
+  .strip button:hover:not(.sel) { background: var(--raised); }
+  .strip button.sel { background: var(--accent-bg); color: var(--accent); }
+  .strip i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+  .strip .lit i { background: var(--accent); }
 
-  .params { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-end; margin-top: 14px; }
-  .stage { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
-  .stage b { font: 700 16px var(--f-display); }
-  .pow { align-self: flex-start; height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--border-off);
-         font: 600 13px var(--f-display); color: var(--label); }
-  .pow.lit { color: var(--accent); border-color: #5a4114; }
-  .cell { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 210px; }
-  .cell span { font: 600 11.5px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
-  .cell b { font: 500 13.5px var(--f-value); text-align: right; }
-  .cell input { grid-column: 1 / -1; }
-  .cell.level { width: 160px; }
-  input[type='range'] { width: 100%; accent-color: var(--accent); height: 22px; cursor: pointer; }
+  .params { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .cell { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px 12px; border-radius: 12px; background: var(--surface); cursor: pointer; }
+  .cell span { font-size: 14px; color: var(--second); }
+  .cell b { font: 600 26px/32px var(--f-display); color: var(--primary); }
+  .cell b small { margin-left: 4px; font: 500 14px var(--f-display); color: var(--quiet); }
+  .dimmed .cell:not(.level) b { color: var(--quiet); }
+  /* a thin track filled in amber up to the value */
+  input[type='range'] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 4px 0 0; background: transparent; cursor: pointer;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--raised) var(--p, 0%));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+    background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.15s;
+  }
+  .cell:hover input[type='range']::-webkit-slider-thumb, input[type='range']:focus-visible::-webkit-slider-thumb { opacity: 1; }
+  @media (max-width: 960px) { .params { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

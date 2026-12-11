@@ -368,6 +368,65 @@ static void test_routes(void)
     mods_set(&mods, routes, 0);
 }
 
+/* the Studio's live edits (0x1F00002A): wvp_live reads a table and modulators, rig_set_controls plays them unstored */
+static void test_live(void)
+{
+    static struct rig r;
+    static struct preset p, stored;
+    static struct preset_controls c;
+    static struct preset_mods m;
+    static uint8_t buf[WVP_MAX];
+    rig_init(&r, RIG_AVOID_NONE);
+    int slot = -1, k = -1;
+    struct rig_param prm;
+    for (int s = 0; s < PRESET_SLOTS && slot < 0; s++)
+        for (int i = 0; i < rig_param_count(&r, s) && slot < 0; i++)
+            if (rig_param(&r, s, i, &prm) == 0 && prm.def.max > prm.def.min)
+                slot = s, k = i;
+    if (slot < 0) {
+        CHECK(0, "a parameter in the first preset");
+        return;
+    }
+
+    /* what the Studio sends: the preset that plays with MOD 1 an LFO on that parameter, footswitch A's mode changed */
+    preset_mod_default(&r.preset.mods.m[3], MOD_SEQ);           /* on in the pedal now, left out of the push */
+    p = r.preset;
+    memset(&p.mods, 0, sizeof p.mods);
+    preset_mod_default(&p.mods.m[0], MOD_LFO);
+    p.mods.m[0].rate = 2.5f;
+    static struct preset_controls before;                    /* control_add_param works on the rig's table */
+    before = r.preset.controls;
+    CHECK(control_add_param(&r, CK_MOD1, CM_ALL, CW_PRESS, slot, k) >= 0, "a link MOD 1 -> slot %d", slot);
+    p.controls = r.preset.controls;
+    r.preset.controls = before;
+    p.controls.keymode[CK_A] ^= 1;
+    int n = wvp_encode(&p, buf, sizeof buf);
+    CHECK(n > 0 && wvp_live(buf, (unsigned)n, &c, &m) == 0 && c.count == p.controls.count &&
+          memcmp(c.c, p.controls.c, (size_t)c.count * sizeof c.c[0]) == 0 && memcmp(&m, &p.mods, sizeof m) == 0 &&
+          m.m[3].type == MOD_OFF, "wvp_live: the table and the modulators (MOD 4 left out = off)");
+
+    r.dirty = 0;
+    r.alt_keys = 0x3F;
+    memset(r.midi_sent, 7, sizeof r.midi_sent);
+    uint32_t gen = r.gen;
+    rig_set_controls(&r, &c, &m);
+    struct mod_route routes[MOD_ROUTES];
+    CHECK(r.dirty && r.gen != gen && r.preset.mods.m[3].type == MOD_OFF && r.preset.mods.m[0].rate == 2.5f &&
+          modulation_routes(&r, routes, MOD_ROUTES) == 1 && routes[0].mod == 0 && routes[0].slot == slot,
+          "rig_set_controls: modified, told, MOD 4 off, MOD 1 routed to slot %d", slot);
+    CHECK(r.alt_keys == (0x3F & ~(1u << CK_A)) && r.midi_sent[0] == 0,
+          "footswitch A (mode changed) starts on its first function, the others keep theirs; MIDI values forgotten");
+    presets_load(&r.src, r.index, &stored);
+    CHECK(stored.mods.m[0].type == MOD_OFF || stored.mods.m[0].rate != 2.5f, "nothing stored");
+
+    /* a push with modulators only: no table, refused (never the original's fields converted) */
+    static const uint8_t mods_only[] = { 'W', 'P', 1, 0, 12, 0, 0 };
+    c.count = 99;
+    CHECK(wvp_live(mods_only, sizeof mods_only, &c, &m) == -1 && c.count == 99, "no control table: refused");
+    CHECK(wvp_live(buf, 3, &c, &m) == -1, "not waveod's format: refused");
+    mods_set(&m, routes, 0);
+}
+
 void test_mods(void)
 {
     test_shapes();
@@ -378,4 +437,5 @@ void test_mods(void)
 void test_mods_rig(void)
 {
     test_routes();
+    test_live();
 }

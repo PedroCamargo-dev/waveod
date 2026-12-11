@@ -4,6 +4,11 @@
   import { i18n, LANGUAGES, systemLang, t, type Choice, type MsgKey } from '../lib/i18n.svelte';
   import { studio, type Screen } from '../lib/store.svelte';
   import { updates } from '../lib/updates.svelte';
+  import { look, THEMES, type Theme } from '../lib/theme.svelte';
+
+  const THEME_NAMES: Record<Theme, MsgKey> = {
+    dark: 'top.theme_dark', midnight: 'top.theme_midnight', carbon: 'top.theme_carbon', light: 'top.theme_light',
+  };
 
   // the screens still in the classic app (python -m waveod_studio) while this one grows
   const TABS: { id: Screen; label: MsgKey; ready: boolean }[] = [
@@ -43,6 +48,13 @@
       <span>{t('upd.pill', { version: updates.release.tag })}</span>
     </button>
   {/if}
+  <!-- the theme, the pedal's four: a sun or a moon; the native list laid over it names them -->
+  <label class="lang theme" title="{t('top.theme')}: {t(THEME_NAMES[look.theme])}">
+    <Icon name={look.light ? 'sun' : 'moon'} size={16} stroke={2} />
+    <select value={look.theme} aria-label={t('top.theme')} onchange={(e) => look.set(e.currentTarget.value as Theme)}>
+      {#each THEMES as x (x)}<option value={x}>{t(THEME_NAMES[x])}</option>{/each}
+    </select>
+  </label>
   <!-- the language: the globe and two letters; the native list (a select laid over them) names them in full -->
   <label class="lang" title="{t('lang.label')}: {langName}">
     <Icon name="globe" size={16} stroke={2} />
@@ -58,69 +70,61 @@
   .top {
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 18px;
     height: 52px;
     flex: none;
-    padding: 0 20px;
-    border-bottom: 1px solid var(--line);
+    padding: 0 16px 0 20px;
     background: var(--bg);
   }
-  .brand { display: flex; align-items: center; gap: 10px; width: 262px; flex: none; }
-  .word { font: 600 19px/1 var(--f-display); color: var(--text); letter-spacing: 0.01em; }
-  .word b { font-weight: 600; color: var(--label); }
-  nav { display: flex; gap: 4px; flex: 1; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: none; }
+  .word { font: 600 18px/1 var(--f-display); color: var(--primary); }
+  .word b { font-weight: 600; color: var(--second); }
+  nav { display: flex; gap: 2px; flex: 1; min-width: 0; }
+  /* the screens as pills: the one shown on a lighter step, the others quiet text */
   nav button {
-    position: relative;
-    height: 52px;
+    height: 32px;
     padding: 0 14px;
+    border-radius: 16px;
     font: 600 15px/1 var(--f-display);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--label);
+    color: var(--second);
     white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
   }
-  nav button:disabled { color: var(--dim); cursor: default; }
-  nav button.current { color: var(--text); }
-  nav button.current::after {
-    content: '';
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: -1px;
-    height: 2px;
-    background: var(--accent);
-  }
+  nav button:hover:not(:disabled) { color: var(--primary); background: var(--surface); }
+  nav button:disabled { color: var(--faint); cursor: default; }
+  nav button.current, nav button.current:hover { color: var(--primary); background: var(--picked); }
   .upd {
     display: flex;
     align-items: center;
     gap: 7px;
     flex: none;
-    height: 30px;
-    padding: 0 12px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--accent);
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 16px;
+    background: var(--accent-bg);
     color: var(--accent);
-    font: 600 14px/1 var(--f-display);
+    font: 600 15px/1 var(--f-display);
     white-space: nowrap;
     transition: background 0.15s, color 0.15s;
   }
-  .upd:hover { background: var(--accent); color: var(--accent-ink); }
+  .upd:hover { background: var(--accent); color: var(--on-fill); }
   .lang {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     flex: none;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border-off);
-    color: var(--label);
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--second);
     cursor: pointer;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color 0.15s, background 0.15s;
   }
-  .lang:hover, .lang:focus-within { color: var(--text); border-color: var(--wire); }
-  .code { font: 600 13px/1 var(--f-value); letter-spacing: 0.04em; }
+  .lang:hover, .lang:focus-within { color: var(--primary); background: var(--raised); }
+  .code { font: 600 14px/1 var(--f-display); color: var(--primary); }
+  .theme { width: 32px; padding: 0; justify-content: center; margin-right: -10px; }
   .lang select {
     position: absolute;
     inset: 0;
@@ -133,7 +137,7 @@
   }
   /* the nine screens fit the window's minimum width with a little less padding */
   @media (max-width: 1260px) {
-    .brand { width: auto; }
-    nav button { padding: 0 11px; }
+    .top { gap: 12px; }
+    nav button { padding: 0 10px; }
   }
 </style>

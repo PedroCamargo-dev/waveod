@@ -169,7 +169,7 @@
 </div>
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); animation: fade 0.18s; }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); animation: fade 0.18s; }
   .sheet {
     position: fixed;
     z-index: 61;
@@ -212,8 +212,8 @@
   .state { font-size: 13.5px; line-height: 1.35; }
   .state.ok { color: var(--text); }
   .state.muted { color: var(--label); }
-  .state.warn { color: #f6dcae; }
-  .state.lost { color: #ffb4ae; }
+  .state.warn { color: var(--problem); }
+  .state.lost { color: var(--error); }
   select {
     height: 32px;
     padding: 0 8px;
@@ -232,14 +232,14 @@
   .none { margin: 6px 0; color: var(--label); }
   footer { display: flex; align-items: center; gap: 8px; }
   footer p { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--label); }
-  footer p.lost { color: #f6dcae; }
+  footer p.lost { color: var(--problem); }
   footer button { height: 36px; padding: 0 16px; border-radius: var(--r-sm); border: 1px solid var(--border-off); font: 600 15px var(--f-display); }
   footer button:hover:not(:disabled) { background: var(--track); }
   footer button:disabled { opacity: 0.5; cursor: default; }
   footer .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-  footer .primary:hover:not(:disabled) { background: #f7c169; }
-  footer .danger { background: #3a1716; color: #ffd6d4; border-color: #6b2523; }
-  footer .danger:hover:not(:disabled) { background: #4a1c1b; }
+  footer .primary:hover:not(:disabled) { background: var(--accent-hover); }
+  footer .danger { background: var(--error); color: var(--on-error); border-color: transparent; }
+  footer .danger:hover:not(:disabled) { background: var(--error-hover); }
   @keyframes fade { from { opacity: 0; } }
   @keyframes rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
 </style>

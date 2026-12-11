@@ -41,6 +41,7 @@
   "fw.settings.bank_select": "Bank change",
   "fw.settings.bank_wait": "Wait",
   "fw.settings.bank_instant": "Instant",
+  "fw.settings.auto_cab": "Auto cab",
   "fw.settings.standby": "Screen turns off",
   "fw.settings.never": "Never",
   "fw.settings.minutes": "After %d min",

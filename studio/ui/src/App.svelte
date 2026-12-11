@@ -1,12 +1,13 @@
 <!--
   THESIS: the chain is the screen. The pedal's own 2 x 6 grid, wired the way the signal really flows, at a size
   you can grab; not a list of slots with a form beside it.
-  OWN-WORLD: the QME-200 display grown up: near-black, amber for the app's own actions, every effect in its
-  menu colour with the pedal's line icons; Barlow Semi Condensed names, Plex Mono readouts.
+  OWN-WORLD: the pedal's redesigned screens grown up: its theme roles (src/ui/theme.c), surfaces in steps instead
+  of lines, pills, amber only for the app's own state and actions, every effect in its menu's tint with the bright
+  tag and line icon; Barlow Semi Condensed throughout, tabular figures for values.
   STORY: open it, see the preset as the pedal plays it, pick a block, turn its knobs, drag models in, switch
   routing and scenes; the pedal answers every move.
-  FIRST VIEWPORT: browser rail + list on the left (312px); preset bar on top of the stage; the grid centred
-  and scaled to fit; the selected block's knobs in a 236px panel at the bottom.
+  FIRST VIEWPORT: search, category chips and the model list on the left (300px); the preset bar on top; the
+  routing row and the chain centred together, scaled to fit; the selected block's knob cards in a sunk panel.
   FORM: a grid of blocks with a side browser (user's choice), pedal identity (DESIGN.md).
 -->
 <script lang="ts">
@@ -32,16 +33,25 @@
   import ControlsEditor from './components/ControlsEditor.svelte';
   import ReampPanel from './components/ReampPanel.svelte';
   import LevelDialog from './components/LevelDialog.svelte';
+  import CompareSheet from './components/CompareSheet.svelte';
   import { level } from './lib/level.svelte';
   import { reamp } from './lib/reamp.svelte';
   import { ctl } from './lib/ctl.svelte';
   import { pedal } from './lib/pedal.svelte';
   import { studio } from './lib/store.svelte';
+  import { look } from './lib/theme.svelte';
   import { updates } from './lib/updates.svelte';
   import UpdateSheet from './components/UpdateSheet.svelte';
   import { untrack } from 'svelte';
 
-  $effect(() => { void studio.start().then(() => updates.init()); });
+  $effect(() => {
+    void studio.start().then(() => {
+      updates.init();
+      // the theme kept in the Studio's preferences
+      look.save = (theme) => void studio.direct((b) => b.setPrefs({ theme })).catch(() => {});
+      void studio.direct((b) => b.prefs()).then((p) => look.load(p)).catch(() => {});
+    });
+  });
   // a pedal connected (again, maybe with another firmware): the update sheet by itself when its firmware is older
   $effect(() => {
     void studio.link?.version;
@@ -51,7 +61,7 @@
 
   function key(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
-    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || level.open || !studio.online) return;
+    if (t.tagName === 'INPUT' || studio.dialog || studio.progress || studio.pack || level.open || studio.comparing !== null || !studio.online) return;
     if (ctl.showsOn(studio.screen)) return;                  // the controls editor has its own keys
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -117,6 +127,7 @@
   </div>
   <StatusBar />
   {#if level.open}<LevelDialog />{/if}
+  {#if studio.comparing !== null}<CompareSheet />{/if}
   {#if reamp.open}<ReampPanel />{/if}
   {#if studio.everConnected && !studio.online && studio.link?.phase !== 'updating'}<ConnectScreen overlay />{/if}
   {#if updates.open && updates.release}<UpdateSheet />{/if}

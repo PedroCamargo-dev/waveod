@@ -107,7 +107,8 @@ The function a key plays stays across presets (a key FREE in a preset plays its 
 its mode starts it on FUNCTION 1. The global table has a mode per key, and a preset uses it unless it sets its own
 (MODE: GLOBAL · ... on a preset). Where the mode is set: the key's links screen (CONTROLS › key, the MODE row; in
 ALTERNATE the rows FUNCTION 1 · ..., + NEW LINK · FUNCTION 1, FUNCTION 2 · ..., + NEW LINK · FUNCTION 2), and the
-Studio's controls editor (the key's Mode field; Function 1 / Function 2 sections; the key shows 2 functions in the list).
+Studio's controls editor, in the pedal's words (the key's Second function line: Same as every preset, Off in this preset,
+On in this preset; then the rows Press and Second; the key's card says Hold: F2).
 The destination screen offers no WHEN for an ALTERNATE key's links. The stomp cards and CONTROLS show the
 function each key plays (F2). Stored in the table (chunk 11): FUNCTION 2's links as `when + 0x80`, the modes as one
 byte per key after the labels (the mode's bit = ALTERNATE, the bit << 4 = set by the preset); earlier firmware drops
@@ -289,8 +290,21 @@ is written to the flash when those screens are left. Removing a link there (MENU
 takes it out of every mode it is in, toast REMOVED IN EVERY MODE: C + D's looper goes from the pair in preset,
 stomp and scene mode at once (on a preset a removal stays the edited mode's). There is no NOTHING link in the global
 table: a key without links already does nothing; NOTHING belongs to a preset, where it keeps the global links out.
-waveod Studio's controls editor does the same (None (remove the link) first among the functions; the remove
-button of a global link: from every mode).
+waveod Studio's controls editor does the same (Remove this action, at the top of the destination and last among the
+Functions; a chip's × on the global table: from every mode, toast Removed in every mode).
+
+In waveod Studio (Presets › Controls…, or Controls in the chain's bar) the editor follows these screens and their
+words. On the left the footswitch map (the mode as Presets / Stomp / Scenes, A-D as cards with Not used, and N more,
+Every preset and Hold: …; then Footswitches, Pairs, Expression, External switches and MIDI); on the right the picked
+key's screen: its rows (Press and Hold, or Press and Second; Side A and Side B for expression pedal 1; Moves), each
+with its actions as chips, Add an action, and a pill saying where they come from, Every preset / This preset /
+Nothing here, which opens Same as every preset / Different in this preset / Nothing in this preset. Under the rows
+the same hint as the pedal's, then Second function and Name and colour (Toe switch for expression pedal 1). Opening a
+chip puts the action's destination in place of the map: Blocks (Turn it on and off or Change a knob; a pedal's On
+when it moves / On with this side; Knob, Only while held, Reversed, the two values and the curve), Scenes,
+Functions, Modulators and MIDI (Send a control change / Send a program change, Controller or Program, Channel,
+Value when off / on, Sent or Curve). As on the pedal, a new action left without a choice goes, and an Every preset
+chip opened becomes the preset's only if something is changed (the copy of its group is taken back otherwise).
 
 On a preset, CONTROLS shows the global links that play there in grey ("(G)" on the MIDI bar); the links screen
 lists them as GLOBAL · PRESS / HOLD rows: MENU press on one copies its group into the preset (to edit it
@@ -443,11 +457,20 @@ MENU on the BANK screen.
 | MENU press | Load the cursor's preset (the list stays) |
 | BANK - / + | Cursor a bank down / up; nothing loads |
 | A-D | Load that preset of the cursor's bank and close the list |
+| CTRL | Delete the cursor's preset (asked first) |
 | EXIT | Back |
 
 The footswitches belong to the list while it is shown (in every footswitch mode), like the BANK screen:
 BANK -/+ blink cyan, A-D are cyan with the active preset's key white. Touch: tap a preset = load it (the list
-stays), drag the list up / down = scroll it. Loading another preset drops unsaved changes, as everywhere else.
+stays), hold it = delete it (asked first; the hold bar fills along its bottom), drag the list up / down = scroll it.
+Loading another preset drops unsaved changes, as everywhere else.
+
+Deleting asks over the list: the preset's number (red) and name, then "Its place becomes empty", or "Its unsaved
+changes go too" (amber) for the active preset with changes; Cancel / Delete along the bottom. MENU press or Delete
+deletes (model/rig.c rig_erase -> fw/presets.c presets_erase: the place is WMAP_EMPTY, a waveod record is dropped,
+an original preset stays in the original's store); EXIT, CTRL or Cancel keep it; the footswitches load nothing
+meanwhile and the bar's note leaves out "A to D load...". The active preset deleted is loaded again (empty, not
+edited). A free place asks nothing ("01B is empty already"). The Studio deletes through 0x1F000029 (protocol 22).
 
 ## 01 Preset (tab PRESET, home)
 
@@ -580,6 +603,17 @@ Opened on an empty slot the first load places the new block there, later ones re
 parameters of the loaded effect, with ‹ › for the other pages; before anything is loaded, "TAP A MODEL TO
 ADD IT TO ...".
 
+Auto cab (GLOBAL › PRESETS › AUTO CAB, on as the pedal comes; `model/rig.c`): a block that gets an amp, by this
+screen, a favorite, a pasted block or either editor, takes the amp's cabinet to the Cab blocks after it. The
+library names one cabinet per amp of the original's (the entry's link id, an id of the IR directory). Every Cab
+block the amp's signal passes changes, up to the next amp or Clone, following the routing: not a lane beside the
+amp's, not the blocks after a merge of two amps. Only the cabinet changes: the block's knobs (level, cuts,
+microphones) and its scene parameters stay. User IR blocks never change, nothing is inserted, a cabinet chosen by
+hand stays until an amp is chosen again, and an amp without a cabinet of its own (waveod's blocks and modules, a
+Clone) changes none. The stock firmware differs in four things: it goes by the chain order, a Clone does
+not end an amp's cabinets there, it loads the cabinet's default values, and a block that becomes a Cab takes the
+cabinet of the amp before it instead of the one asked for.
+
 A category lists the original's effects, then waveod's own (built in, then the modules installed from waveod
 Studio; docs/blocks.md). A preset block whose module is not installed shows as MISSING, keeps its knobs and lets
 the signal through until the module is installed again.
@@ -658,7 +692,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
 | EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
 | MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
-| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware |
+| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
 | DISPLAY | BRIGHTNESS 10..100 %; SCREEN TURNS OFF: NEVER / 1, 5, 10, 30 or 60 min; LANGUAGE; THEME: DARK / MIDNIGHT / CARBON / LIGHT; TOUCH MARK: marker and coordinates under the finger; INITIAL PAGE: LAST USED (factory) / PRESET / STOMP / SCENES, the screen the pedal boots on |
 | LATENCY | TEST: opens the latency test, with the last result |

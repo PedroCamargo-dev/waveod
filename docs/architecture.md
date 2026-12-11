@@ -77,17 +77,19 @@ preset `map[s] - 2`, exactly like the stock loader; ids are resolved per menu wi
 waveod's own (`editor/wv_msgs.c`): pedal info, the preset list, presets in waveod's format (get / put, resolved like
 `rig_load`), load, move, copy, flash reads, and (protocol 2) describe: a preset's control table as the pedal plays it
 (converted from the stock fields when it has none) with its blocks' names and parameter ranges, so the Studio's
-controls editor (`studio/waveod_studio/ui/controlsview.py`) needs no effect library. The Studio writes the table
-back as chunk 11 of the preset it puts. Protocol 3 adds the global control table: `0x1F000009` answers it as a
+controls editor (`studio/ui/src/components/ControlsEditor.svelte`) needs no effect library. The Studio writes the
+table back as chunk 11 of the preset it puts; on the preset that plays (protocol 23) it sends it as it is edited
+instead, `0x1F00002A` {u32 index, u32 n, data with chunks 11 and 12}: the edited preset's links and modulators
+replaced unstored (`rig_set_controls`, the preset modified), refused unless index is the active preset. Protocol 3 adds the global control table: `0x1F000009` answers it as a
 chunk 11, `0x1F00000A` {u32 n, the chunk} stores it (`rig_store_global`) and answers {i32 error}. Protocol 4
 adds the latency test: `0x1F00000B` starts or cancels it, `0x1F00000C` answers its result
-([latency.md](latency.md)). Protocol 8 (`editor/wv_rig_msgs.c`) serves the Studio's new GRID screen: `0x1F000015`
+([latency.md](latency.md)). Protocol 8 (`editor/wv_rig_msgs.c`) serves the Studio's Chain screen: `0x1F000015`
 the edited preset as the chain screen shows it (blocks with their cells, routing and joints, scenes, `gen` that
 moves on every change), `0x1F000016` a block's parameters with values, texts and named options as the pedal
 formats them, `0x1F000017` the catalog of a menu by page, and `0x1F000018` live edits that call the same rig
 functions as the pedal's screens (parameter, on/off, `rig_place` / `rig_move_cell` / `rig_replace` / remove,
 `rig_route`, `rig_joint`, `rig_scene`, volume, BPM, and `rig_save`). Protocol 9 (`editor/wv_settings_msgs.c`) serves
-the Studio's GLOBAL tab: `0x1F000019` lists the GLOBAL screen's settings, both kinds (the stock record 0 and waveod's
+the Studio's Settings tab: `0x1F000019` lists the GLOBAL screen's settings, both kinds (the stock record 0 and waveod's
 own `struct settings`) and the global EQ's 31 parameters, each with its value, range and step; `0x1F00001A` changes a
 list of them the way `scr_settings.c` does (same ranges, same effects: applied at once, the chain rebuilt for the
 Cab / IR engine) and answers the list again. The records are written after 2 s without changes
@@ -95,6 +97,16 @@ Cab / IR engine) and answers the list again. The records are written after 2 s w
 Protocol 10 adds the scene menu's edits to `0x1F000018`: pick a scene to edit (`scene_chosen`, as the top bar's
 C1-C4 menu), copy one over another, revert one to the stored preset, rename one (the name after the value) and make a
 parameter a scene parameter or the preset's again (`rig_scene_param_toggle`, the KNOBS IN SCENE switch).
+Protocol 24 is for editing the sound from the Studio:
+- `0x1F000015` (the rig) ends with each scene's blocks (a mask per scene) and the scene parameters' values per scene, so
+  the Chain screen marks what changes from scene to scene.
+- `EDIT_SCENE_FILL` (`rig_scene_fill`) copies the active scene's value of a scene parameter, or a block's switch, to
+  every scene.
+- The meters (`0x1F000028`) add, per modulator route (`modulation_routes`), the parameter's slot and knob position,
+  its value as the chain plays it (`chain_knob`) and the values at the modulator's 0 and 1. The knobs draw the
+  sweep and point at the value from them, ten times a second.
+- The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
+  the edited one included) and pairs their blocks by effect in signal order.
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB

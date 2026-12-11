@@ -202,12 +202,14 @@ Enquanto a lista está aberta, os footswitches escolhem presets nela em vez de f
 | **knob 1** | Mover o anel branco um banco. |
 | **knob MENU**: apertar | Carregar o preset em que está o anel. A lista continua aberta. |
 | Tocar em um preset | Carregar o preset. A lista continua aberta. |
+| Segurar um preset | Apagar o preset, depois de uma pergunta ([Apagar um preset](03-saving.md#apagar-um-preset)). |
 | Arrastar a lista para cima ou para baixo | Rolar pelos bancos. |
 | **BANK −**, **BANK +** | Mover o anel branco um banco. Nada carrega, então você pode olhar adiante enquanto toca. |
 | **A**–**D** | Carregar esse preset do banco em que está o anel, e fechar a lista. |
+| **CTRL** | Apagar o preset em que está o anel, depois da mesma pergunta. |
 | **EXIT** ou **‹** | Fechar a lista. |
 | **EFX** | A cadeia. |
-| **CTRL**, **knobs 2, 3** | Nada. |
+| **knobs 2, 3** | Nada. |
 | Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
 ### Como pular para um preset distante com os pés

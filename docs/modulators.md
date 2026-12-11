@@ -114,9 +114,23 @@ the modulators screen (`ui/screens/scr_mods.c`) on it; an ADSR's card names its 
 
 ## In waveod Studio
 
-Presets › Controls…: the keys list has MODULATORS (MOD 1-4).
-- A modulator's settings show above its links, the step values as a row of fields.
-- "Write to the pedal" stores the links and the modulators together.
+Presets › Controls… (or Controls in the chain's bar), then **Modulators** at the top (beside Footswitches).
+- Modulator 1-4 are listed on the left, each with its type, its settings in a line (Follows your playing, 8 steps ·
+  1/8, Starts with A), what it moves and a small drawing of it playing.
+- The picked one: its type, the LFO's shape, the drawing (a sequence's steps dragged on it), its knobs (Follows
+  the tempo, Rate, Starts at; Sensitivity; Steps, Glide), and the row Moves: its actions as chips, Add an action,
+  each opened on the chain's blocks with Knob and the values at MOD 0 % and MOD 100 %.
+- On the preset that plays (protocol 23) the editor is live: each change goes to the pedal at once
+  (0x1F00002A, `rig_set_controls`), so a modulator, an action or a footswitch is heard while it is edited. The preset
+  counts as modified and nothing is stored: "Save preset" stores it with the preset's other edits (the pedal's
+  SAVE). Closing with changes asks: save, keep them unsaved (like the chain's edits), or undo them (the preset is
+  loaded again if it had no other edits, else the table it had is sent back). If another preset starts playing
+  meanwhile the header shows "Not playing" and the editor goes back to writing the stored preset.
+- On another preset (or an older firmware) "Write to the pedal" stores the actions and the modulators together.
+- On the GRID, a parameter a modulator moves (protocol 24) has a thin arc outside its knob over the range the
+  modulator sweeps (its actions' MOD 0 % to MOD 100 %), and the knob's pointer follows the value the pedal plays now
+  (the parameter's own value is not what plays while a modulator moves it). The status bar's meters read it ten
+  times a second, so a fast LFO shows as a sampled movement, eased between readings. Hovering the arc names the modulator and the range.
 - `wvpreset.Preset.mods()` / `set_mods()` read and write the chunk.
 - **ADSR** (`ui/src/lib/adsr.ts`, the engine's per-block math in TypeScript; `modwave.ts` draws it):
   - The drawing plays the envelope as the pedal would: a key held about a quarter of the whole shape (at least
@@ -124,12 +138,13 @@ Presets › Controls…: the keys list has MODULATORS (MOD 1-4).
   - Four points to drag: the attack's peak (its time), the decay's end (its time and the sustain level), the
     sustain's end (the level; in ONE SHOT also the hold time) and the release's end (its time). A small circle in
     the middle of each sloping stage drags its curve up or down (steps of 5).
-  - Knobs: Mode, Attack, Attack curve, Decay, Decay curve, Sustain, Hold time (one shot), Release,
-    Release curve, Retrigger. Times on a log scale over 0-10 s.
-  - "Triggered by": the keys that trigger it, each a button to that key (in its footswitch mode).
-- **A trigger:** on a footswitch, toe switch or MIDI CC, New link › Where to **Modulator** › MOD n. A
-  footswitch's becomes WHILE DOWN (momentary) unless the key is ALTERNATE; an OFF modulator becomes an ADSR with a
-  message, another type is warned about. The key's HOLD links are shown struck out (no long press on it).
+  - Knobs: Mode (While held, Latch, One shot), Attack, Attack curve, Decay, Decay curve, Sustain, Hold time (one
+    shot), Release, Release curve, Pressed again. Times on a log scale over 0-10 s.
+  - "Starts with": the keys that start it, each a button to that key (in its footswitch mode).
+- **A trigger:** on a footswitch, toe switch or MIDI CC, Add an action › **Modulators** › MOD n. A footswitch's
+  becomes Only while held unless the key has a second function; an OFF modulator becomes an ADSR ("Modulator 1 is
+  now an ADSR"), another type is told it won't trigger. The key's Hold actions are shown struck out and the hint
+  says "Hold is off while Press holds a modulator open."
 
 ## Verification
 

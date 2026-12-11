@@ -67,6 +67,7 @@
   "fw.rig.chain_full": "Cadena llena (12 bloques)",
   "fw.rig.save_failed": "Error al guardar (E%d) · Acerca de: detalles",
   "fw.rig.swap_failed": "Error al guardar el cambio",
+  "fw.rig.erase_failed": "Error al borrar (E%d) · Acerca de: detalles",
   "fw.rig.scene_default": "Escena %d",
   "fw.latency.route_out_l": "Out L » input",
   "fw.latency.route_out_r": "Out R » input",

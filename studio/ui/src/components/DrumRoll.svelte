@@ -7,7 +7,7 @@
 
   let { roll, bar = 480 }: { roll: DrumRoll; bar?: number } = $props();
 
-  const TICKS = 120, ROW = 20, RULER = 22, MIN_BEAT = 26;
+  const TICKS = 120, ROW = 24, RULER = 24, MIN_BEAT = 26;
   let box = $state<HTMLDivElement>();
   let width = $state(800);
   $effect(() => {
@@ -54,7 +54,7 @@
       {/each}
       <line x1={length * k + 1} x2={length * k + 1} y1="4" y2={H} class="end" />
       {#each roll.hits as [t, s, v], i (i)}
-        <rect x={t * k + 1} y={RULER + (rowOf.get(s) ?? 0) * ROW + 4} width={noteW} height={ROW - 8} rx="2"
+        <rect x={t * k + 1} y={RULER + (rowOf.get(s) ?? 0) * ROW + 4} width={noteW} height={ROW - 8} rx="3"
               fill={SOUND_COLOR(s)} opacity={0.3 + 0.7 * (v / 127)} />
       {/each}
     </svg>
@@ -62,38 +62,20 @@
 </div>
 
 <style>
-  .roll {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: var(--bg);
-    overflow: hidden;
-  }
-  .names {
-    flex: none;
-    width: 138px;
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--line);
-    background: var(--surface);
-  }
+  .roll { display: flex; padding: 8px 0; border-radius: 12px; background: var(--bg); overflow: hidden; }
+  .names { flex: none; width: 132px; display: flex; flex-direction: column; }
   .names span {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 10px;
-    font: 600 12.5px var(--f-display);
-    color: var(--text);
-    white-space: nowrap;
+    display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px;
+    font: 600 14px var(--f-display); color: var(--primary); white-space: nowrap;
   }
-  .names span::before { content: ''; width: 6px; height: 6px; border-radius: 2px; background: var(--c); flex: none; }
-  .names span.unused { color: var(--dim); }
-  .names span.unused::before { background: var(--border-off); }
-  .scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+  .names span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; }
+  .names span.unused { color: var(--faint); font-weight: 500; }
+  .names span.unused::before { background: var(--raised); }
+  .scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-right: 12px; }
   svg { display: block; }
-  .band { fill: rgba(255, 255, 255, 0.018); }
-  .beat { stroke: var(--line); stroke-width: 1; }
-  .bar { stroke: var(--border-off); stroke-width: 1; }
-  .end { stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 3 3; }
-  .num { font: 500 10.5px var(--f-value); fill: var(--label); }
+  .band { fill: color-mix(in srgb, var(--primary) 2%, transparent); }
+  .beat { stroke: var(--sunk); stroke-width: 1; }
+  .bar { stroke: var(--raised); stroke-width: 1; }
+  .end { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .num { font: 500 12px var(--f-display); fill: var(--quiet); }
 </style>

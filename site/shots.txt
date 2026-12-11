@@ -2,22 +2,22 @@
 # the update file's factory state, the same commands as docs/manual/shots.
 # the home screen on factory preset 01A
 wait:3000 shot:preset
-# the chain in parallel, the split selected
-wait:3000 press:MENU wait:300 tap:17,72 wait:200 tap:274,182 wait:300 tap:104,72 wait:300 shot:parallel
-# the drive carried into the gap between the two dynamics blocks
-wait:3000 press:MENU wait:300 down:274,72 wait:400 move:200,80 wait:100 move:104,72 wait:200 shot:insert up
-# the amp's EDIT screen
-wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:300 shot:edit
-# SELECT EFFECT on an empty place
-wait:3000 press:MENU wait:300 tap:410,132 wait:300 shot:select
-# scene 2 = LEAD, played in scene mode
-wait:3000 press:MENU wait:300 tap:403,20 tap:150,100 wait:300 turn:MENU:8 press:EFX tap:403,20 tap:240,180 wait:300 long:330,247 tap:397,177 tap:127,142 tap:37,177 tap:127,177 tap:420,247 wait:300 hold:EXIT wait:300 press:EFX press:EFX wait:2500 shot:scenes
-# MOD 1 as an LFO moving the Volume block
-wait:3000 press:CTRL wait:300 turn:MENU:10 press:MENU wait:300 turn:K1:1 turn:MENU:5 press:MENU wait:300 turn:K1:10 press:MENU wait:300 press:EXIT wait:300 turn:MENU:-1 wait:700 shot:lfo
+# the chain in two paths (tap IN, Two paths), the split selected
+wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:245,162 wait:400 tap:108,68 wait:300 shot:parallel
+# the drive carried into the gap between the gate and the boost
+wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108,68 wait:300 shot:insert up
+# the amp's screen
+wait:3000 press:MENU wait:300 tap:342,72 wait:200 press:MENU wait:600 shot:edit
+# the model list opened on the empty place at the end of row 2
+wait:3000 press:MENU wait:400 tap:405,116 wait:600 shot:select
+# Scenes mode: scene 2 gets the delay on, scene 3 the modulation and the delay, then scene 2 plays
+wait:3000 cc:31:2 wait:500 press:B wait:400 long:362,117 wait:400 press:C wait:400 long:322,117 wait:400 long:362,117 wait:400 press:B wait:600 shot:scenes
+# Stomp mode, modulator 1 as an LFO moving the reverb's Mix (10 » 50)
+wait:3000 cc:29:127 wait:500 press:CTRL wait:700 tap:330,253 wait:700 tap:120,90 wait:700 tap:147,62 wait:500 tap:67,189 wait:800 tap:399,62 wait:600 tap:240,136 wait:700 tap:240,141 wait:700 turn:K1:10 turn:K2:-50 wait:3000 press:EXIT wait:1200 shot:lfo
 # the looper playing a loop with an overdub (test tone)
-wait:3000 tone:220 press:C+D press:A wait:2500 press:A wait:600 press:A wait:1000 press:A wait:500 shot:looper
+wait:3000 tone:220 press:C+D wait:300 press:A wait:2000 press:A wait:700 press:A wait:1000 press:A wait:600 shot:looper
 # the tuner, an A a little sharp, needle and strobe
 wait:3000 tone:112 press:A+B wait:1500 shot:tuner
-wait:3000 tone:112 press:A+B wait:300 tap:240,199 wait:1500 shot:strobe
+wait:3000 tone:112 press:A+B wait:300 tap:240,193 wait:1500 shot:strobe
 # the six open strings strummed (a synthetic strum, tools/site_shots.py): the tuner shows them all
 wait:3000 wav={strum} press:A+B wait:1500 shot:tuner_poly

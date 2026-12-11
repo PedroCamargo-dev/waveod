@@ -72,10 +72,7 @@
 <div class="veil" role="presentation" onclick={() => !studio.progress && level.close()}></div>
 <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="level-title" tabindex="-1" onkeydown={key} use:take>
   <header>
-    <div class="title">
-      <span class="kicker">{t('level.kicker')}</span>
-      <h3 id="level-title">{t('level.title')}</h3>
-    </div>
+    <h3 id="level-title"><span class="kicker">{t('level.kicker')}</span>{t('level.title')}</h3>
     <div class="sound">
       <Icon name="file" size={15} stroke={2} />
       {#if reamp.loaded}
@@ -203,88 +200,114 @@
 
 <style>
   /* under the Reamp panel (55: a sound can be opened from here), the toasts (58) and the questions (60) */
-  .veil { position: fixed; inset: 0; z-index: 51; background: rgba(5, 5, 4, 0.62); animation: fade 0.18s; }
+  .veil { position: fixed; inset: 0; z-index: 51; background: var(--veil); animation: fade 0.18s; }
   .sheet {
     position: fixed; z-index: 52; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    width: min(940px, calc(100vw - 48px)); height: min(760px, calc(100vh - 48px));
-    display: flex; flex-direction: column; padding: 20px 24px 18px; border-radius: 14px;
-    background: var(--raised); border: 1px solid var(--border-off); box-shadow: var(--float-shadow);
-    animation: rise 0.24s var(--ease-out);
+    width: min(960px, calc(100vw - 48px)); height: min(760px, calc(100vh - 48px));
+    display: flex; flex-direction: column; padding: 20px 24px 20px; border-radius: 16px;
+    background: var(--deep); box-shadow: var(--float-shadow); animation: rise 0.24s var(--ease-out);
   }
   .sheet:focus { outline: none; }
-  header { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
-  .title { display: flex; flex-direction: column; }
-  .kicker { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-  h3 { margin: 2px 0 0; font: 700 24px/1.1 var(--f-display); }
-  .sound { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; font: 500 13px var(--f-value); color: var(--label); }
-  .sound span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
-  .sound b { font-weight: 500; color: var(--off); white-space: nowrap; }
-  .sound .none { color: var(--off); }
-  .link { font: 600 13px var(--f-display); color: var(--accent); white-space: nowrap; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  h3 { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0; font: 600 28px/32px var(--f-display); color: var(--primary); white-space: nowrap; }
+  .kicker { flex: none; padding: 4px 10px; border-radius: 12px; background: var(--accent-bg); color: var(--accent); font: 600 13px/16px var(--f-display); }
+  /* the Reamp sound as a pill */
+  .sound {
+    display: flex; align-items: center; gap: 8px; min-width: 0; height: 32px; margin-left: auto; padding: 0 6px 0 12px;
+    border-radius: 16px; background: var(--surface); font: 600 15px var(--f-display); color: var(--primary);
+  }
+  .sound :global(svg) { flex: none; color: var(--second); }
+  .sound span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+  .sound b { font-weight: 500; color: var(--quiet); white-space: nowrap; }
+  .sound .none { font-weight: 500; color: var(--quiet); }
+  .sound .link { height: 24px; padding: 0 10px; border-radius: 12px; background: var(--raised); }
+  .sound .link:hover { background: var(--picked); text-decoration: none; }
+  .link { font: 600 14px var(--f-display); color: var(--accent); white-space: nowrap; }
   .link:hover { text-decoration: underline; }
-  .close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-sm); color: var(--label); }
-  .close:hover { background: var(--track); color: var(--text); }
+  .close { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 16px; background: var(--raised); color: var(--second); }
+  .close:hover { background: var(--picked); color: var(--primary); }
 
-  .warn { margin: 0 0 10px; font: 500 13.5px/1.4 var(--f-body); color: var(--error); }
-  .hints { margin: 0 0 12px; padding: 10px 14px 10px 30px; border-radius: 10px; background: var(--bg);
-           font: 400 13px/1.55 var(--f-body); color: var(--label); }
-  .quick { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .n { font: 600 12px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
+  .warn { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--problem-bg); font: 500 15px/1.4 var(--f-display); color: var(--problem); }
+  .hints { margin: 0 0 16px; padding: 12px 16px 12px 32px; border-radius: 12px; background: var(--sunk);
+           font: 500 14px/1.55 var(--f-display); color: var(--second); }
+  .quick { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .n { font: 500 14px var(--f-display); color: var(--second); }
   .quick .n { margin-right: 4px; }
-  .chip { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--border-off); font: 600 13px var(--f-display); }
-  .chip:hover { background: var(--track); }
+  .chip { height: 32px; padding: 0 14px; border-radius: 16px; background: var(--raised); font: 600 15px var(--f-display); color: var(--primary); }
+  .chip:hover { background: var(--picked); }
 
-  .banks { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
-  .bank { display: grid; grid-template-columns: 40px repeat(4, minmax(0, 1fr)); gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
-  .num { font: 600 13px var(--f-value); color: var(--off); border-radius: var(--r-sm); }
-  .num:hover { background: var(--track); color: var(--text); }
+  /* the presets by bank in a sunk card: the picked ones amber */
+  .banks { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; border-radius: 12px; background: var(--sunk); }
+  .bank { display: grid; grid-template-columns: 44px repeat(4, minmax(0, 1fr)); gap: 6px; padding: 3px 0; }
+  .num { border-radius: 10px; font: 600 15px var(--f-display); color: var(--quiet); }
+  .num:hover { background: var(--surface); color: var(--primary); }
   .num.on { color: var(--accent); }
-  .pre { display: flex; align-items: baseline; gap: 8px; min-width: 0; height: 32px; padding: 0 10px; border-radius: var(--r-sm);
-         border: 1px solid transparent; text-align: left; }
-  .pre:hover { background: var(--track); }
-  .pre.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .pre.gap { pointer-events: none; }
-  .lab { font: 600 12px var(--f-value); color: var(--label); }
-  .nm { font: 600 14px var(--f-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pre:not(.on) .nm { color: var(--label); }
+  .pre {
+    display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px;
+    background: var(--surface); text-align: left;
+  }
+  .pre:hover { background: var(--raised); }
+  .pre.on { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .pre.gap { background: none; pointer-events: none; }
+  .lab { font: 600 13px var(--f-display); color: var(--quiet); }
+  .pre.on .lab { color: var(--accent); }
+  .nm { font: 600 15px var(--f-display); color: var(--second); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pre.on .nm { color: var(--primary); }
 
-  .target { display: grid; grid-template-columns: auto minmax(220px, 320px) 1fr; gap: 18px; align-items: end; margin-bottom: 12px; }
-  .target label { display: flex; flex-direction: column; gap: 5px; }
-  .field { display: flex; align-items: center; gap: 6px; }
-  .field input { width: 92px; height: 34px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--border-off);
-                 background: var(--bg); font: 600 15px var(--f-value); color: var(--text); }
-  .field i { font: 500 13px var(--f-value); color: var(--label); font-style: normal; }
-  .target select { height: 34px; }
-  .why { margin: 0; font: 400 12.5px/1.45 var(--f-body); color: var(--off); }
+  /* the target: a number field, a reference preset, why */
+  .target { display: grid; grid-template-columns: auto minmax(220px, 320px) 1fr; gap: 16px; align-items: end; margin-bottom: 14px; }
+  .target label { display: flex; flex-direction: column; gap: 6px; }
+  .field { display: flex; align-items: center; gap: 8px; }
+  .field input {
+    width: 96px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--sunk);
+    font: 600 17px var(--f-display); color: var(--primary);
+  }
+  .field input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .field i { font: 500 14px var(--f-display); color: var(--quiet); font-style: normal; }
+  .target select {
+    height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--raised);
+    font: 600 15px var(--f-display); color: var(--primary); cursor: pointer;
+  }
+  .why { margin: 0; font: 500 14px/1.45 var(--f-display); color: var(--quiet); }
 
-  .table { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
-  .row { display: grid; grid-template-columns: 28px minmax(160px, 1.4fr) 110px 96px 90px minmax(140px, 1fr); gap: 12px;
-         align-items: center; min-height: 40px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
-  .row.head { position: sticky; top: 0; min-height: 32px; background: var(--raised); font: 600 11.5px var(--f-display);
-              letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); z-index: 1; }
-  .row.off .who, .row.off .val { color: var(--off); }
+  /* the measured presets in a sunk card, rules in deep */
+  .table { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 6px; border-radius: 12px; background: var(--sunk); }
+  .table:focus { outline: none; }
+  .row { display: grid; grid-template-columns: 24px minmax(160px, 1.4fr) 110px 96px 90px minmax(140px, 1fr); gap: 12px;
+         align-items: center; min-height: 42px; border-top: 1px solid var(--deep); }
+  .row.head { position: sticky; top: 0; z-index: 1; min-height: 38px; border-top: 0; background: var(--sunk);
+              font: 500 13px var(--f-display); color: var(--quiet); }
+  .row.off .who, .row.off .val { color: var(--quiet); }
   .row input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
-  .who { font: 600 14.5px var(--f-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .who b { font: 600 12.5px var(--f-value); color: var(--label); margin-right: 6px; }
+  .who { font: 600 15px var(--f-display); color: var(--primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who b { font: 600 13px var(--f-display); color: var(--quiet); margin-right: 8px; }
   .r { text-align: right; }
-  .val { font: 500 14px var(--f-value); }
-  .val i { font-style: normal; color: var(--off); }
+  .val { font: 600 15px var(--f-display); color: var(--second); white-space: nowrap; }
+  .val i { font-style: normal; color: var(--quiet); }
+  .val b { color: var(--primary); }
   .val.up { color: var(--ok); }
   .val.down { color: var(--accent); }
-  .note { font: 500 12.5px/1.35 var(--f-body); color: var(--label); }
-  .note.warn { color: var(--warn, var(--accent)); }
-  .note.muted { color: var(--off); }
-  .note-line { margin: 8px 0 0; font: 500 13px var(--f-body); color: var(--label); }
+  .note { font: 500 14px/1.35 var(--f-display); color: var(--second); }
+  .note.ok { color: var(--ok); }
+  .note.warn { margin: 0; padding: 0; background: none; color: var(--problem); }
+  .note.muted { color: var(--quiet); }
+  .note-line { margin: 10px 2px 0; font: 500 14px var(--f-display); color: var(--second); }
 
-  footer { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-  footer p { margin: 0 auto 0 0; font: 500 13.5px/1.4 var(--f-body); color: var(--label); }
-  .ghost, .primary { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px; border-radius: var(--r-md);
-                     font: 700 14px var(--f-display); white-space: nowrap; }
-  .ghost { border: 1px solid var(--border-off); }
-  .ghost:hover { background: var(--track); }
-  .primary { background: var(--accent); color: var(--accent-ink); }
+  footer { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  footer p { margin: 0 auto 0 0; font: 500 15px/1.4 var(--f-display); color: var(--second); }
+  .ghost, .primary {
+    display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 18px; border-radius: 18px;
+    font: 600 15px var(--f-display); white-space: nowrap;
+  }
+  .ghost { background: var(--raised); color: var(--primary); }
+  .ghost:hover { background: var(--picked); }
+  .primary { background: var(--accent); color: var(--on-fill); }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
   .primary:disabled { opacity: 0.4; cursor: default; }
+  .ghost:focus-visible, .primary:focus-visible, .chip:focus-visible, .pre:focus-visible, .num:focus-visible {
+    outline: 2px solid var(--primary); outline-offset: 2px;
+  }
   @keyframes fade { from { opacity: 0; } }
-  @keyframes rise { from { opacity: 0; transform: translate(-50%, -48%); } }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
   @media (prefers-reduced-motion: reduce) { .veil, .sheet { animation: none; } }
 </style>

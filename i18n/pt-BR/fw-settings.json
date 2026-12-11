@@ -41,6 +41,7 @@
   "fw.settings.bank_select": "Troca de banco",
   "fw.settings.bank_wait": "Espera",
   "fw.settings.bank_instant": "Imediata",
+  "fw.settings.auto_cab": "Cab automático",
   "fw.settings.standby": "Tela apaga",
   "fw.settings.never": "Nunca",
   "fw.settings.minutes": "Após %d min",

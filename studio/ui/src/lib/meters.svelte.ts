@@ -1,10 +1,13 @@
 // The status bar's meters: the pedal's IN and OUT peaks and its DSP load (protocol 21, 0x1F000028), drawn with
 // the ballistics of the pedal's top bar (src/ui/widgets/top_bar.c): -48..0 dBFS, the level falls back, a peak
 // marker drops slowly, the DSP load falls back too; the effects' memory (its fullest pool); then the CPU's
-// temperature and clock (GLOBAL › SYSTEM's).
+// temperature and clock (GLOBAL › SYSTEM's); and (protocol 24) where the modulators have the parameters they move,
+// which the knobs draw.
 // Read beside the other calls (never queued behind one: the backend answers null while the pedal is busy).
 
 import { studio } from './store.svelte';
+import { paramKey } from './scenes';
+import type { ModNow } from './types';
 
 export const METERS_PROTOCOL = 21;
 const POLL_MS = 100;
@@ -24,6 +27,8 @@ class MeterState {
   temp = $state<number | null>(null);  // C
   mhz = $state(0);
   pools = $state<{ used: number; size: number }[] | null>(null);   // the effects' memory (protocol.meters)
+  /** protocol 24: the parameters the modulators move, by paramKey(slot, knob) (the knobs draw them) */
+  mods = $state<Map<string, ModNow>>(new Map());
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   start() {
@@ -36,6 +41,7 @@ class MeterState {
           this.temp = m.temp_c;
           this.mhz = m.core_mhz;
           this.pools = m.pools ?? null;
+          this.takeMods(m.mods ?? []);
         }
       } catch { /* the pedal away: the link's own status says so */ }
       if (this.timer) this.timer = setTimeout(tick, POLL_MS);
@@ -53,6 +59,14 @@ class MeterState {
     this.temp = null;
     this.mhz = 0;
     this.pools = null;
+    this.mods = new Map();
+  }
+
+  private takeMods(list: ModNow[]) {
+    if (!list.length && !this.mods.size) return;
+    const next = new Map<string, ModNow>();
+    for (const m of list) next.set(paramKey(m.slot, m.knob), m);   // two on one parameter: the last one plays
+    this.mods = next;
   }
 
   private take(inp: number, out: number, dsp: number) {

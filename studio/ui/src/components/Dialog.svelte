@@ -61,56 +61,39 @@
 {/if}
 
 <style>
-  .veil { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 4, 0.62); animation: fade 0.18s; }
+  .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); animation: fade 0.18s; }
   .box {
-    position: fixed;
-    z-index: 61;
-    left: 50%;
-    top: 38%;
-    transform: translate(-50%, -50%);
-    width: min(480px, calc(100vw - 32px));
-    padding: 20px 22px 18px;
-    border-radius: var(--r-md);
-    background: var(--raised);
-    border: 1px solid var(--border-off);
-    box-shadow: var(--float-shadow);
-    animation: rise 0.24s var(--ease-out);
+    position: fixed; z-index: 61; left: 50%; top: 40%; transform: translate(-50%, -50%);
+    width: min(460px, calc(100vw - 32px)); padding: 24px 24px 22px; border-radius: 16px;
+    background: var(--deep); box-shadow: var(--float-shadow); animation: rise 0.24s var(--ease-out);
   }
   .box:focus { outline: none; }
-  h3 { margin: 0 0 8px; font: 700 21px/1.2 var(--f-display); }
-  p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: var(--text); }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  h3 { margin: 0 0 10px; font: 600 26px/30px var(--f-display); color: var(--primary); }
+  p { margin: 0 0 22px; font-size: 15px; line-height: 1.5; color: var(--second); }
+  /* the main action comes first in the list and sits at the right */
+  .actions { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px; }
   .field {
-    display: block;
-    width: 100%;
-    height: 38px;
-    margin: -6px 0 16px;
-    padding: 0 12px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border-off);
-    background: var(--bg);
-    font: 600 17px var(--f-display);
-    color: var(--text);
+    display: block; width: 100%; height: 40px; margin: -8px 0 20px; padding: 0 14px; border: 0; border-radius: 12px;
+    background: var(--sunk); font: 600 17px var(--f-display); color: var(--primary);
   }
-  .field:focus { outline: none; border-color: var(--accent); }
+  .field:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
   .actions button {
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border-off);
-    font: 600 15px var(--f-display);
+    height: 36px; padding: 0 16px; border-radius: 18px; background: var(--raised); color: var(--primary);
+    font: 600 15px var(--f-display); white-space: nowrap;
   }
-  .actions button:hover { background: var(--track); }
-  .actions .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .actions .primary:hover { background: #f7c169; }
-  .actions .danger { background: #3a1716; color: #ffd6d4; border-color: #6b2523; }
-  .actions .danger:hover { background: #4a1c1b; }
-  .busy p { color: var(--label); margin-bottom: 14px; font: 500 13px var(--f-value); }
-  .cancel { margin-top: 16px; justify-content: flex-end; }
-  .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  .actions button:hover { background: var(--picked); }
+  .actions .primary { background: var(--accent); color: var(--on-fill); }
+  .actions .primary:hover { background: var(--accent); filter: brightness(1.08); }
+  .actions .danger { background: var(--error); color: var(--on-error); }
+  .actions .danger:hover { background: var(--error); filter: brightness(1.08); }
+  .actions button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .busy p { margin-bottom: 14px; font-size: 14px; color: var(--second); }
+  .cancel { margin-top: 18px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 0.2s; }
   .bar .wait { width: 6%; transform: none !important; animation: slide 1.1s ease-in-out infinite alternate; }
   @keyframes fade { from { opacity: 0; } }
   @keyframes rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
   @keyframes slide { from { translate: 0; } to { translate: 1567%; } }
+  @media (prefers-reduced-motion: reduce) { .veil, .box { animation: none; } }
 </style>

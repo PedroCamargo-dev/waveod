@@ -3,6 +3,8 @@
   import Knob from './Knob.svelte';
   import MicEditor from './MicEditor.svelte';
   import { menuInfo } from '../lib/menus';
+  import { meters } from '../lib/meters.svelte';
+  import { paramKey, sceneDiff } from '../lib/scenes';
   import { studio } from '../lib/store.svelte';
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import type { Param } from '../lib/types';
@@ -14,6 +16,10 @@
   const joint = $derived(studio.selection?.kind === 'joint' ? studio.selection.which : null);
   /** a Cab / IR block of waveod's engine: its knobs 8..11 are the virtual mic (src/engine/cabmic.h) */
   const hasMic = $derived(studio.params.some((p) => p.knob === 8 && /mic/i.test(p.name)));
+  /** what changes from scene to scene (protocol 24): ticks on the knobs, "in every scene" buttons */
+  const diff = $derived(sceneDiff(studio.rig));
+  const active = $derived(studio.rig?.scene.active ?? 0);
+  const blockScenes = $derived(blk ? diff.blocks.get(blk.slot) ?? null : null);
   let micOpen = $state(false);
   $effect(() => { if (!hasMic) micOpen = false; });
 
@@ -103,32 +109,51 @@
   }
 </script>
 
-<section class="panel" style:--c={m?.color ?? 'var(--accent)'}>
+<section class="panel" style:--c={m?.color ?? 'var(--accent)'} style:--dark={m?.dark}>
   {#if blk && m}
     <header>
-      <span class="badge" class:off={!blk.on}><Icon name={m.icon} size={22} stroke={2} /></span>
-      <div class="what">
-        <span class="menu">{m.name}{showType(blk.menu, blk.type) ? ` · ${blk.type}` : ''}</span>
-        <h2>{blk.name}</h2>
-      </div>
-      {#if hasMic}
-        <button class="ghost mic" onclick={() => (micOpen = true)} title={t('params.mic_title')}>
-          <Icon name="mic" size={17} stroke={2} /> {t('params.mic')}
+      <span class="tagchip" class:off={!blk.on} title={m.name}>{m.tag}</span>
+      <h2 title={blk.name}>{blk.name}</h2>
+      <span class="sub">{m.name}{showType(blk.menu, blk.type) ? ` · ${blk.type}` : ''}</span>
+      <span class="grow"></span>
+      {#if blockScenes}
+        <!-- on in some scenes, off in others: which, and the active scene's switch in all four -->
+        <span class="inscenes" aria-label={t('params.block_scenes_aria')}>
+          {#each blockScenes as on, n (n)}
+            <i class:lit={on} class:cur={n === active} title="C{n + 1}: {on ? t('params.on') : t('params.off')}">C{n + 1}</i>
+          {/each}
+        </span>
+        <button class="pill" onclick={() => studio.sceneFill(blk.slot, -1)} title={t('params.block_fill_title', { n: active + 1 })}>
+          {t('params.block_fill')}
         </button>
       {/if}
-      <button class="switch" class:on={blk.on} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
-        <Icon name="power" size={16} stroke={2.6} /> {blk.on ? t('params.on') : t('params.off')}
+      {#if hasMic}
+        <button class="pill" onclick={() => (micOpen = true)} title={t('params.mic_title')}>
+          <Icon name="mic" size={16} stroke={1.9} /> {t('params.mic')}
+        </button>
+      {/if}
+      <button class="pill switch" class:on={blk.on} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
+        <Icon name="power" size={16} stroke={2.2} /> {blk.on ? t('params.on') : t('params.off')}
       </button>
-      <button class="ghost" onclick={() => studio.remove(blk.slot)} title={t('params.remove_title')}>
-        <Icon name="trash" size={17} stroke={2} /> {t('common.remove')}
+      {#if studio.canClipboard}
+        <button class="pill" disabled={blk.kind === 'missing'} onclick={() => studio.copyBlock(blk.slot)}>
+          <Icon name="copy" size={16} stroke={1.9} /> {t('grid.clip_copy')}
+        </button>
+      {/if}
+      <button class="round" onclick={() => studio.remove(blk.slot)} title={t('params.remove_title')}
+              aria-label={t('common.remove')}>
+        <Icon name="trash" size={16} stroke={1.9} />
       </button>
     </header>
     <div class="knobs" class:dimmed={!blk.on}>
       {#each studio.params as p (p.k)}
-        <Knob param={p} color={blk.on ? m.color : 'var(--dim)'}
+        {@const per = diff.params.get(paramKey(blk.slot, p.knob)) ?? null}
+        <Knob param={p} color={blk.on ? m.color : 'var(--mid)'}
               onchange={(v) => studio.setParam(p.k, v)} onreset={() => studio.resetParam(p.k)}
               onhold={(h) => (studio.dragging = h)}
-              onscene={studio.canEditScenes ? () => studio.sceneParam(blk.slot, p.k) : undefined} />
+              onscene={studio.canEditScenes ? () => studio.sceneParam(blk.slot, p.k) : undefined}
+              mod={meters.mods.get(paramKey(blk.slot, p.knob)) ?? null} scenes={per} {active}
+              onfill={per ? () => studio.sceneFill(blk.slot, p.k) : undefined} />
       {:else}
         <p class="note">{t('params.reading')}</p>
       {/each}
@@ -196,92 +221,103 @@
 {#if micOpen && hasMic}<MicEditor onclose={() => (micOpen = false)} />{/if}
 
 <style>
+  /* the selected thing's controls: a sunk panel under the chain, its knobs in cards */
   .panel {
     flex: none;
-    height: 236px;
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+    height: 284px;               /* fixed: a knob row that scrolls must not resize the chain above */
+    margin: 0 20px 12px;
+    padding: 16px 20px 18px;
+    border-radius: var(--r-lg);
+    background: var(--sunk);
     display: flex;
     flex-direction: column;
+    gap: 14px;
   }
-  header {
+  header { display: flex; align-items: center; gap: 10px; height: 34px; min-width: 0; }
+  .tagchip {
+    flex: none;
+    height: 24px;
+    padding: 0 9px;
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 14px 20px 6px;
-  }
-  .badge {
-    width: 40px;
-    height: 40px;
-    flex: none;
-    display: grid;
-    place-items: center;
     border-radius: 12px;
-    border: 2px solid var(--c);
+    background: var(--dark, var(--accent-bg));
     color: var(--c);
-    background: var(--bg);
+    font: 700 13px/1 var(--f-display);
   }
-  .badge.off { border-color: var(--border-off); color: var(--off); }
-  .badge.joint { width: 22px; height: 22px; border-radius: 4px; transform: rotate(45deg); margin: 0 9px; }
-  .badge.end { width: 22px; height: 22px; border-radius: 50%; margin: 0 9px; }
+  .tagchip.off { background: var(--raised); color: var(--mid); }
+  h2 { margin: 0; min-width: 0; font: 600 26px/30px var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { flex: none; max-width: 30%; margin-left: 4px; font-size: 14px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grow { flex: 1; }
+  .pill, .round {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--primary);
+    font: 600 15px/1 var(--f-display);
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .round { width: 32px; padding: 0; }
+  .pill :global(svg), .round :global(svg) { color: var(--second); }
+  .pill:hover:not(:disabled), .round:hover { background: var(--raised); }
+  .round:hover :global(svg) { color: var(--error); }
+  .pill:disabled { color: var(--faint); cursor: default; }
+  /* on: filled in the menu's colour */
+  .switch.on { background: var(--c); color: var(--on-fill); }
+  .switch.on :global(svg) { color: var(--on-fill); }
+  .switch.on:hover { background: var(--c); filter: brightness(1.1); }
+  .badge.joint { flex: none; width: 18px; height: 18px; border-radius: 3px; transform: rotate(45deg); margin: 0 8px;
+                 border: 2px solid var(--accent); background: var(--accent-bg); }
+  .badge.end { flex: none; width: 20px; height: 20px; border-radius: 50%; margin: 0 7px; border: 2px solid var(--edge); }
+  .badge.end.out { border-color: var(--second); }
+  .what { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1; }
+  .menu { order: 2; font-size: 14px; color: var(--quiet); }
   /* a choice among a few names beside the knobs: a row's source or destination, the row a diamond hangs on */
-  .pick { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 0 6px; min-width: 0; }
-  .pick-name {
-    font: 600 12px/1.2 var(--f-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--label);
-  }
-  .pick-hint { font-size: 12.5px; color: var(--label); max-width: 300px; }
-  .choices { display: flex; border: 1px solid var(--border-off); border-radius: var(--r-sm); overflow: hidden; width: max-content; }
+  .pick { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 16px 0 4px; min-width: 0; }
+  .pick-name { font-size: 14px; color: var(--second); }
+  .pick-hint { font-size: 13px; color: var(--quiet); max-width: 300px; }
+  .choices { display: flex; gap: 2px; height: 32px; padding: 3px; border-radius: 16px; background: var(--surface); width: max-content; }
   .choices button {
-    height: 36px;
-    padding: 0 16px;
-    font: 600 14px var(--f-display);
-    color: var(--label);
+    height: 26px;
+    padding: 0 14px;
+    border-radius: 13px;
+    font: 600 15px var(--f-display);
+    color: var(--second);
     white-space: nowrap;
   }
-  .choices button + button { border-left: 1px solid var(--border-off); }
-  .choices button:hover { background: var(--raised); color: var(--text); }
-  .choices button.on { background: var(--accent); color: var(--bg); }
-  .what { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-  .menu {
-    font: 600 12px/1.2 var(--f-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--c);
+  .choices button:hover:not(.on) { background: var(--raised); color: var(--primary); }
+  .choices button.on { background: var(--picked); color: var(--primary); }
+  .inscenes { display: flex; gap: 3px; }
+  .inscenes i {
+    font: 600 12px/22px var(--f-display); font-style: normal; padding: 0 6px; border-radius: 11px;
+    color: var(--quiet); background: var(--surface);
   }
-  h2 { margin: 0; font: 700 24px/1.1 var(--f-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .switch, .ghost {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    height: 34px;
-    padding: 0 12px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border-off);
-    font: 600 14px var(--f-display);
-    color: var(--label);
-  }
-  .switch.on { color: var(--c); border-color: var(--c); }
-  .switch:hover, .ghost:hover { background: var(--raised); color: var(--text); }
+  .inscenes i.lit { color: var(--c); background: var(--dark, var(--surface)); }
+  .inscenes i.cur { box-shadow: inset 0 0 0 1.5px var(--primary); }
   .knobs {
     flex: 1;
+    min-height: 0;
     display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 14px 6px;
+    align-items: stretch;
+    gap: 10px;
     overflow-x: auto;
     overflow-y: hidden;
   }
-  .knobs.dimmed { opacity: 0.75; }
-  .note { color: var(--label); margin: 0 6px; }
+  .knobs.dimmed { opacity: 0.85; }
+  .note { color: var(--second); margin: auto 6px; }
   .empty-note {
     margin: auto;
     text-align: center;
-    color: var(--label);
-    font-size: 14px;
+    color: var(--second);
+    font-size: 15px;
   }
   .empty-note p { margin: 4px 0; }
-  .keys { font-size: 12.5px; }
+  .keys { font-size: 13px; color: var(--quiet); }
 </style>

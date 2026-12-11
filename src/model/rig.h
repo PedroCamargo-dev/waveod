@@ -31,6 +31,7 @@ enum rig_event {
 };
 
 struct rig;
+struct globals;
 typedef void (*rig_listener)(struct rig *r, enum rig_event ev, int a, int b);
 
 struct rig {
@@ -46,7 +47,9 @@ struct rig {
     char notice[RIG_NOTICE_LEN];    /* last message for the UI, cleared by the reader */
     uint16_t global_bpm;            /* the global tempo when it is on, else 0 (rig_set_global_tempo) */
     rig_listener listener;
-    uint8_t quiet;                  /* events held back (expression pedal moves) */
+    const struct globals *globals;  /* the pedal's settings the rig follows (auto cab: rig_replace), 0 = none; set by
+                                       the application, kept by rig_init */
+    uint8_t quiet;                 /* events held back (expression pedal moves) */
     uint8_t performing;             /* parameter moves that are not edits (expression pedal): scenes keep theirs */
     uint32_t heel_at[3];            /* pedal links (CK_EXP1A..CK_EXP2): when it came to the heel, 0 = not there */
     uint8_t midi_sent[CONTROL_MAX]; /* MIDI out links (by table index): the CC value sent last + 1, 0 = none yet */
@@ -69,6 +72,12 @@ void rig_listen(struct rig *r, rig_listener fn);
 
 /* the modified flag (r->dirty) as the original keeps it: setting it tells the listener when it changes */
 void rig_set_dirty(struct rig *r, int dirty);
+
+/* The edited preset's control table and modulators replaced, nothing stored (the Studio's live edits): the preset
+   counts as modified and the change is told (r->gen: modulation_poll hands the engine the new routes, the
+   modulators run on from where they are). The MIDI values sent are forgotten when the links changed; a footswitch
+   whose mode changed starts again on its first function. */
+void rig_set_controls(struct rig *r, const struct preset_controls *c, const struct preset_mods *m);
 
 /* Open the library and load the power-up preset, unless it is `avoid` (RIG_AVOID_ANY: whichever it is): then
    the rig starts at its place on an empty chain named "MODO SEGURO" (after a crash in it, or on request).
@@ -162,6 +171,9 @@ int rig_scene_param(const struct rig *r, int slot, int k);
 /* Make it one (every scene starts at its current value) or the preset's again (at the active scene's value).
    Returns the new state, -1 = not possible (the notice says why). */
 int rig_scene_param_toggle(struct rig *r, int slot, int k);
+/* The active scene's state in every scene: parameter k of `slot` (a scene parameter: its value), or with k < 0
+   the block itself (on or off). 1 = changed, 0 = already alike, -1 = no such block or not a scene parameter. */
+int rig_scene_fill(struct rig *r, int slot, int k);
 void rig_scene_set_name(struct rig *r, int n, const char *name);    /* up to SCENE_NAME_LEN characters */
 /* "CENA 2" or the scene's own name */
 void rig_scene_name(const struct rig *r, int n, char out[SCENE_NAME_LEN + 1]);
@@ -175,7 +187,9 @@ void rig_overload_bypass(struct rig *r);
 void rig_set_name(struct rig *r, const char *name);     /* up to PRESET_NAME_LEN characters, saved by rig_save */
 void rig_set_volume(struct rig *r, int volume);
 
-/* Structural edits: chain position `pos`, catalog item (menu, index). Return 0 or -1 (notice says why). */
+/* Structural edits: chain position `pos`, catalog item (menu, index). Return 0 or -1 (notice says why). With the
+   auto cab on (r->globals), an amp chosen by any of them (rig_replace, rig_insert, rig_place, so a favorite and a
+   pasted block too) also sets its cabinet in the Cab blocks it plays through (rig.c, auto cab). */
 int rig_replace(struct rig *r, int slot, int menu, int index);
 int rig_insert(struct rig *r, int pos, int menu, int index);
 int rig_remove(struct rig *r, int pos);
@@ -223,3 +237,9 @@ int rig_save(struct rig *r, int index);
 /* Swap places: the edited preset is saved as preset index (and stays active there), what was stored at index
    goes where the edited preset came from (a free place leaves that one free). 0 = both written. */
 int rig_swap(struct rig *r, int index);
+
+/* Delete stored preset `index`: its place is empty from then on (fw/presets.h presets_erase; an original preset
+   the place showed stays in the original's store). The edited preset is not touched: when `index` is the active
+   one the caller loads it again (an empty preset, its unsaved edits gone). 0 = written, else presets_erase's
+   error (-10 bad index, -21..-23 the store's), told in a notice. Blocks while the flash is written. */
+int rig_erase(struct rig *r, int index);

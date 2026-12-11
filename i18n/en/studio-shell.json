@@ -1,11 +1,11 @@
 {
-  "studio.tab.grid": "Grid",
+  "studio.tab.grid": "Chain",
   "studio.tab.presets": "Presets",
   "studio.tab.effects": "Effects",
   "studio.tab.nam": "NAM",
   "studio.tab.irs": "IRs",
   "studio.tab.drums": "Drums",
-  "studio.tab.global": "Global",
+  "studio.tab.global": "Settings",
   "studio.tab.perf": "Performance",
   "studio.tab.pedal": "Pedal",
   "studio.top.screens": "Screens",
@@ -34,5 +34,10 @@
   "studio.status.pool_const": "Constants",
   "studio.status.pool_state": "State",
   "studio.status.pool_buffer": "Buffers",
-  "studio.tab.wvlib": "wvlib"
+  "studio.tab.wvlib": "wvlib",
+  "studio.top.theme": "Theme",
+  "studio.top.theme_dark": "Dark",
+  "studio.top.theme_midnight": "Midnight",
+  "studio.top.theme_carbon": "Carbon",
+  "studio.top.theme_light": "Light"
 }

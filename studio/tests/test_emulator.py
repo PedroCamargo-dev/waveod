@@ -104,6 +104,73 @@ def main():
     _, edited = p.get(0xFFFF)
     check(wvpreset.Preset.decode(edited).name == 'STUDIO 5', 'the edited preset')
 
+    # protocol 22: deleting a stored preset (its place empty), the one playing too; on free places (after the 120
+    # factory presets), so that the presets counted below are the same
+    if p.info()['protocol'] >= 22:
+        a, b = 150, 151
+        check(p.presets()[a]['origin'] == 2 and p.presets()[b]['origin'] == 2, 'erase: %d and %d are free' % (a, b))
+        p.copy(9, a)
+        p.copy(9, b)
+        p.erase(a)
+        lst = p.presets()
+        check(lst[a]['place'] == 2 and lst[a]['origin'] == 2 and lst[b]['name'] == 'STUDIO 5' and lst[9]['active'],
+              'erase %d: empty, %d and the active 9 stay' % (a, b))
+        p.erase(a)
+        check(p.presets()[a]['place'] == 2, 'erase %d again: nothing to do' % a)
+        p.load(b)
+        p.erase(b)
+        info = p.info()
+        origin, edited = p.get(0xFFFF)
+        check(info['active'] == b and not info['modified'] and origin == 2 and wvpreset.Preset.decode(edited).name == '',
+              'erase the active %d: it plays an empty preset (%s, origin %d)' % (b, info, origin))
+        try:
+            p.erase(240)
+            check(False, 'erase 240 refused')
+        except PedalError as e:
+            check(True, 'erase 240 refused: %s' % e)
+        p.load(9)
+
+        # the Studio's Delete and Undo (webapp.Api.erase / undo_erase, their pedal calls on this one)
+        from types import SimpleNamespace
+        from waveod_studio import webapp
+        api = SimpleNamespace(_erased=None, _call=lambda fn: fn(p))
+        p.copy(9, a)
+        _, stored = p.get(a)
+        webapp.Api.erase(api, a)
+        check(p.presets()[a]['origin'] == 2 and api._erased == (a, stored), 'Studio Delete: %d empty, its bytes kept' % a)
+        webapp.Api.undo_erase(api, a)
+        _, back = p.get(a)
+        lst = p.presets()
+        check(back == stored and lst[a]['place'] == 0 and lst[a]['name'] == 'STUDIO 5' and api._erased is None,
+              'Studio Undo: %d back as it was stored, one of waveod\'s records' % a)
+        try:
+            webapp.Api.undo_erase(api, a)
+            check(False, 'a second Undo refused')
+        except PedalError as e:
+            check(True, 'a second Undo refused: %s' % e)
+        webapp.Api.erase(api, a)
+        p.copy(9, a)
+        try:
+            webapp.Api.undo_erase(api, a)
+            check(False, 'Undo over a place taken again refused')
+        except PedalError as e:
+            check(True, 'Undo over a place taken again refused: %s' % e)
+        p.erase(a)
+        # Delete and Undo on the preset that plays: Undo gives back what was heard, not only the list's line
+        p.copy(9, a)
+        p.load(a)
+        webapp.Api.erase(api, a)
+        webapp.Api.undo_erase(api, a)
+        info = p.info()
+        origin, edited = p.get(0xFFFF)
+        check(info['active'] == a and not info['modified'] and origin != 2
+              and wvpreset.Preset.decode(edited).name == 'STUDIO 5',
+              'Studio Undo on the active %d: it plays the preset again (%s, origin %d)' % (a, info, origin))
+        p.load(9)
+        p.erase(a)
+    else:
+        check(False, 'protocol 22: erase')
+
     # scenes: stored by the pedal as given, the active one plays
     pr = wvpreset.Preset.decode(data)
     pr.name = 'CENAS'
@@ -283,8 +350,139 @@ def main():
     favorites(p)
     fx_loop(p)
     lanes(p)
+    live_controls(p)
+    sound_editing(p)
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def sound_editing(p):
+    """protocol 24: the scenes' blocks and values in the rig, EDIT_SCENE_FILL, the modulated parameters in the meters,
+    and compare.compare (stored against edited). On the edited preset; loaded again at the end."""
+    if p.info()['protocol'] < 24:
+        check(False, 'protocol 24: sound editing')
+        return
+    from waveod_studio import compare as CMP
+    a = p.info()['active']
+    stored = p.get(a)[1]
+    rig = p.rig()
+    blk = next((b for b in rig['blocks'] if b['params'] >= 2), None)
+    if blk is None or 'scenes' not in rig:
+        check(False, 'scenes: a block with parameters and the scenes in the rig')
+        return
+    slot, params = blk['slot'], p.block(blk['slot'])
+    q = params[0]
+    was = 1 if blk['on'] else 0
+    p.edit(PR.EDIT_SCENE_PICK, 1)
+    p.edit(PR.EDIT_ON, slot, 1 - was)
+    bits = [m >> slot & 1 for m in p.rig()['scenes']['on']]
+    check(bits[1] == 1 - was and bits[0] == was, 'scenes: a block switched in scene 2 only (%s)' % bits)
+    if q['scene']:
+        p.edit(PR.EDIT_SCENE_PARAM, slot, 0)
+    p.edit(PR.EDIT_SCENE_PARAM, slot, 0)
+    v = q['max'] if abs(q['value'] - q['max']) > 1e-6 else q['min']
+    p.edit(PR.EDIT_PARAM, slot, 0, 0, v)
+    sp = [x for x in p.rig()['scenes']['params'] if x['slot'] == slot and x['knob'] == q['knob']]
+    check(len(sp) == 1 and abs(sp[0]['values'][1] - v) < 1e-4 and abs(sp[0]['values'][0] - v) > 1e-4,
+          'scenes: a scene parameter with its own value in scene 2')
+
+    def side(i):
+        index = PR.EDITED if i < 0 else i
+        table, blocks = p.describe(index)
+        return dict(index=i, label='', data=p.get(index)[1], table=table, blocks=blocks)
+    c = CMP.compare(side(a), side(-1))
+    check(not c['same'] and c['scenes'], 'compare: the stored preset and its edits differ, in the scenes too')
+    check(CMP.compare(side(a), side(a))['same'], 'compare: a preset against itself is the same')
+
+    r = p.edit(PR.EDIT_SCENE_FILL, slot, 0)
+    sp = [x for x in p.rig()['scenes']['params'] if x['slot'] == slot and x['knob'] == q['knob']][0]
+    check(r['result'] == 1 and all(abs(x - v) < 1e-4 for x in sp['values']), 'SCENE_FILL: scene 2\'s value everywhere')
+    check(p.edit(PR.EDIT_SCENE_FILL, slot, 0)['result'] == 0, 'SCENE_FILL again: nothing to change')
+    r = p.edit(PR.EDIT_SCENE_FILL, slot, -1)
+    bits = [m >> slot & 1 for m in p.rig()['scenes']['on']]
+    check(r['result'] == 1 and bits == [1 - was] * 4, 'SCENE_FILL: the block as in scene 2 everywhere (%s)' % bits)
+    other = next((x for x in params if x['k'] != 0 and not x['scene']), None)
+    if other:
+        check(p.edit(PR.EDIT_SCENE_FILL, slot, other['k'])['result'] == -1, 'SCENE_FILL: a preset parameter refused')
+
+    # a modulator on the parameter: the meters say where it has it
+    table, _ = p.describe(PR.EDITED)
+    t = table.copy()
+    t.links.append(controls.Link(key=controls.MOD1, modes=controls.ALL, when=controls.PRESS, action=controls.PARAM,
+                                 slot=slot, arg=q['knob'], off=q['min'], on=q['max']))
+    mods = [wvpreset.mod_default('off') for _ in range(controls.MOD_COUNT)]
+    mods[0] = wvpreset.mod_default('lfo')
+    mods[0]['rate'] = 2.0
+    pr = wvpreset.Preset()
+    pr.set_controls(t)
+    pr.set_mods(mods)
+    p.live(a, pr.encode())
+    seen = []
+    for _ in range(6):
+        if hasattr(p.port, 'wait'):
+            p.port.wait(0.11)                          # the emulator plays audio only while time passes
+        seen += [x for x in (p.meters().get('mods') or []) if x['slot'] == slot and x['knob'] == q['knob']]
+    vals = sorted({round(x['value'], 3) for x in seen})
+    check(bool(seen) and seen[0]['mod'] == 0 and abs(seen[0]['off'] - q['min']) < 1e-4 and
+          abs(seen[0]['on'] - q['max']) < 1e-4, 'meters: MOD 1 sweeps the parameter %g..%g' % (q['min'], q['max']))
+    check(len(vals) > 2 and all(q['min'] - 1e-4 <= x <= q['max'] + 1e-4 for x in vals),
+          'meters: the modulated value moves within its range (%s)' % vals)
+    p.load(a)
+    check(not p.info()['modified'] and p.get(a)[1] == stored, 'sound editing: the stored preset, unmodified')
+
+
+def live_controls(p):
+    """protocol 23 (0x1F00002A): the controls editor on the preset that plays sends its table and modulators as they
+    are edited; the pedal plays them unstored (the preset modified), and SAVE stores them"""
+    if p.info()['protocol'] < 23:
+        check(False, 'protocol 23: live controls')
+        return
+    a = p.info()['active']
+    stored = p.get(a)[1]
+    table, blocks = p.describe(PR.EDITED)
+    blk = next((b for b in blocks if b.params), None)
+    if blk is None:
+        check(False, 'live: a block with parameters in preset %d' % a)
+        return
+    q = blk.params[0]
+    t = table.copy()
+    t.links.append(controls.Link(key=controls.MOD1, modes=controls.ALL, when=controls.PRESS, action=controls.PARAM,
+                                 slot=blk.slot, arg=q.knob, off=q.min, on=q.max))
+    mods = [wvpreset.mod_default('off') for _ in range(controls.MOD_COUNT)]
+    mods[0] = wvpreset.mod_default('lfo')
+    mods[0]['rate'] = 2.5
+    pr = wvpreset.Preset()
+    pr.set_controls(t)
+    pr.set_mods(mods)
+    p.live(a, pr.encode())
+    ed = wvpreset.Preset.decode(p.get(PR.EDITED)[1]).mods()
+    t2, _ = p.describe(PR.EDITED)
+    check(len(t2.links) == len(t.links) and ed[0]['type'] == 'lfo' and abs(ed[0]['rate'] - 2.5) < 1e-6,
+          'live: the edited preset plays the table sent (%d links) and MOD 1 as an LFO at %g Hz'
+          % (len(t2.links), ed[0]['rate']))
+    check(p.info()['modified'] and p.get(a)[1] == stored, 'live: the preset counts as modified, nothing stored')
+    try:
+        p.live((a + 1) % 240, pr.encode())
+        check(False, 'live: another preset than the one that plays refused')
+    except PedalError:
+        check(True, 'live: another preset than the one that plays refused')
+    try:
+        p.live(a, b'WP\x01\x00' + bytes((12, 0, 0)))
+        check(False, 'live: modulators without a control table refused')
+    except PedalError:
+        check(True, 'live: modulators without a control table refused')
+    off = wvpreset.Preset()
+    off.set_controls(t)
+    off.set_mods([wvpreset.mod_default('off') for _ in range(controls.MOD_COUNT)])
+    p.live(a, off.encode())
+    check(all(m['type'] == 'off' for m in wvpreset.Preset.decode(p.get(PR.EDITED)[1]).mods()),
+          'live: every modulator off when none is sent')
+    p.live(a, pr.encode())
+    r = p.edit(PR.EDIT_SAVE, a)
+    kept = wvpreset.Preset.decode(p.get(a)[1]).mods()
+    check(r['result'] >= 0 and not p.info()['modified'] and kept[0]['type'] == 'lfo',
+          'live: SAVE stores the table and the modulators')
+    p.put(a, stored)                                    # the preset as it was
 
 
 def chain_screen(p):

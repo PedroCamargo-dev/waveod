@@ -125,6 +125,7 @@ O que está ligado no jack EXP 2, e o que fazem os footswitches externos ligados
 | `Knobs in scenes` | `Auto` (como vem de fábrica): um knob que você gira enquanto uma cena está em uso ganha um valor próprio em cada cena. `Manual`: só os knobs ajustados para ter um valor por cena fazem isso. Veja [Knobs nas cenas](06-scenes.md#knobs-nas-cenas). |
 | `Cab / IR engine` | `waveod` (como vem de fábrica) ou `Original`: o motor de som dos blocos Cab e IR. O preset é recarregado quando você muda esse ajuste. Veja [o bloco Cab](../../cab.md). |
 | `Bank change` | `Wait` (como vem de fábrica): **BANK −** e **BANK +** abrem a seleção de banco, e o preset que está tocando continua até você escolher um com **A**–**D**. `Instant`: eles carregam na hora o preset com a mesma letra no banco anterior ou no próximo. Veja [A seleção de banco](02-playing-live.md#a-seleção-de-banco). |
+| `Auto cab` | `On` (como vem de fábrica) ou `Off`. Com `On`, escolher um amplificador também põe o gabinete que combina com ele nos blocos `Cabinet` que vêm depois. Veja [O gabinete acompanha o amplificador](04-chain.md#o-gabinete-acompanha-o-amplificador). |
 
 ### `Controls`
 

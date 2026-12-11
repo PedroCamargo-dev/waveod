@@ -6,13 +6,15 @@ import type { Backend } from './api';
 import { fxValue } from './fx.svelte';
 import { stepped, valueText } from './format';
 import { MENUS } from './menus';
+import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
+import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState,
+  Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow,
 } from './types';
 import data from './demo.json';
 
@@ -52,8 +54,13 @@ interface Place { src: number; name: string; place: number; origin: number }
 const NO_FILES = 'Arquivos só no app (waveod-studio-web.bat): a demonstração no navegador não grava nada';
 
 const FIX = data as unknown as Fixture;
-/** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (the meters: 21) */
-const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 21);
+/** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (deleting a preset: 22) */
+const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 24);
+
+/** the scenes of a demonstration preset (protocol 24): blocks on per scene (bit = slot) and the scene parameters'
+ *  values per scene, by "slot:knob" */
+interface DemoScenes { on: number[]; vals: Record<string, number[]> }
+type DemoRig = Rig & { params: Record<string, Param[]>; sc?: DemoScenes };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -135,7 +142,7 @@ const WV_ITEMS: WvlibItem[] = [
 
 export class DemoBackend implements Backend {
   private index = 0;
-  private rigs = new Map<number, Rig & { params: Record<string, Param[]> }>();
+  private rigs = new Map<number, DemoRig>();
   private gen = 1;
   private places: Place[] = FIX.presets.map((p) => ({
     src: p.place === 2 || p.origin === 2 ? -1 : p.index, name: p.name, place: p.place, origin: p.origin,
@@ -187,7 +194,7 @@ export class DemoBackend implements Backend {
                    protocol: DEMO_PROTOCOL, message: '', connections: 1 };
     const t = (Date.now() - this.born) / 1000;
     const fixed: Record<string, Partial<LinkStatus>> = {
-      searching: { phase: 'searching', message: 'Nenhum pedal conectado.', name: '' },
+      searching: { phase: 'searching', message: 'Nenhum pedal conectado.', code: 'py.link_none', name: '' },
       busy: { phase: 'busy', message: 'A porta MIDI do pedal está aberta em outro programa.' },
       silent: { phase: 'silent', message: 'O pedal está conectado mas não respondeu.' },
       boot: { phase: 'boot', message: 'O pedal está no modo de atualização (bootloader), não com o waveod.' },
@@ -201,7 +208,7 @@ export class DemoBackend implements Backend {
       return { ...base, phase: 'searching', message: 'O pedal está reiniciando com o firmware novo.', name: '' };
     if (this.afterUpdate) return { ...base, phase: 'connected', connections: 2 + this.updates };
     if (this.link === 'lost' && t > 4 && t < 10)
-      return { ...base, phase: 'searching', message: 'O pedal foi desconectado.', name: '' };
+      return { ...base, phase: 'searching', message: 'O pedal foi desconectado.', code: 'py.link_none', name: '' };
     return { ...base, phase: 'connected', connections: this.link === 'lost' && t >= 10 ? 2 : 1 };
   }
 
@@ -212,7 +219,8 @@ export class DemoBackend implements Backend {
     return { in_peak: inp, out_peak: Math.min(1, inp * 2.2), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
              temp_c: 56.8, core_mhz: 816,
              pools: [{ used: 41_216, size: 131_072 }, { used: 9_984, size: 131_072 }, { used: 158_720, size: 278_528 },
-                     { used: 1_258_496, size: 7_139_328 }] };
+                     { used: 1_258_496, size: 7_139_328 }],
+             mods: this.modsNow() };
   }
 
   async hello(): Promise<Hello> {
@@ -223,10 +231,68 @@ export class DemoBackend implements Backend {
   async rig(): Promise<Rig> {
     await delay(15);
     const r = this.cur();
-    const { params: _params, ...rest } = r;
+    const sc = this.scenes(r);
+    const { params: _params, sc: _sc, ...rest } = r;
     // as a newer pedal: the preset's own BPM, and the tempo the effects follow (the global one while that is on)
     const global = (this.sets?.tempo as SettingsReply['eq'][number] | undefined)?.value ?? 0;
-    return clone({ ...rest, gen: this.gen, index: this.index, bpm: r.tempo, tempo: global || r.tempo, global_tempo: global });
+    const scenes = {
+      on: [...sc.on],
+      params: Object.entries(sc.vals).map(([key, values]) => {
+        const [slot, knob] = key.split(':').map(Number);
+        return { slot, knob, values: [...values] };
+      }).filter((p) => r.blocks.some((b) => b.slot === p.slot)),
+    };
+    return clone({ ...rest, gen: this.gen, index: this.index, bpm: r.tempo, tempo: global || r.tempo, global_tempo: global,
+                   scenes });
+  }
+
+  // ---------------------------------------------------------------- the scenes (protocol 24), as rig.c keeps them
+  /** the preset's scenes, made on first use: every scene with the blocks as they are, the flagged parameters' values */
+  private scenes(r: DemoRig): DemoScenes {
+    if (!r.sc) {
+      const mask = r.blocks.reduce((m, b) => (b.on ? m | (1 << b.slot) : m), 0);
+      const vals: Record<string, number[]> = {};
+      for (const [slot, ps] of Object.entries(r.params))
+        for (const p of ps) if (p.scene) vals[`${slot}:${p.knob}`] = [p.value, p.value, p.value, p.value];
+      r.sc = { on: [mask, mask, mask, mask], vals };
+    }
+    return r.sc;
+  }
+
+  /** scene n plays: its blocks on / off, its values in the parameters */
+  private playScene(r: DemoRig, n: number) {
+    const sc = this.scenes(r);
+    r.scene.active = n;
+    for (const b of r.blocks) b.on = ((sc.on[n] >> b.slot) & 1) === 1;
+    for (const [key, values] of Object.entries(sc.vals)) {
+      const [slot, knob] = key.split(':').map(Number);
+      const p = r.params[slot]?.find((x) => x.knob === knob);
+      if (p) { p.value = values[n]; p.text = valueText(p, p.value); }
+    }
+  }
+
+  // ---------------------------------------------------------------- the modulators (protocol 24: in the meters)
+  /** where the edited preset's modulators have their parameters now: each MOD link to a parameter, its
+   *  modulator played as a slow sine at the modulator's rate */
+  private modsNow(): ModNow[] {
+    const at = this.places[this.index];
+    const src = at && at.src >= 0 ? FIX.ctl?.presets[String(at.src)] : undefined;
+    const w = this.ctlLive.get(this.index) ?? this.ctlWritten.get(this.index);
+    const table = w?.table ?? src?.table;
+    const mods = w?.mods ?? src?.mods ?? null;
+    if (!table || !mods) return [];
+    const r = this.cur(), s = Date.now() / 1000, out: ModNow[] = [];
+    for (const l of table.links) {
+      if (!isMod(l.key) || l.action !== CA_PARAM) continue;
+      const m = mods[l.key - MOD1];
+      const p = r.params[l.slot]?.find((x) => x.knob === l.arg);
+      if (!m || m.type === 'off' || !p) continue;
+      const rate = m.type === 'lfo' ? Math.max(0.05, Math.min(4, m.rate || 1)) : 0.5;
+      const x = 0.5 - 0.5 * Math.cos(2 * Math.PI * rate * s);
+      const v = Math.max(p.min, Math.min(p.max, l.off + (l.on - l.off) * x));
+      out.push({ mod: l.key - MOD1, slot: l.slot, knob: l.arg, value: v, off: l.off, on: l.on });
+    }
+    return out;
   }
 
   async block(slot: number): Promise<Param[]> {
@@ -275,6 +341,56 @@ export class DemoBackend implements Backend {
     };
   }
 
+  /** two presets side by side (compare.py), from the captured rigs; -1 = the edited preset */
+  async compare(a: number, b: number): Promise<CompareResult> {
+    await delay(120);
+    const side = (i: number): DemoRig | undefined => {
+      if (i < 0) return this.cur();
+      if (i === this.index && !this.cur().dirty) return this.cur();
+      const at = this.places[i];
+      const src = at && at.src >= 0 ? FIX.rigs[String(at.src)] : undefined;
+      return src ? { ...clone(src), name: at.name } : undefined;
+    };
+    const ra = side(a), rb = side(b);
+    if (!ra || !rb) throw new Error('Lugar vazio.');
+    const chain = (r: DemoRig) => r.order.map((s) => r.blocks.find((x) => x.slot === s)).filter((x): x is Block => !!x);
+    const ca = chain(ra), cb = chain(rb), taken = new Set<number>();
+    const pairs: [Block | null, Block | null][] = ca.map((x, k) => {
+      const nth = ca.slice(0, k).filter((y) => y.id === x.id).length;
+      const m = cb.filter((y) => y.id === x.id)[nth] ?? null;
+      if (m) taken.add(m.slot);
+      return [x, m];
+    });
+    for (const y of cb) if (!taken.has(y.slot)) pairs.push([null, y]);
+    const both = pairs.filter((p): p is [Block, Block] => !!p[0] && !!p[1]);
+    const rankB = new Map([...both].sort((p, q) => cb.indexOf(p[1]) - cb.indexOf(q[1])).map((p, k) => [p[1].slot, k]));
+    const blocks = pairs.map(([x, y]) => {
+      const any = (x ?? y)!;
+      if (!x || !y) return { menu: any.menu, name: any.name, status: (x ? 'only_a' : 'only_b') as 'only_a' | 'only_b',
+                             on: [x ? x.on : null, y ? y.on : null], moved: false, params: [] };
+      const pa = ra.params[x.slot] ?? [], pb = rb.params[y.slot] ?? [];
+      const params = pa.flatMap((p) => {
+        const q = pb.find((z) => z.knob === p.knob);
+        return q && Math.abs(q.value - p.value) > (p.step || 0.001) / 2 ? [{ name: p.name, a: p.text, b: q.text }] : [];
+      });
+      const moved = rankB.get(y.slot) !== both.findIndex((p) => p[0] === x);
+      const changed = params.length > 0 || x.on !== y.on || moved;
+      return { menu: x.menu, name: x.name, status: (changed ? 'changed' : 'same') as 'changed' | 'same',
+               on: [x.on, y.on], moved, params };
+    });
+    const ROUTE = ['série', 'paralelo', 'dual L/R'];
+    const fields = ([['name', ra.name, rb.name], ['volume', ra.volume, rb.volume], ['bpm', ra.tempo, rb.tempo],
+                     ['route', ROUTE[ra.route.mode], ROUTE[rb.route.mode]]] as const)
+      .filter(([, x, y]) => x !== y).map(([key, x, y]) => ({ key, a: x ?? null, b: y ?? null }));
+    const routing = blocks.some((x) => x.moved) || ra.route.mode !== rb.route.mode;
+    const scenes = JSON.stringify(this.scenes(ra)) !== JSON.stringify(this.scenes(rb));
+    const same = !fields.length && !routing && !scenes && blocks.every((x) => x.status === 'same');
+    return {
+      a: { index: a, label: a < 0 ? '' : labelOf(a), name: ra.name }, b: { index: b, label: b < 0 ? '' : labelOf(b), name: rb.name },
+      fields, blocks, routing, scenes, controls: false, mods: false, same,
+    };
+  }
+
   async rename(index: number, name: string) {
     await delay(60);
     const n = name.trim().slice(0, 17).trimEnd();
@@ -307,6 +423,26 @@ export class DemoBackend implements Backend {
     this.places[dst] = { ...this.places[src], place: 0, origin: 0 };
     this.rigs.delete(dst);
     if (dst === this.index) this.gen++;
+  }
+
+  /** the place empty from then on (wv_msgs.c erase); the active one plays an empty preset */
+  private erased: { index: number; place: Place } | null = null;
+  async erase(index: number) {
+    await delay(80);
+    this.erased = { index, place: { ...this.places[index] } };
+    this.places[index] = { src: -1, name: '', place: 2, origin: 2 };
+    this.rigs.delete(index);
+    if (index === this.index) this.gen++;
+  }
+
+  async undoErase(index: number) {
+    await delay(80);
+    const e = this.erased;
+    if (!e || e.index !== index || this.places[index].place !== 2) throw new Error('Nada para desfazer');
+    this.places[index] = { ...e.place, place: 0, origin: 0 };
+    this.erased = null;
+    this.rigs.delete(index);
+    if (index === this.index) this.gen++;
   }
 
   // ---------------------------------------------------------------- the drums screen
@@ -557,18 +693,20 @@ export class DemoBackend implements Backend {
 
   // ---------------------------------------------------------------- the control tables
   private ctlWritten = new Map<number, { table: CtlTable; mods: ModSettings[] | null }>();
+  private ctlLive = new Map<number, { table: CtlTable; mods: ModSettings[] | null }>();   // the edited preset's
   private glob: CtlTable | null = FIX.ctl ? clone(FIX.ctl.global) : null;
 
-  async controls(index: number): Promise<ControlsData> {
+  async controls(index: number, edited = false): Promise<ControlsData> {
     await delay(160);
     const at = this.places[index];
     const src = at && at.src >= 0 ? FIX.ctl?.presets[String(at.src)] : undefined;
     if (!src) throw new Error(at && at.src >= 0 ? 'A demonstração não tem os controles deste preset.' : 'Lugar vazio.');
     const off: ModSettings = { type: 'off', shape: 'sine', sync: 0, rate: 1, steps: 8, phase: 0, glide: 0, sens: 0,
                                attack: 10, release: 200, step: [0, 14, 28, 42, 57, 71, 85, 100, 0, 14, 28, 42, 57, 71, 85, 100] };
-    const w = this.ctlWritten.get(index);
+    const live = edited && index === this.index;
+    const w = (live ? this.ctlLive.get(index) : undefined) ?? this.ctlWritten.get(index);
     return {
-      ...clone(src), index, name: at.name, own: src.own || !!w,
+      ...clone(src), index, live, modified: live && !!this.cur().dirty, name: at.name, own: src.own || !!w,
       blocks: src.blocks.map((b) => ({ slot: b.slot, menu: b.menu, name: b.name, params: clone(FIX.ctl!.models[b.model]) })),
       table: clone(w?.table ?? src.table),
       mods: clone(w?.mods ?? (src.mods ?? [null, null, null, null]).map((m) => m ?? off)),
@@ -591,6 +729,17 @@ export class DemoBackend implements Backend {
     return table.links.length;
   }
 
+  /** the edited preset's table, apart from the stored one until SAVE (a load drops it); the preset is modified */
+  async liveControls(index: number, table: CtlTable, mods: ModSettings[] | null) {
+    await delay(40);
+    if (index !== this.index) throw new Error('not the preset that plays');
+    const before = this.ctlLive.get(index) ?? this.ctlWritten.get(index);
+    this.ctlLive.set(index, { table: clone(table), mods: clone(mods ?? before?.mods ?? null) });
+    this.cur().dirty = true;
+    this.gen++;
+    return table.links.length;
+  }
+
   async globalControls() {
     await delay(120);
     if (!this.glob) throw new Error('A demonstração não tem os controles globais.');
@@ -608,12 +757,17 @@ export class DemoBackend implements Backend {
   private slots: CloneSlot[] = (() => {
     const s = clone(FIX.nam?.slots ?? []);
     for (let i = s.length; s.length && i < 20; i++)
-      s.push({ slot: i, kind: 0, kind_text: 'vazio', named: false, name: `Clone ${i + 1}` });
+      s.push({ slot: i, kind: 0, kind_text: '', named: false, name: `Clone ${i + 1}` });
     return s;
   })();
   private namPicks = 0;
+  // the kind in the Studio's language, as webapp.py words it (protocol.CLONE_KINDS); the capture's own text is pt-BR
+  private slotsOut() {
+    const KINDS: MsgKey[] = ['py.empty', 'py.clone_original', 'py.clone_nam', 'py.clone_nam48', 'py.clone_broken'];
+    return clone(this.slots).map((s) => ({ ...s, kind_text: KINDS[s.kind] ? t(KINDS[s.kind]) : '?' }));
+  }
 
-  async clones() { await delay(40); return clone(this.slots); }
+  async clones() { await delay(40); return this.slotsOut(); }
 
   async pickNam(): Promise<NamFile | null> {
     const all = FIX.nam?.picks ?? [];
@@ -625,16 +779,16 @@ export class DemoBackend implements Backend {
     await delay(400);
     const f = (FIX.nam?.picks ?? []).find((x) => x.path === path);
     const r48 = !!f?.rate48 && !native;
-    this.slots[slot] = { slot, kind: r48 ? 3 : 2, kind_text: r48 ? 'NAM a 48 kHz (reamostrado)' : 'NAM a 44,1 kHz',
+    this.slots[slot] = { slot, kind: r48 ? 3 : 2, kind_text: '',
                          named: true, name: name.trim().slice(0, 16), sample_rate: f?.sample_rate ?? 48000,
                          loudness: f?.loudness ?? -18, crc: 0x5eed0000 + slot };
-    return clone(this.slots);
+    return this.slotsOut();
   }
 
   async writeCloneFit(slot: number, _path: string, name: string) {
     await delay(1200);
-    this.slots[slot] = { slot, kind: 1, kind_text: 'captura do Clone original', named: true, name: name.trim().slice(0, 16) };
-    return clone(this.slots);
+    this.slots[slot] = { slot, kind: 1, kind_text: '', named: true, name: name.trim().slice(0, 16) };
+    return this.slotsOut();
   }
 
   // ---------------------------------------------------------------- the firmware
@@ -941,6 +1095,7 @@ export class DemoBackend implements Backend {
   async load(index: number) {
     await delay(60);
     this.rigs.delete(index);
+    this.ctlLive.clear();                     // the edited preset's live controls go with its other edits
     this.index = index;
     this.gen++;
   }
@@ -961,7 +1116,9 @@ export class DemoBackend implements Backend {
   async edit(op: number, a = 0, b = 0, c = 0, value = 0, text?: string): Promise<EditResult> {
     await delay(25);
     const r = this.cur();
+    const sc = this.scenes(r);
     const blk = (s: number) => r.blocks.find((x) => x.slot === s);
+    const dropSlot = (s: number) => { for (const key of Object.keys(sc.vals)) if (key.startsWith(`${s}:`)) delete sc.vals[key]; };
     let result = 0;
     let param: Param | undefined;
     const item = (menu: number, index: number) => this.menuItems(menu).find((i) => i.index === index);
@@ -971,10 +1128,19 @@ export class DemoBackend implements Backend {
         if (!p) { result = -21; break; }
         p.value = stepped(p, value);
         p.text = valueText(p, p.value);
+        sc.vals[`${a}:${p.knob}`]?.splice(r.scene.active, 1, p.value);   // a scene parameter: the active scene's value
         param = clone(p);
         break;
       }
-      case EDIT.ON: { const x = blk(a); if (x) x.on = b !== 0; else result = -21; break; }
+      case EDIT.ON: {
+        const x = blk(a);
+        if (!x) { result = -21; break; }
+        x.on = b !== 0;
+        const bit = 1 << a;      // while the scenes are in use, the active one's; else all four alike
+        for (let n = 0; n < 4; n++)
+          if (!r.scene.editing || n === r.scene.active) sc.on[n] = x.on ? sc.on[n] | bit : sc.on[n] & ~bit;
+        break;
+      }
       case EDIT.PLACE: {
         const it = item(b, c);
         const used = new Set(r.blocks.map((x) => x.slot));
@@ -985,6 +1151,8 @@ export class DemoBackend implements Backend {
         r.params[slot] = paramsOf(b, it.id);
         nb.params = r.params[slot].length;
         r.blocks.push(nb);
+        sc.on = sc.on.map((m) => m | (1 << slot));      // a new block: on in every scene
+        dropSlot(slot);
         result = slot;
         break;
       }
@@ -1002,13 +1170,20 @@ export class DemoBackend implements Backend {
         for (const x of r.blocks) x.cell = plan.cells.get(x.slot) ?? x.cell;
         break;
       }
-      case EDIT.REMOVE: { r.blocks = r.blocks.filter((x) => x.slot !== a); delete r.params[a]; break; }
+      case EDIT.REMOVE: {
+        r.blocks = r.blocks.filter((x) => x.slot !== a);
+        delete r.params[a];
+        sc.on = sc.on.map((m) => m & ~(1 << a));
+        dropSlot(a);
+        break;
+      }
       case EDIT.REPLACE: {
         const x = blk(a), it = item(b, c);
         if (!x || !it) { result = -1; break; }
         Object.assign(x, { menu: b, index: c, id: it.id, kind: it.kind, name: it.name, type: it.type });
         r.params[a] = paramsOf(b, it.id);
         x.params = r.params[a].length;
+        dropSlot(a);
         break;
       }
       case EDIT.ROUTE:
@@ -1016,17 +1191,41 @@ export class DemoBackend implements Backend {
         result = 1;
         break;
       case EDIT.JOINT: r.route.joints[a] = Math.max(0, Math.min(100, b)); break;
-      case EDIT.SCENE: r.scene.active = a; break;
-      // the scene menu (protocol 10), roughly: the demonstration keeps names and the scene parameter flags
-      case EDIT.SCENE_PICK: r.scene.active = a; r.scene.editing = true; break;
-      case EDIT.SCENE_COPY: result = a === b ? -21 : 0; break;
+      case EDIT.SCENE: this.playScene(r, a); break;
+      // the scene menu (protocol 10) and the scenes' blocks and values (protocol 24), as rig.c keeps them
+      case EDIT.SCENE_PICK: this.playScene(r, a); r.scene.editing = true; break;
+      case EDIT.SCENE_COPY: {
+        if (a === b) { result = -21; break; }
+        sc.on[b] = sc.on[a];
+        for (const values of Object.values(sc.vals)) values[b] = values[a];
+        if (b === r.scene.active) this.playScene(r, b);
+        break;
+      }
       case EDIT.SCENE_REVERT: r.scene.names[a] = `CENA ${a + 1}`; break;
       case EDIT.SCENE_NAME: r.scene.names[a] = (text ?? '').trim().toUpperCase().slice(0, 10) || `CENA ${a + 1}`; break;
       case EDIT.SCENE_PARAM: {
         const p = r.params[a]?.find((x) => x.k === b);
         if (!p) { result = -21; break; }
         p.scene = !p.scene;
+        if (p.scene) sc.vals[`${a}:${p.knob}`] = [p.value, p.value, p.value, p.value];
+        else delete sc.vals[`${a}:${p.knob}`];
         result = p.scene ? 1 : 0;
+        break;
+      }
+      case EDIT.SCENE_FILL: {
+        const act = r.scene.active;
+        if (!blk(a)) { result = -21; break; }
+        if (b < 0) {
+          const on = (sc.on[act] >> a) & 1, before = [...sc.on];
+          sc.on = sc.on.map((m) => (on ? m | (1 << a) : m & ~(1 << a)));
+          result = sc.on.some((m, n) => m !== before[n]) ? 1 : 0;
+        } else {
+          const p = r.params[a]?.find((x) => x.k === b);
+          const values = p && sc.vals[`${a}:${p.knob}`];
+          if (!values) { result = -1; break; }
+          result = values.some((v) => v !== values[act]) ? 1 : 0;
+          values.fill(values[act]);
+        }
         break;
       }
       case EDIT.VOLUME: r.volume = a; break;
@@ -1037,6 +1236,9 @@ export class DemoBackend implements Backend {
         const was = this.places[this.index];
         this.places[a] = { ...was, name: r.name, place: 0, origin: 0 };
         r.dirty = false;
+        const live = this.ctlLive.get(this.index);
+        if (live) this.ctlWritten.set(a, live);     // the live controls stored with the rest
+        this.ctlLive.clear();
         if (a !== this.index) {
           this.rigs.delete(this.index);         // the old place keeps what it had stored
           this.places[this.index] = was;

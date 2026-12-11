@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult,
 } from './types';
 
 export interface Backend {
@@ -26,9 +26,13 @@ export interface Backend {
   load(index: number): Promise<void>;
   // the presets screen
   preset(index: number): Promise<PresetDetail>;
+  compare(a: number, b: number): Promise<CompareResult>;   // two presets side by side, -1 = the edited one (read only)
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<void>;
   copy(src: number, dst: number): Promise<void>;
+  /** protocol 22: the stored preset deleted (its place empty); undoErase puts it back while the place is empty */
+  erase(index: number): Promise<void>;
+  undoErase(index: number): Promise<void>;
   progress(): Promise<Progress | null>;
   exportPreset(index: number): Promise<ExportDone | null>;     // null when cancelled
   pickPreset(): Promise<PresetFile | null>;
@@ -39,8 +43,10 @@ export interface Backend {
   pickBackup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
   // the control tables (a preset's and the global one)
-  controls(index: number): Promise<ControlsData>;
+  controls(index: number, edited?: boolean): Promise<ControlsData>;
   writeControls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
+  /** protocol 23: the table and modulators played by the active preset `index`, not stored (it counts as modified) */
+  liveControls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
   globalControls(): Promise<CtlTable>;
   writeGlobalControls(table: CtlTable): Promise<number>;
   // the drums screen (MEUS RITMOS)
@@ -149,9 +155,12 @@ interface PyApi {
   presets(): Promise<PresetEntry[]>;
   load(index: number): Promise<null>;
   preset(index: number): Promise<PresetDetail>;
+  compare(a: number, b: number): Promise<CompareResult>;   // two presets side by side, -1 = the edited one (read only)
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<null>;
   copy(src: number, dst: number): Promise<null>;
+  erase(index: number): Promise<null>;
+  undo_erase(index: number): Promise<null>;
   progress(): Promise<Progress | null>;
   export_preset(index: number): Promise<ExportDone | null>;
   pick_preset(): Promise<PresetFile | null>;
@@ -161,8 +170,9 @@ interface PyApi {
   backup(): Promise<BackupInfo | null>;
   pick_backup(): Promise<BackupInfo | null>;
   restore(path: string): Promise<number>;
-  controls(index: number): Promise<ControlsData>;
+  controls(index: number, edited?: boolean): Promise<ControlsData>;
   write_controls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
+  live_controls(index: number, table: CtlTable, mods: ModSettings[] | null): Promise<number>;
   global_controls(): Promise<CtlTable>;
   write_global_controls(table: CtlTable): Promise<number>;
   drums(): Promise<DrumState>;
@@ -272,9 +282,12 @@ class PyBackend implements Backend {
   presets() { return this.api.presets(); }
   async load(index: number) { await this.api.load(index); }
   preset(index: number) { return this.api.preset(index); }
+  compare(a: number, b: number) { return this.api.compare(a, b); }
   rename(index: number, name: string) { return this.api.rename(index, name); }
   async move(src: number, dst: number) { await this.api.move(src, dst); }
   async copy(src: number, dst: number) { await this.api.copy(src, dst); }
+  async erase(index: number) { await this.api.erase(index); }
+  async undoErase(index: number) { await this.api.undo_erase(index); }
   progress() { return this.api.progress(); }
   exportPreset(index: number) { return this.api.export_preset(index); }
   pickPreset() { return this.api.pick_preset(); }
@@ -286,8 +299,9 @@ class PyBackend implements Backend {
   backup() { return this.api.backup(); }
   pickBackup() { return this.api.pick_backup(); }
   restore(path: string) { return this.api.restore(path); }
-  controls(index: number) { return this.api.controls(index); }
+  controls(index: number, edited = false) { return this.api.controls(index, edited); }
   writeControls(index: number, table: CtlTable, mods: ModSettings[] | null) { return this.api.write_controls(index, table, mods); }
+  liveControls(index: number, table: CtlTable, mods: ModSettings[] | null) { return this.api.live_controls(index, table, mods); }
   globalControls() { return this.api.global_controls(); }
   writeGlobalControls(table: CtlTable) { return this.api.write_global_controls(table); }
   drums() { return this.api.drums(); }

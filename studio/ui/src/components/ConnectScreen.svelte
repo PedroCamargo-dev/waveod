@@ -104,105 +104,55 @@
 </div>
 
 <style>
-  .wait {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    min-height: 0;
-    overflow-y: auto;
-  }
+  .wait { flex: 1; display: grid; place-items: center; padding: 24px; min-height: 0; overflow-y: auto; }
   .wait.overlay {
-    position: fixed;
-    inset: 52px 0 0;
-    z-index: 55;
-    background: rgba(10, 10, 9, 0.78);
-    backdrop-filter: blur(3px);
+    position: fixed; inset: 52px 0 0; z-index: 55; background: var(--veil-strong); backdrop-filter: blur(3px);
     animation: fade 0.25s;
   }
   .card { width: min(560px, 100%); text-align: center; }
-  .overlay .card {
-    padding: 28px 32px 22px;
-    border-radius: 16px;
-    background: var(--raised);
-    border: 1px solid var(--border-off);
-    box-shadow: var(--float-shadow);
-  }
-  .beacon { position: relative; width: 112px; height: 112px; margin: 0 auto 22px; --c: var(--accent); }
-  .beacon.warn { --c: #f6c15a; }
+  .overlay .card { padding: 32px 36px 26px; border-radius: 16px; background: var(--deep); box-shadow: var(--float-shadow); }
+  /* the pedal in a dark disc, a soft halo around it while the Studio looks */
+  .beacon { position: relative; width: 108px; height: 108px; margin: 0 auto 26px; --c: var(--accent); }
+  .beacon.warn { --c: var(--accent); }
   .beacon.bad { --c: var(--error); }
+  .beacon::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--sunk); }
   .core {
-    position: absolute;
-    inset: 22px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 2px solid var(--c);
-    color: var(--c);
-    background: var(--bg);
+    position: absolute; inset: 10px; display: grid; place-items: center; border-radius: 50%;
+    color: var(--c); background: var(--surface);
   }
-  .ring {
-    position: absolute;
-    inset: 22px;
-    border-radius: 50%;
-    border: 2px solid var(--c);
-    opacity: 0;
-    animation: ping 2.4s var(--ease-out) infinite;
-  }
+  .overlay .beacon::before { background: var(--surface); }
+  .overlay .core { background: var(--raised); }
+  .ring { position: absolute; inset: 10px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; animation: ping 2.4s var(--ease-out) infinite; }
   .ring.two { animation-delay: 1.2s; }
   .still .ring { display: none; }
-  @keyframes ping { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.9); opacity: 0; } }
+  @keyframes ping { 0% { transform: scale(1); opacity: 0.35; } 100% { transform: scale(1.6); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
-  h1 { margin: 0 0 10px; font: 700 30px/1.15 var(--f-display); }
-  .lead { margin: 0 auto 18px; max-width: 480px; color: var(--label); font-size: 14.5px; line-height: 1.55; }
-  .steps {
-    list-style: none;
-    counter-reset: s;
-    margin: 0 auto 22px;
-    padding: 0;
-    max-width: 440px;
-    text-align: left;
-  }
+  h1 { margin: 0 0 12px; font: 600 34px/1.15 var(--f-display); color: var(--primary); }
+  .lead { margin: 0 auto 20px; max-width: 470px; color: var(--second); font-size: 15px; line-height: 1.5; }
+  .steps { list-style: none; counter-reset: s; margin: 0 auto 24px; padding: 0; max-width: 460px; text-align: left; }
   .steps li {
-    counter-increment: s;
-    position: relative;
-    padding: 9px 0 9px 40px;
-    border-top: 1px solid var(--line);
-    font-size: 14px;
-    line-height: 1.45;
+    counter-increment: s; position: relative; padding: 12px 0 12px 36px; border-top: 1px solid var(--surface);
+    font-size: 15px; line-height: 1.45; color: var(--second);
   }
-  .steps li:last-child { border-bottom: 1px solid var(--line); }
   .steps li::before {
-    content: counter(s);
-    position: absolute;
-    left: 6px;
-    top: 9px;
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 1px solid var(--border-off);
-    font: 500 12px var(--f-value);
-    color: var(--label);
+    content: counter(s); position: absolute; left: 0; top: 12px; width: 24px; height: 24px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--surface); font: 600 13px var(--f-display); color: var(--second);
   }
-  .steps b { font-weight: 500; color: var(--text); }
+  .steps b { font-weight: 600; color: var(--primary); }
   .fw {
-    display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; margin: 0 auto 20px;
-    border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font: 700 15px var(--f-display);
+    display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; margin: 0 auto 22px;
+    border-radius: 18px; background: var(--accent); color: var(--on-fill); font: 600 15px var(--f-display);
   }
-  .fw:hover { background: #f7c169; }
-  .foot { display: flex; align-items: center; justify-content: center; gap: 14px; }
-  .mono { font: 500 12px var(--f-value); color: var(--dim); }
+  .fw:hover { filter: brightness(1.08); }
+  .foot { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .mono { font-size: 14px; color: var(--quiet); }
   .foot button {
-    height: 34px;
-    padding: 0 14px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--border-off);
-    font: 600 14.5px var(--f-display);
+    height: 32px; padding: 0 14px; border-radius: 16px; background: var(--surface); color: var(--primary);
+    font: 600 15px var(--f-display);
   }
-  .foot button:hover:not(:disabled) { background: var(--track); }
+  .overlay .foot button { background: var(--raised); }
+  .foot button:hover:not(:disabled) { background: var(--raised); }
+  .overlay .foot button:hover:not(:disabled) { background: var(--picked); }
   .foot button:disabled { opacity: 0.5; cursor: default; }
   @keyframes fade { from { opacity: 0; } }
 </style>

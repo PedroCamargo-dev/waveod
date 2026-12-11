@@ -66,12 +66,12 @@ still there, and the stock firmware is one update away.
 |---|---|
 | <img src="docs/images/pedal_spectrum.png" width="400" alt="Editing a drive with the spectrum analyser"> | <img src="docs/images/pedal_mic.png" width="400" alt="The virtual mics of the Cab / IR engine"> |
 | Edit any block with a live spectrum of its input and output | Place two mics on the speaker: position, distance, angle, type |
-| <img src="docs/images/pedal_adsr.png" width="400" alt="An ADSR modulator on the MODULATORS screen"> | <img src="docs/images/pedal_insert.png" width="400" alt="Inserting a block between two others on the chain"> |
+| <img src="docs/images/pedal_adsr.png" width="400" alt="An ADSR modulator started by footswitch A"> | <img src="docs/images/pedal_insert.png" width="400" alt="Inserting a block between two others on the chain"> |
 | An ADSR played by footswitch A, drawn as it moves | Drop a block between two others to insert it |
 | <img src="docs/images/pedal_scenes.png" width="400" alt="Scenes"> | <img src="docs/images/pedal_tuner_poly.png" width="400" alt="The tuner reading six strings at once"> |
 | Four scenes per preset, one footswitch each | Strum the open strings: the tuner reads all six |
 
-The screens are 480 x 272 (shown here at 1.5 x), captured from waveod running in its PC simulator and, where
+The screens are 480 x 272, captured from waveod running in its PC simulator and, where
 sound is needed, in its ARM emulator.
 
 **How to use it:** the [user manual](docs/manual/README.md) walks through every screen, what each button, knob and
@@ -79,14 +79,14 @@ footswitch does there, in plain words.
 
 ## waveod Studio
 
-The PC companion for Windows: edit the chain on the grid, organise and back up presets, share them as preset
+The PC companion for Windows: edit the chain on its 2 x 6 grid, organise and back up presets, share them as preset
 packs, install effect blocks, convert and load NAM captures, manage IRs and rhythms, set the controls and the
 modulators, set the global options, and profile the CPU cost of every block. Each [release](https://github.com/zxmarcos/waveod/releases) has it ready to run
 (`waveod-studio-vX.Y.Z-windows.zip`: unzip, open `waveod-studio.exe`, no Python needed); from the sources it is
 `python -m waveod_studio --web` (`studio/`).
 
 <p align="center">
-  <img src="docs/images/studio_grid.png" width="820" alt="waveod Studio: the grid">
+  <img src="docs/images/studio_grid.png" width="820" alt="waveod Studio: the chain">
 </p>
 <p align="center">
   <img src="docs/images/studio_presets.png" width="820" alt="waveod Studio: presets">

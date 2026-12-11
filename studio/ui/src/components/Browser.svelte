@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import { BROWSABLE, menuInfo } from '../lib/menus';
   import { studio } from '../lib/store.svelte';
@@ -7,6 +8,16 @@
 
   let query = $state('');
   let showFav = $state(false);              // ★: the pedal's favorites instead of a menu's models
+  let picking = $state(true);               // the list of categories, before a category's models
+  // a block chosen: straight to its category's models; an empty place: the categories, to pick what goes there
+  $effect(() => {
+    const kind = studio.selection?.kind;
+    const slot = studio.selection?.kind === 'block' ? studio.selection.slot : -1;
+    untrack(() => {
+      if (kind === 'block' && slot >= 0) { picking = false; showFav = false; }
+      else if (kind === 'cell') picking = true;
+    });
+  });
   const menu = $derived(menuInfo(studio.browseMenu));
   const target = $derived(studio.selectedBlock);
   const special = (m: number) => m === 5 || m === 6 || m === 11;
@@ -67,29 +78,44 @@
 </script>
 
 <aside class="browser">
-  <nav class="rail" aria-label={t('browser.categories')}>
-    {#if studio.canFavorites}
-      <button class:active={showFav && !query} style:--c="var(--accent)" title={t('fav.title')} aria-label={t('fav.title')}
-              aria-current={showFav} onclick={() => { showFav = true; query = ''; }}>
-        <Icon name="star" size={22} stroke={1.9} />
-      </button>
-      <span class="rail-gap"></span>
-    {/if}
-    {#each BROWSABLE as m (m.menu)}
-      <button class:active={studio.browseMenu === m.menu && !query && !showFav} style:--c={m.color} title={m.name}
-              aria-label={m.name} aria-current={studio.browseMenu === m.menu && !showFav}
-              onclick={() => { studio.browseMenu = m.menu; query = ''; showFav = false; }}>
-        <Icon name={m.icon} size={22} stroke={1.9} />
-      </button>
-    {/each}
-  </nav>
-
   <div class="list">
     <label class="search">
       <Icon name="search" size={16} stroke={2} />
       <input type="search" placeholder={t('browser.search')} bind:value={query} spellcheck="false" />
     </label>
-    <header style:--c={showFav && !query ? 'var(--accent)' : menu.color}>
+    {#if picking && !query}
+    <!-- first the categories, as the pedal goes: menu, then model; each in its menu's colour, with its count -->
+    <nav class="cats" aria-label={t('browser.categories')}>
+      {#if studio.canFavorites}
+        <button class="cat" style:--c="var(--accent)" style:--t="var(--accent-bg)" class:here={showFav}
+                onclick={() => { showFav = true; picking = false; }}>
+          <span class="ico"><Icon name="star" size={16} stroke={1.9} /></span>
+          <span class="cname">{t('fav.title')}</span>
+          <span class="ccount">{studio.favorites.length}</span>
+          <Icon name="next" size={14} stroke={2} />
+        </button>
+      {/if}
+      {#each BROWSABLE as m (m.menu)}
+        <button class="cat" style:--c={m.color} style:--t={m.dark} class:here={!showFav && studio.browseMenu === m.menu}
+                aria-current={!showFav && studio.browseMenu === m.menu}
+                onclick={() => { studio.browseMenu = m.menu; showFav = false; picking = false; }}>
+          <span class="ico"><Icon name={m.icon} size={16} stroke={1.9} /></span>
+          <span class="cname">{m.name}</span>
+          <span class="ccount">{studio.catalogs[m.menu]?.length ?? ''}</span>
+          <Icon name="next" size={14} stroke={2} />
+        </button>
+      {/each}
+    </nav>
+    {:else}
+    {#if !query}
+      <button class="back" onclick={() => (picking = true)}>
+        <Icon name="prev" size={14} stroke={2.2} /> {t('browser.all')}
+      </button>
+    {/if}
+    <header style:--c={showFav && !query ? 'var(--accent)' : menu.color} style:--t={showFav && !query ? 'var(--accent-bg)' : menu.dark}>
+      {#if !query}
+        <span class="ico"><Icon name={showFav ? 'star' : menu.icon} size={16} stroke={1.9} /></span>
+      {/if}
       {#if query}
         <h2>{t('browser.results')}</h2>
       {:else if showFav}
@@ -168,88 +194,109 @@
       {/each}
       {/if}
     </div>
+    {/if}
   </div>
 </aside>
 
 <style>
   .browser {
     display: flex;
-    width: 312px;
+    width: 300px;
     flex: none;
-    border-right: 1px solid var(--line);
-    background: var(--surface);
+    padding: 4px 8px 0 20px;
+    background: var(--bg);
     min-height: 0;
   }
-  .rail {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 6px;
-    border-right: 1px solid var(--line);
-    overflow-y: auto;
-  }
-  .rail button {
-    width: 44px;
-    height: 44px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-md);
-    color: var(--off);
-    transition: color 0.15s, background 0.15s;
-  }
-  .rail button:hover { color: var(--c); background: var(--raised); }
-  .rail button.active { color: var(--c); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-off); }
-
-  .list { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .search {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 12px 12px 6px;
-    padding: 0 10px;
-    height: 34px;
-    border-radius: var(--r-sm);
-    background: var(--bg);
-    border: 1px solid var(--border-off);
-    color: var(--label);
+    flex: none;
+    margin-right: 4px;
+    padding: 0 14px;
+    height: 36px;
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--second);
+    transition: background 0.15s;
   }
-  .search:focus-within { border-color: var(--dim); color: var(--text); }
+  .search:focus-within { background: var(--raised); color: var(--primary); }
   .search input {
     flex: 1;
     min-width: 0;
     background: none;
     border: 0;
     outline: none;
-    font: 400 14px var(--f-body);
+    font: 500 15px var(--f-display);
   }
-  .search input::placeholder { color: var(--label); }
-  header {
+  .search input:focus-visible { outline: none; }
+  .search input::placeholder { color: var(--quiet); }
+  /* the categories: a row each, its icon on its menu's tint, the name, how many models */
+  .cats { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; margin-top: 2px; }
+  .cat {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 10px 14px 0;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    height: 40px;
+    padding: 0 10px 0 6px;
+    border-radius: 12px;
+    color: var(--quiet);
+    text-align: left;
+    transition: background 0.15s;
+  }
+  .cat:hover { background: var(--deep); color: var(--second); }
+  .cat.here { background: var(--surface); }
+  .ico {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--t);
+    color: var(--c);
+  }
+  .cname { flex: 1; min-width: 0; font: 600 15px/1 var(--f-display); color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ccount { font-size: 13px; color: var(--quiet); }
+  .back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    align-self: flex-start;
+    height: 28px;
+    padding: 0 12px 0 8px;
+    border-radius: 14px;
+    background: var(--surface);
+    font: 600 13px/1 var(--f-display);
+    color: var(--second);
+    transition: background 0.15s, color 0.15s;
+  }
+  .back:hover { background: var(--raised); color: var(--primary); }  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 0 6px;
   }
   h2 {
     margin: 0;
-    font: 700 22px/1.1 var(--f-display);
-    color: var(--c, var(--text));
+    font: 600 20px/1.1 var(--f-display);
+    color: var(--c, var(--primary));
   }
-  .count { font: 500 12px var(--f-value); color: var(--label); }
-  .hint { margin: 4px 14px 8px; font-size: 12.5px; color: var(--label); line-height: 1.35; }
-  .scroll { flex: 1; overflow-y: auto; padding: 0 8px 16px; }
-  section + section { margin-top: 6px; }
+  .count { font-size: 13px; color: var(--quiet); }
+  .hint { margin: -6px 10px 0; font-size: 13px; color: var(--second); line-height: 17px; }
+  .scroll { flex: 1; overflow-y: auto; padding: 0 4px 16px 0; margin-top: -6px; }
   h3 {
     position: sticky;
     top: 0;
     z-index: 1;
     margin: 0;
-    padding: 8px 6px 4px;
-    background: var(--surface);
-    font: 600 12px/1 var(--f-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--label);
+    padding: 12px 10px 4px;
+    background: var(--bg);
+    font: 500 13px/1.2 var(--f-display);
+    color: var(--quiet);
   }
   ul { list-style: none; margin: 0; padding: 0; }
   .item {
@@ -257,31 +304,44 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 7px 8px;
-    border-radius: var(--r-sm);
+    height: 34px;
+    padding: 0 10px 0 26px;
+    border-radius: 10px;
     text-align: left;
-    font: 500 16px/1.2 var(--f-display);
-    color: var(--text);
+    font: 500 15px/1.2 var(--f-display);
+    color: var(--primary);
     cursor: grab;
+    position: relative;
   }
-  .item:hover { background: var(--raised); }
-  .item.here { background: var(--bg); color: var(--c); }
+  .item:hover { background: var(--deep); }
+  /* the model the selected block plays: a step up, and its menu's dot */
+  .item.here { background: var(--surface); font-weight: 600; }
+  .item.here::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 13px;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--c);
+  }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tag {
     flex: none;
-    font: 600 10.5px/1 var(--f-display);
-    letter-spacing: 0.06em;
-    padding: 3px 5px;
-    border-radius: 4px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    font: 600 12px/1 var(--f-display);
     color: var(--accent);
-    border: 1px solid #4d3814;
+    background: var(--accent-bg);
   }
-  .empty { margin: 12px 8px; color: var(--label); font-size: 13px; line-height: 1.45; }
-  .rail-gap { height: 1px; margin: 4px 6px; background: var(--line); flex: none; }
-  .rail button:disabled { opacity: 0.4; }
+  .empty { margin: 12px 10px; color: var(--second); font-size: 14px; line-height: 1.45; }
   .tools { margin-left: auto; display: flex; gap: 2px; }
-  .tools button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--label); }
-  .tools button:hover:not(:disabled) { color: var(--text); background: var(--raised); }
+  .tools button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; color: var(--second); }
+  .tools button:hover:not(:disabled) { color: var(--primary); background: var(--surface); }
   .tools button:disabled { opacity: 0.35; }
   .fav { position: relative; }
   .fav .item { padding-right: 8px; }
@@ -306,14 +366,15 @@
     display: flex;
     gap: 2px;
     padding-left: 18px;
-    background: linear-gradient(90deg, transparent, var(--raised) 16px);
+    background: linear-gradient(90deg, transparent, var(--deep) 16px);
+    border-radius: 0 10px 10px 0;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.12s;
   }
   .fav:hover .acts, .fav:focus-within .acts { opacity: 1; pointer-events: auto; }
-  .acts button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--label); }
-  .acts button:hover { color: var(--text); background: var(--bg); }
+  .acts button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 13px; color: var(--second); }
+  .acts button:hover { color: var(--primary); background: var(--raised); }
   .acts button.on { color: var(--accent); }
   .acts button.del:hover { color: var(--error); }
 </style>

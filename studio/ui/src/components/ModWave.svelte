@@ -297,31 +297,31 @@
   .wave { width: 100%; min-width: 0; }
   svg { display: block; overflow: visible; }
   svg.edit { cursor: ns-resize; touch-action: none; }
-  .grid { stroke: var(--line); stroke-width: 1; }
+  .grid { stroke: var(--deep); stroke-width: 1; }
   .grid.mid { stroke-dasharray: 3 4; }
-  .grid.v { stroke: #191816; }
-  .ax { font: 500 11px var(--f-value); fill: var(--off); }
+  .grid.v { stroke: var(--sunk); }
+  .ax { font: 500 12px var(--f-value); fill: var(--quiet); }
   .ax.on { fill: var(--accent); }
-  .empty { font: 500 14px var(--f-body); fill: var(--off); }
-  .cap { font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--label); }
-  .now { font: 500 13px var(--f-value); fill: var(--text); }
+  .empty { font: 500 15px var(--f-body); fill: var(--quiet); }
+  .cap { font: 500 13px var(--f-display); fill: var(--second); }
+  .now { font: 600 14px var(--f-value); fill: var(--primary); }
   .line { fill: none; stroke: var(--accent); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
   .fill { fill: url(#mw-fill); stroke: none; }
-  .guitar { fill: #2a2926; stroke: #4a4844; stroke-width: 1; }
-  .legend { font: 600 11px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--accent); }
-  .legend.g { fill: var(--off); }
+  .guitar { fill: var(--raised); stroke: var(--edge); stroke-width: 1; }
+  .legend { font: 600 12px var(--f-display); fill: var(--accent); }
+  .legend.g { fill: var(--quiet); }
   .start { fill: var(--label); }
   .head { stroke: var(--text); stroke-opacity: 0.35; stroke-width: 1; }
   .dot { fill: var(--accent); stroke: var(--text); stroke-width: 1.5; }
-  .slot { fill: var(--bg); stroke: none; }
-  .slot.sel { stroke: var(--text); stroke-width: 1; }
-  .bar { fill: var(--wire); transition: fill 80ms; }
+  .slot { fill: var(--sunk); stroke: none; }
+  .slot.sel { stroke: var(--primary); stroke-width: 1.5; }
+  .bar { fill: var(--edge); transition: fill 80ms; }
   .bar.playing { fill: var(--accent); }
-  .val { font: 500 11px var(--f-value); fill: var(--label); pointer-events: none; }
+  .val { font: 500 12px var(--f-value); fill: var(--second); pointer-events: none; }
   .glide { fill: none; stroke: var(--text); stroke-opacity: 0.6; stroke-width: 1.25; pointer-events: none; }
-  .end { stroke: var(--border-off); stroke-width: 2; }
-  .pname { font: 600 11.5px var(--f-display); letter-spacing: 0.05em; text-transform: uppercase; fill: var(--label); }
-  .pv { font: 500 12px var(--f-value); fill: var(--text); }
+  .end { stroke: var(--edge); stroke-width: 2; stroke-linecap: round; }
+  .pname { font: 500 13px var(--f-display); fill: var(--second); }
+  .pv { font: 600 13px var(--f-value); fill: var(--primary); }
   .gate { fill: var(--accent); fill-opacity: 0.45; }
   .node { fill: var(--bg); stroke: var(--accent); stroke-width: 2; cursor: grab; }
   .node:hover, .node.on { fill: var(--accent); }

@@ -18,9 +18,10 @@ import threading
 import time
 
 from waveod_studio import backup as B
-from waveod_studio import bench as BN
 from waveod_studio import blockpaste as BP
+from waveod_studio import bench as BN
 from waveod_studio import clonefit as CF
+from waveod_studio import compare as CMP
 from waveod_studio import controls as CT
 from waveod_studio import drums as D
 from waveod_studio import favorites as FV
@@ -424,6 +425,7 @@ class Api:
         self._capture = LV.Capture()                # the chain's output back over USB: the meter, the levelling
         self._levelling = False
         self._clip = None                           # the block clipboard: a favorite record (block_copy)
+        self._erased = None                         # (index, the preset's bytes): the last preset deleted (undo_erase)
         self._release = None                        # the latest release update_check found (updates.latest)
         self._t3k = None                            # TONE3000's Select flow under way (tone3000.Flow)
         self._t3k_win = None                        # its window
@@ -656,6 +658,16 @@ class Api:
         origin, data = self._call(lambda p: p.get(i))
         return preset_view(i, origin, data)
 
+    def compare(self, a, b):
+        """two presets side by side (compare.compare); -1 = the edited one, unsaved edits included. Read only."""
+        def side(p, i):
+            index = P.EDITED if i < 0 else i
+            data = p.get(index)[1]
+            table, blocks = p.describe(index)
+            return dict(index=i, label='' if i < 0 else WP.preset_label(i), data=data, table=table, blocks=blocks)
+        ia, ib = int(a), int(b)
+        return self._call(lambda p: CMP.compare(side(p, ia), side(p, ib)))
+
     def rename(self, index, name):
         """a stored preset under a new name (up to 17 characters); the pedal reloads it when it is the active one"""
         i = int(index)
@@ -675,10 +687,35 @@ class Api:
         self._call(lambda p: p.copy(int(src), int(dst)))
 
     def paste_block(self, index, block):
-        """o bloco copiado (menu, index, id, on, knobs[15]) no preset armazenado `index`; dict(slot, replaced).
-        Nunca no preset ativo (a interface usa os EDIT_*)."""
+        """o bloco copiado (menu, index, id, on, knobs[15]) no preset armazenado `index`; dict(slot, replaced)."""
         i, clip = int(index), dict(block or {})
         return self._call(lambda p: BP.paste(p, i, clip))
+
+    def erase(self, index):
+        """delete a stored preset (protocol 22): its place is empty from then on. The preset as it was stored is
+        kept here, for undo_erase (the active one's unsaved edits are not in it)"""
+        i = int(index)
+
+        def go(p):
+            data = p.get(i)[1]
+            p.erase(i)
+            return data
+        self._erased = (i, self._call(go))
+
+    def undo_erase(self, index):
+        """the preset erase() deleted back at its place while that place is still empty (as one of waveod's own
+        records); the pedal loads it again when it is the active one"""
+        i = int(index)
+        kept = self._erased
+        if not kept or kept[0] != i:
+            raise P.PedalError(tr('py.erase_undo_gone', label=WP.preset_label(i)))
+
+        def go(p):
+            if p.get(i)[0] != 2:                    # PRESET_EMPTY: something else is there now
+                raise P.PedalError(tr('py.erase_undo_taken', label=WP.preset_label(i)))
+            p.put(i, kept[1])
+        self._call(go)
+        self._erased = None
 
     def progress(self):
         """the long task under way (backup, restore): dict(label, done, total) or None; free of the pedal's lock"""
@@ -1130,20 +1167,27 @@ class Api:
                     modules=[module_view(m) for m in lib])
 
     # ------------------------------------------------------------------ the control tables (protocols 2 and 3)
-    def controls(self, index):
+    def controls(self, index, edited=False):
         """what the controls editor needs of preset `index`: its table as the pedal plays it (converted from the
         original's fields when it has none), the blocks and parameters a link can point at, the knobs' stored
-        values (a footswitch link starts from them), the scenes' names, the modulators and the global table"""
+        values (a footswitch link starts from them), the scenes' names, the modulators and the global table.
+        `edited`: the preset that plays as it is now, its unsaved edits included (the live editor), when `index` is
+        the one that plays (else the stored one); `live` says which was read, `modified` whether it had unsaved
+        edits"""
         i = int(index)
 
         def go(p):
-            table, blocks = p.describe(i)
-            origin, data = p.get(i)
+            info = p.info()
+            live = bool(edited) and info['active'] == i
+            src = P.EDITED if live else i
+            table, blocks = p.describe(src)
+            origin, data = p.get(src)
             glob = p.global_controls() if (self._info or {}).get('protocol', 0) >= 3 else None
-            return table, blocks, origin, data, glob
-        table, blocks, origin, data, glob = self._call(go)
+            return table, blocks, origin, data, glob, live, live and info['modified']
+        table, blocks, origin, data, glob, live, modified = self._call(go)
         pr = WP.Preset.decode(data)
-        return dict(index=i, name=pr.name, own=pr.chunk(WP.CONTROLS) is not None, table=table_view(table),
+        return dict(index=i, live=live, modified=modified, name=pr.name, own=pr.chunk(WP.CONTROLS) is not None,
+                    table=table_view(table),
                     blocks=[dict(slot=b.slot, menu=b.menu, name=b.name,
                                  params=[dict(index=q.index, knob=q.knob, name=q.name, min=q.min, max=q.max,
                                               step=q.step) for q in b.params]) for b in blocks],
@@ -1164,6 +1208,23 @@ class Api:
             if ms is not None:
                 pr.set_mods(ms)
             p.put(i, pr.encode())
+        self._call(go)
+        return len(t.links)
+
+    def live_controls(self, index, table, mods=None):
+        """the edited table (and modulators) played by preset `index`, the one that plays, without storing them:
+        the pedal counts the preset as modified (protocol 23). The number of links sent."""
+        t = table_from(table)
+        ms = mods_from(mods) if mods is not None else None
+        i = int(index)
+
+        def go(p):
+            if ms is None:          # the modulators the pedal plays stay as they are
+                cur = WP.Preset.decode(p.get(P.EDITED)[1]).mods()
+            pr = WP.Preset()
+            pr.set_controls(t)
+            pr.set_mods(ms if ms is not None else cur)
+            p.live(i, pr.encode())
         self._call(go)
         return len(t.links)
 

@@ -6,7 +6,7 @@ wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108
 # carry the drive down onto the bin at the right of the bar under the blocks
 wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,120 wait:100 move:420,150 wait:300 shot:04_remove up
 # two paths (tap IN, Two paths), then the split selected
-wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:290,162 wait:400 tap:108,68 wait:300 shot:04_parallel
+wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:245,162 wait:400 tap:108,68 wait:300 shot:04_parallel
 # left and right (tap IN, Left and right)
 wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:355,162 wait:400 shot:04_dual
 # four cables: row 2 starts from the FX return, row 1 ends in the FX send, then row 2's start selected again

@@ -41,6 +41,7 @@
   "fw.settings.bank_select": "Cambio banco",
   "fw.settings.bank_wait": "Attesa",
   "fw.settings.bank_instant": "Immediato",
+  "fw.settings.auto_cab": "Cab automatico",
   "fw.settings.standby": "Schermo si spegne",
   "fw.settings.never": "Mai",
   "fw.settings.minutes": "Dopo %d min",
