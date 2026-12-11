@@ -880,14 +880,19 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_border_width(o->box, RING, 0);
         gesture_bind(o->box, on_card, i);
         /* children sit inside the border */
+        /* the content centred: the icon, the group's name, its value */
         o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
-        lv_obj_set_pos(o->icon, IN_X - RING, (CARD_H - ICON) / 2 - RING);
+        lv_obj_align(o->icon, LV_ALIGN_TOP_MID, 0, 6 - RING);
         o->name = theme_label(o->box, &font_label_14, C_SECOND, 0);
-        lv_label_set_long_mode(o->name, LV_LABEL_LONG_DOT);
-        lv_obj_set_x(o->name, TEXT_X - RING);
+        lv_obj_set_width(o->name, CARD_W - 12);
+        lv_obj_set_style_text_align(o->name, LV_TEXT_ALIGN_CENTER, 0);
+        theme_one_line(o->name, CARD_W - 12);
+        lv_obj_align(o->name, LV_ALIGN_TOP_MID, 0, 30 - RING);
         o->status = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
-        theme_one_line(o->status, TEXT_W);
-        lv_obj_set_x(o->status, TEXT_X - RING);
+        lv_obj_set_width(o->status, CARD_W - 12);
+        lv_obj_set_style_text_align(o->status, LV_TEXT_ALIGN_CENTER, 0);
+        theme_one_line(o->status, CARD_W - 12);
+        lv_obj_align(o->status, LV_ALIGN_TOP_MID, 0, 46 - RING);
         o->name_set = o->status_set = 0;
     }
     /* the selected group's settings: three cells under the grid, the value big, the bar under it, ‹ › for the next
@@ -1000,16 +1005,10 @@ static void measure_names(struct ui_ctx *ui)
     s.name_font = fit ? &font_value_20 : &font_body_16;
 }
 
-/* a group's name (small, grey) and its value under it (white), as the original's Global Settings */
+/* a group's name (small, grey) and its value under it (white), centred in the card */
 static void card_texts(struct card_obj *o, const char *name, const char *status)
 {
-    if (lv_obj_get_style_text_font(o->name, 0) != &font_label_14) {
-        lv_obj_set_style_text_font(o->name, &font_label_14, 0);
-        o->name_set = 0;
-    }
-    lv_obj_set_pos(o->name, TEXT_X - RING, 4 - RING);
     set_hashed(o->name, &o->name_set, name);
-    lv_obj_set_pos(o->status, TEXT_X - RING, 21 - RING);
     set_hashed(o->status, &o->status_set, status);
 }
 
