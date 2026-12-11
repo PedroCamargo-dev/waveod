@@ -1421,7 +1421,7 @@ static void bar_block(struct ui_ctx *ui, int slot)
     const struct rig *r = ui->rig;
     char name[32], place[32];
     int on = r->preset.slot[slot].on;
-    uint32_t c = slot_color(ui, slot);
+    uint32_t c = C_ACCENT;                  /* on is the accent, whatever the block */
     int pw = block_pills_power(&s.pills, r, slot, c, BAR_X);
 
     /* from the right: Edit (placed in create), the page, the place */
@@ -1595,7 +1595,7 @@ static void refresh_params(struct ui_ctx *ui)
         }
         /* the block's tag on the first card; a parameter with a value per scene says so */
         int scene = rig_scene_param(r, slot, k);
-        uint32_t c = slot_color(ui, slot);
+        uint32_t c = C_ACCENT;                  /* on is the accent, whatever the block */
         const char *tag = scene ? T(MSG_CHAIN_P_SCENE) : i == 0 ? ui_slot_tag(ui, slot) : "";
         dock_set_tag(&s.dock, i, p.def.name, tag, scene ? C_ACCENT_INK : c, p.text, ui_param_frac(&p), c, 0);
     }

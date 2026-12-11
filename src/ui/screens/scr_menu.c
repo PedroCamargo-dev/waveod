@@ -233,7 +233,7 @@ static void tick(struct ui_ctx *ui)
         int w = (int)(s.level[m] * s.bar_w[m] + 0.5f);
         if (lv_obj_get_width(s.fill[m]) != w)
             lv_obj_set_width(s.fill[m], w);
-        theme_set_bg(s.fill[m], s.level[m] >= 21.0f / 24 ? C_CLIP : s.level[m] >= 16.0f / 24 ? C_ACCENT : C_TUNED);
+        theme_set_bg(s.fill[m], s.level[m] >= 21.0f / 24 ? C_CLIP : s.level[m] >= 16.0f / 24 ? C_WARN : C_TUNED);
     }
     /* the processor's load and the memory in %: amber from 75, red from 90 */
     int p[2] = { top_bar_dsp_percent(ui->stats.worst_ms), pools_percent() };

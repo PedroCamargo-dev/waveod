@@ -444,11 +444,11 @@ static void pattern_rows(const struct ui_ctx *ui, int playing)
             lv_label_set_text(s.once[r], once);
             lv_obj_set_x(s.once[r], TEXT_X + w - tw);
         }
-        uint32_t bg = !cur ? 0 : playing ? fs_dim(C_TUNED) : C_ACCENT_BG;
+        uint32_t bg = !cur ? 0 : playing ? fs_dim(C_ACCENT) : C_ACCENT_BG;
         list_col_paint(c, r, bg, 0);
         list_col_name(c, r, s.font[L_PATTERN], TEXT_X, w - (tw ? tw + TAG_GAP : 0), text);
-        theme_set_color(c->rows[r].name, cur ? (playing ? C_TUNED : C_ACCENT_INK) : empty ? C_QUIET : C_PRIMARY);
-        theme_set_color(s.once[r], cur ? (playing ? C_TUNED : C_ACCENT_INK) : C_SECOND);
+        theme_set_color(c->rows[r].name, cur ? (playing ? C_ACCENT_INK : C_ACCENT_INK) : empty ? C_QUIET : C_PRIMARY);
+        theme_set_color(s.once[r], cur ? C_ACCENT_INK : C_SECOND);
     }
     list_col_thumb(c, s.top[L_PATTERN], n);
 }
@@ -460,7 +460,7 @@ static void lamps(int lit)
         return;
     s.lamp_lit = lit;
     for (int i = 0; i < 4; i++)
-        theme_set_bg(s.lamps[i], lit == i ? (i ? C_ACCENT : C_TUNED) : C_RAISED);
+        theme_set_bg(s.lamps[i], lit == i ? C_ACCENT : C_RAISED);
 }
 
 static void knobs(const struct ui_ctx *ui, int bpm)
@@ -514,10 +514,10 @@ static void refresh(struct ui_ctx *ui)
     style_rows(ui);
     pattern_rows(ui, on);
 
-    theme_set_bg(s.button, !avail ? C_SURFACE : on ? C_TUNED : C_ACCENT);
+    theme_set_bg(s.button, !avail ? C_SURFACE : C_ACCENT);
     theme_set_icon(s.icon, on ? &icon_stop_28 : &icon_play_28, avail ? C_ON_TEXT : C_QUIET);
     theme_set_text(s.state, T(!avail ? MSG_DRUM_NO_RHYTHMS : on ? MSG_DRUM_PLAYING : MSG_DRUM_STOPPED));
-    theme_set_color(s.state, !avail ? C_QUIET : on ? C_TUNED : C_SECOND);
+    theme_set_color(s.state, !avail ? C_QUIET : on ? C_ACCENT_INK : C_SECOND);
     lamps(on ? (int)(time_ms() * (uint32_t)bpm / 60000u % 4) : -1);
     knobs(ui, bpm);
 }

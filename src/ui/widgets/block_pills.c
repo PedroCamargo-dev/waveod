@@ -75,7 +75,7 @@ int block_pills_power(struct block_pills *b, const struct rig *r, int slot, uint
 {
     char sc[4] = "";
     int on = r->preset.slot[slot].on;
-    uint32_t fg = on ? C_BG : C_SECOND;
+    uint32_t fg = on ? C_PRIMARY : C_SECOND;
     /* On / Off, and the scene it goes to while one is edited */
     const char *word = T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF);
     if (rig_scene_editing(r))
