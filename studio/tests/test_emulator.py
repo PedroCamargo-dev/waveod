@@ -351,8 +351,84 @@ def main():
     fx_loop(p)
     lanes(p)
     live_controls(p)
+    sound_editing(p)
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def sound_editing(p):
+    """protocol 24: the scenes' blocks and values in the rig, EDIT_SCENE_FILL, the modulated parameters in the meters,
+    and compare.compare (stored against edited). On the edited preset; loaded again at the end."""
+    if p.info()['protocol'] < 24:
+        check(False, 'protocol 24: sound editing')
+        return
+    from waveod_studio import compare as CMP
+    a = p.info()['active']
+    stored = p.get(a)[1]
+    rig = p.rig()
+    blk = next((b for b in rig['blocks'] if b['params'] >= 2), None)
+    if blk is None or 'scenes' not in rig:
+        check(False, 'scenes: a block with parameters and the scenes in the rig')
+        return
+    slot, params = blk['slot'], p.block(blk['slot'])
+    q = params[0]
+    was = 1 if blk['on'] else 0
+    p.edit(PR.EDIT_SCENE_PICK, 1)
+    p.edit(PR.EDIT_ON, slot, 1 - was)
+    bits = [m >> slot & 1 for m in p.rig()['scenes']['on']]
+    check(bits[1] == 1 - was and bits[0] == was, 'scenes: a block switched in scene 2 only (%s)' % bits)
+    if q['scene']:
+        p.edit(PR.EDIT_SCENE_PARAM, slot, 0)
+    p.edit(PR.EDIT_SCENE_PARAM, slot, 0)
+    v = q['max'] if abs(q['value'] - q['max']) > 1e-6 else q['min']
+    p.edit(PR.EDIT_PARAM, slot, 0, 0, v)
+    sp = [x for x in p.rig()['scenes']['params'] if x['slot'] == slot and x['knob'] == q['knob']]
+    check(len(sp) == 1 and abs(sp[0]['values'][1] - v) < 1e-4 and abs(sp[0]['values'][0] - v) > 1e-4,
+          'scenes: a scene parameter with its own value in scene 2')
+
+    def side(i):
+        index = PR.EDITED if i < 0 else i
+        table, blocks = p.describe(index)
+        return dict(index=i, label='', data=p.get(index)[1], table=table, blocks=blocks)
+    c = CMP.compare(side(a), side(-1))
+    check(not c['same'] and c['scenes'], 'compare: the stored preset and its edits differ, in the scenes too')
+    check(CMP.compare(side(a), side(a))['same'], 'compare: a preset against itself is the same')
+
+    r = p.edit(PR.EDIT_SCENE_FILL, slot, 0)
+    sp = [x for x in p.rig()['scenes']['params'] if x['slot'] == slot and x['knob'] == q['knob']][0]
+    check(r['result'] == 1 and all(abs(x - v) < 1e-4 for x in sp['values']), 'SCENE_FILL: scene 2\'s value everywhere')
+    check(p.edit(PR.EDIT_SCENE_FILL, slot, 0)['result'] == 0, 'SCENE_FILL again: nothing to change')
+    r = p.edit(PR.EDIT_SCENE_FILL, slot, -1)
+    bits = [m >> slot & 1 for m in p.rig()['scenes']['on']]
+    check(r['result'] == 1 and bits == [1 - was] * 4, 'SCENE_FILL: the block as in scene 2 everywhere (%s)' % bits)
+    other = next((x for x in params if x['k'] != 0 and not x['scene']), None)
+    if other:
+        check(p.edit(PR.EDIT_SCENE_FILL, slot, other['k'])['result'] == -1, 'SCENE_FILL: a preset parameter refused')
+
+    # a modulator on the parameter: the meters say where it has it
+    table, _ = p.describe(PR.EDITED)
+    t = table.copy()
+    t.links.append(controls.Link(key=controls.MOD1, modes=controls.ALL, when=controls.PRESS, action=controls.PARAM,
+                                 slot=slot, arg=q['knob'], off=q['min'], on=q['max']))
+    mods = [wvpreset.mod_default('off') for _ in range(controls.MOD_COUNT)]
+    mods[0] = wvpreset.mod_default('lfo')
+    mods[0]['rate'] = 2.0
+    pr = wvpreset.Preset()
+    pr.set_controls(t)
+    pr.set_mods(mods)
+    p.live(a, pr.encode())
+    seen = []
+    for _ in range(6):
+        if hasattr(p.port, 'wait'):
+            p.port.wait(0.11)                          # the emulator plays audio only while time passes
+        seen += [x for x in (p.meters().get('mods') or []) if x['slot'] == slot and x['knob'] == q['knob']]
+    vals = sorted({round(x['value'], 3) for x in seen})
+    check(bool(seen) and seen[0]['mod'] == 0 and abs(seen[0]['off'] - q['min']) < 1e-4 and
+          abs(seen[0]['on'] - q['max']) < 1e-4, 'meters: MOD 1 sweeps the parameter %g..%g' % (q['min'], q['max']))
+    check(len(vals) > 2 and all(q['min'] - 1e-4 <= x <= q['max'] + 1e-4 for x in vals),
+          'meters: the modulated value moves within its range (%s)' % vals)
+    p.load(a)
+    check(not p.info()['modified'] and p.get(a)[1] == stored, 'sound editing: the stored preset, unmodified')
 
 
 def live_controls(p):

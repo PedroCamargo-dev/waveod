@@ -16,7 +16,10 @@
  *                                                  u8 flags: 1 input level, 2 output level, 4 pan in use},
  *                                                  u8 joint3[6], i8 lane of each of the 18 cells (-1 = none)};
  *                                                  then u8 2, u16 the preset's own BPM (tempo is the global one
- *                                                  while that is on), u16 the global tempo (0 = off)
+ *                                                  while that is on), u16 the global tempo (0 = off); protocol
+ *                                                  24, the scenes: u8 3, u16 blocks on per scene (4, bit = slot),
+ *                                                  u8 scene parameters, per one {u8 slot, u8 knob position, f32
+ *                                                  value per scene (4)}
  *   0x1F000016 block   {u32 slot}               -> {u32 slot, i32 error, u8 parameters, per parameter (library
  *                                                  order) {u8 knob, u8 flags, f32 min, max, step, default, value,
  *                                                  text name, text value, u8 options, options x text}}
@@ -29,7 +32,7 @@
  *                                                  name after v; protocol 12 EDIT_NAME, the same way;
  *                                                  protocol 16 EDIT_INSERT; protocol 18 the lanes: EDIT_ROW_IN,
  *                                                  EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE, and EDIT_JOINT takes
- *                                                  every enum route_param_id)
+ *                                                  every enum route_param_id; protocol 24 EDIT_SCENE_FILL)
  *
  * kind: enum item_kind. Parameter flags: 1 tempo-synced (min..max are the note divisions), 2 a scene parameter,
  * 4 named values (options).
@@ -79,6 +82,10 @@ enum edit_op {
                            c >> 8 */
     EDIT_ROW3,          /* the third row on (a != 0) / off */
     EDIT_MODE,          /* mode a with rows 1 and 2 linked as it says (the chain screen's mode chips) */
+    /* protocol 24 */
+    EDIT_SCENE_FILL,    /* the active scene's value of parameter b of slot a (a scene parameter) in every scene, or
+                           with b = -1 the block on / off in every scene as in the active one; result = 1 changed,
+                           0 already alike (rig_scene_fill) */
 };
 
 /* the text after v ({u8 n, n bytes}) into out, at most max characters */
@@ -230,6 +237,25 @@ static void rig_state(const struct msg *m)
         b8(2);
         b16(p->bpm >= 40 && p->bpm <= 300 ? p->bpm : 120);
         b16(r->global_bpm);
+    }
+    /* protocol 24: the scenes' blocks and values (the Studio marks what changes from scene to scene) */
+    const struct preset_scenes *sc = &p->scenes;
+    if (fits(1 + 2 * SCENE_COUNT + 1 + (unsigned)sc->nparams * (2 + 4 * SCENE_COUNT))) {
+        b8(3);
+        for (int n = 0; n < SCENE_COUNT; n++)
+            b16(sc->on[n]);
+        unsigned n_at = at;
+        b8(0);
+        for (int i = 0; i < sc->nparams; i++) {
+            const struct scene_param *sp = &sc->param[i];
+            if (!rig_slot_used(r, sp->slot))
+                continue;
+            b8((uint8_t)sp->slot);
+            b8((uint8_t)sp->knob);
+            for (int n = 0; n < SCENE_COUNT; n++)
+                bf32(sp->value[n]);
+            buf[n_at]++;
+        }
     }
     reply(m->cmd, buf, at);
 }
@@ -397,6 +423,10 @@ static void edit(const struct msg *m)
     case EDIT_SCENE_PARAM:
         res = a >= 0 && a < PRESET_SLOTS && rig_slot_used(r, a) && b >= 0 && b < rig_param_count(r, a)
                   ? rig_scene_param_toggle(r, a, b) : -21;
+        break;
+    case EDIT_SCENE_FILL:
+        res = a >= 0 && a < PRESET_SLOTS && rig_slot_used(r, a) && b < rig_param_count(r, a)
+                  ? rig_scene_fill(r, a, b < 0 ? -1 : b) : -21;
         break;
     default: break;
     }

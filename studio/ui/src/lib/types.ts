@@ -67,6 +67,8 @@ export interface Rig {
   lanes?: Lanes;       // protocol 18
   name: string;
   scene: { active: number; editing: boolean; names: string[] };
+  /** protocol 24: each scene's blocks (bit = slot) and the scene parameters' values per scene (knob = position) */
+  scenes?: { on: number[]; params: { slot: number; knob: number; values: number[] }[] };
   order: number[];
   blocks: Block[];
 }
@@ -421,6 +423,9 @@ export const EDIT = {
   // protocol 18, the lanes: a row's source (a row, b RIN.*, c = row | column << 8 for a split) and destination
   // (b ROUT.*, c likewise for a merge), the third row on / off, the mode with rows 1 and 2 linked as it says
   ROW_IN: 19, ROW_OUT: 20, ROW3: 21, MODE: 22,
+  // protocol 24: the active scene's value of a scene parameter (b = its k), or the block's switch (b = -1), in
+  // every scene
+  SCENE_FILL: 23,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)
@@ -498,6 +503,27 @@ export interface Meters {
   /** per effect pool (code, constants, state, buffers: src/engine/pools.h) the preset in play's bytes; null from a
    *  firmware that does not send them */
   pools: { used: number; size: number }[] | null;
+  /** protocol 24: the parameters the modulators move, as the chain plays them now */
+  mods?: ModNow[] | null;
+}
+/** a modulated parameter (protocol.meters): knob = its knob position (Param.knob); off / on = the values at the
+ *  modulator's 0 and 1 (the range it sweeps) */
+export interface ModNow { mod: number; slot: number; knob: number; value: number; off: number; on: number }
+
+// ---------------------------------------------------------------- two presets side by side (compare.py)
+export interface CompareSide { index: number; label: string; name: string }   // index -1 = the edited preset
+export interface CompareBlock {
+  menu: number; name: string;
+  status: 'same' | 'changed' | 'only_a' | 'only_b';
+  on: (boolean | null)[];             // [a, b]; null where the block is missing
+  moved: boolean;                     // another place among the blocks both have
+  params: { name: string; a: string; b: string }[];
+}
+export interface CompareResult {
+  a: CompareSide; b: CompareSide;
+  fields: { key: 'name' | 'volume' | 'bpm' | 'route' | 'style'; a: string | number | null; b: string | number | null }[];
+  blocks: CompareBlock[];
+  routing: boolean; scenes: boolean; controls: boolean; mods: boolean; same: boolean;
 }
 
 export interface ReampState {

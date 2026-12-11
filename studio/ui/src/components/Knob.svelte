@@ -1,22 +1,44 @@
 <script lang="ts">
-  import type { Param } from '../lib/types';
+  import type { ModNow, Param } from '../lib/types';
   import { fraction } from '../lib/format';
   import { floating, moveFocus } from '../lib/floating';
   import { t } from '../lib/i18n.svelte';
 
-  let { param, color, onchange, onreset, onhold, onscene }: {
+  let { param, color, onchange, onreset, onhold, onscene, mod = null, scenes = null, active = 0, onfill }: {
     param: Param;
     color: string;
     onchange: (value: number) => void;
     onreset: () => void;
     onhold: (held: boolean) => void;
     onscene?: () => void;             /* the scene switch (KNOBS NA CENA): a value per scene, or the preset's */
+    mod?: ModNow | null;              /* a modulator moves it: the range it sweeps and where it is now */
+    scenes?: number[] | null;         /* its value per scene, when they are not all alike */
+    active?: number;                  /* the scene that plays */
+    onfill?: () => void;              /* the active scene's value in every scene */
   } = $props();
 
   const SIZE = 76, R = 29, C = SIZE / 2;
   const listed = $derived(param.options.length > 0);
-  const frac = $derived(Math.min(1, Math.max(0, fraction(param))));
+  /** a raw value's place on the dial, 0..1 */
+  const at = (v: number) => (param.max > param.min ? Math.min(1, Math.max(0, (v - param.min) / (param.max - param.min))) : 0);
+  const deg = (v: number) => -135 + 270 * at(v);
+  // a synced parameter shows note divisions, not the raw values a modulator writes
+  const swept = $derived(mod && !param.synced ? [deg(Math.min(mod.off, mod.on)), deg(Math.max(mod.off, mod.on))] : null);
+  // a modulated parameter: the dial follows where the modulator has it now (its own value is not what plays)
+  const frac = $derived(swept && mod ? at(mod.value) : Math.min(1, Math.max(0, fraction(param))));
   const angle = $derived(-135 + 270 * frac);
+  /** a value as text: its option, or the number at the parameter's step */
+  function valueText(v: number) {
+    if (listed) return param.options[Math.round(v)] ?? String(Math.round(v));
+    const step = param.step > 0 ? param.step : 0.01;
+    const digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+    return v.toFixed(digits);
+  }
+  /** an arc a little outside the dial's */
+  function outer(a0: number, a1: number, r = R + 5) {
+    const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+    return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+  }
   let open = $state(false);
   let held = $state(false);
 
@@ -104,14 +126,32 @@
       <path d={arc(-135, 135)} class="track" />
       {#if frac > 0.002}<path d={arc(-135, angle)} stroke={color} class="value" />{/if}
       <circle cx={C} cy={C} r={R - 8} class="cap" />
-      <line x1={pt(angle, R - 18)[0]} y1={pt(angle, R - 18)[1]} x2={pt(angle, R - 9)[0]} y2={pt(angle, R - 9)[1]}
-            class="pointer" />
+      <g class="turn" class:eased={!!swept} style:transform="rotate({angle}deg)">
+        <line x1={C} y1={C - R + 18} x2={C} y2={C - R + 9} class="pointer" />
+      </g>
       {#if param.scene && !onscene}<circle cx={C} cy={SIZE - 6} r="2.5" fill="var(--accent)"><title>{t('params.scene_param')}</title></circle>{/if}
+      {#if scenes}
+        <!-- each scene's value: a tick outside the dial, the scene that plays brighter -->
+        {#each scenes as v, n (n)}
+          <line x1={pt(deg(v), R + 3)[0]} y1={pt(deg(v), R + 3)[1]} x2={pt(deg(v), R + 8)[0]} y2={pt(deg(v), R + 8)[1]}
+                class="tick" class:cur={n === active}><title>C{n + 1}: {valueText(v)}</title></line>
+        {/each}
+      {/if}
+      {#if swept && mod}
+        <!-- the range the modulator sweeps; the pointer shows where it is now (sampled ten times a second, eased) -->
+        <path d={outer(swept[0], Math.max(swept[1], swept[0] + 0.5))} class="sweep" stroke={color}>
+          <title>{t('params.mod_title', { n: mod.mod + 1, from: valueText(mod.off), to: valueText(mod.on) })}</title>
+        </path>
+      {/if}
     </svg>
     {#if onscene}
       <button class="scene" class:on={param.scene} aria-pressed={param.scene} onclick={onscene}
               onpointerdown={(e) => e.stopPropagation()}
               title={param.scene ? t('params.scene_on_title') : t('params.scene_off_title')}>C</button>
+    {/if}
+    {#if onfill}
+      <button class="fill" onclick={onfill} onpointerdown={(e) => e.stopPropagation()}
+              title={t('params.scene_fill_title', { n: active + 1 })} aria-label={t('params.scene_fill_title', { n: active + 1 })}>=</button>
     {/if}
   </div>
   {#if listed}
@@ -148,6 +188,19 @@
   .knob:hover .scene, .scene:focus-visible { opacity: 1; }
   .scene:hover { color: var(--text); border-color: var(--label); }
   .scene.on { opacity: 1; color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  .fill {
+    position: absolute; top: 0; left: 0; width: 18px; height: 18px; border-radius: 5px;
+    font: 700 12px/16px var(--f-display); text-align: center; color: var(--label);
+    border: 1px solid var(--border-off); background: var(--bg); opacity: 0; transition: opacity 0.15s;
+  }
+  .knob:hover .fill, .fill:focus-visible { opacity: 1; }
+  .fill:hover { color: var(--text); border-color: var(--accent); }
+  .tick { stroke: var(--dim); stroke-width: 2; stroke-linecap: round; }
+  .tick.cur { stroke: var(--accent); }
+  .sweep { fill: none; stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
+  .turn { transform-origin: 38px 38px; }
+  .turn.eased { transition: transform 0.1s linear; }
+  @media (prefers-reduced-motion: reduce) { .turn.eased { transition: none; } }
   .knob {
     position: relative;
     display: flex;

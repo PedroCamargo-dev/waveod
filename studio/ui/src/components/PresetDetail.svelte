@@ -155,6 +155,9 @@
         <button onclick={() => place('move')}>{t('preset.move_to')}</button>
         <button onclick={() => place('copy')} title={t('preset.copy_title')}>{t('preset.copy_to')}</button>
         <button onclick={() => studio.duplicatePreset(i)} title={t('preset.duplicate_title')}>{t('preset.duplicate')}</button>
+        <button class="wide" onclick={() => (studio.comparing = i)} title={t('preset.compare_title')}>
+          <Icon name="compare" size={15} stroke={2} /> {t('preset.compare')}
+        </button>
         <button class="wide" onclick={() => studio.exportPreset(i)}>{t('preset.export')}</button>
         <button class="wide" onclick={() => studio.importPreset(i)}>{t('preset.import_over')}</button>
         {#if studio.canErase}

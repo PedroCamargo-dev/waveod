@@ -109,7 +109,10 @@
  *                                                                     {u32 bytes the preset in play holds, u32 the
  *                                                                     pool's size}}; the Studio's status bar (protocol
  *                                                                     21; the first firmware with it sent only the
- *                                                                     24 bytes before the pools)
+ *                                                                     24 bytes before the pools). Protocol 24 adds
+ *                                                                     the parameters the modulators move: {u8 n, per
+ *                                                                     route {u8 modulator, u8 slot, u8 knob position,
+ *                                                                     f32 value now, f32 value at 0, f32 value at 1}}
  *   0x1F000029 erase  {u32 index}                              -> {u32 index, i32 error}; the place is empty from
  *                                                                     then on (an original preset it showed stays
  *                                                                     in the original's store); the active preset
@@ -142,6 +145,7 @@
 #include "input/input.h"
 #include "input/remote.h"
 #include "model/drum_user.h"
+#include "model/modulation.h"
 #include "model/sysmon.h"
 #include "platform/audio.h"
 #include "platform/clocks.h"
@@ -157,7 +161,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 23                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 24                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -173,7 +177,9 @@
                                                setting (wv_settings_msgs.c), 21: the meters (0x1F000028) and
                                                the scene screen setting (wv_settings_msgs.c), 22: a stored preset
                                                deleted (0x1F000029), 23: the edited preset's links and modulators
-                                               played without storing them (0x1F00002A) */
+                                               played without storing them (0x1F00002A), 24: the modulated
+                                               parameters in the meters, the scenes' blocks and values in the rig
+                                               and EDIT_SCENE_FILL (wv_rig_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -260,6 +266,19 @@ static void meters_msg(const struct msg *m)
     for (int i = 0; i < POOL_COUNT; i++, at += 8) {
         w32(at, pool_used((enum pool_id)i));
         w32(at + 4, pools[i].size);
+    }
+    /* protocol 24: what the modulators move, as the chain plays it now (the Studio's knobs follow it) */
+    static struct mod_route routes[MOD_ROUTES] SDRAM_BSS;
+    const struct rig *r = srv.rig;
+    int n = modulation_routes(r, routes, MOD_ROUTES);
+    out[at++] = (uint8_t)n;
+    for (int k = 0; k < n; k++, at += 15) {
+        const struct mod_route *rt = &routes[k];
+        float f[3] = { chain_knob(&r->chain, rt->slot, rt->knob), rt->off, rt->on };
+        out[at] = rt->mod;
+        out[at + 1] = rt->slot;
+        out[at + 2] = rt->knob;
+        memcpy(out + at + 3, f, sizeof f);
     }
     reply(m->cmd, out, at);
 }

@@ -123,6 +123,10 @@ Presets › Controls…: the keys list has MODULATORS (MOD 1-4).
   loaded again if it had no other edits, else the table it had is sent back). If another preset starts playing
   meanwhile the header shows "Not playing" and the editor goes back to writing the stored preset.
 - On another preset (or an older firmware) "Write to the pedal" stores the links and the modulators together.
+- On the GRID, a parameter a modulator moves (protocol 24) has a thin arc outside its knob over the range the
+  modulator sweeps (its links' MOD 0% to MOD 100%), and the knob's pointer follows the value the pedal plays now
+  (the parameter's own value is not what plays while a modulator moves it). The status bar's meters read it ten
+  times a second, so a fast LFO shows as a sampled movement, eased between readings. Hovering the arc names the modulator and the range.
 - `wvpreset.Preset.mods()` / `set_mods()` read and write the chunk.
 - **ADSR** (`ui/src/lib/adsr.ts`, the engine's per-block math in TypeScript; `modwave.ts` draws it):
   - The drawing plays the envelope as the pedal would: a key held about a quarter of the whole shape (at least

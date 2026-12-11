@@ -674,6 +674,40 @@ void rig_scene_copy(struct rig *r, int from, int to)
         emit(r, RIG_EV_SCENE, sc->active, 0);
 }
 
+int rig_scene_fill(struct rig *r, int slot, int k)
+{
+    struct preset_scenes *sc = &r->preset.scenes;
+    if (slot < 0 || slot >= PRESET_SLOTS || !rig_slot_used(r, slot))
+        return -1;
+    int changed = 0;
+    if (k < 0) {                            /* the block: on or off in every scene as in the active one */
+        int on = sc->on[sc->active] >> slot & 1u;
+        for (int n = 0; n < SCENE_COUNT; n++)
+            if ((sc->on[n] >> slot & 1u) != (unsigned)on) {
+                scene_bit(r, n, slot, on);
+                changed = 1;
+            }
+    } else {
+        struct rig_param p;
+        if (rig_param(r, slot, k, &p) != 0 || p.def.idx >= PRESET_KNOBS)
+            return -1;
+        int i = preset_scene_param(&r->preset, slot, p.def.idx);
+        if (i < 0)
+            return -1;
+        struct scene_param *sp = &sc->param[i];
+        for (int n = 0; n < SCENE_COUNT; n++)
+            if (sp->value[n] != sp->value[sc->active]) {
+                sp->value[n] = sp->value[sc->active];
+                changed = 1;
+            }
+    }
+    if (changed) {
+        rig_set_dirty(r, 1);
+        emit(r, RIG_EV_SCENE, sc->active, 0);
+    }
+    return changed;
+}
+
 /* the slot holds the same effect in both presets */
 static int same_block(const struct preset *a, const struct preset *b, int slot)
 {

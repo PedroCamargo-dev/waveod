@@ -930,6 +930,8 @@ export type MsgKey =
   | 'store.scene_reverted'
   | 'store.scene_not_saved'
   | 'store.scene_param_full'
+  | 'store.scene_fill_block'
+  | 'store.scene_fill_param'
   | 'store.saved'
   | 'store.saved_as'
   | 'store.unsaved_text'
@@ -1145,6 +1147,36 @@ export type MsgKey =
   | 'preset.duplicate_title'
   | 'preset.copy_to'
   | 'preset.export'
+  | 'preset.compare'
+  | 'preset.compare_title'
+  | 'cmp.kicker'
+  | 'cmp.with_aria'
+  | 'cmp.edited'
+  | 'cmp.edited_option'
+  | 'cmp.close'
+  | 'cmp.reading'
+  | 'cmp.same'
+  | 'cmp.f_name'
+  | 'cmp.f_volume'
+  | 'cmp.f_bpm'
+  | 'cmp.f_route'
+  | 'cmp.f_style'
+  | 'cmp.n_routing'
+  | 'cmp.n_scenes'
+  | 'cmp.n_controls'
+  | 'cmp.n_mods'
+  | 'cmp.blocks'
+  | 'cmp.blocks_changed_one'
+  | 'cmp.blocks_changed_other'
+  | 'cmp.only'
+  | 'cmp.turned_on'
+  | 'cmp.turned_off'
+  | 'cmp.moved'
+  | 'cmp.params_one'
+  | 'cmp.params_other'
+  | 'cmp.same_blocks_one'
+  | 'cmp.same_blocks_other'
+  | 'cmp.values_note'
   | 'preset.import_over'
   | 'preset.delete'
   | 'preset.delete_title'
@@ -1269,6 +1301,11 @@ export type MsgKey =
   | 'params.keys'
   | 'params.scene_param'
   | 'params.scene_on_title'
+  | 'params.mod_title'
+  | 'params.scene_fill_title'
+  | 'params.block_scenes_aria'
+  | 'params.block_fill'
+  | 'params.block_fill_title'
   | 'params.scene_off_title'
   | 'connect.starting'
   | 'connect.searching'
@@ -1315,6 +1352,8 @@ export type MsgKey =
   | 'connect.attempt'
   | 'connect.retry'
   | 'grid.turn_off'
+  | 'grid.scene_mark_switch'
+  | 'grid.scene_mark_values'
   | 'grid.turn_on'
   | 'grid.clip_copy'
   | 'grid.clip_paste_over'
@@ -2668,6 +2707,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.scene_reverted": "Scene {n} back to how it is saved",
     "store.scene_not_saved": "The preset has not been saved yet: there is no stored scene",
     "store.scene_param_full": "Could not: there are already 32 scene parameters, or this one cannot have a value per scene",
+    "store.scene_fill_block": "The block as in scene {n}, in every scene",
+    "store.scene_fill_param": "Scene {n}'s value in every scene",
     "store.saved": "Preset saved to {label}",
     "store.saved_as": "Preset saved to {label} as “{name}”",
     "store.unsaved_text": "The pedal has edits to {label} that have not been written yet. {what}",
@@ -2883,6 +2924,36 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.duplicate_title": "A copy in the next empty place",
     "preset.copy_to": "Copy to…",
     "preset.export": "Export…",
+    "preset.compare": "Compare…",
+    "preset.compare_title": "Compare this preset with another, or with the edits playing now",
+    "cmp.kicker": "Compare presets",
+    "cmp.with_aria": "Compare with",
+    "cmp.edited": "edited",
+    "cmp.edited_option": "{label} {name}, as it plays now (unsaved edits)",
+    "cmp.close": "Close",
+    "cmp.reading": "Reading both presets…",
+    "cmp.same": "{a} and {b} are the same.",
+    "cmp.f_name": "Name",
+    "cmp.f_volume": "Volume",
+    "cmp.f_bpm": "BPM",
+    "cmp.f_route": "Routing",
+    "cmp.f_style": "Style",
+    "cmp.n_routing": "The routing or the order of the blocks is different.",
+    "cmp.n_scenes": "The scenes are different.",
+    "cmp.n_controls": "The footswitch and pedal links are different.",
+    "cmp.n_mods": "The modulators are different.",
+    "cmp.blocks": "Blocks",
+    "cmp.blocks_changed_one": "{n} different",
+    "cmp.blocks_changed_other": "{n} different",
+    "cmp.only": "only in {side}",
+    "cmp.turned_on": "on in B",
+    "cmp.turned_off": "off in B",
+    "cmp.moved": "another place",
+    "cmp.params_one": "{n} parameter",
+    "cmp.params_other": "{n} parameters",
+    "cmp.same_blocks_one": "{n} block the same",
+    "cmp.same_blocks_other": "{n} blocks the same",
+    "cmp.values_note": "Values as stored, at the parameters' steps; options show as numbers.",
     "preset.import_over": "Import over it…",
     "preset.delete": "Delete",
     "preset.delete_title": "Deletes the preset from the pedal: its place becomes empty (Delete key)",
@@ -3007,6 +3078,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.keys": "Double click turns it on and off · drag to move · Delete removes",
     "params.scene_param": "Scene parameter",
     "params.scene_on_title": "A value per scene: click to go back to the preset's value",
+    "params.mod_title": "MOD {n} moves it between {from} and {to}",
+    "params.scene_fill_title": "This value (scene {n}) in every scene",
+    "params.block_scenes_aria": "On or off in each scene",
+    "params.block_fill": "Same in every scene",
+    "params.block_fill_title": "On or off as in scene {n}, in every scene",
     "params.scene_off_title": "A value per scene (KNOBS IN SCENE)",
     "connect.starting": "Looking for the pedal…",
     "connect.searching": "Waiting for the pedal",
@@ -3053,6 +3129,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.attempt": "attempt {n}",
     "connect.retry": "Try now",
     "grid.turn_off": "Turn the block off (double click)",
+    "grid.scene_mark_switch": "Changes between scenes: on in some, off in others (C1 to C4, lit = on)",
+    "grid.scene_mark_values": "Changes between scenes: parameter values (C1 to C4, lit = on)",
     "grid.turn_on": "Turn the block on (double click)",
     "grid.clip_copy": "Copy block",
     "grid.clip_paste_over": "Paste over this block",
@@ -4405,6 +4483,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.scene_reverted": "Cena {n} como está salva",
     "store.scene_not_saved": "O preset ainda não foi salvo: não há cena guardada",
     "store.scene_param_full": "Não deu: já são 32 parâmetros de cena, ou este não pode ter um valor por cena",
+    "store.scene_fill_block": "Bloco como na cena {n}, em todas as cenas",
+    "store.scene_fill_param": "Valor da cena {n} em todas as cenas",
     "store.saved": "Preset salvo em {label}",
     "store.saved_as": "Preset salvo em {label} como “{name}”",
     "store.unsaved_text": "O pedal está com edições de {label} que ainda não foram gravadas. {what}",
@@ -4620,6 +4700,36 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.duplicate_title": "Uma cópia no próximo lugar vazio",
     "preset.copy_to": "Copiar para…",
     "preset.export": "Exportar…",
+    "preset.compare": "Comparar…",
+    "preset.compare_title": "Comparar este preset com outro, ou com a edição que está tocando",
+    "cmp.kicker": "Comparar presets",
+    "cmp.with_aria": "Comparar com",
+    "cmp.edited": "em edição",
+    "cmp.edited_option": "{label} {name}, como está tocando (edição não salva)",
+    "cmp.close": "Fechar",
+    "cmp.reading": "Lendo os dois presets…",
+    "cmp.same": "{a} e {b} são iguais.",
+    "cmp.f_name": "Nome",
+    "cmp.f_volume": "Volume",
+    "cmp.f_bpm": "BPM",
+    "cmp.f_route": "Roteamento",
+    "cmp.f_style": "Estilo",
+    "cmp.n_routing": "O roteamento ou a ordem dos blocos é diferente.",
+    "cmp.n_scenes": "As cenas são diferentes.",
+    "cmp.n_controls": "As ligações dos footswitches e pedais são diferentes.",
+    "cmp.n_mods": "Os moduladores são diferentes.",
+    "cmp.blocks": "Blocos",
+    "cmp.blocks_changed_one": "{n} diferente",
+    "cmp.blocks_changed_other": "{n} diferentes",
+    "cmp.only": "só no {side}",
+    "cmp.turned_on": "ligado no B",
+    "cmp.turned_off": "desligado no B",
+    "cmp.moved": "outra posição",
+    "cmp.params_one": "{n} parâmetro",
+    "cmp.params_other": "{n} parâmetros",
+    "cmp.same_blocks_one": "{n} bloco igual",
+    "cmp.same_blocks_other": "{n} blocos iguais",
+    "cmp.values_note": "Valores como estão gravados, no passo de cada parâmetro; opções aparecem como números.",
     "preset.import_over": "Importar por cima…",
     "preset.delete": "Apagar",
     "preset.delete_title": "Apaga o preset do pedal: o lugar fica vazio (tecla Delete)",
@@ -4744,6 +4854,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.keys": "Duplo clique liga e desliga · arraste para mover · Delete remove",
     "params.scene_param": "Parâmetro de cena",
     "params.scene_on_title": "Um valor por cena: clique para voltar ao valor do preset",
+    "params.mod_title": "O MOD {n} move entre {from} e {to}",
+    "params.scene_fill_title": "Este valor (cena {n}) em todas as cenas",
+    "params.block_scenes_aria": "Ligado ou desligado em cada cena",
+    "params.block_fill": "Igual em todas",
+    "params.block_fill_title": "Ligado ou desligado como na cena {n}, em todas as cenas",
     "params.scene_off_title": "Um valor por cena (KNOBS NA CENA)",
     "connect.starting": "Procurando o pedal…",
     "connect.searching": "Esperando o pedal",
@@ -4790,6 +4905,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.attempt": "tentativa {n}",
     "connect.retry": "Tentar agora",
     "grid.turn_off": "Desligar o bloco (duplo clique)",
+    "grid.scene_mark_switch": "Muda entre as cenas: ligado em umas, desligado em outras (C1 a C4, aceso = ligado)",
+    "grid.scene_mark_values": "Muda entre as cenas: valores de parâmetros (C1 a C4, aceso = ligado)",
     "grid.turn_on": "Ligar o bloco (duplo clique)",
     "grid.clip_copy": "Copiar bloco",
     "grid.clip_paste_over": "Colar sobre este bloco",
@@ -6142,6 +6259,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.scene_reverted": "Escena {n} de vuelta a como está guardada",
     "store.scene_not_saved": "El preset todavía no se guardó: no hay una escena guardada",
     "store.scene_param_full": "No se pudo: ya hay 32 parámetros de escena, o este no puede tener un valor por escena",
+    "store.scene_fill_block": "El bloque como en la escena {n}, en todas las escenas",
+    "store.scene_fill_param": "El valor de la escena {n} en todas las escenas",
     "store.saved": "Preset guardado en {label}",
     "store.saved_as": "Preset guardado en {label} como “{name}”",
     "store.unsaved_text": "El pedal tiene ediciones de {label} que todavía no se escribieron. {what}",
@@ -6357,6 +6476,36 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.duplicate_title": "Una copia en el siguiente lugar vacío",
     "preset.copy_to": "Copiar a…",
     "preset.export": "Exportar…",
+    "preset.compare": "Comparar…",
+    "preset.compare_title": "Comparar este preset con otro, o con la edición que está sonando",
+    "cmp.kicker": "Comparar presets",
+    "cmp.with_aria": "Comparar con",
+    "cmp.edited": "en edición",
+    "cmp.edited_option": "{label} {name}, como suena ahora (edición sin guardar)",
+    "cmp.close": "Cerrar",
+    "cmp.reading": "Leyendo los dos presets…",
+    "cmp.same": "{a} y {b} son iguales.",
+    "cmp.f_name": "Nombre",
+    "cmp.f_volume": "Volumen",
+    "cmp.f_bpm": "BPM",
+    "cmp.f_route": "Enrutamiento",
+    "cmp.f_style": "Estilo",
+    "cmp.n_routing": "El enrutamiento o el orden de los bloques es distinto.",
+    "cmp.n_scenes": "Las escenas son distintas.",
+    "cmp.n_controls": "Los enlaces de los footswitches y pedales son distintos.",
+    "cmp.n_mods": "Los moduladores son distintos.",
+    "cmp.blocks": "Bloques",
+    "cmp.blocks_changed_one": "{n} distinto",
+    "cmp.blocks_changed_other": "{n} distintos",
+    "cmp.only": "solo en {side}",
+    "cmp.turned_on": "encendido en B",
+    "cmp.turned_off": "apagado en B",
+    "cmp.moved": "otra posición",
+    "cmp.params_one": "{n} parámetro",
+    "cmp.params_other": "{n} parámetros",
+    "cmp.same_blocks_one": "{n} bloque igual",
+    "cmp.same_blocks_other": "{n} bloques iguales",
+    "cmp.values_note": "Valores como están guardados, al paso de cada parámetro; las opciones aparecen como números.",
     "preset.import_over": "Importar encima…",
     "preset.delete": "Borrar",
     "preset.delete_title": "Borra el preset del pedal: el lugar queda vacío (tecla Supr)",
@@ -6481,6 +6630,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.keys": "Doble clic lo enciende y lo apaga · arrastra para mover · Delete lo quita",
     "params.scene_param": "Parámetro de escena",
     "params.scene_on_title": "Un valor por escena: haz clic para volver al valor del preset",
+    "params.mod_title": "El MOD {n} lo mueve entre {from} y {to}",
+    "params.scene_fill_title": "Este valor (escena {n}) en todas las escenas",
+    "params.block_scenes_aria": "Encendido o apagado en cada escena",
+    "params.block_fill": "Igual en todas",
+    "params.block_fill_title": "Encendido o apagado como en la escena {n}, en todas las escenas",
     "params.scene_off_title": "Un valor por escena (KNOBS EN ESCENA)",
     "connect.starting": "Buscando el pedal…",
     "connect.searching": "Esperando el pedal",
@@ -6527,6 +6681,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.attempt": "intento {n}",
     "connect.retry": "Intentar ahora",
     "grid.turn_off": "Apagar el bloque (doble clic)",
+    "grid.scene_mark_switch": "Cambia entre escenas: encendido en unas, apagado en otras (C1 a C4, iluminado = encendido)",
+    "grid.scene_mark_values": "Cambia entre escenas: valores de parámetros (C1 a C4, iluminado = encendido)",
     "grid.turn_on": "Encender el bloque (doble clic)",
     "grid.clip_copy": "Copiar bloque",
     "grid.clip_paste_over": "Pegar sobre este bloque",
@@ -7879,6 +8035,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.scene_reverted": "Szene {n} wieder wie gespeichert",
     "store.scene_not_saved": "Das Preset wurde noch nicht gespeichert: es gibt keine gespeicherte Szene",
     "store.scene_param_full": "Nicht möglich: es gibt schon 32 Szenenparameter, oder dieser kann keinen Wert pro Szene haben",
+    "store.scene_fill_block": "Block wie in Szene {n}, in allen Szenen",
+    "store.scene_fill_param": "Wert aus Szene {n} in allen Szenen",
     "store.saved": "Preset in {label} gespeichert",
     "store.saved_as": "Preset in {label} als „{name}“ gespeichert",
     "store.unsaved_text": "Das Pedal hat Änderungen an {label}, die noch nicht geschrieben sind. {what}",
@@ -8094,6 +8252,36 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.duplicate_title": "Eine Kopie am nächsten freien Platz",
     "preset.copy_to": "Kopieren nach…",
     "preset.export": "Exportieren…",
+    "preset.compare": "Vergleichen…",
+    "preset.compare_title": "Dieses Preset mit einem anderen vergleichen, oder mit den Änderungen, die gerade spielen",
+    "cmp.kicker": "Presets vergleichen",
+    "cmp.with_aria": "Vergleichen mit",
+    "cmp.edited": "bearbeitet",
+    "cmp.edited_option": "{label} {name}, wie es gerade spielt (ungespeicherte Änderungen)",
+    "cmp.close": "Schließen",
+    "cmp.reading": "Beide Presets werden gelesen…",
+    "cmp.same": "{a} und {b} sind gleich.",
+    "cmp.f_name": "Name",
+    "cmp.f_volume": "Lautstärke",
+    "cmp.f_bpm": "BPM",
+    "cmp.f_route": "Routing",
+    "cmp.f_style": "Stil",
+    "cmp.n_routing": "Das Routing oder die Reihenfolge der Blöcke ist anders.",
+    "cmp.n_scenes": "Die Szenen sind anders.",
+    "cmp.n_controls": "Die Verknüpfungen der Fußschalter und Pedale sind anders.",
+    "cmp.n_mods": "Die Modulatoren sind anders.",
+    "cmp.blocks": "Blöcke",
+    "cmp.blocks_changed_one": "{n} anders",
+    "cmp.blocks_changed_other": "{n} anders",
+    "cmp.only": "nur in {side}",
+    "cmp.turned_on": "in B an",
+    "cmp.turned_off": "in B aus",
+    "cmp.moved": "andere Position",
+    "cmp.params_one": "{n} Parameter",
+    "cmp.params_other": "{n} Parameter",
+    "cmp.same_blocks_one": "{n} Block gleich",
+    "cmp.same_blocks_other": "{n} Blöcke gleich",
+    "cmp.values_note": "Werte wie gespeichert, in den Schritten der Parameter; Optionen erscheinen als Zahlen.",
     "preset.import_over": "Darüber importieren…",
     "preset.delete": "Löschen",
     "preset.delete_title": "Löscht das Preset vom Pedal: der Platz wird frei (Entf-Taste)",
@@ -8218,6 +8406,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.keys": "Doppelklick schaltet ein und aus · ziehen zum Verschieben · Delete entfernt",
     "params.scene_param": "Szenenparameter",
     "params.scene_on_title": "Ein Wert pro Szene: klicken, um zum Wert des Presets zurückzukehren",
+    "params.mod_title": "MOD {n} bewegt ihn zwischen {from} und {to}",
+    "params.scene_fill_title": "Dieser Wert (Szene {n}) in allen Szenen",
+    "params.block_scenes_aria": "An oder aus in jeder Szene",
+    "params.block_fill": "In allen gleich",
+    "params.block_fill_title": "An oder aus wie in Szene {n}, in allen Szenen",
     "params.scene_off_title": "Ein Wert pro Szene (REGLER IN SZENE)",
     "connect.starting": "Suche das Pedal…",
     "connect.searching": "Warte auf das Pedal",
@@ -8264,6 +8457,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.attempt": "Versuch {n}",
     "connect.retry": "Jetzt versuchen",
     "grid.turn_off": "Block ausschalten (Doppelklick)",
+    "grid.scene_mark_switch": "Ändert sich zwischen Szenen: in manchen an, in anderen aus (C1 bis C4, leuchtend = an)",
+    "grid.scene_mark_values": "Ändert sich zwischen Szenen: Parameterwerte (C1 bis C4, leuchtend = an)",
     "grid.turn_on": "Block einschalten (Doppelklick)",
     "grid.clip_copy": "Block kopieren",
     "grid.clip_paste_over": "Über diesen Block einfügen",
@@ -9616,6 +9811,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.scene_reverted": "Scena {n} riportata a come è salvata",
     "store.scene_not_saved": "Il preset non è ancora stato salvato: non c'è una scena memorizzata",
     "store.scene_param_full": "Non è stato possibile: ci sono già 32 parametri di scena, oppure questo non può avere un valore per scena",
+    "store.scene_fill_block": "Il blocco come nella scena {n}, in tutte le scene",
+    "store.scene_fill_param": "Il valore della scena {n} in tutte le scene",
     "store.saved": "Preset salvato in {label}",
     "store.saved_as": "Preset salvato in {label} come “{name}”",
     "store.unsaved_text": "Il pedale ha modifiche a {label} non ancora scritte. {what}",
@@ -9831,6 +10028,36 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "preset.duplicate_title": "Una copia nel prossimo posto vuoto",
     "preset.copy_to": "Copia in…",
     "preset.export": "Esporta…",
+    "preset.compare": "Confronta…",
+    "preset.compare_title": "Confronta questo preset con un altro, o con le modifiche che stanno suonando",
+    "cmp.kicker": "Confronta preset",
+    "cmp.with_aria": "Confronta con",
+    "cmp.edited": "in modifica",
+    "cmp.edited_option": "{label} {name}, come suona ora (modifiche non salvate)",
+    "cmp.close": "Chiudi",
+    "cmp.reading": "Lettura dei due preset…",
+    "cmp.same": "{a} e {b} sono uguali.",
+    "cmp.f_name": "Nome",
+    "cmp.f_volume": "Volume",
+    "cmp.f_bpm": "BPM",
+    "cmp.f_route": "Instradamento",
+    "cmp.f_style": "Stile",
+    "cmp.n_routing": "L'instradamento o l'ordine dei blocchi è diverso.",
+    "cmp.n_scenes": "Le scene sono diverse.",
+    "cmp.n_controls": "I collegamenti di footswitch e pedali sono diversi.",
+    "cmp.n_mods": "I modulatori sono diversi.",
+    "cmp.blocks": "Blocchi",
+    "cmp.blocks_changed_one": "{n} diverso",
+    "cmp.blocks_changed_other": "{n} diversi",
+    "cmp.only": "solo in {side}",
+    "cmp.turned_on": "acceso in B",
+    "cmp.turned_off": "spento in B",
+    "cmp.moved": "altra posizione",
+    "cmp.params_one": "{n} parametro",
+    "cmp.params_other": "{n} parametri",
+    "cmp.same_blocks_one": "{n} blocco uguale",
+    "cmp.same_blocks_other": "{n} blocchi uguali",
+    "cmp.values_note": "Valori come sono memorizzati, al passo di ogni parametro; le opzioni appaiono come numeri.",
     "preset.import_over": "Importa sopra questo…",
     "preset.delete": "Elimina",
     "preset.delete_title": "Elimina il preset dal pedale: il posto resta vuoto (tasto Canc)",
@@ -9955,6 +10182,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.keys": "Doppio clic lo accende e lo spegne · trascina per spostare · Canc rimuove",
     "params.scene_param": "Parametro di scena",
     "params.scene_on_title": "Un valore per scena: clicca per tornare al valore del preset",
+    "params.mod_title": "Il MOD {n} lo muove tra {from} e {to}",
+    "params.scene_fill_title": "Questo valore (scena {n}) in tutte le scene",
+    "params.block_scenes_aria": "Acceso o spento in ogni scena",
+    "params.block_fill": "Uguale in tutte",
+    "params.block_fill_title": "Acceso o spento come nella scena {n}, in tutte le scene",
     "params.scene_off_title": "Un valore per scena (MANOPOLE IN SCENA)",
     "connect.starting": "Ricerca del pedale…",
     "connect.searching": "In attesa del pedale",
@@ -10001,6 +10233,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "connect.attempt": "tentativo {n}",
     "connect.retry": "Riprova ora",
     "grid.turn_off": "Spegni il blocco (doppio clic)",
+    "grid.scene_mark_switch": "Cambia tra le scene: acceso in alcune, spento in altre (da C1 a C4, illuminato = acceso)",
+    "grid.scene_mark_values": "Cambia tra le scene: valori dei parametri (da C1 a C4, illuminato = acceso)",
     "grid.turn_on": "Accendi il blocco (doppio clic)",
     "grid.clip_copy": "Copia blocco",
     "grid.clip_paste_over": "Incolla su questo blocco",

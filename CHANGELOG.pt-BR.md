@@ -4,6 +4,21 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- waveod Studio, edição do som:
+  - Um parâmetro que um modulador move mostra isso no knob: um arco fino sobre a faixa que o modulador percorre, e
+    o ponteiro segue o valor que a pedaleira toca agora (lido dez vezes por segundo, então um LFO rápido aparece
+    em amostras).
+  - A GRID marca os blocos que mudam de uma cena para outra, com quatro barrinhas (C1 a C4, acesas onde o bloco
+    está ligado). Um bloco selecionado que está ligado em umas cenas e desligado em outras mostra quais, e
+    `Same in every scene` aplica o ligado ou desligado da cena ativa nas quatro.
+  - Um parâmetro de cena cujos valores diferem entre as cenas tem uma marca por cena em volta do knob, a da cena que
+    toca mais clara; o botão `=` no knob põe o valor desta cena em todas.
+  - Presets › `Compare…` põe dois presets lado a lado: o escolhido e outro, ou o preset em edição como está tocando,
+    com as edições não salvas (o padrão quando o escolhido está tocando e modificado). Lista o que difere: nome,
+    volume, BPM, roteamento, estilo; blocos que só um tem, blocos ligados, desligados ou trocados de posição, e cada
+    parâmetro com os dois valores; e se as cenas, as ligações ou os moduladores diferem. Nada é carregado.
+  - As marcas nos knobs e `Same in every scene` precisam de uma pedaleira com um waveod que as tenha (protocolo 24);
+    o Compare funciona com qualquer uma.
 - waveod Studio: o editor de controles toca o preset que está tocando enquanto você edita. Moduladores, ligações
   dos footswitches, pedais e MIDI CCs soam na pedaleira a cada mudança, sem gravar nada antes; o cabeçalho mostra
   `Live`. O preset conta como modificado, e `Save preset` grava os controles junto com as outras edições do preset,

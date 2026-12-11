@@ -97,6 +97,16 @@ Cab / IR engine) and answers the list again. The records are written after 2 s w
 Protocol 10 adds the scene menu's edits to `0x1F000018`: pick a scene to edit (`scene_chosen`, as the top bar's
 C1-C4 menu), copy one over another, revert one to the stored preset, rename one (the name after the value) and make a
 parameter a scene parameter or the preset's again (`rig_scene_param_toggle`, the KNOBS IN SCENE switch).
+Protocol 24 is for editing the sound from the Studio:
+- `0x1F000015` (the rig) ends with each scene's blocks (a mask per scene) and the scene parameters' values per scene, so
+  the GRID marks what changes from scene to scene.
+- `EDIT_SCENE_FILL` (`rig_scene_fill`) copies the active scene's value of a scene parameter, or a block's switch, to
+  every scene.
+- The meters (`0x1F000028`) add, per modulator route (`modulation_routes`), the parameter's slot and knob position,
+  its value as the chain plays it (`chain_knob`) and the values at the modulator's 0 and 1. The knobs draw the
+  sweep and point at the value from them, ten times a second.
+- The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
+  the edited one included) and pairs their blocks by effect in signal order.
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB

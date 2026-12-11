@@ -20,6 +20,7 @@ import time
 from waveod_studio import backup as B
 from waveod_studio import bench as BN
 from waveod_studio import clonefit as CF
+from waveod_studio import compare as CMP
 from waveod_studio import controls as CT
 from waveod_studio import drums as D
 from waveod_studio import favorites as FV
@@ -655,6 +656,16 @@ class Api:
         i = int(index)
         origin, data = self._call(lambda p: p.get(i))
         return preset_view(i, origin, data)
+
+    def compare(self, a, b):
+        """two presets side by side (compare.compare); -1 = the edited one, unsaved edits included. Read only."""
+        def side(p, i):
+            index = P.EDITED if i < 0 else i
+            data = p.get(index)[1]
+            table, blocks = p.describe(index)
+            return dict(index=i, label='' if i < 0 else WP.preset_label(i), data=data, table=table, blocks=blocks)
+        ia, ib = int(a), int(b)
+        return self._call(lambda p: CMP.compare(side(p, ia), side(p, ib)))
 
     def rename(self, index, name):
         """a stored preset under a new name (up to 17 characters); the pedal reloads it when it is the active one"""

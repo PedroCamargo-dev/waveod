@@ -6,7 +6,7 @@ import type {
   CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
-  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState,
+  ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult,
 } from './types';
 
 export interface Backend {
@@ -26,6 +26,7 @@ export interface Backend {
   load(index: number): Promise<void>;
   // the presets screen
   preset(index: number): Promise<PresetDetail>;
+  compare(a: number, b: number): Promise<CompareResult>;   // two presets side by side, -1 = the edited one (read only)
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<void>;
   copy(src: number, dst: number): Promise<void>;
@@ -154,6 +155,7 @@ interface PyApi {
   presets(): Promise<PresetEntry[]>;
   load(index: number): Promise<null>;
   preset(index: number): Promise<PresetDetail>;
+  compare(a: number, b: number): Promise<CompareResult>;   // two presets side by side, -1 = the edited one (read only)
   rename(index: number, name: string): Promise<string>;
   move(src: number, dst: number): Promise<null>;
   copy(src: number, dst: number): Promise<null>;
@@ -280,6 +282,7 @@ class PyBackend implements Backend {
   presets() { return this.api.presets(); }
   async load(index: number) { await this.api.load(index); }
   preset(index: number) { return this.api.preset(index); }
+  compare(a: number, b: number) { return this.api.compare(a, b); }
   rename(index: number, name: string) { return this.api.rename(index, name); }
   async move(src: number, dst: number) { await this.api.move(src, dst); }
   async copy(src: number, dst: number) { await this.api.copy(src, dst); }

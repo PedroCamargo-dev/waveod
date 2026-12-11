@@ -171,6 +171,9 @@ int rig_scene_param(const struct rig *r, int slot, int k);
 /* Make it one (every scene starts at its current value) or the preset's again (at the active scene's value).
    Returns the new state, -1 = not possible (the notice says why). */
 int rig_scene_param_toggle(struct rig *r, int slot, int k);
+/* The active scene's state in every scene: parameter k of `slot` (a scene parameter: its value), or with k < 0
+   the block itself (on or off). 1 = changed, 0 = already alike, -1 = no such block or not a scene parameter. */
+int rig_scene_fill(struct rig *r, int slot, int k);
 void rig_scene_set_name(struct rig *r, int n, const char *name);    /* up to SCENE_NAME_LEN characters */
 /* "CENA 2" or the scene's own name */
 void rig_scene_name(const struct rig *r, int n, char out[SCENE_NAME_LEN + 1]);

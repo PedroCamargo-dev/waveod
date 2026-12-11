@@ -33,7 +33,8 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_SCENE_PICK, EDIT_SCENE_COPY, EDIT_SCENE_REVERT, EDIT_SCENE_NAME, EDIT_SCENE_PARAM,   # 12..: protocol 10
  EDIT_NAME,                                                                                # protocol 12
  EDIT_INSERT,                                                                              # protocol 16
- EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE) = range(23)                                 # protocol 18: lanes
+ EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE,                                          # protocol 18: lanes
+ EDIT_SCENE_FILL) = range(24)                                                              # protocol 24
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -239,16 +240,28 @@ class Pedal:
         top bar), `worst_ms` (the slowest audio block) and `period_ms` (the block period: worst_ms / period_ms = the
         DSP load), `temp_c` (the CPU's temperature, None unknown), `core_mhz` (the core clock, measured) and `pools`:
         per effect pool (code, constants, state, buffers) {used, size} in bytes, the preset in play's (None from a
-        firmware that does not send them)"""
+        firmware that does not send them), `mods` (protocol 24): per modulated parameter {mod, slot, knob (its
+        knob position), value (as the chain plays it now), off, on (the values at the modulator's 0 and 1)}"""
         r = self.request(METERS, timeout=timeout)
         if len(r) < 24:
             raise PedalError(tr('py.meters_short'))
         i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
-        pools = None
+        pools = mods = None
         if len(r) >= 24 + 4 * 8:
             pools = [dict(used=a, size=b) for a, b in struct.iter_unpack('<II', r[24:24 + 4 * 8])]
+        at = 24 + 4 * 8
+        if len(r) > at:                     # protocol 24: the parameters the modulators move, as they are now
+            n, at = r[at], at + 1
+            mods = []
+            for _ in range(n):
+                if at + 15 > len(r):
+                    break
+                mod, slot, knob = r[at], r[at + 1], r[at + 2]
+                now, lo, hi = struct.unpack_from('<3f', r, at + 3)
+                mods.append(dict(mod=mod, slot=slot, knob=knob, value=now, off=lo, on=hi))
+                at += 15
         return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
-                    core_mhz=round(mhz), pools=pools)
+                    core_mhz=round(mhz), pools=pools, mods=mods)
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware
@@ -629,7 +642,8 @@ class Pedal:
         """the edited preset as the pedal's chain screen shows it: gen (moves on every change), loads, index,
         dirty, volume, tempo, route {mode, split, merge, joints}, scene {active, editing, names}, name, order
         (slots in signal order), blocks [{slot, on, menu, index, id, cell, kind, params, name, type}]; newer
-        pedals add bpm (the preset's own: tempo is the global one while that is on) and global_tempo (0 = off)"""
+        pedals add bpm (the preset's own: tempo is the global one while that is on) and global_tempo (0 = off);
+        protocol 24 scenes {on: [mask per scene], params: [{slot, knob (position), values: [per scene]}]}"""
         r = _Reader(self.request(RIG))
         out = dict(gen=r.u32(), loads=r.u32(), index=r.u16(), dirty=bool(r.u8()), volume=r.u8(), tempo=r.u16())
         out['route'] = dict(mode=r.u8(), split=r.u8(), merge=r.u8(), joints=[r.u8() for _ in range(6)])
@@ -651,6 +665,13 @@ class Pedal:
                 out['lanes'] = _lanes(r)
             elif tag == 2:                  # the preset's own BPM and the global tempo (0 = off)
                 out['bpm'], out['global_tempo'] = r.u16(), r.u16()
+            elif tag == 3:                  # protocol 24: each scene's blocks (bit = slot) and scene parameters
+                on = [r.u16() for _ in range(4)]
+                params = []
+                for _ in range(r.u8()):
+                    slot, knob = r.u8(), r.u8()
+                    params.append(dict(slot=slot, knob=knob, values=[r.f32() for _ in range(4)]))
+                out['scenes'] = dict(on=on, params=params)
             else:
                 break
         return out

@@ -75,6 +75,7 @@ class Studio {
   details = $state<Record<number, PresetDetail>>({});     // stored presets read so far
   placing = $state<{ op: 'move' | 'copy'; src: number } | null>(null);   // "Mover para…": waiting for a place
   renaming = $state(false);                               // the details' name is being edited
+  comparing = $state<number | null>(null);                // the preset being compared with another (CompareSheet)
   progress = $state<Progress | null>(null);               // a long task (backup, restore)
   dialog = $state<(DialogSpec & { answer: (id: string | null) => void }) | null>(null);
   private prefetching = false;
@@ -774,6 +775,14 @@ class Studio {
     await this.fetchParams(slot);
   }
 
+  /** the active scene's value of parameter k of slot (a scene parameter), or with k = -1 the block's switch, in
+   *  every scene */
+  async sceneFill(slot: number, k: number) {
+    const r = await this.edit(EDIT.SCENE_FILL, slot, k);
+    if (r && r.result > 0)
+      this.say(t(k < 0 ? 'store.scene_fill_block' : 'store.scene_fill_param', { n: (this.rig?.scene.active ?? 0) + 1 }));
+    await this.refresh(true);
+  }
 
   /** the edited preset's name goes with EDIT_SAVE (protocol 12; the demonstration has it too) */
   get canName() { return (this.hello?.protocol ?? 0) >= 12 || this.link?.transport === 'demonstração'; }

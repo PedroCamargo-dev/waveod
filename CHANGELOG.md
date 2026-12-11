@@ -4,6 +4,20 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio, editing the sound:
+  - A parameter a modulator moves shows it on its knob: a thin arc over the range the modulator sweeps, and the
+    pointer follows the value the pedal plays now (read ten times a second, so a fast LFO looks sampled).
+  - The GRID marks the blocks that change from scene to scene, with four small bars (C1 to C4, lit where the
+    block is on). A selected block that is on in some scenes and off in others shows which, and `Same in every
+    scene` sets the active scene's on or off in all four.
+  - A scene parameter whose values differ between scenes has a tick per scene around its knob, the playing
+    scene's brighter; the `=` button on the knob puts this scene's value in every scene.
+  - Presets › `Compare…` puts two presets side by side: the one picked and another, or the edited preset as it
+    plays now with its unsaved edits (the default when the picked one is playing and modified). It lists what
+    differs: name, volume, BPM, routing, style; blocks only one has, blocks switched or moved, and every parameter
+    with both values; and whether the scenes, the links or the modulators differ. Nothing is loaded.
+  - The knob marks and `Same in every scene` need a pedal whose waveod has them (protocol 24); Compare works with
+    any.
 - waveod Studio: the controls editor plays the preset that plays as you edit it. Modulators, footswitch links,
   pedals and MIDI CCs are heard on the pedal at each change, without writing anything first; the header shows
   `Live`. The preset counts as modified, and `Save preset` stores the controls with the preset's other edits, as

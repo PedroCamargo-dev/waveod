@@ -9,6 +9,7 @@
   import { menuInfo } from '../lib/menus';
   import { lanePaths, type EndMark, type JointName } from '../lib/wires';
   import { studio } from '../lib/store.svelte';
+  import { sceneDiff } from '../lib/scenes';
   import { t } from '../lib/i18n.svelte';
   import type { Block } from '../lib/types';
   import { DST, RIN, ROUT, SRC, laneCells, laneOf, plainEnds, routeInsert, type RouteShape, type RowEnd } from '../lib/route';
@@ -19,6 +20,7 @@
   const IN_X = 50, OUT_X = XEND + 54, PILL = 52, RING = 8;
 
   const rig = $derived(studio.rig);
+  const diff = $derived(sceneDiff(rig));          // what changes from scene to scene (protocol 24)
   const lanes = $derived(rig?.lanes ?? null);
   const stored = $derived<RouteShape>(studio.shape ?? { mode: 0, split: 1, merge: 4 });
   const rows = $derived(lanes?.rows === 3 ? 3 : 2);
@@ -293,6 +295,14 @@
           <span class="face"><Icon name={m.icon} size={36} stroke={1.9} /></span>
           <span class="label">{b.name}</span>
         </button>
+        {#if diff.slots.has(b.slot) && rig?.scenes}
+          <!-- it changes from scene to scene: on or off in C1..C4 (the playing one ringed) -->
+          <span class="scn" title={t(diff.blocks.has(b.slot) ? 'grid.scene_mark_switch' : 'grid.scene_mark_values')}>
+            {#each rig.scenes.on as mask, n (n)}
+              <i class:lit={((mask >> b.slot) & 1) === 1} class:cur={n === rig.scene.active}></i>
+            {/each}
+          </span>
+        {/if}
         <!-- on pointing at the block (or reaching it by keyboard): turn it on or off, take it out -->
         <div class="badges">
           <button class="badge power" class:on={b.on} onclick={() => studio.toggle(b.slot)}
@@ -409,6 +419,11 @@
     transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out);
   }
   .block { position: absolute; inset: 0; }
+  /* a block that changes between scenes: four small bars in its top left corner, lit where it is on */
+  .scn { position: absolute; top: 7px; left: 8px; display: flex; gap: 2px; z-index: 1; }
+  .scn i { width: 7px; height: 5px; border-radius: 1.5px; box-shadow: inset 0 0 0 1px var(--border-off); }
+  .scn i.lit { background: var(--c); box-shadow: none; }
+  .scn i.cur { outline: 1px solid var(--text); outline-offset: 1px; }
 
   /* the block's quick actions: two round badges over its top right corner, shown while it is pointed at */
   .badges {

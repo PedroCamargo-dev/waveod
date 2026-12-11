@@ -3,6 +3,8 @@
   import Knob from './Knob.svelte';
   import MicEditor from './MicEditor.svelte';
   import { menuInfo } from '../lib/menus';
+  import { meters } from '../lib/meters.svelte';
+  import { paramKey, sceneDiff } from '../lib/scenes';
   import { studio } from '../lib/store.svelte';
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import type { Param } from '../lib/types';
@@ -14,6 +16,10 @@
   const joint = $derived(studio.selection?.kind === 'joint' ? studio.selection.which : null);
   /** a Cab / IR block of waveod's engine: its knobs 8..11 are the virtual mic (src/engine/cabmic.h) */
   const hasMic = $derived(studio.params.some((p) => p.knob === 8 && /mic/i.test(p.name)));
+  /** what changes from scene to scene (protocol 24): ticks on the knobs, "in every scene" buttons */
+  const diff = $derived(sceneDiff(studio.rig));
+  const active = $derived(studio.rig?.scene.active ?? 0);
+  const blockScenes = $derived(blk ? diff.blocks.get(blk.slot) ?? null : null);
   let micOpen = $state(false);
   $effect(() => { if (!hasMic) micOpen = false; });
 
@@ -116,6 +122,17 @@
           <Icon name="mic" size={17} stroke={2} /> {t('params.mic')}
         </button>
       {/if}
+      {#if blockScenes}
+        <!-- on in some scenes, off in others: which, and the active scene's switch in all four -->
+        <span class="inscenes" aria-label={t('params.block_scenes_aria')}>
+          {#each blockScenes as on, n (n)}
+            <i class:lit={on} class:cur={n === active} title="C{n + 1}: {on ? t('params.on') : t('params.off')}">C{n + 1}</i>
+          {/each}
+        </span>
+        <button class="ghost" onclick={() => studio.sceneFill(blk.slot, -1)} title={t('params.block_fill_title', { n: active + 1 })}>
+          {t('params.block_fill')}
+        </button>
+      {/if}
       <button class="switch" class:on={blk.on} role="switch" aria-checked={blk.on} onclick={() => studio.toggle(blk.slot)}>
         <Icon name="power" size={16} stroke={2.6} /> {blk.on ? t('params.on') : t('params.off')}
       </button>
@@ -125,10 +142,13 @@
     </header>
     <div class="knobs" class:dimmed={!blk.on}>
       {#each studio.params as p (p.k)}
+        {@const per = diff.params.get(paramKey(blk.slot, p.knob)) ?? null}
         <Knob param={p} color={blk.on ? m.color : 'var(--dim)'}
               onchange={(v) => studio.setParam(p.k, v)} onreset={() => studio.resetParam(p.k)}
               onhold={(h) => (studio.dragging = h)}
-              onscene={studio.canEditScenes ? () => studio.sceneParam(blk.slot, p.k) : undefined} />
+              onscene={studio.canEditScenes ? () => studio.sceneParam(blk.slot, p.k) : undefined}
+              mod={meters.mods.get(paramKey(blk.slot, p.knob)) ?? null} scenes={per} {active}
+              onfill={per ? () => studio.sceneFill(blk.slot, p.k) : undefined} />
       {:else}
         <p class="note">{t('params.reading')}</p>
       {/each}
@@ -264,6 +284,13 @@
     color: var(--label);
   }
   .switch.on { color: var(--c); border-color: var(--c); }
+  .inscenes { display: flex; gap: 3px; }
+  .inscenes i {
+    font: 600 11px/18px var(--f-value); font-style: normal; padding: 0 4px; border-radius: 4px;
+    color: var(--off); box-shadow: inset 0 0 0 1px var(--border-off);
+  }
+  .inscenes i.lit { color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+  .inscenes i.cur { background: var(--raised); }
   .switch:hover, .ghost:hover { background: var(--raised); color: var(--text); }
   .knobs {
     flex: 1;

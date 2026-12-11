@@ -260,6 +260,24 @@ static void test_rig(void)
     rig_scene_name(&r, 2, name);
     CHECK(strcmp(name, "Scene 3") == 0, "no name in the flash: the default");
 
+    /* the active scene's value and switch in every scene (the Studio's "in every scene") */
+    i = preset_scene_param(&r.preset, b, p.def.idx);
+    rig_set_dirty(&r, 0);
+    CHECK(i >= 0 && r.preset.scenes.param[i].value[1] == in2, "scene 2 differs before the fill");
+    CHECK(rig_scene_fill(&r, b, 0) == 1 && r.dirty, "fill: changed, an edit");
+    int alike = 1;
+    for (int n = 0; n < SCENE_COUNT; n++)
+        alike &= r.preset.scenes.param[i].value[n] == base;
+    CHECK(alike && rig_scene_param(&r, b, 0), "every scene at scene 1's value, still a scene parameter");
+    CHECK(rig_scene_fill(&r, b, 0) == 0, "fill again: nothing to change");
+    if (shared > 0)
+        CHECK(rig_scene_fill(&r, b, shared) == -1, "a parameter of the preset is refused");
+    CHECK(rig_scene_fill(&r, a, -1) == 1, "the block's switch in every scene");
+    for (int n = 0; n < SCENE_COUNT; n++)
+        CHECK((r.preset.scenes.on[n] >> a & 1u) == (unsigned)!a_on, "block as in scene 1, scene %d", n + 1);
+    CHECK(r.preset.slot[a].on == !a_on, "the block plays as before");
+    CHECK(rig_scene_fill(&r, PRESET_SLOTS, -1) == -1, "no such slot");
+
     /* a new block is on in every scene; a removed one leaves no scene parameter */
     int pos = -1;
     for (int k = 0; k < r.preset.count; k++)
