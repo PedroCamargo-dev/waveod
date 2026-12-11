@@ -194,7 +194,7 @@ export class DemoBackend implements Backend {
                    protocol: DEMO_PROTOCOL, message: '', connections: 1 };
     const t = (Date.now() - this.born) / 1000;
     const fixed: Record<string, Partial<LinkStatus>> = {
-      searching: { phase: 'searching', message: 'Nenhum pedal conectado.', name: '' },
+      searching: { phase: 'searching', message: 'Nenhum pedal conectado.', code: 'py.link_none', name: '' },
       busy: { phase: 'busy', message: 'A porta MIDI do pedal está aberta em outro programa.' },
       silent: { phase: 'silent', message: 'O pedal está conectado mas não respondeu.' },
       boot: { phase: 'boot', message: 'O pedal está no modo de atualização (bootloader), não com o waveod.' },
@@ -208,7 +208,7 @@ export class DemoBackend implements Backend {
       return { ...base, phase: 'searching', message: 'O pedal está reiniciando com o firmware novo.', name: '' };
     if (this.afterUpdate) return { ...base, phase: 'connected', connections: 2 + this.updates };
     if (this.link === 'lost' && t > 4 && t < 10)
-      return { ...base, phase: 'searching', message: 'O pedal foi desconectado.', name: '' };
+      return { ...base, phase: 'searching', message: 'O pedal foi desconectado.', code: 'py.link_none', name: '' };
     return { ...base, phase: 'connected', connections: this.link === 'lost' && t >= 10 ? 2 : 1 };
   }
 
