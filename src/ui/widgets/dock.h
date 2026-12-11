@@ -6,16 +6,14 @@
 #pragma once
 
 #include "lvgl.h"
+#include "ui/widgets/param_bar.h"
 
 #define DOCK_CELLS 3
 
 struct dock_cell {
-    lv_obj_t *box;                  /* the card: bind the touches here */
-    lv_obj_t *label, *tag, *value, *track, *fill;
-    lv_obj_t *hold;                 /* where a hold bar grows (gesture_bind_hold): under the value's bar, inside
-                                       the rounded corners */
+    lv_obj_t *box;                  /* the area: bind the touches here */
+    struct param_bar bar;           /* the parameter: the compact form of the home's bar */
     lv_obj_t *ring;                 /* the MENU knob's cursor (dock_ring); 0 unless dock_ringed */
-    uint32_t label_set, value_set;  /* dock_set_fit: hashes of the texts last given (a cut one holds the dots) */
 };
 
 struct dock {

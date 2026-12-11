@@ -125,7 +125,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 
     /* the three quick knobs, as every parameter in the pedal: the shared bar */
     for (int i = 0; i < QUICK_COUNT; i++) {
-        param_bar_create(&s.bars[i], root, BAR_X(i), VALUE_Y, BAR_W);
+        param_bar_create(&s.bars[i], root, BAR_X(i), VALUE_Y, BAR_W, 0);
         gesture_bind_hold(s.bars[i].box, on_knob, i, 0);
     }
 }

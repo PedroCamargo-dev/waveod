@@ -86,7 +86,7 @@ void theme_recolour(lv_obj_t *obj, int from);
 #define UI_GUTTER     12            /* the rounded style's side gutter */
 #define UI_GAP        6             /* and the gap between its cards */
 #define UI_TOPBAR_H   44            /* meters, then buttons tall enough for a finger (the whole bar takes taps, ~9 mm) */
-#define UI_DOCK_H     60            /* the three knobs' values along the bottom (widgets/dock.h) */
+#define UI_DOCK_H     48            /* the three knobs' values along the bottom (widgets/dock.h) */
 
 /* corner radii: three only (the renderer keeps a few circles ready, lv_conf.h's LV_DRAW_SW_CIRCLE_CACHE_SIZE) */
 #define R_TILE        8             /* small tiles */

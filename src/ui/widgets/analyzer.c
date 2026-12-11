@@ -11,7 +11,7 @@
 
 #define MAX_W    (UI_W - 2 * UI_GUTTER)  /* the edit screen's plot: its pixels are the buffer below */
 #define AXIS_H   18                  /* the frequencies' line under the plot, out of the curves' way */
-#define MAX_H    (122 - AXIS_H)      /* the plot */
+#define MAX_H    (134 - AXIS_H)      /* the plot (and the EQ's backdrop with the dock at 48) */
 #define TOP_DB   0.0f
 #define BOT_DB   (-90.0f)
 #define FALL_DB_S 30.0f              /* the curves' fall per second */

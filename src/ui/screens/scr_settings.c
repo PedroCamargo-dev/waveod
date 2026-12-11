@@ -873,7 +873,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     /* the selected group's settings: the Presets tab's three bars, at the same place (no arrows: MENU pages them) */
     theme_box(root, UI_GUTTER, FOOT_Y - 8, UI_W - 2 * UI_GUTTER, 1, C_LINE);
     for (int k = 0; k < 3; k++) {
-        param_bar_create(&s.bar[k], root, FOOT_X(k), FOOT_Y, FOOT_W);
+        param_bar_create(&s.bar[k], root, FOOT_X(k), FOOT_Y, FOOT_W, 0);
         gesture_bind(s.bar[k].box, on_cell, k);
     }
     list_col_create(&s.about, root, UI_GUTTER, ABOUT_Y, UI_W - 2 * UI_GUTTER, ABOUT_ROW, ABOUT_VIS, on_about);
