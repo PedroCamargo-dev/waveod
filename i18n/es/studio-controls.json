@@ -52,7 +52,7 @@
   "studio.ctl.all_modes": "todos los modos",
   "studio.ctl.in_mode": "modo {mode}",
   "studio.ctl.cc_range": "CC de 1 a 127 (excepto 68 y 69, el tempo)",
-  "studio.ctl.back_grid": "Volver a la cuadrícula (Esc)",
+  "studio.ctl.back_grid": "Volver a la cadena (Esc)",
   "studio.ctl.back_presets": "Volver a los presets (Esc)",
   "studio.ctl.title": "Controles",
   "studio.ctl.title_global": "Controles globales",

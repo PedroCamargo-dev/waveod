@@ -97,52 +97,55 @@
 </div>
 
 <style>
+  /* a pill: the label, then the value; the thin bar along its foot is where the value sits in its range */
   .field {
     position: relative;
     display: flex;
-    flex-direction: column;
-    min-width: 64px;
-    height: 42px;
-    padding: 3px 8px 0;
-    border-radius: var(--r-md);
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 16px;
     background: var(--surface);
-    border: 1px solid var(--line);
+    transition: background 0.15s;
   }
-  .field:hover:not(.disabled), .field.held { border-color: var(--border-off); }
-  .label { font: 600 10.5px/1.2 var(--f-display); letter-spacing: 0.08em; color: var(--label); white-space: nowrap; }
-  .label i { margin-left: 4px; font-style: normal; font-size: 9px; letter-spacing: 0.04em; color: var(--dim); }
+  .field:hover:not(.disabled), .field.held { background: var(--raised); }
+  .label { font: 500 15px/1 var(--f-display); color: var(--second); white-space: nowrap; display: flex; align-items: center; }
+  .label i { margin-left: 5px; font-style: normal; font-size: 12px; color: var(--quiet); }
   .value {
-    height: 18px;
-    font: 500 16px/18px var(--f-value);
-    color: var(--text);
+    min-width: 2ch;
+    font: 600 15px/20px var(--f-display);
+    color: var(--primary);
     cursor: ns-resize;
     touch-action: none;
-    border-radius: var(--r-sm);
+    border-radius: 4px;
     outline: none;
   }
-  .value:focus-visible { box-shadow: 0 0 0 1px var(--accent); }
+  .value:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
   input.value {
-    width: 100%;
+    width: 4ch;
     padding: 0 3px;
-    font-size: 15px;
     background: var(--bg);
-    border: 1px solid var(--accent);
+    border: 0;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
     cursor: text;
     user-select: text;
   }
-  .held .value, .held .label { color: var(--accent); }
-  .dim .value { color: var(--label); }
-  .disabled .value { color: var(--dim); cursor: default; }
+  .held .value { color: var(--accent); }
+  .dim .value { color: var(--quiet); }
+  .disabled .value { color: var(--faint); cursor: default; }
   .track {
     position: absolute;
-    left: 8px;
-    right: 8px;
+    left: 14px;
+    right: 14px;
     bottom: 3px;
     height: 2px;
     border-radius: 1px;
-    background: var(--track);
+    background: var(--raised);
     overflow: hidden;
   }
-  .track span { display: block; height: 100%; background: var(--accent); }
-  .dim .track span, .disabled .track span { background: var(--off); }
+  .field:hover .track, .held .track { background: var(--picked); }
+  .track span { display: block; height: 100%; background: var(--second); }
+  .held .track span { background: var(--accent); }
+  .dim .track span, .disabled .track span { background: var(--faint); }
 </style>

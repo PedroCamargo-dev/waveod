@@ -10,14 +10,17 @@
   import { lanePaths, type EndMark, type JointName } from '../lib/wires';
   import { studio } from '../lib/store.svelte';
   import { sceneDiff } from '../lib/scenes';
-  import { t } from '../lib/i18n.svelte';
+  import { t, type MsgKey } from '../lib/i18n.svelte';
   import type { Block } from '../lib/types';
   import { DST, RIN, ROUT, SRC, laneCells, laneOf, plainEnds, routeInsert, type RouteShape, type RowEnd } from '../lib/route';
 
-  const PITCH = 120, X0 = 112, BLOCK = 84;
+  // a cell is PITCH wide; the block in it a BW x BH tile, its menu, icon and name inside (no label under it)
+  const PITCH = 152, X0 = 80, BW = 128, BH = 80;
   const XEND = X0 + 6 * PITCH;
-  const W = XEND + 104;
-  const IN_X = 50, OUT_X = XEND + 54, PILL = 52, RING = 8;
+  const IN_X = 36, OUT_X = XEND + 44, PILL_W = 48, PILL_H = 28, RING = 8;
+  const W = OUT_X + PILL_W / 2 + 20;            // room for a wire turning round the outputs (lib/wires.ts)
+  const ROUTING = 56;                           // the routing row above the stage, and the gap under it
+  const MODES: MsgKey[] = ['preset.route_series', 'preset.route_parallel', 'preset.route_dual'];
 
   const rig = $derived(studio.rig);
   const diff = $derived(sceneDiff(rig));          // what changes from scene to scene (protocol 24)
@@ -25,9 +28,9 @@
   const stored = $derived<RouteShape>(studio.shape ?? { mode: 0, split: 1, merge: 4 });
   const rows = $derived(lanes?.rows === 3 ? 3 : 2);
   // three rows stand closer, so that the stage keeps its size on the screen
-  const YS = $derived(rows === 3 ? [98, 262, 426] : [98, 300]);
-  const BUSES = $derived(rows === 3 ? [193, 357] : [199]);
-  const H = $derived(rows === 3 ? 514 : 388);
+  const YS = $derived(rows === 3 ? [72, 210, 348] : [72, 224]);
+  const BUSES = $derived(rows === 3 ? [141, 279] : [148]);
+  const H = $derived(rows === 3 ? 416 : 292);
 
   // ---------------------------------------------------------------- the joints dragged along the rows
   // The mode's split moves between the columns 0 .. merge - 1 (parallel) or 0 .. 5 (dual L/R), its merge between
@@ -189,7 +192,7 @@
 
   // series with nothing in row 2: one row straight to the output
   const fold = $derived(rows === 2 && ends[1].src === SRC.PREV && !row2Used);
-  const wires = $derived(lanePaths({ x0: X0, pitch: PITCH, ys: YS, bus: BUSES, inX: IN_X, outX: OUT_X, pill: PILL / 2,
+  const wires = $derived(lanePaths({ x0: X0, pitch: PITCH, ys: YS, bus: BUSES, inX: IN_X, outX: OUT_X, pill: PILL_W / 2,
                                      ring: RING, r: 14, pad: 6 }, ends, fold));
   const SRC_TEXT: Record<number, string> = { [SRC.IN]: 'IN', [SRC.RTN]: 'RTN', [SRC.AUX]: 'AUX' };
   const markText = (m: EndMark) =>
@@ -200,7 +203,7 @@
   let box = $state<HTMLDivElement>();
   let stage = $state<HTMLDivElement>();
   let room = $state({ w: 0, h: 0 });
-  const scale = $derived(room.w ? Math.max(0.55, Math.min(room.w / W, room.h / H, 1.3)) : 1);
+  const scale = $derived(room.w ? Math.max(0.55, Math.min((room.w - 24) / W, (room.h - ROUTING) / H, 1.3)) : 1);
   $effect(() => {
     if (!box) return;
     const ro = new ResizeObserver(([e]) => (room = { w: e.contentRect.width, h: e.contentRect.height }));
@@ -247,6 +250,24 @@
 </script>
 
 <div class="fit" bind:this={box}>
+<!-- the routing above the stage: how rows 1 and 2 are linked, and the third row -->
+<div class="routing" style:width="{Math.round(W * scale)}px">
+  <span class="rlabel" id="routing-label">{t('preset.routing')}</span>
+  <div class="segs" role="radiogroup" aria-labelledby="routing-label">
+    <!-- with lanes a mode is lit only while rows 1 and 2 are linked as it says; picking one links them again -->
+    {#each MODES as label, mode (mode)}
+      {@const on = rig?.route.mode === mode && (rig.lanes?.holds ?? true)}
+      <button role="radio" aria-checked={on} class:on disabled={!rig} onclick={() => studio.mode(mode)}>{t(label)}</button>
+    {/each}
+  </div>
+  {#if rig?.lanes}
+    <button class="row3" role="switch" aria-checked={rig.lanes.rows === 3} class:on={rig.lanes.rows === 3}
+            title={t('preset.row3_title')} onclick={() => studio.row3(rig.lanes?.rows !== 3)}>
+      <span class="sw" aria-hidden="true"></span>{t('preset.row3')}
+    </button>
+  {/if}
+</div>
+<div class="holder" style:width="{W * scale}px" style:height="{H * scale}px">
   <div class="stage" bind:this={stage} style:width="{W}px" style:height="{H}px" style:transform="scale({scale})">
     <svg class="wires" width={W} height={H} aria-hidden="true">
       {#each wires.paths as d, i (i)}<path {d} />{/each}
@@ -254,28 +275,29 @@
 
     <!-- what each row starts from and ends in: a pill = an input or an output, a ring = a link to another row -->
     {#each wires.marks as m (`${m.row}/${m.out}`)}
-      {@const size = m.pill ? PILL : RING * 2}
+      {@const w = m.pill ? PILL_W : RING * 2}
+      {@const h = m.pill ? PILL_H : RING * 2}
       {#if studio.canLanes}
         <button class={m.pill ? 'pill' : 'ring'} class:loose={m.loose}
                 class:selected={selEnd?.row === m.row && selEnd.out === m.out}
-                style:left="{m.x - size / 2}px" style:top="{m.y - size / 2}px"
+                style:left="{m.x - w / 2}px" style:top="{m.y - h / 2}px"
                 aria-label={markLabel(m)} title={markLabel(m)}
                 onclick={() => studio.select({ kind: 'end', row: m.row, out: m.out })}>{markText(m)}</button>
       {:else if !m.loose}
-        <div class={m.pill ? 'pill' : 'ring'} style:left="{m.x - size / 2}px" style:top="{m.y - size / 2}px">{markText(m)}</div>
+        <div class={m.pill ? 'pill' : 'ring'} style:left="{m.x - w / 2}px" style:top="{m.y - h / 2}px">{markText(m)}</div>
       {/if}
     {/each}
 
     {#each cells as cell (cell)}
       {#if !byCell.has(cell)}
         <button class="empty" class:selected={selCell === cell} class:over={over === cell}
-                style:left="{cx(cell) - BLOCK / 2}px" style:top="{cy(cell) - BLOCK / 2}px"
+                style:left="{cx(cell) - BW / 2}px" style:top="{cy(cell) - BH / 2}px"
                 aria-label={t('grid.empty_aria', { row: Math.floor(cell / 6) + 1, col: (cell % 6) + 1 })}
                 onclick={() => studio.select({ kind: 'cell', cell })}
                 oncontextmenu={(e) => openMenu(e, -1, cell)}
                 ondragover={(e) => dragOver(e, cell)} ondragleave={() => (over = -1)} ondrop={(e) => drop(e, cell)}>
           <span class="mark"></span>
-          <span class="plus"><Icon name="PLUS" size={26} stroke={1.8} /></span>
+          <span class="plus"><Icon name="PLUS" size={22} stroke={1.8} /></span>
         </button>
       {/if}
     {/each}
@@ -283,7 +305,8 @@
       {@const m = menuInfo(b.menu)}
       <div class="spot" class:off={!b.on} class:ghost={preview && b.slot === dragSlot} style:--c={m.color}
            style:--dark={m.dark}
-           style:left="{cx(cellOf(b)) - BLOCK / 2}px" style:top="{cy(cellOf(b)) - BLOCK / 2}px">
+           style:left="{cx(cellOf(b)) - BW / 2}px" style:top="{cy(cellOf(b)) - BH / 2}px">
+        <!-- the tile: on = its menu's tint with the bright tag; off = the sunk grey; chosen = a ring in the menu colour -->
         <button class="block" class:off={!b.on} class:selected={selSlot === b.slot} class:over={over === b.cell}
                 class:missing={b.kind === 'missing'}
                 draggable="true" ondragstart={(e) => dragBlock(e, b)} ondragend={dragEnd}
@@ -292,8 +315,8 @@
                 oncontextmenu={(e) => openMenu(e, b.slot, b.cell)}
                 ondblclick={() => studio.toggle(b.slot)}
                 aria-label="{m.name}: {b.name}{b.on ? '' : t('grid.off_suffix')}" aria-pressed={selSlot === b.slot}>
-          <span class="face"><Icon name={m.icon} size={36} stroke={1.9} /></span>
-          <span class="label">{b.name}</span>
+          <span class="head"><Icon name={m.icon} size={18} stroke={1.9} /><span class="tag">{m.tag}</span></span>
+          <span class="label" title={b.name}>{b.name}</span>
         </button>
         {#if diff.slots.has(b.slot) && rig?.scenes}
           <!-- it changes from scene to scene: on or off in C1..C4 (the playing one ringed) -->
@@ -328,17 +351,17 @@
       <!-- the gaps a dragged block can be inserted into, over the blocks' edges -->
       {#each [...Array(rows).keys()] as row (row)}
         {#each [0, 1, 2, 3, 4, 5, 6] as g (g)}
-          <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{cy(row * 6) - BLOCK / 2 - 8}px"
-               style:width="{GAP_W}px" style:height="{BLOCK + 16}px" role="presentation"
+          <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{cy(row * 6) - BH / 2 - 8}px"
+               style:width="{GAP_W}px" style:height="{BH + 16}px" role="presentation"
                ondragover={(e) => gapOver(e, row, g)} ondragleave={() => (gap = null)} ondrop={gapDrop}></div>
         {/each}
       {/each}
       {#if gap && gapText}
         <span class="gap-bar" class:full={plan?.kind === 'full'}
-              style:left="{X0 + gap.g * PITCH - 2}px" style:top="{cy(gap.row * 6) - BLOCK / 2}px"
-              style:height="{BLOCK}px"></span>
+              style:left="{X0 + gap.g * PITCH - 2}px" style:top="{cy(gap.row * 6) - BH / 2}px"
+              style:height="{BH}px"></span>
         <span class="gap-text" class:full={plan?.kind === 'full'}
-              style:left="{X0 + gap.g * PITCH}px" style:top="{cy(gap.row * 6) - BLOCK / 2 - 34}px">{gapText}</span>
+              style:left="{X0 + gap.g * PITCH}px" style:top="{cy(gap.row * 6) - BH / 2 - 34}px">{gapText}</span>
       {/if}
     {/if}
 
@@ -353,49 +376,97 @@
     {/each}
     {#if stored.mode !== 0 && (lanes?.holds ?? true)}
       {@const split = wires.joints.find((j) => j.which === 'split')}
-      <span class="lane" style:left="{(split?.x ?? X0) + 12}px" style:top="{YS[0] - 66}px">{t('grid.path_a')}</span>
-      <span class="lane" style:left="{X0 + 12}px" style:top="{YS[1] - (rows === 3 ? 58 : 66)}px">{t('grid.path_b')}</span>
+      <span class="lane" style:left="{(split?.x ?? X0) + 14}px" style:top="{YS[0] - BH / 2 - 20}px">{t('grid.path_a')}</span>
+      <span class="lane" style:left="{X0 + 14}px" style:top="{YS[1] - BH / 2 - 20}px">{t('grid.path_b')}</span>
     {/if}
   </div>
+</div>
 </div>
 {#if ctxMenu}
   <BlockMenu x={ctxMenu.x} y={ctxMenu.y} slot={ctxMenu.slot} cell={ctxMenu.cell} onclose={closeMenu} />
 {/if}
 <style>
+  /* the routing: a label, the three modes as segments, the third row as a switch */
+  .routing { display: flex; align-items: center; gap: 10px; min-width: 520px; flex: none; }
+  .rlabel { font-size: 13px; color: var(--quiet); }
+  .segs { display: flex; gap: 2px; height: 30px; padding: 3px; border-radius: 15px; background: var(--surface); }
+  .segs button {
+    height: 24px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font: 600 14px/1 var(--f-display);
+    color: var(--second);
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .segs button:hover:not(.on):not(:disabled) { color: var(--primary); background: var(--raised); }
+  .segs button.on { background: var(--picked); color: var(--primary); }
+  .row3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 12px 0 8px;
+    border-radius: 15px;
+    background: var(--surface);
+    font: 600 14px/1 var(--f-display);
+    color: var(--second);
+  }
+  .row3:hover { color: var(--primary); }
+  .sw { position: relative; width: 26px; height: 16px; border-radius: 8px; background: var(--edge); transition: background 0.15s; }
+  .sw::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--primary);
+    transition: transform 0.15s var(--ease-out);
+  }
+  .row3.on { color: var(--primary); }
+  .row3.on .sw { background: var(--ok); }
+  .row3.on .sw::after { transform: translateX(10px); background: var(--on-fill); }
+
+  /* the routing row and the stage, centred together; the stage scaled to fit what is left */
   .fit {
     position: relative;
     flex: 1;
     min-height: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 26px;
     overflow: hidden;
   }
+  .holder { position: relative; flex: none; }
   .stage {
-    position: relative;
-    flex: none;
-    transform-origin: center;
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
   }
   .wires { position: absolute; inset: 0; pointer-events: none; }
   .wires path {
     fill: none;
-    stroke: var(--wire);
+    stroke: var(--edge);
     stroke-width: 2;
     transition: d 0.45s var(--ease-out);
   }
+  /* a row's real input or output (IN, RTN, AUX; OUT, SND, L, R) */
   .pill {
     position: absolute;
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 28px;
     display: grid;
     place-items: center;
     border-radius: 14px;
     background: var(--surface);
-    border: 1px solid var(--border-off);
-    font: 700 15px/1 var(--f-display);
-    letter-spacing: 0.06em;
-    color: var(--label);
-    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), border-color 0.15s, color 0.15s;
+    font: 600 13px/1 var(--f-display);
+    color: var(--second);
+    transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), background 0.15s, color 0.15s, box-shadow 0.15s;
   }
   /* a row linked to another one: it goes on from the row above, starts at a split, ends in a merge */
   .ring {
@@ -404,32 +475,33 @@
     height: 16px;
     border-radius: 50%;
     background: var(--bg);
-    border: 2px solid var(--wire);
+    border: 2px solid var(--edge);
     transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), border-color 0.15s;
   }
   .ring.loose { border-style: dashed; }
   button.ring::before { content: ''; position: absolute; inset: -10px; }     /* easier to hit */
-  button.pill:hover, button.ring:hover { border-color: var(--dim); color: var(--text); }
-  button.pill.selected, button.ring.selected { border-color: var(--accent); color: var(--accent); }
-  button.ring.selected { background: var(--accent); }
+  button.pill:hover { background: var(--raised); color: var(--primary); }
+  button.ring:hover { border-color: var(--mid); }
+  button.pill.selected { background: var(--accent-bg); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  button.ring.selected { border-color: var(--accent); background: var(--accent); }
   .spot, .empty {
     position: absolute;
-    width: 84px;
-    height: 84px;
+    width: 128px;
+    height: 80px;
     transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out);
   }
-  .block { position: absolute; inset: 0; }
-  /* a block that changes between scenes: four small bars in its top left corner, lit where it is on */
-  .scn { position: absolute; top: 7px; left: 8px; display: flex; gap: 2px; z-index: 1; }
-  .scn i { width: 7px; height: 5px; border-radius: 1.5px; box-shadow: inset 0 0 0 1px var(--border-off); }
-  .scn i.lit { background: var(--c); box-shadow: none; }
-  .scn i.cur { outline: 1px solid var(--text); outline-offset: 1px; }
+  /* a block that changes between scenes: four small bars in its top right corner, lit where it is on */
+  .scn { position: absolute; top: 13px; right: 12px; display: flex; gap: 3px; z-index: 1; pointer-events: none; }
+  .scn i { width: 7px; height: 4px; border-radius: 2px; background: var(--edge); }
+  .scn i.lit { background: var(--c); }
+  .spot.off .scn i.lit { background: var(--mid); }
+  .scn i.cur { outline: 1px solid var(--primary); outline-offset: 1px; }
 
-  /* the block's quick actions: two round badges over its top right corner, shown while it is pointed at */
+  /* the block's quick actions: round badges over its top right corner, shown while it is pointed at */
   .badges {
     position: absolute;
-    top: -11px;
-    right: -11px;
+    top: -13px;
+    right: -10px;
     display: flex;
     gap: 4px;
     z-index: 2;
@@ -445,73 +517,63 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: var(--surface);
-    border: 1px solid var(--border-off);
-    color: var(--label);
+    background: var(--raised);
+    color: var(--second);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
-    transition: color 0.15s, border-color 0.15s, background 0.15s;
+    transition: color 0.15s, background 0.15s;
   }
-  .badge.power.on { color: var(--c); border-color: var(--c); }
-  .badge.power:hover { background: var(--dark); color: var(--text); border-color: var(--c); }
-  .spot.off .badge.power:hover { background: var(--surface); }
-  .badge.remove:hover { color: var(--error); border-color: var(--error); }
-  .badge.fav:hover { color: var(--accent); border-color: var(--accent); }
-  /* an empty place: a dot on the wire at rest, a dashed slot with a plus when pointed at, chosen or dropped on */
+  .badge:hover { background: var(--picked); color: var(--primary); }
+  .badge.power.on { color: var(--c); }
+  .badge.remove:hover { color: var(--error); }
+  .badge.fav:hover { color: var(--accent); }
+  /* an empty place: a dot on the wire at rest, a dashed tile with a plus when pointed at, chosen or dropped on */
   .empty {
     display: grid;
     place-items: center;
-    border-radius: var(--r-block);
-    border: 2px dashed transparent;
-    color: var(--label);
+    border-radius: 12px;
+    border: 1.5px dashed transparent;
+    color: var(--second);
     transition: border-color 0.15s, background 0.15s;
   }
   .empty > * { grid-area: 1 / 1; }
-  .mark { width: 7px; height: 7px; border-radius: 50%; background: var(--wire); transition: opacity 0.15s; }
+  .mark { width: 7px; height: 7px; border-radius: 50%; background: var(--edge); transition: opacity 0.15s; }
   .plus { display: grid; opacity: 0; transition: opacity 0.15s; }
-  .empty:hover, .empty.selected, .empty.over { border-color: var(--dim); background: var(--bg); }
+  .empty:hover, .empty.selected, .empty.over { border-color: var(--edge); background: var(--bg); }
   .empty:hover .plus, .empty.selected .plus, .empty.over .plus { opacity: 1; }
   .empty:hover .mark, .empty.selected .mark, .empty.over .mark { opacity: 0; }
   .empty.selected { border-color: var(--accent); color: var(--accent); }
-  .empty.over { border-color: var(--text); color: var(--text); }
+  .empty.over { border-color: var(--primary); color: var(--primary); }
 
-  .block { display: block; }
-  .face {
+  .block {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-block);
-    background: var(--bg);
-    border: 2px solid var(--c);
-    color: var(--c);
-    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.15s var(--ease-out);
-  }
-  .block:hover .face { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5); }
-  .block:active .face { transform: translateY(0); }
-  .block.selected .face {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 12px;
     background: var(--dark);
-    border-width: 3px;
-    outline: 2px solid var(--c);
-    outline-offset: 3px;
+    color: var(--primary);
+    text-align: left;
+    transition: background 0.2s, box-shadow 0.2s, filter 0.15s, transform 0.15s var(--ease-out);
   }
-  .block.off .face { border-color: var(--border-off); color: var(--off); }
-  .block.off.selected .face { background: var(--surface); outline-color: var(--dim); }
-  .block.missing .face { border-style: dashed; border-color: var(--error); color: var(--error); }
-  .block.over .face { outline: 2px dashed var(--text); outline-offset: 3px; }
+  .block:hover { filter: brightness(1.18); }
+  .block:active { transform: scale(0.98); }
+  .block.selected { box-shadow: inset 0 0 0 2px var(--c); }
+  .block.off { background: var(--sunk); color: var(--quiet); }
+  .block.off.selected { box-shadow: inset 0 0 0 2px var(--mid); }
+  .block.missing { background: var(--sunk); box-shadow: inset 0 0 0 1.5px var(--error); color: var(--error); }
+  .block.over { outline: 2px dashed var(--primary); outline-offset: 3px; }
+  .head { display: flex; align-items: center; gap: 6px; color: var(--c); }
+  .block.off .head { color: var(--mid); }
+  .block.missing .head { color: var(--error); }
+  .tag { font: 700 13px/1 var(--f-display); }
   .label {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: 116px;
-    text-align: center;
-    font: 600 14px/1.15 var(--f-display);
-    color: var(--text);
+    font: 600 17px/20px var(--f-display);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .block.off .label { color: var(--off); }
 
   .joint {
     position: absolute;
@@ -526,12 +588,12 @@
     touch-action: none;
   }
   .joint.dragging { transition: background 0.15s; }
-  .joint:hover { background: #3a2a10; }
+  .joint:hover { background: var(--accent-bg); }
   .joint.selected { background: var(--accent); }
   .joint.third { cursor: move; }
   /* inserting: the gaps (drop zones), the bar in the chosen one (red: no room in the lane), what happens */
   .gap { position: absolute; z-index: 3; }
-  .spot.ghost .face { border-style: dashed; opacity: 0.7; }
+  .spot.ghost .block { box-shadow: inset 0 0 0 1.5px var(--edge); opacity: 0.6; }
   .gap-bar {
     position: absolute;
     z-index: 2;
@@ -546,20 +608,21 @@
     position: absolute;
     z-index: 4;
     transform: translateX(-50%);
-    padding: 5px 9px;
-    border-radius: 6px;
-    background: var(--surface);
-    border: 1px solid var(--accent);
-    font: 600 12px/1 var(--f-display);
+    height: 26px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 13px;
+    background: var(--accent-bg);
+    font: 600 13px/1 var(--f-display);
     color: var(--accent);
     white-space: nowrap;
     pointer-events: none;
   }
-  .gap-text.full { border-color: var(--error); color: var(--error); }
+  .gap-text.full { background: var(--problem-bg); color: var(--error); }
   .lane {
     position: absolute;
-    font: 600 11px/1 var(--f-display);
-    letter-spacing: 0.1em;
-    color: var(--dim);
+    font: 500 13px/1 var(--f-display);
+    color: var(--quiet);
   }
 </style>

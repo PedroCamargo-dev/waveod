@@ -52,7 +52,7 @@
   "studio.ctl.all_modes": "todos os modos",
   "studio.ctl.in_mode": "modo {mode}",
   "studio.ctl.cc_range": "CC de 1 a 127 (menos 68 e 69, o tempo)",
-  "studio.ctl.back_grid": "Voltar à grade (Esc)",
+  "studio.ctl.back_grid": "Voltar à cadeia (Esc)",
   "studio.ctl.back_presets": "Voltar aos presets (Esc)",
   "studio.ctl.title": "Controles",
   "studio.ctl.title_global": "Controles globais",

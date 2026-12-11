@@ -1,36 +1,52 @@
-/* waveod Studio: the pedal's identity (DESIGN.md). Tokens first, then the few global rules. */
+/* waveod Studio: the pedal's identity (DESIGN.md). Tokens first, then the few global rules.
+   Colours are the pedal's theme roles (src/ui/theme.c, Dark); one typeface, Barlow Semi Condensed, as on the pedal. */
 
-@font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-Medium.ttf'); font-weight: 500; }
+@font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-Medium.ttf'); font-weight: 400 500; }
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-SemiBold.ttf'); font-weight: 600; }
 @font-face { font-family: 'Barlow Semi Condensed'; src: url('./assets/fonts/BarlowSemiCondensed-Bold.ttf'); font-weight: 700; }
-@font-face { font-family: 'IBM Plex Sans'; src: url('./assets/fonts/IBMPlexSans-Regular.ttf'); font-weight: 400; }
-@font-face { font-family: 'IBM Plex Sans'; src: url('./assets/fonts/IBMPlexSans-Medium.ttf'); font-weight: 500; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('./assets/fonts/IBMPlexMono-Medium.ttf'); font-weight: 500; }
 
 :root {
+  /* the theme's roles */
   --bg: #0a0a09;
-  --surface: #121210;
-  --raised: #1a1917;
-  --line: #1f1e1c;
-  --track: #22211f;
-  --wire: #3a3936;
-  --border-off: #2e2d2a;
-  --dim: #4a4844;
-  --off: #5e5c57;
-  --label: #8a8780;
-  --text: #edebe6;
+  --sunk: #141415;
+  --surface: #1c1c1e;
+  --deep: #232325;
+  --raised: #2c2c2e;
+  --picked: #3a3a3c;
+  --edge: #48484a;
+  --faint: #636366;
+  --quiet: #7c7c82;
+  --mid: #8e8e93;
+  --second: #a1a1a6;
+  --primary: #f5f5f7;
   --accent: #f2af48;
-  --accent-ink: #1b1305;
+  --accent-bg: #33270f;
+  --accent-low: #5c4520;
+  --on-fill: #1a1204;
   --ok: #75df8f;
   --error: #fb5855;
+  --problem: #d9b77a;
+  --problem-bg: #2b210e;
+
+  /* the older names the screens not yet redrawn use, on the roles above */
+  --line: var(--deep);
+  --track: var(--raised);
+  --wire: var(--edge);
+  --border-off: var(--raised);
+  --dim: var(--edge);
+  --off: var(--faint);
+  --label: var(--second);
+  --text: var(--primary);
+  --accent-ink: var(--on-fill);
 
   --f-display: 'Barlow Semi Condensed', 'Segoe UI', sans-serif;
-  --f-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
-  --f-value: 'IBM Plex Mono', Consolas, monospace;
+  --f-body: var(--f-display);
+  --f-value: var(--f-display);
 
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-block: 20px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-block: 12px;
   --float-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -44,7 +60,8 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font: 400 14px/1.4 var(--f-body);
+  font: 500 15px/1.35 var(--f-body);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;

@@ -89,7 +89,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 ## The new interface (`--web`)
 
 The classic window is being replaced by a web page in a native window ([pywebview](https://pywebview.flowrl.com),
-WebView2 on Windows), screen by screen. The first one is **Grid**: the edited preset's chain on the
+WebView2 on Windows), screen by screen. The first one is **Chain**: the edited preset's chain on the
 pedal's 2 x 6 grid, wired as the signal flows (series, parallel with its split / merge joints, dual L/R; with
 protocol 18 the lanes, experimental: each row's ends are marks that take a click to pick its source (IN, RTN, AUX)
 or destination (OUT, SND) with a level and a pan, and a Row 3 switch beside the modes adds a third row whose split

@@ -87,48 +87,46 @@
   .status {
     display: flex;
     align-items: center;
-    height: 26px;
+    gap: 22px;
+    height: 32px;
     flex: none;
     padding: 0 20px;
-    border-top: 1px solid var(--line);
     background: var(--bg);
-    font: 500 12px/1 var(--f-value);
-    color: var(--label);
+    font: 500 13px/1 var(--f-display);
+    color: var(--second);
     white-space: nowrap;
     overflow: hidden;
   }
-  .item { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-left: 1px solid var(--line); }
-  .item:first-child { padding-left: 0; border-left: 0; }
-  .main { color: var(--text); }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .item { display: flex; align-items: center; gap: 7px; }
+  .main { color: var(--second); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--edge); }
   .ok .dot { background: var(--ok); }
   .bad .dot { background: var(--error); }
   .look .dot { background: var(--accent); animation: blink 1.2s ease-in-out infinite; }
   @keyframes blink { 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) { .look .dot { animation: none; } }
-  .meters { gap: 14px; }
+  .meters { gap: 22px; }
   .meter { display: flex; align-items: center; gap: 6px; }
-  .lbl { font: 600 10.5px/1 var(--f-display); letter-spacing: 0.08em; color: var(--label); }
+  .lbl { color: var(--quiet); }
   .segs { display: flex; gap: 1px; }
-  .segs i { width: 3px; height: 9px; border-radius: 1px; background: var(--track); }
+  .segs i { width: 2px; height: 6px; border-radius: 1px; background: var(--raised); }
   .segs i.on { background: var(--ok); }
   .segs i.on.amber { background: var(--accent); }
   .segs i.on.red { background: var(--error); }
-  .dsp { width: 64px; height: 9px; border-radius: 1px; background: var(--track); overflow: hidden; }
-  .dsp span { display: block; height: 100%; background: var(--ok); }
+  .dsp { width: 48px; height: 4px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+  .dsp span { display: block; height: 100%; border-radius: 2px; background: var(--second); }
   .dsp span.amber { background: var(--accent); }
   .dsp span.red { background: var(--error); }
-  .pct { min-width: 3ch; text-align: right; color: var(--text); }
-  .val { color: var(--text); }
-  .sep { color: var(--dim); }
+  .pct { min-width: 3ch; text-align: right; color: var(--second); }
+  .val { color: var(--second); }
+  .sep { color: var(--faint); }
   .val.amber { color: var(--accent); }
   .val.red { color: var(--error); }
   .reamp {
-    display: flex; align-items: center; gap: 6px; height: 20px; margin-left: auto; padding: 0 10px; border-radius: 10px;
-    font: 600 11.5px/1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--label);
+    display: flex; align-items: center; gap: 6px; height: 24px; margin-left: auto; padding: 0 10px; border-radius: 12px;
+    font: 500 13px/1 var(--f-display); color: var(--second);
   }
-  .reamp:hover, .reamp.open { background: var(--track); color: var(--text); }
+  .reamp:hover, .reamp.open { background: var(--surface); color: var(--primary); }
   .reamp.on { color: var(--accent); }
-  .what { max-width: 220px; overflow: hidden; text-overflow: ellipsis; font: 500 12px/1 var(--f-value); letter-spacing: 0;
-          text-transform: none; color: var(--label); }
+  .what { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: var(--quiet); }
 </style>

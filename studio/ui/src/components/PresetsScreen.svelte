@@ -200,7 +200,7 @@
   }
   .title { display: flex; align-items: baseline; gap: 12px; flex: 1; min-width: 0; }
   h1 { margin: 0; font: 700 28px/1 var(--f-display); }
-  .count { font: 500 12.5px var(--f-value); color: var(--label); white-space: nowrap; }
+  .count { min-width: 0; font: 500 13px var(--f-value); color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1260px) { .count { display: none; } }
   .search {
     display: flex;

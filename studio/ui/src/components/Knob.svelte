@@ -17,7 +17,7 @@
     onfill?: () => void;              /* the active scene's value in every scene */
   } = $props();
 
-  const SIZE = 76, R = 29, C = SIZE / 2;
+  const SIZE = 88, R = 34, C = SIZE / 2;
   const listed = $derived(param.options.length > 0);
   /** a raw value's place on the dial, 0..1 */
   const at = (v: number) => (param.max > param.min ? Math.min(1, Math.max(0, (v - param.min) / (param.max - param.min))) : 0);
@@ -34,8 +34,12 @@
     const digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
     return v.toFixed(digits);
   }
+  /** under the value: the range a modulator sweeps, or the other scenes' values */
+  const note = $derived(
+    swept && mod ? `${valueText(Math.min(mod.off, mod.on))}–${valueText(Math.max(mod.off, mod.on))}` :
+    scenes ? scenes.map((v, n) => (n === active ? '' : `C${n + 1} ${valueText(v)}`)).filter(Boolean).join(' · ') : '');
   /** an arc a little outside the dial's */
-  function outer(a0: number, a1: number, r = R + 5) {
+  function outer(a0: number, a1: number, r = R + 7) {
     const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
     return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
   }
@@ -116,8 +120,19 @@
   }
 </script>
 
+<!-- a knob in its card: the name and its marks (a modulator moves it, the scenes differ), the dial, the value, a note -->
 <div class="knob" class:held>
-  <span class="name" title={param.name}>{param.name}</span>
+  <div class="top" class:roomc={!!onscene && param.scene}>
+    <span class="name" title={param.name}>{param.name}</span>
+    {#if onfill}
+      <button class="chip fill" onclick={onfill}
+              title={t('params.scene_fill_title', { n: active + 1 })} aria-label={t('params.scene_fill_title', { n: active + 1 })}>=</button>
+    {/if}
+    {#if onscene}
+      <button class="chip scene" class:on={param.scene} aria-pressed={param.scene} onclick={onscene}
+              title={param.scene ? t('params.scene_on_title') : t('params.scene_off_title')}>C</button>
+    {/if}
+  </div>
   <div class="dial" role="slider" tabindex="0" aria-label={param.name} aria-valuetext={param.text}
        aria-valuemin={param.min} aria-valuemax={param.max} aria-valuenow={param.value}
        onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}
@@ -125,15 +140,15 @@
     <svg width={SIZE} height={SIZE} viewBox="0 0 {SIZE} {SIZE}">
       <path d={arc(-135, 135)} class="track" />
       {#if frac > 0.002}<path d={arc(-135, angle)} stroke={color} class="value" />{/if}
-      <circle cx={C} cy={C} r={R - 8} class="cap" />
-      <g class="turn" class:eased={!!swept} style:transform="rotate({angle}deg)">
-        <line x1={C} y1={C - R + 18} x2={C} y2={C - R + 9} class="pointer" />
+      <circle cx={C} cy={C} r={R - 7} class="cap" />
+      <g class="turn" class:eased={!!swept} style:transform="rotate({angle}deg)" style:transform-origin="{C}px {C}px">
+        <line x1={C} y1={C - R + 20} x2={C} y2={C - R + 9} class="pointer" />
       </g>
       {#if param.scene && !onscene}<circle cx={C} cy={SIZE - 6} r="2.5" fill="var(--accent)"><title>{t('params.scene_param')}</title></circle>{/if}
       {#if scenes}
         <!-- each scene's value: a tick outside the dial, the scene that plays brighter -->
         {#each scenes as v, n (n)}
-          <line x1={pt(deg(v), R + 3)[0]} y1={pt(deg(v), R + 3)[1]} x2={pt(deg(v), R + 8)[0]} y2={pt(deg(v), R + 8)[1]}
+          <line x1={pt(deg(v), R + 5)[0]} y1={pt(deg(v), R + 5)[1]} x2={pt(deg(v), R + 10)[0]} y2={pt(deg(v), R + 10)[1]}
                 class="tick" class:cur={n === active}><title>C{n + 1}: {valueText(v)}</title></line>
         {/each}
       {/if}
@@ -144,15 +159,6 @@
         </path>
       {/if}
     </svg>
-    {#if onscene}
-      <button class="scene" class:on={param.scene} aria-pressed={param.scene} onclick={onscene}
-              onpointerdown={(e) => e.stopPropagation()}
-              title={param.scene ? t('params.scene_on_title') : t('params.scene_off_title')}>C</button>
-    {/if}
-    {#if onfill}
-      <button class="fill" onclick={onfill} onpointerdown={(e) => e.stopPropagation()}
-              title={t('params.scene_fill_title', { n: active + 1 })} aria-label={t('params.scene_fill_title', { n: active + 1 })}>=</button>
-    {/if}
   </div>
   {#if listed}
     <button class="text listed" bind:this={anchor} onclick={() => (open = !open)} aria-haspopup="listbox"
@@ -176,68 +182,98 @@
   {:else}
     <span class="text">{param.text}</span>
   {/if}
+  <span class="note" title={note}>
+    {#if swept && mod}<i class="mchip">{t('params.mod_chip', { n: mod.mod + 1 })}</i>{/if}{note}
+  </span>
 </div>
 
 <style>
-  .dial { position: relative; }
-  .scene {
-    position: absolute; top: 0; right: 0; width: 18px; height: 18px; border-radius: 5px;
-    font: 700 11px/18px var(--f-display); text-align: center; color: var(--off);
-    border: 1px solid var(--border-off); background: var(--bg); opacity: 0; transition: opacity 0.15s;
-  }
-  .knob:hover .scene, .scene:focus-visible { opacity: 1; }
-  .scene:hover { color: var(--text); border-color: var(--label); }
-  .scene.on { opacity: 1; color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
-  .fill {
-    position: absolute; top: 0; left: 0; width: 18px; height: 18px; border-radius: 5px;
-    font: 700 12px/16px var(--f-display); text-align: center; color: var(--label);
-    border: 1px solid var(--border-off); background: var(--bg); opacity: 0; transition: opacity 0.15s;
-  }
-  .knob:hover .fill, .fill:focus-visible { opacity: 1; }
-  .fill:hover { color: var(--text); border-color: var(--accent); }
-  .tick { stroke: var(--dim); stroke-width: 2; stroke-linecap: round; }
-  .tick.cur { stroke: var(--accent); }
-  .sweep { fill: none; stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
-  .turn { transform-origin: 38px 38px; }
-  .turn.eased { transition: transform 0.1s linear; }
-  @media (prefers-reduced-motion: reduce) { .turn.eased { transition: none; } }
   .knob {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    width: 104px;
-    flex: none;
+    flex: 1 1 0;
+    min-width: 106px;
+    max-width: 190px;
+    padding: 12px 12px 12px;
+    border-radius: 12px;
+    background: var(--surface);
   }
+  .top { align-self: stretch; display: flex; align-items: center; gap: 4px; height: 22px; }
+  .top.roomc { padding-right: 26px; }               /* the scene switch, lit, sits over the row's end */
   .name {
-    font: 600 13px/1.2 var(--f-display);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--label);
-    max-width: 100%;
+    flex: 1;
+    min-width: 0;
+    font: 500 14px/1.2 var(--f-display);
+    color: var(--second);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .held .name { color: var(--text); }
-  .dial { cursor: ns-resize; border-radius: 50%; touch-action: none; }
-  .track { fill: none; stroke: var(--track); stroke-width: 5; stroke-linecap: round; }
+  .held .name { color: var(--primary); }
+  .chip {
+    flex: none;
+    height: 22px;
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: var(--picked);
+    color: var(--primary);
+    font: 600 12px/1 var(--f-display);
+    white-space: nowrap;
+  }
+  button.chip { font-size: 13px; font-weight: 700; transition: background 0.15s, color 0.15s, opacity 0.15s; }
+  button.chip:hover { background: var(--edge); }
+  /* the scene switch (KNOBS IN SCENE): shown on pointing at the card, or while it is on */
+  .scene { position: absolute; top: 12px; right: 10px; opacity: 0; background: var(--raised); color: var(--second); }
+  .knob:hover .scene, .scene:focus-visible, .scene.on { opacity: 1; }
+  .scene.on, .scene.on:hover { background: var(--accent); color: var(--on-fill); }
+  .dial { position: relative; cursor: ns-resize; border-radius: 50%; touch-action: none; }
+  .track { fill: none; stroke: var(--raised); stroke-width: 5; stroke-linecap: round; }
   .value { fill: none; stroke-width: 5; stroke-linecap: round; }
-  .cap { fill: var(--raised); stroke: var(--border-off); stroke-width: 1; }
-  .pointer { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+  .cap { fill: var(--sunk); }
+  .pointer { stroke: var(--primary); stroke-width: 2.5; stroke-linecap: round; }
+  .tick { stroke: var(--mid); stroke-width: 2; stroke-linecap: round; }
+  .tick.cur { stroke: var(--primary); }
+  .sweep { fill: none; stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
+  .turn.eased { transition: transform 0.1s linear; }
+  @media (prefers-reduced-motion: reduce) { .turn.eased { transition: none; } }
   .text {
-    font: 500 13px/1.3 var(--f-value);
-    color: var(--text);
     max-width: 100%;
+    font: 600 20px/26px var(--f-display);
+    color: var(--primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 2px 6px;
-    border-radius: var(--r-sm);
+    padding: 0 6px;
+    border-radius: 8px;
   }
-  .listed { border: 1px solid var(--border-off); }
-  .listed:hover { border-color: var(--dim); background: var(--raised); }
+  .held .text { color: var(--accent); }
+  /* a value from a list (a type, a model): smaller, and a button that opens the list */
+  .listed { font-size: 16px; line-height: 26px; padding: 0 10px; background: var(--raised); border-radius: 13px; }
+  .listed:hover { background: var(--picked); }
+  .mchip {
+    margin-right: 5px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--picked);
+    color: var(--primary);
+    font: 600 12px/14px var(--f-display);
+    font-style: normal;
+  }
+  .note {
+    height: 16px;
+    max-width: 100%;
+    font: 500 13px/16px var(--f-display);
+    color: var(--quiet);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* placed by floating() (lib/floating.ts), in <body>: the knob row clips what sits inside it */
   .options {
     position: fixed;
@@ -251,7 +287,6 @@
     overscroll-behavior: contain;
     animation: pop 0.16s var(--ease-out);
     background: var(--raised);
-    border: 1px solid var(--border-off);
     border-radius: var(--r-md);
     box-shadow: var(--float-shadow);
   }
@@ -259,14 +294,14 @@
     display: block;
     width: 100%;
     text-align: left;
-    padding: 6px 10px;
-    border-radius: var(--r-sm);
-    font: 500 14px/1.3 var(--f-display);
-    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 8px;
+    font: 500 15px/1.3 var(--f-display);
+    color: var(--primary);
   }
-  .options button:hover, .options button:focus-visible { background: var(--track); outline: none; }
-  .options button.current { color: var(--c); background: var(--bg); }
-  .options button.current:focus-visible { box-shadow: inset 0 0 0 1px var(--c); }
+  .options button:hover, .options button:focus-visible { background: var(--picked); outline: none; }
+  .options button.current { color: var(--c); background: var(--sunk); font-weight: 600; }
+  .options button.current:focus-visible { box-shadow: inset 0 0 0 1.5px var(--c); }
   @keyframes pop { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .options { animation: none; } }
 </style>

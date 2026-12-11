@@ -52,7 +52,7 @@
   "studio.ctl.all_modes": "all modes",
   "studio.ctl.in_mode": "{mode} mode",
   "studio.ctl.cc_range": "CC 1 to 127 (except 68 and 69, the tempo)",
-  "studio.ctl.back_grid": "Back to the grid (Esc)",
+  "studio.ctl.back_grid": "Back to the chain (Esc)",
   "studio.ctl.back_presets": "Back to the presets (Esc)",
   "studio.ctl.title": "Controls",
   "studio.ctl.title_global": "Global controls",
