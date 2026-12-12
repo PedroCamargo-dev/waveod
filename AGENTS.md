@@ -55,3 +55,45 @@ Automação: `.github/workflows/upstream-sync.yml` roda todo dia às 06:00 UTC, 
   catálogo: `python3 tools/i18n.py check --strict`.
 - **Porta USB do pedal é exclusiva:** feche o Studio antes de gravar (`python3 tools/flash.py probe`
   responde "porta em uso" se outro programa a segura).
+
+## Looper e Drum — opcionais via CMake presets
+
+Os módulos **looper** e **drum machine** são opcionais, controlados pela flag
+`WAVEOD_ENABLE_LOOPER_DRUM` no CMake. Dois presets estão disponíveis:
+
+- **`fw-lite`** (padrão): sem looper/drum, ~16,4 MB de SDRAM liberados para outras features
+- **`fw-full`**: com looper/drum, funcionalidade completa
+
+### Build commands
+
+```bash
+# Firmware lite (sem looper/drum)
+cmake --preset fw-lite && cmake --build --preset fw-lite
+
+# Firmware full (com looper/drum)
+cmake --preset fw-full && cmake --build --preset fw-full
+
+# Testes em ambas as configurações
+cmake --preset host-lite && cmake --build --preset host-lite && build/host-lite/waveod-tests
+cmake --preset host-full && cmake --build --preset host-full && build/host-full/waveod-tests
+```
+
+### Código condicional
+
+Todo o código looper/drum no firmware é envolvido em `#ifdef WAVEOD_ENABLE_LOOPER_DRUM`.
+Os seguintes elementos **NÃO** são guardados e sempre compilam (backward compat):
+- Enum values `FSF_LOOPER=5`, `FSF_DRUM=6`, `FSF_DRUM_NEXT=18`, `FSF_DRUM_PREV=19` em `src/fw/preset_format.h`
+- Campos do struct globals (`loop_rec`, `loop_play`, `drum_genre`, etc.) em `src/fw/globals_format.h/c`
+- `BTN_DRUM = 1u << 4` em `src/platform/controls.h`
+- Entradas `FSF_LOOPER`/`FSF_DRUM*` em `src/model/assign.c`
+
+### Linker script
+
+O linker script é gerado via `configure_file` a partir de `qme200.ld.in`. As seções
+`.looper` e `.drum_pack` só aparecem no firmware full.
+
+### Studio e Android
+
+O Studio (Python/Svelte) e o APK Android **não** usam guards condicionais. Eles
+funcionam com qualquer firmware — comandos de drum/looper simplesmente não têm efeito
+quando o firmware lite está instalado.
