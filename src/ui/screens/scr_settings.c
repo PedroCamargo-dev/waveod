@@ -249,6 +249,18 @@ static int clamp(int v, int lo, int hi)
     return v < lo ? lo : v > hi ? hi : v;
 }
 
+static int iabs(int v)
+{
+    return v < 0 ? -v : v;
+}
+
+/* a drag is horizontal only when the finger moved mostly sideways; diagonal drags (where the gesture system's
+   binary vertical/horizontal picked horizontal by a thin margin) pass through as vertical so scroll works */
+static int drag_is_horizontal(const struct gesture *g)
+{
+    return !g->vertical && iabs(g->dx) > 2 * iabs(g->dy);
+}
+
 static void show(lv_obj_t *o, int on)
 {
     if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
@@ -833,7 +845,7 @@ static void on_cell(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_about(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_DRAG && !g->vertical) {     /* sideways on a row: its value */
+    if (g->kind == GESTURE_DRAG && drag_is_horizontal(g)) {     /* sideways on a row: its value */
         int i = g->first ? s.about_top + list_col_row_at(&s.about, g->y - g->dy) : -1;
         if (g->first && i >= 0 && i < ABOUT_ROWS) {
             s.about_sel = i;
