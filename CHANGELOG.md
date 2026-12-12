@@ -2,6 +2,24 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.6.0
+
+The fork's first major release on top of Marcos' v0.5.0: the pedal's UI gets a full visual redesign
+(cobalt accent, smaller dock, fullscreen cards, unified parameter widget), the Studio moves to Svelte 5
+reactivity, and the Android app fixes Compose recomposition. All of Marcos' v0.5.0 features (Auto Swell,
+TONE3000 browse, poly tuner, update checker) are included.
+
+- The pedal's accent colour is cobalt (#0047AB) everywhere; "on" is one colour, no more per-screen variation.
+- The dock (footer) is smaller on every screen; the chain's action bar sits over it and the rows centre in the graph.
+- The global settings' cards fill the screen; the page buttons are gone.
+- One parameter widget everywhere: the Presets tab's bar style, reused in every screen that shows parameters.
+- The settings screen is back to the original layout, with the fork's visual language.
+- Cards are windows in the face on every screen; their numbers are badges inside the corner.
+- waveod Studio uses Svelte 5 reactivity (`$state`, `$derived`); `setParam` replaces the param object for correct updates.
+- Android app: `ParamRow` uses `key()` and live state reads for correct Compose recomposition; mic params loop fixed.
+- Ownership map (`docs/ownership-map.md`) documents which files belong to the fork, to Marcos, or to both — so merge conflicts are resolved without guessing.
+- Manual updated with new screenshots matching the redesigned UI (pt-BR and en).
+
 ## Unreleased
 
 - A footswitch whose own action in a preset changes preset (a preset or bank function) could jump twice: the preset

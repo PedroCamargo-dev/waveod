@@ -38,7 +38,9 @@ Se a branch for ancestral da `main` ou esse diff vier vazio, ela é uma foto ant
 código velho.
 
 Em conflito, resolva mantendo o trabalho do fork **e** a mudança do Marcos — nunca `--ours`/`--theirs`
-cegos (um merge silencioso já apagou trabalho do fork uma vez). Detalhes e o que é preservado:
+cegos (um merge silencioso já apagou trabalho do fork uma vez). O **mapa de propriedade** em
+[`docs/ownership-map.md`](docs/ownership-map.md) diz, para cada diretório, se é exclusivo do fork,
+exclusivo do Marcos ou zona de sobreposição — consulte antes de resolver. Detalhes do processo:
 [`docs/syncing-the-fork.md`](docs/syncing-the-fork.md).
 
 Automação: `.github/workflows/upstream-sync.yml` roda todo dia às 06:00 UTC, faz o merge num branch

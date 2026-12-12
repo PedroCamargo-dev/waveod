@@ -67,11 +67,15 @@ Basta revisar e mesclar o PR para o fork ficar atualizado.
 
 ## O que é preservado
 
+O mapa completo de propriedade está em [`ownership-map.md`](ownership-map.md). Em resumo:
+
 - **app Android nativo** (`android/`, `tools/android_*`), com as bibliotecas grandes do clang/LLVM
   comprimidas em `android/toolchain/prebuilt/` (o Gradle descompacta no build);
 - **wvlib** no Studio (`studio/waveod_studio/wvlib.py`, `wvstore.py`, a aba no `studio/ui`);
 - **elfgen/fwemu/run_linux** e o material do MOD;
-- o logo/boot e os manuais em português do fork.
+- o logo/boot e os manuais em português do fork;
+- **site**, **i18n**, **fwports**, **docs do fork** e **agentes/skills IA**.
 
 Quando o Marcos muda um desses arquivos, o merge pede decisão: mantenha a sua versão acrescentando a
-mudança dele (ou vice-versa) em vez de descartar um dos lados.
+mudança dele (ou vice-versa) em vez de descartar um dos lados. O `ownership-map.md` tem a tabela
+completa de zonas exclusivas, compartilhadas e a regra de resolução para cada uma.

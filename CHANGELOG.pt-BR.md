@@ -2,6 +2,25 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.6.0
+
+Primeiro release principal do fork sobre o v0.5.0 do Marcos: a UI do pedal ganha um redesign visual
+completo (accent cobalt, dock menor, cards fullscreen, widget unificado de parâmetro), o Studio migra
+para reatividade Svelte 5 e o app Android corrige recomposição no Compose. Todas as features do
+v0.5.0 do Marcos (Auto Swell, navegação TONE3000, afinador poly, verificador de atualizações) estão
+incluídas.
+
+- A cor de accent do pedal é cobalt (#0047AB) em toda parte; "ligado" é uma cor só, sem variação por tela.
+- O dock (rodapé) é menor em todas as telas; a barra de ação da cadeia fica sobre ele e as linhas centralizam no gráfico.
+- Os cards de configurações globais preenchem a tela; os botões de página sumiram.
+- Um widget de parâmetro em todo lugar: o estilo da barra da aba Presets, reutilizado em toda tela que mostra parâmetros.
+- A tela de configurações voltou ao layout original, com a linguagem visual do fork.
+- Cards são janelas na face em todas as telas; os números são badges dentro do canto.
+- O waveod Studio usa reatividade Svelte 5 (`$state`, `$derived`); `setParam` substitui o objeto param para atualizações corretas.
+- App Android: `ParamRow` usa `key()` e leituras de estado ao vivo para recomposição correta no Compose; loop de parâmetros do microfone corrigido.
+- Mapa de propriedade (`docs/ownership-map.md`) documenta quais arquivos são do fork, do Marcos ou de ambos — para resolver conflitos de merge sem adivinhar.
+- Manual atualizado com novas screenshots correspondendo à UI redesenhada (pt-BR e en).
+
 ## Não lançado
 
 - Um footswitch cuja ação própria num preset troca de preset (uma função de preset ou de banco) podia saltar duas
