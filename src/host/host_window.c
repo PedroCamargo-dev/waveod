@@ -2,13 +2,16 @@
  * The simulator in a window (Windows only): the pedal's screen at a whole-number scale, pixel for pixel, the mouse as
  * the finger and the keyboard as the pedal's controls. Time passes as on the clock. The script's command "window"
  * opens it where the script stands and goes on when it is closed (host/main_host.c).
+ *
+ * On Linux/macOS, host_window_sdl.c provides the same functionality via SDL2; this file is Win32-only.
  */
 #include "host/host.h"
-#include "platform/controls.h"
-#include "platform/display.h"
 #include <stdio.h>
 
 #ifdef _WIN32
+
+#include "platform/controls.h"
+#include "platform/display.h"
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -239,12 +242,4 @@ void host_window(void (*run)(uint32_t ms), void (*command)(const char *cmd), con
     UnregisterClassA("waveod-sim", wc.hInstance);
 }
 
-#else
-
-void host_window(void (*run)(uint32_t ms), void (*command)(const char *cmd), const char *dir, int scale)
-{
-    (void)run, (void)command, (void)dir, (void)scale;
-    fprintf(stderr, "window: only on Windows\n");
-}
-
-#endif
+#endif /* _WIN32 */
