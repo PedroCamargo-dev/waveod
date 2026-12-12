@@ -136,7 +136,6 @@ static void bind_card(struct home_card *c, int i)
 
 static void create_cards(lv_obj_t *root)
 {
-    static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
     theme_face(root);
     s.preset = theme_frame(root, UI_GUTTER, CARD_TOP, CARD_PRESET_W, CARD_TOP_H, R_ROUND, C_OUTLINE);
     s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT_INK, 0);
@@ -148,12 +147,12 @@ static void create_cards(lv_obj_t *root)
     for (int i = 4; i < 6; i++) {
         struct home_card *c = &s.hcard[i];
         int x = UI_GUTTER + CARD_PRESET_W + CARD_GAP + (i - 4) * (CARD_BANK_W + CARD_GAP);
-        home_card_create(c, root, tabs[i], 0, x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20, 0);
+        home_card_create(c, root, 0, 0, x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20, 0);
         bind_card(c, i);
     }
     for (int i = 0; i < 4; i++) {
         struct home_card *c = &s.hcard[i];
-        home_card_create(c, root, tabs[i], keys[i], CARD_KEY_X(i), CARD_KEYS_Y, CARD_KEY_W, CARD_KEY_H,
+        home_card_create(c, root, 0, keys[i], CARD_KEY_X(i), CARD_KEYS_Y, CARD_KEY_W, CARD_KEY_H,
                          &font_value_26, 0);
         bind_card(c, i);
     }
@@ -178,8 +177,12 @@ static void refresh_cards(struct ui_ctx *ui)
             lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
         home_card_set(&s.hcard[i], "", name, "", 0, i == act);
     }
-    for (int i = 4; i < 6; i++)
+    /* Bank cards: dimmer border to visually separate from scene keys */
+    for (int i = 4; i < 6; i++) {
         home_card_set(&s.hcard[i], "", ui_key_name(i), "", 0, 0);
+        theme_set_border(s.hcard[i].box, C_EDGE);
+        theme_set_color(s.hcard[i].name, C_SECOND);
+    }
 }
 
 /* ---------------------------------------------------------------- the chain view */
@@ -267,18 +270,17 @@ static void create_chain(lv_obj_t *root)
         lv_obj_set_style_transform_rotation(s.joint[j], 450, 0);
     }
     /* the keys: A-D as the home screens' plates, and with BANK the BANK - / + halves above C / D */
-    static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
     int n = s.view == V_CHAIN_BANK ? 6 : 4;
     for (int i = 0; i < n; i++) {
         struct home_card *c = &s.hcard[i];
         int x = CARD_KEY_X(i < 4 ? i : i - 2);
         if (i >= 4)
-            home_card_create(c, root, tabs[i], 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
+            home_card_create(c, root, 0, 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
         else if (half(i))                    /* a compact plate under BANK - / + */
-            home_card_create(c, root, tabs[i], keys[i], x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H,
+            home_card_create(c, root, 0, keys[i], x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H,
                              &font_body_16, 0);
         else
-            home_card_create(c, root, tabs[i], keys[i], x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
+            home_card_create(c, root, 0, keys[i], x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
         bind_card(c, i);
     }
 }

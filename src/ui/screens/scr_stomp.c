@@ -61,7 +61,6 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    static const char *const tabs[6] = { "1", "2", "3", "4", "5", "6" };
     static const char *const letters[4] = { "A", "B", "C", "D" };
     theme_face(root);
 
@@ -73,11 +72,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_pos(s.pname, INSET, 44);
 
     for (int i = 0; i < 2; i++) {                   /* BANK - / BANK + */
-        home_card_create(&s.bank[i], root, tabs[4 + i], 0, BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20, 0);
+        home_card_create(&s.bank[i], root, 0, 0, BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20, 0);
         gesture_bind_hold(s.bank[i].box, on_card, 4 + i, 0);
     }
     for (int i = 0; i < 4; i++) {                   /* A-D */
-        home_card_create(&s.keys[i], root, tabs[i], letters[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_20,
+        home_card_create(&s.keys[i], root, 0, letters[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_20,
                          HC_CELL | HC_STATE | HC_BAR);
         gesture_bind_hold(s.keys[i].box, on_card, i, 0);
     }
@@ -104,7 +103,7 @@ static void refresh_key(struct ui_ctx *ui, struct home_card *c, int key)
     home_card_wide_name(c, !tag);               /* a function's name takes the state's room; a block's tag does not */
     home_card_set(c, cell, name, tag ? T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF) : "", on, 0);
     if (empty)
-        theme_set_color(c->name, C_QUIET);
+        home_card_dim(c);                       /* unassigned key: dim entire card for visual distinction */
 }
 
 static void refresh(struct ui_ctx *ui)
@@ -119,7 +118,8 @@ static void refresh(struct ui_ctx *ui)
     theme_set_color(s.pname, r->preset.name[0] ? C_PRIMARY : C_QUIET);
 
     for (int i = 0; i < 2; i++) {                   /* the bank keys: their names while they step the bank, else
-                                                       what they do (a preset may remap them) */
+                                                       what they do (a preset may remap them); dimmer border separates
+                                                       bank cards from key cards A-D */
         const struct control *l = control_first(r, 4 + i, CM_STOMP, 0, CA_NONE);
         char what[40];
         int bank_step = l && l->action == CA_FN && (l->arg == FSF_BANK_DOWN || l->arg == FSF_BANK_UP);
@@ -129,6 +129,8 @@ static void refresh(struct ui_ctx *ui)
             fs_key_text(ui, 4 + i, CM_STOMP, 0, what, sizeof what);
             home_card_set(&s.bank[i], "", what, "", 0, 0);
         }
+        theme_set_border(s.bank[i].box, C_EDGE);
+        theme_set_color(s.bank[i].name, C_SECOND);
     }
     for (int i = 0; i < 4; i++)
         refresh_key(ui, &s.keys[i], i);

@@ -130,7 +130,7 @@
     {#each rig?.scene.names ?? ['', '', '', ''] as name, n (n)}
       <button role="radio" aria-checked={rig?.scene.active === n} class:on={rig?.scene.active === n}
               title={name || t('preset.scene_n', { n: n + 1 })} onclick={() => studio.scene(n)}>
-        <b>C{n + 1}</b>{#if n === rig?.scene.active && !isDefault(name, n)}<small>{name}</small>{/if}
+        {#if !isDefault(name, n)}<small>{name}</small>{:else}<small>{t('preset.scene_n', { n: n + 1 })}</small>{/if}
       </button>
     {/each}
   </div>
