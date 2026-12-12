@@ -1,10 +1,14 @@
 #include "ui/footswitch.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
+#endif
 #include "engine/modulators.h"
 #include "ui/leds.h"
 #include "model/control.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "model/drum_names.h"
 #include "model/drum_user.h"
+#endif
 #include "model/settings.h"
 #include "model/tempo.h"
 #include "platform/sdram.h"
@@ -204,15 +208,18 @@ static void run(struct ui_ctx *ui, int fn)
     case FSF_MODE:                          /* preset -> stomp -> scenes -> preset */
         ui_set_mode((footswitch_mode(ui) + 1) % 3);
         return;
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     case FSF_LOOPER:
         ui_go(SCR_LOOPER);
         return;
+#endif
     case FSF_BANK_MENU:                     /* the original's bank screen (function 0x11), on the bank playing */
         if (ui->current == SCR_BANK)
             ui_back();
         else
             ui_bank(0);
         return;
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     case FSF_DRUM:
         if (!drums_available()) {
             ui_toast(T(MSG_SYS_DRUMS_MISSING));
@@ -237,6 +244,7 @@ static void run(struct ui_ctx *ui, int fn)
         ui_changed();
         return;
     }
+#endif
     default:
         break;
     }

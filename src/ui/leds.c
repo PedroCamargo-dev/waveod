@@ -1,5 +1,7 @@
 #include "ui/leds.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
+#endif
 #include "engine/modulators.h"
 #include "platform/leds.h"
 #include "platform/time.h"
@@ -47,7 +49,11 @@ static struct {
     uint32_t loop_dark_until;
 } st;
 
-enum { MODE_NORMAL, MODE_DARK, MODE_LOOPER, MODE_PRESETS, MODE_BANK };
+enum { MODE_NORMAL, MODE_DARK,
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
+       MODE_LOOPER,
+#endif
+       MODE_PRESETS, MODE_BANK };
 
 static void show(int n)
 {
@@ -125,8 +131,10 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
     }
     switch (fn) {
     case FSF_NONE:        w.colour = LED_OFF; break;
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     case FSF_LOOPER:      w.colour = LED_GREEN; break;
     case FSF_DRUM:        w.colour = LED_RED; break;
+#endif
     case FSF_TUNER:       w.colour = LED_GREEN; break;
     case FSF_TAP:         w.colour = LED_YELLOW; w.rate = rig_tempo(r); *is_tap = 1; break;
     case FSF_BANK_UP:
@@ -134,8 +142,10 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
     case FSF_PRESET_UP:
     case FSF_PRESET_DOWN: w.colour = LED_YELLOW; break;
     case FSF_BANK_MENU:   w.colour = LED_CYAN; break;
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     case FSF_DRUM_NEXT:
     case FSF_DRUM_PREV:   w.colour = LED_RED; break;
+#endif
     case FSF_EXP_AB:      w.colour = r->preset.exp_group ? LED_RED : LED_GREEN; break;
     case 21:              w.colour = LED_WHITE; break;
     case FSF_MODE:        w.colour = LED_BLUE; break;
@@ -193,6 +203,7 @@ static void normal(const struct ui_ctx *ui)
     }
 }
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 static void looper(void)
 {
     struct looper_status ls;
@@ -226,6 +237,7 @@ static void looper(void)
     apply(LED_BANK_DOWN, (struct want){ ls.rev ? LED_MAGENTA : LED_OFF, 0 }, 0);    /* reverse */
     apply(LED_BANK_UP, (struct want){ ls.half ? LED_YELLOW : LED_OFF, 0 }, 0);      /* half speed */
 }
+#endif
 
 /* the presets list (the original's bank menu, whose LED blinks cyan): BANK -/+ blinking cyan, A-D cyan, the
    active preset's key white when it is in the cursor's bank */
@@ -281,7 +293,9 @@ void leds_tick(struct ui_ctx *ui)
     }
 
     int mode = alert_shown() || ui->current == SCR_TUNER ? MODE_DARK
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
                : ui->current == SCR_LOOPER                ? MODE_LOOPER
+#endif
                : ui->current == SCR_PRESETS               ? MODE_PRESETS
                : ui->current == SCR_BANK                  ? MODE_BANK
                                                           : MODE_NORMAL;
@@ -292,16 +306,20 @@ void leds_tick(struct ui_ctx *ui)
             led[n].applied_ok = 0;
             config(n, LED_OFF, 0, 0);
         }
+        #ifdef WAVEOD_ENABLE_LOOPER_DRUM
         struct looper_status ls;
         looper_status(&ls);
         st.loop_state = ls.state;
         st.loop_cycle = ls.cycle;
         st.loop_dark_until = 0;
+#endif
     }
     if (mode == MODE_NORMAL)
         normal(ui);
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     else if (mode == MODE_LOOPER)
         looper();
+#endif
     else if (mode == MODE_PRESETS)
         presets(ui);
     else if (mode == MODE_BANK)
