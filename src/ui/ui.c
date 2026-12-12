@@ -836,6 +836,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     gesture_cursor_set(settings->touch_cursor);
     ui_changed();
     for (int i = 0; i < SCR_COUNT; i++) {
+        if (!screens[i]) continue;             /* looper/drum slots are NULL when WAVEOD_ENABLE_LOOPER_DRUM is off */
         roots[i] = lv_obj_create(NULL);
         lv_obj_remove_style_all(roots[i]);
         lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
@@ -861,6 +862,7 @@ static void rebuild(void)
 {
     top_bar_close();
     for (int i = 0; i < SCR_COUNT; i++) {
+        if (!screens[i]) continue;             /* looper/drum slots are NULL when WAVEOD_ENABLE_LOOPER_DRUM is off */
         lv_obj_clean(roots[i]);
         lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
         theme_face(roots[i]);

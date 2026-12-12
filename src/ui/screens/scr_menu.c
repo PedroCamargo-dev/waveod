@@ -32,7 +32,11 @@
 #define BAR_H     4
 #define GRID_Y    (ROW_Y + ROW_H + 8)
 #define GRID_GAP  8
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #define CARDS     8
+#else
+#define CARDS     6
+#endif
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - 3 * GRID_GAP) / 4)
 #define CARD_H    ((UI_H - 8 - GRID_Y - GRID_GAP) / 2)
 #define RING      2                          /* the cards' border: their ground, white under the cursor */
@@ -42,7 +46,11 @@
 #define LH_14     17
 #define FALL      0.85f
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_LOOPER, P_DRUMS, P_EQ, P_SETTINGS };
+#else
+enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_EQ, P_SETTINGS };
+#endif
 
 static const struct {
     uint16_t name;                          /* message id */
@@ -54,12 +62,9 @@ static const struct {
     [P_TUNER] = { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, SCR_TUNER, 1 },
     [P_PRESETS] = { MSG_MENU_CARD_PRESETS, &icon_g_presets, SCR_PRESETS, 0 },
     [P_CONTROLS] = { MSG_MENU_CARD_CONTROLS, &icon_g_controls, SCR_CONTROL_MAP, 0 },
-    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     [P_LOOPER] = { MSG_FSKEYS_FN_LOOPER, &icon_m_looper, SCR_LOOPER, 0 },
     [P_DRUMS] = { MSG_FSKEYS_FN_DRUM, &icon_m_drum, SCR_DRUM, 0 },
-#else
-    [P_LOOPER] = { 0, 0, 0, 0 },
-    [P_DRUMS] = { 0, 0, 0, 0 },
 #endif
     [P_EQ] = { MSG_MENU_CARD_EQ, &icon_g_eq, SCR_EQ, 0 },
     [P_SETTINGS] = { MSG_MENU_CARD_SETTINGS, &icon_m_global, SCR_SETTINGS, 0 },
@@ -198,9 +203,6 @@ static void subs(struct ui_ctx *ui)
     theme_set_text(s.sub[P_LOOPER], loop ? T(loop) : "");
     theme_set_text(s.sub[P_DRUMS], !drums_available() ? ""
                                    : T(drums_playing() ? MSG_MENU_DRUM_PLAYING : MSG_MENU_DRUM_STOPPED));
-#else
-    theme_set_text(s.sub[P_LOOPER], "");
-    theme_set_text(s.sub[P_DRUMS], "");
 #endif
     theme_set_text(s.sub[P_EQ], T(ui->globals->eq_on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
 }
