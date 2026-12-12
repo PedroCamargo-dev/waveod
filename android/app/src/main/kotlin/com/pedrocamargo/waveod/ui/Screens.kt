@@ -428,8 +428,10 @@ private fun ParamPanel(state: PedalState, modifier: Modifier) {
 
 @Composable
 private fun ParamRow(index: Int, state: PedalState) {
-    val p = state.params[index]
-    val value = p.value
+    // Read directly from state on every recomposition instead of caching in a local val,
+    // so the text and slider reflect the latest value during drag (Compose's Slider has
+    // internal drag state that can mask prop updates when value is captured once).
+    val p get() = state.params[index]
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.name, color = Wv.label, style = MaterialTheme.typography.bodyMedium,
@@ -446,38 +448,39 @@ private fun ParamRow(index: Int, state: PedalState) {
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
-            Text(p.text.ifBlank { formatValue(value, p) }, color = Wv.text,
+            Text(p.text.ifBlank { formatValue(p.value, p) }, color = Wv.text,
                 style = MaterialTheme.typography.bodyMedium, fontFamily = Wv.mono)
         }
         if (p.options.isNotEmpty()) {
             var open by remember(p.k) { mutableStateOf(false) }
-            val index = (value - p.min).let { if (p.step > 0f) (it / p.step).roundToInt() else it.roundToInt() }
+            val optIndex = (p.value - p.min).let { if (p.step > 0f) (it / p.step).roundToInt() else it.roundToInt() }
                 .coerceIn(0, p.options.lastIndex)
             Box {
                 OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                    Text(p.options.getOrNull(index) ?: p.text, color = Wv.text,
+                    Text(p.options.getOrNull(optIndex) ?: p.text, color = Wv.text,
                         style = MaterialTheme.typography.bodyMedium)
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
                     p.options.forEachIndexed { i, name ->
-                        DropdownMenuItem(text = { Text(name, color = if (i == index) Wv.accent else Wv.text) },
+                        DropdownMenuItem(text = { Text(name, color = if (i == optIndex) Wv.accent else Wv.text) },
                             onClick = { open = false; state.setParam(p.k, p.min + i * p.step) })
                     }
                 }
             }
         } else if (p.min == 0f && p.max == 1f && p.step == 1f) {
-            Switch(checked = value > 0.5f, onCheckedChange = { state.setParam(p.k, if (it) 1f else 0f) },
+            Switch(checked = p.value > 0.5f, onCheckedChange = { state.setParam(p.k, if (it) 1f else 0f) },
                 colors = SwitchDefaults.colors(checkedThumbColor = Wv.bg, checkedTrackColor = Wv.accent))
         } else Slider(
-            value = value.coerceIn(p.min, p.max),
+            value = p.value.coerceIn(p.min, p.max),
             onValueChange = { state.drag(true); state.setParam(p.k, it) },
             onValueChangeFinished = {
                 state.drag(false)
                 // the pedal steps the value; snap so the readout matches what it will take (no tick marks on the track)
                 if (p.step > 0f) {
-                    val snapped = (p.min + ((value - p.min) / p.step).roundToInt() * p.step).coerceIn(p.min, p.max)
-                    if (snapped != value) state.setParam(p.k, snapped)
+                    val cur = p.value
+                    val snapped = (p.min + ((cur - p.min) / p.step).roundToInt() * p.step).coerceIn(p.min, p.max)
+                    if (snapped != cur) state.setParam(p.k, snapped)
                 }
             },
             valueRange = p.min..p.max,
