@@ -7,6 +7,8 @@
  *   io = guitar on both channels, side chain = guitar + FX return -> chain (in place; Cab / IR moved to the
  *   end for the "no cab" outputs) -> preset volume / pan -> global EQ -> + AUX IN -> output filter 1 / H(z)
  *   DAC = { L x MASTER^2 x K, FX send x K (through 1 / H(z) too), R x MASTER^2 x K, 0 }
+ * Each jack also has a volume of its own (engine_set_jacks), 1 unless set, and MASTER may turn another output
+ * (model/io_volume.h).
  *
  * Effect modules were tuned for this scaling and these filters, so they must stay exactly as in the original.
  * A row of the chain with AUX IN as its source (model/route.h) takes -ADC2 L / R / K, without the AUX level, and
@@ -72,6 +74,11 @@ int engine_spill(struct chain *tail);
 int engine_spilling(void);                      /* a tail is ringing */
 
 void engine_set_master(float linear);           /* 0..1, already shaped */
+
+/* The jacks' own volumes (model/io_volume.h), linear gains 0..1 (1 = as they come): in = INPUT, FX return, AUX IN
+   (where they are read), out = L, R, FX send (after MASTER); `knob` = the outputs MASTER scales (bit 0 L, 1 R,
+   2 FX send; the original's: 3). Each moves to its new value over one block. */
+void engine_set_jacks(const float in[3], const float out[3], unsigned knob);
 
 /* Global settings (fw/globals_format.h), applied from the next block. */
 void engine_set_input_level(int db);            /* -20..20, ramped by 0.01 per block */

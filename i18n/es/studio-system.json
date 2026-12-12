@@ -328,5 +328,15 @@
   "studio.perf.bench_file": "Un archivo va solo a la RAM y se vuelve a leer del disco en cada medición; la fuente .c de un bloque la compila antes el SDK (src/sdk/wvfx.h). Con <b>Vigilar</b>, cada vez que se guarda el archivo se vuelve a medir: edita, guarda, compara.",
   "studio.perf.runs": "Efectos medidos",
   "studio.perf.blocks_label": "Bloques",
-  "studio.pedal.sub": "El propio pedal: su firmware, su memoria, su latencia"
+  "studio.pedal.sub": "El propio pedal: su firmware, su memoria, su latencia",
+  "studio.global.card_volumes": "Volúmenes",
+  "studio.global.vol_input": "Entrada",
+  "studio.global.vol_return": "FX return",
+  "studio.global.vol_aux": "Aux in",
+  "studio.global.vol_out_l": "Salida L",
+  "studio.global.vol_out_r": "Salida R",
+  "studio.global.vol_send": "FX send",
+  "studio.global.master_out": "MASTER mueve",
+  "studio.global.master_out_hint": "Las dos salidas principales (de fábrica) o una salida sola: las demás siguen solo su volumen aquí. Cambiarlo no mueve ninguna salida: el knob espera a que lo gires hasta su nivel.",
+  "studio.global.volumes_note": "El volumen de cada jack: 100 es el jack tal cual, 50 es −12 dB. La salida que MASTER mueve sola muestra el nivel del knob."
 }

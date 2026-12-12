@@ -3,6 +3,7 @@
 #include "engine/cabir.h"
 #include "fw/settings_record.h"
 #include "model/drum_user.h"
+#include "model/io_volume.h"
 #include "platform/display.h"
 #include "platform/platform.h"
 #include "platform/safety.h"
@@ -28,6 +29,8 @@ struct stored {
     uint8_t scene_view;                     /* added: 0 (older records) = the cards */
     uint8_t theme;                          /* added: 0 (older records) = Dark */
     uint8_t tuner_mono;                     /* added: 0 (older records) = the strummed view on */
+    uint8_t io_cut[SETTINGS_JACKS];         /* added: 100 - each jack's volume, so 0 (older records) = 100 */
+    uint8_t master_out;                     /* added: 0 (older records) = L and R */
 };
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
@@ -36,7 +39,10 @@ struct stored {
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
 const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
 
-static const struct settings defaults = { 60, 440, 1, 0, 0, 0, SPILL_DEFAULT, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static const struct settings defaults = {
+    .brightness = 60, .a4 = 440, .tuner_mute = 1, .spill = SPILL_DEFAULT,
+    .io_vol = { 100, 100, 100, 100, 100, 100 }, .master_out = MASTER_LR,
+};
 static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */
 static uint8_t clock_started;               /* settings_start_clock ran: the watchdogs are armed */
 
@@ -70,6 +76,9 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->scene_view = s->scene_view;
     o->theme = s->theme;
     o->tuner_mono = s->tuner_mono;
+    for (int j = 0; j < SETTINGS_JACKS; j++)
+        o->io_cut[j] = (uint8_t)(100 - (s->io_vol[j] <= 100 ? s->io_vol[j] : 100));
+    o->master_out = s->master_out;
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -97,6 +106,9 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->scene_view = o.scene_view < SETTINGS_SCENE_VIEWS ? o.scene_view : 0;
     s->theme = o.theme < SETTINGS_THEMES ? o.theme : 0;
     s->tuner_mono = o.tuner_mono == 1;
+    for (int j = 0; j < SETTINGS_JACKS; j++)
+        s->io_vol[j] = (uint8_t)(o.io_cut[j] <= 100 ? 100 - o.io_cut[j] : 100);
+    s->master_out = o.master_out < SETTINGS_MASTER_OUTS ? o.master_out : MASTER_LR;
 }
 
 void settings_apply(const struct settings *s)
@@ -104,6 +116,7 @@ void settings_apply(const struct settings *s)
     generation++;
     display_backlight(s->brightness);
     cabir_set_in_use(!s->cab_original);         /* the chain follows at its next build */
+    io_volume_apply(s);
     engine_set_spill(settings_spill_ms[s->spill < SETTINGS_SPILL_CHOICES ? s->spill : SPILL_DEFAULT]);
     uint8_t clock = s->cpu_clock < SETTINGS_CPU_CHOICES ? s->cpu_clock : 0;
     if (clock_started && clock != clock_applied) {     /* at once; a crash with it on turns it off (app/recovery.c) */
@@ -134,7 +147,8 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->scene_manual == defaults.scene_manual && s->drum_user == defaults.drum_user &&
         s->language == defaults.language && s->ctl_list == defaults.ctl_list &&
         s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view && s->theme == defaults.theme &&
-        s->tuner_mono == defaults.tuner_mono)
+        s->tuner_mono == defaults.tuner_mono && s->master_out == defaults.master_out &&
+        memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     int err = settings_record_write(src, &now, sizeof now);

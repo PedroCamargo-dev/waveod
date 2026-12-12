@@ -57,6 +57,31 @@ Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `Input level` | The input level before the effects, −20 to +20 dB (`0 dB` as the pedal comes). |
 | `Cab sound on` | Which outputs get the Cab and IR blocks: `Left and right` (as the pedal comes), `Left only`, `Right only` or `Neither`. The other output gets the same sound without them, for example to feed a real guitar amp. See [the Cab block](../cab.md). |
 | `Aux in level` | The volume of the AUX IN jack, 0 to 100 (`50` as the pedal comes). |
+| `Volumes` | What the **MASTER** knob turns. Shown only: tap it, or tap the group again, for the jacks' volumes ([below](#volumes)). |
+
+#### Volumes
+
+Every jack has a volume of its own, 0 to 100: `Input`, `FX return` and `Aux in` on the top row, `Out L`, `Out R` and
+`FX send` below. 100 is the jack as it comes (as the pedal comes), 50 is −12 dB, 0 is silence. The line under the
+title says `Normal I/O` (the FX loop jacks are the FX Loop block's) or `Expanded I/O` (a row of the chain starts or
+ends at the FX return, the FX send or the aux in, [Rows with their own input and output](04-chain.md#rows-with-their-own-input-and-output));
+a jack a row uses is tagged `Row 2`. The `Aux in` volume comes on top of `Aux in level`, and also applies to a row
+that plays the aux in.
+
+At the right of the bar, `MASTER` and what it turns: `L + R` (as the pedal comes: both outputs, each at its volume,
+tagged `× MASTER`), or `L`, `R` or `Send` alone. The output the knob turns alone shows the knob's level, grey; the
+other two follow only their volume here. Changing it never makes an output jump: an output leaving the knob keeps
+its level as its volume, and the knob turns nothing (the bar says `Turn MASTER to 65 to take over`, in amber) until
+you turn it to the level of the output it takes.
+
+| Control | What it does |
+|---|---|
+| **MENU knob**: turn or push | The other row (inputs or outputs). |
+| **Knobs 1, 2, 3** | The volumes of the row ringed in white. |
+| Tap a card | Select its row. |
+| Drag a card sideways | Its volume. |
+| Tap `L + R`, `L`, `R` or `Send` | What **MASTER** turns. |
+| **EXIT**, **GLOBAL** or **‹** | Back to the settings. The volumes are stored then. |
 
 ### `Tuner`
 

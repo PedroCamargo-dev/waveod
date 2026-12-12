@@ -1875,7 +1875,17 @@ export type MsgKey =
   | 'perf.bench_file'
   | 'perf.runs'
   | 'perf.blocks_label'
-  | 'pedal.sub';
+  | 'pedal.sub'
+  | 'global.card_volumes'
+  | 'global.vol_input'
+  | 'global.vol_return'
+  | 'global.vol_aux'
+  | 'global.vol_out_l'
+  | 'global.vol_out_r'
+  | 'global.vol_send'
+  | 'global.master_out'
+  | 'global.master_out_hint'
+  | 'global.volumes_note';
 
 export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
   'en': {
@@ -3752,6 +3762,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Measured effects",
     "perf.blocks_label": "Blocks",
     "pedal.sub": "The pedal itself: its firmware, its memory, its timing",
+    "global.card_volumes": "Volumes",
+    "global.vol_input": "Input",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Out L",
+    "global.vol_out_r": "Out R",
+    "global.vol_send": "FX send",
+    "global.master_out": "MASTER turns",
+    "global.master_out_hint": "Both main outputs (as the pedal comes), or one output alone: the others then follow only their volume here. Changing it moves no output: the knob waits until it is turned to their level.",
+    "global.volumes_note": "Each jack's own volume: 100 is the jack as it comes, 50 is −12 dB. The output MASTER turns alone shows the knob's level.",
   },
   'pt-BR': {
     "shared.curve.linear": "LINEAR",
@@ -5627,6 +5647,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Efeitos medidos",
     "perf.blocks_label": "Blocos",
     "pedal.sub": "O próprio pedal: o firmware, a memória, o tempo do som",
+    "global.card_volumes": "Volumes",
+    "global.vol_input": "Entrada",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Saída L",
+    "global.vol_out_r": "Saída R",
+    "global.vol_send": "FX send",
+    "global.master_out": "O MASTER controla",
+    "global.master_out_hint": "As duas saídas principais (como o pedal vem) ou uma saída sozinha: as outras passam a seguir só o volume daqui. Trocar não muda o nível de nenhuma saída: o knob espera ser girado até o nível delas.",
+    "global.volumes_note": "O volume de cada jack: 100 é o jack como vem, 50 é −12 dB. A saída que o MASTER controla sozinho mostra o nível do knob.",
   },
   'es': {
     "shared.curve.linear": "LINEAL",
@@ -7502,6 +7532,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Efectos medidos",
     "perf.blocks_label": "Bloques",
     "pedal.sub": "El propio pedal: su firmware, su memoria, su latencia",
+    "global.card_volumes": "Volúmenes",
+    "global.vol_input": "Entrada",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Salida L",
+    "global.vol_out_r": "Salida R",
+    "global.vol_send": "FX send",
+    "global.master_out": "MASTER mueve",
+    "global.master_out_hint": "Las dos salidas principales (de fábrica) o una salida sola: las demás siguen solo su volumen aquí. Cambiarlo no mueve ninguna salida: el knob espera a que lo gires hasta su nivel.",
+    "global.volumes_note": "El volumen de cada jack: 100 es el jack tal cual, 50 es −12 dB. La salida que MASTER mueve sola muestra el nivel del knob.",
   },
   'de': {
     "shared.curve.linear": "LINEAR",
@@ -9377,6 +9417,16 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Gemessene Effekte",
     "perf.blocks_label": "Blöcke",
     "pedal.sub": "Das Pedal selbst: Firmware, Speicher, Latenz",
+    "global.card_volumes": "Lautstärken",
+    "global.vol_input": "Eingang",
+    "global.vol_return": "FX Return",
+    "global.vol_aux": "Aux In",
+    "global.vol_out_l": "Ausgang L",
+    "global.vol_out_r": "Ausgang R",
+    "global.vol_send": "FX Send",
+    "global.master_out": "MASTER regelt",
+    "global.master_out_hint": "Beide Hauptausgänge (ab Werk) oder einen Ausgang allein: die anderen folgen dann nur ihrer Lautstärke hier. Ein Wechsel ändert keinen Pegel: der Regler wartet, bis er auf ihren Pegel gedreht wird.",
+    "global.volumes_note": "Die eigene Lautstärke jeder Buchse: 100 ist die Buchse wie ab Werk, 50 sind −12 dB. Der Ausgang, den MASTER allein regelt, zeigt den Pegel des Reglers.",
   },
   'it': {
     "shared.curve.linear": "LINEARE",
@@ -11252,5 +11302,15 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Effetti misurati",
     "perf.blocks_label": "Blocchi",
     "pedal.sub": "Il pedale stesso: firmware, memoria, latenza",
+    "global.card_volumes": "Volumi",
+    "global.vol_input": "Ingresso",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Uscita L",
+    "global.vol_out_r": "Uscita R",
+    "global.vol_send": "FX send",
+    "global.master_out": "MASTER regola",
+    "global.master_out_hint": "Le due uscite principali (di fabbrica) o un'uscita sola: le altre seguono solo il loro volume qui. Cambiarlo non sposta nessuna uscita: la manopola aspetta di essere girata fino al loro livello.",
+    "global.volumes_note": "Il volume di ogni jack: 100 è il jack così com'è, 50 è −12 dB. L'uscita che MASTER regola da sola mostra il livello della manopola.",
   },
 };

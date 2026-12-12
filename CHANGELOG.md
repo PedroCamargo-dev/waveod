@@ -2,6 +2,18 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- Volumes for every jack: Settings › `Input and output` › `Volumes` (tap the group again) gives the input, FX
+  return, AUX IN, Out L, Out R and FX send a volume of their own, 0 to 100 (100 is the jack as it comes, 50 is
+  −12 dB). They work with the plain I/O, where the FX loop jacks are the FX Loop block's, and with the expanded I/O,
+  where rows of the chain start or end at the FX return, the FX send or the aux in; the screen says which, and tags
+  the jack a row uses. The bar at the top chooses what the **MASTER** knob turns: `L + R` (as the pedal comes, each
+  output at its volume), or `L`, `R` or `Send` alone, the other outputs then following only their volume on the
+  screen. Changing it moves no output: an output leaving the knob keeps its level as its volume, and the knob waits
+  (`Turn MASTER to 65 to take over`) until it is turned to the level of the output it takes. Also in waveod Studio,
+  Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
+
 ## v0.5.0
 
 A new look on the pedal and in waveod Studio, with colour themes; presets that can be deleted, Auto cab and the

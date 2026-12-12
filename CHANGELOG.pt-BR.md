@@ -2,6 +2,18 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- Volume para cada jack: Settings › `Input and output` › `Volumes` (toque o grupo de novo) dá à entrada, ao FX
+  return, ao AUX IN, à Out L, à Out R e ao FX send um volume próprio, de 0 a 100 (100 é o jack como ele vem, 50 é
+  −12 dB). Funciona com o I/O normal, em que os jacks do FX loop são do bloco FX Loop, e com o I/O expandido, em que
+  linhas da cadeia começam ou terminam no FX return, no FX send ou no aux in; a tela diz qual dos dois e marca o
+  jack que uma linha usa. A barra do topo escolhe o que o knob **MASTER** controla: `L + R` (de fábrica, cada saída
+  no seu volume), ou só `L`, `R` ou `Send`, e as outras saídas passam a seguir só o volume da tela. Trocar não muda
+  o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`Turn
+  MASTER to 65 to take over`) até ser girado ao nível da saída que ele passa a controlar. Também no waveod Studio,
+  Global › `Volumes`. Ver [docs/io_volume.md](docs/io_volume.md).
+
 ## v0.5.0
 
 Um visual novo na pedaleira e no waveod Studio, com temas de cores; presets que podem ser apagados, Auto cab e o

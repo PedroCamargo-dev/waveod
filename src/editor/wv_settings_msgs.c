@@ -10,13 +10,16 @@
  * GLOBAL screen does (scr_settings.c: the same ranges and the same effects: applied at once, the chain rebuilt
  * for the Cab / IR engine...), and stops at the first it refuses (-10 an unknown setting, -11 a read-only one,
  * -12 a value it does not take); what was changed stays. The system's own values come read only (model/sysmon.h:
- * the CPU's temperature now, its highest and lowest since start-up, in degrees C; NaN when unknown). Both records are written after 2 s without changes
+ * the CPU's temperature now, its highest and lowest since start-up, in degrees C; NaN when unknown). Each jack's
+ * own volume and what MASTER turns (model/io_volume.h) are waveod's too; the volume of the output MASTER turns alone
+ * reads as the knob's level and refuses a put (-11). Both records are written after 2 s without changes
  * (globals_touch / settings_touch), and the pedal's screens redraw (globals_generation / settings_generation).
  */
 #include "editor/server.h"
 #include "fw/bytes.h"
 #include "model/assign.h"
 #include "model/globals.h"
+#include "model/io_volume.h"
 #include "model/settings.h"
 #include "model/sysmon.h"
 #include "ui/i18n_msgs.h"
@@ -37,10 +40,13 @@ enum wv_setting {
     WS_CPU_CLOCK,
     WS_SCENE_VIEW,
     WS_TUNER_MONO,
+    WS_MASTER_OUT,                          /* what MASTER turns (model/io_volume.h) */
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* the global EQ: WS_EQ + enum eq_param */
     WS_EQ = 64,
+    /* each jack's own volume: WS_IO_VOL + enum io_jack (after the EQ's 64..94) */
+    WS_IO_VOL = 96,
 };
 
 #define RO 1                                /* flags: read only (set on the pedal: the calibration) */
@@ -88,6 +94,13 @@ static const struct range {
     { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
     { WS_TUNER_MONO, 0, 0, 1, 1 },          /* 1 the tuner reads one note only (no strummed view) */
+    { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send */
+    { WS_IO_VOL + JACK_INPUT, 0, 0, 100, 1 },  /* the jacks' volumes, 100 = as they come */
+    { WS_IO_VOL + JACK_RETURN, 0, 0, 100, 1 },
+    { WS_IO_VOL + JACK_AUX, 0, 0, 100, 1 },
+    { WS_IO_VOL + JACK_OUT_L, 0, 0, 100, 1 },
+    { WS_IO_VOL + JACK_OUT_R, 0, 0, 100, 1 },
+    { WS_IO_VOL + JACK_SEND, 0, 0, 100, 1 },
     { WS_CPU_TEMP, RO, -40, 125, 0 },       /* degrees C, tenths (NaN: no sensor reading) */
     { WS_CPU_TEMP_MAX, RO, -40, 125, 0 },
     { WS_CPU_TEMP_MIN, RO, -40, 125, 0 },
@@ -159,12 +172,15 @@ static float value_of(int id)
     case WS_CPU_CLOCK: return st->cpu_clock;
     case WS_SCENE_VIEW: return st->scene_view;
     case WS_TUNER_MONO: return st->tuner_mono;
+    case WS_MASTER_OUT: return st->master_out;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
     }
     if (id >= WS_EQ && id < WS_EQ + EQ_PARAMS)
         return g->eq[id - WS_EQ];
+    if (id >= WS_IO_VOL && id < WS_IO_VOL + SETTINGS_JACKS)
+        return io_volume_level(st, id - WS_IO_VOL);     /* the knob's level for the output it turns alone */
     return 0;
 }
 
@@ -202,6 +218,14 @@ static int set(int id, float value)
         case WS_LANGUAGE: st->language = (uint8_t)v; break;     /* the UI builds its screens again (ui_tick) */
         case WS_CPU_CLOCK: st->cpu_clock = (uint8_t)v; break;     /* at once (settings_apply below) */
         case WS_SCENE_VIEW: st->scene_view = (uint8_t)v; break;   /* the scenes tab builds itself again */
+        case WS_MASTER_OUT: io_volume_target(st, v); break;       /* the volumes move so that nothing jumps */
+        default:                                                  /* a jack's volume */
+            if (id >= WS_IO_VOL && id < WS_IO_VOL + SETTINGS_JACKS) {
+                if (st->master_out != MASTER_LR && io_volume_on_knob(st, id - WS_IO_VOL))
+                    return -11;             /* the output MASTER turns alone: the knob sets it */
+                st->io_vol[id - WS_IO_VOL] = (uint8_t)v;
+            }
+            break;
         case WS_SCENE_MANUAL:
             st->scene_manual = v != 0;
             srv.rig->scene_auto = !st->scene_manual;

@@ -11,6 +11,7 @@
 #include "midi/midi.h"
 #include "model/drum_user.h"
 #include "model/globals.h"
+#include "model/io_volume.h"
 #include "model/rig.h"
 #include "model/settings.h"
 #include "model/sysmon.h"
@@ -76,7 +77,7 @@ void app_init(void)
     usb_device_init(globals.usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
     midi_init(&midi_handlers);              /* configured by globals_apply */
     rig_set_global_tempo(&rig, globals.tempo_mode ? globals.bpm : 0);
-    engine_set_master(input_pot(POT_MASTER));
+    io_volume_knob(input_pot(POT_MASTER));         /* or held after a change of what it turns */
     audio_start(engine_audio);
     globals_apply(&globals);                /* after audio_start: the input mode is on the shift register */
     drum_user_init(&settings, &globals);    /* MEUS RITMOS: the pattern chosen last */
@@ -113,7 +114,7 @@ void app_step(void)
     int n = input_poll(ev, MAX_EVENTS);
     for (int i = 0; i < n; i++)
         ui_input(&ev[i]);
-    engine_set_master(input_pot(POT_MASTER));
+    io_volume_knob(input_pot(POT_MASTER));         /* or held after a change of what it turns */
     editor_set_master(input_pot(POT_MASTER));
     usb_device_poll();
     midi_set_tempo(rig_tempo(&rig));
