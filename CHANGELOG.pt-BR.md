@@ -21,6 +21,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
   parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`. Ver
   [docs/eq_profiles.md](docs/eq_profiles.md).
+- Pro EQ, um efeito novo em EQ: a EQ global como um bloco que pode ir em qualquer ponto da cadeia. O mesmo low cut,
+  low shelf, quatro bandas, high shelf, high cut e level, com os mesmos filtros. Um bloco tem 15 knobs, então o Q
+  fica fixo em 0,71 (o padrão da EQ global); os cortes mostram `Off` no extremo e uma banda em 0 dB fica de fora.
+  Ele vem junto com o firmware.
 
 ## v0.5.0
 

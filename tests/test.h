@@ -61,6 +61,7 @@ void test_blocks_catalog(void);
 void test_mods(void);
 void test_drives(void);
 void test_chorus(void);
+void test_pro_eq(void);
 void test_modfx(void);
 void test_delay(void);
 void test_reverb(void);

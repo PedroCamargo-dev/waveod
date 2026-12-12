@@ -61,6 +61,7 @@ int main(int argc, char **argv)
     test_mods();
     test_drives();
     test_chorus();
+    test_pro_eq();
     test_modfx();
     test_delay();
     test_reverb();
