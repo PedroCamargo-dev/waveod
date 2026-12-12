@@ -24,8 +24,10 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--store-apply") == 0 && i + 3 < argc)
             return store_apply(argv[i + 1], argv[i + 2], argv[i + 3]);
+        #ifdef WAVEOD_ENABLE_LOOPER_DRUM
         if (strcmp(argv[i], "--drums-apply") == 0 && i + 3 < argc)
             return drums_apply(argv[i + 1], argv[i + 2], argv[i + 3]);
+#endif
         if (strcmp(argv[i], "--irfs-apply") == 0 && i + 3 < argc)
             return irfs_apply(argv[i + 1], argv[i + 2], argv[i + 3]);
         if (strcmp(argv[i], "--dsp-apply") == 0 && i + 2 < argc)
@@ -34,11 +36,13 @@ int main(int argc, char **argv)
             return cab_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--route-apply") == 0 && i + 2 < argc)
             return route_apply(argv[i + 1], argv[i + 2]);
+        #ifdef WAVEOD_ENABLE_LOOPER_DRUM
         if (strcmp(argv[i], "--looper") == 0) {     /* the looper's tests alone */
             test_looper();
             printf("%d checks, %d failed\n", test_checks, test_failures);
             return test_failures ? 1 : 0;
         }
+#endif
         if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc)
             dump = argv[++i];
         else
@@ -49,7 +53,9 @@ int main(int argc, char **argv)
     test_overload();
     test_safety();
     test_globals();
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     test_looper();
+#endif
     test_route_insert();
     test_lanes();
     test_favorites();
@@ -85,7 +91,9 @@ int main(int argc, char **argv)
         test_latency();
         test_assign();
         test_route();
+        #ifdef WAVEOD_ENABLE_LOOPER_DRUM
         test_drums();
+#endif
         test_loader(dump);
         test_spill();
         test_blocks_catalog();

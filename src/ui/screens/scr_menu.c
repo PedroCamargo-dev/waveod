@@ -7,8 +7,10 @@
  *
  * Controls: MENU turns = a card (a white ring), MENU press = open it, EXIT = back. Touch: tap a card = open it.
  */
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
 #include "engine/looper.h"
+#endif
 #include "engine/pools.h"
 #include "model/globals.h"
 #include "model/settings.h"
@@ -52,8 +54,13 @@ static const struct {
     [P_TUNER] = { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, SCR_TUNER, 1 },
     [P_PRESETS] = { MSG_MENU_CARD_PRESETS, &icon_g_presets, SCR_PRESETS, 0 },
     [P_CONTROLS] = { MSG_MENU_CARD_CONTROLS, &icon_g_controls, SCR_CONTROL_MAP, 0 },
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     [P_LOOPER] = { MSG_FSKEYS_FN_LOOPER, &icon_m_looper, SCR_LOOPER, 0 },
     [P_DRUMS] = { MSG_FSKEYS_FN_DRUM, &icon_m_drum, SCR_DRUM, 0 },
+#else
+    [P_LOOPER] = { 0, 0, 0, 0 },
+    [P_DRUMS] = { 0, 0, 0, 0 },
+#endif
     [P_EQ] = { MSG_MENU_CARD_EQ, &icon_g_eq, SCR_EQ, 0 },
     [P_SETTINGS] = { MSG_MENU_CARD_SETTINGS, &icon_m_global, SCR_SETTINGS, 0 },
 };
@@ -179,6 +186,7 @@ static void subs(struct ui_ctx *ui)
     theme_set_text(s.sub[P_TUNER], text);
     lv_snprintf(text, sizeof text, T(MSG_MENU_BANK_OF), r->index / 4 + 1, PRESET_COUNT / 4);
     theme_set_text(s.sub[P_PRESETS], text);
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     struct looper_status st;
     looper_status(&st);
     uint16_t loop = st.armed && st.state == LOOP_EMPTY ? MSG_MENU_LOOP_ARMED
@@ -190,6 +198,10 @@ static void subs(struct ui_ctx *ui)
     theme_set_text(s.sub[P_LOOPER], loop ? T(loop) : "");
     theme_set_text(s.sub[P_DRUMS], !drums_available() ? ""
                                    : T(drums_playing() ? MSG_MENU_DRUM_PLAYING : MSG_MENU_DRUM_STOPPED));
+#else
+    theme_set_text(s.sub[P_LOOPER], "");
+    theme_set_text(s.sub[P_DRUMS], "");
+#endif
     theme_set_text(s.sub[P_EQ], T(ui->globals->eq_on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
 }
 
