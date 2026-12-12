@@ -345,10 +345,10 @@ jobs:
           cache: npm
           cache-dependency-path: studio/ui/package-lock.json
 
-      - name: clang and Ninja
+      - name: clang, Ninja and SDL2
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang ninja-build
+          sudo apt-get install -y clang ninja-build libsdl2-dev
 
       - name: Translations (docs/i18n.md)
         run: python tools/i18n.py check --strict
