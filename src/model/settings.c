@@ -31,6 +31,8 @@ struct stored {
     uint8_t tuner_mono;                     /* added: 0 (older records) = the strummed view on */
     uint8_t io_cut[SETTINGS_JACKS];         /* added: 100 - each jack's volume, so 0 (older records) = 100 */
     uint8_t master_out;                     /* added: 0 (older records) = L and R */
+    uint8_t eq_profile;                     /* added: 0 (older records) = the first global EQ profile */
+    uint8_t eq_outs;                        /* added: the global EQ's outputs ^ L + R, so 0 (older records) = L + R */
 };
 
 #define STORED_V1 6                         /* the first layout, up to a4 */
@@ -41,7 +43,7 @@ const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 81
 
 static const struct settings defaults = {
     .brightness = 60, .a4 = 440, .tuner_mute = 1, .spill = SPILL_DEFAULT,
-    .io_vol = { 100, 100, 100, 100, 100, 100 }, .master_out = MASTER_LR,
+    .io_vol = { 100, 100, 100, 100, 100, 100 }, .master_out = MASTER_LR, .eq_outs = GEQ_OUT_DEFAULT,
 };
 static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */
 static uint8_t clock_started;               /* settings_start_clock ran: the watchdogs are armed */
@@ -79,6 +81,8 @@ static void to_stored(const struct settings *s, struct stored *o)
     for (int j = 0; j < SETTINGS_JACKS; j++)
         o->io_cut[j] = (uint8_t)(100 - (s->io_vol[j] <= 100 ? s->io_vol[j] : 100));
     o->master_out = s->master_out;
+    o->eq_profile = s->eq_profile;
+    o->eq_outs = (uint8_t)((s->eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -109,6 +113,8 @@ void settings_load(struct settings *s, const struct preset_source *src)
     for (int j = 0; j < SETTINGS_JACKS; j++)
         s->io_vol[j] = (uint8_t)(o.io_cut[j] <= 100 ? 100 - o.io_cut[j] : 100);
     s->master_out = o.master_out < SETTINGS_MASTER_OUTS ? o.master_out : MASTER_LR;
+    s->eq_profile = o.eq_profile < EQ_PROFILES ? o.eq_profile : 0;
+    s->eq_outs = (uint8_t)((o.eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
 }
 
 void settings_apply(const struct settings *s)
@@ -117,6 +123,7 @@ void settings_apply(const struct settings *s)
     display_backlight(s->brightness);
     cabir_set_in_use(!s->cab_original);         /* the chain follows at its next build */
     io_volume_apply(s);
+    engine_set_global_eq_outs(s->eq_outs);
     engine_set_spill(settings_spill_ms[s->spill < SETTINGS_SPILL_CHOICES ? s->spill : SPILL_DEFAULT]);
     uint8_t clock = s->cpu_clock < SETTINGS_CPU_CHOICES ? s->cpu_clock : 0;
     if (clock_started && clock != clock_applied) {     /* at once; a crash with it on turns it off (app/recovery.c) */
@@ -148,6 +155,7 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->language == defaults.language && s->ctl_list == defaults.ctl_list &&
         s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view && s->theme == defaults.theme &&
         s->tuner_mono == defaults.tuner_mono && s->master_out == defaults.master_out &&
+        s->eq_profile == defaults.eq_profile && s->eq_outs == defaults.eq_outs &&
         memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */

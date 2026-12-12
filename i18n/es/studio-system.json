@@ -338,5 +338,13 @@
   "studio.global.vol_send": "FX send",
   "studio.global.master_out": "MASTER mueve",
   "studio.global.master_out_hint": "Las dos salidas principales (de fábrica) o una salida sola: las demás siguen solo su volumen aquí. Cambiarlo no mueve ninguna salida: el knob espera a que lo gires hasta su nivel.",
-  "studio.global.volumes_note": "El volumen de cada jack: 100 es el jack tal cual, 50 es −12 dB. La salida que MASTER mueve sola muestra el nivel del knob."
+  "studio.global.volumes_note": "El volumen de cada jack: 100 es el jack tal cual, 50 es −12 dB. La salida que MASTER mueve sola muestra el nivel del knob.",
+  "studio.eq.profiles": "Perfiles",
+  "studio.eq.profile_title": "Usar el perfil {n} (doble clic en el activo para renombrarlo)",
+  "studio.eq.rename": "Renombrar",
+  "studio.eq.copy_to": "Copiar a…",
+  "studio.eq.in_preset": "En este preset",
+  "studio.eq.in_preset_title": "El preset editado usa este perfil al cargarse (se guarda con el preset)",
+  "studio.eq.outputs": "Salidas",
+  "studio.eq.send_note": "El EQ en SEND solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop."
 }

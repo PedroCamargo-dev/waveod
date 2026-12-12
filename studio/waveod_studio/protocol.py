@@ -34,7 +34,8 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_NAME,                                                                                # protocol 12
  EDIT_INSERT,                                                                              # protocol 16
  EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE,                                          # protocol 18: lanes
- EDIT_SCENE_FILL) = range(24)                                                              # protocol 24
+ EDIT_SCENE_FILL,                                                                          # protocol 24
+ EDIT_EQ_PROFILE) = range(25)                                                              # protocol 25
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -44,6 +45,8 @@ CLOCKS = 0x1F000027                                                 # protocol 2
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
 LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
+EQ_PROFILES = 0x1F00002B                                            # protocol 25: the global EQ's profiles
+EQ_PROFILE_COUNT = 10
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -60,6 +63,8 @@ SETTING_IDS = dict(
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
     tuner_mono=43,                                                  # 1: the tuner reads one note only (no strummed view)
     master_out=44,                                                  # what MASTER turns: 0 L + R, 1 L, 2 R, 3 FX send
+    eq_profile=45,                                                  # protocol 25: the global EQ profile playing, 0..9
+    eq_outs=46,                                                     # the global EQ's outputs: bit 0 L, 1 R, 2 FX send
     vol_input=96, vol_return=97, vol_aux=98,                        # each jack's own volume, 0..100 (100 = as it comes)
     vol_out_l=99, vol_out_r=100, vol_send=101,
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
@@ -675,6 +680,8 @@ class Pedal:
                     slot, knob = r.u8(), r.u8()
                     params.append(dict(slot=slot, knob=knob, values=[r.f32() for _ in range(4)]))
                 out['scenes'] = dict(on=on, params=params)
+            elif tag == 4:                  # protocol 25: the global EQ profile the preset plays (-1 = none)
+                out['eq_profile'] = r.u8() - 1
             else:
                 break
         return out
@@ -715,6 +722,24 @@ class Pedal:
         if op == EDIT_PARAM and out['result'] == 0 and r.left():
             out['param'] = _param(r, b)
         return out
+
+    # ------------------------------------------------------------------ the global EQ's profiles (protocol 25)
+    def eq_profiles(self, op=0, profile=0, name=None):
+        """the profiles: dict(playing, profiles=[dict(on, name)]); op 1 names `profile` `name`, op 2 copies the EQ
+        playing into `profile` (its name kept). A refusal raises PedalError."""
+        payload = struct.pack('<II', op, profile)
+        if name is not None:
+            t = str(name).encode('utf-8')[:12]
+            payload += bytes([len(t)]) + t
+        r = _Reader(self.request(EQ_PROFILES, payload, timeout=8.0))
+        err, playing, count = r.i32(), r.u8(), r.u8()
+        if err:
+            raise PedalError((ERRORS if err == -11 else SETTING_ERRORS).get(err) or tr('py.err_n', n=err))
+        profiles = []
+        for _ in range(count):
+            on = bool(r.u8())
+            profiles.append(dict(on=on, name=r.text()))
+        return dict(playing=playing, profiles=profiles)
 
     # ------------------------------------------------------------------ the GLOBAL screen's settings (protocol 9)
     def settings(self):

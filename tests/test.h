@@ -52,6 +52,7 @@ void test_scenes(void);
 void test_controls(void);
 void test_autocab(void);
 void test_io_volume(void);
+void test_eq_profile(void);
 void test_break_module(uint32_t id);  /* an effect whose module does not load (test_scenes.c's engine), 0 = none */
 void test_latency(void);
 void test_cabir(void);

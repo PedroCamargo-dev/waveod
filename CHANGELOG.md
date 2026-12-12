@@ -13,6 +13,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   screen. Changing it moves no output: an output leaving the knob keeps its level as its volume, and the knob waits
   (`Turn MASTER to 65 to take over`) until it is turned to the level of the output it takes. Also in waveod Studio,
   Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
+- Ten output EQ profiles, and the outputs the EQ is on. Each profile is a whole EQ with a name (for the PA, the
+  headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename`,
+  `Copy to...` another, or `In this preset` so the preset plays it when it loads. The footswitch and MIDI functions
+  `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −` switch from the floor. `Outputs` puts the EQ
+  on `L`, `R` and/or `SEND` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
+  and the screen says so. Every change of the EQ now glides instead of jumping, so a profile can be switched while
+  playing; held still on `L + R` the EQ is the original's, bit for bit. Also in waveod Studio, Global ›
+  `Output EQ`. See [docs/eq_profiles.md](docs/eq_profiles.md).
 
 ## v0.5.0
 

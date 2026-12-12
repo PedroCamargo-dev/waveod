@@ -14,10 +14,18 @@
  * own volume and what MASTER turns (model/io_volume.h) are waveod's too; the volume of the output MASTER turns alone
  * reads as the knob's level and refuses a put (-11). Both records are written after 2 s without changes
  * (globals_touch / settings_touch), and the pedal's screens redraw (globals_generation / settings_generation).
+ * Protocol 25: the global EQ profile playing (a put plays another: the EQ parameters then read as its) and the
+ * outputs the EQ is on. The profiles' names and copies: 0x1F00002B (eq_profiles below).
+ *
+ *   0x1F00002B EQ profiles {u32 op, u32 profile, u8 n, n bytes}
+ *                          -> {i32 error, u8 playing, u8 count, per profile {u8 EQ on, u8 name length, name}}
+ *              op 0 = just the list, 1 = profile's name = the text, 2 = the EQ playing copied into profile (its
+ *              name kept); error -12 a profile or op it does not take, -11 the flash refused
  */
 #include "editor/server.h"
 #include "fw/bytes.h"
 #include "model/assign.h"
+#include "model/eq_profile.h"
 #include "model/globals.h"
 #include "model/io_volume.h"
 #include "model/settings.h"
@@ -41,6 +49,8 @@ enum wv_setting {
     WS_SCENE_VIEW,
     WS_TUNER_MONO,
     WS_MASTER_OUT,                          /* what MASTER turns (model/io_volume.h) */
+    WS_EQ_PROFILE,                          /* the global EQ profile playing (model/eq_profile.h) */
+    WS_EQ_OUTS,                             /* the outputs the global EQ is on: bit 0 L, 1 R, 2 FX send */
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* the global EQ: WS_EQ + enum eq_param */
@@ -95,6 +105,8 @@ static const struct range {
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
     { WS_TUNER_MONO, 0, 0, 1, 1 },          /* 1 the tuner reads one note only (no strummed view) */
     { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send */
+    { WS_EQ_PROFILE, 0, 0, EQ_PROFILES - 1, 1 },  /* the global EQ profile playing: its EQ is WS_EQ.. */
+    { WS_EQ_OUTS, 0, 1, GEQ_OUT_ALL, 1 },   /* the global EQ's outputs: bit 0 L, 1 R, 2 FX send (at least one) */
     { WS_IO_VOL + JACK_INPUT, 0, 0, 100, 1 },  /* the jacks' volumes, 100 = as they come */
     { WS_IO_VOL + JACK_RETURN, 0, 0, 100, 1 },
     { WS_IO_VOL + JACK_AUX, 0, 0, 100, 1 },
@@ -173,6 +185,8 @@ static float value_of(int id)
     case WS_SCENE_VIEW: return st->scene_view;
     case WS_TUNER_MONO: return st->tuner_mono;
     case WS_MASTER_OUT: return st->master_out;
+    case WS_EQ_PROFILE: return eq_profile_active();
+    case WS_EQ_OUTS: return st->eq_outs;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
@@ -206,6 +220,8 @@ static int set(int id, float value)
     if (!(value == value) || value < r->min - 0.5f || value > r->max + 0.5f)
         return -12;
     int v = round_int(value);
+    if (id == WS_EQ_PROFILE)                /* the playing one written first, then the other plays (EQ glides) */
+        return eq_profile_select(v) < 0 ? -12 : 0;
     if (id >= WS_A4) {
         switch (id) {
         case WS_A4: st->a4 = (uint16_t)v; break;
@@ -219,6 +235,7 @@ static int set(int id, float value)
         case WS_CPU_CLOCK: st->cpu_clock = (uint8_t)v; break;     /* at once (settings_apply below) */
         case WS_SCENE_VIEW: st->scene_view = (uint8_t)v; break;   /* the scenes tab builds itself again */
         case WS_MASTER_OUT: io_volume_target(st, v); break;       /* the volumes move so that nothing jumps */
+        case WS_EQ_OUTS: st->eq_outs = (uint8_t)v; break;
         default:                                                  /* a jack's volume */
             if (id >= WS_IO_VOL && id < WS_IO_VOL + SETTINGS_JACKS) {
                 if (st->master_out != MASTER_LR && io_volume_on_knob(st, id - WS_IO_VOL))
@@ -339,4 +356,52 @@ void msg_waveod_settings(const struct msg *m)
     put32le(out, (uint32_t)err);
     put32le(out + 4, bad);
     reply(m->cmd, out, 8 + list(8));
+}
+
+/* the profiles' list into out; its length */
+static unsigned eq_list(int err)
+{
+    put32le(out, (uint32_t)err);
+    out[4] = (uint8_t)eq_profile_active();
+    out[5] = EQ_PROFILES;
+    unsigned at = 6;
+    for (int i = 0; i < EQ_PROFILES; i++) {
+        char name[EQ_PROFILE_NAME + 1];
+        float eq[EQ_PARAMS];
+        uint8_t on;
+        eq_profile_name(i, name);
+        eq_profile_get(i, eq, &on);
+        unsigned n = (unsigned)strlen(name);
+        out[at] = on;
+        out[at + 1] = (uint8_t)n;
+        memcpy(out + at + 2, name, n);
+        at += 2 + n;
+    }
+    return at;
+}
+
+void msg_waveod_eq_profiles(const struct msg *m)
+{
+    uint32_t op = msg_word(m, 2), i = msg_word(m, 3);
+    int err = 0;
+    if (op == 1 || op == 2) {
+        if (i >= EQ_PROFILES) {
+            err = -12;
+        } else if (op == 1) {
+            char name[EQ_PROFILE_NAME + 1];
+            unsigned n = m->len > 16 ? m->data[16] : 0;
+            if (n > EQ_PROFILE_NAME)
+                n = EQ_PROFILE_NAME;
+            if (17 + n > m->len)
+                n = m->len > 17 ? m->len - 17 : 0;
+            memcpy(name, m->data + 17, n);
+            name[n] = 0;
+            err = eq_profile_rename((int)i, name) ? -11 : 0;
+        } else {
+            err = eq_profile_copy((int)i) ? -11 : 0;
+        }
+    } else if (op != 0) {
+        err = -12;
+    }
+    reply(m->cmd, out, eq_list(err));
 }

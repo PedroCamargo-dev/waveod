@@ -307,6 +307,25 @@ At the right of the top bar:
 
 The pedal stores the EQ when you leave the screen; if that fails it says `Could not save the EQ`.
 
+### Profiles and outputs
+
+The EQ has ten profiles, each a whole EQ with a name (`EQ 1` to `EQ 10` as the pedal comes): one for the PA, one
+for headphones, one for a room. The chip at the top left of the graph says which one plays (`1 · EQ 1`), and the
+outputs when they are not `L + R`. Tap it, or push **SAVE**, to open the profiles:
+
+| On the sheet | What it does |
+|---|---|
+| A profile | Play it. The change glides, so it can be done while playing. |
+| `Outputs`: `L`, `R`, `SEND` | The outputs the EQ is on: `L + R` as the pedal comes, at least one. EQ on `SEND` is only recommended when the Send is used as an output; as an FX loop's send it would change what goes into the loop, and the sheet says so. |
+| `Rename` | Name the profile playing (12 characters). |
+| `Copy to...` | Then tap a profile: it gets the EQ playing. |
+| `In this preset` | The preset you are editing plays this profile when it loads (**SAVE** the preset to keep it); tap again so it picks none. |
+| **MENU knob**, **EXIT** or **SAVE** | Move between the profiles; close the sheet. |
+
+The footswitch and MIDI functions `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −`
+([Controls](07-controls.md)) switch profile from the floor; the pedal shows `EQ 2 · PA` for a moment.
+
+
 ## The latency test
 
 ![The latency test, after a test with a cable](images/12_latency.png)

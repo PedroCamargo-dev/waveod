@@ -5,6 +5,7 @@
 #pragma once
 
 #include "fw/presets.h"
+#include "dsp/global_eq.h"
 #include <stdint.h>
 
 /* The pedal's jacks, as Settings › Input and output › Volumes lists them: the inputs, then the outputs. */
@@ -38,8 +39,11 @@ struct settings {
     uint8_t io_vol[SETTINGS_JACKS];         /* each jack's own volume, 0..100 (100 = as it comes), enum io_jack;
                                                model/io_volume.h */
     uint8_t master_out;                     /* what the MASTER knob turns: enum master_out (0 = L and R, as ever) */
+    uint8_t eq_profile;                     /* the global EQ profile playing, 0..EQ_PROFILES - 1 (model/eq_profile.h) */
+    uint8_t eq_outs;                        /* the outputs the global EQ is on: dsp/global_eq.h GEQ_OUT_* bits */
 };
 
+#define EQ_PROFILES 10                       /* the global EQ's profiles (model/eq_profile.h) */
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */

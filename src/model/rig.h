@@ -185,6 +185,8 @@ void rig_scene_copy(struct rig *r, int from, int to);
    recalling one, the active one too, switches its blocks on again. */
 void rig_overload_bypass(struct rig *r);
 void rig_set_name(struct rig *r, const char *name);     /* up to PRESET_NAME_LEN characters, saved by rig_save */
+/* The global EQ profile the preset plays (0..EQ_PROFILES - 1, -1 = none: the one playing stays); it plays now. */
+void rig_set_eq_profile(struct rig *r, int profile);
 void rig_set_volume(struct rig *r, int volume);
 
 /* Structural edits: chain position `pos`, catalog item (menu, index). Return 0 or -1 (notice says why). With the

@@ -331,6 +331,12 @@ class Studio {
     }
   }
 
+  /** the global EQ profile the edited preset plays (EDIT.EQ_PROFILE: -1 none): sent, then the rig read again */
+  async setEqProfile(profile: number) {
+    const r = await this.edit(EDIT.EQ_PROFILE, profile);
+    if (r && r.result >= 0) await this.refresh(true);
+  }
+
   say(text: string, kind: 'info' | 'error' = 'info', action?: { label: string; run: () => void }) {
     if (kind === 'error' && (!this.online || ['py.pedal_disconnected', 'py.pedal_gone', 'py.link_lost'].some((k) => isText(k as MsgKey, text)))) {
       void this.checkLink();            // the waiting screen says what happened; no toast for each failed call

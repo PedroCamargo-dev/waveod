@@ -4,6 +4,7 @@
 #include "engine/looper.h"
 #include "midi/midi.h"
 #include "model/drum_names.h"
+#include "model/eq_profile.h"
 #include "platform/audio.h"
 #include "platform/time.h"
 #include "usb/usb_device.h"
@@ -52,14 +53,15 @@ int globals_save(struct globals *g, struct preset_source *src)
     static uint8_t rec[GLOBALS_RECORD_SIZE] SDRAM_BSS;
     const uint8_t *stored = presets_globals(src);
     globals_encode(g, g->raw, rec);         /* over what was loaded: the editor may have set raw fields */
+    int synced = eq_profile_sync();         /* the global EQ's profile playing, as the EQ is now */
     if (memcmp(rec, stored ? stored : globals_factory, GLOBALS_RECORD_SIZE) == 0)
-        return 0;                           /* unchanged (or factory values with nothing stored yet) */
+        return synced;                      /* unchanged (or factory values with nothing stored yet) */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     int err = presets_write_globals(src, rec);
     engine_flash_end(flash);
     if (!err)
         memcpy(g->raw, rec, GLOBALS_RECORD_SIZE);
-    return err;
+    return err ? err : synced;
 }
 
 void globals_touch(void)

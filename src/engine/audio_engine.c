@@ -91,6 +91,7 @@ static struct {
     float spill_mix[2 * AUDIO_FRAMES];      /* the tails' sum, added after the preset level */
     volatile uint8_t no_cab;                /* CAB_OFF_x */
     volatile uint8_t eq_on;
+    volatile uint8_t eq_outs;               /* the outputs the global EQ is on: GEQ_OUT_* bits */
     float eq_params[EQ_PARAMS];
     struct global_eq eq;
     struct biquad_state in_state[2], out_state[2], send_state[2];
@@ -165,6 +166,7 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     for (int k = 0; k < EQ_PARAMS; k++)
         eng.eq_params[k] = eq_param_ranges[k].def;
     global_eq_init(&eng.eq);
+    eng.eq_outs = GEQ_OUT_DEFAULT;
     eng.extra[0] = eng.fx_send;
     eng.extra[1] = eng.fx_return;
     eng.extra[2] = eng.aux_row;
@@ -204,6 +206,11 @@ void engine_set_global_eq(int on, const float params[EQ_PARAMS])
     for (int k = 0; k < EQ_PARAMS; k++)
         eng.eq_params[k] = params[k];
     eng.eq_on = (uint8_t)(on != 0);
+}
+
+void engine_set_global_eq_outs(unsigned outs)
+{
+    eng.eq_outs = (uint8_t)(outs & GEQ_OUT_ALL);
 }
 
 void engine_set_master(float linear)
@@ -699,7 +706,7 @@ static void post_chain(int frames, int spill)
     int eq_tap = scope_target() == SCOPE_EQ;        /* the analyser on the global EQ screen: its input and output */
     if (eq_tap)
         memcpy(eng.eq_in, eng.io, sizeof(float) * 2 * (unsigned)frames);
-    global_eq_process(&eng.eq, eng.io, frames, eng.eq_params, eng.eq_on);
+    global_eq_run(&eng.eq, eng.io, eng.fx_send, frames, eng.eq_params, eng.eq_on, eng.eq_outs);
     if (eq_tap)
         scope_push(eng.eq_in, 2, eng.io, 2, frames);
     mark(ESEC_EQ);

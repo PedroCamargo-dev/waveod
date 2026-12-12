@@ -69,6 +69,8 @@ export interface Rig {
   scene: { active: number; editing: boolean; names: string[] };
   /** protocol 24: each scene's blocks (bit = slot) and the scene parameters' values per scene (knob = position) */
   scenes?: { on: number[]; params: { slot: number; knob: number; values: number[] }[] };
+  /** protocol 25: the global EQ profile the preset plays when loaded (0..9), -1 = none */
+  eq_profile?: number;
   order: number[];
   blocks: Block[];
 }
@@ -426,6 +428,8 @@ export const EDIT = {
   // protocol 24: the active scene's value of a scene parameter (b = its k), or the block's switch (b = -1), in
   // every scene
   SCENE_FILL: 23,
+  // protocol 25: the global EQ profile the preset plays when loaded (a = 0..9, -1 = none); it plays at once
+  EQ_PROFILE: 24,
 } as const;
 
 // ---------------------------------------------------------------- the control tables (waveod_studio/controls.py)
@@ -467,6 +471,8 @@ export interface DumpDone { file: string; size: number; seconds: number; summary
 export interface Setting { value: number; min: number; max: number; step: number; ro: boolean }
 /** protocol.Pedal.settings: each setting by name (protocol.SETTING_IDS), the global EQ's 31 parameters as eq */
 export interface SettingsReply { eq: Setting[]; [name: string]: Setting | Setting[] }
+/** protocol 25: the global EQ's profiles (model/eq_profile.h): the one playing and each one's switch and name */
+export interface EqProfiles { playing: number; profiles: { on: boolean; name: string }[] }
 export type SettingChanges = Record<string, number | Record<number, number>>;
 // ---------------------------------------------------------------- user IRs (waveod_studio/irs.py)
 export interface IrSlot { slot: number; name: string; used: boolean; samples: number[] | null }

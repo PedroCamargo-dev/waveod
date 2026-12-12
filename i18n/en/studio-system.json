@@ -338,5 +338,13 @@
   "studio.global.vol_send": "FX send",
   "studio.global.master_out": "MASTER turns",
   "studio.global.master_out_hint": "Both main outputs (as the pedal comes), or one output alone: the others then follow only their volume here. Changing it moves no output: the knob waits until it is turned to their level.",
-  "studio.global.volumes_note": "Each jack's own volume: 100 is the jack as it comes, 50 is −12 dB. The output MASTER turns alone shows the knob's level."
+  "studio.global.volumes_note": "Each jack's own volume: 100 is the jack as it comes, 50 is −12 dB. The output MASTER turns alone shows the knob's level.",
+  "studio.eq.profiles": "Profiles",
+  "studio.eq.profile_title": "Play profile {n} (double-click the one playing to rename it)",
+  "studio.eq.rename": "Rename",
+  "studio.eq.copy_to": "Copy to…",
+  "studio.eq.in_preset": "In this preset",
+  "studio.eq.in_preset_title": "The edited preset plays this profile when loaded (saved with the preset)",
+  "studio.eq.outputs": "Outputs",
+  "studio.eq.send_note": "EQ on SEND is only recommended when the Send is used as an output: as an FX loop's send it colours what goes into the loop."
 }

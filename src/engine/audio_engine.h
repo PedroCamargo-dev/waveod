@@ -87,6 +87,8 @@ void engine_set_no_cab(int left, int right);    /* outputs without the Cab / Use
 /* USB audio: record level and monitor level (dB, -20..20), AUX IN into the recording, recording 1 / 2 processed */
 void engine_set_usb(int rec_db, int mon_db, int rec_aux, int wet_l, int wet_r);
 void engine_set_global_eq(int on, const float params[EQ_PARAMS]);
+/* The outputs the global EQ is on (dsp/global_eq.h GEQ_OUT_* bits: L, R, FX send; L + R as the original). */
+void engine_set_global_eq_outs(unsigned outs);
 void engine_set_preset_level(uint8_t volume, int8_t pan);
 
 /* Silence the output and stop running the chain (tuner); fades out and back in. */

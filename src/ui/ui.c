@@ -492,6 +492,7 @@ void ui_name_scene(int n)
     ctx.name_scene = n;
     ctx.name_key = -1;
     ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_eq = -1;
     ui_go(SCR_NAME);
 }
 
@@ -500,6 +501,16 @@ void ui_name_key(int key)
     ctx.name_scene = -1;
     ctx.name_key = key;
     ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_eq = -1;
+    ui_go(SCR_NAME);
+}
+
+void ui_name_eq(int profile)
+{
+    ctx.name_scene = -1;
+    ctx.name_key = -1;
+    ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_eq = profile;
     ui_go(SCR_NAME);
 }
 
@@ -508,6 +519,7 @@ void ui_name_turbo(int choice)
     ctx.name_scene = -1;
     ctx.name_key = -1;
     ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_eq = -1;
     ctx.name_turbo = choice;
     ui_go(SCR_NAME);
 }
@@ -518,6 +530,7 @@ void ui_name_favorite(int slot, int fav)
     ctx.name_key = -1;
     ctx.name_fav_slot = slot;
     ctx.name_fav = fav;
+    ctx.name_eq = -1;
     ui_go(SCR_NAME);
 }
 
@@ -747,7 +760,8 @@ SDRAM_FUNC int ui_ctl_peek_end(struct ui_ctx *ui, int back)
 const uint8_t ui_functions[] = {
     FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT, FSF_EXP_AB, FSF_PRESET_DOWN,
     FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU, FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2,
-    FSF_PRESET_D, FSF_MODE,
+    FSF_PRESET_D, FSF_MODE, FSF_EQ_PREV, FSF_EQ_NEXT, FSF_EQ_1, FSF_EQ_1 + 1, FSF_EQ_1 + 2, FSF_EQ_1 + 3, FSF_EQ_1 + 4,
+    FSF_EQ_1 + 5, FSF_EQ_1 + 6, FSF_EQ_1 + 7, FSF_EQ_1 + 8, FSF_EQ_10,
 };
 const int ui_function_count = (int)(sizeof ui_functions / sizeof ui_functions[0]);
 
@@ -792,6 +806,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     ctx.name_scene = -1;
     ctx.name_key = -1;
     ctx.name_fav_slot = ctx.name_fav = -1;
+    ctx.name_eq = -1;
     ctx.controls_key = -1;
     ctx.mods_mod = -1;
     ctx.mods_link = -1;

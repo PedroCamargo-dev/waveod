@@ -13,6 +13,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`Turn
   MASTER to 65 to take over`) até ser girado ao nível da saída que ele passa a controlar. Também no waveod Studio,
   Global › `Volumes`. Ver [docs/io_volume.md](docs/io_volume.md).
+- Dez perfis para o EQ geral, e a escolha das saídas em que ele age. Cada perfil é um EQ inteiro com nome (para o
+  PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,
+  `Rename`, `Copy to...` para outro, ou `In this preset` para o preset tocar esse perfil ao ser carregado. As funções
+  de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −` trocam pelo pé. `Outputs`
+  põe o EQ em `L`, `R` e/ou `SEND` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
+  e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
+  parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`. Ver
+  [docs/eq_profiles.md](docs/eq_profiles.md).
 
 ## v0.5.0
 

@@ -5,6 +5,7 @@
 #include "platform/time.h"
 #include "ui/alert.h"
 #include "model/control.h"
+#include "model/eq_profile.h"
 #include "ui/footswitch.h"
 #include "ui/ui_internal.h"
 #include <string.h>
@@ -123,6 +124,10 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
         w.colour = r->index % 4 == fn - FSF_PRESET_A ? LED_WHITE : LED_OFF;
         return w;
     }
+    if (fn >= FSF_EQ_1 && fn <= FSF_EQ_10) {    /* lit on the global EQ profile playing */
+        w.colour = eq_profile_active() == fn - FSF_EQ_1 ? LED_CYAN : LED_OFF;
+        return w;
+    }
     switch (fn) {
     case FSF_NONE:        w.colour = LED_OFF; break;
     case FSF_LOOPER:      w.colour = LED_GREEN; break;
@@ -139,6 +144,8 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
     case FSF_EXP_AB:      w.colour = r->preset.exp_group ? LED_RED : LED_GREEN; break;
     case 21:              w.colour = LED_WHITE; break;
     case FSF_MODE:        w.colour = LED_BLUE; break;
+    case FSF_EQ_PREV:
+    case FSF_EQ_NEXT:     w.colour = LED_CYAN; break;
     default:              w.colour = KEEP; break;      /* 22 and the slot switches (24-35) */
     }
     return w;

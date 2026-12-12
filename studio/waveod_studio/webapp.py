@@ -1588,6 +1588,13 @@ class Api:
         self._settings_ok()
         return self._call(lambda p: p.settings())
 
+    def eq_profiles(self, op=0, profile=0, name=None):
+        """the global EQ's profiles (protocol 25): dict(playing, profiles=[dict(on, name)]), None on an older
+        waveod; op 1 renames `profile`, op 2 copies the EQ playing into it"""
+        if (self._info or {}).get('protocol', 0) < 25:
+            return None
+        return self._call(lambda p: p.eq_profiles(int(op), int(profile), name))
+
     def set_settings(self, changes):
         """settings changed as the GLOBAL screen changes them ({name: value}, 'eq': {parameter: value}); all of
         them afterwards. The pedal writes them to its flash after 2 s without changes."""

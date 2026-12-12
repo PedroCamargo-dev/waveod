@@ -313,6 +313,24 @@ estágio ou o EQ inteiro está desligado:
 
 A pedaleira guarda o EQ quando você sai da tela; se isso falhar, ela diz `Could not save the EQ`.
 
+### Perfis e saídas
+
+O EQ tem dez perfis, cada um um EQ inteiro com nome (`EQ 1` a `EQ 10` de fábrica): um para o PA, um para fones,
+um para uma sala. O chip no canto superior esquerdo do gráfico diz qual está tocando (`1 · EQ 1`), e as saídas
+quando não são `L + R`. Toque nele, ou aperte **SAVE**, para abrir os perfis:
+
+| Na folha | O que faz |
+|---|---|
+| Um perfil | Tocar esse perfil. A troca é gradual, então dá para trocar tocando. |
+| `Outputs`: `L`, `R`, `SEND` | As saídas em que o EQ age: `L + R` de fábrica, pelo menos uma. EQ no `SEND` só é recomendado quando o Send é usado como saída; como envio de um FX loop, ele mudaria o que entra no loop, e a folha avisa isso. |
+| `Rename` | Dar nome ao perfil que está tocando (12 caracteres). |
+| `Copy to...` | Depois toque num perfil: ele recebe o EQ que está tocando. |
+| `In this preset` | O preset que você está editando toca este perfil ao ser carregado (salve o preset com **SAVE** para manter); toque de novo para ele não escolher nenhum. |
+| **knob MENU**, **EXIT** ou **SAVE** | Andar pelos perfis; fechar a folha. |
+
+As funções de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −`
+([Controles](07-controls.md)) trocam o perfil pelo pé; a pedaleira mostra `EQ 2 · PA` por um momento.
+
 ## O teste de latência
 
 ![O teste de latência, depois de um teste com um cabo](../images/12_latency.png)
