@@ -42,5 +42,7 @@ int plat_temp_panic(int tenths);
 /* Restart in the bootloader's update mode after `delay_ms` (the PC editor's firmware update); no return. */
 void plat_enter_bootloader(uint32_t delay_ms);
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 /* The drum machine's sounds and patterns (engine/drums.h), as the firmware file brought them; 0 = none. */
 const void *plat_drum_pack(void);
+#endif

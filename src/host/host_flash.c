@@ -92,6 +92,7 @@ uint8_t *host_flash_image(void)
    the record store stays erased, as on a pedal that never saved anything. */
 /* The drum pack tools/drumpack.py builds, here from the original application's SDRAM image (V1.2.2 banks at
    0x8001AF78 and 0x800BC310), for the simulator. */
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 static uint8_t *drum_pack;
 
 static void build_drum_pack(const uint8_t *mcu, uint32_t len)
@@ -125,6 +126,7 @@ const void *plat_drum_pack(void)
 {
     return drum_pack;
 }
+#endif
 
 int host_flash_load_firmware(const char *path)
 {
@@ -147,7 +149,9 @@ int host_flash_load_firmware(const char *path)
     }
     host_flash_image();
     memset(flash, 0xff, FLASH_SIZE);
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     build_drum_pack(data + 0x30 + rd32(data + 0x30), rd32(data + 0x34));
+#endif
     static const uint32_t dest[4] = { 0, 0x480000u, 0x700000u, 0x440000u };
     for (int s = 1; s < 4; s++) {
         uint32_t off = rd32(data + 0x30 + 8 * s), len = rd32(data + 0x34 + 8 * s);

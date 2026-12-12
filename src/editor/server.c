@@ -143,7 +143,9 @@ static void dispatch(const struct msg *m)
     switch ((m->cmd & 0x0fffffffu) >> 24) {
     case 0: msg_preset(m); break;
     case 1: msg_global(m); break;
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     case 3: msg_drum(m); break;
+#endif
     case 4: case 8: msg_media(m); break;
     case 5: msg_system(m); break;
     case 6: msg_global_eq(m); break;

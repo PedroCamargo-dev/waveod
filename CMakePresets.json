@@ -18,17 +18,49 @@
       "cacheVariables": { "WAVEOD_LOCK_TEST": "ON" }
     },
     {
+      "name": "fw-lite",
+      "inherits": "fw",
+      "displayName": "QME-200 firmware without looper/drum (more SDRAM)",
+      "binaryDir": "${sourceDir}/build/fw-lite",
+      "cacheVariables": { "WAVEOD_ENABLE_LOOPER_DRUM": "OFF" }
+    },
+    {
+      "name": "fw-full",
+      "inherits": "fw",
+      "displayName": "QME-200 firmware with looper and drum machine",
+      "binaryDir": "${sourceDir}/build/fw-full",
+      "cacheVariables": { "WAVEOD_ENABLE_LOOPER_DRUM": "ON" }
+    },
+    {
       "name": "host",
       "displayName": "PC simulator and unit tests (clang)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/host",
       "toolchainFile": "${sourceDir}/cmake/host-clang.cmake",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" }
+    },
+    {
+      "name": "host-lite",
+      "inherits": "host",
+      "displayName": "PC simulator and tests without looper/drum",
+      "binaryDir": "${sourceDir}/build/host-lite",
+      "cacheVariables": { "WAVEOD_ENABLE_LOOPER_DRUM": "OFF" }
+    },
+    {
+      "name": "host-full",
+      "inherits": "host",
+      "displayName": "PC simulator and tests with looper/drum",
+      "binaryDir": "${sourceDir}/build/host-full",
+      "cacheVariables": { "WAVEOD_ENABLE_LOOPER_DRUM": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "fw", "configurePreset": "fw" },
     { "name": "fw-locktest", "configurePreset": "fw-locktest" },
-    { "name": "host", "configurePreset": "host" }
+    { "name": "fw-lite", "configurePreset": "fw-lite" },
+    { "name": "fw-full", "configurePreset": "fw-full" },
+    { "name": "host", "configurePreset": "host" },
+    { "name": "host-lite", "configurePreset": "host-lite" },
+    { "name": "host-full", "configurePreset": "host-full" }
   ]
 }

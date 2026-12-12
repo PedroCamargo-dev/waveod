@@ -5,9 +5,13 @@
 #include "platform/time.h"
 #include "ui/alert.h"
 #include "ui/boot.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
+#endif
 #include "engine/pools.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
+#endif
 #include "ui/diag_panel.h"
 #include "ui/footswitch.h"
 #include "ui/leds.h"
@@ -51,8 +55,10 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_SETTINGS] = &screen_settings,
     [SCR_EQ] = &screen_eq,
     [SCR_ASSIGN] = &screen_assign,
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     [SCR_LOOPER] = &screen_looper,
     [SCR_DRUM] = &screen_drum,
+#endif
     [SCR_SCENE] = &screen_scene,
     [SCR_CONTROLS] = &screen_controls,
     [SCR_LINK] = &screen_link,
@@ -767,7 +773,11 @@ SDRAM_FUNC int ui_ctl_peek_end(struct ui_ctx *ui, int back)
 
 /* the original's list without the CTRL groups and the slots (blocks are links now) */
 const uint8_t ui_functions[] = {
-    FSF_TAP, FSF_TUNER, FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT, FSF_EXP_AB, FSF_PRESET_DOWN,
+    FSF_TAP, FSF_TUNER,
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
+    FSF_LOOPER, FSF_DRUM, FSF_DRUM_PREV, FSF_DRUM_NEXT,
+#endif
+    FSF_EXP_AB, FSF_PRESET_DOWN,
     FSF_PRESET_UP, FSF_BANK_DOWN, FSF_BANK_UP, FSF_BANK_MENU, FSF_PRESET_A, FSF_PRESET_A + 1, FSF_PRESET_A + 2,
     FSF_PRESET_D, FSF_MODE,
 };
@@ -826,6 +836,7 @@ void ui_init(struct rig *rig, struct settings *settings, struct globals *globals
     gesture_cursor_set(settings->touch_cursor);
     ui_changed();
     for (int i = 0; i < SCR_COUNT; i++) {
+        if (!screens[i]) continue;             /* looper/drum slots are NULL when WAVEOD_ENABLE_LOOPER_DRUM is off */
         roots[i] = lv_obj_create(NULL);
         lv_obj_remove_style_all(roots[i]);
         lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
@@ -851,6 +862,7 @@ static void rebuild(void)
 {
     top_bar_close();
     for (int i = 0; i < SCR_COUNT; i++) {
+        if (!screens[i]) continue;             /* looper/drum slots are NULL when WAVEOD_ENABLE_LOOPER_DRUM is off */
         lv_obj_clean(roots[i]);
         lv_obj_set_style_bg_color(roots[i], rgb(C_BG), 0);
         theme_face(roots[i]);
@@ -913,7 +925,11 @@ void ui_load_preset(int index)
 /* controls that act the same on every screen */
 static int global_input(const struct input_event *ev)
 {
-    if (ctx.current == SCR_SAVE || ctx.current == SCR_NAME || ctx.current == SCR_TUNER || ctx.current == SCR_LOOPER) {
+    if (ctx.current == SCR_SAVE || ctx.current == SCR_NAME || ctx.current == SCR_TUNER
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
+        || ctx.current == SCR_LOOPER
+#endif
+       ) {
         footswitch_skip(&ctx, ev);
         return 0;                                   /* these use every control themselves */
     }
@@ -933,10 +949,12 @@ static int global_input(const struct input_event *ev)
         ui_go(SCR_SETTINGS);
         return 1;
     }
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     if (b == BTN_DRUM && ctx.current != SCR_DRUM) {
         ui_go(SCR_DRUM);
         return 1;
     }
+#endif
     if (b == BTN_SAVE) {
         ui_open_save();
         return 1;
@@ -955,7 +973,11 @@ static int global_input(const struct input_event *ev)
 SDRAM_FUNC static int efx_chain(const struct input_event *ev)
 {
     const uint32_t from = 1u << SCR_ASSIGN | 1u << SCR_TARGET | 1u << SCR_BROWSE | 1u << SCR_PRESETS |
-                          1u << SCR_SETTINGS | 1u << SCR_TUNER | 1u << SCR_LOOPER;
+                          1u << SCR_SETTINGS | 1u << SCR_TUNER
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
+                          | 1u << SCR_LOOPER
+#endif
+                          ;
     if (!ui_pressed(ev, BTN_EFX) || !(from >> ctx.current & 1))
         return 0;
     ui_tab(SCR_CHAIN);
@@ -1063,9 +1085,11 @@ void ui_tick(void)
     }
     footswitch_tick(&ctx);
     leds_tick(&ctx);
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     if (ctx.globals->drum_sync)                 /* the drums follow the effects' tempo */
         drums_set_bpm(rig_tempo(ctx.rig));
     looper_set_tempo(rig_tempo(ctx.rig));       /* a synced loop's beat while the drums do not play */
+#endif
     gesture_tick();
     diag_tick();
     if (screens[ctx.current]->tick)

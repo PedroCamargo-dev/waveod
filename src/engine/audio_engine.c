@@ -3,9 +3,13 @@
 #include "dsp/biquad.h"
 #include "dsp/global_eq.h"
 #include "dsp/io_filter.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
+#endif
 #include "engine/latency.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
+#endif
 #include "engine/overload.h"
 #include "engine/scope.h"
 #include "platform/audio.h"
@@ -669,7 +673,9 @@ static void post_chain(int frames, int spill)
     }
     mark(ESEC_LEVEL);
 
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_process(eng.io, frames, LOOP_POST);
+#endif
     int eq_tap = scope_target() == SCOPE_EQ;        /* the analyser on the global EQ screen: its input and output */
     if (eq_tap)
         memcpy(eng.eq_in, eng.io, sizeof(float) * 2 * (unsigned)frames);
@@ -677,8 +683,10 @@ static void post_chain(int frames, int spill)
     if (eq_tap)
         scope_push(eng.eq_in, 2, eng.io, 2, frames);
     mark(ESEC_EQ);
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     drums_process(eng.io, frames);
     mark(ESEC_DRUMS);
+#endif
 
     /* AUX IN and USB playback 1 / 2 (x monitor level) never go through the effects; recording 5 / 6 = the mix */
     eng.mon_gain = approach(eng.mon_gain, eng.mon_target, GAIN_STEP);
@@ -712,8 +720,10 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
 
     float in_peak = read_inputs(in, frames);
     mark(ESEC_SPREAD);
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_block(eng.io, frames);
     looper_process(eng.io, frames, LOOP_PRE);  /* a PRE loop goes into the chain, and the side chain sees it */
+#endif
     int lat_chain = latency_preset();           /* latency test through the chain: its chirp instead, and */
     if (lat_chain) {                            /* nothing from the other jacks a row may start at */
         latency_chain_in(eng.io, frames);
