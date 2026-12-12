@@ -902,7 +902,10 @@ static void refresh_list(struct ui_ctx *ui)
         card_status(ui, c, status, sizeof status);
         theme_set_icon(s.group_icon[i], cards[c].icon, C_SECOND);
         list_col_name(&s.group_list, i, &font_body_16,
-                      GROUP_PAD + GROUP_ICON_SZ + 6 - LIST_COL_RING, -1, T(cards[c].name));
+                      GROUP_PAD + GROUP_ICON_SZ + 6 - LIST_COL_RING,
+                      UI_W - 2 * UI_GUTTER - LIST_COL_PAD - LIST_COL_END
+                      - (GROUP_PAD + GROUP_ICON_SZ + 6) - GROUP_PAD - 6,
+                      T(cards[c].name));
         set_hashed(s.group_value[i], &s.group_value_set[i], status);
     }
 }

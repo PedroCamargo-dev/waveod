@@ -483,6 +483,10 @@ private fun ParamRow(index: Int, state: PedalState) {
                     val snapped = (p.min + ((cur - p.min) / p.step).roundToInt() * p.step).coerceIn(p.min, p.max)
                     if (snapped != cur) state.setParam(p.k, snapped)
                 }
+                // re-read params from the pedal once after drag ends so the UI shows the real
+                // quantized value (e.g. 45 vs 51). Done here, not inside setParam, to avoid a
+                // Compose recomposition feedback loop that causes oscillation.
+                state.syncParams()
             },
             valueRange = p.min..p.max,
             steps = 0,
