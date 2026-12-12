@@ -233,6 +233,39 @@ a regra de resolução.
 | Fontes em `src/assets/fonts/` | **Mantenha o fork** |
 | `mark.png` | **Mantenha o fork** |
 
+### Sincronização Studio ↔ APK Android
+
+> **Regra obrigatória:** toda alteração na UI do waveod Studio (`studio/ui/`) **deve ser espelhada**
+> na UI nativa do app Android (`android/app/src/main/kotlin/.../ui/`). O APK não empacota o Svelte
+> do Studio — ele tem sua própria UI em Kotlin/Compose que **replica** a lógica, o layout e os
+> valores visuais do Studio. A sincronização é manual via referências cruzadas nos comentários do
+> código Kotlin. Quando você mudar algo no Studio, verifique se o mesmo conceito existe no APK e
+> atualize lá também.
+
+#### Pontos de acoplamento conhecidos
+
+| Arquivo Studio (fonte) | Arquivo APK (réplica) | O que é compartilhado |
+|------------------------|----------------------|----------------------|
+| `studio/ui/src/components/Grid.svelte` + `lib/wires.ts` | `android/.../ui/ChainStage.kt`, `ChainGrid.kt` | Medidas da grade da cadeia (YS, BUSES), curvas dos fios SVG, pílulas IN/OUT, diamantes de divisão/junção |
+| `studio/ui/src/lib/menus.ts` | `android/.../ui/Theme.kt`, `ChainGrid.kt` | Os 16 menus do pedal, cores escuras por menu, ícones SVG de linha (24×24, round caps) |
+| `studio/ui/src/components/PresetBar.svelte` | `android/.../ui/Screens.kt` | Layout da barra de preset (.row3, espaçamento 6px à esquerda) |
+| `studio/ui/src/components/ControlsEditor.svelte` + `controls.py` | `android/.../ui/ControlsScreen.kt` | Ligações "tecla → ação" do preset |
+| `studio/ui/src/lib/i18n/strings.ts` | `i18n/*/` + `android/.../i18n/` | Catálogo de strings (Studio usa diretamente; APK usa via i18n catalog) |
+| `studio/ui/src/lib/types.ts` | `android/core/.../protocol/` | Tipos de dados do protocolo pedal↔app |
+
+#### Checklist ao alterar a UI do Studio
+
+1. **Identifique** qual componente/lib do Studio foi modificado
+2. **Verifique** na tabela acima se há um arquivo correspondente no APK
+3. **Se sim:** replique a mudança no arquivo Kotlin/Compose correspondente
+4. **Se não:** avalie se o APK precisa dessa feature; se sim, implemente; se não, documente a divergência
+5. **Teste** ambos: `python3 tools/wvbuild.py host && build/host/waveod-tests` (pedal) + build do APK
+6. **Commit** ambas as mudanças juntas quando possível, para manter o histórico sincronizado
+
+> ⚠️ **Divergências silenciosas são bugs.** Se o Studio mostra um layout e o APK mostra outro, o
+> usuário percebe inconsistência. Trate a sincronização como parte da definição de "pronto" para
+> qualquer mudança de UI.
+
 ### Resumo da blindagem
 
 | Camada | Arquivos blindados | Regra padrão |
