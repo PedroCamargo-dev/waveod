@@ -101,7 +101,10 @@ def symbols(e):
 
 
 def add_drum_pack(sdram, syms, base_mcu):
-    """the SDRAM image grown over the reserved drum pack region, filled from the base firmware"""
+    """the SDRAM image grown over the reserved drum pack region, filled from the base firmware;
+    returns the original sdram unchanged when the ELF has no .drum_pack section (fw-lite builds)."""
+    if '__drum_pack_start' not in syms or '__drum_pack_end' not in syms:
+        return bytes(sdram), 0
     import drumpack
     start, end = syms['__drum_pack_start'][0] - SDRAM_BASE, syms['__drum_pack_end'][0] - SDRAM_BASE
     if len(sdram) > start:

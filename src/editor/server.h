@@ -17,7 +17,9 @@
 #define CMD_PRESET_PORT     0x10000002u     /* export (request) / import (data) */
 #define CMD_GLOBAL          0x11000000u
 #define CMD_GLOBAL_SUB      0x11000001u
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #define CMD_DRUM            0x13000000u
+#endif
 #define CMD_IR              0x14000000u
 #define CMD_EQ              0x16000000u
 #define CMD_PRESET_ACK      0x17000000u
@@ -142,7 +144,9 @@ void globals_record(uint8_t out[GLOBALS_RECORD_SIZE]);
 void msg_preset(const struct msg *m);
 void msg_global(const struct msg *m);
 void msg_global_eq(const struct msg *m);
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 void msg_drum(const struct msg *m);
+#endif
 void msg_system(const struct msg *m);
 void msg_media(const struct msg *m);
 void media_delete_clone(uint32_t sub, uint32_t n, int flag);

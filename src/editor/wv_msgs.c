@@ -130,7 +130,9 @@
  */
 #include "editor/server.h"
 #include "engine/audio_engine.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
+#endif
 #include "engine/latency.h"
 #include "engine/pools.h"
 #include "fw/bytes.h"
@@ -144,7 +146,9 @@
 #include "fw/wv_store.h"
 #include "input/input.h"
 #include "input/remote.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "model/drum_user.h"
+#endif
 #include "model/modulation.h"
 #include "model/sysmon.h"
 #include "platform/audio.h"
@@ -596,6 +600,7 @@ static void clones(const struct msg *m)
 
 static void answer(uint32_t cmd, int words, uint32_t a, uint32_t b, int err);
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 static void drums(const struct msg *m)
 {
     memset(out, 0, 8 + DRUM_USER_SLOTS * 22);
@@ -662,6 +667,7 @@ static void drum_play(const struct msg *m)
     w32(0, (uint32_t)err);
     reply(m->cmd, out, 4);
 }
+#endif
 
 static void answer(uint32_t cmd, int words, uint32_t a, uint32_t b, int err)
 {
@@ -809,10 +815,12 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_LIB_WRITE: library_write(m); break;
     case CMD_WV_LIB_COMMIT: library_commit(m); break;
     case CMD_WV_CLONES: clones(m); break;
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     case CMD_WV_DRUMS: drums(m); break;
     case CMD_WV_DRUM_GET: drum_get(m); break;
     case CMD_WV_DRUM_PUT: drum_put(m); break;
     case CMD_WV_DRUM_PLAY: drum_play(m); break;
+#endif
     case CMD_WV_CONTROLS: controls(m); break;
     case CMD_WV_SCREEN: screen(m); break;
     case CMD_WV_SETTINGS:

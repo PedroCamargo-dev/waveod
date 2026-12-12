@@ -57,7 +57,15 @@ if(WAVEOD_FW)
     set(FW_FLAGS
         -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-unwind-tables
         -fno-asynchronous-unwind-tables -fno-stack-protector -fno-sanitize=all)
-    set(FW_LD "${CMAKE_SOURCE_DIR}/src/board/qme200/qme200.ld")
+    if(WAVEOD_ENABLE_LOOPER_DRUM)
+        set(LOOPER_DRUM_SECTIONS "
+  .drum_pack (NOLOAD) : { . = ALIGN(32); __drum_pack_start = .; . = . + 0xAA000; __drum_pack_end = .; } > SDRAM
+  .looper (NOLOAD) : { . = ALIGN(32); *(.looper) } > SDRAM")
+    else()
+        set(LOOPER_DRUM_SECTIONS "")
+    endif()
+    configure_file(src/board/qme200/qme200.ld.in ${CMAKE_BINARY_DIR}/qme200.ld @ONLY)
+    set(FW_LD "${CMAKE_BINARY_DIR}/qme200.ld")
 
     # compiler-rt for this CPU (the multilib the flags select)
     separate_arguments(_cpu UNIX_COMMAND "${CMAKE_C_FLAGS}")

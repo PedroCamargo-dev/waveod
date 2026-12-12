@@ -8,10 +8,14 @@
  * Answers are notifications {sub, value} (FUN_0003568C).
  */
 #include "editor/server.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
+#endif
 #include "fw/bytes.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "model/drum_names.h"
 #include "model/drum_user.h"
+#endif
 #include "model/globals.h"
 #include <string.h>
 #include "platform/sdram.h"
@@ -92,6 +96,7 @@ static void byte_setting(uint32_t sub, uint32_t value, int flag, int off, int lo
     }
 }
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 static void drum_setting(uint32_t sub, int k, uint32_t value, int flag)
 {
     struct globals *g = srv.globals;
@@ -178,6 +183,7 @@ static void drum_setting(uint32_t sub, int k, uint32_t value, int flag)
         return;
     }
 }
+#endif
 
 /* the single parameters: sub = group << 12 | parameter << 8 | channel (FUN_0002CB10 and its siblings) */
 static void single(uint32_t sub, uint32_t value, int flag)
@@ -349,7 +355,9 @@ static void single(uint32_t sub, uint32_t value, int flag)
         }
         return;
     case 8:
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
         drum_setting(sub, k, value, flag);
+#endif
         return;
     }
 }
@@ -416,6 +424,7 @@ void msg_global_eq(const struct msg *m)
     }
 }
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 /* group 3: the drum machine's state {u16 on, genre, pattern, BPM, u8 follow, volume} */
 void msg_drum(const struct msg *m)
 {
@@ -428,3 +437,4 @@ void msg_drum(const struct msg *m)
     memcpy(p + 2, rec + 0x106, 8);
     reply(CMD_DRUM, p, sizeof p);
 }
+#endif

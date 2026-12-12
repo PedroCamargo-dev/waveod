@@ -81,6 +81,7 @@ void plat_enter_bootloader(uint32_t delay_ms)
     system_reset_to_bootloader();
 }
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 /* filled by tools/mkfw.py (qme200.ld: .drum_pack) */
 extern const uint8_t __drum_pack_start[];
 
@@ -88,3 +89,4 @@ const void *plat_drum_pack(void)
 {
     return __drum_pack_start;
 }
+#endif

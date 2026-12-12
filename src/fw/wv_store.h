@@ -26,7 +26,9 @@
                                            against (GLOBAL_CONTROLS_REV; none = 0) */
 #define WVS_FAVORITES   64              /* type WVS_MAP, keys 64..191: the favorites (model/favorites.h), one each */
 #define WVS_PRESET      1               /* key = preset record number (fw/wv_preset.h) */
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #define WVS_DRUM        2               /* key = place of a drum pattern of waveod's (model/drum_user.h) */
+#endif
 #define WVS_KEYS        512             /* keys per type */
 #define WVS_PAYLOAD_MAX 4048            /* sector size - sector header - record header - alignment */
 

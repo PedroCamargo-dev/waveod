@@ -30,10 +30,12 @@
  * and while a screen learns a key (ui_learn) a CC is that key, nothing else.
  */
 #include "model/control.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
 #include "engine/looper.h"
 #include "model/drum_names.h"
 #include "model/drum_user.h"
+#endif
 #include "model/tempo.h"
 #include "platform/sdram.h"
 #include "ui/boot.h"
@@ -89,6 +91,7 @@ static void quick_knob(struct ui_ctx *ui, int i, int value, int relative)
     }
 }
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 static void looper(struct ui_ctx *ui, int cc, int value)
 {
     struct globals *g = ui->globals;
@@ -166,6 +169,7 @@ static void drums(struct ui_ctx *ui, int cc, int value)
     }
     globals_touch();
 }
+#endif
 
 /* listening for a CC alone (ui_learn_cc): 1 = cc went there */
 SDRAM_FUNC static int cc_listened(struct ui_ctx *ui, int cc)
@@ -203,11 +207,15 @@ void ui_midi_control(int cc, int value)
                 rig_toggle(r, slot);
         }
     } else if ((cc >= 60 && cc <= 67) || (cc >= 75 && cc <= 77)) {
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
         looper(ui, cc, value);
+#endif
     } else if (cc >= 71 && cc <= 74) {
         footswitch_run(ui, FSF_CTRL1 + cc - 71);   /* stomp mode's key A-D */
     } else if (cc >= 93 && cc <= 95) {
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
         drums(ui, cc, value);
+#endif
     } else {
         if (boot_running() && ((cc >= 26 && cc <= 29) || cc == 31 || cc == 58 || cc == 59 || cc == 92))
             return;
