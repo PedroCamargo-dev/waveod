@@ -134,11 +134,28 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
         val slot = selectedSlot ?: return
         scope.launch(Dispatchers.IO) {
             try {
-                session.edit(0, slot, k, 0, value, null)
+                val r = session.edit(0, slot, k, 0, value, null)
+                // the edit reply carries the quantized param from the pedal; update only that
+                // field so the UI tracks the real value during drag without replacing the whole
+                // list (which would trigger a Slider recomposition and oscillation).
+                r.param?.let { qp ->
+                    withContext(Dispatchers.Main) {
+                        params = params.map { if (it.k == qp.k) qp else it }
+                    }
+                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message }
             }
         }
+    }
+
+    /** Re-read params from the pedal after a drag ends so the UI shows the real quantized value.
+     *  Called separately from setParam to avoid a feedback loop: setParam updates the local state
+     *  immediately for responsive dragging; calling loadParams inside it would trigger a Compose
+     *  recomposition that fires onValueChangeFinished again, causing oscillation. */
+    fun syncParams() {
+        val slot = selectedSlot ?: return
+        scope.launch(Dispatchers.IO) { loadParams(slot) }
     }
 
     fun drag(on: Boolean) { dragging = on }
