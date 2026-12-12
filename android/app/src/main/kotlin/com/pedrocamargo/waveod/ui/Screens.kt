@@ -431,7 +431,8 @@ private fun ParamRow(index: Int, state: PedalState) {
     // Read directly from state on every recomposition instead of caching in a local val,
     // so the text and slider reflect the latest value during drag (Compose's Slider has
     // internal drag state that can mask prop updates when value is captured once).
-    val p get() = state.params[index]
+    val p = state.params[index]
+    val liveValue = state.params[index].value
     Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.name, color = Wv.label, style = MaterialTheme.typography.bodyMedium,
@@ -448,12 +449,12 @@ private fun ParamRow(index: Int, state: PedalState) {
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
-            Text(p.text.ifBlank { formatValue(p.value, p) }, color = Wv.text,
+            Text(p.text.ifBlank { formatValue(liveValue, p) }, color = Wv.text,
                 style = MaterialTheme.typography.bodyMedium, fontFamily = Wv.mono)
         }
         if (p.options.isNotEmpty()) {
             var open by remember(p.k) { mutableStateOf(false) }
-            val optIndex = (p.value - p.min).let { if (p.step > 0f) (it / p.step).roundToInt() else it.roundToInt() }
+            val optIndex = (liveValue - p.min).let { if (p.step > 0f) (it / p.step).roundToInt() else it.roundToInt() }
                 .coerceIn(0, p.options.lastIndex)
             Box {
                 OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(7.dp),
@@ -469,16 +470,16 @@ private fun ParamRow(index: Int, state: PedalState) {
                 }
             }
         } else if (p.min == 0f && p.max == 1f && p.step == 1f) {
-            Switch(checked = p.value > 0.5f, onCheckedChange = { state.setParam(p.k, if (it) 1f else 0f) },
+            Switch(checked = liveValue > 0.5f, onCheckedChange = { state.setParam(p.k, if (it) 1f else 0f) },
                 colors = SwitchDefaults.colors(checkedThumbColor = Wv.bg, checkedTrackColor = Wv.accent))
         } else Slider(
-            value = p.value.coerceIn(p.min, p.max),
+            value = liveValue.coerceIn(p.min, p.max),
             onValueChange = { state.drag(true); state.setParam(p.k, it) },
             onValueChangeFinished = {
                 state.drag(false)
                 // the pedal steps the value; snap so the readout matches what it will take (no tick marks on the track)
                 if (p.step > 0f) {
-                    val cur = p.value
+                    val cur = state.params[index].value
                     val snapped = (p.min + ((cur - p.min) / p.step).roundToInt() * p.step).coerceIn(p.min, p.max)
                     if (snapped != cur) state.setParam(p.k, snapped)
                 }
