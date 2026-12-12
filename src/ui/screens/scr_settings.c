@@ -50,25 +50,13 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define COLS      3
-#define ROWS      2
-#define PER_PAGE  (COLS * ROWS)
-#define GRID_Y    (UI_TOPBAR_H + 2)
-#define GRID_H    (UI_H - UI_DOCK_H - 8 - GRID_Y)
-#define CARD_W    ((UI_W - 2 * UI_GUTTER - (COLS - 1) * UI_GAP) / COLS)
-#define CARD_H    68                        /* the groups' cards: they fill the room down to the divider */
-/* the foot: the Presets tab's three bars, same x, y and width (scr_preset's BAR_W / BAR_X / VALUE_Y) */
-#define FOOT_W    ((UI_W - 2 * UI_GUTTER - 2 * 10) / 3)
-#define FOOT_X(i) (UI_GUTTER + (i) * (FOOT_W + 10))
-#define FOOT_Y    207
-#define RING      2                         /* the cards' border: their ground, white under the cursor */
-#define IN_X      8                         /* the icon from the card's edge */
-#define ICON      22
-#define TEXT_X    (IN_X + ICON + 8)
-#define TEXT_W    (CARD_W - TEXT_X - IN_X)
-#define LH_12     14
+#define LIST_Y    (UI_TOPBAR_H + 2)
+#define GROUP_ROW_H 40                      /* height of each group row in the main list */
+#define GROUP_VIS 5                         /* groups visible at once */
+#define GROUP_ICON_SZ 22
+#define GROUP_PAD 10                        /* left padding inside row */
 #define DRAG_PX   24                        /* finger travel per step */
-#define ABOUT_Y   GRID_Y
+#define ABOUT_Y   LIST_Y
 #define ABOUT_ROW 40
 #define ABOUT_VIS 5
 #define ABOUT_PAD 10                        /* a row's texts from its ends */
@@ -220,25 +208,28 @@ static const uint16_t safety_tests[4] = { MSG_SETTINGS_TEST_CHOOSE, MSG_SETTINGS
 static const uint16_t boot_lock_names[4] = { MSG_SETTINGS_LOCK_NONE, MSG_SETTINGS_LOCK_ON, MSG_SETTINGS_LOCK_FAILED,
                                              MSG_SETTINGS_LOCK_UNSUPPORTED };
 
-struct card_obj {
-    lv_obj_t *box, *icon, *name, *status;
-    uint32_t name_set, status_set;          /* hashes of the texts given (a cut label holds the dots) */
-};
-
 static struct {
-    struct card_obj card[PER_PAGE];
-    struct param_bar bar[3];
+    struct list_col group_list;              /* the main list of 12 groups */
+    lv_obj_t *group_icon[LIST_COL_MAX];      /* icon per visible row */
+    lv_obj_t *group_value[LIST_COL_MAX];     /* status/value per visible row */
+    uint32_t group_value_set[LIST_COL_MAX];
+    int group_sel;                           /* selected group index (0..CARDS-1) */
+    int group_top;                           /* first visible group in list */
+    struct list_col sub_list;                /* generic parameter sub-screen list */
+    lv_obj_t *sub_value[LIST_COL_MAX];
+    lv_obj_t *sub_caret[LIST_COL_MAX];
+    uint32_t sub_value_set[LIST_COL_MAX];
+    int in_sub;                              /* 1 when a parameter sub-screen is shown */
+    int sub_group;                           /* which group's sub-screen is open */
+    int sub_top;                             /* scroll position in sub-screen */
+    int sub_sel;                             /* cursor row in sub-screen */
     struct list_col about;
     lv_obj_t *about_value[LIST_COL_MAX], *about_caret[LIST_COL_MAX];
     uint32_t about_value_set[LIST_COL_MAX];
-    int sel;                                /* selected group */
-    int sub;                                /* its settings shown: from sub * 3 */
     int drag_start, drag_row;
     int test;                               /* the crash test offered */
-    int in_about, about_sel, about_top;     /* About this pedal: shown, the cursor's row, the first row shown */
+    int about_sel, about_top;               /* About this pedal: the cursor's row, the first row shown */
     int keep_about;                         /* left for the TURBO question: come back to About */
-    const lv_font_t *name_font;             /* the groups' names: one size, measured per language */
-    int name_lang;
     int exp_seen[2];                        /* pedal values shown */
     uint32_t lat_seen;
     uint32_t temp_seen;                     /* sysmon's seq shown */
@@ -289,18 +280,6 @@ static int card_rows(int c)
     return n;
 }
 
-static int subs(int c)
-{
-    int n = card_rows(c);
-    return n ? (n + 2) / 3 : 1;
-}
-
-/* the setting on knob k of the selected group, -1 = none */
-static int cell_row(int k)
-{
-    int i = s.sub * 3 + k;
-    return i < card_rows(s.sel) ? cards[s.sel].rows[i] : -1;
-}
 
 
 
@@ -431,7 +410,7 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_CPU_CLOCK: {                     /* at once (settings_apply); a crash with it on turns it off */
         int to = clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
         if (!st->cpu_clock && to) {         /* the overclock going on: a warning, then TURBO typed (scr_name.c) */
-            s.keep_about = s.in_about;      /* and back to this page */
+            s.keep_about = s.in_sub && s.sub_group == C_ABOUT;      /* and back to this page */
             ui_name_turbo(to);
             break;
         }
@@ -522,7 +501,10 @@ static void activate(struct ui_ctx *ui, int row)
         ui_go(SCR_EXP_CAL);
         break;
     case R_ABOUT:
-        s.in_about = 1;
+        s.in_sub = 1;
+        s.sub_group = C_ABOUT;
+        s.about_sel = 0;
+        s.about_top = 0;
         ui->rev++;
         break;
     case R_SAFETY_TEST:
@@ -779,43 +761,6 @@ static void card_status(const struct ui_ctx *ui, int c, char *out, unsigned size
 
 /* ---------------------------------------------------------------- touch */
 
-static void select_card(struct ui_ctx *ui, int c)
-{
-    c = (c % CARDS + CARDS) % CARDS;
-    if (c != s.sel) {
-        s.sel = c;
-        s.sub = 0;
-    }
-    ui->rev++;
-}
-
-/* MENU pushed on the selected group, or the group tapped again (touch). A group with more than three settings and
-   a screen of its own (the tuner): MENU shows its next settings, the tap opens the screen. */
-static void card_menu(struct ui_ctx *ui, int touch)
-{
-    int more = subs(s.sel) > 1, open = cards[s.sel].open;
-    if (open >= 0 && (touch || !more)) {
-        activate(ui, open);
-    } else if (more) {
-        s.sub = (s.sub + 1) % subs(s.sel);
-        ui->rev++;
-    }
-}
-
-static void on_card(struct ui_ctx *ui, const struct gesture *g)
-{
-    int page = s.sel / PER_PAGE, c = page * PER_PAGE + g->tag;
-    if (g->kind == GESTURE_DRAG_END) {
-        int d = gesture_swipe_x(g);         /* finger to the left = next page */
-        if (d)
-            select_card(ui, ((page - d + PAGES) % PAGES) * PER_PAGE);
-    } else if (g->kind == GESTURE_TAP && c < CARDS) {
-        if (c == s.sel)
-            card_menu(ui, 1);
-        else
-            select_card(ui, c);
-    }
-}
 
 
 /* a drag sideways on a setting: a step per DRAG_PX */
@@ -830,17 +775,6 @@ static void drag(struct ui_ctx *ui, const struct gesture *g, int row)
         change(ui, s.drag_row, steps - s.drag_start);
         s.drag_start = steps;
     }
-}
-
-static void on_cell(struct ui_ctx *ui, const struct gesture *g)
-{
-    int row = cell_row(g->tag);
-    if (row < 0)
-        return;
-    if (g->kind == GESTURE_TAP)
-        activate(ui, row);
-    else if (g->kind == GESTURE_DRAG && !g->vertical && !is_info(row))
-        drag(ui, g, row);
 }
 
 static void on_about(struct ui_ctx *ui, const struct gesture *g)
@@ -868,32 +802,34 @@ static void on_about(struct ui_ctx *ui, const struct gesture *g)
 
 /* ---------------------------------------------------------------- drawing */
 
+static void on_group_list(struct ui_ctx *ui, const struct gesture *g);
+static void on_sub_screen(struct ui_ctx *ui, const struct gesture *g);
+
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    for (int i = 0; i < PER_PAGE; i++) {
-        struct card_obj *o = &s.card[i];
-        int x = UI_GUTTER + (i % COLS) * (CARD_W + UI_GAP), y = GRID_Y + (i / COLS) * (CARD_H + UI_GAP);
-        o->box = theme_frame(root, x, y, CARD_W, CARD_H, R_CARD, C_OUTLINE);
-        lv_obj_set_style_border_width(o->box, RING, 0);
-        gesture_bind(o->box, on_card, i);
-        /* children sit inside the border */
-        o->icon = theme_icon(o->box, &icon_g_io, C_SECOND);
-        lv_obj_set_pos(o->icon, IN_X - RING, (CARD_H - ICON) / 2 - RING);
-        o->name = theme_label(o->box, &font_label_14, C_SECOND, 0);
-        lv_label_set_long_mode(o->name, LV_LABEL_LONG_DOT);
-        lv_obj_set_x(o->name, TEXT_X - RING);
-        o->status = theme_label(o->box, &font_body_16, C_PRIMARY, 0);
-        theme_one_line(o->status, TEXT_W);
-        lv_obj_set_x(o->status, TEXT_X - RING);
-        o->name_set = o->status_set = 0;
+    /* main group list */
+    list_col_create(&s.group_list, root, UI_GUTTER, LIST_Y, UI_W - 2 * UI_GUTTER, GROUP_ROW_H, GROUP_VIS, on_group_list);
+    for (int i = 0; i < LIST_COL_MAX; i++) {
+        lv_obj_t *box = s.group_list.rows[i].box;
+        s.group_icon[i] = theme_icon(box, &icon_g_io, C_SECOND);
+        lv_obj_set_pos(s.group_icon[i], GROUP_PAD - LIST_COL_RING, (GROUP_ROW_H - GROUP_ICON_SZ) / 2 - LIST_COL_RING);
+        s.group_value[i] = theme_label(box, &font_body_16, C_SECOND, 0);
+        lv_obj_align(s.group_value[i], LV_ALIGN_RIGHT_MID, -GROUP_PAD + LIST_COL_RING, 0);
+        s.group_value_set[i] = 0;
     }
-    /* the selected group's settings: the Presets tab's three bars, at the same place (no arrows: MENU pages them) */
-    theme_box(root, UI_GUTTER, FOOT_Y - 8, UI_W - 2 * UI_GUTTER, 1, C_LINE);
-    for (int k = 0; k < 3; k++) {
-        param_bar_create(&s.bar[k], root, FOOT_X(k), FOOT_Y, FOOT_W, 0);
-        gesture_bind(s.bar[k].box, on_cell, k);
+    /* generic parameter sub-screen list (reuses About layout) */
+    list_col_create(&s.sub_list, root, UI_GUTTER, LIST_Y, UI_W - 2 * UI_GUTTER, ABOUT_ROW, ABOUT_VIS, on_sub_screen);
+    for (int i = 0; i < ABOUT_VIS; i++) {
+        lv_obj_t *box = s.sub_list.rows[i].box;
+        s.sub_value[i] = theme_label(box, &font_body_16, C_SECOND, 0);
+        lv_obj_align(s.sub_value[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD + LIST_COL_RING, 0);
+        s.sub_caret[i] = theme_icon(box, &icon_next_12, C_SECOND);
+        lv_obj_align(s.sub_caret[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD + LIST_COL_RING, 0);
+        s.sub_value_set[i] = 0;
     }
+    show(s.sub_list.card, 0);
+    /* About list (unchanged layout) */
     list_col_create(&s.about, root, UI_GUTTER, ABOUT_Y, UI_W - 2 * UI_GUTTER, ABOUT_ROW, ABOUT_VIS, on_about);
     int rw = UI_W - 2 * UI_GUTTER - LIST_COL_PAD - LIST_COL_END;
     for (int i = 0; i < ABOUT_VIS; i++) {
@@ -903,12 +839,11 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         s.about_caret[i] = theme_icon(box, &icon_next_12, C_SECOND);
         lv_obj_align(s.about_caret[i], LV_ALIGN_RIGHT_MID, -ABOUT_PAD + LIST_COL_RING, 0);
         s.about_value_set[i] = 0;
-        if (i < ABOUT_VIS - 1)              /* the lines between the rows */
+        if (i < ABOUT_VIS - 1)
             theme_box(s.about.card, LIST_COL_PAD + ABOUT_PAD, LIST_COL_PAD + (i + 1) * ABOUT_ROW, rw - ABOUT_PAD, 1,
                       C_RAISED);
     }
     show(s.about.card, 0);
-    s.name_lang = -1;
 }
 
 static void enter(struct ui_ctx *ui)
@@ -916,13 +851,16 @@ static void enter(struct ui_ctx *ui)
     (void)ui;
     for (int n = 0; n < 2; n++)
         s.exp_seen[n] = -1;
+    s.group_sel = 0;
+    s.group_top = 0;
+    s.in_sub = 0;
 }
 
 static void leave(struct ui_ctx *ui)
 {
     if (diag_shown())
         diag_toggle();
-    s.in_about = s.keep_about;              /* About again only after the TURBO question */
+    s.in_sub = s.keep_about && s.sub_group == C_ABOUT;  /* About again only after the TURBO question */
     s.keep_about = 0;
     int err = settings_save(ui->settings, &ui->rig->src);
     err |= globals_save(ui->globals, &ui->rig->src);
@@ -938,7 +876,7 @@ static void tick(struct ui_ctx *ui)
     int moved = r.seq != s.lat_seen || sysmon_get()->seq != s.temp_seen;
     s.lat_seen = r.seq;
     s.temp_seen = sysmon_get()->seq;
-    if (s.sel == 3 && !s.in_about)
+    if (s.in_sub && s.sub_group == 3)       /* EXP group sub-screen: pedal values live */
         for (int n = 0; n < 2; n++) {
             int v = expression_value(ui->pedals, n);
             moved |= v != s.exp_seen[n];
@@ -948,71 +886,24 @@ static void tick(struct ui_ctx *ui)
         ui->rev++;
 }
 
-/* The groups' names in one size: 20 px when every one fits its card on at most two lines without a word cut, else
-   16 (two lines, then "..."); measured when the language changes. */
-static void measure_names(struct ui_ctx *ui)
+static void refresh_list(struct ui_ctx *ui)
 {
-    int lang = ui->settings->language;
-    if (lang == s.name_lang)
-        return;
-    s.name_lang = lang;
-    int lh = lv_font_get_line_height(&font_value_20), fit = 1;
-    for (int c = 0; c < CARDS && fit; c++) {
-        const char *t = T(cards[c].name);
-        lv_point_t size;
-        lv_text_get_size(&size, t, &font_value_20, 0, 0, TEXT_W, LV_TEXT_FLAG_NONE);
-        fit = size.y <= 2 * lh;
-        for (const char *w = t; *w && fit;) {      /* each word whole on its line ("Ausgangs-" may end one) */
-            const char *e = w;
-            while (*e && *e != ' ' && *e != '-')
-                e++;
-            if (*e == '-')
-                e++;
-            fit = lv_text_get_width(w, (uint32_t)(e - w), &font_value_20, 0) <= TEXT_W;
-            w = *e == ' ' ? e + 1 : e;
-        }
-    }
-    s.name_font = fit ? &font_value_20 : &font_body_16;
-}
-
-/* a group's name (small, grey) and its value under it (white), as the original's Global Settings */
-static void card_texts(struct card_obj *o, const char *name, const char *status)
-{
-    if (lv_obj_get_style_text_font(o->name, 0) != &font_label_14) {
-        lv_obj_set_style_text_font(o->name, &font_label_14, 0);
-        o->name_set = 0;
-    }
-    lv_obj_set_pos(o->name, TEXT_X - RING, 17 - RING);      /* the pair centred on the card's line */
-    set_hashed(o->name, &o->name_set, name);
-    lv_obj_set_pos(o->status, TEXT_X - RING, 35 - RING);
-    set_hashed(o->status, &o->status_set, status);
-}
-
-static void refresh_grid(struct ui_ctx *ui)
-{
-    measure_names(ui);
-    int page = s.sel / PER_PAGE;
-    for (int i = 0; i < PER_PAGE; i++) {
-        struct card_obj *o = &s.card[i];
-        int c = page * PER_PAGE + i;
-        show(o->box, c < CARDS);
-        if (c >= CARDS)
+    list_col_keep(&s.group_top, s.group_sel, GROUP_VIS, CARDS);
+    list_col_thumb(&s.group_list, s.group_top, CARDS);
+    for (int i = 0; i < GROUP_VIS; i++) {
+        int c = s.group_top + i;
+        list_col_paint(&s.group_list, i, 0, c == s.group_sel);
+        if (c >= CARDS) {
+            show(s.group_list.rows[i].box, 0);
             continue;
+        }
+        show(s.group_list.rows[i].box, 1);
         char status[64];
         card_status(ui, c, status, sizeof status);
-        theme_set_border(o->box, c == s.sel ? C_PRIMARY : C_OUTLINE);   /* the cursor: the ring only */
-        theme_set_icon(o->icon, cards[c].icon, C_SECOND);
-        card_texts(o, T(cards[c].name), status);
-    }
-    for (int k = 0; k < 3; k++) {
-        int row = cell_row(k);
-        show(s.bar[k].box, row >= 0 && !s.in_about);
-        if (row < 0)
-            continue;
-        char value[64], name[32];
-        float frac = value_text(ui, row, value, sizeof value);
-        const char *l = title(row, name, sizeof name);
-        param_bar_set(&s.bar[k], value, "", l, frac, C_ACCENT_INK, is_info(row));
+        theme_set_icon(s.group_icon[i], cards[c].icon, C_SECOND);
+        list_col_name(&s.group_list, i, &font_body_16,
+                      GROUP_PAD + GROUP_ICON_SZ + 6 - LIST_COL_RING, -1, T(cards[c].name));
+        set_hashed(s.group_value[i], &s.group_value_set[i], status);
     }
 }
 
@@ -1044,43 +935,138 @@ static void refresh_about(struct ui_ctx *ui)
     }
 }
 
+static void open_group(struct ui_ctx *ui, int c)
+{
+    int dest = cards[c].open;
+    switch (dest) {
+    case R_TUNER:     activate(ui, R_TUNER); break;
+    case R_EQ_EDIT:   activate(ui, R_EQ_EDIT); break;
+    case R_CONTROLS:  activate(ui, R_CONTROLS); break;
+    case R_CALIBRATE: activate(ui, R_EXP1_CAL); break;
+    case R_LATENCY:   activate(ui, R_LATENCY); break;
+    case R_ABOUT:
+        s.in_sub = 1;
+        s.sub_group = c;
+        s.about_sel = 0;
+        s.about_top = 0;
+        ui->rev++;
+        break;
+    default:
+        if (card_rows(c) > 0) {
+            s.in_sub = 1;
+            s.sub_group = c;
+            s.sub_sel = 0;
+            s.sub_top = 0;
+            ui->rev++;
+        }
+        break;
+    }
+}
+
+static void on_group_list(struct ui_ctx *ui, const struct gesture *g)
+{
+    int i = list_col_touch(&s.group_list, g, &s.group_top, CARDS);
+    if (i == -2) {
+        ui->rev++;
+    } else if (i >= 0) {
+        if (i == s.group_sel)
+            open_group(ui, i);
+        else {
+            s.group_sel = i;
+            ui->rev++;
+        }
+    }
+}
+
+static void refresh_sub(struct ui_ctx *ui)
+{
+    int nrows = card_rows(s.sub_group);
+    list_col_keep(&s.sub_top, s.sub_sel, ABOUT_VIS, nrows);
+    list_col_thumb(&s.sub_list, s.sub_top, nrows);
+    for (int i = 0; i < ABOUT_VIS; i++) {
+        int k = s.sub_top + i;
+        if (k >= nrows) {
+            show(s.sub_list.rows[i].box, 0);
+            continue;
+        }
+        int row = cards[s.sub_group].rows[k];
+        char value[96], name[32];
+        value_text(ui, row, value, sizeof value);
+        const char *label = title(row, name, sizeof name);
+        int caret = !is_info(row);
+        list_col_paint(&s.sub_list, i, 0, k == s.sub_sel);
+        list_col_name(&s.sub_list, i, &font_body_16, ABOUT_PAD - LIST_COL_RING, ABOUT_NAME_W, label);
+        show(s.sub_caret[i], caret);
+        lv_obj_set_x(s.sub_value[i], caret ? -ABOUT_PAD - CARET - 6 + LIST_COL_RING : -ABOUT_PAD + LIST_COL_RING);
+        set_hashed(s.sub_value[i], &s.sub_value_set[i], value);
+    }
+}
+
+static void on_sub_screen(struct ui_ctx *ui, const struct gesture *g)
+{
+    int nrows = card_rows(s.sub_group);
+    if (drag_is_horizontal(g)) {
+        int i = g->first ? s.sub_top + list_col_row_at(&s.sub_list, g->y - g->dy) : -1;
+        if (g->first && i >= 0 && i < nrows) {
+            s.sub_sel = i;
+            ui->rev++;
+        }
+        int row = cards[s.sub_group].rows[s.sub_sel];
+        if (row >= 0 && !is_info(row))
+            drag(ui, g, row);
+        return;
+    }
+    int i = list_col_touch(&s.sub_list, g, &s.sub_top, nrows);
+    if (i == -2) {
+        ui->rev++;
+    } else if (i >= 0) {
+        s.sub_sel = i;
+        activate(ui, cards[s.sub_group].rows[i]);
+        ui->rev++;
+    }
+}
+
 static void refresh(struct ui_ctx *ui)
 {
-    if (s.in_about) {
-        top_bar_sub_note(T(MSG_SETTINGS_ABOUT_TITLE), T(MSG_MENU_CARD_SETTINGS));
+    if (s.in_sub) {
+        if (s.sub_group == C_ABOUT) {
+            top_bar_sub_note(T(MSG_SETTINGS_ABOUT_TITLE), T(MSG_MENU_CARD_SETTINGS));
+            show(s.group_list.card, 0);
+            show(s.sub_list.card, 0);
+            show(s.about.card, 1);
+            refresh_about(ui);
+        } else {
+            top_bar_sub_note(T(cards[s.sub_group].name), T(MSG_MENU_CARD_SETTINGS));
+            show(s.group_list.card, 0);
+            show(s.about.card, 0);
+            show(s.sub_list.card, 1);
+            refresh_sub(ui);
+        }
     } else {
-        /* the second line: what MENU does here */
         char note[96];
-        int n = subs(s.sel);
-        if (cards[s.sel].open >= 0 && n > 1)
-            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE_OPEN), T(cards[s.sel].name), s.sub + 1, n);
-        else if (cards[s.sel].open >= 0)
-            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_OPEN), T(cards[s.sel].name));
-        else if (n > 1)
-            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE), T(cards[s.sel].name), s.sub + 1, n);
-        else
-            lv_snprintf(note, sizeof note, "%s", T(MSG_SETTINGS_NOTE_GENERAL));
-        top_bar_sub_note(T(MSG_MENU_CARD_SETTINGS), note);      /* the groups scroll sideways: no page buttons */
+        lv_snprintf(note, sizeof note, "%s", T(MSG_SETTINGS_NOTE_GENERAL));
+        top_bar_sub_note(T(MSG_MENU_CARD_SETTINGS), note);
+        show(s.about.card, 0);
+        show(s.sub_list.card, 0);
+        show(s.group_list.card, 1);
+        refresh_list(ui);
     }
-    for (int i = 0; i < PER_PAGE; i++)
-        if (s.in_about)
-            show(s.card[i].box, 0);
-    show(s.about.card, s.in_about);
-    if (s.in_about)
-        refresh_about(ui);
-    else
-        refresh_grid(ui);
 }
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
     int d = ui_turned(ev, ENC_MENU);
     if (d) {
-        if (s.in_about) {
-            s.about_sel = clamp(s.about_sel + d, 0, ABOUT_ROWS - 1);
+        if (s.in_sub) {
+            if (s.sub_group == C_ABOUT) {
+                s.about_sel = clamp(s.about_sel + d, 0, ABOUT_ROWS - 1);
+            } else {
+                s.sub_sel = clamp(s.sub_sel + d, 0, card_rows(s.sub_group) - 1);
+            }
             ui->rev++;
         } else {
-            select_card(ui, s.sel + d);
+            s.group_sel = clamp(s.group_sel + d, 0, CARDS - 1);
+            ui->rev++;
         }
         return 1;
     }
@@ -1088,24 +1074,40 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         d = ui_turned(ev, k);
         if (!d)
             continue;
-        int row = s.in_about ? about_rows[s.about_sel] : cell_row(k - ENC_KNOB1);
+        int row = -1;
+        if (s.in_sub) {
+            if (s.sub_group == C_ABOUT)
+                row = about_rows[s.about_sel];
+            else {
+                int nrows = card_rows(s.sub_group);
+                if (s.sub_sel >= 0 && s.sub_sel < nrows)
+                    row = cards[s.sub_group].rows[s.sub_sel];
+            }
+        }
         if (row >= 0 && !is_info(row))
             change(ui, row, d);
         return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {
-        if (s.in_about)
-            activate(ui, about_rows[s.about_sel]);
-        else
-            card_menu(ui, 0);
+        if (s.in_sub) {
+            if (s.sub_group == C_ABOUT)
+                activate(ui, about_rows[s.about_sel]);
+            else {
+                int nrows = card_rows(s.sub_group);
+                if (s.sub_sel >= 0 && s.sub_sel < nrows)
+                    activate(ui, cards[s.sub_group].rows[s.sub_sel]);
+            }
+        } else {
+            open_group(ui, s.group_sel);
+        }
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_GLOBAL)) {
         if (diag_shown()) {
             diag_toggle();
             ui->rev++;
-        } else if (s.in_about) {
-            s.in_about = 0;
+        } else if (s.in_sub) {
+            s.in_sub = 0;
             ui->rev++;
         } else {
             ui_back();
