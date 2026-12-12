@@ -1,6 +1,8 @@
 # Builds the firmware and waveod Studio of a release and attaches them to the release (docs/releasing.md):
-#   waveod-vX.Y.Z.bin                    the update file: waveod with the stock effects on their ports and its
-#                                        own effects (tools/portfw.py; what the pedal runs)
+#   waveod-vX.Y.Z.bin                    fw-lite (official): no looper/drum, more SDRAM for other features
+#   waveod-full-vX.Y.Z.bin               fw-full: with looper and drum machine modules
+#                                        both are the update file: waveod with the stock effects on their ports
+#                                        and its own effects (tools/portfw.py; what the pedal runs)
 #   waveod-studio-vX.Y.Z-windows.zip     waveod Studio for Windows, no Python needed (tools/package_studio.py)
 #   waveod-studio-vX.Y.Z-macos.zip       the same for macOS (Apple silicon)
 #   fwports-vX.Y.Z-windows.zip           fwports, an app of its own, no Python needed (tools/package_fwports.py,
@@ -93,21 +95,32 @@ jobs:
           python tools/i18n.py check --strict
           if ($LASTEXITCODE) { throw 'the translation catalog has errors, or its generated tables are stale' }
 
-      - name: Build
+      - name: Build (fw-lite — official, no looper/drum)
         run: |
-          cmake --preset fw
-          cmake --build --preset fw
-          $shown = Get-Content build/fw/generated/waveod_version.h
+          cmake --preset fw-lite
+          cmake --build --preset fw-lite
+          $shown = Get-Content build/fw-lite/generated/waveod_version.h
           Write-Output $shown
-          if ($shown -notmatch "`"$env:TAG`"") { throw "the firmware would show $shown, not $env:TAG" }
+          if ($shown -notmatch "`"$env:TAG`"") { throw "fw-lite would show $shown, not $env:TAG" }
+
+      - name: Build (fw-full — with looper/drum)
+        run: |
+          cmake --preset fw-full
+          cmake --build --preset fw-full
+          $shown = Get-Content build/fw-full/generated/waveod_version.h
+          Write-Output $shown
+          if ($shown -notmatch "`"$env:TAG`"") { throw "fw-full would show $shown, not $env:TAG" }
 
       - name: Update files
         run: |
           New-Item -ItemType Directory -Force dist, work | Out-Null
           # work/: portfw leaves its intermediate image (_base.bin) beside its output
-          python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin "work/waveod-$env:TAG.bin" --elf build/fw/waveod.elf
-          if ($LASTEXITCODE) { throw 'portfw failed' }
+          python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin "work/waveod-$env:TAG.bin" --elf build/fw-lite/waveod.elf
+          if ($LASTEXITCODE) { throw 'portfw (lite) failed' }
           Copy-Item "work/waveod-$env:TAG.bin" dist/
+          python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin "work/waveod-full-$env:TAG.bin" --elf build/fw-full/waveod.elf
+          if ($LASTEXITCODE) { throw 'portfw (full) failed' }
+          Copy-Item "work/waveod-full-$env:TAG.bin" dist/
 
       - name: NAM -> Clone converter
         run: |
