@@ -3,13 +3,19 @@
 #include "engine/audio_engine.h"
 #include "engine/cabir.h"
 #include "model/modulation.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
+#endif
 #include "engine/latency.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
+#endif
 #include "engine/pools.h"
 #include "input/input.h"
 #include "midi/midi.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "model/drum_user.h"
+#endif
 #include "model/globals.h"
 #include "model/rig.h"
 #include "model/settings.h"
@@ -58,8 +64,10 @@ void app_init(void)
     plat_init();
     pools_init();
     engine_init(&rig.chain, plat_core_hz());
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_init();
     drums_init(plat_drum_pack());
+#endif
     input_init();
     rig.globals = &globals;                 /* the auto cab (read when an amp is chosen; loaded below) */
     int boot = rig_init(&rig, recovery_avoid());
@@ -79,7 +87,9 @@ void app_init(void)
     engine_set_master(input_pot(POT_MASTER));
     audio_start(engine_audio);
     globals_apply(&globals);                /* after audio_start: the input mode is on the shift register */
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     drum_user_init(&settings, &globals);    /* MEUS RITMOS: the pattern chosen last */
+#endif
     ui_init(&rig, &settings, &globals);
     editor_init(&rig, &globals, &settings);
     recovery_report(&rig, started_safe);

@@ -26,6 +26,8 @@ void globals_poll(struct globals *g, struct preset_source *src);
 /* Step parameter k of the global EQ by `steps` of its step size, within its range. */
 void globals_eq_nudge(struct globals *g, int k, int steps);
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 /* The drum pattern of the settings (0..99), and choosing one (genre and pattern follow). */
 int globals_drum_pattern(const struct globals *g);
 void globals_set_drum_pattern(struct globals *g, int pattern);
+#endif

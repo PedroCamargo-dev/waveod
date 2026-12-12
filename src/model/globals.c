@@ -1,9 +1,13 @@
 #include "model/globals.h"
 #include "engine/audio_engine.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
 #include "engine/looper.h"
+#endif
 #include "midi/midi.h"
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "model/drum_names.h"
+#endif
 #include "platform/audio.h"
 #include "platform/time.h"
 #include "usb/usb_device.h"
@@ -36,12 +40,14 @@ void globals_apply(const struct globals *g)
     engine_set_usb(g->usb_rec_level, g->usb_mon_level, g->usb_rec_aux, g->usb_rec_wet[0], g->usb_rec_wet[1]);
     usb_device_set_mode(g->usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
     engine_set_global_eq(g->eq_on, g->eq);
+    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_set(g->loop_rec, g->loop_play, g->loop_post, g->loop_undo);
     looper_set_sync(g->loop_sync);
     drums_set_pattern(globals_drum_pattern(g));
     drums_set_volume(g->drum_volume);
     if (!g->drum_sync)
         drums_set_bpm(g->drum_bpm);
+#endif
     struct midi_config m = { { g->midi_channel[0], g->midi_channel[1] }, g->midi_source, g->clock_source,
                              g->clock_out };
     midi_configure(&m);
@@ -94,6 +100,7 @@ void globals_eq_nudge(struct globals *g, int k, int steps)
     g->eq[k] = v < r->min ? r->min : v > r->max ? r->max : v;
 }
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 int globals_drum_pattern(const struct globals *g)
 {
     int genre = g->drum_genre < DRUM_GENRES ? g->drum_genre : 0;
@@ -108,3 +115,4 @@ void globals_set_drum_pattern(struct globals *g, int pattern)
     g->drum_pattern = (uint16_t)(pattern - drum_genre_first(g->drum_genre));
     drums_set_pattern(pattern);
 }
+#endif
