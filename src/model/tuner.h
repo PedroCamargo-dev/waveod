@@ -2,7 +2,7 @@
  * Tuner: pitch of the guitar input as note, octave and cents against the A4 reference.
  *
  * While running, the engine hands over the decimated input (and mutes the output when asked); every 256
- * new samples (~12 ms) the last 1024 are analysed. The cents are smoothed while the note holds; a new note
+ * new samples (~12 ms) the newest are analysed (below). The cents are smoothed while the note holds; a new note
  * must be seen twice before it is shown; the display goes blank 400 ms after the last clear pitch.
  *
  * Strummed: when no single pitch is clear and several of the open strings sound (E2 A2 D3 G3 B3 E4 against the
@@ -12,9 +12,9 @@
  * The strummed reading can be turned off (Settings > Tuner > Six-string view, settings.tuner_mono): the strings are then
  * not analysed at all and the reading is always the one note.
  *
- * Bass (Settings > Tuner > Instrument, settings.tuner_bass): the one-note reading only, down to 25 Hz. The input is
- * halved again to 11.025 kHz and analysed twice per estimate: over the last 81 ms down to 25 Hz, and over the last
- * 46 ms down to 43 Hz, so only the low E and B take longer to show than a guitar's strings (docs/tuner_bass.md).
+ * The one note reaches down to 25 Hz, a bass's lowest strings too: the input is halved again to 11.025 kHz and
+ * analysed there over the last 81 ms down to 25 Hz, besides the analysis of the last 46 ms at 22.05 kHz down to
+ * 52 Hz, so only the notes under 52 Hz (a bass's lowest) take longer to show (docs/tuner_low.md).
  */
 #pragma once
 
@@ -35,8 +35,8 @@ struct tuner_reading {
     } string[TUNER_STRINGS];                /* E2 A2 D3 G3 B3 E4 */
 };
 
-/* strummed: 0 leaves the six strings out (the one-note reading only); bass: the bass mode (no six strings) */
-void tuner_start(uint16_t a4_hz, int mute, int strummed, int bass);
+/* strummed: 0 leaves the six strings out (the one-note reading only) */
+void tuner_start(uint16_t a4_hz, int mute, int strummed);
 void tuner_stop(void);
 int tuner_running(void);
 

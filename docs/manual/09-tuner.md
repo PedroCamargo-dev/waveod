@@ -67,11 +67,10 @@ six columns are not made for, such as a seven-string guitar.
 
 ### Tuning a bass
 
-The guitar's tuner reads down to 52 Hz, so a bass's low E (41 Hz) shows nothing. Set Settings › `Tuner` ›
-`Instrument` to `Bass` (or, in waveod Studio, Global › Tuner › Instrument): the tuner then reads one note down to
-25 Hz, enough for a five-string's low B (31 Hz) and a four-string tuned down to A. The six columns never show on a
-bass. The notes under 43 Hz (the low E, D, C and B) take a little longer to show, about 75 ms instead of 50, because
-a note that low needs more time to be measured; every other note shows as fast as on a guitar.
+The tuner reads one note from 25 Hz up, enough for a bass's low E (41 Hz), a five-string's low B (31 Hz) and a
+four-string tuned down to A. There is nothing to set: play the string as on a guitar. A bass string on its own never
+shows the six columns. The notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50, because a note
+that low needs more time to be measured.
 
 ### How to open the tuner
 
@@ -102,7 +101,5 @@ They are in Settings › `Tuner` ([`Tuner`](12-global.md#tuner)), on the knob ca
 - `Sound while tuning`: `Muted` (as the pedal comes) silences the outputs while the tuner is open, the drums and a
   playing loop too; `On` lets you hear yourself while you tune.
 - `Tuner view`: `Needle` or `Strobe` (see [The strobe](#the-strobe)).
-- `Instrument`, after a push of the **MENU knob**: `Guitar` (as the pedal comes) or `Bass` (see
-  [Tuning a bass](#tuning-a-bass)).
-- `Six-string view`, on the same page: `On` (as the pedal comes) or `Off` (see
-  [Strummed: all six strings](#strummed-all-six-strings)). A bass never shows the six strings.
+- `Six-string view`, after a push of the **MENU knob**: `On` (as the pedal comes) or `Off` (see
+  [Strummed: all six strings](#strummed-all-six-strings)).

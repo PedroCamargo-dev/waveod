@@ -27,7 +27,6 @@ struct settings {
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
     uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark) */
     uint8_t tuner_mono;                     /* the tuner reads one note only: no strummed view of the six strings */
-    uint8_t tuner_bass;                     /* the tuner's instrument: 1 a bass (one note, down to 25 Hz), 0 a guitar */
 };
 
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */

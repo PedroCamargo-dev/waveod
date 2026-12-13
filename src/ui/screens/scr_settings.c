@@ -75,7 +75,7 @@ enum row {
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
-    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_TUNER_STRUM, R_AUTO_CAB, R_TUNER_BASS, R_COUNT
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_TUNER_STRUM, R_AUTO_CAB, R_COUNT
 };
 
 /* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
@@ -84,7 +84,6 @@ static const uint16_t titles[R_COUNT] = {
     [R_TUNER_OUT] = MSG_SETTINGS_TUNER_OUT,
     [R_TUNER_VIEW] = MSG_SETTINGS_TUNER_VIEW,
     [R_TUNER_STRUM] = MSG_SETTINGS_TUNER_STRUM,
-    [R_TUNER_BASS] = MSG_SETTINGS_TUNER_INSTRUMENT,
     [R_INPUT_LEVEL] = MSG_SETTINGS_INPUT_LEVEL,
     [R_INPUT_MODE] = MSG_SETTINGS_INPUT_MODE,
     [R_AUX] = MSG_SETTINGS_AUX,
@@ -145,7 +144,7 @@ static const struct card_def {
     int8_t open;
 } cards[] = {
     { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, -1 }, -1 },
-    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_TUNER_BASS, R_TUNER_STRUM, -1 }, R_TUNER },
+    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_TUNER_STRUM, -1 }, R_TUNER },
     { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
     { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, -1 }, R_CALIBRATE },
     { MSG_MENU_CARD_EQ, &icon_g_eq, { R_EQ, -1 }, R_EQ_EDIT },
@@ -307,10 +306,6 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_TUNER_STRUM:                     /* from the next time the tuner opens */
         if (d)
             st->tuner_mono = !st->tuner_mono;
-        break;
-    case R_TUNER_BASS:                      /* the same */
-        if (d)
-            st->tuner_bass = !st->tuner_bass;
         break;
     case R_INPUT_LEVEL:
         g->input_level = (int8_t)clamp(g->input_level + d, -20, 20);
@@ -581,7 +576,6 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_TUNER_OUT:   lv_snprintf(out, size, "%s", T(st->tuner_mute ? MSG_SETTINGS_MUTE : MSG_FSKEYS_ON)); return -1;
     case R_TUNER_VIEW:  lv_snprintf(out, size, "%s", T(st->tuner_strobe ? MSG_SETTINGS_STROBE : MSG_SETTINGS_NEEDLE)); return -1;
     case R_TUNER_STRUM: lv_snprintf(out, size, "%s", T(st->tuner_mono ? MSG_FSKEYS_OFF : MSG_FSKEYS_ON)); return -1;
-    case R_TUNER_BASS:  lv_snprintf(out, size, "%s", T(st->tuner_bass ? MSG_SETTINGS_BASS : MSG_SETTINGS_GUITAR)); return -1;
     case R_INPUT_LEVEL: signed_db(out, size, g->input_level); return (g->input_level + 20) / 40.0f;
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;

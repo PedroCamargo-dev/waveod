@@ -59,7 +59,6 @@ SETTING_IDS = dict(
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
     tuner_mono=43,                                                  # 1: the tuner reads one note only (no strummed view)
-    tuner_bass=44,                                                  # the tuner's instrument: 0 guitar, 1 bass (down to 25 Hz)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param

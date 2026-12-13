@@ -65,10 +65,9 @@ Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `A4 reference` | The tuner's reference pitch, 430 to 450 Hz (`440 Hz` as the pedal comes). |
 | `Sound while tuning` | `Muted` (as the pedal comes) silences the output while the tuner is open; `On` lets the sound through. |
 | `Tuner view` | `Needle` (as the pedal comes) or `Strobe`: how the tuner shows the note. |
-| `Instrument` | `Guitar` (as the pedal comes) or `Bass`: with `Bass` the tuner reads one note down to 25 Hz, below a five-string bass's low B, and never shows the six strings ([Tuning a bass](09-tuner.md#tuning-a-bass)). It takes effect the next time the tuner opens. |
 | `Six-string view` | `On` (as the pedal comes) or `Off`: with `Off` the tuner never shows the six strings at once and always reads one note, even when several strings ring ([Strummed: all six strings](09-tuner.md#strummed-all-six-strings)). It takes effect the next time the tuner opens. |
 
-`Instrument` and `Six-string view` are the group's fourth and fifth settings: push the **MENU knob** to see them. Tapping the group again opens the
+`Six-string view` is the group's fourth setting: push the **MENU knob** to see it. Tapping the group again opens the
 tuner (see [Tuner](09-tuner.md#the-tuner)).
 
 ### `USB audio`

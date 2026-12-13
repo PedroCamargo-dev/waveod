@@ -4,12 +4,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
-- O afinador lê contrabaixo: Settings › Tuner › Instrument em Bass (Guitar de fábrica) lê uma nota até 25 Hz, abaixo
-  do si grave de um baixo de cinco cordas (o afinador de guitarra para em 52 Hz, então o mi grave do baixo não
-  mostrava nada). Só as notas abaixo de 43 Hz (do mi grave para baixo) demoram um pouco mais para aparecer, cerca
-  de 75 ms em vez de 50; todas as outras aparecem tão rápido quanto na guitarra, e o afinador de guitarra não muda.
-  A visualização das seis cordas fica de fora no baixo. O waveod Studio tem o ajuste em Global › Tuner, como
-  Instrument, quando o pedal o informa. Veja [docs/tuner_bass.md](docs/tuner_bass.md).
+- O afinador lê contrabaixo: uma nota a partir de 25 Hz, abaixo do si grave de um baixo de cinco cordas (ele parava
+  em 52 Hz, então o mi grave do baixo não mostrava nada). Só as notas abaixo de 52 Hz demoram um pouco mais para
+  aparecer, cerca de 75 a 90 ms em vez de 50; todas as outras são lidas como antes, e a visualização das seis cordas
+  funciona como antes. Veja [docs/tuner_low.md](docs/tuner_low.md).
 
 ## v0.5.0
 

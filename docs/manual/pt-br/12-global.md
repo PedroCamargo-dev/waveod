@@ -66,10 +66,9 @@ Página 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `A4 reference` | A frequência de referência do afinador, de 430 a 450 Hz (`440 Hz` de fábrica). |
 | `Sound while tuning` | `Muted` (como vem de fábrica) silencia a saída enquanto o afinador está aberto; `On` deixa o som passar. |
 | `Tuner view` | `Needle` (como vem de fábrica) ou `Strobe`: como o afinador mostra a nota. |
-| `Instrument` | `Guitar` (como vem de fábrica) ou `Bass`: com `Bass` o afinador lê uma nota até 25 Hz, abaixo do si grave de um baixo de cinco cordas, e nunca mostra as seis cordas ([Afinando um contrabaixo](09-tuner.md#afinando-um-contrabaixo)). Vale a partir da próxima vez que o afinador abrir. |
 | `Six-string view` | `On` (como vem de fábrica) ou `Off`: com `Off` o afinador nunca mostra as seis cordas de uma vez e sempre lê uma nota só, mesmo com várias cordas soando ([As seis cordas de uma vez](09-tuner.md#as-seis-cordas-de-uma-vez)). Vale a partir da próxima vez que o afinador abrir. |
 
-`Instrument` e `Six-string view` são o quarto e o quinto ajustes do grupo: aperte o **knob MENU** para vê-los. Tocar no grupo de novo abre o
+`Six-string view` é o quarto ajuste do grupo: aperte o **knob MENU** para vê-lo. Tocar no grupo de novo abre o
 afinador (veja [Afinador](09-tuner.md#o-afinador)).
 
 ### `USB audio`

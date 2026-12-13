@@ -37,7 +37,6 @@ enum wv_setting {
     WS_CPU_CLOCK,
     WS_SCENE_VIEW,
     WS_TUNER_MONO,
-    WS_TUNER_BASS,
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
     /* the global EQ: WS_EQ + enum eq_param */
@@ -89,7 +88,6 @@ static const struct range {
     { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
     { WS_TUNER_MONO, 0, 0, 1, 1 },          /* 1 the tuner reads one note only (no strummed view) */
-    { WS_TUNER_BASS, 0, 0, 1, 1 },          /* the tuner's instrument: 0 guitar, 1 bass (one note, down to 25 Hz) */
     { WS_CPU_TEMP, RO, -40, 125, 0 },       /* degrees C, tenths (NaN: no sensor reading) */
     { WS_CPU_TEMP_MAX, RO, -40, 125, 0 },
     { WS_CPU_TEMP_MIN, RO, -40, 125, 0 },
@@ -161,7 +159,6 @@ static float value_of(int id)
     case WS_CPU_CLOCK: return st->cpu_clock;
     case WS_SCENE_VIEW: return st->scene_view;
     case WS_TUNER_MONO: return st->tuner_mono;
-    case WS_TUNER_BASS: return st->tuner_bass;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
@@ -199,7 +196,6 @@ static int set(int id, float value)
         case WS_TUNER_MUTE: st->tuner_mute = v != 0; break;
         case WS_TUNER_STROBE: st->tuner_strobe = v != 0; break;
         case WS_TUNER_MONO: st->tuner_mono = v != 0; break;     /* from the next time the tuner opens */
-        case WS_TUNER_BASS: st->tuner_bass = v != 0; break;     /* the same */
         case WS_BRIGHTNESS: st->brightness = (uint8_t)v; break;
         case WS_CURSOR: st->touch_cursor = v != 0; break;     /* the UI sets the marker (settings_generation) */
         case WS_SPILL: st->spill = (uint8_t)v; break;

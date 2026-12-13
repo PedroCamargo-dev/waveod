@@ -683,7 +683,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | Card | Settings (what MENU press opens) |
 |---|---|
 | IN / OUT | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); IN LEVEL -20..+20 dB; CAB ON OUTPUTS: L AND R / L ONLY / R ONLY / NONE (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
-| TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE (the tuner); INSTRUMENT: GUITAR (factory) / BASS, BASS reads one note down to 25 Hz with no six strings, from the next time the tuner opens (settings.tuner_bass, editor setting 44, docs/tuner_bass.md); SIX-STRING VIEW: ON (factory) / OFF, OFF leaves the six strings out and the tuner reads one note only, from the next time it opens (settings.tuner_mono, editor setting 43) |
+| TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE (the tuner); SIX-STRING VIEW: ON (factory) / OFF, OFF leaves the six strings out and the tuner reads one note only, from the next time it opens (settings.tuner_mono, editor setting 43) |
 | USB AUDIO | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | EXP PEDALS | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRATE (the calibration, below) |
 | GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |

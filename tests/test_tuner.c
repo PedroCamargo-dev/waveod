@@ -204,13 +204,13 @@ int engine_tuner_read(float *dst, int max)
 }
 
 /* plays x through the tuner; returns how many polls showed the six strings, and the last one-note reading */
-static int play_mode(const float *x, int n, int strummed, int bass, struct tuner_reading *note, int *first)
+static int play_mode(const float *x, int n, int strummed, struct tuner_reading *note, int *first)
 {
     feed.x = x;
     feed.n = n;
     feed.at = 0;
     test_now = 1000;
-    tuner_start(440, 1, strummed, bass);
+    tuner_start(440, 1, strummed);
     if (first)
         *first = -1;
     int shown = 0;
@@ -235,7 +235,7 @@ static int play_mode(const float *x, int n, int strummed, int bass, struct tuner
 
 static int play(const float *x, int n, int strummed, struct tuner_reading *note)
 {
-    return play_mode(x, n, strummed, 0, note, NULL);
+    return play_mode(x, n, strummed, note, NULL);
 }
 
 static void test_strum_setting(void)
@@ -255,21 +255,21 @@ static void test_strum_setting(void)
           "six-string view off: the A read as %d / %d, %.1f cents (valid %d)", note.note, note.octave, note.cents, note.valid);
 }
 
-/* A plucked bass string at 44.1 kHz, decimated by pair averages like the engine does: 30 ms of silence, then the
-   note with its partials falling as 1 / h and decaying (the fundamental at `fund` of that, a pickup far from the
+/* A plucked string at 44.1 kHz, decimated by pair averages like the engine does: 30 ms of silence, then the note
+   with its partials falling as 1 / h and decaying (the fundamental at `fund` of that: a bass pickup far from the
    bridge gives a weak one). */
-#define BASS_LEN 26460                      /* 1.2 s */
-#define BASS_ONSET 662                      /* 30 ms */
+#define LOW_LEN 26460                       /* 1.2 s */
+#define LOW_ONSET 662                       /* 30 ms */
 
-static void bass_tone(float *out, float hz, float fund, unsigned seed)
+static void pluck(float *out, float hz, float fund, unsigned seed)
 {
     srand(seed);
-    for (int i = 0; i < BASS_LEN; i++) {
+    for (int i = 0; i < LOW_LEN; i++) {
         float v[2];
         for (int k = 0; k < 2; k++) {
-            float t = (float)(2 * i + k) / 44100.0f - (float)BASS_ONSET / 22050.0f, s = 0;
+            float t = (float)(2 * i + k) / 44100.0f - (float)LOW_ONSET / 22050.0f, s = 0;
             if (t >= 0)
-                for (int h = 1; h <= 10; h++)
+                for (int h = 1; h <= 10 && hz * (float)h < 10000.0f; h++)
                     s += (h == 1 ? fund : 1.0f / (float)h) * expf(-t * (0.8f + 0.4f * (float)h)) *
                          sinf(6.2831853f * hz * (float)h * t + 0.9f * (float)h);
             v[k] = 0.03f * s + 0.0003f * ((float)rand() / RAND_MAX - 0.5f);
@@ -278,56 +278,69 @@ static void bass_tone(float *out, float hz, float fund, unsigned seed)
     }
 }
 
-/* Settings > Tuner > Instrument = Bass: the one note down to 25 Hz (a five-string's low B, a drop-A on a four,
-   the low E the guitar's range never reached), the right octave with a weak fundamental, no six strings, and the
-   wait for a first reading (the sample the note was first shown at, after the onset) only longer below 43 Hz. */
-static void test_bass(void)
+/* The sample at which the tuner's earlier analysis (pitch_detect alone: the newest 1024 samples at 22.05 kHz, down to
+   52 Hz) first found a clear pitch, polled as the tuner polls; -1 never. */
+static int first_clear_before(const float *x, int n)
 {
-    static float x[BASS_LEN];
+    static float buf[PITCH_N];
+    memset(buf, 0, sizeof buf);
+    for (int at = 256; at <= n; at += 256) {
+        memmove(buf, buf + 256, sizeof(float) * (PITCH_N - 256));
+        memcpy(buf + PITCH_N - 256, x + at - 256, sizeof(float) * 256);
+        struct pitch_result r;
+        pitch_detect(buf, &r);
+        if (r.hz > 0 && r.clarity >= 0.8f)
+            return at;
+    }
+    return -1;
+}
+
+/* The tuner reads one note from 25 Hz (a five-string bass's low B, a four-string tuned down to A, a bass's low E that
+   the 52 Hz range never reached) to a guitar's high notes, with the six-string view on: the right note and octave,
+   with a weak fundamental too, no six strings for one string, and the wait for a first reading (after the onset)
+   longer only under 52 Hz, against the earlier analysis on the same notes. */
+static void test_low(void)
+{
+    static float x[LOW_LEN];
     static const struct { int midi; float fund; } notes[] = {
-        { 23, 1.0f }, { 23, 0.25f }, { 21, 1.0f }, { 26, 1.0f }, { 28, 1.0f }, { 28, 0.25f }, { 33, 1.0f },
-        { 33, 0.25f }, { 38, 1.0f }, { 43, 1.0f }, { 48, 1.0f }, { 55, 1.0f }, { 67, 1.0f },
+        { 21, 1.0f }, { 23, 1.0f }, { 23, 0.25f }, { 26, 1.0f }, { 28, 1.0f }, { 28, 0.25f }, { 33, 1.0f },
+        { 29, 1.0f }, { 31, 1.0f }, { 33, 0.25f }, { 38, 1.0f }, { 40, 1.0f }, { 43, 1.0f }, { 45, 1.0f }, { 48, 1.0f }, { 52, 1.0f },
+        { 55, 1.0f }, { 64, 1.0f }, { 67, 1.0f }, { 76, 1.0f }, { 83, 1.0f },
     };
     struct tuner_reading note;
-    float worst = 0, wait_low = 0, wait_high = 0, wait_guitar = 0;
+    float worst = 0, wait_low = 0, wait_high = 0, wait_before = 0;
     for (unsigned i = 0; i < sizeof notes / sizeof notes[0]; i++) {
         for (int detune = -20; detune <= 20; detune += 20) {
             int midi = notes[i].midi;
             float hz = 440.0f * powf(2.0f, ((float)(midi - 69) + (float)detune / 100.0f) / 12.0f);
-            bass_tone(x, hz, notes[i].fund, i * 5 + (unsigned)detune + 300);
-            int first, strummed = play_mode(x, BASS_LEN, 1, 1, &note, &first);
+            pluck(x, hz, notes[i].fund, i * 5 + (unsigned)detune + 300);
+            int first, strummed = play_mode(x, LOW_LEN, 1, &note, &first);
             int got = note.valid ? (note.octave + 1) * 12 + note.note : -1;
             float err = note.cents - (float)detune;
             if (got == midi && fabsf(err) > fabsf(worst))
                 worst = err;
             CHECK(strummed == 0 && got == midi && fabsf(err) < 2.0f,
-                  "bass: %.2f Hz (midi %d, fundamental %.2f) read as midi %d, %.1f cents", hz, midi, notes[i].fund,
-                  got, note.cents);
-            float ms = (float)(first - BASS_ONSET) * 1000.0f / 22050.0f;
+                  "tuner: %.2f Hz (midi %d, fundamental %.2f) read as midi %d, %.1f cents, strummed %d", hz, midi,
+                  notes[i].fund, got, note.cents, strummed);
+            float ms = (float)(first - LOW_ONSET) * 1000.0f / 22050.0f;
             if (detune == 0 && notes[i].fund == 1.0f) {
-                if (midi < 29 && ms > wait_low)
+                if (midi < 32 && ms > wait_low)
                     wait_low = ms;
-                if (midi >= 29 && ms > wait_high)
-                    wait_high = ms;
-                if (midi >= 33) {           /* the same note in the guitar's mode */
-                    play_mode(x, BASS_LEN, 0, 0, &note, &first);
-                    float g = (float)(first - BASS_ONSET) * 1000.0f / 22050.0f;
-                    if (g > wait_guitar)
-                        wait_guitar = g;
+                if (midi >= 33) {
+                    if (ms > wait_high)
+                        wait_high = ms;
+                    float b = (float)(first_clear_before(x, LOW_LEN) - LOW_ONSET) * 1000.0f / 22050.0f;
+                    if (b > wait_before)
+                        wait_before = b;
                 }
             }
         }
     }
-    printf("tuner bass: worst error %.2f cents; first reading after %.0f ms below 43 Hz, %.0f ms above "
-           "(the guitar's mode: %.0f ms)\n", worst, wait_low, wait_high, wait_guitar);
-    CHECK(wait_low < 130.0f, "bass: the low notes took %.0f ms to show", wait_low);
-    CHECK(wait_high <= wait_guitar + 15.0f, "bass: the notes above 43 Hz took %.0f ms, the guitar's mode %.0f ms",
-          wait_high, wait_guitar);
-
-    /* the guitar's mode still does not read the bass's low E (its range stops at 52 Hz) */
-    bass_tone(x, 41.2f, 1.0f, 7);
-    play_mode(x, BASS_LEN, 0, 0, &note, NULL);
-    CHECK(!note.valid || note.octave != 1 || note.note != 4, "the guitar's mode read the low E1");
+    printf("tuner, 25 Hz up: worst error %.2f cents; first reading after %.0f ms below 52 Hz, %.0f ms above "
+           "(the 52 Hz analysis: %.0f ms)\n", worst, wait_low, wait_high, wait_before);
+    CHECK(wait_low < 130.0f, "tuner: the notes under 52 Hz took %.0f ms to show", wait_low);
+    CHECK(wait_high <= wait_before + 15.0f, "tuner: the notes from 52 Hz took %.0f ms, the 52 Hz analysis %.0f ms",
+          wait_high, wait_before);
 }
 
 /* The in-tune light (green) must not blink while the reading jitters around 3 cents: it enters green
@@ -412,6 +425,6 @@ void test_tuner(void)
     test_tuned();
     test_view();
     test_strum_setting();
-    test_bass();
+    test_low();
     test_settings_record();
 }
