@@ -135,18 +135,24 @@ int list_col_row_at(const struct list_col *c, int y)
 
 int list_col_touch(struct list_col *c, const struct gesture *g, int *top, int total)
 {
-    if (g->kind == GESTURE_DRAG && g->vertical) {
-        if (g->first)
-            c->base = *top;
-        int t = c->base - g->dy / c->row_h;
-        t = t > total - c->vis ? total - c->vis : t;
-        *top = t < 0 ? 0 : t;
-        return -2;
+    if (g->kind != GESTURE_DRAG) {
+        if (g->kind != GESTURE_TAP)
+            return -1;
+        int i = *top + list_col_row_at(c, g->y);
+        return i >= 0 && i < total ? i : -1;
     }
-    if (g->kind != GESTURE_TAP)
+    if (g->first)                           /* the press: where the list was, whatever axis it takes */
+        c->base = *top;
+    /* a drag scrolls when the finger left the slop vertically, or when its whole travel is mostly vertical:
+       a scroll often starts a little sideways, and the gesture layer would have picked horizontal for the
+       rest of it (two to one, as a sideways value drag needs the other way) */
+    int dx = g->dx < 0 ? -g->dx : g->dx, dy = g->dy < 0 ? -g->dy : g->dy;
+    if (!g->vertical && dy <= 2 * dx)
         return -1;
-    int i = *top + list_col_row_at(c, g->y);
-    return i >= 0 && i < total ? i : -1;
+    int t = c->base - g->dy / c->row_h;
+    t = t > total - c->vis ? total - c->vis : t;
+    *top = t < 0 ? 0 : t;
+    return -2;
 }
 
 void list_col_clamp(int *top, int rows, int total)
