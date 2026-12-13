@@ -680,31 +680,40 @@ unevenly (one string momentarily clear) does not flip back and forth. Standard t
 
 ## Settings (GLOBAL)
 
-Like the original's Global Settings: cards of three by two on two pages (a bar under them shows the page),
-each a group of settings with its icon, its name and what it is set to; below them the selected card's
-settings in three cells on the knobs, with ‹ › when it has more than three.
+The same for every preset, written to the flash when the screen is left: twelve groups as a list, five in view
+with a scroll mark at its right, each with its icon, its name and what it is set to. MENU press opens the group:
+its own page of settings, or the screen it stands for (the tuner, the calibration, the global EQ, the global
+controls, the latency test, About this pedal).
 
-| Card | Settings (what MENU press opens) |
+| Group | What it holds (MENU press opens it) |
 |---|---|
-| IN / OUT | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); IN LEVEL -20..+20 dB; CAB ON OUTPUTS: L AND R / L ONLY / R ONLY / NONE (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
-| TUNER | TUNER (opens the tuner); A4 REFERENCE 430..450 Hz; TUNER AUDIO: MUTE / ON; DISPLAY: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three) |
-| USB AUDIO | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; REC LEVEL, PC RETURN, RECORDING 1 / 2, AUX IN REC (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
-| EXP PEDALS | EXP 1, EXP 2: the calibrated range, the bar where the pedal is now (a tap opens the calibration of that pedal); CALIBRATE (the calibration, below) |
-| GLOBAL EQ | GLOBAL EQ on / off; BANDS (the EQ, below) |
-| EXP 2 / EXT. FS | EXP 2 JACK: PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); EXT. FS 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
-| MIDI | INPUT: TRS ONLY / USB ONLY / TRS AND USB (where program and control changes are taken from); TRS / USB CHANNEL: OMNI / 1..16; TEMPO SOURCE: INTERNAL (taps, knobs) / TRS CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL + CLOCK; SEND CLOCK: OFF / TRS / USB / TRS AND USB (MIDI clock at the running tempo) |
-| PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
-| CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
-| DISPLAY | BRIGHTNESS 10..100 %; SCREEN TURNS OFF: NEVER / 1, 5, 10, 30 or 60 min; LANGUAGE; THEME: DARK / MIDNIGHT / CARBON / LIGHT; TOUCH MARK: marker and coordinates under the finger; INITIAL PAGE: LAST USED (factory) / PRESET / STOMP / SCENES, the screen the pedal boots on |
-| LATENCY | TEST: opens the latency test, with the last result |
-| SYSTEM | DIAGNOSTICS: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTECTION: a knob picks FAULT / HANG / HANG, NO IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSION: git revision of the build |
+| Input and output | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); INPUT LEVEL -20..+20 dB; CAB SOUND ON: LEFT AND RIGHT / LEFT ONLY / RIGHT ONLY / NEITHER (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
+| Tuner | Opens the tuner; A4 REFERENCE 430..450 Hz; SOUND WHILE TUNING: MUTED / ON; TUNER VIEW: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three) |
+| USB audio | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; RECORDING LEVEL, COMPUTER'S SOUND, RECORDING 1 / 2, AUX IN RECORDED (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
+| Expression pedals | The calibrated ranges on the group's line; opens the calibration: PEDAL 1 / PEDAL 2, each with its range and the bar where the pedal is now |
+| Output EQ | OUTPUT EQ on / off; opens the EQ |
+| Pedal 2 jack | PEDAL 2 JACK: A PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); FOOTSWITCH 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
+| MIDI | MIDI IN: JACK ONLY / USB ONLY / JACK AND USB (where program and control changes are taken from); JACK CHANNEL / USB CHANNEL: OMNI / 1..16; TEMPO FROM: INTERNAL (taps, knobs) / JACK CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL AND CLOCK; SEND CLOCK: OFF / JACK / USB / JACK AND USB (MIDI clock at the running tempo) |
+| Presets | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); TRAILS: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENES: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK CHANGE: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
+| Controls | IN EVERY PRESET (their number): opens CONTROLS on the global table (see "Global controls" above) |
+| Display | BRIGHTNESS 10..100 %; SCREEN TURNS OFF: NEVER / 1, 5, 10, 30 or 60 min; LANGUAGE; THEME: DARK / MIDNIGHT / CARBON / LIGHT; TOUCH MARK: marker and coordinates under the finger; INITIAL PAGE: LAST USED (factory) / PRESET / STOMP / SCENES, the screen the pedal boots on |
+| Latency | LAST TEST: opens the latency test, with the last result |
+| About | Opens ABOUT THIS PEDAL: VERSION (git revision of the build); PROCESSOR (temperature now, the highest since start-up, the clock); FASTER PROCESSOR (TURBO: a warning, then TURBO typed, the clock above the original 600 MHz, back to 600 MHz at 85 °C, after a crash or with EXIT held at power-up); STARTUP PROTECTION (the bootloader's write protection); DIAGNOSTICS (the panel: clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); CPU · RAM · FLASH (their clocks); CRASH TEST (FAULT / HANG / HANG, NO IRQ: the pedal restarts and tells what happened, saves the settings first; unsaved preset edits are lost) |
 
-MENU turns pick a card (the page follows), knobs 1-3 change its three settings shown, MENU press opens what
-the card opens or shows its next three settings, EXIT or GLOBAL go back. By touch: tap a card to select it, tap
-it again = MENU press (TUNER has both more settings and a screen: MENU press shows the settings, the tap opens the
-tuner); swipe the cards sideways for the other page; tap a setting to open / step it, drag it
-sideways to change it; ‹ › = the card's other settings. Changes apply at once and are written to the flash when
-the screen is left (the stock firmware's settings record and waveod's own, see docs/architecture.md).
+MENU turns pick a group (the list follows); MENU press opens it. On a group's page MENU turns pick a setting,
+knobs 1-3 change the one picked (any of the three), MENU press steps it or opens what it stands for. EXIT or
+GLOBAL go back: a page returns to the groups, the groups to where Settings was opened. EFX goes to the chain,
+unless the diagnostics panel is shown.
+
+By touch: tap a group to select it, tap it again to open it; drag the list up / down to scroll it (the cursor
+stops at the edge, so the ring stays in view and MENU opens the row it marks). On a page, tap a setting to step
+it or open it, drag it sideways for another value, drag up / down to scroll the page. About this pedal is a page
+of its own: MENU turns pick a row (the white ring), knobs change the one picked when it is a setting, MENU press
+or a tap steps it, shows the diagnostics panel or runs the crash test; drag up / down scrolls it and sideways
+changes a value.
+
+Changes apply at once and are written to the flash when the screen is left (the stock firmware's settings record
+and waveod's own, see docs/architecture.md).
 
 ### Expression pedal calibration
 
