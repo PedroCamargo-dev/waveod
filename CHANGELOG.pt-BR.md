@@ -2,6 +2,14 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- O afinador lê contrabaixo: uma nota a partir de 25 Hz, abaixo do si grave de um baixo de cinco cordas (ele parava
+  em 52 Hz, então o mi grave do baixo não mostrava nada). Só as notas abaixo de 52 Hz demoram um pouco mais para
+  aparecer, cerca de 75 a 90 ms em vez de 50; todas as outras são lidas como antes, e a visualização das seis cordas
+  funciona como antes (para afinar um baixo, desligue-a: os harmônicos de uma corda do baixo podem fazê-la aparecer).
+  Veja [docs/tuner_low.md](docs/tuner_low.md).
+
 ## v0.5.0
 
 Um visual novo na pedaleira e no waveod Studio, com temas de cores; presets que podem ser apagados, Auto cab e o

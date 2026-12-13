@@ -2,6 +2,13 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- The tuner reads a bass: one note from 25 Hz up, below a five-string's low B (it stopped at 52 Hz, so a bass's low E
+  showed nothing). Only the notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50; every other
+  note reads as before, and the six-string view works as before (to tune a bass, turn it off: a bass string's
+  harmonics can bring it up). See [docs/tuner_low.md](docs/tuner_low.md).
+
 ## v0.5.0
 
 A new look on the pedal and in waveod Studio, with colour themes; presets that can be deleted, Auto cab and the
