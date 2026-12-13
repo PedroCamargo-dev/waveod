@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import LevelField from './LevelField.svelte';
   import { ctl } from '../lib/ctl.svelte';
+  import { scrollTo } from '../lib/floating';
   import { presetLabel, studio } from '../lib/store.svelte';
   import { t, isAny } from '../lib/i18n.svelte';
 
@@ -29,6 +30,10 @@
       return !q || p.name.toLowerCase().includes(q) || presetLabel(p.index).toLowerCase().includes(q);
     }));
   const isDefault = (name: string, n: number) => !name || isAny('ctl.scene', name.toUpperCase(), { n: n + 1 });
+  /** the list opens on the active preset, not on 01A */
+  function showCurrent(list: HTMLElement) {
+    scrollTo(list, list.querySelector<HTMLElement>('button.current'));
+  }
 
   // ---------------------------------------------------------------- the save sheet (the pedal's SAVE + NOME)
   let saving = $state(false);
@@ -191,7 +196,7 @@
     <div class="list" role="dialog" aria-label={t('tab.presets')}>
       <!-- svelte-ignore a11y_autofocus -->
       <input type="search" placeholder={t('bar.search')} bind:value={filter} autofocus />
-      <ul role="listbox">
+      <ul role="listbox" use:showCurrent>
         {#each shown as p (p.index)}
           <li role="option" aria-selected={p.index === rig?.index}>
             <button class:current={p.index === rig?.index} class:vacant={p.place === 2} onclick={() => go(p.index)}>

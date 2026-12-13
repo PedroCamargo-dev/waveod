@@ -55,6 +55,17 @@ export function floating(node: HTMLElement, opts: FloatingOptions) {
   };
 }
 
+/** `box` scrolled so `el` (inside it) shows: in its middle, or (`nearest`) only as far as it takes; the boxes
+ *  around it stay where they are (scrollIntoView would move them too) */
+export function scrollTo(box: HTMLElement, el: HTMLElement | null | undefined, nearest = false) {
+  if (!el) return;
+  const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const top = r.top - b.top, bottom = r.bottom - b.top;
+  if (!nearest) box.scrollTop += top - (box.clientHeight - r.height) / 2;
+  else if (top < 0) box.scrollTop += top;
+  else if (bottom > box.clientHeight) box.scrollTop += bottom - box.clientHeight;
+}
+
 /** arrow keys, Home and End move the focus among the buttons inside `list`; true when the key was used */
 export function moveFocus(list: HTMLElement, e: KeyboardEvent): boolean {
   const items = [...list.querySelectorAll<HTMLElement>('button:not(:disabled)')];
