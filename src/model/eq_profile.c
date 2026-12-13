@@ -167,12 +167,6 @@ int eq_profile_step(int d)
     return eq_profile_select(((active() + d) % EQ_PROFILES + EQ_PROFILES) % EQ_PROFILES);
 }
 
-void eq_profile_follow(int p)
-{
-    if (p >= 0 && p < EQ_PROFILES)
-        eq_profile_select(p);
-}
-
 int eq_profile_rename(int i, const char *name)
 {
     if (!set || i < 0 || i >= EQ_PROFILES)

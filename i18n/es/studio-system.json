@@ -343,8 +343,6 @@
   "studio.eq.profile_title": "Usar el perfil {n} (doble clic en el activo para renombrarlo)",
   "studio.eq.rename": "Renombrar",
   "studio.eq.copy_to": "Copiar a…",
-  "studio.eq.in_preset": "En este preset",
-  "studio.eq.in_preset_title": "El preset editado usa este perfil al cargarse (se guarda con el preset)",
   "studio.eq.outputs": "Salidas",
   "studio.eq.send_note": "El EQ en SEND solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop."
 }

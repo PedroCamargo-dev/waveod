@@ -325,7 +325,6 @@ quando não são `L + R`. Toque nele, ou aperte **SAVE**, para abrir os perfis:
 | `Outputs`: `L`, `R`, `SEND` | As saídas em que o EQ age: `L + R` de fábrica, pelo menos uma. EQ no `SEND` só é recomendado quando o Send é usado como saída; como envio de um FX loop, ele mudaria o que entra no loop, e a folha avisa isso. |
 | `Rename` | Dar nome ao perfil que está tocando (12 caracteres). |
 | `Copy to...` | Depois toque num perfil: ele recebe o EQ que está tocando. |
-| `In this preset` | O preset que você está editando toca este perfil ao ser carregado (salve o preset com **SAVE** para manter); toque de novo para ele não escolher nenhum. |
 | **knob MENU**, **EXIT** ou **SAVE** | Andar pelos perfis; fechar a folha. |
 
 As funções de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −`

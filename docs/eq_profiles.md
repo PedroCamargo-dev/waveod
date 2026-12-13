@@ -38,17 +38,16 @@ profile (`eq_profile_sync`) when it changed. Switching profile writes the curren
 the new one into the globals and applies it; the glide makes the switch smooth. The active profile is the
 settings' `eq_profile`.
 
-A preset may pick a profile: chunk 13 of waveod's preset format (`T_EQ`), one byte, profile + 1 (0 or no chunk: the
-preset leaves the EQ alone). Loading such a preset switches to its profile (`eq_profile_follow`).
+The profiles are global: loading a preset does not change the profile playing.
 
 ## Switching
 
 - The EQ screen: the chip at the top left of the graph (`1 · EQ 1`, plus the outputs when they are not `L + R`)
-  or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `SEND`), `Rename`, `Copy to...` (the EQ
-  playing into another profile) and `In this preset`.
+  or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `SEND`), `Rename`, and `Copy to...` (the
+  EQ playing into another profile).
 - Footswitch and MIDI functions (waveod only, codes 40..51): `EQ profile −`, `EQ profile +`, `EQ profile 1` to
   `EQ profile 10`. A message shows `EQ n · name`; the LED of a profile's footswitch is lit while it plays.
-- waveod Studio, Global › `Output EQ`: the profiles, rename, copy, `In this preset` and the outputs.
+- waveod Studio, Global › `Output EQ`: the profiles, rename, copy and the outputs.
 
 ## Protocol (25)
 
@@ -56,5 +55,3 @@ preset leaves the EQ alone). Loading such a preset switches to its profile (`eq_
 |---|---|
 | Settings `WS_EQ_PROFILE` (45), `WS_EQ_OUTS` (46) | the active profile (0..9); the outputs mask (1..7) |
 | `CMD_WV_EQ_PROFILES` (`0x1F00002B`) | request `{u32 op, u32 profile, u8 n, name}`: 0 list, 1 rename, 2 copy the EQ playing into the profile; reply `{i32 err, u8 playing, u8 count, count × {u8 on, u8 len, name}}` |
-| Rig reply tag 4 | `{u8 eq_profile + 1}` |
-| Edit op `EDIT_EQ_PROFILE` (24) | the edited preset's profile (−1 none) |

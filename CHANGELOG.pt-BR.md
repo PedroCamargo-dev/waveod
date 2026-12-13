@@ -15,7 +15,7 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   Global › `Volumes`. Ver [docs/io_volume.md](docs/io_volume.md).
 - Dez perfis para o EQ geral, e a escolha das saídas em que ele age. Cada perfil é um EQ inteiro com nome (para o
   PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,
-  `Rename`, `Copy to...` para outro, ou `In this preset` para o preset tocar esse perfil ao ser carregado. As funções
+  `Rename` ou `Copy to...` para outro. Os perfis são globais, não por preset. As funções
   de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −` trocam pelo pé. `Outputs`
   põe o EQ em `L`, `R` e/ou `SEND` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
   e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
@@ -25,6 +25,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   low shelf, quatro bandas, high shelf, high cut e level, com os mesmos filtros. Um bloco tem 15 knobs, então o Q
   fica fixo em 0,71 (o padrão da EQ global); os cortes mostram `Off` no extremo e uma banda em 0 dB fica de fora.
   Ele vem junto com o firmware.
+- waveod Studio: uma versão nova do app podia abrir com a página da versão anterior, guardada no cache da janela,
+  e ficar sem as telas novas. Agora o cache é esvaziado sempre que a página muda.
 
 ## v0.5.0
 

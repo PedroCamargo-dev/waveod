@@ -14,8 +14,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   (`Turn MASTER to 65 to take over`) until it is turned to the level of the output it takes. Also in waveod Studio,
   Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
 - Ten output EQ profiles, and the outputs the EQ is on. Each profile is a whole EQ with a name (for the PA, the
-  headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename`,
-  `Copy to...` another, or `In this preset` so the preset plays it when it loads. The footswitch and MIDI functions
+  headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename` it
+  or `Copy to...` another. The profiles are global, not per preset. The footswitch and MIDI functions
   `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −` switch from the floor. `Outputs` puts the EQ
   on `L`, `R` and/or `SEND` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
   and the screen says so. Every change of the EQ now glides instead of jumping, so a profile can be switched while
@@ -25,6 +25,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   shelf, four bands, high shelf, high cut and level, with the same filters. A block has 15 knobs, so the Q is fixed
   at 0.71 (the global EQ's default); the cuts read `Off` at their far end and a band at 0 dB is left out. It comes
   with the firmware.
+- waveod Studio: a new version of the app could open with the previous one's page, kept in the window's cache,
+  and miss its new screens. The cache is now emptied whenever the page changes.
 
 ## v0.5.0
 

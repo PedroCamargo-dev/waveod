@@ -18,8 +18,7 @@
  * outputs when they are not L + R); a tap on it (or SAVE) raises a sheet with the ten profiles (a tap plays one; the
  * EQ glides there), the outputs the EQ is on (L, R, SEND: any of them, at least one; with SEND an amber note says
  * it is meant for a Send used as an output, as an FX loop's send it would colour the loop), and Rename (the
- * keyboard), Copy to... (the EQ playing into the profile tapped next, its name kept) and In this preset (the
- * preset plays this profile when loaded: saved with the preset; again = it names none). The sheet: MENU turns and
+ * keyboard) and Copy to... (the EQ playing into the profile tapped next, its name kept). The sheet: MENU turns and
  * presses, EXIT or SAVE = Close.
  *
  * Controls: MENU turns = stage, knobs 1-3 = frequency / width (Q) / gain (the level on the last stage), MENU press =
@@ -78,10 +77,10 @@
 #define ACT_Y     (NOTE_Y + 18 + 6)
 #define ACT_H     36
 #define SHEET_H   (ACT_Y + ACT_H + SHEET_BOTTOM)
-#define ACTS      3
+#define ACTS      2
 /* the sheet's cursor (MENU) and tap tags: the profiles, the outputs, the actions, Close */
 enum { SC_PROFILE = 0, SC_OUT = EQ_PROFILES, SC_ACT = SC_OUT + GEQ_OUTS, SC_CLOSE = SC_ACT + ACTS, SC_ITEMS };
-enum { ACT_RENAME, ACT_COPY, ACT_PRESET };
+enum { ACT_RENAME, ACT_COPY };
 #define T_OUTSIDE 100
 #define BANDS     8                         /* stages with a handle (not the level) */
 
@@ -489,36 +488,15 @@ static void toggle_out(struct ui_ctx *ui, int c)
     settings_touch();
 }
 
-static int preset_names_it(const struct ui_ctx *ui)
-{
-    return ui->rig->preset.eq_profile == eq_profile_active() + 1;
-}
-
 static void act(struct ui_ctx *ui, int a)
 {
-    char name[EQ_PROFILE_NAME + 1], text[96];
-    switch (a) {
-    case ACT_RENAME:
+    (void)ui;
+    if (a == ACT_RENAME) {
         close_sheet();
         s.reopen = 1;
         ui_name_eq(eq_profile_active());
-        return;
-    case ACT_COPY:
+    } else {
         s.copying = !s.copying;
-        return;
-    default:
-        s.copying = 0;
-        if (preset_names_it(ui)) {
-            rig_set_eq_profile(ui->rig, -1);
-            ui_toast(T(MSG_EQ_PRESET_NONE));
-        } else {
-            rig_set_eq_profile(ui->rig, eq_profile_active());
-            eq_profile_name(eq_profile_active(), name);
-            lv_snprintf(text, sizeof text, T(MSG_EQ_PRESET_SET), name);
-            ui_toast(text);
-        }
-        ui_changed();
-        return;
     }
 }
 
@@ -579,8 +557,8 @@ static void sheet_fill(struct ui_ctx *ui)
     int send = (ui->settings->eq_outs & GEQ_OUT_SEND) != 0;
     theme_set_text(s.note, T(s.copying ? MSG_EQ_COPY_NOTE : send ? MSG_EQ_SEND_NOTE : MSG_EQ_PROFILES_NOTE));
     theme_set_color(s.note, s.copying || send ? C_WARN : C_QUIET);
-    const uint16_t words[ACTS] = { MSG_EQ_RENAME, MSG_EQ_COPY, MSG_EQ_IN_PRESET };
-    int lit[ACTS] = { 0, s.copying, preset_names_it(ui) };
+    const uint16_t words[ACTS] = { MSG_EQ_RENAME, MSG_EQ_COPY };
+    int lit[ACTS] = { 0, s.copying };
     for (int a = 0; a < ACTS; a++) {
         theme_set_text(s.act_text[a], T(words[a]));
         lv_obj_center(s.act_text[a]);

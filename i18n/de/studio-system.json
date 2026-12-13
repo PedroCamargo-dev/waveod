@@ -343,8 +343,6 @@
   "studio.eq.profile_title": "Profil {n} spielen (Doppelklick auf das aktive benennt es um)",
   "studio.eq.rename": "Umbenennen",
   "studio.eq.copy_to": "Kopieren nach…",
-  "studio.eq.in_preset": "In diesem Preset",
-  "studio.eq.in_preset_title": "Das bearbeitete Preset spielt dieses Profil beim Laden (wird mit dem Preset gespeichert)",
   "studio.eq.outputs": "Ausgänge",
   "studio.eq.send_note": "EQ auf SEND empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht."
 }

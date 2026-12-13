@@ -2,7 +2,7 @@
  * The global EQ's profiles: EQ_PROFILES (10) EQs kept side by side, one playing. The one playing is the EQ of the
  * settings (globals.eq / eq_on, record 0, which the original firmware shares): the EQ screen and the Studio edit it,
  * and it is written to its profile with record 0 (globals_save calls eq_profile_sync). Choosing another profile (the
- * EQ screen, the Studio, a footswitch or MIDI function, a preset that names one) first writes the playing one if it
+ * EQ screen, the Studio, a footswitch or MIDI function) first writes the playing one if it
  * changed since, then puts the other in the settings' EQ: the audio engine glides there (dsp/global_eq.h), and
  * record 0 follows after the usual pause (globals_touch). Which one plays is waveod's setting (settings.eq_profile).
  *
@@ -10,8 +10,6 @@
  *   u8 version (1), u8 EQ on, u8 name length, char name[EQ_PROFILE_NAME], u8 0, f32 eq[31] (enum eq_param)
  * A profile never stored has the factory EQ (flat, on) and the name "EQ n"; the one playing then is the settings'
  * EQ, so the EQ of a pedal from before the profiles becomes profile 1.
- *
- * A preset can name a profile (preset.eq_profile, -1 = none: the one playing stays): loading it plays that one.
  */
 #pragma once
 
@@ -38,9 +36,6 @@ int eq_profile_select(int i);
 
 /* The next / previous profile (d = +1 / -1), round. As eq_profile_select. */
 int eq_profile_step(int d);
-
-/* A preset loaded names profile p (-1 = none). */
-void eq_profile_follow(int p);
 
 /* Profile i's name. 0 = stored. */
 int eq_profile_rename(int i, const char *name);

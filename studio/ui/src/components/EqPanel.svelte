@@ -3,7 +3,7 @@
   handle per stage at its frequency and gain (drag it: frequency sideways, gain up and down; a stage that is off
   comes on), the eight stages in a strip, the picked stage's frequency / Q / gain, the level, FLAT / VOLTAR.
   Protocol 25: the ten profiles above it (a click plays one: the pedal glides there; rename, copy the EQ playing into
-  another, the edited preset plays this one when loaded) and the outputs the EQ is on (L, R, SEND: at least one; with
+  another) and the outputs the EQ is on (L, R, SEND: at least one; with
   SEND a note that it is meant for a Send used as an output).
 -->
 <script lang="ts">
@@ -11,7 +11,6 @@
   import { EQ_LEVEL, STAGES, hzText, responseDb } from '../lib/globalset';
   import { globals } from '../lib/globals.svelte';
   import { num, t } from '../lib/i18n.svelte';
-  import { studio } from '../lib/store.svelte';
 
   const H = 230, DB = 18, LO = Math.log10(20), HI = Math.log10(20000), PAD = 16;
   let W = $state(1000);                       // the graph's width in pixels: the handles stay round
@@ -83,7 +82,6 @@
   const playing = $derived(prof ? globals.value('eq_profile') : -1);
   const outs = $derived(globals.value('eq_outs'));
   const OUTS: [number, string][] = [[1, 'L'], [2, 'R'], [4, 'SEND']];
-  const inPreset = $derived(!!studio.rig && studio.rig.eq_profile === playing && playing >= 0);
   let naming = $state(false);
   let draft = $state('');
   function startRename() {
@@ -139,8 +137,6 @@
           {#if i !== playing}<option value={i}>{i + 1} · {pr.name}</option>{/if}
         {/each}
       </select>
-      <button class="pill" class:lit={inPreset} disabled={!studio.rig} title={t('eq.in_preset_title')}
-              onclick={() => globals.presetProfile(!inPreset)}>{t('eq.in_preset')}</button>
       <span class="grow"></span>
       <span class="stname">{t('eq.outputs')}</span>
       <div class="seg small" role="group" aria-label={t('eq.outputs')}>
@@ -258,7 +254,6 @@
   .profline { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
   .profline .grow { flex: 1; }
   .profline select.pill { appearance: none; cursor: pointer; }
-  .pill.lit { background: var(--accent-bg); color: var(--accent); }
   .pill:disabled { opacity: 0.5; cursor: default; }
   .name { height: 32px; width: 160px; padding: 0 12px; border-radius: 16px; background: var(--surface); color: var(--primary);
           font: 600 15px var(--f-display); border: 1px solid var(--accent); }

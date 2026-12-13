@@ -325,8 +325,6 @@ struct preset {
     struct preset_scenes scenes;
     struct preset_controls controls;
     struct preset_mods mods;            /* waveod's modulators (chunk 12) */
-    uint8_t eq_profile;                 /* the global EQ profile it plays (chunk 13): n + 1, 0 = none (the one playing
-                                           stays; model/eq_profile.h) */
     uint8_t raw[PRESET_RECORD_SIZE];    /* the stored record, for the fields not decoded */
 };
 

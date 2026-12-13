@@ -55,11 +55,6 @@ class Globals {
     if (v & 7) this.set('eq_outs', v);
   }
 
-  /** the edited preset plays the profile playing when loaded (again: none) */
-  async presetProfile(on: boolean) {
-    await studio.setEqProfile(on ? this.value('eq_profile') : -1);
-  }
-
   private take(r: SettingsReply) {
     const { eq, ...rest } = r;
     const values = rest as Record<string, Setting>;

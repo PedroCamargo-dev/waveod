@@ -319,7 +319,6 @@ outputs when they are not `L + R`. Tap it, or push **SAVE**, to open the profile
 | `Outputs`: `L`, `R`, `SEND` | The outputs the EQ is on: `L + R` as the pedal comes, at least one. EQ on `SEND` is only recommended when the Send is used as an output; as an FX loop's send it would change what goes into the loop, and the sheet says so. |
 | `Rename` | Name the profile playing (12 characters). |
 | `Copy to...` | Then tap a profile: it gets the EQ playing. |
-| `In this preset` | The preset you are editing plays this profile when it loads (**SAVE** the preset to keep it); tap again so it picks none. |
 | **MENU knob**, **EXIT** or **SAVE** | Move between the profiles; close the sheet. |
 
 The footswitch and MIDI functions `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −`

@@ -19,8 +19,7 @@
  *                                                  while that is on), u16 the global tempo (0 = off); protocol
  *                                                  24, the scenes: u8 3, u16 blocks on per scene (4, bit = slot),
  *                                                  u8 scene parameters, per one {u8 slot, u8 knob position, f32
- *                                                  value per scene (4)}; protocol 25: u8 4, u8 the global EQ
- *                                                  profile the preset plays + 1 (0 = none, model/eq_profile.h)
+ *                                                  value per scene (4)}
  *   0x1F000016 block   {u32 slot}               -> {u32 slot, i32 error, u8 parameters, per parameter (library
  *                                                  order) {u8 knob, u8 flags, f32 min, max, step, default, value,
  *                                                  text name, text value, u8 options, options x text}}
@@ -33,8 +32,7 @@
  *                                                  name after v; protocol 12 EDIT_NAME, the same way;
  *                                                  protocol 16 EDIT_INSERT; protocol 18 the lanes: EDIT_ROW_IN,
  *                                                  EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE, and EDIT_JOINT takes
- *                                                  every enum route_param_id; protocol 24 EDIT_SCENE_FILL;
- *                                                  protocol 25 EDIT_EQ_PROFILE)
+ *                                                  every enum route_param_id; protocol 24 EDIT_SCENE_FILL)
  *
  * kind: enum item_kind. Parameter flags: 1 tempo-synced (min..max are the note divisions), 2 a scene parameter,
  * 4 named values (options).
@@ -44,7 +42,6 @@
 #include "fw/catalog.h"
 #include "model/param_format.h"
 #include "model/rig.h"
-#include "model/settings.h"
 #include "model/route.h"
 #include "platform/sdram.h"
 #include <string.h>
@@ -89,8 +86,6 @@ enum edit_op {
     EDIT_SCENE_FILL,    /* the active scene's value of parameter b of slot a (a scene parameter) in every scene, or
                            with b = -1 the block on / off in every scene as in the active one; result = 1 changed,
                            0 already alike (rig_scene_fill) */
-    /* protocol 25 */
-    EDIT_EQ_PROFILE,    /* the preset plays global EQ profile a (0..9) when loaded, -1 = none; it plays now */
 };
 
 /* the text after v ({u8 n, n bytes}) into out, at most max characters */
@@ -262,11 +257,6 @@ static void rig_state(const struct msg *m)
             buf[n_at]++;
         }
     }
-    /* protocol 25: the global EQ profile it plays */
-    if (fits(2)) {
-        b8(4);
-        b8(p->eq_profile);
-    }
     reply(m->cmd, buf, at);
 }
 
@@ -437,12 +427,6 @@ static void edit(const struct msg *m)
     case EDIT_SCENE_FILL:
         res = a >= 0 && a < PRESET_SLOTS && rig_slot_used(r, a) && b < rig_param_count(r, a)
                   ? rig_scene_fill(r, a, b < 0 ? -1 : b) : -21;
-        break;
-    case EDIT_EQ_PROFILE:
-        if (a >= -1 && a < EQ_PROFILES)
-            rig_set_eq_profile(r, a);
-        else
-            res = -21;
         break;
     default: break;
     }

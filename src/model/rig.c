@@ -1,5 +1,4 @@
 #include "model/rig.h"
-#include "model/eq_profile.h"
 #include "model/control.h"
 #include "model/favorites.h"
 #include "model/modulation.h"
@@ -265,7 +264,6 @@ void rig_load(struct rig *r, int index)
     r->dirty = 0;                           /* FUN_00021660: cleared without telling */
     if (rebuild_spill(r))
         notice(r, T(MSG_RIG_NO_MEMORY_CHAIN));
-    eq_profile_follow(r->preset.eq_profile - 1);    /* the global EQ profile it names, if any */
     r->loads++;
     emit(r, RIG_EV_LOAD, index, 0);
 }
@@ -777,16 +775,6 @@ void rig_set_name(struct rig *r, const char *name)
         r->gen++;                                       /* already modified: the screens still redraw the name */
     else
         rig_set_dirty(r, 1);
-}
-
-void rig_set_eq_profile(struct rig *r, int profile)
-{
-    int v = profile >= 0 && profile < EQ_PROFILES ? profile + 1 : 0;
-    if (r->preset.eq_profile == v)
-        return;
-    r->preset.eq_profile = (uint8_t)v;
-    eq_profile_follow(profile);
-    rig_set_dirty(r, 1);
 }
 
 void rig_set_volume(struct rig *r, int volume)

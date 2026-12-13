@@ -9,7 +9,6 @@
  *   5 QK     i8 target[3], i8 parameter[3]       6 EXP    9 x {i8 slot, i8 parameter, f32 min, f32 max}
  *   7 CTRL   u8 member[5][12]                    8 FS     i8 function[2][26]
  *   9 ROUTE  u8 stored, mode, split, merge, i8 cell[12], u8 joint[6]
- *   13 EQ    u8 the global EQ profile it plays + 1 (model/eq_profile.h; left out = none)
  *
  * A reader skips the tags it does not know, so later versions add chunks (scenes, ...) without breaking older
  * firmware; what a chunk does not set keeps preset_clear's value. Everything of struct preset is kept except

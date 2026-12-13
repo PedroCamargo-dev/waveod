@@ -1,11 +1,9 @@
 /*
  * The global EQ as the engine plays it (dsp/global_eq.c global_eq_run): held still it gives the original's bits,
  * a change glides with no step, the outputs it is on (L, R, FX send) and the fade of one coming in, the EQ off
- * resting with the signal untouched. Then the profiles (model/eq_profile.c) in waveod's store and the preset's
- * profile in its format (fw/wv_preset.c).
+ * resting with the signal untouched. Then the profiles (model/eq_profile.c) in waveod's store.
  */
 #include "dsp/global_eq.h"
-#include "fw/wv_preset.h"
 #include "fw/wv_store.h"
 #include "model/eq_profile.h"
 #include "model/globals.h"
@@ -238,10 +236,7 @@ static void test_profiles(void)
 
     CHECK(eq_profile_step(-1) == 1 && eq_profile_active() == 9, "previous from profile 1: profile 10");
     CHECK(eq_profile_step(1) == 1 && eq_profile_active() == 0, "next from profile 10: profile 1");
-    eq_profile_follow(-1);
-    CHECK(eq_profile_active() == 0, "a preset that names none: the profile stays");
-    eq_profile_follow(3);
-    CHECK(eq_profile_active() == 3 && g.eq[EQ_HICUT_F] == 7000, "a preset that names profile 4");
+    CHECK(eq_profile_select(3) == 1 && g.eq[EQ_HICUT_F] == 7000, "profile 4 again, with its edit");
 
     /* after a restart: the profile playing comes back from its record, over record 0 */
     static struct globals g2;
@@ -253,23 +248,8 @@ static void test_profiles(void)
     forget_all();
 }
 
-static void test_preset_chunk(void)
-{
-    static struct preset p, q;
-    static uint8_t buf[WVP_MAX];
-    preset_clear(&p, "EQ TEST");
-    CHECK(p.eq_profile == 0, "a new preset names no profile");
-    int n = wvp_encode(&p, buf, sizeof buf);
-    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.eq_profile == 0, "none: read back as none");
-    p.eq_profile = 5;
-    int m = wvp_encode(&p, buf, sizeof buf);
-    CHECK(m == n + 4, "the profile takes a chunk of its own (%d bytes more)", m - n);
-    CHECK(wvp_decode(buf, (unsigned)m, &q) == 0 && q.eq_profile == 5, "profile 5 read back");
-}
-
 void test_eq_profile(void)
 {
     test_run();
     test_profiles();
-    test_preset_chunk();
 }

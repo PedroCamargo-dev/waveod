@@ -1253,7 +1253,6 @@ export class DemoBackend implements Backend {
         break;
       }
       case EDIT.VOLUME: r.volume = a; break;
-      case EDIT.EQ_PROFILE: r.eq_profile = a >= -1 && a <= 9 ? a : -1; break;
       case EDIT.BPM: r.tempo = a; break;
       case EDIT.NAME: r.name = (text ?? '').slice(0, 17).trimEnd(); break;
       case EDIT.SAVE: {

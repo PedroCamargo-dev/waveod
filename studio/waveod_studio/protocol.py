@@ -34,8 +34,7 @@ RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8:
  EDIT_NAME,                                                                                # protocol 12
  EDIT_INSERT,                                                                              # protocol 16
  EDIT_ROW_IN, EDIT_ROW_OUT, EDIT_ROW3, EDIT_MODE,                                          # protocol 18: lanes
- EDIT_SCENE_FILL,                                                                          # protocol 24
- EDIT_EQ_PROFILE) = range(25)                                                              # protocol 25
+ EDIT_SCENE_FILL) = range(24)                                                              # protocol 24
 SETTINGS, SETTINGS_PUT = 0x1F000019, 0x1F00001A                     # protocol 9: the GLOBAL screen (wv_settings_msgs.c)
 FLASH_STATUS = 0x1F00001E                                           # protocol 13: the flash chip's status registers
 LOCK_TEST = 0x1F00001F                                              # test builds only (WAVEOD_LOCK_TEST)
@@ -112,14 +111,14 @@ def _settings(r):
     for k in range(r[0]):
         sid, flags = struct.unpack_from('<BB', r, 4 + 20 * k)
         v, lo, hi, step = struct.unpack_from('<4f', r, 8 + 20 * k)
+        is_eq = SETTING_EQ <= sid < SETTING_EQ + len(eq)  # the EQ's 64..94; the jacks' volumes (96..) come after
         if sid in SETTING_FLOATS:
             v = None if v != v else round(v, 1)
-        elif sid < SETTING_EQ:
+        elif not is_eq:
             v = round(v)
         d = dict(value=v, min=lo, max=hi, step=step, ro=bool(flags & 1))
-        if sid >= SETTING_EQ:
-            if sid - SETTING_EQ < len(eq):
-                eq[sid - SETTING_EQ] = d
+        if is_eq:
+            eq[sid - SETTING_EQ] = d
         elif sid in SETTING_NAMES:
             out[SETTING_NAMES[sid]] = d
     out['eq'] = eq
@@ -680,8 +679,6 @@ class Pedal:
                     slot, knob = r.u8(), r.u8()
                     params.append(dict(slot=slot, knob=knob, values=[r.f32() for _ in range(4)]))
                 out['scenes'] = dict(on=on, params=params)
-            elif tag == 4:                  # protocol 25: the global EQ profile the preset plays (-1 = none)
-                out['eq_profile'] = r.u8() - 1
             else:
                 break
         return out
@@ -763,7 +760,7 @@ class Pedal:
         err, bad = struct.unpack_from('<iI', r)
         out = _settings(r[8:])
         if err:
-            what = 'EQ %d' % (bad - SETTING_EQ) if bad >= SETTING_EQ else SETTING_NAMES.get(bad, bad)
+            what = 'EQ %d' % (bad - SETTING_EQ) if SETTING_EQ <= bad < SETTING_EQ + 31 else SETTING_NAMES.get(bad, bad)
             raise PedalError(tr('py.setting_refused', what=what, error=SETTING_ERRORS.get(err) or tr('py.err_n', n=err)))
         return out
 
