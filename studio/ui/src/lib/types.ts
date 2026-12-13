@@ -122,7 +122,18 @@ export interface PresetDetail {
 }
 
 /** a .wvp or .wvpack picked for import */
-export interface PresetFile { path: string; file: string; name: string; blocks: number; pack?: boolean }
+export interface PresetFile {
+  path: string; file: string; name: string; blocks: number; pack?: boolean;
+  native?: boolean; blocks_report?: NativeBlock[];          // a preset of the original firmware (.prst)
+}
+
+/** what one block of an original preset becomes on the pedal (waveod_studio/native.py survey):
+ *  exact (the same effect), routing (the original's Split / Path B / Merge: waveod's routing took their place),
+ *  missing (a waveod effect not installed), replaced (the menu's first effect with its defaults), dropped */
+export interface NativeBlock {
+  slot: number; position: number; menu: string; id: number; on: boolean; name: string;
+  status: 'exact' | 'routing' | 'missing' | 'replaced' | 'dropped'; note: '' | 'clone' | 'ir';
+}
 
 /** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
 export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; missing: string[] }

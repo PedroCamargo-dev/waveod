@@ -29,6 +29,7 @@ from waveod_studio import i18n as I18N
 from waveod_studio import irs as IRS
 from waveod_studio import level as LV
 from waveod_studio import nam as NAM
+from waveod_studio import native as NV
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
@@ -54,7 +55,8 @@ LOG_DIR = os.path.join(os.path.expanduser('~/Library/Application Support') if sy
 FILES = dict(
     preset=(('py.file_preset', '*.wvp'),),
     export=(('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
-    import_=(('py.file_import_any', '*.wvpack;*.wvp'), ('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
+    import_=(('py.file_import_any', '*.wvpack;*.wvp;*.prst'), ('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp'),
+             ('py.file_native', '*.prst')),
     backup=(('py.file_backup', '*.wvbak'),),
     firmware=(('py.file_firmware', '*.bin'),),
     nam=(('py.file_nam', '*.nam'),),
@@ -740,10 +742,16 @@ class Api:
                     missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
 
     def pick_preset(self):
-        """a .wvp or .wvpack the user picks, checked: dict(path, file, name, blocks, pack), or None when cancelled"""
+        """a .wvp, .wvpack or the original editor's .prst the user picks, checked: dict(path, file, name, blocks,
+        pack, native), or None when cancelled; a .prst also has `blocks_report` (native.survey: what each of its
+        blocks becomes on this pedal)"""
         path = self._ask_path(False, file_types('import_'), 'presets')
         if not path:
             return None
+        if NV.is_native(path):
+            fields, report = self._native(path)
+            return dict(path=path, file=os.path.basename(path), name=fields['name'], blocks=len(fields['order']),
+                        pack=False, native=True, blocks_report=report)
         if path.lower().endswith(PK.EXT):
             try:
                 pk = PK.read(path)
@@ -811,10 +819,31 @@ class Api:
             raise RuntimeError(str(e)) from None
         return dict(items=items)
 
+    def _native(self, path):
+        """(the record's fields, native.survey) of an original editor's .prst, against the pedal's catalogs"""
+        try:
+            with open(path, 'rb') as f:
+                fields = NV.record_fields(NV.read_record(f.read()))
+        except (OSError, NV.NativeError) as e:
+            raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+        cats = self._call(lambda p: {m: p.catalog(m) for m in NV.menus_of(fields)})
+        return fields, NV.survey(fields, cats)
+
     def import_preset(self, index, path):
-        """a .wvp (from pick_preset) stored at index"""
+        """a .wvp or the original editor's .prst (from pick_preset) stored at index"""
         with open(path, 'rb') as f:
             data = f.read()
+        if NV.is_native(path):
+            try:
+                rec = NV.read_record(data)
+            except NV.NativeError as e:
+                raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+
+            def go(p):
+                cats = {m: p.catalog(m) for m in NV.menus_of(NV.record_fields(rec))}
+                p.put(int(index), NV.to_preset(rec, NV.index_lookup(cats)).encode())
+            self._call(go)
+            return
         WP.Preset.decode(data)
         self._call(lambda p: p.put(int(index), data))
 
