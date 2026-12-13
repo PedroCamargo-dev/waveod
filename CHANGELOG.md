@@ -4,6 +4,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- The tuner reads a bass: one note from 25 Hz up, below a five-string's low B (it stopped at 52 Hz, so a bass's low E
+  showed nothing). Only the notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50; every other
+  note reads as before, and the six-string view works as before (to tune a bass, turn it off: a bass string's
+  harmonics can bring it up). See [docs/tuner_low.md](docs/tuner_low.md).
 - Volumes for every jack: Settings › `Input and output` › `Volumes` (tap the group again) gives the input, FX
   return, AUX IN, Out L, Out R and FX send a volume of their own, 0 to 100 (100 is the jack as it comes, 50 is
   −12 dB). They work with the plain I/O, where the FX loop jacks are the FX Loop block's, and with the expanded I/O,
