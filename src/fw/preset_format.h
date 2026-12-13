@@ -263,16 +263,12 @@ struct preset_controls {
  *         opens it, the next closes it, SHOT = a press plays A, D, `hold` ms at the sustain, then R. `retrig` 1 =
  *         a new attack starts from 0. PICK = every pick at the chain's input reaching `thresh` dB plays it as a
  *         SHOT (its keys too).
- *   PICK  how hard the last pick was: a pick sets the value from its peak, `soft` dB = 0 .. `hard` dB = 1, and the
- *         value stays there until the next pick, sliding to it in `slide` ms. Picks more than PICK_FLOOR_DB under
- *         `soft` change nothing (the noise, a string touched).
  */
 #define MOD_COUNT 4
 #define MOD_STEPS 16
 #define MOD_ADSR_MS 10000                   /* longest ADSR stage */
-enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_ADSR, MOD_PICK, MOD_TYPES };
-#define MOD_DB_MIN (-60)                    /* the pick levels' range (thresh, soft, hard), dB */
-#define PICK_FLOOR_DB 12                    /* PICK: picks this far under `soft` are ignored */
+enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_ADSR, MOD_TYPES };
+#define MOD_DB_MIN (-60)                    /* the lowest pick level (an ADSR's thresh), dB */
 enum mod_shape { MS_SINE, MS_TRIANGLE, MS_SQUARE, MS_SAW_UP, MS_SAW_DOWN, MS_RANDOM, MS_SMOOTH, MS_SHAPES };
 enum mod_trig { MT_HOLD, MT_LATCH, MT_SHOT, MT_PICK, MT_COUNT };
 
@@ -294,8 +290,6 @@ struct preset_mod {
     int8_t curve[3];                    /* ADSR: attack, decay, release, -100..100 */
     uint8_t retrig;                     /* ADSR: 1 = a new attack starts from 0 */
     int8_t thresh;                      /* ADSR (PICK mode): dB a pick must reach, MOD_DB_MIN..0 */
-    int8_t soft, hard;                  /* PICK: dB of a pick that gives 0 / 1 */
-    uint16_t slide;                     /* PICK: ms to slide to a new pick's value */
 };
 
 struct preset_mods {

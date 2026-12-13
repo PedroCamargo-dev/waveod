@@ -258,7 +258,6 @@
       return tr === undefined ? C.MOD_TRIGS.find((x) => x.id === C.adsrOf(m).trig)?.label ?? ''
         : t('ctl.sum_adsr', { what: C.keyName(ctl.table.links[tr].key) });
     }
-    if (m.type === 'pick') return t('ctl.sum_pick', { soft: C.pickOf(m).soft, hard: C.pickOf(m).hard });
     return '';
   }
   /** a modulator: the parameter its drawing names on the right (the picked action, else its first), at 0 and 100 % */

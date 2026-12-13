@@ -8,7 +8,7 @@
 
 #include "ui/gesture.h"
 
-#define SEGS_MAX 6
+#define SEGS_MAX 5
 
 struct segs {
     lv_obj_t *box, *seg[SEGS_MAX], *text[SEGS_MAX];

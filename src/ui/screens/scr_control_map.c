@@ -346,8 +346,6 @@ static void mod_info(struct ui_ctx *ui, int i, char *out, unsigned size)
         lv_snprintf(out, size, "%s %d \xC2\xB7 %s", T(MSG_MODS_KIND_SEQ), m->steps, rate);
     else if (m->type == MOD_ADSR)
         lv_snprintf(out, size, "ADSR \xC2\xB7 %d/%d/%d%%/%d", m->attack, m->decay, m->sustain, m->release);
-    else if (m->type == MOD_PICK)
-        lv_snprintf(out, size, "%s \xC2\xB7 %d \xC2\xBB %d dB", T(MSG_MODS_KIND_PICK), m->soft, m->hard);
     else
         lv_snprintf(out, size, "%s", T(MSG_MODS_KIND_OFF));
 }
@@ -1040,7 +1038,7 @@ static void refresh_chips(struct ui_ctx *ui, char *note, unsigned notesize)
             knobs_text(ui, text, sizeof text);
         } else {                                    /* the modulators that run: their kinds */
             static const uint16_t kinds[MOD_TYPES] = { MSG_MODS_KIND_OFF, MSG_MODS_KIND_LFO, MSG_MODS_KIND_ENV,
-                                                       MSG_MODS_KIND_SEQ, MSG_MODS_KIND_ADSR, MSG_MODS_KIND_PICK };
+                                                       MSG_MODS_KIND_SEQ, MSG_MODS_KIND_ADSR };
             text[0] = 0;
             for (int m = 0; m < MOD_COUNT; m++) {
                 int t = ui->rig->preset.mods.m[m].type;

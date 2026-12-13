@@ -1402,7 +1402,7 @@ static void refresh_moment_at(struct ui_ctx *ui, int y)
 static void refresh_choices(struct ui_ctx *ui, int kind)
 {
     static const uint16_t types[MOD_TYPES] = { MSG_MOD_SHORT_OFF, MSG_MOD_SHORT_LFO, MSG_MOD_SHORT_ENV,
-                                               MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR, MSG_MOD_SHORT_PICK };
+                                               MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR };
     struct rig *r = ui->rig;
     card_at(TOP_Y, BOTTOM - TOP_Y);
     for (int i = 0; i < 4; i++) {

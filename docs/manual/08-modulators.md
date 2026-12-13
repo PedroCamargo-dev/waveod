@@ -4,7 +4,7 @@ A modulator turns knobs for you. Each preset has four, numbered 1 to 4, and each
 the preset's blocks: a slow sweep on a filter, a tremolo on a volume block, a pattern of steps, or a swell when you
 step on a footswitch. For the technical details see [the modulators reference](../modulators.md).
 
-## The five types
+## The four types
 
 | Type | What it does |
 |---|---|
@@ -12,7 +12,6 @@ step on a footswitch. For the technical details see [the modulators reference](.
 | `Envelope` | Follows how hard you play: up when you dig in, down as the note dies. |
 | `Sequence` | Up to 16 steps, one after the other, like a step sequencer. |
 | `ADSR` | A shape that plays when you step on a footswitch, send a MIDI CC or pick a note: it rises, falls to a level, stays there while you hold, then fades. |
-| `Pick` | How hard you picked the last note: one value per pick, kept until the next one. |
 
 A modulator that is `Off` moves nothing.
 
@@ -65,7 +64,7 @@ One modulator at a time, from top to bottom:
 
 - the top bar: `Modulator 1` and, under it, the first knob it moves (`Moves Room Mix`). The numbers `1` to `4` at
   the right show the other modulators (grey when they are `Off`); tap one to see it;
-- the types, `Off`, `LFO`, `Envelope`, `Sequence`, `ADSR` and `Pick`, the one in use highlighted. Tap one to change the type;
+- the types, `Off`, `LFO`, `Envelope`, `Sequence` and `ADSR`, the one in use highlighted. Tap one to change the type;
 - the drawing of what the modulator is doing, with a line of text above it and, at the right, its value now in %
   (not on an ADSR). A modulator that is `Off` says `Off · choose a type above`;
 - the line of what it moves: `Moves`, a pill for each knob (the block, the knob and its two values, such as
@@ -155,7 +154,7 @@ The ADSR rests at 0 until something starts it. Then it rises to the top (`Attack
 (`Decay`), stays there, and falls back to 0 (`Release`). The drawing shows the shape, each part as wide as its time,
 and a dot where it is now. Tap the drawing to try it without a footswitch.
 
-Its settings take four rows: **Knobs 1, 2, 3** turn the row on the knob cards,
+Its settings take four rows (the fourth only in `One shot` and `Pick` modes): **Knobs 1, 2, 3** turn the row on the knob cards,
 and the next row shows over them in small cards.
 
 | Setting | What it does |
@@ -171,27 +170,6 @@ and the next row shows over them in small cards.
 A tap is a press that does not hold the ADSR: a tap on the drawing, a footswitch set to `press` or `long press`, the
 toe switch, an external footswitch. In `While held` mode a tap plays the whole shape once, staying at the sustain
 for the `Hold time` of `One shot` mode; in `Latch` mode it starts the ADSR or lets it fade.
-
-### Pick
-
-The Pick modulator gives a knob one value per note: how hard you picked it. Each pick sets the value from the pick's
-peak, from `0%` at `Softest` to `100%` at `Hardest`, and the value stays there while the note rings, through the
-silence after it, until the next pick. So a drive's gain can sit at 40 for soft picks and 100 for hard ones without
-following the note as it dies, which an envelope would do. A pick on a note that is still ringing counts once the
-note has come down a little (6 dB) from its attack. Picks more than 12 dB under `Softest` (the noise, a string
-touched by accident) change nothing.
-
-The drawing is a level meter from `-60 dB` at the bottom to `0 dB` at the top. The band between the `Softest` and
-`Hardest` lines is the range the value covers. At the right, a bar shows the guitar's level now; the last pick shows
-as an amber line across, with a dot on the bar, and the text above the drawing gives its level
-(`Last pick -22 dB · holds until the next`). Pick your softest and hardest notes, then tap or drag on the drawing:
-the line nearest your finger moves there.
-
-| Setting | What it does |
-|---|---|
-| `Softest` | The pick level that gives `0%`: `-60 dB` to `0 dB`. Softer picks give `0%` too. |
-| `Hardest` | The pick level that gives `100%`: `-60 dB` to `0 dB`. Harder picks give `100%` too. |
-| `Slide` | How long the value takes to get to a new pick's: `0 ms` (a jump) to `2.00 s`. |
 
 ## Starting an ADSR
 

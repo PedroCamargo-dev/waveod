@@ -1,6 +1,5 @@
 #include "ui/widgets/mod_graph.h"
 #include "engine/modulators.h"
-#include "ui/i18n.h"
 #include "ui/theme.h"
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: drawn from SDRAM like the screens */
@@ -286,93 +285,6 @@ static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct
     dot(g, layer, px, py);
 }
 
-/* ---------------------------------------------------------------- PICK: its levels in dB, upright */
-
-/* a level's height: MOD_DB_MIN at the bottom, 0 dB at the top */
-static int db_y(const struct area *a, float db)
-{
-    return ypos(a, (db - (float)MOD_DB_MIN) / (float)-MOD_DB_MIN);
-}
-
-static void text_at(lv_layer_t *layer, const char *text, int x, int y, int w, uint32_t colour, lv_text_align_t al)
-{
-    lv_draw_label_dsc_t d;
-    lv_draw_label_dsc_init(&d);
-    d.font = &font_label_14;
-    d.color = rgb(colour);
-    d.text = text;
-    d.text_local = 1;
-    d.align = al;
-    lv_area_t r = { x, y, x + w - 1, y + 16 };
-    lv_draw_label(layer, &d, &r);
-}
-
-/* the meter's column at the right: the input's level now, and the last pick's peak held on it */
-#define METER_W 10
-
-/* the range from Softest to Hardest shaded, their lines (named on the big drawing), the input's level now as a bar
-   at the right and the last pick as an amber line across, its point on the bar */
-static void draw_pick(const struct mod_graph *g, lv_layer_t *layer, const struct area *a, const struct preset_mod *m)
-{
-    int ys = db_y(a, (float)m->soft), yh = db_y(a, (float)m->hard), lw = g->small ? 1 : 2;
-    int mr = a->r, ml = a->r - (g->small ? 6 : METER_W), lr = ml - (g->small ? 4 : 8);
-    rect(layer, a->l, yh, lr, ys, C_PICKED_BG, 0, 0);
-    float pk = mods_pick_db(g->mod);
-    int py = pk > (float)MOD_DB_MIN - 20.0f ? db_y(a, pk) : -1;
-    if (py >= 0)
-        line(layer, a->l, py, lr, py, 1, C_ACCENT, LV_OPA_70);
-    int sx = a->l, hx = a->l;                       /* where each line starts: after its name on the big drawing */
-    if (!g->small) {
-        /* each name sits on its line at the left, pushed apart (Hardest up, Softest down) when the lines are close */
-        enum { TH = 16, GAP = 6 };
-        char th[40], ts[40];
-        lv_snprintf(th, sizeof th, "%s %d dB", T(MSG_MODS_SET_HARD), m->hard);
-        lv_snprintf(ts, sizeof ts, "%s %d dB", T(MSG_MODS_SET_SOFT), m->soft);
-        int top = a->t - 4, bot = a->b + 4;
-        int lh = yh - TH / 2, ls = ys - TH / 2, pushed = ls - lh < TH;
-        if (pushed) {
-            int mid = (lh + ls) / 2;
-            lh = mid - TH / 2;
-            ls = lh + TH;
-        }
-        if (lh < top) {
-            ls += top - lh;
-            lh = top;
-        }
-        if (ls + TH > bot) {
-            lh -= ls + TH - bot;
-            ls = bot - TH;
-        }
-        hx = a->l + lv_text_get_width(th, (uint32_t)strlen(th), &font_label_14, 0) + GAP;
-        sx = a->l + lv_text_get_width(ts, (uint32_t)strlen(ts), &font_label_14, 0) + GAP;
-        text_at(layer, th, a->l, lh, lr - a->l, C_PRIMARY, LV_TEXT_ALIGN_LEFT);
-        text_at(layer, ts, a->l, ls, lr - a->l, C_SECOND, LV_TEXT_ALIGN_LEFT);
-        if (pushed)                                 /* the names off their lines: neither line under a name */
-            hx = sx = hx > sx ? hx : sx;
-    }
-    line(layer, sx, ys, lr, ys, lw, C_SECOND, LV_OPA_COVER);
-    line(layer, hx, yh, lr, yh, lw, C_PRIMARY, LV_OPA_COVER);
-    rect(layer, ml, a->t, mr, a->b, C_BG, 0, 2);                      /* the meter */
-    float now = mods_level_db(g->mod);
-    if (now > (float)MOD_DB_MIN)
-        rect(layer, ml, db_y(a, now), mr, a->b, C_QUIET, 0, 2);
-    if (py >= 0) {
-        int r = dot_r(g), x = (ml + mr) / 2;
-        rect(layer, x - r, py - r, x + r, py + r, C_ACCENT, 0, LV_RADIUS_CIRCLE);
-    }
-}
-
-static void area_of(const struct mod_graph *g, struct area *out);
-
-int mod_graph_db_at(const struct mod_graph *g, int y)
-{
-    struct area a;
-    area_of(g, &a);
-    float v = (float)(a.b - y) / (float)(a.b - a.t);
-    int db = MOD_DB_MIN + (int)(v * (float)-MOD_DB_MIN + (v < 0.0f ? -0.5f : 0.5f));
-    return db < MOD_DB_MIN ? MOD_DB_MIN : db > 0 ? 0 : db;
-}
-
 static void area_of(const struct mod_graph *g, struct area *out)
 {
     lv_area_t a;
@@ -396,8 +308,6 @@ static void draw(lv_event_t *e)
         draw_seq(g, layer, &a, m);
     else if (m->type == MOD_ADSR)
         draw_adsr(g, layer, &a, m);
-    else if (m->type == MOD_PICK)
-        draw_pick(g, layer, &a, m);
     else if (drawn_shape(m))
         draw_lfo(g, layer, &a, m);
     else
@@ -476,7 +386,6 @@ static int drawn_same(const struct preset_mod *a, const struct preset_mod *b)
     switch (a->type) {
     case MOD_LFO: return a->shape == b->shape && a->phase == b->phase;
     case MOD_SEQ: return a->steps == b->steps && a->glide == b->glide && !memcmp(a->step, b->step, sizeof a->step);
-    case MOD_PICK: return a->soft == b->soft && a->hard == b->hard;
     case MOD_ADSR:
         return (a->trig >= MT_SHOT) == (b->trig >= MT_SHOT) && a->attack == b->attack && a->decay == b->decay && a->sustain == b->sustain &&
                a->hold == b->hold && a->release == b->release && !memcmp(a->curve, b->curve, sizeof a->curve);
@@ -523,16 +432,6 @@ static void tick_moved(struct mod_graph *g, const struct preset_mod *m, float v)
             lv_obj_invalidate_area(g->box, &c);
         }
         g->play = cur;
-        return;
-    }
-    if (m->type == MOD_PICK) {                      /* the meter and the last pick: while they move */
-        int now = (int)mods_level_db(g->mod), pk = (int)mods_pick_db(g->mod);
-        if (now == g->lvl_now && pk == g->lvl_pick)
-            return;
-        g->lvl_now = now, g->lvl_pick = pk;
-        int r = dot_r(g) + MARGIN;
-        lv_area_t c = { a.l - r, a.t - r, a.r + r, a.b + r };
-        lv_obj_invalidate_area(g->box, &c);
         return;
     }
     int x, y;

@@ -446,53 +446,11 @@ static void test_picks(void)
 {
     struct preset_mod m;
     struct mod_state s = { 0 };
-    preset_mod_default(&m, MOD_PICK);                   /* soft -30, hard -10 dB (picks from -42), slide 10 ms */
-    CHECK(m.soft == -30 && m.hard == -10 && m.slide == 10 && PICK_FLOOR_DB == 12, "PICK defaults");
-    fresh(&s, &m);
-    CHECK(play_ms(&s, &m, -200, 100) == 0.0f, "PICK: 0 before the first pick");
-    float early = play_ms(&s, &m, -20, 3), v = play_ms(&s, &m, -20, 20);
-    CHECK(early > 0.05f && early < 0.45f && fabsf(v - 0.5f) < 1e-4f && fabsf(s.pick_db + 20.0f) < 0.05f,
-          "PICK: a pick at -20 dB slides to 0.5 in 10 ms (%g after 3 ms, %g after 23 ms, heard %g dB)", early, v,
-          s.pick_db);
-    v = play_ms(&s, &m, -28, 400);                      /* the note dies down: no new pick */
-    CHECK(fabsf(v - 0.5f) < 1e-4f, "PICK: the value stays while the note dies down (%g)", v);
-    v = play_ms(&s, &m, -200, 200);
-    CHECK(fabsf(v - 0.5f) < 1e-4f, "PICK: and in the silence after it (%g)", v);
-    v = play_ms(&s, &m, -12, 30);
-    CHECK(fabsf(v - 0.9f) < 1e-3f, "PICK: a harder pick at -12 dB = %g (want 0.9)", v);
-    play_ms(&s, &m, -200, 200);
-    v = play_ms(&s, &m, -45, 30);
-    CHECK(fabsf(v - 0.9f) < 1e-3f, "PICK: a pick 15 dB under the softest (-45 dB) changes nothing (%g)", v);
-    play_ms(&s, &m, -200, 200);
-    v = play_ms(&s, &m, -35, 30);
-    CHECK(v == 0.0f, "PICK: a pick 5 dB under the softest: 0 (%g)", v);
-    m.soft = -20;                                       /* the floor follows the softest: -32 dB now */
-    play_ms(&s, &m, -200, 200);
-    play_ms(&s, &m, -3, 30);
-    play_ms(&s, &m, -200, 200);
-    v = play_ms(&s, &m, -35, 30);
-    CHECK(v == 1.0f, "PICK: the floor follows Softest (-35 dB ignored with Softest -20) (%g)", v);
-    m.soft = -30;
-    play_ms(&s, &m, -200, 200);
-    v = play_ms(&s, &m, -3, 30);
-    CHECK(v == 1.0f, "PICK: over the hardest: 1 (%g)", v);
-
-    /* a pick on a note that still rings: 6 dB over what it has come down to */
-    play_ms(&s, &m, -200, 200);
-    play_ms(&s, &m, -20, 30);
-    play_ms(&s, &m, -26, 300);
-    v = play_ms(&s, &m, -14, 30);
-    CHECK(fabsf(v - 0.8f) < 1e-3f, "PICK: picked again while the note rings (%g, want 0.8)", v);
-    play_ms(&s, &m, -14, 300);                          /* a steady tone is one pick */
-    v = play_ms(&s, &m, -16, 300);
-    CHECK(fabsf(v - 0.8f) < 1e-3f, "PICK: a steady tone that drops 2 dB is no new pick (%g)", v);
-    m.slide = 0;
-    play_ms(&s, &m, -200, 200);
-    v = play_ms(&s, &m, -25, 1.5f);
-    CHECK(fabsf(v - 0.25f) < 1e-3f, "PICK: slide 0 jumps in the pick's block (%g)", v);
-
-    /* an ADSR in PICK mode: each pick a one shot */
     preset_mod_default(&m, MOD_ADSR);                   /* 50 / 250 / 60 % / 400 ms */
+    CHECK(m.thresh == -40, "the ADSR's pick level: -40 dB by default");
+    float v;
+
+    /* an ADSR in PICK mode: each pick a one shot (and a pick on a ringing note: 6 dB over what it came down to) */
     m.trig = MT_PICK;
     m.thresh = -40;
     m.hold = 100;
@@ -521,14 +479,12 @@ static void test_picks(void)
     static struct preset p, q;
     static uint8_t buf[WVP_MAX];
     preset_clear(&p, "PICKS");
-    preset_mod_default(&p.mods.m[0], MOD_PICK);
-    p.mods.m[0].soft = -33, p.mods.m[0].hard = -4, p.mods.m[0].slide = 1234;
     preset_mod_default(&p.mods.m[2], MOD_ADSR);
     p.mods.m[2].trig = MT_PICK, p.mods.m[2].thresh = -27, p.mods.m[2].retrig = 1;
     int n = wvp_encode(&p, buf, sizeof buf);
     int ok = n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && memcmp(&p.mods, &q.mods, sizeof p.mods) == 0;
-    CHECK(ok, "PICK and an ADSR in PICK mode kept through waveod's format");
-    CHECK(MOD_PICK == 5 && MOD_TYPES == 6 && MT_PICK == 3, "PICK is type 5, the PICK mode 3 (older builds: skipped, HOLD)");
+    CHECK(ok, "an ADSR in PICK mode kept through waveod's format");
+    CHECK(MOD_TYPES == 5 && MT_PICK == 3, "the PICK mode is 3 (older builds: HOLD), no new type");
     for (int at = 4; at + 3 <= n;) {
         unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
         if (buf[at] == 12)
@@ -537,9 +493,6 @@ static void test_picks(void)
                 if (x[0] == 2)
                     CHECK(x[21] == MT_PICK && x[25] == 1 && x[26] == 0 && (int8_t)x[27] == -27,
                           "the ADSR's PICK mode in trig, its level in the spare byte 27");
-                if (x[0] == 0)
-                    CHECK(x[16] == 0 && (int8_t)x[17] == -33 && (int8_t)x[18] == -4 && x[20] == 0xd2 && x[21] == 4,
-                          "PICK's levels and slide where a sequence keeps its steps");
             }
         at += 3 + (int)len;
     }

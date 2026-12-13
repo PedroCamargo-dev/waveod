@@ -146,44 +146,6 @@ export function envelope(m: ModSettings, levels: number[]): number[] {
   });
 }
 
-/** notes picked harder and softer (each stops the one before), `seconds` long, as block levels like pluck's: what
- *  the PICK modulator's drawing plays */
-export function picks(seconds: number): number[] {
-  const blocks = Math.round((seconds * RATE) / BLOCK), out: number[] = [];
-  const notes = [{ at: 0.05, peak: 0.06 }, { at: 0.45, peak: 0.3 }, { at: 0.85, peak: 0.025 }, { at: 1.2, peak: 0.14 }];
-  for (let b = 0; b < blocks; b++) {
-    const t = (b * BLOCK) / RATE;
-    const n = notes.filter((x) => t >= x.at).pop();
-    out.push(n ? n.peak * Math.exp(-(t - n.at) / 0.5) : 0);
-  }
-  return out;
-}
-
-/** PICK: picks this far under Softest are ignored (PICK_FLOOR_DB) */
-export const PICK_FLOOR_DB = 12;
-
-/** the PICK modulator's value for each block of `levels` (engine/modulators.c pick_detect, pick_level) */
-export function pickLevel(m: ModSettings, levels: number[]): number[] {
-  const soft = m.soft ?? -30, hard = Math.max(m.hard ?? -10, soft + 1), thr = Math.pow(10, (soft - PICK_FLOOR_DB) / 20);
-  const guard = (30 * RATE) / 1000, win = (8 * RATE) / 1000, len = ((m.slide ?? 10) * RATE) / 1000;
-  let slow = 0, since = 1e9, peak = 0, target = 0, start = 0, tt = 0, v = 0;
-  return levels.map((p) => {
-    const pick = since >= guard && p >= thr && p >= 2 * slow;
-    since = pick ? 0 : since + BLOCK;
-    slow = p + (slow - p) * Math.exp(-(1000 * BLOCK) / ((p > slow ? 5 : 80) * RATE));
-    if (pick) peak = 0;
-    if (since < win && p > peak) {
-      peak = p;
-      target = Math.min(1, Math.max(0, (20 * Math.log10(p) - soft) / (hard - soft)));
-      start = v;
-      tt = 0;
-    }
-    tt += BLOCK;
-    v = tt >= len ? target : start + (target - start) * (tt / len);
-    return v;
-  });
-}
-
 /** the level 0..1 a guitar level drawn on the envelope's 0..1 scale stands for (-60..0 dB, as the modulator reads it
  *  without sensitivity) */
 export const levelPos = (a: number) => Math.min(1, Math.max(0, ((a > 1e-9 ? 20 * Math.log10(a) : -180) + 60) / 60));

@@ -7,8 +7,6 @@
  *   SEQUÊNCIA                            a bar per step, the one playing lit, the glides as ramps, one step outlined
  *   ADSR                                 its shape (stages as wide as their times, their curves), the point where
  *                                        it is now on it (at the left at rest)
- *   PICK                                 upright -60..0 dB: Softest to Hardest shaded with their lines, the input's
- *                                        level now as a bar at the right, the last pick's peak an amber line
  * No grid, no line at the point, a plain amber point; a sequence's steps as rounded bars (the one playing amber, the
  * outlined one ringed white). Nothing for a modulator that is off. mod_graph_tick keeps the history and redraws only
  * what moved (the point, its old and new place; a sequence's lit step; a history while it changes); call it at a
@@ -34,7 +32,6 @@ struct mod_graph {
     uint8_t hist_type, hist_shape;          /* what the history is of (a change starts it again) */
     int dot_x, dot_y, dot_set;              /* the point where it was last drawn */
     int play;                               /* SEQ: the step lit */
-    int lvl_now, lvl_pick;                  /* PICK: the meter and the last pick as drawn, dB */
     int same;                               /* histories: values in a row equal to the newest */
     int drawn_outline;
     struct preset_mod drawn;                /* the settings drawn */
@@ -61,6 +58,3 @@ void mod_graph_tick(struct mod_graph *g);
 /* SEQ: the step under display point x (-1 = outside), and the value 0..100 (5 % steps) at y. */
 int mod_graph_step_at(const struct mod_graph *g, int x);
 int mod_graph_value_at(const struct mod_graph *g, int y);
-
-/* PICK: the level at display y, MOD_DB_MIN..0 dB. */
-int mod_graph_db_at(const struct mod_graph *g, int y);

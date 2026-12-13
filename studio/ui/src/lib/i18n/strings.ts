@@ -448,7 +448,6 @@ export type MsgKey =
   | 'ctl.mod_env'
   | 'ctl.mod_seq'
   | 'ctl.mod_adsr'
-  | 'ctl.mod_pick'
   | 'ctl.trig_hold'
   | 'ctl.trig_latch'
   | 'ctl.trig_shot'
@@ -524,9 +523,6 @@ export type MsgKey =
   | 'mod.knob_curve_r'
   | 'mod.knob_retrig'
   | 'mod.knob_pick'
-  | 'mod.knob_soft'
-  | 'mod.knob_hard'
-  | 'mod.knob_slide'
   | 'mod.retrig_here'
   | 'mod.retrig_zero'
   | 'mod.curve_straight'
@@ -550,7 +546,6 @@ export type MsgKey =
   | 'mod.guitar'
   | 'mod.modulator'
   | 'mod.env_caption'
-  | 'mod.pick_caption'
   | 'mod.rate_synced'
   | 'mod.rate_free'
   | 'mod.word_step'
@@ -668,7 +663,6 @@ export type MsgKey =
   | 'ctl.sum_env'
   | 'ctl.sum_seq'
   | 'ctl.sum_adsr'
-  | 'ctl.sum_pick'
   | 'ctl.picks'
   | 'ctl.moves_link'
   | 'ctl.sent'
@@ -2352,7 +2346,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_env": "Envelope",
     "ctl.mod_seq": "Sequence",
     "ctl.mod_adsr": "ADSR",
-    "ctl.mod_pick": "Pick",
     "ctl.trig_hold": "While held",
     "ctl.trig_latch": "Latch",
     "ctl.trig_shot": "One shot",
@@ -2428,9 +2421,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_r": "Release curve",
     "mod.knob_retrig": "Pressed again",
     "mod.knob_pick": "Pick level",
-    "mod.knob_soft": "Softest",
-    "mod.knob_hard": "Hardest",
-    "mod.knob_slide": "Slide",
     "mod.retrig_here": "From here",
     "mod.retrig_zero": "From 0",
     "mod.curve_straight": "Straight",
@@ -2454,7 +2444,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "guitar",
     "mod.modulator": "modulator",
     "mod.env_caption": "attack {attack} ms · release {release} ms · sensitivity {sens} dB",
-    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · held until the next pick",
     "mod.rate_synced": "{div} at {bpm} BPM · {hz} Hz · {what} of {len}",
     "mod.rate_free": "{hz} Hz · {what} of {len}",
     "mod.word_step": "step",
@@ -2572,7 +2561,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.sum_env": "Follows your playing",
     "ctl.sum_seq": "{n} steps · {rate}",
     "ctl.sum_adsr": "Starts with {what}",
-    "ctl.sum_pick": "Picks {soft} » {hard} dB",
     "ctl.picks": "picks",
     "ctl.moves_link": "Moves {what}",
     "ctl.sent": "Sent",
@@ -4255,7 +4243,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_env": "Envelope",
     "ctl.mod_seq": "Sequência",
     "ctl.mod_adsr": "ADSR",
-    "ctl.mod_pick": "Palhetada",
     "ctl.trig_hold": "Segurando",
     "ctl.trig_latch": "Trava",
     "ctl.trig_shot": "Disparo único",
@@ -4331,9 +4318,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_r": "Curva retorno",
     "mod.knob_retrig": "Pisou de novo",
     "mod.knob_pick": "Nível da palhetada",
-    "mod.knob_soft": "Mais fraca",
-    "mod.knob_hard": "Mais forte",
-    "mod.knob_slide": "Deslize",
     "mod.retrig_here": "Daqui",
     "mod.retrig_zero": "Do zero",
     "mod.curve_straight": "Reta",
@@ -4357,7 +4341,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "guitarra",
     "mod.modulator": "modulador",
     "mod.env_caption": "ataque {attack} ms · retorno {release} ms · sensibilidade {sens} dB",
-    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · fica até a próxima palhetada",
     "mod.rate_synced": "{div} a {bpm} BPM · {hz} Hz · {what} de {len}",
     "mod.rate_free": "{hz} Hz · {what} de {len}",
     "mod.word_step": "passo",
@@ -4475,7 +4458,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.sum_env": "Segue o seu toque",
     "ctl.sum_seq": "{n} passos · {rate}",
     "ctl.sum_adsr": "Dispara com {what}",
-    "ctl.sum_pick": "Palhetada {soft} » {hard} dB",
     "ctl.picks": "palhetada",
     "ctl.moves_link": "Move {what}",
     "ctl.sent": "Envio",
@@ -6158,7 +6140,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_env": "Envolvente",
     "ctl.mod_seq": "Secuencia",
     "ctl.mod_adsr": "ADSR",
-    "ctl.mod_pick": "Púa",
     "ctl.trig_hold": "Mantenido",
     "ctl.trig_latch": "Enclavado",
     "ctl.trig_shot": "Disparo único",
@@ -6234,9 +6215,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_r": "Curva liberac.",
     "mod.knob_retrig": "Al pisar de nuevo",
     "mod.knob_pick": "Nivel de púa",
-    "mod.knob_soft": "Más suave",
-    "mod.knob_hard": "Más fuerte",
-    "mod.knob_slide": "Deslizamiento",
     "mod.retrig_here": "Desde aquí",
     "mod.retrig_zero": "Desde 0",
     "mod.curve_straight": "Recta",
@@ -6260,7 +6238,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "guitarra",
     "mod.modulator": "modulador",
     "mod.env_caption": "ataque {attack} ms · liberación {release} ms · sensibilidad {sens} dB",
-    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · se mantiene hasta la próxima púa",
     "mod.rate_synced": "{div} a {bpm} BPM · {hz} Hz · {what} de {len}",
     "mod.rate_free": "{hz} Hz · {what} de {len}",
     "mod.word_step": "paso",
@@ -6378,7 +6355,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.sum_env": "Sigue tu toque",
     "ctl.sum_seq": "{n} pasos · {rate}",
     "ctl.sum_adsr": "Arranca con {what}",
-    "ctl.sum_pick": "Púa {soft} » {hard} dB",
     "ctl.picks": "la púa",
     "ctl.moves_link": "Mueve {what}",
     "ctl.sent": "Envío",
@@ -8061,7 +8037,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_env": "Hüllkurve",
     "ctl.mod_seq": "Sequenz",
     "ctl.mod_adsr": "ADSR",
-    "ctl.mod_pick": "Anschlag",
     "ctl.trig_hold": "Gehalten",
     "ctl.trig_latch": "Rasten",
     "ctl.trig_shot": "Einmalig",
@@ -8137,9 +8112,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_r": "Release-Kurve",
     "mod.knob_retrig": "Erneut gedrückt",
     "mod.knob_pick": "Anschlagpegel",
-    "mod.knob_soft": "Leisester",
-    "mod.knob_hard": "Härtester",
-    "mod.knob_slide": "Gleiten",
     "mod.retrig_here": "Ab hier",
     "mod.retrig_zero": "Ab 0",
     "mod.curve_straight": "Gerade",
@@ -8163,7 +8135,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "Gitarre",
     "mod.modulator": "Modulator",
     "mod.env_caption": "Attack {attack} ms · Release {release} ms · Empfindlichkeit {sens} dB",
-    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · bleibt bis zum nächsten Anschlag",
     "mod.rate_synced": "{div} bei {bpm} BPM · {hz} Hz · {what} von {len}",
     "mod.rate_free": "{hz} Hz · {what} von {len}",
     "mod.word_step": "Schritt",
@@ -8281,7 +8252,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.sum_env": "Folgt deinem Spiel",
     "ctl.sum_seq": "{n} Schritte · {rate}",
     "ctl.sum_adsr": "Startet mit {what}",
-    "ctl.sum_pick": "Anschlag {soft} » {hard} dB",
     "ctl.picks": "Anschlag",
     "ctl.moves_link": "Bewegt {what}",
     "ctl.sent": "Senden",
@@ -9964,7 +9934,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.mod_env": "Inviluppo",
     "ctl.mod_seq": "Sequenza",
     "ctl.mod_adsr": "ADSR",
-    "ctl.mod_pick": "Plettrata",
     "ctl.trig_hold": "Tenuto",
     "ctl.trig_latch": "Aggancio",
     "ctl.trig_shot": "Singolo",
@@ -10040,9 +10009,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_r": "Curva rilascio",
     "mod.knob_retrig": "Premuto di nuovo",
     "mod.knob_pick": "Livello plettrata",
-    "mod.knob_soft": "Più debole",
-    "mod.knob_hard": "Più forte",
-    "mod.knob_slide": "Scivolo",
     "mod.retrig_here": "Da qui",
     "mod.retrig_zero": "Da 0",
     "mod.curve_straight": "Dritta",
@@ -10066,7 +10032,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "chitarra",
     "mod.modulator": "modulatore",
     "mod.env_caption": "attacco {attack} ms · rilascio {release} ms · sensibilità {sens} dB",
-    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · resta fino alla prossima plettrata",
     "mod.rate_synced": "{div} a {bpm} BPM · {hz} Hz · {what} di {len}",
     "mod.rate_free": "{hz} Hz · {what} di {len}",
     "mod.word_step": "passo",
@@ -10184,7 +10149,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.sum_env": "Segue il tuo tocco",
     "ctl.sum_seq": "{n} passi · {rate}",
     "ctl.sum_adsr": "Parte con {what}",
-    "ctl.sum_pick": "Plettrata {soft} » {hard} dB",
     "ctl.picks": "plettrata",
     "ctl.moves_link": "Muove {what}",
     "ctl.sent": "Invio",

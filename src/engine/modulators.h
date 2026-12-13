@@ -30,7 +30,7 @@ void mods_set(const struct preset_mods *mods, const struct mod_route *routes, in
 /* Start every modulator again from its start (a preset was loaded). */
 void mods_restart(void);
 
-/* Interrupt: one block. `in` = the guitar at the chain's input (interleaved stereo, for ENV and the picks), beat_ms
+/* Interrupt: one block. `in` = the guitar at the chain's input (interleaved stereo, for ENV and the ADSR's picks), beat_ms
    the tempo. */
 void mods_run(struct chain *c, const float *in, int frames, uint32_t beat_ms);
 
@@ -57,18 +57,13 @@ void mods_key_up(int key);
 void mods_tap(int mod);
 int mods_active(int i);
 int mods_stage(int i);                  /* enum mod_stage of modulator i's ADSR (the drawings) */
-float mods_pick_db(int i);              /* the peak of the last pick modulator i heard, dB (-127: none yet) */
-
-float mods_level_db(int i);             /* the input's level as modulator i's pick detector follows it, dB */
 
 /*
- * The pick detector (an ADSR in PICK mode, PICK): a block whose peak reaches the threshold (an ADSR's `thresh`,
- * PICK's `soft` - PICK_FLOOR_DB) and is 6 dB over the input's level followed so far (5 ms up, 80 ms down) is a pick,
- * at most one per 30 ms. PICK takes the loudest block in the pick's first 8 ms.
+ * The pick detector (an ADSR in PICK mode): a block whose peak reaches the ADSR's `thresh` dB and is 6 dB over the
+ * input's level followed so far (5 ms up, 80 ms down) is a pick, at most one per 30 ms.
  */
 #define PICK_RISE    2.0f               /* a pick's block over the level followed (6 dB) */
 #define PICK_GUARD_MS 30
-#define PICK_WINDOW_MS 8
 
 /* An ADSR stage's bend at x 0..1 (its curve c, -100..100), as the engine plays it: 0 at 0, 1 at 1. */
 float mod_bend(int c, float x);
@@ -89,14 +84,11 @@ struct mod_state {
     uint8_t stage;                      /* enum mod_stage */
     uint8_t shot;                       /* plays through to the release on its own (SHOT, a tap) */
     uint8_t open;                       /* the gate as this modulator holds it (HOLD, LATCH) */
-    float start;                        /* the value the stage started from (PICK: the slide's) */
+    float start;                        /* the value the stage started from */
     float t;                            /* samples into the stage */
-    /* the pick detector (ADSR in PICK mode, PICK) */
+    /* the pick detector (ADSR in PICK mode) */
     float slow;                         /* the input's level, followed in 5 ms up, 80 ms down */
     uint32_t since;                     /* samples since the last pick */
-    float peak;                         /* PICK: the loudest block since the pick, while `since` < its window */
-    float target;                       /* PICK: the value of the last pick */
-    float pick_db;                      /* the last pick's peak, dB (the screens) */
 };
 void mod_reset(struct mod_state *s, const struct preset_mod *m);
 float mod_step(struct mod_state *s, const struct preset_mod *m, const float *in, int frames, uint32_t beat_ms);

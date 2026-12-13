@@ -5,8 +5,6 @@
     ENVELOPE   two plucked notes (the guitar, grey, on the modulator's -60..0 dB scale) and what the modulator does
                with them (attack, release, sensitivity), a point sweeping the time
     SEQUÊNCIA  a bar per step (drag them: the values), the glides as ramps, the step playing lit
-    PALHETADA  four notes picked harder and softer (the guitar, grey, as for the envelope) and the value each pick
-               leaves until the next
     ADSR       played once on a time axis (the key held through attack, decay and a while at the sustain, the band
                under it; ONE SHOT: a tap): drag the corners (the stages' times, the sustain's level, ONE SHOT's hold
                time) and the round handles in the stages' middles (their curves, up = faster start for a rise)
@@ -40,9 +38,7 @@
   const cycles = $derived(W.isRandom(sh) ? 4 : 2);
   const ENV_S = 1.6;
   const levels = W.pluck(ENV_S);
-  const plevels = W.picks(ENV_S);
-  const env = $derived(m.type === 'env' ? W.envelope(m, levels) : m.type === 'pick' ? W.pickLevel(m, plevels) : []);
-  const heard = $derived(m.type === 'pick' ? plevels : levels);     // the guitar drawn under it
+  const env = $derived(m.type === 'env' ? W.envelope(m, levels) : []);
   const per = $derived(W.period(m, bpm));
   /** ADSR: a node or curve handle being dragged (its time scale kept meanwhile) */
   let drag = $state<{ what: number; span: number; y0: number; c0: number } | null>(null);
@@ -72,7 +68,7 @@
       const c = now / per, k = Math.floor(c), p = c - k;
       return [((k % n) + p) / n, W.seqAt(m, k, p, k === 0)];
     }
-    if ((m.type === 'env' || m.type === 'pick') && env.length) {
+    if (m.type === 'env' && env.length) {
       const x = (now % (ENV_S + 0.4)) / ENV_S, b = Math.min(env.length - 1, Math.floor(x * env.length));
       return [Math.min(x, 1), env[b]];
     }
@@ -133,13 +129,12 @@
     if (mini && m.type === 'env') return W.envelope({ ...m, attack: 20, release: 260, sens: 6 }, W.pluck(1)).map((v, i, a) => [i / (a.length - 1), v]);
     if (m.type === 'lfo' || (mini && shape)) return W.lfoPoints(sh, mini ? (W.isRandom(sh) ? 5 : 2) : cycles, mini ? 48 : 240);
     if (m.type === 'seq') return W.seqPoints(m);
-    if (mini && m.type === 'pick') return W.pickLevel(m, W.picks(ENV_S)).map((v, i, a) => [i / (a.length - 1), v]);
-    if (m.type === 'env' || m.type === 'pick') return env.map((v, i) => [i / (env.length - 1), v]);
+    if (m.type === 'env') return env.map((v, i) => [i / (env.length - 1), v]);
     if (ad) return ad.pts;
     return [];
   });
-  const guitar = $derived((m.type === 'env' || m.type === 'pick') && !mini
-    ? `M${PL} ${PT + ph} ` + heard.map((a, i) => `L${(PL + (i / (heard.length - 1)) * pw).toFixed(1)} ${(PT + (1 - W.levelPos(a)) * ph).toFixed(1)}`).join(' ') + ` L${PL + pw} ${PT + ph} Z`
+  const guitar = $derived(m.type === 'env' && !mini
+    ? `M${PL} ${PT + ph} ` + levels.map((a, i) => `L${(PL + (i / (levels.length - 1)) * pw).toFixed(1)} ${(PT + (1 - W.levelPos(a)) * ph).toFixed(1)}`).join(' ') + ` L${PL + pw} ${PT + ph} Z`
     : '');
   const X = (x: number) => PL + x * pw;
   const Y = (y: number) => PT + (1 - y) * ph;
@@ -213,7 +208,7 @@
         {#each Array.from({ length: cycles }, (_, k) => k) as k (k)}
           <text class="ax" x={X((k + 0.5) / cycles)} y={H - 6} text-anchor="middle">{t('mod.cycle_n', { n: k + 1 })}</text>
         {/each}
-      {:else if m.type === 'env' || m.type === 'pick'}
+      {:else if m.type === 'env'}
         {#each [0, 0.5, 1, 1.5] as s (s)}
           <line class="grid v" x1={X(s / ENV_S)} x2={X(s / ENV_S)} y1={PT} y2={PT + ph} />
           <text class="ax" x={X(s / ENV_S)} y={H - 6} text-anchor="middle">{num(s, s % 1 ? 1 : 0)} s</text>
@@ -244,13 +239,8 @@
         {/each}
         {#if m.glide}<path class="glide" d={W.path(pts, pw, ph, PL, PT)} />{/if}
       {:else}
-        {#if m.type === 'env' || m.type === 'pick'}
+        {#if m.type === 'env'}
           <path class="guitar" d={guitar} />
-          {#if m.type === 'pick'}
-            {@const ps = C.pickOf(m)}
-            <line class="lvl" x1={PL} x2={PL + pw} y1={Y(W.levelPos(Math.pow(10, ps.hard / 20)))} y2={Y(W.levelPos(Math.pow(10, ps.hard / 20)))} />
-            <line class="lvl soft" x1={PL} x2={PL + pw} y1={Y(W.levelPos(Math.pow(10, ps.soft / 20)))} y2={Y(W.levelPos(Math.pow(10, ps.soft / 20)))} />
-          {/if}
           <text class="legend g" x={PL + pw - 6} y={PT + 12} text-anchor="end">{t('mod.guitar')}</text>
           <text class="legend" x={PL + pw - 6} y={PT + 24} text-anchor="end">{t('mod.modulator')}</text>
         {/if}
@@ -287,8 +277,6 @@
         <text class="cap" x={PL} y={14}>{t('mod.env_caption', { attack: m.attack, release: m.release, sens: (m.sens > 0 ? '+' : '') + m.sens })}</text>
       {:else if m.type === 'adsr'}
         <text class="cap" x={PL} y={14}>{W.adsrText(m)}</text>
-      {:else if m.type === 'pick'}
-        <text class="cap" x={PL} y={14}>{t('mod.pick_caption', { soft: C.pickOf(m).soft, hard: C.pickOf(m).hard })}</text>
       {/if}
       {#if m.type !== 'off' && !still}
         <text class="now" x={PL + pw} y={14} text-anchor="end">{pct(head[1])}</text>
@@ -310,8 +298,6 @@
   svg { display: block; overflow: visible; }
   svg.edit { cursor: ns-resize; touch-action: none; }
   .grid { stroke: var(--deep); stroke-width: 1; }
-  .lvl { stroke: var(--text); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.7; }
-  .lvl.soft { opacity: 0.4; }
   .grid.mid { stroke-dasharray: 3 4; }
   .grid.v { stroke: var(--sunk); }
   .ax { font: 500 12px var(--f-value); fill: var(--quiet); }

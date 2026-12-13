@@ -342,7 +342,6 @@ MOD_LIMITS = dict(sync=(0, 11), steps=(1, WP.MOD_STEPS), phase=(0, 95), glide=(0
                   attack=(1, 2000), release=(10, 5000))
 ADSR_MS = 10000                                     # MOD_ADSR_MS: the longest ADSR stage
 ADSR_LIMITS = dict(attack=(0, ADSR_MS), decay=(0, ADSR_MS), hold=(0, ADSR_MS), release=(0, ADSR_MS), sustain=(0, 100))
-PICK_LIMITS = dict(soft=(WP.MOD_DB_MIN, 0), hard=(WP.MOD_DB_MIN, 0), slide=(0, 2000))
 
 
 def mods_from(mods):
@@ -365,9 +364,6 @@ def mods_from(mods):
             x['curve'] = [max(-100, min(100, int(v))) for v in (list(m.get('curve') or []) + [0, 0, 0])[:3]]
             x['retrig'] = 1 if m.get('retrig') else 0
             x['thresh'] = max(WP.MOD_DB_MIN, min(0, int(m.get('thresh', x['thresh']))))
-        if x['type'] == 'pick':
-            for k, (lo, hi) in PICK_LIMITS.items():
-                x[k] = max(lo, min(hi, int(m.get(k, x[k]))))
         out.append(x)
     while len(out) < WP.MOD_COUNT:
         out.append(WP.mod_default('off'))

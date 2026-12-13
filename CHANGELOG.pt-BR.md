@@ -32,17 +32,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   Ele vem junto com o firmware.
 - waveod Studio: uma versão nova do app podia abrir com a página da versão anterior, guardada no cache da janela,
   e ficar sem as telas novas. Agora o cache é esvaziado sempre que a página muda.
-## Unreleased
-
-- Dois jeitos de um modulador seguir a sua palhetada. Um tipo novo de modulador, **Palhetada**, dá a um parâmetro um
-  valor por palhetada: a força dela, de `Mais fraca` (0 %, -30 dB por padrão) a `Mais forte` (100 %, -10 dB), e o
-  valor fica até a próxima palhetada (chegando lá em `Deslize`, 10 ms). Palhetadas mais de 12 dB abaixo de
-  `Mais fraca` não mudam nada. O desenho dele na pedaleira é um medidor de -60 a 0 dB com as linhas `Mais fraca` e
-  `Mais forte`, o nível da guitarra agora e a última palhetada: toque ou arraste nele para levar a linha mais perto até
-  onde as suas palhetadas caem. O **ADSR** tem um modo novo, **Palhetada**: como o Disparo único, mas cada palhetada
-  acima do `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois; os gatilhos de footswitch
-  e MIDI continuam disparando também. No waveod Studio também. Versões anteriores ignoram um modulador Palhetada e
-  leem um ADSR no modo Palhetada como Segurando.
+- O **ADSR** tem um modo novo, **Palhetada**: como o Disparo único, mas cada nota palhetada na guitarra acima do
+  `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois (um "auto whammy" que sempre chega
+  no mesmo lugar); os gatilhos de footswitch e MIDI continuam disparando também. No waveod Studio também. Versões
+  anteriores leem um ADSR no modo Palhetada como Segurando.
 
 ## v0.5.0
 

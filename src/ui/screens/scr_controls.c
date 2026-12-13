@@ -609,7 +609,7 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
                            unsigned ws)
 {
     static const uint16_t types[MOD_TYPES] = { MSG_MOD_SHORT_OFF, MSG_MOD_SHORT_LFO, MSG_MOD_SHORT_ENV,
-                                               MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR, MSG_MOD_SHORT_PICK };
+                                               MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR };
     struct rig *r = ui->rig;
     uint32_t dot = 0;
     name[0] = what[0] = 0;
@@ -704,7 +704,7 @@ void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigne
             lv_snprintf(out, size, "%s %s %s \xC2\xBB %s", ui_slot_tag(ui, l->slot), name, lo, hi);
     } else if (l->action == CA_MOD) {
         static const uint16_t types[MOD_TYPES] = { MSG_MOD_SHORT_OFF, MSG_MOD_SHORT_LFO, MSG_MOD_SHORT_ENV,
-                                                   MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR, MSG_MOD_SHORT_PICK };
+                                                   MSG_MOD_SHORT_SEQ, MSG_MOD_SHORT_ADSR };
         lv_snprintf(out, size, "MOD %d \xC2\xB7 %s", l->arg % MOD_COUNT + 1,
                     T(types[ui->rig->preset.mods.m[l->arg % MOD_COUNT].type % MOD_TYPES]));
     } else if (l->action == CA_SCENE) {
