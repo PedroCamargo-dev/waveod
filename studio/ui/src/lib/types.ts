@@ -444,7 +444,9 @@ export interface ModSettings {
   type: 'off' | 'lfo' | 'env' | 'seq' | 'adsr'; shape: string; sync: number; rate: number; steps: number; phase: number;
   glide: number; sens: number; attack: number; release: number; step: number[];
   // ADSR (wvpreset.mods): decay / hold ms, sustain 0..100, trig, curves [attack, decay, release] -100..100, retrig
-  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot'; curve?: number[]; retrig?: number;
+  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot' | 'pick'; curve?: number[]; retrig?: number;
+  // an ADSR's pick level in PICK mode, dB
+  thresh?: number;
 }
 export interface ControlsData {
   index: number;

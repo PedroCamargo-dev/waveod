@@ -113,7 +113,7 @@
     const a = C.adsrOf(m), lim = (v: number) => Math.min(C.ADSR_MS, Math.max(0, v));
     if (drag.what === 0) m.attack = lim(ms);
     else if (drag.what === 1) { m.decay = lim(ms - a.attack); m.sustain = lvl; }
-    else if (drag.what === 2) { if (a.trig === 'shot') m.hold = lim(ms - a.attack - a.decay); m.sustain = lvl; }
+    else if (drag.what === 2) { if (a.trig === 'shot' || a.trig === 'pick') m.hold = lim(ms - a.attack - a.decay); m.sustain = lvl; }
     else if (drag.what === 3) m.release = lim(ms - (ad?.nodes[2][0] ?? 0));
     else {                                                  // a curve: up = faster start for the rise, the falls inverted
       const i = drag.what - 10, sign = i === 0 ? 1 : -1;
@@ -260,7 +260,7 @@
             <rect class="node" class:on={drag?.what === i} x={X(ms / ad.span) - 5} y={Y(v) - 5} width="10" height="10" rx="2"
                   role="slider" tabindex="-1" aria-label={t('mod.node_aria')} aria-valuenow={Math.round(ms)}
                   onpointerdown={(e) => nodeDown(e, i)}><title>{t(i === 0 ? 'mod.node_attack' : i === 1 ? 'mod.node_decay' :
-                  i === 2 ? (C.adsrOf(m).trig === 'shot' ? 'mod.node_hold' : 'mod.node_sustain') : 'mod.node_release')}</title></rect>
+                  i === 2 ? (C.adsrOf(m).trig === 'shot' || C.adsrOf(m).trig === 'pick' ? 'mod.node_hold' : 'mod.node_sustain') : 'mod.node_release')}</title></rect>
           {/each}
         {/if}
       {/if}

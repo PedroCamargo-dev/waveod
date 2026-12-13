@@ -31,6 +31,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   with the firmware.
 - waveod Studio: a new version of the app could open with the previous one's page, kept in the window's cache,
   and miss its new screens. The cache is now emptied whenever the page changes.
+- The **ADSR** has a new mode, **Pick**: like One shot, but every note you pick on the guitar over `Pick level`
+  (-40 dB) plays its shape, whatever the note does after (an "auto whammy" that always lands in the same place);
+  footswitch and MIDI triggers still play it too. In waveod Studio too. Older builds read an ADSR in Pick mode as
+  While held.
 
 ## v0.5.0
 

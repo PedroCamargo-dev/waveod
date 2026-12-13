@@ -254,6 +254,7 @@
     if (m.type === 'env') return t('ctl.sum_env');
     if (m.type === 'adsr') {
       const tr = ctl.triggersOf(k - C.MOD1)[0];
+      if (C.adsrOf(m).trig === 'pick') return t('ctl.sum_adsr', { what: t('ctl.picks') });
       return tr === undefined ? C.MOD_TRIGS.find((x) => x.id === C.adsrOf(m).trig)?.label ?? ''
         : t('ctl.sum_adsr', { what: C.keyName(ctl.table.links[tr].key) });
     }

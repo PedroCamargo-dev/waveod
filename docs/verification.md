@@ -192,6 +192,10 @@ Not run on the pedal yet.
    sound: even level, MIX for parallel compression. Auto Swell before a delay and a reverb: each note fades in,
    a new pick over a ringing note swells again (Every Note), no pick click before the swell.
 7. waveod Studio › Presets › Controls…: MOD 1-4 show the settings set on the pedal; change one and record it.
+8. An ADSR in Pick mode on a pitch shifter (an "auto whammy"): each note bends to the same place and comes back
+   after Hold time, whatever the note does; Pick level set over the noise. Fast alternate picking at one level: each
+   pick plays it (the 6 dB rise and the 30 ms guard are right for a real string); the noise between notes plays
+   nothing.
 
 ## Circuit blocks on the pedal
 

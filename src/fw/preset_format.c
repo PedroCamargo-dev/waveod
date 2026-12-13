@@ -227,6 +227,7 @@ void preset_mod_default(struct preset_mod *m, int type)
     m->sustain = 60;
     m->hold = 0;
     m->trig = MT_HOLD;
+    m->thresh = -40;                                        /* an ADSR's pick level */
     if (type == MOD_ADSR) {
         m->attack = 50;
         m->release = 400;
