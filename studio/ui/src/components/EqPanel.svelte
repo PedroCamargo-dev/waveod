@@ -2,6 +2,9 @@
   The global EQ as the pedal's EQ screen draws it (scr_eq.c): the response over 20 Hz .. 20 kHz and +-18 dB, a
   handle per stage at its frequency and gain (drag it: frequency sideways, gain up and down; a stage that is off
   comes on), the eight stages in a strip, the picked stage's frequency / Q / gain, the level, FLAT / VOLTAR.
+  Protocol 25: the ten profiles above it (a click plays one: the pedal glides there; rename, copy the EQ playing into
+  another) and the outputs the EQ is on (L, R, SEND: at least one; with
+  SEND a note that it is meant for a Send used as an output).
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -73,6 +76,22 @@
   /** frequency sliders move on a log scale */
   const toSlider = (k: number, v: number) => (k === st.f ? Math.log10(v) : v);
   const fromSlider = (k: number, v: number) => (k === st.f ? Math.round(Math.pow(10, v)) : v);
+
+  // ---------------------------------------------------------------- the profiles and the outputs (protocol 25)
+  const prof = $derived(globals.profiles);
+  const playing = $derived(prof ? globals.value('eq_profile') : -1);
+  const outs = $derived(globals.value('eq_outs'));
+  const OUTS: [number, string][] = [[1, 'L'], [2, 'R'], [4, 'SEND']];
+  let naming = $state(false);
+  let draft = $state('');
+  function startRename() {
+    draft = prof?.profiles[playing]?.name ?? '';
+    naming = true;
+  }
+  async function finishRename(keep: boolean) {
+    naming = false;
+    if (keep && draft.trim()) await globals.renameProfile(playing, draft.trim().slice(0, 12));
+  }
 </script>
 
 <section class="eq" class:off={!on} aria-label={t('eq.title')}>
@@ -91,6 +110,43 @@
       <button role="radio" aria-checked={on} class:on class="lit" onclick={() => globals.set('eq_on', 1)}>{t('global.on')}</button>
     </div>
   </header>
+
+  {#if prof}
+    <div class="profiles" role="radiogroup" aria-label={t('eq.profiles')}>
+      {#each prof.profiles as pr, i (i)}
+        <button role="radio" aria-checked={i === playing} class:on={i === playing} class:dim={!pr.on}
+                onclick={() => globals.playProfile(i)} ondblclick={() => { if (i === playing) startRename(); }}
+                title={t('eq.profile_title', { n: i + 1 })}>
+          <small>{i + 1}</small>{pr.name}
+        </button>
+      {/each}
+    </div>
+    <div class="profline">
+      {#if naming}
+        <!-- svelte-ignore a11y_autofocus -->
+        <input class="name" maxlength="12" bind:value={draft} autofocus aria-label={t('eq.rename')}
+               onkeydown={(e) => { if (e.key === 'Enter') finishRename(true); if (e.key === 'Escape') finishRename(false); }}
+               onblur={() => finishRename(true)} />
+      {:else}
+        <button class="pill" onclick={startRename}>{t('eq.rename')}</button>
+      {/if}
+      <select class="pill" aria-label={t('eq.copy_to')} value=""
+              onchange={(e) => { const v = Number(e.currentTarget.value); e.currentTarget.value = ''; if (v >= 0) globals.copyProfile(v); }}>
+        <option value="" disabled>{t('eq.copy_to')}</option>
+        {#each prof.profiles as pr, i (i)}
+          {#if i !== playing}<option value={i}>{i + 1} · {pr.name}</option>{/if}
+        {/each}
+      </select>
+      <span class="grow"></span>
+      <span class="stname">{t('eq.outputs')}</span>
+      <div class="seg small" role="group" aria-label={t('eq.outputs')}>
+        {#each OUTS as [bit, name] (bit)}
+          <button aria-pressed={!!(outs & bit)} class:on={!!(outs & bit)} onclick={() => globals.toggleOut(bit)}>{name}</button>
+        {/each}
+      </div>
+    </div>
+    {#if outs & 4}<p class="warn">{t('eq.send_note')}</p>{/if}
+  {/if}
 
   <div class="card">
     <svg bind:this={svg} bind:clientWidth={W} viewBox="0 0 {W} {H}" class="graph" role="img"
@@ -185,6 +241,23 @@
   .seg.small { height: 30px; }
   .seg.small button { font-size: 14px; padding: 0 10px; }
 
+  .profiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .profiles button {
+    display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; min-width: 0;
+    background: var(--surface); font: 600 14px var(--f-display); color: var(--primary); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .profiles button small { font: 500 12px var(--f-display); color: var(--quiet); }
+  .profiles button:hover:not(.on) { background: var(--raised); }
+  .profiles button.on { background: var(--accent-bg); color: var(--accent); }
+  .profiles button.dim:not(.on) { color: var(--second); }
+  .profline { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .profline .grow { flex: 1; }
+  .profline select.pill { appearance: none; cursor: pointer; }
+  .pill:disabled { opacity: 0.5; cursor: default; }
+  .name { height: 32px; width: 160px; padding: 0 12px; border-radius: 16px; background: var(--surface); color: var(--primary);
+          font: 600 15px var(--f-display); border: 1px solid var(--accent); }
+  .warn { margin: -4px 0 12px; font-size: 14px; color: var(--warn, var(--accent)); }
   .card { border-radius: 12px; background: var(--bg); padding: 12px 12px 4px; }
   .graph { display: block; width: 100%; height: 230px; touch-action: none; }
   .grid { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; }

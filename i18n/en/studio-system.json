@@ -328,5 +328,21 @@
   "studio.perf.bench_file": "A file goes only to the RAM and is read from the disk again at every measurement; a block's .c source is built by the SDK first (src/sdk/wvfx.h). With <b>Watch</b>, each time the file is saved it is measured again: edit, save, compare.",
   "studio.perf.runs": "Measured effects",
   "studio.perf.blocks_label": "Blocks",
-  "studio.pedal.sub": "The pedal itself: its firmware, its memory, its timing"
+  "studio.pedal.sub": "The pedal itself: its firmware, its memory, its timing",
+  "studio.global.card_volumes": "Volumes",
+  "studio.global.vol_input": "Input",
+  "studio.global.vol_return": "FX return",
+  "studio.global.vol_aux": "Aux in",
+  "studio.global.vol_out_l": "Out L",
+  "studio.global.vol_out_r": "Out R",
+  "studio.global.vol_send": "FX send",
+  "studio.global.master_out": "MASTER turns",
+  "studio.global.master_out_hint": "Both main outputs (as the pedal comes), or one output alone: the others then follow only their volume here. Changing it moves no output: the knob waits until it is turned to their level.",
+  "studio.global.volumes_note": "Each jack's own volume: 100 is the jack as it comes, 50 is −12 dB. The output MASTER turns alone shows the knob's level.",
+  "studio.eq.profiles": "Profiles",
+  "studio.eq.profile_title": "Play profile {n} (double-click the one playing to rename it)",
+  "studio.eq.rename": "Rename",
+  "studio.eq.copy_to": "Copy to…",
+  "studio.eq.outputs": "Outputs",
+  "studio.eq.send_note": "EQ on SEND is only recommended when the Send is used as an output: as an FX loop's send it colours what goes into the loop."
 }

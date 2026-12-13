@@ -331,6 +331,12 @@ const char *fs_fn_name(int fn)
     }
     if (fn >= FSF_SLOT1 && fn <= FSF_SLOT12)
         return T(MSG_FSKEYS_FN_BLOCK);
+    if (fn >= FSF_EQ_1 && fn <= FSF_EQ_10) {
+        lv_snprintf(text, sizeof text, T(MSG_FSKEYS_FN_EQ_N), fn - FSF_EQ_1 + 1);
+        return text;
+    }
+    if (fn == FSF_EQ_NEXT || fn == FSF_EQ_PREV)
+        return T(fn == FSF_EQ_NEXT ? MSG_FSKEYS_FN_EQ_NEXT : MSG_FSKEYS_FN_EQ_PREV);
     if (fn > 0 && fn < (int)(sizeof names / sizeof names[0]) && names[fn])
         return T(names[fn]);
     return T(MSG_PRESET_NOTHING);

@@ -674,6 +674,9 @@ export type MsgKey =
   | 'ctl.c_fast'
   | 'ctl.hint_tap'
   | 'ctl.back_key'
+  | 'ctl.fn_eq_n'
+  | 'ctl.fn_eq_next'
+  | 'ctl.fn_eq_prev'
   | 'fx.sub'
   | 'fx.source_pedal'
   | 'fx.source_aria'
@@ -1875,7 +1878,23 @@ export type MsgKey =
   | 'perf.bench_file'
   | 'perf.runs'
   | 'perf.blocks_label'
-  | 'pedal.sub';
+  | 'pedal.sub'
+  | 'global.card_volumes'
+  | 'global.vol_input'
+  | 'global.vol_return'
+  | 'global.vol_aux'
+  | 'global.vol_out_l'
+  | 'global.vol_out_r'
+  | 'global.vol_send'
+  | 'global.master_out'
+  | 'global.master_out_hint'
+  | 'global.volumes_note'
+  | 'eq.profiles'
+  | 'eq.profile_title'
+  | 'eq.rename'
+  | 'eq.copy_to'
+  | 'eq.outputs'
+  | 'eq.send_note';
 
 export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
   'en': {
@@ -2550,6 +2569,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.c_fast": "fast",
     "ctl.hint_tap": "Tap what it should do",
     "ctl.back_key": "Back to {k}",
+    "ctl.fn_eq_n": "EQ profile {n}",
+    "ctl.fn_eq_next": "EQ profile +",
+    "ctl.fn_eq_prev": "EQ profile −",
     "fx.sub": "waveod modules in the pedal's flash",
     "fx.source_pedal": "On the pedal",
     "fx.source_aria": "Effects source",
@@ -3752,6 +3774,22 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Measured effects",
     "perf.blocks_label": "Blocks",
     "pedal.sub": "The pedal itself: its firmware, its memory, its timing",
+    "global.card_volumes": "Volumes",
+    "global.vol_input": "Input",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Out L",
+    "global.vol_out_r": "Out R",
+    "global.vol_send": "FX send",
+    "global.master_out": "MASTER turns",
+    "global.master_out_hint": "Both main outputs (as the pedal comes), or one output alone: the others then follow only their volume here. Changing it moves no output: the knob waits until it is turned to their level.",
+    "global.volumes_note": "Each jack's own volume: 100 is the jack as it comes, 50 is −12 dB. The output MASTER turns alone shows the knob's level.",
+    "eq.profiles": "Profiles",
+    "eq.profile_title": "Play profile {n} (double-click the one playing to rename it)",
+    "eq.rename": "Rename",
+    "eq.copy_to": "Copy to…",
+    "eq.outputs": "Outputs",
+    "eq.send_note": "EQ on SEND is only recommended when the Send is used as an output: as an FX loop's send it colours what goes into the loop.",
   },
   'pt-BR': {
     "shared.curve.linear": "LINEAR",
@@ -4425,6 +4463,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.c_fast": "rápida",
     "ctl.hint_tap": "Toque no que ele deve fazer",
     "ctl.back_key": "Voltar para {k}",
+    "ctl.fn_eq_n": "Perfil de EQ {n}",
+    "ctl.fn_eq_next": "Perfil de EQ +",
+    "ctl.fn_eq_prev": "Perfil de EQ −",
     "fx.sub": "módulos do waveod na flash do pedal",
     "fx.source_pedal": "No pedal",
     "fx.source_aria": "Fonte dos efeitos",
@@ -5627,6 +5668,22 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Efeitos medidos",
     "perf.blocks_label": "Blocos",
     "pedal.sub": "O próprio pedal: o firmware, a memória, o tempo do som",
+    "global.card_volumes": "Volumes",
+    "global.vol_input": "Entrada",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Saída L",
+    "global.vol_out_r": "Saída R",
+    "global.vol_send": "FX send",
+    "global.master_out": "O MASTER controla",
+    "global.master_out_hint": "As duas saídas principais (como o pedal vem) ou uma saída sozinha: as outras passam a seguir só o volume daqui. Trocar não muda o nível de nenhuma saída: o knob espera ser girado até o nível delas.",
+    "global.volumes_note": "O volume de cada jack: 100 é o jack como vem, 50 é −12 dB. A saída que o MASTER controla sozinho mostra o nível do knob.",
+    "eq.profiles": "Perfis",
+    "eq.profile_title": "Tocar o perfil {n} (clique duas vezes no que está tocando para renomeá-lo)",
+    "eq.rename": "Renomear",
+    "eq.copy_to": "Copiar para…",
+    "eq.outputs": "Saídas",
+    "eq.send_note": "EQ no SEND só é recomendada quando o Send é usado como saída: como envio de um FX loop, ela muda o que entra no loop.",
   },
   'es': {
     "shared.curve.linear": "LINEAL",
@@ -6300,6 +6357,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.c_fast": "rápida",
     "ctl.hint_tap": "Toca lo que debe hacer",
     "ctl.back_key": "Volver a {k}",
+    "ctl.fn_eq_n": "Perfil de EQ {n}",
+    "ctl.fn_eq_next": "Perfil de EQ +",
+    "ctl.fn_eq_prev": "Perfil de EQ −",
     "fx.sub": "módulos de waveod en la flash del pedal",
     "fx.source_pedal": "En el pedal",
     "fx.source_aria": "Origen de los efectos",
@@ -7502,6 +7562,22 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Efectos medidos",
     "perf.blocks_label": "Bloques",
     "pedal.sub": "El propio pedal: su firmware, su memoria, su latencia",
+    "global.card_volumes": "Volúmenes",
+    "global.vol_input": "Entrada",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Salida L",
+    "global.vol_out_r": "Salida R",
+    "global.vol_send": "FX send",
+    "global.master_out": "MASTER mueve",
+    "global.master_out_hint": "Las dos salidas principales (de fábrica) o una salida sola: las demás siguen solo su volumen aquí. Cambiarlo no mueve ninguna salida: el knob espera a que lo gires hasta su nivel.",
+    "global.volumes_note": "El volumen de cada jack: 100 es el jack tal cual, 50 es −12 dB. La salida que MASTER mueve sola muestra el nivel del knob.",
+    "eq.profiles": "Perfiles",
+    "eq.profile_title": "Usar el perfil {n} (doble clic en el activo para renombrarlo)",
+    "eq.rename": "Renombrar",
+    "eq.copy_to": "Copiar a…",
+    "eq.outputs": "Salidas",
+    "eq.send_note": "El EQ en SEND solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop.",
   },
   'de': {
     "shared.curve.linear": "LINEAR",
@@ -8175,6 +8251,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.c_fast": "schnell",
     "ctl.hint_tap": "Tippe an, was er tun soll",
     "ctl.back_key": "Zurück zu {k}",
+    "ctl.fn_eq_n": "EQ-Profil {n}",
+    "ctl.fn_eq_next": "EQ-Profil +",
+    "ctl.fn_eq_prev": "EQ-Profil −",
     "fx.sub": "waveod-Module im Flash des Pedals",
     "fx.source_pedal": "Am Pedal",
     "fx.source_aria": "Effektquelle",
@@ -9377,6 +9456,22 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Gemessene Effekte",
     "perf.blocks_label": "Blöcke",
     "pedal.sub": "Das Pedal selbst: Firmware, Speicher, Latenz",
+    "global.card_volumes": "Lautstärken",
+    "global.vol_input": "Eingang",
+    "global.vol_return": "FX Return",
+    "global.vol_aux": "Aux In",
+    "global.vol_out_l": "Ausgang L",
+    "global.vol_out_r": "Ausgang R",
+    "global.vol_send": "FX Send",
+    "global.master_out": "MASTER regelt",
+    "global.master_out_hint": "Beide Hauptausgänge (ab Werk) oder einen Ausgang allein: die anderen folgen dann nur ihrer Lautstärke hier. Ein Wechsel ändert keinen Pegel: der Regler wartet, bis er auf ihren Pegel gedreht wird.",
+    "global.volumes_note": "Die eigene Lautstärke jeder Buchse: 100 ist die Buchse wie ab Werk, 50 sind −12 dB. Der Ausgang, den MASTER allein regelt, zeigt den Pegel des Reglers.",
+    "eq.profiles": "Profile",
+    "eq.profile_title": "Profil {n} spielen (Doppelklick auf das aktive benennt es um)",
+    "eq.rename": "Umbenennen",
+    "eq.copy_to": "Kopieren nach…",
+    "eq.outputs": "Ausgänge",
+    "eq.send_note": "EQ auf SEND empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht.",
   },
   'it': {
     "shared.curve.linear": "LINEARE",
@@ -10050,6 +10145,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.c_fast": "rapida",
     "ctl.hint_tap": "Tocca cosa deve fare",
     "ctl.back_key": "Torna a {k}",
+    "ctl.fn_eq_n": "Profilo EQ {n}",
+    "ctl.fn_eq_next": "Profilo EQ +",
+    "ctl.fn_eq_prev": "Profilo EQ −",
     "fx.sub": "moduli waveod nella flash del pedale",
     "fx.source_pedal": "Sul pedale",
     "fx.source_aria": "Origine degli effetti",
@@ -11252,5 +11350,21 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "perf.runs": "Effetti misurati",
     "perf.blocks_label": "Blocchi",
     "pedal.sub": "Il pedale stesso: firmware, memoria, latenza",
+    "global.card_volumes": "Volumi",
+    "global.vol_input": "Ingresso",
+    "global.vol_return": "FX return",
+    "global.vol_aux": "Aux in",
+    "global.vol_out_l": "Uscita L",
+    "global.vol_out_r": "Uscita R",
+    "global.vol_send": "FX send",
+    "global.master_out": "MASTER regola",
+    "global.master_out_hint": "Le due uscite principali (di fabbrica) o un'uscita sola: le altre seguono solo il loro volume qui. Cambiarlo non sposta nessuna uscita: la manopola aspetta di essere girata fino al loro livello.",
+    "global.volumes_note": "Il volume di ogni jack: 100 è il jack così com'è, 50 è −12 dB. L'uscita che MASTER regola da sola mostra il livello della manopola.",
+    "eq.profiles": "Profili",
+    "eq.profile_title": "Usa il profilo {n} (doppio clic su quello attivo per rinominarlo)",
+    "eq.rename": "Rinomina",
+    "eq.copy_to": "Copia in…",
+    "eq.outputs": "Uscite",
+    "eq.send_note": "L'EQ su SEND è consigliato solo se il Send è usato come uscita: come mandata di un FX loop, cambia ciò che entra nel loop.",
   },
 };
