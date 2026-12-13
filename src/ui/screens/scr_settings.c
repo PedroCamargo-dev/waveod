@@ -863,9 +863,13 @@ static void enter(struct ui_ctx *ui)
     (void)ui;
     for (int n = 0; n < 2; n++)
         s.exp_seen[n] = -1;
-    s.group_sel = 0;
+    /* back from the TURBO question (the overclock turned on in About): that page again, the group list still on
+       the System group; any other entry starts at the top */
+    s.in_sub = s.keep_about && s.sub_group == C_ABOUT;
+    s.group_sel = s.in_sub ? C_ABOUT : 0;
     s.group_top = 0;
-    s.in_sub = 0;
+    list_col_keep(&s.group_top, s.group_sel, GROUP_VIS, CARDS);
+    s.keep_about = 0;
     s.follow = 1;                           /* the cursor's row in view */
 }
 
@@ -873,8 +877,7 @@ static void leave(struct ui_ctx *ui)
 {
     if (diag_shown())
         diag_toggle();
-    s.in_sub = s.keep_about && s.sub_group == C_ABOUT;  /* About again only after the TURBO question */
-    s.keep_about = 0;
+    /* s.keep_about stays for enter(): the name screen always comes back here (the TURBO question) */
     int err = settings_save(ui->settings, &ui->rig->src);
     err |= globals_save(ui->globals, &ui->rig->src);
     if (err)
