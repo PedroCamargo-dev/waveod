@@ -6,9 +6,11 @@
 #pragma once
 
 #include "lvgl.h"
+#include "ui/gesture.h"
 #include "ui/widgets/param_bar.h"
 
 #define DOCK_CELLS 3
+#define DOCK_ARROW_W 32             /* the pager's arrows at the ends of the cards */
 
 struct dock_cell {
     lv_obj_t *box;                  /* the area: bind the touches here */
@@ -18,12 +20,15 @@ struct dock_cell {
 
 struct dock {
     struct dock_cell cell[DOCK_CELLS];
+    int card_w;                     /* the width the cards were laid with */
 };
 
 /* Along the bottom UI_DOCK_H of parent. */
 void dock_create(struct dock *d, lv_obj_t *parent);
 /* The same UI_DOCK_H band from y (the looper: above its footswitch cards). */
 void dock_create_at(struct dock *d, lv_obj_t *parent, int y);
+/* The same from y, the cards between `inset` and UI_W - inset (the parameter pager's arrows in the gutters). */
+void dock_create_inset(struct dock *d, lv_obj_t *parent, int y, int inset);
 
 /* Card i: tag "" = none; frac 0..1, < 0 = no bar; tint = the colour of the tag and the bar (a category's, amber).
    quiet: a knob that turns nothing, or follows something else (the texts go grey). */
@@ -50,3 +55,20 @@ void dock_empty(struct dock *d, int i);
    a white ring over its edge (nothing on the card moves). */
 void dock_ringed(struct dock *d);
 void dock_ring(struct dock *d, int i, int on);
+
+/* The parameter pager: an arrow at each end of the dock cards, the previous at the left and the next at the right.
+   Tapping one calls fn with tag -1 / +1. An arrow is dim when there is no page in that direction (and both are
+   dim with a single page): the arrows themselves say when the parameters go on. No page numbers. */
+struct dock_pager {
+    lv_obj_t *left, *right;
+    lv_obj_t *left_icon, *right_icon;
+};
+
+/* At y (the same y as the dock), the arrows in DOCK_ARROW_W bands at the screen's ends. */
+void dock_pager_create(struct dock_pager *p, lv_obj_t *parent, int y, gesture_handler fn);
+
+/* page 0..pages-1: the left arrow lit while there is a page before, the right while there is one after. */
+void dock_pager_refresh(struct dock_pager *p, int page, int pages);
+
+/* Show or hide both arrows (a screen whose dock is taken by something else). */
+void dock_pager_show(struct dock_pager *p, int on);

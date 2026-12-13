@@ -16,8 +16,8 @@
  *              gate while down, in the footswitch mode now), then what it moves ("Moves" Flanger DEPTH 0 » 100, + =
  *              a new link through the destination screen, scr_target.c), as long as the table has them, scrolled
  *              sideways (a few pill objects shown on the items in view); the settings in rows of three on the knob
- *              dock (a sequence's second row, its tempo and the step last pointed at, behind the page pill; an ADSR's
- *              next row as small cards over the dock).
+ *              dock, and an arrow at each end of the dock pages the rows (there are no page numbers; a sequence's
+ *              second row, its tempo and the step last pointed at are one of them).
  *
  * Controls (a modulator): knobs 1-3 = the dock's three cards, whatever the cursor is on (a card with nothing, or a
  * rate that follows the tempo: nothing); MENU turns = the cursor (the types, an LFO's drawing, the dock's rows, a
@@ -28,9 +28,9 @@
  * that opened it).
  * Touch: a type = that type; a pill: tap = cursor, again = MENU press, drag sideways = a footswitch trigger's when (a
  * link: scrolls the line), hold = remove it; a card: tap = the cursor on the dock with its row, again = its next
- * value, drag sideways = its knob, swipe up / down = the next / previous row; the page pill = the next row; + = add
- * at once; the drawing: a sequence's steps are set where the finger is (tap or drag), an LFO's tap = the next
- * shape, an ADSR's tap plays it (a tap of a trigger).
+ * value, drag sideways = its knob, swipe up / down = the next / previous row; an arrow at the dock's end = the row
+ * before / after; + = add at once; the drawing: a sequence's steps are set where the finger is (tap or drag), an
+ * LFO's tap = the next shape, an ADSR's tap plays it (a tap of a trigger).
  * Changes are part of the preset (EDITADO, saved with it) and play at once (ui_ctl_edited: model/modulation.c).
  */
 #include "engine/modulators.h"
@@ -43,8 +43,6 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
-#include "ui/widgets/block_pills.h"
-#include "ui/widgets/card_row.h"
 #include "ui/widgets/dock.h"
 #include "ui/widgets/mod_graph.h"
 #include "ui/widgets/segs.h"
@@ -76,10 +74,7 @@
 #define PANEL_Y      (SEG_Y + SEG_H + UI_GAP)
 #define STRIP_H      30
 #define STRIP_Y      (BOTTOM - STRIP_H)
-#define NEXT_Y       (DOCK_Y - UI_GAP - CARD_ROW_H)  /* an ADSR's next row */
-#define STRIP_Y_ADSR (NEXT_Y - UI_GAP - STRIP_H)
 #define PANEL_H      (STRIP_Y - UI_GAP - PANEL_Y)
-#define PANEL_H_ADSR (STRIP_Y_ADSR - UI_GAP - PANEL_Y)
 #define IN_PAD       10                             /* the panel's texts and drawing in from its sides */
 #define CAP_Y        6
 #define NOW_W        44                             /* room kept for the value now */
@@ -133,8 +128,7 @@ static struct {
     struct pill pill[POOL];                 /* item i shows on pill i % POOL while in the line's window */
     int8_t bound[POOL];                     /* the item a pill shows, -1 = none (hidden) */
     struct dock dock;
-    struct card_row next;
-    struct block_pills page;                /* only its page pill: a sequence's second row */
+    struct dock_pager pager;
     int view, mod, ov_cur;
     int from_ov;                            /* the modulator was opened from the overview: EXIT goes back to it */
     int8_t fields[ROWS_MAX][3];             /* the settings, three a row (-1 = none): knobs 1-3 */
@@ -586,7 +580,7 @@ static void activate(struct ui_ctx *ui)
     case K_ADD_TRIG: add_trigger(ui); break;
     case K_ADD_LINK: add_link(ui); break;
     case K_TYPE:     knob(ui, s.at, type == MOD_TYPES - 1 ? -type : 1); break;   /* round to Off */
-    case K_ROW:      to_row(ui, s.nrows ? (s.row + 1) % s.nrows : 0); break;
+    case K_ROW:      if (s.row + 1 < s.nrows) to_row(ui, s.row + 1); break;
     default:         knob(ui, s.at, 1); break;
     }
 }
@@ -942,15 +936,14 @@ static void on_dock(struct ui_ctx *ui, const struct gesture *g)
     card_touch(ui, g, s.row, g->tag);
 }
 
-static void on_next(struct ui_ctx *ui, const struct gesture *g)
-{
-    card_touch(ui, g, s.nrows ? (s.row + 1) % s.nrows : 0, g->tag);
-}
-
+/* an arrow at the end of the cards: the row before (tag -1) or after (+1), clamped at the ends */
 static void on_page(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_TAP && s.nrows > 1)
-        to_row(ui, (s.row + 1) % s.nrows);
+    if (g->kind != GESTURE_TAP)
+        return;
+    int to = s.row + g->tag;
+    if (to >= 0 && to < s.nrows)
+        to_row(ui, to);
 }
 
 /* ---------------------------------------------------------------- creating */
@@ -1058,12 +1051,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.hint = theme_label(s.panel, &font_body_16, C_QUIET, 0);
     lv_obj_set_y(s.hint, (PANEL_H - LH_14) / 2 - RING);
     create_strip();
-    block_pills_create(&s.page, s.det, STRIP_Y - (PILLS_H - STRIP_H) / 2);
-    block_pills_show(&s.page, 0, 0);
-    gesture_bind(s.page.page, on_page, 0);
-    card_row_create(&s.next, s.det, NEXT_Y, on_next);
-    card_row_show(&s.next, 0);
-    dock_create(&s.dock, s.det);
+    dock_create_inset(&s.dock, s.det, UI_H - UI_DOCK_H + 4, DOCK_ARROW_W);
+    dock_pager_create(&s.pager, s.det, UI_H - UI_DOCK_H + 4, on_page);
     dock_ringed(&s.dock);
     for (int i = 0; i < DOCK_CELLS; i++)
         gesture_bind(s.dock.cell[i].box, on_dock, i);
@@ -1180,8 +1169,8 @@ static void panel_texts(struct ui_ctx *ui)
     show(s.hint, m->type == MOD_OFF);
 }
 
-/* the settings on the dock, knobs 1-3: the row chosen, every card ringed when the cursor is on the dock; an ADSR's
-   next row as small cards; a sequence's page pill */
+/* the settings on the dock, knobs 1-3: the row chosen, every card ringed when the cursor is on the dock; the arrows
+   at the dock's ends page the rows */
 static void refresh_dock(struct ui_ctx *ui)
 {
     const struct preset_mod *m = the_mod(ui);
@@ -1198,19 +1187,9 @@ static void refresh_dock(struct ui_ctx *ui)
                  quiet_field(m, f));
         dock_ring(&s.dock, i, s.at.kind == K_ROW);  /* the cursor on the dock: its cards ringed, the row's */
     }
-    int adsr = m->type == MOD_ADSR;
-    card_row_show(&s.next, adsr);
-    for (int i = 0; adsr && i < 3; i++) {
-        int f = s.fields[(s.row + 1) % s.nrows][i];
-        if (f < 0) {
-            card_row_set(&s.next, i, 0, "", "");
-            continue;
-        }
-        field_value(m, f, value, sizeof value);
-        card_row_set(&s.next, i, field_label(f, label, sizeof label), "", value);
-    }
-    int right = block_pills_page(&s.page, s.row, m->type == MOD_SEQ ? s.nrows : 1, UI_W - UI_GUTTER);
-    s.strip_w = right - UI_GUTTER;
+    int rows = s.nrows > 0 ? s.nrows : 1;
+    dock_pager_refresh(&s.pager, s.row, rows);
+    s.strip_w = AVAIL;
     lv_obj_set_width(s.strip, s.strip_w);
 }
 
@@ -1301,7 +1280,7 @@ static void refresh_strip(struct ui_ctx *ui)
     show(s.starts, adsr);
     show(s.add[0], adsr && !learning);
     show(s.wait, adsr && learning);
-    lv_obj_set_y(s.strip, adsr ? STRIP_Y_ADSR : STRIP_Y);
+    lv_obj_set_y(s.strip, STRIP_Y);
     if (adsr) {
         s.label_x[0] = (int16_t)x;
         lv_obj_set_x(s.starts, x);
@@ -1350,7 +1329,7 @@ static void refresh_mod(struct ui_ctx *ui)
     char title[32], note[112];
     unsigned quiet = 0;
     lv_snprintf(title, sizeof title, T(MSG_MODS_MODULATOR), s.mod + 1);
-    if (s.at.kind == K_ROW && s.nrows > 1)          /* the cursor on the dock: what MENU press does there */
+    if (s.at.kind == K_ROW && s.row + 1 < s.nrows)  /* the cursor on the dock: what MENU press does there */
         lv_snprintf(note, sizeof note, "%s", T(MSG_EDIT_NEXT_ROW));
     else
         moves_text(ui, s.mod, note, sizeof note);
@@ -1367,8 +1346,8 @@ static void refresh_mod(struct ui_ctx *ui)
     segs_show(&s.types, 1);
     segs_ring(&s.types, s.at.kind == K_TYPE);
 
-    /* the panel: an ADSR's is low (its settings take a row more); the drawing's insets by type */
-    int adsr = m->type == MOD_ADSR, ph = adsr ? PANEL_H_ADSR : PANEL_H;
+    /* the panel: the drawing's insets by type */
+    int adsr = m->type == MOD_ADSR, ph = PANEL_H;
     int top = adsr ? 8 : 26, bottom = m->type == MOD_SEQ ? 6 : 8;
     if ((int)lv_obj_get_style_height(s.panel, 0) != ph) {
         lv_obj_set_height(s.panel, ph);
