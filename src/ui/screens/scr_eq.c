@@ -19,10 +19,10 @@
  * EQ glides there), the outputs the EQ is on (L, R, SEND: any of them, at least one; with SEND an amber note says
  * it is meant for a Send used as an output, as an FX loop's send it would colour the loop), and Rename (the
  * keyboard) and Copy to... (the EQ playing into the profile tapped next, its name kept). The sheet: MENU turns and
- * presses, EXIT or SAVE = Close.
+ * presses, EXIT or SAVE = Close. Without touch: MENU onto the chip and press it, or SAVE.
  *
- * Controls: MENU turns = stage, knobs 1-3 = frequency / width (Q) / gain (the level on the last stage), MENU press =
- * stage on / off, EFX = whole EQ on / off, CTRL = spectrum on / off, SAVE = the profiles, EXIT or GLOBAL = back.
+ * Controls: MENU turns = stage (and, after Level, the profile chip), knobs 1-3 = frequency / width (Q) / gain (the
+ * level on the last stage), MENU press = stage on / off (on the chip: the profiles), EFX = whole EQ on / off, CTRL = spectrum on / off, SAVE = the profiles, EXIT or GLOBAL = back.
  * Touch: tap a handle or the level = select it, hold a handle = that stage on / off; drag a handle = frequency
  * sideways, gain up / down (a stage that is off comes on); the bar's pills: hold the first to flatten (tap it for
  * Undo), tap Spectrum, tap EQ on / off; drag a dock card sideways = turn its knob; ‹ = back. Changes are heard at
@@ -131,6 +131,7 @@ static struct {
     lv_obj_t *out_label, *note, *act[ACTS], *act_text[ACTS];
     struct segs outs;
     int cursor, copying, reopen;
+    int on_chip;                            /* MENU's cursor is on the profile chip (between Level and Low cut) */
 } s SDRAM_BSS;
 
 static int knob_param(int stage, int knob)
@@ -442,8 +443,9 @@ static void chip_refresh(struct ui_ctx *ui)
         lv_snprintf(text + strlen(text), sizeof text - strlen(text), " \xC2\xB7 %s", outs);
     }
     theme_set_text(s.chip_text, text);
-    int w = lv_text_get_width(text, (uint32_t)strlen(text), &font_label_14, 0) + 2 * LEVEL_PAD;
+    int w = lv_text_get_width(text, (uint32_t)strlen(text), &font_label_14, 0) + 2 * LEVEL_PAD + 2 * RING;
     lv_obj_set_width(s.chip, w);
+    theme_set_border(s.chip, s.on_chip ? C_PRIMARY : C_SURFACE);
 }
 
 static void open_sheet(struct ui_ctx *ui)
@@ -664,6 +666,7 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
             return;
         if (b != s.sel) {
             s.sel = b;
+            s.on_chip = 0;
             ui->rev++;
         }
         if (g->kind == GESTURE_LONG)
@@ -677,6 +680,7 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
         if (s.drag_stage < 0)
             return;
         s.sel = s.drag_stage;
+        s.on_chip = 0;
         s.drag_x = s.rx[s.sel];             /* from the stage's own place: a handle shown aside moves no setting */
         s.drag_y = s.ry[s.sel];
         if (!stage_on(ui->globals, s.sel))
@@ -703,6 +707,7 @@ static void on_level(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind == GESTURE_TAP && s.sel != STAGES - 1) {
         s.sel = STAGES - 1;
+        s.on_chip = 0;
         ui->rev++;
     }
 }
@@ -748,6 +753,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     gesture_bind(s.level, on_level, 0);
     s.chip = theme_box(s.graph, CHIP_X, 4, 10, LEVEL_H, C_SURFACE);
     lv_obj_set_style_radius(s.chip, LEVEL_H / 2, 0);
+    lv_obj_set_style_border_width(s.chip, RING, 0);
+    lv_obj_set_style_border_color(s.chip, rgb(C_SURFACE), 0);
     s.chip_text = theme_label(s.chip, &font_label_14, C_PRIMARY, 0);
     lv_obj_center(s.chip_text);
     gesture_bind(s.chip, on_chip, 0);
@@ -806,7 +813,9 @@ static void refresh(struct ui_ctx *ui)
         sheet_fill(ui);
 
     char note[96];
-    if (st->on >= 0)
+    if (s.on_chip)
+        lv_snprintf(note, sizeof note, "%s", T(MSG_EQ_CHIP_NOTE));
+    else if (st->on >= 0)
         lv_snprintf(note, sizeof note, T(stage_on(g, s.sel) ? MSG_EQ_STAGE_ON : MSG_EQ_STAGE_OFF), T(st->name));
     else
         lv_snprintf(note, sizeof note, "%s", T(MSG_EQ_LEVEL_NOTE));
@@ -852,8 +861,12 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         return 1;
     }
     int d = ui_turned(ev, ENC_MENU);
-    if (d) {
-        s.sel = ((s.sel + d) % STAGES + STAGES) % STAGES;
+    if (d) {                                /* the stages and, after Level, the profile chip */
+        int at = ((s.on_chip ? STAGES : s.sel) + d) % (STAGES + 1);
+        at = at < 0 ? at + STAGES + 1 : at;
+        s.on_chip = at == STAGES;
+        if (!s.on_chip)
+            s.sel = at;
         ui->rev++;
         return 1;
     }
@@ -864,7 +877,10 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         }
     }
     if (ui_pressed(ev, BTN_MENU)) {
-        toggle_stage(ui, s.sel);
+        if (s.on_chip)
+            open_sheet(ui);
+        else
+            toggle_stage(ui, s.sel);
         return 1;
     }
     if (ui_pressed(ev, BTN_EFX)) {

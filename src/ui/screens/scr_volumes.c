@@ -10,7 +10,9 @@
  * row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with one output alone
  * that card is grey and shows the knob's level (its knob turns nothing).
  *
- * Controls: MENU turns or press = the other row, knobs 1-3 = the selected row's volumes, EXIT or GLOBAL = back.
+ * Controls: MENU turns = Inputs, Outputs or MASTER (what it turns: the line under the cards lit); MENU press = the
+ * next of them, on MASTER its next output; knobs 1-3 = the selected row's volumes (on MASTER knob 1 = its output),
+ * EXIT or GLOBAL = back.
  * Touch: tap a card = its row, drag it sideways = its volume, tap a segment = what MASTER turns. Changes are heard at
  * once and stored when the screen is left.
  */
@@ -40,7 +42,7 @@ static const uint16_t jack_names[SETTINGS_JACKS] = { MSG_VOLUMES_INPUT, MSG_VOLU
 static struct {
     struct dock dock[2];                    /* inputs, outputs */
     lv_obj_t *label[2], *info[2];
-    int row;                                /* the row the knobs turn: 0 inputs, 1 outputs */
+    int row;                                /* MENU's cursor: 0 inputs, 1 outputs, 2 what MASTER turns */
     int drag_start, drag_jack;
     int seen_level, seen_held, seen_at;     /* what tick last saw of the knob */
 } s SDRAM_BSS;
@@ -90,10 +92,20 @@ static void change(struct ui_ctx *ui, int jack, int d)
     ui->rev++;
 }
 
+#define STOPS 3
+
 static void select_row(struct ui_ctx *ui, int row)
 {
-    s.row = row & 1;
+    s.row = ((row % STOPS) + STOPS) % STOPS;
     ui->rev++;
+}
+
+/* MASTER's next (d > 0) or previous output */
+static void step_target(struct ui_ctx *ui, int d)
+{
+    int n = SETTINGS_MASTER_OUTS, at = ui->settings->master_out < n ? ui->settings->master_out : 0;
+    if (io_volume_target(ui->settings, ((at + d) % n + n) % n))
+        ui->rev++;
 }
 
 /* ---------------------------------------------------------------- touch */
@@ -189,6 +201,8 @@ static void refresh(struct ui_ctx *ui)
     if (held) {
         lv_snprintf(note, sizeof note, T(MSG_VOLUMES_CATCH), at);
         top_bar_sub_note_col(T(MSG_SETTINGS_VOLUMES), note, C_WARN);
+    } else if (s.row == 2) {
+        top_bar_sub_note(T(MSG_SETTINGS_VOLUMES), T(MSG_VOLUMES_NOTE_MASTER));
     } else {
         top_bar_sub_note(T(MSG_SETTINGS_VOLUMES), T(exp ? MSG_VOLUMES_NOTE_EXPANDED : MSG_VOLUMES_NOTE_NORMAL));
     }
@@ -216,6 +230,7 @@ static void refresh(struct ui_ctx *ui)
     } else {
         theme_set_text(s.info[1], T(MSG_VOLUMES_INFO_LR));
     }
+    theme_set_color(s.info[1], s.row == 2 ? C_PRIMARY : C_SECOND);
 }
 
 /* the knob's level (one output alone) and its hold are on screen: redraw when they move */
@@ -233,14 +248,27 @@ static void tick(struct ui_ctx *ui)
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
-    if (ui_turned(ev, ENC_MENU) || ui_pressed(ev, BTN_MENU)) {
-        select_row(ui, !s.row);
+    int d = ui_turned(ev, ENC_MENU);
+    if (d) {
+        select_row(ui, s.row + d);
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_MENU)) {
+        if (s.row == 2)
+            step_target(ui, 1);
+        else
+            select_row(ui, s.row + 1);
         return 1;
     }
     for (int k = ENC_KNOB1; k <= ENC_KNOB3; k++) {
-        int d = ui_turned(ev, k);
+        d = ui_turned(ev, k);
         if (d) {
-            change(ui, s.row * 3 + (k - ENC_KNOB1), d);
+            if (s.row == 2) {
+                if (k == ENC_KNOB1)
+                    step_target(ui, d > 0 ? 1 : -1);
+            } else {
+                change(ui, s.row * 3 + (k - ENC_KNOB1), d);
+            }
             return 1;
         }
     }

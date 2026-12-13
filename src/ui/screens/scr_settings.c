@@ -16,7 +16,7 @@
  * and the flash, and the crash test.
  *
  * Controls: MENU turns = group, knobs 1-3 = its settings, MENU press = what it opens or its next three settings,
- * EXIT or GLOBAL = back (the diagnostics panel first, About to the groups), EFX = the chain tab (not while the
+ * MENU held = what it opens, EXIT or GLOBAL = back (the diagnostics panel first, About to the groups), EFX = the chain tab (not while the
  * diagnostics panel is shown). Touch: tap a group to select it, tap it
  * again = MENU press (the Tuner: open it); swipe the groups sideways or tap Page 1 / 2 = the other page; tap a setting to step it (a
  * pedal: calibrate it; links, last test: open them), drag it sideways to change it. About: MENU turns = row (the
@@ -776,7 +776,8 @@ static void select_card(struct ui_ctx *ui, int c)
 }
 
 /* MENU pushed on the selected group, or the group tapped again (touch). A group with more than three settings and
-   a screen of its own (the tuner): MENU shows its next settings, the tap opens the screen. */
+   a screen of its own (the tuner, Input and output): MENU shows its next settings, MENU held or the tap opens the
+   screen. */
 static void card_menu(struct ui_ctx *ui, int touch)
 {
     int more = subs(s.sel) > 1, open = cards[s.sel].open;
@@ -1103,7 +1104,18 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         if (s.in_about)
             activate(ui, about_rows[s.about_sel]);
         else
+            ui_menu_down();                 /* a group acts on the release; held = open its screen */
+        return 1;
+    }
+    if (!s.in_about && ui_menu_held(ev)) {
+        if (cards[s.sel].open >= 0)
+            activate(ui, cards[s.sel].open);
+        else
             card_menu(ui, 0);
+        return 1;
+    }
+    if (!s.in_about && ui_menu_click(ev)) {
+        card_menu(ui, 0);
         return 1;
     }
     if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_GLOBAL)) {

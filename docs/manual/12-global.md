@@ -20,8 +20,8 @@ time, one on each of **Knobs 1, 2, 3**. The line under the title says what pushi
   next three.
 - `Output EQ · push MENU to open`: the group opens a screen of its own (the pedal calibration, the output EQ, the
   actions of every preset, the latency test, `About`).
-- `Tuner · 1 of 2 · MENU for more · tap to open`: the group has both. Push the **MENU knob** for its next settings;
-  tap the group again to open its screen (the tuner).
+- `Tuner · 1 of 2 · MENU for more · hold MENU or tap to open`: the group has both. Push the **MENU knob** for its
+  next settings; hold it, or tap the group again, to open its screen (the tuner; for `Input and output`, the volumes).
 - `The same for every preset · saved when you leave`: all of the group's settings are on the cards.
 
 A grey knob card only shows a value: the knob under it does nothing, and a tap on it opens what it shows (a pedal's
@@ -35,7 +35,8 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 | Control | What it does |
 |---|---|
 | **MENU knob**: turn | Select a group. The page follows. |
-| **MENU knob**: push | Open what the group opens, or show its next three settings (on `Tuner`, which has both: its next settings). |
+| **MENU knob**: push | Open what the group opens, or show its next three settings (on `Tuner` and `Input and output`, which have both: its next settings). |
+| **MENU knob**: hold | Open what the group opens (the tuner, the volumes). |
 | **Knobs 1, 2, 3** | Change the setting on the card above each. |
 | **EXIT**, **GLOBAL** or **‹** | Back to the screen you came from. |
 | **EFX** | The chain. |
@@ -57,7 +58,7 @@ Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `Input level` | The input level before the effects, −20 to +20 dB (`0 dB` as the pedal comes). |
 | `Cab sound on` | Which outputs get the Cab and IR blocks: `Left and right` (as the pedal comes), `Left only`, `Right only` or `Neither`. The other output gets the same sound without them, for example to feed a real guitar amp. See [the Cab block](../cab.md). |
 | `Aux in level` | The volume of the AUX IN jack, 0 to 100 (`50` as the pedal comes). |
-| `Volumes` | What the **MASTER** knob turns. Shown only: tap it, or tap the group again, for the jacks' volumes ([below](#volumes)). |
+| `Volumes` | What the **MASTER** knob turns. Shown only: hold the **MENU knob**, tap it, or tap the group again, for the jacks' volumes ([below](#volumes)). |
 
 #### Volumes
 
@@ -76,8 +77,9 @@ you turn it to the level of the output it takes.
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn or push | The other row (inputs or outputs). |
-| **Knobs 1, 2, 3** | The volumes of the row ringed in white. |
+| **MENU knob**: turn | Inputs, outputs, or what **MASTER** turns (the line under the cards lights up). |
+| **MENU knob**: push | The next of them; on **MASTER**, its next output. |
+| **Knobs 1, 2, 3** | The volumes of the row ringed in white. On **MASTER**, knob 1 chooses what it turns. |
 | Tap a card | Select its row. |
 | Drag a card sideways | Its volume. |
 | Tap `L + R`, `L`, `R` or `Send` | What **MASTER** turns. |
@@ -290,8 +292,8 @@ At the right of the top bar:
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Select a stage. |
-| **MENU knob**: push | Turn the selected stage on or off (not `Level`). |
+| **MENU knob**: turn | Select a stage; after `Level`, the profile chip. |
+| **MENU knob**: push | Turn the selected stage on or off (not `Level`); on the chip, open the profiles. |
 | **Knobs 1, 2, 3** | Change the value on the card above each. |
 | **EFX** | The whole EQ on or off (`EQ on` / `EQ off`). |
 | **CTRL** | `Spectrum` on or off. |
@@ -311,7 +313,8 @@ The pedal stores the EQ when you leave the screen; if that fails it says `Could 
 
 The EQ has ten profiles, each a whole EQ with a name (`EQ 1` to `EQ 10` as the pedal comes): one for the PA, one
 for headphones, one for a room. The chip at the top left of the graph says which one plays (`1 · EQ 1`), and the
-outputs when they are not `L + R`. Tap it, or push **SAVE**, to open the profiles:
+outputs when they are not `L + R`. Tap it, push **SAVE**, or turn the **MENU knob** past `Level` onto it (it rings
+white) and push it, to open the profiles:
 
 | On the sheet | What it does |
 |---|---|

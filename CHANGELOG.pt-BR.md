@@ -43,6 +43,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   tiver naquele slot. Nome, estilo, volume, BPM, a cadeia, todos os knobs, os knobs rápidos, EXP, CTRL e as funções
   dos footswitches vêm junto; a cadeia fica em série, como no original. Veja
   [docs/native_presets.md](docs/native_presets.md).
+- Tudo o que as telas novas ajustam pode ser alcançado sem a tela de toque: segure o knob MENU num grupo das
+  configurações para abrir a tela dele (Tuner, e `Input and output` para os volumes; apertar continua mostrando os
+  próximos ajustes); em `Volumes` o knob MENU também para no que o MASTER controla (aperte-o, ou gire o knob 1, para
+  mudar); no EQ de saída ele para no chip do perfil depois de Level (aperte para abrir os perfis).
 
 ## v0.5.0
 

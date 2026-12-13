@@ -43,7 +43,7 @@ The profiles are global: loading a preset does not change the profile playing.
 ## Switching
 
 - The EQ screen: the chip at the top left of the graph (`1 · EQ 1`, plus the outputs when they are not `L + R`)
-  or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `SEND`), `Rename`, and `Copy to...` (the
+  (tapped, or the MENU knob turned past Level onto it and pushed) or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `SEND`), `Rename`, and `Copy to...` (the
   EQ playing into another profile).
 - Footswitch and MIDI functions (waveod only, codes 40..51): `EQ profile −`, `EQ profile +`, `EQ profile 1` to
   `EQ profile 10`. A message shows `EQ n · name`; the LED of a profile's footswitch is lit while it plays.
