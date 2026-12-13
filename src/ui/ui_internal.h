@@ -14,7 +14,7 @@
 #include "model/topology.h"
 #include "ui/gesture.h"
 
-enum screen_id { SCR_PRESET, SCR_STOMP, SCR_CHAIN, SCR_EDIT, SCR_BROWSE, SCR_SAVE, SCR_NAME, SCR_TUNER, SCR_SETTINGS,
+enum screen_id { SCR_PRESET, SCR_STOMP, SCR_CHAIN, SCR_BROWSE, SCR_SAVE, SCR_NAME, SCR_TUNER, SCR_SETTINGS,
                  SCR_EQ, SCR_ASSIGN, SCR_LOOPER, SCR_DRUM, SCR_SCENE, SCR_CONTROLS,
                  SCR_LINK, SCR_CONTROL_MAP, SCR_TARGET, SCR_LATENCY, SCR_MIC, SCR_EXP_CAL, SCR_PRESETS, SCR_MENU,
                  SCR_MODS, SCR_BANK, SCR_COUNT };
@@ -44,8 +44,7 @@ struct ui_ctx {
     int stomp_mode;                /* footswitches toggle blocks instead of selecting presets */
     int scene_mode;                 /* footswitches A-D recall scenes (stomp_mode is 0 then) */
 
-    int sel;                        /* selected chain position (chain and edit screens), count = "+" */
-    int edit_row;                   /* edit screen: active row of three parameters */
+    int sel;                        /* selected chain position (chain screen), count = "+" */
 
     /* browse target: replace the effect of browse_slot, or when browse_slot < 0 a new block in grid cell
        browse_cell (>= 0) or at chain position browse_pos */
@@ -59,8 +58,8 @@ struct ui_ctx {
     int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
     int name_turbo;                 /* name screen: type TURBO to turn on this overclock (settings cpu_clock), 0 = none */
     int tempo_request;              /* BPM / VOL was tapped: the chain screen toggles tempo and volume */
-    int edit_knob;                  /* edit screen: the last parameter of the active row turned (0..2) */
-    int edit_scope;                 /* edit screen: the spectrum analyser on top, one row of parameters below */
+    int knob_last;                  /* chain screen: the last parameter of the shown page turned (0..2) */
+    int scope_on;                   /* chain screen: the spectrum analyser over the grid */
     int mic_b;                      /* MIC screen: mic B (1) or A (0) */
     int scope_mode;                 /* its enum analyzer_mode: the block's input / output, or the preset's */
     int link_slot, link_param;      /* assign screen: the parameter (rig_param order) of a block */
@@ -89,7 +88,7 @@ struct screen {
     void (*tick)(struct ui_ctx *ui);                                /* optional, every loop while shown */
 };
 
-extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edit, screen_browse, screen_save,
+extern const struct screen screen_preset, screen_stomp, screen_chain, screen_browse, screen_save,
     screen_name, screen_tuner, screen_settings, screen_eq, screen_assign, screen_looper, screen_drum, screen_scene,
     screen_controls, screen_link, screen_control_map, screen_target, screen_latency, screen_mic, screen_exp_cal,
     screen_presets, screen_menu, screen_mods, screen_bank;
@@ -112,7 +111,8 @@ void ui_open_save(void);                        /* the save screen for the curre
 void ui_bank(int step);                         /* the bank screen on the bank `step` banks from the one playing
                                                    (wrapping); when it is shown already, its bank moves by step */
 int ui_bank_shown(void);                        /* the bank screen's bank (0..59), -1 when it is not shown */
-void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
+void ui_edit(int pos);                          /* show the block at chain position pos on the chain ("+" = browse) */
+void ui_chain_select(int pos);                  /* the chain, already shown: select the block at chain position pos */
 void ui_name_scene(int n);                      /* the name screen for scene n */
 void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
 void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */

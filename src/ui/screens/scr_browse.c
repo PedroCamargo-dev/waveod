@@ -355,7 +355,6 @@ static void took_slot(struct ui_ctx *ui, int slot)
     for (int pos = 0; pos < ui->rig->preset.count; pos++)
         if (ui->rig->preset.order[pos] == slot)
             ui->browse_pos = ui->sel = pos;
-    ui->edit_row = 0;
 }
 
 /* row i: the save row names the block as a new favorite, a favorite goes into the block (or the empty slot) */
@@ -491,12 +490,10 @@ static void load(struct ui_ctx *ui)
             for (int pos = 0; pos < ui->rig->preset.count; pos++)
                 if (ui->rig->preset.order[pos] == slot)
                     ui->browse_pos = ui->sel = pos;
-            ui->edit_row = 0;
         }
     } else if (rig_insert(ui->rig, ui->browse_pos, ui->browse_menu, ui->browse_index) == 0) {
         ui->browse_slot = ui->rig->preset.order[ui->browse_pos];
         ui->sel = ui->browse_pos;
-        ui->edit_row = 0;
     }
     s.page = 0;
     ui_changed();

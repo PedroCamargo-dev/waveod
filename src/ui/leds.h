@@ -11,6 +11,8 @@
  */
 #pragma once
 
+#include <stdint.h>
+
 struct ui_ctx;
 
 void leds_tick(struct ui_ctx *ui);          /* every loop */
@@ -21,3 +23,7 @@ void leds_preset_ctrl(int letter);
 
 /* the bank screen's LEDs are lit now (they blink together): the screen blinks its letters with them */
 int leds_bank_lit(void);
+
+/* The colour a key's LED takes while its block / scene / function plays (the preset's own, else the automatic
+   one) as a screen colour; 0 = nothing to show. The key's card wears it on its badge. */
+uint32_t leds_key_colour(const struct ui_ctx *ui, int key);

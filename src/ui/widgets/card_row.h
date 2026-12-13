@@ -1,6 +1,6 @@
 /*
- * A row of three small sunk cards (the rounded style, ui/theme.h) over the knob dock: the next row of settings (the
- * edit screen's next row of parameters, an ADSR's next settings). A card: the name and, at its right, what moves it
+ * A row of three small sunk cards (the rounded style, ui/theme.h) over the knob dock: the next row of settings (an
+ * ADSR's next settings, for example). A card: the name and, at its right, what moves it
  * (amber), the value under them.
  */
 #pragma once

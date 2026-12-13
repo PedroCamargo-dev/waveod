@@ -1,5 +1,5 @@
 /*
- * Microphone (from the edit screen of a Cab or User IR block, waveod's engine), in the rounded style (ui/theme.h):
+ * Microphone (from the chain's Mic pill on a Cab or User IR block, waveod's engine), in the rounded style (ui/theme.h):
  * where the virtual mic stands in front of the speaker (engine/cabmic.h).
  *
  *   left:   "Front", the speaker from the front (surround, cone, dust cap) and the mics on it as lettered discs: the
@@ -12,7 +12,7 @@
  *   dock:   the three values.
  *
  * Two mics (engine/cabir.h): the screen sets one, A or B; the other is drawn dimmed beside it (B starts on the left
- * of the cone, A on the right). MIC B's cab, the A/B mix, B's delay and phase are on the edit screen.
+ * of the cone, A on the right). MIC B's cab, the A/B mix, B's delay and phase are on the chain's pages.
  *
  * Controls: knobs 1-3 = position / distance / angle, MENU turns = mic type (the ringed card), EFX = the mic back to
  * where the IR was captured (the type stays), MENU press = the other mic, EXIT = back.

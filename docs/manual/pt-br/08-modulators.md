@@ -18,8 +18,8 @@ Um modulador em `Off` não move nada.
 
 Os moduladores fazem parte do preset: você ouve uma mudança na hora, o botão de salvar fica âmbar, e **SAVE** guarda
 a mudança com o preset. Eles recomeçam do início toda vez que o preset carrega. Um knob que um modulador move guarda
-o seu próprio valor no preset, então salvar nunca grava "onde quer que o modulador estivesse naquela hora". Na tela
-do bloco, o cartão do knob mostra o valor em movimento e diz o nome do modulador no canto superior direito
+o seu próprio valor no preset, então salvar nunca grava "onde quer que o modulador estivesse naquela hora". Na
+cadeia, o cartão do knob mostra o valor em movimento e diz o nome do modulador antes do nome do knob
 (`MOD 1`); veja [O que move um knob](05-editing-blocks.md#o-que-move-um-knob).
 
 ## Abrindo os moduladores

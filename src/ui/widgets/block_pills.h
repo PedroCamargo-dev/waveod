@@ -1,5 +1,5 @@
 /*
- * A block's pills (the rounded style, ui/theme.h), as the chain screen's bar and the edit screen show them, PILLS_H
+ * A block's pills (the rounded style, ui/theme.h), as the chain screen's bar shows them, PILLS_H
  * high on one line: On / Off (a power icon and the word; on, it takes the block's colour, and while a scene is
  * edited it names that scene, "C2"), the effect (its colour, its name, ›) and the page of three parameters ("2/3 ›",
  * only when there is more than one). The caller binds the touches to the pills' objects and places what else stands
@@ -24,7 +24,7 @@ struct block_pills {
 /* The three pills on parent's line y (hidden until shown). */
 void block_pills_create(struct block_pills *b, lv_obj_t *parent, int y);
 
-/* All three to line y (the edit screen moves them up with the spectrum). */
+/* All three to line y (a screen that moves them up). */
 void block_pills_y(struct block_pills *b, int y);
 
 void block_pills_show(struct block_pills *b, int power, int model);

@@ -1,17 +1,18 @@
 /*
  * 02 Stomp (tab STOMP), the face perforated by dots: the preset's number and name in the corner over A and B,
  * BANK - and BANK + beside it, and A-D along the bottom as four cards laid like the footswitches, each with its
- * number in a tab (1-4; 5 and 6 on the banks), the key's letter big, the block's cell and name at the bottom and a
- * bar along it while the block is on.
+ * number in a badge of the key's colour (1-4; 5 and 6 on the banks), the block's cell over its name centred in
+ * the card and a bar along it while the block is on.
  *
  * Controls: footswitches (ui/footswitch.c), MENU press or EFX = chain tab, CTRL = the footswitches and pedals
  * (scr_control_map.c), knobs 1-3 = quick knobs (same as the home screen).
- * Touch: a card is its footswitch: tap = step on it, hold = its detail (a bar fills along its bottom): the block's
- * edit screen, or the key's links (CONTROLES) when it has no block.
+ * Touch: a card is its footswitch: tap = step on it, hold = its detail (a bar fills along its bottom): the block
+ * selected on the chain, or the key's links (CONTROLES) when it has no block.
  */
 #include "model/control.h"
 #include "ui/footswitch.h"
 #include "ui/i18n.h"
+#include "ui/leds.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
@@ -61,28 +62,31 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    static const char *const letters[4] = { "A", "B", "C", "D" };
+    static const char *const numbers[6] = { "1", "2", "3", "4", "5", "6" };
     theme_face(root);
 
     s.preset = theme_frame(root, UI_GUTTER, TOP_Y, PRESET_W, TOP_H, R_ROUND, C_OUTLINE);
     s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT_INK, 0);
-    lv_obj_set_pos(s.number, INSET, 10);
+    lv_obj_set_width(s.number, PRESET_W - 2 * INSET);
+    lv_obj_set_style_text_align(s.number, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(s.number, INSET, 12);
     s.pname = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.pname, PRESET_W - 2 * INSET);
+    lv_obj_set_style_text_align(s.pname, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(s.pname, INSET, 44);
 
     for (int i = 0; i < 2; i++) {                   /* BANK - / BANK + */
-        home_card_create(&s.bank[i], root, 0, 0, BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20, 0);
+        home_card_create(&s.bank[i], root, numbers[4 + i], BANK_X(i), TOP_Y, BANK_W, TOP_H, &font_value_20, 0);
         gesture_bind_hold(s.bank[i].box, on_card, 4 + i, 0);
     }
     for (int i = 0; i < 4; i++) {                   /* A-D */
-        home_card_create(&s.keys[i], root, 0, letters[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_20,
-                         HC_CELL | HC_STATE | HC_BAR);
+        home_card_create(&s.keys[i], root, numbers[i], KEY_X(i), KEYS_Y, KEY_W, KEY_H, &font_value_26,
+                         HC_CELL | HC_BAR);
         gesture_bind_hold(s.keys[i].box, on_card, i, 0);
     }
 }
 
-/* a key's card as the pedal plays it: the cell it switches, the block's tag, on / off, the bar */
+/* a key's card as the pedal plays it: the cell it switches, the block's tag, its colour, on / off, the bar */
 static void refresh_key(struct ui_ctx *ui, struct home_card *c, int key)
 {
     const struct control *l = control_first(ui->rig, key, CM_STOMP, 0, CA_NONE);
@@ -100,8 +104,8 @@ static void refresh_key(struct ui_ctx *ui, struct home_card *c, int key)
     }
     int on = l != 0 && control_state(ui->rig, key, CM_STOMP, 0) == 1;
     int empty = !l || l->action == CA_NOTHING;
-    home_card_wide_name(c, !tag);               /* a function's name takes the state's room; a block's tag does not */
-    home_card_set(c, cell, name, tag ? T(on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF) : "", on, 0);
+    home_card_set(c, cell, name, on, 0);
+    home_card_badge(c, leds_key_colour(ui, key));
     if (empty)
         home_card_dim(c);                       /* unassigned key: dim entire card for visual distinction */
 }
@@ -124,11 +128,13 @@ static void refresh(struct ui_ctx *ui)
         char what[40];
         int bank_step = l && l->action == CA_FN && (l->arg == FSF_BANK_DOWN || l->arg == FSF_BANK_UP);
         if (bank_step || !l || l->action == CA_NOTHING)
-            home_card_set(&s.bank[i], "", ui_key_name(4 + i), "", 0, 0);
+            home_card_set(&s.bank[i], "", ui_key_name(4 + i), 0, 0);
         else {
             fs_key_text(ui, 4 + i, CM_STOMP, 0, what, sizeof what);
-            home_card_set(&s.bank[i], "", what, "", 0, 0);
+            home_card_set(&s.bank[i], "", what, 0, 0);
         }
+        int col = control_colour(r, 4 + i, CM_STOMP);
+        home_card_badge(&s.bank[i], col ? theme_led_colour(col) : 0);
         theme_set_border(s.bank[i].box, C_EDGE);
         theme_set_color(s.bank[i].name, C_SECOND);
     }

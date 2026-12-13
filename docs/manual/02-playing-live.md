@@ -68,22 +68,22 @@ The home screen of Stomp mode. Each card is a footswitch, placed like the footsw
 along the bottom, **BANK −** and **BANK +** above **C** and **D**. The preset's number and name sit in the top left
 card.
 
-Every card carries its number in a tab at the corner (1 to 4 on **A** to **D**, 5 and 6 on the banks) and the key's
-letter in large type, grey while its block is off and amber while it is on. Under it, a card shows what its
-footswitch does when you step on it:
+Every card carries its number in a badge at the corner, in its footswitch's colour (1 to 4 on **A** to **D**, 5
+and 6 on the banks). Centred in the card it shows what its footswitch does when you step on it:
 
-- usually a block: the cell it sits in (`A3`) and its kind (`DRV`), with `On` or `Off` beside it;
+- usually a block: the cell it sits in (`A3`) over its kind (`DRV`); the text is bright while the block is on and
+  grey while it is off;
 - or a job, such as `Tap tempo`, or `BANK −` / `BANK +` on the banks.
 
-A bar along the bottom of the card is amber while the block is on. Holding a card opens its block's screen, or, for
-a key without a block, that key's links.
+A bar along the bottom of the card takes the footswitch's colour while the block is on. Holding a card shows its
+block on the chain, or, for a key without a block, that key's links.
 
 | Control | What it does |
 |---|---|
 | **A**–**D** | What the card shows: usually turn its block or blocks on or off. |
 | **BANK −**, **BANK +** | As in Presets mode: the bank selection on the previous or next bank. Hold to keep stepping. |
 | Tap a card | The same as stepping on its footswitch. |
-| Hold a card | Its block's screen ([A block's screen](05-editing-blocks.md#a-blocks-screen)). A card without a block opens that footswitch's screen ([A footswitch's screen](07-controls.md#a-footswitchs-screen)). |
+| Hold a card | Its block selected on the chain ([Editing a block](05-editing-blocks.md#editing-on-the-chain)). A card without a block opens that footswitch's screen ([A footswitch's screen](07-controls.md#a-footswitchs-screen)). |
 | **MENU knob**: turn | The previous or next preset. |
 | **MENU knob**: push, or **EFX** | The chain. |
 | **Knobs 1, 2, 3** | Turn the preset's home screen knobs, as on the Presets home screen (they are not shown here). |
@@ -103,9 +103,9 @@ From top to bottom:
 
 - the preset's number and name in the top left card, and **BANK −** and **BANK +** beside it, each with its number
   (5 and 6);
-- the four scenes on **A** to **D** as plates: the key's number in a tab, its letter in large type, grey while the
-  scene is not playing, and the scene's name at the bottom (`Scene 2` until you give it one). The scene playing turns
-  whole amber, its number in a dark tab, the letter and the name dark.
+- the four scenes on **A** to **D** as plates: the key's number in a badge of its colour and the scene's name
+  centred in the plate (`Scene 2` until you give it one). The scene playing fills the whole plate in the accent
+  colour, its number in a dark badge and its name light.
 
 In the picture scene 2 plays.
 

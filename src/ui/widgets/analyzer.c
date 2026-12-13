@@ -9,7 +9,7 @@
 #include <string.h>
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
-#define MAX_W    (UI_W - 2 * UI_GUTTER)  /* the edit screen's plot: its pixels are the buffer below */
+#define MAX_W    (UI_W - 2 * UI_GUTTER)  /* the chain's plot: its pixels are the buffer below */
 #define AXIS_H   18                  /* the frequencies' line under the plot, out of the curves' way */
 #define MAX_H    (134 - AXIS_H)      /* the plot (and the EQ's backdrop with the dock at 48) */
 #define TOP_DB   0.0f

@@ -98,7 +98,6 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_menu.c
     ui/screens/scr_mods.c
     ui/screens/scr_mic.c
-    ui/screens/scr_edit.c
     ui/screens/scr_eq.c
     ui/screens/scr_preset.c
     ui/screens/scr_name.c

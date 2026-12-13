@@ -17,8 +17,8 @@ A modulator that is `Off` moves nothing.
 
 Modulators are part of the preset: a change plays at once, the save button turns amber, and **SAVE** keeps it with
 the preset. They start again from the beginning each time the preset loads. A knob that a modulator moves keeps its
-own value in the preset, so saving never stores "wherever the modulator happened to be". On the block's screen the
-knob's card shows the moving value and names the modulator at its top right (`MOD 1`); see
+own value in the preset, so saving never stores "wherever the modulator happened to be". On the chain the
+knob's card shows the moving value and names the modulator before its name (`MOD 1`); see
 [What moves a knob](05-editing-blocks.md#what-moves-a-knob).
 
 ## Opening the modulators

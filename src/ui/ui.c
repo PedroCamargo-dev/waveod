@@ -47,7 +47,6 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_PRESET] = &screen_preset,
     [SCR_STOMP] = &screen_stomp,
     [SCR_CHAIN] = &screen_chain,
-    [SCR_EDIT] = &screen_edit,
     [SCR_BROWSE] = &screen_browse,
     [SCR_SAVE] = &screen_save,
     [SCR_NAME] = &screen_name,
@@ -460,12 +459,12 @@ void ui_edit(int pos)
         return;
     }
     ctx.sel = pos;
-    ctx.edit_row = 0;
-    ctx.edit_knob = 0;
-    if (ctx.current == SCR_EDIT)
-        ctx.rev++;
+    ctx.knob_last = 0;
+    /* Editing happens on the chain screen: selecting a block shows its parameters in the dock below. */
+    if (ctx.current == SCR_CHAIN)
+        ui_chain_select(pos);
     else
-        ui_go(SCR_EDIT);
+        ui_go(SCR_CHAIN);
 }
 
 enum screen_id ui_mode_tab(void)
@@ -896,7 +895,7 @@ static void retheme(void)
 /* a screen about one block or link of the preset (its slot, cell or link index would point into the next one) */
 static int block_screen(enum screen_id id)
 {
-    return id == SCR_EDIT || id == SCR_BROWSE || id == SCR_MIC || id == SCR_LINK ||
+    return id == SCR_BROWSE || id == SCR_MIC || id == SCR_LINK ||
            (id == SCR_TARGET && !ctx.ctl_global);
 }
 
@@ -917,7 +916,6 @@ void ui_load_preset(int index)
     loads_seen = ctx.rig->loads;
     expression_apply(&pedals, ctx.rig);
     ctx.sel = 0;
-    ctx.edit_row = 0;
     ui_changed();
     close_block_screens();
 }
@@ -959,8 +957,8 @@ static int global_input(const struct input_event *ev)
         ui_open_save();
         return 1;
     }
-    /* EXP: what controls the edited parameter (the edit screen does that itself), elsewhere EXP 1's links */
-    if (b == BTN_EXP && ctx.current != SCR_EDIT && ctx.current != SCR_CONTROLS && ctx.current != SCR_LINK &&
+    /* EXP: what controls the edited parameter (the chain screen handles this now), elsewhere EXP 1's links */
+    if (b == BTN_EXP && ctx.current != SCR_CHAIN && ctx.current != SCR_CONTROLS && ctx.current != SCR_LINK &&
         ctx.current != SCR_CONTROL_MAP) {
         ui_controls(ctx.rig->preset.exp_group ? CK_EXP1B : CK_EXP1A, 0, -1);
         return 1;
@@ -1025,7 +1023,6 @@ void ui_tick(void)
         ui_wake();
         expression_apply(&pedals, ctx.rig);
         ctx.sel = 0;
-        ctx.edit_row = 0;
         ui_changed();
         close_block_screens();
     }

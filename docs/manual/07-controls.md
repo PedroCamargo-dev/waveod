@@ -519,7 +519,7 @@ the actions of every preset in this preset.
 
 ![Assigning a footswitch to a knob](images/07_link_knob.png)
 
-On a block's screen, hold a value with your finger, or turn its knob and press **EXP**
+On the chain, hold a value with your finger, or turn its knob and press **EXP**
 ([What moves a knob](05-editing-blocks.md#what-moves-a-knob)). The top bar names the block and the knob; the screen
 says `Move a pedal or step on a switch` and
 `It will move Threshold. Or send a MIDI control change. Hold a switch for a long press.`
@@ -563,7 +563,7 @@ Pedal actions are the same in every footswitch mode. What a pedal action can do:
 - turn a block on when it moves, or with a side of pedal 1;
 - send a MIDI control change that follows it.
 
-Press **EXP** on most screens to see pedal 1's actions on the side in use. On a block's screen it shows what moves the
+Press **EXP** on most screens to see pedal 1's actions on the side in use. On the chain it shows what moves the
 knob you turned last instead.
 
 ### The EXP 2 jack

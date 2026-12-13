@@ -321,6 +321,6 @@ the rig, the screens' state, the tuner and the preset store's work buffers. The 
 
 - The Cab / IR engine on the interface: `tools/check_spill.py` (01A, with its cab) gives the same three WAV
   files as before the move, sample for sample.
-- The models screen and the edit screen in the simulator (VOL › Utility › Stereo Util, "0.0 dB", "Center",
+- The models screen and the chain in the simulator (VOL › Utility › Stereo Util, "0.0 dB", "Center",
   "100%", "Normal", "Stereo"); the Studio's Effects tab against the emulated pedal.
 - Not on the pedal yet: see docs/verification.md, "Effect blocks on the pedal".

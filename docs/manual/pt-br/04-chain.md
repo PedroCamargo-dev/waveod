@@ -2,7 +2,7 @@
 
 A cadeia é a sequência de efeitos por onde a sua guitarra passa num preset. Este capítulo mostra como lê-la, como
 adicionar, mover e remover blocos, como escolher o efeito de um bloco, como dividir o sinal em duas pistas e como dar
-a uma linha uma entrada e uma saída próprias. A tela de um bloco, com todos os ajustes dele, está em
+a uma linha uma entrada e uma saída próprias. Como editar os ajustes de um bloco está em
 [Editando um bloco](05-editing-blocks.md).
 
 ## A tela da cadeia
@@ -30,11 +30,15 @@ branco. A barra abaixo dos blocos é do bloco selecionado:
 - Onde o bloco está: `3 of 11` (o terceiro de onze blocos). Com duas pistas, ou com linhas com entrada e saída
   próprias, a barra diz a parte da cadeia no lugar disso (veja abaixo).
 - Um botão de página, como `1/2 ›`, quando o bloco tem mais de três valores: ele mostra os três seguintes.
-- `Edit`: abre a tela do bloco ([A tela de um bloco](05-editing-blocks.md#a-tela-de-um-bloco)).
+- ★: salvar o bloco como favorito
+  ([Como salvar um bloco como favorito](05-editing-blocks.md#como-salvar-um-bloco-como-favorito)).
+- `Mic` nos blocos de gabinete e de IR: a tela do microfone; `Spectrum`: o analisador de espectro
+  ([Editando um bloco](05-editing-blocks.md#editando-na-cadeia)).
 
-Os cartões dos knobs mostram três valores do bloco, que os **knobs 1, 2, 3** giram. O primeiro cartão tem a categoria
-abreviada do bloco no canto; um valor que é diferente em cada cena mostra `Scene` ali no lugar dela
-([Knobs nas cenas](06-scenes.md#knobs-nas-cenas)).
+Os cartões dos knobs mostram três valores do bloco, que os **knobs 1, 2, 3** giram. Um bloco com mais de três valores
+tem páginas: deslize um cartão de knob para cima ou para baixo, ou aperte o **knob MENU**, para os três seguintes. O
+primeiro cartão tem a categoria abreviada do bloco no canto; um valor que é diferente em cada cena mostra `Scene` ali
+no lugar dela ([Knobs nas cenas](06-scenes.md#knobs-nas-cenas)).
 
 Quando uma posição vazia está selecionada, a barra diz `Empty slot` e, por exemplo,
 `Slot 12 · tap it or push MENU to add an effect`, e os cartões dos knobs ficam vazios. A barra mostra outras coisas
@@ -53,12 +57,12 @@ quando você seleciona `IN`, um ◆ ou o fim de uma linha ([Duas pistas](#duas-p
 | Arrastar um ◆ para o lado | Mover o split ou o merge. |
 | Tocar em `On` / `Off` | Ligar ou desligar o bloco selecionado. |
 | Tocar no nome do efeito | A lista de modelos, para trocar o efeito. |
-| Tocar em `Edit` | A tela do bloco selecionado. |
 | Tocar no botão de página | Os três valores seguintes, depois de volta aos primeiros. |
+| Deslizar um cartão de knob para cima ou para baixo | Os três valores seguintes ou os anteriores, num bloco com mais de três. |
 | Arrastar um cartão de knob | Mudar o valor dele. |
 | Tocar no andamento e no volume na barra superior | O andamento e o volume do preset ([Andamento e volume](#andamento-e-volume)). |
 | **knob MENU**: girar | Mover o anel ao longo do sinal, linha por linha: o começo da linha, cada posição na ordem, com os ◆ onde eles estiverem, o fim da linha. |
-| **knob MENU**: apertar | Num bloco: a tela dele (ao soltar). Numa posição vazia: a lista de modelos. Em `IN` ou num ◆ das duas pistas: o próximo caminho do sinal. No fim de uma linha: o próximo começo ou fim dela. No andamento e no volume: fazer o tap tempo. |
+| **knob MENU**: apertar | Num bloco: os três valores seguintes. Numa posição vazia: a lista de modelos. Em `IN` ou num ◆ das duas pistas: o próximo caminho do sinal. No fim de uma linha: o próximo começo ou fim dela. No andamento e no volume: fazer o tap tempo. |
 | **knob MENU**: segurar | Num bloco: remover o bloco (`Block removed`). |
 | **knobs 1, 2, 3** | Os valores dos cartões dos knobs. |
 | **EFX** | Ligar ou desligar o bloco selecionado. Nada quando nenhum bloco está selecionado. |
@@ -249,7 +253,7 @@ Esta tela escolhe o efeito de um bloco, ou de uma posição vazia. O título diz
 vazia) ou `Replace the effect` (um bloco); a linha abaixo dele diz a posição (por exemplo `Place 12`) e o efeito que
 está lá agora. A tela tem três colunas: as categorias (`Favorites`, `Dynamics`, `Effects`, `Wah`, `Drive`, `Amp`...),
 os tipos da categoria escolhida e os efeitos deles. Abra a lista tocando numa posição vazia ou no nome do efeito de
-um bloco na cadeia, ou com **CTRL** na tela de um bloco.
+um bloco na cadeia, ou com **CTRL** com um bloco selecionado.
 
 Tocar num efeito já o carrega na cadeia, então você o ouve e pode experimentar um depois do outro. Os valores dele
 aparecem então nos cartões dos knobs, e a linha acima deles diz

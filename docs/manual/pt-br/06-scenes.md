@@ -42,7 +42,7 @@ para os knobs de um bloco que a nova cena liga e para os knobs que um modulador 
 
 ## Onde as cenas são editadas
 
-Você monta as cenas onde as ouve: na cadeia e na tela de um bloco. O que você muda ali vai para as quatro cenas ou só
+Você monta as cenas onde as ouve: na cadeia. O que você muda ali vai para as quatro cenas ou só
 para a cena que está tocando, e o botão da cena diz qual das duas coisas acontece.
 
 ### O botão da cena
@@ -50,14 +50,14 @@ para a cena que está tocando, e o botão da cena diz qual das duas coisas acont
 O **botão da cena** na barra superior mostra a cena que está tocando, de `C1` a `C4`. Toque nele para abrir o menu de
 cenas; deslize-o para o lado para ir à próxima cena ou à anterior
 ([Primeiros passos](01-getting-around.md#a-barra-superior)). Ele está sempre na cadeia; fica na ponta direita da barra na
-tela de um bloco e na tela do microfone; e aparece nas telas iniciais dos modos Presets e Stomp e no afinador
+tela do microfone; e aparece nas telas iniciais dos modos Presets e Stomp e no afinador
 enquanto as cenas estão em uso. A tela inicial do modo Cenas não tem esse botão: ela mesma mostra as cenas.
 
 - **Cinza:** as cenas não estão em uso. Ligar ou desligar um bloco muda o bloco nas quatro cenas, e os knobs são só
   knobs.
 - **Âmbar:** as cenas estão em uso. Ligar ou desligar um bloco muda o bloco só na cena que está tocando, e (como vem
   de fábrica) um knob que você gira vira um knob de cena ([Knobs nas cenas](#knobs-nas-cenas)). O botão `On` / `Off`
-  do bloco, na cadeia e na tela dele, também mostra o nome da cena (`C2`).
+  do bloco, na barra, também mostra o nome da cena (`C2`).
 
 As cenas estão em uso:
 
@@ -69,11 +69,11 @@ As cenas estão em uso:
 
 ![A cena 2 na cadeia: o delay ligado nesta cena, o Mix dele um knob de cena](../images/06_chain.png)
 
-Na cadeia e na tela de um bloco, um knob de cena mostra `Scene` em âmbar no cartão dele. Na tela de um bloco, um knob
+Na cadeia, um knob de cena mostra `Scene` em âmbar no cartão dele. Um knob
 de cena que um pedal ou um footswitch também move mostra, no lugar disso, o nome desse pedal ou footswitch e um sinal
 de mais (`EXP 1A +`, por exemplo).
 
-![A tela de um bloco na cena 2: o botão da cena à direita da barra, o Mix um knob de cena](../images/06_edit.png)
+![O delay na cena 2 na cadeia: o botão da cena à direita da barra superior, o Mix um knob de cena](../images/06_edit.png)
 
 ### O que mais muda uma cena
 
@@ -188,7 +188,7 @@ Como os knobs viram knobs de cena depende de Settings › `Presets` › `Knobs i
 ([`Presets`](12-global.md#presets)):
 
 - `Auto` (como vem de fábrica): enquanto o botão da cena está âmbar, qualquer knob que você gira vira um knob de
-  cena: na cadeia, na tela de um bloco, com os knobs da tela inicial (também na tela inicial do modo Cenas) ou com as
+  cena: na cadeia, com os knobs da tela inicial (também na tela inicial do modo Cenas) ou com as
   mensagens MIDI que giram esses knobs. A cena que está tocando recebe o novo valor, e as outras cenas ficam com o
   valor que o knob tinha antes. A linha no menu de cenas diz `What you switch and turn from now on stays in Scene 2.`
 - `Manual`: só os blocos seguem as cenas sozinhos. Um knob só é um knob de cena quando você faz dele um knob de cena
@@ -207,7 +207,7 @@ cena, aparece a mensagem `Limit of 32 scene parameters` e os novos knobs continu
 
 ![A tela que o cartão de um knob abre: Different in each scene](../images/06_per_scene.png)
 
-1. Na tela do bloco, segure o cartão do knob (ou gire o knob e depois aperte **EXP**). Abre a tela que define o que
+1. Na cadeia, segure o cartão do knob (ou gire o knob e depois aperte **EXP**). Abre a tela que define o que
    move o knob, `Move a pedal or step on a switch`
    ([Atribuindo um footswitch a um knob](07-controls.md#atribuindo-um-footswitch-a-um-knob)).
 2. Toque em `Different in each scene` ou aperte **EFX**. `Yes` faz do knob um knob de cena, com todas as cenas

@@ -76,7 +76,7 @@ bytes as `env->data`.
 
 ## The block
 
-Knobs are the Clone entry's own (0..100, 50 = neutral), so presets, the edit screen and the PC editor are
+Knobs are the Clone entry's own (0..100, 50 = neutral), so presets, the chain screen and the PC editor are
 unchanged:
 
 | knob | what |

@@ -175,7 +175,7 @@ tamanho:
 | `Name` | O preset, a partir da tela de salvar | 17 | Este capítulo |
 | `Scene 2 name` | Uma cena (`Rename` no menu de cenas) | 10 | [Como dar nome a uma cena](06-scenes.md#como-dar-nome-a-uma-cena) |
 | `Footswitch name` | O nome que o cartão de um footswitch mostra (`Name on the card`) | 8 | [Nome e cor](07-controls.md#nome-e-cor) |
-| `New favorite`, `Rename favorite` | Um favorito: um bloco guardado com os ajustes dele (a estrela na tela de um bloco, ou `Favorites` na lista de modelos) | 16 | [Favoritos](04-chain.md#favoritos), [Como salvar um bloco como favorito](05-editing-blocks.md#como-salvar-um-bloco-como-favorito) |
+| `New favorite`, `Rename favorite` | Um favorito: um bloco guardado com os ajustes dele (a estrela na barra da cadeia, ou `Favorites` na lista de modelos) | 16 | [Favoritos](04-chain.md#favoritos), [Como salvar um bloco como favorito](05-editing-blocks.md#como-salvar-um-bloco-como-favorito) |
 | `Type TURBO` | Não é um nome: confirma um clock mais rápido do processador | 5 | [O processador mais rápido](12-global.md#o-processador-mais-rápido) |
 
 O nome de uma cena, e o nome de um footswitch neste preset, ficam guardados com o preset quando você o salva. O nome

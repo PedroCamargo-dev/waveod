@@ -5,9 +5,10 @@ SAVE, DRUM, GLOBAL, CTRL, EXP, MENU push), four footswitches A-D and BANK up / d
 
 The navigation follows the usage-flow design (claude.ai/design, same project as the screens):
 
-1. **Tap opens a block, tap steps on a footswitch.** A block on the home screen opens its edit screen; a card of the
-   STOMP or SCENES tab is a footswitch: a tap does what stepping on it does (holding it opens its detail).
-2. **Hold switches** on the home and edit screens. Holding a block grows a bar along its bottom; when it
+1. **Tap opens a block, tap steps on a footswitch.** A block on the home screen opens the chain with that block
+   selected; a card of the STOMP or SCENES tab is a footswitch: a tap does what stepping on it does (holding it opens
+   its detail).
+2. **Hold switches** on the home screens. Holding a block grows a bar along its bottom; when it
    is full (0.5 s) the block switches on / off. Lifting the finger earlier cancels.
 3. **On the chain, hold = drag.** On / off is the ON / OFF switch next to the name there.
 4. **The knobs follow the screen.**
@@ -19,10 +20,10 @@ The navigation follows the usage-flow design (claude.ai/design, same project as 
    one shows its tab. CHAIN and TUNER are main screens too (no way back); MENU is left when a place is chosen.
 7. **Swipe the preset name** to change presets; **tap it** for the list of presets (PRESETS, below).
 
-Main flow: PRESET → tap a block → EDIT → tap the model name → SELECT EFFECT (tap a model: it is loaded and heard at
-once) → ‹ → EDIT → ‹ → PRESET.
+Main flow: PRESET → tap a block → CHAIN → tap the model name → SELECT EFFECT (tap a model: it is loaded and heard at
+once) → ‹ → CHAIN → ‹ → PRESET.
 
-**Favorites** (a block saved by name, its model and values, for any preset): ★ on EDIT saves the block (the name
+**Favorites** (a block saved by name, its model and values, for any preset): ★ on the chain bar saves the block (the name
 keyboard, the model's name to start from; a name already used asks first: EXISTS · OK REPLACES, OK again
 replaces it). In SELECT EFFECT the first category, ★ FAVORITES, lists them in one list (the browsed block's
 category first, then by category and name), each with its model on the right (MISSING when it is not on the pedal) and
@@ -44,7 +45,7 @@ that shows them on the chain screen, lit amber while they are (tap again = back 
 the scene (C1-C4: on the three homes and the CHAIN tab, elsewhere while the scenes are in play) and SAVE, lit while
 the preset has unsaved changes. The CHAIN and TUNER tabs also show the preset's number and name between the modes and
 the tempo (tap = the PRESETS list, swipe = next / previous preset); the three homes show the preset big in the body
-instead. On the other screens the row has ‹ and the screen's name, and on EDIT and MIC the scene at the right end. The
+instead. On the other screens the row has ‹ and the screen's name, and on MIC the scene at the right end. The
 mode chooser (a tap on the mode already playing) and the scene menu also take MENU turns / press; EXIT closes them,
 the footswitches keep working.
 
@@ -62,7 +63,7 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 | EXIT | One level back; on CHAIN / TUNER: home (the footswitch mode's tab) |
 | Hold EXIT | Home (the footswitch mode's tab) |
 | EXP pedals | Their links in the preset (EXP 1A / 1B / 2, see "Pedals" below); pressing EXP 1 past its toe switch presses the toe key (factory: flips A / B) |
-| EXP button | The links of EXP 1 (its current group); on the edit screen: what controls the parameter turned last (see "FROM WHERE") |
+| EXP button | The links of EXP 1 (its current group); on the chain: what controls the parameter turned last (see "FROM WHERE") |
 | Hold EXIT at power-up | Safe mode: the power-up preset is not loaded (an empty chain named SAFE MODE in its place) |
 
 ## Footswitches
@@ -219,7 +220,7 @@ values (0 and 127 at first). Controls: MENU turns = the cursor through every cho
 when / curve; EXIT = back. Touch: tap a destination, a choice or a when; drag a column to scroll; drag a value
 sideways (a MIDI out CC's OFF / ON only this way).
 
-### FROM WHERE (hold a parameter on the edit screen, or EXP there)
+### FROM WHERE (hold a parameter on the chain, or EXP there)
 
 The footswitches and the pedals drawn like CONTROLS; the cards that already move the parameter are lit with their
 values (A / B / TOE on EXP 1's card; HOLD = on the long press; PRESET / SCENES when not in stomp mode), the others
@@ -264,7 +265,7 @@ A MIDI out link sends on both MIDI outputs (TRS and USB), on its own channel:
   the value changes.
 The state is what was sent last, forgotten when a preset loads (OFF until sent).
 
-The edit screen names in each parameter's corner what moves it: SCENE, the first key or pedal ("+" when more),
+The chain screen names before each parameter's name what moves it: SCENE, the first key or pedal ("+" when more),
 or both.
 
 ## Global controls (GLOBAL › CONTROLS)
@@ -492,7 +493,7 @@ One card per footswitch with its stomp mode links, placed like the footswitches 
 bottom, BANK − and BANK + above C and D, the preset's number and name in the corner over A and B. The card shows
 the key's name, or its first block ("+N" when it has more links), or the parameter it moves, or its scene or
 function; lit (in the key's colour) while its state is on. Factory presets keep BANK -/+ as previous / next bank.
-Tap a card = what the footswitch does (as stepping on it), hold it = its block's edit screen (no block: the key's links,
+Tap a card = what the footswitch does (as stepping on it), hold it = its block selected on the chain (no block: the key's links,
 CONTROLS). EFX goes to the next mode (SCENES), MENU press
 opens the CHAIN tab, CTRL the footswitches and pedals (CONTROLS); the knobs work as on the home screen.
 
@@ -504,7 +505,7 @@ when a block is switched by hand) and does not count as an edit. Each preset has
 four equal to its blocks.
 
 - **Editing is on the chain:** like snapshots on other pedals, a scene is edited where the sound is: the CHAIN tab
-  and the block screens (EDIT, MIC). The scene button in the top bar (C1-C4) shows the active scene, amber while the
+  and the MIC screen. The scene button in the top bar (C1-C4) shows the active scene, amber while the
   scenes are in play (scene mode, a preset whose scenes differ, or a scene chosen in the scene menu since the preset
   was loaded): then the edits go to that scene. The block bar's ON / OFF shows it too (ON C2).
 - **Scene menu (tap the scene button):** the four scenes with their names and blocks; tap one = it plays and edits
@@ -515,8 +516,8 @@ four equal to its blocks.
 - **What a scene keeps:** while the scenes are in play, switching a block (touch, EFX, footswitch, CTRL, MIDI)
   changes the active scene only, and (KNOBS IN SCENE: AUTO, GLOBAL › PRESETS, the default) a parameter turned there
   becomes a scene parameter: the other scenes keep the value it had, the active one gets the new one (marked SCENE on
-  the chain and edit screens). Pedals, footswitch parameter links, MIDI links and a pasted block never make one.
-  To make a parameter the same in every scene again: hold it on the edit screen, VALUE PER SCENE (at the value it
+  the chain). Pedals, footswitch parameter links, MIDI links and a pasted block never make one.
+  To make a parameter the same in every scene again: hold it on the chain, VALUE PER SCENE (at the value it
   has now). With KNOBS IN SCENE: MANUAL, only the parameters marked there have values per scene. Up to 32 per preset
   (a notice when full: further parameters stay the preset's).
 - **Saved with the preset:** SAVE stores the scenes and which one is active; loading the preset plays that one.
@@ -534,9 +535,9 @@ stock firmware do not see them.
 ## 05 Chain (tab CHAIN)
 After the design's 4.3" usage-flow v2: the 12 places of the chain are always on screen, a grid of 2 rows × 6
 slots (empty ones show "+"), each block with its category's icon, the routing drawn as wires from IN to OUT.
-Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, EDIT) or, for the
-routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at the
-bottom three parameters of the selection, with ‹ › for the other pages.
+Below the grid a bar with the selected block (ON / OFF, category and model with ›, its place, ★, MIC and SPECTRUM)
+or, for the routing, the three modes, or tempo and volume (BPM / VOL in the top bar: BPM, VOLUME and TAP TEMPO); at
+the bottom three parameters of the selection; a swipe up / down on a card, or MENU press, for the other pages.
 
 | Mode | Signal |
 |---|---|
@@ -560,13 +561,13 @@ bottom three parameters of the selection, with ‹ › for the other pages.
   "NO EMPTY SLOT IN THIS LANE"). At a diamond the side of it the finger is on picks the lane (the end of the
   left one or the start of the right one). The bar below the grid becomes a bin ("DRAG HERE TO
   DELETE · OUTSIDE CANCELS"): dropping there deletes the block; dropping elsewhere cancels.
-- **Tap** selects, tapping the selected block again edits it; in the bar: ON / OFF, the model = models, EDIT.
+- **Tap** selects; in the bar: ON / OFF, the model = models, ★ = favorite, MIC = microphone, SPECTRUM = analyser.
 | Control | Action |
 |---|---|
 | MENU turn | Select: IN, then the slots in signal order with the split and the merge where they are |
 | Knobs 1-3 | The three parameters shown (a block's, the split's or the merge's) |
-| MENU press | Edit the block (when let go); an empty slot: choose its effect; IN / a diamond: next mode; tempo and volume: tap tempo |
-| MENU hold | Remove the block (instead of editing it) |
+| MENU press | A block: the next page of parameters; an empty slot: choose its effect; IN / a diamond: next mode; tempo and volume: tap tempo |
+| MENU hold | Remove the block |
 | EFX | Block on / off |
 | CTRL | Models: replace the block's effect (an empty slot: choose one) |
 
@@ -584,16 +585,16 @@ the merge's three parameters plus POSITION and ROW. A mode chip links rows 1 and
 lit while they are not. A place that would make a loop is refused ("Not possible here"), and ROW 3 goes off only
 when the row is empty ("Row 3 still has blocks"). A block's place reads "ROW 2 · 3" then. The rows' ends are
 kept in waveod's own preset format only.
-## 03 Edit
+## 03 Editing a block (on the chain)
 
-A strip with the chain's effects (the edited one ringed), the category and model with ▾, an ON / OFF switch,
-and the parameters in rows of three; the active row has a bar in the category's colour. MENU turn picks the
-active row (more than six parameters: pages, shown in the top bar), knobs 1-3 change its parameters, EFX
-switches the block, CTRL opens the models, MENU press steps to the next row (on a Cab / IR block's mic rows: the MIC
-screen), EXIT goes back. Loading another preset (footswitch, MIDI, the editor) closes the edit screen and the ones
-about a block (models, MIC, FROM WHERE, the destination) back to the screen below them. Holding a parameter, or EXP (the row's
-parameter turned last), opens FROM WHERE: a scene parameter, a pedal or a footswitch for it (see "FROM WHERE"); its
-corner names what moves it.
+A block is edited on the chain: selecting it shows its parameters in the three knob cards at the bottom and puts ★,
+MIC and SPECTRUM in the bar under the grid (with ON / OFF, the effect and its place). More than three parameters:
+pages, changed with MENU press, a swipe up / down on a knob card, or the page button (`1/3 ›`). Knobs 1-3 change
+them, EFX switches the block, CTRL opens the models, MENU hold removes it. The MIC pill opens the microphone screen
+(A, or B on B's pages). Loading another preset (footswitch, MIDI, the editor) closes the screens opened from the
+chain (models, MIC, FROM WHERE, the destination) back to the chain. Holding a parameter, or EXP (the parameter turned
+last), opens FROM WHERE: a scene parameter, a pedal or a footswitch for it (see "FROM WHERE"); its card names what
+moves it before the parameter's name.
 
 ## 06 Models (browse)
 
@@ -731,7 +732,7 @@ under the curve filled), with a handle per stage at its frequency and gain (a cu
 HS, H; amber for the selected stage, hollow when it is off. The level is in the graph's corner.
 
 Behind the curve, FFT (on by default): the spectrum of what goes through the EQ, its input as a grey line and its
-output as a grey area, from 0 dBFS at the top to -90 at the bottom (the edit screen's analyser: 4096 points, rising
+output as a grey area, from 0 dBFS at the top to -90 at the bottom (the chain's analyser: 4096 points, rising
 at once and falling 30 dB per second). FLAT (hold it): every gain to 0 dB, both cuts off and the level to 50, the
 frequencies, Qs and switches kept; it then reads UNDO, and a tap puts the EQ back as it was (until the next
 change).
@@ -766,22 +767,17 @@ works the same without it.
 | 01 Preset, preset name | Swipe left / right | Next / previous preset |
 | | Swipe up / down | Bank up / down |
 | 01 Preset, quick knobs | Drag sideways or up / down | Turn the knob (200 px = whole range, right / up = more) |
-| 02 Stomp, cards | Tap | Edit the block |
-| | Hold | Block on / off |
-| 05 Chain, slots | Tap a block | Select; tap the selected block again = edit |
+| 02 Stomp, cards | Tap | Step on it (what its footswitch does) |
+| | Hold | Its block on the chain |
+| 05 Chain, slots | Tap a block | Select |
 | | Tap an empty slot | Choose its effect |
 | | Hold or drag a block, drop | Move (onto a block: swap; into a gap: insert, the lane's blocks moving along); on the bar below the grid = delete; elsewhere = cancel |
 | 05 Chain, IN / OUT, diamonds | Tap | Routing modes in the bar; a diamond: its parameters |
 | | Drag a diamond sideways | Move the split / merge; the merge onto OUT = dual L/R |
-| 05 Chain, bar | Tap ON-OFF / the model / EDIT | On-off / models / edit |
+| 05 Chain, bar | Tap ON-OFF / the model / ★ / MIC / SPECTRUM | On-off / models / favorite / microphone / analyser |
+| | Tap the page button | The next page (after the last, the first) |
 | | Tap TAP TEMPO (tempo and volume) | Tap tempo |
-| 05 Chain, parameters | Drag sideways or up / down | Change it; ‹ › = other pages |
-| 03 Edit, strip | Tap a block | Edit it instead |
-| | Hold | That block on / off |
-| 03 Edit, name row | Tap the model name / ON-OFF | Models / on-off |
-| 03 Edit, parameters | Tap | Make the row active |
-| | Drag sideways | Turn the knob |
-| | Swipe up / down | Next / previous page |
+| 05 Chain, parameters | Drag sideways | Change it; swipe up / down = the next / previous page |
 | 06 Models | Tap a category / a type | Show it |
 | | Tap a model | Load it (heard at once) |
 | | Drag a column up / down | Scroll |

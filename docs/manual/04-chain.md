@@ -2,7 +2,7 @@
 
 The chain is the line of effects your guitar goes through in a preset. This chapter shows how to read it, how to
 add, move and remove blocks, how to choose the effect in a block, how to split the signal into two paths, and how to
-give a row an input and an output of its own. A block's own screen, with all its settings, is in
+give a row an input and an output of its own. How to edit a block's own settings is in
 [Editing a block](05-editing-blocks.md).
 
 ## The chain screen
@@ -29,10 +29,13 @@ belongs to the selected block:
 - Where the block is: `3 of 11` (the third of eleven blocks). With two paths, or rows of their own, it names the part
   of the chain instead (see below).
 - A page button such as `1/2 ›` when the block has more than three values: it shows the next three.
-- `Edit`: opens the block's screen ([A block's screen](05-editing-blocks.md#a-blocks-screen)).
+- ★: save the block as a favorite ([How to save a block as a favorite](05-editing-blocks.md#how-to-save-a-block-as-a-favorite)).
+- `Mic` on cabinet and IR blocks: the microphone screen; `Spectrum`: the spectrum analyser
+  ([Editing a block](05-editing-blocks.md#editing-on-the-chain)).
 
-The knob cards show three of the block's values, which **Knobs 1, 2, 3** turn. The first card has the block's short
-kind in its corner; a value that is different in each scene shows `Scene` there instead
+The knob cards show three of the block's values, which **Knobs 1, 2, 3** turn. A block with more than three values
+has pages: swipe a knob card up or down, or push the **MENU knob**, for the next three. The first card has the block's
+short kind in its corner; a value that is different in each scene shows `Scene` there instead
 ([Knobs in scenes](06-scenes.md#knobs-in-scenes)).
 
 When an empty place is selected, the bar says `Empty slot` and, for example,
@@ -51,12 +54,12 @@ select `IN`, a ◆ or the end of a row ([Two paths](#two-paths-and-left-and-righ
 | Drag a ◆ sideways | Move the split or the merge. |
 | Tap `On` / `Off` | Turn the selected block on or off. |
 | Tap the effect's name | The model list, to replace the effect. |
-| Tap `Edit` | The selected block's screen. |
 | Tap the page button | The next three values, then back to the first. |
+| Swipe a knob card up or down | The next or previous three values, on a block with more than three. |
 | Drag a knob card | Change its value. |
 | Tap the tempo and volume in the top bar | The preset's tempo and volume ([Tempo and volume](#tempo-and-volume)). |
 | **MENU knob**: turn | Move the ring along the signal, row by row: the row's start, each place in turn with the ◆ where they are, the row's end. |
-| **MENU knob**: push | On a block: its screen (when you let go). On an empty place: the model list. On `IN` or a ◆ of the two paths: the next signal path. On the end of a row: its next start or end. On the tempo and volume: tap the tempo. |
+| **MENU knob**: push | On a block: the next three values. On an empty place: the model list. On `IN` or a ◆ of the two paths: the next signal path. On the end of a row: its next start or end. On the tempo and volume: tap the tempo. |
 | **MENU knob**: hold | On a block: remove it (`Block removed`). |
 | **Knobs 1, 2, 3** | The values on the knob cards. |
 | **EFX** | Turn the selected block on or off. Nothing when no block is selected. |
@@ -241,7 +244,7 @@ This screen chooses the effect of a block, or of an empty place. Its title says 
 place) or `Replace the effect` (a block), and the line under it the place (for example `Place 12`) and the effect
 there now. It has three columns: the categories (`Favorites`, `Dynamics`, `Effects`, `Wah`, `Drive`, `Amp`...), the
 types of the chosen category, and their effects. Open it by tapping an empty place or a block's effect name on the
-chain, or with **CTRL** on a block's screen.
+chain, or with **CTRL** with a block selected.
 
 Tapping an effect loads it into the chain at once, so you hear it and can try one after another. Its values then
 show on the knob cards, and the line above them says

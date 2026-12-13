@@ -1,55 +1,50 @@
 # 5. Editando um bloco
 
-Cada bloco da cadeia tem uma tela própria, com todos os knobs dele. Este capítulo mostra essa tela, o analisador de
+Você edita um bloco na tela da cadeia: selecione o bloco e os knobs dele aparecem nos cartões dos knobs, embaixo,
+enquanto a barra sob a cadeia mostra o que dá para fazer com ele. Este capítulo mostra essa barra, o analisador de
 espectro que você pode abrir nela e a tela do microfone dos blocos de gabinete e de IR. O que os knobs de cada efeito
 fazem não está neste capítulo.
 
-## A tela de um bloco
+## Editando na cadeia
 
-![A tela do amplificador do preset 01A](../images/05_edit.png)
+![O amplificador do preset 01A selecionado na cadeia](../images/05_edit.png)
 
-Para abri-la:
+Para selecionar um bloco:
 
-- na cadeia, toque de novo no bloco selecionado, toque em `Edit` ou aperte o **knob MENU**
-  ([A tela da cadeia](04-chain.md#a-tela-da-cadeia));
+- na cadeia, toque nele ([A tela da cadeia](04-chain.md#a-tela-da-cadeia));
 - na tela inicial do modo Presets ou do modo Cenas, toque em um bloco na linha de blocos
   ([A tela inicial do modo Presets](02-playing-live.md#a-tela-inicial-do-modo-presets),
   [A tela inicial do modo Cenas](02-playing-live.md#a-tela-inicial-do-modo-cenas));
 - na tela inicial do modo Stomp, segure o cartão de um footswitch que liga e desliga um bloco
   ([A tela inicial do modo Stomp](02-playing-live.md#a-tela-inicial-do-modo-stomp)).
 
-A barra superior mostra **‹**, o nome do efeito e, abaixo dele, a categoria e a posição do bloco na cadeia
-(`Amp · place 5 of 11`). Na ponta direita fica o botão da cena, como na cadeia
-([A barra superior](01-getting-around.md#a-barra-superior)).
+O bloco fica com um anel na cor dele; um bloco desligado fica cinza. A barra sob a cadeia mostra:
 
-De cima para baixo:
+- `On` / `Off`: na cor do bloco enquanto ele está ligado. Enquanto você edita uma cena, ela mostra também essa cena
+  (por exemplo `C2`): ligar ou desligar o bloco passa a valer só nessa cena
+  ([Onde as cenas são editadas](06-scenes.md#onde-as-cenas-são-editadas)).
+- O nome do efeito com **›**: toque nele para trocar o efeito.
+- A posição dele na cadeia, por exemplo `5 of 11` (ou `Path A · 2` com duas pistas, e `Row 2 · 3` nas linhas com
+  entrada e saída próprias).
+- O botão de página, por exemplo `1/3 ›`: qual página de três knobs os cartões mostram, e quantas páginas há. Toque
+  nele para a próxima página. Ele não aparece quando o bloco tem três knobs ou menos.
+- ★: salvar o bloco como favorito ([abaixo](#como-salvar-um-bloco-como-favorito)).
+- `Mic`: só nos blocos de gabinete e de IR, a tela do microfone ([abaixo](#a-tela-do-microfone)).
+- `Spectrum`: o analisador de espectro ([abaixo](#o-analisador-de-espectro)).
 
-- **Os blocos**: todos os blocos da cadeia, cada um num pequeno retângulo com a categoria, na ordem da cadeia. O que
-  você está editando tem um anel na cor dele; um bloco desligado fica cinza.
-- **Uma fileira de pílulas**:
-  - `On` / `Off`: na cor do bloco enquanto ele está ligado. Enquanto você edita uma cena, a pílula mostra também
-    essa cena (por exemplo `C2`): ligar ou desligar o bloco passa a valer só nessa cena
-    ([Onde as cenas são editadas](06-scenes.md#onde-as-cenas-são-editadas)).
-  - O nome do efeito com **›**: toque nele para trocar o efeito.
-  - O botão de linha, por exemplo `1/3 ›`: qual linha de knobs os cartões dos knobs mostram, e quantas linhas há.
-    Ele não aparece quando o bloco tem três knobs ou menos.
-  - ★: salvar o bloco como favorito ([abaixo](#como-salvar-um-bloco-como-favorito)).
-  - `Mic`: só nos blocos de gabinete e de IR, a tela do microfone ([abaixo](#a-tela-do-microfone)).
-  - `Spectrum`: o analisador de espectro ([abaixo](#o-analisador-de-espectro)).
-- **A próxima linha**: os knobs que vêm depois da linha ativa, em cartões pequenos. A linha de texto acima deles diz o
-  que apertar o **knob MENU** faz: `Next row · push MENU`, ou `Microphone · push MENU` nas linhas do microfone de um
-  bloco de gabinete ou de IR. Ela não aparece quando o bloco tem uma linha só.
-- **Os cartões dos knobs**: a linha ativa, três knobs. Os **knobs 1, 2, 3** giram esses knobs
-  ([Os cartões dos knobs](01-getting-around.md#os-cartões-dos-knobs)). Gire um knob rápido para dar passos maiores.
+Os cartões dos knobs, embaixo, são os knobs do bloco, três por vez. Os **knobs 1, 2, 3** giram esses knobs
+([Os cartões dos knobs](01-getting-around.md#os-cartões-dos-knobs)). Gire um knob rápido para dar passos maiores. Um
+bloco com mais de três knobs tem páginas: toque no botão de página, deslize um cartão de knob para cima ou para baixo,
+ou aperte o **knob MENU**, para a próxima página; depois da última vem a primeira de novo.
 
-Um footswitch ou uma mensagem MIDI que carrega outro preset fecha a tela do bloco (e as telas abertas a partir dela):
-você volta para a tela de onde a abriu.
+Um footswitch ou uma mensagem MIDI que carrega outro preset mostra a cadeia com o primeiro bloco do novo preset
+selecionado.
 
 ### O que move um knob
 
 ![O knob de posição do wah, movido pelo lado B do pedal de expressão 1](../images/05_edit_source.png)
 
-Uma palavra em âmbar no canto superior direito de um cartão diz o que mais move aquele knob:
+Uma palavra em âmbar antes do nome de um knob diz o que mais move aquele knob:
 
 - o footswitch, o pedal ou o control change MIDI que o move: `A`, `EXP 1A` (pedal de expressão 1, lado A), `EXP 1B`,
   `EXP 2`, `MIDI CC 80`...;
@@ -68,25 +63,25 @@ change MIDI para atribuir o knob a ele, ou ligue `Different in each scene`.
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: girar | Escolher a linha ativa. Depois da última linha vem a primeira de novo. |
-| **knob MENU**: apertar | A próxima linha (depois da última, a primeira). Nas linhas do microfone de um bloco de gabinete ou de IR: a tela do microfone. |
-| **knobs 1, 2, 3** | Mudar os três knobs da linha ativa. |
+| **knob MENU**: girar | Escolher o bloco, a entrada ou a saída de uma linha, ou um split ou um merge ([A tela da cadeia](04-chain.md#a-tela-da-cadeia)). |
+| **knob MENU**: apertar | A próxima página de knobs (depois da última, a primeira). |
+| **knob MENU**: segurar | Remover o bloco ([Como remover um bloco](04-chain.md#como-remover-um-bloco)). |
+| **knobs 1, 2, 3** | Mudar os três knobs da página. |
 | **EFX** | Ligar ou desligar o bloco. |
 | **CTRL** | Trocar o efeito: a lista de modelos (`Replace the effect`, veja [A lista de modelos](04-chain.md#a-lista-de-modelos)). |
-| **EXP** | O que move um knob da linha ativa: o que está na mesma posição (1, 2 ou 3) que o knob que você girou, arrastou ou segurou por último; o knob 1 se você ainda não mexeu em nenhum. |
+| **EXP** | O que move um knob: o que está na mesma posição (1, 2 ou 3) que o knob que você girou, arrastou ou segurou por último; o knob 1 se você ainda não mexeu em nenhum. |
 | **EXIT** ou **‹** | Voltar para a tela de onde você veio. |
-| Tocar em um bloco | Editar esse bloco no lugar deste. |
-| Segurar um bloco | Ligar ou desligar o bloco: uma barra cresce ao longo da parte de baixo dele, e o bloco liga ou desliga quando ela se completa (meio segundo). |
+| Tocar em um bloco | Selecionar o bloco. |
+| Segurar ou arrastar um bloco | Mover o bloco na cadeia ([Como mover um bloco](04-chain.md#como-mover-um-bloco)). |
 | Tocar em `On` / `Off` | Ligar ou desligar o bloco. |
 | Tocar no nome do efeito | Trocar o efeito (como **CTRL**). |
-| Tocar no botão de linha | A próxima linha (depois da última, a primeira). |
+| Tocar no botão de página | A próxima página de knobs (depois da última, a primeira). |
+| Deslizar um cartão de knob para cima ou para baixo | Para cima: a próxima página. Para baixo: a anterior. Para na primeira e na última. |
+| Arrastar um cartão de knob para o lado | Mudar o knob do cartão: para a direita aumenta. |
+| Segurar um cartão de knob | O que move esse knob ([acima](#o-que-move-um-knob)). |
 | Tocar em ★ | Salvar o bloco como favorito. |
 | Tocar em `Mic` | A tela do microfone. |
 | Tocar em `Spectrum` | Mostrar ou esconder o analisador de espectro. |
-| Tocar em um cartão da próxima linha | Fazer dessa linha a linha ativa. |
-| Arrastar um cartão para o lado | Mudar o knob do cartão: para a direita aumenta. Um cartão da próxima linha faz da linha dele a linha ativa. |
-| Deslizar os cartões para cima ou para baixo | Para cima: a próxima linha. Para baixo: a anterior. Para na primeira e na última. |
-| Segurar um cartão | O que move esse knob ([acima](#o-que-move-um-knob)). |
 | Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
 ### Como salvar um bloco como favorito
@@ -97,7 +92,7 @@ Um favorito guarda o efeito com todos os knobs dele, para você usar de novo em 
 2. Toque em ★. O teclado de nomes abre, com o título `New favorite` e o nome do efeito já escrito (no máximo 16
    letras; o teclado é explicado em [O teclado de nomes](03-saving.md#o-teclado-de-nomes)).
 3. Digite um nome e toque em `Done`, ou aperte **SAVE**. A mensagem `Favorite saved: Brit 50JP` (com o nome que você
-   deu) diz que deu certo, e a tela do bloco volta. **EXIT** volta sem salvar.
+   deu) diz que deu certo, e você volta para a cadeia. **EXIT** volta sem salvar.
 
 Se outro favorito já tem esse nome, o teclado diz `Name taken · Done replaces it`: toque em `Done` de novo para
 substituir esse favorito, ou mude o nome. A pedaleira guarda 128 favoritos; passando disso, ela diz
@@ -111,7 +106,7 @@ atualizá-los e apagá-los ([Favoritos](04-chain.md#favoritos)).
 ![O analisador de espectro num gabinete, com o corte de graves e o de agudos aumentados](../images/05_spectrum.png)
 
 Toque em `Spectrum` para ver o que o bloco faz com o seu som enquanto você toca e gira os knobs dele. A pílula fica
-âmbar, as pílulas sobem, e o analisador toma o lugar dos blocos e da próxima linha; os cartões dos knobs continuam.
+âmbar e o analisador toma o lugar da grade da cadeia; a barra e os cartões dos knobs continuam.
 
 O gráfico vai das notas graves, à esquerda, até as agudas, à direita (`100 Hz`, `1 kHz`, `10 kHz` embaixo dele), e
 do som mais fraco, embaixo, até o mais forte, em cima (linhas em `-20`, `-40` e `-60` dB). Ele mostra duas curvas:
@@ -124,8 +119,8 @@ iguais, porque o som passa por ele sem mudança.
 
 ![O preset inteiro, com o cursor](../images/05_spectrum_preset.png)
 
-O analisador continua aberto em todos os blocos que você editar, até você tocar em `Spectrum` de novo. Enquanto ele
-está aberto, os blocos não aparecem: para editar outro bloco, volte para a cadeia.
+O analisador continua aberto enquanto você seleciona outros blocos, até você tocar em `Spectrum` de novo. Enquanto
+ele está aberto, a cadeia fica coberta: para selecionar ou mover outro bloco, feche-o primeiro.
 
 | Controle | O que faz |
 |---|---|
@@ -133,17 +128,17 @@ está aberto, os blocos não aparecem: para editar outro bloco, volte para a cad
 | Tocar em `Before` `After` | Mostrar o preset inteiro no lugar do bloco: `Input` (a sua guitarra, antes do primeiro bloco) e `Output` (o fim da cadeia). Toque em `Input` `Output` para voltar. |
 | Tocar no gráfico | Um cursor, uma linha pontilhada, com a frequência dele e os níveis das duas curvas no canto superior direito (436 Hz, -41 / -57 dB na imagem). Toque perto do cursor para removê-lo, em outro lugar para movê-lo. |
 | Segurar o gráfico | Congelar o gráfico (`Paused`). Segure de novo para ele voltar a andar. Outro bloco, ou a outra visualização, também o faz voltar a andar. |
-| Outros controles | Como na tela do bloco. |
+| Outros controles | Como na cadeia. |
 
 O EQ geral pode mostrar a mesma análise por trás da curva dele: lá, **CTRL** liga a análise
 ([O EQ geral](12-global.md#o-eq-geral)). Como o analisador funciona: [Analisador de espectro](../../spectrum.md).
 
 ## A tela do microfone
 
-![Um gabinete na primeira linha do microfone](../images/05_edit_cab.png)
+![Um gabinete selecionado na cadeia](../images/05_edit_cab.png)
 
-Os blocos de gabinete e de IR põem um microfone virtual na frente do alto-falante. Eles têm `Mic` entre as pílulas, e
-linhas de knobs do microfone depois de `Volume`, `Low Cut` e `High Cut`:
+Os blocos de gabinete e de IR põem um microfone virtual na frente do alto-falante. Eles têm `Mic` na barra, e páginas
+de knobs do microfone depois de `Volume`, `Low Cut` e `High Cut`:
 
 - `Mic Position`, `Mic Distance`, `Mic Angle` e `Mic Type`: o microfone A;
 - `Mic B`: um segundo microfone, o B: `Off`, `Same Cab` (no mesmo gabinete), ou em outro gabinete ou IR;
@@ -151,9 +146,8 @@ linhas de knobs do microfone depois de `Volume`, `Low Cut` e `High Cut`:
 - `Mic B Position`, `Mic B Distance`, `Mic B Angle`, `Mic B Type`, e `Mic B Delay` e `Mic B Phase`, que ajustam como
   o som do B se alinha com o do A.
 
-Na tela do microfone, você posiciona um microfone à mão. Abra-a com `Mic`, ou aperte o **knob MENU** numa das linhas
-do microfone (a linha de texto acima da próxima linha diz `Microphone · push MENU`). Ela abre no microfone B quando a
-linha ativa tem a posição, o tipo, o delay ou a fase do B; senão, no microfone A.
+A tela do microfone posiciona um microfone à mão. Abra-a com `Mic`; ela abre no microfone B quando a página tem a
+posição, o tipo, o delay ou a fase do B; senão, no microfone A.
 
 ![A tela do microfone](../images/05_mic.png)
 
@@ -181,7 +175,7 @@ Em `Cap 0`, `Close 0` e `0°`, com o tipo `Original`, você ouve o gabinete como
 | **knob MENU**: girar | O tipo de microfone. Para no primeiro e no último. |
 | **knob MENU**: apertar | O outro microfone. |
 | **EFX** | Pôr o microfone de volta onde o gabinete foi capturado; o tipo não muda. |
-| **EXIT** ou **‹** | Voltar para a tela do bloco. |
+| **EXIT** ou **‹** | Voltar para a cadeia. |
 | Tocar em `A` ou `B` | Posicionar esse microfone. |
 | Arrastar o microfone em `Front` | `Position`: do centro do alto-falante até a borda dele. O microfone segue o dedo em volta do cone. |
 | Arrastar o microfone em `Side` | Para o lado: `Distance`. Para cima ou para baixo, a altura em relação à linha do centro do alto-falante: `Position`. |
@@ -196,14 +190,14 @@ Um microfone só se move quando o dedo pousa nele: um toque que não acerta um b
 
 ### Como adicionar um segundo microfone
 
-1. Na tela do gabinete, gire o **knob MENU** até a linha com `Mic B`, e gire o knob abaixo dele até `Same Cab`
+1. Na barra do gabinete, aperte o **knob MENU** até a página com `Mic B`, e gire o knob abaixo dele até `Same Cab`
    (ou até outro gabinete ou IR).
 2. Toque em `Mic`, depois em `B` na tela do microfone: ela mostra `Microphone B`. Posicione o microfone.
-3. De volta à tela do bloco, ajuste `A/B Mix`.
+3. De volta à cadeia, ajuste `A/B Mix`.
 
 Ajuste o microfone B enquanto ele está ligado: com `Mic B` em `Off`, os knobs dele voltam aos valores iniciais quando
 o preset é carregado de novo.
 
 Com Settings › `Presets` › `Cab / IR engine` em `Original`, os blocos de gabinete e de IR não têm microfones: nem
-`Mic`, nem linhas do microfone ([`Presets`](12-global.md#presets)). Como os microfones funcionam:
+`Mic`, nem páginas do microfone ([`Presets`](12-global.md#presets)). Como os microfones funcionam:
 [Motor Cab / IR e o microfone virtual](../../cab.md).

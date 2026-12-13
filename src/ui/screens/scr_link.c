@@ -11,7 +11,7 @@
  * pedals, MIDI: every mode; a pedal turns it on when it moves, a CC from 64 up); the same key again takes the link
  * away, and the screen stays for the next one. Knob 1 = another block.
  *
- * From a knob (hold a parameter on the edit screen, or EXP there, ui_link_param): "Move a pedal or step on a
+ * From a knob (hold a parameter on the chain, or EXP there, ui_link_param): "Move a pedal or step on a
  * switch". EXP 1, EXP 2 and A-D as cards: lit in the block's colour with the values when they move the knob
  * ("20 » 100 · Moves it", "On a long press", "Side B", ...), else how busy the key is ("2 in use", "Free"); BANK -
  * and BANK + as pills over them; under them "Different in each scene" (one value per scene) and MIDI CC (a CC

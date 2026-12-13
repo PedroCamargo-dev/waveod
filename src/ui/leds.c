@@ -8,6 +8,7 @@
 #include "ui/alert.h"
 #include "model/control.h"
 #include "ui/footswitch.h"
+#include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include <string.h>
 
@@ -191,6 +192,38 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
         return w;
     }
     return key_want(ui, l->arg, is_tap);
+}
+
+/* the colour a key's LED takes while it plays, whether or not it is on now: the card's badge wears it */
+uint32_t leds_key_colour(const struct ui_ctx *ui, int key)
+{
+    const struct rig *r = ui->rig;
+    int mode = footswitch_mode_bit(ui);
+    int own = control_colour(r, key, mode);
+    if (own)
+        return theme_led_colour(own);
+    const struct control *l = control_first(r, key, mode, 0, CA_NONE);
+    if (!l)
+        return 0;
+    switch (l->action) {
+    case CA_BLOCK: {
+        int menu = r->preset.slot[l->slot].menu;
+        return theme_led_colour(menu >= 0 && menu < 16 ? category_colour[menu] : LED_WHITE);
+    }
+    case CA_PARAM:
+        return theme_led_colour(LED_WHITE);
+    case CA_SCENE:
+        return theme_led_colour(LED_CYAN);
+    case CA_MOD:
+        return theme_led_colour(LED_MAGENTA);
+    case CA_FN: {
+        int is_tap;
+        struct want w = key_want(ui, l->arg, &is_tap);
+        return w.colour == KEEP ? theme_led_colour(LED_WHITE) : theme_led_colour(w.colour);
+    }
+    default:                                /* nothing, a MIDI program change */
+        return 0;
+    }
 }
 
 static void normal(const struct ui_ctx *ui)

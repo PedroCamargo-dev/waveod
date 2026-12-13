@@ -129,7 +129,7 @@ a regra de resolução.
 > **Como usar:** quando o `sync_upstream.sh` listar um arquivo desta seção em conflito, siga a
 > regra da coluna "Resolução". Não improvise.
 
-### Pedal (`src/ui/`) — 88 arquivos modificados pelo fork
+### Pedal (`src/ui/`) — 87 arquivos modificados pelo fork
 
 #### Telas (`src/ui/screens/`) — alto risco
 
@@ -140,7 +140,6 @@ a regra de resolução.
 | `scr_target.c` | 13 | Redesign visual | **Mantenha o fork** |
 | `scr_chain.c` | 11 | Action bar sobre dock, rows centralizadas | **Mantenha o fork.** Se o Marcos mudou a lógica da chain, integre a lógica, não o layout |
 | `scr_looper.c` | 10 | Ajustes visuais | **Mantenha o fork** |
-| `scr_edit.c` | 10 | Redesign | **Mantenha o fork** |
 | `scr_browse.c` | 9 | Ajustes | **Mantenha o fork** |
 | `scr_drum.c` | 8 | Ajustes | **Mantenha o fork** |
 | `scr_tuner.c` | 7 | Três views do tuner | **Mantenha o fork** |
@@ -150,6 +149,10 @@ a regra de resolução.
 | `scr_menu.c` | 5 | Ajustes | **Mantenha o fork** |
 | `scr_presets.c` | 4 | Ajustes | **Mantenha o fork** |
 | `scr_assign.c`, `scr_bank.c`, `scr_control_map.c`, `scr_controls.c`, `scr_exp_cal.c`, `scr_latency.c`, `scr_link.c`, `scr_mic.c`, `scr_mods.c`, `scr_name.c`, `scr_save.c` | ≤4 cada | Ajustes pontuais | **Mantenha o fork.** Se o Marcos adicionou telas novas neste grupo, aceite como adição |
+
+> ⚠️ **`scr_edit.c` foi removido no fork.** A edição de um bloco foi consolidada na `scr_chain.c` (★, `Mic` e
+> `Spectrum` na barra; páginas no dock; MENU apertar troca a página e abre o microfone nas páginas do mic). Num merge
+> com o Marcos, **não reintroduza** o arquivo: se ele trouxer trabalho novo ali, porte para a `scr_chain.c`.
 
 #### Widgets (`src/ui/widgets/`) — médio risco
 

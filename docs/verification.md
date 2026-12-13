@@ -183,7 +183,7 @@ Not run on the pedal yet.
 1. A preset with a delay or a modulation block: CONTROLS › a card › KEY turned to MOD 1. TYPE = LFO, SHAPE
    SINE, RATE 1 Hz: NOW moves 0..100 %.
 2. + NEW LINK › a block › a parameter (a delay's mix, a volume): it moves once a second between its MOD 0%
-   and MOD 100% values; the edit screen shows the value moving and MOD 1 in its corner.
+   and MOD 100% values; the chain shows the value moving and MOD 1 before the knob's name.
 3. SYNC 1/4 with TAP: the movement follows the tempo. SEQUENCE with 4 steps: steps audible, GLIDE smooths.
 4. ENVELOPE on a volume or a wah: it follows the picking; SENSITIVITY moves where it opens.
 5. Save, load another preset and come back: the modulators and links are there and start again from the
@@ -313,12 +313,12 @@ captures: pick a slot with the user first (and keep a copy: the PC editor export
 
 Steps 1-4 passed on the pedal (9883847). Nothing is written to the flash.
 
-1. A block's edit screen, FFT: the strip goes, the analyser shows; playing, the "after" area moves with the guitar,
+1. The chain with a block, SPECTRUM: the grid goes, the analyser shows; playing, the "after" area moves with the guitar,
    the grey "before" line under it. Turn a drive's gain: harmonics grow; an EQ's band: the curve bends there.
 2. Tap the legend: INPUT / OUTPUT of the preset. Tap the plot: the cursor and its readout; hold: PAUSED.
-3. The UI stays responsive with it on (knobs, touch); GLOBAL › DIAGNOSTICS "DSP" does not move when FFT is
+3. The UI stays responsive with it on (knobs, touch); GLOBAL › DIAGNOSTICS "DSP" does not move when the analyser is
    switched on (the analysis runs in the main loop, not in the audio interrupt).
-4. FFT off: the usual screen; leaving the screen and coming back keeps the choice.
+4. SPECTRUM off: the usual screen; leaving the screen and coming back keeps the choice.
 
 ## Writing the flash without a cut in the sound
 

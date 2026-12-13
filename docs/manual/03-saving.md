@@ -171,7 +171,7 @@ The same keyboard names other things too. It works the same way; the title, the 
 | `Name` | The preset, from the save screen | 17 | This chapter |
 | `Scene 2 name` | A scene (`Rename` in the scene menu) | 10 | [How to name a scene](06-scenes.md#how-to-name-a-scene) |
 | `Footswitch name` | The name a footswitch's card shows (`Name on the card`) | 8 | [Name and colour](07-controls.md#name-and-colour) |
-| `New favorite`, `Rename favorite` | A favorite: a block kept with its settings (the star on a block's screen, or `Favorites` in the model list) | 16 | [Favorites](04-chain.md#favorites), [How to save a block as a favorite](05-editing-blocks.md#how-to-save-a-block-as-a-favorite) |
+| `New favorite`, `Rename favorite` | A favorite: a block kept with its settings (the star on the chain bar, or `Favorites` in the model list) | 16 | [Favorites](04-chain.md#favorites), [How to save a block as a favorite](05-editing-blocks.md#how-to-save-a-block-as-a-favorite) |
 | `Type TURBO` | Not a name: it confirms a faster processor clock | 5 | [The faster processor](12-global.md#the-faster-processor) |
 
 A scene's name, and a footswitch's name in this preset, are kept with the preset when you save it. A footswitch's name

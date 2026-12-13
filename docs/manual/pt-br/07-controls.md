@@ -526,7 +526,7 @@ substitui as ações de todos os presets neste preset.
 
 ![Atribuindo um footswitch a um knob](../images/07_link_knob.png)
 
-Na tela de um bloco, segure um valor com o dedo, ou gire o knob dele e aperte **EXP**
+Na cadeia, segure um valor com o dedo, ou gire o knob dele e aperte **EXP**
 ([O que move um knob](05-editing-blocks.md#o-que-move-um-knob)). A barra superior dá o nome do bloco e do knob; a
 tela diz `Move a pedal or step on a switch` e
 `It will move Threshold. Or send a MIDI control change. Hold a switch for a long press.`
@@ -569,7 +569,7 @@ As ações dos pedais são as mesmas em todos os modos dos footswitches. O que u
 - ligar um bloco quando o pedal se move, ou com um lado do pedal 1;
 - mandar um control change MIDI que acompanha o pedal.
 
-Aperte **EXP** na maioria das telas para ver as ações do pedal 1 no lado em uso. Na tela de um bloco, ele mostra, em
+Aperte **EXP** na maioria das telas para ver as ações do pedal 1 no lado em uso. Na cadeia, ele mostra, em
 vez disso, o que move o knob que você girou por último.
 
 ### O jack EXP 2

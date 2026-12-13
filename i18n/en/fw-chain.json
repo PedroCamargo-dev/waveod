@@ -6,7 +6,6 @@
   "fw.chain.merge3": "Merge · row 3",
   "fw.chain.row3_busy": "Row 3 still has blocks",
   "fw.chain.not_here": "Not possible here",
-  "fw.chain.edit": "Edit",
   "fw.chain.place_of": "%d of %d",
   "fw.chain.slot_n": "Slot %d",
   "fw.chain.place_row": "Row %d · %d",

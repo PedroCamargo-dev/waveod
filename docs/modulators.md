@@ -75,7 +75,8 @@ from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms)
   - It writes nothing while the chain is not playing (while it is being built, or after a suspend).
   - The new set of routes takes the place of the old one at a block boundary (two copies, a flip).
 - **The preset itself is not changed:** a modulated knob keeps its stored value, so saving does not store where
-  the modulator happened to be. The edit screen shows the moving value, and its corner names MOD n.
+  the modulator happened to be. The chain screen shows the moving value, and the knob's card names MOD n before
+  the knob's name.
 - **Cost:** one route and one modulator add about 0.1 k instructions per block to the engine. The Stereo Util it moved
   in the check below costs the rest (+1.1 k in all).
 

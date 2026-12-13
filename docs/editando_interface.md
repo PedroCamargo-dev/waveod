@@ -122,7 +122,7 @@ void theme_set_border(lv_obj_t *obj, uint32_t color);
 | Widget | Uso |
 |---|---|
 | `widgets/top_bar.h` | barra superior: menu, modo, preset, andamento / volume, cena, SAVE, medidores |
-| `widgets/home_card.h` | os cartões das telas iniciais: aba numerada, letra grande, célula, nome, ON / OFF, barra |
+| `widgets/home_card.h` | os cartões das telas iniciais: badge numerada na cor da tecla, célula e nome centrados, barra |
 | `widgets/fs_keys.h` | as peças das telas iniciais: o canto do preset e os cartões das chaves (vistas da cadeia) |
 | `widgets/dock.h` | os três knobs da tela inicial (as outras telas) |
 | `widgets/strip.h` | a cadeia como fileira de blocos (a tela da cadeia) |

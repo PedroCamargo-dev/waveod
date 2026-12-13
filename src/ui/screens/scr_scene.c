@@ -1,8 +1,8 @@
 /*
  * Scenes (tab CENAS, waveod's; footswitch scene mode), on the face perforated by dots, the same language as the
  * Presets and Stomp tabs: the preset's number and name in a card, BANK - and BANK + beside it with their numbers (5
- * and 6), and the four scenes as plates, each with its number in a tab, its key's letter big and its name at the
- * bottom. The scene playing turns whole amber, its number in a dark tab, the letter and the name dark.
+ * and 6), and the four scenes as plates, each with its number in a badge of its key's colour and its name centred
+ * in the plate. The scene playing turns whole amber, its number in a dark badge, the name light.
  *
  * (The screen's old chain views are kept below, unused: the setting that chose them is gone, so this tab always shows
  * the plates.)
@@ -14,10 +14,12 @@
  * Controls: footswitches (ui/footswitch.c), the rest as on the home screen.
  * Touch: tap a scene = recall it, hold it = edit it (the chain tab in that scene); tap BANK -/+ = step on that key.
  */
+#include "model/control.h"
 #include "model/route.h"
 #include "model/settings.h"
 #include "ui/footswitch.h"
 #include "ui/i18n.h"
+#include "ui/leds.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/fs_keys.h"
@@ -85,7 +87,7 @@ static struct {
     int jx[M_JOINTS];
 } s SDRAM_BSS;
 
-static const char *const keys[4] = { "A", "B", "C", "D" };
+static const char *const numbers[6] = { "1", "2", "3", "4", "5", "6" };
 
 static void on_card(struct ui_ctx *ui, const struct gesture *g)
 {
@@ -139,20 +141,23 @@ static void create_cards(lv_obj_t *root)
     theme_face(root);
     s.preset = theme_frame(root, UI_GUTTER, CARD_TOP, CARD_PRESET_W, CARD_TOP_H, R_ROUND, C_OUTLINE);
     s.number = theme_label(s.preset, &font_stencil_30, C_ACCENT_INK, 0);
-    lv_obj_set_pos(s.number, 14, 10);
+    lv_obj_set_width(s.number, CARD_PRESET_W - 28);
+    lv_obj_set_style_text_align(s.number, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(s.number, 14, 12);
     s.pname = theme_label(s.preset, &font_body_16, C_PRIMARY, 0);
     theme_one_line(s.pname, CARD_PRESET_W - 28);
+    lv_obj_set_style_text_align(s.pname, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(s.pname, 14, 44);
 
     for (int i = 4; i < 6; i++) {
         struct home_card *c = &s.hcard[i];
         int x = UI_GUTTER + CARD_PRESET_W + CARD_GAP + (i - 4) * (CARD_BANK_W + CARD_GAP);
-        home_card_create(c, root, 0, 0, x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20, 0);
+        home_card_create(c, root, numbers[i], x, CARD_TOP, CARD_BANK_W, CARD_TOP_H, &font_value_20, 0);
         bind_card(c, i);
     }
     for (int i = 0; i < 4; i++) {
         struct home_card *c = &s.hcard[i];
-        home_card_create(c, root, 0, keys[i], CARD_KEY_X(i), CARD_KEYS_Y, CARD_KEY_W, CARD_KEY_H,
+        home_card_create(c, root, numbers[i], CARD_KEY_X(i), CARD_KEYS_Y, CARD_KEY_W, CARD_KEY_H,
                          &font_value_26, 0);
         bind_card(c, i);
     }
@@ -175,11 +180,14 @@ static void refresh_cards(struct ui_ctx *ui)
             lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
         else
             lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
-        home_card_set(&s.hcard[i], "", name, "", 0, i == act);
+        home_card_set(&s.hcard[i], "", name, 0, i == act);
+        home_card_badge(&s.hcard[i], leds_key_colour(ui, i));
     }
-    /* Bank cards: dimmer border to visually separate from scene keys */
+    /* Bank cards: neutral badge and dimmer border to visually separate from scene keys */
     for (int i = 4; i < 6; i++) {
-        home_card_set(&s.hcard[i], "", ui_key_name(i), "", 0, 0);
+        home_card_set(&s.hcard[i], "", ui_key_name(i), 0, 0);
+        int col = control_colour(r, i, CM_SCENE);
+        home_card_badge(&s.hcard[i], col ? theme_led_colour(col) : 0);
         theme_set_border(s.hcard[i].box, C_EDGE);
         theme_set_color(s.hcard[i].name, C_SECOND);
     }
@@ -275,12 +283,11 @@ static void create_chain(lv_obj_t *root)
         struct home_card *c = &s.hcard[i];
         int x = CARD_KEY_X(i < 4 ? i : i - 2);
         if (i >= 4)
-            home_card_create(c, root, 0, 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
+            home_card_create(c, root, 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
         else if (half(i))                    /* a compact plate under BANK - / + */
-            home_card_create(c, root, 0, keys[i], x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H,
-                             &font_body_16, 0);
+            home_card_create(c, root, 0, x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H, &font_body_16, 0);
         else
-            home_card_create(c, root, 0, keys[i], x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
+            home_card_create(c, root, 0, x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
         bind_card(c, i);
     }
 }
@@ -467,11 +474,11 @@ static void refresh_chain(struct ui_ctx *ui)
             lv_snprintf(name, sizeof name, "%s", r->preset.scenes.name[i]);
         else
             lv_snprintf(name, sizeof name, T(MSG_FSKEYS_SCENE), i + 1);
-        home_card_set(&s.hcard[i], "", name, "", 0, i == act);
+        home_card_set(&s.hcard[i], "", name, 0, i == act);
     }
     if (s.view == V_CHAIN_BANK)
         for (int i = 4; i < 6; i++)
-            home_card_set(&s.hcard[i], "", ui_key_name(i), "", 0, 0);
+            home_card_set(&s.hcard[i], "", ui_key_name(i), 0, 0);
 }
 
 /* ---------------------------------------------------------------- the screen */

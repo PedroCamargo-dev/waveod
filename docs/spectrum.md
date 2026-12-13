@@ -1,12 +1,12 @@
 # Spectrum analyser
 
-The edit screen can show the spectrum of the guitar before and after the block being edited, live, while its
-knobs turn: FFT in the edit screen's head. The analyser takes the upper half (the block strip goes away, the head
-gets thinner) and the active row of parameters stays below, on the three knobs.
+The chain screen can show the spectrum of the guitar before and after the selected block, live, while its
+knobs turn: FFT behind the chain's grid. The analyser takes the place of the grid (the blocks and the wires go away;
+the bar and the knob dock stay below).
 
 ```
 ┌──────────────────────── top bar ────────────────────────┐
-│ DRV  Blues OD ▾                          [FFT] [ ON ]   │
+│ 01A  Matribox II PRO                    120   C1   SAVE  │
 │ -20         ╱╲                         BEFORE  AFTER    │
 │ -40        ╱  ╲      ╻                                  │
 │ -60   ____╱    ╲    ╱╲    ╻   ╻  ╻ ╻ ╻                  │
@@ -27,9 +27,10 @@ gets thinner) and the active row of parameters stays below, on the three knobs.
   lines every 20 dB and at 50, 100, 200, 500 Hz, 1, 2, 5, 10 kHz.
 - Touch: tap the plot = a cursor with the frequency and both levels ("113 Hz −21 / −16 dB"); tap it again = no
   cursor; hold = freeze ("PAUSED"), hold again = run.
-- MENU turns the row as before (the title shows ROW n/m); swipe the row up / down = next / previous row.
+- MENU push, a swipe up / down on a knob card, or the page button (`1/3 ›`): the next / previous page of three
+  knobs. MENU press and the page button go round; the swipe stops at the first and the last.
 
-The analyser stays on for the edit screen until FFT is tapped again (it is not stored: off after a restart).
+The analyser stays on for the chain screen until Spectrum is tapped again (it is not stored: off after a restart).
 
 ## How
 

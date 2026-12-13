@@ -42,14 +42,14 @@ new scene turns on and the knobs a modulator is moving.
 
 ## Where scenes are edited
 
-You make scenes where you hear them: on the chain and on a block's screen. What you change there goes to all four
-scenes or only to the scene that is playing, and the scene button tells you which.
+You make scenes where you hear them: on the chain. What you change there goes to all four scenes or only to the scene
+that is playing, and the scene button tells you which.
 
 ### The scene button
 
 The **scene button** in the top bar shows the scene that is playing, `C1` to `C4`. Tap it for the scene menu; swipe
 it sideways for the next or previous scene ([Getting around](01-getting-around.md#the-top-bar)). It is always on the
-chain, at the right end of the bar on a block's screen and on the microphone screen, and on the Presets and Stomp
+chain, at the right end of the bar on the microphone screen, and on the Presets and Stomp
 home screens and the tuner while the scenes are in play. The Scenes home screen does not have it: it shows the scenes
 itself.
 
@@ -57,7 +57,7 @@ itself.
   knobs.
 - **Amber:** the scenes are in play. Turning a block on or off changes it in the scene that is playing only, and (as
   the pedal comes) a knob you turn becomes a scene knob ([Knobs in scenes](#knobs-in-scenes)). The block's `On` /
-  `Off` button on the chain and on its screen also names the scene (`C2`).
+  `Off` button on the bar also names the scene (`C2`).
 
 The scenes are in play:
 
@@ -69,10 +69,10 @@ The scenes are in play:
 
 ![Scene 2 on the chain: the delay on in this scene, its Mix a scene knob](images/06_chain.png)
 
-On the chain and on a block's screen, a scene knob says `Scene` in amber on its card. On a block's screen, a scene
+On the chain, a scene knob says `Scene` in amber on its card. A scene
 knob that a pedal or a footswitch also moves shows that one's name and a plus instead (`EXP 1A +`, for example).
 
-![A block's screen in scene 2: the scene button at the right of the bar, Mix a scene knob](images/06_edit.png)
+![The delay in scene 2 on the chain: the scene button at the right of the top bar, Mix a scene knob](images/06_edit.png)
 
 ### What else changes a scene
 
@@ -183,7 +183,7 @@ How knobs become scene knobs depends on Settings › `Presets` › `Knobs in sce
 ([`Presets`](12-global.md#presets)):
 
 - `Auto` (as the pedal comes): while the scene button is amber, any knob you turn becomes a scene knob: on the chain,
-  on a block's screen, with the home screen knobs (on the Scenes home screen too) or with the MIDI messages that turn
+  with the home screen knobs (on the Scenes home screen too) or with the MIDI messages that turn
   them. The scene that is playing gets the new value, and the other scenes keep the value the knob had before. The
   line in the scene menu says `What you switch and turn from now on stays in Scene 2.`
 - `Manual`: only the blocks follow the scenes by themselves. A knob is a scene knob only when you make it one
@@ -202,7 +202,7 @@ knob, and neither do the knobs set by choosing a favorite. When a preset already
 
 ![The screen a knob's card opens: Different in each scene](images/06_per_scene.png)
 
-1. On the block's screen, hold the knob's card (or turn the knob, then press **EXP**). The screen that sets what moves
+1. On the chain, hold the knob's card (or turn the knob, then press **EXP**). The screen that sets what moves
    the knob opens, `Move a pedal or step on a switch`
    ([Assigning a footswitch to a knob](07-controls.md#assigning-a-footswitch-to-a-knob)).
 2. Tap `Different in each scene`, or press **EFX**. `Yes` makes the knob a scene knob, every scene starting at its

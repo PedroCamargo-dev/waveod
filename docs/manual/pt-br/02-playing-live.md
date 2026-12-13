@@ -70,22 +70,22 @@ A tela inicial do modo Stomp. Cada cartão é um footswitch, posicionado como os
 **D** na parte de baixo, **BANK −** e **BANK +** acima de **C** e **D**. O número e o nome do preset ficam no cartão
 do canto superior esquerdo.
 
-Cada cartão traz o número dele em uma aba no canto (1 a 4 em **A** a **D**, 5 e 6 nos bancos) e a letra da tecla em
-letras grandes, cinza enquanto o bloco dela está desligado e âmbar enquanto está ligado. Embaixo, o cartão mostra o
-que o footswitch dele faz quando você pisa nele:
+Cada cartão traz o número dele em um selo no canto, na cor do footswitch (1 a 4 em **A** a **D**, 5 e 6 nos
+bancos). No centro do cartão ele mostra o que o footswitch dele faz quando você pisa nele:
 
-- normalmente um bloco: a célula em que ele está (`A3`) e a categoria dele (`DRV`), com `On` ou `Off` ao lado;
+- normalmente um bloco: a célula em que ele está (`A3`) sobre a categoria dele (`DRV`); o texto fica claro
+  enquanto o bloco está ligado e cinza enquanto está desligado;
 - ou uma função, como `Tap tempo`, ou `BANK −` / `BANK +` nos bancos.
 
-Uma barra ao longo da parte de baixo do cartão fica âmbar enquanto o bloco está ligado. Segurar um cartão abre a tela
-do bloco dele ou, em uma tecla sem bloco, as ligações dessa tecla.
+Uma barra ao longo da parte de baixo do cartão toma a cor do footswitch enquanto o bloco está ligado. Segurar um
+cartão mostra o bloco dele na cadeia ou, em uma tecla sem bloco, as ligações dessa tecla.
 
 | Controle | O que faz |
 |---|---|
 | **A**–**D** | O que o cartão mostra: normalmente ligar ou desligar o bloco ou os blocos dele. |
 | **BANK −**, **BANK +** | Como no modo Presets: a seleção de banco no banco anterior ou no próximo. Segure para continuar passando. |
 | Tocar em um cartão | O mesmo que pisar no footswitch dele. |
-| Segurar um cartão | A tela do bloco dele ([A tela de um bloco](05-editing-blocks.md#a-tela-de-um-bloco)). Um cartão sem bloco abre a tela desse footswitch ([A tela de um footswitch](07-controls.md#a-tela-de-um-footswitch)). |
+| Segurar um cartão | O bloco dele selecionado na cadeia ([Editando um bloco](05-editing-blocks.md#editando-na-cadeia)). Um cartão sem bloco abre a tela desse footswitch ([A tela de um footswitch](07-controls.md#a-tela-de-um-footswitch)). |
 | **knob MENU**: girar | O preset anterior ou o próximo. |
 | **knob MENU**: apertar, ou **EFX** | A cadeia. |
 | **knobs 1, 2, 3** | Girar os knobs da tela inicial do preset, como na tela inicial do modo Presets (aqui eles não aparecem). |
@@ -105,9 +105,9 @@ De cima para baixo:
 
 - o número e o nome do preset no cartão do canto superior esquerdo, e **BANK −** e **BANK +** ao lado dele, cada um
   com o seu número (5 e 6);
-- as quatro cenas em **A** a **D** como placas: o número da tecla em uma aba, a letra dela em letras grandes, cinza
-  enquanto a cena não está tocando, e o nome da cena na parte de baixo (`Scene 2` até você dar um nome a ela). A cena
-  que está tocando fica inteira âmbar, o número dela em uma aba escura, a letra e o nome escuros.
+- as quatro cenas em **A** a **D** como placas: o número da tecla em um selo da cor dela e o nome da cena
+  centralizado na placa (`Scene 2` até você dar um nome a ela). A cena que está tocando preenche a placa inteira
+  na cor de destaque, o número dela em um selo escuro e o nome claro.
 
 Na imagem, a cena 2 está tocando.
 

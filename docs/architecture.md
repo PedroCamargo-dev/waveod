@@ -426,7 +426,7 @@ blocks in a grid of 2 rows × 6 cells, one per slot (`model/route.c`); the mode 
 series (row 1, then row 2), parallel (PRE, then lane A = row 1 between a split and a merge beside lane B = the
 whole row 2, then POST) or dual L/R (PRE, then lane A = row 1 from the split on to the left output and row 2 to
 the right one). `preset.order` stays the blocks in path order, so everything
-that works by chain position (edit screen, editor protocol, CTRL) is unchanged; the engine gets the number of
+that works by chain position (chain screen, editor protocol, CTRL) is unchanged; the engine gets the number of
 blocks of each lane (`chain_set_route`) and `chain_process` copies the signal after PRE, runs lane A, keeps its
 output, runs lane B on the copy and mixes (merge: mix and pan of each lane) or sends A left and B right. With a
 "no cab" output setting each Cab / IR of a lane runs in place and the side without cabinets keeps its signal.
