@@ -700,7 +700,9 @@ controls, the latency test, About this pedal).
 | Latency | LAST TEST: opens the latency test, with the last result |
 | About | Opens ABOUT THIS PEDAL: VERSION (git revision of the build); PROCESSOR (temperature now, the highest since start-up, the clock); FASTER PROCESSOR (TURBO: a warning, then TURBO typed, the clock above the original 600 MHz, back to 600 MHz at 85 °C, after a crash or with EXIT held at power-up); STARTUP PROTECTION (the bootloader's write protection); DIAGNOSTICS (the panel: clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); CPU · RAM · FLASH (their clocks); CRASH TEST (FAULT / HANG / HANG, NO IRQ: the pedal restarts and tells what happened, saves the settings first; unsaved preset edits are lost) |
 
-MENU turns pick a group (the list follows); MENU press opens it. On a group's page MENU turns pick a setting,
+MENU turns pick a group (the list follows); MENU press opens it. The place is kept: coming back from a screen a
+group opens (the tuner, the EQ, the calibration, the controls, the latency test) returns to that group, and a
+page stays while the language or the theme is changed. On a group's page MENU turns pick a setting,
 knobs 1-3 change the one picked (any of the three), MENU press steps it or opens what it stands for. EXIT or
 GLOBAL go back: a page returns to the groups, the groups to where Settings was opened. EFX goes to the chain,
 unless the diagnostics panel is shown.
