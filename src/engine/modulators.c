@@ -159,7 +159,7 @@ static void trigger(struct mod_state *s, const struct preset_mod *m, int down, i
             s->open = 1;
             attack(s, m, 0);
         }
-    } else if (trig == MT_SHOT || tap) {
+    } else if (trig == MT_SHOT || trig == MT_PICK || tap) {
         if (down)
             attack(s, m, 1);
     } else if (down) {
@@ -183,23 +183,17 @@ static float block_peak(const float *in, int frames)
     return peak;
 }
 
-/* one block of the pick detector: 1 = a pick starts in it; *peak = the block's peak */
-static int pick_detect(struct mod_state *s, const struct preset_mod *m, const float *in, int frames, float *peak)
+/* one block of the pick detector, picks from `db` up: 1 = a pick starts in it; *peak = the block's peak */
+static int pick_detect(struct mod_state *s, float db, const float *in, int frames, float *peak)
 {
-    float p = block_peak(in, frames), thr = wvfx_db((float)m->thresh);
+    float p = block_peak(in, frames), thr = wvfx_db(db);
     int pick = s->since >= (uint32_t)(PICK_GUARD_MS * AUDIO_RATE / 1000) && p >= thr && p >= PICK_RISE * s->slow;
     s->since = pick ? 0u : s->since < 0x7fffffffu - (uint32_t)frames ? s->since + (uint32_t)frames : s->since;
     float ms = p > s->slow ? 5.0f : 80.0f;
     float c = wvfx_exp2(-1442.69504f * (float)frames / (ms * (float)AUDIO_RATE));
     s->slow = p + (s->slow - p) * c;
-    if (pick) {
-        s->ringing = 1;
+    if (pick)
         s->pick_db = wvfx_to_db(p);
-    } else if (s->ringing && s->slow < thr * PICK_END) {
-        s->ringing = 0;
-        if (m->type == MOD_ADSR && (m->trig < MT_COUNT ? m->trig : MT_HOLD) == MT_HOLD)
-            trigger(s, m, 0, 0);            /* the note is over: the gate closes */
-    }
     *peak = p;
     return pick;
 }
@@ -208,7 +202,7 @@ static int pick_detect(struct mod_state *s, const struct preset_mod *m, const fl
 static float pick_level(struct mod_state *s, const struct preset_mod *m, const float *in, int frames)
 {
     float p;
-    int pick = pick_detect(s, m, in, frames, &p);
+    int pick = pick_detect(s, (float)(m->soft - PICK_FLOOR_DB), in, frames, &p);
     if (pick)
         s->peak = 0.0f;
     if (s->since < (uint32_t)(PICK_WINDOW_MS * AUDIO_RATE / 1000) && p > s->peak) {
@@ -241,8 +235,8 @@ static float adsr(struct mod_state *s, const struct preset_mod *m, const float *
         trigger(s, m, 1, 1);
     }
     float p;
-    if (m->pick && pick_detect(s, m, in, frames, &p))
-        trigger(s, m, 1, 0);                /* HOLD: the gate opens (again: a new attack); SHOT, LATCH: a press */
+    if (m->trig == MT_PICK && pick_detect(s, (float)m->thresh, in, frames, &p))
+        trigger(s, m, 1, 1);                /* a pick plays it as a SHOT */
     float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
     float left = (float)frames;
     for (;;) {
@@ -383,6 +377,11 @@ int mods_stage(int i)
 float mods_pick_db(int i)
 {
     return i >= 0 && i < MOD_COUNT ? md.st[i].pick_db : -127.0f;
+}
+
+float mods_level_db(int i)
+{
+    return i >= 0 && i < MOD_COUNT ? wvfx_to_db(md.st[i].slow) : -127.0f;
 }
 
 float mods_value(int i)

@@ -452,6 +452,7 @@ export type MsgKey =
   | 'ctl.trig_hold'
   | 'ctl.trig_latch'
   | 'ctl.trig_shot'
+  | 'ctl.trig_pick'
   | 'ctl.shape_sine'
   | 'ctl.shape_triangle'
   | 'ctl.shape_square'
@@ -523,8 +524,6 @@ export type MsgKey =
   | 'mod.knob_curve_r'
   | 'mod.knob_retrig'
   | 'mod.knob_pick'
-  | 'mod.pick_off'
-  | 'mod.knob_thresh'
   | 'mod.knob_soft'
   | 'mod.knob_hard'
   | 'mod.knob_slide'
@@ -2338,6 +2337,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.trig_hold": "While held",
     "ctl.trig_latch": "Latch",
     "ctl.trig_shot": "One shot",
+    "ctl.trig_pick": "Pick",
     "ctl.shape_sine": "Sine",
     "ctl.shape_triangle": "Triangle",
     "ctl.shape_square": "Square",
@@ -2408,9 +2408,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_d": "Decay curve",
     "mod.knob_curve_r": "Release curve",
     "mod.knob_retrig": "Pressed again",
-    "mod.knob_pick": "Pick trigger",
-    "mod.pick_off": "Off",
-    "mod.knob_thresh": "Trigger",
+    "mod.knob_pick": "Pick level",
     "mod.knob_soft": "Softest",
     "mod.knob_hard": "Hardest",
     "mod.knob_slide": "Slide",
@@ -2437,7 +2435,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "guitar",
     "mod.modulator": "modulator",
     "mod.env_caption": "attack {attack} ms · release {release} ms · sensitivity {sens} dB",
-    "mod.pick_caption": "picks over {thresh} dB · {soft} dB = 0 % · {hard} dB = 100 % · held until the next",
+    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · held until the next pick",
     "mod.rate_synced": "{div} at {bpm} BPM · {hz} Hz · {what} of {len}",
     "mod.rate_free": "{hz} Hz · {what} of {len}",
     "mod.word_step": "step",
@@ -4223,6 +4221,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.trig_hold": "Segurando",
     "ctl.trig_latch": "Trava",
     "ctl.trig_shot": "Disparo único",
+    "ctl.trig_pick": "Palhetada",
     "ctl.shape_sine": "Senoide",
     "ctl.shape_triangle": "Triângulo",
     "ctl.shape_square": "Quadrada",
@@ -4293,9 +4292,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_d": "Curva decaim.",
     "mod.knob_curve_r": "Curva retorno",
     "mod.knob_retrig": "Pisou de novo",
-    "mod.knob_pick": "Gatilho palheta",
-    "mod.pick_off": "Desligado",
-    "mod.knob_thresh": "Gatilho",
+    "mod.knob_pick": "Nível da palhetada",
     "mod.knob_soft": "Mais fraca",
     "mod.knob_hard": "Mais forte",
     "mod.knob_slide": "Deslize",
@@ -4322,7 +4319,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "guitarra",
     "mod.modulator": "modulador",
     "mod.env_caption": "ataque {attack} ms · retorno {release} ms · sensibilidade {sens} dB",
-    "mod.pick_caption": "palhetadas acima de {thresh} dB · {soft} dB = 0 % · {hard} dB = 100 % · fica até a próxima",
+    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · fica até a próxima palhetada",
     "mod.rate_synced": "{div} a {bpm} BPM · {hz} Hz · {what} de {len}",
     "mod.rate_free": "{hz} Hz · {what} de {len}",
     "mod.word_step": "passo",
@@ -6108,6 +6105,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.trig_hold": "Mantenido",
     "ctl.trig_latch": "Enclavado",
     "ctl.trig_shot": "Disparo único",
+    "ctl.trig_pick": "Púa",
     "ctl.shape_sine": "Senoidal",
     "ctl.shape_triangle": "Triangular",
     "ctl.shape_square": "Cuadrada",
@@ -6178,9 +6176,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_d": "Curva caída",
     "mod.knob_curve_r": "Curva liberac.",
     "mod.knob_retrig": "Al pisar de nuevo",
-    "mod.knob_pick": "Disparo por púa",
-    "mod.pick_off": "No",
-    "mod.knob_thresh": "Disparo",
+    "mod.knob_pick": "Nivel de púa",
     "mod.knob_soft": "Más suave",
     "mod.knob_hard": "Más fuerte",
     "mod.knob_slide": "Deslizamiento",
@@ -6207,7 +6203,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "guitarra",
     "mod.modulator": "modulador",
     "mod.env_caption": "ataque {attack} ms · liberación {release} ms · sensibilidad {sens} dB",
-    "mod.pick_caption": "púas sobre {thresh} dB · {soft} dB = 0 % · {hard} dB = 100 % · se mantiene hasta la próxima",
+    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · se mantiene hasta la próxima púa",
     "mod.rate_synced": "{div} a {bpm} BPM · {hz} Hz · {what} de {len}",
     "mod.rate_free": "{hz} Hz · {what} de {len}",
     "mod.word_step": "paso",
@@ -7993,6 +7989,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.trig_hold": "Gehalten",
     "ctl.trig_latch": "Rasten",
     "ctl.trig_shot": "Einmalig",
+    "ctl.trig_pick": "Anschlag",
     "ctl.shape_sine": "Sinus",
     "ctl.shape_triangle": "Dreieck",
     "ctl.shape_square": "Rechteck",
@@ -8063,9 +8060,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_d": "Decay-Kurve",
     "mod.knob_curve_r": "Release-Kurve",
     "mod.knob_retrig": "Erneut gedrückt",
-    "mod.knob_pick": "Anschlag-Trigger",
-    "mod.pick_off": "Aus",
-    "mod.knob_thresh": "Schwelle",
+    "mod.knob_pick": "Anschlagpegel",
     "mod.knob_soft": "Leisester",
     "mod.knob_hard": "Härtester",
     "mod.knob_slide": "Gleiten",
@@ -8092,7 +8087,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "Gitarre",
     "mod.modulator": "Modulator",
     "mod.env_caption": "Attack {attack} ms · Release {release} ms · Empfindlichkeit {sens} dB",
-    "mod.pick_caption": "Anschläge über {thresh} dB · {soft} dB = 0 % · {hard} dB = 100 % · bleibt bis zum nächsten",
+    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · bleibt bis zum nächsten Anschlag",
     "mod.rate_synced": "{div} bei {bpm} BPM · {hz} Hz · {what} von {len}",
     "mod.rate_free": "{hz} Hz · {what} von {len}",
     "mod.word_step": "Schritt",
@@ -9878,6 +9873,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.trig_hold": "Tenuto",
     "ctl.trig_latch": "Aggancio",
     "ctl.trig_shot": "Singolo",
+    "ctl.trig_pick": "Plettrata",
     "ctl.shape_sine": "Sinusoide",
     "ctl.shape_triangle": "Triangolo",
     "ctl.shape_square": "Quadra",
@@ -9948,9 +9944,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.knob_curve_d": "Curva decad.",
     "mod.knob_curve_r": "Curva rilascio",
     "mod.knob_retrig": "Premuto di nuovo",
-    "mod.knob_pick": "Trigger plettrata",
-    "mod.pick_off": "No",
-    "mod.knob_thresh": "Soglia",
+    "mod.knob_pick": "Livello plettrata",
     "mod.knob_soft": "Più debole",
     "mod.knob_hard": "Più forte",
     "mod.knob_slide": "Scivolo",
@@ -9977,7 +9971,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "mod.guitar": "chitarra",
     "mod.modulator": "modulatore",
     "mod.env_caption": "attacco {attack} ms · rilascio {release} ms · sensibilità {sens} dB",
-    "mod.pick_caption": "plettrate oltre {thresh} dB · {soft} dB = 0 % · {hard} dB = 100 % · resta fino alla prossima",
+    "mod.pick_caption": "{soft} dB = 0 % · {hard} dB = 100 % · resta fino alla prossima plettrata",
     "mod.rate_synced": "{div} a {bpm} BPM · {hz} Hz · {what} di {len}",
     "mod.rate_free": "{hz} Hz · {what} di {len}",
     "mod.word_step": "passo",

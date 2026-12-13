@@ -274,9 +274,9 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     }
 
     /* modulators: {u8 index, type, shape, sync, f32 rate, u8 steps, phase, glide, i8 sens, u16 attack, release,
-       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, pick,
-       i8 thresh, 4 x 0} instead of the steps (older builds skip its type; those from before the pick trigger read
-       an ADSR without it), a PICK {i8 thresh, soft, hard, 0, u16 slide, 10 x 0} (older builds skip its type) */
+       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 0,
+       i8 thresh, 4 x 0} instead of the steps (older builds skip its type; those from before the PICK mode read
+       trig 3 as HOLD), a PICK {0, i8 soft, hard, 0, u16 slide, 10 x 0} (older builds skip its type) */
     if (preset_mods_used(&p->mods)) {
         b = open_chunk(&w, T_MODS);
         for (int i = 0; i < MOD_COUNT; i++) {
@@ -303,12 +303,12 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
                 for (int k = 0; k < 3; k++)
                     put8(&w, (uint8_t)m->curve[k]);
                 put8(&w, m->retrig);
-                put8(&w, m->pick);
+                put8(&w, 0);
                 put8(&w, (uint8_t)m->thresh);
                 put(&w, zero, sizeof zero);
             } else if (m->type == MOD_PICK) {
                 static const uint8_t zero[10];
-                put8(&w, (uint8_t)m->thresh);
+                put8(&w, 0);
                 put8(&w, (uint8_t)m->soft);
                 put8(&w, (uint8_t)m->hard);
                 put8(&w, 0);
@@ -497,11 +497,9 @@ static void decode_mods(const uint8_t *b, unsigned n, struct preset_mods *mods)
                 m->curve[k] = (int8_t)(c < -100 ? -100 : c > 100 ? 100 : c);
             }
             m->retrig = e[25] != 0;
-            m->pick = e[26] != 0;
-            if (e[27])                      /* 0: written before the pick trigger, the default stays */
+            if (e[27])                      /* 0: written before the PICK mode, the default stays */
                 m->thresh = db_of(e[27]);
         } else if (m->type == MOD_PICK) {
-            m->thresh = db_of(e[16]);
             m->soft = db_of(e[17]);
             m->hard = db_of(e[18]);
             m->slide = rd16(e + 20) > MOD_ADSR_MS ? MOD_ADSR_MS : rd16(e + 20);

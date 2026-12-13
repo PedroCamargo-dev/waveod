@@ -416,9 +416,10 @@ export const MOD_TYPES: { id: ModSettings['type']; readonly label: string; short
 /** an ADSR's trigger modes (enum mod_trig) */
 export const MOD_TRIGS: { id: NonNullable<ModSettings['trig']>; readonly label: string }[] = [
   labelled('hold', 'ctl.trig_hold'), labelled('latch', 'ctl.trig_latch'), labelled('shot', 'ctl.trig_shot'),
+  labelled('pick', 'ctl.trig_pick'),
 ];
 export const ADSR_MS = 10000;
-/** the pick levels' range (thresh, soft, hard), dB (MOD_DB_MIN) */
+/** the pick levels' range (an ADSR's pick level, soft, hard), dB (MOD_DB_MIN) */
 export const MOD_DB_MIN = -60;
 export const MOD_SHAPES: { id: string; readonly label: string }[] = [
   labelled('sine', 'ctl.shape_sine'), labelled('triangle', 'ctl.shape_triangle'), labelled('square', 'ctl.shape_square'),
@@ -436,12 +437,12 @@ export function modDefault(type: ModSettings['type']): ModSettings {
   return { type, shape: 'sine', sync: 0, rate: 1, steps: 8, phase: 0, glide: 0, sens: 0, attack: adsr ? 50 : 10,
            release: adsr ? 400 : 200, step: Array.from({ length: MOD_STEPS }, (_, i) => Math.floor(((i % 8) * 100) / 7)),
            decay: 250, hold: 0, sustain: 60, trig: 'hold', curve: [0, 0, 0], retrig: 0,
-           pick: 0, thresh: -40, soft: -30, hard: -10, slide: 10 };
+           thresh: -40, soft: -30, hard: -10, slide: 10 };
 }
 
 /** the pick settings with the ones a modulator from before them lacks filled in (modDefault's) */
 export function pickOf(m: ModSettings) {
-  return { pick: m.pick ?? 0, thresh: m.thresh ?? -40, soft: m.soft ?? -30, hard: m.hard ?? -10, slide: m.slide ?? 10 };
+  return { thresh: m.thresh ?? -40, soft: m.soft ?? -30, hard: m.hard ?? -10, slide: m.slide ?? 10 };
 }
 
 /** an ADSR's settings with the ones a modulator from before them lacks filled in (modDefault's) */

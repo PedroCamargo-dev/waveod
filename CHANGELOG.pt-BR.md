@@ -6,13 +6,13 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - Dois jeitos de um modulador seguir a sua palhetada. Um tipo novo de modulador, **Palhetada**, dá a um parâmetro um
   valor por palhetada: a força dela, de `Mais fraca` (0 %, -30 dB por padrão) a `Mais forte` (100 %, -10 dB), e o
-  valor fica até a próxima palhetada (chegando lá em `Deslize`, 10 ms). Palhetadas abaixo do `Gatilho` (-40 dB) não
-  mudam nada, e a tela mostra o nível da última palhetada, para acertar os dois extremos tocando. O **ADSR** agora
-  também pode ser disparado pela guitarra: `Gatilho palheta` (desligado, ou um nível em dB) toca a curva dele a cada
-  palhetada acima desse nível, faça a nota o que fizer depois (Segurando: o gate fica aberto enquanto a nota
-  soa acima do nível; Disparo único: cada palhetada toca a curva inteira; Trava: uma palhetada abre, a próxima fecha). Os
-  gatilhos de footswitch e MIDI continuam funcionando junto. No waveod Studio também. Versões anteriores ignoram um
-  modulador Palhetada e leem um ADSR com palhetada sem o gatilho de palheta.
+  valor fica até a próxima palhetada (chegando lá em `Deslize`, 10 ms). Palhetadas mais de 12 dB abaixo de
+  `Mais fraca` não mudam nada. O desenho dele na pedaleira é um medidor de -60 a 0 dB com as linhas `Mais fraca` e
+  `Mais forte`, o nível da guitarra agora e a última palhetada: toque ou arraste nele para levar a linha mais perto até
+  onde as suas palhetadas caem. O **ADSR** tem um modo novo, **Palhetada**: como o Disparo único, mas cada palhetada
+  acima do `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois; os gatilhos de footswitch
+  e MIDI continuam disparando também. No waveod Studio também. Versões anteriores ignoram um modulador Palhetada e
+  leem um ADSR no modo Palhetada como Segurando.
 
 ## v0.5.0
 

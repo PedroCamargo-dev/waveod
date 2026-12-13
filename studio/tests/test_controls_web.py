@@ -93,16 +93,15 @@ def main():
     body = pr.chunk(WP.MODS)
     check(pr.mods()[0] == adsr and body[16:26] == bytes([0x10, 0x27, 77, 0, 100, 1, 0x9c, 42, 0, 1]),
           'an ADSR packs as the firmware writes it (wv_preset.c) and reads back')
-    picked = webapp.mods_from([dict(WP.mod_default('adsr'), pick=3, thresh=-99),
-                               dict(WP.mod_default('pick'), thresh=5, soft=-33, hard=-4, slide=99999)])
-    check((picked[0]['pick'], picked[0]['thresh']) == (1, WP.MOD_DB_MIN), 'a picked ADSR clamped: %s' % picked[0])
-    check((picked[1]['thresh'], picked[1]['soft'], picked[1]['hard'], picked[1]['slide']) == (0, -33, -4, 2000),
-          'PICK clamped: %s' % picked[1])
+    picked = webapp.mods_from([dict(WP.mod_default('adsr'), trig='pick', thresh=-99),
+                               dict(WP.mod_default('pick'), soft=-33, hard=-4, slide=99999)])
+    check((picked[0]['trig'], picked[0]['thresh']) == ('pick', WP.MOD_DB_MIN), 'an ADSR in PICK mode clamped: %s' % picked[0])
+    check((picked[1]['soft'], picked[1]['hard'], picked[1]['slide']) == (-33, -4, 2000), 'PICK clamped: %s' % picked[1])
     pr.set_mods(picked)
     body = pr.chunk(WP.MODS)
-    check(pr.mods()[:2] == picked[:2] and body[26:28] == bytes([1, 0xc4]) and body[33] == 5 and
+    check(pr.mods()[:2] == picked[:2] and body[21] == 3 and body[26:28] == bytes([0, 0xc4]) and body[33] == 5 and
           body[48:54] == bytes([0, 0xdf, 0xfc, 0, 0xd0, 0x07]),
-          'the pick trigger and PICK pack as the firmware writes them (wv_preset.c) and read back')
+          'the PICK mode and PICK pack as the firmware writes them (wv_preset.c) and read back')
     t = webapp.table_from(dict(links=[link(C.A, C.ALL, C.MOMENT, C.MOD_TRIG, -1, 0),
                                       link(C.MIDI_KEY + 20, C.ALL, C.PRESS, C.MOD_TRIG, -1, 3)]))
     check([(l.key, l.action, l.arg) for l in C.Table.decode(t.encode()).links] ==

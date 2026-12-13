@@ -17,20 +17,22 @@ ROUTE_MODES = ('série', 'paralelo', 'dual L/R')
 MOD_COUNT, MOD_STEPS, MOD_BYTES = 4, 16, 32
 MOD_TYPES = ('off', 'lfo', 'env', 'seq', 'adsr', 'pick')
 MOD_DB_MIN = -60                                    # the pick levels' range (thresh, soft, hard), dB
+PICK_FLOOR_DB = 12                                  # PICK: picks this far under soft are ignored
 MOD_SHAPES = ('sine', 'triangle', 'square', 'saw up', 'saw down', 'random', 'smooth')
-MOD_TRIGS = ('hold', 'latch', 'shot')               # ADSR: gate held / a press opens, the next closes / plays through
+MOD_TRIGS = ('hold', 'latch', 'shot', 'pick')       # ADSR: gate held / a press opens, the next closes / plays through /
+                                                    # each pick over thresh plays it through
 
 
 def mod_default(type_):
     """a modulator as the pedal starts one of that type (preset_mod_default): 1 Hz sine, 10 / 200 ms, 8 steps rising;
-    an ADSR 50 / 250 / 60 % / 400 ms, HOLD, straight stages, no pick trigger; the picks -40 (trigger), -30 (0),
-    -10 dB (1), a 10 ms slide"""
+    an ADSR 50 / 250 / 60 % / 400 ms, HOLD, straight stages, its pick level -40 dB; a PICK -30 (0), -10 dB (1), a
+    10 ms slide"""
     adsr = type_ == 'adsr'
     return dict(type=type_, shape='sine', sync=0, rate=1.0, steps=8, phase=0, glide=0, sens=0,
                 attack=50 if adsr else 10, release=400 if adsr else 200,
                 step=[i % 8 * 100 // 7 for i in range(MOD_STEPS)],
                 decay=250, hold=0, sustain=60, trig='hold', curve=[0, 0, 0], retrig=0,
-                pick=0, thresh=-40, soft=-30, hard=-10, slide=10)
+                thresh=-40, soft=-30, hard=-10, slide=10)
 
 
 class FormatError(ValueError):
@@ -174,8 +176,8 @@ class Preset:
         """The modulators (waveod/src/fw/preset_format.h struct preset_mod): MOD_COUNT dicts (type 'off' when
         unused): type, shape, sync (0 = rate in Hz, 1..11 = note division + 1), rate, steps, phase, glide, sens,
         attack, release, step (MOD_STEPS values 0..100); an ADSR's decay, hold (ms), sustain (0..100), trig
-        (MOD_TRIGS), curve ([attack, decay, release], -100..100), retrig (1 = from 0), pick (1 = picks trigger it)
-        and thresh (dB) are stored instead of the steps, a PICK's thresh, soft, hard (dB) and slide (ms) too (the
+        (MOD_TRIGS), curve ([attack, decay, release], -100..100), retrig (1 = from 0) and thresh (dB, the PICK mode's
+        level) are stored instead of the steps, a PICK's soft, hard (dB) and slide (ms) too (the
         others keep mod_default's)."""
         out = [mod_default('off') for _ in range(MOD_COUNT)]
         b = self.chunk(MODS) or b''
@@ -190,13 +192,12 @@ class Preset:
                 dec, hold, sus, trig, ca, cd, cr, retrig = struct.unpack_from('<HHBBbbbB', b, at + 16)
                 m.update(decay=dec, hold=hold, sustain=min(sus, 100), trig=MOD_TRIGS[trig] if trig < len(MOD_TRIGS)
                          else 'hold', curve=[max(-100, min(100, c)) for c in (ca, cd, cr)], retrig=int(retrig != 0))
-                pick, thresh = struct.unpack_from('<Bb', b, at + 26)
-                m['pick'] = int(pick != 0)
-                if thresh:                      # 0: written before the pick trigger
+                thresh = struct.unpack_from('<b', b, at + 27)[0]
+                if thresh:                      # 0: written before the PICK mode
                     m['thresh'] = max(MOD_DB_MIN, min(0, thresh))
             elif m['type'] == 'pick':
-                thresh, soft, hard, slide = struct.unpack_from('<bbbxH', b, at + 16)
-                m.update(thresh=max(MOD_DB_MIN, min(0, thresh)), soft=max(MOD_DB_MIN, min(0, soft)),
+                soft, hard, slide = struct.unpack_from('<xbbxH', b, at + 16)
+                m.update(soft=max(MOD_DB_MIN, min(0, soft)),
                          hard=max(MOD_DB_MIN, min(0, hard)), slide=min(slide, 10000))
             else:
                 m['step'] = list(b[at + 16:at + 16 + MOD_STEPS])
@@ -216,12 +217,12 @@ class Preset:
                 d = mod_default('adsr')
                 d.update(m)
                 curve = (list(d['curve']) + [0, 0, 0])[:3]
-                body += struct.pack('<HHBBbbbBBb4x', d['decay'], d['hold'], d['sustain'], MOD_TRIGS.index(d['trig']),
-                                    *curve, 1 if d['retrig'] else 0, 1 if d['pick'] else 0, d['thresh'])
+                body += struct.pack('<HHBBbbbBxb4x', d['decay'], d['hold'], d['sustain'], MOD_TRIGS.index(d['trig']),
+                                    *curve, 1 if d['retrig'] else 0, d['thresh'])
             elif m['type'] == 'pick':
                 d = mod_default('pick')
                 d.update(m)
-                body += struct.pack('<bbbxH10x', d['thresh'], d['soft'], d['hard'], d['slide'])
+                body += struct.pack('<xbbxH10x', d['soft'], d['hard'], d['slide'])
             else:
                 body += bytes((list(m['step']) + [0] * MOD_STEPS)[:MOD_STEPS])
         self.chunks = [(t, b) for t, b in self.chunks if t != MODS]

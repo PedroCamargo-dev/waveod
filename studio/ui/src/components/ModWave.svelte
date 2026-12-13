@@ -117,7 +117,7 @@
     const a = C.adsrOf(m), lim = (v: number) => Math.min(C.ADSR_MS, Math.max(0, v));
     if (drag.what === 0) m.attack = lim(ms);
     else if (drag.what === 1) { m.decay = lim(ms - a.attack); m.sustain = lvl; }
-    else if (drag.what === 2) { if (a.trig === 'shot') m.hold = lim(ms - a.attack - a.decay); m.sustain = lvl; }
+    else if (drag.what === 2) { if (a.trig === 'shot' || a.trig === 'pick') m.hold = lim(ms - a.attack - a.decay); m.sustain = lvl; }
     else if (drag.what === 3) m.release = lim(ms - (ad?.nodes[2][0] ?? 0));
     else {                                                  // a curve: up = faster start for the rise, the falls inverted
       const i = drag.what - 10, sign = i === 0 ? 1 : -1;
@@ -246,6 +246,11 @@
       {:else}
         {#if m.type === 'env' || m.type === 'pick'}
           <path class="guitar" d={guitar} />
+          {#if m.type === 'pick'}
+            {@const ps = C.pickOf(m)}
+            <line class="lvl" x1={PL} x2={PL + pw} y1={Y(W.levelPos(Math.pow(10, ps.hard / 20)))} y2={Y(W.levelPos(Math.pow(10, ps.hard / 20)))} />
+            <line class="lvl soft" x1={PL} x2={PL + pw} y1={Y(W.levelPos(Math.pow(10, ps.soft / 20)))} y2={Y(W.levelPos(Math.pow(10, ps.soft / 20)))} />
+          {/if}
           <text class="legend g" x={PL + pw - 6} y={PT + 12} text-anchor="end">{t('mod.guitar')}</text>
           <text class="legend" x={PL + pw - 6} y={PT + 24} text-anchor="end">{t('mod.modulator')}</text>
         {/if}
@@ -265,7 +270,7 @@
             <rect class="node" class:on={drag?.what === i} x={X(ms / ad.span) - 5} y={Y(v) - 5} width="10" height="10" rx="2"
                   role="slider" tabindex="-1" aria-label={t('mod.node_aria')} aria-valuenow={Math.round(ms)}
                   onpointerdown={(e) => nodeDown(e, i)}><title>{t(i === 0 ? 'mod.node_attack' : i === 1 ? 'mod.node_decay' :
-                  i === 2 ? (C.adsrOf(m).trig === 'shot' ? 'mod.node_hold' : 'mod.node_sustain') : 'mod.node_release')}</title></rect>
+                  i === 2 ? (C.adsrOf(m).trig === 'shot' || C.adsrOf(m).trig === 'pick' ? 'mod.node_hold' : 'mod.node_sustain') : 'mod.node_release')}</title></rect>
           {/each}
         {/if}
       {/if}
@@ -283,7 +288,7 @@
       {:else if m.type === 'adsr'}
         <text class="cap" x={PL} y={14}>{W.adsrText(m)}</text>
       {:else if m.type === 'pick'}
-        <text class="cap" x={PL} y={14}>{t('mod.pick_caption', { thresh: C.pickOf(m).thresh, soft: C.pickOf(m).soft, hard: C.pickOf(m).hard })}</text>
+        <text class="cap" x={PL} y={14}>{t('mod.pick_caption', { soft: C.pickOf(m).soft, hard: C.pickOf(m).hard })}</text>
       {/if}
       {#if m.type !== 'off' && !still}
         <text class="now" x={PL + pw} y={14} text-anchor="end">{pct(head[1])}</text>
@@ -305,6 +310,8 @@
   svg { display: block; overflow: visible; }
   svg.edit { cursor: ns-resize; touch-action: none; }
   .grid { stroke: var(--deep); stroke-width: 1; }
+  .lvl { stroke: var(--text); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.7; }
+  .lvl.soft { opacity: 0.4; }
   .grid.mid { stroke-dasharray: 3 4; }
   .grid.v { stroke: var(--sunk); }
   .ax { font: 500 12px var(--f-value); fill: var(--quiet); }

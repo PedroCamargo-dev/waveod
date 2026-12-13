@@ -6,12 +6,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - Two ways for a modulator to follow how you pick. A new modulator type, **Pick**, gives a parameter one value per
   pick: how hard it was, from `Softest` (0 %, -30 dB by default) to `Hardest` (100 %, -10 dB), and the value stays
-  until the next pick (sliding there in `Slide`, 10 ms). Picks softer than `Trigger` (-40 dB) leave it as it is, and
-  the screen shows the last pick's level, to set the two ends by playing. The **ADSR** can now be started by the
-  guitar too: `Pick trigger` (off, or a level in dB) plays its shape on every pick over it, whatever the note does
-  after (While held: the gate stays open while the note rings over the level; One shot: each pick plays it through;
-  Latch: one pick opens it, the next closes it). Footswitch and MIDI triggers still work alongside. In waveod Studio
-  too. Older builds skip a Pick modulator and read a picked ADSR without its pick trigger.
+  until the next pick (sliding there in `Slide`, 10 ms). Picks more than 12 dB under `Softest` leave it as it is. Its
+  drawing on the pedal is a level meter from -60 to 0 dB with the `Softest` and `Hardest` lines, the guitar's level
+  now and the last pick: tap or drag on it to move the nearest line to where your picks land. The **ADSR** has a new
+  mode, **Pick**: like One shot, but every pick over `Pick level` (-40 dB) plays its shape, whatever the note does
+  after; footswitch and MIDI triggers still play it too. In waveod Studio too. Older builds skip a Pick modulator
+  and read an ADSR in Pick mode as While held.
 
 ## v0.5.0
 

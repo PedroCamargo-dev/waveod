@@ -169,11 +169,11 @@ nos cartões dos knobs, e a próxima linha aparece acima deles em cartões peque
 |---|---|
 | `Attack`, `Decay`, `Release` | Os tempos das três rampas: `0 ms` a `10.00 s`. |
 | `Sustain` | O nível em que ele fica: `0%` a `100%`. |
-| `Mode` | `While held`: fica na sustentação enquanto o gatilho o segura (um footswitch com o pé em cima, um CC MIDI em 64 ou mais) e vai sumindo quando você solta; um toque faz a forma inteira tocar uma vez. `Latch`: uma pisada dispara o ADSR e ele fica na sustentação; a pisada seguinte o deixa sumir. `One shot`: cada pisada faz a forma inteira tocar, não importa quanto tempo você segure. |
+| `Mode` | `While held`: fica na sustentação enquanto o gatilho o segura (um footswitch com o pé em cima, um CC MIDI em 64 ou mais) e vai sumindo quando você solta; um toque faz a forma inteira tocar uma vez. `Latch`: uma pisada dispara o ADSR e ele fica na sustentação; a pisada seguinte o deixa sumir. `One shot`: cada pisada faz a forma inteira tocar, não importa quanto tempo você segure. `Pick`: como o `One shot`, mas cada nota palhetada na guitarra faz a forma tocar (footswitches e CCs MIDI continuam disparando também). |
 | `Pressed again` | Quando ele é disparado de novo enquanto toca: `From here` (sobe de onde está, sem salto) ou `From 0`. |
 | `Attack curve`, `Decay curve`, `Release curve` | `Straight`, ou `-100` (começa devagar) a `+100` (começa rápido). |
-| `Hold time` | Só `One shot`: quanto tempo ele fica na sustentação, `0 ms` a `10.00 s`. |
-| `Pick trigger` | `Off`, ou um nível de `-60 dB` a `0 dB`: cada nota palhetada acima dele dispara o ADSR, como um acionamento de gatilho. No modo `While held` ele fica na sustentação enquanto a nota soa acima desse nível e vai sumindo quando ela morre (uma nova palhetada ataca de novo); no `One shot` cada palhetada toca a forma inteira; no `Latch` uma palhetada dispara, a próxima o deixa sumir. Footswitches e CCs MIDI continuam disparando também. |
+| `Hold time` | `One shot` e `Pick`: quanto tempo ele fica na sustentação, `0 ms` a `10.00 s`. |
+| `Pick level` | Só no modo `Pick`: a força que uma palhetada precisa ter para disparar, `-60 dB` a `0 dB`. Deixe acima do ruído e abaixo da sua nota mais fraca. |
 
 Um toque é um acionamento que não segura o ADSR: um toque no desenho, um footswitch em `press` ou `long press`, a
 chave da ponta, um footswitch externo. No modo `While held`, um toque faz a forma inteira tocar uma vez, ficando na
@@ -181,20 +181,24 @@ sustentação pelo `Hold time` do modo `One shot`; no modo `Latch`, ele dispara 
 
 ### Pick
 
-O modulador Pick dá a um knob um valor por nota: a força com que você a palhetou. Cada palhetada acima de `Trigger`
-define o valor pelo pico dela, de `0%` em `Softest` a `100%` em `Hardest`, e o valor fica ali enquanto a nota soa,
-no silêncio depois dela, até a próxima palhetada. Assim o ganho de um drive pode ficar em 40 nas palhetadas fracas e
-em 100 nas fortes sem seguir a nota enquanto ela morre, como um envelope faria. O texto acima do desenho dá o nível
-da última palhetada (`Last pick -22 dB · holds until the next`): palhete a sua nota mais fraca e a mais forte e
-acerte os dois extremos com esses números. Uma palhetada numa nota que ainda soa conta quando a nota já caiu um
-pouco (6 dB) desde o ataque.
+O modulador Pick dá a um knob um valor por nota: a força com que você a palhetou. Cada palhetada define o valor pelo
+pico dela, de `0%` em `Softest` a `100%` em `Hardest`, e o valor fica ali enquanto a nota soa, no silêncio depois
+dela, até a próxima palhetada. Assim o ganho de um drive pode ficar em 40 nas palhetadas fracas e em 100 nas fortes
+sem seguir a nota enquanto ela morre, como um envelope faria. Uma palhetada numa nota que ainda soa conta quando a
+nota já caiu um pouco (6 dB) desde o ataque. Palhetadas mais de 12 dB abaixo de `Softest` (o ruído, uma corda
+encostada sem querer) não mudam nada.
+
+O desenho é um medidor de nível, de `-60 dB` embaixo a `0 dB` em cima. A faixa entre as linhas `Softest` e `Hardest`
+é a que o valor cobre. À direita, uma barra mostra o nível da guitarra agora; a última palhetada aparece como uma linha
+âmbar atravessando o desenho, com um ponto na barra, e o texto acima do desenho dá o nível dela
+(`Last pick -22 dB · holds until the next`). Palhete a sua nota mais fraca e a mais forte e toque ou arraste no
+desenho: a linha mais perto do dedo vai para lá.
 
 | Ajuste | O que faz |
 |---|---|
 | `Softest` | O nível de palhetada que dá `0%`: `-60 dB` a `0 dB`. Palhetadas mais fracas também dão `0%`. |
 | `Hardest` | O nível de palhetada que dá `100%`: `-60 dB` a `0 dB`. Palhetadas mais fortes também dão `100%`. |
-| `Trigger` | Palhetadas abaixo desse nível não mudam nada (o ruído, uma corda encostada sem querer): `-60 dB` a `0 dB`. |
-| `Slide` (segunda linha) | Quanto tempo o valor leva para chegar ao de uma nova palhetada: `0 ms` (um salto) a `2.00 s`. |
+| `Slide` | Quanto tempo o valor leva para chegar ao de uma nova palhetada: `0 ms` (um salto) a `2.00 s`. |
 
 ## Disparando um ADSR
 

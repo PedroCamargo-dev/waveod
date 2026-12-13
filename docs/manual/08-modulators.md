@@ -72,7 +72,7 @@ One modulator at a time, from top to bottom:
   `Room Mix 10 » 50`), and **+** to add one. An ADSR also has `Starts with` and a pill for each thing that starts
   it, before them. When the line is longer than the screen, drag it sideways;
 - the settings on the knob cards, three at a time: **Knobs 1, 2, 3** turn them. A type with more settings has more
-  rows of cards: the sequence and Pick a second row behind the `1/2` button at the right of the line, the ADSR its next row as
+  rows of cards: the sequence a second row behind the `1/2` button at the right of the line, the ADSR its next row as
   small cards over the knob cards.
 
 A new modulator is `Off`: choose a type to start it. It starts with that type's usual settings, and choosing `Off`
@@ -162,11 +162,11 @@ and the next row shows over them in small cards.
 |---|---|
 | `Attack`, `Decay`, `Release` | The times of the three slopes: `0 ms` to `10.00 s`. |
 | `Sustain` | The level it stays at: `0%` to `100%`. |
-| `Mode` | `While held`: it stays at the sustain while the trigger holds it (a footswitch held down, a MIDI CC at 64 or more) and fades when you let go; a tap plays the whole shape once. `Latch`: one press starts it and it stays at the sustain; the next press lets it fade. `One shot`: each press plays the whole shape, however long you hold. |
+| `Mode` | `While held`: it stays at the sustain while the trigger holds it (a footswitch held down, a MIDI CC at 64 or more) and fades when you let go; a tap plays the whole shape once. `Latch`: one press starts it and it stays at the sustain; the next press lets it fade. `One shot`: each press plays the whole shape, however long you hold. `Pick`: like `One shot`, but every note you pick on the guitar plays it (footswitches and MIDI CCs still play it too). |
 | `Pressed again` | When it is started again while it plays: `From here` (it rises from where it is, with no jump) or `From 0`. |
 | `Attack curve`, `Decay curve`, `Release curve` | `Straight`, or `-100` (starts slow) to `+100` (starts fast). |
-| `Hold time` | `One shot` only: how long it stays at the sustain, `0 ms` to `10.00 s`. |
-| `Pick trigger` | `Off`, or a level from `-60 dB` to `0 dB`: every note you pick over it starts the ADSR, as a press of a trigger. In `While held` mode it stays at the sustain while the note rings over that level and fades when it dies away (a new pick attacks again); in `One shot` mode each pick plays the whole shape; in `Latch` mode one pick starts it, the next lets it fade. Footswitches and MIDI CCs still start it too. |
+| `Hold time` | `One shot` and `Pick`: how long it stays at the sustain, `0 ms` to `10.00 s`. |
+| `Pick level` | `Pick` mode only: how hard a pick must be to play it, `-60 dB` to `0 dB`. Set it over the noise and under your softest note. |
 
 A tap is a press that does not hold the ADSR: a tap on the drawing, a footswitch set to `press` or `long press`, the
 toe switch, an external footswitch. In `While held` mode a tap plays the whole shape once, staying at the sustain
@@ -174,20 +174,24 @@ for the `Hold time` of `One shot` mode; in `Latch` mode it starts the ADSR or le
 
 ### Pick
 
-The Pick modulator gives a knob one value per note: how hard you picked it. Each pick over `Trigger` sets the value
-from the pick's peak, from `0%` at `Softest` to `100%` at `Hardest`, and the value stays there while the note rings,
-through the silence after it, until the next pick. So a drive's gain can sit at 40 for soft picks and 100 for hard
-ones without following the note as it dies, which an envelope would do. The text above the drawing gives the level
-of the last pick (`Last pick -22 dB · holds until the next`): pick your softest and hardest notes and set the two
-ends to those numbers. A pick on a note that is still ringing counts once the note has come down a little (6 dB)
-from its attack.
+The Pick modulator gives a knob one value per note: how hard you picked it. Each pick sets the value from the pick's
+peak, from `0%` at `Softest` to `100%` at `Hardest`, and the value stays there while the note rings, through the
+silence after it, until the next pick. So a drive's gain can sit at 40 for soft picks and 100 for hard ones without
+following the note as it dies, which an envelope would do. A pick on a note that is still ringing counts once the
+note has come down a little (6 dB) from its attack. Picks more than 12 dB under `Softest` (the noise, a string
+touched by accident) change nothing.
+
+The drawing is a level meter from `-60 dB` at the bottom to `0 dB` at the top. The band between the `Softest` and
+`Hardest` lines is the range the value covers. At the right, a bar shows the guitar's level now; the last pick shows
+as an amber line across, with a dot on the bar, and the text above the drawing gives its level
+(`Last pick -22 dB · holds until the next`). Pick your softest and hardest notes, then tap or drag on the drawing:
+the line nearest your finger moves there.
 
 | Setting | What it does |
 |---|---|
 | `Softest` | The pick level that gives `0%`: `-60 dB` to `0 dB`. Softer picks give `0%` too. |
 | `Hardest` | The pick level that gives `100%`: `-60 dB` to `0 dB`. Harder picks give `100%` too. |
-| `Trigger` | Picks under this level change nothing (the noise, a string touched by accident): `-60 dB` to `0 dB`. |
-| `Slide` (second row) | How long the value takes to get to a new pick's: `0 ms` (a jump) to `2.00 s`. |
+| `Slide` | How long the value takes to get to a new pick's: `0 ms` (a jump) to `2.00 s`. |
 
 ## Starting an ADSR
 
