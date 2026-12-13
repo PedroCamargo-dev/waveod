@@ -90,6 +90,8 @@ def test_round_trip():
     exp = q.chunk(WP.EXP)
     check(len(exp) == 90 and struct.unpack_from('<bbff', exp) == (0, 1, 10.0, 90.0), 'waveod preset: EXP')
     check(q.chunk(WP.CTRL)[12] == 1 and len(q.chunk(WP.CTRL)) == 60, 'waveod preset: CTRL members')
+    check(q.chunk(WP.ROUTE)[:16] == bytes((0, 0, 1, 4, 1, 0xff, 0xff, 0, 0xff, 0xff, 0xff, 2, 0xff, 0xff, 0xff, 0xff)),
+          'waveod preset: the chain in series, a cell per position')
     check(q.chunk(WP.FS)[0] == 24 and len(q.chunk(WP.FS)) == 52, 'waveod preset: footswitch functions')
 
     for bad_text, what in ((b'hello', 'not base64 JSON'), (b'WzEsMiwzXQ==', 'not a preset ([1,2,3])')):

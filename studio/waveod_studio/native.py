@@ -176,8 +176,8 @@ def record_fields(rec):
 
 def to_preset(rec, index_of=None):
     """waveod's preset (wvpreset.Preset) of the original's record: the chunks wvp_encode writes for a preset
-    decoded from it (name, style, main, the used slots, quick knobs, EXP, CTRL members, footswitch functions); the
-    routing is the plain series of the chain, as the pedal lays it out for such a record. index_of(menu, id): the
+    decoded from it (name, style, main, the used slots, quick knobs, EXP, CTRL members, footswitch functions) and
+    the routing: the plain series of the chain, as the pedal lays it out for such a record. index_of(menu, id): the
     slot's index in the receiving pedal's catalog (the pedal finds it again by id when it loads the preset)."""
     f = record_fields(rec)
     p = WP.Preset()
@@ -190,6 +190,12 @@ def to_preset(rec, index_of=None):
         index = index_of(s['menu'], s['id']) if index_of else 0
         p.chunks.append((WP.SLOT, struct.pack('<BBbhIB', s['slot'], s['on'], s['menu'], index if index >= 0 else 0,
                                               s['id'], KNOBS) + struct.pack('<15f', *s['knobs'])))
+    # the routing as the pedal lays it out for such a record (preset_route_default): the series of the chain, each
+    # block in the cell of its position
+    cells = bytearray(b'\xff' * SLOTS)
+    for pos, slot in enumerate(f['order']):
+        cells[slot] = pos
+    p.set_chunk(WP.ROUTE, bytes((0, 0, 1, 4)) + bytes(cells) + bytes((50, 100, 100, 50, 50, 50)))
     p.set_chunk(WP.QK, bytes(rec[0x360:0x366]))
     exp = bytearray()
     for j in range(9):
