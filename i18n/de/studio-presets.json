@@ -388,6 +388,8 @@
   "studio.params.mod_title": "MOD {n} bewegt ihn zwischen {from} und {to}",
   "studio.params.mod_chip": "Mod {n}",
   "studio.params.scene_fill_title": "Dieser Wert (Szene {n}) in allen Szenen",
+  "studio.params.type_title": "Doppelklick, um einen Wert einzugeben",
+  "studio.params.type_aria": "{name}: Wert eingeben, Enter übernimmt ihn",
   "studio.params.block_scenes_aria": "An oder aus in jeder Szene",
   "studio.params.block_fill": "In allen gleich",
   "studio.params.block_fill_title": "An oder aus wie in Szene {n}, in allen Szenen",

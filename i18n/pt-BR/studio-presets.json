@@ -388,6 +388,8 @@
   "studio.params.mod_title": "O MOD {n} move entre {from} e {to}",
   "studio.params.mod_chip": "Mod {n}",
   "studio.params.scene_fill_title": "Este valor (cena {n}) em todas as cenas",
+  "studio.params.type_title": "Clique duas vezes para digitar um valor",
+  "studio.params.type_aria": "{name}: digite um valor, Enter para aplicar",
   "studio.params.block_scenes_aria": "Ligado ou desligado em cada cena",
   "studio.params.block_fill": "Igual em todas",
   "studio.params.block_fill_title": "Ligado ou desligado como na cena {n}, em todas as cenas",

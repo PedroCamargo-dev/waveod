@@ -388,6 +388,8 @@
   "studio.params.mod_title": "MOD {n} moves it between {from} and {to}",
   "studio.params.mod_chip": "Mod {n}",
   "studio.params.scene_fill_title": "This value (scene {n}) in every scene",
+  "studio.params.type_title": "Double-click to type a value",
+  "studio.params.type_aria": "{name}: type a value, Enter to set it",
   "studio.params.block_scenes_aria": "On or off in each scene",
   "studio.params.block_fill": "Same in every scene",
   "studio.params.block_fill_title": "On or off as in scene {n}, in every scene",

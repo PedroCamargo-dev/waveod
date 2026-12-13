@@ -7,7 +7,8 @@
                Curva, Redisparo (a list)
   Velocidade, Ataque and Retorno turn on a log scale (0,05..20 Hz, 1..2000 / 10..5000 ms, an ADSR's times 0..10 s: a
   linear one would spend the knob on the slow end). While synced, Velocidade shows the rate the division gives at the preset's tempo, dimmed;
-  turning it frees the rate from there. Double click = the pedal's starting value (modDefault).
+  turning it frees the rate from there. Double click = the pedal's starting value (modDefault); on the value, one typed
+  in (Hz, ms, or seconds with an "s"), not the log knob's position.
 -->
 <script lang="ts">
   import Knob from './Knob.svelte';
@@ -39,9 +40,12 @@
   /** a rate in Hz as the pedal keeps it: hundredths */
   const rate = (v: number) => Math.round(clamp(v, 0.05, 20) * 100) / 100;
   const synced = $derived(m.sync > 0);
+  /** a time typed in: ms, or seconds with an "s" after it */
+  const msTyped = (n: number, unit: string) => (unit === 's' ? n * 1000 : n);
 
   const knobs = $derived.by(() => {
-    const out: { p: Param; set: (v: number) => void; reset: () => void; dim?: boolean }[] = [];
+    const out: { p: Param; set: (v: number) => void; reset: () => void; dim?: boolean;
+                 typed?: { text: string; set: (n: number, unit: string) => void } }[] = [];
     const sync = () => out.push({
       p: param(t('mod.knob_sync'), m.sync, 0, C.DIVISION_COUNT - 1, 1, 0, C.divisions()[m.sync] ?? '?', C.divisions()),
       set: (v) => (m.sync = Math.round(clamp(v, 0, C.DIVISION_COUNT - 1))), reset: () => (m.sync = 0),
@@ -52,6 +56,7 @@
         p: param(t('mod.knob_rate'), pos(now, 0.05, 20), 0, LOG, 1, pos(D.rate, 0.05, 20), hz(now)),
         set: (u) => { m.rate = rate(val(u, 0.05, 20)); m.sync = 0; },
         reset: () => { m.rate = D.rate; m.sync = 0; },
+        typed: { text: String(rate(now)), set: (n) => { m.rate = rate(n); m.sync = 0; } },
         dim: synced,
       });
     };
@@ -65,9 +70,11 @@
         { p: param(t('mod.knob_sens'), m.sens, -20, 40, 1, D.sens, `${m.sens > 0 ? '+' : ''}${m.sens} dB`),
           set: (v) => (m.sens = Math.round(clamp(v, -20, 40))), reset: () => (m.sens = D.sens) },
         { p: param(t('mod.knob_attack'), pos(m.attack, 1, 2000), 0, LOG, 1, pos(D.attack, 1, 2000), ms(m.attack)),
-          set: (u) => (m.attack = Math.round(val(u, 1, 2000))), reset: () => (m.attack = D.attack) },
+          set: (u) => (m.attack = Math.round(val(u, 1, 2000))), reset: () => (m.attack = D.attack),
+          typed: { text: String(m.attack), set: (n, unit) => (m.attack = Math.round(clamp(msTyped(n, unit), 1, 2000))) } },
         { p: param(t('mod.knob_release'), pos(m.release, 10, 5000), 0, LOG, 1, pos(D.release, 10, 5000), ms(m.release)),
-          set: (u) => (m.release = Math.round(val(u, 10, 5000))), reset: () => (m.release = D.release) },
+          set: (u) => (m.release = Math.round(val(u, 10, 5000))), reset: () => (m.release = D.release),
+          typed: { text: String(m.release), set: (n, unit) => (m.release = Math.round(clamp(msTyped(n, unit), 10, 5000))) } },
       );
     } else if (m.type === 'seq') {
       sync();
@@ -83,6 +90,7 @@
       const time = (name: string, key: 'attack' | 'decay' | 'hold' | 'release', v: number) => out.push({
         p: param(name, tpos(v), 0, LOG, 1, tpos(A[key] ?? 0), ms(v)),
         set: (u) => (m[key] = Math.round(tval(u))), reset: () => (m[key] = A[key] ?? 0),
+        typed: { text: String(Math.round(v)), set: (n, unit) => (m[key] = Math.round(clamp(msTyped(n, unit), 0, C.ADSR_MS))) },
       });
       const curve = (name: string, i: number) => out.push({
         p: param(name, a.curve[i], -100, 100, 5, 0, a.curve[i] ? `${a.curve[i] > 0 ? '+' : ''}${a.curve[i]}` : t('mod.curve_straight')),
@@ -115,7 +123,8 @@
   <div class="knobs">
     {#each knobs as k, i (i)}
       <div class="slot" class:dim={k.dim} title={k.dim ? t('mod.synced_title') : undefined}>
-        <Knob param={k.p} color={k.dim ? 'var(--dim)' : 'var(--accent)'} onchange={k.set} onreset={k.reset} onhold={() => {}} />
+        <Knob param={k.p} color={k.dim ? 'var(--dim)' : 'var(--accent)'} onchange={k.set} onreset={k.reset} onhold={() => {}}
+              typed={k.typed} />
       </div>
     {/each}
   </div>

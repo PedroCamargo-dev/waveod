@@ -1,10 +1,10 @@
 <script lang="ts">
   import type { ModNow, Param } from '../lib/types';
-  import { fraction } from '../lib/format';
+  import { fraction, readTyped } from '../lib/format';
   import { floating, moveFocus } from '../lib/floating';
   import { t } from '../lib/i18n.svelte';
 
-  let { param, color, onchange, onreset, onhold, onscene, mod = null, scenes = null, active = 0, onfill }: {
+  let { param, color, onchange, onreset, onhold, onscene, mod = null, scenes = null, active = 0, onfill, typed }: {
     param: Param;
     color: string;
     onchange: (value: number) => void;
@@ -15,6 +15,9 @@
     scenes?: number[] | null;         /* its value per scene, when they are not all alike */
     active?: number;                  /* the scene that plays */
     onfill?: () => void;              /* the active scene's value in every scene */
+    /* a value typed in, when the dial's value is not what its text says (a log knob's position): the number to
+       start from, and what a typed number (with its unit, lower case: "s", "hz"...) sets */
+    typed?: { text: string; set: (n: number, unit: string) => void };
   } = $props();
 
   const SIZE = 88, R = 34, C = SIZE / 2;
@@ -93,6 +96,36 @@
       onchange(param.value + d * unit * (e.shiftKey ? 10 : 1));
     }
   }
+  // ---------------------------------------------------------------- a value typed in (double click on it)
+  let typing = $state(false);
+  let draft = $state('');
+  function startTyping() {
+    draft = typed ? typed.text : valueText(param.value);
+    typing = true;
+  }
+  function takeFocus(node: HTMLInputElement) {
+    node.focus();
+    node.select();
+  }
+  /** Enter or leaving the field: the number typed, if it is one (out of range: the nearest end) */
+  function commitTyped() {
+    if (!typing) return;
+    typing = false;
+    const got = readTyped(draft);
+    if (!got) return;
+    if (typed) typed.set(got.n, got.unit);
+    else onchange(Math.min(param.max, Math.max(param.min, got.n)));
+  }
+  function typedKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitTyped();
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();                  // not the window's Escape (which drops the selection)
+      typing = false;
+    }
+  }
+
   let anchor = $state<HTMLButtonElement>();
   function pick(i: number) {
     onchange(i);
@@ -179,8 +212,12 @@
         {/each}
       </ul>
     {/if}
+  {:else if typing}
+    <input class="text typed" bind:value={draft} use:takeFocus onkeydown={typedKey} onblur={commitTyped}
+           spellcheck="false" autocomplete="off" aria-label={t('params.type_aria', { name: param.name })} />
   {:else}
-    <span class="text">{param.text}</span>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <span class="text value" ondblclick={startTyping} title={t('params.type_title')}>{param.text}</span>
   {/if}
   <span class="note" title={note}>
     {#if swept && mod}<i class="mchip">{t('params.mod_chip', { n: mod.mod + 1 })}</i>{/if}{note}
@@ -253,6 +290,20 @@
     border-radius: 8px;
   }
   .held .text { color: var(--accent); }
+  /* the value: a double click types one in, in a field of the same line (the card keeps its height) */
+  .text.value { cursor: text; }
+  .text.value:hover { background: var(--raised); }
+  .typed {
+    width: min(100%, 112px);
+    height: 26px;
+    border: 0;
+    outline: none;
+    text-align: center;
+    background: var(--sunk);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    font-variant-numeric: tabular-nums;
+    user-select: text;
+  }
   /* a value from a list (a type, a model): smaller, and a button that opens the list */
   .listed { font-size: 16px; line-height: 26px; padding: 0 10px; background: var(--raised); border-radius: 13px; }
   .listed:hover { background: var(--picked); }

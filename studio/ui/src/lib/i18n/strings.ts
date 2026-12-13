@@ -1392,6 +1392,8 @@ export type MsgKey =
   | 'params.mod_title'
   | 'params.mod_chip'
   | 'params.scene_fill_title'
+  | 'params.type_title'
+  | 'params.type_aria'
   | 'params.block_scenes_aria'
   | 'params.block_fill'
   | 'params.block_fill_title'
@@ -3268,6 +3270,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "MOD {n} moves it between {from} and {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "This value (scene {n}) in every scene",
+    "params.type_title": "Double-click to type a value",
+    "params.type_aria": "{name}: type a value, Enter to set it",
     "params.block_scenes_aria": "On or off in each scene",
     "params.block_fill": "Same in every scene",
     "params.block_fill_title": "On or off as in scene {n}, in every scene",
@@ -5143,6 +5147,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "O MOD {n} move entre {from} e {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Este valor (cena {n}) em todas as cenas",
+    "params.type_title": "Clique duas vezes para digitar um valor",
+    "params.type_aria": "{name}: digite um valor, Enter para aplicar",
     "params.block_scenes_aria": "Ligado ou desligado em cada cena",
     "params.block_fill": "Igual em todas",
     "params.block_fill_title": "Ligado ou desligado como na cena {n}, em todas as cenas",
@@ -7018,6 +7024,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "El MOD {n} lo mueve entre {from} y {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Este valor (escena {n}) en todas las escenas",
+    "params.type_title": "Doble clic para escribir un valor",
+    "params.type_aria": "{name}: escribe un valor, Enter para aplicarlo",
     "params.block_scenes_aria": "Encendido o apagado en cada escena",
     "params.block_fill": "Igual en todas",
     "params.block_fill_title": "Encendido o apagado como en la escena {n}, en todas las escenas",
@@ -8893,6 +8901,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "MOD {n} bewegt ihn zwischen {from} und {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Dieser Wert (Szene {n}) in allen Szenen",
+    "params.type_title": "Doppelklick, um einen Wert einzugeben",
+    "params.type_aria": "{name}: Wert eingeben, Enter übernimmt ihn",
     "params.block_scenes_aria": "An oder aus in jeder Szene",
     "params.block_fill": "In allen gleich",
     "params.block_fill_title": "An oder aus wie in Szene {n}, in allen Szenen",
@@ -10768,6 +10778,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "Il MOD {n} lo muove tra {from} e {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Questo valore (scena {n}) in tutte le scene",
+    "params.type_title": "Doppio clic per scrivere un valore",
+    "params.type_aria": "{name}: scrivi un valore, Invio per applicarlo",
     "params.block_scenes_aria": "Acceso o spento in ogni scena",
     "params.block_fill": "Uguale in tutte",
     "params.block_fill_title": "Acceso o spento come nella scena {n}, in tutte le scene",

@@ -388,6 +388,8 @@
   "studio.params.mod_title": "El MOD {n} lo mueve entre {from} y {to}",
   "studio.params.mod_chip": "Mod {n}",
   "studio.params.scene_fill_title": "Este valor (escena {n}) en todas las escenas",
+  "studio.params.type_title": "Doble clic para escribir un valor",
+  "studio.params.type_aria": "{name}: escribe un valor, Enter para aplicarlo",
   "studio.params.block_scenes_aria": "Encendido o apagado en cada escena",
   "studio.params.block_fill": "Igual en todas",
   "studio.params.block_fill_title": "Encendido o apagado como en la escena {n}, en todas las escenas",
