@@ -328,5 +328,21 @@
   "studio.perf.bench_file": "Eine Datei kommt nur in den RAM und wird bei jeder Messung neu von der Festplatte gelesen; die .c-Quelle eines Blocks wird zuerst vom SDK gebaut (src/sdk/wvfx.h). Mit <b>Beobachten</b> wird bei jedem Speichern der Datei neu gemessen: bearbeiten, speichern, vergleichen.",
   "studio.perf.runs": "Gemessene Effekte",
   "studio.perf.blocks_label": "Blöcke",
-  "studio.pedal.sub": "Das Pedal selbst: Firmware, Speicher, Latenz"
+  "studio.pedal.sub": "Das Pedal selbst: Firmware, Speicher, Latenz",
+  "studio.global.card_volumes": "Lautstärken",
+  "studio.global.vol_input": "Eingang",
+  "studio.global.vol_return": "FX Return",
+  "studio.global.vol_aux": "Aux In",
+  "studio.global.vol_out_l": "Ausgang L",
+  "studio.global.vol_out_r": "Ausgang R",
+  "studio.global.vol_send": "FX Send",
+  "studio.global.master_out": "MASTER regelt",
+  "studio.global.master_out_hint": "Beide Hauptausgänge (ab Werk) oder einen Ausgang allein: die anderen folgen dann nur ihrer Lautstärke hier. Ein Wechsel ändert keinen Pegel: der Regler wartet, bis er auf ihren Pegel gedreht wird.",
+  "studio.global.volumes_note": "Die eigene Lautstärke jeder Buchse: 100 ist die Buchse wie ab Werk, 50 sind −12 dB. Der Ausgang, den MASTER allein regelt, zeigt den Pegel des Reglers.",
+  "studio.eq.profiles": "Profile",
+  "studio.eq.profile_title": "Profil {n} spielen (Doppelklick auf das aktive benennt es um)",
+  "studio.eq.rename": "Umbenennen",
+  "studio.eq.copy_to": "Kopieren nach…",
+  "studio.eq.outputs": "Ausgänge",
+  "studio.eq.send_note": "EQ auf SEND empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht."
 }

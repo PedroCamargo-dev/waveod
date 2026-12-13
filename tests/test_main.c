@@ -61,6 +61,7 @@ int main(int argc, char **argv)
     test_mods();
     test_drives();
     test_chorus();
+    test_pro_eq();
     test_modfx();
     test_delay();
     test_reverb();
@@ -68,6 +69,8 @@ int main(int argc, char **argv)
     test_nam();
     test_spectrum();
     test_synth();
+    test_io_volume();
+    test_eq_profile();
     if (fw) {
         if (host_flash_load_firmware(fw) != 0) {
             printf("cannot read %s\n", fw);

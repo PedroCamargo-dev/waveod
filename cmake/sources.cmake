@@ -82,6 +82,8 @@ set(WAVEOD_APP_SOURCES
     model/modulation.c
     model/rig.c
     model/settings.c
+    model/io_volume.c
+    model/eq_profile.c
     model/sysmon.c
     model/tempo.c
     model/topology.c
@@ -113,6 +115,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_scene.c
     ui/screens/scr_stomp.c
     ui/screens/scr_tuner.c
+    ui/screens/scr_volumes.c
     ui/alert.c
     ui/boot.c
     ui/images/logo.c
@@ -207,20 +210,20 @@ set(WAVEOD_TESTED_SOURCES
     nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/dark_muff.c
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
-    blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
+    blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c blocks/pro_eq.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
     engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
-    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
+    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
 )
 
 # the unit tests (paths relative to tests/)
 set(WAVEOD_TEST_SOURCES
     test_main.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c
     test_route.c test_looper.c test_drums.c test_editor.c test_midi.c test_wvstore.c test_scenes.c test_controls.c
-    test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_modfx.c
+    test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_pro_eq.c test_modfx.c
     test_delay.c test_reverb.c test_plate.c test_nam.c test_spectrum.c test_synth.c test_favorites.c test_lanes.c
-    test_safety.c test_autocab.c
+    test_safety.c test_autocab.c test_io_volume.c test_eq_profile.c
 )
 
 # the files that show the version (cmake/version.cmake)

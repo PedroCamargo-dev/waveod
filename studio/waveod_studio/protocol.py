@@ -44,6 +44,8 @@ CLOCKS = 0x1F000027                                                 # protocol 2
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
 LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
+EQ_PROFILES = 0x1F00002B                                            # protocol 25: the global EQ's profiles
+EQ_PROFILE_COUNT = 10
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -59,6 +61,11 @@ SETTING_IDS = dict(
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
     tuner_mono=43,                                                  # 1: the tuner reads one note only (no strummed view)
+    master_out=44,                                                  # what MASTER turns: 0 L + R, 1 L, 2 R, 3 FX send
+    eq_profile=45,                                                  # protocol 25: the global EQ profile playing, 0..9
+    eq_outs=46,                                                     # the global EQ's outputs: bit 0 L, 1 R, 2 FX send
+    vol_input=96, vol_return=97, vol_aux=98,                        # each jack's own volume, 0..100 (100 = as it comes)
+    vol_out_l=99, vol_out_r=100, vol_send=101,
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -104,14 +111,14 @@ def _settings(r):
     for k in range(r[0]):
         sid, flags = struct.unpack_from('<BB', r, 4 + 20 * k)
         v, lo, hi, step = struct.unpack_from('<4f', r, 8 + 20 * k)
+        is_eq = SETTING_EQ <= sid < SETTING_EQ + len(eq)  # the EQ's 64..94; the jacks' volumes (96..) come after
         if sid in SETTING_FLOATS:
             v = None if v != v else round(v, 1)
-        elif sid < SETTING_EQ:
+        elif not is_eq:
             v = round(v)
         d = dict(value=v, min=lo, max=hi, step=step, ro=bool(flags & 1))
-        if sid >= SETTING_EQ:
-            if sid - SETTING_EQ < len(eq):
-                eq[sid - SETTING_EQ] = d
+        if is_eq:
+            eq[sid - SETTING_EQ] = d
         elif sid in SETTING_NAMES:
             out[SETTING_NAMES[sid]] = d
     out['eq'] = eq
@@ -713,6 +720,24 @@ class Pedal:
             out['param'] = _param(r, b)
         return out
 
+    # ------------------------------------------------------------------ the global EQ's profiles (protocol 25)
+    def eq_profiles(self, op=0, profile=0, name=None):
+        """the profiles: dict(playing, profiles=[dict(on, name)]); op 1 names `profile` `name`, op 2 copies the EQ
+        playing into `profile` (its name kept). A refusal raises PedalError."""
+        payload = struct.pack('<II', op, profile)
+        if name is not None:
+            t = str(name).encode('utf-8')[:12]
+            payload += bytes([len(t)]) + t
+        r = _Reader(self.request(EQ_PROFILES, payload, timeout=8.0))
+        err, playing, count = r.i32(), r.u8(), r.u8()
+        if err:
+            raise PedalError((ERRORS if err == -11 else SETTING_ERRORS).get(err) or tr('py.err_n', n=err))
+        profiles = []
+        for _ in range(count):
+            on = bool(r.u8())
+            profiles.append(dict(on=on, name=r.text()))
+        return dict(playing=playing, profiles=profiles)
+
     # ------------------------------------------------------------------ the GLOBAL screen's settings (protocol 9)
     def settings(self):
         """every setting of the pedal's GLOBAL screen: {name: dict(value, min, max, step, ro)} and the global EQ's
@@ -735,7 +760,7 @@ class Pedal:
         err, bad = struct.unpack_from('<iI', r)
         out = _settings(r[8:])
         if err:
-            what = 'EQ %d' % (bad - SETTING_EQ) if bad >= SETTING_EQ else SETTING_NAMES.get(bad, bad)
+            what = 'EQ %d' % (bad - SETTING_EQ) if SETTING_EQ <= bad < SETTING_EQ + 31 else SETTING_NAMES.get(bad, bad)
             raise PedalError(tr('py.setting_refused', what=what, error=SETTING_ERRORS.get(err) or tr('py.err_n', n=err)))
         return out
 

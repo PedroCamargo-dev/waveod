@@ -57,12 +57,14 @@ const FUNCTION_NAMES: [number, string | MsgKey][] = [
   [8, 'ctl.fn_tap'], [7, 'ctl.fn_tuner'], [5, 'ctl.fn_looper'], [6, 'ctl.fn_drum'], [19, 'ctl.fn_drum_prev'],
   [18, 'ctl.fn_drum_next'], [20, 'ctl.fn_exp_ab'], [12, 'ctl.fn_preset_down'], [11, 'ctl.fn_preset_up'],
   [10, 'ctl.fn_bank_down'], [9, 'ctl.fn_bank_up'], [17, 'ctl.fn_bank_menu'], [13, 'A'], [14, 'B'], [15, 'C'], [16, 'D'],
-  [23, 'ctl.fn_mode'],
+  [23, 'ctl.fn_mode'], [40, 'ctl.fn_eq_prev'], [41, 'ctl.fn_eq_next'],
+  ...Array.from({ length: 10 }, (_, i): [number, MsgKey] => [42 + i, 'ctl.fn_eq_n']),
 ];
 /** a catalog key's text, or the text itself (the names every language writes alike) */
 const word = (k: string | MsgKey) => (k.includes('.') ? t(k as MsgKey) : k);
 /** PRESET A-D: "Preset A" */
-const fnWord = (fn: number, k: string | MsgKey) => (fn >= 13 && fn <= 16 ? t('ctl.fn_preset_n', { k }) : word(k));
+const fnWord = (fn: number, k: string | MsgKey) =>
+  fn >= 13 && fn <= 16 ? t('ctl.fn_preset_n', { k }) : fn >= 42 && fn <= 51 ? t('ctl.fn_eq_n', { n: fn - 41 }) : word(k);
 export const functions = (): [number, string][] => FUNCTION_NAMES.map(([fn, k]) => [fn, fnWord(fn, k)]);
 const FN_NAMES: Record<number, string | MsgKey> = Object.fromEntries([
   ...FUNCTION_NAMES, [0, '-'], [1, 'CTRL 1'], [2, 'CTRL 2'], [3, 'CTRL 3'], [4, 'CTRL 4'],

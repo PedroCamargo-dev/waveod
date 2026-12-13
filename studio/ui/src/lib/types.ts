@@ -469,6 +469,8 @@ export interface DumpDone { file: string; size: number; seconds: number; summary
 export interface Setting { value: number; min: number; max: number; step: number; ro: boolean }
 /** protocol.Pedal.settings: each setting by name (protocol.SETTING_IDS), the global EQ's 31 parameters as eq */
 export interface SettingsReply { eq: Setting[]; [name: string]: Setting | Setting[] }
+/** protocol 25: the global EQ's profiles (model/eq_profile.h): the one playing and each one's switch and name */
+export interface EqProfiles { playing: number; profiles: { on: boolean; name: string }[] }
 export type SettingChanges = Record<string, number | Record<number, number>>;
 // ---------------------------------------------------------------- user IRs (waveod_studio/irs.py)
 export interface IrSlot { slot: number; name: string; used: boolean; samples: number[] | null }

@@ -5,7 +5,16 @@
 #pragma once
 
 #include "fw/presets.h"
+#include "dsp/global_eq.h"
 #include <stdint.h>
+
+/* The pedal's jacks, as Settings › Input and output › Volumes lists them: the inputs, then the outputs. */
+enum io_jack { JACK_INPUT, JACK_RETURN, JACK_AUX, JACK_OUT_L, JACK_OUT_R, JACK_SEND, SETTINGS_JACKS };
+#define JACK_OUTS 3                         /* JACK_OUT_L.. */
+
+/* What the MASTER knob turns: both main outputs (the original's), or one output alone (the others follow only their
+   volume on the screen). */
+enum master_out { MASTER_LR, MASTER_L, MASTER_R, MASTER_SEND, SETTINGS_MASTER_OUTS };
 
 struct settings {
     uint8_t brightness;                     /* 10..100 % */
@@ -27,8 +36,14 @@ struct settings {
                                                BANK - / + over C / D (SETTINGS_SCENE_VIEWS) */
     uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark) */
     uint8_t tuner_mono;                     /* the tuner reads one note only: no strummed view of the six strings */
+    uint8_t io_vol[SETTINGS_JACKS];         /* each jack's own volume, 0..100 (100 = as it comes), enum io_jack;
+                                               model/io_volume.h */
+    uint8_t master_out;                     /* what the MASTER knob turns: enum master_out (0 = L and R, as ever) */
+    uint8_t eq_profile;                     /* the global EQ profile playing, 0..EQ_PROFILES - 1 (model/eq_profile.h) */
+    uint8_t eq_outs;                        /* the outputs the global EQ is on: dsp/global_eq.h GEQ_OUT_* bits */
 };
 
+#define EQ_PROFILES 10                       /* the global EQ's profiles (model/eq_profile.h) */
 #define SETTINGS_LANGUAGES 32                /* stored indices kept (ui/i18n_msgs.h has how many exist) */
 #define SETTINGS_SPILL_CHOICES 5
 extern const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES];     /* 0 (off), 2, 5, 10, 20 s */

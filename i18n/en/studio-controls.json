@@ -269,5 +269,8 @@
   "studio.ctl.c_slow": "slow",
   "studio.ctl.c_fast": "fast",
   "studio.ctl.hint_tap": "Tap what it should do",
-  "studio.ctl.back_key": "Back to {k}"
+  "studio.ctl.back_key": "Back to {k}",
+  "studio.ctl.fn_eq_n": "EQ profile {n}",
+  "studio.ctl.fn_eq_next": "EQ profile +",
+  "studio.ctl.fn_eq_prev": "EQ profile −"
 }

@@ -4,6 +4,33 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- The tuner reads a bass: one note from 25 Hz up, below a five-string's low B (it stopped at 52 Hz, so a bass's low E
+  showed nothing). Only the notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50; every other
+  note reads as before, and the six-string view works as before (to tune a bass, turn it off: a bass string's
+  harmonics can bring it up). See [docs/tuner_low.md](docs/tuner_low.md).
+- Volumes for every jack: Settings › `Input and output` › `Volumes` (tap the group again) gives the input, FX
+  return, AUX IN, Out L, Out R and FX send a volume of their own, 0 to 100 (100 is the jack as it comes, 50 is
+  −12 dB). They work with the plain I/O, where the FX loop jacks are the FX Loop block's, and with the expanded I/O,
+  where rows of the chain start or end at the FX return, the FX send or the aux in; the screen says which, and tags
+  the jack a row uses. The bar at the top chooses what the **MASTER** knob turns: `L + R` (as the pedal comes, each
+  output at its volume), or `L`, `R` or `Send` alone, the other outputs then following only their volume on the
+  screen. Changing it moves no output: an output leaving the knob keeps its level as its volume, and the knob waits
+  (`Turn MASTER to 65 to take over`) until it is turned to the level of the output it takes. Also in waveod Studio,
+  Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
+- Ten output EQ profiles, and the outputs the EQ is on. Each profile is a whole EQ with a name (for the PA, the
+  headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename` it
+  or `Copy to...` another. The profiles are global, not per preset. The footswitch and MIDI functions
+  `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −` switch from the floor. `Outputs` puts the EQ
+  on `L`, `R` and/or `SEND` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
+  and the screen says so. Every change of the EQ now glides instead of jumping, so a profile can be switched while
+  playing; held still on `L + R` the EQ is the original's, bit for bit. Also in waveod Studio, Global ›
+  `Output EQ`. See [docs/eq_profiles.md](docs/eq_profiles.md).
+- Pro EQ, a new effect in EQ: the global EQ as a block you can put anywhere in the chain. The same low cut, low
+  shelf, four bands, high shelf, high cut and level, with the same filters. A block has 15 knobs, so the Q is fixed
+  at 0.71 (the global EQ's default); the cuts read `Off` at their far end and a band at 0 dB is left out. It comes
+  with the firmware.
+- waveod Studio: a new version of the app could open with the previous one's page, kept in the window's cache,
+  and miss its new screens. The cache is now emptied whenever the page changes.
 - Two ways for a modulator to follow how you pick. A new modulator type, **Pick**, gives a parameter one value per
   pick: how hard it was, from `Softest` (0 %, -30 dB by default) to `Hardest` (100 %, -10 dB), and the value stays
   until the next pick (sliding there in `Slide`, 10 ms). Picks more than 12 dB under `Softest` leave it as it is. Its
