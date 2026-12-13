@@ -72,8 +72,9 @@ instrumentos e afinações para os quais as seis colunas não foram feitas, como
 ### Afinando um contrabaixo
 
 O afinador lê uma nota a partir de 25 Hz, o bastante para o mi grave do baixo (41 Hz), o si grave de um baixo de cinco
-cordas (31 Hz) e um de quatro cordas afinado em lá. Não há nada para ajustar: toque a corda como numa guitarra. Uma
-corda do baixo sozinha nunca mostra as seis colunas. As notas abaixo de 52 Hz demoram um pouco mais para aparecer,
+cordas (31 Hz) e um de quatro cordas afinado em lá. Antes, ajuste Settings › `Tuner` › `Six-string view` para `Off`
+(ou, no waveod Studio, Global › Tuner › Six-string view): as seis colunas são feitas para as cordas soltas da guitarra,
+e os harmônicos de uma corda do baixo podem fazê-las aparecer de vez em quando. As notas abaixo de 52 Hz demoram um pouco mais para aparecer,
 cerca de 75 a 90 ms em vez de 50, porque uma nota tão grave precisa de mais tempo para ser medida.
 
 ### Como abrir o afinador

@@ -2,7 +2,8 @@
 
 The tuner reads one note from 25 Hz up, so a bass's low E (41.2 Hz), a five-string's low B (30.9 Hz) and a
 four-string tuned down to A (27.5 Hz) show like any guitar string. There is no setting: the six-string view
-(Settings › Tuner › Six-string view) works as before, and a single bass string never lights it.
+(Settings › Tuner › Six-string view) works as before. It is made for a guitar's open strings, and a bass string's
+partials can land on them and light it now and then: to tune a bass, set Six-string view to Off.
 
 ## Why it stopped at 52 Hz
 
@@ -44,4 +45,5 @@ tuner with the six-string view on, and measures when the note first shows after 
 86 ms, every note from 52 Hz up 51 ms, the same as the short analysis alone on those notes. A note that low needs
 about two periods of signal to be measured (80 ms at 25 Hz), so that wait cannot be much shorter; the needle still
 moves every 11.6 ms once the note shows. Accuracy over the test's notes, detuned ±20 cents and with a fundamental at
-a quarter of its partials on the low ones: under 0.5 cent, always the right octave, never the six strings.
+a quarter of its partials on the low ones: under 0.5 cent, always the right octave. The test's strings
+never lit the six-string view, but a real bass's partials can (above).
