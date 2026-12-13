@@ -2,6 +2,20 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.6.5
+
+The settings screens: the lists scroll with the finger, every screen comes back to the place it was entered
+from, and the docs describe them as they are.
+
+- The settings' lists scroll with the finger: the group list, a group's page and About this pedal stay where the
+  drag left them, the cursor stops at the edge so MENU acts on a row that is shown, and a scroll that starts a
+  little sideways still scrolls.
+- Every settings screen comes back to the place it was entered from: the EQ, the tuner, the calibration, the
+  controls and the latency test return to their group, the TURBO question returns to About, and changing the
+  language or the theme no longer throws the page away.
+- `docs/controls.md` describes the settings screen as it is now: a scrolled list of twelve groups, their pages and
+  About this pedal.
+
 ## v0.6.0
 
 The fork's first major release on top of Marcos' v0.5.0: the pedal's UI gets a full visual redesign
