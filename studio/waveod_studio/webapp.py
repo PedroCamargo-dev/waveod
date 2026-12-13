@@ -1617,6 +1617,13 @@ class Api:
         self._settings_ok()
         return self._call(lambda p: p.settings())
 
+    def eq_profiles(self, op=0, profile=0, name=None):
+        """the global EQ's profiles (protocol 25): dict(playing, profiles=[dict(on, name)]), None on an older
+        waveod; op 1 renames `profile`, op 2 copies the EQ playing into it"""
+        if (self._info or {}).get('protocol', 0) < 25:
+            return None
+        return self._call(lambda p: p.eq_profiles(int(op), int(profile), name))
+
     def set_settings(self, changes):
         """settings changed as the GLOBAL screen changes them ({name: value}, 'eq': {parameter: value}); all of
         them afterwards. The pedal writes them to its flash after 2 s without changes."""
@@ -1903,6 +1910,36 @@ class Api:
                 pass
 
 
+def fresh_page(index, storage):
+    """the window's profile (storage) keeps an HTTP cache, and the page is served from the same address on every run
+    (127.0.0.1, pywebview's first port) without a no-store header (bottle's static_file drops the one pywebview
+    sets): a new build's index.html could be answered from the cache, with an older build's script. So the cache
+    is emptied whenever index.html is not the one it was last run with (TONE3000's sign-in is kept: cookies are
+    not in the cache)."""
+    import hashlib
+    import shutil
+    try:
+        with open(index, 'rb') as f:
+            stamp = hashlib.sha1(f.read()).hexdigest()
+    except OSError:
+        return
+    mark = os.path.join(storage, 'page.sha1')
+    try:
+        with open(mark) as f:
+            if f.read().strip() == stamp:
+                return
+    except OSError:
+        pass
+    for sub in ('Cache', 'Code Cache'):
+        shutil.rmtree(os.path.join(storage, 'EBWebView', 'Default', sub), ignore_errors=True)
+    try:
+        os.makedirs(storage, exist_ok=True)
+        with open(mark, 'w') as f:
+            f.write(stamp)
+    except OSError:
+        pass
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='waveod_studio --web')
     ap.add_argument('--emu', metavar='FW.bin', help=tr('py.arg_emu'))
@@ -1924,10 +1961,12 @@ def main(argv=None):
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window
     window.events.closed += api._close
-    # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. The Studio's own page is
-    # served with no-store, so nothing of it is cached; its preferences are the backend's (prefs.json)
-    webview.start(http_server=not a.dev, debug=a.debug, private_mode=False,
-                  storage_path=os.path.join(LOG_DIR, 'webview'))
+    # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. Its HTTP cache is emptied
+    # when the page changes (fresh_page); the page's preferences are the backend's (prefs.json)
+    storage = os.path.join(LOG_DIR, 'webview')
+    if not a.dev:
+        fresh_page(index, storage)
+    webview.start(http_server=not a.dev, debug=a.debug, private_mode=False, storage_path=storage)
     return 0
 
 

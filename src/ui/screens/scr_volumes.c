@@ -1,0 +1,254 @@
+/*
+ * Volumes (Settings › Input and output › Volumes), in the rounded style (ui/theme.h): each jack's own volume, 0..100,
+ * and what the MASTER knob turns (model/io_volume.h, settings.io_vol / master_out).
+ *
+ * Bar: "Volumes", under it the I/O mode (normal, or expanded when a row of the chain starts or ends at a jack of its
+ * own) and what MENU does, or in amber that the knob is held until it is turned to a level; at its right MASTER and
+ * its outputs as segments: L + R (as the pedal comes), L, R, Send. Body: two rows of three cards like the knob
+ * dock's, Inputs (Input, FX return, Aux in) over Outputs (Out L, Out R, FX send), the selected row ringed; under
+ * them two lines on the mode and on what MASTER turns. A card shows the volume and its bar; "Row 2" on a jack a
+ * row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with one output alone
+ * that card is grey and shows the knob's level (its knob turns nothing).
+ *
+ * Controls: MENU turns or press = the other row, knobs 1-3 = the selected row's volumes, EXIT or GLOBAL = back.
+ * Touch: tap a card = its row, drag it sideways = its volume, tap a segment = what MASTER turns. Changes are heard at
+ * once and stored when the screen is left.
+ */
+#include "model/io_volume.h"
+#include "model/route.h"
+#include "model/settings.h"
+#include "ui/i18n.h"
+#include "ui/theme.h"
+#include "ui/ui_internal.h"
+#include "ui/widgets/dock.h"
+#include "ui/widgets/top_bar.h"
+#include "platform/sdram.h"
+#include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
+
+#define LABEL_H   20
+#define IN_LABEL  (UI_TOPBAR_H + 6)
+#define IN_DOCK   (IN_LABEL + LABEL_H)
+#define OUT_LABEL (IN_DOCK + UI_DOCK_H)
+#define OUT_DOCK  (OUT_LABEL + LABEL_H)
+#define INFO_Y    (OUT_DOCK + UI_DOCK_H + 4)
+#define INFO_LH   18
+#define DRAG_PX   3                         /* finger travel per step of a volume */
+
+static const uint16_t jack_names[SETTINGS_JACKS] = { MSG_VOLUMES_INPUT, MSG_VOLUMES_RETURN, MSG_VOLUMES_AUX,
+                                                     MSG_VOLUMES_OUT_L, MSG_VOLUMES_OUT_R, MSG_VOLUMES_SEND };
+
+static struct {
+    struct dock dock[2];                    /* inputs, outputs */
+    lv_obj_t *label[2], *info[2];
+    int row;                                /* the row the knobs turn: 0 inputs, 1 outputs */
+    int drag_start, drag_jack;
+    int seen_level, seen_held, seen_at;     /* what tick last saw of the knob */
+} s SDRAM_BSS;
+
+static int clamp(int v, int lo, int hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* the row of the chain that starts (inputs) or ends (the FX send) at a jack, 0 = none: the expanded I/O */
+static int row_at(const struct ui_ctx *ui, int jack)
+{
+    struct route_ends e[ROUTE_ROWS];
+    if (!route_ends(&ui->rig->preset.route, e))
+        return 0;
+    for (int r = 0; r < route_rows(&ui->rig->preset.route); r++) {
+        if ((jack == JACK_RETURN && e[r].src == REND_RTN) || (jack == JACK_AUX && e[r].src == REND_AUX) ||
+            (jack == JACK_SEND && e[r].dst == REND_SND))
+            return r + 1;
+    }
+    return 0;
+}
+
+static int expanded(const struct ui_ctx *ui)
+{
+    return row_at(ui, JACK_RETURN) || row_at(ui, JACK_AUX) || row_at(ui, JACK_SEND);
+}
+
+/* the output MASTER turns alone, -1 with L + R */
+static int knob_alone(const struct settings *st)
+{
+    switch (st->master_out) {
+    case MASTER_L:    return JACK_OUT_L;
+    case MASTER_R:    return JACK_OUT_R;
+    case MASTER_SEND: return JACK_SEND;
+    default:          return -1;
+    }
+}
+
+static void change(struct ui_ctx *ui, int jack, int d)
+{
+    struct settings *st = ui->settings;
+    if (!d || jack == knob_alone(st))       /* the knob's alone: the screen does not set it */
+        return;
+    st->io_vol[jack] = (uint8_t)clamp(st->io_vol[jack] + d, 0, 100);
+    io_volume_apply(st);
+    ui->rev++;
+}
+
+static void select_row(struct ui_ctx *ui, int row)
+{
+    s.row = row & 1;
+    ui->rev++;
+}
+
+/* ---------------------------------------------------------------- touch */
+
+static void on_card(struct ui_ctx *ui, const struct gesture *g)
+{
+    int jack = g->tag;
+    if (g->kind == GESTURE_TAP) {
+        select_row(ui, jack >= JACK_OUT_L);
+    } else if (g->kind == GESTURE_DRAG && !g->vertical) {
+        if (g->first) {
+            s.drag_start = 0;
+            s.drag_jack = jack;
+            if ((jack >= JACK_OUT_L) != s.row)
+                select_row(ui, jack >= JACK_OUT_L);
+        }
+        int steps = g->dx / DRAG_PX;
+        if (steps != s.drag_start) {
+            change(ui, s.drag_jack, steps - s.drag_start);
+            s.drag_start = steps;
+        }
+    }
+}
+
+static void on_target(int i)
+{
+    struct ui_ctx *ui = ui_context();
+    if (io_volume_target(ui->settings, i))
+        ui->rev++;
+}
+
+/* ---------------------------------------------------------------- drawing */
+
+static void create(struct ui_ctx *ui, lv_obj_t *root)
+{
+    (void)ui;
+    static const int label_y[2] = { IN_LABEL, OUT_LABEL }, dock_y[2] = { IN_DOCK, OUT_DOCK };
+    for (int r = 0; r < 2; r++) {
+        s.label[r] = theme_label(root, &font_label_14, C_SECOND, 0);
+        lv_obj_set_pos(s.label[r], UI_GUTTER + 2, label_y[r]);
+        theme_one_line(s.label[r], UI_W - 2 * UI_GUTTER);
+        dock_create_at(&s.dock[r], root, dock_y[r]);
+        dock_ringed(&s.dock[r]);
+        for (int i = 0; i < DOCK_CELLS; i++)
+            gesture_bind(s.dock[r].cell[i].box, on_card, r * 3 + i);
+        s.info[r] = theme_label(root, &font_label_14, C_SECOND, 0);
+        lv_obj_set_pos(s.info[r], UI_GUTTER + 2, INFO_Y + r * INFO_LH);
+        theme_one_line(s.info[r], UI_W - 2 * UI_GUTTER);
+    }
+    s.drag_jack = -1;
+}
+
+static void enter(struct ui_ctx *ui)
+{
+    (void)ui;
+    s.seen_level = -1;
+}
+
+static void leave(struct ui_ctx *ui)
+{
+    if (settings_save(ui->settings, &ui->rig->src))
+        ui_toast(T(MSG_SETTINGS_SAVE_FAILED));
+}
+
+static void card(struct ui_ctx *ui, int jack)
+{
+    const struct settings *st = ui->settings;
+    struct dock *d = &s.dock[jack >= JACK_OUT_L];
+    int i = jack % 3, level = jack >= JACK_OUT_L ? io_volume_level(st, jack) : st->io_vol[jack];
+    char value[16], tag[24] = "";
+    uint32_t tag_col = C_SECOND;
+    int quiet = 0;
+    lv_snprintf(value, sizeof value, "%d", level);
+    if (jack == knob_alone(st)) {           /* the knob's only */
+        lv_snprintf(tag, sizeof tag, "MASTER");
+        tag_col = C_ACCENT;
+        quiet = 1;
+    } else if (st->master_out == MASTER_LR && io_volume_on_knob(st, jack)) {
+        lv_snprintf(tag, sizeof tag, "\xC3\x97 MASTER");
+    } else {
+        int row = row_at(ui, jack);
+        if (row)
+            lv_snprintf(tag, sizeof tag, T(MSG_VOLUMES_ROW), row);
+    }
+    dock_set_source(d, i, T(jack_names[jack]), tag, tag_col, value, level / 100.0f, C_ACCENT, quiet);
+}
+
+static void refresh(struct ui_ctx *ui)
+{
+    const struct settings *st = ui->settings;
+    int at, held = io_volume_held(&at), exp = expanded(ui);
+    char note[96];
+    if (held) {
+        lv_snprintf(note, sizeof note, T(MSG_VOLUMES_CATCH), at);
+        top_bar_sub_note_col(T(MSG_SETTINGS_VOLUMES), note, C_WARN);
+    } else {
+        top_bar_sub_note(T(MSG_SETTINGS_VOLUMES), T(exp ? MSG_VOLUMES_NOTE_EXPANDED : MSG_VOLUMES_NOTE_NORMAL));
+    }
+    const char *targets[SETTINGS_MASTER_OUTS] = { "L + R", "L", "R", T(MSG_VOLUMES_SEND_SHORT) };
+    top_bar_segments(targets, SETTINGS_MASTER_OUTS, st->master_out < SETTINGS_MASTER_OUTS ? st->master_out : 0,
+                     on_target);
+    top_bar_status("MASTER", 0);
+
+    theme_set_text(s.label[0], T(MSG_VOLUMES_INPUTS));
+    theme_set_text(s.label[1], T(MSG_VOLUMES_OUTPUTS));
+    for (int r = 0; r < 2; r++) {
+        theme_set_color(s.label[r], r == s.row ? C_PRIMARY : C_SECOND);
+        for (int i = 0; i < DOCK_CELLS; i++)
+            dock_ring(&s.dock[r], i, r == s.row);
+    }
+    for (int j = 0; j < SETTINGS_JACKS; j++)
+        card(ui, j);
+
+    theme_set_text(s.info[0], T(exp ? MSG_VOLUMES_INFO_EXPANDED : MSG_VOLUMES_INFO_NORMAL));
+    int alone = knob_alone(st);
+    if (alone >= 0) {
+        char line[96];
+        lv_snprintf(line, sizeof line, T(MSG_VOLUMES_INFO_ALONE), T(jack_names[alone]));
+        theme_set_text(s.info[1], line);
+    } else {
+        theme_set_text(s.info[1], T(MSG_VOLUMES_INFO_LR));
+    }
+}
+
+/* the knob's level (one output alone) and its hold are on screen: redraw when they move */
+static void tick(struct ui_ctx *ui)
+{
+    int alone = knob_alone(ui->settings), at, held = io_volume_held(&at);
+    int level = alone >= 0 ? io_volume_level(ui->settings, alone) : 0;
+    if (level != s.seen_level || held != s.seen_held || at != s.seen_at) {
+        s.seen_level = level;
+        s.seen_held = held;
+        s.seen_at = at;
+        ui->rev++;
+    }
+}
+
+static int input(struct ui_ctx *ui, const struct input_event *ev)
+{
+    if (ui_turned(ev, ENC_MENU) || ui_pressed(ev, BTN_MENU)) {
+        select_row(ui, !s.row);
+        return 1;
+    }
+    for (int k = ENC_KNOB1; k <= ENC_KNOB3; k++) {
+        int d = ui_turned(ev, k);
+        if (d) {
+            change(ui, s.row * 3 + (k - ENC_KNOB1), d);
+            return 1;
+        }
+    }
+    if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_GLOBAL)) {
+        ui_back();
+        return 1;
+    }
+    return 0;
+}
+
+const struct screen screen_volumes = { create, enter, refresh, input, leave, tick };

@@ -161,7 +161,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 24                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 25                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -179,7 +179,8 @@
                                                deleted (0x1F000029), 23: the edited preset's links and modulators
                                                played without storing them (0x1F00002A), 24: the modulated
                                                parameters in the meters, the scenes' blocks and values in the rig
-                                               and EDIT_SCENE_FILL (wv_rig_msgs.c) */
+                                               and EDIT_SCENE_FILL (wv_rig_msgs.c), 25: the global EQ's profiles
+                                               (0x1F00002B; the settings 45 and 46) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -817,6 +818,7 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_SCREEN: screen(m); break;
     case CMD_WV_SETTINGS:
     case CMD_WV_SETTINGS_PUT: msg_waveod_settings(m); break;
+    case CMD_WV_EQ_PROFILES: msg_waveod_eq_profiles(m); break;
     case CMD_WV_BENCH_ELF:
     case CMD_WV_BENCH:
     case CMD_WV_PROFILE: msg_waveod_bench(m); break;

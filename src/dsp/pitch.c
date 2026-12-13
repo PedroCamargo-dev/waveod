@@ -2,9 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#define WINDOW     512                      /* integration window */
-#define TAU_MIN    20                       /* 1.1 kHz */
-#define TAU_MAX    424                      /* 52 Hz; WINDOW + TAU_MAX + 1 <= PITCH_N */
+/* the guitar's: integration window of 512, periods from 20 (1.1 kHz) to 424 samples (52 Hz) */
+static const struct pitch_cfg guitar = { PITCH_RATE, PITCH_N, 512, 20, 424 };
+
 #define THRESHOLD  0.15f                    /* first dip of the normalised difference below this */
 #define MIN_LEVEL  0.0005f                  /* RMS below this is silence */
 
@@ -24,15 +24,20 @@ float pitch_log2(float x)
     return (float)e + ln * 1.44269504f;
 }
 
-void pitch_detect(const float *x, struct pitch_result *out)
+static float d[PITCH_TAU_LIMIT + 2];            /* the difference function (the main loop's only: the tuner) */
+
+/* Inlined into each caller, so the guitar's analysis keeps its constant loop bounds. */
+static inline __attribute__((always_inline)) void detect(const float *x, const struct pitch_cfg *c,
+                                                          struct pitch_result *out)
 {
-    static float d[TAU_MAX + 2];
+    const int N = c->n, WINDOW = c->window, TAU_MIN = c->tau_min;
+    const int TAU_MAX = c->tau_max <= PITCH_TAU_LIMIT ? c->tau_max : PITCH_TAU_LIMIT;
     memset(out, 0, sizeof *out);
 
     float energy = 0;
-    for (int j = 0; j < PITCH_N; j++)
+    for (int j = 0; j < N; j++)
         energy += x[j] * x[j];
-    out->level = energy / PITCH_N;
+    out->level = energy / (float)N;
     if (out->level < MIN_LEVEL * MIN_LEVEL)
         return;
     /* out->level holds the mean square until here */
@@ -89,9 +94,19 @@ void pitch_detect(const float *x, struct pitch_result *out)
         if (d[tau] < d[m])
             m = tau;
     float tau = (float)m;
-    float a = d[m - 1], b = d[m], c = d[m + 1];
-    float den = a - 2 * b + c;
+    float a = d[m - 1], b = d[m], e = d[m + 1];
+    float den = a - 2 * b + e;
     if (den > 0)
-        tau += 0.5f * (a - c) / den;
-    out->hz = PITCH_RATE * (float)k / tau;
+        tau += 0.5f * (a - e) / den;
+    out->hz = c->rate * (float)k / tau;
+}
+
+void pitch_detect(const float *x, struct pitch_result *out)
+{
+    detect(x, &guitar, out);
+}
+
+void pitch_detect_cfg(const float *x, const struct pitch_cfg *c, struct pitch_result *out)
+{
+    detect(x, c, out);
 }

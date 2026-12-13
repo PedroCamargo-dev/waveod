@@ -9,9 +9,12 @@
  * press = type it. SAVE or Done = keep the name, EXIT = back without changes. Either way the save screen comes
  * back; the name is written with the preset.
  *
+ * Also a global EQ profile's name (ui->name_eq, from the EQ screen's profiles), stored at once.
+ *
  * Also the overclock's confirmation (ui->name_turbo, from GLOBAL's CPU CLOCK): a warning on top first, then the
  * word TURBO typed and Done turn it on; anything else typed stays here, EXIT leaves it off.
  */
+#include "model/eq_profile.h"
 #include "model/favorites.h"
 #include "model/settings.h"
 #include "ui/i18n.h"
@@ -152,6 +155,10 @@ static void finish(struct ui_ctx *ui, int keep)
     if (ui->name_turbo) {
         if (keep && !turbo_done(ui))
             return;                         /* another word: the keyboard stays */
+    } else if (keep && ui->name_eq >= 0) {
+        if (eq_profile_rename(ui->name_eq, s.name))
+            ui_toast(T(MSG_EQ_SAVE_FAILED));
+        ui_changed();
     } else if (keep && naming_favorite(ui)) {
         if (!favorite_done(ui))
             return;                         /* asked about a clash: the keyboard stays */
@@ -175,6 +182,7 @@ static void finish(struct ui_ctx *ui, int keep)
     ui->name_key = -1;
     ui->name_fav_slot = ui->name_fav = -1;
     ui->name_turbo = 0;
+    ui->name_eq = -1;
     ui_back();
 }
 
@@ -256,7 +264,11 @@ static void enter(struct ui_ctx *ui)
         return;
     }
     ui->name_turbo = 0;
-    if (naming_favorite(ui)) {
+    if (ui->name_eq >= 0) {
+        memset(s.name, 0, sizeof s.name);
+        eq_profile_name(ui->name_eq, s.name);
+        s.max = EQ_PROFILE_NAME;
+    } else if (naming_favorite(ui)) {
         static struct favorite f;
         char model[32] = "";
         if (ui->name_fav >= 0 && favorites_get(ui->name_fav, &f) == 0)
@@ -289,6 +301,9 @@ static void bar(struct ui_ctx *ui)
     if (ui->name_turbo) {
         lv_snprintf(note, sizeof note, T(MSG_TURBO_NOTE), settings_cpu_mhz[ui->name_turbo]);
         lv_snprintf(title, sizeof title, "%s", T(MSG_TURBO_BAR));
+    } else if (ui->name_eq >= 0) {
+        lv_snprintf(title, sizeof title, T(MSG_NAME_BAR_EQ), ui->name_eq + 1);
+        note[0] = 0;
     } else if (naming_favorite(ui)) {
         lv_snprintf(title, sizeof title, "%s", T(ui->name_fav >= 0 ? MSG_NAME_BAR_FAV_RENAME : MSG_NAME_BAR_FAV));
         note[0] = 0;
@@ -398,6 +413,7 @@ static void leave(struct ui_ctx *ui)
     ui->name_key = -1;
     ui->name_fav_slot = ui->name_fav = -1;
     ui->name_turbo = 0;
+    ui->name_eq = -1;
 }
 
 const struct screen screen_name = { create, enter, refresh, input, leave };

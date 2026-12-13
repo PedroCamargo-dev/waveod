@@ -260,5 +260,8 @@
   "studio.ctl.c_slow": "lenta",
   "studio.ctl.c_fast": "rápida",
   "studio.ctl.hint_tap": "Toca lo que debe hacer",
-  "studio.ctl.back_key": "Volver a {k}"
+  "studio.ctl.back_key": "Volver a {k}",
+  "studio.ctl.fn_eq_n": "Perfil de EQ {n}",
+  "studio.ctl.fn_eq_next": "Perfil de EQ +",
+  "studio.ctl.fn_eq_prev": "Perfil de EQ −"
 }

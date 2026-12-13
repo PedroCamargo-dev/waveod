@@ -136,6 +136,7 @@ pages no longer act on the pedal).
 | Mode | The next mode: preset → stomp → scenes → preset (the pedal starts in the mode it was left in) |
 | Looper | The looper screen (below) |
 | Drum machine | Start / stop; RHYTHM + / - the next / previous pattern |
+| EQ profile 1-10, EQ profile - / + | waveod (codes 42..51, 40, 41): play that global EQ profile, or the previous / next one ([eq_profiles.md](eq_profiles.md)) |
 
 ### Pedals
 

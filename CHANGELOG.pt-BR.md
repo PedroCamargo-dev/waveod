@@ -2,6 +2,36 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+- O afinador lê contrabaixo: uma nota a partir de 25 Hz, abaixo do si grave de um baixo de cinco cordas (ele parava
+  em 52 Hz, então o mi grave do baixo não mostrava nada). Só as notas abaixo de 52 Hz demoram um pouco mais para
+  aparecer, cerca de 75 a 90 ms em vez de 50; todas as outras são lidas como antes, e a visualização das seis cordas
+  funciona como antes (para afinar um baixo, desligue-a: os harmônicos de uma corda do baixo podem fazê-la aparecer).
+  Veja [docs/tuner_low.md](docs/tuner_low.md).
+- Volume para cada jack: Settings › `Input and output` › `Volumes` (toque o grupo de novo) dá à entrada, ao FX
+  return, ao AUX IN, à Out L, à Out R e ao FX send um volume próprio, de 0 a 100 (100 é o jack como ele vem, 50 é
+  −12 dB). Funciona com o I/O normal, em que os jacks do FX loop são do bloco FX Loop, e com o I/O expandido, em que
+  linhas da cadeia começam ou terminam no FX return, no FX send ou no aux in; a tela diz qual dos dois e marca o
+  jack que uma linha usa. A barra do topo escolhe o que o knob **MASTER** controla: `L + R` (de fábrica, cada saída
+  no seu volume), ou só `L`, `R` ou `Send`, e as outras saídas passam a seguir só o volume da tela. Trocar não muda
+  o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`Turn
+  MASTER to 65 to take over`) até ser girado ao nível da saída que ele passa a controlar. Também no waveod Studio,
+  Global › `Volumes`. Ver [docs/io_volume.md](docs/io_volume.md).
+- Dez perfis para o EQ geral, e a escolha das saídas em que ele age. Cada perfil é um EQ inteiro com nome (para o
+  PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,
+  `Rename` ou `Copy to...` para outro. Os perfis são globais, não por preset. As funções
+  de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −` trocam pelo pé. `Outputs`
+  põe o EQ em `L`, `R` e/ou `SEND` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
+  e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
+  parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`. Ver
+  [docs/eq_profiles.md](docs/eq_profiles.md).
+- Pro EQ, um efeito novo em EQ: a EQ global como um bloco que pode ir em qualquer ponto da cadeia. O mesmo low cut,
+  low shelf, quatro bandas, high shelf, high cut e level, com os mesmos filtros. Um bloco tem 15 knobs, então o Q
+  fica fixo em 0,71 (o padrão da EQ global); os cortes mostram `Off` no extremo e uma banda em 0 dB fica de fora.
+  Ele vem junto com o firmware.
+- waveod Studio: uma versão nova do app podia abrir com a página da versão anterior, guardada no cache da janela,
+  e ficar sem as telas novas. Agora o cache é esvaziado sempre que a página muda.
 ## Unreleased
 
 - O waveod Studio importa os presets do firmware original: **Importar…** também aceita os arquivos `.prst` que o
