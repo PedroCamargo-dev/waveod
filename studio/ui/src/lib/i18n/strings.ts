@@ -1297,6 +1297,10 @@ export type MsgKey =
   | 'bar.revert_title'
   | 'bar.revert'
   | 'bar.search'
+  | 'rail.aria'
+  | 'rail.show'
+  | 'rail.hide'
+  | 'rail.bank'
   | 'bar.original_title'
   | 'bar.original'
   | 'bar.confirm'
@@ -1398,6 +1402,8 @@ export type MsgKey =
   | 'params.mod_title'
   | 'params.mod_chip'
   | 'params.scene_fill_title'
+  | 'params.type_title'
+  | 'params.type_aria'
   | 'params.block_scenes_aria'
   | 'params.block_fill'
   | 'params.block_fill_title'
@@ -3178,6 +3184,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.revert_title": "The scene's blocks, values and name as they are in the saved preset",
     "bar.revert": "Revert to how it is saved",
     "bar.search": "Search preset or place (e.g. 03B)",
+    "rail.aria": "Presets list",
+    "rail.show": "Show the presets list",
+    "rail.hide": "Hide the presets list",
+    "rail.bank": "Bank {n}",
     "bar.original_title": "Preset of the original firmware",
     "bar.original": "original",
     "bar.confirm": "{label} has unsaved changes. Switch to {to}?",
@@ -3279,6 +3289,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "MOD {n} moves it between {from} and {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "This value (scene {n}) in every scene",
+    "params.type_title": "Double-click to type a value",
+    "params.type_aria": "{name}: type a value, Enter to set it",
     "params.block_scenes_aria": "On or off in each scene",
     "params.block_fill": "Same in every scene",
     "params.block_fill_title": "On or off as in scene {n}, in every scene",
@@ -5058,6 +5070,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.revert_title": "Blocos, valores e nome da cena como estão no preset salvo",
     "bar.revert": "Reverter como está salva",
     "bar.search": "Buscar preset ou posição (ex.: 03B)",
+    "rail.aria": "Lista de presets",
+    "rail.show": "Mostrar a lista de presets",
+    "rail.hide": "Esconder a lista de presets",
+    "rail.bank": "Banco {n}",
     "bar.original_title": "Preset do firmware original",
     "bar.original": "original",
     "bar.confirm": "{label} tem alterações não salvas. Trocar para {to}?",
@@ -5159,6 +5175,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "O MOD {n} move entre {from} e {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Este valor (cena {n}) em todas as cenas",
+    "params.type_title": "Clique duas vezes para digitar um valor",
+    "params.type_aria": "{name}: digite um valor, Enter para aplicar",
     "params.block_scenes_aria": "Ligado ou desligado em cada cena",
     "params.block_fill": "Igual em todas",
     "params.block_fill_title": "Ligado ou desligado como na cena {n}, em todas as cenas",
@@ -6938,6 +6956,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.revert_title": "Los bloques, valores y nombre de la escena tal como están en el preset guardado",
     "bar.revert": "Revertir a como está guardada",
     "bar.search": "Buscar preset o lugar (p. ej. 03B)",
+    "rail.aria": "Lista de presets",
+    "rail.show": "Mostrar la lista de presets",
+    "rail.hide": "Ocultar la lista de presets",
+    "rail.bank": "Banco {n}",
     "bar.original_title": "Preset del firmware original",
     "bar.original": "original",
     "bar.confirm": "{label} tiene cambios sin guardar. ¿Cambiar a {to}?",
@@ -7039,6 +7061,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "El MOD {n} lo mueve entre {from} y {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Este valor (escena {n}) en todas las escenas",
+    "params.type_title": "Doble clic para escribir un valor",
+    "params.type_aria": "{name}: escribe un valor, Enter para aplicarlo",
     "params.block_scenes_aria": "Encendido o apagado en cada escena",
     "params.block_fill": "Igual en todas",
     "params.block_fill_title": "Encendido o apagado como en la escena {n}, en todas las escenas",
@@ -8818,6 +8842,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.revert_title": "Blöcke, Werte und Name der Szene wie im gespeicherten Preset",
     "bar.revert": "Auf gespeicherten Stand zurücksetzen",
     "bar.search": "Preset oder Platz suchen (z. B. 03B)",
+    "rail.aria": "Preset-Liste",
+    "rail.show": "Preset-Liste zeigen",
+    "rail.hide": "Preset-Liste ausblenden",
+    "rail.bank": "Bank {n}",
     "bar.original_title": "Preset der Original-Firmware",
     "bar.original": "original",
     "bar.confirm": "{label} hat ungespeicherte Änderungen. Zu {to} wechseln?",
@@ -8919,6 +8947,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "MOD {n} bewegt ihn zwischen {from} und {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Dieser Wert (Szene {n}) in allen Szenen",
+    "params.type_title": "Doppelklick, um einen Wert einzugeben",
+    "params.type_aria": "{name}: Wert eingeben, Enter übernimmt ihn",
     "params.block_scenes_aria": "An oder aus in jeder Szene",
     "params.block_fill": "In allen gleich",
     "params.block_fill_title": "An oder aus wie in Szene {n}, in allen Szenen",
@@ -10698,6 +10728,10 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "bar.revert_title": "I blocchi, i valori e il nome della scena come sono nel preset salvato",
     "bar.revert": "Ripristina com'è salvata",
     "bar.search": "Cerca preset o posizione (es. 03B)",
+    "rail.aria": "Elenco dei preset",
+    "rail.show": "Mostra l'elenco dei preset",
+    "rail.hide": "Nascondi l'elenco dei preset",
+    "rail.bank": "Banco {n}",
     "bar.original_title": "Preset del firmware originale",
     "bar.original": "originale",
     "bar.confirm": "{label} ha modifiche non salvate. Passare a {to}?",
@@ -10799,6 +10833,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "params.mod_title": "Il MOD {n} lo muove tra {from} e {to}",
     "params.mod_chip": "Mod {n}",
     "params.scene_fill_title": "Questo valore (scena {n}) in tutte le scene",
+    "params.type_title": "Doppio clic per scrivere un valore",
+    "params.type_aria": "{name}: scrivi un valore, Invio per applicarlo",
     "params.block_scenes_aria": "Acceso o spento in ogni scena",
     "params.block_fill": "Uguale in tutte",
     "params.block_fill_title": "Acceso o spento come nella scena {n}, in tutte le scene",

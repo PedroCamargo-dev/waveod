@@ -19,6 +19,20 @@ export function valueText(p: Param, v: number): string {
   return /^[%°]/.test(unit) ? num + unit : `${num} ${unit}`;
 }
 
+/** a value typed into a knob: its number (a decimal comma or point; "2.5k" is 2500) and the unit after it, lower
+ *  case ("120 ms" -> 120, "ms"); null when it does not start with a number */
+export function readTyped(text: string): { n: number; unit: string } | null {
+  const m = /^\s*([-+−]?)(\d*[.,]?\d+|\d+[.,]?)\s*(.*?)\s*$/.exec(text);
+  if (!m) return null;
+  let n = Number(m[2].replace(',', '.')) * (m[1] === '' || m[1] === '+' ? 1 : -1);
+  let unit = m[3].toLowerCase();
+  if (unit.startsWith('k')) {                   // kilo: "2.5k", "2,5 kHz"
+    n *= 1000;
+    unit = unit.slice(1).trim();
+  }
+  return Number.isFinite(n) ? { n, unit } : null;
+}
+
 /** 0..1 along the knob's travel */
 export function fraction(p: Param): number {
   return p.max > p.min ? (p.value - p.min) / (p.max - p.min) : 0;

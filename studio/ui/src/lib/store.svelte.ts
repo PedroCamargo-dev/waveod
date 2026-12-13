@@ -68,6 +68,7 @@ class Studio {
   presets = $state<PresetEntry[]>([]);
   catalogs = $state<Record<number, CatalogItem[]>>({});
   browseMenu = $state(3);
+  rail = $state(false);               // the chain screen's list of presets at the left: hidden until shown (kept in the preferences)
   toast = $state<{ text: string; kind: 'info' | 'error'; at: number; action?: { label: string; run: () => void } } | null>(null);
   dragging = $state(false);           // a knob is held: the poll leaves the parameters alone
   // the presets screen
@@ -109,7 +110,14 @@ class Studio {
       void b.setLanguage(lang).catch(() => {});
     };
     i18n.set(typeof prefs.language === 'string' ? (prefs.language as Choice) : 'system');
+    this.rail = prefs.presetRail === true;
     void this.watchLink();
+  }
+
+  /** the chain screen's list of presets shown or not, from now on */
+  showRail(on: boolean) {
+    this.rail = on;
+    void this.backend?.setPrefs({ presetRail: on }).catch(() => {});
   }
 
   get online() { return this.link?.phase === 'connected'; }

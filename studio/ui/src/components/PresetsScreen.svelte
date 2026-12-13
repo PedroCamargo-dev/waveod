@@ -2,19 +2,38 @@
   THESIS: the pedal's memory as the pedal has it: 60 banks of four footswitches, every preset's chain at a glance.
   FORM: bank rows (01 … 60) of four cards A-D; the chain under each name as a strip of its blocks' colours;
   the picked preset's details on the right. Drag a card to move it (Ctrl copies); arrows walk, Enter activates,
-  Delete deletes (asked first).
+  Delete deletes (asked first). Away to another screen and back: the list where it was, the search kept.
 -->
+<script lang="ts" module>
+  /** where the list was left (the screen is built again each time it is shown): -1 = never shown yet */
+  const kept = { scroll: -1, query: '' };
+</script>
+
 <script lang="ts">
   import Icon from './Icon.svelte';
   import PresetDetailPanel from './PresetDetail.svelte';
   import { menuInfo } from '../lib/menus';
   import { ctl } from '../lib/ctl.svelte';
   import { level } from '../lib/level.svelte';
+  import { scrollTo } from '../lib/floating';
   import { isVacant, presetLabel, studio } from '../lib/store.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { PresetEntry } from '../lib/types';
 
-  let query = $state('');
+  let query = $state(kept.query);
+  $effect(() => { kept.query = query; });
+  // back where it was, once the cards are there (the list may come after the screen); the first time, on the picked
+  // preset (the active one) instead of bank 01
+  let placed = false;
+  $effect(() => {
+    if (placed || !list || !studio.presets.length) return;
+    placed = true;
+    if (kept.scroll >= 0) list.scrollTop = kept.scroll;
+    else scrollTo(list, list.querySelector<HTMLElement>(`[data-i="${studio.picked ?? studio.rig?.index ?? 0}"]`));
+  });
+  function scrolled() {
+    if (placed && list) kept.scroll = list.scrollTop;
+  }
   let over = $state(-1);
   let dragFrom = $state(-1);
   let copying = $state(false);
@@ -144,7 +163,7 @@
     {/if}
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="banks" bind:this={list} onkeydown={key} class:picking={!!studio.placing}>
+    <div class="banks" bind:this={list} onkeydown={key} onscroll={scrolled} class:picking={!!studio.placing}>
       {#each shownBanks as { b, row } (b)}
         <div class="bank">
           <span class="num" aria-hidden="true">{String(b + 1).padStart(2, '0')}</span>
