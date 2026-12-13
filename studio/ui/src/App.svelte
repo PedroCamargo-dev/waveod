@@ -6,7 +6,8 @@
   tag and line icon; Barlow Semi Condensed throughout, tabular figures for values.
   STORY: open it, see the preset as the pedal plays it, pick a block, turn its knobs, drag models in, switch
   routing and scenes; the pedal answers every move.
-  FIRST VIEWPORT: search, category chips and the model list on the left (300px); the preset bar on top; the
+  FIRST VIEWPORT: the presets as a list at the far left (160-200px, hidden from the preset bar), then search, category
+  chips and the model list (300px); the preset bar on top; the
   routing row and the chain centred together, scaled to fit; the selected block's knob cards in a sunk panel.
   FORM: a grid of blocks with a side browser (user's choice), pedal identity (DESIGN.md).
 -->
@@ -14,6 +15,7 @@
   import TopBar from './components/TopBar.svelte';
   import StatusBar from './components/StatusBar.svelte';
   import Browser from './components/Browser.svelte';
+  import PresetRail from './components/PresetRail.svelte';
   import PresetBar from './components/PresetBar.svelte';
   import Grid from './components/Grid.svelte';
   import ParamPanel from './components/ParamPanel.svelte';
@@ -43,6 +45,15 @@
   import { updates } from './lib/updates.svelte';
   import UpdateSheet from './components/UpdateSheet.svelte';
   import { untrack } from 'svelte';
+
+  // the presets list beside the chain only in a window with room for it (PresetRail.svelte, its switch in PresetBar)
+  const RAIL_MQ = matchMedia('(min-width: 1240px)');
+  let roomy = $state(RAIL_MQ.matches);
+  $effect(() => {
+    const on = () => (roomy = RAIL_MQ.matches);
+    RAIL_MQ.addEventListener('change', on);
+    return () => RAIL_MQ.removeEventListener('change', on);
+  });
 
   $effect(() => {
     void studio.start().then(() => {
@@ -117,6 +128,7 @@
     {:else if studio.screen === 'perf'}
       <PerfScreen />
     {:else}
+      {#if studio.rail && roomy}<PresetRail />{/if}
       <Browser />
       <main>
         <PresetBar />
@@ -141,4 +153,6 @@
   .app { display: flex; flex-direction: column; height: 100%; min-width: 1100px; }
   .body { flex: 1; display: flex; min-height: 0; }
   main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  /* the presets list in a narrower window: the model list gives up some of its width too, for the preset bar */
+  @media (max-width: 1439px) { .body :global(.rail + .browser) { width: 232px; } }
 </style>

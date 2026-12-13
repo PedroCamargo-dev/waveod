@@ -7,6 +7,8 @@
   import { t, isAny } from '../lib/i18n.svelte';
 
   const rig = $derived(studio.rig);
+  // the room the bar has (the window less the model list and the presets list): fewer words as it narrows
+  let width = $state(0);
   let listOpen = $state(false);
   let filter = $state('');
   let ask = $state<number | null>(null);   // a load waiting for "discard the edits?"
@@ -84,8 +86,10 @@
   }
 </script>
 
-<div class="bar">
+<div class="bar" bind:clientWidth={width} class:narrow={width > 0 && width <= 1220} class:narrowest={width > 0 && width <= 960}>
   <div class="preset">
+    <button class="arrow rail" class:on={studio.rail} aria-pressed={studio.rail} onclick={() => studio.showRail(!studio.rail)}
+            title={t(studio.rail ? 'rail.hide' : 'rail.show')} aria-label={t('rail.show')}><Icon name="presets" size={16} stroke={2} /></button>
     <button class="arrow" aria-label={t('bar.prev')} disabled={!rig || rig.index === 0}
             onclick={() => rig && go(rig.index - 1)}><Icon name="prev" size={16} stroke={2.2} /></button>
     <button class="arrow" aria-label={t('bar.next')} disabled={!rig || rig.index === 239}
@@ -248,6 +252,9 @@
   }
   .arrow:hover:not(:disabled), .round:hover, .round.open { background: var(--raised); }
   .arrow:disabled { color: var(--faint); cursor: default; }
+  /* the presets list at the left: shown = the button raised, as a segment's picked one */
+  .rail { margin-right: 4px; color: var(--second); }
+  .rail.on { background: var(--raised); color: var(--primary); }
   .title {
     display: flex;
     align-items: baseline;
@@ -362,13 +369,18 @@
   .scenes .rename { width: 100%; height: 34px; padding: 0 10px; border-radius: 10px; background: var(--sunk); border: 0; box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; font: 600 15px var(--f-display); text-transform: uppercase; user-select: text; }
   .scenes .hint { margin: 4px 6px 6px; font-size: 13px; color: var(--second); }
   .levels { display: flex; gap: 6px; flex: none; }
-  /* narrower windows: the pills keep their icons */
-  @media (max-width: 1520px) { .ptext { display: none; } .pill:not(.save) { padding: 0 9px; } }
-  /* the window's narrowest: the scene names go to the tooltips, the preset's name keeps the room left */
-  @media (max-width: 1260px) { .group small { display: none; } .title { min-width: 0; } .bar { gap: 6px; } }
+  /* narrower (by the bar's own width, which the lists at the left take from): the pills keep their icons */
+  .narrow .ptext { display: none; }
+  .narrow .pill:not(.save) { padding: 0 9px; }
+  /* the narrowest: the scene names go to the tooltips, the preset's name keeps the room left */
+  .narrowest .group small { display: none; }
+  .narrowest .title { min-width: 0; }
+  .bar.narrowest { gap: 6px; }
+  /* the presets list is not shown in a window this narrow (App.svelte): nor its switch */
+  @media (max-width: 1239px) { .rail { display: none; } .bar .list, .bar .confirm { left: 64px; } }
 
   .scrim { position: fixed; inset: 0; z-index: 30; }
-  .list, .confirm { top: calc(100% - 6px); left: 64px; }
+  .list, .confirm { top: calc(100% - 6px); left: 104px; }
   @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
   .list { width: 380px; padding: 8px; }
   .list input {
