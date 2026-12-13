@@ -230,7 +230,6 @@ static struct {
     int drag_start, drag_row;
     int test;                               /* the crash test offered */
     int about_sel, about_top;               /* About this pedal: the cursor's row, the first row shown */
-    int keep_about;                         /* left for the TURBO question: come back to About */
     int exp_seen[2];                        /* pedal values shown */
     uint32_t lat_seen;
     uint32_t temp_seen;                     /* sysmon's seq shown */
@@ -421,7 +420,6 @@ static void change(struct ui_ctx *ui, int row, int d)
     case R_CPU_CLOCK: {                     /* at once (settings_apply); a crash with it on turns it off */
         int to = clamp(st->cpu_clock + d, 0, SETTINGS_CPU_CHOICES - 1);
         if (!st->cpu_clock && to) {         /* the overclock going on: a warning, then TURBO typed (scr_name.c) */
-            s.keep_about = s.in_sub && s.sub_group == C_ABOUT;      /* and back to this page */
             ui_name_turbo(to);
             break;
         }
@@ -863,13 +861,9 @@ static void enter(struct ui_ctx *ui)
     (void)ui;
     for (int n = 0; n < 2; n++)
         s.exp_seen[n] = -1;
-    /* back from the TURBO question (the overclock turned on in About): that page again, the group list still on
-       the System group; any other entry starts at the top */
-    s.in_sub = s.keep_about && s.sub_group == C_ABOUT;
-    s.group_sel = s.in_sub ? C_ABOUT : 0;
-    s.group_top = 0;
-    list_col_keep(&s.group_top, s.group_sel, GROUP_VIS, CARDS);
-    s.keep_about = 0;
+    /* the place is kept: coming back from a screen a group opens (the tuner, the EQ, the calibration, the
+       controls, the latency test) returns to that group, and a screen rebuilt for a language or a theme stays
+       on the page it was on. The statics at zero are the top of the list, a fresh start. */
     s.follow = 1;                           /* the cursor's row in view */
 }
 
@@ -877,7 +871,6 @@ static void leave(struct ui_ctx *ui)
 {
     if (diag_shown())
         diag_toggle();
-    /* s.keep_about stays for enter(): the name screen always comes back here (the TURBO question) */
     int err = settings_save(ui->settings, &ui->rig->src);
     err |= globals_save(ui->globals, &ui->rig->src);
     if (err)
