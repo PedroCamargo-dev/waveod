@@ -223,6 +223,7 @@ static struct {
     int sub_group;                           /* which group's sub-screen is open */
     int sub_top;                             /* scroll position in sub-screen */
     int sub_sel;                             /* cursor row in sub-screen */
+    int follow;                              /* the cursor moved: the next refresh brings it into view */
     struct list_col about;
     lv_obj_t *about_value[LIST_COL_MAX], *about_caret[LIST_COL_MAX];
     uint32_t about_value_set[LIST_COL_MAX];
@@ -250,6 +251,16 @@ static int iabs(int v)
 static int drag_is_horizontal(const struct gesture *g)
 {
     return !g->vertical && iabs(g->dx) > 2 * iabs(g->dy);
+}
+
+/* the finger scrolled the cursor out of view: it stops at the edge, so the ring stays on screen and MENU acts
+   on a row that is shown */
+static void keep_cursor(int *sel, int top, int vis)
+{
+    if (*sel < top)
+        *sel = top;
+    else if (*sel > top + vis - 1)
+        *sel = top + vis - 1;
 }
 
 static void show(lv_obj_t *o, int on)
@@ -792,6 +803,7 @@ static void on_about(struct ui_ctx *ui, const struct gesture *g)
     }
     int i = list_col_touch(&s.about, g, &s.about_top, ABOUT_ROWS);
     if (i == -2) {
+        keep_cursor(&s.about_sel, s.about_top, ABOUT_VIS);
         ui->rev++;
     } else if (i >= 0) {
         s.about_sel = i;
@@ -854,6 +866,7 @@ static void enter(struct ui_ctx *ui)
     s.group_sel = 0;
     s.group_top = 0;
     s.in_sub = 0;
+    s.follow = 1;                           /* the cursor's row in view */
 }
 
 static void leave(struct ui_ctx *ui)
@@ -888,7 +901,11 @@ static void tick(struct ui_ctx *ui)
 
 static void refresh_list(struct ui_ctx *ui)
 {
-    list_col_keep(&s.group_top, s.group_sel, GROUP_VIS, CARDS);
+    if (s.follow)                           /* the cursor moved (MENU): bring it into view, else leave the
+                                               list where the finger scrolled it */
+        list_col_keep(&s.group_top, s.group_sel, GROUP_VIS, CARDS);
+    s.follow = 0;
+    list_col_clamp(&s.group_top, GROUP_VIS, CARDS);
     list_col_thumb(&s.group_list, s.group_top, CARDS);
     for (int i = 0; i < GROUP_VIS; i++) {
         int c = s.group_top + i;
@@ -912,7 +929,10 @@ static void refresh_list(struct ui_ctx *ui)
 
 static void refresh_about(struct ui_ctx *ui)
 {
-    list_col_keep(&s.about_top, s.about_sel, ABOUT_VIS, ABOUT_ROWS);
+    if (s.follow)
+        list_col_keep(&s.about_top, s.about_sel, ABOUT_VIS, ABOUT_ROWS);
+    s.follow = 0;
+    list_col_clamp(&s.about_top, ABOUT_VIS, ABOUT_ROWS);
     list_col_thumb(&s.about, s.about_top, ABOUT_ROWS);
     for (int i = 0; i < ABOUT_VIS; i++) {
         int k = s.about_top + i, row = about_rows[k];
@@ -970,6 +990,7 @@ static void on_group_list(struct ui_ctx *ui, const struct gesture *g)
 {
     int i = list_col_touch(&s.group_list, g, &s.group_top, CARDS);
     if (i == -2) {
+        keep_cursor(&s.group_sel, s.group_top, GROUP_VIS);
         ui->rev++;
     } else if (i >= 0) {
         if (i == s.group_sel)
@@ -984,7 +1005,10 @@ static void on_group_list(struct ui_ctx *ui, const struct gesture *g)
 static void refresh_sub(struct ui_ctx *ui)
 {
     int nrows = card_rows(s.sub_group);
-    list_col_keep(&s.sub_top, s.sub_sel, ABOUT_VIS, nrows);
+    if (s.follow)
+        list_col_keep(&s.sub_top, s.sub_sel, ABOUT_VIS, nrows);
+    s.follow = 0;
+    list_col_clamp(&s.sub_top, ABOUT_VIS, nrows);
     list_col_thumb(&s.sub_list, s.sub_top, nrows);
     for (int i = 0; i < ABOUT_VIS; i++) {
         int k = s.sub_top + i;
@@ -1021,6 +1045,7 @@ static void on_sub_screen(struct ui_ctx *ui, const struct gesture *g)
     }
     int i = list_col_touch(&s.sub_list, g, &s.sub_top, nrows);
     if (i == -2) {
+        keep_cursor(&s.sub_sel, s.sub_top, ABOUT_VIS);
         ui->rev++;
     } else if (i >= 0) {
         s.sub_sel = i;
@@ -1071,6 +1096,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             s.group_sel = clamp(s.group_sel + d, 0, CARDS - 1);
             ui->rev++;
         }
+        s.follow = 1;                       /* the cursor moved: bring it into view */
         return 1;
     }
     for (int k = ENC_KNOB1; k <= ENC_KNOB3; k++) {

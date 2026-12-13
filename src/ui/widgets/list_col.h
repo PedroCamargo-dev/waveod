@@ -49,8 +49,9 @@ void list_col_name(struct list_col *c, int i, const lv_font_t *f, int x, int w, 
 /* The scroll mark for the first row shown and the rows there are (hidden when they all show). */
 void list_col_thumb(struct list_col *c, int top, int total);
 
-/* A touch on the card: a tap returns the row under the finger (top + its place; -1 past the end), a vertical drag
-   scrolls *top and returns -2, anything else -1. */
+/* A touch on the card: a tap returns the row under the finger (top + its place; -1 past the end), a drag
+   scrolls *top and returns -2 (vertically, or mostly so: a scroll that starts a little sideways still
+   scrolls), anything else -1. */
 int list_col_touch(struct list_col *c, const struct gesture *g, int *top, int total);
 
 /* The row in view (0..vis-1) at display y. */
