@@ -93,6 +93,12 @@ def main():
     body = pr.chunk(WP.MODS)
     check(pr.mods()[0] == adsr and body[16:26] == bytes([0x10, 0x27, 77, 0, 100, 1, 0x9c, 42, 0, 1]),
           'an ADSR packs as the firmware writes it (wv_preset.c) and reads back')
+    picked = webapp.mods_from([dict(WP.mod_default('adsr'), trig='pick', thresh=-99)])
+    check((picked[0]['trig'], picked[0]['thresh']) == ('pick', WP.MOD_DB_MIN), 'an ADSR in PICK mode clamped: %s' % picked[0])
+    pr.set_mods(picked)
+    body = pr.chunk(WP.MODS)
+    check(pr.mods()[:1] == picked[:1] and body[21] == 3 and body[26:28] == bytes([0, 0xc4]),
+          'the PICK mode packs as the firmware writes it (wv_preset.c) and reads back')
     t = webapp.table_from(dict(links=[link(C.A, C.ALL, C.MOMENT, C.MOD_TRIG, -1, 0),
                                       link(C.MIDI_KEY + 20, C.ALL, C.PRESS, C.MOD_TRIG, -1, 3)]))
     check([(l.key, l.action, l.arg) for l in C.Table.decode(t.encode()).links] ==

@@ -365,6 +365,7 @@ def mods_from(mods):
             x['trig'] = m.get('trig') if m.get('trig') in WP.MOD_TRIGS else 'hold'
             x['curve'] = [max(-100, min(100, int(v))) for v in (list(m.get('curve') or []) + [0, 0, 0])[:3]]
             x['retrig'] = 1 if m.get('retrig') else 0
+            x['thresh'] = max(WP.MOD_DB_MIN, min(0, int(m.get('thresh', x['thresh']))))
         out.append(x)
     while len(out) < WP.MOD_COUNT:
         out.append(WP.mod_default('off'))

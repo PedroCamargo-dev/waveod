@@ -274,8 +274,9 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     }
 
     /* modulators: {u8 index, type, shape, sync, f32 rate, u8 steps, phase, glide, i8 sens, u16 attack, release,
-       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 6 x 0}
-       instead of the steps (older builds skip its type) */
+       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 0,
+       i8 thresh, 4 x 0} instead of the steps (older builds skip its type; those from before the PICK mode read
+       trig 3 as HOLD) */
     if (preset_mods_used(&p->mods)) {
         b = open_chunk(&w, T_MODS);
         for (int i = 0; i < MOD_COUNT; i++) {
@@ -294,7 +295,7 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
             put16(&w, m->attack);
             put16(&w, m->release);
             if (m->type == MOD_ADSR) {
-                static const uint8_t zero[6];
+                static const uint8_t zero[4];
                 put16(&w, m->decay);
                 put16(&w, m->hold);
                 put8(&w, m->sustain);
@@ -302,6 +303,8 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
                 for (int k = 0; k < 3; k++)
                     put8(&w, (uint8_t)m->curve[k]);
                 put8(&w, m->retrig);
+                put8(&w, 0);
+                put8(&w, (uint8_t)m->thresh);
                 put(&w, zero, sizeof zero);
             } else {
                 put(&w, m->step, MOD_STEPS);
@@ -450,6 +453,13 @@ int wvp_decode_controls(const uint8_t *in, unsigned len, struct preset_controls 
     return decode_controls(in + 3, rd16(in + 1), out) ? 0 : -1;
 }
 
+/* a pick level's byte: MOD_DB_MIN..0 dB */
+static int8_t db_of(uint8_t b)
+{
+    int v = (int8_t)b;
+    return (int8_t)(v < MOD_DB_MIN ? MOD_DB_MIN : v > 0 ? 0 : v);
+}
+
 /* the T_MODS chunk into mods (the modulators it leaves out are left as they are) */
 static void decode_mods(const uint8_t *b, unsigned n, struct preset_mods *mods)
 {
@@ -479,6 +489,8 @@ static void decode_mods(const uint8_t *b, unsigned n, struct preset_mods *mods)
                 m->curve[k] = (int8_t)(c < -100 ? -100 : c > 100 ? 100 : c);
             }
             m->retrig = e[25] != 0;
+            if (e[27])                      /* 0: written before the PICK mode, the default stays */
+                m->thresh = db_of(e[27]);
         } else {
             memcpy(m->step, e + 16, MOD_STEPS);
         }
