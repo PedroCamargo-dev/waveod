@@ -2,6 +2,18 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## v0.6.6
+
+The parameter pages: the knob dock pages with an arrow at each end, no page numbers, and the CHAIN bar no
+longer repeats the block's place.
+
+- CHAIN, MODELS and MODULATORS page their parameters with an arrow at each end of the dock: an arrow is lit only
+  while there is a page before or after it, and the last page stops instead of wrapping. The numeric page pill
+  (`1/5 ›`) is gone.
+- The CHAIN bar no longer shows the block's place (`5 of 11`): the effect's name takes the room.
+- A vertical swipe on a dock card and MENU press still page the parameters, clamped at the ends. On the modulators
+  the ADSR's next-row preview cards are gone; the arrows page its rows.
+
 ## v0.6.5
 
 The settings screens: the lists scroll with the finger, every screen comes back to the place it was entered

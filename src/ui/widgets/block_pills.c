@@ -51,10 +51,6 @@ void block_pills_create(struct block_pills *b, lv_obj_t *parent, int y)
     theme_one_line(b->model_name, 40);
     lv_obj_set_pos(b->model_name, PAD + DOT + 6, (PILLS_H - LH_14) / 2);
     b->model_caret = theme_icon(b->model, &icon_next_12, C_SECOND);
-    b->page = pill(parent, y);
-    b->page_text = theme_label(b->page, &font_body_16, C_PRIMARY, 0);
-    lv_obj_set_pos(b->page_text, PAD, (PILLS_H - LH_14) / 2);
-    b->page_caret = theme_icon(b->page, &icon_next_12, C_SECOND);
     b->model_set = 0;
 }
 
@@ -62,7 +58,6 @@ void block_pills_y(struct block_pills *b, int y)
 {
     lv_obj_set_y(b->power, y);                      /* (LVGL leaves a value that is the same alone) */
     lv_obj_set_y(b->model, y);
-    lv_obj_set_y(b->page, y);
 }
 
 void block_pills_show(struct block_pills *b, int power, int model)
@@ -114,19 +109,4 @@ void block_pills_model(struct block_pills *b, const char *name, int on, uint32_t
     }
     lv_obj_set_width(b->model_name, nw);
     lv_obj_set_pos(b->model_caret, PAD + DOT + 6 + nw + 6, (PILLS_H - CARET) / 2);
-}
-
-int block_pills_page(struct block_pills *b, int page, int pages, int right)
-{
-    show(b->page, pages > 1);
-    if (pages <= 1)
-        return right;
-    char t[12];
-    lv_snprintf(t, sizeof t, "%d/%d", page + 1, pages);
-    int tw = text_w(t, &font_body_16), w = PAD + tw + 2 + CARET + 7, x = right - w;
-    lv_obj_set_x(b->page, x);
-    lv_obj_set_width(b->page, w);
-    theme_set_text(b->page_text, t);
-    lv_obj_set_pos(b->page_caret, PAD + tw + 2, (PILLS_H - CARET) / 2);
-    return x - PILLS_GAP;
 }

@@ -2,6 +2,18 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.6.6
+
+As páginas dos parâmetros: o dock de knobs pagina com uma seta em cada extremidade, sem números de página, e a
+barra do CHAIN não repete mais o lugar do bloco.
+
+- CHAIN, MODELS e MODULATORS paginam os parâmetros com uma seta em cada extremidade do dock: a seta acende só
+  quando há página antes ou depois, e a última página para em vez de dar a volta. A pílula numérica (`1/5 ›`)
+  saiu.
+- A barra do CHAIN não mostra mais o lugar do bloco (`5 de 11`): o nome do efeito ganha o espaço.
+- Um swipe vertical num cartão do dock e o MENU press ainda paginam, travando nas pontas. Nos moduladores os
+  cartões de próxima linha do ADSR saíram; as setas paginam as linhas.
+
 ## v0.6.5
 
 As telas de configurações: as listas rolam com o dedo, toda tela volta para o lugar de onde foi aberta, e a

@@ -1,16 +1,17 @@
 /*
  * 06 Models (browse), in the rounded style (ui/theme.h): choosing the effect of a block, or of an empty slot, in
  * three columns of rows on cards: category (its colour's dot; scrolls with the finger), type (the library's
- * subgroup) and model. Tapping a model loads it at once, so it is heard; below, a line with a hint and the page of
- * the loaded effect's parameters ("2/3 ›"), and the knob dock with those three parameters. With nothing loaded yet
+ * subgroup) and model. Tapping a model loads it at once, so it is heard; below, a line with a hint, and the knob
+ * dock with three parameters of the loaded effect and an arrow at each end: the arrows page them (there are no page
+ * numbers; a vertical swipe on a card does the same, clamped at the ends). With nothing loaded yet
  * the knobs walk category / type / model, and the dock says so. The bar: "Add an effect" (a new block) or "Replace
  * the effect", and under it the place (and the effect loaded there).
  *
  * Controls: MENU turns = the model under the cursor (whole category; the white ring), MENU press = load it; knobs
  * 1-3 = the parameters shown, or with nothing loaded category / type / model; EXIT or ‹ = back (the model stays);
  * EFX = the chain tab (not while a favorite's actions are shown).
- * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; the page button = the next
- * three parameters (round to the first); drag a card of the dock sideways = turn its knob.
+ * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; an arrow at the dock's end =
+ * the page before / after; drag a card of the dock sideways = turn its knob; swipe it up / down = the page.
  * Clone: the original's captures under "Captures", NAM captures under "NAM" with their rate at the row's end
  * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise).
  * Each column's names take one size: 20 px when every one of them fits its row, else 16 (then "...").
@@ -101,9 +102,9 @@ struct column {
 static struct {
     struct column col[COLS];
     lv_obj_t *acts[ACTIONS], *act_text[ACTIONS];
-    struct block_pills pills;               /* the page button alone */
     lv_obj_t *hint;
     struct dock dock;
+    struct dock_pager pager;
     int menus[LIB_MAX_MENUS], nmenus;
     int cat_top, grp_top, mod_top;          /* first row shown */
     int follow;                             /* the cursor moved: the next refresh scrolls the type and model
@@ -569,19 +570,33 @@ static int pages(const struct ui_ctx *ui)
 
 static void on_param(struct ui_ctx *ui, const struct gesture *g)
 {
+    /* a swipe up / down on a card: the next / previous page, clamped at the ends */
+    if (g->kind == GESTURE_DRAG_END && g->vertical) {
+        int d = gesture_swipe_y(g);
+        if (d) {
+            int to = s.page + (d < 0 ? 1 : -1);
+            if (to >= 0 && to < pages(ui)) {
+                s.page = to;
+                ui->rev++;
+            }
+        }
+        return;
+    }
     int k = s.page * 3 + g->tag;
     if (g->kind == GESTURE_DRAG && k < param_total(ui))
         ui_param_drag(ui, loaded_slot(ui), k, g);
 }
 
-/* the page button: the next three parameters, round to the first */
+/* an arrow at the end of the cards: the page before (tag -1) or after (+1), clamped at the ends */
 static void on_page(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    int n = pages(ui);
-    s.page = s.page + 1 >= n ? 0 : s.page + 1;
-    ui->rev++;
+    int to = s.page + g->tag;
+    if (to >= 0 && to < pages(ui)) {
+        s.page = to;
+        ui->rev++;
+    }
 }
 
 /* ---------------------------------------------------------------- drawing helpers */
@@ -649,15 +664,14 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.mod_key = -1;
     s.fav_font_stale = 1;
 
-    /* the line over the dock: a hint, the page button at its right */
+    /* the line over the dock: a hint; the arrows at the ends page the parameters */
     s.hint = theme_label(root, &font_label_14, C_SECOND, 0);
     theme_one_line(s.hint, AVAIL - 4);
     lv_obj_set_pos(s.hint, UI_GUTTER + 2, FOOT_Y + (PILLS_H - LH_12) / 2);
     s.hint_set = 0;
-    block_pills_create(&s.pills, root, FOOT_Y);
-    gesture_bind(s.pills.page, on_page, 0);
 
-    dock_create(&s.dock, root);
+    dock_create_inset(&s.dock, root, UI_H - UI_DOCK_H + 4, DOCK_ARROW_W);
+    dock_pager_create(&s.pager, root, UI_H - UI_DOCK_H + 4, on_page);
     for (int i = 0; i < DOCK_CELLS; i++)
         gesture_bind(s.dock.cell[i].box, on_param, i);
 
@@ -1003,9 +1017,10 @@ static void refresh_foot(struct ui_ctx *ui)
         show(s.dock.cell[i].box, !acting);
     if (s.page >= n)
         s.page = n - 1;
-    int right = block_pills_page(&s.pills, s.page, acting ? 1 : n, UI_W - UI_GUTTER);
+    dock_pager_show(&s.pager, !acting);
+    dock_pager_refresh(&s.pager, s.page, acting ? 1 : n);
     show(s.hint, !acting);
-    lv_obj_set_width(s.hint, right - UI_GUTTER - 2);
+    lv_obj_set_width(s.hint, AVAIL - 4);
     if (acting)
         return;
     hint_set(s.fav && !fv.n ? "" : T(s.fav ? MSG_BROWSE_HINT_FAVS : slot < 0 ? MSG_BROWSE_TAP_HINT
