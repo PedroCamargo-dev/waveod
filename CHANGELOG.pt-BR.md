@@ -36,6 +36,13 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois (um "auto whammy" que sempre chega
   no mesmo lugar); os gatilhos de footswitch e MIDI continuam disparando também. No waveod Studio também. Versões
   anteriores leem um ADSR no modo Palhetada como Segurando.
+- O waveod Studio importa os presets do firmware original: **Importar…** também aceita os arquivos `.prst` que o
+  editor original exporta. Antes de gravar qualquer coisa, ele lista cada bloco do preset e o que toca no lugar
+  neste pedal: o mesmo efeito, o primeiro efeito do menu com os valores padrão quando o pedal não tem aquele efeito,
+  ou nada; os blocos que tocam uma captura do Clone ou um IR de usuário vêm marcados, porque tocam o que este pedal
+  tiver naquele slot. Nome, estilo, volume, BPM, a cadeia, todos os knobs, os knobs rápidos, EXP, CTRL e as funções
+  dos footswitches vêm junto; a cadeia fica em série, como no original. Veja
+  [docs/native_presets.md](docs/native_presets.md).
 
 ## v0.5.0
 

@@ -35,6 +35,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   (-40 dB) plays its shape, whatever the note does after (an "auto whammy" that always lands in the same place);
   footswitch and MIDI triggers still play it too. In waveod Studio too. Older builds read an ADSR in Pick mode as
   While held.
+- waveod Studio imports the original firmware's presets: **Import…** also takes the `.prst` files the original
+  editor exports. Before anything is written it lists each block of the preset and what plays there on this pedal:
+  the same effect, the menu's first effect with its default values when the pedal has no such effect, or nothing;
+  the blocks that play a Clone capture or a user IR are marked, since they play what this pedal holds in that slot.
+  Name, style, volume, BPM, the chain, every knob, the quick knobs, EXP, CTRL and the footswitch functions come
+  across; the chain is in series, as on the original. See [docs/native_presets.md](docs/native_presets.md).
 
 ## v0.5.0
 
