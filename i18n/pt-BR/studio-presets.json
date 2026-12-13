@@ -290,6 +290,7 @@
   "studio.rail.aria": "Lista de presets",
   "studio.rail.show": "Mostrar a lista de presets",
   "studio.rail.hide": "Esconder a lista de presets",
+  "studio.rail.bank": "Banco {n}",
   "studio.bar.original_title": "Preset do firmware original",
   "studio.bar.original": "original",
   "studio.bar.confirm": "{label} tem alterações não salvas. Trocar para {to}?",

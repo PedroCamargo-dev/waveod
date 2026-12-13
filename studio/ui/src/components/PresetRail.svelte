@@ -1,6 +1,6 @@
 <!--
-  The pedal's presets as a column at the chain screen's left: place and name ("50A  CLEAN SKY"), one row each, the
-  banks a little apart. A click loads one (unsaved edits are asked about first); the active one is raised, its place
+  The pedal's presets as a column at the chain screen's left: place and name ("50A  CLEAN SKY"), one row each, under a
+  heading per bank ("Bank 50") that stays at the top while its rows scroll by; the active preset's bank in a brighter one. A click loads one (unsaved edits are asked about first); the active one is raised, its place
   in amber, a dot when it has edits. The list keeps where it was scrolled while the screen is away and follows the
   active preset when it changes (the pedal's footswitches too). Hidden or shown from the preset bar (studio.rail);
   never in a window under 1240px (App.svelte), narrower under 1440px: the chain and the bar need the room. One tab stop:
@@ -20,6 +20,12 @@
   let list = $state<HTMLElement>();
   const current = $derived(studio.rig?.index ?? -1);
   const listed = $derived(studio.presets.length > 0);
+  /** the presets four by four, as the pedal's banks */
+  const banks = $derived.by(() => {
+    const out: { b: number; rows: typeof studio.presets }[] = [];
+    for (let i = 0; i < studio.presets.length; i += 4) out.push({ b: i / 4, rows: studio.presets.slice(i, i + 4) });
+    return out;
+  });
   let placed = false;
   // the first time on the active preset, centred; after that back where it was, and the active one centred only
   // when it is out of view (it may have changed while the screen was away)
@@ -29,7 +35,7 @@
     untrack(() => {
       const row = list!.querySelector<HTMLElement>(`[data-i="${i}"]`);
       if (!placed && keptScroll >= 0) list!.scrollTop = keptScroll;
-      scrollTo(list!, row, placed || keptScroll >= 0);
+      scrollTo(list!, row, placed || keptScroll >= 0, 30);   // under the bank headings
       placed = true;
     });
   });
@@ -42,12 +48,16 @@
 </script>
 
 <nav class="rail" aria-label={t('rail.aria')}>
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <ul bind:this={list} onscroll={scrolled} onkeydown={(e) => list && moveFocus(list, e)}>
-    {#each studio.presets as p (p.index)}
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="scroll" bind:this={list} onscroll={scrolled} onkeydown={(e) => list && moveFocus(list, e)}>
+    {#each banks as { b, rows } (b)}
+    <section class="bank" class:live={current >= 0 && Math.floor(current / 4) === b}>
+    <h3>{t('rail.bank', { n: String(b + 1).padStart(2, '0') })}</h3>
+    <ul>
+    {#each rows as p (p.index)}
       {@const vacant = isVacant(p)}
       {@const here = p.index === current}
-      <li class:bank={p.index % 4 === 0 && p.index > 0}>
+      <li>
         <button data-i={p.index} class:vacant class:here aria-current={here ? 'true' : undefined}
                 tabindex={here || (current < 0 && p.index === 0) ? 0 : -1}
                 onclick={() => go(p.index)}>
@@ -57,13 +67,29 @@
         </button>
       </li>
     {/each}
-  </ul>
+    </ul>
+    </section>
+    {/each}
+  </div>
 </nav>
 
 <style>
   .rail { display: flex; width: 200px; flex: none; min-height: 0; padding: 4px 0 0 20px; background: var(--bg); }
-  ul { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0 6px 16px 0; overflow-y: auto; overscroll-behavior: contain; }
-  li.bank { margin-top: 6px; }
+  .scroll { flex: 1; min-width: 0; padding: 0 6px 16px 0; overflow-y: auto; overscroll-behavior: contain; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  /* a bank's heading: on the ground, held at the top while its four rows pass under it */
+  h3 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 10px 8px 3px;
+    background: var(--bg);
+    font: 500 13px/16px var(--f-display);
+    color: var(--quiet);
+  }
+  .bank:first-child h3 { padding-top: 2px; }
+  .live h3 { color: var(--primary); font-weight: 600; }
   button {
     display: flex;
     align-items: baseline;

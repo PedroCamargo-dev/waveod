@@ -1294,6 +1294,7 @@ export type MsgKey =
   | 'rail.aria'
   | 'rail.show'
   | 'rail.hide'
+  | 'rail.bank'
   | 'bar.original_title'
   | 'bar.original'
   | 'bar.confirm'
@@ -3175,6 +3176,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "rail.aria": "Presets list",
     "rail.show": "Show the presets list",
     "rail.hide": "Hide the presets list",
+    "rail.bank": "Bank {n}",
     "bar.original_title": "Preset of the original firmware",
     "bar.original": "original",
     "bar.confirm": "{label} has unsaved changes. Switch to {to}?",
@@ -5055,6 +5057,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "rail.aria": "Lista de presets",
     "rail.show": "Mostrar a lista de presets",
     "rail.hide": "Esconder a lista de presets",
+    "rail.bank": "Banco {n}",
     "bar.original_title": "Preset do firmware original",
     "bar.original": "original",
     "bar.confirm": "{label} tem alterações não salvas. Trocar para {to}?",
@@ -6935,6 +6938,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "rail.aria": "Lista de presets",
     "rail.show": "Mostrar la lista de presets",
     "rail.hide": "Ocultar la lista de presets",
+    "rail.bank": "Banco {n}",
     "bar.original_title": "Preset del firmware original",
     "bar.original": "original",
     "bar.confirm": "{label} tiene cambios sin guardar. ¿Cambiar a {to}?",
@@ -8815,6 +8819,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "rail.aria": "Preset-Liste",
     "rail.show": "Preset-Liste zeigen",
     "rail.hide": "Preset-Liste ausblenden",
+    "rail.bank": "Bank {n}",
     "bar.original_title": "Preset der Original-Firmware",
     "bar.original": "original",
     "bar.confirm": "{label} hat ungespeicherte Änderungen. Zu {to} wechseln?",
@@ -10695,6 +10700,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "rail.aria": "Elenco dei preset",
     "rail.show": "Mostra l'elenco dei preset",
     "rail.hide": "Nascondi l'elenco dei preset",
+    "rail.bank": "Banco {n}",
     "bar.original_title": "Preset del firmware originale",
     "bar.original": "originale",
     "bar.confirm": "{label} ha modifiche non salvate. Passare a {to}?",

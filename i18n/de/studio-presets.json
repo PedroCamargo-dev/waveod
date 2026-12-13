@@ -290,6 +290,7 @@
   "studio.rail.aria": "Preset-Liste",
   "studio.rail.show": "Preset-Liste zeigen",
   "studio.rail.hide": "Preset-Liste ausblenden",
+  "studio.rail.bank": "Bank {n}",
   "studio.bar.original_title": "Preset der Original-Firmware",
   "studio.bar.original": "original",
   "studio.bar.confirm": "{label} hat ungespeicherte Änderungen. Zu {to} wechseln?",

@@ -55,13 +55,14 @@ export function floating(node: HTMLElement, opts: FloatingOptions) {
   };
 }
 
-/** `box` scrolled so `el` (inside it) shows in its middle; with `ifHidden`, only when it is not all in view already.
- *  The boxes around it stay where they are (scrollIntoView would move them too). */
-export function scrollTo(box: HTMLElement, el: HTMLElement | null | undefined, ifHidden = false) {
+/** `box` scrolled so `el` (inside it) shows in its middle; with `ifHidden`, only when it is not all in view already,
+ *  below the `inset` px a sticky heading covers. The boxes around it stay where they are (scrollIntoView would move them
+ *  too). */
+export function scrollTo(box: HTMLElement, el: HTMLElement | null | undefined, ifHidden = false, inset = 0) {
   if (!el) return;
   const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
   const top = r.top - b.top;
-  if (ifHidden && top >= 0 && top + r.height <= box.clientHeight) return;
+  if (ifHidden && top >= inset && top + r.height <= box.clientHeight) return;
   box.scrollTop += top - (box.clientHeight - r.height) / 2;
 }
 
