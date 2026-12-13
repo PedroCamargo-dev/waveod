@@ -2,6 +2,20 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## v0.6.5
+
+As telas de configurações: as listas rolam com o dedo, toda tela volta para o lugar de onde foi aberta, e a
+documentação as descreve como são.
+
+- As listas das configurações rolam com o dedo: a lista de grupos, a página de um grupo e About this pedal ficam
+  onde o arrasto deixou, o cursor para na borda para o MENU agir numa linha visível, e um scroll que começa um
+  pouco de lado ainda rola.
+- Toda tela das configurações volta para o lugar de onde foi aberta: a EQ, o afinador, a calibração, os controles
+  e o teste de latência voltam ao grupo, a pergunta TURBO volta ao About, e trocar o idioma ou o tema não joga
+  mais a página fora.
+- `docs/controls.md` descreve a tela de configurações como ela é agora: uma lista rolável de doze grupos, suas
+  páginas e About this pedal.
+
 ## v0.6.0
 
 Primeiro release principal do fork sobre o v0.5.0 do Marcos: a UI do pedal ganha um redesign visual
