@@ -8,7 +8,6 @@
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
 #endif
-#include "engine/pools.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
 #endif
@@ -1053,7 +1052,7 @@ void ui_tick(void)
     if (now - meter_at >= METER_MS) {
         meter_at = now;
         engine_stats(&ctx.stats);
-        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak, ctx.stats.worst_ms, pools_percent());
+        top_bar_meters(ctx.stats.in_peak, ctx.stats.out_peak_l, ctx.stats.out_peak_r, ctx.stats.worst_ms);
     }
     if (now - stats_at >= STATS_MS) {
         stats_at = now;

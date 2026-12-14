@@ -1,8 +1,8 @@
 /*
- * MENU (≡ in the top bar): a line of meters with their names (In and Out as bars, the processor's load and the
- * effects' memory in %), and the places that are not the footswitch modes as eight cards, each with a word on how it
- * is: Chain (its blocks), Tuner (the A reference), Presets (the bank), Controls, Looper (its state), Drums (playing
- * or not), Output EQ (on or off), Settings (Controls and Settings have none). A place chosen replaces the menu
+ * MENU (≡ in the top bar): the places that are not the footswitch modes as eight cards, each with a word on how it
+ * is (Chain: its blocks; Tuner: the A reference; Presets: the bank; Controls; Looper: its state; Drums: playing or
+ * not; Output EQ: on or off; Settings: Controls and Settings have none), and at the bottom the processor's load and
+ * the effects' memory in % (the levels themselves are the top bar's ladders). A place chosen replaces the menu
  * (‹ / EXIT there come back to where ≡ was tapped).
  *
  * Controls: MENU turns = a card (a white ring), MENU press = open it, EXIT = back. Touch: tap a card = open it.
@@ -23,28 +23,22 @@
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
-#define ROW_Y     (UI_TOPBAR_H + 2)          /* the meters' line */
-#define ROW_H     20
-#define ROW_X     (UI_GUTTER + 2)
-#define ROW_W     (UI_W - 2 * ROW_X)
-#define ROW_GAP   14                         /* between the four */
-#define NAME_GAP  6                          /* a name to its bar or number */
-#define BAR_H     4
-#define GRID_Y    (ROW_Y + ROW_H + 8)
+#define LH_12     14                         /* a 14 px label's line as laid out */
+#define GRID_Y    (UI_TOPBAR_H + 2)          /* the cards, under the bar */
 #define GRID_GAP  8
+#define FOOT_Y    (UI_H - 8 - LH_12)         /* the numbers' line at the bottom */
+#define CARD_H    ((FOOT_Y - 4 - GRID_Y - GRID_GAP) / 2)
+#define LOAD_GAP  16                         /* between the processor and the memory */
+#define NAME_GAP  6                          /* a name to its number */
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #define CARDS     8
 #else
 #define CARDS     6
 #endif
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - 3 * GRID_GAP) / 4)
-#define CARD_H    ((UI_H - 8 - GRID_Y - GRID_GAP) / 2)
 #define RING      2                          /* the cards' border: their ground, white under the cursor */
 #define IN_X      10                         /* the cards' insides */
 #define IN_Y      10
-#define LH_12     14
-#define LH_14     17
-#define FALL      0.85f
 
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_LOOPER, P_DRUMS, P_EQ, P_SETTINGS };
@@ -72,12 +66,9 @@ static const struct {
 
 static struct {
     lv_obj_t *card[CARDS], *icon[CARDS], *name[CARDS], *sub[CARDS];
-    lv_obj_t *meter_name[2], *track[2], *fill[2];
     lv_obj_t *load_name[2], *load[2];        /* the processor, the memory */
-    int bar_w[2];
-    float level[2];
     int sel;
-    uint32_t meter_at;
+    uint32_t subs_at;
 } s SDRAM_BSS;
 
 static void open(struct ui_ctx *ui, int i)
@@ -96,20 +87,10 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
         open(ui, g->tag);
 }
 
-static lv_obj_t *bar(lv_obj_t *parent, int w, uint32_t col)
-{
-    lv_obj_t *o = theme_box(parent, 0, 0, w, BAR_H, col);
-    lv_obj_set_style_radius(o, R_TILE, 0);
-    return o;
-}
-
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
     for (int m = 0; m < 2; m++) {
-        s.meter_name[m] = theme_label(root, &font_label_14, C_SECOND, 0);
-        s.track[m] = bar(root, 0, C_SURFACE);
-        s.fill[m] = bar(s.track[m], 0, C_TUNED);
         s.load_name[m] = theme_label(root, &font_label_14, C_SECOND, 0);
         s.load[m] = theme_label(root, &font_label_14, C_PRIMARY, 0);
     }
@@ -132,43 +113,37 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     }
 }
 
-static void enter(struct ui_ctx *ui)
-{
-    (void)ui;
-    s.level[0] = s.level[1] = 0;
-}
-
 static int text_w(const char *text, const lv_font_t *f)
 {
     return lv_text_get_width(text, strlen(text), f, 0);
 }
 
-/* the meters' line: the processor and the memory at the right (their numbers as wide as "100%", so nothing moves),
-   In and Out sharing what is left; laid out again on a refresh (the language may have changed) */
-static void layout_meters(void)
+/* The numbers' line at the bottom right: the processor and the memory, their numbers as wide as "100%" so nothing
+   moves between refreshes, laid out again on one (the language may have changed). */
+static void layout_footer(void)
 {
-    static const uint16_t meter[2] = { MSG_MENU_IN, MSG_MENU_OUT };
     static const uint16_t load[2] = { MSG_MENU_PROCESSOR, MSG_MENU_MEMORY };
-    int num_w = text_w("100%", &font_label_14), right = 0;
-    for (int m = 0; m < 2; m++) {
+    int num_w = text_w("100%", &font_label_14), x = UI_W - UI_GUTTER;
+    for (int m = 1; m >= 0; m--) {                  /* the memory at the right end */
+        x -= num_w;
+        lv_obj_set_pos(s.load[m], x, FOOT_Y);
         theme_set_text(s.load_name[m], T(load[m]));
-        right += text_w(T(load[m]), &font_label_14) + NAME_GAP + num_w + ROW_GAP;
+        int nw = text_w(T(load[m]), &font_label_14);
+        x -= nw + NAME_GAP;
+        lv_obj_set_pos(s.load_name[m], x, FOOT_Y);
+        x -= LOAD_GAP;
     }
-    int x = ROW_X, part = (ROW_W - right - ROW_GAP) / 2, label_y = ROW_Y + (ROW_H - LH_12) / 2;
-    for (int m = 0; m < 2; m++) {
-        theme_set_text(s.meter_name[m], T(meter[m]));
-        int nw = text_w(T(meter[m]), &font_label_14);
-        lv_obj_set_pos(s.meter_name[m], x, label_y);
-        s.bar_w[m] = part - nw - NAME_GAP;
-        lv_obj_set_pos(s.track[m], x + nw + NAME_GAP, ROW_Y + (ROW_H - BAR_H) / 2);
-        lv_obj_set_width(s.track[m], s.bar_w[m]);
-        x += part + ROW_GAP;
-    }
-    for (int m = 0; m < 2; m++) {
-        lv_obj_set_pos(s.load_name[m], x, label_y);
-        x += text_w(T(load[m]), &font_label_14) + NAME_GAP;
-        lv_obj_set_pos(s.load[m], x, label_y);
-        x += num_w + ROW_GAP;
+}
+
+/* the two numbers in %: the processor's load amber from 75, red from 90 (the memory moves only with the preset) */
+static void numbers(struct ui_ctx *ui)
+{
+    int p[2] = { top_bar_dsp_percent(ui->stats.worst_ms), pools_percent() };
+    for (int i = 0; i < 2; i++) {
+        char text[8];
+        lv_snprintf(text, sizeof text, "%d%%", p[i]);
+        theme_set_text(s.load[i], text);
+        theme_set_color(s.load[i], p[i] >= 90 ? C_CLIP : p[i] >= 75 ? C_ACCENT_INK : C_PRIMARY);
     }
 }
 
@@ -221,7 +196,8 @@ static void name_set(lv_obj_t *l, const char *text, const lv_font_t *f)
 static void refresh(struct ui_ctx *ui)
 {
     top_bar_sub(T(MSG_MENU_TITLE));
-    layout_meters();
+    layout_footer();
+    numbers(ui);
     /* the names in one size: 20 px when all of them fit their cards, else 14 for all (then "...") */
     const lv_font_t *f = &font_value_20;
     for (int i = 0; i < CARDS; i++)
@@ -234,29 +210,13 @@ static void refresh(struct ui_ctx *ui)
     subs(ui);
 }
 
-/* the meters, every 50 ms like the top bar's */
+/* the cards' words, every 50 ms (the looper and the drums move under the screen) */
 static void tick(struct ui_ctx *ui)
 {
     uint32_t now = lv_tick_get();
-    if (now - s.meter_at < 50)
+    if (now - s.subs_at < 50)
         return;
-    s.meter_at = now;
-    float v[2] = { top_bar_meter_pos(ui->stats.in_peak), top_bar_meter_pos(ui->stats.out_peak) };
-    for (int m = 0; m < 2; m++) {
-        s.level[m] = v[m] > s.level[m] * FALL ? v[m] : s.level[m] * FALL;
-        int w = (int)(s.level[m] * s.bar_w[m] + 0.5f);
-        if (lv_obj_get_width(s.fill[m]) != w)
-            lv_obj_set_width(s.fill[m], w);
-        theme_set_bg(s.fill[m], s.level[m] >= 21.0f / 24 ? C_CLIP : s.level[m] >= 16.0f / 24 ? C_WARN : C_TUNED);
-    }
-    /* the processor's load and the memory in %: amber from 75, red from 90 */
-    int p[2] = { top_bar_dsp_percent(ui->stats.worst_ms), pools_percent() };
-    for (int i = 0; i < 2; i++) {
-        char text[8];
-        lv_snprintf(text, sizeof text, "%d%%", p[i]);
-        theme_set_text(s.load[i], text);
-        theme_set_color(s.load[i], p[i] >= 90 ? C_CLIP : p[i] >= 75 ? C_ACCENT_INK : C_PRIMARY);
-    }
+    s.subs_at = now;
     subs(ui);
 }
 
@@ -275,4 +235,4 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     return 0;
 }
 
-const struct screen screen_menu = { create, enter, refresh, input, 0, tick };
+const struct screen screen_menu = { create, 0, refresh, input, 0, tick };

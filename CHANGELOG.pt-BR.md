@@ -2,6 +2,18 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+Os medidores da barra superior: IN, OUT L, OUT R e a carga do DSP em todas as telas.
+
+- A barra superior mostra quatro escadas de segmentos nas pontas: IN à esquerda; OUT L, OUT R e a carga do DSP à
+  direita, com os dois canais da saída separados. A escada do DSP tem uma cor só para ela inteira (âmbar a partir
+  de 75 %, vermelha a partir de 90 %), então ela lê como carga e não como nível.
+- A tela do menu mantém a carga do processador e a memória dos efeitos como números embaixo, com os nomes, e os
+  cartões dela ocupam o espaço que a antiga linha de barras deixou (5 px mais altos cada).
+- As traduções dos nomes das duas barras (`In`, `Out`) saíram do catálogo.
+- As imagens do manual e do site foram refeitas.
+
 ## v0.6.6
 
 As páginas dos parâmetros: o dock de knobs pagina com uma seta em cada extremidade, sem números de página, e a

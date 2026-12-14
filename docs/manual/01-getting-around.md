@@ -64,9 +64,11 @@ numbers 1 to 4, the microphone screen the scene. Each chapter shows them.
 
 ### The meters
 
-At the two ends of the top bar, on every screen, a ladder of small segments shows the input level (left) and the
-output level (right): green, then amber and red at the top. The menu screen shows the same two, and also how busy the
-processor is and how much of the effects' memory the preset uses, with their names and numbers.
+At the two ends of the top bar, on every screen, a ladder of small segments shows the levels: the input on the left,
+then, at the right end, the output's two channels and how busy the processor is. The levels are green, amber from
+-16 dB and red from -6 dB; the processor's ladder is one colour for the whole of it, amber from 75 % and red from
+90 %. The menu screen shows the processor's load and how much of the effects' memory the preset uses as numbers at
+the bottom, with their names.
 
 ### The knob cards
 
@@ -158,10 +160,10 @@ Settings › `Display` › `Touch mark` shows a mark where your finger touches.
 
 ![The menu screen](images/01_menu.png)
 
-Tap **≡** in the top bar to see everything that is not a home screen; no button opens it. The top line shows the
-input and output levels (`In`, `Out`), the processor load (`Processor`, in %) and the effects' memory the preset uses
-(`Memory`, in %: the fullest of the memory areas the blocks share; near 100 % a heavier block may not fit). Most
-cards show in a small line how what they open is now.
+Tap **≡** in the top bar to see everything that is not a home screen; no button opens it. At the bottom the line
+shows the processor load (`Processor`, in %) and the effects' memory the preset uses (`Memory`, in %: the fullest of
+the memory areas the blocks share; near 100 % a heavier block may not fit). Most cards show in a small line how what
+they open is now.
 
 | Card | Opens | Chapter |
 |---|---|---|
