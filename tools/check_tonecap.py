@@ -2,6 +2,7 @@
 
     python tools/check_tonecap.py --psd [--seconds 2]
     python tools/check_tonecap.py --minphase
+    python tools/check_tonecap.py --ir
 
 --psd: the Welch PSD of src/dsp/psd.h (2048-sample Hann windows, 50% overlap, the mean of |X|^2 per bin) of a
 synthetic guitar-like signal: the C side runs in the unit tests' host program, `waveod-tests --psd-apply IN OUT`
@@ -15,6 +16,14 @@ truncation to 512 taps, its half-Hann fade on the last 64 and its peak at 0.99 a
 before comparing: the taps to 1e-3, the response at the 1025 bins to 0.1 dB, the phase to 1 deg. Two curves: a
 plausible amp's (a low-mid hump, a presence peak, a top-end rolloff) and a +6 dB shelf above 2 kHz. Prints
 `minphase ok`.
+
+--ir: the deconvolution of src/dsp/deconv.h of a synthetic loopback, `waveod-tests --ir-apply IN IR` (IN is the
+return, float32). The sweep is src/dsp/sweep.h's 0.5 s 20 Hz..20 kHz log sweep, the same samples as the C
+generates (float32); the return is a 64-tap decaying system at a 124-sample delay through
+scipy.signal.fftconvolve. numpy takes the two 4096-bin spectra on the transform's own grid (the blocks' rffts
+added, as the C accumulates them), divides the correlation by the kernel and inverse-transforms; the C's 1024
+taps must agree to 1e-3 of the peak. The error against the system's own taps (band-limited to the sweep's
+20 Hz..20 kHz) and the peak's lag are reported. Prints `ir ok`.
 """
 import argparse
 import os
@@ -168,17 +177,86 @@ def check_minphase(a):
     return 0
 
 
+SWEEP_RATE = 44100
+SWEEP_SECONDS = 0.5
+SWEEP_F1, SWEEP_F2 = 20.0, 20000.0
+IR_BLOCK = 4096
+IR_TAPS = 1024
+IR_BINS = IR_BLOCK // 2 + 1
+IR_DELAY = 124
+IR_SYSTEM = 64
+
+
+def log_sweep():
+    """dsp/sweep.h's samples: the phase 2 pi f1 tau (e^(t/tau) - 1) reduced to cycles, in float32"""
+    n = int(round(SWEEP_RATE * SWEEP_SECONDS))
+    tau = SWEEP_SECONDS / np.log(SWEEP_F2 / SWEEP_F1)
+    g = np.exp(1.0 / (SWEEP_RATE * tau)) ** np.arange(n)       # f(n) / f1
+    cyc = SWEEP_F1 * tau * (g - 1.0)
+    cyc -= np.floor(cyc)
+    x = np.sin(2 * np.pi * cyc).astype(np.float32)
+    return x, (x.astype(np.float64) * g).astype(np.float32)     # the sweep and its inverse
+
+
+def spectrum(y):
+    """the 4096-bin DTFT of y: the block rffts added (dsp/deconv.c accumulates the same sum)"""
+    y = np.asarray(y, np.float64)
+    acc = np.zeros(IR_BINS, complex)
+    for n0 in range(0, len(y), IR_BLOCK):
+        blk = np.zeros(IR_BLOCK, np.float32)
+        seg = y[n0:n0 + IR_BLOCK]
+        blk[:len(seg)] = seg
+        acc += np.fft.rfft(blk)
+    return acc
+
+
+def check_ir(a):
+    from scipy import signal
+
+    rng = np.random.default_rng(5)
+    h = 0.4 * rng.uniform(0.2, 1.0, IR_SYSTEM) * np.exp(-np.arange(IR_SYSTEM) / 16.0)
+    h[0] = 0.5                                        # the direct sound is the largest tap: the peak is the lag
+    x, xinv = log_sweep()
+    y = signal.fftconvolve(x, np.r_[np.zeros(IR_DELAY), h]).astype(np.float32)
+    got = run_native(y, '--ir-apply')
+    X, Xi, Y = spectrum(x), spectrum(xinv), spectrum(y)
+    kern = X * np.conj(Xi)                                       # the sweep against the inverse: the kernel
+    corr = Y * np.conj(Xi)                                       # the return against it: the correlation
+    hf = np.where(np.abs(kern) > np.abs(kern).max() * 1e-4, corr / np.where(kern != 0, kern, 1), 0)
+    ref = np.fft.irfft(hf, IR_BLOCK)[:IR_TAPS]
+    if got.shape != ref.shape:
+        print('IR: %d taps from the C, %d from numpy' % (got.shape[0], ref.shape[0]))
+        return 1
+    err = np.abs(got.astype(np.float64) - ref).max()
+    peak = float(np.abs(got).max())
+    k = int(np.argmax(np.abs(got)))
+    # the system's own taps at the delay, for information: the sweep covers 20 Hz..20 kHz only
+    want = np.r_[np.zeros(IR_DELAY), h]
+    n = min(len(want), len(got))
+    dh = float(np.abs(got[:n] - want[:n]).max())
+    print('IR: %d taps, peak at %d (want %d), |ir| %.3f; C vs numpy %.2e of the peak (1e-3); '
+          'against the system %.2e' % (len(got), k, IR_DELAY, peak, err / peak if peak else 0.0, dh))
+    if err > 1e-3 * peak or abs(k - IR_DELAY) > 1:
+        print('IR: out of tolerance')
+        return 1
+    print('ir ok')
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--psd', action='store_true', help='the Welch PSD against numpy.fft.rfft')
     ap.add_argument('--minphase', action='store_true',
                     help='the minimum-phase FIR against scipy.signal.minimum_phase')
+    ap.add_argument('--ir', action='store_true', help='the deconvolution against numpy\'s spectra')
     ap.add_argument('--seconds', type=float, default=2.0, help='the synthetic signal (default 2)')
     a = ap.parse_args()
     if a.psd:
         return check_psd(a)
     if a.minphase:
         return check_minphase(a)
+    if a.ir:
+        return check_ir(a)
     ap.print_help()
     return 1
 

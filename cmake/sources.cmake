@@ -13,6 +13,8 @@ set(WAVEOD_APP_SOURCES
     dsp/spectrum.c
     dsp/psd.c
     dsp/minphase.c
+    dsp/sweep.c
+    dsp/deconv.c
     blocks/stereo_util.c
     blocks/gate_sc.c
     blocks/comp_sc.c
@@ -211,7 +213,7 @@ set(WAVEOD_TESTED_SOURCES
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
-    dsp/psd.c dsp/minphase.c
+    dsp/psd.c dsp/minphase.c dsp/sweep.c dsp/deconv.c
     engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
