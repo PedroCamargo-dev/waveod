@@ -2,7 +2,6 @@
 #include "fw/crc32.h"
 #include "fw/flash_map.h"
 #include "fw/wv_store.h"
-#include "platform/sdram.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -12,8 +11,10 @@
 _Static_assert(sizeof(struct tcap_header) == TCAP_HEADER_SIZE,
                "struct tcap_header must keep the design's 160 bytes");
 
-static struct wvs tcap_bank SDRAM_BSS;
-static uint8_t tcap_rec[TCAP_RECORD_SIZE] SDRAM_BSS;   /* the header and the taps on their way to the flash */
+/* main-loop buffers in the common .bss (OCRAM): SDRAM_BSS is kept for what does not need the OCRAM's speed and
+   has room reserved; the bank's state and the record on its way to the flash do not (docs/architecture.md) */
+static struct wvs tcap_bank;
+static uint8_t tcap_rec[TCAP_RECORD_SIZE];   /* the header and the taps on their way to the flash */
 
 void tcap_open(void)
 {
