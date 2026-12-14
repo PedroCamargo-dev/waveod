@@ -21,12 +21,12 @@ baixo, três de cada vez, um em cada um dos **knobs 1, 2, 3**. A linha abaixo do
   próximos três.
 - `Output EQ · push MENU to open`: o grupo abre uma tela própria (a calibração do pedal, o EQ geral, as ações de todos
   os presets, o teste de latência, `About`).
-- `Tuner · 1 of 2 · MENU for more · tap to open`: o grupo tem as duas coisas. Aperte o **knob MENU** para ver os
-  próximos ajustes; toque no grupo de novo para abrir a tela dele (o afinador).
-- `The same for every preset · saved when you leave`: todos os ajustes do grupo estão nos cartões.
+- `Tuner · tap to open`: o grupo abre a página de ajustes dele; a primeira linha, `Abrir o afinador`, abre o
+  afinador.
+- `The same for every preset · saved when you leave`: todos os ajustes do grupo estão na página dele.
 
-Um cartão de knob cinza só mostra um valor: o knob abaixo dele não faz nada, e um toque nele abre o que ele mostra (a
-calibração de um pedal, as ações de todos os presets, o teste de latência).
+Uma linha que abre uma tela mostra o que ela abre; um toque nela abre (a calibração de um pedal, as ações de todos
+os presets, o teste de latência).
 
 As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos ajustes; se isso falhar, ela diz
 `Could not save the settings`.
@@ -36,11 +36,11 @@ As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos aj
 | Controle | O que faz |
 |---|---|
 | **knob MENU**: girar | Selecionar um grupo. A página acompanha. |
-| **knob MENU**: apertar | Abrir o que o grupo abre, ou mostrar os próximos três ajustes dele (no `Tuner`, que tem as duas coisas: os próximos ajustes). |
+| **knob MENU**: apertar | Abrir o grupo: a página de ajustes dele, ou a tela que ele abre (no `Tuner`: a página de ajustes). |
 | **knobs 1, 2, 3** | Mudar o ajuste do cartão acima de cada um. |
 | **EXIT**, **GLOBAL** ou **‹** | Voltar para a tela de onde você veio. |
 | **EFX** | A cadeia. |
-| Tocar em um grupo | Selecionar o grupo. Tocar nele de novo: o mesmo que apertar o **knob MENU** (no `Tuner`: abrir o afinador). |
+| Tocar em um grupo | Selecionar o grupo. Tocar nele de novo: o mesmo que apertar o **knob MENU** (no `Tuner`: abrir a página de ajustes; a primeira linha abre o afinador). |
 | Deslizar os grupos para o lado, ou tocar em `Page 1` / `Page 2` | A outra página. |
 | Tocar em um cartão de knob | Passar o ajuste para o próximo valor (um ajuste com uma faixa sobe um passo). Um cartão cinza: abrir o que ele mostra. |
 | Arrastar um cartão de knob para o lado | Mudar o ajuste: para a direita aumenta, para a esquerda diminui. |
@@ -67,7 +67,8 @@ Página 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `Sound while tuning` | `Muted` (como vem de fábrica) silencia a saída enquanto o afinador está aberto; `On` deixa o som passar. |
 | `Tuner view` | `Needle` (como vem de fábrica), `Strobe` ou `Poly`: como o afinador mostra a nota, ou as seis cordas juntas com os cents de cada uma ([As seis cordas de uma vez](09-tuner.md#as-seis-cordas-de-uma-vez)). Tocar na escala alterna entre as três, e a tela obedece. |
 
-Tocar no grupo de novo abre o afinador (veja [Afinador](09-tuner.md#o-afinador)).
+Toque no grupo de novo para abrir esta página; a primeira linha, `Abrir o afinador`, abre o afinador (veja
+[Afinador](09-tuner.md#o-afinador)).
 
 ### `USB audio`
 

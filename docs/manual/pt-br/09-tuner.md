@@ -70,8 +70,7 @@ ou `Strobe` e o afinador só lê uma nota.
 - Pise em **A** e **B** juntos (como vem de fábrica: uma ação de todos os presets, em todos os modos; veja
   [Pares e a tecla do preset](07-controls.md#pares-e-a-tecla-do-preset) para mudar isso).
 - Na tela do menu, toque em `Tuner` ([A tela do menu](01-getting-around.md#a-tela-do-menu)).
-- Nos ajustes, selecione o grupo `Tuner` (a linha dele diz `Tuner · 1 of 2 · MENU for more · tap to open`) e toque
-  nele de novo.
+- Nos ajustes, toque no grupo `Tuner` de novo (a linha dele diz `440 Hz · mudo`) e toque em `Abrir o afinador`.
 - Um footswitch, um footswitch externo ou uma mensagem MIDI configurados para `Tuner` (veja
   [Funções](07-controls.md#funções)), ou o control change MIDI 58
   ([Mensagens MIDI fixas](07-controls.md#mensagens-midi-fixas)).

@@ -684,13 +684,13 @@ unevenly (one string momentarily clear) does not flip back and forth. Standard t
 
 The same for every preset, written to the flash when the screen is left: twelve groups as a list, five in view
 with a scroll mark at its right, each with its icon, its name and what it is set to. MENU press opens the group:
-its own page of settings, or the screen it stands for (the tuner, the calibration, the global EQ, the global
-controls, the latency test, About this pedal).
+its own page of settings, or the screen it stands for (the calibration, the global EQ, the global controls, the
+latency test, About this pedal); the Tuner's page holds its settings and a row that opens the tuner.
 
 | Group | What it holds (MENU press opens it) |
 |---|---|
 | Input and output | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); INPUT LEVEL -20..+20 dB; CAB SOUND ON: LEFT AND RIGHT / LEFT ONLY / RIGHT ONLY / NEITHER (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
-| Tuner | Opens the tuner; A4 REFERENCE 430..450 Hz; SOUND WHILE TUNING: MUTED / ON; TUNER VIEW: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three) |
+| Tuner | Opens its settings: A4 REFERENCE 430..450 Hz; SOUND WHILE TUNING: MUTED / ON; TUNER VIEW: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three); the first row, OPEN THE TUNER, opens the tuner |
 | USB audio | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; RECORDING LEVEL, COMPUTER'S SOUND, RECORDING 1 / 2, AUX IN RECORDED (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | Expression pedals | The calibrated ranges on the group's line; opens the calibration: PEDAL 1 / PEDAL 2, each with its range and the bar where the pedal is now |
 | Output EQ | OUTPUT EQ on / off; opens the EQ |

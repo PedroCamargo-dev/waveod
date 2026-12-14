@@ -2,6 +2,7 @@
   "fw.settings.a4": "Riferimento A4",
   "fw.settings.tuner_out": "Suono accordando",
   "fw.settings.tuner_view": "Vista accordatore",
+  "fw.settings.open_tuner": "Apri l'accordatore",
   "fw.settings.input_level": "Livello ingresso",
   "fw.settings.input_mode": "Ingresso",
   "fw.settings.aux": "Livello aux in",

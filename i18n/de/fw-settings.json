@@ -2,6 +2,7 @@
   "fw.settings.a4": "Referenz A4",
   "fw.settings.tuner_out": "Ton beim Stimmen",
   "fw.settings.tuner_view": "Stimmgerät-Ansicht",
+  "fw.settings.open_tuner": "Stimmgerät öffnen",
   "fw.settings.input_level": "Eingangspegel",
   "fw.settings.input_mode": "Eingang",
   "fw.settings.aux": "Aux-In-Pegel",

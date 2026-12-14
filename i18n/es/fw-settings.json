@@ -2,6 +2,7 @@
   "fw.settings.a4": "Referencia A4",
   "fw.settings.tuner_out": "Sonido al afinar",
   "fw.settings.tuner_view": "Vista del afinador",
+  "fw.settings.open_tuner": "Abrir el afinador",
   "fw.settings.input_level": "Nivel de entrada",
   "fw.settings.input_mode": "Entrada",
   "fw.settings.aux": "Nivel del aux in",

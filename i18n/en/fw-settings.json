@@ -2,6 +2,7 @@
   "fw.settings.a4": "A4 reference",
   "fw.settings.tuner_out": "Sound while tuning",
   "fw.settings.tuner_view": "Tuner view",
+  "fw.settings.open_tuner": "Open the tuner",
   "fw.settings.input_level": "Input level",
   "fw.settings.input_mode": "Input",
   "fw.settings.aux": "Aux in level",

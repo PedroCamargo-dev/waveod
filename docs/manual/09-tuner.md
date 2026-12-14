@@ -66,8 +66,7 @@ only ever reads one note.
 - Step on **A** and **B** together (as the pedal comes: an action of every preset, in every mode; see
   [Pairs and the preset key](07-controls.md#pairs-and-the-preset-key) to change it).
 - On the menu screen, tap `Tuner` ([The menu screen](01-getting-around.md#the-menu-screen)).
-- In the settings, select the `Tuner` group (its line reads `Tuner · 1 of 2 · MENU for more · tap to open`) and tap
-  it again.
+- In the settings, tap the `Tuner` group again (its line reads `440 Hz · muted`) and tap `Open the tuner`.
 - A footswitch, an external footswitch or a MIDI message set to `Tuner` (see [Functions](07-controls.md#functions)),
   or MIDI control change 58 ([Fixed MIDI messages](07-controls.md#fixed-midi-messages)).
 
