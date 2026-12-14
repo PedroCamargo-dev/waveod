@@ -6,8 +6,7 @@
 #define TRACK_H  2
 #define RING     2                  /* a named tile's ring: its border, so its content starts this far in */
 #define PAD_X    6                  /* the tag and the name from the edges */
-#define PAD_Y    5
-#define TAG_LH   14
+#define TAG_LH   14                 /* the tag's line, and the name's under it */
 #define DASH     3
 #define DASH_GAP 3
 #define C_DASH   TILE_DASH
@@ -105,13 +104,14 @@ void tile_named_create(struct tile_named *n, lv_obj_t *parent)
     lv_obj_set_style_border_opa(n->t.box, LV_OPA_TRANSP, 0);
     n->name = theme_label(n->t.box, &font_label_14, C_QUIET, 0);
     lv_label_set_long_mode(n->name, LV_LABEL_LONG_DOT);
-    lv_obj_set_pos(n->name, PAD_X - RING, PAD_Y - RING + TAG_LH);
+    lv_obj_set_pos(n->name, PAD_X - RING, RING);
     n->plus = theme_icon(n->t.box, icons_15[ICON_PLUS], C_SECOND);
     lv_obj_center(n->plus);
     lv_obj_add_flag(n->plus, LV_OBJ_FLAG_HIDDEN);
     n->dash = 0;
     n->name_set = 0;
     n->tall = -1;
+    n->top = -1;
     lv_obj_add_event_cb(n->t.box, dash_draw, LV_EVENT_DRAW_MAIN_END, n);
 }
 
@@ -120,12 +120,16 @@ void tile_named_place(struct tile_named *n, int x, int y, int w, int h)
     lv_obj_set_pos(n->t.box, x, y);
     lv_obj_set_size(n->t.box, w, h);
     int tall = h >= TILE_NAMED_H;
-    if (tall != n->tall) {                  /* the form: only when it changes (an alignment always redraws) */
+    int top = tall ? (h - 2 * RING - 2 * TAG_LH) / 2 : -1;     /* the pair centred in the tile */
+    if (tall != n->tall || top != n->top) {     /* the form: only when it changes (an alignment always redraws) */
         n->tall = (int8_t)tall;
-        if (tall)
-            lv_obj_align(n->t.text, LV_ALIGN_TOP_LEFT, PAD_X - RING, PAD_Y - RING);
-        else
+        n->top = (int8_t)top;
+        if (tall) {
+            lv_obj_align(n->t.text, LV_ALIGN_TOP_LEFT, PAD_X - RING, top);
+            lv_obj_set_pos(n->name, PAD_X - RING, top + TAG_LH);
+        } else {
             lv_obj_center(n->t.text);
+        }
     }
     lv_obj_set_size(n->name, w - PAD_X - RING - 1, TAG_LH);    /* the name may run up to the ring */
 }

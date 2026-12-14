@@ -30,6 +30,7 @@ struct tile_named {
     uint32_t dash;                  /* the dashed frame's colour, 0 = none */
     uint32_t name_set;              /* a hash of the name last given (a cut one has the dots in the label's text) */
     int8_t tall;                    /* the form laid out: 1 the tag over the name, 0 the tag alone, -1 none yet */
+    int8_t top;                     /* and where the tag's line starts, the pair centred in the tile */
 };
 
 void tile_named_create(struct tile_named *n, lv_obj_t *parent);

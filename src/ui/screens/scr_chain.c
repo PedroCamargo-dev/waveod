@@ -12,8 +12,8 @@
  * Lanes (experimental, model/route.h): every row has an end on each side. An end of the row's own is a pill (IN,
  * RTN, AUX on the left; OUT, SND on the right), an end the mode links (row 2 going on from row 1, the split, the
  * merge) a small ring on the wire; tapping either selects it, and its parameters are its source or destination,
- * its level and its pan. Third row in the bar adds a third row beside the two (the rows are then lower and show
- * the tags alone), with a split and a merge of its own that can sit on either of the other rows.
+ * its level and its pan. Third row in the bar adds a third row beside the two (the cells are then lower: their tag
+ * over their effect's name still fits), with a split and a merge of its own that can sit on either of the other rows.
  *
  * Below the grid a bar: for a block On / Off, its effect ›, ★ (save it as a favorite), Mic (on a Cab / IR block of
  * waveod's engine: the microphone screen, scr_mic.c) and Spectrum (the analyser, ui/widgets/analyzer.h); for an
@@ -88,11 +88,13 @@
 #define X0           46
 #define PITCH        66
 #define BW           59
-#define CH2          40                     /* two rows: the cells' height, row 2's top, the corridor */
-#define R1           48
-#define Y_M          44
-#define CH3          26                     /* three rows: the cells' height, from one row to the next */
-#define R3_PITCH     31
+#define CH2          50                     /* two rows: the cells' height */
+#define ROW_GAP      16                     /* the corridor between the rows: the wire and the ◆ live in it */
+#define R1           (CH2 + ROW_GAP)        /* row 2's top */
+#define Y_M          (CH2 + ROW_GAP / 2)    /* and the middle of the corridor */
+#define CH3          34                     /* three rows: the cells' height (the name still fits) and the step */
+#define R3_GAP       8
+#define R3_PITCH     (CH3 + R3_GAP)
 #define X_L          20                     /* the wires' turns left and right of the cells */
 #define X_R          460
 #define END_W        26                     /* a row's own end: a pill (wider for a longer name) */
@@ -104,7 +106,7 @@
 #define JOINTS       4                      /* the mode's split and merge, the third row's */
 #define DIAMOND      9
 #define CORNER       8                      /* wire corner radius */
-#define LIFT         24                     /* the carried block floats above the finger */
+#define LIFT         6                      /* the carried block floats this far above the finger */
 #define MOVE_HOLD_MS 280
 #define GAP_HALF     14                     /* a gap's drop zone: this far either side of its middle */
 #define WIRE_PTS     64
@@ -232,7 +234,7 @@ static int wire_y(int row)                  /* a row's wire: through the middle 
 
 static int mid_y(int row)                   /* the corridor below a row */
 {
-    return view.rows == 3 ? row_y(row) + CH3 + (R3_PITCH - CH3) / 2
+    return view.rows == 3 ? row_y(row) + CH3 + R3_GAP / 2
                           : (GRAPH_H - rows_h()) / 2 + Y_M;
 }
 
@@ -406,7 +408,8 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
     int gy = y - GRAPH_Y;
     if (gy < 0)
         return;
-    int m = view.rows == 3 ? 2 : 4, h = cell_h();   /* a row's band: half the corridor either side of its cells */
+    /* a row's band for a drop: its cells and half the corridor either side of them */
+    int m = view.rows == 3 ? R3_GAP / 2 : ROW_GAP / 2, h = cell_h();
     for (int row = 0; row < view.rows; row++) {     /* the gaps first: they take the blocks' edges */
         int sy = row_y(row);
         if (gy < sy - m || gy > sy + h + m)
@@ -431,7 +434,7 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
 
 static void place_fly(int x, int y)
 {
-    lv_obj_set_pos(s.fly.t.box, x - BW / 2, y - cell_h() / 2 - LIFT);
+    lv_obj_set_pos(s.fly.t.box, x - BW / 2, y - cell_h() - LIFT);
 }
 
 static void drag_move(struct ui_ctx *ui, int x, int y)

@@ -4,20 +4,20 @@ wait:3000 press:MENU wait:400 shot:04_chain
 # carry the drive into the gap between the gate and the boost
 wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108,68 wait:300 shot:04_insert up
 # carry the drive down onto the bin at the right of the bar under the blocks
-wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,120 wait:100 move:420,150 wait:300 shot:04_remove up
+wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,130 wait:100 move:420,198 wait:300 shot:04_remove up
 # two paths (tap IN, Two paths), then the split selected
-wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:245,162 wait:400 tap:108,68 wait:300 shot:04_parallel
+wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:245,196 wait:400 tap:108,77 wait:300 shot:04_parallel
 # left and right (tap IN, Left and right)
-wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:355,162 wait:400 shot:04_dual
+wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:355,196 wait:400 shot:04_dual
 # four cables: row 2 starts from the FX return, row 1 ends in the FX send, then row 2's start selected again
-wait:3000 press:MENU wait:400 tap:20,116 wait:300 tap:380,162 wait:400 tap:459,68 wait:300 tap:435,162 wait:400 tap:20,116 wait:300 shot:04_lanes
+wait:3000 press:MENU wait:400 tap:20,143 wait:300 tap:380,196 wait:400 tap:459,72 wait:300 tap:435,196 wait:400 tap:20,143 wait:300 shot:04_lanes
 # the third row (tap IN, Third row): its start is selected
-wait:3000 press:MENU wait:400 tap:17,72 wait:300 tap:432,162 wait:400 shot:04_row3
+wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:432,196 wait:400 shot:04_row3
 # tempo and volume in the top bar
 wait:3000 press:MENU wait:400 tap:330,20 wait:400 shot:04_tempo
 # the model list opened on the empty place at the end of row 2
-wait:3000 press:MENU wait:400 tap:405,116 wait:600 shot:04_add
+wait:3000 press:MENU wait:400 tap:405,140 wait:600 shot:04_add
 # the model list opened for the amp (select it, tap its name in the bar)
-wait:3000 press:MENU wait:400 tap:339,68 wait:300 tap:120,162 wait:600 shot:04_replace
+wait:3000 press:MENU wait:400 tap:339,72 wait:300 tap:120,196 wait:600 shot:04_replace
 # save the amp as a favorite (Favorites, Save as favorite, SAVE on the name keyboard), then hold it for its actions
-wait:3000 press:MENU wait:400 tap:339,68 wait:300 tap:120,162 wait:600 drag:70,60:70,250 wait:400 tap:70,65 wait:400 tap:310,65 wait:600 press:SAVE wait:3000 long:310,94 wait:300 shot:04_favorites
+wait:3000 press:MENU wait:400 tap:339,72 wait:300 tap:120,196 wait:600 drag:70,60:70,250 wait:400 tap:70,65 wait:400 tap:310,65 wait:600 press:SAVE wait:3000 long:310,94 wait:300 shot:04_favorites

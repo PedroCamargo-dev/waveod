@@ -9,7 +9,7 @@ wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 tap:200,23
 # A in Presets mode: the pill's sheet, then Change it for every preset (its top, then scrolled to its last row)
 wait:3000 press:CTRL wait:700 tap:60,235 wait:700 tap:400,82 wait:700 shot:07_scope tap:200,241 wait:1500 shot:07_every turn:MENU:6 wait:400 shot:07_every_end
 # the pair A + B; expression pedal 1; the MIDI chip (a MIDI CC's screen)
-wait:3000 press:CTRL wait:700 tap:125,117 wait:700 shot:07_pair
+wait:3000 press:CTRL wait:700 tap:125,143 wait:700 shot:07_pair
 wait:3000 press:CTRL wait:700 tap:60,73 wait:700 shot:07_pedal
 wait:3000 press:CTRL wait:700 tap:155,253 wait:700 shot:07_midi_cc
 # what an action does: A's chip in Stomp mode (a block); a new action on A: a knob of the drive, MIDI, functions
@@ -20,9 +20,9 @@ wait:3000 press:CTRL wait:700 tap:305,22 wait:500 tap:60,235 wait:700 tap:231,68
 # expression pedal 1, side A's action (Volume, heel / toe / curve)
 wait:3000 press:CTRL wait:700 tap:60,73 wait:700 tap:150,70 wait:800 shot:07_target_pedal
 # assigning from a block (Gate 1 on the chain, CTRL): B taken; BANK - asks
-wait:3000 press:MENU tap:176,110 press:CTRL wait:700 press:B wait:700 shot:07_link_block press:DOWN wait:700 shot:07_link_question
+wait:3000 press:MENU tap:176,143 press:CTRL wait:700 press:B wait:700 shot:07_link_block press:DOWN wait:700 shot:07_link_question
 # assigning from a knob (Gate 1's Threshold, EXP)
-wait:3000 press:MENU tap:176,110 press:MENU wait:300 press:EXP wait:700 shot:07_link_knob
+wait:3000 press:MENU tap:176,143 press:MENU wait:300 press:EXP wait:700 shot:07_link_knob
 # the pedal calibration (Settings, Expression pedals, MENU): pedal half way, then step 1
 wait:3000 press:GLOBAL turn:MENU:3 press:MENU wait:400 pot:EXP1:2000 wait:300 shot:07_cal press:MENU wait:300 pot:EXP1:0 wait:300 shot:07_cal_step
 # the home screen knobs (the Knobs chip of the footswitch map)

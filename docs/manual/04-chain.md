@@ -196,11 +196,11 @@ The bar then names a block's place by its row: `Row 2 · 3`. While the rows have
 
 ![The third row beside the other two, its start selected](images/04_row3.png)
 
-Tap `IN`, then `Third row`, for a third row of six places. The rows get lower and their blocks show their short kind
-only. The third row starts as a path beside everything else: a copy of the signal taken at the start of row 1 and
-mixed back in at the end of the chain (with left and right, it goes to both outputs). Its start is selected:
-`Row 3 starts from` `Split`, `Input`, `FX return` or `Aux in`; its end can be the `Merge`, `Output` or `FX send`. Its
-two ◆ work like the ones of two paths: A is the row it hangs on, B is the third row.
+Tap `IN`, then `Third row`, for a third row of six places. The rows get lower, and each block shows its short kind
+over its name, as in the other two. The third row starts as a path beside everything else: a copy of the signal taken
+at the start of row 1 and mixed back in at the end of the chain (with left and right, it goes to both outputs). Its
+start is selected: `Row 3 starts from` `Split`, `Input`, `FX return` or `Aux in`; its end can be the `Merge`,
+`Output` or `FX send`. Its two ◆ work like the ones of two paths: A is the row it hangs on, B is the third row.
 
 | Control | What it does |
 |---|---|
