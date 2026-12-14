@@ -43,7 +43,7 @@ object GlobalSet {
         Card("tuner", "Afinador", listOf(
             row("a4", "Referência", Ctl.Range("Hz")),
             row("tuner_mute", "Saída", Ctl.Switch("Mutada", "Ligada")),
-            row("tuner_strobe", "Mostrador", Ctl.Switch("Strobe", "Agulha")),
+            row("tuner_strobe", "Mostrador", Ctl.Choice(listOf("Agulha", "Strobe", "Poly"))),
         )),
         Card("usb", "USB", listOf(
             row("usb_mode", "Modo", Ctl.Choice(listOf("6 In / 4 Out", "2 In / 2 Out")),
