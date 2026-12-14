@@ -339,9 +339,10 @@ int minphase_apply(const char *in_path, const char *out_path)
 /*
  * IN: float32 samples, the return of the 0.5 s sweep of dsp/sweep.h (20 Hz..20 kHz) through a system, from the
  * sweep's first sample. OUT: float32 IR_APPLY_TAPS, the deconvolution at lags 0..IR_APPLY_TAPS-1 (the direct sound
- * in it). tools/check_tonecap.py --ir generates IN and compares OUT.
+ * in it, and room for the reference's 1024-tap system behind its delay). tools/check_tonecap.py --ir generates IN
+ * and compares OUT.
  */
-#define IR_APPLY_TAPS 1024
+#define IR_APPLY_TAPS 2048
 
 int ir_apply(const char *in_path, const char *out_path)
 {

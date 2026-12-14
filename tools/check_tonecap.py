@@ -18,12 +18,12 @@ plausible amp's (a low-mid hump, a presence peak, a top-end rolloff) and a +6 dB
 `minphase ok`.
 
 --ir: the deconvolution of src/dsp/deconv.h of a synthetic loopback, `waveod-tests --ir-apply IN IR` (IN is the
-return, float32). The sweep is src/dsp/sweep.h's 0.5 s 20 Hz..20 kHz log sweep, the same samples as the C
-generates (float32); the return is a 64-tap decaying system at a 124-sample delay through
-scipy.signal.fftconvolve. numpy takes the two 4096-bin spectra on the transform's own grid (the blocks' rffts
-added, as the C accumulates them), divides the correlation by the kernel and inverse-transforms; the C's 1024
-taps must agree to 1e-3 of the peak. The error against the system's own taps (band-limited to the sweep's
-20 Hz..20 kHz) and the peak's lag are reported. Prints `ir ok`.
+return, float32; OUT is the response's first 2048 samples). The sweep is src/dsp/sweep.h's 0.5 s 20 Hz..20 kHz log
+sweep, the same samples as the C generates (float32); the return is the brief's 1024-tap random decaying system
+(the direct sound 0.5) at a 124-sample delay through scipy.signal.fftconvolve, so the window holds the delay and
+the whole system. Two independent conditions: the C's 1024 taps against the system's own taps, normalized to the
+peak, under 1e-3 (the acceptance); and the C against numpy's 4096-bin spectra (the blocks' rffts added, divided
+by the kernel, inverse-transformed), also under 1e-3 of the peak, with the peak at the delay. Prints `ir ok`.
 """
 import argparse
 import os
@@ -181,10 +181,10 @@ SWEEP_RATE = 44100
 SWEEP_SECONDS = 0.5
 SWEEP_F1, SWEEP_F2 = 20.0, 20000.0
 IR_BLOCK = 4096
-IR_TAPS = 1024
+IR_TAPS = 1024                                        # the brief's random system
+IR_WINDOW = 2048                                      # what --ir-apply returns: the delay + the whole system
 IR_BINS = IR_BLOCK // 2 + 1
 IR_DELAY = 124
-IR_SYSTEM = 64
 
 
 def log_sweep():
@@ -214,29 +214,34 @@ def check_ir(a):
     from scipy import signal
 
     rng = np.random.default_rng(5)
-    h = 0.4 * rng.uniform(0.2, 1.0, IR_SYSTEM) * np.exp(-np.arange(IR_SYSTEM) / 16.0)
+    h = 0.4 * rng.uniform(0.2, 1.0, IR_TAPS) * np.exp(-np.arange(IR_TAPS) / 32.0)
     h[0] = 0.5                                        # the direct sound is the largest tap: the peak is the lag
     x, xinv = log_sweep()
     y = signal.fftconvolve(x, np.r_[np.zeros(IR_DELAY), h]).astype(np.float32)
     got = run_native(y, '--ir-apply')
+    if got.shape != (IR_WINDOW,):
+        print('IR: %d samples from the C, %d expected' % (got.shape[0], IR_WINDOW))
+        return 1
+
+    # the acceptance: the system's own taps, which no equation of the C's is in (the sweep covers 20 Hz..20 kHz,
+    # so the recovery is the taps inside that band; this system is inside it)
+    seg = got[IR_DELAY:IR_DELAY + IR_TAPS].astype(np.float64)
+    hp = float(np.abs(h).max())
+    dh = float(np.abs(seg - h).max()) / hp
+
+    # the replication: numpy's 4096-bin spectra (the blocks' rffts added), the kernel divided out
     X, Xi, Y = spectrum(x), spectrum(xinv), spectrum(y)
     kern = X * np.conj(Xi)                                       # the sweep against the inverse: the kernel
     corr = Y * np.conj(Xi)                                       # the return against it: the correlation
     hf = np.where(np.abs(kern) > np.abs(kern).max() * 1e-4, corr / np.where(kern != 0, kern, 1), 0)
-    ref = np.fft.irfft(hf, IR_BLOCK)[:IR_TAPS]
-    if got.shape != ref.shape:
-        print('IR: %d taps from the C, %d from numpy' % (got.shape[0], ref.shape[0]))
-        return 1
-    err = np.abs(got.astype(np.float64) - ref).max()
+    ref = np.fft.irfft(hf, IR_BLOCK)[:IR_WINDOW]
+    err = float(np.abs(got.astype(np.float64) - ref).max())
     peak = float(np.abs(got).max())
     k = int(np.argmax(np.abs(got)))
-    # the system's own taps at the delay, for information: the sweep covers 20 Hz..20 kHz only
-    want = np.r_[np.zeros(IR_DELAY), h]
-    n = min(len(want), len(got))
-    dh = float(np.abs(got[:n] - want[:n]).max())
-    print('IR: %d taps, peak at %d (want %d), |ir| %.3f; C vs numpy %.2e of the peak (1e-3); '
-          'against the system %.2e' % (len(got), k, IR_DELAY, peak, err / peak if peak else 0.0, dh))
-    if err > 1e-3 * peak or abs(k - IR_DELAY) > 1:
+    print('IR: %d samples, peak at %d (want %d), |ir| %.3f; the system %d taps, %.2e normalized (1e-3); '
+          'C vs numpy %.2e of the peak (1e-3)' %
+          (len(got), k, IR_DELAY, peak, IR_TAPS, dh, err / peak if peak else 0.0))
+    if dh > 1e-3 or err > 1e-3 * peak or abs(k - IR_DELAY) > 1:
         print('IR: out of tolerance')
         return 1
     print('ir ok')
