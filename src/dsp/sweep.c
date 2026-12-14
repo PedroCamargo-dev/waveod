@@ -51,9 +51,12 @@ static double power(double b, int n)
 }
 
 /* Sample n: g = f(n) / f1 = e^(n / (rate tau)), the phase 2 pi f1 tau (g - 1) kept as cycles in [0, 1) so that
-   the float the sinf takes stays below 2 pi. */
+   the float the sinf takes stays below 2 pi. Outside the sweep there is no sample: 0, and `pre` is defined (the
+   pre-emphasis at the start) so that a caller's product never reads an uninitialized value. */
 static float sample(const struct sweep *s, int n, double *pre)
 {
+    if (pre)
+        *pre = 1.0;
     if (!s || n < 0 || n >= s->len)
         return 0.0f;
     double g = power(s->step, n);
@@ -112,7 +115,7 @@ float sweep_at(const struct sweep *s, int n)
 
 float sweep_inverse_at(const struct sweep *s, int n)
 {
-    double g;
+    double g = 1.0;                              /* sample() overwrites it when n is in the sweep */
     float v = sample(s, n, &g);
     return v * (float)g;
 }

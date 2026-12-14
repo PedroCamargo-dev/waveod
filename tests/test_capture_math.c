@@ -155,6 +155,15 @@ static void test_sweep(void)
     CHECK(fabsf(first0 - sweep_at(&s, 0)) < 1e-6f && fabsf(first1 - sweep_at(&s, 1)) < 1e-6f,
           "a reset starts over: %g %g", first0, first1);
 
+    /* outside the sweep the samples are zero (the inverse's pre-emphasis included: no uninitialized factor hides
+       behind the product, which would make it NaN) */
+    CHECK(sweep_at(&s, -1) == 0.0f && sweep_at(&s, n) == 0.0f && sweep_at(&s, n + 1000) == 0.0f,
+          "the sweep outside its length: zero");
+    CHECK(sweep_inverse_at(&s, -1) == 0.0f && sweep_inverse_at(&s, n) == 0.0f &&
+          sweep_inverse_at(&s, n + 1000) == 0.0f, "the inverse outside its length: zero");
+    CHECK(sweep_at(0, 0) == 0.0f && sweep_at(0, n) == 0.0f && sweep_inverse_at(0, 0) == 0.0f &&
+          sweep_inverse_at(0, n) == 0.0f, "no instance: zero");
+
     /* arguments that cannot make a sweep */
     sweep_init(&s, RATE, 20000.0f, 20.0f, 0.5f);
     CHECK(sweep_len(&s) == 0, "f2 <= f1: no sweep");
