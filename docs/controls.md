@@ -35,11 +35,13 @@ turns = the row (the action while they are shown), MENU = it (on release), EXIT 
 loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to 128 favorites, kept apart from the
 presets (a firmware update keeps them).
 
-The top bar is 44 px: a row of buttons 32 px high (each taking taps over the bar's whole height, ~9 mm) with a
-vertical level meter at each end, a ladder of 8 segments (each -48..0 dBFS of the converters, 6 dB per segment, green /
-amber / red): IN on the left, OUT on the right (what leaves the pedal, after the preset level, MASTER and the tuner's
-mute, at the DAC's full scale). MENU shows the same two with their names, and the DSP load and the effects' memory in
-%. On the main screens the row has ≡ (the MENU screen), the three footswitch modes as round buttons (Presets, Stomp,
+The top bar is 44 px: a row of buttons 32 px high (each taking taps over the bar's whole height, ~9 mm) with
+vertical level meters at the ends, a ladder of 8 segments each (each -48..0 dBFS of the converters, 6 dB per
+segment, green / amber / red): IN on the left; OUT L, OUT R and the DSP load on the right (what leaves the pedal,
+after the preset level, MASTER and the tuner's mute, at the DAC's full scale, the two channels apart). The DSP
+ladder is one colour for the whole of it: green below 75 %, amber from 75 %, red from 90 %. MENU shows the DSP
+load and the effects' memory in % at the bottom, with their names. On the main screens the row has ≡ (the MENU
+screen), the three footswitch modes as round buttons (Presets, Stomp,
 Scenes; the playing one filled amber), the tempo (metronome) and the preset volume (knob) as one pill -- the button
 that shows them on the chain screen, lit amber while they are (tap again = back to the block) --, the controls map,
 the scene (C1-C4: on the three homes and the CHAIN tab, elsewhere while the scenes are in play) and SAVE, lit while

@@ -2,6 +2,18 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+The top bar's meters: IN, OUT L, OUT R and the DSP load on every screen.
+
+- The top bar shows four ladders of segments at its ends: IN on the left; OUT L, OUT R and the DSP load on the
+  right, the output's two channels apart. The DSP ladder is one colour for the whole of it (amber from 75 %, red
+  from 90 %), so it reads as a load and not as a level.
+- The MENU screen keeps the processor's load and the effects' memory as numbers at the bottom, with their names,
+  and its cards take the room the old line of bars left (5 px taller each).
+- The two bars' names (`In`, `Out`) left the catalog.
+- The manual's and the site's screenshots were taken again.
+
 ## v0.6.6
 
 The parameter pages: the knob dock pages with an arrow at each end, no page numbers, and the CHAIN bar no

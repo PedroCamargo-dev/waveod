@@ -65,9 +65,11 @@ moduladores, os números de 1 a 4; a tela do microfone, a cena. Cada capítulo m
 
 ### Os medidores
 
-Nas duas pontas da barra superior, em todas as telas, uma escada de segmentos mostra o nível de entrada (à
-esquerda) e o de saída (à direita): verdes, depois âmbar e vermelhos no topo. A tela do menu mostra esses dois e
-também o quanto o processador está ocupado e quanto da memória dos efeitos o preset usa, com os nomes e os números.
+Nas duas pontas da barra superior, em todas as telas, uma escada de segmentos mostra os níveis: a entrada à
+esquerda e, na ponta direita, os dois canais da saída e o quanto o processador está ocupado. Os níveis são verdes,
+âmbares a partir de -16 dB e vermelhos a partir de -6 dB; a escada do processador tem uma cor só para ela inteira,
+âmbar a partir de 75 % e vermelha a partir de 90 %. A tela do menu mostra a carga do processador e a memória dos
+efeitos que o preset usa como números embaixo, com os nomes.
 
 ### Os cartões dos knobs
 
@@ -162,10 +164,10 @@ Settings › `Display` › `Touch mark` mostra uma marca onde o dedo toca.
 
 ![A tela do menu](../images/01_menu.png)
 
-Toque em **≡** na barra superior para ver tudo o que não é uma tela inicial; nenhum botão abre esta tela. A linha de
-cima mostra os níveis de entrada e de saída (`In`, `Out`), a carga do processador (`Processor`, em %) e a memória dos
-efeitos que o preset usa (`Memory`, em %: a mais cheia das áreas de memória que os blocos dividem; perto de 100 % um
-bloco mais pesado pode não caber). A maioria dos cartões mostra, numa linha pequena, como está agora o que ele abre.
+Toque em **≡** na barra superior para ver tudo o que não é uma tela inicial; nenhum botão abre esta tela. Embaixo,
+a linha mostra a carga do processador (`Processor`, em %) e a memória dos efeitos que o preset usa (`Memory`, em %: a
+mais cheia das áreas de memória que os blocos dividem; perto de 100 % um bloco mais pesado pode não caber). A maioria
+dos cartões mostra, numa linha pequena, como está agora o que ele abre.
 
 | Cartão | Abre | Capítulo |
 |---|---|---|

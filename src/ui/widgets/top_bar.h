@@ -1,9 +1,9 @@
 /*
  * The bar at the top of every screen, one set of objects on the top layer shared by all screens: a row of buttons a
- * finger's height and under it a 4 px strip with the meters (IN, OUT, the DSP load). Main screens: ≡ (the MENU
- * screen), the footswitch mode (tap = a chooser of PRESET / STOMP / CENAS), the preset (number, name, BPM / VOL),
- * the scene (C1..C4: on the chain tab, and on the others while the scenes are in play) and SAVE; the other screens:
- * "‹", the screen's title and, on the block screens, the scene.
+ * finger's height with a ladder of LED segments at each end (IN on the left; OUT L, OUT R and the DSP load on the
+ * right). Main screens: ≡ (the MENU screen), the footswitch mode (tap = a chooser of PRESET / STOMP / CENAS), the
+ * preset (number, name, BPM / VOL), the scene (C1..C4: on the chain tab, and on the others while the scenes are in
+ * play) and SAVE; the other screens: "‹", the screen's title and, on the block screens, the scene.
  *
  * Touch: ≡ = MENU, the mode = the chooser (a mode = its tab), the preset: swipe = next / previous, tap = the presets
  * list; BPM / VOL = tempo and volume on the chain screen (again = back to the block); the scene: tap = the scene
@@ -87,10 +87,9 @@ void top_bar_close(void);
    the modes and the numbers the refresh did not ask for again go, and the title takes the width they leave. */
 void top_bar_commit(void);
 
-/* Peak levels since the last call, 0..1 of full scale, and the slowest audio block (ms); call at a steady
-   rate (ballistics are per call); and the effects' memory in % (pools_percent). */
-void top_bar_meters(float in, float out, float block_ms, int mem_percent);
+/* Peak levels since the last call, 0..1 of full scale (IN, and the two output channels apart: OUT L / OUT R), and
+   the slowest audio block (ms); call at a steady rate (ballistics are per call). */
+void top_bar_meters(float in, float out_l, float out_r, float block_ms);
 
-/* The meters' scale (0..1 for -48..0 dBFS) and the DSP load in %, for the MENU screen. */
-float top_bar_meter_pos(float peak);
+/* The DSP load in %, for the MENU screen's numbers (the bar shows it as a ladder). */
 int top_bar_dsp_percent(float block_ms);

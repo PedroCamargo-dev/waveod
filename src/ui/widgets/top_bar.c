@@ -12,17 +12,15 @@
 #include "ui/sdram_code.h"           /* last: main-loop code, SDRAM */
 
 /*
- * One row of round buttons and pills (32 px drawn, each taking taps over the bar's whole height) and along the
- * bar's bottom edge a 3 px strip with the meters: IN on the left, OUT in the middle (green, amber from -16 dB, red
- * from -6 dB, a mark at the peak), then the DSP load and the effects' memory (MEM, darker: it moves only with the
- * preset) on the right (the MENU screen shows them with names and numbers). Main screens: ≡ (the MENU screen), the
- * footswitch mode (a chooser of the three), the preset, BPM / Vol, the scene, SAVE; the other screens: ‹ and the
- * title.
+ * One row of round buttons and pills (32 px drawn, each taking taps over the bar's whole height) with a ladder of
+ * LED segments at each end: IN on the left; OUT L, OUT R and the DSP load on the right (green, amber from -16 dB,
+ * red from -6 dB; the DSP is one colour for the whole ladder, amber from 75 %, red from 90 %, so it reads as a
+ * load and not as a level). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three), the
+ * preset, BPM / Vol, the scene, SAVE; the other screens: ‹ and the title. The MENU screen shows the DSP load and
+ * the effects' memory as numbers at the bottom, with their names.
  */
 #define BTN_H      32
 #define BTN_Y      5
-#define METER_H    3
-#define METER_Y    (UI_TOPBAR_H - METER_H)
 #define PAD        UI_GUTTER
 #define GAP        UI_GAP
 #define ICON_W     32               /* ≡, SAVE, ‹, the view: circles */
@@ -35,35 +33,28 @@
 #define HOMETAB_W  32               /* the three modes, as round buttons after ≡ */
 #define HOMETAB_GAP 4
 #define HOMETAB_X(m) (PAD + ICON_W + HOMETAB_GAP + (m) * (HOMETAB_W + HOMETAB_GAP))
-#define CTRL_X     (SAVE_X - GAP - ICON_W - GAP - SCENE_W)       /* the controls map, before the scene */
 #define LED_W      5                /* the level meters: LED segments stacked at the bar's ends */
 #define LED_H      2
 #define LED_GAP    2
 #define LEDS       8
 #define LED_TOP    8
-#define SAVE_X     (UI_W - PAD - ICON_W)
+#define METER_EDGE 4                /* the meters' margin from the bar's edges */
+#define METER_R    (3 * LED_W + 2 * LED_GAP)                    /* the right end's: OUT L, OUT R, DSP */
+#define BAR_RIGHT  (UI_W - METER_EDGE - METER_R - GAP)          /* where the buttons end: the meters follow */
+#define SAVE_X     (BAR_RIGHT - ICON_W)
 #define SCENE_W    40
 #define SCENE_X    (SAVE_X - GAP - SCENE_W)                     /* the scene, before SAVE */
-#define METER_GAP  6
-#define METERS_W   (UI_W - 2 * PAD - 3 * METER_GAP)             /* IN and OUT three parts each, DSP and MEM one */
-#define LEVEL_W    ((METERS_W * 3 + 4) / 8)
-#define DSP_W      ((METERS_W - 2 * LEVEL_W) / 2)
-#define IN_X       PAD
-#define OUT_X      (IN_X + LEVEL_W + METER_GAP)
-#define DSP_X      (OUT_X + LEVEL_W + METER_GAP)
-#define MEM_X      (DSP_X + DSP_W + METER_GAP)
-#define MEM_W      (UI_W - PAD - MEM_X)
-#define AMBER_X    (LEVEL_W * 2 / 3)                            /* -16 dB */
-#define RED_X      (LEVEL_W * 7 / 8)                            /* -6 dB */
-#define PEAK_W     2
+#define CTRL_X     (SCENE_X - GAP - ICON_W)                     /* the controls map, before the scene */
+#define IN_X       METER_EDGE
+#define OUT_L_X    (UI_W - METER_EDGE - METER_R)
+#define OUT_R_X    (OUT_L_X + LED_W + LED_GAP)
+#define DSP_X      (OUT_R_X + LED_W + LED_GAP)
 #define FLOOR_DB   48.0f            /* the meter shows -48..0 dBFS */
 #define FALL       0.85f            /* level kept per update (the design's ballistics) */
-#define PEAK_FALL  0.012f           /* peak marker drop per update */
 #define DSP_FALL   0.9f
 #define C_PICKED   C_PICKED_BG      /* the one shown of a row of pills */
 #define MODE_PAD   7                /* a pill with an icon: to the icon, then 4 to its name */
 #define PILL_PAD   10               /* a pill of text */
-#define C_MEM      C_FAINT 
 #define TAB_W      80               /* a footswitch mode shown (CONTROLES): icon and name */
 #define NUM_PAD    12               /* top_bar_numbers: a number's segment, either side of it */
 #define NUMS_MAX   4
@@ -157,8 +148,8 @@ static struct {
     int status_x;
     int right;                  /* the other screens: where the next of the segments, pills or state ends (its right) */
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
-    struct level meter[2];
-    float level[2], peak[2];
+    struct level meter[4];      /* IN, OUT L, OUT R and the DSP load, at the bar's ends */
+    float level[3], dsp;        /* the levels, 0..1, and the DSP load in % */
     struct sheet pop;
     lv_obj_t *pop_btn[3], *pop_icon[3], *pop_check[3], *pop_name[3], *pop_hint[3];
     int pop_sel;
@@ -769,9 +760,11 @@ void top_bar_init(void)
 
     /* the face shows through the bar: no ground of its own */
     lv_obj_set_style_bg_opa(s.box, LV_OPA_TRANSP, 0);
-    /* the level meters, a ladder of segments at the ends */
-    meter_create(0, 4);
-    meter_create(1, UI_W - 4 - LED_W);
+    /* the level meters, a ladder of segments at the ends: IN, then OUT L, OUT R and the DSP */
+    meter_create(0, IN_X);
+    meter_create(1, OUT_L_X);
+    meter_create(2, OUT_R_X);
+    meter_create(3, DSP_X);
 
     /* main screens: ≡, the three modes as buttons, the preset (no shape of its own), BPM / Vol, the controls, the
        scene, SAVE */
@@ -957,13 +950,13 @@ static void scene_place(int x)
    (the ones the screen's refresh asked for: top_bar_commit) */
 static void title_fit(void)
 {
-    int right = UI_W - PAD;
+    int right = BAR_RIGHT;
     if (s.claimed & CLAIM_VIEW)
         right = SAVE_X;
     if (s.claimed & CLAIM_MODES)
         right = SAVE_X - 3 * (TAB_W + GAP);         /* the first mode pill's left edge */
-    if ((s.claimed & CLAIM_SCENE) && right > UI_W - PAD - SCENE_W)
-        right = UI_W - PAD - SCENE_W;
+    if ((s.claimed & CLAIM_SCENE) && right > BAR_RIGHT - SCENE_W)
+        right = BAR_RIGHT - SCENE_W;
     if ((s.claimed & CLAIM_NUMBERS) && right > s.nums_x)
         right = s.nums_x;
     if ((s.claimed & CLAIM_SWITCH) && right > s.sw_x)
@@ -980,7 +973,7 @@ static void title_fit(void)
 
 void top_bar_scene(void)
 {
-    scene_place(UI_W - PAD - SCENE_W);
+    scene_place(BAR_RIGHT - SCENE_W);
     s.claimed |= CLAIM_SCENE;
 }
 
@@ -1077,7 +1070,7 @@ void top_bar_sub_note_col(const char *title, const char *note, uint32_t col)
     show(s.save_hit, 0);
     s.claiming = 1;                                 /* the scene, the view button, the modes: top_bar_commit */
     s.claimed = 0;
-    s.right = UI_W - PAD;
+    s.right = BAR_RIGHT;
     show(s.back_hit, 1);
     show(s.title, 1);
     set_kept(s.title, s.title_set, sizeof s.title_set, title);
@@ -1119,7 +1112,7 @@ void top_bar_numbers(int n, int shown, unsigned quiet, void (*fn)(int i))
     static const char *const digits[NUMS_MAX] = { "1", "2", "3", "4" };
     n = n > NUMS_MAX ? NUMS_MAX : n;
     s.nums_fn = fn;
-    s.nums_x = segs_lay(&s.nums, digits, n, 1u << shown, quiet, UI_W - PAD, NUM_PAD);
+    s.nums_x = segs_lay(&s.nums, digits, n, 1u << shown, quiet, BAR_RIGHT, NUM_PAD);
     segs_show(&s.nums, 1);
     s.claimed |= CLAIM_NUMBERS;
 }
@@ -1128,7 +1121,7 @@ void top_bar_switch(const char *label, const char *value, int on, void (*fn)(voi
 {
     int lw = text_w(label, &font_label_14), w = PILL_PAD + lw + 6 + text_w(value, &font_label_14) + PILL_PAD;
     s.sw_fn = fn;
-    s.sw_x = UI_W - PAD - w;
+    s.sw_x = BAR_RIGHT - w;
     place(s.sw_hit, s.sw, s.sw_x, w);
     theme_set_text(s.sw_label, label);
     theme_set_text(s.sw_value, value);
@@ -1228,7 +1221,7 @@ void top_bar_status(const char *text, uint32_t dot)
 }
 
 /* 0..1 on the meter's dB scale */
-float top_bar_meter_pos(float peak)
+static float meter_pos(float peak)
 {
     if (peak <= 0)
         return 0;
@@ -1244,14 +1237,12 @@ int top_bar_dsp_percent(float block_ms)
     return p > 100 ? 100 : p;
 }
 
-/* a bar's fill: `p` % of `full` px, amber from 75 %, red from 90 % (the design's) */
-
-void top_bar_meters(float in, float out, float block_ms, int mem_percent)
+/* the three level meters (IN, OUT L, OUT R: a ladder that grows from the bottom, green, amber, red) and the DSP
+   load (the whole ladder in one colour: green below 75 %, amber from 75 %, red from 90 %) */
+void top_bar_meters(float in, float out_l, float out_r, float block_ms)
 {
-    (void)block_ms;                         /* the DSP load and the memory are on the MENU screen, by name */
-    (void)mem_percent;
-    float v[2] = { top_bar_meter_pos(in), top_bar_meter_pos(out) };
-    for (int m = 0; m < 2; m++) {
+    float v[3] = { meter_pos(in), meter_pos(out_l), meter_pos(out_r) };
+    for (int m = 0; m < 3; m++) {
         float fall = s.level[m] * FALL;
         s.level[m] = v[m] > fall ? v[m] : fall;
         int lit = (int)(s.level[m] * LEDS + 0.5f);      /* segments lit, from the bottom */
@@ -1259,4 +1250,14 @@ void top_bar_meters(float in, float out, float block_ms, int mem_percent)
             theme_set_bg(s.meter[m].led[i], i < lit ? (i >= LEDS - 1 ? C_CLIP : i >= LEDS - 3 ? C_WARN : C_TUNED)
                                                     : C_SURFACE);
     }
+    /* the DSP: it falls back slowly, so a block that took long stays readable */
+    int pct = top_bar_dsp_percent(block_ms);
+    float fall = s.dsp * DSP_FALL;
+    s.dsp = (float)pct > fall ? (float)pct : fall;
+    int p = (int)(s.dsp + 0.5f);
+    p = p > 100 ? 100 : p;
+    uint32_t col = p >= 90 ? C_CLIP : p >= 75 ? C_WARN : C_TUNED;
+    int lit = (int)((float)p * LEDS / 100.0f + 0.5f);
+    for (int i = 0; i < LEDS; i++)
+        theme_set_bg(s.meter[3].led[i], i < lit ? col : C_SURFACE);
 }
