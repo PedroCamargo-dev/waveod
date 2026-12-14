@@ -1,0 +1,83 @@
+/*
+ * The tone capture's analysis on the PC: the Welch PSD (dsp/psd.h), and the host program that tools/check_tonecap.py
+ * drives for the numpy reference.
+ */
+#include "dsp/psd.h"
+#include "test.h"
+#include <math.h>
+#include <string.h>
+
+static void test_psd(void)
+{
+    static uint32_t mem[RFFT_MEM_WORDS(PSD_N)];
+    static struct psd p;                /* ~37 KB: static, not on the test's stack */
+    float out[PSD_BINS];
+    CHECK(psd_init(&p, mem, RFFT_MEM_WORDS(PSD_N) - 1) != 0, "refuse less than the FFT's tables");
+    CHECK(psd_init(&p, mem, RFFT_MEM_WORDS(PSD_N)) == 0, "psd init");
+
+    static float x[PSD_N * 4];
+    for (int i = 0; i < PSD_N * 4; i++)
+        x[i] = sinf(2 * 3.14159265f * 441.0f * i / 44100.0f);
+    psd_reset(&p);
+    CHECK(psd_windows(&p) == 0, "a reset instance has no windows");
+    for (int i = 0; i < 4; i++)
+        psd_push(&p, x + i * PSD_N, PSD_N);
+    psd_power(&p, out);
+    int peak = 0;
+    for (int i = 1; i < PSD_BINS; i++)
+        if (out[i] > out[peak])
+            peak = i;
+    float hz = peak * 44100.0f / PSD_N;
+    CHECK(fabsf(hz - 441.0f) < 2 * 44100.0f / PSD_N, "peak at 441 Hz, got %.1f", hz);
+    CHECK(psd_windows(&p) == 7, "50%% overlap: 7 windows from 4 blocks, got %d", psd_windows(&p));
+
+    /* the same samples in ragged blocks: the same windows, the same power (the tail is kept between pushes) */
+    static float out2[PSD_BINS];
+    psd_reset(&p);
+    for (int i = 0; i < PSD_N * 4; i += 100)
+        psd_push(&p, x + i, i + 100 <= PSD_N * 4 ? 100 : PSD_N * 4 - i);
+    psd_power(&p, out2);
+    CHECK(psd_windows(&p) == 7 && memcmp(out, out2, sizeof out) == 0, "ragged pushes: %d windows, same power",
+          psd_windows(&p));
+
+    /* silence: no power anywhere (and a half window has not been analysed) */
+    psd_reset(&p);
+    for (int i = 0; i < PSD_N / 2; i++)
+        x[i] = 0.0f;
+    psd_push(&p, x, PSD_N / 2);
+    CHECK(psd_windows(&p) == 0, "a partial window is not counted");
+    psd_power(&p, out);
+    int zero = 1;
+    for (int i = 0; i < PSD_BINS; i++)
+        zero &= out[i] == 0.0f;
+    CHECK(zero, "no windows: every bin zero");
+}
+
+void test_capture_math(void)
+{
+    test_psd();
+}
+
+/*
+ * IN: float32 samples. OUT: float32 PSD_BINS, the mean power per bin (the incomplete window at the end of IN is
+ * dropped, as the capture's last partial window is). tools/check_tonecap.py --psd generates IN and compares OUT.
+ */
+int psd_apply(const char *in_path, const char *out_path)
+{
+    FILE *in = fopen(in_path, "rb"), *out = fopen(out_path, "wb");
+    if (!in || !out)
+        return 1;
+    static uint32_t mem[RFFT_MEM_WORDS(PSD_N)];
+    static struct psd p;
+    static float chunk[PSD_N], bins[PSD_BINS];
+    if (psd_init(&p, mem, RFFT_MEM_WORDS(PSD_N)) != 0)
+        return 1;
+    size_t n;
+    while ((n = fread(chunk, sizeof *chunk, PSD_N, in)) > 0)
+        psd_push(&p, chunk, (int)n);
+    psd_power(&p, bins);
+    int ok = fwrite(bins, sizeof *bins, PSD_BINS, out) == PSD_BINS;
+    fclose(in);
+    fclose(out);
+    return ok ? 0 : 1;
+}

@@ -66,6 +66,8 @@ void test_reverb(void);
 void test_plate(void);
 void test_nam(void);
 void test_spectrum(void);
+void test_capture_math(void);
+int psd_apply(const char *in_path, const char *out_path);
 void test_synth(void);
 void test_mods_rig(void);
 void test_cabir_rig(void);
