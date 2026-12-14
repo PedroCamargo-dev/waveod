@@ -204,12 +204,12 @@ e 2 do jeito que ela diz.
 
 ![A terceira linha ao lado das outras duas, com o começo dela selecionado](../images/04_row3.png)
 
-Toque em `IN`, depois em `Third row`, para ter uma terceira linha de seis posições. As linhas ficam mais baixas, e os
-blocos delas mostram só a categoria abreviada. A terceira linha começa como uma pista ao lado de todo o resto: uma
-cópia do sinal tirada no começo da linha 1 e misturada de volta no fim da cadeia (com esquerda e direita, ela vai
-para as duas saídas). O começo dela fica selecionado: `Row 3 starts from` `Split`, `Input`, `FX return` ou `Aux in`;
-o fim dela pode ser o `Merge`, `Output` ou `FX send`. Os dois ◆ dela funcionam como os das duas pistas: A é a linha
-à qual ela está ligada, B é a terceira linha.
+Toque em `IN`, depois em `Third row`, para ter uma terceira linha de seis posições. As linhas ficam mais baixas, e
+cada bloco mostra a categoria abreviada em cima e o nome embaixo, como nas outras duas. A terceira linha começa como
+uma pista ao lado de todo o resto: uma cópia do sinal tirada no começo da linha 1 e misturada de volta no fim da
+cadeia (com esquerda e direita, ela vai para as duas saídas). O começo dela fica selecionado: `Row 3 starts from`
+`Split`, `Input`, `FX return` ou `Aux in`; o fim dela pode ser o `Merge`, `Output` ou `FX send`. Os dois ◆ dela
+funcionam como os das duas pistas: A é a linha à qual ela está ligada, B é a terceira linha.
 
 | Controle | O que faz |
 |---|---|
