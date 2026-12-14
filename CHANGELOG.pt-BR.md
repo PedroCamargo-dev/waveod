@@ -2,9 +2,10 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Unreleased
+## v0.6.7
 
-Os medidores da barra superior: IN, OUT L, OUT R e a carga do DSP em todas as telas.
+Os medidores da barra superior (IN, OUT L, OUT R e a carga do DSP em todas as telas) e os blocos do CHAIN, maiores,
+com o espaço que sobrava acima e abaixo da grade.
 
 - A barra superior mostra quatro escadas de segmentos nas pontas: IN à esquerda; OUT L, OUT R e a carga do DSP à
   direita, com os dois canais da saída separados. A escada do DSP tem uma cor só para ela inteira (âmbar a partir
@@ -12,6 +13,13 @@ Os medidores da barra superior: IN, OUT L, OUT R e a carga do DSP em todas as te
 - A tela do menu mantém a carga do processador e a memória dos efeitos como números embaixo, com os nomes, e os
   cartões dela ocupam o espaço que a antiga linha de barras deixou (5 px mais altos cada).
 - As traduções dos nomes das duas barras (`In`, `Out`) saíram do catálogo.
+- A tela CHAIN ocupa o gráfico inteiro. Com duas linhas os blocos são 59x50 (eram 59x40) e o corredor entre as
+  linhas 16 px (era 8), então o fio e os losangos do split e do merge têm espaço; com a terceira linha ligada os
+  blocos são 34 px (eram 26) e cada um mantém a categoria abreviada em cima e o nome embaixo, em vez da tag sozinha.
+- Dentro do bloco a categoria e o nome do efeito são um par, centralizado no bloco em vez de colado no topo, para as
+  células mais altas não parecerem vazias.
+- Um bloco carregado pelo dedo flutua acima dele nas duas alturas de linha, e soltar em qualquer ponto entre duas
+  linhas conta para a mais próxima (a faixa era de 4 px de cada lado da célula).
 - As imagens do manual e do site foram refeitas.
 
 ## v0.6.6
