@@ -217,7 +217,8 @@ set(WAVEOD_TESTED_SOURCES
 # the unit tests (paths relative to tests/)
 set(WAVEOD_TEST_SOURCES
     test_main.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c
-    test_route.c test_looper.c test_drums.c test_editor.c test_midi.c test_wvstore.c test_scenes.c test_controls.c
+    test_route.c test_looper.c test_drums.c test_editor.c test_midi.c test_wvstore.c test_tcap_store.c test_scenes.c
+    test_controls.c
     test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_modfx.c
     test_delay.c test_reverb.c test_plate.c test_nam.c test_spectrum.c test_synth.c test_favorites.c test_lanes.c
     test_safety.c test_autocab.c
