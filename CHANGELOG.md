@@ -2,9 +2,10 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.6.7
 
-The top bar's meters: IN, OUT L, OUT R and the DSP load on every screen.
+The top bar's meters (IN, OUT L, OUT R and the DSP load on every screen) and the CHAIN's blocks, bigger, with the
+space that was left empty above and below the grid.
 
 - The top bar shows four ladders of segments at its ends: IN on the left; OUT L, OUT R and the DSP load on the
   right, the output's two channels apart. The DSP ladder is one colour for the whole of it (amber from 75 %, red
@@ -12,6 +13,13 @@ The top bar's meters: IN, OUT L, OUT R and the DSP load on every screen.
 - The MENU screen keeps the processor's load and the effects' memory as numbers at the bottom, with their names,
   and its cards take the room the old line of bars left (5 px taller each).
 - The two bars' names (`In`, `Out`) left the catalog.
+- The CHAIN screen fills the graph. With two rows the blocks are 59x50 (were 59x40) and the corridor between the
+  rows 16 px (was 8), so the wire and the split and merge diamonds have room; with the third row on, the blocks are
+  34 px (were 26) and each one keeps its short kind over its name instead of the tag alone.
+- Inside a block the short kind and the effect's name are one pair, centred in the tile instead of nailed to its
+  top, so the taller cells do not read as empty.
+- A block carried by the finger floats above it at either row height, and a drop anywhere between two rows counts
+  for the nearest one (the band was 4 px either side of a cell).
 - The manual's and the site's screenshots were taken again.
 
 ## v0.6.6
