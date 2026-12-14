@@ -1,0 +1,114 @@
+#include "fw/tcap_store.h"
+#include "fw/crc32.h"
+#include "fw/flash_map.h"
+#include "fw/wv_store.h"
+#include "platform/sdram.h"
+#include <stddef.h>
+#include <string.h>
+
+#define TYPE_TCAP 0                     /* key = slot */
+#define TYPE_CAL  1                     /* key 0: the loopback calibration */
+
+_Static_assert(sizeof(struct tcap_header) == TCAP_HEADER_SIZE,
+               "struct tcap_header must keep the design's 160 bytes");
+
+static struct wvs tcap_bank SDRAM_BSS;
+static uint8_t tcap_rec[TCAP_RECORD_SIZE] SDRAM_BSS;   /* the header and the taps on their way to the flash */
+
+void tcap_open(void)
+{
+    wvs_init(&tcap_bank, FLASH_TCAP, FLASH_TCAP_SIZE);
+}
+
+uint32_t tcap_crc(const struct tcap_header *h, const int16_t *taps)
+{
+    const uint8_t *p = (const uint8_t *)h;
+    const unsigned at = (unsigned)offsetof(struct tcap_header, crc32);
+    uint32_t crc = crc32(0, p, at);
+    crc = crc32(crc, p + at + sizeof h->crc32, sizeof *h - at - sizeof h->crc32);
+    return taps ? crc32(crc, (const uint8_t *)taps, TCAP_TAP_BYTES) : crc;
+}
+
+int tcap_get(int slot, struct tcap_header *h, const int16_t **taps)
+{
+    if (slot < 0 || slot >= TCAP_SLOTS)
+        return -1;
+    unsigned len;
+    const uint8_t *rec = wvs_get_on(&tcap_bank, TYPE_TCAP, slot, &len);
+    if (!rec || len < TCAP_RECORD_SIZE)
+        return -1;
+    struct tcap_header head;
+    memcpy(&head, rec, sizeof head);
+    const int16_t *at = (const int16_t *)(const void *)(rec + sizeof head);
+    if (memcmp(head.magic, TCAP_MAGIC, 4) != 0 || head.version != TCAP_VERSION ||
+        head.crc32 != tcap_crc(&head, at))
+        return -1;
+    if (h)
+        *h = head;
+    if (taps)
+        *taps = at;
+    return 0;
+}
+
+int tcap_put(int slot, const struct tcap_header *h, const int16_t *taps)
+{
+    if (slot < 0 || slot >= TCAP_SLOTS || !h || !taps)
+        return -1;
+    struct tcap_header head = *h;
+    memcpy(head.magic, TCAP_MAGIC, 4);
+    head.version = TCAP_VERSION;
+    head.taps_log2 = TCAP_TAPS_LOG2;
+    head.reserved = 0;
+    memset(head.reserved2, 0, sizeof head.reserved2);
+    memset(head.reserved3, 0, sizeof head.reserved3);
+    memset(head.reserved4, 0, sizeof head.reserved4);
+    head.crc32 = tcap_crc(&head, taps);
+    memcpy(tcap_rec, &head, sizeof head);
+    memcpy(tcap_rec + sizeof head, taps, TCAP_TAP_BYTES);
+    return wvs_put_on(&tcap_bank, TYPE_TCAP, slot, tcap_rec, TCAP_RECORD_SIZE) == 0 ? 0 : -1;
+}
+
+int tcap_delete(int slot)
+{
+    if (slot < 0 || slot >= TCAP_SLOTS)
+        return -1;
+    wvs_forget_on(&tcap_bank, TYPE_TCAP, slot);
+    return 0;
+}
+
+int tcap_name(int slot, char out[TCAP_NAME_LEN + 1])
+{
+    struct tcap_header h;
+    if (!out || tcap_get(slot, &h, 0) != 0)
+        return -1;
+    memcpy(out, h.name, TCAP_NAME_LEN);
+    out[TCAP_NAME_LEN] = 0;
+    return 0;
+}
+
+uint32_t tcap_data_off(int slot)
+{
+    uint32_t off;
+    unsigned len;
+    if (slot < 0 || slot >= TCAP_SLOTS || wvs_offset_on(&tcap_bank, TYPE_TCAP, slot, &off, &len) != 0)
+        return 0;
+    return off;
+}
+
+int tcap_cal_put(const void *data, uint32_t len)
+{
+    if (!data || !len || len > WVS_PAYLOAD_MAX)
+        return -1;
+    return wvs_put_on(&tcap_bank, TYPE_CAL, 0, data, (unsigned)len) == 0 ? 0 : -1;
+}
+
+const uint8_t *tcap_cal_get(uint32_t *len)
+{
+    unsigned n = 0;
+    const uint8_t *p = wvs_get_on(&tcap_bank, TYPE_CAL, 0, &n);
+    if (!p)
+        return 0;
+    if (len)
+        *len = n;
+    return p;
+}

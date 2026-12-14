@@ -62,6 +62,7 @@ set(WAVEOD_APP_SOURCES
     fw/record_store.c
     fw/record_store_write.c
     fw/settings_record.c
+    fw/tcap_store.c
     fw/wv_preset.c
     fw/wv_favorite.c
     fw/wv_store.c
@@ -201,7 +202,7 @@ set(WAVEOD_HOST_SOURCES
 # what the unit tests link from src/
 set(WAVEOD_TESTED_SOURCES
     fw/library.c fw/record_store.c fw/record_store_write.c fw/settings_record.c dsp/pitch.c dsp/polytune.c fw/preset_format.c
-    fw/presets.c fw/wv_preset.c fw/wv_store.c fw/wv_library.c fw/crc32.c fw/ir_store.c fw/catalog.c
+    fw/presets.c fw/wv_preset.c fw/wv_store.c fw/tcap_store.c fw/wv_library.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
     engine/looper.c engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c nam/a2.c
     nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/dark_muff.c
