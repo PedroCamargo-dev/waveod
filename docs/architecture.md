@@ -28,7 +28,8 @@ depend on are reproduced exactly:
 - **Pools** (`engine/pools.c`): at the stock addresses (ITCM 0x58000, SDRAM 0x81301000 / 0x81321000,
   OCRAM 0x20204000) with the same sizes, except the state pool: 272 KB instead of 192 (see below) and, in
   the fork's lite firmware (no looper/drum), the buffer pool, which grows from 0x6CF000 to 0xADF000 ending
-  at 0x81E00000 before the frame buffers (`engine/pools.c`); emptied and refilled in slot order when the
+  at 0x81E00000 before the frame buffers, and the state pool, 272 KB -> 320 KB out of the `.bss` slack
+  (`engine/pools.c`); emptied and refilled in slot order when the
   chain is rebuilt; a module that does not fit reports `MODULE_NO_MEMORY` like the stock "System overload"
   (flag 2). waveod's
   addition: each pool also fills from its end, so a preset change loads into one side while the previous preset's

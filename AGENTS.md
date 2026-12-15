@@ -61,8 +61,9 @@ Automação: `.github/workflows/upstream-sync.yml` roda todo dia às 06:00 UTC, 
 Os módulos **looper** e **drum machine** são opcionais, controlados pela flag
 `WAVEOD_ENABLE_LOOPER_DRUM` no CMake. Dois presets estão disponíveis:
 
-- **`fw-lite`** (padrão): sem looper/drum; a SDRAM liberada vai em parte para o pool de buffer dos
-  efeitos, que cresce de 6,8 MiB para 10,9 MiB (`0xADF000`, até `0x81E00000` — ver `src/engine/pools.c`)
+- **`fw-lite`** (padrão): sem looper/drum; a memória liberada vai em parte para os pools dos efeitos:
+  buffer de 6,8 MiB para 10,9 MiB (`0xADF000`, até `0x81E00000`) e estado de 272 KB para 320 KB (a OCRAM
+  que o `.bss` deixou livre; 4 capturas de Clone caem de ~95% para ~81% — ver `src/engine/pools.c`)
 - **`fw-full`**: com looper/drum, funcionalidade completa
 
 ### Build commands

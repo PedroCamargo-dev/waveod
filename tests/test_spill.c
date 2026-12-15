@@ -252,15 +252,22 @@ static void test_buffer_pool_size(void)
     pools_init();
     pools_reset();
     struct pool *p = &pools[POOL_BUFFER];
+    struct pool *st = &pools[POOL_STATE];
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     CHECK(p->size == 0x006CF000u, "full: stock buffer pool size: %#x", p->size);
     CHECK(pool_alloc(POOL_BUFFER, 0x700000u) == 0, "full: 7 MiB does not fit the stock pool");
+    CHECK(st->size == 0x00044000u, "full: stock state pool size: %#x", st->size);
 #else
     CHECK(p->size == 0x00ADF000u, "lite: buffer pool grown to 0x81E00000: %#x", p->size);
     CHECK(p->addr + p->size == 0x81E00000u, "lite: pool ends before the frame buffers: %#x", p->addr + p->size);
     uint32_t a = pool_alloc(POOL_BUFFER, 0x700000u);
     CHECK(a == p->addr, "lite: 7 MiB fits (it did not in the stock pool): %#x", a);
     CHECK(pool_alloc(POOL_BUFFER, p->size) == 0, "lite: the pool still ends");
+    /* the app's bss shrank with the looper/drum out: that OCRAM goes to the state pool (4 captures of
+       66 KB took 95%% of the stock 272 KB) */
+    CHECK(st->size == 0x00050000u, "lite: state pool grown to 320 KB from the bss slack: %#x", st->size);
+    CHECK(st->addr + st->size == 0x20254000u, "lite: the state pool ends where the bss starts: %#x",
+          st->addr + st->size);
 #endif
     pools_reset();
 }

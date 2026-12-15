@@ -7,14 +7,20 @@
  * so the addresses a module sees for a buffer do not move, only how many fit. */
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #define BUFFER_POOL_SIZE 0x006CF000u                      /* stock: ends at 0x819F0000 */
+#define STATE_POOL_SIZE  0x00044000u                      /* stock: ends at 0x20248000 */
 #else
 #define BUFFER_POOL_SIZE 0x00ADF000u                      /* lite: ends at 0x81E00000 */
+/* The app's bss shrank with the looper/drum out of the lite firmware (125.8 KB of its 192 KB): the OCRAM
+ * it no longer uses goes to the blocks instead. With 320 KB four Clone captures (66 KB each, the original's
+ * convolution spectra) take 81 % instead of 95 %, and the heavier presets of the stock effects fit too.
+ * board/qme200/qme200.ld.in gives the same split to the linker (OCRAM starts at 0x20254000). */
+#define STATE_POOL_SIZE  0x00050000u                      /* lite: 320 KB, ends at 0x20254000 */
 #endif
 
 struct pool pools[POOL_COUNT] = {
     [POOL_CODE]   = { 0x00058000u, 0x00020000u, 0, 0 },
     [POOL_CONST]  = { 0x81301000u, 0x00020000u, 0, 0 },
-    [POOL_STATE]  = { 0x20204000u, 0x00044000u, 0, 0 },     /* board/qme200/qme200.ld STATE */
+    [POOL_STATE]  = { 0x20204000u, STATE_POOL_SIZE, 0, 0 },  /* board/qme200/qme200.ld STATE */
     [POOL_BUFFER] = { 0x81321000u, BUFFER_POOL_SIZE, 0, 0 },
 };
 
