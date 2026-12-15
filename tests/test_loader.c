@@ -65,7 +65,12 @@ void test_loader(const char *dump_path)
     lib_entry(&cat.lib, MENU_CAB, 0, &cab);
     while (fitted < 12 && (err = module_load(cab.elf, cab.elf_size, 0, &mod)) == MODULE_OK)
         fitted++;
-    CHECK(err == MODULE_NO_MEMORY && fitted == 3, "cab engines (70 KB of state) that fit the 272 KB state pool: %d "
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
+    const int cabs = 3;                             /* 272 KB of state in the full firmware */
+#else
+    const int cabs = 4;                             /* 320 KB: the app's bss shrank (engine/pools.c) */
+#endif
+    CHECK(err == MODULE_NO_MEMORY && fitted == cabs, "cab engines (70 KB of state) that fit the state pool: %d "
           "(error %d)", fitted, err);
 
     /* a module that uses one of the original app's RAM words (the old Split / Path B / Merge, the old NAM Clone
