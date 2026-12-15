@@ -166,6 +166,23 @@ static void clone_catalog(void)
     uint32_t toff = catalog_data(&cat, MENU_CLONE, IR_CLONE_SLOTS + 3);
     CHECK(toff && toff == tcap_data_off(3), "its data is the bank's record (%#x)", toff);
     CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_TCAP, "and it is a TCAP capture");
+    /* a damaged record (a tap changed, a write cut by a power failure, another format) is no capture: the item
+       falls back to the original's Clone module and a preset of it passes the signal */
+    uint8_t *img = host_flash_image();
+    img[toff + TCAP_HEADER_SIZE] ^= 0x01;
+    CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_ORIGINAL, "a damaged tap: no capture");
+    menu = MENU_CLONE;
+    index = -1;
+    CHECK(catalog_resolve(&cat, &menu, IR_TCAP_ID(3), &index) == RESOLVE_MISSING,
+          "and its preset passes the signal (%d)", index);
+    img[toff + TCAP_HEADER_SIZE] ^= 0x01;
+    CHECK(tcap_get(3, 0, 0) == 0, "the record is intact again");
+    img[toff + 4] = 2;
+    CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_ORIGINAL, "another version: no capture");
+    img[toff + 4] = TCAP_VERSION;
+    img[toff] = 'X';
+    CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_ORIGINAL, "another magic: no capture");
+    img[toff] = TCAP_MAGIC[0];
     menu = MENU_CLONE;
     index = -1;
     CHECK(catalog_resolve(&cat, &menu, IR_TCAP_ID(3), &index) == RESOLVE_EXACT && menu == MENU_CLONE &&

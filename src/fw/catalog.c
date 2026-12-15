@@ -10,6 +10,8 @@
 #include "platform/flash.h"
 #include <string.h>
 
+_Static_assert(IR_TCAP_COUNT == TCAP_SLOTS, "the Clone menu lists exactly the tone capture bank's slots");
+
 int catalog_open(struct catalog *c)
 {
     memset(c, 0, sizeof *c);
@@ -181,10 +183,8 @@ int catalog_item(const struct catalog *c, int menu, int index, struct catalog_it
         ir_fs_name(menu == MENU_CLONE, index, stored) == 0 && stored[0])
         memcpy(name, stored, sizeof stored);
     strncpy(out->name, name, sizeof out->name - 1);
-    if (menu == MENU_CLONE) {                       /* the engine follows the slot's data: NAM or the original's */
+    if (menu == MENU_CLONE) {                       /* the engine follows the slot's data: TCAP, NAM or the original's */
         uint32_t off = index < IR_CLONE_SLOTS ? catalog_data(c, menu, index) : 0;
-        /* the tone captures' own block (engine/tonecap_block.c) arrives in Task 11: until then a TCAP item runs
-           the original's Clone module, as an empty Clone slot does */
         out->block = off ? blocks_clone_engine(flash_ptr(off, IRFS_CLONE_DATA), IRFS_CLONE_DATA) : 0;
     } else {
         out->block = blocks_engine(menu, 0);

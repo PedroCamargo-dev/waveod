@@ -76,6 +76,7 @@ int main(int argc, char **argv)
     test_reverb();
     test_plate();
     test_nam();
+    test_tonecap();
     test_spectrum();
     test_capture_math();
     test_capture_flow();

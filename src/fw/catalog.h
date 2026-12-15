@@ -11,8 +11,8 @@
  * block while it is in use, its parameters after the entry's; a Clone item holding a NAM capture runs on the NAM
  * block. User IR and Clone items are named as they were stored (fw/ir_store.h ir_fs_name), else as the directory.
  * The Clone menu lists the file system's slots (IR_CLONE_SLOTS) and then the 50 tone captures of fw/tcap_store.h
- * (IR_TCAP_COUNT, ids 0x1E…): the latter have no engine block of their own yet (Task 11) and are named by the
- * capture's header ("TCAP n" when it has no name).
+ * (IR_TCAP_COUNT, ids 0x1E…): the latter run on the tone capture block (engine/tonecap_block.c) and are named by
+ * the capture's header ("TCAP n" when it has no name).
  *
  * A slot with an id of waveod's (sdk/wvfx.h WVFX_IS_ID) that is not installed does not fall back: it resolves to
  * CATALOG_MISSING, keeps its id and knobs, and passes the signal until the module is installed again. So does a
