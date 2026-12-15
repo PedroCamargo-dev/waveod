@@ -105,7 +105,8 @@ the same effect gets the same id, so a preset finds its block again.
   | Tape Delay S | 8.9 % |
 
 - **Studio:** `wvlib.describe` reads the blocks, and the Studio installs them like any other.
-- **Memory:** the delays and reverbs ask for 0.5 .. 4.2 MB of SDRAM (the buffer pool has 6.8 MB). Loading one
+- **Memory:** the delays and reverbs ask for 0.5 .. 4.2 MB of SDRAM (the buffer pool has 6.8 MB; the fork's lite
+  firmware grows it to 10.9 MiB, `engine/pools.c`). Loading one
   clears it: about 35 ms for the Tape Delay S.
 - **Code:** the amps are 15..20 KB each, against the 128 KB code pool of a preset and the next.
 

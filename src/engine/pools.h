@@ -5,7 +5,8 @@
  *   region 0  code + header   ITCM   0x00058000  128 KB   (ELF addresses 0x0xxxxxxx)
  *   region 1  constants       SDRAM  0x81301000  128 KB   (0x1xxxxxxx, ER_SROM)
  *   region 2  state           OCRAM  0x20204000  272 KB   (0x2xxxxxxx, ER_IRAM)
- *   region 3  large buffers   SDRAM  0x81321000  6.8 MB   (0x3xxxxxxx, ER_SRAM)
+ *   region 3  large buffers   SDRAM  0x81321000  6.8 MB   (0x3xxxxxxx, ER_SRAM; the lite firmware, without
+ *                       looper/drum, grows it to 0xADF000 ending at 0x81E00000 -- engine/pools.c)
  *
  * All modules of a preset share the pools; they are emptied before the chain is loaded again.
  * A pool has a device address (what the module sees) and a pointer the loader writes through; both are

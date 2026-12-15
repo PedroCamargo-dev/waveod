@@ -13,7 +13,8 @@
  *   SDRAM  0x80000000  code and initialised data, the drum machine's pack (filled by tools/mkfw.py from the base
  *                      firmware), LVGL and fonts' .bss, LVGL heap, then the looper buffer (15.5 MB, not cleared)
  *                      until 0x81300000
- *          0x81301000  module constant pool, 0x81321000 module buffer pool (engine/pools.c)
+ *          0x81301000  module constant pool, 0x81321000 module buffer pool (engine/pools.c; in the lite
+ *                       firmware, without looper/drum, the buffer pool reaches 0x81E00000)
  *          0x81F00000  two frame buffers (write-through)
  *
  * The bootloader loads the two images (ITCM and SDRAM) and jumps to the reset vector; everything else is
