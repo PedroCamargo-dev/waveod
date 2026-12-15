@@ -67,6 +67,7 @@ void test_plate(void);
 void test_nam(void);
 void test_spectrum(void);
 void test_capture_math(void);
+void test_capture_flow(void);
 int psd_apply(const char *in_path, const char *out_path);
 int minphase_apply(const char *in_path, const char *out_path);
 int ir_apply(const char *in_path, const char *out_path);

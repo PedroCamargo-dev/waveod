@@ -86,6 +86,13 @@ static struct {
     uint32_t ring, ring_fill;           /* the pre-roll: next frame, frames held */
 } lp;
 
+void *looper_scratch(unsigned *bytes)
+{
+    if (bytes)
+        *bytes = sizeof buffer;
+    return buffer;
+}
+
 void looper_init(void)
 {
     memset(&lp, 0, sizeof lp);

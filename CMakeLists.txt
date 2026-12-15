@@ -35,6 +35,7 @@ set(COMMON_FLAGS
     -std=gnu11 -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing
     # separate multiply and add, like the original's vmla / vmls: the same rounding in the DSP code
     -ffp-contract=off
+    -DWAVEOD_ENABLE_LOOPER_DRUM
     -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE)
 set(LVGL_FLAGS -std=gnu11 -w -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE)
 set(APP_INCLUDES src config third_party/lvgl)

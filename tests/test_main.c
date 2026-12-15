@@ -78,6 +78,7 @@ int main(int argc, char **argv)
     test_nam();
     test_spectrum();
     test_capture_math();
+    test_capture_flow();
     test_synth();
     if (fw) {
         if (host_flash_load_firmware(fw) != 0) {
