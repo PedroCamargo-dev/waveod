@@ -2,6 +2,7 @@
    IR slot and the loopback calibration, then the simultaneous Stomp/Amp take (an amp in the source slot, the same
    performance through a shelf on the return), its real-coherence gate and its calibrated clone. */
 #include "engine/capture.h"
+#include "engine/latency.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
 #endif
@@ -448,16 +449,18 @@ struct amp_opts {
     uint32_t s1, s2;                            /* the performance's seeds: s2 = 0 is the same performance */
     int converters;                             /* the return through the loopback's 0.5 at 12 and -0.425 at 13 */
     int silent;                                 /* the source slot's output is digital silence */
+    int lag;                                    /* the return is this many samples behind the source (the FX loop) */
 };
 
 /* A simultaneous take through the real hooks: the source slot's synthetic amp, and the return, the same performance
    through the test's shelf, then the converters. 0.2 peak: the clip is engaged but mild. */
 static void amp_take(const struct amp_opts *o, struct capture_info *info)
 {
-    static float src[2 * FRAMES], tgt[2 * FRAMES];
+    static float src[2 * FRAMES], tgt[2 * FRAMES], late[1024];
     float h1[4] = { 0 }, h2[4] = { 0 }, x2prev = 0.0f, q[16] = { 0 };
-    int qn = 0;
+    int qn = 0, ln = 0;
     uint32_t s1 = o->s1, s2 = o->s2;
+    memset(late, 0, sizeof late);               /* the transport's lag, when the test asks for one */
     capture_get(info);
     for (int b = 0; b < AMP_BLOCKS && info->phase == CAP_RUN; b++) {
         for (int f = 0; f < FRAMES; f++) {
@@ -471,6 +474,11 @@ static void amp_take(const struct amp_opts *o, struct capture_info *info)
                 q[qn] = y;
                 y = 0.5f * (q[(qn + 16 - 12) & 15] - CAL_TILT * q[(qn + 16 - 13) & 15]);
                 qn = (qn + 1) & 15;
+            }
+            if (o->lag > 0) {                   /* the hardware's order: the return is the source's content later */
+                late[ln] = y;
+                y = late[(ln + 1024 - o->lag) & 1023];
+                ln = (ln + 1) & 1023;
             }
             tgt[2 * f] = tgt[2 * f + 1] = y;
         }
@@ -492,7 +500,7 @@ static void test_eq_amp(void)
     float level = 0.0f;
 
     /* the same performance on both sides, the return through the shelf: the clone is the shelf */
-    struct amp_opts one = { 11, 0, 0, 0 };
+    struct amp_opts one = { 11, 0, 0, 0, 0 };
     CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the simultaneous amp take");
     amp_take(&one, &info);
     CHECK(info.phase == CAP_READY, "the shelf take is ready (phase %d)", info.phase);
@@ -502,8 +510,32 @@ static void test_eq_amp(void)
     CHECK(rms < 1.5f, "the FIR is the shelf: %.2f dB RMS in 1/3 octave, want < 1.5", rms);
     capture_cancel();
 
+    /* the hardware's order: the converters read the return at the block's start, so the target ring is the source's
+       content LAT_BUFFERS samples later (the FX loop's round trip). A constant lag is a phase on every window's cross
+       term, and the take still measures the shelf - the fixed Hann taper only starts to cost coherence further out. */
+    struct amp_opts late = { 11, 0, 0, 0, LAT_BUFFERS };
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the transport-lag take");
+    amp_take(&late, &info);
+    CHECK(info.phase == CAP_READY, "a %d-sample transport lag is ready (phase %d)", LAT_BUFFERS, info.phase);
+    CHECK(info.xcoherence > 0.9f, "the documented %d-sample lag: coherence %.3f > 0.9", LAT_BUFFERS,
+          info.xcoherence);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the lagged take's FIR");
+    rms = shelf_rms_db(fir, 512);
+    CHECK(rms < 1.5f, "the lag does not change the curve: %.2f dB RMS from the shelf, want < 1.5", rms);
+    capture_cancel();
+
+    /* 400 samples out the fixed taper costs real coherence (0.778 here), but the take still passes: the
+       documented hardware lag is 124, and a loop this long needs the wizard to align the two streams */
+    late.lag = 400;
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the 400-sample-lag take");
+    amp_take(&late, &info);
+    CHECK(info.phase == CAP_READY, "a 400-sample lag is still ready (phase %d)", info.phase);
+    CHECK(info.xcoherence > 0.5f, "at 400 samples the fixed window costs coherence: %.3f, still over the gate",
+          info.xcoherence);
+    capture_cancel();
+
     /* two performances: the real coherence refuses the take with "play again" (CAP_FAIL) */
-    struct amp_opts two = { 7, 8, 0, 0 };
+    struct amp_opts two = { 7, 8, 0, 0, 0 };
     CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the unrelated take");
     amp_take(&two, &info);
     CHECK(info.phase == CAP_FAIL, "two unrelated performances fail (phase %d)", info.phase);
@@ -512,7 +544,7 @@ static void test_eq_amp(void)
     capture_cancel();
 
     /* a silent source: nothing to match, whatever the return says */
-    struct amp_opts none = { 11, 0, 0, 1 };
+    struct amp_opts none = { 11, 0, 0, 1, 0 };
     CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the silent-source take");
     amp_take(&none, &info);
     CHECK(info.phase == CAP_FAIL, "a silent source fails (phase %d)", info.phase);
@@ -531,7 +563,7 @@ static void test_eq_amp(void)
     capture_cancel();                           /* a finished take drops its scratch; the calibration stays */
     CHECK(capture_apply_calibration(1) == 0, "the tilted calibration is enabled");
 
-    struct amp_opts through = { 23, 0, 1, 0 };
+    struct amp_opts through = { 23, 0, 1, 0, 0 };
     CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the corrected take");
     amp_take(&through, &info);
     CHECK(info.phase == CAP_READY, "the corrected take is ready (phase %d)", info.phase);

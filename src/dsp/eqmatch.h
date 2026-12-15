@@ -80,9 +80,12 @@ float eqmatch_coherence(const float *t, const float *s, int bins, float rate);
  *
  * and the result is the mean of c(f) over the bins whose centre is in [EQMATCH_BAND_LO_HZ, EQMATCH_BAND_HI_HZ]
  * (100 Hz..8 kHz), clamped to [0, 1]. It answers "were the two signals the same event, in every window?". A common
- * gain, a different EQ (a shelf, an amp's own shape) and a constant delay all read 1: the first two are the curve's
- * business and the delay is a phase on every term. Two independent performances read about 1 / sqrt(windows) per bin
- * (0.18 for the 31 windows of a 0.74 s take), so the design's 0.5 gate refuses them.
+ * gain and a different EQ (a shelf, an amp's own shape) read 1: they are the curve's business. A constant delay is a
+ * phase on every window's term, so it reads 1 too - while the lag is small against the 2048-sample window: the Hann
+ * taper does not move with the content, so the delayed signal is weighted differently at the window's edges. With the
+ * pedal's pairing the gate reads 0.976 at a 124-sample lag, 0.903 at 256, 0.665 at 512, and under 0.5 from about
+ * 1024; a longer loop needs the two streams aligned before the take. Two independent performances read about
+ * 1 / sqrt(windows) per bin (0.18 for the 31 windows of a 0.74 s take), so the design's 0.5 gate refuses them.
  *
  * A bin in which either side has no power (-90 dB below that side's band peak) is skipped: its phase is the numerical
  * floor's, not the signal's. 0 when fewer than two bins are left or either side is silent, -1 on bad arguments (a

@@ -340,11 +340,14 @@ IR is implemented in F1.
   uses the sweep and the deconvolution; the PSDs, `eqmatch.c` and the FIR are the Stomp/Amp EQ-match: the interrupt
   copies the source slot and the FX return as a pair, `capture_poll` pushes both into two PSDs and accumulates their
   cross-spectrum `T conj(S)` (`psd_push_cross`), and the take's gate is the real magnitude coherence
-  `|sum T conj(S)| / sqrt(sum T^2 sum S^2)` over 100 Hz-8 kHz (a constant delay, the FX loop's round trip, is a phase
-  on every window's term and does not lower it); two unrelated performances read about 1/sqrt(windows) and fail, as
-  does a silent source. The loopback calibration divides the target PSD by |C(f)|^2 on the PSD's own bins, and
-  `capture_result_fir` returns the corrected curve's 512 int16 taps plus the measured level trim (10 log10 of the
-  target's power over the source's, 30 Hz-18 kHz). The Guitar mode's two takes are F3.
+  `|sum T conj(S)| / sqrt(sum T^2 sum S^2)` over 100 Hz-8 kHz; two unrelated performances read about
+  1/sqrt(windows) and fail, as does a silent source. The FX loop's round trip is a constant lag, a phase on every
+  window's cross term: the coherence tolerates it only while it is small against the 2048-sample window (0.976 at
+  the documented 124 samples, 0.665 at ~500, under the gate from ~1024, where the fixed Hann taper weights the
+  delayed content differently), so a longer loop needs the two streams aligned before the take. The loopback
+  calibration divides the target PSD by |C(f)|^2 on the PSD's own bins, and `capture_result_fir` returns the
+  corrected curve's 512 int16 taps plus the measured level trim (10 log10 of the target's power over the source's,
+  30 Hz-18 kHz). The Guitar mode's two takes are F3.
 - **The result**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the direct sound at
   tap 8) through `irfs_write`, and the catalog is rebuilt; the loopback calibration (`capture_calibrate`,
   `capture_cal_save`) goes to the tone capture bank and divides the converters and the cable out of later

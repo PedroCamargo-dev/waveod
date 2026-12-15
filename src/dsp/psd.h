@@ -57,6 +57,10 @@ int psd_windows(const struct psd *p);
 
    with t[k], s[k] the mean powers psd_power returns (dsp/eqmatch.h's eqmatch_xcoherence does that division and
    the band's mean). A constant delay between the signals multiplies every window's term by the same e^(-i w d), so
-   the sum's magnitude — and the coherence — does not see it: the FX loop's round trip need not be aligned. */
+   the sum's magnitude ignores its phase - but only while the lag is small against the 2048-sample window: the Hann
+   taper stays fixed while the content slides, so the delayed signal is weighted differently at the window's edges.
+   Measured with this pairing: magnitude coherence 0.976 at a 124-sample lag, 0.903 at 256, 0.665 at 512, under the
+   0.5 gate from about 1024. The pedal's documented loop (the buffers' 124 samples plus the converters) is in that
+   safe range; a longer lag needs the two streams aligned before the take (the wizard's job, engine/capture.c). */
 void psd_push_cross(struct psd *t, struct psd *s, const float *xt, const float *xs, int frames,
                     float *cre, float *cim);
