@@ -3,6 +3,7 @@
 #include "fw/flash_map.h"
 #include "fw/wv_library.h"
 #include "fw/ir_fs.h"
+#include "fw/tcap_store.h"
 #include "nam/capture.h"
 #include "sdk/wvfx.h"
 #include "ui/i18n.h"
@@ -17,6 +18,7 @@ int catalog_open(struct catalog *c)
         err = -1;
     ir_dir_open(&c->irs);           /* optional: without it the IR menus are just empty */
     wvlib_open(&c->wvl);            /* optional too */
+    tcap_open();                    /* the tone capture bank: its slots and the loopback calibration */
     return err;
 }
 

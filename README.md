@@ -287,6 +287,15 @@ Dynamic, 121 Ribbon, 160 Ribbon, 414 Cond); MIC B can sit on another cab or user
 delay (0 to 1 ms) and phase. The two are mixed into one IR, so two mics cost the CPU of one. See
 [docs/cab.md](docs/cab.md).
 
+## Tone capture
+
+The cabinet / IR wizard (GLOBAL › LATENCY › Tone Capture) sends a 0.5 s log sweep through SEND, listens to a
+microphone preamp on RETURN and saves the measured impulse response into a User IR slot (1024 taps, 24 bits, 0.95
+peak); a SEND → RETURN loopback calibration divides the pedal's converters and the cable out of it. Of the four Tone
+Capture modes only Cabinet / IR is implemented — Guitar, Stomp and Amp are shown as coming soon, with their engines.
+The analysis runs in the looper's SDRAM buffer while it is empty, so a recorded loop has to be erased first. See
+[docs/tone_capture.md](docs/tone_capture.md).
+
 ## Spectrum analyser
 
 FFT in the edit screen puts a live spectrum of the block's input and output (or the preset's) in the upper half,

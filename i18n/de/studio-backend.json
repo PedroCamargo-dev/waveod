@@ -245,6 +245,8 @@
   "studio.py.area_app_note": "die Firmware selbst (waveod oder die originale)",
   "studio.py.area_wvlib": "waveod-Bibliothek",
   "studio.py.area_wvlib_note": "die im Tab Effekte installierten Effektmodule",
+  "studio.py.area_tcap": "Tone-Capture-Speicher",
+  "studio.py.area_tcap_note": "die 50 Tone-Captures und die Loopback-Kalibrierung (waveod)",
   "studio.py.area_wvpresets": "waveod-Presets",
   "studio.py.area_wvpresets_note": "Presets, Drum-Patterns und Steuerung von waveod",
   "studio.py.area_clone": "Clone-Captures",

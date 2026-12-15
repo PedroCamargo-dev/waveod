@@ -6,6 +6,7 @@
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
 #endif
+#include "engine/capture.h"
 #include "engine/latency.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
@@ -704,6 +705,7 @@ static void post_chain(int frames, int spill)
     mark(ESEC_MIX);
     biquad_stereo(eng.out_state, &io_filter_out, io, frames);
     mark(ESEC_OUT_FILTER);
+    capture_sweep(eng.fx_send, frames);         /* a CAB take owns the send, after the chain and before its filter */
     send_filter(frames);
     mark(ESEC_SEND_FILTER);
 }
@@ -719,6 +721,8 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     eng.sec_t = t0;
 
     float in_peak = read_inputs(in, frames);
+    capture_audio_input(eng.io, frames);
+    capture_audio_return(eng.fx_return, frames);
     mark(ESEC_SPREAD);
     #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_block(eng.io, frames);
@@ -787,7 +791,7 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     if ((eng.want_run || eng.spill_on || spill) && !eng.mute)
         out_to = eng.out_fade + 0.25f > 1.0f ? 1.0f : eng.out_fade + 0.25f;
     float target = eng.master * eng.master * out_to * FULL_SCALE;   /* the original squares the MASTER knob */
-    if (latency_quiet())
+    if (latency_quiet() || capture_owns_output())
         target = 0.0f;
     float step = (target - eng.out_gain) / (float)frames, g = eng.out_gain, out_peak = 0, out_peak_l = 0, out_peak_r = 0;
     const float *io = eng.io, *send = eng.fx_send;

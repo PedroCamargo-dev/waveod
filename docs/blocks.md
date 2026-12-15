@@ -99,11 +99,12 @@ back to the menu's first effect like the original's:
 
 ## waveod's library in the flash (`fw/wv_library.h`)
 
-- **Place:** `FLASH_WV_LIBRARY` = 0x2A0000, up to waveod's preset store at 0x3A3000 (1036 KB).
+- **Place:** `FLASH_WV_LIBRARY` = 0x2A0000, up to the tone capture bank at 0x38B000 (940 KB), and the bank runs on
+  to waveod's preset store at 0x3A3000 (`docs/tone_capture.md`).
   - It is inside the application partition, past the end of waveod's image (0x1D1000 today).
   - `tools/mkfw.py` refuses an image that reaches it, so firmware updates keep the library.
   - The original firmware's image (up to 0x3A0004) does overwrite it: going back to the original loses the
-    library, but nothing else.
+    library and the tone capture bank, but nothing else.
 - **Format:** the container of the original's library (`fw/library.h`: menus, entries, parameter records,
   strings, then the ELF), so `fw/library.c` reads both, plus:
   - "WVLB" with a CRC-32 of the whole (checked at start-up);
@@ -114,7 +115,8 @@ back to the menu's first effect like the original's:
   "WVFX" and the descriptor in words the original leaves free, and Init / Process 0, so the original's app
   never calls one.
 - **Writing** (group 0xF of the editor protocol, protocol 5: `editor/wv_msgs.c`):
-  - **library:** where it is, its size and CRC. The PC reads it with the flash read.
+  - **library:** where it is, its size and CRC. The PC reads it with the flash read. An image has to fit the area
+    (0xEB000 bytes, up to the tone capture bank); a larger one is refused when it is committed.
   - **write:** 4 KB at a time from offset 0, each sector erased then programmed, with the audio suspended
     around each sector. The catalog stops reading the library at the first one. The 24-byte header is held back.
   - **commit:** the header is programmed and the whole image checked. Then the catalog reads it again, the

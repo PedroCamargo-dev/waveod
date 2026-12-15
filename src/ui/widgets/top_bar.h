@@ -93,3 +93,7 @@ void top_bar_meters(float in, float out_l, float out_r, float block_ms);
 
 /* The DSP load in %, for the MENU screen's numbers (the bar shows it as a ladder). */
 int top_bar_dsp_percent(float block_ms);
+
+/* The meters' scale: 0..1 for a peak, on the bar's dB scale. A screen that shows a level of its own uses this so
+   its bar reads like the meters above it (the capture screen's RETURN level). */
+float top_bar_meter_pos(float peak);

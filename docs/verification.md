@@ -54,6 +54,8 @@
 | MIDI clock out on the pedal | SEND CLOCK = USB for 10 s, F8 timed on the PC (winmm callback, `perf_counter`); TRS not checked with MIDI gear | GPT2 now counts PERCLK like GPT1 (the crystal input never counted; `check_midi.py` calls the timer's interrupt directly, so it could not tell). Global tempo 211 BPM, CPU at 816 MHz: 844 clocks, mean 11.847 ms (211.02 BPM; 11.848 expected), each 11.23-12.44 ms (USB and Windows), stdev 0.12 ms |
 | Routing (series / parallel / dual L/R) | unit tests (`tests/test_route.c`), `waveod-sim` (chain screen), `tools/emu.py` with `audio:N` (L and R peaks) | path order and lane counts per mode (lane B = the whole second row), joint ranges, record round trip in the CTRL display bytes and a series preset's bytes untouched, editor-style position changes keep the lanes; on the ARM firmware with factory 01A the stock modules run in all three modes: parallel L = R (0.055 FS), dual = amp lane left (0.054) and row 2 right (0.013), back to series settles at the series level |
 | Footswitch LEDs | `waveod-sim ... leds`, `tools/emu.py ... leds` (the shift register's latched outputs decoded with the pin table) | factory 01A: preset mode A / BANK white, EXP green; stomp mode: CTRL with one block in the category colour while on, off while off, TAP blinking yellow; tuner and warnings: key LEDs off; looper: red recording, green playing after 250 ms off |
+| Tone capture analysis | unit tests (`tests/test_capture_math.c`) + `tools/check_tonecap.py --psd --minphase --ir` (numpy and scipy) | the Welch PSD to 1e-3 per bin (1.36e-7 of the peak); the 512-tap minimum-phase FIR to 1e-3, 0.1 dB and 1° of scipy's (1.6e-7, 3.4e-6 dB, 0.000°; 0.81° against its own Hilbert relation); the deconvolution of a synthetic loopback recovers the system's 1024 taps to 5.5e-6 of its peak, direct sound at sample 124, and matches numpy's spectra to 5.7e-6 |
+| Cabinet / IR capture | unit tests (`tests/test_capture_flow.c`, `tests/test_tcap_store.c`) + `waveod-sim` shots | a synthetic loopback (0.5 at 12 samples) comes back aligned at 12 samples with its gain; a clipped or shorter-than-the-sweep take is refused; cancel returns to idle with no result; the ready IR in a User IR slot within one LSB, peak 0.95, direct sound at tap 8, under its name; a silent take writes nothing; the calibration saved and decoded from the bank makes the corrected loopback flat within 0.5 dB in third octaves (unit impulse), the uncorrected one equal to the calibration's curve within 1e-4; a stopped recorded loop refuses the capture and a take keeps the looper from starting; the bank's slots, names, deletion and damaged records (CRC, version, magic) |
 
 ## What the emulator does not cover
 
@@ -160,9 +162,39 @@ Not run on the pedal yet. Nothing is written but the settings record.
 5. SPILLOVER = OFF: a change cuts the sound as before.
 6. Tuner, saving, the PC editor: no tail survives them and nothing faults.
 
+## Tone capture on the pedal (F1)
+
+Not run on the pedal yet; the evidence is the host build, the unit tests and the simulator. On the fork both
+firmware presets link (`fw-lite`, no looper, and `fw-full`), so the capture's own `SDRAM_BSS` area and its lease of
+the looper's buffer are both exercised by a build. Nothing is
+written but a User IR slot (the wizard starts on the first empty one) and, for the calibration, the tone capture
+bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank matters.
+
+1. **Calibration.** A cable straight from SEND to RETURN (no amp, cabinet or microphone). GLOBAL › LATENCY card ›
+   **Tone Capture** › Calibrate › Measure loopback: the RETURN peak stays under 0 dBFS; Save calibration shows
+   "Calibration saved and enabled".
+2. **Loopback with it.** Keep the cable, go to Mode › Cabinet / IR › Continue › Next: level › Measure. The result
+   is a flat IR: peak near 0 dBFS, the direct sound at the cable's round trip, no big dips in the curve. Save it
+   into an empty slot as `Loop test`; a Cab / IR block on it sounds like the signal without a cabinet (a few
+   samples later). Overwrite the slot or erase it from waveod Studio afterwards if it is not wanted.
+3. **Cancel.** Start another take and press Cancel (or EXIT): the main outputs come back, the level page shows the
+   peak it measured, nothing was written and a fresh Measure works.
+4. **Looper.** Record a loop and stop it. Open the wizard and Measure: the level page says the looper has a loop
+   and nothing starts; erase the loop in the looper screen and Measure works. During a take press C+D (looper):
+   the looper does not start; after the take it does.
+5. **A real cabinet, when there is one.** SEND → the power amp's input, the speaker output → the cabinet only, the
+   microphone → its preamp → RETURN (never the speaker output into the pedal). Start with the power amp and preamp
+   low, Measure, and lower them if the take reports clipping. Save the IR under the cabinet's and mic's names, and
+   compare a Cab / IR block on it with the real mic'd rig (the same riff, headphones on the pedal): the same
+   balance, no obvious missing top or boom. This is the first step that needs gear; steps 1, 2 and 4 already make
+   the whole chain measurable.
+6. **Downgrade.** Install the stock firmware: the User IR written in step 2 is still in the original's file system
+   (it reads it), and the tone capture bank (the calibration) goes with waveod's effect library. The captures of the
+   Stomp and Amp modes are F2's; nothing here writes their slots yet.
+
 ## Effect blocks on the pedal
 
-Not run on the pedal yet. Step 4 writes the flash at 0x2A0000-0x3A3000 for the first time on the pedal (the area
+Not run on the pedal yet. Step 4 writes the flash at 0x2A0000-0x38B000 for the first time on the pedal (the area
 the original firmware's image used; nothing reads it there): take a full flash dump from the Studio first.
 
 1. The Cab / IR blocks sound as before (01A; GLOBAL › PRESETS › CAB / IR ENGINE switching between WAVEOD and ORIGINAL

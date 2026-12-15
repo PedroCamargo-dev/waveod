@@ -684,8 +684,9 @@ unevenly (one string momentarily clear) does not flip back and forth. Standard t
 
 The same for every preset, written to the flash when the screen is left: twelve groups as a list, five in view
 with a scroll mark at its right, each with its icon, its name and what it is set to. MENU press opens the group:
-its own page of settings, or the screen it stands for (the calibration, the global EQ, the global controls, the
-latency test, About this pedal); the Tuner's page holds its settings and a row that opens the tuner.
+its own page of settings, or the screen it stands for (the calibration, the global EQ, the global controls, About
+this pedal); the Tuner's page holds its settings and a row that opens the tuner, and the Latency page the last
+test and the tone capture wizard.
 
 | Group | What it holds (MENU press opens it) |
 |---|---|
@@ -699,7 +700,7 @@ latency test, About this pedal); the Tuner's page holds its settings and a row t
 | Presets | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); TRAILS: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENES: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK CHANGE: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
 | Controls | IN EVERY PRESET (their number): opens CONTROLS on the global table (see "Global controls" above) |
 | Display | BRIGHTNESS 10..100 %; SCREEN TURNS OFF: NEVER / 1, 5, 10, 30 or 60 min; LANGUAGE; THEME: DARK / MIDNIGHT / CARBON / LIGHT; TOUCH MARK: marker and coordinates under the finger; INITIAL PAGE: LAST USED (factory) / PRESET / STOMP / SCENES, the screen the pedal boots on |
-| Latency | LAST TEST: opens the latency test, with the last result |
+| Latency | TONE CAPTURE: the cabinet / IR capture wizard (docs/tone_capture.md); LAST TEST: opens the latency test, with the last result |
 | About | Opens ABOUT THIS PEDAL: VERSION (git revision of the build); PROCESSOR (temperature now, the highest since start-up, the clock); FASTER PROCESSOR (TURBO: a warning, then TURBO typed, the clock above the original 600 MHz, back to 600 MHz at 85 °C, after a crash or with EXIT held at power-up); STARTUP PROTECTION (the bootloader's write protection); DIAGNOSTICS (the panel: clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); CPU · RAM · FLASH (their clocks); CRASH TEST (FAULT / HANG / HANG, NO IRQ: the pedal restarts and tells what happened, saves the settings first; unsaved preset edits are lost) |
 
 MENU turns pick a group (the list follows); MENU press opens it. The place is kept: coming back from a screen a

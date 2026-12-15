@@ -5,6 +5,9 @@
  *   build/host/waveod-tests --store-apply IN.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --dsp-apply OPS.bin OUT.bin
  *   build/host/waveod-tests --cab-apply OPS.bin OUT.bin
+ *   build/host/waveod-tests --psd-apply IN.bin OUT.bin
+ *   build/host/waveod-tests --minphase-apply MAG.bin TAPS.bin
+ *   build/host/waveod-tests --ir-apply IN.bin IR.bin
  *   build/host/waveod-tests --drums-apply FIRMWARE.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --irfs-apply IN.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --route-apply CASES.bin OUT.bin
@@ -34,6 +37,12 @@ int main(int argc, char **argv)
             return dsp_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--cab-apply") == 0 && i + 2 < argc)
             return cab_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--psd-apply") == 0 && i + 2 < argc)
+            return psd_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--minphase-apply") == 0 && i + 2 < argc)
+            return minphase_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--ir-apply") == 0 && i + 2 < argc)
+            return ir_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--route-apply") == 0 && i + 2 < argc)
             return route_apply(argv[i + 1], argv[i + 2]);
         #ifdef WAVEOD_ENABLE_LOOPER_DRUM
@@ -63,6 +72,7 @@ int main(int argc, char **argv)
     test_midi();
     test_wvstore();
     test_settings();
+    test_tcap_store();
     test_cabir();
     test_blocks();
     test_mods();
@@ -74,6 +84,8 @@ int main(int argc, char **argv)
     test_plate();
     test_nam();
     test_spectrum();
+    test_capture_math();
+    test_capture_flow();
     test_synth();
     if (fw) {
         if (host_flash_load_firmware(fw) != 0) {
