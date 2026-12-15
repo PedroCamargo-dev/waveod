@@ -1,8 +1,17 @@
-/* The CAB capture session, driven one audio block at a time without the audio engine. */
+/* The CAB capture session, driven one audio block at a time without the audio engine; its IR in a user IR slot
+   and the loopback calibration. */
 #include "engine/capture.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
 #endif
+#include "fw/bytes.h"
+#include "fw/flash_map.h"
+#include "fw/ir_fs.h"
+#include "fw/ir_store.h"
+#include "fw/tcap_store.h"
+#include "host/host.h"
+#include "platform/audio.h"
+#include "platform/flash.h"
 #include "test.h"
 #include <math.h>
 #include <stdlib.h>
@@ -59,6 +68,174 @@ static void run_take(float gain, struct capture_info *info)
     capture_stop();
     capture_poll();
     capture_get(info);
+}
+
+/* |H| of `h[0..n)` at hz, in dB (a direct DFT: the test is not in a hurry). */
+static double ir_power_at(const float *h, int n, double hz)
+{
+    double re = 0.0, im = 0.0;
+    for (int i = 0; i < n; i++) {
+        double a = 2.0 * 3.14159265358979 * hz * (double)i / (double)AUDIO_RATE;
+        re += h[i] * cos(-a);
+        im += h[i] * sin(-a);
+    }
+    return re * re + im * im;
+}
+
+/* The mean power over a third of an octave around hz, in dB: five points across the band. */
+static float third_octave_db(const float *h, int n, float hz)
+{
+    double p = 0.0;
+    for (int j = 0; j < 5; j++) {
+        double f = hz * pow(2.0, ((double)j / 4.0 - 0.5) / 3.0);
+        p += ir_power_at(h, n, f);
+    }
+    return (float)(10.0 * log10(p / 5.0 + 1e-300));
+}
+
+/* The 22 third-octave bands from 100 Hz to 12.8 kHz: the worst deviation from their mean, in dB. */
+static float third_octave_spread(const float *h, int n)
+{
+    float db[22], sum = 0.0f, worst = 0.0f;
+    for (int k = 0; k < 22; k++) {
+        db[k] = third_octave_db(h, n, 100.0f * powf(2.0f, (float)k / 3.0f));
+        sum += db[k];
+    }
+    for (int k = 0; k < 22; k++) {
+        float d = fabsf(db[k] - sum / 22.0f);
+        if (d > worst)
+            worst = d;
+    }
+    return worst;
+}
+
+/* The calibration payload in the bank, decoded as engine/capture.h documents it. */
+static void decode_cal(const uint8_t *p, float *out)
+{
+    struct capture_cal h;
+    memcpy(&h, p, sizeof h);
+    for (int i = 0; i < CAP_CAL_TAPS; i++) {
+        const uint8_t *q = p + CAP_CAL_HEADER + 3 * i;
+        uint32_t u = (uint32_t)q[0] | (uint32_t)q[1] << 8 | (uint32_t)q[2] << 16;
+        int32_t v = (int32_t)(u << 8) >> 8;
+        out[i] = (float)v * (1.0f / 8388608.0f) * h.scale;
+    }
+}
+
+/* A ready CAB capture goes to a user IR slot: 1024 int32 of 24 bits, scale 2^-23, peak 0.95, and the name. */
+static void test_ir_slot(void)
+{
+    struct capture_info info;
+    uint8_t *img = host_flash_image();
+    memset(img + FLASH_USER_IR_FS, 0xff, FLASH_USER_IR_FS_SIZE);
+    irfs_mount();
+    char name[18];
+
+    CHECK(capture_ir_to_slot(3, "Test IR") != 0, "an idle session writes no IR slot");
+    CHECK(capture_begin(CAP_CAB, -1) == 0, "begin the take saved as a user IR");
+    CHECK(capture_ir_to_slot(3, "Test IR") != 0, "a running take writes no IR slot");
+    run_take(0.5f, &info);
+    CHECK(info.phase == CAP_READY, "the take saved as a user IR is ready");
+    static float ref[1024];
+    int peak = -1;
+    CHECK(capture_result_ir(ref, 1024, &peak) == 0, "the result of the take saved as a user IR");
+
+    CHECK(capture_ir_to_slot(-1, "x") != 0 && capture_ir_to_slot(IR_USER_COUNT, "x") != 0 &&
+          capture_ir_to_slot(3, 0) != 0, "a bad slot or a null name is refused");
+    CHECK(capture_ir_to_slot(3, "Test IR") == 0, "the ready IR goes to user IR slot 4");
+    uint32_t at = ir_user_data(3);
+    CHECK(at != 0, "slot 4 holds data");
+    const uint8_t *p = at ? flash_ptr(at, IRFS_USER_DATA) : 0;
+    CHECK(p != 0, "the slot's data reads from the flash");
+    CHECK(ir_fs_name(0, 3, name) == 0 && strcmp(name, "Test IR") == 0, "the slot's name reads back (%s)", name);
+
+    /* the amplitude of the raw result, scaled so its peak is 0.95 */
+    float amax = 0.0f;
+    for (int i = 0; i < 1024; i++)
+        amax = fabsf(ref[i]) > amax ? fabsf(ref[i]) : amax;
+    float scale = 0.95f / amax;
+    float qpeak = 0.0f;
+    int bad = 0;
+    for (int i = 0; p && i < 1024; i++) {
+        int32_t v = (int32_t)rd32(p + 4 * i), want = (int32_t)lrintf(ref[i] * scale * 8388608.0f);
+        if (abs((int)(v - want)) > 1)
+            bad++;
+        float f = (float)v * (1.0f / 8388608.0f);
+        qpeak = fabsf(f) > qpeak ? fabsf(f) : qpeak;
+        if (fabsf(f - ref[i] * scale) > 1.0f / 8388608.0f)
+            bad++;
+    }
+    CHECK(bad == 0, "the 1024 int32 are the result within one LSB (%d outside)", bad);
+    CHECK(fabsf(qpeak - 0.95f) < 1e-3f, "the stored IR peaks at 0.95, got %.6f", qpeak);
+
+    capture_cancel();
+    CHECK(capture_ir_to_slot(3, "Again") != 0, "a cancelled take writes no IR slot");
+}
+
+/* The loopback calibration: SEND -> RETURN, stored in the bank, divided out of the next capture. */
+static void test_calibration(void)
+{
+    struct capture_info info;
+    static float caldec[CAP_CAL_TAPS];
+    memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
+    tcap_open();
+    uint32_t len = 0xdeadbeefu;
+    CHECK(!tcap_cal_get(&len) && len == 0, "no calibration in the bank: *len = 0, got %u", (unsigned)len);
+    CHECK(capture_cal_save() != 0, "there is no calibration to save yet");
+    CHECK(capture_apply_calibration(1) != 0, "a calibration that does not exist cannot be enabled");
+    CHECK(capture_apply_calibration(0) == 0, "disabling one is always allowed");
+
+    /* the loopback: the cable is the 0.5, 12-sample system the other tests use */
+    CHECK(capture_calibrate() == 0, "begin the loopback calibration");
+    run_take(0.5f, &info);
+    CHECK(info.phase == CAP_READY, "the calibration take is ready (phase %d)", info.phase);
+    CHECK(capture_cal_save() == 0, "the calibration goes to the bank");
+    const uint8_t *p = tcap_cal_get(&len);
+    CHECK(p && len == CAP_CAL_BYTES, "the bank holds the calibration: %u bytes, want %u", (unsigned)len,
+          (unsigned)CAP_CAL_BYTES);
+    if (!p || len != CAP_CAL_BYTES) {
+        capture_cancel();
+        return;
+    }
+    struct capture_cal h;
+    memcpy(&h, p, sizeof h);
+    CHECK(memcmp(h.magic, CAP_CAL_MAGIC, 4) == 0 && h.version == CAP_CAL_VERSION && h.taps_log2 == 10,
+          "the calibration's header (%.4s, %u, %u)", h.magic, h.version, h.taps_log2);
+    decode_cal(p, caldec);
+    capture_cancel();                           /* the calibration take is done; the calibration stays available */
+
+    CHECK(capture_apply_calibration(1) == 0, "the stored calibration is enabled");
+
+    /* a second loopback take, now corrected: the calibration divided by itself, a unit impulse */
+    CHECK(capture_begin(CAP_CAB, -1) == 0, "begin the corrected loopback take");
+    run_take(0.5f, &info);
+    CHECK(info.phase == CAP_READY, "the corrected loopback take is ready");
+    int peak = -1;
+    CHECK(capture_result_ir(ir, 1024, &peak) == 0, "the corrected loopback take has an IR");
+    float spread = third_octave_spread(ir, 1024);
+    CHECK(spread <= 0.5f, "the corrected loopback is flat within 0.5 dB in 1/3 octave: worst %.2f dB", spread);
+    CHECK(peak >= 0 && peak < 1024 && fabsf(ir[peak]) > 0.95f,
+          "the corrected loopback is a unit impulse, got %.3f at %d", peak >= 0 && peak < 1024 ? ir[peak] : 0.0f,
+          peak);
+    capture_cancel();
+
+    /* with the calibration off the same take returns exactly the calibration's curve */
+    CHECK(capture_apply_calibration(0) == 0, "the calibration is disabled");
+    CHECK(capture_begin(CAP_CAB, -1) == 0, "begin the uncorrected loopback take");
+    run_take(0.5f, &info);
+    CHECK(info.phase == CAP_READY, "the uncorrected loopback take is ready");
+    static float raw[1024];
+    CHECK(capture_result_ir(raw, 1024, &peak) == 0, "the uncorrected loopback take has an IR");
+    float err = 0.0f;
+    for (int i = 0; i < 1024; i++) {
+        float e = fabsf(raw[i] - caldec[i]);
+        if (e > err)
+            err = e;
+    }
+    CHECK(err < 1e-4f, "uncorrected, the loopback is the calibration curve, worst %.2e", err);
+    CHECK(peak >= 0 && peak < 1024 && fabsf(raw[peak] - 0.5f) < 0.02f,
+          "uncorrected, the loopback keeps the cable's 0.5, got %.3f", peak >= 0 && peak < 1024 ? raw[peak] : 0.0f);
+    capture_cancel();
 }
 
 void test_capture_flow(void)
@@ -127,4 +304,7 @@ void test_capture_flow(void)
     looper_command(LOOP_CMD_CLEAR);
     looper_block(io, FRAMES);
 #endif
+
+    test_ir_slot();
+    test_calibration();
 }

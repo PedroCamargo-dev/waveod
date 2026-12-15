@@ -1,8 +1,14 @@
 #include "engine/capture.h"
+#include "engine/audio_engine.h"
 #include "dsp/deconv.h"
 #include "dsp/minphase.h"
 #include "dsp/psd.h"
 #include "dsp/sweep.h"
+#include "fw/bytes.h"
+#include "fw/ir_fs.h"
+#include "fw/ir_store.h"
+#include "fw/tcap_store.h"
+#include "fw/wv_store.h"
 #include "platform/audio.h"
 #include "platform/sdram.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
@@ -50,6 +56,19 @@ _Static_assert(sizeof(scratch) >= ANALYSIS_BYTES, "the fw-lite capture scratch i
 
 static float return_ring[RETURN_RING] SDRAM_BSS;
 
+/* The loopback calibration (engine/capture.h): the IR as measured, its direct sound's lag, and whether a
+   calibration is available and switched on. The correction reuses the deconvolver's slabs, so only the IR and
+   the quantised record of the flash write are kept here, both main-loop only. */
+static float cal_ir[CAP_CAL_TAPS] SDRAM_BSS;
+static uint8_t cal_valid, cal_on;
+static int32_t cal_peak;
+static int32_t ir_q[CAP_IR_TAPS] SDRAM_BSS;
+static uint8_t cal_rec[CAP_CAL_BYTES] SDRAM_BSS;
+
+_Static_assert(CAP_IR_TAPS * 4 == IRFS_USER_DATA, "a user IR slot is CAP_IR_TAPS int32");
+_Static_assert(CAP_CAL_BYTES <= WVS_PAYLOAD_MAX, "the calibration must fit one record of its bank");
+_Static_assert(sizeof(struct capture_cal) == CAP_CAL_HEADER, "struct capture_cal must keep its 20 bytes");
+
 static struct {
     volatile uint8_t phase;                   /* main loop <-> interrupt (enum capture_phase) */
     struct capture_info info;
@@ -63,9 +82,12 @@ static struct {
     uint32_t send_pos;
     uint8_t send_started;                     /* the first send block is out; the next return is aligned */
     uint8_t scratch_held;                     /* looper lease: held until cancel, READY/FAIL included */
+    uint8_t cal_take;                         /* this take is the loopback calibration: never corrected */
 } cap;
 
 static inline void barrier(void) { __asm__ volatile("" ::: "memory"); }
+
+static void calibrate(struct deconv *d);        /* defined with the calibration below */
 
 static void set_phase(int phase)
 {
@@ -128,6 +150,7 @@ int capture_begin(enum capture_mode mode, int source_slot)
     cap.take_samples = 1;
     cap.send_pos = 0;
     cap.send_started = 0;
+    cap.cal_take = 0;
     if (!cap.analysis)
         return -1;
     if (mode == CAP_CAB) {
@@ -195,9 +218,20 @@ void capture_poll(void)
     }
     struct deconv *d = &cap.analysis->deconv;
     int peak = -1;
-    if (deconv_result(d, d->blk, DECONV_BLOCK, &peak) != 0) {
-        set_phase(CAP_FAIL);
-        return;
+    if (cap.cal_take) {                         /* the loopback: the calibration itself, never corrected */
+        if (deconv_result(d, cal_ir, CAP_CAL_TAPS, &peak) != 0) {
+            set_phase(CAP_FAIL);
+            return;
+        }
+        cal_valid = 1;
+        cal_peak = peak;
+    } else {
+        if (deconv_result(d, d->blk, DECONV_BLOCK, &peak) != 0) {
+            set_phase(CAP_FAIL);
+            return;
+        }
+        if (cal_on && cal_valid)
+            calibrate(d);                       /* the magnitude divided by the calibration's */
     }
     cap.info.peak = peak;
     float a = absf_(d->blk[peak]);
@@ -299,4 +333,148 @@ int capture_sweep(float *out, int frames)
 int capture_owns_output(void)
 {
     return cap.phase == CAP_RUN || cap.phase == CAP_ANALYZE;
+}
+
+/* ---------------------------------------------------------------- the IR slot and the loopback calibration */
+
+/* The 24-bit two's complement value of a tap (clamped to the format). */
+static int32_t q24(float v)
+{
+    long q = lrintf(v * CAP_IR_SCALE);
+    if (q > 0x7fffff)
+        q = 0x7fffff;
+    else if (q < -0x800000)
+        q = -0x800000;
+    return (int32_t)q;
+}
+
+static float peak_of(const float *x, int n)
+{
+    float p = 0.0f;
+    for (int i = 0; i < n; i++) {
+        float a = absf_(x[i]);
+        if (a > p)
+            p = a;
+    }
+    return p;
+}
+
+/* H(f) -> H(f) / |C(f)| on the deconvolution's own grid, keeping H's phase: the converters and the cable of the
+   calibration are divided out of the capture's magnitude. The deconvolver's accumulations are consumed by
+   deconv_result, so its slabs hold the raw response (blk) and three free spectra (corr, kern, spec). */
+static void calibrate(struct deconv *d)
+{
+    float *pad = d->corr, *c = d->kern, *h = d->spec, *out = d->blk;
+    memset(pad, 0, sizeof(float) * DECONV_BLOCK);
+    memcpy(pad, cal_ir, sizeof cal_ir);
+    rfft_forward(&d->fft, pad, c);              /* the calibration, zero-padded to the window */
+    rfft_forward(&d->fft, out, h);              /* the raw response */
+    float cmax = 0.0f;
+    for (int k = 0; k < DECONV_BINS; k++) {
+        float m = sqrtf(c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1]);
+        if (m > cmax)
+            cmax = m;
+    }
+    if (!(cmax > 0.0f))
+        return;                                 /* a silent calibration corrects nothing */
+    const float floor = cmax * 1e-3f;           /* no boost past -60 dB where the calibration has a null */
+    for (int k = 0; k < DECONV_BINS; k++) {
+        float m = sqrtf(c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1]);
+        float g = 1.0f / (m > floor ? m : floor);
+        h[2 * k] *= g;
+        h[2 * k + 1] *= g;
+    }
+    rfft_inverse(&d->fft, h, out);
+}
+
+/* The bank's payload back into cal_ir: 0, or -1 when its magic, version, tap count or sample rate is not ours. */
+static int cal_decode(const uint8_t *p, uint32_t len)
+{
+    struct capture_cal h;
+    if (!p || len < CAP_CAL_BYTES)
+        return -1;
+    memcpy(&h, p, sizeof h);
+    if (memcmp(h.magic, CAP_CAL_MAGIC, 4) != 0 || h.version != CAP_CAL_VERSION || h.taps_log2 != 10 ||
+        h.sample_rate != AUDIO_RATE || !(h.scale > 0.0f))
+        return -1;
+    const float k = (1.0f / CAP_IR_SCALE) * h.scale;
+    for (int i = 0; i < CAP_CAL_TAPS; i++) {
+        const uint8_t *q = p + CAP_CAL_HEADER + 3 * i;
+        uint32_t u = (uint32_t)q[0] | (uint32_t)q[1] << 8 | (uint32_t)q[2] << 16;
+        cal_ir[i] = (float)((int32_t)(u << 8) >> 8) * k;
+    }
+    cal_peak = h.peak;
+    return 0;
+}
+
+int capture_ir_to_slot(int slot, const char *name)
+{
+    if (cap.phase != CAP_READY || cap.info.mode != CAP_CAB || !cap.analysis || !name || slot < 0 ||
+        slot >= IR_USER_COUNT)
+        return -1;
+    const float *ir = cap.analysis->deconv.blk;
+    float peak = peak_of(ir, CAP_IR_TAPS);
+    if (peak < 1e-6f)
+        return -1;                              /* a silent result is no cabinet */
+    float scale = CAP_IR_PEAK / peak;
+    for (int i = 0; i < CAP_IR_TAPS; i++)
+        put32le((uint8_t *)ir_q + 4 * i, (uint32_t)q24(ir[i] * scale));
+    int flash = engine_flash_begin();           /* the audio plays on unless the chain reads the flash */
+    int err = irfs_write(IRFS_USER, slot, name, (const uint8_t *)ir_q, sizeof ir_q);
+    engine_flash_end(flash);
+    return err == 0 ? 0 : -1;
+}
+
+int capture_calibrate(void)
+{
+    if (capture_begin(CAP_CAB, -1) != 0)
+        return -1;
+    cap.cal_take = 1;
+    return 0;
+}
+
+int capture_cal_save(void)
+{
+    if (!cal_valid)
+        return -1;
+    float peak = peak_of(cal_ir, CAP_CAL_TAPS);
+    if (peak < 1e-6f)
+        return -1;
+    float norm = CAP_IR_PEAK / peak;            /* the normalising gain; the header keeps its inverse */
+    struct capture_cal h;
+    memset(&h, 0, sizeof h);
+    memcpy(h.magic, CAP_CAL_MAGIC, 4);
+    h.version = CAP_CAL_VERSION;
+    h.taps_log2 = 10;
+    h.sample_rate = AUDIO_RATE;
+    h.peak = cal_peak;
+    h.scale = 1.0f / norm;
+    memcpy(cal_rec, &h, sizeof h);
+    for (int i = 0; i < CAP_CAL_TAPS; i++) {
+        int32_t q = q24(cal_ir[i] * norm);
+        uint8_t *p = cal_rec + CAP_CAL_HEADER + 3 * i;
+        p[0] = (uint8_t)q;
+        p[1] = (uint8_t)((uint32_t)q >> 8);
+        p[2] = (uint8_t)((uint32_t)q >> 16);
+    }
+    int flash = engine_flash_begin();
+    int err = tcap_cal_put(cal_rec, CAP_CAL_BYTES);
+    engine_flash_end(flash);
+    return err == 0 ? 0 : -1;
+}
+
+int capture_apply_calibration(int on)
+{
+    if (!on) {
+        cal_on = 0;
+        return 0;
+    }
+    if (!cal_valid) {
+        uint32_t len = 0;
+        const uint8_t *p = tcap_cal_get(&len);
+        if (cal_decode(p, len) != 0)
+            return -1;                          /* without one, the wizard proceeds uncorrected */
+    }
+    cal_on = 1;
+    return 0;
 }

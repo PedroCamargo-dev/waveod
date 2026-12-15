@@ -107,9 +107,7 @@ const uint8_t *tcap_cal_get(uint32_t *len)
 {
     unsigned n = 0;
     const uint8_t *p = wvs_get_on(&tcap_bank, TYPE_CAL, 0, &n);
-    if (!p)
-        return 0;
     if (len)
-        *len = n;
+        *len = p ? n : 0;                   /* no calibration: its length is zero, not the caller's stale value */
     return p;
 }

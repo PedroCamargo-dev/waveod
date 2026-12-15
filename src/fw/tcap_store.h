@@ -37,6 +37,7 @@ int tcap_name(int slot, char out[TCAP_NAME_LEN + 1]);
 /* Flash offset of the slot's record (the header, the taps after it), read in place by the block; 0 = empty. */
 uint32_t tcap_data_off(int slot);
 
-/* The loopback calibration blob (its format is the capture flow's): 0 = stored, -1 = not. */
+/* The loopback calibration blob (engine/capture.h documents its format): 0 = stored, -1 = not. When there is
+   none, a non-null `len` reads back 0. */
 int tcap_cal_put(const void *data, uint32_t len);
 const uint8_t *tcap_cal_get(uint32_t *len);

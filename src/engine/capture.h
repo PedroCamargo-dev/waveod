@@ -28,6 +28,45 @@ void capture_get(struct capture_info *out);
 int capture_result_fir(float *taps, int n, float *level_db);
 int capture_result_ir(float *ir, int n, int *peak);
 
+/* --- the CAB result in a user IR slot (F1) --- */
+
+#define CAP_IR_TAPS     1024                /* the user IR's samples (ir_fs.h IRFS_USER_DATA is 4 bytes each) */
+#define CAP_IR_PEAK     0.95f               /* the stored IR's peak, the original's headroom */
+#define CAP_IR_SCALE    8388608.0f          /* 24-bit values, 2^23 */
+
+/* Store the ready CAB result in user IR slot (0..IR_USER_COUNT-1), 1024 taps quantised to 24 bits (scale 2^-23)
+   and normalised to a 0.95 peak. The flash is written with the audio suspended (engine_flash_begin); the caller
+   then refreshes the catalog, as the editor's store does (rig_rebuild). 0, or -1 outside CAP_READY / CAP_CAB, for
+   a bad slot or name, a silent result, or a flash failure. */
+int capture_ir_to_slot(int slot, const char *name);
+
+/* The loopback calibration (cable SEND -> RETURN): capture_calibrate begins that take as any other CAB session;
+   when it is CAP_READY, capture_cal_save stores its IR in the tone capture bank (fw/tcap_store.h, type 1, key 0).
+   capture_apply_calibration(on) divides the next captures' magnitude by it (the measured phase stays); without a
+   calibration the captures go uncorrected. apply returns -1 when switching on and there is none in RAM or bank. */
+int capture_calibrate(void);
+int capture_cal_save(void);
+int capture_apply_calibration(int on);
+
+/* The calibration's payload in the bank: this 20-byte header, then 1024 taps of 3 bytes, little-endian, two's
+   complement, value = the tap x 2^23 x 0.95 / peak; decode as (value x 2^-23) x scale. 3092 bytes in all, well
+   under WVS_PAYLOAD_MAX (4048). All fields little-endian. */
+#define CAP_CAL_MAGIC      "TCAL"
+#define CAP_CAL_VERSION    1
+#define CAP_CAL_TAPS       1024
+#define CAP_CAL_HEADER     20u
+#define CAP_CAL_BYTES      (CAP_CAL_HEADER + 3u * CAP_CAL_TAPS)
+
+struct __attribute__((packed)) capture_cal {
+    char magic[4];                      /* "TCAL" */
+    uint8_t version;                    /* CAP_CAL_VERSION */
+    uint8_t taps_log2;                  /* 10 */
+    uint8_t reserved[2];
+    uint32_t sample_rate;               /* AUDIO_RATE at the capture */
+    int32_t peak;                       /* the direct sound's lag in the calibration IR */
+    float scale;                        /* the gain of the normalised taps: tap = value x 2^-23 x scale */
+};
+
 /* --- audio interrupt: no allocation, flash access or analysis here --- */
 void capture_audio_input(const float *guitar, int frames);
 void capture_audio_slot(int slot, const float *io, int frames);

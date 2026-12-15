@@ -58,9 +58,9 @@ static void test_bank(void)
     char name[TCAP_NAME_LEN + 1];
     CHECK(tcap_name(0, name) == 0 && strcmp(name, "Brit 800") == 0, "name");
     static const uint8_t cal[8] = {1, 2, 3, 4, 5, 6, 7, 8};
-    uint32_t cl = 0;
+    uint32_t cl = 0xdeadbeefu;
     const uint8_t *cp = tcap_cal_get(&cl);
-    CHECK(!cp, "no calibration yet");
+    CHECK(!cp && cl == 0, "no calibration yet, and its length reads back as zero (got %u)", (unsigned)cl);
     CHECK(tcap_cal_put(cal, sizeof cal) == 0, "cal put");
     cp = tcap_cal_get(&cl);
     CHECK(cp && cl == sizeof cal && memcmp(cp, cal, cl) == 0, "cal get");
