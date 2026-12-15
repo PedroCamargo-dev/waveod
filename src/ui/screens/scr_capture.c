@@ -215,8 +215,8 @@ static void primary(struct ui_ctx *ui)
     case P_RESULT:  set_page(ui, P_SAVE); break;
     case P_SAVE:    save_ir(ui); break;
     case P_CAL:
-        if (info.phase == CAP_READY)
-            save_calibration(ui);
+        if (s.calibrating && info.phase == CAP_READY)
+            save_calibration(ui);               /* a cabinet take's result is not a calibration: see refresh() */
         else if (info.phase == CAP_RUN || info.phase == CAP_ANALYZE) {
             capture_cancel();
             s.calibrating = 0;
@@ -232,6 +232,9 @@ static void primary(struct ui_ctx *ui)
 static void secondary(struct ui_ctx *ui)
 {
     if (s.page == P_MODE || s.page == P_WIRING) {
+        capture_cancel();                       /* a finished take is not this page's: drop it rather than show it */
+        s.calibrating = 0;
+        s.return_peak = 0;                      /* the last level was another rig's: the loopback is not measured yet */
         set_page(ui, P_CAL);
     } else if (s.page == P_RESULT) {
         start_take(ui, 0);
@@ -674,7 +677,7 @@ static void refresh(struct ui_ctx *ui)
     }
     case P_CAL:
         title = T(MSG_CAPTURE_SCR_CAL_TITLE);
-        if (info.phase == CAP_READY) {
+        if (s.calibrating && info.phase == CAP_READY) {
             hint = T(MSG_CAPTURE_SCR_CAL_READY);
             primary_text = T(MSG_CAPTURE_SCR_CAL_SAVE);
         } else if (info.phase == CAP_FAIL) {
