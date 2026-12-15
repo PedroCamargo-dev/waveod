@@ -333,7 +333,7 @@ static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
     lv_obj_set_style_bg_color(b, rgb(ok ? C_PRIMARY : C_EDGE), LV_STATE_PRESSED);
     lv_obj_set_style_outline_color(b, rgb(C_PRIMARY), 0);
     lv_obj_set_style_outline_pad(b, 0, 0);
-    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, ok ? C_BG : C_PRIMARY, 0);
+    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, C_PRIMARY, 0);   /* as scr_name.c's */
     lv_obj_center(s.labels[k]);
     gesture_bind(b, on_key, k);
     return b;
@@ -356,7 +356,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_style_radius(s.cards[i], R_CARD, 0);
         if (i == 3)
             gesture_bind(s.cards[i], on_cab, i);
-        s.card_title[i] = theme_label(s.cards[i], &font_body_16, i == 3 ? C_ACCENT : C_QUIET, 0);
+        /* the active one's title in the cobalt lightened: TR_ACCENT is a fill, too dark to read on its own bg */
+        s.card_title[i] = theme_label(s.cards[i], &font_body_16, i == 3 ? C_ACCENT_INK : C_QUIET, 0);
         lv_obj_set_pos(s.card_title[i], 10, 9);
         lv_obj_set_size(s.card_title[i], CARD_W - 20, 40);
         lv_label_set_long_mode(s.card_title[i], LV_LABEL_LONG_WRAP);
@@ -427,7 +428,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     theme_set_bg(s.secondary, C_SURFACE);
     theme_set_color(s.secondary_text, C_PRIMARY);
 
-    s.field = theme_box(root, UI_GUTTER, FIELD_Y, TEXT_W, FIELD_H, C_SURFACE);
+    s.field = theme_frame(root, UI_GUTTER, FIELD_Y, TEXT_W, FIELD_H, R_CARD, C_OUTLINE);   /* as scr_name.c's */
     lv_obj_set_style_radius(s.field, R_CARD, 0);
     s.field_text = theme_label(s.field, &font_value_20, C_PRIMARY, 0);
     theme_one_line(s.field_text, 1);
@@ -673,7 +674,7 @@ static void refresh(struct ui_ctx *ui)
         hint = T(s.confirm ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM : occupied ? MSG_CAPTURE_SCR_OVERWRITE_WARNING
                                                                          : MSG_CAPTURE_SCR_SAVE_HINT);
         theme_set_text(s.save_hint, hint);
-        theme_set_color(s.save_hint, occupied ? C_ACCENT : C_SECOND);
+        theme_set_color(s.save_hint, occupied ? C_ACCENT_INK : C_SECOND);
         primary_text = T(s.confirm ? MSG_CAPTURE_SCR_CONFIRM_REPLACE : occupied ? MSG_CAPTURE_SCR_REPLACE
                                                                                : MSG_CAPTURE_SCR_SAVE_IR);
         break;
