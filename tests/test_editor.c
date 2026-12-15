@@ -11,6 +11,7 @@
 #include "fw/flash_map.h"
 #include "fw/ir_fs.h"
 #include "fw/ir_store.h"
+#include "fw/tcap_store.h"
 #include "host/host.h"
 #include "platform/flash.h"
 #include "test.h"
@@ -109,9 +110,10 @@ static void test_fs(void)
 }
 
 /* the catalog lists 20 Clone items: the directory's 10, then 10 with the directory's ids continued (with the
-   firmware's library and IR directory: after host_flash_load_firmware) */
+   firmware's library and IR directory: after host_flash_load_firmware); then the 50 tone captures */
 static void clone_catalog(void)
 {
+    memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);   /* the tone capture bank: this test's alone */
     struct catalog cat;
     if (catalog_open(&cat) != 0 || !cat.irs.base) {
         CHECK(0, "catalog_open with the IR directory");
@@ -121,7 +123,8 @@ static void clone_catalog(void)
     memset(cap, 0x33, sizeof cap);
     CHECK(irfs_write(IRFS_CLONE, 17, "Slot 18", cap, sizeof cap) == 0 &&
           irfs_write(IRFS_CLONE, 19, "After", cap, sizeof cap) == 0, "slots 18 and 20 written");
-    CHECK(catalog_count(&cat, MENU_CLONE) == IR_CLONE_SLOTS, "%d Clone items", catalog_count(&cat, MENU_CLONE));
+    CHECK(catalog_count(&cat, MENU_CLONE) == IR_CLONE_SLOTS + IR_TCAP_COUNT, "%d Clone items",
+          catalog_count(&cat, MENU_CLONE));
     struct catalog_item it;
     int ok = 1;
     for (int i = 0; i < IR_CLONE_SLOTS; i++)
@@ -139,7 +142,41 @@ static void clone_catalog(void)
           "a preset's id 0x0F000011 finds slot 18 (%d)", index);
     CHECK(catalog_data(&cat, MENU_CLONE, 17) == ir_clone_data(&cat.irs, 17) && catalog_data(&cat, MENU_CLONE, 17),
           "and its data");
-    CHECK(catalog_item(&cat, MENU_CLONE, IR_CLONE_SLOTS, &it) != 0, "no item 21");
+    CHECK(catalog_item(&cat, MENU_CLONE, IR_CLONE_SLOTS + IR_TCAP_COUNT, &it) != 0, "no item 71");
+
+    /* the 50 tone captures (fw/tcap_store.c) follow the Clone file system's 20, at 0x1E000000 + slot */
+    struct tcap_header h = {0};
+    int16_t taps[TCAP_TAPS];
+    memcpy(h.magic, TCAP_MAGIC, 4);
+    h.version = TCAP_VERSION;
+    h.mode = TCAP_AMP;
+    h.taps_log2 = TCAP_TAPS_LOG2;
+    h.sample_rate = 44100;
+    strcpy(h.name, "Brit 800");
+    for (int i = 0; i < TCAP_TAPS; i++)
+        taps[i] = (int16_t)(i * 3);
+    h.crc32 = tcap_crc(&h, taps);
+    menu = MENU_CLONE;
+    index = -1;
+    CHECK(catalog_resolve(&cat, &menu, IR_TCAP_ID(3), &index) == RESOLVE_MISSING,
+          "a preset whose capture was never written passes the signal (%d)", index);
+    CHECK(tcap_put(3, &h, taps) == 0, "a tone capture in bank slot 3");
+    CHECK(catalog_item(&cat, MENU_CLONE, IR_CLONE_SLOTS + 3, &it) == 0 && it.id == IR_TCAP_ID(3) &&
+          strcmp(it.name, "Brit 800") == 0, "Clone item 23 is tone capture 4, by its stored name (%s)", it.name);
+    uint32_t toff = catalog_data(&cat, MENU_CLONE, IR_CLONE_SLOTS + 3);
+    CHECK(toff && toff == tcap_data_off(3), "its data is the bank's record (%#x)", toff);
+    CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_TCAP, "and it is a TCAP capture");
+    menu = MENU_CLONE;
+    index = -1;
+    CHECK(catalog_resolve(&cat, &menu, IR_TCAP_ID(3), &index) == RESOLVE_EXACT && menu == MENU_CLONE &&
+          index == IR_CLONE_SLOTS + 3, "a preset's id 0x1E000003 finds it (%d)", index);
+    CHECK(tcap_delete(3) == 0, "the capture is deleted");
+    menu = MENU_CLONE;
+    index = -1;
+    CHECK(catalog_resolve(&cat, &menu, IR_TCAP_ID(3), &index) == RESOLVE_MISSING && index == CATALOG_MISSING,
+          "the slot then passes the signal, never another clone (%d)", index);
+    CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_ORIGINAL && !catalog_data(&cat, MENU_CLONE,
+          IR_CLONE_SLOTS + 3), "an empty one has no capture kind and no data");
 }
 
 /* the two areas as they were around fn, for the tests after it */
