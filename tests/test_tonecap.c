@@ -155,6 +155,74 @@ static void test_engine(void)
     CHECK(!blocks_clone_engine(junk, sizeof junk), "neither: no engine");
 }
 
+/* MIX and LEVEL move over one block, not at once: from the dry signal to the capture, frame by frame */
+static void test_ramp(void)
+{
+    static int16_t taps[TCAP_TAPS];
+    float k[WVFX_KNOBS], io[2 * FRAMES];
+    memset(taps, 0, sizeof taps);
+    taps[0] = taps[1] = taps[2] = 16384;        /* 0.5 each: the clone of a steady input is 1.5 x the dry */
+    make_tcap(taps);
+    const struct wvfx_desc *d = blocks_clone_engine(blob, IRFS_CLONE_DATA);
+    if (!d)
+        return;
+    knobs_of(k, 0, 50, 50, 50, 50);             /* MIX 0: the dry signal */
+    if (init_block(d, IRFS_CLONE_DATA, k) != 0)
+        return;
+    for (int f = 0; f < FRAMES; f++)
+        io[2 * f] = io[2 * f + 1] = 0.4f;
+    run(d, io, k);
+    CHECK(fabsf(io[2 * FRAMES - 1] - 0.4f) < 1e-6f, "MIX 0: the dry signal (%g)", io[2 * FRAMES - 1]);
+
+    const float dry = 0.4f, clone = 0.6f, inv = 1.0f / (float)FRAMES;
+    knobs_of(k, 100, 50, 50, 50, 50);           /* MIX 100: the capture alone */
+    for (int f = 0; f < FRAMES; f++)
+        io[2 * f] = io[2 * f + 1] = dry;
+    run(d, io, k);
+    float prev = -1.0f;
+    int mono = 1, exact = 1;
+    for (int f = 0; f < FRAMES; f++) {
+        const float mix = (float)(f + 1) * inv;  /* mix += (1 - 0) / 64, before the frame */
+        mono &= io[2 * f] > prev;                /* towards the louder clone, never back */
+        exact &= fabsf(io[2 * f] - (clone * mix + dry * (1.0f - mix))) < 1e-6f;
+        prev = io[2 * f];
+    }
+    CHECK(mono, "the mix ramps monotonically over the block");
+    CHECK(exact, "one 64-frame block: mix (f + 1) / 64, the blend at every frame");
+    CHECK(fabsf(io[2 * FRAMES - 1] - clone) < 1e-6f, "it reaches the capture at the block's end (%g)",
+          io[2 * FRAMES - 1]);
+
+    for (int f = 0; f < FRAMES; f++)            /* the next block is at the target: no second ramp */
+        io[2 * f] = io[2 * f + 1] = dry;
+    run(d, io, k);
+    CHECK(fabsf(io[0] - clone) < 1e-6f && fabsf(io[2 * FRAMES - 1] - clone) < 1e-6f,
+          "the block after it: the capture from the first frame (%g %g)", io[0], io[2 * FRAMES - 1]);
+
+    /* LEVEL ramps the same way: 0 dB to +12 dB */
+    knobs_of(k, 100, 50, 50, 50, 50);
+    if (init_block(d, IRFS_CLONE_DATA, k) != 0)
+        return;
+    for (int f = 0; f < FRAMES; f++)            /* a block at 0 dB to fill the FIR's line */
+        io[2 * f] = io[2 * f + 1] = dry;
+    run(d, io, k);
+    knobs_of(k, 100, 100, 50, 50, 50);
+    for (int f = 0; f < FRAMES; f++)
+        io[2 * f] = io[2 * f + 1] = dry;
+    run(d, io, k);
+    const float target = wvfx_db(12.0f);         /* what the block's own 10^(db/20) is, not the test's approximation */
+    int level_exact = 1, level_mono = 1;
+    prev = -1.0f;
+    for (int f = 0; f < FRAMES; f++) {
+        const float lev = 1.0f + (target - 1.0f) * (float)(f + 1) * inv;
+        level_exact &= fabsf(io[2 * f] - clone * lev) < 1e-5f;
+        level_mono &= io[2 * f] > prev;
+        prev = io[2 * f];
+    }
+    CHECK(level_exact, "the level ramps 0 dB to +12 dB over the block");
+    CHECK(level_mono && fabsf(io[2 * FRAMES - 1] - clone * target) < 1e-5f,
+          "and reaches +12 dB at the end (%g, want %g)", io[2 * FRAMES - 1], clone * target);
+}
+
 /* MIX, LEVEL and the three bands, on a capture of 0.5 (the clone is half the dry signal) */
 static void test_knobs(void)
 {
@@ -186,22 +254,12 @@ static void test_knobs(void)
     }
 }
 
-/* the RMS gain of a steady sine through a capture of one (an impulse), for these three knobs */
-static double band_gain(float bass, float middle, float treble, double hz)
+/* 36 blocks of a steady sine through the state as it is: the RMS gain, measured over the last 16 (1024 samples),
+   against the 0.25 / sqrt(2) of the input. The bands settle in the first 20. */
+static double run_sine(const struct wvfx_desc *d, const float *k, double hz)
 {
-    static int16_t taps[TCAP_TAPS];
-    float k[WVFX_KNOBS];
     double sum = 0.0;
-    memset(taps, 0, sizeof taps);
-    taps[0] = 32767;                            /* an impulse: the clone is the dry signal */
-    make_tcap(taps);
-    const struct wvfx_desc *d = blocks_clone_engine(blob, IRFS_CLONE_DATA);
-    if (!d)
-        return 0.0;
-    knobs_of(k, 100, 50, bass, middle, treble);
-    if (init_block(d, IRFS_CLONE_DATA, k) != 0)
-        return 0.0;
-    for (int b = 0; b < 36; b++) {              /* 20 blocks to settle, 16 measured (1024 samples) */
+    for (int b = 0; b < 36; b++) {
         float io[2 * FRAMES];
         for (int f = 0; f < FRAMES; f++) {
             float v = 0.25f * sinf((float)(2.0 * M_PI * hz * (b * FRAMES + f) / 44100.0));
@@ -213,6 +271,23 @@ static double band_gain(float bass, float middle, float treble, double hz)
                 sum += (double)io[2 * f] * io[2 * f];
     }
     return sqrt(sum / (16.0 * FRAMES)) / (0.25 / sqrt(2.0));
+}
+
+/* the RMS gain of a steady sine through a capture of one (an impulse), for these three knobs */
+static double band_gain(float bass, float middle, float treble, double hz)
+{
+    static int16_t taps[TCAP_TAPS];
+    float k[WVFX_KNOBS];
+    memset(taps, 0, sizeof taps);
+    taps[0] = 32767;                            /* an impulse: the clone is the dry signal */
+    make_tcap(taps);
+    const struct wvfx_desc *d = blocks_clone_engine(blob, IRFS_CLONE_DATA);
+    if (!d)
+        return 0.0;
+    knobs_of(k, 100, 50, bass, middle, treble);
+    if (init_block(d, IRFS_CLONE_DATA, k) != 0)
+        return 0.0;
+    return run_sine(d, k, hz);
 }
 
 static void test_tone(void)
@@ -232,11 +307,47 @@ static void test_tone(void)
           "Middle leaves the lows and highs: %.2f %.2f", band_gain(50, 100, 50, low), band_gain(50, 100, 50, high));
 }
 
+/* poll designs the three tone bands for the main loop (mix and level are the block's own), and says when it did */
+static void test_poll(void)
+{
+    static int16_t taps[TCAP_TAPS];
+    float k[WVFX_KNOBS];
+    memset(taps, 0, sizeof taps);
+    taps[0] = 32767;                            /* an impulse: the clone is the dry signal */
+    make_tcap(taps);
+    const struct wvfx_desc *d = blocks_clone_engine(blob, IRFS_CLONE_DATA);
+    if (!d || !d->poll)
+        return;
+    knobs_of(k, 100, 50, 50, 50, 50);
+    if (init_block(d, IRFS_CLONE_DATA, k) != 0)
+        return;
+    CHECK(d->poll(state, k) == 0, "poll: the knobs the block was initialised with change nothing");
+    k[0] = 30.0f, k[1] = 70.0f;                 /* MIX and LEVEL: not the poll's */
+    CHECK(d->poll(state, k) == 0, "mix and level are not the poll's");
+    CHECK(d->poll(state, k) == 0, "and it stays quiet");
+    k[0] = 100.0f, k[1] = 50.0f;                /* back to the capture alone, at 0 dB */
+    k[2] = 100.0f;                              /* Bass: the LOW band */
+    CHECK(d->poll(state, k) == 1, "a tone knob: designed in the poll");
+    CHECK(d->poll(state, k) == 0, "only once");
+    const double low = 44100.0 * 1.0 / 1024.0;
+    double g = run_sine(d, k, low);
+    CHECK(g > 2.0, "and the lows are lifted by the poll's design: %.2f", g);
+    k[2] = 50.0f;
+    CHECK(d->poll(state, k) == 1, "back to 0 dB");
+    g = run_sine(d, k, low);
+    CHECK(g > 0.99 && g < 1.01, "the band is bypassed and has started from rest: %.4f", g);
+    k[4] = 100.0f;                              /* Treble: the HIGH band */
+    CHECK(d->poll(state, k) == 1, "and the high shelf");
+    CHECK(run_sine(d, k, 44100.0 * 200.0 / 1024.0) > 2.0, "the highs are lifted by it");
+}
+
 void test_tonecap(void)
 {
     test_fir();
     test_refused();
     test_engine();
     test_knobs();
+    test_ramp();
     test_tone();
+    test_poll();
 }
