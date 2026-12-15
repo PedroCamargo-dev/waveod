@@ -18,16 +18,17 @@ measurement, the stored IR and the loopback calibration.
 ## The cabinet / IR chain
 
 ```
-guitar ──► power amp ──► speaker ──► cabinet
-              ▲                        │
-              │                    microphone
-              │                        │
-   SEND ──────┘                    mic preamp
-                                      │
-   RETURN ◄───────────────────────────┘
+   SEND ──────► power amp ──► speaker ──► cabinet
+                                             │
+                                         microphone
+                                             │
+                                         mic preamp
+                                             │
+   RETURN ◄──────────────────────────────────┘
 ```
 
-The pedal is not in the guitar's path: it plays a measurement and listens to the result.
+The pedal is not in the guitar's path: it plays a measurement and listens to the result. The guitar is unplugged
+for the take; it is the pedal's own send that feeds the power amp.
 
 - **Wiring.** `SEND` → the power amp's input; the speaker output → the cabinet **only**; the microphone → its
   preamp → `RETURN`. A speaker output carries the power amp's full voltage and is never connected to the pedal's
