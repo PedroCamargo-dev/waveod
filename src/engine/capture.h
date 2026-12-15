@@ -33,17 +33,22 @@ int capture_result_ir(float *ir, int n, int *peak);
 #define CAP_IR_TAPS     1024                /* the user IR's samples (ir_fs.h IRFS_USER_DATA is 4 bytes each) */
 #define CAP_IR_PEAK     0.95f               /* the stored IR's peak, the original's headroom */
 #define CAP_IR_SCALE    8388608.0f          /* 24-bit values, 2^23 */
+#define CAP_IR_PRE      8                   /* the saved window starts this many taps before the direct sound */
 
-/* Store the ready CAB result in user IR slot (0..IR_USER_COUNT-1), 1024 taps quantised to 24 bits (scale 2^-23)
-   and normalised to a 0.95 peak. The flash is written with the audio suspended (engine_flash_begin); the caller
-   then refreshes the catalog, as the editor's store does (rig_rebuild). 0, or -1 outside CAP_READY / CAP_CAB, for
-   a bad slot or name, a silent result, or a flash failure. */
+/* Store the ready CAB result in user IR slot (0..IR_USER_COUNT-1): the 1024 taps from max(peak - CAP_IR_PRE, 0),
+   zero-padded past the deconvolution's block, normalised to a 0.95 peak and quantised to 24 bits (scale 2^-23).
+   The transport lag is therefore not in the slot (its direct sound is at tap CAP_IR_PRE, or earlier when the peak
+   was closer than CAP_IR_PRE). The flash is written with the audio suspended (engine_flash_begin); the caller then
+   refreshes the catalog, as the editor's store does (rig_rebuild). 0, or -1 outside CAP_READY / CAP_CAB, for a bad
+   slot or name, a silent result, or a flash failure. */
 int capture_ir_to_slot(int slot, const char *name);
 
 /* The loopback calibration (cable SEND -> RETURN): capture_calibrate begins that take as any other CAB session;
    when it is CAP_READY, capture_cal_save stores its IR in the tone capture bank (fw/tcap_store.h, type 1, key 0).
-   capture_apply_calibration(on) divides the next captures' magnitude by it (the measured phase stays); without a
-   calibration the captures go uncorrected. apply returns -1 when switching on and there is none in RAM or bank. */
+   capture_cal_save works only on that finished calibration take (CAP_READY, CAP_CAB), not on a later capture or an
+   idle session. capture_apply_calibration(on) divides the next captures' magnitude by it (the measured phase
+   stays); without a calibration the captures go uncorrected. apply returns -1 when switching on and there is none
+   in RAM or bank. */
 int capture_calibrate(void);
 int capture_cal_save(void);
 int capture_apply_calibration(int on);

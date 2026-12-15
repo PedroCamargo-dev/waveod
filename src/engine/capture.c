@@ -387,7 +387,8 @@ static void calibrate(struct deconv *d)
     rfft_inverse(&d->fft, h, out);
 }
 
-/* The bank's payload back into cal_ir: 0, or -1 when its magic, version, tap count or sample rate is not ours. */
+/* The bank's payload back into cal_ir: 0, or -1 when its magic, version, tap count or sample rate is not ours.
+   cal_valid is set only once the whole payload has been read: a caller's success means a calibration to use. */
 static int cal_decode(const uint8_t *p, uint32_t len)
 {
     struct capture_cal h;
@@ -404,6 +405,7 @@ static int cal_decode(const uint8_t *p, uint32_t len)
         cal_ir[i] = (float)((int32_t)(u << 8) >> 8) * k;
     }
     cal_peak = h.peak;
+    cal_valid = 1;                              /* loaded from the bank: as usable as a captured one */
     return 0;
 }
 
@@ -413,12 +415,21 @@ int capture_ir_to_slot(int slot, const char *name)
         slot >= IR_USER_COUNT)
         return -1;
     const float *ir = cap.analysis->deconv.blk;
-    float peak = peak_of(ir, CAP_IR_TAPS);
+    int start = cap.info.peak > CAP_IR_PRE ? cap.info.peak - CAP_IR_PRE : 0;
+    float peak = 0.0f;
+    for (int i = 0; i < CAP_IR_TAPS; i++) {
+        int k = start + i;
+        float a = k < DECONV_BLOCK ? absf_(ir[k]) : 0.0f;   /* past the block: the window is zero padded */
+        if (a > peak)
+            peak = a;
+    }
     if (peak < 1e-6f)
         return -1;                              /* a silent result is no cabinet */
     float scale = CAP_IR_PEAK / peak;
-    for (int i = 0; i < CAP_IR_TAPS; i++)
-        put32le((uint8_t *)ir_q + 4 * i, (uint32_t)q24(ir[i] * scale));
+    for (int i = 0; i < CAP_IR_TAPS; i++) {
+        int k = start + i;
+        put32le((uint8_t *)ir_q + 4 * i, (uint32_t)q24(k < DECONV_BLOCK ? ir[k] * scale : 0.0f));
+    }
     int flash = engine_flash_begin();           /* the audio plays on unless the chain reads the flash */
     int err = irfs_write(IRFS_USER, slot, name, (const uint8_t *)ir_q, sizeof ir_q);
     engine_flash_end(flash);
@@ -435,8 +446,8 @@ int capture_calibrate(void)
 
 int capture_cal_save(void)
 {
-    if (!cal_valid)
-        return -1;
+    if (cap.phase != CAP_READY || cap.info.mode != CAP_CAB || !cap.analysis || !cap.cal_take || !cal_valid)
+        return -1;                              /* only the calibration take that just finished */
     float peak = peak_of(cal_ir, CAP_CAL_TAPS);
     if (peak < 1e-6f)
         return -1;
