@@ -252,6 +252,8 @@
   "studio.py.area_app_note": "il firmware stesso (waveod o l'originale)",
   "studio.py.area_wvlib": "Libreria waveod",
   "studio.py.area_wvlib_note": "i moduli effetto installati dalla scheda Effetti",
+  "studio.py.area_tcap": "Catture di timbro",
+  "studio.py.area_tcap_note": "le 50 catture di timbro e la calibrazione di loopback (waveod)",
   "studio.py.area_wvpresets": "Preset waveod",
   "studio.py.area_wvpresets_note": "preset, ritmi e controlli di waveod",
   "studio.py.area_clone": "Catture Clone",
