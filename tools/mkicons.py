@@ -68,8 +68,6 @@ SINGLE = [
     ('g_display', 'M3 5h18v12H3zM8 21h8M12 17v4', 22, 2.0),
     ('g_latency', 'M12 9v4.5l2.5 1.5M9 2.5h6M12 2.5V5M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16', 22, 2.0),
     ('g_system', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5', 22, 2.0),
-    # the capture group: the design's cabinet, at the group icons' size
-    ('g_capture', 'M4 4h16v16H4zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0', 22, 2.0),
     # ours: the top bar (menu, the footswitch mode, save, back) and the mode chooser
     ('menu', 'M4 6.5h16M4 12h16M4 17.5h16', 20, 2.4),
     ('mode_preset', 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5', 20, 2.2),

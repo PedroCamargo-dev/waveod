@@ -35,7 +35,6 @@ extern const lv_image_dsc_t icon_g_controls;       /* 22 x 22 */
 extern const lv_image_dsc_t icon_g_display;        /* 22 x 22 */
 extern const lv_image_dsc_t icon_g_latency;        /* 22 x 22 */
 extern const lv_image_dsc_t icon_g_system;         /* 22 x 22 */
-extern const lv_image_dsc_t icon_g_capture;        /* 22 x 22 */
 extern const lv_image_dsc_t icon_menu;             /* 20 x 20 */
 extern const lv_image_dsc_t icon_mode_preset;      /* 20 x 20 */
 extern const lv_image_dsc_t icon_mode_stomp;       /* 20 x 20 */
