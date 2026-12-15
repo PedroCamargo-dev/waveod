@@ -21,7 +21,7 @@
 #define EQMATCH_FLOOR   1e-6f               /* the source's power floor: -60 dB below its peak */
 #define EQMATCH_BAND_LO_HZ 100.0f           /* the coherence proxy's and the stability's range */
 #define EQMATCH_BAND_HI_HZ 8000.0f
-#define EQMATCH_COHERENCE_MIN 0.5f          /* the design's take gate (the wizard's, Task 13's real coherence) */
+#define EQMATCH_COHERENCE_MIN 0.5f          /* the take gate: the real coherence's band mean (eqmatch_xcoherence) */
 
 /*
  * H(f) in dB from the target's PSD `t` and the source's PSD `s` (each `bins` power bins, `rate` Hz):
@@ -59,19 +59,37 @@ int eqmatch_curve(const float *t, const float *s, int bins, float rate, float *m
  * gain does not lower it (a level difference is the level trim's business); a different tilt, a moved peak or a
  * different phrase does. It is measured over the 100 Hz..8 kHz bins only, at the PSD's own resolution.
  *
- * The true coherence comes from the simultaneous capture (Task 13's Stomp/Amp take): the interrupt copies the source
- * slot's output and the FX return into rings of the same length, the main loop transforms both (dsp/rfft.h), and the
- * cross-spectrum sum T conj(S) is accumulated beside the two PSDs; then c(f) = |sum T conj(S)|^2 / (sum T^2 sum S^2)
- * per bin and its mean over 100 Hz..8 kHz is the real gate. That accumulator is not in this module because it needs
- * the two signals' phase, which the PSD interface deliberately drops. The two rings must be time-aligned first: the
- * return carries the FX loop's round trip (the source slot is tapped inside the chain), so the accumulator takes the
- * loopback calibration's direct-sound lag, or a cross-correlation, before it multiplies.
+ * The true coherence of a simultaneous take is eqmatch_xcoherence below: the capture's two analysers accumulate
+ * T conj(S) beside the PSDs (dsp/psd.h's psd_push_cross), and the magnitude per bin is |sum T conj(S)| /
+ * sqrt(sum T^2 sum S^2), averaged over 100 Hz..8 kHz, gated at EQMATCH_COHERENCE_MIN. This proxy is the diagnostic
+ * kept in capture_info.coherence.
  *
  * Bins whose centre is in [100, 8000] take part; each log-power vector is computed as 10 log10(p + pmax 10^-9) (a
  * -90 dB floor against a silent bin). 0 when fewer than two bins take part or either spectrum is silent there, -1 on
  * bad arguments.
  */
 float eqmatch_coherence(const float *t, const float *s, int bins, float rate);
+
+/*
+ * The real magnitude coherence of a simultaneous take, from the cross-spectrum accumulator dsp/psd.h's
+ * psd_push_cross leaves: `cre` and `cim` are sum T conj(S) over `windows` complete Hann windows, `t` and `s` the mean
+ * power PSDs of the same windows. Per bin
+ *
+ *     c(f) = |sum T conj(S)| / sqrt(sum |T|^2 sum |S|^2)
+ *          = |cre[k] + i cim[k]| / (windows sqrt(t[k] s[k])),
+ *
+ * and the result is the mean of c(f) over the bins whose centre is in [EQMATCH_BAND_LO_HZ, EQMATCH_BAND_HI_HZ]
+ * (100 Hz..8 kHz), clamped to [0, 1]. It answers "were the two signals the same event, in every window?". A common
+ * gain, a different EQ (a shelf, an amp's own shape) and a constant delay all read 1: the first two are the curve's
+ * business and the delay is a phase on every term. Two independent performances read about 1 / sqrt(windows) per bin
+ * (0.18 for the 31 windows of a 0.74 s take), so the design's 0.5 gate refuses them.
+ *
+ * A bin in which either side has no power (-90 dB below that side's band peak) is skipped: its phase is the numerical
+ * floor's, not the signal's. 0 when fewer than two bins are left or either side is silent, -1 on bad arguments (a
+ * null pointer, fewer than 2 bins, a non-positive rate).
+ */
+float eqmatch_xcoherence(const float *cre, const float *cim, int windows, const float *t, const float *s, int bins,
+                         float rate);
 
 /*
  * The worst difference, in dB, between the two PSDs of one take's halves (`a`, `b`), over 1/3-octave bands from

@@ -335,23 +335,27 @@ IR is implemented in F1.
   measurement to the FX send from `post_chain`, after the chain and before the send's filter.
   `capture_owns_output` mutes the main outputs while a take or its analysis runs, as `latency_quiet` does.
 - **The analysis** (`dsp/`): the logarithmic sweep and its analytic inverse (`sweep.c`), the block deconvolution
-  with the kernel division (`deconv.c`, 4096-sample window), the Welch PSD (`psd.c`), the EQ-match curve, coherence
-  proxy and take stability (`eqmatch.c`) and the minimum-phase FIR (`minphase.c`). The CAB take uses the sweep and
-  the deconvolution; the PSDs, `eqmatch.c` and the FIR are the Stomp/Amp EQ-match: the interrupt copies the source
-  slot and the FX return into two rings, `capture_poll` feeds the two PSDs, and `capture_result_fir` returns the
-  correction's 512 int16 taps plus the measured level trim (10 log10 of the target's power over the source's,
-  30 Hz-18 kHz). The Guitar mode's two takes are F3.
+  with the kernel division (`deconv.c`, 4096-sample window), the Welch PSD (`psd.c`), the EQ-match curve, the two
+  coherence measures and the take stability (`eqmatch.c`) and the minimum-phase FIR (`minphase.c`). The CAB take
+  uses the sweep and the deconvolution; the PSDs, `eqmatch.c` and the FIR are the Stomp/Amp EQ-match: the interrupt
+  copies the source slot and the FX return as a pair, `capture_poll` pushes both into two PSDs and accumulates their
+  cross-spectrum `T conj(S)` (`psd_push_cross`), and the take's gate is the real magnitude coherence
+  `|sum T conj(S)| / sqrt(sum T^2 sum S^2)` over 100 Hz-8 kHz (a constant delay, the FX loop's round trip, is a phase
+  on every window's term and does not lower it); two unrelated performances read about 1/sqrt(windows) and fail, as
+  does a silent source. The loopback calibration divides the target PSD by |C(f)|^2 on the PSD's own bins, and
+  `capture_result_fir` returns the corrected curve's 512 int16 taps plus the measured level trim (10 log10 of the
+  target's power over the source's, 30 Hz-18 kHz). The Guitar mode's two takes are F3.
 - **The result**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the direct sound at
   tap 8) through `irfs_write`, and the catalog is rebuilt; the loopback calibration (`capture_calibrate`,
   `capture_cal_save`) goes to the tone capture bank and divides the converters and the cable out of later
   captures.
 - **Its memory** is the looper's SDRAM buffer, leased through `looper_scratch` while the looper is empty: the
   analysis needs 280 912 B (about 274 KB: the PSD 51 256, the minimum phase 30 736, the precomputed sweep 88 200
-  and the deconvolver 110 720) plus the EQ modes' second and third PSDs and their working arrays (about 118 KB;
-  Task 16 records the measured figure), which the OCRAM does not have. A build without the looper (no
-  `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return and source rings
-  (64 KB each) are statics in both. The lease is why a recorded loop refuses a capture and why the looper cannot
-  start during one.
+  and the deconvolver 110 720) plus the EQ modes' second and third PSDs, their working arrays and the cross-spectrum
+  (about 126 KB: the two PSDs, the 5 x 1025 float spectra and 512-tap FIR; Task 16 records the measured figure),
+  which the OCRAM does not have. A build without the looper (no `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS`
+  area of its own, and the 16384-sample return and source rings (64 KB each) are statics in both. The lease is why a
+  recorded loop refuses a capture and why the looper cannot start during one.
 - **The screen** (`ui/screens/scr_capture.c`) is the second row of the GLOBAL screen's LATENCY card. Its pages are
   Mode, Wiring, Level, Capture, Result, Save and Calibrate (plus the shared name keyboard); EXIT or GLOBAL goes
   back a page, cancelling a running take, and leaving the screen cancels the session and releases the scratch.

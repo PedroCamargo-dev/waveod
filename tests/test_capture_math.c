@@ -369,15 +369,90 @@ static void test_eqmatch(void)
     CHECK(eqmatch_stability(0, s, PSD_BINS, RATE) == -1.0f, "refuse no first half");
 }
 
+/* The simultaneous pair of the Stomp/Amp take: psd_push_cross's two windows and their cross-spectrum, and
+   eqmatch_xcoherence's real coherence over the same windows. */
+static uint32_t cross_noise(uint32_t *s)
+{
+    *s = *s * 1664525u + 1013904223u;
+    return *s;
+}
+
+static void test_psd_cross(void)
+{
+    static uint32_t mem_t[RFFT_MEM_WORDS(PSD_N)], mem_s[RFFT_MEM_WORDS(PSD_N)];
+    static struct psd t, s;                     /* ~37 KB each: static, not on the test's stack */
+    static float cre[PSD_BINS], cim[PSD_BINS], tp[PSD_BINS], sp[PSD_BINS];
+    static float x[PSD_N * 8], y[PSD_N * 8];
+    const int n = PSD_N * 8;                    /* 15 complete windows */
+    CHECK(psd_init(&t, mem_t, RFFT_MEM_WORDS(PSD_N)) == 0 &&
+          psd_init(&s, mem_s, RFFT_MEM_WORDS(PSD_N)) == 0, "the pair's two analysers");
+    for (int i = 0; i < n; i++) {
+        x[i] = sinf(2.0f * 3.14159265f * 441.0f * (float)i / RATE);
+        y[i] = x[i];
+    }
+    memset(cre, 0, sizeof cre);
+    memset(cim, 0, sizeof cim);
+    for (int i = 0; i < n; i += 64)
+        psd_push_cross(&t, &s, x + i, y + i, 64, cre, cim);
+    CHECK(psd_windows(&t) > 0 && psd_windows(&t) == psd_windows(&s), "the pair completes windows together");
+    psd_power(&t, tp);
+    psd_power(&s, sp);
+    int w = psd_windows(&t);
+    float coh = eqmatch_xcoherence(cre, cim, w, tp, sp, PSD_BINS, RATE);
+    CHECK(fabsf(coh - 1.0f) < 1e-3f, "the same signal on both sides: real coherence %.6f, want 1", coh);
+    float at = 441.0f * (float)PSD_N / RATE;    /* the tone's bin: the mean cross is the power there */
+    int k = (int)(at + 0.5f);
+    CHECK(fabsf(cre[k] / (float)w - tp[k]) < 0.02f * tp[k] && fabsf(cim[k]) < 0.02f * tp[k],
+          "T == S: the cross is the power, %.6f vs %.6f", cre[k] / (float)w, tp[k]);
+
+    /* a constant delay: every window's term takes the same phase, the coherence does not change */
+    psd_reset(&t);
+    psd_reset(&s);
+    memset(cre, 0, sizeof cre);
+    memset(cim, 0, sizeof cim);
+    for (int i = 0; i < n; i++)
+        y[i] = i >= 8 ? x[i - 8] : 0.0f;
+    for (int i = 0; i < n; i += 64)
+        psd_push_cross(&t, &s, x + i, y + i, 64, cre, cim);
+    psd_power(&t, tp);
+    psd_power(&s, sp);
+    coh = eqmatch_xcoherence(cre, cim, psd_windows(&t), tp, sp, PSD_BINS, RATE);
+    CHECK(fabsf(coh - 1.0f) < 1e-2f, "a constant delay: coherence %.6f, want 1", coh);
+
+    /* two performances that are not the same event: about 1 / sqrt(windows) per bin */
+    psd_reset(&t);
+    psd_reset(&s);
+    memset(cre, 0, sizeof cre);
+    memset(cim, 0, sizeof cim);
+    uint32_t s1 = 5, s2 = 9;
+    for (int i = 0; i < n; i++) {
+        x[i] = (float)(int32_t)cross_noise(&s1) * (1.0f / 2147483648.0f);
+        y[i] = (float)(int32_t)cross_noise(&s2) * (1.0f / 2147483648.0f);
+    }
+    for (int i = 0; i < n; i += 64)
+        psd_push_cross(&t, &s, x + i, y + i, 64, cre, cim);
+    psd_power(&t, tp);
+    psd_power(&s, sp);
+    coh = eqmatch_xcoherence(cre, cim, psd_windows(&t), tp, sp, PSD_BINS, RATE);
+    CHECK(coh < 0.5f, "two performances: coherence %.3f, want < 0.5 (1/sqrt(%d) = %.3f)", coh,
+          psd_windows(&t), 1.0f / sqrtf((float)psd_windows(&t)));
+    CHECK(eqmatch_xcoherence(cre, cim, 0, tp, sp, PSD_BINS, RATE) == 0.0f, "no windows: no coherence");
+    memset(sp, 0, sizeof sp);
+    CHECK(eqmatch_xcoherence(cre, cim, psd_windows(&t), tp, sp, PSD_BINS, RATE) == 0.0f,
+          "a silent side: no coherence");
+    CHECK(eqmatch_xcoherence(0, cim, 3, tp, sp, PSD_BINS, RATE) == -1.0f, "refuse no cross");
+    CHECK(eqmatch_xcoherence(cre, cim, 3, tp, sp, PSD_BINS, 0.0f) == -1.0f, "refuse a zero rate");
+}
+
 void test_capture_math(void)
 {
     test_psd();
+    test_psd_cross();
     test_minphase();
     test_sweep();
     test_deconv();
     test_eqmatch();
 }
-
 /*
  * IN: float32 samples. OUT: float32 PSD_BINS, the mean power per bin (the incomplete window at the end of IN is
  * dropped, as the capture's last partial window is). tools/check_tonecap.py --psd generates IN and compares OUT.

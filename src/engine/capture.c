@@ -28,12 +28,15 @@
 #define TAP_SCALE      32768.0f               /* the TCAP record's int16 taps: a 0.99 peak is 32440 */
 #define EQ_LEVEL_LO    30.0f                  /* the level trim's band, as the correction's */
 #define EQ_LEVEL_HI    18000.0f
+#define EQ_SILENT_HI   8000.0f                /* the silent-source refusal's band's top */
+#define EQ_SILENT_POWER 1e-7f                 /* its mean bin power: white noise about 99 dB below full scale */
 
 /* The analysis lives in the looper's SDRAM buffer while that buffer is idle. Layout, in order: the PSD instance
    and its FFT tables, the minimum-phase working memory, the precomputed sweep, then the deconvolver and its
-   FFT/work slabs. The EQ modes (Guitar / Stomp / Amp) add their two PSDs (the target and the source), the spectra
-   the analysis pass reads and the 512-tap FIR it leaves for capture_result_fir. The rings are separate because the
-   interrupt writes them while the main loop owns the analysis blocks. */
+   FFT/work slabs. The EQ modes (Guitar / Stomp / Amp) add their two PSDs (the target and the source), the
+   cross-spectrum the simultaneous take accumulates, the spectra the analysis pass reads and the 512-tap FIR it
+   leaves for capture_result_fir. The rings are separate because the interrupt writes them while the main loop owns
+   the analysis blocks. */
 struct capture_analysis {
     struct psd psd;
     uint32_t psd_mem[RFFT_MEM_WORDS(PSD_N)];
@@ -44,20 +47,22 @@ struct capture_analysis {
     struct psd psd_target, psd_source;        /* the EQ modes' target (return / instrument 2) and source */
     uint32_t psd_target_mem[RFFT_MEM_WORDS(PSD_N)];
     uint32_t psd_source_mem[RFFT_MEM_WORDS(PSD_N)];
+    float eq_cross_re[PSD_BINS];              /* sum T conj(S) over the windows, psd_push_cross's ... */
+    float eq_cross_im[PSD_BINS];              /* ... real and imaginary parts (the real coherence's input) */
     float eq_target[PSD_BINS];                /* psd_power's output for the target ... */
     float eq_source[PSD_BINS];                /* ... and for the source */
     float eq_mag[PSD_BINS];                   /* the correction in dB, then its linear magnitude */
     float eq_fir[MINPHASE_TAPS];              /* minphase_fir's output */
     int16_t eq_taps[TCAP_TAPS];               /* the same, quantised as the TCAP record stores it */
     float eq_level_db, eq_boost_db, eq_cut_db;
-    float eq_coherence;
+    float eq_coherence, eq_xcoherence;        /* the shape proxy (a diagnostic) and the real gate */
 };
 
 #define PSD_BYTES       (sizeof(struct psd) + sizeof(uint32_t) * RFFT_MEM_WORDS(PSD_N))
 #define MINPHASE_BYTES  (sizeof(uint32_t) * MINPHASE_MEM_WORDS(PSD_BINS))
 #define SWEEP_BYTES     (sizeof(float) * SWEEP_SAMPLES)
 #define DECONV_BYTES    (sizeof(struct deconv) + sizeof(uint32_t) * DECONV_MEM_WORDS(DECONV_BLOCK))
-#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (3 * PSD_BINS + MINPHASE_TAPS) + sizeof(int16_t) * TCAP_TAPS)
+#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (5 * PSD_BINS + MINPHASE_TAPS) + sizeof(int16_t) * TCAP_TAPS)
 #define ANALYSIS_BYTES  (PSD_BYTES + MINPHASE_BYTES + SWEEP_BYTES + DECONV_BYTES + EQ_BYTES)
 
 _Static_assert(sizeof(struct capture_analysis) >= ANALYSIS_BYTES,
@@ -192,10 +197,15 @@ int capture_begin(enum capture_mode mode, int source_slot)
         for (int i = 0; i < sweep_samples; i++)
             cap.analysis->sweep_samples[i] = sweep_next(&cap.sweep);  /* main loop: sinf/double stay out of the ISR */
     } else {
-        /* the EQ modes: the two spectra this take compares. The interrupt copies the source slot and the FX
-           return into the rings (Task 13's simultaneous take), capture_poll feeds these PSDs. */
-        if (psd_init(&cap.analysis->psd_target, cap.analysis->psd_target_mem, RFFT_MEM_WORDS(PSD_N)) != 0 ||
-            psd_init(&cap.analysis->psd_source, cap.analysis->psd_source_mem, RFFT_MEM_WORDS(PSD_N)) != 0) {
+        /* the EQ modes: the simultaneous take's two analysers and their cross-spectrum (the Stomp/Amp clone). The
+           interrupt copies the source slot and the FX return into the rings, capture_poll pushes them as a pair. */
+        struct capture_analysis *a = cap.analysis;
+        memset(a->eq_cross_re, 0, sizeof a->eq_cross_re);
+        memset(a->eq_cross_im, 0, sizeof a->eq_cross_im);
+        a->eq_coherence = a->eq_xcoherence = 0.0f;
+        a->eq_level_db = a->eq_boost_db = a->eq_cut_db = 0.0f;
+        if (psd_init(&a->psd_target, a->psd_target_mem, RFFT_MEM_WORDS(PSD_N)) != 0 ||
+            psd_init(&a->psd_source, a->psd_source_mem, RFFT_MEM_WORDS(PSD_N)) != 0) {
             release_analysis();
             return -1;
         }
@@ -226,58 +236,97 @@ void capture_cancel(void)
     cap.received = 0;
 }
 
-/* The next unread chunk of a ring the interrupt writes: a pointer into it and up to the wrap, or 0 when empty. */
-static int ring_chunk(const float *ring, uint32_t tail, uint32_t head, const float **at)
-{
-    uint32_t n = head - tail;
-    if (!n)
-        return 0;
-    uint32_t i = tail & (RETURN_RING - 1);
-    if (n > RETURN_RING - i)
-        n = RETURN_RING - i;
-    *at = ring + i;
-    return (int)n;
-}
-
-/* The EQ modes' rings into their PSDs: the source slot (or the guitar) and the FX return. The FFTs stay here, in
-   the main loop, as dsp/psd.h requires. The two rings meet at the same block boundary, not at the FX loop's round
-   trip: a magnitude PSD does not care (a sketch of the true cross-spectrum would; dsp/eqmatch.h says so). */
+/* The EQ modes' rings into the pair of analysers and the cross-spectrum, one common chunk at a time. Both rings are
+   written in the same audio block (the source slot inside the chain, the return by the engine), so their cursors
+   advance together; the return stream is the previous block's send through the pedal plus the FX loop's round trip,
+   a constant lag, and a constant lag is a phase on every window's cross term: the magnitude coherence does not need
+   it aligned (dsp/psd.h's psd_push_cross). Whichever ring is shorter sets the step; the other keeps its samples for
+   the next poll. The FFTs stay here, in the main loop, as dsp/psd.h requires. */
 static void eq_drain(void)
 {
     struct capture_analysis *a = cap.analysis;
     for (;;) {
-        const float *at;
-        int n = ring_chunk(return_ring, cap.tail, cap.head, &at);
+        uint32_t n = cap.head - cap.tail, src = cap.src_head - cap.src_tail;
+        if (n > src)
+            n = src;
         if (!n)
             break;
-        psd_push(&a->psd_target, at, n);
-        cap.tail += (uint32_t)n;
-    }
-    for (;;) {
-        const float *at;
-        int n = ring_chunk(source_ring, cap.src_tail, cap.src_head, &at);
-        if (!n)
-            break;
-        psd_push(&a->psd_source, at, n);
-        cap.src_tail += (uint32_t)n;
+        uint32_t at = cap.tail & (RETURN_RING - 1), sat = cap.src_tail & (RETURN_RING - 1);
+        if (n > RETURN_RING - at)
+            n = RETURN_RING - at;
+        if (n > RETURN_RING - sat)
+            n = RETURN_RING - sat;
+        psd_push_cross(&a->psd_target, &a->psd_source, return_ring + at, source_ring + sat, (int)n, a->eq_cross_re,
+                       a->eq_cross_im);
+        cap.tail += n;
+        cap.src_tail += n;
     }
 }
 
-/* The EQ modes' analysis: the two PSDs, the take-quality proxy, the correction (30 Hz-18 kHz, +-24 dB) and its
-   512-tap minimum-phase FIR, quantised as the TCAP record keeps it. 0, or -1 when the take cannot make a clone (no
-   complete window, a silent side, a failed synthesis): the wizard asks again. The coherence proxy is recorded as a
-   diagnostic; refusing the take on it is the wizard's job (Task 13's real cross-spectrum gate), because a Stomp/Amp
-   target is a different shape by definition. */
+/* The calibration's power response |C(f)|^2 on the PSD's own bins, divided out of the target's PSD. cal_ir is 1024
+   taps at AUDIO_RATE and PSD_N is twice that, so the zero-padded 2048-point FFT evaluates the calibration's exact
+   DTFT at the PSD's bin centres (21.5 Hz apart): the two grids coincide and no interpolation is needed (a different
+   calibration length would, in log-magnitude across the bins; F1's record is fixed at 1024 taps). The target's power
+   is |C|^2 |H|^2 |S|^2, so the division is by |C|^2 - the amplitude response's square, which is what dividing the
+   measured response by |C| means in the power domain. A null stops at -60 dB below the calibration's peak amplitude,
+   as the CAB correction's does, so nothing is boosted out of nothing. The finished target analyser's window and
+   spectrum buffers carry the calibration's FFT: psd_power has already run and this take pushes no more windows. */
+static void eq_calibrate(struct capture_analysis *a)
+{
+    memset(a->psd_target.x, 0, sizeof a->psd_target.x);
+    memcpy(a->psd_target.x, cal_ir, sizeof cal_ir);
+    rfft_forward(&a->psd_target.fft, a->psd_target.x, a->psd_target.re);
+    const float *c = a->psd_target.re;
+    float cmax = 0.0f;
+    for (int k = 0; k < PSD_BINS; k++) {
+        float m = c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1];
+        if (m > cmax)
+            cmax = m;
+    }
+    if (!(cmax > 0.0f))
+        return;                                 /* a silent calibration corrects nothing */
+    const float floor = cmax * 1e-6f;           /* (-60 dB amplitude)^2: the division's stop */
+    for (int k = 0; k < PSD_BINS; k++) {
+        float m = c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1];
+        a->eq_target[k] /= m > floor ? m : floor;
+    }
+}
+
+/* The EQ modes' analysis: the pair's two PSDs and cross-spectrum, the gates, the calibrated correction (30 Hz-18 kHz,
+   +-24 dB) and its 512-tap minimum-phase FIR, quantised as the TCAP record keeps it. 0, or -1 when the take cannot
+   make a clone (no complete window, a silent source, two unrelated performances, a failed synthesis): the wizard
+   asks again. The shape proxy is recorded as a diagnostic; the take's gate is the real coherence, which a common
+   gain, a different EQ and the FX loop's constant delay all leave at 1 (dsp/eqmatch.h's eqmatch_xcoherence). */
 static int eq_finish(void)
 {
     struct capture_analysis *a = cap.analysis;
-    if (!a)
-        return -1;
+    if (!a || cap.info.mode == CAP_GUIT)
+        return -1;                              /* the Guitar mode's target is its second take (F3) */
+    const int windows = psd_windows(&a->psd_target);
+    if (windows < 1 || psd_windows(&a->psd_source) != windows)
+        return -1;                              /* the pair is pushed together: equal counts or nothing at all */
     psd_power(&a->psd_target, a->eq_target);
     psd_power(&a->psd_source, a->eq_source);
-    if (psd_windows(&a->psd_target) < 1 || psd_windows(&a->psd_source) < 1)
-        return -1;                              /* nothing was measured on one side */
+    /* the silent-source refusal: the source slot's output over 30 Hz-8 kHz has no power at all (digital silence) or
+       less than EQ_SILENT_POWER per bin. Without it the curve would fabricate a flat clone out of nothing. */
+    float sband = 0.0f;
+    int band = 0;
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * (float)AUDIO_RATE / (float)PSD_N;
+        if (hz >= EQMATCH_LO_HZ && hz <= EQ_SILENT_HI) {
+            sband += a->eq_source[k];
+            band++;
+        }
+    }
+    if (band < 1 || !(sband > 0.0f) || sband < (float)band * EQ_SILENT_POWER)
+        return -1;
     a->eq_coherence = eqmatch_coherence(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE);
+    a->eq_xcoherence = eqmatch_xcoherence(a->eq_cross_re, a->eq_cross_im, windows, a->eq_target, a->eq_source,
+                                          PSD_BINS, (float)AUDIO_RATE);
+    if (!(a->eq_xcoherence >= EQMATCH_COHERENCE_MIN))
+        return -1;                              /* not the same performance: "play again" */
+    if (cal_on && cal_valid)
+        eq_calibrate(a);                        /* the converters and the cable out of the target's power */
     if (eqmatch_curve(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE, a->eq_mag) != 0)
         return -1;
     float boost = 0.0f, cut = 0.0f, tsum = 0.0f, ssum = 0.0f;
@@ -333,7 +382,12 @@ void capture_poll(void)
     if (cap.phase != CAP_ANALYZE)
         return;
     if (cap.info.mode != CAP_CAB) {
-        if (eq_finish() != 0) {
+        int ok = eq_finish();
+        if (cap.analysis) {                     /* the diagnostics survive a refused take: the wizard says why */
+            cap.info.coherence = cap.analysis->eq_coherence;
+            cap.info.xcoherence = cap.analysis->eq_xcoherence;
+        }
+        if (ok != 0) {
             set_phase(CAP_FAIL);
             return;
         }

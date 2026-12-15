@@ -40,3 +40,23 @@ void psd_power(const struct psd *p, float *out);
 
 /* The complete windows so far (psd_power's denominator). */
 int psd_windows(const struct psd *p);
+
+/* --- the simultaneous pair (the tone capture's Stomp and Amp modes) ---
+
+   Two analysers in lockstep plus their cross-spectrum: `xt` and `xs` are the same block of two signals (the source
+   slot's output and the FX return), and every completed window adds one term T conj(S) to `cre` / `cim` beside each
+   analyser's |X|^2, where T and S are that window's spectra. `cre`/`cim` are the caller's PSD_BINS accumulators,
+   zeroed before the take.
+
+   The two analysers must be reset together and receive the same samples in the same calls (this is the only push
+   either may see), so their sample windows — and their `windows` counts — coincide; a call with the two out of
+   step does nothing. The mean cross-spectrum is cre[k] / psd_windows(t), and the magnitude coherence per bin from
+   the same windows is
+
+       c(f) = |sum T conj(S)| / sqrt(sum |T|^2 sum |S|^2) = |cre[k] + i cim[k]| / (windows sqrt(t[k] s[k]))
+
+   with t[k], s[k] the mean powers psd_power returns (dsp/eqmatch.h's eqmatch_xcoherence does that division and
+   the band's mean). A constant delay between the signals multiplies every window's term by the same e^(-i w d), so
+   the sum's magnitude — and the coherence — does not see it: the FX loop's round trip need not be aligned. */
+void psd_push_cross(struct psd *t, struct psd *s, const float *xt, const float *xs, int frames,
+                    float *cre, float *cim);

@@ -15,7 +15,8 @@ struct capture_info {
     float in_peak, ret_peak;        /* linear peaks since the take began */
     int peak;                       /* the direct sound's lag in the finished IR */
     float level_db;                 /* the CAB IR's peak level, dBFS; the EQ modes' trim (10 log10 of the power ratio) */
-    float coherence;                /* the EQ modes' magnitude-shape proxy, 0..1 (a diagnostic until Task 13's gate) */
+    float coherence;                /* the EQ modes' magnitude-shape proxy, 0..1 (a diagnostic) */
+    float xcoherence;               /* the EQ modes' real coherence, 0..1: the Stomp/Amp take's gate */
     float max_boost_db, max_cut_db; /* the EQ modes' correction's extremes, dB (the TCAP header's diagnostics) */
 };
 
@@ -32,7 +33,14 @@ void capture_get(struct capture_info *out);
    is in the taps only: minphase_fir normalises their peak. The CAB result is its impulse response, up to
    DECONV_BLOCK samples. Both return 0 on success and -1 when that result is unavailable (not the mode's, not
    finished, a failed take). The Guitar mode's second take (the target) is F3: a CAP_GUIT session measures only the
-   input, so its analysis fails rather than fabricating a clone. */
+   input, so its analysis fails rather than fabricating a clone.
+
+   The Stomp/Amp take (engine/capture.c, dsp/psd.h): the interrupt copies the source slot's output and the FX return
+   as a pair; the main loop accumulates their two PSDs and the cross-spectrum T conj(S), and a finished take must
+   pass the real magnitude coherence's gate (dsp/eqmatch.h's eqmatch_xcoherence, EQMATCH_COHERENCE_MIN over
+   100 Hz-8 kHz) and have a source that is not silent (30 Hz-8 kHz). A take that fails either is CAP_FAIL and has no
+   FIR: "play again". `capture_info.coherence` keeps the shape proxy as a diagnostic; `capture_info.xcoherence` is
+   the gate's value. */
 int capture_result_fir(float *taps, int n, float *level_db);
 int capture_result_ir(float *ir, int n, int *peak);
 
@@ -55,8 +63,9 @@ int capture_ir_to_slot(int slot, const char *name);
    when it is CAP_READY, capture_cal_save stores its IR in the tone capture bank (fw/tcap_store.h, type 1, key 0).
    capture_cal_save works only on that finished calibration take (CAP_READY, CAP_CAB), not on a later capture or an
    idle session. capture_apply_calibration(on) divides the next captures' magnitude by it (the measured phase
-   stays); without a calibration the captures go uncorrected. apply returns -1 when switching on and there is none
-   in RAM or bank. */
+   stays): the CAB deconvolution by |C(f)| on its grid, the Stomp/Amp target PSD by |C(f)|^2 on the PSD's own bins
+   (the calibration's 1024 taps zero-padded to the 2048-point window, so the two grids coincide). Without a
+   calibration the captures go uncorrected. apply returns -1 when switching on and there is none in RAM or bank. */
 int capture_calibrate(void);
 int capture_cal_save(void);
 int capture_apply_calibration(int on);

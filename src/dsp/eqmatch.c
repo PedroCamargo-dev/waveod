@@ -150,6 +150,46 @@ float eqmatch_coherence(const float *t, const float *s, int bins, float rate)
     return c < 0.0f ? 0.0f : c > 1.0f ? 1.0f : c;
 }
 
+float eqmatch_xcoherence(const float *cre, const float *cim, int windows, const float *t, const float *s, int bins,
+                         float rate)
+{
+    if (!cre || !cim || !t || !s || bins < 2 || !(rate > 0.0f))
+        return -1.0f;
+    if (windows < 1)
+        return 0.0f;                            /* no complete window: nothing was compared */
+    const float df = rate / (float)(2 * (bins - 1));
+    int k0, k1;
+    band_bins(df, bins, &k0, &k1);
+    if (k1 - k0 + 1 < 2)
+        return 0.0f;
+    float tmax = 0.0f, smax = 0.0f;
+    for (int k = k0; k <= k1; k++) {
+        if (t[k] > tmax)
+            tmax = t[k];
+        if (s[k] > smax)
+            smax = s[k];
+    }
+    if (!(tmax > 0.0f) || !(smax > 0.0f))
+        return 0.0f;                            /* a silent spectrum is no take at all */
+    const float tf = tmax * 1e-9f, sf = smax * 1e-9f;   /* -90 dB below the band's peak: a null, not a signal */
+    const float w = (float)windows;
+    float sum = 0.0f;
+    int n = 0;
+    for (int k = k0; k <= k1; k++) {
+        if (!(t[k] > tf) || !(s[k] > sf))
+            continue;                           /* the phase of a null is the floor's, not the signal's */
+        float d = w * (float)sqrt((double)t[k] * (double)s[k]);   /* windows sqrt(t s) = sqrt(sum T^2 sum S^2) */
+        float m = (float)sqrt((double)cre[k] * (double)cre[k] + (double)cim[k] * (double)cim[k]);
+        float c = d > 0.0f ? m / d : 0.0f;
+        sum += c > 1.0f ? 1.0f : c;
+        n++;
+    }
+    if (n < 2)
+        return 0.0f;
+    float c = sum / (float)n;
+    return c < 0.0f ? 0.0f : c > 1.0f ? 1.0f : c;
+}
+
 float eqmatch_stability(const float *a, const float *b, int bins, float rate)
 {
     if (!a || !b || bins < 2 || !(rate > 0.0f))

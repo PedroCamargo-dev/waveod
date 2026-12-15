@@ -26,17 +26,35 @@ void psd_reset(struct psd *p)
         p->acc[k] = 0.0f;
 }
 
-/* One complete window: Hann, real FFT, |X|^2 into the accumulator; the second half starts the next window */
-static void analyse(struct psd *p)
+/* One complete window's spectrum: buf through win, the real FFT into re (the instance's own slabs). */
+static void spectrum(struct psd *p)
 {
     for (int i = 0; i < PSD_N; i++)
         p->x[i] = p->buf[i] * p->win[i];
     rfft_forward(&p->fft, p->x, p->re);
+}
+
+/* The window's |X|^2 into the accumulator. */
+static void add_power(struct psd *p)
+{
     for (int k = 0; k < PSD_BINS; k++)
         p->acc[k] += p->re[2 * k] * p->re[2 * k] + p->re[2 * k + 1] * p->re[2 * k + 1];
+}
+
+/* The second half of the window starts the next one (50% overlap) */
+static void advance(struct psd *p)
+{
     memmove(p->buf, p->buf + PSD_N - HOP, HOP * sizeof *p->buf);
     p->fill = HOP;
     p->windows++;
+}
+
+/* One complete window: Hann, real FFT, |X|^2 into the accumulator; the second half starts the next window */
+static void analyse(struct psd *p)
+{
+    spectrum(p);
+    add_power(p);
+    advance(p);
 }
 
 void psd_push(struct psd *p, const float *x, int frames)
@@ -64,4 +82,37 @@ void psd_power(const struct psd *p, float *out)
 int psd_windows(const struct psd *p)
 {
     return p->windows;
+}
+
+void psd_push_cross(struct psd *t, struct psd *s, const float *xt, const float *xs, int frames, float *cre,
+                    float *cim)
+{
+    if (!t || !s || !xt || !xs || !cre || !cim || frames < 0 || t->fill != s->fill)
+        return;
+    while (frames > 0) {
+        int n = PSD_N - t->fill;
+        if (n > frames)
+            n = frames;
+        memcpy(t->buf + t->fill, xt, (size_t)n * sizeof *xt);
+        memcpy(s->buf + s->fill, xs, (size_t)n * sizeof *xs);
+        t->fill += n;
+        s->fill += n;
+        xt += n;
+        xs += n;
+        frames -= n;
+        if (t->fill == PSD_N) {
+            spectrum(t);
+            spectrum(s);
+            add_power(t);
+            add_power(s);
+            for (int k = 0; k < PSD_BINS; k++) {
+                const float tr = t->re[2 * k], ti = t->re[2 * k + 1];
+                const float sr = s->re[2 * k], si = s->re[2 * k + 1];
+                cre[k] += tr * sr + ti * si;    /* T conj(S) = (tr + i ti)(sr - i si) */
+                cim[k] += ti * sr - tr * si;
+            }
+            advance(t);
+            advance(s);
+        }
+    }
 }
