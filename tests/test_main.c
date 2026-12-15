@@ -8,6 +8,7 @@
  *   build/host/waveod-tests --psd-apply IN.bin OUT.bin
  *   build/host/waveod-tests --minphase-apply MAG.bin TAPS.bin
  *   build/host/waveod-tests --ir-apply IN.bin IR.bin
+ *   build/host/waveod-tests --eq-apply TARGET.bin SOURCE.bin CURVE.bin
  *   build/host/waveod-tests --drums-apply FIRMWARE.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --irfs-apply IN.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --route-apply CASES.bin OUT.bin
@@ -41,6 +42,8 @@ int main(int argc, char **argv)
             return minphase_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--ir-apply") == 0 && i + 2 < argc)
             return ir_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--eq-apply") == 0 && i + 3 < argc)
+            return eq_apply(argv[i + 1], argv[i + 2], argv[i + 3]);
         if (strcmp(argv[i], "--route-apply") == 0 && i + 2 < argc)
             return route_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--looper") == 0) {     /* the looper's tests alone */

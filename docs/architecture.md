@@ -243,9 +243,10 @@ looper's buffer, so newer main-loop buffers (the favorites' records and list) ar
 has room (about 21 KB free of its 192 KB, since the state pool grew to 272 KB). The audio DMA buffers sit in the
 non-cacheable first 16 KB of the OCRAM, the USB controller's queue heads, descriptors and buffers in its
 non-cacheable last 32 KB (an MPU region of waveod's own, R9); the frame buffers are the stock ones at 0x81F00000
-(write-through). The tone capture analysis (280 912 B, about 274 KB) is the exception: it runs in the looper's SDRAM
-buffer while that buffer is idle (`looper_scratch`), or in its own `SDRAM_BSS` area in the build without the looper;
-its 16384-sample return ring (64 KB) is a static of its own.
+(write-through). The tone capture analysis (280 912 B for F1, about 274 KB; the Stomp/Amp EQ-match adds about
+118 KB) is the exception: it runs in the looper's SDRAM buffer while that buffer is idle (`looper_scratch`), or in
+its own `SDRAM_BSS` area in the build without the looper; its 16384-sample rings (64 KB each) are statics of their
+own.
 
 ## Touch
 
@@ -334,18 +335,22 @@ IR is implemented in F1.
   measurement to the FX send from `post_chain`, after the chain and before the send's filter.
   `capture_owns_output` mutes the main outputs while a take or its analysis runs, as `latency_quiet` does.
 - **The analysis** (`dsp/`): the logarithmic sweep and its analytic inverse (`sweep.c`), the block deconvolution
-  with the kernel division (`deconv.c`, 4096-sample window), the Welch PSD (`psd.c`) and the minimum-phase FIR
-  (`minphase.c`). The CAB take uses the first two; the PSD and the FIR are the EQ-match analysis of the Stomp, Amp
-  and Guitar modes (F2/F3), and `capture_result_fir` returns -1 untouched until their engines are there.
+  with the kernel division (`deconv.c`, 4096-sample window), the Welch PSD (`psd.c`), the EQ-match curve, coherence
+  proxy and take stability (`eqmatch.c`) and the minimum-phase FIR (`minphase.c`). The CAB take uses the sweep and
+  the deconvolution; the PSDs, `eqmatch.c` and the FIR are the Stomp/Amp EQ-match: the interrupt copies the source
+  slot and the FX return into two rings, `capture_poll` feeds the two PSDs, and `capture_result_fir` returns the
+  correction's 512 int16 taps (and the measured level trim). The Guitar mode's two takes are F3.
 - **The result**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the direct sound at
   tap 8) through `irfs_write`, and the catalog is rebuilt; the loopback calibration (`capture_calibrate`,
   `capture_cal_save`) goes to the tone capture bank and divides the converters and the cable out of later
   captures.
 - **Its memory** is the looper's SDRAM buffer, leased through `looper_scratch` while the looper is empty: the
   analysis needs 280 912 B (about 274 KB: the PSD 51 256, the minimum phase 30 736, the precomputed sweep 88 200
-  and the deconvolver 110 720), which the OCRAM does not have. A build without the looper (no
-  `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return ring (64 KB) is a
-  static in both. The lease is why a recorded loop refuses a capture and why the looper cannot start during one.
+  and the deconvolver 110 720) plus the EQ modes' second and third PSDs and their working arrays (about 118 KB;
+  Task 16 records the measured figure), which the OCRAM does not have. A build without the looper (no
+  `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return and source rings
+  (64 KB each) are statics in both. The lease is why a recorded loop refuses a capture and why the looper cannot
+  start during one.
 - **The screen** (`ui/screens/scr_capture.c`) is the second row of the GLOBAL screen's LATENCY card. Its pages are
   Mode, Wiring, Level, Capture, Result, Save and Calibrate (plus the shared name keyboard); EXIT or GLOBAL goes
   back a page, cancelling a running take, and leaving the screen cancels the session and releases the scratch.

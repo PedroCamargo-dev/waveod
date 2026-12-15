@@ -1,6 +1,7 @@
 #include "engine/capture.h"
 #include "engine/audio_engine.h"
 #include "dsp/deconv.h"
+#include "dsp/eqmatch.h"
 #include "dsp/minphase.h"
 #include "dsp/psd.h"
 #include "dsp/sweep.h"
@@ -22,11 +23,16 @@
 #define TAIL_SECONDS   0.6f
 #define RETURN_RING    16384                  /* 371 ms: the ISR writes, capture_poll deconvolves */
 #define DB_PER_LOG     8.685889638f           /* 20 / ln(10) */
+#define LN10_F         2.302585093f
+#define TAP_SCALE      32768.0f               /* the TCAP record's int16 taps: a 0.99 peak is 32440 */
+#define EQ_LEVEL_LO    30.0f                  /* the level trim's band, as the correction's */
+#define EQ_LEVEL_HI    18000.0f
 
 /* The analysis lives in the looper's SDRAM buffer while that buffer is idle. Layout, in order: the PSD instance
    and its FFT tables, the minimum-phase working memory, the precomputed sweep, then the deconvolver and its
-   FFT/work slabs. The return ring is separate because the interrupt writes it while the main loop owns the
-   analysis blocks. */
+   FFT/work slabs. The EQ modes (Guitar / Stomp / Amp) add their two PSDs (the target and the source), the spectra
+   the analysis pass reads and the 512-tap FIR it leaves for capture_result_fir. The rings are separate because the
+   interrupt writes them while the main loop owns the analysis blocks. */
 struct capture_analysis {
     struct psd psd;
     uint32_t psd_mem[RFFT_MEM_WORDS(PSD_N)];
@@ -34,16 +40,28 @@ struct capture_analysis {
     float sweep_samples[SWEEP_SAMPLES];
     struct deconv deconv;
     uint32_t deconv_mem[DECONV_MEM_WORDS(DECONV_BLOCK)];
+    struct psd psd_target, psd_source;        /* the EQ modes' target (return / instrument 2) and source */
+    uint32_t psd_target_mem[RFFT_MEM_WORDS(PSD_N)];
+    uint32_t psd_source_mem[RFFT_MEM_WORDS(PSD_N)];
+    float eq_target[PSD_BINS];                /* psd_power's output for the target ... */
+    float eq_source[PSD_BINS];                /* ... and for the source */
+    float eq_mag[PSD_BINS];                   /* the correction in dB, then its linear magnitude */
+    float eq_fir[MINPHASE_TAPS];              /* minphase_fir's output */
+    int16_t eq_taps[TCAP_TAPS];               /* the same, quantised as the TCAP record stores it */
+    float eq_level_db, eq_boost_db, eq_cut_db;
+    float eq_coherence;
 };
 
 #define PSD_BYTES       (sizeof(struct psd) + sizeof(uint32_t) * RFFT_MEM_WORDS(PSD_N))
 #define MINPHASE_BYTES  (sizeof(uint32_t) * MINPHASE_MEM_WORDS(PSD_BINS))
 #define SWEEP_BYTES     (sizeof(float) * SWEEP_SAMPLES)
 #define DECONV_BYTES    (sizeof(struct deconv) + sizeof(uint32_t) * DECONV_MEM_WORDS(DECONV_BLOCK))
-#define ANALYSIS_BYTES  (PSD_BYTES + MINPHASE_BYTES + SWEEP_BYTES + DECONV_BYTES)
+#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (3 * PSD_BINS + MINPHASE_TAPS) + sizeof(int16_t) * TCAP_TAPS)
+#define ANALYSIS_BYTES  (PSD_BYTES + MINPHASE_BYTES + SWEEP_BYTES + DECONV_BYTES + EQ_BYTES)
 
 _Static_assert(sizeof(struct capture_analysis) >= ANALYSIS_BYTES,
-               "the capture layout must hold the PSD, minimum phase, precomputed sweep and deconvolution");
+               "the capture layout must hold the PSDs, minimum phase, precomputed sweep and deconvolution");
+_Static_assert(TCAP_TAPS == MINPHASE_TAPS, "the EQ-match FIR is the TCAP record's 512 int16 taps");
 
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 _Static_assert(LOOPER_SAMPLES * sizeof(int16_t) >= sizeof(struct capture_analysis),
@@ -55,6 +73,7 @@ _Static_assert(sizeof(scratch) >= ANALYSIS_BYTES, "the fw-lite capture scratch i
 #endif
 
 static float return_ring[RETURN_RING] SDRAM_BSS;
+static float source_ring[RETURN_RING] SDRAM_BSS;      /* the EQ modes' source slot / input, beside the return */
 
 /* The loopback calibration (engine/capture.h): the IR as measured, its direct sound's lag, and whether a
    calibration is available and switched on. The correction reuses the deconvolver's slabs, so only the IR and
@@ -77,6 +96,8 @@ static struct {
     struct capture_analysis *analysis;
     volatile uint32_t head;                   /* return ring: written by the interrupt */
     volatile uint32_t tail;                   /* read by the main loop, read by the interrupt for overflow */
+    volatile uint32_t src_head;               /* the EQ modes' source ring, the same two cursors */
+    volatile uint32_t src_tail;
     uint32_t received;
     uint32_t take_samples;
     uint32_t send_pos;
@@ -146,6 +167,7 @@ int capture_begin(enum capture_mode mode, int source_slot)
     cap.scratch_held = cap.analysis != 0;
 #endif
     cap.head = cap.tail = 0;
+    cap.src_head = cap.src_tail = 0;
     cap.received = 0;
     cap.take_samples = 1;
     cap.send_pos = 0;
@@ -168,6 +190,14 @@ int capture_begin(enum capture_mode mode, int source_slot)
         }
         for (int i = 0; i < sweep_samples; i++)
             cap.analysis->sweep_samples[i] = sweep_next(&cap.sweep);  /* main loop: sinf/double stay out of the ISR */
+    } else {
+        /* the EQ modes: the two spectra this take compares. The interrupt copies the source slot and the FX
+           return into the rings (Task 13's simultaneous take), capture_poll feeds these PSDs. */
+        if (psd_init(&cap.analysis->psd_target, cap.analysis->psd_target_mem, RFFT_MEM_WORDS(PSD_N)) != 0 ||
+            psd_init(&cap.analysis->psd_source, cap.analysis->psd_source_mem, RFFT_MEM_WORDS(PSD_N)) != 0) {
+            release_analysis();
+            return -1;
+        }
     }
     set_phase(CAP_RUN);
     return 0;
@@ -191,7 +221,94 @@ void capture_cancel(void)
     cap.source_slot = -1;
     release_analysis();
     cap.tail = cap.head;
+    cap.src_tail = cap.src_head;
     cap.received = 0;
+}
+
+/* The next unread chunk of a ring the interrupt writes: a pointer into it and up to the wrap, or 0 when empty. */
+static int ring_chunk(const float *ring, uint32_t tail, uint32_t head, const float **at)
+{
+    uint32_t n = head - tail;
+    if (!n)
+        return 0;
+    uint32_t i = tail & (RETURN_RING - 1);
+    if (n > RETURN_RING - i)
+        n = RETURN_RING - i;
+    *at = ring + i;
+    return (int)n;
+}
+
+/* The EQ modes' rings into their PSDs: the source slot (or the guitar) and the FX return. The FFTs stay here, in
+   the main loop, as dsp/psd.h requires. The two rings meet at the same block boundary, not at the FX loop's round
+   trip: a magnitude PSD does not care (a sketch of the true cross-spectrum would; dsp/eqmatch.h says so). */
+static void eq_drain(void)
+{
+    struct capture_analysis *a = cap.analysis;
+    for (;;) {
+        const float *at;
+        int n = ring_chunk(return_ring, cap.tail, cap.head, &at);
+        if (!n)
+            break;
+        psd_push(&a->psd_target, at, n);
+        cap.tail += (uint32_t)n;
+    }
+    for (;;) {
+        const float *at;
+        int n = ring_chunk(source_ring, cap.src_tail, cap.src_head, &at);
+        if (!n)
+            break;
+        psd_push(&a->psd_source, at, n);
+        cap.src_tail += (uint32_t)n;
+    }
+}
+
+/* The EQ modes' analysis: the two PSDs, the take-quality proxy, the correction (30 Hz-18 kHz, +-24 dB) and its
+   512-tap minimum-phase FIR, quantised as the TCAP record keeps it. 0, or -1 when the take cannot make a clone (no
+   complete window, a shape that does not cohere, a silent target, a failed synthesis): the wizard asks again. */
+static int eq_finish(void)
+{
+    struct capture_analysis *a = cap.analysis;
+    if (!a)
+        return -1;
+    psd_power(&a->psd_target, a->eq_target);
+    psd_power(&a->psd_source, a->eq_source);
+    if (psd_windows(&a->psd_target) < 1 || psd_windows(&a->psd_source) < 1)
+        return -1;                              /* nothing was measured on one side */
+    a->eq_coherence = eqmatch_coherence(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE);
+    if (!(a->eq_coherence >= EQMATCH_COHERENCE_MIN))
+        return -1;                              /* the magnitude-shape proxy, dsp/eqmatch.h: Task 13 adds the true
+                                                   cross-spectrum coherence to this gate */
+    if (eqmatch_curve(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE, a->eq_mag) != 0)
+        return -1;
+    float boost = 0.0f, cut = 0.0f, tsum = 0.0f, ssum = 0.0f;
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * (float)AUDIO_RATE / (float)PSD_N;
+        if (a->eq_mag[k] > boost)
+            boost = a->eq_mag[k];
+        if (a->eq_mag[k] < cut)
+            cut = a->eq_mag[k];
+        if (hz >= EQ_LEVEL_LO && hz <= EQ_LEVEL_HI) {
+            tsum += a->eq_target[k];
+            ssum += a->eq_source[k];
+        }
+    }
+    a->eq_boost_db = boost;
+    a->eq_cut_db = cut;
+    a->eq_level_db = tsum > 0.0f && ssum > 0.0f ? DB_PER_LOG * logf(tsum / ssum) : 0.0f;
+    for (int k = 0; k < PSD_BINS; k++)
+        a->eq_mag[k] = expf(a->eq_mag[k] * (LN10_F / 20.0f));    /* dB -> the linear magnitude minphase_fir wants */
+    if (minphase_fir(a->eq_mag, PSD_BINS, a->eq_fir, MINPHASE_TAPS, a->minphase_mem,
+                     MINPHASE_MEM_WORDS(PSD_BINS)) != 0)
+        return -1;
+    for (int i = 0; i < MINPHASE_TAPS; i++) {
+        long q = lrintf(a->eq_fir[i] * TAP_SCALE);
+        if (q > 32767)
+            q = 32767;
+        else if (q < -32768)
+            q = -32768;
+        a->eq_taps[i] = (int16_t)q;
+    }
+    return 0;
 }
 
 void capture_poll(void)
@@ -210,9 +327,18 @@ void capture_poll(void)
             cap.tail += n;
         }
     }
+    if (cap.analysis && cap.info.mode != CAP_CAB &&
+        (cap.phase == CAP_RUN || cap.phase == CAP_ANALYZE))
+        eq_drain();
     if (cap.phase != CAP_ANALYZE)
         return;
-    if (cap.info.mode != CAP_CAB) {             /* the EQ-match analyses arrive with Tasks 12/13 */
+    if (cap.info.mode != CAP_CAB) {
+        if (eq_finish() != 0) {
+            set_phase(CAP_FAIL);
+            return;
+        }
+        cap.info.level_db = cap.analysis->eq_level_db;
+        cap.info.progress = 100;
         set_phase(CAP_READY);
         return;
     }
@@ -250,7 +376,13 @@ void capture_get(struct capture_info *out)
 
 int capture_result_fir(float *taps, int n, float *level_db)
 {
-    return -1;                                  /* CAP_GUIT/STOMP/AMP: Tasks 12/13, not a fabricated filter */
+    if (!taps || n < 1 || n > MINPHASE_TAPS || cap.phase != CAP_READY || cap.info.mode == CAP_CAB || !cap.analysis)
+        return -1;                              /* only a finished EQ take has one; a CAB result is an IR */
+    for (int i = 0; i < n; i++)
+        taps[i] = (float)cap.analysis->eq_taps[i] * (1.0f / TAP_SCALE);
+    if (level_db)
+        *level_db = cap.analysis->eq_level_db;
+    return 0;
 }
 
 int capture_result_ir(float *ir, int n, int *peak)
@@ -265,11 +397,28 @@ int capture_result_ir(float *ir, int n, int *peak)
 
 /* ---------------------------------------------------------------- audio interrupt */
 
+/* The mono copy of a block (interleaved stereo) into an EQ ring: 0 when the main loop has not caught up, so the take
+   fails rather than overwriting a sample nothing has analysed. */
+static int ring_push(float *ring, volatile uint32_t *head, uint32_t tail, const float *x, int frames)
+{
+    if (*head - tail + (uint32_t)frames > RETURN_RING)
+        return 0;
+    uint32_t h = *head;
+    for (int f = 0; f < frames; f++)
+        ring[h++ & (RETURN_RING - 1)] = 0.5f * (x[2 * f] + x[2 * f + 1]);
+    *head = h;
+    return 1;
+}
+
 void capture_audio_input(const float *guitar, int frames)
 {
     if (cap.phase != CAP_RUN)
         return;
     meter(guitar, frames, &cap.info.in_peak);
+    if (cap.info.mode != CAP_GUIT)
+        return;                                 /* the Guitar mode's two takes arrive with F3 (Task 17) */
+    if (!ring_push(source_ring, &cap.src_head, cap.src_tail, guitar, frames))
+        set_phase(CAP_FAIL);
 }
 
 void capture_audio_slot(int slot, const float *io, int frames)
@@ -277,6 +426,10 @@ void capture_audio_slot(int slot, const float *io, int frames)
     if (cap.phase != CAP_RUN || slot != cap.source_slot)
         return;
     meter(io, frames, &cap.info.in_peak);
+    if (cap.info.mode != CAP_STOMP && cap.info.mode != CAP_AMP)
+        return;                                 /* the source model: the Stomp/Amp clone's other side */
+    if (!ring_push(source_ring, &cap.src_head, cap.src_tail, io, frames))
+        set_phase(CAP_FAIL);
 }
 
 void capture_audio_return(const float *ret, int frames)
@@ -297,23 +450,17 @@ void capture_audio_return(const float *ret, int frames)
         set_phase(CAP_FAIL);
         return;
     }
-    if (cap.info.mode != CAP_CAB)
-        return;
-    if (cap.head - cap.tail + (uint32_t)frames > RETURN_RING) {
-        set_phase(CAP_FAIL);                    /* never overwrite a sample the main loop has not deconvolved */
+    if (!ring_push(return_ring, &cap.head, cap.tail, ret, frames)) {
+        set_phase(CAP_FAIL);                    /* never overwrite a sample the main loop has not analysed */
         return;
     }
-    uint32_t h = cap.head;
-    for (int f = 0; f < frames; f++) {
-        return_ring[h & (RETURN_RING - 1)] = 0.5f * (ret[2 * f] + ret[2 * f + 1]);
-        h++;
-    }
-    cap.head = h;
     cap.received += (uint32_t)frames;
-    uint32_t progress = cap.received * 100u / cap.take_samples;
-    cap.info.progress = (uint8_t)(progress > 100u ? 100u : progress);
-    if (cap.received >= cap.take_samples)
-        set_phase(CAP_ANALYZE);                 /* the whole sweep and 0.6 s of its response are in the ring */
+    if (cap.info.mode == CAP_CAB) {
+        uint32_t progress = cap.received * 100u / cap.take_samples;
+        cap.info.progress = (uint8_t)(progress > 100u ? 100u : progress);
+        if (cap.received >= cap.take_samples)
+            set_phase(CAP_ANALYZE);             /* the whole sweep and 0.6 s of its response are in the ring */
+    }
 }
 
 int capture_sweep(float *out, int frames)

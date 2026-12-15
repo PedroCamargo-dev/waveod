@@ -314,6 +314,72 @@ static void test_calibration(void)
     capture_cancel();
 }
 
+/* The Stomp/Amp EQ match end to end: the source slot's noise and the return through y = x - 0.5 x[n-1] (a +6.4 dB
+   tilt from 500 Hz to 10 kHz), 512 blocks through the hooks, then the correction and its 512-tap FIR. */
+static float eq_noise(uint32_t *s)
+{
+    *s = *s * 1664525u + 1013904223u;
+    return (float)(int32_t)*s * (1.0f / 2147483648.0f);
+}
+
+static void eq_take(uint32_t s1, uint32_t s2, int same_side, struct capture_info *info)
+{
+    static float src[2 * FRAMES], tgt[2 * FRAMES];
+    float prev = 0.0f;
+    capture_get(info);
+    for (int b = 0; b < 512 && info->phase == CAP_RUN; b++) {
+        for (int f = 0; f < FRAMES; f++) {
+            float x = 0.2f * eq_noise(&s1);
+            src[2 * f] = src[2 * f + 1] = x;
+            if (!same_side)
+                x = 0.2f * eq_noise(&s2);
+            float y = x - 0.5f * prev;
+            prev = x;
+            tgt[2 * f] = tgt[2 * f + 1] = y;
+        }
+        capture_audio_slot(3, src, FRAMES);
+        capture_audio_return(tgt, FRAMES);
+        capture_poll();
+        capture_get(info);
+    }
+    capture_stop();
+    capture_poll();
+    capture_get(info);
+}
+
+static void test_eq_take(void)
+{
+    struct capture_info info;
+    static float fir[512];
+    float level = 0.0f;
+
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin an amp take");
+    eq_take(1, 0, 1, &info);
+    CHECK(info.phase == CAP_READY, "the amp take is ready (phase %d)", info.phase);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the EQ-match FIR");
+    CHECK(capture_result_fir(fir, 513, &level) != 0, "refuse more than the 512 taps");
+    float lo = third_octave_db(fir, 512, 500.0f), hi = third_octave_db(fir, 512, 10000.0f);
+    CHECK(fabsf((hi - lo) - 6.4f) < 1.5f, "the FIR carries the tilt: %+.2f dB from 500 Hz to 10 kHz, want 6.4",
+          hi - lo);
+    CHECK(fabsf(level - 0.27f) < 0.2f, "the level trim over 30 Hz-18 kHz: %+.2f dB, want +0.27", level);
+    capture_cancel();
+
+    /* two unrelated performances: the spectra have no shape in common, so the take is asked again */
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin an unrelated take");
+    eq_take(7, 8, 0, &info);
+    CHECK(info.phase == CAP_FAIL, "an unrelated source fails the coherence gate (phase %d)", info.phase);
+    CHECK(capture_result_fir(fir, 512, &level) != 0, "a failed take has no FIR");
+    capture_cancel();
+
+    /* no complete window on either side: no take */
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin a silent take");
+    capture_stop();
+    capture_poll();
+    capture_get(&info);
+    CHECK(info.phase == CAP_FAIL, "a take with no windows fails");
+    capture_cancel();
+}
+
 void test_capture_flow(void)
 {
     struct capture_info info;
@@ -383,4 +449,5 @@ void test_capture_flow(void)
 
     test_ir_slot();
     test_calibration();
+    test_eq_take();
 }

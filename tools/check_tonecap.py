@@ -3,6 +3,7 @@
     python tools/check_tonecap.py --psd [--seconds 2]
     python tools/check_tonecap.py --minphase
     python tools/check_tonecap.py --ir
+    python tools/check_tonecap.py --eq
 
 --psd: the Welch PSD of src/dsp/psd.h (2048-sample Hann windows, 50% overlap, the mean of |X|^2 per bin) of a
 synthetic guitar-like signal: the C side runs in the unit tests' host program, `waveod-tests --psd-apply IN OUT`
@@ -24,6 +25,13 @@ sweep, the same samples as the C generates (float32); the return is the brief's 
 the whole system. Two independent conditions: the C's 1024 taps against the system's own taps, normalized to the
 peak, under 1e-3 (the acceptance); and the C against numpy's 4096-bin spectra (the blocks' rffts added, divided
 by the kernel, inverse-transformed), also under 1e-3 of the peak, with the peak at the delay. Prints `ir ok`.
+
+--eq: the EQ-match curve of src/dsp/eqmatch.h, `waveod-tests --eq-apply TARGET SOURCE CURVE` (the two inputs are
+mean-power PSDs, the output the correction in dB). numpy computes the same curve independently (the 1/12-octave
+power smoothing over the bins' cells, the -60 dB source floor, the +-24 dB limit, the 30 Hz-18 kHz taper) and the
+two are compared to 2e-3 dB. Two synthetic PSD pairs carry the design's curves (a +6 dB shelf above 2 kHz and a
++9 dB peak at 3 kHz over a -6 dB dip at 500 Hz): the C against those to 0.5 dB away from the band's edges. Prints
+`eq ok`.
 """
 import argparse
 import os
@@ -248,12 +256,114 @@ def check_ir(a):
     return 0
 
 
+EQ_LO_HZ, EQ_HI_HZ, EQ_EDGE_OCT = 30.0, 18000.0, 1.0 / 3.0
+EQ_MAX_DB, EQ_FLOOR = 24.0, 1e-6
+EQ_OCT24_DN, EQ_OCT24_UP = 2.0 ** (-1.0 / 24.0), 2.0 ** (1.0 / 24.0)
+
+
+def eq_smooth(p):
+    """dsp/eqmatch.c's 1/12-octave power smoothing: each bin's cell [(j-1/2) df, (j+1/2) df] weighted by its
+    overlap with the band [f 2^(-1/24), f 2^(+1/24)]; bin 0 keeps its own power"""
+    df = RATE / N
+    f = np.arange(BINS) * df
+    cell0 = np.maximum((np.arange(BINS) - 0.5) * df, 0.0)
+    cell1 = (np.arange(BINS) + 0.5) * df
+    out = np.empty(BINS)
+    out[0] = p[0]
+    for k in range(1, BINS):
+        a = np.maximum(f[k] * EQ_OCT24_DN, cell0)
+        b = np.minimum(f[k] * EQ_OCT24_UP, cell1)
+        w = np.maximum(b - a, 0.0)
+        total = w.sum()
+        out[k] = (w * p).sum() / total if total > 0 else p[k]
+    return out
+
+
+def eq_taper():
+    """the band's weight: 1 from 30 Hz to 18 kHz, 0 outside, linear in log2 across the 1/3-octave transitions"""
+    f = np.arange(BINS) * (RATE / N)
+    lo, hi = EQ_LO_HZ * 2.0 ** (-EQ_EDGE_OCT), EQ_HI_HZ * 2.0 ** EQ_EDGE_OCT
+    w = np.zeros(BINS)
+    m = (f > lo) & (f < EQ_LO_HZ)
+    w[m] = np.log2(f[m] / lo) / EQ_EDGE_OCT
+    m = (f >= EQ_LO_HZ) & (f <= EQ_HI_HZ)
+    w[m] = 1.0
+    m = (f > EQ_HI_HZ) & (f < hi)
+    w[m] = 1.0 - np.log2(f[m] / EQ_HI_HZ) / EQ_EDGE_OCT
+    return w
+
+
+def eq_curve(t, s):
+    """the reference curve of dsp/eqmatch.h: the smoothed ratio with its floor, in dB, limited and tapered"""
+    ts, ss = eq_smooth(t), eq_smooth(s)
+    smax = ss.max() if len(ss) else 0.0
+    if not smax > 0:
+        return np.zeros(BINS)
+    r = ts / (ss + EQ_FLOOR * smax)
+    db = np.where(r > 0, 10.0 * np.log10(np.maximum(r, 1e-30)), -EQ_MAX_DB)
+    return np.clip(db, -EQ_MAX_DB, EQ_MAX_DB) * eq_taper()
+
+
+def run_native2(a, b, mode):
+    """the C host program with two binary inputs and one output"""
+    d = tempfile.mkdtemp()
+    in1, in2, out = os.path.join(d, 'in1.bin'), os.path.join(d, 'in2.bin'), os.path.join(d, 'out.bin')
+    np.ascontiguousarray(a, np.float32).tofile(in1)
+    np.ascontiguousarray(b, np.float32).tofile(in2)
+    wvbuild.tests([mode, in1, in2, out], check=True, stdout=subprocess.DEVNULL)
+    return np.fromfile(out, np.float32)
+
+
+def eq_power():
+    """a plausible source PSD: a 1/(1 + f/100) power roll, as a guitar rig through a pickup and a speaker"""
+    f = np.maximum(np.arange(BINS) * (RATE / N), 1.0)
+    return 1e-3 / (1.0 + f / 100.0)
+
+
+def eq_shelf(db=6.0, hz=2000.0, octaves=1.0):
+    """+db above hz, the transition over `octaves` octaves, in dB"""
+    f = np.maximum(np.arange(BINS) * (RATE / N), 1e-9)
+    return db * np.clip((np.log2(f / hz) + octaves / 2.0) / octaves, 0.0, 1.0)
+
+
+def eq_peak():
+    """a +9 dB peak at 3 kHz over a -6 dB dip at 500 Hz, in dB"""
+    f = np.maximum(np.arange(BINS) * (RATE / N), 1e-9)
+    return (9.0 * np.exp(-0.5 * (np.log2(f / 3000.0) / 0.35) ** 2) -
+            6.0 * np.exp(-0.5 * (np.log2(f / 500.0) / 0.30) ** 2))
+
+
+def check_eq(a):
+    bad = 0
+    s = eq_power()
+    f = np.arange(BINS) * (RATE / N)
+    for name, design in (('+6 dB shelf above 2 kHz', eq_shelf()), ('peak and dip', eq_peak())):
+        t = s * 10.0 ** (design / 10.0)                    # the target's power
+        got = run_native2(t, s, '--eq-apply')
+        ref = eq_curve(t, s)
+        if got.shape != ref.shape:
+            print('EQ: %d bins from the C, %d from numpy' % (got.shape[0], ref.shape[0]))
+            return 1
+        dn = float(np.abs(got.astype(np.float64) - ref).max())
+        m = (f >= 50.0) & (f <= 16000.0)                   # away from the band's taper
+        dd = float(np.abs(got[m].astype(np.float64) - design[m]).max())
+        print('EQ %s: C vs numpy %.2e dB (2e-3), vs the design %.2f dB (0.5), range %+.1f..%+.1f dB' %
+              (name, dn, dd, float(got.min()), float(got.max())))
+        bad += dn > 2e-3 or dd > 0.5
+    if bad:
+        print('EQ: %d curve(s) out of tolerance' % bad)
+        return 1
+    print('eq ok')
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--psd', action='store_true', help='the Welch PSD against numpy.fft.rfft')
     ap.add_argument('--minphase', action='store_true',
                     help='the minimum-phase FIR against scipy.signal.minimum_phase')
     ap.add_argument('--ir', action='store_true', help='the deconvolution against numpy\'s spectra')
+    ap.add_argument('--eq', action='store_true', help='the EQ-match curve against the numpy reference')
     ap.add_argument('--seconds', type=float, default=2.0, help='the synthetic signal (default 2)')
     a = ap.parse_args()
     if a.psd:
@@ -262,6 +372,8 @@ def main():
         return check_minphase(a)
     if a.ir:
         return check_ir(a)
+    if a.eq:
+        return check_eq(a)
     ap.print_help()
     return 1
 

@@ -4,6 +4,7 @@
  * for the numpy reference.
  */
 #include "dsp/deconv.h"
+#include "dsp/eqmatch.h"
 #include "dsp/minphase.h"
 #include "dsp/psd.h"
 #include "dsp/sweep.h"
@@ -285,12 +286,96 @@ static void test_deconv(void)
     CHECK(deconv_result(&tcd, tcir, 1024, &peak) != 0, "refuse a capture shorter than the sweep");
 }
 
+/* The EQ-match curve: T = S x 10^(6/10) above 2 kHz is +6 dB of correction there and 0 dB below, the limit, the
+   band's taper, and the two take-quality measures (dsp/eqmatch.h). */
+static void test_eqmatch(void)
+{
+    static float s[PSD_BINS], t[PSD_BINS], u[PSD_BINS], mag[PSD_BINS];
+    const float six_db = 3.9810717f;                    /* 10^(6/10): a factor of four in power */
+
+    /* the source: a gentle low-pass; the target: the same source with +6 dB (in power) from 2 kHz up */
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * RATE / (float)PSD_N;
+        s[k] = 1.0f / (1.0f + (hz / 800.0f) * (hz / 800.0f));
+        t[k] = s[k] * (hz >= 2000.0f ? six_db : 1.0f);
+    }
+    CHECK(eqmatch_curve(t, s, PSD_BINS, RATE, 0) != 0, "refuse no output");
+    CHECK(eqmatch_curve(0, s, PSD_BINS, RATE, mag) != 0, "refuse no target");
+    CHECK(eqmatch_curve(t, s, 1, RATE, mag) != 0, "refuse fewer than two bins");
+    CHECK(eqmatch_curve(t, s, PSD_BINS, 0.0f, mag) != 0, "refuse a zero rate");
+    CHECK(eqmatch_curve(t, s, PSD_BINS, RATE, mag) == 0, "the curve");
+
+    float worst = 0.0f;
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * RATE / (float)PSD_N;
+        float want = hz >= 3000.0f && hz <= 16000.0f ? 6.0f : hz >= 40.0f && hz <= 1000.0f ? 0.0f : mag[k];
+        float e = fabsf(mag[k] - want);
+        if (e > worst)
+            worst = e;
+    }
+    CHECK(worst < 0.3f, "+6 dB above 2 kHz, 0 dB below: worst %.3f dB", worst);
+    CHECK(mag[0] == 0.0f, "DC is 0 dB, got %.2f", mag[0]);
+    CHECK(mag[PSD_BINS - 1] > 0.0f && mag[PSD_BINS - 1] < 2.0f,
+          "the last bin is inside the 18 kHz taper: %.2f dB", mag[PSD_BINS - 1]);
+
+    /* a 40 dB difference is limited to +24 dB; a silent source has no curve */
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * RATE / (float)PSD_N;
+        u[k] = hz >= 5000.0f ? 1e4f : 1.0f;
+    }
+    CHECK(eqmatch_curve(u, t, PSD_BINS, RATE, mag) == 0, "the limited curve");
+    CHECK(fabsf(mag[600] - 24.0f) < 0.05f, "the limit: %.2f dB, want 24", mag[600]);
+    memset(u, 0, sizeof u);
+    CHECK(eqmatch_curve(t, u, PSD_BINS, RATE, mag) == 0, "a silent source");
+    int zero = 1;
+    for (int k = 0; k < PSD_BINS; k++)
+        zero &= mag[k] == 0.0f;
+    CHECK(zero, "a silent source: 0 dB everywhere");
+
+    /* coherence: T == S is 1; a common gain is still 1 (the level is the trim's business); the opposite tilt of
+       the same source is a different shape; a silent band is no take */
+    CHECK(fabsf(eqmatch_coherence(t, t, PSD_BINS, RATE) - 1.0f) < 1e-5f, "T == S: coherence 1, got %.5f",
+          eqmatch_coherence(t, t, PSD_BINS, RATE));
+    for (int k = 0; k < PSD_BINS; k++)
+        u[k] = t[k] * 3.9810717f;
+    CHECK(fabsf(eqmatch_coherence(u, t, PSD_BINS, RATE) - 1.0f) < 1e-4f, "a common gain: coherence 1, got %.5f",
+          eqmatch_coherence(u, t, PSD_BINS, RATE));
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * RATE / (float)PSD_N;
+        s[k] = hz > 0.0f ? sqrtf(1000.0f / hz) : 1.0f;      /* -3 dB/octave of power */
+        u[k] = 1.0f / s[k];                                 /* +3 dB/octave: the opposite tilt */
+    }
+    CHECK(eqmatch_coherence(u, s, PSD_BINS, RATE) < 0.5f, "the opposite tilt: coherence %.3f, want < 0.5",
+          eqmatch_coherence(u, s, PSD_BINS, RATE));
+    memset(u, 0, sizeof u);
+    CHECK(eqmatch_coherence(u, s, PSD_BINS, RATE) == 0.0f, "a silent band: no coherence");
+    CHECK(eqmatch_coherence(0, s, PSD_BINS, RATE) == -1.0f, "refuse no target");
+
+    /* stability: identical halves read 0; a factor of two of power (3.01 dB) in 1..2 kHz is worst there; 6 dB is
+       worse still */
+    for (int k = 0; k < PSD_BINS; k++)
+        s[k] = 1.0f;
+    CHECK(eqmatch_stability(s, s, PSD_BINS, RATE) == 0.0f, "identical halves: 0 dB");
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * RATE / (float)PSD_N;
+        t[k] = hz >= 1000.0f && hz <= 2000.0f ? 2.0f : 1.0f;
+    }
+    float st3 = eqmatch_stability(t, s, PSD_BINS, RATE);
+    CHECK(st3 > 3.0f && st3 < 3.1f, "3 dB in a band: %.3f dB, want just over 3", st3);
+    for (int k = 0; k < PSD_BINS; k++)
+        t[k] = t[k] > 1.0f ? 4.0f : 1.0f;
+    CHECK(eqmatch_stability(t, s, PSD_BINS, RATE) > 3.0f, "6 dB in a band: %.2f dB, want > 3",
+          eqmatch_stability(t, s, PSD_BINS, RATE));
+    CHECK(eqmatch_stability(0, s, PSD_BINS, RATE) == -1.0f, "refuse no first half");
+}
+
 void test_capture_math(void)
 {
     test_psd();
     test_minphase();
     test_sweep();
     test_deconv();
+    test_eqmatch();
 }
 
 /*
@@ -333,6 +418,27 @@ int minphase_apply(const char *in_path, const char *out_path)
              fwrite(taps, sizeof *taps, MINPHASE_TAPS, out) == MINPHASE_TAPS;
     fclose(in);
     fclose(out);
+    return ok ? 0 : 1;
+}
+
+/*
+ * IN: two files, TARGET.bin and SOURCE.bin, each float32 PSD_BINS mean powers (dsp/psd.h). OUT: float32 PSD_BINS,
+ * the EQ-match correction in dB (dsp/eqmatch.h). tools/check_tonecap.py --eq generates the pair and compares OUT.
+ */
+int eq_apply(const char *t_path, const char *s_path, const char *out_path)
+{
+    FILE *tf = fopen(t_path, "rb"), *sf = fopen(s_path, "rb"), *out = fopen(out_path, "wb");
+    static float t[PSD_BINS], s[PSD_BINS], mag[PSD_BINS];
+    int ok = tf && sf && out && fread(t, sizeof *t, PSD_BINS, tf) == PSD_BINS &&
+             fread(s, sizeof *s, PSD_BINS, sf) == PSD_BINS &&
+             eqmatch_curve(t, s, PSD_BINS, RATE, mag) == 0 &&
+             fwrite(mag, sizeof *mag, PSD_BINS, out) == PSD_BINS;
+    if (tf)
+        fclose(tf);
+    if (sf)
+        fclose(sf);
+    if (out)
+        fclose(out);
     return ok ? 0 : 1;
 }
 

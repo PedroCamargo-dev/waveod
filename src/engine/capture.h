@@ -23,8 +23,14 @@ void capture_cancel(void);
 void capture_poll(void);
 void capture_get(struct capture_info *out);
 
-/* A finished capture. The EQ-match FIR belongs to the guitar/stomp/amp modes; the CAB result is its impulse
-   response, up to DECONV_BLOCK samples. Both return 0 on success and -1 when that result is unavailable. */
+/* A finished capture. The EQ-match FIR belongs to the guitar/stomp/amp modes: `capture_result_fir` returns its first
+   `n` (<= 512) taps as the TCAP record keeps them, the int16 values at the 2^-15 scale (a 0.99 peak is 32440) as
+   floats, so `(int16_t)lrintf(tap * 32768)` round-trips; `level_db` is the measured level trim (the target's power
+   over the source's, 30 Hz-18 kHz), the design's default for the LEVEL knob. The correction's shape is in the taps
+   only: minphase_fir normalises their peak. The CAB result is its impulse response, up to DECONV_BLOCK samples.
+   Both return 0 on success and -1 when that result is unavailable (not the mode's, not finished, a failed take).
+   The Guitar mode's second take (the target) is F3: a CAP_GUIT session measures only the input, so its analysis
+   fails rather than fabricating a clone. */
 int capture_result_fir(float *taps, int n, float *level_db);
 int capture_result_ir(float *ir, int n, int *peak);
 
