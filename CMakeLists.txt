@@ -35,7 +35,6 @@ set(COMMON_FLAGS
     -std=gnu11 -Wall -Wextra -Wno-unused-parameter -fno-strict-aliasing
     # separate multiply and add, like the original's vmla / vmls: the same rounding in the DSP code
     -ffp-contract=off
-    -DWAVEOD_ENABLE_LOOPER_DRUM
     -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE)
 set(LVGL_FLAGS -std=gnu11 -w -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE)
 set(APP_INCLUDES src config third_party/lvgl)
@@ -77,6 +76,7 @@ if(WAVEOD_FW)
     endif()
     set_target_properties(waveod PROPERTIES OUTPUT_NAME waveod.elf LINK_DEPENDS "${FW_LD}")
     target_include_directories(waveod PRIVATE ${APP_INCLUDES} config/freestanding)
+    target_compile_definitions(waveod PRIVATE WAVEOD_ENABLE_LOOPER_DRUM)
     target_compile_options(waveod PRIVATE ${FW_OPT} -flto ${COMMON_FLAGS} ${FW_FLAGS})
     target_link_options(waveod PRIVATE -flto -Wl,--lto-O3 -Wl,-O3 -T "${FW_LD}" -Wl,--gc-sections
                         -Wl,--entry=reset_handler -Wl,-Map=${CMAKE_BINARY_DIR}/waveod.map)
@@ -103,6 +103,7 @@ else()
     add_executable(waveod-sim ${WAVEOD_APP_SOURCES} ${WAVEOD_HOST_SOURCES})
     add_dependencies(waveod-sim waveod_version)
     target_include_directories(waveod-sim PRIVATE ${APP_INCLUDES})
+    target_compile_definitions(waveod-sim PRIVATE WAVEOD_ENABLE_LOOPER_DRUM)
     target_compile_options(waveod-sim PRIVATE ${HOST_OPT} ${HOST_UB} ${COMMON_FLAGS} ${HOST_FLAGS})
     target_link_libraries(waveod-sim PRIVATE lvgl_host m)
     if(WIN32)
@@ -111,6 +112,7 @@ else()
 
     add_executable(waveod-tests ${WAVEOD_TESTED_SOURCES} ${WAVEOD_TEST_SOURCES})
     target_include_directories(waveod-tests PRIVATE ${APP_INCLUDES} tests)
+    target_compile_definitions(waveod-tests PRIVATE WAVEOD_ENABLE_LOOPER_DRUM)
     target_compile_options(waveod-tests PRIVATE ${HOST_OPT} ${HOST_UB} ${COMMON_FLAGS} ${HOST_FLAGS})
     target_link_libraries(waveod-tests PRIVATE m)
 

@@ -53,9 +53,11 @@ struct looper_status {
 
 void looper_init(void);
 
-/* The loop sample buffer as main-loop scratch for a feature that owns it while the looper is idle (tone capture).
-   The caller must not use it while the looper plays/records; writing the scratch overwrites any recorded loop. */
+/* Acquire the loop sample buffer as main-loop scratch (tone capture). Returns null when the looper is active,
+   armed/waiting, has a command pending, or holds a recorded loop. On success the looper cannot start or touch the
+   buffer until looper_scratch_release; the caller owns all former scratch contents. */
 void *looper_scratch(unsigned *bytes);
+void looper_scratch_release(void);
 
 /* Settings: levels at once, place and undo when the looper is empty. */
 void looper_set(int rec_level, int play_level, int post, int undo);
