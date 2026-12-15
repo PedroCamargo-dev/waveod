@@ -22,7 +22,8 @@
 #define SWEEP_SAMPLES  22050                  /* 0.5 s at AUDIO_RATE; precomputed in the main loop */
 #define TAIL_SECONDS   0.6f
 #define RETURN_RING    16384                  /* 371 ms: the ISR writes, capture_poll deconvolves */
-#define DB_PER_LOG     8.685889638f           /* 20 / ln(10) */
+#define DB_PER_LOG     8.685889638f           /* 20 / ln(10): an amplitude in dB */
+#define POW_DB_PER_LOG 4.342944819f           /* 10 / ln(10): a power ratio in dB */
 #define LN10_F         2.302585093f
 #define TAP_SCALE      32768.0f               /* the TCAP record's int16 taps: a 0.99 peak is 32440 */
 #define EQ_LEVEL_LO    30.0f                  /* the level trim's band, as the correction's */
@@ -264,7 +265,9 @@ static void eq_drain(void)
 
 /* The EQ modes' analysis: the two PSDs, the take-quality proxy, the correction (30 Hz-18 kHz, +-24 dB) and its
    512-tap minimum-phase FIR, quantised as the TCAP record keeps it. 0, or -1 when the take cannot make a clone (no
-   complete window, a shape that does not cohere, a silent target, a failed synthesis): the wizard asks again. */
+   complete window, a silent side, a failed synthesis): the wizard asks again. The coherence proxy is recorded as a
+   diagnostic; refusing the take on it is the wizard's job (Task 13's real cross-spectrum gate), because a Stomp/Amp
+   target is a different shape by definition. */
 static int eq_finish(void)
 {
     struct capture_analysis *a = cap.analysis;
@@ -275,9 +278,6 @@ static int eq_finish(void)
     if (psd_windows(&a->psd_target) < 1 || psd_windows(&a->psd_source) < 1)
         return -1;                              /* nothing was measured on one side */
     a->eq_coherence = eqmatch_coherence(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE);
-    if (!(a->eq_coherence >= EQMATCH_COHERENCE_MIN))
-        return -1;                              /* the magnitude-shape proxy, dsp/eqmatch.h: Task 13 adds the true
-                                                   cross-spectrum coherence to this gate */
     if (eqmatch_curve(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE, a->eq_mag) != 0)
         return -1;
     float boost = 0.0f, cut = 0.0f, tsum = 0.0f, ssum = 0.0f;
@@ -294,7 +294,7 @@ static int eq_finish(void)
     }
     a->eq_boost_db = boost;
     a->eq_cut_db = cut;
-    a->eq_level_db = tsum > 0.0f && ssum > 0.0f ? DB_PER_LOG * logf(tsum / ssum) : 0.0f;
+    a->eq_level_db = tsum > 0.0f && ssum > 0.0f ? POW_DB_PER_LOG * logf(tsum / ssum) : 0.0f;
     for (int k = 0; k < PSD_BINS; k++)
         a->eq_mag[k] = expf(a->eq_mag[k] * (LN10_F / 20.0f));    /* dB -> the linear magnitude minphase_fir wants */
     if (minphase_fir(a->eq_mag, PSD_BINS, a->eq_fir, MINPHASE_TAPS, a->minphase_mem,
@@ -338,6 +338,9 @@ void capture_poll(void)
             return;
         }
         cap.info.level_db = cap.analysis->eq_level_db;
+        cap.info.coherence = cap.analysis->eq_coherence;
+        cap.info.max_boost_db = cap.analysis->eq_boost_db;
+        cap.info.max_cut_db = cap.analysis->eq_cut_db;
         cap.info.progress = 100;
         set_phase(CAP_READY);
         return;

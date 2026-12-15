@@ -361,14 +361,24 @@ static void test_eq_take(void)
     float lo = third_octave_db(fir, 512, 500.0f), hi = third_octave_db(fir, 512, 10000.0f);
     CHECK(fabsf((hi - lo) - 6.4f) < 1.5f, "the FIR carries the tilt: %+.2f dB from 500 Hz to 10 kHz, want 6.4",
           hi - lo);
-    CHECK(fabsf(level - 0.27f) < 0.2f, "the level trim over 30 Hz-18 kHz: %+.2f dB, want +0.27", level);
+    /* the trim is 10 log10 of the power ratio: y = x - 0.5 x[n-1] is 1.25x the source's power over the whole
+       spectrum, but the band 30 Hz-18 kHz leaves out the top where the filter boosts it, so +0.135 dB */
+    CHECK(fabsf(level - 0.135f) < 0.03f, "the level trim (10 log10 of power) over 30 Hz-18 kHz: %+.3f dB, "
+          "want +0.135", level);
+    CHECK(info.coherence >= 0.0f && info.coherence <= 1.0f, "the coherence proxy is a 0..1 diagnostic: %.3f",
+          info.coherence);
+    float coh_same = info.coherence;
+    CHECK(info.max_boost_db > 0.5f && info.max_cut_db < -0.5f, "the correction's extremes: %+.1f / %+.1f dB",
+          info.max_boost_db, info.max_cut_db);
+    CHECK(info.max_boost_db <= 24.0f && info.max_cut_db >= -24.0f, "inside the +-24 dB limit");
     capture_cancel();
 
-    /* two unrelated performances: the spectra have no shape in common, so the take is asked again */
+    /* two unrelated performances: the proxy scores lower, but it does not refuse the take (Task 13's gate does) */
     CHECK(capture_begin(CAP_AMP, 3) == 0, "begin an unrelated take");
     eq_take(7, 8, 0, &info);
-    CHECK(info.phase == CAP_FAIL, "an unrelated source fails the coherence gate (phase %d)", info.phase);
-    CHECK(capture_result_fir(fir, 512, &level) != 0, "a failed take has no FIR");
+    CHECK(info.phase == CAP_READY, "an unrelated take still finishes (phase %d)", info.phase);
+    CHECK(info.coherence < coh_same, "its coherence proxy is lower: %.3f vs %.3f", info.coherence, coh_same);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "its FIR is available (Task 13's gate decides)");
     capture_cancel();
 
     /* no complete window on either side: no take */

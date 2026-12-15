@@ -19,10 +19,9 @@
 #define EQMATCH_EDGE_OCT 0.3333333f         /* the taper outside that band: 1/3 octave to 0 dB */
 #define EQMATCH_MAX_DB  24.0f               /* the correction's limit, in either direction */
 #define EQMATCH_FLOOR   1e-6f               /* the source's power floor: -60 dB below its peak */
-#define EQMATCH_SMOOTH_OCT 0.0833333f       /* the 1/12-octave power smoothing */
 #define EQMATCH_BAND_LO_HZ 100.0f           /* the coherence proxy's and the stability's range */
 #define EQMATCH_BAND_HI_HZ 8000.0f
-#define EQMATCH_COHERENCE_MIN 0.5f          /* a take below this is asked again (the wizard's gate) */
+#define EQMATCH_COHERENCE_MIN 0.5f          /* the design's take gate (the wizard's, Task 13's real coherence) */
 
 /*
  * H(f) in dB from the target's PSD `t` and the source's PSD `s` (each `bins` power bins, `rate` Hz):

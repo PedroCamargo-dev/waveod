@@ -339,7 +339,8 @@ IR is implemented in F1.
   proxy and take stability (`eqmatch.c`) and the minimum-phase FIR (`minphase.c`). The CAB take uses the sweep and
   the deconvolution; the PSDs, `eqmatch.c` and the FIR are the Stomp/Amp EQ-match: the interrupt copies the source
   slot and the FX return into two rings, `capture_poll` feeds the two PSDs, and `capture_result_fir` returns the
-  correction's 512 int16 taps (and the measured level trim). The Guitar mode's two takes are F3.
+  correction's 512 int16 taps plus the measured level trim (10 log10 of the target's power over the source's,
+  30 Hz-18 kHz). The Guitar mode's two takes are F3.
 - **The result**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the direct sound at
   tap 8) through `irfs_write`, and the catalog is rebuilt; the loopback calibration (`capture_calibrate`,
   `capture_cal_save`) goes to the tone capture bank and divides the converters and the cable out of later
