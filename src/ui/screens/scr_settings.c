@@ -656,7 +656,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_CONTROLS:    lv_snprintf(out, size, "%d", ui->rig->global.count); return -1;
     case R_LATENCY:     latency_text(out, size); return -1;
     case R_VOLUMES: {                       /* what MASTER turns */
-        static const char *const outs[SETTINGS_MASTER_OUTS] = { "L + R", "L", "R", 0 };
+        static const char *const outs[SETTINGS_MASTER_OUTS] = { "L + R", "L", "R", 0, "L = R" };
         int m = st->master_out < SETTINGS_MASTER_OUTS ? st->master_out : 0;
         lv_snprintf(out, size, "MASTER \xC2\xB7 %s", outs[m] ? outs[m] : T(MSG_VOLUMES_SEND_SHORT));
         return -1;

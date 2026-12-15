@@ -30,7 +30,8 @@ struct stored {
     uint8_t theme;                          /* added: 0 (older records) = Dark */
     uint8_t tuner_mono;                     /* added: 0 (older records) = the strummed view on */
     uint8_t io_cut[SETTINGS_JACKS];         /* added: 100 - each jack's volume, so 0 (older records) = 100 */
-    uint8_t master_out;                     /* added: 0 (older records) = L and R */
+    uint8_t master_out;                     /* added: enum master_out with MASTER_LR and MASTER_LR_SAME swapped
+                                               (stored_master), so 0 (older records) = L = R, the original's */
     uint8_t eq_profile;                     /* added: 0 (older records) = the first global EQ profile */
     uint8_t eq_outs;                        /* added: the global EQ's outputs ^ L + R, so 0 (older records) = L + R */
 };
@@ -41,9 +42,15 @@ struct stored {
 const uint16_t settings_spill_ms[SETTINGS_SPILL_CHOICES] = { 0, 2000, 5000, 10000, 20000 };
 const uint16_t settings_cpu_mhz[SETTINGS_CPU_CHOICES] = { 600, 696, 720, 792, 816 };
 
+/* master_out as stored and back (the same swap both ways): L = R, the pedal's own MASTER, is 0 */
+static uint8_t stored_master(uint8_t v)
+{
+    return v == MASTER_LR ? MASTER_LR_SAME : v == MASTER_LR_SAME ? MASTER_LR : v;
+}
+
 static const struct settings defaults = {
     .brightness = 60, .a4 = 440, .tuner_mute = 1, .spill = SPILL_DEFAULT,
-    .io_vol = { 100, 100, 100, 100, 100, 100 }, .master_out = MASTER_LR, .eq_outs = GEQ_OUT_DEFAULT,
+    .io_vol = { 100, 100, 100, 100, 100, 100 }, .master_out = MASTER_LR_SAME, .eq_outs = GEQ_OUT_DEFAULT,
 };
 static uint8_t clock_applied;               /* the cpu_clock the core runs at (0 = 600 MHz, the start-up's) */
 static uint8_t clock_started;               /* settings_start_clock ran: the watchdogs are armed */
@@ -80,7 +87,7 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->tuner_mono = s->tuner_mono;
     for (int j = 0; j < SETTINGS_JACKS; j++)
         o->io_cut[j] = (uint8_t)(100 - (s->io_vol[j] <= 100 ? s->io_vol[j] : 100));
-    o->master_out = s->master_out;
+    o->master_out = stored_master(s->master_out);
     o->eq_profile = s->eq_profile;
     o->eq_outs = (uint8_t)((s->eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
 }
@@ -112,7 +119,7 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->tuner_mono = o.tuner_mono == 1;
     for (int j = 0; j < SETTINGS_JACKS; j++)
         s->io_vol[j] = (uint8_t)(o.io_cut[j] <= 100 ? 100 - o.io_cut[j] : 100);
-    s->master_out = o.master_out < SETTINGS_MASTER_OUTS ? o.master_out : MASTER_LR;
+    s->master_out = o.master_out < SETTINGS_MASTER_OUTS ? stored_master(o.master_out) : MASTER_LR_SAME;
     s->eq_profile = o.eq_profile < EQ_PROFILES ? o.eq_profile : 0;
     s->eq_outs = (uint8_t)((o.eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
 }

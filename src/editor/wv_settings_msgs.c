@@ -104,7 +104,7 @@ static const struct range {
     { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
     { WS_TUNER_MONO, 0, 0, 1, 1 },          /* 1 the tuner reads one note only (no strummed view) */
-    { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send */
+    { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send, L = R */
     { WS_EQ_PROFILE, 0, 0, EQ_PROFILES - 1, 1 },  /* the global EQ profile playing: its EQ is WS_EQ.. */
     { WS_EQ_OUTS, 0, 1, GEQ_OUT_ALL, 1 },   /* the global EQ's outputs: bit 0 L, 1 R, 2 FX send (at least one) */
     { WS_IO_VOL + JACK_INPUT, 0, 0, 100, 1 },  /* the jacks' volumes, 100 = as they come */
@@ -238,8 +238,8 @@ static int set(int id, float value)
         case WS_EQ_OUTS: st->eq_outs = (uint8_t)v; break;
         default:                                                  /* a jack's volume */
             if (id >= WS_IO_VOL && id < WS_IO_VOL + SETTINGS_JACKS) {
-                if (st->master_out != MASTER_LR && io_volume_on_knob(st, id - WS_IO_VOL))
-                    return -11;             /* the output MASTER turns alone: the knob sets it */
+                if (io_volume_knob_only(st, id - WS_IO_VOL))
+                    return -11;             /* an output at the knob's level only: the knob sets it */
                 st->io_vol[id - WS_IO_VOL] = (uint8_t)v;
             }
             break;

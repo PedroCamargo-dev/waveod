@@ -69,9 +69,10 @@ ends at the FX return, the FX send or the aux in, [Rows with their own input and
 a jack a row uses is tagged `Row 2`. The `Aux in` volume comes on top of `Aux in level`, and also applies to a row
 that plays the aux in.
 
-At the right of the bar, `MASTER` and what it turns: `L + R` (as the pedal comes: both outputs, each at its volume,
-tagged `× MASTER`), or `L`, `R` or `Send` alone. The output the knob turns alone shows the knob's level, grey; the
-other two follow only their volume here. Changing it never makes an output jump: an output leaving the knob keeps
+At the right of the bar, `MASTER` and what it turns: `L = R` (as the pedal comes: both outputs at the knob's level,
+grey, their volumes kept for `L + R`), `L + R` (both outputs, each also at its volume, tagged `× MASTER`: the knob
+keeps the ratio between them), or `L`, `R` or `Send` alone. The output the knob turns alone shows the knob's level,
+grey; the other two follow only their volume here. Changing it never makes an output jump: an output leaving the knob keeps
 its level as its volume, and the knob turns nothing (the bar says `Turn MASTER to 65 to take over`, in amber) until
 you turn it to the level of the output it takes.
 
@@ -82,7 +83,7 @@ you turn it to the level of the output it takes.
 | **Knobs 1, 2, 3** | The volumes of the row ringed in white. On **MASTER**, knob 1 chooses what it turns. |
 | Tap a card | Select its row. |
 | Drag a card sideways | Its volume. |
-| Tap `L + R`, `L`, `R` or `Send` | What **MASTER** turns. |
+| Tap `L = R`, `L + R`, `L`, `R` or `Send` | What **MASTER** turns. |
 | **EXIT**, **GLOBAL** or **‹** | Back to the settings. The volumes are stored then. |
 
 ### `Tuner`

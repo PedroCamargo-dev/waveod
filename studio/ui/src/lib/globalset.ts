@@ -68,13 +68,13 @@ const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab
                        control: toggle('global.on', 'global.off') };
 
 /** each jack's own volume, 0..100 (settings 96..101), and what MASTER turns (setting 44): GLOBAL › Input and
- *  output › Volumes on the pedal (model/io_volume.h). The output MASTER turns alone shows the knob's level and takes
- *  no change from here. */
+ *  output › Volumes on the pedal (model/io_volume.h). An output at the knob's level only (alone, or L = R) shows the
+ *  knob's level and takes no change from here. */
 const vol = (name: string, title: MsgKey): Row => ({ name, get title() { return t(title); }, optional: true,
                                                      control: { kind: 'range' } });
 const masterOut: Row = { name: 'master_out', get title() { return t('global.master_out'); },
                          get hint() { return t('global.master_out_hint'); }, optional: true,
-                         control: choice('=L + R', '=L', '=R', 'global.vol_send') };
+                         control: list([[4, '=L = R'], [0, '=L + R'], [1, '=L'], [2, '=R'], [3, 'global.vol_send']]) };
 
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [

@@ -71,8 +71,9 @@ FX return, no FX send ou no aux in, [Linhas com entrada e saída próprias](04-c
 o jack que uma linha usa ganha a etiqueta `Row 2`. O volume do `Aux in` soma ao `Aux in level` e vale também para
 uma linha que toca o aux in.
 
-À direita da barra, `MASTER` e o que ele controla: `L + R` (de fábrica: as duas saídas, cada uma no seu volume, com
-a etiqueta `× MASTER`), ou só `L`, `R` ou `Send`. A saída que o knob controla sozinho mostra o nível do knob, em
+À direita da barra, `MASTER` e o que ele controla: `L = R` (de fábrica: as duas saídas no nível do knob, em cinza,
+com os volumes guardados para o `L + R`), `L + R` (as duas saídas, cada uma também no seu volume, com a etiqueta
+`× MASTER`: o knob mantém a proporção entre elas), ou só `L`, `R` ou `Send`. A saída que o knob controla sozinho mostra o nível do knob, em
 cinza; as outras duas seguem só o volume daqui. Trocar nunca faz uma saída pular: a saída que sai do knob fica no
 nível em que estava, como volume, e o knob não controla nada (a barra diz `Turn MASTER to 65 to take over`, em
 âmbar) até você girá-lo ao nível da saída que ele passa a controlar.
@@ -84,7 +85,7 @@ nível em que estava, como volume, e o knob não controla nada (a barra diz `Tur
 | **Knobs 1, 2, 3** | Os volumes da linha com o anel branco. No **MASTER**, o knob 1 escolhe o que ele controla. |
 | Tocar um cartão | Seleciona a linha dele. |
 | Arrastar um cartão para o lado | O volume dele. |
-| Tocar `L + R`, `L`, `R` ou `Send` | O que o **MASTER** controla. |
+| Tocar `L = R`, `L + R`, `L`, `R` ou `Send` | O que o **MASTER** controla. |
 | **EXIT**, **GLOBAL** ou **‹** | Volta para as configurações. Os volumes são gravados aí. |
 
 ### `Tuner`

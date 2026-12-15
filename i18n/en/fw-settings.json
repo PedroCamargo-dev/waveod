@@ -139,5 +139,6 @@
   "fw.volumes.info_normal": "FX return and FX send are the FX Loop block's jacks.",
   "fw.volumes.info_expanded": "Rows of the chain start or end at the FX loop or Aux jacks.",
   "fw.volumes.info_lr": "MASTER turns Out L and Out R, each at its volume.",
+  "fw.volumes.info_same": "MASTER sets Out L and Out R to its own level, as the pedal comes.",
   "fw.volumes.info_alone": "MASTER turns %s only; the others follow the screen."
 }

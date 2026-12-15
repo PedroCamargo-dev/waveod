@@ -35,8 +35,12 @@ tags the jack a row uses (`Row 2`).
 
 | Value | MASTER scales | The others |
 |---|---|---|
-| `MASTER_LR` (0, as the pedal comes) | Out L and Out R, each also at its volume | FX send at its volume |
+| `MASTER_LR_SAME` (4, `L = R`, as the pedal comes) | Out L and Out R, both at the knob's level only (their volumes are kept for `L + R`) | FX send at its volume |
+| `MASTER_LR` (0, `L + R`) | Out L and Out R, each also at its volume | FX send at its volume |
 | `MASTER_L` / `MASTER_R` / `MASTER_SEND` | that output alone (its volume is the knob's) | at their volume only |
+
+The settings record stores `MASTER_LR` and `MASTER_LR_SAME` swapped, so a record from before `L = R` existed (0) reads
+as `L = R`, the pedal's own MASTER, and the other values keep their meaning.
 
 The audio engine takes the knob as before (`engine_set_master`) and a mask of the outputs it scales
 (`engine_set_jacks`).
@@ -50,12 +54,15 @@ The audio engine takes the knob as before (`engine_set_master`) and a mask of th
 - for the outputs coming under it, h = the louder of their levels; with L + R each gets level / h as its volume. The
   knob is held at h: the engine keeps getting h, whatever the knob says, until the knob is within 2 % of h or is turned
   past it (soft takeover). Meanwhile the screen says `Turn MASTER to 65 to take over`, in amber.
+- `L = R` gives L and R one level, so they cannot both keep theirs: h is the quieter of the two (the louder comes down
+  to it, nothing gets louder). Their volumes stay as they were. Back from `L = R` to `L + R`, those volumes come back:
+  the louder at the knob's level, the other at its ratio to it.
 
 Volumes are whole percents, so a level may move by up to half a percent of full scale (ramped). `tests/test_io_volume.c`
 goes through the changes and checks the levels.
 
 ## Editor protocol
 
-Protocol 9 (`src/editor/wv_settings_msgs.c`): setting 44 is `master_out` (0..3, a change goes through
-`io_volume_target`), settings 96..101 the six volumes (0..100). The output MASTER turns alone reads as the knob's level
-and refuses a change (-11). waveod Studio shows them in Global › `Volumes` when the pedal reports them.
+Protocol 9 (`src/editor/wv_settings_msgs.c`): setting 44 is `master_out` (0..4, a change goes through
+`io_volume_target`), settings 96..101 the six volumes (0..100). An output at the knob's level only (alone, or L and R with
+`L = R`) reads as the knob's level and refuses a change (-11). waveod Studio shows them in Global › `Volumes` when the pedal reports them.

@@ -337,7 +337,7 @@
   "studio.global.vol_out_r": "Uscita R",
   "studio.global.vol_send": "FX send",
   "studio.global.master_out": "MASTER regola",
-  "studio.global.master_out_hint": "Le due uscite principali (di fabbrica) o un'uscita sola: le altre seguono solo il loro volume qui. Cambiarlo non sposta nessuna uscita: la manopola aspetta di essere girata fino al loro livello.",
+  "studio.global.master_out_hint": "L = R (di fabbrica): Uscita L e R al livello della manopola. L + R: ognuna anche al suo volume qui, la manopola mantiene il rapporto. O un'uscita sola: le altre seguono solo il loro volume qui. Cambiarlo non sposta nessuna uscita: la manopola aspetta di essere girata fino al loro livello.",
   "studio.global.volumes_note": "Il volume di ogni jack: 100 è il jack così com'è, 50 è −12 dB. L'uscita che MASTER regola da sola mostra il livello della manopola.",
   "studio.eq.profiles": "Profili",
   "studio.eq.profile_title": "Usa il profilo {n} (doppio clic su quello attivo per rinominarlo)",

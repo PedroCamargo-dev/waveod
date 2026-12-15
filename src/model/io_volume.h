@@ -9,13 +9,18 @@
  * their own ("expanded": a row from the FX return, a row into the FX send) they are inputs and outputs like the
  * others.
  *
- * MASTER turns L and R together, as on the original (MASTER_LR), each at its own volume; or one output alone
- * (MASTER_L, MASTER_R, MASTER_SEND), whose volume is then the knob's only, while the other two follow only their
- * volume on the screen. A change of what MASTER turns moves no output's level:
+ * MASTER turns L and R together at the knob's level alone, as on the original (MASTER_LR_SAME, "L = R", the
+ * default: the same level on both, their volumes kept on the screen for MASTER_LR); or L and R together, each at
+ * its own volume (MASTER_LR, "L + R": the knob keeps the ratio between them);
+ * or one output alone (MASTER_L, MASTER_R, MASTER_SEND), whose volume is then the knob's only, while the other two
+ * follow only their volume on the screen. A change of what MASTER turns moves no output's level:
  *   - an output leaving the knob takes the level it had as its volume on the screen;
  *   - the outputs coming under it keep their level too: the knob is held at the level they had (for L and R
  *     together, the louder of the two, the other's volume then the ratio between them) until it is turned past
  *     that point (or within 2 % of it), when it takes over. Until then the outputs stay where they were.
+ *   - the exceptions, where L and R cannot both keep their level: to L = R the knob is held at the quieter of the
+ *     two (the louder comes down to it, nothing gets louder); from L = R back to L + R the volumes kept come back,
+ *     the louder at the knob's level and the other at its ratio to it.
  */
 #pragma once
 
@@ -40,3 +45,6 @@ int io_volume_level(const struct settings *s, int jack);
 
 /* MASTER turns this output (alone or with the other main output). */
 int io_volume_on_knob(const struct settings *s, int jack);
+
+/* MASTER turns this output at the knob's level only (alone, or L = R): its volume on the screen does nothing. */
+int io_volume_knob_only(const struct settings *s, int jack);

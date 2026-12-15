@@ -139,5 +139,6 @@
   "fw.volumes.info_normal": "FX Return und FX Send gehören dem FX-Loop-Block.",
   "fw.volumes.info_expanded": "Reihen der Kette beginnen oder enden am FX Loop oder Aux.",
   "fw.volumes.info_lr": "MASTER regelt Ausgang L und R, jeden mit seiner Lautstärke.",
+  "fw.volumes.info_same": "MASTER setzt Ausgang L und R auf seinen eigenen Pegel, wie ab Werk.",
   "fw.volumes.info_alone": "MASTER regelt nur %s; die anderen folgen dem Bildschirm."
 }

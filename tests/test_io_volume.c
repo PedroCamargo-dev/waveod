@@ -123,6 +123,39 @@ void test_io_volume(void)
     CHECK(steady(g), "a level jumped going back to L + R");
     CHECK(s.io_vol[JACK_SEND] == 100, "the send leaves the knob at %d", s.io_vol[JACK_SEND]);
 
+    /* L + R (L 75, R 100, knob 0.4) -> L = R: one level for both, held at the quieter (0.3); the volumes kept */
+    io_volume_knob(0.4f);
+    float lr[3];
+    take(lr);
+    CHECK(io_volume_target(&s, MASTER_LR_SAME) == 1, "L = R refused");
+    CHECK(eng.knob == 3u && eng.out[0] == 1.0f && eng.out[1] == 1.0f, "L = R: the knob's level only");
+    CHECK(io_volume_held(&at) && at == 30, "L = R held at %d", at);
+    CHECK(fabsf(sqrtf(gain(0)) - 0.3f) < 0.006f && fabsf(sqrtf(gain(1)) - 0.3f) < 0.006f, "L = R levels");
+    CHECK(gain(1) <= lr[1] + 1e-6f && gain(0) <= lr[0] + 1e-6f, "an output got louder going to L = R");
+    CHECK(s.io_vol[JACK_OUT_L] == 75 && s.io_vol[JACK_OUT_R] == 100, "L = R lost the volumes");
+    CHECK(io_volume_knob_only(&s, JACK_OUT_L) && io_volume_knob_only(&s, JACK_OUT_R) &&
+          !io_volume_knob_only(&s, JACK_SEND), "L = R: L and R are the knob's only");
+    io_volume_knob(0.3f);
+    CHECK(!io_volume_held(0), "L = R did not take over");
+    io_volume_knob(0.6f);
+    CHECK(io_volume_level(&s, JACK_OUT_L) == 60 && io_volume_level(&s, JACK_OUT_R) == 60, "L = R shows the knob");
+    CHECK(fabsf(gain(0) - 0.36f) < 1e-6f && fabsf(gain(1) - 0.36f) < 1e-6f, "L = R gains");
+
+    /* L = R -> L + R: the volumes come back, the louder (R) at the knob's level, L at 75 % of it */
+    take(g);
+    io_volume_target(&s, MASTER_LR);
+    CHECK(s.io_vol[JACK_OUT_L] == 75 && s.io_vol[JACK_OUT_R] == 100, "L + R volumes back: L %d R %d",
+          s.io_vol[JACK_OUT_L], s.io_vol[JACK_OUT_R]);
+    CHECK(!io_volume_held(0) && fabsf(sqrtf(gain(1)) - 0.6f) < 0.006f && fabsf(sqrtf(gain(0)) - 0.45f) < 0.006f,
+          "L + R from L = R levels");
+
+    /* L = R -> L alone: R leaves at the knob's level */
+    io_volume_target(&s, MASTER_LR_SAME);
+    io_volume_knob(0.45f);                  /* held at L's 0.45: within 2 %, taken over */
+    take(g);
+    io_volume_target(&s, MASTER_L);
+    CHECK(s.io_vol[JACK_OUT_R] == 45 && steady(g), "R leaves L = R at %d", s.io_vol[JACK_OUT_R]);
+
     /* out of range */
     CHECK(io_volume_target(&s, SETTINGS_MASTER_OUTS) == 0 && io_volume_target(&s, -1) == 0, "bad target taken");
 }

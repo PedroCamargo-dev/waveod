@@ -4,11 +4,12 @@
  *
  * Bar: "Volumes", under it the I/O mode (normal, or expanded when a row of the chain starts or ends at a jack of its
  * own) and what MENU does, or in amber that the knob is held until it is turned to a level; at its right MASTER and
- * its outputs as segments: L + R (as the pedal comes), L, R, Send. Body: two rows of three cards like the knob
+ * its outputs as segments: L = R (as the pedal comes: both at the knob's level), L + R (each also at its volume),
+ * L, R, Send. Body: two rows of three cards like the knob
  * dock's, Inputs (Input, FX return, Aux in) over Outputs (Out L, Out R, FX send), the selected row ringed; under
  * them two lines on the mode and on what MASTER turns. A card shows the volume and its bar; "Row 2" on a jack a
- * row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with one output alone
- * that card is grey and shows the knob's level (its knob turns nothing).
+ * row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with L = R or one
+ * output alone those cards are grey and show the knob's level (their knobs turn nothing).
  *
  * Controls: MENU turns = Inputs, Outputs or MASTER (what it turns: the line under the cards lit); MENU press = the
  * next of them, on MASTER its next output; knobs 1-3 = the selected row's volumes (on MASTER knob 1 = its output),
@@ -71,7 +72,7 @@ static int expanded(const struct ui_ctx *ui)
     return row_at(ui, JACK_RETURN) || row_at(ui, JACK_AUX) || row_at(ui, JACK_SEND);
 }
 
-/* the output MASTER turns alone, -1 with L + R */
+/* the output MASTER turns alone, -1 with L + R or L = R */
 static int knob_alone(const struct settings *st)
 {
     switch (st->master_out) {
@@ -82,10 +83,22 @@ static int knob_alone(const struct settings *st)
     }
 }
 
+/* what MASTER turns in the order the segments show them (L = R first, the default), and their words */
+static const uint8_t target_order[SETTINGS_MASTER_OUTS] = { MASTER_LR_SAME, MASTER_LR, MASTER_L, MASTER_R,
+                                                            MASTER_SEND };
+
+static int target_at(const struct settings *st)
+{
+    for (int i = 0; i < SETTINGS_MASTER_OUTS; i++)
+        if (target_order[i] == st->master_out)
+            return i;
+    return 0;
+}
+
 static void change(struct ui_ctx *ui, int jack, int d)
 {
     struct settings *st = ui->settings;
-    if (!d || jack == knob_alone(st))       /* the knob's alone: the screen does not set it */
+    if (!d || io_volume_knob_only(st, jack))  /* the knob's only: the screen does not set it */
         return;
     st->io_vol[jack] = (uint8_t)clamp(st->io_vol[jack] + d, 0, 100);
     io_volume_apply(st);
@@ -103,8 +116,8 @@ static void select_row(struct ui_ctx *ui, int row)
 /* MASTER's next (d > 0) or previous output */
 static void step_target(struct ui_ctx *ui, int d)
 {
-    int n = SETTINGS_MASTER_OUTS, at = ui->settings->master_out < n ? ui->settings->master_out : 0;
-    if (io_volume_target(ui->settings, ((at + d) % n + n) % n))
+    int n = SETTINGS_MASTER_OUTS, at = target_at(ui->settings);
+    if (io_volume_target(ui->settings, target_order[((at + d) % n + n) % n]))
         ui->rev++;
 }
 
@@ -133,7 +146,7 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
 static void on_target(int i)
 {
     struct ui_ctx *ui = ui_context();
-    if (io_volume_target(ui->settings, i))
+    if (i >= 0 && i < SETTINGS_MASTER_OUTS && io_volume_target(ui->settings, target_order[i]))
         ui->rev++;
 }
 
@@ -179,7 +192,7 @@ static void card(struct ui_ctx *ui, int jack)
     uint32_t tag_col = C_SECOND;
     int quiet = 0;
     lv_snprintf(value, sizeof value, "%d", level);
-    if (jack == knob_alone(st)) {           /* the knob's only */
+    if (io_volume_knob_only(st, jack)) {    /* the knob's only */
         lv_snprintf(tag, sizeof tag, "MASTER");
         tag_col = C_ACCENT;
         quiet = 1;
@@ -206,9 +219,8 @@ static void refresh(struct ui_ctx *ui)
     } else {
         top_bar_sub_note(T(MSG_SETTINGS_VOLUMES), T(exp ? MSG_VOLUMES_NOTE_EXPANDED : MSG_VOLUMES_NOTE_NORMAL));
     }
-    const char *targets[SETTINGS_MASTER_OUTS] = { "L + R", "L", "R", T(MSG_VOLUMES_SEND_SHORT) };
-    top_bar_segments(targets, SETTINGS_MASTER_OUTS, st->master_out < SETTINGS_MASTER_OUTS ? st->master_out : 0,
-                     on_target);
+    const char *targets[SETTINGS_MASTER_OUTS] = { "L = R", "L + R", "L", "R", T(MSG_VOLUMES_SEND_SHORT) };
+    top_bar_segments(targets, SETTINGS_MASTER_OUTS, target_at(st), on_target);
     top_bar_status("MASTER", 0);
 
     theme_set_text(s.label[0], T(MSG_VOLUMES_INPUTS));
@@ -228,7 +240,7 @@ static void refresh(struct ui_ctx *ui)
         lv_snprintf(line, sizeof line, T(MSG_VOLUMES_INFO_ALONE), T(jack_names[alone]));
         theme_set_text(s.info[1], line);
     } else {
-        theme_set_text(s.info[1], T(MSG_VOLUMES_INFO_LR));
+        theme_set_text(s.info[1], T(st->master_out == MASTER_LR_SAME ? MSG_VOLUMES_INFO_SAME : MSG_VOLUMES_INFO_LR));
     }
     theme_set_color(s.info[1], s.row == 2 ? C_PRIMARY : C_SECOND);
 }
@@ -237,6 +249,8 @@ static void refresh(struct ui_ctx *ui)
 static void tick(struct ui_ctx *ui)
 {
     int alone = knob_alone(ui->settings), at, held = io_volume_held(&at);
+    if (ui->settings->master_out == MASTER_LR_SAME)
+        alone = JACK_OUT_L;                 /* L and R at the knob's level */
     int level = alone >= 0 ? io_volume_level(ui->settings, alone) : 0;
     if (level != s.seen_level || held != s.seen_held || at != s.seen_at) {
         s.seen_level = level;
