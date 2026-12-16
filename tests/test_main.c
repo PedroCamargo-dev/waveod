@@ -108,6 +108,7 @@ int main(int argc, char **argv)
         test_blocks_catalog();
         test_mods_rig();
         test_cabir_rig();
+        test_ir2k();
     } else {
         printf("(no firmware given: library, preset and loader tests skipped)\n");
     }

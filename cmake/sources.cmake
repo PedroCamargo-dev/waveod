@@ -46,6 +46,7 @@ set(WAVEOD_APP_SOURCES
     engine/chain_tail.c
     engine/chain_prog.c
     engine/drums.c
+    engine/ir2k_block.c
     engine/latency.c
     engine/modulators.c
     engine/looper.c
@@ -62,6 +63,7 @@ set(WAVEOD_APP_SOURCES
     fw/globals_format.c
     fw/preset_default.c
     fw/ir_fs.c
+    fw/ir2k_format.c
     fw/ir_store.c
     fw/library.c
     fw/preset_controls.c
@@ -224,7 +226,7 @@ set(WAVEOD_TESTED_SOURCES
     engine/capture.c engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/tonecap.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
-    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
+    editor/lzo.c fw/ir_fs.c fw/ir2k_format.c engine/ir2k_block.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
     editor/wv_tcap_msgs.c
 )
 
@@ -236,7 +238,7 @@ set(WAVEOD_TEST_SOURCES
     test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_modfx.c
     test_delay.c test_reverb.c test_plate.c test_nam.c test_tonecap.c test_spectrum.c test_synth.c test_favorites.c
     test_lanes.c
-    test_safety.c test_autocab.c test_capture_math.c test_capture_flow.c test_tonecap_wizard.c
+    test_safety.c test_autocab.c test_capture_math.c test_capture_flow.c test_tonecap_wizard.c test_ir2k.c
 )
 
 # the files that show the version (cmake/version.cmake)

@@ -134,11 +134,13 @@ static struct {
 
 /* ---------------------------------------------------------------- the catalog by type */
 
-static const char *group_of(int menu, const struct catalog_item *item)
+static const char *group_of(const struct catalog *cat, int menu, int index, const struct catalog_item *item)
 {
-    if (menu == MENU_CLONE) {                   /* the tone captures, the original's and NAM's (engine/nam_block.c) */
+    if (menu == MENU_CLONE) {                   /* the tone captures, the IR2K captures, the NAM ones, the original's */
         if (item->id >= IR_TCAP_ID(0) && item->id < IR_TCAP_ID(IR_TCAP_COUNT))
             return T(MSG_BROWSE_TONECAP);
+        if (catalog_clone_kind(cat, index) == CLONE_IR2K)
+            return T(MSG_BROWSE_IR2K);          /* a Clone item holding a 2048-tap IR (engine/ir2k_block.c) */
         return item->block ? "NAM" : T(MSG_BROWSE_CAPTURES);
     }
     if (menu == MENU_IR)
@@ -168,7 +170,7 @@ static void build(struct ui_ctx *ui)
         struct catalog_item item;
         if (catalog_item(cat, ui->browse_menu, k, &item) != 0)
             continue;
-        const char *g = group_of(ui->browse_menu, &item);
+        const char *g = group_of(cat, ui->browse_menu, k, &item);
         if (group_index(g) < 0 && s.ngroups < MAX_GROUPS)
             s.groups[s.ngroups++] = g;
         if (k == ui->browse_index)
@@ -182,7 +184,7 @@ static void build(struct ui_ctx *ui)
     for (int k = 0; k < n && s.nmodels < MAX_MODELS; k++) {
         struct catalog_item item;
         if (catalog_item(cat, ui->browse_menu, k, &item) == 0 && s.ngroups &&
-            strcmp(group_of(ui->browse_menu, &item), s.groups[s.group]) == 0)
+            strcmp(group_of(cat, ui->browse_menu, k, &item), s.groups[s.group]) == 0)
             s.models[s.nmodels++] = (int16_t)k;
     }
 }
@@ -251,7 +253,7 @@ static void set_group(struct ui_ctx *ui, int g)
     for (int k = 0; k < n; k++) {
         struct catalog_item item;
         if (catalog_item(&ui->rig->cat, ui->browse_menu, k, &item) == 0 &&
-            strcmp(group_of(ui->browse_menu, &item), s.groups[g]) == 0) {
+            strcmp(group_of(&ui->rig->cat, ui->browse_menu, k, &item), s.groups[g]) == 0) {
             ui->browse_index = k;
             break;
         }

@@ -66,6 +66,16 @@ static inline long lrint_f(float x)
 #define GRAPH_POINTS 113
 #define NAME_BUF         (TCAP_NAME_LEN + 1)    /* a name and its NUL: 16 for an IR, 17 for a capture */
 
+/* the save page: the two formats (1024 in a User IR slot, 2048 in a Clone slot), the slot, the name, the hint */
+#define SAVE_FMT_Y   BODY_Y
+#define SAVE_FMT_H   34
+#define SAVE_FMT_W   ((TEXT_W - UI_GAP) / 2)
+#define SAVE_SLOT_Y  (SAVE_FMT_Y + SAVE_FMT_H + 4)
+#define SAVE_SLOT_H  38
+#define SAVE_NAME_Y  (SAVE_SLOT_Y + SAVE_SLOT_H + 4)
+#define SAVE_NAME_H  42
+#define SAVE_HINT_Y  (SAVE_NAME_Y + SAVE_NAME_H + 2)
+
 #define FIELD_Y      BODY_Y
 #define FIELD_H      36
 #define FIELD_PAD    12
@@ -98,11 +108,12 @@ static struct {
     lv_obj_t *graph, *graph_line, *graph_stats;
     lv_point_precise_t graph_points[GRAPH_POINTS];
     lv_obj_t *slot_box, *slot_text, *slot_sub, *name_box, *name_text, *name_sub, *save_hint;
+    lv_obj_t *fmt_box[2], *fmt_text[2];       /* the save page's formats: 1024 in a User IR slot, 2048 in a Clone */
     struct list_col src_list;
     lv_obj_t *mon_box, *mon_text, *mon_sub, *apply_box, *apply_text, *apply_sub;
     lv_obj_t *field, *field_text, *caret, *count;
     lv_obj_t *keys[K_COUNT], *labels[K_COUNT];
-    float ir[CAP_IR_TAPS];                   /* the CAB result: the IR's 1024 taps */
+    float ir[CAP_IR2K_TAPS];                 /* the CAB result: its 1024 or 2048 taps */
     float curve[GRAPH_POINTS];               /* the EQ result: the correction |H(f)| in dB, 30 Hz-18 kHz */
     struct tcap_header hdr;                  /* the capture saved on the save page, for the apply page */
     char name[NAME_BUF];
@@ -113,6 +124,8 @@ static struct {
     uint32_t src_id;                          /* its library id, for the capture's header */
     int src_sel, src_top;
     int slot, selected, lower;
+    int clone_slot;                          /* the Clone slot a 2048-tap IR would take */
+    int ir2k;                                /* the save page's format: 0 = 1024 (User IR), 1 = 2048 (Clone) */
     int tcap_slot, tcap_saved;
     int chain_built, monitor, was_dirty;
     int calibrating, error, confirm, graph_ready;
@@ -326,6 +339,34 @@ static int slot_occupied(char name[IR_FS_NAME_LEN + 1])
     return ir_fs_name(0, s.slot, name) == 0 && name[0];
 }
 
+/* the Clone slot a 2048-tap IR would take, and what it holds (a NAM capture, the original's, another IR2K) */
+static int clone_occupied(char name[IR_FS_NAME_LEN + 1])
+{
+    return ir_fs_name(1, s.clone_slot, name) == 0 && name[0];
+}
+
+/* how many ticks a slot of the format in use has */
+static int slot_count(void)
+{
+    return s.ir2k ? IR_CLONE_SLOTS : IR_USER_COUNT;
+}
+
+static int slot_index(void)
+{
+    return s.ir2k ? s.clone_slot : s.slot;
+}
+
+static void slot_set(int v)
+{
+    if (s.ir2k)
+        s.clone_slot = v;
+    else
+        s.slot = v;
+}
+
+/* Save the ready take (Cabinet / IR): 1024 taps in a User IR slot, or 2048 in a Clone slot. A 2048 save takes one
+   of the original's Clone slots, so the capture that slot held (a NAM model, the original's, another IR2K) is
+   replaced: the hint says so and an occupied slot asks for a second press, as the Studio's NAM writes do. */
 static void save_ir(struct ui_ctx *ui)
 {
     size_t len = strlen(s.name);
@@ -336,19 +377,20 @@ static void save_ir(struct ui_ctx *ui)
         return;
     }
     char old[IR_FS_NAME_LEN + 1];
-    int occupied = slot_occupied(old);
+    int occupied = s.ir2k ? clone_occupied(old) : slot_occupied(old);
     if (occupied && !s.confirm) {
         s.confirm = 1;
         ui->rev++;
         return;
     }
-    if (capture_ir_to_slot(s.slot, s.name) != 0) {
+    int err = s.ir2k ? capture_ir2k_to_clone(s.clone_slot, s.name) : capture_ir_to_slot(s.slot, s.name);
+    if (err != 0) {
         ui_toast(T(MSG_CAPTURE_SCR_SAVE_FAILED));
         return;
     }
-    rig_rebuild(ui->rig);                   /* the new user IR joins the IR menu, as in editor/media_msgs.c */
+    rig_rebuild(ui->rig);                   /* the new IR joins the IR or Clone menu, as in editor/media_msgs.c */
     char text[64];
-    lv_snprintf(text, sizeof text, T(MSG_CAPTURE_SCR_SAVED), s.slot + 1);
+    lv_snprintf(text, sizeof text, T(s.ir2k ? MSG_CAPTURE_SCR_IR2K_SAVED : MSG_CAPTURE_SCR_SAVED), slot_index() + 1);
     ui_toast(text);
     s.confirm = 0;
     set_page(ui, P_RESULT);
@@ -644,13 +686,25 @@ static void on_slot(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    if (is_tcap()) {
+    if (is_tcap())
         s.tcap_slot = (s.tcap_slot + 1) % TCAP_SLOTS;
-    } else {
-        s.slot = (s.slot + 1) % IR_USER_COUNT;
-    }
+    else
+        slot_set((slot_index() + 1) % slot_count());
     s.confirm = 0;
     ui->rev++;
+}
+
+/* the save page's format: 1024 taps in a User IR slot, 2048 in a Clone slot */
+static void on_format(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP)
+        return;
+    if (s.ir2k != g->tag) {
+        s.ir2k = g->tag;
+        s.graph_ready = 0;                  /* the Result page's title and plot are the other length's now */
+        s.confirm = 0;
+        ui->rev++;
+    }
 }
 
 static void on_name(struct ui_ctx *ui, const struct gesture *g)
@@ -786,26 +840,35 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_pos(s.apply_sub, 10, 28);
     theme_one_line(s.apply_sub, TEXT_W - 20);
 
-    s.slot_box = theme_box(root, TEXT_X, BODY_Y, TEXT_W, 44, C_SURFACE);
+    for (int i = 0; i < 2; i++) {
+        s.fmt_box[i] = theme_box(root, TEXT_X + i * (SAVE_FMT_W + UI_GAP), SAVE_FMT_Y, SAVE_FMT_W, SAVE_FMT_H, C_SURFACE);
+        lv_obj_set_style_radius(s.fmt_box[i], R_CARD, 0);
+        gesture_bind(s.fmt_box[i], on_format, i);   /* 0 = User IR (1024), 1 = Clone (2048) */
+        s.fmt_text[i] = theme_label(s.fmt_box[i], &font_body_16, C_PRIMARY, 0);
+        theme_one_line(s.fmt_text[i], SAVE_FMT_W - 16);
+        lv_obj_center(s.fmt_text[i]);
+    }
+
+    s.slot_box = theme_box(root, TEXT_X, SAVE_SLOT_Y, TEXT_W, SAVE_SLOT_H, C_SURFACE);
     lv_obj_set_style_radius(s.slot_box, R_CARD, 0);
     gesture_bind(s.slot_box, on_slot, 0);
     s.slot_text = theme_label(s.slot_box, &font_body_16, C_PRIMARY, 0);
-    lv_obj_set_pos(s.slot_text, 10, 3);
+    lv_obj_set_pos(s.slot_text, 10, 1);
     s.slot_sub = theme_label(s.slot_box, &font_label_14, C_SECOND, 0);
-    lv_obj_set_pos(s.slot_sub, 10, 23);
+    lv_obj_set_pos(s.slot_sub, 10, 19);
     theme_one_line(s.slot_sub, TEXT_W - 20);
-    s.name_box = theme_box(root, TEXT_X, 98, TEXT_W, 44, C_SURFACE);
+    s.name_box = theme_box(root, TEXT_X, SAVE_NAME_Y, TEXT_W, SAVE_NAME_H, C_SURFACE);
     lv_obj_set_style_radius(s.name_box, R_CARD, 0);
     gesture_bind(s.name_box, on_name, 0);
     s.name_text = theme_label(s.name_box, &font_value_20, C_PRIMARY, 0);
-    lv_obj_set_pos(s.name_text, 10, 1);
+    lv_obj_set_pos(s.name_text, 10, 0);
     theme_one_line(s.name_text, TEXT_W - 20);
     s.name_sub = theme_label(s.name_box, &font_label_14, C_SECOND, 0);
-    lv_obj_set_pos(s.name_sub, 10, 25);
+    lv_obj_set_pos(s.name_sub, 10, 24);
     theme_one_line(s.name_sub, TEXT_W - 20);
     s.save_hint = theme_label(root, &font_label_14, C_SECOND, 0);
-    lv_obj_set_pos(s.save_hint, TEXT_X, 151);
-    lv_obj_set_size(s.save_hint, TEXT_W, 60);
+    lv_obj_set_pos(s.save_hint, TEXT_X, SAVE_HINT_Y);
+    lv_obj_set_size(s.save_hint, TEXT_W, BUTTON_Y - SAVE_HINT_Y - 4);
     lv_label_set_long_mode(s.save_hint, LV_LABEL_LONG_WRAP);
 
     s.primary = button(root, PRIMARY_X, on_primary, &s.primary_text);
@@ -845,6 +908,10 @@ static void enter(struct ui_ctx *ui)
     char old[IR_FS_NAME_LEN + 1];
     while (s.slot < IR_USER_COUNT - 1 && slot_occupied(old))
         s.slot++;
+    s.ir2k = 0;                              /* the save page opens on the User IR format */
+    s.clone_slot = 0;
+    while (s.clone_slot < IR_CLONE_SLOTS - 1 && clone_occupied(old))
+        s.clone_slot++;                      /* the first Clone slot that holds nothing */
     s.tcap_slot = 0;
     while (s.tcap_slot < TCAP_SLOTS - 1 && tcap_get(s.tcap_slot, 0, 0) == 0)
         s.tcap_slot++;                       /* the first capture slot that holds nothing */
@@ -880,7 +947,7 @@ static void load_graph(void)
 {
     int direct = -1;
     float peak = 0;
-    int n = is_tcap() ? TCAP_TAPS : CAP_IR_TAPS;
+    int n = is_tcap() ? TCAP_TAPS : s.ir2k ? CAP_IR2K_TAPS : CAP_IR_TAPS;
     int ok;
     if (is_tcap()) {
         /* |H(f)| in dB over the page's columns: the curve minphase turned into the taps (the design's plot) */
@@ -983,6 +1050,8 @@ static void visibility(void)
     show(s.slot_box, save);
     show(s.name_box, save);
     show(s.save_hint, save);
+    for (int i = 0; i < 2; i++)
+        show(s.fmt_box[i], save && !is_tcap());   /* the two formats are the cabinet flow's */
     show(s.primary, !name);
     show(s.secondary, s.page == P_MODE || s.page == P_SOURCE || s.page == P_MONITOR || s.page == P_WIRING ||
                       s.page == P_RESULT || s.page == P_APPLY || s.page == P_CAL || s.page == P_WARN);
@@ -1211,8 +1280,9 @@ static void refresh(struct ui_ctx *ui)
                 lv_snprintf(stats, sizeof stats, T(MSG_CAPTURE_SCR_RESULT_EQ_STATS), peak, boost, cut, coh);
             }
         } else {
-            int ms10 = CAP_IR_TAPS * 10000 / AUDIO_RATE;
-            lv_snprintf(curve, sizeof curve, T(MSG_CAPTURE_SCR_RESULT_CURVE), CAP_IR_TAPS, ms10 / 10, ms10 % 10);
+            int ms10 = (s.ir2k ? CAP_IR2K_TAPS : CAP_IR_TAPS) * 10000 / AUDIO_RATE;
+            lv_snprintf(curve, sizeof curve, T(MSG_CAPTURE_SCR_RESULT_CURVE), s.ir2k ? CAP_IR2K_TAPS : CAP_IR_TAPS,
+                        ms10 / 10, ms10 % 10);
             decimal(peak, sizeof peak, info.level_db);
             int lag10 = (info.peak >= 0 ? info.peak : 0) * 10000 / AUDIO_RATE;
             lv_snprintf(lag, sizeof lag, "%d.%d", lag10 / 10, lag10 % 10);
@@ -1225,9 +1295,21 @@ static void refresh(struct ui_ctx *ui)
     case P_SAVE: {
         char slot[48], sub[96], name[TCAP_NAME_LEN + 1];
         int occupied;
+        int top = is_tcap() ? SAVE_FMT_H + 4 : 0;   /* a capture page has no format row: its slot starts at the top */
+        lv_obj_set_y(s.slot_box, SAVE_SLOT_Y - top);
+        lv_obj_set_y(s.name_box, SAVE_NAME_Y - top);
+        lv_obj_set_y(s.save_hint, SAVE_HINT_Y - top);
+        lv_obj_set_height(s.save_hint, BUTTON_Y - (SAVE_HINT_Y - top) - 4);
         if (is_tcap()) {
             occupied = tcap_get(s.tcap_slot, 0, 0) == 0 && tcap_name(s.tcap_slot, name) == 0 && name[0];
             lv_snprintf(slot, sizeof slot, T(MSG_CAPTURE_SCR_SLOT_TCAP), s.tcap_slot + 1, TCAP_SLOTS);
+            if (occupied)
+                lv_snprintf(sub, sizeof sub, T(MSG_CAPTURE_SCR_SLOT_REPLACE), name);
+            else
+                lv_snprintf(sub, sizeof sub, "%s", T(MSG_CAPTURE_SCR_SLOT_EMPTY));
+        } else if (s.ir2k) {                    /* the 2048-tap IR: one of the original's Clone slots */
+            occupied = clone_occupied(name);
+            lv_snprintf(slot, sizeof slot, T(MSG_CAPTURE_SCR_SLOT_CLONE), s.clone_slot + 1, IR_CLONE_SLOTS);
             if (occupied)
                 lv_snprintf(sub, sizeof sub, T(MSG_CAPTURE_SCR_SLOT_REPLACE), name);
             else
@@ -1242,18 +1324,33 @@ static void refresh(struct ui_ctx *ui)
         }
         theme_set_text(s.slot_text, slot);
         theme_set_text(s.slot_sub, sub);
+        if (!is_tcap()) {                       /* the two formats: the one chosen has the accent ground */
+            theme_set_text(s.fmt_text[0], T(MSG_CAPTURE_SCR_IR_1024));
+            theme_set_text(s.fmt_text[1], T(MSG_CAPTURE_SCR_IR_2048));
+            for (int i = 0; i < 2; i++) {
+                int on = s.ir2k == i;
+                theme_set_bg(s.fmt_box[i], on ? C_ACCENT_BG : C_SURFACE);
+                theme_set_color(s.fmt_text[i], on ? C_ACCENT : C_PRIMARY);
+            }
+        }
         theme_set_text(s.name_text, s.name);
         theme_set_text(s.name_sub, T(is_tcap() ? MSG_CAPTURE_SCR_NAME_HINT_TCAP : MSG_CAPTURE_SCR_NAME_HINT));
-        /* the Guitar's record has no source model: its hint says what the file holds, not what travelled with it */
-        hint = T(s.confirm ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
+        /* the Guitar's record has no source model: its hint says what the file holds, not what travelled with it;
+           the 2048 path says what the Clone slot loses, and asks once more when it holds a capture */
+        hint = T(s.confirm ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP
+                                        : s.ir2k ? MSG_CAPTURE_SCR_IR2K_CONFIRM : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
                            : occupied ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_WARNING_TCAP
-                                                   : MSG_CAPTURE_SCR_OVERWRITE_WARNING)
+                                                   : s.ir2k ? MSG_CAPTURE_SCR_IR2K_WARNING
+                                                            : MSG_CAPTURE_SCR_OVERWRITE_WARNING)
                                       : is_guit() ? MSG_CAPTURE_SCR_SAVE_HINT_GUIT
-                                      : is_eq() ? MSG_CAPTURE_SCR_SAVE_HINT_TCAP : MSG_CAPTURE_SCR_SAVE_HINT);
+                                      : is_eq() ? MSG_CAPTURE_SCR_SAVE_HINT_TCAP
+                                      : s.ir2k ? MSG_CAPTURE_SCR_IR2K_HINT : MSG_CAPTURE_SCR_SAVE_HINT);
         theme_set_text(s.save_hint, hint);
         theme_set_color(s.save_hint, occupied ? C_ACCENT : C_SECOND);
-        primary_text = T(s.confirm ? MSG_CAPTURE_SCR_CONFIRM_REPLACE : occupied ? MSG_CAPTURE_SCR_REPLACE
-                                   : is_tcap() ? MSG_CAPTURE_SCR_SAVE_CAPTURE : MSG_CAPTURE_SCR_SAVE_IR);
+        primary_text = T(s.confirm ? MSG_CAPTURE_SCR_CONFIRM_REPLACE
+                                   : occupied ? MSG_CAPTURE_SCR_REPLACE
+                                   : is_tcap() ? MSG_CAPTURE_SCR_SAVE_CAPTURE
+                                   : s.ir2k ? MSG_CAPTURE_SCR_SAVE_IR2K : MSG_CAPTURE_SCR_SAVE_IR);
         break;
     }
     case P_APPLY:
@@ -1432,9 +1529,9 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
                 if (s.tcap_slot < 0)
                     s.tcap_slot += TCAP_SLOTS;
             } else {
-                s.slot = (s.slot + d) % IR_USER_COUNT;
-                if (s.slot < 0)
-                    s.slot += IR_USER_COUNT;
+                int n = slot_count();
+                int v = (slot_index() + d) % n;
+                slot_set(v < 0 ? v + n : v);
             }
             s.confirm = 0;
             ui->rev++;

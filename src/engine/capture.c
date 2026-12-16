@@ -7,6 +7,7 @@
 #include "dsp/psd.h"
 #include "dsp/sweep.h"
 #include "fw/bytes.h"
+#include "fw/ir2k_format.h"
 #include "fw/ir_fs.h"
 #include "fw/ir_store.h"
 #include "fw/tcap_store.h"
@@ -116,8 +117,11 @@ static uint8_t cal_valid, cal_on;
 static int32_t cal_peak;
 static int32_t ir_q[CAP_IR_TAPS] SDRAM_BSS;
 static uint8_t cal_rec[CAP_CAL_BYTES] SDRAM_BSS;
+static uint8_t ir2k_rec[IR2K_BYTES] SDRAM_BSS;      /* an IR2K record on its way to a Clone slot */
 
 _Static_assert(CAP_IR_TAPS * 4 == IRFS_USER_DATA, "a user IR slot is CAP_IR_TAPS int32");
+_Static_assert(CAP_IR2K_TAPS == IR2K_TAPS, "the Clone slot's IR is the IR2K format's");
+_Static_assert(IR2K_BYTES <= IRFS_CLONE_DATA, "an IR2K record fits one Clone slot");
 _Static_assert(CAP_CAL_BYTES <= WVS_PAYLOAD_MAX, "the calibration must fit one record of its bank");
 _Static_assert(sizeof(struct capture_cal) == CAP_CAL_HEADER, "struct capture_cal must keep its 20 bytes");
 
@@ -817,29 +821,72 @@ static int cal_decode(const uint8_t *p, uint32_t len)
     return 0;
 }
 
-int capture_ir_to_slot(int slot, const char *name)
+/* The saved window of the ready take: `n` taps from CAP_IR_PRE before the direct sound, zero-padded past the
+   deconvolution's block, and the gain that puts its peak at CAP_IR_PEAK. -1 when the take is not a ready CAB
+   capture with a cabinet in it (a silent result is no IR). */
+static int ir_window(int n, int *start, float *scale)
 {
-    if (cap.phase != CAP_READY || cap.info.mode != CAP_CAB || !cap.analysis || !name || slot < 0 ||
-        slot >= IR_USER_COUNT)
+    if (cap.phase != CAP_READY || cap.info.mode != CAP_CAB || !cap.analysis || n < 1 || n > DECONV_BLOCK)
         return -1;
     const float *ir = cap.analysis->deconv.blk;
-    int start = cap.info.peak > CAP_IR_PRE ? cap.info.peak - CAP_IR_PRE : 0;
+    *start = cap.info.peak > CAP_IR_PRE ? cap.info.peak - CAP_IR_PRE : 0;
     float peak = 0.0f;
-    for (int i = 0; i < CAP_IR_TAPS; i++) {
-        int k = start + i;
+    for (int i = 0; i < n; i++) {
+        int k = *start + i;
         float a = k < DECONV_BLOCK ? absf_(ir[k]) : 0.0f;   /* past the block: the window is zero padded */
         if (a > peak)
             peak = a;
     }
     if (peak < 1e-6f)
-        return -1;                              /* a silent result is no cabinet */
-    float scale = CAP_IR_PEAK / peak;
+        return -1;
+    *scale = CAP_IR_PEAK / peak;
+    return 0;
+}
+
+int capture_ir_to_slot(int slot, const char *name)
+{
+    int start;
+    float scale;
+    if (slot < 0 || slot >= IR_USER_COUNT || !name || ir_window(CAP_IR_TAPS, &start, &scale) != 0)
+        return -1;
+    const float *ir = cap.analysis->deconv.blk;
     for (int i = 0; i < CAP_IR_TAPS; i++) {
         int k = start + i;
         put32le((uint8_t *)ir_q + 4 * i, (uint32_t)q24(k < DECONV_BLOCK ? ir[k] * scale : 0.0f));
     }
     int flash = engine_flash_begin();           /* the audio plays on unless the chain reads the flash */
     int err = irfs_write(IRFS_USER, slot, name, (const uint8_t *)ir_q, sizeof ir_q);
+    engine_flash_end(flash);
+    return err == 0 ? 0 : -1;
+}
+
+int capture_ir2k_to_clone(int slot, const char *name)
+{
+    int start;
+    float scale;
+    if (slot < 0 || slot >= IR_CLONE_SLOTS || !name || ir_window(CAP_IR2K_TAPS, &start, &scale) != 0)
+        return -1;
+    const float *ir = cap.analysis->deconv.blk;
+    struct ir2k_header *h = (struct ir2k_header *)(void *)ir2k_rec;
+    memset(ir2k_rec, 0, sizeof ir2k_rec);       /* the header's reserved zeros included */
+    memcpy(h->magic, IR2K_MAGIC, 4);
+    h->version = IR2K_VERSION;
+    h->taps = IR2K_TAPS;
+    h->sample_rate = AUDIO_RATE;
+    for (unsigned i = 0; i < sizeof h->name && name[i]; i++)
+        h->name[i] = name[i];
+    h->peak = cap.info.peak;
+    uint8_t *taps = ir2k_rec + IR2K_HEADER;
+    for (int i = 0; i < CAP_IR2K_TAPS; i++) {
+        int k = start + i;
+        int32_t q = q24(k < DECONV_BLOCK ? ir[k] * scale : 0.0f);
+        taps[3 * i] = (uint8_t)q;
+        taps[3 * i + 1] = (uint8_t)((uint32_t)q >> 8);
+        taps[3 * i + 2] = (uint8_t)((uint32_t)q >> 16);
+    }
+    h->crc32 = ir2k_crc(h);
+    int flash = engine_flash_begin();
+    int err = irfs_write(IRFS_CLONE, slot, name, ir2k_rec, IR2K_BYTES);
     engine_flash_end(flash);
     return err == 0 ? 0 : -1;
 }

@@ -390,7 +390,8 @@ Cabinet / IR (F1), Stomp and Amp (F2) and Guitar / Acoustic (F3).
   record failing its magic, version, tap count or CRC is refused and the slot passes the signal. Its cost, and the
   pedal's bench procedure, are in `docs/bench.md`.
 - **The result and the bank**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the
-  direct sound at tap 8) through `irfs_write`, and the catalog is rebuilt; a Stomp/Amp take is saved as a `TCAP`
+  direct sound at tap 8) through `irfs_write`, or as a 2048-tap IR2K record (6280 bytes) in a Clone slot through
+  the same writer (`capture_ir2k_to_clone`), and the catalog is rebuilt; a Stomp/Amp take is saved as a `TCAP`
   record (a 160-byte header and 512 int16 taps) through `tcap_put` plus `rig_rebuild`, so the preset in play picks
   it up. The loopback calibration (`capture_calibrate`, `capture_cal_save`) goes to the same bank and divides the
   converters and the cable out of later captures.

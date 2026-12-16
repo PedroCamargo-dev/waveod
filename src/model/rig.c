@@ -82,14 +82,16 @@ static void format_int(char *out, unsigned size, const char *fmt, int v)
 
 /* FUN_00022230: defaults go to the knob positions the effect uses, the others keep their values; a Cab / IR
    also gets the parameters of waveod's engine block at their defaults, whatever engine runs it (the knobs may
-   hold another effect's) */
+   hold another effect's), and so does a Clone item whose data picks an engine block of its own (an IR2K's two
+   cuts) */
 static void load_defaults(const struct catalog_item *item, int menu, float *knobs)
 {
     struct lib_param p;
     for (int k = 0; k < item->nparams; k++)
         if (catalog_param(item, k, &p) == 0 && p.idx < PRESET_KNOBS)
             knobs[p.idx] = p.def;
-    const struct wvfx_desc *e = item->block ? 0 : blocks_engine(menu, 1);
+    const struct wvfx_desc *e = item->block && (item->block->flags & WVFX_ENGINE) ? item->block
+                                                                                : blocks_engine(menu, 1);
     for (int k = 0; e && blocks_param(e, k, &p) == 0; k++)
         if (p.idx < PRESET_KNOBS)
             knobs[p.idx] = p.def;

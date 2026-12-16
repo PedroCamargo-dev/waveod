@@ -314,6 +314,42 @@ module runs the item). The record is 1184 bytes: a 160-byte header (mode, source
   pedal's procedure is in [bench.md](bench.md#the-tone-capture-block). The 50 slots cost nothing until one is in a
   chain.
 
+## IR 2k (the Clone slots)
+
+A 2048-tap impulse response (46.4 ms) in one of the original's Clone slots runs on a built-in engine block of its
+own (`engine/ir2k_block.c`), picked like the tone capture: `blocks_clone_engine` asks whether the slot's data is an
+`IR2K` record (`fw/ir2k_format.h`) and returns it, else the NAM block, else the tone capture block, else nothing
+(the original's Clone module runs the item). The record is 6280 bytes: a 0x88-byte header (magic, version, 2048
+taps, the rate, the name, the CRC-32, the direct sound's lag) and 2048 taps of 3 bytes. The cabinet wizard's save
+page writes it (Clone · 2048, docs/tone_capture.md); the User IR slots keep their 1024 taps.
+
+- **What it runs:** the left input through the IR, on both outputs, as the original's Cab module does — uniformly
+  partitioned overlap-save with **32 partitions of 64** (the 128-point real FFT), the same level law and the same
+  two filters as the Cab / User IR engine (`engine/cabir.c`), so an IR heard here has the volume of the same IR in
+  a User IR slot. A record whose magic, version, tap count, rate or CRC (of the header and the taps) is wrong does
+  not run: the slot passes the signal, never a wrong cabinet.
+- **Knobs:** the Clone entry's Volume (knob 1, the level) and the block's own two, after the entry's five — 7 in
+  all, inside the presets' limit:
+
+  | Clone knob | IR 2k | Range |
+  |---|---|---|
+  | Volume | the level: 0.27 × VOLUME / 100, the original's ramp | 0..100 |
+  | Low Cut | the Cookbook high pass, then the high cut | 19..2000 Hz |
+  | High Cut | the Cookbook low pass | 2000..20001 Hz |
+
+  The entry's Gain, Bass, Middle and Treble are not this block's: an IR2K is a cabinet, not a correction. A Clone
+  item's defaults for the two cuts are 19 Hz and 20.001 kHz (nothing cut), set when a preset falls back to it
+  (`model/rig.c`).
+- **Models screen:** a Clone item holding one is in its own type, **IR 2k**, named as the slot was stored
+  (`scr_browse.c`, `catalog_clone_kind`), so the 2048-tap IRs, the NAM captures and the original's captures do not
+  mix.
+- **State:** 34 816 B in the state pool per instance (the IR's and the input's spectra, 32 × 130 floats each, and
+  the 128-sample history), no buffer; cabir's 1024-tap state is 30 896 B. The FFT's tables live in the state too
+  (224 words), so the block has no mutable static.
+- **Code:** 1 560 B of Thumb-2 (`init` 536, `process` 1 024) and 136 B of constants, measured by compiling the file
+  for `thumbv7em` with clang `-Os` (no Arm toolchain in this environment: an estimate, not the linker's number).
+  The whole audio path is in ITCM, as the other engine blocks'.
+
 ## Memory
 
 The firmware's ITCM was nearly full (5.6 KB left) when these blocks and the modulators came in. The code the audio
@@ -347,6 +383,11 @@ the rig, the screens' state, the tuner and the preset store's work buffers. The 
   damaged CRC, half a record, another version or tap count refused; `blocks_clone_engine` choosing the tone
   capture block, the NAM block or neither; MIX 0 / 50 / 100, LEVEL −24 / 0 / +6 / +12 dB; Bass, Middle and Treble
   each lifting its band and leaving the others.
+- `tests/test_ir2k.c` (host): the record's format (0x88-byte header, 6280 bytes of the slot's 8192, the fields,
+  the pad and the original's two IR-length words at zero, the quantisation at 2^-23 with the 0.95 peak); the block
+  against a direct convolution in double (1e-4 with the cuts away from DC, 96 dB under the signal at the
+  defaults); a damaged CRC, a short record, another magic, version, tap count or rate refused; the catalog's kind
+  (`CLONE_IR2K`), the item's name, engine and 7 knobs in order, and a NAM capture replacing it.
 - `tools/check_blocks.py FW.bin --wvlib LIB.bin`: the whole firmware in the emulator, presets stored and
   loaded over USB like the Studio. The reference is a preset without blocks (01A's stock modules keep state
   across loads, so 01A never plays the same twice):

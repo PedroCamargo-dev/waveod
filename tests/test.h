@@ -74,6 +74,7 @@ void test_tonecap(void);
 void test_spectrum(void);
 void test_capture_math(void);
 void test_capture_flow(void);
+void test_ir2k(void);
 void test_tonecap_wizard(void);
 int psd_apply(const char *in_path, const char *out_path);
 int minphase_apply(const char *in_path, const char *out_path);
