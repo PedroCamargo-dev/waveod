@@ -22,6 +22,7 @@
  * it / show the panel / run the test; drag up / down = scroll, sideways = change.
  * Changes apply at once and are written to the flash when the screen is left.
  */
+#include "engine/capture.h"
 #include "engine/latency.h"
 #include "model/globals.h"
 #include "platform/audio.h"
@@ -676,7 +677,14 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_BANK_SELECT: lv_snprintf(out, size, "%s", T(g->bank_select == BANK_WAIT ? MSG_SETTINGS_BANK_WAIT : MSG_SETTINGS_BANK_INSTANT)); return -1;
     case R_CONTROLS:    lv_snprintf(out, size, "%d", ui->rig->global.count); return -1;
     case R_LATENCY:     latency_text(out, size); return -1;
-    case R_CAPTURE:     lv_snprintf(out, size, "%s", T(MSG_CAPTURE_SCR_MODE_CAB)); return -1;
+    case R_CAPTURE: {
+        /* the mode the wizard was last used in: the row opens the Mode page, which starts there */
+        static const uint16_t modes[] = { MSG_CAPTURE_SCR_MODE_GUITAR, MSG_CAPTURE_SCR_MODE_STOMP,
+                                          MSG_CAPTURE_SCR_MODE_AMP, MSG_CAPTURE_SCR_MODE_CAB };
+        int m = capture_screen_mode();
+        lv_snprintf(out, size, "%s", T(modes[m >= 0 && m <= CAP_CAB ? m : CAP_CAB]));
+        return -1;
+    }
     case R_DIAG:        lv_snprintf(out, size, "%s", T(diag_shown() ? MSG_SETTINGS_DIAG_HIDE : MSG_SETTINGS_DIAG_SHOW)); return -1;
     case R_SAFETY_TEST: lv_snprintf(out, size, "%s", T(safety_tests[s.test])); return -1;
     case R_VERSION:     lv_snprintf(out, size, "%s", WAVEOD_VERSION); return -1;

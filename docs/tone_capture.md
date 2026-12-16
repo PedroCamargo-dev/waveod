@@ -24,9 +24,9 @@ Mode ─ Calibrate (the loopback, both kinds of capture)
 
 | Page | What it shows | Buttons |
 |---|---|---|
-| Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR. Guitar is greyed with "Coming soon"; the chosen card is amber | Continue · Calibrate |
+| Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR. Guitar is greyed with "Coming soon"; the chosen card is lit in the accent | Continue · Calibrate |
 | Source (Stomp / Amp) | the internal model the real one is compared with: `MENU_DRV` for Stomp, `MENU_AMP` for Amp, three rows at a time, MENU turns = model and MENU = choose | Choose · Back |
-| Wiring (Cabinet) | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the amber line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
+| Wiring (Cabinet) | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the warning line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
 | Wiring (Amp) | what reaches RETURN: the amp's FX send · a loadbox / DI on its speaker out · a microphone and its preamp; the pedal sends the guitar into the amp and compares what comes back | Next: monitor · Back |
 | Monitor | A/B: "Source: the internal model" (heard through the outputs) against "Target: the FX return" (what the real pedal sends back) | Next: level · A/B |
 | Level | the RETURN meter for a cabinet, and for Stomp / Amp both meters (RETURN and SOURCE); the clipping warning and the instruction to start low | Measure |
@@ -37,12 +37,55 @@ Mode ─ Calibrate (the loopback, both kinds of capture)
 | Calibrate | the SEND → RETURN cable instruction, the meter and the progress of the calibration take | Measure loopback · Save calibration · Back |
 | Note | the unsaved-edits warning of a Stomp / Amp take | Continue anyway · Cancel |
 
-Controls: MENU press = the amber button; MENU turns (or knob 1) = the source model / the slot; SAVE = save there;
+Controls: MENU press = the accent button; MENU turns (or knob 1) = the source model / the slot; SAVE = save there;
 A = the name page; EXIT or GLOBAL = one page back, cancelling a running take first (and leaving the screen cancels
 the session and releases the analysis' scratch). Touch: the cards, the list rows, the buttons, the slot and the name
 do the same. A take ignores the footswitches, preset saves, the drum machine and the controls' links while it owns
 the audio.
 
+### The temporary chain and the warning
+
+A Stomp or Amp capture compares the internal model with the real pedal responding to **the same input**. For that
+the pedal's SEND has to carry what enters the model, so the wizard mounts two blocks at the head of the preset
+while it measures (`model/tonecap.{h,c}`):
+
+```
+guitar -> [SND] -> [source model] -> the preset's blocks -> outputs        SEND -> real pedal -> RETURN
+```
+
+The SND block comes first and the source right after it; everything the preset had shifts along. The source
+follows the send: nothing after the source can reach it, and the send carries the dry guitar itself, not what an
+effect before it made of it. The result is validated before anything is measured (a SND immediately before the
+source, at the expected position, with the requested item); a preset without room for two more blocks is refused
+with the preset untouched ("No room: the chain needs two free blocks (SEND and the source).").
+
+Mounting and then giving the chain back means reloading the preset. A preset with unsaved edits loses them, so the
+wizard warns before it starts ("This preset has edits that were not saved. The capture builds a temporary chain and
+then reloads the preset: those edits would be lost. Save the preset first, or continue anyway."). The Cabinet / IR
+flow does not touch the preset and does not warn. Leaving the wizard without applying reloads the preset
+(`rig_load`, which drops the temporary chain and the edit mark); applying keeps the new chain and leaves the preset
+**edited**, to be saved with SAVE as usual.
+
+### Monitor
+
+`engine_monitor(1)` crossfades the **outputs** to the FX return over one block, exactly like the other fades, so
+A/B compares the internal model playing through the outputs with the real pedal's answer. The chain keeps running
+and the SEND keeps carrying the guitar, so the comparison is honest. The monitor is not in the SEND: whoever listens
+there (a real amp) does not hear the switch. The A/B is offered on the Monitor and the Result pages and is switched
+off when those pages are left.
+
+### Applying a capture
+
+**Apply to the current preset** turns the wizard's chain into the preset's own: the SND is removed, the source keeps
+its place with the knobs the take measured (from the header, not from the screen) and the capture's Clone item is
+inserted right after it with **Gain = 100**. The Clone entry's default of 50 would leave the block half dry, so the
+clone would never be heard alone; 100 is the capture by itself. The item's **Volume** gets the header's measured
+**level trim**: the minimum-phase FIR normalises its overall gain away (its peak ends at 0.99), so the clone's
+loudness is set on the block's LEVEL — the trim mapped by the block's own curve, `k = 50 + trim / 0.48` below 50
+(−24 dB at 0, 0 dB at 50) and `50 + trim / 0.24` above (+12 dB at 100), clamped to 0..100 — and Bass / Middle /
+Treble start neutral at 50 (the capture is the correction, not a taste). **Create preset** does the same on the
+first empty preset place and names it after the capture, showing its label ("31A") in the toast. Both leave the
+capture stored in the bank; the new preset is saved, the current one is left edited for the player to save.
 
 ## The cabinet / IR chain
 

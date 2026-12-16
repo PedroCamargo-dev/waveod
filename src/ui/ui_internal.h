@@ -93,6 +93,10 @@ extern const struct screen screen_preset, screen_stomp, screen_chain, screen_bro
     screen_controls, screen_link, screen_control_map, screen_target, screen_latency, screen_mic, screen_exp_cal,
     screen_presets, screen_menu, screen_mods, screen_bank, screen_capture;
 
+/* The capture wizard's mode (enum capture_mode): the one it was last used in. The settings screen's TONE CAPTURE
+   row shows it (the row opens the Mode page, which starts there). */
+int capture_screen_mode(void);
+
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
    one level (ui_back); holding EXIT goes home from anywhere. Home is the tab of the footswitch mode: only

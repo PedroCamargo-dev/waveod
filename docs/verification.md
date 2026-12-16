@@ -196,9 +196,10 @@ bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank m
 
 ## Tone capture on the pedal (F2, Stomp and Amp)
 
-Not run on the pedal yet, and no ARM firmware was built in the environment this was written in (the host build,
-the unit tests, the emulator's instruction counts and the simulator are the evidence above; the CI's release
-workflow builds the `fw` preset). Writing a capture replaces one of the 50 slots of the bank at
+Not run on the pedal yet (the host build, the unit tests, the emulator's instruction counts and the simulator are
+the evidence above). On the fork both firmware presets link — `fw-lite` (no looper: the analysis takes its own
+`SDRAM_BSS` area) and `fw-full` (the analysis in the looper's buffer), so the Stomp/Amp path, the two rings and the
+tone capture block are compiled and linked in both. Writing a capture replaces one of the 50 slots of the bank at
 0x38B000-0x3A3000: take a flash dump from the Studio first, and pick a slot whose occupant does not matter (the
 wizard shows the occupant's name and asks for a second press). Nothing else is written. These steps need real gear;
 until there is some, the unit tests' synthetic amp and the simulator's synthetic pair carry the whole chain.

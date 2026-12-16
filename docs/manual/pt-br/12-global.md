@@ -156,7 +156,7 @@ O grupo abre a página dele, com o último resultado do teste e o assistente de 
 | Ajuste | O que faz |
 |---|---|
 | `Last test` | O último resultado do teste de latência (`3.27 ms`), ou `Not measured`. Aperte o **knob MENU** nele, ou toque nele, para abrir o teste ([abaixo](#o-teste-de-latência)). |
-| `Tone Capture` | O assistente de captura de gabinete / IR (`Cabinet / IR`). Abre a tela dele; ver `docs/tone_capture.md`. |
+| `Tone Capture` | O assistente de captura: gabinete / IR, pedal de distorção (Stomp) e amplificador (Amp). O valor mostra o modo usado da última vez. Abre a tela dele; ver `docs/tone_capture.md`. |
 
 ### `About`
 
