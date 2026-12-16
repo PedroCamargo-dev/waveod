@@ -3,6 +3,7 @@ package com.pedrocamargo.waveod.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pedrocamargo.waveod.Prefs
 import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.link.LinkStatus
 import com.pedrocamargo.waveod.core.protocol.Commands
@@ -10,6 +11,10 @@ import com.pedrocamargo.waveod.core.protocol.Param
 import com.pedrocamargo.waveod.core.protocol.PedalError
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
 import com.pedrocamargo.waveod.core.protocol.Rig
+import com.pedrocamargo.waveod.core.update.AppUpdate
+import com.pedrocamargo.waveod.core.update.FirmwarePending
+import com.pedrocamargo.waveod.core.update.FirmwareRelease
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -26,7 +31,12 @@ enum class WvScreen(val titleKey: String, val tabKey: String) {
 }
 
 /** The native UI's one state: the link, the active preset and the selected block. */
-class PedalState(private val session: PedalSession, private val scope: CoroutineScope) {
+class PedalState(
+    private val session: PedalSession,
+    private val scope: CoroutineScope,
+    private val prefs: Prefs? = null,
+    private val cacheDir: File? = null,
+) {
     var screen by mutableStateOf(WvScreen.Grid)
     /** the CONTROLES editor replaces the screen it was opened from (there is no tab for it) */
     var controlsOpen by mutableStateOf(false)
@@ -48,6 +58,23 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
     var firmwareBusy by mutableStateOf(false)
     var firmwareResult by mutableStateOf<JsonObject?>(null)
     var firmwareError by mutableStateOf<String?>(null)
+    var fwRelease by mutableStateOf<FirmwareRelease.Release?>(null)
+    var fwChecking by mutableStateOf(false)
+    var fwCheckError by mutableStateOf<String?>(null)
+    var fwBuild by mutableStateOf(prefs?.firmwareBuild() ?: FirmwareRelease.Build.LITE)
+        private set
+    var fwDownload by mutableStateOf<Pair<Long, Long>?>(null)
+    var fwFile by mutableStateOf<FirmwareFile?>(null)
+    var fwPending by mutableStateOf<FirmwarePending.Pending?>(null)
+    private var downloadCancel = false
+
+    /** the .bin chosen by the person: a release's (version + build) or a local file (version = file name) */
+    data class FirmwareFile(
+        val path: String,
+        val version: String,
+        val build: FirmwareRelease.Build?,
+        val info: JsonObject,
+    )
 
     private var loadedFor = -1
     private var dragging = false
@@ -56,6 +83,8 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
 
     fun start() {
         scope.launch(Dispatchers.IO) {
+            val pending = session.pendingFirmware()
+            withContext(Dispatchers.Main) { fwPending = pending }
             while (isActive) {
                 try {
                     refresh()
@@ -504,17 +533,130 @@ class PedalState(private val session: PedalSession, private val scope: Coroutine
 
     fun cancelFirmware() { session.cancelUpdate() }
 
-    fun updateFirmware(path: String) {
+    private fun firmwareJob(block: suspend () -> JsonObject) {
         firmwareBusy = true
         firmwareError = null
         firmwareResult = null
         scope.launch(Dispatchers.IO) {
             try {
-                val r = session.updateFirmware(path)
-                withContext(Dispatchers.Main) { firmwareResult = r; firmwareBusy = false }
+                val r = block()
+                withContext(Dispatchers.Main) {
+                    firmwareResult = r
+                    firmwareBusy = false
+                    refreshPending()
+                }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) { firmwareError = e.message; firmwareBusy = false }
+                withContext(Dispatchers.Main) {
+                    firmwareError = e.message
+                    firmwareBusy = false
+                    refreshPending()
+                }
             }
+        }
+    }
+
+    /** the normal path: a fresh backup, the jump, the four sections and the restore */
+    fun updateFirmware(path: String) {
+        firmwareJob { session.updateFirmware(path) }
+    }
+
+    fun flashSelected() {
+        fwFile?.let { updateFirmware(it.path) }
+    }
+
+    /** the pending record's flash: from the bootloader, or the restore when the pedal already came back */
+    fun retryFirmware() {
+        firmwareJob { session.retryFirmware() }
+    }
+
+    fun flashWithoutBackup(path: String) {
+        firmwareJob { session.flashWithoutBackup(path) }
+    }
+
+    fun checkFirmware() {
+        if (fwChecking) return
+        fwChecking = true
+        fwCheckError = null
+        scope.launch(Dispatchers.IO) {
+            try {
+                val feed = AppUpdate.Http().getText(AppUpdate.RELEASES, "application/vnd.github+json")
+                val release = FirmwareRelease.select(feed)
+                withContext(Dispatchers.Main) {
+                    fwRelease = release
+                    if (release == null) fwCheckError = "no release"
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { fwCheckError = e.message ?: e.javaClass.simpleName }
+            } finally {
+                withContext(Dispatchers.Main) { fwChecking = false }
+            }
+        }
+    }
+
+    fun chooseFirmwareBuild(build: FirmwareRelease.Build) {
+        fwBuild = build
+        prefs?.setFirmwareBuild(build)
+    }
+
+    fun selectFirmware(path: String) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val info = session.firmwareInfo(path)
+                withContext(Dispatchers.Main) {
+                    fwFile = FirmwareFile(path, File(path).name, null, info)
+                    firmwareError = null
+                    firmwareResult = null
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { firmwareError = e.message }
+            }
+        }
+    }
+
+    fun downloadFirmware() {
+        val release = fwRelease ?: return
+        val cache = cacheDir ?: run { firmwareError = "py.no_storage"; return }
+        if (fwDownload != null || firmwareBusy) return
+        val build = fwBuild
+        downloadCancel = false
+        fwDownload = 0L to 0L
+        firmwareError = null
+        firmwareResult = null
+        scope.launch(Dispatchers.IO) {
+            try {
+                val sums = release.sums?.let { AppUpdate.Http().getText(it.url, "text/plain") }
+                    ?: throw IllegalStateException("py.upd_missing")
+                val target = FirmwareRelease.target(release, build, sums)
+                    ?: throw IllegalStateException("py.upd_missing")
+                val dir = File(cache, "updates").apply { mkdirs() }
+                val dest = File(dir, target.asset.name)
+                FirmwareRelease.download(
+                    target, dest,
+                    progress = { done, total -> fwDownload = done to total },
+                    cancel = { downloadCancel },
+                )
+                val info = session.firmwareInfo(dest.path)
+                withContext(Dispatchers.Main) {
+                    fwFile = FirmwareFile(dest.path, release.tag.removePrefix("v"), build, info)
+                    fwDownload = null
+                }
+            } catch (_: FirmwareRelease.CancelledException) {
+                withContext(Dispatchers.Main) { fwDownload = null }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    fwDownload = null
+                    firmwareError = e.message
+                }
+            }
+        }
+    }
+
+    fun cancelDownload() { downloadCancel = true }
+
+    fun refreshPending() {
+        scope.launch(Dispatchers.IO) {
+            val pending = session.pendingFirmware()
+            withContext(Dispatchers.Main) { fwPending = pending }
         }
     }
 

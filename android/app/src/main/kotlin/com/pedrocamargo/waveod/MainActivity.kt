@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         session.start()
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
         val updater = AndroidUpdater(this, java.io.File(cacheDir, "updates"), version)
+        val prefs = Prefs(this)
         val builder = prepareSdk()?.let { root ->
             AndroidToolchain.find(this)?.let { AndroidModuleBuilder(root, it, java.io.File(cacheDir, "modules")) }
         }
@@ -71,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     splash = false
                 }
                 Crossfade(targetState = splash, animationSpec = tween(350), label = "splash") { show ->
-                    if (show) SplashScreen() else WaveodApp(session, updater, builder)
+                    if (show) SplashScreen() else WaveodApp(session, updater, builder, prefs)
                 }
             }
         }

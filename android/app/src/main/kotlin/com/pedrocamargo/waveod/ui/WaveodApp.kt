@@ -99,12 +99,19 @@ import androidx.compose.foundation.Image
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.pedrocamargo.waveod.audio.AndroidModuleBuilder? = null) {
+fun WaveodApp(
+    session: PedalSession,
+    updater: AppUpdates? = null,
+    builder: com.pedrocamargo.waveod.audio.AndroidModuleBuilder? = null,
+    prefs: com.pedrocamargo.waveod.Prefs? = null,
+) {
     val scope = rememberCoroutineScope()
-    val state = remember { PedalState(session, scope).also { it.start() } }
+    val cacheDir = LocalContext.current.cacheDir
+    val state = remember { PedalState(session, scope, prefs, cacheDir).also { it.start() } }
     var updateOpen by remember { mutableStateOf(false) }
     var available by remember { mutableStateOf<JsonObject?>(null) }
     LaunchedEffect(updater) {
+        state.checkFirmware()
         if (updater != null) {
             available = withContext(Dispatchers.IO) { runCatching { updater.check() }.getOrNull() }
         }
