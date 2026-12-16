@@ -380,6 +380,7 @@
   "studio.py.tcap_magic": "beginnt nicht mit TCAP, dem Magic des Capture-Banks",
   "studio.py.tcap_version": "Version {version}: dieser Studio liest und schreibt Version 1",
   "studio.py.tcap_taps": "{taps} Taps (2^{log}): der Capture-Bank nimmt 512 (2^9)",
+  "studio.py.tcap_mode": "Modus {mode}: eine Capture ist Gitarre / Akustik, Stomp oder Amp",
   "studio.py.tcap_crc": "die CRC stimmt nicht: die Datei ist beschädigt",
   "studio.py.tcap_taps_need": "{n} Taps: ein Record hat {need}",
   "studio.py.tcap_slot_bad": "Slot {n}: der Capture-Bank hat 1 bis {slots}",

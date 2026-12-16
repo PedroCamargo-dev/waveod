@@ -110,7 +110,7 @@ def tcap_view(slot, record):
                 name=f['name'], source_name=f['source_name'], source_id=f['source_id'],
                 level_db=round(f['level_db'], 2), max_boost=round(f['max_boost_db'], 2),
                 max_cut=round(f['max_cut_db'], 2), sample_rate=rate, source_on=f['source_on'],
-                taps=len(taps), ms=round(TC.taps_ms(record, rate), 2),
+                taps=len(taps), ms=round(TC.taps_ms(), 2),
                 peak=round(max((abs(v) for v in taps), default=0) / 32768.0, 6),
                 samples=[round(v / 32768.0, 6) for v in taps])
 
@@ -1376,7 +1376,7 @@ class Api:
             raise RuntimeError(tr('py.tcap_empty', n=n + 1))
         if not path:
             name = TC.unpack(rec)['name'] or 'capture'
-            path = self._ask_path(True, file_types('tcap'), 'tcap', '%s%s' % (TC.default_name(name + TC.EXT), TC.EXT))
+            path = self._ask_path(True, file_types('tcap'), 'tcap', '%s%s' % (file_name(name), TC.EXT))
             if not path:
                 return None
         if not path.lower().endswith(TC.EXT):
@@ -1394,7 +1394,8 @@ class Api:
         if not rec:
             raise RuntimeError(tr('py.tcap_empty', n=n + 1))
         if not path:
-            path = self._ask_path(True, file_types('ir'), 'tcap', '%s IR.wav' % (TC.unpack(rec)['name'] or 'capture'))
+            path = self._ask_path(True, file_types('ir'), 'tcap',
+                                  '%s IR.wav' % file_name(TC.unpack(rec)['name'] or 'capture'))
             if not path:
                 return None
         if not path.lower().endswith('.wav'):

@@ -1057,6 +1057,9 @@ class Studio {
    *  once, stored only by Save) */
   get canLive() { return (this.hello?.protocol ?? 0) >= 23 || this.link?.transport === 'demonstração'; }
 
+  /** the pedal keeps the 50 tone capture memories (protocol 25; the demonstration serves them too) */
+  get canTcap() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
+
   /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays
    *  empty (the stored preset comes back, not the unsaved edits) */
   async erasePreset(index: number) {

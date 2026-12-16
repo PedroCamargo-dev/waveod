@@ -8,13 +8,15 @@ the .tcap file (that record as it is) and the FIR as an IR .wav the IRs screen c
 
 The record is the header (160 bytes, packed: no padding) followed by TCAP_TAPS int16 little-endian taps:
 
-  +0x000 char magic[4] "TCAP"            +0x008 u32 source_id        +0x030 f32 level_db
-  +0x004 u8 version 1                    +0x00C char source_name[16] +0x034 f32 max_boost_db
-  +0x005 u8 mode (0 GUIT, 1 STOMP, 2 AMP)+0x01C char name[17]         +0x038 f32 max_cut_db
-  +0x006 u8 taps_log2 9                  +0x02D u8 reserved2[3]      +0x03C u32 sample_rate
-  +0x007 u8 reserved                     +0x044 u8 source_on         +0x040 u32 crc32
-                                         +0x045 u8 reserved3[3]      +0x048 f32 source_knobs[15]
-                                                                     +0x084 u8 reserved4[28]
+  +0x000 char magic[4] "TCAP"             +0x030 f32 level_db
+  +0x004 u8 version 1                     +0x034 f32 max_boost_db
+  +0x005 u8 mode (0 GUIT, 1 STOMP, 2 AMP) +0x038 f32 max_cut_db
+  +0x006 u8 taps_log2 9                   +0x03C u32 sample_rate
+  +0x007 u8 reserved                      +0x040 u32 crc32
+  +0x008 u32 source_id                    +0x044 u8 source_on
+  +0x00C char source_name[16]             +0x045 u8 reserved3[3]
+  +0x01C char name[17]                    +0x048 f32 source_knobs[15]
+  +0x02D u8 reserved2[3]                  +0x084 u8 reserved4[28]
 
 The CRC-32 (zlib's, as fw/crc32.h) covers the header without its crc32 field, then the taps. The taps are the
 minimum-phase FIR the capture measured at a 0.99 peak and the scale 2^-15 (engine/tonecap_block.c): the Clone block
@@ -97,6 +99,8 @@ def valid(data, file=''):
         return False, lead + tr('py.tcap_version', version=version)
     if taps_log2 != TAPS_LOG2:
         return False, lead + tr('py.tcap_taps', taps=1 << taps_log2 if taps_log2 < 24 else 0, log=taps_log2)
+    if data[5] not in MODES:                    # 0 GUIT, 1 STOMP, 2 AMP: the block runs nothing else
+        return False, lead + tr('py.tcap_mode', mode=data[5])
     crc, = struct.unpack_from('<I', data, OFF_CRC)
     if crc != _crc(data[:HEADER], data[HEADER:RECORD]):
         return False, lead + tr('py.tcap_crc')
@@ -106,7 +110,8 @@ def valid(data, file=''):
 def pack(f):
     """the bytes tcap_put would store for `f` (unpack's dict, or one built by hand): the magic, version, tap count
     and the reserved bytes as the firmware forces them, the name and source_name in their characters, and the CRC
-    computed over the result"""
+    computed over the result. The mode of a dict built by hand folds to the three the format has: unread records are
+    refused by valid(), and a record comes here already checked"""
     taps = f.get('taps') or []
     if isinstance(taps, (bytes, bytearray)):
         taps_b = bytes(taps)[:TAP_BYTES].ljust(TAP_BYTES, b'\0')
@@ -136,9 +141,10 @@ def load(path):
     return bytes(data[:RECORD])
 
 
-def taps_ms(record, rate=RATE):
-    """the FIR's length in ms (11.6 ms at 44.1 kHz)"""
-    return TAPS * 1000.0 / rate
+def taps_ms():
+    """the FIR's length in ms (11.6). Always the pedal's 44.1 kHz: the Clone block does not resample, whatever the
+    header's sample_rate says."""
+    return TAPS * 1000.0 / RATE
 
 
 def default_name(path):
@@ -160,5 +166,5 @@ def write_wav(path, record):
     with open(path, 'wb') as fh:
         fh.write(head + pcm)
     peak = max((abs(v) for v in f['taps']), default=0) / 32768.0
-    return dict(samples=TAPS, ms=taps_ms(record, f['sample_rate'] or RATE), peak=peak,
+    return dict(samples=TAPS, ms=taps_ms(), peak=peak,
                 peak_db=20 * math.log10(peak) if peak > 0 else -999.0)

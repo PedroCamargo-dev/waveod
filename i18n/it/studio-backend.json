@@ -380,6 +380,7 @@
   "studio.py.tcap_magic": "non inizia con TCAP, il magic del banco delle catture",
   "studio.py.tcap_version": "versione {version}: questo Studio legge e scrive la versione 1",
   "studio.py.tcap_taps": "{taps} tap (2^{log}): il banco delle catture ne usa 512 (2^9)",
+  "studio.py.tcap_mode": "modo {mode}: una cattura è chitarra / acustica, stomp o amp",
   "studio.py.tcap_crc": "il CRC non torna: il file è danneggiato",
   "studio.py.tcap_taps_need": "{n} tap: un record ne ha {need}",
   "studio.py.tcap_slot_bad": "slot {n}: il banco delle catture va da 1 a {slots}",

@@ -327,7 +327,9 @@ waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads on
 counterpart, not a second capture flow (capturing needs the real rig on the pedal).
 `0x1F000030` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads
 one back as its 1184-byte record and `0x1F000032` writes one, checking the header and its CRC before it suspends the
-flash and rebuilding the chain afterwards so the preset in play picks the capture up. The screen shows each slot's
+flash and rebuilding the chain afterwards so the preset in play picks the capture up. A waveod older than protocol 25
+has no bank: the screen reads `info`'s protocol first and, below 25, says the pedal's firmware is older instead of
+asking (it offers the Pedal tab, where the update is). The screen shows each slot's
 mode and name and, for the picked one, the record's own fields (mode, name, the source model and its id, the level
 trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap FIR. Its three file
 actions:

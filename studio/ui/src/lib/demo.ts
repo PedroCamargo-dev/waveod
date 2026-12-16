@@ -826,15 +826,22 @@ export class DemoBackend implements Backend {
 
   async tcapSlot(slot: number) { await delay(50); const r = this.tcapRecords.get(slot); return r ? clone(r) : null; }
 
+  private tcapPicked: TcapFile | null = null;
+
   async pickTcap(): Promise<TcapFile | null> {
     await delay(80);
-    return { ...clone(this.tcapRecords.get(2) ?? demoCapture(0, 'DEMO', 1, 'Tube Screamer', 1, 0, 6, -3)),
-             path: 'demo.tcap', file: 'TS9 DRIVE.tcap' };
+    const r = this.tcapRecords.get(2) ?? demoCapture(0, 'DEMO', 1, 'Tube Screamer', 1, 0, 6, -3);
+    this.tcapPicked = { ...clone(r), path: 'demo.tcap', file: 'TS9 DRIVE.tcap' };
+    return clone(this.tcapPicked);
   }
 
   async tcapImport(slot: number, _path: string, name: string) {
     await delay(300);
-    this.tcapRecords.set(slot, demoCapture(slot, name.trim().slice(0, 17) || 'DEMO', 1, 'Tube Screamer', 1, 0, 6, -3));
+    // the record the demo's .tcap holds (its mode, source and taps), under the name the sheet chose: as
+    // webapp.tcap_import, which only rewrites the name and its CRC
+    const { path, file, ...r } = this.tcapPicked ?? { ...demoCapture(0, 'DEMO', 1, 'Tube Screamer', 1, 0, 6, -3),
+                                                      path: '', file: '' };
+    this.tcapRecords.set(slot, { ...r, slot, name: name.trim().slice(0, 17) || r.name });
     return this.tcapOut();
   }
 

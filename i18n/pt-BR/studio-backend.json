@@ -380,6 +380,7 @@
   "studio.py.tcap_magic": "não começa com TCAP, o magic do banco de capturas",
   "studio.py.tcap_version": "versão {version}: este Studio lê e grava a versão 1",
   "studio.py.tcap_taps": "{taps} taps (2^{log}): o banco de capturas usa 512 (2^9)",
+  "studio.py.tcap_mode": "modo {mode}: uma captura é guitarra / violão, stomp ou amp",
   "studio.py.tcap_crc": "o CRC não confere: o arquivo está danificado",
   "studio.py.tcap_taps_need": "{n} taps: um registro tem {need}",
   "studio.py.tcap_slot_bad": "slot {n}: o banco de capturas tem 1 a {slots}",

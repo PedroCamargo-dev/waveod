@@ -16,6 +16,8 @@ class Tcap {
   detail = $state<TcapRecord | null>(null);
   detailOf = $state(-1);                    // the slot `detail` was read from
   reading = $state(false);
+  failed = $state(false);                   // the list says used, the read gave nothing: a damaged record
+  old = $state(false);                      // a waveod before protocol 25: it has no capture bank
   draft = $state<TcapDraft | null>(null);
 
   get slot() { return this.slots?.[this.picked] ?? null; }
@@ -23,6 +25,12 @@ class Tcap {
   get record() { return this.detailOf === this.picked ? this.detail : null; }
 
   async enter() {
+    // an older waveod never answers 0x1F000030: asking would stall for the timeout and leave the screen reading
+    this.old = !studio.canTcap;
+    if (this.old) {
+      this.slots = null;
+      return;
+    }
     const first = this.slots === null;
     try {
       this.slots = await studio.call((b) => b.tcaps());
@@ -42,13 +50,16 @@ class Tcap {
     const s = this.slots?.[n];
     this.detail = null;
     this.detailOf = -1;
+    this.failed = false;
     if (!s?.used) return;
     this.reading = true;
     try {
       const d = await studio.call((b) => b.tcapSlot(n));
       this.detail = d;
-      this.detailOf = n;
+      this.detailOf = d ? n : -1;
+      this.failed = !d;                      // used in the list, nothing came back: damaged
     } catch (e) {
+      this.failed = true;
       studio.say(errorText(e), 'error');
     } finally {
       this.reading = false;

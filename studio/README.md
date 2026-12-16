@@ -167,7 +167,9 @@ FIR drawn. **Export `.tcap`** writes the record's 1184 bytes as they are; **Expo
 taps as an IR `.wav` the IRs screen imports (44.1 kHz mono 16-bit, the taps as the Clone block convolves them, which
 the IRs screen zero-pads to its 1024-sample slot); **Import a `.tcap`** checks the file (magic, version, tap count and
 CRC) and shows it before anything is written, then puts it in the picked slot under the sheet's name after saying what
-the slot loses. Captures are made on the pedal: this screen lists, exports and imports them. Demonstration: `?screen=tcap`.
+the slot loses. Captures are made on the pedal: this screen lists, exports and imports them. A waveod before protocol
+25 has no bank and the screen says so (with the Pedal tab's update) instead of asking the pedal and waiting for an
+answer that does not come. Demonstration: `?screen=tcap`.
 
 **Pedal**: which waveod the pedal runs, what its places and store hold, its latency test (protocol 4: a cable from
 an output back into the input, or what the active preset adds), and the firmware update (`usb/qmeupdate.py`, like

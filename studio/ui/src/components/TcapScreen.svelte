@@ -7,6 +7,7 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import { tcap } from '../lib/tcap.svelte';
+  import { studio } from '../lib/store.svelte';
   import { decimal, num, t } from '../lib/i18n.svelte';
 
   $effect(() => { untrack(() => void tcap.enter()); });
@@ -20,6 +21,8 @@
   const khz = (hz?: number) => (hz ? `${decimal(String(Math.round(hz / 100) / 10))} kHz` : '–');
   const db = (v: number) => `${v > 0 ? '+' : ''}${num(v, 2)} dB`;
   const level = (v: number) => `${v > 0 ? '+' : ''}${num(v, 1)} dB`;
+  /** the library id of the captured model, when it has one (a guitar capture has none) */
+  const hex = (id: number) => `0x${id.toString(16).toUpperCase().padStart(8, '0')}`;
   // the backend's mode text starts lower case (it is also a sentence part); a line of its own starts upper case
   const cap = (x: string) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : '');
 
@@ -45,12 +48,17 @@
       <span class="sub">{t('tcap.sub')}</span>
     </div>
     {#if slots}<span class="count">{t('tcap.count', { n: used, total })}</span>{/if}
-    <button class="refresh" onclick={() => tcap.refresh()} disabled={tcap.reading}>
-      <Icon name="loop" size={15} stroke={2} /> {t('tcap.refresh')}
-    </button>
+    {#if slots}
+      <button class="refresh" onclick={() => tcap.refresh()} disabled={tcap.reading}>
+        <Icon name="loop" size={15} stroke={2} /> {t('tcap.refresh')}
+      </button>
+    {/if}
   </header>
 
-  {#if !slots}
+  {#if tcap.old}
+    <div class="body"><section class="panel"><p class="note">
+      {t('tcap.old', { protocol: studio.hello?.protocol ?? '?' })}</p></section></div>
+  {:else if !slots}
     <p class="note">{t('tcap.loading')}</p>
   {:else}
     <div class="body">
@@ -76,8 +84,10 @@
           </div>
           {#if !s.used}
             <p class="hint">{t('tcap.hint_empty')}</p>
-          {:else if tcap.reading || !r}
+          {:else if tcap.reading}
             <p class="hint">{t('tcap.reading', { n: s.slot + 1 })}</p>
+          {:else if tcap.failed || !r}
+            <p class="lost">{t('tcap.damaged')}</p>
           {:else}
             <p class="kind"><Icon name="tcap" size={17} stroke={2} /> {cap(r.mode_text)}</p>
             {#if r.samples.length}
@@ -89,7 +99,8 @@
               </div>
             {/if}
             <dl class="facts">
-              <div><dt>{t('tcap.source')}</dt><dd>{r.source_name || t('tcap.no_source')}</dd></div>
+              <div><dt>{t('tcap.source')}</dt><dd>{r.source_name || t('tcap.no_source')}{#if r.source_id}
+                <span class="id">{hex(r.source_id)}</span>{/if}</dd></div>
               <div><dt>{t('tcap.level')}</dt><dd>{level(r.level_db)}</dd></div>
               <div><dt>{t('tcap.boost')}</dt><dd>{db(r.max_boost)}</dd></div>
               <div><dt>{t('tcap.cut')}</dt><dd>{db(r.max_cut)}</dd></div>
@@ -107,7 +118,7 @@
             <button class={s.used ? 'warn' : 'primary'} onclick={() => tcap.pickFile()}>
               <Icon name="upload" size={16} stroke={2.1} /> {t('tcap.import')}
             </button>
-            {#if s.used}
+            {#if r}
               <button onclick={() => tcap.exportTcap()}>
                 <Icon name="file" size={15} stroke={2} /> {t('tcap.export_tcap')}
               </button>
@@ -130,7 +141,8 @@
     <p class="file"><Icon name="file" size={15} stroke={2} /> {d.file.file} · {cap(d.file.mode_text)} ·
       {t('tcap.taps', { n: d.file.taps, ms: num(d.file.ms, 1) })}</p>
     <dl class="facts">
-      <div><dt>{t('tcap.source')}</dt><dd>{d.file.source_name || t('tcap.no_source')}</dd></div>
+      <div><dt>{t('tcap.source')}</dt><dd>{d.file.source_name || t('tcap.no_source')}{#if d.file.source_id}
+        <span class="id">{hex(d.file.source_id)}</span>{/if}</dd></div>
       <div><dt>{t('tcap.level')}</dt><dd>{level(d.file.level_db)}</dd></div>
       <div><dt>{t('tcap.peak')}</dt><dd>{num(d.file.peak, 2)}</dd></div>
     </dl>
@@ -164,6 +176,9 @@
   .refresh:hover:not(:disabled) { background: var(--raised); color: var(--primary); }
   .refresh:disabled { opacity: 0.5; cursor: default; }
   .note { margin: 24px; color: var(--second); }
+  .panel { flex: 1; min-width: 0; padding: 20px 24px; border-radius: 16px; background: var(--sunk); }
+  .panel .note { margin: 0; max-width: 680px; font-size: 15px; line-height: 1.45; }
+  .id { margin-left: 6px; font: 600 14px var(--f-body); color: var(--quiet); }
   .body { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 0 20px 16px; }
 
   /* the places: two columns of 25; a capture's number in amber, a mode under its name, empty ones sunk */

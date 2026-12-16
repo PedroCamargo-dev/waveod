@@ -50,8 +50,8 @@ class FakePedalWire:
 
     name = 'fake'
 
-    def __init__(self, cmd, reply):
-        self.cmd, self.make = cmd, reply
+    def __init__(self, reply):
+        self.make = reply
         self.rx = []
         self.pending = []
         self.sent = []                              # (cmd, payload) of every request, decoded
@@ -114,7 +114,7 @@ class Bank:
 
 
 def wire(bank):
-    return FakePedalWire(None, bank.answer)
+    return FakePedalWire(bank.answer)
 
 
 def main():
@@ -133,7 +133,7 @@ def main():
     check(f['taps'] == taps(), 'the 512 taps read back exactly')
     check(tcap.pack(f) == rec, 'packing the fields it gave: the same 1184 bytes (CRC included)')
     check(rec == tcap.pack(dict(f, name='MEU AMP')), 'the .tcap is the record byte for byte')
-    check(tcap.taps_ms(rec) == 512 * 1000.0 / 44100, 'the FIR is %.1f ms' % tcap.taps_ms(rec))
+    check(tcap.taps_ms() == 512 * 1000.0 / 44100, 'the FIR is %.1f ms' % tcap.taps_ms())
     check(tcap.default_name('a/b/Meu Plexi.tcap') == 'Meu Plexi' and tcap.default_name('x') == 'x',
           'the name a .tcap suggests: its file name')
     check(tcap.default_name('nome muito comprido para o pedal.tcap') == 'nome muito compri',
@@ -160,6 +160,7 @@ def main():
     refused(b'TCAD' + rec[4:], 'a bad magic')
     refused(rec[:4] + bytes([2]) + rec[5:], 'a version this Studio does not know')
     refused(rec[:6] + bytes([8]) + rec[7:], 'another tap count')
+    refused(rec[:5] + bytes([3]) + rec[6:], 'a mode the format does not have')
     refused(rec[:tcap.RECORD - 1], 'a short file')
     bad = bytearray(rec)
     bad[4:8] = bytes([1, 0, 9, 0])
@@ -188,6 +189,11 @@ def main():
     check(got == rec, 'a read returns the 1184-byte record, byte for byte')
     check(port.sent[-1] == (P.TCAP_READ, struct.pack('<I', 3)), 'a read sends the slot as one word')
     check(pedal.tcap_read(4) is None, 'an empty slot: None (the pedal sends n = 0)')
+    for reply, why in ((struct.pack('<II', 9, tcap.RECORD) + rec, 'an answer for another slot'),
+                       (b'\0\0\0\0', 'a four-byte answer'),
+                       (struct.pack('<II', 3, tcap.RECORD) + rec[:100], 'a short record')):
+        other = P.Pedal(transport=FakePedalWire(lambda cmd, payload, body=reply: body if cmd == P.TCAP_READ else None))
+        check(other.tcap_read(3) is None, '%s: None' % why)
     try:
         pedal.tcap_read(70)
         check(False, 'a slot past the bank is refused here, not asked for')
@@ -230,7 +236,16 @@ def main():
     check(all(abs(v - t / 32768.0) < 1e-9 for v, t in zip(w['samples'], tcap.unpack(rec)['taps'])),
           'its samples are the record\'s taps at the record\'s scale (Q15), to the last bit')
     check(abs(info['peak_db'] - 20 * math.log10(max(abs(t) for t in tcap.unpack(rec)['taps']) / 32768)) < 1e-6 and
-          info['samples'] == 512 and info['ms'] == tcap.taps_ms(rec), 'what it says of itself: peak, samples, ms')
+          info['samples'] == 512 and info['ms'] == tcap.taps_ms(), 'what it says of itself: peak, samples, ms')
+    # the .wav is always 44.1 kHz, whatever the header claims: the Clone block does not resample
+    odd_rate = tcap.pack(dict(tcap.unpack(rec), sample_rate=48000))
+    info = tcap.write_wav(path, odd_rate)
+    w = irs.read_wav(path)
+    check(w['rate'] == 44100 and info['ms'] == tcap.taps_ms() and abs(info['ms'] - 11.61) < 0.01,
+          'a record that says 48 kHz: the .wav and its ms are the pedal\'s 44.1 kHz (%s Hz, %.2f ms)'
+          % (w['rate'], info['ms']))
+    info = tcap.write_wav(path, rec)
+
     x, conv = irs.convert(path)                            # what the IR screen makes of it
     check(len(x) == irs.SAMPLES and not conv['cut'] and not conv['resampled'] and
           abs(x[0] * irs.FULL - tcap.unpack(rec)['taps'][0] * 256) < 2,
@@ -261,6 +276,15 @@ def main():
     r = api.tcap_export_wav(3)
     check(os.path.getsize(where['path']) == 44 + 1024 and r['file'] == 'exported.wav' and r['samples'] == 512,
           'tcap_export_wav(): a 512-sample IR .wav')
+    # the name the dialog suggests is one Windows takes (the record's own 17 characters may not be)
+    bank.slots[11] = tcap.pack(dict(tcap.unpack(rec), name='A/B\\C:D*E'))
+    where['asked'] = ''
+    ask = api._ask_path = lambda save, types, kind, name='', many=False: where.update(asked=name) or where['path']
+    where['path'] = os.path.join(tmp, 'asked.tcap')
+    r = api.tcap_export(11)
+    check(not any(c in where['asked'] for c in '/\\:*?"<>|') and where['asked'].endswith('.tcap'),
+          'the suggested file name is one Windows takes: %s' % where['asked'])
+    api._ask_path = ask
     named = os.path.join(tmp, 'named.wav')                  # the path given: no dialog
     r = api.tcap_export_wav(3, named)
     check(os.path.exists(named) and r['file'] == 'named.wav', 'tcap_export_wav(path): the file the caller named')
@@ -302,6 +326,11 @@ def main():
 
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def test_tcap():
+    """pytest's way in (the repo's tests are scripts: python tests/test_tcap.py)"""
+    assert main() == 0
 
 
 if __name__ == '__main__':
