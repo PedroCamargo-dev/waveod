@@ -25,6 +25,12 @@
  * The struct is packed: the offsets above are the whole layout, with no implicit padding (reserved fields keep
  * room for a later version). The bank's record is exactly TCAP_RECORD_SIZE = 160 + 1024 bytes (WVS_PAYLOAD_MAX is
  * 4048).
+ *
+ * The Guitar mode's record (mode 0, F3) has no source model: source_id is 0, source_on is 0 (nothing internal was in
+ * the path) and the 15 source_knobs are zero. source_name carries the instrument that was measured - the capture's
+ * own name, truncated to its 16 characters - the only description of the target a record holds; `name` is the user's
+ * label for the capture, as in the other modes. The taps correct the player's own instrument (the second take) to
+ * the target (the first): the wizard places the Clone item at the head of the chain, where the instrument enters.
  */
 #pragma once
 

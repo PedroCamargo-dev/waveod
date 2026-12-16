@@ -5,17 +5,22 @@
  * a User IR slot. Stomp / Amp (F2): the internal drive or amp model is the source, the preset gets a SEND block in
  * front of it so the real pedal (or amp's FX loop) hears exactly what the model hears, and the difference between
  * the model's output and the FX return becomes the capture's correction, stored in the tone capture bank.
- * Guitar / Acoustic is the third mode (F3) and is shown as coming soon.
+ * Guitar / Acoustic (F3): two takes at the pedal's input - the target instrument, then the player's own, the same
+ * phrase both times - and the correction between the two spectra, stored in the bank and applied at the head of the
+ * chain. The engine guides both takes (ten seconds each, dsp/eqmatch.h's stability gate) and pauses between them
+ * (CAP_WAIT) so the player can swap the instrument.
  *
- * Pages: Mode, Source (Stomp / Amp), Monitor (the A/B of the model against the return), Wiring (Cabinet), Level,
- * Capture, Result, Save, Apply (Stomp / Amp: to the current preset or a new one) and Calibrate (the loopback, both
- * modes). The name page is the same on-screen keyboard and encoder controls as the preset name screen.
+ * Pages: Mode, Source (Stomp / Amp), Monitor (the A/B of the model against the return), Wiring (Cabinet / Amp), Level,
+ * Capture (the two takes for the Guitar), Result, Save, Apply and Calibrate (the loopback, every mode). The name page
+ * is the same on-screen keyboard and encoder controls as the preset name screen.
  *
  * The wizard's chain is model/tonecap.h's: it walks on the preset while the wizard is open and is given back by
- * rig_load when the wizard is left without applying anything. Controls: MENU press = the amber button, MENU turns
+ * rig_load when the wizard is left without applying anything. The Guitar mode builds no chain: its takes are the
+ * input and applying one inserts the capture at the chain's head. Controls: MENU press = the amber button, MENU turns
  * = the source model / the slot, SAVE = save, A = edit the name, EXIT or GLOBAL = back (a running take is
  * cancelled first). Touch: the cards, the list rows, the buttons, the slot and the name.
  */
+#include "dsp/eqmatch.h"
 #include "dsp/fmath.h"
 #include "engine/audio_engine.h"
 #include "engine/capture.h"
@@ -111,9 +116,10 @@ static struct {
     int tcap_slot, tcap_saved;
     int chain_built, monitor, was_dirty;
     int calibrating, error, confirm, graph_ready;
-    float return_peak, source_peak;
+    float return_peak, source_peak, input_peak;  /* the meters: RETURN, the source model's output and the guitar's
+                                                   input (the Guitar mode's take and its level page) */
     uint8_t seen_phase, seen_progress;
-    float seen_peak;
+    float seen_peak, seen_in;
 } s SDRAM_BSS;
 
 /* the EQ modes' chain: the SEND in front of the source, the real pedal after it */
@@ -122,10 +128,23 @@ static int is_eq(void)
     return s.mode == CAP_STOMP || s.mode == CAP_AMP;
 }
 
+/* the Guitar / Acoustic mode: two sequential takes at the input, no source model and no SEND */
+static int is_guit(void)
+{
+    return s.mode == CAP_GUIT;
+}
+
+/* the modes that store a tone capture in the bank (Stomp, Amp, Guitar): the 512-tap correction, its 50 slots and
+   the Clone item; the Cabinet keeps its IR in a User IR slot instead */
+static int is_tcap(void)
+{
+    return is_eq() || is_guit();
+}
+
 /* how long the name may be: the User IR slot's 16 characters, or the capture header's 17 */
 static int name_max(void)
 {
-    return is_eq() ? TCAP_NAME_LEN : IR_NAME_LEN;
+    return is_tcap() ? TCAP_NAME_LEN : IR_NAME_LEN;
 }
 
 static void show(lv_obj_t *o, int on)
@@ -236,18 +255,23 @@ static void drop_chain(struct ui_ctx *ui)
     }
 }
 
-/* Into the Stomp / Amp flow: the default (or last) source model, the wizard's chain and the source list. */
+/* Into the Stomp / Amp flow: the default (or last) source model, the wizard's chain and the source list. Into the
+   Guitar flow: the level page directly (its takes are the input; nothing on the preset changes). */
 static void enter_flow(struct ui_ctx *ui, int mode)
 {
     s.mode = mode;
     s.error = 0;
-    if (mode != CAP_CAB && s.was_dirty) {    /* leaving the wizard reloads the preset: the edits go with it */
+    if (is_eq() && s.was_dirty) {            /* leaving the wizard reloads the preset: the edits go with it */
         set_page(ui, P_WARN);
         return;
     }
     drop_chain(ui);                          /* a chain from a flow that was left goes first */
     if (mode == CAP_CAB) {
         set_page(ui, P_WIRING);
+        return;
+    }
+    if (mode == CAP_GUIT) {
+        set_page(ui, P_LEVEL);               /* plug the target in, set its level, then the two takes */
         return;
     }
     s.src_menu = mode == CAP_STOMP ? MENU_DRV : MENU_AMP;
@@ -276,13 +300,14 @@ static void start_take(struct ui_ctx *ui, int calibration)
         return;
     }
     capture_cancel();                       /* a READY result releases its looper scratch before the next take */
-    s.return_peak = s.source_peak = 0;
+    s.return_peak = s.source_peak = s.input_peak = 0;
     s.error = 0;
     s.confirm = 0;
     s.calibrating = calibration;
     int err = calibration ? capture_calibrate()
               : s.mode == CAP_CAB ? capture_begin(CAP_CAB, -1)
-                                  : capture_begin(s.mode, s.src_slot);
+              : is_guit() ? capture_begin(CAP_GUIT, -1)
+                          : capture_begin(s.mode, s.src_slot);
     if (err) {
         s.calibrating = 0;
         s.error = 1;                        /* the looper holds the shared scratch: the one refusal a player meets */
@@ -326,7 +351,10 @@ static void save_ir(struct ui_ctx *ui)
     set_page(ui, P_RESULT);
 }
 
-/* the 160-byte header of the capture at the save page: what the take measured */
+/* the 160-byte header of the capture at the save page: what the take measured. The Guitar mode has no source model:
+   the TCAP mode is 0 (tonecap_header_mode), source_id 0, source_on 0 (nothing internal was in the path) and the
+   source name carries the instrument that was measured - the capture's own label, the only description of the target
+   the record holds (fw/tcap_format.h). */
 static void fill_header(struct ui_ctx *ui, struct tcap_header *h, float level)
 {
     struct capture_info info;
@@ -334,24 +362,28 @@ static void fill_header(struct ui_ctx *ui, struct tcap_header *h, float level)
     memset(h, 0, sizeof *h);
     memcpy(h->magic, TCAP_MAGIC, 4);
     h->version = TCAP_VERSION;
-    h->mode = s.mode == CAP_AMP ? TCAP_AMP : TCAP_STOMP;
+    h->mode = (uint8_t)tonecap_header_mode(s.mode);
     h->taps_log2 = TCAP_TAPS_LOG2;
-    h->source_id = s.src_id;
-    for (unsigned i = 0; i < sizeof h->source_name && s.src_name[i]; i++)
-        h->source_name[i] = s.src_name[i];
+    if (is_guit()) {
+        for (unsigned i = 0; i < sizeof h->source_name && s.name[i]; i++)
+            h->source_name[i] = s.name[i];
+    } else {
+        h->source_id = s.src_id;
+        for (unsigned i = 0; i < sizeof h->source_name && s.src_name[i]; i++)
+            h->source_name[i] = s.src_name[i];
+        h->source_on = 1;
+        /* the source's knobs, in knob order, as the preset holds them */
+        for (int k = 0, n = rig_param_count(ui->rig, s.src_slot); k < n; k++) {
+            struct rig_param p;
+            if (rig_param(ui->rig, s.src_slot, k, &p) == 0 && p.def.idx >= 0 && p.def.idx < TCAP_SOURCE_KNOBS)
+                h->source_knobs[p.def.idx] = p.value;
+        }
+    }
     memcpy(h->name, s.name, TCAP_NAME_LEN);
     h->level_db = level;
     h->max_boost_db = info.max_boost_db;
     h->max_cut_db = info.max_cut_db;
     h->sample_rate = AUDIO_RATE;
-    h->source_on = 1;
-    /* the source's knobs, in knob order, as the preset holds them */
-    for (int k = 0, n = rig_param_count(ui->rig, s.src_slot); k < n; k++) {
-        struct rig_param p;
-        if (rig_param(ui->rig, s.src_slot, k, &p) == 0 && p.def.idx >= 0 && p.def.idx < TCAP_SOURCE_KNOBS)
-            h->source_knobs[p.def.idx] = p.value;
-    }
-    (void)ui;
 }
 
 static void save_tcap(struct ui_ctx *ui)
@@ -393,14 +425,17 @@ static void save_tcap(struct ui_ctx *ui)
     set_page(ui, P_APPLY);
 }
 
-/* Apply the saved capture to the preset the wizard walked on: the SEND goes, the source keeps its place and its
-   measured knobs, the capture follows it with Gain 100. The preset is the user's from then on (dirty): leaving the
-   wizard no longer gives it back. */
+/* Apply the saved capture to the preset the wizard walked on. Stomp / Amp: the SEND goes, the source keeps its
+   place and its measured knobs, the capture follows it with Gain 100. Guitar: nothing of the preset moves, the
+   capture goes in front of everything (the instrument enters it), with Gain 100 and the measured level. Either way
+   the preset is the user's from then on (dirty): leaving the wizard no longer gives it back. */
 static int apply_capture(struct ui_ctx *ui)
 {
     if (!s.tcap_saved)
         return -1;
-    if (tonecap_apply(ui->rig, s.src_slot, s.tcap_slot, &s.hdr) < 0)
+    int cap = is_guit() ? tonecap_apply_guit(ui->rig, s.tcap_slot, &s.hdr)
+                        : tonecap_apply(ui->rig, s.src_slot, s.tcap_slot, &s.hdr);
+    if (cap < 0)
         return -1;
     s.chain_built = 0;
     return 0;
@@ -472,13 +507,17 @@ static void primary(struct ui_ctx *ui)
     case P_LEVEL:   start_take(ui, 0); break;
     case P_CAPTURE:
         if (info.phase == CAP_RUN) {
-            if (is_eq()) {
-                capture_stop();             /* the player decides when the take is over: analyse it */
+            if (is_eq() || is_guit()) {
+                capture_stop();             /* the player decides when the take is over: gate it */
                 ui->rev++;
             } else {
                 capture_cancel();
                 set_page(ui, P_LEVEL);
             }
+        } else if (is_guit() && info.phase == CAP_WAIT) {
+            capture_next();                 /* the player's own instrument, the same phrase */
+            s.graph_ready = 0;
+            ui->rev++;
         } else if (info.phase == CAP_ANALYZE) {
             capture_cancel();
             set_page(ui, P_LEVEL);
@@ -487,7 +526,7 @@ static void primary(struct ui_ctx *ui)
         }
         break;
     case P_RESULT:  set_page(ui, P_SAVE); break;
-    case P_SAVE:    is_eq() ? save_tcap(ui) : save_ir(ui); break;
+    case P_SAVE:    is_tcap() ? save_tcap(ui) : save_ir(ui); break;
     case P_APPLY:   apply_now(ui); break;
     case P_CAL:
         if (s.calibrating && info.phase == CAP_READY)
@@ -549,7 +588,7 @@ static void back(struct ui_ctx *ui)
     case P_MONITOR: set_page(ui, s.mode == CAP_AMP ? P_WIRING : P_SOURCE); return;
     case P_WIRING:  set_page(ui, s.mode == CAP_AMP ? P_SOURCE : P_MODE); return;
     case P_WARN:    set_page(ui, P_MODE); return;
-    case P_LEVEL:   set_page(ui, is_eq() ? P_MONITOR : P_WIRING); return;
+    case P_LEVEL:   set_page(ui, is_eq() ? P_MONITOR : is_guit() ? P_MODE : P_WIRING); return;
     case P_CAPTURE: capture_cancel(); set_page(ui, P_LEVEL); return;
     case P_RESULT:  set_page(ui, P_LEVEL); return;
     case P_SAVE:    set_page(ui, P_RESULT); return;
@@ -575,9 +614,9 @@ static void on_secondary(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_card(struct ui_ctx *ui, const struct gesture *g)
 {
-    static const int modes[4] = { 0, CAP_STOMP, CAP_AMP, CAP_CAB };
-    if (g->kind != GESTURE_TAP || g->tag < 1 || g->tag > 3)
-        return;                             /* Guitar / Acoustic is F3: not yet */
+    static const int modes[4] = { CAP_GUIT, CAP_STOMP, CAP_AMP, CAP_CAB };
+    if (g->kind != GESTURE_TAP || g->tag > 3)
+        return;
     s.mode = modes[g->tag];
     enter_flow(ui, s.mode);
 }
@@ -598,7 +637,7 @@ static void on_slot(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind != GESTURE_TAP)
         return;
-    if (is_eq()) {
+    if (is_tcap()) {
         s.tcap_slot = (s.tcap_slot + 1) % TCAP_SLOTS;
     } else {
         s.slot = (s.slot + 1) % IR_USER_COUNT;
@@ -681,8 +720,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         int x = UI_GUTTER + (i % 2) * (CARD_W + UI_GAP), y = BODY_Y + (i / 2) * (CARD_H + UI_GAP);
         s.cards[i] = theme_box(root, x, y, CARD_W, CARD_H, C_SURFACE);
         lv_obj_set_style_radius(s.cards[i], R_CARD, 0);
-        if (i)
-            gesture_bind(s.cards[i], on_card, i);   /* 1 Stomp, 2 Amp, 3 Cabinet / IR */
+        gesture_bind(s.cards[i], on_card, i);   /* 0 Guitar, 1 Stomp, 2 Amp, 3 Cabinet / IR */
         s.card_title[i] = theme_label(s.cards[i], &font_body_16, C_PRIMARY, 0);
         lv_obj_set_pos(s.card_title[i], 10, 9);
         lv_obj_set_size(s.card_title[i], CARD_W - 20, 40);
@@ -815,8 +853,9 @@ static void enter(struct ui_ctx *ui)
     s.selected = K_OK;
     s.lower = 0;
     s.calibrating = s.error = s.confirm = s.graph_ready = 0;
-    s.return_peak = s.source_peak = 0;
+    s.return_peak = s.source_peak = s.input_peak = 0;
     s.seen_phase = CAP_IDLE;
+    s.seen_in = 0;
     s.seen_progress = 0;
     s.seen_peak = -1.0f;
 }
@@ -834,9 +873,9 @@ static void load_graph(void)
 {
     int direct = -1;
     float peak = 0;
-    int n = is_eq() ? TCAP_TAPS : CAP_IR_TAPS;
+    int n = is_tcap() ? TCAP_TAPS : CAP_IR_TAPS;
     int ok;
-    if (is_eq()) {
+    if (is_tcap()) {
         /* |H(f)| in dB over the page's columns: the curve minphase turned into the taps (the design's plot) */
         ok = capture_result_curve(s.curve, GRAPH_POINTS) == 0;
         if (ok) {
@@ -883,9 +922,21 @@ static void tick(struct ui_ctx *ui)
     capture_poll();
     struct capture_info info;
     capture_get(&info);
-    if (info.phase == CAP_RUN || info.phase == CAP_ANALYZE || info.phase == CAP_READY || info.phase == CAP_FAIL) {
+    if (info.phase == CAP_RUN || info.phase == CAP_ANALYZE || info.phase == CAP_READY || info.phase == CAP_FAIL ||
+        info.phase == CAP_WAIT) {
         s.return_peak = info.ret_peak;
         s.source_peak = info.in_peak;
+        s.input_peak = info.in_peak;         /* the Guitar take's own peak, since it began */
+    }
+    /* the Guitar level page comes before any take: with no session its meter follows the live input the top bar
+       reads (engine_stats, every 50 ms), so the player can set the instrument's level first */
+    if (is_guit() && s.page == P_LEVEL && info.phase == CAP_IDLE) {
+        s.input_peak = ui->stats.in_peak;
+        float moved = s.input_peak - s.seen_in;
+        if (moved > 0.002f || moved < -0.002f) {
+            s.seen_in = s.input_peak;
+            ui->rev++;
+        }
     }
     if (info.phase != s.seen_phase) {
         if (!s.calibrating && info.phase == CAP_READY && s.page == P_CAPTURE) {
@@ -936,15 +987,19 @@ static void visibility(void)
 static void refresh_meter(const struct capture_info *info)
 {
     char text[64], db[16];
-    float peak = s.return_peak;
+    /* the Calibrate page is a cabinet take even while the Guitar mode is the one on the Mode page: its meter is the
+       RETURN, as the loopback cable is what it measures */
+    int input = is_guit() && s.page != P_CAL;
+    float peak = input ? s.input_peak : s.return_peak;
     int w = peak > 0 ? (int)(top_bar_meter_pos(peak) * TEXT_W + 0.5f) : 0;
     lv_obj_set_width(s.meter_fill, w);
     theme_set_bg(s.meter_fill, info->clipped || peak >= 1.0f ? C_CLIP : C_ACCENT);
     if (peak > 1e-6f) {
         decimal(db, sizeof db, 8.685889638f * logf(peak));
-        lv_snprintf(text, sizeof text, T(MSG_CAPTURE_SCR_LEVEL_DB), db);
+        lv_snprintf(text, sizeof text, T(input ? MSG_CAPTURE_SCR_INPUT_DB : MSG_CAPTURE_SCR_LEVEL_DB), db);
     } else {
-        lv_snprintf(text, sizeof text, "%s", T(MSG_CAPTURE_SCR_LEVEL_EMPTY));
+        lv_snprintf(text, sizeof text, "%s",
+                    T(input ? MSG_CAPTURE_SCR_INPUT_EMPTY : MSG_CAPTURE_SCR_LEVEL_EMPTY));
     }
     theme_set_text(s.meter_text, text);
     if (!is_eq())
@@ -1025,7 +1080,7 @@ static void refresh(struct ui_ctx *ui)
         [P_WARN] = MSG_CAPTURE_SCR_PAGE_WARN, [P_NAME] = MSG_CAPTURE_SCR_PAGE_NAME,
     };
     top_bar_sub_note(T(MSG_CAPTURE_SCR_TITLE),
-                     T(s.page == P_NAME && is_eq() ? MSG_CAPTURE_SCR_PAGE_NAME_TCAP : notes[s.page]));
+                     T(s.page == P_NAME && is_tcap() ? MSG_CAPTURE_SCR_PAGE_NAME_TCAP : notes[s.page]));
     if (s.page == P_NAME) {
         refresh_name();
         return;
@@ -1070,9 +1125,11 @@ static void refresh(struct ui_ctx *ui)
         secondary_text = T(MSG_CAPTURE_SCR_CANCEL);
         break;
     case P_LEVEL:
-        title = T(is_eq() ? MSG_CAPTURE_SCR_LEVEL_TITLE_EQ : MSG_CAPTURE_SCR_LEVEL_TITLE);
+        title = T(is_eq() ? MSG_CAPTURE_SCR_LEVEL_TITLE_EQ
+                          : is_guit() ? MSG_CAPTURE_SCR_LEVEL_TITLE_GUIT : MSG_CAPTURE_SCR_LEVEL_TITLE);
         hint = T(s.error ? MSG_CAPTURE_SCR_LOOPER_BUSY
-                         : is_eq() ? MSG_CAPTURE_SCR_LEVEL_HINT_EQ : MSG_CAPTURE_SCR_LEVEL_HINT);
+                         : is_eq() ? MSG_CAPTURE_SCR_LEVEL_HINT_EQ
+                         : is_guit() ? MSG_CAPTURE_SCR_LEVEL_HINT_GUIT : MSG_CAPTURE_SCR_LEVEL_HINT);
         hint_col = s.error ? C_CLIP : C_SECOND;
         primary_text = T(MSG_CAPTURE_SCR_MEASURE);
         break;
@@ -1080,32 +1137,59 @@ static void refresh(struct ui_ctx *ui)
         title = T(info.phase == CAP_FAIL ? MSG_CAPTURE_SCR_FAILED
                   : s.mode == CAP_STOMP ? MSG_CAPTURE_SCR_CAPTURING_STOMP
                   : s.mode == CAP_AMP ? MSG_CAPTURE_SCR_CAPTURING_AMP
-                                      : MSG_CAPTURE_SCR_CAPTURING);
-        hint = T(info.phase == CAP_FAIL ? (info.clipped ? MSG_CAPTURE_SCR_FAILED_CLIP
-                                                       : is_eq() ? MSG_CAPTURE_SCR_FAILED_EQ
-                                                                 : MSG_CAPTURE_SCR_FAILED_GENERIC)
-                                        : is_eq() ? MSG_CAPTURE_SCR_CAPTURE_HINT_EQ : MSG_CAPTURE_SCR_CAPTURE_HINT);
+                  : is_guit() ? (info.phase == CAP_WAIT ? MSG_CAPTURE_SCR_TAKE_WAIT
+                                                       : info.take == 0 ? MSG_CAPTURE_SCR_TAKE_TARGET
+                                                                        : MSG_CAPTURE_SCR_TAKE_SOURCE)
+                              : MSG_CAPTURE_SCR_CAPTURING);
+        if (is_guit() && info.phase == CAP_FAIL) {
+            /* the gate's two refusals: a half with no sound (stability at EQMATCH_SILENT_DB) or a take that
+               drifted. The number is the worst 1/3-octave difference the halves showed. */
+            static char failbuf[128] SDRAM_BSS;
+            char db[16];
+            if (info.stability >= EQMATCH_SILENT_DB)
+                hint = T(MSG_CAPTURE_SCR_FAILED_GUIT_SHORT);
+            else {
+                decimal(db, sizeof db, info.stability);
+                lv_snprintf(failbuf, sizeof failbuf, T(MSG_CAPTURE_SCR_FAILED_GUIT_UNSTEADY), db);
+                hint = failbuf;
+            }
+        } else {
+            hint = T(info.phase == CAP_FAIL ? (info.clipped ? MSG_CAPTURE_SCR_FAILED_CLIP
+                                                           : is_eq() ? MSG_CAPTURE_SCR_FAILED_EQ
+                                                                     : MSG_CAPTURE_SCR_FAILED_GENERIC)
+                      : is_guit() ? (info.phase == CAP_WAIT ? MSG_CAPTURE_SCR_TAKE_WAIT_HINT
+                                                            : info.take == 0 ? MSG_CAPTURE_SCR_TAKE_TARGET_HINT
+                                                                             : MSG_CAPTURE_SCR_TAKE_SOURCE_HINT)
+                      : is_eq() ? MSG_CAPTURE_SCR_CAPTURE_HINT_EQ
+                                : MSG_CAPTURE_SCR_CAPTURE_HINT);
+        }
         hint_col = info.phase == CAP_FAIL ? C_CLIP : C_SECOND;
         primary_text = T(info.phase == CAP_FAIL ? MSG_CAPTURE_SCR_RETRY
-                        : is_eq() && info.phase == CAP_RUN ? MSG_CAPTURE_SCR_STOP
-                                                           : MSG_CAPTURE_SCR_CANCEL);
+                        : (is_eq() || is_guit()) && info.phase == CAP_RUN ? MSG_CAPTURE_SCR_STOP
+                        : is_guit() && info.phase == CAP_WAIT ? MSG_CAPTURE_SCR_TAKE_START
+                                                              : MSG_CAPTURE_SCR_CANCEL);
         break;
     case P_RESULT: {
-        primary_text = T(is_eq() ? MSG_CAPTURE_SCR_SAVE_CAPTURE : MSG_CAPTURE_SCR_SAVE_IR);
+        primary_text = T(is_tcap() ? MSG_CAPTURE_SCR_SAVE_CAPTURE : MSG_CAPTURE_SCR_SAVE_IR);
         secondary_text = T(is_eq() ? MSG_CAPTURE_SCR_AB_TOGGLE : MSG_CAPTURE_SCR_NEW_CAPTURE);
         if (!s.graph_ready)
             load_graph();
         static char curve[96] SDRAM_BSS;
         char stats[160], peak[16], lag[16];
-        if (is_eq()) {
+        if (is_tcap()) {
             int ms10 = TCAP_TAPS * 10000 / AUDIO_RATE;
             lv_snprintf(curve, sizeof curve, T(MSG_CAPTURE_SCR_RESULT_EQ_CURVE), TCAP_TAPS, ms10 / 10, ms10 % 10);
-            char boost[16], cut[16], coh[16];
+            char boost[16], cut[16], coh[16], steady[16];
             decimal(peak, sizeof peak, info.level_db);
             decimal(boost, sizeof boost, info.max_boost_db);
             decimal(cut, sizeof cut, info.max_cut_db);
-            lv_snprintf(coh, sizeof coh, "%d", (int)(info.xcoherence * 100.0f + 0.5f));
-            lv_snprintf(stats, sizeof stats, T(MSG_CAPTURE_SCR_RESULT_EQ_STATS), peak, boost, cut, coh);
+            if (is_guit()) {
+                decimal(steady, sizeof steady, info.stability);
+                lv_snprintf(stats, sizeof stats, T(MSG_CAPTURE_SCR_RESULT_GUIT_STATS), peak, boost, cut, steady);
+            } else {
+                lv_snprintf(coh, sizeof coh, "%d", (int)(info.xcoherence * 100.0f + 0.5f));
+                lv_snprintf(stats, sizeof stats, T(MSG_CAPTURE_SCR_RESULT_EQ_STATS), peak, boost, cut, coh);
+            }
         } else {
             int ms10 = CAP_IR_TAPS * 10000 / AUDIO_RATE;
             lv_snprintf(curve, sizeof curve, T(MSG_CAPTURE_SCR_RESULT_CURVE), CAP_IR_TAPS, ms10 / 10, ms10 % 10);
@@ -1121,7 +1205,7 @@ static void refresh(struct ui_ctx *ui)
     case P_SAVE: {
         char slot[48], sub[96], name[TCAP_NAME_LEN + 1];
         int occupied;
-        if (is_eq()) {
+        if (is_tcap()) {
             occupied = tcap_get(s.tcap_slot, 0, 0) == 0 && tcap_name(s.tcap_slot, name) == 0 && name[0];
             lv_snprintf(slot, sizeof slot, T(MSG_CAPTURE_SCR_SLOT_TCAP), s.tcap_slot + 1, TCAP_SLOTS);
             if (occupied)
@@ -1139,15 +1223,17 @@ static void refresh(struct ui_ctx *ui)
         theme_set_text(s.slot_text, slot);
         theme_set_text(s.slot_sub, sub);
         theme_set_text(s.name_text, s.name);
-        theme_set_text(s.name_sub, T(is_eq() ? MSG_CAPTURE_SCR_NAME_HINT_TCAP : MSG_CAPTURE_SCR_NAME_HINT));
-        hint = T(s.confirm ? (is_eq() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
-                           : occupied ? (is_eq() ? MSG_CAPTURE_SCR_OVERWRITE_WARNING_TCAP
-                                                 : MSG_CAPTURE_SCR_OVERWRITE_WARNING)
+        theme_set_text(s.name_sub, T(is_tcap() ? MSG_CAPTURE_SCR_NAME_HINT_TCAP : MSG_CAPTURE_SCR_NAME_HINT));
+        /* the Guitar's record has no source model: its hint says what the file holds, not what travelled with it */
+        hint = T(s.confirm ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
+                           : occupied ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_WARNING_TCAP
+                                                   : MSG_CAPTURE_SCR_OVERWRITE_WARNING)
+                                      : is_guit() ? MSG_CAPTURE_SCR_SAVE_HINT_GUIT
                                       : is_eq() ? MSG_CAPTURE_SCR_SAVE_HINT_TCAP : MSG_CAPTURE_SCR_SAVE_HINT);
         theme_set_text(s.save_hint, hint);
         theme_set_color(s.save_hint, occupied ? C_ACCENT : C_SECOND);
         primary_text = T(s.confirm ? MSG_CAPTURE_SCR_CONFIRM_REPLACE : occupied ? MSG_CAPTURE_SCR_REPLACE
-                                   : is_eq() ? MSG_CAPTURE_SCR_SAVE_CAPTURE : MSG_CAPTURE_SCR_SAVE_IR);
+                                   : is_tcap() ? MSG_CAPTURE_SCR_SAVE_CAPTURE : MSG_CAPTURE_SCR_SAVE_IR);
         break;
     }
     case P_APPLY:
@@ -1156,7 +1242,9 @@ static void refresh(struct ui_ctx *ui)
         primary_text = T(MSG_CAPTURE_SCR_APPLY_TO_PRESET);
         secondary_text = T(MSG_CAPTURE_SCR_CREATE_PRESET);
         theme_set_text(s.apply_text, s.name);
-        {
+        if (is_guit()) {
+            theme_set_text(s.apply_sub, T(MSG_CAPTURE_SCR_APPLY_GUIT));   /* no source model: at the input */
+        } else {
             char sub[96];
             lv_snprintf(sub, sizeof sub, T(MSG_CAPTURE_SCR_APPLY_CHAIN),
                         s.mode == CAP_AMP ? T(MSG_CAPTURE_SCR_MODE_AMP) : T(MSG_CAPTURE_SCR_MODE_STOMP));
@@ -1195,24 +1283,31 @@ static void refresh(struct ui_ctx *ui)
     if (s.page == P_MODE) {
         static const uint16_t mode_names[4] = { MSG_CAPTURE_SCR_MODE_GUITAR, MSG_CAPTURE_SCR_MODE_STOMP,
                                                 MSG_CAPTURE_SCR_MODE_AMP, MSG_CAPTURE_SCR_MODE_CAB };
-        static const uint16_t mode_subs[4] = { MSG_CAPTURE_SCR_SOON, MSG_CAPTURE_SCR_MODE_STOMP_SUB,
+        static const uint16_t mode_subs[4] = { MSG_CAPTURE_SCR_MODE_GUIT_SUB, MSG_CAPTURE_SCR_MODE_STOMP_SUB,
                                                MSG_CAPTURE_SCR_MODE_AMP_SUB, MSG_CAPTURE_SCR_MODE_CAB_SUB };
+        static const int modes[4] = { CAP_GUIT, CAP_STOMP, CAP_AMP, CAP_CAB };
         for (int i = 0; i < 4; i++) {
-            int on = i == 0 ? 0 : s.mode == (i == 1 ? CAP_STOMP : i == 2 ? CAP_AMP : CAP_CAB);
+            int on = s.mode == modes[i];
             theme_set_text(s.card_title[i], T(mode_names[i]));
             theme_set_text(s.card_sub[i], T(mode_subs[i]));
-            theme_set_color(s.card_title[i], i == 0 ? C_QUIET : on ? C_ACCENT : C_PRIMARY);
-            theme_set_color(s.card_sub[i], i == 0 ? C_QUIET : C_SECOND);
-            theme_set_bg(s.cards[i], i == 0 ? C_SURFACE : on ? C_ACCENT_BG : C_SURFACE);
+            theme_set_color(s.card_title[i], on ? C_ACCENT : C_PRIMARY);
+            theme_set_color(s.card_sub[i], C_SECOND);
+            theme_set_bg(s.cards[i], on ? C_ACCENT_BG : C_SURFACE);
         }
     }
     if (s.page == P_WIRING) {
         theme_set_text(s.warning, T(MSG_CAPTURE_SCR_SAFETY));
         lv_obj_set_y(s.warning_box, 169);
     } else if (s.page == P_LEVEL) {
-        int clipped = info.clipped || s.return_peak >= 1.0f || (is_eq() && s.source_peak >= 1.0f);
-        theme_set_text(s.warning, T(clipped ? (is_eq() ? MSG_CAPTURE_SCR_LEVEL_CLIP_EQ : MSG_CAPTURE_SCR_LEVEL_CLIP)
-                                            : is_eq() ? MSG_CAPTURE_SCR_LEVEL_OK_EQ : MSG_CAPTURE_SCR_LEVEL_OK));
+        int clipped = info.clipped || (is_eq() ? s.return_peak >= 1.0f || s.source_peak >= 1.0f
+                                          : is_guit() ? s.input_peak >= 1.0f
+                                                      : s.return_peak >= 1.0f);
+        theme_set_text(s.warning, T(clipped ? (is_eq() ? MSG_CAPTURE_SCR_LEVEL_CLIP_EQ
+                                                     : is_guit() ? MSG_CAPTURE_SCR_LEVEL_CLIP_GUIT
+                                                                 : MSG_CAPTURE_SCR_LEVEL_CLIP)
+                                            : is_eq() ? MSG_CAPTURE_SCR_LEVEL_OK_EQ
+                                            : is_guit() ? MSG_CAPTURE_SCR_LEVEL_OK_GUIT
+                                                        : MSG_CAPTURE_SCR_LEVEL_OK));
         lv_obj_set_y(s.warning_box, is_eq() ? 182 : 169);
         lv_obj_set_height(s.warning_box, is_eq() ? 32 : 41);
     }
@@ -1233,6 +1328,8 @@ static void refresh(struct ui_ctx *ui)
         char progress[64];
         if (info.phase == CAP_ANALYZE)
             lv_snprintf(progress, sizeof progress, "%s", T(MSG_CAPTURE_SCR_ANALYZING));
+        else if (is_guit())
+            lv_snprintf(progress, sizeof progress, T(MSG_CAPTURE_SCR_PROGRESS_TAKE), info.take + 1, info.progress);
         else
             lv_snprintf(progress, sizeof progress, T(MSG_CAPTURE_SCR_PROGRESS), info.progress);
         theme_set_text(s.progress_text, progress);
@@ -1310,7 +1407,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         if (!d)
             d = ui_turned(ev, ENC_KNOB1);
         if (d) {
-            if (is_eq()) {
+            if (is_tcap()) {
                 s.tcap_slot = (s.tcap_slot + d) % TCAP_SLOTS;
                 if (s.tcap_slot < 0)
                     s.tcap_slot += TCAP_SLOTS;
@@ -1329,7 +1426,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
             return 1;
         }
         if (ui_pressed(ev, BTN_SAVE)) {
-            is_eq() ? save_tcap(ui) : save_ir(ui);
+            is_tcap() ? save_tcap(ui) : save_ir(ui);
             return 1;
         }
     }

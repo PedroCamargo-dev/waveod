@@ -1,4 +1,5 @@
 #include "model/tonecap.h"
+#include "engine/capture.h"
 #include "fw/ir_store.h"
 #include "fw/presets.h"
 #include "fw/tcap_store.h"
@@ -77,6 +78,31 @@ static float level_knob(float db)
     return k < 0.0f ? 0.0f : k > 100.0f ? 100.0f : k;
 }
 
+/* The Clone item of bank slot `slot` inserted at `pos`, with Gain 100 (the clone alone: the entry's 50 would leave
+   it half dry), its Volume at the header's level trim (the block's LEVEL, the curve's inverse) and the three tone
+   bands neutral at 50 (the capture is the correction, not a taste). Both applies leave this block on the preset; the
+   caller restores the preset when it fails. Returns the block's slot, or -1. */
+static int place_clone(struct rig *r, int pos, int slot, const struct tcap_header *h)
+{
+    if (!r || !h || slot < 0 || slot >= TCAP_SLOTS || pos < 0 || pos > r->preset.count)
+        return -1;
+    if (rig_insert(r, pos, MENU_CLONE, IR_CLONE_SLOTS + slot) != 0)
+        return -1;                              /* the bank slot has no record, or no room for it */
+    int cap = r->preset.order[pos];
+    int gain = cap >= 0 ? param_at_knob(r, cap, 0) : -1;
+    int volume = cap >= 0 ? param_at_knob(r, cap, 1) : -1;
+    if (cap < 0 || gain < 0 || volume < 0)
+        return -1;
+    rig_param_set(r, cap, gain, 100.0f);
+    rig_param_set(r, cap, volume, level_knob(h->level_db));
+    for (int knob = 2; knob <= 4; knob++) {
+        const int k = param_at_knob(r, cap, knob);
+        if (k >= 0)
+            rig_param_set(r, cap, k, 50.0f);
+    }
+    return cap;
+}
+
 int tonecap_apply(struct rig *r, int source_slot, int slot, const struct tcap_header *h)
 {
     int send_pos, source_pos;
@@ -91,27 +117,45 @@ int tonecap_apply(struct rig *r, int source_slot, int slot, const struct tcap_he
     if (rig_remove(r, send_pos) != 0)
         return -1;
     source_pos = tonecap_position(r, source_slot);
-    if (source_pos < 0 || rig_insert(r, source_pos + 1, MENU_CLONE, IR_CLONE_SLOTS + slot) != 0) {
-        r->preset = before;
-        rig_rebuild(r);
-        return -1;                              /* the bank slot has no record, or no room for it */
-    }
-    int cap = r->preset.order[source_pos + 1];
-    int gain = cap >= 0 ? param_at_knob(r, cap, 0) : -1;
-    int volume = cap >= 0 ? param_at_knob(r, cap, 1) : -1;
-    if (cap < 0 || gain < 0 || volume < 0) {     /* not a place: leave the preset as it was */
+    if (source_pos < 0) {
         r->preset = before;
         rig_rebuild(r);
         return -1;
     }
-    rig_param_set(r, cap, gain, 100.0f);        /* full wet: the clone alone, as the design's default says */
-    rig_param_set(r, cap, volume, level_knob(h->level_db));   /* the take's trim, on the block's LEVEL */
-    for (int knob = 2; knob <= 4; knob++) {      /* the tone bands neutral: the capture is the correction, not a taste */
-        const int k = param_at_knob(r, cap, knob);
-        if (k >= 0)
-            rig_param_set(r, cap, k, 50.0f);
+    int cap = place_clone(r, source_pos + 1, slot, h);
+    if (cap < 0) {                              /* not a place: leave the preset as it was */
+        r->preset = before;
+        rig_rebuild(r);
+        return -1;
     }
     return cap;
+}
+
+/* The Guitar mode's apply: the capture at the head of the chain. The instrument enters the first block, so the clone
+   must be that block: anything before it would feed the clone an already-processed signal, and the correction was
+   measured on the instrument's own spectrum. */
+int tonecap_apply_guit(struct rig *r, int slot, const struct tcap_header *h)
+{
+    if (!r || slot < 0 || slot >= TCAP_SLOTS || !h)
+        return -1;
+    struct preset before = r->preset;
+    int cap = place_clone(r, 0, slot, h);
+    if (cap < 0) {
+        r->preset = before;
+        rig_rebuild(r);
+        return -1;
+    }
+    return cap;
+}
+
+int tonecap_header_mode(int capture_mode)
+{
+    switch (capture_mode) {
+    case CAP_GUIT: return TCAP_GUIT;
+    case CAP_STOMP: return TCAP_STOMP;
+    case CAP_AMP: return TCAP_AMP;
+    default: return -1;                         /* the Cabinet / IR: no TCAP mode */
+    }
 }
 
 int tonecap_free_preset(const struct rig *r)

@@ -22,6 +22,8 @@
 #define EQMATCH_BAND_LO_HZ 100.0f           /* the coherence proxy's and the stability's range */
 #define EQMATCH_BAND_HI_HZ 8000.0f
 #define EQMATCH_COHERENCE_MIN 0.5f          /* the take gate: the real coherence's band mean (eqmatch_xcoherence) */
+#define EQMATCH_STABILITY_MAX 3.0f          /* the Guitar take's gate: the halves' worst 1/3-octave difference, dB */
+#define EQMATCH_SILENT_DB 120.0f            /* what eqmatch_stability reads for a band whose half is silent */
 
 /*
  * H(f) in dB from the target's PSD `t` and the source's PSD `s` (each `bins` power bins, `rate` Hz):
@@ -99,11 +101,12 @@ float eqmatch_xcoherence(const float *cre, const float *cim, int windows, const 
  * 100 Hz to 8 kHz: how repeatable the performance was, the Guitar mode's substitute for a cross-coherence (two takes,
  * so no common phase). The bands tile the range with lower edges at 100 Hz 2^(k/3), k = 0.., the last clipped at
  * 8 kHz; a band's power is the mean of the bins whose centre lies in it. Identical PSDs read exactly 0. A band in
- * which one PSD has no power and the other has some reads 120 dB (the worst a take can be said to differ). No
+ * which one PSD has no power and the other has some reads EQMATCH_SILENT_DB, 120 dB (the worst a take can be said to
+ * differ). No
  * smoothing is applied: the halves are compared as measured, after all, and a narrow difference is what the gate is
  * for.
  *
- * The wizard refuses the take above 3 dB in any band (the design's rule). -1 on bad arguments, a negative value that
- * cannot be a difference.
+ * The wizard refuses the take above EQMATCH_STABILITY_MAX (3 dB) in any band (the design's rule), which
+ * engine/capture.c's guit_gate applies. -1 on bad arguments, a negative value that cannot be a difference.
  */
 float eqmatch_stability(const float *a, const float *b, int bins, float rate);

@@ -1,6 +1,8 @@
 /*
  * The tone capture wizard's chain (Settings > Tone Capture, the Stomp and Amp modes): what it builds on the preset
- * while it measures, and what it leaves there when the capture is applied.
+ * while it measures, and what it leaves there when the capture is applied. The Guitar mode (F3) builds no chain: its
+ * two takes are the pedal's input, so applying one only inserts the capture at the head of the preset
+ * (tonecap_apply_guit below).
  *
  * The measurement compares the source model's output with the FX return, which carries the real pedal's answer to
  * the same input. For that the SEND must carry exactly what enters the source:
@@ -44,6 +46,20 @@ int tonecap_build_source(struct rig *r, int menu, int index);
    slot, or -1 (nothing changed) when the chain is not the wizard's or the Clone item cannot be placed (the bank slot
    has no record). */
 int tonecap_apply(struct rig *r, int source_slot, int slot, const struct tcap_header *h);
+
+/* The Guitar mode's apply: the capture's Clone item of bank slot `slot` at the HEAD of the chain (position 0), the
+   first thing the instrument meets, because the capture corrects the instrument at the input - there is no source
+   model and no SEND in this mode, and the wizard's temporary chain is never built. The item is set as in
+   tonecap_apply: Gain 100 (the clone alone), Volume from the header's level trim (the block's LEVEL curve, clamped
+   to its -24..+12 dB) and the three tone bands neutral. Every block the preset had shifts one place along; the
+   preset counts as edited (rig_insert does that), so SAVE keeps it and leaving the wizard does not give it back.
+   Returns the capture block's slot, or -1 with the preset untouched (no such bank slot, no room for one more
+   block). */
+int tonecap_apply_guit(struct rig *r, int slot, const struct tcap_header *h);
+
+/* The TCAP record's mode for a capture mode (engine/capture.h's CAP_GUIT / CAP_STOMP / CAP_AMP), or -1 for the
+   Cabinet / IR, which has no tone-capture mode (its result is an IR, not a 512-tap correction). */
+int tonecap_header_mode(int capture_mode);
 
 /* The first preset place that holds nothing (PRESET_EMPTY), or -1 when every place is taken. */
 int tonecap_free_preset(const struct rig *r);

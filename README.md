@@ -23,9 +23,9 @@ still there, and the stock firmware is one update away.
 - **NAM in the Clone slots.** A native Neural Amp Modeler engine plays your `.nam` captures, at 44.1 kHz or at
   48 kHz through a resampler, in 20 Clone slots instead of 10; waveod Studio also converts any `.nam` into a
   capture the stock Clone engine plays.
-- **Capture your rig.** A wizard in GLOBAL › LATENCY measures a cabinet and microphone into a User IR, or an
-  internal drive / amp model against your real drive pedal or amp's FX loop into a 512-tap capture, and plays it
-  back in a Clone slot (50 memories). The guitar / acoustic mode comes later.
+- **Capture your rig.** A wizard in GLOBAL › LATENCY measures a cabinet and microphone into a User IR, an
+  internal drive / amp model against your real drive pedal or amp's FX loop, or one instrument against another
+  (two takes of the same phrase) into a 512-tap capture, and plays it back in a Clone slot (50 memories).
 - **Cabinets with two virtual mics.** waveod's own Cab / IR engine: two mics on a cab (or on two different cabs
   and IRs), each with position, distance, angle and one of five types, mixed with a delay and phase between them,
   for the CPU of one.
@@ -225,8 +225,11 @@ The wizard (GLOBAL › LATENCY › Tone Capture) measures a rig and plays it bac
   the preset so the real pedal (or the amp's FX loop) hears the same guitar. Play for a few seconds, Stop, and the
   correction between the model and the FX return is saved as a 512-tap capture; Apply leaves the source, the
   capture in a Clone slot right after it with Gain at 100 and Volume at the measured level. The take is refused if
-  the two sides are not the same performance (a real coherence gate) or if the source is silent. **Guitar /
-  Acoustic** is the third mode, still to come.
+  the two sides are not the same performance (a real coherence gate) or if the source is silent.
+- **Guitar / Acoustic**: two ten-second takes at the input, the target instrument and then your own, the same
+  phrase both times, with a pause between them to swap instruments. Each take is split in halves and refused if the
+  performance drifts (a 3 dB gate over 1/3-octave bands); the correction between the two spectra is saved as a
+  512-tap capture and Apply puts it at the head of the chain, so the instrument goes through it first.
 
 The analysis runs in the looper's SDRAM buffer while it is empty, so a recorded loop has to be erased first. See
 [docs/tone_capture.md](docs/tone_capture.md).
