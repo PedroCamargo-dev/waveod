@@ -372,6 +372,9 @@ jobs:
           cmake --build --preset host
           build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
 
+      - name: The Tuner group of the settings (its page, not the tuner)
+        run: python tools/check_settings_tuner.py
+
       - name: waveod Studio's interface (types and i18n keys)
         working-directory: studio/ui
         run: |

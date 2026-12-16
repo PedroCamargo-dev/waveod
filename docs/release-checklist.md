@@ -36,6 +36,7 @@ arquivos de versão estão sincronizados; se algum estiver divergente, o CI falh
    ```bash
    python3 tools/i18n.py check --strict
    python3 tools/wvbuild.py host && build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
+   python3 tools/check_settings_tuner.py
    ```
 
 4. **Commit, tag e push:**
