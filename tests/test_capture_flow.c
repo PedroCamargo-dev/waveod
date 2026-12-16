@@ -366,6 +366,27 @@ static void test_eq_take(void)
     float lo = third_octave_db(fir, 512, 500.0f), hi = third_octave_db(fir, 512, 10000.0f);
     CHECK(fabsf((hi - lo) - 6.4f) < 1.5f, "the FIR carries the tilt: %+.2f dB from 500 Hz to 10 kHz, want 6.4",
           hi - lo);
+    /* the Result page's curve is the same H(f), at its 113 log-spaced points: the same tilt, and inside the
+       correction's +-24 dB band */
+    static float curve[CAP_CURVE_POINTS];
+    CHECK(capture_result_curve(curve, CAP_CURVE_POINTS) == 0, "the correction curve for the page");
+    int at500 = 0, at10k = 0;                          /* the points nearest those two frequencies */
+    float d500 = 1e9f, d10k = 1e9f;
+    for (int i = 0; i < CAP_CURVE_POINTS; i++) {
+        float hz = 30.0f * powf(18000.0f / 30.0f, (float)i / (float)(CAP_CURVE_POINTS - 1));
+        if (fabsf(hz - 500.0f) < d500)
+            d500 = fabsf(hz - 500.0f), at500 = i;
+        if (fabsf(hz - 10000.0f) < d10k)
+            d10k = fabsf(hz - 10000.0f), at10k = i;
+    }
+    CHECK(fabsf((curve[at10k] - curve[at500]) - 6.4f) < 1.5f,
+          "the curve carries it too: %+.2f dB (%+.1f at 10 kHz, %+.1f at 500 Hz)", curve[at10k] - curve[at500],
+          curve[at10k], curve[at500]);
+    int inside = 1;
+    for (int i = 0; i < CAP_CURVE_POINTS; i++)
+        if (curve[i] > 24.5f || curve[i] < -24.5f)
+            inside = 0;
+    CHECK(inside, "and stays inside the correction's +-24 dB band");
     /* the trim is 10 log10 of the power ratio: y = x - 0.5 x[n-1] is 1.25x the source's power over the whole
        spectrum, but the band 30 Hz-18 kHz leaves out the top where the filter boosts it, so +0.135 dB */
     CHECK(fabsf(level - 0.135f) < 0.03f, "the level trim (10 log10 of power) over 30 Hz-18 kHz: %+.3f dB, "
