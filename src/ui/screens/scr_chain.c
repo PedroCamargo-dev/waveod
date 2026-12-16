@@ -399,7 +399,7 @@ static void gap_target(const struct ui_ctx *ui, int row, int g, int x, struct ta
     t->cell = -1;
     drag.preview = *r;
     int res = route_insert(&ui->rig->preset, &drag.preview, slot_at(ui, drag.from), t->lane, t->at);
-    while (res == ROUTE_INSERT_FULL && route_make_room(&drag.preview, t->lane))   /* the lane opens room */
+    while (res == ROUTE_INSERT_FULL && route_make_room_at(&drag.preview, t->lane, t->at))   /* room at the gap */
         res = route_insert(&ui->rig->preset, &drag.preview, slot_at(ui, drag.from), t->lane, t->at);
     t->kind = res == ROUTE_INSERT_OK ? T_INSERT : res == ROUTE_INSERT_FULL ? T_FULL : T_NONE;
     if (t->kind == T_INSERT)

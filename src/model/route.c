@@ -619,22 +619,47 @@ int route_insert(const struct preset *p, struct preset_route *r, int slot, int l
     return ROUTE_INSERT_OK;
 }
 
-int route_make_room(struct preset_route *r, int lane)
+/* A column opens at `col` (0..cols): the cells and joints on its right move on, and the joints that stand on it
+   move with it, so the blocks keep their lanes. */
+static int room_col(struct preset_route *r, int col)
 {
     if (r->cols >= ROUTE_COLS_MAX)
         return 0;
-    if (lane == ROUTE_PRE) {                            /* a column before lane A: PRE grows */
-        route_insert_col(r, r->split);
+    col = col < 0 ? 0 : col > r->cols ? r->cols : col;
+    route_insert_col(r, col);
+    if (r->split >= col && r->split < ROUTE_COLS_MAX)
         r->split++;
-        return 1;
-    }
-    if (lane == ROUTE_A || lane == ROUTE_B) {           /* a column at the end of the branch: A and B grow */
-        route_insert_col(r, r->merge);
+    if (r->merge >= col && r->merge < ROUTE_COLS_MAX)
         r->merge++;
-        return 1;
-    }
-    route_insert_col(r, r->cols);                       /* POST: a column at the end of the row */
     return 1;
+}
+
+/* The column of the gap: between the lane's cell `at - 1` and its cell `at`. */
+static int gap_col(const struct preset_route *r, int lane, int at)
+{
+    int8_t cells[ROUTE_CELLS];
+    int n = route_lane_cells(r, lane, cells);
+    if (n <= 0)
+        return 0;
+    if (at <= 0)
+        return cells[0] % r->cols;
+    if (at >= n)
+        return cells[n - 1] % r->cols + 1;
+    return cells[at] % r->cols;
+}
+
+int route_make_room_at(struct preset_route *r, int lane, int at)
+{
+    return room_col(r, gap_col(r, lane, at));
+}
+
+int route_make_room(struct preset_route *r, int lane)
+{
+    if (lane == ROUTE_PRE)
+        return room_col(r, r->split);
+    if (lane == ROUTE_A || lane == ROUTE_B)
+        return room_col(r, r->merge);
+    return room_col(r, r->cols);
 }
 
 void route_split_range(const struct preset *p, int *lo, int *hi)

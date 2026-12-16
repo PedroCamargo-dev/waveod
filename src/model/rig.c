@@ -1206,9 +1206,10 @@ int rig_insert_cell(struct rig *r, int slot, int lane, int at)
     if (!rig_slot_used(r, slot))
         return -1;
     int res;
-    do {                                    /* a full lane opens the grid (or widens the branch) rather than refuse */
-        res = route_insert(p, &next, slot, lane, at);
-    } while (res == ROUTE_INSERT_FULL && route_make_room(&next, lane));
+    while ((res = route_insert(p, &next, slot, lane, at)) == ROUTE_INSERT_FULL) {
+        if (!route_make_room_at(&next, lane, at))    /* a full lane opens a column at that gap */
+            break;
+    }
     if (res != ROUTE_INSERT_OK)
         return -1;
     p->route = next;

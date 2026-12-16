@@ -61,10 +61,11 @@ int route_lane_cells(const struct preset_route *r, int lane, int8_t out[ROUTE_CE
 enum { ROUTE_INSERT_OK, ROUTE_INSERT_NONE, ROUTE_INSERT_FULL };    /* NONE: nothing would change */
 int route_insert(const struct preset *p, struct preset_route *r, int slot, int lane, int at);
 
-/* Opens one more cell in a lane, as little as possible: POST grows the grid a column; A and B widen the branch
-   (a column each), growing the grid when the branch is already at its end; PRE moves the split on (A shrinks).
-   1 = it opened room (the route's cells are remapped when the grid grows). */
-int route_make_room(struct preset_route *r, int lane);
+/* Opens one more cell in a lane: a column is inserted where the room is needed and every cell (and joint) on its
+   right moves one column on, so no block changes lane. `at` is the gap's position in the lane (the same `at` of
+   route_insert) or -1 for the end of the lane. 1 = it opened room; 0 = the grid is already at its widest. */
+int route_make_room_at(struct preset_route *r, int lane, int at);
+int route_make_room(struct preset_route *r, int lane);        /* the end of the lane */
 
 /* Where the split / merge may go now. */
 void route_split_range(const struct preset *p, int *lo, int *hi);

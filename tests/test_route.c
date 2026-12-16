@@ -149,6 +149,14 @@ void test_route(void)
     CHECK(route_make_room(&rr, ROUTE_POST) && rr.cols == ROUTE_COLS + 1, "the grid opens a column for it");
     CHECK(route_insert(&p, &rr, 7, ROUTE_POST, 5) == ROUTE_INSERT_OK && rr.cell[7] >= 0,
           "and the block lands at the end of the row");
+    /* the same drop in the middle of the lane: the column opens at that gap, the blocks on its right move on */
+    rr = p.route;
+    for (int i = 8; i < PRESET_SLOTS; i++)
+        rr.cell[i] = -1;
+    CHECK(route_make_room_at(&rr, ROUTE_POST, 2) && rr.cols == ROUTE_COLS + 1 && rr.cell[4] == 4 && rr.cell[6] == 6,
+          "a column opens at the gap (the blocks on its right move on)");
+    CHECK(route_insert(&p, &rr, 7, ROUTE_POST, 2) == ROUTE_INSERT_OK && rr.cell[7] == 3,
+          "and the block lands in the gap where it was dropped");
 
     /* a chain that does not fit opens the grid: nine blocks fill the branch at six columns, the tenth needs seven */
     static const int8_t nine[] = { 0, 1, 2, 3, 4, 8, 9, 10, 5 };
