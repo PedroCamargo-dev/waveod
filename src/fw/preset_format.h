@@ -55,10 +55,11 @@ struct exp_target {
 
 /*
  * waveod's routing (not in the original): the blocks sit in a grid of 2 rows x 6 columns (the 12 slots); in
- * series the first row continues in the second, in parallel the first row's columns split..merge-1 are lane A,
- * the whole second row is lane B (the first row before the split is PRE, after the merge POST), in dual L/R lane
- * A runs from the split to the end of the first row and goes to the left output, the second row to the right one. Stored in the CTRL 1 / CTRL 2 `display` bytes, which the
- * original fills itself when it loads a preset: there it plays the chain in series, in `order`.
+ * series the first row continues in the second, in parallel the first row's columns split..merge-1 are lane A and
+ * row 2's same columns are lane B, the branch right under it (the first row before the split is PRE, after the
+ * merge POST; row 2 outside the branch has no cells), in dual L/R lane A runs from the split to the end of the
+ * first row and goes to the left output, the second row to the right one. Stored in the CTRL 1 / CTRL 2 `display`
+ * bytes, which the original fills itself when it loads a preset: there it plays the chain in series, in `order`.
  */
 #define ROUTE_COLS   6
 #define ROUTE_ROWS   3                      /* the third row only with a source of its own (lanes, below) */

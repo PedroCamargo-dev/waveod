@@ -26,6 +26,7 @@ int route_rows(const struct preset_route *r)
 }
 
 static void normalise(struct preset_route *r);
+static int branch_pack(struct preset *p, int split, int merge);
 
 /* what each row really is, the mode's links resolved (route_ends) */
 enum { E_OFF = REND_OFF, E_PREV = REND_PREV, E_IN = REND_IN, E_RTN = REND_RTN, E_AUX = REND_AUX, E_SPLIT = REND_SPLIT };
@@ -55,7 +56,8 @@ int route_ends(const struct preset_route *r, struct route_ends e[ROUTE_ROWS])
     }
     if (r->out[1].kind == ROUT_SND) {
         e[1].dst = E_SND;
-    } else if (r->out[1].kind == ROUT_OUT || (r->out[1].kind == ROUT_LINK && r->mode != ROUTE_PARALLEL)) {
+    } else if (r->out[1].kind == ROUT_OUT ||
+               (r->out[1].kind == ROUT_LINK && r->mode != ROUTE_PARALLEL)) {
         e[1].dst = E_OUT;
     } else if (r->out[1].kind == ROUT_LINK) {
         e[1].dst = E_MERGE;
@@ -123,6 +125,15 @@ struct strand {
     uint8_t tail;                           /* the segment after a joint at the very end comes next */
 };
 
+/* A column of row `row` as a position along its strand: in parallel lane B packs row 2 from its split. -1 = the
+   column is outside the branch, so no cell of that row has it. */
+static int strand_pos(const struct preset_route *r, int row, int col)
+{
+    if (r->mode != ROUTE_PARALLEL || row != 1 || r->in[1].kind != RIN_LINK)
+        return col;                         /* row 2 with a source of its own is a whole row */
+    return col < r->split || col > r->merge ? -1 : col - r->split;
+}
+
 static void add_op(struct route_plan *pl, int kind, int a, int b, int row)
 {
     if (pl->nop >= ROUTE_OPS)
@@ -153,9 +164,15 @@ int route_plan(const struct preset_route *r, struct route_plan *pl)
     st[0].dst = series ? e[1].dst : e[0].dst;
     st[0].row_out = (uint8_t)(series ? 1 : 0);
     if (!series) {
+        /* parallel with row 2 following the mode: lane B is row 2's columns split..merge-1, under lane A */
+        int first = ROUTE_COLS, len = ROUTE_COLS;
+        if (r->mode == ROUTE_PARALLEL && e[1].src == E_SPLIT) {
+            first += r->split;
+            len = r->merge - r->split;
+        }
         st[1].used = 1;
-        st[1].first = ROUTE_COLS;
-        st[1].len = ROUTE_COLS;
+        st[1].first = (uint8_t)first;
+        st[1].len = (uint8_t)len;
         st[1].src = e[1].src;
         st[1].dst = e[1].dst;
         st[1].row_in = st[1].row_out = 1;
@@ -174,13 +191,19 @@ int route_plan(const struct preset_route *r, struct route_plan *pl)
         /* a place in row 2 is in strand 0 after row 1's cells when they are in series */
         if (e[2].src == E_SPLIT) {
             int row = e[2].srow, in0 = row == 0 || series;
+            int pos = strand_pos(r, row, e[2].scol);
+            if (pos < 0)
+                return 0;               /* the third row hangs on row 2 outside the branch */
             jt[njt++] = (struct joint){ (uint8_t)(in0 ? 0 : 1),
-                                        (uint8_t)(e[2].scol + (row == 1 && series ? ROUTE_COLS : 0)), 2, 2, 0, 0 };
+                                        (uint8_t)(pos + (row == 1 && series ? ROUTE_COLS : 0)), 2, 2, 0, 0 };
         }
         if (e[2].dst == E_MERGE) {
             int row = e[2].drow, in0 = row == 0 || series;
+            int pos = strand_pos(r, row, e[2].dcol);
+            if (pos < 0)
+                return 0;
             jt[njt++] = (struct joint){ (uint8_t)(in0 ? 0 : 1),
-                                        (uint8_t)(e[2].dcol + (row == 1 && series ? ROUTE_COLS : 0)), 2, 2, 1, 0 };
+                                        (uint8_t)(pos + (row == 1 && series ? ROUTE_COLS : 0)), 2, 2, 1, 0 };
         }
     }
 
@@ -287,8 +310,11 @@ int route_lane(const struct preset_route *r, int cell)
         if (r->mode == ROUTE_SERIAL)
             return ROUTE_PRE;
         int col = cell % ROUTE_COLS;
-        if (cell >= ROUTE_COLS)
+        if (cell >= ROUTE_COLS) {
+            if (r->mode == ROUTE_PARALLEL && (col < r->split || col >= r->merge))
+                return ROUTE_HIDDEN;            /* parallel: row 2 has cells only in the branch */
             return ROUTE_B;
+        }
         return col < r->split ? ROUTE_PRE : col < route_lanes_end(r) ? ROUTE_A : ROUTE_POST;
     }
     struct route_plan pl;
@@ -320,7 +346,9 @@ int route_path(const struct preset_route *r, int8_t out[ROUTE_CELLS])
     int end = route_lanes_end(r);
     for (int c = 0; c < end; c++)                       /* PRE and lane A */
         out[n++] = (int8_t)c;
-    for (int c = 0; c < ROUTE_COLS; c++)                /* lane B: the second row */
+    int b0 = r->mode == ROUTE_PARALLEL ? r->split : 0;  /* parallel: lane B under lane A */
+    int b1 = r->mode == ROUTE_PARALLEL ? end : ROUTE_COLS;
+    for (int c = b0; c < b1; c++)
         out[n++] = (int8_t)(ROUTE_COLS + c);
     for (int c = end; c < ROUTE_COLS; c++)              /* POST */
         out[n++] = (int8_t)c;
@@ -412,6 +440,33 @@ void route_fit(struct preset *p)
     if (r->mode >= ROUTE_MODES || r->split >= ROUTE_COLS || r->merge <= r->split || r->merge > ROUTE_COLS) {
         preset_route_default(p, r);
         return;
+    }
+    if (r->mode == ROUTE_PARALLEL && r->in[1].kind == RIN_LINK) {
+        /* A preset stored while lane B was the whole row 2: its blocks pack from the split, so nothing is lost
+           and the lane keeps them in the same order (the sound stays). The branch only grows when they do not
+           fit, first to the right so PRE keeps its blocks. A preset already inside keeps its cells as they are. */
+        int n = 0, slots[PRESET_SLOTS], outside = 0;
+        for (int pos = 0; pos < p->count; pos++) {
+            int s = p->order[pos];
+            if (s >= 0 && s < PRESET_SLOTS && r->cell[s] >= ROUTE_COLS && r->cell[s] < ROUTE_CELLS_V1) {
+                int col = r->cell[s] % ROUTE_COLS;
+                slots[n++] = s;
+                outside |= col < r->split || col >= r->merge;
+            }
+        }
+        if (outside) {
+            int split = r->split, merge = r->merge;
+            if (n > merge - split) {
+                if (split + n <= ROUTE_COLS)
+                    merge = split + n;                  /* the branch grows to the right: PRE stays as it was */
+                else
+                    split = ROUTE_COLS - n, merge = ROUTE_COLS;
+            }
+            r->split = (uint8_t)split;
+            r->merge = (uint8_t)merge;
+            for (int i = 0; i < n; i++)
+                r->cell[slots[i]] = (int8_t)(ROUTE_COLS + split + i);
+        }
     }
     struct route_plan pl;
     if (!route_plain(r) && !route_plan(r, &pl))         /* lanes that cannot be played: the plain mode */
@@ -567,6 +622,24 @@ static int settle(struct preset *p, const struct preset_route *was)
     return 1;
 }
 
+/* In parallel, lane B moves with the branch: row 2's blocks go packed from the new split, so dragging a diamond
+   slides the lane instead of leaving it behind. 0 = they do not fit between the new split and merge. */
+static int branch_pack(struct preset *p, int split, int merge)
+{
+    struct preset_route *r = &p->route;
+    int n = 0, slots[PRESET_SLOTS];
+    for (int pos = 0; pos < p->count; pos++) {
+        int s = p->order[pos];
+        if (s >= 0 && s < PRESET_SLOTS && r->cell[s] >= ROUTE_COLS && r->cell[s] < ROUTE_CELLS_V1)
+            slots[n++] = s;
+    }
+    if (n > merge - split)
+        return 0;
+    for (int i = 0; i < n; i++)
+        r->cell[slots[i]] = (int8_t)(ROUTE_COLS + split + i);
+    return 1;
+}
+
 int route_set(struct preset *p, int mode, int split, int merge)
 {
     struct preset_route *r = &p->route, was = *r;
@@ -576,6 +649,17 @@ int route_set(struct preset *p, int mode, int split, int merge)
         split = r->split;
         merge = r->merge;
     } else {
+        if (mode == ROUTE_PARALLEL && r->mode != ROUTE_PARALLEL && r->in[1].kind == RIN_LINK) {
+            /* the branch opens wide enough to keep row 2's blocks inside it; the diamonds then place it */
+            for (int s = 0; s < PRESET_SLOTS; s++)
+                if (p->slot[s].menu >= 0 && r->cell[s] >= ROUTE_COLS && r->cell[s] < ROUTE_CELLS_V1) {
+                    int col = r->cell[s] % ROUTE_COLS;
+                    if (col < split)
+                        split = col;
+                    if (col + 1 > merge)
+                        merge = col + 1;
+                }
+        }
         if (mode == ROUTE_PARALLEL) {
             if (merge > ROUTE_COLS)
                 merge = ROUTE_COLS;
@@ -598,6 +682,10 @@ int route_set(struct preset *p, int mode, int split, int merge)
     r->mode = (uint8_t)mode;
     r->split = (uint8_t)split;
     r->merge = (uint8_t)merge;
+    if (mode == ROUTE_PARALLEL && r->in[1].kind == RIN_LINK && !branch_pack(p, split, merge)) { /* lane B did not fit */
+        p->route = was;
+        return 0;
+    }
     if (route_plain(r)) {
         route_apply_order(p);
         return 1;

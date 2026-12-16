@@ -544,7 +544,7 @@ the bottom three parameters of the selection; a swipe up / down on a card, or ME
 | Mode | Signal |
 |---|---|
 | SERIES | Row 1 left to right, then row 2 left to right |
-| PARALLEL | Row 1 before the split (PRE), then lane A (row 1 between the split and the merge ◆) beside lane B (the whole row 2: the wire runs down the corridor between the rows, across row 2 and back up to the merge), mixed, then row 1 after the merge (POST) |
+| PARALLEL | Row 1 before the split (PRE), then lane A (row 1 between the split and the merge ◆) over lane B (row 2's same columns: the wire drops straight from one diamond to row 2 and climbs straight back to the other), mixed, then row 1 after the merge (POST). Row 2 has no cells outside the branch, and lane B slides with the diamonds, packed from the split (a move that leaves the blocks no room is refused: "PATH B HAS MORE BLOCKS THAN THE BRANCH"). Entering the mode opens the branch wide enough to keep row 2's blocks inside it |
 | DUAL L/R | PRE, then lane A (row 1 from the split to the end) to the left output and row 2 to the right one (no merge) |
 
 - **Routing:** tap IN / OUT or a diamond; the bar shows SERIES / PARALLEL / DUAL L/R. Drag a diamond sideways:

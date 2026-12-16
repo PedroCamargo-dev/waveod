@@ -76,7 +76,7 @@
 #define LH_14        17                     /* the body text's (font_body_16's own: 18) */
 #define TITLE_Y      (BAR_Y + (BAR_H - LH_14) / 2)
 #define NOTE_Y       (TITLE_Y + 2)          /* a 14 px text on the 16 px title's baseline */
-#define SEGS         4                      /* the segments: the signal path's, or an end's choices */
+#define SEGS         (ROUTE_MODES + 1)      /* the segments: the signal path's (and the third row), or an end's choices */
 #define SEG_PAD      11
 #define SEG_PAD_MIN  5
 #define TITLE_MIN    90                     /* the title keeps this much beside the segments */
@@ -176,6 +176,7 @@ static struct {
     struct preset_route preview;    /* T_INSERT: the cells after the drop */
     int joint;                      /* the diamond being dragged (0 split, 1 merge, 2 / 3 the third row's), -1 = none */
     int out;                        /* the merge is over OUT: dual on release */
+    int refused;                    /* the toast of a move the routing would not take (0 = it did) */
 } drag = { .joint = -1 };
 
 /* ---------------------------------------------------------------- the grid */
@@ -207,6 +208,7 @@ static int cell_x(int cell)
    diamonds (shown, their row, column and x; two in one gap stand side by side). */
 static struct {
     int rows;
+    int branch;                             /* the parallel chain: lane B runs under lane A */
     struct route_ends e[ROUTE_ROWS];
     int jshown[JOINTS], jrow[JOINTS], jcol[JOINTS], jx[JOINTS];
 } view = { .rows = 2 };
@@ -255,6 +257,7 @@ static void look(const struct ui_ctx *ui)
     if (!route_ends(r, e))                  /* never: the rig keeps the routing playable */
         memset(e, 0, sizeof view.e);
     view.rows = route_rows(r);
+    view.branch = r->mode == ROUTE_PARALLEL;
     const int shown[JOINTS] = { e[1].src == REND_SPLIT, e[1].dst == REND_MERGE, e[2].src == REND_SPLIT,
                                 e[2].dst == REND_MERGE };
     const int row[JOINTS] = { e[1].srow, e[1].drow, e[2].srow, e[2].drow };
@@ -329,6 +332,7 @@ static int stops(const struct ui_ctx *ui, int *kind, int *cell)
     static const uint8_t order[JOINTS] = { 1, 3, 0, 2 };
     int k = 0;
     look(ui);
+    const struct preset_route *r = route(ui);
     for (int row = 0; row < view.rows; row++) {
         if (end_shown(row, 0))
             kind[k] = SEL_END, cell[k++] = row * 2;
@@ -338,7 +342,7 @@ static int stops(const struct ui_ctx *ui, int *kind, int *cell)
                 if (view.jshown[j] && view.jrow[j] == row && view.jcol[j] == col)
                     kind[k] = joint_sel[j], cell[k++] = 0;
             }
-            if (col < ROUTE_COLS)
+            if (col < ROUTE_COLS && route_lane(r, row * ROUTE_COLS + col) != ROUTE_HIDDEN)
                 kind[k] = SEL_CELL, cell[k++] = row * ROUTE_COLS + col;
         }
         if (end_shown(row, 1))
@@ -424,8 +428,8 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
         int sx = cell_x(c), sy = cell_y(c);
         if (x < sx - 4 || x > sx + BW + 4 || gy < sy - m || gy > sy + h + m)
             continue;
-        if (c == drag.from)
-            return;
+        if (c == drag.from || route_lane(route(ui), c) == ROUTE_HIDDEN)
+            continue;
         t->cell = c;
         t->kind = slot_at(ui, c) >= 0 ? T_SWAP : T_PLACE;
         return;
@@ -488,6 +492,15 @@ static void drop(struct ui_ctx *ui)
     ui_changed();
 }
 
+/* Why a diamond did not take a place: lane B has more blocks than its cells there (the branch), or the routing
+   refuses it for another reason (the third row hanging outside). */
+static int why_refused(const struct ui_ctx *ui, int mode, int split, int merge)
+{
+    uint8_t counts[ROUTE_LANES];
+    route_counts(&ui->rig->preset, counts);
+    return mode == ROUTE_PARALLEL && counts[ROUTE_B] > merge - split ? MSG_CHAIN_BRANCH_FULL : MSG_CHAIN_NOT_HERE;
+}
+
 /* a diamond moved to gap g (or the merge past OUT); the third row's also to the row the finger is on (a place
    where it could not be played is not taken: the diamond stays). Only a new place changes the routing. */
 static void joint_move(struct ui_ctx *ui, int j, int x, int y)
@@ -509,7 +522,8 @@ static void joint_move(struct ui_ctx *ui, int j, int x, int y)
         route_split_range(p, &lo, &hi);
         g = g < lo ? lo : g > hi ? hi : g;
         if (g != r->split) {
-            rig_route(ui->rig, r->mode, g, r->merge);
+            if (!rig_route(ui->rig, r->mode, g, r->merge))
+                drag.refused = why_refused(ui, r->mode, g, r->merge);   /* the branch has no room there */
             ui_changed();
         }
     } else {
@@ -521,7 +535,8 @@ static void joint_move(struct ui_ctx *ui, int j, int x, int y)
             ui->rev++;
         }
         if (g != r->merge) {
-            rig_route(ui->rig, r->mode, r->split, g);
+            if (!rig_route(ui->rig, r->mode, r->split, g))
+                drag.refused = why_refused(ui, r->mode, r->split, g);
             ui_changed();
         }
     }
@@ -583,6 +598,7 @@ static void on_joint(struct ui_ctx *ui, const struct gesture *g)
             choose(ui, joint_sel[j], 0);
             drag.joint = j;
             drag.out = 0;
+            drag.refused = 0;
         }
         joint_move(ui, j, g->x, g->y);
         break;
@@ -593,6 +609,9 @@ static void on_joint(struct ui_ctx *ui, const struct gesture *g)
             choose(ui, SEL_SPLIT, 0);
             ui_changed();
         }
+        if (drag.refused)                     /* the routing would not take the move: the diamond stays */
+            ui_toast(T(drag.refused));
+        drag.refused = 0;
         drag.joint = -1;
         drag.out = 0;
         ui->rev++;
@@ -669,7 +688,11 @@ static void mode_tap(struct ui_ctx *ui, int m)
         ui_changed();
         return;
     }
-    rig_route_mode(ui->rig, m);             /* rows 1 and 2 as the mode says; the selection follows (sync_selection) */
+    if (!rig_route_mode(ui->rig, m) && route(ui)->mode != m) {      /* not while it cannot be played */
+        ui_toast(T(MSG_CHAIN_NOT_HERE));
+        return;
+    }
+    /* the selection follows the new layout (sync_selection) */
     ui_changed();
 }
 
@@ -1301,24 +1324,34 @@ static void refresh_wires(struct ui_ctx *ui)
             continue;
         }
         int js = row == 1 ? 0 : 2, jm = js + 1, y = wire_y(row), up = mid_y(row - 1), down = up;
-        if (e[row].src == REND_SPLIT && e[row].dst == REND_MERGE && view.jx[jm] < view.jx[js])
+        /* the parallel chain: lane B is the branch under lane A, from the split straight down and back up */
+        int branch = view.branch && row == 1 && e[row].src == REND_SPLIT && e[row].dst == REND_MERGE &&
+                     view.jrow[js] == 0 && view.jrow[jm] == 0;
+        if (!branch && e[row].src == REND_SPLIT && e[row].dst == REND_MERGE && view.jx[jm] < view.jx[js])
             up -= 1, down += 1;                     /* the two would run over each other in the corridor */
         n = 0;
-        if (e[row].src == REND_SPLIT) {
-            P(view.jx[js], wire_y(e[row].srow));
-            P(view.jx[js], up);
-            P(X_L, up);
-            P(X_L, y);
+        if (branch) {
+            P(view.jx[js], wire_y(0));
+            P(view.jx[js], y);
+            P(view.jx[jm], y);
+            P(view.jx[jm], wire_y(0));
         } else {
-            P(x_in[row], y);
-        }
-        if (e[row].dst == REND_MERGE) {
-            P(X_R, y);
-            P(X_R, down);
-            P(view.jx[jm], down);
-            P(view.jx[jm], wire_y(e[row].drow));
-        } else {
-            P(x_out[row], y);
+            if (e[row].src == REND_SPLIT) {
+                P(view.jx[js], wire_y(e[row].srow));
+                P(view.jx[js], up);
+                P(X_L, up);
+                P(X_L, y);
+            } else {
+                P(x_in[row], y);
+            }
+            if (e[row].dst == REND_MERGE) {
+                P(X_R, y);
+                P(X_R, down);
+                P(view.jx[jm], down);
+                P(view.jx[jm], wire_y(e[row].drow));
+            } else {
+                P(x_out[row], y);
+            }
         }
         int lit = !drag.active && (sel.kind == joint_sel[js] || sel.kind == joint_sel[jm] || drag.joint == js ||
                                    drag.joint == jm || (row == 1 && drag.joint >= 0 && drag.joint < 2));
@@ -1368,6 +1401,11 @@ static void refresh_cells(struct ui_ctx *ui)
     }
     for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
         struct tile_named *n = &s.cells[c];
+        if (route_lane(&p->route, c) == ROUTE_HIDDEN) {     /* the branch: row 2 outside it has no cells */
+            show(n->t.box, 0);
+            continue;
+        }
+        show(n->t.box, 1);
         int slot = slot_at(ui, c), ring = !drag.active && drag.joint < 0 && sel.kind == SEL_CELL && sel.cell == c;
         if (insert) {                       /* the grid as the drop would leave it */
             slot = -1;

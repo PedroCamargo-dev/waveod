@@ -2,6 +2,21 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Não lançado
+
+Duas pistas: a pista B é o ramal entre os dois ◆.
+
+- Em `Duas pistas` a linha de baixo agora só tem posições entre o split e o merge, logo abaixo da pista A: o ramal
+  abre num ◆ e fecha no outro, e o fio desce reto até a linha 2 e sobe reto de volta. Os blocos antes do split
+  (`Pre`) continuam alimentando as duas pistas, e os que vêm depois do merge (`Post`) tocam as duas misturadas; é o
+  jeito de ter um começo de cadeia compartilhado, dois amps lado a lado e a volta para a linha.
+- A pista B acompanha os ◆: arrastar o split reencosta os blocos da linha 2 a partir dele, então eles viajam com o
+  losango; um movimento que não deixa espaço para eles é recusado (`A pista B tem mais blocos que o ramal`).
+- Entrar no modo abre o ramal o suficiente para manter os blocos da linha 2 dentro dele, então nenhum preset perde
+  bloco. Um preset salvo no layout antigo tem os blocos da linha de baixo reencostados no ramal ao carregar, com a
+  mesma ordem e o mesmo som.
+- A grade do Studio, o app Android e o manual seguem o mesmo desenho.
+
 ## v0.6.7
 
 Os medidores da barra superior (IN, OUT L, OUT R e a carga do DSP em todas as telas) e os blocos do CHAIN, maiores,

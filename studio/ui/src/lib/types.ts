@@ -30,7 +30,7 @@ export interface BlockClip extends ClipModel {
 }
 
 export interface Route {
-  mode: number;         // 0 series, 1 parallel, 2 dual L/R
+  mode: number;         // 0 series, 1 parallel (the branch), 2 dual L/R
   split: number;        // first column of lane A
   merge: number;        // column after lane A (parallel)
   joints: number[];     // split balance, level A, level B, merge mix, pan A, pan B (0..100)

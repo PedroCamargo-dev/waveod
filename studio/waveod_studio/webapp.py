@@ -109,18 +109,48 @@ def route_lane(mode, split, merge, cell):
         return HIDDEN
     if mode == 0:
         return PRE
+    col = cell % COLS
     if cell >= COLS:
+        if mode == 1 and (col < split or col >= merge):     # parallel: row 2 only under the branch
+            return HIDDEN
         return LANE_B
     end = COLS if mode == 2 else merge
-    col = cell % COLS
     return PRE if col < split else LANE_A if col < end else POST
 
 
-def route_path(mode, merge):
+def route_path(mode, split, merge):
     if mode == 0:
         return list(range(CELLS))
     end = COLS if mode == 2 else merge
-    return list(range(end)) + list(range(COLS, CELLS)) + list(range(end, COLS))
+    b0 = split if mode == 1 else 0
+    return list(range(end)) + list(range(COLS + b0, COLS + end)) + list(range(end, COLS))
+
+
+def branch_fit(mode, split, merge, cells, order):
+    """route_fit's branch part: a preset stored while lane B was the whole row 2 packs its blocks from the
+    split, so none is lost and the lane keeps the order (the sound stays). The branch only grows when they do
+    not fit, first to the right so PRE keeps its blocks. One already inside keeps its cells as they are.
+    Mutates `cells` and returns the (split, merge) the pedal will play."""
+    if mode != 1:
+        return split, merge
+    slots, outside = [], False
+    for s in order:
+        c = cells[s]
+        if COLS <= c < CELLS:
+            slots.append(s)
+            col = c % COLS
+            outside = outside or col < split or col >= merge
+    if not outside:
+        return split, merge
+    n = len(slots)
+    if n > merge - split:
+        if split + n <= COLS:
+            merge = split + n
+        else:
+            split, merge = COLS - n, COLS
+    for i, s in enumerate(slots):
+        cells[s] = COLS + split + i
+    return split, merge
 
 
 def route_fit(mode, split, merge, cells, order):
@@ -133,6 +163,7 @@ def route_fit(mode, split, merge, cells, order):
     if mode > 2 or split >= COLS or merge <= split or merge > COLS:
         return 0, 1, 4, default()
     cells = list(cells)
+    split, merge = branch_fit(mode, split, merge, cells, order)
     valid = [False] * len(cells)
     seen, ok = set(), True
     chain = set(order)
@@ -146,7 +177,7 @@ def route_fit(mode, split, merge, cells, order):
             continue
         seen.add(c)
         valid[s] = True
-    path = route_path(mode, merge)
+    path = route_path(mode, split, merge)
     if ok:
         by_cell = {cells[s]: s for s in order}
         if [by_cell[c] for c in path if c in by_cell] == list(order):
@@ -270,6 +301,8 @@ def preset_view(index, origin, data):
         lanes = route_lanes(rb, cells, order)
         if lanes:
             mode, split, merge = rb[1], rb[2], rb[3]
+            if lanes['ends'][1]['src'] == E_SPLIT:      # row 2 following the mode: the branch, as on loading
+                split, merge = branch_fit(mode, split, merge, cells, order)
         else:
             mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
     else:

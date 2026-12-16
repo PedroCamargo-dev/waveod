@@ -37,8 +37,11 @@ export const lanesEnd = (r: RouteShape) => (r.mode === DUAL ? COLS : r.merge);
 export function laneOf(r: RouteShape, cell: number) {
   if (r.cells) return r.cells[cell] ?? -1;
   if (r.mode === SERIAL) return LANE.PRE;
-  if (cell >= COLS) return LANE.B;
   const col = cell % COLS;
+  if (cell >= COLS) {
+    if (r.mode === PARALLEL && (col < r.split || col >= r.merge)) return -1;    // only under the branch
+    return LANE.B;
+  }
   return col < r.split ? LANE.PRE : col < lanesEnd(r) ? LANE.A : LANE.POST;
 }
 
@@ -51,7 +54,9 @@ export function path(r: RouteShape) {
   }
   const end = lanesEnd(r);
   for (let c = 0; c < end; c++) out.push(c);
-  for (let c = COLS; c < CELLS; c++) out.push(c);
+  const b0 = r.mode === PARALLEL ? COLS + r.split : COLS;
+  const b1 = r.mode === PARALLEL ? COLS + end : CELLS;
+  for (let c = b0; c < b1; c++) out.push(c);
   for (let c = end; c < COLS; c++) out.push(c);
   return out;
 }

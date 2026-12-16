@@ -2,6 +2,21 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+Two paths: path B is the branch between the two diamonds.
+
+- In `Two paths` the bottom row now has cells only between the split and the merge, right under path A: the branch
+  opens at one ◆ and closes at the other, and the wire drops straight to row 2 and climbs straight back. The blocks
+  before the split (`Pre`) still feed both paths, and the ones after the merge (`Post`) play the two mixed; that is
+  the way to run a shared front end, two amps side by side and back onto the line.
+- Path B slides with the diamonds: dragging the split packs row 2's blocks from it, so they travel with the
+  diamond; a move that leaves them no room is refused (`Path B has more blocks than the branch`).
+- Entering the mode opens the branch wide enough to keep row 2's blocks inside it, so no preset loses a block. A
+  preset saved with the old layout has its bottom-row blocks packed into the branch when it loads, with the same
+  order and the same sound.
+- The Studio's grid, the Android app and the manual follow the same layout.
+
 ## v0.6.7
 
 The top bar's meters (IN, OUT L, OUT R and the DSP load on every screen) and the CHAIN's blocks, bigger, with the

@@ -1107,7 +1107,8 @@ export class DemoBackend implements Backend {
     if (mode === 0) for (let c = 0; c < 12; c++) path.push(c);
     else {
       for (let c = 0; c < end; c++) path.push(c);
-      for (let c = 6; c < 12; c++) path.push(c);
+      const b0 = mode === 1 ? split : 0, b1 = mode === 1 ? end : 6;   // parallel: the branch, only under lane A
+      for (let c = b0; c < b1; c++) path.push(6 + c);
       for (let c = end; c < 6; c++) path.push(c);
     }
     r.order = path.map((c) => r.blocks.find((b) => b.cell === c)?.slot ?? -1).filter((s) => s >= 0);
@@ -1186,10 +1187,26 @@ export class DemoBackend implements Backend {
         dropSlot(a);
         break;
       }
-      case EDIT.ROUTE:
-        r.route = { ...r.route, mode: a, split: Math.max(0, Math.min(5, b)), merge: Math.max(b + 1, Math.min(6, c)) };
+      case EDIT.ROUTE: {
+        let split = Math.max(0, Math.min(5, b)), merge = Math.max(split + 1, Math.min(6, c));
+        // as route_set: entering parallel opens the branch wide enough to keep row 2's blocks inside it
+        if (a === 1 && r.route.mode !== 1)
+          for (const x of r.blocks)
+            if (x.cell >= 6 && x.cell < 12) {
+              split = Math.min(split, x.cell - 6);
+              merge = Math.max(merge, x.cell - 5);
+            }
+        // and lane B packs from the split (branch_pack); it is not taken when there is no room
+        if (a === 1) {
+          const inB = r.order.map((s) => r.blocks.find((x) => x.slot === s))
+            .filter((x): x is Block => !!x && x.cell >= 6 && x.cell < 12);
+          if (inB.length > merge - split) { result = 0; break; }
+          inB.forEach((x, i) => { x.cell = 6 + split + i; });
+        }
+        r.route = { ...r.route, mode: a, split, merge };
         result = 1;
         break;
+      }
       case EDIT.JOINT: r.route.joints[a] = Math.max(0, Math.min(100, b)); break;
       case EDIT.SCENE: this.playScene(r, a); break;
       // the scene menu (protocol 10) and the scenes' blocks and values (protocol 24), as rig.c keeps them

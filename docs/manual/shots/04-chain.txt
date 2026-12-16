@@ -5,10 +5,10 @@ wait:3000 press:MENU wait:400 shot:04_chain
 wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,80 wait:100 move:108,68 wait:300 shot:04_insert up
 # carry the drive down onto the bin at the right of the bar under the blocks
 wait:3000 press:MENU wait:400 down:273,68 wait:400 move:200,130 wait:100 move:420,198 wait:300 shot:04_remove up
-# two paths (tap IN, Two paths), then the split selected
-wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:245,196 wait:400 tap:108,77 wait:300 shot:04_parallel
+# two paths (tap IN, Two paths): two blocks off row 2, then the split dragged to the third slot
+wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:265,196 wait:300 drag:330,140:420,198 wait:300 drag:215,140:420,198 wait:300 drag:42,78:174,78 wait:2600 shot:04_parallel
 # left and right (tap IN, Left and right)
-wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:355,196 wait:400 shot:04_dual
+wait:3000 press:MENU wait:400 tap:17,77 wait:300 tap:345,196 wait:400 shot:04_dual
 # four cables: row 2 starts from the FX return, row 1 ends in the FX send, then row 2's start selected again
 wait:3000 press:MENU wait:400 tap:20,143 wait:300 tap:380,196 wait:400 tap:459,72 wait:300 tap:435,196 wait:400 tap:20,143 wait:300 shot:04_lanes
 # the third row (tap IN, Third row): its start is selected

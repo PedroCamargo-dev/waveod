@@ -112,15 +112,19 @@ Ou gire o **knob MENU** até o bloco e segure o knob apertado até aparecer `Blo
 
 ## Duas pistas, e esquerda e direita
 
-![Duas pistas, com o split selecionado](../images/04_parallel.png)
+![Duas pistas: a pista B logo abaixo da pista A, entre os dois ◆](../images/04_parallel.png)
 
 Toque em `IN` ou num ◆ para ver o caminho do sinal. A barra mostra `Signal path` e quatro opções: três jeitos de o
 sinal passar pelas linhas 1 e 2, e `Third row` ([A terceira linha](#a-terceira-linha)).
 
 - `One path`: uma sequência só, como acima.
 - `Two paths`: o sinal se divide em dois no primeiro ◆ (o split) e volta a se juntar no segundo ◆ (o merge). A pista
-  A é a linha de cima entre os dois ◆; a pista B é a linha de baixo inteira. Os blocos antes do split (`Pre`)
-  alimentam as duas pistas, e os blocos depois do merge (`Post`) tocam as duas misturadas.
+  A é a linha de cima entre os dois ◆; a pista B é a linha de baixo embaixo deles, entre as mesmas duas colunas, e a
+  linha de baixo só tem posições ali. Os blocos antes do split (`Pre`) alimentam as duas pistas, e os blocos depois
+  do merge (`Post`) tocam as duas misturadas. A pista B acompanha os ◆: arraste o split e os blocos dela viajam
+  junto, encostados no split (um movimento que não deixa espaço é recusado). É o jeito de tocar blocos `Pre`, dois
+  amps lado a lado e voltar para a linha, por exemplo gate › compressor › drive › ◆ › amp 1 + cab 1 sobre
+  amp 2 + cab 2 › ◆.
 - `Left and right`: o sinal se divide no ◆ e nunca volta a se juntar. A pista A (o resto da linha de cima) vai para a
   saída esquerda (`OUT L`), a linha de baixo para a direita (`OUT R`).
 

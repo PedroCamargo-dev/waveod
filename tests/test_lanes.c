@@ -152,8 +152,9 @@ static void test_plain(void)
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);
     CHECK(route_plan(&p.route, &pl) && !pl.series && strcmp(steps(&pl), "SRTRRMRO") == 0, "parallel steps (%s)",
           steps(&pl));
-    CHECK(pl.nseg == 4 && seg_is(&pl, ROUTE_PRE, 0, 2) && seg_is(&pl, ROUTE_A, 2, 4) && seg_is(&pl, ROUTE_B, 6, 12) &&
-          seg_is(&pl, ROUTE_POST, 4, 6), "parallel lanes: PRE, A, B, POST");
+    CHECK(pl.nseg == 4 && seg_is(&pl, ROUTE_PRE, 0, 2) && seg_is(&pl, ROUTE_A, 2, 4) &&
+          seg_is(&pl, ROUTE_B, ROUTE_COLS + 2, ROUTE_COLS + 4) && seg_is(&pl, ROUTE_POST, 4, 6),
+          "parallel lanes: PRE, A, B under A, POST");
     route_program(&p, &prog);
     CHECK(prog.n == 8 && prog.op[1].n == 1 && prog.op[3].n == 2 && prog.op[4].n == 1 && prog.op[6].n == 2 &&
           prog.sources == 1u << CSRC_IN, "parallel: the blocks of each lane");
@@ -161,6 +162,7 @@ static void test_plain(void)
     grid(&p, cells, 6, ROUTE_PARALLEL, 0, 6);
     CHECK(route_plan(&p.route, &pl) && pl.nseg == 4 && seg_is(&pl, ROUTE_PRE, 0, 0) && seg_is(&pl, ROUTE_A, 0, 6) &&
           seg_is(&pl, ROUTE_B, 6, 12) && seg_is(&pl, ROUTE_POST, 6, 6), "split at the start, merge at the end");
+
 
     grid(&p, cells, 6, ROUTE_DUAL, 3, 5);
     CHECK(route_plan(&p.route, &pl) && strcmp(steps(&pl), "SRTRORO") == 0 && pl.nseg == 3 && seg_is(&pl, 0, 0, 3) &&
@@ -299,8 +301,9 @@ static void test_third(void)
     CHECK(route_set_in(&p, 2, RIN_SPLIT, 0, 2) && route_set_out(&p, 2, ROUT_MERGE, 1, 3), "a bridge from row 1 to row 2");
     CHECK(route_plan(&p.route, &pl) && pl.nseg == 7 && strcmp(steps(&pl), "SRTRTRRRMRMRO") == 0,
           "bridge steps (%s, %d lanes)", steps(&pl), pl.nseg);
-    CHECK(seg_is(&pl, 0, 0, 1) && seg_is(&pl, 1, 1, 2) && seg_is(&pl, 2, 2, 5) && seg_is(&pl, 3, 6, 9) &&
-          seg_is(&pl, 4, 12, 18) && seg_is(&pl, 5, 9, 12) && seg_is(&pl, 6, 5, 6), "bridge lanes in signal order");
+    CHECK(seg_is(&pl, 0, 0, 1) && seg_is(&pl, 1, 1, 2) && seg_is(&pl, 2, 2, 5) &&
+          seg_is(&pl, 3, ROUTE_COLS + 1, ROUTE_COLS + 3) && seg_is(&pl, 4, 12, 18) &&
+          seg_is(&pl, 5, ROUTE_COLS + 3, ROUTE_COLS + 5) && seg_is(&pl, 6, 5, 6), "bridge lanes in signal order");
 
     /* a loop is refused: mixed into row 1 before the place it is taken from */
     struct preset_route keep = p.route;
@@ -314,7 +317,7 @@ static void test_third(void)
           route_set_out(&p, 2, ROUT_MERGE, 0, 2), "row 3 from row 2 reaches row 1 only after row 2's split");
 
     /* a joint of the plain mode does not move to where the third row could not be played */
-    CHECK(!route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.split == 1, "row 2's split stays before row 3's merge");
+    CHECK(!route_set(&p, ROUTE_PARALLEL, 4, 5) && p.route.split == 1, "row 2's split stays before row 3's merge");
     /* another mode lets the third row go rather than refuse */
     p.route = keep;
     route_apply_order(&p);

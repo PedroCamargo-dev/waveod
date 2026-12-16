@@ -181,12 +181,12 @@ static void test_lanes_of(void)
     CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
     empty(&r);
     CHECK(rig_route(&r, ROUTE_PARALLEL, 1, 4) && route_lane(&r.preset.route, 0) == ROUTE_PRE &&
-          route_lane(&r.preset.route, 2) == ROUTE_A && route_lane(&r.preset.route, ROUTE_COLS) == ROUTE_B &&
+          route_lane(&r.preset.route, 2) == ROUTE_A && route_lane(&r.preset.route, ROUTE_COLS + 1) == ROUTE_B &&
           route_lane(&r.preset.route, 4) == ROUTE_POST, "parallel: PRE | A over B | POST");
     int other = cab(&r, CAB_OTHER);
     int a = rig_place(&r, 1, MENU_AMP, amp(&r, AMP_TWD));           /* lane A */
     int ca = rig_place(&r, 2, MENU_CAB, other);                     /* lane A, after the amp */
-    int cb = rig_place(&r, ROUTE_COLS + 1, MENU_CAB, other);        /* lane B */
+    int cb = rig_place(&r, ROUTE_COLS + 2, MENU_CAB, other);        /* lane B, after the amp */
     int cp = rig_place(&r, 4, MENU_CAB, other);                     /* POST */
     CHECK(a >= 0 && ca >= 0 && cb >= 0 && cp >= 0, "an amp and a cab in lane A, a cab in lane B, a cab after the merge");
     if (a < 0 || ca < 0 || cb < 0 || cp < 0)
@@ -200,7 +200,7 @@ static void test_lanes_of(void)
     g.auto_cab = 0;
     rig_replace(&r, cp, MENU_CAB, other);
     rig_replace(&r, cb, MENU_CAB, other);
-    int b = rig_place(&r, ROUTE_COLS, MENU_AMP, amp(&r, AMP_TWD));
+    int b = rig_place(&r, ROUTE_COLS + 1, MENU_AMP, amp(&r, AMP_TWD));
     CHECK(b >= 0, "an amp in lane B");
     g.auto_cab = 1;
     CHECK(rig_replace(&r, a, MENU_AMP, amp(&r, AMP_HALEN)) == 0 && id_of(&r, ca) == CAB_HALEN &&

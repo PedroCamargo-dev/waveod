@@ -3,8 +3,9 @@
  * at most. The signal passes the cells along a path that depends on the mode:
  *
  *   series    row 1 left to right, then row 2 left to right
- *   parallel  row 1 before the split (PRE), then lane A = row 1 from the split to the merge and lane B = the
- *             whole row 2, mixed at the merge, then row 1 after the merge (POST)
+ *   parallel  row 1 before the split (PRE), then lane A = row 1 from the split to the merge and lane B = row 2's
+ *             same columns, the branch right under it (mixed at the merge), then row 1 after the merge (POST);
+ *             row 2 outside the branch has no cells
  *   dual L/R  PRE as above, then lane A = row 1 from the split to the end (left output) and lane B = row 2
  *             (right output)
  *

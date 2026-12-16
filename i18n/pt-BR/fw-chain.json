@@ -6,6 +6,7 @@
   "fw.chain.merge3": "Merge · linha 3",
   "fw.chain.row3_busy": "A linha 3 ainda tem blocos",
   "fw.chain.not_here": "Não é possível aqui",
+  "fw.chain.branch_full": "A pista B tem mais blocos que o ramal",
   "fw.chain.place_of": "%d de %d",
   "fw.chain.slot_n": "Slot %d",
   "fw.chain.place_row": "Linha %d · %d",

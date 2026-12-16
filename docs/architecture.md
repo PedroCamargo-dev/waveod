@@ -427,9 +427,10 @@ with a cable, and what a preset adds without one ([latency.md](latency.md)).
 
 Not in the original (its audio loop `FUN_00031e18` runs the chain in series on one buffer). waveod places the
 blocks in a grid of 2 rows × 6 cells, one per slot (`model/route.c`); the mode decides the path of the signal:
-series (row 1, then row 2), parallel (PRE, then lane A = row 1 between a split and a merge beside lane B = the
-whole row 2, then POST) or dual L/R (PRE, then lane A = row 1 from the split on to the left output and row 2 to
-the right one). `preset.order` stays the blocks in path order, so everything
+series (row 1, then row 2), parallel (PRE, then lane A = row 1 between the split and the merge and lane B = row 2's
+same columns, the branch right under it, then POST; row 2 outside the branch has no cells, and lane B slides with
+the diamonds packed from the split) or dual L/R (PRE, then lane A = row 1 from the split on to the left output and
+row 2 to the right one). `preset.order` stays the blocks in path order, so everything
 that works by chain position (chain screen, editor protocol, CTRL) is unchanged; the engine gets the number of
 blocks of each lane (`chain_set_route`) and `chain_process` copies the signal after PRE, runs lane A, keeps its
 output, runs lane B on the copy and mixes (merge: mix and pan of each lane) or sends A left and B right. With a

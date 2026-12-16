@@ -3,7 +3,7 @@
   // a tag on its menu's tint (grey when off).
   import { menuInfo } from '../lib/menus';
   import { lanePaths } from '../lib/wires';
-  import { SRC, plainEnds } from '../lib/route';
+  import { PARALLEL, SRC, laneOf, plainEnds } from '../lib/route';
   import { t } from '../lib/i18n.svelte';
   import type { PresetDetail } from '../lib/types';
 
@@ -14,11 +14,13 @@
   const rows = $derived(detail.route.rows === 3 ? 3 : 2);
   const H = $derived(Y1 + (rows - 1) * ROW + 22);
   const YS = $derived([...Array(rows).keys()].map((r) => Y1 + r * ROW));
-  const placed = $derived(detail.blocks.filter((b) => b.cell >= 0 && b.cell < rows * 6));
+  // in parallel row 2 outside the branch has no cell, so it is neither a dot nor a block's place
+  const shown = (cell: number) => cell >= 0 && cell < rows * 6 && laneOf(detail.route, cell) >= 0;
+  const placed = $derived(detail.blocks.filter((b) => shown(b.cell)));
   const row2Used = $derived(placed.some((b) => b.cell >= 6));
   const ends = $derived(detail.route.ends ?? plainEnds(detail.route));
   const wires = $derived(lanePaths({ x0: X0, pitch: PITCH, ys: YS, bus: YS.slice(0, -1).map((y) => y + ROW / 2), inX: 6,
-                                     outX: W - 12, pill: 3, ring: 3, r: 7, pad: 4 },
+                                     outX: W - 12, pill: 3, ring: 3, r: 7, pad: 4, branch: detail.route.mode === PARALLEL },
                                    ends, rows === 2 && ends[1].src === SRC.PREV && !row2Used));
   const cx = (cell: number) => X0 + (cell % 6) * PITCH + PITCH / 2;
   const cy = (cell: number) => YS[Math.floor(cell / 6)] ?? Y1;
@@ -34,7 +36,7 @@
     {#each wires.joints as j (j.which)}
       <rect x={j.x - 3.5} y={j.y - 3.5} width="7" height="7" transform="rotate(45 {j.x} {j.y})" class="joint" />
     {/each}
-    {#each [...Array(rows * 6).keys()].filter((c) => !placed.some((b) => b.cell === c)) as c (c)}
+    {#each [...Array(rows * 6).keys()].filter((c) => shown(c) && !placed.some((b) => b.cell === c)) as c (c)}
       <circle cx={cx(c)} cy={cy(c)} r="2" class="dot" />
     {/each}
   </svg>

@@ -4,7 +4,9 @@
 // the destinations' column. A pill is a real input or output (IN, RTN, AUX; OUT, SND), a ring a link to another
 // row: it goes on from the row above (series), is a copy taken at a split (a diamond on that row), or is mixed in
 // at a merge. The plain modes are the same thing (plainEnds): parallel is row 2 from a split to a merge of row 1,
-// dual L/R row 2 from a split to an output of its own.
+// dual L/R row 2 from a split to an output of its own. In parallel row 2 only exists between the split and the
+// merge (the branch), so its wire drops straight down from the split's diamond, runs under lane A and climbs
+// straight up to the merge's diamond: no trip round the sources' and destinations' columns.
 
 import { DST, SRC, type RowEnd } from './route';
 export interface LaneGeometry {
@@ -18,6 +20,7 @@ export interface LaneGeometry {
   ring: number;     // a ring's radius
   r: number;        // corner radius
   pad: number;      // how far the U-turns stand off the grid
+  branch?: boolean; // parallel: row 2, from a split straight to a merge, stays under lane A
 }
 
 export type JointName = 'split' | 'merge' | 'split3' | 'merge3';
@@ -26,7 +29,7 @@ export interface JointMark { which: JointName; row: number; col: number; x: numb
 
 /** `fold`: series with nothing in row 2 is drawn as one row straight to the output (row 2's ring stays, loose) */
 export function lanePaths(g: LaneGeometry, ends: RowEnd[], fold: boolean) {
-  const { x0, pitch, ys, bus, inX, outX, pill, ring, r, pad } = g;
+  const { x0, pitch, ys, bus, inX, outX, pill, ring, r, pad, branch } = g;
   const xend = x0 + 6 * pitch;
   const paths: string[] = [], marks: EndMark[] = [], joints: JointMark[] = [];
 
@@ -45,6 +48,13 @@ export function lanePaths(g: LaneGeometry, ends: RowEnd[], fold: boolean) {
   ends.forEach((e, row) => {
     const y = ys[row], third = row === 2;
     if (e.src === SRC.OFF) return;
+    // branch: row 2 is only the cells between the two diamonds, and its wire never leaves them
+    if (branch && row === 1 && e.src === SRC.SPLIT && e.dst === DST.MERGE) {
+      const sp = at('split'), me = at('merge');
+      paths.push(`M${sp.x} ${sp.y}V${y - r}a${r} ${r} 0 0 0 ${r} ${r}H${me.x - r}` +
+                 `a${r} ${r} 0 0 0 ${r} ${-r}V${me.y}`);
+      return;                             // the diamonds, drawn with the joints, are its marks
+    }
     const linked = e.src === SRC.PREV || e.src === SRC.SPLIT;
     const folded = fold && row === 1;
     marks.push({ row, out: false, pill: !linked, kind: e.src, pan: 50, x: inX, y, loose: folded });

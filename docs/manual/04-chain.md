@@ -107,15 +107,19 @@ Or turn the **MENU knob** to the block and hold the knob down until `Block remov
 
 ## Two paths, and left and right
 
-![Two paths, with the split selected](images/04_parallel.png)
+![Two paths: path B right under path A, between the two diamonds](images/04_parallel.png)
 
 Tap `IN` or a ◆ to see the signal path. The bar shows `Signal path` and four choices: three ways to run rows 1 and 2,
 and `Third row` ([The third row](#the-third-row)).
 
 - `One path`: one line, as above.
 - `Two paths`: the signal splits in two at the first ◆ (the split) and comes back together at the second ◆ (the
-  merge). Path A is the top row between the two ◆; path B is the whole bottom row. The blocks before the split
-  (`Pre`) feed both paths, and the blocks after the merge (`Post`) play the two mixed.
+  merge). Path A is the top row between the two ◆; path B is the bottom row under them, between the same two
+  columns, and the bottom row has cells only there. The blocks before the split (`Pre`) feed both paths, and the
+  blocks after the merge (`Post`) play the two mixed. Path B follows the diamonds: drag the split and its blocks
+  travel with it, packed from the split (a move that leaves them no room is refused). That is the way to run
+  `Pre` blocks, two amps side by side and back onto the line, for example gate › compressor › drive › ◆ ›
+  amp 1 + cab 1 over amp 2 + cab 2 › ◆.
 - `Left and right`: the signal splits at the ◆ and never comes back together. Path A (the rest of the top row) goes
   to the left output (`OUT L`), the bottom row to the right one (`OUT R`).
 

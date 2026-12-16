@@ -51,13 +51,80 @@ void test_route(void)
     route_counts(&p, lanes);
     CHECK(lanes[0] == 1 && lanes[1] == 2 && lanes[2] == 1 && lanes[3] == 2, "parallel lanes %d %d %d %d", lanes[0],
           lanes[1], lanes[2], lanes[3]);
-    CHECK(route_lane(&p.route, ROUTE_COLS) == ROUTE_B && route_lane(&p.route, ROUTE_CELLS_V1 - 1) == ROUTE_B,
-          "lane B is the whole second row");
+    CHECK(route_lane(&p.route, ROUTE_COLS) == ROUTE_HIDDEN && route_lane(&p.route, ROUTE_COLS + 2) == ROUTE_B &&
+              route_lane(&p.route, ROUTE_CELLS_V1 - 1) == ROUTE_HIDDEN,
+          "lane B is row 2 between the diamonds");
     int lo, hi;
     route_split_range(&p, &lo, &hi);
     CHECK(lo == 0 && hi == 3, "the split stays before the merge (%d..%d)", lo, hi);
     route_merge_range(&p, &lo, &hi);
     CHECK(lo == 3 && hi == ROUTE_COLS, "the merge stays after the split (%d..%d)", lo, hi);
+
+    /* lane B is row 2 under lane A, between the same two diamonds */
+    static const int8_t br[] = { 0, 1, ROUTE_COLS + 2, ROUTE_COLS + 3, 2, 3 };
+    grid(&p, br, 6, ROUTE_PARALLEL, 2, 4);
+    CHECK(route_lane(&p.route, ROUTE_COLS) == ROUTE_HIDDEN && route_lane(&p.route, ROUTE_COLS + 2) == ROUTE_B &&
+              route_lane(&p.route, ROUTE_COLS + 3) == ROUTE_B && route_lane(&p.route, ROUTE_COLS + 4) == ROUTE_HIDDEN,
+          "parallel: row 2 has cells only between the diamonds");
+    static const int8_t brorder[] = { 0, 1, 4, 5, 2, 3 };
+    CHECK(order_is(&p, brorder, 6), "parallel order: PRE, lane A, lane B under it, POST");
+    route_counts(&p, lanes);
+    CHECK(lanes[0] == 2 && lanes[1] == 2 && lanes[2] == 2 && lanes[3] == 0, "parallel lanes %d %d %d %d",
+          lanes[0], lanes[1], lanes[2], lanes[3]);
+    struct route_plan pl;
+    CHECK(route_plan(&p.route, &pl) && pl.nseg == 4 && pl.seg[0].first == 0 && pl.seg[0].end == 2 &&
+              pl.seg[1].first == 2 && pl.seg[1].end == 4 && pl.seg[2].first == ROUTE_COLS + 2 &&
+              pl.seg[2].end == ROUTE_COLS + 4 && pl.seg[3].first == 4 && pl.seg[3].end == 6,
+          "parallel plan: PRE, A, B under A, POST");
+
+    /* lane B slides with the branch: the blocks move packed from the new split, and do not fit when short */
+    grid(&p, br, 6, ROUTE_PARALLEL, 2, 4);      /* lane B at cells 8 and 9 (columns 2, 3) */
+    CHECK(route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.cell[2] == ROUTE_COLS + 3 && p.route.cell[3] == ROUTE_COLS + 4 &&
+              route_lane(&p.route, ROUTE_COLS + 3) == ROUTE_B,
+          "the branch slides lane B from its split");
+    grid(&p, br, 6, ROUTE_PARALLEL, 2, 4);
+    CHECK(!route_set(&p, ROUTE_PARALLEL, 3, 4) && p.route.split == 2 && p.route.cell[2] == ROUTE_COLS + 2,
+          "two row 2 blocks do not fit one cell of the branch");
+    /* entering the mode opens the branch wide enough to keep row 2's blocks inside it */
+    grid(&p, cells, 6, ROUTE_SERIAL, 0, 0);
+    CHECK(route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.mode == ROUTE_PARALLEL && p.route.split == 2 &&
+              p.route.cell[3] == ROUTE_COLS + 2,
+          "entering the mode widens the branch instead of stranding the block");
+    grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
+
+    /* a preset stored while lane B was the whole row 2: the lane packs into the branch, PRE keeps its blocks */
+    preset_clear(&p, "O");
+    for (int i = 0; i < 5; i++)
+        p.slot[i].menu = 1;
+    p.route.mode = ROUTE_PARALLEL;
+    p.route.split = 2;
+    p.route.merge = 4;
+    p.route.cell[0] = 0;
+    p.route.cell[1] = 2;
+    p.route.cell[2] = 3;
+    p.route.cell[3] = ROUTE_COLS;
+    p.route.cell[4] = ROUTE_COLS + 1;
+    for (int i = 0; i < 5; i++)
+        p.order[i] = (int8_t)i;
+    p.count = 5;
+    route_fit(&p);
+    static const int8_t oldpar[] = { 0, 1, 2, 3, 4 };
+    CHECK(p.route.split == 2 && p.route.merge == 4 && p.route.cell[3] == ROUTE_COLS + 2 &&
+              p.route.cell[4] == ROUTE_COLS + 3 && order_is(&p, oldpar, 5),
+          "a stored parallel packs lane B into the branch");
+    p.route.cell[3] = ROUTE_COLS + 3;           /* the same preset where two blocks do not fit: the branch grows */
+    p.route.cell[4] = ROUTE_COLS + 4;
+    p.route.split = 3;
+    p.route.merge = 4;
+    route_fit(&p);
+    CHECK(p.route.split == 3 && p.route.merge == 5 && p.route.cell[3] == ROUTE_COLS + 3,
+          "a short branch grows to the right (%d..%d)", p.route.split, p.route.merge);
+    p.route.split = 5;
+    p.route.merge = 6;
+    route_fit(&p);
+    CHECK(p.route.split == 4 && p.route.merge == 6, "and to the left when there is no room (%d..%d)", p.route.split,
+          p.route.merge);
+    grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
 
     /* dual: the lanes run to the end */
     CHECK(route_set(&p, ROUTE_DUAL, 2, 4), "to dual");
@@ -71,7 +138,9 @@ void test_route(void)
     static const int8_t ser[] = { 0, 1, 2, 4, 5, 3 };
     CHECK(order_is(&p, ser, 6) && p.route.split == 2 && p.route.merge == 4, "series, the joints kept for later");
 
-    /* the merge always after the split */
+    /* the merge always after the split (nothing in row 2, so the branch has no blocks to keep) */
+    static const int8_t row1_only[] = { 0, 1, 2, 3 };
+    grid(&p, row1_only, 4, ROUTE_SERIAL, 2, 4);
     route_set(&p, ROUTE_PARALLEL, 5, 3);
     CHECK(p.route.split == 5 && p.route.merge == 6, "split %d merge %d", p.route.split, p.route.merge);
 
@@ -85,6 +154,14 @@ void test_route(void)
     rec[0x3d4 + 12] ^= 1;
     CHECK(preset_decode(rec, &q) == 0 && !q.route.stored && q.route.mode == ROUTE_SERIAL,
           "a changed byte (the original rewrote them): series of the order");
+
+    /* the parallel stored the same way */
+    grid(&p, br, 6, ROUTE_PARALLEL, 2, 4);
+    p.route.joint[JOINT_BALANCE] = 30;
+    preset_encode(&p, 7, rec);
+    CHECK(preset_decode(rec, &q) == 0 && q.route.stored && q.route.mode == ROUTE_PARALLEL && q.route.split == 2 &&
+              q.route.merge == 4 && q.route.joint[JOINT_BALANCE] == 30 && memcmp(q.route.cell, p.route.cell, 6) == 0,
+          "the parallel in the CTRL display bytes");
 
     /* changed by position (the PC editor): the blocks keep their lanes, packed in the new order */
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);
@@ -100,7 +177,7 @@ void test_route(void)
     p.order[4] = 6;
     p.count = 7;
     route_fit(&p);
-    CHECK(p.route.cell[6] == ROUTE_COLS + 1 && route_lane(&p.route, p.route.cell[6]) == ROUTE_B,
+    CHECK(p.route.cell[6] == ROUTE_COLS + 3 && route_lane(&p.route, p.route.cell[6]) == ROUTE_B,
           "a block inserted by position joins the lane before it");
 
     static const int8_t tight[] = { 0, 2, ROUTE_COLS + 2 };
@@ -205,8 +282,8 @@ void test_route_insert(void)
     CHECK(insert_ok(&p, 2, ROUTE_PRE, 1, ROUTE_INSERT_OK, 1) && p.route.cell[2] == 1 && p.route.cell[1] == 2,
           "series with gaps: the empty cell at the gap taken, the rest stays");
 
-    /* parallel, split 2, merge 4: PRE 0-1, A 2-3, POST 4-5, B the second row */
-    const int8_t par[] = { 0, 1, 2, 3, 6, 7, 4 };
+    /* parallel, split 2, merge 4: PRE 0-1, A 2-3, POST 4-5, B row 2's columns 2-3 */
+    const int8_t par[] = { 0, 1, 2, 3, 8, 9, 4 };
     grid(&p, par, 7, ROUTE_PARALLEL, 2, 4);
     CHECK(insert_ok(&p, 5, ROUTE_A, 1, ROUTE_INSERT_FULL, 0) && insert_ok(&p, 5, ROUTE_PRE, 2, ROUTE_INSERT_FULL, 0),
           "parallel: a full lane takes nothing from another one (the split stays)");

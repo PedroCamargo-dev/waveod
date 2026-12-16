@@ -30,7 +30,8 @@
   const FIELDS: Record<CompareResult['fields'][number]['key'], MsgKey> = {
     name: 'cmp.f_name', volume: 'cmp.f_volume', bpm: 'cmp.f_bpm', route: 'cmp.f_route', style: 'cmp.f_style',
   };
-  const ROUTES: Record<string, MsgKey> = { 'série': 'preset.route_series', 'paralelo': 'preset.route_parallel', 'dual L/R': 'preset.route_dual' };
+  const ROUTES: Record<string, MsgKey> = { 'série': 'preset.route_series', 'paralelo': 'preset.route_parallel',
+                                           'dual L/R': 'preset.route_dual' };
   const fieldText = (key: string, v: string | number | null) =>
     v === null || v === '' ? '–' : key === 'route' && ROUTES[String(v)] ? t(ROUTES[String(v)]) : String(v);
 

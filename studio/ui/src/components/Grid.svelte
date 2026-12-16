@@ -1,9 +1,10 @@
 <script lang="ts">
   // The chain as the pedal lays it out: rows of 6 cells (src/model/route.h), 2 of them, or 3 with the third row
-  // on. Series runs row 1 then row 2; parallel splits row 1 at `split` into lane A (up to `merge`) and lane B (the
-  // whole row 2); dual L/R sends lane A to the left output and row 2 to the right one. With lanes (protocol 18)
-  // each row may also have a source and a destination of its own: the marks at the rows' ends (lib/wires.ts
-  // lanePaths) say what they are and take a click to change them.
+  // on. Series runs row 1 then row 2; parallel splits row 1 at `split` into lane A (up to `merge`), with lane B on
+  // row 2's same columns right under it (the branch; row 2 has cells between `split` and `merge` and none outside);
+  // dual L/R sends lane A to the left output and row 2 to the right one. With lanes
+  // (protocol 18) each row may also have a source and a destination of its own: the marks at the rows' ends
+  // (lib/wires.ts lanePaths) say what they are and take a click to change them.
   import Icon from './Icon.svelte';
   import BlockMenu from './BlockMenu.svelte';
   import { menuInfo } from '../lib/menus';
@@ -12,7 +13,7 @@
   import { sceneDiff } from '../lib/scenes';
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import type { Block } from '../lib/types';
-  import { DST, RIN, ROUT, SRC, laneCells, laneOf, plainEnds, routeInsert, type RouteShape, type RowEnd } from '../lib/route';
+  import { DST, PARALLEL, RIN, ROUT, SRC, laneCells, laneOf, plainEnds, routeInsert, type RouteShape, type RowEnd } from '../lib/route';
 
   // a cell is PITCH wide; the block in it a BW x BH tile, its menu, icon and name inside (no label under it)
   const PITCH = 152, X0 = 80, BW = 128, BH = 80;
@@ -144,14 +145,22 @@
   function gapTarget(row: number, g: number, left: boolean) {
     const cl = g > 0 ? row * 6 + g - 1 : -1, cr = g < 6 ? row * 6 + g : -1;
     const ll = cl >= 0 ? laneOf(stored, cl) : -1, lr = cr >= 0 ? laneOf(stored, cr) : -1;
-    if (cl >= 0 && (cr < 0 || ll === lr || left)) return { lane: ll, at: laneCells(stored, ll).indexOf(cl) + 1 };
+    if (ll < 0 && lr < 0) return null;                    // no cell either side (row 2 outside the branch)
+    if (ll >= 0 && (lr < 0 || ll === lr || left)) return { lane: ll, at: laneCells(stored, ll).indexOf(cl) + 1 };
     return { lane: lr, at: laneCells(stored, lr).indexOf(cr) };
+  }
+  /** the gaps of a row: in parallel row 2 only has the ones inside the branch */
+  function gapCols(row: number) {
+    const all = [0, 1, 2, 3, 4, 5, 6];
+    if (stored.mode !== PARALLEL || row !== 1) return all;
+    return all.filter((g) => g >= stored.split && g <= stored.merge);
   }
   function gapOver(e: DragEvent, row: number, g: number) {
     if (dragSlot < 0) return;
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const tgt = gapTarget(row, g, e.clientX < r.left + r.width / 2);
-    if (!gap || gap.row !== row || gap.g !== g || gap.lane !== tgt.lane || gap.at !== tgt.at) gap = { row, g, ...tgt };
+    if (!tgt) gap = null;
+    else if (!gap || gap.row !== row || gap.g !== g || gap.lane !== tgt.lane || gap.at !== tgt.at) gap = { row, g, ...tgt };
     over = -1;
     if (plan?.kind === 'ok') e.preventDefault();
     else if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
@@ -193,7 +202,7 @@
   // series with nothing in row 2: one row straight to the output
   const fold = $derived(rows === 2 && ends[1].src === SRC.PREV && !row2Used);
   const wires = $derived(lanePaths({ x0: X0, pitch: PITCH, ys: YS, bus: BUSES, inX: IN_X, outX: OUT_X, pill: PILL_W / 2,
-                                     ring: RING, r: 14, pad: 6 }, ends, fold));
+                                     ring: RING, r: 14, pad: 6, branch: stored.mode === PARALLEL && (lanes?.holds ?? true) }, ends, fold));
   const SRC_TEXT: Record<number, string> = { [SRC.IN]: 'IN', [SRC.RTN]: 'RTN', [SRC.AUX]: 'AUX' };
   const markText = (m: EndMark) =>
     !m.pill ? '' : !m.out ? SRC_TEXT[m.kind] ?? '' : m.kind === DST.SND ? 'SND' : m.pan === 0 ? 'L' : m.pan === 100 ? 'R' : 'OUT';
@@ -246,7 +255,8 @@
       else void studio.choose(menu, index, cell);
     }
   }
-  const cells = $derived([...Array(rows * 6).keys()]);
+  // the cells the routing has: in parallel row 2 outside the branch does not exist (laneOf -1)
+  const cells = $derived([...Array(rows * 6).keys()].filter((c) => laneOf(stored, c) >= 0));
 </script>
 
 <div class="fit" bind:this={box}>
@@ -350,7 +360,7 @@
     {#if dragSlot >= 0}
       <!-- the gaps a dragged block can be inserted into, over the blocks' edges -->
       {#each [...Array(rows).keys()] as row (row)}
-        {#each [0, 1, 2, 3, 4, 5, 6] as g (g)}
+        {#each gapCols(row) as g (g)}
           <div class="gap" style:left="{X0 + g * PITCH - GAP_W / 2}px" style:top="{cy(row * 6) - BH / 2 - 8}px"
                style:width="{GAP_W}px" style:height="{BH + 16}px" role="presentation"
                ondragover={(e) => gapOver(e, row, g)} ondragleave={() => (gap = null)} ondrop={gapDrop}></div>
@@ -377,7 +387,8 @@
     {#if stored.mode !== 0 && (lanes?.holds ?? true)}
       {@const split = wires.joints.find((j) => j.which === 'split')}
       <span class="lane" style:left="{(split?.x ?? X0) + 14}px" style:top="{YS[0] - BH / 2 - 20}px">{t('grid.path_a')}</span>
-      <span class="lane" style:left="{X0 + 14}px" style:top="{YS[1] - BH / 2 - 20}px">{t('grid.path_b')}</span>
+      <span class="lane" style:left="{(stored.mode === PARALLEL && split ? split.x : X0) + 14}px"
+            style:top="{YS[1] - BH / 2 - 20}px">{t('grid.path_b')}</span>
     {/if}
   </div>
 </div>
@@ -386,7 +397,7 @@
   <BlockMenu x={ctxMenu.x} y={ctxMenu.y} slot={ctxMenu.slot} cell={ctxMenu.cell} onclose={closeMenu} />
 {/if}
 <style>
-  /* the routing: a label, the three modes as segments, the third row as a switch */
+  /* the routing: a label, the modes as segments, the third row as a switch */
   .routing { display: flex; align-items: center; gap: 10px; min-width: 520px; flex: none; }
   .rlabel { font-size: 13px; color: var(--quiet); }
   .segs { display: flex; gap: 2px; height: 30px; padding: 3px; border-radius: 15px; background: var(--surface); }

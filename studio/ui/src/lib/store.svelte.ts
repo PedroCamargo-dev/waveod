@@ -12,7 +12,7 @@ import type {
   PresetDetail, PresetEntry, Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
-import { DST, RP, SRC, movesTo, routeInsert, type RouteShape } from './route';
+import { DST, RP, SRC, laneOf, movesTo, routeInsert, type RouteShape } from './route';
 import type { JointName } from './wires';
 
 export type Selection =
@@ -669,8 +669,12 @@ class Studio {
   }
 
   private firstFreeCell() {
+    const shape = this.shape;
+    if (!shape) return -1;
     const used = new Set(this.rig?.blocks.map((b) => b.cell));
-    for (let c = 0; c < (this.rig?.lanes?.rows ?? 2) * 6; c++) if (!used.has(c)) return c;
+    // a cell the routing does not have (row 2 outside a branch) is no place for a model
+    for (let c = 0; c < (this.rig?.lanes?.rows ?? 2) * 6; c++)
+      if (!used.has(c) && laneOf(shape, c) >= 0) return c;
     return -1;
   }
 
@@ -711,8 +715,13 @@ class Studio {
   async route(mode: number, split?: number, merge?: number) {
     const r = this.rig?.route;
     if (!r) return;
-    await this.edit(EDIT.ROUTE, mode, split ?? r.split, merge ?? r.merge, 0, true);
+    const want = { mode, split: split ?? r.split, merge: merge ?? r.merge };
+    const res = await this.edit(EDIT.ROUTE, want.mode, want.split, want.merge, 0, true);
     await this.refresh(true);
+    const now = this.rig?.route;
+    // a routing the pedal will not play (a branch row 2 losing its blocks, a third row whose hang it needs): say so
+    if (res && res.result <= 0 && now &&
+        (now.mode !== want.mode || now.split !== want.split || now.merge !== want.merge)) this.say(t('grid.not_here'));
   }
 
   /** a routing parameter (lib/route.ts RP: the joints, the third row's, a row's levels and pan), 0..100 */
@@ -736,8 +745,12 @@ class Studio {
   /** a mode chip: with lanes the mode as a whole, rows 1 and 2 linked as it says again */
   async mode(mode: number) {
     if (!this.canLanes) return this.route(mode);
-    await this.edit(EDIT.MODE, mode, 0, 0, 0, true);
+    const was = this.rig?.route.mode;
+    const res = await this.edit(EDIT.MODE, mode, 0, 0, 0, true);
     await this.refresh(true);
+    // e.g. row 2 has blocks the new mode leaves without a cell: the pedal keeps the mode it had
+    if (res && res.result <= 0 && was !== undefined && was !== mode && this.rig?.route.mode !== mode)
+      this.say(t('grid.not_here'));
   }
 
   /** the third row on (beside the others: a copy of the input, mixed in at the end) or off (an empty one only) */
