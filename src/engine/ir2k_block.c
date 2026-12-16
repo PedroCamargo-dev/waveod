@@ -62,18 +62,26 @@ struct ir2k_state {
     int head;                                   /* newest input spectrum */
 };
 
+/* the block's two parameters, after the Clone entry's five: the cuts the Cab / User IR policy puts on an IR */
+static const struct wvfx_param params[2] = {
+    { "Low Cut", 19.0f, 2000.0f, 1.0f, 19.0f, K_LOW_CUT, 0, 0, 0, 0, 0 },
+    { "High Cut", 2000.0f, 20001.0f, 1.0f, 20001.0f, K_HIGH_CUT, 0, 0, 0, 0, 0 },
+};
+enum { P_LOW_CUT, P_HIGH_CUT };
+
 /* The cut knobs as the original's policy takes them: below 20 Hz the low cut is 19 and above 20 kHz the high cut
-   20001. A knob outside its parameter's own range - 0 in a preset from the original app, which never wrote a Clone
-   slot's knobs 5 and 6, or another effect's value - reads the parameter's default (no cut), so an IR2K never plays
-   through a filter designed at 0 Hz (a high cut there is silence). */
+   20001 (the parameters' defaults). A knob outside its parameter's own range - 0 in a preset from the original app,
+   which never wrote a Clone slot's knobs 5 and 6, or another effect's value - reads that default too, so an IR2K
+   never plays through a filter designed at 0 Hz (a high cut there is silence). */
 static float low_cut_of(float k)
 {
-    return k < 20.0f ? 19.0f : k > 2000.0f ? 2000.0f : k;
+    return k < 20.0f ? params[P_LOW_CUT].def
+         : k > params[P_LOW_CUT].max ? params[P_LOW_CUT].max : k;
 }
 
 static float high_cut_of(float k)
 {
-    return k < 2000.0f ? 20001.0f : k > 20000.0f ? 20001.0f : k;
+    return k < params[P_HIGH_CUT].min || k > params[P_HIGH_CUT].max ? params[P_HIGH_CUT].def : k;
 }
 
 /* the two filters, as engine/cabir.c and the original design them */
@@ -160,6 +168,8 @@ static int init(void *state, void *buffer, const struct wvfx_env *env, const flo
     const struct ir2k_header *h = (const struct ir2k_header *)env->data;
     if (h->sample_rate != (uint32_t)env->rate)
         return -1;                              /* another rate would play at the wrong pitch */
+    if (env->max_frames != BLOCK)
+        return -1;                              /* the partitions are fixed at 64: another block size fails the slot */
     if (rfft_init(&s->fft, 2 * BLOCK, s->fft_mem) != 0)
         return -1;
     spectra(s, (const uint8_t *)env->data + IR2K_HEADER);
@@ -197,7 +207,7 @@ static void process(void *state, const struct wvfx_io *io)
 {
     struct ir2k_state *s = state;
     if (!io->enabled || io->frames != BLOCK)
-        return;                                 /* the partitions are fixed: the engine gives 64-frame blocks */
+        return;                                 /* init refused anything but the 64-frame blocks the engine gives */
     /* a changed cut: the knob brought inside its range, as Init takes it */
     float lo = low_cut_of(io->knobs[K_LOW_CUT]), hi = high_cut_of(io->knobs[K_HIGH_CUT]);
     if (lo != s->seen_low)
@@ -225,12 +235,6 @@ static void process(void *state, const struct wvfx_io *io)
         io->io[2 * i] = io->io[2 * i + 1] = v;
     }
 }
-
-/* the block's two parameters, after the Clone entry's five: the cuts the Cab / User IR policy puts on an IR */
-static const struct wvfx_param params[2] = {
-    { "Low Cut", 19.0f, 2000.0f, 1.0f, 19.0f, K_LOW_CUT, 0, 0, 0, 0, 0 },
-    { "High Cut", 2000.0f, 20001.0f, 1.0f, 20001.0f, K_HIGH_CUT, 0, 0, 0, 0, 0 },
-};
 
 const struct wvfx_desc ir2k_block = {
     .magic = WVFX_MAGIC,

@@ -964,7 +964,7 @@ static void load_graph(void)
             return;
         }
     } else {
-        ok = capture_result_ir(s.ir, CAP_IR_TAPS, &direct) == 0;
+        ok = capture_result_ir(s.ir, n, &direct) == 0;      /* 1024, or 2048 for a Clone · 2048 save */
     }
     if (ok) {
         for (int i = 0; i < n; i++) {

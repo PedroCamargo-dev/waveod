@@ -326,8 +326,10 @@ page writes it (Clone · 2048, docs/tone_capture.md); the User IR slots keep the
 - **What it runs:** the left input through the IR, on both outputs, as the original's Cab module does — uniformly
   partitioned overlap-save with **32 partitions of 64** (the 128-point real FFT), the same level law and the same
   two filters as the Cab / User IR engine (`engine/cabir.c`), so an IR heard here has the volume of the same IR in
-  a User IR slot. A record whose magic, version, tap count, rate or CRC (of the header and the taps) is wrong does
-  not run: the slot passes the signal, never a wrong cabinet.
+  a User IR slot. The partitions are fixed at 64 frames (what the audio engine gives), and `init` refuses a caller
+  whose largest block is another size, so such a slot fails like a damaged record rather than passing unprocessed.
+  A record whose magic, version, tap count, rate or CRC (of the header and the taps) is wrong does not run either:
+  the slot passes the signal, never a wrong cabinet.
 - **Knobs:** the Clone entry's Volume (knob 1, the level) and the block's own two, after the entry's five — 7 in
   all, inside the presets' limit:
 
@@ -346,7 +348,7 @@ page writes it (Clone · 2048, docs/tone_capture.md); the User IR slots keep the
 - **State:** 34 816 B in the state pool per instance (the IR's and the input's spectra, 32 × 130 floats each, and
   the 128-sample history), no buffer; cabir's 1024-tap state is 30 896 B. The FFT's tables live in the state too
   (224 words), so the block has no mutable static.
-- **Code:** 1 560 B of Thumb-2 (`init` 536, `process` 1 024) and 136 B of constants, measured by compiling the file
+- **Code:** 1 624 B of Thumb-2 (`init` 616, `process` 1 008) and 136 B of constants, measured by compiling the file
   for `thumbv7em` with clang `-Os` (no Arm toolchain in this environment: an estimate, not the linker's number).
   The whole audio path is in ITCM, as the other engine blocks'.
 

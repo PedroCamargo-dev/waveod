@@ -26,6 +26,11 @@
  * The taps are the take's impulse response from CAP_IR_PRE (8) taps before the direct sound, zero-padded past the
  * deconvolution's block, normalised to a 0.95 peak and quantised as a User IR slot is (engine/capture.c
  * capture_ir2k_to_clone); the block decodes them as value x 2^-23.
+ *
+ * `name` and `peak` are the record describing itself: the slot's name as it was stored (the directory's copy is
+ * what the catalog and the screens read) and the direct sound's lag in the take, in samples - a position, not a
+ * level (the taps are already normalised) - kept for a diagnostic or a later reader of the file. The block reads
+ * neither.
  */
 #pragma once
 

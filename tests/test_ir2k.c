@@ -292,6 +292,10 @@ static void test_refused(void)
     env.data_size = IR2K_BYTES;
     env.rate = 48000.0f;
     CHECK(d->init(state, 0, &env, k) != 0, "another rate: refused");
+    env.rate = (float)IR2K_RATE;
+    env.max_frames = 32;                          /* the partitions are fixed at 64: the slot fails, not passes */
+    CHECK(d->init(state, 0, &env, k) != 0, "32-frame blocks: refused at init");
+    env.max_frames = FRAMES;
     blob[0] = 'X';
     CHECK(init_block(d, IR2K_BYTES, k) != 0, "another magic: refused");
     make_ir2k(ir);
