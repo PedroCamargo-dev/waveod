@@ -126,6 +126,30 @@ void test_route(void)
           p.route.merge);
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
 
+    /* dropping at the end of a full lane opens the grid there too (the drag's own insert) */
+    preset_clear(&p, "M");
+    for (int i = 0; i < 8; i++)
+        p.slot[i].menu = 1;
+    p.route.mode = ROUTE_PARALLEL;
+    p.route.cols = ROUTE_COLS;
+    p.route.split = 0;
+    p.route.merge = 1;                          /* A: col 0, B: row 2 col 0, POST: the rest of the row */
+    p.route.cell[0] = 0;
+    p.route.cell[1] = ROUTE_COLS;
+    for (int i = 2; i < 7; i++)
+        p.route.cell[i] = (int8_t)(i - 1);      /* POST full: cells 1..5 */
+    for (int i = 0; i < 7; i++)
+        p.order[i] = (int8_t)i;
+    p.count = 7;
+    p.route.cell[7] = 0;                        /* the block carried: it leaves its cell when it is inserted */
+    struct preset_route rr = p.route;
+    for (int i = 8; i < PRESET_SLOTS; i++)
+        rr.cell[i] = -1;
+    CHECK(route_insert(&p, &rr, 7, ROUTE_POST, 5) == ROUTE_INSERT_FULL, "a full POST lane takes nothing");
+    CHECK(route_make_room(&rr, ROUTE_POST) && rr.cols == ROUTE_COLS + 1, "the grid opens a column for it");
+    CHECK(route_insert(&p, &rr, 7, ROUTE_POST, 5) == ROUTE_INSERT_OK && rr.cell[7] >= 0,
+          "and the block lands at the end of the row");
+
     /* a chain that does not fit opens the grid: nine blocks fill the branch at six columns, the tenth needs seven */
     static const int8_t nine[] = { 0, 1, 2, 3, 4, 8, 9, 10, 5 };
     grid(&p, nine, 9, ROUTE_PARALLEL, 2, 5);

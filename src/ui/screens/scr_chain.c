@@ -140,7 +140,7 @@ static struct {
     lv_obj_t *graph;
     struct wire w[ROUTE_ROWS];      /* row 1 (with row 2 in series), row 2, row 3 */
     lv_obj_t *ends[2 * ROUTE_ROWS], *end_text[2 * ROUTE_ROWS];
-    uint8_t laid;                   /* the rows the cells are laid for */
+    uint8_t laid, laid_cols;        /* the rows and columns the cells are laid for */
     struct tile_named cells[ROUTE_CELLS];
     lv_obj_t *joint_hit[JOINTS], *joints[JOINTS];
     struct tile_named fly;          /* the carried block, on the top layer */
@@ -399,6 +399,8 @@ static void gap_target(const struct ui_ctx *ui, int row, int g, int x, struct ta
     t->cell = -1;
     drag.preview = *r;
     int res = route_insert(&ui->rig->preset, &drag.preview, slot_at(ui, drag.from), t->lane, t->at);
+    while (res == ROUTE_INSERT_FULL && route_make_room(&drag.preview, t->lane))   /* the lane opens room */
+        res = route_insert(&ui->rig->preset, &drag.preview, slot_at(ui, drag.from), t->lane, t->at);
     t->kind = res == ROUTE_INSERT_OK ? T_INSERT : res == ROUTE_INSERT_FULL ? T_FULL : T_NONE;
     if (t->kind == T_INSERT)
         t->cell = drag.preview.cell[slot_at(ui, drag.from)];
@@ -1409,8 +1411,9 @@ static void refresh_cells(struct ui_ctx *ui)
         lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * view.cols));
         lv_obj_set_height(s.gap_bar, cell_h());
     }
-    if (s.laid != view.rows) {                      /* the rows changed: the cells' places and height */
+    if (s.laid != view.rows || s.laid_cols != view.cols) {   /* the rows or the columns changed: place them again */
         s.laid = (uint8_t)view.rows;
+        s.laid_cols = (uint8_t)view.cols;
         for (int c = 0; c < ROUTE_CELLS; c++) {
             tile_named_place(&s.cells[c], cell_x(c), cell_y(c), bw_w(), cell_h());
             show(s.cells[c].t.box, c < view.rows * view.cols);

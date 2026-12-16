@@ -1203,7 +1203,13 @@ int rig_insert_cell(struct rig *r, int slot, int lane, int at)
 {
     struct preset *p = &r->preset;
     struct preset_route next = p->route;
-    if (!rig_slot_used(r, slot) || route_insert(p, &next, slot, lane, at) != ROUTE_INSERT_OK)
+    if (!rig_slot_used(r, slot))
+        return -1;
+    int res;
+    do {                                    /* a full lane opens the grid (or widens the branch) rather than refuse */
+        res = route_insert(p, &next, slot, lane, at);
+    } while (res == ROUTE_INSERT_FULL && route_make_room(&next, lane));
+    if (res != ROUTE_INSERT_OK)
         return -1;
     p->route = next;
     route_apply_order(p);

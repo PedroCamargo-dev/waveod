@@ -428,9 +428,8 @@ static int repack(struct preset *p, const uint8_t valid[PRESET_SLOTS])
 }
 
 /* The grid's columns change: every cell keeps its row and column (the rows are row-major in `cell`). */
-static void route_set_cols(struct preset *p, int cols)
+static void route_set_cols_to(struct preset_route *r, int cols)
 {
-    struct preset_route *r = &p->route;
     int old = r->cols;
     if (cols == old)
         return;
@@ -481,9 +480,9 @@ void route_fit(struct preset *p)
         }
     }
     if (r->cols < ROUTE_COLS)
-        route_set_cols(p, ROUTE_COLS);
+        route_set_cols_to(r, ROUTE_COLS);
     if (r->cols > ROUTE_COLS_MAX)
-        route_set_cols(p, ROUTE_COLS_MAX);
+        route_set_cols_to(r, ROUTE_COLS_MAX);
     for (;;) {                                          /* a chain that does not fit opens the grid wider */
         struct route_plan pl;
         if (!route_plain(r) && !route_plan(r, &pl))     /* lanes that cannot be played: the plain mode */
@@ -527,7 +526,7 @@ void route_fit(struct preset *p)
             memcpy(r->joint, keep.joint, sizeof r->joint);
             return;
         }
-        route_set_cols(p, r->cols + 1);
+        route_set_cols_to(r, r->cols + 1);
     }
 }
 
@@ -592,6 +591,32 @@ int route_insert(const struct preset *p, struct preset_route *r, int slot, int l
         if (occ[i] >= 0)
             r->cell[occ[i]] = cells[i];
     return ROUTE_INSERT_OK;
+}
+
+int route_make_room(struct preset_route *r, int lane)
+{
+    if (lane == ROUTE_PRE) {
+        if (r->split + 1 < r->merge) {                  /* PRE grows, lane A gives the column back */
+            r->split++;
+            return 1;
+        }
+        return 0;
+    }
+    if (lane == ROUTE_A || lane == ROUTE_B) {
+        if (r->merge < r->cols) {                       /* the branch grows a column: A and B both */
+            r->merge++;
+            return 1;
+        }
+        if (r->cols >= ROUTE_COLS_MAX)
+            return 0;
+        route_set_cols_to(r, r->cols + 1);
+        r->merge = r->cols;
+        return 1;
+    }
+    if (r->cols >= ROUTE_COLS_MAX)                      /* POST: the grid grows a column */
+        return 0;
+    route_set_cols_to(r, r->cols + 1);
+    return 1;
 }
 
 void route_split_range(const struct preset *p, int *lo, int *hi)
