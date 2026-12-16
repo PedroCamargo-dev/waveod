@@ -1878,6 +1878,18 @@ object Tr {
             Lang.DE to "Firmware %s geschrieben; das Backup des Eintrags ist nicht mehr da.",
             Lang.IT to "Firmware %s scritto; il backup del record non è più qui.",
         ),
+        "pacotes" to mapOf(
+            Lang.EN to "packets",
+            Lang.ES to "paquetes",
+            Lang.DE to "Pakete",
+            Lang.IT to "pacchetti",
+        ),
+        "preparando…" to mapOf(
+            Lang.EN to "preparing…",
+            Lang.ES to "preparando…",
+            Lang.DE to "vorbereiten…",
+            Lang.IT to "preparazione…",
+        ),
     )
 
     val keys: Set<String> get() = source.keys

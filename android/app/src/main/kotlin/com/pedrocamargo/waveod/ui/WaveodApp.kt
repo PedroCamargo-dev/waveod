@@ -309,6 +309,8 @@ private fun ConnectScreen(state: PedalState) {
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(8.dp))
+            FirmwareProgressBar(state)
+            Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { state.cancelFirmware() }) { Text(tr("Cancelar gravação")) }
         }
         state.firmwareError?.let {

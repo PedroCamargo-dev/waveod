@@ -56,6 +56,7 @@ class PedalState(
     var info by mutableStateOf<JsonObject?>(null)
     var latency by mutableStateOf<JsonObject?>(null)
     var firmwareBusy by mutableStateOf(false)
+    var firmwareProgress by mutableStateOf<JsonObject?>(null)
     var firmwareResult by mutableStateOf<JsonObject?>(null)
     var firmwareError by mutableStateOf<String?>(null)
     var fwRelease by mutableStateOf<FirmwareRelease.Release?>(null)
@@ -535,8 +536,17 @@ class PedalState(
 
     private fun firmwareJob(block: suspend () -> JsonObject) {
         firmwareBusy = true
+        firmwareProgress = null
         firmwareError = null
         firmwareResult = null
+        // the session exposes the updater's packets (done/total): poll it while the write runs
+        val poll = scope.launch(Dispatchers.IO) {
+            while (isActive) {
+                val p = session.progress()
+                withContext(Dispatchers.Main) { firmwareProgress = p }
+                delay(250)
+            }
+        }
         scope.launch(Dispatchers.IO) {
             try {
                 val r = block()
@@ -551,6 +561,9 @@ class PedalState(
                     firmwareBusy = false
                     refreshPending()
                 }
+            } finally {
+                poll.cancel()
+                withContext(Dispatchers.Main) { firmwareProgress = null }
             }
         }
     }

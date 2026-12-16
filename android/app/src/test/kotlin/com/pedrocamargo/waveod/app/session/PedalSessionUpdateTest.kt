@@ -28,6 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -337,9 +338,11 @@ class PedalSessionUpdateTest {
             val file = File(dir, "waveod-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
             val job = async(Dispatchers.IO) { runCatching { session.updateFirmware(file.path) } }
             withTimeout(10_000) { while (ports.bootData == 0) delay(10) }
+            assertNotNull("the flash exposes its progress", session.progress())
             session.cancelUpdate()
             val result = job.await()
             assertTrue("the cancelled flash must fail", result.isFailure)
+            assertNull("the progress box is cleared after the flash", session.progress())
             assertNotNull(FirmwarePending.load(File(dir, "updates")))
         } finally {
             session.close()

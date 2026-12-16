@@ -173,11 +173,15 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
                         shape = RoundedCornerShape(7.dp),
                     ) { Text(if (state.firmwareBusy) tr("Cancelar gravação") else tr("Cancelar")) }
                 }
-                if (state.firmwareBusy) Text(
-                    tr("Gravando e restaurando os presets… não desconecte o pedal."),
-                    color = Wv.accent, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                if (state.firmwareBusy) {
+                    Spacer(Modifier.height(8.dp))
+                    FirmwareProgressBar(state)
+                    Text(
+                        tr("Gravando e restaurando os presets… não desconecte o pedal."),
+                        color = Wv.accent, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
             }
             else -> {
                 Button(
@@ -281,6 +285,25 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
         )
     }
+}
+
+/** the updater's packet progress (the session's progress()), on the card and on the connect screen */
+@Composable
+fun FirmwareProgressBar(state: PedalState) {
+    val progress = state.firmwareProgress ?: return
+    val done = (progress["done"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
+    val total = (progress["total"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
+    val fraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val pct = (fraction * 100).toInt()
+    LinearProgressIndicator(
+        progress = { fraction }, modifier = Modifier.fillMaxWidth(),
+        color = Wv.accent, trackColor = Wv.track,
+    )
+    Text(
+        if (total > 0) "$done / $total ${tr("pacotes")} · $pct%" else tr("preparando…"),
+        color = Wv.label, style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 private fun fwSize(bytes: Long?): String = when {
