@@ -91,6 +91,7 @@ int main(int argc, char **argv)
         }
         test_formats();
         test_clone_catalog();
+        test_tcap_commands();
         test_preset_save();
         test_wvpresets();
         test_scenes();

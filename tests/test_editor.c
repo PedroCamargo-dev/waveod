@@ -6,6 +6,7 @@
  * n bytes of data}, applied after mounting like the pedal does at start-up.
  */
 #include "editor/lzo.h"
+#include "editor/server.h"
 #include "fw/catalog.h"
 #include "fw/library.h"
 #include "fw/flash_map.h"
@@ -13,6 +14,7 @@
 #include "fw/ir_store.h"
 #include "fw/tcap_store.h"
 #include "host/host.h"
+#include "model/rig.h"
 #include "platform/flash.h"
 #include "test.h"
 #include <stdlib.h>
@@ -194,6 +196,189 @@ static void clone_catalog(void)
           "the slot then passes the signal, never another clone (%d)", index);
     CHECK(catalog_clone_kind(&cat, IR_CLONE_SLOTS + 3) == CLONE_ORIGINAL && !catalog_data(&cat, MENU_CLONE,
           IR_CLONE_SLOTS + 3), "an empty one has no capture kind and no data");
+}
+
+/* ------------------------------------------------- the editor protocol's tone capture commands (editor/wv_tcap_msgs.c) */
+
+#define TCAP_ENTRY 19                       /* {u8 used, u8 mode, char name[17]} */
+
+struct server srv;                          /* the handlers' context (editor/server.c on the pedal) */
+
+/* the answer the handlers sent last, as the server would write it */
+static struct {
+    uint32_t cmd, n;
+    uint8_t data[8 + TCAP_RECORD_SIZE];
+} answer;
+
+void reply(uint32_t cmd, const void *payload, uint32_t n)
+{
+    answer.cmd = cmd;
+    answer.n = n;
+    memcpy(answer.data, payload, n < sizeof answer.data ? n : sizeof answer.data);
+}
+
+static uint32_t answer_word(unsigned k)
+{
+    return k * 4 + 4 <= answer.n ? (uint32_t)answer.data[4 * k] | (uint32_t)answer.data[4 * k + 1] << 8 |
+                                  (uint32_t)answer.data[4 * k + 2] << 16 |
+                                  (uint32_t)answer.data[4 * k + 3] << 24 : 0;
+}
+
+/* one request as the server hands it to a group: {u32 cmd, u32 n, the payload} */
+static void request(uint32_t cmd, const void *payload, uint32_t n)
+{
+    static uint8_t buf[8 + 16 + TCAP_RECORD_SIZE];
+    memcpy(buf, &cmd, 4);
+    memcpy(buf + 4, &n, 4);
+    if (n)
+        memcpy(buf + 8, payload, n);
+    const struct msg m = { cmd, buf, 8 + n, 8 + n, FLAG_REQUEST };
+    msg_waveod_tcap(&m);
+}
+
+static void tcap_record(struct tcap_header *h, int16_t *taps, enum tcap_mode mode, const char *name, int seed)
+{
+    memset(h, 0, sizeof *h);
+    memcpy(h->magic, TCAP_MAGIC, 4);
+    h->version = TCAP_VERSION;
+    h->mode = (uint8_t)mode;
+    h->taps_log2 = TCAP_TAPS_LOG2;
+    h->sample_rate = 44100;
+    strncpy(h->name, name, TCAP_NAME_LEN);
+    for (int i = 0; i < TCAP_TAPS; i++)
+        taps[i] = (int16_t)(i * seed - 1000);
+    h->crc32 = tcap_crc(h, taps);
+}
+
+static void tcap_write(uint32_t slot, const struct tcap_header *h, const int16_t *taps)
+{
+    uint8_t rec[TCAP_RECORD_SIZE];
+    memcpy(rec, h, TCAP_HEADER_SIZE);
+    memcpy(rec + TCAP_HEADER_SIZE, taps, TCAP_TAP_BYTES);
+    uint32_t args[2] = { slot, TCAP_RECORD_SIZE };
+    uint8_t payload[8 + TCAP_RECORD_SIZE];
+    memcpy(payload, args, 8);
+    memcpy(payload + 8, rec, TCAP_RECORD_SIZE);
+    request(0x1F000032u, payload, sizeof payload);
+}
+
+static void tcap_read_back(uint32_t slot, uint8_t *rec, uint32_t *n)
+{
+    uint32_t args = slot;
+    request(0x1F000031u, &args, 4);
+    *n = answer_word(1) <= TCAP_RECORD_SIZE ? answer_word(1) : 0;
+    if (rec && *n)
+        memcpy(rec, answer.data + 8, *n);
+}
+
+void test_tcap_commands(void)
+{
+    memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
+    tcap_open();
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    if (catalog_open(&r.cat) != 0) {
+        CHECK(0, "catalog_open with the tone capture bank");
+        return;
+    }
+    srv.rig = &r;
+
+    static struct tcap_header h, h2;
+    static int16_t taps[TCAP_TAPS], taps2[TCAP_TAPS];
+    static uint8_t writing[TCAP_RECORD_SIZE];
+    tcap_record(&h, taps, TCAP_AMP, "Brit 800", 3);
+    CHECK(tcap_put(3, &h, taps) == 0, "a capture in bank slot 3");
+
+    /* list: 50 entries of 19 bytes in one message, the written slot used with its mode and name */
+    request(0x1F000030u, 0, 0);
+    CHECK(answer.cmd == 0x1F000030u && answer.n == TCAP_SLOTS * TCAP_ENTRY,
+          "the list answers 50 entries in one message (%u bytes)", answer.n);
+    const uint8_t *e = answer.data + 3 * TCAP_ENTRY;
+    CHECK(e[0] == 1 && e[1] == TCAP_AMP && memcmp(e + 2, h.name, TCAP_NAME_LEN) == 0,
+          "bank slot 3 is used, an amp capture named %s", "Brit 800");
+    int only = 1;
+    for (int s = 0; s < TCAP_SLOTS; s++)
+        only &= s == 3 ? answer.data[s * TCAP_ENTRY] == 1 : answer.data[s * TCAP_ENTRY] == 0;
+    CHECK(only, "the other slots are empty");
+
+    /* read: the 1184-byte record as the bank holds it (n = 0 for a slot that holds nothing) */
+    uint32_t n = 0;
+    tcap_read_back(3, writing, &n);
+    CHECK(answer.cmd == 0x1F000031u && answer_word(0) == 3 && n == TCAP_RECORD_SIZE,
+          "the read answers slot 3 and its 1184 bytes (%u)", n);
+    uint32_t at = tcap_data_off(3);
+    CHECK(at && memcmp(writing, host_flash_image() + at, TCAP_RECORD_SIZE) == 0, "the bytes are the record");
+    tcap_read_back(4, writing, &n);
+    CHECK(n == 0 && answer.n == 8, "an empty slot reads as no record (%u)", n);
+    tcap_read_back(50, writing, &n);
+    CHECK(n == 0, "a slot past 49 reads as no record");
+
+    /* write: a second capture, validated, stored with the audio suspended, then read back and in the catalog */
+    tcap_record(&h2, taps2, TCAP_STOMP, "AC30", 7);
+    int windows = test_flash_windows, guarded = test_flash_writes_guarded, builds = test_chain_builds();
+    uint32_t programs = host_flash_programs;
+    tcap_write(7, &h2, taps2);
+    CHECK(answer.cmd == 0x1F000032u && answer_word(0) == 7 && (int32_t)answer_word(1) == 0,
+          "the write answers slot 7 and no error (%d)", (int)answer_word(1));
+    CHECK(test_flash_windows == windows + 1, "the write opened one flash window");
+    CHECK(host_flash_programs > programs, "the record reached the flash (%u programs)",
+          (unsigned)(host_flash_programs - programs));
+    CHECK(test_flash_writes_guarded - guarded == (int)(host_flash_programs - programs),
+          "every program of it ran inside the window (%d inside, %u outside)",
+          test_flash_writes_guarded - guarded, (unsigned)(host_flash_programs - programs));
+    CHECK(test_chain_builds() > builds, "and the chain was rebuilt (%d builds)", test_chain_builds() - builds);
+    n = 0;
+    tcap_read_back(7, writing, &n);
+    CHECK(n == TCAP_RECORD_SIZE && memcmp(writing, &h2, TCAP_HEADER_SIZE) == 0 &&
+          memcmp(writing + TCAP_HEADER_SIZE, taps2, TCAP_TAP_BYTES) == 0, "it reads back as it was written");
+    struct catalog_item item;
+    CHECK(catalog_clone_kind(&r.cat, IR_CLONE_SLOTS + 7) == CLONE_TCAP, "the catalog sees it as a capture");
+    CHECK(catalog_item(&r.cat, MENU_CLONE, IR_CLONE_SLOTS + 7, &item) == 0 && strcmp(item.name, "AC30") == 0,
+          "by its stored name (%s)", item.name);
+
+    /* a record damaged in the flash (a tap changed, a write cut by a power failure): no record, and not used */
+    uint32_t off7 = tcap_data_off(7);
+    host_flash_image()[off7 + TCAP_HEADER_SIZE] ^= 1;
+    n = 0;
+    tcap_read_back(7, writing, &n);
+    CHECK(n == 0 && answer.n == 8, "a damaged record reads as no record (%u)", n);
+    request(0x1F000030u, 0, 0);
+    CHECK(answer.data[7 * TCAP_ENTRY] == 0, "and is listed as an empty slot");
+    host_flash_image()[off7 + TCAP_HEADER_SIZE] ^= 1;
+    CHECK(tcap_get(7, 0, 0) == 0, "the record is intact again");
+
+    /* a record that does not pass: refused, and nothing is written */
+    windows = test_flash_windows;
+    programs = host_flash_programs;
+    h2.crc32 ^= 1;
+    tcap_write(8, &h2, taps2);
+    CHECK((int32_t)answer_word(1) == -12, "a damaged CRC is refused (%d)", (int)answer_word(1));
+    CHECK(host_flash_programs == programs && test_flash_windows == windows && tcap_get(8, 0, 0) != 0,
+          "and nothing reached the flash");
+    h2.crc32 ^= 1;
+    h2.magic[0] = 'X';
+    tcap_write(8, &h2, taps2);
+    CHECK((int32_t)answer_word(1) == -12, "another format is refused (%d)", (int)answer_word(1));
+    h2.magic[0] = TCAP_MAGIC[0];
+    tcap_write(8, &h2, taps2);                  /* the same record, whole: accepted */
+    CHECK((int32_t)answer_word(1) == 0 && tcap_get(8, 0, 0) == 0, "the record itself is accepted");
+
+    /* a bad slot, and a record of the wrong length */
+    windows = test_flash_windows;
+    programs = host_flash_programs;
+    tcap_write(50, &h2, taps2);
+    CHECK((int32_t)answer_word(1) == -10, "slot 50 is refused (%d)", (int)answer_word(1));
+    uint8_t short_record[8 + TCAP_RECORD_SIZE - 1];
+    uint32_t args[2] = { 9, TCAP_RECORD_SIZE - 1 };
+    memcpy(short_record, args, 8);
+    memcpy(short_record + 8, &h2, TCAP_RECORD_SIZE - 1);
+    request(0x1F000032u, short_record, sizeof short_record);
+    CHECK((int32_t)answer_word(1) == -12, "a record of the wrong length is refused (%d)", (int)answer_word(1));
+    CHECK(host_flash_programs == programs && test_flash_windows == windows, "and neither wrote the flash");
+
+    memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
+    tcap_open();
+    srv.rig = 0;
 }
 
 /* the two areas as they were around fn, for the tests after it */

@@ -110,6 +110,15 @@ Protocol 24 is for editing the sound from the Studio:
 - The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
   the edited one included) and pairs their blocks by effect in signal order.
 
+Protocol 25 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000030` lists the 50 slots in one message
+(50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000031` {u32 slot}
+reads one back as {slot, n, the 1184-byte record} (n = 0 when the slot holds nothing or fails its magic, version or
+CRC) and `0x1F000032` {u32 slot, u32 n, the record} writes one. The write checks the record's header and CRC before
+touching the flash and refuses -10 (no such slot), -12 (not a capture record) or -11 (the flash refused it); the audio
+keeps playing while the flash is written (`engine_flash_begin` / `engine_flash_end`, as the presets) and the chain is
+rebuilt afterwards (`rig_rebuild`), so a block of the preset in play that holds the slot plays the new capture from
+the next block. The Studio's memories editor lists, reads and writes them with these three.
+
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
 (`editor/wv_msgs.c`, read only); `tools/flashdump.py` dumps the bootloader, a range or the whole flash, and
@@ -151,7 +160,8 @@ platforms, so the bootloader, the application, the effects and the factory IRs a
   key 0: a 20-byte `TCAL` header and 1024 taps of 3 bytes (`engine/capture.h`). `tcap_open` scans it at start-up
   (`catalog_open`); records are appended and the log compacts as it fills, and a write goes through
   `engine_flash_begin` / `engine_flash_end` like the preset store's. F1 writes only the calibration; the 50 capture
-  slots belong to the Stomp and Amp modes (F2).
+  slots belong to the Stomp and Amp modes (F2), and the editor lists, reads and writes them (protocol 25,
+  `editor/wv_tcap_msgs.c`).
 - **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
   `model/rig.c`): up to 128 blocks saved by name, one record each in the same store (type `WVS_MAP`, keys 64-191, so
   older firmware keeps them). The format is chunks like the presets': NAME, MODEL (menu, index, id), KNOBS (up to 32

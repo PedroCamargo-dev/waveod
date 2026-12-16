@@ -3,6 +3,7 @@
 #include "fw/catalog.h"
 #include "fw/wv_preset.h"
 #include "fw/wv_store.h"
+#include "host/host.h"
 #include "model/rig.h"
 #include "test.h"
 #include <string.h>
@@ -60,8 +61,22 @@ int chain_out_of_memory(const struct chain *c) { (void)c; return 0; }
 int engine_spill(struct chain *tail) { (void)tail; return 0; }
 void engine_suspend(void) {}
 void engine_resume(void) {}
-int engine_flash_begin(void) { return 0; }
-void engine_flash_end(int suspended) { (void)suspended; }
+int test_flash_windows, test_flash_writes_guarded;
+static uint32_t flash_programs_at_begin;
+
+/* the flash window an editor write opens: counted, and what the flash does inside it kept (test_editor.c) */
+int engine_flash_begin(void)
+{
+    test_flash_windows++;
+    flash_programs_at_begin = host_flash_programs;
+    return 0;
+}
+void engine_flash_end(int suspended)
+{
+    (void)suspended;
+    test_flash_writes_guarded += (int)(host_flash_programs - flash_programs_at_begin);
+}
+int test_chain_builds(void) { return builds; }
 void engine_set_preset_level(uint8_t volume, int8_t pan) { (void)volume; (void)pan; }
 void safety_note_preset(int index) { (void)index; }
 

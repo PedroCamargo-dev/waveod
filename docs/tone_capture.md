@@ -98,7 +98,11 @@ record cut by a power failure or damaged in the flash reads as absent: the log's
 version and CRC are checked before a curve can play.
 
 F1 writes only the calibration there. The 50 capture slots and the `TCAP` format are in the tree for F2, which
-fills them from the Stomp and Amp modes; the wizard does not list them yet.
+fills them from the Stomp and Amp modes; the wizard does not list them yet. waveod Studio lists, reads and writes
+the 50 slots through the editor protocol (protocol 25, the message shapes in [architecture.md](architecture.md)),
+the list being one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot): a read answers the 1184-byte
+record, and a write checks the header and its CRC before it suspends the flash, then rebuilds the chain so the
+preset in play picks the capture up.
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the
 area, so going back to it loses the calibration and the captures, exactly as it loses waveod's effect library.

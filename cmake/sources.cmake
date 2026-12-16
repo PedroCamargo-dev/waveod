@@ -26,6 +26,7 @@ set(WAVEOD_APP_SOURCES
     editor/wv_settings_msgs.c
     editor/wv_bench_msgs.c
     editor/wv_fav_msgs.c
+    editor/wv_tcap_msgs.c
     editor/global_msgs.c
     editor/link.c
     editor/lzo.c
@@ -223,6 +224,7 @@ set(WAVEOD_TESTED_SOURCES
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
     editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
+    editor/wv_tcap_msgs.c
 )
 
 # the unit tests (paths relative to tests/)
