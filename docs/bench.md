@@ -91,9 +91,11 @@ block costs **183 046 instructions per 64-frame block** with the three bands at 
 and **186 947** with LOW / MID / HIGH at their extremes (196 098 largest), against **37 637** for the Brit 45 amp
 on the same signal. That is 5.6 instructions per MAC. At the M7's best two instructions per cycle it is at least
 about 92 k cycles, 10.6 % of the 1.451 ms block; the emulator's own per-class estimate is ~192 k cycles. Neither is
-a cycle count — the pedal decides. The block is an engine block, so the count was taken from a measurement-only
-build of it as a module with the two firmware helpers it calls (`dsp/biquad.c`, `fw/crc32.c` and `tcap_crc`) linked
-in; `tools/wvfx.py build src/engine/tonecap_block.c` alone does not link (those symbols are the firmware's).
+a cycle count — the pedal decides. The block is an engine block, so the count comes from a measurement-only build of
+it as a module with the firmware helpers it calls (`dsp/biquad.c`, `fw/crc32.c` and `tcap_crc`) linked in:
+**`tools/tonecap_bench/`** (a small README there, and `python tools/tonecap_bench/run.py --blocks 32` re-derives the
+numbers and makes its own record and signal). `tools/wvfx.py build src/engine/tonecap_block.c` alone does not link
+(those symbols are the firmware's).
 
 **On the pedal.** The worst case the design cares about is an amp, the capture and a Cab in one preset, which must
 stay under the overload guard's 1.25 ms of the 1.451 ms block. The knobs are the Clone entry's five: 0 Gain is MIX
