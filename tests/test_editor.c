@@ -363,7 +363,7 @@ void test_tcap_commands(void)
     tcap_write(8, &h2, taps2);                  /* the same record, whole: accepted */
     CHECK((int32_t)answer_word(1) == 0 && tcap_get(8, 0, 0) == 0, "the record itself is accepted");
 
-    /* a bad slot, and a record of the wrong length */
+    /* a bad slot, and records the message does not carry whole */
     windows = test_flash_windows;
     programs = host_flash_programs;
     tcap_write(50, &h2, taps2);
@@ -374,7 +374,17 @@ void test_tcap_commands(void)
     memcpy(short_record + 8, &h2, TCAP_RECORD_SIZE - 1);
     request(0x1F000032u, short_record, sizeof short_record);
     CHECK((int32_t)answer_word(1) == -12, "a record of the wrong length is refused (%d)", (int)answer_word(1));
-    CHECK(host_flash_programs == programs && test_flash_windows == windows, "and neither wrote the flash");
+    /* the record declared but cut short (a lost chunk), and a length no message could carry */
+    uint8_t cut[8 + 16];
+    uint32_t cut_args[2] = { 9, TCAP_RECORD_SIZE };
+    memcpy(cut, cut_args, 8);
+    memcpy(cut + 8, &h2, 16);
+    request(0x1F000032u, cut, sizeof cut);
+    CHECK((int32_t)answer_word(1) == -12, "a record cut short is refused (%d)", (int)answer_word(1));
+    uint32_t huge[2] = { 9, 0xFFFFFFFFu };
+    request(0x1F000032u, huge, sizeof huge);
+    CHECK((int32_t)answer_word(1) == -12, "a length that cannot be carried is refused (%d)", (int)answer_word(1));
+    CHECK(host_flash_programs == programs && test_flash_windows == windows, "and none of them wrote the flash");
 
     memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
     tcap_open();

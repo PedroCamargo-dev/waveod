@@ -12,9 +12,10 @@
  *                                                          invalid slot
  *   0x1F000032 tcap write {u32 slot, u32 n, the record} -> {u32 slot, i32 error}; the header and its CRC are
  *                                                          checked before anything is written. -10 no such slot
- *                                                          (>= 50), -12 not a capture record (wrong length, magic,
- *                                                          version, tap count or CRC), -11 the flash refused it.
- *                                                          The audio keeps playing and nothing in it reads the
+ *                                                          (>= 50); -12 not a capture record (the message short of
+ *                                                          the n bytes it declares, n != 1184, or the magic,
+ *                                                          version, tap count or CRC wrong); -11 the flash refused
+ *                                                          it. The audio keeps playing and nothing in it reads the
  *                                                          flash (engine_flash_begin / end, as media_msgs.c);
  *                                                          then the chain is rebuilt (rig_rebuild), so a block
  *                                                          of the preset in play that holds the slot plays the
@@ -27,10 +28,14 @@
 #include <string.h>
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
-#define SLOT_ENTRY 19                       /* {u8 used, u8 mode, char name[17]} */
+#define SLOT_ENTRY (2 + TCAP_NAME_LEN)      /* {u8 used, u8 mode, char name[TCAP_NAME_LEN]} */
 
 static uint8_t out[8 + TCAP_RECORD_SIZE];   /* OCRAM (the SDRAM is full up to the looper's buffer): a read's
                                                answer; a list's is SLOT_ENTRY * TCAP_SLOTS, smaller */
+
+_Static_assert(TCAP_NAME_LEN == 17 && SLOT_ENTRY == 19,
+               "the entry is the protocol's 19 bytes: used, mode and the header's 17-byte name");
+_Static_assert(SLOT_ENTRY * TCAP_SLOTS <= sizeof out, "the 50 entries fit the answer buffer");
 
 static void w32(unsigned at, uint32_t v)
 {
@@ -84,11 +89,11 @@ static void tcap_write(const struct msg *m)
 {
     uint32_t slot = msg_word(m, 2), n = msg_word(m, 3);
     int err = -10;
-    if (slot < TCAP_SLOTS && 16 + n <= m->len) {
+    if (slot < TCAP_SLOTS) {                            /* -10 is the slot's alone */
         struct tcap_header h;
         const int16_t *taps;
-        err = -12;
-        if (record_ok(m->data + 16, n, &h, &taps) == 0) {
+        err = -12;                                      /* the message does not carry the record it declares */
+        if (m->len >= 16 && n <= m->len - 16 && record_ok(m->data + 16, n, &h, &taps) == 0) {
             int flash = engine_flash_begin();   /* the audio plays on: nothing in it reads the flash */
             err = tcap_put((int)slot, &h, taps) == 0 ? 0 : -11;
             engine_flash_end(flash);

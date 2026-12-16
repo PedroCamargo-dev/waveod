@@ -114,10 +114,11 @@ Protocol 25 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000030`
 (50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000031` {u32 slot}
 reads one back as {slot, n, the 1184-byte record} (n = 0 when the slot holds nothing or fails its magic, version or
 CRC) and `0x1F000032` {u32 slot, u32 n, the record} writes one. The write checks the record's header and CRC before
-touching the flash and refuses -10 (no such slot), -12 (not a capture record) or -11 (the flash refused it); the audio
-keeps playing while the flash is written (`engine_flash_begin` / `engine_flash_end`, as the presets) and the chain is
-rebuilt afterwards (`rig_rebuild`), so a block of the preset in play that holds the slot plays the new capture from
-the next block. The Studio's memories editor lists, reads and writes them with these three.
+touching the flash and refuses -10 (no such slot, >= 50), -12 (not a capture record: the message short of the n
+bytes it declares, n != 1184, or the magic, version, tap count or CRC wrong) or -11 (the flash refused it); the
+audio keeps playing while the flash is written (`engine_flash_begin` / `engine_flash_end`, as the presets) and the
+chain is rebuilt afterwards (`rig_rebuild`), so a block of the preset in play that holds the slot plays the new
+capture from the next block. The Studio's memories editor lists, reads and writes them with these three.
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
