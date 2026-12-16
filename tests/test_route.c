@@ -126,6 +126,20 @@ void test_route(void)
           p.route.merge);
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
 
+    /* a chain that does not fit opens the grid: nine blocks fill the branch at six columns, the tenth needs seven */
+    static const int8_t nine[] = { 0, 1, 2, 3, 4, 8, 9, 10, 5 };
+    grid(&p, nine, 9, ROUTE_PARALLEL, 2, 5);
+    CHECK(p.route.cols == ROUTE_COLS && p.count == 9, "nine blocks fill the branch at six columns");
+    p.slot[9].menu = 1;
+    p.route.cell[9] = -1;
+    p.order[9] = 9;
+    p.count = 10;
+    route_fit(&p);
+    CHECK(p.route.cols == ROUTE_COLS + 1 && p.count == 10 &&
+              route_lane(&p.route, p.route.cell[9]) != ROUTE_HIDDEN,
+          "a tenth block opens the grid (cols %d)", p.route.cols);
+    grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
+
     /* dual: the lanes run to the end */
     CHECK(route_set(&p, ROUTE_DUAL, 2, 4), "to dual");
     static const int8_t dual[] = { 0, 1, 2, 4, 5, 3 };

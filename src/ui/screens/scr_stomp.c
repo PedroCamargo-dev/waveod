@@ -96,8 +96,8 @@ static void refresh_key(struct ui_ctx *ui, struct home_card *c, int key)
     if (tag) {
         for (int i = 0; i < ui->topo.count; i++)
             if (ui->topo.node[i].slot == slot && ui->topo.node[i].cell >= 0)
-                lv_snprintf(cell, sizeof cell, "%c%d", ui->topo.node[i].cell / ROUTE_COLS ? 'B' : 'A',
-                            ui->topo.node[i].cell % ROUTE_COLS + 1);
+                lv_snprintf(cell, sizeof cell, "%c%d", ui->topo.node[i].row ? 'B' : 'A',
+                            ui->topo.node[i].gcol + 1);
         lv_snprintf(name, sizeof name, "%s", tag);
     } else {
         fs_key_text(ui, key, CM_STOMP, 0, name, sizeof name);

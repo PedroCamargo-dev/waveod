@@ -219,7 +219,7 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     const struct preset_route *r = &p->route;
     b = open_chunk(&w, T_ROUTE);
     put8(&w, r->stored);
-    put8(&w, r->mode);
+    put8(&w, (uint8_t)((r->mode & 7) | (unsigned)(r->cols - ROUTE_COLS) << 3));   /* as the record's header */
     put8(&w, r->split);
     put8(&w, r->merge);
     put(&w, r->cell, PRESET_SLOTS);
@@ -580,10 +580,12 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
             break;
         case T_ROUTE: {
             struct preset_route *r = &out->route;
-            if (n < 4 + PRESET_SLOTS + JOINT_PARAMS || b[1] >= ROUTE_MODES)
+            int cols = ROUTE_COLS + ((b[1] >> 3) & 7);
+            if (n < 4 + PRESET_SLOTS + JOINT_PARAMS || (b[1] & 7) >= ROUTE_MODES)
                 break;
             r->stored = b[0];
-            r->mode = b[1];
+            r->mode = b[1] & 7;
+            r->cols = (uint8_t)(cols > ROUTE_COLS_MAX ? ROUTE_COLS_MAX : cols);
             r->split = b[2];
             r->merge = b[3];
             memcpy(r->cell, b + 4, PRESET_SLOTS);

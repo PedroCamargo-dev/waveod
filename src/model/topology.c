@@ -17,7 +17,9 @@ void topology_build(const struct rig *r, struct topology *t)
         n->kind = NODE_EFFECT;
         int lane = route_lane(rt, n->cell);
         n->lane = (uint8_t)(lane < 0 || lane >= ROUTE_LANES ? LANE_PRE : lane);
-        n->row = (uint8_t)(n->cell >= 0 && n->cell < ROUTE_CELLS ? n->cell / ROUTE_COLS : 0);
+        int cols = rt->cols ? rt->cols : ROUTE_COLS;
+        n->row = (uint8_t)(n->cell >= 0 && n->cell < ROUTE_CELLS ? n->cell / cols : 0);
+        n->gcol = (uint8_t)(n->cell >= 0 ? n->cell % cols : 0);
         n->col = (uint8_t)(t->rows ? t->row_cols[n->row]++ : t->cols[n->lane]++);
     }
 }

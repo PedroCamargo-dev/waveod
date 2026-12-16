@@ -225,12 +225,13 @@ int ui_menus(const struct ui_ctx *ui, int *out)
 SDRAM_FUNC void ui_place_text(const struct ui_ctx *ui, int cell, char *out, unsigned size)
 {
     const struct preset_route *r = &ui->rig->preset.route;
-    int lane = route_lane(r, cell), col = cell % ROUTE_COLS, end = route_lanes_end(r);
+    int cols = r->cols ? r->cols : ROUTE_COLS, col = cell % cols, end = route_lanes_end(r);
+    int lane = route_lane(r, cell);
     out[0] = 0;
     if (lane == ROUTE_HIDDEN)
         return;
     if (!route_plain(r)) {                          /* rows with ends of their own: the row and the column */
-        lv_snprintf(out, size, T(MSG_CHAIN_PLACE_ROW), cell / ROUTE_COLS + 1, col + 1);
+        lv_snprintf(out, size, T(MSG_CHAIN_PLACE_ROW), cell / cols + 1, col + 1);
         return;
     }
     if (r->mode == ROUTE_SERIAL)

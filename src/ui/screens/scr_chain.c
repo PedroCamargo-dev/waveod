@@ -86,8 +86,9 @@
 
 /* the grid, in the graph */
 #define X0           46
-#define PITCH        66
-#define BW           59
+#define PITCH        66                     /* at ROUTE_COLS columns; it shrinks as the grid grows */
+#define BW           59                     /* at ROUTE_COLS columns */
+#define PITCH_SPAN   396                    /* the room the columns share (X0 to the last cell + its width) */
 #define CH2          50                     /* two rows: the cells' height */
 #define ROW_GAP      16                     /* the corridor between the rows: the wire and the ◆ live in it */
 #define R1           (CH2 + ROW_GAP)        /* row 2's top */
@@ -199,19 +200,23 @@ static int pos_of(const struct ui_ctx *ui, int slot)
     return -1;
 }
 
-static int cell_x(int cell)
-{
-    return X0 + cell % ROUTE_COLS * PITCH;
-}
-
 /* What is on the screen: the rows shown, each row's ends as the routing resolves them (route_ends), and the four
    diamonds (shown, their row, column and x; two in one gap stand side by side). */
 static struct {
     int rows;
+    int cols;                               /* the grid's columns: the pitch shrinks as it grows */
     int branch;                             /* the parallel chain: lane B runs under lane A */
     struct route_ends e[ROUTE_ROWS];
     int jshown[JOINTS], jrow[JOINTS], jcol[JOINTS], jx[JOINTS];
-} view = { .rows = 2 };
+} view = { .rows = 2, .cols = ROUTE_COLS };
+
+static int pitch_w(void) { return view.cols > 0 ? PITCH_SPAN / view.cols : PITCH; }
+static int bw_w(void) { return pitch_w() - 7; }
+
+static int cell_x(int cell)
+{
+    return X0 + cell % view.cols * pitch_w();
+}
 
 static int cell_h(void)
 {
@@ -242,12 +247,12 @@ static int mid_y(int row)                   /* the corridor below a row */
 
 static int cell_y(int cell)
 {
-    return row_y(cell / ROUTE_COLS);
+    return row_y(cell / view.cols);
 }
 
 static int gap_x(int g)                     /* between columns g-1 and g */
 {
-    return X0 + g * PITCH - (PITCH - BW + 1) / 2;
+    return X0 + g * pitch_w() - (pitch_w() - bw_w() + 1) / 2;
 }
 
 static void look(const struct ui_ctx *ui)
@@ -257,6 +262,7 @@ static void look(const struct ui_ctx *ui)
     if (!route_ends(r, e))                  /* never: the rig keeps the routing playable */
         memset(e, 0, sizeof view.e);
     view.rows = route_rows(r);
+    view.cols = r->cols ? r->cols : ROUTE_COLS;
     view.branch = r->mode == ROUTE_PARALLEL;
     const int shown[JOINTS] = { e[1].src == REND_SPLIT, e[1].dst == REND_MERGE, e[2].src == REND_SPLIT,
                                 e[2].dst == REND_MERGE };
@@ -336,14 +342,14 @@ static int stops(const struct ui_ctx *ui, int *kind, int *cell)
     for (int row = 0; row < view.rows; row++) {
         if (end_shown(row, 0))
             kind[k] = SEL_END, cell[k++] = row * 2;
-        for (int col = 0; col <= ROUTE_COLS; col++) {
+        for (int col = 0; col <= view.cols; col++) {
             for (int i = 0; i < JOINTS; i++) {
                 int j = order[i];
                 if (view.jshown[j] && view.jrow[j] == row && view.jcol[j] == col)
                     kind[k] = joint_sel[j], cell[k++] = 0;
             }
-            if (col < ROUTE_COLS && route_lane(r, row * ROUTE_COLS + col) != ROUTE_HIDDEN)
-                kind[k] = SEL_CELL, cell[k++] = row * ROUTE_COLS + col;
+            if (col < view.cols && route_lane(r, row * view.cols + col) != ROUTE_HIDDEN)
+                kind[k] = SEL_CELL, cell[k++] = row * view.cols + col;
         }
         if (end_shown(row, 1))
             kind[k] = SEL_END, cell[k++] = row * 2 + 1;
@@ -379,7 +385,7 @@ static int lane_index(const struct preset_route *r, int lane, int cell)
 static void gap_target(const struct ui_ctx *ui, int row, int g, int x, struct target *t)
 {
     const struct preset_route *r = route(ui);
-    int cl = g > 0 ? row * ROUTE_COLS + g - 1 : -1, cr = g < ROUTE_COLS ? row * ROUTE_COLS + g : -1;
+    int cl = g > 0 ? row * view.cols + g - 1 : -1, cr = g < view.cols ? row * view.cols + g : -1;
     int ll = cl >= 0 ? route_lane(r, cl) : ROUTE_HIDDEN, lr = cr >= 0 ? route_lane(r, cr) : ROUTE_HIDDEN;
     if (ll != ROUTE_HIDDEN && (lr == ROUTE_HIDDEN || ll == lr || x < gap_x(g))) {
         t->lane = ll;
@@ -418,15 +424,15 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
         int sy = row_y(row);
         if (gy < sy - m || gy > sy + h + m)
             continue;
-        for (int g = 0; g <= ROUTE_COLS; g++)
+        for (int g = 0; g <= view.cols; g++)
             if (x >= gap_x(g) - GAP_HALF && x <= gap_x(g) + GAP_HALF) {
                 gap_target(ui, row, g, x, t);
                 return;
             }
     }
-    for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
+    for (int c = 0; c < view.rows * view.cols; c++) {
         int sx = cell_x(c), sy = cell_y(c);
-        if (x < sx - 4 || x > sx + BW + 4 || gy < sy - m || gy > sy + h + m)
+        if (x < sx - 4 || x > sx + bw_w() + 4 || gy < sy - m || gy > sy + h + m)
             continue;
         if (c == drag.from || route_lane(route(ui), c) == ROUTE_HIDDEN)
             continue;
@@ -438,7 +444,7 @@ static void find_target(const struct ui_ctx *ui, int x, int y, struct target *t)
 
 static void place_fly(int x, int y)
 {
-    lv_obj_set_pos(s.fly.t.box, x - BW / 2, y - cell_h() - LIFT);
+    lv_obj_set_pos(s.fly.t.box, x - bw_w() / 2, y - cell_h() - LIFT);
 }
 
 static void drag_move(struct ui_ctx *ui, int x, int y)
@@ -462,7 +468,7 @@ static void drag_begin(struct ui_ctx *ui, int from, int x, int y)
     drag.from = from;
     memset(&drag.over, 0, sizeof drag.over);
     ui_slot_name(ui, slot, name, sizeof name);
-    tile_named_place(&s.fly, 0, 0, BW, cell_h());
+    tile_named_place(&s.fly, 0, 0, bw_w(), cell_h());
     tile_named_set(&s.fly, ui_slot_tag(ui, slot), name, drag.menu, on, on ? slot_color(ui, slot) : C_SECOND);
     lv_obj_clear_flag(s.fly.t.box, LV_OBJ_FLAG_HIDDEN);
     drag_move(ui, x, y);
@@ -507,12 +513,12 @@ static void joint_move(struct ui_ctx *ui, int j, int x, int y)
 {
     const struct preset *p = &ui->rig->preset;
     const struct preset_route *r = &p->route;
-    int g = (x - gap_x(0) + PITCH / 2) / PITCH, lo, hi;
+    int g = (x - gap_x(0) + pitch_w() / 2) / pitch_w(), lo, hi;
     if (x < gap_x(0))
         g = 0;
     if (j >= 2) {
         int row = y - GRAPH_Y > (wire_y(0) + wire_y(1)) / 2;
-        g = g > ROUTE_COLS ? ROUTE_COLS : g;
+        g = g > view.cols ? view.cols : g;
         if (j == 2 && (row != r->in[2].row || g != r->in[2].col) && rig_route_in(ui->rig, 2, RIN_SPLIT, row, g))
             ui_changed();
         else if (j == 3 && (row != r->out[2].row || g != r->out[2].col) &&
@@ -779,7 +785,7 @@ static int end_apply(struct ui_ctx *ui, int row, int out, int kind)
     if (!out)
         return rig_route_in(ui->rig, row, kind, 0, 0);
     if (kind == ROUT_MERGE)                         /* into the end of the chain */
-        return rig_route_out(ui->rig, row, kind, view.e[1].src == REND_PREV, ROUTE_COLS);
+        return rig_route_out(ui->rig, row, kind, view.e[1].src == REND_PREV, view.cols);
     return rig_route_out(ui->rig, row, kind, 0, 0);
 }
 
@@ -832,7 +838,7 @@ static int rp_get(const struct ui_ctx *ui, const struct rparam *rp, int *max)
         return cur;
     case RK_POS:
         if (sel.kind == SEL_SPLIT3 || sel.kind == SEL_MERGE3) {
-            *max = ROUTE_COLS;
+            *max = view.cols;
             return split ? r->in[2].col : r->out[2].col;
         }
         if (sel.kind == SEL_SPLIT) {
@@ -840,7 +846,7 @@ static int rp_get(const struct ui_ctx *ui, const struct rparam *rp, int *max)
             route_split_range(&ui->rig->preset, &lo, max);
             return r->split;
         }
-        *max = ROUTE_COLS;                  /* the merge: route_set keeps it after the split */
+        *max = view.cols;                   /* the merge: route_set keeps it after the split */
         return r->merge;
     case RK_ROW:
         *max = 1;
@@ -1400,17 +1406,17 @@ static void refresh_cells(struct ui_ctx *ui)
     int insert = o && o->kind == T_INSERT, moved = drag.active ? slot_at(ui, drag.from) : -1;
     show(s.gap_bar, o && o->kind == T_FULL);
     if (o && o->kind == T_FULL) {
-        lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * ROUTE_COLS));
+        lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * view.cols));
         lv_obj_set_height(s.gap_bar, cell_h());
     }
     if (s.laid != view.rows) {                      /* the rows changed: the cells' places and height */
         s.laid = (uint8_t)view.rows;
         for (int c = 0; c < ROUTE_CELLS; c++) {
-            tile_named_place(&s.cells[c], cell_x(c), cell_y(c), BW, cell_h());
-            show(s.cells[c].t.box, c < view.rows * ROUTE_COLS);
+            tile_named_place(&s.cells[c], cell_x(c), cell_y(c), bw_w(), cell_h());
+            show(s.cells[c].t.box, c < view.rows * view.cols);
         }
     }
-    for (int c = 0; c < view.rows * ROUTE_COLS; c++) {
+    for (int c = 0; c < view.rows * view.cols; c++) {
         struct tile_named *n = &s.cells[c];
         if (route_lane(&p->route, c) == ROUTE_HIDDEN) {     /* the branch: row 2 outside it has no cells */
             show(n->t.box, 0);

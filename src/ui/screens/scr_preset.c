@@ -138,7 +138,7 @@ static void quick_tag(struct ui_ctx *ui, int slot, char *out, unsigned size)
         for (int i = 0; i < ui->topo.count; i++) {
             const struct topo_node *n = &ui->topo.node[i];
             if (n->slot == slot && n->cell >= 0) {
-                lv_snprintf(out, size, "%c%d-%s", n->cell / ROUTE_COLS ? 'B' : 'A', n->cell % ROUTE_COLS + 1, tag);
+                lv_snprintf(out, size, "%c%d-%s", n->row ? 'B' : 'A', n->gcol + 1, tag);
                 return;
             }
         }

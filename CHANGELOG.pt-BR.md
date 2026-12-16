@@ -19,6 +19,9 @@ Duas pistas é um ramal entre os dois ◆, com uma `Position` nos cartões dos k
 - Com um ◆ selecionado, a segunda página dos cartões mostra onde ele está (o split: antes de qual slot; o merge:
   depois de qual). Girar o knob move, então o ponto do split não depende de achar e arrastar o losango; o arrasto
   continua valendo.
+- A grade cresce com a corrente: seis colunas (duas linhas de seis) é onde ela começa; quando um bloco não cabe
+  (o décimo, o décimo primeiro), ela abre uma coluna por vez (até doze) e os blocos mantêm as pistas e a ordem.
+  Fica gravado nos próprios bytes do roteamento, então um preset salvo com a grade mais larga abre do mesmo jeito.
 - A grade do Studio, o app Android e o manual seguem o mesmo desenho.
 
 ## v0.6.7

@@ -51,16 +51,20 @@ static void decode_route(const uint8_t *rec, struct preset_route *r)
 {
     const uint8_t *h = rec + ROUTE_HEAD_AT;
     memset(r, 0, sizeof *r);
-    if (h[0] != ROUTE_MAGIC0 || h[1] != ROUTE_MAGIC1 || h[11] != route_check(rec) || h[2] >= ROUTE_MODES ||
-        h[3] >= ROUTE_COLS || h[4] <= h[3] || h[4] > ROUTE_COLS)
+    int cols = ROUTE_COLS + ((h[2] >> 3) & 7);          /* the grid's width is the mode byte's top bits */
+    if (cols > ROUTE_COLS_MAX)
+        cols = ROUTE_COLS_MAX;
+    if (h[0] != ROUTE_MAGIC0 || h[1] != ROUTE_MAGIC1 || h[11] != route_check(rec) || (h[2] & 7) >= ROUTE_MODES ||
+        h[3] >= cols || h[4] <= h[3] || h[4] > cols)
         return;
     r->stored = 1;
-    r->mode = h[2];
+    r->mode = h[2] & 7;
+    r->cols = (uint8_t)cols;
     r->split = h[3];
     r->merge = h[4];
     for (int i = 0; i < PRESET_SLOTS; i++) {
         uint8_t c = rec[ROUTE_CELLS_AT + i];
-        r->cell[i] = c < ROUTE_CELLS_V1 ? (int8_t)c : -1;
+        r->cell[i] = c < 2 * cols ? (int8_t)c : -1;   /* two rows; the third one is the lanes' chunk */
     }
     for (int k = 0; k < JOINT_PARAMS; k++)
         r->joint[k] = h[5 + k] > 100 ? 100 : h[5 + k];
@@ -73,7 +77,7 @@ static void encode_route(const struct preset_route *r, uint8_t *out)
         out[ROUTE_CELLS_AT + i] = r->cell[i] >= 0 ? (uint8_t)r->cell[i] : 0xff;
     h[0] = ROUTE_MAGIC0;
     h[1] = ROUTE_MAGIC1;
-    h[2] = r->mode;
+    h[2] = (uint8_t)((r->mode & 7) | (unsigned)(r->cols - ROUTE_COLS) << 3);
     h[3] = r->split;
     h[4] = r->merge;
     for (int k = 0; k < JOINT_PARAMS; k++)
@@ -137,6 +141,7 @@ void preset_route_default(const struct preset *p, struct preset_route *r)
     static const uint8_t joints[JOINT_PARAMS] = { 50, 100, 100, 50, 50, 50 };
     memset(r, 0, sizeof *r);
     r->mode = ROUTE_SERIAL;
+    r->cols = ROUTE_COLS;
     r->split = 1;                           /* the design's: PRE 1, lane A 3, POST 2 */
     r->merge = 4;
     memcpy(r->joint, joints, sizeof joints);

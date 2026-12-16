@@ -19,6 +19,9 @@ Two paths is a branch between the two diamonds, with a `Position` on the knob ca
 - With a ◆ selected, the second page of the knob cards shows where it stands (the split: before which slot; the
   merge: after which one). Turning the knob moves it, so the split point does not depend on finding and dragging
   the diamond; the drag still works.
+- The grid grows with the chain: six columns (two rows of six) are where it starts; when a block does not fit
+  (a tenth, an eleventh), the grid opens a column at a time (up to twelve) and the blocks keep their lanes and
+  their order. It is stored in the routing's own bytes, so a preset saved with a wider grid opens the same way.
 - The Studio's grid, the Android app and the manual follow the same layout.
 
 ## v0.6.7

@@ -16,7 +16,9 @@ struct topo_node {
     int8_t slot;
     int8_t cell;        /* grid cell (route.h) */
     uint8_t lane;       /* route.h: PRE / A / B / POST in the plain modes */
-    uint8_t col;        /* column inside its lane, counting blocks; inside its row with ows */
+    uint8_t col;        /* column inside its lane, counting blocks; inside its row with 
+ows */
+    uint8_t gcol;       /* the column of its cell in the grid */
     uint8_t row;        /* the grid's row */
     uint8_t kind;
 };

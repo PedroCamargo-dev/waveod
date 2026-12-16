@@ -61,10 +61,11 @@ struct exp_target {
  * first row and goes to the left output, the second row to the right one. Stored in the CTRL 1 / CTRL 2 `display`
  * bytes, which the original fills itself when it loads a preset: there it plays the chain in series, in `order`.
  */
-#define ROUTE_COLS   6
+#define ROUTE_COLS   6                      /* the grid a new preset starts with; it grows with the blocks */
+#define ROUTE_COLS_MAX 12                   /* the widest a preset's grid can be (2 x 12 cells for 12 slots) */
 #define ROUTE_ROWS   3                      /* the third row only with a source of its own (lanes, below) */
-#define ROUTE_CELLS  (ROUTE_ROWS * ROUTE_COLS)      /* cell = row * ROUTE_COLS + column */
-#define ROUTE_CELLS_V1 (2 * ROUTE_COLS)     /* the two rows the stored record's bytes and older firmware know */
+#define ROUTE_CELLS  (ROUTE_ROWS * ROUTE_COLS_MAX)  /* cell = row * cols + column, cols = the route's */
+#define ROUTE_CELLS_V1 (2 * ROUTE_COLS_MAX) /* the two rows the stored record's bytes can hold */
 
 enum route_mode { ROUTE_SERIAL, ROUTE_PARALLEL, ROUTE_DUAL, ROUTE_MODES };
 enum route_joint { JOINT_BALANCE, JOINT_LEVEL_A, JOINT_LEVEL_B, JOINT_MIX, JOINT_PAN_A, JOINT_PAN_B, JOINT_PARAMS };
@@ -105,8 +106,9 @@ struct route_out_end {
 struct preset_route {
     uint8_t stored;                         /* read from the record (else laid out from `order`) */
     uint8_t mode;                           /* enum route_mode */
-    uint8_t split;                          /* first column of lane A, 0..5 */
-    uint8_t merge;                          /* column after lane A, split+1..6 (parallel) */
+    uint8_t cols;                           /* ROUTE_COLS..ROUTE_COLS_MAX: the grid's columns */
+    uint8_t split;                          /* first column of lane A, 0..cols-1 (row 1) */
+    uint8_t merge;                          /* column after lane A, split+1..cols (parallel) */
     int8_t cell[PRESET_SLOTS];              /* each used slot's cell, -1 = none */
     uint8_t joint[JOINT_PARAMS];            /* 0..100: split balance, level A, level B; merge mix, pan A, pan B */
     struct route_in_end in[ROUTE_ROWS];     /* lanes */
