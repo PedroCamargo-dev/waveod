@@ -266,7 +266,11 @@ object FirmwareUpdate {
         private fun hex(b: ByteArray) = b.joinToString(" ") { "%02x".format(it) }
     }
 
-    /** True when the pedal is in update mode (the bootloader answers the device query). */
+    /**
+     * True when the pedal is in update mode. The bootloader answers the device query (raw F0 7E 48) or the
+     * software-state request (an editor frame whose command is [ADDR_SOFTWARE_STATE]); the app answers neither.
+     * Any other editor frame is a queued app reply (INFO/LIST/GET...) and must not count.
+     */
     fun probe(transport: Transport, tries: Int = 3, gapMs: Long = 250, log: (String) -> Unit = {}): Boolean {
         val query = Sysex.packets(Sysex.message(ADDR_SOFTWARE_STATE), Sysex.FLAG_REQ)
         val rx = Sysex.Reassembler()
@@ -278,7 +282,7 @@ object FirmwareUpdate {
                 val m = transport.receive(20) ?: continue
                 if (m.size >= 3 && (m[0].toInt() and 0xFF) == 0xF0 && (m[1].toInt() and 0xFF) == 0x7E &&
                     (m[2].toInt() and 0xFF) == 0x48) return true
-                rx.feed(m)?.let { return true }
+                rx.feed(m)?.let { if (it.cmd == ADDR_SOFTWARE_STATE) return true }
             }
         }
         return false
