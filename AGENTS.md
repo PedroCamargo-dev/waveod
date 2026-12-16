@@ -56,6 +56,22 @@ Automação: `.github/workflows/upstream-sync.yml` roda todo dia às 06:00 UTC, 
 - **Porta USB do pedal é exclusiva:** feche o Studio antes de gravar (`python3 tools/flash.py probe`
   responde "porta em uso" se outro programa a segura).
 
+## Refactors e mudanças de semântica
+
+Antes de mudar o significado de um campo, flag, enum ou estado existente — e em todo refactor de telas,
+navegação ou fluxo:
+
+- **Audite todos os usos** do símbolo e liste os casos especiais que dependem do significado antigo.
+- **Não sobrecarregue um campo com dois significados**: se precisa de "abre a tela X" e "tem página própria",
+  são dois conceitos — use dois campos ou um sentinela explícito.
+- **Migre cada caso especial explicitamente**; não conte com o `default` de um `switch`.
+- **Só está pronto com um check que falha se o caso especial sumir** (`tests/test_*.c` ou `tools/check_*.py`).
+- Se algo "sumiu" depois de um refactor, a primeira suspeita é campo sobrecarregado ou caso especial não migrado.
+
+Exemplo: na v0.6.7 o `open` do cartão de ajustes significava "o que o toque abre" e virou "a tela que abre no
+lugar da página do grupo". O Tuner tinha as duas coisas (`open = R_TUNER` + linhas próprias) e ficou sem página
+(A4, som ao afinar e as três opções de visor) até o `f39c3b0`. O guard é `tools/check_settings_tuner.py`.
+
 ## Looper e Drum — opcionais via CMake presets
 
 Os módulos **looper** e **drum machine** são opcionais, controlados pela flag
