@@ -344,6 +344,7 @@
   "studio.py.pack_member_size": "{name} tem o tamanho errado ({size} bytes)",
   "studio.py.pack_member_crc": "{name} está danificado (o CRC não confere)",
   "studio.py.pack_module_bad": "o módulo “{name}” não serve: {error}",
+  "studio.py.pack_tcap_bad": "a captura de timbre “{name}” está danificada: {error}",
   "studio.py.pack_manifest": "o manifesto do pacote está danificado ({error})",
   "studio.py.pack_not_ready": "Algo do pacote ainda precisa de um slot: nada foi gravado.",
   "studio.py.cli_pack_export": "um preset gravado e as capturas, IRs e módulos que ele usa num .wvpack",

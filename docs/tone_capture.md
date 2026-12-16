@@ -348,6 +348,12 @@ actions:
   what the slot loses (its occupant's name and mode), as the NAM screen's does; the name is edited there (17
   characters) and the CRC is computed again over the record written. The pedal checks it once more.
 
+A preset pack carries the tone captures its Clone blocks name, too ([preset_pack.md](preset_pack.md)): the export
+reads each record through protocol 25 and puts it in `tcap/NN.bin` as the bank keeps it, and the import writes it
+into the receiving pedal's bank (the same bytes where they are, else a free slot) and moves the block's id and
+catalog index to that slot; a pedal older than protocol 25 gets the block as missing instead, and a record that
+does not read whole is left out rather than packed.
+
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the
 area, so going back to it loses the calibration and the 50 captures, exactly as it loses waveod's effect library

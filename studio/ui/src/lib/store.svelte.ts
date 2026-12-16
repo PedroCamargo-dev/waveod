@@ -1132,11 +1132,13 @@ class Studio {
         this.say(t('store.exported', { label: presetLabel(index), file: r.file }));
         return;
       }
-      const parts = [r.clones ? tn('store.pack_n_clones', r.clones) : '', r.irs ? tn('store.pack_n_irs', r.irs) : '',
+      const parts = [r.clones ? tn('store.pack_n_clones', r.clones) : '', r.tcaps ? tn('store.pack_n_tcaps', r.tcaps) : '',
+                     r.irs ? tn('store.pack_n_irs', r.irs) : '',
                      r.modules ? tn('store.pack_n_modules', r.modules) : ''].filter(Boolean);
       this.say(t('store.exported_pack', { label: presetLabel(index), file: r.file,
                                           what: parts.length ? parts.join(', ') : t('store.pack_preset_only') }) +
-               (r.missing.length ? ' ' + t('store.export_missing', { list: r.missing.join(', ') }) : ''));
+               (r.missing.length ? ' ' + t('store.export_missing', { list: r.missing.join(', ') }) : '') +
+               (r.tcap_missing?.length ? ' ' + t('store.export_tcap_missing', { list: r.tcap_missing.join(', ') }) : ''));
     } catch (e) {
       this.say(errorText(e), 'error');
     }
@@ -1193,7 +1195,7 @@ class Studio {
     const mods = wrote.some((it) => it.type === 'module');
     if (mods) this.libraryGen++;                    // the effects screen reads the library again
     // the grid's browser names the Clone / User IR slots and lists the modules: those menus again (modules: all)
-    const menus = mods ? undefined : [...new Set(wrote.map((it) => (it.type === 'clone' ? 11 : 6)))];
+    const menus = mods ? undefined : [...new Set(wrote.map((it) => (it.type === 'clone' || it.type === 'tcap' ? 11 : 6)))];
     this.forget([pk.index]);
     await this.refresh(true).catch(() => undefined);
     await this.reloadList().catch(() => undefined);

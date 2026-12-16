@@ -380,6 +380,7 @@ export type MsgKey =
   | 'py.pack_member_size'
   | 'py.pack_member_crc'
   | 'py.pack_module_bad'
+  | 'py.pack_tcap_bad'
   | 'py.pack_manifest'
   | 'py.pack_not_ready'
   | 'py.cli_pack_export'
@@ -1522,6 +1523,8 @@ export type MsgKey =
   | 'store.pack_importing'
   | 'store.pack_n_clones_one'
   | 'store.pack_n_clones_other'
+  | 'store.pack_n_tcaps_one'
+  | 'store.pack_n_tcaps_other'
   | 'store.pack_n_irs_one'
   | 'store.pack_n_irs_other'
   | 'store.pack_n_modules_one'
@@ -1529,6 +1532,7 @@ export type MsgKey =
   | 'store.exported_pack'
   | 'store.pack_preset_only'
   | 'store.export_missing'
+  | 'store.export_tcap_missing'
   | 'store.pack_imported'
   | 'pack.title'
   | 'pack.preset'
@@ -1541,6 +1545,7 @@ export type MsgKey =
   | 'pack.type_ir'
   | 'pack.type_nam'
   | 'pack.type_clone'
+  | 'pack.type_tcap'
   | 'pack.type_module'
   | 'pack.reuse'
   | 'pack.write'
@@ -1556,6 +1561,7 @@ export type MsgKey =
   | 'pack.keep'
   | 'pack.install'
   | 'pack.missing'
+  | 'pack.old_firmware'
   | 'pack.no_room'
   | 'pack.opt_same'
   | 'pack.opt_used'
@@ -2325,6 +2331,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} has the wrong size ({size} bytes)",
     "py.pack_member_crc": "{name} is damaged (its CRC does not match)",
     "py.pack_module_bad": "the module “{name}” is not usable: {error}",
+    "py.pack_tcap_bad": "the tone capture “{name}” is damaged: {error}",
     "py.pack_manifest": "the pack's manifest is damaged ({error})",
     "py.pack_not_ready": "Something in the pack still needs a slot: nothing was written.",
     "py.cli_pack_export": "a stored preset and the captures, IRs and modules it uses into a .wvpack",
@@ -3467,6 +3474,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_importing": "Importing the pack",
     "store.pack_n_clones_one": "{n} capture",
     "store.pack_n_clones_other": "{n} captures",
+    "store.pack_n_tcaps_one": "{n} tone capture",
+    "store.pack_n_tcaps_other": "{n} tone captures",
     "store.pack_n_irs_one": "{n} IR",
     "store.pack_n_irs_other": "{n} IRs",
     "store.pack_n_modules_one": "{n} effect module",
@@ -3474,6 +3483,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.exported_pack": "{label} saved to {file} with {what}",
     "store.pack_preset_only": "nothing else: it plays only the firmware's effects",
     "store.export_missing": "Left out (missing on this pedal too): {list}.",
+    "store.export_tcap_missing": "Left out (a tone capture that would not read): {list}.",
     "store.pack_imported": "“{name}” imported into {label}",
     "pack.title": "Import pack into {label}",
     "pack.preset": "Preset",
@@ -3486,6 +3496,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.type_ir": "User IR",
     "pack.type_nam": "NAM",
     "pack.type_clone": "Clone",
+    "pack.type_tcap": "Tone capture",
     "pack.type_module": "Module",
     "pack.reuse": "Already in slot {n}",
     "pack.write": "Goes into slot {n} (empty)",
@@ -3501,6 +3512,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.keep": "Another version is installed and stays",
     "pack.install": "Will be installed",
     "pack.missing": "Neither in the pack nor on this pedal: the block shows as missing",
+    "pack.old_firmware": "This pedal's firmware has no tone capture bank: the block shows as missing",
     "pack.no_room": "No room left in the effect library",
     "pack.opt_same": "the same",
     "pack.opt_used": "in use",
@@ -4269,6 +4281,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} tem o tamanho errado ({size} bytes)",
     "py.pack_member_crc": "{name} está danificado (o CRC não confere)",
     "py.pack_module_bad": "o módulo “{name}” não serve: {error}",
+    "py.pack_tcap_bad": "a captura de timbre “{name}” está danificada: {error}",
     "py.pack_manifest": "o manifesto do pacote está danificado ({error})",
     "py.pack_not_ready": "Algo do pacote ainda precisa de um slot: nada foi gravado.",
     "py.cli_pack_export": "um preset gravado e as capturas, IRs e módulos que ele usa num .wvpack",
@@ -5411,6 +5424,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_importing": "Importando o pacote",
     "store.pack_n_clones_one": "{n} captura",
     "store.pack_n_clones_other": "{n} capturas",
+    "store.pack_n_tcaps_one": "{n} captura de timbre",
+    "store.pack_n_tcaps_other": "{n} capturas de timbre",
     "store.pack_n_irs_one": "{n} IR",
     "store.pack_n_irs_other": "{n} IRs",
     "store.pack_n_modules_one": "{n} módulo de efeito",
@@ -5418,6 +5433,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.exported_pack": "{label} salvo em {file} com {what}",
     "store.pack_preset_only": "nada além dele: só usa efeitos do firmware",
     "store.export_missing": "Ficaram de fora (também ausentes neste pedal): {list}.",
+    "store.export_tcap_missing": "Ficou de fora (uma captura de timbre não foi lida): {list}.",
     "store.pack_imported": "“{name}” importado em {label}",
     "pack.title": "Importar pacote em {label}",
     "pack.preset": "Preset",
@@ -5430,6 +5446,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.type_ir": "User IR",
     "pack.type_nam": "NAM",
     "pack.type_clone": "Clone",
+    "pack.type_tcap": "Captura de timbre",
     "pack.type_module": "Módulo",
     "pack.reuse": "Já está no slot {n}",
     "pack.write": "Vai para o slot {n} (vazio)",
@@ -5445,6 +5462,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.keep": "Outra versão está instalada e fica",
     "pack.install": "Será instalado",
     "pack.missing": "Nem no pacote nem neste pedal: o bloco fica ausente",
+    "pack.old_firmware": "O firmware deste pedal não tem o banco de capturas de timbre: o bloco fica ausente",
     "pack.no_room": "Não há espaço na biblioteca de efeitos",
     "pack.opt_same": "igual",
     "pack.opt_used": "em uso",
@@ -6213,6 +6231,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} tiene el tamaño incorrecto ({size} bytes)",
     "py.pack_member_crc": "{name} está dañado (su CRC no coincide)",
     "py.pack_module_bad": "el módulo “{name}” no sirve: {error}",
+    "py.pack_tcap_bad": "la captura de timbre “{name}” está dañada: {error}",
     "py.pack_manifest": "el manifiesto del paquete está dañado ({error})",
     "py.pack_not_ready": "Algo del paquete aún necesita un slot: no se escribió nada.",
     "py.cli_pack_export": "un preset guardado y las capturas, IR y módulos que usa en un .wvpack",
@@ -7355,6 +7374,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_importing": "Importando el paquete",
     "store.pack_n_clones_one": "{n} captura",
     "store.pack_n_clones_other": "{n} capturas",
+    "store.pack_n_tcaps_one": "{n} captura de timbre",
+    "store.pack_n_tcaps_other": "{n} capturas de timbre",
     "store.pack_n_irs_one": "{n} IR",
     "store.pack_n_irs_other": "{n} IR",
     "store.pack_n_modules_one": "{n} módulo de efecto",
@@ -7362,6 +7383,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.exported_pack": "{label} guardado en {file} con {what}",
     "store.pack_preset_only": "nada más: solo usa efectos del firmware",
     "store.export_missing": "Quedaron fuera (también faltan en este pedal): {list}.",
+    "store.export_tcap_missing": "Quedó fuera (una captura de timbre no se pudo leer): {list}.",
     "store.pack_imported": "“{name}” importado en {label}",
     "pack.title": "Importar paquete en {label}",
     "pack.preset": "Preset",
@@ -7374,6 +7396,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.type_ir": "User IR",
     "pack.type_nam": "NAM",
     "pack.type_clone": "Clone",
+    "pack.type_tcap": "Captura de timbre",
     "pack.type_module": "Módulo",
     "pack.reuse": "Ya está en el slot {n}",
     "pack.write": "Va al slot {n} (vacío)",
@@ -7389,6 +7412,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.keep": "Hay otra versión instalada y se queda",
     "pack.install": "Se instalará",
     "pack.missing": "Ni en el paquete ni en este pedal: el bloque queda ausente",
+    "pack.old_firmware": "El firmware de este pedal no tiene el banco de capturas de timbre: el bloque queda ausente",
     "pack.no_room": "No queda espacio en la biblioteca de efectos",
     "pack.opt_same": "igual",
     "pack.opt_used": "en uso",
@@ -8157,6 +8181,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} hat die falsche Größe ({size} Bytes)",
     "py.pack_member_crc": "{name} ist beschädigt (CRC stimmt nicht)",
     "py.pack_module_bad": "das Modul „{name}“ ist unbrauchbar: {error}",
+    "py.pack_tcap_bad": "die Tone Capture „{name}“ ist beschädigt: {error}",
     "py.pack_manifest": "das Manifest des Pakets ist beschädigt ({error})",
     "py.pack_not_ready": "Etwas im Paket braucht noch einen Slot: nichts wurde geschrieben.",
     "py.cli_pack_export": "ein gespeichertes Preset mit seinen Captures, IRs und Modulen in eine .wvpack",
@@ -9299,6 +9324,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_importing": "Paket wird importiert",
     "store.pack_n_clones_one": "{n} Capture",
     "store.pack_n_clones_other": "{n} Captures",
+    "store.pack_n_tcaps_one": "{n} Tone Capture",
+    "store.pack_n_tcaps_other": "{n} Tone Captures",
     "store.pack_n_irs_one": "{n} IR",
     "store.pack_n_irs_other": "{n} IRs",
     "store.pack_n_modules_one": "{n} Effektmodul",
@@ -9306,6 +9333,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.exported_pack": "{label} in {file} gespeichert, mit {what}",
     "store.pack_preset_only": "sonst nichts: es nutzt nur Effekte der Firmware",
     "store.export_missing": "Nicht dabei (fehlen auch auf diesem Pedal): {list}.",
+    "store.export_tcap_missing": "Nicht dabei (eine Tone Capture ließ sich nicht lesen): {list}.",
     "store.pack_imported": "„{name}“ in {label} importiert",
     "pack.title": "Paket in {label} importieren",
     "pack.preset": "Preset",
@@ -9318,6 +9346,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.type_ir": "User IR",
     "pack.type_nam": "NAM",
     "pack.type_clone": "Clone",
+    "pack.type_tcap": "Tone Capture",
     "pack.type_module": "Modul",
     "pack.reuse": "Schon in Slot {n}",
     "pack.write": "Kommt in Slot {n} (leer)",
@@ -9333,6 +9362,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.keep": "Eine andere Version ist installiert und bleibt",
     "pack.install": "Wird installiert",
     "pack.missing": "Weder im Paket noch auf diesem Pedal: der Block fehlt",
+    "pack.old_firmware": "Die Firmware dieses Pedals hat keine Tone-Capture-Bank: der Block fehlt",
     "pack.no_room": "Kein Platz mehr in der Effektbibliothek",
     "pack.opt_same": "gleich",
     "pack.opt_used": "belegt",
@@ -10101,6 +10131,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_size": "{name} ha la dimensione sbagliata ({size} byte)",
     "py.pack_member_crc": "{name} è danneggiato (il CRC non corrisponde)",
     "py.pack_module_bad": "il modulo “{name}” non è utilizzabile: {error}",
+    "py.pack_tcap_bad": "la cattura di timbro “{name}” è danneggiata: {error}",
     "py.pack_manifest": "il manifesto del pacchetto è danneggiato ({error})",
     "py.pack_not_ready": "Qualcosa nel pacchetto ha ancora bisogno di uno slot: non è stato scritto nulla.",
     "py.cli_pack_export": "un preset salvato e le catture, IR e moduli che usa in un .wvpack",
@@ -11243,6 +11274,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.pack_importing": "Importazione del pacchetto",
     "store.pack_n_clones_one": "{n} cattura",
     "store.pack_n_clones_other": "{n} catture",
+    "store.pack_n_tcaps_one": "{n} cattura di timbro",
+    "store.pack_n_tcaps_other": "{n} catture di timbro",
     "store.pack_n_irs_one": "{n} IR",
     "store.pack_n_irs_other": "{n} IR",
     "store.pack_n_modules_one": "{n} modulo effetto",
@@ -11250,6 +11283,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "store.exported_pack": "{label} salvato in {file} con {what}",
     "store.pack_preset_only": "nient'altro: usa solo effetti del firmware",
     "store.export_missing": "Esclusi (mancano anche su questo pedale): {list}.",
+    "store.export_tcap_missing": "Esclusa (una cattura di timbro non si è letta): {list}.",
     "store.pack_imported": "“{name}” importato in {label}",
     "pack.title": "Importa pacchetto in {label}",
     "pack.preset": "Preset",
@@ -11262,6 +11296,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.type_ir": "User IR",
     "pack.type_nam": "NAM",
     "pack.type_clone": "Clone",
+    "pack.type_tcap": "Cattura di timbro",
     "pack.type_module": "Modulo",
     "pack.reuse": "Già nello slot {n}",
     "pack.write": "Va nello slot {n} (vuoto)",
@@ -11277,6 +11312,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "pack.keep": "C'è un'altra versione installata e resta",
     "pack.install": "Sarà installato",
     "pack.missing": "Né nel pacchetto né su questo pedale: il blocco risulta mancante",
+    "pack.old_firmware": "Il firmware di questo pedal non ha la banca delle catture di timbro: il blocco risulta assente",
     "pack.no_room": "Non c'è più spazio nella libreria effetti",
     "pack.opt_same": "uguale",
     "pack.opt_used": "in uso",

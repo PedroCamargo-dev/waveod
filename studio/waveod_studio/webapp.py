@@ -735,8 +735,9 @@ class Api:
 
     def export_preset(self, index):
         """a stored preset into a file the user names: a pack (.wvpack, the preset and the captures, IRs and modules
-        it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, irs, modules,
-        missing (the effects it uses that neither the firmware nor the pack has)), or None when cancelled"""
+        it uses: pack.py) or the preset alone (.wvp), by the name's extension. dict(file, pack, clones, tcaps, irs,
+        modules, missing (the effects it uses that neither the firmware nor the pack has), tcap_missing (the tone
+        captures the bank would not read whole)), or None when cancelled"""
         i = int(index)
         origin, data = self._call(lambda p: p.get(i))
         name = WP.Preset.decode(data).name.strip()
@@ -747,15 +748,20 @@ class Api:
         if path.lower().endswith('.wvp'):
             with open(path, 'wb') as f:
                 f.write(data)
-            return dict(file=os.path.basename(path), pack=False, clones=0, irs=0, modules=0, missing=[])
+            return dict(file=os.path.basename(path), pack=False, clones=0, tcaps=0, irs=0, modules=0, missing=[],
+                        tcap_missing=[])
         if not path.lower().endswith(PK.EXT):
             path += PK.EXT
         label = tr('py.task_pack_export')
         m = self._long(label, lambda p, prog: PK.export(p, i, path, prog, self._lib_reader(p, label)),
                        unit=tr('py.unit_items'))
         return dict(file=os.path.basename(path), pack=True, clones=sum(1 for c in m['clones'] if c.get('file')),
-                    irs=sum(1 for c in m['irs'] if c.get('file')), modules=sum(1 for c in m['modules'] if c.get('file')),
-                    missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
+                    tcaps=sum(1 for c in m['tcaps'] if c.get('file')),
+                    irs=sum(1 for c in m['irs'] if c.get('file')),
+                    modules=sum(1 for c in m['modules'] if c.get('file')),
+                    missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'],
+                    tcap_missing=[c['name'] or 'TCAP %d' % (c['slot'] + 1) for c in m['tcaps']
+                                  if c['kind'] == 'missing'])
 
     def pick_preset(self):
         """a .wvp or .wvpack the user picks, checked: dict(path, file, name, blocks, pack), or None when cancelled"""

@@ -18,11 +18,12 @@
   const installs = $derived(modules.filter((it) => it.action === 'install' || it.action === 'replace').length);
 
   const typeLabel = (it: PackItem) =>
-    it.type === 'ir' ? t('pack.type_ir') : it.kind === 'nam' ? t('pack.type_nam') : t('pack.type_clone');
+    it.type === 'ir' ? t('pack.type_ir') : it.type === 'tcap' ? t('pack.type_tcap')
+      : it.kind === 'nam' ? t('pack.type_nam') : t('pack.type_clone');
   const slotName = (it: PackItem, n: number | null) => {
     if (n === null) return '';
     const o = it.options?.[n];
-    return o?.name || (it.type === 'ir' ? `User IR ${n + 1}` : `Clone ${n + 1}`);
+    return o?.name || (it.type === 'ir' ? `User IR ${n + 1}` : it.type === 'tcap' ? `TCAP ${n + 1}` : `Clone ${n + 1}`);
   };
 
   function status(it: PackItem): { text: string; tone: 'ok' | 'warn' | 'lost' | 'muted' } {
@@ -43,6 +44,7 @@
       case 'keep': return { text: t('pack.keep'), tone: 'muted' };
       case 'install': return { text: t('pack.install'), tone: 'ok' };
       case 'missing': return { text: t('pack.missing'), tone: 'warn' };
+      case 'old_firmware': return { text: t('pack.old_firmware'), tone: 'warn' };
       case 'no_room': return { text: t('pack.no_room'), tone: 'lost' };
       default: return { text: '', tone: 'muted' };
     }
@@ -58,7 +60,8 @@
   };
   function optionText(it: PackItem, o: { slot: number; name: string; used: boolean; same: boolean }) {
     const state = o.same ? t('pack.opt_same') : o.used ? t('pack.opt_used') : t('pack.opt_free');
-    return `${o.slot + 1} · ${o.name || (it.type === 'ir' ? `User IR ${o.slot + 1}` : `Clone ${o.slot + 1}`)} (${state})`;
+    const fallback = it.type === 'ir' ? `User IR ${o.slot + 1}` : it.type === 'tcap' ? `TCAP ${o.slot + 1}` : `Clone ${o.slot + 1}`;
+    return `${o.slot + 1} · ${o.name || fallback} (${state})`;
   }
 
   function key(e: KeyboardEvent) {
