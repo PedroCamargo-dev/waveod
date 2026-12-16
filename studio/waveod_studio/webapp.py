@@ -592,7 +592,9 @@ class Api:
                 silent = isinstance(e, (TimeoutError, P.NotWaveod, OSError, htmidi.PortError))
                 if not silent:
                     raise
-                gone = not self._emu and not self._present()
+                # a vanished device is proof enough: the port list may still show the pedal (it came back under
+                # the same card number), but this handle is dead — drop it and let the search open a new one
+                gone = isinstance(e, htmidi.PortGone) or (not self._emu and not self._present())
                 err = RuntimeError(tr('py.pedal_gone') if gone else tr('py.pedal_silent'))
         if gone:
             self._lost(LOST)
