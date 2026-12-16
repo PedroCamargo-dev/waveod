@@ -11,8 +11,7 @@ The pedal answers with the same framing; its payloads are LZO1X compressed too (
 """
 import ctypes, struct, sys, time
 
-class PortError(RuntimeError):
-    """the MIDI port itself failed (opening, sending): the pedal may be gone"""
+from .errors import PortError, PortGone              # noqa: F401  (re-exported: callers use htmidi.PortError)
 
 HDR = bytes([0x21, 0x25, 0x4D, 0x50, 0x00, 0x00])
 CHUNK = 0xB8
