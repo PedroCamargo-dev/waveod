@@ -39,7 +39,6 @@ static inline long lrint_f(float x)
 #endif
 }
 
-#define EQ_TAKE_SECONDS 10.0f               /* the Stomp/Amp take's nominal length: the bar, not the end of the take */
 #define SWEEP_SECONDS  0.5f
 #define SWEEP_SAMPLES  22050                  /* 0.5 s at AUDIO_RATE; precomputed in the main loop */
 #define TAIL_SECONDS   0.6f
@@ -66,13 +65,17 @@ struct capture_analysis {
     float sweep_samples[SWEEP_SAMPLES];
     struct deconv deconv;
     uint32_t deconv_mem[DECONV_MEM_WORDS(DECONV_BLOCK)];
-    struct psd psd_target, psd_source;        /* the EQ modes' target (return / instrument 2) and source */
+    struct psd psd_target, psd_source;        /* the EQ modes' target (return / instrument 2) and source; the Guitar
+                                                 mode's current take's first and second half (the stability gate) */
     uint32_t psd_target_mem[RFFT_MEM_WORDS(PSD_N)];
     uint32_t psd_source_mem[RFFT_MEM_WORDS(PSD_N)];
     float eq_cross_re[PSD_BINS];              /* sum T conj(S) over the windows, psd_push_cross's ... */
     float eq_cross_im[PSD_BINS];              /* ... real and imaginary parts (the real coherence's input) */
     float eq_target[PSD_BINS];                /* psd_power's output for the target ... */
-    float eq_source[PSD_BINS];                /* ... and for the source */
+    float eq_source[PSD_BINS];                /* ... and for the source; the Guitar take's two halves' power */
+    float guit_mid[PSD_BINS];                 /* the Guitar mode's target take, its halves combined: the second take
+                                                 reuses psd_target / psd_source (and eq_target / eq_source) for
+                                                 its own halves, so the target is kept here until the curve */
     float eq_mag[PSD_BINS];                   /* the correction in dB, then its linear magnitude */
     float eq_curve_db[CAP_CURVE_POINTS];      /* the same curve, log-spaced 30 Hz-18 kHz, for the result page */
     float eq_fir[MINPHASE_TAPS];              /* minphase_fir's output */
@@ -85,7 +88,7 @@ struct capture_analysis {
 #define MINPHASE_BYTES  (sizeof(uint32_t) * MINPHASE_MEM_WORDS(PSD_BINS))
 #define SWEEP_BYTES     (sizeof(float) * SWEEP_SAMPLES)
 #define DECONV_BYTES    (sizeof(struct deconv) + sizeof(uint32_t) * DECONV_MEM_WORDS(DECONV_BLOCK))
-#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (5 * PSD_BINS + CAP_CURVE_POINTS + MINPHASE_TAPS) + \
+#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (6 * PSD_BINS + CAP_CURVE_POINTS + MINPHASE_TAPS) + \
                          sizeof(int16_t) * TCAP_TAPS)
 #define ANALYSIS_BYTES  (PSD_BYTES + MINPHASE_BYTES + SWEEP_BYTES + DECONV_BYTES + EQ_BYTES)
 
@@ -131,6 +134,10 @@ static struct {
     uint32_t received;
     uint32_t take_samples;
     uint32_t send_pos;
+    uint32_t in_samples;                      /* the Guitar mode's current take: samples received (the progress
+                                                 and the halves' boundary) */
+    uint32_t guit_pos;                        /* ... and the samples the two halves have taken (the drain's cursor) */
+    uint8_t guit_take;                        /* the Guitar mode's current take: 0 = target, 1 = the player's own */
     uint8_t send_started;                     /* the first send block is out; the next return is aligned */
     uint8_t scratch_held;                     /* looper lease: held until cancel, READY/FAIL included */
     uint8_t cal_take;                         /* this take is the loopback calibration: never corrected */
@@ -201,6 +208,9 @@ int capture_begin(enum capture_mode mode, int source_slot)
     cap.received = 0;
     cap.take_samples = 1;
     cap.send_pos = 0;
+    cap.in_samples = 0;
+    cap.guit_pos = 0;
+    cap.guit_take = 0;
     cap.send_started = 0;
     cap.cal_take = 0;
     if (!cap.analysis)
@@ -222,10 +232,13 @@ int capture_begin(enum capture_mode mode, int source_slot)
             cap.analysis->sweep_samples[i] = sweep_next(&cap.sweep);  /* main loop: sinf/double stay out of the ISR */
     } else {
         /* the EQ modes: the simultaneous take's two analysers and their cross-spectrum (the Stomp/Amp clone). The
-           interrupt copies the source slot and the FX return into the rings, capture_poll pushes them as a pair. */
+           interrupt copies the source slot and the FX return into the rings, capture_poll pushes them as a pair.
+           The Guitar mode reuses the pair as the current take's two halves, one after the other (no cross-spectrum:
+           two performances have no common phase), and guit_mid keeps the target take between them. */
         struct capture_analysis *a = cap.analysis;
         memset(a->eq_cross_re, 0, sizeof a->eq_cross_re);
         memset(a->eq_cross_im, 0, sizeof a->eq_cross_im);
+        memset(a->guit_mid, 0, sizeof a->guit_mid);
         a->eq_coherence = a->eq_xcoherence = 0.0f;
         a->eq_level_db = a->eq_boost_db = a->eq_cut_db = 0.0f;
         if (psd_init(&a->psd_target, a->psd_target_mem, RFFT_MEM_WORDS(PSD_N)) != 0 ||
@@ -258,6 +271,20 @@ void capture_cancel(void)
     cap.tail = cap.head;
     cap.src_tail = cap.src_head;
     cap.received = 0;
+    cap.in_samples = 0;
+    cap.guit_pos = 0;
+    cap.guit_take = 0;
+}
+
+/* The Guitar mode's second take, from the pause the first one's acceptance leaves: the analysers were reset there
+   (reset_guit_take) and nothing was measured since, so starting the take is all this does. The return is -1 in every
+   other state, so the wizard's button cannot skip or repeat a take. */
+int capture_next(void)
+{
+    if (cap.phase != CAP_WAIT || cap.info.mode != CAP_GUIT || cap.guit_take != 1 || !cap.analysis)
+        return -1;
+    set_phase(CAP_RUN);
+    return 0;
 }
 
 /* The EQ modes' rings into the pair of analysers and the cross-spectrum, one common chunk at a time. Both rings are
@@ -289,6 +316,47 @@ static void eq_drain(void)
     }
 }
 
+/* The Guitar mode's ring into the current take's two halves: the take's first CAP_TAKE_SECONDS / 2 seconds feed the
+   first analyser (psd_target) and everything after them the second (psd_source), so the gate compares the phrase's
+   beginning with its end. The take's own length is the nominal ten seconds the guide asks for; the interrupt stops
+   the take there (or the player does, earlier), and the drain normally runs ahead of it. A block that straddles the
+   five-second boundary is split: the halving is sample-exact, not block-exact. */
+static void guit_drain(void)
+{
+    struct capture_analysis *a = cap.analysis;
+    const uint32_t half = (uint32_t)(CAP_TAKE_SECONDS * 0.5f * (float)AUDIO_RATE);
+    for (;;) {
+        uint32_t n = cap.src_head - cap.src_tail;
+        if (!n)
+            break;
+        uint32_t at = cap.src_tail & (RETURN_RING - 1);
+        if (n > RETURN_RING - at)
+            n = RETURN_RING - at;
+        int first = cap.guit_pos < half;
+        uint32_t m = (first && n > half - cap.guit_pos) ? half - cap.guit_pos : n;
+        psd_push(first ? &a->psd_target : &a->psd_source, source_ring + at, (int)m);
+        cap.src_tail += m;
+        cap.guit_pos += m;
+    }
+}
+
+/* Whether a PSD has a performance in it over 30 Hz-8 kHz: some power, and at least EQ_SILENT_POWER per bin on
+   average there (white noise about 99 dB below full scale). Without it the curve would fabricate a clone out of
+   digital silence. */
+static int band_has_signal(const float *p)
+{
+    float sband = 0.0f;
+    int band = 0;
+    for (int k = 0; k < PSD_BINS; k++) {
+        float hz = (float)k * (float)AUDIO_RATE / (float)PSD_N;
+        if (hz >= EQMATCH_LO_HZ && hz <= EQ_SILENT_HI) {
+            sband += p[k];
+            band++;
+        }
+    }
+    return band >= 1 && sband > 0.0f && sband >= (float)band * EQ_SILENT_POWER;
+}
+
 /* The calibration's power response |C(f)|^2 on the PSD's own bins, divided out of the target's PSD. cal_ir is 1024
    taps at AUDIO_RATE and PSD_N is twice that, so the zero-padded 2048-point FFT evaluates the calibration's exact
    DTFT at the PSD's bin centres (21.5 Hz apart): the two grids coincide and no interpolation is needed (a different
@@ -318,42 +386,80 @@ static void eq_calibrate(struct capture_analysis *a)
     }
 }
 
-/* The EQ modes' analysis: the pair's two PSDs and cross-spectrum, the gates, the calibrated correction (30 Hz-18 kHz,
-   +-24 dB) and its 512-tap minimum-phase FIR, quantised as the TCAP record keeps it. 0, or -1 when the take cannot
-   make a clone (no complete window, a silent source, two unrelated performances, a failed synthesis): the wizard
-   asks again. The shape proxy is recorded as a diagnostic; the take's gate is the real coherence, which a common
-   gain, a different EQ and the FX loop's constant delay all leave at 1 (dsp/eqmatch.h's eqmatch_xcoherence). */
+/* The Guitar mode's per-take analysis: the take's two halves' power into eq_target (first five seconds) and
+   eq_source (the rest), the stability gate and the take's PSD - the halves' window-count-weighted mean, which is the
+   take's Welch mean over all its windows - into `dst`. Three refusals, in the order the player can act on them:
+   an input that reached full scale at any point of the take (capture_info.clipped: the input stage's distortion is
+   in every bin of both halves, so the ratio would encode it), a take with no complete window in a half (too short:
+   the phrase did not reach the five-second boundary or nothing followed it), and the gate itself, dsp/eqmatch.h's
+   eqmatch_stability: the worst 1/3-octave difference over 100 Hz-8 kHz must stay at or under
+   EQMATCH_STABILITY_MAX (3 dB), or the performance changed mid-take. A take with no signal at all (digital silence)
+   is refused last, as silent (capture_info.silent): two silent halves are as "steady" as anything, so it cannot be
+   left to the stability. cap.info.stability keeps the session's worst take, for the wizard to say why. 0, or -1. */
+static int guit_gate(float *dst)
+{
+    struct capture_analysis *a = cap.analysis;
+    if (!a || !dst)
+        return -1;
+    if (cap.info.in_peak >= 1.0f) {             /* the measured signal is the input: its clip is the take's */
+        cap.info.clipped = 1;
+        return -1;
+    }
+    const int w1 = psd_windows(&a->psd_target), w2 = psd_windows(&a->psd_source);
+    psd_power(&a->psd_target, a->eq_target);
+    psd_power(&a->psd_source, a->eq_source);
+    float st = eqmatch_stability(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE);
+    if (st > cap.info.stability)
+        cap.info.stability = st;
+    if (w1 < 1 || w2 < 1)
+        return -1;                              /* a half with no complete window: no comparison to make */
+    if (!(st <= EQMATCH_STABILITY_MAX))
+        return -1;                              /* the take drifted: "play it again" */
+    const float k1 = (float)w1, k2 = (float)w2, k = 1.0f / (k1 + k2);
+    for (int i = 0; i < PSD_BINS; i++)
+        dst[i] = (k1 * a->eq_target[i] + k2 * a->eq_source[i]) * k;
+    if (!band_has_signal(dst)) {
+        cap.info.silent = 1;                    /* nothing was played into this take: not "unsteady", "silent" */
+        return -1;
+    }
+    return 0;
+}
+
+/* The EQ modes' analysis: the pair's two PSDs and cross-spectrum (Stomp/Amp), or the two takes the gates already
+   combined (Guitar), then the gates, the calibrated correction (30 Hz-18 kHz, +-24 dB) and its 512-tap minimum-phase
+   FIR, quantised as the TCAP record keeps it. 0, or -1 when the take cannot make a clone (no complete window, a
+   silent source, two unrelated performances, a failed synthesis): the wizard asks again. The shape proxy is recorded
+   as a diagnostic; the Stomp/Amp take's gate is the real coherence, which a common gain, a different EQ and the FX
+   loop's constant delay all leave at 1 (dsp/eqmatch.h's eqmatch_xcoherence). The Guitar mode's two takes were gated
+   one at a time as they ended (guit_gate), so this only builds their curve. */
 static int eq_finish(void)
 {
     struct capture_analysis *a = cap.analysis;
-    if (!a || cap.info.mode == CAP_GUIT)
-        return -1;                              /* the Guitar mode's target is its second take (F3) */
-    const int windows = psd_windows(&a->psd_target);
-    if (windows < 1 || psd_windows(&a->psd_source) != windows)
-        return -1;                              /* the pair is pushed together: equal counts or nothing at all */
-    psd_power(&a->psd_target, a->eq_target);
-    psd_power(&a->psd_source, a->eq_source);
-    /* the silent-source refusal: the source slot's output over 30 Hz-8 kHz has no power at all (digital silence) or
-       less than EQ_SILENT_POWER per bin. Without it the curve would fabricate a flat clone out of nothing. */
-    float sband = 0.0f;
-    int band = 0;
-    for (int k = 0; k < PSD_BINS; k++) {
-        float hz = (float)k * (float)AUDIO_RATE / (float)PSD_N;
-        if (hz >= EQMATCH_LO_HZ && hz <= EQ_SILENT_HI) {
-            sband += a->eq_source[k];
-            band++;
-        }
-    }
-    if (band < 1 || !(sband > 0.0f) || sband < (float)band * EQ_SILENT_POWER)
+    if (!a)
         return -1;
-    a->eq_coherence = eqmatch_coherence(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE);
-    a->eq_xcoherence = eqmatch_xcoherence(a->eq_cross_re, a->eq_cross_im, windows, a->eq_target, a->eq_source,
-                                          PSD_BINS, (float)AUDIO_RATE);
-    if (!(a->eq_xcoherence >= EQMATCH_COHERENCE_MIN))
-        return -1;                              /* not the same performance: "play again" */
-    if (cal_on && cal_valid)
-        eq_calibrate(a);                        /* the converters and the cable out of the target's power */
-    if (eqmatch_curve(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE, a->eq_mag) != 0)
+    const float *t, *s;
+    if (cap.info.mode == CAP_GUIT) {
+        t = a->guit_mid;                        /* the target take, kept while the second reused the pair */
+        s = a->eq_target;                       /* the source take, combined in place by guit_gate */
+    } else {
+        const int windows = psd_windows(&a->psd_target);
+        if (windows < 1 || psd_windows(&a->psd_source) != windows)
+            return -1;                          /* the pair is pushed together: equal counts or nothing at all */
+        psd_power(&a->psd_target, a->eq_target);
+        psd_power(&a->psd_source, a->eq_source);
+        if (!band_has_signal(a->eq_source))
+            return -1;                          /* the source slot is silent: no clone out of nothing */
+        a->eq_coherence = eqmatch_coherence(a->eq_target, a->eq_source, PSD_BINS, (float)AUDIO_RATE);
+        a->eq_xcoherence = eqmatch_xcoherence(a->eq_cross_re, a->eq_cross_im, windows, a->eq_target, a->eq_source,
+                                              PSD_BINS, (float)AUDIO_RATE);
+        if (!(a->eq_xcoherence >= EQMATCH_COHERENCE_MIN))
+            return -1;                          /* not the same performance: "play again" */
+        if (cal_on && cal_valid)
+            eq_calibrate(a);                    /* the converters and the cable out of the target's power */
+        t = a->eq_target;
+        s = a->eq_source;
+    }
+    if (eqmatch_curve(t, s, PSD_BINS, (float)AUDIO_RATE, a->eq_mag) != 0)
         return -1;
     float boost = 0.0f, cut = 0.0f, tsum = 0.0f, ssum = 0.0f;
     for (int k = 0; k < PSD_BINS; k++) {
@@ -363,8 +469,8 @@ static int eq_finish(void)
         if (a->eq_mag[k] < cut)
             cut = a->eq_mag[k];
         if (hz >= EQ_LEVEL_LO && hz <= EQ_LEVEL_HI) {
-            tsum += a->eq_target[k];
-            ssum += a->eq_source[k];
+            tsum += t[k];
+            ssum += s[k];
         }
     }
     a->eq_boost_db = boost;
@@ -392,7 +498,31 @@ static int eq_finish(void)
     return 0;
 }
 
-void capture_poll(void)
+/* Begin a Guitar take: the analysers forget the previous one, the counters return to zero and the input ring drops
+   whatever arrived between the takes (the player swapping the instrument). The target's PSD stays in guit_mid: only
+   the pair of analysers is reused. The take's own diagnostics start at zero, so a clipped or silent target cannot
+   mark the second take. */
+static void reset_guit_take(int take)
+{
+    struct capture_analysis *a = cap.analysis;
+    if (a) {
+        psd_reset(&a->psd_target);
+        psd_reset(&a->psd_source);
+    }
+    cap.guit_take = (uint8_t)take;
+    cap.info.take = (uint8_t)take;
+    cap.guit_pos = 0;
+    cap.in_samples = 0;
+    cap.src_tail = cap.src_head;
+    cap.info.in_peak = 0.0f;
+    cap.info.clipped = 0;
+    cap.info.silent = 0;
+    cap.info.progress = 0;
+}
+
+/* The analysis, main loop only (the audio hooks above are the interrupt's and stay in ITCM): in SDRAM like the
+   screens, because ITCM is kept for the audio path and the full firmware needs the room the Guitar mode takes. */
+SDRAM_FUNC void capture_poll(void)
 {
     if (cap.info.mode == CAP_CAB && cap.analysis &&
         (cap.phase == CAP_RUN || cap.phase == CAP_ANALYZE)) {
@@ -408,13 +538,33 @@ void capture_poll(void)
             cap.tail += n;
         }
     }
-    if (cap.analysis && cap.info.mode != CAP_CAB &&
-        (cap.phase == CAP_RUN || cap.phase == CAP_ANALYZE))
-        eq_drain();
+    if (cap.analysis && (cap.phase == CAP_RUN || cap.phase == CAP_ANALYZE)) {
+        if (cap.info.mode == CAP_GUIT)
+            guit_drain();
+        else if (cap.info.mode != CAP_CAB)
+            eq_drain();
+    }
     if (cap.phase != CAP_ANALYZE)
         return;
+    if (cap.info.mode == CAP_GUIT && cap.guit_take == 0) {
+        /* the target take ended: gate it, then wait for the player's own instrument */
+        if (guit_gate(cap.analysis ? cap.analysis->guit_mid : 0) != 0) {
+            set_phase(CAP_FAIL);
+            return;
+        }
+        reset_guit_take(1);
+        set_phase(CAP_WAIT);
+        return;
+    }
     if (cap.info.mode != CAP_CAB) {
-        int ok = eq_finish();
+        int ok;
+        if (cap.info.mode == CAP_GUIT) {         /* the second take: its gate, then the two takes' curve */
+            ok = cap.analysis ? guit_gate(cap.analysis->eq_target) : -1;
+            if (ok == 0)
+                ok = eq_finish();
+        } else {
+            ok = eq_finish();
+        }
         if (cap.analysis) {                     /* the diagnostics survive a refused take: the wizard says why */
             cap.info.coherence = cap.analysis->eq_coherence;
             cap.info.xcoherence = cap.analysis->eq_xcoherence;
@@ -514,9 +664,17 @@ void capture_audio_input(const float *guitar, int frames)
         return;
     meter(guitar, frames, &cap.info.in_peak);
     if (cap.info.mode != CAP_GUIT)
-        return;                                 /* the Guitar mode's two takes arrive with F3 (Task 17) */
-    if (!ring_push(source_ring, &cap.src_head, cap.src_tail, guitar, frames))
-        set_phase(CAP_FAIL);
+        return;                                 /* the Stomp/Amp take listens to the source slot, not the input */
+    if (!ring_push(source_ring, &cap.src_head, cap.src_tail, guitar, frames)) {
+        set_phase(CAP_FAIL);                    /* the main loop is not keeping up: no take rather than a hole */
+        return;
+    }
+    cap.in_samples += (uint32_t)frames;
+    const uint32_t window = (uint32_t)(CAP_TAKE_SECONDS * (float)AUDIO_RATE);
+    uint32_t progress = cap.in_samples * 100u / window;
+    cap.info.progress = (uint8_t)(progress > 100u ? 100u : progress);
+    if (cap.in_samples >= window)
+        set_phase(CAP_ANALYZE);                 /* the guide's ten seconds: the take ends by itself */
 }
 
 void capture_audio_slot(int slot, const float *io, int frames)
@@ -532,8 +690,8 @@ void capture_audio_slot(int slot, const float *io, int frames)
 
 void capture_audio_return(const float *ret, int frames)
 {
-    if (cap.phase != CAP_RUN)
-        return;
+    if (cap.phase != CAP_RUN || cap.info.mode == CAP_GUIT)
+        return;                                 /* the Guitar take has no FX loop: its return is somebody else's */
     if (cap.info.mode == CAP_CAB && !cap.send_started)
         return;                                 /* this return predates the first sweep block later in engine_audio */
     float peak = cap.info.ret_peak;
@@ -560,7 +718,7 @@ void capture_audio_return(const float *ret, int frames)
             set_phase(CAP_ANALYZE);             /* the whole sweep and 0.6 s of its response are in the ring */
     } else {
         /* the player decides when to stop; the bar shows how much of the nominal window is in */
-        uint32_t progress = (uint32_t)(cap.received * 100u / (uint32_t)(EQ_TAKE_SECONDS * AUDIO_RATE));
+        uint32_t progress = (uint32_t)(cap.received * 100u / (uint32_t)(CAP_TAKE_SECONDS * AUDIO_RATE));
         cap.info.progress = (uint8_t)(progress > 100u ? 100u : progress);
     }
 }

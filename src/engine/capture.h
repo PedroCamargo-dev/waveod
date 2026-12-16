@@ -5,18 +5,25 @@
 #include <stdint.h>
 
 enum capture_mode { CAP_GUIT, CAP_STOMP, CAP_AMP, CAP_CAB };
-enum capture_phase { CAP_IDLE, CAP_RUN, CAP_ANALYZE, CAP_READY, CAP_FAIL };
+/* CAP_WAIT is the Guitar mode's pause between the two takes: the target take is measured and has passed its gate, and
+   the player's own instrument has not started yet (capture_next). Every other mode goes from CAP_RUN through
+   CAP_ANALYZE to CAP_READY or CAP_FAIL directly. */
+enum capture_phase { CAP_IDLE, CAP_RUN, CAP_ANALYZE, CAP_READY, CAP_FAIL, CAP_WAIT };
 
 struct capture_info {
     uint8_t phase;                  /* enum capture_phase */
     uint8_t mode;                   /* enum capture_mode */
     uint8_t progress;               /* 0..100, the sweep and its post-roll included */
-    uint8_t clipped;                /* the return reached full scale: the take was refused */
+    uint8_t clipped;                /* the measured signal reached full scale: the take was refused (the return for
+                                       the cabinet and the Stomp/Amp modes, the guitar input for the Guitar mode) */
+    uint8_t take;                   /* the Guitar mode's take: 0 = the target (first), 1 = the player's own (second) */
+    uint8_t silent;                 /* the Guitar mode: the take (or the second half of it) had no signal at the input */
     float in_peak, ret_peak;        /* linear peaks since the take began */
     int peak;                       /* the direct sound's lag in the finished IR */
     float level_db;                 /* the CAB IR's peak level, dBFS; the EQ modes' trim (10 log10 of the power ratio) */
     float coherence;                /* the EQ modes' magnitude-shape proxy, 0..1 (a diagnostic) */
     float xcoherence;               /* the EQ modes' real coherence, 0..1: the Stomp/Amp take's gate */
+    float stability;                /* the Guitar mode's worst take: the halves' worst 1/3-octave difference, dB */
     float max_boost_db, max_cut_db; /* the EQ modes' correction's extremes, dB (the TCAP header's diagnostics) */
 };
 
@@ -26,14 +33,33 @@ void capture_cancel(void);
 void capture_poll(void);
 void capture_get(struct capture_info *out);
 
+/* The Guitar mode's second take: after the target take has been accepted (CAP_WAIT) this starts the player's own
+   instrument's take and returns to CAP_RUN. 0, or -1 when there is no such pause (another mode, another phase, no
+   target measured). Nothing is measured during CAP_WAIT, so the player may swap the instrument or the cable first. */
+int capture_next(void);
+
 /* A finished capture. The EQ-match FIR belongs to the guitar/stomp/amp modes: `capture_result_fir` returns its first
    `n` (<= 512) taps as the TCAP record keeps them, the int16 values at the 2^-15 scale (a 0.99 peak is 32440) as
    floats, so `(int16_t)lrintf(tap * 32768)` round-trips; `level_db` is the measured level trim, 10 log10 of the
    target's power over the source's (30 Hz-18 kHz), the design's default for the LEVEL knob. The correction's shape
    is in the taps only: minphase_fir normalises their peak. The CAB result is its impulse response, up to
    DECONV_BLOCK samples. Both return 0 on success and -1 when that result is unavailable (not the mode's, not
-   finished, a failed take). The Guitar mode's second take (the target) is F3: a CAP_GUIT session measures only the
-   input, so its analysis fails rather than fabricating a clone.
+   finished, a failed take).
+
+   The Guitar mode (engine/capture.c): two sequential takes at the pedal's input, the target instrument first and the
+   player's own second, the same phrase both times (the wizard's ten-second guide asks for one mixed phrase, so both
+   halves of a take sound alike). A session starts on the target take (CAP_RUN, capture_info.take 0); each take ends by
+   itself at the nominal ten seconds (or on capture_stop) and is analysed in two halves - the take's first five
+   seconds and the rest - through dsp/eqmatch.h's eqmatch_stability, whose worst 1/3-octave difference over
+   100 Hz-8 kHz must stay at or under EQMATCH_STABILITY_MAX (3 dB): a take that drifts (a level or tone change
+   mid-phrase, a half with no sound) is CAP_FAIL and has no FIR. A take whose input clipped (peak >= 1 since the take
+   began: capture_info.clipped) is refused too, because the input stage's distortion would sit in both spectra, and a
+   take with no signal at all is refused as silent (capture_info.silent). An accepted target take waits in CAP_WAIT
+   for capture_next, which starts the source take; an accepted source take runs the same gate and then the
+   magnitude-only match eqmatch_curve(target, source) (there is no target/source coherence in this mode: two
+   performances by definition). The loopback calibration is not applied: both takes are measured through the same
+   input, so the calibration's converters and cable cancel out of the ratio and dividing them out would shape the
+   clone with a path neither instrument went through.
 
    The Stomp/Amp take (engine/capture.c, dsp/psd.h): the interrupt copies the source slot's output and the FX return
    as a pair; the main loop accumulates their two PSDs and the cross-spectrum T conj(S), and a finished take must
@@ -47,9 +73,14 @@ int capture_result_ir(float *ir, int n, int *peak);
 /* The EQ modes' correction curve, |H(f)| in dB: `n` (<= CAP_CURVE_POINTS) values log-spaced from 30 Hz to 18 kHz,
    the curve dsp/eqmatch.h's eqmatch_curve measured and minphase turned into the taps — what the Result page draws
    (a band of +-24 dB). It carries the shape only: the level trim is `level_db`, separate. 0, or -1 when there is no
-   finished EQ take. */
+   finished EQ take (the Guitar mode included). */
 #define CAP_CURVE_POINTS 113                /* the Result page's columns */
 int capture_result_curve(float *db, int n);
+
+/* A take's nominal length, in seconds: the Guitar mode's two takes end by themselves after this (the wizard's guide
+   asks for a ten-second phrase, and the take's stability gate compares its first half with the rest), and it is the
+   Stomp/Amp progress clock's full bar. The player's Stop ends a take earlier, which the gate may then refuse. */
+#define CAP_TAKE_SECONDS 10.0f
 
 /* --- the CAB result in a user IR slot (F1) --- */
 
@@ -96,7 +127,10 @@ struct __attribute__((packed)) capture_cal {
     float scale;                        /* the gain of the normalised taps: tap = value x 2^-23 x scale */
 };
 
-/* --- audio interrupt: no allocation, flash access or analysis here --- */
+/* --- audio interrupt: no allocation, flash access or analysis here ---
+   The Guitar mode's take is the guitar input itself: capture_audio_input copies it into one ring and the main loop
+   splits it into the take's two halves. capture_audio_return is ignored in that mode (there is no FX loop in the
+   path), so the RETURN's samples neither advance the progress nor reach a ring. */
 void capture_audio_input(const float *guitar, int frames);
 void capture_audio_slot(int slot, const float *io, int frames);
 void capture_audio_return(const float *ret, int frames);

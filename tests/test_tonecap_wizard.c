@@ -5,6 +5,7 @@
    alone (the entry's own default of 50 would leave it half dry), its Volume at the header's level trim (the block's
    LEVEL) and the tone bands neutral. Needs the firmware's library. */
 #include "fw/catalog.h"
+#include "engine/capture.h"
 #include "fw/flash_map.h"
 #include "fw/ir_store.h"
 #include "fw/tcap_store.h"
@@ -176,4 +177,55 @@ void test_tonecap_wizard(void)
     /* the place a "create preset" would use */
     int place = tonecap_free_preset(&r);
     CHECK(place >= 0 && place < PRESET_COUNT, "a free preset place (%d)", place);
+
+    /* The Guitar mode's record and its apply: mode 0 in the TCAP header, no source model, the instrument's label in
+       source_name, and the capture at the HEAD of the chain - the instrument enters it, so nothing may precede it. */
+    CHECK(tonecap_header_mode(CAP_GUIT) == TCAP_GUIT && TCAP_GUIT == 0, "the Guitar capture's mode is 0");
+    CHECK(tonecap_header_mode(CAP_STOMP) == TCAP_STOMP && tonecap_header_mode(CAP_AMP) == TCAP_AMP &&
+          tonecap_header_mode(CAP_CAB) == -1, "the other modes map, and the Cabinet has no TCAP mode");
+    rig_load(&r, 0);
+    while (r.preset.count > 2)
+        rig_remove(&r, r.preset.count - 1);
+    int kept_g0 = r.preset.slot[r.preset.order[0]].id, kept_g1 = r.preset.slot[r.preset.order[1]].id;
+    struct tcap_header hg;
+    memset(&hg, 0, sizeof hg);
+    memcpy(hg.magic, TCAP_MAGIC, 4);
+    hg.version = TCAP_VERSION;
+    hg.mode = TCAP_GUIT;
+    hg.taps_log2 = TCAP_TAPS_LOG2;
+    hg.sample_rate = 44100;
+    memcpy(hg.source_name, "MARTIN D-28", 11);  /* the instrument that was measured: the capture's own label */
+    memcpy(hg.name, "MARTIN", 6);
+    hg.level_db = -3.0f;
+    CHECK(tcap_put(9, &hg, taps) == 0, "a Guitar capture in bank slot 9");
+    struct tcap_header rd;
+    CHECK(tcap_get(9, &rd, 0) == 0 && rd.mode == 0 && rd.source_id == 0 && rd.source_on == 0,
+          "the bank keeps mode 0 and no source model (mode %u, id %u, on %u)", rd.mode, rd.source_id, rd.source_on);
+    int cg = tonecap_apply_guit(&r, 9, &hg);
+    CHECK(cg >= 0, "the Guitar capture is applied");
+    CHECK(tonecap_position(&r, cg) == 0, "at the head of the chain: position %d", tonecap_position(&r, cg));
+    CHECK((int)r.preset.count == 3 && r.preset.slot[r.preset.order[1]].id == (uint32_t)kept_g0 &&
+          r.preset.slot[r.preset.order[2]].id == (uint32_t)kept_g1,
+          "the preset's own blocks shifted along (%d blocks)", (int)r.preset.count);
+    CHECK(r.preset.slot[cg].menu == MENU_CLONE && r.preset.slot[cg].index == IR_CLONE_SLOTS + 9,
+          "the Clone item of bank slot 9 (menu %d, index %d)", r.preset.slot[cg].menu, r.preset.slot[cg].index);
+    int gain_g = param_of_knob(&r, cg, 0), vol_g = param_of_knob(&r, cg, 1);
+    struct rig_param gg, vg;
+    CHECK(gain_g >= 0 && rig_param(&r, cg, gain_g, &gg) == 0 && gg.value == 100.0f,
+          "Gain 100 (got %.0f)", gain_g < 0 ? -1.0f : gg.value);
+    CHECK(vol_g >= 0 && rig_param(&r, cg, vol_g, &vg) == 0 && fabsf(vg.value - 43.75f) <= 1.0f,
+          "Volume 43.75 for the -3 dB trim (got %.2f)", vol_g < 0 ? -1.0f : vg.value);
+    int snd_g = 0;
+    for (int pos = 0; pos < r.preset.count; pos++)
+        if (r.preset.slot[r.preset.order[pos]].menu == MENU_SND)
+            snd_g++;
+    CHECK(snd_g == 0, "the Guitar apply adds no SEND: there is no source model to compare");
+
+    /* no room for the capture: refused, the preset untouched */
+    while (r.preset.count < PRESET_SLOTS)
+        if (rig_insert(&r, r.preset.count, MENU_DYN, 0) != 0)
+            break;
+    int full_g = (int)r.preset.count;
+    CHECK(tonecap_apply_guit(&r, 9, &hg) < 0, "no room: the Guitar apply is refused");
+    CHECK((int)r.preset.count == full_g, "and the preset is untouched (%d blocks)", (int)r.preset.count);
 }

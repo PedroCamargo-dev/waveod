@@ -1,39 +1,44 @@
 # Tone Capture
 
-The pedal measures a rig and plays it back. Four modes, of which three are implemented:
+The pedal measures a rig and plays it back. Four modes, all implemented:
 
 | Mode | What it captures | How | Status |
 | --- | --- | --- | --- |
-| Guitar / Acoustic | the instrument plugged into the input | takes of the instrument, a correction curve for it | planned (F3) |
+| Guitar / Acoustic | the instrument plugged into the input | two takes of the same phrase (the target, then yours), a correction curve between them | **implemented (F3)** |
 | Stomp | a real drive / distortion pedal | an internal drive is the source; the correction between it and the pedal's return | **implemented (F2)** |
 | Amp | a real amp through its FX loop | an internal amp is the source; the correction between it and the return | **implemented (F2)** |
 | Cabinet / IR | a speaker and the microphone in front of it | a log sweep through a power amp, the mic through its preamp into RETURN | **implemented (F1)** |
 
-The wizard is the second row of the GLOBAL screen's Latency group, under LAST TEST (its value reads
-`Cabinet / IR`); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic keeps its card greyed with "Coming soon" and
-not tappable: its engine and its block arrive with F3. The three other cards run their whole flow.
+The wizard is the second row of the GLOBAL screen's Latency group, under LAST TEST (its value reads the mode it
+was last used in); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the first card: two takes at the input
+(the target instrument, then the player's own), a correction curve between them, saved in the tone capture bank and
+applied at the head of the chain. All four cards run their whole flow.
+
 
 ## The wizard
 
 ```
-Mode ─┬─ Cabinet / IR ─ Wiring ─ Level ─ Capture ─ Result ─ Save (IR)
+Mode ─┬─ Guitar / Acoustic ─ Level ─ Capture (take 1: target) ─ Capture (take 2: yours) ─ Result ─ Save ─ Apply
+      ├─ Cabinet / IR ─ Wiring ─ Level ─ Capture ─ Result ─ Save (IR)
       ├─ Stomp ─────── Source ─ Monitor ─ Level ─ Capture ─ Result ─ Save ─ Apply
       └─ Amp ───────── Source ─ Wiring ─ Monitor ─ Level ─ Capture ─ Result ─ Save ─ Apply
-Mode ─ Calibrate (the loopback, both kinds of capture)
+Mode ─ Calibrate (the loopback, every mode)
 ```
 
 | Page | What it shows | Buttons |
 |---|---|---|
-| Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR. Guitar is greyed with "Coming soon"; the chosen card is lit in the accent | Continue · Calibrate |
+| Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR; the chosen card is lit in the accent | Continue · Calibrate |
+| Level (Guitar) | the live INPUT meter (the top bar's input, measured before the take), "Keep the input peak below 0 dBFS" or the clipping warning, and what the two takes will be | Measure |
+| Capture (Guitar) | take 1 of 2, "Take 1: the target", the ten-second phrase guide (one mixed phrase) and the take's INPUT peak; after it, "Target measured" with "Start take 2" (swap the instrument); then take 2 of 2 with the same guide; a refused take says which reason (clipped input, no sound, half a take, or a take that drifted) and, on the second take, that both are repeated | Stop / Start take 2 / Try again (the accent button; this page has no secondary) |
 | Source (Stomp / Amp) | the internal model the real one is compared with: `MENU_DRV` for Stomp, `MENU_AMP` for Amp, three rows at a time, MENU turns = model and MENU = choose | Choose · Back |
 | Wiring (Cabinet) | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the warning line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
 | Wiring (Amp) | what reaches RETURN: the amp's FX send · a loadbox / DI on its speaker out · a microphone and its preamp; the pedal sends the guitar into the amp and compares what comes back | Next: monitor · Back |
 | Monitor | A/B: "Source: the internal model" (heard through the outputs) against "Target: the FX return" (what the real pedal sends back) | Next: level · A/B |
-| Level | the RETURN meter for a cabinet, and for Stomp / Amp both meters (RETURN and SOURCE); the clipping warning and the instruction to start low | Measure |
-| Capture | the progress and the live meters; the main outputs are muted. Cabinet: the sweep plus 0.6 s. Stomp / Amp: play until Stop | Stop (Stomp / Amp) · Cancel / Try again |
-| Result | Cabinet: the IR's 1024 taps as a curve, "1024 taps · 23.2 ms", the peak, the direct sound's sample and time. Stomp / Amp: the correction's 512 taps, "Correction · 512 taps · 11.6 ms", the level trim, the largest boost and cut and the match (coherence) in %; A/B only here | Save IR · New capture (Cabinet); Save capture · A/B (Stomp / Amp) |
+| Level | the RETURN meter for a cabinet, both meters (RETURN and SOURCE) for Stomp / Amp, the INPUT meter for the Guitar; the clipping warning and the instruction to start low | Measure |
+| Capture | the progress and the live meters; the main outputs are muted. Cabinet: the sweep plus 0.6 s. Stomp / Amp: play until Stop. Guitar: two ten-second takes, each ending by itself | Stop (Stomp / Amp / Guitar) · Cancel / Try again |
+| Result | Cabinet: the IR's 1024 taps as a curve, "1024 taps · 23.2 ms", the peak, the direct sound's sample and time. Stomp / Amp / Guitar: the correction's 512 taps, "Correction · 512 taps · 11.6 ms", the level trim, the largest boost and cut and the match (coherence) in % or the two takes' stability in dB; A/B only for Stomp / Amp | Save IR · New capture (Cabinet); Save capture · A/B (Stomp / Amp); Save capture · New capture (Guitar) |
 | Save | the slot (User IR 1..20 or capture 1..50), its occupant, a name (16 characters for an IR, 17 for a capture, on the shared keyboard) and a second press to confirm replacing it | Save / Replace · Confirm replace |
-| Apply (Stomp / Amp) | "Capture saved": apply it to the preset the wizard ran on, or start a new preset with it | Apply to the current preset · Create preset |
+| Apply | "Capture saved": apply it to the preset the wizard ran on, or start a new preset with it | Apply to the current preset · Create preset |
 | Calibrate | the SEND → RETURN cable instruction, the meter and the progress of the calibration take | Measure loopback · Save calibration · Back |
 | Note | the unsaved-edits warning of a Stomp / Amp take | Continue anyway · Cancel |
 
@@ -193,6 +198,65 @@ for the take; it is the pedal's own send that feeds the power amp.
   quantises the 512 taps as `(int16_t)lrintf(tap * 32768)`, writes the record with `tcap_put` (which recomputes
   and checks the CRC) and calls `rig_rebuild`, so a preset already playing that slot picks the capture up.
 
+## The Guitar / Acoustic capture
+
+```
+ take 1 (the target)  target instrument ► INPUT  ─── ten seconds of the phrase ───┐
+                                                                                  │  T(f)
+ take 2 (yours)       your instrument   ► INPUT  ─── the same phrase ─────────────┤
+                                                                                  │  S(f)
+ the clone: |H(f)| = |T(f)| / |S(f)| ─► the 512-tap minimum-phase FIR ─► the head of the preset
+```
+
+- **Two takes, one instrument each.** The instrument goes into INPUT; the pedal records the target instrument first
+  and the player's own second, the same phrase both times. Each take is ten seconds (`CAP_TAKE_SECONDS`) and ends by
+  itself; **Stop** ends one earlier. The guide asks for **one mixed phrase across the whole ten seconds** - "open
+  chords and single notes across the neck, mixed evenly" - because the gate compares the take's first five seconds
+  with the rest: a phrase that changes material exactly at that boundary (chords, then only single notes) can read
+  over the 3 dB gate even when the player was steady. Between the takes the session waits (`CAP_WAIT`): the player
+  swaps the instrument or the cable, then **Start take 2** (`capture_next`) begins the second take. The wizard builds
+  no chain on the preset and does not warn about unsaved edits: unlike Stomp and Amp, nothing of the preset changes
+  until the capture is applied. The main outputs are muted while a take runs and its analysis follows, as for every
+  other capture; during the pause they play the guitar again, so the player hears the swap.
+- **What is measured.** `capture_audio_input` copies the guitar into the 16384-sample ring the EQ modes' source uses;
+  `capture_poll` splits it into two Welch analysers (2048-sample Hann windows, 50 % overlap): the take's first five
+  seconds and everything after them. The two halves' mean powers are compared with `eqmatch_stability` - the worst
+  1/3-octave difference over 100 Hz-8 kHz - and a take over **3 dB** (`EQMATCH_STABILITY_MAX`) is refused: the
+  performance changed mid-phrase (a level or tone change, a different instrument). A take stopped before the
+  five-second boundary has no second half at all and fails as "one half had no sound". A take with no signal over
+  30 Hz-8 kHz (under the same `EQ_SILENT_POWER` floor as the Stomp / Amp source) is refused as **silent** - two
+  silent halves are as "steady" as anything, so the reason is its own. The result page shows the session's worst
+  stability ("steady 0.8 dB").
+- **The correction.** The two takes' PSDs (each the window-count-weighted mean of its halves) go through
+  `eqmatch_curve`: 1/12-octave smoothing in power, target / (source + eps), ±24 dB, 30 Hz-18 kHz, the 1/3-octave
+  taper at the edges. The minimum-phase 512-tap FIR (`minphase_fir`) is what the record holds, and the trim is 10
+  log₁₀ of the target's power over the source's (30 Hz-18 kHz), set on the Clone item's Volume by Apply, exactly as
+  for Stomp and Amp.
+- **No target/source coherence.** The two takes are two performances by definition, so there is nothing common to
+  correlate; the gate is the within-take stability above, and the shape proxy (`capture_info.coherence`) and the
+  real coherence (`xcoherence`) stay 0 in this mode.
+- **No calibration either.** The loopback calibration measures SEND → RETURN (the converters and the cable of the
+  FX loop). Both Guitar takes go through the same input and the same converter, so the calibration's magnitude
+  cancels out of the target/source ratio; dividing it out would shape the clone with a path neither instrument went
+  through. The Calibrate page stays, for the cabinet and the Stomp / Amp captures.
+- **A clipped input is refused.** In this mode the measured signal is the input itself, so its full scale is the
+  take's, exactly as the cabinet's return is: a take whose input peak reached 0 dBFS at any moment (the level page's
+  meter turns red, "lower the instrument") fails as **clipped** when it ends, and has no FIR - the input stage's
+  distortion would sit in every bin of both halves and the ratio would encode it. A failure on the second take
+  repeats both takes (the target's PSD is the pair's other side), so the page says to plug the target back in.
+- **Saved:** the 160-byte header has mode **0** (`TCAP_GUIT`), `source_id` 0 (there is no internal model),
+  `source_on` 0 (nothing internal was in the path) and the 15 source knobs zero. `source_name` carries the instrument
+  that was measured - the capture's own 17-character name, truncated to its 16, the only description of the target a
+  record holds - while `name` is the user's label, as in the other modes. `save_tcap` quantises the 512 taps,
+  writes the record with `tcap_put` and rebuilds the catalog.
+- **Applied at the head.** Apply (or Create preset) inserts the Clone item at **position 0** of the chain
+  (`tonecap_apply_guit`): the instrument enters the first block, so nothing may precede the clone - an effect before
+  it would feed it an already-processed signal, and the correction was measured on the instrument's own spectrum.
+  Every block the preset had shifts one place along. Gain 100, Volume from the header's trim (the block's LEVEL
+  curve, clamped to -24..+12 dB) and Bass / Middle / Treble neutral, as for Stomp and Amp; the preset counts as
+  edited, so SAVE keeps it. A preset with no free chain cell is refused with the preset untouched ("Could not apply
+  the capture").
+
 ## The loopback calibration
 
 The pedal's converters, its send and return path and the cable are part of every capture. The calibration measures
@@ -232,7 +296,7 @@ The header:
 |---|---|
 | +0x000 | `magic[4]` = "TCAP" |
 | +0x004 | version 1, mode (0 Guitar, 1 Stomp, 2 Amp), `taps_log2` = 9 (512) |
-| +0x008 | the source model's library id and its 16-character name |
+| +0x008 | the source model's library id and its 16-character name (Guitar: 0 and the instrument's label) |
 | +0x01C | the capture's 17-character name (not NUL-terminated when full) |
 | +0x02D | `reserved2[3]` |
 | +0x030 | the measured level trim in dB, the largest boost and cut in dB |
@@ -261,11 +325,11 @@ and the library in `wvlib`. Take a flash dump (waveod Studio) before a downgrade
 
 ## The analysis memory (the looper's scratch)
 
-The whole analysis is **407 448 B** (about 407 KB): the cabinet path's 280 912 (the PSD 51 256, the minimum-phase
-working memory 30 736, the precomputed sweep 88 200 and the deconvolver 110 720) plus the Stomp / Amp path's
-126 536 (the target and source PSDs, the two cross-spectrum accumulators, the two power spectra, the correction's
-magnitude in dB and then linear, the 113-point curve for the result page and the 512-tap FIR in float and in the
-record's int16). The OCRAM does not have it (the bank's 18 312 B in `.bss` leave about 2.7 KB of the OCRAM's ~21 KB
+The whole analysis is **411 548 B** (about 411 KB): the cabinet path's 280 912 (the PSD 51 256, the minimum-phase
+working memory 30 736, the precomputed sweep 88 200 and the deconvolver 110 720) plus the EQ path's 130 636: the two
+PSDs, the two cross-spectrum accumulators, the three power spectra (the target's, the source's and the Guitar mode's
+kept target take, whose two analysers the second take reuses for its own halves), the correction's magnitude in dB
+and then linear, the 113-point curve for the result page and the 512-tap FIR in float and in the record's int16. The OCRAM does not have it (the bank's 18 312 B in `.bss` leave about 2.7 KB of the OCRAM's ~21 KB
 free). It lives in the looper's 15.8 MB
 SDRAM sample buffer while that buffer is idle (`looper_scratch`); a build without the looper (no
 `WAVEOD_ENABLE_LOOPER_DRUM`) gets an SDRAM area of its own, and the two 16384-sample rings (the return's and the
@@ -301,8 +365,8 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
 - **1024 taps**, 23.2 ms at 44.1 kHz: what a User IR slot holds and what the Cab / IR blocks play. The
   deconvolution's window is 4096 samples (92.9 ms); the saved IR keeps its first 1024 samples from just before the
   direct sound. **2048 taps (46.4 ms)** is F3's IR 2K (a longer slot in the Clone area and its own block).
-- **512 taps** (11.6 ms) is a Stomp / Amp capture, the minimum-phase correction the Clone item plays, and what the
-  TCAP record holds. A rig whose correction needs a longer tail is not representable in it.
+- **512 taps** (11.6 ms) is a Stomp / Amp / Guitar capture, the minimum-phase correction the Clone item plays, and
+  what the TCAP record holds. A rig whose correction needs a longer tail is not representable in it.
 - The 0.5 s sweep covers 20 Hz-20 kHz. A rig whose response has a long tail beyond 0.6 s (a big room, a long
   spring) has its end cut by the take, and a response that reaches the beginning of the 4096-sample window wraps
   before the direct sound; neither is corrected.
@@ -314,7 +378,17 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
 - The calibration is one per pedal, not per mode or per slot, and there is no page to remove it yet. Without it
   the Stomp / Amp takes are uncorrected (a level trim absorbs part of the difference, the curve does not).
 - The wizard needs **two free chain cells** at the head of the preset (SEND and the source). A full preset is
-  refused with the preset intact and the message saying how many blocks are needed; the player frees two.
+  refused with the preset intact and the message saying how many blocks are needed; the player frees two. The
+  Guitar capture needs **one**: Apply inserts it at position 0 and shifts the preset's blocks along.
+- The Guitar takes are **ten seconds each**, and the gate compares each take's first five seconds with the rest: a
+  take stopped before five seconds (or a phrase played only at its beginning) has no second half and is refused, as
+  is one whose level or tone changes mid-phrase. The same **mixed** phrase - open chords and single notes throughout,
+  not chords for five seconds and notes for five - played with both instruments at a similar level, is what passes:
+  the gate's boundary is the take's own halfway point. The take's own input peak is on the capture page and the live
+  one on the level page.
+- **A clipped input is refused** (the measured signal is the input in this mode): the level page turns the meter red
+  and the take fails as "the input clipped" at its end, like a clipped cabinet return. A different instrument, room
+  or playing position needs its own capture: the curve is one instrument's spectrum over another's.
 - **No real gear has been captured yet**: no cabinet, no real drive and no real amp (the routes are in
   [verification.md](verification.md)). The unit tests use a synthetic amp and a synthetic loopback, and the
   simulator's screen evidence uses a synthetic pair.
@@ -342,7 +416,13 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   shelf, and the clone is the shelf to 0.142 dB RMS over the third-octave bands, with the take at the documented
   124-sample lag (coherence 0.976) and at 400 (0.778); two performances fail the gate (0.175); a silent source
   fails; the calibration divides the return's tilt out (0.143 dB RMS against 3.880 dB RMS with it off); and the
-  113-point curve the page draws has the same slope as the 512 taps.
+  113-point curve the page draws has the same slope as the 512 taps. The Guitar take end to end: two synthetic
+  instruments (two short FIRs) over the same excitation are played as two noisy performances through the input
+  hook; the 512-tap clone is their ratio to **0.07 dB RMS** over the third-octave bands (the brief's 1.5 dB), the
+  level trim is the two instruments' power ratio (4.6 dB) and the 113-point curve is the same ratio at 1 kHz; the
+  two-take state machine (the second take only from the pause, a cancel in the pause or the take returning to
+  idle, no result outside CAP_READY) and the gates (a target or a source take that changes at its half boundary at
+  6.8 dB, a take shorter than its half, a silent one) are covered; the FX return is ignored in this mode.
 - `tests/test_tonecap.c`: the record against the direct convolution in double, a damaged record refused, the
   engine chosen per item, the five Clone knobs (MIX, LEVEL, the three bands), their ramps and `poll`.
 - `tests/test_tonecap_wizard.c`: the temporary chain (SEND at the head and the source after it, on a preset that
@@ -354,7 +434,10 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   absent, and the calibration record. `tests/test_editor.c` covers protocol 25: the list, a read, a write, a write
   cut short (-12), a damaged record (-12), a slot out of range (-10), the flash's refusal (-11) and the chain
   rebuilt after a write.
-- The screens in the simulator (`waveod-sim`): the four modes (Guitar greyed), the source list, the Monitor's A/B,
+- The screens in the simulator (`waveod-sim`): the four modes (the Guitar card active), the Guitar's level page
+  with the live input, its two takes with the guide and their progress, the pause between them, the guitar
+  result (trim, boost/cut, stability), its save page, the apply page and the applied chain with the clone at the
+  head, and the "not steady" refusal; the source list, the Monitor's A/B,
   both level pages, the take with Stop, the correction curve with its trim/boost/cut/match, the save page and its
   overwrite confirmation, the apply page and the new preset, the Amp's wiring page, the unsaved-edits warning and
   the looper refusal.

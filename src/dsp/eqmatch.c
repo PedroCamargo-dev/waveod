@@ -9,7 +9,6 @@
 #define OCT24_UP 1.029302237f        /* 2^(+1/24) */
 #define OCT3_UP  1.259921050f        /* 2^(1/3) */
 #define OCT3_DN  0.793700526f        /* 2^(-1/3) */
-#define SILENT_DB 120.0f             /* a stability band in which one half has no power at all */
 
 /* floor/ceil of the small non-negative values the bin maths makes, without the library's floorf/ceilf (the
    freestanding firmware has no C library: board/qme200/libm.c provides dsp/fmath.h's few symbols). */
@@ -218,7 +217,7 @@ float eqmatch_stability(const float *a, const float *b, int bins, float rate)
             else if (pa <= 0.0f && pb <= 0.0f)
                 d = 0.0f;                       /* both silent: nothing differs */
             else
-                d = SILENT_DB;                  /* one half measured nothing: the worst a take can be */
+                d = EQMATCH_SILENT_DB;          /* one half measured nothing: the worst a take can be */
             d = d < 0.0f ? -d : d;
             if (d > worst)
                 worst = d;

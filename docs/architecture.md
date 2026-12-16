@@ -257,9 +257,9 @@ looper's buffer, so newer main-loop buffers (the favorites' records and list) ar
 has room (about 21 KB free of its 192 KB, since the state pool grew to 272 KB). The audio DMA buffers sit in the
 non-cacheable first 16 KB of the OCRAM, the USB controller's queue heads, descriptors and buffers in its
 non-cacheable last 32 KB (an MPU region of waveod's own, R9); the frame buffers are the stock ones at 0x81F00000
-(write-through). The tone capture analysis is the exception: 407 448 B (about 407 KB) — the cabinet path's 280 912
+(write-through). The tone capture analysis is the exception: 411 548 B (about 411 KB) — the cabinet path's 280 912
 (the PSD 51 256, the minimum phase 30 736, the precomputed sweep 88 200 and the deconvolver 110 720) plus the
-Stomp / Amp path's 126 536 (the two PSDs, the five 1025-float spectra, the 113-point curve and the 512-tap FIR) —
+EQ path's 130 636 (the two PSDs, the six 1025-float spectra, the 113-point curve and the 512-tap FIR) —
 and it runs in the looper's SDRAM buffer while that buffer is idle (`looper_scratch`), or in its own `SDRAM_BSS`
 area in the build without the looper; its 16384-sample rings (the return's and the source's, 64 KB each) are statics
 of their own. (The bytes are the host build's `sizeof`; the pedal's 32-bit pointers make the structs about 100 B
@@ -342,8 +342,8 @@ The state is 10.7 KB in the SDRAM, which was full up to the looper's buffer: the
 
 ## Tone capture
 
-The capture wizard (`docs/tone_capture.md`) measures a rig and stores the result. Three of its four modes are
-implemented: Cabinet / IR (F1), Stomp and Amp (F2); Guitar / Acoustic is F3 and its card says so.
+The capture wizard (`docs/tone_capture.md`) measures a rig and stores the result. Its four modes are implemented:
+Cabinet / IR (F1), Stomp and Amp (F2) and Guitar / Acoustic (F3).
 
 - **The session** (`engine/capture.c`): `capture_begin(mode, source_slot)` starts a take, `capture_poll` (from
   `app_step`) does the analysis in the main loop, `capture_cancel` drops it. The audio interrupt only meters and
@@ -367,14 +367,23 @@ implemented: Cabinet / IR (F1), Stomp and Amp (F2); Guitar / Acoustic is F3 and 
   calibration divides the target PSD by |C(f)|^2 on the PSD's own bins, and `capture_result_fir` returns the
   corrected curve's 512 int16 taps plus the measured level trim (10 log10 of the target's power over the source's,
   30 Hz-18 kHz); `capture_result_curve` returns the same H(f) in dB over 113 log-spaced points for the result page.
-  The Guitar mode's two takes are F3.
+  The Guitar mode (F3) is two sequential takes at the input, the target and then the player's own; each take is
+  split into its first five seconds and the rest, the two halves are gated with `eqmatch_stability` (the worst
+  1/3-octave difference over 100 Hz-8 kHz, over 3 dB is "play it again") and the two takes' PSDs go through
+  `eqmatch_curve` for the 512-tap correction (`capture_next` starts the second take from the pause between them,
+  `CAP_WAIT`). The input is the measured signal, so a take whose input clipped is refused (`capture_info.clipped`),
+  as is one with no signal at all (`capture_info.silent`) and one stopped before its second half. There is no
+  coherence between two performances, and the loopback calibration is not applied: both takes go through the same
+  input converter, so it cancels out of the ratio.
 - **The wizard's chain** (`model/tonecap.{h,c}`, no LVGL): the Stomp/Amp flow mounts a `MENU_SND` block at the head
   of the preset (`rig_place`) and the source right after it (`rig_insert`), validates the pair (`tonecap_chain`),
   and on Apply removes the SEND, writes the take's knobs to the source (`rig_param_set`) and inserts the capture's
   Clone item (`IR_CLONE_SLOTS + slot`) right after it with **Gain = 100** and **Volume** at the header's level trim
   (the block's LEVEL curve inverse), the tone bands neutral. Leaving without applying gives the
   preset back through `rig_load`; a full chain is refused with the preset untouched. That is why the SEND carries
-  the guitar and nothing after the source reaches it: the model and the real pedal see the same input.
+  the guitar and nothing after the source reaches it: the model and the real pedal see the same input. The Guitar
+  flow builds no chain: `tonecap_apply_guit` inserts the Clone item at position 0 (the instrument enters it) with
+  the same Gain and Volume.
 - **The block** (`engine/tonecap_block.c`): the engine that runs a Clone item whose data is a `TCAP` record
   (`blocks_clone_engine`; the catalog picks it per item). 512-tap direct FIR on a circular line, the three tone
   bands (the Clone entry's Bass / Middle / Treble, not run at 50), the dry / clone crossfade and the level; a
@@ -385,18 +394,22 @@ implemented: Cabinet / IR (F1), Stomp and Amp (F2); Guitar / Acoustic is F3 and 
   record (a 160-byte header and 512 int16 taps) through `tcap_put` plus `rig_rebuild`, so the preset in play picks
   it up. The loopback calibration (`capture_calibrate`, `capture_cal_save`) goes to the same bank and divides the
   converters and the cable out of later captures.
+- **Its code**: `capture_poll`, the analysis (11 KB of ITCM before the Guitar mode, which is the fork's
+  `fw-full` that needs the room), runs from the SDRAM text section like the screens (`SDRAM_FUNC`,
+  `platform/sdram.h`); the audio hooks stay in ITCM with the rest of the interrupt's code.
 - **Its memory** is the looper's SDRAM buffer, leased through `looper_scratch` while the looper is empty: the
-  analysis needs 407 448 B (about 407 KB: the cabinet path's 280 912 — the PSD 51 256, the minimum phase 30 736,
-  the precomputed sweep 88 200 and the deconvolver 110 720 — plus the Stomp/Amp path's 126 536: the two PSDs, the
-  5 x 1025 float spectra, the 113-point curve and the 512-tap FIR in float and int16), which the OCRAM does not
-  have. A build without
+  analysis needs 411 548 B (about 411 KB: the cabinet path's 280 912 — the PSD 51 256, the minimum phase 30 736,
+  the precomputed sweep 88 200 and the deconvolver 110 720 — plus the EQ path's 130 636: the two PSDs, the
+  6 x 1025 float spectra — the Guitar mode keeps the target take while the second reuses the pair — the 113-point
+  curve and the 512-tap FIR in float and int16), which the OCRAM does not have. A build without
   the looper (no `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return and
   source rings (64 KB each) are statics in both. The lease is why a recorded loop refuses a capture and why the
   looper cannot start during one.
 - **The screen** (`ui/screens/scr_capture.c`) is the second row of the GLOBAL screen's Latency group (after LAST
   TEST, which opens the latency test). Its pages are
-  Mode, Source, Monitor, Wiring (Cabinet and Amp), Level, Capture, Result, Save, Apply (Stomp/Amp), a warning for
-  unsaved preset edits, Calibrate and the shared name keyboard; EXIT or GLOBAL goes back a page, cancelling a
+  Mode, Source, Monitor, Wiring (Cabinet and Amp), Level, Capture (the Guitar's two takes), Result, Save, Apply
+  (Stomp/Amp and Guitar), a warning for unsaved preset edits, Calibrate and the shared name keyboard; EXIT or
+  GLOBAL goes back a page, cancelling a
   running take, and leaving the screen cancels the session and releases the scratch. The capture blocks are the
   Clone menu's entries after its 20 file-system slots (ids `0x1E000000 + slot`), protocol 25's bank.
 
