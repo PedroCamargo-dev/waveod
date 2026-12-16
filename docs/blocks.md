@@ -303,9 +303,9 @@ module runs the item). The record is 1184 bytes: a 160-byte header (mode, source
   A band at 50 is 0 dB and is not run. MIX and LEVEL move over one block; a tone band is designed again in `poll`
   when its knob moves, with the original's filters (`dsp/biquad.h`).
 - **The source is the preset's:** the block does not load the model that was captured — the preset has it before
-  this one, and the header's `source_id` and `source_name` only name it. The header's `level_db` is not on a knob
-  either: the minimum-phase FIR normalises its overall gain away, so Apply leaves the Clone entry's Volume at 0 dB
-  and the trim the Result page shows is how much to turn it (docs/tone_capture.md, "Limits").
+  this one, and the header's `source_id` and `source_name` only name it. The header's `level_db` is not on the taps
+  either (the minimum-phase FIR normalises its overall gain away): Apply writes it on the Clone item's Volume by the
+  block's LEVEL curve, so the clone's loudness is the real rig's from the first block (docs/tone_capture.md).
 - **State:** 4.2 KB in the state pool per instance (the taps and the delay line are 4 KB, the bands and the last
   knobs the rest), no buffer. 512 MAC per frame: 22.6 M MAC/s, and the design's estimate is ~4 % of the 600 MHz
   core — an estimate, not a measurement. The emulator counts 183 046 instructions per 64-frame block with the tone

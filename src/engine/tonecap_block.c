@@ -19,10 +19,10 @@
  * A band at 50 is 0 dB and is not run (the usual case). The mix and the level move over one block, like the other
  * blocks' knobs; a tone band is recomputed in the poll when its knob moves.
  *
- * The header's level_db is not applied here: the minimum-phase FIR keeps the curve's shape and normalises its
- * overall gain away, so the record's trim cannot scale the taps. It is stored and shown on the Result page; the
- * player matches the level with the Volume knob (docs/tone_capture.md). The source model is not part of the block
- * either: the preset has it before this one (the design).
+ * The header's level_db is not applied to the taps here: the minimum-phase FIR keeps the curve's shape and
+ * normalises its overall gain away. Apply puts the record's trim on this block's Volume knob instead
+ * (model/tonecap.c, level_knob), so the clone's loudness is the real rig's. The source model is not part of the
+ * block either: the preset has it before this one (the design).
  *
  * Audio: the mono sum of the chain, (L + R) / 2, through the FIR (512 taps, direct, on a circular line), the three
  * bands, the dry / clone crossfade and the level; both outputs get the result. 512 MAC per frame: 22.6 M MAC/s.

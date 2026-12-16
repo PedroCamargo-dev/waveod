@@ -67,6 +67,16 @@ static int param_at_knob(const struct rig *r, int slot, int knob)
     return -1;
 }
 
+/* The block's LEVEL curve, inverted (engine/tonecap_block.c: level_db): -24 dB at knob 0, 0 dB at 50, +12 dB at
+   100, 0.48 dB a step below 50 and 0.24 above. Apply puts the take's measured trim on the Clone item's Volume, so
+   the clone's loudness is the real rig's from the first block; the knob's range clamps it. The block owns the
+   curve — this is its inverse, and the two must move together. */
+static float level_knob(float db)
+{
+    const float k = 50.0f + (db <= 0.0f ? db / 0.48f : db / 0.24f);
+    return k < 0.0f ? 0.0f : k > 100.0f ? 100.0f : k;
+}
+
 int tonecap_apply(struct rig *r, int source_slot, int slot, const struct tcap_header *h)
 {
     int send_pos, source_pos;
@@ -88,12 +98,19 @@ int tonecap_apply(struct rig *r, int source_slot, int slot, const struct tcap_he
     }
     int cap = r->preset.order[source_pos + 1];
     int gain = cap >= 0 ? param_at_knob(r, cap, 0) : -1;
-    if (cap < 0 || gain < 0) {                  /* not a place: leave the preset as it was */
+    int volume = cap >= 0 ? param_at_knob(r, cap, 1) : -1;
+    if (cap < 0 || gain < 0 || volume < 0) {     /* not a place: leave the preset as it was */
         r->preset = before;
         rig_rebuild(r);
         return -1;
     }
     rig_param_set(r, cap, gain, 100.0f);        /* full wet: the clone alone, as the design's default says */
+    rig_param_set(r, cap, volume, level_knob(h->level_db));   /* the take's trim, on the block's LEVEL */
+    for (int knob = 2; knob <= 4; knob++) {      /* the tone bands neutral: the capture is the correction, not a taste */
+        const int k = param_at_knob(r, cap, knob);
+        if (k >= 0)
+            rig_param_set(r, cap, k, 50.0f);
+    }
     return cap;
 }
 

@@ -2,7 +2,8 @@
    validation that the send really is right before the source — and at the head, so the real pedal hears the guitar
    and not what the preset's own effects made of it — and what applying a finished capture leaves there: the source
    with its measured knobs and the capture's Clone item right after it, with its Gain at 100 so the clone is heard
-   alone (the entry's own default of 50 would leave it half dry). Needs the firmware's library. */
+   alone (the entry's own default of 50 would leave it half dry), its Volume at the header's level trim (the block's
+   LEVEL) and the tone bands neutral. Needs the firmware's library. */
 #include "fw/catalog.h"
 #include "fw/flash_map.h"
 #include "fw/ir_store.h"
@@ -110,6 +111,45 @@ void test_tonecap_wizard(void)
             restored = 0;
     }
     CHECK(restored, "the source took the knobs the take was made with");
+
+    /* the take's level trim lands on the Clone item's Volume (the block's LEVEL): 0 dB -> 50, and the tone bands
+       neutral. The header above has level_db = 0. */
+    int vol = param_of_knob(&r, cap, 1);
+    struct rig_param v;
+    CHECK(vol >= 0 && rig_param(&r, cap, vol, &v) == 0 && fabsf(v.value - 50.0f) < 0.01f,
+          "Volume 50 = 0 dB for a 0 dB trim (got %.1f)", vol < 0 ? -1.0f : v.value);
+    int neutral = 1;
+    for (int knob = 2; knob <= 4; knob++) {
+        const int k = param_of_knob(&r, cap, knob);
+        struct rig_param p;
+        if (k < 0 || rig_param(&r, cap, k, &p) != 0 || p.value != 50.0f)
+            neutral = 0;
+    }
+    CHECK(neutral, "the three tone bands at 50: the capture is the correction, not a taste");
+
+    /* a measured trim, negative and positive, mapped by the block's own LEVEL curve: k = 50 + db / 0.48 below
+       50 and 50 + db / 0.24 above; ±1 knob unit is the tolerance. */
+    static const float trims[] = { -6.0f, 6.0f }, want[] = { 37.5f, 75.0f };
+    for (int i = 0; i < 2; i++) {
+        while (r.preset.count > 0)
+            rig_remove(&r, 0);
+        int s3 = tonecap_build_source(&r, MENU_DRV, 0);
+        CHECK(s3 >= 0, "the wizard's chain again, for the %+.0f dB take", trims[i]);
+        if (s3 < 0)
+            return;
+        struct tcap_header h3;
+        header_of(&r, s3, drive.id, &h3);
+        h3.level_db = trims[i];
+        CHECK(tcap_put(8 + i, &h3, taps) == 0, "a capture with a %+.0f dB trim", trims[i]);
+        int c3 = tonecap_apply(&r, s3, 8 + i, &h3);
+        int vk = c3 >= 0 ? param_of_knob(&r, c3, 1) : -1;
+        int gk = c3 >= 0 ? param_of_knob(&r, c3, 0) : -1;
+        struct rig_param p3, g3;
+        CHECK(vk >= 0 && rig_param(&r, c3, vk, &p3) == 0 && fabsf(p3.value - want[i]) <= 1.0f,
+              "Volume %.1f for the %+.0f dB trim (got %.1f)", want[i], trims[i], vk < 0 ? -1.0f : p3.value);
+        CHECK(gk >= 0 && rig_param(&r, c3, gk, &g3) == 0 && g3.value == 100.0f,
+              "Gain stays 100 with the trim (got %.0f)", gk < 0 ? -1.0f : g3.value);
+    }
 
     /* an empty preset is the same chain, with nothing to shift */
     while (r.preset.count > 0)

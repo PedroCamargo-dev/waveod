@@ -79,13 +79,13 @@ off when those pages are left.
 **Apply to the current preset** turns the wizard's chain into the preset's own: the SND is removed, the source keeps
 its place with the knobs the take measured (from the header, not from the screen) and the capture's Clone item is
 inserted right after it with **Gain = 100**. The Clone entry's default of 50 would leave the block half dry, so the
-clone would never be heard alone; 100 is the capture by itself. The header's **level trim** is stored and shown on
-the Result page, but it is not written to a knob: the minimum-phase FIR normalises its overall gain away (its peak
-ends at 0.99), so the capture plays at the model's level and the trim is how much the Volume knob has to move to
-match the real rig (0.24 dB a step above 50, 0.48 below; the Result page's "Level" is that number). **Create preset**
-does the same on the first empty preset place and names it after the capture, showing its label ("31A") in the
-toast. Both leave the capture stored in the bank; the new preset is saved, the current one is left edited for the
-player to save.
+clone would never be heard alone; 100 is the capture by itself. The item's **Volume** gets the header's measured
+**level trim**: the minimum-phase FIR normalises its overall gain away (its peak ends at 0.99), so the clone's
+loudness is set on the block's LEVEL — the trim mapped by the block's own curve, `k = 50 + trim / 0.48` below 50
+(−24 dB at 0, 0 dB at 50) and `50 + trim / 0.24` above (+12 dB at 100), clamped to 0..100 — and Bass / Middle /
+Treble start neutral at 50 (the capture is the correction, not a taste). **Create preset** does the same on the
+first empty preset place and names it after the capture, showing its label ("31A") in the toast. Both leave the
+capture stored in the bank; the new preset is saved, the current one is left edited for the player to save.
 
 ## The cabinet / IR chain
 
@@ -309,9 +309,6 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   The wizard aligns nothing; the pedal's own documented loop (124 samples) is far inside.
 - The calibration is one per pedal, not per mode or per slot, and there is no page to remove it yet. Without it
   the Stomp / Amp takes are uncorrected (a level trim absorbs part of the difference, the curve does not).
-- **The measured level trim is not applied on Apply**: the Clone item's Volume stays at the entry's 0 dB, because
-  the minimum-phase FIR carries the curve's shape and not its overall gain. The trim is in the record and on the
-  Result page; the player sets Volume from it (0.24 dB a step above 50, 0.48 below).
 - The wizard needs **two free chain cells** at the head of the preset (SEND and the source). A full preset is
   refused with the preset intact and the message saying how many blocks are needed; the player frees two.
 - **No real gear has been captured yet**: no cabinet, no real drive and no real amp (the routes are in
@@ -346,8 +343,9 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   engine chosen per item, the five Clone knobs (MIX, LEVEL, the three bands), their ramps and `poll`.
 - `tests/test_tonecap_wizard.c`: the temporary chain (SEND at the head and the source after it, on a preset that
   was not empty; the source is the chosen item; the SEND is not a source), the apply (the Clone item of the saved
-  slot right after the source, the SEND gone, the measured knobs on the source, **Gain 100**), the refusal on a
-  full chain with the preset untouched, and `tonecap_free_preset`.
+  slot right after the source, the SEND gone, the measured knobs on the source, **Gain 100**, the header's level trim
+  on Volume — 0 dB at 50, ±6 dB at 37.5 / 75 inside a knob unit — and the tone bands at 50), the refusal on a full
+  chain with the preset untouched, and `tonecap_free_preset`.
 - `tests/test_tcap_store.c`: the bank's slots and names, a deleted slot, a tap/version/magic damaged record read as
   absent, and the calibration record. `tests/test_editor.c` covers protocol 25: the list, a read, a write, a write
   cut short (-12), a damaged record (-12), a slot out of range (-10), the flash's refusal (-11) and the chain

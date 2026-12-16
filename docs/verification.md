@@ -207,11 +207,10 @@ until there is some, the unit tests' synthetic amp and the simulator's synthetic
    model against what the drive sends back) › Level (both meters under 0 dBFS) › Measure, play the same 10 s of
    chords and single notes through both, Stop. The result's match should be well above 50 % for a real performance;
    the curve should not sit on the ±24 dB limits. Save it, Apply to the preset, SAVE it: the chain is the drive
-   and, right after it, the capture's Clone item with Gain 100. A/B the real pedal against the capture with the same
-   guitar and headphones: the same balance and gain — if it is off by the trim the Result page showed, turn the
-   Clone item's Volume by that much (the trim is in the header, not on a knob). Playing something different during
-   the take (or a silent source: the drive off, a cable out) must fail with the "play the same thing" message and
-   write nothing.
+   and, right after it, the capture's Clone item with Gain 100 and its Volume at the take's level trim (Apply
+   wrote it there). A/B the real pedal against the capture with the same guitar and headphones: the same balance
+   and gain. Playing something different during the take (or a silent source: the drive off, a cable out) must fail
+   with the "play the same thing" message and write nothing.
 2. **A real amp (Amp).** Guitar → INPUT, SEND → the amp's input, the amp's FX send → RETURN (or a loadbox / DI on
    the speaker output, or a microphone and its preamp, as the Wiring page lists). Never a speaker output straight
    into the pedal. Source: the internal amp closest to the real one; the same take. Keep the amp's master and the

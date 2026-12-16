@@ -371,7 +371,8 @@ implemented: Cabinet / IR (F1), Stomp and Amp (F2); Guitar / Acoustic is F3 and 
 - **The wizard's chain** (`model/tonecap.{h,c}`, no LVGL): the Stomp/Amp flow mounts a `MENU_SND` block at the head
   of the preset (`rig_place`) and the source right after it (`rig_insert`), validates the pair (`tonecap_chain`),
   and on Apply removes the SEND, writes the take's knobs to the source (`rig_param_set`) and inserts the capture's
-  Clone item (`IR_CLONE_SLOTS + slot`) right after it with **Gain = 100**. Leaving without applying gives the
+  Clone item (`IR_CLONE_SLOTS + slot`) right after it with **Gain = 100** and **Volume** at the header's level trim
+  (the block's LEVEL curve inverse), the tone bands neutral. Leaving without applying gives the
   preset back through `rig_load`; a full chain is refused with the preset untouched. That is why the SEND carries
   the guitar and nothing after the source reaches it: the model and the real pedal see the same input.
 - **The block** (`engine/tonecap_block.c`): the engine that runs a Clone item whose data is a `TCAP` record

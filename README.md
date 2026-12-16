@@ -224,9 +224,9 @@ The wizard (GLOBAL › LATENCY › Tone Capture) measures a rig and plays it bac
 - **Stomp and Amp**: the internal drive (or amp) model is the source, and the wizard puts the SEND at the head of
   the preset so the real pedal (or the amp's FX loop) hears the same guitar. Play for a few seconds, Stop, and the
   correction between the model and the FX return is saved as a 512-tap capture; Apply leaves the source, the
-  capture in a Clone slot right after it and Gain at 100. The take is refused if the two sides are not the same
-  performance (a real coherence gate) or if the source is silent. **Guitar / Acoustic** is the third mode, still
-  to come.
+  capture in a Clone slot right after it with Gain at 100 and Volume at the measured level. The take is refused if
+  the two sides are not the same performance (a real coherence gate) or if the source is silent. **Guitar /
+  Acoustic** is the third mode, still to come.
 
 The analysis runs in the looper's SDRAM buffer while it is empty, so a recorded loop has to be erased first. See
 [docs/tone_capture.md](docs/tone_capture.md).
