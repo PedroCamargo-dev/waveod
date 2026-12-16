@@ -27,7 +27,7 @@ Mode ─ Calibrate (the loopback, both kinds of capture)
 | Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR. Guitar is greyed with "Coming soon"; the chosen card is amber | Continue · Calibrate |
 | Source (Stomp / Amp) | the internal model the real one is compared with: `MENU_DRV` for Stomp, `MENU_AMP` for Amp, three rows at a time, MENU turns = model and MENU = choose | Choose · Back |
 | Wiring (Cabinet) | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the amber line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
-| Wiring (Amp) | what reaches RETURN: the amp's FX send · a loadbox / DI on its speaker out · a microphone and its preamp; the pedal sends the guitar into the amp and compares what comes back | Next: level · Back |
+| Wiring (Amp) | what reaches RETURN: the amp's FX send · a loadbox / DI on its speaker out · a microphone and its preamp; the pedal sends the guitar into the amp and compares what comes back | Next: monitor · Back |
 | Monitor | A/B: "Source: the internal model" (heard through the outputs) against "Target: the FX return" (what the real pedal sends back) | Next: level · A/B |
 | Level | the RETURN meter for a cabinet, and for Stomp / Amp both meters (RETURN and SOURCE); the clipping warning and the instruction to start low | Measure |
 | Capture | the progress and the live meters; the main outputs are muted. Cabinet: the sweep plus 0.6 s. Stomp / Amp: play until Stop | Stop (Stomp / Amp) · Cancel / Try again |
@@ -57,7 +57,7 @@ The SND block comes first and the source right after it; everything the preset h
 follows the send: nothing after the source can reach it, and the send carries the dry guitar itself, not what an
 effect before it made of it. The result is validated before anything is measured (a SND immediately before the source, at
 the expected position, with the requested item); a preset without room for two more blocks is refused with the
-preset untouched ("No room: the chain needs two free blocks").
+preset untouched ("No room: the chain needs two free blocks (SEND and the source).").
 
 Mounting and then giving the chain back means reloading the preset. A preset with unsaved edits loses them, so the
 wizard warns before it starts ("This preset has edits that were not saved. The capture builds a temporary chain and
@@ -234,10 +234,13 @@ The header:
 | +0x004 | version 1, mode (0 Guitar, 1 Stomp, 2 Amp), `taps_log2` = 9 (512) |
 | +0x008 | the source model's library id and its 16-character name |
 | +0x01C | the capture's 17-character name (not NUL-terminated when full) |
+| +0x02D | `reserved2[3]` |
 | +0x030 | the measured level trim in dB, the largest boost and cut in dB |
 | +0x03C | the sample rate (44100) |
 | +0x040 | the CRC-32 of the header and the taps |
-| +0x044 | whether the source was on, and the source's 15 knobs at the take |
+| +0x044 | `u8 source_on` (1 = the source was on at the capture) and `reserved3[3]` |
+| +0x048 | the source's 15 knobs at the take, in knob order |
+| +0x084 | `reserved4[28]`, padding the header to its 160 bytes |
 
 F1 wrote only the calibration there. F2 fills the 50 slots: the wizard's Save page lists them (`Capture slot 1 of
 50`, its occupant's name and a two-press overwrite confirmation), and the Clone menu lists them after its 20
@@ -285,7 +288,8 @@ run only when a knob is away from 50) and the mix/level add a few operations per
 about 4 % of the 600 MHz core**, from 1 MAC per cycle with the tone bands at rest. That is an estimate, not a
 measurement: the FIR's inner loop loads a tap and a line sample per MAC and carries its loop counters, so it costs
 more than one instruction per MAC. The emulator counts **183 046 instructions per 64-frame block** with the bands at
-rest (186 947 with the three bands at their extremes); for comparison, the Brit 45 amp is 37 637 instructions on the
+rest (186 947 with the three bands at their extremes; the harness is `tools/tonecap_bench/`, which builds the block
+with the firmware helpers it calls linked in); for comparison, the Brit 45 amp is 37 637 instructions on the
 same signal and the Cab engine a measured 42.15 k cycles a block on the pedal ([cab.md](cab.md)). Instructions are
 not cycles (the M7 issues two at best and waits on the SDRAM), so what the block costs in microseconds is only
 known on the pedal. The procedure, and the numbers to write down, are in

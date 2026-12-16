@@ -21,6 +21,7 @@
   "fw.capture_scr.wiring_cab": "SEND > entrada do power amp · Speaker out > somente na caixa · Microfone > pré de mic > RETURN",
   "fw.capture_scr.safety": "Nunca ligue a saída de alto-falante direto no pedal.",
   "fw.capture_scr.next_level": "Avançar: nível",
+  "fw.capture_scr.next_monitor": "Avançar: monitor",
   "fw.capture_scr.level_title": "Ajuste o nível do RETURN",
   "fw.capture_scr.level_hint": "Comece com o power amp e o pré de mic baixos. Medir envia uma varredura de 0,5 s pelo SEND; aumente devagar.",
   "fw.capture_scr.measure": "Medir",

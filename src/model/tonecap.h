@@ -15,7 +15,8 @@
  * Applying a finished capture turns that chain into the one a preset plays: the SND goes away, the source keeps its
  * place and its measured knobs, and the capture's Clone item follows it with its Gain at 100 (the Clone entry's
  * default of 50 would leave the block half dry, so the clone would never be heard alone) and its Volume at the
- * header's measured level trim (the block's LEVEL curve inverse), so the clone's loudness is the real rig's. The
+ * header's measured level trim (the block's LEVEL curve inverse, within the LEVEL knob's −24..+12 dB), so the
+ * clone's loudness is the real rig's. The
  * tone bands start neutral at 50: the capture is the correction, not a taste.
  *
  * Everything here goes through the rig's own edits (rig_place / rig_insert / rig_remove / rig_param_set), so the

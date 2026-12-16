@@ -1047,7 +1047,7 @@ static void refresh(struct ui_ctx *ui)
     case P_WIRING:
         title = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_WIRING_AMP_TITLE : MSG_CAPTURE_SCR_WIRING_TITLE);
         hint = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_WIRING_AMP : MSG_CAPTURE_SCR_WIRING_CAB);
-        primary_text = T(MSG_CAPTURE_SCR_NEXT_LEVEL);
+        primary_text = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_NEXT_MONITOR : MSG_CAPTURE_SCR_NEXT_LEVEL);
         secondary_text = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_BACK : MSG_CAPTURE_SCR_CALIBRATE);
         break;
     case P_WARN:

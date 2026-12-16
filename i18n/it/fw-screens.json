@@ -21,6 +21,7 @@
   "fw.capture_scr.wiring_cab": "SEND > ingresso finale · Speaker out > solo alla cassa · Microfono > pre microfonico > RETURN",
   "fw.capture_scr.safety": "Non collegare mai un'uscita altoparlante direttamente al pedale.",
   "fw.capture_scr.next_level": "Avanti: livello",
+  "fw.capture_scr.next_monitor": "Avanti: monitor",
   "fw.capture_scr.level_title": "Regola il livello di RETURN",
   "fw.capture_scr.level_hint": "Inizia con finale e pre microfonico bassi. Misura invia uno sweep di 0,5 s tramite SEND; alzali lentamente.",
   "fw.capture_scr.measure": "Misura",

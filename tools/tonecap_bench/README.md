@@ -38,9 +38,9 @@ ln -s "$(command -v ld.lld)" /tmp/atfe/bin/ld.lld
 ATFE_ROOT=/tmp/atfe python tools/tonecap_bench/run.py
 ```
 
-It also needs the `unicorn` Python package, as `tools/wvfx_emu.py` does. The inputs it generates live under
-`out/tonecap_bench/` (a valid synthetic 512-tap `TCAP` record and a plucked-guitar-like stereo signal); the module
-goes to `out/fx/tonecap_bench.elf`.
+It also needs the `unicorn` Python package, and `capstone` for `--profile`, as `tools/wvfx_emu.py` does. The inputs
+it generates live under `out/tonecap_bench/` (a valid synthetic 512-tap `TCAP` record and a plucked-guitar-like
+stereo signal); the module goes to `out/fx/tonecap_bench.elf`.
 
 ## What it prints, and the numbers in docs/bench.md
 

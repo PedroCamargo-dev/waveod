@@ -128,9 +128,13 @@ void test_tonecap_wizard(void)
     CHECK(neutral, "the three tone bands at 50: the capture is the correction, not a taste");
 
     /* a measured trim, negative and positive, mapped by the block's own LEVEL curve: k = 50 + db / 0.48 below
-       50 and 50 + db / 0.24 above; ±1 knob unit is the tolerance. */
-    static const float trims[] = { -6.0f, 6.0f }, want[] = { 37.5f, 75.0f };
-    for (int i = 0; i < 2; i++) {
+       50 and 50 + db / 0.24 above; ±1 knob unit is the tolerance. The two extremes of the knob's range clamp the
+       mapping (0 at −24 dB and below, 100 at +12 dB and above). The expected values are the curve by hand:
+       src/model/tonecap.c's level_knob and src/engine/tonecap_block.c's level_db are two copies kept in sync by
+       hand (nothing asserts across the model and the block), so this test is what holds them together. */
+    static const float trims[] = { -6.0f, 6.0f, -100.0f, 100.0f },
+                       want[] = { 37.5f, 75.0f, 0.0f, 100.0f };
+    for (int i = 0; i < 4; i++) {
         while (r.preset.count > 0)
             rig_remove(&r, 0);
         int s3 = tonecap_build_source(&r, MENU_DRV, 0);

@@ -21,6 +21,7 @@
   "fw.capture_scr.wiring_cab": "SEND > entrada de la etapa · Speaker out > solo a la pantalla · Micrófono > previo de micro > RETURN",
   "fw.capture_scr.safety": "No conectes nunca una salida de altavoz directamente al pedal.",
   "fw.capture_scr.next_level": "Siguiente: nivel",
+  "fw.capture_scr.next_monitor": "Siguiente: monitor",
   "fw.capture_scr.level_title": "Ajusta el nivel de RETURN",
   "fw.capture_scr.level_hint": "Empieza con la etapa y el previo de micro bajos. Medir envía un barrido de 0,5 s por SEND; súbelos despacio.",
   "fw.capture_scr.measure": "Medir",

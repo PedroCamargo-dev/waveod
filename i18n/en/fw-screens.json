@@ -21,6 +21,7 @@
   "fw.capture_scr.wiring_cab": "SEND > power amp input · Speaker out > cabinet only · Microphone > mic preamp > RETURN",
   "fw.capture_scr.safety": "Never connect a speaker output directly to the pedal.",
   "fw.capture_scr.next_level": "Next: level",
+  "fw.capture_scr.next_monitor": "Next: monitor",
   "fw.capture_scr.level_title": "Set the RETURN level",
   "fw.capture_scr.level_hint": "Start with the power amp and mic preamp low. Measure sends a 0.5 s sweep through SEND; raise them slowly.",
   "fw.capture_scr.measure": "Measure",

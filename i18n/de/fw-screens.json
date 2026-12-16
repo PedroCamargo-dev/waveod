@@ -21,6 +21,7 @@
   "fw.capture_scr.wiring_cab": "SEND > Endstufeneingang · Speaker Out > nur an die Box · Mikrofon > Mikrofonvorverstärker > RETURN",
   "fw.capture_scr.safety": "Niemals einen Lautsprecherausgang direkt mit dem Pedal verbinden.",
   "fw.capture_scr.next_level": "Weiter: Pegel",
+  "fw.capture_scr.next_monitor": "Weiter: Monitor",
   "fw.capture_scr.level_title": "RETURN-Pegel einstellen",
   "fw.capture_scr.level_hint": "Endstufe und Mikrofonvorverstärker zuerst niedrig einstellen. Messen sendet einen 0,5-s-Sweep über SEND; langsam aufdrehen.",
   "fw.capture_scr.measure": "Messen",
