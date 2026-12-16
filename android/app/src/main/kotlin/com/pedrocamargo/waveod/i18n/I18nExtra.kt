@@ -1806,6 +1806,54 @@ object Tr {
             Lang.DE to "Verstanden: die Presets des Pedals werden ersetzt (ohne Backup).",
             Lang.IT to "Ho capito: i preset del pedale saranno sostituiti (senza backup).",
         ),
+        "Pedal no modo de atualização" to mapOf(
+            Lang.EN to "Pedal in update mode",
+            Lang.ES to "Pedal en modo de actualización",
+            Lang.DE to "Pedal im Update-Modus",
+            Lang.IT to "Pedale in modalità aggiornamento",
+        ),
+        "A gravação anterior não terminou." to mapOf(
+            Lang.EN to "The previous write did not finish.",
+            Lang.ES to "La grabación anterior no terminó.",
+            Lang.DE to "Der vorherige Schreibvorgang wurde nicht beendet.",
+            Lang.IT to "La scrittura precedente non è terminata.",
+        ),
+        "Nenhuma gravação pendente." to mapOf(
+            Lang.EN to "No pending write.",
+            Lang.ES to "Ninguna grabación pendiente.",
+            Lang.DE to "Kein ausstehender Schreibvorgang.",
+            Lang.IT to "Nessuna scrittura in sospeso.",
+        ),
+        "Gravar de novo" to mapOf(
+            Lang.EN to "Write again",
+            Lang.ES to "Grabar de nuevo",
+            Lang.DE to "Erneut schreiben",
+            Lang.IT to "Scrivi di nuovo",
+        ),
+        "Baixar a última" to mapOf(
+            Lang.EN to "Download the latest",
+            Lang.ES to "Descargar la última",
+            Lang.DE to "Neueste herunterladen",
+            Lang.IT to "Scarica l’ultima",
+        ),
+        "Seus presets serão restaurados do backup de %s" to mapOf(
+            Lang.EN to "Your presets will be restored from the backup of %s",
+            Lang.ES to "Tus presets se restaurarán desde el backup de %s",
+            Lang.DE to "Deine Presets werden aus dem Backup vom %s wiederhergestellt",
+            Lang.IT to "I tuoi preset saranno ripristinati dal backup del %s",
+        ),
+        "Sem backup: os presets do pedal serão substituídos." to mapOf(
+            Lang.EN to "No backup: the pedal’s presets will be replaced.",
+            Lang.ES to "Sin backup: los presets del pedal serán sustituidos.",
+            Lang.DE to "Kein Backup: die Presets des Pedals werden ersetzt.",
+            Lang.IT to "Senza backup: i preset del pedale saranno sostituiti.",
+        ),
+        "modo de atualização" to mapOf(
+            Lang.EN to "update mode",
+            Lang.ES to "modo de actualización",
+            Lang.DE to "Update-Modus",
+            Lang.IT to "modalità aggiornamento",
+        ),
     )
 
     val keys: Set<String> get() = source.keys

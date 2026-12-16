@@ -280,6 +280,7 @@ private fun ConnectScreen(state: PedalState) {
                 "silent" -> t("connect.title_silent")
                 "busy" -> t("connect.title_busy")
                 "old" -> t("connect.title_old")
+                "boot" -> tr("Pedal no modo de atualização")
                 else -> t("connect.title_search")
             },
             style = androidx.compose.material3.MaterialTheme.typography.displayLarge,
@@ -290,11 +291,20 @@ private fun ConnectScreen(state: PedalState) {
                 "silent" -> t("connect.hint_silent")
                 "busy" -> t("connect.hint_busy")
                 "old" -> t("connect.hint_old").format(s.protocol)
+                "boot" -> tr("A gravação anterior não terminou.")
                 else -> t("connect.hint_search")
             },
             color = Wv.label,
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
         )
+        if (s?.phase == "boot") {
+            Spacer(Modifier.height(18.dp))
+            FirmwareCard(state, recovery = true)
+        }
+        state.firmwareError?.let {
+            Spacer(Modifier.height(12.dp))
+            Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+        }
         Spacer(Modifier.height(22.dp))
         Step("1", t("connect.step1"))
         Step("2", t("connect.step2"))

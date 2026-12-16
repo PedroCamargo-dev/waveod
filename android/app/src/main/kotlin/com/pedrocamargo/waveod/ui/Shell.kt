@@ -188,6 +188,7 @@ internal fun phaseText(s: LinkStatus?): String = when (s?.phase) {
     "busy" -> tr("porta MIDI em uso")
     "silent" -> tr("o pedal não respondeu")
     "old" -> tr("firmware antigo (protocolo %d)").format(s.protocol)
+    "boot" -> tr("modo de atualização")
     "updating" -> tr("gravando firmware…")
     else -> s?.message?.ifBlank { tr("procurando o pedal…") } ?: tr("iniciando…")
 }
