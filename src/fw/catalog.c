@@ -10,6 +10,8 @@
 #include "platform/flash.h"
 #include <string.h>
 
+_Static_assert(IR_TCAP_COUNT == TCAP_SLOTS, "the Clone menu lists exactly the tone capture bank's slots");
+
 int catalog_open(struct catalog *c)
 {
     memset(c, 0, sizeof *c);
@@ -43,14 +45,36 @@ static int dir_index(const struct catalog *c, int menu, int index)
     }
 }
 
-/* id and directory name of item `index` of a special menu: its IR directory entry, or for a Clone slot past the
-   directory's (fw/ir_store.h IR_CLONE_SLOTS) the Clone entries' ids and names continued ("Clone 11" ...) */
-static int special_entry(const struct catalog *c, int menu, int index, uint32_t *id, char name[IR_NAME_LEN + 1])
+/* The tone capture in bank slot `tcap`: the id of the Clone item that lists it, and its name or a "TCAP n" when the
+   header has none (or the slot is empty: the item still names a slot of the bank). */
+static int tcap_entry(int tcap, uint32_t *id, char name[IR_FS_NAME_LEN + 1])
 {
+    if (tcap < 0 || tcap >= IR_TCAP_COUNT)
+        return -1;
+    if (id)
+        *id = IR_TCAP_ID(tcap);
+    if (name && (tcap_name(tcap, name) != 0 || !name[0])) {
+        static const char base[] = "TCAP ";
+        memcpy(name, base, sizeof base - 1);
+        int n = tcap + 1, k = sizeof base - 1;
+        if (n >= 10)
+            name[k++] = (char)('0' + n / 10);
+        name[k++] = (char)('0' + n % 10);
+        name[k] = 0;
+    }
+    return 0;
+}
+
+/* id and directory name of item `index` of a special menu: its IR directory entry, or for a Clone slot past the
+   directory's (fw/ir_store.h IR_CLONE_SLOTS) the Clone entries' ids and names continued ("Clone 11" ...), or, past
+   those, the tone capture bank's slots (fw/tcap_store.h) */
+static int special_entry(const struct catalog *c, int menu, int index, uint32_t *id,
+                         char name[IR_FS_NAME_LEN + 1])
+{
+    if (menu == MENU_CLONE && index >= IR_CLONE_SLOTS)
+        return tcap_entry(index - IR_CLONE_SLOTS, id, name);
     if (menu != MENU_CLONE || index < IR_CLONE_COUNT)
         return ir_dir_entry(&c->irs, dir_index(c, menu, index), id, name);
-    if (index >= IR_CLONE_SLOTS)
-        return -1;
     if (id)
         *id = IR_CLONE_ID(index);
     if (name) {
@@ -103,7 +127,7 @@ int catalog_count(const struct catalog *c, int menu)
     switch (menu) {
     case MENU_CAB: return ir_cab_count(&c->irs);
     case MENU_IR:  return IR_USER_COUNT;
-    default:       return IR_CLONE_SLOTS;
+    default:       return IR_CLONE_SLOTS + IR_TCAP_COUNT;
     }
 }
 
@@ -155,11 +179,12 @@ int catalog_item(const struct catalog *c, int menu, int index, struct catalog_it
     if (special_entry(c, menu, index, &out->id, name) != 0)
         return -1;
     char stored[IR_FS_NAME_LEN + 1];                /* the name a user IR / capture was stored with, if any */
-    if (menu != MENU_CAB && ir_fs_name(menu == MENU_CLONE, index, stored) == 0 && stored[0])
+    if (menu != MENU_CAB && index < IR_CLONE_SLOTS &&
+        ir_fs_name(menu == MENU_CLONE, index, stored) == 0 && stored[0])
         memcpy(name, stored, sizeof stored);
     strncpy(out->name, name, sizeof out->name - 1);
-    if (menu == MENU_CLONE) {                       /* the engine follows the slot's data: NAM or the original's */
-        uint32_t off = catalog_data(c, menu, index);
+    if (menu == MENU_CLONE) {                       /* the engine follows the slot's data: TCAP, NAM or the original's */
+        uint32_t off = index < IR_CLONE_SLOTS ? catalog_data(c, menu, index) : 0;
         out->block = off ? blocks_clone_engine(flash_ptr(off, IRFS_CLONE_DATA), IRFS_CLONE_DATA) : 0;
     } else {
         out->block = blocks_engine(menu, 0);
@@ -194,8 +219,11 @@ static int find_item(const struct catalog *c, int menu, uint32_t id)
     int n = catalog_count(c, menu);
     for (int i = 0; i < n; i++) {
         uint32_t item_id;
-        if (special_entry(c, menu, i, &item_id, 0) == 0 && item_id == id)
-            return i;
+        if (special_entry(c, menu, i, &item_id, 0) != 0 || item_id != id)
+            continue;
+        if (menu == MENU_CLONE && i >= IR_CLONE_SLOTS && tcap_get(i - IR_CLONE_SLOTS, 0, 0) != 0)
+            continue;                       /* an empty or damaged capture is no match: the preset passes the signal */
+        return i;
     }
     return -1;
 }
@@ -219,6 +247,10 @@ enum resolve_result catalog_resolve(const struct catalog *c, int *menu_io, uint3
         *index = i;
         return RESOLVE_EXACT;
     }
+    if (id >= IR_TCAP_ID(0) && id < IR_TCAP_ID(IR_TCAP_COUNT)) {   /* the capture is gone: pass the signal */
+        *index = CATALOG_MISSING;
+        return RESOLVE_MISSING;
+    }
     if (WVFX_IS_ID(id) && !catalog_is_special(menu)) {   /* waveod's, not installed here: kept as it is */
         *index = CATALOG_MISSING;
         return RESOLVE_MISSING;
@@ -231,6 +263,8 @@ enum resolve_result catalog_resolve(const struct catalog *c, int *menu_io, uint3
 
 enum clone_kind catalog_clone_kind(const struct catalog *c, int index)
 {
+    if (index >= IR_CLONE_SLOTS)                    /* one of the tone captures (fw/tcap_store.h) */
+        return tcap_get(index - IR_CLONE_SLOTS, 0, 0) == 0 ? CLONE_TCAP : CLONE_ORIGINAL;
     uint32_t off = catalog_data(c, MENU_CLONE, index);
     const void *p = off ? flash_ptr(off, IRFS_CLONE_DATA) : 0;
     if (!nam_capture_is(p, IRFS_CLONE_DATA))
@@ -243,7 +277,8 @@ uint32_t catalog_data(const struct catalog *c, int menu, int index)
     switch (menu) {
     case MENU_CAB:   return ir_cab_data(&c->irs, index);
     case MENU_IR:    return ir_user_data(index);
-    case MENU_CLONE: return ir_clone_data(&c->irs, index);
+    case MENU_CLONE: return index < IR_CLONE_SLOTS ? ir_clone_data(&c->irs, index)
+                                                  : tcap_data_off(index - IR_CLONE_SLOTS);
     default:         return 0;
     }
 }

@@ -67,3 +67,13 @@ struct __attribute__((packed)) tcap_header {
 
 /* CRC-32 (fw/crc32.h) of the header without its crc32 field, then the taps: what a stored record carries. */
 uint32_t tcap_crc(const struct tcap_header *h, const int16_t *taps);
+
+/* whether `data` (a Clone slot's, `size` bytes) starts like a capture this firmware runs (engine/tonecap_block.c):
+   the magic, the version and the tap count; the CRC is checked when it loads */
+static inline int tcap_is(const void *data, uint32_t size)
+{
+    const struct tcap_header *h = (const struct tcap_header *)data;
+    return h && size >= TCAP_RECORD_SIZE && h->magic[0] == TCAP_MAGIC[0] && h->magic[1] == TCAP_MAGIC[1] &&
+           h->magic[2] == TCAP_MAGIC[2] && h->magic[3] == TCAP_MAGIC[3] && h->version == TCAP_VERSION &&
+           h->taps_log2 == TCAP_TAPS_LOG2;
+}

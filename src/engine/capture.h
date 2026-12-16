@@ -14,7 +14,10 @@ struct capture_info {
     uint8_t clipped;                /* the return reached full scale: the take was refused */
     float in_peak, ret_peak;        /* linear peaks since the take began */
     int peak;                       /* the direct sound's lag in the finished IR */
-    float level_db;                 /* the finished IR's peak level, dBFS */
+    float level_db;                 /* the CAB IR's peak level, dBFS; the EQ modes' trim (10 log10 of the power ratio) */
+    float coherence;                /* the EQ modes' magnitude-shape proxy, 0..1 (a diagnostic) */
+    float xcoherence;               /* the EQ modes' real coherence, 0..1: the Stomp/Amp take's gate */
+    float max_boost_db, max_cut_db; /* the EQ modes' correction's extremes, dB (the TCAP header's diagnostics) */
 };
 
 int capture_begin(enum capture_mode mode, int source_slot);
@@ -23,10 +26,30 @@ void capture_cancel(void);
 void capture_poll(void);
 void capture_get(struct capture_info *out);
 
-/* A finished capture. The EQ-match FIR belongs to the guitar/stomp/amp modes; the CAB result is its impulse
-   response, up to DECONV_BLOCK samples. Both return 0 on success and -1 when that result is unavailable. */
+/* A finished capture. The EQ-match FIR belongs to the guitar/stomp/amp modes: `capture_result_fir` returns its first
+   `n` (<= 512) taps as the TCAP record keeps them, the int16 values at the 2^-15 scale (a 0.99 peak is 32440) as
+   floats, so `(int16_t)lrintf(tap * 32768)` round-trips; `level_db` is the measured level trim, 10 log10 of the
+   target's power over the source's (30 Hz-18 kHz), the design's default for the LEVEL knob. The correction's shape
+   is in the taps only: minphase_fir normalises their peak. The CAB result is its impulse response, up to
+   DECONV_BLOCK samples. Both return 0 on success and -1 when that result is unavailable (not the mode's, not
+   finished, a failed take). The Guitar mode's second take (the target) is F3: a CAP_GUIT session measures only the
+   input, so its analysis fails rather than fabricating a clone.
+
+   The Stomp/Amp take (engine/capture.c, dsp/psd.h): the interrupt copies the source slot's output and the FX return
+   as a pair; the main loop accumulates their two PSDs and the cross-spectrum T conj(S), and a finished take must
+   pass the real magnitude coherence's gate (dsp/eqmatch.h's eqmatch_xcoherence, EQMATCH_COHERENCE_MIN over
+   100 Hz-8 kHz) and have a source that is not silent (30 Hz-8 kHz). A take that fails either is CAP_FAIL and has no
+   FIR: "play again". `capture_info.coherence` keeps the shape proxy as a diagnostic; `capture_info.xcoherence` is
+   the gate's value. */
 int capture_result_fir(float *taps, int n, float *level_db);
 int capture_result_ir(float *ir, int n, int *peak);
+
+/* The EQ modes' correction curve, |H(f)| in dB: `n` (<= CAP_CURVE_POINTS) values log-spaced from 30 Hz to 18 kHz,
+   the curve dsp/eqmatch.h's eqmatch_curve measured and minphase turned into the taps — what the Result page draws
+   (a band of +-24 dB). It carries the shape only: the level trim is `level_db`, separate. 0, or -1 when there is no
+   finished EQ take. */
+#define CAP_CURVE_POINTS 113                /* the Result page's columns */
+int capture_result_curve(float *db, int n);
 
 /* --- the CAB result in a user IR slot (F1) --- */
 
@@ -47,8 +70,9 @@ int capture_ir_to_slot(int slot, const char *name);
    when it is CAP_READY, capture_cal_save stores its IR in the tone capture bank (fw/tcap_store.h, type 1, key 0).
    capture_cal_save works only on that finished calibration take (CAP_READY, CAP_CAB), not on a later capture or an
    idle session. capture_apply_calibration(on) divides the next captures' magnitude by it (the measured phase
-   stays); without a calibration the captures go uncorrected. apply returns -1 when switching on and there is none
-   in RAM or bank. */
+   stays): the CAB deconvolution by |C(f)| on its grid, the Stomp/Amp target PSD by |C(f)|^2 on the PSD's own bins
+   (the calibration's 1024 taps zero-padded to the 2048-point window, so the two grids coincide). Without a
+   calibration the captures go uncorrected. apply returns -1 when switching on and there is none in RAM or bank. */
 int capture_calibrate(void);
 int capture_cal_save(void);
 int capture_apply_calibration(int on);

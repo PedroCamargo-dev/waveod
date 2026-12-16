@@ -1,6 +1,8 @@
-/* The CAB capture session, driven one audio block at a time without the audio engine; its IR in a user IR slot
-   and the loopback calibration. */
+/* The capture sessions, driven one audio block at a time without the audio engine: the CAB take, its IR in a user
+   IR slot and the loopback calibration, then the simultaneous Stomp/Amp take (an amp in the source slot, the same
+   performance through a shelf on the return), its real-coherence gate and its calibrated clone. */
 #include "engine/capture.h"
+#include "engine/latency.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
 #endif
@@ -21,19 +23,22 @@
 #define FRAMES 64
 #define DELAY 12
 #define MAX_BLOCKS 1000
+#define CAL_TILT 0.85f                          /* the loopback calibration's 1 - tilt z^-1 (the tests that use one) */
 
 static float send[2 * FRAMES], pending[2 * FRAMES], ret[2 * FRAMES], ir[1024];
-static float delayed[DELAY];
+static float delayed[16];                       /* a ring longer than DELAY: x[n - 12] and x[n - 13] */
+static float system_tilt;                       /* the loopback's converters: 0 = the plain cable of most tests */
 
-/* y[n] = gain x[n - 12], streamed in the same 64-frame blocks as the converters. */
+/* y[n] = gain (x[n - 12] - tilt x[n - 13]), streamed in the same 64-frame blocks as the converters. */
 static void system_block(const float *in, float gain, int *pos)
 {
     for (int f = 0; f < FRAMES; f++) {
         float x = in[2 * f];
-        float y = delayed[*pos];
+        float x12 = delayed[(*pos + 16 - DELAY) & 15];
+        float x13 = delayed[(*pos + 16 - DELAY - 1) & 15];
         delayed[*pos] = x;
-        *pos = (*pos + 1) % DELAY;
-        ret[2 * f] = ret[2 * f + 1] = gain * y;
+        *pos = (*pos + 1) & 15;
+        ret[2 * f] = ret[2 * f + 1] = gain * (x12 - system_tilt * x13);
     }
 }
 
@@ -314,6 +319,290 @@ static void test_calibration(void)
     capture_cancel();
 }
 
+/* The Stomp/Amp EQ match end to end: the source slot's noise and the return through y = x - 0.5 x[n-1] (a +6.4 dB
+   tilt from 500 Hz to 10 kHz), 512 blocks through the hooks, then the correction and its 512-tap FIR. */
+static float eq_noise(uint32_t *s)
+{
+    *s = *s * 1664525u + 1013904223u;
+    return (float)(int32_t)*s * (1.0f / 2147483648.0f);
+}
+
+static void eq_take(uint32_t s1, uint32_t s2, int same_side, struct capture_info *info)
+{
+    static float src[2 * FRAMES], tgt[2 * FRAMES];
+    float prev = 0.0f;
+    capture_get(info);
+    for (int b = 0; b < 512 && info->phase == CAP_RUN; b++) {
+        for (int f = 0; f < FRAMES; f++) {
+            float x = 0.2f * eq_noise(&s1);
+            src[2 * f] = src[2 * f + 1] = x;
+            if (!same_side)
+                x = 0.2f * eq_noise(&s2);
+            float y = x - 0.5f * prev;
+            prev = x;
+            tgt[2 * f] = tgt[2 * f + 1] = y;
+        }
+        capture_audio_slot(3, src, FRAMES);
+        capture_audio_return(tgt, FRAMES);
+        capture_poll();
+        capture_get(info);
+    }
+    capture_stop();
+    capture_poll();
+    capture_get(info);
+}
+
+static void test_eq_take(void)
+{
+    struct capture_info info;
+    static float fir[512];
+    float level = 0.0f;
+
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin an amp take");
+    eq_take(1, 0, 1, &info);
+    CHECK(info.phase == CAP_READY, "the amp take is ready (phase %d)", info.phase);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the EQ-match FIR");
+    CHECK(capture_result_fir(fir, 513, &level) != 0, "refuse more than the 512 taps");
+    float lo = third_octave_db(fir, 512, 500.0f), hi = third_octave_db(fir, 512, 10000.0f);
+    CHECK(fabsf((hi - lo) - 6.4f) < 1.5f, "the FIR carries the tilt: %+.2f dB from 500 Hz to 10 kHz, want 6.4",
+          hi - lo);
+    /* the Result page's curve is the same H(f), at its 113 log-spaced points: the same tilt, and inside the
+       correction's +-24 dB band */
+    static float curve[CAP_CURVE_POINTS];
+    CHECK(capture_result_curve(curve, CAP_CURVE_POINTS) == 0, "the correction curve for the page");
+    int at500 = 0, at10k = 0;                          /* the points nearest those two frequencies */
+    float d500 = 1e9f, d10k = 1e9f;
+    for (int i = 0; i < CAP_CURVE_POINTS; i++) {
+        float hz = 30.0f * powf(18000.0f / 30.0f, (float)i / (float)(CAP_CURVE_POINTS - 1));
+        if (fabsf(hz - 500.0f) < d500)
+            d500 = fabsf(hz - 500.0f), at500 = i;
+        if (fabsf(hz - 10000.0f) < d10k)
+            d10k = fabsf(hz - 10000.0f), at10k = i;
+    }
+    CHECK(fabsf((curve[at10k] - curve[at500]) - 6.4f) < 1.5f,
+          "the curve carries it too: %+.2f dB (%+.1f at 10 kHz, %+.1f at 500 Hz)", curve[at10k] - curve[at500],
+          curve[at10k], curve[at500]);
+    int inside = 1;
+    for (int i = 0; i < CAP_CURVE_POINTS; i++)
+        if (curve[i] > 24.5f || curve[i] < -24.5f)
+            inside = 0;
+    CHECK(inside, "and stays inside the correction's +-24 dB band");
+    /* the trim is 10 log10 of the power ratio: y = x - 0.5 x[n-1] is 1.25x the source's power over the whole
+       spectrum, but the band 30 Hz-18 kHz leaves out the top where the filter boosts it, so +0.135 dB */
+    CHECK(fabsf(level - 0.135f) < 0.03f, "the level trim (10 log10 of power) over 30 Hz-18 kHz: %+.3f dB, "
+          "want +0.135", level);
+    CHECK(info.coherence >= 0.0f && info.coherence <= 1.0f, "the coherence proxy is a 0..1 diagnostic: %.3f",
+          info.coherence);
+    float coh_same = info.coherence;
+    CHECK(info.max_boost_db > 0.5f && info.max_cut_db < -0.5f, "the correction's extremes: %+.1f / %+.1f dB",
+          info.max_boost_db, info.max_cut_db);
+    CHECK(info.max_boost_db <= 24.0f && info.max_cut_db >= -24.0f, "inside the +-24 dB limit");
+    capture_cancel();
+
+    /* two unrelated performances: the real coherence (the cross-spectrum's, Task 13) refuses the take */
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin an unrelated take");
+    eq_take(7, 8, 0, &info);
+    CHECK(info.phase == CAP_FAIL, "an unrelated take fails (phase %d)", info.phase);
+    CHECK(info.coherence < coh_same, "its shape proxy is lower: %.3f vs %.3f", info.coherence, coh_same);
+    CHECK(info.xcoherence < 0.5f, "its real coherence is %.3f, below the 0.5 gate", info.xcoherence);
+    CHECK(capture_result_fir(fir, 512, &level) != 0, "a refused take has no FIR");
+    capture_cancel();
+
+    /* no complete window on either side: no take */
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin a silent take");
+    capture_stop();
+    capture_poll();
+    capture_get(&info);
+    CHECK(info.phase == CAP_FAIL, "a take with no windows fails");
+    capture_cancel();
+}
+
+/* ---------------------------------------------------------------- the simultaneous Stomp/Amp take */
+
+static const float amp_fir[4] = { 0.55f, 0.30f, 0.10f, 0.05f };   /* the synthetic amp's FIR */
+#define AMP_BLOCKS 512
+
+/* The synthetic amp: a four-tap FIR and a soft clip (its third harmonic ~33 dB down at this level), the source slot's
+   block output. Both sides of the take go through it, so it cancels from the ratio; it makes the take nonlinear. */
+static float amp_sample(float x, float *h)
+{
+    h[3] = h[2];
+    h[2] = h[1];
+    h[1] = h[0];
+    h[0] = x;
+    float v = 0.0f;
+    for (int i = 0; i < 4; i++)
+        v += amp_fir[i] * h[i];
+    return tanhf(1.5f * v) / 1.5f;
+}
+
+/* The shelf being captured, y = x - 0.5 x[n - 1], at hz: its power (the same filter the return applies). */
+static double shelf_power_at(double hz)
+{
+    double w = 2.0 * 3.14159265358979 * hz / (double)AUDIO_RATE;
+    double re = 1.0 - 0.5 * cos(w), im = 0.5 * sin(w);
+    return re * re + im * im;
+}
+
+/* The 20 third-octave bands from 100 Hz to 8 kHz: the RMS, in dB, of the FIR's deviation from the shelf, the FIR's
+   overall gain (minphase_fir's peak normalisation) removed from each band. */
+static float shelf_rms_db(const float *h, int n)
+{
+    float d[20], mean = 0.0f;
+    for (int k = 0; k < 20; k++) {
+        double f = 100.0 * pow(2.0, (double)k / 3.0), p = 0.0, want = 0.0;
+        for (int j = 0; j < 5; j++) {
+            double g = f * pow(2.0, ((double)j / 4.0 - 0.5) / 3.0);
+            p += (double)ir_power_at(h, n, g);
+            want += shelf_power_at(g);
+        }
+        d[k] = (float)(10.0 * log10(p / want));
+        mean += d[k];
+    }
+    mean /= 20.0f;
+    float ss = 0.0f;
+    for (int k = 0; k < 20; k++)
+        ss += (d[k] - mean) * (d[k] - mean);
+    return sqrtf(ss / 20.0f);
+}
+
+struct amp_opts {
+    uint32_t s1, s2;                            /* the performance's seeds: s2 = 0 is the same performance */
+    int converters;                             /* the return through the loopback's 0.5 at 12 and -0.425 at 13 */
+    int silent;                                 /* the source slot's output is digital silence */
+    int lag;                                    /* the return is this many samples behind the source (the FX loop) */
+};
+
+/* A simultaneous take through the real hooks: the source slot's synthetic amp, and the return, the same performance
+   through the test's shelf, then the converters. 0.2 peak: the clip is engaged but mild. */
+static void amp_take(const struct amp_opts *o, struct capture_info *info)
+{
+    static float src[2 * FRAMES], tgt[2 * FRAMES], late[1024];
+    float h1[4] = { 0 }, h2[4] = { 0 }, x2prev = 0.0f, q[16] = { 0 };
+    int qn = 0, ln = 0;
+    uint32_t s1 = o->s1, s2 = o->s2;
+    memset(late, 0, sizeof late);               /* the transport's lag, when the test asks for one */
+    capture_get(info);
+    for (int b = 0; b < AMP_BLOCKS && info->phase == CAP_RUN; b++) {
+        for (int f = 0; f < FRAMES; f++) {
+            float x1 = o->silent ? 0.0f : 0.2f * eq_noise(&s1);
+            float x2 = s2 ? 0.2f * eq_noise(&s2) : x1;
+            float sx = x2 - 0.5f * x2prev;      /* the shelf */
+            x2prev = x2;
+            src[2 * f] = src[2 * f + 1] = amp_sample(x1, h1);
+            float y = amp_sample(sx, h2);
+            if (o->converters) {                /* the loopback's tilt, the calibration's 12-sample lag */
+                q[qn] = y;
+                y = 0.5f * (q[(qn + 16 - 12) & 15] - CAL_TILT * q[(qn + 16 - 13) & 15]);
+                qn = (qn + 1) & 15;
+            }
+            if (o->lag > 0) {                   /* the hardware's order: the return is the source's content later */
+                late[ln] = y;
+                y = late[(ln + 1024 - o->lag) & 1023];
+                ln = (ln + 1) & 1023;
+            }
+            tgt[2 * f] = tgt[2 * f + 1] = y;
+        }
+        capture_audio_slot(3, src, FRAMES);
+        capture_audio_return(tgt, FRAMES);
+        capture_poll();
+        capture_get(info);
+    }
+    capture_stop();
+    capture_poll();
+    capture_get(info);
+}
+
+/* The Stomp/Amp clone end to end: the shelf, the coherence gate, the silent source and the loopback calibration. */
+static void test_eq_amp(void)
+{
+    struct capture_info info;
+    static float fir[512];
+    float level = 0.0f;
+
+    /* the same performance on both sides, the return through the shelf: the clone is the shelf */
+    struct amp_opts one = { 11, 0, 0, 0, 0 };
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the simultaneous amp take");
+    amp_take(&one, &info);
+    CHECK(info.phase == CAP_READY, "the shelf take is ready (phase %d)", info.phase);
+    CHECK(info.xcoherence > 0.9f, "the same performance: real coherence %.3f, want > 0.9", info.xcoherence);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the shelf take's FIR");
+    float rms = shelf_rms_db(fir, 512);
+    CHECK(rms < 1.5f, "the FIR is the shelf: %.2f dB RMS in 1/3 octave, want < 1.5", rms);
+    capture_cancel();
+
+    /* the hardware's order: the converters read the return at the block's start, so the target ring is the source's
+       content LAT_BUFFERS samples later (the FX loop's round trip). A constant lag is a phase on every window's cross
+       term, and the take still measures the shelf - the fixed Hann taper only starts to cost coherence further out. */
+    struct amp_opts late = { 11, 0, 0, 0, LAT_BUFFERS };
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the transport-lag take");
+    amp_take(&late, &info);
+    CHECK(info.phase == CAP_READY, "a %d-sample transport lag is ready (phase %d)", LAT_BUFFERS, info.phase);
+    CHECK(info.xcoherence > 0.9f, "the documented %d-sample lag: coherence %.3f > 0.9", LAT_BUFFERS,
+          info.xcoherence);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the lagged take's FIR");
+    rms = shelf_rms_db(fir, 512);
+    CHECK(rms < 1.5f, "the lag does not change the curve: %.2f dB RMS from the shelf, want < 1.5", rms);
+    capture_cancel();
+
+    /* 400 samples out the fixed taper costs real coherence (0.778 here), but the take still passes: the
+       documented hardware lag is 124, and a loop this long needs the wizard to align the two streams */
+    late.lag = 400;
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the 400-sample-lag take");
+    amp_take(&late, &info);
+    CHECK(info.phase == CAP_READY, "a 400-sample lag is still ready (phase %d)", info.phase);
+    CHECK(info.xcoherence > 0.5f, "at 400 samples the fixed window costs coherence: %.3f, still over the gate",
+          info.xcoherence);
+    capture_cancel();
+
+    /* two performances: the real coherence refuses the take with "play again" (CAP_FAIL) */
+    struct amp_opts two = { 7, 8, 0, 0, 0 };
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the unrelated take");
+    amp_take(&two, &info);
+    CHECK(info.phase == CAP_FAIL, "two unrelated performances fail (phase %d)", info.phase);
+    CHECK(info.xcoherence < 0.5f, "their real coherence %.3f is below the 0.5 gate", info.xcoherence);
+    CHECK(capture_result_fir(fir, 512, &level) != 0, "a refused take has no FIR");
+    capture_cancel();
+
+    /* a silent source: nothing to match, whatever the return says */
+    struct amp_opts none = { 11, 0, 0, 1, 0 };
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the silent-source take");
+    amp_take(&none, &info);
+    CHECK(info.phase == CAP_FAIL, "a silent source fails (phase %d)", info.phase);
+    CHECK(capture_result_fir(fir, 512, &level) != 0, "the silent-source take has no FIR");
+    capture_cancel();
+
+    /* the loopback's tilt as the calibration: a 0.5 cable and 1 - 0.85 z^-1 at the 12-sample lag. The return of
+       the amp take then carries it, so the take with the calibration enabled corrects it and the one without leaves
+       it. */
+    system_tilt = CAL_TILT;
+    CHECK(capture_calibrate() == 0, "begin the tilted loopback calibration");
+    run_take(0.5f, &info);
+    system_tilt = 0.0f;
+    CHECK(info.phase == CAP_READY, "the tilted calibration take is ready (phase %d)", info.phase);
+    CHECK(capture_cal_save() == 0, "the tilted calibration is stored");
+    capture_cancel();                           /* a finished take drops its scratch; the calibration stays */
+    CHECK(capture_apply_calibration(1) == 0, "the tilted calibration is enabled");
+
+    struct amp_opts through = { 23, 0, 1, 0, 0 };
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the corrected take");
+    amp_take(&through, &info);
+    CHECK(info.phase == CAP_READY, "the corrected take is ready (phase %d)", info.phase);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the corrected take's FIR");
+    rms = shelf_rms_db(fir, 512);
+    CHECK(rms < 1.5f, "the calibration is divided out: %.2f dB RMS from the shelf, want < 1.5", rms);
+    capture_cancel();
+
+    CHECK(capture_apply_calibration(0) == 0, "the calibration is disabled");
+    CHECK(capture_begin(CAP_AMP, 3) == 0, "begin the uncorrected take");
+    amp_take(&through, &info);
+    CHECK(info.phase == CAP_READY, "the uncorrected take is ready (phase %d)", info.phase);
+    CHECK(capture_result_fir(fir, 512, &level) == 0, "the uncorrected take's FIR");
+    float raw = shelf_rms_db(fir, 512);
+    CHECK(raw > 3.0f, "uncorrected, the calibration's tilt stays in the clone: %.2f dB RMS, want > 3", raw);
+    capture_cancel();
+}
+
 void test_capture_flow(void)
 {
     struct capture_info info;
@@ -383,4 +672,6 @@ void test_capture_flow(void)
 
     test_ir_slot();
     test_calibration();
+    test_eq_take();
+    test_eq_amp();
 }

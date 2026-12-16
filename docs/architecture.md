@@ -110,6 +110,18 @@ Protocol 24 is for editing the sound from the Studio:
 - The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
   the edited one included) and pairs their blocks by effect in signal order.
 
+Protocol 25 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000030` lists the 50 slots in one message
+(50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000031` {u32 slot}
+reads one back as {slot, n, the 1184-byte record} (n = 0 when the slot holds nothing or fails its magic, version or
+CRC) and `0x1F000032` {u32 slot, u32 n, the record} writes one. The answers leave a 1 192-byte buffer (8 + 1184) in
+the OCRAM `.bss` (the SDRAM is full up to the looper's buffer; a list's answer is smaller). The write checks the
+record's header and CRC before touching the flash and refuses -10 (no such slot, >= 50), -12 (not a capture
+record: the message short of the n bytes it declares, n != 1184, or the magic, version, tap count or CRC wrong) or
+-11 (the flash refused it); the audio keeps playing while the flash is written (`engine_flash_begin` /
+`engine_flash_end`, as the presets) and the chain is rebuilt afterwards (`rig_rebuild`), so a block of the preset in
+play that holds the slot plays the new capture from the next block. The Studio's memories editor lists, reads and
+writes them with these three.
+
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
 (`editor/wv_msgs.c`, read only); `tools/flashdump.py` dumps the bootloader, a range or the whole flash, and
@@ -149,9 +161,11 @@ platforms, so the bootloader, the application, the effects and the factory IRs a
   on its own 96 KB (24 sectors) at 0x38B000-0x3A3000. Type 0 is a capture keyed by slot (0..49): a 160-byte `TCAP`
   header (mode, source's id, name and knobs, level, CRC-32) and 512 int16 taps. Type 1 is the loopback calibration at
   key 0: a 20-byte `TCAL` header and 1024 taps of 3 bytes (`engine/capture.h`). `tcap_open` scans it at start-up
-  (`catalog_open`); records are appended and the log compacts as it fills, and a write goes through
-  `engine_flash_begin` / `engine_flash_end` like the preset store's. F1 writes only the calibration; the 50 capture
-  slots belong to the Stomp and Amp modes (F2).
+  (from `catalog_open`, so the bank is readable before the first capture); records are appended and the log
+  compacts as it fills, and a write goes through `engine_flash_begin` / `engine_flash_end` like the preset store's.
+  The bank's instance and the record on its way to the flash take 18 312 B in the OCRAM `.bss` (the `struct wvs`
+  17 128 and the 1 184-byte staging record). F2 fills the 50 capture slots from the Stomp and Amp modes, the wizard
+  lists them and the editor lists, reads and writes them (protocol 25, `editor/wv_tcap_msgs.c`).
 - **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
   `model/rig.c`): up to 128 blocks saved by name, one record each in the same store (type `WVS_MAP`, keys 64-191, so
   older firmware keeps them). The format is chunks like the presets': NAME, MODEL (menu, index, id), KNOBS (up to 32
@@ -243,9 +257,13 @@ looper's buffer, so newer main-loop buffers (the favorites' records and list) ar
 has room (about 21 KB free of its 192 KB, since the state pool grew to 272 KB). The audio DMA buffers sit in the
 non-cacheable first 16 KB of the OCRAM, the USB controller's queue heads, descriptors and buffers in its
 non-cacheable last 32 KB (an MPU region of waveod's own, R9); the frame buffers are the stock ones at 0x81F00000
-(write-through). The tone capture analysis (280 912 B, about 274 KB) is the exception: it runs in the looper's SDRAM
-buffer while that buffer is idle (`looper_scratch`), or in its own `SDRAM_BSS` area in the build without the looper;
-its 16384-sample return ring (64 KB) is a static of its own.
+(write-through). The tone capture analysis is the exception: 407 448 B (about 407 KB) — the cabinet path's 280 912
+(the PSD 51 256, the minimum phase 30 736, the precomputed sweep 88 200 and the deconvolver 110 720) plus the
+Stomp / Amp path's 126 536 (the two PSDs, the five 1025-float spectra, the 113-point curve and the 512-tap FIR) —
+and it runs in the looper's SDRAM buffer while that buffer is idle (`looper_scratch`), or in its own `SDRAM_BSS`
+area in the build without the looper; its 16384-sample rings (the return's and the source's, 64 KB each) are statics
+of their own. (The bytes are the host build's `sizeof`; the pedal's 32-bit pointers make the structs about 100 B
+smaller.)
 
 ## Touch
 
@@ -324,8 +342,8 @@ The state is 10.7 KB in the SDRAM, which was full up to the looper's buffer: the
 
 ## Tone capture
 
-The capture wizard (`docs/tone_capture.md`) measures a rig and stores the result; of its four modes only Cabinet /
-IR is implemented in F1.
+The capture wizard (`docs/tone_capture.md`) measures a rig and stores the result. Three of its four modes are
+implemented: Cabinet / IR (F1), Stomp and Amp (F2); Guitar / Acoustic is F3 and its card says so.
 
 - **The session** (`engine/capture.c`): `capture_begin(mode, source_slot)` starts a take, `capture_poll` (from
   `app_step`) does the analysis in the main loop, `capture_cancel` drops it. The audio interrupt only meters and
@@ -333,23 +351,54 @@ IR is implemented in F1.
   Stomp/Amp modes) and `capture_audio_return` (the FX return, into a 16384-sample ring); `capture_sweep` writes the
   measurement to the FX send from `post_chain`, after the chain and before the send's filter.
   `capture_owns_output` mutes the main outputs while a take or its analysis runs, as `latency_quiet` does.
+  `engine_monitor(on)` (in `audio_engine.c`) crossfades the outputs to `fx_return` over one block for the wizard's
+  A/B; the chain and the SEND keep running, so the comparison is the model against the real rig and nothing else.
 - **The analysis** (`dsp/`): the logarithmic sweep and its analytic inverse (`sweep.c`), the block deconvolution
-  with the kernel division (`deconv.c`, 4096-sample window), the Welch PSD (`psd.c`) and the minimum-phase FIR
-  (`minphase.c`). The CAB take uses the first two; the PSD and the FIR are the EQ-match analysis of the Stomp, Amp
-  and Guitar modes (F2/F3), and `capture_result_fir` returns -1 untouched until their engines are there.
-- **The result**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the direct sound at
-  tap 8) through `irfs_write`, and the catalog is rebuilt; the loopback calibration (`capture_calibrate`,
-  `capture_cal_save`) goes to the tone capture bank and divides the converters and the cable out of later
-  captures.
+  with the kernel division (`deconv.c`, 4096-sample window), the Welch PSD (`psd.c`), the EQ-match curve, the two
+  coherence measures and the take stability (`eqmatch.c`) and the minimum-phase FIR (`minphase.c`). The CAB take
+  uses the sweep and the deconvolution; the PSDs, `eqmatch.c` and the FIR are the Stomp/Amp EQ-match: the interrupt
+  copies the source slot and the FX return as a pair, `capture_poll` pushes both into two PSDs and accumulates their
+  cross-spectrum `T conj(S)` (`psd_push_cross`), and the take's gate is the real magnitude coherence
+  `|sum T conj(S)| / sqrt(sum T^2 sum S^2)` over 100 Hz-8 kHz; two unrelated performances read about
+  1/sqrt(windows) and fail, as does a silent source. The FX loop's round trip is a constant lag, a phase on every
+  window's cross term: the coherence tolerates it only while it is small against the 2048-sample window (0.976 at
+  the documented 124 samples, 0.665 at ~500, under the gate from ~1024, where the fixed Hann taper weights the
+  delayed content differently), so a longer loop needs the two streams aligned before the take. The loopback
+  calibration divides the target PSD by |C(f)|^2 on the PSD's own bins, and `capture_result_fir` returns the
+  corrected curve's 512 int16 taps plus the measured level trim (10 log10 of the target's power over the source's,
+  30 Hz-18 kHz); `capture_result_curve` returns the same H(f) in dB over 113 log-spaced points for the result page.
+  The Guitar mode's two takes are F3.
+- **The wizard's chain** (`model/tonecap.{h,c}`, no LVGL): the Stomp/Amp flow mounts a `MENU_SND` block at the head
+  of the preset (`rig_place`) and the source right after it (`rig_insert`), validates the pair (`tonecap_chain`),
+  and on Apply removes the SEND, writes the take's knobs to the source (`rig_param_set`) and inserts the capture's
+  Clone item (`IR_CLONE_SLOTS + slot`) right after it with **Gain = 100** and **Volume** at the header's level trim
+  (the block's LEVEL curve inverse), the tone bands neutral. Leaving without applying gives the
+  preset back through `rig_load`; a full chain is refused with the preset untouched. That is why the SEND carries
+  the guitar and nothing after the source reaches it: the model and the real pedal see the same input.
+- **The block** (`engine/tonecap_block.c`): the engine that runs a Clone item whose data is a `TCAP` record
+  (`blocks_clone_engine`; the catalog picks it per item). 512-tap direct FIR on a circular line, the three tone
+  bands (the Clone entry's Bass / Middle / Treble, not run at 50), the dry / clone crossfade and the level; a
+  record failing its magic, version, tap count or CRC is refused and the slot passes the signal. Its cost, and the
+  pedal's bench procedure, are in `docs/bench.md`.
+- **The result and the bank**: a finished CAB take is saved as a User IR (1024 taps of 24 bits, 0.95 peak, the
+  direct sound at tap 8) through `irfs_write`, and the catalog is rebuilt; a Stomp/Amp take is saved as a `TCAP`
+  record (a 160-byte header and 512 int16 taps) through `tcap_put` plus `rig_rebuild`, so the preset in play picks
+  it up. The loopback calibration (`capture_calibrate`, `capture_cal_save`) goes to the same bank and divides the
+  converters and the cable out of later captures.
 - **Its memory** is the looper's SDRAM buffer, leased through `looper_scratch` while the looper is empty: the
-  analysis needs 280 912 B (about 274 KB: the PSD 51 256, the minimum phase 30 736, the precomputed sweep 88 200
-  and the deconvolver 110 720), which the OCRAM does not have. A build without the looper (no
-  `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return ring (64 KB) is a
-  static in both. The lease is why a recorded loop refuses a capture and why the looper cannot start during one.
+  analysis needs 407 448 B (about 407 KB: the cabinet path's 280 912 — the PSD 51 256, the minimum phase 30 736,
+  the precomputed sweep 88 200 and the deconvolver 110 720 — plus the Stomp/Amp path's 126 536: the two PSDs, the
+  5 x 1025 float spectra, the 113-point curve and the 512-tap FIR in float and int16), which the OCRAM does not
+  have. A build without
+  the looper (no `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return and
+  source rings (64 KB each) are statics in both. The lease is why a recorded loop refuses a capture and why the
+  looper cannot start during one.
 - **The screen** (`ui/screens/scr_capture.c`) is the second row of the GLOBAL screen's Latency group (after LAST
   TEST, which opens the latency test). Its pages are
-  Mode, Wiring, Level, Capture, Result, Save and Calibrate (plus the shared name keyboard); EXIT or GLOBAL goes
-  back a page, cancelling a running take, and leaving the screen cancels the session and releases the scratch.
+  Mode, Source, Monitor, Wiring (Cabinet and Amp), Level, Capture, Result, Save, Apply (Stomp/Amp), a warning for
+  unsaved preset edits, Calibrate and the shared name keyboard; EXIT or GLOBAL goes back a page, cancelling a
+  running take, and leaving the screen cancels the session and releases the scratch. The capture blocks are the
+  Clone menu's entries after its 20 file-system slots (ids `0x1E000000 + slot`), protocol 25's bank.
 
 ## Settings
 

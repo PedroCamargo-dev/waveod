@@ -56,6 +56,8 @@
 | Footswitch LEDs | `waveod-sim ... leds`, `tools/emu.py ... leds` (the shift register's latched outputs decoded with the pin table) | factory 01A: preset mode A / BANK white, EXP green; stomp mode: CTRL with one block in the category colour while on, off while off, TAP blinking yellow; tuner and warnings: key LEDs off; looper: red recording, green playing after 250 ms off |
 | Tone capture analysis | unit tests (`tests/test_capture_math.c`) + `tools/check_tonecap.py --psd --minphase --ir` (numpy and scipy) | the Welch PSD to 1e-3 per bin (1.36e-7 of the peak); the 512-tap minimum-phase FIR to 1e-3, 0.1 dB and 1° of scipy's (1.6e-7, 3.4e-6 dB, 0.000°; 0.81° against its own Hilbert relation); the deconvolution of a synthetic loopback recovers the system's 1024 taps to 5.5e-6 of its peak, direct sound at sample 124, and matches numpy's spectra to 5.7e-6 |
 | Cabinet / IR capture | unit tests (`tests/test_capture_flow.c`, `tests/test_tcap_store.c`) + `waveod-sim` shots | a synthetic loopback (0.5 at 12 samples) comes back aligned at 12 samples with its gain; a clipped or shorter-than-the-sweep take is refused; cancel returns to idle with no result; the ready IR in a User IR slot within one LSB, peak 0.95, direct sound at tap 8, under its name; a silent take writes nothing; the calibration saved and decoded from the bank makes the corrected loopback flat within 0.5 dB in third octaves (unit impulse), the uncorrected one equal to the calibration's curve within 1e-4; a stopped recorded loop refuses the capture and a take keeps the looper from starting; the bank's slots, names, deletion and damaged records (CRC, version, magic) |
+| Stomp / Amp capture | unit tests (`tests/test_capture_flow.c`: the simultaneous take, the coherence gate and the calibration on the PSD's bins; `tests/test_tonecap_wizard.c`: the temporary chain and the apply; `tests/test_tonecap.c`: the record, the five knobs, the ramps and the poll; `tests/test_editor.c`: protocol 25) + `tools/check_tonecap.py --eq` + `waveod-sim` shots | a synthetic amp's clone is the shelf to 0.142 dB RMS over the third-octave bands at the documented 124-sample lag (coherence 0.976) and 0.778 at 400; two performances read 0.175 and are refused, as is a silent source; the calibration divides the return's tilt to 0.143 dB RMS (3.880 with it off); the 113-point curve has the 512 taps' slope; the wizard puts SEND at the head and the source after it, applies with Gain 100, refuses a full chain untouched; the bank lists, reads and writes over USB, a short write and a damaged record read -12, a slot out of range -10; the screens as designed |
+| The tone capture block's cost | `python tools/tonecap_bench/run.py` (a measurement-only build of the block with the firmware helpers it calls linked in, driven through `tools/wvfx_emu.py`; instructions, not cycles — the pedal's procedure is [bench.md](bench.md#the-tone-capture-block)) | 183 046 instructions per 64-frame block (median) with the three bands at rest, 186 947 with them at their extremes, against 37 637 for the Brit 45 amp on the same signal; the design's ~4 % is an estimate and the pedal's cycles are pending |
 
 ## What the emulator does not cover
 
@@ -189,8 +191,47 @@ bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank m
    balance, no obvious missing top or boom. This is the first step that needs gear; steps 1, 2 and 4 already make
    the whole chain measurable.
 6. **Downgrade.** Install the stock firmware: the User IR written in step 2 is still in the original's file system
-   (it reads it), and the tone capture bank (the calibration) goes with waveod's effect library. The captures of the
-   Stomp and Amp modes are F2's; nothing here writes their slots yet.
+   (it reads it), and the tone capture bank (the calibration and the 50 captures of F2) goes with waveod's effect
+   library. Take a flash dump before it if they matter.
+
+## Tone capture on the pedal (F2, Stomp and Amp)
+
+Not run on the pedal yet, and no ARM firmware was built in the environment this was written in (the host build,
+the unit tests, the emulator's instruction counts and the simulator are the evidence above; the CI's release
+workflow builds the `fw` preset). Writing a capture replaces one of the 50 slots of the bank at
+0x38B000-0x3A3000: take a flash dump from the Studio first, and pick a slot whose occupant does not matter (the
+wizard shows the occupant's name and asks for a second press). Nothing else is written. These steps need real gear;
+until there is some, the unit tests' synthetic amp and the simulator's synthetic pair carry the whole chain.
+
+1. **A real drive pedal (Stomp).** Guitar → INPUT, SEND → the drive's input, the drive's output → RETURN. Wizard:
+   Mode › Stomp › Continue › Source (an internal drive close to it, e.g. Skreamer or Butter OD) › Monitor (A/B the
+   model against what the drive sends back) › Level (both meters under 0 dBFS) › Measure, play the same 10 s of
+   chords and single notes through both, Stop. The result's match should be well above 50 % for a real performance;
+   the curve should not sit on the ±24 dB limits. Save it, Apply to the preset, SAVE it: the chain is the drive
+   and, right after it, the capture's Clone item with Gain 100 and its Volume at the take's level trim (Apply
+   wrote it there). A/B the real pedal against the capture with the same guitar and headphones: the same balance
+   and gain. Playing something different during the take (or a silent source: the drive off, a cable out) must fail
+   with the "play the same thing" message and write nothing.
+2. **A real amp (Amp).** Guitar → INPUT, SEND → the amp's input, the amp's FX send → RETURN (or a loadbox / DI on
+   the speaker output, or a microphone and its preamp, as the Wiring page lists). Never a speaker output straight
+   into the pedal. Source: the internal amp closest to the real one; the same take. Keep the amp's master and the
+   return level so RETURN stays under 0 dBFS; the amp keeps working into its speaker (or the loadbox) as always.
+3. **The worst case in the chain.** Apply the capture and add a Cab / User IR after the Clone item: GLOBAL ›
+   DIAGNOSTICS shows "DSP: block ... us", and `python tools/bench.py --profile 5` (docs/bench.md) gives the slots'
+   cycles with the guitar in. The worst block must stay under the overload guard's 1.25 ms (of the 1.451 ms block).
+   The block alone: `python tools/bench.py "CLN:<name>" --blocks 1000 --json out/bench_tcap.json`, and with the
+   worst-case knobs `"CLN:<name>@0=100,2=0,3=0,4=0" --cold`; the numbers go into docs/tone_capture.md and
+   docs/bench.md (they are the design's last gate: the ~4 % estimate is not a measurement).
+4. **The preset comes back.** Start a take and press EXIT: the preset returns with the chain it had. With the
+   preset edited first, the wizard warns before it mounts the temporary chain (the warning page); Cancel or
+   Continue anyway. After Apply, the preset is left edited and nothing is stored until SAVE.
+5. **The looper.** As in F1: a recorded loop (even stopped) refuses the capture on the level page; erase it and
+   measure; C+D during a take does not start the looper.
+6. **The bank over USB.** waveod Studio's memories tab: the 50 slots list with their mode and name, a read comes
+   back, a write is picked up by a preset that plays the slot from the next block (no reload), a write with a
+   damaged record is refused, a slot out of range is refused.
+7. **Downgrade.** The stock firmware loses the bank (the calibration and the 50 captures), like the effect library;
+   take a flash dump first.
 
 ## Effect blocks on the pedal
 

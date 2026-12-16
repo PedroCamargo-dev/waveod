@@ -13,7 +13,8 @@
  * Touch: tap a category, a type or a model (= load); drag a column up / down = scroll; an arrow at the dock's end =
  * the page before / after; drag a card of the dock sideways = turn its knob; swipe it up / down = the page.
  * Clone: the original's captures under "Captures", NAM captures under "NAM" with their rate at the row's end
- * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise).
+ * ("48k" and the resampler's icon when they run through it, "44.1k" otherwise), and the tone capture bank's 50
+ * slots (fw/tcap_store.h) under "Tone Cap", with no rate of their own.
  * Each column's names take one size: 20 px when every one of them fits its row, else 16 (then "...").
  *
  * Favorites, the first category (model/favorites.h): one list, the browsed block's category first, then by
@@ -136,8 +137,11 @@ static struct {
 
 static const char *group_of(int menu, const struct catalog_item *item)
 {
-    if (menu == MENU_CLONE)                     /* the original's captures, then NAM's (engine/nam_block.c) */
+    if (menu == MENU_CLONE) {                   /* the tone captures, the original's and NAM's (engine/nam_block.c) */
+        if (item->id >= IR_TCAP_ID(0) && item->id < IR_TCAP_ID(IR_TCAP_COUNT))
+            return T(MSG_BROWSE_TONECAP);
         return item->block ? "NAM" : T(MSG_BROWSE_CAPTURES);
+    }
     if (menu == MENU_IR)
         return T(MSG_BROWSE_USER);
     if (catalog_is_special(menu))
@@ -945,8 +949,9 @@ static void refresh_models(struct ui_ctx *ui)
         enum clone_kind kind = ui->browse_menu == MENU_CLONE ? catalog_clone_kind(&ui->rig->cat, s.models[j])
                                                              : CLONE_ORIGINAL;
         uint32_t ink = on ? col : C_SECOND;
+        int nam = kind == CLONE_NAM || kind == CLONE_NAM_48K;
         show(r->rs, kind == CLONE_NAM_48K);
-        if (kind == CLONE_ORIGINAL) {
+        if (!nam) {
             show(r->tag, 0);
         } else {
             int tw = row_tag(r, w, 40, kind == CLONE_NAM_48K ? "48k" : "44.1k", ink);

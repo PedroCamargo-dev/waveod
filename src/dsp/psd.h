@@ -40,3 +40,27 @@ void psd_power(const struct psd *p, float *out);
 
 /* The complete windows so far (psd_power's denominator). */
 int psd_windows(const struct psd *p);
+
+/* --- the simultaneous pair (the tone capture's Stomp and Amp modes) ---
+
+   Two analysers in lockstep plus their cross-spectrum: `xt` and `xs` are the same block of two signals (the source
+   slot's output and the FX return), and every completed window adds one term T conj(S) to `cre` / `cim` beside each
+   analyser's |X|^2, where T and S are that window's spectra. `cre`/`cim` are the caller's PSD_BINS accumulators,
+   zeroed before the take.
+
+   The two analysers must be reset together and receive the same samples in the same calls (this is the only push
+   either may see), so their sample windows — and their `windows` counts — coincide; a call with the two out of
+   step does nothing. The mean cross-spectrum is cre[k] / psd_windows(t), and the magnitude coherence per bin from
+   the same windows is
+
+       c(f) = |sum T conj(S)| / sqrt(sum |T|^2 sum |S|^2) = |cre[k] + i cim[k]| / (windows sqrt(t[k] s[k]))
+
+   with t[k], s[k] the mean powers psd_power returns (dsp/eqmatch.h's eqmatch_xcoherence does that division and
+   the band's mean). A constant delay between the signals multiplies every window's term by the same e^(-i w d), so
+   the sum's magnitude ignores its phase - but only while the lag is small against the 2048-sample window: the Hann
+   taper stays fixed while the content slides, so the delayed signal is weighted differently at the window's edges.
+   Measured with this pairing: magnitude coherence 0.976 at a 124-sample lag, 0.903 at 256, 0.665 at 512, under the
+   0.5 gate from about 1024. The pedal's documented loop (the buffers' 124 samples plus the converters) is in that
+   safe range; a longer lag needs the two streams aligned before the take (the wizard's job, engine/capture.c). */
+void psd_push_cross(struct psd *t, struct psd *s, const float *xt, const float *xs, int frames,
+                    float *cre, float *cim);

@@ -59,11 +59,13 @@ struct wvfx_desc {
   the original firmware falls back to the menu's first effect for it, as for any unknown id.
 - **Engine blocks** (`WVFX_ENGINE`): a built-in that runs the items of a menu of the original's (Cab, User IR)
   instead of that menu's library entry, its parameters after the entry's (`WVFX_INHERIT`), so a preset keeps
-  every knob. Two so far:
+  every knob. Three so far:
   - the Cab / IR engine and its virtual mic (docs/cab.md, `engine/cabir_block.c`): moved onto the interface
     without a sample changing (below);
   - NAM in the Clone slots (docs/nam.md, `engine/nam_block.c`): picked per item, for the Clone items whose data
-    is a NAM capture; the others stay on the original's Clone module.
+    is a NAM capture; the others stay on the original's Clone module;
+  - Tone Capture in the Clone slots (`engine/tonecap_block.c`, below): picked per item too, for the Clone items
+    whose data is a `TCAP` record (docs/tone_capture.md).
 - **Replacement blocks** (`WVFX_REPLACE`, built-ins only): a built-in that runs a menu's library entry in place of
   the original's module, its own parameters after the entry's (`WVFX_INHERIT`). The slot keeps the entry's id,
   name and knobs, so a preset plays on either firmware; the block is not listed again (`blocks_replacement`).
@@ -278,6 +280,43 @@ A module: the guitar as a monophonic synthesizer.
 
 See docs/synth.md.
 
+## Tone Capture (the Clone slots)
+
+The Clone menu's 50 tone captures (`fw/tcap_store.c`, ids `0x1E0000…`) run on a built-in engine block
+(`engine/tonecap_block.c`), picked per item like the NAM block: `blocks_clone_engine` asks whether the slot's data
+is a `TCAP` record (`fw/tcap_format.h`) and returns it, else the NAM block, else nothing (the original's Clone
+module runs the item). The record is 1184 bytes: a 160-byte header (mode, source id and name, level, CRC-32) and
+512 `int16` taps — the minimum-phase FIR the Stomp / Amp wizard measured, at a 0.99 peak.
+
+- **What it runs:** the mono sum of the chain, (L + R) / 2, through the 512-tap FIR (direct, on a circular line),
+  the three tone bands, the dry / clone crossfade and the level; both outputs get the result. A record whose magic,
+  version, tap count or CRC is wrong does not run (`init` returns non-zero): the slot passes the signal, never a
+  wrong curve.
+- **Knobs:** the Clone entry's five, no parameters of the block's own, so presets, the edit screen and the PC
+  editor keep them:
+
+  | Clone knob | Tone Capture | Range |
+  |---|---|---|
+  | Gain | MIX | 0 = the dry signal, 100 = the capture alone (the Clone entry starts at 50: a preset that wants the capture alone sets 100) |
+  | Volume | LEVEL | −24 dB at 0, 0 dB at 50, +12 dB at 100 |
+  | Bass | LOW | low shelf 100 Hz, ±12 dB |
+  | Middle | MID | peak 800 Hz, Q 0.7, ±12 dB |
+  | Treble | HIGH | high shelf 4 kHz, ±12 dB |
+
+  A band at 50 is 0 dB and is not run. MIX and LEVEL move over one block; a tone band is designed again in `poll`
+  when its knob moves, with the original's filters (`dsp/biquad.h`).
+- **The source is the preset's:** the block does not load the model that was captured — the preset has it before
+  this one, and the header's `source_id` and `source_name` only name it. The header's `level_db` is not on the taps
+  either (the minimum-phase FIR normalises its overall gain away): Apply writes it on the Clone item's Volume by the
+  block's LEVEL curve (within that knob's −24..+12 dB), so the clone's loudness is the real rig's from the first
+  block (docs/tone_capture.md).
+- **State:** 4.2 KB in the state pool per instance (the taps and the delay line are 4 KB, the bands and the last
+  knobs the rest), no buffer. 512 MAC per frame: 22.6 M MAC/s, and the design's estimate is ~4 % of the 600 MHz
+  core — an estimate, not a measurement. The emulator counts 183 046 instructions per 64-frame block with the tone
+  bands at rest and 186 947 with all three running, against 37 637 for the Brit 45 amp on the same signal; the
+  pedal's procedure is in [bench.md](bench.md#the-tone-capture-block). The 50 slots cost nothing until one is in a
+  chain.
+
 ## Memory
 
 The firmware's ITCM was nearly full (5.6 KB left) when these blocks and the modulators came in. The code the audio
@@ -307,6 +346,10 @@ the rig, the screens' state, the tuner and the preset store's work buffers. The 
   - a missing id kept, an unknown id of the original's still falling back;
   - a library image as packed: options, unit, CRC, a changed byte refused;
   - CRC-32 against the standard check value.
+- `tests/test_tonecap.c` (host): a 512-tap record against the direct convolution in double (1e-4 at most); a
+  damaged CRC, half a record, another version or tap count refused; `blocks_clone_engine` choosing the tone
+  capture block, the NAM block or neither; MIX 0 / 50 / 100, LEVEL −24 / 0 / +6 / +12 dB; Bass, Middle and Treble
+  each lifting its band and leaving the others.
 - `tools/check_blocks.py FW.bin --wvlib LIB.bin`: the whole firmware in the emulator, presets stored and
   loaded over USB like the Studio. The reference is a preset without blocks (01A's stock modules keep state
   across loads, so 01A never plays the same twice):

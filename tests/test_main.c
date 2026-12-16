@@ -8,6 +8,7 @@
  *   build/host/waveod-tests --psd-apply IN.bin OUT.bin
  *   build/host/waveod-tests --minphase-apply MAG.bin TAPS.bin
  *   build/host/waveod-tests --ir-apply IN.bin IR.bin
+ *   build/host/waveod-tests --eq-apply TARGET.bin SOURCE.bin CURVE.bin
  *   build/host/waveod-tests --drums-apply FIRMWARE.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --irfs-apply IN.bin OPS.bin OUT.bin
  *   build/host/waveod-tests --route-apply CASES.bin OUT.bin
@@ -43,6 +44,8 @@ int main(int argc, char **argv)
             return minphase_apply(argv[i + 1], argv[i + 2]);
         if (strcmp(argv[i], "--ir-apply") == 0 && i + 2 < argc)
             return ir_apply(argv[i + 1], argv[i + 2]);
+        if (strcmp(argv[i], "--eq-apply") == 0 && i + 3 < argc)
+            return eq_apply(argv[i + 1], argv[i + 2], argv[i + 3]);
         if (strcmp(argv[i], "--route-apply") == 0 && i + 2 < argc)
             return route_apply(argv[i + 1], argv[i + 2]);
         #ifdef WAVEOD_ENABLE_LOOPER_DRUM
@@ -83,6 +86,7 @@ int main(int argc, char **argv)
     test_reverb();
     test_plate();
     test_nam();
+    test_tonecap();
     test_spectrum();
     test_capture_math();
     test_capture_flow();
@@ -94,10 +98,12 @@ int main(int argc, char **argv)
         }
         test_formats();
         test_clone_catalog();
+        test_tcap_commands();
         test_preset_save();
         test_wvpresets();
         test_scenes();
         test_favorites_rig();
+        test_tonecap_wizard();
         test_controls();
         test_autocab();
         test_latency();
