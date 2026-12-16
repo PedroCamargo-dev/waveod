@@ -7,9 +7,10 @@
  *
  *   guitar -> ... -> [SND] -> [source] -> ... -> outputs          SEND -> real pedal -> RETURN
  *
- * so a SND block goes into the first free cell of the signal path and the source model right after it in the chain.
- * The blocks after the source cannot reach the SEND (it is behind them), and a preset with room for only one of the
- * two is refused before anything is placed.
+ * so a SND block goes at the HEAD of the chain and the source model right after it, the preset's own blocks
+ * shifting along: the SEND then carries the guitar itself, not what an effect before it made of it. The blocks
+ * after the source cannot reach the SEND (it is behind them), and a chain without room for the two of them is
+ * refused before anything is placed (the player frees two blocks, the manual's way).
  *
  * Applying a finished capture turns that chain into the one a preset plays: the SND goes away, the source keeps its
  * place and its measured knobs, and the capture's Clone item follows it with its Gain at 100 (the Clone entry's
@@ -30,10 +31,9 @@ int tonecap_position(const struct rig *r, int slot);
    -1 = that block is not there (or not after a SND). Either output may be 0. */
 int tonecap_chain(const struct rig *r, int source_slot, int *send_pos, int *source_pos);
 
-/* Build the wizard's chain for the source (`menu` MENU_DRV or MENU_AMP, `index` in it): the SND in the first free
-   cell of the path and the source right after it. Returns the source's slot (0..PRESET_SLOTS-1), or -1 with the
-   preset untouched and the rig's notice saying why (no catalog item, no two free places, a placement that came out
-   wrong). */
+/* Build the wizard's chain for the source (`menu` MENU_DRV or MENU_AMP, `index` in it): the SND first and the
+   source right after it, the preset's blocks shifted along. Returns the source's slot (0..PRESET_SLOTS-1), or -1
+   with the preset untouched (no such item, no room for two more blocks, a placement that came out wrong). */
 int tonecap_build_source(struct rig *r, int menu, int index);
 
 /* Turn the wizard's chain into the capture's own: the SND removed, the source at `source_slot` taking the header's
