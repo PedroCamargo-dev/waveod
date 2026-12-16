@@ -271,6 +271,9 @@ static void enter_flow(struct ui_ctx *ui, int mode)
         return;
     }
     if (mode == CAP_GUIT) {
+        /* a finished take from another mode is not this page's: drop it, as the Calibrate page does, so the level
+           page's meter is the live input and not that session's last peak */
+        capture_cancel();
         set_page(ui, P_LEVEL);               /* plug the target in, set its level, then the two takes */
         return;
     }
@@ -362,7 +365,7 @@ static void fill_header(struct ui_ctx *ui, struct tcap_header *h, float level)
     memset(h, 0, sizeof *h);
     memcpy(h->magic, TCAP_MAGIC, 4);
     h->version = TCAP_VERSION;
-    h->mode = (uint8_t)tonecap_header_mode(s.mode);
+    h->mode = (uint8_t)tonecap_header_mode(s.mode);   /* 0, 1 or 2: save_tcap refused the -1 (the Cabinet) above */
     h->taps_log2 = TCAP_TAPS_LOG2;
     if (is_guit()) {
         for (unsigned i = 0; i < sizeof h->source_name && s.name[i]; i++)
@@ -410,6 +413,10 @@ static void save_tcap(struct ui_ctx *ui)
     }
     for (int i = 0; i < TCAP_TAPS; i++)
         taps[i] = (int16_t)lrint_f(s.ir[i] * 32768.0f);
+    if (tonecap_header_mode(s.mode) < 0) {   /* never the Cabinet: that flow saves User IR slots, not records */
+        ui_toast(T(MSG_CAPTURE_SCR_SAVE_FAILED));
+        return;
+    }
     fill_header(ui, &s.hdr, level);
     s.hdr.crc32 = tcap_crc(&s.hdr, taps);      /* tcap_put checks it again on its own copy */
     if (tcap_put(s.tcap_slot, &s.hdr, taps) != 0) {
@@ -1142,16 +1149,29 @@ static void refresh(struct ui_ctx *ui)
                                                                         : MSG_CAPTURE_SCR_TAKE_SOURCE)
                               : MSG_CAPTURE_SCR_CAPTURING);
         if (is_guit() && info.phase == CAP_FAIL) {
-            /* the gate's two refusals: a half with no sound (stability at EQMATCH_SILENT_DB) or a take that
-               drifted. The number is the worst 1/3-octave difference the halves showed. */
-            static char failbuf[128] SDRAM_BSS;
+            /* the Guitar take's four refusals, each with the action it needs: a clipped input, no signal at all, a
+               half with no sound (the stability sits at EQMATCH_SILENT_DB), or a take that drifted (the number is the
+               worst 1/3-octave difference the halves showed). A failure on the second take repeats both, so the last
+               sentence says to plug the target back in. */
+            static char failbuf[192] SDRAM_BSS, again[224] SDRAM_BSS;
+            const char *why;
             char db[16];
-            if (info.stability >= EQMATCH_SILENT_DB)
-                hint = T(MSG_CAPTURE_SCR_FAILED_GUIT_SHORT);
+            if (info.clipped)
+                why = T(MSG_CAPTURE_SCR_FAILED_GUIT_CLIP);
+            else if (info.silent)
+                why = T(MSG_CAPTURE_SCR_FAILED_GUIT_SILENT);
+            else if (info.stability >= EQMATCH_SILENT_DB)
+                why = T(MSG_CAPTURE_SCR_FAILED_GUIT_SHORT);
             else {
                 decimal(db, sizeof db, info.stability);
                 lv_snprintf(failbuf, sizeof failbuf, T(MSG_CAPTURE_SCR_FAILED_GUIT_UNSTEADY), db);
-                hint = failbuf;
+                why = failbuf;
+            }
+            if (info.take == 0) {
+                hint = why;
+            } else {
+                lv_snprintf(again, sizeof again, T(MSG_CAPTURE_SCR_FAILED_GUIT_AGAIN), why);
+                hint = again;
             }
         } else {
             hint = T(info.phase == CAP_FAIL ? (info.clipped ? MSG_CAPTURE_SCR_FAILED_CLIP

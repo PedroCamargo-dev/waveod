@@ -388,16 +388,23 @@ static void eq_calibrate(struct capture_analysis *a)
 
 /* The Guitar mode's per-take analysis: the take's two halves' power into eq_target (first five seconds) and
    eq_source (the rest), the stability gate and the take's PSD - the halves' window-count-weighted mean, which is the
-   take's Welch mean over all its windows - into `dst`. The gate is dsp/eqmatch.h's eqmatch_stability: the worst
-   1/3-octave difference over 100 Hz-8 kHz must stay at or under EQMATCH_STABILITY_MAX (3 dB), or the performance
-   changed mid-take and the player plays it again. A take with no complete window in a half (too short: the phrase did
-   not reach the five-second boundary or nothing followed it), with no signal at all (digital silence), or unsteady is
-   refused. cap.info.stability keeps the session's worst take, for the wizard to say why. 0, or -1. */
+   take's Welch mean over all its windows - into `dst`. Three refusals, in the order the player can act on them:
+   an input that reached full scale at any point of the take (capture_info.clipped: the input stage's distortion is
+   in every bin of both halves, so the ratio would encode it), a take with no complete window in a half (too short:
+   the phrase did not reach the five-second boundary or nothing followed it), and the gate itself, dsp/eqmatch.h's
+   eqmatch_stability: the worst 1/3-octave difference over 100 Hz-8 kHz must stay at or under
+   EQMATCH_STABILITY_MAX (3 dB), or the performance changed mid-take. A take with no signal at all (digital silence)
+   is refused last, as silent (capture_info.silent): two silent halves are as "steady" as anything, so it cannot be
+   left to the stability. cap.info.stability keeps the session's worst take, for the wizard to say why. 0, or -1. */
 static int guit_gate(float *dst)
 {
     struct capture_analysis *a = cap.analysis;
     if (!a || !dst)
         return -1;
+    if (cap.info.in_peak >= 1.0f) {             /* the measured signal is the input: its clip is the take's */
+        cap.info.clipped = 1;
+        return -1;
+    }
     const int w1 = psd_windows(&a->psd_target), w2 = psd_windows(&a->psd_source);
     psd_power(&a->psd_target, a->eq_target);
     psd_power(&a->psd_source, a->eq_source);
@@ -411,8 +418,10 @@ static int guit_gate(float *dst)
     const float k1 = (float)w1, k2 = (float)w2, k = 1.0f / (k1 + k2);
     for (int i = 0; i < PSD_BINS; i++)
         dst[i] = (k1 * a->eq_target[i] + k2 * a->eq_source[i]) * k;
-    if (!band_has_signal(dst))
-        return -1;                              /* nothing was played into this take */
+    if (!band_has_signal(dst)) {
+        cap.info.silent = 1;                    /* nothing was played into this take: not "unsteady", "silent" */
+        return -1;
+    }
     return 0;
 }
 
@@ -491,7 +500,8 @@ static int eq_finish(void)
 
 /* Begin a Guitar take: the analysers forget the previous one, the counters return to zero and the input ring drops
    whatever arrived between the takes (the player swapping the instrument). The target's PSD stays in guit_mid: only
-   the pair of analysers is reused. */
+   the pair of analysers is reused. The take's own diagnostics start at zero, so a clipped or silent target cannot
+   mark the second take. */
 static void reset_guit_take(int take)
 {
     struct capture_analysis *a = cap.analysis;
@@ -505,6 +515,8 @@ static void reset_guit_take(int take)
     cap.in_samples = 0;
     cap.src_tail = cap.src_head;
     cap.info.in_peak = 0.0f;
+    cap.info.clipped = 0;
+    cap.info.silent = 0;
     cap.info.progress = 0;
 }
 

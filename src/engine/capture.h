@@ -14,8 +14,10 @@ struct capture_info {
     uint8_t phase;                  /* enum capture_phase */
     uint8_t mode;                   /* enum capture_mode */
     uint8_t progress;               /* 0..100, the sweep and its post-roll included */
-    uint8_t clipped;                /* the return reached full scale: the take was refused */
+    uint8_t clipped;                /* the measured signal reached full scale: the take was refused (the return for
+                                       the cabinet and the Stomp/Amp modes, the guitar input for the Guitar mode) */
     uint8_t take;                   /* the Guitar mode's take: 0 = the target (first), 1 = the player's own (second) */
+    uint8_t silent;                 /* the Guitar mode: the take (or the second half of it) had no signal at the input */
     float in_peak, ret_peak;        /* linear peaks since the take began */
     int peak;                       /* the direct sound's lag in the finished IR */
     float level_db;                 /* the CAB IR's peak level, dBFS; the EQ modes' trim (10 log10 of the power ratio) */
@@ -45,16 +47,19 @@ int capture_next(void);
    finished, a failed take).
 
    The Guitar mode (engine/capture.c): two sequential takes at the pedal's input, the target instrument first and the
-   player's own second, the same phrase both times (the wizard's ten-second guide). A session starts on the target
-   take (CAP_RUN, capture_info.take 0); each take ends by itself at the nominal ten seconds (or on capture_stop) and
-   is analysed in two halves - the take's first five seconds and the rest - through dsp/eqmatch.h's
-   eqmatch_stability, whose worst 1/3-octave difference over 100 Hz-8 kHz must stay at or under
-   EQMATCH_STABILITY_MAX (3 dB): a take that drifts (a level or tone change mid-phrase, a half with no sound) is
-   CAP_FAIL and has no FIR. An accepted target take waits in CAP_WAIT for capture_next, which starts the source take;
-   an accepted source take runs the same gate and then the magnitude-only match eqmatch_curve(target, source) (there
-   is no target/source coherence in this mode: two performances by definition). The loopback calibration is not
-   applied: both takes are measured through the same input, so the calibration's converters and cable cancel out of
-   the ratio and dividing them out would shape the clone with a path neither instrument went through.
+   player's own second, the same phrase both times (the wizard's ten-second guide asks for one mixed phrase, so both
+   halves of a take sound alike). A session starts on the target take (CAP_RUN, capture_info.take 0); each take ends by
+   itself at the nominal ten seconds (or on capture_stop) and is analysed in two halves - the take's first five
+   seconds and the rest - through dsp/eqmatch.h's eqmatch_stability, whose worst 1/3-octave difference over
+   100 Hz-8 kHz must stay at or under EQMATCH_STABILITY_MAX (3 dB): a take that drifts (a level or tone change
+   mid-phrase, a half with no sound) is CAP_FAIL and has no FIR. A take whose input clipped (peak >= 1 since the take
+   began: capture_info.clipped) is refused too, because the input stage's distortion would sit in both spectra, and a
+   take with no signal at all is refused as silent (capture_info.silent). An accepted target take waits in CAP_WAIT
+   for capture_next, which starts the source take; an accepted source take runs the same gate and then the
+   magnitude-only match eqmatch_curve(target, source) (there is no target/source coherence in this mode: two
+   performances by definition). The loopback calibration is not applied: both takes are measured through the same
+   input, so the calibration's converters and cable cancel out of the ratio and dividing them out would shape the
+   clone with a path neither instrument went through.
 
    The Stomp/Amp take (engine/capture.c, dsp/psd.h): the interrupt copies the source slot's output and the FX return
    as a pair; the main loop accumulates their two PSDs and the cross-spectrum T conj(S), and a finished take must

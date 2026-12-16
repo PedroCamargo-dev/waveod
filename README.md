@@ -227,9 +227,10 @@ The wizard (GLOBAL › LATENCY › Tone Capture) measures a rig and plays it bac
   capture in a Clone slot right after it with Gain at 100 and Volume at the measured level. The take is refused if
   the two sides are not the same performance (a real coherence gate) or if the source is silent.
 - **Guitar / Acoustic**: two ten-second takes at the input, the target instrument and then your own, the same
-  phrase both times, with a pause between them to swap instruments. Each take is split in halves and refused if the
-  performance drifts (a 3 dB gate over 1/3-octave bands); the correction between the two spectra is saved as a
-  512-tap capture and Apply puts it at the head of the chain, so the instrument goes through it first.
+  mixed phrase both times, with a pause between them to swap instruments. Each take is split in halves and refused
+  if the performance drifts (a 3 dB gate over 1/3-octave bands), if the input clips or if there is no sound; the
+  correction between the two spectra is saved as a 512-tap capture and Apply puts it at the head of the chain, so
+  the instrument goes through it first.
 
 The analysis runs in the looper's SDRAM buffer while it is empty, so a recorded loop has to be erased first. See
 [docs/tone_capture.md](docs/tone_capture.md).

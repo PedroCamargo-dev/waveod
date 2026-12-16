@@ -606,13 +606,24 @@ static void test_eq_amp(void)
 
 /* ---------------------------------------------------------------- the Guitar mode's two takes */
 
-/* Two synthetic instruments over the same excitation: a short FIR is the instrument's response, and the noise the
-   take is played with is the phrase. The two takes are two instruments, so the correction is the ratio of their
-   responses - the checks below compare the FIR and the trim with that analytic ratio. */
+/* Two synthetic instruments over the same excitation, one take each: a short FIR is the instrument's response and the
+   noise the take is played with is the phrase. The correction is the ratio of the two responses, so the checks below
+   compare the FIR and the trim with that analytic ratio. */
 struct guitar {
     const float *h;
     int n;
     float z[8];
+};
+
+/* One take's settings: the instrument (and optionally the one its second half is played with - the unsteady take),
+   the phrase's noise seed and its level (over 1.0 clips the input stage, as a too-loud instrument does). */
+struct guit_opts {
+    const float *h;
+    int n;
+    const float *change;
+    int change_n;
+    uint32_t seed;
+    float level;
 };
 
 /* the target: a bright instrument (its response is +2.6 dB over the source's at 100 Hz, +6.6 dB at 8 kHz) */
@@ -633,21 +644,21 @@ static float guitar_step(struct guitar *g, float x)
     return v;
 }
 
-/* One take through the real hook: the noisy phrase through `h` on the guitar input for `samples` samples, polled as
-   the main loop would, then the manual stop (a no-op when the engine's ten seconds ended the take). `change`
-   (optional) replaces the instrument at the take's own half boundary: the unsteady take the gate refuses. */
-static void guit_take(const float *h, int nh, const float *change, int change_n, uint32_t seed, int samples,
-                      struct capture_info *info)
+/* One take through the real hook: the noisy phrase through o->h on the guitar input for `samples` samples, polled as
+   the main loop would, then the manual stop (a no-op when the engine's ten seconds ended the take). o->change
+   replaces the instrument at the take's own half boundary: the unsteady take the gate refuses. */
+static void guit_take(const struct guit_opts *o, int samples, struct capture_info *info)
 {
     static float in[2 * FRAMES];
-    struct guitar a = { h, nh, { 0 } }, b = { change ? change : h, change ? change_n : nh, { 0 } };
+    struct guitar a = { o->h, o->n, { 0 } },
+                  b = { o->change ? o->change : o->h, o->change ? o->change_n : o->n, { 0 } };
     const int half = (int)(CAP_TAKE_SECONDS * 0.5f * (float)AUDIO_RATE);
-    uint32_t s = seed;
+    uint32_t seed = o->seed;
     capture_get(info);
     for (int at = 0; at < samples && info->phase == CAP_RUN; at += FRAMES) {
         for (int f = 0; f < FRAMES; f++) {
             struct guitar *g = at + f < half ? &a : &b;
-            in[2 * f] = in[2 * f + 1] = guitar_step(g, 0.05f * eq_noise(&s));
+            in[2 * f] = in[2 * f + 1] = guitar_step(g, o->level * eq_noise(&seed));
         }
         capture_audio_input(in, FRAMES);
         capture_poll();
@@ -659,17 +670,15 @@ static void guit_take(const float *h, int nh, const float *change, int change_n,
 }
 
 /* The two takes of one Guitar session: the target, the pause, the player's own instrument. Returns with `info` at
-   READY, or at FAIL when either take's gate refused it (before the pause, for the target). */
-static void guit_session(const float *th, int tn, const float *tchange, int tcn, uint32_t ts,
-                         const float *sh, int sn, const float *schange, int scn, uint32_t ss,
-                         struct capture_info *info)
+   READY, or at FAIL when either take's refusal (a clipped input, silence, half a take, a drifted take) ended it. */
+static void guit_session(const struct guit_opts *target, const struct guit_opts *source, struct capture_info *info)
 {
     CHECK(capture_begin(CAP_GUIT, -1) == 0, "begin a guitar capture");
-    guit_take(th, tn, tchange, tcn, ts, GUIT_N, info);
+    guit_take(target, GUIT_N, info);
     if (info->phase != CAP_WAIT)
         return;
     CHECK(capture_next() == 0, "the second take starts after the first");
-    guit_take(sh, sn, schange, scn, ss, GUIT_N, info);
+    guit_take(source, GUIT_N, info);
 }
 
 /* The 20 third-octave bands from 100 Hz to 8 kHz: the RMS, in dB, of the FIR's deviation from the two instruments'
@@ -713,14 +722,17 @@ static void test_guit_two_takes(void)
     struct capture_info info;
     static float fir[512], curve[CAP_CURVE_POINTS];
     float level = 0.0f;
+    const struct guit_opts target = { guit_target_h, GUIT_TAPS, 0, 0, 21, 0.05f };
+    const struct guit_opts source = { guit_source_h, GUIT_TAPS, 0, 0, 22, 0.05f };
 
     CHECK(capture_next() != 0, "no second take without a session");
-    guit_session(guit_target_h, GUIT_TAPS, 0, 0, 21, guit_source_h, GUIT_TAPS, 0, 0, 22, &info);
+    guit_session(&target, &source, &info);
     CHECK(info.phase == CAP_READY, "the two-take guitar capture is ready (phase %d, %.2f dB)", info.phase,
           info.stability);
     CHECK(info.take == 1, "the finished session was on its second take (take %d)", info.take);
     CHECK(info.stability >= 0.0f && info.stability < EQMATCH_STABILITY_MAX, "both halves agree: worst %.2f dB",
           info.stability);
+    CHECK(!info.clipped && !info.silent, "a healthy take is neither clipped nor silent");
     CHECK(capture_next() != 0, "a finished session has no next take");
     CHECK(capture_result_fir(fir, 512, &level) == 0, "the guitar clone's 512 taps");
     CHECK(capture_result_fir(fir, 513, &level) != 0, "refuse more than the 512 taps");
@@ -761,8 +773,9 @@ static void test_guit_two_takes(void)
     CHECK(capture_result_fir(fir, 512, &level) != 0, "an idle session has no FIR");
 }
 
-/* The Guitar mode's gates and its two-take state machine: the second take needs the first, a cancel in the middle
-   leaves the idle session, an unsteady take (either of them) is refused, and a short or silent one too. */
+/* The Guitar mode's refusals and its two-take state machine: the second take needs the first, a cancel in the middle
+   leaves the idle session, and a clipped input, silence, half a take or a drifted take is refused with its own reason
+   (capture_info.clipped / silent / stability), never a take with no FIR answered. */
 static void test_guit_gates(void)
 {
     struct capture_info info;
@@ -772,6 +785,7 @@ static void test_guit_gates(void)
         loud[i] = 4.0f;
 
     /* the first take runs, the FX return is not in this path, and the second take cannot start yet */
+    const struct guit_opts t31 = { guit_target_h, GUIT_TAPS, 0, 0, 31, 0.05f };
     CHECK(capture_begin(CAP_GUIT, -1) == 0, "begin a guitar take to cancel");
     CHECK(capture_next() != 0, "the second take cannot start while the first runs");
     capture_get(&info);
@@ -780,7 +794,7 @@ static void test_guit_gates(void)
     capture_get(&info);
     CHECK(info.phase == CAP_RUN && !info.clipped, "the Guitar take ignores the FX return");
     CHECK(capture_result_fir(fir, 512, &level) != 0, "a running take has no result");
-    guit_take(guit_target_h, GUIT_TAPS, 0, 0, 31, GUIT_N, &info);
+    guit_take(&t31, GUIT_N, &info);
     CHECK(info.phase == CAP_WAIT, "the target take waits for the second (phase %d)", info.phase);
     CHECK(info.take == 1, "the pause announces the second take (take %d)", info.take);
     CHECK(capture_result_fir(fir, 512, &level) != 0, "the pause has no result");
@@ -789,41 +803,68 @@ static void test_guit_gates(void)
     CHECK(info.phase == CAP_IDLE, "a cancel in the pause leaves the idle state");
 
     /* an unsteady target: the instrument changes at the take's half boundary */
-    guit_session(guit_target_h, GUIT_TAPS, guit_source_h, GUIT_TAPS, 41,
-                 guit_source_h, GUIT_TAPS, 0, 0, 42, &info);
+    const struct guit_opts tu = { guit_target_h, GUIT_TAPS, guit_source_h, GUIT_TAPS, 41, 0.05f };
+    const struct guit_opts s42 = { guit_source_h, GUIT_TAPS, 0, 0, 42, 0.05f };
+    guit_session(&tu, &s42, &info);
     CHECK(info.phase == CAP_FAIL, "a target take that changes mid-phrase fails (phase %d, %.1f dB)", info.phase,
           info.stability);
     CHECK(info.take == 0 && info.stability > EQMATCH_STABILITY_MAX, "the target's gate: take %d, %.1f dB, want > 3",
           info.take, info.stability);
+    CHECK(!info.clipped && !info.silent, "the drift is neither a clip nor silence");
     CHECK(capture_result_fir(fir, 512, &level) != 0, "a failed target has no FIR");
     capture_cancel();
 
     /* an unsteady source: the target was accepted, the second take is not */
-    guit_session(guit_target_h, GUIT_TAPS, 0, 0, 51,
-                 guit_source_h, GUIT_TAPS, guit_target_h, GUIT_TAPS, 52, &info);
+    const struct guit_opts t51 = { guit_target_h, GUIT_TAPS, 0, 0, 51, 0.05f };
+    const struct guit_opts su = { guit_source_h, GUIT_TAPS, guit_target_h, GUIT_TAPS, 52, 0.05f };
+    guit_session(&t51, &su, &info);
     CHECK(info.phase == CAP_FAIL, "a source take that changes mid-phrase fails (phase %d)", info.phase);
     CHECK(info.take == 1 && info.stability > EQMATCH_STABILITY_MAX, "the source's gate: take %d, %.1f dB, want > 3",
           info.take, info.stability);
+    CHECK(!info.clipped && !info.silent, "the drift is neither a clip nor silence");
     CHECK(capture_result_fir(fir, 512, &level) != 0, "a failed source has no FIR");
     capture_cancel();
 
     /* a take that stops before its half boundary: the second half has no window to compare */
+    const struct guit_opts t61 = { guit_target_h, GUIT_TAPS, 0, 0, 61, 0.05f };
     CHECK(capture_begin(CAP_GUIT, -1) == 0, "begin a short guitar take");
-    guit_take(guit_target_h, GUIT_TAPS, 0, 0, 61, GUIT_N / 2 - 1000, &info);
+    guit_take(&t61, GUIT_N / 2 - 1000, &info);
     CHECK(info.phase == CAP_FAIL && info.stability >= EQMATCH_SILENT_DB, "half a take fails (phase %d, %.1f dB)",
           info.phase, info.stability);
+    CHECK(!info.silent && !info.clipped, "a short take is not a silent or clipped one");
     capture_cancel();
 
-    /* silence: two silent halves are as steady as anything, but there is no instrument in them */
+    /* silence: two silent halves are as steady as anything, but there is no instrument in them. This is the field's
+       most common mistake (instrument off, cable out, volume at zero): the reason must be "silent", not "unsteady". */
     CHECK(capture_begin(CAP_GUIT, -1) == 0, "begin a silent guitar take");
     for (int at = 0; at < GUIT_N; at += FRAMES) {
         capture_audio_input(zero, FRAMES);
         capture_poll();
     }
     capture_get(&info);
-    CHECK(info.phase == CAP_FAIL && info.stability < 1.0f, "a silent take fails (phase %d, %.2f dB)", info.phase,
-          info.stability);
+    CHECK(info.phase == CAP_FAIL && info.silent && !info.clipped,
+          "a silent take is refused as silent (phase %d, %.2f dB)", info.phase, info.stability);
+    CHECK(info.stability < 1.0f, "two silent halves are steady: %.2f dB", info.stability);
     CHECK(capture_result_fir(fir, 512, &level) != 0, "a silent take has no FIR");
+    capture_cancel();
+
+    /* a clipped input: the measured signal is the input, so its full scale is the take's, as the return is for a
+       cabinet. The target take and the source take are each refused. */
+    const struct guit_opts tc = { guit_target_h, GUIT_TAPS, 0, 0, 71, 2.5f };
+    const struct guit_opts s72 = { guit_source_h, GUIT_TAPS, 0, 0, 72, 0.05f };
+    guit_session(&tc, &s72, &info);
+    CHECK(info.phase == CAP_FAIL && info.clipped && !info.silent,
+          "a clipped target take is refused as clipped (phase %d)", info.phase);
+    CHECK(info.take == 0, "the clipped take was the target (take %d)", info.take);
+    CHECK(capture_result_fir(fir, 512, &level) != 0, "a clipped take has no FIR");
+    capture_cancel();
+
+    const struct guit_opts t73 = { guit_target_h, GUIT_TAPS, 0, 0, 73, 0.05f };
+    const struct guit_opts sc = { guit_source_h, GUIT_TAPS, 0, 0, 74, 2.5f };
+    guit_session(&t73, &sc, &info);
+    CHECK(info.phase == CAP_FAIL && info.clipped && info.take == 1,
+          "a clipped source take is refused as clipped (phase %d, take %d)", info.phase, info.take);
+    CHECK(capture_result_fir(fir, 512, &level) != 0, "the clipped source's take has no FIR");
     capture_cancel();
 }
 

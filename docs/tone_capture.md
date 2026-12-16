@@ -28,7 +28,7 @@ Mode ─ Calibrate (the loopback, every mode)
 |---|---|---|
 | Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR; the chosen card is amber | Continue · Calibrate |
 | Level (Guitar) | the live INPUT meter (the top bar's input, measured before the take), "Keep the input peak below 0 dBFS" or the clipping warning, and what the two takes will be | Measure |
-| Capture (Guitar) | take 1 of 2, "Take 1: the target", the ten-second phrase guide and the take's INPUT peak; after it, "Target measured" with "Start take 2" (swap the instrument); then take 2 of 2 with the same guide; a refused take says why | Stop · Start take 2 · Cancel / Try again |
+| Capture (Guitar) | take 1 of 2, "Take 1: the target", the ten-second phrase guide (one mixed phrase) and the take's INPUT peak; after it, "Target measured" with "Start take 2" (swap the instrument); then take 2 of 2 with the same guide; a refused take says which reason (clipped input, no sound, half a take, or a take that drifted) and, on the second take, that both are repeated | Stop / Start take 2 / Try again (the amber button; this page has no secondary) |
 | Source (Stomp / Amp) | the internal model the real one is compared with: `MENU_DRV` for Stomp, `MENU_AMP` for Amp, three rows at a time, MENU turns = model and MENU = choose | Choose · Back |
 | Wiring (Cabinet) | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the amber line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
 | Wiring (Amp) | what reaches RETURN: the amp's FX send · a loadbox / DI on its speaker out · a microphone and its preamp; the pedal sends the guitar into the amp and compares what comes back | Next: monitor · Back |
@@ -209,20 +209,23 @@ for the take; it is the pedal's own send that feeds the power amp.
 
 - **Two takes, one instrument each.** The instrument goes into INPUT; the pedal records the target instrument first
   and the player's own second, the same phrase both times. Each take is ten seconds (`CAP_TAKE_SECONDS`) and ends by
-  itself - the guide on the page says "open chords, then single notes across the neck" - so the two performances are
-  comparable in length; **Stop** ends one earlier. Between them the session waits (`CAP_WAIT`): the player swaps the
-  instrument or the cable, then **Start take 2** (`capture_next`) begins the second take. The wizard builds no chain
-  on the preset and does not warn about unsaved edits: unlike Stomp and Amp, nothing of the preset changes until the
-  capture is applied. The main outputs are muted while a take runs and its analysis follows, as for every other
-  capture; during the pause they play the guitar again, so the player hears the swap.
+  itself; **Stop** ends one earlier. The guide asks for **one mixed phrase across the whole ten seconds** - "open
+  chords and single notes across the neck, mixed evenly" - because the gate compares the take's first five seconds
+  with the rest: a phrase that changes material exactly at that boundary (chords, then only single notes) can read
+  over the 3 dB gate even when the player was steady. Between the takes the session waits (`CAP_WAIT`): the player
+  swaps the instrument or the cable, then **Start take 2** (`capture_next`) begins the second take. The wizard builds
+  no chain on the preset and does not warn about unsaved edits: unlike Stomp and Amp, nothing of the preset changes
+  until the capture is applied. The main outputs are muted while a take runs and its analysis follows, as for every
+  other capture; during the pause they play the guitar again, so the player hears the swap.
 - **What is measured.** `capture_audio_input` copies the guitar into the 16384-sample ring the EQ modes' source uses;
   `capture_poll` splits it into two Welch analysers (2048-sample Hann windows, 50 % overlap): the take's first five
   seconds and everything after them. The two halves' mean powers are compared with `eqmatch_stability` - the worst
   1/3-octave difference over 100 Hz-8 kHz - and a take over **3 dB** (`EQMATCH_STABILITY_MAX`) is refused: the
-  performance changed mid-phrase (a level or tone change, a different instrument) or one half had no sound. A take
-  stopped before the five-second boundary has no second half at all and fails the same way, as does a silent take
-  (the band's power over 30 Hz-8 kHz must be over the same `EQ_SILENT_POWER` floor as the Stomp / Amp source). The
-  result page shows the session's worst stability ("steady 0.8 dB").
+  performance changed mid-phrase (a level or tone change, a different instrument). A take stopped before the
+  five-second boundary has no second half at all and fails as "one half had no sound". A take with no signal over
+  30 Hz-8 kHz (under the same `EQ_SILENT_POWER` floor as the Stomp / Amp source) is refused as **silent** - two
+  silent halves are as "steady" as anything, so the reason is its own. The result page shows the session's worst
+  stability ("steady 0.8 dB").
 - **The correction.** The two takes' PSDs (each the window-count-weighted mean of its halves) go through
   `eqmatch_curve`: 1/12-octave smoothing in power, target / (source + eps), ±24 dB, 30 Hz-18 kHz, the 1/3-octave
   taper at the edges. The minimum-phase 512-tap FIR (`minphase_fir`) is what the record holds, and the trim is 10
@@ -235,6 +238,11 @@ for the take; it is the pedal's own send that feeds the power amp.
   FX loop). Both Guitar takes go through the same input and the same converter, so the calibration's magnitude
   cancels out of the target/source ratio; dividing it out would shape the clone with a path neither instrument went
   through. The Calibrate page stays, for the cabinet and the Stomp / Amp captures.
+- **A clipped input is refused.** In this mode the measured signal is the input itself, so its full scale is the
+  take's, exactly as the cabinet's return is: a take whose input peak reached 0 dBFS at any moment (the level page's
+  meter turns red, "lower the instrument") fails as **clipped** when it ends, and has no FIR - the input stage's
+  distortion would sit in every bin of both halves and the ratio would encode it. A failure on the second take
+  repeats both takes (the target's PSD is the pair's other side), so the page says to plug the target back in.
 - **Saved:** the 160-byte header has mode **0** (`TCAP_GUIT`), `source_id` 0 (there is no internal model),
   `source_on` 0 (nothing internal was in the path) and the 15 source knobs zero. `source_name` carries the instrument
   that was measured - the capture's own 17-character name, truncated to its 16, the only description of the target a
@@ -373,12 +381,13 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   Guitar capture needs **one**: Apply inserts it at position 0 and shifts the preset's blocks along.
 - The Guitar takes are **ten seconds each**, and the gate compares each take's first five seconds with the rest: a
   take stopped before five seconds (or a phrase played only at its beginning) has no second half and is refused, as
-  is one whose level or tone changes mid-phrase. The same phrase, played with both instruments at a similar level,
-  is what passes; the take's own input peak is on the capture page and the live one on the level page.
-- **Clipping the guitar input is not refused** in the Guitar mode, unlike the cabinet's return: the level page turns
-  the meter red and says to lower the instrument, and a take made through it carries the input stage's distortion in
-  both spectra. A different instrument, room or playing position needs its own capture: the curve is one
-  instrument's spectrum over another's.
+  is one whose level or tone changes mid-phrase. The same **mixed** phrase - open chords and single notes throughout,
+  not chords for five seconds and notes for five - played with both instruments at a similar level, is what passes:
+  the gate's boundary is the take's own halfway point. The take's own input peak is on the capture page and the live
+  one on the level page.
+- **A clipped input is refused** (the measured signal is the input in this mode): the level page turns the meter red
+  and the take fails as "the input clipped" at its end, like a clipped cabinet return. A different instrument, room
+  or playing position needs its own capture: the curve is one instrument's spectrum over another's.
 - **No real gear has been captured yet**: no cabinet, no real drive and no real amp (the routes are in
   [verification.md](verification.md)). The unit tests use a synthetic amp and a synthetic loopback, and the
   simulator's screen evidence uses a synthetic pair.

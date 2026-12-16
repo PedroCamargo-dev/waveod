@@ -371,8 +371,10 @@ Cabinet / IR (F1), Stomp and Amp (F2) and Guitar / Acoustic (F3).
   split into its first five seconds and the rest, the two halves are gated with `eqmatch_stability` (the worst
   1/3-octave difference over 100 Hz-8 kHz, over 3 dB is "play it again") and the two takes' PSDs go through
   `eqmatch_curve` for the 512-tap correction (`capture_next` starts the second take from the pause between them,
-  `CAP_WAIT`). There is no coherence between two performances, and the loopback calibration is not applied: both
-  takes go through the same input converter, so it cancels out of the ratio.
+  `CAP_WAIT`). The input is the measured signal, so a take whose input clipped is refused (`capture_info.clipped`),
+  as is one with no signal at all (`capture_info.silent`) and one stopped before its second half. There is no
+  coherence between two performances, and the loopback calibration is not applied: both takes go through the same
+  input converter, so it cancels out of the ratio.
 - **The wizard's chain** (`model/tonecap.{h,c}`, no LVGL): the Stomp/Amp flow mounts a `MENU_SND` block at the head
   of the preset (`rig_place`) and the source right after it (`rig_insert`), validates the pair (`tonecap_chain`),
   and on Apply removes the SEND, writes the take's knobs to the source (`rig_param_set`) and inserts the capture's
