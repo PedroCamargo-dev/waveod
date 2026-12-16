@@ -59,6 +59,7 @@ export type MsgKey =
   | 'py.file_bench_c'
   | 'py.file_dump'
   | 'py.file_ir'
+  | 'py.file_tcap'
   | 'py.file_midi'
   | 'py.file_all'
   | 'py.nam_wavenet'
@@ -408,6 +409,21 @@ export type MsgKey =
   | 'py.t3k_expired'
   | 'py.t3k_private'
   | 'py.t3k_gone'
+  | 'py.tcap_mode_guit'
+  | 'py.tcap_mode_stomp'
+  | 'py.tcap_mode_amp'
+  | 'py.tcap_short'
+  | 'py.tcap_magic'
+  | 'py.tcap_version'
+  | 'py.tcap_taps'
+  | 'py.tcap_crc'
+  | 'py.tcap_taps_need'
+  | 'py.tcap_slot_bad'
+  | 'py.tcap_size'
+  | 'py.tcap_err_slot'
+  | 'py.tcap_err_flash'
+  | 'py.tcap_err_record'
+  | 'py.tcap_empty'
   | 'common.cancel'
   | 'common.writing'
   | 'common.remove'
@@ -1005,6 +1021,47 @@ export type MsgKey =
   | 't3k.intro_text'
   | 't3k.intro_hint'
   | 't3k.continue'
+  | 'tcap.sub'
+  | 'tcap.count'
+  | 'tcap.loading'
+  | 'tcap.slots_aria'
+  | 'tcap.empty'
+  | 'tcap.empty_title'
+  | 'tcap.slot'
+  | 'tcap.source'
+  | 'tcap.no_source'
+  | 'tcap.guit_note'
+  | 'tcap.level'
+  | 'tcap.boost'
+  | 'tcap.cut'
+  | 'tcap.rate'
+  | 'tcap.source_on'
+  | 'tcap.on'
+  | 'tcap.off'
+  | 'tcap.taps'
+  | 'tcap.fir_aria'
+  | 'tcap.hint_used'
+  | 'tcap.hint_guit'
+  | 'tcap.hint_empty'
+  | 'tcap.import'
+  | 'tcap.export_tcap'
+  | 'tcap.export_wav'
+  | 'tcap.refresh'
+  | 'tcap.confirm_title'
+  | 'tcap.name_label'
+  | 'tcap.slot_empty'
+  | 'tcap.replaces_before'
+  | 'tcap.replaces_after'
+  | 'tcap.write_to'
+  | 'tcap.replace_in'
+  | 'tcap.written'
+  | 'tcap.exported'
+  | 'tcap.wav_exported'
+  | 'tcap.wav_note'
+  | 'tcap.level_note'
+  | 'tcap.reading'
+  | 'tcap.close'
+  | 'tcap.peak'
   | 'store.reconnected'
   | 'store.cancel_update_title'
   | 'store.cancel_update_text'
@@ -1518,6 +1575,7 @@ export type MsgKey =
   | 'tab.presets'
   | 'tab.effects'
   | 'tab.nam'
+  | 'tab.tcap'
   | 'tab.irs'
   | 'tab.drums'
   | 'tab.global'
@@ -1943,6 +2001,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_bench_c": "Block source",
     "py.file_dump": "Flash image",
     "py.file_ir": "Impulse response",
+    "py.file_tcap": "Tone capture",
     "py.file_midi": "MIDI file",
     "py.file_all": "All files",
     "py.nam_wavenet": "WaveNet {kind} ({channels} channels)",
@@ -2292,6 +2351,21 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "The TONE3000 session ended. Browse the catalog again.",
     "py.t3k_private": "This tone is private on TONE3000.",
     "py.t3k_gone": "This tone is no longer on TONE3000.",
+    "py.tcap_mode_guit": "guitar / acoustic",
+    "py.tcap_mode_stomp": "stomp",
+    "py.tcap_mode_amp": "amp",
+    "py.tcap_short": "only {size} bytes: a tone capture has {need}",
+    "py.tcap_magic": "it does not start with TCAP, the capture bank's magic",
+    "py.tcap_version": "version {version}: this Studio reads and writes version 1",
+    "py.tcap_taps": "{taps} taps (2^{log}): the capture bank takes 512 (2^9)",
+    "py.tcap_crc": "the CRC is wrong: the file is damaged",
+    "py.tcap_taps_need": "{n} taps: a record holds {need}",
+    "py.tcap_slot_bad": "slot {n}: the capture bank has 1 to {slots}",
+    "py.tcap_size": "the record has {size} bytes: a record takes {need}",
+    "py.tcap_err_slot": "the pedal has no such slot",
+    "py.tcap_err_flash": "the flash refused the record",
+    "py.tcap_err_record": "the pedal refused the record: its header, its tap count or its CRC is wrong",
+    "py.tcap_empty": "slot {n} is empty",
     "common.cancel": "Cancel",
     "common.writing": "Writing…",
     "common.remove": "Remove",
@@ -2889,6 +2963,47 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "t3k.intro_text": "waveod Studio connects to TONE3000 to give you access to a massive library of Neural Amp Modeler (NAM) captures and IRs of real analog gear, created by a global community of musicians.",
     "t3k.intro_hint": "You sign in on TONE3000 with your email and a 6-digit code; the catalog opens in a window of the Studio. waveod is an independent project.",
     "t3k.continue": "Continue",
+    "tcap.sub": "The 50 tone capture memories · on the pedal: Clone › after its 20 Clones",
+    "tcap.count": "{n} of {total} with a capture",
+    "tcap.loading": "Reading the tone capture bank…",
+    "tcap.slots_aria": "Tone capture slots",
+    "tcap.empty": "Empty",
+    "tcap.empty_title": "Empty",
+    "tcap.slot": "Capture {n}",
+    "tcap.source": "Source model",
+    "tcap.no_source": "none",
+    "tcap.guit_note": "A Guitar capture has no source model: it corrects the player's own instrument to the one measured. The source name is the instrument that was measured.",
+    "tcap.level": "Level trim",
+    "tcap.boost": "Largest boost",
+    "tcap.cut": "Largest cut",
+    "tcap.rate": "Sample rate",
+    "tcap.source_on": "Source on",
+    "tcap.on": "on",
+    "tcap.off": "off",
+    "tcap.taps": "{n} taps · {ms} ms",
+    "tcap.fir_aria": "The capture's 512-tap FIR",
+    "tcap.hint_used": "A capture of the pedal's bank: the Clone block plays it, and the Clone menu lists it. The taps keep the curve's shape; its level trim goes on the block's Volume knob.",
+    "tcap.hint_guit": "A Guitar capture: two takes, the target instrument and the player's own. The taps correct the player's instrument with it.",
+    "tcap.hint_empty": "Nothing stored here. Captures are made on the pedal (Tone Capture); a .tcap can be written here afterwards.",
+    "tcap.import": "Import a .tcap…",
+    "tcap.export_tcap": "Export .tcap…",
+    "tcap.export_wav": "Export the FIR .wav…",
+    "tcap.refresh": "Read again",
+    "tcap.confirm_title": "Write to capture slot {n}?",
+    "tcap.name_label": "Name on the pedal (up to 17 letters)",
+    "tcap.slot_empty": "The slot is empty.",
+    "tcap.replaces_before": "This replaces what slot {n} holds now:",
+    "tcap.replaces_after": "({mode}). It cannot be undone from the pedal; export it first if it is a capture of yours.",
+    "tcap.write_to": "Write to slot {n}",
+    "tcap.replace_in": "Replace slot {n}",
+    "tcap.written": "Slot {n}: {name} ({mode})",
+    "tcap.exported": "{file} written",
+    "tcap.wav_exported": "{file}: 512 taps, 44.1 kHz mono",
+    "tcap.wav_note": "The .wav carries the 512 taps as the block convolves them: 44.1 kHz, mono, 16-bit, the same scale and polarity, nothing normalised. The IRs screen zero-pads them to its 1024-sample slot (the same filter, a shorter tail).",
+    "tcap.level_note": "The measured level stays out of the taps: Apply puts it on the Clone block's Volume knob, so the clone sounds as loud as the real rig.",
+    "tcap.reading": "Reading slot {n}…",
+    "tcap.close": "Close",
+    "tcap.peak": "Peak",
     "store.reconnected": "Pedal connected again",
     "store.cancel_update_title": "Cancel the write?",
     "store.cancel_update_text": "The pedal stays in update mode, without a complete firmware, until a new write finishes. You can try again later.",
@@ -3402,6 +3517,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tab.presets": "Presets",
     "tab.effects": "Effects",
     "tab.nam": "NAM",
+    "tab.tcap": "Captures",
     "tab.irs": "IRs",
     "tab.drums": "Drums",
     "tab.global": "Settings",
@@ -3826,6 +3942,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_bench_c": "Fonte de um bloco",
     "py.file_dump": "Imagem da flash",
     "py.file_ir": "Resposta ao impulso",
+    "py.file_tcap": "Captura de timbre",
     "py.file_midi": "Arquivo MIDI",
     "py.file_all": "Todos os arquivos",
     "py.nam_wavenet": "WaveNet {kind} ({channels} canais)",
@@ -4175,6 +4292,21 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "A sessão do TONE3000 terminou. Explore o catálogo de novo.",
     "py.t3k_private": "Este tone é privado no TONE3000.",
     "py.t3k_gone": "Este tone não está mais no TONE3000.",
+    "py.tcap_mode_guit": "guitarra / violão",
+    "py.tcap_mode_stomp": "stomp",
+    "py.tcap_mode_amp": "amp",
+    "py.tcap_short": "só {size} bytes: uma captura de timbre tem {need}",
+    "py.tcap_magic": "não começa com TCAP, o magic do banco de capturas",
+    "py.tcap_version": "versão {version}: este Studio lê e grava a versão 1",
+    "py.tcap_taps": "{taps} taps (2^{log}): o banco de capturas usa 512 (2^9)",
+    "py.tcap_crc": "o CRC não confere: o arquivo está danificado",
+    "py.tcap_taps_need": "{n} taps: um registro tem {need}",
+    "py.tcap_slot_bad": "slot {n}: o banco de capturas tem 1 a {slots}",
+    "py.tcap_size": "o registro tem {size} bytes: um registro tem {need}",
+    "py.tcap_err_slot": "o pedal não tem esse slot",
+    "py.tcap_err_flash": "a flash recusou o registro",
+    "py.tcap_err_record": "o pedal recusou o registro: o header, a contagem de taps ou o CRC não conferem",
+    "py.tcap_empty": "o slot {n} está vazio",
     "common.cancel": "Cancelar",
     "common.writing": "Gravando…",
     "common.remove": "Remover",
@@ -4772,6 +4904,47 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "t3k.intro_text": "O waveod Studio se conecta ao TONE3000 para dar acesso a uma enorme biblioteca de capturas Neural Amp Modeler (NAM) e IRs de equipamentos analógicos reais, criadas por uma comunidade global de músicos.",
     "t3k.intro_hint": "Você entra no TONE3000 com seu e-mail e um código de 6 dígitos; o catálogo abre numa janela do Studio. O waveod é um projeto independente.",
     "t3k.continue": "Continuar",
+    "tcap.sub": "As 50 memórias de captura de timbre · no pedal: Clone › depois dos 20 Clones",
+    "tcap.count": "{n} de {total} com captura",
+    "tcap.loading": "Lendo o banco de capturas…",
+    "tcap.slots_aria": "Slots de captura de timbre",
+    "tcap.empty": "Vazio",
+    "tcap.empty_title": "Vazio",
+    "tcap.slot": "Captura {n}",
+    "tcap.source": "Modelo de origem",
+    "tcap.no_source": "nenhum",
+    "tcap.guit_note": "Uma captura de Guitarra não tem modelo de origem: ela corrige o instrumento do músico para o que foi medido. O nome de origem é o instrumento medido.",
+    "tcap.level": "Ajuste de nível",
+    "tcap.boost": "Maior reforço",
+    "tcap.cut": "Maior corte",
+    "tcap.rate": "Taxa de amostragem",
+    "tcap.source_on": "Origem ligada",
+    "tcap.on": "sim",
+    "tcap.off": "não",
+    "tcap.taps": "{n} taps · {ms} ms",
+    "tcap.fir_aria": "A FIR de 512 taps da captura",
+    "tcap.hint_used": "Uma captura do banco do pedal: o bloco Clone a toca e o menu Clone a lista. Os taps guardam a forma da curva; o ajuste de nível vai no knob Volume do bloco.",
+    "tcap.hint_guit": "Uma captura de Guitarra: duas tomadas, o instrumento alvo e o do músico. Os taps corrigem o instrumento do músico com ela.",
+    "tcap.hint_empty": "Nada guardado aqui. As capturas são feitas no pedal (Tone Capture); um .tcap pode ser gravado aqui depois.",
+    "tcap.import": "Importar um .tcap…",
+    "tcap.export_tcap": "Exportar .tcap…",
+    "tcap.export_wav": "Exportar a FIR .wav…",
+    "tcap.refresh": "Ler de novo",
+    "tcap.confirm_title": "Gravar no slot de captura {n}?",
+    "tcap.name_label": "Nome no pedal (até 17 letras)",
+    "tcap.slot_empty": "O slot está vazio.",
+    "tcap.replaces_before": "Isto substitui o que o slot {n} tem agora:",
+    "tcap.replaces_after": "({mode}). Não dá para desfazer no pedal; exporte antes se for uma captura sua.",
+    "tcap.write_to": "Gravar no slot {n}",
+    "tcap.replace_in": "Substituir o slot {n}",
+    "tcap.written": "Slot {n}: {name} ({mode})",
+    "tcap.exported": "{file} gravado",
+    "tcap.wav_exported": "{file}: 512 taps, 44,1 kHz mono",
+    "tcap.wav_note": "O .wav leva os 512 taps como o bloco os convolve: 44,1 kHz, mono, 16 bits, a mesma escala e polaridade, nada normalizado. A tela IRs completa com zeros até o slot de 1024 amostras (o mesmo filtro, uma cauda mais curta).",
+    "tcap.level_note": "O nível medido fica fora dos taps: o Apply o põe no knob Volume do bloco Clone, para o clone soar tão alto quanto o equipamento real.",
+    "tcap.reading": "Lendo o slot {n}…",
+    "tcap.close": "Fechar",
+    "tcap.peak": "Pico",
     "store.reconnected": "Pedal conectado de novo",
     "store.cancel_update_title": "Cancelar a gravação?",
     "store.cancel_update_text": "O pedal fica no modo de atualização, sem firmware completo, até uma nova gravação terminar. Dá para tentar de novo depois.",
@@ -5285,6 +5458,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tab.presets": "Presets",
     "tab.effects": "Efeitos",
     "tab.nam": "NAM",
+    "tab.tcap": "Capturas",
     "tab.irs": "IRs",
     "tab.drums": "Bateria",
     "tab.global": "Ajustes",
@@ -5709,6 +5883,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_bench_c": "Fuente de un bloque",
     "py.file_dump": "Imagen de la flash",
     "py.file_ir": "Respuesta al impulso",
+    "py.file_tcap": "Captura de timbre",
     "py.file_midi": "Archivo MIDI",
     "py.file_all": "Todos los archivos",
     "py.nam_wavenet": "WaveNet {kind} ({channels} canales)",
@@ -6058,6 +6233,21 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "La sesión de TONE3000 terminó. Explora el catálogo de nuevo.",
     "py.t3k_private": "Este tono es privado en TONE3000.",
     "py.t3k_gone": "Este tono ya no está en TONE3000.",
+    "py.tcap_mode_guit": "guitarra / acústica",
+    "py.tcap_mode_stomp": "stomp",
+    "py.tcap_mode_amp": "amp",
+    "py.tcap_short": "solo {size} bytes: una captura de timbre tiene {need}",
+    "py.tcap_magic": "no empieza por TCAP, el magic del banco de capturas",
+    "py.tcap_version": "versión {version}: este Studio lee y escribe la versión 1",
+    "py.tcap_taps": "{taps} taps (2^{log}): el banco de capturas usa 512 (2^9)",
+    "py.tcap_crc": "el CRC no coincide: el archivo está dañado",
+    "py.tcap_taps_need": "{n} taps: un registro tiene {need}",
+    "py.tcap_slot_bad": "slot {n}: el banco de capturas tiene 1 a {slots}",
+    "py.tcap_size": "el registro tiene {size} bytes: un registro tiene {need}",
+    "py.tcap_err_slot": "el pedal no tiene ese slot",
+    "py.tcap_err_flash": "la flash rechazó el registro",
+    "py.tcap_err_record": "el pedal rechazó el registro: la cabecera, la cuenta de taps o el CRC no coinciden",
+    "py.tcap_empty": "el slot {n} está vacío",
     "common.cancel": "Cancelar",
     "common.writing": "Escribiendo…",
     "common.remove": "Quitar",
@@ -6655,6 +6845,47 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "t3k.intro_text": "waveod Studio se conecta a TONE3000 para darte acceso a una enorme biblioteca de capturas Neural Amp Modeler (NAM) e IR de equipos analógicos reales, creadas por una comunidad global de músicos.",
     "t3k.intro_hint": "Inicias sesión en TONE3000 con tu correo y un código de 6 dígitos; el catálogo se abre en una ventana del Studio. waveod es un proyecto independiente.",
     "t3k.continue": "Continuar",
+    "tcap.sub": "Las 50 memorias de captura de timbre · en el pedal: Clone › después de sus 20 Clones",
+    "tcap.count": "{n} de {total} con captura",
+    "tcap.loading": "Leyendo el banco de capturas…",
+    "tcap.slots_aria": "Slots de captura de timbre",
+    "tcap.empty": "Vacío",
+    "tcap.empty_title": "Vacío",
+    "tcap.slot": "Captura {n}",
+    "tcap.source": "Modelo de origen",
+    "tcap.no_source": "ninguno",
+    "tcap.guit_note": "Una captura de Guitarra no tiene modelo de origen: corrige el instrumento del músico hacia el que se midió. El nombre de origen es el instrumento medido.",
+    "tcap.level": "Ajuste de nivel",
+    "tcap.boost": "Mayor refuerzo",
+    "tcap.cut": "Mayor corte",
+    "tcap.rate": "Frecuencia de muestreo",
+    "tcap.source_on": "Origen activo",
+    "tcap.on": "sí",
+    "tcap.off": "no",
+    "tcap.taps": "{n} taps · {ms} ms",
+    "tcap.fir_aria": "La FIR de 512 taps de la captura",
+    "tcap.hint_used": "Una captura del banco del pedal: el bloque Clone la reproduce y el menú Clone la lista. Los taps guardan la forma de la curva; el ajuste de nivel va en el knob Volume del bloque.",
+    "tcap.hint_guit": "Una captura de Guitarra: dos tomas, el instrumento objetivo y el del músico. Los taps corrigen el instrumento del músico con ella.",
+    "tcap.hint_empty": "Nada guardado aquí. Las capturas se hacen en el pedal (Tone Capture); un .tcap se puede escribir aquí después.",
+    "tcap.import": "Importar un .tcap…",
+    "tcap.export_tcap": "Exportar .tcap…",
+    "tcap.export_wav": "Exportar la FIR .wav…",
+    "tcap.refresh": "Leer otra vez",
+    "tcap.confirm_title": "¿Escribir en el slot de captura {n}?",
+    "tcap.name_label": "Nombre en el pedal (hasta 17 letras)",
+    "tcap.slot_empty": "El slot está vacío.",
+    "tcap.replaces_before": "Esto sustituye lo que el slot {n} tiene ahora:",
+    "tcap.replaces_after": "({mode}). No se puede deshacer en el pedal; expórtala antes si es una captura tuya.",
+    "tcap.write_to": "Escribir en el slot {n}",
+    "tcap.replace_in": "Sustituir el slot {n}",
+    "tcap.written": "Slot {n}: {name} ({mode})",
+    "tcap.exported": "{file} guardado",
+    "tcap.wav_exported": "{file}: 512 taps, 44,1 kHz mono",
+    "tcap.wav_note": "El .wav lleva los 512 taps como el bloque los convoluciona: 44,1 kHz, mono, 16 bits, la misma escala y polaridad, nada normalizado. La pantalla IRs los completa con ceros hasta su slot de 1024 muestras (el mismo filtro, una cola más corta).",
+    "tcap.level_note": "El nivel medido queda fuera de los taps: Apply lo pone en el knob Volume del bloque Clone, para que el clon suene tan fuerte como el equipo real.",
+    "tcap.reading": "Leyendo el slot {n}…",
+    "tcap.close": "Cerrar",
+    "tcap.peak": "Pico",
     "store.reconnected": "Pedal conectado de nuevo",
     "store.cancel_update_title": "¿Cancelar la escritura?",
     "store.cancel_update_text": "El pedal queda en modo de actualización, sin un firmware completo, hasta que termine una nueva escritura. Puedes volver a intentarlo más tarde.",
@@ -7168,6 +7399,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tab.presets": "Presets",
     "tab.effects": "Efectos",
     "tab.nam": "NAM",
+    "tab.tcap": "Capturas",
     "tab.irs": "IR",
     "tab.drums": "Batería",
     "tab.global": "Ajustes",
@@ -7592,6 +7824,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_bench_c": "Blockquelle",
     "py.file_dump": "Abbild des Flash",
     "py.file_ir": "Impulsantwort",
+    "py.file_tcap": "Tone Capture",
     "py.file_midi": "MIDI Datei",
     "py.file_all": "Alle Dateien",
     "py.nam_wavenet": "WaveNet {kind} ({channels} Kanäle)",
@@ -7941,6 +8174,21 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "Die Sitzung bei TONE3000 ist abgelaufen. Katalog erneut durchsuchen.",
     "py.t3k_private": "Dieser Tone ist auf TONE3000 privat.",
     "py.t3k_gone": "Dieser Tone ist nicht mehr auf TONE3000.",
+    "py.tcap_mode_guit": "Gitarre / Akustik",
+    "py.tcap_mode_stomp": "Stomp",
+    "py.tcap_mode_amp": "Amp",
+    "py.tcap_short": "nur {size} Bytes: ein Tone Capture hat {need}",
+    "py.tcap_magic": "beginnt nicht mit TCAP, dem Magic des Capture-Banks",
+    "py.tcap_version": "Version {version}: dieser Studio liest und schreibt Version 1",
+    "py.tcap_taps": "{taps} Taps (2^{log}): der Capture-Bank nimmt 512 (2^9)",
+    "py.tcap_crc": "die CRC stimmt nicht: die Datei ist beschädigt",
+    "py.tcap_taps_need": "{n} Taps: ein Record hat {need}",
+    "py.tcap_slot_bad": "Slot {n}: der Capture-Bank hat 1 bis {slots}",
+    "py.tcap_size": "der Record hat {size} Bytes: ein Record hat {need}",
+    "py.tcap_err_slot": "der Pedal hat diesen Slot nicht",
+    "py.tcap_err_flash": "der Flash hat den Record abgelehnt",
+    "py.tcap_err_record": "das Pedal hat den Record abgelehnt: Header, Tap-Zahl oder CRC stimmen nicht",
+    "py.tcap_empty": "Slot {n} ist leer",
     "common.cancel": "Abbrechen",
     "common.writing": "Wird geschrieben…",
     "common.remove": "Entfernen",
@@ -8538,6 +8786,47 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "t3k.intro_text": "waveod Studio verbindet sich mit TONE3000 und öffnet dir eine riesige Bibliothek von Neural Amp Modeler (NAM) Captures und IRs echter analoger Geräte, erstellt von einer weltweiten Community von Musikern.",
     "t3k.intro_hint": "Du meldest dich bei TONE3000 mit deiner E-Mail und einem 6-stelligen Code an; der Katalog öffnet sich in einem Fenster des Studios. waveod ist ein unabhängiges Projekt.",
     "t3k.continue": "Weiter",
+    "tcap.sub": "Die 50 Tone-Capture-Speicher · am Pedal: Clone › nach den 20 Clones",
+    "tcap.count": "{n} von {total} mit einer Capture",
+    "tcap.loading": "Der Capture-Bank wird gelesen…",
+    "tcap.slots_aria": "Tone-Capture-Slots",
+    "tcap.empty": "Leer",
+    "tcap.empty_title": "Leer",
+    "tcap.slot": "Capture {n}",
+    "tcap.source": "Quellmodell",
+    "tcap.no_source": "keins",
+    "tcap.guit_note": "Eine Gitarren-Capture hat kein Quellmodell: sie korrigiert das eigene Instrument auf das gemessene. Der Quellname ist das gemessene Instrument.",
+    "tcap.level": "Pegelabgleich",
+    "tcap.boost": "Größte Anhebung",
+    "tcap.cut": "Größte Absenkung",
+    "tcap.rate": "Abtastrate",
+    "tcap.source_on": "Quelle an",
+    "tcap.on": "an",
+    "tcap.off": "aus",
+    "tcap.taps": "{n} Taps · {ms} ms",
+    "tcap.fir_aria": "Die 512-Tap-FIR der Capture",
+    "tcap.hint_used": "Eine Capture aus dem Bank des Pedals: der Clone-Block spielt sie, das Clone-Menü listet sie. Die Taps tragen die Form der Kurve; der Pegelabgleich liegt auf dem Volume-Knopf des Blocks.",
+    "tcap.hint_guit": "Eine Gitarren-Capture: zwei Takes, das Zielinstrument und das eigene. Die Taps korrigieren das eigene Instrument damit.",
+    "tcap.hint_empty": "Hier ist nichts gespeichert. Captures entstehen am Pedal (Tone Capture); ein .tcap lässt sich danach hierher schreiben.",
+    "tcap.import": ".tcap importieren…",
+    "tcap.export_tcap": ".tcap exportieren…",
+    "tcap.export_wav": "Die FIR als .wav…",
+    "tcap.refresh": "Neu lesen",
+    "tcap.confirm_title": "In Capture-Slot {n} schreiben?",
+    "tcap.name_label": "Name am Pedal (bis 17 Zeichen)",
+    "tcap.slot_empty": "Der Slot ist leer.",
+    "tcap.replaces_before": "Dies ersetzt, was Slot {n} jetzt enthält:",
+    "tcap.replaces_after": "({mode}). Am Pedal lässt sich das nicht rückgängig machen; exportiere sie vorher, wenn es eine eigene Capture ist.",
+    "tcap.write_to": "In Slot {n} schreiben",
+    "tcap.replace_in": "Slot {n} ersetzen",
+    "tcap.written": "Slot {n}: {name} ({mode})",
+    "tcap.exported": "{file} geschrieben",
+    "tcap.wav_exported": "{file}: 512 Taps, 44,1 kHz mono",
+    "tcap.wav_note": "Die .wav trägt die 512 Taps so, wie der Block sie faltet: 44,1 kHz, mono, 16 Bit, gleiche Skala und Polarität, nichts normalisiert. Die IRs-Seite füllt sie mit Nullen auf ihren 1024-Sample-Slot auf (derselbe Filter, kürzere Ausklingzeit).",
+    "tcap.level_note": "Der gemessene Pegel bleibt aus den Taps heraus: Apply legt ihn auf den Volume-Knopf des Clone-Blocks, damit der Clone so laut klingt wie das echte Setup.",
+    "tcap.reading": "Slot {n} wird gelesen…",
+    "tcap.close": "Schließen",
+    "tcap.peak": "Spitze",
     "store.reconnected": "Pedal wieder verbunden",
     "store.cancel_update_title": "Schreiben abbrechen?",
     "store.cancel_update_text": "Das Pedal bleibt im Update-Modus, ohne vollständige Firmware, bis ein neuer Schreibvorgang abgeschlossen ist. Sie können es später erneut versuchen.",
@@ -9051,6 +9340,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tab.presets": "Presets",
     "tab.effects": "Effekte",
     "tab.nam": "NAM",
+    "tab.tcap": "Captures",
     "tab.irs": "IRs",
     "tab.drums": "Drums",
     "tab.global": "Einstellungen",
@@ -9475,6 +9765,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.file_bench_c": "Sorgente di un blocco",
     "py.file_dump": "Immagine della flash",
     "py.file_ir": "Risposta impulsiva",
+    "py.file_tcap": "Cattura di timbro",
     "py.file_midi": "File MIDI",
     "py.file_all": "Tutti i file",
     "py.nam_wavenet": "WaveNet {kind} ({channels} canali)",
@@ -9824,6 +10115,21 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "La sessione di TONE3000 è terminata. Esplora di nuovo il catalogo.",
     "py.t3k_private": "Questo tone è privato su TONE3000.",
     "py.t3k_gone": "Questo tone non è più su TONE3000.",
+    "py.tcap_mode_guit": "chitarra / acustica",
+    "py.tcap_mode_stomp": "stomp",
+    "py.tcap_mode_amp": "amp",
+    "py.tcap_short": "solo {size} byte: una cattura di timbro ne ha {need}",
+    "py.tcap_magic": "non inizia con TCAP, il magic del banco delle catture",
+    "py.tcap_version": "versione {version}: questo Studio legge e scrive la versione 1",
+    "py.tcap_taps": "{taps} tap (2^{log}): il banco delle catture ne usa 512 (2^9)",
+    "py.tcap_crc": "il CRC non torna: il file è danneggiato",
+    "py.tcap_taps_need": "{n} tap: un record ne ha {need}",
+    "py.tcap_slot_bad": "slot {n}: il banco delle catture va da 1 a {slots}",
+    "py.tcap_size": "il record ha {size} byte: un record ne ha {need}",
+    "py.tcap_err_slot": "il pedale non ha questo slot",
+    "py.tcap_err_flash": "la flash ha rifiutato il record",
+    "py.tcap_err_record": "il pedale ha rifiutato il record: header, numero di tap o CRC non tornano",
+    "py.tcap_empty": "lo slot {n} è vuoto",
     "common.cancel": "Annulla",
     "common.writing": "Scrittura…",
     "common.remove": "Rimuovi",
@@ -10421,6 +10727,47 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "t3k.intro_text": "waveod Studio si collega a TONE3000 per darti accesso a una vasta libreria di catture Neural Amp Modeler (NAM) e IR di apparecchiature analogiche reali, create da una comunità globale di musicisti.",
     "t3k.intro_hint": "Accedi a TONE3000 con la tua email e un codice di 6 cifre; il catalogo si apre in una finestra dello Studio. waveod è un progetto indipendente.",
     "t3k.continue": "Continua",
+    "tcap.sub": "Le 50 memorie di cattura del timbro · sul pedale: Clone › dopo i 20 Cloni",
+    "tcap.count": "{n} di {total} con una cattura",
+    "tcap.loading": "Lettura del banco delle catture…",
+    "tcap.slots_aria": "Slot di cattura del timbro",
+    "tcap.empty": "Vuoto",
+    "tcap.empty_title": "Vuoto",
+    "tcap.slot": "Cattura {n}",
+    "tcap.source": "Modello di origine",
+    "tcap.no_source": "nessuno",
+    "tcap.guit_note": "Una cattura di Chitarra non ha modello di origine: corregge lo strumento del musicista verso quello misurato. Il nome di origine è lo strumento misurato.",
+    "tcap.level": "Taratura del livello",
+    "tcap.boost": "Massimo rinforzo",
+    "tcap.cut": "Massimo taglio",
+    "tcap.rate": "Frequenza di campionamento",
+    "tcap.source_on": "Origine accesa",
+    "tcap.on": "sì",
+    "tcap.off": "no",
+    "tcap.taps": "{n} tap · {ms} ms",
+    "tcap.fir_aria": "La FIR da 512 tap della cattura",
+    "tcap.hint_used": "Una cattura del banco del pedale: il blocco Clone la suona e il menu Clone la elenca. I tap conservano la forma della curva; la taratura del livello va sul knob Volume del blocco.",
+    "tcap.hint_guit": "Una cattura di Chitarra: due take, lo strumento obiettivo e quello del musicista. I tap correggono lo strumento del musicista con essa.",
+    "tcap.hint_empty": "Qui non c'è nulla. Le catture si fanno sul pedale (Tone Capture); un .tcap si può scrivere qui dopo.",
+    "tcap.import": "Importa un .tcap…",
+    "tcap.export_tcap": "Esporta .tcap…",
+    "tcap.export_wav": "Esporta la FIR .wav…",
+    "tcap.refresh": "Leggi di nuovo",
+    "tcap.confirm_title": "Scrivere nello slot di cattura {n}?",
+    "tcap.name_label": "Nome sul pedale (fino a 17 lettere)",
+    "tcap.slot_empty": "Lo slot è vuoto.",
+    "tcap.replaces_before": "Questo sostituisce ciò che lo slot {n} ha ora:",
+    "tcap.replaces_after": "({mode}). Non si può annullare dal pedale; esportala prima se è una cattura tua.",
+    "tcap.write_to": "Scrivi nello slot {n}",
+    "tcap.replace_in": "Sostituisci lo slot {n}",
+    "tcap.written": "Slot {n}: {name} ({mode})",
+    "tcap.exported": "{file} scritto",
+    "tcap.wav_exported": "{file}: 512 tap, 44,1 kHz mono",
+    "tcap.wav_note": "Il .wav porta i 512 tap come il blocco li convolve: 44,1 kHz, mono, 16 bit, stessa scala e polarità, nulla normalizzato. La schermata IRs li completa con zeri fino al suo slot da 1024 campioni (lo stesso filtro, una coda più corta).",
+    "tcap.level_note": "Il livello misurato resta fuori dai tap: Apply lo mette sul knob Volume del blocco Clone, così il clone suona forte quanto il rig vero.",
+    "tcap.reading": "Lettura dello slot {n}…",
+    "tcap.close": "Chiudi",
+    "tcap.peak": "Picco",
     "store.reconnected": "Pedale di nuovo collegato",
     "store.cancel_update_title": "Annullare la scrittura?",
     "store.cancel_update_text": "Il pedale resta in modalità aggiornamento, senza un firmware completo, finché una nuova scrittura non termina. Puoi riprovare più tardi.",
@@ -10934,6 +11281,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tab.presets": "Preset",
     "tab.effects": "Effetti",
     "tab.nam": "NAM",
+    "tab.tcap": "Catture",
     "tab.irs": "IR",
     "tab.drums": "Batteria",
     "tab.global": "Impostazioni",

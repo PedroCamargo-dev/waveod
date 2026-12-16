@@ -468,6 +468,32 @@ export interface Setting { value: number; min: number; max: number; step: number
 /** protocol.Pedal.settings: each setting by name (protocol.SETTING_IDS), the global EQ's 31 parameters as eq */
 export interface SettingsReply { eq: Setting[]; [name: string]: Setting | Setting[] }
 export type SettingChanges = Record<string, number | Record<number, number>>;
+// ---------------------------------------------------------------- tone captures (waveod_studio/tcap.py, protocol 25)
+/** one of the pedal's 50 capture memories as the list has it */
+export interface TcapSlot { slot: number; used: boolean; mode: number; mode_text: string; name: string }
+/** a capture record as the screen shows it (webapp.tcap_view: tcap.unpack) */
+export interface TcapRecord {
+  slot: number;         // -1 for a .tcap picked
+  mode: number;         // enum tcap_mode: 0 guitar, 1 stomp, 2 amp
+  mode_text: string;
+  name: string;         // the user's label, 17 characters
+  source_name: string;  // the model captured (a guitar capture: the instrument measured)
+  source_id: number;    // its library id, 0 for none
+  level_db: number;     // the measured level trim (the Clone block's Volume knob, not the taps)
+  max_boost: number;
+  max_cut: number;
+  sample_rate: number;
+  source_on: number;    // 1 = the source model was in the path at the capture
+  taps: number;         // 512
+  ms: number;           // 11.6
+  peak: number;         // the largest tap, -1..1
+  samples: number[];    // the 512 taps as the .wav's samples
+}
+/** a .tcap picked for a slot, nothing written yet */
+export interface TcapFile extends TcapRecord { path: string; file: string }
+/** a .tcap written out, or the FIR as an IR .wav */
+export interface TcapExport { file: string }
+
 // ---------------------------------------------------------------- user IRs (waveod_studio/irs.py)
 export interface IrSlot { slot: number; name: string; used: boolean; samples: number[] | null }
 /** a .wav as a slot would hold it (webapp.ir_preview) */

@@ -322,11 +322,30 @@ block plays one (the tone capture engine block, `engine/tonecap_block.c`, [block
 damaged record is not a capture — a preset that held it resolves as missing and passes the signal, and the block's
 own `init` refuses a bad CRC if the data does reach it.
 
-waveod Studio lists, reads and writes the 50 slots through the editor protocol (protocol 25,
-`editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)): `0x1F000030` lists the 50 slots
-in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads one back as its 1184-byte
-record and `0x1F000032` writes one, checking the header and its CRC before it suspends the flash and rebuilding the
-chain afterwards so the preset in play picks the capture up.
+waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads one and writes one (protocol 25,
+`editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal wizard's
+counterpart, not a second capture flow (capturing needs the real rig on the pedal).
+`0x1F000030` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads
+one back as its 1184-byte record and `0x1F000032` writes one, checking the header and its CRC before it suspends the
+flash and rebuilding the chain afterwards so the preset in play picks the capture up. The screen shows each slot's
+mode and name and, for the picked one, the record's own fields (mode, name, the source model and its id, the level
+trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap FIR. Its three file
+actions:
+
+- **Export `.tcap`** — the record's 1184 bytes as the bank keeps them (header, CRC and taps;
+  `studio/waveod_studio/tcap.py`). It is the file the screen also imports: a `.tcap` is accepted only with its magic
+  `TCAP`, version 1, `taps_log2` 9 and a CRC matching the header and the taps, and anything else is refused with the
+  reason and nothing written.
+- **Export the FIR `.wav`** — the 512 taps as an IR `.wav` the **IRs** screen imports: 44.1 kHz, mono, 16-bit PCM,
+  the taps exactly as the Clone block convolves them (Q15, tap 0 first, the same polarity, nothing normalised, no
+  pre-roll shift), so its samples are the record's taps bit for bit. It is 11.6 ms long: the IRs screen zero-pads it
+  to its own 1024-sample slot, which is the same filter with a shorter tail. The record's `level_db` is not in the
+  `.wav` — the block's Volume knob carries it (Apply writes it there), so the file holds the curve's shape, not the
+  captured loudness.
+- **Import a `.tcap` into a slot** — the file is checked and shown before anything is written, and the sheet names
+  what the slot loses (its occupant's name and mode), as the NAM screen's does; the name is edited there (17
+  characters) and the CRC is computed again over the record written. The pedal checks it once more.
+
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the
 area, so going back to it loses the calibration and the 50 captures, exactly as it loses waveod's effect library
