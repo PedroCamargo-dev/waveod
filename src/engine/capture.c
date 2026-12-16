@@ -18,6 +18,7 @@
 #include <math.h>
 #include <string.h>
 
+#define EQ_TAKE_SECONDS 10.0f               /* the Stomp/Amp take's nominal length: the bar, not the end of the take */
 #define SWEEP_SECONDS  0.5f
 #define SWEEP_SAMPLES  22050                  /* 0.5 s at AUDIO_RATE; precomputed in the main loop */
 #define TAIL_SECONDS   0.6f
@@ -519,6 +520,10 @@ void capture_audio_return(const float *ret, int frames)
         cap.info.progress = (uint8_t)(progress > 100u ? 100u : progress);
         if (cap.received >= cap.take_samples)
             set_phase(CAP_ANALYZE);             /* the whole sweep and 0.6 s of its response are in the ring */
+    } else {
+        /* the player decides when to stop; the bar shows how much of the nominal window is in */
+        uint32_t progress = (uint32_t)(cap.received * 100u / (uint32_t)(EQ_TAKE_SECONDS * AUDIO_RATE));
+        cap.info.progress = (uint8_t)(progress > 100u ? 100u : progress);
     }
 }
 
