@@ -86,9 +86,9 @@
 
 /* the grid, in the graph */
 #define X0           46
-#define PITCH        66                     /* at ROUTE_COLS columns; it shrinks as the grid grows */
-#define BW           59                     /* at ROUTE_COLS columns */
-#define PITCH_SPAN   396                    /* the room the columns share (X0 to the last cell + its width) */
+#define PITCH        66                     /* the size of a column; a wider grid scrolls, it does not shrink */
+#define BW           59
+#define GRID_VIS     6                      /* the columns on the screen at once */
 #define CH2          50                     /* two rows: the cells' height */
 #define ROW_GAP      16                     /* the corridor between the rows: the wire and the ◆ live in it */
 #define R1           (CH2 + ROW_GAP)        /* row 2's top */
@@ -204,18 +204,19 @@ static int pos_of(const struct ui_ctx *ui, int slot)
    diamonds (shown, their row, column and x; two in one gap stand side by side). */
 static struct {
     int rows;
-    int cols;                               /* the grid's columns: the pitch shrinks as it grows */
+    int cols;                               /* the grid's columns (the preset's); six show at a time */
+    int off;                                /* the first column on the screen */
     int branch;                             /* the parallel chain: lane B runs under lane A */
     struct route_ends e[ROUTE_ROWS];
     int jshown[JOINTS], jrow[JOINTS], jcol[JOINTS], jx[JOINTS];
 } view = { .rows = 2, .cols = ROUTE_COLS };
 
-static int pitch_w(void) { return view.cols > 0 ? PITCH_SPAN / view.cols : PITCH; }
-static int bw_w(void) { return pitch_w() - 7; }
+static int pitch_w(void) { return PITCH; }
+static int bw_w(void) { return BW; }
 
 static int cell_x(int cell)
 {
-    return X0 + cell % view.cols * pitch_w();
+    return X0 + (cell % view.cols - view.off) * pitch_w();
 }
 
 static int cell_h(void)
@@ -252,7 +253,7 @@ static int cell_y(int cell)
 
 static int gap_x(int g)                     /* between columns g-1 and g */
 {
-    return X0 + g * pitch_w() - (pitch_w() - bw_w() + 1) / 2;
+    return X0 + (g - view.off) * pitch_w() - (pitch_w() - bw_w() + 1) / 2;
 }
 
 static void look(const struct ui_ctx *ui)
@@ -280,6 +281,33 @@ static void look(const struct ui_ctx *ui)
                 view.jx[a] -= 5;
                 view.jx[b] += 5;
             }
+}
+
+/* the column the selection is on: a block's, a diamond's or a row's end (0) */
+static int sel_col(const struct ui_ctx *ui)
+{
+    const struct preset_route *r = route(ui);
+    switch (sel.kind) {
+    case SEL_CELL: return sel.cell % (r->cols ? r->cols : ROUTE_COLS);
+    case SEL_SPLIT: return r->split;
+    case SEL_MERGE: return r->merge > 0 ? r->merge - 1 : 0;
+    case SEL_SPLIT3: return r->in[2].col;
+    case SEL_MERGE3: return r->out[2].col;
+    default: return 0;
+    }
+}
+
+/* the window scrolls to keep the selection on the screen (six columns at a time) */
+static void follow_sel(const struct ui_ctx *ui)
+{
+    int c = sel_col(ui), of = view.off;
+    if (c < of)
+        of = c;
+    else if (c >= of + GRID_VIS)
+        of = c - GRID_VIS + 1;
+    if (of > view.cols - GRID_VIS)
+        of = view.cols - GRID_VIS;
+    view.off = of < 0 ? 0 : of;
 }
 
 /* a row's end on the screen: 0 = none (the row is off, or row 2 goes on from it), 1 = a pill, 2 = a ring */
@@ -1380,8 +1408,9 @@ static void refresh_wires(struct ui_ctx *ui)
 
     int h = cell_h() + 8;
     for (int j = 0; j < JOINTS; j++) {
-        show(s.joint_hit[j], view.jshown[j]);
-        if (!view.jshown[j])
+        int on = view.jshown[j] && view.jcol[j] >= view.off && view.jcol[j] <= view.off + GRID_VIS;
+        show(s.joint_hit[j], on);
+        if (!on)
             continue;
         int lit = !drag.active && (sel.kind == joint_sel[j] || drag.joint == j);
         lv_obj_set_pos(s.joint_hit[j], view.jx[j] - JOINT_W / 2, wire_y(view.jrow[j]) - h / 2);
@@ -1411,9 +1440,11 @@ static void refresh_cells(struct ui_ctx *ui)
         lv_obj_set_pos(s.gap_bar, gap_x(o->gap) - 1, cell_y(o->row * view.cols));
         lv_obj_set_height(s.gap_bar, cell_h());
     }
-    if (s.laid != view.rows || s.laid_cols != view.cols) {   /* the rows or the columns changed: place them again */
+    static uint8_t laid_off = 0xFF;
+    if (s.laid != view.rows || s.laid_cols != view.cols || laid_off != view.off) {   /* place them again */
         s.laid = (uint8_t)view.rows;
         s.laid_cols = (uint8_t)view.cols;
+        laid_off = (uint8_t)view.off;
         for (int c = 0; c < ROUTE_CELLS; c++) {
             tile_named_place(&s.cells[c], cell_x(c), cell_y(c), bw_w(), cell_h());
             show(s.cells[c].t.box, c < view.rows * view.cols);
@@ -1421,8 +1452,9 @@ static void refresh_cells(struct ui_ctx *ui)
     }
     for (int c = 0; c < view.rows * view.cols; c++) {
         struct tile_named *n = &s.cells[c];
-        if (route_lane(&p->route, c) == ROUTE_HIDDEN) {     /* the branch: row 2 outside it has no cells */
-            show(n->t.box, 0);
+        int col = c % view.cols;
+        if (route_lane(&p->route, c) == ROUTE_HIDDEN || col < view.off || col >= view.off + GRID_VIS) {
+            show(n->t.box, 0);                  /* no lane there, or it is off the window: not drawn */
             continue;
         }
         show(n->t.box, 1);
@@ -1845,6 +1877,7 @@ static void refresh(struct ui_ctx *ui)
         }
     }
     top_bar_tabs(SCR_CHAIN);
+    follow_sel(ui);                                 /* the grid's window follows the selection */
     look(ui);
     sync_selection(ui);
     int slot = selected_slot(ui);
