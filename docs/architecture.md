@@ -398,7 +398,9 @@ Cabinet / IR (F1), Stomp and Amp (F2) and Guitar / Acoustic (F3).
   analysis needs 411 548 B (about 411 KB: the cabinet path's 280 912 — the PSD 51 256, the minimum phase 30 736,
   the precomputed sweep 88 200 and the deconvolver 110 720 — plus the EQ path's 130 636: the two PSDs, the
   6 x 1025 float spectra — the Guitar mode keeps the target take while the second reuses the pair — the 113-point
-  curve and the 512-tap FIR in float and int16), which the OCRAM does not have. A build without
+  curve and the 512-tap FIR in float and int16), which the OCRAM does not have. `capture_poll`, its entry point,
+  runs from the SDRAM text (`SDRAM_FUNC`, 11 296 B): the ITCM is kept for the audio path, and the full firmware
+  does not have the room the two-take analysis takes. A build without
   the looper (no `WAVEOD_ENABLE_LOOPER_DRUM`) gets an `SDRAM_BSS` area of its own, and the 16384-sample return and
   source rings (64 KB each) are statics in both. The lease is why a recorded loop refuses a capture and why the
   looper cannot start during one.

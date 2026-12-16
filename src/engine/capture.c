@@ -520,7 +520,10 @@ static void reset_guit_take(int take)
     cap.info.progress = 0;
 }
 
-void capture_poll(void)
+/* The analysis, main loop only (the hooks below - capture_audio_input, capture_audio_slot, capture_audio_return,
+   capture_sweep and capture_owns_output - are the audio interrupt's and stay in the ITCM): in SDRAM like the screens,
+   because the ITCM is kept for the audio path and the full firmware needs the room the Guitar mode takes. */
+SDRAM_FUNC void capture_poll(void)
 {
     if (cap.info.mode == CAP_CAB && cap.analysis &&
         (cap.phase == CAP_RUN || cap.phase == CAP_ANALYZE)) {
