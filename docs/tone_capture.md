@@ -14,7 +14,6 @@ was last used in); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the
 (the target instrument, then the player's own), a correction curve between them, saved in the tone capture bank and
 applied at the head of the chain. All four cards run their whole flow.
 
-
 ## The wizard
 
 ```

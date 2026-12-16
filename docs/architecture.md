@@ -394,9 +394,10 @@ Cabinet / IR (F1), Stomp and Amp (F2) and Guitar / Acoustic (F3).
   record (a 160-byte header and 512 int16 taps) through `tcap_put` plus `rig_rebuild`, so the preset in play picks
   it up. The loopback calibration (`capture_calibrate`, `capture_cal_save`) goes to the same bank and divides the
   converters and the cable out of later captures.
-- **Its code**: `capture_poll`, the analysis (11 KB of ITCM before the Guitar mode, which is the fork's
-  `fw-full` that needs the room), runs from the SDRAM text section like the screens (`SDRAM_FUNC`,
-  `platform/sdram.h`); the audio hooks stay in ITCM with the rest of the interrupt's code.
+- **Its code**: `capture_poll`, the analysis (11 KB, main loop only), runs from the SDRAM text section like the
+  screens (`SDRAM_FUNC`, `platform/sdram.h`): ITCM is the audio path's, and the full firmware needed the room the
+  Guitar mode takes. The audio hooks stay in ITCM with the interrupt's code. The full firmware has ~7 KB of ITCM
+  left — new ITCM code must be checked against `fw-full`, not only `fw-lite`.
 - **Its memory** is the looper's SDRAM buffer, leased through `looper_scratch` while the looper is empty: the
   analysis needs 411 548 B (about 411 KB: the cabinet path's 280 912 — the PSD 51 256, the minimum phase 30 736,
   the precomputed sweep 88 200 and the deconvolver 110 720 — plus the EQ path's 130 636: the two PSDs, the
