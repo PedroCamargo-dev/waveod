@@ -44,6 +44,13 @@ void capture_get(struct capture_info *out);
 int capture_result_fir(float *taps, int n, float *level_db);
 int capture_result_ir(float *ir, int n, int *peak);
 
+/* The EQ modes' correction curve, |H(f)| in dB: `n` (<= CAP_CURVE_POINTS) values log-spaced from 30 Hz to 18 kHz,
+   the curve dsp/eqmatch.h's eqmatch_curve measured and minphase turned into the taps — what the Result page draws
+   (a band of +-24 dB). It carries the shape only: the level trim is `level_db`, separate. 0, or -1 when there is no
+   finished EQ take. */
+#define CAP_CURVE_POINTS 113                /* the Result page's columns */
+int capture_result_curve(float *db, int n);
+
 /* --- the CAB result in a user IR slot (F1) --- */
 
 #define CAP_IR_TAPS     1024                /* the user IR's samples (ir_fs.h IRFS_USER_DATA is 4 bytes each) */

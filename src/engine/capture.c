@@ -53,6 +53,7 @@ struct capture_analysis {
     float eq_target[PSD_BINS];                /* psd_power's output for the target ... */
     float eq_source[PSD_BINS];                /* ... and for the source */
     float eq_mag[PSD_BINS];                   /* the correction in dB, then its linear magnitude */
+    float eq_curve_db[CAP_CURVE_POINTS];      /* the same curve, log-spaced 30 Hz-18 kHz, for the result page */
     float eq_fir[MINPHASE_TAPS];              /* minphase_fir's output */
     int16_t eq_taps[TCAP_TAPS];               /* the same, quantised as the TCAP record stores it */
     float eq_level_db, eq_boost_db, eq_cut_db;
@@ -63,7 +64,8 @@ struct capture_analysis {
 #define MINPHASE_BYTES  (sizeof(uint32_t) * MINPHASE_MEM_WORDS(PSD_BINS))
 #define SWEEP_BYTES     (sizeof(float) * SWEEP_SAMPLES)
 #define DECONV_BYTES    (sizeof(struct deconv) + sizeof(uint32_t) * DECONV_MEM_WORDS(DECONV_BLOCK))
-#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (5 * PSD_BINS + MINPHASE_TAPS) + sizeof(int16_t) * TCAP_TAPS)
+#define EQ_BYTES        (2 * PSD_BYTES + sizeof(float) * (5 * PSD_BINS + CAP_CURVE_POINTS + MINPHASE_TAPS) + \
+                         sizeof(int16_t) * TCAP_TAPS)
 #define ANALYSIS_BYTES  (PSD_BYTES + MINPHASE_BYTES + SWEEP_BYTES + DECONV_BYTES + EQ_BYTES)
 
 _Static_assert(sizeof(struct capture_analysis) >= ANALYSIS_BYTES,
@@ -346,6 +348,11 @@ static int eq_finish(void)
     }
     a->eq_boost_db = boost;
     a->eq_cut_db = cut;
+    for (int i = 0; i < CAP_CURVE_POINTS; i++) {        /* the page's log-spaced view of the same curve */
+        float hz = EQMATCH_LO_HZ * powf(EQMATCH_HI_HZ / EQMATCH_LO_HZ, (float)i / (float)(CAP_CURVE_POINTS - 1));
+        int k = (int)(hz * (float)PSD_N / (float)AUDIO_RATE + 0.5f);
+        a->eq_curve_db[i] = a->eq_mag[k < PSD_BINS ? k : PSD_BINS - 1];
+    }
     a->eq_level_db = tsum > 0.0f && ssum > 0.0f ? POW_DB_PER_LOG * logf(tsum / ssum) : 0.0f;
     for (int k = 0; k < PSD_BINS; k++)
         a->eq_mag[k] = expf(a->eq_mag[k] * (LN10_F / 20.0f));    /* dB -> the linear magnitude minphase_fir wants */
@@ -442,6 +449,15 @@ int capture_result_fir(float *taps, int n, float *level_db)
         taps[i] = (float)cap.analysis->eq_taps[i] * (1.0f / TAP_SCALE);
     if (level_db)
         *level_db = cap.analysis->eq_level_db;
+    return 0;
+}
+
+int capture_result_curve(float *db, int n)
+{
+    if (!db || n < 1 || n > CAP_CURVE_POINTS || cap.phase != CAP_READY || cap.info.mode == CAP_CAB || !cap.analysis)
+        return -1;
+    for (int i = 0; i < n; i++)                         /* n == CAP_CURVE_POINTS in practice: the page's points */
+        db[i] = cap.analysis->eq_curve_db[i * (CAP_CURVE_POINTS - 1) / (n > 1 ? n - 1 : 1)];
     return 0;
 }
 
