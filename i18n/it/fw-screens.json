@@ -355,5 +355,12 @@
   "fw.capture_scr.capturing_amp": "Cattura dell'ampli",
   "fw.capture_scr.overwrite_warning_tcap": "Questo slot è occupato. Salva di nuovo per confermare la sostituzione della cattura.",
   "fw.capture_scr.overwrite_confirm_tcap": "Sostituire la cattura in questo slot? La precedente non può essere recuperata qui.",
-  "fw.capture_scr.page_name_tcap": "Nome della cattura"
+  "fw.capture_scr.page_name_tcap": "Nome della cattura",
+  "fw.capture_scr.page_warn": "Avviso",
+  "fw.capture_scr.warn_title": "Modifiche non salvate",
+  "fw.capture_scr.warn_hint": "Questo preset ha modifiche non salvate. La cattura monta una catena temporanea e poi ricarica il preset: quelle modifiche andrebbero perse. Salva prima il preset o continua comunque.",
+  "fw.capture_scr.warn_continue": "Continua comunque",
+  "fw.capture_scr.wiring_amp_title": "Collega l'ampli",
+  "fw.capture_scr.wiring_amp": "Cosa arriva al RETURN: l'invio FX dell'ampli · una loadbox / DI sulla sua uscita altoparlante · un microfono e il suo pre. Il pedale manda la chitarra nell'ampli e confronta ciò che torna.",
+  "fw.capture_scr.name_hint_tcap": "A: modifica nome · massimo 17 caratteri"
 }

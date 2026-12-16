@@ -355,5 +355,12 @@
   "fw.capture_scr.capturing_amp": "Verstärker wird aufgenommen",
   "fw.capture_scr.overwrite_warning_tcap": "Dieser Platz ist belegt. Zum Bestätigen des Ersetzens erneut speichern.",
   "fw.capture_scr.overwrite_confirm_tcap": "Die Aufnahme auf diesem Platz ersetzen? Die vorherige ist hier nicht wiederherstellbar.",
-  "fw.capture_scr.page_name_tcap": "Name der Aufnahme"
+  "fw.capture_scr.page_name_tcap": "Name der Aufnahme",
+  "fw.capture_scr.page_warn": "Hinweis",
+  "fw.capture_scr.warn_title": "Ungespeicherte Änderungen",
+  "fw.capture_scr.warn_hint": "Dieses Preset hat ungespeicherte Änderungen. Die Aufnahme baut eine temporäre Kette und lädt das Preset danach neu: die Änderungen gingen verloren. Zuerst speichern oder trotzdem fortfahren.",
+  "fw.capture_scr.warn_continue": "Trotzdem fortfahren",
+  "fw.capture_scr.wiring_amp_title": "Verstärker anschließen",
+  "fw.capture_scr.wiring_amp": "Was am RETURN ankommt: der FX-Send des Verstärkers · eine Loadbox / DI am Lautsprecherausgang · ein Mikrofon und sein Vorverstärker. Das Pedal schickt die Gitarre in den Verstärker und vergleicht, was zurückkommt.",
+  "fw.capture_scr.name_hint_tcap": "A: Name bearbeiten · höchstens 17 Zeichen"
 }

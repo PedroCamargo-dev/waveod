@@ -355,5 +355,12 @@
   "fw.capture_scr.capturing_amp": "Capturing the amp",
   "fw.capture_scr.overwrite_warning_tcap": "This slot is occupied. Save once more to confirm that its capture will be replaced.",
   "fw.capture_scr.overwrite_confirm_tcap": "Replace the capture in this slot? The previous one cannot be recovered here.",
-  "fw.capture_scr.page_name_tcap": "Capture name"
+  "fw.capture_scr.page_name_tcap": "Capture name",
+  "fw.capture_scr.page_warn": "Note",
+  "fw.capture_scr.warn_title": "Unsaved changes",
+  "fw.capture_scr.warn_hint": "This preset has edits that were not saved. The capture builds a temporary chain and then reloads the preset: those edits would be lost. Save the preset first, or continue anyway.",
+  "fw.capture_scr.warn_continue": "Continue anyway",
+  "fw.capture_scr.wiring_amp_title": "Wire the amp",
+  "fw.capture_scr.wiring_amp": "What reaches RETURN: the amp FX send · a loadbox / DI on its speaker out · a microphone and its preamp. The pedal sends the guitar into the amp and compares what comes back.",
+  "fw.capture_scr.name_hint_tcap": "A: edit name · 17 characters maximum"
 }

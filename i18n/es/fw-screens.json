@@ -355,5 +355,12 @@
   "fw.capture_scr.capturing_amp": "Capturando el amplificador",
   "fw.capture_scr.overwrite_warning_tcap": "Esta ranura está ocupada. Guarda otra vez para confirmar la sustitución de su captura.",
   "fw.capture_scr.overwrite_confirm_tcap": "¿Sustituir la captura de esta ranura? La anterior no se puede recuperar aquí.",
-  "fw.capture_scr.page_name_tcap": "Nombre de la captura"
+  "fw.capture_scr.page_name_tcap": "Nombre de la captura",
+  "fw.capture_scr.page_warn": "Aviso",
+  "fw.capture_scr.warn_title": "Cambios sin guardar",
+  "fw.capture_scr.warn_hint": "Este preset tiene cambios sin guardar. La captura monta una cadena temporal y luego recarga el preset: esos cambios se perderían. Guarda el preset primero o continúa igual.",
+  "fw.capture_scr.warn_continue": "Continuar igual",
+  "fw.capture_scr.wiring_amp_title": "Conecta el amplificador",
+  "fw.capture_scr.wiring_amp": "Lo que llega a RETURN: el envío de FX del amplificador · una loadbox / DI en su salida de altavoz · un micrófono y su previo. El pedal manda la guitarra al amplificador y compara lo que vuelve.",
+  "fw.capture_scr.name_hint_tcap": "A: editar nombre · 17 caracteres como máximo"
 }

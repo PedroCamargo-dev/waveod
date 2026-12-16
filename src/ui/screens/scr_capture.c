@@ -47,7 +47,7 @@
 #define GRAPH_W      TEXT_W
 #define GRAPH_H      96
 #define GRAPH_POINTS 113
-#define CAP_NAME_MAX     IR_NAME_LEN     /* 16, the IR slot's and the capture's name */
+#define NAME_BUF         (TCAP_NAME_LEN + 1)    /* a name and its NUL: 16 for an IR, 17 for a capture */
 
 #define FIELD_Y      BODY_Y
 #define FIELD_H      36
@@ -65,7 +65,8 @@
 #define SRC_ROW_H    36
 #define SRC_ROWS     3
 
-enum page { P_MODE, P_SOURCE, P_MONITOR, P_WIRING, P_LEVEL, P_CAPTURE, P_RESULT, P_SAVE, P_APPLY, P_CAL, P_NAME };
+enum page { P_MODE, P_SOURCE, P_MONITOR, P_WIRING, P_LEVEL, P_CAPTURE, P_RESULT, P_SAVE, P_APPLY, P_CAL, P_WARN,
+            P_NAME };
 enum { K_CHARS = 40, K_SHIFT = K_CHARS, K_SPACE, K_BACK, K_OK, K_COUNT };
 
 static const char *const letters[4] = { "1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM.'/" };
@@ -84,9 +85,10 @@ static struct {
     lv_obj_t *mon_box, *mon_text, *mon_sub, *apply_box, *apply_text, *apply_sub;
     lv_obj_t *field, *field_text, *caret, *count;
     lv_obj_t *keys[K_COUNT], *labels[K_COUNT];
-    float ir[CAP_IR_TAPS];                   /* the result's curve: the CAB IR's 1024 taps or the correction's 512 */
+    float ir[CAP_IR_TAPS];                   /* the CAB result: the IR's 1024 taps */
+    float curve[GRAPH_POINTS];               /* the EQ result: the correction |H(f)| in dB, 30 Hz-18 kHz */
     struct tcap_header hdr;                  /* the capture saved on the save page, for the apply page */
-    char name[CAP_NAME_MAX + 1];
+    char name[NAME_BUF];
     char src_name[24];
     enum page page;
     int mode;                                /* CAP_CAB, CAP_STOMP or CAP_AMP */
@@ -95,7 +97,7 @@ static struct {
     int src_sel, src_top;
     int slot, selected, lower;
     int tcap_slot, tcap_saved;
-    int chain_built, monitor;
+    int chain_built, monitor, was_dirty;
     int calibrating, error, confirm, graph_ready;
     float return_peak, source_peak;
     uint8_t seen_phase, seen_progress;
@@ -106,6 +108,12 @@ static struct {
 static int is_eq(void)
 {
     return s.mode == CAP_STOMP || s.mode == CAP_AMP;
+}
+
+/* how long the name may be: the User IR slot's 16 characters, or the capture header's 17 */
+static int name_max(void)
+{
+    return is_eq() ? TCAP_NAME_LEN : IR_NAME_LEN;
 }
 
 static void show(lv_obj_t *o, int on)
@@ -140,7 +148,7 @@ static void type_key(int k)
 {
     size_t len = strlen(s.name);
     if (k < K_CHARS || k == K_SPACE) {
-        if ((int)len < CAP_NAME_MAX && !(k == K_SPACE && len == 0)) {
+        if ((int)len < name_max() && !(k == K_SPACE && len == 0)) {
             s.name[len] = k == K_SPACE ? ' ' : key_char(k);
             s.name[len + 1] = 0;
         }
@@ -221,6 +229,10 @@ static void enter_flow(struct ui_ctx *ui, int mode)
 {
     s.mode = mode;
     s.error = 0;
+    if (mode != CAP_CAB && s.was_dirty) {    /* leaving the wizard reloads the preset: the edits go with it */
+        set_page(ui, P_WARN);
+        return;
+    }
     drop_chain(ui);                          /* a chain from a flow that was left goes first */
     if (mode == CAP_CAB) {
         set_page(ui, P_WIRING);
@@ -440,10 +452,11 @@ static void primary(struct ui_ctx *ui)
         if (use_source(ui, s.src_sel) != 0)
             ui_toast(T(MSG_CAPTURE_SCR_NO_ROOM));
         else
-            set_page(ui, P_MONITOR);
+            set_page(ui, s.mode == CAP_AMP ? P_WIRING : P_MONITOR);
         break;
     case P_MONITOR: set_page(ui, P_LEVEL); break;
-    case P_WIRING:  set_page(ui, P_LEVEL); break;
+    case P_WIRING:  set_page(ui, is_eq() ? P_MONITOR : P_LEVEL); break;
+    case P_WARN:    s.was_dirty = 0; enter_flow(ui, s.mode); break;
     case P_LEVEL:   start_take(ui, 0); break;
     case P_CAPTURE:
         if (info.phase == CAP_RUN) {
@@ -488,7 +501,7 @@ static void ab_toggle(struct ui_ctx *ui)
 
 static void secondary(struct ui_ctx *ui)
 {
-    if (s.page == P_MODE || s.page == P_WIRING) {
+    if (s.page == P_MODE || (s.page == P_WIRING && s.mode == CAP_CAB)) {
         capture_cancel();                       /* a finished take is not this page's: drop it rather than show it */
         s.calibrating = 0;
         s.return_peak = 0;                      /* the last level was another rig's: the loopback is not measured yet */
@@ -498,8 +511,12 @@ static void secondary(struct ui_ctx *ui)
             ab_toggle(ui);                      /* the clone's curve against the real pedal, live */
         else
             start_take(ui, 0);
+    } else if (s.page == P_WIRING) {
+        set_page(ui, P_SOURCE);              /* the Amp's wiring: back to the model */
     } else if (s.page == P_SOURCE) {
         drop_chain(ui);
+        set_page(ui, P_MODE);
+    } else if (s.page == P_WARN) {
         set_page(ui, P_MODE);
     } else if (s.page == P_MONITOR) {
         ab_toggle(ui);
@@ -517,8 +534,9 @@ static void back(struct ui_ctx *ui)
     switch (s.page) {
     case P_NAME:    set_page(ui, P_SAVE); return;
     case P_SOURCE:  drop_chain(ui); set_page(ui, P_MODE); return;
-    case P_MONITOR: set_page(ui, P_SOURCE); return;
-    case P_WIRING:  set_page(ui, P_MODE); return;
+    case P_MONITOR: set_page(ui, s.mode == CAP_AMP ? P_WIRING : P_SOURCE); return;
+    case P_WIRING:  set_page(ui, s.mode == CAP_AMP ? P_SOURCE : P_MODE); return;
+    case P_WARN:    set_page(ui, P_MODE); return;
     case P_LEVEL:   set_page(ui, is_eq() ? P_MONITOR : P_WIRING); return;
     case P_CAPTURE: capture_cancel(); set_page(ui, P_LEVEL); return;
     case P_RESULT:  set_page(ui, P_LEVEL); return;
@@ -765,6 +783,7 @@ static void enter(struct ui_ctx *ui)
     capture_apply_calibration(1);            /* no stored calibration: the engine proceeds uncorrected */
     s.page = P_MODE;
     s.mode = CAP_CAB;
+    s.was_dirty = ui->rig->dirty;            /* the wizard builds on the preset: the flow says so if it has edits */
     s.slot = 0;
     char old[IR_FS_NAME_LEN + 1];
     while (s.slot < IR_USER_COUNT - 1 && slot_occupied(old))
@@ -806,8 +825,19 @@ static void load_graph(void)
     int n = is_eq() ? TCAP_TAPS : CAP_IR_TAPS;
     int ok;
     if (is_eq()) {
-        float level = 0;
-        ok = capture_result_fir(s.ir, TCAP_TAPS, &level) == 0;
+        /* |H(f)| in dB over the page's columns: the curve minphase turned into the taps (the design's plot) */
+        ok = capture_result_curve(s.curve, GRAPH_POINTS) == 0;
+        if (ok) {
+            for (int p = 0; p < GRAPH_POINTS; p++) {
+                float db = s.curve[p];
+                db = db > 24.0f ? 24.0f : db < -24.0f ? -24.0f : db;
+                s.graph_points[p].x = p * (GRAPH_W - 4) / (GRAPH_POINTS - 1) + 2;
+                s.graph_points[p].y = GRAPH_H / 2 - (int)(db * (float)(GRAPH_H / 2 - 5) / 24.0f + (db >= 0 ? 0.5f : -0.5f));
+            }
+            lv_line_set_points(s.graph_line, s.graph_points, GRAPH_POINTS);
+            s.graph_ready = 1;
+            return;
+        }
     } else {
         ok = capture_result_ir(s.ir, CAP_IR_TAPS, &direct) == 0;
     }
@@ -885,7 +915,7 @@ static void visibility(void)
     show(s.save_hint, save);
     show(s.primary, !name);
     show(s.secondary, s.page == P_MODE || s.page == P_SOURCE || s.page == P_MONITOR || s.page == P_WIRING ||
-                      s.page == P_RESULT || s.page == P_APPLY || s.page == P_CAL);
+                      s.page == P_RESULT || s.page == P_APPLY || s.page == P_CAL || s.page == P_WARN);
     show(s.field, name);
     for (int k = 0; k < K_COUNT; k++)
         show(s.keys[k], name);
@@ -924,7 +954,7 @@ static void refresh_name(void)
 {
     char count[32];
     size_t len = strlen(s.name);
-    lv_snprintf(count, sizeof count, T(MSG_NAME_COUNT), (int)len, CAP_NAME_MAX);
+    lv_snprintf(count, sizeof count, T(MSG_NAME_COUNT), (int)len, name_max());
     theme_set_text(s.count, count);
     lv_obj_align(s.count, LV_ALIGN_RIGHT_MID, -FIELD_PAD, 0);
     lv_obj_update_layout(s.count);
@@ -934,7 +964,7 @@ static void refresh_name(void)
     theme_set_text(s.field_text, s.name);
     lv_obj_set_width(s.field_text, w > 0 ? w : 1);
     lv_obj_set_x(s.caret, FIELD_PAD + (len ? w + 2 : 0));
-    theme_set_bg(s.caret, (int)len < CAP_NAME_MAX ? C_ACCENT : C_QUIET);
+    theme_set_bg(s.caret, (int)len < name_max() ? C_ACCENT : C_QUIET);
     for (int k = 0; k < K_CHARS; k++) {
         char c[2] = { key_char(k), 0 };
         theme_set_text(s.labels[k], c);
@@ -980,7 +1010,7 @@ static void refresh(struct ui_ctx *ui)
         [P_LEVEL] = MSG_CAPTURE_SCR_PAGE_LEVEL, [P_CAPTURE] = MSG_CAPTURE_SCR_PAGE_CAPTURE,
         [P_RESULT] = MSG_CAPTURE_SCR_PAGE_RESULT, [P_SAVE] = MSG_CAPTURE_SCR_PAGE_SAVE,
         [P_APPLY] = MSG_CAPTURE_SCR_PAGE_APPLY, [P_CAL] = MSG_CAPTURE_SCR_PAGE_CAL,
-        [P_NAME] = MSG_CAPTURE_SCR_PAGE_NAME,
+        [P_WARN] = MSG_CAPTURE_SCR_PAGE_WARN, [P_NAME] = MSG_CAPTURE_SCR_PAGE_NAME,
     };
     top_bar_sub_note(T(MSG_CAPTURE_SCR_TITLE),
                      T(s.page == P_NAME && is_eq() ? MSG_CAPTURE_SCR_PAGE_NAME_TCAP : notes[s.page]));
@@ -1015,10 +1045,17 @@ static void refresh(struct ui_ctx *ui)
         theme_set_text(s.mon_sub, s.monitor ? T(MSG_CAPTURE_SCR_LISTEN_TARGET_SUB) : s.src_name);
         break;
     case P_WIRING:
-        title = T(MSG_CAPTURE_SCR_WIRING_TITLE);
-        hint = T(MSG_CAPTURE_SCR_WIRING_CAB);
+        title = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_WIRING_AMP_TITLE : MSG_CAPTURE_SCR_WIRING_TITLE);
+        hint = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_WIRING_AMP : MSG_CAPTURE_SCR_WIRING_CAB);
         primary_text = T(MSG_CAPTURE_SCR_NEXT_LEVEL);
-        secondary_text = T(MSG_CAPTURE_SCR_CALIBRATE);
+        secondary_text = T(s.mode == CAP_AMP ? MSG_CAPTURE_SCR_BACK : MSG_CAPTURE_SCR_CALIBRATE);
+        break;
+    case P_WARN:
+        title = T(MSG_CAPTURE_SCR_WARN_TITLE);
+        hint = T(MSG_CAPTURE_SCR_WARN_HINT);
+        hint_col = C_ACCENT;
+        primary_text = T(MSG_CAPTURE_SCR_WARN_CONTINUE);
+        secondary_text = T(MSG_CAPTURE_SCR_CANCEL);
         break;
     case P_LEVEL:
         title = T(is_eq() ? MSG_CAPTURE_SCR_LEVEL_TITLE_EQ : MSG_CAPTURE_SCR_LEVEL_TITLE);
@@ -1090,7 +1127,7 @@ static void refresh(struct ui_ctx *ui)
         theme_set_text(s.slot_text, slot);
         theme_set_text(s.slot_sub, sub);
         theme_set_text(s.name_text, s.name);
-        theme_set_text(s.name_sub, T(MSG_CAPTURE_SCR_NAME_HINT));
+        theme_set_text(s.name_sub, T(is_eq() ? MSG_CAPTURE_SCR_NAME_HINT_TCAP : MSG_CAPTURE_SCR_NAME_HINT));
         hint = T(s.confirm ? (is_eq() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
                            : occupied ? (is_eq() ? MSG_CAPTURE_SCR_OVERWRITE_WARNING_TCAP
                                                  : MSG_CAPTURE_SCR_OVERWRITE_WARNING)

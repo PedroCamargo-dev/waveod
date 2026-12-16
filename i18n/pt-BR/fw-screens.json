@@ -355,5 +355,12 @@
   "fw.capture_scr.capturing_amp": "Capturando o amp",
   "fw.capture_scr.overwrite_warning_tcap": "Este slot está ocupado. Salve mais uma vez para confirmar a substituição da captura.",
   "fw.capture_scr.overwrite_confirm_tcap": "Substituir a captura deste slot? A anterior não poderá ser recuperada aqui.",
-  "fw.capture_scr.page_name_tcap": "Nome da captura"
+  "fw.capture_scr.page_name_tcap": "Nome da captura",
+  "fw.capture_scr.page_warn": "Aviso",
+  "fw.capture_scr.warn_title": "Alterações não salvas",
+  "fw.capture_scr.warn_hint": "Este preset tem alterações não salvas. A captura monta uma cadeia temporária e depois recarrega o preset: essas alterações seriam perdidas. Salve o preset primeiro ou continue mesmo assim.",
+  "fw.capture_scr.warn_continue": "Continuar mesmo assim",
+  "fw.capture_scr.wiring_amp_title": "Ligue o amp",
+  "fw.capture_scr.wiring_amp": "O que chega ao RETURN: o send de FX do amp · uma loadbox / DI na saída de falante · um microfone e seu pré. O pedal manda a guitarra ao amp e compara o que volta.",
+  "fw.capture_scr.name_hint_tcap": "A: editar nome · máximo de 17 caracteres"
 }
