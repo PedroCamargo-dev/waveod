@@ -1,30 +1,102 @@
 # Tone Capture
 
-The pedal measures a rig and plays it back. Four modes, of which one is implemented:
+The pedal measures a rig and plays it back. Four modes, of which three are implemented:
 
 | Mode | What it captures | How | Status |
 | --- | --- | --- | --- |
 | Guitar / Acoustic | the instrument plugged into the input | takes of the instrument, a correction curve for it | planned (F3) |
-| Stomp | a real drive / distortion pedal | an internal drive is the source; the correction between it and the pedal's return | planned (F2) |
-| Amp | a real amp through the FX loop | an internal amp is the source; the correction between it and the return | planned (F2) |
+| Stomp | a real drive / distortion pedal | an internal drive is the source; the correction between it and the pedal's return | **implemented (F2)** |
+| Amp | a real amp through its FX loop | an internal amp is the source; the correction between it and the return | **implemented (F2)** |
 | Cabinet / IR | a speaker and the microphone in front of it | a log sweep through a power amp, the mic through its preamp into RETURN | **implemented (F1)** |
 
 The wizard is the second setting of the GLOBAL screen's LATENCY card, under the latency test (its value reads
-`Cabinet / IR`); it opens `ui/screens/scr_capture.c`. The other three modes have cards of their own on its first
-page, greyed with "Coming soon" and not tappable: their engines and their block arrive with F2 (Stomp, Amp) and F3
-(Guitar), and the 50 stored captures fill then, so nothing on the pedal pretends otherwise. What F1 has is the
-measurement, the stored IR and the loopback calibration.
+`Cabinet / IR`); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic keeps its card greyed with "Coming soon" and
+not tappable: its engine and its block arrive with F3. The three other cards run their whole flow.
+
+## The wizard
+
+```
+Mode ─┬─ Cabinet / IR ─ Wiring ─ Level ─ Capture ─ Result ─ Save (IR)
+      ├─ Stomp ─────── Source ─ Monitor ─ Level ─ Capture ─ Result ─ Save ─ Apply
+      └─ Amp ───────── Source ─ Wiring ─ Monitor ─ Level ─ Capture ─ Result ─ Save ─ Apply
+Mode ─ Calibrate (the loopback, both kinds of capture)
+```
+
+| Page | What it shows | Buttons |
+|---|---|---|
+| Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR. Guitar is greyed with "Coming soon"; the chosen card is amber | Continue · Calibrate |
+| Source (Stomp / Amp) | the internal model the real one is compared with: `MENU_DRV` for Stomp, `MENU_AMP` for Amp, three rows at a time, MENU turns = model and MENU = choose | Choose · Back |
+| Wiring (Cabinet) | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the amber line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
+| Wiring (Amp) | what reaches RETURN: the amp's FX send · a loadbox / DI on its speaker out · a microphone and its preamp; the pedal sends the guitar into the amp and compares what comes back | Next: level · Back |
+| Monitor | A/B: "Source: the internal model" (heard through the outputs) against "Target: the FX return" (what the real pedal sends back) | Next: level · A/B |
+| Level | the RETURN meter for a cabinet, and for Stomp / Amp both meters (RETURN and SOURCE); the clipping warning and the instruction to start low | Measure |
+| Capture | the progress and the live meters; the main outputs are muted. Cabinet: the sweep plus 0.6 s. Stomp / Amp: play until Stop | Stop (Stomp / Amp) · Cancel / Try again |
+| Result | Cabinet: the IR's 1024 taps as a curve, "1024 taps · 23.2 ms", the peak, the direct sound's sample and time. Stomp / Amp: the correction's 512 taps, "Correction · 512 taps · 11.6 ms", the level trim, the largest boost and cut and the match (coherence) in %; A/B only here | Save IR · New capture (Cabinet); Save capture · A/B (Stomp / Amp) |
+| Save | the slot (User IR 1..20 or capture 1..50), its occupant, a name (16 characters for an IR, 17 for a capture, on the shared keyboard) and a second press to confirm replacing it | Save / Replace · Confirm replace |
+| Apply (Stomp / Amp) | "Capture saved": apply it to the preset the wizard ran on, or start a new preset with it | Apply to the current preset · Create preset |
+| Calibrate | the SEND → RETURN cable instruction, the meter and the progress of the calibration take | Measure loopback · Save calibration · Back |
+| Note | the unsaved-edits warning of a Stomp / Amp take | Continue anyway · Cancel |
+
+Controls: MENU press = the amber button; MENU turns (or knob 1) = the source model / the slot; SAVE = save there;
+A = the name page; EXIT or GLOBAL = one page back, cancelling a running take first (and leaving the screen cancels
+the session and releases the analysis' scratch). Touch: the cards, the list rows, the buttons, the slot and the name
+do the same. A take ignores the footswitches, preset saves, the drum machine and the controls' links while it owns
+the audio.
+
+### The temporary chain and the warning
+
+A Stomp or Amp capture compares the internal model with the real pedal responding to **the same input**. For that
+the pedal's SEND has to carry what enters the model, so the wizard mounts two blocks at the head of the preset
+while it measures (`model/tonecap.{h,c}`):
+
+```
+guitar -> [SND] -> [source model] -> the preset's blocks -> outputs        SEND -> real pedal -> RETURN
+```
+
+The SND block comes first and the source right after it; everything the preset had shifts along. The source
+follows the send: nothing after the source can reach it, and the send carries the dry guitar itself, not what an
+effect before it made of it. The result is validated before anything is measured (a SND immediately before the source, at
+the expected position, with the requested item); a preset without room for two more blocks is refused with the
+preset untouched ("No room: the chain needs two free blocks").
+
+Mounting and then giving the chain back means reloading the preset. A preset with unsaved edits loses them, so the
+wizard warns before it starts ("This preset has edits that were not saved. The capture builds a temporary chain and
+then reloads the preset: those edits would be lost. Save the preset first, or continue anyway."). The Cabinet / IR
+flow does not touch the preset and does not warn. Leaving the wizard without applying reloads the preset
+(`rig_load`, which drops the temporary chain and the edit mark); applying keeps the new chain and leaves the preset
+**edited**, to be saved with SAVE as usual.
+
+### Monitor
+
+`engine_monitor(1)` crossfades the **outputs** to the FX return over one block, exactly like the other fades, so
+A/B compares the internal model playing through the outputs with the real pedal's answer. The chain keeps running
+and the SEND keeps carrying the guitar, so the comparison is honest. The monitor is not in the SEND: whoever listens
+there (a real amp) does not hear the switch. The A/B is offered on the Monitor and the Result pages and is switched
+off when those pages are left.
+
+### Applying a capture
+
+**Apply to the current preset** turns the wizard's chain into the preset's own: the SND is removed, the source keeps
+its place with the knobs the take measured (from the header, not from the screen) and the capture's Clone item is
+inserted right after it with **Gain = 100**. The Clone entry's default of 50 would leave the block half dry, so the
+clone would never be heard alone; 100 is the capture by itself. The header's **level trim** is stored and shown on
+the Result page, but it is not written to a knob: the minimum-phase FIR normalises its overall gain away (its peak
+ends at 0.99), so the capture plays at the model's level and the trim is how much the Volume knob has to move to
+match the real rig (0.24 dB a step above 50, 0.48 below; the Result page's "Level" is that number). **Create preset**
+does the same on the first empty preset place and names it after the capture, showing its label ("31A") in the
+toast. Both leave the capture stored in the bank; the new preset is saved, the current one is left edited for the
+player to save.
 
 ## The cabinet / IR chain
 
 ```
    SEND ──────► power amp ──► speaker ──► cabinet
-                                             │
-                                         microphone
-                                             │
-                                         mic preamp
-                                             │
-   RETURN ◄──────────────────────────────────┘
+                                              │
+                                          microphone
+                                              │
+                                          mic preamp
+                                              │
+   RETURN ◄───────────────────────────────────┘
 ```
 
 The pedal is not in the guitar's path: it plays a measurement and listens to the result. The guitar is unplugged
@@ -65,6 +137,62 @@ for the take; it is the pedal's own send that feeds the power amp.
   write goes through `engine_flash_begin` / `engine_flash_end` and the catalog is rebuilt afterwards, so the new
   IR is in the IR menu at once; a Cab / User IR block plays it like any other User IR.
 
+## The Stomp and Amp capture
+
+```
+   guitar ► INPUT ─► [SND] ─► [internal drive / amp] ─► the rest of the preset ─► outputs
+                      │
+                      └──► the real pedal / amp ────► RETURN   (what it answers to the same guitar)
+```
+
+- **Wiring (Stomp).** The guitar into the pedal's INPUT; the pedal's SEND into the real pedal's input; the real
+  pedal's output into RETURN. The internal drive is the source; the correction between the model's output and what
+  the real pedal sends back becomes the clone.
+- **Wiring (Amp).** The guitar into the pedal's INPUT, so the SEND carries the guitar into the amp's input. What
+  reaches RETURN is the amp's FX send, or a loadbox / DI on its speaker output, or a microphone and its preamp. A
+  speaker output is never connected to the pedal's jacks, and the page shows that line.
+- **The take.** One take, two streams at once, through the hooks that already existed: `capture_audio_slot` (in the
+  chain, after the source block) meters the model's output into the 16384-sample source ring, and
+  `capture_audio_return` (the FX return read at the block's start) meters the real rig into the return ring.
+  `capture_poll` pushes the two rings as a pair into two Welch analysers (2048-sample Hann windows, 50 % overlap)
+  and accumulates the cross-spectrum beside the two PSDs; the take ends on **Stop**, so its length is the player's
+  (the progress bar is nominal over 10 s while it runs, and `capture_stop` enters the analysis). The outputs are
+  muted throughout, as for a cabinet.
+- **What it measures.** The correction is the frequency response of the target over the source, on the Welch
+  grid: the curve (`eqmatch_curve`, 1/12-octave smoothing, ±24 dB, 30 Hz-18 kHz), the level trim (10 log₁₀ of the
+  target's power over the source's, 30 Hz-18 kHz, after the correction) and a 512-tap minimum-phase FIR
+  (`minphase_fir`, the same 11.6 ms as the design). The result page draws the |H(f)| it measured over 113
+  log-spaced points, with the trim, the boost/cut extremes and the match.
+- **The gate is the real coherence.** Two different performances with similar spectra would fool a shape
+  comparison, so the gate is the magnitude coherence, per bin
+
+  ```
+  c(f) = |Σ T conj(S)| / sqrt(Σ|T|² Σ|S|²)
+  ```
+
+  (T the return's window spectrum, S the source's, over the take's windows), averaged over the bins whose centre
+  is in 100 Hz-8 kHz and clamped to [0,1]. The same event — any gain, any EQ, any constant delay — reads about 1;
+  two independent performances read about 1/√windows (0.18 for the 31 windows of a 0.74 s take, 0.175 measured)
+  and fail the 0.5 gate. Bins more than 90 dB under their side's band peak are skipped (their phase is the
+  numerical floor's). The shape comparison is still computed as a diagnostic in `capture_info.coherence`.
+- **The finite window.** The Hann taper is fixed to the window while the content slides, so a constant lag is a
+  pure phase only while it is small against the 2048 samples (46 ms). The coherence reads 0.976 at the documented
+  loop's 124 samples (`LAT_BUFFERS`), 0.903 at 256, 0.665 at 512 and falls under the gate from about 1024; the
+  wizard adds no artificial alignment. It builds the SEND at the head instead, so the model and the real pedal see
+  the same input and the two streams keep the loop's own lag; the curve is unaffected because a lag is a phase on
+  the cross terms.
+- **The silent source is refused.** The source PSD's mean bin power over 30 Hz-8 kHz must be above 0 and at least
+  `EQ_SILENT_POWER` (1e-7, about -99 dBFS RMS of white noise). Digital silence (`ssum == 0`) also fails. Without
+  that gate the curve would be fabricated from nothing.
+- **The loopback calibration** applies here too: the target PSD (the only side that goes through the converters)
+  is divided by the calibration's power response on the PSD's own bins, with the same -60 dB floor. The same cable
+  measured with the calibration in place comes out flat; without a calibration the take is uncorrected (the wizard
+  treats the calibration page as the one place to measure it, for either kind of capture).
+- **Saved:** `save_tcap` fills the 160-byte header (mode, source id and name, the 17-character capture name, the
+  level trim, the boost/cut extremes, the sample rate, the source's on/off and its 15 knobs at the take) and
+  quantises the 512 taps as `(int16_t)lrintf(tap * 32768)`, writes the record with `tcap_put` (which recomputes
+  and checks the CRC) and calls `rig_rebuild`, so a preset already playing that slot picks the capture up.
+
 ## The loopback calibration
 
 The pedal's converters, its send and return path and the cable are part of every capture. The calibration measures
@@ -78,43 +206,68 @@ them once and divides them out:
    taps, the sample rate, the direct sound's lag, the normalising gain) and 1024 taps of 3 bytes, big enough to
    keep the absolute gain, 3092 bytes in all.
 
-With a calibration stored, every later capture has its magnitude divided by the calibration's on the
-deconvolution's own grid, keeping the phase it measured; where the calibration has a null the division stops at
--60 dB below its peak, so nothing is boosted out of nothing. A loopback measured with the calibration in place is
-therefore a unit impulse (a flat response, peak near 0 dBFS); the uncorrected capture of the same cable is the
-calibration's own curve.
+With a calibration stored, every later capture has its magnitude divided by the calibration's on the analysis'
+own grid, keeping the phase it measured; where the calibration has a null the division stops at -60 dB below its
+peak, so nothing is boosted out of nothing. For a cabinet, the division is on the deconvolution's 4096-point grid;
+for Stomp and Amp, it is on the Welch PSD's 1025 bins — the calibration's 1024 taps zero-padded to the 2048-point
+window evaluate its exact DTFT at those centres, so no interpolation is needed. A loopback measured with the
+calibration in place is therefore a unit impulse (a flat response, peak near 0 dBFS); the uncorrected capture of
+the same cable is the calibration's own curve.
 
 The wizard enables a stored calibration when it opens and after saving one. Without a calibration the captures go
 uncorrected; the bank keeps at most one (there is no on/off row yet). The calibration survives a reboot because
 the bank is opened at start-up (`tcap_open`, from `catalog_open`).
 
-## The tone capture bank
+## The tone capture bank and the 50 memories
 
 The last 96 KB of the effect-library area, `FLASH_TCAP` 0x38B000 to the preset store at 0x3A3000 (24 sectors), is
 one WVS log of its own (`fw/tcap_store.c`, `fw/wv_store.c`): type 0 is a capture keyed by slot (0..49), type 1 the
-calibration at key 0. A capture's record is 1184 bytes (`fw/tcap_format.h`: a 160-byte `TCAP` header with the
-mode, the source's id, name and knobs, the level, and 512 int16 taps), so the 50 slots fit with room to spare. A
-record cut by a power failure or damaged in the flash reads as absent: the log's CRC and the header's own magic,
-version and CRC are checked before a curve can play.
+calibration at key 0. A capture's record is **1184 bytes** (`fw/tcap_format.h`): a 160-byte `TCAP` header and 512
+`int16` taps, so the 50 slots fit with room to spare. A record cut by a power failure or damaged in the flash reads
+as absent: the log's CRC and the header's own magic, version and CRC are checked before a curve can play.
 
-F1 writes only the calibration there. The 50 capture slots and the `TCAP` format are in the tree for F2, which
-fills them from the Stomp and Amp modes; the wizard does not list them yet. waveod Studio lists, reads and writes
-the 50 slots through the editor protocol (protocol 25, the message shapes in [architecture.md](architecture.md)),
-the list being one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot): a read answers the 1184-byte
-record, and a write checks the header and its CRC before it suspends the flash, then rebuilds the chain so the
-preset in play picks the capture up.
+The header:
+
+| Offset | Field |
+|---|---|
+| +0x000 | `magic[4]` = "TCAP" |
+| +0x004 | version 1, mode (0 Guitar, 1 Stomp, 2 Amp), `taps_log2` = 9 (512) |
+| +0x008 | the source model's library id and its 16-character name |
+| +0x01C | the capture's 17-character name (not NUL-terminated when full) |
+| +0x030 | the measured level trim in dB, the largest boost and cut in dB |
+| +0x03C | the sample rate (44100) |
+| +0x040 | the CRC-32 of the header and the taps |
+| +0x044 | whether the source was on, and the source's 15 knobs at the take |
+
+F1 wrote only the calibration there. F2 fills the 50 slots: the wizard's Save page lists them (`Capture slot 1 of
+50`, its occupant's name and a two-press overwrite confirmation), and the Clone menu lists them after its 20
+file-system entries (the 21st to the 70th), under each record's name and with its id `0x1E000000 + slot`. A capture
+block plays one (the tone capture engine block, `engine/tonecap_block.c`, [blocks.md](blocks.md)); an empty or
+damaged record is not a capture — a preset that held it resolves as missing and passes the signal, and the block's
+own `init` refuses a bad CRC if the data does reach it.
+
+waveod Studio lists, reads and writes the 50 slots through the editor protocol (protocol 25,
+`editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)): `0x1F000030` lists the 50 slots
+in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads one back as its 1184-byte
+record and `0x1F000032` writes one, checking the header and its CRC before it suspends the flash and rebuilding the
+chain afterwards so the preset in play picks the capture up.
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the
-area, so going back to it loses the calibration and the captures, exactly as it loses waveod's effect library.
-Take a flash dump (waveod Studio) before a downgrade if they matter.
+area, so going back to it loses the calibration and the 50 captures, exactly as it loses waveod's effect library
+and the library in `wvlib`. Take a flash dump (waveod Studio) before a downgrade if they matter.
 
 ## The analysis memory (the looper's scratch)
 
-The whole analysis — the Welch PSD and its FFT tables, the minimum-phase working memory, the precomputed sweep and
-the deconvolver with its FFT and slabs — is 280 912 B (about 274 KB), which the OCRAM does not have (the bank's
-18 KB in `.bss` leave about 2.7 KB of it free). It lives in the looper's 15.8 MB SDRAM sample buffer while that
-buffer is idle (`looper_scratch`); a build without the looper (no `WAVEOD_ENABLE_LOOPER_DRUM`) gets an SDRAM area of
-its own, and the 16384-sample return ring (64 KB) is a static in both. It is never in the OCRAM.
+The whole analysis is **407 448 B** (about 407 KB): the cabinet path's 280 912 (the PSD 51 256, the minimum-phase
+working memory 30 736, the precomputed sweep 88 200 and the deconvolver 110 720) plus the Stomp / Amp path's
+126 536 (the target and source PSDs, the two cross-spectrum accumulators, the two power spectra, the correction's
+magnitude in dB and then linear, the 113-point curve for the result page and the 512-tap FIR in float and in the
+record's int16). The OCRAM does not have it (the bank's 18 312 B in `.bss` leave about 2.7 KB of the OCRAM's ~21 KB
+free). It lives in the looper's 15.8 MB
+SDRAM sample buffer while that buffer is idle (`looper_scratch`); a build without the looper (no
+`WAVEOD_ENABLE_LOOPER_DRUM`) gets an SDRAM area of its own, and the two 16384-sample rings (the return's and the
+source's, 64 KB each) are statics in both. It is never in the OCRAM. The bytes are those of the host build's
+`sizeof` (`ANALYSIS_BYTES` in `capture.c`); the pedal's 32-bit pointers make the structs about 100 B smaller.
 
 The lease is why a recorded loop blocks a capture: the buffer holds the loop's samples, and the wizard will not
 erase them. `looper_scratch` hands the buffer over only when the looper is empty, not armed or waiting, with no
@@ -122,65 +275,89 @@ command pending and no overdub to undo; from then until the capture cancels or r
 or touch the buffer (a footswitch or a command during a take does nothing). The level page then shows **"The looper
 has a recorded loop or is active. Stop it and erase the loop in the looper screen first."** in red instead of
 starting. Erase the loop in the looper screen (or stop and erase it from its footswitches) and measure again. The
-scratch stays leased while a finished result is shown, because the IR on the result page is that memory; the next
-take cancels the previous one first.
+scratch stays leased while a finished result is shown, because the IR or the curve on the result page is that
+memory; the next take cancels the previous one first.
 
-## The screen
+## The CPU cost
 
-| Page | What it shows | Buttons |
-|---|---|---|
-| Mode | four cards: Guitar / Acoustic, Stomp, Amp, Cabinet / IR. Only Cabinet / IR responds; the others are greyed with "Coming soon" | Continue · Calibrate |
-| Wiring | SEND → power amp input · speaker out → cabinet only · microphone → mic preamp → RETURN, and the amber line "Never connect a speaker output directly to the pedal." | Next: level · Calibrate |
-| Level | the RETURN meter (linear peak, dBFS, the bar turning red at full scale), the clipping warning and the instruction to start low | Measure |
-| Capture | the sweep's progress ("% captured", then "Analyzing the response...") and the live RETURN level; the main outputs are muted | Cancel (Try again after a failure) |
-| Result | the IR's 1024 taps as a curve, "1024 taps · 23.2 ms", the peak, the direct sound's sample and time | Save IR · New capture |
-| Save | User IR slot 1..20, the IR that occupies it, a 16-character name, and a second press to confirm replacing it | Save IR / Replace / Confirm replace |
-| Calibrate | the SEND → RETURN cable instruction, the meter and the progress of the calibration take | Measure loopback · Save calibration · Back |
-| IR name | the same on-screen keyboard and encoder controls as the preset's name screen | Done (opened with A on the save page) |
-
-Controls: MENU press = the amber button; MENU turns (or knob 1) = the User IR slot on the save page; SAVE = save
-there; A = the name page; EXIT or GLOBAL = one page back, cancelling a running take first (and leaving the screen
-cancels the session and releases the scratch). Touch: the Cabinet / IR card, the buttons, the slot and the name do
-the same. A take ignores the footswitches, preset saves, the drum machine and the controls' links while it owns the
-audio.
-
-The level is set by the take itself: **Measure** sends the sweep and the meter shows what came back. A take that
-clipped fails with the clipping warning; **Cancel** returns to the level page, which keeps the peak it measured, so
-the next attempt starts from that number. Starting the calibration from the Mode or Wiring page drops a finished
-cabinet result first (a cabinet's IR is not a calibration).
+A 512-tap direct FIR is 512 multiply-accumulates per frame, 22.6 M MAC/s at 44.1 kHz; the three tone bands (biquads,
+run only when a knob is away from 50) and the mix/level add a few operations per frame. **The design's estimate is
+about 4 % of the 600 MHz core**, from 1 MAC per cycle with the tone bands at rest. That is an estimate, not a
+measurement: the FIR's inner loop loads a tap and a line sample per MAC and carries its loop counters, so it costs
+more than one instruction per MAC. The emulator counts **183 046 instructions per 64-frame block** with the bands at
+rest (186 947 with the three bands at their extremes); for comparison, the Brit 45 amp is 37 637 instructions on the
+same signal and the Cab engine a measured 42.15 k cycles a block on the pedal ([cab.md](cab.md)). Instructions are
+not cycles (the M7 issues two at best and waits on the SDRAM), so what the block costs in microseconds is only
+known on the pedal. The procedure, and the numbers to write down, are in
+[bench.md](bench.md#the-tone-capture-block); the design's worst case (an amp, the capture and a Cab in one preset)
+must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the plan's last gate before the release.
 
 ## Limits
 
 - **1024 taps**, 23.2 ms at 44.1 kHz: what a User IR slot holds and what the Cab / IR blocks play. The
   deconvolution's window is 4096 samples (92.9 ms); the saved IR keeps its first 1024 samples from just before the
   direct sound. **2048 taps (46.4 ms)** is F3's IR 2K (a longer slot in the Clone area and its own block).
+- **512 taps** (11.6 ms) is a Stomp / Amp capture, the minimum-phase correction the Clone item plays, and what the
+  TCAP record holds. A rig whose correction needs a longer tail is not representable in it.
 - The 0.5 s sweep covers 20 Hz-20 kHz. A rig whose response has a long tail beyond 0.6 s (a big room, a long
   spring) has its end cut by the take, and a response that reaches the beginning of the 4096-sample window wraps
   before the direct sound; neither is corrected.
-- The calibration is one per pedal, not per mode or per slot, and there is no page to remove it yet.
-- The Stomp / Amp / Guitar modes have no engine, no block and no stored format in use: their cards say "Coming
-  soon" and do nothing. The capture bank's 50 slots are waiting for them.
-- No ARM build was made in this environment (no toolchain here): the host build, the unit tests and the simulator
-  are what F1 was verified with, and the CI's release workflow builds the ARM firmware (`cmake --preset fw`). No
-  real cabinet has been captured yet (the route is in [verification.md](verification.md)).
+- The Stomp / Amp take is live: the player must play the same thing through the model and the real pedal, for long
+  enough to give the coherence tens of windows (about a second of playing, more is better). A silent source flunks
+  the gate on purpose, and two unrelated performances read about 1/√windows.
+- The coherence's delay limit (above): a loop whose lag approaches the 2048-sample window (46 ms) fails the gate.
+  The wizard aligns nothing; the pedal's own documented loop (124 samples) is far inside.
+- The calibration is one per pedal, not per mode or per slot, and there is no page to remove it yet. Without it
+  the Stomp / Amp takes are uncorrected (a level trim absorbs part of the difference, the curve does not).
+- **The measured level trim is not applied on Apply**: the Clone item's Volume stays at the entry's 0 dB, because
+  the minimum-phase FIR carries the curve's shape and not its overall gain. The trim is in the record and on the
+  Result page; the player sets Volume from it (0.24 dB a step above 50, 0.48 below).
+- The wizard needs **two free chain cells** at the head of the preset (SEND and the source). A full preset is
+  refused with the preset intact and the message saying how many blocks are needed; the player frees two.
+- **No real gear has been captured yet**: no cabinet, no real drive and no real amp (the routes are in
+  [verification.md](verification.md)). The unit tests use a synthetic amp and a synthetic loopback, and the
+  simulator's screen evidence uses a synthetic pair.
+- **No ARM build was made in this environment** (no toolchain here): the host build, the unit tests, the emulator's
+  instruction counts and the simulator are what F2 was verified with; the CI's release workflow builds the ARM
+  firmware (`cmake --preset fw`).
+- Going back to the stock firmware loses the bank (the calibration and the 50 captures), as it loses the effect
+  library.
 
 ## Verification
 
 - `tests/test_capture_math.c` (host): the Welch PSD against `numpy.fft.rfft` (1e-3 per bin, 1e-6 of the peak at
-  the noise floor), the minimum-phase FIR against `scipy.signal.minimum_phase` (1e-3 in time, 0.1 dB across the
-  bins, 1 degree of phase, and its own Hilbert relation), and the sweep and deconvolution against a synthetic
-  system (`tools/check_tonecap.py --psd --minphase --ir`, which prints the numbers).
+  the noise floor); the cross-spectrum's coherence (the same signal on both sides 1.000, an 8-sample delay still
+  1.000, two independent noises under 0.5); the minimum-phase FIR against `scipy.signal.minimum_phase` (1e-3 in
+  time, 0.1 dB across the bins, 1 degree of phase, and its own Hilbert relation), and the sweep and deconvolution
+  against a synthetic system (`tools/check_tonecap.py --psd --minphase --ir --eq`).
 - `tests/test_capture_flow.c`: a synthetic loopback (0.5 at 12 samples) is recovered with its direct sound at 12
   samples and its gain; a clipped return fails the take and is marked clipped; a take shorter than the sweep is
   refused; cancel returns to idle with no result; the ready IR lands in a User IR slot within one LSB of the
   windowed, normalised result (peak 0.95, direct sound at tap 8) under its name; a silent result writes no slot;
   the calibration is saved in the bank, read back, decoded, and makes a corrected loopback flat within 0.5 dB in
   third octaves and a unit impulse, while the uncorrected take is the calibration's own curve; a recorded loop
-  (even stopped) refuses the capture and a take keeps the looper from starting.
+  (even stopped) refuses the capture and a take keeps the looper from starting. The Stomp / Amp take end to end: a
+  synthetic amp (a short FIR and a mild `tanh`) is the source and the return is the same performance through a
+  shelf, and the clone is the shelf to 0.142 dB RMS over the third-octave bands, with the take at the documented
+  124-sample lag (coherence 0.976) and at 400 (0.778); two performances fail the gate (0.175); a silent source
+  fails; the calibration divides the return's tilt out (0.143 dB RMS against 3.880 dB RMS with it off); and the
+  113-point curve the page draws has the same slope as the 512 taps.
+- `tests/test_tonecap.c`: the record against the direct convolution in double, a damaged record refused, the
+  engine chosen per item, the five Clone knobs (MIX, LEVEL, the three bands), their ramps and `poll`.
+- `tests/test_tonecap_wizard.c`: the temporary chain (SEND at the head and the source after it, on a preset that
+  was not empty; the source is the chosen item; the SEND is not a source), the apply (the Clone item of the saved
+  slot right after the source, the SEND gone, the measured knobs on the source, **Gain 100**), the refusal on a
+  full chain with the preset untouched, and `tonecap_free_preset`.
 - `tests/test_tcap_store.c`: the bank's slots and names, a deleted slot, a tap/version/magic damaged record read as
-  absent, and the calibration record.
-- The screens in the simulator (`waveod-sim`): mode, wiring, level, capture, result, save and the calibration page,
-  including the overwrite confirmation and the looper refusal.
+  absent, and the calibration record. `tests/test_editor.c` covers protocol 25: the list, a read, a write, a write
+  cut short (-12), a damaged record (-12), a slot out of range (-10), the flash's refusal (-11) and the chain
+  rebuilt after a write.
+- The screens in the simulator (`waveod-sim`): the four modes (Guitar greyed), the source list, the Monitor's A/B,
+  both level pages, the take with Stop, the correction curve with its trim/boost/cut/match, the save page and its
+  overwrite confirmation, the apply page and the new preset, the Amp's wiring page, the unsaved-edits warning and
+  the looper refusal.
+- The block's cost: the emulator's instruction count (above) and the pedal's bench, whose procedure is in
+  [bench.md](bench.md#the-tone-capture-block).
 - On the pedal: the route in [verification.md](verification.md) — a SEND → RETURN loopback measured with the
-  calibration in place comes out flat; a real cabinet when there is one; cancel restores the sound and writes
-  nothing.
+  calibration in place comes out flat; a real drive pedal and a real amp through its FX loop when there is one;
+  cancel restores the sound and writes nothing; the CPU profile of the worst-case preset.

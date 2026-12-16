@@ -19,14 +19,17 @@
  * A band at 50 is 0 dB and is not run (the usual case). The mix and the level move over one block, like the other
  * blocks' knobs; a tone band is recomputed in the poll when its knob moves.
  *
- * The header's level_db is not applied here: the wizard puts it on the LEVEL knob (docs/tone_capture.md), so the
- * record plays as the preset's knob says. The source model is not part of the block either: the preset has it
- * before this one (the design).
+ * The header's level_db is not applied here: the minimum-phase FIR keeps the curve's shape and normalises its
+ * overall gain away, so the record's trim cannot scale the taps. It is stored and shown on the Result page; the
+ * player matches the level with the Volume knob (docs/tone_capture.md). The source model is not part of the block
+ * either: the preset has it before this one (the design).
  *
  * Audio: the mono sum of the chain, (L + R) / 2, through the FIR (512 taps, direct, on a circular line), the three
- * bands, the dry / clone crossfade and the level; both outputs get the result. 512 MAC per frame: 22.6 M MAC/s
- * (the design's estimate is ~4 % of the 600 MHz core; the bench measures it, Task 16). State: 4.2 KB (the taps
- * and the line 4 KB, the bands and the last knobs the rest), no buffer.
+ * bands, the dry / clone crossfade and the level; both outputs get the result. 512 MAC per frame: 22.6 M MAC/s.
+ * The design's estimate of ~4 % of the 600 MHz core assumes one MAC per cycle and is an estimate, not a
+ * measurement; the emulator counts 183 046 instructions per 64-frame block with the bands at rest (186 947 with
+ * all three), and the pedal's procedure is docs/bench.md. State: 4.2 KB (the taps and the line 4 KB, the bands and
+ * the last knobs the rest), no buffer.
  */
 #include "dsp/biquad.h"
 #include "fw/tcap_format.h"
