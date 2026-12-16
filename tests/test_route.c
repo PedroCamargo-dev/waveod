@@ -85,11 +85,11 @@ void test_route(void)
     grid(&p, br, 6, ROUTE_PARALLEL, 2, 4);
     CHECK(!route_set(&p, ROUTE_PARALLEL, 3, 4) && p.route.split == 2 && p.route.cell[2] == ROUTE_COLS + 2,
           "two row 2 blocks do not fit one cell of the branch");
-    /* entering the mode opens the branch wide enough to keep row 2's blocks inside it */
+    /* entering the mode lays the whole chain on the top row, with a one-column branch at its end */
     grid(&p, cells, 6, ROUTE_SERIAL, 0, 0);
-    CHECK(route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.mode == ROUTE_PARALLEL && p.route.split == 2 &&
-              p.route.cell[3] == ROUTE_COLS + 2,
-          "entering the mode widens the branch instead of stranding the block");
+    CHECK(route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.mode == ROUTE_PARALLEL && p.route.split == 5 &&
+              p.route.merge == 6 && p.route.cell[p.order[5]] == 5 && p.route.cell[p.order[0]] == 0,
+          "entering the mode keeps the chain on the top row, the branch one column at its end");
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
 
     /* a preset stored while lane B was the whole row 2: the lane packs into the branch, PRE keeps its blocks */
@@ -184,9 +184,9 @@ void test_route(void)
     static const int8_t ser[] = { 0, 1, 2, 4, 5, 3 };
     CHECK(order_is(&p, ser, 6) && p.route.split == 2 && p.route.merge == 4, "series, the joints kept for later");
 
-    /* the merge always after the split (nothing in row 2, so the branch has no blocks to keep) */
+    /* the merge always after the split (the mode already set: only the joints move) */
     static const int8_t row1_only[] = { 0, 1, 2, 3 };
-    grid(&p, row1_only, 4, ROUTE_SERIAL, 2, 4);
+    grid(&p, row1_only, 4, ROUTE_PARALLEL, 2, 4);
     route_set(&p, ROUTE_PARALLEL, 5, 3);
     CHECK(p.route.split == 5 && p.route.merge == 6, "split %d merge %d", p.route.split, p.route.merge);
 

@@ -648,6 +648,30 @@ static int gap_col(const struct preset_route *r, int lane, int at)
     return cells[at] % r->cols;
 }
 
+void route_trim(struct preset *p)
+{
+    struct preset_route *r = &p->route;
+    while (r->cols > ROUTE_COLS) {
+        int last = r->cols - 1, used = 0;
+        for (int s = 0; s < PRESET_SLOTS; s++)
+            if (r->cell[s] >= 0 && r->cell[s] % r->cols == last)
+                used = 1;
+        if (used)
+            return;
+        route_set_cols_to(r, r->cols - 1);
+        if (r->split > r->cols)
+            r->split = (uint8_t)r->cols;
+        if (r->merge > r->cols)
+            r->merge = (uint8_t)r->cols;
+        if (r->merge <= r->split) {                     /* the branch was there: one column stays */
+            if (r->split >= r->cols)
+                r->split = (uint8_t)(r->cols - 1);
+            r->merge = (uint8_t)(r->split + 1);
+        }
+        route_apply_order(p);
+    }
+}
+
 int route_make_room_at(struct preset_route *r, int lane, int at)
 {
     return room_col(r, gap_col(r, lane, at));
@@ -744,16 +768,22 @@ int route_set(struct preset *p, int mode, int split, int merge)
         split = r->split;
         merge = r->merge;
     } else {
-        if (mode == ROUTE_PARALLEL && r->mode != ROUTE_PARALLEL && r->in[1].kind == RIN_LINK) {
-            /* the branch opens wide enough to keep row 2's blocks inside it; the diamonds then place it */
-            for (int s = 0; s < PRESET_SLOTS; s++)
-                if (p->slot[s].menu >= 0 && r->cell[s] >= r->cols && r->cell[s] < 2 * r->cols) {
-                    int col = r->cell[s] % r->cols;
-                    if (col < split)
-                        split = col;
-                    if (col + 1 > merge)
-                        merge = col + 1;
-                }
+        if (mode == ROUTE_PARALLEL && r->mode != ROUTE_PARALLEL) {
+            /* entering: the whole chain on the top row, the branch one column at its end (the last block is lane
+               A, lane B keeps a free cell for the second path). The diamonds then go where the user puts them. */
+            int n = p->count;
+            r->cols = (uint8_t)(n < ROUTE_COLS ? ROUTE_COLS : n);
+            for (int i = 0; i < p->count; i++) {
+                int sl = p->order[i];
+                if (sl >= 0 && sl < PRESET_SLOTS)
+                    r->cell[sl] = (int8_t)i;
+            }
+            split = n ? n - 1 : 0;
+            merge = n ? n : 1;
+            if (split > r->cols - 1)
+                split = r->cols - 1;
+            if (merge > r->cols)
+                merge = r->cols;
         }
         if (mode == ROUTE_PARALLEL) {
             if (merge > r->cols)

@@ -61,6 +61,10 @@ int route_lane_cells(const struct preset_route *r, int lane, int8_t out[ROUTE_CE
 enum { ROUTE_INSERT_OK, ROUTE_INSERT_NONE, ROUTE_INSERT_FULL };    /* NONE: nothing would change */
 int route_insert(const struct preset *p, struct preset_route *r, int slot, int lane, int at);
 
+/* Gives back the columns at the end of the grid while both rows' last cells are empty (a block that left the
+   line), never below ROUTE_COLS. The cells and the joints are remapped. */
+void route_trim(struct preset *p);
+
 /* Opens one more cell in a lane: a column is inserted where the room is needed and every cell (and joint) on its
    right moves one column on, so no block changes lane. `at` is the gap's position in the lane (the same `at` of
    route_insert) or -1 for the end of the lane. 1 = it opened room; 0 = the grid is already at its widest. */

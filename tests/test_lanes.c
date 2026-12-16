@@ -459,7 +459,8 @@ static void test_ends(void)
           "the send has a level and no pan");
     CHECK(route_set_in(&p, 1, RIN_LINK, 0, 0) && route_plain(&p.route), "row 2 linked again: row 1's send and level go");
 
-    /* parallel: row 2's ends are the mode's split and merge */
+    /* parallel: row 2's ends are the mode's split and merge (the mode already set: the joints it asks for) */
+    route_set(&p, ROUTE_PARALLEL, 1, 4);
     route_set(&p, ROUTE_PARALLEL, 1, 4);
     CHECK(route_ends(&p.route, e) && e[1].src == REND_SPLIT && e[1].scol == 1 && e[1].dst == REND_MERGE &&
           e[1].dcol == 4 && e[0].dst == REND_OUT, "parallel: split and merge are row 2's ends");

@@ -180,6 +180,7 @@ static void test_lanes_of(void)
     memset(&r, 0, sizeof r);
     CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
     empty(&r);
+    rig_route(&r, ROUTE_PARALLEL, 1, 4);                /* entering lays the chain out... */
     CHECK(rig_route(&r, ROUTE_PARALLEL, 1, 4) && route_lane(&r.preset.route, 0) == ROUTE_PRE &&
           route_lane(&r.preset.route, 2) == ROUTE_A && route_lane(&r.preset.route, ROUTE_COLS + 1) == ROUTE_B &&
           route_lane(&r.preset.route, 4) == ROUTE_POST, "parallel: PRE | A over B | POST");

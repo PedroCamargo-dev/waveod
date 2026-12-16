@@ -1195,6 +1195,8 @@ int rig_move_cell(struct rig *r, int slot, int cell)
         p->route.cell[other] = p->route.cell[slot];
     p->route.cell[slot] = (int8_t)cell;
     route_apply_order(p);
+    route_trim(p);
+    route_apply_order(p);
     reordered(r);
     return 0;
 }
@@ -1213,6 +1215,8 @@ int rig_insert_cell(struct rig *r, int slot, int lane, int at)
     if (res != ROUTE_INSERT_OK)
         return -1;
     p->route = next;
+    route_apply_order(p);
+    route_trim(p);                                  /* the line gives back a column the block left empty */
     route_apply_order(p);
     reordered(r);
     return 0;
