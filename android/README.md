@@ -93,4 +93,6 @@ oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` 
 13. Recuperação do bootloader: puxar o cabo no meio de uma gravação deixa o pedal no modo de atualização. A tela
     de conexão mostra a fase `boot` e o cartão de recuperação; "Gravar de novo" usa o arquivo e o `.wvbak` do
     registro pendente e termina a gravação + restauração, mesmo depois de fechar e abrir o app. Sem o `.wvbak`,
-    o botão só habilita com o aceite "sem backup".
+    o botão só habilita com o aceite "sem backup". Teste também um pedal que demora >30 s para voltar (o app
+    mantém o registro e o `.wvbak` e avisa, em vez de dizer que restaurou) e a troca de build durante a
+    recuperação (o backup salvo é preservado).

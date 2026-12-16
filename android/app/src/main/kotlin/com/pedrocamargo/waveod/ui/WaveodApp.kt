@@ -301,6 +301,16 @@ private fun ConnectScreen(state: PedalState) {
             Spacer(Modifier.height(18.dp))
             FirmwareCard(state, recovery = true)
         }
+        if (state.firmwareBusy) {
+            Spacer(Modifier.height(18.dp))
+            Text(
+                tr("Gravando e restaurando os presets… não desconecte o pedal."),
+                color = Wv.accent,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { state.cancelFirmware() }) { Text(tr("Cancelar gravação")) }
+        }
         state.firmwareError?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)

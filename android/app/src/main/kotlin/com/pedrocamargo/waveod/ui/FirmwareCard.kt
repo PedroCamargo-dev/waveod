@@ -51,6 +51,7 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
     val file = state.fwFile
     val pending = state.fwPending
     val pendingBackup = remember(pending) { pending?.let { FirmwarePending.hasBackup(it) } == true }
+    val pendingFile = pending?.let { FirmwarePending.hasFile(it) } == true
     val local = pedal.isNotBlank() && FirmwareRelease.isLocalBuild(pedal)
     val newer = release != null && pedal.isNotBlank() && FirmwareRelease.isNewer(pedal, release)
     val same = release != null && pedal.isNotBlank() && FirmwareRelease.isSameVersion(pedal, release)
@@ -124,11 +125,16 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = { confirm = true },
-                enabled = !state.firmwareBusy,
-                shape = RoundedCornerShape(7.dp),
-            ) { Text(tr("Gravar de novo")) }
+            if (pendingFile) {
+                Button(
+                    onClick = { confirm = true },
+                    enabled = !state.firmwareBusy,
+                    shape = RoundedCornerShape(7.dp),
+                ) { Text(tr("Gravar de novo")) }
+            } else {
+                Text(tr("O arquivo do registro não está mais aqui."), color = Wv.accent,
+                    style = MaterialTheme.typography.bodySmall)
+            }
             Spacer(Modifier.height(8.dp))
         }
         if (recovery && pending == null && file == null) {
@@ -163,10 +169,9 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
                         else Text(tr("Gravar no pedal"))
                     }
                     OutlinedButton(
-                        onClick = { state.fwFile = null },
-                        enabled = !state.firmwareBusy,
+                        onClick = { if (state.firmwareBusy) state.cancelFirmware() else state.fwFile = null },
                         shape = RoundedCornerShape(7.dp),
-                    ) { Text(tr("Cancelar")) }
+                    ) { Text(if (state.firmwareBusy) tr("Cancelar gravação") else tr("Cancelar")) }
                 }
                 if (state.firmwareBusy) Text(
                     tr("Gravando e restaurando os presets… não desconecte o pedal."),
@@ -204,16 +209,25 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
         state.firmwareResult?.let { result ->
             val seconds = (result["seconds"] as? JsonPrimitive)?.content ?: "?"
             val restoreError = (result["restore_error"] as? JsonPrimitive)?.contentOrNull
-            val backup = (result["backup"] as? JsonPrimitive)?.content?.toBoolean() ?: false
+            val restore = (result["restore"] as? JsonPrimitive)?.content ?: "none"
             val label = file?.let { fileLabel(it) } ?: pending?.let { File(it.file).name } ?: ""
             val text = when {
-                restoreError != null -> tr("Firmware %s gravado, mas o backup não foi restaurado: %s")
-                    .format(label, restoreError)
-                !backup -> tr("Firmware %s gravado em %s s; sem backup para restaurar").format(label, seconds)
+                restore == "failed" -> tr("Firmware %s gravado, mas o backup não foi restaurado: %s")
+                    .format(label, restoreError ?: "?")
+                restore == "timeout" -> tr("Firmware %s gravado; o pedal não voltou a tempo de restaurar os presets.")
+                    .format(label)
+                restore == "missing" -> tr("Firmware %s gravado; o backup do registro não está mais aqui.")
+                    .format(label)
+                restore == "none" -> tr("Firmware %s gravado em %s s; sem backup para restaurar").format(label, seconds)
                 else -> tr("Firmware %s gravado em %s s; presets restaurados").format(label, seconds)
             }
             Text(
-                text, color = if (restoreError != null) Wv.error else Wv.ok,
+                text,
+                color = when (restore) {
+                    "failed" -> Wv.error
+                    "timeout", "missing" -> Wv.accent
+                    else -> Wv.ok
+                },
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -226,8 +240,7 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
     val flashPath = file?.path ?: pending?.file
     if (confirm && flashPath != null) {
         val flashLabel = file?.let { fileLabel(it) } ?: File(flashPath).name
-        val savedBackup = recovery && pending != null && pendingBackup &&
-            (file == null || file.path == pending.file)
+        val savedBackup = recovery && pending != null && FirmwarePending.hasBackup(pending)
         val needsAccept = recovery && !savedBackup
         val current = if (recovery) pending?.pedalVersion ?: pedal else pedal
         AlertDialog(
@@ -255,7 +268,8 @@ fun FirmwareCard(state: PedalState, recovery: Boolean = false) {
                         accepted = false
                         when {
                             !recovery -> state.flashSelected()
-                            savedBackup -> state.retryFirmware()
+                            savedBackup && pending?.file == flashPath -> state.retryFirmware()
+                            savedBackup -> state.flashWithSavedBackup(flashPath)
                             else -> state.flashWithoutBackup(flashPath)
                         }
                     },

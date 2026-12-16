@@ -8,18 +8,26 @@ import com.pedrocamargo.waveod.core.transport.PortError
 import com.pedrocamargo.waveod.core.transport.Sysex
 import com.pedrocamargo.waveod.core.transport.Transport
 import com.pedrocamargo.waveod.core.update.FirmwarePending
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,8 +73,25 @@ private fun tinyFirmware(): ByteArray {
     return d
 }
 
-private class UpdatePorts(var mode: String = "app", var failData: Boolean = false) : MidiPorts {
+/** a valid .wvbak with no presets: the record's restore succeeds without touching the pedal */
+private fun emptyBackup(): ByteArray {
+    val out = ByteArrayOutputStream()
+    ZipOutputStream(out).use { z ->
+        z.putNextEntry(ZipEntry("manifest.json"))
+        z.write("""{"format":"waveod-backup","version":1,"presets":[]}""".toByteArray())
+        z.closeEntry()
+    }
+    return out.toByteArray()
+}
+
+private class UpdatePorts(
+    var mode: String = "app",
+    var failData: Boolean = false,
+    var comeBack: Boolean = true,
+    var ackData: Boolean = true,
+) : MidiPorts {
     var opens = 0
+    var bootData = 0
     val frames = mutableListOf<Sysex.Frame>()
     override fun listOutputs() = listOf("QME-200")
     override fun open(name: String): Transport {
@@ -99,10 +124,17 @@ private class BootTransport(private val ports: UpdatePorts) : Transport {
         if (packet.size > 4 && (packet[3].toInt() and 0xFF) == 'M'.code) return   // editor frame: not the bootloader
         if (packet.contentEquals(FirmwareUpdate.MSG_QUERY)) { out.add(queryAnswer(4)); return }
         if (packet.contentEquals(FirmwareUpdate.MSG_MCUID)) { out.add(mcuidAnswer()); return }
-        if (packet.contentEquals(FirmwareUpdate.MSG_JUMP)) { ports.mode = "app"; return }
+        if (packet.contentEquals(FirmwareUpdate.MSG_JUMP)) {
+            ports.mode = if (ports.comeBack) "app" else "silent"
+            return
+        }
         val at = if (packet.size > 3) packet[3].toInt() and 0xFF else -1
         if (at == 0x0B) return
-        if (ports.failData && at == 0x04) throw PortError("the cable is gone")
+        if (at == 0x04) {
+            ports.bootData++
+            if (ports.failData) throw PortError("the cable is gone")
+            if (!ports.ackData) return
+        }
         out.add(FirmwareUpdate.MSG_ACK)
     }
     override fun receive(timeoutMs: Long): ByteArray? = if (timeoutMs == 0L) null else out.removeFirstOrNull()
@@ -112,6 +144,9 @@ private class BootTransport(private val ports: UpdatePorts) : Transport {
 private suspend fun waitPhase(session: PedalSession, phase: String) = withTimeout(15_000) {
     while (session.status().phase != phase) delay(10)
 }
+
+private fun JsonObject.content(key: String): String? =
+    (this[key] as? JsonPrimitive)?.contentOrNull
 
 class PedalSessionUpdateTest {
     private fun tempDir(): File = Files.createTempDirectory("waveod-upd").toFile()
@@ -141,7 +176,7 @@ class PedalSessionUpdateTest {
             session.start()
             waitPhase(session, "connected")
             val file = File(dir, "waveod-full-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
-            assertThrows(Throwable::class.java) { session.updateFirmware(file.path) }
+            assertThrows(PortError::class.java) { session.updateFirmware(file.path) }
             val p = FirmwarePending.load(File(dir, "updates"))!!
             assertTrue(FirmwarePending.hasFile(p))
             assertTrue(FirmwarePending.hasBackup(p))
@@ -161,12 +196,14 @@ class PedalSessionUpdateTest {
             session.start()
             waitPhase(session, "connected")
             val file = File(dir, "waveod-full-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
-            assertThrows(Throwable::class.java) { session.updateFirmware(file.path) }
+            assertThrows(PortError::class.java) { session.updateFirmware(file.path) }
             waitPhase(session, "boot")
             ports.failData = false
+            ports.frames.clear()                  // a retry must not build a second backup
             val r = session.retryFirmware()
-            assertEquals(true, r["backup"]?.toString()?.toBoolean())
+            assertEquals("ok", r.content("restore"))
             assertEquals(null, FirmwarePending.load(File(dir, "updates")))
+            assertEquals(0, ports.frames.count { it.cmd == Commands.LIST || it.cmd == Commands.GLOBAL })
         } finally {
             session.close()
             scope.cancel()
@@ -185,9 +222,125 @@ class PedalSessionUpdateTest {
             ports.frames.clear()
             val file = File(dir, "waveod-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
             val r = session.flashWithoutBackup(file.path)
-            assertEquals(false, r["backup"]?.toString()?.toBoolean())
+            assertEquals("none", r.content("restore"))
             assertEquals(0, ports.frames.count { it.cmd == Commands.LIST || it.cmd == Commands.GLOBAL })
             assertEquals(null, FirmwarePending.load(File(dir, "updates")))
+        } finally {
+            session.close()
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun aPedalThatDoesNotComeBackKeepsTheRecordAndTheBackup() = runBlocking {
+        val dir = tempDir()
+        val ports = UpdatePorts(comeBack = false)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val session = PedalSession(ports, scope, timeoutMs = 50, dataDir = dir, reconnectMs = 200)
+        try {
+            session.start()
+            waitPhase(session, "connected")
+            val file = File(dir, "waveod-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
+            val r = session.updateFirmware(file.path)
+            assertEquals("timeout", r.content("restore"))
+            val p = FirmwarePending.load(File(dir, "updates"))!!
+            assertTrue(FirmwarePending.hasBackup(p))
+        } finally {
+            session.close()
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun aFailedRestoreKeepsTheRecord() = runBlocking {
+        val dir = tempDir()
+        val ports = UpdatePorts()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val session = PedalSession(ports, scope, timeoutMs = 50, dataDir = dir, reconnectMs = 200)
+        try {
+            session.start()
+            waitPhase(session, "connected")
+            val updates = File(dir, "updates").apply { mkdirs() }
+            val file = File(dir, "waveod-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
+            val backup = File(updates, FirmwarePending.BACKUP).apply { writeText("not a backup") }
+            FirmwarePending.save(
+                updates,
+                FirmwarePending.Pending(file.path, backup.path, "0.6.7", "2026-12-15T14:02:00"),
+            )
+            val r = session.retryFirmware()
+            assertEquals("failed", r.content("restore"))
+            assertNotNull(FirmwarePending.load(updates))
+        } finally {
+            session.close()
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun restoreWithoutTheBinFinishesTheJob() = runBlocking {
+        val dir = tempDir()
+        val ports = UpdatePorts()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val session = PedalSession(ports, scope, timeoutMs = 50, dataDir = dir, reconnectMs = 200)
+        try {
+            session.start()
+            waitPhase(session, "connected")
+            val updates = File(dir, "updates").apply { mkdirs() }
+            val backup = File(updates, FirmwarePending.BACKUP).apply { writeBytes(emptyBackup()) }
+            FirmwarePending.save(
+                updates,
+                FirmwarePending.Pending(File(dir, "gone.bin").path, backup.path, "0.6.7", "now"),
+            )
+            val r = session.retryFirmware()
+            assertEquals("ok", r.content("restore"))
+            assertEquals(null, FirmwarePending.load(updates))
+        } finally {
+            session.close()
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun aNewFileInRecoveryKeepsTheSavedBackup() = runBlocking {
+        val dir = tempDir()
+        val ports = UpdatePorts(mode = "boot")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val session = PedalSession(ports, scope, timeoutMs = 50, dataDir = dir, reconnectMs = 200)
+        try {
+            session.start()
+            waitPhase(session, "boot")
+            val updates = File(dir, "updates").apply { mkdirs() }
+            val old = File(dir, "old.bin").apply { writeBytes(tinyFirmware()) }
+            val backup = File(updates, FirmwarePending.BACKUP).apply { writeBytes(emptyBackup()) }
+            FirmwarePending.save(updates, FirmwarePending.Pending(old.path, backup.path, "0.6.7", "now"))
+            val newFile = File(dir, "new.bin").apply { writeBytes(tinyFirmware()) }
+            ports.frames.clear()
+            val r = session.flashWithSavedBackup(newFile.path)
+            assertEquals("ok", r.content("restore"))
+            assertEquals(0, ports.frames.count { it.cmd == Commands.LIST || it.cmd == Commands.GLOBAL })
+            assertEquals(null, FirmwarePending.load(updates))
+        } finally {
+            session.close()
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun cancelKeepsTheRecord() = runBlocking {
+        val dir = tempDir()
+        val ports = UpdatePorts(ackData = false)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val session = PedalSession(ports, scope, timeoutMs = 50, dataDir = dir, reconnectMs = 200)
+        try {
+            session.start()
+            waitPhase(session, "connected")
+            val file = File(dir, "waveod-v0.6.9.bin").apply { writeBytes(tinyFirmware()) }
+            val job = async(Dispatchers.IO) { runCatching { session.updateFirmware(file.path) } }
+            withTimeout(10_000) { while (ports.bootData == 0) delay(10) }
+            session.cancelUpdate()
+            val result = job.await()
+            assertTrue("the cancelled flash must fail", result.isFailure)
+            assertNotNull(FirmwarePending.load(File(dir, "updates")))
         } finally {
             session.close()
             scope.cancel()

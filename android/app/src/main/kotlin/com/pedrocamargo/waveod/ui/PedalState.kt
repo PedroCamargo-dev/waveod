@@ -573,6 +573,11 @@ class PedalState(
         firmwareJob { session.flashWithoutBackup(path) }
     }
 
+    /** a new file in recovery keeps the backup taken before the jump (the bootloader cannot take a new one) */
+    fun flashWithSavedBackup(path: String) {
+        firmwareJob { session.flashWithSavedBackup(path) }
+    }
+
     fun checkFirmware() {
         if (fwChecking) return
         fwChecking = true

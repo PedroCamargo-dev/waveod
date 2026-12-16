@@ -1854,6 +1854,30 @@ object Tr {
             Lang.DE to "Update-Modus",
             Lang.IT to "modalità aggiornamento",
         ),
+        "Cancelar gravação" to mapOf(
+            Lang.EN to "Cancel write",
+            Lang.ES to "Cancelar grabación",
+            Lang.DE to "Schreiben abbrechen",
+            Lang.IT to "Annulla scrittura",
+        ),
+        "O arquivo do registro não está mais aqui." to mapOf(
+            Lang.EN to "The record’s file is gone.",
+            Lang.ES to "El archivo del registro ya no está aquí.",
+            Lang.DE to "Die Datei des Eintrags ist nicht mehr da.",
+            Lang.IT to "Il file del record non è più qui.",
+        ),
+        "Firmware %s gravado; o pedal não voltou a tempo de restaurar os presets." to mapOf(
+            Lang.EN to "Firmware %s written; the pedal did not come back in time to restore the presets.",
+            Lang.ES to "Firmware %s grabado; el pedal no volvió a tiempo para restaurar los presets.",
+            Lang.DE to "Firmware %s geschrieben; das Pedal kam nicht rechtzeitig zurück, um die Presets wiederherzustellen.",
+            Lang.IT to "Firmware %s scritto; il pedale non è tornato in tempo per ripristinare i preset.",
+        ),
+        "Firmware %s gravado; o backup do registro não está mais aqui." to mapOf(
+            Lang.EN to "Firmware %s written; the record’s backup is gone.",
+            Lang.ES to "Firmware %s grabado; el backup del registro ya no está aquí.",
+            Lang.DE to "Firmware %s geschrieben; das Backup des Eintrags ist nicht mehr da.",
+            Lang.IT to "Firmware %s scritto; il backup del record non è più qui.",
+        ),
     )
 
     val keys: Set<String> get() = source.keys
