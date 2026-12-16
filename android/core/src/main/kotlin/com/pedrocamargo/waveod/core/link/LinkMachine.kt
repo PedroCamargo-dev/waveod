@@ -1,9 +1,14 @@
 package com.pedrocamargo.waveod.core.link
 
 import com.pedrocamargo.waveod.core.protocol.Commands
+import com.pedrocamargo.waveod.core.protocol.FirmwareUpdate
 import com.pedrocamargo.waveod.core.protocol.Pedal
 
-/** The connection state machine of webapp.Api._try / _present / _lost, without the emulator or the bootloader. */
+/**
+ * The connection state machine of webapp.Api._try / _present / _lost, with the bootloader phase: when the pedal's
+ * app does not answer, a read-only probe tells whether it is in update mode (`boot`), so the app can finish an
+ * interrupted flash (see docs/superpowers/specs/2026-12-15-firmware-pelo-app-design.md).
+ */
 class LinkMachine(
     private val ports: MidiPorts,
     private val timeoutMs: Long = 4000,
@@ -73,8 +78,14 @@ class LinkMachine(
         val info = try {
             pedal2.info()
         } catch (_: Exception) {
+            val boot = try {
+                FirmwareUpdate.probe(transport, tries = 1, gapMs = 300)
+            } catch (_: Exception) {
+                false
+            }
             transport.close()
-            return set("silent", "py.link_silent", "the pedal is connected but did not answer")
+            return if (boot) set("boot", "py.link_boot", "the pedal is in update mode", name = name)
+            else set("silent", "py.link_silent", "the pedal is connected but did not answer")
         }
         if (info.protocol < Commands.NEEDS) {
             transport.close()

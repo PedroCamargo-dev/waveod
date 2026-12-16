@@ -98,6 +98,18 @@ class FirmwareUpdateTest {
         assertEquals(false, FirmwareUpdate.probe(FakeTransport(), tries = 1, gapMs = 10))
     }
 
+    @Test fun probeIgnoresTheAppsEditorReplies() {
+        // an app answer queued from the backup (INFO/LIST/GET...) arrives on the new port: it is not the bootloader
+        val reply = Sysex.packets(Sysex.message(Commands.INFO, ByteArray(52)))
+        assertEquals(false, FirmwareUpdate.probe(FakeTransport(reply), tries = 1, gapMs = 50))
+    }
+
+    @Test fun probeAcceptsTheBootloaderStateAnswer() {
+        // the bootloader's answer to the software-state request carries that same command
+        val reply = Sysex.packets(Sysex.message(FirmwareUpdate.ADDR_SOFTWARE_STATE, byteArrayOf(1)))
+        assertTrue(FirmwareUpdate.probe(FakeTransport(reply), tries = 1, gapMs = 50))
+    }
+
     @Test fun theJumpIsTheEditorsMessage() {
         val t = FakeTransport()
         FirmwareUpdate.requestJump(t)
