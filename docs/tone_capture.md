@@ -7,7 +7,7 @@ The pedal measures a rig and plays it back. Four modes, all implemented:
 | Guitar / Acoustic | the instrument plugged into the input | two takes of the same phrase (the target, then yours), a correction curve between them | **implemented (F3)** |
 | Stomp | a real drive / distortion pedal | an internal drive is the source; the correction between it and the pedal's return | **implemented (F2)** |
 | Amp | a real amp through its FX loop | an internal amp is the source; the correction between it and the return | **implemented (F2)** |
-| Cabinet / IR | a speaker and the microphone in front of it | a log sweep through a power amp, the mic through its preamp into RETURN | **implemented (F1)** |
+| Cabinet / IR | a speaker and the microphone in front of it | a log sweep through a power amp, the mic through its preamp into RETURN | **implemented (F1)**; the 2048-tap IR in a Clone slot (F3) |
 
 The wizard is the second row of the GLOBAL screen's Latency group, under LAST TEST (its value reads the mode it
 was last used in); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the first card: two takes at the input
@@ -18,7 +18,7 @@ applied at the head of the chain. All four cards run their whole flow.
 
 ```
 Mode ─┬─ Guitar / Acoustic ─ Level ─ Capture (take 1: target) ─ Capture (take 2: yours) ─ Result ─ Save ─ Apply
-      ├─ Cabinet / IR ─ Wiring ─ Level ─ Capture ─ Result ─ Save (IR)
+      ├─ Cabinet / IR ─ Wiring ─ Level ─ Capture ─ Result ─ Save (IR, 1024 or 2048)
       ├─ Stomp ─────── Source ─ Monitor ─ Level ─ Capture ─ Result ─ Save ─ Apply
       └─ Amp ───────── Source ─ Wiring ─ Monitor ─ Level ─ Capture ─ Result ─ Save ─ Apply
 Mode ─ Calibrate (the loopback, every mode)
@@ -35,8 +35,8 @@ Mode ─ Calibrate (the loopback, every mode)
 | Monitor | A/B: "Source: the internal model" (heard through the outputs) against "Target: the FX return" (what the real pedal sends back) | Next: level · A/B |
 | Level | the RETURN meter for a cabinet, both meters (RETURN and SOURCE) for Stomp / Amp, the INPUT meter for the Guitar; the clipping warning and the instruction to start low | Measure |
 | Capture | the progress and the live meters; the main outputs are muted. Cabinet: the sweep plus 0.6 s. Stomp / Amp: play until Stop. Guitar: two ten-second takes, each ending by itself | Stop (Stomp / Amp / Guitar) · Cancel / Try again |
-| Result | Cabinet: the IR's 1024 taps as a curve, "1024 taps · 23.2 ms", the peak, the direct sound's sample and time. Stomp / Amp / Guitar: the correction's 512 taps, "Correction · 512 taps · 11.6 ms", the level trim, the largest boost and cut and the match (coherence) in % or the two takes' stability in dB; A/B only for Stomp / Amp | Save IR · New capture (Cabinet); Save capture · A/B (Stomp / Amp); Save capture · New capture (Guitar) |
-| Save | the slot (User IR 1..20 or capture 1..50), its occupant, a name (16 characters for an IR, 17 for a capture, on the shared keyboard) and a second press to confirm replacing it | Save / Replace · Confirm replace |
+| Result | Cabinet: the IR's 1024 (or 2048) taps as a curve, "1024 taps · 23.2 ms" ("2048 taps · 46.4 ms"), the peak, the direct sound's sample and time. Stomp / Amp / Guitar: the correction's 512 taps, "Correction · 512 taps · 11.6 ms", the level trim, the largest boost and cut and the match (coherence) in % or the two takes' stability in dB; A/B only for Stomp / Amp | Save IR · New capture (Cabinet); Save capture · A/B (Stomp / Amp); Save capture · New capture (Guitar) |
+| Save | for the Cabinet, the format first (User IR · 1024, a User IR slot 1..20, or Clone · 2048, one of the original's Clone slots 1..20), then the slot, its occupant and a name (16 characters for an IR, 17 for a capture, on the shared keyboard); for Stomp / Amp / Guitar the capture slot 1..50. A second press confirms replacing what the slot held | Save / Replace · Confirm replace |
 | Apply | "Capture saved": apply it to the preset the wizard ran on, or start a new preset with it | Apply to the current preset · Create preset |
 | Calibrate | the SEND → RETURN cable instruction, the meter and the progress of the calibration take | Measure loopback · Save calibration · Back |
 | Note | the unsaved-edits warning of a Stomp / Amp take | Continue anyway · Cancel |
@@ -132,14 +132,24 @@ for the take; it is the pedal's own send that feeds the power amp.
   inverted back to 4096 samples (92.9 ms). A response longer than that window wraps onto its start, before the
   direct sound; the saved IR keeps only the window's beginning (below).
 - **Result.** The largest |tap| is the direct sound: its lag is the round trip's delay and its level the peak in
-  dBFS. The result page draws |IR| over the 1024 taps in 113 columns, with the peak, the lag in samples and its
-  time.
+  dBFS. The result page draws |IR| over the chosen length (1024 or 2048 taps) in 113 columns, with the peak, the
+  lag in samples and its time.
 - **The saved IR** (`capture_ir_to_slot`). The 1024 taps starting 8 samples before the direct sound (at 0 when the
   peak is closer than 8), zero-padded past the deconvolution's window, normalised to a 0.95 peak and quantised to
   24 bits (scale 2<sup>-23</sup>) exactly as every User IR is: 1024 int32 in a slot's 4096 bytes. The transport
   lag is therefore not in the slot (the direct sound sits at tap 8), and a silent result writes nothing. The
   write goes through `engine_flash_begin` / `engine_flash_end` and the catalog is rebuilt afterwards, so the new
   IR is in the IR menu at once; a Cab / User IR block plays it like any other User IR.
+- **The 2048-tap IR** (`capture_ir2k_to_clone`, the save page's Clone · 2048). The same window and the same
+  quantisation, 2048 taps long (46.4 ms: 92.9 ms would need the whole deconvolution window, so the take's tail is
+  half of it), written into one of the original's Clone slots as an **IR2K** record (`fw/ir2k_format.h`: a
+  0x88-byte header with the magic, the version, the tap count, the rate, the name, the CRC-32 and the direct
+  sound's lag, then 2048 taps of 3 bytes; 6280 bytes of the slot's 8192). The header leaves the two words the
+  original's Clone module reads as its IR lengths (+0x7c and +0x84) at zero - the NAM capture's trick
+  ([nam.md](nam.md)) - so the stock firmware finds no IR there and passes the signal, and waveod's own block plays
+  it (`engine/ir2k_block.c`, [blocks.md](blocks.md#ir-2k-the-clone-slots)). The User IR slots keep their 1024
+  taps, so a long IR never takes one of them. The Clone slot loses whatever capture it held: the save page says
+  so, and saving over an occupied slot asks for a second press, as the Studio's NAM writes do.
 
 ## The Stomp and Amp capture
 
@@ -312,11 +322,32 @@ block plays one (the tone capture engine block, `engine/tonecap_block.c`, [block
 damaged record is not a capture — a preset that held it resolves as missing and passes the signal, and the block's
 own `init` refuses a bad CRC if the data does reach it.
 
-waveod Studio lists, reads and writes the 50 slots through the editor protocol (protocol 25,
-`editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)): `0x1F000030` lists the 50 slots
-in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads one back as its 1184-byte
-record and `0x1F000032` writes one, checking the header and its CRC before it suspends the flash and rebuilding the
-chain afterwards so the preset in play picks the capture up.
+waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads one and writes one (protocol 25,
+`editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal wizard's
+counterpart, not a second capture flow (capturing needs the real rig on the pedal).
+`0x1F000030` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads
+one back as its 1184-byte record and `0x1F000032` writes one, checking the header and its CRC before it suspends the
+flash and rebuilding the chain afterwards so the preset in play picks the capture up. A waveod older than protocol 25
+has no bank: the screen reads `info`'s protocol first and, below 25, says the pedal's firmware is older instead of
+asking (it offers the Pedal tab, where the update is). The screen shows each slot's
+mode and name and, for the picked one, the record's own fields (mode, name, the source model and its id, the level
+trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap FIR. Its three file
+actions:
+
+- **Export `.tcap`** — the record's 1184 bytes as the bank keeps them (header, CRC and taps;
+  `studio/waveod_studio/tcap.py`). It is the file the screen also imports: a `.tcap` is accepted only with its magic
+  `TCAP`, version 1, `taps_log2` 9 and a CRC matching the header and the taps, and anything else is refused with the
+  reason and nothing written.
+- **Export the FIR `.wav`** — the 512 taps as an IR `.wav` the **IRs** screen imports: 44.1 kHz, mono, 16-bit PCM,
+  the taps exactly as the Clone block convolves them (Q15, tap 0 first, the same polarity, nothing normalised, no
+  pre-roll shift), so its samples are the record's taps bit for bit. It is 11.6 ms long: the IRs screen zero-pads it
+  to its own 1024-sample slot, which is the same filter with a shorter tail. The record's `level_db` is not in the
+  `.wav` — the block's Volume knob carries it (Apply writes it there), so the file holds the curve's shape, not the
+  captured loudness.
+- **Import a `.tcap` into a slot** — the file is checked and shown before anything is written, and the sheet names
+  what the slot loses (its occupant's name and mode), as the NAM screen's does; the name is edited there (17
+  characters) and the CRC is computed again over the record written. The pedal checks it once more.
+
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the
 area, so going back to it loses the calibration and the 50 captures, exactly as it loses waveod's effect library
@@ -363,7 +394,9 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
 
 - **1024 taps**, 23.2 ms at 44.1 kHz: what a User IR slot holds and what the Cab / IR blocks play. The
   deconvolution's window is 4096 samples (92.9 ms); the saved IR keeps its first 1024 samples from just before the
-  direct sound. **2048 taps (46.4 ms)** is F3's IR 2K (a longer slot in the Clone area and its own block).
+  direct sound. **2048 taps (46.4 ms)** is the Clone · 2048 format: an IR2K record in a Clone slot, played by its
+  own block. A cabinet whose tail is longer than 46 ms is still cut (the window allows 92.9 ms, but the record is
+  a Clone slot's 8192 bytes: 2048 taps of 3 bytes and the header).
 - **512 taps** (11.6 ms) is a Stomp / Amp / Guitar capture, the minimum-phase correction the Clone item plays, and
   what the TCAP record holds. A rig whose correction needs a longer tail is not representable in it.
 - The 0.5 s sweep covers 20 Hz-20 kHz. A rig whose response has a long tail beyond 0.6 s (a big room, a long
@@ -408,6 +441,9 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   samples and its gain; a clipped return fails the take and is marked clipped; a take shorter than the sweep is
   refused; cancel returns to idle with no result; the ready IR lands in a User IR slot within one LSB of the
   windowed, normalised result (peak 0.95, direct sound at tap 8) under its name; a silent result writes no slot;
+  the same take in a Clone slot as an IR2K record: 2048 taps within one LSB, the header's magic, rate and lag,
+  a good CRC, the original's two IR-length words zero, the slot's name, and a silent or cancelled take writing
+  nothing (`tests/test_capture_flow.c`);
   the calibration is saved in the bank, read back, decoded, and makes a corrected loopback flat within 0.5 dB in
   third octaves and a unit impulse, while the uncorrected take is the calibration's own curve; a recorded loop
   (even stopped) refuses the capture and a take keeps the looper from starting. The Stomp / Amp take end to end: a

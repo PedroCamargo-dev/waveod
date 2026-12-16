@@ -1,6 +1,7 @@
 #include "fw/catalog.h"
 #include "engine/blocks.h"
 #include "fw/flash_map.h"
+#include "fw/ir2k_format.h"
 #include "fw/wv_library.h"
 #include "fw/ir_fs.h"
 #include "fw/tcap_store.h"
@@ -267,6 +268,8 @@ enum clone_kind catalog_clone_kind(const struct catalog *c, int index)
         return tcap_get(index - IR_CLONE_SLOTS, 0, 0) == 0 ? CLONE_TCAP : CLONE_ORIGINAL;
     uint32_t off = catalog_data(c, MENU_CLONE, index);
     const void *p = off ? flash_ptr(off, IRFS_CLONE_DATA) : 0;
+    if (ir2k_is(p, IRFS_CLONE_DATA))
+        return CLONE_IR2K;
     if (!nam_capture_is(p, IRFS_CLONE_DATA))
         return CLONE_ORIGINAL;
     return nam_capture_resampled(p) ? CLONE_NAM_48K : CLONE_NAM;

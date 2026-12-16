@@ -10,6 +10,7 @@
 #include "dsp/eqmatch.h"
 #include "fw/bytes.h"
 #include "fw/flash_map.h"
+#include "fw/ir2k_format.h"
 #include "fw/ir_fs.h"
 #include "fw/ir_store.h"
 #include "fw/tcap_store.h"
@@ -222,6 +223,86 @@ static void test_ir_slot(void)
     capture_cancel();
 
     CHECK(capture_ir_to_slot(3, "Again") != 0, "a cancelled take writes no IR slot");
+}
+
+/* A ready CAB capture saved as a 2048-tap IR in a Clone slot (IR2K, fw/ir2k_format.h): the same window as the user
+   IR slots, 2048 taps of 24 bits at 0.95, the record's header and CRC, and the name. */
+static void test_ir2k_slot(void)
+{
+    struct capture_info info;
+    memset(host_flash_image() + FLASH_CLONE_FS, 0xff, FLASH_CLONE_FS_SIZE);
+    irfs_mount();
+    char name[18];
+
+    CHECK(capture_ir2k_to_clone(3, "Room 2k") != 0, "an idle session writes no Clone slot");
+    CHECK(capture_begin(CAP_CAB, -1) == 0, "begin the take saved as a 2048-tap IR");
+    run_take(0.5f, &info);
+    CHECK(info.phase == CAP_READY, "the take saved as a 2048-tap IR is ready");
+    static float ref[DECONV_BLOCK];
+    int peak = -1;
+    CHECK(capture_result_ir(ref, CAP_IR2K_TAPS, &peak) == 0, "the take has the 2048 taps");
+    CHECK(capture_result_ir(ref, DECONV_BLOCK + 1, &peak) != 0, "and no more than the deconvolution's block");
+
+    CHECK(capture_ir2k_to_clone(-1, "x") != 0 && capture_ir2k_to_clone(IR_CLONE_SLOTS, "x") != 0 &&
+          capture_ir2k_to_clone(3, 0) != 0, "a bad slot or a null name is refused");
+    CHECK(capture_ir2k_to_clone(3, "Room 2k") == 0, "the ready IR goes to Clone slot 4");
+    struct ir_dir d;
+    memset(&d, 0, sizeof d);
+    uint32_t at = ir_clone_data(&d, 3);
+    CHECK(at != 0, "Clone slot 4 holds data");
+    const uint8_t *p = at ? flash_ptr(at, IRFS_CLONE_DATA) : 0;
+    CHECK(p != 0, "the slot's data reads from the flash");
+    CHECK(ir_fs_name(1, 3, name) == 0 && strcmp(name, "Room 2k") == 0, "the slot's name reads back (%s)", name);
+    const struct ir2k_header *h = (const struct ir2k_header *)(const void *)p;
+    CHECK(h && memcmp(h->magic, IR2K_MAGIC, 4) == 0 && h->version == IR2K_VERSION && h->taps == IR2K_TAPS &&
+          h->sample_rate == AUDIO_RATE, "the record's header (%.4s, %u, %u, %u)", h ? h->magic : "", h ? h->version : 0,
+          h ? h->taps : 0, h ? (unsigned)h->sample_rate : 0);
+    CHECK(h && h->peak == peak, "the header keeps the direct sound's lag (%d)", h ? h->peak : -1);
+    CHECK(ir2k_valid(p, IR2K_BYTES), "the header and the taps pass their CRC");
+    int zero = 1;
+    for (int i = 0x28; p && i < 0x88; i++)       /* the pad, the words at +0x7c and +0x84 among them */
+        if (p[i])
+            zero = 0;
+    CHECK(zero, "the original's Clone module reads its IR lengths as 0: the stock firmware passes the signal");
+
+    /* the taps are the same window the user IR slots would take, 2048 long */
+    int start = peak > CAP_IR_PRE ? peak - CAP_IR_PRE : 0;
+    float amax = 0.0f;
+    for (int i = 0; i < CAP_IR2K_TAPS; i++) {
+        int k = start + i;
+        float a = k < DECONV_BLOCK ? fabsf(ref[k]) : 0.0f;
+        amax = a > amax ? a : amax;
+    }
+    float scale = 0.95f / amax;
+    const uint8_t *taps = p ? p + IR2K_HEADER : 0;
+    float qpeak = 0.0f;
+    int arg = 0, bad = 0;
+    for (int i = 0; taps && i < CAP_IR2K_TAPS; i++) {
+        int k = start + i;
+        float want_f = k < DECONV_BLOCK ? ref[k] * scale : 0.0f;
+        uint32_t u = (uint32_t)taps[3 * i] | (uint32_t)taps[3 * i + 1] << 8 | (uint32_t)taps[3 * i + 2] << 16;
+        int32_t v = (int32_t)(u << 8) >> 8;
+        float f = (float)v * (1.0f / 8388608.0f);
+        if (fabsf(f - want_f) > 1.0f / 8388608.0f)
+            bad++;
+        if (fabsf(f) > qpeak) {
+            qpeak = fabsf(f);
+            arg = i;
+        }
+    }
+    CHECK(bad == 0, "the 2048 taps are the windowed result within one LSB (%d outside)", bad);
+    CHECK(arg == CAP_IR_PRE, "the saved direct sound is at tap %d, want %d", arg, CAP_IR_PRE);
+    CHECK(fabsf(qpeak - 0.95f) < 1e-3f, "the stored IR peaks at 0.95, got %.6f", qpeak);
+    capture_cancel();
+
+    /* a silent take is no cabinet: the Clone slot keeps what it had */
+    CHECK(capture_begin(CAP_CAB, -1) == 0, "begin a silent take for the Clone slot");
+    run_take(0.0f, &info);
+    CHECK(info.phase == CAP_READY, "the silent take is ready");
+    CHECK(capture_ir2k_to_clone(4, "Silent") != 0, "a silent result writes no Clone slot");
+    CHECK(ir_clone_data(&d, 4) == 0, "the silent result left Clone slot 5 empty");
+    capture_cancel();
+    CHECK(capture_ir2k_to_clone(3, "Again") != 0, "a cancelled take writes no Clone slot");
 }
 
 /* The loopback calibration: SEND -> RETURN, stored in the bank, divided out of the next capture. */
@@ -936,6 +1017,7 @@ void test_capture_flow(void)
 #endif
 
     test_ir_slot();
+    test_ir2k_slot();
     test_calibration();
     test_eq_take();
     test_eq_amp();

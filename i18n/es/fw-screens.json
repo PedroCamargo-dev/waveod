@@ -383,5 +383,14 @@
   "fw.capture_scr.failed_guit_silent": "No hay sonido en la entrada: revisa el cable y el volumen del instrumento.",
   "fw.capture_scr.result_guit_stats": "Nivel %s dB · refuerzo +%s / corte %s dB · estabilidad %s dB",
   "fw.capture_scr.save_hint_guit": "Guarda la corrección de 512 taps para el instrumento.",
-  "fw.capture_scr.apply_guit": "En la entrada, después la captura (Ganancia 100)"
+  "fw.capture_scr.apply_guit": "En la entrada, después la captura (Ganancia 100)",
+  "fw.capture_scr.ir_1024": "IR de usuario · 1024",
+  "fw.capture_scr.ir_2048": "Clone · 2048",
+  "fw.capture_scr.slot_clone": "Ranura Clone %d de %d",
+  "fw.capture_scr.save_ir2k": "Guardar IR 2048",
+  "fw.capture_scr.ir2k_hint": "Guarda la IR de 46 ms (2048 taps) en una ranura Clone. El firmware original no la reproduce, y la ranura pierde su captura NAM / Clone.",
+  "fw.capture_scr.ir2k_warning": "Esta ranura Clone tiene una captura. Guarda otra vez para confirmar que se sustituye.",
+  "fw.capture_scr.ir2k_confirm": "¿Sustituir la captura de esta ranura Clone? No se puede recuperar aquí.",
+  "fw.capture_scr.ir2k_saved": "IR guardada en la ranura Clone %d",
+  "fw.browse.ir2k": "IR 2k"
 }

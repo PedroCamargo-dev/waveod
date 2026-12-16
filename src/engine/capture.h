@@ -97,6 +97,18 @@ int capture_result_curve(float *db, int n);
    slot or name, a silent result, or a flash failure. */
 int capture_ir_to_slot(int slot, const char *name);
 
+/* --- the same take as a 2048-tap IR in a Clone slot (IR2K, docs/tone_capture.md) --- */
+
+#define CAP_IR2K_TAPS   2048                /* the IR2K record's taps: 46 ms, twice a user IR slot's 1024 */
+
+/* Store the ready CAB result in Clone slot (0..IR_CLONE_SLOTS-1) as an IR2K record (fw/ir2k_format.h): the same
+   window and the same 24-bit quantisation as capture_ir_to_slot, 2048 taps long, with the record's header and its
+   CRC. The Clone slots are the original's file system: the record is 6280 bytes of the slot's 8192, and the slot
+   loses whatever capture it held (a NAM capture or the original's). The original firmware does not play it (its IR
+   lengths are zero); engine/ir2k_block.c does. The caller refreshes the catalog (rig_rebuild). 0, or -1 outside
+   CAP_READY / CAP_CAB, for a bad slot or name, a silent result, or a flash failure. */
+int capture_ir2k_to_clone(int slot, const char *name);
+
 /* The loopback calibration (cable SEND -> RETURN): capture_calibrate begins that take as any other CAB session;
    when it is CAP_READY, capture_cal_save stores its IR in the tone capture bank (fw/tcap_store.h, type 1, key 0).
    capture_cal_save works only on that finished calibration take (CAP_READY, CAP_CAB), not on a later capture or an

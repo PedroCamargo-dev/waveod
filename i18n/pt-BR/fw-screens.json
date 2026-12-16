@@ -383,5 +383,14 @@
   "fw.capture_scr.failed_guit_silent": "Sem som na entrada: confira o cabo e o volume do instrumento.",
   "fw.capture_scr.result_guit_stats": "Nível %s dB · reforço +%s / corte %s dB · estabilidade %s dB",
   "fw.capture_scr.save_hint_guit": "Guarda a correção de 512 taps para o instrumento.",
-  "fw.capture_scr.apply_guit": "Na entrada, depois a captura (Ganho 100)"
+  "fw.capture_scr.apply_guit": "Na entrada, depois a captura (Ganho 100)",
+  "fw.capture_scr.ir_1024": "IR de usuário · 1024",
+  "fw.capture_scr.ir_2048": "Clone · 2048",
+  "fw.capture_scr.slot_clone": "Slot Clone %d de %d",
+  "fw.capture_scr.save_ir2k": "Salvar IR 2048",
+  "fw.capture_scr.ir2k_hint": "Grava a IR de 46 ms (2048 taps) num slot Clone. O firmware original não a reproduz, e o slot perde sua captura NAM / Clone.",
+  "fw.capture_scr.ir2k_warning": "Este slot Clone tem uma captura. Salve mais uma vez para confirmar que ela é substituída.",
+  "fw.capture_scr.ir2k_confirm": "Substituir a captura deste slot Clone? Ela não pode ser recuperada aqui.",
+  "fw.capture_scr.ir2k_saved": "IR gravada no slot Clone %d",
+  "fw.browse.ir2k": "IR 2k"
 }

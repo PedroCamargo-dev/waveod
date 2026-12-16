@@ -383,5 +383,14 @@
   "fw.capture_scr.failed_guit_silent": "Kein Signal am Eingang: prüfe Kabel und die Lautstärke des Instruments.",
   "fw.capture_scr.result_guit_stats": "Pegel %s dB · Anhebung +%s / Absenkung %s dB · Stabilität %s dB",
   "fw.capture_scr.save_hint_guit": "Speichert die 512-Tap-Korrektur für das Instrument.",
-  "fw.capture_scr.apply_guit": "Am Eingang, danach die Aufnahme (Gain 100)"
+  "fw.capture_scr.apply_guit": "Am Eingang, danach die Aufnahme (Gain 100)",
+  "fw.capture_scr.ir_1024": "User-IR · 1024",
+  "fw.capture_scr.ir_2048": "Clone · 2048",
+  "fw.capture_scr.slot_clone": "Clone-Slot %d von %d",
+  "fw.capture_scr.save_ir2k": "2048-IR speichern",
+  "fw.capture_scr.ir2k_hint": "Speichert die 46-ms-IR (2048 Taps) in einem Clone-Slot. Die Original-Firmware spielt sie nicht ab, und der Slot verliert seine NAM-/Clone-Aufnahme.",
+  "fw.capture_scr.ir2k_warning": "Dieser Clone-Slot enthält eine Aufnahme. Noch einmal speichern, um das Ersetzen zu bestätigen.",
+  "fw.capture_scr.ir2k_confirm": "Die Aufnahme in diesem Clone-Slot ersetzen? Sie kann hier nicht wiederhergestellt werden.",
+  "fw.capture_scr.ir2k_saved": "IR in Clone-Slot %d gespeichert",
+  "fw.browse.ir2k": "IR 2k"
 }
