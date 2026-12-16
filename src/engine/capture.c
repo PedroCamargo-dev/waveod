@@ -2,6 +2,7 @@
 #include "engine/audio_engine.h"
 #include "dsp/deconv.h"
 #include "dsp/eqmatch.h"
+#include "dsp/fmath.h"
 #include "dsp/minphase.h"
 #include "dsp/psd.h"
 #include "dsp/sweep.h"
@@ -15,8 +16,28 @@
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
 #endif
-#include <math.h>
 #include <string.h>
+
+/* sqrt and round-to-nearest (VSQRT and VCVTR in the firmware; no library call there, as nam_block.c's) */
+static inline float sqrt_f(float x)
+{
+#if defined(__arm__)
+    float r;
+    __asm__("vsqrt.f32 %0, %1" : "=t"(r) : "t"(x));
+    return r;
+#else
+    return __builtin_sqrtf(x);
+#endif
+}
+
+static inline long lrint_f(float x)
+{
+#if defined(__arm__)
+    return (long)__builtin_rintf(x);        /* VRINTX + VCVT: to nearest, the FPSCR's default */
+#else
+    return lrintf(x);
+#endif
+}
 
 #define EQ_TAKE_SECONDS 10.0f               /* the Stomp/Amp take's nominal length: the bar, not the end of the take */
 #define SWEEP_SECONDS  0.5f
@@ -349,7 +370,8 @@ static int eq_finish(void)
     a->eq_boost_db = boost;
     a->eq_cut_db = cut;
     for (int i = 0; i < CAP_CURVE_POINTS; i++) {        /* the page's log-spaced view of the same curve */
-        float hz = EQMATCH_LO_HZ * powf(EQMATCH_HI_HZ / EQMATCH_LO_HZ, (float)i / (float)(CAP_CURVE_POINTS - 1));
+        float hz = EQMATCH_LO_HZ * expf((float)i / (float)(CAP_CURVE_POINTS - 1) *
+                                         logf(EQMATCH_HI_HZ / EQMATCH_LO_HZ));
         int k = (int)(hz * (float)PSD_N / (float)AUDIO_RATE + 0.5f);
         a->eq_curve_db[i] = a->eq_mag[k < PSD_BINS ? k : PSD_BINS - 1];
     }
@@ -360,7 +382,7 @@ static int eq_finish(void)
                      MINPHASE_MEM_WORDS(PSD_BINS)) != 0)
         return -1;
     for (int i = 0; i < MINPHASE_TAPS; i++) {
-        long q = lrintf(a->eq_fir[i] * TAP_SCALE);
+        long q = lrint_f(a->eq_fir[i] * TAP_SCALE);
         if (q > 32767)
             q = 32767;
         else if (q < -32768)
@@ -567,7 +589,7 @@ int capture_owns_output(void)
 /* The 24-bit two's complement value of a tap (clamped to the format). */
 static int32_t q24(float v)
 {
-    long q = lrintf(v * CAP_IR_SCALE);
+    long q = lrint_f(v * CAP_IR_SCALE);
     if (q > 0x7fffff)
         q = 0x7fffff;
     else if (q < -0x800000)
@@ -598,7 +620,7 @@ static void calibrate(struct deconv *d)
     rfft_forward(&d->fft, out, h);              /* the raw response */
     float cmax = 0.0f;
     for (int k = 0; k < DECONV_BINS; k++) {
-        float m = sqrtf(c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1]);
+        float m = sqrt_f(c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1]);
         if (m > cmax)
             cmax = m;
     }
@@ -606,7 +628,7 @@ static void calibrate(struct deconv *d)
         return;                                 /* a silent calibration corrects nothing */
     const float floor = cmax * 1e-3f;           /* no boost past -60 dB where the calibration has a null */
     for (int k = 0; k < DECONV_BINS; k++) {
-        float m = sqrtf(c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1]);
+        float m = sqrt_f(c[2 * k] * c[2 * k] + c[2 * k + 1] * c[2 * k + 1]);
         float g = 1.0f / (m > floor ? m : floor);
         h[2 * k] *= g;
         h[2 * k + 1] *= g;

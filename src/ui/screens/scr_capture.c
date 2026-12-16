@@ -16,6 +16,7 @@
  * = the source model / the slot, SAVE = save, A = edit the name, EXIT or GLOBAL = back (a running take is
  * cancelled first). Touch: the cards, the list rows, the buttons, the slot and the name.
  */
+#include "dsp/fmath.h"
 #include "engine/audio_engine.h"
 #include "engine/capture.h"
 #include "fw/ir_store.h"
@@ -28,10 +29,21 @@
 #include "ui/ui_internal.h"
 #include "ui/widgets/list_col.h"
 #include "ui/widgets/top_bar.h"
-#include <math.h>
 #include <string.h>
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
+
+/* the magnitude of a tap and round-to-nearest (the firmware has no C library; latency.c's fabs_, capture.c's lrint_f) */
+static inline float fabs_f(float v) { return v < 0.0f ? -v : v; }
+
+static inline long lrint_f(float x)
+{
+#if defined(__arm__)
+    return (long)__builtin_rintf(x);        /* VRINTX + VCVT: to nearest, the FPSCR's default */
+#else
+    return lrintf(x);
+#endif
+}
 
 #define BODY_Y       (UI_TOPBAR_H + 2)
 #define TEXT_X       UI_GUTTER
@@ -365,7 +377,7 @@ static void save_tcap(struct ui_ctx *ui)
         return;
     }
     for (int i = 0; i < TCAP_TAPS; i++)
-        taps[i] = (int16_t)lrintf(s.ir[i] * 32768.0f);
+        taps[i] = (int16_t)lrint_f(s.ir[i] * 32768.0f);
     fill_header(ui, &s.hdr, level);
     s.hdr.crc32 = tcap_crc(&s.hdr, taps);      /* tcap_put checks it again on its own copy */
     if (tcap_put(s.tcap_slot, &s.hdr, taps) != 0) {
@@ -843,7 +855,7 @@ static void load_graph(void)
     }
     if (ok) {
         for (int i = 0; i < n; i++) {
-            float a = fabsf(s.ir[i]);
+            float a = fabs_f(s.ir[i]);
             if (a > peak)
                 peak = a;
         }
@@ -857,7 +869,7 @@ static void load_graph(void)
         int to = (p + 1) * n / GRAPH_POINTS;
         float v = 0;
         for (int i = from; i < to; i++)
-            if (fabsf(s.ir[i]) > fabsf(v))
+            if (fabs_f(s.ir[i]) > fabs_f(v))
                 v = s.ir[i];
         s.graph_points[p].x = p * (GRAPH_W - 4) / (GRAPH_POINTS - 1) + 2;
         s.graph_points[p].y = GRAPH_H / 2 - (int)(v * (GRAPH_H / 2 - 5) / peak);
