@@ -172,7 +172,7 @@ the looper's buffer are both exercised by a build. Nothing is
 written but a User IR slot (the wizard starts on the first empty one) and, for the calibration, the tone capture
 bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank matters.
 
-1. **Calibration.** A cable straight from SEND to RETURN (no amp, cabinet or microphone). GLOBAL › LATENCY card ›
+1. **Calibration.** A cable straight from SEND to RETURN (no amp, cabinet or microphone). GLOBAL › Latency group ›
    **Tone Capture** › Calibrate › Measure loopback: the RETURN peak stays under 0 dBFS; Save calibration shows
    "Calibration saved and enabled".
 2. **Loopback with it.** Keep the cable, go to Mode › Cabinet / IR › Continue › Next: level › Measure. The result
