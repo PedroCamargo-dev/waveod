@@ -16,7 +16,7 @@
  *
  * The wizard's chain is model/tonecap.h's: it walks on the preset while the wizard is open and is given back by
  * rig_load when the wizard is left without applying anything. The Guitar mode builds no chain: its takes are the
- * input and applying one inserts the capture at the chain's head. Controls: MENU press = the amber button, MENU turns
+ * input and applying one inserts the capture at the chain's head. Controls: MENU press = the accent button, MENU turns
  * = the source model / the slot, SAVE = save, A = edit the name, EXIT or GLOBAL = back (a running take is
  * cancelled first). Touch: the cards, the list rows, the buttons, the slot and the name.
  */
@@ -705,7 +705,7 @@ static lv_obj_t *key_box(lv_obj_t *root, int k, int x, int y, int w)
     lv_obj_set_style_bg_color(b, rgb(ok ? C_PRIMARY : C_EDGE), LV_STATE_PRESSED);
     lv_obj_set_style_outline_color(b, rgb(C_PRIMARY), 0);
     lv_obj_set_style_outline_pad(b, 0, 0);
-    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, ok ? C_BG : C_PRIMARY, 0);
+    s.labels[k] = theme_label(b, k < K_CHARS ? &font_value_20 : &font_body_16, C_PRIMARY, 0);   /* as scr_name.c's */
     lv_obj_center(s.labels[k]);
     gesture_bind(b, on_key, k);
     return b;
@@ -768,7 +768,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     lv_obj_set_style_radius(s.graph, R_CARD, 0);
     s.graph_line = lv_line_create(s.graph);
     lv_obj_set_style_line_width(s.graph_line, 2, 0);
-    lv_obj_set_style_line_color(s.graph_line, rgb(C_ACCENT), 0);
+    lv_obj_set_style_line_color(s.graph_line, rgb(C_ACCENT_INK), 0);   /* a thin line on the dark ground */
     lv_obj_set_style_line_rounded(s.graph_line, 1, 0);
     lv_line_set_points(s.graph_line, s.graph_points, GRAPH_POINTS);
     s.graph_stats = theme_label(root, &font_label_14, C_SECOND, 0);
@@ -825,7 +825,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     theme_set_bg(s.secondary, C_SURFACE);
     theme_set_color(s.secondary_text, C_PRIMARY);
 
-    s.field = theme_box(root, UI_GUTTER, FIELD_Y, TEXT_W, FIELD_H, C_SURFACE);
+    s.field = theme_frame(root, UI_GUTTER, FIELD_Y, TEXT_W, FIELD_H, R_CARD, C_OUTLINE);   /* as scr_name.c's */
     lv_obj_set_style_radius(s.field, R_CARD, 0);
     s.field_text = theme_label(s.field, &font_value_20, C_PRIMARY, 0);
     theme_one_line(s.field_text, 1);
@@ -1125,7 +1125,7 @@ static void refresh(struct ui_ctx *ui)
         primary_text = T(MSG_CAPTURE_SCR_NEXT_LEVEL);
         secondary_text = T(MSG_CAPTURE_SCR_AB_TOGGLE);
         theme_set_text(s.mon_text, s.monitor ? T(MSG_CAPTURE_SCR_LISTEN_TARGET) : T(MSG_CAPTURE_SCR_LISTEN_SOURCE));
-        theme_set_color(s.mon_text, s.monitor ? C_ACCENT : C_PRIMARY);
+        theme_set_color(s.mon_text, s.monitor ? C_ACCENT_INK : C_PRIMARY);
         theme_set_text(s.mon_sub, s.monitor ? T(MSG_CAPTURE_SCR_LISTEN_TARGET_SUB) : s.src_name);
         break;
     case P_WIRING:
@@ -1137,7 +1137,7 @@ static void refresh(struct ui_ctx *ui)
     case P_WARN:
         title = T(MSG_CAPTURE_SCR_WARN_TITLE);
         hint = T(MSG_CAPTURE_SCR_WARN_HINT);
-        hint_col = C_ACCENT;
+        hint_col = C_ACCENT_INK;
         primary_text = T(MSG_CAPTURE_SCR_WARN_CONTINUE);
         secondary_text = T(MSG_CAPTURE_SCR_CANCEL);
         break;
@@ -1261,7 +1261,7 @@ static void refresh(struct ui_ctx *ui)
                                       : is_guit() ? MSG_CAPTURE_SCR_SAVE_HINT_GUIT
                                       : is_eq() ? MSG_CAPTURE_SCR_SAVE_HINT_TCAP : MSG_CAPTURE_SCR_SAVE_HINT);
         theme_set_text(s.save_hint, hint);
-        theme_set_color(s.save_hint, occupied ? C_ACCENT : C_SECOND);
+        theme_set_color(s.save_hint, occupied ? C_ACCENT_INK : C_SECOND);
         primary_text = T(s.confirm ? MSG_CAPTURE_SCR_CONFIRM_REPLACE : occupied ? MSG_CAPTURE_SCR_REPLACE
                                    : is_tcap() ? MSG_CAPTURE_SCR_SAVE_CAPTURE : MSG_CAPTURE_SCR_SAVE_IR);
         break;
@@ -1320,7 +1320,8 @@ static void refresh(struct ui_ctx *ui)
             int on = s.mode == modes[i];
             theme_set_text(s.card_title[i], T(mode_names[i]));
             theme_set_text(s.card_sub[i], T(mode_subs[i]));
-            theme_set_color(s.card_title[i], on ? C_ACCENT : C_PRIMARY);
+            /* the active one's title in the cobalt lightened: TR_ACCENT is a fill, too dark to read on its own bg */
+            theme_set_color(s.card_title[i], on ? C_ACCENT_INK : C_PRIMARY);
             theme_set_color(s.card_sub[i], C_SECOND);
             theme_set_bg(s.cards[i], on ? C_ACCENT_BG : C_SURFACE);
         }
