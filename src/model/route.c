@@ -399,7 +399,8 @@ void route_lanes_clear(struct preset_route *r)
 /* the blocks keep their lanes (a block without a usable cell joins the lane of the one before it) and are
    packed from the start of each lane in chain order; when a lane overflows the chain goes back to series */
 /* The blocks keep their lanes (a block without a usable cell joins the lane of the one before it) and are packed
-   from the start of each lane in chain order. 0 = a lane overflows: the caller widens the grid or goes to series. */
+   from the start of each lane in chain order. -1 = packed; otherwise the lane that overflows (the caller opens a
+   column there, or goes back to series). */
 static int repack(struct preset *p, const uint8_t valid[PRESET_SLOTS])
 {
     struct preset_route *r = &p->route;
@@ -418,16 +419,16 @@ static int repack(struct preset *p, const uint8_t valid[PRESET_SLOTS])
         if (l < prev)
             l = prev;
         if (used[l] >= lane_n[l])
-            return 0;
+            return l;
         out[pos] = lane_cells[l][used[l]++];
         prev = l;
     }
     for (int pos = 0; pos < p->count; pos++)
         r->cell[p->order[pos]] = out[pos];
-    return 1;
+    return -1;
 }
 
-/* The grid's columns change: every cell keeps its row and column (the rows are row-major in `cell`). */
+/* The grid's columns change (a preset stored with another width): every cell keeps its row and column. */
 static void route_set_cols_to(struct preset_route *r, int cols)
 {
     int old = r->cols;
@@ -443,6 +444,31 @@ static void route_set_cols_to(struct preset_route *r, int cols)
         r->split = (uint8_t)cols;
     if (r->merge > cols)
         r->merge = (uint8_t)cols;
+}
+
+/* A column opens at `at`: every cell and every joint on its right moves one column on, so the blocks keep their
+   lanes and their order (a new column at the end only adds a POST cell). */
+static void route_insert_col(struct preset_route *r, int at)
+{
+    int old = r->cols;
+    if (old >= ROUTE_COLS_MAX)
+        return;
+    for (int s = 0; s < PRESET_SLOTS; s++) {
+        int c = r->cell[s];
+        if (c < 0)
+            continue;
+        int row = c / old, col = c % old;
+        if (col >= at)
+            col++;
+        r->cell[s] = (int8_t)(row * (old + 1) + col);
+    }
+    for (int i = 0; i < ROUTE_ROWS; i++) {
+        if (r->in[i].col >= at && r->in[i].col <= old)
+            r->in[i].col++;
+        if (r->out[i].col >= at && r->out[i].col <= old)
+            r->out[i].col++;
+    }
+    r->cols = (uint8_t)(old + 1);
 }
 
 void route_fit(struct preset *p)
@@ -517,16 +543,16 @@ void route_fit(struct preset *p)
             memcpy(p->order, order, sizeof order);      /* changed by position: keep that order */
             p->count = (uint8_t)count;
         }
-        if (repack(p, valid))
+        int over = repack(p, valid);
+        if (over < 0)
             return;
-        if (r->cols >= ROUTE_COLS_MAX) {                /* does not fit even at its widest: series, in order */
+        if (!route_make_room(r, over)) {                /* does not fit even at its widest: series, in order */
             struct preset_route keep = *r;
             preset_route_default(p, r);
             r->stored = keep.stored;
             memcpy(r->joint, keep.joint, sizeof r->joint);
             return;
         }
-        route_set_cols_to(r, r->cols + 1);
     }
 }
 
@@ -595,27 +621,19 @@ int route_insert(const struct preset *p, struct preset_route *r, int slot, int l
 
 int route_make_room(struct preset_route *r, int lane)
 {
-    if (lane == ROUTE_PRE) {
-        if (r->split + 1 < r->merge) {                  /* PRE grows, lane A gives the column back */
-            r->split++;
-            return 1;
-        }
+    if (r->cols >= ROUTE_COLS_MAX)
         return 0;
-    }
-    if (lane == ROUTE_A || lane == ROUTE_B) {
-        if (r->merge < r->cols) {                       /* the branch grows a column: A and B both */
-            r->merge++;
-            return 1;
-        }
-        if (r->cols >= ROUTE_COLS_MAX)
-            return 0;
-        route_set_cols_to(r, r->cols + 1);
-        r->merge = r->cols;
+    if (lane == ROUTE_PRE) {                            /* a column before lane A: PRE grows */
+        route_insert_col(r, r->split);
+        r->split++;
         return 1;
     }
-    if (r->cols >= ROUTE_COLS_MAX)                      /* POST: the grid grows a column */
-        return 0;
-    route_set_cols_to(r, r->cols + 1);
+    if (lane == ROUTE_A || lane == ROUTE_B) {           /* a column at the end of the branch: A and B grow */
+        route_insert_col(r, r->merge);
+        r->merge++;
+        return 1;
+    }
+    route_insert_col(r, r->cols);                       /* POST: a column at the end of the row */
     return 1;
 }
 

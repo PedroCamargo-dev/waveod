@@ -226,7 +226,9 @@ void test_route(void)
     p.order[2] = 3;
     p.count = 4;
     route_fit(&p);
-    CHECK(p.route.mode == ROUTE_SERIAL && p.count == 4 && p.route.cell[3] == 2, "a full lane: back to series");
+    CHECK(p.route.mode == ROUTE_PARALLEL && p.count == 4 && p.route.cols == ROUTE_COLS + 1 && p.route.merge == 4 &&
+              route_lane(&p.route, p.route.cell[3]) == ROUTE_A,
+          "a full lane opens a column there, and nothing changes lanes (cols %d, merge %d)", p.route.cols, p.route.merge);
 
     /* a routing that makes no sense (zeroed) is laid out again */
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);
