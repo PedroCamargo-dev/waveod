@@ -551,7 +551,8 @@ the bottom three parameters of the selection; a swipe up / down on a card, or ME
   it snaps between the slots ("SPLIT BEFORE SLOT 3"); the merge dragged onto OUT separates the outputs (dual).
 - **Split / merge parameters** (the bottom row with a diamond selected): split = BALANCE A/B (50 = both lanes
   full, towards an end the other lane fades), LEVEL A, LEVEL B; merge = MIX A/B (0 = only A, 100 = only B),
-  PAN A, PAN B (50 = centre).
+  PAN A, PAN B (50 = centre). The second page has its POSITION: where the diamond stands (split: before which
+  slot; merge: after which one), which the knob moves or a drag under the blocks.
 - **Add:** tap an empty slot (+): the models screen opens for it.
 - **Move:** hold a block 0.28 s, or drag it, onto an empty slot; onto the middle of a block the two swap places
   ("SWAP PLACES WITH ..."); into the gap between two slots (or before the first / after the last of a row)

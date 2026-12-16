@@ -4,7 +4,7 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
-Duas pistas: a pista B é o ramal entre os dois ◆.
+Duas pistas é um ramal entre os dois ◆, com uma `Position` nos cartões dos knobs.
 
 - Em `Duas pistas` a linha de baixo agora só tem posições entre o split e o merge, logo abaixo da pista A: o ramal
   abre num ◆ e fecha no outro, e o fio desce reto até a linha 2 e sobe reto de volta. Os blocos antes do split
@@ -14,7 +14,11 @@ Duas pistas: a pista B é o ramal entre os dois ◆.
   losango; um movimento que não deixa espaço para eles é recusado (`A pista B tem mais blocos que o ramal`).
 - Entrar no modo abre o ramal o suficiente para manter os blocos da linha 2 dentro dele, então nenhum preset perde
   bloco. Um preset salvo no layout antigo tem os blocos da linha de baixo reencostados no ramal ao carregar, com a
-  mesma ordem e o mesmo som.
+  mesma ordem e o mesmo som. Com o ramal na largura máxima (o split no começo, o merge no fim) a grade comporta os
+  12 blocos; quanto mais estreito o ramal, menos posições ele deixa.
+- Com um ◆ selecionado, a segunda página dos cartões mostra onde ele está (o split: antes de qual slot; o merge:
+  depois de qual). Girar o knob move, então o ponto do split não depende de achar e arrastar o losango; o arrasto
+  continua valendo.
 - A grade do Studio, o app Android e o manual seguem o mesmo desenho.
 
 ## v0.6.7

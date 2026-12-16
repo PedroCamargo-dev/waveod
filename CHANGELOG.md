@@ -4,7 +4,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
-Two paths: path B is the branch between the two diamonds.
+Two paths is a branch between the two diamonds, with a `Position` on the knob cards.
 
 - In `Two paths` the bottom row now has cells only between the split and the merge, right under path A: the branch
   opens at one ◆ and closes at the other, and the wire drops straight to row 2 and climbs straight back. The blocks
@@ -14,7 +14,11 @@ Two paths: path B is the branch between the two diamonds.
   diamond; a move that leaves them no room is refused (`Path B has more blocks than the branch`).
 - Entering the mode opens the branch wide enough to keep row 2's blocks inside it, so no preset loses a block. A
   preset saved with the old layout has its bottom-row blocks packed into the branch when it loads, with the same
-  order and the same sound.
+  order and the same sound. With the branch at its widest (the split at the start, the merge at the end) the grid
+  holds all 12 blocks; the narrower the branch, the fewer the cells it leaves.
+- With a ◆ selected, the second page of the knob cards shows where it stands (the split: before which slot; the
+  merge: after which one). Turning the knob moves it, so the split point does not depend on finding and dragging
+  the diamond; the drag still works.
 - The Studio's grid, the Android app and the manual follow the same layout.
 
 ## v0.6.7

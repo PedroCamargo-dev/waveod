@@ -810,10 +810,9 @@ static int rparams(const struct ui_ctx *ui, struct rparam out[6])
             out[n++] = (struct rparam){ RK_PARAM, (uint8_t)((third ? RP_JOINT3 : RP_JOINT) +
                                                             (merge ? JOINT_MIX : JOINT_BALANCE) + i),
                                         joint_labels[merge][i] };
-        if (third) {
-            out[n++] = (struct rparam){ RK_POS, 0, MSG_CHAIN_P_POSITION };
+        out[n++] = (struct rparam){ RK_POS, 0, MSG_CHAIN_P_POSITION };
+        if (third)
             out[n++] = (struct rparam){ RK_ROW, 0, MSG_CHAIN_P_ROW };
-        }
     }
     return n;
 }
@@ -832,8 +831,17 @@ static int rp_get(const struct ui_ctx *ui, const struct rparam *rp, int *max)
         *max = end_options(ui, sel.cell >> 1, sel.cell & 1, kinds, &cur) - 1;
         return cur;
     case RK_POS:
-        *max = ROUTE_COLS;
-        return split ? r->in[2].col : r->out[2].col;
+        if (sel.kind == SEL_SPLIT3 || sel.kind == SEL_MERGE3) {
+            *max = ROUTE_COLS;
+            return split ? r->in[2].col : r->out[2].col;
+        }
+        if (sel.kind == SEL_SPLIT) {
+            int lo;
+            route_split_range(&ui->rig->preset, &lo, max);
+            return r->split;
+        }
+        *max = ROUTE_COLS;                  /* the merge: route_set keeps it after the split */
+        return r->merge;
     case RK_ROW:
         *max = 1;
         return split ? r->in[2].row : r->out[2].row;
@@ -857,6 +865,9 @@ static void rp_put(struct ui_ctx *ui, const struct rparam *rp, int v, int tell)
         uint8_t kinds[4];
         end_options(ui, sel.cell >> 1, sel.cell & 1, kinds, &cur);
         ok = end_apply(ui, sel.cell >> 1, sel.cell & 1, kinds[v]);
+    } else if (rp->kind == RK_POS && (sel.kind == SEL_SPLIT || sel.kind == SEL_MERGE)) {
+        ok = sel.kind == SEL_SPLIT ? rig_route(ui->rig, r->mode, v, r->merge)
+                                   : rig_route(ui->rig, r->mode, r->split, v);
     } else {
         int row = rp->kind == RK_ROW ? v : split ? r->in[2].row : r->out[2].row;
         int col = rp->kind == RK_POS ? v : split ? r->in[2].col : r->out[2].col;
@@ -1732,7 +1743,8 @@ static void refresh_params(struct ui_ctx *ui)
                 end_options(ui, sel.cell >> 1, sel.cell & 1, kinds, &cur);
                 value = end_text(ui, sel.cell >> 1, sel.cell & 1, kinds[cur], v, sizeof v);
             } else {                                /* a split is before slot n, a merge after it; the row from 1 */
-                int shown = rp[k].kind == RK_ROW || (rp[k].kind == RK_POS && sel.kind == SEL_SPLIT3) ? cur + 1 : cur;
+                int shown = rp[k].kind == RK_ROW || (rp[k].kind == RK_POS && sel.kind != SEL_MERGE &&
+                                                    sel.kind != SEL_MERGE3) ? cur + 1 : cur;
                 lv_snprintf(v, sizeof v, "%d", shown);
             }
             dock_set(&s.dock, i, T(rp[k].label), "", value, rp[k].kind == RK_PARAM ? cur / 100.0f : -1, C_ACCENT_INK, 0);

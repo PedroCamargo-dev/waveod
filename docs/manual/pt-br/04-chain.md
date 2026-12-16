@@ -138,8 +138,9 @@ Com `IN` selecionado, os cartões dos knobs mostram de onde a cadeia começa (`S
 ([Linhas com entrada e saída próprias](#linhas-com-entrada-e-saída-próprias)). Com um ◆ selecionado, eles mostram os
 valores do ◆:
 
-- o split: `Balance A / B`, `Level A`, `Level B`;
-- o merge: `Mix A / B`, `Pan A`, `Pan B`.
+- o split: `Balance A / B`, `Level A`, `Level B` e, na página seguinte, a `Position` dele (antes de qual slot ele
+  fica);
+- o merge: `Mix A / B`, `Pan A`, `Pan B` e, na página seguinte, a `Position` dele (depois de qual slot ele mistura).
 
 | Controle | O que faz |
 |---|---|

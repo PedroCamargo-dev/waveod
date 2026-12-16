@@ -133,8 +133,9 @@ With `IN` selected, the knob cards show where the chain starts from (`Source`) a
 ([Rows with their own input and output](#rows-with-their-own-input-and-output)). With a ◆ selected they show its
 values:
 
-- the split: `Balance A / B`, `Level A`, `Level B`;
-- the merge: `Mix A / B`, `Pan A`, `Pan B`.
+- the split: `Balance A / B`, `Level A`, `Level B`, and, on the next page, its `Position` (before which slot it
+  stands);
+- the merge: `Mix A / B`, `Pan A`, `Pan B`, and, on the next page, its `Position` (after which slot it mixes).
 
 | Control | What it does |
 |---|---|
@@ -144,6 +145,7 @@ values:
 | Drag a ◆ sideways | Move the split or the merge to another gap. The bar says, for example, `Split` `before slot 3`. |
 | Drag the merge ◆ onto `OUT` | Change to `Left and right` (the bar says `let go to split the outputs left and right`). |
 | **Knobs 1, 2, 3** | The values on the knob cards. |
+| **Knob 1**, page 2 (`Position`) | The place of the split or of the merge, without dragging: turn it one way or the other. |
 
 What the values do:
 
