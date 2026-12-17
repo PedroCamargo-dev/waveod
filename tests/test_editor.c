@@ -271,6 +271,11 @@ static void tcap_read_back(uint32_t slot, uint8_t *rec, uint32_t *n)
         memcpy(rec, answer.data + 8, *n);
 }
 
+static void tcap_delete_req(uint32_t slot)
+{
+    request(0x1F000033u, &slot, 4);
+}
+
 void test_tcap_commands(void)
 {
     memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
@@ -385,6 +390,58 @@ void test_tcap_commands(void)
     request(0x1F000032u, huge, sizeof huge);
     CHECK((int32_t)answer_word(1) == -12, "a length that cannot be carried is refused (%d)", (int)answer_word(1));
     CHECK(host_flash_programs == programs && test_flash_windows == windows, "and none of them wrote the flash");
+
+    /* delete: the slot is empty afterwards, on this run and after the scan at start-up (the bank keeps a record of
+       the slot that is not a capture), the chain is rebuilt and a block of the preset in play that held the slot has
+       nothing to play */
+    tcap_write(7, &h2, taps2);
+    CHECK((int32_t)answer_word(1) == 0 && tcap_get(7, 0, 0) == 0, "slot 7 holds a capture again");
+    windows = test_flash_windows;
+    builds = test_chain_builds();
+    tcap_delete_req(7);
+    CHECK(answer.cmd == 0x1F000033u && answer.n == 8 && answer_word(0) == 7 && (int32_t)answer_word(1) == 0,
+          "the delete answers slot 7 and no error in its 8 bytes (n %u, %d)", answer.n, (int)answer_word(1));
+    CHECK(test_flash_windows == windows + 1, "it opened one flash window");
+    CHECK(test_chain_builds() > builds, "and rebuilt the chain (%d builds)", test_chain_builds() - builds);
+    n = 0;
+    tcap_read_back(7, writing, &n);
+    CHECK(n == 0 && answer.n == 8, "the slot reads as no record (%u)", n);
+    request(0x1F000030u, 0, 0);
+    CHECK(answer.data[7 * TCAP_ENTRY] == 0, "and is listed as an empty slot");
+    CHECK(catalog_clone_kind(&r.cat, IR_CLONE_SLOTS + 7) == CLONE_ORIGINAL && !catalog_data(&r.cat, MENU_CLONE,
+          IR_CLONE_SLOTS + 7), "a block of it is not a capture and has no data: the signal passes");
+    tcap_open();                                /* the pedal's start-up scan, from the flash alone */
+    CHECK(tcap_get(7, 0, 0) != 0, "after the start-up scan the slot is still empty");
+    CHECK(tcap_get(8, 0, 0) == 0, "the record beside it is untouched");
+    tcap_write(7, &h2, taps2);                  /* and the slot takes a capture again */
+    CHECK((int32_t)answer_word(1) == 0 && tcap_get(7, 0, 0) == 0, "a new capture in the slot the delete emptied");
+
+    /* a message that does not carry its slot is not slot 0: a cut or corrupt payload would read 0 there, and 0 is a
+       real slot. It asks for a slot that cannot exist (-10) and nothing is written. */
+    tcap_write(0, &h, taps);
+    CHECK((int32_t)answer_word(1) == 0 && tcap_get(0, 0, 0) == 0, "a capture in bank slot 0 to protect");
+    windows = test_flash_windows;
+    programs = host_flash_programs;
+    request(0x1F000033u, 0, 0);                  /* 8 bytes: {cmd, n} and no slot at all */
+    CHECK((int32_t)answer_word(1) == -10 && answer_word(0) == 0xFFFFFFFFu && answer.n == 8,
+          "a delete with no payload is refused and echoes no slot (%#x, %d)", answer_word(0),
+          (int)answer_word(1));
+    request(0x1F000033u, "abc", 3);              /* three bytes of a slot */
+    CHECK((int32_t)answer_word(1) == -10, "and one cut inside its slot too (%d)", (int)answer_word(1));
+    CHECK(host_flash_programs == programs && test_flash_windows == windows, "neither wrote the flash");
+    CHECK(tcap_get(0, 0, 0) == 0, "slot 0 still holds its capture");
+
+    /* a slot past the bank, and a flash that refuses the delete: -10 and -11, the record kept */
+    windows = test_flash_windows;
+    programs = host_flash_programs;
+    tcap_delete_req(50);
+    CHECK((int32_t)answer_word(1) == -10 && answer_word(0) == 50, "slot 50 is refused (%d)", (int)answer_word(1));
+    CHECK(host_flash_programs == programs && test_flash_windows == windows, "and nothing wrote the flash");
+    host_flash_fail_programs = 1;                /* the program the delete needs fails, as a worn page does */
+    tcap_delete_req(7);
+    CHECK((int32_t)answer_word(1) == -11, "a flash that refuses it answers -11 (%d)", (int)answer_word(1));
+    CHECK(tcap_get(7, 0, 0) == 0, "and the record is still there");
+    CHECK(host_flash_fail_programs == 0, "the fault was spent: no later test writes with it armed");
 
     memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
     tcap_open();

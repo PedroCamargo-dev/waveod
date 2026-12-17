@@ -36,7 +36,7 @@ int tcap_get(int slot, struct tcap_header *h, const int16_t **taps)
         return -1;
     unsigned len;
     const uint8_t *rec = wvs_get_on(&tcap_bank, TYPE_TCAP, slot, &len);
-    if (!rec || len < TCAP_RECORD_SIZE)
+    if (!rec || len != TCAP_RECORD_SIZE)
         return -1;
     struct tcap_header head;
     memcpy(&head, rec, sizeof head);
@@ -69,12 +69,20 @@ int tcap_put(int slot, const struct tcap_header *h, const int16_t *taps)
     return wvs_put_on(&tcap_bank, TYPE_TCAP, slot, tcap_rec, TCAP_RECORD_SIZE) == 0 ? 0 : -1;
 }
 
+/* what a deleted slot keeps: a record of the slot that is shorter than a capture, so tcap_get refuses it and the slot
+   reads empty. The log's newest record of a (type, key) is the one the index keeps, and the scan at start-up builds
+   the index from the flash, so this outlives the power (wvs_forget_on alone would bring the capture back on the next
+   start-up) and the clean-up then drops the capture as unreferenced. A slot that holds nothing (an empty one, or a
+   record that already fails its header) needs no record of its own: nothing reads it as a capture. */
+static const uint8_t tombstone[1] = { 0 };
+
 int tcap_delete(int slot)
 {
     if (slot < 0 || slot >= TCAP_SLOTS)
         return -1;
-    wvs_forget_on(&tcap_bank, TYPE_TCAP, slot);
-    return 0;
+    if (tcap_get(slot, 0, 0) != 0)
+        return 0;                           /* nothing to delete: an empty (or already refused) slot */
+    return wvs_put_on(&tcap_bank, TYPE_TCAP, slot, tombstone, sizeof tombstone) == 0 ? 0 : -1;
 }
 
 int tcap_name(int slot, char out[TCAP_NAME_LEN + 1])
@@ -91,8 +99,9 @@ uint32_t tcap_data_off(int slot)
 {
     uint32_t off;
     unsigned len;
-    if (slot < 0 || slot >= TCAP_SLOTS || wvs_offset_on(&tcap_bank, TYPE_TCAP, slot, &off, &len) != 0)
-        return 0;
+    if (slot < 0 || slot >= TCAP_SLOTS ||
+        wvs_offset_on(&tcap_bank, TYPE_TCAP, slot, &off, &len) != 0 || len != TCAP_RECORD_SIZE)
+        return 0;                           /* a deleted slot's tombstone is shorter: no data to play */
     return off;
 }
 

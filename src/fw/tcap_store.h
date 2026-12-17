@@ -28,7 +28,10 @@ int tcap_get(int slot, struct tcap_header *h, const int16_t **taps);
    no room or flash failure. */
 int tcap_put(int slot, const struct tcap_header *h, const int16_t *taps);
 
-/* The slot no longer holds anything (the next clean-up drops the record). 0 = done, -1 = out of range. */
+/* The slot no longer holds anything: a record of the slot that is not a capture is appended over it (the log's
+   newest record of the slot is the one that counts), so the slot is empty after the next start-up's scan as well and
+   the clean-up drops the capture. A slot that already holds nothing is done without a write. 0 = done, -1 = out of
+   range, no room or a flash failure. */
 int tcap_delete(int slot);
 
 /* The name of the capture in `slot`, NUL-terminated; -1 = empty or out of range. */

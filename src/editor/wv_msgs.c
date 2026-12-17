@@ -837,7 +837,8 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_FAV_APPLY: msg_waveod_fav(m); break;
     case CMD_WV_TCAP_LIST:
     case CMD_WV_TCAP_READ:
-    case CMD_WV_TCAP_WRITE: msg_waveod_tcap(m); break;
+    case CMD_WV_TCAP_WRITE:
+    case CMD_WV_TCAP_DELETE: msg_waveod_tcap(m); break;
     default: msg_waveod_rig(m); break;
     }
 }

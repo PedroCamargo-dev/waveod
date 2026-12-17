@@ -38,7 +38,7 @@ Mode ─ Calibrate (the loopback, every mode)
 | Level | the RETURN meter for a cabinet, both meters (RETURN and SOURCE) for Stomp / Amp, the INPUT meter for the Guitar; the clipping warning and the instruction to start low | Measure |
 | Capture | the progress and the live meters; the main outputs are muted. Cabinet: the sweep plus 0.6 s. Stomp / Amp: play until Stop. Guitar: two ten-second takes, each ending by itself | Stop (Stomp / Amp / Guitar) · Cancel / Try again |
 | Result | Cabinet: the IR's 1024 (or 2048) taps as a curve, "1024 taps · 23.2 ms" ("2048 taps · 46.4 ms"), the peak, the direct sound's sample and time. Stomp / Amp / Guitar: the correction's 512 taps, "Correction · 512 taps · 11.6 ms", the level trim, the largest boost and cut and the match (coherence) in % or the two takes' stability in dB; A/B only for Stomp / Amp | Save IR · New capture (Cabinet); Save capture · A/B (Stomp / Amp); Save capture · New capture (Guitar) |
-| Save | for the Cabinet, the format first (User IR · 1024, a User IR slot 1..20, or Clone · 2048, one of the original's Clone slots 1..20), then the slot, its occupant and a name (16 characters for an IR, 17 for a capture, on the shared keyboard); for Stomp / Amp / Guitar the capture slot 1..50. A second press confirms replacing what the slot held | Save / Replace · Confirm replace |
+| Save | for the Cabinet, the format first (User IR · 1024, a User IR slot 1..20, or Clone · 2048, one of the original's Clone slots 1..20), then the slot, its occupant and a name (16 characters for an IR, 17 for a capture, on the shared keyboard); for Stomp / Amp / Guitar the capture slot 1..50. A second press confirms replacing what the slot held, and an occupied capture slot offers a second button, Delete, which asks once: the slot becomes empty (a preset that has a block of it keeps the block and the signal passes) | Save / Replace · Confirm replace · Delete / Confirm delete (captures) |
 | Apply | "Capture saved": apply it to the preset the wizard ran on, or start a new preset with it | Apply to the current preset · Create preset |
 | Calibrate | the SEND → RETURN cable instruction, the meter and the progress of the calibration take | Measure loopback · Save calibration · Back |
 | Note | the unsaved-edits warning of a Stomp / Amp take | Continue anyway · Cancel |
@@ -318,23 +318,33 @@ The header:
 | +0x084 | `reserved4[28]`, padding the header to its 160 bytes |
 
 F1 wrote only the calibration there. F2 fills the 50 slots: the wizard's Save page lists them (`Capture slot 1 of
-50`, its occupant's name and a two-press overwrite confirmation), and the Clone menu lists them after its 20
+50`, its occupant's name, a two-press overwrite confirmation and, on an occupied slot, a `Delete` that asks once),
+and the Clone menu lists them after its 20
 file-system entries (the 21st to the 70th), under each record's name and with its id `0x1E000000 + slot`. A capture
 block plays one (the tone capture engine block, `engine/tonecap_block.c`, [blocks.md](blocks.md)); an empty or
 damaged record is not a capture — a preset that held it resolves as missing and passes the signal, and the block's
 own `init` refuses a bad CRC if the data does reach it.
 
-waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads one and writes one (protocol 25,
-`editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal wizard's
-counterpart, not a second capture flow (capturing needs the real rig on the pedal).
+Deleting a capture (`tcap_delete`: the Save page's `Delete`, protocol 25's `0x1F000033` and the Studio's Delete) needs
+no erase: the bank's log takes a record of the slot that is shorter than a capture, so the newest record of the slot is
+that one and the slot reads empty — now and after the next start-up, which scans the log again (a forget in RAM alone
+would bring the capture back with the power). The capture itself is dropped by the next clean-up, as an overwritten
+record is. A preset that has a block of the deleted slot keeps the block: the slot resolves as missing and the block
+passes the signal from the next one, which is what the pedal warns before the second press and what the Studio's
+confirmation says.
+
+waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads one, writes one and deletes one (protocol
+25, `editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal
+wizard's counterpart, not a second capture flow (capturing needs the real rig on the pedal).
 `0x1F000030` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads
-one back as its 1184-byte record and `0x1F000032` writes one, checking the header and its CRC before it suspends the
-flash and rebuilding the chain afterwards so the preset in play picks the capture up. A waveod older than protocol 25
+one back as its 1184-byte record, `0x1F000032` writes one, checking the header and its CRC before it suspends the
+flash and rebuilding the chain afterwards so the preset in play picks the capture up, and `0x1F000033` deletes one
+(`{u32 slot}` → `{u32 slot, i32 error}`: -10 for a slot past 50, -11 when the flash refuses the record the delete
+leaves). A waveod older than protocol 25
 has no bank: the screen reads `info`'s protocol first and, below 25, says the pedal's firmware is older instead of
 asking (it offers the Pedal tab, where the update is). The screen shows each slot's
 mode and name and, for the picked one, the record's own fields (mode, name, the source model and its id, the level
-trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap FIR. Its three file
-actions:
+trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap FIR. Its four actions:
 
 - **Export `.tcap`** — the record's 1184 bytes as the bank keeps them (header, CRC and taps;
   `studio/waveod_studio/tcap.py`). It is the file the screen also imports: a `.tcap` is accepted only with its magic
@@ -349,6 +359,9 @@ actions:
 - **Import a `.tcap` into a slot** — the file is checked and shown before anything is written, and the sheet names
   what the slot loses (its occupant's name and mode), as the NAM screen's does; the name is edited there (17
   characters) and the CRC is computed again over the record written. The pedal checks it once more.
+- **Delete the picked capture** — the sheet says what goes: the record cannot be recovered here (export it first if it
+  is one of yours), and a preset whose Clone block holds the slot keeps the block, which then shows as missing and
+  passes the signal. The list is read again afterwards. A pedal older than protocol 25 has no delete to offer either.
 
 A preset pack carries the tone captures its Clone blocks name, too ([preset_pack.md](preset_pack.md)): the export
 reads each record through protocol 25 and puts it in `tcap/NN.bin` as the bank keeps it, and the import writes it
@@ -472,18 +485,24 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   was not empty; the source is the chosen item; the SEND is not a source), the apply (the Clone item of the saved
   slot right after the source, the SEND gone, the measured knobs on the source, **Gain 100**, the header's level trim
   on Volume — 0 dB at 50, ±6 dB at 37.5 / 75 inside a knob unit — and the tone bands at 50), the refusal on a full
-  chain with the preset untouched, and `tonecap_free_preset`.
-- `tests/test_tcap_store.c`: the bank's slots and names, a deleted slot, a tap/version/magic damaged record read as
-  absent, and the calibration record. `tests/test_editor.c` covers protocol 25: the list, a read, a write, a write
+  chain with the preset untouched, `tonecap_free_preset`, and a capture deleted: the preset keeps its block of the
+  slot, which resolves as missing and has no data (the signal passes), and the delete outlives the start-up scan.
+- `tests/test_tcap_store.c`: the bank's slots and names, a deleted slot (gone from the read, from the data offset and
+  from the bank after the scan again), a tap/version/magic damaged record read as absent, and the calibration record.
+  `tests/test_editor.c` covers protocol 25: the list, a read, a write, a write
   cut short (-12), a damaged record (-12), a slot out of range (-10), the flash's refusal (-11) and the chain
-  rebuilt after a write.
+  rebuilt after a write; the delete (slot 7 empty in the read, the list and the catalog, the chain rebuilt, still
+  empty after `tcap_open`, a capture written there again), a slot past 50 (-10) and a flash that refuses the record
+  the delete leaves (-11, the capture kept), with `host_flash_fail_programs` as the fault. Studio:
+  `studio/tests/test_tcap.py` has the delete over the fake wire (one 4-byte word asked, an 8-byte answer, the slot
+  gone, a slot past the bank refused here, the pedal's -11 and a truncated answer refused).
 - The screens in the simulator (`waveod-sim`): the four modes (the Guitar card active), the Guitar's level page
   with the live input, its two takes with the guide and their progress, the pause between them, the guitar
   result (trim, boost/cut, stability), its save page, the apply page and the applied chain with the clone at the
   head, and the "not steady" refusal; the source list, the Monitor's A/B,
   both level pages, the take with Stop, the correction curve with its trim/boost/cut/match, the save page and its
-  overwrite confirmation, the apply page and the new preset, the Amp's wiring page, the unsaved-edits warning and
-  the looper refusal.
+  overwrite confirmation, the delete and the warning it asks with, the apply page and the new preset, the Amp's
+  wiring page, the unsaved-edits warning and the looper refusal.
 - The block's cost: the emulator's instruction count (above) and the pedal's bench, whose procedure is in
   [bench.md](bench.md#the-tone-capture-block).
 - On the pedal: the route in [verification.md](verification.md) — a SEND → RETURN loopback measured with the

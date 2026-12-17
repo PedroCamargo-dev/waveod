@@ -81,6 +81,7 @@
 #define CMD_WV_TCAP_LIST    0x1F000030u
 #define CMD_WV_TCAP_READ    0x1F000031u
 #define CMD_WV_TCAP_WRITE   0x1F000032u
+#define CMD_WV_TCAP_DELETE  0x1F000033u
 #define WV_CHUNK            0x2000u         /* the largest flash read; room for any answer */
 #define WV_EDITED           0xFFFFu         /* get: the edited preset */
 

@@ -398,6 +398,7 @@
   "studio.py.tcap_slot_bad": "slot {n}: o banco de capturas tem 1 a {slots}",
   "studio.py.tcap_size": "o registro tem {size} bytes: um registro tem {need}",
   "studio.py.tcap_err_slot": "o pedal não tem esse slot",
+  "studio.py.tcap_other_slot": "o pedal respondeu sobre o slot {got}, não {asked}",
   "studio.py.tcap_err_flash": "a flash recusou o registro",
   "studio.py.tcap_err_record": "o pedal recusou o registro: o header, a contagem de taps ou o CRC não conferem",
   "studio.py.tcap_empty": "o slot {n} está vazio"

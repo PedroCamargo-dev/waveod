@@ -126,6 +126,11 @@
                 <Icon name="download" size={15} stroke={2} /> {t('tcap.export_wav')}
               </button>
             {/if}
+            {#if s.used}
+              <button class="del" onclick={() => tcap.remove()} disabled={tcap.reading}>
+                <Icon name="trash" size={15} stroke={2} /> {t('tcap.delete')}
+              </button>
+            {/if}
           </div>
         </section>
       {/if}
@@ -237,6 +242,10 @@
   .acts .warn { background: var(--accent-bg); color: var(--accent); }
   .acts .warn :global(svg) { color: var(--accent); }
   .acts .warn:hover:not(:disabled) { background: var(--accent-low); }
+  /* deleting one: quiet here, the sheet that asks is where the weight is */
+  .acts .del { margin-left: auto; color: var(--error); }
+  .acts .del :global(svg) { color: var(--error); }
+  .acts .del:hover:not(:disabled) { background: var(--raised); }
 
   .veil { position: fixed; inset: 0; z-index: 60; background: var(--veil); }
   .sheet {

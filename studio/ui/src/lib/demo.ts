@@ -845,6 +845,12 @@ export class DemoBackend implements Backend {
     return this.tcapOut();
   }
 
+  async tcapDelete(slot: number) {
+    await delay(200);
+    this.tcapRecords.delete(slot);              // as webapp.tcap_delete: the record goes
+    return this.tcapOut();
+  }
+
   async tcapExport(slot: number) {
     await delay(150);
     return { file: `${this.tcapRecords.get(slot)?.name ?? 'capture'}.tcap` };

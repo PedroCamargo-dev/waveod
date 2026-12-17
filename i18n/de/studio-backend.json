@@ -398,6 +398,7 @@
   "studio.py.tcap_slot_bad": "Slot {n}: der Capture-Bank hat 1 bis {slots}",
   "studio.py.tcap_size": "der Record hat {size} Bytes: ein Record hat {need}",
   "studio.py.tcap_err_slot": "der Pedal hat diesen Slot nicht",
+  "studio.py.tcap_other_slot": "das Pedal antwortete zu Platz {got}, nicht {asked}",
   "studio.py.tcap_err_flash": "der Flash hat den Record abgelehnt",
   "studio.py.tcap_err_record": "das Pedal hat den Record abgelehnt: Header, Tap-Zahl oder CRC stimmen nicht",
   "studio.py.tcap_empty": "Slot {n} ist leer"
