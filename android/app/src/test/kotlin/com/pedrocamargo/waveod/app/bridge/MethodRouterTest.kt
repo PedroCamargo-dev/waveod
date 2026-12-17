@@ -143,7 +143,43 @@ private class FakeBackend : Backend {
     override fun levelUndo(discard: Boolean) = buildJsonObject { put("restored", 0); put("skipped", 0) }
     override fun installModules(elfs: List<ByteArray>) = library()
     override fun removeModules(ids: List<Long>) = library()
+    // the tone capture bank (protocol 25)
+    var canTcap = true
+    val tcapSlots = mutableListOf(
+        com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry(0, true, com.pedrocamargo.waveod.core.protocol.TcapCodec.STOMP, "Golden Lead"),
+        com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry(1, false, 0, ""),
+        com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry(2, true, com.pedrocamargo.waveod.core.protocol.TcapCodec.GUIT, "Acoustic"),
+    )
+    var tcapLastRename: Pair<Int, String>? = null
+    var tcapLastWrite: Pair<Int, ByteArray>? = null
+    var tcapDeleted = -1
+    override fun canTcap() = canTcap
+    override fun tcaps() = if (canTcap) tcapSlots.toList() else emptyList()
+    override fun tcapRaw(slot: Int) = if (canTcap && slot == 0) tcapRecord() else null
+    override fun tcapWrite(slot: Int, record: ByteArray) { tcapLastWrite = slot to record }
+    override fun tcapRename(slot: Int, name: String): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> {
+        tcapLastRename = slot to name
+        tcapSlots[slot] = tcapSlots[slot].copy(name = name)
+        return tcaps()
+    }
+    override fun tcapDelete(slot: Int): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> {
+        tcapDeleted = slot
+        tcapSlots[slot] = tcapSlots[slot].copy(used = false, mode = 0, name = "")
+        return tcaps()
+    }
 }
+
+/** a valid 1184-byte capture record, as tcap.pack builds one */
+private fun tcapRecord(name: String = "Golden Lead") = com.pedrocamargo.waveod.core.protocol.TcapCodec.pack(
+    com.pedrocamargo.waveod.core.protocol.TcapCodec.Record(
+        mode = com.pedrocamargo.waveod.core.protocol.TcapCodec.STOMP, name = name,
+        sourceName = "Plexi 100", sourceId = 0x00570F01L,
+        levelDb = -3.5f, maxBoostDb = 6f, maxCutDb = -9f, sampleRate = 44100, sourceOn = true,
+        knobs = List(com.pedrocamargo.waveod.core.protocol.TcapCodec.KNOBS) { 0f },
+        taps = List(com.pedrocamargo.waveod.core.protocol.TcapCodec.TAPS) { 0 },
+        crc = 0,
+    ),
+)
 
 private class FakeUpdates : AppUpdates {
     var installed = false
@@ -313,5 +349,127 @@ class MethodRouterTest {
     @Test fun unknownMethodIsAnError() {
         val e = assertThrows(IllegalArgumentException::class.java) { router().route("nope", "[]") }
         assertTrue(e.message!!.contains("nope"))
+    }
+
+    // ------------------------------------------------------------------ the Tone Capture screen (protocol 25)
+    private fun tcapJson(method: String, args: String) = TestJson.parseToJsonElement(router().route(method, args))
+
+    @Test fun tcapsGiveTheScreenItsSlotsAndModes() {
+        val out = tcapJson("tcaps", "[]") as kotlinx.serialization.json.JsonArray
+        assertEquals(3, out.size)
+        val first = out[0].jsonObject
+        assertEquals(0, first["slot"]!!.jsonPrimitive.int)
+        assertEquals(true, first["used"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals(1, first["mode"]!!.jsonPrimitive.int)
+        assertEquals("Stomp", first["mode_text"]!!.jsonPrimitive.content)
+        assertEquals("Golden Lead", first["name"]!!.jsonPrimitive.content)
+        val empty = out[1].jsonObject
+        assertEquals(false, empty["used"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals("", empty["mode_text"]!!.jsonPrimitive.content)
+        assertEquals("Guitar / acoustic", out[2].jsonObject["mode_text"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun tcapSlotGivesTheRecordTheScreenShows() {
+        val out = tcapJson("tcap_slot", "[0]").jsonObject
+        assertEquals(0, out["slot"]!!.jsonPrimitive.int)
+        assertEquals("Golden Lead", out["name"]!!.jsonPrimitive.content)
+        assertEquals("Plexi 100", out["source_name"]!!.jsonPrimitive.content)
+        assertEquals(0x00570F01, out["source_id"]!!.jsonPrimitive.int)
+        assertEquals(-3.5, out["level_db"]!!.jsonPrimitive.content.toDouble(), 0.001)
+        assertEquals(44100, out["sample_rate"]!!.jsonPrimitive.int)
+        assertEquals(1, out["source_on"]!!.jsonPrimitive.int)
+        assertEquals(512, out["taps"]!!.jsonPrimitive.int)
+        assertEquals(11.61, out["ms"]!!.jsonPrimitive.content.toDouble(), 0.01)
+        assertEquals(512, (out["samples"] as kotlinx.serialization.json.JsonArray).size)
+        // the Studio's own name for the command reads the same record
+        assertEquals(out, tcapJson("tcap_read", "[0]").jsonObject)
+    }
+
+    @Test fun anEmptySlotReadsAsNull() {
+        assertEquals("null", router().route("tcap_slot", "[1]"))
+        assertEquals("null", router().route("tcap_slot", "[40]"))
+    }
+
+    @Test fun tcapRenameGoesThroughTheBackend() {
+        val b = FakeBackend()
+        val out = TestJson.parseToJsonElement(router(b).route("tcap_rename", "[2,\"Novo nome\"]"))
+            as kotlinx.serialization.json.JsonArray
+        assertEquals(2 to "Novo nome", b.tcapLastRename)
+        assertEquals("Novo nome", out[2].jsonObject["name"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun tcapDeleteEmptiesTheSlotAndGivesTheList() {
+        val b = FakeBackend()
+        val files = FakeFiles()
+        val out = TestJson.parseToJsonElement(router(b, files).route("tcap_delete", "[0]"))
+            as kotlinx.serialization.json.JsonArray
+        assertEquals(0, b.tcapDeleted)
+        assertEquals(false, out[0].jsonObject["used"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals("", out[0].jsonObject["name"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun tcapExportWritesTheRecordAndItsWav() {
+        val files = FakeFiles()
+        val out = TestJson.parseToJsonElement(router(files = files).route("tcap_export", "[0]")).jsonObject
+        assertEquals("Golden Lead.tcap", out["file"]!!.jsonPrimitive.content)
+        assertEquals("Golden Lead.tcap", files.lastSave!!.first)
+        assertEquals(1184, files.lastSave!!.second.size)
+        assertEquals("TCAP", String(files.lastSave!!.second, 0, 4, Charsets.ISO_8859_1))
+
+        val wav = TestJson.parseToJsonElement(router(files = files).route("tcap_export_wav", "[0]")).jsonObject
+        assertEquals("Golden Lead IR.wav", wav["file"]!!.jsonPrimitive.content)
+        assertEquals("Golden Lead IR.wav", files.lastSave!!.first)
+        assertEquals(44 + 1024, files.lastSave!!.second.size)
+    }
+
+    @Test fun anEmptySlotIsNotExported() {
+        val e = assertThrows(IllegalArgumentException::class.java) { router().route("tcap_export", "[1]") }
+        assertTrue(e.message!!.contains("no capture"))
+    }
+
+    @Test fun pickTcapReadsAndChecksAFile() {
+        val tmp = java.io.File.createTempFile("test", ".tcap")
+        tmp.writeBytes(tcapRecord())
+        val files = FakeFiles().also { it.picked = Files.Picked(tmp.absolutePath, "test.tcap") }
+        val out = TestJson.parseToJsonElement(router(files = files).route("pick_tcap", "[]")).jsonObject
+        assertEquals(-1, out["slot"]!!.jsonPrimitive.int)
+        assertEquals("test.tcap", out["file"]!!.jsonPrimitive.content)
+        assertEquals("Golden Lead", out["name"]!!.jsonPrimitive.content)
+        assertEquals(512, (out["samples"] as kotlinx.serialization.json.JsonArray).size)
+
+        tmp.writeBytes(ByteArray(1184))
+        val e = assertThrows(IllegalArgumentException::class.java) { router(files = files).route("pick_tcap", "[]") }
+        assertTrue(e.message!!.contains("TCAP"))
+        tmp.delete()
+    }
+
+    @Test fun tcapImportWritesTheRecordWithItsName() {
+        val tmp = java.io.File.createTempFile("test", ".tcap")
+        tmp.writeBytes(tcapRecord())
+        val b = FakeBackend()
+        // a blank name keeps the record's own
+        TestJson.parseToJsonElement(router(b).route("tcap_import", "[0,\"${tmp.absolutePath}\",\"\"]"))
+        val kept = com.pedrocamargo.waveod.core.protocol.TcapCodec.unpack(b.tcapLastWrite!!.second)
+        assertEquals("Golden Lead", kept.name)
+
+        TestJson.parseToJsonElement(router(b).route("tcap_import", "[0,\"${tmp.absolutePath}\",\"Novo\"]"))
+        val renamed = com.pedrocamargo.waveod.core.protocol.TcapCodec.unpack(b.tcapLastWrite!!.second)
+        assertEquals("Novo", renamed.name)
+        assertEquals(kept.taps, renamed.taps)
+
+        tmp.writeBytes(ByteArray(1184))
+        val e = assertThrows(IllegalArgumentException::class.java) {
+            router(b).route("tcap_import", "[0,\"${tmp.absolutePath}\",\"\"]")
+        }
+        assertTrue(e.message!!.contains("TCAP"))
+        tmp.delete()
+    }
+
+    @Test fun anOldFirmwareShowsTheOldStateInsteadOfAnError() {
+        val b = FakeBackend().also { it.canTcap = false }
+        assertEquals("[]", router(b).route("tcaps", "[]"))
+        assertEquals("null", router(b).route("tcap_slot", "[0]"))
+        assertEquals("[]", router(b).route("tcap_delete", "[0]"))
+        assertEquals(-1, b.tcapDeleted)
     }
 }

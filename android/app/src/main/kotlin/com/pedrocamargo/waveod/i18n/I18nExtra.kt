@@ -30,6 +30,18 @@ object Tr {
             Lang.DE to "Die Aufnahme wird vom Pedal entfernt; Presets mit diesem Slot verlieren sie.",
             Lang.IT to "La cattura viene rimossa dal pedale; i preset che usano questo slot restano senza.",
         ),
+        "A captura é removida do pedal e o slot fica vazio. Um preset que usa este slot mantém o bloco, que passa o sinal." to mapOf(
+            Lang.EN to "The capture is removed from the pedal and the slot becomes empty. A preset using this slot keeps the block, which passes the signal.",
+            Lang.ES to "La captura se quita del pedal y la ranura queda vacía. Un preset que usa esta ranura mantiene el bloque, que deja pasar la señal.",
+            Lang.DE to "Die Aufnahme wird vom Pedal entfernt und der Slot ist leer. Ein Preset mit diesem Slot behält den Block, der das Signal durchlässt.",
+            Lang.IT to "La cattura viene rimossa dal pedale e lo slot resta vuoto. Un preset che usa questo slot mantiene il blocco, che lascia passare il segnale.",
+        ),
+        "A captura não pôde ser lida." to mapOf(
+            Lang.EN to "The capture could not be read.",
+            Lang.ES to "No se pudo leer la captura.",
+            Lang.DE to "Die Aufnahme konnte nicht gelesen werden.",
+            Lang.IT to "Non è stato possibile leggere la cattura.",
+        ),
         "Aleatória" to mapOf(
             Lang.EN to "Random",
             Lang.ES to "Aleatoria",
@@ -54,6 +66,18 @@ object Tr {
             Lang.DE to "IR in Slot %d löschen?",
             Lang.IT to "Eliminare l’IR dello slot %d?",
         ),
+        "Apagar a captura do slot %d?" to mapOf(
+            Lang.EN to "Delete the capture in slot %d?",
+            Lang.ES to "¿Quitar la captura de la ranura %d?",
+            Lang.DE to "Aufnahme auf Platz %d löschen?",
+            Lang.IT to "Eliminare la cattura dello slot %d?",
+        ),
+        "Apagar captura" to mapOf(
+            Lang.EN to "Delete capture",
+            Lang.ES to "Eliminar captura",
+            Lang.DE to "Aufnahme löschen",
+            Lang.IT to "Elimina cattura",
+        ),
         "Apagar o slot %d?" to mapOf(
             Lang.EN to "Delete slot %d?",
             Lang.ES to "¿Quitar la ranura %d?",
@@ -71,6 +95,12 @@ object Tr {
             Lang.ES to "Aplicar",
             Lang.DE to "Übernehmen",
             Lang.IT to "Applica",
+        ),
+        "As 50 capturas de timbre do pedal" to mapOf(
+            Lang.EN to "The pedal's 50 tone captures",
+            Lang.ES to "Las 50 capturas de timbre del pedal",
+            Lang.DE to "Die 50 Tone-Captures des Pedals",
+            Lang.IT to "Le 50 catture di timbro del pedale",
         ),
         "Ataque (ms)" to mapOf(
             Lang.EN to "Attack (ms)",
@@ -354,6 +384,12 @@ object Tr {
             Lang.DE to "Flash",
             Lang.IT to "Flash",
         ),
+        "Fonte" to mapOf(
+            Lang.EN to "Source",
+            Lang.ES to "Fuente",
+            Lang.DE to "Quelle",
+            Lang.IT to "Sorgente",
+        ),
         "Fora do banco: %s" to mapOf(
             Lang.EN to "Out of the bank: %s",
             Lang.ES to "Fuera del banco: %s",
@@ -401,6 +437,12 @@ object Tr {
             Lang.ES to "Escribir en el pedal",
             Lang.DE to "Ins Pedal schreiben",
             Lang.IT to "Scrivi nel pedale",
+        ),
+        "Guitarra / violão" to mapOf(
+            Lang.EN to "Guitar / acoustic",
+            Lang.ES to "Guitarra / acústica",
+            Lang.DE to "Gitarre / Akustik",
+            Lang.IT to "Chitarra / acustica",
         ),
         "Histórico (ms por bloco)" to mapOf(
             Lang.EN to "History (ms per block)",
@@ -618,6 +660,12 @@ object Tr {
             Lang.DE to "Name (bis 16)",
             Lang.IT to "Nome (fino a 16)",
         ),
+        "Nível" to mapOf(
+            Lang.EN to "Level",
+            Lang.ES to "Nivel",
+            Lang.DE to "Pegel",
+            Lang.IT to "Livello",
+        ),
         "Normalizar ao padrão de fábrica" to mapOf(
             Lang.EN to "Normalise to the factory preset",
             Lang.ES to "Normalizar al estándar de fábrica",
@@ -641,6 +689,12 @@ object Tr {
             Lang.ES to "El archivo no tiene el canal 10; usé todos los canales.",
             Lang.DE to "Die Datei hat keinen Kanal 10; alle Kanäle wurden verwendet.",
             Lang.IT to "Il file non ha il canale 10; ho usato tutti i canali.",
+        ),
+        "O pedal não tem o banco de capturas (protocolo %d)." to mapOf(
+            Lang.EN to "The pedal has no capture bank (protocol %d).",
+            Lang.ES to "El pedal no tiene el banco de capturas (protocolo %d).",
+            Lang.DE to "Das Pedal hat keine Capture-Bank (Protokoll %d).",
+            Lang.IT to "Il pedale non ha il banco delle catture (protocollo %d).",
         ),
         "O slot fica vazio; presets que usam esta IR deixam de ter o filtro." to mapOf(
             Lang.EN to "The slot becomes empty; presets using this IR lose the filter.",
@@ -719,6 +773,12 @@ object Tr {
             Lang.ES to "¿Quitar módulo?",
             Lang.DE to "Modul entfernen?",
             Lang.IT to "Rimuovere il modulo?",
+        ),
+        "Renomear" to mapOf(
+            Lang.EN to "Rename",
+            Lang.ES to "Renombrar",
+            Lang.DE to "Umbenennen",
+            Lang.IT to "Rinomina",
         ),
         "Renomear favorito" to mapOf(
             Lang.EN to "Rename favorite",

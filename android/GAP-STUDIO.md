@@ -42,6 +42,7 @@ cada preset) e a tabela global dos botões “Controles globais” (Presets e Gl
 | **Efeitos** | a folha do módulo mostra **faixa e padrão** de cada parâmetro (como o Studio; os valores vêm do ELF) ✅ |
 | **NAM / Clone** | **progresso por passos do clonefit** ✅, renomear sem regravar ✅, apagar ✅ |
 | **IRs** | **gráfico de resposta em frequência** ✅ + impulso, detalhes de corte/reamostragem ✅ |
+| **Capturas** | as 50 memórias: lista (nome, modo) ✅, detalhes (fonte, nível, taps, taxa) ✅, renomear ✅, apagar ✅; gravar um `.tcap` e exportar o FIR ficam no Studio |
 | **Bateria** | **desenho do padrão** (roll) ✅, escolha do padrão do banco; importar MIDI ✅ |
 | **Global** | **EQ gráfico** ✅; nomes/faixas das 31 bandas ✅; **temperatura da CPU** ✅; idioma do app ainda não |
 | **Desempenho** | **gráfico do histórico** ✅, bench ✅, bench de `.c` ✅ |
@@ -50,11 +51,12 @@ cada preset) e a tabela global dos botões “Controles globais” (Presets e Gl
 
 ## O que já está coberto
 
-- Nove telas nativas, abas visíveis, cabeçalho único, seções, status bar só com conexão.
+- Dez telas nativas, abas visíveis, cabeçalho único, seções, status bar só com conexão.
 - Cadeia com tiles quadrados, ícones e cores do pedal, fios, IN/OUT, células vazias, arrastar/mover,
   inserir, copiar/colar, 3 linhas, roteamento completo (Série/Paralelo/Dual, níveis/pan) pela folha.
 - Presets (carregar, renomear, copiar, mover, backup/restore, packs, favoritos), Efeitos + wvlib,
-  NAM/Clone, IRs (importar/normalizar/renomear/apagar), Bateria (tocar, MIDI, renomear, esvaziar),
+  NAM/Clone, IRs (importar/normalizar/renomear/apagar), Capturas (lista, detalhes, renomear, apagar),
+  Bateria (tocar, MIDI, renomear, esvaziar),
   Global (todos os ajustes, com nomes; bank/standby), Desempenho, Pedal (firmware, dump, latência),
   Reamp, Level, updater.
 

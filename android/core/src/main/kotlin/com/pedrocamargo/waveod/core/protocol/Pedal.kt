@@ -640,6 +640,92 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
     }
 
 
+    // ------------------------------------------------------------------ the tone capture bank (protocol 25)
+    private fun tcapSlot(slot: Int) {
+        if (slot !in 0 until TcapCodec.SLOTS)
+            throw PedalError("slot $slot: the capture bank has 1 to ${TcapCodec.SLOTS}")
+    }
+
+    /** the 50 tone capture slots (wv_tcap_msgs.c): an empty slot has mode 0 and no name */
+    fun tcapList(): List<TcapCodec.Entry> {
+        val r = request(Commands.TCAP_LIST)
+        return (0 until minOf(r.size / TcapCodec.ENTRY, TcapCodec.SLOTS)).map { i ->
+            val base = i * TcapCodec.ENTRY
+            TcapCodec.Entry(
+                slot = i,
+                used = r[base].toInt() != 0,
+                mode = r[base + 1].toInt() and 0xFF,
+                name = r.copyOfRange(base + 2, base + TcapCodec.ENTRY).toString(Charsets.ISO_8859_1)
+                    .substringBefore('\u0000'),
+            )
+        }
+    }
+
+    /** a slot's record (1184 bytes); null for an empty slot, or for one that does not pass this side's check */
+    fun tcapRead(slot: Int): ByteArray? {
+        tcapSlot(slot)
+        val r = request(Commands.TCAP_READ, ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(slot).array())
+        if (r.size < 8) return null
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        val got = b.getInt(0)
+        val n = b.getInt(4)
+        if (got != slot || n != TcapCodec.RECORD || r.size < 8 + n) return null
+        val rec = r.copyOfRange(8, 8 + n)
+        return if (TcapCodec.isValid(rec)) rec else null
+    }
+
+    /** store [record] in [slot], replacing what it held (the pedal checks the header and the CRC again) */
+    fun tcapWrite(slot: Int, record: ByteArray) {
+        tcapSlot(slot)
+        if (record.size != TcapCodec.RECORD)
+            throw PedalError("the record has ${record.size} bytes: a record takes ${TcapCodec.RECORD}")
+        TcapCodec.check(record)?.let { throw PedalError(it) }
+        val payload = ByteBuffer.allocate(8 + record.size).order(ByteOrder.LITTLE_ENDIAN)
+            .putInt(slot).putInt(TcapCodec.RECORD).put(record).array()
+        val r = transact(transport, Commands.TCAP_WRITE, payload, Sysex.FLAG_DATA, Commands.TCAP_WRITE, 10_000)
+            ?: throw PedalError("the pedal did not answer the capture write")
+        if (r.size < 8) throw PedalError("the pedal did not answer the capture write")
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        val got = b.getInt(0)
+        val err = b.getInt(4)
+        if (got != slot) throw PedalError("the pedal answered about slot ${got + 1}, not ${slot + 1}")
+        if (err != 0) throw PedalError(
+            when (err) {
+                -10 -> "the pedal has no such slot"
+                -11 -> "the flash refused the record"
+                -12 -> "the pedal refused the record: its header, its tap count or its CRC is wrong"
+                else -> "the pedal refused the capture (error $err)"
+            }
+        )
+    }
+
+    /** the capture in [slot] deleted: the slot is empty on this run and after the next start-up */
+    fun tcapDelete(slot: Int) {
+        tcapSlot(slot)
+        val payload = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(slot).array()
+        val r = transact(transport, Commands.TCAP_DELETE, payload, Sysex.FLAG_DATA, Commands.TCAP_DELETE, 10_000)
+            ?: throw PedalError("the pedal did not answer the capture delete")
+        if (r.size < 8) throw PedalError("the pedal did not answer the capture delete")
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        val got = b.getInt(0)
+        val err = b.getInt(4)
+        if (got != slot) throw PedalError("the pedal answered about slot ${got + 1}, not ${slot + 1}")
+        if (err != 0) throw PedalError(
+            when (err) {
+                -10 -> "the pedal has no such slot"
+                -11 -> "the flash refused the record"
+                else -> "the pedal refused the delete (error $err)"
+            }
+        )
+    }
+
+    /** [slot]'s capture under [name], the rest of its record as it is (the CRC recomputed); the slots afterwards */
+    fun tcapRename(slot: Int, name: String): List<TcapCodec.Entry> {
+        val rec = tcapRead(slot) ?: throw PedalError("tone capture slot ${slot + 1} is empty")
+        tcapWrite(slot, TcapCodec.withName(rec, name))
+        return tcapList()
+    }
+
     // ------------------------------------------------------------------ the control tables (protocols 2 and 3)
     fun describe(index: Int): Pair<ControlsCodec.Table?, List<ControlsCodec.Block>> {
         val payload = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(index).array()

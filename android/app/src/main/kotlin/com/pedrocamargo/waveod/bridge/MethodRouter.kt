@@ -4,8 +4,11 @@ import com.pedrocamargo.waveod.core.protocol.PresetCodec
 import com.pedrocamargo.waveod.core.protocol.Wvlib
 import com.pedrocamargo.waveod.core.protocol.NamCodec
 import com.pedrocamargo.waveod.core.protocol.IrCodec
+import com.pedrocamargo.waveod.core.protocol.TcapCodec
 import com.pedrocamargo.waveod.core.protocol.FlashMap
 import com.pedrocamargo.waveod.core.protocol.BenchCodec
+import com.pedrocamargo.waveod.i18n.Lang
+import com.pedrocamargo.waveod.i18n.tcapModeText
 import java.io.File
 import java.util.zip.ZipInputStream
 import kotlinx.serialization.encodeToString
@@ -80,6 +83,14 @@ class MethodRouter(
             "pick_nam" -> pickNam()
             "write_nam" -> { writeNam(a); clones() }
             "write_clone_fit" -> { writeCloneFit(a); clones() }
+            "tcaps" -> tcaps()
+            "tcap_slot", "tcap_read" -> tcapSlot(num(a, 0))
+            "pick_tcap" -> pickTcap()
+            "tcap_import" -> { importTcap(num(a, 0), str(a, 1), str(a, 2)); tcaps() }
+            "tcap_rename" -> { if (backend.canTcap()) backend.tcapRename(num(a, 0), str(a, 1)); tcaps() }
+            "tcap_delete" -> { if (backend.canTcap()) backend.tcapDelete(num(a, 0)); tcaps() }
+            "tcap_export" -> exportTcap(num(a, 0), false)
+            "tcap_export_wav" -> exportTcap(num(a, 0), true)
             "irs" -> irs()
             "pick_ir" -> pickIr(a)
             "ir_preview" -> irPreview(a)
@@ -501,6 +512,81 @@ class MethodRouter(
         backend.renameIr(num(a, 0), str(a, 1).take(IrCodec.NAME_MAX))
         Thread.sleep(150)
     }
+
+    // ------------------------------------------------------------------ the Tone Capture screen (protocol 25)
+    /** the WebView's own language (its prefs), for the capture mode's words */
+    private fun captureLang(): Lang = Lang.entries.firstOrNull { it.code == settings.language() } ?: Lang.EN
+
+    private fun tcaps(): String = buildJsonArray(backend.tcaps().map { e ->
+        buildJsonObject {
+            put("slot", JsonPrimitive(e.slot)); put("used", JsonPrimitive(e.used))
+            put("mode", JsonPrimitive(e.mode))
+            put("mode_text", JsonPrimitive(
+                if (e.used && e.mode in 0 until TcapCodec.MODES) tcapModeText(e.mode, captureLang()) else ""))
+            put("name", JsonPrimitive(e.name))
+        }
+    }).toString()
+
+    /** a record as the screen shows it (webapp.tcap_view): its fields, its mode in words and the 512 taps */
+    private fun captureView(slot: Int, rec: TcapCodec.Record): JsonObject = buildJsonObject {
+        put("slot", JsonPrimitive(slot)); put("mode", JsonPrimitive(rec.mode))
+        put("mode_text", JsonPrimitive(tcapModeText(rec.mode, captureLang())))
+        put("name", JsonPrimitive(rec.name)); put("source_name", JsonPrimitive(rec.sourceName))
+        put("source_id", JsonPrimitive(rec.sourceId))
+        put("level_db", JsonPrimitive(round2(rec.levelDb.toDouble())))
+        put("max_boost", JsonPrimitive(round2(rec.maxBoostDb.toDouble())))
+        put("max_cut", JsonPrimitive(round2(rec.maxCutDb.toDouble())))
+        put("sample_rate", JsonPrimitive(if (rec.sampleRate != 0) rec.sampleRate else TcapCodec.RATE))
+        put("source_on", JsonPrimitive(if (rec.sourceOn) 1 else 0))
+        put("taps", JsonPrimitive(rec.taps.size)); put("ms", JsonPrimitive(round2(rec.tapsMs)))
+        put("peak", JsonPrimitive(round6(rec.peak)))
+        put("samples", JsonArray(rec.samples().map { JsonPrimitive(round6(it)) }))
+    }
+
+    private fun tcapSlot(slot: Int): String {
+        val rec = backend.tcapRecord(slot) ?: return "null"      // an empty slot, or a damaged record
+        return captureView(slot, rec).toString()
+    }
+
+    private fun pickTcap(): String {
+        val picked = files.pick("*/*") ?: return "null"
+        val raw = try {
+            File(picked.path).readBytes()
+        } catch (e: Exception) {
+            throw IllegalArgumentException("${picked.name}: ${e.message}")
+        }
+        TcapCodec.check(raw)?.let { throw IllegalArgumentException("${picked.name}: $it") }
+        return JsonObject(captureView(-1, TcapCodec.unpack(raw)) + mapOf(
+            "path" to JsonPrimitive(picked.path), "file" to JsonPrimitive(picked.name))).toString()
+    }
+
+    private fun importTcap(slot: Int, path: String, name: String) {
+        val file = File(path)
+        val raw = try {
+            file.readBytes()
+        } catch (e: Exception) {
+            throw IllegalArgumentException("${file.name}: ${e.message}")
+        }
+        TcapCodec.check(raw)?.let { throw IllegalArgumentException("${file.name}: $it") }
+        val rec = TcapCodec.unpack(raw)
+        val chosen = name.trim().take(TcapCodec.NAME_LEN)
+            .ifBlank { rec.name.ifBlank { TcapCodec.defaultName(path) } }
+        backend.tcapWrite(slot, TcapCodec.pack(rec, name = chosen))
+    }
+
+    private fun exportTcap(slot: Int, wav: Boolean): String {
+        val raw = backend.tcapRaw(slot) ?: throw IllegalArgumentException("there is no capture in slot ${slot + 1}")
+        val base = fileName(TcapCodec.unpack(raw).name.ifBlank { "capture" })
+        val suggested = if (wav) "$base IR.wav" else "$base${TcapCodec.EXT}"
+        val file = files.save(suggested, if (wav) "audio/wav" else "application/octet-stream",
+            if (wav) TcapCodec.wav(raw) else raw) ?: return "null"
+        return buildJsonObject { put("file", JsonPrimitive(file)) }.toString()
+    }
+
+    private fun fileName(name: String): String =
+        name.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().ifBlank { "capture" }
+
+    private fun round2(v: Double): Double = Math.round(v * 100.0) / 100.0
 
     private fun round6(v: Double) = Math.round(v * 1_000_000.0) / 1_000_000.0
 

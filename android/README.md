@@ -28,7 +28,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 O app já cobre as telas, o protocolo do Studio, os packs `.wvpack`, o update de firmware e o áudio
-USB de Reamp/Level no modo 6-in/4-out. O NAM → Clone roda com o `clonefit`
+USB de Reamp/Level no modo 6-in/4-out. As 50 memórias de captura de timbre (protocolo 25) ficam na aba
+**Capturas**: o app lista as 50, mostra modo, fonte, nível e os taps do slot escolhido, renomeia e apaga; a
+captura em si continua sendo feita no pedal, e gravar um `.tcap` ou exportar o FIR como IR fica no Studio do PC.
+O NAM → Clone roda com o `clonefit`
 embarcado (`libclonefit.so`, arm64-v8a e x86_64). A compilação de `.c` no Desempenho roda com o clang
 21.1.8 e o lld 21.1.8 embarcados (`jniLibs/libclang.so` e `libld.lld.so`; ver `android/toolchain/NOTICE.md`);
   o `libLLVM.so` e o `libclang-cpp.so` viajam comprimidos em `android/toolchain/prebuilt/` (limite de
@@ -83,6 +86,10 @@ oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` 
 9. Atualização do app publicada numa release: o diálogo aparece, baixa, confere o SHA-256 e abre o instalador.
    O Desempenho compila o `.c`, mostra o descritor e mede no pedal.
 12. NAM: escolher um `.nam` Lite e a opção Clone; o app converte com o `clonefit` e grava no slot.
+13. Capturas: a aba lista as 50 memórias do pedal (nome, modo); o slot escolhido mostra fonte, nível, taps e
+    taxa; **Renomear** grava só o nome (o CRC é recalculado) e **Apagar** pede confirmação — o slot fica vazio,
+    e um preset com um bloco dessa captura mantém o bloco, que passa o sinal. Sem o banco (firmware < 25) a aba
+    diz que o pedal não o tem.
 10. Pedal em **6-in/4-out**: Reamp toca o arquivo no canal 3 e o Level mede 3/4; o medidor mostra LUFS. Na
     primeira medição o Android pede a permissão de microfone (é a gravação USB que volta pelo `AudioRecord`);
     permita e toque em Medir de novo.

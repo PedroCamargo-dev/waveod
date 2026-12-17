@@ -67,6 +67,17 @@ object AppLang {
 /** a text of the app's own interface (the shell, the headers, the panels), in the chosen language */
 fun t(key: String): String = AppStrings.get(AppLang.lang, key)
 
+/**
+ * The words for the three capture modes (TcapCodec.GUIT/STOMP/AMP), in `lang` (the WebView's own language for the
+ * bridge) or in the app's. The Studio capitalises them where it shows them; the native screen does it too.
+ */
+fun tcapModeText(mode: Int, lang: Lang = AppLang.lang): String = when (mode) {
+    com.pedrocamargo.waveod.core.protocol.TcapCodec.GUIT -> Tr.text(lang, "Guitarra / violão") ?: "Guitarra / violão"
+    com.pedrocamargo.waveod.core.protocol.TcapCodec.STOMP -> "Stomp"
+    com.pedrocamargo.waveod.core.protocol.TcapCodec.AMP -> "Amp"
+    else -> "?"
+}
+
 object AppStrings {
     private val strings: Map<Lang, Map<String, String>> = mapOf(
         Lang.EN to mapOf(
@@ -78,6 +89,7 @@ object AppStrings {
             "tab.effects" to "EFFECTS",
             "tab.nam" to "NAM",
             "tab.irs" to "IRS",
+            "tab.captures" to "CAPTURES",
             "tab.drums" to "DRUMS",
             "tab.global" to "GLOBAL",
             "tab.perf" to "PERF.",
@@ -87,6 +99,7 @@ object AppStrings {
             "title.effects" to "Effects",
             "title.nam" to "NAM / Clone",
             "title.irs" to "IRs",
+            "title.captures" to "Captures",
             "title.drums" to "Drums",
             "title.global" to "Global",
             "title.controls" to "Controls",
@@ -237,6 +250,7 @@ object AppStrings {
             "tab.effects" to "EFEITOS",
             "tab.nam" to "NAM",
             "tab.irs" to "IRS",
+            "tab.captures" to "CAPTURAS",
             "tab.drums" to "BATERIA",
             "tab.global" to "GLOBAL",
             "tab.perf" to "DESEMP.",
@@ -246,6 +260,7 @@ object AppStrings {
             "title.effects" to "Efeitos",
             "title.nam" to "NAM / Clone",
             "title.irs" to "IRs",
+            "title.captures" to "Capturas",
             "title.drums" to "Bateria",
             "title.global" to "Global",
             "title.controls" to "Controles",
@@ -396,6 +411,7 @@ object AppStrings {
             "tab.effects" to "EFECTOS",
             "tab.nam" to "NAM",
             "tab.irs" to "IRS",
+            "tab.captures" to "CAPTURAS",
             "tab.drums" to "BATERÍA",
             "tab.global" to "GLOBAL",
             "tab.perf" to "REND.",
@@ -405,6 +421,7 @@ object AppStrings {
             "title.effects" to "Efectos",
             "title.nam" to "NAM / Clone",
             "title.irs" to "IRs",
+            "title.captures" to "Capturas",
             "title.drums" to "Batería",
             "title.global" to "Global",
             "title.controls" to "Controles",
@@ -555,6 +572,7 @@ object AppStrings {
             "tab.effects" to "EFFEKTE",
             "tab.nam" to "NAM",
             "tab.irs" to "IRS",
+            "tab.captures" to "CAPTURES",
             "tab.drums" to "DRUMS",
             "tab.global" to "GLOBAL",
             "tab.perf" to "LEIST.",
@@ -564,6 +582,7 @@ object AppStrings {
             "title.effects" to "Effekte",
             "title.nam" to "NAM / Clone",
             "title.irs" to "IRs",
+            "title.captures" to "Captures",
             "title.drums" to "Drums",
             "title.global" to "Global",
             "title.controls" to "Steuerung",
@@ -714,6 +733,7 @@ object AppStrings {
             "tab.effects" to "EFFETTI",
             "tab.nam" to "NAM",
             "tab.irs" to "IRS",
+            "tab.captures" to "CATTURE",
             "tab.drums" to "BATTERIA",
             "tab.global" to "GLOBAL",
             "tab.perf" to "PREST.",
@@ -723,6 +743,7 @@ object AppStrings {
             "title.effects" to "Effetti",
             "title.nam" to "NAM / Clone",
             "title.irs" to "IRs",
+            "title.captures" to "Catture",
             "title.drums" to "Batteria",
             "title.global" to "Global",
             "title.controls" to "Controlli",
