@@ -46,13 +46,14 @@ static float knob_now(void)
 
 void io_volume_apply(const struct settings *s)
 {
-    float out[JACK_OUTS], ret = vol(s->io_vol[JACK_RETURN]);
+    float ret = vol(s->io_vol[JACK_RETURN]);
     unsigned mask = knob_mask(s->master_out);
+    struct engine_jacks j = { .master = knob_now(), .ret = ret * ret, .knob = (uint8_t)mask };
     for (int k = 0; k < JACK_OUTS; k++) {
         float x = vol(s->io_vol[JACK_OUT_L + k]);
-        out[k] = knob_only(s->master_out) && (mask & 1u << k) ? 1.0f : x * x;      /* the knob's only */
+        j.out[k] = knob_only(s->master_out) && (mask & 1u << k) ? 1.0f : x * x;    /* the knob's only */
     }
-    engine_set_jacks(ret * ret, out, mask);
+    engine_set_jacks(&j);                   /* with MASTER: the engine takes them together */
 }
 
 void io_volume_knob(float master)
@@ -99,8 +100,7 @@ int io_volume_target(struct settings *s, int out)
     iv.held = !(d < CATCH && d > -CATCH);
     iv.hold = h;
     iv.side = (int8_t)(d > 0.0f ? 1 : -1);
-    io_volume_apply(s);
-    engine_set_master(knob_now());
+    io_volume_apply(s);                     /* the volumes, the mask and the knob's level in one update */
     return 1;
 }
 

@@ -47,8 +47,12 @@ tags the jack a row uses (`Row 2`).
 The settings record stores `MASTER_LR` and `MASTER_LR_SAME` swapped, so a record from before `L = R` existed (0) reads
 as `L = R`, the pedal's own MASTER, and the other values keep their meaning.
 
-The audio engine takes the knob as before (`engine_set_master`) and a mask of the outputs it scales
-(`engine_set_jacks`).
+The audio engine takes the knob's level (`engine_set_master`, from the main loop) and, in one
+`struct engine_jacks`, the knob's level with the volumes and the mask of the outputs it scales (`engine_set_jacks`).
+Both write the copy the audio interrupt is not reading and then flip which one it reads, the way `cabir_poll` hands
+over new spectra; the interrupt takes one copy at the start of each block. A change of what MASTER turns (volumes,
+mask and the held level together) so never reaches a block half done: a block cannot meet the new mask with the old
+knob level, which could play an output at the wrong, loud gain.
 
 ### No jumps
 

@@ -70,12 +70,14 @@ static struct {
     volatile uint8_t usb_rec_aux, usb_rec_wet[2];
     float preset_l, preset_r;               /* preset volume / pan: targets and current gains */
     float level_l, level_r;
-    float master;                           /* MASTER, target */
+    /* MASTER, the jacks' volumes and the outputs MASTER scales, main loop -> interrupt as one: the main loop fills
+       the copy the interrupt is not reading, then flips `jacks_at` (as cabir_poll hands over its spectra), so a
+       block never meets a new mask with an old knob or volume */
+    struct engine_jacks jacks[2];
+    volatile uint8_t jacks_at;
     float out_l, out_r, out_s;              /* L / R: (MASTER) x volume x output fade x full scale, FX send: (MASTER) x
                                                volume x full scale; current */
-    float jret, jret_t;                     /* the FX return's volume: current, target */
-    float jout_t[3];                        /* the outputs' volumes (L, R, FX send), targets */
-    volatile uint8_t knob;                  /* the outputs MASTER scales: bit 0 L, 1 R, 2 FX send */
+    float jret;                             /* the FX return's volume, current */
     float fade;                             /* the chain's output, 0..1, ramps in after a resume */
     float out_fade;                         /* the output, 0..1: down with the chain, up while a tail rings */
     struct spill spill[SPILL_TAILS];
@@ -153,11 +155,8 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     memset(&eng, 0, sizeof eng);
     eng.chain = chain;
     eng.cycles_to_ms = core_hz ? 1000.0f / (float)core_hz : 0.0f;
-    eng.master = 0.5f;
-    eng.jret = eng.jret_t = 1.0f;
-    for (int j = 0; j < 3; j++)
-        eng.jout_t[j] = 1.0f;
-    eng.knob = 3;
+    eng.jacks[0] = (struct engine_jacks){ .master = 0.5f, .ret = 1.0f, .out = { 1.0f, 1.0f, 1.0f }, .knob = 3 };
+    eng.jret = 1.0f;
     eng.out_s = FULL_SCALE;                 /* the send has no fade in: as it always went out */
     eng.preset_l = eng.preset_r = 1.0f;
     eng.in_target = eng.in_gain = 1.0f;
@@ -214,18 +213,35 @@ void engine_set_global_eq_outs(unsigned outs)
     eng.eq_outs = (uint8_t)(outs & GEQ_OUT_ALL);
 }
 
-void engine_set_master(float linear)
+static inline float unit(float v)
 {
-    eng.master = linear < 0 ? 0 : linear > 1 ? 1 : linear;
+    return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-void engine_set_jacks(float ret, const float out[3], unsigned knob)
+/* the jacks' copy the interrupt is not reading becomes `j`, then the one it reads (from its next block) */
+static void jacks_put(const struct engine_jacks *j)
 {
-    /* single floats: a block may see some of them new and some old, which is harmless (each ramps) */
-    eng.jret_t = ret < 0 ? 0 : ret > 1 ? 1 : ret;
-    for (int j = 0; j < 3; j++)
-        eng.jout_t[j] = out[j] < 0 ? 0 : out[j] > 1 ? 1 : out[j];
-    eng.knob = (uint8_t)(knob & 7u);
+    int spare = !eng.jacks_at;
+    struct engine_jacks *d = &eng.jacks[spare];
+    d->master = unit(j->master);
+    d->ret = unit(j->ret);
+    for (int k = 0; k < 3; k++)
+        d->out[k] = unit(j->out[k]);
+    d->knob = (uint8_t)(j->knob & 7u);
+    __asm__ volatile("" ::: "memory");      /* written before the flip */
+    eng.jacks_at = (uint8_t)spare;
+}
+
+void engine_set_master(float linear)
+{
+    struct engine_jacks j = eng.jacks[eng.jacks_at];
+    j.master = linear;
+    jacks_put(&j);
+}
+
+void engine_set_jacks(const struct engine_jacks *j)
+{
+    jacks_put(j);
 }
 
 void engine_set_preset_level(uint8_t volume, int8_t pan)
@@ -427,14 +443,14 @@ static float approach(float cur, float target, float step)
 }
 
 /* converters -> io (guitar on both sides), FX return, AUX IN; FUN_00031E18 up to the chain */
-static float read_inputs(const int32_t *in, int frames)
+static float read_inputs(const int32_t *in, int frames, float ret_vol)
 {
     eng.in_gain = approach(eng.in_gain, eng.in_target, GAIN_STEP);
     eng.aux_gain = approach(eng.aux_gain, eng.aux_target, GAIN_STEP);
     float gin = eng.in_gain * IN_SCALE, gaux = eng.aux_gain * IN_SCALE;
     /* the FX return's own volume (model/io_volume.h), ramped over the block; at 1 the words are the original's */
-    float r0 = eng.jret, dr = (eng.jret_t - r0) / (float)frames;
-    eng.jret = eng.jret_t;
+    float r0 = eng.jret, dr = (ret_vol - r0) / (float)frames;
+    eng.jret = ret_vol;
     float pair[2 * AUDIO_FRAMES], *aux_in = eng.aux_in, *aux_row = eng.aux_row;
     int32_t words[AUDIO_FRAMES * AUDIO_IN_WORDS];
     if (frames == AUDIO_FRAMES) {                   /* the block's words in bursts to the stack, read from there */
@@ -738,7 +754,8 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     }
     eng.sec_t = t0;
 
-    float in_peak = read_inputs(in, frames);
+    const struct engine_jacks jk = eng.jacks[eng.jacks_at];    /* MASTER and the volumes, one snapshot a block */
+    float in_peak = read_inputs(in, frames, jk.ret);
     mark(ESEC_SPREAD);
     looper_block(eng.io, frames);
     looper_process(eng.io, frames, LOOP_PRE);  /* a PRE loop goes into the chain, and the side chain sees it */
@@ -806,11 +823,11 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
         out_to = eng.out_fade + 0.25f > 1.0f ? 1.0f : eng.out_fade + 0.25f;
     /* MASTER (the original squares the knob) on the outputs it turns, then each output's own volume; with the
        knob on L and R and both volumes at 1 these are the original's gains */
-    float k = eng.master * eng.master;
-    unsigned knob = eng.knob;
+    float k = jk.master * jk.master;
+    unsigned knob = jk.knob;
     float kb = k * out_to * FULL_SCALE, nb = out_to * FULL_SCALE;
-    float tl = (knob & 1u ? kb : nb) * eng.jout_t[0], tr = (knob & 2u ? kb : nb) * eng.jout_t[1];
-    float ts = (knob & 4u ? k : 1.0f) * eng.jout_t[2] * FULL_SCALE;
+    float tl = (knob & 1u ? kb : nb) * jk.out[0], tr = (knob & 2u ? kb : nb) * jk.out[1];
+    float ts = (knob & 4u ? k : 1.0f) * jk.out[2] * FULL_SCALE;
     if (latency_quiet())
         tl = tr = 0.0f;
     float gl = eng.out_l, gr = eng.out_r, gs = eng.out_s, out_peak = 0;

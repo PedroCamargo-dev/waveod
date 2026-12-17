@@ -73,12 +73,20 @@ void engine_set_spill(uint32_t ms);             /* how long a tail may ring; 0 =
 int engine_spill(struct chain *tail);
 int engine_spilling(void);                      /* a tail is ringing */
 
-void engine_set_master(float linear);           /* 0..1, already shaped */
+/* MASTER and the jacks' own volumes (model/io_volume.h): master 0..1, already shaped (squared by the engine); the
+   volumes linear gains 0..1 (1 = as they come): ret = the FX return (where it is read), out = L, R, FX send (after
+   MASTER); `knob` = the outputs MASTER scales (bit 0 L, 1 R, 2 FX send; the original's: 3). The input and AUX IN
+   have only their levels below. */
+struct engine_jacks {
+    float master, ret, out[3];
+    uint8_t knob;
+};
 
-/* The jacks' own volumes (model/io_volume.h), linear gains 0..1 (1 = as they come): ret = the FX return (where it
-   is read), out = L, R, FX send (after MASTER); `knob` = the outputs MASTER scales (bit 0 L, 1 R, 2 FX send; the
-   original's: 3). Each moves to its new value over one block. The input and AUX IN have only their levels above. */
-void engine_set_jacks(float ret, const float out[3], unsigned knob);
+/* All of them at once: the interrupt takes them together, from its next block (each gain then moves to its new
+   value over that block). */
+void engine_set_jacks(const struct engine_jacks *j);
+
+void engine_set_master(float linear);           /* MASTER alone, the rest as they are */
 
 /* Global settings (fw/globals_format.h), applied from the next block. */
 void engine_set_input_level(int db);            /* -20..20, ramped by 0.01 per block */

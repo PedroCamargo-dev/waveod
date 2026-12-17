@@ -3,26 +3,31 @@
  * change of what MASTER turns moves no output's level, the knob held until it is turned to the level it took.
  */
 #include "model/io_volume.h"
+#include "engine/audio_engine.h"
 #include "test.h"
 #include <math.h>
 #include <string.h>
 
-/* the audio engine, as io_volume.c sees it */
+/* the audio engine, as io_volume.c sees it: what it was told, and how many times */
 static struct {
     float ret, out[3], master;
     unsigned knob;
+    int jacks_calls, master_calls;
 } eng;
 
-void engine_set_jacks(float ret, const float out[3], unsigned knob)
+void engine_set_jacks(const struct engine_jacks *j)
 {
-    eng.ret = ret;
-    memcpy(eng.out, out, sizeof eng.out);
-    eng.knob = knob;
+    eng.ret = j->ret;
+    memcpy(eng.out, j->out, sizeof eng.out);
+    eng.knob = j->knob;
+    eng.master = j->master;
+    eng.jacks_calls++;
 }
 
 void engine_set_master(float linear)
 {
     eng.master = linear;
+    eng.master_calls++;
 }
 
 /* output k's gain now (MASTER squared where it turns it) */
@@ -94,7 +99,12 @@ void test_io_volume(void)
 
     /* L -> FX send alone: L keeps 0.3 (volume 30), the send was at 1: the knob is held there until turned up */
     take(g);
+    eng.jacks_calls = eng.master_calls = 0;
     io_volume_target(&s, MASTER_SEND);
+    /* the volumes, the mask and the held level reach the engine in one update (the interrupt takes it whole) */
+    CHECK(eng.jacks_calls == 1 && eng.master_calls == 0 && eng.knob == 4u && eng.master == 1.0f,
+          "a change of target in one update (%d jacks, %d master, knob %u, master %f)", eng.jacks_calls,
+          eng.master_calls, eng.knob, (double)eng.master);
     int at = -1;
     CHECK(s.io_vol[JACK_OUT_L] == 30, "L leaves at %d", s.io_vol[JACK_OUT_L]);
     CHECK(io_volume_held(&at) && at == 100, "held at %d", at);
