@@ -181,7 +181,7 @@
                                                played without storing them (0x1F00002A), 24: the modulated
                                                parameters in the meters, the scenes' blocks and values in the rig
                                                and EDIT_SCENE_FILL (wv_rig_msgs.c), 25: the tone capture bank
-                                               listed, read and written (0x1F000030..32, wv_tcap_msgs.c) */
+                                               listed, read and written (0x1F000030..33, wv_tcap_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };

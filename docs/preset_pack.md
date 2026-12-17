@@ -82,9 +82,11 @@ A tone capture whose record does not read whole on the pedal the pack is made fr
 never packed: the manifest names it `missing` and the export says so; a slot that was empty there is `empty`.
 An item left out that way keeps the preset's reference, as an empty Clone slot does — if the receiving pedal's bank
 slot holds another capture, the block plays that one. A receiving pedal whose firmware is older than protocol 25 has
-no tone capture bank: the item is `old_firmware` and the import is **refused** until that pedal's firmware is updated.
-It cannot be let through as "missing": an older firmware resolves the block's id by the fallback rule to its **first
-Clone capture**, so the preset would play Clone 1 instead of passing the signal. Nothing is written.
+no tone capture bank: **every** tone capture the preset references is `old_firmware` and the import is **refused**
+until that pedal's firmware is updated — the pack's record, an empty entry and a missing one alike, since the id alone
+is what such a firmware resolves to its **first Clone capture** (the preset would play Clone 1 instead of passing the
+signal). Nothing is written. The same happens to a preset with a tone capture loaded on an old firmware outside a pack:
+update the pedal before using it.
 
 `pack.apply` makes the plan again against what the pedal holds at that moment and writes nothing when it blocks.
 Otherwise it writes the library once (the modules asked for), then the captures and IRs that need a slot (a tone

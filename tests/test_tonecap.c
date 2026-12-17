@@ -5,6 +5,7 @@
  * needs one (test_main runs it with the firmware's library).
  */
 #include "engine/blocks.h"
+#include "engine/cabir.h"
 #include "engine/chain.h"
 #include "fw/catalog.h"
 #include "fw/flash_map.h"
@@ -14,6 +15,7 @@
 #include "fw/tcap_format.h"
 #include "fw/tcap_store.h"
 #include "host/host.h"
+#include "model/rig.h"
 #include "nam/a2.h"
 #include "nam/capture.h"
 #include "sdk/wvfx.h"
@@ -409,6 +411,21 @@ void test_tonecap_chain(void)
     CHECK(ch.slot[0].index == index && ch.slot[0].id == IR_TCAP_ID(bank),
           "on the catalog item the preset names (index %d, id %#x)", ch.slot[0].index, (unsigned)ch.slot[0].id);
 
+    /* the virtual mic (its cuts and MIC B) is the Cab / User IR engine's: a capture or a NAM has none */
+    static struct rig rg;
+    CHECK(rig_init(&rg, RIG_AVOID_NONE) == 0, "a rig for the mic check");
+    int cap_slot = rig_insert(&rg, 0, MENU_CLONE, index) == 0 ? rg.preset.order[0] : -1;
+    CHECK(cap_slot >= 0 && rig_mic_first(&rg, cap_slot) < 0, "the tone capture's block has no virtual mic");
+    int was = cabir_in_use();
+    cabir_set_in_use(1);
+    if (catalog_count(&rg.cat, MENU_CAB) > 0) {
+        while (rg.preset.count > 0)             /* the loaded preset may hold every place */
+            rig_remove(&rg, 0);
+        int cab_slot = rig_insert(&rg, 0, MENU_CAB, 0) == 0 ? rg.preset.order[0] : -1;
+        CHECK(cab_slot >= 0 && rig_mic_first(&rg, cab_slot) >= 0, "a Cab item keeps its virtual mic");
+    }
+    cabir_set_in_use(was);
+
     /* deleted: the id resolves as missing and the chain slot passes the signal, with no block of waveod's */
     CHECK(tcap_delete(bank) == 0, "the capture is deleted");
     int menu = MENU_CLONE, missing = -1;
@@ -423,4 +440,29 @@ void test_tonecap_chain(void)
     /* an original Clone slot is not the bank: the original's module, as before */
     CHECK(catalog_item(&cat, MENU_CLONE, 0, &it) == 0 && it.block != &tonecap_block,
           "Clone item 1 stays on the original's Clone module");
+
+    /* a NAM capture in a file system Clone slot: the NAM block, not the capture's */
+    static uint8_t nam[NAM_CAPTURE_BYTES];
+    struct nam_capture nh;
+    memset(&nh, 0, sizeof nh);
+    nh.magic = NAM_CAPTURE_MAGIC;
+    nh.version = NAM_CAPTURE_VERSION;
+    nh.nweights = A2_NUM_WEIGHTS;
+    nh.sample_rate = 44100.0f;
+    memcpy(nam, &nh, sizeof nh);
+    memset(host_flash_image() + FLASH_CLONE_FS, 0xff, FLASH_CLONE_FS_SIZE);
+    irfs_mount();
+    CHECK(irfs_write(IRFS_CLONE, 5, "NAM one", nam, sizeof nam) == 0, "a NAM capture in Clone slot 6");
+    CHECK(catalog_item(&cat, MENU_CLONE, 5, &it) == 0 && it.block == &nam_block,
+          "the NAM slot's item runs on the NAM block");
+    preset_clear(&p, "NAM CHAIN");
+    p.slot[0].on = 1;
+    p.slot[0].menu = MENU_CLONE;
+    p.slot[0].index = 5;
+    p.slot[0].id = IR_CLONE_ID(5);
+    p.order[0] = 0;
+    p.count = 1;
+    memset(&ch, 0, sizeof ch);
+    CHECK(chain_build(&ch, &cat, &p, 120) == 0 && ch.slot[0].block == &nam_block,
+          "and its preset runs the NAM block, not the capture's");
 }

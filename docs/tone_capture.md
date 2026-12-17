@@ -371,9 +371,15 @@ until its firmware is updated: nothing is written. A record that does not read w
 nothing to a firmware that predates the bank, so its catalog falls back to the first item of the menu: the block
 plays the **first Clone capture** (Clone 1), not the record the preset names — and not "missing". The delete and
 `missing` behaviour above is this firmware's own rule (an id of the bank that is not in the bank resolves as missing);
-an older one does not have it. Update the pedal's firmware before using such a preset on it (the pack import blocks
-for the same reason). The fork manual carries the same warning; when the fork branch merges this one, its Tone
-Capture section needs this paragraph too.
+an older one does not have it. Update the pedal's firmware before using such a preset on it (the pack import refuses
+any capture reference for the same reason, whether the pack carries the record or the slot was empty). The fork manual
+carries the same warning; when the fork branch merges this one, its Tone Capture section needs this paragraph too.
+
+`tcap_data_off` checks the record's length alone (it is the WVS log's payload, already CRC-checked by the log): a
+1184-byte record whose own header or tap CRC is bad still reaches the tone capture block, whose `init` refuses it, so
+the slot passes the signal rather than playing a wrong curve (the original's Clone module never sees a capture's
+bytes). `tcap_get` (the API, the wizard, the editor's read) checks the header's magic, version and CRC on top of
+that.
 
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the

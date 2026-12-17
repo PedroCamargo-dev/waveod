@@ -486,10 +486,10 @@ def plan(pk, t, choices=None):
         place('clone', c, same, clone_free)
     for c in man['tcaps']:
         data = pk.data(c)
-        if t['tcaps'] is None:                      # a pedal without the bank: the block stays as it was
+        if t['tcaps'] is None:                      # a pedal without the bank: the reference itself is the problem
             it = dict(key='tcap:%d' % c['slot'], type='tcap', src=c['slot'], name=c.get('name', ''), kind=c['kind'],
                       size=c.get('size', 0), dst=None)
-            it['action'] = 'old_firmware' if data is not None else 'missing' if c['kind'] == 'missing' else 'empty'
+            it['action'] = 'old_firmware'           # a record or an empty entry alike: the id would play Clone 1
             items.append(it)
             continue
         same = [n for n in t['tcap_data'] if data is not None and t['tcap_data'][n] == data]

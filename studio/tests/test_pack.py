@@ -553,6 +553,24 @@ def tcap_cases(tmp):
     except pack.PackError:
         check(old.writes == [] and not old.store, 'apply refuses it, nothing written')
 
+    # the same when the pack's entry is empty (the source pedal pointed at a bank slot with no record): the id alone
+    # is a reference an older firmware resolves to Clone 1, so an empty entry blocks too
+    empty_src = FakePedal()
+    empty_src.store[0] = tcap_preset(3)
+    p_empty = os.path.join(tmp, 'empty_tcap.wvpack')
+    m_empty = pack.export(empty_src, 0, p_empty)
+    check(m_empty['tcaps'][0]['kind'] == 'empty' and not m_empty['tcaps'][0].get('file'),
+          'export: an empty bank slot the preset names is an empty entry, no file')
+    pk_empty = pack.read(p_empty)
+    items = pack.plan(pk_empty, pack.survey(old, pk_empty))
+    check(by(items, 'tcap:3')['action'] == 'old_firmware' and not pack.ready(items),
+          'plan: an empty entry on an older firmware blocks too (no record needed: the id would play Clone 1)')
+    try:
+        pack.apply(old, pk_empty, 4)
+        check(False, 'apply refuses an empty tone capture entry on an older firmware')
+    except pack.PackError:
+        check(old.writes == [] and not old.store, 'apply refuses it, nothing written')
+
     # a record that does not read whole (the transfer refused it) is never packed
     broken = FakePedal()
     broken.tcaps[3] = rec

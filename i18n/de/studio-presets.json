@@ -514,7 +514,7 @@
   "studio.pack.install_box": "Installieren ({size})",
   "studio.pack.use_pack_version": "Version aus dem Paket verwenden",
   "studio.pack.module_note": "Ein Effektmodul ist nativer Code, der auf dem Prozessor des Pedals läuft: installieren Sie es nur, wenn Sie dem Ersteller des Pakets vertrauen. Ohne es fehlt der Block und lässt das Signal durch.",
-  "studio.pack.not_ready": "Wählen Sie für alles oben Markierte einen Slot, um zu importieren.",
+  "studio.pack.not_ready": "Klär das oben Markierte, bevor du importierst.",
   "studio.pack.replaces_preset": "Das Preset ersetzt {label} „{name}“.",
   "studio.pack.place_empty": "{label} ist leer.",
   "studio.pack.writes_one": "{n} weiteres Element wird ins Pedal geschrieben.",

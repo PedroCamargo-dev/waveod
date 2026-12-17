@@ -514,7 +514,7 @@
   "studio.pack.install_box": "Instalar ({size})",
   "studio.pack.use_pack_version": "Usar la versión del paquete",
   "studio.pack.module_note": "Un módulo de efecto es código nativo que corre en el procesador del pedal: instálalo solo si confías en quien hizo el paquete. Sin él el bloque queda ausente y deja pasar la señal.",
-  "studio.pack.not_ready": "Elige un slot para lo marcado arriba para importar.",
+  "studio.pack.not_ready": "Resuelve lo marcado arriba antes de importar.",
   "studio.pack.replaces_preset": "El preset reemplaza a {label} “{name}”.",
   "studio.pack.place_empty": "{label} está vacío.",
   "studio.pack.writes_one": "Se escribe {n} elemento más en el pedal.",
