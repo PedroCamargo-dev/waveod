@@ -31,9 +31,12 @@ A zip:
 Each entry has its slot (or id), name, kind, the preset slots that use it, and the file's size and CRC-32. Factory
 Clone captures, empty slots and effects the firmware has (`kind` `factory`, `empty`, `firmware`) are named, never
 packed; an effect neither the pedal nor its library had is `missing`. A tone capture's entry also has its `mode`
-(0 Guitar, 1 Stomp, 2 Amp). Reading a pack checks the format, every file's size and CRC, the preset's format, each
-module's descriptor and id and each tone capture's own magic, version, tap count and CRC (`tcap.valid`, the check
-the pedal makes); only the files the manifest names are read.
+(0 Guitar, 1 Stomp, 2 Amp). A tone capture is `missing` when the bank would not read it whole or when the pedal the
+pack is made from has no bank at all (a firmware older than protocol 25), and `empty` when the list says the slot
+holds nothing; a slot the bank's answer does not even mention is `missing` too (unknown, never assumed empty).
+Reading a pack checks the format, every file's size and CRC, the preset's format, each module's descriptor and id
+and each tone capture's own magic, version, tap count and CRC (`tcap.valid`, the check the pedal makes); only the
+files the manifest names are read.
 
 `tcaps` is a list this version adds. The format stays version 1: a waveod Studio older than it ignores the list
 (its `read` only walks the groups it knows), so such a pack still carries every capture and IR — only the tone
@@ -70,6 +73,10 @@ A factory capture is `factory` when the receiving pedal still has it in that slo
 `changed`: the preset will play what the slot holds now. A module is installed only when the user ticks it
 (`install`: it is native code from whoever made the pack); one with the same id and other code stays (`keep`)
 unless the user asks for the pack's (`replace`); `no_room` when the library would not fit.
+
+The import dialog numbers a tone capture by its **bank slot** (1 to 50, what the Tone Capture screen shows too) and
+says "bank slot" so it is not read as a Clone slot; the pedal's Clone menu lists the same capture 21 to 70 (after
+its 20 file-system slots). The 20 Clone slots and the user IRs keep their own numbering.
 
 A tone capture whose record does not read whole on the pedal the pack is made from (its magic, version or CRC) is
 never packed: the manifest names it `missing` and the export says so; a slot that was empty there is `empty`.

@@ -33,7 +33,7 @@ def print_plan(items):
         what = it['name'] or (('%#010x' % it['src']) if it['type'] == 'module' else '')
         where = '' if it['dst'] is None or it['type'] == 'module' else ' -> %d' % (it['dst'] + 1)
         src = '' if it['type'] == 'module' else ' %d' % (it['src'] + 1)
-        print('%-6s%-4s %-18s %-9s%s' % (it['type'], src, what, it['action'], where))
+        print('%-6s%-4s %-18s %-12s%s' % (it['type'], src, what, it['action'], where))
 
 
 def main(argv):

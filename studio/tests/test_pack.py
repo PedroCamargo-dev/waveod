@@ -112,18 +112,20 @@ def preset_bytes(module_id, builtin_id, missing_id, ir_b=5):
     return pr.encode()
 
 
-def tcap_preset(tcap_slot=3, module_id=0x57030abc, builtin_id=0x57030001):
-    """the test preset with a Clone block (slot 7) that names tone capture bank slot `tcap_slot`: the id is the
-    bank's 0x1E000000 + slot and the index its place in the Clone menu's catalog, 20 + slot"""
+def tcap_preset(tcap_slot=3, module_id=0x57030abc, builtin_id=0x57030001, blocks=(7,)):
+    """the test preset with Clone blocks (`blocks`, preset slot numbers) that name tone capture bank slot
+    `tcap_slot`: the id is the bank's 0x1E000000 + slot and the index its place in the Clone menu's catalog,
+    20 + slot"""
     pr = WP.Preset.decode(preset_bytes(module_id, builtin_id, 0x57080999))
     b = pr.chunk(WP.MAIN)
     head = struct.unpack_from('<BbHBBB', b)
     order = [x if x < 128 else x - 256 for x in b[7:7 + WP.SLOTS]]
-    order = [x for x in order if 0 <= x < WP.SLOTS] + [7]
+    order = [x for x in order if 0 <= x < WP.SLOTS] + list(blocks)
     pr.set_chunk(WP.MAIN, struct.pack('<BbHBBB', *head[:5], len(order)) +
                  bytes((o & 0xff) for o in order + [-1] * (WP.SLOTS - len(order))))
-    pr.chunks.append((WP.SLOT, struct.pack('<BBbhIB', 7, 1, pack.MENU_CLONE, pack.TCAP_AT + tcap_slot,
-                                           pack.TCAP_ID + tcap_slot, 15) + struct.pack('<15f', *([0.0] * 15))))
+    for n in blocks:
+        pr.chunks.append((WP.SLOT, struct.pack('<BBbhIB', n, 1, pack.MENU_CLONE, pack.TCAP_AT + tcap_slot,
+                                               pack.TCAP_ID + tcap_slot, 15) + struct.pack('<15f', *([0.0] * 15))))
     return pr.encode()
 
 
@@ -600,6 +602,52 @@ def tcap_cases(tmp):
     check(pk_old.manifest['tcaps'] == [] and
           not any(it['type'] == 'tcap' for it in pack.plan(pk_old, pack.survey(FakePedal(), pk_old))),
           'read: a pack without tcaps still reads, and brings no tone capture')
+
+    # two Clone blocks naming the same capture: both are the manifest's used_by, both follow it
+    two = FakePedal()
+    two.tcaps[3] = rec
+    two.store[0] = tcap_preset(3, blocks=(7, 10))
+    p_two = os.path.join(tmp, 'two_blocks.wvpack')
+    m_two = pack.export(two, 0, p_two)
+    check(m_two['tcaps'][0]['used_by'] == [7, 10], 'export: two blocks naming one capture: used_by %s' %
+          m_two['tcaps'][0]['used_by'])
+    into = FakePedal()
+    into.tcaps[9] = rec                             # the same bytes are already there: both blocks move to it
+    pack.apply(into, pack.read(p_two), 3)
+    s7, s10 = slot_of(into.store[3], 7), slot_of(into.store[3], 10)
+    check((s7.id, s7.index) == (pack.TCAP_ID + 9, pack.TCAP_AT + 9) == (s10.id, s10.index),
+          'remap: both blocks follow the capture to bank slot 10 (%#x / %d)' % (s7.id, s7.index))
+
+    # a preset with a tone capture and its Clone file system blocks: each stays its own type
+    mix = FakePedal()
+    mix.clone[11] = ('Lead NAM', nam_capture(3))
+    mix.factory.add(2)
+    mix.tcaps[3] = rec
+    mix.store[0] = tcap_preset(3)
+    p_mix = os.path.join(tmp, 'mixed.wvpack')
+    m_mix = pack.export(mix, 0, p_mix)
+    check({(c['slot'], c['kind']) for c in m_mix['clones']} == {(11, 'nam'), (2, 'factory')} and
+          [c['slot'] for c in m_mix['tcaps']] == [3],
+          'export: a NAM and a factory Clone beside the capture: %s / %s' %
+          ([(c['slot'], c['kind']) for c in m_mix['clones']], [(c['slot'], c['kind']) for c in m_mix['tcaps']]))
+    with zipfile.ZipFile(p_mix) as z:
+        check({'clone/12.bin', 'tcap/04.bin'} <= set(z.namelist()) and
+              z.read('clone/12.bin') == nam_capture(3) and z.read('tcap/04.bin') == rec,
+              'export: clone/12.bin and tcap/04.bin are apart, each byte for byte')
+
+    # a short bank answer: a slot it does not mention is unknown, never empty and never offered as free
+    short = FakePedal()
+    short.tcaps = {n: other for n in range(6)}
+    short.tcap_list = lambda: [dict(slot=n, used=True, mode=tcap.STOMP, name='S%d' % n) for n in range(6)]
+    short.store[0] = tcap_preset(40)
+    p_short = os.path.join(tmp, 'short_list.wvpack')
+    m_short = pack.export(short, 0, p_short)
+    check(m_short['tcaps'][0]['kind'] == 'missing' and not m_short['tcaps'][0].get('file'),
+          'export: a slot the bank answer does not mention is missing, not empty')
+    it = by(pack.plan(pk, pack.survey(short, pk)), 'tcap:3')
+    check(it['action'] == 'pick' and all(o['used'] for o in it['options'] if o['slot'] >= 6),
+          'plan: slots the bank answer omits are used, never free: %s' %
+          [(o['slot'], o['used']) for o in it['options'] if o['slot'] >= 6][:3])
 
 
 def web_cases(tmp):

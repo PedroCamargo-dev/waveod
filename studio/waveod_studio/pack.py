@@ -177,14 +177,16 @@ def export(pedal, index, path, progress=None, library=None):
             step()
 
     if need['tcaps']:
-        # the tone capture bank (protocol 25): a record the pedal does not have, or that the transfer did not bring
-        # whole, is never packed; the item says what it is instead
+        # the tone capture bank (protocol 25): a record the pedal does not have, does not read whole or does not
+        # even list is never packed; the item says what it is instead
         listed = {e['slot']: e for e in pedal.tcap_list()} if info['protocol'] >= TCAP_PROTOCOL else None
         for n in sorted(need['tcaps']):
             e = listed.get(n) if listed is not None else None
             item = dict(slot=n, id=TCAP_ID + n, name=(e or {}).get('name', ''), used_by=need['tcaps'][n])
-            if e is None or not e['used']:
-                item['kind'] = 'empty' if listed is not None else 'missing'
+            if e is None:                               # no bank (an older pedal) or no entry for that slot: unknown
+                item['kind'] = 'missing'
+            elif not e['used']:
+                item['kind'] = 'empty'
             else:
                 d = pedal.tcap_read(n)                  # None: refused here (its magic, version or CRC)
                 if d is None:
@@ -377,14 +379,15 @@ def survey(pedal, pk, library=None):
         # the tone capture bank: the list tells which slots hold a record; only those are read, and two records are
         # the same by their bytes (the CRC is inside the record)
         if pedal.info()['protocol'] >= TCAP_PROTOCOL:
-            listed = list(pedal.tcap_list())
-            t['tcaps'] = listed + [dict(slot=n, used=False, mode=0, name='')
-                                   for n in range(len(listed), TCAP_SLOTS)]
-            for e in t['tcaps']:
-                if e['used']:
-                    d = pedal.tcap_read(e['slot'])
+            known = {e['slot']: e for e in pedal.tcap_list()}
+            # a slot the answer does not mention is unknown: never offered as free (a write could land on a capture)
+            t['tcaps'] = [dict(known[n], slot=n) if n in known else dict(slot=n, used=True, mode=0, name='')
+                          for n in range(TCAP_SLOTS)]
+            for n, e in known.items():
+                if 0 <= n < TCAP_SLOTS and e['used']:
+                    d = pedal.tcap_read(n)
                     if d is not None:
-                        t['tcap_data'][e['slot']] = d
+                        t['tcap_data'][n] = d
     if man['modules']:
         for menu in sorted({m['menu'] for m in man['modules']}):
             for it in pedal.catalog(menu):
