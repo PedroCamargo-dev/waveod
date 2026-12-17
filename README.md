@@ -163,6 +163,7 @@ Windows" component, or `WAVEOD_HOST_CC`) and Python 3 for the tools. Clone with 
 cmake --preset fw   && cmake --build --preset fw      # build/fw/waveod.elf (and waveod.map)
 cmake --preset host && cmake --build --preset host    # build/host/waveod-sim.exe, build/host/waveod-tests.exe
 build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
+build/host/waveod-engine-tests                        # the audio path through the real engine
 python tools/mkfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod.bin
 python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod_ports.bin   # the stock effects on the ports
 ```

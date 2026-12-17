@@ -3,6 +3,7 @@
 | Check | How | Result (stage 4) |
 |---|---|---|
 | Flash formats, value text, record store | `build/host/waveod-tests QME-200_FW_USB_V1.2.2.bin` | 580 checks pass |
+| Jack volumes and MASTER through the real engine | `build/host/waveod-engine-tests` (`tests/test_engine_io.c`: `engine_audio` with converter words in and out, a stand-in FX loop as the chain) | the defaults give the same words as the engine never told of the volumes; FX return, Out L, Out R and FX send at 50 = 0.25 of the gain; MASTER on each of its five targets; the MASTER hold through a power cycle, no output louder than stored from the first block |
 | Loader on every stock module | same test + `tools/check_loader.py` | 179 modules, identical to the reference |
 | Factory presets resolve | same test | 913 slots; 1 falls back (factory preset 07B has a Cab with id 0; the stock loader does the same) |
 | UI, all screens | `waveod-sim` screenshots | match the design, adapted to 480 x 272 |

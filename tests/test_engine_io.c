@@ -1,7 +1,8 @@
 /*
  * The audio path with the real engine (engine/audio_engine.c engine_audio, the converter words in and out), which
- * the unit tests (waveod-tests) replace with fakes: the MASTER hold from the settings record through a power cycle
- * (model/settings.c, model/io_volume.c).
+ * the unit tests (waveod-tests) replace with fakes: the jacks' volumes, MASTER on each of its targets, the words
+ * with every volume at its default against the engine never told of the volumes, and the MASTER hold from the
+ * settings record through a power cycle (model/settings.c, model/io_volume.c).
  *
  *   build/host/waveod-engine-tests
  *
@@ -108,6 +109,40 @@ static void boot(void)
     blk = 0;
 }
 
+/* the root mean square of output word `w` (0 L, 1 FX send, 2 R) over `n` blocks */
+static double play_rms(int w, int n)
+{
+    double sum = 0;
+    for (int b = 0; b < n; b++) {
+        fill();
+        engine_audio(in_words, out_words, FRAMES);
+        for (int f = 0; f < FRAMES; f++) {
+            double x = out_words[f * AUDIO_OUT_WORDS + w];
+            sum += x * x;
+        }
+    }
+    return sqrt(sum / (n * FRAMES));
+}
+
+/* the three outputs' RMS after the ramps and filters have settled (20 blocks in, then 40 blocks) */
+static void settled(double rms[3])
+{
+    static const int word[3] = { 0, 2, 1 };
+    play_rms(0, 20);
+    double sum[3] = { 0, 0, 0 };
+    for (int b = 0; b < 40; b++) {
+        fill();
+        engine_audio(in_words, out_words, FRAMES);
+        for (int f = 0; f < FRAMES; f++)
+            for (int k = 0; k < 3; k++) {
+                double x = out_words[f * AUDIO_OUT_WORDS + word[k]];
+                sum[k] += x * x;
+            }
+    }
+    for (int k = 0; k < 3; k++)
+        rms[k] = sqrt(sum[k] / (40 * FRAMES));
+}
+
 static struct settings fresh(void)
 {
     struct settings s;
@@ -116,7 +151,98 @@ static struct settings fresh(void)
     return s;
 }
 
+/* the outputs' gains (L, R, FX send) with settings s and the knob at m, against the reference ref (the defaults,
+   MASTER at 1) */
+static void gains(struct settings *s, float m, const double ref[3], double g[3])
+{
+    double rms[3];
+    boot();
+    io_volume_apply(s);
+    io_volume_knob(s, m);
+    settled(rms);
+    for (int k = 0; k < 3; k++)
+        g[k] = rms[k] / ref[k];
+}
+
+static int near(double a, double b)
+{
+    return fabs(a - b) <= 1e-3 * (b > 1e-3 ? b : 1e-3);
+}
+
 /* ---------------------------------------------------------------- the tests */
+
+static void test_defaults(void)
+{
+    /* the engine as it starts, never told of the volumes (the knob only), against the defaults applied through
+       the settings: the same words */
+    static int32_t a[200 * FRAMES * AUDIO_OUT_WORDS], b[200 * FRAMES * AUDIO_OUT_WORDS];
+    for (int run = 0; run < 2; run++) {
+        int32_t *dst = run ? b : a;
+        boot();
+        if (run) {
+            struct settings s = fresh();
+            settings_apply(&s);
+            io_volume_knob(&s, 0.7f);
+        } else {
+            engine_set_master(0.7f);
+        }
+        for (int n = 0; n < 200; n++) {
+            fill();
+            engine_audio(in_words, dst + n * FRAMES * AUDIO_OUT_WORDS, FRAMES);
+        }
+    }
+    CHECK(memcmp(a, b, sizeof a) == 0, "the defaults change the converter words");
+    int sound = 0;
+    for (int i = 0; i < 200 * FRAMES * AUDIO_OUT_WORDS; i++)
+        sound |= a[i] != 0;
+    CHECK(sound, "no sound out of the engine");
+}
+
+static void test_gains(void)
+{
+    double ref[3], g[3];
+    struct settings s = fresh();
+    boot();
+    io_volume_apply(&s);
+    io_volume_knob(&s, 1.0f);
+    settled(ref);
+    CHECK(ref[0] > 1e6 && ref[1] > 1e6 && ref[2] > 1e6, "the outputs silent (%g %g %g)", ref[0], ref[1], ref[2]);
+
+    /* each jack's volume at 50: a quarter of the gain (-12 dB), the others untouched; MASTER at 1, L + R */
+    static const struct { int jack; double l, r, send; } vols[] = {
+        { JACK_RETURN, 0.25, 0.25, 1 },     /* the return comes back on L and R */
+        { JACK_OUT_L, 0.25, 1, 1 },
+        { JACK_OUT_R, 1, 0.25, 1 },
+        { JACK_SEND, 1, 1, 0.25 },
+    };
+    for (unsigned i = 0; i < sizeof vols / sizeof vols[0]; i++) {
+        s = fresh();
+        s.master_out = MASTER_LR;
+        s.io_vol[vols[i].jack] = 50;
+        gains(&s, 1.0f, ref, g);
+        CHECK(near(g[0], vols[i].l) && near(g[1], vols[i].r) && near(g[2], vols[i].send),
+              "jack %d at 50: L %.4f R %.4f send %.4f", vols[i].jack, g[0], g[1], g[2]);
+    }
+
+    /* MASTER at 0.6 on each target, with L 80, R 60, FX send 40 */
+    static const struct { int target; double l, r, send; } targets[] = {
+        { MASTER_LR_SAME, 0.36, 0.36, 0.16 },               /* L and R at the knob's level only */
+        { MASTER_LR, 0.36 * 0.64, 0.36 * 0.36, 0.16 },     /* each also at its volume */
+        { MASTER_L, 0.36, 0.36, 0.16 },
+        { MASTER_R, 0.64, 0.36, 0.16 },
+        { MASTER_SEND, 0.64, 0.36, 0.36 },
+    };
+    for (unsigned i = 0; i < sizeof targets / sizeof targets[0]; i++) {
+        s = fresh();
+        s.master_out = (uint8_t)targets[i].target;
+        s.io_vol[JACK_OUT_L] = 80;
+        s.io_vol[JACK_OUT_R] = 60;
+        s.io_vol[JACK_SEND] = 40;
+        gains(&s, 0.6f, ref, g);
+        CHECK(near(g[0], targets[i].l) && near(g[1], targets[i].r) && near(g[2], targets[i].send),
+              "MASTER on target %d: L %.4f R %.4f send %.4f", targets[i].target, g[0], g[1], g[2]);
+    }
+}
 
 /* the loudest output word of each output (L, R, send) over n blocks, in units of the reference's peak */
 static void peaks(int n, const double ref[3], double out[3])
@@ -239,6 +365,8 @@ static void test_hold(void)
 
 int main(void)
 {
+    test_defaults();
+    test_gains();
     test_hold();
     printf("%d checks, %d failed\n", test_checks, test_failures);
     return test_failures ? 1 : 0;

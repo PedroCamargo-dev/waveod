@@ -79,7 +79,10 @@ written 2 s later; while the knob is free, its noise writes nothing. Without thi
 and MASTER moved to ``Send`` came back from a power cycle with the send at 90, about +26 dB.
 
 Volumes are whole percents, so a level may move by up to half a percent of full scale (ramped). `tests/test_io_volume.c`
-goes through the changes and checks the levels.
+goes through the changes and checks the levels. `tests/test_engine_io.c` (`build/host/waveod-engine-tests`) plays them
+through the real `engine_audio`, converter words in and out: every volume at its default gives the same words as the
+engine never told of the volumes; the FX return, Out L, Out R and FX send at 50 give a quarter of the gain; MASTER
+scales what each of its five targets says; and the hold comes back from a power cycle.
 
 ## Editor protocol
 
