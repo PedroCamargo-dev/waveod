@@ -107,6 +107,16 @@ class TcapCodecTest {
         assertArrayEquals(record, TcapCodec.pack(TcapCodec.unpack(record)))
     }
 
+    @Test fun aRecordWithoutItsFiveHundredAndTwelveTapsIsNotPacked() {
+        val r = TcapCodec.unpack(record)
+        var refused = false
+        try { TcapCodec.pack(r, taps = r.taps.dropLast(1)) } catch (_: PedalError) { refused = true }
+        assertTrue("pack must refuse a record that is not 512 taps", refused)
+        var extra = false
+        try { TcapCodec.pack(r, taps = r.taps + listOf(0)) } catch (_: PedalError) { extra = true }
+        assertTrue("pack must refuse more than 512 taps", extra)
+    }
+
     @Test fun theWavMatchesThePython() {
         assertArrayEquals(bytes("wav_b64"), TcapCodec.wav(record))
         assertEquals(44 + TcapCodec.TAP_BYTES, TcapCodec.wav(record).size)

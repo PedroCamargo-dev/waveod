@@ -24,11 +24,11 @@ object Tr {
             Lang.DE to "Die Modulbibliothek hat keinen Platz für dieses Pack.",
             Lang.IT to "La libreria dei moduli non ha spazio per questo pack.",
         ),
-        "A captura é removida do pedal; presets que usam este slot ficam sem ela." to mapOf(
-            Lang.EN to "The capture is removed from the pedal; presets using this slot lose it.",
-            Lang.ES to "La captura se quita del pedal; los presets que usan esta ranura se quedan sin ella.",
-            Lang.DE to "Die Aufnahme wird vom Pedal entfernt; Presets mit diesem Slot verlieren sie.",
-            Lang.IT to "La cattura viene rimossa dal pedale; i preset che usano questo slot restano senza.",
+        "O clone é removido do pedal; presets que usam este slot ficam sem ele." to mapOf(
+            Lang.EN to "The clone is removed from the pedal; presets using this slot lose it.",
+            Lang.ES to "El clon se quita del pedal; los presets que usan esta ranura se quedan sin él.",
+            Lang.DE to "Der Clone wird vom Pedal entfernt; Presets mit diesem Slot verlieren ihn.",
+            Lang.IT to "Il clone viene rimosso dal pedale; i preset che usano questo slot restano senza.",
         ),
         "A captura é removida do pedal e o slot fica vazio. Um preset que usa este slot mantém o bloco, que passa o sinal." to mapOf(
             Lang.EN to "The capture is removed from the pedal and the slot becomes empty. A preset using this slot keeps the block, which passes the signal.",

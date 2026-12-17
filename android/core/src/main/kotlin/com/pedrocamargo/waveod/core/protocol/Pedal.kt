@@ -643,7 +643,7 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
     // ------------------------------------------------------------------ the tone capture bank (protocol 25)
     private fun tcapSlot(slot: Int) {
         if (slot !in 0 until TcapCodec.SLOTS)
-            throw PedalError("slot $slot: the capture bank has 1 to ${TcapCodec.SLOTS}")
+            throw PedalError("slot ${slot + 1}: the capture bank has 1 to ${TcapCodec.SLOTS}")
     }
 
     /** the 50 tone capture slots (wv_tcap_msgs.c): an empty slot has mode 0 and no name */

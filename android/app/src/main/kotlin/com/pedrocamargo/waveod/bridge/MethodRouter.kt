@@ -7,6 +7,7 @@ import com.pedrocamargo.waveod.core.protocol.IrCodec
 import com.pedrocamargo.waveod.core.protocol.TcapCodec
 import com.pedrocamargo.waveod.core.protocol.FlashMap
 import com.pedrocamargo.waveod.core.protocol.BenchCodec
+import com.pedrocamargo.waveod.i18n.AppLang
 import com.pedrocamargo.waveod.i18n.Lang
 import com.pedrocamargo.waveod.i18n.tcapModeText
 import java.io.File
@@ -84,6 +85,8 @@ class MethodRouter(
             "write_nam" -> { writeNam(a); clones() }
             "write_clone_fit" -> { writeCloneFit(a); clones() }
             "tcaps" -> tcaps()
+            // tcap_read and tcap_rename are Android-only aliases: the Studio calls tcap_slot, and it renames a
+            // capture by re-importing the record (api.ts has no rename); the app uses them in its own screens
             "tcap_slot", "tcap_read" -> tcapSlot(num(a, 0))
             "pick_tcap" -> pickTcap()
             "tcap_import" -> { importTcap(num(a, 0), str(a, 1), str(a, 2)); tcaps() }
@@ -515,7 +518,7 @@ class MethodRouter(
 
     // ------------------------------------------------------------------ the Tone Capture screen (protocol 25)
     /** the WebView's own language (its prefs), for the capture mode's words */
-    private fun captureLang(): Lang = Lang.entries.firstOrNull { it.code == settings.language() } ?: Lang.EN
+    private fun captureLang(): Lang = AppLang.forCode(settings.language()) ?: Lang.EN
 
     private fun tcaps(): String = buildJsonArray(backend.tcaps().map { e ->
         buildJsonObject {

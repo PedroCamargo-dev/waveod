@@ -5,7 +5,7 @@ A identidade é a do **waveod Studio** e a da tela do pedal (mesmos tokens de `s
 
 ## Tese
 
-**A cadeia é a tela.** Abrir o app é ver o preset como o pedal toca, com as nove áreas sempre à mão na barra de
+**A cadeia é a tela.** Abrir o app é ver o preset como o pedal toca, com as dez áreas sempre à mão na barra de
 abas. Nada de navegação escondida em gaveta: o que existe está à vista, separado por uma hierarquia clara.
 
 ## Estrutura (de cima para baixo)

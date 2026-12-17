@@ -128,6 +128,7 @@ object TcapCodec {
      * [taps] replace the record's own when a rename or a fresh record is written.
      */
     fun pack(record: Record, name: String = record.name, taps: List<Int> = record.taps): ByteArray {
+        if (taps.size != TAPS) throw PedalError("the record has ${taps.size} taps: a record takes $TAPS")
         val header = ByteArray(HEADER)
         MAGIC.toByteArray(Charsets.ISO_8859_1).copyInto(header, 0)
         header[4] = VERSION.toByte()

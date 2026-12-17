@@ -143,13 +143,28 @@ class PedalTcapTest {
         assertEquals("the flash refused the record", assertThrows(PedalError::class.java) {
             Pedal(flash).tcapWrite(1, record)
         }.message)
+        val bad = FakeTransport(answer(Commands.TCAP_WRITE, le32(1, -12)))
+        assertEquals("the pedal refused the record: its header, its tap count or its CRC is wrong",
+            assertThrows(PedalError::class.java) { Pedal(bad).tcapWrite(1, record) }.message)
+        val cutWrite = FakeTransport(answer(Commands.TCAP_WRITE, ByteArray(6)))
+        assertEquals("the pedal did not answer the capture write", assertThrows(PedalError::class.java) {
+            Pedal(cutWrite).tcapWrite(1, record)
+        }.message)
         val other = FakeTransport(answer(Commands.TCAP_DELETE, le32(2, 0)))
         assertEquals("the pedal answered about slot 3, not 2", assertThrows(PedalError::class.java) {
             Pedal(other).tcapDelete(1)
         }.message)
+        val noSlotDelete = FakeTransport(answer(Commands.TCAP_DELETE, le32(1, -10)))
+        assertEquals("the pedal has no such slot", assertThrows(PedalError::class.java) {
+            Pedal(noSlotDelete).tcapDelete(1)
+        }.message)
         val gone = FakeTransport(answer(Commands.TCAP_DELETE, le32(1, -11)))
         assertEquals("the flash refused the record", assertThrows(PedalError::class.java) {
             Pedal(gone).tcapDelete(1)
+        }.message)
+        val cutDelete = FakeTransport(answer(Commands.TCAP_DELETE, ByteArray(7)))
+        assertEquals("the pedal did not answer the capture delete", assertThrows(PedalError::class.java) {
+            Pedal(cutDelete).tcapDelete(1)
         }.message)
     }
 

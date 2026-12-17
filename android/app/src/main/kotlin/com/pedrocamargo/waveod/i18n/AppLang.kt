@@ -55,12 +55,18 @@ object AppLang {
             }
             java.util.Locale.getDefault()?.toLanguageTag()?.let { add(it) }
         }
-        for (tag in tags) {
-            val t = tag.lowercase()
-            Lang.entries.firstOrNull { it.code.lowercase() == t }?.let { return it }
-            Lang.entries.firstOrNull { it.code.lowercase().substringBefore('-') == t.substringBefore('-') }?.let { return it }
-        }
+        for (tag in tags) forCode(tag)?.let { return it }
         return Lang.EN
+    }
+
+    /**
+     * The catalog's language for a language tag: "pt-BR" exactly, "pt" and "en-US" by their language part (the
+     * pedal's own preferences may hold either). Null when no language matches.
+     */
+    fun forCode(tag: String?): Lang? {
+        val t = tag?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        Lang.entries.firstOrNull { it.code.lowercase() == t }?.let { return it }
+        return Lang.entries.firstOrNull { it.code.lowercase().substringBefore('-') == t.substringBefore('-') }
     }
 }
 

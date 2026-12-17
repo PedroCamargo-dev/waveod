@@ -78,7 +78,7 @@ interface Backend {
     fun writeIr(slot: Int, name: String, data: ByteArray)
     fun renameIr(slot: Int, name: String)
     // the tone capture bank (protocol 25: the pedal's 50 capture memories)
-    fun canTcap(): Boolean = true
+    fun canTcap(): Boolean = false
     fun tcaps(): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> = emptyList()
     fun tcapRaw(slot: Int): ByteArray? = null
     fun tcapRecord(slot: Int): com.pedrocamargo.waveod.core.protocol.TcapCodec.Record? =

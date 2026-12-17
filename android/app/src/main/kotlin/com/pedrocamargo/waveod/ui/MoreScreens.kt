@@ -442,7 +442,7 @@ private fun NamSheet(
                 if (confirm) AlertDialog(
                     onDismissRequest = { confirm = false },
                     title = { Text(tr("Apagar o slot %d?").format(slot + 1)) },
-                    text = { Text(tr("A captura é removida do pedal; presets que usam este slot ficam sem ela.")) },
+                    text = { Text(tr("O clone é removido do pedal; presets que usam este slot ficam sem ele.")) },
                     confirmButton = {
                         TextButton(onClick = {
                             confirm = false
@@ -755,7 +755,7 @@ fun CapturesScreen(session: PedalSession, state: PedalState) {
     }
     selected?.let { slot ->
         CaptureSheet(session, slot, onClose = { selected = null },
-            onDone = { selected = null; scope.launch { reload() } }, onError = { error = it })
+            onDone = { list -> selected = null; slots = list }, onError = { error = it })
     }
     error?.let {
         AlertDialog(onDismissRequest = { error = null }, title = { Text(t("title.captures")) },
@@ -776,7 +776,8 @@ private fun CaptureDetail(label: String, value: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CaptureSheet(
-    session: PedalSession, slot: Int, onClose: () -> Unit, onDone: () -> Unit, onError: (String) -> Unit,
+    session: PedalSession, slot: Int, onClose: () -> Unit, onDone: (List<TcapCodec.Entry>) -> Unit,
+    onError: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var rec by remember { mutableStateOf<TcapCodec.Record?>(null) }
@@ -797,7 +798,8 @@ private fun CaptureSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = Wv.surface, contentColor = Wv.text) {
+    ModalBottomSheet(onDismissRequest = { if (!busy) onClose() },
+        containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
             val r = rec
@@ -827,8 +829,8 @@ private fun CaptureSheet(
                             busy = true
                             scope.launch(Dispatchers.IO) {
                                 try {
-                                    session.tcapRename(slot, name)
-                                    withContext(Dispatchers.Main) { busy = false; onDone() }
+                                    val list = session.tcapRename(slot, name)
+                                    withContext(Dispatchers.Main) { busy = false; onDone(list) }
                                 } catch (e: Exception) {
                                     withContext(Dispatchers.Main) { busy = false; onError(e.message ?: "falhou") }
                                 }
@@ -846,7 +848,7 @@ private fun CaptureSheet(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
+            TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
         }
     }
     if (confirm) AlertDialog(
@@ -861,8 +863,8 @@ private fun CaptureSheet(
                 busy = true
                 scope.launch(Dispatchers.IO) {
                     try {
-                        session.tcapDelete(slot)
-                        withContext(Dispatchers.Main) { busy = false; onDone() }
+                        val list = session.tcapDelete(slot)
+                        withContext(Dispatchers.Main) { busy = false; onDone(list) }
                     } catch (e: Exception) {
                         withContext(Dispatchers.Main) { busy = false; onError(e.message ?: "falhou") }
                     }
