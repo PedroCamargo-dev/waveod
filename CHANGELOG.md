@@ -8,11 +8,12 @@ Tone capture: the pedal measures a rig and keeps what it measured, in four modes
 
 - GLOBAL › LATENCY › `Tone Capture` is the wizard: four cards, one per mode — the instrument (guitar or violin), a
   real drive pedal, a real amp, a cabinet with a microphone in front of it. Each flow is its own pages (wiring,
-  level, take, result, save, apply); nothing needs a computer.
+  level, take, result and save, plus apply for the three correction modes); nothing needs a computer.
 - `Stomp` and `Amp` put a SEND at the head of the preset while they measure, so the real pedal (or the amp's FX
-  loop) hears exactly what the internal model hears, and keep the correction between the model and the RETURN. A
-  monitor compares the two (A/B) and the source model is chosen from the `Drive` or `Amp` menu. The amp's wiring is
-  spelled out and a speaker output never goes into the pedal.
+  loop) hears exactly what the internal model hears, and keep the correction that turns the model's output into
+  what came back on the RETURN (the SEND is temporary: applying takes it out). A monitor compares the two (A/B) and
+  the source model is chosen from the `Drive` or `Amp` menu. The amp's wiring is spelled out and a speaker output
+  never goes into the pedal.
 - `Guitar / Acoustic` records two ten-second takes of the same mixed phrase, the target instrument and then yours.
   A take that clips, goes silent, loses half of itself or drifts more than 3 dB in a third of an octave between its
   halves is refused and the two repeat; the pedal never keeps a take it cannot trust.
@@ -21,13 +22,13 @@ Tone capture: the pedal measures a rig and keeps what it measured, in four modes
   `Apply to the current preset` puts it in the preset the wizard ran on; `Create preset` starts a preset with it.
 - `Cabinet / IR` measures a 1024-tap IR into a User IR slot, or — with `Clone · 2048` — a 46 ms, 2048-tap IR2K into
   one of the 20 Clone slots, which loses its NAM or Clone capture (the pedal says so and asks twice) and runs on a
-  new `IR 2k` block with `Volume`, `Low cut` and `High cut`. The stock firmware does not play the 46 ms IR. A
+  new `IR 2k` block with `Volume`, `Low Cut` and `High Cut`. The stock firmware does not play the 46 ms IR. A
   SEND → RETURN loopback calibration takes the converters and the cable out of later captures.
 - The 50 captures and the 0.92 MB effect library sit in the flash area the stock firmware's update overwrites
   (0x2A0000–0x3A3000): going back to it loses both, while the presets (from 0x3A3000) survive. A preset with a
   capture block on a waveod without the bank shows the block as `Missing` and passes the signal — never another
   capture's curve.
-- waveod Studio has a `Capture` screen for the 50 slots (read and write a `.tcap`, export the FIR as a `.wav`), and
+- waveod Studio has a `Captures` screen for the 50 slots (read and write a `.tcap`, export the FIR as a `.wav`), and
   a preset pack carries the captures its presets use, saying in which slot each one goes (protocol 25).
 - The manual's chapter 13 covers the modes, the wiring, the takes, the blocks and what survives the stock firmware.
 

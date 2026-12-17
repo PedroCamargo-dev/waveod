@@ -3,12 +3,13 @@
 A captura de timbre mede um equipamento de verdade e guarda o que ela mediu na pedaleira. São quatro modos: o seu
 instrumento (guitarra ou violão), um pedal de distorção, um amplificador e um gabinete com o microfone na frente. O
 resultado tem dois usos: um **clone de gabinete** (uma resposta ao impulso, o mesmo tipo que a pedaleira já toca nos
-blocos `Cab` e `IR`) ou uma **correção** de timbre, que é um bloco do menu `Clone`. Tudo é feito na
-pedaleira, sem computador; o waveod Studio serve para guardar e trocar os arquivos depois
-([O Studio e os pacotes](#o-studio-e-os-pacotes)).
+blocos `Cab` e `IR`) ou uma **correção** de timbre, que é um bloco do menu `Clone`. Tudo é feito na pedaleira,
+sem computador; o waveod Studio serve para guardar e trocar os arquivos depois ([O Studio e os
+pacotes](#o-studio-e-os-pacotes)).
 
 A pedaleira guarda **50 capturas** de correção (chamadas aqui de TCAP), além dos 20 IRs do usuário. Os 20 lugares
-`Clone` do menu continuam sendo dos 10 clones do firmware original e dos seus NAM e IR2K.
+`Clone` do menu são os 10 clones do firmware original e mais 10 que a waveod acrescenta na mesma área; os seus NAM e
+IR2K podem ocupar qualquer um deles.
 
 ## Como abrir
 
@@ -39,8 +40,11 @@ calibração do cabo ([A calibração](#a-calibração)). Para trocar de modo, v
 Os modos `Stomp` e `Amp` montam, enquanto você mede, uma cadeia temporária no início do preset: o `SEND` primeiro e
 o modelo interno logo depois, para o pedal (ou o amplificador) de verdade ouvir exatamente o que o modelo ouve. Se
 o preset não tiver dois lugares livres para esses dois blocos, a pedaleira recusa e não mexe no preset
-(`No room: the chain needs two free blocks (SEND and the source).`). O modo `Guitar / Acoustic` não monta cadeia
-nenhuma: ele mede a entrada. Ao aplicar, ele põe a captura no **começo da cadeia**, e precisa de um lugar livre.
+(`No room: the chain needs two free blocks (SEND and the source).`). Montar e devolver a cadeia recarrega o preset:
+se ele tiver mudanças não salvas, a pedaleira avisa antes (`Unsaved changes`: `This preset has edits that were not
+saved…`) e você escolhe `Continue anyway` (as mudanças se perdem) ou `Cancel` e salva antes com **SAVE**. O modo
+`Guitar / Acoustic` não monta cadeia nenhuma: ele mede a entrada. Ao aplicar, ele põe a captura no **começo da
+cadeia**, e precisa de um lugar livre.
 
 ## Níveis e tomadas
 
@@ -78,8 +82,9 @@ ouve pelo pedal), e o progresso aparece na página `Capture`.
 `Compare` mostra o modelo interno e o de verdade lado a lado: `Target: the FX return` (o que o pedal de verdade
 devolve) contra `Source: the internal model` (o modelo, ouvido pelas saídas). Aperte `A/B` (o **knob MENU** com a
 página aberta toca em `Next: level`; o botão da esquerda alterna) para passar de um para o outro enquanto toca, e
-escolha o modelo na página anterior (`Choose the source`, com os modelos do menu `Drive` para o modo `Stomp` e do
-menu `Amp` para o modo `Amp`; gire o **knob MENU** para andar entre eles). O A/B está também na página `Result`.
+escolha o modelo na página `Source` (`Choose the source`, com os modelos do menu `Drive` para o modo `Stomp` e do
+menu `Amp` para o modo `Amp`; gire o **knob MENU** para andar entre eles) — no modo `Amp` ela fica duas páginas
+antes do monitor, depois da fiação. O A/B está também na página `Result`.
 
 ## O resultado
 
@@ -93,8 +98,8 @@ A página `Result` mostra a curva do que foi medido e, embaixo, as medidas:
   o maior corte da curva e, nos modos com modelo, a semelhança entre a tomada e o modelo (`match 100%`); no modo
   guitarra, a diferença entre as duas metades (`steady 0.0 dB`).
 
-A curva é a correção em dB, de 30 Hz a 18 kHz. `New capture` (o botão da esquerda) recomeça a tomada sem salvar; no
-modo `Stomp`/`Amp` ele alterna o A/B.
+A curva é a correção em dB, de 30 Hz a 18 kHz. No modo `Guitar / Acoustic` o botão da esquerda é `New capture`, que
+recomeça a tomada sem salvar; nos modos `Stomp` e `Amp` ele é `A/B`, que alterna o modelo e o pedal de verdade.
 
 ## Salvar
 
@@ -104,9 +109,9 @@ modo `Stomp`/`Amp` ele alterna o A/B.
 
 - **`Guitar / Acoustic`, `Stomp` e `Amp`** vão para um dos **50 lugares de captura** (`Capture slot 1 of 50`). O
   **knob MENU** gira entre os lugares; os ocupados mostram o nome do que está lá (`Replaces: PLEXI CLEAN`). O nome
-  é o mesmo teclado de sempre (**A** abre; até 17 letras). Salvar num lugar ocupado pede uma segunda confirmação:
-  `This slot is occupied. Save once more to confirm that its capture will be replaced.` e o botão passa a
-  `Replace`.
+  é o mesmo teclado de sempre (**A** abre; até 17 letras). Salvar num lugar ocupado pede uma segunda
+  confirmação: a linha diz `This slot is occupied. Save once more to confirm that its capture will be replaced.`, o
+  botão diz `Replace` e a primeira pressão só o troca por `Confirm replace`, que grava.
 - **`Cabinet / IR`** oferece os dois formatos, nos dois cartões do topo: `User IR · 1024` grava um IR de 1024 taps
   (23 ms) num dos 20 lugares de User IR da pedaleira; `Clone · 2048` grava um IR de 2048 taps (46 ms, o dobro) num
   dos 20 lugares `Clone`. O formato escolhido fica no azul; a linha do lugar muda junto (`User IR slot 1 of 20` ou
@@ -120,18 +125,21 @@ modo `Stomp`/`Amp` ele alterna o A/B.
 
 ## Aplicar
 
-Depois de salvar, a página `Apply` (`Capture saved`) oferece as duas saídas:
+Depois de salvar, a página `Apply` (`Capture saved`) oferece as duas saídas nos modos `Guitar / Acoustic`, `Stomp` e
+`Amp`. O `Cabinet / IR` termina ao salvar, sem página de aplicar: o IR se usa num bloco `Cab`/`IR` (ou num `Clone`
+com `IR 2k`).
 
 - **`Apply to the current preset`** aplica a captura ao preset em que você estava. No modo `Stomp`/`Amp`, o bloco
-  `SEND` sai, o modelo interno fica onde estava e a captura entra logo depois dele, no lugar do pedal de verdade.
-  No modo `Guitar / Acoustic`, a captura entra no **começo da cadeia**, na entrada ([O bloco TCAP](#o-bloco-tcap)).
+  `SEND` sai, o modelo interno fica onde estava — com os 15 knobs que ele tinha na tomada, guardados na captura — e
+  a captura entra logo depois dele, no lugar do pedal de verdade. No modo `Guitar / Acoustic`, a captura entra no
+  **começo da cadeia**, na entrada ([O bloco TCAP](#o-bloco-tcap)).
   O bloco novo entra com `Gain` = 100 (100 % de captura, sem sinal seco) e o `Volume` já com o ajuste de nível que a
   tomada mediu; os três knobs de tom começam no meio (50 = sem correção, que é o que a captura já traz). O preset
   fica com as mudanças para você salvar com **SAVE** como sempre (`Applied to the preset: save it to keep`).
 - **`Create preset`** faz o mesmo num preset novo, no primeiro lugar vazio, com o nome da captura; a mensagem diz
   qual é (`New preset 31A with the capture`).
 
-As duas levam a captura para o banco: aplicar não apaga nada do banco.
+As duas usam a captura do banco: aplicar não apaga nada nele.
 
 ## O bloco TCAP
 
@@ -152,8 +160,9 @@ O nome do bloco na cadeia é o nome que você deu à captura.
 ## O bloco IR 2k
 
 Um IR de 2048 taps num lugar `Clone` roda pelo bloco **`IR 2k`**. No `Models`, a categoria `Clone` mostra na
-coluna do meio os quatro grupos dos 20 lugares: `Captures` (as capturas do firmware original), `NAM`, `Tone Cap`
-(as 50 capturas da pedaleira) e `IR 2k` (os IRs de 2048). O bloco tem o `Volume` do clone mais dois knobs dele:
+coluna do meio os grupos dos 20 lugares — `Captures` (as capturas do firmware original), `NAM` e `IR 2k` (os IRs de
+2048) — e, depois deles, `Tone Cap`, as 50 capturas da pedaleira. O bloco tem o `Volume` do clone mais dois knobs
+dele:
 
 | Knob | O que faz | Faixa |
 |---|---|---|
@@ -166,11 +175,12 @@ danificado (cabeçalho ou CRC errado) não toca: o lugar deixa passar o sinal, n
 
 ## A calibração
 
-`Calibrate` (na primeira página, ou o botão da esquerda nas páginas de fiação) mede o cabo e os conversores da
-própria pedaleira, para descontá-los das capturas seguintes: ligue o `SEND` direto no `RETURN`, sem amplificador,
-gabinete nem microfone, e aperte `Measure loopback`; depois `Save calibration`. A calibração fica guardada no banco
-e vale para todas as capturas de gabinete; ela não corrige a guitarra nem os modos `Stomp`/`Amp` (a correção deles
-já sai da comparação).
+`Calibrate` é o botão da esquerda na página dos modos e na fiação do `Cabinet / IR` (na fiação do `Amp` o botão da
+esquerda é `Back`). Ele mede o cabo e os conversores da própria pedaleira, para descontá-los das capturas seguintes:
+ligue o `SEND` direto no `RETURN`, sem amplificador, gabinete nem microfone, e aperte `Measure loopback`; depois
+`Save calibration`. A calibração fica guardada no banco e vale para as capturas que passam pelo `RETURN` — o
+gabinete, o `Stomp` e o `Amp`; a guitarra não, porque as duas tomadas passam pela mesma entrada e o desconto se
+cancela. Nos modos `Stomp` e `Amp`, o modelo de origem continua vindo da comparação entre as duas tomadas.
 
 ## O que sobrevive ao firmware original
 
@@ -178,12 +188,14 @@ já sai da comparação).
 > das 50 capturas e a calibração ficam em `0x38B000`–`0x3A3000`, e a biblioteca de efeitos da waveod (0,92 MB
 > para os efeitos instalados) em `0x2A0000`–`0x38B000`. A atualização do firmware original grava até `0x3A0004`,
 > ou seja, passa por cima de tudo isso. Os **presets** ficam a partir de `0x3A3000` e sobrevivem. Antes de voltar
-> para o firmware original, tire um dump da flash pelo Studio (aba Backup) se as capturas importarem para você.
+> para o firmware original, tire uma cópia da flash pelo Studio (`Pedal` › `Flash copy`, a cópia inteira de 8 MB)
+> se as capturas importarem para você.
 
 Um preset feito com a waveod que tenha um bloco `TCAP` e seja tocado numa waveod **sem** o banco (uma firmware
 anterior, ou a captura apagada) mostra o bloco como **`Missing`** na cadeia e **deixa passar o sinal**: ele nunca
-toca outra captura no lugar da que sumiu (o mesmo vale para um IR2K num lugar `Clone` vazio). O preset guarda o
-número da captura e os knobs; quando a firmware nova volta, o bloco toca de novo.
+toca outra captura no lugar da que sumiu. (Um IR2K danificado, de cabeçalho ou CRC errado, também deixa passar o
+sinal; um lugar `Clone` vazio toca como o clone do firmware original, seco.) O preset guarda o número da captura e
+os knobs; quando a firmware nova volta, o bloco toca de novo.
 
 ## O Studio e os pacotes
 

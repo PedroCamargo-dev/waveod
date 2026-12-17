@@ -40,10 +40,12 @@ duas línguas:
 | `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack` | Entrada e saída, Afinador, Áudio USB, Pedais de expressão, EQ geral, Jack do pedal 2 |
 | `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About` | MIDI, Presets, Controles, Tela, Latência, Sobre |
 | `About this pedal` | Sobre este pedal |
-| `Tone Capture`, `Capture`, `Result`, `Apply` | Captura de timbre, Captura, Resultado, Aplicar |
-| `Guitar / Acoustic`, `Stomp`, `Amp`, `Cabinet / IR` | Guitarra / violão, Stomp, Amp, Gabinete / IR |
-| `Monitor`, `Source`, `Target`, `Level` | Monitor, Origem, Alvo, Nível |
-| `Save capture`, `Save IR`, `Apply to the current preset`, `Create preset` | Salvar captura, Salvar IR, Aplicar ao preset atual, Criar preset |
+| `Tone Capture`, `Capture`, `Result`, `Apply` | Tone Capture, Captura, Resultado, Aplicar |
+| `Guitar / Acoustic`, `Stomp`, `Amp`, `Cabinet / IR` | Guitarra / Violão, Stomp, Amp, Caixa / IR |
+| `Monitor`, `Source`, `Level` | Monitor, Origem, Nível |
+| `Target: the FX return` | Alvo: o retorno do FX |
+| `Save capture`, `Save IR`, `Apply to the current preset`, `Create preset` | Salvar captura, Salvar IR, Aplicar no preset atual, Criar preset |
+| `Replace`, `Confirm replace` | Substituir, Confirmar substituição |
 | `Missing` | Ausente |
 | `Tempo and volume of this preset` | Tempo e volume deste preset |
 | `Add an effect`, `Replace the effect`, `Favorites` | Adicionar um efeito, Trocar o efeito, Favoritos |
