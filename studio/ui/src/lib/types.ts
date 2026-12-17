@@ -125,19 +125,19 @@ export interface PresetDetail {
 export interface PresetFile { path: string; file: string; name: string; blocks: number; pack?: boolean }
 
 /** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
-export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; missing: string[] }
+export interface ExportDone { file: string; pack: boolean; clones: number; tcaps: number; irs: number; modules: number; missing: string[]; tcap_missing: string[] }
 
 /** where one thing a pack brings goes (waveod_studio/pack.py plan) */
 export type PackAction =
   | 'reuse' | 'write' | 'replace' | 'factory' | 'changed' | 'empty' | 'skip' | 'pick' | 'conflict'
-  | 'firmware' | 'installed' | 'keep' | 'install' | 'missing' | 'no_room';
+  | 'firmware' | 'installed' | 'keep' | 'install' | 'missing' | 'no_room' | 'old_firmware';
 export interface PackSlotOption { slot: number; name: string; used: boolean; same: boolean }
 export interface PackItem {
-  key: string;                          // 'clone:N', 'ir:N', 'module:XXXXXXXX': the choices' keys
-  type: 'clone' | 'ir' | 'module';
+  key: string;                          // 'clone:N', 'tcap:N', 'ir:N', 'module:XXXXXXXX': the choices' keys
+  type: 'clone' | 'tcap' | 'ir' | 'module';
   src: number;                          // the slot it had where the pack was made (a module: its id)
   name: string;
-  kind: string;                         // clone: nam, original, broken, factory, empty; ir: user, empty; module: module, firmware, missing
+  kind: string;                         // clone: nam, original, broken, factory, empty; tcap: tcap, empty, missing; ir: user, empty; module: module, firmware, missing
   action: PackAction;
   dst: number | null;                   // the slot it goes to
   options?: PackSlotOption[];           // the slots it may go to

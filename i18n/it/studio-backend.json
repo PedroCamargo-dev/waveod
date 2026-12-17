@@ -337,6 +337,7 @@
   "studio.py.pack_member_size": "{name} ha la dimensione sbagliata ({size} byte)",
   "studio.py.pack_member_crc": "{name} è danneggiato (il CRC non corrisponde)",
   "studio.py.pack_module_bad": "il modulo “{name}” non è utilizzabile: {error}",
+  "studio.py.pack_tcap_bad": "la cattura di timbro “{name}” è danneggiata: {error}",
   "studio.py.pack_manifest": "il manifesto del pacchetto è danneggiato ({error})",
   "studio.py.pack_not_ready": "Qualcosa nel pacchetto ha ancora bisogno di uno slot: non è stato scritto nulla.",
   "studio.py.cli_pack_export": "un preset salvato e le catture, IR e moduli che usa in un .wvpack",

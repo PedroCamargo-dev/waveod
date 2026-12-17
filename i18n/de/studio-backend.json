@@ -337,6 +337,7 @@
   "studio.py.pack_member_size": "{name} hat die falsche Größe ({size} Bytes)",
   "studio.py.pack_member_crc": "{name} ist beschädigt (CRC stimmt nicht)",
   "studio.py.pack_module_bad": "das Modul „{name}“ ist unbrauchbar: {error}",
+  "studio.py.pack_tcap_bad": "die Tone Capture „{name}“ ist beschädigt: {error}",
   "studio.py.pack_manifest": "das Manifest des Pakets ist beschädigt ({error})",
   "studio.py.pack_not_ready": "Etwas im Paket braucht noch einen Slot: nichts wurde geschrieben.",
   "studio.py.cli_pack_export": "ein gespeichertes Preset mit seinen Captures, IRs und Modulen in eine .wvpack",
