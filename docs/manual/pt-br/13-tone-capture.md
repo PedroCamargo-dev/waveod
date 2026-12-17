@@ -179,8 +179,9 @@ danificado (cabeçalho ou CRC errado) não toca: o lugar deixa passar o sinal, n
 esquerda é `Back`). Ele mede o cabo e os conversores da própria pedaleira, para descontá-los das capturas seguintes:
 ligue o `SEND` direto no `RETURN`, sem amplificador, gabinete nem microfone, e aperte `Measure loopback`; depois
 `Save calibration`. A calibração fica guardada no banco e vale para as capturas que passam pelo `RETURN` — o
-gabinete, o `Stomp` e o `Amp`; a guitarra não, porque as duas tomadas passam pela mesma entrada e o desconto se
-cancela. Nos modos `Stomp` e `Amp`, o modelo de origem continua vindo da comparação entre as duas tomadas.
+gabinete, o `Stomp` e o `Amp`; a guitarra não, porque as duas tomadas passam pela mesma entrada e não há um
+`RETURN` para descontar. Nos modos `Stomp` e `Amp`, a correção continua saindo da comparação entre as duas
+tomadas.
 
 ## O que sobrevive ao firmware original
 
