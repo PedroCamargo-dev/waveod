@@ -416,6 +416,21 @@ void test_tcap_commands(void)
     tcap_write(7, &h2, taps2);                  /* and the slot takes a capture again */
     CHECK((int32_t)answer_word(1) == 0 && tcap_get(7, 0, 0) == 0, "a new capture in the slot the delete emptied");
 
+    /* a message that does not carry its slot is not slot 0: a cut or corrupt payload would read 0 there, and 0 is a
+       real slot. It asks for a slot that cannot exist (-10) and nothing is written. */
+    tcap_write(0, &h, taps);
+    CHECK((int32_t)answer_word(1) == 0 && tcap_get(0, 0, 0) == 0, "a capture in bank slot 0 to protect");
+    windows = test_flash_windows;
+    programs = host_flash_programs;
+    request(0x1F000033u, 0, 0);                  /* 8 bytes: {cmd, n} and no slot at all */
+    CHECK((int32_t)answer_word(1) == -10 && answer_word(0) == 0xFFFFFFFFu && answer.n == 8,
+          "a delete with no payload is refused and echoes no slot (%#x, %d)", answer_word(0),
+          (int)answer_word(1));
+    request(0x1F000033u, "abc", 3);              /* three bytes of a slot */
+    CHECK((int32_t)answer_word(1) == -10, "and one cut inside its slot too (%d)", (int)answer_word(1));
+    CHECK(host_flash_programs == programs && test_flash_windows == windows, "neither wrote the flash");
+    CHECK(tcap_get(0, 0, 0) == 0, "slot 0 still holds its capture");
+
     /* a slot past the bank, and a flash that refuses the delete: -10 and -11, the record kept */
     windows = test_flash_windows;
     programs = host_flash_programs;
@@ -426,6 +441,7 @@ void test_tcap_commands(void)
     tcap_delete_req(7);
     CHECK((int32_t)answer_word(1) == -11, "a flash that refuses it answers -11 (%d)", (int)answer_word(1));
     CHECK(tcap_get(7, 0, 0) == 0, "and the record is still there");
+    CHECK(host_flash_fail_programs == 0, "the fault was spent: no later test writes with it armed");
 
     memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
     tcap_open();

@@ -254,6 +254,14 @@ def main():
         check('flash' in str(e).lower() or 'grava' in str(e).lower(),
               'a pedal whose flash refuses the delete: its message comes back (%s)' % e)
     check(bad_bank.slots[2] == rec and not bad_bank.deletes, 'and the record is still there')
+    # an answer about another slot says so (it is not a "-0" error and not a silent success)
+    other = P.Pedal(transport=FakePedalWire(lambda cmd, payload: struct.pack('<Ii', 9, 0)
+                                            if cmd == P.TCAP_DELETE else None))
+    try:
+        other.tcap_delete(2)
+        check(False, 'an answer about another slot is refused')
+    except P.PedalError as e:
+        check('9' in str(e) and '-0' not in str(e), 'an answer about another slot is refused: %s' % e)
     # a short answer (a pedal that is not waveod) is refused, not unpacked off the end
     short = P.Pedal(transport=FakePedalWire(lambda cmd, payload: b'\0\0' if cmd == P.TCAP_DELETE else None))
     try:

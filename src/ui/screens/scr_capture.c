@@ -493,7 +493,7 @@ static void delete_tcap(struct ui_ctx *ui)
         ui->rev++;
         return;
     }
-    int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+    int flash = engine_flash_begin();       /* the audio plays on unless the chain reads the flash */
     int err = tcap_delete(s.tcap_slot);
     engine_flash_end(flash);
     if (err != 0) {
@@ -502,6 +502,7 @@ static void delete_tcap(struct ui_ctx *ui)
         ui->rev++;
         return;
     }
+    s.tcap_saved = 0;                       /* the record the Apply page would use is the one just deleted */
     rig_rebuild(ui->rig);                   /* a preset playing this bank slot passes the signal from there on */
     char text[64];
     lv_snprintf(text, sizeof text, T(MSG_CAPTURE_SCR_TCAP_DELETED), s.tcap_slot + 1);

@@ -22,9 +22,11 @@
  *                                                          new capture from the next block
  *   0x1F000033 tcap delete {u32 slot}                   -> {u32 slot, i32 error}; the slot is empty afterwards, on
  *                                                          this run and after the next start-up (tcap_store.c
- *                                                          writes a record of the slot that is not a capture). -10
- *                                                          no such slot (>= 50); -11 the flash refused it. The
- *                                                          flash is written inside engine_flash_begin / end and the
+ *                                                          writes a record of the slot that is not a capture; a
+ *                                                          slot that holds nothing needs none and is answered 0). -10
+ *                                                          no such slot (>= 50), or a message that does not carry
+ *                                                          its slot; -11 the flash refused the record. The flash
+ *                                                          is written inside engine_flash_begin / end and the
  *                                                          chain is rebuilt, so a block of the preset in play that
  *                                                          held the slot resolves as missing and passes the signal
  *                                                          from the next block
@@ -116,13 +118,14 @@ static void tcap_write(const struct msg *m)
 
 /* the slot's capture goes: tcap_delete appends a record of the slot that is not a capture, so the slot is empty on
    this run and after the next start-up. The chain is rebuilt, so a block of the preset in play that held the slot
-   resolves as missing and passes the signal from the next block (catalog.c). */
+   resolves as missing and passes the signal from the next block (catalog.c). A message that does not carry its slot
+   asks for one that cannot exist: msg_word would read 0 (slot 0) out of a cut payload. */
 static void tcap_forget(const struct msg *m)
 {
-    uint32_t slot = msg_word(m, 2);
+    uint32_t slot = m->len >= 12 ? msg_word(m, 2) : 0xFFFFFFFFu;
     int err = -10;
     if (slot < TCAP_SLOTS) {                            /* -10 is the slot's alone */
-        int flash = engine_flash_begin();   /* the audio plays on: nothing in it reads the flash */
+        int flash = engine_flash_begin();   /* the audio plays on unless the chain reads the flash */
         err = tcap_delete((int)slot) == 0 ? 0 : -11;
         engine_flash_end(flash);
         if (!err)

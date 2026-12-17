@@ -51,6 +51,8 @@ static void test_bank(void)
     struct tcap_header r; const int16_t *rt;
     CHECK(tcap_get(0, &r, &rt) == 0 && memcmp(rt, taps, sizeof taps) == 0, "read back");
     CHECK(tcap_delete(49) == 0 && tcap_get(49, &r, &rt) != 0, "delete");
+    uint32_t programs = host_flash_programs;
+    CHECK(tcap_delete(48) == 0 && host_flash_programs == programs, "an empty slot is done without a write");
     CHECK(tcap_data_off(49) == 0, "a deleted slot has no data offset to play");
     tcap_open();                                        /* the start-up scan, from the flash alone */
     CHECK(tcap_get(49, &r, &rt) != 0, "and the delete outlives the scan: the record does not come back");

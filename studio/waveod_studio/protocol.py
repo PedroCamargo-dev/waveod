@@ -523,7 +523,9 @@ class Pedal:
         r = htmidi.transact(self.port, TCAP_WRITE, payload, flag=htmidi.FLAG_DATA, want=TCAP_WRITE, timeout=10.0,
                             gap=0.0, log=lambda *a: None)
         got, err = struct.unpack_from('<Ii', r)
-        if got != slot or err:
+        if got != slot:
+            raise PedalError(tr('py.tcap_other_slot', got=got, asked=slot))   # never read as "-0"
+        if err:
             raise PedalError(TCAP_WRITE_ERRORS.get(err) or tr('py.err_n', n=err))
 
     def tcap_delete(self, slot):
@@ -538,7 +540,9 @@ class Pedal:
         if len(r) < 8:                              # a truncated answer: nothing can be said about the slot
             raise PedalError(tr('py.no_answer', cmd='%#010x' % TCAP_DELETE))
         got, err = struct.unpack_from('<Ii', r)
-        if got != slot or err:
+        if got != slot:
+            raise PedalError(tr('py.tcap_other_slot', got=got, asked=slot))
+        if err:
             raise PedalError(TCAP_DELETE_ERRORS.get(err) or tr('py.err_n', n=err))
 
     # ------------------------------------------------------------------ user IRs (the original editor's group 4)
