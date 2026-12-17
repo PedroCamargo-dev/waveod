@@ -82,6 +82,7 @@ set(WAVEOD_APP_SOURCES
     model/tempo.c
     model/topology.c
     model/route.c
+    model/trecho.c
     model/route_prog.c
     model/tuner.c
     ui/screens/scr_assign.c
@@ -207,7 +208,7 @@ set(WAVEOD_TESTED_SOURCES
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
     engine/scope.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
-    engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/rig.c
+    engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/trecho.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
     editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
 )

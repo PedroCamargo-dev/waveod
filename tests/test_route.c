@@ -1,6 +1,7 @@
 /* The routing grid (model/route.c) and where it is stored in the preset record. */
 #include "fw/presets.h"
 #include "model/route.h"
+#include "model/trecho.h"
 #include "test.h"
 #include <string.h>
 
@@ -21,6 +22,39 @@ static void grid(struct preset *p, const int8_t *cells, int n, int mode, int spl
 static int order_is(const struct preset *p, const int8_t *want, int n)
 {
     return p->count == n && memcmp(p->order, want, (size_t)n) == 0;
+}
+
+/* The routing by trechos (model/trecho.c): the line with two-lane sections. */
+static void test_trechos(void)
+{
+    static struct preset p;
+    struct tr_route r;
+    struct chain_prog prog;
+    memset(&r, 0, sizeof r);
+    preset_clear(&p, "T");
+    r.cols = 8;
+    for (int i = 0; i < PRESET_SLOTS; i++)
+        r.cell[i] = -1;
+    r.ntrecho = 3;
+    r.t[0] = (struct tr_trecho){ 1, 3, TR_PARALLEL, 50, 50, 0, 0, 50, 50 };
+    r.t[1] = (struct tr_trecho){ 4, 5, TR_PARALLEL, 50, 50, 0, 0, 50, 50 };
+    r.t[2] = (struct tr_trecho){ 6, 8, TR_SPLIT, 0, 0, 0, 0, 0, 100 };
+    static const int8_t cells[] = { 0, 2, 9, 3, 4, 12, 6, 14 };
+    for (int i = 0; i < 8; i++) {
+        p.slot[i].menu = 1;
+        r.cell[i] = cells[i];
+    }
+    CHECK(tr_lane(&r, 0) == 0 && tr_lane(&r, 2) == 1 && tr_lane(&r, 9) == 2 && tr_lane(&r, 5) == 0 &&
+              tr_lane(&r, 6) == 5 && tr_lane(&r, 14) == 6 && tr_lane(&r, 8) == -1,
+          "the trechos' lanes: the line, A on top, B below, nothing outside");
+    int8_t path[TR_CELLS];
+    int n = tr_path(&r, path);
+    CHECK(n == 13 && path[0] == 0 && path[1] == 1 && path[2] == 2 && path[3] == 9 && path[4] == 10 &&
+              path[5] == 3, "the path: a trecho's lane B right after its A run (%d cells)", n);
+    CHECK(tr_program(&p, &r, &prog) && prog.n == 17 && prog.op[0].kind == COP_SRC && prog.op[1].n == 1 &&
+              prog.op[2].kind == COP_TAP && prog.op[3].n == 1 && prog.op[4].a == 1 && prog.op[5].kind == COP_MIX &&
+              prog.op[15].kind == COP_OUT && prog.op[16].a == 1,
+          "two parallel trechos and a split at the end (%d steps)", prog.n);
 }
 
 void test_route(void)
@@ -244,6 +278,8 @@ void test_route(void)
     route_fit(&p);
     CHECK(p.route.mode == ROUTE_SERIAL && p.route.joint[JOINT_LEVEL_A] == 100 && p.route.cell[p.order[5]] == 5,
           "zeroed routing: series with the default joints");
+
+    test_trechos();
 }
 
 
