@@ -47,12 +47,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -785,6 +787,11 @@ private fun CaptureSheet(
     var name by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    // A swipe-down (or the back gesture) while a rename or delete is in flight must not hide the sheet and leave
+    // it invisible: the state refuses to reach Hidden while busy. `remember` keeps the lambda's identity stable —
+    // rememberModalBottomSheetState uses it as a key, and a new lambda every frame would recreate the state.
+    val confirmHide = remember { { value: SheetValue -> value != SheetValue.Hidden || !busy } }
+    val sheetState = rememberModalBottomSheetState(confirmValueChange = confirmHide)
     LaunchedEffect(slot) {
         try {
             val r = withContext(Dispatchers.IO) { session.tcapRecord(slot) }
@@ -798,7 +805,7 @@ private fun CaptureSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = { if (!busy) onClose() },
+    ModalBottomSheet(onDismissRequest = { if (!busy) onClose() }, sheetState = sheetState,
         containerColor = Wv.surface, contentColor = Wv.text) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
