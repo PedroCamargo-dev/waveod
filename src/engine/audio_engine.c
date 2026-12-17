@@ -9,6 +9,7 @@
 #include "engine/overload.h"
 #include "engine/scope.h"
 #include "platform/audio.h"
+#include "platform/sdram.h"                 /* the main loop's setters: SDRAM, not ITCM */
 #include "platform/time.h"
 #include "usb/usb_audio.h"
 #include <string.h>
@@ -219,7 +220,7 @@ static inline float unit(float v)
 }
 
 /* the jacks' copy the interrupt is not reading becomes `j`, then the one it reads (from its next block) */
-static void jacks_put(const struct engine_jacks *j)
+SDRAM_FUNC static void jacks_put(const struct engine_jacks *j)
 {
     int spare = !eng.jacks_at;
     struct engine_jacks *d = &eng.jacks[spare];
@@ -235,14 +236,14 @@ static void jacks_put(const struct engine_jacks *j)
         eng.out_s = (d->knob & 4u ? d->master * d->master : 1.0f) * d->out[2] * FULL_SCALE;
 }
 
-void engine_set_master(float linear)
+SDRAM_FUNC void engine_set_master(float linear)
 {
     struct engine_jacks j = eng.jacks[eng.jacks_at];
     j.master = linear;
     jacks_put(&j);
 }
 
-void engine_set_jacks(const struct engine_jacks *j)
+SDRAM_FUNC void engine_set_jacks(const struct engine_jacks *j)
 {
     jacks_put(j);
 }
