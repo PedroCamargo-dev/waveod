@@ -90,6 +90,7 @@ export interface Backend {
   tcapSlot(slot: number): Promise<TcapRecord | null>;      // null: the slot is empty
   pickTcap(): Promise<TcapFile | null>;                    // a .tcap, checked; null when cancelled
   tcapImport(slot: number, path: string, name: string): Promise<TcapSlot[]>;
+  tcapDelete(slot: number): Promise<TcapSlot[]>;           // the slot emptied: the 50 slots again
   tcapExport(slot: number): Promise<TcapExport | null>;
   tcapExportWav(slot: number): Promise<TcapExport | null>;  // the FIR as an IR .wav
   // the firmware
@@ -216,6 +217,7 @@ interface PyApi {
   tcap_slot(slot: number): Promise<TcapRecord | null>;
   pick_tcap(): Promise<TcapFile | null>;
   tcap_import(slot: number, path: string, name: string): Promise<TcapSlot[]>;
+  tcap_delete(slot: number): Promise<TcapSlot[]>;
   tcap_export(slot: number): Promise<TcapExport | null>;
   tcap_export_wav(slot: number): Promise<TcapExport | null>;
   pick_firmware(): Promise<FirmwareFile | null>;
@@ -353,6 +355,7 @@ class PyBackend implements Backend {
   tcapSlot(slot: number) { return this.api.tcap_slot(slot); }
   pickTcap() { return this.api.pick_tcap(); }
   tcapImport(slot: number, path: string, name: string) { return this.api.tcap_import(slot, path, name); }
+  tcapDelete(slot: number) { return this.api.tcap_delete(slot); }
   tcapExport(slot: number) { return this.api.tcap_export(slot); }
   tcapExportWav(slot: number) { return this.api.tcap_export_wav(slot); }
   pickFirmware() { return this.api.pick_firmware(); }

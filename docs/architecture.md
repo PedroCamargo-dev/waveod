@@ -113,14 +113,18 @@ Protocol 24 is for editing the sound from the Studio:
 Protocol 25 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000030` lists the 50 slots in one message
 (50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000031` {u32 slot}
 reads one back as {slot, n, the 1184-byte record} (n = 0 when the slot holds nothing or fails its magic, version or
-CRC) and `0x1F000032` {u32 slot, u32 n, the record} writes one. The answers leave a 1 192-byte buffer (8 + 1184) in
+CRC), `0x1F000032` {u32 slot, u32 n, the record} writes one and `0x1F000033` {u32 slot} deletes one (an 8-byte
+answer: the slot and 0, -10 for one past 50, -11 when the flash refuses the record the delete leaves — the bank keeps
+a record of the slot that is not a capture, so it stays empty after the next start-up too, `fw/tcap_store.c`). The
+answers leave a 1 192-byte buffer (8 + 1184) in
 the OCRAM `.bss` (the SDRAM is full up to the looper's buffer; a list's answer is smaller). The write checks the
 record's header and CRC before touching the flash and refuses -10 (no such slot, >= 50), -12 (not a capture
 record: the message short of the n bytes it declares, n != 1184, or the magic, version, tap count or CRC wrong) or
 -11 (the flash refused it); the audio keeps playing while the flash is written (`engine_flash_begin` /
 `engine_flash_end`, as the presets) and the chain is rebuilt afterwards (`rig_rebuild`), so a block of the preset in
-play that holds the slot plays the new capture from the next block. The Studio's memories editor lists, reads and
-writes them with these three.
+play that holds the slot plays the new capture from the next block. The delete writes the flash and rebuilds the chain
+the same way, so a block of the preset in play that held the slot resolves as missing and passes the signal from the
+next block. The Studio's memories editor lists, reads, writes and deletes them with these four.
 
 **Reading the flash from a PC** (for analysis): in the same group,
 `0x1F000000` {u32 offset, u32 length ≤ 0x2000} answers {offset, length, the bytes} from anywhere in the 8 MB
@@ -165,7 +169,9 @@ platforms, so the bootloader, the application, the effects and the factory IRs a
   compacts as it fills, and a write goes through `engine_flash_begin` / `engine_flash_end` like the preset store's.
   The bank's instance and the record on its way to the flash take 18 312 B in the OCRAM `.bss` (the `struct wvs`
   17 128 and the 1 184-byte staging record). F2 fills the 50 capture slots from the Stomp and Amp modes, the wizard
-  lists them and the editor lists, reads and writes them (protocol 25, `editor/wv_tcap_msgs.c`).
+  lists them and the editor lists, reads, writes and deletes them (protocol 25, `editor/wv_tcap_msgs.c`). A deleted
+  slot keeps a record of its own that is shorter than a capture, so the log's newest record of the slot is that one
+  and the scan at start-up finds the slot empty as well.
 - **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
   `model/rig.c`): up to 128 blocks saved by name, one record each in the same store (type `WVS_MAP`, keys 64-191, so
   older firmware keeps them). The format is chunks like the presets': NAME, MODEL (menu, index, id), KNOBS (up to 32

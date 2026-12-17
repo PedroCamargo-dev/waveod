@@ -1050,6 +1050,11 @@ export type MsgKey =
   | 'tcap.import'
   | 'tcap.export_tcap'
   | 'tcap.export_wav'
+  | 'tcap.delete'
+  | 'tcap.delete_title'
+  | 'tcap.delete_text'
+  | 'tcap.delete_go'
+  | 'tcap.deleted'
   | 'tcap.refresh'
   | 'tcap.confirm_title'
   | 'tcap.name_label'
@@ -3009,6 +3014,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tcap.import": "Import a .tcap…",
     "tcap.export_tcap": "Export .tcap…",
     "tcap.export_wav": "Export the FIR .wav…",
+    "tcap.delete": "Delete",
+    "tcap.delete_title": "Delete the capture in slot {n}?",
+    "tcap.delete_text": "The record is gone for good: it cannot be recovered here, so export it first if it is a capture of yours. A preset whose Clone block holds this slot keeps the block, which then shows as missing and passes the signal.",
+    "tcap.delete_go": "Delete the capture",
+    "tcap.deleted": "Slot {n} deleted ({name})",
     "tcap.refresh": "Read again",
     "tcap.confirm_title": "Write to capture slot {n}?",
     "tcap.name_label": "Name on the pedal (up to 17 letters)",
@@ -4967,6 +4977,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tcap.import": "Importar um .tcap…",
     "tcap.export_tcap": "Exportar .tcap…",
     "tcap.export_wav": "Exportar a FIR .wav…",
+    "tcap.delete": "Excluir",
+    "tcap.delete_title": "Excluir a captura do slot {n}?",
+    "tcap.delete_text": "O registro se perde: não pode ser recuperado aqui, então exporte antes se for uma captura sua. Um preset cujo bloco Clone usa este slot mantém o bloco, que passa a aparecer como ausente e deixa o sinal passar.",
+    "tcap.delete_go": "Excluir a captura",
+    "tcap.deleted": "Slot {n} excluído ({name})",
     "tcap.refresh": "Ler de novo",
     "tcap.confirm_title": "Gravar no slot de captura {n}?",
     "tcap.name_label": "Nome no pedal (até 17 letras)",
@@ -6925,6 +6940,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tcap.import": "Importar un .tcap…",
     "tcap.export_tcap": "Exportar .tcap…",
     "tcap.export_wav": "Exportar la FIR .wav…",
+    "tcap.delete": "Borrar",
+    "tcap.delete_title": "¿Borrar la captura de la ranura {n}?",
+    "tcap.delete_text": "El registro se pierde: no se puede recuperar aquí, así que expórtalo antes si es una captura tuya. Un preset cuyo bloque Clone usa esta ranura conserva el bloque, que pasa a mostrarse como ausente y deja pasar la señal.",
+    "tcap.delete_go": "Borrar la captura",
+    "tcap.deleted": "Ranura {n} borrada ({name})",
     "tcap.refresh": "Leer otra vez",
     "tcap.confirm_title": "¿Escribir en el slot de captura {n}?",
     "tcap.name_label": "Nombre en el pedal (hasta 17 letras)",
@@ -8883,6 +8903,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tcap.import": ".tcap importieren…",
     "tcap.export_tcap": ".tcap exportieren…",
     "tcap.export_wav": "Die FIR als .wav…",
+    "tcap.delete": "Löschen",
+    "tcap.delete_title": "Die Aufnahme auf Platz {n} löschen?",
+    "tcap.delete_text": "Der Datensatz ist dann weg und hier nicht wiederherstellbar: vorher exportieren, wenn es eine eigene Aufnahme ist. Ein Preset, dessen Clone-Block diesen Platz nutzt, behält den Block, der dann als fehlend gilt und das Signal durchlässt.",
+    "tcap.delete_go": "Aufnahme löschen",
+    "tcap.deleted": "Platz {n} gelöscht ({name})",
     "tcap.refresh": "Neu lesen",
     "tcap.confirm_title": "In Capture-Slot {n} schreiben?",
     "tcap.name_label": "Name am Pedal (bis 17 Zeichen)",
@@ -10841,6 +10866,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "tcap.import": "Importa un .tcap…",
     "tcap.export_tcap": "Esporta .tcap…",
     "tcap.export_wav": "Esporta la FIR .wav…",
+    "tcap.delete": "Elimina",
+    "tcap.delete_title": "Eliminare la cattura nello slot {n}?",
+    "tcap.delete_text": "Il record va perso: non è recuperabile qui, quindi esportalo prima se è una cattura tua. Un preset il cui blocco Clone usa questo slot mantiene il blocco, che appare assente e lascia passare il segnale.",
+    "tcap.delete_go": "Elimina la cattura",
+    "tcap.deleted": "Slot {n} eliminato ({name})",
     "tcap.refresh": "Leggi di nuovo",
     "tcap.confirm_title": "Scrivere nello slot di cattura {n}?",
     "tcap.name_label": "Nome sul pedale (fino a 17 lettere)",

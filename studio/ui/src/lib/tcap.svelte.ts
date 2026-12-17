@@ -109,6 +109,28 @@ class Tcap {
     }
   }
 
+  /** the picked slot's capture deleted, after saying what goes: the record is gone, and a preset whose Clone block
+      holds the slot shows it as missing (the block passes the signal). The list comes back with the slot empty. */
+  async remove() {
+    const s = this.slot;
+    if (!s?.used) return;
+    const id = await studio.ask({
+      title: t('tcap.delete_title', { n: s.slot + 1 }),
+      text: t('tcap.delete_text'),
+      actions: [{ id: 'go', label: t('tcap.delete_go'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
+    });
+    if (id !== 'go') return;
+    try {
+      this.slots = await studio.call((b) => b.tcapDelete(s.slot));
+      this.picked = s.slot;
+      await this.load();                     // the slot now empty: the details go, the list says so
+      studio.say(t('tcap.deleted', { n: s.slot + 1, name: s.name }));
+      void studio.reloadCatalogs([MENU_CLONE]);
+    } catch (e) {
+      studio.say(errorText(e), 'error');
+    }
+  }
+
   /** the picked slot's record into a .tcap (the 1184 bytes as the bank keeps them) */
   async exportTcap() {
     try {

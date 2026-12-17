@@ -44,12 +44,13 @@ CLOCKS = 0x1F000027                                                 # protocol 2
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
 LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
-TCAP_LIST, TCAP_READ, TCAP_WRITE = range(0x1F000030, 0x1F000033)     # protocol 25: the tone capture bank
+TCAP_LIST, TCAP_READ, TCAP_WRITE, TCAP_DELETE = range(0x1F000030, 0x1F000034)   # protocol 25: the tone capture bank
 TCAP_SLOTS = 50                                                     # fw/tcap_store.h
 TCAP_ENTRY = 19                                                     # list: {u8 used, u8 mode, char name[17]}
 TCAP_RECORD = 1184                                                  # read / write: the header and the 512 taps
 TCAP_MODES = TextList(('py.tcap_mode_guit', 'py.tcap_mode_stomp', 'py.tcap_mode_amp'))   # enum tcap_mode
 TCAP_WRITE_ERRORS = Texts({-10: 'py.tcap_err_slot', -11: 'py.tcap_err_flash', -12: 'py.tcap_err_record'})
+TCAP_DELETE_ERRORS = Texts({-10: 'py.tcap_err_slot', -11: 'py.tcap_err_flash'})
 FAV_NEW = 0xFFFFFFFF
 FAV_INLINE = 0xFFFFFFFF                             # FAV_APPLY with the record in the request (protocol 19)
 BUTTONS = ('MENU', 'EXIT', 'EFX', 'SAVE', 'DRUM', 'GLOBAL', 'CTRL', 'EXP', 'A', 'B', 'C', 'D', 'UP', 'DOWN', 'FS1',
@@ -524,6 +525,21 @@ class Pedal:
         got, err = struct.unpack_from('<Ii', r)
         if got != slot or err:
             raise PedalError(TCAP_WRITE_ERRORS.get(err) or tr('py.err_n', n=err))
+
+    def tcap_delete(self, slot):
+        """delete the capture in tone capture slot `slot`: the record is gone, on this run and after the pedal's next
+        start-up (the bank keeps a record of the slot that is not a capture). The pedal writes the flash with the audio
+        playing and rebuilds the chain, so a preset in play whose Clone block holds the slot shows it as missing and the
+        signal passes."""
+        if not 0 <= slot < TCAP_SLOTS:
+            raise PedalError(tr('py.tcap_slot_bad', n=slot, slots=TCAP_SLOTS))
+        r = htmidi.transact(self.port, TCAP_DELETE, struct.pack('<I', slot), flag=htmidi.FLAG_DATA,
+                            want=TCAP_DELETE, timeout=10.0, gap=0.0, log=lambda *a: None)
+        if len(r) < 8:                              # a truncated answer: nothing can be said about the slot
+            raise PedalError(tr('py.no_answer', cmd='%#010x' % TCAP_DELETE))
+        got, err = struct.unpack_from('<Ii', r)
+        if got != slot or err:
+            raise PedalError(TCAP_DELETE_ERRORS.get(err) or tr('py.err_n', n=err))
 
     # ------------------------------------------------------------------ user IRs (the original editor's group 4)
     def ir_names(self):

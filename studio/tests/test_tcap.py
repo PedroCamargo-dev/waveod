@@ -81,6 +81,8 @@ class Bank:
     def __init__(self, records=None):
         self.slots = list(records or [None] * tcap.SLOTS)
         self.writes = []
+        self.deletes = []
+        self.fail_delete = False                    # a pedal whose flash refuses the tombstone (-11)
 
     def list_reply(self):
         out = bytearray()
@@ -109,6 +111,17 @@ class Bank:
             else:
                 self.slots[slot] = rec
                 self.writes.append((slot, rec))
+            return struct.pack('<Ii', slot, err)
+        if cmd == P.TCAP_DELETE:                        # as wv_tcap_msgs.c's tcap_forget: -10, -11 or 0
+            slot, = struct.unpack_from('<I', payload)
+            err = 0
+            if slot >= tcap.SLOTS:
+                err = -10
+            elif self.fail_delete:
+                err = -11                               # the flash refused the tombstone
+            else:
+                self.slots[slot] = None
+                self.deletes.append(slot)
             return struct.pack('<Ii', slot, err)
         return None
 
@@ -213,6 +226,41 @@ def main():
         check(False, 'a write past the bank is refused here')
     except P.PedalError as e:
         check('50' in str(e), 'a write past the bank is refused here: %s' % e)
+
+    # deleting a slot: one word asked, the slot and its error answered, the record gone from the bank (the pedal
+    # writes a tombstone: after its next start-up the slot is still empty)
+    bank.slots[6] = rec
+    before = len(port.sent)
+    pedal.tcap_delete(6)
+    check(port.sent[before:] == [(P.TCAP_DELETE, struct.pack('<I', 6))],
+          'a delete asks for the slot in one 4-byte word (a 4-byte payload, an 8-byte answer)')
+    check(bank.deletes == [6] and bank.slots[6] is None, 'the fake pedal dropped the record, as tcap_delete does')
+    check(pedal.tcap_list()[6]['used'] is False, 'the list says the slot is empty afterwards')
+    check(pedal.tcap_read(6) is None, 'and a read gives nothing')
+    try:
+        pedal.tcap_delete(60)
+        check(False, 'a delete past the bank is refused here')
+    except P.PedalError as e:
+        check('50' in str(e), 'a delete past the bank is refused here, never asked for: %s' % e)
+    # the pedal's own -10 (a slot it does not have) and -11 (its flash refused) come back as its message
+    bad_bank = Bank()
+    bad_bank.slots[2] = rec
+    p3 = P.Pedal(transport=wire(bad_bank))
+    bad_bank.fail_delete = True
+    try:
+        p3.tcap_delete(2)
+        check(False, 'a pedal whose flash refuses the delete: its message comes back')
+    except P.PedalError as e:
+        check('flash' in str(e).lower() or 'grava' in str(e).lower(),
+              'a pedal whose flash refuses the delete: its message comes back (%s)' % e)
+    check(bad_bank.slots[2] == rec and not bad_bank.deletes, 'and the record is still there')
+    # a short answer (a pedal that is not waveod) is refused, not unpacked off the end
+    short = P.Pedal(transport=FakePedalWire(lambda cmd, payload: b'\0\0' if cmd == P.TCAP_DELETE else None))
+    try:
+        short.tcap_delete(2)
+        check(False, 'a two-byte answer is refused')
+    except P.PedalError as e:
+        check(True, 'a two-byte answer is refused: %s' % str(e).splitlines()[0])
 
     # the pedal's own refusals come back as its message
     bad_bank = Bank()

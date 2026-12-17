@@ -1373,6 +1373,16 @@ class Api:
             return p.tcap_list()
         return self._tcap_slots(self._call(go))
 
+    def tcap_delete(self, slot):
+        """the capture in tone capture slot `slot` deleted: the record is gone (a preset whose Clone block holds the
+        slot shows it as missing and the signal passes). The 50 slots afterwards, for the screen's list."""
+        n = int(slot)
+
+        def go(p):
+            p.tcap_delete(n)
+            return p.tcap_list()
+        return self._tcap_slots(self._call(go))
+
     def tcap_export(self, slot, path=None):
         """a slot's record into a .tcap (the user names the file, or `path` given): the 1184 bytes as the bank keeps
         them. dict(file) or None"""

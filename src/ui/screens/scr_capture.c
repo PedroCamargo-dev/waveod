@@ -129,6 +129,7 @@ static struct {
     int tcap_slot, tcap_saved;
     int chain_built, monitor, was_dirty;
     int calibrating, error, confirm, graph_ready;
+    int del;                                 /* the save page's Delete, asked once: the second press deletes */
     float return_peak, source_peak, input_peak;  /* the meters: RETURN, the source model's output and the guitar's
                                                    input (the Guitar mode's take and its level page) */
     uint8_t seen_phase, seen_progress;
@@ -177,8 +178,10 @@ static void set_page(struct ui_ctx *ui, enum page page)
         s.monitor = 0;
     }
     s.page = page;
-    if (page != P_SAVE)
+    if (page != P_SAVE) {
         s.confirm = 0;
+        s.del = 0;
+    }
     ui->rev++;
 }
 
@@ -433,6 +436,7 @@ static void fill_header(struct ui_ctx *ui, struct tcap_header *h, float level)
 
 static void save_tcap(struct ui_ctx *ui)
 {
+    s.del = 0;                              /* the save is the other action: it drops a pending delete */
     size_t len = strlen(s.name);
     while (len && s.name[len - 1] == ' ')
         s.name[--len] = 0;
@@ -472,6 +476,38 @@ static void save_tcap(struct ui_ctx *ui)
     s.confirm = 0;
     s.tcap_saved = 1;
     set_page(ui, P_APPLY);
+}
+
+/* The save page's second button, a capture slot that holds one: Delete. The first press says what goes (the record;
+   a preset that has a block of that slot keeps the block, which then passes the signal), the second deletes it and
+   leaves the page on the slot, now empty - the take may still be saved there. Going back leaves the record. */
+static void delete_tcap(struct ui_ctx *ui)
+{
+    if (tcap_get(s.tcap_slot, 0, 0) != 0) {
+        s.del = 0;
+        return;
+    }
+    if (!s.del) {
+        s.del = 1;
+        s.confirm = 0;                      /* one confirmation at a time */
+        ui->rev++;
+        return;
+    }
+    int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+    int err = tcap_delete(s.tcap_slot);
+    engine_flash_end(flash);
+    if (err != 0) {
+        ui_toast(T(MSG_CAPTURE_SCR_DELETE_FAILED));
+        s.del = 0;
+        ui->rev++;
+        return;
+    }
+    rig_rebuild(ui->rig);                   /* a preset playing this bank slot passes the signal from there on */
+    char text[64];
+    lv_snprintf(text, sizeof text, T(MSG_CAPTURE_SCR_TCAP_DELETED), s.tcap_slot + 1);
+    ui_toast(text);
+    s.del = 0;
+    ui->rev++;
 }
 
 /* Apply the saved capture to the preset the wizard walked on. Stomp / Amp: the SEND goes, the source keeps its
@@ -622,6 +658,8 @@ static void secondary(struct ui_ctx *ui)
         ab_toggle(ui);
     } else if (s.page == P_APPLY) {
         create_preset(ui);
+    } else if (s.page == P_SAVE && is_tcap()) {
+        delete_tcap(ui);                    /* the capture slot's own action: Delete, asked once */
     } else if (s.page == P_CAL) {
         capture_cancel();
         s.calibrating = 0;
@@ -691,6 +729,7 @@ static void on_slot(struct ui_ctx *ui, const struct gesture *g)
     else
         slot_set((slot_index() + 1) % slot_count());
     s.confirm = 0;
+    s.del = 0;
     ui->rev++;
 }
 
@@ -1294,14 +1333,15 @@ static void refresh(struct ui_ctx *ui)
     }
     case P_SAVE: {
         char slot[48], sub[96], name[TCAP_NAME_LEN + 1];
-        int occupied;
+        int occupied, present = 0;
         int top = is_tcap() ? SAVE_FMT_H + 4 : 0;   /* a capture page has no format row: its slot starts at the top */
         lv_obj_set_y(s.slot_box, SAVE_SLOT_Y - top);
         lv_obj_set_y(s.name_box, SAVE_NAME_Y - top);
         lv_obj_set_y(s.save_hint, SAVE_HINT_Y - top);
         lv_obj_set_height(s.save_hint, BUTTON_Y - (SAVE_HINT_Y - top) - 4);
         if (is_tcap()) {
-            occupied = tcap_get(s.tcap_slot, 0, 0) == 0 && tcap_name(s.tcap_slot, name) == 0 && name[0];
+            present = tcap_get(s.tcap_slot, 0, 0) == 0;   /* a record, whether or not it has a name to show */
+            occupied = present && tcap_name(s.tcap_slot, name) == 0 && name[0];
             lv_snprintf(slot, sizeof slot, T(MSG_CAPTURE_SCR_SLOT_TCAP), s.tcap_slot + 1, TCAP_SLOTS);
             if (occupied)
                 lv_snprintf(sub, sizeof sub, T(MSG_CAPTURE_SCR_SLOT_REPLACE), name);
@@ -1336,21 +1376,27 @@ static void refresh(struct ui_ctx *ui)
         theme_set_text(s.name_text, s.name);
         theme_set_text(s.name_sub, T(is_tcap() ? MSG_CAPTURE_SCR_NAME_HINT_TCAP : MSG_CAPTURE_SCR_NAME_HINT));
         /* the Guitar's record has no source model: its hint says what the file holds, not what travelled with it;
-           the 2048 path says what the Clone slot loses, and asks once more when it holds a capture */
-        hint = T(s.confirm ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP
-                                        : s.ir2k ? MSG_CAPTURE_SCR_IR2K_CONFIRM : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
-                           : occupied ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_WARNING_TCAP
-                                                   : s.ir2k ? MSG_CAPTURE_SCR_IR2K_WARNING
-                                                            : MSG_CAPTURE_SCR_OVERWRITE_WARNING)
-                                      : is_guit() ? MSG_CAPTURE_SCR_SAVE_HINT_GUIT
-                                      : is_eq() ? MSG_CAPTURE_SCR_SAVE_HINT_TCAP
-                                      : s.ir2k ? MSG_CAPTURE_SCR_IR2K_HINT : MSG_CAPTURE_SCR_SAVE_HINT);
+           the 2048 path says what the Clone slot loses, and asks once more when it holds a capture; the capture
+           slot's Delete asks once too, and says what the preset that holds the slot keeps */
+        hint = T(s.del ? MSG_CAPTURE_SCR_DELETE_WARNING_TCAP
+                       : s.confirm ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_CONFIRM_TCAP
+                                                : s.ir2k ? MSG_CAPTURE_SCR_IR2K_CONFIRM : MSG_CAPTURE_SCR_OVERWRITE_CONFIRM)
+                                   : occupied ? (is_tcap() ? MSG_CAPTURE_SCR_OVERWRITE_WARNING_TCAP
+                                                           : s.ir2k ? MSG_CAPTURE_SCR_IR2K_WARNING
+                                                                    : MSG_CAPTURE_SCR_OVERWRITE_WARNING)
+                                              : is_guit() ? MSG_CAPTURE_SCR_SAVE_HINT_GUIT
+                                              : is_eq() ? MSG_CAPTURE_SCR_SAVE_HINT_TCAP
+                                              : s.ir2k ? MSG_CAPTURE_SCR_IR2K_HINT : MSG_CAPTURE_SCR_SAVE_HINT);
         theme_set_text(s.save_hint, hint);
-        theme_set_color(s.save_hint, occupied ? C_ACCENT : C_SECOND);
+        theme_set_color(s.save_hint, occupied || s.del ? C_ACCENT : C_SECOND);
         primary_text = T(s.confirm ? MSG_CAPTURE_SCR_CONFIRM_REPLACE
                                    : occupied ? MSG_CAPTURE_SCR_REPLACE
                                    : is_tcap() ? MSG_CAPTURE_SCR_SAVE_CAPTURE
                                    : s.ir2k ? MSG_CAPTURE_SCR_SAVE_IR2K : MSG_CAPTURE_SCR_SAVE_IR);
+        /* the capture bank's slot has a second action; the User IR and Clone slots have none (nothing to delete
+           there beyond the overwrite they already ask for) */
+        secondary_text = T(s.del ? MSG_CAPTURE_SCR_CONFIRM_DELETE : MSG_CAPTURE_SCR_DELETE_TCAP);
+        show(s.secondary, is_tcap() && present);    /* Delete: only where there is a record to delete */
         break;
     }
     case P_APPLY:
@@ -1534,6 +1580,7 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
                 slot_set(v < 0 ? v + n : v);
             }
             s.confirm = 0;
+            s.del = 0;
             ui->rev++;
             return 1;
         }

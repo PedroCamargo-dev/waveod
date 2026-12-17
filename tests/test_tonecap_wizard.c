@@ -221,6 +221,20 @@ void test_tonecap_wizard(void)
             snd_g++;
     CHECK(snd_g == 0, "the Guitar apply adds no SEND: there is no source model to compare");
 
+    /* The capture deleted (the Save page's Delete, protocol 25): the preset that has a block of the slot keeps the
+       block, and the block has nothing to play - the slot resolves as missing and the signal passes. That is what the
+       delete's warning says before the second press, and what the Studio's confirmation says. */
+    CHECK(tcap_delete(9) == 0, "the capture of bank slot 9 is deleted");
+    CHECK((int)r.preset.count == 3 && r.preset.order[0] == cg && r.preset.slot[cg].menu == MENU_CLONE &&
+          r.preset.slot[cg].index == IR_CLONE_SLOTS + 9, "the preset keeps its block of the slot");
+    int menu = MENU_CLONE, index = -1;
+    CHECK(catalog_resolve(&r.cat, &menu, IR_TCAP_ID(9), &index) == RESOLVE_MISSING,
+          "the slot resolves as missing, never as another clone (%d)", index);
+    CHECK(catalog_clone_kind(&r.cat, IR_CLONE_SLOTS + 9) == CLONE_ORIGINAL && !catalog_data(&r.cat, MENU_CLONE,
+          IR_CLONE_SLOTS + 9), "and the block has nothing to play: the signal passes");
+    tcap_open();                                /* the pedal's start-up scan, from the flash alone */
+    CHECK(tcap_get(9, 0, 0) != 0, "the deleted capture does not come back with the next start-up");
+
     /* no room for the capture: refused, the preset untouched */
     while (r.preset.count < PRESET_SLOTS)
         if (rig_insert(&r, r.preset.count, MENU_DYN, 0) != 0)
