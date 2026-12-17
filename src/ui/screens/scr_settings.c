@@ -127,7 +127,9 @@ static const char *title(int row, char *buf, unsigned size)
     return T(titles[row]);
 }
 
-/* the groups: name, icon, settings on the dock (-1 ends), what MENU opens (-1 = the next settings) */
+/* the groups: name, icon, the settings on the group's page (-1 ends), the screen that opens instead of the page
+   (-1 = the group has a page). A group with both (the Tuner: A4, the output, the view, and the tuner itself) keeps
+   open = -1 and puts the screen as its first row: the page holds the settings, the row opens the screen. */
 #define CARD_ROWS 7
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */

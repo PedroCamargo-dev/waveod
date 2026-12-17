@@ -79,7 +79,10 @@ oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` 
 5. Pedal com firmware antigo (< protocolo 8): fase `old`, sem dados.
 6. Firmware original/sem resposta: fase `silent`.
 7. Pedal: info, latência e dump de 8 MB; o mapa mostra as dez áreas do flash.
-8. Atualizar o firmware: o app faz o `.wvbak` antes, grava, espera o pedal voltar e restaura os presets.
+8. Atualizar o firmware: o cartão mostra a versão do pedal e a última release, com a escolha **Oficial** (sem
+   looper/bateria) ou **Completa** (com os dois). Baixar confere o `SHA256SUMS.txt`; o resumo pede confirmação; o
+   app faz o `.wvbak` antes, grava, espera o pedal voltar e restaura os presets. A troca entre as builds pode ser
+   feita a qualquer momento, inclusive na mesma versão.
 9. Atualização do app publicada numa release: o diálogo aparece, baixa, confere o SHA-256 e abre o instalador.
    O Desempenho compila o `.c`, mostra o descritor e mede no pedal.
 12. NAM: escolher um `.nam` Lite e a opção Clone; o app converte com o `clonefit` e grava no slot.
@@ -87,3 +90,9 @@ oferece tentar de novo. `versionName` e `versionCode` vêm do arquivo `VERSION` 
     primeira medição o Android pede a permissão de microfone (é a gravação USB que volta pelo `AudioRecord`);
     permita e toque em Medir de novo.
 11. Pedal em **2-in/2-out**: Reamp e Level mostram a mensagem pedindo 6/4, sem abrir áudio.
+13. Recuperação do bootloader: puxar o cabo no meio de uma gravação deixa o pedal no modo de atualização. A tela
+    de conexão mostra a fase `boot` e o cartão de recuperação; "Gravar de novo" usa o arquivo e o `.wvbak` do
+    registro pendente e termina a gravação + restauração, mesmo depois de fechar e abrir o app. Sem o `.wvbak`,
+    o botão só habilita com o aceite "sem backup". Teste também um pedal que demora >30 s para voltar (o app
+    mantém o registro e o `.wvbak` e avisa, em vez de dizer que restaurou) e a troca de build durante a
+    recuperação (o backup salvo é preservado).

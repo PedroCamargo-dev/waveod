@@ -978,18 +978,7 @@ fun PedalScreen(
     val info = state.info
     val latency = state.latency
     val scope = rememberCoroutineScope()
-    var fw by remember { mutableStateOf<Pair<String, JsonObject>?>(null) }
     var latencyRoute by remember { mutableStateOf(3) }
-    val pickFw = rememberFilePicker(arrayOf("*/*")) { p ->
-        scope.launch(Dispatchers.IO) {
-            try {
-                val info = session.firmwareInfo(p.path)
-                withContext(Dispatchers.Main) { fw = p.path to info }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) { state.firmwareError = e.message }
-            }
-        }
-    }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(t("title.pedal"), tr("Memória, flash e firmware")) {
             OutlinedButton(onClick = onReamp, shape = RoundedCornerShape(7.dp)) { Text(tr("Reamp")) }
@@ -1041,44 +1030,7 @@ fun PedalScreen(
             dumpMsg?.let { Text(it, color = Wv.ok, style = MaterialTheme.typography.bodySmall) }
         }
         SectionTitle(tr("Firmware"))
-        Card2 {
-            val selected = fw
-            if (selected == null) {
-                Text(tr("Nenhum .bin escolhido. O update faz backup dos presets e restaura depois."), color = Wv.label,
-                    style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(onClick = { pickFw() }, shape = RoundedCornerShape(7.dp)) { Text(tr("Escolher firmware .bin")) }
-            } else {
-                val (path, fi) = selected
-                Key("Arquivo", (fi["file"] as? JsonPrimitive)?.content ?: path.substringAfterLast('/'))
-                Key("Versão", (fi["version"] as? JsonPrimitive)?.content ?: "")
-                Key("Tamanho", "${((fi["size"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L) / 1024} KB")
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        state.updateFirmware(path)
-                    }, enabled = !state.firmwareBusy, shape = RoundedCornerShape(7.dp)) {
-                        if (state.firmwareBusy) CircularProgressIndicator(Modifier.size(16.dp), color = Wv.accentInk, strokeWidth = 2.dp)
-                        else Text(tr("Gravar no pedal"))
-                    }
-                    OutlinedButton(onClick = { if (state.firmwareBusy) state.cancelFirmware() else fw = null },
-                        shape = RoundedCornerShape(7.dp)) {
-                        Text(if (state.firmwareBusy) "Cancelar gravação" else "Cancelar")
-                    }
-                }
-                if (state.firmwareBusy) Text(tr("Gravando e restaurando os presets… não desconecte o pedal."), color = Wv.accent,
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-            }
-            state.firmwareResult?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(tr("Firmware %s gravado em %s s.").format(it["version"]?.jsonPrimitive?.content ?: "", it["seconds"]?.jsonPrimitive?.content ?: "?"),
-                    color = Wv.ok, style = MaterialTheme.typography.bodyMedium)
-            }
-            state.firmwareError?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, color = Wv.error, style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        FirmwareCard(state)
         SectionTitle(tr("Latência"))
         Card2 {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1097,7 +1049,7 @@ fun PedalScreen(
 }
 
 @Composable
-private fun Card2(content: @Composable () -> Unit) {
+internal fun Card2(content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Wv.surface)
             .border(1.dp, Wv.line, RoundedCornerShape(10.dp)).padding(16.dp),
@@ -1105,7 +1057,7 @@ private fun Card2(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Key(label: String, value: String) {
+internal fun Key(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(tr(label), color = Wv.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(120.dp))
         Text(value, color = Wv.text, style = MaterialTheme.typography.bodyLarge)

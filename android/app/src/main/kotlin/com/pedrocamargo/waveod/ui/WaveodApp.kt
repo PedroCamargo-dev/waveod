@@ -99,12 +99,19 @@ import androidx.compose.foundation.Image
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun WaveodApp(session: PedalSession, updater: AppUpdates? = null, builder: com.pedrocamargo.waveod.audio.AndroidModuleBuilder? = null) {
+fun WaveodApp(
+    session: PedalSession,
+    updater: AppUpdates? = null,
+    builder: com.pedrocamargo.waveod.audio.AndroidModuleBuilder? = null,
+    prefs: com.pedrocamargo.waveod.Prefs? = null,
+) {
     val scope = rememberCoroutineScope()
-    val state = remember { PedalState(session, scope).also { it.start() } }
+    val cacheDir = LocalContext.current.cacheDir
+    val state = remember { PedalState(session, scope, prefs, cacheDir).also { it.start() } }
     var updateOpen by remember { mutableStateOf(false) }
     var available by remember { mutableStateOf<JsonObject?>(null) }
     LaunchedEffect(updater) {
+        state.checkFirmware()
         if (updater != null) {
             available = withContext(Dispatchers.IO) { runCatching { updater.check() }.getOrNull() }
         }
@@ -273,6 +280,7 @@ private fun ConnectScreen(state: PedalState) {
                 "silent" -> t("connect.title_silent")
                 "busy" -> t("connect.title_busy")
                 "old" -> t("connect.title_old")
+                "boot" -> tr("Pedal no modo de atualização")
                 else -> t("connect.title_search")
             },
             style = androidx.compose.material3.MaterialTheme.typography.displayLarge,
@@ -283,11 +291,32 @@ private fun ConnectScreen(state: PedalState) {
                 "silent" -> t("connect.hint_silent")
                 "busy" -> t("connect.hint_busy")
                 "old" -> t("connect.hint_old").format(s.protocol)
+                "boot" -> tr("A gravação anterior não terminou.")
                 else -> t("connect.hint_search")
             },
             color = Wv.label,
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
         )
+        if (s?.phase == "boot") {
+            Spacer(Modifier.height(18.dp))
+            FirmwareCard(state, recovery = true)
+        }
+        if (state.firmwareBusy) {
+            Spacer(Modifier.height(18.dp))
+            Text(
+                tr("Gravando e restaurando os presets… não desconecte o pedal."),
+                color = Wv.accent,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            FirmwareProgressBar(state)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { state.cancelFirmware() }) { Text(tr("Cancelar gravação")) }
+        }
+        state.firmwareError?.let {
+            Spacer(Modifier.height(12.dp))
+            Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+        }
         Spacer(Modifier.height(22.dp))
         Step("1", t("connect.step1"))
         Step("2", t("connect.step2"))

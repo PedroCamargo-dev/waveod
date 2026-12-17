@@ -32,6 +32,7 @@ class World:
     answers = True
     protocol = 8
     bootloader = False                              # the port answers the bootloader's device query
+    dead = False                                    # the pedal's port is still listed, but the handle is stale
     opened = 0
     closed = 0
 
@@ -74,6 +75,8 @@ class FakePedal:
         return dict(protocol=World.protocol, version='test', presets=240, active=0, modified=False)
 
     def presets(self):
+        if World.dead:                              # the handle died with the device, though the port is listed
+            raise htmidi.PortGone('rawmidi: o dispositivo sumiu (ENODEV)')
         if not World.plugged:
             raise P.NotWaveod('o pedal não respondeu')
         return [dict(index=0, name='A')]
@@ -158,6 +161,23 @@ def main():
     api.retry()
     s = wait_phase(api, 'connected')
     check(s['connections'] == 3, 'retry(): found again at once')
+
+    # the pedal re-enumerated while the app held its port: /proc/asound/cards lists it again under the same
+    # name, but the handle is dead (ENODEV). A stale handle must drop the link at once and be reopened — not
+    # keep failing every call until the Studio is restarted.
+    World.dead = True
+    try:
+        api.presets()
+        check(False, 'a call through a dead handle fails')
+    except RuntimeError as e:
+        check('desconectado' in str(e), 'a dead handle: the pedal went away (%s)' % e)
+    check(api.status()['phase'] == 'searching',
+          'a dead handle: the search starts at once, without waiting for the port check')
+    World.dead = False                              # the reopened port is a new handle, on the pedal that is there
+    api.retry()
+    s = wait_phase(api, 'connected')
+    check(s['connections'] == 4 and api.presets() == [dict(index=0, name='A')],
+          'the dead handle is dropped: the pedal is found again (4)')
     api._close()
     print('%d failed' % failed)
     return 1 if failed else 0
