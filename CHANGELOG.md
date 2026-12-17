@@ -44,7 +44,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   the same effect, the menu's first effect with its default values when the pedal has no such effect, or nothing;
   the blocks that play a Clone capture or a user IR are marked, since they play what this pedal holds in that slot.
   Name, style, volume, BPM, the chain, every knob, the quick knobs, EXP, CTRL and the footswitch functions come
-  across; the chain is in series, as on the original. See [docs/native_presets.md](docs/native_presets.md).
+  across; the chain is in series, as on the original. A file that is not such a preset, or a damaged one, is
+  refused with a message. See [docs/native_presets.md](docs/native_presets.md).
 - Everything the new screens set can be reached without the touchscreen: hold the MENU knob on a settings group to
   open its screen (Tuner, and `Input and output` for the volumes; a push still shows its next settings); on
   `Volumes` the MENU knob also stops on what MASTER turns (push it, or turn knob 1, to change it); on the output EQ

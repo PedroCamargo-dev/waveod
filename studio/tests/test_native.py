@@ -1,18 +1,23 @@
 """The original firmware's preset files (waveod_studio/native.py): reading a .prst, the record it gives, waveod's
 preset made of it and what each block becomes on a pedal.
 
-    python tests/test_native.py                          a preset written here, read back (fast)
+    python tests/test_native.py                          a preset written here, read back, and damaged and hostile
+                                                         files refused (fast)
     python tests/test_native.py --files DIR              also every .prst in DIR (the original editor's exports)
     python tests/test_native.py --emu WAVEOD.bin         also against the firmware: the pedal's own import of the
                                                          same blocks (editor protocol 0x10000002) and the Studio's
                                                          conversion stored with put() must read back the same
 """
 import argparse
+import base64
 import glob
+import json
 import os
+import random
 import struct
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAVEOD = os.path.join(HERE, '..', '..')
@@ -100,6 +105,81 @@ def test_round_trip():
             check(False, 'refused: ' + what)
         except N.NativeError:
             check(True, 'refused: ' + what)
+
+
+def refused(data, what, limit=2.0):
+    """data read as a .prst: NativeError (no other exception) within `limit` seconds"""
+    t = time.perf_counter()
+    try:
+        N.read_record(data)
+        ok, how = False, 'read'
+    except N.NativeError as e:
+        ok, how = True, str(e)
+    except Exception as e:                          # noqa: BLE001 - the point: nothing else gets out
+        ok, how = False, '%s: %s' % (type(e).__name__, e)
+    dt = time.perf_counter() - t
+    check(ok and dt < limit, 'hostile: %s refused in %.2f s (%s)' % (what, dt, how[:60]))
+
+
+def test_hostile():
+    """a malformed or hostile .prst: a clear error (NativeError) quickly, never another exception or a hang"""
+    from waveod_studio.usb.htmidi import lzo1x_decompress, lzo1x_store
+    wrap = lambda raw: base64.b64encode(json.dumps(list(raw)).encode())       # noqa: E731
+    refused(base64.b64encode(b'1000000000'), 'a number (would be that many zero bytes)')
+    refused(base64.b64encode(b'1' * 5000), 'a number past int()\'s digits')
+    refused(base64.b64encode(b'[' * 100000), 'nested lists')
+    refused(base64.b64encode(b'[1.5, "a"]'), 'not byte values')
+    refused(b'Wz' + b'A' * (N.MAX_FILE + 10), 'a file over MAX_FILE')
+    # a match before the start of the data: once read as the data's end (Python's negative index)
+    refused(wrap(bytes([27]) + b'0123456789' + bytes([0x40, 2])), 'an LZO match from before the start')
+    try:
+        lzo1x_decompress(lzo1x_store(bytes(1000)), limit=100)
+        check(False, 'hostile: an LZO stream over the limit')
+    except ValueError:
+        check(True, 'hostile: an LZO stream over the limit')
+    # a block of the preset port shorter than its header (n < 4)
+    body = struct.pack('<III', N.CMD_PRESET_PORT, 2, 0x01040000) + bytes(4)
+    refused(wrap(lzo1x_store(body)), 'a block shorter than its header')
+    big = N.MAX_FILE + 1
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'big.prst')
+        with open(path, 'wb') as fh:
+            fh.write(b'W' * big)
+        try:
+            N.load(path)
+            check(False, 'hostile: load() of a file over MAX_FILE')
+        except N.NativeError:
+            check(True, 'hostile: load() of a file over MAX_FILE')
+
+    # a valid file, damaged at random (its LZO bytes, then its text): NativeError or a record that converts
+    rnd = random.Random(1234)
+    raw = bytes(json.loads(base64.b64decode(N.write_prst(sample_record()))))
+    text = N.write_prst(sample_record())
+    worst, bad, n, start = 0.0, [], 0, time.perf_counter()
+    while n < 3000 and time.perf_counter() - start < 30:
+        n += 1
+        if n % 2:
+            b = bytearray(raw)
+            for _ in range(rnd.randint(1, 8)):
+                b[rnd.randrange(len(b))] = rnd.randrange(256)
+            data = wrap(b)
+        else:
+            b = bytearray(text)
+            for _ in range(rnd.randint(1, 4)):
+                b[rnd.randrange(len(b))] = rnd.choice(b'AZaz09+/=[]{},"')
+            data = bytes(b)
+        t = time.perf_counter()
+        try:
+            rec = N.read_record(data)
+            N.to_preset(rec, lambda menu, id_: 70000).encode()   # an index out of 'h' too
+            N.survey(N.record_fields(rec), {})
+        except N.NativeError:
+            pass
+        except Exception as e:                      # noqa: BLE001
+            bad.append('%s: %s' % (type(e).__name__, e))
+        worst = max(worst, time.perf_counter() - t)
+    check(not bad and worst < 1.0, 'hostile: %d damaged files, only NativeError, slowest %.3f s%s'
+          % (n, worst, (' (%s)' % bad[:3]) if bad else ''))
 
 
 def test_survey():
@@ -248,6 +328,7 @@ def main():
     ap.add_argument('--emu', help='waveod firmware (.bin) for the emulator cases')
     a = ap.parse_args()
     test_round_trip()
+    test_hostile()
     test_survey()
     with tempfile.TemporaryDirectory() as tmp:
         test_web(tmp)

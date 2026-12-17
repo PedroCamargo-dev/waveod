@@ -36,7 +36,10 @@ def lzo1x_store(data):
     return bytes([0]) + bytes(k) + bytes([r]) + data + bytes([0x11, 0, 0])
 
 
-def lzo1x_decompress(src):
+def lzo1x_decompress(src, limit=None):
+    """the bytes of an LZO1X stream; a damaged one raises IndexError or ValueError (a match from before the start,
+    or more than `limit` bytes out: a file read from disk gives one, so that a hostile stream cannot grow without
+    end)"""
     src = bytes(src)
     out = bytearray()
     ip = 0
@@ -51,12 +54,18 @@ def lzo1x_decompress(src):
         return t
 
     def copy_match(pos, n):
+        if pos < 0:                                 # a negative index would wrap around to the end
+            raise ValueError('a match from before the start of the data')
+        if limit is not None and len(out) + n > limit:
+            raise ValueError('more than %d bytes' % limit)
         for i in range(n):
             out.append(out[pos + i])
 
     state = 'start'
     t = 0
     while True:
+        if limit is not None and len(out) > limit:
+            raise ValueError('more than %d bytes' % limit)
         if state == 'start':
             if src[0] > 17:
                 t = src[0] - 17

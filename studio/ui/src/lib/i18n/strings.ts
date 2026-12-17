@@ -379,6 +379,12 @@ export type MsgKey =
   | 'py.pack_member_crc'
   | 'py.pack_module_bad'
   | 'py.pack_manifest'
+  | 'py.native_too_big'
+  | 'py.native_not_prst'
+  | 'py.native_damaged'
+  | 'py.native_no_blocks'
+  | 'py.native_no_chain'
+  | 'py.native_short'
   | 'py.pack_not_ready'
   | 'py.cli_pack_export'
   | 'py.cli_pack_import'
@@ -2294,6 +2300,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_crc": "{name} is damaged (its CRC does not match)",
     "py.pack_module_bad": "the module “{name}” is not usable: {error}",
     "py.pack_manifest": "the pack's manifest is damaged ({error})",
+    "py.native_too_big": "too big for a preset file of the original editor (more than {kb} KB)",
+    "py.native_not_prst": "not a preset file of the original editor ({error})",
+    "py.native_damaged": "the preset data is damaged ({error})",
+    "py.native_no_blocks": "not a preset file of the original editor (no preset blocks)",
+    "py.native_no_chain": "the preset has no chain",
+    "py.native_short": "a preset block is too short ({block})",
     "py.pack_not_ready": "Something in the pack still needs a slot: nothing was written.",
     "py.cli_pack_export": "a stored preset and the captures, IRs and modules it uses into a .wvpack",
     "py.cli_pack_import": "a .wvpack into a preset place: its captures and IRs where they fit, then the preset",
@@ -4208,6 +4220,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_crc": "{name} está danificado (o CRC não confere)",
     "py.pack_module_bad": "o módulo “{name}” não serve: {error}",
     "py.pack_manifest": "o manifesto do pacote está danificado ({error})",
+    "py.native_too_big": "grande demais para um arquivo de preset do editor original (mais de {kb} KB)",
+    "py.native_not_prst": "não é um arquivo de preset do editor original ({error})",
+    "py.native_damaged": "os dados do preset estão danificados ({error})",
+    "py.native_no_blocks": "não é um arquivo de preset do editor original (sem blocos de preset)",
+    "py.native_no_chain": "o preset não tem cadeia",
+    "py.native_short": "um bloco do preset é curto demais ({block})",
     "py.pack_not_ready": "Algo do pacote ainda precisa de um slot: nada foi gravado.",
     "py.cli_pack_export": "um preset gravado e as capturas, IRs e módulos que ele usa num .wvpack",
     "py.cli_pack_import": "um .wvpack num lugar de preset: as capturas e IRs onde couberem, depois o preset",
@@ -6122,6 +6140,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_crc": "{name} está dañado (su CRC no coincide)",
     "py.pack_module_bad": "el módulo “{name}” no sirve: {error}",
     "py.pack_manifest": "el manifiesto del paquete está dañado ({error})",
+    "py.native_too_big": "demasiado grande para un archivo de preset del editor original (más de {kb} KB)",
+    "py.native_not_prst": "no es un archivo de preset del editor original ({error})",
+    "py.native_damaged": "los datos del preset están dañados ({error})",
+    "py.native_no_blocks": "no es un archivo de preset del editor original (sin bloques de preset)",
+    "py.native_no_chain": "el preset no tiene cadena",
+    "py.native_short": "un bloque del preset es demasiado corto ({block})",
     "py.pack_not_ready": "Algo del paquete aún necesita un slot: no se escribió nada.",
     "py.cli_pack_export": "un preset guardado y las capturas, IR y módulos que usa en un .wvpack",
     "py.cli_pack_import": "un .wvpack en un lugar de preset: las capturas e IR donde quepan, luego el preset",
@@ -8036,6 +8060,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_crc": "{name} ist beschädigt (CRC stimmt nicht)",
     "py.pack_module_bad": "das Modul „{name}“ ist unbrauchbar: {error}",
     "py.pack_manifest": "das Manifest des Pakets ist beschädigt ({error})",
+    "py.native_too_big": "zu groß für eine Preset-Datei des Original-Editors (mehr als {kb} KB)",
+    "py.native_not_prst": "keine Preset-Datei des Original-Editors ({error})",
+    "py.native_damaged": "die Preset-Daten sind beschädigt ({error})",
+    "py.native_no_blocks": "keine Preset-Datei des Original-Editors (keine Preset-Blöcke)",
+    "py.native_no_chain": "das Preset hat keine Kette",
+    "py.native_short": "ein Preset-Block ist zu kurz ({block})",
     "py.pack_not_ready": "Etwas im Paket braucht noch einen Slot: nichts wurde geschrieben.",
     "py.cli_pack_export": "ein gespeichertes Preset mit seinen Captures, IRs und Modulen in eine .wvpack",
     "py.cli_pack_import": "eine .wvpack in einen Presetplatz: Captures und IRs wo sie passen, dann das Preset",
@@ -9950,6 +9980,12 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.pack_member_crc": "{name} è danneggiato (il CRC non corrisponde)",
     "py.pack_module_bad": "il modulo “{name}” non è utilizzabile: {error}",
     "py.pack_manifest": "il manifesto del pacchetto è danneggiato ({error})",
+    "py.native_too_big": "troppo grande per un file di preset dell'editor originale (più di {kb} KB)",
+    "py.native_not_prst": "non è un file di preset dell'editor originale ({error})",
+    "py.native_damaged": "i dati del preset sono danneggiati ({error})",
+    "py.native_no_blocks": "non è un file di preset dell'editor originale (nessun blocco di preset)",
+    "py.native_no_chain": "il preset non ha una catena",
+    "py.native_short": "un blocco del preset è troppo corto ({block})",
     "py.pack_not_ready": "Qualcosa nel pacchetto ha ancora bisogno di uno slot: non è stato scritto nulla.",
     "py.cli_pack_export": "un preset salvato e le catture, IR e moduli che usa in un .wvpack",
     "py.cli_pack_import": "un .wvpack in un posto preset: catture e IR dove stanno, poi il preset",

@@ -40,6 +40,11 @@ blocks of the record read from a file gives the file's bytes back, except the on
 stack (the version, author and info of `0x0101`, the first 5 bytes of `0x0108`): checked on 14 presets exported by
 the original editor of firmware 1.2.2.
 
+A file that is not one is refused with a message (`NativeError`, its text from the catalogs), never another error:
+not base64 of a list of byte values, an LZO stream that is damaged (a match from before the start of the data, more
+than 64 KB out), blocks shorter than their header, no chain. A file over 256 KB is refused before it is read whole
+(`native.load`). `studio/tests/test_native.py` checks such files and 3000 copies of a valid one damaged at random.
+
 ## What the import does
 
 `native.read_record` puts the blocks in the original's record the way the pedal's own import does (from the

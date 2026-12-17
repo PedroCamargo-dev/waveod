@@ -823,8 +823,7 @@ class Api:
     def _native(self, path):
         """(the record's fields, native.survey) of an original editor's .prst, against the pedal's catalogs"""
         try:
-            with open(path, 'rb') as f:
-                fields = NV.record_fields(NV.read_record(f.read()))
+            fields = NV.record_fields(NV.read_record(NV.load(path)))
         except (OSError, NV.NativeError) as e:
             raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
         cats = self._call(lambda p: {m: p.catalog(m) for m in NV.menus_of(fields)})
@@ -832,19 +831,20 @@ class Api:
 
     def import_preset(self, index, path):
         """a .wvp or the original editor's .prst (from pick_preset) stored at index"""
-        with open(path, 'rb') as f:
-            data = f.read()
         if NV.is_native(path):
-            try:
-                rec = NV.read_record(data)
-            except NV.NativeError as e:
+            try:                                    # the file read (no more than native.MAX_FILE) and checked whole
+                rec = NV.read_record(NV.load(path))
+                menus = NV.menus_of(NV.record_fields(rec))
+            except (OSError, NV.NativeError) as e:
                 raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
 
             def go(p):
-                cats = {m: p.catalog(m) for m in NV.menus_of(NV.record_fields(rec))}
+                cats = {m: p.catalog(m) for m in menus}
                 p.put(int(index), NV.to_preset(rec, NV.index_lookup(cats)).encode())
             self._call(go)
             return
+        with open(path, 'rb') as f:
+            data = f.read()
         WP.Preset.decode(data)
         self._call(lambda p: p.put(int(index), data))
 

@@ -21,9 +21,14 @@ import json
 import struct
 
 from waveod_studio import wvpreset as WP
+from waveod_studio.i18n import tr
 from waveod_studio.usb.htmidi import lzo1x_decompress
 
 EXT = '.prst'
+# a file of the original editor is a few KB (blocks of about 1.2 KB, written as JSON numbers in base64); these are
+# far above it and keep a hostile file from taking the memory or the time
+MAX_FILE = 256 * 1024
+MAX_BODY = 64 * 1024
 CMD_PRESET_PORT = 0x10000002
 RECORD_SIZE = 0x48C
 SLOTS, KNOBS = 12, 15
@@ -49,28 +54,41 @@ def is_native(path_or_data):
     return bytes(path_or_data[:4]).lstrip().startswith(b'Wz')
 
 
+def load(path):
+    """a .prst file's text, refused (NativeError) past MAX_FILE before it is read whole"""
+    with open(path, 'rb') as f:
+        data = f.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE:
+        raise NativeError(tr('py.native_too_big', kb=MAX_FILE // 1024))
+    return data
+
+
 def unwrap(data):
-    """the decompressed blocks of a .prst file's text"""
+    """the decompressed blocks of a .prst file's text; anything else raises NativeError"""
+    if len(data) > MAX_FILE:
+        raise NativeError(tr('py.native_too_big', kb=MAX_FILE // 1024))
     try:
         values = json.loads(base64.b64decode(bytes(data).strip(), validate=False))
+        if not isinstance(values, list):            # bytes(n) of a number would be n zeros
+            raise ValueError('not a list of bytes')
         raw = bytes(values)
-    except (ValueError, TypeError) as e:
-        raise NativeError('not a preset file of the original editor (%s)' % e) from None
+    except (ValueError, TypeError, OverflowError, RecursionError) as e:    # RecursionError: [[[[...
+        raise NativeError(tr('py.native_not_prst', error=e)) from None
     try:
-        body = lzo1x_decompress(raw)
+        body = lzo1x_decompress(raw, MAX_BODY)
     except Exception as e:                          # a damaged stream: IndexError, ValueError...
-        raise NativeError('the preset data is damaged (%s)' % e) from None
+        raise NativeError(tr('py.native_damaged', error=e)) from None
     if len(body) < 12 or struct.unpack_from('<I', body)[0] != CMD_PRESET_PORT:
-        raise NativeError('not a preset file of the original editor (no preset blocks)')
+        raise NativeError(tr('py.native_no_blocks'))
     return body
 
 
 def blocks(body):
-    """{sub-address >> 16: the block's bytes from its cmd on} of the decompressed blocks"""
+    """{sub-address >> 16: the block's bytes from its cmd on} of the decompressed blocks (each at least 12 bytes)"""
     out, at = {}, 0
     while at + 12 <= len(body):
         cmd, n, sub = struct.unpack_from('<III', body, at)
-        if cmd != CMD_PRESET_PORT or at + 8 + n > len(body):
+        if cmd != CMD_PRESET_PORT or n < 4 or at + 8 + n > len(body):
             break
         if sub & 0xffff == 0:
             out[sub >> 16] = body[at:at + 8 + n]
@@ -83,7 +101,7 @@ def read_record(data):
     parts the file does not carry are zeros but for the footswitch functions (the template's)"""
     b = blocks(unwrap(data))
     if 0x104 not in b or 0x105 not in b:
-        raise NativeError('the preset has no chain')
+        raise NativeError(tr('py.native_no_chain'))
     rec = bytearray(RECORD_SIZE)
     struct.pack_into('<HHHH', rec, 0, 0x5AA5, 1, 0xFFFF, RECORD_SIZE)
     rec[0x44d:0x44d + len(TEMPLATE_FS)] = TEMPLATE_FS
@@ -94,7 +112,7 @@ def read_record(data):
 
     def need(blk, n):
         if len(blk) < n:
-            raise NativeError('a preset block is too short (%#06x)' % struct.unpack_from('<I', blk, 8)[0])
+            raise NativeError(tr('py.native_short', block='%#06x' % (struct.unpack_from('<I', blk, 8)[0] >> 16)))
         return blk
 
     if 0x101 in b:
@@ -188,7 +206,8 @@ def to_preset(rec, index_of=None):
                                      len(f['order'])) + order)
     for s in f['slots']:
         index = index_of(s['menu'], s['id']) if index_of else 0
-        p.chunks.append((WP.SLOT, struct.pack('<BBbhIB', s['slot'], s['on'], s['menu'], index if index >= 0 else 0,
+        index = max(0, min(int(index), 0x7fff))   # -1 (not found): 0, the pedal looks it up by id
+        p.chunks.append((WP.SLOT, struct.pack('<BBbhIB', s['slot'], s['on'], s['menu'], index,
                                               s['id'], KNOBS) + struct.pack('<15f', *s['knobs'])))
     # the routing as the pedal lays it out for such a record (preset_route_default): the series of the chain, each
     # block in the cell of its position
