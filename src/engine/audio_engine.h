@@ -75,10 +75,10 @@ int engine_spilling(void);                      /* a tail is ringing */
 
 void engine_set_master(float linear);           /* 0..1, already shaped */
 
-/* The jacks' own volumes (model/io_volume.h), linear gains 0..1 (1 = as they come): in = INPUT, FX return, AUX IN
-   (where they are read), out = L, R, FX send (after MASTER); `knob` = the outputs MASTER scales (bit 0 L, 1 R,
-   2 FX send; the original's: 3). Each moves to its new value over one block. */
-void engine_set_jacks(const float in[3], const float out[3], unsigned knob);
+/* The jacks' own volumes (model/io_volume.h), linear gains 0..1 (1 = as they come): ret = the FX return (where it
+   is read), out = L, R, FX send (after MASTER); `knob` = the outputs MASTER scales (bit 0 L, 1 R, 2 FX send; the
+   original's: 3). Each moves to its new value over one block. The input and AUX IN have only their levels above. */
+void engine_set_jacks(float ret, const float out[3], unsigned knob);
 
 /* Global settings (fw/globals_format.h), applied from the next block. */
 void engine_set_input_level(int db);            /* -20..20, ramped by 0.01 per block */

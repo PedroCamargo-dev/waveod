@@ -9,13 +9,13 @@
 
 /* the audio engine, as io_volume.c sees it */
 static struct {
-    float in[3], out[3], master;
+    float ret, out[3], master;
     unsigned knob;
 } eng;
 
-void engine_set_jacks(const float in[3], const float out[3], unsigned knob)
+void engine_set_jacks(float ret, const float out[3], unsigned knob)
 {
-    memcpy(eng.in, in, sizeof eng.in);
+    eng.ret = ret;
     memcpy(eng.out, out, sizeof eng.out);
     eng.knob = knob;
 }
@@ -64,17 +64,17 @@ void test_io_volume(void)
     /* as the pedal comes: every gain 1, MASTER on L and R, the original's */
     io_volume_apply(&s);
     io_volume_knob(0.5f);
-    CHECK(eng.in[0] == 1.0f && eng.in[1] == 1.0f && eng.in[2] == 1.0f, "inputs not at 1");
+    CHECK(eng.ret == 1.0f, "the return not at 1");
     CHECK(eng.out[0] == 1.0f && eng.out[1] == 1.0f && eng.out[2] == 1.0f, "outputs not at 1");
     CHECK(eng.knob == 3u && eng.master == 0.5f, "MASTER not on L and R (%u, %f)", eng.knob, (double)eng.master);
 
     /* the volumes' curve: 50 = a quarter of the gain (-12 dB) */
-    s.io_vol[JACK_INPUT] = 50;
+    s.io_vol[JACK_RETURN] = 50;
     s.io_vol[JACK_SEND] = 0;
     io_volume_apply(&s);
-    CHECK(fabsf(eng.in[0] - 0.25f) < 1e-6f && eng.out[2] == 0.0f, "curve (%f, %f)", (double)eng.in[0],
+    CHECK(fabsf(eng.ret - 0.25f) < 1e-6f && eng.out[2] == 0.0f, "curve (%f, %f)", (double)eng.ret,
           (double)eng.out[2]);
-    s.io_vol[JACK_INPUT] = 100;
+    s.io_vol[JACK_RETURN] = 100;
     s.io_vol[JACK_SEND] = 100;
     io_volume_apply(&s);
 

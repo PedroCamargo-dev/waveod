@@ -1,26 +1,31 @@
 # Jack volumes and the MASTER knob's output
 
-Settings › `Input and output` › `Volumes` (`src/ui/screens/scr_volumes.c`) gives each of the pedal's six jacks a volume
-of its own and chooses what the **MASTER** knob turns. The model is `src/model/io_volume.c`; the gains are applied in
+Settings › `Input and output` › `Volumes` (`src/ui/screens/scr_volumes.c`) shows the level of each of the pedal's six
+jacks and chooses what the **MASTER** knob turns. The model is `src/model/io_volume.c`; the gains are applied in
 `src/engine/audio_engine.c`.
 
-## The volumes
+## The levels
 
-| Jack | Where it is scaled |
-|---|---|
-| `Input` | the guitar where the converter's words are read, with the input level (so the tuner, the dry USB recording and the chain all see it) |
-| `FX return` | the return where it is read: an FX Loop block's return, or a row that starts from it |
-| `Aux in` | both ways the AUX IN goes: straight to the outputs (after `Aux in level`) and into a row that starts from it |
-| `Out L`, `Out R` | after MASTER, with the output fade, on the way to the converters |
-| `FX send` | the same for the send (an FX Loop block's, or rows that end in it) |
+| Card | What it sets | Where it is scaled |
+|---|---|---|
+| `Input` | the global `Input level`, −20..+20 dB (record 0, shared with the original) | the guitar where the converter's words are read, as on the original (so the tuner, the pick detector, the dry USB recording and the chain all see it) |
+| `FX return` | its own volume | the return where it is read: an FX Loop block's return, or a row that starts from it |
+| `Aux in` | the global `Aux in level`, 0..100 (record 0) | AUX IN straight to the outputs, as on the original; a row that starts from the aux in takes the jack as it comes |
+| `Out L`, `Out R` | their own volumes | after MASTER, with the output fade, on the way to the converters |
+| `FX send` | its own volume | the same for the send (an FX Loop block's, or rows that end in it) |
+
+`Input` and `Aux in` are the very settings of `Input and output` (and of waveod Studio's In / Out): one control per
+input, so the screen edits those and adds no gain of its own.
 
 A volume v (0..100) is a gain of (v / 100)², the curve the original gives MASTER: 100 is unity, 50 is −12 dB, 0 is
 silence. Every change ramps over one audio block (64 frames). At 100, the default, the gain is exactly 1.0 and the
 words on the converters are the original's: the products are written so that multiplying by 1 leaves them as they
-were (`gin * 1`, `IN_SCALE * 1`, `m² · fade · K · 1`).
+were (`IN_SCALE * 1`, `m² · fade · K · 1`).
 
 The volumes are global (`struct settings`): stored in waveod's settings record as 100 − v, so an older record (zeros
-there) reads as 100.
+there) reads as 100. The record keeps a byte for the input and one for the aux in, from the first builds of this
+screen, which gave them a volume of their own: they are written 0 and not read, so the fields after them stay where
+they were.
 
 ## Normal and expanded I/O
 
@@ -64,5 +69,6 @@ goes through the changes and checks the levels.
 ## Editor protocol
 
 Protocol 9 (`src/editor/wv_settings_msgs.c`): setting 44 is `master_out` (0..4, a change goes through
-`io_volume_target`), settings 96..101 the six volumes (0..100). An output at the knob's level only (alone, or L and R with
+`io_volume_target`), settings 97 (`FX return`) and 99..101 (`Out L`, `Out R`, `FX send`) the volumes (0..100);
+96 and 98 are not used (the input and the aux in are settings 2 and 3, their levels). An output at the knob's level only (alone, or L and R with
 `L = R`) reads as the knob's level and refuses a change (-11). waveod Studio shows them in Global › `Volumes` when the pedal reports them.

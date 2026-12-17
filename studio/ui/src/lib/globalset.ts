@@ -67,9 +67,10 @@ const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab
                        get hint() { return t('global.auto_cab_hint'); }, optional: true,
                        control: toggle('global.on', 'global.off') };
 
-/** each jack's own volume, 0..100 (settings 96..101), and what MASTER turns (setting 44): GLOBAL › Input and
- *  output › Volumes on the pedal (model/io_volume.h). An output at the knob's level only (alone, or L = R) shows the
- *  knob's level and takes no change from here. */
+/** the FX return's and the outputs' own volumes, 0..100 (settings 97, 99..101), and what MASTER turns (setting 44):
+ *  GLOBAL › Input and output › Volumes on the pedal (model/io_volume.h). The input and AUX IN have no volume of their
+ *  own: the pedal's Volumes screen sets their levels, which are In / Out's Input level and AUX level here. An output
+ *  at the knob's level only (alone, or L = R) shows the knob's level and takes no change from here. */
 const vol = (name: string, title: MsgKey): Row => ({ name, get title() { return t(title); }, optional: true,
                                                      control: { kind: 'range' } });
 const masterOut: Row = { name: 'master_out', get title() { return t('global.master_out'); },
@@ -84,9 +85,7 @@ export const CARDS: Card[] = [
     row('aux', 'global.aux', { kind: 'range' }),
   ]),
   card('volumes', 'global.card_volumes', 'io', [
-    vol('vol_input', 'global.vol_input'),
     vol('vol_return', 'global.vol_return'),
-    vol('vol_aux', 'global.vol_aux'),
     vol('vol_out_l', 'global.vol_out_l'),
     vol('vol_out_r', 'global.vol_out_r'),
     vol('vol_send', 'global.vol_send'),

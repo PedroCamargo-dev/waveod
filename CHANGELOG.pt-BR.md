@@ -9,9 +9,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   aparecer, cerca de 75 a 90 ms em vez de 50; todas as outras são lidas como antes, e a visualização das seis cordas
   funciona como antes (para afinar um baixo, desligue-a: os harmônicos de uma corda do baixo podem fazê-la aparecer).
   Veja [docs/tuner_low.md](docs/tuner_low.md).
-- Volume para cada jack: Settings › `Input and output` › `Volumes` (toque o grupo de novo) dá à entrada, ao FX
-  return, ao AUX IN, à Out L, à Out R e ao FX send um volume próprio, de 0 a 100 (100 é o jack como ele vem, 50 é
-  −12 dB). Funciona com o I/O normal, em que os jacks do FX loop são do bloco FX Loop, e com o I/O expandido, em que
+- Volume para cada jack: Settings › `Input and output` › `Volumes` (toque o grupo de novo) mostra o nível de cada
+  jack num lugar só. `Input` e `Aux in` são as próprias configurações `Input level` e `Aux in level`; o FX return, a
+  Out L, a Out R e o FX send ganham um volume próprio, de 0 a 100 (100 é o jack como ele vem, 50 é −12 dB).
+  Funciona com o I/O normal, em que os jacks do FX loop são do bloco FX Loop, e com o I/O expandido, em que
   linhas da cadeia começam ou terminam no FX return, no FX send ou no aux in; a tela diz qual dos dois e marca o
   jack que uma linha usa. A barra do topo escolhe o que o knob **MASTER** controla: `L = R` (de fábrica, Out L e
   Out R no nível do knob), `L + R` (cada saída também no seu volume, o knob mantendo a proporção entre elas), ou só

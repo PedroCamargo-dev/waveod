@@ -64,12 +64,14 @@ Página 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 
 #### Volumes
 
-Cada jack tem um volume próprio, de 0 a 100: `Input`, `FX return` e `Aux in` na linha de cima, `Out L`, `Out R` e
-`FX send` embaixo. 100 é o jack como ele vem (de fábrica), 50 é −12 dB, 0 é silêncio. A linha sob o título diz
-`Normal I/O` (os jacks do FX loop são do bloco FX Loop) ou `Expanded I/O` (uma linha da cadeia começa ou termina no
-FX return, no FX send ou no aux in, [Linhas com entrada e saída próprias](04-chain.md#linhas-com-entrada-e-saída-próprias));
-o jack que uma linha usa ganha a etiqueta `Row 2`. O volume do `Aux in` soma ao `Aux in level` e vale também para
-uma linha que toca o aux in.
+O nível de cada jack num lugar só: `Input`, `FX return` e `Aux in` na linha de cima, `Out L`, `Out R` e `FX send`
+embaixo. `Input` é o `Input level` acima (de −20 a +20 dB) e `Aux in` é o `Aux in level` (de 0 a 100): as mesmas
+configurações, mudadas de qualquer um dos dois lugares. O `FX return` e as saídas têm um volume próprio, de 0 a 100:
+100 é o jack como ele vem (de fábrica), 50 é −12 dB, 0 é silêncio. A linha sob o título diz `Normal I/O` (os jacks do
+FX loop são do bloco FX Loop) ou `Expanded I/O` (uma linha da cadeia começa ou termina no FX return, no FX send ou no
+aux in, [Linhas com entrada e saída próprias](04-chain.md#linhas-com-entrada-e-saída-próprias)); o jack que uma linha
+usa ganha a etiqueta `Row 2`. Uma linha que toca o aux in pega o jack como ele vem: o `Aux in level` é só o volume do
+aux in direto para as saídas.
 
 À direita da barra, `MASTER` e o que ele controla: `L = R` (de fábrica: as duas saídas no nível do knob, em cinza,
 com os volumes guardados para o `L + R`), `L + R` (as duas saídas, cada uma também no seu volume, com a etiqueta
@@ -82,11 +84,11 @@ nível em que estava, como volume, e o knob não controla nada (a barra diz `Tur
 |---|---|
 | **Knob MENU**: girar | Entradas, saídas, ou o que o **MASTER** controla (a linha embaixo dos cartões acende). |
 | **Knob MENU**: apertar | O próximo deles; no **MASTER**, a próxima saída. |
-| **Knobs 1, 2, 3** | Os volumes da linha com o anel branco. No **MASTER**, o knob 1 escolhe o que ele controla. |
+| **Knobs 1, 2, 3** | Os níveis da linha com o anel branco. No **MASTER**, o knob 1 escolhe o que ele controla. |
 | Tocar um cartão | Seleciona a linha dele. |
-| Arrastar um cartão para o lado | O volume dele. |
+| Arrastar um cartão para o lado | O nível dele. |
 | Tocar `L = R`, `L + R`, `L`, `R` ou `Send` | O que o **MASTER** controla. |
-| **EXIT**, **GLOBAL** ou **‹** | Volta para as configurações. Os volumes são gravados aí. |
+| **EXIT**, **GLOBAL** ou **‹** | Volta para as configurações. Os níveis são gravados aí. |
 
 ### `Tuner`
 

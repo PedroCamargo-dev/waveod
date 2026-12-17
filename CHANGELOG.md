@@ -8,9 +8,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   showed nothing). Only the notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50; every other
   note reads as before, and the six-string view works as before (to tune a bass, turn it off: a bass string's
   harmonics can bring it up). See [docs/tuner_low.md](docs/tuner_low.md).
-- Volumes for every jack: Settings › `Input and output` › `Volumes` (tap the group again) gives the input, FX
-  return, AUX IN, Out L, Out R and FX send a volume of their own, 0 to 100 (100 is the jack as it comes, 50 is
-  −12 dB). They work with the plain I/O, where the FX loop jacks are the FX Loop block's, and with the expanded I/O,
+- Volumes for every jack: Settings › `Input and output` › `Volumes` (tap the group again) shows every jack's level
+  in one place. `Input` and `Aux in` are the `Input level` and `Aux in level` settings themselves; the FX return,
+  Out L, Out R and FX send get a volume of their own, 0 to 100 (100 is the jack as it comes, 50 is −12 dB). They
+  work with the plain I/O, where the FX loop jacks are the FX Loop block's, and with the expanded I/O,
   where rows of the chain start or end at the FX return, the FX send or the aux in; the screen says which, and tags
   the jack a row uses. The bar at the top chooses what the **MASTER** knob turns: `L = R` (as the pedal comes, Out L
   and Out R both at the knob's level), `L + R` (each output also at its volume, the knob keeping the ratio between

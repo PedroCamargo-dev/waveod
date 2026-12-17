@@ -73,7 +73,7 @@ static struct {
     float master;                           /* MASTER, target */
     float out_l, out_r, out_s;              /* L / R: (MASTER) x volume x output fade x full scale, FX send: (MASTER) x
                                                volume x full scale; current */
-    float jin[3], jin_t[3];                 /* the inputs' volumes (INPUT, FX return, AUX IN): current, target */
+    float jret, jret_t;                     /* the FX return's volume: current, target */
     float jout_t[3];                        /* the outputs' volumes (L, R, FX send), targets */
     volatile uint8_t knob;                  /* the outputs MASTER scales: bit 0 L, 1 R, 2 FX send */
     float fade;                             /* the chain's output, 0..1, ramps in after a resume */
@@ -154,8 +154,9 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     eng.chain = chain;
     eng.cycles_to_ms = core_hz ? 1000.0f / (float)core_hz : 0.0f;
     eng.master = 0.5f;
+    eng.jret = eng.jret_t = 1.0f;
     for (int j = 0; j < 3; j++)
-        eng.jin[j] = eng.jin_t[j] = eng.jout_t[j] = 1.0f;
+        eng.jout_t[j] = 1.0f;
     eng.knob = 3;
     eng.out_s = FULL_SCALE;                 /* the send has no fade in: as it always went out */
     eng.preset_l = eng.preset_r = 1.0f;
@@ -218,13 +219,12 @@ void engine_set_master(float linear)
     eng.master = linear < 0 ? 0 : linear > 1 ? 1 : linear;
 }
 
-void engine_set_jacks(const float in[3], const float out[3], unsigned knob)
+void engine_set_jacks(float ret, const float out[3], unsigned knob)
 {
     /* single floats: a block may see some of them new and some old, which is harmless (each ramps) */
-    for (int j = 0; j < 3; j++) {
-        eng.jin_t[j] = in[j] < 0 ? 0 : in[j] > 1 ? 1 : in[j];
+    eng.jret_t = ret < 0 ? 0 : ret > 1 ? 1 : ret;
+    for (int j = 0; j < 3; j++)
         eng.jout_t[j] = out[j] < 0 ? 0 : out[j] > 1 ? 1 : out[j];
-    }
     eng.knob = (uint8_t)(knob & 7u);
 }
 
@@ -432,13 +432,9 @@ static float read_inputs(const int32_t *in, int frames)
     eng.in_gain = approach(eng.in_gain, eng.in_target, GAIN_STEP);
     eng.aux_gain = approach(eng.aux_gain, eng.aux_target, GAIN_STEP);
     float gin = eng.in_gain * IN_SCALE, gaux = eng.aux_gain * IN_SCALE;
-    /* the jacks' own volumes (model/io_volume.h), each ramped over the block; at 1 the words are the original's */
-    float j0[3], dj[3];
-    for (int j = 0; j < 3; j++) {
-        j0[j] = eng.jin[j];
-        dj[j] = (eng.jin_t[j] - j0[j]) / (float)frames;
-        eng.jin[j] = eng.jin_t[j];
-    }
+    /* the FX return's own volume (model/io_volume.h), ramped over the block; at 1 the words are the original's */
+    float r0 = eng.jret, dr = (eng.jret_t - r0) / (float)frames;
+    eng.jret = eng.jret_t;
     float pair[2 * AUDIO_FRAMES], *aux_in = eng.aux_in, *aux_row = eng.aux_row;
     int32_t words[AUDIO_FRAMES * AUDIO_IN_WORDS];
     if (frames == AUDIO_FRAMES) {                   /* the block's words in bursts to the stack, read from there */
@@ -448,14 +444,13 @@ static float read_inputs(const int32_t *in, int frames)
     for (int f = 0; f < frames; f++) {
         const int32_t *p = in + f * AUDIO_IN_WORDS;
         int32_t w0 = p[0], w1 = p[1], w2 = p[2], w3 = p[3], w4 = p[4], w5 = p[5];   /* one pass over the DMA words */
-        float n = (float)(f + 1);
-        float vi = j0[0] + dj[0] * n, vr = j0[1] + dj[1] * n, va = j0[2] + dj[2] * n;
-        pair[2 * f] = (float)(w3 / 2 - w0 / 2) * (gin * vi);        /* guitar, differential */
+        float vr = r0 + dr * (float)(f + 1);
+        pair[2 * f] = (float)(w3 / 2 - w0 / 2) * gin;               /* guitar, differential */
         pair[2 * f + 1] = (float)(w4 / 2 - w1 / 2) * (IN_SCALE * vr);   /* FX return */
-        aux_in[2 * f] = (float)-w2 * (gaux * va);
-        aux_in[2 * f + 1] = (float)-w5 * (gaux * va);
-        aux_row[2 * f] = (float)-w2 * (IN_SCALE * va);  /* a row takes the jack whatever the AUX level, as the return */
-        aux_row[2 * f + 1] = (float)-w5 * (IN_SCALE * va);
+        aux_in[2 * f] = (float)-w2 * gaux;
+        aux_in[2 * f + 1] = (float)-w5 * gaux;
+        aux_row[2 * f] = (float)-w2 * IN_SCALE;     /* a row takes the jack whatever the AUX level, as the return */
+        aux_row[2 * f + 1] = (float)-w5 * IN_SCALE;
     }
     mark(ESEC_CONVERT);
     biquad_stereo(eng.in_state, &io_filter_in, pair, frames);

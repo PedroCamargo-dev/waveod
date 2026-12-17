@@ -10,9 +10,9 @@
  * GLOBAL screen does (scr_settings.c: the same ranges and the same effects: applied at once, the chain rebuilt
  * for the Cab / IR engine...), and stops at the first it refuses (-10 an unknown setting, -11 a read-only one,
  * -12 a value it does not take); what was changed stays. The system's own values come read only (model/sysmon.h:
- * the CPU's temperature now, its highest and lowest since start-up, in degrees C; NaN when unknown). Each jack's
- * own volume and what MASTER turns (model/io_volume.h) are waveod's too; the volume of the output MASTER turns alone
- * reads as the knob's level and refuses a put (-11). Both records are written after 2 s without changes
+ * the CPU's temperature now, its highest and lowest since start-up, in degrees C; NaN when unknown). The FX return's
+ * and the outputs' own volumes and what MASTER turns (model/io_volume.h) are waveod's too; the volume of an output
+ * at the knob's level only reads as the knob's level and refuses a put (-11). Both records are written after 2 s without changes
  * (globals_touch / settings_touch), and the pedal's screens redraw (globals_generation / settings_generation).
  * Protocol 25: the global EQ profile playing (a put plays another: the EQ parameters then read as its) and the
  * outputs the EQ is on. The profiles' names and copies: 0x1F00002B (eq_profiles below).
@@ -107,9 +107,9 @@ static const struct range {
     { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send, L = R */
     { WS_EQ_PROFILE, 0, 0, EQ_PROFILES - 1, 1 },  /* the global EQ profile playing: its EQ is WS_EQ.. */
     { WS_EQ_OUTS, 0, 1, GEQ_OUT_ALL, 1 },   /* the global EQ's outputs: bit 0 L, 1 R, 2 FX send (at least one) */
-    { WS_IO_VOL + JACK_INPUT, 0, 0, 100, 1 },  /* the jacks' volumes, 100 = as they come */
+    /* the jacks' volumes, 100 = as they come (the input and AUX IN have none: their levels are WS_INPUT_LEVEL and
+       WS_AUX; 96 and 98 stay unused) */
     { WS_IO_VOL + JACK_RETURN, 0, 0, 100, 1 },
-    { WS_IO_VOL + JACK_AUX, 0, 0, 100, 1 },
     { WS_IO_VOL + JACK_OUT_L, 0, 0, 100, 1 },
     { WS_IO_VOL + JACK_OUT_R, 0, 0, 100, 1 },
     { WS_IO_VOL + JACK_SEND, 0, 0, 100, 1 },

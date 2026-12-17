@@ -62,12 +62,14 @@ Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 
 #### Volumes
 
-Every jack has a volume of its own, 0 to 100: `Input`, `FX return` and `Aux in` on the top row, `Out L`, `Out R` and
-`FX send` below. 100 is the jack as it comes (as the pedal comes), 50 is −12 dB, 0 is silence. The line under the
-title says `Normal I/O` (the FX loop jacks are the FX Loop block's) or `Expanded I/O` (a row of the chain starts or
-ends at the FX return, the FX send or the aux in, [Rows with their own input and output](04-chain.md#rows-with-their-own-input-and-output));
-a jack a row uses is tagged `Row 2`. The `Aux in` volume comes on top of `Aux in level`, and also applies to a row
-that plays the aux in.
+Every jack's level in one place: `Input`, `FX return` and `Aux in` on the top row, `Out L`, `Out R` and `FX send`
+below. `Input` is the `Input level` above (−20 to +20 dB) and `Aux in` is `Aux in level` (0 to 100): the same
+settings, changed from either place. `FX return` and the outputs have a volume of their own, 0 to 100: 100 is the
+jack as it comes (as the pedal comes), 50 is −12 dB, 0 is silence. The line under the title says `Normal I/O` (the FX
+loop jacks are the FX Loop block's) or `Expanded I/O` (a row of the chain starts or ends at the FX return, the FX send
+or the aux in, [Rows with their own input and output](04-chain.md#rows-with-their-own-input-and-output)); a jack a row
+uses is tagged `Row 2`. A row that plays the aux in takes the jack as it comes: `Aux in level` is only the aux in's
+volume straight to the outputs.
 
 At the right of the bar, `MASTER` and what it turns: `L = R` (as the pedal comes: both outputs at the knob's level,
 grey, their volumes kept for `L + R`), `L + R` (both outputs, each also at its volume, tagged `× MASTER`: the knob
@@ -80,11 +82,11 @@ you turn it to the level of the output it takes.
 |---|---|
 | **MENU knob**: turn | Inputs, outputs, or what **MASTER** turns (the line under the cards lights up). |
 | **MENU knob**: push | The next of them; on **MASTER**, its next output. |
-| **Knobs 1, 2, 3** | The volumes of the row ringed in white. On **MASTER**, knob 1 chooses what it turns. |
+| **Knobs 1, 2, 3** | The levels of the row ringed in white. On **MASTER**, knob 1 chooses what it turns. |
 | Tap a card | Select its row. |
-| Drag a card sideways | Its volume. |
+| Drag a card sideways | Its level. |
 | Tap `L = R`, `L + R`, `L`, `R` or `Send` | What **MASTER** turns. |
-| **EXIT**, **GLOBAL** or **‹** | Back to the settings. The volumes are stored then. |
+| **EXIT**, **GLOBAL** or **‹** | Back to the settings. The levels are stored then. |
 
 ### `Tuner`
 

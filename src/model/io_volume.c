@@ -46,17 +46,13 @@ static float knob_now(void)
 
 void io_volume_apply(const struct settings *s)
 {
-    float in[3], out[JACK_OUTS];
-    for (int j = 0; j < 3; j++) {
-        float x = vol(s->io_vol[j]);
-        in[j] = x * x;
-    }
+    float out[JACK_OUTS], ret = vol(s->io_vol[JACK_RETURN]);
     unsigned mask = knob_mask(s->master_out);
     for (int k = 0; k < JACK_OUTS; k++) {
         float x = vol(s->io_vol[JACK_OUT_L + k]);
         out[k] = knob_only(s->master_out) && (mask & 1u << k) ? 1.0f : x * x;      /* the knob's only */
     }
-    engine_set_jacks(in, out, mask);
+    engine_set_jacks(ret * ret, out, mask);
 }
 
 void io_volume_knob(float master)

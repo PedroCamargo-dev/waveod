@@ -29,7 +29,9 @@ struct stored {
     uint8_t scene_view;                     /* added: 0 (older records) = the cards */
     uint8_t theme;                          /* added: 0 (older records) = Dark */
     uint8_t tuner_mono;                     /* added: 0 (older records) = the strummed view on */
-    uint8_t io_cut[SETTINGS_JACKS];         /* added: 100 - each jack's volume, so 0 (older records) = 100 */
+    uint8_t io_cut[SETTINGS_JACKS];         /* added: 100 - each jack's volume, so 0 (older records) = 100; the
+                                               INPUT and AUX IN bytes are reserved (written 0, not read: the first
+                                               builds of the volumes stored a volume there) */
     uint8_t master_out;                     /* added: enum master_out with MASTER_LR and MASTER_LR_SAME swapped
                                                (stored_master), so 0 (older records) = L = R, the original's */
     uint8_t eq_profile;                     /* added: 0 (older records) = the first global EQ profile */
@@ -86,7 +88,8 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->theme = s->theme;
     o->tuner_mono = s->tuner_mono;
     for (int j = 0; j < SETTINGS_JACKS; j++)
-        o->io_cut[j] = (uint8_t)(100 - (s->io_vol[j] <= 100 ? s->io_vol[j] : 100));
+        if (j != JACK_INPUT && j != JACK_AUX)
+            o->io_cut[j] = (uint8_t)(100 - (s->io_vol[j] <= 100 ? s->io_vol[j] : 100));
     o->master_out = stored_master(s->master_out);
     o->eq_profile = s->eq_profile;
     o->eq_outs = (uint8_t)((s->eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
@@ -118,7 +121,8 @@ void settings_load(struct settings *s, const struct preset_source *src)
     s->theme = o.theme < SETTINGS_THEMES ? o.theme : 0;
     s->tuner_mono = o.tuner_mono == 1;
     for (int j = 0; j < SETTINGS_JACKS; j++)
-        s->io_vol[j] = (uint8_t)(o.io_cut[j] <= 100 ? 100 - o.io_cut[j] : 100);
+        if (j != JACK_INPUT && j != JACK_AUX)
+            s->io_vol[j] = (uint8_t)(o.io_cut[j] <= 100 ? 100 - o.io_cut[j] : 100);
     s->master_out = o.master_out < SETTINGS_MASTER_OUTS ? stored_master(o.master_out) : MASTER_LR_SAME;
     s->eq_profile = o.eq_profile < EQ_PROFILES ? o.eq_profile : 0;
     s->eq_outs = (uint8_t)((o.eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);

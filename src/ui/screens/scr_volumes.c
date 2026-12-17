@@ -1,13 +1,15 @@
 /*
- * Volumes (Settings › Input and output › Volumes), in the rounded style (ui/theme.h): each jack's own volume, 0..100,
- * and what the MASTER knob turns (model/io_volume.h, settings.io_vol / master_out).
+ * Volumes (Settings › Input and output › Volumes), in the rounded style (ui/theme.h): each jack's level and what the
+ * MASTER knob turns (model/io_volume.h, settings.io_vol / master_out). Input and Aux in are the global Input level
+ * (-20..+20 dB) and AUX level (0..100) of Settings › Input and output, the same settings; FX return and the outputs
+ * have a volume of their own, 0..100.
  *
  * Bar: "Volumes", under it the I/O mode (normal, or expanded when a row of the chain starts or ends at a jack of its
  * own) and what MENU does, or in amber that the knob is held until it is turned to a level; at its right MASTER and
  * its outputs as segments: L = R (as the pedal comes: both at the knob's level), L + R (each also at its volume),
  * L, R, Send. Body: two rows of three cards like the knob
  * dock's, Inputs (Input, FX return, Aux in) over Outputs (Out L, Out R, FX send), the selected row ringed; under
- * them two lines on the mode and on what MASTER turns. A card shows the volume and its bar; "Row 2" on a jack a
+ * them two lines on the mode and on what MASTER turns. A card shows the level and its bar; "Row 2" on a jack a
  * row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with L = R or one
  * output alone those cards are grey and show the knob's level (their knobs turn nothing).
  *
@@ -17,6 +19,7 @@
  * Touch: tap a card = its row, drag it sideways = its volume, tap a segment = what MASTER turns. Changes are heard at
  * once and stored when the screen is left.
  */
+#include "model/globals.h"
 #include "model/io_volume.h"
 #include "model/route.h"
 #include "model/settings.h"
@@ -98,10 +101,19 @@ static int target_at(const struct settings *st)
 static void change(struct ui_ctx *ui, int jack, int d)
 {
     struct settings *st = ui->settings;
+    struct globals *g = ui->globals;
     if (!d || io_volume_knob_only(st, jack))  /* the knob's only: the screen does not set it */
         return;
-    st->io_vol[jack] = (uint8_t)clamp(st->io_vol[jack] + d, 0, 100);
-    io_volume_apply(st);
+    if (jack == JACK_INPUT || jack == JACK_AUX) {   /* the global Input level and AUX level */
+        if (jack == JACK_INPUT)
+            g->input_level = (int8_t)clamp(g->input_level + d, -20, 20);
+        else
+            g->aux_level = (uint8_t)clamp(g->aux_level + d, 0, 100);
+        globals_apply(g);
+    } else {
+        st->io_vol[jack] = (uint8_t)clamp(st->io_vol[jack] + d, 0, 100);
+        io_volume_apply(st);
+    }
     ui->rev++;
 }
 
@@ -179,19 +191,30 @@ static void enter(struct ui_ctx *ui)
 
 static void leave(struct ui_ctx *ui)
 {
-    if (settings_save(ui->settings, &ui->rig->src))
+    int err = settings_save(ui->settings, &ui->rig->src);
+    err |= globals_save(ui->globals, &ui->rig->src);     /* Input and Aux in: the global levels */
+    if (err)
         ui_toast(T(MSG_SETTINGS_SAVE_FAILED));
 }
 
 static void card(struct ui_ctx *ui, int jack)
 {
     const struct settings *st = ui->settings;
+    const struct globals *g = ui->globals;
     struct dock *d = &s.dock[jack >= JACK_OUT_L];
-    int i = jack % 3, level = jack >= JACK_OUT_L ? io_volume_level(st, jack) : st->io_vol[jack];
+    int i = jack % 3;
     char value[16], tag[24] = "";
     uint32_t tag_col = C_SECOND;
     int quiet = 0;
-    lv_snprintf(value, sizeof value, "%d", level);
+    float bar;
+    if (jack == JACK_INPUT) {               /* the input level, dB */
+        lv_snprintf(value, sizeof value, "%s%d dB", g->input_level > 0 ? "+" : "", g->input_level);
+        bar = (g->input_level + 20) / 40.0f;
+    } else {
+        int level = jack == JACK_AUX ? g->aux_level : io_volume_level(st, jack);
+        lv_snprintf(value, sizeof value, "%d", level);
+        bar = level / 100.0f;
+    }
     if (io_volume_knob_only(st, jack)) {    /* the knob's only */
         lv_snprintf(tag, sizeof tag, "MASTER");
         tag_col = C_ACCENT;
@@ -203,7 +226,7 @@ static void card(struct ui_ctx *ui, int jack)
         if (row)
             lv_snprintf(tag, sizeof tag, T(MSG_VOLUMES_ROW), row);
     }
-    dock_set_source(d, i, T(jack_names[jack]), tag, tag_col, value, level / 100.0f, C_ACCENT, quiet);
+    dock_set_source(d, i, T(jack_names[jack]), tag, tag_col, value, bar, C_ACCENT, quiet);
 }
 
 static void refresh(struct ui_ctx *ui)

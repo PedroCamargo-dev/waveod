@@ -2,12 +2,12 @@
  * The jacks' own volumes and what the MASTER knob turns (Settings › Input and output › Volumes, scr_volumes.c;
  * settings.io_vol / master_out).
  *
- * Every jack has a volume 0..100 on the MASTER knob's curve, (v / 100)^2: 100 is the jack as it comes (the
- * original's levels, bit for bit), 50 is -12 dB, 0 silence. The inputs (INPUT, FX RETURN, AUX IN) are scaled where
- * they are read, before anything else; the outputs (OUT L, OUT R, FX SEND) on their way to the converters, after
- * MASTER. They act whatever the routing: with the plain modes the FX loop jacks are an FX Loop block's, with rows of
- * their own ("expanded": a row from the FX return, a row into the FX send) they are inputs and outputs like the
- * others.
+ * FX RETURN and the outputs have a volume 0..100 on the MASTER knob's curve, (v / 100)^2: 100 is the jack as it
+ * comes (the original's levels, bit for bit), 50 is -12 dB, 0 silence. The return is scaled where it is read, before
+ * anything else; the outputs (OUT L, OUT R, FX SEND) on their way to the converters, after MASTER. They act whatever
+ * the routing: with the plain modes the FX loop jacks are an FX Loop block's, with rows of their own ("expanded": a
+ * row from the FX return, a row into the FX send) they are inputs and outputs like the others. INPUT and AUX IN have
+ * no volume here: the screen's cards for them set the global Input level and AUX level (struct globals).
  *
  * MASTER turns L and R together at the knob's level alone, as on the original (MASTER_LR_SAME, "L = R", the
  * default: the same level on both, their volumes kept on the screen for MASTER_LR); or L and R together, each at

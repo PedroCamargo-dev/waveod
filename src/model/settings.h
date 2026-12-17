@@ -8,7 +8,8 @@
 #include "dsp/global_eq.h"
 #include <stdint.h>
 
-/* The pedal's jacks, as Settings › Input and output › Volumes lists them: the inputs, then the outputs. */
+/* The pedal's jacks, as Settings › Input and output › Volumes lists them: the inputs, then the outputs. INPUT and
+   AUX IN have no volume of their own: their cards set the global Input level and AUX level (struct globals). */
 enum io_jack { JACK_INPUT, JACK_RETURN, JACK_AUX, JACK_OUT_L, JACK_OUT_R, JACK_SEND, SETTINGS_JACKS };
 #define JACK_OUTS 3                         /* JACK_OUT_L.. */
 
@@ -38,7 +39,7 @@ struct settings {
     uint8_t theme;                          /* the screens' colours: ui/theme.h enum theme_id (0 = Dark) */
     uint8_t tuner_mono;                     /* the tuner reads one note only: no strummed view of the six strings */
     uint8_t io_vol[SETTINGS_JACKS];         /* each jack's own volume, 0..100 (100 = as it comes), enum io_jack;
-                                               model/io_volume.h */
+                                               model/io_volume.h. JACK_INPUT and JACK_AUX: always 100, unused */
     uint8_t master_out;                     /* what the MASTER knob turns: enum master_out (the default, MASTER_LR_SAME, is
                                                the original's MASTER) */
     uint8_t eq_profile;                     /* the global EQ profile playing, 0..EQ_PROFILES - 1 (model/eq_profile.h) */
