@@ -109,9 +109,9 @@ recomeça a tomada sem salvar; nos modos `Stomp` e `Amp` ele é `A/B`, que alter
 
 - **`Guitar / Acoustic`, `Stomp` e `Amp`** vão para um dos **50 lugares de captura** (`Capture slot 1 of 50`). O
   **knob MENU** gira entre os lugares; os ocupados mostram o nome do que está lá (`Replaces: PLEXI CLEAN`). O nome
-  é o mesmo teclado de sempre (**A** abre; até 17 letras). Salvar num lugar ocupado pede uma segunda
-  confirmação: a linha diz `This slot is occupied. Save once more to confirm that its capture will be replaced.`, o
-  botão diz `Replace` e a primeira pressão só o troca por `Confirm replace`, que grava.
+  é o mesmo teclado de sempre (**A** abre; até 17 letras). Salvar num lugar ocupado pede uma segunda confirmação: a
+  linha diz `This slot is occupied. Save once more to confirm that its capture will be replaced.`, o botão diz
+  `Replace` e a primeira pressão só o troca por `Confirm replace`, que grava.
 - **`Cabinet / IR`** oferece os dois formatos, nos dois cartões do topo: `User IR · 1024` grava um IR de 1024 taps
   (23 ms) num dos 20 lugares de User IR da pedaleira; `Clone · 2048` grava um IR de 2048 taps (46 ms, o dobro) num
   dos 20 lugares `Clone`. O formato escolhido fica no azul; a linha do lugar muda junto (`User IR slot 1 of 20` ou
@@ -122,6 +122,14 @@ recomeça a tomada sem salvar; nos modos `Stomp` e `Amp` ele é `A/B`, que alter
 > `The slot loses its NAM / Clone capture`, e pede uma segunda confirmação). Além disso, o **firmware original não
 > toca** esse IR de 2048: só a waveod o toca, pelo bloco `IR 2k` ([O bloco IR 2k](#o-bloco-ir-2k)). Se o lugar
 > estiver ocupado, use outro ou exporte o que está lá pelo Studio antes.
+
+**Apagar uma captura.** Nos modos `Guitar / Acoustic`, `Stomp` e `Amp`, se o lugar escolhido tiver uma captura, o
+botão da esquerda é `Delete`. A primeira pressão não apaga nada: a linha avisa o que se perde (`Delete this capture?
+The slot becomes empty. A preset that has a block of it keeps the block, which then passes the signal.`) e o botão
+passa a `Confirm delete`; a segunda pressão apaga o registro, o lugar fica vazio e a página continua nele, pronta
+para salvar a tomada que você tem na mão. Sair da página (**EXIT** ou **GLOBAL**) deixa a captura como estava;
+`Save` grava a tomada no lugar e a captura antiga é substituída. O `Cabinet / IR` não tem apagar: um IR se troca
+colocando outro no lugar.
 
 ## Aplicar
 
@@ -208,6 +216,10 @@ quem está lá (modo, nome, ocupado ou vazio), a curva e as medidas do escolhido
 - `Export .tcap…` guarda o que está no lugar num arquivo para o seu computador;
 - `Export the FIR .wav…` exporta a curva de 512 taps como um `.wav` mono, 44,1 kHz, 16 bits, para usar num
   programa de áudio.
+
+Um lugar que tem captura pode ser apagado ali também: `Delete` pede uma confirmação (`Delete the capture in slot
+1?`) e avisa que o registro não volta — exporte o `.tcap` antes, se for uma captura sua — e que um preset cujo bloco
+`Clone` usa aquele lugar fica com o bloco, que passa o sinal.
 
 A aba precisa da firmware **protocolo 25** na pedaleira (a waveod com o banco); uma firmware anterior mostra
 `The pedal's waveod (protocol …) does not keep tone captures…`. Os **pacotes de presets** do Studio levam junto as

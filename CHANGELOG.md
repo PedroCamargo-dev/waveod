@@ -28,6 +28,9 @@ Tone capture: the pedal measures a rig and keeps what it measured, in four modes
   (0x2A0000–0x3A3000): going back to it loses both, while the presets (from 0x3A3000) survive. A preset with a
   capture block on a waveod without the bank shows the block as `Missing` and passes the signal — never another
   capture's curve.
+- A capture can be deleted, on the pedal and in the Studio: `Delete` on the Save page asks once (the slot becomes
+  empty, and a preset whose Clone block used it keeps the block, which then passes the signal) and so does the
+  `Captures` screen (export the `.tcap` first if it is a capture of yours).
 - waveod Studio has a `Captures` screen for the 50 slots (read and write a `.tcap`, export the FIR as a `.wav`), and
   a preset pack carries the captures its presets use, saying in which slot each one goes (protocol 25).
 - The manual's chapter 13 covers the modes, the wiring, the takes, the blocks and what survives the stock firmware.

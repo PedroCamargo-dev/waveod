@@ -30,6 +30,9 @@ Captura de timbre: a pedaleira mede um equipamento e guarda o que mediu, em quat
   sobrescreve (0x2A0000–0x3A3000): voltar para ele perde as duas, enquanto os presets (a partir de 0x3A3000)
   sobrevivem. Um preset com um bloco de captura numa waveod sem o banco mostra o bloco como `Missing` e deixa
   passar o sinal — nunca a curva de outra captura.
+- Uma captura pode ser apagada, na pedaleira e no Studio: `Delete` na página de salvar pede uma confirmação (o
+  lugar fica vazio, e um preset cujo bloco `Clone` o usava fica com o bloco, que passa o sinal), e a tela `Capturas`
+  também (exporte o `.tcap` antes, se for uma captura sua).
 - O waveod Studio tem uma tela `Capturas` para os 50 lugares (ler e gravar um `.tcap`, exportar a FIR como `.wav`), e
   um pacote de presets leva junto as capturas de que os presets dependem, dizendo em qual lugar cada uma vai
   (protocolo 25).
