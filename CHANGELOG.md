@@ -37,8 +37,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - The **ADSR** has a new mode, **Pick**: like One shot, but every note you pick on the guitar over `Pick level`
   (-40 dB) plays its shape, whatever the note does after (an "auto whammy" that always lands in the same place);
   footswitch and MIDI triggers still play it too. In waveod Studio too. Older builds read an ADSR in Pick mode as
-  While held, so the Studio does not offer Pick to them. A `Pick level` of 0 dB stays 0 dB when the preset is loaded again (the first builds of Pick read it
-  back as -40 dB).
+  While held, so the Studio does not offer Pick to them.
 - waveod Studio imports the original firmware's presets: **Import…** also takes the `.prst` files the original
   editor exports. Before anything is written it lists each block of the preset and what plays there on this pedal:
   the same effect, the menu's first effect with its default values when the pedal has no such effect, or nothing;

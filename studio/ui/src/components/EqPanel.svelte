@@ -89,6 +89,7 @@
     naming = true;
   }
   async function finishRename(keep: boolean) {
+    if (!naming) return;                        // the field's blur as it goes, after Enter or Escape
     naming = false;
     if (keep && profileName(draft)) await globals.renameProfile(playing, profileName(draft));
   }
