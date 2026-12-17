@@ -68,7 +68,7 @@ void test_io_volume(void)
 
     /* as the pedal comes: every gain 1, MASTER on L and R, the original's */
     io_volume_apply(&s);
-    io_volume_knob(0.5f);
+    io_volume_knob(&s, 0.5f);
     CHECK(eng.ret == 1.0f, "the return not at 1");
     CHECK(eng.out[0] == 1.0f && eng.out[1] == 1.0f && eng.out[2] == 1.0f, "outputs not at 1");
     CHECK(eng.knob == 3u && eng.master == 0.5f, "MASTER not on L and R (%u, %f)", eng.knob, (double)eng.master);
@@ -88,13 +88,13 @@ void test_io_volume(void)
     CHECK(io_volume_target(&s, MASTER_L) == 1, "change refused");
     CHECK(s.io_vol[JACK_OUT_R] == 50 && s.io_vol[JACK_SEND] == 100, "R %d, send %d", s.io_vol[JACK_OUT_R],
           s.io_vol[JACK_SEND]);
-    CHECK(eng.knob == 1u && !io_volume_held(0), "L alone, not held");
+    CHECK(eng.knob == 1u && !io_volume_held(&s, 0), "L alone, not held");
     CHECK(steady(g), "a level jumped going to L alone");
     CHECK(io_volume_level(&s, JACK_OUT_L) == 50, "L shows the knob (%d)", io_volume_level(&s, JACK_OUT_L));
     CHECK(io_volume_target(&s, MASTER_L) == 0, "the same again changed something");
 
     /* the knob turns L only now */
-    io_volume_knob(0.3f);
+    io_volume_knob(&s, 0.3f);
     CHECK(fabsf(gain(0) - 0.09f) < 1e-6f && fabsf(gain(1) - 0.25f) < 1e-6f && gain(2) == 1.0f, "L alone gains");
 
     /* L -> FX send alone: L keeps 0.3 (volume 30), the send was at 1: the knob is held there until turned up */
@@ -107,22 +107,22 @@ void test_io_volume(void)
           eng.master_calls, eng.knob, (double)eng.master);
     int at = -1;
     CHECK(s.io_vol[JACK_OUT_L] == 30, "L leaves at %d", s.io_vol[JACK_OUT_L]);
-    CHECK(io_volume_held(&at) && at == 100, "held at %d", at);
+    CHECK(io_volume_held(&s, &at) && at == 100, "held at %d", at);
     CHECK(steady(g), "a level jumped going to the send alone");
-    io_volume_knob(0.6f);                   /* turned towards it: still held */
-    CHECK(io_volume_held(0) && gain(2) == 1.0f, "took over before reaching the level");
-    io_volume_knob(0.985f);                 /* within 2 %: it takes over */
-    CHECK(!io_volume_held(0) && fabsf(eng.master - 0.985f) < 1e-6f, "did not take over");
+    io_volume_knob(&s, 0.6f);                   /* turned towards it: still held */
+    CHECK(io_volume_held(&s, 0) && gain(2) == 1.0f, "took over before reaching the level");
+    io_volume_knob(&s, 0.985f);                 /* within 2 %: it takes over */
+    CHECK(!io_volume_held(&s, 0) && fabsf(eng.master - 0.985f) < 1e-6f, "did not take over");
 
     /* a hold below the knob takes over when the knob crosses it going down */
-    io_volume_knob(1.0f);
+    io_volume_knob(&s, 1.0f);
     take(g);
     io_volume_target(&s, MASTER_R);         /* R was at 50 on the screen, the knob at 1: held at 0.5 */
-    CHECK(io_volume_held(&at) && at == 50 && steady(g), "R alone: held at %d", at);
-    io_volume_knob(0.9f);
-    CHECK(io_volume_held(0), "took over too early");
-    io_volume_knob(0.4f);                   /* past the level in one move: it takes over */
-    CHECK(!io_volume_held(0) && eng.master == 0.4f, "did not take over past the level");
+    CHECK(io_volume_held(&s, &at) && at == 50 && steady(g), "R alone: held at %d", at);
+    io_volume_knob(&s, 0.9f);
+    CHECK(io_volume_held(&s, 0), "took over too early");
+    io_volume_knob(&s, 0.4f);                   /* past the level in one move: it takes over */
+    CHECK(!io_volume_held(&s, 0) && eng.master == 0.4f, "did not take over past the level");
 
     /* R alone -> L + R: L (30) and R (the knob's 0.4) keep their levels, the knob held at the louder */
     take(g);
@@ -134,20 +134,20 @@ void test_io_volume(void)
     CHECK(s.io_vol[JACK_SEND] == 100, "the send leaves the knob at %d", s.io_vol[JACK_SEND]);
 
     /* L + R (L 75, R 100, knob 0.4) -> L = R: one level for both, held at the quieter (0.3); the volumes kept */
-    io_volume_knob(0.4f);
+    io_volume_knob(&s, 0.4f);
     float lr[3];
     take(lr);
     CHECK(io_volume_target(&s, MASTER_LR_SAME) == 1, "L = R refused");
     CHECK(eng.knob == 3u && eng.out[0] == 1.0f && eng.out[1] == 1.0f, "L = R: the knob's level only");
-    CHECK(io_volume_held(&at) && at == 30, "L = R held at %d", at);
+    CHECK(io_volume_held(&s, &at) && at == 30, "L = R held at %d", at);
     CHECK(fabsf(sqrtf(gain(0)) - 0.3f) < 0.006f && fabsf(sqrtf(gain(1)) - 0.3f) < 0.006f, "L = R levels");
     CHECK(gain(1) <= lr[1] + 1e-6f && gain(0) <= lr[0] + 1e-6f, "an output got louder going to L = R");
     CHECK(s.io_vol[JACK_OUT_L] == 75 && s.io_vol[JACK_OUT_R] == 100, "L = R lost the volumes");
     CHECK(io_volume_knob_only(&s, JACK_OUT_L) && io_volume_knob_only(&s, JACK_OUT_R) &&
           !io_volume_knob_only(&s, JACK_SEND), "L = R: L and R are the knob's only");
-    io_volume_knob(0.3f);
-    CHECK(!io_volume_held(0), "L = R did not take over");
-    io_volume_knob(0.6f);
+    io_volume_knob(&s, 0.3f);
+    CHECK(!io_volume_held(&s, 0), "L = R did not take over");
+    io_volume_knob(&s, 0.6f);
     CHECK(io_volume_level(&s, JACK_OUT_L) == 60 && io_volume_level(&s, JACK_OUT_R) == 60, "L = R shows the knob");
     CHECK(fabsf(gain(0) - 0.36f) < 1e-6f && fabsf(gain(1) - 0.36f) < 1e-6f, "L = R gains");
 
@@ -156,12 +156,12 @@ void test_io_volume(void)
     io_volume_target(&s, MASTER_LR);
     CHECK(s.io_vol[JACK_OUT_L] == 75 && s.io_vol[JACK_OUT_R] == 100, "L + R volumes back: L %d R %d",
           s.io_vol[JACK_OUT_L], s.io_vol[JACK_OUT_R]);
-    CHECK(!io_volume_held(0) && fabsf(sqrtf(gain(1)) - 0.6f) < 0.006f && fabsf(sqrtf(gain(0)) - 0.45f) < 0.006f,
+    CHECK(!io_volume_held(&s, 0) && fabsf(sqrtf(gain(1)) - 0.6f) < 0.006f && fabsf(sqrtf(gain(0)) - 0.45f) < 0.006f,
           "L + R from L = R levels");
 
     /* L = R -> L alone: R leaves at the knob's level */
     io_volume_target(&s, MASTER_LR_SAME);
-    io_volume_knob(0.45f);                  /* held at L's 0.45: within 2 %, taken over */
+    io_volume_knob(&s, 0.45f);                  /* held at L's 0.45: within 2 %, taken over */
     take(g);
     io_volume_target(&s, MASTER_L);
     CHECK(s.io_vol[JACK_OUT_R] == 45 && steady(g), "R leaves L = R at %d", s.io_vol[JACK_OUT_R]);

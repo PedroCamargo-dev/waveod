@@ -44,6 +44,8 @@ struct settings {
                                                the original's MASTER) */
     uint8_t eq_profile;                     /* the global EQ profile playing, 0..EQ_PROFILES - 1 (model/eq_profile.h) */
     uint8_t eq_outs;                        /* the outputs the global EQ is on: dsp/global_eq.h GEQ_OUT_* bits */
+    uint8_t master_hold;                    /* MASTER held at level master_hold - 1 (0..100) after a change of what it
+                                               turns, until the knob reaches it; 0 = not held (model/io_volume.h) */
 };
 
 #define EQ_PROFILES 10                       /* the global EQ's profiles (model/eq_profile.h) */

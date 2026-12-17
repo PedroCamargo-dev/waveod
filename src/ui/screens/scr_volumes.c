@@ -232,7 +232,7 @@ static void card(struct ui_ctx *ui, int jack)
 static void refresh(struct ui_ctx *ui)
 {
     const struct settings *st = ui->settings;
-    int at, held = io_volume_held(&at), exp = expanded(ui);
+    int at, held = io_volume_held(ui->settings, &at), exp = expanded(ui);
     char note[96];
     if (held) {
         lv_snprintf(note, sizeof note, T(MSG_VOLUMES_CATCH), at);
@@ -271,7 +271,7 @@ static void refresh(struct ui_ctx *ui)
 /* the knob's level (one output alone) and its hold are on screen: redraw when they move */
 static void tick(struct ui_ctx *ui)
 {
-    int alone = knob_alone(ui->settings), at, held = io_volume_held(&at);
+    int alone = knob_alone(ui->settings), at, held = io_volume_held(ui->settings, &at);
     if (ui->settings->master_out == MASTER_LR_SAME)
         alone = JACK_OUT_L;                 /* L and R at the knob's level */
     int level = alone >= 0 ? io_volume_level(ui->settings, alone) : 0;

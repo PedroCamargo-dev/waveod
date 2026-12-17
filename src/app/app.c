@@ -78,7 +78,10 @@ void app_init(void)
     usb_device_init(globals.usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
     midi_init(&midi_handlers);              /* configured by globals_apply */
     rig_set_global_tempo(&rig, globals.tempo_mode ? globals.bpm : 0);
-    io_volume_knob(input_pot(POT_MASTER));         /* or held after a change of what it turns */
+    /* the knob's first reading: MASTER played from it, or still held at the stored level (the side it has to be
+       turned from), or at that level already and taken over (stored) */
+    if (io_volume_knob(&settings, input_pot(POT_MASTER)))
+        settings_touch();
     audio_start(engine_audio);
     globals_apply(&globals);                /* after audio_start: the input mode is on the shift register */
     eq_profile_init(&globals, &settings, &rig.src);     /* the global EQ profile chosen last */
@@ -116,7 +119,8 @@ void app_step(void)
     int n = input_poll(ev, MAX_EVENTS);
     for (int i = 0; i < n; i++)
         ui_input(&ev[i]);
-    io_volume_knob(input_pot(POT_MASTER));         /* or held after a change of what it turns */
+    if (io_volume_knob(&settings, input_pot(POT_MASTER)))  /* or held after a change of what it turns */
+        settings_touch();                   /* the hold ended: stored once (a debounced write) */
     editor_set_master(input_pot(POT_MASTER));
     usb_device_poll();
     midi_set_tempo(rig_tempo(&rig));

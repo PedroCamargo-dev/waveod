@@ -217,6 +217,13 @@ set(WAVEOD_TESTED_SOURCES
     editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
 )
 
+# the audio path through the real engine (tests/test_engine_io.c; the unit tests fake the engine)
+set(WAVEOD_ENGINE_TESTED_SOURCES
+    engine/audio_engine.c model/io_volume.c model/settings.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
+    fw/globals_default.c engine/looper.c engine/latency.c engine/scope.c engine/drums.c engine/modulators.c engine/overload.c
+    ui/i18n.c ui/i18n_msgs.c
+)
+
 # the unit tests (paths relative to tests/)
 set(WAVEOD_TEST_SOURCES
     test_main.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c

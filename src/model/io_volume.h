@@ -21,23 +21,29 @@
  *   - the exceptions, where L and R cannot both keep their level: to L = R the knob is held at the quieter of the
  *     two (the louder comes down to it, nothing gets louder); from L = R back to L + R the volumes kept come back,
  *     the louder at the knob's level and the other at its ratio to it.
+ * The hold is a setting (settings.master_hold, whole percents, stored with the others): after a power cycle the knob
+ * is still held at that level, unless it already stands there, so no output comes back louder than it was. From the
+ * start (settings_apply, before the knob is first read) the engine plays the held level; the first reading says
+ * from which side the knob has to reach it.
  */
 #pragma once
 
 #include "model/settings.h"
 
-/* The settings' volumes and MASTER's outputs to the audio engine (settings_apply); what MASTER turns is taken as
-   it is, with no hold (start-up, a settings record loaded). */
+/* The settings' volumes, MASTER's outputs and MASTER's level (held, or where the knob was last read) to the audio
+   engine, in one update (settings_apply). */
 void io_volume_apply(const struct settings *s);
 
-/* The MASTER knob where it is now (0..1, from the main loop): to the engine, or held (above). */
-void io_volume_knob(float master);
+/* The MASTER knob where it is now (0..1, from the main loop): to the engine, or held (above). 1 = the hold ended
+   here (s->master_hold cleared: the caller stores the settings), else 0. */
+int io_volume_knob(struct settings *s, float master);
 
-/* MASTER turns `out` (enum master_out) from now on; s's volumes change as above so that no output jumps. 1 = changed. */
+/* MASTER turns `out` (enum master_out) from now on; s's volumes and hold change as above so that no output jumps.
+   1 = changed. */
 int io_volume_target(struct settings *s, int out);
 
 /* The knob is held (it turns nothing until it reaches *at, 0..100). */
-int io_volume_held(int *at);
+int io_volume_held(const struct settings *s, int *at);
 
 /* What output `jack` (JACK_OUT_L..) is at now, 0..100 on the volumes' curve: its volume, or for the output MASTER
    turns alone, the knob's level. */

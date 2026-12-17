@@ -78,7 +78,8 @@ com os volumes guardados para o `L + R`), `L + R` (as duas saídas, cada uma tam
 `× MASTER`: o knob mantém a proporção entre elas), ou só `L`, `R` ou `Send`. A saída que o knob controla sozinho mostra o nível do knob, em
 cinza; as outras duas seguem só o volume daqui. Trocar nunca faz uma saída pular: a saída que sai do knob fica no
 nível em que estava, como volume, e o knob não controla nada (a barra diz `Turn MASTER to 65 to take over`, em
-âmbar) até você girá-lo ao nível da saída que ele passa a controlar.
+âmbar) até você girá-lo ao nível da saída que ele passa a controlar. O pedal se lembra disso ao ser desligado: volta
+no mesmo nível, ainda esperando o knob.
 
 | Controle | O que faz |
 |---|---|

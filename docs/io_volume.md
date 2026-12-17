@@ -67,6 +67,17 @@ knob level, which could play an output at the wrong, loud gain.
   to it, nothing gets louder). Their volumes stay as they were. Back from `L = R` to `L + R`, those volumes come back:
   the louder at the knob's level, the other at its ratio to it.
 
+The hold is stored: ``settings.master_hold`` is the held level + 1 in whole percents (0 = not held, so level 0 is a
+hold too), the last byte of waveod's settings record (an older record has none there: no hold). The level is rounded
+down when it is taken, so the hold is never louder than the level it keeps. At power on ``settings_apply`` sends the
+held level to the engine before the knob is first read, and before the first audio block the FX send starts at its
+level instead of ramping down from full scale (it has no fade in), so no output is louder than the stored state at any
+moment of the start. The knob's first reading (``app_init``, before ``audio_start``) says from which side it has to
+reach the hold; if it already stands there (within 2 %) it takes over at once. When the knob takes over,
+``io_volume_knob`` clears the hold and returns 1, once: the main loop calls ``settings_touch`` and the record is
+written 2 s later; while the knob is free, its noise writes nothing. Without this, the knob at 90, the FX send at 20
+and MASTER moved to ``Send`` came back from a power cycle with the send at 90, about +26 dB.
+
 Volumes are whole percents, so a level may move by up to half a percent of full scale (ramped). `tests/test_io_volume.c`
 goes through the changes and checks the levels.
 

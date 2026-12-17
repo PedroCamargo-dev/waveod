@@ -230,6 +230,9 @@ static void jacks_put(const struct engine_jacks *j)
     d->knob = (uint8_t)(j->knob & 7u);
     __asm__ volatile("" ::: "memory");      /* written before the flip */
     eng.jacks_at = (uint8_t)spare;
+    if (!eng.stats.blocks)                  /* no block yet: the send starts at its level (it has no fade in), not
+                                               ramping down from full scale over the first block */
+        eng.out_s = (d->knob & 4u ? d->master * d->master : 1.0f) * d->out[2] * FULL_SCALE;
 }
 
 void engine_set_master(float linear)
