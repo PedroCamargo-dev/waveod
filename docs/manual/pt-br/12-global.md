@@ -21,7 +21,7 @@ baixo, três de cada vez, um em cada um dos **knobs 1, 2, 3**. A linha abaixo do
   próximos três.
 - `Output EQ · push MENU to open`: o grupo abre uma tela própria (a calibração do pedal, o EQ geral, as ações de todos
   os presets, o teste de latência, `About`).
-- `Tuner · 1 of 2 · MENU for more · hold MENU or tap to open`: o grupo tem as duas coisas. Aperte o **knob MENU**
+- `1 of 2 · MENU: more · hold or tap: open`: o grupo tem as duas coisas (`Tuner`, `Input and output`). Aperte o **knob MENU**
   para ver os próximos ajustes; segure-o, ou toque no grupo de novo, para abrir a tela dele (o afinador; em
   `Input and output`, os volumes).
 - `The same for every preset · saved when you leave`: todos os ajustes do grupo estão nos cartões.
@@ -330,7 +330,7 @@ o anel branco) e aperte, para abrir os perfis:
 | Na folha | O que faz |
 |---|---|
 | Um perfil | Tocar esse perfil. A troca é gradual, então dá para trocar tocando. |
-| `Outputs`: `L`, `R`, `SEND` | As saídas em que o EQ age: `L + R` de fábrica, pelo menos uma. EQ no `SEND` só é recomendado quando o Send é usado como saída; como envio de um FX loop, ele mudaria o que entra no loop, e a folha avisa isso. |
+| `Outputs`: `L`, `R`, `Send` | As saídas em que o EQ age: `L + R` de fábrica, pelo menos uma. EQ no `Send` só é recomendado quando o Send é usado como saída; como envio de um FX loop, ele mudaria o que entra no loop, e a folha avisa isso. |
 | `Rename` | Dar nome ao perfil que está tocando (12 caracteres). |
 | `Copy to...` | Depois toque num perfil: ele recebe o EQ que está tocando. |
 | **knob MENU**, **EXIT** ou **SAVE** | Andar pelos perfis; fechar a folha. |

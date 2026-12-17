@@ -20,7 +20,7 @@ time, one on each of **Knobs 1, 2, 3**. The line under the title says what pushi
   next three.
 - `Output EQ · push MENU to open`: the group opens a screen of its own (the pedal calibration, the output EQ, the
   actions of every preset, the latency test, `About`).
-- `Tuner · 1 of 2 · MENU for more · hold MENU or tap to open`: the group has both. Push the **MENU knob** for its
+- `1 of 2 · MENU: more · hold or tap: open`: the group has both (`Tuner`, `Input and output`). Push the **MENU knob** for its
   next settings; hold it, or tap the group again, to open its screen (the tuner; for `Input and output`, the volumes).
 - `The same for every preset · saved when you leave`: all of the group's settings are on the cards.
 
@@ -323,7 +323,7 @@ white) and push it, to open the profiles:
 | On the sheet | What it does |
 |---|---|
 | A profile | Play it. The change glides, so it can be done while playing. |
-| `Outputs`: `L`, `R`, `SEND` | The outputs the EQ is on: `L + R` as the pedal comes, at least one. EQ on `SEND` is only recommended when the Send is used as an output; as an FX loop's send it would change what goes into the loop, and the sheet says so. |
+| `Outputs`: `L`, `R`, `Send` | The outputs the EQ is on: `L + R` as the pedal comes, at least one. EQ on `Send` is only recommended when the Send is used as an output; as an FX loop's send it would change what goes into the loop, and the sheet says so. |
 | `Rename` | Name the profile playing (12 characters). |
 | `Copy to...` | Then tap a profile: it gets the EQ playing. |
 | **MENU knob**, **EXIT** or **SAVE** | Move between the profiles; close the sheet. |

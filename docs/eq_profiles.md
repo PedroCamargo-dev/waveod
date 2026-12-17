@@ -9,7 +9,7 @@ name, and a choice of the outputs it is on. The profiles are `src/model/eq_profi
 A mask of `GEQ_OUT_L`, `GEQ_OUT_R` and `GEQ_OUT_SEND`; `L + R` as the pedal comes, and at least one is always on.
 The send is mono: the EQ runs on the left channel of the FX send, the only channel the converter sends. EQ on the
 send is meant for a send used as a third output; as an FX loop's send it colours what goes into the loop, and both
-the pedal and the Studio say so when SEND is on.
+the pedal and the Studio say so when Send is on.
 
 The setting is stored in waveod's settings record as `outs ^ 3`, so a record written before it reads `L + R`.
 
@@ -43,7 +43,7 @@ The profiles are global: loading a preset does not change the profile playing.
 ## Switching
 
 - The EQ screen: the chip at the top left of the graph (`1 · EQ 1`, plus the outputs when they are not `L + R`)
-  (tapped, or the MENU knob turned past Level onto it and pushed) or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `SEND`), `Rename`, and `Copy to...` (the
+  (tapped, or the MENU knob turned past Level onto it and pushed) or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `Send`), `Rename`, and `Copy to...` (the
   EQ playing into another profile).
 - Footswitch and MIDI functions (waveod only, codes 40..51): `EQ profile −`, `EQ profile +`, `EQ profile 1` to
   `EQ profile 10`. A message shows `EQ n · name`; the LED of a profile's footswitch is lit while it plays. When the

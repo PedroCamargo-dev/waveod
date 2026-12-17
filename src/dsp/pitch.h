@@ -1,8 +1,8 @@
 /*
  * Monophonic pitch detection for the tuner: YIN (de Cheveigné & Kawahara, 2002) on a window of the input.
  * pitch_detect is the guitar's: the input decimated to 22.05 kHz, 52 Hz (below a drop-A low string) to 1.1 kHz.
- * pitch_detect_cfg takes the rate, the window and the range of periods: the bass mode (model/tuner.c) runs it at
- * 11.025 kHz down to 25 Hz.
+ * pitch_detect_cfg takes the rate, the window and the range of periods: the tuner's long analysis (model/tuner.c),
+ * beside pitch_detect on every note, runs it at 11.025 kHz down to 25 Hz (a five-string bass's low B).
  */
 #pragma once
 

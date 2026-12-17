@@ -1,6 +1,7 @@
 /*
  * A 2:1 decimating half-band low-pass: two paths of all-passes in z^2 (shifter/mrv_tab.h MV_HBC, tools/gen_mrv.py),
- * stopband -70 dB, the transition a tenth of the high rate. The polytune pyramid and the tuner's bass mode use it.
+ * stopband -70 dB, the transition a tenth of the high rate. The polytune pyramid and the tuner's long
+ * analysis (down to 25 Hz, model/tuner.c) use it.
  */
 #pragma once
 

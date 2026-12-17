@@ -343,5 +343,5 @@
   "studio.eq.rename": "Umbenennen",
   "studio.eq.copy_to": "Kopieren nach…",
   "studio.eq.outputs": "Ausgänge",
-  "studio.eq.send_note": "EQ auf SEND empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht."
+  "studio.eq.send_note": "EQ auf Send empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht."
 }

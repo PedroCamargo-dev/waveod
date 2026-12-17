@@ -343,5 +343,5 @@
   "studio.eq.rename": "Renombrar",
   "studio.eq.copy_to": "Copiar a…",
   "studio.eq.outputs": "Salidas",
-  "studio.eq.send_note": "El EQ en SEND solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop."
+  "studio.eq.send_note": "El EQ en Send solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop."
 }

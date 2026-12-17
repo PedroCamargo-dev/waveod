@@ -3841,7 +3841,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "eq.rename": "Rename",
     "eq.copy_to": "Copy to…",
     "eq.outputs": "Outputs",
-    "eq.send_note": "EQ on SEND is only recommended when the Send is used as an output: as an FX loop's send it colours what goes into the loop.",
+    "eq.send_note": "EQ on Send is only recommended when the Send is used as an output: as an FX loop's send it colours what goes into the loop.",
   },
   'pt-BR': {
     "shared.curve.linear": "LINEAR",
@@ -5761,7 +5761,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "eq.rename": "Renomear",
     "eq.copy_to": "Copiar para…",
     "eq.outputs": "Saídas",
-    "eq.send_note": "EQ no SEND só é recomendada quando o Send é usado como saída: como envio de um FX loop, ela muda o que entra no loop.",
+    "eq.send_note": "EQ no Send só é recomendada quando o Send é usado como saída: como envio de um FX loop, ela muda o que entra no loop.",
   },
   'es': {
     "shared.curve.linear": "LINEAL",
@@ -7681,7 +7681,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "eq.rename": "Renombrar",
     "eq.copy_to": "Copiar a…",
     "eq.outputs": "Salidas",
-    "eq.send_note": "El EQ en SEND solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop.",
+    "eq.send_note": "El EQ en Send solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop.",
   },
   'de': {
     "shared.curve.linear": "LINEAR",
@@ -9601,7 +9601,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "eq.rename": "Umbenennen",
     "eq.copy_to": "Kopieren nach…",
     "eq.outputs": "Ausgänge",
-    "eq.send_note": "EQ auf SEND empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht.",
+    "eq.send_note": "EQ auf Send empfiehlt sich nur, wenn der Send als Ausgang dient: als Send eines FX-Loops färbt er, was in den Loop geht.",
   },
   'it': {
     "shared.curve.linear": "LINEARE",
@@ -11521,6 +11521,6 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "eq.rename": "Rinomina",
     "eq.copy_to": "Copia in…",
     "eq.outputs": "Uscite",
-    "eq.send_note": "L'EQ su SEND è consigliato solo se il Send è usato come uscita: come mandata di un FX loop, cambia ciò che entra nel loop.",
+    "eq.send_note": "L'EQ su Send è consigliato solo se il Send è usato come uscita: come mandata di un FX loop, cambia ciò che entra nel loop.",
   },
 };

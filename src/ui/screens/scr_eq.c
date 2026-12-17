@@ -16,7 +16,7 @@
  *
  * The profiles (model/eq_profile.h): a chip at the card's top left names the one playing ("3 · FRFR", and the
  * outputs when they are not L + R); a tap on it (or SAVE) raises a sheet with the ten profiles (a tap plays one; the
- * EQ glides there), the outputs the EQ is on (L, R, SEND: any of them, at least one; with SEND an amber note says
+ * EQ glides there), the outputs the EQ is on (L, R, Send: any of them, at least one; with Send an amber note says
  * it is meant for a Send used as an output, as an FX loop's send it would colour the loop), and Rename (the
  * keyboard) and Copy to... (the EQ playing into the profile tapped next, its name kept). The sheet: MENU turns and
  * presses, EXIT or SAVE = Close. Without touch: MENU onto the chip and press it, or SAVE.
@@ -423,10 +423,10 @@ static void graph_draw(lv_event_t *e)
 
 static void sheet_fill(struct ui_ctx *ui);
 
-/* "3 · FRFR", then the outputs when they are not L + R ("3 · FRFR · L SEND") */
+/* "3 · FRFR", then the outputs when they are not L + R ("3 · FRFR · L Send") */
 static void outs_text(unsigned outs, char *out, unsigned size)
 {
-    static const char *const names[GEQ_OUTS] = { "L", "R", "SEND" };
+    const char *const names[GEQ_OUTS] = { "L", "R", T(MSG_VOLUMES_SEND_SHORT) };
     out[0] = 0;
     for (int c = 0; c < GEQ_OUTS; c++)
         if (outs & (1u << c))
@@ -553,7 +553,7 @@ static void sheet_fill(struct ui_ctx *ui)
         sheet_card_paint(s.pcard[i], i == on ? C_PICKED_BG : C_RAISED, s.cursor == SC_PROFILE + i);
         theme_set_color(s.pname[i], i == on ? C_ACCENT : C_PRIMARY);
     }
-    static const char *const outs[GEQ_OUTS] = { "L", "R", "SEND" };
+    const char *const outs[GEQ_OUTS] = { "L", "R", T(MSG_VOLUMES_SEND_SHORT) };    /* as Volumes names them */
     theme_set_text(s.out_label, T(MSG_EQ_OUTPUTS));     /* here: the language may have changed since */
     segs_lay(&s.outs, outs, GEQ_OUTS, ui->settings->eq_outs, 0, UI_W - SHEET_PAD, 16);
     segs_cursor(&s.outs, s.cursor >= SC_OUT && s.cursor < SC_ACT ? s.cursor - SC_OUT : -1);

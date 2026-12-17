@@ -51,8 +51,9 @@ than 64 KB out), blocks shorter than their header, no chain. A file over 256 KB 
 original's template, so the footswitch functions the file does not carry are the factory ones).
 `native.to_preset` makes waveod's preset (`.wvp`, `src/fw/wv_preset.h`) of it with the chunks waveod writes for a
 preset read from such a record: name, style, the main chunk, one per used slot, quick knobs, EXP, CTRL members and
-footswitch functions. There is no routing chunk: the chain plays in series in its order, as the original plays it,
-and the control table comes from the footswitch functions and CTRL groups the way the pedal converts them.
+footswitch functions, and a routing chunk that is the plain series of the chain in its order, each block in the
+cell of its position (what the pedal lays out for such a record, `preset_route_default`), as the original plays it.
+The control table comes from the footswitch functions and CTRL groups the way the pedal converts them.
 
 The effects are the original's (waveod runs the original modules and bit-exact ports of them), so a block keeps its
 menu, effect id and knob values. Before writing, `native.survey` looks each block up in the catalogs of the

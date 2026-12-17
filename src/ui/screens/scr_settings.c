@@ -1050,8 +1050,8 @@ static void refresh(struct ui_ctx *ui)
         /* the second line: what MENU does here */
         char note[96];
         int n = subs(s.sel);
-        if (cards[s.sel].open >= 0 && n > 1)
-            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE_OPEN), T(cards[s.sel].name), s.sub + 1, n);
+        if (cards[s.sel].open >= 0 && n > 1)    /* without the group's name: no room for it (the group is ringed) */
+            lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_MORE_OPEN), s.sub + 1, n);
         else if (cards[s.sel].open >= 0)
             lv_snprintf(note, sizeof note, T(MSG_SETTINGS_NOTE_OPEN), T(cards[s.sel].name));
         else if (n > 1)

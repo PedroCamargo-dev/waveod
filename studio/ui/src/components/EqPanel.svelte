@@ -3,8 +3,8 @@
   handle per stage at its frequency and gain (drag it: frequency sideways, gain up and down; a stage that is off
   comes on), the eight stages in a strip, the picked stage's frequency / Q / gain, the level, FLAT / VOLTAR.
   Protocol 25: the ten profiles above it (a click plays one: the pedal glides there; rename, copy the EQ playing into
-  another) and the outputs the EQ is on (L, R, SEND: at least one; with
-  SEND a note that it is meant for a Send used as an output).
+  another) and the outputs the EQ is on (L, R, Send: at least one; with
+  Send a note that it is meant for a Send used as an output).
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
@@ -81,7 +81,7 @@
   const prof = $derived(globals.profiles);
   const playing = $derived(prof ? globals.value('eq_profile') : -1);
   const outs = $derived(globals.value('eq_outs'));
-  const OUTS: [number, string][] = [[1, 'L'], [2, 'R'], [4, 'SEND']];
+  const OUTS: [number, string][] = [[1, 'L'], [2, 'R'], [4, 'Send']];        // as the pedal's Volumes and EQ name them
   let naming = $state(false);
   let draft = $state('');
   function startRename() {

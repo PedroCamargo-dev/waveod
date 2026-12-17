@@ -25,7 +25,7 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,
   `Rename` ou `Copy to...` para outro. Os perfis são globais, não por preset. As funções
   de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −` trocam pelo pé. `Outputs`
-  põe o EQ em `L`, `R` e/ou `SEND` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
+  põe o EQ em `L`, `R` e/ou `Send` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
   e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
   parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`; o Studio só
   oferece as funções de perfil de EQ a um pedal que as tem. Ver [docs/eq_profiles.md](docs/eq_profiles.md).

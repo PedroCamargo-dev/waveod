@@ -23,7 +23,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename` it
   or `Copy to...` another. The profiles are global, not per preset. The footswitch and MIDI functions
   `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −` switch from the floor. `Outputs` puts the EQ
-  on `L`, `R` and/or `SEND` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
+  on `L`, `R` and/or `Send` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
   and the screen says so. Every change of the EQ now glides instead of jumping, so a profile can be switched while
   playing; held still on `L + R` the EQ is the original's, bit for bit. Also in waveod Studio, Global ›
   `Output EQ`; the Studio offers the EQ profile functions only to a pedal that has them. See

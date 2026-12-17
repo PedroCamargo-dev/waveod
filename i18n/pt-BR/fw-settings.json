@@ -109,7 +109,7 @@
   "fw.settings.note_general": "Iguais em todos os presets · gravados ao sair",
   "fw.settings.note_more": "%s · %d de %d · aperte MENU para mais",
   "fw.settings.note_open": "%s · aperte MENU para abrir",
-  "fw.settings.note_more_open": "%s · %d de %d · MENU: mais · segure MENU ou toque: abre",
+  "fw.settings.note_more_open": "%d de %d · MENU: mais · segure ou toque: abre",
   "fw.settings.exp_pedal": "Pedal %d",
   "fw.settings.usb_channels": "%d entradas · %d saídas",
   "fw.settings.clk_out_jack": "Jack",

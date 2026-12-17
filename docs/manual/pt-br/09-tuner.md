@@ -82,8 +82,8 @@ cerca de 75 a 90 ms em vez de 50, porque uma nota tão grave precisa de mais tem
 - Pise em **A** e **B** juntos (como vem de fábrica: uma ação de todos os presets, em todos os modos; veja
   [Pares e a tecla do preset](07-controls.md#pares-e-a-tecla-do-preset) para mudar isso).
 - Na tela do menu, toque em `Tuner` ([A tela do menu](01-getting-around.md#a-tela-do-menu)).
-- Nos ajustes, selecione o grupo `Tuner` (a linha dele diz `Tuner · 1 of 2 · MENU for more · tap to open`) e toque
-  nele de novo.
+- Nos ajustes, selecione o grupo `Tuner` (a linha dele diz `1 of 2 · MENU: more · hold or tap: open`) e toque nele
+  de novo, ou segure o **knob MENU**.
 - Um footswitch, um footswitch externo ou uma mensagem MIDI configurados para `Tuner` (veja
   [Funções](07-controls.md#funções)), ou o control change MIDI 58
   ([Mensagens MIDI fixas](07-controls.md#mensagens-midi-fixas)).

@@ -253,7 +253,7 @@
   "fw.eq.copied": "EQ copiado a %s",
   "fw.eq.outs_one": "El EQ necesita al menos una salida",
   "fw.eq.copy_note": "Toca el perfil que recibe este EQ (o gira y pulsa MENU)",
-  "fw.eq.send_note": "EQ en SEND: solo si el Send se usa como salida",
+  "fw.eq.send_note": "EQ en Send: solo si el Send se usa como salida",
   "fw.eq.profiles_note": "Toca un perfil para usarlo (o gira y pulsa MENU)",
   "fw.eq.chip_note": "MENU: perfiles de EQ",
   "fw.eq.rename": "Renombrar",
