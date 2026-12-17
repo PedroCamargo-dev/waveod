@@ -1956,8 +1956,9 @@ static void refresh(struct ui_ctx *ui)
         }
     }
     top_bar_tabs(SCR_CHAIN);
-    follow_sel(ui);                                 /* the grid's window follows the selection */
-    look(ui);
+    look(ui);                                       /* this preset's rows and columns first */
+    follow_sel(ui);                                 /* the window follows the selection */
+    look(ui);                                       /* the joints and wires for the new window */
     refresh_window();                               /* the chevrons and the track of the window */
     sync_selection(ui);
     int slot = selected_slot(ui);
