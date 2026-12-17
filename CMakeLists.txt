@@ -61,8 +61,16 @@ if(WAVEOD_FW)
         set(LOOPER_DRUM_SECTIONS "
   .drum_pack (NOLOAD) : { . = ALIGN(32); __drum_pack_start = .; . = . + 0xAA000; __drum_pack_end = .; } > SDRAM
   .looper (NOLOAD) : { . = ALIGN(32); *(.looper) } > SDRAM")
+        # the state pool (OCRAM) and what follows it: the lite firmware's bss is smaller, and that OCRAM is the
+        # blocks' (four Clone captures took 95% of the stock 272 KB)
+        set(STATE_LEN    0x44000)                   # 272 KB
+        set(OCRAM_ORIGIN 0x20248000)
+        set(OCRAM_LEN    0x30000)                   # 192 KB
     else()
         set(LOOPER_DRUM_SECTIONS "")
+        set(STATE_LEN    0x50000)                   # 320 KB
+        set(OCRAM_ORIGIN 0x20254000)
+        set(OCRAM_LEN    0x24000)                   # 144 KB
     endif()
     configure_file(src/board/qme200/qme200.ld.in ${CMAKE_BINARY_DIR}/qme200.ld @ONLY)
     set(FW_LD "${CMAKE_BINARY_DIR}/qme200.ld")

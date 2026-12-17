@@ -9,7 +9,8 @@ O updater oficial no Windows usa o WinMM de forma síncrona; o rawmidi é o equi
 Este módulo abre o ``hw:`` com a libasound por ctypes (nenhuma dependência Python) e deixa a entrada em modo
 não bloqueante; o laço de gravação chama ``receive()`` sem parar e é ele que drena as respostas.
 
-Só a biblioteca padrão: ctypes, glob, re, time.
+Só a biblioteca padrão: ctypes, glob, re, time — mais os erros comuns do transporte (``.errors``), que ficam
+num módulo sem dependências porque o ``htmidi`` é quem importa este aqui.
 """
 import ctypes
 import errno
@@ -17,9 +18,12 @@ import glob
 import re
 import time
 
+from .errors import PortGone                       # o dispositivo sumiu no meio do uso: o handle está morto
+
 PORT_HINTS = ('matribox', 'qme', 'sonicake')
 CARDS = '/proc/asound/cards'
 SND_RAWMIDI_NONBLOCK = 0x0002                   # alsa/rawmidi.h: open without waiting for a busy device
+GONE = (-errno.ENODEV, -errno.ENXIO)            # ALSA: o cartão do handle sumiu (desconectado, reset)
 
 
 # ---------------------------------------------------------------- fluxo de bytes -> SysEx
@@ -51,7 +55,8 @@ def write_all(write, data, sleep=time.sleep, timeout=5.0):
     """Escreve todos os bytes, repetindo quando o rawmidi devolve -EAGAIN (buffer cheio).
 
     ``write(part)`` devolve quantos bytes aceitou ou um erro negativo do ALSA. O timeout evita um laço
-    infinito se o dispositivo parar de drenar; devolve o total escrito.
+    infinito se o dispositivo parar de drenar; devolve o total escrito. Um ``-ENODEV``/``-ENXIO`` (o
+    dispositivo sumiu) vira ``PortGone``: quem chama precisa largar a porta e abrir de novo, não repetir.
     """
     data = bytes(data)
     off, t0 = 0, time.monotonic()
@@ -62,6 +67,8 @@ def write_all(write, data, sleep=time.sleep, timeout=5.0):
                 raise RuntimeError('rawmidi: timeout ao escrever (o buffer não drenou)')
             sleep(0.001)
             continue
+        if n in GONE:
+            raise PortGone('rawmidi: o dispositivo sumiu (%s)' % errno.errorcode.get(-n, str(-n)))
         if n < 0:
             raise RuntimeError('rawmidi: falha ao escrever: %s' % errno.errorcode.get(-n, str(-n)))
         if n == 0:
@@ -247,6 +254,8 @@ class RawMidi:
             return []
         while True:
             n = self._lib.snd_rawmidi_read(self._hin, self._buf, len(self._buf))
+            if n in GONE:                           # o cartão sumiu: o handle morreu, mesmo que ele volte
+                raise PortGone('rawmidi: o dispositivo sumiu (%s)' % errno.errorcode.get(-n, str(-n)))
             if n <= 0:                              # -EAGAIN quando não há nada
                 break
             self._partial += self._buf.raw[:n]

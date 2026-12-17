@@ -217,12 +217,64 @@ def test_write_all():
     except RuntimeError as e:
         check('timeout' in str(e).lower(), 'write_all: um dispositivo que nunca drena dá timeout: %s' % e)
 
+    try:
+        rawmidi.write_all(lambda p: -errno.ENODEV, b'x', sleep=lambda _: None)
+        check(False, 'write_all: um dispositivo que sumiu é um PortGone, não um erro de escrita qualquer')
+    except rawmidi.PortGone as e:
+        check('ENODEV' in str(e), 'write_all: ENODEV vira PortGone: %s' % e)
+
+
+def test_gone():
+    """O handle de um dispositivo que sumiu (ENODEV/ENXIO): o transporte avisa com PortGone, e não com um erro
+    de escrita qualquer — é isso que faz o Studio largar a porta e abrir de novo em vez de repetir o erro."""
+    import ctypes
+
+    class FakeLib:
+        def __init__(self, code):
+            self.lib, self.code = self, code
+
+        def snd_rawmidi_open(self, hin, hout, dev, mode):
+            return 0
+
+        def snd_rawmidi_nonblock(self, handle, value):
+            return 0
+
+        def snd_rawmidi_close(self, handle):
+            return 0
+
+        def snd_rawmidi_read(self, handle, buf, n):
+            return self.code
+
+        def snd_rawmidi_write(self, handle, buf, n):
+            return self.code
+
+        def error(self, code):
+            return errno.errorcode.get(-code, str(-code))
+
+    orig_lib, orig_resolve = rawmidi._Lib, rawmidi.resolve
+    try:
+        rawmidi._Lib = lambda: FakeLib(-errno.ENODEV)
+        rawmidi.resolve = lambda want=None: ('hw:2,0,0', 'Matribox II PRO')
+        port = rawmidi.RawMidi()
+        port._hin = ctypes.c_void_p(1)              # o open falso deixa os handles nulos: dá um handle vivo
+        port._hout = ctypes.c_void_p(2)
+        for what, call in (('send', lambda: port.send(b'\xf0\x7e\x48\x01\xf7')), ('receive', port.receive)):
+            try:
+                call()
+                check(False, 'RawMidi %s: um dispositivo que sumiu levanta PortGone' % what)
+            except rawmidi.PortGone as e:
+                check(isinstance(e, htmidi.PortError) and 'ENODEV' in str(e),
+                      'RawMidi %s: ENODEV vira PortGone, um PortError: %s' % (what, e))
+    finally:
+        rawmidi._Lib, rawmidi.resolve = orig_lib, orig_resolve
+
 
 def main():
     test_split_sysex()
     test_cards()
     test_busy_open()
     test_write_all()
+    test_gone()
     test_port_backend()
     print('%d failed' % failed)
     return 1 if failed else 0

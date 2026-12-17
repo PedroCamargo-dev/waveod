@@ -34,6 +34,7 @@
  *                samples beyond the buffers' LAT_BUFFERS (the latency test)
  *   wait:MS      let time pass
  *   mem          print the UI heap's use (on the PC pointers are twice the pedal's: an upper bound for it)
+ *   ui           print the screen's number and every label on it (what the screen says now, for check scripts)
  *   shot:NAME    save the screen as DIR/NAME.png
  *   wav=PATH[|DB]  a WAV file on the guitar input from now on (its first channel; DB: gain), at the level USB
  *                playback channel 3 (re-amping) brings into the chain at full scale
@@ -55,6 +56,7 @@
 #include "host/host.h"
 #include "platform/controls.h"
 #include "platform/safety.h"
+#include "ui/ui_internal.h"
 #include <lvgl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -126,6 +128,28 @@ static int lookup(const char *const *names, int n, const char *name)
             return i;
     fprintf(stderr, "unknown control %s\n", name);
     exit(2);
+}
+
+/* what the screen says now: its number and every label on it, in tree order (a check script can look for a row) */
+static void dump_labels(lv_obj_t *obj)
+{
+    if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN))
+        return;
+    if (lv_obj_check_type(obj, &lv_label_class)) {
+        const char *text = lv_label_get_text(obj);
+        if (text && *text)
+            printf("label: %s\n", text);
+    }
+    uint32_t n = lv_obj_get_child_count(obj);
+    for (uint32_t i = 0; i < n; i++)
+        dump_labels(lv_obj_get_child(obj, i));
+}
+
+static void print_ui(void)
+{
+    const struct ui_ctx *ui = ui_context();
+    printf("screen: %d\n", ui ? (int)ui->current : -1);
+    dump_labels(lv_screen_active());
 }
 
 static int touch_x, touch_y;            /* finger of down / move / up */
@@ -294,6 +318,9 @@ static void command(const char *cmd, const char *out_dir)
         lv_mem_monitor(&mon);
         printf("ui heap: %u of %u bytes used, %u at most so far, largest free %u\n", (unsigned)(mon.total_size - mon.free_size),
                (unsigned)mon.total_size, (unsigned)mon.max_used, (unsigned)mon.free_biggest_size);
+    } else if (strcmp(a, "ui") == 0) {          /* the screen's number and its labels, for the check scripts */
+        run(STEP_MS);
+        print_ui();
     } else if (strcmp(a, "window") == 0) {
         window_dir = out_dir;
         host_window(run, window_command, out_dir, b[0] ? atoi(b) : 2);

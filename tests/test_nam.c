@@ -335,7 +335,8 @@ static void test_block(const float *w)
     CHECK(memcmp(got[0], got[1], (N / 64) * 64 * sizeof(float)) == 0 &&
           memcmp(got[0], got[2], (N / 64) * 64 * sizeof(float)) == 0, "the same bits wherever the short histories are");
 
-    /* a preset's state pool (272 KB) holds two NAM blocks and a Cab on waveod's engine beside them, not three */
+    /* a preset's state pool holds two NAM blocks and a Cab on waveod's engine beside them; the lite firmware's
+       320 KB holds three (engine/pools.c) */
     pools_reset();
     int fit = 0;
     void *st[3] = {0};
@@ -344,9 +345,15 @@ static void test_block(const float *w)
     int inits = 0;
     for (int k = 0; k < fit; k++)
         inits += block_init(d, st[k], blob, knobs) == 0;
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     CHECK(fit == 2 && inits == 2 && pool_room(POOL_STATE) >= 64 * 1024,
           "two NAM blocks in the state pool (%d fit, %d load, %u bytes left)", fit, inits,
           (unsigned)pool_room(POOL_STATE));
+#else
+    CHECK(fit == 3 && inits == 3 && pool_room(POOL_STATE) < d->state_size,
+          "three NAM blocks in the state pool, not four (%d fit, %d load, %u bytes left)", fit, inits,
+          (unsigned)pool_room(POOL_STATE));
+#endif
     pools_reset();
     free(state);
 }

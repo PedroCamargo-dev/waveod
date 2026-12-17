@@ -36,6 +36,7 @@ class PedalSession(
     private val audio: com.pedrocamargo.waveod.core.audio.UsbAudio? = null,
     private val dataDir: java.io.File? = null,
     private val cloneFit: com.pedrocamargo.waveod.core.audio.CloneFitRunner? = null,
+    private val reconnectMs: Long = 30_000,
     demo: com.pedrocamargo.waveod.core.transport.Transport? = null,
 ) : Backend {
     private val demoMode = demo != null
@@ -61,6 +62,7 @@ class PedalSession(
                 delay(when (s.phase) {
                     "connected" -> 2000L
                     "busy", "old", "silent" -> 3000L
+                    "boot" -> 1500L
                     else -> 1500L
                 })
             }
@@ -474,20 +476,148 @@ class PedalSession(
         return false
     }
 
-    override fun updateFirmware(path: String): JsonObject {
-        val img = com.pedrocamargo.waveod.core.protocol.FirmwareImage.load(path)
-        val name = machine.status.name.ifBlank {
-            ports.listOutputs().firstOrNull(com.pedrocamargo.waveod.core.link.PortMatch::isPedal).orEmpty()
-        }
-        if (name.isBlank()) throw PedalError("the pedal is disconnected")
-        cancel = false
-        // G6: never flash without a backup; the presets and the global table come back after the reboot
-        val backup = BackupArchive.build(this)
+    /** the link must not tick while the port belongs to the flash: paused, with the machine told it lost it */
+    private fun <T> withLinkPaused(block: () -> T): T {
         val wasPaused = paused
         synchronized(lock) {
             paused = true
             machine.lost("py.link_lost")
         }
+        return try {
+            block()
+        } finally {
+            progressJson = null
+            synchronized(lock) { paused = wasPaused }
+        }
+    }
+
+    private fun updatesDir(): java.io.File? =
+        dataDir?.let { java.io.File(it, "updates").apply { mkdirs() } }
+
+    private fun stamp(): String = java.text.SimpleDateFormat(
+        "yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US,
+    ).format(java.util.Date())
+
+    fun pendingFirmware(): com.pedrocamargo.waveod.core.update.FirmwarePending.Pending? =
+        updatesDir()?.let { com.pedrocamargo.waveod.core.update.FirmwarePending.load(it) }
+
+    private fun portName(): String {
+        val name = machine.status.name.ifBlank {
+            ports.listOutputs().firstOrNull(com.pedrocamargo.waveod.core.link.PortMatch::isPedal).orEmpty()
+        }
+        if (name.isBlank()) throw PedalError("the pedal is disconnected")
+        return name
+    }
+
+    private fun elapsed(t0: Long): Double = Math.round((System.nanoTime() - t0) / 1e9 * 10) / 10.0
+
+    /** the .wvbak is taken here, before the jump: a failed flash can be finished with it later */
+    private fun prepare(path: String): com.pedrocamargo.waveod.core.update.FirmwarePending.Pending {
+        val dir = updatesDir() ?: throw PedalError("py.no_storage")
+        com.pedrocamargo.waveod.core.protocol.FirmwareImage.load(path)
+        // G6: never flash without a backup; the presets and the global table come back after the reboot
+        val built = BackupArchive.build(this)
+        val backup = com.pedrocamargo.waveod.core.update.FirmwarePending.backupFile(dir)
+        backup.writeBytes(built.data)
+        val p = com.pedrocamargo.waveod.core.update.FirmwarePending.Pending(
+            path, backup.path, machine.status.version, stamp(),
+        )
+        com.pedrocamargo.waveod.core.update.FirmwarePending.save(dir, p)
+        return p
+    }
+
+    override fun updateFirmware(path: String): JsonObject {
+        val p = prepare(path)
+        return withLinkPaused { runFlash(p) }
+    }
+
+    /** recovery without a backup, only after the explicit accept: writes, does not restore */
+    fun flashWithoutBackup(path: String): JsonObject {
+        val dir = updatesDir() ?: throw PedalError("py.no_storage")
+        com.pedrocamargo.waveod.core.protocol.FirmwareImage.load(path)
+        val p = com.pedrocamargo.waveod.core.update.FirmwarePending.Pending(
+            path, null, machine.status.version, stamp(),
+        )
+        com.pedrocamargo.waveod.core.update.FirmwarePending.save(dir, p)
+        return withLinkPaused { runFlash(p) }
+    }
+
+    /** the pending record's flash: works from the app or from the bootloader, restores when it has a backup */
+    fun retryFirmware(): JsonObject {
+        val dir = updatesDir() ?: throw PedalError("py.no_storage")
+        val p = com.pedrocamargo.waveod.core.update.FirmwarePending.load(dir)
+            ?: throw PedalError("py.upd_no_pending")
+        return withLinkPaused {
+            val name = portName()
+            val boot = try {
+                val port = openPort(name)
+                try {
+                    com.pedrocamargo.waveod.core.protocol.FirmwareUpdate.probe(port)
+                } finally {
+                    try { port.close() } catch (_: Exception) {}
+                }
+            } catch (e: Exception) {
+                throw PedalError("cannot open $name: ${e.message}")
+            }
+            if (boot) {
+                if (!com.pedrocamargo.waveod.core.update.FirmwarePending.hasFile(p)) {
+                    throw PedalError("py.upd_file_gone")
+                }
+                runFlash(p)
+            } else {
+                finishRestore(p, dir)
+            }
+        }
+    }
+
+    /** a new file in recovery reuses the backup taken before the jump: the bootloader cannot produce a new one */
+    fun flashWithSavedBackup(path: String): JsonObject {
+        val dir = updatesDir() ?: throw PedalError("py.no_storage")
+        val previous = com.pedrocamargo.waveod.core.update.FirmwarePending.load(dir)
+            ?: throw PedalError("py.upd_no_pending")
+        val backup = previous.backup ?: throw PedalError("py.upd_no_backup")
+        if (!java.io.File(backup).isFile) throw PedalError("py.upd_no_backup")
+        com.pedrocamargo.waveod.core.protocol.FirmwareImage.load(path)
+        val p = com.pedrocamargo.waveod.core.update.FirmwarePending.Pending(
+            path, backup, machine.status.version, stamp(),
+        )
+        com.pedrocamargo.waveod.core.update.FirmwarePending.save(dir, p)
+        return withLinkPaused { runFlash(p) }
+    }
+
+    /** the flash had finished, only the restore is missing: the app is back, restore and clear the record */
+    private fun finishRestore(
+        p: com.pedrocamargo.waveod.core.update.FirmwarePending.Pending,
+        dir: java.io.File,
+    ): JsonObject {
+        val t0 = System.nanoTime()
+        if (!reconnectAfterUpdate(reconnectMs)) throw PedalError("py.up_not_back")
+        var restored = 0
+        var error: String? = null
+        val restore = when {
+            p.backup == null -> "none"
+            !java.io.File(p.backup).isFile -> "missing"
+            else -> try {
+                restored = BackupArchive.restore(this, java.io.File(p.backup).readBytes())
+                "ok"
+            } catch (e: Exception) {
+                error = e.message
+                "failed"
+            }
+        }
+        if (restore != "failed") com.pedrocamargo.waveod.core.update.FirmwarePending.clear(dir)
+        return buildJsonObject {
+            put("seconds", JsonPrimitive(elapsed(t0))); put("finished", JsonPrimitive(true))
+            put("restore", JsonPrimitive(restore)); put("restored", JsonPrimitive(restored))
+            put("restore_error", error?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        }
+    }
+
+    private fun runFlash(p: com.pedrocamargo.waveod.core.update.FirmwarePending.Pending): JsonObject {
+        val dir = updatesDir() ?: throw PedalError("py.no_storage")
+        val img = com.pedrocamargo.waveod.core.protocol.FirmwareImage.load(p.file)
+        val name = portName()
+        cancel = false
         var port: com.pedrocamargo.waveod.core.transport.Transport? = null
         val t0 = System.nanoTime()
         try {
@@ -513,25 +643,46 @@ class PedalSession(
             com.pedrocamargo.waveod.core.protocol.FirmwareUpdate.run(port, up, cancel = { cancel })
             try { port.close() } catch (_: Exception) {}
             port = null
+            val cameBack = reconnectAfterUpdate(reconnectMs)
             var log = "updated from the Android app"
-            if (reconnectAfterUpdate(30_000)) {
-                log += try {
-                    "; restored ${BackupArchive.restore(this, backup.data)} presets"
-                } catch (e: Exception) {
-                    "; the backup could not be restored: ${e.message}"
+            var restored = 0
+            var restoreError: String? = null
+            val restore = when {
+                p.backup == null -> {
+                    log += "; no backup to restore"
+                    "none"
                 }
-            } else {
-                log += "; the pedal did not come back in time for the backup restore"
+                !java.io.File(p.backup).isFile -> {
+                    log += "; the backup file is gone"
+                    "missing"
+                }
+                !cameBack -> {
+                    log += "; the pedal did not come back in time for the backup restore"
+                    "timeout"
+                }
+                else -> try {
+                    restored = BackupArchive.restore(this, java.io.File(p.backup).readBytes())
+                    log += "; restored $restored presets"
+                    "ok"
+                } catch (e: Exception) {
+                    restoreError = e.message
+                    log += "; the backup could not be restored: ${e.message}"
+                    "failed"
+                }
             }
-            val seconds = Math.round((System.nanoTime() - t0) / 1e9 * 10) / 10.0
+            // timeout/failed keep the record and the .wvbak: the card offers "backup pendente — restaurar"
+            if (restore == "none" || restore == "ok" || restore == "missing") {
+                com.pedrocamargo.waveod.core.update.FirmwarePending.clear(dir)
+            }
             return buildJsonObject {
-                put("seconds", JsonPrimitive(seconds)); put("version", JsonPrimitive(img.version))
-                put("log", JsonPrimitive(log))
+                put("seconds", JsonPrimitive(elapsed(t0))); put("version", JsonPrimitive(img.version))
+                put("log", JsonPrimitive(log)); put("restore", JsonPrimitive(restore))
+                put("restored", JsonPrimitive(restored))
+                put("restore_error", restoreError?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
             }
         } finally {
             try { port?.close() } catch (_: Exception) {}
             progressJson = null
-            synchronized(lock) { paused = wasPaused }
         }
     }
 

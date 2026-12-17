@@ -2,6 +2,7 @@ package com.pedrocamargo.waveod.core.link
 
 import com.pedrocamargo.waveod.core.FakeTransport
 import com.pedrocamargo.waveod.core.protocol.Commands
+import com.pedrocamargo.waveod.core.protocol.FirmwareUpdate
 import com.pedrocamargo.waveod.core.transport.Sysex
 import com.pedrocamargo.waveod.core.transport.Transport
 import java.nio.ByteBuffer
@@ -13,16 +14,33 @@ import org.junit.Test
 private class FakePorts(
     var names: List<String>,
     private val protocol: Int = 17,
-    private val answer: Boolean = true,
+    var answer: Boolean = true,
     private val busy: Boolean = false,
     private val malformed: Boolean = false,
+    var boot: Boolean = false,
 ) : MidiPorts {
     override fun listOutputs() = names
     override fun open(name: String): Transport {
         if (busy) throw PortBusyException("the port is open in another program")
         if (malformed) return FakeTransport(Sysex.packets(Sysex.message(Commands.INFO, ByteArray(52))))
-        return if (answer) FakeTransport(infoPackets(protocol)) else FakeTransport()
+        return when {
+            answer -> FakeTransport(infoPackets(protocol))
+            boot -> BootTransport()
+            else -> FakeTransport()
+        }
     }
+}
+
+/** the bootloader: it answers the update query and nothing else */
+private class BootTransport : Transport {
+    private val answers = ArrayDeque<ByteArray>()
+    override val name = "boot"
+    override fun send(packet: ByteArray) {
+        if (packet.contentEquals(FirmwareUpdate.MSG_QUERY)) answers.add(FirmwareUpdate.MSG_ACK)
+    }
+    override fun receive(timeoutMs: Long): ByteArray? =
+        if (timeoutMs == 0L) null else answers.removeFirstOrNull()
+    override fun close() {}
 }
 
 private fun infoPackets(protocol: Int): List<ByteArray> {
@@ -94,5 +112,27 @@ class LinkMachineTest {
 
     @Test fun malformedInfoIsSilent() {
         assertEquals("silent", machine(listOf("QME-200"), malformed = true).tick().phase)
+    }
+
+    @Test fun aBootloaderIsBootNotSilent() {
+        val m = LinkMachine(FakePorts(listOf("QME-200"), answer = false, boot = true), timeoutMs = 10)
+        val s = m.tick()
+        assertEquals("boot", s.phase)
+        assertEquals("py.link_boot", s.code)
+        assertEquals("QME-200", s.name)
+        assertNull(m.pedal())
+    }
+
+    @Test fun aPedalThatAnswersNeitherIsSilent() {
+        assertEquals("silent", machine(listOf("QME-200"), answer = false).tick().phase)
+    }
+
+    @Test fun theBootloaderThenTheAppConnects() {
+        val ports = FakePorts(listOf("QME-200"), answer = false, boot = true)
+        val m = LinkMachine(ports, timeoutMs = 10)
+        assertEquals("boot", m.tick().phase)
+        ports.answer = true
+        ports.boot = false
+        assertEquals("connected", m.tick().phase)
     }
 }
