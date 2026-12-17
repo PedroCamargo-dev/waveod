@@ -147,6 +147,7 @@ static struct {
     lv_obj_t *gap_bar;              /* a lane with no room: a red bar in the gap */
     lv_obj_t *hint_l, *hint_r;      /* the chain goes on left / right of the window */
     lv_obj_t *track, *thumb;        /* where the six-column window is in the grid */
+    lv_obj_t *scrub;                /* the track's finger strip: dragging it scrolls the window */
     /* the bar */
     struct block_pills pills;       /* On / Off and the effect */
     lv_obj_t *fav, *mic, *spec, *spec_text, *scope;
@@ -180,6 +181,8 @@ static struct {
     int joint;                      /* the diamond being dragged (0 split, 1 merge, 2 / 3 the third row's), -1 = none */
     int out;                        /* the merge is over OUT: dual on release */
     int refused;                    /* the toast of a move the routing would not take (0 = it did) */
+    int x, y;                       /* the finger's last place: the autoscroll reads it while it stays down */
+    int hold;                       /* ticks the finger has spent at the edge */
 } drag = { .joint = -1 };
 
 /* ---------------------------------------------------------------- the grid */
@@ -326,6 +329,53 @@ static void follow_sel(const struct ui_ctx *ui)
     if (of > view.cols - GRID_VIS)
         of = view.cols - GRID_VIS;
     view.off = of < 0 ? 0 : of;
+}
+
+/* a horizontal drag on the graph's own background (a gap, the corridor, an empty cell) scrolls the window;
+   a block moves only when the drag starts on it */
+static int swipe_off;
+
+static void on_graph_swipe(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_DRAG || drag.active || drag.joint >= 0)
+        return;
+    if (g->first)
+        swipe_off = view.off;
+    if (view.cols <= GRID_VIS)
+        return;
+    int of = swipe_off - g->dx / PITCH;
+    if (of < 0)
+        of = 0;
+    if (of > view.cols - GRID_VIS)
+        of = view.cols - GRID_VIS;
+    if (of == view.off)
+        return;
+    view.off = of;
+    follow_pending = 0;
+    look(ui);
+    ui->rev++;
+}
+
+/* the track at the bottom of the grid as a scrollbar: a tap or a drag on it takes the window there */
+static void on_scrub(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP && g->kind != GESTURE_DRAG)
+        return;
+    int w = GRID_VIS * PITCH;
+    if (view.cols <= GRID_VIS || w <= 0)
+        return;
+    int tw = w * GRID_VIS / view.cols;
+    int of = (g->x - X0 - tw / 2) * view.cols / w;
+    if (of < 0)
+        of = 0;
+    if (of > view.cols - GRID_VIS)
+        of = view.cols - GRID_VIS;
+    if (of == view.off)
+        return;
+    view.off = of;
+    follow_pending = 0;
+    look(ui);
+    ui->rev++;
 }
 
 /* a row's end on the screen: 0 = none (the row is off, or row 2 goes on from it), 1 = a pill, 2 = a ring.
@@ -508,6 +558,8 @@ static void place_fly(int x, int y)
 
 static void drag_move(struct ui_ctx *ui, int x, int y)
 {
+    drag.x = x;
+    drag.y = y;
     /* a block carried to the edge of the window scrolls it one column, so a block can go where the screen
        does not show yet */
     int gy = y - GRAPH_Y;
@@ -515,7 +567,7 @@ static void drag_move(struct ui_ctx *ui, int x, int y)
         int of = view.off;
         if (x < X0 - 6 && of > 0)
             of--;
-        else if (x > X0 + GRID_VIS * PITCH + 6 && of < view.cols - GRID_VIS)
+        else if (x > X0 + GRID_VIS * PITCH - 6 && of < view.cols - GRID_VIS)
             of++;
         if (of != view.off) {
             view.off = of;
@@ -540,6 +592,9 @@ static void drag_begin(struct ui_ctx *ui, int from, int x, int y)
     drag.active = 1;
     drag.menu = p->slot[slot].menu;
     drag.from = from;
+    drag.x = x;
+    drag.y = y;
+    drag.hold = 0;
     memset(&drag.over, 0, sizeof drag.over);
     ui_slot_name(ui, slot, name, sizeof name);
     tile_named_place(&s.fly, 0, 0, bw_w(), cell_h());
@@ -552,6 +607,7 @@ static void drag_begin(struct ui_ctx *ui, int from, int x, int y)
 static void drag_cancel(void)
 {
     drag.active = 0;
+    drag.hold = 0;
     lv_obj_add_flag(s.fly.t.box, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -656,6 +712,8 @@ static void on_cell(struct ui_ctx *ui, const struct gesture *g)
             drag_move(ui, g->x, g->y);
         else if (slot >= 0)
             drag_begin(ui, cell, g->x, g->y);
+        else
+            on_graph_swipe(ui, g);              /* an empty cell is part of the background */
         break;
     case GESTURE_DRAG_END:
         if (drag.active) {
@@ -1201,6 +1259,7 @@ static void create_graph(lv_obj_t *root)
 {
     s.graph = theme_box(root, 0, GRAPH_Y, UI_W, GRAPH_H, C_BG);
     lv_obj_clear_flag(s.graph, LV_OBJ_FLAG_SCROLLABLE);
+    gesture_bind(s.graph, on_graph_swipe, 0);        /* its own background scrolls the window */
     for (int i = ROUTE_ROWS - 1; i >= 0; i--)       /* row 1's wire over the others */
         wire_create(&s.w[i]);
     for (int i = 0; i < 2 * ROUTE_ROWS; i++) {      /* a pill END_H high or a small ring: the same radius */
@@ -1245,6 +1304,12 @@ static void create_graph(lv_obj_t *root)
     lv_obj_add_flag(s.hint_r, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s.track, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s.thumb, LV_OBJ_FLAG_HIDDEN);
+
+    /* the track's finger strip: 12 px high, below the last row, so the window can be dragged there */
+    s.scrub = theme_box(root, 0, GRAPH_Y + GRAPH_H - 4, UI_W, 12, C_BG);
+    lv_obj_set_style_bg_opa(s.scrub, LV_OPA_TRANSP, 0);
+    lv_obj_set_ext_click_area(s.scrub, 4);
+    gesture_bind(s.scrub, on_scrub, 0);
 
     if (s.fly.t.box)                        /* on the top layer: a new language builds the screens again */
         lv_obj_delete(s.fly.t.box);
@@ -1985,10 +2050,40 @@ static void leave(struct ui_ctx *ui)
     analyzer_stop();                            /* no tap while another screen shows */
 }
 
+/* a block held at the edge scrolls the window every 200 ms, not only when the finger moves */
+static void auto_drag_tick(struct ui_ctx *ui)
+{
+    if (!drag.active || drag.joint >= 0) {
+        drag.hold = 0;
+        return;
+    }
+    int gy = drag.y - GRAPH_Y;
+    if (gy < 0 || gy >= GRAPH_H) {
+        drag.hold = 0;
+        return;
+    }
+    int dir = 0;
+    if (drag.x < X0 - 6 && view.off > 0)
+        dir = -1;
+    else if (drag.x > X0 + GRID_VIS * PITCH - 6 && view.off < view.cols - GRID_VIS)
+        dir = 1;
+    if (!dir || ++drag.hold < 20)
+        return;
+    drag.hold = 0;
+    view.off += dir;
+    look(ui);
+    struct target t;
+    find_target(ui, drag.x, drag.y, &t);
+    if (memcmp(&t, &drag.over, sizeof t) != 0)
+        drag.over = t;
+    ui->rev++;
+}
+
 static void tick(struct ui_ctx *ui)
 {
     if (ui->scope_on)
         analyzer_tick();
+    auto_drag_tick(ui);
 }
 
 /* ---------------------------------------------------------------- controls */
