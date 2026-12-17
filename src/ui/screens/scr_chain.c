@@ -297,9 +297,14 @@ static int sel_col(const struct ui_ctx *ui)
     }
 }
 
+static int follow_pending = 1;          /* the selection moved: the window goes to it */
+
 /* the window scrolls to keep the selection on the screen (six columns at a time) */
 static void follow_sel(const struct ui_ctx *ui)
 {
+    if (!follow_pending)
+        return;
+    follow_pending = 0;
     int c = sel_col(ui), of = view.off;
     if (c < of)
         of = c;
@@ -347,6 +352,7 @@ static int mic_b_page(const struct ui_ctx *ui)
 /* select; a block also becomes the chain screen's selection */
 static void choose(struct ui_ctx *ui, int kind, int cell)
 {
+    follow_pending = 1;
     if (sel.kind != kind || sel.cell != cell)
         sel.page = 0;
     sel.kind = kind;
@@ -1156,6 +1162,7 @@ static void ringed(lv_obj_t *o)
 static void create_graph(lv_obj_t *root)
 {
     s.graph = theme_box(root, 0, GRAPH_Y, UI_W, GRAPH_H, C_BG);
+    lv_obj_clear_flag(s.graph, LV_OBJ_FLAG_SCROLLABLE);
     for (int i = ROUTE_ROWS - 1; i >= 0; i--)       /* row 1's wire over the others */
         wire_create(&s.w[i]);
     for (int i = 0; i < 2 * ROUTE_ROWS; i++) {      /* a pill END_H high or a small ring: the same radius */
