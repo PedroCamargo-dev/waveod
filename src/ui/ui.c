@@ -928,7 +928,7 @@ static int global_input(const struct input_event *ev)
         ui_go(SCR_DRUM);
         return 1;
     }
-    if (b == BTN_SAVE) {
+    if (b == BTN_SAVE && ctx.current != SCR_EQ) {     /* the output EQ's SAVE opens its profiles */
         ui_open_save();
         return 1;
     }
