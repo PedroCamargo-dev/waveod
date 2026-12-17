@@ -16,7 +16,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   the jack a row uses. The bar at the top chooses what the **MASTER** knob turns: `L = R` (as the pedal comes, Out L
   and Out R both at the knob's level), `L + R` (each output also at its volume, the knob keeping the ratio between
   them), or `L`, `R` or `Send` alone, the other outputs then following only their volume on the screen. Changing it moves no output: an output leaving the knob keeps its level as its volume, and the knob waits
-  (`Turn MASTER to 65 to take over`) until it is turned to the level of the output it takes, also after the pedal
+  (`MASTER held at 65`, `Turn MASTER to 65 to take over.`) until it is turned to the level of the output it takes, also after the pedal
   is switched off and on. Also in waveod Studio, Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
 - Ten output EQ profiles, and the outputs the EQ is on. Each profile is a whole EQ with a name (for the PA, the
   headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename` it

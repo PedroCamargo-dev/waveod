@@ -17,8 +17,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   jack que uma linha usa. A barra do topo escolhe o que o knob **MASTER** controla: `L = R` (de fábrica, Out L e
   Out R no nível do knob), `L + R` (cada saída também no seu volume, o knob mantendo a proporção entre elas), ou só
   `L`, `R` ou `Send`, e as outras saídas passam a seguir só o volume da tela. Trocar não muda
-  o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`Turn
-  MASTER to 65 to take over`) até ser girado ao nível da saída que ele passa a controlar, mesmo depois de desligar
+  o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`MASTER
+  held at 65`, `Turn MASTER to 65 to take over.`) até ser girado ao nível da saída que ele passa a controlar, mesmo depois de desligar
   e ligar o pedal. Também no waveod Studio, Global › `Volumes`. Ver [docs/io_volume.md](docs/io_volume.md).
 - Dez perfis para o EQ geral, e a escolha das saídas em que ele age. Cada perfil é um EQ inteiro com nome (para o
   PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,

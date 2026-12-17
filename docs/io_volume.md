@@ -62,7 +62,8 @@ knob level, which could play an output at the wrong, loud gain.
 - an output leaving the knob gets its level as its volume;
 - for the outputs coming under it, h = the louder of their levels; with L + R each gets level / h as its volume. The
   knob is held at h: the engine keeps getting h, whatever the knob says, until the knob is within 2 % of h or is turned
-  past it (soft takeover). Meanwhile the screen says `Turn MASTER to 65 to take over`, in amber.
+  past it (soft takeover). Meanwhile the screen says so in amber: `MASTER held at 65` under its title and `Turn MASTER to 65 to take over.`
+  under the cards (the title bar has no room for the whole sentence in every language).
 - `L = R` gives L and R one level, so they cannot both keep theirs: h is the quieter of the two (the louder comes down
   to it, nothing gets louder). Their volumes stay as they were. Back from `L = R` to `L + R`, those volumes come back:
   the louder at the knob's level, the other at its ratio to it.

@@ -75,7 +75,7 @@ At the right of the bar, `MASTER` and what it turns: `L = R` (as the pedal comes
 grey, their volumes kept for `L + R`), `L + R` (both outputs, each also at its volume, tagged `× MASTER`: the knob
 keeps the ratio between them), or `L`, `R` or `Send` alone. The output the knob turns alone shows the knob's level,
 grey; the other two follow only their volume here. Changing it never makes an output jump: an output leaving the knob keeps
-its level as its volume, and the knob turns nothing (the bar says `Turn MASTER to 65 to take over`, in amber) until
+its level as its volume, and the knob turns nothing (in amber, the bar says `MASTER held at 65` and the line under the cards `Turn MASTER to 65 to take over.`) until
 you turn it to the level of the output it takes. The pedal remembers this when it is switched off: it comes back at
 the same level, still waiting for the knob.
 

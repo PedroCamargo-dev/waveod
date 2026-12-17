@@ -5,12 +5,12 @@
  * have a volume of their own, 0..100.
  *
  * Bar: "Volumes", under it the I/O mode (normal, or expanded when a row of the chain starts or ends at a jack of its
- * own) and what MENU does, or in amber that the knob is held until it is turned to a level; at its right MASTER and
- * its outputs as segments: L = R (as the pedal comes: both at the knob's level), L + R (each also at its volume),
- * L, R, Send. Body: two rows of three cards like the knob
- * dock's, Inputs (Input, FX return, Aux in) over Outputs (Out L, Out R, FX send), the selected row ringed; under
- * them two lines on the mode and on what MASTER turns. A card shows the level and its bar; "Row 2" on a jack a
- * row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with L = R or one
+ * own) and what MENU does, or in amber at which level the knob is held; at its right MASTER and its outputs as
+ * segments: L = R (as the pedal comes: both at the knob's level), L + R (each also at its volume), L, R, Send.
+ * Body: two rows of three cards like the knob dock's, Inputs (Input, FX return, Aux in) over Outputs (Out L, Out R,
+ * FX send), the selected row ringed; under them two lines on the mode and on what MASTER turns (while it is held, in
+ * amber, to which level to turn it: the bar has no room for that). A card shows the level and its bar; "Row 2" on a
+ * jack a row of the chain starts or ends at; "× MASTER" on the outputs the knob scales with L + R; with L = R or one
  * output alone those cards are grey and show the knob's level (their knobs turn nothing).
  *
  * Controls: MENU turns = Inputs, Outputs or MASTER (what it turns: the line under the cards lit); MENU press = the
@@ -234,8 +234,8 @@ static void refresh(struct ui_ctx *ui)
     const struct settings *st = ui->settings;
     int at, held = io_volume_held(ui->settings, &at), exp = expanded(ui);
     char note[96];
-    if (held) {
-        lv_snprintf(note, sizeof note, T(MSG_VOLUMES_CATCH), at);
+    if (held) {                             /* short here; how to end it on the line under the cards */
+        lv_snprintf(note, sizeof note, T(MSG_VOLUMES_HELD), at);
         top_bar_sub_note_col(T(MSG_SETTINGS_VOLUMES), note, C_WARN);
     } else if (s.row == 2) {
         top_bar_sub_note(T(MSG_SETTINGS_VOLUMES), T(MSG_VOLUMES_NOTE_MASTER));
@@ -258,14 +258,17 @@ static void refresh(struct ui_ctx *ui)
 
     theme_set_text(s.info[0], T(exp ? MSG_VOLUMES_INFO_EXPANDED : MSG_VOLUMES_INFO_NORMAL));
     int alone = knob_alone(st);
-    if (alone >= 0) {
+    if (held) {                             /* the whole width: fits in every language */
+        lv_snprintf(note, sizeof note, T(MSG_VOLUMES_CATCH), at);
+        theme_set_text(s.info[1], note);
+    } else if (alone >= 0) {
         char line[96];
         lv_snprintf(line, sizeof line, T(MSG_VOLUMES_INFO_ALONE), T(jack_names[alone]));
         theme_set_text(s.info[1], line);
     } else {
         theme_set_text(s.info[1], T(st->master_out == MASTER_LR_SAME ? MSG_VOLUMES_INFO_SAME : MSG_VOLUMES_INFO_LR));
     }
-    theme_set_color(s.info[1], s.row == 2 ? C_PRIMARY : C_SECOND);
+    theme_set_color(s.info[1], held ? C_WARN : s.row == 2 ? C_PRIMARY : C_SECOND);
 }
 
 /* the knob's level (one output alone) and its hold are on screen: redraw when they move */
