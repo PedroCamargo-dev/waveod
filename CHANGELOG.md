@@ -26,8 +26,9 @@ Tone capture: the pedal measures a rig and keeps what it measured, in four modes
   SEND → RETURN loopback calibration takes the converters and the cable out of later captures.
 - The 50 captures and the 0.92 MB effect library sit in the flash area the stock firmware's update overwrites
   (0x2A0000–0x3A3000): going back to it loses both, while the presets (from 0x3A3000) survive. A preset with a
-  capture block on a waveod without the bank shows the block as `Missing` and passes the signal — never another
-  capture's curve.
+  capture block carried to a firmware without the bank plays the first Clone capture instead; update the pedal
+  first (the Studio refuses to import such a pack). On the current firmware a capture that is gone shows the block
+  as `Missing` and passes the signal, never another capture's curve.
 - A capture can be deleted, on the pedal and in the Studio: `Delete` on the Save page asks once (the slot becomes
   empty, and a preset whose Clone block used it keeps the block, which then passes the signal) and so does the
   `Captures` screen (export the `.tcap` first if it is a capture of yours).

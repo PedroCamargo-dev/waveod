@@ -28,8 +28,10 @@ Captura de timbre: a pedaleira mede um equipamento e guarda o que mediu, em quat
   toca o IR de 46 ms. Uma calibração `SEND` → `RETURN` desconta os conversores e o cabo das capturas seguintes.
 - As 50 capturas e a biblioteca de efeitos de 0,92 MB ficam na área da flash que a atualização do firmware original
   sobrescreve (0x2A0000–0x3A3000): voltar para ele perde as duas, enquanto os presets (a partir de 0x3A3000)
-  sobrevivem. Um preset com um bloco de captura numa waveod sem o banco mostra o bloco como `Missing` e deixa
-  passar o sinal — nunca a curva de outra captura.
+  sobrevivem. Um preset com um bloco de captura levado para uma firmware sem o banco toca a primeira captura
+  `Clone` no lugar dela; atualize a pedaleira antes de usar um preset desses (o Studio recusa importar o pacote). Na
+  waveod atual, uma captura que sumiu mostra o bloco como `Missing` e deixa passar o sinal, nunca a curva de outra
+  captura.
 - Uma captura pode ser apagada, na pedaleira e no Studio: `Delete` na página de salvar pede uma confirmação (o
   lugar fica vazio, e um preset cujo bloco `Clone` o usava fica com o bloco, que passa o sinal), e a tela `Capturas`
   também (exporte o `.tcap` antes, se for uma captura sua).

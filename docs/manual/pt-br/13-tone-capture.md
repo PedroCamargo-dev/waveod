@@ -200,11 +200,15 @@ tomadas.
 > para o firmware original, tire uma cópia da flash pelo Studio (`Pedal` › `Flash copy`, a cópia inteira de 8 MB)
 > se as capturas importarem para você.
 
-Um preset feito com a waveod que tenha um bloco `TCAP` e seja tocado numa waveod **sem** o banco (uma firmware
-anterior, ou a captura apagada) mostra o bloco como **`Missing`** na cadeia e **deixa passar o sinal**: ele nunca
-toca outra captura no lugar da que sumiu. (Um IR2K danificado, de cabeçalho ou CRC errado, também deixa passar o
-sinal; um lugar `Clone` vazio toca como o clone do firmware original, seco.) O preset guarda o número da captura e
-os knobs; quando a firmware nova volta, o bloco toca de novo.
+Um preset que tenha um bloco de captura e seja tocado numa firmware **anterior**, sem o banco (protocolo 24), não
+toca essa captura: a pedaleira antiga não conhece o número dela e cai na **primeira captura `Clone`** do menu, que
+pode ser outra coisa — o som sai errado. Atualize a pedaleira antes de usar um preset desses; o Studio recusa
+importar um pacote que traga uma captura num pedal assim (`This pedal's firmware has no tone capture bank: update the
+pedal's firmware before importing (the block would play the first Clone capture)`). Na waveod atual, se a captura do
+bloco não estiver mais no banco (o lugar foi apagado), o bloco aparece como **`Missing`** na cadeia e **deixa passar
+o sinal** — nunca outra captura. (Um IR2K danificado, de cabeçalho ou CRC errado, também deixa passar o sinal; um
+lugar `Clone` vazio toca como o clone do firmware original, seco.) O preset guarda o número da captura e os knobs;
+quando a captura volta, o bloco toca de novo.
 
 ## O Studio e os pacotes
 
@@ -219,7 +223,8 @@ quem está lá (modo, nome, ocupado ou vazio), a curva e as medidas do escolhido
 
 Um lugar que tem captura pode ser apagado ali também: `Delete` pede uma confirmação (`Delete the capture in slot
 1?`) e avisa que o registro não volta — exporte o `.tcap` antes, se for uma captura sua — e que um preset cujo bloco
-`Clone` usa aquele lugar fica com o bloco, que passa o sinal.
+`Clone` usa aquele lugar fica com o bloco, que passa o sinal. Num pedal cuja firmware não tem o banco (protocolo 24)
+o pacote que traga capturas é recusado antes de qualquer escrita.
 
 A aba precisa da firmware **protocolo 25** na pedaleira (a waveod com o banco); uma firmware anterior mostra
 `The pedal's waveod (protocol …) does not keep tone captures…`. Os **pacotes de presets** do Studio levam junto as
