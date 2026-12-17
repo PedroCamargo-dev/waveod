@@ -759,52 +759,34 @@ static int branch_pack(struct preset *p, int split, int merge)
     return 1;
 }
 
-/* Entering Two paths: the branch opens in the middle (two columns when the chain has enough blocks) and the
-   chain's blocks go in path order — PRE | lane A | lane B | POST — so the diamonds are reachable and the grid
-   grows only to what the blocks need. A 12-block chain gives the design's 4 PRE, 2 A, 2 B, 4 POST (10 columns). */
+/* Entering Two paths: the whole chain stays on one line, in its order, and the branch opens empty in the
+   middle (two columns past the first four blocks, the print's 4 PRE | 2 A | 0 B | POST layout). The blocks
+   of lane B are added by the user — a tap on an empty B cell opens the browser and rig_place puts the model
+   there — or dragged from the line. The grid is as long as the line and grows no further for the branch. */
 static void parallel_entry(struct preset *p)
 {
     struct preset_route *r = &p->route;
-    int n = p->count, branch = n >= 8 ? 2 : 1;
-    int pre = (n - 2 * branch) / 2;
-    if (pre < 1)
-        pre = 1;
-    if (pre > n - 2 * branch)
-        pre = 0;
-    int post = n - 2 * branch - pre;
-    if (post < 0)
-        post = 0;
-    int cols = pre + branch + post;
-    if (cols < ROUTE_COLS)
-        cols = ROUTE_COLS;
+    int n = p->count;
+    int cols = n < ROUTE_COLS ? ROUTE_COLS : n;
     if (cols > ROUTE_COLS_MAX)
         cols = ROUTE_COLS_MAX;
+    int split = cols > 6 ? 4 : 1;
+    int merge = split + 2;
+    if (merge > cols) {
+        merge = cols;
+        if (split >= merge)
+            split = merge - 1;
+    }
     r->mode = ROUTE_PARALLEL;
     r->cols = (uint8_t)cols;
-    r->split = (uint8_t)pre;
-    r->merge = (uint8_t)(pre + branch);
+    r->split = (uint8_t)split;
+    r->merge = (uint8_t)merge;
     for (int i = 0; i < PRESET_SLOTS; i++)
         r->cell[i] = -1;
-    int pos = 0;
-    for (int i = 0; i < pre && pos < n; i++, pos++) {
-        int s = p->order[pos];
+    for (int i = 0; i < n; i++) {
+        int s = p->order[i];
         if (s >= 0 && s < PRESET_SLOTS)
             r->cell[s] = (int8_t)i;
-    }
-    for (int i = 0; i < branch && pos < n; i++, pos++) {
-        int s = p->order[pos];
-        if (s >= 0 && s < PRESET_SLOTS)
-            r->cell[s] = (int8_t)(pre + i);
-    }
-    for (int i = 0; i < branch && pos < n; i++, pos++) {
-        int s = p->order[pos];
-        if (s >= 0 && s < PRESET_SLOTS)
-            r->cell[s] = (int8_t)(cols + pre + i);
-    }
-    for (int i = 0; i < post && pos < n; i++, pos++) {
-        int s = p->order[pos];
-        if (s >= 0 && s < PRESET_SLOTS)
-            r->cell[s] = (int8_t)(pre + branch + i);
     }
     route_apply_order(p);
 }

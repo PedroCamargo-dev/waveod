@@ -119,23 +119,24 @@ void test_route(void)
     grid(&p, br, 6, ROUTE_PARALLEL, 2, 4);
     CHECK(!route_set(&p, ROUTE_PARALLEL, 3, 4) && p.route.split == 2 && p.route.cell[2] == ROUTE_COLS + 2,
           "two row 2 blocks do not fit one cell of the branch");
-    /* entering the mode packs the chain around a branch in the middle */
+    /* entering the mode leaves the chain on one line, with an empty branch in the middle */
     grid(&p, cells, 6, ROUTE_SERIAL, 0, 0);
-    CHECK(route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.mode == ROUTE_PARALLEL && p.route.split == 2 &&
-              p.route.merge == 3 && p.route.cell[p.order[2]] == 2 &&
-              p.route.cell[p.order[3]] == ROUTE_COLS + 2 && p.route.cell[p.order[4]] == 3,
-          "entering the mode packs PRE, lane A, lane B and POST around a branch in the middle");
+    CHECK(route_set(&p, ROUTE_PARALLEL, 3, 5) && p.route.mode == ROUTE_PARALLEL && p.route.split == 1 &&
+              p.route.merge == 3 && p.route.cell[p.order[2]] == 2 && p.route.cell[p.order[3]] == 3,
+          "entering the mode leaves the chain on one line, the branch empty in the middle");
 
-    /* the print's chain: twelve blocks give 4 PRE, 2 A, 2 B and 4 POST on ten columns */
+    /* the print's chain: twelve blocks stay on the line; lane B opens empty for the blocks the user adds */
     static const int8_t twelve[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
     grid(&p, twelve, 12, ROUTE_SERIAL, 0, 0);
     CHECK(route_set(&p, ROUTE_PARALLEL, 0, 0), "the 12-block chain enters Two paths");
     route_counts(&p, lanes);
-    CHECK(p.route.cols == 10 && p.route.split == 4 && p.route.merge == 6 &&
-              lanes[0] == 4 && lanes[1] == 2 && lanes[2] == 2 && lanes[3] == 4,
-          "twelve blocks: 4 PRE, 2 A, 2 B, 4 POST (%d cols, %d..%d)", p.route.cols, p.route.split, p.route.merge);
-    CHECK(p.route.cell[4] == 4 && p.route.cell[6] == 10 + 4 && p.route.cell[8] == 6,
-          "the entry's cells: lane A on the line, lane B under it, the POST after the merge");
+    CHECK(p.route.cols == 12 && p.route.split == 4 && p.route.merge == 6 &&
+              lanes[0] == 4 && lanes[1] == 2 && lanes[2] == 0 && lanes[3] == 6,
+          "twelve blocks on one line: 4 PRE, 2 A, 0 B, 6 POST (%d cols, %d..%d)", p.route.cols, p.route.split,
+          p.route.merge);
+    CHECK(p.route.cell[4] == 4 && p.route.cell[6] == 6 && route_lane(&p.route, 12 + 4) == ROUTE_B &&
+              route_slot_at(&p, 12 + 4) < 0,
+          "lane A on the line, lane B open and empty under it");
     grid(&p, cells, 6, ROUTE_PARALLEL, 2, 4);   /* back to the preset the checks below go on with */
 
     /* a preset stored while lane B was the whole row 2: the lane packs into the branch, PRE keeps its blocks */
