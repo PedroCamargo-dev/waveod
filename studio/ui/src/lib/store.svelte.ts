@@ -1069,6 +1069,11 @@ class Studio {
    *  once, stored only by Save) */
   get canLive() { return (this.hello?.protocol ?? 0) >= 23 || this.link?.transport === 'demonstração'; }
 
+  /** protocol 25: the ADSR's Pick mode and the footswitch functions that play the global EQ's profiles (an older
+   *  pedal plays Pick as While held and does nothing for those functions) */
+  get canPick() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
+  get canEqProfiles() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
+
   /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays
    *  empty (the stored preset comes back, not the unsaved edits) */
   async erasePreset(index: number) {

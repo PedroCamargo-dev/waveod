@@ -65,7 +65,11 @@ const word = (k: string | MsgKey) => (k.includes('.') ? t(k as MsgKey) : k);
 /** PRESET A-D: "Preset A" */
 const fnWord = (fn: number, k: string | MsgKey) =>
   fn >= 13 && fn <= 16 ? t('ctl.fn_preset_n', { k }) : fn >= 42 && fn <= 51 ? t('ctl.fn_eq_n', { n: fn - 41 }) : word(k);
-export const functions = (): [number, string][] => FUNCTION_NAMES.map(([fn, k]) => [fn, fnWord(fn, k)]);
+/** the global EQ's profile functions (protocol 25): EQ profile - / + and EQ profile 1..10 */
+export const isEqFn = (fn: number) => fn >= 40 && fn <= 51;
+/** the functions offered; without `eq` (a pedal before protocol 25) the EQ profile ones but `keep` (the one set) */
+export const functions = (eq = true, keep = -1): [number, string][] =>
+  FUNCTION_NAMES.filter(([fn]) => eq || !isEqFn(fn) || fn === keep).map(([fn, k]) => [fn, fnWord(fn, k)]);
 const FN_NAMES: Record<number, string | MsgKey> = Object.fromEntries([
   ...FUNCTION_NAMES, [0, '-'], [1, 'CTRL 1'], [2, 'CTRL 2'], [3, 'CTRL 3'], [4, 'CTRL 4'],
 ]);

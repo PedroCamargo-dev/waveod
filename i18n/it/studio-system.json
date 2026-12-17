@@ -334,6 +334,7 @@
   "studio.global.vol_out_l": "Uscita L",
   "studio.global.vol_out_r": "Uscita R",
   "studio.global.vol_send": "FX send",
+  "studio.global.vol_on_master": "Lo imposta MASTER: il livello della manopola, non si cambia qui",
   "studio.global.master_out": "MASTER regola",
   "studio.global.master_out_hint": "L = R (di fabbrica): Uscita L e R al livello della manopola. L + R: ognuna anche al suo volume qui, la manopola mantiene il rapporto. O un'uscita sola: le altre seguono solo il loro volume qui. Cambiarlo non sposta nessuna uscita: la manopola aspetta di essere girata fino al loro livello.",
   "studio.global.volumes_note": "Il volume del FX return e delle uscite: 100 è il jack così com'è, 50 è −12 dB. L'ingresso e l'aux in hanno i loro livelli in In / Out.",

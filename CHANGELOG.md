@@ -17,7 +17,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   and Out R both at the knob's level), `L + R` (each output also at its volume, the knob keeping the ratio between
   them), or `L`, `R` or `Send` alone, the other outputs then following only their volume on the screen. Changing it moves no output: an output leaving the knob keeps its level as its volume, and the knob waits
   (`MASTER held at 65`, `Turn MASTER to 65 to take over.`) until it is turned to the level of the output it takes, also after the pedal
-  is switched off and on. Also in waveod Studio, Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
+  is switched off and on. Also in waveod Studio, Global › `Volumes`, where an output MASTER alone sets shows the
+  knob's level, grey (`MASTER sets it`); a pedal on an older waveod has no such section. See [docs/io_volume.md](docs/io_volume.md).
 - Ten output EQ profiles, and the outputs the EQ is on. Each profile is a whole EQ with a name (for the PA, the
   headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename` it
   or `Copy to...` another. The profiles are global, not per preset. The footswitch and MIDI functions
@@ -25,7 +26,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   on `L`, `R` and/or `SEND` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
   and the screen says so. Every change of the EQ now glides instead of jumping, so a profile can be switched while
   playing; held still on `L + R` the EQ is the original's, bit for bit. Also in waveod Studio, Global ›
-  `Output EQ`. See [docs/eq_profiles.md](docs/eq_profiles.md).
+  `Output EQ`; the Studio offers the EQ profile functions only to a pedal that has them. See
+  [docs/eq_profiles.md](docs/eq_profiles.md).
 - Pro EQ, a new effect in EQ: the global EQ as a block you can put anywhere in the chain. The same low cut, low
   shelf, four bands, high shelf, high cut and level, with the same filters. A block has 15 knobs, so the Q is fixed
   at 0.71 (the global EQ's default); the cuts read `Off` at their far end and a band at 0 dB is left out. It comes
@@ -35,7 +37,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - The **ADSR** has a new mode, **Pick**: like One shot, but every note you pick on the guitar over `Pick level`
   (-40 dB) plays its shape, whatever the note does after (an "auto whammy" that always lands in the same place);
   footswitch and MIDI triggers still play it too. In waveod Studio too. Older builds read an ADSR in Pick mode as
-  While held. A `Pick level` of 0 dB stays 0 dB when the preset is loaded again (the first builds of Pick read it
+  While held, so the Studio does not offer Pick to them. A `Pick level` of 0 dB stays 0 dB when the preset is loaded again (the first builds of Pick read it
   back as -40 dB).
 - waveod Studio imports the original firmware's presets: **Import…** also takes the `.prst` files the original
   editor exports. Before anything is written it lists each block of the preset and what plays there on this pedal:

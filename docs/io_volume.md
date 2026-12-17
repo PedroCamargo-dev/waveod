@@ -90,4 +90,6 @@ scales what each of its five targets says; and the hold comes back from a power 
 Protocol 9 (`src/editor/wv_settings_msgs.c`): setting 44 is `master_out` (0..4, a change goes through
 `io_volume_target`), settings 97 (`FX return`) and 99..101 (`Out L`, `Out R`, `FX send`) the volumes (0..100);
 96 and 98 are not used (the input and the aux in are settings 2 and 3, their levels). An output at the knob's level only (alone, or L and R with
-`L = R`) reads as the knob's level and refuses a change (-11). waveod Studio shows them in Global › `Volumes` when the pedal reports them.
+`L = R`) reads as the knob's level and refuses a change (-11). waveod Studio shows them in Global › `Volumes` when the pedal reports them
+(an older pedal: no `Volumes` section); an output MASTER alone sets is shown grey at the knob's level, with
+`MASTER sets it`, and takes no change from there.

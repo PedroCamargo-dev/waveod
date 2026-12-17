@@ -10,6 +10,7 @@ import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
 import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
+import { knobOnly } from './globalset';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
@@ -56,6 +57,7 @@ const NO_FILES = 'Arquivos só no app (waveod-studio-web.bat): a demonstração 
 const FIX = data as unknown as Fixture;
 /** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (deleting a preset: 22) */
 const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 24);
+const DEMO_KNOB = 70;                       // where the demonstration's MASTER knob is (Volumes)
 
 /** the scenes of a demonstration preset (protocol 24): blocks on per scene (bit = slot) and the scene parameters'
  *  values per scene, by "slot:knob" */
@@ -960,12 +962,26 @@ export class DemoBackend implements Backend {
     if (!this.sets) throw new Error('A demonstração não tem os ajustes globais.');
     this.sets.eq_profile ??= { value: 0, min: 0, max: 9, step: 1, ro: false };
     this.sets.eq_outs ??= { value: 3, min: 1, max: 7, step: 1, ro: false };
+    // Volumes (protocol 25): as the pedal comes, L = R
+    for (const n of ['vol_return', 'vol_out_l', 'vol_out_r', 'vol_send'])
+      this.sets[n] ??= { value: 100, min: 0, max: 100, step: 1, ro: false };
+    this.sets.master_out ??= { value: 4, min: 0, max: 4, step: 1, ro: false };
     // SISTEMA: a CPU warming slowly around 47 °C (model/sysmon.h; read only)
     const t = Math.round((46.5 + 1.2 * Math.sin(Date.now() / 40000) + 0.3 * Math.sin(Date.now() / 7000)) * 10) / 10;
     this.tmax = Math.max(this.tmax ?? t, t);
     this.tmin = Math.min(this.tmin ?? 41.8, t);
     const ro = (value: number) => ({ value, min: -40, max: 125, step: 0, ro: true });
-    return { ...clone(this.sets), cpu_temp: ro(t), cpu_temp_max: ro(this.tmax), cpu_temp_min: ro(this.tmin) };
+    return { ...this.knobbed(clone(this.sets)), cpu_temp: ro(t), cpu_temp_max: ro(this.tmax), cpu_temp_min: ro(this.tmin) };
+  }
+
+  /** the outputs MASTER alone sets read as the knob's level (io_volume_level), here a knob at 70 */
+  private knobbed(s: SettingsReply): SettingsReply {
+    const out = (s.master_out as SettingsReply['eq'][number] | undefined)?.value;
+    for (const n of ['vol_out_l', 'vol_out_r', 'vol_send']) {
+      const e = s[n] as SettingsReply['eq'][number] | undefined;
+      if (e && knobOnly(n, out)) e.value = DEMO_KNOB;
+    }
+    return s;
   }
 
   /** wv_settings_msgs.c's rules: in order, the first refused one stops (the ones before it stay) */
@@ -991,12 +1007,13 @@ export class DemoBackend implements Backend {
         (s.eq_on as SettingsReply['eq'][number]).value = next.on ? 1 : 0;
       }
       if (!e) throw new Error(`o pedal recusou ${name}: ajuste desconhecido`);
-      if (e.ro) throw new Error(`o pedal recusou ${name}: só se ajusta no pedal`);
+      if (e.ro || knobOnly(name, (s.master_out as SettingsReply['eq'][number] | undefined)?.value))
+        throw new Error(`o pedal recusou ${name}: só se ajusta no pedal`);
       if (x < e.min - 0.5 || x > e.max + 0.5 || (name === 'tempo' && x > 0 && x < 40))
         throw new Error(`o pedal recusou ${name}: valor fora do que o pedal aceita`);
       e.value = Math.round(x);
     }
-    return clone(s);
+    return this.knobbed(clone(s));
   }
 
   // ---------------------------------------------------------------- flash dumps

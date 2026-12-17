@@ -709,7 +709,7 @@
       {:else if dest.kind === 'fn'}
         <div class="dcard">
           <div class="fns">
-            {#each C.functions() as [fn, name] (fn)}
+            {#each C.functions(studio.canEqProfiles, here ? l.arg : -1) as [fn, name] (fn)}
               <button class="fn" class:on={here && l.arg === fn} onclick={() => ctl.takeFn(fn)}>{name}</button>
             {/each}
             <button class="fn rm" onclick={() => ctl.removePicked()}>{t('ctl.remove_row')}</button>

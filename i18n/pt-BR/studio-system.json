@@ -334,6 +334,7 @@
   "studio.global.vol_out_l": "Saída L",
   "studio.global.vol_out_r": "Saída R",
   "studio.global.vol_send": "FX send",
+  "studio.global.vol_on_master": "O MASTER define: o nível do knob, não muda daqui",
   "studio.global.master_out": "O MASTER controla",
   "studio.global.master_out_hint": "L = R (como o pedal vem): Saída L e Saída R no nível do knob. L + R: cada uma também no seu volume daqui, o knob mantendo a proporção entre elas. Ou uma saída sozinha: as outras passam a seguir só o volume daqui. Trocar não muda o nível de nenhuma saída: o knob espera ser girado até o nível delas.",
   "studio.global.volumes_note": "O volume do FX return e das saídas: 100 é o jack como vem, 50 é −12 dB. A entrada e o aux in têm seus níveis em In / Out.",

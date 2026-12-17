@@ -334,6 +334,7 @@
   "studio.global.vol_out_l": "Ausgang L",
   "studio.global.vol_out_r": "Ausgang R",
   "studio.global.vol_send": "FX Send",
+  "studio.global.vol_on_master": "MASTER stellt es ein: der Pegel des Reglers, hier nicht änderbar",
   "studio.global.master_out": "MASTER regelt",
   "studio.global.master_out_hint": "L = R (ab Werk): Ausgang L und R auf dem Pegel des Reglers. L + R: jeder zusätzlich mit seiner Lautstärke hier, der Regler hält das Verhältnis. Oder ein Ausgang allein: die anderen folgen dann nur ihrer Lautstärke hier. Ein Wechsel ändert keinen Pegel: der Regler wartet, bis er auf ihren Pegel gedreht wird.",
   "studio.global.volumes_note": "Die eigene Lautstärke von FX Return und Ausgängen: 100 ist die Buchse wie ab Werk, 50 sind −12 dB. Eingang und Aux In haben ihre Pegel unter Ein / Aus.",

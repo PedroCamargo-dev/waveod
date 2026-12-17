@@ -73,6 +73,12 @@ const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab
  *  at the knob's level only (alone, or L = R) shows the knob's level and takes no change from here. */
 const vol = (name: string, title: MsgKey): Row => ({ name, get title() { return t(title); }, optional: true,
                                                      control: { kind: 'range' } });
+/** an output at MASTER's level only (enum master_out: 0 L + R, 1 L, 2 R, 3 Send, 4 L = R): the pedal shows the knob's
+ *  level there and refuses a change (model/io_volume.c, knob_only) */
+export function knobOnly(name: string, masterOut: number | undefined): boolean {
+  const on: Record<number, string[]> = { 1: ['vol_out_l'], 2: ['vol_out_r'], 3: ['vol_send'], 4: ['vol_out_l', 'vol_out_r'] };
+  return masterOut !== undefined && !!on[masterOut]?.includes(name);
+}
 const masterOut: Row = { name: 'master_out', get title() { return t('global.master_out'); },
                          get hint() { return t('global.master_out_hint'); }, optional: true,
                          control: list([[4, '=L = R'], [0, '=L + R'], [1, '=L'], [2, '=R'], [3, 'global.vol_send']]) };

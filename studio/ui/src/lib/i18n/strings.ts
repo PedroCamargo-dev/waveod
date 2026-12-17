@@ -1905,6 +1905,7 @@ export type MsgKey =
   | 'global.vol_out_l'
   | 'global.vol_out_r'
   | 'global.vol_send'
+  | 'global.vol_on_master'
   | 'global.master_out'
   | 'global.master_out_hint'
   | 'global.volumes_note'
@@ -3819,6 +3820,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.vol_out_l": "Out L",
     "global.vol_out_r": "Out R",
     "global.vol_send": "FX send",
+    "global.vol_on_master": "MASTER sets it: the knob's level, not changed here",
     "global.master_out": "MASTER turns",
     "global.master_out_hint": "L = R (as the pedal comes): Out L and Out R both at the knob's level. L + R: each also at its volume here, the knob keeping their ratio. Or one output alone: the others then follow only their volume here. Changing it moves no output: the knob waits until it is turned to their level.",
     "global.volumes_note": "The FX return's and the outputs' own volumes: 100 is the jack as it comes, 50 is −12 dB. The input and the aux in have their levels under In / Out.",
@@ -5732,6 +5734,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.vol_out_l": "Saída L",
     "global.vol_out_r": "Saída R",
     "global.vol_send": "FX send",
+    "global.vol_on_master": "O MASTER define: o nível do knob, não muda daqui",
     "global.master_out": "O MASTER controla",
     "global.master_out_hint": "L = R (como o pedal vem): Saída L e Saída R no nível do knob. L + R: cada uma também no seu volume daqui, o knob mantendo a proporção entre elas. Ou uma saída sozinha: as outras passam a seguir só o volume daqui. Trocar não muda o nível de nenhuma saída: o knob espera ser girado até o nível delas.",
     "global.volumes_note": "O volume do FX return e das saídas: 100 é o jack como vem, 50 é −12 dB. A entrada e o aux in têm seus níveis em In / Out.",
@@ -7645,6 +7648,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.vol_out_l": "Salida L",
     "global.vol_out_r": "Salida R",
     "global.vol_send": "FX send",
+    "global.vol_on_master": "Lo fija MASTER: el nivel del knob, no se cambia aquí",
     "global.master_out": "MASTER mueve",
     "global.master_out_hint": "L = R (de fábrica): Salida L y Salida R al nivel del knob. L + R: cada una también a su volumen aquí, el knob manteniendo la proporción. O una salida sola: las demás siguen solo su volumen aquí. Cambiarlo no mueve ninguna salida: el knob espera a que lo gires hasta su nivel.",
     "global.volumes_note": "El volumen del FX return y de las salidas: 100 es el jack tal cual, 50 es −12 dB. La entrada y el aux in tienen sus niveles en In / Out.",
@@ -9558,6 +9562,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.vol_out_l": "Ausgang L",
     "global.vol_out_r": "Ausgang R",
     "global.vol_send": "FX Send",
+    "global.vol_on_master": "MASTER stellt es ein: der Pegel des Reglers, hier nicht änderbar",
     "global.master_out": "MASTER regelt",
     "global.master_out_hint": "L = R (ab Werk): Ausgang L und R auf dem Pegel des Reglers. L + R: jeder zusätzlich mit seiner Lautstärke hier, der Regler hält das Verhältnis. Oder ein Ausgang allein: die anderen folgen dann nur ihrer Lautstärke hier. Ein Wechsel ändert keinen Pegel: der Regler wartet, bis er auf ihren Pegel gedreht wird.",
     "global.volumes_note": "Die eigene Lautstärke von FX Return und Ausgängen: 100 ist die Buchse wie ab Werk, 50 sind −12 dB. Eingang und Aux In haben ihre Pegel unter Ein / Aus.",
@@ -11471,6 +11476,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.vol_out_l": "Uscita L",
     "global.vol_out_r": "Uscita R",
     "global.vol_send": "FX send",
+    "global.vol_on_master": "Lo imposta MASTER: il livello della manopola, non si cambia qui",
     "global.master_out": "MASTER regola",
     "global.master_out_hint": "L = R (di fabbrica): Uscita L e R al livello della manopola. L + R: ognuna anche al suo volume qui, la manopola mantiene il rapporto. O un'uscita sola: le altre seguono solo il loro volume qui. Cambiarlo non sposta nessuna uscita: la manopola aspetta di essere girata fino al loro livello.",
     "global.volumes_note": "Il volume del FX return e delle uscite: 100 è il jack così com'è, 50 è −12 dB. L'ingresso e l'aux in hanno i loro livelli in In / Out.",

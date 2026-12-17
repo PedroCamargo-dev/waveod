@@ -180,7 +180,9 @@
                                                played without storing them (0x1F00002A), 24: the modulated
                                                parameters in the meters, the scenes' blocks and values in the rig
                                                and EDIT_SCENE_FILL (wv_rig_msgs.c), 25: the global EQ's profiles
-                                               (0x1F00002B; the settings 45 and 46) */
+                                               (0x1F00002B; the settings 45 and 46), the jacks' volumes (settings
+                                               97, 99..101, and 44's targets), the ADSR's Pick mode and the EQ
+                                               profile functions (the Studio offers those to 25 on) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };

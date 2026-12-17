@@ -77,7 +77,8 @@ An ADSR in PICK mode listens to the guitar at the chain's input (the block the e
   older builds.
 - **On the pedal:** the mode Pick adds Pick level to the row of Hold time. The overview's card says "Starts with
   picks".
-- **In waveod Studio:** the mode knob has Pick, which shows the Pick level knob; the drawing is a one shot's.
+- **In waveod Studio:** the mode knob has Pick, which shows the Pick level knob; the drawing is a one shot's. A
+  pedal before protocol 25 (which would play it as HOLD) is not offered Pick, unless the ADSR has it already.
 - **Cost:** a peak over the block and a few compares per ADSR in PICK mode.
 
 (A PICK modulator, a value per pick from how hard it was, was tried and dropped: an envelope with a slow release does

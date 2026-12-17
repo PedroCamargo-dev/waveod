@@ -19,15 +19,16 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   `L`, `R` ou `Send`, e as outras saídas passam a seguir só o volume da tela. Trocar não muda
   o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`MASTER
   held at 65`, `Turn MASTER to 65 to take over.`) até ser girado ao nível da saída que ele passa a controlar, mesmo depois de desligar
-  e ligar o pedal. Também no waveod Studio, Global › `Volumes`. Ver [docs/io_volume.md](docs/io_volume.md).
+  e ligar o pedal. Também no waveod Studio, Global › `Volumes`, onde uma saída que só o MASTER define mostra o
+  nível do knob, em cinza (`MASTER sets it`); um pedal com um waveod mais antigo não tem essa seção. Ver [docs/io_volume.md](docs/io_volume.md).
 - Dez perfis para o EQ geral, e a escolha das saídas em que ele age. Cada perfil é um EQ inteiro com nome (para o
   PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,
   `Rename` ou `Copy to...` para outro. Os perfis são globais, não por preset. As funções
   de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −` trocam pelo pé. `Outputs`
   põe o EQ em `L`, `R` e/ou `SEND` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
   e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
-  parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`. Ver
-  [docs/eq_profiles.md](docs/eq_profiles.md).
+  parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`; o Studio só
+  oferece as funções de perfil de EQ a um pedal que as tem. Ver [docs/eq_profiles.md](docs/eq_profiles.md).
 - Pro EQ, um efeito novo em EQ: a EQ global como um bloco que pode ir em qualquer ponto da cadeia. O mesmo low cut,
   low shelf, quatro bandas, high shelf, high cut e level, com os mesmos filtros. Um bloco tem 15 knobs, então o Q
   fica fixo em 0,71 (o padrão da EQ global); os cortes mostram `Off` no extremo e uma banda em 0 dB fica de fora.
@@ -37,7 +38,7 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - O **ADSR** tem um modo novo, **Palhetada**: como o Disparo único, mas cada nota palhetada na guitarra acima do
   `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois (um "auto whammy" que sempre chega
   no mesmo lugar); os gatilhos de footswitch e MIDI continuam disparando também. No waveod Studio também. Versões
-  anteriores leem um ADSR no modo Palhetada como Segurando. Um `Nível da palhetada` de 0 dB continua 0 dB quando o
+  anteriores leem um ADSR no modo Palhetada como Segurando, então o Studio não oferece Palhetada a elas. Um `Nível da palhetada` de 0 dB continua 0 dB quando o
   preset é carregado de novo (as primeiras versões com Palhetada o liam de volta como -40 dB).
 - O waveod Studio importa os presets do firmware original: **Importar…** também aceita os arquivos `.prst` que o
   editor original exporta. Antes de gravar qualquer coisa, ele lista cada bloco do preset e o que toca no lugar
