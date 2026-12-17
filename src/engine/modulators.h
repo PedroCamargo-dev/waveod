@@ -30,7 +30,8 @@ void mods_set(const struct preset_mods *mods, const struct mod_route *routes, in
 /* Start every modulator again from its start (a preset was loaded). */
 void mods_restart(void);
 
-/* Interrupt: one block. `in` = the guitar at the chain's input (interleaved stereo, for ENV), beat_ms the tempo. */
+/* Interrupt: one block. `in` = the guitar at the chain's input (interleaved stereo, for ENV and the ADSR's picks), beat_ms
+   the tempo. */
 void mods_run(struct chain *c, const float *in, int frames, uint32_t beat_ms);
 
 /* The value of modulator i now, 0..1 (for the screens). */
@@ -57,6 +58,13 @@ void mods_tap(int mod);
 int mods_active(int i);
 int mods_stage(int i);                  /* enum mod_stage of modulator i's ADSR (the drawings) */
 
+/*
+ * The pick detector (an ADSR in PICK mode): a block whose peak reaches the ADSR's `thresh` dB and is 6 dB over the
+ * input's level followed so far (5 ms up, 80 ms down) is a pick, at most one per 30 ms.
+ */
+#define PICK_RISE    2.0f               /* a pick's block over the level followed (6 dB) */
+#define PICK_GUARD_MS 30
+
 /* An ADSR stage's bend at x 0..1 (its curve c, -100..100), as the engine plays it: 0 at 0, 1 at 1. */
 float mod_bend(int c, float x);
 
@@ -78,6 +86,9 @@ struct mod_state {
     uint8_t open;                       /* the gate as this modulator holds it (HOLD, LATCH) */
     float start;                        /* the value the stage started from */
     float t;                            /* samples into the stage */
+    /* the pick detector (ADSR in PICK mode) */
+    float slow;                         /* the input's level, followed in 5 ms up, 80 ms down */
+    uint32_t since;                     /* samples since the last pick */
 };
 void mod_reset(struct mod_state *s, const struct preset_mod *m);
 float mod_step(struct mod_state *s, const struct preset_mod *m, const float *in, int frames, uint32_t beat_ms);

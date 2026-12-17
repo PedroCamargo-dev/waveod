@@ -51,6 +51,8 @@ void test_wvpresets(void);
 void test_scenes(void);
 void test_controls(void);
 void test_autocab(void);
+void test_io_volume(void);
+void test_eq_profile(void);
 void test_break_module(uint32_t id);  /* an effect whose module does not load (test_scenes.c's engine), 0 = none */
 void test_latency(void);
 void test_cabir(void);
@@ -59,6 +61,7 @@ void test_blocks_catalog(void);
 void test_mods(void);
 void test_drives(void);
 void test_chorus(void);
+void test_pro_eq(void);
 void test_modfx(void);
 void test_delay(void);
 void test_reverb(void);

@@ -5,6 +5,7 @@
 #include "model/control.h"
 #include "model/drum_names.h"
 #include "model/drum_user.h"
+#include "model/eq_profile.h"
 #include "model/settings.h"
 #include "model/tempo.h"
 #include "platform/sdram.h"
@@ -251,6 +252,16 @@ static void run(struct ui_ctx *ui, int fn)
             preset_key_press(ui, 0);        /* the active preset again */
     } else if (fn >= FSF_SLOT1 && fn <= FSF_SLOT12) {
         rig_toggle(r, fn - FSF_SLOT1);
+        ui_changed();
+    } else if (fn == FSF_EQ_NEXT || fn == FSF_EQ_PREV || (fn >= FSF_EQ_1 && fn <= FSF_EQ_10)) {
+        if (fn >= FSF_EQ_1)
+            eq_profile_select(fn - FSF_EQ_1);
+        else
+            eq_profile_step(fn == FSF_EQ_NEXT ? 1 : -1);
+        char name[EQ_PROFILE_NAME + 1], text[48];
+        eq_profile_name(eq_profile_active(), name);
+        lv_snprintf(text, sizeof text, T(MSG_FSKEYS_EQ_TOAST), eq_profile_active() + 1, name);
+        ui_toast(text);
         ui_changed();
     }
 }

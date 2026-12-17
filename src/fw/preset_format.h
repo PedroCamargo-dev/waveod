@@ -45,6 +45,8 @@ enum fs_function {
     FSF_BANK_UP = 9, FSF_BANK_DOWN = 10, FSF_PRESET_UP = 11, FSF_PRESET_DOWN = 12, FSF_PRESET_A = 13,
     FSF_PRESET_D = 16, FSF_BANK_MENU = 17, FSF_DRUM_NEXT = 18, FSF_DRUM_PREV = 19, FSF_EXP_AB = 20,
     FSF_MODE = 23, FSF_SLOT1 = 24, FSF_SLOT12 = 35,
+    /* waveod's (never in a record of the original's): the global EQ's profiles (model/eq_profile.h) */
+    FSF_EQ_PREV = 40, FSF_EQ_NEXT = 41, FSF_EQ_1 = 42, FSF_EQ_10 = 51,
 };
 
 struct exp_target {
@@ -259,14 +261,16 @@ struct preset_controls {
  *         start .. 0 straight .. +100 fast start) and starts from where the value is (no jump when it is
  *         triggered again). `trig`: HOLD = the gate is the key held (a tap plays it as a SHOT), LATCH = a press
  *         opens it, the next closes it, SHOT = a press plays A, D, `hold` ms at the sustain, then R. `retrig` 1 =
- *         a new attack starts from 0.
+ *         a new attack starts from 0. PICK = every pick at the chain's input reaching `thresh` dB plays it as a
+ *         SHOT (its keys too).
  */
 #define MOD_COUNT 4
 #define MOD_STEPS 16
 #define MOD_ADSR_MS 10000                   /* longest ADSR stage */
 enum mod_type { MOD_OFF, MOD_LFO, MOD_ENV, MOD_SEQ, MOD_ADSR, MOD_TYPES };
+#define MOD_DB_MIN (-60)                    /* the lowest pick level (an ADSR's thresh), dB */
 enum mod_shape { MS_SINE, MS_TRIANGLE, MS_SQUARE, MS_SAW_UP, MS_SAW_DOWN, MS_RANDOM, MS_SMOOTH, MS_SHAPES };
-enum mod_trig { MT_HOLD, MT_LATCH, MT_SHOT, MT_COUNT };
+enum mod_trig { MT_HOLD, MT_LATCH, MT_SHOT, MT_PICK, MT_COUNT };
 
 struct preset_mod {
     uint8_t type;                       /* enum mod_type */
@@ -285,6 +289,7 @@ struct preset_mod {
     uint8_t trig;                       /* ADSR: enum mod_trig */
     int8_t curve[3];                    /* ADSR: attack, decay, release, -100..100 */
     uint8_t retrig;                     /* ADSR: 1 = a new attack starts from 0 */
+    int8_t thresh;                      /* ADSR (PICK mode): dB a pick must reach, MOD_DB_MIN..0 */
 };
 
 struct preset_mods {

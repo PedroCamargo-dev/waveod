@@ -34,6 +34,8 @@ enum wvfx_menu {
 #define WVFX_FMT_NUMBER  0x00                   /* the value, no decimals */
 #define WVFX_FMT_SIGNED  0xF0                   /* "+40", "0", "-40" */
 #define WVFX_FMT_DEGREES 0xF1                   /* "30°" */
+#define WVFX_FMT_OFF_AT_MAX 0xF2                /* "Off" at the maximum, "8000 Hz" below it (a high cut) */
+#define WVFX_FMT_OFF_AT_MIN 0xF3                /* "Off" at the minimum, "80 Hz" above it (a low cut) */
 
 struct wvfx_param {
     const char *name;

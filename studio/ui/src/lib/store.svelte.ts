@@ -9,7 +9,7 @@ import { i18n, t, tn, type Choice, type MsgKey, isText } from './i18n.svelte';
 import { EDIT } from './types';
 import type {
   BlockClip, CatalogItem, CtlTable, EditResult, Favorite, Hello, LinkStatus, ModSettings, PackChoice, PackPlan, Param, PresetDetail, PresetEntry,
-  Progress, Rig,
+  NativeBlock, Progress, Rig,
 } from './types';
 import { stepped, valueText } from './format';
 import { DST, RP, SRC, movesTo, routeInsert, type RouteShape } from './route';
@@ -30,6 +30,7 @@ export interface DialogSpec {
   text: string;
   actions: { id: string; label: string; kind?: 'primary' | 'danger' }[];
   input?: { value: string; max: number };     // a line to type (askText); Enter = the primary action
+  list?: { text: string; warn?: boolean }[];   // lines under the text (an original preset's blocks)
 }
 
 const POLL_MS = 450;
@@ -40,6 +41,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** nothing stored there: an empty place, or one of the original's that the factory left empty */
 export const isVacant = (p: PresetEntry | undefined) => !p || p.place === 2 || p.origin === 2;
+
+/** one block of an original preset (.prst) as the import dialog lists it (waveod_studio/native.py survey) */
+export function nativeLine(b: NativeBlock): { text: string; warn: boolean } {
+  const id = '0x' + b.id.toString(16).toUpperCase().padStart(8, '0');
+  const where = b.position < 0 ? t('store.native_off_chain') : '';
+  const what = b.status === 'exact'
+    ? (b.note === 'clone' ? t('store.native_clone', { name: b.name })
+      : b.note === 'ir' ? t('store.native_ir', { name: b.name }) : b.name)
+    : t(('store.native_' + b.status) as MsgKey, { id, name: b.name });
+  return { text: `${b.menu} · ${what}${where}`, warn: b.status !== 'exact' };
+}
 
 /** whether the routing has this diamond now */
 function jointShown(r: Rig, which: JointName) {
@@ -1215,12 +1227,28 @@ class Studio {
       return;
     }
     const to = this.presets[index];
-    if (!isVacant(to) || (this.rig?.index === index && this.rig.dirty)) {
+    const over = !isVacant(to) || (this.rig?.index === index && this.rig.dirty);
+    const overText = () => t('store.import_over_text', {
+      name: f.name || t('ctl.unnamed'), file: f.file, label: presetLabel(index), old: to?.name || t('ctl.unnamed'),
+      live: this.rig?.index === index && this.rig.dirty ? t('store.import_live_lost') : '' });
+    if (f.native) {
+      // an original preset: what each of its blocks becomes here, always shown before anything is written
+      const list = (f.blocks_report ?? []).map(nativeLine);
+      const bad = list.filter((l) => l.warn).length;
+      const id = await this.ask({
+        title: t('store.native_title', { label: presetLabel(index) }),
+        text: [t('store.native_text', { name: f.name || t('ctl.unnamed'), file: f.file }),
+               bad ? t('store.native_some', { n: bad, total: list.length }) : t('store.native_all'),
+               over ? overText() : ''].filter(Boolean).join(' '),
+        list,
+        actions: [{ id: 'go', label: t('store.import'), kind: over ? 'danger' : 'primary' },
+                  { id: 'cancel', label: t('common.cancel') }],
+      });
+      if (id !== 'go') return;
+    } else if (over) {
       const id = await this.ask({
         title: t('store.import_over_title', { label: presetLabel(index) }),
-        text: t('store.import_over_text', { name: f.name || t('ctl.unnamed'), file: f.file, label: presetLabel(index),
-                                            old: to?.name || t('ctl.unnamed'),
-                                            live: this.rig?.index === index && this.rig.dirty ? t('store.import_live_lost') : '' }),
+        text: overText(),
         actions: [{ id: 'go', label: t('store.import'), kind: 'danger' }, { id: 'cancel', label: t('common.cancel') }],
       });
       if (id !== 'go') return;

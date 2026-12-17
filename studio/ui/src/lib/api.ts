@@ -3,7 +3,7 @@
 // captured from the emulated pedal (demo.ts).
 
 import type {
-  CloneSlot, ControlsData, CtlTable, DumpDone, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
+  CloneSlot, ControlsData, CtlTable, DumpDone, EqProfiles, FirmwareFile, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult,
@@ -108,6 +108,9 @@ export interface Backend {
   // the GLOBAL screen (protocol 9)
   settings(): Promise<SettingsReply>;
   setSettings(changes: SettingChanges): Promise<SettingsReply>;
+  /** protocol 25: the global EQ's profiles (null: an older waveod); op 1 renames `profile`, op 2 copies the EQ
+   *  playing into it */
+  eqProfiles(op?: number, profile?: number, name?: string): Promise<EqProfiles | null>;
   // flash dumps (read only)
   dumpFlash(kind: 'all' | 'boot'): Promise<DumpDone | null>;
   pickDump(): Promise<DumpDone | null>;
@@ -223,6 +226,7 @@ interface PyApi {
   t3k_open(url: string): Promise<void>;
   settings(): Promise<SettingsReply>;
   set_settings(changes: SettingChanges): Promise<SettingsReply>;
+  eq_profiles(op: number, profile: number, name: string | null): Promise<EqProfiles | null>;
   dump_flash(kind: string): Promise<DumpDone | null>;
   pick_dump(): Promise<DumpDone | null>;
   cancel_task(): Promise<null>;
@@ -354,6 +358,7 @@ class PyBackend implements Backend {
   async t3kOpen(url: string) { await this.api.t3k_open(url); }
   settings() { return this.api.settings(); }
   setSettings(changes: SettingChanges) { return this.api.set_settings(changes); }
+  eqProfiles(op = 0, profile = 0, name?: string) { return this.api.eq_profiles(op, profile, name ?? null); }
   dumpFlash(kind: 'all' | 'boot') { return this.api.dump_flash(kind); }
   pickDump() { return this.api.pick_dump(); }
   async cancelTask() { await this.api.cancel_task(); }

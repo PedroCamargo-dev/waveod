@@ -2,6 +2,50 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
+## Unreleased
+
+- The tuner reads a bass: one note from 25 Hz up, below a five-string's low B (it stopped at 52 Hz, so a bass's low E
+  showed nothing). Only the notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50; every other
+  note reads as before, and the six-string view works as before (to tune a bass, turn it off: a bass string's
+  harmonics can bring it up). See [docs/tuner_low.md](docs/tuner_low.md).
+- Volumes for every jack: Settings › `Input and output` › `Volumes` (tap the group again) gives the input, FX
+  return, AUX IN, Out L, Out R and FX send a volume of their own, 0 to 100 (100 is the jack as it comes, 50 is
+  −12 dB). They work with the plain I/O, where the FX loop jacks are the FX Loop block's, and with the expanded I/O,
+  where rows of the chain start or end at the FX return, the FX send or the aux in; the screen says which, and tags
+  the jack a row uses. The bar at the top chooses what the **MASTER** knob turns: `L = R` (as the pedal comes, Out L
+  and Out R both at the knob's level), `L + R` (each output also at its volume, the knob keeping the ratio between
+  them), or `L`, `R` or `Send` alone, the other outputs then following only their volume on the screen. Changing it moves no output: an output leaving the knob keeps its level as its volume, and the knob waits
+  (`Turn MASTER to 65 to take over`) until it is turned to the level of the output it takes. Also in waveod Studio,
+  Global › `Volumes`. See [docs/io_volume.md](docs/io_volume.md).
+- Ten output EQ profiles, and the outputs the EQ is on. Each profile is a whole EQ with a name (for the PA, the
+  headphones, a room); the chip at the top left of the EQ screen, or **SAVE**, opens them: play one, `Rename` it
+  or `Copy to...` another. The profiles are global, not per preset. The footswitch and MIDI functions
+  `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −` switch from the floor. `Outputs` puts the EQ
+  on `L`, `R` and/or `SEND` (`L + R` as before); EQ on the send is only recommended when it is used as an output,
+  and the screen says so. Every change of the EQ now glides instead of jumping, so a profile can be switched while
+  playing; held still on `L + R` the EQ is the original's, bit for bit. Also in waveod Studio, Global ›
+  `Output EQ`. See [docs/eq_profiles.md](docs/eq_profiles.md).
+- Pro EQ, a new effect in EQ: the global EQ as a block you can put anywhere in the chain. The same low cut, low
+  shelf, four bands, high shelf, high cut and level, with the same filters. A block has 15 knobs, so the Q is fixed
+  at 0.71 (the global EQ's default); the cuts read `Off` at their far end and a band at 0 dB is left out. It comes
+  with the firmware.
+- waveod Studio: a new version of the app could open with the previous one's page, kept in the window's cache,
+  and miss its new screens. The cache is now emptied whenever the page changes.
+- The **ADSR** has a new mode, **Pick**: like One shot, but every note you pick on the guitar over `Pick level`
+  (-40 dB) plays its shape, whatever the note does after (an "auto whammy" that always lands in the same place);
+  footswitch and MIDI triggers still play it too. In waveod Studio too. Older builds read an ADSR in Pick mode as
+  While held.
+- waveod Studio imports the original firmware's presets: **Import…** also takes the `.prst` files the original
+  editor exports. Before anything is written it lists each block of the preset and what plays there on this pedal:
+  the same effect, the menu's first effect with its default values when the pedal has no such effect, or nothing;
+  the blocks that play a Clone capture or a user IR are marked, since they play what this pedal holds in that slot.
+  Name, style, volume, BPM, the chain, every knob, the quick knobs, EXP, CTRL and the footswitch functions come
+  across; the chain is in series, as on the original. See [docs/native_presets.md](docs/native_presets.md).
+- Everything the new screens set can be reached without the touchscreen: hold the MENU knob on a settings group to
+  open its screen (Tuner, and `Input and output` for the volumes; a push still shows its next settings); on
+  `Volumes` the MENU knob also stops on what MASTER turns (push it, or turn knob 1, to change it); on the output EQ
+  it stops on the profile chip after Level (push it for the profiles).
+
 ## v0.5.0
 
 A new look on the pedal and in waveod Studio, with colour themes; presets that can be deleted, Auto cab and the

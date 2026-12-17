@@ -122,7 +122,18 @@ export interface PresetDetail {
 }
 
 /** a .wvp or .wvpack picked for import */
-export interface PresetFile { path: string; file: string; name: string; blocks: number; pack?: boolean }
+export interface PresetFile {
+  path: string; file: string; name: string; blocks: number; pack?: boolean;
+  native?: boolean; blocks_report?: NativeBlock[];          // a preset of the original firmware (.prst)
+}
+
+/** what one block of an original preset becomes on the pedal (waveod_studio/native.py survey):
+ *  exact (the same effect), routing (the original's Split / Path B / Merge: waveod's routing took their place),
+ *  missing (a waveod effect not installed), replaced (the menu's first effect with its defaults), dropped */
+export interface NativeBlock {
+  slot: number; position: number; menu: string; id: number; on: boolean; name: string;
+  status: 'exact' | 'routing' | 'missing' | 'replaced' | 'dropped'; note: '' | 'clone' | 'ir';
+}
 
 /** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
 export interface ExportDone { file: string; pack: boolean; clones: number; irs: number; modules: number; missing: string[] }
@@ -444,7 +455,9 @@ export interface ModSettings {
   type: 'off' | 'lfo' | 'env' | 'seq' | 'adsr'; shape: string; sync: number; rate: number; steps: number; phase: number;
   glide: number; sens: number; attack: number; release: number; step: number[];
   // ADSR (wvpreset.mods): decay / hold ms, sustain 0..100, trig, curves [attack, decay, release] -100..100, retrig
-  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot'; curve?: number[]; retrig?: number;
+  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot' | 'pick'; curve?: number[]; retrig?: number;
+  // an ADSR's pick level in PICK mode, dB
+  thresh?: number;
 }
 export interface ControlsData {
   index: number;
@@ -467,6 +480,8 @@ export interface DumpDone { file: string; size: number; seconds: number; summary
 export interface Setting { value: number; min: number; max: number; step: number; ro: boolean }
 /** protocol.Pedal.settings: each setting by name (protocol.SETTING_IDS), the global EQ's 31 parameters as eq */
 export interface SettingsReply { eq: Setting[]; [name: string]: Setting | Setting[] }
+/** protocol 25: the global EQ's profiles (model/eq_profile.h): the one playing and each one's switch and name */
+export interface EqProfiles { playing: number; profiles: { on: boolean; name: string }[] }
 export type SettingChanges = Record<string, number | Record<number, number>>;
 // ---------------------------------------------------------------- user IRs (waveod_studio/irs.py)
 export interface IrSlot { slot: number; name: string; used: boolean; samples: number[] | null }

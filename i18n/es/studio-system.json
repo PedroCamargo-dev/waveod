@@ -328,5 +328,21 @@
   "studio.perf.bench_file": "Un archivo va solo a la RAM y se vuelve a leer del disco en cada medición; la fuente .c de un bloque la compila antes el SDK (src/sdk/wvfx.h). Con <b>Vigilar</b>, cada vez que se guarda el archivo se vuelve a medir: edita, guarda, compara.",
   "studio.perf.runs": "Efectos medidos",
   "studio.perf.blocks_label": "Bloques",
-  "studio.pedal.sub": "El propio pedal: su firmware, su memoria, su latencia"
+  "studio.pedal.sub": "El propio pedal: su firmware, su memoria, su latencia",
+  "studio.global.card_volumes": "Volúmenes",
+  "studio.global.vol_input": "Entrada",
+  "studio.global.vol_return": "FX return",
+  "studio.global.vol_aux": "Aux in",
+  "studio.global.vol_out_l": "Salida L",
+  "studio.global.vol_out_r": "Salida R",
+  "studio.global.vol_send": "FX send",
+  "studio.global.master_out": "MASTER mueve",
+  "studio.global.master_out_hint": "L = R (de fábrica): Salida L y Salida R al nivel del knob. L + R: cada una también a su volumen aquí, el knob manteniendo la proporción. O una salida sola: las demás siguen solo su volumen aquí. Cambiarlo no mueve ninguna salida: el knob espera a que lo gires hasta su nivel.",
+  "studio.global.volumes_note": "El volumen de cada jack: 100 es el jack tal cual, 50 es −12 dB. La salida que MASTER mueve sola muestra el nivel del knob.",
+  "studio.eq.profiles": "Perfiles",
+  "studio.eq.profile_title": "Usar el perfil {n} (doble clic en el activo para renombrarlo)",
+  "studio.eq.rename": "Renombrar",
+  "studio.eq.copy_to": "Copiar a…",
+  "studio.eq.outputs": "Salidas",
+  "studio.eq.send_note": "El EQ en SEND solo se recomienda si el Send se usa como salida: como envío de un FX loop, cambia lo que entra en el loop."
 }

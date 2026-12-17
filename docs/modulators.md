@@ -1,7 +1,7 @@
 # Modulators
 
 Four modulators per preset (MOD 1-4) move any parameter of its blocks on their own: an LFO, an envelope that
-follows the guitar, or a step sequencer. They are keys of the control table like the pedals: a modulator's
+follows the guitar, a step sequencer, or an ADSR (which picks on the guitar can play). They are keys of the control table like the pedals: a modulator's
 parameter links go from their `off` value (the modulator at 0) to their `on` value (at 1) along a curve, and one
 modulator may move any number of parameters.
 
@@ -10,7 +10,7 @@ modulator may move any number of parameters.
 | LFO | a shape repeating: sine (from its bottom), triangle, square, saw up / down, random (a new value each cycle), smooth random | rate 0.05-20 Hz or synced to a note division of the tempo (1/1 .. 1/16, dotted, triplets); start phase |
 | ENVELOPE | the guitar's level at the chain's input, -60 dB .. 0 dB (plus the sensitivity) | sensitivity -20..+40 dB, attack, release |
 | SEQUENCE | 1-16 steps of 0..100 % one after the other | rate (a step per 1 / rate s) or synced (a step per division); glide (% of a step) |
-| ADSR | 0 at rest; when a key triggers it: up to 1 (attack), down to the sustain (decay), there while the gate is open, back to 0 (release) | attack, decay, release, hold 0-10 s; sustain 0-100 %; a curve per stage (-100 slow start .. 0 straight .. +100 fast start); trigger mode; retrigger from 0 or from where it is |
+| ADSR | 0 at rest; when a key triggers it: up to 1 (attack), down to the sustain (decay), there while the gate is open, back to 0 (release) | attack, decay, release, hold 0-10 s; sustain 0-100 %; a curve per stage (-100 slow start .. 0 straight .. +100 fast start); trigger mode (HOLD, LATCH, ONE SHOT, PICK); retrigger from 0 or from where it is; PICK's level -60..0 dB |
 
 They restart when the preset loads, so an LFO or a sequence starts from the same place every time; an ADSR goes back
 to rest and lets go of the keys that held it.
@@ -32,6 +32,7 @@ Then the trigger mode decides:
   a ONE SHOT.
 - **LATCH**: a press opens it, the next one closes it.
 - **ONE SHOT**: a press plays attack, decay, `hold` ms at the sustain, then the release, however long the key is held.
+- **PICK**: a ONE SHOT that each pick on the guitar plays (see below); a key plays it too.
 
 Each stage starts from the value where it is, so triggering it again in the release (or letting go in the attack)
 does not jump; an attack from part way up takes the part of its time left to go (the same slope). With *retrigger
@@ -57,6 +58,28 @@ from 0* a new attack starts at the bottom. Stages shorter than a block (1.45 ms)
   trigger does nothing until it is an ADSR).
 - **In waveod Studio:** the same, with the shape drawn and dragged (below). Scripts use `wvpreset` / `controls`
   (`Preset.set_mods`, `Link(..., MOD_TRIG, -1, mod)`).
+
+## Picks: the ADSR's PICK mode
+
+An ADSR in PICK mode listens to the guitar at the chain's input (the block the envelope reads) with a pick detector
+(`pick_detect`, `engine/modulators.c`):
+
+- **A pick** is a block whose peak reaches `thresh` dB and is at least 6 dB over the level followed so far (a peak
+  follower, 5 ms up, 80 ms down). So a note picked from silence counts, and so does a pick on a note still ringing
+  once it has come down 6 dB from its attack; a steady or slowly dying note does not. At most one pick per 30 ms, so
+  the attack's own first blocks are not picks again.
+- **Each pick plays it as a ONE SHOT** (`trig` 3): attack, decay, `hold` ms at the sustain, release, however long the
+  note rings. A pick in the middle attacks again (from where it is, or from 0 with retrigger from 0). A key that
+  triggers it plays it too. The other modes ignore picks.
+- **The format:** the PICK level takes byte 27 of the ADSR's entry, which was 0 (a 0 there reads as the default
+  -40 dB); mode 3 reads as HOLD in older builds.
+- **On the pedal:** the mode Pick adds Pick level to the row of Hold time. The overview's card says "Starts with
+  picks".
+- **In waveod Studio:** the mode knob has Pick, which shows the Pick level knob; the drawing is a one shot's.
+- **Cost:** a peak over the block and a few compares per ADSR in PICK mode.
+
+(A PICK modulator, a value per pick from how hard it was, was tried and dropped: an envelope with a slow release does
+the same job better.)
 
 ## How it works
 
@@ -100,8 +123,8 @@ the modulators screen (`ui/screens/scr_mods.c`) on it; an ADSR's card names its 
     times, or "NO TRIGGER" while no key triggers it.
 - **The rows below:** TYPE, then by type SHAPE, SYNC (FREE or a division), RATE (Hz, when free),
   START PHASE / SENSITIVITY, ATTACK, RELEASE / SYNC, RATE, STEPS, GLIDE and one row per step /
-  MODE (HOLD, LATCH, ONE SHOT), ATTACK, ATTACK CURVE, DECAY, DECAY CURVE, SUSTAIN, HOLD TIME
-  (ONE SHOT only), RELEASE, RELEASE CURVE, RETRIGGER (FROM WHERE IT IS / FROM 0). Times 0-10 s, finer when
+  MODE (HOLD, LATCH, ONE SHOT, PICK), ATTACK, ATTACK CURVE, DECAY, DECAY CURVE, SUSTAIN, HOLD TIME
+  (ONE SHOT and PICK), RELEASE, RELEASE CURVE, RETRIGGER (FROM WHERE IT IS / FROM 0), PICK LEVEL (PICK only). Times 0-10 s, finer when
   short; curves in steps of 5 (STRAIGHT = 0). Knob 1 turns a value, MENU press steps it up.
 - **An ADSR's triggers:** a TRIGGER row per key that triggers it (TRIGGER · PRESET / STOMP / SCENES for a
   footswitch's, in that mode): the key and when; knob 1 turns a footswitch's when (WHILE HELD, PRESS,
@@ -155,6 +178,9 @@ Presets › Controls… (or Controls in the chain's bar), then **Modulators** at
   - random in range, a value per cycle;
   - the sequencer's steps and glide;
   - the envelope at -20 dB and back to 0 in silence;
+  - the ADSR in PICK mode: under its level nothing, a pick starts the attack and plays it through as a ONE SHOT
+    while the note still rings, a new pick on a ringing note attacks again, a key plays it, the other modes ignore
+    picks; through waveod's format (mode 3, byte 27);
   - the ADSR: held / let go at their times, the curves, triggered again in the release (no jump) and from 0, a tap,
     SHOT, LATCH, a press and release in one block, stages shorter than a block, triggers from before a reset;
   - the chunk through waveod's format (an ADSR and its trigger link too; what older builds skip; a block removed

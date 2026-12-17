@@ -65,6 +65,14 @@ To use only the one-note tuner, set Settings › `Tuner` › `Six-string view` t
 Tuner › Six-string view): the six columns never show, whatever you strum. That is for instruments and tunings the
 six columns are not made for, such as a seven-string guitar.
 
+### Tuning a bass
+
+The tuner reads one note from 25 Hz up, enough for a bass's low E (41 Hz), a five-string's low B (31 Hz) and a
+four-string tuned down to A. Set Settings › `Tuner` › `Six-string view` to `Off` first (or, in waveod Studio,
+Global › Tuner › Six-string view): the six columns are made for a guitar's open strings, and a bass string's
+harmonics can bring them up now and then. The notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50, because a note
+that low needs more time to be measured.
+
 ### How to open the tuner
 
 - Step on **A** and **B** together (as the pedal comes: an action of every preset, in every mode; see

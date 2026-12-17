@@ -14,8 +14,15 @@
  * Hold to flatten (the bar's first pill): every gain to 0 dB, both cuts off, the level to 50; the frequencies,
  * widths and switches stay. The pill then reads Undo, which puts the EQ back as it was (until the next change).
  *
- * Controls: MENU turns = stage, knobs 1-3 = frequency / width (Q) / gain (the level on the last stage), MENU press =
- * stage on / off, EFX = whole EQ on / off, CTRL = spectrum on / off, EXIT or GLOBAL = back.
+ * The profiles (model/eq_profile.h): a chip at the card's top left names the one playing ("3 · FRFR", and the
+ * outputs when they are not L + R); a tap on it (or SAVE) raises a sheet with the ten profiles (a tap plays one; the
+ * EQ glides there), the outputs the EQ is on (L, R, SEND: any of them, at least one; with SEND an amber note says
+ * it is meant for a Send used as an output, as an FX loop's send it would colour the loop), and Rename (the
+ * keyboard) and Copy to... (the EQ playing into the profile tapped next, its name kept). The sheet: MENU turns and
+ * presses, EXIT or SAVE = Close. Without touch: MENU onto the chip and press it, or SAVE.
+ *
+ * Controls: MENU turns = stage (and, after Level, the profile chip), knobs 1-3 = frequency / width (Q) / gain (the
+ * level on the last stage), MENU press = stage on / off (on the chip: the profiles), EFX = whole EQ on / off, CTRL = spectrum on / off, SAVE = the profiles, EXIT or GLOBAL = back.
  * Touch: tap a handle or the level = select it, hold a handle = that stage on / off; drag a handle = frequency
  * sideways, gain up / down (a stage that is off comes on); the bar's pills: hold the first to flatten (tap it for
  * Undo), tap Spectrum, tap EQ on / off; drag a dock card sideways = turn its knob; ‹ = back. Changes are heard at
@@ -24,13 +31,17 @@
 #include "dsp/fmath.h"
 #include "dsp/global_eq.h"
 #include "dsp/pitch.h"
+#include "model/eq_profile.h"
 #include "model/globals.h"
+#include "model/rig.h"
 #include "ui/i18n.h"
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
 #include "ui/widgets/analyzer.h"
 #include "ui/widgets/dock.h"
+#include "ui/widgets/segs.h"
+#include "ui/widgets/sheet.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 #include "platform/sdram.h"
@@ -55,6 +66,22 @@
 #define BD_TOP    10                        /* the spectrum's picture from the card's top and bottom (138 rows) */
 #define C_HANDLE  C_PICKED_BG               /* a stage that is on */
 #define STAGES    9
+#define CHIP_X    6                         /* the profile chip, at the card's top left */
+#define P_COLS    5                         /* the sheet: profiles in 2 rows of 5 */
+#define P_GAP     6
+#define P_W       ((UI_W - 2 * SHEET_PAD - (P_COLS - 1) * P_GAP) / P_COLS)
+#define P_H       40
+#define OUT_Y     (SHEET_BODY_Y + 2 * P_H + P_GAP + 10)
+#define OUT_H     34
+#define NOTE_Y    (OUT_Y + OUT_H + 6)
+#define ACT_Y     (NOTE_Y + 18 + 6)
+#define ACT_H     36
+#define SHEET_H   (ACT_Y + ACT_H + SHEET_BOTTOM)
+#define ACTS      2
+/* the sheet's cursor (MENU) and tap tags: the profiles, the outputs, the actions, Close */
+enum { SC_PROFILE = 0, SC_OUT = EQ_PROFILES, SC_ACT = SC_OUT + GEQ_OUTS, SC_CLOSE = SC_ACT + ACTS, SC_ITEMS };
+enum { ACT_RENAME, ACT_COPY };
+#define T_OUTSIDE 100
 #define BANDS     8                         /* stages with a handle (not the level) */
 
 struct stage {
@@ -96,6 +123,15 @@ static struct {
     /* what the graph shows now: redrawn only when one of these moves */
     float drawn[EQ_PARAMS];
     int drawn_on, drawn_sel, drawn_ok;
+    int profile;                            /* the profile the undo belongs to */
+    /* the profiles' chip and sheet */
+    lv_obj_t *chip, *chip_text;
+    struct sheet sh;
+    lv_obj_t *pcard[EQ_PROFILES], *pname[EQ_PROFILES];
+    lv_obj_t *out_label, *note, *act[ACTS], *act_text[ACTS];
+    struct segs outs;
+    int cursor, copying, reopen;
+    int on_chip;                            /* MENU's cursor is on the profile chip (between Level and Low cut) */
 } s SDRAM_BSS;
 
 static int knob_param(int stage, int knob)
@@ -382,6 +418,211 @@ static void graph_draw(lv_event_t *e)
     }
 }
 
+/* ---------------------------------------------------------------- the profiles */
+
+static void sheet_fill(struct ui_ctx *ui);
+
+/* "3 · FRFR", then the outputs when they are not L + R ("3 · FRFR · L SEND") */
+static void outs_text(unsigned outs, char *out, unsigned size)
+{
+    static const char *const names[GEQ_OUTS] = { "L", "R", "SEND" };
+    out[0] = 0;
+    for (int c = 0; c < GEQ_OUTS; c++)
+        if (outs & (1u << c))
+            lv_snprintf(out + strlen(out), size - (unsigned)strlen(out), "%s%s", out[0] ? " " : "", names[c]);
+}
+
+static void chip_refresh(struct ui_ctx *ui)
+{
+    char name[EQ_PROFILE_NAME + 1], text[64], outs[16];
+    int p = eq_profile_active();
+    eq_profile_name(p, name);
+    lv_snprintf(text, sizeof text, "%d \xC2\xB7 %s", p + 1, name);
+    if (ui->settings->eq_outs != GEQ_OUT_DEFAULT) {
+        outs_text(ui->settings->eq_outs, outs, sizeof outs);
+        lv_snprintf(text + strlen(text), sizeof text - strlen(text), " \xC2\xB7 %s", outs);
+    }
+    theme_set_text(s.chip_text, text);
+    int w = lv_text_get_width(text, (uint32_t)strlen(text), &font_label_14, 0) + 2 * LEVEL_PAD + 2 * RING;
+    lv_obj_set_width(s.chip, w);
+    theme_set_border(s.chip, s.on_chip ? C_PRIMARY : C_SURFACE);
+}
+
+static void open_sheet(struct ui_ctx *ui)
+{
+    s.copying = 0;
+    s.cursor = SC_PROFILE + eq_profile_active();
+    sheet_fill(ui);
+    sheet_open(&s.sh);
+}
+
+static void close_sheet(void)
+{
+    s.copying = 0;
+    sheet_close(&s.sh);
+}
+
+static void pick_profile(struct ui_ctx *ui, int i)
+{
+    char name[EQ_PROFILE_NAME + 1], text[64];
+    if (s.copying) {
+        s.copying = 0;
+        if (i == eq_profile_active())
+            return;
+        eq_profile_name(i, name);
+        lv_snprintf(text, sizeof text, T(eq_profile_copy(i) ? MSG_EQ_SAVE_FAILED : MSG_EQ_COPIED), name);
+        ui_toast(text);
+        return;
+    }
+    if (eq_profile_select(i) < 0)
+        ui_toast(T(MSG_EQ_SAVE_FAILED));
+}
+
+static void toggle_out(struct ui_ctx *ui, int c)
+{
+    unsigned outs = ui->settings->eq_outs ^ (1u << c);
+    if (!(outs & GEQ_OUT_ALL)) {
+        ui_toast(T(MSG_EQ_OUTS_ONE));       /* the EQ off is its own switch */
+        return;
+    }
+    ui->settings->eq_outs = (uint8_t)outs;
+    settings_apply(ui->settings);
+    settings_touch();
+}
+
+static void act(struct ui_ctx *ui, int a)
+{
+    (void)ui;
+    if (a == ACT_RENAME) {
+        close_sheet();
+        s.reopen = 1;
+        ui_name_eq(eq_profile_active());
+    } else {
+        s.copying = !s.copying;
+    }
+}
+
+/* item i of the sheet (the cursor's MENU press, or a tap) */
+static void sheet_do(struct ui_ctx *ui, int i)
+{
+    if (i == SC_CLOSE || i == T_OUTSIDE) {
+        close_sheet();
+    } else if (i >= SC_ACT) {
+        act(ui, i - SC_ACT);
+    } else if (i >= SC_OUT) {
+        s.copying = 0;
+        toggle_out(ui, i - SC_OUT);
+    } else {
+        pick_profile(ui, i - SC_PROFILE);
+    }
+    ui->rev++;
+}
+
+static void on_sheet(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP || !sheet_shown(&s.sh))
+        return;
+    if (g->tag != T_OUTSIDE && g->tag != SC_CLOSE)
+        s.cursor = g->tag;
+    sheet_do(ui, g->tag);
+}
+
+static void on_out(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind != GESTURE_TAP || !sheet_shown(&s.sh))
+        return;
+    s.cursor = SC_OUT + g->tag;
+    sheet_do(ui, SC_OUT + g->tag);
+}
+
+static void on_chip(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP)
+        open_sheet(ui);
+}
+
+/* the sheet as the profiles, the outputs and the cursor are now */
+static void sheet_fill(struct ui_ctx *ui)
+{
+    char name[EQ_PROFILE_NAME + 1], title[64];
+    int on = eq_profile_active();
+    for (int i = 0; i < EQ_PROFILES; i++) {
+        eq_profile_name(i, name);
+        theme_set_text(s.pname[i], name);
+        sheet_card_paint(s.pcard[i], i == on ? C_PICKED_BG : C_RAISED, s.cursor == SC_PROFILE + i);
+        theme_set_color(s.pname[i], i == on ? C_ACCENT : C_PRIMARY);
+    }
+    static const char *const outs[GEQ_OUTS] = { "L", "R", "SEND" };
+    segs_lay(&s.outs, outs, GEQ_OUTS, ui->settings->eq_outs, 0, UI_W - SHEET_PAD, 16);
+    segs_cursor(&s.outs, s.cursor >= SC_OUT && s.cursor < SC_ACT ? s.cursor - SC_OUT : -1);
+    segs_show(&s.outs, 1);
+    int send = (ui->settings->eq_outs & GEQ_OUT_SEND) != 0;
+    theme_set_text(s.note, T(s.copying ? MSG_EQ_COPY_NOTE : send ? MSG_EQ_SEND_NOTE : MSG_EQ_PROFILES_NOTE));
+    theme_set_color(s.note, s.copying || send ? C_WARN : C_QUIET);
+    const uint16_t words[ACTS] = { MSG_EQ_RENAME, MSG_EQ_COPY };
+    int lit[ACTS] = { 0, s.copying };
+    for (int a = 0; a < ACTS; a++) {
+        theme_set_text(s.act_text[a], T(words[a]));
+        lv_obj_center(s.act_text[a]);
+        sheet_card_paint(s.act[a], lit[a] ? C_PICKED_BG : C_RAISED, s.cursor == SC_ACT + a);
+        theme_set_color(s.act_text[a], lit[a] ? C_ACCENT : C_PRIMARY);
+    }
+    eq_profile_name(on, name);
+    lv_snprintf(title, sizeof title, T(MSG_EQ_PROFILES_TITLE), on + 1, name);
+    sheet_set(&s.sh, SHEET_H, title, T(MSG_EQ_CLOSE), s.cursor == SC_CLOSE);
+}
+
+static int sheet_input(struct ui_ctx *ui, const struct input_event *ev)
+{
+    int d = ui_turned(ev, ENC_MENU);
+    if (d) {
+        s.cursor = ((s.cursor + d) % SC_ITEMS + SC_ITEMS) % SC_ITEMS;
+        ui->rev++;
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_MENU)) {
+        sheet_do(ui, s.cursor);
+        return 1;
+    }
+    if (ui_pressed(ev, BTN_EXIT) || ui_pressed(ev, BTN_SAVE)) {
+        close_sheet();
+        ui->rev++;
+        return 1;
+    }
+    /* the knobs and the other buttons wait; the footswitches play on */
+    return ev->type == IN_TURN || ui_pressed(ev, BTN_EFX) || ui_pressed(ev, BTN_CTRL) || ui_pressed(ev, BTN_GLOBAL);
+}
+
+static void sheet_create_once(void)
+{
+    if (s.sh.dim)
+        return;                             /* on the top layer: made once */
+    sheet_create(&s.sh, on_sheet, T_OUTSIDE);
+    for (int i = 0; i < EQ_PROFILES; i++) {
+        int x = SHEET_PAD + (i % P_COLS) * (P_W + P_GAP), y = SHEET_BODY_Y + (i / P_COLS) * (P_H + P_GAP);
+        s.pcard[i] = sheet_card(s.sh.box, x, y, P_W, P_H, R_TILE);
+        gesture_bind(s.pcard[i], on_sheet, SC_PROFILE + i);
+        s.pname[i] = theme_label(s.pcard[i], &font_label_14, C_PRIMARY, 0);
+        theme_one_line(s.pname[i], P_W - 12);
+        lv_obj_center(s.pname[i]);
+        lv_obj_set_style_text_align(s.pname[i], LV_TEXT_ALIGN_CENTER, 0);
+    }
+    s.out_label = theme_label(s.sh.box, &font_body_16, C_SECOND, 0);
+    lv_label_set_text(s.out_label, T(MSG_EQ_OUTPUTS));
+    lv_obj_set_pos(s.out_label, SHEET_PAD + 2, OUT_Y + (OUT_H - 18) / 2);
+    segs_create(&s.outs, s.sh.box, OUT_Y, OUT_H, &font_label_14, on_out);
+    s.note = theme_label(s.sh.box, &font_label_14, C_QUIET, 0);
+    theme_one_line(s.note, UI_W - 2 * SHEET_PAD - 4);
+    lv_obj_set_pos(s.note, SHEET_PAD + 2, NOTE_Y);
+    int aw = (UI_W - 2 * SHEET_PAD - (ACTS - 1) * P_GAP) / ACTS;
+    for (int a = 0; a < ACTS; a++) {
+        s.act[a] = sheet_card(s.sh.box, SHEET_PAD + a * (aw + P_GAP), ACT_Y, aw, ACT_H, R_CARD);
+        gesture_bind(s.act[a], on_sheet, SC_ACT + a);
+        s.act_text[a] = theme_label(s.act[a], &font_label_14, C_PRIMARY, 0);
+        lv_obj_center(s.act_text[a]);
+    }
+}
+
 /* ---------------------------------------------------------------- touch */
 
 static void on_pill(int i, int held)
@@ -425,6 +666,7 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
             return;
         if (b != s.sel) {
             s.sel = b;
+            s.on_chip = 0;
             ui->rev++;
         }
         if (g->kind == GESTURE_LONG)
@@ -438,6 +680,7 @@ static void on_graph(struct ui_ctx *ui, const struct gesture *g)
         if (s.drag_stage < 0)
             return;
         s.sel = s.drag_stage;
+        s.on_chip = 0;
         s.drag_x = s.rx[s.sel];             /* from the stage's own place: a handle shown aside moves no setting */
         s.drag_y = s.ry[s.sel];
         if (!stage_on(ui->globals, s.sel))
@@ -464,6 +707,7 @@ static void on_level(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->kind == GESTURE_TAP && s.sel != STAGES - 1) {
         s.sel = STAGES - 1;
+        s.on_chip = 0;
         ui->rev++;
     }
 }
@@ -493,7 +737,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     analyzer_backdrop_create(s.graph, GRAPH_W, GRAPH_H - 2 * BD_TOP, BD_TOP, MARGIN, AXIS_W, rows, 3);
     lv_obj_t *top = theme_label(s.graph, &font_label_14, C_SECOND, 0);
     lv_label_set_text(top, "+18 dB");
-    lv_obj_set_pos(top, PAD, 6);
+    lv_obj_set_pos(top, PAD, 4 + LEVEL_H + 4);     /* under the profile chip */
     for (int i = 0; i < NAMES_HZ; i++) {
         lv_obj_t *l = theme_label(s.graph, &font_label_14, C_QUIET, 0);
         lv_label_set_text(l, names_hz[i].text);
@@ -507,6 +751,14 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.level_text = theme_label(s.level, &font_label_14, C_SECOND, 0);
     lv_obj_center(s.level_text);
     gesture_bind(s.level, on_level, 0);
+    s.chip = theme_box(s.graph, CHIP_X, 4, 10, LEVEL_H, C_SURFACE);
+    lv_obj_set_style_radius(s.chip, LEVEL_H / 2, 0);
+    lv_obj_set_style_border_width(s.chip, RING, 0);
+    lv_obj_set_style_border_color(s.chip, rgb(C_SURFACE), 0);
+    s.chip_text = theme_label(s.chip, &font_label_14, C_PRIMARY, 0);
+    lv_obj_center(s.chip_text);
+    gesture_bind(s.chip, on_chip, 0);
+    sheet_create_once();
     lv_obj_add_event_cb(s.graph, graph_draw, LV_EVENT_DRAW_POST, ui);
     gesture_bind(s.graph, on_graph, 0);
     s.drag_stage = -1;
@@ -522,12 +774,21 @@ static void enter(struct ui_ctx *ui)
 {
     s.undo_ok = 0;
     s.drawn_ok = 0;
+    s.profile = eq_profile_active();
+    if (s.reopen) {                         /* back from naming a profile */
+        s.reopen = 0;
+        s.copying = 0;
+        sheet_fill(ui);
+        sheet_open(&s.sh);
+    }
     analyzer_backdrop_enter(s.fft);
     graph_update(ui->globals);
 }
 
 static void leave(struct ui_ctx *ui)
 {
+    if (sheet_shown(&s.sh))
+        sheet_close(&s.sh);
     analyzer_backdrop_leave();
     if (globals_save(ui->globals, &ui->rig->src))
         ui_toast(T(MSG_EQ_SAVE_FAILED));
@@ -543,9 +804,18 @@ static void refresh(struct ui_ctx *ui)
 {
     const struct globals *g = ui->globals;
     const struct stage *st = &stages[s.sel];
+    if (s.profile != eq_profile_active()) {     /* another profile plays: the undo was the other one's */
+        s.profile = eq_profile_active();
+        s.undo_ok = 0;
+    }
+    chip_refresh(ui);
+    if (sheet_shown(&s.sh))
+        sheet_fill(ui);
 
     char note[96];
-    if (st->on >= 0)
+    if (s.on_chip)
+        lv_snprintf(note, sizeof note, "%s", T(MSG_EQ_CHIP_NOTE));
+    else if (st->on >= 0)
         lv_snprintf(note, sizeof note, T(stage_on(g, s.sel) ? MSG_EQ_STAGE_ON : MSG_EQ_STAGE_OFF), T(st->name));
     else
         lv_snprintf(note, sizeof note, "%s", T(MSG_EQ_LEVEL_NOTE));
@@ -584,9 +854,19 @@ static void refresh(struct ui_ctx *ui)
 
 static int input(struct ui_ctx *ui, const struct input_event *ev)
 {
+    if (sheet_shown(&s.sh))
+        return sheet_input(ui, ev);
+    if (ui_pressed(ev, BTN_SAVE)) {
+        open_sheet(ui);
+        return 1;
+    }
     int d = ui_turned(ev, ENC_MENU);
-    if (d) {
-        s.sel = ((s.sel + d) % STAGES + STAGES) % STAGES;
+    if (d) {                                /* the stages and, after Level, the profile chip */
+        int at = ((s.on_chip ? STAGES : s.sel) + d) % (STAGES + 1);
+        at = at < 0 ? at + STAGES + 1 : at;
+        s.on_chip = at == STAGES;
+        if (!s.on_chip)
+            s.sel = at;
         ui->rev++;
         return 1;
     }
@@ -597,7 +877,10 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         }
     }
     if (ui_pressed(ev, BTN_MENU)) {
-        toggle_stage(ui, s.sel);
+        if (s.on_chip)
+            open_sheet(ui);
+        else
+            toggle_stage(ui, s.sel);
         return 1;
     }
     if (ui_pressed(ev, BTN_EFX)) {

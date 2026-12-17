@@ -1,7 +1,9 @@
 #include "model/param_format.h"
 #include "sdk/wvfx.h"
 
-_Static_assert(PARAM_FORMAT_WV_SIGNED == WVFX_FMT_SIGNED && PARAM_FORMAT_WV_DEGREES == WVFX_FMT_DEGREES, "sdk/wvfx.h formats");
+_Static_assert(PARAM_FORMAT_WV_SIGNED == WVFX_FMT_SIGNED && PARAM_FORMAT_WV_DEGREES == WVFX_FMT_DEGREES &&
+                   PARAM_FORMAT_WV_OFF_AT_MAX == WVFX_FMT_OFF_AT_MAX &&
+                   PARAM_FORMAT_WV_OFF_AT_MIN == WVFX_FMT_OFF_AT_MIN, "sdk/wvfx.h formats");
 
 const char *const param_sync_divisions[11] = {
     "1/1", "1/2", "1/2D", "1/2T", "1/4", "1/4D", "1/4T", "1/8", "1/8D", "1/8T", "1/16"
@@ -85,9 +87,13 @@ static const struct param_format *format_of(const struct lib_param *p)
 {
     static const struct param_format wv_signed = { FMT_SIGNED, 0, { "+%.0f", "%.0f" } };
     static const struct param_format wv_degrees = { FMT_PRINTF, 0, { "%.0f\xC2\xB0" } };
+    static const struct param_format wv_off_at_max = { FMT_MAX_WORD, 0, { "Off", "%.0f Hz" } };
+    static const struct param_format wv_off_at_min = { FMT_MIN_WORD, 0, { "Off", "%.0f Hz" } };
     return p->f3 < PARAM_FORMAT_COUNT ? &param_formats[p->f3] :
            p->f3 == PARAM_FORMAT_WV_SIGNED ? &wv_signed :
-           p->f3 == PARAM_FORMAT_WV_DEGREES ? &wv_degrees : 0;
+           p->f3 == PARAM_FORMAT_WV_DEGREES ? &wv_degrees :
+           p->f3 == PARAM_FORMAT_WV_OFF_AT_MAX ? &wv_off_at_max :
+           p->f3 == PARAM_FORMAT_WV_OFF_AT_MIN ? &wv_off_at_min : 0;
 }
 
 /* option i of a packed list "A\0B\0\0", or 0 */

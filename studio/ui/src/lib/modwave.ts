@@ -172,7 +172,7 @@ export interface AdsrShape {
  *  and a while at the sustain, then let go (LATCH: pressed again); `span` keeps the time scale (while a node is
  *  dragged), else it fits the whole */
 export function adsrShape(m: ModSettings, span?: number): AdsrShape {
-  const a = adsrOf(m), shot = a.trig === 'shot';
+  const a = adsrOf(m), shot = a.trig === 'shot' || a.trig === 'pick';
   const held = shot ? a.hold : Math.max(250, 0.25 * (a.attack + a.decay + a.release));
   const end = a.attack + a.decay + held, total = end + a.release;
   const s = span ?? Math.max(total * 1.08, 60);
@@ -191,7 +191,7 @@ export function adsrShape(m: ModSettings, span?: number): AdsrShape {
 export function adsrText(m: ModSettings): string {
   const a = adsrOf(m), ms = (v: number) => (v >= 1000 ? `${num(v / 1000, 2)} s` : `${Math.round(v)} ms`);
   const trig = MOD_TRIGS.find((x) => x.id === a.trig)?.label ?? '';
-  return `${trig} · A ${ms(a.attack)} · D ${ms(a.decay)} · S ${a.sustain}%${a.trig === 'shot' ? ` · ${t('mod.word_hold')} ${ms(a.hold)}` : ''} · R ${ms(a.release)}`;
+  return `${trig} · A ${ms(a.attack)} · D ${ms(a.decay)} · S ${a.sustain}%${a.trig === 'shot' || a.trig === 'pick' ? ` · ${t('mod.word_hold')} ${ms(a.hold)}` : ''} · R ${ms(a.release)}`;
 }
 
 /** an SVG path through points scaled into a w x h box (y up) */

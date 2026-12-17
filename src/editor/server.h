@@ -75,6 +75,7 @@
 #define CMD_WV_ERASE        0x1F000029u
 /* protocol 23: the edited preset's control table and modulators from the Studio, nothing stored (wv_msgs.c) */
 #define CMD_WV_LIVE         0x1F00002Au
+#define CMD_WV_EQ_PROFILES  0x1F00002Bu     /* protocol 25: the global EQ's profiles (wv_settings_msgs.c) */
 #define WV_CHUNK            0x2000u         /* the largest flash read; room for any answer */
 #define WV_EDITED           0xFFFFu         /* get: the edited preset */
 
@@ -149,6 +150,7 @@ void media_delete_clone(uint32_t sub, uint32_t n, int flag);
 void msg_waveod(const struct msg *m);
 void msg_waveod_rig(const struct msg *m);
 void msg_waveod_settings(const struct msg *m);
+void msg_waveod_eq_profiles(const struct msg *m);
 void msg_waveod_bench(const struct msg *m);
 void msg_waveod_fav(const struct msg *m);
 

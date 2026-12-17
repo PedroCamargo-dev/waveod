@@ -21,8 +21,9 @@ baixo, três de cada vez, um em cada um dos **knobs 1, 2, 3**. A linha abaixo do
   próximos três.
 - `Output EQ · push MENU to open`: o grupo abre uma tela própria (a calibração do pedal, o EQ geral, as ações de todos
   os presets, o teste de latência, `About`).
-- `Tuner · 1 of 2 · MENU for more · tap to open`: o grupo tem as duas coisas. Aperte o **knob MENU** para ver os
-  próximos ajustes; toque no grupo de novo para abrir a tela dele (o afinador).
+- `Tuner · 1 of 2 · MENU for more · hold MENU or tap to open`: o grupo tem as duas coisas. Aperte o **knob MENU**
+  para ver os próximos ajustes; segure-o, ou toque no grupo de novo, para abrir a tela dele (o afinador; em
+  `Input and output`, os volumes).
 - `The same for every preset · saved when you leave`: todos os ajustes do grupo estão nos cartões.
 
 Um cartão de knob cinza só mostra um valor: o knob abaixo dele não faz nada, e um toque nele abre o que ele mostra (a
@@ -36,7 +37,8 @@ As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos aj
 | Controle | O que faz |
 |---|---|
 | **knob MENU**: girar | Selecionar um grupo. A página acompanha. |
-| **knob MENU**: apertar | Abrir o que o grupo abre, ou mostrar os próximos três ajustes dele (no `Tuner`, que tem as duas coisas: os próximos ajustes). |
+| **knob MENU**: apertar | Abrir o que o grupo abre, ou mostrar os próximos três ajustes dele (no `Tuner` e em `Input and output`, que têm as duas coisas: os próximos ajustes). |
+| **knob MENU**: segurar | Abrir o que o grupo abre (o afinador, os volumes). |
 | **knobs 1, 2, 3** | Mudar o ajuste do cartão acima de cada um. |
 | **EXIT**, **GLOBAL** ou **‹** | Voltar para a tela de onde você veio. |
 | **EFX** | A cadeia. |
@@ -58,6 +60,33 @@ Página 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `Input level` | O nível de entrada antes dos efeitos, de −20 a +20 dB (`0 dB` de fábrica). |
 | `Cab sound on` | Quais saídas recebem os blocos Cab e IR: `Left and right` (como vem de fábrica), `Left only`, `Right only` ou `Neither`. A outra saída recebe o mesmo som sem eles, por exemplo para alimentar um amplificador de guitarra de verdade. Veja [o bloco Cab](../../cab.md). |
 | `Aux in level` | O volume do jack AUX IN, de 0 a 100 (`50` de fábrica). |
+| `Volumes` | O que o knob **MASTER** controla. Só mostra: segure o **knob MENU**, toque nele, ou toque o grupo de novo, para os volumes dos jacks ([abaixo](#volumes)). |
+
+#### Volumes
+
+Cada jack tem um volume próprio, de 0 a 100: `Input`, `FX return` e `Aux in` na linha de cima, `Out L`, `Out R` e
+`FX send` embaixo. 100 é o jack como ele vem (de fábrica), 50 é −12 dB, 0 é silêncio. A linha sob o título diz
+`Normal I/O` (os jacks do FX loop são do bloco FX Loop) ou `Expanded I/O` (uma linha da cadeia começa ou termina no
+FX return, no FX send ou no aux in, [Linhas com entrada e saída próprias](04-chain.md#linhas-com-entrada-e-saída-próprias));
+o jack que uma linha usa ganha a etiqueta `Row 2`. O volume do `Aux in` soma ao `Aux in level` e vale também para
+uma linha que toca o aux in.
+
+À direita da barra, `MASTER` e o que ele controla: `L = R` (de fábrica: as duas saídas no nível do knob, em cinza,
+com os volumes guardados para o `L + R`), `L + R` (as duas saídas, cada uma também no seu volume, com a etiqueta
+`× MASTER`: o knob mantém a proporção entre elas), ou só `L`, `R` ou `Send`. A saída que o knob controla sozinho mostra o nível do knob, em
+cinza; as outras duas seguem só o volume daqui. Trocar nunca faz uma saída pular: a saída que sai do knob fica no
+nível em que estava, como volume, e o knob não controla nada (a barra diz `Turn MASTER to 65 to take over`, em
+âmbar) até você girá-lo ao nível da saída que ele passa a controlar.
+
+| Controle | O que faz |
+|---|---|
+| **Knob MENU**: girar | Entradas, saídas, ou o que o **MASTER** controla (a linha embaixo dos cartões acende). |
+| **Knob MENU**: apertar | O próximo deles; no **MASTER**, a próxima saída. |
+| **Knobs 1, 2, 3** | Os volumes da linha com o anel branco. No **MASTER**, o knob 1 escolhe o que ele controla. |
+| Tocar um cartão | Seleciona a linha dele. |
+| Arrastar um cartão para o lado | O volume dele. |
+| Tocar `L = R`, `L + R`, `L`, `R` ou `Send` | O que o **MASTER** controla. |
+| **EXIT**, **GLOBAL** ou **‹** | Volta para as configurações. Os volumes são gravados aí. |
 
 ### `Tuner`
 
@@ -271,8 +300,8 @@ estágio ou o EQ inteiro está desligado:
 
 | Controle | O que faz |
 |---|---|
-| **knob MENU**: girar | Selecionar um estágio. |
-| **knob MENU**: apertar | Ligar ou desligar o estágio selecionado (menos `Level`). |
+| **knob MENU**: girar | Selecionar um estágio; depois de `Level`, o chip do perfil. |
+| **knob MENU**: apertar | Ligar ou desligar o estágio selecionado (menos `Level`); no chip, abrir os perfis. |
 | **knobs 1, 2, 3** | Mudar o valor do cartão acima de cada um. |
 | **EFX** | Ligar ou desligar o EQ inteiro (`EQ on` / `EQ off`). |
 | **CTRL** | Ligar ou desligar `Spectrum`. |
@@ -287,6 +316,24 @@ estágio ou o EQ inteiro está desligado:
 | Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
 A pedaleira guarda o EQ quando você sai da tela; se isso falhar, ela diz `Could not save the EQ`.
+
+### Perfis e saídas
+
+O EQ tem dez perfis, cada um um EQ inteiro com nome (`EQ 1` a `EQ 10` de fábrica): um para o PA, um para fones,
+um para uma sala. O chip no canto superior esquerdo do gráfico diz qual está tocando (`1 · EQ 1`), e as saídas
+quando não são `L + R`. Toque nele, aperte **SAVE**, ou gire o **knob MENU** depois de `Level` até ele (fica com
+o anel branco) e aperte, para abrir os perfis:
+
+| Na folha | O que faz |
+|---|---|
+| Um perfil | Tocar esse perfil. A troca é gradual, então dá para trocar tocando. |
+| `Outputs`: `L`, `R`, `SEND` | As saídas em que o EQ age: `L + R` de fábrica, pelo menos uma. EQ no `SEND` só é recomendado quando o Send é usado como saída; como envio de um FX loop, ele mudaria o que entra no loop, e a folha avisa isso. |
+| `Rename` | Dar nome ao perfil que está tocando (12 caracteres). |
+| `Copy to...` | Depois toque num perfil: ele recebe o EQ que está tocando. |
+| **knob MENU**, **EXIT** ou **SAVE** | Andar pelos perfis; fechar a folha. |
+
+As funções de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −`
+([Controles](07-controls.md)) trocam o perfil pelo pé; a pedaleira mostra `EQ 2 · PA` por um momento.
 
 ## O teste de latência
 

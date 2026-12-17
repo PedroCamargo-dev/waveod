@@ -41,6 +41,28 @@ void biquad_stereo(struct biquad_state st[2], const struct biquad_coef *c, float
     st[1] = (struct biquad_state){ rx1, rx2, ry1, ry2 };
 }
 
+/* One channel of interleaved frames, `stride` floats apart: the same sums as one side of biquad_stereo, so a channel
+   gives the same bits whichever of the two runs it. */
+void biquad_channel(struct biquad_state *st, const struct biquad_coef *c, float *buf, int stride, int frames)
+{
+    const float b0 = c->b0, b1 = c->b1, b2 = c->b2, a0 = c->a0, a1 = c->a1, a2 = c->a2;
+    float x1 = st->x1, x2 = st->x2, y1 = st->y1, y2 = st->y2;
+    if (a0 == 1.0f) {
+        for (int f = 0; f < frames; f++) {
+            float x = buf[stride * f], y = BQ_SUM(x, x1, x2, y1, y2);
+            x2 = x1; x1 = x; y2 = y1; y1 = y;
+            buf[stride * f] = y;
+        }
+    } else {
+        for (int f = 0; f < frames; f++) {
+            float x = buf[stride * f], y = BQ_SUM(x, x1, x2, y1, y2) / a0;
+            x2 = x1; x1 = x; y2 = y1; y1 = y;
+            buf[stride * f] = y;
+        }
+    }
+    *st = (struct biquad_state){ x1, x2, y1, y2 };
+}
+
 /* the gain of the shelving / peaking designs: 10^(dB / 40) */
 static float amplitude(float db)
 {
