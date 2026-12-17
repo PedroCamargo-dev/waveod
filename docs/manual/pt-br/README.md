@@ -17,6 +17,9 @@ qualquer ordem. [English version](../README.md).
 | [10. Looper](10-looper.md) | Gravar loops e sobrepor camadas |
 | [11. Bateria eletrônica](11-drums.md) | Ritmos para tocar junto |
 | [12. Configurações globais](12-global.md) | Ajustes da pedaleira inteira, o EQ geral, o teste de latência |
+| [13. Captura de timbre](13-tone-capture.md) | Clonar o instrumento, um pedal, um amplificador e um gabinete com microfone; as 50 memórias |
+
+O capítulo 13 (captura de timbre) ainda não tem versão em inglês: ele é só deste manual.
 
 ## Os textos da tela estão em inglês
 
@@ -37,6 +40,11 @@ duas línguas:
 | `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack` | Entrada e saída, Afinador, Áudio USB, Pedais de expressão, EQ geral, Jack do pedal 2 |
 | `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About` | MIDI, Presets, Controles, Tela, Latência, Sobre |
 | `About this pedal` | Sobre este pedal |
+| `Tone Capture`, `Capture`, `Result`, `Apply` | Captura de timbre, Captura, Resultado, Aplicar |
+| `Guitar / Acoustic`, `Stomp`, `Amp`, `Cabinet / IR` | Guitarra / violão, Stomp, Amp, Gabinete / IR |
+| `Monitor`, `Source`, `Target`, `Level` | Monitor, Origem, Alvo, Nível |
+| `Save capture`, `Save IR`, `Apply to the current preset`, `Create preset` | Salvar captura, Salvar IR, Aplicar ao preset atual, Criar preset |
+| `Missing` | Ausente |
 | `Tempo and volume of this preset` | Tempo e volume deste preset |
 | `Add an effect`, `Replace the effect`, `Favorites` | Adicionar um efeito, Trocar o efeito, Favoritos |
 | `Microphone A` | Microfone A |

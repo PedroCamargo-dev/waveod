@@ -2,6 +2,37 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+Captura de timbre: a pedaleira mede um equipamento e guarda o que mediu, em quatro modos e com 50 memórias dela.
+
+- GLOBAL › LATENCY › `Tone Capture` é o assistente: quatro cartões, um por modo — o instrumento (guitarra ou
+  violão), um pedal de distorção de verdade, um amplificador de verdade e um gabinete com o microfone na frente.
+  Cada fluxo tem as suas páginas (fiação, nível, tomada, resultado, salvar, aplicar); nada precisa de computador.
+- `Stomp` e `Amp` põem um `SEND` no começo do preset enquanto medem, para o pedal (ou o envio de efeitos do
+  amplificador) de verdade ouvir exatamente o que o modelo interno ouve, e guardam a correção entre o modelo e o
+  `RETURN`. Um monitor compara os dois (A/B) e o modelo de origem vem do menu `Drive` ou `Amp`. A fiação do
+  amplificador está escrita na tela e uma saída de falante nunca entra na pedaleira.
+- `Guitar / Acoustic` grava duas tomadas de dez segundos da mesma frase misturada, o instrumento de referência e
+  depois o seu. Uma tomada que estoura, fica muda, perde metade ou varia mais de 3 dB em 1/3 de oitava entre as
+  metades é recusada e as duas se repetem; a pedaleira nunca guarda uma tomada em que não dá para confiar.
+- O resultado é uma correção de 512 taps tocada por um item do menu `Clone`: os cinco knobs do clone (`Gain` a
+  mistura, `Volume` o nível, `Bass`, `Middle`, `Treble`), com `Gain` em 100 e o nível medido já no `Volume` quando
+  aplicada. `Apply to the current preset` a põe no preset em que o assistente rodou; `Create preset` começa um
+  preset com ela.
+- `Cabinet / IR` mede um IR de 1024 taps num lugar de User IR ou — com `Clone · 2048` — um IR2K de 46 ms e 2048
+  taps num dos 20 lugares `Clone`, que perde o clone NAM ou a captura que estava lá (a pedaleira avisa e pede duas
+  confirmações) e toca por um bloco `IR 2k` novo, com `Volume`, `Low cut` e `High cut`. O firmware original não
+  toca o IR de 46 ms. Uma calibração `SEND` → `RETURN` desconta os conversores e o cabo das capturas seguintes.
+- As 50 capturas e a biblioteca de efeitos de 0,92 MB ficam na área da flash que a atualização do firmware original
+  sobrescreve (0x2A0000–0x3A3000): voltar para ele perde as duas, enquanto os presets (a partir de 0x3A3000)
+  sobrevivem. Um preset com um bloco de captura numa waveod sem o banco mostra o bloco como `Missing` e deixa
+  passar o sinal — nunca a curva de outra captura.
+- O waveod Studio tem uma tela `Capture` para os 50 lugares (ler e gravar um `.tcap`, exportar a FIR como `.wav`), e
+  um pacote de presets leva junto as capturas de que os presets dependem, dizendo em qual lugar cada uma vai
+  (protocolo 25).
+- O capítulo 13 do manual cobre os modos, a fiação, as tomadas, os blocos e o que sobrevive ao firmware original.
+
 ## v0.6.7
 
 Os medidores da barra superior (IN, OUT L, OUT R e a carga do DSP em todas as telas) e os blocos do CHAIN, maiores,

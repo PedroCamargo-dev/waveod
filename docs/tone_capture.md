@@ -9,8 +9,10 @@ The pedal measures a rig and plays it back. Four modes, all implemented:
 | Amp | a real amp through its FX loop | an internal amp is the source; the correction between it and the return | **implemented (F2)** |
 | Cabinet / IR | a speaker and the microphone in front of it | a log sweep through a power amp, the mic through its preamp into RETURN | **implemented (F1)**; the 2048-tap IR in a Clone slot (F3) |
 
-The wizard is the second row of the GLOBAL screen's Latency group, under LAST TEST (its value reads the mode it
-was last used in); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the first card: two takes at the input
+The manual's chapter for the player is
+[`docs/manual/pt-br/13-tone-capture.md`](manual/pt-br/13-tone-capture.md) (pt-BR): modes, wiring, takes, the blocks
+and what survives the stock firmware. The wizard is the second row of the GLOBAL screen's Latency group, under LAST
+TEST (its value reads the mode it was last used in); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the first card: two takes at the input
 (the target instrument, then the player's own), a correction curve between them, saved in the tone capture bank and
 applied at the head of the chain. All four cards run their whole flow.
 
