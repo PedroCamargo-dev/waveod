@@ -131,6 +131,7 @@ static struct {
     lv_obj_t *out_label, *note, *act[ACTS], *act_text[ACTS];
     struct segs outs;
     int cursor, copying, reopen;
+    uint32_t reopen_tabs;                   /* ui->tabs when the name screen opened: unchanged = came back from it */
     int on_chip;                            /* MENU's cursor is on the profile chip (between Level and Low cut) */
 } s SDRAM_BSS;
 
@@ -492,10 +493,10 @@ static void toggle_out(struct ui_ctx *ui, int c)
 
 static void act(struct ui_ctx *ui, int a)
 {
-    (void)ui;
     if (a == ACT_RENAME) {
         close_sheet();
         s.reopen = 1;
+        s.reopen_tabs = ui->tabs;
         ui_name_eq(eq_profile_active());
     } else {
         s.copying = !s.copying;
@@ -553,6 +554,7 @@ static void sheet_fill(struct ui_ctx *ui)
         theme_set_color(s.pname[i], i == on ? C_ACCENT : C_PRIMARY);
     }
     static const char *const outs[GEQ_OUTS] = { "L", "R", "SEND" };
+    theme_set_text(s.out_label, T(MSG_EQ_OUTPUTS));     /* here: the language may have changed since */
     segs_lay(&s.outs, outs, GEQ_OUTS, ui->settings->eq_outs, 0, UI_W - SHEET_PAD, 16);
     segs_cursor(&s.outs, s.cursor >= SC_OUT && s.cursor < SC_ACT ? s.cursor - SC_OUT : -1);
     segs_show(&s.outs, 1);
@@ -775,8 +777,10 @@ static void enter(struct ui_ctx *ui)
     s.undo_ok = 0;
     s.drawn_ok = 0;
     s.profile = eq_profile_active();
-    if (s.reopen) {                         /* back from naming a profile */
-        s.reopen = 0;
+    /* back from naming a profile; not when the name screen went home (EXIT held) and the EQ is opened again later */
+    int reopen = s.reopen && s.reopen_tabs == ui->tabs;
+    s.reopen = 0;
+    if (reopen) {
         s.copying = 0;
         sheet_fill(ui);
         sheet_open(&s.sh);

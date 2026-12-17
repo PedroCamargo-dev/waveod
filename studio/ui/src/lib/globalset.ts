@@ -148,6 +148,16 @@ export const CARDS: Card[] = [
 
 // ---------------------------------------------------------------------- the global EQ (fw/globals_format.h)
 export const EQ_LEVEL = 30;
+/** a profile's name as the pedal keeps it: at most 12 bytes of UTF-8 (EQ_PROFILE_NAME), no character cut */
+export function profileName(s: string): string {
+  let out = '', n = 0;
+  for (const ch of s.trim()) {
+    n += new TextEncoder().encode(ch).length;
+    if (n > 12) break;
+    out += ch;
+  }
+  return out;
+}
 export interface Stage { short: string; name: string; on: number; f: number; q: number; g: number; kind: 'lowcut' | 'lowshelf' | 'peak' | 'highshelf' | 'highcut' }
 const stage = (short: string, name: MsgKey, on: number, f: number, q: number, g: number, kind: Stage['kind'], n?: number): Stage =>
   ({ short, get name() { return t(name, n === undefined ? undefined : { n }); }, on, f, q, g, kind });

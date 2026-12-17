@@ -727,7 +727,8 @@ class Pedal:
         playing into `profile` (its name kept). A refusal raises PedalError."""
         payload = struct.pack('<II', op, profile)
         if name is not None:
-            t = str(name).encode('utf-8')[:12]
+            t = str(name).encode('utf-8')[:12]                      # EQ_PROFILE_NAME bytes, no character cut
+            t = t.decode('utf-8', 'ignore').encode('utf-8')
             payload += bytes([len(t)]) + t
         r = _Reader(self.request(EQ_PROFILES, payload, timeout=8.0))
         err, playing, count = r.i32(), r.u8(), r.u8()

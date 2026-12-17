@@ -46,9 +46,12 @@ The profiles are global: loading a preset does not change the profile playing.
   (tapped, or the MENU knob turned past Level onto it and pushed) or **SAVE** opens a sheet with the ten profiles, the outputs (`L`, `R`, `SEND`), `Rename`, and `Copy to...` (the
   EQ playing into another profile).
 - Footswitch and MIDI functions (waveod only, codes 40..51): `EQ profile −`, `EQ profile +`, `EQ profile 1` to
-  `EQ profile 10`. A message shows `EQ n · name`; the LED of a profile's footswitch is lit while it plays. waveod
+  `EQ profile 10`. A message shows `EQ n · name`; the LED of a profile's footswitch is lit while it plays. When the
+  profile playing has changes that cannot be written to the flash, it keeps playing and the message is
+  `Could not save the EQ`. waveod
   Studio offers them only to a pedal with protocol 25 (an older one does nothing for them).
-- waveod Studio, Global › `Output EQ`: the profiles, rename, copy and the outputs.
+- waveod Studio, Global › `Output EQ`: the profiles, rename, copy and the outputs. A name is cut to 12 bytes of
+  UTF-8 without splitting a character (`protocol.py` and the page's `profileName` alike).
 
 ## Protocol (25)
 

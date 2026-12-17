@@ -10,7 +10,7 @@ import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
 import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
-import { knobOnly } from './globalset';
+import { knobOnly, profileName } from './globalset';
 import type {
   CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
@@ -952,7 +952,7 @@ export class DemoBackend implements Backend {
     if (!s) return null;
     const playing = (s.eq_profile as SettingsReply['eq'][number] | undefined)?.value ?? 0;
     if ((op === 1 || op === 2) && (profile < 0 || profile > 9)) throw new Error('o pedal recusou: perfil inexistente');
-    if (op === 1) this.eqp[profile].name = (name ?? '').slice(0, 12) || `EQ ${profile + 1}`;
+    if (op === 1) this.eqp[profile].name = profileName(name ?? '') || `EQ ${profile + 1}`;
     if (op === 2) this.eqp[profile].eq = s.eq.map((e) => e.value);
     return { playing, profiles: this.eqp.map((p, i) => ({ on: i === playing ? (s.eq_on as SettingsReply['eq'][number]).value === 1 : p.on, name: p.name })) };
   }

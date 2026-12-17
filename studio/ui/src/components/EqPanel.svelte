@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { EQ_LEVEL, STAGES, hzText, responseDb } from '../lib/globalset';
+  import { EQ_LEVEL, STAGES, hzText, profileName, responseDb } from '../lib/globalset';
   import { globals } from '../lib/globals.svelte';
   import { num, t } from '../lib/i18n.svelte';
 
@@ -90,7 +90,7 @@
   }
   async function finishRename(keep: boolean) {
     naming = false;
-    if (keep && draft.trim()) await globals.renameProfile(playing, draft.trim().slice(0, 12));
+    if (keep && profileName(draft)) await globals.renameProfile(playing, profileName(draft));
   }
 </script>
 
