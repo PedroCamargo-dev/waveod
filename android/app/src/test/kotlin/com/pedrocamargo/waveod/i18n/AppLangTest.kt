@@ -34,4 +34,14 @@ class AppLangTest {
         assertEquals("12 presets", AppStrings.get(Lang.EN, "presets.count").format(12))
         assertEquals("10 blocos · Série", AppStrings.get(Lang.PT, "panel.blocks").format(10, "Série"))
     }
+
+    @Test fun languageTagsFindTheirCatalogLanguage() {
+        assertEquals(Lang.PT, AppLang.forCode("pt"))
+        assertEquals(Lang.PT, AppLang.forCode("pt-BR"))
+        assertEquals(Lang.EN, AppLang.forCode("en-US"))
+        assertEquals(Lang.DE, AppLang.forCode("de-AT"))
+        assertEquals(null, AppLang.forCode("xx"))
+        assertEquals(null, AppLang.forCode(null))
+        assertEquals(null, AppLang.forCode("  "))
+    }
 }

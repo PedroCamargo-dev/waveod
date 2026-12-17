@@ -139,6 +139,7 @@ fun WaveodApp(
                 WvScreen.Effects -> EffectsScreen(session, state)
                 WvScreen.Nam -> NamScreen(session, state)
                 WvScreen.Irs -> IrsScreen(session, state)
+                WvScreen.Captures -> CapturesScreen(session, state)
                 WvScreen.Drums -> DrumsScreen(session, state)
                 WvScreen.Global -> GlobalScreen(session, state)
                 WvScreen.Controls -> ControlsScreen(session, state)

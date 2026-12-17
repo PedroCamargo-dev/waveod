@@ -5,13 +5,13 @@ A identidade é a do **waveod Studio** e a da tela do pedal (mesmos tokens de `s
 
 ## Tese
 
-**A cadeia é a tela.** Abrir o app é ver o preset como o pedal toca, com as nove áreas sempre à mão na barra de
+**A cadeia é a tela.** Abrir o app é ver o preset como o pedal toca, com as dez áreas sempre à mão na barra de
 abas. Nada de navegação escondida em gaveta: o que existe está à vista, separado por uma hierarquia clara.
 
 ## Estrutura (de cima para baixo)
 
 1. **Barra da marca** (uma linha): monograma, `waveod Studio`, pílula de conexão, menu de atualização.
-2. **Abas** (uma linha rolável): GRADE · PRESETS · EFEITOS · NAM · IRS · BATERIA · GLOBAL · DESEMP. · PEDAL.
+2. **Abas** (uma linha rolável): GRADE · PRESETS · EFEITOS · NAM · IRS · CAPTURAS · BATERIA · GLOBAL · DESEMP. · PEDAL.
    Aba atual em `--text` com sublinhado âmbar de 2 px; as outras em `--label`.
 3. **Cabeçalho da tela** (`ScreenHeader`): título, subtítulo curto e ações **à direita**; quando há muitas
    ações de filtro, elas descem para uma segunda linha do mesmo cabeçalho. Sempre fechado por um divisor.
@@ -58,7 +58,7 @@ Sem “Ops!”, sem emoji, sem exclamação. Botão = verbo + objeto (“Instala
 
 ## Não fazer
 
-- Esconder as nove telas atrás de um botão de menu.
+- Esconder as dez telas atrás de um botão de menu.
 - Misturar ferramentas (Reamp/Level) com o estado da conexão.
 - Título de tela duplicado (aba + cabeçalho + conteúdo).
 - Cores fora da paleta, sombras coloridas, gradientes, vidro, emoji em rótulo.
