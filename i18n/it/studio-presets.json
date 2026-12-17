@@ -502,7 +502,7 @@
   "studio.pack.keep": "C'è un'altra versione installata e resta",
   "studio.pack.install": "Sarà installato",
   "studio.pack.missing": "Né nel pacchetto né su questo pedale: il blocco risulta mancante",
-  "studio.pack.old_firmware": "Il firmware di questo pedale non ha la banca delle catture di timbro: il blocco risulta assente",
+  "studio.pack.old_firmware": "Il firmware di questo pedale non ha la banca delle catture di timbro: aggiorna il firmware del pedale prima di importare (il blocco suonerebbe la prima cattura Clone)",
   "studio.pack.no_room": "Non c'è più spazio nella libreria effetti",
   "studio.pack.opt_same": "uguale",
   "studio.pack.opt_used": "in uso",

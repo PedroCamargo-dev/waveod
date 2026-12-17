@@ -71,6 +71,7 @@ void test_reverb(void);
 void test_plate(void);
 void test_nam(void);
 void test_tonecap(void);
+void test_tonecap_chain(void);
 void test_spectrum(void);
 void test_capture_math(void);
 void test_capture_flow(void);

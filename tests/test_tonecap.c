@@ -1,11 +1,19 @@
 /*
  * The tone capture block (engine/tonecap_block.c, docs/blocks.md): a TCAP record (fw/tcap_format.h) as a Clone
  * item's engine. A 512-tap FIR and the Clone entry's five knobs remapped (Gain = MIX, Volume = LEVEL, Bass = LOW,
- * Middle = MID, Treble = HIGH). Host only: no firmware fixture (the record is built here).
+ * Middle = MID, Treble = HIGH). Host only: no firmware fixture (the record is built here); the chain test at the end
+ * needs one (test_main runs it with the firmware's library).
  */
 #include "engine/blocks.h"
+#include "engine/chain.h"
+#include "fw/catalog.h"
+#include "fw/flash_map.h"
 #include "fw/ir_fs.h"
+#include "fw/ir_store.h"
+#include "fw/preset_format.h"
 #include "fw/tcap_format.h"
+#include "fw/tcap_store.h"
+#include "host/host.h"
 #include "nam/a2.h"
 #include "nam/capture.h"
 #include "sdk/wvfx.h"
@@ -350,4 +358,69 @@ void test_tonecap(void)
     test_ramp();
     test_tone();
     test_poll();
+}
+
+/* From the bank to the chain: the catalog's Clone item of a bank slot picks the tone capture block, and a preset
+   that names it gets that block in its chain slot (fw/catalog.c catalog_item, engine/chain.c load_slot). test_main
+   runs it with the firmware's library, which catalog_open needs. */
+void test_tonecap_chain(void)
+{
+    static int16_t taps[TCAP_TAPS];
+    for (int i = 0; i < TCAP_TAPS; i++)
+        taps[i] = (int16_t)((i & 1 ? -1 : 1) * (3000 / (1 + i / 8)));
+    const int bank = 3;                             /* bank slot 4: Clone item 24 */
+    memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
+    tcap_open();
+    struct tcap_header h;
+    memset(&h, 0, sizeof h);
+    memcpy(h.magic, TCAP_MAGIC, 4);
+    h.version = TCAP_VERSION;
+    h.mode = TCAP_STOMP;
+    h.taps_log2 = TCAP_TAPS_LOG2;
+    h.sample_rate = 44100;
+    memcpy(h.name, "Chain amp", 10);
+    h.crc32 = tcap_crc(&h, taps);
+    CHECK(tcap_put(bank, &h, taps) == 0, "a capture in tone capture slot %d", bank + 1);
+
+    static struct catalog cat;
+    if (catalog_open(&cat) != 0) {
+        CHECK(0, "catalog_open");
+        return;
+    }
+    const int index = IR_CLONE_SLOTS + bank;
+    struct catalog_item it;
+    CHECK(catalog_item(&cat, MENU_CLONE, index, &it) == 0, "Clone item %d", index + 1);
+    CHECK(it.id == IR_TCAP_ID(bank) && it.block == &tonecap_block && it.nparams == 5,
+          "the bank slot's item runs on the tone capture block, with the entry's five knobs");
+    CHECK(catalog_clone_kind(&cat, index) == CLONE_TCAP, "the catalog calls the slot a tone capture");
+
+    static struct preset p;
+    preset_clear(&p, "TCAP CHAIN");
+    p.slot[0].on = 1;
+    p.slot[0].menu = MENU_CLONE;
+    p.slot[0].index = (int16_t)index;
+    p.slot[0].id = IR_TCAP_ID(bank);
+    p.order[0] = 0;
+    p.count = 1;
+    static struct chain ch;
+    memset(&ch, 0, sizeof ch);
+    CHECK(chain_build(&ch, &cat, &p, 120) == 0 && ch.slot[0].block == &tonecap_block,
+          "a preset that names the slot puts the capture's block in the chain");
+    CHECK(ch.slot[0].index == index && ch.slot[0].id == IR_TCAP_ID(bank),
+          "on the catalog item the preset names (index %d, id %#x)", ch.slot[0].index, (unsigned)ch.slot[0].id);
+
+    /* deleted: the id resolves as missing and the chain slot passes the signal, with no block of waveod's */
+    CHECK(tcap_delete(bank) == 0, "the capture is deleted");
+    int menu = MENU_CLONE, missing = -1;
+    CHECK(catalog_resolve(&cat, &menu, IR_TCAP_ID(bank), &missing) == RESOLVE_MISSING && missing == CATALOG_MISSING,
+          "the deleted slot's id resolves as missing");
+    CHECK(catalog_item(&cat, MENU_CLONE, index, &it) == 0 && !it.block, "and its item has no block to run");
+    p.slot[0].index = CATALOG_MISSING;
+    memset(&ch, 0, sizeof ch);
+    CHECK(chain_build(&ch, &cat, &p, 120) == 0 && !ch.slot[0].block && ch.slot[0].status == MODULE_MISSING,
+          "a preset that held it keeps the slot, missing");
+
+    /* an original Clone slot is not the bank: the original's module, as before */
+    CHECK(catalog_item(&cat, MENU_CLONE, 0, &it) == 0 && it.block != &tonecap_block,
+          "Clone item 1 stays on the original's Clone module");
 }

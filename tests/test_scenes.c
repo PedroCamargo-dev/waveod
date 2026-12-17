@@ -8,7 +8,8 @@
 #include "test.h"
 #include <string.h>
 
-/* ---------------------------------------------------------------- the engine, stubbed: the rig's bookkeeping only */
+/* ---------------------------------------------------------------- the engine, stubbed: the rig's bookkeeping only
+   (plus the block the catalog picks for a slot, as chain.c's load_slot does) */
 
 static int builds;
 static uint32_t broken_id;                  /* an effect whose module does not load (engine/chain.c load_slot) */
@@ -28,6 +29,10 @@ int chain_build(struct chain *c, const struct catalog *cat, const struct preset 
         memcpy(s->knobs, p->slot[i].knobs, sizeof s->knobs);
         s->status = s->menu < 0 ? MODULE_OK : s->index == CATALOG_MISSING ? MODULE_MISSING :
                     broken_id && s->id == broken_id ? MODULE_BAD_ELF : MODULE_OK;
+        s->block = 0;
+        struct catalog_item item;               /* the block the catalog picks, as chain.c's load_slot */
+        if (s->status == MODULE_OK && catalog_item(cat, s->menu, s->index, &item) == 0)
+            s->block = item.block;
         failed += s->status != MODULE_OK && s->status != MODULE_MISSING;   /* as the engine counts them */
     }
     memcpy(c->order, p->order, sizeof c->order);

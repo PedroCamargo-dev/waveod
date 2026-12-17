@@ -97,6 +97,7 @@ int main(int argc, char **argv)
         test_scenes();
         test_favorites_rig();
         test_tonecap_wizard();
+        test_tonecap_chain();
         test_controls();
         test_autocab();
         test_latency();

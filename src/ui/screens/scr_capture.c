@@ -119,7 +119,7 @@ static struct {
     char name[NAME_BUF];
     char src_name[24];
     enum page page;
-    int mode;                                /* CAP_CAB, CAP_STOMP or CAP_AMP */
+    int mode;                                /* enum capture_mode: CAB, STOMP, AMP or GUIT */
     int src_menu, src_index, src_slot;        /* the source model: its menu, its index, its slot in the wizard's chain */
     uint32_t src_id;                          /* its library id, for the capture's header */
     int src_sel, src_top;
@@ -465,7 +465,10 @@ static void save_tcap(struct ui_ctx *ui)
     }
     fill_header(ui, &s.hdr, level);
     s.hdr.crc32 = tcap_crc(&s.hdr, taps);      /* tcap_put checks it again on its own copy */
-    if (tcap_put(s.tcap_slot, &s.hdr, taps) != 0) {
+    int flash = engine_flash_begin();       /* the audio plays on unless the chain reads the flash */
+    int err = tcap_put(s.tcap_slot, &s.hdr, taps);
+    engine_flash_end(flash);
+    if (err != 0) {
         ui_toast(T(MSG_CAPTURE_SCR_SAVE_FAILED));
         return;                             /* a take that did not fit, or the flash refused */
     }
@@ -1033,8 +1036,7 @@ static void load_graph(void)
 
 static void tick(struct ui_ctx *ui)
 {
-    capture_poll();
-    struct capture_info info;
+    struct capture_info info;                /* the poll runs in the main loop (app/app.c), before ui_tick */
     capture_get(&info);
     if (info.phase == CAP_RUN || info.phase == CAP_ANALYZE || info.phase == CAP_READY || info.phase == CAP_FAIL ||
         info.phase == CAP_WAIT) {

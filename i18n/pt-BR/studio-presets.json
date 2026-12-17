@@ -502,7 +502,7 @@
   "studio.pack.keep": "Outra versão está instalada e fica",
   "studio.pack.install": "Será instalado",
   "studio.pack.missing": "Nem no pacote nem neste pedal: o bloco fica ausente",
-  "studio.pack.old_firmware": "O firmware deste pedal não tem o banco de capturas de timbre: o bloco fica ausente",
+  "studio.pack.old_firmware": "O firmware deste pedal não tem o banco de capturas de timbre: atualize o firmware do pedal antes de importar (o bloco tocaria a primeira captura de Clone)",
   "studio.pack.no_room": "Não há espaço na biblioteca de efeitos",
   "studio.pack.opt_same": "igual",
   "studio.pack.opt_used": "em uso",

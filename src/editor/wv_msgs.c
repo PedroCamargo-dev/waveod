@@ -124,7 +124,7 @@
  *                                                                     edited preset's, nothing stored: the preset
  *                                                                     counts as modified. Refused (-10) unless
  *                                                                     index is the preset that plays (protocol 23)
- *   0x1F000030..32 the tone capture bank (protocol 25, wv_tcap_msgs.c)
+ *   0x1F000030..33 the tone capture bank (protocol 25, wv_tcap_msgs.c)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.

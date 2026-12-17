@@ -539,18 +539,19 @@ def tcap_cases(tmp):
     check(by(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 'skip'}), 'tcap:3')['action'] == 'skip' and
           pack.ready(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 'skip'})), 'plan: leaving it out is ready')
 
-    # a pedal whose firmware is older than protocol 25: no bank, the block shows as missing
+    # a pedal whose firmware is older than protocol 25: no bank, and the import is refused — an older firmware
+    # resolves the block's id to its first Clone capture, not to "missing"
     old = FakePedal(protocol=24)                    # its tcap_list would raise: the pack must not ask
     t_old = pack.survey(old, pk)
     check(t_old['tcaps'] is None, 'survey: no tone capture bank on a protocol 24 pedal')
     items = pack.plan(pk, t_old)
-    check(by(items, 'tcap:3')['action'] == 'old_firmware' and pack.ready(items),
-          'plan: the block shows as missing, and the import does not wait for it')
-    pack.apply(old, pk, 4)
-    s7 = slot_of(old.store[4], 7)
-    check(not any(w[0] == 'tcap' for w in old.writes) and
-          (s7.index, s7.id) == (pack.TCAP_AT + 3, pack.TCAP_ID + 3),
-          'apply: nothing written, the block keeps the pack\'s id and index')
+    check(by(items, 'tcap:3')['action'] == 'old_firmware' and not pack.ready(items),
+          'plan: an older firmware has no bank: the import waits for the update (the block would play Clone 1)')
+    try:
+        pack.apply(old, pk, 4)
+        check(False, 'apply refuses a tone capture on an older firmware')
+    except pack.PackError:
+        check(old.writes == [] and not old.store, 'apply refuses it, nothing written')
 
     # a record that does not read whole (the transfer refused it) is never packed
     broken = FakePedal()
