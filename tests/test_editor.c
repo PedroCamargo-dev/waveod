@@ -15,6 +15,8 @@
 #include "fw/tcap_store.h"
 #include "host/host.h"
 #include "model/rig.h"
+#include "nam/a2.h"
+#include "nam/capture.h"
 #include "platform/flash.h"
 #include "test.h"
 #include <stdlib.h>
@@ -225,7 +227,7 @@ static uint32_t answer_word(unsigned k)
 }
 
 /* one request as the server hands it to a group: {u32 cmd, u32 n, the payload} */
-static void request(uint32_t cmd, const void *payload, uint32_t n)
+static void send(uint32_t cmd, const void *payload, uint32_t n, void (*group)(const struct msg *))
 {
     static uint8_t buf[8 + 16 + TCAP_RECORD_SIZE];
     memcpy(buf, &cmd, 4);
@@ -233,7 +235,17 @@ static void request(uint32_t cmd, const void *payload, uint32_t n)
     if (n)
         memcpy(buf + 8, payload, n);
     const struct msg m = { cmd, buf, 8 + n, 8 + n, FLAG_REQUEST };
-    msg_waveod_tcap(&m);
+    group(&m);
+}
+
+static void request(uint32_t cmd, const void *payload, uint32_t n)
+{
+    send(cmd, payload, n, msg_waveod_tcap);
+}
+
+static void request_rig(uint32_t cmd, const void *payload, uint32_t n)
+{
+    send(cmd, payload, n, msg_waveod_rig);
 }
 
 static void tcap_record(struct tcap_header *h, int16_t *taps, enum tcap_mode mode, const char *name, int seed)
@@ -442,6 +454,47 @@ void test_tcap_commands(void)
     CHECK((int32_t)answer_word(1) == -11, "a flash that refuses it answers -11 (%d)", (int)answer_word(1));
     CHECK(tcap_get(7, 0, 0) == 0, "and the record is still there");
     CHECK(host_flash_fail_programs == 0, "the fault was spent: no later test writes with it armed");
+
+    /* The Clone menu as the Studio's browser lists it (0x1F000017): the tone capture bank's items are named
+       "Capturas" (a block of waveod's there is the capture block), a file-system slot with a NAM capture "NAM". */
+    uint32_t arg[2] = { MENU_CLONE, IR_CLONE_SLOTS + 3 };
+    request_rig(0x1F000017u, arg, sizeof arg);
+    const uint8_t *d = answer.data;
+    uint32_t idx = answer.n > 13 ? (uint32_t)d[13] | (uint32_t)d[14] << 8 : 0;
+    uint32_t cid = answer.n > 19 ? (uint32_t)d[15] | (uint32_t)d[16] << 8 | (uint32_t)d[17] << 16 |
+                                   (uint32_t)d[18] << 24 : 0;
+    unsigned nl = answer.n > 20 ? d[20] : 0;
+    unsigned tl = answer.n > 21 + nl ? d[21 + nl] : 0;
+    const char *type = (const char *)d + 22 + nl;
+    CHECK(answer.cmd == 0x1F000017u && answer_word(0) == MENU_CLONE && answer_word(2) == IR_CLONE_SLOTS + 3 &&
+          answer.n > 22 && d[12] > 0,
+          "the catalog lists the Clone menu from item 24 (%u items)", answer.n > 12 ? d[12] : 0);
+    CHECK(idx == IR_CLONE_SLOTS + 3 && cid == IR_TCAP_ID(3) && d[19] == 1 && tl == 8 &&
+          memcmp(type, "Capturas", 8) == 0, "Clone item 24 is a tone capture: Capturas, not NAM (%.*s)", (int)tl, type);
+
+    static uint8_t nam[NAM_CAPTURE_BYTES];
+    struct nam_capture nh;
+    memset(&nh, 0, sizeof nh);
+    nh.magic = NAM_CAPTURE_MAGIC;
+    nh.version = NAM_CAPTURE_VERSION;
+    nh.nweights = A2_NUM_WEIGHTS;
+    nh.sample_rate = 44100.0f;
+    memcpy(nam, &nh, sizeof nh);
+    static uint8_t clone_before[FLASH_CLONE_FS_SIZE];
+    uint8_t *img = host_flash_image();
+    memcpy(clone_before, img + FLASH_CLONE_FS, sizeof clone_before);
+    irfs_mount();
+    CHECK(irfs_write(IRFS_CLONE, 5, "NAM one", nam, sizeof nam) == 0, "a NAM capture in Clone slot 6");
+    arg[0] = MENU_CLONE, arg[1] = 5;
+    request_rig(0x1F000017u, arg, sizeof arg);
+    d = answer.data;
+    nl = answer.n > 20 ? d[20] : 0;
+    tl = answer.n > 21 + nl ? d[21 + nl] : 0;
+    type = (const char *)d + 22 + nl;
+    CHECK(answer.n > 22 && d[12] > 0 && ((uint32_t)d[13] | (uint32_t)d[14] << 8) == 5 && tl == 3 &&
+          memcmp(type, "NAM", 3) == 0, "a file-system slot with a NAM capture: NAM (%.*s)", (int)tl, type);
+    memcpy(img + FLASH_CLONE_FS, clone_before, sizeof clone_before);
+    irfs_mount();
 
     memset(host_flash_image() + FLASH_TCAP, 0xff, FLASH_TCAP_SIZE);
     tcap_open();

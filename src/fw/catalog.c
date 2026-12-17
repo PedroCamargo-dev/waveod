@@ -185,7 +185,7 @@ int catalog_item(const struct catalog *c, int menu, int index, struct catalog_it
         memcpy(name, stored, sizeof stored);
     strncpy(out->name, name, sizeof out->name - 1);
     if (menu == MENU_CLONE) {                       /* the engine follows the slot's data: TCAP, NAM or the original's */
-        uint32_t off = index < IR_CLONE_SLOTS ? catalog_data(c, menu, index) : 0;
+        uint32_t off = catalog_data(c, menu, index);   /* the bank's records too: tcap_data_off, 0 when empty */
         out->block = off ? blocks_clone_engine(flash_ptr(off, IRFS_CLONE_DATA), IRFS_CLONE_DATA) : 0;
     } else {
         out->block = blocks_engine(menu, 0);

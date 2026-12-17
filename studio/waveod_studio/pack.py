@@ -49,7 +49,7 @@ TCAP_PROTOCOL = 25                                                  # protocol.p
 # the actions of plan(): what happens to each thing the preset uses
 OK_ACTIONS = ('reuse', 'write', 'replace', 'factory', 'changed', 'empty', 'skip', 'firmware', 'installed', 'keep',
               'install', 'missing', 'old_firmware')
-BLOCKING = ('pick', 'conflict', 'no_room')
+BLOCKING = ('pick', 'conflict', 'no_room', 'old_firmware')
 
 
 class PackError(ValueError):
@@ -433,11 +433,11 @@ def plan(pk, t, choices=None):
     picked it), factory (the factory capture is still there), changed (the factory capture's slot holds something
     else now: the preset plays that), empty (the slot was empty when the pack was made), skip (left out: the
     preset's reference stays as it was), pick (no free slot: the user must choose; blocks), conflict (two things
-    for one slot; blocks), old_firmware (a tone capture and a pedal without the bank: the block shows as missing);
-    modules: firmware (the receiving firmware has the effect), installed (the same module is there), keep (another
-    version with the same id is there and stays), install (the user asked for it), replace (the pack's replaces the
-    other version), skip (not installed: the block shows as missing), missing (in neither), no_room (the library
-    would not fit; blocks)."""
+    for one slot; blocks), old_firmware (a tone capture and a pedal without the bank: blocks, the pedal's firmware
+    must be updated first — an older firmware resolves the id to its first Clone capture); modules: firmware (the
+    receiving firmware has the effect), installed (the same module is there), keep (another version with the same id
+    is there and stays), install (the user asked for it), replace (the pack's replaces the other version), skip (not
+    installed: the block shows as missing), missing (in neither), no_room (the library would not fit; blocks)."""
     choices = choices or {}
     man, items, taken = pk.manifest, [], {}
     # slots the preset keeps pointing at (nothing packed for them, or left out): never filled automatically
@@ -486,10 +486,10 @@ def plan(pk, t, choices=None):
         place('clone', c, same, clone_free)
     for c in man['tcaps']:
         data = pk.data(c)
-        if t['tcaps'] is None:                      # a pedal without the bank: the block stays as it was
+        if t['tcaps'] is None:                      # a pedal without the bank: the reference itself is the problem
             it = dict(key='tcap:%d' % c['slot'], type='tcap', src=c['slot'], name=c.get('name', ''), kind=c['kind'],
                       size=c.get('size', 0), dst=None)
-            it['action'] = 'old_firmware' if data is not None else 'missing' if c['kind'] == 'missing' else 'empty'
+            it['action'] = 'old_firmware'           # a record or an empty entry alike: the id would play Clone 1
             items.append(it)
             continue
         same = [n for n in t['tcap_data'] if data is not None and t['tcap_data'][n] == data]

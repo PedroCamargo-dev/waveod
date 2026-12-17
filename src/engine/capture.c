@@ -296,9 +296,9 @@ int capture_next(void)
    advance together; the return stream is the previous block's send through the pedal plus the FX loop's round trip,
    a constant lag. The lag is a phase on every window's cross term, so the magnitude coherence tolerates it only while
    it is small against the 2048-sample window: with this pairing 0.976 at the documented 124 samples, 0.665 at ~500,
-   under the gate from ~1024 (the Hann taper does not move with the content; dsp/psd.h's psd_push_cross). Aligning a
-   longer lag is the wizard's job (Task 15). Whichever ring is shorter sets the step; the other keeps its samples for
-   the next poll. The FFTs stay here, in the main loop, as dsp/psd.h requires. */
+   under the gate from ~1024 (the Hann taper does not move with the content; dsp/psd.h's psd_push_cross). A longer lag
+   is not aligned: the coherence gate fails the take and the wizard asks for another. Whichever ring is shorter sets the
+   step; the other keeps its samples for the next poll. The FFTs stay here, in the main loop, as dsp/psd.h requires. */
 static void eq_drain(void)
 {
     struct capture_analysis *a = cap.analysis;

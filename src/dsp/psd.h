@@ -61,6 +61,7 @@ int psd_windows(const struct psd *p);
    taper stays fixed while the content slides, so the delayed signal is weighted differently at the window's edges.
    Measured with this pairing: magnitude coherence 0.976 at a 124-sample lag, 0.903 at 256, 0.665 at 512, under the
    0.5 gate from about 1024. The pedal's documented loop (the buffers' 124 samples plus the converters) is in that
-   safe range; a longer lag needs the two streams aligned before the take (the wizard's job, engine/capture.c). */
+   safe range; a longer lag is not realigned either, so the take fails the gate and the wizard asks for another
+   (engine/capture.c). */
 void psd_push_cross(struct psd *t, struct psd *s, const float *xt, const float *xs, int frames,
                     float *cre, float *cim);

@@ -366,8 +366,22 @@ trim, the largest boost and cut, the sample rate, whether the source was on) and
 A preset pack carries the tone captures its Clone blocks name, too ([preset_pack.md](preset_pack.md)): the export
 reads each record through protocol 25 and puts it in `tcap/NN.bin` as the bank keeps it, and the import writes it
 into the receiving pedal's bank (the same bytes where they are, else a free slot) and moves the block's id and
-catalog index to that slot; a pedal older than protocol 25 gets the block as missing instead, and a record that
-does not read whole is left out rather than packed.
+catalog index to that slot. A pedal older than protocol 25 has no bank, so the import is refused there (`old_firmware`)
+until its firmware is updated: nothing is written. A record that does not read whole is left out rather than packed.
+
+**A preset with a tone capture on a waveod without the bank.** The Clone item's id (`0x1E000000 + slot`) means
+nothing to a firmware that predates the bank, so its catalog falls back to the first item of the menu: the block
+plays the **first Clone capture** (Clone 1), not the record the preset names — and not "missing". The delete and
+`missing` behaviour above is this firmware's own rule (an id of the bank that is not in the bank resolves as missing);
+an older one does not have it. Update the pedal's firmware before using such a preset on it (the pack import refuses
+any capture reference for the same reason, whether the pack carries the record or the slot was empty). The fork manual
+carries the same warning; when the fork branch merges this one, its Tone Capture section needs this paragraph too.
+
+`tcap_data_off` checks the record's length alone (it is the WVS log's payload, already CRC-checked by the log): a
+1184-byte record whose own header or tap CRC is bad still reaches the tone capture block, whose `init` refuses it, so
+the slot passes the signal rather than playing a wrong curve (the original's Clone module never sees a capture's
+bytes). `tcap_get` (the API, the wizard, the editor's read) checks the header's magic, version and CRC on top of
+that.
 
 
 The bank is waveod's: the stock firmware has no idea what 0x38B000-0x3A3000 holds, and its image reaches over the

@@ -107,6 +107,9 @@ back to the menu's first effect like the original's:
   - `tools/mkfw.py` refuses an image that reaches it, so firmware updates keep the library.
   - The original firmware's image (up to 0x3A0004) does overwrite it: going back to the original loses the
     library and the tone capture bank, but nothing else.
+  - The tone capture bank took 96 KB off the end of the library's area (0x103000 before): a library larger than the
+    new 0xEB000 is refused at `wvlib_open`, so upgrading from a pre-Tone-Capture waveod with such a library makes
+    every module of it invisible until the library is written again smaller.
 - **Format:** the container of the original's library (`fw/library.h`: menus, entries, parameter records,
   strings, then the ELF), so `fw/library.c` reads both, plus:
   - "WVLB" with a CRC-32 of the whole (checked at start-up);

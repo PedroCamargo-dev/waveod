@@ -224,7 +224,7 @@ set(WAVEOD_TESTED_SOURCES
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/tonecap.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
     editor/lzo.c fw/ir_fs.c fw/ir2k_format.c engine/ir2k_block.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
-    editor/wv_tcap_msgs.c
+    editor/wv_tcap_msgs.c editor/wv_rig_msgs.c
 )
 
 # the unit tests (paths relative to tests/)

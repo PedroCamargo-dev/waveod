@@ -198,13 +198,15 @@ bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank m
 
 ## Tone capture on the pedal (F2, Stomp and Amp)
 
-Not run on the pedal yet (the host build, the unit tests, the emulator's instruction counts and the simulator are
-the evidence above). On the fork both firmware presets link — `fw-lite` (no looper: the analysis takes its own
-`SDRAM_BSS` area) and `fw-full` (the analysis in the looper's buffer), so the Stomp/Amp path, the two rings and the
-tone capture block are compiled and linked in both. Writing a capture replaces one of the 50 slots of the bank at
-0x38B000-0x3A3000: take a flash dump from the Studio first, and pick a slot whose occupant does not matter (the
-wizard shows the occupant's name and asks for a second press). Nothing else is written. These steps need real gear;
-until there is some, the unit tests' synthetic amp and the simulator's synthetic pair carry the whole chain.
+Not run on the pedal yet. The ARM firmware is built locally with the Arm Toolchain for Embedded
+(`ATFE_ROOT=… cmake --preset fw`; the release workflow builds it too), and the host build, the unit tests, the
+emulator's instruction counts and the simulator are the evidence above. On the fork both firmware presets link —
+`fw-lite` (no looper: the analysis takes its own `SDRAM_BSS` area) and `fw-full` (the analysis in the looper's
+buffer), so the Stomp/Amp path, the two rings and the tone capture block are compiled and linked in both. Writing a
+capture replaces one of the 50 slots of the bank at 0x38B000-0x3A3000: take a flash dump from the Studio first, and
+pick a slot whose occupant does not matter (the wizard shows the occupant's name and asks for a second press).
+Nothing else is written. These steps need real gear; until there is some, the unit tests' synthetic amp and the
+simulator's synthetic pair carry the whole chain.
 
 1. **A real drive pedal (Stomp).** Guitar → INPUT, SEND → the drive's input, the drive's output → RETURN. Wizard:
    Mode › Stomp › Continue › Source (an internal drive close to it, e.g. Skreamer or Butter OD) › Monitor (A/B the
@@ -235,6 +237,45 @@ until there is some, the unit tests' synthetic amp and the simulator's synthetic
    damaged record is refused, a slot out of range is refused.
 7. **Downgrade.** The stock firmware loses the bank (the calibration and the 50 captures), like the effect library;
    take a flash dump first.
+
+## Tone capture on the pedal (F3, the Guitar/Violin, 2048 and the Studio)
+
+Not run on the pedal yet. The ARM firmware links (`.itcm` 358 564 of 360 448 B, 1 884 B free) and the update
+file passes the emulator's `check_ownfw` and `check_usb`; the pedal steps below are the release gate.
+
+1. **Guitar / Violin.** The instrument into INPUT (no SEND/RETURN needed). Wizard: Mode › Guitar / Acoustic ›
+   Continue › Level (the instrument under 0 dBFS; a clipped take is refused) › Measure: the **target** instrument,
+   10 s of the same mixed phrase (open chords and single notes across the neck, evenly) › pause, swap to your own
+   instrument › Measure: the same phrase. A silent take, a clipped take, or halves that drift more than 3 dB in a
+   third octave fail with their own message. Result: the correction curve and the 512-tap FIR. Save; Apply puts the
+   capture at the **head** of the chain (one free cell) with Gain 100 and the Volume from the level trim; Create
+   preset. A/B the block on and off: the player's instrument should sound like the target; MIX/LEVEL/LOW/MID/HIGH
+   adjust it.
+2. **2048-tap IR (IR2K).** The Cabinet/IR flow's Save page offers 1024 (a User IR slot) or 2048 (a Clone slot); the
+   2048 path warns that the slot loses its NAM/Clone capture and asks for confirmation. Compare the 1024 and the
+   2048 takes of the same rig: the longer tail, the same balance. The models screen lists the slot as "IR 2k"; the
+   block's LOW CUT / HIGH CUT trim it.
+3. **The 50 memories.** Fill slots, overwrite one (the second press), delete one on the Save page (Delete ›
+   Confirm delete) and one in the Studio; the slot is empty and stays empty after a power cycle. A preset that uses
+   it keeps a block that passes the signal (the catalog shows it missing). Rename in the Android app or re-import
+   a `.tcap` under a new name.
+4. **The Studio over USB.** Captures tab: list the 50, read one (mode, source, level, taps), export `.tcap`, export
+   the FIR as an IR `.wav` (it loads in the IRs tab), import a `.tcap` after the warning, Delete with confirmation.
+   A protocol-25 pedal only; an older one shows the update message. Pack a preset with a capture and import it on
+   an empty pedal: the capture travels and the preset's id/index point at the new slot; an old pack still reads; a
+   protocol-24 pedal **refuses** the import for any capture reference (the block would play Clone 1 there).
+5. **Android.** Captures tab: list, details, rename, delete; the capture itself is made on the pedal. The demo
+   data predates protocol 25, so it shows the old-firmware state.
+6. **The worst case in the chain.** A TCAP + an IR2K or Cab + the amp: GLOBAL › DIAGNOSTICS and
+   `python tools/bench.py --profile 5`; the block budget and the overload guard as in F2. The TCAP block's bench
+   (`docs/bench.md`) and the IR2K's partitioned convolution (46 ms at 44.1 kHz).
+7. **Downgrade and backup.** The bank (50 captures + calibration) and the wvlib live in 0x2A0000-0x3A3000 and do
+   not survive the stock firmware (it writes up to 0x3A0004); take a flash dump before (`Pedal` › `Flash copy`).
+   The preset store (0x3A3000+) survives. A preset with a capture loaded on a waveod older than protocol 25 falls
+   back to the first Clone capture: update the firmware before using such a preset.
+8. **The update file.** `python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin work/waveod-dev.bin --elf
+   build/fw/waveod.elf`; the emulator's `check_ownfw`/`check_usb` must pass; install it with the Studio's firmware
+   screen; GLOBAL › SYSTEM shows the version.
 
 ## Effect blocks on the pedal
 

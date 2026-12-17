@@ -124,7 +124,7 @@
  *                                                                     edited preset's, nothing stored: the preset
  *                                                                     counts as modified. Refused (-10) unless
  *                                                                     index is the preset that plays (protocol 23)
- *   0x1F000030..32 the tone capture bank (protocol 25, wv_tcap_msgs.c)
+ *   0x1F000030..33 the tone capture bank (protocol 25, wv_tcap_msgs.c)
  *
  * origin: enum preset_origin (0 user, 1 factory, 2 empty); place: enum preset_place (0 waveod's record, 1 the
  * original's preset, 2 empty). Errors are presets_store's.
@@ -185,7 +185,7 @@
                                                played without storing them (0x1F00002A), 24: the modulated
                                                parameters in the meters, the scenes' blocks and values in the rig
                                                and EDIT_SCENE_FILL (wv_rig_msgs.c), 25: the tone capture bank
-                                               listed, read and written (0x1F000030..32, wv_tcap_msgs.c) */
+                                               listed, read and written (0x1F000030..33, wv_tcap_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
