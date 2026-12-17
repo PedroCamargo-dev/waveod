@@ -99,6 +99,18 @@ def main():
     body = pr.chunk(WP.MODS)
     check(pr.mods()[:1] == picked[:1] and body[21] == 3 and body[26:28] == bytes([0, 0xc4]),
           'the PICK mode packs as the firmware writes it (wv_preset.c) and reads back')
+    # byte 27: 0 = written before the PICK mode (-40 dB), so 0 dB is written +1; the vectors of tests/test_mods.c
+    for thresh, byte in ((0, 0x01), (-1, 0xff), (-40, 0xd8), (WP.MOD_DB_MIN, 0xc4)):
+        pr.set_mods([dict(picked[0], thresh=thresh)])
+        body = pr.chunk(WP.MODS)
+        check(body[27] == byte and pr.mods()[0]['thresh'] == thresh,
+              'pick level %d dB packed as %#x (want %#x), read back as %d' % (thresh, body[27], byte, pr.mods()[0]['thresh']))
+    for byte, thresh in ((0x00, -40), (0x01, 0), (0x7f, 0), (0xd8, -40), (0x80, WP.MOD_DB_MIN)):
+        pr.set_mods([picked[0]])
+        b = bytearray(pr.chunk(WP.MODS))
+        b[27] = byte
+        pr.chunks = [(t, bytes(b) if t == WP.MODS else c) for t, c in pr.chunks]
+        check(pr.mods()[0]['thresh'] == thresh, 'byte 27 = %#x read as %d dB (want %d)' % (byte, pr.mods()[0]['thresh'], thresh))
     t = webapp.table_from(dict(links=[link(C.A, C.ALL, C.MOMENT, C.MOD_TRIG, -1, 0),
                                       link(C.MIDI_KEY + 20, C.ALL, C.PRESS, C.MOD_TRIG, -1, 3)]))
     check([(l.key, l.action, l.arg) for l in C.Table.decode(t.encode()).links] ==

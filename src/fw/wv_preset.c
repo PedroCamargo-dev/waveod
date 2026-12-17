@@ -276,7 +276,8 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     /* modulators: {u8 index, type, shape, sync, f32 rate, u8 steps, phase, glide, i8 sens, u16 attack, release,
        u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 0,
        i8 thresh, 4 x 0} instead of the steps (older builds skip its type; those from before the PICK mode read
-       trig 3 as HOLD) */
+       trig 3 as HOLD). thresh 0 means "written before the PICK mode" (the default, -40 dB), so a pick level of
+       0 dB is written +1: every reader clamps a positive level to 0 dB (db_of, wvpreset.py) */
     if (preset_mods_used(&p->mods)) {
         b = open_chunk(&w, T_MODS);
         for (int i = 0; i < MOD_COUNT; i++) {
@@ -304,7 +305,7 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
                     put8(&w, (uint8_t)m->curve[k]);
                 put8(&w, m->retrig);
                 put8(&w, 0);
-                put8(&w, (uint8_t)m->thresh);
+                put8(&w, (uint8_t)(m->thresh < 0 ? m->thresh : 1));    /* 0 dB: +1, not "unset" */
                 put(&w, zero, sizeof zero);
             } else {
                 put(&w, m->step, MOD_STEPS);
@@ -453,7 +454,7 @@ int wvp_decode_controls(const uint8_t *in, unsigned len, struct preset_controls 
     return decode_controls(in + 3, rd16(in + 1), out) ? 0 : -1;
 }
 
-/* a pick level's byte: MOD_DB_MIN..0 dB */
+/* a pick level's byte: MOD_DB_MIN..0 dB (0 dB is written +1: wvp_encode) */
 static int8_t db_of(uint8_t b)
 {
     int v = (int8_t)b;

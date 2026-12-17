@@ -496,6 +496,40 @@ static void test_picks(void)
             }
         at += 3 + (int)len;
     }
+
+    /* byte 27: 0 = written before the PICK mode (-40 dB), so 0 dB is written +1; the same vectors as the Studio's
+       studio/tests/test_controls_web.py (wvpreset.py) */
+    static const struct { int8_t thresh; uint8_t byte; } levels[] = { { 0, 1 }, { -1, 0xFF }, { -40, 0xD8 },
+                                                                    { MOD_DB_MIN, 0xC4 } };
+    for (unsigned i = 0; i < sizeof levels / sizeof levels[0]; i++) {
+        p.mods.m[2].thresh = levels[i].thresh;
+        n = wvp_encode(&p, buf, sizeof buf);
+        int byte = -1;
+        for (int at = 4; at + 3 <= n;) {
+            unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
+            if (buf[at] == 12 && len >= 32 && buf[at + 3] == 2)
+                byte = buf[at + 3 + 27];
+            at += 3 + (int)len;
+        }
+        CHECK(byte == levels[i].byte && wvp_decode(buf, (unsigned)n, &q) == 0 && q.mods.m[2].thresh == levels[i].thresh,
+              "pick level %d dB written as %#x (want %#x), read back as %d", levels[i].thresh, byte, levels[i].byte,
+              q.mods.m[2].thresh);
+    }
+    /* read: 0 (older presets) is -40 dB; +1 and any positive byte 0 dB; under MOD_DB_MIN, MOD_DB_MIN */
+    static const struct { uint8_t byte; int8_t thresh; } reads[] = { { 0, -40 }, { 1, 0 }, { 0x7F, 0 }, { 0xD8, -40 },
+                                                                   { 0x80, MOD_DB_MIN } };
+    p.mods.m[2].thresh = -27;
+    n = wvp_encode(&p, buf, sizeof buf);
+    for (unsigned i = 0; i < sizeof reads / sizeof reads[0]; i++) {
+        for (int at = 4; at + 3 <= n;) {
+            unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
+            if (buf[at] == 12 && len >= 32 && buf[at + 3] == 2)
+                buf[at + 3 + 27] = reads[i].byte;
+            at += 3 + (int)len;
+        }
+        CHECK(wvp_decode(buf, (unsigned)n, &q) == 0 && q.mods.m[2].thresh == reads[i].thresh,
+              "byte 27 = %#x read as %d dB (want %d)", reads[i].byte, q.mods.m[2].thresh, reads[i].thresh);
+    }
 }
 
 void test_mods(void)

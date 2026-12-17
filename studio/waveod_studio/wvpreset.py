@@ -33,6 +33,13 @@ def mod_default(type_):
                 thresh=-40)
 
 
+def pick_byte(thresh):
+    """an ADSR's pick level (dB) as byte 27 of its entry stores it (signed): 0 there means "written before the PICK
+    mode" (-40 dB), so 0 dB is written +1, which every reader clamps to 0 dB (wv_preset.c wvp_encode)"""
+    t = max(MOD_DB_MIN, min(0, int(thresh)))
+    return t if t < 0 else 1
+
+
 class FormatError(ValueError):
     pass
 
@@ -190,7 +197,7 @@ class Preset:
                 m.update(decay=dec, hold=hold, sustain=min(sus, 100), trig=MOD_TRIGS[trig] if trig < len(MOD_TRIGS)
                          else 'hold', curve=[max(-100, min(100, c)) for c in (ca, cd, cr)], retrig=int(retrig != 0))
                 thresh = struct.unpack_from('<b', b, at + 27)[0]
-                if thresh:                      # 0: written before the PICK mode
+                if thresh:                      # 0: written before the PICK mode; 0 dB is written +1 (pick_byte)
                     m['thresh'] = max(MOD_DB_MIN, min(0, thresh))
             else:
                 m['step'] = list(b[at + 16:at + 16 + MOD_STEPS])
@@ -211,7 +218,7 @@ class Preset:
                 d.update(m)
                 curve = (list(d['curve']) + [0, 0, 0])[:3]
                 body += struct.pack('<HHBBbbbBxb4x', d['decay'], d['hold'], d['sustain'], MOD_TRIGS.index(d['trig']),
-                                    *curve, 1 if d['retrig'] else 0, d['thresh'])
+                                    *curve, 1 if d['retrig'] else 0, pick_byte(d['thresh']))
             else:
                 body += bytes((list(m['step']) + [0] * MOD_STEPS)[:MOD_STEPS])
         self.chunks = [(t, b) for t, b in self.chunks if t != MODS]

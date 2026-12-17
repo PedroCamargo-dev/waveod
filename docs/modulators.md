@@ -71,8 +71,10 @@ An ADSR in PICK mode listens to the guitar at the chain's input (the block the e
 - **Each pick plays it as a ONE SHOT** (`trig` 3): attack, decay, `hold` ms at the sustain, release, however long the
   note rings. A pick in the middle attacks again (from where it is, or from 0 with retrigger from 0). A key that
   triggers it plays it too. The other modes ignore picks.
-- **The format:** the PICK level takes byte 27 of the ADSR's entry, which was 0 (a 0 there reads as the default
-  -40 dB); mode 3 reads as HOLD in older builds.
+- **The format:** the PICK level takes byte 27 of the ADSR's entry (signed dB), which was 0: a 0 there reads as the
+  default -40 dB, so a level of 0 dB is written +1, which every reader (the pedal, `wvpreset.py`) clamps to 0 dB.
+  `tests/test_mods.c` and `studio/tests/test_controls_web.py` check the same byte vectors. Mode 3 reads as HOLD in
+  older builds.
 - **On the pedal:** the mode Pick adds Pick level to the row of Hold time. The overview's card says "Starts with
   picks".
 - **In waveod Studio:** the mode knob has Pick, which shows the Pick level knob; the drawing is a one shot's.

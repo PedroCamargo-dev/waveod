@@ -37,7 +37,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - O **ADSR** tem um modo novo, **Palhetada**: como o Disparo único, mas cada nota palhetada na guitarra acima do
   `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois (um "auto whammy" que sempre chega
   no mesmo lugar); os gatilhos de footswitch e MIDI continuam disparando também. No waveod Studio também. Versões
-  anteriores leem um ADSR no modo Palhetada como Segurando.
+  anteriores leem um ADSR no modo Palhetada como Segurando. Um `Nível da palhetada` de 0 dB continua 0 dB quando o
+  preset é carregado de novo (as primeiras versões com Palhetada o liam de volta como -40 dB).
 - O waveod Studio importa os presets do firmware original: **Importar…** também aceita os arquivos `.prst` que o
   editor original exporta. Antes de gravar qualquer coisa, ele lista cada bloco do preset e o que toca no lugar
   neste pedal: o mesmo efeito, o primeiro efeito do menu com os valores padrão quando o pedal não tem aquele efeito,
