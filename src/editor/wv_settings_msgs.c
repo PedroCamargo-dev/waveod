@@ -120,7 +120,10 @@ static const struct range {
 #define RANGES ((int)(sizeof ranges / sizeof ranges[0]))
 #define ENTRY 20
 
-static uint8_t out[8 + (RANGES + EQ_PARAMS) * ENTRY] SDRAM_BSS;
+/* the longest reply: a put's {error, id}, then the list's header (4) and its entries */
+#define OUT_SIZE (8 + 4 + (RANGES + EQ_PARAMS) * ENTRY)
+static uint8_t out[OUT_SIZE] SDRAM_BSS;
+_Static_assert(6 + EQ_PROFILES * (2 + EQ_PROFILE_NAME) <= OUT_SIZE, "eq_list shares out");
 
 static int round_int(float v)
 {
