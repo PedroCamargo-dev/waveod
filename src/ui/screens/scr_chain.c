@@ -830,6 +830,7 @@ static void mode_tap(struct ui_ctx *ui, int m)
         ui_toast(T(MSG_CHAIN_NOT_HERE));
         return;
     }
+    follow_pending = 1;                         /* the window goes with the new layout */
     /* the selection follows the new layout (sync_selection) */
     ui_changed();
 }
@@ -1013,6 +1014,8 @@ static void rp_put(struct ui_ctx *ui, const struct rparam *rp, int v, int tell)
     }
     if (!ok && tell)
         ui_toast(T(MSG_CHAIN_NOT_HERE));
+    else if (ok)
+        follow_pending = 1;                         /* the window follows a diamond that moved */
     ui_changed();
 }
 
@@ -1939,6 +1942,7 @@ static void sync_selection(struct ui_ctx *ui)
         sel.loads = ui->rig->loads;
         if (sel.kind == SEL_TEMPO)                  /* swiping presets with tempo and volume open keeps them */
             return;
+        follow_pending = 1;                         /* the window goes to the first block */
         sel.page = 0;
         sel.kind = SEL_END;
         sel.cell = 0;
@@ -1958,6 +1962,7 @@ static void sync_selection(struct ui_ctx *ui)
         sel.kind = SEL_END;
         sel.cell = 0;
         sel.page = 0;
+        follow_pending = 1;
     }
     if (sel.kind == SEL_CELL && slot_at(ui, sel.cell) >= 0)
         ui->sel = pos_of(ui, slot_at(ui, sel.cell));
@@ -1972,6 +1977,7 @@ static void enter(struct ui_ctx *ui)
             sel.kind = SEL_CELL;
             sel.cell = c;
             sel.page = 0;
+            follow_pending = 1;
         }
     }
 }
@@ -2022,10 +2028,10 @@ static void refresh(struct ui_ctx *ui)
     }
     top_bar_tabs(SCR_CHAIN);
     look(ui);                                       /* this preset's rows and columns first */
+    sync_selection(ui);                             /* the selection starts over on another preset */
     follow_sel(ui);                                 /* the window follows the selection */
     look(ui);                                       /* the joints and wires for the new window */
     refresh_window();                               /* the chevrons and the track of the window */
-    sync_selection(ui);
     int slot = selected_slot(ui);
     if (ui->scope_on && slot >= 0) {
         analyzer_show(1);

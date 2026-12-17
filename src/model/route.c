@@ -759,6 +759,56 @@ static int branch_pack(struct preset *p, int split, int merge)
     return 1;
 }
 
+/* Entering Two paths: the branch opens in the middle (two columns when the chain has enough blocks) and the
+   chain's blocks go in path order — PRE | lane A | lane B | POST — so the diamonds are reachable and the grid
+   grows only to what the blocks need. A 12-block chain gives the design's 4 PRE, 2 A, 2 B, 4 POST (10 columns). */
+static void parallel_entry(struct preset *p)
+{
+    struct preset_route *r = &p->route;
+    int n = p->count, branch = n >= 8 ? 2 : 1;
+    int pre = (n - 2 * branch) / 2;
+    if (pre < 1)
+        pre = 1;
+    if (pre > n - 2 * branch)
+        pre = 0;
+    int post = n - 2 * branch - pre;
+    if (post < 0)
+        post = 0;
+    int cols = pre + branch + post;
+    if (cols < ROUTE_COLS)
+        cols = ROUTE_COLS;
+    if (cols > ROUTE_COLS_MAX)
+        cols = ROUTE_COLS_MAX;
+    r->mode = ROUTE_PARALLEL;
+    r->cols = (uint8_t)cols;
+    r->split = (uint8_t)pre;
+    r->merge = (uint8_t)(pre + branch);
+    for (int i = 0; i < PRESET_SLOTS; i++)
+        r->cell[i] = -1;
+    int pos = 0;
+    for (int i = 0; i < pre && pos < n; i++, pos++) {
+        int s = p->order[pos];
+        if (s >= 0 && s < PRESET_SLOTS)
+            r->cell[s] = (int8_t)i;
+    }
+    for (int i = 0; i < branch && pos < n; i++, pos++) {
+        int s = p->order[pos];
+        if (s >= 0 && s < PRESET_SLOTS)
+            r->cell[s] = (int8_t)(pre + i);
+    }
+    for (int i = 0; i < branch && pos < n; i++, pos++) {
+        int s = p->order[pos];
+        if (s >= 0 && s < PRESET_SLOTS)
+            r->cell[s] = (int8_t)(cols + pre + i);
+    }
+    for (int i = 0; i < post && pos < n; i++, pos++) {
+        int s = p->order[pos];
+        if (s >= 0 && s < PRESET_SLOTS)
+            r->cell[s] = (int8_t)(pre + branch + i);
+    }
+    route_apply_order(p);
+}
+
 int route_set(struct preset *p, int mode, int split, int merge)
 {
     struct preset_route *r = &p->route, was = *r;
@@ -769,21 +819,8 @@ int route_set(struct preset *p, int mode, int split, int merge)
         merge = r->merge;
     } else {
         if (mode == ROUTE_PARALLEL && r->mode != ROUTE_PARALLEL) {
-            /* entering: the whole chain on the top row, the branch one column at its end (the last block is lane
-               A, lane B keeps a free cell for the second path). The diamonds then go where the user puts them. */
-            int n = p->count;
-            r->cols = (uint8_t)(n < ROUTE_COLS ? ROUTE_COLS : n);
-            for (int i = 0; i < p->count; i++) {
-                int sl = p->order[i];
-                if (sl >= 0 && sl < PRESET_SLOTS)
-                    r->cell[sl] = (int8_t)i;
-            }
-            split = n ? n - 1 : 0;
-            merge = n ? n : 1;
-            if (split > r->cols - 1)
-                split = r->cols - 1;
-            if (merge > r->cols)
-                merge = r->cols;
+            parallel_entry(p);
+            return 1;
         }
         if (mode == ROUTE_PARALLEL) {
             if (merge > r->cols)
