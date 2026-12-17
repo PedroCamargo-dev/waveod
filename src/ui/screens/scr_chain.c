@@ -145,6 +145,8 @@ static struct {
     lv_obj_t *joint_hit[JOINTS], *joints[JOINTS];
     struct tile_named fly;          /* the carried block, on the top layer */
     lv_obj_t *gap_bar;              /* a lane with no room: a red bar in the gap */
+    lv_obj_t *hint_l, *hint_r;      /* the chain goes on left / right of the window */
+    lv_obj_t *track, *thumb;        /* where the six-column window is in the grid */
     /* the bar */
     struct block_pills pills;       /* On / Off and the effect */
     lv_obj_t *fav, *mic, *spec, *spec_text, *scope;
@@ -283,16 +285,27 @@ static void look(const struct ui_ctx *ui)
             }
 }
 
-/* the column the selection is on: a block's, a diamond's or a row's end (0) */
+/* the column the selection is on: a block's, a diamond's or a row's end */
 static int sel_col(const struct ui_ctx *ui)
 {
     const struct preset_route *r = route(ui);
     switch (sel.kind) {
     case SEL_CELL: return sel.cell % (r->cols ? r->cols : ROUTE_COLS);
     case SEL_SPLIT: return r->split;
-    case SEL_MERGE: return r->merge > 0 ? r->merge - 1 : 0;
+    case SEL_MERGE: return r->merge;                /* the gap itself: it must stay inside the window */
     case SEL_SPLIT3: return r->in[2].col;
     case SEL_MERGE3: return r->out[2].col;
+    case SEL_END: {
+        int row = sel.cell / 2, out = sel.cell & 1;
+        if (row == 2)
+            return out ? r->out[2].col : r->in[2].col;
+        if (row == 1) {
+            if (r->mode == ROUTE_PARALLEL || r->mode == ROUTE_DUAL)
+                return out ? (r->mode == ROUTE_PARALLEL ? r->merge : r->cols) : r->split;
+            return out ? r->cols : 0;
+        }
+        return out ? r->cols : 0;
+    }
     default: return 0;
     }
 }
@@ -315,11 +328,21 @@ static void follow_sel(const struct ui_ctx *ui)
     view.off = of < 0 ? 0 : of;
 }
 
-/* a row's end on the screen: 0 = none (the row is off, or row 2 goes on from it), 1 = a pill, 2 = a ring */
+/* a row's end on the screen: 0 = none (the row is off, or row 2 goes on from it), 1 = a pill, 2 = a ring.
+   A window that does not show where the row starts or ends hides the end, and its wire goes on to the edge. */
+static int end_off_screen(int row, int out)
+{
+    if (row >= view.rows)
+        return 0;
+    if (!out)
+        return view.off > 0;                    /* every input end sits at the row's start */
+    return view.off + GRID_VIS < view.cols && view.e[row].dst == REND_OUT;
+}
+
 static int end_shown(int row, int out)
 {
     const struct route_ends *e = &view.e[row];
-    if (row >= view.rows)
+    if (row >= view.rows || end_off_screen(row, out))
         return 0;
     if (!out)
         return e->src == REND_PREV || e->src == REND_SPLIT ? 2 : 1;
@@ -485,6 +508,21 @@ static void place_fly(int x, int y)
 
 static void drag_move(struct ui_ctx *ui, int x, int y)
 {
+    /* a block carried to the edge of the window scrolls it one column, so a block can go where the screen
+       does not show yet */
+    int gy = y - GRAPH_Y;
+    if (drag.active && drag.joint < 0 && gy >= 0 && gy < GRAPH_H) {
+        int of = view.off;
+        if (x < X0 - 6 && of > 0)
+            of--;
+        else if (x > X0 + GRID_VIS * PITCH + 6 && of < view.cols - GRID_VIS)
+            of++;
+        if (of != view.off) {
+            view.off = of;
+            look(ui);
+            ui->rev++;
+        }
+    }
     place_fly(x, y);
     struct target t;
     find_target(ui, x, y, &t);
@@ -1194,6 +1232,20 @@ static void create_graph(lv_obj_t *root)
     s.gap_bar = theme_box(s.graph, 0, 0, 3, CH2, C_CLIP);
     lv_obj_add_flag(s.gap_bar, LV_OBJ_FLAG_HIDDEN);
 
+    /* the window of six columns: a chevron where the chain goes on, and the track of where it is */
+    s.hint_l = theme_label(s.graph, &font_body_16, C_SECOND, 0);
+    lv_label_set_text(s.hint_l, "‹");
+    lv_obj_set_pos(s.hint_l, 4, wire_y(0) - 10);
+    s.hint_r = theme_label(s.graph, &font_body_16, C_SECOND, 0);
+    lv_label_set_text(s.hint_r, "›");
+    lv_obj_set_pos(s.hint_r, UI_W - 14, wire_y(0) - 10);
+    s.track = theme_box(s.graph, X0, GRAPH_H - 4, GRID_VIS * PITCH, 2, C_LINE);
+    s.thumb = theme_box(s.graph, X0, GRAPH_H - 4, GRID_VIS * PITCH, 2, C_TRACE);
+    lv_obj_add_flag(s.hint_l, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s.hint_r, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s.track, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s.thumb, LV_OBJ_FLAG_HIDDEN);
+
     if (s.fly.t.box)                        /* on the top layer: a new language builds the screens again */
         lv_obj_delete(s.fly.t.box);
     tile_named_create(&s.fly, lv_layer_top());
@@ -1319,6 +1371,10 @@ static int end_place(const struct ui_ctx *ui, int row, int out)
     int i = row * 2 + out, kind = end_shown(row, out), y = wire_y(row);
     int lit = !drag.active && drag.joint < 0 && sel.kind == SEL_END && sel.cell == i;
     lv_obj_t *o = s.ends[i];
+    if (end_off_screen(row, out)) {                 /* the chain goes on: no pill at the window's edge */
+        show(o, 0);
+        return out ? UI_W : 0;
+    }
     show(o, kind != 0);
     if (!kind)
         return out ? X_R : X_L;
@@ -1871,6 +1927,22 @@ void ui_chain_select(int pos)
     ui->rev++;
 }
 
+/* the window's own marks: a chevron where the chain goes on, and the track of where the six columns are */
+static void refresh_window(void)
+{
+    int more_l = view.off > 0, more_r = view.off + GRID_VIS < view.cols;
+    show(s.hint_l, more_l);
+    show(s.hint_r, more_r);
+    int wide = view.cols > GRID_VIS;
+    show(s.track, wide);
+    show(s.thumb, wide);
+    if (wide) {
+        int w = GRID_VIS * PITCH;
+        lv_obj_set_pos(s.thumb, X0 + w * view.off / view.cols, GRAPH_H - 4);
+        lv_obj_set_size(s.thumb, w * GRID_VIS / view.cols, 2);
+    }
+}
+
 static void refresh(struct ui_ctx *ui)
 {
     if (ui->tempo_request) {                        /* BPM / VOL in the top bar: open, or (again) close */
@@ -1886,6 +1958,7 @@ static void refresh(struct ui_ctx *ui)
     top_bar_tabs(SCR_CHAIN);
     follow_sel(ui);                                 /* the grid's window follows the selection */
     look(ui);
+    refresh_window();                               /* the chevrons and the track of the window */
     sync_selection(ui);
     int slot = selected_slot(ui);
     if (ui->scope_on && slot >= 0) {
