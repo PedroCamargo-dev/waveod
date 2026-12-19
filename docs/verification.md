@@ -168,8 +168,14 @@ the bootloader locked), not on the pedal's screen.
   file back (2.6 s and 15.1 s, 34 block and 3 sector erases, no retry). After each the pedal restarted in the
   file's version with its 240 presets and the same store. Steps 1, 4 and 6 not repeated with this build.
 
-Not run on the pedal with either build: step 7, and a write the pedal reports as failed (the Studio going on
-through the bootloader), which only `studio/tests/test_update.py` covers.
+- **The power cut** (step 7), once, main's own build writing another build's file: the power plug pulled at
+  52 % of the writing, the USB cable left in. With the power back the pedal answered on USB as the bootloader, not
+  as an application; the firmware went in through the bootloader's update (`qmeupdate`, 108 s) and the pedal
+  started in it with its 240 presets, the same store and the bootloader locked again. The whole flash read before
+  the test and after the recovery: the same 8 MB.
+
+Not run on the pedal: a write the pedal reports as failed (the Studio going on through the bootloader), which
+only `studio/tests/test_update.py` covers.
 
 1. `python -m waveod_studio.usb.fastupdate OTHER.bin --dry` (a file of another build): the pedal shows FIRMWARE
    UPDATE, RECEIVING up to 100 %, then goes back to playing; nothing was written (the same preset, the sound back).
@@ -181,8 +187,8 @@ through the bootloader), which only `studio/tests/test_update.py` covers.
 5. GLOBAL › SYSTEM › `Startup protection` is still `On` after the restart.
 6. The same from waveod Studio (`Update firmware`): the dialog shows `Sending`, then `The pedal is writing the
    firmware` with no Cancel, then the pedal comes back.
-7. Not run: the power taken away while WRITING shows. The pedal must come up in the bootloader's update mode
-   (the screen stays dark) and take the firmware from the Studio the old way.
+7. The power taken away while WRITING shows: the pedal comes up in the bootloader's update mode (the screen
+   stays dark) and takes the firmware the old way, from waveod Studio or `qmeupdate flash`.
 
 ## Spillover on the pedal
 
