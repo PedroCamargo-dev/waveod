@@ -154,6 +154,8 @@ static void data(const struct msg *m)
 
 static void commit(const struct msg *m)
 {
+    if (ss.on)
+        engine_suspend();                   /* still: see editor_update_step */
     int err = ss.on ? fwu_commit() : FWU_E_STATE;
     struct fwu_status st;
     fwu_status(&st);
@@ -205,6 +207,9 @@ int editor_update_step(void)
     if (!ss.on)
         return 0;
     static uint8_t buf[1024] SDRAM_BSS;
+    /* the turn of the main loop the begin came in went on after it, and a setting stored there starts the audio
+       again when its flash write is over (engine_flash_end): suspended it stays, whatever asked for it back */
+    engine_suspend();
     usb_device_poll();
     for (int k = 0; k < 64; k++) {          /* all that came: up to 64 KB a turn */
         int n = usb_midi_read(buf, sizeof buf);
