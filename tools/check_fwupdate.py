@@ -37,12 +37,16 @@ class Clock:
 
     def __init__(self, port):
         self.b = port.w.b
+        self.alone = 0.0                            # s the sender waited on a pedal that had restarted
 
     def time(self):
-        return self.b.emu_ms / 1000.0
+        return self.b.emu_ms / 1000.0 + self.alone
 
     def sleep(self, s):
-        self.b.run_ms(max(s * 1000.0, 1.0))
+        if self.b.reset_req:                        # the chip stopped: only the sender's time goes on
+            self.alone += s
+        else:
+            self.b.run_ms(max(s * 1000.0, 1.0))
 
 
 def variant(data, edits):

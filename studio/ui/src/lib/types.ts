@@ -175,7 +175,8 @@ export interface BackupInfo {
 export interface Progress {
   label: string; done: number; total: number; unit?: string;
   cancel?: boolean;      // the box offers Cancelar
-  task?: string;         // what Cancelar stops: 'dump' / 'level' (cancel_task) or the firmware update (cancel_update)
+  task?: string;         // what Cancelar stops: 'dump' / 'level' (cancel_task) or the firmware update (cancel_update;
+                         // 'send': on its way to a pedal that writes it itself, nothing written yet)
 }
 
 /** an effect module of waveod's library (protocol 5; webapp.module_view) */
@@ -313,7 +314,12 @@ export interface FirmwareFile {
   size: number;
   sections: { name: string; size: number }[];
 }
-export interface UpdateDone { seconds: number; version: string; log: string }
+export interface UpdateDone {
+  seconds: number; version: string; log: string;
+  fast?: boolean;        // the pedal wrote it itself (docs/update.md)
+  written?: boolean;     // false: its flash held the file already
+  cancelled?: boolean;   // given up while sending: nothing written, the pedal plays on
+}
 
 /** the latest waveod release on GitHub (webapp.Api.update_check, updates.latest) */
 export interface Release {

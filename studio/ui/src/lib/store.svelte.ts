@@ -252,6 +252,10 @@ class Studio {
       await this.backend?.cancelTask();
       return;
     }
+    if (this.progress?.task === 'send') {     // nothing is written yet and the pedal plays on: no question
+      await this.backend?.cancelUpdate();
+      return;
+    }
     const id = await this.ask({
       title: t('store.cancel_update_title'),
       text: t('store.cancel_update_text'),

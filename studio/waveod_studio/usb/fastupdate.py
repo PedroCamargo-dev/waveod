@@ -23,6 +23,7 @@ ERRORS = ('', 'not the moment for it', 'the bootloader is not locked in the flas
 SECTIONS = U.FILE_ORDER                         # the pedal's section numbers are the file's order
 CHECK_EVERY = 0x40000                           # bytes sent between two looks at how far they came
 SILENT = 6.0                                    # s without an answer while the pedal writes
+RESTART = 5.0                                   # s for the pedal to leave the port once it is done
 
 
 class Unsupported(Exception):
@@ -172,6 +173,13 @@ def update(port, img, progress=None, log=None, cancel=None, dry=False):
     progress('write', st['total'], st['total'], None)
     log('fast update: written in %.2f s: %d block + %d sector erases, %d sectors programmed, %d retries' %
         (t_write, st['block_erases'], st['sector_erases'], st['programs'], st['retries']))
+    gone = time.time() + RESTART                    # it restarts by itself: off the port before anyone looks for it again
+    while time.time() < gone:
+        time.sleep(0.2)
+        try:
+            ask(port, STATUS, struct.pack('<I', 0), timeout=0.5)
+        except Exception:                           # noqa: BLE001 - no answer, or the port went with the pedal
+            break
     return dict(written=True, sent=total, sectors=st['sectors'], seconds_send=t_send, seconds_write=t_write, status=st)
 
 

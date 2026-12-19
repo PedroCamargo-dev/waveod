@@ -1356,7 +1356,9 @@ class Api:
         - any other, and one where that did not work, is rebooted into its bootloader and sent the four sections
           like the original editor does (usb/qmeupdate.py; progress() counts the packets).
         Afterwards the connection looks for the pedal again; it reboots into the new firmware. A log of every
-        message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log, fast)"""
+        message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log), and from a pedal that
+        wrote it itself fast=True, written (False: its flash held the file already) and cancelled (True: given up
+        while sending, nothing written, the pedal plays on)"""
         if self._emu:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
@@ -1377,16 +1379,17 @@ class Api:
         def log(text):
             trace.write('%9.3f %s\n' % (time.time() - t0, text))
 
-        def step(label, done=0, total=0, unit='py.unit_packets', cancel=True):
-            self._progress = dict(label=label, done=done, total=total, unit=tr(unit), cancel=cancel)
+        def step(label, done=0, total=0, unit='py.unit_packets', cancel=True, task=''):
+            self._progress = dict(label=label, done=done, total=total, unit=tr(unit), cancel=cancel, task=task)
 
         def fast_progress(phase, done, total, section):
             if phase == 'send':
-                step(tr('py.update_sending', section=U.LOC_NAMES.get(section, '')), done >> 10, total >> 10, 'py.unit_kb')
+                step(tr('py.update_sending', section=U.LOC_NAMES.get(section, '')), done >> 10, total >> 10, 'py.unit_kb',
+                     task='send')                   # a cancel here costs nothing: the page does not ask twice
             else:                                   # the pedal writes on its own: nothing to cancel any more
                 step(tr('py.update_pedal_writing'), 100 * done // max(total, 1), 100, 'py.unit_percent', cancel=False)
 
-        port, ok, same = None, False, False
+        port, ok, same, away = None, False, False, True
         try:
             log('firmware %s (%s)' % (path, img.version))
             step(tr('py.update_looking'))
@@ -1399,8 +1402,11 @@ class Api:
                     ok, same = True, not r['written']
                     return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
                                 written=r['written'])
-                except fastupdate.Cancelled:
-                    raise U.UpdateError(tr('py.cancelled')) from None
+                except fastupdate.Cancelled:        # nothing written: the pedal went back to playing
+                    away = False
+                    log('cancelado antes de gravar')
+                    return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
+                                written=False, cancelled=True)
                 except fastupdate.Unsupported as e:  # nothing was written: the bootloader's way
                     log('atualização rápida não usada: %s' % e)
                 except fastupdate.Failed as e:      # the pedal has no application now: the bootloader's way
@@ -1436,8 +1442,8 @@ class Api:
             trace.close()
             self._progress = None
             self._updating = False
-            self._sticky = ('py.update_same' if same else 'py.update_done') if ok else 'py.update_unfinished'
-            self._set('searching', msg(self._sticky))
+            self._sticky = 'py.update_same' if same else 'py.update_done' if ok else 'py.update_unfinished' if away else ''
+            self._set('searching', msg(self._sticky or 'py.link_looking'))
             self._wake.set()
 
     def cancel_update(self):

@@ -1,18 +1,24 @@
 """The new interface's firmware update (webapp.Api.update_firmware) against a simulated bootloader: the pedal in
 its app is asked to reboot into the bootloader, the four sections arrive intact, a cancel stops it, and the
-connection looks for the pedal again afterwards. No pedal needed.
+connection looks for the pedal again afterwards. Then against a simulated waveod that writes updates itself
+(docs/update.md): only the sections it does not hold are sent, the same file writes nothing, a cancel leaves the
+pedal playing, and a failed write goes on through the bootloader. No pedal needed.
 
     python tests/test_update.py [FW.bin]
 """
 import os
+import struct
 import sys
 import threading
 import time
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 
 from waveod_studio import i18n, webapp              # noqa: E402
+from waveod_studio.usb import fastupdate as F       # noqa: E402
+from waveod_studio.usb import htmidi                # noqa: E402
 from waveod_studio.usb import qmeupdate as U        # noqa: E402
 
 i18n.set_language('pt-BR')                          # the messages checked below are the Portuguese ones
@@ -72,8 +78,9 @@ class Boot:
 
 
 class World:
-    mode = 'app'                                    # 'app': waveod running; 'boot': the bootloader
-    boot = None
+    mode = 'app'                                    # 'app': waveod running; 'boot': the bootloader; 'fast': a waveod
+    boot = None                                     # that writes updates itself
+    fast = None
     jumps = 0
     opened = []
 
@@ -170,8 +177,162 @@ def nak_check(img):
     check(after and all(e == 'tick' for e in after), 'every NAK waits for the next tick before the resend')
 
 
+class FastApp:
+    """the pedal's side of the update a waveod writes itself (src/editor/wv_fw_msgs.c): held = the four sections in
+    its flash, by the file's order; fail: the writing ends in a failure"""
+
+    def __init__(self, held, fail=False):
+        self.held, self.fail = list(held), fail
+        self.state, self.failure, self.sizes, self.crcs = F.IDLE, 0, [0] * 4, [0] * 4
+        self.ram, self.got, self.done, self.total, self.after = [b''] * 4, [0] * 4, 0, 0, 0
+        self.received, self.on_data = 0, None
+
+    def have(self):
+        return [len(self.held[s]) == self.sizes[s] and zlib.crc32(self.held[s]) == self.crcs[s] for s in range(4)]
+
+    def status(self, error=0):
+        return struct.pack('<22I', F.MAGIC, error, self.state, self.failure, self.state != F.FAILED,
+                           sum(h << s for s, h in enumerate(self.have())), 0, 0, *self.got, self.done, self.total,
+                           sum(len(r) + 4095 >> 12 for r in self.ram), 0, 0, 0, 0, 1 << 24, 0x2000, 1)
+
+    def handle(self, cmd, payload):
+        """the answer's payload, None for none"""
+        if cmd == F.BEGIN:
+            w = struct.unpack('<8I', payload)
+            self.sizes, self.crcs, self.state = list(w[:4]), list(w[4:]), F.RECEIVING
+            self.ram, self.got = [b''] * 4, [0] * 4
+            return self.status()
+        if cmd == F.DATA:
+            s, off = struct.unpack_from('<II', payload, 0)
+            if self.state == F.RECEIVING and off == self.got[s]:
+                self.ram[s] += payload[8:]
+                self.got[s] += len(payload) - 8
+                self.received += len(payload) - 8
+            if self.on_data:
+                self.on_data()
+            return None
+        if cmd == F.COMMIT:
+            want = [s for s, h in enumerate(self.have()) if not h]
+            if any(zlib.crc32(self.ram[s]) != self.crcs[s] for s in want):
+                return self.status(6)
+            self.state, self.done, self.total = (F.WRITING, 0, 1000) if want else (F.DONE, 0, 0)
+            return self.status()
+        if cmd == F.STATUS:
+            if payload and struct.unpack_from('<I', payload, 0)[0] == 1 and self.state == F.RECEIVING:
+                self.state = F.IDLE
+            elif self.state == F.WRITING:
+                self.done += 250
+                if self.done >= self.total and self.fail:
+                    self.state, self.failure = F.FAILED, 11
+                elif self.done >= self.total:
+                    self.state = F.DONE
+                    self.held = [self.ram[s] or self.held[s] for s in range(4)]
+            elif self.state == F.DONE and self.total:
+                self.after += 1
+                if self.after > 2:                  # restarted: nobody answers
+                    return None
+            return self.status()
+        if cmd == U.CMD_SYS_JUMP and self.state != F.WRITING:
+            World.jumps += 1
+            World.mode = 'boot'
+        return None
+
+
+class FastPort:
+    name = 'Matribox II Pro'
+
+    def __init__(self):
+        self.rx, self.asm = [], htmidi.Reassembler()
+
+    def send(self, m):
+        r = self.asm.feed(bytes(m))
+        if r and r[1] is not None and World.mode == 'fast':
+            answer = World.fast.handle(r[1], r[2])
+            if answer is not None:
+                self.rx += htmidi.packets(htmidi.message(r[1], answer))
+
+    def receive(self):
+        out, self.rx = self.rx, []
+        return out
+
+    def close(self):
+        pass
+
+
+def run(api):
+    """one update_firmware with what the page would have seen: (result or None, error or None, progress dicts)"""
+    out, err, seen = [], [], []
+
+    def go():
+        try:
+            out.append(api.update_firmware(FW))
+        except RuntimeError as e:
+            err.append(str(e))
+    t = threading.Thread(target=go)
+    t.start()
+    while t.is_alive():
+        p = api.progress()
+        if p and p not in seen:
+            seen.append(p)
+        time.sleep(0.002)
+    return (out[0] if out else None), (err[0] if err else None), seen
+
+
+def fast_checks(api, img):
+    """a pedal whose waveod writes updates itself"""
+    secs = F.sections(img)
+    other = bytes(secs[0][:-1]) + bytes([secs[0][-1] ^ 1])
+
+    # the usual release: the application differs, the rest is in the flash already
+    World.mode, World.jumps, World.opened[:] = 'fast', 0, []
+    World.fast = FastApp([other] + secs[1:])
+    r, err, seen = run(api)
+    check(r and r.get('fast') and r.get('written') and World.fast.held == secs and World.jumps == 0
+          and World.opened == ['FastPort'],
+          'own update: written by the pedal, no bootloader (%s)' % (err or World.opened))
+    check(World.fast.received == len(secs[0]), 'own update: only the application was sent (%d of %d bytes)' % (
+        World.fast.received, sum(len(s) for s in secs)))
+    sending = [p for p in seen if p['label'].startswith('Enviando: MCU')]
+    writing = [p for p in seen if p['label'] == 'O pedal está gravando o firmware']
+    check(sending and all(p['unit'] == 'KB' and p['cancel'] for p in sending) and sending[-1]['done'] == sending[-1]['total'],
+          'own update: the sending in KB, cancellable (%s)' % ('%d of %d KB' % (sending[-1]['done'], sending[-1]['total'])
+                                                             if sending else seen))
+    check(writing and all(p['unit'] == '%' and not p['cancel'] and p['total'] == 100 for p in writing),
+          'own update: the writing in %, no cancel')
+    check(api.status()['phase'] == 'searching' and 'firmware novo' in api.status()['message'],
+          'own update: then looking for the pedal again (%s)' % api.status()['message'])
+
+    # the file the pedal has: nothing sent, nothing written
+    World.fast = FastApp(secs)
+    r, err, seen = run(api)
+    check(r and r.get('fast') and r.get('written') is False and World.fast.received == 0 and World.jumps == 0,
+          'own update, the same file: nothing sent or written (%s)' % (err or api.status()['message']))
+    check('já tem este firmware' in api.status()['message'], 'own update, the same file: %s' % api.status()['message'])
+
+    # a cancel while it sends: the pedal gives up and plays on, nothing about update mode
+    World.fast = FastApp([other] + secs[1:])
+    World.fast.on_data = api.cancel_update
+    r, err, seen = run(api)
+    check(r and r.get('cancelled') and r.get('written') is False and not err and World.fast.state == F.IDLE
+          and World.fast.held[0] == other and World.jumps == 0,
+          'own update, cancelled while sending: no error, nothing written, the pedal left the update (%s)' % (err or r))
+    check(any(p.get('task') == 'send' for p in seen), 'own update: the sending says a cancel costs nothing')
+    check('modo de atualização' not in api.status()['message'] and api.status()['phase'] == 'searching',
+          'own update, cancelled: the pedal is looked for as usual (%s)' % api.status()['message'])
+
+    # the writing fails: the bootloader's way, without asking
+    World.boot, World.opened[:] = Boot(), []
+    World.fast = FastApp([other] + secs[1:], fail=True)
+    r, err, seen = run(api)
+    intact = all(World.boot.sections.get(loc) == img.sections[loc] for loc in U.ORDER)
+    check(r and not r.get('fast') and World.jumps == 1 and intact and World.boot.jumped
+          and World.opened[:2] == ['FastPort', 'BootPort'],
+          'own update failed while writing: one jump request, the four sections through the bootloader (%s)' % (
+              err or World.opened[:3]))
+
+
 def fake_port(want=None):
-    p = AppPort() if World.mode == 'app' else BootPort()
+    p = {'app': AppPort, 'boot': BootPort, 'fast': FastPort}[World.mode]()
     World.opened.append(type(p).__name__)
     return p
 
@@ -223,6 +384,8 @@ def main():
     check('updating' in phases and api.status()['phase'] == 'searching' and 'firmware novo' in api.status()['message'],
           'connection: updating while it runs, then looking for the pedal again (%s)' % api.status()['message'])
     check(os.path.exists(r['log']) and os.path.getsize(r['log']) > 0, 'a log of the update: %s' % r['log'])
+
+    fast_checks(api, img)
 
     # in the bootloader already (a failed update, the recovery combo): no jump; a cancel stops it
     World.boot, World.mode, World.jumps = Boot(), 'boot', 0
