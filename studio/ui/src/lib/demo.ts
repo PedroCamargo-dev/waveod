@@ -218,7 +218,8 @@ export class DemoBackend implements Backend {
   async meters(): Promise<Meters | null> {     // a guitar-like level that comes and goes
     const s = Date.now() / 1000, swell = 0.5 + 0.5 * Math.sin(s * 1.3);
     const inp = 0.05 + 0.25 * swell * Math.random();
-    return { in_peak: inp, out_peak: Math.min(1, inp * 2.2), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
+    const out = Math.min(1, inp * 2.2);  // PRESET: +12 dB before MASTER at 0.5, -9 dB for an average of the peaks
+    return { in_peak: inp, out_peak: out, preset_rms: Math.min(1, out * 1.4), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
              temp_c: 56.8, core_mhz: 816,
              pools: [{ used: 41_216, size: 131_072 }, { used: 9_984, size: 131_072 }, { used: 158_720, size: 278_528 },
                      { used: 1_258_496, size: 7_139_328 }],

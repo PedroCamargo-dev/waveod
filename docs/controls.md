@@ -34,10 +34,12 @@ loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to
 presets (a firmware update keeps them).
 
 The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) and under
-it a 4 px strip with the meters: IN on the left, OUT in the middle (-48..0 dBFS of the converters, 2 dB per segment,
-green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset level,
-MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
-original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
+it a 4 px strip with the meters: IN, PRESET and OUT, as wide as each other (-48..0 dBFS of the converters, 2 dB per
+segment, green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset
+level, MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in
+the original's output loop; PRESET is the preset's RMS over 300 ms after its level and with its spillover tails,
+before the global EQ, the looper's POST loop, the drums, AUX IN and MASTER, on that scale with MASTER at 100 %:
+`engine_stats.preset_rms`, measured where USB recording 3 / 4 is taken) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
 amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
 screens the row has ≡, the footswitch mode (framed on its own tab), the preset (number, name; swipe it sideways =
 next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the chain

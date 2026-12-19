@@ -4,6 +4,13 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- A `PRESET` meter shows how loud the preset is, apart from MASTER. The top bar's strip now has three level meters
+  as wide as each other: `IN`, `PRESET` and `OUT`. `PRESET` is the preset's average level (RMS over 300 ms), with
+  its volume and its delay and reverb tails, before the Output EQ and MASTER, so presets can be levelled against
+  each other wherever MASTER stands; `OUT` stays what reaches the jacks. The menu screen's meters line names them
+  `IN`, `PRESET`, `OUT`, `DSP` and `MEM` in every language, as waveod Studio's status bar does, which shows `PRESET`
+  too (with a pedal on this waveod). See [The meters](docs/manual/01-getting-around.md#the-meters).
+
 - Firmware updates take seconds instead of two minutes. A pedal that runs this waveod writes the update itself:
   waveod Studio sends only the parts of the file the pedal does not already have (the effects, cabinet IRs and
   factory presets rarely change), the pedal checks them and writes just what differs, then restarts.

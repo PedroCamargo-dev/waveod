@@ -4,6 +4,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Um medidor `PRESET` mostra o quão alto o preset está, independente do MASTER. A faixa da barra superior agora tem
+  três medidores de nível da mesma largura: `IN`, `PRESET` e `OUT`. `PRESET` é o nível médio do preset (RMS em
+  300 ms), com o volume dele e as caudas de delay e reverb, antes do Output EQ e do MASTER, então dá para nivelar os
+  presets entre si onde quer que o MASTER esteja; `OUT` continua sendo o que chega aos jacks. A linha de medidores
+  da tela do menu os chama de `IN`, `PRESET`, `OUT`, `DSP` e `MEM` em todos os idiomas, como a barra de status do
+  waveod Studio, que também mostra `PRESET` (com um pedal neste waveod). Veja
+  [Os medidores](docs/manual/pt-br/01-getting-around.md#os-medidores).
+
 - A atualização do firmware leva segundos em vez de dois minutos. Um pedal com este waveod grava a atualização por
   conta própria: o waveod Studio envia só as partes do arquivo que o pedal ainda não tem (os efeitos, os IRs de
   caixa e os presets de fábrica quase nunca mudam), o pedal confere e grava apenas o que é diferente, e reinicia.

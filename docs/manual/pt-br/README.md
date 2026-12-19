@@ -33,7 +33,7 @@ duas línguas:
 | `Menu` | Menu |
 | `Chain`, `Tuner`, `Presets`, `Controls` | Cadeia, Afinador, Presets, Controles |
 | `Looper`, `Drums`, `Output EQ`, `Settings` | Looper, Bateria, EQ geral, Ajustes |
-| `In`, `Out`, `Processor`, `Memory` | Entrada, Saída, Processador, Memória |
+| `IN`, `PRESET`, `OUT`, `DSP`, `MEM` | Entrada, nível do preset, Saída, Processador, Memória |
 | `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack` | Entrada e saída, Afinador, Áudio USB, Pedais de expressão, EQ geral, Jack do pedal 2 |
 | `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About` | MIDI, Presets, Controles, Tela, Latência, Sobre |
 | `About this pedal` | Sobre este pedal |

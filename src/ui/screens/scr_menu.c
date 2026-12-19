@@ -1,7 +1,7 @@
 /*
- * MENU (≡ in the top bar): a line of meters with their names (In and Out as bars, the processor's load and the
- * effects' memory in %), and the places that are not the footswitch modes as eight cards, each with a word on how it
- * is: Chain (its blocks), Tuner (the A reference), Presets (the bank), Controls, Looper (its state), Drums (playing
+ * MENU (≡ in the top bar): a line of meters with their names (IN, PRESET and OUT as bars, the processor's load and
+ * the effects' memory in %), and the places that are not the footswitch modes as eight cards, each with a word on how
+ * it is: Chain (its blocks), Tuner (the A reference), Presets (the bank), Controls, Looper (its state), Drums (playing
  * or not), Output EQ (on or off), Settings (Controls and Settings have none). A place chosen replaces the menu
  * (‹ / EXIT there come back to where ≡ was tapped).
  *
@@ -25,7 +25,7 @@
 #define ROW_H     20
 #define ROW_X     (UI_GUTTER + 2)
 #define ROW_W     (UI_W - 2 * ROW_X)
-#define ROW_GAP   14                         /* between the four */
+#define ROW_GAP   14                         /* between the five */
 #define NAME_GAP  6                          /* a name to its bar or number */
 #define BAR_H     4
 #define GRID_Y    (ROW_Y + ROW_H + 8)
@@ -41,6 +41,7 @@
 #define FALL      0.85f
 
 enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_LOOPER, P_DRUMS, P_EQ, P_SETTINGS };
+enum { LEVELS = 3 };                        /* IN, PRESET, OUT */
 
 static const struct {
     uint16_t name;                          /* message id */
@@ -60,10 +61,10 @@ static const struct {
 
 static struct {
     lv_obj_t *card[CARDS], *icon[CARDS], *name[CARDS], *sub[CARDS];
-    lv_obj_t *meter_name[2], *track[2], *fill[2];
+    lv_obj_t *meter_name[LEVELS], *track[LEVELS], *fill[LEVELS];
     lv_obj_t *load_name[2], *load[2];        /* the processor, the memory */
-    int bar_w[2];
-    float level[2];
+    int bar_w[LEVELS];
+    float level[LEVELS];
     int sel;
     uint32_t meter_at;
 } s SDRAM_BSS;
@@ -94,10 +95,12 @@ static lv_obj_t *bar(lv_obj_t *parent, int w, uint32_t col)
 static void create(struct ui_ctx *ui, lv_obj_t *root)
 {
     (void)ui;
-    for (int m = 0; m < 2; m++) {
+    for (int m = 0; m < LEVELS; m++) {
         s.meter_name[m] = theme_label(root, &font_label_14, C_SECOND, 0);
         s.track[m] = bar(root, 0, C_SURFACE);
         s.fill[m] = bar(s.track[m], 0, C_TUNED);
+    }
+    for (int m = 0; m < 2; m++) {
         s.load_name[m] = theme_label(root, &font_label_14, C_SECOND, 0);
         s.load[m] = theme_label(root, &font_label_14, C_PRIMARY, 0);
     }
@@ -125,7 +128,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
 static void enter(struct ui_ctx *ui)
 {
     (void)ui;
-    s.level[0] = s.level[1] = 0;
+    memset(s.level, 0, sizeof s.level);
 }
 
 static int text_w(const char *text, const lv_font_t *f)
@@ -133,30 +136,31 @@ static int text_w(const char *text, const lv_font_t *f)
     return lv_text_get_width(text, strlen(text), f, 0);
 }
 
-/* the meters' line: the processor and the memory at the right (their numbers as wide as "100%", so nothing moves),
-   In and Out sharing what is left; laid out again on a refresh (the language may have changed) */
+/* the meters' line, named as the Studio's status bar names them (the same in every language: with the five full
+   names the bars are ~24 px in Portuguese, less in German and Italian): IN, PRESET and OUT as bars as wide as each
+   other, then DSP and MEM in % (their numbers as wide as "100%", so nothing moves) at the right */
 static void layout_meters(void)
 {
-    static const uint16_t meter[2] = { MSG_MENU_IN, MSG_MENU_OUT };
-    static const uint16_t load[2] = { MSG_MENU_PROCESSOR, MSG_MENU_MEMORY };
-    int num_w = text_w("100%", &font_label_14), right = 0;
-    for (int m = 0; m < 2; m++) {
-        theme_set_text(s.load_name[m], T(load[m]));
-        right += text_w(T(load[m]), &font_label_14) + NAME_GAP + num_w + ROW_GAP;
-    }
-    int x = ROW_X, part = (ROW_W - right - ROW_GAP) / 2, label_y = ROW_Y + (ROW_H - LH_12) / 2;
-    for (int m = 0; m < 2; m++) {
-        theme_set_text(s.meter_name[m], T(meter[m]));
-        int nw = text_w(T(meter[m]), &font_label_14);
+    static const char *const meter[LEVELS] = { "IN", "PRESET", "OUT" }, *const load[2] = { "DSP", "MEM" };
+    int num_w = text_w("100%", &font_label_14), used = (LEVELS + 1) * ROW_GAP;
+    for (int m = 0; m < LEVELS; m++)
+        used += text_w(meter[m], &font_label_14) + NAME_GAP;
+    for (int m = 0; m < 2; m++)
+        used += text_w(load[m], &font_label_14) + NAME_GAP + num_w;
+    int x = ROW_X, bar_w = (ROW_W - used) / LEVELS, label_y = ROW_Y + (ROW_H - LH_12) / 2;
+    for (int m = 0; m < LEVELS; m++) {
+        theme_set_text(s.meter_name[m], meter[m]);
         lv_obj_set_pos(s.meter_name[m], x, label_y);
-        s.bar_w[m] = part - nw - NAME_GAP;
-        lv_obj_set_pos(s.track[m], x + nw + NAME_GAP, ROW_Y + (ROW_H - BAR_H) / 2);
-        lv_obj_set_width(s.track[m], s.bar_w[m]);
-        x += part + ROW_GAP;
+        x += text_w(meter[m], &font_label_14) + NAME_GAP;
+        s.bar_w[m] = bar_w;
+        lv_obj_set_pos(s.track[m], x, ROW_Y + (ROW_H - BAR_H) / 2);
+        lv_obj_set_width(s.track[m], bar_w);
+        x += bar_w + ROW_GAP;
     }
     for (int m = 0; m < 2; m++) {
+        theme_set_text(s.load_name[m], load[m]);
         lv_obj_set_pos(s.load_name[m], x, label_y);
-        x += text_w(T(load[m]), &font_label_14) + NAME_GAP;
+        x += text_w(load[m], &font_label_14) + NAME_GAP;
         lv_obj_set_pos(s.load[m], x, label_y);
         x += num_w + ROW_GAP;
     }
@@ -229,8 +233,9 @@ static void tick(struct ui_ctx *ui)
     if (now - s.meter_at < 50)
         return;
     s.meter_at = now;
-    float v[2] = { top_bar_meter_pos(ui->stats.in_peak), top_bar_meter_pos(ui->stats.out_peak) };
-    for (int m = 0; m < 2; m++) {
+    float v[LEVELS] = { top_bar_meter_pos(ui->stats.in_peak), top_bar_meter_pos(ui->stats.preset_rms),
+                        top_bar_meter_pos(ui->stats.out_peak) };
+    for (int m = 0; m < LEVELS; m++) {
         s.level[m] = v[m] > s.level[m] * FALL ? v[m] : s.level[m] * FALL;
         int w = (int)(s.level[m] * s.bar_w[m] + 0.5f);
         if (lv_obj_get_width(s.fill[m]) != w)

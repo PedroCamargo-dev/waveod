@@ -5,6 +5,7 @@ restore, the latency test, the chain screen's state and live edits (protocol 8),
     python tests/test_emulator.py WAVEOD.bin [--elf waveod.elf]
 """
 import argparse
+import math
 import struct
 import os
 import sys
@@ -355,8 +356,31 @@ def main():
     lanes(p)
     live_controls(p)
     sound_editing(p)
+    preset_meter(p, w)
     print('%d failed' % failed)
     return 1 if failed else 0
+
+
+def preset_meter(p, w):
+    """the PRESET meter at the end of the meters (the preset's RMS before MASTER): MASTER from the top to the middle
+    takes the output 12 dB down (the knob squared) and leaves PRESET where it was"""
+    read = []
+    for pos in (4095, 2048):
+        w.b.pots['MASTER'] = pos
+        w.play(2.0)                         # the 300 ms average settled, the knob's glide done
+        p.meters()
+        w.play(0.3)
+        read.append(p.meters())
+    a, b = read
+    if a.get('preset_rms') is None:
+        check(False, 'meters: no PRESET meter')
+        return
+    db = lambda x: 20 * math.log10(max(x, 1e-12))
+    # (within 0.5 dB: the preset left playing by the tests before has a modulator moving its sound)
+    check(a['preset_rms'] > 1e-3 and abs(db(b['preset_rms']) - db(a['preset_rms'])) < 0.5 and
+          abs(db(b['out_peak']) - db(a['out_peak']) + 12) < 1,
+          'meters: MASTER top -> middle, PRESET %.1f -> %.1f dBFS, OUT %.1f -> %.1f dBFS' % (
+              db(a['preset_rms']), db(b['preset_rms']), db(a['out_peak']), db(b['out_peak'])))
 
 
 def sound_editing(p):

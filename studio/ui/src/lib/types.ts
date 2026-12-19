@@ -523,6 +523,8 @@ export interface T3kSource { title: string; creator: string; license: string; ur
 /** the pedal's meters since the last read (protocol 21): peaks 0..1 of full scale, the slowest block and the block period */
 export interface Meters {
   in_peak: number; out_peak: number; worst_ms: number; period_ms: number;
+  /** the preset's RMS before MASTER, on the same scale (the PRESET meter); null from a firmware without it */
+  preset_rms?: number | null;
   temp_c: number | null;               // the CPU's temperature, null unknown
   core_mhz: number;                    // the core clock, measured
   /** per effect pool (code, constants, state, buffers: src/engine/pools.h) the preset in play's bytes; null from a

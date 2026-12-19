@@ -249,12 +249,14 @@ class Pedal:
         DSP load), `temp_c` (the CPU's temperature, None unknown), `core_mhz` (the core clock, measured) and `pools`:
         per effect pool (code, constants, state, buffers) {used, size} in bytes, the preset in play's (None from a
         firmware that does not send them), `mods` (protocol 24): per modulated parameter {mod, slot, knob (its
-        knob position), value (as the chain plays it now), off, on (the values at the modulator's 0 and 1)}"""
+        knob position), value (as the chain plays it now), off, on (the values at the modulator's 0 and 1)} and
+        `preset_rms`: the preset's RMS before MASTER, on the same scale (the PRESET meter; None from a firmware that
+        does not send it)"""
         r = self.request(METERS, timeout=timeout)
         if len(r) < 24:
             raise PedalError(tr('py.meters_short'))
         i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
-        pools = mods = None
+        pools = mods = preset = None
         if len(r) >= 24 + 4 * 8:
             pools = [dict(used=a, size=b) for a, b in struct.iter_unpack('<II', r[24:24 + 4 * 8])]
         at = 24 + 4 * 8
@@ -268,8 +270,10 @@ class Pedal:
                 now, lo, hi = struct.unpack_from('<3f', r, at + 3)
                 mods.append(dict(mod=mod, slot=slot, knob=knob, value=now, off=lo, on=hi))
                 at += 15
-        return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
-                    core_mhz=round(mhz), pools=pools, mods=mods)
+            if at + 4 <= len(r):            # then the PRESET meter
+                preset, = struct.unpack_from('<f', r, at)
+        return dict(in_peak=i, out_peak=o, preset_rms=preset, worst_ms=w, period_ms=per,
+                    temp_c=None if temp != temp else round(temp, 1), core_mhz=round(mhz), pools=pools, mods=mods)
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware

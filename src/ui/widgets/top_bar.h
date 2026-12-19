@@ -87,9 +87,10 @@ void top_bar_close(void);
    the modes and the numbers the refresh did not ask for again go, and the title takes the width they leave. */
 void top_bar_commit(void);
 
-/* Peak levels since the last call, 0..1 of full scale, and the slowest audio block (ms); call at a steady
-   rate (ballistics are per call); and the effects' memory in % (pools_percent). */
-void top_bar_meters(float in, float out, float block_ms, int mem_percent);
+/* Levels since the last call, 0..1 of full scale (the input's and output's peaks, the preset's RMS:
+   engine_stats), and the slowest audio block (ms); call at a steady rate (ballistics are per call); and the effects'
+   memory in % (pools_percent). */
+void top_bar_meters(float in, float preset, float out, float block_ms, int mem_percent);
 
 /* The meters' scale (0..1 for -48..0 dBFS) and the DSP load in %, for the MENU screen. */
 float top_bar_meter_pos(float peak);

@@ -61,15 +61,22 @@ numbers 1 to 4, the block's screen and the microphone screen the scene. Each cha
 
 ### The meters
 
-Along the bottom edge of the top bar, on every screen, a thin strip shows four meters:
+Along the bottom edge of the top bar, on every screen, a thin strip shows five meters:
 
-- the input level (left) and the output level (middle): green, then amber and red near the top, with a mark at the
-  last peak;
+- three level meters, as wide as each other: the input level (left), the preset's level (`PRESET`) and the output
+  level. Green, then amber from -16 dB and red from -6 dB, with a mark at the last peak;
 - how busy the processor is: grey, amber from 75 %, red from 90 %;
 - in darker grey at the right end, how much of the effects' memory the preset uses. It changes only when the preset or
   its blocks change.
 
-The menu screen shows the same four with their names and numbers.
+The input and output meters show peaks; the output is what reaches the jacks, after MASTER. `PRESET` shows how loud
+the preset itself is: its average level (RMS, over 300 ms), with the preset's volume and its delay and reverb tails,
+before the Output EQ, the looper, the drums, AUX IN and MASTER. MASTER does not move it, so two presets that read
+about the same on `PRESET` sound about as loud, wherever MASTER is. It uses the output meter's dB scale as it would be
+with MASTER at 100 %, but it is an average, not peaks: a guitar's peaks are often 10 dB or more above it, so a preset
+can clip the output while `PRESET` is still green. For clipping, watch `OUT`.
+
+The menu screen shows the same five with their names and numbers.
 
 ### The knob cards
 
@@ -162,9 +169,9 @@ Settings › `Display` › `Touch mark` shows a mark where your finger touches.
 ![The menu screen](images/01_menu.png)
 
 Tap **≡** in the top bar to see everything that is not a home screen; no button opens it. The top line shows the
-input and output levels (`In`, `Out`), the processor load (`Processor`, in %) and the effects' memory the preset uses
-(`Memory`, in %: the fullest of the memory areas the blocks share; near 100 % a heavier block may not fit). Most
-cards show in a small line how what they open is now.
+input, preset and output levels (`IN`, `PRESET`, `OUT`, see [The meters](#the-meters)), the processor load (`DSP`,
+in %) and the effects' memory the preset uses (`MEM`, in %: the fullest of the memory areas the blocks share; near
+100 % a heavier block may not fit). Most cards show in a small line how what they open is now.
 
 | Card | Opens | Chapter |
 |---|---|---|

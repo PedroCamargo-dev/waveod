@@ -27,6 +27,7 @@
   "studio.status.firmware": "firmware {version}",
   "studio.status.protocol": "protocol {n}",
   "studio.status.meters_title": "The pedal's input and output levels (-48 to 0 dBFS) and its DSP load, as on its top bar",
+  "studio.status.preset_meter_title": "The preset's level: its RMS over 300 ms, with the preset's volume, before the Output EQ and MASTER, on OUT's scale with MASTER at 100 %. An average: a guitar's peaks go 10 dB or more above it, so watch OUT for clipping",
   "studio.status.cpu_title": "The CPU's temperature and clock, as in GLOBAL › SYSTEM",
   "studio.status.mem_title": "The effects' memory: the fullest of its four pools, for the preset in play",
   "studio.status.pool_code": "Code",

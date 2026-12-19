@@ -27,6 +27,10 @@
 struct engine_stats {
     float in_peak, out_peak;        /* since the last read, 0..1 of the converters' full scale (the ADC after
                                        the input level, the DAC) */
+    float preset_rms;               /* since the last read, the highest: the preset's RMS (300 ms), after its
+                                       volume and with its spillover tails, before the global EQ, the looper's
+                                       POST loop, the drums, AUX IN and MASTER; on the DAC's scale with MASTER at
+                                       100 % and the jack's volume at 1 (0 dB = what would reach full scale there) */
     float block_ms, worst_ms;       /* processing time of one block (budget 1.45 ms at 44.1 kHz / 64) */
     float max_ms;                   /* slowest block since start-up (never reset) */
     uint32_t blocks;
@@ -116,9 +120,9 @@ void engine_stats(struct engine_stats *out);
 /* Copy without resetting anything (diagnostics). */
 void engine_stats_peek(struct engine_stats *out);
 
-/* The editor's meters (0x1F000028, the Studio's status bar): the peaks and the slowest block since its last read,
-   then reset, apart from the screen's (engine_stats resets those every 50 ms). Main loop only. */
-void engine_meters_take(float *in_peak, float *out_peak, float *worst_ms);
+/* The editor's meters (0x1F000028, the Studio's status bar): the peaks, the preset's RMS and the slowest block since
+   its last read, then reset, apart from the screen's (engine_stats resets those every 50 ms). Main loop only. */
+void engine_meters_take(float *in_peak, float *out_peak, float *preset_rms, float *worst_ms);
 
 /* Where the interrupt's block time goes besides the slots (protocol 11 profile, tools/bench.py --profile): the
    mean cycles of each section of engine_audio since the last reset. */

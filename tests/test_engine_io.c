@@ -1,8 +1,8 @@
 /*
  * The audio path with the real engine (engine/audio_engine.c engine_audio, the converter words in and out), which
  * the unit tests (waveod-tests) replace with fakes: the jacks' volumes, MASTER on each of its targets, the words
- * with every volume at its default against the engine never told of the volumes, and the MASTER hold from the
- * settings record through a power cycle (model/settings.c, model/io_volume.c).
+ * with every volume at its default against the engine never told of the volumes, the MASTER hold from the
+ * settings record through a power cycle (model/settings.c, model/io_volume.c) and the PRESET meter.
  *
  *   build/host/waveod-engine-tests
  *
@@ -363,11 +363,63 @@ static void test_hold(void)
     CHECK(io_volume_knob(&s, 0.01f) == 1, "held at 0: not taken over at the bottom");
 }
 
+/* The PRESET meter (engine_stats.preset_rms): `n` blocks played, then the meter over 40 more blocks and the RMS of
+   output L there (converter words / full scale) */
+static void preset_meter(int n, double *meter, double *out_l)
+{
+    struct engine_stats st;
+    play_rms(0, n);
+    engine_stats(&st);
+    *out_l = play_rms(0, 40) / 2147483648.0;
+    engine_stats(&st);
+    *meter = st.preset_rms;
+}
+
+static void test_preset_meter(void)
+{
+    double m1, o1, m2, o2, m3, o3, m4, o4;
+    struct settings s = fresh();
+    s.master_out = MASTER_LR;
+
+    /* MASTER at 1: the preset's RMS is the output's, but for the output filter (io_filter_out: +0.578 dB at 1 kHz) */
+    boot();
+    io_volume_apply(&s);
+    io_volume_knob(&s, 1.0f);
+    preset_meter(1500, &m1, &o1);
+    CHECK(o1 > 1e-3 && fabs(20 * log10(o1 / m1) - 0.578) < 0.03, "MASTER 1: PRESET %.5f, L %.5f", m1, o1);
+
+    /* MASTER at 0.5: the output 12 dB down, the PRESET meter where it was */
+    boot();
+    io_volume_apply(&s);
+    io_volume_knob(&s, 0.5f);
+    preset_meter(1500, &m2, &o2);
+    CHECK(fabs(m2 / m1 - 1) < 1e-3 && fabs(o2 / o1 - 0.25) < 1e-2, "MASTER 0.5: PRESET %.5f (was %.5f), L x %.4f",
+          m2, m1, o2 / o1);
+
+    /* the preset's volume at 25 (x 0.5): the meter -6 dB with the output */
+    boot();
+    io_volume_apply(&s);
+    io_volume_knob(&s, 1.0f);
+    engine_set_preset_level(25, 0);
+    preset_meter(1500, &m3, &o3);
+    CHECK(fabs(m3 / m1 - 0.5) < 2e-3 && fabs(o3 / o1 - 0.5) < 2e-3, "preset volume 25: PRESET x %.4f, L x %.4f",
+          m3 / m1, o3 / o1);
+
+    /* 300 ms: 0.3 s after the sound starts the mean square is at 1 - 1/e (the RMS at 0.795) */
+    boot();
+    io_volume_apply(&s);
+    io_volume_knob(&s, 1.0f);
+    int blocks = (int)(0.3 * AUDIO_RATE / FRAMES + 0.5) - 40;
+    preset_meter(blocks, &m4, &o4);
+    CHECK(fabs(m4 / m1 - 0.795) < 0.03, "after 300 ms the PRESET meter at x %.3f of its level", m4 / m1);
+}
+
 int main(void)
 {
     test_defaults();
     test_gains();
     test_hold();
+    test_preset_meter();
     printf("%d checks, %d failed\n", test_checks, test_failures);
     return test_failures ? 1 : 0;
 }

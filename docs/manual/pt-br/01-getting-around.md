@@ -61,15 +61,23 @@ moduladores, os números de 1 a 4; a tela do bloco e a tela do microfone, a cena
 
 ### Os medidores
 
-Ao longo da borda de baixo da barra superior, em todas as telas, uma faixa fina mostra quatro medidores:
+Ao longo da borda de baixo da barra superior, em todas as telas, uma faixa fina mostra cinco medidores:
 
-- o nível de entrada (à esquerda) e o nível de saída (no meio): verdes, depois âmbar e vermelhos perto do topo, com
-  uma marca no último pico;
+- três medidores de nível, da mesma largura: o nível de entrada (à esquerda), o nível do preset (`PRESET`) e o nível
+  de saída. Verdes, depois âmbar a partir de -16 dB e vermelhos a partir de -6 dB, com uma marca no último pico;
 - o quanto o processador está ocupado: cinza, âmbar a partir de 75 %, vermelho a partir de 90 %;
 - em cinza mais escuro, na ponta direita, quanto da memória dos efeitos o preset usa. Ele só muda quando o preset ou
   os blocos dele mudam.
 
-A tela do menu mostra os mesmos quatro, com os nomes e os números.
+Os medidores de entrada e de saída mostram picos; a saída é o que chega aos jacks, depois do MASTER. `PRESET` mostra o
+quão alto o próprio preset está: o nível médio dele (RMS, em 300 ms), com o volume do preset e as caudas de delay e
+reverb, antes do Output EQ, do looper, da bateria, do AUX IN e do MASTER. O MASTER não o mexe, então dois presets que
+marcam mais ou menos o mesmo em `PRESET` soam mais ou menos igualmente altos, onde quer que o MASTER esteja. Ele usa a
+escala em dB do medidor de saída como ela seria com o MASTER em 100 %, mas é uma média, não picos: os picos de uma
+guitarra costumam ficar 10 dB ou mais acima dela, então um preset pode clipar a saída com `PRESET` ainda verde. Para
+ver clipagem, olhe `OUT`.
+
+A tela do menu mostra os mesmos cinco, com os nomes e os números.
 
 ### Os cartões dos knobs
 
@@ -165,9 +173,10 @@ Settings › `Display` › `Touch mark` mostra uma marca onde o dedo toca.
 ![A tela do menu](../images/01_menu.png)
 
 Toque em **≡** na barra superior para ver tudo o que não é uma tela inicial; nenhum botão abre esta tela. A linha de
-cima mostra os níveis de entrada e de saída (`In`, `Out`), a carga do processador (`Processor`, em %) e a memória dos
-efeitos que o preset usa (`Memory`, em %: a mais cheia das áreas de memória que os blocos dividem; perto de 100 % um
-bloco mais pesado pode não caber). A maioria dos cartões mostra, numa linha pequena, como está agora o que ele abre.
+cima mostra os níveis de entrada, do preset e de saída (`IN`, `PRESET`, `OUT`, veja [Os medidores](#os-medidores)), a
+carga do processador (`DSP`, em %) e a memória dos efeitos que o preset usa (`MEM`, em %: a mais cheia das áreas de
+memória que os blocos dividem; perto de 100 % um bloco mais pesado pode não caber). A maioria dos cartões mostra,
+numa linha pequena, como está agora o que ele abre.
 
 | Cartão | Abre | Capítulo |
 |---|---|---|

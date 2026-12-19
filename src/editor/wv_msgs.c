@@ -260,8 +260,8 @@ static void clocks_msg(const struct msg *m)
 
 static void meters_msg(const struct msg *m)
 {
-    float v[6];
-    engine_meters_take(&v[0], &v[1], &v[2]);
+    float v[6], preset_rms;
+    engine_meters_take(&v[0], &v[1], &preset_rms, &v[2]);
     v[3] = 1000.0f * AUDIO_FRAMES / 44100.0f;      /* as the top bar's DSP load (top_bar_dsp_percent) */
     int t = sysmon_get()->temp;                     /* GLOBAL > SYSTEM's */
     v[4] = t == PLAT_TEMP_NONE ? __builtin_nanf("") : (float)t / 10.0f;
@@ -285,6 +285,9 @@ static void meters_msg(const struct msg *m)
         out[at + 2] = rt->knob;
         memcpy(out + at + 3, f, sizeof f);
     }
+    /* then the PRESET meter: the preset's RMS (engine_stats.preset_rms); an older Studio stops before it */
+    memcpy(out + at, &preset_rms, sizeof preset_rms);
+    at += sizeof preset_rms;
     reply(m->cmd, out, at);
 }
 

@@ -105,6 +105,9 @@ Protocol 24 is for editing the sound from the Studio:
 - The meters (`0x1F000028`) add, per modulator route (`modulation_routes`), the parameter's slot and knob position,
   its value as the chain plays it (`chain_knob`) and the values at the modulator's 0 and 1. The knobs draw the
   sweep and point at the value from them, ten times a second.
+- After those routes the meters end with one float more: the preset's RMS (`engine_stats.preset_rms`, the PRESET
+  meter). A Studio that finds the answer shorter shows no PRESET meter; an older Studio stops reading before it, so
+  the protocol number stays.
 - The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
   the edited one included) and pairs their blocks by effect in signal order.
 

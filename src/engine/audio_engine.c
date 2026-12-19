@@ -17,6 +17,7 @@
 #define FULL_SCALE      980586112.0f        /* 0x4E69CA3A in the original loop */
 #define IN_SCALE        (1.0f / FULL_SCALE)
 #define CONV_SCALE      2147483648.0f       /* the converters' full scale: a sample of 1.0 is 6.8 dB below it */
+#define PRESET_RMS_K    (AUDIO_FRAMES / (44100.0f * 0.3f))  /* the PRESET meter's mean square: 300 ms, per block */
 #define GAIN_STEP       0.01f               /* input / AUX gain change per block (DAT_00032230) */
 #define AUX_STEP        0.125f              /* AUX IN leaving / joining the outputs, per block (12 ms in all) */
 #define SUSPEND_WAIT_MS 30
@@ -71,6 +72,7 @@ static struct {
     volatile uint8_t usb_rec_aux, usb_rec_wet[2];
     float preset_l, preset_r;               /* preset volume / pan: targets and current gains */
     float level_l, level_r;
+    float preset_ms;                        /* the preset's mean square, 300 ms (the PRESET meter) */
     /* MASTER, the jacks' volumes and the outputs MASTER scales, main loop -> interrupt as one: the main loop fills
        the copy the interrupt is not reading, then flips `jacks_at` (as cabir_poll hands over its spectra), so a
        block never meets a new mask with an old knob or volume */
@@ -123,6 +125,17 @@ static struct {
     volatile uint8_t sec_reset;             /* main loop -> interrupt */
     uint64_t sec_sum[ENGINE_SECTIONS];
 } eng;
+
+static inline float sqrt_f(float x)
+{
+#if defined(__arm__)
+    float r;
+    __asm__("vsqrt.f32 %0, %1" : "=t"(r) : "t"(x));    /* (no sqrtf in the firmware's libm) */
+    return r;
+#else
+    return __builtin_sqrtf(x);
+#endif
+}
 
 /* the cycles since the last mark go to section `s` */
 static inline void mark(int s)
@@ -369,30 +382,32 @@ int engine_tuner_gap(void)
 }
 
 /* what engine_stats took since the editor last asked (engine_meters_take) */
-static struct { float in, out, worst; } held;
+static struct { float in, out, preset, worst; } held;
 
 static void hold(const struct engine_stats *st)
 {
     held.in = st->in_peak > held.in ? st->in_peak : held.in;
     held.out = st->out_peak > held.out ? st->out_peak : held.out;
+    held.preset = st->preset_rms > held.preset ? st->preset_rms : held.preset;
     held.worst = st->worst_ms > held.worst ? st->worst_ms : held.worst;
 }
 
-void engine_meters_take(float *in_peak, float *out_peak, float *worst_ms)
+void engine_meters_take(float *in_peak, float *out_peak, float *preset_rms, float *worst_ms)
 {
     struct engine_stats now = eng.stats;    /* and what the screen has not taken yet */
     hold(&now);
     *in_peak = held.in;
     *out_peak = held.out;
+    *preset_rms = held.preset;
     *worst_ms = held.worst;
-    held.in = held.out = held.worst = 0;
+    held.in = held.out = held.preset = held.worst = 0;
 }
 
 void engine_stats(struct engine_stats *out)
 {
     *out = eng.stats;
     hold(out);
-    eng.stats.in_peak = eng.stats.out_peak = 0;
+    eng.stats.in_peak = eng.stats.out_peak = eng.stats.preset_rms = 0;
     eng.stats.worst_ms = 0;
 }
 
@@ -704,7 +719,7 @@ static void post_chain(int frames, int spill)
     eng.rec_gain = approach(eng.rec_gain, eng.rec_target, GAIN_STEP);
     float gr = eng.rec_gain * FULL_SCALE, aux = eng.usb_rec_aux ? 1.0f : 0.0f;
     int wet_l = eng.usb_rec_wet[0], wet_r = eng.usb_rec_wet[1];
-    float *rec = eng.usb_rec;
+    float *rec = eng.usb_rec, sq = 0.0f;
     for (int f = 0; f < frames; f++) {
         float *r = rec + USB_REC_CHANNELS * f;
         float al = aux_in[2 * f] * aux, ar = aux_in[2 * f + 1] * aux;
@@ -714,7 +729,15 @@ static void post_chain(int frames, int spill)
         r[1] = (ar + rr) * gr;
         r[2] = (al + xl) * FULL_SCALE;
         r[3] = (ar + xr) * FULL_SCALE;
+        sq += xl * xl + xr * xr;                    /* the PRESET meter: the preset alone, at its own level */
     }
+    /* its mean square over 300 ms, then the RMS on the DAC's scale with MASTER at 100 % (as the OUT meter's) */
+    eng.preset_ms += (sq / (2.0f * (float)frames) - eng.preset_ms) * PRESET_RMS_K;
+    if (eng.preset_ms < 1e-14f)                     /* -140 dB: 0, not a tail of subnormals stuck short of it */
+        eng.preset_ms = 0.0f;
+    float rms = sqrt_f(eng.preset_ms) * (FULL_SCALE / CONV_SCALE);
+    if (rms > eng.stats.preset_rms)
+        eng.stats.preset_rms = rms;
     mark(ESEC_LEVEL);
 
     looper_process(eng.io, frames, LOOP_POST);
