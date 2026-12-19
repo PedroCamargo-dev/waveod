@@ -212,6 +212,8 @@ or `On`; tap it twice (or push the **MENU knob** on it) for its sheet, `A, secon
 - `Off in this preset`: `One function: Press and Hold`.
 - `On in this preset`: `Hold it 2 s to switch.`
 
+![Switch A with the second function on: Tap tempo, named TAP, in magenta](images/07_second_on.png)
+
 When it is on, the rows are `Press` (the first function) and `Second` (the second):
 
 - Hold the footswitch for 2 s to switch to the other function. The screen says `A: second function` or
@@ -247,6 +249,8 @@ it, `Second name and colour of A`: the name the card shows and the colour of the
 plays (the card keeps `F2` in its corner). Its first colour is `Same as 1st` instead of `Automatic`: the second
 function then has the colour of the first. With a colour for each, the light tells you which function the
 footswitch is on.
+
+![The second name and colour sheet](images/07_name2.png)
 
 | Control | What it does |
 |---|---|

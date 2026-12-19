@@ -215,6 +215,8 @@ mostra `Off` ou `On`; toque nela duas vezes (ou aperte o **knob MENU** sobre ela
 - `Off in this preset`: `One function: Press and Hold`.
 - `On in this preset`: `Hold it 2 s to switch.`
 
+![O footswitch A com a segunda função ligada: Tap tempo, com o nome TAP, em magenta](../images/07_second_on.png)
+
 Quando ela está ligada, as linhas são `Press` (a primeira função) e `Second` (a segunda):
 
 - Segure o footswitch por 2 s para passar para a outra função. A tela diz `A: second function` ou
@@ -250,6 +252,8 @@ Enquanto a [segunda função](#a-segunda-função) está ligada, a linha `Second
 para ela, `Second name and colour of A`: o nome que o cartão mostra e a cor da luz enquanto a segunda função está
 tocando (o cartão continua com `F2` no canto). A primeira cor é `Same as 1st` no lugar de `Automatic`: a segunda
 função fica então com a cor da primeira. Com uma cor para cada uma, a luz mostra em qual função o footswitch está.
+
+![O painel do segundo nome e cor](../images/07_name2.png)
 
 | Controle | O que faz |
 |---|---|
