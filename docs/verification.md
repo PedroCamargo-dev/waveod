@@ -27,6 +27,7 @@
 | Global settings record | unit tests + `tools/emu.py ... press:GLOBAL ... flash reboot` | factory record decodes, unchanged settings encode back byte for byte, only changed fields written; settings come back after a reboot |
 | Preset assignments | unit tests (factory 01A: knobs, EXP 1A volume / 1B wah, CTRL, footswitches, combos; unassign on removal; template) + all factory presets encode back byte for byte | pass |
 | Footswitches, CTRL, EXP, tap tempo | `waveod-sim` and `tools/emu.py` with press:A+B etc. and pot:EXP1 | modes, CTRL 1-4, preset CTRL, tuner pair, bank, toe switch A / B, 107 BPM for 560 ms; an edited CTRL survives save + reboot |
+| Firmware update written by the application | unit tests (`tests/test_fw_update.c`: what is refused, the plans, a power cut in each operation of an update, each operation failing once, not a byte outside the four parts) + `tools/check_fwupdate.py FW.bin --full` (waveod Studio's sender against the firmware in the emulator) | the flash ends as the file with the mark, or without the mark and repaired by the next run; the same file writes nothing; the bootloader and the data areas untouched ([update.md](update.md)) |
 | Spillover | unit tests (`tests/test_spill.c`: pools from both ends, the slots a tail keeps per routing, every factory pair fits) + `tools/check_spill.py FW.bin` (01A → 01B in the emulator against no change and against the spillover off; `--keys B,C`, `--cpu 1100`) | the tail follows the old preset ringing out on its own (bit for bit, then within -116 dB); off = silence as the original; quick changes fade, slow blocks cut the tail without an overload ([spillover.md](spillover.md)) |
 | Effect blocks of waveod's own | unit tests (`tests/test_blocks.c`: descriptors, Stereo Util's matrix, the catalog with built-ins and missing ids, a library image, CRC-32) + `tools/check_blocks.py FW.bin --wvlib LIB.bin` (presets over USB in the emulator; the library installed and removed over USB) + `tools/check_spill.py` WAVs against the previous build (the Cab / IR moved onto the interface) | Stereo Util as computed (-134 dB, two instances bit for bit / -158 dB); the module = the built-in bit for bit; installed while playing, the preset takes it without a reload; removed or unknown: MISSING, kept, signal passes; Cab / IR sample for sample as before ([blocks.md](blocks.md)) |
 | Modulators | unit tests (`tests/test_mods.c`: shapes and timing, sync, sequencer, envelope, the chunk, routes from the table, nothing written while the chain does not play) + `tools/check_mods.py FW.bin` (Stereo Util's Gain on MOD 1, per block in the emulator) | LFO square 5 Hz and 1/4 synced, SEQ 4 steps: every block away from a change at its level; ENV within 0.01 dB ([modulators.md](modulators.md)) |
@@ -146,6 +147,30 @@ Not run on the pedal yet. Each step is reversible; unsaved preset edits are lost
    If nothing happens within 10 s, the RTWDOG did not run: power-cycle the pedal and report the diagnostics line.
 7. Hold EXIT while powering on: SAFE MODE on request.
 8. Firmware update from the Studio / editor still works (the watchdogs are switched off before the bootloader).
+
+## Firmware update written by the application, on the pedal
+
+Steps 1 to 5 run on the pedal on 2026-12-19, with the update's code on another branch's build. Step 3 four times:
+the application alone twice (35 block erases, the writing done 19 s after the start), only a sector of the
+factory presets and one of the IRs (1.4 s: 4 KB erases, a blank sector programmed without an erase), and the
+application with those two sectors (20 s). The whole flash read after the second and after the last: the same
+8 MB. Step 6 through the Studio's own call without its window (the dialog itself not seen). Step 7 not run, and
+a write the pedal reports as failed (the Studio going on through the bootloader) only in
+`studio/tests/test_update.py`. It writes the application's part of the flash from the running application: take a full flash dump
+first (`tools/flashdump.py` or the Studio's Pedal tab). The bootloader's update is the way back at every step.
+
+1. `python -m waveod_studio.usb.fastupdate OTHER.bin --dry` (a file of another build): the pedal shows FIRMWARE
+   UPDATE, RECEIVING up to 100 %, then goes back to playing; nothing was written (the same preset, the sound back).
+2. The file the pedal runs: `nothing to write` in under a second, the pedal back to playing.
+3. Another build's file: RECEIVING, WRITING, DONE, the pedal restarts in it (`info` shows its version). Presets,
+   waveod's effect library (Studio › Effects), Clone captures, user IRs and settings are as before.
+4. A full flash dump afterwards: `0x000000–0x01FFFF` is byte for byte the dump taken before; the four sections are
+   the file's, with the mark `5A5A5A5A` at `0x020000`.
+5. GLOBAL › SYSTEM › `Startup protection` is still `On` after the restart.
+6. The same from waveod Studio (`Update firmware`): the dialog shows `Sending`, then `The pedal is writing the
+   firmware` with no Cancel, then the pedal comes back.
+7. Not run: the power taken away while WRITING shows. The pedal must come up in the bootloader's update mode
+   (the screen stays dark) and take the firmware from the Studio the old way.
 
 ## Spillover on the pedal
 

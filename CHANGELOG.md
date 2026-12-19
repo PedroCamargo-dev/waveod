@@ -4,6 +4,16 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- Firmware updates take seconds instead of two minutes. A pedal that runs this waveod writes the update itself:
+  waveod Studio sends only the parts of the file the pedal does not already have (the effects, cabinet IRs and
+  factory presets rarely change), the pedal checks them and writes just what differs, then restarts.
+  Measured on the pedal: a new version in 19 s instead of 113 s.
+  The pedal shows `FIRMWARE UPDATE` with the progress meanwhile; the sound stops and a loop in the looper is lost,
+  as with any update. The part of the pedal that installs updates (the bootloader) is never written, and the
+  original way of updating still works and is used by itself whenever the new one cannot be (the first update to
+  this version, a file of the original firmware, a failure): if the power goes while the pedal writes, it comes up
+  waiting for an update, as before. See [docs/update.md](docs/update.md).
+
 - A footswitch's second function has a name and a colour of its own. While `Second function` is on, the
   footswitch's screen has a `Second name and colour` line: the name its card shows and the colour of its light
   while the second function plays, so the light tells which function the footswitch is on. Without a colour

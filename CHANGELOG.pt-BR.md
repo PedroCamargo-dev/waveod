@@ -4,6 +4,16 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- A atualização do firmware leva segundos em vez de dois minutos. Um pedal com este waveod grava a atualização por
+  conta própria: o waveod Studio envia só as partes do arquivo que o pedal ainda não tem (os efeitos, os IRs de
+  caixa e os presets de fábrica quase nunca mudam), o pedal confere e grava apenas o que é diferente, e reinicia.
+  Medido no pedal: uma versão nova em 19 s em vez de 113 s.
+  O pedal mostra `FIRMWARE UPDATE` com o andamento; o som para e um loop gravado no looper se perde, como em
+  qualquer atualização. A parte do pedal que instala atualizações (o bootloader) nunca é gravada, e o modo
+  original de atualizar continua funcionando e é usado sozinho sempre que o novo não puder ser (a primeira
+  atualização para esta versão, um arquivo do firmware original, uma falha): se a energia cair enquanto o pedal
+  grava, ele liga esperando uma atualização, como antes. Veja [docs/update.md](docs/update.md).
+
 - A segunda função de um footswitch tem nome e cor próprios. Enquanto `Second function` está ligada, a tela do
   footswitch tem a linha `Second name and colour`: o nome que o cartão mostra e a cor da luz enquanto a segunda
   função está tocando, de modo que a luz mostra em qual função o footswitch está. Sem cor (`Same as 1st`) ela

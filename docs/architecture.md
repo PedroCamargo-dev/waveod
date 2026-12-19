@@ -122,6 +122,10 @@ Only data areas are ever written: waveod's preset store (0x3A3000), the Clone fi
 file system (0x753000) and the record store (0x780000, the shared settings only). `platform/flash.h` refuses erase / program anywhere else on both platforms, so
 the bootloader, the application, the effects and the factory IRs and presets cannot be touched.
 
+The one exception is a firmware update the application writes itself ([update.md](update.md), `fw/fw_update.c`):
+it has calls of its own (`flash_update_erase`, `flash_update_program`) that reach the application, the effects and
+the factory IRs and presets, never the bootloader, and only while the flash chip has the bootloader locked.
+
 - **Format** (`fw/record_store_write.c`): the original's algorithm (V1.2.2 `FUN_00026160` start-up scan,
   `FUN_000262F4` write). A record is written by moving its group of three to the next free sector: erase,
   copy the group's other valid records, program the record and the header (sequence + 1), then the 0x8E8A
@@ -751,6 +755,9 @@ preset, 1 stomp, 2 scenes, 3-127 the next one); CC 29 keeps the original's prese
   preset, export / import, list, the 0x0100..0x010A sub-addresses), global settings, EQ and drums
   (`global_msgs.c`), system (`system_msgs.c`: save as, activate, move / delete / copy, the jump to the
   bootloader for a firmware update), user IRs and Clone captures (`media_msgs.c`).
+- **waveod's own group** (0xF, `wv_msgs.c` and the `wv_*_msgs.c` files) is what waveod Studio speaks. Its firmware
+  update (`wv_fw_msgs.c`, [update.md](update.md)) takes the main loop for itself while it runs:
+  `editor_update_step` in `app_step`.
 - **Replies** are built from the stored record format (the original's edited preset is a stored record in RAM),
   so they come out byte for byte the same. Notifications go through the original's queue rule: one repeating the
   previous (command, first word) waits 150 ms and only the newest goes out (`FUN_0003568C`).
