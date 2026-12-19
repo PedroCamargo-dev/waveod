@@ -55,6 +55,7 @@ struct ui_ctx {
     int save_target;                /* save screen: destination preset */
     int name_scene;                 /* name screen: the scene it names, -1 = the preset */
     int name_key;                   /* name screen: the footswitch whose card name it edits, -1 = none */
+    int name_alt;                   /* ... its second function's name */
     int name_fav_slot;              /* name screen: save this block as a favorite, -1 = none */
     int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
     int name_turbo;                 /* name screen: type TURBO to turn on this overclock (settings cpu_clock), 0 = none */
@@ -115,7 +116,8 @@ void ui_bank(int step);                         /* the bank screen on the bank `
 int ui_bank_shown(void);                        /* the bank screen's bank (0..59), -1 when it is not shown */
 void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
 void ui_name_scene(int n);                      /* the name screen for scene n */
-void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
+void ui_name_key(int key, int alt);             /* the name screen for footswitch key's card name (alt: its second
+                                                   function's) */
 void ui_name_eq(int profile);                   /* the name screen for a global EQ profile's name */
 void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or

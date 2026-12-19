@@ -1,7 +1,7 @@
 /*
  * Preset or scene name (ui->name_scene): an on-screen keyboard, opened from the save screen or by holding a scene;
- * also a footswitch card's name (ui->name_key) and a favorite's name (ui->name_fav_slot: save that block as one,
- * ui->name_fav: rename it), where a name another favorite has asks first (the counter says so: Done again replaces
+ * also a footswitch card's name (ui->name_key; ui->name_alt: its second function's) and a favorite's name
+ * (ui->name_fav_slot: save that block as one, ui->name_fav: rename it), where a name another favorite has asks first (the counter says so: Done again replaces
  * that one, a key typed asks no more). The name in a field on top with its caret and length, the keys under it;
  * the bar says what is named.
  *
@@ -165,7 +165,8 @@ static void finish(struct ui_ctx *ui, int keep)
         ui_changed();
     } else if (keep) {
         if (ui->name_key >= 0 && ui->name_key < CK_KEYS) {
-            char *label = ui_ctl_table(ui)->label[ui->name_key];
+            struct preset_controls *c = ui_ctl_table(ui);
+            char *label = ui->name_alt ? c->alt_label[ui->name_key] : c->label[ui->name_key];
             if (strcmp(label, s.name) != 0) {
                 memcpy(label, s.name, CONTROL_LABEL);
                 label[CONTROL_LABEL] = 0;
@@ -279,7 +280,8 @@ static void enter(struct ui_ctx *ui)
         memcpy(s.name, model, FAV_NAME_LEN);
         s.max = FAV_NAME_LEN;
     } else if (ui->name_key >= 0 && ui->name_key < CK_KEYS) {
-        memcpy(s.name, ui_ctl_table(ui)->label[ui->name_key], CONTROL_LABEL + 1);
+        const struct preset_controls *c = ui_ctl_table(ui);
+        memcpy(s.name, ui->name_alt ? c->alt_label[ui->name_key] : c->label[ui->name_key], CONTROL_LABEL + 1);
         s.max = CONTROL_LABEL;
     } else if (ui->name_scene >= 0) {
         rig_scene_name(ui->rig, ui->name_scene, s.name);

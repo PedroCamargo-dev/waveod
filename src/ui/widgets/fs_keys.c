@@ -515,7 +515,8 @@ static void fill_global(struct ui_ctx *ui, struct fs_card *c, int key, int mode)
     if (g->label[key][0])
         lv_snprintf(name, sizeof name, "%s", g->label[key]);
     int live = control_table(r, key, mode, 0) == g && !control_alt(r, key, mode);
-    int state = live ? control_state(r, key, mode, 0) : -1, on = state == 1, own = control_colours(g, mode)[key];
+    int state = live ? control_state(r, key, mode, 0) : -1, on = state == 1;
+    int own = control_table_colour(g, key, mode, 0);
     uint32_t col = own ? theme_led_colour(own) : C_ACCENT;
     fs_card_paint(c, !on ? C_SURFACE : own ? fs_dim(col) : C_ACCENT_BG, 0, on ? C_PRIMARY : C_SECOND);
     fs_card_dot(c, w.kind != FSK_NOTHING && (key < CK_BANK_DOWN || state >= 0 || own) ? col : 0, state >= 0 ? on : 1);
@@ -546,13 +547,14 @@ void fs_card_fill(struct ui_ctx *ui, struct fs_card *c, int key, int mode, int f
     const struct rig *r = ui->rig;
     char name[40], sub[48] = "", foot[48] = "", what[40];
     const struct preset_controls *tab = control_table(r, key, mode, 0);
-    int alt = control_alt(r, key, mode);            /* its second function: the card's name is the first one's */
+    int alt = control_alt(r, key, mode);            /* its second function: a name and a colour of its own */
     struct fs_what w = fs_key_words(ui, key, mode, 0, flags ? FSW_ACTING : FSW_PLUS, name, sizeof name);
-    if (!alt && tab->label[key][0])
-        lv_snprintf(name, sizeof name, "%s", tab->label[key]);
+    const char *label = alt ? tab->alt_label[key] : tab->label[key];
+    if (label[0])
+        lv_snprintf(name, sizeof name, "%s", label);
     int state = control_state(r, key, mode, 0), on = state == 1;
     int menu = w.slot >= 0 ? r->preset.slot[w.slot].menu : -1;
-    int own = control_colours((struct preset_controls *)tab, mode)[key];
+    int own = control_table_colour(tab, key, mode, alt);
     uint32_t col = own ? theme_led_colour(own) : menu >= 0 ? theme_menu_color(menu) : C_ACCENT;
     uint32_t bg = !on ? C_SURFACE : own ? fs_dim(col) : menu >= 0 ? theme_menu_dim(menu) : C_ACCENT_BG;
     fs_card_paint(c, bg, 0, on ? C_PRIMARY : C_SECOND);

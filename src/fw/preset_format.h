@@ -228,7 +228,8 @@ enum control_curve { CC_LINEAR, CC_SLOW, CC_FAST, CC_COUNT };   /* slow: fine ne
 #define CF_PC    2                          /* CA_MIDI: a program change, not a control change */
 /* A footswitch's (A..D, BANK -/+) second function (keys in ALTERNATE mode, keymode below): its links with CF_ALT
    play instead of the others while the key is switched to it (held ALT_HOLD_MS, ui/footswitch.c; struct rig's
-   alt_keys). In FREE mode they are kept but do nothing. */
+   alt_keys), with a colour and a card name of their own (alt_colour, alt_label below). In FREE mode they are kept
+   but do nothing. */
 #define CF_ALT   4
 /* A footswitch's mode per footswitch mode, struct preset_controls' keymode[key] (bits = enum control_mode):
    FREE (0: its links as they are, press, long press and momentary) or ALTERNATE (the mode's bit: two functions,
@@ -244,6 +245,11 @@ struct preset_controls {
     char label[CK_KEYS][CONTROL_LABEL + 1]; /* name on the stomp card, "" = from the links */
     uint8_t keymode[CK_KEYS];               /* FREE / ALTERNATE per footswitch mode, KM_SET: the preset's own */
     uint8_t scene_colour[CK_KEYS];          /* LED / card colour in scene mode, 0 = automatic (a scene cyan) */
+    /* an ALTERNATE key's second function: its own colour (0 = the first function's; the low three bits, the fourth
+       is kept for later) and card name ("" = from its links) */
+    uint8_t alt_colour[CK_KEYS];
+    uint8_t alt_scene_colour[CK_KEYS];
+    char alt_label[CK_KEYS][CONTROL_LABEL + 1];
     struct control c[CONTROL_MAX];
 };
 

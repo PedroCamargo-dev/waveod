@@ -79,7 +79,7 @@
   }
 
   // ---------------------------------------------------------------- the key's screen
-  type Sheet = { kind: 'scope'; row: number } | { kind: 'second' } | { kind: 'name' } | null;
+  type Sheet = { kind: 'scope'; row: number } | { kind: 'second' } | { kind: 'name' } | { kind: 'name2' } | null;
   let sheet = $state<Sheet>(null);
   $effect(() => {
     void ctl.key; void ctl.mode; void ctl.open;
@@ -493,7 +493,18 @@
             </span>
             <Icon name="next" size={14} stroke={2.2} />
           </button>
-          {#if sheet?.kind === 'name'}{@render nameSheet()}{/if}
+          {#if sheet?.kind === 'name'}{@render nameSheet(false)}{/if}
+          {#if secondOn}
+            <button class="line" onclick={() => toggleSheet({ kind: 'name2' })} aria-expanded={sheet?.kind === 'name2'}>
+              <span class="lname">{t('ctl.name_colour2')}</span>
+              <span class="lval">
+                {#if ctl.colourOf(key, true)}<i class="led" style:--led={C.COLOUR_CSS[ctl.colourOf(key, true)]}></i>{/if}
+                {ctl.labelOf(key, true) || t('ctl.automatic')}
+              </span>
+              <Icon name="next" size={14} stroke={2.2} />
+            </button>
+            {#if sheet?.kind === 'name2'}{@render nameSheet(true)}{/if}
+          {/if}
         {:else}
           <button class="line" onclick={() => ctl.setKey(C.TOE)}>
             <span class="lname">{t('ctl.k_toe')}</span>
@@ -597,18 +608,20 @@
   </div>
 {/snippet}
 
-{#snippet nameSheet()}
-  <div class="sheet" aria-label={t('ctl.name_title', { k: C.keyName(key) })}>
+<!-- alt: the second function's (its first swatch: no colour of its own, the first function's) -->
+{#snippet nameSheet(alt: boolean)}
+  {@const none = alt ? t('ctl.as_first') : t('ctl.automatic')}
+  <div class="sheet" aria-label={t(alt ? 'ctl.name_title2' : 'ctl.name_title', { k: C.keyName(key) })}>
     <label class="nrow">
       <span>{t('ctl.name_row')}</span>
-      <input class="text upper" value={ctl.table.label[key]} maxlength={C.LABEL_LEN} placeholder={t('ctl.automatic')}
-             spellcheck="false" oninput={(e) => ctl.setLabel(e.currentTarget.value)} />
+      <input class="text upper" value={ctl.labelOf(key, alt)} maxlength={C.LABEL_LEN} placeholder={t('ctl.automatic')}
+             spellcheck="false" oninput={(e) => ctl.setLabel(e.currentTarget.value, alt)} />
     </label>
-    <div class="swatches" role="radiogroup" aria-label={t('ctl.name_colour')}>
+    <div class="swatches" role="radiogroup" aria-label={t(alt ? 'ctl.name_colour2' : 'ctl.name_colour')}>
       {#each C.colourNames() as c, n (n)}
-        <button role="radio" aria-checked={ctl.colourOf(key) === n} class="sw" class:on={ctl.colourOf(key) === n}
-                class:auto={!n} style:--led={C.COLOUR_CSS[n]} title={n ? c : t('ctl.automatic')} aria-label={n ? c : t('ctl.automatic')}
-                onclick={() => ctl.setColour(n)}>{#if !n}<span>{t('ctl.automatic')}</span>{/if}</button>
+        <button role="radio" aria-checked={ctl.colourOf(key, alt) === n} class="sw" class:on={ctl.colourOf(key, alt) === n}
+                class:auto={!n} style:--led={C.COLOUR_CSS[n]} title={n ? c : none} aria-label={n ? c : none}
+                onclick={() => ctl.setColour(n, alt)}>{#if !n}<span>{none}</span>{/if}</button>
       {/each}
     </div>
     {#if ctl.mode === C.SCENE}<p class="note">{t('ctl.scene_colours')}</p>{/if}

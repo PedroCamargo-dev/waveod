@@ -117,7 +117,8 @@ Abaixo das linhas, uma linha de texto pode dizer por que o footswitch age com at
 - `Because a pair is in use, Press acts a moment late.`
 
 Depois vêm duas linhas que abrem um painel: [`Second function`](#a-segunda-função) e
-[`Name and colour`](#nome-e-cor).
+[`Name and colour`](#nome-e-cor). Enquanto a segunda função está ligada há uma terceira,
+[`Second name and colour`](#nome-e-cor).
 
 | Controle | O que faz |
 |---|---|
@@ -224,7 +225,7 @@ Quando ela está ligada, as linhas são `Press` (a primeira função) e `Second`
 - O footswitch não passa para uma função que não tem ações.
 - A função em que um footswitch está continua a mesma quando você troca de preset.
 
-Só **A** a **D**, **BANK −** e **BANK +** têm esta linha e a seguinte. Editando todos os presets, o painel oferece
+Só **A** a **D**, **BANK −** e **BANK +** têm esta linha e as seguintes. Editando todos os presets, o painel oferece
 `Off` e `On`.
 
 ### Nome e cor
@@ -238,10 +239,17 @@ Toque duas vezes em `Name and colour` para abrir o painel dela, `Name and colour
   footswitch faz.
 - As cores: `Automatic` e sete cores para a luz do footswitch. Toque em uma: ela é aplicada na hora e o painel
   continua aberto. `Automatic` pega a cor do primeiro bloco que o footswitch liga e desliga (branco quando ele não
-  liga e desliga nenhum).
+  liga e desliga nenhum). A cor que você escolhe também vale para a luz de um footswitch com uma função (`Tap tempo`
+  continua piscando, o afinador continua aceso), menos onde a cor mostra um estado: o footswitch de um preset
+  continua branco no preset que está tocando, e `Pedal side A/B` continua verde ou vermelho.
 
 O modo Cenas tem cores próprias (`Scenes mode has colours of its own`); os modos Presets e Stomp dividem um mesmo
 conjunto. No modo Cenas, `Automatic` é ciano para um footswitch que chama uma cena.
+
+Enquanto a [segunda função](#a-segunda-função) está ligada, a linha `Second name and colour` abre o mesmo painel
+para ela, `Second name and colour of A`: o nome que o cartão mostra e a cor da luz enquanto a segunda função está
+tocando (o cartão continua com `F2` no canto). A primeira cor é `Same as 1st` no lugar de `Automatic`: a segunda
+função fica então com a cor da primeira. Com uma cor para cada uma, a luz mostra em qual função o footswitch está.
 
 | Controle | O que faz |
 |---|---|

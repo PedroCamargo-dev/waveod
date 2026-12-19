@@ -719,7 +719,38 @@ static void test_alt(void)
     control_moment(&r, CK_D, CM_STOMP, 0, run, 0);
     control_set_keymode(c, CK_D, CM_STOMP, 1);
 
-    /* stored and read back: when + 0x80, the modes after the labels, the scene mode colours after them */
+    /* the second function's colour: its own, else the first one's; scene mode's apart; the global table's where the
+       preset sets none; its card name while the key plays it */
+    c->colour[CK_D] = 5;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 0) == 5 && control_colour(&r, CK_D, CM_STOMP, 1) == 5,
+          "no colour for the second function: the first one's");
+    c->alt_colour[CK_D] = 2;
+    c->alt_scene_colour[CK_D] = 6;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 0) == 5 && control_colour(&r, CK_D, CM_STOMP, 1) == 2 &&
+          control_colour(&r, CK_D, CM_PRESET, 1) == 2 && control_colour(&r, CK_D, CM_SCENE, 1) == 6 &&
+          control_colour(&r, CK_D, CM_SCENE, 0) == 0, "the second function's own colour, scene mode's apart");
+    CHECK(control_colours(c, CM_STOMP, 1) == c->alt_colour &&
+          control_colours(c, CM_SCENE, 1) == c->alt_scene_colour && control_colours(c, CM_STOMP, 0) == c->colour,
+          "the array of each");
+    c->colour[CK_D] = c->alt_colour[CK_D] = 0;
+    r.global.colour[CK_D] = 1;
+    r.global.alt_colour[CK_D] = 4;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 0) == 1 && control_colour(&r, CK_D, CM_STOMP, 1) == 4,
+          "none in the preset: the global table's, per function");
+    c->colour[CK_D] = 5;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 1) == 5, "the preset's first colour before the global table's second");
+    r.global.colour[CK_D] = r.global.alt_colour[CK_D] = 0;
+    c->colour[CK_D] = 0;
+    c->alt_colour[CK_D] = 2;
+    strcpy(c->label[CK_D], "DRIVE");
+    strcpy(c->alt_label[CK_D], "TAP 2");
+    CHECK(strcmp(control_label(&r, CK_D, CM_STOMP), "DRIVE") == 0, "the first function's card name");
+    control_alt_flip(&r, CK_D);
+    CHECK(strcmp(control_label(&r, CK_D, CM_STOMP), "TAP 2") == 0, "switched: the second function's");
+    control_alt_flip(&r, CK_D);
+
+    /* stored and read back: when + 0x80, the modes after the labels, the scene mode colours after them, then the
+       second functions' colours and names */
     static uint8_t buf[WVP_MAX];
     static struct preset_controls back;
     c->keymode[CK_A] = (uint8_t)(KM_SET(CM_PRESET));
@@ -731,20 +762,35 @@ static void test_alt(void)
           back.c[2].when == CW_HOLD && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0 &&
           back.scene_colour[CK_B] == 3 && back.colour[CK_B] == 5,
           "encoded and decoded: the second function's links, the keys' modes and both colours kept");
-    unsigned full = (unsigned)(buf[1] | buf[2] << 8), len = full - CK_KEYS;  /* firmware from before scene colours */
+    CHECK(back.alt_colour[CK_D] == 2 && back.alt_scene_colour[CK_D] == 6 &&
+          strcmp(back.alt_label[CK_D], "TAP 2") == 0 && strcmp(back.label[CK_D], "DRIVE") == 0 &&
+          back.alt_label[CK_A][0] == 0 && back.alt_colour[CK_A] == 0,
+          "... and the second function's colours and name");
+    unsigned full = (unsigned)(buf[1] | buf[2] << 8);
+    unsigned second = 3 * CK_KEYS + (unsigned)strlen("TAP 2");  /* two colours and a name's length per key, the name */
+    unsigned len = full - second;                               /* firmware from before the second function's */
     buf[1] = (uint8_t)len;
     buf[2] = (uint8_t)(len >> 8);
-    CHECK(wvp_decode_controls(buf, (unsigned)n - CK_KEYS, &back) == 0 && back.scene_colour[CK_B] == 0 &&
+    CHECK(wvp_decode_controls(buf, (unsigned)n - second, &back) == 0 && back.alt_colour[CK_D] == 0 &&
+          back.alt_scene_colour[CK_D] == 0 && back.alt_label[CK_D][0] == 0 && back.scene_colour[CK_B] == 3 &&
+          strcmp(back.label[CK_D], "DRIVE") == 0,
+          "a table without the second function's colours and names: none, the rest kept");
+    len = full - second - CK_KEYS;                              /* firmware from before scene colours */
+    buf[1] = (uint8_t)len;
+    buf[2] = (uint8_t)(len >> 8);
+    CHECK(wvp_decode_controls(buf, (unsigned)n - second - CK_KEYS, &back) == 0 && back.scene_colour[CK_B] == 0 &&
           back.colour[CK_B] == 5 && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0,
           "a table without the scene mode colours: automatic, the rest kept");
-    len = full - 2 * CK_KEYS;                                   /* as firmware from before the modes wrote it */
+    len = full - second - 2 * CK_KEYS;                          /* as firmware from before the modes wrote it */
     buf[1] = (uint8_t)len;
     buf[2] = (uint8_t)(len >> 8);
-    CHECK(wvp_decode_controls(buf, (unsigned)n - 2 * CK_KEYS, &back) == 0 && back.keymode[CK_D] == 0 &&
+    CHECK(wvp_decode_controls(buf, (unsigned)n - second - 2 * CK_KEYS, &back) == 0 && back.keymode[CK_D] == 0 &&
           back.count == c->count, "a table without the modes: every key FREE");
     c->keymode[CK_A] = 0;
     c->scene_colour[CK_B] = 0;
     c->colour[CK_B] = 0;
+    c->alt_colour[CK_D] = c->alt_scene_colour[CK_D] = 0;
+    c->label[CK_D][0] = c->alt_label[CK_D][0] = 0;
 
     /* the switch (held ALT_HOLD_MS) goes only to a function that has links */
     CHECK(!control_alt(&r, CK_D, CM_STOMP) && control_alt_ready(&r, CK_D, CM_STOMP), "function 2 has TAP: the key switches");
@@ -1093,6 +1139,42 @@ static void test_scene_colour(void)
     int n = wvp_encode(&r.preset, buf, sizeof buf);
     CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.scene_colour[CK_A] == 3 &&
           q.controls.count == r.preset.controls.count, "scene colour kept (%d)", q.controls.scene_colour[CK_A]);
+}
+
+/* ... and so is a second function's colour, or its card name */
+static void test_alt_colour(void)
+{
+    static struct rig r;
+    static struct preset q;
+    static uint8_t buf[WVP_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    r.preset.controls.alt_colour[CK_C] = 4;
+    int n = wvp_encode(&r.preset, buf, sizeof buf);
+    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.alt_colour[CK_C] == 4 &&
+          q.controls.count == r.preset.controls.count, "second function's colour kept (%d)",
+          q.controls.alt_colour[CK_C]);
+    r.preset.controls.alt_colour[CK_C] = 0;
+    strcpy(r.preset.controls.alt_label[CK_C], "LEAD");
+    n = wvp_encode(&r.preset, buf, sizeof buf);
+    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && strcmp(q.controls.alt_label[CK_C], "LEAD") == 0,
+          "second function's card name kept");
+
+    /* the largest table's chunk is WVP_CONTROLS_MAX bytes (the buffer the global table is stored from) */
+    static struct preset_controls c;
+    static uint8_t chunk[WVP_CONTROLS_MAX];
+    memset(&c, 0, sizeof c);
+    c.count = CONTROL_MAX;
+    for (int i = 0; i < CONTROL_MAX; i++)
+        c.c[i] = (struct control){ .key = CK_A, .modes = CM_STOMP, .action = CA_MIDI, .arg = (uint8_t)i };
+    for (int k = 0; k < CK_KEYS; k++) {
+        memset(c.label[k], 'L', CONTROL_LABEL);
+        memset(c.alt_label[k], 'M', CONTROL_LABEL);
+    }
+    n = wvp_encode_controls(&c, chunk, sizeof chunk);
+    CHECK(n == WVP_CONTROLS_MAX && wvp_encode_controls(&c, chunk, sizeof chunk - 1) < 0,
+          "48 MIDI links and every card name full: %d bytes, WVP_CONTROLS_MAX %d", n, WVP_CONTROLS_MAX);
 }
 
 /* the global table: where a preset has no links, its links run; stored and read back */
@@ -1592,6 +1674,7 @@ void test_controls(void)
     test_source();
     test_group_links();
     test_scene_colour();
+    test_alt_colour();
     test_global_remove();
     test_source_more();
     test_presets_own();

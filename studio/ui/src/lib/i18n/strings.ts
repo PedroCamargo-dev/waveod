@@ -606,6 +606,9 @@ export type MsgKey =
   | 'ctl.name_row'
   | 'ctl.scene_colours'
   | 'ctl.name_title'
+  | 'ctl.name_colour2'
+  | 'ctl.name_title2'
+  | 'ctl.as_first'
   | 'ctl.sh_second'
   | 'ctl.press_only_note'
   | 'ctl.hold_card'
@@ -2527,6 +2530,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.name_row": "Name on the card",
     "ctl.scene_colours": "Scenes mode has colours of its own",
     "ctl.name_title": "Name and colour of {k}",
+    "ctl.name_colour2": "Second name and colour",
+    "ctl.name_title2": "Second name and colour of {k}",
+    "ctl.as_first": "Same as 1st",
     "ctl.sh_second": "{k}, second function",
     "ctl.press_only_note": "Second function: only Press actions work",
     "ctl.hold_card": "Hold: {what}",
@@ -4447,6 +4453,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.name_row": "Nome no card",
     "ctl.scene_colours": "O modo Cenas tem cores próprias",
     "ctl.name_title": "Nome e cor de {k}",
+    "ctl.name_colour2": "Segundo nome e cor",
+    "ctl.name_title2": "Segundo nome e cor de {k}",
+    "ctl.as_first": "Igual à 1ª",
     "ctl.sh_second": "{k}, segunda função",
     "ctl.press_only_note": "Segunda função: só as ações de Pressionar funcionam",
     "ctl.hold_card": "Segurar: {what}",
@@ -6367,6 +6376,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.name_row": "Nombre en la tarjeta",
     "ctl.scene_colours": "El modo Escenas tiene colores propios",
     "ctl.name_title": "Nombre y color de {k}",
+    "ctl.name_colour2": "Segundo nombre y color",
+    "ctl.name_title2": "Segundo nombre y color de {k}",
+    "ctl.as_first": "Como la 1ª",
     "ctl.sh_second": "{k}, segunda función",
     "ctl.press_only_note": "Segunda función: solo funcionan las acciones de Pulsar",
     "ctl.hold_card": "Mantener: {what}",
@@ -8287,6 +8299,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.name_row": "Name auf der Karte",
     "ctl.scene_colours": "Der Szenen-Modus hat eigene Farben",
     "ctl.name_title": "Name und Farbe von {k}",
+    "ctl.name_colour2": "Zweiter Name und Farbe",
+    "ctl.name_title2": "Zweiter Name und Farbe von {k}",
+    "ctl.as_first": "Wie die 1.",
     "ctl.sh_second": "{k}, Zweitfunktion",
     "ctl.press_only_note": "Zweitfunktion: nur Drücken-Aktionen wirken",
     "ctl.hold_card": "Halten: {what}",
@@ -10207,6 +10222,9 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "ctl.name_row": "Nome sulla scheda",
     "ctl.scene_colours": "La modalità Scene ha colori propri",
     "ctl.name_title": "Nome e colore di {k}",
+    "ctl.name_colour2": "Secondo nome e colore",
+    "ctl.name_title2": "Secondo nome e colore di {k}",
+    "ctl.as_first": "Come la 1ª",
     "ctl.sh_second": "{k}, seconda funzione",
     "ctl.press_only_note": "Seconda funzione: funzionano solo le azioni Premere",
     "ctl.hold_card": "Tieni: {what}",

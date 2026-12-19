@@ -4,6 +4,19 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- A segunda função de um footswitch tem nome e cor próprios. Enquanto `Second function` está ligada, a tela do
+  footswitch tem a linha `Second name and colour`: o nome que o cartão mostra e a cor da luz enquanto a segunda
+  função está tocando, de modo que a luz mostra em qual função o footswitch está. Sem cor (`Same as 1st`) ela
+  continua com a da primeira função, como antes; o modo Cenas tem a sua, como na primeira função. Também no waveod
+  Studio (um pedal com um waveod mais antigo não guarda isso). Um preset salvo com isso continua carregando num
+  waveod mais antigo, em que a segunda função fica com a cor da primeira e sem nome próprio.
+- A cor que você dá a um footswitch também vale para a luz dele quando ele tem uma função (`Tap tempo`, o
+  afinador, o looper, um passo de banco...) no lugar de um bloco; antes só o cartão ficava com ela e a luz
+  continuava com a cor da função. `Tap tempo` continua piscando no tempo. As luzes que mostram um estado mantêm
+  as cores: o footswitch de um preset fica branco no preset que está tocando, e `Pedal side A/B` fica verde ou
+  vermelho.
+- Corrigido: as ações de todos os presets podiam não ser gravadas com a tabela cheia (48 ações MIDI e seis nomes
+  de cartão com 8 caracteres).
 - Um cabo do MIDI OUT de volta ao MIDI IN não trava mais o pedal. Toda mensagem recebida é repassada às saídas
   (MIDI thru), então com esse cabo uma mensagem ficava dando voltas para sempre, agindo de novo a cada volta, e
   cada link de MIDI out que ela alcançava somava mais uma. Agora o pedal percebe o laço (ele envia um SysEx curto

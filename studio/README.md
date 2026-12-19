@@ -134,7 +134,8 @@ table editor, with the classic one's rules (`lib/controls.ts` follows `controls.
 pedal's, not `controls.py`'s) and the pedal's screens' groups and words (`lib/ctlgroups.ts` ports `model/control.c`'s sources and
 `scr_controls.c`'s rows; `tests/ctlgroups_ts.mjs` runs `tests/test_controls.c`'s cases on it). The footswitch map on
 the left (or the picked action's destination), the picked key's screen on the right: its rows, chips, Add an action,
-the Every preset / This preset / Nothing here pill, Second function, Name and colour. The modulators
+the Every preset / This preset / Nothing here pill, Second function, Name and colour (and Second name and colour
+while the second function is on). The modulators
 MOD 1-4: each drawn as the pedal plays it (`lib/modwave.ts` follows `../src/engine/modulators.c`; the key list shows
 a thumbnail). An LFO's shape over two cycles (the random ones: the values it takes after the preset loads) with its
 start phase, picked from thumbnails of the seven shapes; an envelope following two plucked notes, so attack, release

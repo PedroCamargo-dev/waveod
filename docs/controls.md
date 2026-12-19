@@ -111,6 +111,14 @@ function each key plays (F2). Stored in the table (chunk 11): FUNCTION 2's links
 byte per key after the labels (the mode's bit = ALTERNATE, the bit << 4 = set by the preset); earlier firmware drops
 those links and reads every key as FREE.
 
+FUNCTION 2 has a card name and a LED colour of its own (the key's Second name and colour line, shown while the key
+is ALTERNATE, on the pedal and in the Studio): the name its card shows while it plays ("" = from its links, with the
+F2 mark either way), and the colour, where none (Same as 1st) is FUNCTION 1's; scene mode has its own, as for
+FUNCTION 1. Per table like the first one's: the preset's second colour, else its first, else the global table's
+second, else its first. Stored after the scene mode colours: a byte per key (`alt_colour`), a byte per key for scene
+mode (`alt_scene_colour`), then {length, name} per key (`alt_label`); earlier firmware stops before them (one
+colour and the first name for both functions), older presets read as none.
+
 **When a press acts.** A press waits for the footswitch to be let go only when it has to: while it is down it may
 still become a long press, a pair or the switch between functions. A footswitch with none of these (FREE, no
 HOLD links, its own or the global table's, in no pair with links) acts as it is stepped
@@ -297,7 +305,8 @@ Every preset and Hold: …; then Footswitches, Pairs, Expression, External switc
 key's screen: its rows (Press and Hold, or Press and Second; Side A and Side B for expression pedal 1; Moves), each
 with its actions as chips, Add an action, and a pill saying where they come from, Every preset / This preset /
 Nothing here, which opens Same as every preset / Different in this preset / Nothing in this preset. Under the rows
-the same hint as the pedal's, then Second function and Name and colour (Toe switch for expression pedal 1). Opening a
+the same hint as the pedal's, then Second function, Name and colour and, while the second function is on, Second
+name and colour (Toe switch for expression pedal 1). Opening a
 chip puts the action's destination in place of the map: Blocks (Turn it on and off or Change a knob; a pedal's On
 when it moves / On with this side; Knob, Only while held, Reversed, the two values and the curve), Scenes,
 Functions, Modulators and MIDI (Send a control change / Send a program change, Controller or Program, Channel,
@@ -318,7 +327,9 @@ on, in the key's colour, else the first block's category colour (DYN / AMP / RVB
 magenta, DRV red, CAB / IR / Clone yellow, MOD / DLY blue), white for parameters only; off otherwise. TAP blinks yellow on the beat, preset A-D white on the active preset, BANK / preset steps white /
 yellow, tuner and looper green, drums red, EXP A/B green on A and red on B, mode blue; in scene mode the active scene's key
 in the key's scene mode colour (the preset's, else the global table's; automatic: cyan; the SCENES tab's card too),
-the others off. The EXP LED shows the EXP 1
+the others off. A key with a colour of its own shows a function in that colour too wherever the function lights
+the LED (TAP still blinks on the beat), except where the colour is a state: a preset key's white on the active
+preset (preset and stomp mode share a key's colour, so a stomp colour would show there) and EXP A/B's two. A key playing its second function uses that function's colour (above). The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)

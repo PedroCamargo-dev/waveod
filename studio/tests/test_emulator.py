@@ -225,12 +225,15 @@ def main():
     out.arg, out.slot = 85, 2
     t.add(out)
     t.label[0], t.colour[0] = 'SOLO', 3
+    t.alt_label[3], t.alt_colour[3], t.alt_scene_colour[3] = 'LEAD', 5, 2    # a second function's name and colours
     pr = wvpreset.Preset.decode(data)
     pr.name = 'CONTROLES'
     pr.set_controls(t)
     p.put(14, pr.encode())
     back, _ = p.describe(14)
-    check(back.encode() == t.encode(), 'controls stored as edited: %d links, "%s"' % (len(back.links), back.label[0]))
+    check(back.encode() == t.encode() and back.alt_label[3] == 'LEAD' and back.alt_colour[3] == 5 and
+          back.alt_scene_colour[3] == 2, 'controls stored as edited: %d links, "%s", "%s"'
+          % (len(back.links), back.label[0], back.alt_label[3]))
     p.load(14)
     back, _ = p.describe(0xFFFF)
     check(back.encode() == t.encode() and controls.link_text(back.links[-1], blocks) == 'MIDI CC 85 0 » 127 · CANAL 3',

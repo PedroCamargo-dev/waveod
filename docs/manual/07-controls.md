@@ -115,7 +115,8 @@ Under the rows a line may say why the footswitch acts late:
 - `Because a pair is in use, Press acts a moment late.`
 
 Then two lines that open a sheet: [`Second function`](#the-second-function) and
-[`Name and colour`](#name-and-colour).
+[`Name and colour`](#name-and-colour). While the second function is on there is a third,
+[`Second name and colour`](#name-and-colour).
 
 | Control | What it does |
 |---|---|
@@ -221,7 +222,7 @@ When it is on, the rows are `Press` (the first function) and `Second` (the secon
 - The footswitch does not switch to a function that has no actions.
 - The function a footswitch is on stays when you change presets.
 
-Only **A** to **D**, **BANK −** and **BANK +** have this line and the next one. While editing every preset, the sheet
+Only **A** to **D**, **BANK −** and **BANK +** have this line and the next ones. While editing every preset, the sheet
 offers `Off` and `On`.
 
 ### Name and colour
@@ -234,9 +235,18 @@ Tap `Name and colour` twice for its sheet, `Name and colour of A`:
   name keyboard ([The name keyboard](03-saving.md#the-name-keyboard)). `Automatic` shows what the footswitch does.
 - The colours: `Automatic` and seven colours for the footswitch's light. Tap one: it is taken at once and the sheet
   stays open. `Automatic` takes the colour of the first block the footswitch switches (white when it switches none).
+  A colour you choose is also the light of a footswitch with a job (`Tap tempo` still blinks, the tuner is still
+  lit), except where the colour says a state: a preset's footswitch stays white on the preset that plays, and
+  `Pedal side A/B` stays green or red.
 
 Scenes mode has its own colours (`Scenes mode has colours of its own`); Presets and Stomp mode share one set. In
 Scenes mode, `Automatic` is cyan for a footswitch that calls a scene.
+
+While the [second function](#the-second-function) is on, the line `Second name and colour` opens the same sheet for
+it, `Second name and colour of A`: the name the card shows and the colour of the light while the second function
+plays (the card keeps `F2` in its corner). Its first colour is `Same as 1st` instead of `Automatic`: the second
+function then has the colour of the first. With a colour for each, the light tells you which function the
+footswitch is on.
 
 | Control | What it does |
 |---|---|

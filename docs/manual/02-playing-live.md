@@ -267,6 +267,10 @@ The same colours hold in any mode for a footswitch you set up yourself: a footsw
 a scene, does what the Stomp and Scenes rows say; one that starts a modulator is magenta while it plays
 ([Starting an ADSR](08-modulators.md#starting-an-adsr)).
 
+A colour you gave a footswitch takes the place of the colours above while its light is on (not for a preset's
+footswitch or `Pedal side A/B`), and its second function can have a colour of its own
+([Name and colour](07-controls.md#name-and-colour)).
+
 The light of a block footswitch has the colour of the block's kind (or the colour you gave the footswitch). These
 are not always the colours of the blocks on the screen:
 

@@ -496,10 +496,11 @@ void ui_name_scene(int n)
     ui_go(SCR_NAME);
 }
 
-void ui_name_key(int key)
+void ui_name_key(int key, int alt)
 {
     ctx.name_scene = -1;
     ctx.name_key = key;
+    ctx.name_alt = alt;
     ctx.name_fav_slot = ctx.name_fav = -1;
     ctx.name_eq = -1;
     ui_go(SCR_NAME);

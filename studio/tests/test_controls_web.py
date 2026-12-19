@@ -46,7 +46,24 @@ def main():
     check(t2.keymode[C.D] == C.km_set(C.STOMP) | C.STOMP and back2.keymode == t2.keymode and
           back2.links[-1].flags == C.CF_ALT and t2.mode_of(C.D, C.STOMP) == 1 and t2.mode_of(C.D, C.PRESET) == -1 and
           webapp.table_view(t2)['keymode'] == t2.keymode, 'D ALTERNATE in stomp mode, its second function: kept')
-    old = C.Table.decode(t2.encode()[:-C.FOOTSWITCH_KEYS])
+    # the second function's colour (0 = the first one's), scene mode's apart, and its card name
+    alt2 = dict(alt, altColour=[0, 0, 0, 2, 0, 0], altSceneColour=[0, 0, 0, 22], altLabel=['', '', '', 'tap tempo 2'])
+    t3 = webapp.table_from(alt2)
+    back3 = C.Table.decode(t3.encode())
+    view3 = webapp.table_view(t3)
+    check(t3.alt_colour[C.D] == 2 and t3.alt_scene_colour[C.D] == 6 and t3.alt_label[C.D] == 'TAP TEMP' and
+          len(t3.alt_label) == C.FOOTSWITCH_KEYS and back3.alt_colour == t3.alt_colour and
+          back3.alt_scene_colour == t3.alt_scene_colour and back3.alt_label == t3.alt_label and
+          back3.label == t3.label and back3.keymode == t3.keymode and view3['altColour'] == t3.alt_colour and
+          view3['altLabel'] == t3.alt_label and webapp.table_from(view3).encode() == t3.encode(),
+          'D\'s second function: its colour, scene mode colour and card name kept')
+    check(t3.copy().encode() == t3.encode(), 'a copy keeps them')
+    second = 3 * C.FOOTSWITCH_KEYS + len(t3.alt_label[C.D])    # two colours and a name's length per key, the name
+    old = C.Table.decode(t3.encode()[:-second])
+    check(old.alt_colour == [0] * C.FOOTSWITCH_KEYS and old.alt_label == [''] * C.FOOTSWITCH_KEYS and
+          old.keymode == t3.keymode and old.label == t3.label,
+          'a table without the second function\'s colours and names: none, the rest kept')
+    old = C.Table.decode(t3.encode()[:-(second + 2 * C.FOOTSWITCH_KEYS)])     # ... nor scene colours, nor modes
     check(old.keymode == [0] * C.FOOTSWITCH_KEYS and len(old.links) == len(t2.links), 'a table without the modes: every key FREE')
     t2.set_mode(C.D, C.STOMP, -1)
     check(t2.keymode[C.D] == 0 and t2.mode_of(C.D, C.STOMP, glob=True) == 0, 'set back to the global table\'s')

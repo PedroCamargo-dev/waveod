@@ -22,6 +22,7 @@ export interface CtlOpen {
 
 const snapshot = (t: CtlTable, mods: ModSettings[] | null) => JSON.stringify([
   t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), C.sceneColours(t), mods,
+  C.altColours(t), C.altSceneColours(t), C.altLabels(t).map((s) => s.toUpperCase()),
 ]);
 
 /** no global table read (a pedal that has none): every group the preset's own */
@@ -132,7 +133,8 @@ class Ctl {
   private reset(o: CtlOpen) {
     this.open = o;
     this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0],
-                   sceneColour: [0, 0, 0, 0, 0, 0] };
+                   sceneColour: [0, 0, 0, 0, 0, 0], altColour: [0, 0, 0, 0, 0, 0], altSceneColour: [0, 0, 0, 0, 0, 0],
+                   altLabel: ['', '', '', '', '', ''] };
     this.mods = null;
     this.glob = null;
     this.blocks = [];
@@ -163,6 +165,9 @@ class Ctl {
       label: this.table.label.map((s) => s.toUpperCase().slice(0, C.LABEL_LEN)),
       keymode: C.keymodes(this.table),
       sceneColour: C.sceneColours(this.table),
+      altColour: C.altColours(this.table),
+      altSceneColour: C.altSceneColours(this.table),
+      altLabel: C.altLabels(this.table).map((s) => s.toUpperCase().slice(0, C.LABEL_LEN)),
     };
   }
 
@@ -689,15 +694,31 @@ class Ctl {
   }
 
   // ---------------------------------------------------------------- the footswitch cards
-  /** the key's own colour in the mode shown (scene mode has its own) */
-  colourOf(key: number) { return C.colourOf(this.table, key, this.mode); }
-  setColour(c: number) {
-    if (this.mode !== C.SCENE) { this.table.colour[this.key] = c; return; }
+  /** the key's own colour in the mode shown (scene mode has its own); alt: its second function's (0 = the first's) */
+  colourOf(key: number, alt = false) { return C.colourOf(this.table, key, this.mode, alt); }
+  setColour(c: number, alt = false) {
+    const scene = this.mode === C.SCENE;
+    if (alt) {
+      const a = scene ? C.altSceneColours(this.table) : C.altColours(this.table);
+      a[this.key] = c;
+      if (scene) this.table.altSceneColour = a;
+      else this.table.altColour = a;
+      return;
+    }
+    if (!scene) { this.table.colour[this.key] = c; return; }
     const sc = C.sceneColours(this.table);
     sc[this.key] = c;
     this.table.sceneColour = sc;
   }
-  setLabel(text: string) { this.table.label[this.key] = text.toUpperCase().slice(0, C.LABEL_LEN); }
+  /** the key's card name (alt: its second function's), '' = from its actions */
+  labelOf(key: number, alt = false) { return (alt ? this.table.altLabel?.[key] : this.table.label[key]) ?? ''; }
+  setLabel(text: string, alt = false) {
+    const s = text.toUpperCase().slice(0, C.LABEL_LEN);
+    if (!alt) { this.table.label[this.key] = s; return; }
+    const a = C.altLabels(this.table);
+    a[this.key] = s;
+    this.table.altLabel = a;
+  }
 
   // ---------------------------------------------------------------- modulators
   get mod(): ModSettings | null { return this.mods && C.isMod(this.key) ? this.mods[this.key - C.MOD1] : null; }

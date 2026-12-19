@@ -4,6 +4,18 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- A footswitch's second function has a name and a colour of its own. While `Second function` is on, the
+  footswitch's screen has a `Second name and colour` line: the name its card shows and the colour of its light
+  while the second function plays, so the light tells which function the footswitch is on. Without a colour
+  (`Same as 1st`) it keeps the first function's, as before; Scenes mode has its own, as for the first function. Also
+  in waveod Studio (a pedal on an older waveod does not keep them). A preset saved with them still loads on an
+  older waveod, where the second function has the first one's colour and no name of its own.
+- The colour you give a footswitch is also its light when it has a job (`Tap tempo`, the tuner, the looper, a
+  bank step...) instead of a block; before, only its card took it and the light kept the job's colour. `Tap tempo`
+  still blinks in time. The lights that say a state keep their colours: a preset's footswitch is white on the
+  preset that plays, and `Pedal side A/B` is green or red.
+- Fixed: the actions for every preset could fail to be stored when the table was full (48 MIDI actions and six
+  card names of 8 characters).
 - A cable from MIDI OUT back to MIDI IN no longer freezes the pedal. Every message received is passed on to the
   outputs (MIDI thru), so with such a cable a message went round for ever, acting again on each trip, and each
   MIDI out link it reached added one more. The pedal now notices the loop (it sends a short SysEx of its own on the

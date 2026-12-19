@@ -48,6 +48,7 @@ duas línguas:
 | `Press A`, `Hold A` | Pressionar A, Segurar A |
 | `This preset`, `Every preset`, `Nothing here` | Este preset, Todos os presets, Nada aqui |
 | `Second function`, `Name and colour` | Segunda função, Nome e cor |
+| `Second name and colour`, `Same as 1st` | Segundo nome e cor, Igual à 1ª |
 | `Add an action`, `Action removed` | Adicionar uma ação, Ação removida |
 | `Actions of every preset` | Ações de todos os presets |
 | `Step on a footswitch` | Pise em um footswitch |
