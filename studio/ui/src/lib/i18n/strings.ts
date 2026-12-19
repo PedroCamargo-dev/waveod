@@ -413,6 +413,11 @@ export type MsgKey =
   | 'py.t3k_expired'
   | 'py.t3k_private'
   | 'py.t3k_gone'
+  | 'py.unit_kb'
+  | 'py.unit_percent'
+  | 'py.update_sending'
+  | 'py.update_pedal_writing'
+  | 'py.update_same'
   | 'common.cancel'
   | 'common.writing'
   | 'common.remove'
@@ -2337,6 +2342,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "The TONE3000 session ended. Browse the catalog again.",
     "py.t3k_private": "This tone is private on TONE3000.",
     "py.t3k_gone": "This tone is no longer on TONE3000.",
+    "py.unit_kb": "KB",
+    "py.unit_percent": "%",
+    "py.update_sending": "Sending: {section}",
+    "py.update_pedal_writing": "The pedal is writing the firmware",
+    "py.update_same": "The pedal already has this firmware.",
     "common.cancel": "Cancel",
     "common.writing": "Writing…",
     "common.remove": "Remove",
@@ -4260,6 +4270,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "A sessão do TONE3000 terminou. Explore o catálogo de novo.",
     "py.t3k_private": "Este tone é privado no TONE3000.",
     "py.t3k_gone": "Este tone não está mais no TONE3000.",
+    "py.unit_kb": "KB",
+    "py.unit_percent": "%",
+    "py.update_sending": "Enviando: {section}",
+    "py.update_pedal_writing": "O pedal está gravando o firmware",
+    "py.update_same": "O pedal já tem este firmware.",
     "common.cancel": "Cancelar",
     "common.writing": "Gravando…",
     "common.remove": "Remover",
@@ -6183,6 +6198,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "La sesión de TONE3000 terminó. Explora el catálogo de nuevo.",
     "py.t3k_private": "Este tono es privado en TONE3000.",
     "py.t3k_gone": "Este tono ya no está en TONE3000.",
+    "py.unit_kb": "KB",
+    "py.unit_percent": "%",
+    "py.update_sending": "Enviando: {section}",
+    "py.update_pedal_writing": "El pedal está grabando el firmware",
+    "py.update_same": "El pedal ya tiene este firmware.",
     "common.cancel": "Cancelar",
     "common.writing": "Escribiendo…",
     "common.remove": "Quitar",
@@ -8106,6 +8126,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "Die Sitzung bei TONE3000 ist abgelaufen. Katalog erneut durchsuchen.",
     "py.t3k_private": "Dieser Tone ist auf TONE3000 privat.",
     "py.t3k_gone": "Dieser Tone ist nicht mehr auf TONE3000.",
+    "py.unit_kb": "KB",
+    "py.unit_percent": "%",
+    "py.update_sending": "Senden: {section}",
+    "py.update_pedal_writing": "Das Pedal schreibt die Firmware",
+    "py.update_same": "Das Pedal hat diese Firmware bereits.",
     "common.cancel": "Abbrechen",
     "common.writing": "Wird geschrieben…",
     "common.remove": "Entfernen",
@@ -10029,6 +10054,11 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "py.t3k_expired": "La sessione di TONE3000 è terminata. Esplora di nuovo il catalogo.",
     "py.t3k_private": "Questo tone è privato su TONE3000.",
     "py.t3k_gone": "Questo tone non è più su TONE3000.",
+    "py.unit_kb": "KB",
+    "py.unit_percent": "%",
+    "py.update_sending": "Invio: {section}",
+    "py.update_pedal_writing": "Il pedale sta scrivendo il firmware",
+    "py.update_same": "Il pedale ha già questo firmware.",
     "common.cancel": "Annulla",
     "common.writing": "Scrittura…",
     "common.remove": "Rimuovi",

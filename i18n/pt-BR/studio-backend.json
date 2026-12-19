@@ -376,5 +376,10 @@
   "studio.py.t3k_too_large": "O arquivo do TONE3000 é grande demais para um slot.",
   "studio.py.t3k_expired": "A sessão do TONE3000 terminou. Explore o catálogo de novo.",
   "studio.py.t3k_private": "Este tone é privado no TONE3000.",
-  "studio.py.t3k_gone": "Este tone não está mais no TONE3000."
+  "studio.py.t3k_gone": "Este tone não está mais no TONE3000.",
+  "studio.py.unit_kb": "KB",
+  "studio.py.unit_percent": "%",
+  "studio.py.update_sending": "Enviando: {section}",
+  "studio.py.update_pedal_writing": "O pedal está gravando o firmware",
+  "studio.py.update_same": "O pedal já tem este firmware."
 }

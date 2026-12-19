@@ -39,6 +39,7 @@ from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio import wvstore
 from waveod_studio.i18n import tr
+from waveod_studio.usb import fastupdate
 from waveod_studio.usb import htmidi
 from waveod_studio.usb import qmeupdate as U
 
@@ -1349,10 +1350,13 @@ class Api:
                     sections=[dict(name=U.LOC_NAMES[loc], size=len(img.sections[loc])) for loc in U.ORDER])
 
     def update_firmware(self, path):
-        """write a firmware .bin into the pedal like the original editor: the port taken from the connection, the
-        pedal rebooted into its bootloader when it runs an app, the four sections sent (progress() counts the
-        packets). Afterwards the connection looks for the pedal again; it reboots into the new firmware. A log of
-        every message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log)"""
+        """write a firmware .bin into the pedal: the port taken from the connection, then
+        - a pedal running a waveod that writes updates itself (protocol 26, usb/fastupdate.py) gets the sections
+          its flash does not hold and writes them on its own, in seconds;
+        - any other, and one where that did not work, is rebooted into its bootloader and sent the four sections
+          like the original editor does (usb/qmeupdate.py; progress() counts the packets).
+        Afterwards the connection looks for the pedal again; it reboots into the new firmware. A log of every
+        message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log, fast)"""
         if self._emu:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
@@ -1373,15 +1377,34 @@ class Api:
         def log(text):
             trace.write('%9.3f %s\n' % (time.time() - t0, text))
 
-        def step(label, done=0, total=0):
-            self._progress = dict(label=label, done=done, total=total, unit=tr('py.unit_packets'), cancel=True)
+        def step(label, done=0, total=0, unit='py.unit_packets', cancel=True):
+            self._progress = dict(label=label, done=done, total=total, unit=tr(unit), cancel=cancel)
 
-        port, ok = None, False
+        def fast_progress(phase, done, total, section):
+            if phase == 'send':
+                step(tr('py.update_sending', section=U.LOC_NAMES.get(section, '')), done >> 10, total >> 10, 'py.unit_kb')
+            else:                                   # the pedal writes on its own: nothing to cancel any more
+                step(tr('py.update_pedal_writing'), 100 * done // max(total, 1), 100, 'py.unit_percent', cancel=False)
+
+        port, ok, same = None, False, False
         try:
             log('firmware %s (%s)' % (path, img.version))
             step(tr('py.update_looking'))
             port = htmidi.Port(self._port)
-            if not U.probe(port, log=log):           # the app: reboot it into the bootloader
+            if not U.probe(port, log=log):           # the app: it writes the update itself when it can
+                step(tr('py.update_query'))
+                try:
+                    r = fastupdate.update(port, img, fast_progress, log, cancel=lambda: self._cancel_update)
+                    log('concluído (%s)' % ('o pedal gravou e reinicia' if r['written'] else 'nada a gravar'))
+                    ok, same = True, not r['written']
+                    return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
+                                written=r['written'])
+                except fastupdate.Cancelled:
+                    raise U.UpdateError(tr('py.cancelled')) from None
+                except fastupdate.Unsupported as e:  # nothing was written: the bootloader's way
+                    log('atualização rápida não usada: %s' % e)
+                except fastupdate.Failed as e:      # the pedal has no application now: the bootloader's way
+                    log('atualização rápida falhou: %s; segue pelo bootloader' % e)
                 step(tr('py.update_rebooting'))
                 log('pedido de reinício no modo de atualização (0x0500000E)')
                 U.request_jump(port)
@@ -1413,7 +1436,7 @@ class Api:
             trace.close()
             self._progress = None
             self._updating = False
-            self._sticky = 'py.update_done' if ok else 'py.update_unfinished'
+            self._sticky = ('py.update_same' if same else 'py.update_done') if ok else 'py.update_unfinished'
             self._set('searching', msg(self._sticky))
             self._wake.set()
 
