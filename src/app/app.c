@@ -130,6 +130,7 @@ void app_step(void)
     editor_poll();
     globals_poll(&globals, &rig.src);
     settings_poll(&settings, &rig.src);
+    rig_startup_poll(&rig);                 /* the pedal starts on the preset it was left on */
     latency_poll();
     chain_poll(&rig.chain);
     modulation_poll(&rig);

@@ -142,8 +142,10 @@ the factory IRs and presets, never the bootloader, and only while the flash chip
   The area is outside every update: the bootloader erases only the sectors a section reaches (research/NOTES.md,
   `Dump da flash`) and `tools/mkfw.py` refuses an application section that would reach 0x3A3000. The PC editor's
   preset messages still work through the original's record format (`presets_read` / `presets_save` convert).
-  Saving also sets the power-up preset (settings record 0, +0x0C; the record is created with the original's
-  factory values when missing).
+  The power-up preset (settings record 0, +0x0C; the record is created with the original's factory values when
+  missing) is the preset saved, at once, or the preset that plays, once it has played 3 s (`rig_startup_poll`,
+  from the main loop, whatever loaded it). Every other write of record 0 (`presets_write_globals`) keeps the
+  stored power-up preset: the global settings are written over the record as read at start-up.
 - **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
   `model/rig.c`): up to 128 blocks saved by name, one record each in the same store (type `WVS_MAP`, keys 64-191, so
   older firmware keeps them). The format is chunks like the presets': NAME, MODEL (menu, index, id), KNOBS (up to 32

@@ -7,6 +7,7 @@
 #include "fw/presets.h"
 #include "fw/record_store.h"
 #include "host/host.h"
+#include "model/rig.h"
 #include "platform/flash.h"
 #include "test.h"
 #include <stdlib.h>
@@ -181,6 +182,8 @@ void test_store(void)
 }
 
 /* needs the firmware: factory presets */
+static void test_startup_preset(void);
+
 void test_preset_save(void)
 {
     /* decode + encode gives back every factory record byte for byte */
@@ -245,6 +248,67 @@ void test_preset_save(void)
     const uint8_t *sr = store_record(&again.store, 0);
     CHECK(again.last_index == 5 && sr && sr[0x20] == 0x11, "power-up preset %d", again.last_index);
     CHECK(presets_load(&again, 5, &q) == PRESET_USER, "preset 5 kept when the settings moved");
+    memset(area(), 0xff, SIZE);
+    memset(host_flash_image() + FLASH_WV_STORE, 0xff, FLASH_WV_STORE_SIZE);
+    test_startup_preset();
+}
+
+/* The pedal powers up on the preset it was left on, not on the last one saved: rig_startup_poll writes the preset
+   playing once it has played a while, and a settings record built over the copy read at start-up keeps it. */
+static void test_startup_preset(void)
+{
+    static struct rig r;
+    static struct preset_source again;
+    memset(&r, 0, sizeof r);
+    uint32_t was_now = test_now;
+    CHECK(rig_init(&r, RIG_AVOID_NONE) == 0, "rig with the library");
+    int boot = r.index;
+    static uint8_t at_start[GLOBALS_RECORD_SIZE];     /* the settings as the start-up read them */
+    memcpy(at_start, presets_globals(&r.src) ? presets_globals(&r.src) : globals_factory, sizeof at_start);
+    rig_startup_poll(&r);
+    test_now += 2 * RIG_STARTUP_AFTER_MS;
+    uint32_t programs = host_flash_programs;
+    rig_startup_poll(&r);
+    CHECK(host_flash_programs == programs, "the power-up preset itself: nothing written");
+
+    rig_load(&r, boot + 7);
+    rig_startup_poll(&r);
+    test_now += RIG_STARTUP_AFTER_MS - 1;
+    rig_startup_poll(&r);
+    rig_load(&r, boot + 9);                           /* the presets go by: only the one that stays is written */
+    rig_startup_poll(&r);
+    test_now += RIG_STARTUP_AFTER_MS - 1;
+    rig_startup_poll(&r);
+    presets_open(&again);
+    CHECK(again.last_index == boot && host_flash_programs == programs, "not written while the presets go by (%d)",
+          again.last_index);
+    test_now += 1;
+    rig_startup_poll(&r);
+    presets_open(&again);
+    CHECK(again.last_index == boot + 9 && r.src.last_index == boot + 9, "preset %d played on: power-up preset %d",
+          boot + 9, again.last_index);
+    programs = host_flash_programs;
+    test_now += 10 * RIG_STARTUP_AFTER_MS;
+    rig_startup_poll(&r);
+    CHECK(host_flash_programs == programs, "written once");
+
+    /* a global setting stored later, over the record read at start-up (globals_save): the power-up preset stays */
+    at_start[0x20] ^= 0x5a;
+    CHECK(presets_write_globals(&r.src, at_start) == 0, "settings written");
+    presets_open(&again);
+    const uint8_t *g0 = presets_globals(&again);
+    CHECK(again.last_index == boot + 9 && g0 && g0[0x20] == at_start[0x20], "power-up preset kept: %d",
+          again.last_index);
+    programs = host_flash_programs;
+    CHECK(presets_write_globals(&r.src, at_start) == 0 && host_flash_programs == programs,
+          "a record differing only in the power-up preset: nothing written");
+
+    /* saving still makes the saved preset the power-up one at once */
+    CHECK(rig_save(&r, boot + 11) == 0, "saved");
+    presets_open(&again);
+    CHECK(again.last_index == boot + 11, "saved preset is the power-up preset (%d)", again.last_index);
+
+    test_now = was_now;
     memset(area(), 0xff, SIZE);
     memset(host_flash_image() + FLASH_WV_STORE, 0xff, FLASH_WV_STORE_SIZE);
 }

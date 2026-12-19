@@ -1302,6 +1302,23 @@ int rig_save(struct rig *r, int index)
     return 0;
 }
 
+void rig_startup_poll(struct rig *r)
+{
+    uint32_t now = time_ms();
+    if (r->loads != r->startup_loads) {
+        r->startup_loads = r->loads;
+        r->startup_at = now;
+        return;
+    }
+    if (!r->loads || r->index < 0 || r->index >= PRESET_COUNT || r->index == r->src.last_index ||
+        now - r->startup_at < RIG_STARTUP_AFTER_MS)
+        return;
+    int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+    if (presets_set_startup(&r->src, r->index) != 0)
+        r->startup_at = now;                /* failed: tried again later, not on every pass */
+    engine_flash_end(flash);
+}
+
 int rig_store_global(struct rig *r)
 {
     int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */

@@ -24,6 +24,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   bank step...) instead of a block; before, only its card took it and the light kept the job's colour. `Tap tempo`
   still blinks in time. The lights that say a state keep their colours: a preset's footswitch is white on the
   preset that plays, and `Pedal side A/B` is green or red.
+- Fixed: the pedal powered up on the last preset saved instead of the one it was left on. The preset that plays
+  is now remembered once it has played for 3 seconds, however it was chosen (on the pedal, over MIDI or from
+  waveod Studio). Changing a global setting after a save could also send the next power-up back to the preset the
+  pedal had started on.
 - Fixed: the actions for every preset could fail to be stored when the table was full (48 MIDI actions and six
   card names of 8 characters).
 - A cable from MIDI OUT back to MIDI IN no longer freezes the pedal. Every message received is passed on to the
