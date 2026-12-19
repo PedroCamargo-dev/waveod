@@ -4,6 +4,14 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- A cable from MIDI OUT back to MIDI IN no longer freezes the pedal. Every message received is passed on to the
+  outputs (MIDI thru), so with such a cable a message went round for ever, acting again on each trip, and each
+  MIDI out link it reached added one more. The pedal now notices the loop (it sends a short SysEx of its own on the
+  TRS output when a message it just sent comes in, and sees it come back) and, while the cable is there, passes on
+  nothing it receives on TRS: a message sent by a MIDI out link comes back and plays the pedal's own MIDI links
+  once, which is what the cable is for. Links that answer each other round the cable end after 8 trips. Without
+  such a cable the thru is as before. Also, a MIDI clock received is no longer passed on to an output the pedal
+  sends its own clock on.
 - The tuner reads a bass: one note from 25 Hz up, below a five-string's low B (it stopped at 52 Hz, so a bass's low E
   showed nothing). Only the notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50; every other
   note reads as before, and the six-string view works as before (to tune a bass, turn it off: a bass string's

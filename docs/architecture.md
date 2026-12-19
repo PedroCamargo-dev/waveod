@@ -707,6 +707,12 @@ anywhere):
 
 - **Thru**: every channel and system message received on either port goes out of both, USB included, so the
   computer gets back what it sends (the original's handlers all start that way). SysEx is not passed on.
+- **Cable loop** (waveod's): with the TRS output wired back to the TRS input the thru would send a message round
+  for ever. A message coming in on TRS that just went out on it makes the pedal send a SysEx of its own (`F0 7D
+  'W' 'V'` + a number) on TRS; when that comes back the cable is a loop, asked after every 250 ms and over 1 s
+  after the last answer. Meanwhile nothing received on TRS is passed on: a message the pedal had passed on is
+  dropped, one a MIDI out link sent acts once (the point of such a cable), clocks are dropped, and links
+  answering links end after 8 trips. A clock is never passed on to an output with the pedal's own clock out.
 - **Filters** (global settings): the MIDI source (+0x78: TRS, USB or both) and each port's input channel (+0x70
   TRS, +0x72 USB, 0 = omni). The output channels (+0x74 / +0x76) are kept for the original, which only hands
   them to effect modules.

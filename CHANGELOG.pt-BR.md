@@ -4,6 +4,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+- Um cabo do MIDI OUT de volta ao MIDI IN não trava mais o pedal. Toda mensagem recebida é repassada às saídas
+  (MIDI thru), então com esse cabo uma mensagem ficava dando voltas para sempre, agindo de novo a cada volta, e
+  cada link de MIDI out que ela alcançava somava mais uma. Agora o pedal percebe o laço (ele envia um SysEx curto
+  próprio pela saída TRS quando chega uma mensagem que ele acabou de enviar, e o vê voltar) e, enquanto o cabo
+  estiver ali, não repassa nada do que recebe pelo TRS: a mensagem enviada por um link de MIDI out volta e aciona
+  os links MIDI do próprio pedal uma vez, que é para isso que o cabo serve. Links que respondem uns aos outros
+  pelo cabo param depois de 8 voltas. Sem esse cabo o thru continua como antes. Além disso, um MIDI clock
+  recebido não é mais repassado a uma saída em que o pedal envia o próprio clock.
 - O afinador lê contrabaixo: uma nota a partir de 25 Hz, abaixo do si grave de um baixo de cinco cordas (ele parava
   em 52 Hz, então o mi grave do baixo não mostrava nada). Só as notas abaixo de 52 Hz demoram um pouco mais para
   aparecer, cerca de 75 a 90 ms em vez de 50; todas as outras são lidas como antes, e a visualização das seis cordas
