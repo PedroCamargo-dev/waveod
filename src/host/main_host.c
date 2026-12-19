@@ -39,6 +39,8 @@
  *                playback channel 3 (re-amping) brings into the chain at full scale
  *   rec=PATH     the screen into PATH from now on, 30 frames a second of simulated time, raw 0x00RRGGBB
  *                (ffmpeg -f rawvideo -pix_fmt bgr0 -s 480x272 -r 30); recstop closes it
+ *   update:P:N   the firmware update's screen (ui/update_screen.h) in phase P (0 receiving, 1 writing, 2 done,
+ *                3 failed) at N percent; update:-1 takes it away. No time may pass while it shows (shot: only)
  *   preset:N     load preset N (0..239) as the editor protocol does
  *   aout=PATH    the outputs (L, R) into PATH from now on, float32 pairs (1.0 = the converters' full scale)
  *   at:MS        let time pass up to MS ms after the last rec= (the script's start before one)
@@ -55,6 +57,7 @@
 #include "host/host.h"
 #include "platform/controls.h"
 #include "platform/safety.h"
+#include "ui/ui.h"
 #include <lvgl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -301,6 +304,8 @@ static void command(const char *cmd, const char *out_dir)
         app_settings()->theme = (uint8_t)atoi(b);
         settings_apply(app_settings());
         run(STEP_MS);
+    } else if (strcmp(a, "update") == 0) {       /* the firmware update's screen; update:-1 takes it away */
+        ui_update(atoi(b), atoi(c));
     } else if (strcmp(a, "wait") == 0) {
         run((uint32_t)atoi(b));
     } else if (strcmp(a, "shot") == 0) {
