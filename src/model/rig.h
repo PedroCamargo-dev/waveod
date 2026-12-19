@@ -50,11 +50,15 @@ struct rig {
     const struct globals *globals;  /* the pedal's settings the rig follows (auto cab: rig_replace), 0 = none; set by
                                        the application, kept by rig_init */
     uint8_t quiet;                 /* events held back (expression pedal moves) */
-    uint8_t performing;             /* parameter moves that are not edits (expression pedal): scenes keep theirs */
+    uint8_t performing;             /* parameter moves that are not edits (expression pedal, while held links): scenes
+                                       keep theirs */
     uint32_t heel_at[3];            /* pedal links (CK_EXP1A..CK_EXP2): when it came to the heel, 0 = not there */
     uint8_t midi_sent[CONTROL_MAX]; /* MIDI out links (by table index): the CC value sent last + 1, 0 = none yet */
     struct preset_controls global;  /* the global control table (fw/presets.c; model/control.c runs it) */
     uint8_t global_sent[CONTROL_MAX];   /* as midi_sent, for the global table (kept across preset loads) */
+    uint32_t held_keys;             /* keys down with while held links (control_moment; bit = enum control_key): a scene
+                                       recalled meanwhile does not undo what those hold (cleared by a preset load) */
+    uint8_t held_mode[CK_COUNT];    /* ... the footswitch mode each went down in */
     uint8_t alt_keys;               /* footswitches (bit = enum control_key A..BANK +) switched to their alternate
                                        function (CF_ALT links), kept across preset loads, not stored */
     uint8_t scene_mode;             /* footswitches in scene mode: block switches go to the active scene even while the

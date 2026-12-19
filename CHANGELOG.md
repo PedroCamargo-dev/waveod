@@ -37,6 +37,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   pedal had started on.
 - Fixed: the actions for every preset could fail to be stored when the table was full (48 MIDI actions and six
   card names of 8 characters).
+- Fixed: an `Only while held` action on a scene footswitch did nothing in Scenes mode. Stepping on the footswitch
+  recalls its scene, which put the block or parameter back as the scene had it; worse, the action's value was
+  written into the scene that had been playing and the preset counted as modified. What an `Only while held` action
+  holds now stays while the footswitch is down, whatever scene is recalled meanwhile (by that footswitch, another
+  one or MIDI); lifting the foot puts the block, or a knob that changes with the scenes, back as the scene playing
+  has it. It is never written into a scene or makes the preset modified.
 - A cable from MIDI OUT back to MIDI IN no longer freezes the pedal. Every message received is passed on to the
   outputs (MIDI thru), so with such a cable a message went round for ever, acting again on each trip, and each
   MIDI out link it reached added one more. The pedal now notices the loop (it sends a short SysEx of its own on the

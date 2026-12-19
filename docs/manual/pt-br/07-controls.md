@@ -474,6 +474,11 @@ externos sem segunda função. O bloco, o knob ou o control change volta ao que 
 program change, que agem uma vez só, a linha diz `Right away`: eles agem na descida do pé, em vez de quando você tira
 o pé.
 
+No modo Cenas, pisar no footswitch de uma cena chama a cena, e o que o `Only while held` segura fica por cima dela
+enquanto o pé está no footswitch, seja qual for a cena que vier nesse meio-tempo; quando você tira o pé, o bloco ou
+um knob que muda com as cenas volta ao que a cena que está tocando tem. Segurar nunca altera uma cena nem deixa o
+preset modificado.
+
 `Reversed` desliga um bloco quando o footswitch está ligado, e liga o bloco quando o footswitch está desligado.
 
 ## Atribuindo um footswitch a um bloco

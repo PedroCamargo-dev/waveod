@@ -35,6 +35,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   vermelho.
 - Corrigido: as ações de todos os presets podiam não ser gravadas com a tabela cheia (48 ações MIDI e seis nomes
   de cartão com 8 caracteres).
+- Corrigido: uma ação `Only while held` num footswitch de cena não fazia nada no modo Cenas. Pisar no footswitch
+  chama a cena dele, que devolvia o bloco ou o parâmetro ao que a cena tinha; pior, o valor da ação era gravado na
+  cena que estava tocando e o preset passava a contar como modificado. O que uma ação `Only while held` segura
+  agora fica enquanto o footswitch está pressionado, seja qual for a cena chamada nesse meio-tempo (por esse
+  footswitch, outro ou MIDI); ao tirar o pé, o bloco, ou um knob que muda com as cenas, volta ao que a cena que
+  está tocando tem. Nunca é gravado numa cena nem deixa o preset modificado.
 - Um cabo do MIDI OUT de volta ao MIDI IN não trava mais o pedal. Toda mensagem recebida é repassada às saídas
   (MIDI thru), então com esse cabo uma mensagem ficava dando voltas para sempre, agindo de novo a cada volta, e
   cada link de MIDI out que ela alcançava somava mais uma. Agora o pedal percebe o laço (ele envia um SysEx curto

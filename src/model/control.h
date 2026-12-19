@@ -112,8 +112,14 @@ int control_state(const struct rig *r, int key, int mode, int hold);
 int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run, void *ctx);
 
 /* A key going down / up: its momentary links on / off (the functions and scenes among them run on the way
-   down). Returns how many acted. */
+   down). What they hold is not an edit: not written into the scene playing, the preset not made modified; let go
+   while the scenes are in play, a block or a scene parameter goes back to the active scene's. Returns how many
+   acted. */
 int control_moment(struct rig *r, int key, int mode, int down, control_run_fn run, void *ctx);
+
+/* After a scene recall (rig_scene): the blocks and parameters the keys still down hold (r->held_keys) put back over
+   the scene's. */
+void control_moment_held(struct rig *r);
 
 /* The first link of key's press group (hold: its long press group) in `mode` with this action (CA_NONE = any),
    or 0. */

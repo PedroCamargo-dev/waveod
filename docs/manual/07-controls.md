@@ -469,6 +469,10 @@ without a second function. The block, the knob or the control change goes back w
 program change, which act once, the row reads `Right away`: they act on the way down instead of when you lift your
 foot.
 
+In Scenes mode, stepping on a scene's footswitch recalls the scene, and what `Only while held` holds stays over it
+while your foot is down, whichever scene comes meanwhile; when you lift your foot, the block or a knob that changes
+with the scenes goes back to what the scene playing has. Holding never changes a scene or makes the preset modified.
+
 `Reversed` turns a block off when the footswitch is on, and on when it is off.
 
 ## Assigning a footswitch to a block
