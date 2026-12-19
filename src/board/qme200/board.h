@@ -11,6 +11,7 @@ void system_memory_init(void);
 uint32_t system_measure_core_hz(uint32_t expect_hz);
 extern uint32_t measure_info[4];          /* the last measurement: SWR still set, GPT_CR, ticks, cycles */
 void system_reset_to_bootloader(void);
+void system_restart(void);                  /* a reset with no request: the application the flash holds */
 
 /* clock.c: core at 600 MHz like the original (FUN_0001BCA4); returns 1 when it had to change the clocks */
 int clock_init(void);
@@ -83,6 +84,7 @@ void fmt_hex(struct fmt *f, uint32_t v, int digits);
 void flexspi_init(void);
 int flexspi_ready(void);
 int flexspi_erase_4k(uint32_t addr);
+int flexspi_erase_64k(uint32_t addr);       /* block aligned */
 int flexspi_program_page(uint32_t addr, const uint8_t *data, uint32_t len);   /* within one 256-byte page */
 void flexspi_diag(struct fmt *f);           /* controller set-up, flash id / status, last error */
 struct flash_status;

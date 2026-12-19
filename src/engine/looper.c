@@ -86,6 +86,23 @@ static struct {
     uint32_t ring, ring_fill;           /* the pre-roll: next frame, frames held */
 } lp;
 
+/* the buffer is lent (looper_borrow): the interrupt leaves the looper alone */
+static volatile uint8_t lent;
+
+void *looper_borrow(uint32_t *bytes)
+{
+    lent = 1;
+    lp.cmd = LOOP_CMD_CLEAR;                /* taken when the buffer comes back: the loop is gone */
+    *bytes = sizeof buffer;
+    return buffer;
+}
+
+void looper_return(void)
+{
+    lp.cmd = LOOP_CMD_CLEAR;
+    lent = 0;
+}
+
 void looper_init(void)
 {
     memset(&lp, 0, sizeof lp);
@@ -581,6 +598,8 @@ static void clock(int frames)
 
 void looper_block(const float *in, int frames)
 {
+    if (lent)
+        return;
     if (lp.armed && (lp.state == LOOP_EMPTY || lp.state == LOOP_PLAY)) {   /* FUN_0002B318: record / overdub */
         float env = lp.env;
         for (int f = 0; f < frames; f++) {
@@ -715,6 +734,8 @@ static void play(float *io, int frames)
 
 void looper_process(float *io, int frames, int place)
 {
+    if (lent)
+        return;
     if (place != lp.place)
         return;
     uint8_t st = lp.state;

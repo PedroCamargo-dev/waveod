@@ -12,6 +12,7 @@
 #include "board/qme200/regs.h"
 #include "platform/cpu.h"
 #include "platform/flash.h"
+#include "platform/safety.h"
 #include "platform/time.h"
 
 #define FLEXSPI      0x402a8000u
@@ -65,6 +66,8 @@ static const uint32_t sequences[SEQ_COUNT][2] = {
 
 #define CMD_TIMEOUT_MS    20
 #define ERASE_TIMEOUT_MS  1000              /* 4 KB erase: 45 ms typical, 400 ms max on 25-series parts */
+#define BLOCK_TIMEOUT_MS  3000              /* 64 KB erase: 150 ms typical, 2 s max (270 ms on the pedal) */
+#define FEED_MS           200               /* a long wait feeds the watchdog (platform/safety.h: 1.5 s) */
 #define PROGRAM_TIMEOUT_MS 20
 #define TX_FIFO           128               /* IP TX FIFO of the RT1062 FlexSPI, bytes */
 
@@ -261,14 +264,19 @@ int flexspi_ready(void)
 
 static int wait_ready(uint32_t addr, uint32_t timeout_ms)
 {
-    uint32_t t0 = time_ms();
+    uint32_t t0 = time_ms(), fed = t0;
     for (;;) {
         int status = read_status();
         if (status < 0)
             return -1;
         if (!(status & 1))                              /* WIP */
             return 0;
-        if (time_ms() - t0 > timeout_ms) {
+        uint32_t now = time_ms();
+        if (now - fed > FEED_MS) {
+            safety_feed();
+            fed = now;
+        }
+        if (now - t0 > timeout_ms) {
             record("flash ocupada", SEQ_RDSR, addr);
             return -1;
         }
@@ -315,6 +323,20 @@ int flexspi_program_page(uint32_t addr, const uint8_t *data, uint32_t len)
         err = write_enable(addr + off) || ip_command(SEQ_PROGRAM, addr + off, data + off, 0, n) ||
               wait_ready(addr + off, PROGRAM_TIMEOUT_MS);
     }
+    flush_ahb();
+    return err ? -1 : 0;
+}
+
+/* A 64 KB block erase (D8h), for the firmware update: four times faster than its sixteen sectors. There is no
+   LUT slot left for it, so the sector erase's lends its own for the command. */
+int flexspi_erase_64k(uint32_t addr)
+{
+    if (seq_base < 0 || (addr & 0xffffu))
+        return -1;
+    static const uint32_t block[2] = { INSTR(OP_CMD, 0xd8) | INSTR(OP_ADDR, 24) << 16, 0 };
+    lut_set(SEQ_ERASE, block);
+    int err = write_enable(addr) || ip_command(SEQ_ERASE, addr, 0, 0, 0) || wait_ready(addr, BLOCK_TIMEOUT_MS);
+    lut_set(SEQ_ERASE, sequences[SEQ_ERASE]);
     flush_ahb();
     return err ? -1 : 0;
 }

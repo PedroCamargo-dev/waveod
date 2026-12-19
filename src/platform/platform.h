@@ -42,5 +42,9 @@ int plat_temp_panic(int tenths);
 /* Restart in the bootloader's update mode after `delay_ms` (the PC editor's firmware update); no return. */
 void plat_enter_bootloader(uint32_t delay_ms);
 
+/* Restart after `delay_ms`: the bootloader starts the application the flash holds (after an update the
+   application wrote itself, fw/fw_update.h), or waits for an update when there is none; no return. */
+void plat_restart(uint32_t delay_ms);
+
 /* The drum machine's sounds and patterns (engine/drums.h), as the firmware file brought them; 0 = none. */
 const void *plat_drum_pack(void);

@@ -17,6 +17,7 @@
 #include "ui/images/icons.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/update_screen.h"
 #include "ui/widgets/top_bar.h"
 #include <string.h>
 
@@ -972,6 +973,27 @@ void ui_input(const struct input_event *ev)
     }
     if (!used && ui_pressed(ev, BTN_EXIT))          /* not used by the screen: one level up */
         ui_back();
+}
+
+void ui_update(int phase, int percent)
+{
+    static int on;
+    if (phase < 0) {
+        if (on) {
+            on = 0;
+            lv_obj_clear_flag(lv_layer_top(), LV_OBJ_FLAG_HIDDEN);
+            lv_screen_load(roots[ctx.current]);
+            update_screen_close();
+            ui_changed();
+        }
+        return;
+    }
+    if (!on) {
+        on = 1;
+        ui_wake();                              /* a dark screen (SCREEN TIMEOUT) would hide it */
+        lv_obj_add_flag(lv_layer_top(), LV_OBJ_FLAG_HIDDEN);
+    }
+    update_screen_show(phase, percent);
 }
 
 void ui_tick(void)

@@ -92,5 +92,12 @@
   "fw.ui.menu_vol": "Volume",
   "fw.ui.global_save_failed": "Controlli globali: non salvati",
   "fw.ui.overload_head": "Troppo per il processore",
-  "fw.ui.overload_body": "Tutti i blocchi sono stati spenti perché il suono non si interrompa. Riaccendi i blocchi o scegli effetti più leggeri."
+  "fw.ui.overload_body": "Tutti i blocchi sono stati spenti perché il suono non si interrompa. Riaccendi i blocchi o scegli effetti più leggeri.",
+  "fw.update.title": "AGGIORNAMENTO FIRMWARE",
+  "fw.update.receiving": "RICEZIONE",
+  "fw.update.writing": "SCRITTURA",
+  "fw.update.done": "FATTO – RIAVVIO",
+  "fw.update.failed": "AGGIORNAMENTO NON RIUSCITO",
+  "fw.update.keep_on": "Non spegnere il pedale.",
+  "fw.update.failed_hint": "Invia di nuovo l'aggiornamento da waveod Studio. Spento e riacceso, il pedale attende nella modalità di aggiornamento: invialo da lì."
 }

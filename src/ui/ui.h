@@ -24,6 +24,11 @@ void ui_problem(const char *title, const char *text);
 /* Run LVGL and refresh what changed; call from the main loop. */
 void ui_tick(void);
 
+/* A firmware update (editor/wv_fw_msgs.c): its screen (ui/update_screen.h: enum update_phase, percent of it) in
+   place of everything else, drawn at once; phase < 0: it is over, the screens are back. ui_tick does not run
+   meanwhile. */
+void ui_update(int phase, int percent);
+
 /* The picture on the display: DISPLAY_W x DISPLAY_H pixels, 0x00RRGGBB (the frame buffer last shown). */
 const uint32_t *ui_screen(void);
 

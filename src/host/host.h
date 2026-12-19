@@ -21,6 +21,7 @@ extern uint32_t host_flash_update_ops, host_flash_block_erases;
 
 /* the PC editor asked for the bootloader (plat_enter_bootloader) */
 extern int host_bootloader_requests;
+extern int host_restarts;                       /* and for a plain restart (plat_restart) */
 
 /* time */
 void host_time_advance(uint32_t ms);

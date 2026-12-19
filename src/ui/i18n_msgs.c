@@ -10,7 +10,7 @@ const char *const i18n_lang_names[LANG_COUNT] = {
     "ITALIANO",
 };
 
-static const char pool_lang_en[15668] =
+static const char pool_lang_en[15880] =
     "Split" "\0"
     "Merge" "\0"
     "Block removed" "\0"
@@ -826,6 +826,13 @@ static const char pool_lang_en[15668] =
     "Global controls: save failed" "\0"
     "Too much for the processor" "\0"
     "Every block was turned off so the sound does not break up. Turn blocks back on, or choose lighter effects." "\0"
+    "FIRMWARE UPDATE" "\0"
+    "RECEIVING" "\0"
+    "WRITING" "\0"
+    "DONE \xE2\x80\x93 RESTARTING" "\0"
+    "UPDATE FAILED" "\0"
+    "Do not turn the pedal off." "\0"
+    "Send the update again from waveod Studio. Turned off and on, the pedal waits in its update mode: send it from there." "\0"
     "LINEAR" "\0"
     "SLOW" "\0"
     "FAST" "\0"
@@ -860,7 +867,7 @@ static const char pool_lang_en[15668] =
     "EXT. FS 2" "\0"
     ;
 
-static const char pool_lang_pt_br[16904] =
+static const char pool_lang_pt_br[17144] =
     "Split" "\0"
     "Merge" "\0"
     "Bloco removido" "\0"
@@ -1683,6 +1690,13 @@ static const char pool_lang_pt_br[16904] =
     "Controles globais: falha ao gravar" "\0"
     "Demais para o processador" "\0"
     "Todos os blocos foram desligados para o som n\xC3\xA3o falhar. Ligue os blocos de novo ou escolha efeitos mais leves." "\0"
+    "ATUALIZA\xC3\x87\xC3\x83O DO FIRMWARE" "\0"
+    "RECEBENDO" "\0"
+    "GRAVANDO" "\0"
+    "PRONTO \xE2\x80\x93 REINICIANDO" "\0"
+    "A ATUALIZA\xC3\x87\xC3\x83O FALHOU" "\0"
+    "N\xC3\xA3o desligue o pedal." "\0"
+    "Envie a atualiza\xC3\xA7\xC3\xA3o de novo pelo waveod Studio. Desligado e ligado, o pedal espera no modo de atualiza\xC3\xA7\xC3\xA3o: envie por l\xC3\xA1." "\0"
     "LINEAR" "\0"
     "LENTA" "\0"
     "R\xC3\x81PIDA" "\0"
@@ -1717,7 +1731,7 @@ static const char pool_lang_pt_br[16904] =
     "FS EXT. 2" "\0"
     ;
 
-static const char pool_lang_es[17284] =
+static const char pool_lang_es[17543] =
     "Split" "\0"
     "Merge" "\0"
     "Bloque eliminado" "\0"
@@ -2539,6 +2553,13 @@ static const char pool_lang_es[17284] =
     "Controles globales: error al guardar" "\0"
     "Demasiado para el procesador" "\0"
     "Se apagaron todos los bloques para que el sonido no se corte. Vuelve a encender bloques o elige efectos m\xC3\xA1s ligeros." "\0"
+    "ACTUALIZACI\xC3\x93N DEL FIRMWARE" "\0"
+    "RECIBIENDO" "\0"
+    "GRABANDO" "\0"
+    "LISTO \xE2\x80\x93 REINICIANDO" "\0"
+    "LA ACTUALIZACI\xC3\x93N FALL\xC3\x93" "\0"
+    "No apagues el pedal." "\0"
+    "Env\xC3\xAD" "a la actualizaci\xC3\xB3n de nuevo desde waveod Studio. Apagado y encendido, el pedal espera en su modo de actualizaci\xC3\xB3n: env\xC3\xAD" "ala desde ah\xC3\xAD." "\0"
     "LINEAL" "\0"
     "LENTA" "\0"
     "R\xC3\x81PIDA" "\0"
@@ -2573,7 +2594,7 @@ static const char pool_lang_es[17284] =
     "FS EXT. 2" "\0"
     ;
 
-static const char pool_lang_de[16979] =
+static const char pool_lang_de[17208] =
     "Split" "\0"
     "Merge" "\0"
     "Block entfernt" "\0"
@@ -3387,6 +3408,13 @@ static const char pool_lang_de[16979] =
     "Globale Steuerung: Speicherfehler" "\0"
     "Zu viel f\xC3\xBCr den Prozessor" "\0"
     "Alle Bl\xC3\xB6" "cke wurden ausgeschaltet, damit der Klang nicht abrei\xC3\x9Ft. Schalte Bl\xC3\xB6" "cke wieder ein oder w\xC3\xA4hle leichtere Effekte." "\0"
+    "FIRMWARE-UPDATE" "\0"
+    "EMPFANGEN" "\0"
+    "SCHREIBEN" "\0"
+    "FERTIG \xE2\x80\x93 NEUSTART" "\0"
+    "UPDATE FEHLGESCHLAGEN" "\0"
+    "Das Pedal nicht ausschalten." "\0"
+    "Sende das Update erneut aus waveod Studio. Nach Aus- und Einschalten wartet das Pedal im Update-Modus: sende es von dort." "\0"
     "LINEAR" "\0"
     "LANGSAM" "\0"
     "SCHNELL" "\0"
@@ -3421,7 +3449,7 @@ static const char pool_lang_de[16979] =
     "EXT. FS 2" "\0"
     ;
 
-static const char pool_lang_it[17052] =
+static const char pool_lang_it[17300] =
     "Split" "\0"
     "Merge" "\0"
     "Blocco rimosso" "\0"
@@ -4235,6 +4263,13 @@ static const char pool_lang_it[17052] =
     "Controlli globali: non salvati" "\0"
     "Troppo per il processore" "\0"
     "Tutti i blocchi sono stati spenti perch\xC3\xA9 il suono non si interrompa. Riaccendi i blocchi o scegli effetti pi\xC3\xB9 leggeri." "\0"
+    "AGGIORNAMENTO FIRMWARE" "\0"
+    "RICEZIONE" "\0"
+    "SCRITTURA" "\0"
+    "FATTO \xE2\x80\x93 RIAVVIO" "\0"
+    "AGGIORNAMENTO NON RIUSCITO" "\0"
+    "Non spegnere il pedale." "\0"
+    "Invia di nuovo l'aggiornamento da waveod Studio. Spento e riacceso, il pedale attende nella modalit\xC3\xA0 di aggiornamento: invialo da l\xC3\xAC." "\0"
     "LINEARE" "\0"
     "LENTA" "\0"
     "VELOCE" "\0"
@@ -5177,38 +5212,45 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_en + 15256,
         [MSG_UI_OVERLOAD_HEAD] = pool_lang_en + 15285,
         [MSG_UI_OVERLOAD_BODY] = pool_lang_en + 15312,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_en + 15419,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_en + 15426,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_en + 15431,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_en + 15436,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_en + 15446,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_en + 15450,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_en + 15456,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_en + 15463,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_en + 15468,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_en + 15476,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_en + 15481,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_en + 15487,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_en + 15498,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_en + 15513,
-        [MSG_SHARED_FN_DRUM] = pool_lang_en + 15520,
-        [MSG_SHARED_FN_TUNER] = pool_lang_en + 15526,
-        [MSG_SHARED_FN_TAP] = pool_lang_en + 15532,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_en + 15536,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_en + 15543,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_en + 15550,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_en + 15559,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_en + 15568,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_en + 15574,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_en + 15583,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_en + 15592,
-        [MSG_SHARED_FN_MODE] = pool_lang_en + 15600,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_en + 15605,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_en + 15611,
-        [MSG_SHARED_KEY_TOE] = pool_lang_en + 15625,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_en + 15635,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_en + 15648,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_en + 15658,
+        [MSG_UPDATE_TITLE] = pool_lang_en + 15419,
+        [MSG_UPDATE_RECEIVING] = pool_lang_en + 15435,
+        [MSG_UPDATE_WRITING] = pool_lang_en + 15445,
+        [MSG_UPDATE_DONE] = pool_lang_en + 15453,
+        [MSG_UPDATE_FAILED] = pool_lang_en + 15473,
+        [MSG_UPDATE_KEEP_ON] = pool_lang_en + 15487,
+        [MSG_UPDATE_FAILED_HINT] = pool_lang_en + 15514,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_en + 15631,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_en + 15638,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_en + 15643,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_en + 15648,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_en + 15658,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_en + 15662,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_en + 15668,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_en + 15675,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_en + 15680,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_en + 15688,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_en + 15693,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_en + 15699,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_en + 15710,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_en + 15725,
+        [MSG_SHARED_FN_DRUM] = pool_lang_en + 15732,
+        [MSG_SHARED_FN_TUNER] = pool_lang_en + 15738,
+        [MSG_SHARED_FN_TAP] = pool_lang_en + 15744,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_en + 15748,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_en + 15755,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_en + 15762,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_en + 15771,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_en + 15780,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_en + 15786,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_en + 15795,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_en + 15804,
+        [MSG_SHARED_FN_MODE] = pool_lang_en + 15812,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_en + 15817,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_en + 15823,
+        [MSG_SHARED_KEY_TOE] = pool_lang_en + 15837,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_en + 15847,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_en + 15860,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_en + 15870,
     },
     [LANG_PT_BR] = {
         [MSG_CHAIN_SPLIT] = pool_lang_pt_br + 0,
@@ -6117,38 +6159,45 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_pt_br + 16457,
         [MSG_UI_OVERLOAD_HEAD] = pool_lang_pt_br + 16492,
         [MSG_UI_OVERLOAD_BODY] = pool_lang_pt_br + 16518,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_pt_br + 16630,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_pt_br + 16637,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_pt_br + 16643,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_pt_br + 16651,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_pt_br + 16663,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_pt_br + 16672,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_pt_br + 16678,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_pt_br + 16686,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_pt_br + 16691,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_pt_br + 16699,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_pt_br + 16705,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_pt_br + 16712,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_pt_br + 16726,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_pt_br + 16740,
-        [MSG_SHARED_FN_DRUM] = pool_lang_pt_br + 16747,
-        [MSG_SHARED_FN_TUNER] = pool_lang_pt_br + 16755,
-        [MSG_SHARED_FN_TAP] = pool_lang_pt_br + 16764,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_pt_br + 16768,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_pt_br + 16776,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_pt_br + 16784,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_pt_br + 16793,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_pt_br + 16802,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_pt_br + 16809,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_pt_br + 16817,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_pt_br + 16825,
-        [MSG_SHARED_FN_MODE] = pool_lang_pt_br + 16833,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_pt_br + 16838,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_pt_br + 16844,
-        [MSG_SHARED_KEY_TOE] = pool_lang_pt_br + 16857,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_pt_br + 16871,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_pt_br + 16884,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_pt_br + 16894,
+        [MSG_UPDATE_TITLE] = pool_lang_pt_br + 16630,
+        [MSG_UPDATE_RECEIVING] = pool_lang_pt_br + 16656,
+        [MSG_UPDATE_WRITING] = pool_lang_pt_br + 16666,
+        [MSG_UPDATE_DONE] = pool_lang_pt_br + 16675,
+        [MSG_UPDATE_FAILED] = pool_lang_pt_br + 16698,
+        [MSG_UPDATE_KEEP_ON] = pool_lang_pt_br + 16721,
+        [MSG_UPDATE_FAILED_HINT] = pool_lang_pt_br + 16744,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_pt_br + 16870,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_pt_br + 16877,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_pt_br + 16883,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_pt_br + 16891,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_pt_br + 16903,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_pt_br + 16912,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_pt_br + 16918,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_pt_br + 16926,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_pt_br + 16931,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_pt_br + 16939,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_pt_br + 16945,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_pt_br + 16952,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_pt_br + 16966,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_pt_br + 16980,
+        [MSG_SHARED_FN_DRUM] = pool_lang_pt_br + 16987,
+        [MSG_SHARED_FN_TUNER] = pool_lang_pt_br + 16995,
+        [MSG_SHARED_FN_TAP] = pool_lang_pt_br + 17004,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_pt_br + 17008,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_pt_br + 17016,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_pt_br + 17024,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_pt_br + 17033,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_pt_br + 17042,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_pt_br + 17049,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_pt_br + 17057,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_pt_br + 17065,
+        [MSG_SHARED_FN_MODE] = pool_lang_pt_br + 17073,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_pt_br + 17078,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_pt_br + 17084,
+        [MSG_SHARED_KEY_TOE] = pool_lang_pt_br + 17097,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_pt_br + 17111,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_pt_br + 17124,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_pt_br + 17134,
     },
     [LANG_ES] = {
         [MSG_CHAIN_SPLIT] = pool_lang_es + 0,
@@ -7057,38 +7106,45 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_es + 16823,
         [MSG_UI_OVERLOAD_HEAD] = pool_lang_es + 16860,
         [MSG_UI_OVERLOAD_BODY] = pool_lang_es + 16889,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_es + 17007,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_es + 17014,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_es + 17020,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_es + 17028,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_es + 17040,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_es + 17045,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_es + 17051,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_es + 17060,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_es + 17065,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_es + 17073,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_es + 17078,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_es + 17085,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_es + 17102,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_es + 17118,
-        [MSG_SHARED_FN_DRUM] = pool_lang_es + 17125,
-        [MSG_SHARED_FN_TUNER] = pool_lang_es + 17134,
-        [MSG_SHARED_FN_TAP] = pool_lang_es + 17143,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_es + 17147,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_es + 17155,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_es + 17163,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_es + 17172,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_es + 17181,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_es + 17188,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_es + 17196,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_es + 17204,
-        [MSG_SHARED_FN_MODE] = pool_lang_es + 17212,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_es + 17217,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_es + 17224,
-        [MSG_SHARED_KEY_TOE] = pool_lang_es + 17238,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_es + 17250,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_es + 17264,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_es + 17274,
+        [MSG_UPDATE_TITLE] = pool_lang_es + 17007,
+        [MSG_UPDATE_RECEIVING] = pool_lang_es + 17035,
+        [MSG_UPDATE_WRITING] = pool_lang_es + 17046,
+        [MSG_UPDATE_DONE] = pool_lang_es + 17055,
+        [MSG_UPDATE_FAILED] = pool_lang_es + 17077,
+        [MSG_UPDATE_KEEP_ON] = pool_lang_es + 17102,
+        [MSG_UPDATE_FAILED_HINT] = pool_lang_es + 17123,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_es + 17266,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_es + 17273,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_es + 17279,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_es + 17287,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_es + 17299,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_es + 17304,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_es + 17310,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_es + 17319,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_es + 17324,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_es + 17332,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_es + 17337,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_es + 17344,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_es + 17361,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_es + 17377,
+        [MSG_SHARED_FN_DRUM] = pool_lang_es + 17384,
+        [MSG_SHARED_FN_TUNER] = pool_lang_es + 17393,
+        [MSG_SHARED_FN_TAP] = pool_lang_es + 17402,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_es + 17406,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_es + 17414,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_es + 17422,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_es + 17431,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_es + 17440,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_es + 17447,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_es + 17455,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_es + 17463,
+        [MSG_SHARED_FN_MODE] = pool_lang_es + 17471,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_es + 17476,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_es + 17483,
+        [MSG_SHARED_KEY_TOE] = pool_lang_es + 17497,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_es + 17509,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_es + 17523,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_es + 17533,
     },
     [LANG_DE] = {
         [MSG_CHAIN_SPLIT] = pool_lang_de + 0,
@@ -7997,38 +8053,45 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_de + 16527,
         [MSG_UI_OVERLOAD_HEAD] = pool_lang_de + 16561,
         [MSG_UI_OVERLOAD_BODY] = pool_lang_de + 16588,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_de + 16713,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_de + 16720,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_de + 16728,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_de + 16736,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_de + 16748,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_de + 16752,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_de + 16758,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_de + 16763,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_de + 16768,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_de + 16776,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_de + 16781,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_de + 16787,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_de + 16802,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_de + 16815,
-        [MSG_SHARED_FN_DRUM] = pool_lang_de + 16822,
-        [MSG_SHARED_FN_TUNER] = pool_lang_de + 16828,
-        [MSG_SHARED_FN_TAP] = pool_lang_de + 16834,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_de + 16838,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_de + 16845,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_de + 16852,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_de + 16861,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_de + 16870,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_de + 16876,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_de + 16887,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_de + 16898,
-        [MSG_SHARED_FN_MODE] = pool_lang_de + 16906,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_de + 16912,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_de + 16918,
-        [MSG_SHARED_KEY_TOE] = pool_lang_de + 16933,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_de + 16946,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_de + 16959,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_de + 16969,
+        [MSG_UPDATE_TITLE] = pool_lang_de + 16713,
+        [MSG_UPDATE_RECEIVING] = pool_lang_de + 16729,
+        [MSG_UPDATE_WRITING] = pool_lang_de + 16739,
+        [MSG_UPDATE_DONE] = pool_lang_de + 16749,
+        [MSG_UPDATE_FAILED] = pool_lang_de + 16769,
+        [MSG_UPDATE_KEEP_ON] = pool_lang_de + 16791,
+        [MSG_UPDATE_FAILED_HINT] = pool_lang_de + 16820,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_de + 16942,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_de + 16949,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_de + 16957,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_de + 16965,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_de + 16977,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_de + 16981,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_de + 16987,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_de + 16992,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_de + 16997,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_de + 17005,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_de + 17010,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_de + 17016,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_de + 17031,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_de + 17044,
+        [MSG_SHARED_FN_DRUM] = pool_lang_de + 17051,
+        [MSG_SHARED_FN_TUNER] = pool_lang_de + 17057,
+        [MSG_SHARED_FN_TAP] = pool_lang_de + 17063,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_de + 17067,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_de + 17074,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_de + 17081,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_de + 17090,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_de + 17099,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_de + 17105,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_de + 17116,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_de + 17127,
+        [MSG_SHARED_FN_MODE] = pool_lang_de + 17135,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_de + 17141,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_de + 17147,
+        [MSG_SHARED_KEY_TOE] = pool_lang_de + 17162,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_de + 17175,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_de + 17188,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_de + 17198,
     },
     [LANG_IT] = {
         [MSG_CHAIN_SPLIT] = pool_lang_it + 0,
@@ -8937,37 +9000,44 @@ const char *const i18n_texts[LANG_COUNT][MSG_COUNT] = {
         [MSG_UI_GLOBAL_SAVE_FAILED] = pool_lang_it + 16592,
         [MSG_UI_OVERLOAD_HEAD] = pool_lang_it + 16623,
         [MSG_UI_OVERLOAD_BODY] = pool_lang_it + 16648,
-        [MSG_SHARED_CURVE_LINEAR] = pool_lang_it + 16769,
-        [MSG_SHARED_CURVE_SLOW] = pool_lang_it + 16777,
-        [MSG_SHARED_CURVE_FAST] = pool_lang_it + 16783,
-        [MSG_SHARED_COLOUR_AUTO] = pool_lang_it + 16790,
-        [MSG_SHARED_COLOUR_RED] = pool_lang_it + 16801,
-        [MSG_SHARED_COLOUR_GREEN] = pool_lang_it + 16807,
-        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_it + 16813,
-        [MSG_SHARED_COLOUR_BLUE] = pool_lang_it + 16820,
-        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_it + 16824,
-        [MSG_SHARED_COLOUR_CYAN] = pool_lang_it + 16832,
-        [MSG_SHARED_COLOUR_WHITE] = pool_lang_it + 16838,
-        [MSG_SHARED_SCENE_NEXT] = pool_lang_it + 16845,
-        [MSG_SHARED_SCENE_PREV] = pool_lang_it + 16862,
-        [MSG_SHARED_FN_LOOPER] = pool_lang_it + 16879,
-        [MSG_SHARED_FN_DRUM] = pool_lang_it + 16886,
-        [MSG_SHARED_FN_TUNER] = pool_lang_it + 16895,
-        [MSG_SHARED_FN_TAP] = pool_lang_it + 16907,
-        [MSG_SHARED_FN_BANK_UP] = pool_lang_it + 16911,
-        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_it + 16919,
-        [MSG_SHARED_FN_PRESET_UP] = pool_lang_it + 16927,
-        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_it + 16936,
-        [MSG_SHARED_FN_BANK_MENU] = pool_lang_it + 16945,
-        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_it + 16952,
-        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_it + 16960,
-        [MSG_SHARED_FN_EXP_AB] = pool_lang_it + 16968,
-        [MSG_SHARED_FN_MODE] = pool_lang_it + 16976,
-        [MSG_SHARED_FN_BLOCK] = pool_lang_it + 16986,
-        [MSG_SHARED_KEY_AGAIN] = pool_lang_it + 16993,
-        [MSG_SHARED_KEY_TOE] = pool_lang_it + 17007,
-        [MSG_SHARED_KEY_BANKS] = pool_lang_it + 17019,
-        [MSG_SHARED_KEY_EXT1] = pool_lang_it + 17032,
-        [MSG_SHARED_KEY_EXT2] = pool_lang_it + 17042,
+        [MSG_UPDATE_TITLE] = pool_lang_it + 16769,
+        [MSG_UPDATE_RECEIVING] = pool_lang_it + 16792,
+        [MSG_UPDATE_WRITING] = pool_lang_it + 16802,
+        [MSG_UPDATE_DONE] = pool_lang_it + 16812,
+        [MSG_UPDATE_FAILED] = pool_lang_it + 16830,
+        [MSG_UPDATE_KEEP_ON] = pool_lang_it + 16857,
+        [MSG_UPDATE_FAILED_HINT] = pool_lang_it + 16881,
+        [MSG_SHARED_CURVE_LINEAR] = pool_lang_it + 17017,
+        [MSG_SHARED_CURVE_SLOW] = pool_lang_it + 17025,
+        [MSG_SHARED_CURVE_FAST] = pool_lang_it + 17031,
+        [MSG_SHARED_COLOUR_AUTO] = pool_lang_it + 17038,
+        [MSG_SHARED_COLOUR_RED] = pool_lang_it + 17049,
+        [MSG_SHARED_COLOUR_GREEN] = pool_lang_it + 17055,
+        [MSG_SHARED_COLOUR_YELLOW] = pool_lang_it + 17061,
+        [MSG_SHARED_COLOUR_BLUE] = pool_lang_it + 17068,
+        [MSG_SHARED_COLOUR_MAGENTA] = pool_lang_it + 17072,
+        [MSG_SHARED_COLOUR_CYAN] = pool_lang_it + 17080,
+        [MSG_SHARED_COLOUR_WHITE] = pool_lang_it + 17086,
+        [MSG_SHARED_SCENE_NEXT] = pool_lang_it + 17093,
+        [MSG_SHARED_SCENE_PREV] = pool_lang_it + 17110,
+        [MSG_SHARED_FN_LOOPER] = pool_lang_it + 17127,
+        [MSG_SHARED_FN_DRUM] = pool_lang_it + 17134,
+        [MSG_SHARED_FN_TUNER] = pool_lang_it + 17143,
+        [MSG_SHARED_FN_TAP] = pool_lang_it + 17155,
+        [MSG_SHARED_FN_BANK_UP] = pool_lang_it + 17159,
+        [MSG_SHARED_FN_BANK_DOWN] = pool_lang_it + 17167,
+        [MSG_SHARED_FN_PRESET_UP] = pool_lang_it + 17175,
+        [MSG_SHARED_FN_PRESET_DOWN] = pool_lang_it + 17184,
+        [MSG_SHARED_FN_BANK_MENU] = pool_lang_it + 17193,
+        [MSG_SHARED_FN_DRUM_NEXT] = pool_lang_it + 17200,
+        [MSG_SHARED_FN_DRUM_PREV] = pool_lang_it + 17208,
+        [MSG_SHARED_FN_EXP_AB] = pool_lang_it + 17216,
+        [MSG_SHARED_FN_MODE] = pool_lang_it + 17224,
+        [MSG_SHARED_FN_BLOCK] = pool_lang_it + 17234,
+        [MSG_SHARED_KEY_AGAIN] = pool_lang_it + 17241,
+        [MSG_SHARED_KEY_TOE] = pool_lang_it + 17255,
+        [MSG_SHARED_KEY_BANKS] = pool_lang_it + 17267,
+        [MSG_SHARED_KEY_EXT1] = pool_lang_it + 17280,
+        [MSG_SHARED_KEY_EXT2] = pool_lang_it + 17290,
     },
 };

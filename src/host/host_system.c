@@ -23,7 +23,13 @@ void plat_clock_diag(char *out, unsigned size)
         out[0] = 0;
 }
 
-int host_bootloader_requests;
+int host_bootloader_requests, host_restarts;
+
+void plat_restart(uint32_t delay_ms)
+{
+    (void)delay_ms;
+    host_restarts++;
+}
 
 void plat_enter_bootloader(uint32_t delay_ms)
 {

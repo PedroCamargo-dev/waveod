@@ -21,6 +21,7 @@ set(WAVEOD_APP_SOURCES
     editor/wv_settings_msgs.c
     editor/wv_bench_msgs.c
     editor/wv_fav_msgs.c
+    editor/wv_fw_msgs.c
     editor/global_msgs.c
     editor/link.c
     editor/lzo.c
@@ -119,6 +120,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_volumes.c
     ui/alert.c
     ui/boot.c
+    ui/update_screen.c
     ui/images/logo.c
     ui/images/icons.c
     ui/diag_panel.c

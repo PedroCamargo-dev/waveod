@@ -115,6 +115,8 @@ struct rig *app_rig(void)
 void app_step(void)
 {
     safety_feed();
+    if (editor_update_step())               /* a firmware update owns the loop (editor/wv_fw_msgs.c) */
+        return;
     struct input_event ev[MAX_EVENTS];
     int n = input_poll(ev, MAX_EVENTS);
     for (int i = 0; i < n; i++)

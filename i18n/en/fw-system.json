@@ -92,5 +92,12 @@
   "fw.ui.menu_vol": "Volume",
   "fw.ui.global_save_failed": "Global controls: save failed",
   "fw.ui.overload_head": "Too much for the processor",
-  "fw.ui.overload_body": "Every block was turned off so the sound does not break up. Turn blocks back on, or choose lighter effects."
+  "fw.ui.overload_body": "Every block was turned off so the sound does not break up. Turn blocks back on, or choose lighter effects.",
+  "fw.update.title": "FIRMWARE UPDATE",
+  "fw.update.receiving": "RECEIVING",
+  "fw.update.writing": "WRITING",
+  "fw.update.done": "DONE – RESTARTING",
+  "fw.update.failed": "UPDATE FAILED",
+  "fw.update.keep_on": "Do not turn the pedal off.",
+  "fw.update.failed_hint": "Send the update again from waveod Studio. Turned off and on, the pedal waits in its update mode: send it from there."
 }
