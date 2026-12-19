@@ -47,6 +47,7 @@ void test_editor(void);
 void test_clone_catalog(void);
 void test_midi(void);
 void test_wvstore(void);
+void test_fw_update(void);
 void test_wvpresets(void);
 void test_scenes(void);
 void test_controls(void);

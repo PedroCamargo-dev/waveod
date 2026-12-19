@@ -71,3 +71,27 @@ enum flash_lock { FLASH_LOCK_NONE, FLASH_LOCK_ON, FLASH_LOCK_FAILED, FLASH_LOCK_
 #define FLASH_PROTECT_TOP4K 0x44u       /* SEC + BP0: 0x7FF000-0x7FFFFF (the lock test's sector) */
 int flash_lock(uint8_t protect);        /* enum flash_lock */
 int flash_lock_state(void);
+
+/*
+ * The firmware's own areas, for the update the application writes itself (fw/fw_update.c) and for nothing else:
+ * the application [FLASH_UPDATE_APP, FLASH_LOW_START), and the factory presets, the effect library and the
+ * factory IRs [FLASH_LOW_END, FLASH_WRITABLE_START). The bootloader, below FLASH_UPDATE_APP, is in neither, and
+ * both calls refuse everything unless the chip itself has it locked (flash_lock_state() == FLASH_LOCK_ON): then
+ * not even a wrong address here could reach it. Same rules as the calls above: nothing reads the flash meanwhile.
+ */
+#define FLASH_UPDATE_APP      0x20000u
+#define FLASH_BLOCK_SIZE      0x10000u
+
+static inline int flash_updatable(uint32_t offset, uint32_t len)
+{
+    if (offset >= FLASH_UPDATE_APP && offset <= FLASH_LOW_START && len <= FLASH_LOW_START - offset)
+        return 1;
+    return offset >= FLASH_LOW_END && offset <= FLASH_WRITABLE_START && len <= FLASH_WRITABLE_START - offset;
+}
+
+/* Erase `size` bytes at `offset`: a 4 KB sector or a 64 KB block (four times faster than its 16 sectors), aligned
+   to its size. 0 = done and read back erased, -1 = refused or failed. */
+int flash_update_erase(uint32_t offset, uint32_t size);
+
+/* Program `len` bytes. 0 = done and verified, -1 = refused or failed. */
+int flash_update_program(uint32_t offset, const void *data, uint32_t len);

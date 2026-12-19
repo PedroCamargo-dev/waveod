@@ -56,6 +56,7 @@ int main(int argc, char **argv)
     test_editor();
     test_midi();
     test_wvstore();
+    test_fw_update();
     test_cabir();
     test_blocks();
     test_mods();

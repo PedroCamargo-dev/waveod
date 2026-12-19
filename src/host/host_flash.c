@@ -49,6 +49,70 @@ int flash_program(uint32_t offset, const void *data, uint32_t len)
     return memcmp(flash + offset, src, len) == 0 ? 0 : -1;
 }
 
+/*
+ * The firmware update's calls. The tests cut the power: host_flash_cut counts the update's operations down, the
+ * one that takes it to 0 is left half done (an erase half erased over rubbish, a program half written), and that
+ * one and every one after it fails. host_flash_fail makes one operation (counted the same way) fail like that
+ * and lets the next ones through: a chip that needs a second try.
+ */
+int host_flash_lock = FLASH_LOCK_UNSUPPORTED;
+int host_flash_cut, host_flash_fail;
+int host_flash_dead;
+uint32_t host_flash_update_ops, host_flash_block_erases;
+
+/* 0 = go on, 1 = this operation fails half way */
+static int update_fault(void)
+{
+    host_flash_update_ops++;
+    if (host_flash_dead)
+        return 1;
+    if (host_flash_cut > 0 && --host_flash_cut == 0) {
+        host_flash_dead = 1;
+        return 1;
+    }
+    return host_flash_fail > 0 && --host_flash_fail == 0;
+}
+
+int flash_update_erase(uint32_t offset, uint32_t size)
+{
+    if (!flash || host_flash_lock != FLASH_LOCK_ON || (size != FLASH_SECTOR_SIZE && size != FLASH_BLOCK_SIZE) ||
+        (offset & (size - 1)) || !flash_updatable(offset, size))
+        return -1;
+    if (host_flash_dead)
+        return -1;
+    if (update_fault()) {           /* its first bytes still as they were, then erased, then neither old nor new */
+        memset(flash + offset + 16, 0xff, size / 2 - 16);
+        for (uint32_t i = size / 2; i < size; i++)
+            flash[offset + i] |= (uint8_t)(0x11u * (i % 13));
+        return -1;
+    }
+    memset(flash + offset, 0xff, size);
+    if (size == FLASH_BLOCK_SIZE)
+        host_flash_block_erases++;
+    host_flash_erases++;
+    return 0;
+}
+
+int flash_update_program(uint32_t offset, const void *data, uint32_t len)
+{
+    if (!flash || host_flash_lock != FLASH_LOCK_ON || !flash_updatable(offset, len))
+        return -1;
+    if (host_flash_dead)
+        return -1;
+    const uint8_t *src = data;
+    if (update_fault()) {
+        for (uint32_t i = 0; i < len / 2; i++)
+            flash[offset + i] &= src[i];
+        if (len)                                        /* the byte the power went in: some of its bits */
+            flash[offset + len / 2] &= (uint8_t)(src[len / 2] | 0xf0u);
+        return -1;
+    }
+    for (uint32_t i = 0; i < len; i++)
+        flash[offset + i] &= src[i];
+    host_flash_programs++;
+    return memcmp(flash + offset, src, len) == 0 ? 0 : -1;
+}
+
 void flash_diag(char *out, unsigned size)
 {
     snprintf(out, size, "simulador: %u apagamentos, %u gravações", (unsigned)host_flash_erases,
@@ -76,7 +140,7 @@ int flash_lock(uint8_t protect)
 
 int flash_lock_state(void)
 {
-    return FLASH_LOCK_UNSUPPORTED;
+    return host_flash_lock;
 }
 
 uint8_t *host_flash_image(void)
