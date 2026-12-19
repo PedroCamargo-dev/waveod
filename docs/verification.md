@@ -150,14 +150,26 @@ Not run on the pedal yet. Each step is reversible; unsaved preset edits are lost
 
 ## Firmware update written by the application, on the pedal
 
-Steps 1 to 5 run on the pedal on 2026-12-19, with the update's code on another branch's build. Step 3 four times:
-the application alone twice (35 block erases, the writing done 19 s after the start), only a sector of the
-factory presets and one of the IRs (1.4 s: 4 KB erases, a blank sector programmed without an erase), and the
-application with those two sectors (20 s). The whole flash read after the second and after the last: the same
-8 MB. Step 6 through the Studio's own call without its window (the dialog itself not seen). Step 7 not run, and
-a write the pedal reports as failed (the Studio going on through the bootloader) only in
-`studio/tests/test_update.py`. It writes the application's part of the flash from the running application: take a full flash dump
-first (`tools/flashdump.py` or the Studio's Pedal tab). The bootloader's update is the way back at every step.
+It writes the application's part of the flash from the running application: take a full flash dump first
+(`tools/flashdump.py` or the Studio's Pedal tab). The bootloader's update is the way back at every step.
+
+Run on the pedal on 2026-12-19, in two rounds. Step 5 was read over USB both times (the flash status message:
+the bootloader locked), not on the pedal's screen.
+
+- **The update's code on another branch's build**, steps 1 to 5. Step 3 four times: the application alone twice
+  (35 block erases, the writing done 19 s after the start), only a sector of the factory presets and one of the
+  IRs (1.4 s: 4 KB erases, a blank sector programmed without an erase), and the application with those two
+  sectors (20 s). The whole flash read after the second and after the last: the same 8 MB, the bootloader and
+  every data area as in the dump taken before. Step 6 through the Studio's own call without its window (the
+  dialog itself not seen).
+- **main's own build** (`v0.5.0+b97cd37`, installed through the bootloader's update), steps 2, 3 and 5.
+  Step 2: nothing sent or written, 0.3 s. Step 3 twice, from the command line: this build writing another
+  build's file (2.6 s sending, 15.1 s writing, 35 block erases, no retry), and that build writing this one's
+  file back (2.6 s and 15.1 s, 34 block and 3 sector erases, no retry). After each the pedal restarted in the
+  file's version with its 240 presets and the same store. Steps 1, 4 and 6 not repeated with this build.
+
+Not run on the pedal with either build: step 7, and a write the pedal reports as failed (the Studio going on
+through the bootloader), which only `studio/tests/test_update.py` covers.
 
 1. `python -m waveod_studio.usb.fastupdate OTHER.bin --dry` (a file of another build): the pedal shows FIRMWARE
    UPDATE, RECEIVING up to 100 %, then goes back to playing; nothing was written (the same preset, the sound back).
