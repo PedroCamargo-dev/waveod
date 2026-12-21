@@ -165,7 +165,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 24                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 26                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -183,7 +183,12 @@
                                                deleted (0x1F000029), 23: the edited preset's links and modulators
                                                played without storing them (0x1F00002A), 24: the modulated
                                                parameters in the meters, the scenes' blocks and values in the rig
-                                               and EDIT_SCENE_FILL (wv_rig_msgs.c) */
+                                               and EDIT_SCENE_FILL (wv_rig_msgs.c), 25: the global EQ's profiles
+                                               (0x1F00002B; the settings 45 and 46), the jacks' volumes (settings
+                                               97, 99..101, and 44's targets), the ADSR's Pick mode and the EQ
+                                               profile functions (the Studio offers those to 25 on), 26: the
+                                               firmware update the application writes itself (0x1F000030..33,
+                                               wv_fw_msgs.c) */
 
 /* what a Clone slot holds (0x1F000010) */
 enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
@@ -259,8 +264,8 @@ static void clocks_msg(const struct msg *m)
 
 static void meters_msg(const struct msg *m)
 {
-    float v[6];
-    engine_meters_take(&v[0], &v[1], &v[2]);
+    float v[6], preset_rms;
+    engine_meters_take(&v[0], &v[1], &preset_rms, &v[2]);
     v[3] = 1000.0f * AUDIO_FRAMES / 44100.0f;      /* as the top bar's DSP load (top_bar_dsp_percent) */
     int t = sysmon_get()->temp;                     /* GLOBAL > SYSTEM's */
     v[4] = t == PLAT_TEMP_NONE ? __builtin_nanf("") : (float)t / 10.0f;
@@ -284,6 +289,9 @@ static void meters_msg(const struct msg *m)
         out[at + 2] = rt->knob;
         memcpy(out + at + 3, f, sizeof f);
     }
+    /* then the PRESET meter: the preset's RMS (engine_stats.preset_rms); an older Studio stops before it */
+    memcpy(out + at, &preset_rms, sizeof preset_rms);
+    at += sizeof preset_rms;
     reply(m->cmd, out, at);
 }
 
@@ -825,6 +833,11 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_SCREEN: screen(m); break;
     case CMD_WV_SETTINGS:
     case CMD_WV_SETTINGS_PUT: msg_waveod_settings(m); break;
+    case CMD_WV_EQ_PROFILES: msg_waveod_eq_profiles(m); break;
+    case CMD_WV_FW_BEGIN:
+    case CMD_WV_FW_DATA:
+    case CMD_WV_FW_COMMIT:
+    case CMD_WV_FW_STATUS: msg_waveod_fw(m); break;
     case CMD_WV_BENCH_ELF:
     case CMD_WV_BENCH:
     case CMD_WV_PROFILE: msg_waveod_bench(m); break;

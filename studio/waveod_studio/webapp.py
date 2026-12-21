@@ -30,6 +30,7 @@ from waveod_studio import i18n as I18N
 from waveod_studio import irs as IRS
 from waveod_studio import level as LV
 from waveod_studio import nam as NAM
+from waveod_studio import native as NV
 from waveod_studio import pack as PK
 from waveod_studio import protocol as P
 from waveod_studio import reamp as RP
@@ -39,6 +40,7 @@ from waveod_studio import wvlib as WL
 from waveod_studio import wvpreset as WP
 from waveod_studio import wvstore
 from waveod_studio.i18n import tr
+from waveod_studio.usb import fastupdate
 from waveod_studio.usb import htmidi
 from waveod_studio.usb import qmeupdate as U
 
@@ -55,7 +57,8 @@ LOG_DIR = os.path.join(os.path.expanduser('~/Library/Application Support') if sy
 FILES = dict(
     preset=(('py.file_preset', '*.wvp'),),
     export=(('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
-    import_=(('py.file_import_any', '*.wvpack;*.wvp'), ('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp')),
+    import_=(('py.file_import_any', '*.wvpack;*.wvp;*.prst'), ('py.file_pack', '*.wvpack'), ('py.file_preset', '*.wvp'),
+             ('py.file_native', '*.prst')),
     backup=(('py.file_backup', '*.wvbak'),),
     firmware=(('py.file_firmware', '*.bin'),),
     nam=(('py.file_nam', '*.nam'),),
@@ -333,7 +336,8 @@ def module_view(m):
 def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
-                label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour))
+                label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour),
+                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label))
 
 
 def table_from(d, is_global=False):
@@ -364,7 +368,11 @@ def table_from(d, is_global=False):
                [:CT.FOOTSWITCH_KEYS]]
     scene_colour = [int(c) & 7 for c in (list(d.get('sceneColour') or []) + [0] * CT.FOOTSWITCH_KEYS)
                     [:CT.FOOTSWITCH_KEYS]]
-    t = CT.Table(links, colour, label, keymode, scene_colour)
+    alt_colour, alt_scene_colour = ([int(c) & 15 for c in (list(d.get(name) or []) + [0] * CT.FOOTSWITCH_KEYS)
+                                     [:CT.FOOTSWITCH_KEYS]] for name in ('altColour', 'altSceneColour'))
+    alt_label = [str(s).upper()[:CT.LABEL_LEN] for s in (list(d.get('altLabel') or []) + [''] * CT.FOOTSWITCH_KEYS)
+                 [:CT.FOOTSWITCH_KEYS]]
+    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label)
     back = CT.Table.decode(t.encode())
     if back is None or len(back.links) != len(links):
         bad = next((k for k, l in enumerate(links) if not back or k >= len(back.links) or back.links[k] != l), 0)
@@ -397,6 +405,7 @@ def mods_from(mods):
             x['trig'] = m.get('trig') if m.get('trig') in WP.MOD_TRIGS else 'hold'
             x['curve'] = [max(-100, min(100, int(v))) for v in (list(m.get('curve') or []) + [0, 0, 0])[:3]]
             x['retrig'] = 1 if m.get('retrig') else 0
+            x['thresh'] = max(WP.MOD_DB_MIN, min(0, int(m.get('thresh', x['thresh']))))
         out.append(x)
     while len(out) < WP.MOD_COUNT:
         out.append(WP.mod_default('off'))
@@ -781,10 +790,16 @@ class Api:
                     missing=[c['name'] or '%#010x' % c['id'] for c in m['modules'] if c['kind'] == 'missing'])
 
     def pick_preset(self):
-        """a .wvp or .wvpack the user picks, checked: dict(path, file, name, blocks, pack), or None when cancelled"""
+        """a .wvp, .wvpack or the original editor's .prst the user picks, checked: dict(path, file, name, blocks,
+        pack, native), or None when cancelled; a .prst also has `blocks_report` (native.survey: what each of its
+        blocks becomes on this pedal)"""
         path = self._ask_path(False, file_types('import_'), 'presets')
         if not path:
             return None
+        if NV.is_native(path):
+            fields, report = self._native(path)
+            return dict(path=path, file=os.path.basename(path), name=fields['name'], blocks=len(fields['order']),
+                        pack=False, native=True, blocks_report=report)
         if path.lower().endswith(PK.EXT):
             try:
                 pk = PK.read(path)
@@ -852,8 +867,29 @@ class Api:
             raise RuntimeError(str(e)) from None
         return dict(items=items)
 
+    def _native(self, path):
+        """(the record's fields, native.survey) of an original editor's .prst, against the pedal's catalogs"""
+        try:
+            fields = NV.record_fields(NV.read_record(NV.load(path)))
+        except (OSError, NV.NativeError) as e:
+            raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+        cats = self._call(lambda p: {m: p.catalog(m) for m in NV.menus_of(fields)})
+        return fields, NV.survey(fields, cats)
+
     def import_preset(self, index, path):
-        """a .wvp (from pick_preset) stored at index"""
+        """a .wvp or the original editor's .prst (from pick_preset) stored at index"""
+        if NV.is_native(path):
+            try:                                    # the file read (no more than native.MAX_FILE) and checked whole
+                rec = NV.read_record(NV.load(path))
+                menus = NV.menus_of(NV.record_fields(rec))
+            except (OSError, NV.NativeError) as e:
+                raise RuntimeError('%s: %s' % (os.path.basename(path), e)) from None
+
+            def go(p):
+                cats = {m: p.catalog(m) for m in menus}
+                p.put(int(index), NV.to_preset(rec, NV.index_lookup(cats)).encode())
+            self._call(go)
+            return
         with open(path, 'rb') as f:
             data = f.read()
         WP.Preset.decode(data)
@@ -1355,10 +1391,15 @@ class Api:
                     sections=[dict(name=U.LOC_NAMES[loc], size=len(img.sections[loc])) for loc in U.ORDER])
 
     def update_firmware(self, path):
-        """write a firmware .bin into the pedal like the original editor: the port taken from the connection, the
-        pedal rebooted into its bootloader when it runs an app, the four sections sent (progress() counts the
-        packets). Afterwards the connection looks for the pedal again; it reboots into the new firmware. A log of
-        every message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log)"""
+        """write a firmware .bin into the pedal: the port taken from the connection, then
+        - a pedal running a waveod that writes updates itself (protocol 26, usb/fastupdate.py) gets the sections
+          its flash does not hold and writes them on its own, in seconds;
+        - any other, and one where that did not work, is rebooted into its bootloader and sent the four sections
+          like the original editor does (usb/qmeupdate.py; progress() counts the packets).
+        Afterwards the connection looks for the pedal again; it reboots into the new firmware. A log of every
+        message goes to %APPDATA%\\waveodStudio\\update-*.log. dict(seconds, version, log), and from a pedal that
+        wrote it itself fast=True, written (False: its flash held the file already) and cancelled (True: given up
+        while sending, nothing written, the pedal plays on)"""
         if self._emu:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
@@ -1379,15 +1420,38 @@ class Api:
         def log(text):
             trace.write('%9.3f %s\n' % (time.time() - t0, text))
 
-        def step(label, done=0, total=0):
-            self._progress = dict(label=label, done=done, total=total, unit=tr('py.unit_packets'), cancel=True)
+        def step(label, done=0, total=0, unit='py.unit_packets', cancel=True, task=''):
+            self._progress = dict(label=label, done=done, total=total, unit=tr(unit), cancel=cancel, task=task)
 
-        port, ok = None, False
+        def fast_progress(phase, done, total, section):
+            if phase == 'send':
+                step(tr('py.update_sending', section=U.LOC_NAMES.get(section, '')), done >> 10, total >> 10, 'py.unit_kb',
+                     task='send')                   # a cancel here costs nothing: the page does not ask twice
+            else:                                   # the pedal writes on its own: nothing to cancel any more
+                step(tr('py.update_pedal_writing'), 100 * done // max(total, 1), 100, 'py.unit_percent', cancel=False)
+
+        port, ok, same, away = None, False, False, True
         try:
             log('firmware %s (%s)' % (path, img.version))
             step(tr('py.update_looking'))
             port = htmidi.Port(self._port)
-            if not U.probe(port, log=log):           # the app: reboot it into the bootloader
+            if not U.probe(port, log=log):           # the app: it writes the update itself when it can
+                step(tr('py.update_query'))
+                try:
+                    r = fastupdate.update(port, img, fast_progress, log, cancel=lambda: self._cancel_update)
+                    log('concluído (%s)' % ('o pedal gravou e reinicia' if r['written'] else 'nada a gravar'))
+                    ok, same = True, not r['written']
+                    return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
+                                written=r['written'])
+                except fastupdate.Cancelled:        # nothing written: the pedal went back to playing
+                    away = False
+                    log('cancelado antes de gravar')
+                    return dict(seconds=time.time() - t0, version=img.version, log=log_path, fast=True,
+                                written=False, cancelled=True)
+                except fastupdate.Unsupported as e:  # nothing was written: the bootloader's way
+                    log('atualização rápida não usada: %s' % e)
+                except fastupdate.Failed as e:      # the pedal has no application now: the bootloader's way
+                    log('atualização rápida falhou: %s; segue pelo bootloader' % e)
                 step(tr('py.update_rebooting'))
                 log('pedido de reinício no modo de atualização (0x0500000E)')
                 U.request_jump(port)
@@ -1419,8 +1483,8 @@ class Api:
             trace.close()
             self._progress = None
             self._updating = False
-            self._sticky = 'py.update_done' if ok else 'py.update_unfinished'
-            self._set('searching', msg(self._sticky))
+            self._sticky = 'py.update_same' if same else 'py.update_done' if ok else 'py.update_unfinished' if away else ''
+            self._set('searching', msg(self._sticky or 'py.link_looking'))
             self._wake.set()
 
     def cancel_update(self):
@@ -1628,6 +1692,13 @@ class Api:
         """every GLOBAL setting with its range, and the global EQ (protocol.Pedal.settings)"""
         self._settings_ok()
         return self._call(lambda p: p.settings())
+
+    def eq_profiles(self, op=0, profile=0, name=None):
+        """the global EQ's profiles (protocol 25): dict(playing, profiles=[dict(on, name)]), None on an older
+        waveod; op 1 renames `profile`, op 2 copies the EQ playing into it"""
+        if (self._info or {}).get('protocol', 0) < 25:
+            return None
+        return self._call(lambda p: p.eq_profiles(int(op), int(profile), name))
 
     def set_settings(self, changes):
         """settings changed as the GLOBAL screen changes them ({name: value}, 'eq': {parameter: value}); all of
@@ -1915,6 +1986,36 @@ class Api:
                 pass
 
 
+def fresh_page(index, storage):
+    """the window's profile (storage) keeps an HTTP cache, and the page is served from the same address on every run
+    (127.0.0.1, pywebview's first port) without a no-store header (bottle's static_file drops the one pywebview
+    sets): a new build's index.html could be answered from the cache, with an older build's script. So the cache
+    is emptied whenever index.html is not the one it was last run with (TONE3000's sign-in is kept: cookies are
+    not in the cache)."""
+    import hashlib
+    import shutil
+    try:
+        with open(index, 'rb') as f:
+            stamp = hashlib.sha1(f.read()).hexdigest()
+    except OSError:
+        return
+    mark = os.path.join(storage, 'page.sha1')
+    try:
+        with open(mark) as f:
+            if f.read().strip() == stamp:
+                return
+    except OSError:
+        pass
+    for sub in ('Cache', 'Code Cache'):
+        shutil.rmtree(os.path.join(storage, 'EBWebView', 'Default', sub), ignore_errors=True)
+    try:
+        os.makedirs(storage, exist_ok=True)
+        with open(mark, 'w') as f:
+            f.write(stamp)
+    except OSError:
+        pass
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='waveod_studio --web')
     ap.add_argument('--emu', metavar='FW.bin', help=tr('py.arg_emu'))
@@ -1936,10 +2037,12 @@ def main(argv=None):
                                    height=900, min_size=(1100, 720), background_color='#0A0A09')
     api._window = window
     window.events.closed += api._close
-    # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. The Studio's own page is
-    # served with no-store, so nothing of it is cached; its preferences are the backend's (prefs.json)
-    webview.start(http_server=not a.dev, debug=a.debug, private_mode=False,
-                  storage_path=os.path.join(LOG_DIR, 'webview'))
+    # a kept profile (not private): TONE3000's sign-in in its window lasts between runs. Its HTTP cache is emptied
+    # when the page changes (fresh_page); the page's preferences are the backend's (prefs.json)
+    storage = os.path.join(LOG_DIR, 'webview')
+    if not a.dev:
+        fresh_page(index, storage)
+    webview.start(http_server=not a.dev, debug=a.debug, private_mode=False, storage_path=storage)
     return 0
 
 

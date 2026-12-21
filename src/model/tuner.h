@@ -2,13 +2,17 @@
  * Tuner: pitch of the guitar input as note, octave and cents against the A4 reference.
  *
  * While running, the engine hands over the decimated input (and mutes the output when asked); every 256
- * new samples (~12 ms) the last 1024 are analysed. The cents are smoothed while the note holds; a new note
+ * new samples (~12 ms) the newest are analysed (below). The cents are smoothed while the note holds; a new note
  * must be seen twice before it is shown; the display goes blank 400 ms after the last clear pitch.
  *
  * The six open strings (E2 A2 D3 G3 B3 E4 against the reference) are read together and given every so many
  * estimates (dsp/polytune.h); the screen shows them when the tuner's view is TUNER_POLY, or the one note when it
  * is TUNER_NEEDLE / TUNER_STROBE (model/settings.h). The reading does not decide the view, and the strings cost
  * nothing while a one-note view is up.
+ *
+ * The one note reaches down to 25 Hz, a bass's lowest strings too: the input is halved again to 11.025 kHz and
+ * analysed there over the last 81 ms down to 25 Hz, besides the analysis of the last 46 ms at 22.05 kHz down to
+ * 52 Hz, so only the notes under 52 Hz (a bass's lowest) take longer to show (docs/tuner_low.md).
  */
 #pragma once
 

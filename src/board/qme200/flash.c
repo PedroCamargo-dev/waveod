@@ -59,10 +59,8 @@ int flash_erase_sector(uint32_t offset)
     return read_back("apagado", offset, 0, 0xff, FLASH_SECTOR_SIZE);
 }
 
-int flash_program(uint32_t offset, const void *data, uint32_t len)
+static int program(uint32_t offset, const void *data, uint32_t len)
 {
-    if (!writable(offset, len))
-        return -1;
     const uint8_t *src = data;
     for (uint32_t done = 0; done < len;) {
         uint32_t at = offset + done;
@@ -77,6 +75,30 @@ int flash_program(uint32_t offset, const void *data, uint32_t len)
     /* NOR programming can only clear bits: the result must equal old & new, and the caller only programs
        erased areas or bits it wants cleared, so a plain compare tells whether it worked */
     return read_back("gravado", offset, src, 0, len);
+}
+
+int flash_program(uint32_t offset, const void *data, uint32_t len)
+{
+    return writable(offset, len) ? program(offset, data, len) : -1;
+}
+
+/* the firmware update's own calls: the firmware's areas, and only with the bootloader locked in the chip */
+int flash_update_erase(uint32_t offset, uint32_t size)
+{
+    if (flexspi_lock_state() != FLASH_LOCK_ON || (size != FLASH_SECTOR_SIZE && size != FLASH_BLOCK_SIZE) ||
+        (offset & (size - 1)) || !flash_updatable(offset, size))
+        return -1;
+    safety_feed();
+    if (size == FLASH_BLOCK_SIZE ? flexspi_erase_64k(offset) : flexspi_erase_4k(offset))
+        return -1;
+    return read_back("apagado", offset, 0, 0xff, size);
+}
+
+int flash_update_program(uint32_t offset, const void *data, uint32_t len)
+{
+    if (flexspi_lock_state() != FLASH_LOCK_ON || !flash_updatable(offset, len))
+        return -1;
+    return program(offset, data, len);
 }
 
 void flash_status(struct flash_status *out)

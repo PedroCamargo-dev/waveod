@@ -57,13 +57,19 @@ const FUNCTION_NAMES: [number, string | MsgKey][] = [
   [8, 'ctl.fn_tap'], [7, 'ctl.fn_tuner'], [5, 'ctl.fn_looper'], [6, 'ctl.fn_drum'], [19, 'ctl.fn_drum_prev'],
   [18, 'ctl.fn_drum_next'], [20, 'ctl.fn_exp_ab'], [12, 'ctl.fn_preset_down'], [11, 'ctl.fn_preset_up'],
   [10, 'ctl.fn_bank_down'], [9, 'ctl.fn_bank_up'], [17, 'ctl.fn_bank_menu'], [13, 'A'], [14, 'B'], [15, 'C'], [16, 'D'],
-  [23, 'ctl.fn_mode'],
+  [23, 'ctl.fn_mode'], [40, 'ctl.fn_eq_prev'], [41, 'ctl.fn_eq_next'],
+  ...Array.from({ length: 10 }, (_, i): [number, MsgKey] => [42 + i, 'ctl.fn_eq_n']),
 ];
 /** a catalog key's text, or the text itself (the names every language writes alike) */
 const word = (k: string | MsgKey) => (k.includes('.') ? t(k as MsgKey) : k);
 /** PRESET A-D: "Preset A" */
-const fnWord = (fn: number, k: string | MsgKey) => (fn >= 13 && fn <= 16 ? t('ctl.fn_preset_n', { k }) : word(k));
-export const functions = (): [number, string][] => FUNCTION_NAMES.map(([fn, k]) => [fn, fnWord(fn, k)]);
+const fnWord = (fn: number, k: string | MsgKey) =>
+  fn >= 13 && fn <= 16 ? t('ctl.fn_preset_n', { k }) : fn >= 42 && fn <= 51 ? t('ctl.fn_eq_n', { n: fn - 41 }) : word(k);
+/** the global EQ's profile functions (protocol 25): EQ profile - / + and EQ profile 1..10 */
+export const isEqFn = (fn: number) => fn >= 40 && fn <= 51;
+/** the functions offered; without `eq` (a pedal before protocol 25) the EQ profile ones but `keep` (the one set) */
+export const functions = (eq = true, keep = -1): [number, string][] =>
+  FUNCTION_NAMES.filter(([fn]) => eq || !isEqFn(fn) || fn === keep).map(([fn, k]) => [fn, fnWord(fn, k)]);
 const FN_NAMES: Record<number, string | MsgKey> = Object.fromEntries([
   ...FUNCTION_NAMES, [0, '-'], [1, 'CTRL 1'], [2, 'CTRL 2'], [3, 'CTRL 3'], [4, 'CTRL 4'],
 ]);
@@ -100,12 +106,18 @@ export function link(key: number, modes: number, when: number, action: number, s
 export const copyLink = (l: CtlLink): CtlLink => ({ ...l });
 export const copyTable = (t: CtlTable): CtlTable =>
   ({ links: t.links.map(copyLink), colour: [...t.colour], label: [...t.label], keymode: keymodes(t),
-     sceneColour: sceneColours(t) });
+     sceneColour: sceneColours(t), altColour: altColours(t), altSceneColour: altSceneColours(t), altLabel: altLabels(t) });
 /** the table's scene mode colours, six of them (a table from before them: automatic) */
 export const sceneColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.sceneColour?.[k] ?? 0) & 7);
-/** the colour array a table keeps for a footswitch mode (scene mode its own, preset and stomp mode share one) */
-export const colourOf = (t: CtlTable, key: number, mode: number) =>
-  ((mode === SCENE ? t.sceneColour?.[key] : t.colour[key]) ?? 0) & 7;
+/** the second functions' colours (0 = the first function's) and card names, six of each (a table from before them: none) */
+export const altColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.altColour?.[k] ?? 0) & 15);
+export const altSceneColours = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => (t.altSceneColour?.[k] ?? 0) & 15);
+export const altLabels = (t: CtlTable) => [0, 1, 2, 3, 4, 5].map((k) => t.altLabel?.[k] ?? '');
+/** a key's own colour in a footswitch mode (scene mode its own, preset and stomp mode share one); alt: the one set for
+ *  its second function (0 = the first one's) */
+export const colourOf = (t: CtlTable, key: number, mode: number, alt = false) =>
+  ((alt ? (mode === SCENE ? t.altSceneColour?.[key] : t.altColour?.[key])
+        : (mode === SCENE ? t.sceneColour?.[key] : t.colour[key])) ?? 0) & 7;
 /** the table's keys' modes, six of them (a table from before them: every key FREE) */
 export const keymodes = (t: CtlTable) => Array.from({ length: FOOTSWITCH_KEYS }, (_, k) => (t.keymode?.[k] ?? 0) & 0x77);
 
@@ -415,8 +427,11 @@ export const MOD_TYPES: { id: ModSettings['type']; readonly label: string; short
 /** an ADSR's trigger modes (enum mod_trig) */
 export const MOD_TRIGS: { id: NonNullable<ModSettings['trig']>; readonly label: string }[] = [
   labelled('hold', 'ctl.trig_hold'), labelled('latch', 'ctl.trig_latch'), labelled('shot', 'ctl.trig_shot'),
+  labelled('pick', 'ctl.trig_pick'),
 ];
 export const ADSR_MS = 10000;
+/** the lowest pick level (an ADSR's PICK mode), dB (MOD_DB_MIN) */
+export const MOD_DB_MIN = -60;
 export const MOD_SHAPES: { id: string; readonly label: string }[] = [
   labelled('sine', 'ctl.shape_sine'), labelled('triangle', 'ctl.shape_triangle'), labelled('square', 'ctl.shape_square'),
   labelled('saw up', 'ctl.shape_saw_up'), labelled('saw down', 'ctl.shape_saw_down'), labelled('random', 'ctl.shape_random'),
@@ -432,7 +447,13 @@ export function modDefault(type: ModSettings['type']): ModSettings {
   const adsr = type === 'adsr';
   return { type, shape: 'sine', sync: 0, rate: 1, steps: 8, phase: 0, glide: 0, sens: 0, attack: adsr ? 50 : 10,
            release: adsr ? 400 : 200, step: Array.from({ length: MOD_STEPS }, (_, i) => Math.floor(((i % 8) * 100) / 7)),
-           decay: 250, hold: 0, sustain: 60, trig: 'hold', curve: [0, 0, 0], retrig: 0 };
+           decay: 250, hold: 0, sustain: 60, trig: 'hold', curve: [0, 0, 0], retrig: 0,
+           thresh: -40 };
+}
+
+/** an ADSR's pick level, filled in for a modulator from before it (modDefault's) */
+export function pickOf(m: ModSettings) {
+  return { thresh: m.thresh ?? -40 };
 }
 
 /** an ADSR's settings with the ones a modulator from before them lacks filled in (modDefault's) */

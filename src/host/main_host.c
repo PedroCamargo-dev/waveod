@@ -40,10 +40,17 @@
  *                playback channel 3 (re-amping) brings into the chain at full scale
  *   rec=PATH     the screen into PATH from now on, 30 frames a second of simulated time, raw 0x00RRGGBB
  *                (ffmpeg -f rawvideo -pix_fmt bgr0 -s 480x272 -r 30); recstop closes it
+ *   update:P:N   the firmware update's screen (ui/update_screen.h) in phase P (0 receiving, 1 writing, 2 done,
+ *                3 failed) at N percent; update:-1 takes it away. No time may pass while it shows (shot: only)
  *   preset:N     load preset N (0..239) as the editor protocol does
  *   aout=PATH    the outputs (L, R) into PATH from now on, float32 pairs (1.0 = the converters' full scale)
  *   at:MS        let time pass up to MS ms after the last rec= (the script's start before one)
  *   hold:B:MS    B held MS ms *   leds         print the footswitch LEDs
+ *   bdown:B / bup:B  button B down / up, no time passing (wait: between them)
+ *   mode:N       the footswitch mode (0 preset, 1 stomp, 2 scenes), as the MODE function sets it
+ *   held:K:SLOT  a while held link on footswitch K (A..D) in the mode playing: the block in SLOT on while it is down;
+ *                the key's press group made the preset's first, as the control screens do
+ *   rig          print the active scene, the blocks used and on, each scene's blocks and the modified flag
  *   window[:N]   the screen in a window N times its size (1..4, 2 if not given), played with the mouse and the
  *                keyboard (the keys are printed); the script goes on when it is closed. Windows only
  */
@@ -56,6 +63,9 @@
 #include "host/host.h"
 #include "platform/controls.h"
 #include "platform/safety.h"
+#include "ui/ui.h"
+#include "model/control.h"
+#include "ui/footswitch.h"
 #include "ui/ui_internal.h"
 #include <lvgl.h>
 #include <stdio.h>
@@ -328,6 +338,8 @@ static void command(const char *cmd, const char *out_dir)
         app_settings()->theme = (uint8_t)atoi(b);
         settings_apply(app_settings());
         run(STEP_MS);
+    } else if (strcmp(a, "update") == 0) {       /* the firmware update's screen; update:-1 takes it away */
+        ui_update(atoi(b), atoi(c));
     } else if (strcmp(a, "wait") == 0) {
         run((uint32_t)atoi(b));
     } else if (strcmp(a, "shot") == 0) {
@@ -338,6 +350,29 @@ static void command(const char *cmd, const char *out_dir)
             printf("%s\n", path);
         else
             fprintf(stderr, "cannot write %s\n", path);
+    } else if (strcmp(a, "mode") == 0) {
+        ui_set_mode(atoi(b));
+        run(200);
+    } else if (strcmp(a, "held") == 0) {
+        struct rig *r = app_rig();
+        int key = b[0] - 'A', mode = footswitch_mode_bit(ui_context());
+        struct control l = { .key = (uint8_t)key, .modes = (uint8_t)mode, .when = CW_MOMENT, .action = CA_BLOCK,
+                             .slot = (int8_t)atoi(c) };
+        if (key < 0 || key > 3 || !rig_slot_used(r, l.slot) || control_own_group(r, key, mode, 0, 0) != 0 ||
+            preset_control_add(&r->preset.controls, &l) != 0)
+            printf("%s refused\n", cmd);
+        run(100);
+    } else if (strcmp(a, "rig") == 0) {
+        const struct rig *r = app_rig();
+        unsigned used = 0, on = 0;
+        for (int s = 0; s < PRESET_SLOTS; s++)
+            if (rig_slot_used(r, s)) {
+                used |= 1u << s;
+                on |= (unsigned)(r->chain.slot[s].enabled != 0) << s;
+            }
+        const uint16_t *sc = r->preset.scenes.on;
+        printf("rig: scene %d, used %03X, on %03X, scenes %03X %03X %03X %03X, modified %d\n",
+               rig_scene_active(r) + 1, used, on, sc[0], sc[1], sc[2], sc[3], r->dirty);
     } else if (strcmp(a, "leds") == 0) {
         char text[160];
         run(STEP_MS);

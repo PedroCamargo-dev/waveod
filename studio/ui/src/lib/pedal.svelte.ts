@@ -50,6 +50,15 @@ class Pedal {
     this.fw = null;
     try {
       const r = await studio.callLong(t('pedal.writing_fw'), (b) => b.updateFirmware(f.path));
+      if (r.cancelled) return;
+      if (r.written === false) {
+        await studio.ask({
+          title: t('pedal.fw_same'),
+          text: t('pedal.fw_same_text', { file: f.file }),
+          actions: [{ id: 'ok', label: t('pedal.close'), kind: 'primary' }],
+        });
+        return;
+      }
       const m = Math.floor(r.seconds / 60), s = Math.round(r.seconds % 60);
       await studio.ask({
         title: t('pedal.fw_done'),

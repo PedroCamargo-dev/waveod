@@ -109,6 +109,9 @@ Protocol 24 is for editing the sound from the Studio:
 - The meters (`0x1F000028`) add, per modulator route (`modulation_routes`), the parameter's slot and knob position,
   its value as the chain plays it (`chain_knob`) and the values at the modulator's 0 and 1. The knobs draw the
   sweep and point at the value from them, ten times a second.
+- After those routes the meters end with one float more: the preset's RMS (`engine_stats.preset_rms`, the PRESET
+  meter). A Studio that finds the answer shorter shows no PRESET meter; an older Studio stops reading before it, so
+  the protocol number stays.
 - The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
   the edited one included) and pairs their blocks by effect in signal order.
 
@@ -126,6 +129,10 @@ Only data areas are ever written: waveod's preset store (0x3A3000), the Clone fi
 file system (0x753000) and the record store (0x780000, the shared settings only). `platform/flash.h` refuses erase / program anywhere else on both platforms, so
 the bootloader, the application, the effects and the factory IRs and presets cannot be touched.
 
+The one exception is a firmware update the application writes itself ([update.md](update.md), `fw/fw_update.c`):
+it has calls of its own (`flash_update_erase`, `flash_update_program`) that reach the application, the effects and
+the factory IRs and presets, never the bootloader, and only while the flash chip has the bootloader locked.
+
 - **Format** (`fw/record_store_write.c`): the original's algorithm (V1.2.2 `FUN_00026160` start-up scan,
   `FUN_000262F4` write). A record is written by moving its group of three to the next free sector: erase,
   copy the group's other valid records, program the record and the header (sequence + 1), then the 0x8E8A
@@ -142,8 +149,10 @@ the bootloader, the application, the effects and the factory IRs and presets can
   The area is outside every update: the bootloader erases only the sectors a section reaches (research/NOTES.md,
   `Dump da flash`) and `tools/mkfw.py` refuses an application section that would reach 0x3A3000. The PC editor's
   preset messages still work through the original's record format (`presets_read` / `presets_save` convert).
-  Saving also sets the power-up preset (settings record 0, +0x0C; the record is created with the original's
-  factory values when missing).
+  The power-up preset (settings record 0, +0x0C; the record is created with the original's factory values when
+  missing) is the preset saved, at once, or the preset that plays, once it has played 3 s (`rig_startup_poll`,
+  from the main loop, whatever loaded it). Every other write of record 0 (`presets_write_globals`) keeps the
+  stored power-up preset: the global settings are written over the record as read at start-up.
 - **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
   `model/rig.c`): up to 128 blocks saved by name, one record each in the same store (type `WVS_MAP`, keys 64-191, so
   older firmware keeps them). The format is chunks like the presets': NAME, MODEL (menu, index, id), KNOBS (up to 32
@@ -712,6 +721,12 @@ anywhere):
 
 - **Thru**: every channel and system message received on either port goes out of both, USB included, so the
   computer gets back what it sends (the original's handlers all start that way). SysEx is not passed on.
+- **Cable loop** (waveod's): with the TRS output wired back to the TRS input the thru would send a message round
+  for ever. A message coming in on TRS that just went out on it makes the pedal send a SysEx of its own (`F0 7D
+  'W' 'V'` + a number) on TRS; when that comes back the cable is a loop, asked after every 250 ms and over 1 s
+  after the last answer. Meanwhile nothing received on TRS is passed on: a message the pedal had passed on is
+  dropped, one a MIDI out link sent acts once (the point of such a cable), clocks are dropped, and links
+  answering links end after 8 trips. A clock is never passed on to an output with the pedal's own clock out.
 - **Filters** (global settings): the MIDI source (+0x78: TRS, USB or both) and each port's input channel (+0x70
   TRS, +0x72 USB, 0 = omni). The output channels (+0x74 / +0x76) are kept for the original, which only hands
   them to effect modules.
@@ -750,6 +765,9 @@ preset, 1 stomp, 2 scenes, 3-127 the next one); CC 29 keeps the original's prese
   preset, export / import, list, the 0x0100..0x010A sub-addresses), global settings, EQ and drums
   (`global_msgs.c`), system (`system_msgs.c`: save as, activate, move / delete / copy, the jump to the
   bootloader for a firmware update), user IRs and Clone captures (`media_msgs.c`).
+- **waveod's own group** (0xF, `wv_msgs.c` and the `wv_*_msgs.c` files) is what waveod Studio speaks. Its firmware
+  update (`wv_fw_msgs.c`, [update.md](update.md)) takes the main loop for itself while it runs:
+  `editor_update_step` in `app_step`.
 - **Replies** are built from the stored record format (the original's edited preset is a stored record in RAM),
   so they come out byte for byte the same. Notifications go through the original's queue rule: one repeating the
   previous (command, first word) waits 150 ms and only the newest goes out (`FUN_0003568C`).

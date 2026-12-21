@@ -66,7 +66,7 @@ enum row {
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_HOME_PAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
-    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_AUTO_CAB, R_COUNT
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_AUTO_CAB, R_VOLUMES, R_COUNT
 };
 
 /* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
@@ -114,6 +114,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_VERSION] = MSG_SETTINGS_VERSION,
     [R_BANK_SELECT] = MSG_SETTINGS_BANK_SELECT,
     [R_STANDBY] = MSG_SETTINGS_STANDBY,
+    [R_VOLUMES] = MSG_SETTINGS_VOLUMES,
 };
 
 static const char *title(int row, char *buf, unsigned size)
@@ -137,7 +138,7 @@ static const struct card_def {
     int8_t rows[CARD_ROWS];
     int8_t open;
 } cards[] = {
-    { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, -1 }, -1 },
+    { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, R_VOLUMES, -1 }, -1 },
     { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, -1 }, -1 },
     { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
     { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, -1 }, R_CALIBRATE },
@@ -504,6 +505,9 @@ static void activate(struct ui_ctx *ui, int row)
     case R_LATENCY:
         ui_go(SCR_LATENCY);
         break;
+    case R_VOLUMES:
+        ui_go(SCR_VOLUMES);
+        break;
     case R_CALIBRATE:
     case R_EXP1_CAL:
     case R_EXP2_CAL:
@@ -539,7 +543,7 @@ static void activate(struct ui_ctx *ui, int row)
 static int is_info(int row)
 {
     return row == R_VERSION || row == R_CPU_TEMP || row == R_BOOT_LOCK || row == R_CLOCKS || row == R_CONTROLS ||
-           row == R_LATENCY || row == R_EXP1_CAL || row == R_EXP2_CAL;
+           row == R_LATENCY || row == R_EXP1_CAL || row == R_EXP2_CAL || row == R_VOLUMES;
 }
 
 static void signed_db(char *out, unsigned size, int db)
@@ -646,6 +650,12 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_CURSOR:      lv_snprintf(out, size, "%s", T(st->touch_cursor ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
     case R_CAB_ENGINE:  lv_snprintf(out, size, "%s", st->cab_original ? T(MSG_SETTINGS_CAB_ORIGINAL) : "waveod"); return -1;
     case R_AUTO_CAB:    lv_snprintf(out, size, "%s", T(g->auto_cab ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
+    case R_VOLUMES: {                       /* what MASTER turns */
+        static const char *const outs[SETTINGS_MASTER_OUTS] = { "L + R", "L", "R", 0, "L = R" };
+        int m = st->master_out < SETTINGS_MASTER_OUTS ? st->master_out : 0;
+        lv_snprintf(out, size, "MASTER \xC2\xB7 %s", outs[m] ? outs[m] : T(MSG_VOLUMES_SEND_SHORT));
+        return -1;
+    }
     case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
     case R_HOME_PAGE:   sentence(out, size, T(ui_home_page(st->home_page)->name)); return -1;
     case R_THEME:

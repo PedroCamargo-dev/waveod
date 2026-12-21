@@ -10,6 +10,8 @@
    or give a unit: lib_param options / unit, which come first) */
 #define PARAM_FORMAT_WV_SIGNED   0xF0         /* "+40", "0", "-40" */
 #define PARAM_FORMAT_WV_DEGREES  0xF1         /* "30°" */
+#define PARAM_FORMAT_WV_OFF_AT_MAX 0xF2       /* "Off" at the maximum, "8000 Hz" below it */
+#define PARAM_FORMAT_WV_OFF_AT_MIN 0xF3       /* "Off" at the minimum, "80 Hz" above it */
 
 enum param_format_kind {
     FMT_NUMBER = 0,     /* "%.0f" (also every format this table does not know) */

@@ -32,7 +32,7 @@ struct preset_source {
     uint16_t wmap[PRESET_COUNT];        /* waveod's map: its record key, WMAP_STOCK | s or WMAP_EMPTY */
     int16_t wrec[PRESET_COUNT];         /* the record number the original's list would show (moves carry it) */
     const uint8_t *factory;             /* FLASH_FACTORY_BANK, or 0 */
-    uint16_t last_index;                /* preset that was active when the original firmware last saved */
+    uint16_t last_index;                /* the power-up preset (record 0, +0x0C), as stored */
 };
 
 void presets_open(struct preset_source *src);
@@ -70,7 +70,8 @@ int presets_set_startup(struct preset_source *src, int index);
 /* The original's global settings (record 0, fw/globals_format.h): the stored record, or 0. */
 const uint8_t *presets_globals(const struct preset_source *src);
 
-/* Store record 0 (GLOBALS_RECORD_SIZE bytes). 0 = written. Blocks like presets_store. */
+/* Store record 0 (GLOBALS_RECORD_SIZE bytes) with the power-up preset as it is (its field in `rec` is not
+   taken). 0 = written or nothing to write. Blocks like presets_store. */
 int presets_write_globals(struct preset_source *src, const uint8_t *rec);
 
 /* The global control table (fw/preset_format.h): the stored one (waveod's store, WVS_MAP key 1, as a controls

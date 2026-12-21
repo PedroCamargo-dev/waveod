@@ -97,6 +97,7 @@ _Static_assert(POOL >= AVAIL / (PILL_MIN + ITEM_GAP) + 2, "the pill pool must co
 
 enum mod_field { MF_TYPE, MF_SHAPE, MF_SYNC, MF_RATE, MF_PHASE, MF_SENS, MF_ATTACK, MF_RELEASE, MF_STEPS, MF_GLIDE,
                  MF_TRIG, MF_CURVE_A, MF_DECAY, MF_CURVE_D, MF_SUSTAIN, MF_HOLD, MF_CURVE_R, MF_RETRIG,
+                 MF_PICK,                   /* an ADSR's pick level (PICK mode) */
                  MF_STEP_AT,                /* a sequence's step the cursor was last on (s.step_at) */
                  MF_STEP };                 /* MF_STEP + i: step i */
 
@@ -153,7 +154,8 @@ static const uint16_t form_names[MS_SHAPES] = {
     MSG_MODS_FORM_SINE, MSG_MODS_FORM_TRIANGLE, MSG_MODS_FORM_SQUARE, MSG_MODS_FORM_SAW_UP, MSG_MODS_FORM_SAW_DOWN,
     MSG_MODS_FORM_RANDOM, MSG_MODS_FORM_SMOOTH,
 };
-static const uint16_t mode_names[MT_COUNT] = { MSG_MODS_MODE_HOLD, MSG_MODS_MODE_LATCH, MSG_MODS_MODE_SHOT };
+static const uint16_t mode_names[MT_COUNT] = { MSG_MODS_MODE_HOLD, MSG_MODS_MODE_LATCH, MSG_MODS_MODE_SHOT,
+                                               MSG_MODS_MODE_PICK };
 
 static struct preset_mod *mod_of(struct ui_ctx *ui, int i)
 {
@@ -219,18 +221,22 @@ static void set_rows(const struct preset_mod *m)
     static const int8_t env[1][3] = { { MF_SENS, MF_ATTACK, MF_RELEASE } };
     static const int8_t seq[2][3] = { { MF_RATE, MF_STEPS, MF_GLIDE }, { MF_SYNC, MF_STEP_AT, -1 } };
     static const int8_t adsr[4][3] = { { MF_ATTACK, MF_DECAY, MF_SUSTAIN }, { MF_RELEASE, MF_TRIG, MF_RETRIG },
-                                       { MF_CURVE_A, MF_CURVE_D, MF_CURVE_R }, { MF_HOLD, -1, -1 } };
+                                       { MF_CURVE_A, MF_CURVE_D, MF_CURVE_R }, { MF_PICK, MF_HOLD, -1 } };
     const int8_t (*rows)[3] = 0;
     int n = 0;
     switch (m->type) {
     case MOD_LFO:  rows = lfo; n = 1; break;
     case MOD_ENV:  rows = env; n = 1; break;
     case MOD_SEQ:  rows = seq; n = 2; break;
-    case MOD_ADSR: rows = adsr; n = m->trig == MT_SHOT ? 4 : 3; break;   /* the hold time: a one shot's */
+    case MOD_ADSR: rows = adsr; n = m->trig == MT_SHOT || m->trig == MT_PICK ? 4 : 3; break;
     default:       break;
     }
     if (n)
         memcpy(s.fields, rows, (size_t)n * 3);
+    if (m->type == MOD_ADSR && m->trig == MT_SHOT) {    /* a one shot's hold time; a pick's level too */
+        s.fields[3][0] = MF_HOLD;
+        s.fields[3][1] = -1;
+    }
     s.nrows = n;
 }
 
@@ -418,6 +424,8 @@ static void mod_knob(struct ui_ctx *ui, int field, int d)
     } else if (field == MF_RETRIG) {
         if (d & 1)
             m->retrig = !m->retrig;
+    } else if (field == MF_PICK) {
+        m->thresh = (int8_t)clampi(m->thresh + d, MOD_DB_MIN, 0);
     } else if (field == MF_STEPS) {
         m->steps = (uint8_t)clampi(m->steps + d, 1, MOD_STEPS);
     } else if (field == MF_GLIDE) {
@@ -638,7 +646,7 @@ static const uint16_t field_labels[MF_STEP] = {
     [MF_STEPS] = MSG_MODS_SET_STEPS,     [MF_GLIDE] = MSG_MODS_SET_GLIDE,       [MF_TRIG] = MSG_MODS_SET_MODE,
     [MF_CURVE_A] = MSG_MODS_SET_CURVE_A, [MF_DECAY] = MSG_MODS_SET_DECAY,       [MF_CURVE_D] = MSG_MODS_SET_CURVE_D,
     [MF_SUSTAIN] = MSG_MODS_SET_SUSTAIN, [MF_HOLD] = MSG_MODS_SET_HOLD,         [MF_CURVE_R] = MSG_MODS_SET_CURVE_R,
-    [MF_RETRIG] = MSG_MODS_SET_RETRIG,
+    [MF_RETRIG] = MSG_MODS_SET_RETRIG,   [MF_PICK] = MSG_MODS_SET_PICK,
 };
 
 /* a card's name: "Step 3" for a sequence's step */
@@ -671,6 +679,7 @@ static void field_value(const struct preset_mod *m, int f, char *out, unsigned s
     case MF_CURVE_D: curve_text(m->curve[1], out, size); break;
     case MF_CURVE_R: curve_text(m->curve[2], out, size); break;
     case MF_STEP_AT: lv_snprintf(out, size, "%d%%", m->step[s.step_at % MOD_STEPS]); break;
+    case MF_PICK:    lv_snprintf(out, size, "%d dB", m->thresh); break;
     default:         lv_snprintf(out, size, "%s", T(m->retrig ? MSG_MODS_RETRIG_ZERO : MSG_MODS_RETRIG_HERE)); break;
     }
 }
@@ -707,6 +716,7 @@ static float field_frac(const struct preset_mod *m, int f)
     case MF_CURVE_D: return (float)(m->curve[1] + 100) / 200.0f;
     case MF_CURVE_R: return (float)(m->curve[2] + 100) / 200.0f;
     case MF_STEP_AT: return (float)m->step[s.step_at % MOD_STEPS] * 0.01f;
+    case MF_PICK:    return (float)(m->thresh - MOD_DB_MIN) / (float)-MOD_DB_MIN;
     default:         return -1.0f;
     }
 }
@@ -1109,7 +1119,9 @@ static void refresh_card(struct ui_ctx *ui, int i)
         for (int k = 0; k < t->count; k++)
             if (t->c[k].action == CA_MOD && t->c[k].arg == i && !CK_IS_MOD(t->c[k].key) && n++ == 0)
                 first = k;
-        if (first >= 0) {
+        if (m->trig == MT_PICK) {                   /* the picks first: they are what plays it */
+            lv_snprintf(text, sizeof text, T(MSG_MODS_SUM_ADSR), T(MSG_MODS_PICKS));
+        } else if (first >= 0) {
             char name[48], more[64];
             trig_name(&t->c[first], name, sizeof name);
             if (n > 1)

@@ -7,6 +7,7 @@
 #include "platform/time.h"
 #include "ui/alert.h"
 #include "model/control.h"
+#include "model/eq_profile.h"
 #include "ui/footswitch.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
@@ -37,6 +38,7 @@ struct want {
 
 static struct led {
     uint8_t colour, lit, applied_ok, oneshot;
+    uint8_t tap;                            /* what it shows is the tempo (a TAP key's LED) */
     uint16_t count, rate;
     uint32_t acc;
     struct want applied;
@@ -107,11 +109,11 @@ static void apply(int n, struct want w, int is_tap)
         return;
     l->applied = w;
     l->applied_ok = 1;
+    l->tap = (uint8_t)is_tap;
     config(n, w.colour, w.rate ? FOREVER : 0, w.rate);
     if (is_tap)                             /* every tap LED restarts together: they stay in phase */
         for (int k = 0; k < KEYS; k++)
-            if (k != n && led[k].applied_ok && led[k].applied.rate && led[k].applied.colour == LED_YELLOW &&
-                !led[k].oneshot) {
+            if (k != n && led[k].applied_ok && led[k].applied.rate && led[k].tap && !led[k].oneshot) {
                 led[k].acc = 0;
                 led[k].lit = 1;
                 show(k);
@@ -128,6 +130,10 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
 
     if (fn >= FSF_PRESET_A && fn <= FSF_PRESET_D) {
         w.colour = r->index % 4 == fn - FSF_PRESET_A ? LED_WHITE : LED_OFF;
+        return w;
+    }
+    if (fn >= FSF_EQ_1 && fn <= FSF_EQ_10) {    /* lit on the global EQ profile playing */
+        w.colour = eq_profile_active() == fn - FSF_EQ_1 ? LED_CYAN : LED_OFF;
         return w;
     }
     switch (fn) {
@@ -150,6 +156,8 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
     case FSF_EXP_AB:      w.colour = r->preset.exp_group ? LED_RED : LED_GREEN; break;
     case 21:              w.colour = LED_WHITE; break;
     case FSF_MODE:        w.colour = LED_BLUE; break;
+    case FSF_EQ_PREV:
+    case FSF_EQ_NEXT:     w.colour = LED_CYAN; break;
     default:              w.colour = KEEP; break;      /* 22 and the slot switches (24-35) */
     }
     return w;
@@ -157,8 +165,9 @@ static struct want key_want(const struct ui_ctx *ui, int fn, int *is_tap)
 
 /* key k from the preset's links in the current mode: a key with blocks / parameters lit while its state is on
    (in its own colour, else the first block's category, else white), a scene key on the active scene in its own
-   colour or cyan (scene mode has colours of its own: control_colour), a
-   function key as the original shows that function */
+   colour or cyan (scene mode has colours of its own, and so has a key's second function: control_colour), a
+   function key as the original shows that function, lit in the key's own colour when it has one (not EXP A / B
+   and the preset keys, whose colours are their state) */
 static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
 {
     const struct rig *r = ui->rig;
@@ -166,10 +175,10 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     struct want w = { LED_OFF, 0 };
     *is_tap = 0;
     int state = control_state(r, k, mode, 0);
+    int own = control_colour(r, k, mode, control_alt(r, k, mode));
     if (state >= 0) {
         const struct control *b = control_first(r, k, mode, 0, CA_BLOCK);
         int menu = b ? r->preset.slot[b->slot].menu : -1;
-        int own = control_colour(r, k, mode);
         int colour = own ? own
                      : menu >= 0 && menu < 16 ? category_colour[menu] : LED_WHITE;
         w.colour = state ? (uint8_t)colour : LED_OFF;
@@ -179,7 +188,6 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     if (!l)
         return w;
     if (l->action == CA_SCENE) {                /* on the active scene, in the key's colour (automatic: cyan) */
-        int own = control_colour(r, k, mode);
         w.colour = l->arg >= SCENE_COUNT || rig_scene_active(r) == l->arg ? (uint8_t)(own ? own : LED_CYAN)
                                                                           : LED_OFF;
         return w;
@@ -187,11 +195,16 @@ static struct want link_want(const struct ui_ctx *ui, int k, int *is_tap)
     if (l->action == CA_MIDI)                   /* a program change: nothing to show */
         return w;
     if (l->action == CA_MOD) {                  /* an ADSR: lit while it plays */
-        int own = control_colour(r, k, mode);
         w.colour = mods_active(l->arg) ? (uint8_t)(own ? own : LED_MAGENTA) : LED_OFF;
         return w;
     }
-    return key_want(ui, l->arg, is_tap);
+    w = key_want(ui, l->arg, is_tap);
+    /* not where the colour is the function's state: EXP A / B's two, a preset key's white on the preset playing
+       (preset and stomp mode share a key's colour: a stomp key's would show there) */
+    int state_colour = l->arg == FSF_EXP_AB || (l->arg >= FSF_PRESET_A && l->arg <= FSF_PRESET_D);
+    if (own && !state_colour && w.colour != LED_OFF && w.colour != KEEP)
+        w.colour = (uint8_t)own;
+    return w;
 }
 
 /* the colour a key's LED takes while it plays, whether or not it is on now: the card's badge wears it */
@@ -199,7 +212,7 @@ uint32_t leds_key_colour(const struct ui_ctx *ui, int key)
 {
     const struct rig *r = ui->rig;
     int mode = footswitch_mode_bit(ui);
-    int own = control_colour(r, key, mode);
+    int own = control_colour(r, key, mode, control_alt(r, key, mode));
     if (own)
         return theme_led_colour(own);
     const struct control *l = control_first(r, key, mode, 0, CA_NONE);
@@ -337,6 +350,7 @@ void leds_tick(struct ui_ctx *ui)
         for (int n = 0; n < KEYS; n++) {
             led[n].oneshot = 0;
             led[n].applied_ok = 0;
+            led[n].tap = 0;
             config(n, LED_OFF, 0, 0);
         }
         #ifdef WAVEOD_ENABLE_LOOPER_DRUM

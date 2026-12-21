@@ -128,7 +128,7 @@ void presets_global_controls(struct preset_controls *out)
 int presets_store_global_controls(const struct preset_controls *c)
 {
     static struct preset_controls g SDRAM_BSS;
-    static uint8_t buf[3 + CONTROL_MAX * 16 + CK_KEYS * (3 + CONTROL_LABEL) + 1] SDRAM_BSS;
+    static uint8_t buf[WVP_CONTROLS_MAX] SDRAM_BSS;
     g = *c;
     for (int i = g.count - 1; i >= 0; i--)
         if (!preset_control_global_ok(&g.c[i]))
@@ -400,10 +400,24 @@ const uint8_t *presets_globals(const struct preset_source *src)
     return rec && rd16(rec) == GLOBALS_MAGIC ? rec : 0;
 }
 
-int presets_write_globals(struct preset_source *src, const uint8_t *rec)
+static int write_globals(struct preset_source *src, const uint8_t *rec)
 {
     int err = ensure_store(src);
     return err ? err : store_write(&src->store, RECORD_GLOBALS, rec, GLOBALS_RECORD_SIZE);
+}
+
+int presets_write_globals(struct preset_source *src, const uint8_t *rec)
+{
+    /* the power-up preset is presets_set_startup's: a record built over an older copy (the settings as read at
+       start-up) must not bring back the preset that was active then */
+    static uint8_t g[GLOBALS_RECORD_SIZE] SDRAM_BSS;
+    memcpy(g, rec, sizeof g);
+    g[GLOBALS_PRESET] = (uint8_t)src->last_index;
+    g[GLOBALS_PRESET + 1] = (uint8_t)(src->last_index >> 8);
+    const uint8_t *stored = presets_globals(src);
+    if (stored && memcmp(stored, g, sizeof g) == 0)
+        return 0;                           /* it differed only there */
+    return write_globals(src, g);
 }
 
 int presets_set_startup(struct preset_source *src, int index)
@@ -412,12 +426,14 @@ int presets_set_startup(struct preset_source *src, int index)
     if (index < 0 || index >= PRESET_COUNT)
         return -1;
     const uint8_t *rec = presets_globals(src);
-    if (rec && rd16(rec + GLOBALS_PRESET) == index)
+    if (rec && rd16(rec + GLOBALS_PRESET) == index) {
+        src->last_index = (uint16_t)index;
         return 0;
+    }
     memcpy(g, rec ? rec : globals_factory, sizeof g);
     g[GLOBALS_PRESET] = (uint8_t)index;
     g[GLOBALS_PRESET + 1] = (uint8_t)(index >> 8);
-    if (presets_write_globals(src, g))
+    if (write_globals(src, g))
         return -1;
     src->last_index = (uint16_t)index;
     return 0;

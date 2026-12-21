@@ -10,8 +10,9 @@ import { t, type MsgKey } from './i18n.svelte';
 import { EDIT } from './types';
 import { MOD1, PARAM as CA_PARAM, isMod } from './controls';
 import { routeInsert } from './route';
+import { knobOnly, profileName } from './globalset';
 import type {
-  CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
+  CloneSlot, ControlsData, CtlBlock, CtlParam, CtlTable, DumpDone, EqProfiles, FirmwareFile, FlashArea, IrFile, IrSlot, SettingChanges, SettingsReply, ModSettings, NamFile, UpdateDone,
   BackupInfo, Block, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, Param, PedalInfo, PresetDetail,
   PresetEntry, PresetFile, Progress, Rig, Profile, ExportDone, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   Favorite, Release, WvlibItem, WvlibList, T3kKind, T3kState, CompareResult, ModNow,
@@ -56,6 +57,7 @@ const NO_FILES = 'Arquivos só no app (waveod-studio-web.bat): a demonstração 
 const FIX = data as unknown as Fixture;
 /** the protocol the demonstration speaks: the captured pedal's, at least the one it imitates (deleting a preset: 22) */
 const DEMO_PROTOCOL = Math.max(FIX.info.protocol, 24);
+const DEMO_KNOB = 70;                       // where the demonstration's MASTER knob is (Volumes)
 
 /** the scenes of a demonstration preset (protocol 24): blocks on per scene (bit = slot) and the scene parameters'
  *  values per scene, by "slot:knob" */
@@ -216,7 +218,8 @@ export class DemoBackend implements Backend {
   async meters(): Promise<Meters | null> {     // a guitar-like level that comes and goes
     const s = Date.now() / 1000, swell = 0.5 + 0.5 * Math.sin(s * 1.3);
     const inp = 0.05 + 0.25 * swell * Math.random();
-    return { in_peak: inp, out_peak: Math.min(1, inp * 2.2), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
+    const out = Math.min(1, inp * 2.2);  // PRESET: +12 dB before MASTER at 0.5, -9 dB for an average of the peaks
+    return { in_peak: inp, out_peak: out, preset_rms: Math.min(1, out * 1.4), worst_ms: 0.82 + 0.05 * Math.random(), period_ms: 1000 * 64 / 44100,
              temp_c: 56.8, core_mhz: 816,
              pools: [{ used: 41_216, size: 131_072 }, { used: 9_984, size: 131_072 }, { used: 158_720, size: 278_528 },
                      { used: 1_258_496, size: 7_139_328 }],
@@ -941,15 +944,45 @@ export class DemoBackend implements Backend {
   private tmax: number | null = null;
   private tmin: number | null = null;
 
+  // the global EQ's profiles (protocol 25): the EQ of the one playing is the settings' EQ
+  private eqp = Array.from({ length: 10 }, (_, i) => ({ on: true, name: `EQ ${i + 1}`, eq: null as number[] | null }));
+
+  async eqProfiles(op = 0, profile = 0, name?: string): Promise<EqProfiles | null> {
+    await delay(40);
+    const s = this.sets;
+    if (!s) return null;
+    const playing = (s.eq_profile as SettingsReply['eq'][number] | undefined)?.value ?? 0;
+    if ((op === 1 || op === 2) && (profile < 0 || profile > 9)) throw new Error('o pedal recusou: perfil inexistente');
+    if (op === 1) this.eqp[profile].name = profileName(name ?? '') || `EQ ${profile + 1}`;
+    if (op === 2) this.eqp[profile].eq = s.eq.map((e) => e.value);
+    return { playing, profiles: this.eqp.map((p, i) => ({ on: i === playing ? (s.eq_on as SettingsReply['eq'][number]).value === 1 : p.on, name: p.name })) };
+  }
+
   async settings() {
     await delay(120);
     if (!this.sets) throw new Error('A demonstração não tem os ajustes globais.');
+    this.sets.eq_profile ??= { value: 0, min: 0, max: 9, step: 1, ro: false };
+    this.sets.eq_outs ??= { value: 3, min: 1, max: 7, step: 1, ro: false };
+    // Volumes (protocol 25): as the pedal comes, L = R
+    for (const n of ['vol_return', 'vol_out_l', 'vol_out_r', 'vol_send'])
+      this.sets[n] ??= { value: 100, min: 0, max: 100, step: 1, ro: false };
+    this.sets.master_out ??= { value: 4, min: 0, max: 4, step: 1, ro: false };
     // SISTEMA: a CPU warming slowly around 47 °C (model/sysmon.h; read only)
     const t = Math.round((46.5 + 1.2 * Math.sin(Date.now() / 40000) + 0.3 * Math.sin(Date.now() / 7000)) * 10) / 10;
     this.tmax = Math.max(this.tmax ?? t, t);
     this.tmin = Math.min(this.tmin ?? 41.8, t);
     const ro = (value: number) => ({ value, min: -40, max: 125, step: 0, ro: true });
-    return { ...clone(this.sets), cpu_temp: ro(t), cpu_temp_max: ro(this.tmax), cpu_temp_min: ro(this.tmin) };
+    return { ...this.knobbed(clone(this.sets)), cpu_temp: ro(t), cpu_temp_max: ro(this.tmax), cpu_temp_min: ro(this.tmin) };
+  }
+
+  /** the outputs MASTER alone sets read as the knob's level (io_volume_level), here a knob at 70 */
+  private knobbed(s: SettingsReply): SettingsReply {
+    const out = (s.master_out as SettingsReply['eq'][number] | undefined)?.value;
+    for (const n of ['vol_out_l', 'vol_out_r', 'vol_send']) {
+      const e = s[n] as SettingsReply['eq'][number] | undefined;
+      if (e && knobOnly(n, out)) e.value = DEMO_KNOB;
+    }
+    return s;
   }
 
   /** wv_settings_msgs.c's rules: in order, the first refused one stops (the ones before it stay) */
@@ -966,13 +999,22 @@ export class DemoBackend implements Backend {
       }
       const e = s[name] as SettingsReply['eq'][number] | undefined;
       const x = v as number;
+      if (name === 'eq_profile' && e && x !== e.value && x >= 0 && x <= 9) {   // the playing one kept, the other plays
+        this.eqp[e.value].eq = s.eq.map((q) => q.value);
+        this.eqp[e.value].on = (s.eq_on as SettingsReply['eq'][number]).value === 1;
+        const next = this.eqp[x];
+        if (next.eq) next.eq.forEach((q, k) => { s.eq[k].value = q; });
+        else s.eq.forEach((q, k) => { q.value = [0, 19, 0.71, 0, 20, 0.71, 0, 0, 100, 0.71, 0, 0, 500, 0.71, 0, 0, 1000, 0.71, 0, 0, 5000, 0.71, 0, 0, 20000, 0.71, 0, 0, 20001, 0.71, 50][k] ?? q.value; });
+        (s.eq_on as SettingsReply['eq'][number]).value = next.on ? 1 : 0;
+      }
       if (!e) throw new Error(`o pedal recusou ${name}: ajuste desconhecido`);
-      if (e.ro) throw new Error(`o pedal recusou ${name}: só se ajusta no pedal`);
+      if (e.ro || knobOnly(name, (s.master_out as SettingsReply['eq'][number] | undefined)?.value))
+        throw new Error(`o pedal recusou ${name}: só se ajusta no pedal`);
       if (x < e.min - 0.5 || x > e.max + 0.5 || (name === 'tempo' && x > 0 && x < 40))
         throw new Error(`o pedal recusou ${name}: valor fora do que o pedal aceita`);
       e.value = Math.round(x);
     }
-    return clone(s);
+    return this.knobbed(clone(s));
   }
 
   // ---------------------------------------------------------------- flash dumps

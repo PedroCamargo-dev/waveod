@@ -242,5 +242,21 @@
   "fw.eq.spectrum": "Spettro",
   "fw.eq.stage_on": "Attivo: %s",
   "fw.eq.stage_off": "Spento: %s",
-  "fw.eq.level_note": "Livello dopo l'EQ"
+  "fw.eq.level_note": "Livello dopo l'EQ",
+  "fw.fskeys.fn_eq_n": "Profilo EQ %d",
+  "fw.fskeys.fn_eq_next": "Profilo EQ +",
+  "fw.fskeys.fn_eq_prev": "Profilo EQ −",
+  "fw.fskeys.eq_toast": "EQ %d · %s",
+  "fw.name.bar_eq": "Nome del profilo EQ %d",
+  "fw.eq.copied": "EQ copiato in %s",
+  "fw.eq.outs_one": "L'EQ ha bisogno di almeno un'uscita",
+  "fw.eq.copy_note": "Tocca il profilo che riceve questo EQ (o gira e premi MENU)",
+  "fw.eq.send_note": "EQ su Send: solo se il Send è usato come uscita",
+  "fw.eq.profiles_note": "Tocca un profilo per usarlo (o gira e premi MENU)",
+  "fw.eq.chip_note": "MENU: profili EQ",
+  "fw.eq.rename": "Rinomina",
+  "fw.eq.copy": "Copia in...",
+  "fw.eq.profiles_title": "Profilo EQ %d · %s",
+  "fw.eq.close": "Chiudi",
+  "fw.eq.outputs": "Uscite"
 }

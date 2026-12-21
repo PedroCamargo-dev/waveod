@@ -137,8 +137,10 @@ static void test_largest(void)
     p.controls.count = CONTROL_MAX;
     for (int i = 0; i < CONTROL_MAX; i++)
         p.controls.c[i] = (struct control){ .key = CK_EXP1A, .action = CA_MIDI, .arg = (uint8_t)i };
-    for (int k = 0; k < CK_KEYS; k++)
+    for (int k = 0; k < CK_KEYS; k++) {
         memset(p.controls.label[k], 'L', CONTROL_LABEL);
+        memset(p.controls.alt_label[k], 'M', CONTROL_LABEL);
+    }
     for (int n = 0; n < SCENE_COUNT; n++) {
         memset(p.scenes.name[n], 'N', SCENE_NAME_LEN);
         p.scenes.on[n] = (uint16_t)n;

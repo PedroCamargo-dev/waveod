@@ -24,6 +24,10 @@
 /* Encode into out (room for `max` bytes); the length, or -1 when it does not fit. */
 int wvp_encode(const struct preset *p, uint8_t *out, unsigned max);
 
+/* The largest control table chunk: its header, the count, 48 links of 16 bytes, per key the colour and the name, the
+   mode, the scene mode colour, the second function's two colours and its name. */
+#define WVP_CONTROLS_MAX (3 + 1 + CONTROL_MAX * 16 + CK_KEYS * ((2 + CONTROL_LABEL) + 4 + (1 + CONTROL_LABEL)))
+
 /* The control table alone as its chunk (tag 11, length, body), always (waveod Studio's describe); the length, or
    -1 when it does not fit. */
 int wvp_encode_controls(const struct preset_controls *c, uint8_t *out, unsigned max);

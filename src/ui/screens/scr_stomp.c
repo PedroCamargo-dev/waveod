@@ -133,7 +133,7 @@ static void refresh(struct ui_ctx *ui)
             fs_key_text(ui, 4 + i, CM_STOMP, 0, what, sizeof what);
             home_card_set(&s.bank[i], "", what, 0, 0);
         }
-        int col = control_colour(r, 4 + i, CM_STOMP);
+        int col = control_colour(r, 4 + i, CM_STOMP, 0);
         home_card_badge(&s.bank[i], col ? theme_led_colour(col) : 0);
         theme_set_border(s.bank[i].box, C_EDGE);
         theme_set_color(s.bank[i].name, C_SECOND);

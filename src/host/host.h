@@ -11,9 +11,17 @@
 int host_flash_load_firmware(const char *path);
 uint8_t *host_flash_image(void);                /* the whole 8 MB image (created erased when needed) */
 extern uint32_t host_flash_erases, host_flash_programs;
+/* the firmware update's calls (flash_update_erase / flash_update_program): what flash_lock_state answers (they
+   want FLASH_LOCK_ON), the operations so far, and the faults the tests ask for: host_flash_cut = n cuts the power
+   in the n-th operation from now (left half done, an erase with its first bytes still there; it and all the later
+   ones fail, host_flash_dead says so),
+   host_flash_fail = n makes only the n-th fail */
+extern int host_flash_lock, host_flash_cut, host_flash_fail, host_flash_dead;
+extern uint32_t host_flash_update_ops, host_flash_block_erases;
 
 /* the PC editor asked for the bootloader (plat_enter_bootloader) */
 extern int host_bootloader_requests;
+extern int host_restarts;                       /* and for a plain restart (plat_restart) */
 
 /* time */
 void host_time_advance(uint32_t ms);

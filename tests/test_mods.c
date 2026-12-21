@@ -427,11 +427,117 @@ static void test_live(void)
     mods_set(&m, routes, 0);
 }
 
+/* ---------------------------------------------------------------- picks */
+
+/* `ms` of a tone at `db` (a block's peak), in blocks of 64; db <= -120: silence. The value at the end. */
+static float play_ms(struct mod_state *s, const struct preset_mod *m, float db, float ms)
+{
+    static float buf[128];
+    float a = db <= -120.0f ? 0.0f : powf(10.0f, db / 20.0f);
+    for (int i = 0; i < 128; i++)
+        buf[i] = (i & 2) ? a : -a;
+    float v = s->value;
+    for (int n = (int)(ms * 44.1f / 64.0f + 0.5f); n > 0; n--)
+        v = mod_step(s, m, buf, 64, 500);
+    return v;
+}
+
+static void test_picks(void)
+{
+    struct preset_mod m;
+    struct mod_state s = { 0 };
+    preset_mod_default(&m, MOD_ADSR);                   /* 50 / 250 / 60 % / 400 ms */
+    CHECK(m.thresh == -40, "the ADSR's pick level: -40 dB by default");
+    float v;
+
+    /* an ADSR in PICK mode: each pick a one shot (and a pick on a ringing note: 6 dB over what it came down to) */
+    m.trig = MT_PICK;
+    m.thresh = -40;
+    m.hold = 100;
+    fresh(&s, &m);
+    play_ms(&s, &m, -50, 200);
+    CHECK(s.stage == MST_IDLE, "ADSR, PICK mode: playing under the pick level starts nothing");
+    play_ms(&s, &m, -200, 100);
+    v = play_ms(&s, &m, -20, 25);
+    CHECK(s.stage == MST_ATTACK && v > 0.4f && v < 0.6f, "ADSR, PICK mode: a pick starts the attack (%g at 25 ms)", v);
+    play_ms(&s, &m, -20, 25 + 250 + 100 + 400 + 30);
+    CHECK(s.stage == MST_IDLE, "ADSR, PICK mode: plays through as a one shot while the note still rings");
+    play_ms(&s, &m, -200, 100);
+    play_ms(&s, &m, -20, 200);
+    v = play_ms(&s, &m, -8, 10);                        /* picked again in the decay: a new attack */
+    CHECK(s.stage == MST_ATTACK, "ADSR, PICK mode: a new pick on a ringing note attacks again (%g)", v);
+    fresh(&s, &m);
+    s.edges++;                                          /* a footswitch held: a one shot too */
+    play_ms(&s, &m, -200, 50 + 250 + 100 + 400 + 30);
+    CHECK(s.stage == MST_IDLE, "ADSR, PICK mode: a key plays it as a one shot");
+    m.trig = MT_SHOT;
+    fresh(&s, &m);
+    play_ms(&s, &m, -6, 200);
+    CHECK(s.stage == MST_IDLE, "ADSR in another mode: picks start nothing");
+
+    /* through waveod's format */
+    static struct preset p, q;
+    static uint8_t buf[WVP_MAX];
+    preset_clear(&p, "PICKS");
+    preset_mod_default(&p.mods.m[2], MOD_ADSR);
+    p.mods.m[2].trig = MT_PICK, p.mods.m[2].thresh = -27, p.mods.m[2].retrig = 1;
+    int n = wvp_encode(&p, buf, sizeof buf);
+    int ok = n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && memcmp(&p.mods, &q.mods, sizeof p.mods) == 0;
+    CHECK(ok, "an ADSR in PICK mode kept through waveod's format");
+    CHECK(MOD_TYPES == 5 && MT_PICK == 3, "the PICK mode is 3 (older builds: HOLD), no new type");
+    for (int at = 4; at + 3 <= n;) {
+        unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
+        if (buf[at] == 12)
+            for (unsigned e = 0; e + 32 <= len; e += 32) {
+                const uint8_t *x = buf + at + 3 + e;
+                if (x[0] == 2)
+                    CHECK(x[21] == MT_PICK && x[25] == 1 && x[26] == 0 && (int8_t)x[27] == -27,
+                          "the ADSR's PICK mode in trig, its level in the spare byte 27");
+            }
+        at += 3 + (int)len;
+    }
+
+    /* byte 27: 0 = written before the PICK mode (-40 dB), so 0 dB is written +1; the same vectors as the Studio's
+       studio/tests/test_controls_web.py (wvpreset.py) */
+    static const struct { int8_t thresh; uint8_t byte; } levels[] = { { 0, 1 }, { -1, 0xFF }, { -40, 0xD8 },
+                                                                    { MOD_DB_MIN, 0xC4 } };
+    for (unsigned i = 0; i < sizeof levels / sizeof levels[0]; i++) {
+        p.mods.m[2].thresh = levels[i].thresh;
+        n = wvp_encode(&p, buf, sizeof buf);
+        int byte = -1;
+        for (int at = 4; at + 3 <= n;) {
+            unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
+            if (buf[at] == 12 && len >= 32 && buf[at + 3] == 2)
+                byte = buf[at + 3 + 27];
+            at += 3 + (int)len;
+        }
+        CHECK(byte == levels[i].byte && wvp_decode(buf, (unsigned)n, &q) == 0 && q.mods.m[2].thresh == levels[i].thresh,
+              "pick level %d dB written as %#x (want %#x), read back as %d", levels[i].thresh, byte, levels[i].byte,
+              q.mods.m[2].thresh);
+    }
+    /* read: 0 (older presets) is -40 dB; +1 and any positive byte 0 dB; under MOD_DB_MIN, MOD_DB_MIN */
+    static const struct { uint8_t byte; int8_t thresh; } reads[] = { { 0, -40 }, { 1, 0 }, { 0x7F, 0 }, { 0xD8, -40 },
+                                                                   { 0x80, MOD_DB_MIN } };
+    p.mods.m[2].thresh = -27;
+    n = wvp_encode(&p, buf, sizeof buf);
+    for (unsigned i = 0; i < sizeof reads / sizeof reads[0]; i++) {
+        for (int at = 4; at + 3 <= n;) {
+            unsigned len = (unsigned)buf[at + 1] | (unsigned)buf[at + 2] << 8;
+            if (buf[at] == 12 && len >= 32 && buf[at + 3] == 2)
+                buf[at + 3 + 27] = reads[i].byte;
+            at += 3 + (int)len;
+        }
+        CHECK(wvp_decode(buf, (unsigned)n, &q) == 0 && q.mods.m[2].thresh == reads[i].thresh,
+              "byte 27 = %#x read as %d dB (want %d)", reads[i].byte, q.mods.m[2].thresh, reads[i].thresh);
+    }
+}
+
 void test_mods(void)
 {
     test_shapes();
     test_adsr();
     test_chunk();
+    test_picks();
 }
 
 void test_mods_rig(void)

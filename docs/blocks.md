@@ -38,7 +38,7 @@ struct wvfx_desc {
 - **Parameters** (`struct wvfx_param`):
   - name, min, max, step, default, and the knob word it lives in (0..14, as in a preset slot);
   - a display format: 0 = the number; 0x01..0xC3 = the original's codes, e.g. 0x75 for "Center / R30 / L30";
-    0xF0 / 0xF1 = signed / degrees;
+    0xF0 / 0xF1 = signed / degrees; 0xF2 / 0xF3 = "Off" at the maximum / minimum, Hz otherwise (a high / low cut);
   - the original's tempo-sync flag (`f2`);
   - and what the original's records cannot say: `options` (named values, `"Off\0On\0"`) and `unit` (a template,
     `"%.1f dB"`).
@@ -275,6 +275,12 @@ A module: the guitar as a monophonic synthesizer.
 - **Size:** 15 knobs, 18 KB of state, no buffer.
 
 See docs/synth.md.
+
+## Pro EQ (EQ › EQ)
+
+A module: the global EQ as a block, for any place in the chain. The same eight stages (low cut, low shelf, four
+bands, high shelf, high cut) and level, the same designs and filter; the Q fixed at 0.71 and the switches at the
+knobs' ends, since a slot has 15 knob words. See docs/pro_eq.md.
 
 ## Memory
 

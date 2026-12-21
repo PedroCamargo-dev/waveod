@@ -92,5 +92,12 @@
   "fw.ui.menu_vol": "Volume",
   "fw.ui.global_save_failed": "Controles globais: falha ao gravar",
   "fw.ui.overload_head": "Demais para o processador",
-  "fw.ui.overload_body": "Todos os blocos foram desligados para o som não falhar. Ligue os blocos de novo ou escolha efeitos mais leves."
+  "fw.ui.overload_body": "Todos os blocos foram desligados para o som não falhar. Ligue os blocos de novo ou escolha efeitos mais leves.",
+  "fw.update.title": "ATUALIZAÇÃO DO FIRMWARE",
+  "fw.update.receiving": "RECEBENDO",
+  "fw.update.writing": "GRAVANDO",
+  "fw.update.done": "PRONTO – REINICIANDO",
+  "fw.update.failed": "A ATUALIZAÇÃO FALHOU",
+  "fw.update.keep_on": "Não desligue o pedal.",
+  "fw.update.failed_hint": "Envie a atualização de novo pelo waveod Studio. Desligado e ligado, o pedal espera no modo de atualização: envie por lá."
 }

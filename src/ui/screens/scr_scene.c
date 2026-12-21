@@ -186,7 +186,7 @@ static void refresh_cards(struct ui_ctx *ui)
     /* Bank cards: neutral badge and dimmer border to visually separate from scene keys */
     for (int i = 4; i < 6; i++) {
         home_card_set(&s.hcard[i], "", ui_key_name(i), 0, 0);
-        int col = control_colour(r, i, CM_SCENE);
+        int col = control_colour(r, i, CM_SCENE, 0);
         home_card_badge(&s.hcard[i], col ? theme_led_colour(col) : 0);
         theme_set_border(s.hcard[i].box, C_EDGE);
         theme_set_color(s.hcard[i].name, C_SECOND);

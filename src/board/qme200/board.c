@@ -81,6 +81,14 @@ void plat_enter_bootloader(uint32_t delay_ms)
     system_reset_to_bootloader();
 }
 
+void plat_restart(uint32_t delay_ms)
+{
+    safety_disarm();                        /* the bootloader does not feed a watchdog */
+    plat_set_core_mhz(600, 0);
+    time_delay_ms(delay_ms);
+    system_restart();
+}
+
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 /* filled by tools/mkfw.py (qme200.ld: .drum_pack) */
 extern const uint8_t __drum_pack_start[];

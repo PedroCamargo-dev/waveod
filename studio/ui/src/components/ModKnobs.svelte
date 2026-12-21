@@ -4,7 +4,7 @@
     ENVELOPE   Sensibilidade, Ataque, Retorno
     SEQUÊNCIA  Sincronia, Velocidade, Passos, Deslize
     ADSR       Modo (a list), Ataque, its Curva, Decaimento, its Curva, Sustentação, Duração (ONE SHOT), Retorno, its
-               Curva, Redisparo (a list)
+               Curva, Redisparo (a list), Nível da palhetada (PALHETADA mode: picks over it play it)
   Velocidade, Ataque and Retorno turn on a log scale (0,05..20 Hz, 1..2000 / 10..5000 ms, an ADSR's times 0..10 s: a
   linear one would spend the knob on the slow end). While synced, Velocidade shows the rate the division gives at the preset's tempo, dimmed;
   turning it frees the rate from there. Double click = the pedal's starting value (modDefault); on the value, one typed
@@ -15,6 +15,7 @@
   import * as C from '../lib/controls';
   import * as W from '../lib/modwave';
   import { num, t } from '../lib/i18n.svelte';
+  import { studio } from '../lib/store.svelte';
   import type { ModSettings, Param } from '../lib/types';
 
   let { m, bpm }: { m: ModSettings; bpm: number } = $props();
@@ -86,7 +87,9 @@
           set: (v) => (m.glide = Math.round(clamp(v, 0, 100))), reset: () => (m.glide = 0) },
       );
     } else if (m.type === 'adsr') {
-      const a = C.adsrOf(m), trigs = C.MOD_TRIGS.map((x) => x.label);
+      // Pick (protocol 25) only for a pedal that plays it, or when it is already set
+      const modes = C.MOD_TRIGS.filter((x) => x.id !== 'pick' || studio.canPick || C.adsrOf(m).trig === 'pick');
+      const a = C.adsrOf(m), trigs = modes.map((x) => x.label);
       const time = (name: string, key: 'attack' | 'decay' | 'hold' | 'release', v: number) => out.push({
         p: param(name, tpos(v), 0, LOG, 1, tpos(A[key] ?? 0), ms(v)),
         set: (u) => (m[key] = Math.round(tval(u))), reset: () => (m[key] = A[key] ?? 0),
@@ -98,9 +101,9 @@
         reset: () => { const c = C.adsrOf(m).curve; c[i] = 0; m.curve = c; },
       });
       out.push({
-        p: param(t('mod.knob_trig'), Math.max(0, C.MOD_TRIGS.findIndex((x) => x.id === a.trig)), 0, 2, 1, 0,
-                 C.MOD_TRIGS.find((x) => x.id === a.trig)?.label ?? '?', trigs),
-        set: (v) => (m.trig = C.MOD_TRIGS[Math.round(clamp(v, 0, 2))].id), reset: () => (m.trig = 'hold'),
+        p: param(t('mod.knob_trig'), Math.max(0, modes.findIndex((x) => x.id === a.trig)), 0, modes.length - 1, 1, 0,
+                 modes.find((x) => x.id === a.trig)?.label ?? '?', trigs),
+        set: (v) => (m.trig = modes[Math.round(clamp(v, 0, modes.length - 1))].id), reset: () => (m.trig = 'hold'),
       });
       time(t('mod.knob_attack'), 'attack', a.attack);
       curve(t('mod.knob_curve_a'), 0);
@@ -108,7 +111,12 @@
       curve(t('mod.knob_curve_d'), 1);
       out.push({ p: param(t('mod.knob_sustain'), a.sustain, 0, 100, 1, A.sustain ?? 60, `${a.sustain}%`),
                  set: (v) => (m.sustain = Math.round(clamp(v, 0, 100))), reset: () => (m.sustain = A.sustain ?? 60) });
-      if (a.trig === 'shot') time(t('mod.knob_hold'), 'hold', a.hold);
+      if (a.trig === 'pick') {
+        const th = C.pickOf(m).thresh;
+        out.push({ p: param(t('mod.knob_pick'), th, C.MOD_DB_MIN, 0, 1, -40, `${th} dB`),
+                   set: (v) => (m.thresh = Math.round(clamp(v, C.MOD_DB_MIN, 0))), reset: () => (m.thresh = -40) });
+      }
+      if (a.trig === 'shot' || a.trig === 'pick') time(t('mod.knob_hold'), 'hold', a.hold);
       time(t('mod.knob_release'), 'release', a.release);
       curve(t('mod.knob_curve_r'), 2);
       const retrigs = [t('mod.retrig_here'), t('mod.retrig_zero')];

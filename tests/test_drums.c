@@ -20,11 +20,6 @@
 
 static void test_drums_user(void);
 
-/* model/settings.c and model/globals.c are not in the tests: what model/drum_user.c calls of them */
-static int touched;
-void settings_touch(void) { touched++; }
-void globals_touch(void) { touched++; }
-
 void test_drums(void)
 {
     CHECK(drums_init(plat_drum_pack()) == 0 && drums_available(), "the firmware's drum pack");

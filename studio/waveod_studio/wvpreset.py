@@ -16,18 +16,28 @@ ROUTE_MODES = ('série', 'paralelo', 'dual L/R')
 # modulators (chunk 12; the control table's keys MOD 1-4 follow them)
 MOD_COUNT, MOD_STEPS, MOD_BYTES = 4, 16, 32
 MOD_TYPES = ('off', 'lfo', 'env', 'seq', 'adsr')
+MOD_DB_MIN = -60                                    # the lowest pick level (an ADSR's thresh), dB
 MOD_SHAPES = ('sine', 'triangle', 'square', 'saw up', 'saw down', 'random', 'smooth')
-MOD_TRIGS = ('hold', 'latch', 'shot')               # ADSR: gate held / a press opens, the next closes / plays through
+MOD_TRIGS = ('hold', 'latch', 'shot', 'pick')       # ADSR: gate held / a press opens, the next closes / plays through /
+                                                    # each pick over thresh plays it through
 
 
 def mod_default(type_):
     """a modulator as the pedal starts one of that type (preset_mod_default): 1 Hz sine, 10 / 200 ms, 8 steps rising;
-    an ADSR 50 / 250 / 60 % / 400 ms, HOLD, straight stages"""
+    an ADSR 50 / 250 / 60 % / 400 ms, HOLD, straight stages, its pick level -40 dB"""
     adsr = type_ == 'adsr'
     return dict(type=type_, shape='sine', sync=0, rate=1.0, steps=8, phase=0, glide=0, sens=0,
                 attack=50 if adsr else 10, release=400 if adsr else 200,
                 step=[i % 8 * 100 // 7 for i in range(MOD_STEPS)],
-                decay=250, hold=0, sustain=60, trig='hold', curve=[0, 0, 0], retrig=0)
+                decay=250, hold=0, sustain=60, trig='hold', curve=[0, 0, 0], retrig=0,
+                thresh=-40)
+
+
+def pick_byte(thresh):
+    """an ADSR's pick level (dB) as byte 27 of its entry stores it (signed): 0 there means "written before the PICK
+    mode" (-40 dB), so 0 dB is written +1, which every reader clamps to 0 dB (wv_preset.c wvp_encode)"""
+    t = max(MOD_DB_MIN, min(0, int(thresh)))
+    return t if t < 0 else 1
 
 
 class FormatError(ValueError):
@@ -171,8 +181,8 @@ class Preset:
         """The modulators (waveod/src/fw/preset_format.h struct preset_mod): MOD_COUNT dicts (type 'off' when
         unused): type, shape, sync (0 = rate in Hz, 1..11 = note division + 1), rate, steps, phase, glide, sens,
         attack, release, step (MOD_STEPS values 0..100); an ADSR's decay, hold (ms), sustain (0..100), trig
-        (MOD_TRIGS), curve ([attack, decay, release], -100..100) and retrig (1 = from 0) are stored instead of the
-        steps (the others keep mod_default's)."""
+        (MOD_TRIGS), curve ([attack, decay, release], -100..100), retrig (1 = from 0) and thresh (dB, the PICK mode's
+        level) are stored instead of the steps (the others keep mod_default's)."""
         out = [mod_default('off') for _ in range(MOD_COUNT)]
         b = self.chunk(MODS) or b''
         for at in range(0, len(b) - MOD_BYTES + 1, MOD_BYTES):
@@ -186,6 +196,9 @@ class Preset:
                 dec, hold, sus, trig, ca, cd, cr, retrig = struct.unpack_from('<HHBBbbbB', b, at + 16)
                 m.update(decay=dec, hold=hold, sustain=min(sus, 100), trig=MOD_TRIGS[trig] if trig < len(MOD_TRIGS)
                          else 'hold', curve=[max(-100, min(100, c)) for c in (ca, cd, cr)], retrig=int(retrig != 0))
+                thresh = struct.unpack_from('<b', b, at + 27)[0]
+                if thresh:                      # 0: written before the PICK mode; 0 dB is written +1 (pick_byte)
+                    m['thresh'] = max(MOD_DB_MIN, min(0, thresh))
             else:
                 m['step'] = list(b[at + 16:at + 16 + MOD_STEPS])
             out[i] = m
@@ -204,8 +217,8 @@ class Preset:
                 d = mod_default('adsr')
                 d.update(m)
                 curve = (list(d['curve']) + [0, 0, 0])[:3]
-                body += struct.pack('<HHBBbbbB6x', d['decay'], d['hold'], d['sustain'], MOD_TRIGS.index(d['trig']),
-                                    *curve, 1 if d['retrig'] else 0)
+                body += struct.pack('<HHBBbbbBxb4x', d['decay'], d['hold'], d['sustain'], MOD_TRIGS.index(d['trig']),
+                                    *curve, 1 if d['retrig'] else 0, pick_byte(d['thresh']))
             else:
                 body += bytes((list(m['step']) + [0] * MOD_STEPS)[:MOD_STEPS])
         self.chunks = [(t, b) for t, b in self.chunks if t != MODS]

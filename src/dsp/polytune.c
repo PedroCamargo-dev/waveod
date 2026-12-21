@@ -1,5 +1,6 @@
 #include "dsp/polytune.h"
 #include "dsp/pitch.h"
+#include "dsp/halfband.h"
 #include <string.h>
 
 #define MIN_FRAMES  12                          /* readings a string needs (0.14 s) */
@@ -33,29 +34,10 @@ static const unsigned char PART[POLYTUNE_STRINGS] = { POLYTUNE_PART_TRY };
 #else
 static const unsigned char PART[POLYTUNE_STRINGS] = { 2, 2, 2, 2, 2, 2 };
 #endif
-/* the pyramid's half-band (shifter/mrv_tab.h MV_HBC, tools/gen_mrv.py: two paths of all-passes in z^2, stopband
-   -70 dB, the transition a tenth of the high rate) */
-static const float HBC[4] = { 0.0798664262f, 0.283829345f, 0.545323651f, 0.834411891f };
-
-static inline float ap(float c, float x, float *st)
-{
-    const float y = c * (x - st[1]) + st[0];
-    st[0] = x;
-    st[1] = y;
-    return y;
-}
-
-/* 2n samples -> n */
+/* the pyramid's half-band (dsp/halfband.h) */
 static void down(float *st, const float *x, float *y, int n)
 {
-    for (int i = 0; i < n; i++) {
-        float a = x[2 * i + 1], b = x[2 * i];
-        a = ap(HBC[0], a, st);
-        b = ap(HBC[1], b, st + 2);
-        a = ap(HBC[2], a, st + 4);
-        b = ap(HBC[3], b, st + 6);
-        y[i] = 0.5f * (a + b);
-    }
+    halfband_down(st, x, y, n);
 }
 
 /* atan(t), |t| <= 1 (error < 2e-5 rad) */

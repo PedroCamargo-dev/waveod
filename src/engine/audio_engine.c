@@ -13,6 +13,7 @@
 #include "engine/overload.h"
 #include "engine/scope.h"
 #include "platform/audio.h"
+#include "platform/sdram.h"                 /* the main loop's setters: SDRAM, not ITCM */
 #include "platform/time.h"
 #include "usb/usb_audio.h"
 #include <string.h>
@@ -20,6 +21,7 @@
 #define FULL_SCALE      980586112.0f        /* 0x4E69CA3A in the original loop */
 #define IN_SCALE        (1.0f / FULL_SCALE)
 #define CONV_SCALE      2147483648.0f       /* the converters' full scale: a sample of 1.0 is 6.8 dB below it */
+#define PRESET_RMS_K    (AUDIO_FRAMES / (44100.0f * 0.3f))  /* the PRESET meter's mean square: 300 ms, per block */
 #define GAIN_STEP       0.01f               /* input / AUX gain change per block (DAT_00032230) */
 #define AUX_STEP        0.125f              /* AUX IN leaving / joining the outputs, per block (12 ms in all) */
 #define SUSPEND_WAIT_MS 30
@@ -74,8 +76,15 @@ static struct {
     volatile uint8_t usb_rec_aux, usb_rec_wet[2];
     float preset_l, preset_r;               /* preset volume / pan: targets and current gains */
     float level_l, level_r;
-    float master;                           /* MASTER, target */
-    float out_gain;                         /* MASTER x output fade x full scale, current */
+    float preset_ms;                        /* the preset's mean square, 300 ms (the PRESET meter) */
+    /* MASTER, the jacks' volumes and the outputs MASTER scales, main loop -> interrupt as one: the main loop fills
+       the copy the interrupt is not reading, then flips `jacks_at` (as cabir_poll hands over its spectra), so a
+       block never meets a new mask with an old knob or volume */
+    struct engine_jacks jacks[2];
+    volatile uint8_t jacks_at;
+    float out_l, out_r, out_s;              /* L / R: (MASTER) x volume x output fade x full scale, FX send: (MASTER) x
+                                               volume x full scale; current */
+    float jret;                             /* the FX return's volume, current */
     float fade;                             /* the chain's output, 0..1, ramps in after a resume */
     float out_fade;                         /* the output, 0..1: down with the chain, up while a tail rings */
     struct spill spill[SPILL_TAILS];
@@ -91,6 +100,7 @@ static struct {
     float spill_mix[2 * AUDIO_FRAMES];      /* the tails' sum, added after the preset level */
     volatile uint8_t no_cab;                /* CAB_OFF_x */
     volatile uint8_t eq_on;
+    volatile uint8_t eq_outs;               /* the outputs the global EQ is on: GEQ_OUT_* bits */
     float eq_params[EQ_PARAMS];
     struct global_eq eq;
     struct biquad_state in_state[2], out_state[2], send_state[2];
@@ -119,6 +129,17 @@ static struct {
     volatile uint8_t sec_reset;             /* main loop -> interrupt */
     uint64_t sec_sum[ENGINE_SECTIONS];
 } eng;
+
+static inline float sqrt_f(float x)
+{
+#if defined(__arm__)
+    float r;
+    __asm__("vsqrt.f32 %0, %1" : "=t"(r) : "t"(x));    /* (no sqrtf in the firmware's libm) */
+    return r;
+#else
+    return __builtin_sqrtf(x);
+#endif
+}
 
 /* the cycles since the last mark go to section `s` */
 static inline void mark(int s)
@@ -152,7 +173,9 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     memset(&eng, 0, sizeof eng);
     eng.chain = chain;
     eng.cycles_to_ms = core_hz ? 1000.0f / (float)core_hz : 0.0f;
-    eng.master = 0.5f;
+    eng.jacks[0] = (struct engine_jacks){ .master = 0.5f, .ret = 1.0f, .out = { 1.0f, 1.0f, 1.0f }, .knob = 3 };
+    eng.jret = 1.0f;
+    eng.out_s = FULL_SCALE;                 /* the send has no fade in: as it always went out */
     eng.preset_l = eng.preset_r = 1.0f;
     eng.in_target = eng.in_gain = 1.0f;
     eng.aux_target = eng.aux_gain = 0.5f;
@@ -161,6 +184,7 @@ void engine_init(struct chain *chain, uint32_t core_hz)
     for (int k = 0; k < EQ_PARAMS; k++)
         eng.eq_params[k] = eq_param_ranges[k].def;
     global_eq_init(&eng.eq);
+    eng.eq_outs = GEQ_OUT_DEFAULT;
     eng.extra[0] = eng.fx_send;
     eng.extra[1] = eng.fx_return;
     eng.extra[2] = eng.aux_row;
@@ -202,9 +226,43 @@ void engine_set_global_eq(int on, const float params[EQ_PARAMS])
     eng.eq_on = (uint8_t)(on != 0);
 }
 
-void engine_set_master(float linear)
+void engine_set_global_eq_outs(unsigned outs)
 {
-    eng.master = linear < 0 ? 0 : linear > 1 ? 1 : linear;
+    eng.eq_outs = (uint8_t)(outs & GEQ_OUT_ALL);
+}
+
+static inline float unit(float v)
+{
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+/* the jacks' copy the interrupt is not reading becomes `j`, then the one it reads (from its next block) */
+SDRAM_FUNC static void jacks_put(const struct engine_jacks *j)
+{
+    int spare = !eng.jacks_at;
+    struct engine_jacks *d = &eng.jacks[spare];
+    d->master = unit(j->master);
+    d->ret = unit(j->ret);
+    for (int k = 0; k < 3; k++)
+        d->out[k] = unit(j->out[k]);
+    d->knob = (uint8_t)(j->knob & 7u);
+    __asm__ volatile("" ::: "memory");      /* written before the flip */
+    eng.jacks_at = (uint8_t)spare;
+    if (!eng.stats.blocks)                  /* no block yet: the send starts at its level (it has no fade in), not
+                                               ramping down from full scale over the first block */
+        eng.out_s = (d->knob & 4u ? d->master * d->master : 1.0f) * d->out[2] * FULL_SCALE;
+}
+
+SDRAM_FUNC void engine_set_master(float linear)
+{
+    struct engine_jacks j = eng.jacks[eng.jacks_at];
+    j.master = linear;
+    jacks_put(&j);
+}
+
+SDRAM_FUNC void engine_set_jacks(const struct engine_jacks *j)
+{
+    jacks_put(j);
 }
 
 void engine_set_preset_level(uint8_t volume, int8_t pan)
@@ -328,30 +386,32 @@ int engine_tuner_gap(void)
 }
 
 /* what engine_stats took since the editor last asked (engine_meters_take) */
-static struct { float in, out, worst; } held;
+static struct { float in, out, preset, worst; } held;
 
 static void hold(const struct engine_stats *st)
 {
     held.in = st->in_peak > held.in ? st->in_peak : held.in;
     held.out = st->out_peak > held.out ? st->out_peak : held.out;
+    held.preset = st->preset_rms > held.preset ? st->preset_rms : held.preset;
     held.worst = st->worst_ms > held.worst ? st->worst_ms : held.worst;
 }
 
-void engine_meters_take(float *in_peak, float *out_peak, float *worst_ms)
+void engine_meters_take(float *in_peak, float *out_peak, float *preset_rms, float *worst_ms)
 {
     struct engine_stats now = eng.stats;    /* and what the screen has not taken yet */
     hold(&now);
     *in_peak = held.in;
     *out_peak = held.out;
+    *preset_rms = held.preset;
     *worst_ms = held.worst;
-    held.in = held.out = held.worst = 0;
+    held.in = held.out = held.preset = held.worst = 0;
 }
 
 void engine_stats(struct engine_stats *out)
 {
     *out = eng.stats;
     hold(out);
-    eng.stats.in_peak = eng.stats.out_peak = 0;
+    eng.stats.in_peak = eng.stats.out_peak = eng.stats.preset_rms = 0;
     eng.stats.out_peak_l = eng.stats.out_peak_r = 0;
     eng.stats.worst_ms = 0;
 }
@@ -407,11 +467,14 @@ static float approach(float cur, float target, float step)
 }
 
 /* converters -> io (guitar on both sides), FX return, AUX IN; FUN_00031E18 up to the chain */
-static float read_inputs(const int32_t *in, int frames)
+static float read_inputs(const int32_t *in, int frames, float ret_vol)
 {
     eng.in_gain = approach(eng.in_gain, eng.in_target, GAIN_STEP);
     eng.aux_gain = approach(eng.aux_gain, eng.aux_target, GAIN_STEP);
     float gin = eng.in_gain * IN_SCALE, gaux = eng.aux_gain * IN_SCALE;
+    /* the FX return's own volume (model/io_volume.h), ramped over the block; at 1 the words are the original's */
+    float r0 = eng.jret, dr = (ret_vol - r0) / (float)frames;
+    eng.jret = ret_vol;
     float pair[2 * AUDIO_FRAMES], *aux_in = eng.aux_in, *aux_row = eng.aux_row;
     int32_t words[AUDIO_FRAMES * AUDIO_IN_WORDS];
     if (frames == AUDIO_FRAMES) {                   /* the block's words in bursts to the stack, read from there */
@@ -421,8 +484,9 @@ static float read_inputs(const int32_t *in, int frames)
     for (int f = 0; f < frames; f++) {
         const int32_t *p = in + f * AUDIO_IN_WORDS;
         int32_t w0 = p[0], w1 = p[1], w2 = p[2], w3 = p[3], w4 = p[4], w5 = p[5];   /* one pass over the DMA words */
+        float vr = r0 + dr * (float)(f + 1);
         pair[2 * f] = (float)(w3 / 2 - w0 / 2) * gin;               /* guitar, differential */
-        pair[2 * f + 1] = (float)(w4 / 2 - w1 / 2) * IN_SCALE;      /* FX return */
+        pair[2 * f + 1] = (float)(w4 / 2 - w1 / 2) * (IN_SCALE * vr);   /* FX return */
         aux_in[2 * f] = (float)-w2 * gaux;
         aux_in[2 * f + 1] = (float)-w5 * gaux;
         aux_row[2 * f] = (float)-w2 * IN_SCALE;     /* a row takes the jack whatever the AUX level, as the return */
@@ -660,7 +724,7 @@ static void post_chain(int frames, int spill)
     eng.rec_gain = approach(eng.rec_gain, eng.rec_target, GAIN_STEP);
     float gr = eng.rec_gain * FULL_SCALE, aux = eng.usb_rec_aux ? 1.0f : 0.0f;
     int wet_l = eng.usb_rec_wet[0], wet_r = eng.usb_rec_wet[1];
-    float *rec = eng.usb_rec;
+    float *rec = eng.usb_rec, sq = 0.0f;
     for (int f = 0; f < frames; f++) {
         float *r = rec + USB_REC_CHANNELS * f;
         float al = aux_in[2 * f] * aux, ar = aux_in[2 * f + 1] * aux;
@@ -670,7 +734,15 @@ static void post_chain(int frames, int spill)
         r[1] = (ar + rr) * gr;
         r[2] = (al + xl) * FULL_SCALE;
         r[3] = (ar + xr) * FULL_SCALE;
+        sq += xl * xl + xr * xr;                    /* the PRESET meter: the preset alone, at its own level */
     }
+    /* its mean square over 300 ms, then the RMS on the DAC's scale with MASTER at 100 % (as the OUT meter's) */
+    eng.preset_ms += (sq / (2.0f * (float)frames) - eng.preset_ms) * PRESET_RMS_K;
+    if (eng.preset_ms < 1e-14f)                     /* -140 dB: 0, not a tail of subnormals stuck short of it */
+        eng.preset_ms = 0.0f;
+    float rms = sqrt_f(eng.preset_ms) * (FULL_SCALE / CONV_SCALE);
+    if (rms > eng.stats.preset_rms)
+        eng.stats.preset_rms = rms;
     mark(ESEC_LEVEL);
 
     #ifdef WAVEOD_ENABLE_LOOPER_DRUM
@@ -679,7 +751,7 @@ static void post_chain(int frames, int spill)
     int eq_tap = scope_target() == SCOPE_EQ;        /* the analyser on the global EQ screen: its input and output */
     if (eq_tap)
         memcpy(eng.eq_in, eng.io, sizeof(float) * 2 * (unsigned)frames);
-    global_eq_process(&eng.eq, eng.io, frames, eng.eq_params, eng.eq_on);
+    global_eq_run(&eng.eq, eng.io, eng.fx_send, frames, eng.eq_params, eng.eq_on, eng.eq_outs);
     if (eq_tap)
         scope_push(eng.eq_in, 2, eng.io, 2, frames);
     mark(ESEC_EQ);
@@ -718,7 +790,8 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     }
     eng.sec_t = t0;
 
-    float in_peak = read_inputs(in, frames);
+    const struct engine_jacks jk = eng.jacks[eng.jacks_at];    /* MASTER and the volumes, one snapshot a block */
+    float in_peak = read_inputs(in, frames, jk.ret);
     mark(ESEC_SPREAD);
     #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_block(eng.io, frames);
@@ -786,17 +859,26 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     float out_to = 0.0f;
     if ((eng.want_run || eng.spill_on || spill) && !eng.mute)
         out_to = eng.out_fade + 0.25f > 1.0f ? 1.0f : eng.out_fade + 0.25f;
-    float target = eng.master * eng.master * out_to * FULL_SCALE;   /* the original squares the MASTER knob */
+    /* MASTER (the original squares the knob) on the outputs it turns, then each output's own volume; with the
+       knob on L and R and both volumes at 1 these are the original's gains */
+    float k = jk.master * jk.master;
+    unsigned knob = jk.knob;
+    float kb = k * out_to * FULL_SCALE, nb = out_to * FULL_SCALE;
+    float tl = (knob & 1u ? kb : nb) * jk.out[0], tr = (knob & 2u ? kb : nb) * jk.out[1];
+    float ts = (knob & 4u ? k : 1.0f) * jk.out[2] * FULL_SCALE;
     if (latency_quiet())
-        target = 0.0f;
-    float step = (target - eng.out_gain) / (float)frames, g = eng.out_gain, out_peak = 0, out_peak_l = 0, out_peak_r = 0;
+        tl = tr = 0.0f;
+    float gl = eng.out_l, gr = eng.out_r, gs = eng.out_s, out_peak = 0, out_peak_l = 0, out_peak_r = 0;
+    float sl = (tl - gl) / (float)frames, sr = (tr - gr) / (float)frames, ss = (ts - gs) / (float)frames;
     const float *io = eng.io, *send = eng.fx_send;
     for (int f = 0; f < frames; f++) {               /* straight to the DMA buffer: the stores are buffered */
-        g += step;
-        float l = io[2 * f] * g, r = io[2 * f + 1] * g;
+        gl += sl;
+        gr += sr;
+        gs += ss;
+        float l = io[2 * f] * gl, r = io[2 * f + 1] * gr;
         int32_t *o = out + f * AUDIO_OUT_WORDS;
         o[0] = to_dac(l);
-        o[1] = to_dac(send[2 * f] * FULL_SCALE);
+        o[1] = to_dac(send[2 * f] * gs);
         o[2] = to_dac(r);
         o[3] = 0;
         /* after level, MASTER, mute (VMAXNM: no flags); the channels apart for the OUT L / OUT R meters */
@@ -805,7 +887,9 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
         out_peak_l = __builtin_fmaxf(out_peak_l, al);
         out_peak_r = __builtin_fmaxf(out_peak_r, ar);
     }
-    eng.out_gain = target;
+    eng.out_l = tl;
+    eng.out_r = tr;
+    eng.out_s = ts;
     eng.fade = fade_to;
     eng.out_fade = out_to;
     mark(ESEC_DAC);

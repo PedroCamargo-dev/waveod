@@ -28,6 +28,7 @@
   "studio.status.firmware": "Firmware {version}",
   "studio.status.protocol": "Protokoll {n}",
   "studio.status.meters_title": "Eingangs- und Ausgangspegel des Pedals (-48 bis 0 dBFS) und die DSP-Last, wie in seiner oberen Leiste",
+  "studio.status.preset_meter_title": "Der Pegel des Presets: sein RMS über 300 ms, mit der Preset-Lautstärke, vor dem Ausgangs-EQ und MASTER, auf der Skala von OUT mit MASTER auf 100 %. Ein Mittelwert: die Spitzen einer Gitarre liegen 10 dB oder mehr darüber, Übersteuerung zeigt OUT",
   "studio.status.cpu_title": "Temperatur und Takt der CPU, wie unter GLOBAL › SYSTEM",
   "studio.status.mem_title": "Der Speicher der Effekte: der vollste der vier Bereiche, für das laufende Preset",
   "studio.status.pool_code": "Code",

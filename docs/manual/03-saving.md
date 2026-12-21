@@ -65,8 +65,11 @@ While this screen is open, the buttons and footswitches work for it only.
 | **DRUM**, **GLOBAL**, **EXP**, **Knob 3**, the external footswitches | Nothing. |
 
 When the preset is saved, the button shows `Saving...` for a moment, a message such as `Preset saved to 01A` appears,
-and you go back to the screen you came from. The save button's dot goes away. The next time you turn the pedal on, it
-starts on the preset you saved last.
+and you go back to the screen you came from. The save button's dot goes away.
+
+The next time you turn the pedal on, it starts on the preset that was playing when you turned it off, saved or not:
+the pedal remembers a preset once it has played for 3 seconds, however you chose it. Unsaved changes are not kept;
+the preset starts as it was last saved.
 
 If the pedal cannot write the preset, a message says so and the save screen stays open. The message points to
 `About` for the details (Settings › `About` › `Diagnostics`, see [`About`](12-global.md#about)): leave the save screen

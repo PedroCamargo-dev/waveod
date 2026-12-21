@@ -237,6 +237,10 @@ As mesmas cores valem em qualquer modo para um footswitch que você mesmo config
 um bloco, ou que chama uma cena, faz o que as linhas dos modos Stomp e Cenas dizem; um que dispara um modulador fica
 magenta enquanto o modulador está tocando ([Disparando um ADSR](08-modulators.md#disparando-um-adsr)).
 
+Uma cor que você deu a um footswitch fica no lugar das cores acima enquanto a luz dele está acesa (menos no
+footswitch de um preset e em `Pedal side A/B`), e a segunda função dele pode ter uma cor própria
+([Nome e cor](07-controls.md#nome-e-cor)).
+
 A luz de um footswitch de bloco tem a cor da categoria do bloco (ou a cor que você deu ao footswitch). Essas nem
 sempre são as cores dos blocos na tela:
 

@@ -72,6 +72,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 | `waveod_studio/usb/htmidi.py` | the editor protocol's SysEx packets, LZO, Windows MIDI ports (winmm) |
 | `waveod_studio/usb/coremidi.py` | the pedal's MIDI ports on macOS (CoreMIDI through ctypes); `htmidi` uses it there |
 | `waveod_studio/usb/qmeupdate.py` | firmware upload through the bootloader |
+| `waveod_studio/usb/fastupdate.py` | firmware update written by a pedal that runs waveod (`docs/update.md`) |
 | `waveod_studio/emulated.py` | the emulated pedal (`../tools/emu.py` + `../tools/check_editor.py`'s USB host) |
 | `waveod_studio/shot.py` | window screenshots (`--shot out.png`) |
 | `waveod_studio/webapp.py` | the new interface's window (pywebview) and the calls its page makes |
@@ -134,7 +135,8 @@ table editor, with the classic one's rules (`lib/controls.ts` follows `controls.
 pedal's, not `controls.py`'s) and the pedal's screens' groups and words (`lib/ctlgroups.ts` ports `model/control.c`'s sources and
 `scr_controls.c`'s rows; `tests/ctlgroups_ts.mjs` runs `tests/test_controls.c`'s cases on it). The footswitch map on
 the left (or the picked action's destination), the picked key's screen on the right: its rows, chips, Add an action,
-the Every preset / This preset / Nothing here pill, Second function, Name and colour. The modulators
+the Every preset / This preset / Nothing here pill, Second function, Name and colour (and Second name and colour
+while the second function is on). The modulators
 MOD 1-4: each drawn as the pedal plays it (`lib/modwave.ts` follows `../src/engine/modulators.c`; the key list shows
 a thumbnail). An LFO's shape over two cycles (the random ones: the values it takes after the preset loads) with its
 start phase, picked from thumbnails of the seven shapes; an envelope following two plucked notes, so attack, release
@@ -159,9 +161,11 @@ it runs at, loudness, the weights' CRC); a `.nam` goes into a slot after a sheet
 (red when it holds something), with the 48 kHz / 44.1 kHz choice for captures trained at 48 kHz.
 
 **Pedal**: which waveod the pedal runs, what its places and store hold, its latency test (protocol 4: a cable from
-an output back into the input, or what the active preset adds), and the firmware update (`usb/qmeupdate.py`, like
-the original editor). The update takes the port from the connection, reboots a running pedal into its bootloader,
-sends the four sections with the progress in packets (cancellable), logs every message to
+an output back into the input, or what the active preset adds), and the firmware update. The update takes the port from the connection. A pedal that runs a waveod with its
+own update (`usb/fastupdate.py`, `../docs/update.md`) is sent the sections its flash does not hold and writes
+them itself, in seconds (cancellable until the writing begins). Any other, and one where that did not work, is
+rebooted into its bootloader and sent the four sections with the progress in packets (`usb/qmeupdate.py`, like
+the original editor; cancellable). Either way it logs every message to
 `%APPDATA%\waveodStudio\update-*.log` and lets the connection find the pedal again. The waiting screen offers it
 too when the pedal does not answer (stuck in its bootloader, another firmware) or runs an older waveod.
 `tests/test_update.py` runs it against a simulated bootloader. **Flash copy** (the same screen, read only): the whole 8 MB or the bootloader into a file, with

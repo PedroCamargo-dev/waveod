@@ -16,6 +16,21 @@
  *     the fraction carried to the next.
  * Running status is kept; a real-time byte may come anywhere. The editor protocol gets the USB port's bytes.
  *
+ * waveod's: a cable from the TRS output back to the TRS input (players do it so that a MIDI out link's message
+ * plays the pedal's own MIDI links) would send every message round for ever through the thru, each trip acting
+ * again and each link adding one more. So:
+ *   - a message coming in on TRS that just went out on it (a real-time byte: one that was just passed on from
+ *     USB) makes the pedal ask: a short SysEx of its own (F0 7D 'W' 'V' + a number, which no device answers)
+ *     sent on TRS. Back on the input, the cable is a loop; it is asked again while it is (every 250 ms) and the
+ *     loop is over 1 s after the last answer. Without a loop that is one unanswered SysEx a second at most, only
+ *     while such messages come (the same message twice within half a second). A loop through another device
+ *     that does not pass SysEx on is not seen;
+ *   - while the cable is a loop nothing received on TRS is passed on; a message the pedal had passed on is
+ *     dropped when it is back (it was taken where it came in), one of its own (a MIDI out link's) acts, once;
+ *     real-time bytes received there are dropped;
+ *   - links answering links round the cable end after 8 trips;
+ *   - a clock is never passed on to an output the pedal sends its own clock on (loop or not).
+ *
  * Main loop, except the clock timer's function.
  */
 #pragma once
@@ -41,6 +56,8 @@ struct midi_handlers {
 struct midi_stats {
     uint32_t in[MIDI_PORTS];                        /* messages received */
     uint32_t clocks_out;
+    uint32_t looped;                                /* messages back through a cable loop (below) */
+    uint32_t dropped;                               /* MIDI out messages a chain of links was ended at */
 };
 
 void midi_init(const struct midi_handlers *h);

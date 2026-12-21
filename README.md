@@ -101,6 +101,9 @@ modulators, set the global options, and profile the CPU cost of every block. Eac
 - **Preset packs** (Presets › Export… / Import…): a `.wvpack` file with a preset and the NAM captures, IRs and
   effect modules it uses; importing shows where each one goes on this pedal before anything is written. See
   [docs/preset_pack.md](docs/preset_pack.md).
+- **The original firmware's presets** (Presets › Import…): the `.prst` files the original editor exports, with a
+  list of what each block becomes on this pedal before anything is written. See
+  [docs/native_presets.md](docs/native_presets.md).
 - **TONE3000** (NAM and IRs › Browse TONE3000): pick a NAM capture or an IR in the
   [TONE3000](https://www.tone3000.com) catalog, in a window of the Studio, and write it to a slot after the usual
   confirmation; the creator and license come with it. Powered by TONE3000. See [docs/tone3000.md](docs/tone3000.md).
@@ -172,6 +175,7 @@ Windows" component, or `WAVEOD_HOST_CC`) and Python 3 for the tools. Clone with 
 cmake --preset fw   && cmake --build --preset fw      # build/fw/waveod.elf (and waveod.map)
 cmake --preset host && cmake --build --preset host    # build/host/waveod-sim.exe, build/host/waveod-tests.exe
 build/host/waveod-tests blobs/QME-200_FW_USB_V1.2.2.bin
+build/host/waveod-engine-tests                        # the audio path through the real engine
 python tools/mkfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod.bin
 python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin out/QME-200_waveod_ports.bin   # the stock effects on the ports
 ```

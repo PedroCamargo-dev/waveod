@@ -1,6 +1,7 @@
 <script lang="ts">
   // The connection along the bottom: where the link stands, and once connected the device, its firmware, the way it
-  // is reached and the editor protocol it speaks; then the pedal's IN / OUT meters and DSP load, as on its top bar.
+  // is reached and the editor protocol it speaks; then the pedal's IN / PRESET / OUT meters and DSP load, as on its
+  // top bar.
   import { t, type MsgKey } from '../lib/i18n.svelte';
   import { studio } from '../lib/store.svelte';
   import { reamp } from '../lib/reamp.svelte';
@@ -26,6 +27,8 @@
     return () => meters.stop();
   });
   const SEGS = Array.from({ length: 24 }, (_, k) => k);     // 2 dB each, -48..0 dBFS (top_bar.c)
+  // as the pedal's top bar: IN, PRESET (the preset's RMS before MASTER, from a firmware that sends it), OUT
+  const LEVELS = [{ name: 'IN', i: 0 }, { name: 'PRESET', i: 1 }, { name: 'OUT', i: 2 }];
   const lit = $derived(meters.level.map((v) => Math.round(v * 24)));
   const pk = $derived(meters.peak.map((v) => Math.min(23, Math.round(v * 24) - 1)));
   const dsp = $derived(Math.round(meters.dsp));
@@ -52,8 +55,8 @@
   {/if}
   {#if metering}
     <span class="item meters" title={t('status.meters_title')}>
-      {#each ['IN', 'OUT'] as name, i (name)}
-        <span class="meter"><span class="lbl">{name}</span><span class="segs">
+      {#each LEVELS.filter((m) => meters.preset || m.name !== 'PRESET') as { name, i } (name)}
+        <span class="meter" title={name === 'PRESET' ? t('status.preset_meter_title') : undefined}><span class="lbl">{name}</span><span class="segs">
           {#each SEGS as k (k)}<i class:on={k < lit[i] || k === pk[i]} class:amber={k >= 16 && k < 21} class:red={k >= 21}></i>{/each}
         </span></span>
       {/each}

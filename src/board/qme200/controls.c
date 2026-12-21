@@ -109,7 +109,12 @@ void controls_init(void)
         R16(xbar_v122[i][0]) = (uint16_t)xbar_v122[i][1];
     for (unsigned i = 0; i < sizeof enc_v122 / sizeof enc_v122[0]; i++)
         R16(enc_v122[i][0]) = (uint16_t)enc_v122[i][1];
+    /* the first readings are waited for (about a millisecond; 10 at most): a MASTER read as 0 before its first
+       conversion would seem to cross the stored level it is held at (model/io_volume.c), and end the hold */
     adc_start();
+    for (int t = 0; (R32(ETC_DONE01) & 3u) != 3u && t < 1000; t++)
+        time_delay_us(10);
+    adc_collect(last.pot);
 }
 
 static int32_t enc_position(int unit)

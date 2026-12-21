@@ -16,7 +16,9 @@
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "model/drum_user.h"
 #endif
+#include "model/eq_profile.h"
 #include "model/globals.h"
+#include "model/io_volume.h"
 #include "model/rig.h"
 #include "model/settings.h"
 #include "model/sysmon.h"
@@ -84,10 +86,14 @@ void app_init(void)
     usb_device_init(globals.usb_mode ? USB_MODE_2X2 : USB_MODE_6X4);
     midi_init(&midi_handlers);              /* configured by globals_apply */
     rig_set_global_tempo(&rig, globals.tempo_mode ? globals.bpm : 0);
-    engine_set_master(input_pot(POT_MASTER));
+    /* the knob's first reading: MASTER played from it, or still held at the stored level (the side it has to be
+       turned from), or at that level already and taken over (stored) */
+    if (io_volume_knob(&settings, input_pot(POT_MASTER)))
+        settings_touch();
     audio_start(engine_audio);
     globals_apply(&globals);                /* after audio_start: the input mode is on the shift register */
-    #ifdef WAVEOD_ENABLE_LOOPER_DRUM
+    eq_profile_init(&globals, &settings, &rig.src);     /* the global EQ profile chosen last */
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
     drum_user_init(&settings, &globals);    /* MEUS RITMOS: the pattern chosen last */
 #endif
     ui_init(&rig, &settings, &globals);
@@ -119,11 +125,14 @@ struct rig *app_rig(void)
 void app_step(void)
 {
     safety_feed();
+    if (editor_update_step())               /* a firmware update owns the loop (editor/wv_fw_msgs.c) */
+        return;
     struct input_event ev[MAX_EVENTS];
     int n = input_poll(ev, MAX_EVENTS);
     for (int i = 0; i < n; i++)
         ui_input(&ev[i]);
-    engine_set_master(input_pot(POT_MASTER));
+    if (io_volume_knob(&settings, input_pot(POT_MASTER)))  /* or held after a change of what it turns */
+        settings_touch();                   /* the hold ended: stored once (a debounced write) */
     editor_set_master(input_pot(POT_MASTER));
     usb_device_poll();
     midi_set_tempo(rig_tempo(&rig));
@@ -131,6 +140,7 @@ void app_step(void)
     editor_poll();
     globals_poll(&globals, &rig.src);
     settings_poll(&settings, &rig.src);
+    rig_startup_poll(&rig);                 /* the pedal starts on the preset it was left on */
     latency_poll();
     chain_poll(&rig.chain);
     modulation_poll(&rig);

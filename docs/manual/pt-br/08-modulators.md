@@ -12,7 +12,7 @@ um swell quando você pisa num footswitch. Para os detalhes técnicos, veja
 | `LFO` | Uma onda que se repete sozinha: senoidal, triangular, quadrada, dente de serra ou aleatória. |
 | `Envelope` | Segue a força com que você toca: sobe quando você toca mais forte, desce conforme a nota morre. |
 | `Sequence` | Até 16 passos, um depois do outro, como um sequenciador de passos. |
-| `ADSR` | Uma forma que toca quando você pisa num footswitch ou manda um CC MIDI: sobe, cai até um nível, fica nele enquanto você segura e depois vai sumindo. |
+| `ADSR` | Uma forma que toca quando você pisa num footswitch, manda um CC MIDI ou palheta uma nota: sobe, cai até um nível, fica nele enquanto você segura e depois vai sumindo. |
 
 Um modulador em `Off` não move nada.
 
@@ -161,17 +161,18 @@ O ADSR fica em 0 até alguma coisa dispará-lo. Aí ele sobe até o topo (`Attac
 (`Decay`), fica ali e volta a 0 (`Release`). O desenho mostra a forma, cada parte tão larga quanto o tempo dela, e um
 ponto onde ele está agora. Toque no desenho para experimentar sem footswitch.
 
-Os ajustes dele ocupam quatro linhas (a quarta só no modo `One shot`): os **knobs 1, 2, 3** giram a linha que está
+Os ajustes dele ocupam quatro linhas (a quarta só nos modos `One shot` e `Pick`): os **knobs 1, 2, 3** giram a linha que está
 nos cartões dos knobs, e a próxima linha aparece acima deles em cartões pequenos.
 
 | Ajuste | O que faz |
 |---|---|
 | `Attack`, `Decay`, `Release` | Os tempos das três rampas: `0 ms` a `10.00 s`. |
 | `Sustain` | O nível em que ele fica: `0%` a `100%`. |
-| `Mode` | `While held`: fica na sustentação enquanto o gatilho o segura (um footswitch com o pé em cima, um CC MIDI em 64 ou mais) e vai sumindo quando você solta; um toque faz a forma inteira tocar uma vez. `Latch`: uma pisada dispara o ADSR e ele fica na sustentação; a pisada seguinte o deixa sumir. `One shot`: cada pisada faz a forma inteira tocar, não importa quanto tempo você segure. |
+| `Mode` | `While held`: fica na sustentação enquanto o gatilho o segura (um footswitch com o pé em cima, um CC MIDI em 64 ou mais) e vai sumindo quando você solta; um toque faz a forma inteira tocar uma vez. `Latch`: uma pisada dispara o ADSR e ele fica na sustentação; a pisada seguinte o deixa sumir. `One shot`: cada pisada faz a forma inteira tocar, não importa quanto tempo você segure. `Pick`: como o `One shot`, mas cada nota palhetada na guitarra faz a forma tocar (footswitches e CCs MIDI continuam disparando também). |
 | `Pressed again` | Quando ele é disparado de novo enquanto toca: `From here` (sobe de onde está, sem salto) ou `From 0`. |
 | `Attack curve`, `Decay curve`, `Release curve` | `Straight`, ou `-100` (começa devagar) a `+100` (começa rápido). |
-| `Hold time` | Só `One shot`: quanto tempo ele fica na sustentação, `0 ms` a `10.00 s`. |
+| `Hold time` | `One shot` e `Pick`: quanto tempo ele fica na sustentação, `0 ms` a `10.00 s`. |
+| `Pick level` | Só no modo `Pick`: a força que uma palhetada precisa ter para disparar, `-60 dB` a `0 dB`. Deixe acima do ruído e abaixo da sua nota mais fraca. |
 
 Um toque é um acionamento que não segura o ADSR: um toque no desenho, um footswitch em `press` ou `long press`, a
 chave da ponta, um footswitch externo. No modo `While held`, um toque faz a forma inteira tocar uma vez, ficando na

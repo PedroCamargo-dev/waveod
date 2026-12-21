@@ -242,5 +242,21 @@
   "fw.eq.spectrum": "Spectrum",
   "fw.eq.stage_on": "%s is on",
   "fw.eq.stage_off": "%s is off",
-  "fw.eq.level_note": "Level after the EQ"
+  "fw.eq.level_note": "Level after the EQ",
+  "fw.fskeys.fn_eq_n": "EQ profile %d",
+  "fw.fskeys.fn_eq_next": "EQ profile +",
+  "fw.fskeys.fn_eq_prev": "EQ profile −",
+  "fw.fskeys.eq_toast": "EQ %d · %s",
+  "fw.name.bar_eq": "EQ profile %d name",
+  "fw.eq.copied": "EQ copied to %s",
+  "fw.eq.outs_one": "The EQ needs at least one output",
+  "fw.eq.copy_note": "Tap the profile that gets this EQ (or MENU turn and press)",
+  "fw.eq.send_note": "EQ on Send: only when the Send is used as an output",
+  "fw.eq.profiles_note": "Tap a profile to play it (or MENU turn and press)",
+  "fw.eq.chip_note": "MENU: EQ profiles",
+  "fw.eq.rename": "Rename",
+  "fw.eq.copy": "Copy to...",
+  "fw.eq.profiles_title": "EQ profile %d · %s",
+  "fw.eq.close": "Close",
+  "fw.eq.outputs": "Outputs"
 }

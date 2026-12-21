@@ -56,6 +56,10 @@ FLEXSPI_INTR, FLEXSPI_IPCR0, FLEXSPI_IPCR1, FLEXSPI_IPCMD = FLEXSPI + 0x14, FLEX
 WRITABLE = 0x780000                 # the record store (the snapshot "reboot" keeps)
 WRITE_AREAS = ((0x753000, 0x800000), (0x2A0000, 0x440000))   # user IRs + record store; waveod's effect library,
                                                               # its store + Clone captures (src/platform/flash.h)
+# the firmware's own areas (the application up to waveod's library; factory presets, effects and factory IRs up to
+# the user IRs): only the update the application writes itself goes there (src/fw/fw_update.c), and only with the
+# bootloader locked in the chip. The 64 KB block erase (D8h) is its alone.
+UPDATE_AREAS = ((0x20000, 0x2A0000), (0x440000, 0x753000))
 DMA_INT, DMA_CITER0 = 0x400e8024, 0x400e9016
 AIRCR, CFSR = 0xe000ed0c, 0xe000ed28
 RTWDOG_CS, RTWDOG_CNT, RTWDOG_TOVAL = 0x400bc000, 0x400bc004, 0x400bc008
@@ -620,8 +624,11 @@ class Board:
             pass                                # the next status register write is a volatile one
         elif cmd == 0x06:
             self.wel = True
-        elif cmd in (0x20, 0x02):
-            if not self.wel or not any(lo <= addr < hi for lo, hi in WRITE_AREAS):
+        elif cmd in (0x20, 0x02, 0xd8):
+            span = {0x20: 0x1000, 0xd8: 0x10000}.get(cmd, 1)
+            inside = lambda areas: any(lo <= addr and (addr & ~(span - 1)) + span <= hi for lo, hi in areas)
+            update = self.flash_protected(0) and not self.flash_protected(0x20000) and inside(UPDATE_AREAS)
+            if not self.wel or not (update or (cmd != 0xd8 and inside(WRITE_AREAS))):
                 self.faults.append('flash command %#x at %#x (write enable %s)' % (cmd, addr, self.wel))
                 return
             self.wel = False
@@ -631,6 +638,9 @@ class Board:
             if cmd == 0x20:
                 self.uc.mem_write(FLASH + (addr & ~0xfff), b'\xff' * 0x1000)
                 self.flash_log.append(('erase', addr & ~0xfff))
+            elif cmd == 0xd8:
+                self.uc.mem_write(FLASH + (addr & ~0xffff), b'\xff' * 0x10000)
+                self.flash_log.append(('erase64', addr & ~0xffff))
             else:                               # page program: the data is already in the TX FIFO
                 size = ipcr1 & 0xffff
                 if (addr & 0xff) + size > 0x100 or size > len(self.txfifo):

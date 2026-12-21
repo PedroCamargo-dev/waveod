@@ -13,9 +13,9 @@
 
 /*
  * One row of round buttons and pills (32 px drawn, each taking taps over the bar's whole height) with a ladder of
- * LED segments at each end: IN on the left; OUT L, OUT R and the DSP load on the right (green, amber from -16 dB,
- * red from -6 dB; the DSP is one colour for the whole ladder, amber from 75 %, red from 90 %, so it reads as a
- * load and not as a level). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three), the
+ * LED segments at each end: IN on the left; PRESET, OUT L, OUT R and the DSP load on the right (green, amber from
+ * -16 dB, red from -6 dB; the DSP is one colour for the whole ladder, amber from 75 %, red from 90 %, so it reads as
+ * a load and not as a level). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three), the
  * preset, BPM / Vol, the scene, SAVE; the other screens: ‹ and the title. The MENU screen shows the DSP load and
  * the effects' memory as numbers at the bottom, with their names.
  */
@@ -39,14 +39,15 @@
 #define LEDS       8
 #define LED_TOP    8
 #define METER_EDGE 4                /* the meters' margin from the bar's edges */
-#define METER_R    (3 * LED_W + 2 * LED_GAP)                    /* the right end's: OUT L, OUT R, DSP */
+#define METER_R    (4 * LED_W + 3 * LED_GAP)                    /* the right end's: PRESET, OUT L, OUT R, DSP */
 #define BAR_RIGHT  (UI_W - METER_EDGE - METER_R - GAP)          /* where the buttons end: the meters follow */
 #define SAVE_X     (BAR_RIGHT - ICON_W)
 #define SCENE_W    40
 #define SCENE_X    (SAVE_X - GAP - SCENE_W)                     /* the scene, before SAVE */
 #define CTRL_X     (SCENE_X - GAP - ICON_W)                     /* the controls map, before the scene */
 #define IN_X       METER_EDGE
-#define OUT_L_X    (UI_W - METER_EDGE - METER_R)
+#define PRESET_X   (UI_W - METER_EDGE - METER_R)
+#define OUT_L_X    (PRESET_X + LED_W + LED_GAP)
 #define OUT_R_X    (OUT_L_X + LED_W + LED_GAP)
 #define DSP_X      (OUT_R_X + LED_W + LED_GAP)
 #define FLOOR_DB   48.0f            /* the meter shows -48..0 dBFS */
@@ -148,8 +149,8 @@ static struct {
     int status_x;
     int right;                  /* the other screens: where the next of the segments, pills or state ends (its right) */
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
-    struct level meter[4];      /* IN, OUT L, OUT R and the DSP load, at the bar's ends */
-    float level[3], dsp;        /* the levels, 0..1, and the DSP load in % */
+    struct level meter[5];      /* IN, PRESET, OUT L, OUT R and the DSP load, at the bar's ends */
+    float level[4], dsp;        /* the levels, 0..1, and the DSP load in % */
     struct sheet pop;
     lv_obj_t *pop_btn[3], *pop_icon[3], *pop_check[3], *pop_name[3], *pop_hint[3];
     int pop_sel;
@@ -760,11 +761,12 @@ void top_bar_init(void)
 
     /* the face shows through the bar: no ground of its own */
     lv_obj_set_style_bg_opa(s.box, LV_OPA_TRANSP, 0);
-    /* the level meters, a ladder of segments at the ends: IN, then OUT L, OUT R and the DSP */
+    /* the level meters, a ladder of segments at the ends: IN, then PRESET, OUT L, OUT R and the DSP */
     meter_create(0, IN_X);
-    meter_create(1, OUT_L_X);
-    meter_create(2, OUT_R_X);
-    meter_create(3, DSP_X);
+    meter_create(1, PRESET_X);
+    meter_create(2, OUT_L_X);
+    meter_create(3, OUT_R_X);
+    meter_create(4, DSP_X);
 
     /* main screens: ≡, the three modes as buttons, the preset (no shape of its own), BPM / Vol, the controls, the
        scene, SAVE */
@@ -1237,12 +1239,13 @@ int top_bar_dsp_percent(float block_ms)
     return p > 100 ? 100 : p;
 }
 
-/* the three level meters (IN, OUT L, OUT R: a ladder that grows from the bottom, green, amber, red) and the DSP
-   load (the whole ladder in one colour: green below 75 %, amber from 75 %, red from 90 %) */
-void top_bar_meters(float in, float out_l, float out_r, float block_ms)
+/* the four level meters (IN, PRESET, OUT L, OUT R: a ladder that grows from the bottom, green, amber, red) and the
+   DSP load (the whole ladder in one colour: green below 75 %, amber from 75 %, red from 90 %) */
+void top_bar_meters(float in, float out_l, float out_r, float preset, float block_ms, int mem_percent)
 {
-    float v[3] = { meter_pos(in), meter_pos(out_l), meter_pos(out_r) };
-    for (int m = 0; m < 3; m++) {
+    (void)mem_percent;                          /* the MENU screen shows the effects' memory as a number */
+    float v[4] = { meter_pos(in), meter_pos(out_l), meter_pos(out_r), meter_pos(preset) };
+    for (int m = 0; m < 4; m++) {
         float fall = s.level[m] * FALL;
         s.level[m] = v[m] > fall ? v[m] : fall;
         int lit = (int)(s.level[m] * LEDS + 0.5f);      /* segments lit, from the bottom */
@@ -1259,5 +1262,5 @@ void top_bar_meters(float in, float out_l, float out_r, float block_ms)
     uint32_t col = p >= 90 ? C_CLIP : p >= 75 ? C_WARN : C_TUNED;
     int lit = (int)((float)p * LEDS / 100.0f + 0.5f);
     for (int i = 0; i < LEDS; i++)
-        theme_set_bg(s.meter[3].led[i], i < lit ? col : C_SURFACE);
+        theme_set_bg(s.meter[4].led[i], i < lit ? col : C_SURFACE);
 }

@@ -140,6 +140,8 @@ void globals_record(uint8_t out[GLOBALS_RECORD_SIZE])
 
 static void dispatch(const struct msg *m)
 {
+    if (!editor_update_allows(m->cmd))      /* a firmware update: the flash the others read is being written */
+        return;
     switch ((m->cmd & 0x0fffffffu) >> 24) {
     case 0: msg_preset(m); break;
     case 1: msg_global(m); break;

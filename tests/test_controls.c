@@ -719,7 +719,38 @@ static void test_alt(void)
     control_moment(&r, CK_D, CM_STOMP, 0, run, 0);
     control_set_keymode(c, CK_D, CM_STOMP, 1);
 
-    /* stored and read back: when + 0x80, the modes after the labels, the scene mode colours after them */
+    /* the second function's colour: its own, else the first one's; scene mode's apart; the global table's where the
+       preset sets none; its card name while the key plays it */
+    c->colour[CK_D] = 5;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 0) == 5 && control_colour(&r, CK_D, CM_STOMP, 1) == 5,
+          "no colour for the second function: the first one's");
+    c->alt_colour[CK_D] = 2;
+    c->alt_scene_colour[CK_D] = 6;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 0) == 5 && control_colour(&r, CK_D, CM_STOMP, 1) == 2 &&
+          control_colour(&r, CK_D, CM_PRESET, 1) == 2 && control_colour(&r, CK_D, CM_SCENE, 1) == 6 &&
+          control_colour(&r, CK_D, CM_SCENE, 0) == 0, "the second function's own colour, scene mode's apart");
+    CHECK(control_colours(c, CM_STOMP, 1) == c->alt_colour &&
+          control_colours(c, CM_SCENE, 1) == c->alt_scene_colour && control_colours(c, CM_STOMP, 0) == c->colour,
+          "the array of each");
+    c->colour[CK_D] = c->alt_colour[CK_D] = 0;
+    r.global.colour[CK_D] = 1;
+    r.global.alt_colour[CK_D] = 4;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 0) == 1 && control_colour(&r, CK_D, CM_STOMP, 1) == 4,
+          "none in the preset: the global table's, per function");
+    c->colour[CK_D] = 5;
+    CHECK(control_colour(&r, CK_D, CM_STOMP, 1) == 5, "the preset's first colour before the global table's second");
+    r.global.colour[CK_D] = r.global.alt_colour[CK_D] = 0;
+    c->colour[CK_D] = 0;
+    c->alt_colour[CK_D] = 2;
+    strcpy(c->label[CK_D], "DRIVE");
+    strcpy(c->alt_label[CK_D], "TAP 2");
+    CHECK(strcmp(control_label(&r, CK_D, CM_STOMP), "DRIVE") == 0, "the first function's card name");
+    control_alt_flip(&r, CK_D);
+    CHECK(strcmp(control_label(&r, CK_D, CM_STOMP), "TAP 2") == 0, "switched: the second function's");
+    control_alt_flip(&r, CK_D);
+
+    /* stored and read back: when + 0x80, the modes after the labels, the scene mode colours after them, then the
+       second functions' colours and names */
     static uint8_t buf[WVP_MAX];
     static struct preset_controls back;
     c->keymode[CK_A] = (uint8_t)(KM_SET(CM_PRESET));
@@ -731,20 +762,35 @@ static void test_alt(void)
           back.c[2].when == CW_HOLD && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0 &&
           back.scene_colour[CK_B] == 3 && back.colour[CK_B] == 5,
           "encoded and decoded: the second function's links, the keys' modes and both colours kept");
-    unsigned full = (unsigned)(buf[1] | buf[2] << 8), len = full - CK_KEYS;  /* firmware from before scene colours */
+    CHECK(back.alt_colour[CK_D] == 2 && back.alt_scene_colour[CK_D] == 6 &&
+          strcmp(back.alt_label[CK_D], "TAP 2") == 0 && strcmp(back.label[CK_D], "DRIVE") == 0 &&
+          back.alt_label[CK_A][0] == 0 && back.alt_colour[CK_A] == 0,
+          "... and the second function's colours and name");
+    unsigned full = (unsigned)(buf[1] | buf[2] << 8);
+    unsigned second = 3 * CK_KEYS + (unsigned)strlen("TAP 2");  /* two colours and a name's length per key, the name */
+    unsigned len = full - second;                               /* firmware from before the second function's */
     buf[1] = (uint8_t)len;
     buf[2] = (uint8_t)(len >> 8);
-    CHECK(wvp_decode_controls(buf, (unsigned)n - CK_KEYS, &back) == 0 && back.scene_colour[CK_B] == 0 &&
+    CHECK(wvp_decode_controls(buf, (unsigned)n - second, &back) == 0 && back.alt_colour[CK_D] == 0 &&
+          back.alt_scene_colour[CK_D] == 0 && back.alt_label[CK_D][0] == 0 && back.scene_colour[CK_B] == 3 &&
+          strcmp(back.label[CK_D], "DRIVE") == 0,
+          "a table without the second function's colours and names: none, the rest kept");
+    len = full - second - CK_KEYS;                              /* firmware from before scene colours */
+    buf[1] = (uint8_t)len;
+    buf[2] = (uint8_t)(len >> 8);
+    CHECK(wvp_decode_controls(buf, (unsigned)n - second - CK_KEYS, &back) == 0 && back.scene_colour[CK_B] == 0 &&
           back.colour[CK_B] == 5 && memcmp(back.keymode, c->keymode, sizeof c->keymode) == 0,
           "a table without the scene mode colours: automatic, the rest kept");
-    len = full - 2 * CK_KEYS;                                   /* as firmware from before the modes wrote it */
+    len = full - second - 2 * CK_KEYS;                          /* as firmware from before the modes wrote it */
     buf[1] = (uint8_t)len;
     buf[2] = (uint8_t)(len >> 8);
-    CHECK(wvp_decode_controls(buf, (unsigned)n - 2 * CK_KEYS, &back) == 0 && back.keymode[CK_D] == 0 &&
+    CHECK(wvp_decode_controls(buf, (unsigned)n - second - 2 * CK_KEYS, &back) == 0 && back.keymode[CK_D] == 0 &&
           back.count == c->count, "a table without the modes: every key FREE");
     c->keymode[CK_A] = 0;
     c->scene_colour[CK_B] = 0;
     c->colour[CK_B] = 0;
+    c->alt_colour[CK_D] = c->alt_scene_colour[CK_D] = 0;
+    c->label[CK_D][0] = c->alt_label[CK_D][0] = 0;
 
     /* the switch (held ALT_HOLD_MS) goes only to a function that has links */
     CHECK(!control_alt(&r, CK_D, CM_STOMP) && control_alt_ready(&r, CK_D, CM_STOMP), "function 2 has TAP: the key switches");
@@ -1093,6 +1139,42 @@ static void test_scene_colour(void)
     int n = wvp_encode(&r.preset, buf, sizeof buf);
     CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.scene_colour[CK_A] == 3 &&
           q.controls.count == r.preset.controls.count, "scene colour kept (%d)", q.controls.scene_colour[CK_A]);
+}
+
+/* ... and so is a second function's colour, or its card name */
+static void test_alt_colour(void)
+{
+    static struct rig r;
+    static struct preset q;
+    static uint8_t buf[WVP_MAX];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    r.preset.controls.alt_colour[CK_C] = 4;
+    int n = wvp_encode(&r.preset, buf, sizeof buf);
+    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.alt_colour[CK_C] == 4 &&
+          q.controls.count == r.preset.controls.count, "second function's colour kept (%d)",
+          q.controls.alt_colour[CK_C]);
+    r.preset.controls.alt_colour[CK_C] = 0;
+    strcpy(r.preset.controls.alt_label[CK_C], "LEAD");
+    n = wvp_encode(&r.preset, buf, sizeof buf);
+    CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && strcmp(q.controls.alt_label[CK_C], "LEAD") == 0,
+          "second function's card name kept");
+
+    /* the largest table's chunk is WVP_CONTROLS_MAX bytes (the buffer the global table is stored from) */
+    static struct preset_controls c;
+    static uint8_t chunk[WVP_CONTROLS_MAX];
+    memset(&c, 0, sizeof c);
+    c.count = CONTROL_MAX;
+    for (int i = 0; i < CONTROL_MAX; i++)
+        c.c[i] = (struct control){ .key = CK_A, .modes = CM_STOMP, .action = CA_MIDI, .arg = (uint8_t)i };
+    for (int k = 0; k < CK_KEYS; k++) {
+        memset(c.label[k], 'L', CONTROL_LABEL);
+        memset(c.alt_label[k], 'M', CONTROL_LABEL);
+    }
+    n = wvp_encode_controls(&c, chunk, sizeof chunk);
+    CHECK(n == WVP_CONTROLS_MAX && wvp_encode_controls(&c, chunk, sizeof chunk - 1) < 0,
+          "48 MIDI links and every card name full: %d bytes, WVP_CONTROLS_MAX %d", n, WVP_CONTROLS_MAX);
 }
 
 /* the global table: where a preset has no links, its links run; stored and read back */
@@ -1576,8 +1658,162 @@ static void test_load_in_press(void)
           "every preset's preset + scene: %d jumps, the scene ran %d times", jumps, scenes);
 }
 
+/* A while held link on a scene key in scene mode: the key's press recalls its scene as it goes down (A-D have no long
+   press there), in footswitch_input's order. */
+static void recall(void *ctx, const struct control *l)
+{
+    if (l->action == CA_SCENE)
+        rig_scene(ctx, l->arg);
+    else if (l->action == CA_FN && l->arg >= FSF_SLOT1 && l->arg <= FSF_SLOT12)    /* as footswitch.c's run */
+        rig_toggle(ctx, l->arg - FSF_SLOT1);
+}
+
+static void step_on(struct rig *r, int key)
+{
+    control_moment(r, key, CM_SCENE, 1, recall, r);
+    control_press(r, key, CM_SCENE, 0, recall, r);
+}
+
+static void test_scene_moment(void)
+{
+    static struct rig r;
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    r.scene_mode = 1;
+    struct preset_controls *c = &r.preset.controls;
+    struct rig_param p;
+    int ps = -1, k = some_param(&r, &ps, &p), a = -1;
+    for (int pos = 0; pos < r.preset.count && a < 0; pos++)
+        if (r.preset.order[pos] != ps && rig_slot_used(&r, r.preset.order[pos]))
+            a = r.preset.order[pos];
+    CHECK(k >= 0 && a >= 0, "a block and a parameter to link");
+    if (k < 0 || a < 0)
+        return;
+    for (int n = 0; n < SCENE_COUNT; n++)               /* block a off in every scene */
+        r.preset.scenes.on[n] &= (uint16_t)~(1u << a);
+    rig_scene(&r, 1);
+    CHECK(control_own_group(&r, CK_A, CM_SCENE, 0, 0) == 0, "A's scene link the preset's (as the editors do)");
+    struct control mom = { .key = CK_A, .modes = CM_SCENE, .when = CW_MOMENT, .action = CA_BLOCK, .slot = (int8_t)a };
+    preset_control_add(c, &mom);
+    rig_set_dirty(&r, 0);
+
+    /* from scene 2 */
+    step_on(&r, CK_A);
+    CHECK(rig_scene_active(&r) == 0 && r.preset.slot[a].on && r.chain.slot[a].enabled,
+          "scene 2 -> A: scene 1 recalled and the block on while held (on %d)", r.preset.slot[a].on);
+    CHECK(!(r.preset.scenes.on[0] >> a & 1u) && !(r.preset.scenes.on[1] >> a & 1u),
+          "... written into neither scene (%x %x)", r.preset.scenes.on[0], r.preset.scenes.on[1]);
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    CHECK(!r.preset.slot[a].on && !r.chain.slot[a].enabled && !r.held_keys, "off when let go");
+    CHECK(!r.dirty, "a while held link is not an edit");
+
+    /* its scene already playing */
+    step_on(&r, CK_A);
+    CHECK(r.preset.slot[a].on, "A on scene 1: on while held");
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    CHECK(!r.preset.slot[a].on && !(r.preset.scenes.on[0] >> a & 1u), "off when let go, scene 1 as it was");
+
+    /* a scene recalled by something else while the key is down (another key, MIDI, the editor) */
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    rig_scene(&r, 2);
+    CHECK(r.preset.slot[a].on && !(r.preset.scenes.on[2] >> a & 1u), "another scene while held: still on");
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    rig_scene(&r, 1);
+    CHECK(!r.preset.slot[a].on, "let go: the next scene recall leaves it alone");
+
+    /* the scene link a Right away one, after the block link in the table */
+    for (int i = c->count - 1; i >= 0; i--)
+        if (c->c[i].key == CK_A && c->c[i].action == CA_SCENE)
+            c->c[i].when = CW_MOMENT;
+    for (int i = 0; i < c->count; i++)                  /* the scene link last */
+        if (c->c[i].key == CK_A && c->c[i].action == CA_SCENE && i < c->count - 1) {
+            struct control l = c->c[i];
+            preset_control_remove(c, i);
+            preset_control_add(c, &l);
+            break;
+        }
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    CHECK(rig_scene_active(&r) == 0 && r.preset.slot[a].on && !(r.preset.scenes.on[1] >> a & 1u),
+          "Right away scene after the block: on while held, scene 2 untouched");
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    CHECK(!r.preset.slot[a].on, "... off when let go");
+
+    /* a scene parameter (every scene at lo) */
+    float lo = p.def.min, hi = p.def.min + 2 * (p.def.step > 0 ? p.def.step : 1);
+    for (int i = c->count - 1; i >= 0; i--)
+        if (c->c[i].key == CK_A && c->c[i].action == CA_BLOCK)
+            preset_control_remove(c, i);
+    struct control mp = { .key = CK_A, .modes = CM_SCENE, .when = CW_MOMENT, .action = CA_PARAM, .slot = (int8_t)ps,
+                          .arg = (uint8_t)p.def.idx, .off = lo, .on = hi };
+    preset_control_add(c, &mp);
+    int i = preset_scene_param(&r.preset, ps, p.def.idx);
+    if (i < 0) {
+        rig_scene_param_toggle(&r, ps, k);
+        i = preset_scene_param(&r.preset, ps, p.def.idx);
+    }
+    CHECK(i >= 0, "a scene parameter");
+    if (i < 0)
+        return;
+    for (int n = 0; n < SCENE_COUNT; n++)
+        r.preset.scenes.param[i].value[n] = lo;
+    rig_scene(&r, 1);
+    rig_set_dirty(&r, 0);
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    rig_param(&r, ps, k, &p);
+    CHECK(rig_scene_active(&r) == 0 && p.value == hi && chain_knob(&r.chain, ps, p.def.idx) == hi,
+          "scene parameter: its ON value while held (%g)", p.value);
+    CHECK(r.preset.scenes.param[i].value[0] == lo && r.preset.scenes.param[i].value[1] == lo,
+          "... written into neither scene (%g %g)", r.preset.scenes.param[i].value[0], r.preset.scenes.param[i].value[1]);
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    rig_param(&r, ps, k, &p);
+    CHECK(p.value == lo && r.preset.scenes.param[i].value[0] == lo && !r.dirty, "OFF value when let go, not an edit");
+
+    /* let go, the scene's value, not the link's OFF one, when they differ */
+    float mid = p.def.min + (p.def.step > 0 ? p.def.step : 1);
+    r.preset.scenes.param[i].value[0] = mid;
+    rig_scene(&r, 1);
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    rig_param(&r, ps, k, &p);
+    CHECK(rig_scene_active(&r) == 0 && p.value == mid, "scene parameter let go: scene 1's value %g (got %g)", mid, p.value);
+    r.preset.scenes.on[0] |= (uint16_t)(1u << a);       /* block a on in scene 1 only */
+    preset_control_add(c, &mom);
+    rig_scene(&r, 1);
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    CHECK(r.preset.slot[a].on, "block on while held");
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    CHECK(r.preset.slot[a].on && r.preset.scenes.on[0] >> a & 1u, "let go: on, as scene 1 has it");
+    rig_scene(&r, 1);
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    rig_scene(&r, 2);                                   /* (scene 3: off) */
+    control_moment(&r, CK_A, CM_SCENE, 0, recall, &r);
+    CHECK(!r.preset.slot[a].on && !r.dirty, "let go on scene 3: off, as it has it");
+
+    /* a Right away function is a press on the way down: toggling a block stays an edit of the scene */
+    struct control fn = { .key = CK_B, .modes = CM_SCENE, .when = CW_MOMENT, .action = CA_FN, .slot = -1,
+                          .arg = (uint8_t)(FSF_SLOT1 + a) };
+    for (int j = c->count - 1; j >= 0; j--)             /* B: the toggle alone */
+        if (c->c[j].key == CK_B && (c->c[j].modes & CM_SCENE))
+            preset_control_remove(c, j);
+    preset_control_add(c, &fn);
+    rig_scene(&r, 2);
+    rig_set_dirty(&r, 0);
+    control_moment(&r, CK_B, CM_SCENE, 1, recall, &r);
+    CHECK(r.preset.slot[a].on && r.preset.scenes.on[2] >> a & 1u && r.dirty && !r.held_keys,
+          "a Right away block toggle is an edit of the scene");
+    control_moment(&r, CK_B, CM_SCENE, 0, recall, &r);
+    CHECK(r.preset.slot[a].on, "... and nothing when let go");
+
+    /* a preset loaded while the key is down: it holds nothing of the new one */
+    control_moment(&r, CK_A, CM_SCENE, 1, recall, &r);
+    rig_load(&r, 1);
+    CHECK(!r.held_keys, "a preset load forgets the keys down");
+}
+
 void test_controls(void)
 {
+    test_scene_moment();
     test_legacy();
     test_keys();
     test_pedals();
@@ -1592,6 +1828,7 @@ void test_controls(void)
     test_source();
     test_group_links();
     test_scene_colour();
+    test_alt_colour();
     test_global_remove();
     test_source_more();
     test_presets_own();
