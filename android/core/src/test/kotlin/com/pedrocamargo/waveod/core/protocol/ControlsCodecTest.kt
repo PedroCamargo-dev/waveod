@@ -40,6 +40,20 @@ class ControlsCodecTest {
         assertEquals(7, fromJson.sceneColour[1])
     }
 
+    @Test fun secondFunctionFieldsSurviveTheChunkAndTheTableJson() {
+        val t = ControlsCodec.Table()
+        t.altColour[0] = 3; t.altSceneColour[0] = 6; t.altLabel[0] = "BOOST"
+        val back = ControlsCodec.fromChunk(t.chunk())!!
+        assertEquals(3, back.altColour[0])
+        assertEquals(6, back.altSceneColour[0])
+        assertEquals("BOOST", back.altLabel[0])
+        val fromJson = ControlsCodec.tableFrom(ControlsCodec.tableViewExt(t)!!)
+        assertEquals(3, fromJson.altColour[0])
+        assertEquals(6, fromJson.altSceneColour[0])
+        assertEquals("BOOST", fromJson.altLabel[0])
+        assertEquals("BOOST", fromJson.copy().altLabel[0])
+    }
+
     @Test fun presetModsMatchThePythonGolden() {
         val g = Golden.case("preset_mods0")
         val (_, data) = Pedal(FakeTransport(g.packets)).get(0)

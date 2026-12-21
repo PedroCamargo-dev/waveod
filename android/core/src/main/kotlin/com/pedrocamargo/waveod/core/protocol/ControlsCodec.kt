@@ -52,6 +52,9 @@ object ControlsCodec {
         val label: MutableList<String> = MutableList(FOOTSWITCH_KEYS) { "" },
         val keymode: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
         val sceneColour: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
+        val altColour: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
+        val altSceneColour: MutableIntList = MutableIntList(IntArray(FOOTSWITCH_KEYS)),
+        val altLabel: MutableList<String> = MutableList(FOOTSWITCH_KEYS) { "" },
     ) {
         fun encode(): ByteArray {
             val out = java.io.ByteArrayOutputStream()
@@ -73,6 +76,14 @@ object ControlsCodec {
             }
             for (m in keymode.data) out.write(m and 0x77)
             for (c in sceneColour.data) out.write(c and 7)
+            // the second function's colours and name (waveod's controls chunk; older firmware stops before them)
+            for (c in altColour.data) out.write(c and 15)
+            for (c in altSceneColour.data) out.write(c and 15)
+            for (k in 0 until FOOTSWITCH_KEYS) {
+                val ab = altLabel[k].toByteArray(Charsets.ISO_8859_1)
+                val n = minOf(ab.size, LABEL_LEN)
+                out.write(n); out.write(ab, 0, n)
+            }
             return out.toByteArray()
         }
 
@@ -85,7 +96,9 @@ object ControlsCodec {
         fun copy(): Table {
             val c = MutableIntList(colour.data.copyOf()); val k = MutableIntList(keymode.data.copyOf())
             val sc = MutableIntList(sceneColour.data.copyOf())
-            return Table(links.map { it.copy() }.toMutableList(), c, label.toMutableList(), k, sc)
+            val ac = MutableIntList(altColour.data.copyOf()); val asc = MutableIntList(altSceneColour.data.copyOf())
+            return Table(links.map { it.copy() }.toMutableList(), c, label.toMutableList(), k, sc, ac, asc,
+                altLabel.toMutableList())
         }
     }
 
@@ -160,6 +173,24 @@ object ControlsCodec {
             t.sceneColour[k] = b[at].toInt() and 7
             at++
         }
+        // the second function's colours and name (a table from before them: zero / empty, kept as it was)
+        for (k in 0 until FOOTSWITCH_KEYS) {
+            if (at >= b.size) break
+            t.altColour[k] = b[at].toInt() and 15
+            at++
+        }
+        for (k in 0 until FOOTSWITCH_KEYS) {
+            if (at >= b.size) break
+            t.altSceneColour[k] = b[at].toInt() and 15
+            at++
+        }
+        for (k in 0 until FOOTSWITCH_KEYS) {
+            if (at >= b.size) break
+            val n = b[at].toInt() and 0xFF
+            if (at + 1 + n > b.size) break
+            t.altLabel[k] = String(b, at + 1, minOf(n, LABEL_LEN), Charsets.ISO_8859_1).substringBefore('\u0000')
+            at += 1 + n
+        }
         return t
     }
 
@@ -222,11 +253,16 @@ object ControlsCodec {
         }
     }
 
-    /** tableView plus the scene-mode LED colours (the page's table; the golden keeps the plain view) */
+    /** tableView plus the scene-mode LED colours and the second function's colours and name (the page's table;
+     *  the golden keeps the plain view) */
     fun tableViewExt(t: Table?): JsonObject? {
         val o = tableView(t) ?: return null
         val scene = t!!.sceneColour.toList().map { JsonPrimitive(it) }
-        return JsonObject(o + ("sceneColour" to JsonArray(scene)))
+        val alt = t.altColour.toList().map { JsonPrimitive(it) }
+        val altScene = t.altSceneColour.toList().map { JsonPrimitive(it) }
+        return JsonObject(o + ("sceneColour" to JsonArray(scene)) + ("altColour" to JsonArray(alt)) +
+            ("altSceneColour" to JsonArray(altScene)) +
+            ("altLabel" to JsonArray(t.altLabel.map { JsonPrimitive(it) })))
     }
 
     fun tableFrom(o: JsonObject, isGlobal: Boolean = false): Table {
@@ -255,6 +291,12 @@ object ControlsCodec {
         for (i in 0 until minOf(modes.size, FOOTSWITCH_KEYS)) t.keymode[i] = modes[i].jsonPrimitive.int and 0x77
         val sceneColours = o["sceneColour"]?.jsonArray ?: JsonArray(emptyList())
         for (i in 0 until minOf(sceneColours.size, FOOTSWITCH_KEYS)) t.sceneColour[i] = sceneColours[i].jsonPrimitive.int and 7
+        val altColours = o["altColour"]?.jsonArray ?: JsonArray(emptyList())
+        for (i in 0 until minOf(altColours.size, FOOTSWITCH_KEYS)) t.altColour[i] = altColours[i].jsonPrimitive.int and 15
+        val altScenes = o["altSceneColour"]?.jsonArray ?: JsonArray(emptyList())
+        for (i in 0 until minOf(altScenes.size, FOOTSWITCH_KEYS)) t.altSceneColour[i] = altScenes[i].jsonPrimitive.int and 15
+        val altLabels = o["altLabel"]?.jsonArray ?: JsonArray(emptyList())
+        for (i in 0 until minOf(altLabels.size, FOOTSWITCH_KEYS)) t.altLabel[i] = altLabels[i].jsonPrimitive.content.uppercase().take(LABEL_LEN)
         return t
     }
 }
