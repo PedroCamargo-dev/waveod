@@ -157,6 +157,7 @@ else()
     add_executable(waveod-engine-tests ${WAVEOD_ENGINE_TESTED_SOURCES} tests/test_engine_io.c)
     target_include_directories(waveod-engine-tests PRIVATE ${APP_INCLUDES} tests)
     target_compile_options(waveod-engine-tests PRIVATE ${HOST_OPT} ${HOST_UB} ${COMMON_FLAGS} ${HOST_FLAGS})
+    target_link_libraries(waveod-engine-tests PRIVATE m)
 
     # cmake --build --preset host --target check   (the tests that need the original firmware: tools/wvbuild.py)
     add_custom_target(check COMMAND waveod-tests COMMAND waveod-engine-tests WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
