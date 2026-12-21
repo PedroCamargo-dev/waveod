@@ -9,22 +9,18 @@ test.
 ![The settings, page 1, with USB audio selected](images/12_global.png)
 
 Press **GLOBAL** (or tap `Settings` on the [menu screen](01-getting-around.md#the-menu-screen)). The settings are
-sorted into twelve groups, shown as cards, six on each page: `Page 1` and `Page 2` at the right of the top bar say
-which page you are on. Each card shows the group's name and, under it, what it is set to. The white ring marks the
-selected group.
+sorted into twelve groups shown as a scrollable list, five in view: each row shows the group's icon, its name and,
+under it, what it is set to. The white ring marks the selected group; the mark at the right of the list shows where
+you are in it.
 
-The selected group's settings are on the [knob cards](01-getting-around.md#the-knob-cards) at the bottom, three at a
-time, one on each of **Knobs 1, 2, 3**. The line under the title says what pushing the **MENU knob** does there:
+**MENU knob**: turn to select a group; push it (or tap the group again) to open what the group stands for: its own
+page of settings, or the screen it opens (`Tuner`: its page of settings, whose first row, `Open the tuner`, opens the
+tuner; `Expression pedals`: the calibration; `Output EQ`: the EQ; `Controls`: the global links; `Latency`: the test;
+`About`: the pedal's page). Swipe the list up or down to scroll it.
 
-- `Display · 1 of 2 · push MENU for more`: the group has more than three settings; push the **MENU knob** for the
-  next three.
-- `Output EQ · push MENU to open`: the group opens a screen of its own (the pedal calibration, the output EQ, the
-  actions of every preset, the latency test, `About`).
-- `Tuner · tap to open`: the group opens its own page of settings; its first row, `Open the tuner`, opens the tuner.
-- `The same for every preset · saved when you leave`: all of the group's settings are on its page.
-
-A grey knob card only shows a value: the knob under it does nothing, and a tap on it opens what it shows (a pedal's
-calibration, the actions of every preset, the latency test).
+On a group's page the settings are rows with their values: **MENU knob** turns = row, **knobs 1–3** change the
+selected setting, **MENU knob** push steps it or opens what it stands for; tap a row to step it, drag it sideways for
+another value.
 
 Changes are heard at once. The pedal stores them when you leave the settings; if that fails it says
 `Could not save the settings`.
@@ -33,20 +29,20 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Select a group. The page follows. |
-| **MENU knob**: push | Open the group: its page of settings, or the screen it stands for (on `Tuner`: its settings page). |
-| **Knobs 1, 2, 3** | Change the setting on the card above each. |
-| **EXIT**, **GLOBAL** or **‹** | Back to the screen you came from. |
+| **MENU knob**: turn | Select a group (on a group's page: a row). Drag the list to scroll it. |
+| **MENU knob**: push | Open the group: its page of settings, or the screen it stands for (on `Tuner`: its settings page). On a page: open or step the selected setting. |
+| **Knobs 1, 2, 3** | On a group's page, change the selected setting (any of the three knobs). |
+| **EXIT**, **GLOBAL** or **‹** | Back to the screen you came from (from a page: to the groups). |
 | **EFX** | The chain. |
 | Tap a group | Select it. Tap it again: the same as pushing the **MENU knob** (on `Tuner`: open its settings page; the first row opens the tuner). |
-| Swipe the groups sideways, or tap `Page 1` / `Page 2` | The other page. |
-| Tap a knob card | Step the setting to its next value (a setting with a range goes one step up). A grey card: open what it shows. |
-| Drag a knob card sideways | Change the setting: to the right raises it, to the left lowers it. |
+| Swipe the list up or down | Scroll the groups (or the rows of a page). |
+| Tap a setting on a page | Step it to its next value (a setting with a range goes one step up); a row that opens something opens it. |
+| Drag a setting sideways | Change the setting: to the right raises it, to the left lowers it. |
 | **CTRL** | Nothing. |
 | Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
-The groups, page 1: `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack`.
-Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
+The groups: `Input and output`, `Tuner`, `USB audio`, `Expression pedals`, `Output EQ`, `Pedal 2 jack`, `MIDI`,
+`Presets`, `Controls`, `Display`, `Latency`, `About`.
 
 ### `Input and output`
 
@@ -56,6 +52,36 @@ Page 2: `MIDI`, `Presets`, `Controls`, `Display`, `Latency`, `About`.
 | `Input level` | The input level before the effects, −20 to +20 dB (`0 dB` as the pedal comes). |
 | `Cab sound on` | Which outputs get the Cab and IR blocks: `Left and right` (as the pedal comes), `Left only`, `Right only` or `Neither`. The other output gets the same sound without them, for example to feed a real guitar amp. See [the Cab block](../cab.md). |
 | `Aux in level` | The volume of the AUX IN jack, 0 to 100 (`50` as the pedal comes). |
+| `Volumes` | The jacks' volumes and what the **MASTER** knob turns. Opens the Volumes screen ([below](#volumes)). |
+
+#### Volumes
+
+Every jack's level in one place: `Input`, `FX return` and `Aux in` on the top row, `Out L`, `Out R` and `FX send`
+below. `Input` is the `Input level` above (−20 to +20 dB) and `Aux in` is `Aux in level` (0 to 100): the same
+settings, changed from either place. `FX return` and the outputs have a volume of their own, 0 to 100: 100 is the
+jack as it comes (as the pedal comes), 50 is −12 dB, 0 is silence. The line under the title says `Normal I/O` (the FX
+loop jacks are the FX Loop block's) or `Expanded I/O` (a row of the chain starts or ends at the FX return, the FX send
+or the aux in, [Rows with their own input and output](04-chain.md#rows-with-their-own-input-and-output)); a jack a row
+uses is tagged `Row 2`. A row that plays the aux in takes the jack as it comes: `Aux in level` is only the aux in's
+volume straight to the outputs.
+
+At the right of the bar, `MASTER` and what it turns: `L = R` (as the pedal comes: both outputs at the knob's level,
+grey, their volumes kept for `L + R`), `L + R` (both outputs, each also at its volume, tagged `× MASTER`: the knob
+keeps the ratio between them), or `L`, `R` or `Send` alone. The output the knob turns alone shows the knob's level,
+grey; the other two follow only their volume here. Changing it never makes an output jump: an output leaving the knob keeps
+its level as its volume, and the knob turns nothing (in amber, the bar says `MASTER held at 65` and the line under the cards `Turn MASTER to 65 to take over.`) until
+you turn it to the level of the output it takes. The pedal remembers this when it is switched off: it comes back at
+the same level, still waiting for the knob.
+
+| Control | What it does |
+|---|---|
+| **MENU knob**: turn | Inputs, outputs, or what **MASTER** turns (the line under the cards lights up). |
+| **MENU knob**: push | The next of them; on **MASTER**, its next output. |
+| **Knobs 1, 2, 3** | The levels of the row ringed in white. On **MASTER**, knob 1 chooses what it turns. |
+| Tap a card | Select its row. |
+| Drag a card sideways | Its level. |
+| Tap `L = R`, `L + R`, `L`, `R` or `Send` | What **MASTER** turns. |
+| **EXIT**, **GLOBAL** or **‹** | Back to the settings. The levels are stored then. |
 
 ### `Tuner`
 
@@ -263,12 +289,13 @@ At the right of the top bar:
 
 | Control | What it does |
 |---|---|
-| **MENU knob**: turn | Select a stage. |
-| **MENU knob**: push | Turn the selected stage on or off (not `Level`). |
+| **MENU knob**: turn | Select a stage; after `Level`, the profile chip. |
+| **MENU knob**: push | Turn the selected stage on or off (not `Level`); on the chip, open the profiles. |
 | **Knobs 1, 2, 3** | Change the value on the card above each. |
 | **EFX** | The whole EQ on or off (`EQ on` / `EQ off`). |
 | **CTRL** | `Spectrum` on or off. |
 | **EXIT**, **GLOBAL** or **‹** | Back. |
+| Tap the profile chip, or **SAVE** | Open the profiles and outputs ([Profiles and outputs](#profiles-and-outputs)). |
 | Tap a handle, or `Level 50` | Select that stage. |
 | Hold a handle | Turn that stage on or off. |
 | Drag a handle | Sideways: the frequency; up or down: the gain. A stage that is off turns on. Drag the low or high cut to the edge of the graph to turn it off. |
@@ -279,6 +306,25 @@ At the right of the top bar:
 | Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
 The pedal stores the EQ when you leave the screen; if that fails it says `Could not save the EQ`.
+
+### Profiles and outputs
+
+The EQ has ten profiles, each a whole EQ with a name (`EQ 1` to `EQ 10` as the pedal comes): one for the PA, one
+for headphones, one for a room. The chip at the top left of the graph says which one plays (`1 · EQ 1`), and the
+outputs when they are not `L + R`. Tap it, push **SAVE**, or turn the **MENU knob** past `Level` onto it (it rings
+white) and push it, to open the profiles:
+
+| On the sheet | What it does |
+|---|---|
+| A profile | Play it. The change glides, so it can be done while playing. |
+| `Outputs`: `L`, `R`, `Send` | The outputs the EQ is on: `L + R` as the pedal comes, at least one. EQ on `Send` is only recommended when the Send is used as an output; as an FX loop's send it would change what goes into the loop, and the sheet says so. |
+| `Rename` | Name the profile playing (12 characters). |
+| `Copy to...` | Then tap a profile: it gets the EQ playing. |
+| **MENU knob**, **EXIT** or **SAVE** | Move between the profiles; close the sheet. |
+
+The footswitch and MIDI functions `EQ profile 1` to `EQ profile 10`, `EQ profile +` and `EQ profile −`
+([Controls](07-controls.md)) switch profile from the floor; the pedal shows `EQ 2 · PA` for a moment. See
+[the EQ profiles note](../eq_profiles.md).
 
 ## The latency test
 

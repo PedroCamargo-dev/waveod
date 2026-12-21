@@ -61,6 +61,14 @@ tuning, against the reference pitch, and the scale is not there to tap: a tap st
 instrument the six columns are not made for, such as a seven-string guitar, choose `Needle` or `Strobe` and the tuner
 only ever reads one note.
 
+### Tuning a bass
+
+The tuner reads one note from 25 Hz up, enough for a bass's low E (41 Hz), a five-string's low B (31 Hz) and a
+four-string tuned down to A. Set Settings › `Tuner` › `Tuner view` to `Needle` or `Strobe` first: the six columns of
+`Poly` are made for a guitar's open strings, and a bass string's harmonics can bring them up now and then. The notes
+under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50, because a note that low needs more time to
+be measured ([the technical note](../tuner_low.md)).
+
 ### How to open the tuner
 
 - Step on **A** and **B** together (as the pedal comes: an action of every preset, in every mode; see

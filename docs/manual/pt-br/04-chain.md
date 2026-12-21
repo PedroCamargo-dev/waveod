@@ -201,6 +201,10 @@ Algumas coisas para que isso serve:
 - **Um sinal à parte**, para um segundo amplificador ou um gravador: dê a uma linha o fim `FX send`. O **MASTER** muda só as
   saídas L / R, não o envio.
 
+A tela Volumes (Settings › `Input and output` › `Volumes`) mostra `Expanded I/O` enquanto uma linha usa o FX return,
+o FX send ou o aux in, e marca o jack que uma linha usa (`Row 2`); ali o FX return, Out L, Out R e FX send têm
+volume próprio ([`Volumes`](12-global.md#volumes)).
+
 A barra então diz a posição de um bloco pela linha dele: `Row 2 · 3`. Enquanto as linhas têm pontas próprias,
 nenhuma das opções `One path`, `Two paths` e `Left and right` fica acesa; tocar em uma delas liga de novo as linhas 1
 e 2 do jeito que ela diz.

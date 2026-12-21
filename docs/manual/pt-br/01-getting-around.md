@@ -65,11 +65,13 @@ moduladores, os números de 1 a 4; a tela do microfone, a cena. Cada capítulo m
 
 ### Os medidores
 
-Nas duas pontas da barra superior, em todas as telas, uma escada de segmentos mostra os níveis: a entrada à
-esquerda e, na ponta direita, os dois canais da saída e o quanto o processador está ocupado. Os níveis são verdes,
-âmbares a partir de -16 dB e vermelhos a partir de -6 dB; a escada do processador tem uma cor só para ela inteira,
-âmbar a partir de 75 % e vermelha a partir de 90 %. A tela do menu mostra a carga do processador e a memória dos
-efeitos que o preset usa como números embaixo, com os nomes.
+Nas duas pontas da barra superior, em todas as telas, uma escada de segmentos mostra os níveis: a entrada (`IN`) à
+esquerda e, na ponta direita, o nível do preset (`PRESET`: o RMS dele em 300 ms, com o volume do preset e as caudas
+de delay e reverb, antes do EQ geral, do looper, da bateria, do AUX IN e do MASTER — o MASTER não o mexe), os dois
+canais da saída (`OUT L`, `OUT R`: o que sai da pedaleira, depois do MASTER) e o quanto o processador está ocupado
+(`DSP`). Os níveis são verdes, âmbares a partir de -16 dB e vermelhos a partir de -6 dB; a escada do processador tem
+uma cor só para ela inteira, âmbar a partir de 75 % e vermelha a partir de 90 %. A tela do menu mostra a carga do
+processador e a memória dos efeitos que o preset usa como números embaixo, com os nomes.
 
 ### Os cartões dos knobs
 

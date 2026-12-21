@@ -4,6 +4,20 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+**The upstream work (origin/main 827c7b9b) is in**, on the fork's UI. Volumes for every jack and what the MASTER
+knob turns (L = R, L + R, L, R, Send; the hold survives a power cycle); ten output EQ profiles and the outputs the
+EQ is on; Pro EQ, the global EQ as a block; the tuner reads one note from 25 Hz in the fork's three views; the
+ADSR's Pick mode; the original firmware's `.prst` import in waveod Studio; the PRESET meter (the preset's RMS) on
+the top bar and in the Studio; a footswitch's second function has its own name and LED colour; the pedal starts on
+the preset left playing; Only while held holds over a scene recall; a MIDI TRS loop no longer floods the pedal; the
+settings protocol reply fix, the first pot reading at start-up, the jacks' setters in SDRAM; and the firmware update
+the pedal writes itself (protocol 26: 19 s instead of 113 s, only the sectors that changed, the bootloader untouched
+and still the way back). In `fw-lite` the update waits in the effects' buffer pool (10.9 MB) and the chain reloads
+if a session ends before writing; the settings record keeps the fork's 18-byte layout and reads the shared/upstream
+layouts by length. See [docs/update.md](docs/update.md), [docs/io_volume.md](docs/io_volume.md),
+[docs/eq_profiles.md](docs/eq_profiles.md), [docs/pro_eq.md](docs/pro_eq.md), [docs/tuner_low.md](docs/tuner_low.md)
+and [docs/native_presets.md](docs/native_presets.md). The Android controls codec keeps the second function's fields.
+
 Two paths is a branch between the two diamonds, with a `Position` on the knob cards.
 
 - In `Two paths` the bottom row now has cells only between the split and the merge, right under path A: the branch

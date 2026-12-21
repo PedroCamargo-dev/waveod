@@ -44,6 +44,13 @@ bootloader copies it there at start-up), so it can write its own image while it 
 - **A 64 KB block erase** where six or more of a block's sixteen sectors need erasing, **no erase at all** where the
   flash is blank.
 
+## The lite firmware
+
+The lite firmware (`fw-lite`, without the looper and the drum machine; `WAVEOD_ENABLE_LOOPER_DRUM` off) has no loop
+buffer: the sections wait in the effects' buffer pool instead (10.9 MB, `engine/pools.c`; the four sections fit, at
+most 5.6 MB), and if a session ends before writing (the computer goes quiet) the chain is loaded again into the pool
+before the audio resumes. Everything else, including the bootloader's update, is as above.
+
 ## What can never happen
 
 **The bootloader is never written.** Three things each make sure of it on their own:

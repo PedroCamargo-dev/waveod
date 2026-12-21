@@ -1,9 +1,10 @@
 # Tuner: down to 25 Hz
 
 The tuner reads one note from 25 Hz up, so a bass's low E (41.2 Hz), a five-string's low B (30.9 Hz) and a
-four-string tuned down to A (27.5 Hz) show like any guitar string. There is no setting: the six-string view
-(Settings › Tuner › Six-string view) works as before. It is made for a guitar's open strings, and a bass string's
-partials can land on them and light it now and then: to tune a bass, set Six-string view to Off.
+four-string tuned down to A (27.5 Hz) show like any guitar string. There is no setting for the low notes: the fork's
+three views work as before (Settings › Tuner › `Tuner view`: `Needle`, `Strobe` or `Poly`). `Poly` is made for a
+guitar's open strings, and a bass string's partials can land on them and light them now and then: to tune a bass, set
+`Tuner view` to `Needle` or `Strobe`.
 
 ## Why it stopped at 52 Hz
 
@@ -29,8 +30,9 @@ times the work per estimate at the same rate.
   reads the second partial). Otherwise it is the long one. Under 54 Hz the short one is not trusted: a lower note's
   dip runs into the end of its search and reads a few cents to a semitone high.
 
-So every note from 54 Hz up reads exactly as before, and the six-string view still decides from "one clear note", as
-before. The engine and the audio interrupt do not change.
+So every note from 54 Hz up reads exactly as before, and the fork's `Needle` / `Strobe` read the one note as before
+(`Poly` is the six strings; there is no `tuner_mono` switch: the view does that job). The engine and the audio
+interrupt do not change.
 
 ## Cost
 
@@ -41,9 +43,9 @@ SDRAM for the 11.025 kHz buffer.
 ## Response
 
 The unit test (`tests/test_tuner.c`, test_low) plays plucked strings from A0 (27.5 Hz) to B5 (988 Hz) through the
-tuner with the six-string view on, and measures when the note first shows after the onset: notes under 52 Hz 75 to
+tuner in the one-note view (`TUNER_NEEDLE`), and measures when the note first shows after the onset: notes under 52 Hz 75 to
 86 ms, every note from 52 Hz up 51 ms, the same as the short analysis alone on those notes. A note that low needs
 about two periods of signal to be measured (80 ms at 25 Hz), so that wait cannot be much shorter; the needle still
 moves every 11.6 ms once the note shows. Accuracy over the test's notes, detuned ±20 cents and with a fundamental at
 a quarter of its partials on the low ones: under 0.5 cent, always the right octave. The test's strings
-never lit the six-string view, but a real bass's partials can (above).
+never lit the six-string columns (`Poly`), but a real bass's partials can (above).

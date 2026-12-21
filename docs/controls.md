@@ -37,10 +37,12 @@ presets (a firmware update keeps them).
 
 The top bar is 44 px: a row of buttons 32 px high (each taking taps over the bar's whole height, ~9 mm) with
 vertical level meters at the ends, a ladder of 8 segments each (each -48..0 dBFS of the converters, 6 dB per
-segment, green / amber / red): IN on the left; OUT L, OUT R and the DSP load on the right (what leaves the pedal,
-after the preset level, MASTER and the tuner's mute, at the DAC's full scale, the two channels apart). The DSP
-ladder is one colour for the whole of it: green below 75 %, amber from 75 %, red from 90 %. MENU shows the DSP
-load and the effects' memory in % at the bottom, with their names. On the main screens the row has ≡ (the MENU
+segment, green / amber / red): IN on the left; PRESET, OUT L, OUT R and the DSP load on the right (PRESET is the
+preset's RMS over 300 ms, after its volume and with its spillover tails, before the global EQ, the looper's POST
+loop, the drums, AUX IN and MASTER, on the output meter's scale with MASTER at 100 %: `engine_stats.preset_rms`;
+OUT is what leaves the pedal, after the preset level, MASTER and the tuner's mute, at the DAC's full scale, the two
+channels apart). The DSP ladder is one colour for the whole of it: green below 75 %, amber from 75 %, red from 90 %.
+MENU shows the DSP load and the effects' memory in % at the bottom, with their names. On the main screens the row has ≡ (the MENU
 screen), the three footswitch modes as round buttons (Presets, Stomp,
 Scenes; the playing one filled amber), the tempo (metronome) and the preset volume (knob) as one pill -- the button
 that shows them on the chain screen, lit amber while they are (tap again = back to the block) --, the controls map,
@@ -59,7 +61,7 @@ At power-up the waveOD logo animates for about 2.5 s while the sound already run
 |---|---|
 | Footswitches A-D, BANK -/+ | What the preset assigns (see "Footswitches" below); factory presets: PRESET tab (preset mode) A-D = preset A-D of the bank (the active one again = the preset CTRL), STOMP tab (stomp mode) A-D = CTRL 1-4; BANK -/+ = previous / next bank (on the BANK screen while GLOBAL › PRESETS › BANK SELECT is WAIT, the factory setting). SCENES tab (scene mode): A-D = scenes 1-4, BANK -/+ as in the other modes. The other screens keep the mode of the last of these three tabs; a mode chosen there (pair, MIDI) keeps the screen and says so in a toast |
 | Two footswitches together | Factory presets: A+B = tuner, C+D = looper, BANK- + BANK+ = the next mode (preset → stomp → scenes) |
-| MASTER knob | Output volume (squared, like the stock firmware) |
+| MASTER knob | Output volume (squared, like the stock firmware) on what it turns: L = R (factory), L + R, L, R or Send (Settings › Input and output › Volumes; docs/io_volume.md) |
 | SAVE | Save screen (see below) |
 | GLOBAL | Settings (see below) |
 | EXIT | One level back; on CHAIN / TUNER: home (the footswitch mode's tab) |
@@ -117,6 +119,14 @@ function each key plays (F2). Stored in the table (chunk 11): FUNCTION 2's links
 byte per key after the labels (the mode's bit = ALTERNATE, the bit << 4 = set by the preset); earlier firmware drops
 those links and reads every key as FREE.
 
+FUNCTION 2 has a card name and a LED colour of its own (the key's Second name and colour line, shown while the key
+is ALTERNATE, on the pedal and in the Studio): the name its card shows while it plays ("" = from its links, with the
+F2 mark either way), and the colour, where none (Same as 1st) is FUNCTION 1's; scene mode has its own, as for
+FUNCTION 1. Per table like the first one's: the preset's second colour, else its first, else the global table's
+second, else its first. Stored after the scene mode colours: a byte per key (`alt_colour`), a byte per key for scene
+mode (`alt_scene_colour`), then {length, name} per key (`alt_label`); earlier firmware stops before them (one
+colour and the first name for both functions), older presets read as none.
+
 **When a press acts.** A press waits for the footswitch to be let go only when it has to: while it is down it may
 still become a long press, a pair or the switch between functions. A footswitch with none of these (FREE, no
 HOLD links, its own or the global table's, in no pair with links) acts as it is stepped
@@ -142,6 +152,7 @@ pages no longer act on the pedal).
 | Mode | The next mode: preset → stomp → scenes → preset (the pedal starts in the page of GLOBAL › DISPLAY › INITIAL PAGE) |
 | Looper | The looper screen (below) |
 | Drum machine | Start / stop; RHYTHM + / - the next / previous pattern |
+| EQ profile 1-10, EQ profile - / + | waveod functions 40..51: play that global EQ profile, or the previous / next one ([eq_profiles.md](eq_profiles.md)) |
 
 ### Pedals
 
@@ -323,7 +334,10 @@ on, in the key's colour, else the first block's category colour (DYN / AMP / RVB
 magenta, DRV red, CAB / IR / Clone yellow, MOD / DLY blue), white for parameters only; off otherwise. TAP blinks yellow on the beat, preset A-D white on the active preset, BANK / preset steps white /
 yellow, tuner and looper green, drums red, EXP A/B green on A and red on B, mode blue; in scene mode the active scene's key
 in the key's scene mode colour (the preset's, else the global table's; automatic: cyan; the SCENES tab's card too),
-the others off. The EXP LED shows the EXP 1
+the others off. A key with a colour of its own shows a function in that colour too wherever the function lights
+the LED (TAP still blinks on the beat), except where the colour is a state: a preset key's white on the active
+preset (preset and stomp mode share a key's colour, so a stomp colour would show there) and EXP A/B's two. A key
+playing its second function uses that function's colour. The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
@@ -664,7 +678,10 @@ EXIT, MENU or GLOBAL goes back; the footswitch does nothing else (its release do
 
 DISPLAY (GLOBAL › TUNER) or a tap on the scale switches between the needle and STROBE: two bands of stripes in
 place of the scale that run right when the note is sharp and left when it is flat, 8 px per second per cent (the
-lower band at half that speed, for the last cents), and stand still in tune. Kept in waveod's settings.
+lower band at half that speed, for the last cents), and stand still in tune. Kept in waveod's settings. One note
+reads from 25 Hz up (a bass's low E, a five-string's low B, a four-string down to A): notes under 52 Hz take about
+75 to 90 ms to show instead of 50 (docs/tuner_low.md). The three views are NEEDLE, STROBE and POLY; there is no
+six-string switch (POLY is the six strings, NEEDLE and STROBE read one note).
 
 **Strummed.** With several open strings ringing and no single pitch, the screen shows six columns instead, E A D G B
 E: each string's name, a mark on a vertical scale of -50..+50 cents (up is sharp; a pixel a cent) and the cents
@@ -690,11 +707,11 @@ latency test, About this pedal); the Tuner's page holds its settings and a row t
 
 | Group | What it holds (MENU press opens it) |
 |---|---|
-| Input and output | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); INPUT LEVEL -20..+20 dB; CAB SOUND ON: LEFT AND RIGHT / LEFT ONLY / RIGHT ONLY / NEITHER (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100. Shared with the stock firmware |
-| Tuner | Opens its settings: A4 REFERENCE 430..450 Hz; SOUND WHILE TUNING: MUTED / ON; TUNER VIEW: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three); the first row, OPEN THE TUNER, opens the tuner |
+| Input and output | INPUT: ACOUSTIC / GUITAR / LINE (the analog input stage); INPUT LEVEL -20..+20 dB; CAB SOUND ON: LEFT AND RIGHT / LEFT ONLY / RIGHT ONLY / NEITHER (outputs that get the Cab and User IR blocks); AUX IN LEVEL 0..100; VOLUMES opens the jacks' volumes and what MASTER turns (FX return, Out L, Out R, FX send 0..100; MASTER target L = R / L + R / L / R / Send; docs/io_volume.md). Shared with the stock firmware |
+| Tuner | Opens its settings: A4 REFERENCE 430..450 Hz; SOUND WHILE TUNING: MUTED / ON; TUNER VIEW: NEEDLE / STROBE / POLY (the tuner's view, model/settings.h; a tap on the scale steps through the three); the first row, OPEN THE TUNER, opens the tuner. One note reads from 25 Hz up (a bass's low strings; docs/tuner_low.md) |
 | USB audio | CHANNELS: 6 IN / 4 OUT (with the MIDI port) or 2 IN / 2 OUT, the computer sees the pedal again; RECORDING LEVEL, COMPUTER'S SOUND, RECORDING 1 / 2, AUX IN RECORDED (USB audio levels and what channels 1 / 2 record, docs/architecture.md, USB) |
 | Expression pedals | The calibrated ranges on the group's line; opens the calibration: PEDAL 1 / PEDAL 2, each with its range and the bar where the pedal is now |
-| Output EQ | OUTPUT EQ on / off; opens the EQ |
+| Output EQ | OUTPUT EQ on / off; opens the EQ, which holds the ten output EQ profiles and the outputs the EQ is on (docs/eq_profiles.md) |
 | Pedal 2 jack | PEDAL 2 JACK: A PEDAL / 1 FOOTSWITCH / 2 FOOTSWITCHES (as a footswitch input EXP 2 no longer moves its targets); FOOTSWITCH 1 / 2: function of the jack's footswitches (same list as the preset footswitches), run when released by one without links in the control table |
 | MIDI | MIDI IN: JACK ONLY / USB ONLY / JACK AND USB (where program and control changes are taken from); JACK CHANNEL / USB CHANNEL: OMNI / 1..16; TEMPO FROM: INTERNAL (taps, knobs) / JACK CLOCK / USB CLOCK / EXTERNAL CLOCK (only the MIDI clock) / INTERNAL AND CLOCK; SEND CLOCK: OFF / JACK / USB / JACK AND USB (MIDI clock at the running tempo) |
 | Presets | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); TRAILS: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENES: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK CHANGE: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
@@ -751,11 +768,18 @@ at once and falling 30 dB per second). FLAT (hold it): every gain to 0 dB, both 
 frequencies, Qs and switches kept; it then reads UNDO, and a tap puts the EQ back as it was (until the next
 change).
 
+Ten output EQ profiles, each a whole EQ with a name (`EQ 1`..`EQ 10` at the factory; docs/eq_profiles.md): the chip at
+the top left of the graph names the one playing (`1 · EQ 1`) and the outputs when they are not L + R. Tap it, press
+SAVE, or turn MENU past LEVEL onto the chip, to open the sheet: a profile plays (the change glides), Outputs: L / R /
+Send (at least one; on Send only when the Send is used as an output), Rename, Copy to...; the name screen is the
+global one (`ui_name_eq`). Every change of the EQ glides (16 blocks, 23 ms).
+
 | Control | Action |
 |---|---|
-| MENU turn | Stage (L.CUT, L.SHF, B1-B4, H.SHF, H.CUT, LEVEL) |
+| MENU turn | Stage (L.CUT, L.SHF, B1-B4, H.SHF, H.CUT, LEVEL); after LEVEL, the profile chip |
 | Knobs 1-3 | Frequency (accelerated) / Q / gain; the level on LEVEL |
-| MENU press | Stage on / off |
+| MENU press | Stage on / off; on the chip, the profiles |
+| SAVE | The profiles and outputs (not the preset save) |
 | EFX | Whole EQ on / off |
 | CTRL | FFT on / off |
 | EXIT, GLOBAL | Back |

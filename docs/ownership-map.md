@@ -30,18 +30,17 @@ confundiu caminhos; mantenha tudo.
 | `android/` | App Android nativo inteiro (Kotlin/Compose, core, toolchain, testes) |
 | `tools/elfgen/` | Gerador de ELF para efeitos (aw_shim, presets_c, presets_dsp, ui) |
 | `tools/fwemu/` | Emulador de firmware |
-| `fwports/` | Portas de firmware (adapter, packaging, ui) |
-| `site/` | Website do projeto (HTML, imagens pt-BR/en) |
-| `i18n/` | Catálogos de tradução (pt-BR, en, es, de, it) |
-| `docs/manual/pt-br/` | Manual do usuário em português |
 | `docs/superpowers/` | Specs e plans de design |
 | `docs/images/android-mobile/` | Screenshots do app Android |
-| `.claude/` | Agentes e skills para IA (waveod-effect-engineer, waveod-ui-designer) |
+| `.claude/`, `.opencode/` | Agentes e skills para IA (waveod-effect-engineer, waveod-ui-designer) |
 | `AGENTS.md`, `CLAUDE.md` | Regras do projeto para agentes |
-| `CHANGELOG.pt-BR.md` | Histórico de mudanças em português |
-| `AUDITORIA_PRODUTO.md`, `MOD_PORT.md`, `NOTES.md` | Docs internos do fork |
-| `blobs/` | Binários de firmware QME-200 |
-| `assets/logo/` | Logo e identidade visual do fork |
+| `AUDITORIA_PRODUTO.md`, `MOD_PORT.md` | Docs internos do fork |
+| `assets/logo/pedro_camargo.jpeg` | Foto do fork (o `waveod_logo.png` é dos dois) |
+
+> ⚠️ **Atualizado em 21/12/2026.** `site/`, `i18n/`, `fwports/`, `docs/manual/pt-br/`, `blobs/`,
+> `CHANGELOG.pt-BR.md`, `NOTES.md`, `assets/logo/waveod_logo.png` e o wvlib do Studio **também existem no
+> upstream** — deixaram de ser exclusivos do fork. Em conflito neles, integre os dois lados. O `param_cell`
+> citado abaixo não existe: os widgets próprios do fork são `param_bar` e `home_card`.
 
 > ⚠️ **Regra:** se um arquivo está nesta lista e o merge pede resolução, **mantenha a versão do fork**.
 > O Marcos não tem esses arquivos; qualquer "conflito" aqui é artefato de renomeação ou movimento.
@@ -69,6 +68,12 @@ sem revisão.
 
 Aqui **ambos mexem**. São ~600 arquivos fora `third_party/`. A tabela abaixo agrupa por área e diz
 a regra de resolução.
+
+> **Novas zonas (merge de 21/12/2026):** o upstream trouxe `src/model/io_volume.*`, `src/model/eq_profile.*`,
+> `src/ui/screens/scr_volumes.c`, `src/blocks/pro_eq.c`, `src/fw/fw_update.*`, `src/editor/wv_fw_msgs.c`,
+> `src/ui/update_screen.*`, `src/dsp/halfband.h`, `studio/waveod_studio/native.py` e testes novos. O fork tem o
+> modelo de trechos (`src/model/trecho.*`), o Android e o elfgen; a UI do fork é a base. O `fw-lite` empresta o
+> buffer pool como RAM do update; o registro de settings é lido pelo tamanho (18 bytes do fork, 16..27 do upstream).
 
 ### Firmware (`src/`)
 
@@ -102,7 +107,7 @@ a regra de resolução.
 |------|----------|-------------------|
 | `studio/ui/src/components/` | 37 | **Ambos mexem.** UI Svelte do Studio; o fork adiciona wvlib tab, o Marcos muda componentes base. Integre ambos |
 | `studio/ui/src/lib/` | 30 | Libs compartilhadas do Studio; mesma lógica |
-| `studio/waveod_studio/` | 27 | Backend Python; o fork tem wvlib.py/wvstore.py, o Marcos tem o resto. Mantenha os arquivos do fork |
+| `studio/waveod_studio/` | 27 | Backend Python; wvlib.py/wvstore.py existem nos dois. O fork tem blockpaste.py, rawmidi.py, errors.py; o upstream tem native.py (`.prst`). Integre os dois |
 | `studio/tests/` | 13 | Testes; ambos adicionam. Mantenha todos |
 | `studio/waveod_studio/ui/` | 9 | UI legacy do Studio Python; verifique se ainda é usada |
 | `studio/waveod_studio/fonts/` | 8 | Fontes do Studio; aceite o Marcos |
@@ -159,7 +164,6 @@ a regra de resolução.
 | Arquivo | Commits fork | Tipo de mudança | Resolução |
 |---------|-------------|-----------------|-----------|
 | `top_bar.c` / `.h` | 14 / 6 | Redesign da barra superior | **Mantenha o fork** |
-| `param_cell.c` / `.h` | 6 / 5 | Widget unificado de parâmetro | **Mantenha o fork** |
 | `dock.c` / `.h` | 6 | Dock menor (footer) | **Mantenha o fork** |
 | `home_card.c` | 4 | Cards estilo home | **Mantenha o fork** |
 | `param_bar.c` | 3 | Bar de parâmetro | **Mantenha o fork** |
@@ -198,7 +202,7 @@ a regra de resolução.
 
 | Arquivo | Tipo de mudança | Resolução |
 |---------|-----------------|-----------|
-| `WvlibScreen.svelte`, `WvlibView.svelte` | **Exclusivo do fork** | **Mantenha sempre** |
+| `WvlibView.svelte`, `wvlib.svelte.ts` | wvlib no Studio (compartilhado com o upstream desde dezembro) | **Integre os dois lados** |
 | `Grid.svelte`, `MiniGrid.svelte` | Grade responsiva do fork | **Mantenha o fork** |
 | `EffectsScreen.svelte`, `PresetsScreen.svelte`, `GlobalScreen.svelte` | Redesign + reatividade Svelte 5 | **Mantenha o fork.** Integre novas props do Marcos |
 | `BlockMenu.svelte`, `Browser.svelte`, `ParamPanel.svelte` | Ajustes de layout | **Mantenha o fork** |
@@ -218,7 +222,6 @@ a regra de resolução.
 | `strings.ts` (i18n) | 35 | Catálogo de strings do Studio | **Mantenha o fork.** Aceite novas strings do Marcos como adições |
 | `store.svelte.ts` | 24 | Reatividade Svelte 5 | **Mantenha o fork** |
 | `globalset.ts` | 12 | Global settings | **Mantenha o fork** |
-| `wvlib.svelte.ts` | Exclusivo | Wvlib store | **Mantenha sempre** |
 | `pedal.svelte.ts`, `fx.svelte.ts`, `globals.svelte.ts`, `level.svelte.ts`, `nam.svelte.ts`, `irs.svelte.ts`, `perf.svelte.ts`, `reamp.svelte.ts`, `updates.svelte.ts`, `drums.svelte.ts` | ≤1 cada | Stores Svelte 5 | **Mantenha o fork** |
 | `api.ts`, `native.ts`, `ctl.svelte.ts`, `demo.ts`, `floating.ts`, `format.ts`, `irmath.ts`, `menus.ts`, `modwave.ts`, `route.ts`, `types.ts`, `wires.ts`, `adsr.ts`, `cabmic.ts`, `cabmic_tables.ts`, `controls.ts` | ≤1 cada | Utils e tipos | **Mantenha o fork** |
 | `i18n.svelte.ts` | 0 (fork-only) | I18n reativo | **Mantenha o fork** |

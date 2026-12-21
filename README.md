@@ -44,9 +44,19 @@ still there, and the stock firmware is one update away.
   (experimental) add a third row and let each row start at the guitar input, the FX return or the AUX IN and end
   in the outputs or the FX send: around an amp with four cables, or effects of its own for the AUX IN.
 - **A preset is a performance.** Four scenes per preset, four modulators (LFO, envelope, step sequencer, and an
-  ADSR a footswitch or a MIDI CC plays) that move any knob, and a control table for footswitches, expression
-  pedals and MIDI (learn, MIDI out), with footswitches that can switch between two functions. Expression pedals
-  answer within about 20 ms. Favorite blocks, saved by name, go into any preset.
+  ADSR a footswitch or a MIDI CC plays — with a **Pick** mode that plays it on every picked note) that move any
+  knob, and a control table for footswitches, expression pedals and MIDI (learn, MIDI out), with footswitches that
+  can switch between two functions, each with its own name and LED colour. Expression pedals answer within about
+  20 ms. Favorite blocks, saved by name, go into any preset.
+- **Every jack's volume and the output stage.** Settings › `Input and output` › `Volumes` sets the FX return, Out
+  L, Out R and FX send levels and what the **MASTER** knob turns (`L = R`, `L + R`, `L`, `R` or `Send`); ten output
+  EQ profiles, each a whole EQ with a name, on L, R and/or Send; and **Pro EQ**, the same EQ as a block anywhere in
+  the chain.
+- **From the floor and from the original's files.** The tuner reads a bass from 25 Hz; waveod Studio imports the
+  original firmware's `.prst` presets and lists what each block becomes; a `PRESET` meter shows the preset's own
+  level beside IN and OUT.
+- **Firmware updates in seconds.** The pedal writes its own update (19 s instead of two minutes, only the sectors
+  that changed; the bootloader stays untouched and is still the way back), from waveod Studio or the command line.
 - **Musician's tools built in.** A tuner that reads all six strings at once when you strum (or one, with needle
   or strobe), a looper with tempo sync, half speed and reverse, a drum machine with your own rhythms from MIDI
   files, global EQ, a live spectrum analyser, delay and reverb tails that ring over the next preset, and an

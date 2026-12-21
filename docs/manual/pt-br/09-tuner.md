@@ -65,6 +65,15 @@ toque passa para a próxima visualização.
 Para um instrumento para o qual as seis colunas não foram feitas, como uma guitarra de sete cordas, escolha `Needle`
 ou `Strobe` e o afinador só lê uma nota.
 
+### Afinar um baixo
+
+O afinador lê uma nota a partir de 25 Hz, o bastante para o mi grave de um baixo (41 Hz), o si grave de um baixo de
+cinco cordas (31 Hz) e um de quatro cordas afinado em lá. Antes, ajuste Settings › `Tuner` › `Tuner view` para
+`Needle` ou `Strobe`: as seis colunas do `Poly` são feitas para as cordas soltas da guitarra, e os harmônicos de uma
+corda de baixo podem fazê-las aparecer de vez em quando. As notas abaixo de 52 Hz demoram um pouco mais para
+aparecer, cerca de 75 a 90 ms em vez de 50, porque uma nota tão grave precisa de mais tempo para ser medida
+([a nota técnica](../tuner_low.md)).
+
 ### Como abrir o afinador
 
 - Pise em **A** e **B** juntos (como vem de fábrica: uma ação de todos os presets, em todos os modos; veja

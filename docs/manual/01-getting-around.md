@@ -64,11 +64,13 @@ numbers 1 to 4, the microphone screen the scene. Each chapter shows them.
 
 ### The meters
 
-At the two ends of the top bar, on every screen, a ladder of small segments shows the levels: the input on the left,
-then, at the right end, the output's two channels and how busy the processor is. The levels are green, amber from
--16 dB and red from -6 dB; the processor's ladder is one colour for the whole of it, amber from 75 % and red from
-90 %. The menu screen shows the processor's load and how much of the effects' memory the preset uses as numbers at
-the bottom, with their names.
+At the two ends of the top bar, on every screen, a ladder of small segments shows the levels: the input (`IN`) on
+the left, then at the right end the preset's level (`PRESET`: its RMS over 300 ms, with the preset's volume and its
+delay and reverb tails, before the Output EQ, the looper, the drums, AUX IN and MASTER — MASTER does not move it),
+the output's two channels (`OUT L`, `OUT R`: what leaves the pedal, after MASTER) and how busy the processor is
+(`DSP`). The levels are green, amber from -16 dB and red from -6 dB; the processor's ladder is one colour for the
+whole of it, amber from 75 % and red from 90 %. The menu screen shows the processor's load and how much of the
+effects' memory the preset uses as numbers at the bottom, with their names.
 
 ### The knob cards
 

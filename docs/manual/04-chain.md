@@ -195,6 +195,10 @@ Some things this is for:
 - **A separate feed**, for a second amp or a recorder: give a row the end `FX send`. **MASTER** changes the L / R
   outputs only, not the send.
 
+The Volumes screen (Settings › `Input and output` › `Volumes`) shows `Expanded I/O` while a row uses the FX return,
+the FX send or the aux in, and tags the jack a row uses (`Row 2`); there the FX return, Out L, Out R and FX send
+have their own volumes ([`Volumes`](12-global.md#volumes)).
+
 The bar then names a block's place by its row: `Row 2 · 3`. While the rows have ends of their own, none of
 `One path`, `Two paths` and `Left and right` is lit; tapping one links rows 1 and 2 the way it says again.
 

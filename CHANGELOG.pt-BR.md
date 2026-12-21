@@ -4,6 +4,21 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Não lançado
 
+**O trabalho do upstream (origin/main 827c7b9b) entrou**, sobre a UI do fork. Volumes para cada jack e o que o knob
+MASTER controla (L = R, L + R, L, R, Send; o hold sobrevive ao desligar); dez perfis de EQ de saída e as saídas em
+que o EQ age; Pro EQ, o EQ geral como bloco; o afinador lê uma nota a partir de 25 Hz nas três visões do fork; o
+modo Pick do ADSR; o import de `.prst` do firmware original no waveod Studio; o medidor PRESET (o RMS do preset) na
+barra superior e no Studio; a segunda função do footswitch com nome e cor próprios; o pedal começa no preset que
+estava tocando; o Only while held segura a cena; o loop MIDI TRS não inunda mais o pedal; as correções do protocolo
+de ajustes, da primeira leitura dos pots e dos setters dos jacks em SDRAM; e o update de firmware que a própria
+pedaleira escreve (protocolo 26: 19 s em vez de 113 s, só os setores diferentes, o bootloader intocado e ainda o
+caminho de volta). No `fw-lite` as seções esperam no pool de buffers dos efeitos (10,9 MB) e a cadeia é recarregada
+se uma sessão termina sem escrever; o registro de ajustes mantém o layout de 18 bytes do fork e lê os layouts
+compartilhado/upstream pelo tamanho. Veja [docs/update.md](docs/update.md),
+[docs/io_volume.md](docs/io_volume.md), [docs/eq_profiles.md](docs/eq_profiles.md), [docs/pro_eq.md](docs/pro_eq.md),
+[docs/tuner_low.md](docs/tuner_low.md) e [docs/native_presets.md](docs/native_presets.md). O codec de controles do
+Android preserva os campos da segunda função.
+
 Duas pistas é um ramal entre os dois ◆, com uma `Position` nos cartões dos knobs.
 
 - Em `Duas pistas` a linha de baixo agora só tem posições entre o split e o merge, logo abaixo da pista A: o ramal

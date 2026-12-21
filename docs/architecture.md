@@ -131,7 +131,10 @@ the bootloader, the application, the effects and the factory IRs and presets can
 
 The one exception is a firmware update the application writes itself ([update.md](update.md), `fw/fw_update.c`):
 it has calls of its own (`flash_update_erase`, `flash_update_program`) that reach the application, the effects and
-the factory IRs and presets, never the bootloader, and only while the flash chip has the bootloader locked.
+the factory IRs and presets, never the bootloader, and only while the flash chip has the bootloader locked. In the
+lite firmware (`fw-lite`, no looper/drum) the sections wait in the effects' buffer pool (10.9 MB) instead of the
+looper's memory, and the chain is loaded again into the pool if a session ends without writing
+([update.md](update.md)).
 
 - **Format** (`fw/record_store_write.c`): the original's algorithm (V1.2.2 `FUN_00026160` start-up scan,
   `FUN_000262F4` write). A record is written by moving its group of three to the next free sector: erase,
