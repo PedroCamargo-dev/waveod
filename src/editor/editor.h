@@ -23,3 +23,12 @@ void editor_poll(void);
 
 /* the master knob as the editor reports it (0..1) */
 void editor_set_master(float level);
+
+/*
+ * The firmware update the application writes itself (wv_fw_msgs.c). While one goes on, editor_update_step runs the
+ * main loop in place of everything else (the USB, the update's messages, the writing, its screen) and returns 1;
+ * 0 = no update, the loop is the application's.
+ */
+int editor_update_step(void);
+int editor_update_on(void);
+int editor_update_allows(uint32_t cmd);     /* a message the editor may send during an update */

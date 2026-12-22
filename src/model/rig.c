@@ -260,6 +260,7 @@ void rig_load(struct rig *r, int index)
     r->origin = presets_load(&r->src, index, &r->preset);
     resolve_slots(r);
     r->scene_chosen = 0;
+    r->held_keys = 0;                       /* a key still down holds nothing of this preset (its release still runs) */
     memset(r->midi_sent, 0, sizeof r->midi_sent);
     r->dirty = 0;                           /* FUN_00021660: cleared without telling */
     if (rebuild_spill(r))
@@ -365,7 +366,8 @@ static void set_knob(struct rig *r, int slot, int idx, float v)
     r->preset.slot[slot].knobs[idx] = v;
     if (i >= 0)                             /* a scene parameter: the active scene's value */
         r->preset.scenes.param[i].value[r->preset.scenes.active] = v;
-    rig_set_dirty(r, 1);
+    if (!r->performing)                     /* (a while held link: not an edit, like set_on's) */
+        rig_set_dirty(r, 1);
     if (captured)
         emit(r, RIG_EV_SCENE, r->preset.scenes.active, 0);
 }
@@ -594,6 +596,7 @@ int rig_scene(struct rig *r, int n)
         if (k >= 0)
             emit(r, RIG_EV_PARAM, sp->slot, k);
     }
+    control_moment_held(r);                 /* a key still down keeps what it holds over the scene's */
     emit(r, RIG_EV_ALL_ON, -1, 0);
     emit(r, RIG_EV_SCENE, n, 0);
     return 0;
@@ -1305,6 +1308,23 @@ int rig_save(struct rig *r, int index)
     rig_set_dirty(r, 0);                    /* FUN_000210B4: told */
     emit(r, RIG_EV_SAVED, index, moved);
     return 0;
+}
+
+void rig_startup_poll(struct rig *r)
+{
+    uint32_t now = time_ms();
+    if (r->loads != r->startup_loads) {
+        r->startup_loads = r->loads;
+        r->startup_at = now;
+        return;
+    }
+    if (!r->loads || r->index < 0 || r->index >= PRESET_COUNT || r->index == r->src.last_index ||
+        now - r->startup_at < RIG_STARTUP_AFTER_MS)
+        return;
+    int flash = engine_flash_begin();       /* the audio plays on: nothing in it reads the flash */
+    if (presets_set_startup(&r->src, r->index) != 0)
+        r->startup_at = now;                /* failed: tried again later, not on every pass */
+    engine_flash_end(flash);
 }
 
 int rig_store_global(struct rig *r)

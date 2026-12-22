@@ -7,7 +7,7 @@
   import { untrack } from 'svelte';
   import Icon from './Icon.svelte';
   import EqPanel from './EqPanel.svelte';
-  import { CARDS, type Card, type Row } from '../lib/globalset';
+  import { CARDS, knobOnly, type Card, type Row } from '../lib/globalset';
   import type { IconName } from '../lib/menus';
   import { globals } from '../lib/globals.svelte';
   import { i18n, num, t, type MsgKey } from '../lib/i18n.svelte';
@@ -95,24 +95,30 @@
   function summary(id: string): string {
     if (id === 'eq') return v('eq_on') ? t('global.on') : t('global.off');
     if (id === 'system') return globals.hasTemp ? `CPU ${deg(globals.temp('cpu_temp'))}` : `waveod ${studio.hello?.version ?? ''}`;
-    const card = CARDS.find((c) => c.id === id)!;
-    return (id === 'exp' ? card.rows : card.rows.slice(0, 2)).map(valueText).join(' · ');
+    const card = CARDS.find((c) => c.id === id)!, rows = rowsOf(card);
+    return (id === 'exp' ? rows : rows.slice(0, 2)).map(valueText).join(' · ');
   }
 
+  /** the cards the pedal has settings for (an older waveod: no Volumes) */
+  const cards = $derived(CARDS.filter((c) => rowsOf(c).length > 0));
   // getters: the titles follow the language
-  const SECTIONS: { id: string; title: string; icon: IconName }[] = [
+  const SECTIONS = $derived<{ id: string; title: string; icon: IconName }[]>([
     { id: 'eq', get title() { return t('eq.title'); }, icon: 'sliders' },
-    ...CARDS.map((c) => ({ id: c.id, get title() { return c.title; }, icon: c.icon })),
+    ...cards.map((c) => ({ id: c.id, get title() { return c.title; }, icon: c.icon })),
     { id: 'system', get title() { return t('global.sec_system'); }, icon: 'chip' },
-  ];
-  const card = $derived<Card | undefined>(CARDS.find((c) => c.id === globals.section));
-  const current = $derived(SECTIONS.find((x) => x.id === globals.section) ?? SECTIONS[0]);
+  ]);
+  /** the section shown: the one chosen, or the EQ when this pedal has not got it */
+  const sec = $derived(SECTIONS.some((x) => x.id === globals.section) ? globals.section : 'eq');
+  const card = $derived<Card | undefined>(cards.find((c) => c.id === sec));
+  const current = $derived(SECTIONS.find((x) => x.id === sec) ?? SECTIONS[0]);
+  /** an output MASTER alone sets: its level shown, not changed from here */
+  const locked = (r: Row) => knobOnly(r.name, globals.values?.master_out?.value);
 
   function navKey(e: KeyboardEvent) {
     const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!d) return;
     e.preventDefault();
-    const i = SECTIONS.findIndex((x) => x.id === globals.section);
+    const i = SECTIONS.findIndex((x) => x.id === sec);
     const next = SECTIONS[(i + d + SECTIONS.length) % SECTIONS.length];
     globals.section = next.id;
     (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus();
@@ -139,8 +145,8 @@
     <div class="body">
       <div class="sections" role="tablist" aria-label={t('global.sections')} aria-orientation="vertical" tabindex="-1" onkeydown={navKey}>
         {#each SECTIONS as x (x.id)}
-          <button class="sec" class:on={globals.section === x.id} data-id={x.id} role="tab" aria-selected={globals.section === x.id}
-                  tabindex={globals.section === x.id ? 0 : -1}
+          <button class="sec" class:on={sec === x.id} data-id={x.id} role="tab" aria-selected={sec === x.id}
+                  tabindex={sec === x.id ? 0 : -1}
                   onclick={() => (globals.section = x.id)}>
             <span class="ic"><Icon name={x.icon} size={18} stroke={2} /></span>
             <span class="tx"><b>{x.title}</b><small>{summary(x.id)}</small></span>
@@ -149,9 +155,9 @@
       </div>
 
       <div class="page" role="tabpanel" aria-label={current.title}>
-        {#if globals.section === 'eq'}
+        {#if sec === 'eq'}
           <EqPanel />
-        {:else if globals.section === 'system'}
+        {:else if sec === 'system'}
           <header class="head">
             <h2>{t('global.sec_system')}</h2>
             <p>{about('system')}</p>
@@ -213,7 +219,8 @@
               <div class="row">
                 <div class="what">
                   <span class="t">{r.title}</span>
-                  {#if r.hint}<span class="h">{r.hint}</span>{/if}
+                  {#if locked(r)}<span class="h">{t('global.vol_on_master')}</span>
+                  {:else if r.hint}<span class="h">{r.hint}</span>{/if}
                 </div>
                 <div class="ctl">
                   {#if c.kind === 'choice' && c.options.length <= 4}
@@ -238,8 +245,9 @@
                     </select>
                   {:else if c.kind === 'range' && s(r.name)}
                     {@const x = s(r.name)!}
-                    <div class="range">
+                    <div class="range" class:locked={locked(r)}>
                       <input type="range" min={x.min} max={x.max} step={x.step} value={x.value} aria-label={r.title} style:--p="{((x.value - x.min) / Math.max(1e-9, x.max - x.min)) * 100}%"
+                             disabled={locked(r)}
                              oninput={(e) => globals.set(r.name, Number(e.currentTarget.value))} />
                       <b>{valueText(r)}</b>
                     </div>
@@ -269,7 +277,7 @@
           </div>
           {#if card.note}<p class="note">{card.note}</p>{/if}
         {/if}
-        {#if globals.section !== 'system'}<p class="keeps">{t('global.keeps')}</p>{/if}
+        {#if sec !== 'system'}<p class="keeps">{t('global.keeps')}</p>{/if}
       </div>
     </div>
   {/if}
@@ -340,6 +348,13 @@
     -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
     background: var(--thumb); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   }
+  /* an output MASTER alone sets: grey, as the pedal's card */
+  .range.locked b { color: var(--second); }
+  .range.locked input[type='range'] { cursor: default; }
+  .range.locked input[type='range']::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, var(--second) var(--p, 0%), var(--raised) var(--p, 0%));
+  }
+  .range.locked input[type='range']::-webkit-slider-thumb { visibility: hidden; }
   .cal { position: relative; width: 200px; height: 4px; border-radius: 2px; background: var(--raised); }
   .cal i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
   .note { max-width: 760px; margin: 12px 2px 0; font-size: 15px; color: var(--second); }

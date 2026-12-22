@@ -65,13 +65,21 @@ To use only the one-note tuner, set Settings › `Tuner` › `Six-string view` t
 Tuner › Six-string view): the six columns never show, whatever you strum. That is for instruments and tunings the
 six columns are not made for, such as a seven-string guitar.
 
+### Tuning a bass
+
+The tuner reads one note from 25 Hz up, enough for a bass's low E (41 Hz), a five-string's low B (31 Hz) and a
+four-string tuned down to A. Set Settings › `Tuner` › `Six-string view` to `Off` first (or, in waveod Studio,
+Global › Tuner › Six-string view): the six columns are made for a guitar's open strings, and a bass string's
+harmonics can bring them up now and then. The notes under 52 Hz take a little longer to show, about 75 to 90 ms instead of 50, because a note
+that low needs more time to be measured.
+
 ### How to open the tuner
 
 - Step on **A** and **B** together (as the pedal comes: an action of every preset, in every mode; see
   [Pairs and the preset key](07-controls.md#pairs-and-the-preset-key) to change it).
 - On the menu screen, tap `Tuner` ([The menu screen](01-getting-around.md#the-menu-screen)).
-- In the settings, select the `Tuner` group (its line reads `Tuner · 1 of 2 · MENU for more · tap to open`) and tap
-  it again.
+- In the settings, select the `Tuner` group (its line reads `1 of 2 · MENU: more · hold or tap: open`) and tap it
+  again, or hold the **MENU knob**.
 - A footswitch, an external footswitch or a MIDI message set to `Tuner` (see [Functions](07-controls.md#functions)),
   or MIDI control change 58 ([Fixed MIDI messages](07-controls.md#fixed-midi-messages)).
 

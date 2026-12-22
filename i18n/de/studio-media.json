@@ -331,7 +331,7 @@
   "studio.tcap.sub": "Die 50 Tone-Capture-Speicher · am Pedal: Clone › nach den 20 Clones",
   "studio.tcap.count": "{n} von {total} mit einer Capture",
   "studio.tcap.loading": "Der Capture-Bank wird gelesen…",
-  "studio.tcap.old": "Das waveod des Pedals (Protokoll {protocol}) speichert keine Tone Captures: schreiben Sie im Tab Pedal ein neueres waveod (Protokoll 25).",
+  "studio.tcap.old": "Das waveod des Pedals (Protokoll {protocol}) speichert keine Tone Captures: schreiben Sie im Tab Pedal ein neueres waveod (Protokoll 27).",
   "studio.tcap.slots_aria": "Tone-Capture-Slots",
   "studio.tcap.empty": "Leer",
   "studio.tcap.empty_title": "Leer",

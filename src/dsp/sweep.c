@@ -1,5 +1,6 @@
 #include "dsp/sweep.h"
 #include "dsp/fmath.h"
+#include "ui/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 #define TWO_PI_D 6.283185307179586476925286766559
 #define LN2_D    0.69314718055994530942

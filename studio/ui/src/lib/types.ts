@@ -122,7 +122,18 @@ export interface PresetDetail {
 }
 
 /** a .wvp or .wvpack picked for import */
-export interface PresetFile { path: string; file: string; name: string; blocks: number; pack?: boolean }
+export interface PresetFile {
+  path: string; file: string; name: string; blocks: number; pack?: boolean;
+  native?: boolean; blocks_report?: NativeBlock[];          // a preset of the original firmware (.prst)
+}
+
+/** what one block of an original preset becomes on the pedal (waveod_studio/native.py survey):
+ *  exact (the same effect), routing (the original's Split / Path B / Merge: waveod's routing took their place),
+ *  missing (a waveod effect not installed), replaced (the menu's first effect with its defaults), dropped */
+export interface NativeBlock {
+  slot: number; position: number; menu: string; id: number; on: boolean; name: string;
+  status: 'exact' | 'routing' | 'missing' | 'replaced' | 'dropped'; note: '' | 'clone' | 'ir';
+}
 
 /** what Exportar wrote: the preset alone (.wvp) or a pack with what it uses (.wvpack) */
 export interface ExportDone { file: string; pack: boolean; clones: number; tcaps: number; irs: number; modules: number; missing: string[]; tcap_missing: string[] }
@@ -164,7 +175,8 @@ export interface BackupInfo {
 export interface Progress {
   label: string; done: number; total: number; unit?: string;
   cancel?: boolean;      // the box offers Cancelar
-  task?: string;         // what Cancelar stops: 'dump' / 'level' (cancel_task) or the firmware update (cancel_update)
+  task?: string;         // what Cancelar stops: 'dump' / 'level' (cancel_task) or the firmware update (cancel_update;
+                         // 'send': on its way to a pedal that writes it itself, nothing written yet)
 }
 
 /** an effect module of waveod's library (protocol 5; webapp.module_view) */
@@ -302,7 +314,12 @@ export interface FirmwareFile {
   size: number;
   sections: { name: string; size: number }[];
 }
-export interface UpdateDone { seconds: number; version: string; log: string }
+export interface UpdateDone {
+  seconds: number; version: string; log: string;
+  fast?: boolean;        // the pedal wrote it itself (docs/update.md)
+  written?: boolean;     // false: its flash held the file already
+  cancelled?: boolean;   // given up while sending: nothing written, the pedal plays on
+}
 
 /** the latest waveod release on GitHub (webapp.Api.update_check, updates.latest) */
 export interface Release {
@@ -436,7 +453,11 @@ export interface CtlLink {
 }
 /** keymode: the footswitches' FREE / ALTERNATE per footswitch mode (lib/controls.ts KM_SET); absent = every key FREE */
 /** colour: the LED / card colour in preset and stomp mode, sceneColour in scene mode (0 = automatic) */
-export interface CtlTable { links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[] }
+/** altColour, altSceneColour, altLabel: an ALTERNATE key's second function's (colour 0 = the first one's) */
+export interface CtlTable {
+  links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[];
+  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[];
+}
 export interface CtlParam { index: number; knob: number; name: string; min: number; max: number; step: number }
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }
 /** a modulator (wvpreset.Preset.mods) */
@@ -444,7 +465,9 @@ export interface ModSettings {
   type: 'off' | 'lfo' | 'env' | 'seq' | 'adsr'; shape: string; sync: number; rate: number; steps: number; phase: number;
   glide: number; sens: number; attack: number; release: number; step: number[];
   // ADSR (wvpreset.mods): decay / hold ms, sustain 0..100, trig, curves [attack, decay, release] -100..100, retrig
-  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot'; curve?: number[]; retrig?: number;
+  decay?: number; hold?: number; sustain?: number; trig?: 'hold' | 'latch' | 'shot' | 'pick'; curve?: number[]; retrig?: number;
+  // an ADSR's pick level in PICK mode, dB
+  thresh?: number;
 }
 export interface ControlsData {
   index: number;
@@ -467,8 +490,10 @@ export interface DumpDone { file: string; size: number; seconds: number; summary
 export interface Setting { value: number; min: number; max: number; step: number; ro: boolean }
 /** protocol.Pedal.settings: each setting by name (protocol.SETTING_IDS), the global EQ's 31 parameters as eq */
 export interface SettingsReply { eq: Setting[]; [name: string]: Setting | Setting[] }
+/** protocol 25: the global EQ's profiles (model/eq_profile.h): the one playing and each one's switch and name */
+export interface EqProfiles { playing: number; profiles: { on: boolean; name: string }[] }
 export type SettingChanges = Record<string, number | Record<number, number>>;
-// ---------------------------------------------------------------- tone captures (waveod_studio/tcap.py, protocol 25)
+// ---------------------------------------------------------------- tone captures (waveod_studio/tcap.py, protocol 27)
 /** one of the pedal's 50 capture memories as the list has it */
 export interface TcapSlot { slot: number; used: boolean; mode: number; mode_text: string; name: string }
 /** a capture record as the screen shows it (webapp.tcap_view: tcap.unpack) */
@@ -524,6 +549,8 @@ export interface T3kSource { title: string; creator: string; license: string; ur
 /** the pedal's meters since the last read (protocol 21): peaks 0..1 of full scale, the slowest block and the block period */
 export interface Meters {
   in_peak: number; out_peak: number; worst_ms: number; period_ms: number;
+  /** the preset's RMS before MASTER, on the same scale (the PRESET meter); null from a firmware without it */
+  preset_rms?: number | null;
   temp_c: number | null;               // the CPU's temperature, null unknown
   core_mhz: number;                    // the core clock, measured
   /** per effect pool (code, constants, state, buffers: src/engine/pools.h) the preset in play's bytes; null from a

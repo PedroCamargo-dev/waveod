@@ -92,5 +92,12 @@
   "fw.ui.menu_vol": "Volumen",
   "fw.ui.global_save_failed": "Controles globales: error al guardar",
   "fw.ui.overload_head": "Demasiado para el procesador",
-  "fw.ui.overload_body": "Se apagaron todos los bloques para que el sonido no se corte. Vuelve a encender bloques o elige efectos más ligeros."
+  "fw.ui.overload_body": "Se apagaron todos los bloques para que el sonido no se corte. Vuelve a encender bloques o elige efectos más ligeros.",
+  "fw.update.title": "ACTUALIZACIÓN DEL FIRMWARE",
+  "fw.update.receiving": "RECIBIENDO",
+  "fw.update.writing": "GRABANDO",
+  "fw.update.done": "LISTO – REINICIANDO",
+  "fw.update.failed": "LA ACTUALIZACIÓN FALLÓ",
+  "fw.update.keep_on": "No apagues el pedal.",
+  "fw.update.failed_hint": "Envía la actualización de nuevo desde waveod Studio. Apagado y encendido, el pedal espera en su modo de actualización: envíala desde ahí."
 }

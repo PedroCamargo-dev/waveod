@@ -92,5 +92,12 @@
   "fw.ui.menu_vol": "Lautstärke",
   "fw.ui.global_save_failed": "Globale Steuerung: Speicherfehler",
   "fw.ui.overload_head": "Zu viel für den Prozessor",
-  "fw.ui.overload_body": "Alle Blöcke wurden ausgeschaltet, damit der Klang nicht abreißt. Schalte Blöcke wieder ein oder wähle leichtere Effekte."
+  "fw.ui.overload_body": "Alle Blöcke wurden ausgeschaltet, damit der Klang nicht abreißt. Schalte Blöcke wieder ein oder wähle leichtere Effekte.",
+  "fw.update.title": "FIRMWARE-UPDATE",
+  "fw.update.receiving": "EMPFANGEN",
+  "fw.update.writing": "SCHREIBEN",
+  "fw.update.done": "FERTIG – NEUSTART",
+  "fw.update.failed": "UPDATE FEHLGESCHLAGEN",
+  "fw.update.keep_on": "Das Pedal nicht ausschalten.",
+  "fw.update.failed_hint": "Sende das Update erneut aus waveod Studio. Nach Aus- und Einschalten wartet das Pedal im Update-Modus: sende es von dort."
 }

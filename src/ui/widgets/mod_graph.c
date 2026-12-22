@@ -230,7 +230,7 @@ static void adsr_stage(const struct mod_graph *g, lv_layer_t *layer, const struc
 /* the stages' ends along the plot */
 static void adsr_ends(const struct area *a, const struct preset_mod *m, int x[5])
 {
-    int w = a->r - a->l, shot = m->trig == MT_SHOT;
+    int w = a->r - a->l, shot = m->trig == MT_SHOT || m->trig == MT_PICK;
     float t[4] = { (float)m->attack, (float)m->decay, shot ? (float)m->hold : 0.0f, (float)m->release };
     float sum = t[0] + t[1] + t[2] + t[3], fixed = shot ? 0.0f : 0.2f * (float)w, wd[4], total = 0.0f;
     for (int k = 0; k < 4; k++) {
@@ -270,7 +270,7 @@ static int adsr_point(const struct mod_graph *g, const struct area *a, const str
 
 static void draw_adsr(const struct mod_graph *g, lv_layer_t *layer, const struct area *a, const struct preset_mod *m)
 {
-    int shot = m->trig == MT_SHOT, x[5];
+    int shot = m->trig == MT_SHOT || m->trig == MT_PICK, x[5];
     adsr_ends(a, m, x);
     float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
     adsr_stage(g, layer, a, x[0], x[1], 0.0f, 1.0f, m->curve[0]);
@@ -387,7 +387,7 @@ static int drawn_same(const struct preset_mod *a, const struct preset_mod *b)
     case MOD_LFO: return a->shape == b->shape && a->phase == b->phase;
     case MOD_SEQ: return a->steps == b->steps && a->glide == b->glide && !memcmp(a->step, b->step, sizeof a->step);
     case MOD_ADSR:
-        return (a->trig == MT_SHOT) == (b->trig == MT_SHOT) && a->attack == b->attack && a->decay == b->decay && a->sustain == b->sustain &&
+        return (a->trig >= MT_SHOT) == (b->trig >= MT_SHOT) && a->attack == b->attack && a->decay == b->decay && a->sustain == b->sustain &&
                a->hold == b->hold && a->release == b->release && !memcmp(a->curve, b->curve, sizeof a->curve);
     default:      return 1;
     }

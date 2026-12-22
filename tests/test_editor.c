@@ -271,13 +271,13 @@ static void tcap_write(uint32_t slot, const struct tcap_header *h, const int16_t
     uint8_t payload[8 + TCAP_RECORD_SIZE];
     memcpy(payload, args, 8);
     memcpy(payload + 8, rec, TCAP_RECORD_SIZE);
-    request(0x1F000032u, payload, sizeof payload);
+    request(0x1F000036u, payload, sizeof payload);
 }
 
 static void tcap_read_back(uint32_t slot, uint8_t *rec, uint32_t *n)
 {
     uint32_t args = slot;
-    request(0x1F000031u, &args, 4);
+    request(0x1F000035u, &args, 4);
     *n = answer_word(1) <= TCAP_RECORD_SIZE ? answer_word(1) : 0;
     if (rec && *n)
         memcpy(rec, answer.data + 8, *n);
@@ -285,7 +285,7 @@ static void tcap_read_back(uint32_t slot, uint8_t *rec, uint32_t *n)
 
 static void tcap_delete_req(uint32_t slot)
 {
-    request(0x1F000033u, &slot, 4);
+    request(0x1F000037u, &slot, 4);
 }
 
 void test_tcap_commands(void)
@@ -307,8 +307,8 @@ void test_tcap_commands(void)
     CHECK(tcap_put(3, &h, taps) == 0, "a capture in bank slot 3");
 
     /* list: 50 entries of 19 bytes in one message, the written slot used with its mode and name */
-    request(0x1F000030u, 0, 0);
-    CHECK(answer.cmd == 0x1F000030u && answer.n == TCAP_SLOTS * TCAP_ENTRY,
+    request(0x1F000034u, 0, 0);
+    CHECK(answer.cmd == 0x1F000034u && answer.n == TCAP_SLOTS * TCAP_ENTRY,
           "the list answers 50 entries in one message (%u bytes)", answer.n);
     const uint8_t *e = answer.data + 3 * TCAP_ENTRY;
     CHECK(e[0] == 1 && e[1] == TCAP_AMP && memcmp(e + 2, h.name, TCAP_NAME_LEN) == 0,
@@ -321,7 +321,7 @@ void test_tcap_commands(void)
     /* read: the 1184-byte record as the bank holds it (n = 0 for a slot that holds nothing) */
     uint32_t n = 0;
     tcap_read_back(3, writing, &n);
-    CHECK(answer.cmd == 0x1F000031u && answer_word(0) == 3 && n == TCAP_RECORD_SIZE,
+    CHECK(answer.cmd == 0x1F000035u && answer_word(0) == 3 && n == TCAP_RECORD_SIZE,
           "the read answers slot 3 and its 1184 bytes (%u)", n);
     uint32_t at = tcap_data_off(3);
     CHECK(at && memcmp(writing, host_flash_image() + at, TCAP_RECORD_SIZE) == 0, "the bytes are the record");
@@ -335,7 +335,7 @@ void test_tcap_commands(void)
     int windows = test_flash_windows, guarded = test_flash_writes_guarded, builds = test_chain_builds();
     uint32_t programs = host_flash_programs;
     tcap_write(7, &h2, taps2);
-    CHECK(answer.cmd == 0x1F000032u && answer_word(0) == 7 && (int32_t)answer_word(1) == 0,
+    CHECK(answer.cmd == 0x1F000036u && answer_word(0) == 7 && (int32_t)answer_word(1) == 0,
           "the write answers slot 7 and no error (%d)", (int)answer_word(1));
     CHECK(test_flash_windows == windows + 1, "the write opened one flash window");
     CHECK(host_flash_programs > programs, "the record reached the flash (%u programs)",
@@ -359,7 +359,7 @@ void test_tcap_commands(void)
     n = 0;
     tcap_read_back(7, writing, &n);
     CHECK(n == 0 && answer.n == 8, "a damaged record reads as no record (%u)", n);
-    request(0x1F000030u, 0, 0);
+    request(0x1F000034u, 0, 0);
     CHECK(answer.data[7 * TCAP_ENTRY] == 0, "and is listed as an empty slot");
     host_flash_image()[off7 + TCAP_HEADER_SIZE] ^= 1;
     CHECK(tcap_get(7, 0, 0) == 0, "the record is intact again");
@@ -389,17 +389,17 @@ void test_tcap_commands(void)
     uint32_t args[2] = { 9, TCAP_RECORD_SIZE - 1 };
     memcpy(short_record, args, 8);
     memcpy(short_record + 8, &h2, TCAP_RECORD_SIZE - 1);
-    request(0x1F000032u, short_record, sizeof short_record);
+    request(0x1F000036u, short_record, sizeof short_record);
     CHECK((int32_t)answer_word(1) == -12, "a record of the wrong length is refused (%d)", (int)answer_word(1));
     /* the record declared but cut short (a lost chunk), and a length no message could carry */
     uint8_t cut[8 + 16];
     uint32_t cut_args[2] = { 9, TCAP_RECORD_SIZE };
     memcpy(cut, cut_args, 8);
     memcpy(cut + 8, &h2, 16);
-    request(0x1F000032u, cut, sizeof cut);
+    request(0x1F000036u, cut, sizeof cut);
     CHECK((int32_t)answer_word(1) == -12, "a record cut short is refused (%d)", (int)answer_word(1));
     uint32_t huge[2] = { 9, 0xFFFFFFFFu };
-    request(0x1F000032u, huge, sizeof huge);
+    request(0x1F000036u, huge, sizeof huge);
     CHECK((int32_t)answer_word(1) == -12, "a length that cannot be carried is refused (%d)", (int)answer_word(1));
     CHECK(host_flash_programs == programs && test_flash_windows == windows, "and none of them wrote the flash");
 
@@ -411,14 +411,14 @@ void test_tcap_commands(void)
     windows = test_flash_windows;
     builds = test_chain_builds();
     tcap_delete_req(7);
-    CHECK(answer.cmd == 0x1F000033u && answer.n == 8 && answer_word(0) == 7 && (int32_t)answer_word(1) == 0,
+    CHECK(answer.cmd == 0x1F000037u && answer.n == 8 && answer_word(0) == 7 && (int32_t)answer_word(1) == 0,
           "the delete answers slot 7 and no error in its 8 bytes (n %u, %d)", answer.n, (int)answer_word(1));
     CHECK(test_flash_windows == windows + 1, "it opened one flash window");
     CHECK(test_chain_builds() > builds, "and rebuilt the chain (%d builds)", test_chain_builds() - builds);
     n = 0;
     tcap_read_back(7, writing, &n);
     CHECK(n == 0 && answer.n == 8, "the slot reads as no record (%u)", n);
-    request(0x1F000030u, 0, 0);
+    request(0x1F000034u, 0, 0);
     CHECK(answer.data[7 * TCAP_ENTRY] == 0, "and is listed as an empty slot");
     CHECK(catalog_clone_kind(&r.cat, IR_CLONE_SLOTS + 7) == CLONE_ORIGINAL && !catalog_data(&r.cat, MENU_CLONE,
           IR_CLONE_SLOTS + 7), "a block of it is not a capture and has no data: the signal passes");
@@ -434,11 +434,11 @@ void test_tcap_commands(void)
     CHECK((int32_t)answer_word(1) == 0 && tcap_get(0, 0, 0) == 0, "a capture in bank slot 0 to protect");
     windows = test_flash_windows;
     programs = host_flash_programs;
-    request(0x1F000033u, 0, 0);                  /* 8 bytes: {cmd, n} and no slot at all */
+    request(0x1F000037u, 0, 0);                  /* 8 bytes: {cmd, n} and no slot at all */
     CHECK((int32_t)answer_word(1) == -10 && answer_word(0) == 0xFFFFFFFFu && answer.n == 8,
           "a delete with no payload is refused and echoes no slot (%#x, %d)", answer_word(0),
           (int)answer_word(1));
-    request(0x1F000033u, "abc", 3);              /* three bytes of a slot */
+    request(0x1F000037u, "abc", 3);              /* three bytes of a slot */
     CHECK((int32_t)answer_word(1) == -10, "and one cut inside its slot too (%d)", (int)answer_word(1));
     CHECK(host_flash_programs == programs && test_flash_windows == windows, "neither wrote the flash");
     CHECK(tcap_get(0, 0, 0) == 0, "slot 0 still holds its capture");

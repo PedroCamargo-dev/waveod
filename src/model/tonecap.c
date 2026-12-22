@@ -4,6 +4,7 @@
 #include "fw/presets.h"
 #include "fw/tcap_store.h"
 #include <string.h>
+#include "ui/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 int tonecap_position(const struct rig *r, int slot)
 {

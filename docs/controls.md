@@ -34,10 +34,12 @@ loaded knob 1 = category, knob 2 = the list's next category, knob 3 = row. Up to
 presets (a firmware update keeps them).
 
 The top bar is 44 px: a row of buttons 36 px high (each taking taps over the bar's whole height, ~9 mm) and under
-it a 4 px strip with the meters: IN on the left, OUT in the middle (-48..0 dBFS of the converters, 2 dB per segment,
-green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset level,
-MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in the
-original's output loop) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
+it a 4 px strip with the meters: IN, PRESET and OUT, as wide as each other (-48..0 dBFS of the converters, 2 dB per
+segment, green / amber / red, with a falling peak marker; the output meter is what leaves the pedal, after the preset
+level, MASTER and the tuner's mute, at the DAC's full scale: a sample of 1.0 in the chain is -6.8 dBFS there, as in
+the original's output loop; PRESET is the preset's RMS over 300 ms after its level and with its spillover tails,
+before the global EQ, the looper's POST loop, the drums, AUX IN and MASTER, on that scale with MASTER at 100 %:
+`engine_stats.preset_rms`, measured where USB recording 3 / 4 is taken) and the DSP load on the right (the slowest audio block against the 1.45 ms the block lasts;
 amber from 75 %, red from 90 %). MENU shows the same meters with their names and the DSP load in %. On the main
 screens the row has ≡, the footswitch mode (framed on its own tab), the preset (number, name; swipe it sideways =
 next / previous preset, tap = the PRESETS list) with a BPM / VOL button inside it (tempo and volume on the chain
@@ -111,6 +113,14 @@ function each key plays (F2). Stored in the table (chunk 11): FUNCTION 2's links
 byte per key after the labels (the mode's bit = ALTERNATE, the bit << 4 = set by the preset); earlier firmware drops
 those links and reads every key as FREE.
 
+FUNCTION 2 has a card name and a LED colour of its own (the key's Second name and colour line, shown while the key
+is ALTERNATE, on the pedal and in the Studio): the name its card shows while it plays ("" = from its links, with the
+F2 mark either way), and the colour, where none (Same as 1st) is FUNCTION 1's; scene mode has its own, as for
+FUNCTION 1. Per table like the first one's: the preset's second colour, else its first, else the global table's
+second, else its first. Stored after the scene mode colours: a byte per key (`alt_colour`), a byte per key for scene
+mode (`alt_scene_colour`), then {length, name} per key (`alt_label`); earlier firmware stops before them (one
+colour and the first name for both functions), older presets read as none.
+
 **When a press acts.** A press waits for the footswitch to be let go only when it has to: while it is down it may
 still become a long press, a pair or the switch between functions. A footswitch with none of these (FREE, no
 HOLD links, its own or the global table's, in no pair with links) acts as it is stepped
@@ -136,6 +146,7 @@ pages no longer act on the pedal).
 | Mode | The next mode: preset → stomp → scenes → preset (the pedal starts in the mode it was left in) |
 | Looper | The looper screen (below) |
 | Drum machine | Start / stop; RHYTHM + / - the next / previous pattern |
+| EQ profile 1-10, EQ profile - / + | waveod (codes 42..51, 40, 41): play that global EQ profile, or the previous / next one ([eq_profiles.md](eq_profiles.md)) |
 
 ### Pedals
 
@@ -296,7 +307,8 @@ Every preset and Hold: …; then Footswitches, Pairs, Expression, External switc
 key's screen: its rows (Press and Hold, or Press and Second; Side A and Side B for expression pedal 1; Moves), each
 with its actions as chips, Add an action, and a pill saying where they come from, Every preset / This preset /
 Nothing here, which opens Same as every preset / Different in this preset / Nothing in this preset. Under the rows
-the same hint as the pedal's, then Second function and Name and colour (Toe switch for expression pedal 1). Opening a
+the same hint as the pedal's, then Second function, Name and colour and, while the second function is on, Second
+name and colour (Toe switch for expression pedal 1). Opening a
 chip puts the action's destination in place of the map: Blocks (Turn it on and off or Change a knob; a pedal's On
 when it moves / On with this side; Knob, Only while held, Reversed, the two values and the curve), Scenes,
 Functions, Modulators and MIDI (Send a control change / Send a program change, Controller or Program, Channel,
@@ -317,7 +329,9 @@ on, in the key's colour, else the first block's category colour (DYN / AMP / RVB
 magenta, DRV red, CAB / IR / Clone yellow, MOD / DLY blue), white for parameters only; off otherwise. TAP blinks yellow on the beat, preset A-D white on the active preset, BANK / preset steps white /
 yellow, tuner and looper green, drums red, EXP A/B green on A and red on B, mode blue; in scene mode the active scene's key
 in the key's scene mode colour (the preset's, else the global table's; automatic: cyan; the SCENES tab's card too),
-the others off. The EXP LED shows the EXP 1
+the others off. A key with a colour of its own shows a function in that colour too wherever the function lights
+the LED (TAP still blinks on the beat), except where the colour is a state: a preset key's white on the active
+preset (preset and stomp mode share a key's colour, so a stomp colour would show there) and EXP A/B's two. A key playing its second function uses that function's colour (above). The EXP LED shows the EXP 1
 group (green A, red B) everywhere. The tuner and any warning switch the key LEDs off; the looper screen shows the
 looper on A and B (red recording, green playing, blue overdubbing, green blinking stopped, red blinking armed or
 waiting for the drums' beat, off for 250 ms when the loop restarts), AUTO REC on D (cyan), reverse on BANK - (magenta)
@@ -692,7 +706,7 @@ settings in three cells on the knobs, with ‹ › when it has more than three.
 | PRESETS | GLOBAL TEMPO: OFF / 40..300 BPM, when on the effects follow it instead of each preset's tempo (shared with the stock firmware); SPILLOVER: OFF / UP TO 2 s / 5 s / 10 s (factory) / 20 s, the delays and reverbs of the preset that was playing ring out after a preset change for at most that long (docs/spillover.md); KNOBS IN SCENE: AUTO (factory: a parameter turned while the scenes are in play gets a value per scene) / MANUAL (only those marked VALUE PER SCENE), see Scenes; CAB / IR ENGINE: WAVEOD / ORIGINAL, the engine of the Cab and User IR blocks, the preset reloads (docs/cab.md); BANK SELECT: WAIT (factory: BANK - / + open the BANK screen) / INSTANT (the next bank's preset with the same letter loads at once), record 0 +0x2D, shared with the stock firmware; AUTO CAB: ON (factory) / OFF, an amp chosen also sets its cabinet in the Cab blocks it plays through (06 Models, below), record 0 +0x11, the stock firmware's Auto CAB Match (editor setting 26) |
 | CONTROLS | LINKS: opens CONTROLS on the global table (see "Global controls" above) |
 | DISPLAY | BRIGHTNESS 10..100 %; TOUCH MARK: marker and coordinates under the finger; SCENE SCREEN: CARDS (factory) / CHAIN / CHAIN + BANK, the SCENES tab as the cards or as a map of the chain (its rows, joints and ends, each block lit while on, read only) over the four scene keys, with BANK - / + over C / D in halves on CHAIN + BANK |
-| LATENCY | TONE CAPTURE: the cabinet / IR capture wizard (docs/tone_capture.md); TEST: opens the latency test, with the last result |
+| LATENCY | TONE CAPTURE: the capture wizard, guitar / acoustic, stomp, amp and cabinet / IR, its value the mode it was last used in (docs/tone_capture.md); TEST: opens the latency test, with the last result |
 | SYSTEM | DIAGNOSTICS: the panel (clock and the bootloader's, DSP load, watchdog, the last crash, touch, USB, MIDI, flash controller and last flash error); PROTECTION: a knob picks FAULT / HANG / HANG, NO IRQ, a tap on it runs it: the pedal restarts and tells what happened (saves the settings first; unsaved preset edits are lost); VERSION: git revision of the build |
 
 MENU turns pick a card (the page follows), knobs 1-3 change its three settings shown, MENU press opens what

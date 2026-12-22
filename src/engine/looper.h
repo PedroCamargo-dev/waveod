@@ -89,6 +89,12 @@ void looper_status(struct looper_status *out);
    `span` frames; what is not recorded yet is 0. The overdub shows while it is not taken back. */
 void looper_wave(uint8_t *out, int columns, uint32_t span);
 
+/* The loop's memory (15.8 MB of SDRAM) for something else: a firmware update waits in it (editor/wv_fw_msgs.c).
+   The loop is lost, and the looper does nothing until looper_return; the interrupt may still be in the block it
+   was running, so the borrower waits a few ms before it writes. */
+void *looper_borrow(uint32_t *bytes);
+void looper_return(void);
+
 /* --- audio interrupt --- */
 
 /* Start of a block: commands and the state machine; `in` (interleaved stereo, pre-chain guitar) feeds the

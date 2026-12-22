@@ -1,16 +1,16 @@
 /*
- * Group 0xF of the editor protocol, protocol 25: the tone capture bank (fw/tcap_store.h) for waveod Studio, which
+ * Group 0xF of the editor protocol, protocol 27: the tone capture bank (fw/tcap_store.h) for waveod Studio, which
  * lists, reads and writes the 50 memories. Requests and answers as in editor/wv_msgs.c; a record is a capture as
  * the bank stores it (fw/tcap_format.h): the 160-byte struct tcap_header, then TCAP_TAPS int16 taps, 1184 bytes.
  *
- *   0x1F000030 tcap list  {}                            -> 50 x {u8 used, u8 mode (enum tcap_mode), char name[17]},
+ *   0x1F000034 tcap list  {}                            -> 50 x {u8 used, u8 mode (enum tcap_mode), char name[17]},
  *                                                          slot 0 first: 950 bytes in one message (WV_CHUNK holds
  *                                                          them, so there is no paging). used = a record passing
  *                                                          its magic, version and CRC; mode and name are its
  *                                                          header's (an empty slot: 0 and no name)
- *   0x1F000031 tcap read  {u32 slot}                    -> {u32 slot, u32 n, the record}; n = 0 for an empty or
+ *   0x1F000035 tcap read  {u32 slot}                    -> {u32 slot, u32 n, the record}; n = 0 for an empty or
  *                                                          invalid slot
- *   0x1F000032 tcap write {u32 slot, u32 n, the record} -> {u32 slot, i32 error}; the header and its CRC are
+ *   0x1F000036 tcap write {u32 slot, u32 n, the record} -> {u32 slot, i32 error}; the header and its CRC are
  *                                                          checked before anything is written. -10 no such slot
  *                                                          (>= 50); -12 not a capture record (the message short of
  *                                                          the n bytes it declares, n != 1184, or the magic,
@@ -20,7 +20,7 @@
  *                                                          then the chain is rebuilt (rig_rebuild), so a block
  *                                                          of the preset in play that holds the slot plays the
  *                                                          new capture from the next block
- *   0x1F000033 tcap delete {u32 slot}                   -> {u32 slot, i32 error}; the slot is empty afterwards, on
+ *   0x1F000037 tcap delete {u32 slot}                   -> {u32 slot, i32 error}; the slot is empty afterwards, on
  *                                                          this run and after the next start-up (tcap_store.c
  *                                                          writes a record of the slot that is not a capture; a
  *                                                          slot that holds nothing needs none and is answered 0). -10
@@ -36,11 +36,12 @@
 #include "fw/tcap_store.h"
 #include "model/rig.h"
 #include <string.h>
+#include "platform/sdram.h"
 #include "platform/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 #define SLOT_ENTRY (2 + TCAP_NAME_LEN)      /* {u8 used, u8 mode, char name[TCAP_NAME_LEN]} */
 
-static uint8_t out[8 + TCAP_RECORD_SIZE];   /* OCRAM (the SDRAM is full up to the looper's buffer): a read's
+static uint8_t out[8 + TCAP_RECORD_SIZE] SDRAM_BSS;   /* OCRAM (the SDRAM is full up to the looper's buffer): a read's
                                                answer; a list's is SLOT_ENTRY * TCAP_SLOTS, smaller */
 
 _Static_assert(TCAP_NAME_LEN == 17 && SLOT_ENTRY == 19,

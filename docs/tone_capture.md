@@ -10,7 +10,7 @@ The pedal measures a rig and plays it back. Four modes, all implemented:
 | Cabinet / IR | a speaker and the microphone in front of it | a log sweep through a power amp, the mic through its preamp into RETURN | **implemented (F1)**; the 2048-tap IR in a Clone slot (F3) |
 
 The wizard is the second setting of the GLOBAL screen's LATENCY card, under the latency test (its value reads
-`Cabinet / IR`); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the first card: two takes at the input
+the mode it was last used in, `Cabinet / IR` until one is picked); it opens `ui/screens/scr_capture.c`. Guitar / Acoustic is the first card: two takes at the input
 (the target instrument, then the player's own), a correction curve between them, saved in the tone capture bank and
 applied at the head of the chain. All four cards run their whole flow.
 
@@ -323,7 +323,7 @@ block plays one (the tone capture engine block, `engine/tonecap_block.c`, [block
 damaged record is not a capture — a preset that held it resolves as missing and passes the signal, and the block's
 own `init` refuses a bad CRC if the data does reach it.
 
-Deleting a capture (`tcap_delete`: the Save page's `Delete`, protocol 25's `0x1F000033` and the Studio's Delete) needs
+Deleting a capture (`tcap_delete`: the Save page's `Delete`, protocol 27's `0x1F000037` and the Studio's Delete) needs
 no erase: the bank's log takes a record of the slot that is shorter than a capture, so the newest record of the slot is
 that one and the slot reads empty — now and after the next start-up, which scans the log again (a forget in RAM alone
 would bring the capture back with the power). The capture itself is dropped by the next clean-up, as an overwritten
@@ -334,11 +334,11 @@ confirmation says.
 waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads one, writes one and deletes one (protocol
 25, `editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal
 wizard's counterpart, not a second capture flow (capturing needs the real rig on the pedal).
-`0x1F000030` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000031` reads
-one back as its 1184-byte record, `0x1F000032` writes one, checking the header and its CRC before it suspends the
-flash and rebuilding the chain afterwards so the preset in play picks the capture up, and `0x1F000033` deletes one
+`0x1F000034` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000035` reads
+one back as its 1184-byte record, `0x1F000036` writes one, checking the header and its CRC before it suspends the
+flash and rebuilding the chain afterwards so the preset in play picks the capture up, and `0x1F000037` deletes one
 (`{u32 slot}` → `{u32 slot, i32 error}`: -10 for a slot past 50, -11 when the flash refuses the record the delete
-leaves). A waveod older than protocol 25
+leaves). A waveod older than protocol 27
 has no bank: the screen reads `info`'s protocol first and, below 25, says the pedal's firmware is older instead of
 asking (it offers the Pedal tab, where the update is). The screen shows each slot's
 mode and name and, for the picked one, the record's own fields (mode, name, the source model and its id, the level
@@ -359,12 +359,12 @@ trim, the largest boost and cut, the sample rate, whether the source was on) and
   characters) and the CRC is computed again over the record written. The pedal checks it once more.
 - **Delete the picked capture** — the sheet says what goes: the record cannot be recovered here (export it first if it
   is one of yours), and a preset whose Clone block holds the slot keeps the block, which then shows as missing and
-  passes the signal. The list is read again afterwards. A pedal older than protocol 25 has no delete to offer either.
+  passes the signal. The list is read again afterwards. A pedal older than protocol 27 has no delete to offer either.
 
 A preset pack carries the tone captures its Clone blocks name, too ([preset_pack.md](preset_pack.md)): the export
-reads each record through protocol 25 and puts it in `tcap/NN.bin` as the bank keeps it, and the import writes it
+reads each record through protocol 27 and puts it in `tcap/NN.bin` as the bank keeps it, and the import writes it
 into the receiving pedal's bank (the same bytes where they are, else a free slot) and moves the block's id and
-catalog index to that slot. A pedal older than protocol 25 has no bank, so the import is refused there (`old_firmware`)
+catalog index to that slot. A pedal older than protocol 27 has no bank, so the import is refused there (`old_firmware`)
 until its firmware is updated: nothing is written. A record that does not read whole is left out rather than packed.
 
 **A preset with a tone capture on a waveod without the bank.** The Clone item's id (`0x1E000000 + slot`) means
@@ -501,7 +501,7 @@ must stay under the overload guard's 1.25 ms of the 1.45 ms block. This is the p
   slot, which resolves as missing and has no data (the signal passes), and the delete outlives the start-up scan.
 - `tests/test_tcap_store.c`: the bank's slots and names, a deleted slot (gone from the read, from the data offset and
   from the bank after the scan again), a tap/version/magic damaged record read as absent, and the calibration record.
-  `tests/test_editor.c` covers protocol 25: the list, a read, a write, a write
+  `tests/test_editor.c` covers protocol 27: the list, a read, a write, a write
   cut short (-12), a damaged record (-12), a slot out of range (-10), the flash's refusal (-11) and the chain
   rebuilt after a write; the delete (slot 7 empty in the read, the list and the catalog, the chain rebuilt, still
   empty after `tcap_open`, a capture written there again), a slot past 50 (-10) and a flash that refuses the record

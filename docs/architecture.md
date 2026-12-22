@@ -107,13 +107,16 @@ Protocol 24 is for editing the sound from the Studio:
 - The meters (`0x1F000028`) add, per modulator route (`modulation_routes`), the parameter's slot and knob position,
   its value as the chain plays it (`chain_knob`) and the values at the modulator's 0 and 1. The knobs draw the
   sweep and point at the value from them, ten times a second.
+- After those routes the meters end with one float more: the preset's RMS (`engine_stats.preset_rms`, the PRESET
+  meter). A Studio that finds the answer shorter shows no PRESET meter; an older Studio stops reading before it, so
+  the protocol number stays.
 - The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
   the edited one included) and pairs their blocks by effect in signal order.
 
-Protocol 25 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000030` lists the 50 slots in one message
-(50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000031` {u32 slot}
+Protocol 27 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000034` lists the 50 slots in one message
+(50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000035` {u32 slot}
 reads one back as {slot, n, the 1184-byte record} (n = 0 when the slot holds nothing or fails its magic, version or
-CRC), `0x1F000032` {u32 slot, u32 n, the record} writes one and `0x1F000033` {u32 slot} deletes one (an 8-byte
+CRC), `0x1F000036` {u32 slot, u32 n, the record} writes one and `0x1F000037` {u32 slot} deletes one (an 8-byte
 answer: the slot and 0, -10 for one past 50, -11 when the flash refuses the record the delete leaves — the bank keeps
 a record of the slot that is not a capture, so it stays empty after the next start-up too, `fw/tcap_store.c`). The
 answers leave a 1 192-byte buffer (8 + 1184) in
@@ -141,6 +144,10 @@ waveod's preset store (0x3A3000), the Clone file system (0x40A000), the user IR 
 record store (0x780000, the shared settings only). `platform/flash.h` refuses erase / program anywhere else on both
 platforms, so the bootloader, the application, the effects and the factory IRs and presets cannot be touched.
 
+The one exception is a firmware update the application writes itself ([update.md](update.md), `fw/fw_update.c`):
+it has calls of its own (`flash_update_erase`, `flash_update_program`) that reach the application, the effects and
+the factory IRs and presets, never the bootloader, and only while the flash chip has the bootloader locked.
+
 - **Format** (`fw/record_store_write.c`): the original's algorithm (V1.2.2 `FUN_00026160` start-up scan,
   `FUN_000262F4` write). A record is written by moving its group of three to the next free sector: erase,
   copy the group's other valid records, program the record and the header (sequence + 1), then the 0x8E8A
@@ -159,8 +166,10 @@ platforms, so the bootloader, the application, the effects and the factory IRs a
   update keeps the library, the tone capture bank and the store; the stock firmware's own section ends at 0x3A0004,
   before the store (it does overwrite the library and the bank). The PC editor's
   preset messages still work through the original's record format (`presets_read` / `presets_save` convert).
-  Saving also sets the power-up preset (settings record 0, +0x0C; the record is created with the original's
-  factory values when missing).
+  The power-up preset (settings record 0, +0x0C; the record is created with the original's factory values when
+  missing) is the preset saved, at once, or the preset that plays, once it has played 3 s (`rig_startup_poll`,
+  from the main loop, whatever loaded it). Every other write of record 0 (`presets_write_globals`) keeps the
+  stored power-up preset: the global settings are written over the record as read at start-up.
 - **Tone capture bank** (`fw/tcap_store.c`, `fw/tcap_format.h`): one WVS log of the same kind as the preset store's,
   on its own 96 KB (24 sectors) at 0x38B000-0x3A3000. Type 0 is a capture keyed by slot (0..49): a 160-byte `TCAP`
   header (mode, source's id, name and knobs, level, CRC-32) and 512 int16 taps. Type 1 is the loopback calibration at
@@ -169,7 +178,7 @@ platforms, so the bootloader, the application, the effects and the factory IRs a
   compacts as it fills, and a write goes through `engine_flash_begin` / `engine_flash_end` like the preset store's.
   The bank's instance and the record on its way to the flash take 18 312 B in the OCRAM `.bss` (the `struct wvs`
   17 128 and the 1 184-byte staging record). F2 fills the 50 capture slots from the Stomp and Amp modes, the wizard
-  lists them and the editor lists, reads, writes and deletes them (protocol 25, `editor/wv_tcap_msgs.c`). A deleted
+  lists them and the editor lists, reads, writes and deletes them (protocol 27, `editor/wv_tcap_msgs.c`). A deleted
   slot keeps a record of its own that is shorter than a capture, so the log's newest record of the slot is that one
   and the scan at start-up finds the slot empty as well.
 - **Favorites** (`fw/wv_favorite.c`, `model/favorites.c`, `rig_favorite_of` / `rig_favorite_apply` in
@@ -415,7 +424,7 @@ Cabinet / IR (F1), Stomp and Amp (F2) and Guitar / Acoustic (F3).
   Mode, Source, Monitor, Wiring (Cabinet and Amp), Level, Capture (the Guitar's two takes), Result, Save, Apply, a
   warning for unsaved preset edits, Calibrate and the shared name keyboard; EXIT or GLOBAL goes back a page, cancelling a
   running take, and leaving the screen cancels the session and releases the scratch. The capture blocks are the
-  Clone menu's entries after its 20 file-system slots (ids `0x1E000000 + slot`), protocol 25's bank.
+  Clone menu's entries after its 20 file-system slots (ids `0x1E000000 + slot`), protocol 27's bank.
 
 ## Settings
 
@@ -816,6 +825,12 @@ anywhere):
 
 - **Thru**: every channel and system message received on either port goes out of both, USB included, so the
   computer gets back what it sends (the original's handlers all start that way). SysEx is not passed on.
+- **Cable loop** (waveod's): with the TRS output wired back to the TRS input the thru would send a message round
+  for ever. A message coming in on TRS that just went out on it makes the pedal send a SysEx of its own (`F0 7D
+  'W' 'V'` + a number) on TRS; when that comes back the cable is a loop, asked after every 250 ms and over 1 s
+  after the last answer. Meanwhile nothing received on TRS is passed on: a message the pedal had passed on is
+  dropped, one a MIDI out link sent acts once (the point of such a cable), clocks are dropped, and links
+  answering links end after 8 trips. A clock is never passed on to an output with the pedal's own clock out.
 - **Filters** (global settings): the MIDI source (+0x78: TRS, USB or both) and each port's input channel (+0x70
   TRS, +0x72 USB, 0 = omni). The output channels (+0x74 / +0x76) are kept for the original, which only hands
   them to effect modules.
@@ -854,6 +869,9 @@ preset, 1 stomp, 2 scenes, 3-127 the next one); CC 29 keeps the original's prese
   preset, export / import, list, the 0x0100..0x010A sub-addresses), global settings, EQ and drums
   (`global_msgs.c`), system (`system_msgs.c`: save as, activate, move / delete / copy, the jump to the
   bootloader for a firmware update), user IRs and Clone captures (`media_msgs.c`).
+- **waveod's own group** (0xF, `wv_msgs.c` and the `wv_*_msgs.c` files) is what waveod Studio speaks. Its firmware
+  update (`wv_fw_msgs.c`, [update.md](update.md)) takes the main loop for itself while it runs:
+  `editor_update_step` in `app_step`.
 - **Replies** are built from the stored record format (the original's edited preset is a stored record in RAM),
   so they come out byte for byte the same. Notifications go through the original's queue rule: one repeating the
   previous (command, first word) waits 150 ms and only the newest goes out (`FUN_0003568C`).

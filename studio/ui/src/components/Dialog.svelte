@@ -38,6 +38,11 @@
        tabindex="-1" onkeydown={key} use:focusFirst>
     <h3 id="dlg-title">{d.title}</h3>
     <p id="dlg-text">{d.text}</p>
+    {#if d.list?.length}
+      <ul class="list">
+        {#each d.list as l, i (i)}<li class:warn={l.warn}>{l.text}</li>{/each}
+      </ul>
+    {/if}
     {#if d.input}
       <input class="field" type="text" maxlength={d.input.max} bind:value={d.input.value} spellcheck="false"
              onkeydown={enter} aria-labelledby="dlg-title" />
@@ -70,6 +75,11 @@
   .box:focus { outline: none; }
   h3 { margin: 0 0 10px; font: 600 26px/30px var(--f-display); color: var(--primary); }
   p { margin: 0 0 22px; font-size: 15px; line-height: 1.5; color: var(--second); }
+  .list {
+    max-height: 40vh; overflow: auto; margin: -10px 0 22px; padding: 10px 14px; border-radius: 12px;
+    background: var(--sunk); list-style: none; font-size: 14px; line-height: 1.6; color: var(--second);
+  }
+  .list .warn { color: var(--error); }
   /* the main action comes first in the list and sits at the right */
   .actions { display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 8px; }
   .field {

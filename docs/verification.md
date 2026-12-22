@@ -3,6 +3,7 @@
 | Check | How | Result (stage 4) |
 |---|---|---|
 | Flash formats, value text, record store | `build/host/waveod-tests QME-200_FW_USB_V1.2.2.bin` | 580 checks pass |
+| Jack volumes and MASTER through the real engine | `build/host/waveod-engine-tests` (`tests/test_engine_io.c`: `engine_audio` with converter words in and out, a stand-in FX loop as the chain) | the defaults give the same words as the engine never told of the volumes; FX return, Out L, Out R and FX send at 50 = 0.25 of the gain; MASTER on each of its five targets; the MASTER hold through a power cycle, no output louder than stored from the first block |
 | Loader on every stock module | same test + `tools/check_loader.py` | 179 modules, identical to the reference |
 | Factory presets resolve | same test | 913 slots; 1 falls back (factory preset 07B has a Cab with id 0; the stock loader does the same) |
 | UI, all screens | `waveod-sim` screenshots | match the design, adapted to 480 x 272 |
@@ -26,11 +27,13 @@
 | Global settings record | unit tests + `tools/emu.py ... press:GLOBAL ... flash reboot` | factory record decodes, unchanged settings encode back byte for byte, only changed fields written; settings come back after a reboot |
 | Preset assignments | unit tests (factory 01A: knobs, EXP 1A volume / 1B wah, CTRL, footswitches, combos; unassign on removal; template) + all factory presets encode back byte for byte | pass |
 | Footswitches, CTRL, EXP, tap tempo | `waveod-sim` and `tools/emu.py` with press:A+B etc. and pot:EXP1 | modes, CTRL 1-4, preset CTRL, tuner pair, bank, toe switch A / B, 107 BPM for 560 ms; an edited CTRL survives save + reboot |
+| Firmware update written by the application | unit tests (`tests/test_fw_update.c`: what is refused, the plans, a power cut in each operation of an update, each operation failing once, not a byte outside the four parts) + `tools/check_fwupdate.py FW.bin --full` (waveod Studio's sender against the firmware in the emulator) | the flash ends as the file with the mark, or without the mark and repaired by the next run; the same file writes nothing; the bootloader and the data areas untouched ([update.md](update.md)) |
 | Spillover | unit tests (`tests/test_spill.c`: pools from both ends, the slots a tail keeps per routing, every factory pair fits) + `tools/check_spill.py FW.bin` (01A → 01B in the emulator against no change and against the spillover off; `--keys B,C`, `--cpu 1100`) | the tail follows the old preset ringing out on its own (bit for bit, then within -116 dB); off = silence as the original; quick changes fade, slow blocks cut the tail without an overload ([spillover.md](spillover.md)) |
 | Effect blocks of waveod's own | unit tests (`tests/test_blocks.c`: descriptors, Stereo Util's matrix, the catalog with built-ins and missing ids, a library image, CRC-32) + `tools/check_blocks.py FW.bin --wvlib LIB.bin` (presets over USB in the emulator; the library installed and removed over USB) + `tools/check_spill.py` WAVs against the previous build (the Cab / IR moved onto the interface) | Stereo Util as computed (-134 dB, two instances bit for bit / -158 dB); the module = the built-in bit for bit; installed while playing, the preset takes it without a reload; removed or unknown: MISSING, kept, signal passes; Cab / IR sample for sample as before ([blocks.md](blocks.md)) |
 | Modulators | unit tests (`tests/test_mods.c`: shapes and timing, sync, sequencer, envelope, the chunk, routes from the table, nothing written while the chain does not play) + `tools/check_mods.py FW.bin` (Stereo Util's Gain on MOD 1, per block in the emulator) | LFO square 5 Hz and 1/4 synced, SEQ 4 steps: every block away from a change at its level; ENV within 0.01 dB ([modulators.md](modulators.md)) |
 | Circuit blocks | unit tests (`tests/test_drives.c`: descriptors, a loud tone, poll's rebuild and flip, bypass) + `tools/check_drives.py` (each block on the PC against its whole circuit in `tools/circuits/refsim.c` at 8x: a guitar DI and sines, three settings; the ARM module in `tools/wvfx_emu.py` against the PC build) + `tools/check_drives_fw.py FW.bin` (the six installed over USB in the emulated firmware) | the DI -35..-74 dB from the circuit (Dark Muff Lite -23..-33, by design), harmonics within 0.3 dB; the modules bit for bit the PC builds; in the firmware they load, play, and a knob on MOD 1 rebuilds through poll ([drives.md](drives.md)) |
 | Chorus | unit tests (`tests/test_chorus.c`: descriptor, the 23 types, the sweep's range and period free and synced, stereo / mono, bypass bit for bit, knobs moved every block) + `tools/check_modfx.py` (the ARM module against the PC build at 9 settings; `--fw FW.bin`: installed over USB in the emulated firmware, alone and after 01A) + a reference implementation outside this repository | the module bit for bit the PC build; 12.6 k (2 voices) .. 30.9 k (8 voices) instructions per block, +12.8 k in the firmware; the wet -51..-79 dB from the reference ([chorus.md](chorus.md)) |
+| Pro EQ | unit tests (`tests/test_pro_eq.c`: descriptor and the cuts' `Off` text, flat at its defaults, against `dsp/global_eq.c` with every stage on, bypass, knobs moved every block) + `tools/check_ownfw.py FW.bin` (in the catalog, plays in the emulator) | the input bit for bit at its defaults; the global EQ's output within 1e-4; not yet measured or heard on the pedal ([pro_eq.md](pro_eq.md)) |
 | Flanger, Phaser, Rotary, Vibe, Tremolo | unit tests (`tests/test_modfx.c`: descriptors, every type finite and moving a tone, bypass bit for bit and back, random knobs, the Panner's L + R) + `tools/check_modfx.py` (ARM against PC; `--fw FW.bin`: installed over USB, alone and after 01A) + the reference implementations outside this repository | the modules bit for bit the PC builds; 11.9-15.8 k / 5.1-9.5 k / 15.6 k / 7.7-9.1 k / 3.6-4.3 k instructions per block; the wet -44..-72 / -75..-100 / -52..-70 / -87..-95 / -103..-105 dB from the references ([modfx.md](modfx.md)) |
 | Delay | unit tests (`tests/test_delay.c`: descriptor, every type's echo at the Time, ±100 % feedback bounded, bypass bit for bit and the ring-out, a Time jump without a step, random knobs) + `tools/check_modfx.py` (ARM against PC at 15 settings; `--fw FW.bin`: installed over USB, alone and after 01A) + the reference implementation outside this repository | the module bit for bit the PC build; 16-51 k instructions per block, +16.5 k in the firmware; the wet -55..-82 dB from the reference on most types (see [delay.md](delay.md) for the exceptions and why) |
 | Reverb | unit tests (`tests/test_reverb.c`: descriptor, the 50 types at 4 qualities decaying with the Time, bypass bit for bit, the tail with and without Spillover, random knobs) + `tools/check_modfx.py` (ARM against PC at 8 settings; `--fw FW.bin`: installed over USB, alone and after 01A) + the reference implementation outside this repository | the module bit for bit the PC build; 48.5 / 65.4 / 87.2 / 103.2 k instructions per block by quality; the wet -79..-103 dB from the reference ([reverb.md](reverb.md)) |
@@ -55,7 +58,7 @@
 | Footswitch LEDs | `waveod-sim ... leds`, `tools/emu.py ... leds` (the shift register's latched outputs decoded with the pin table) | factory 01A: preset mode A / BANK white, EXP green; stomp mode: CTRL with one block in the category colour while on, off while off, TAP blinking yellow; tuner and warnings: key LEDs off; looper: red recording, green playing after 250 ms off |
 | Tone capture analysis | unit tests (`tests/test_capture_math.c`) + `tools/check_tonecap.py --psd --minphase --ir` (numpy and scipy) | the Welch PSD to 1e-3 per bin (1.36e-7 of the peak); the 512-tap minimum-phase FIR to 1e-3, 0.1 dB and 1° of scipy's (1.6e-7, 3.4e-6 dB, 0.000°; 0.81° against its own Hilbert relation); the deconvolution of a synthetic loopback recovers the system's 1024 taps to 5.5e-6 of its peak, direct sound at sample 124, and matches numpy's spectra to 5.7e-6 |
 | Cabinet / IR capture | unit tests (`tests/test_capture_flow.c`, `tests/test_tcap_store.c`) + `waveod-sim` shots | a synthetic loopback (0.5 at 12 samples) comes back aligned at 12 samples with its gain; a clipped or shorter-than-the-sweep take is refused; cancel returns to idle with no result; the ready IR in a User IR slot within one LSB, peak 0.95, direct sound at tap 8, under its name; a silent take writes nothing; the calibration saved and decoded from the bank makes the corrected loopback flat within 0.5 dB in third octaves (unit impulse), the uncorrected one equal to the calibration's curve within 1e-4; a stopped recorded loop refuses the capture and a take keeps the looper from starting; the bank's slots, names, deletion and damaged records (CRC, version, magic) |
-| Stomp / Amp capture | unit tests (`tests/test_capture_flow.c`: the simultaneous take, the coherence gate and the calibration on the PSD's bins; `tests/test_tonecap_wizard.c`: the temporary chain and the apply; `tests/test_tonecap.c`: the record, the five knobs, the ramps and the poll; `tests/test_editor.c`: protocol 25) + `tools/check_tonecap.py --eq` + `waveod-sim` shots | a synthetic amp's clone is the shelf to 0.142 dB RMS over the third-octave bands at the documented 124-sample lag (coherence 0.976) and 0.778 at 400; two performances read 0.175 and are refused, as is a silent source; the calibration divides the return's tilt to 0.143 dB RMS (3.880 with it off); the 113-point curve has the 512 taps' slope; the wizard puts SEND at the head and the source after it, applies with Gain 100, refuses a full chain untouched; the bank lists, reads and writes over USB, a short write and a damaged record read -12, a slot out of range -10; the screens as designed |
+| Stomp / Amp capture | unit tests (`tests/test_capture_flow.c`: the simultaneous take, the coherence gate and the calibration on the PSD's bins; `tests/test_tonecap_wizard.c`: the temporary chain and the apply; `tests/test_tonecap.c`: the record, the five knobs, the ramps and the poll; `tests/test_editor.c`: protocol 27) + `tools/check_tonecap.py --eq` + `waveod-sim` shots | a synthetic amp's clone is the shelf to 0.142 dB RMS over the third-octave bands at the documented 124-sample lag (coherence 0.976) and 0.778 at 400; two performances read 0.175 and are refused, as is a silent source; the calibration divides the return's tilt to 0.143 dB RMS (3.880 with it off); the 113-point curve has the 512 taps' slope; the wizard puts SEND at the head and the source after it, applies with Gain 100, refuses a full chain untouched; the bank lists, reads and writes over USB, a short write and a damaged record read -12, a slot out of range -10; the screens as designed |
 | Guitar / Acoustic capture | unit tests (`tests/test_capture_flow.c`: the two takes, the stability gate, the trim and the FIR; `tests/test_tonecap_wizard.c`: mode 0, the header fields and the apply at the head) + `waveod-sim` shots | two synthetic instruments over the same excitation: the 512-tap FIR is the ratio of their responses to 0.07 dB RMS over third-octave bands (the brief's 1.5 dB) (54 checks in the flow test plus 13 in the wizard: the state machine, the second take after the first, a cancel in the pause, a target or source take that changes at its half boundary refused at > 3 dB, a take shorter than its five-second half refused, a silent take refused as silent (not as unsteady) and a take whose input clipped refused on either take, and no result outside CAP_READY); the header keeps mode 0, source_id 0 and source_on 0; the clone lands at position 0 of the chain with Gain 100 and Volume from the -3 dB trim (43.75 ± 1); the wizard's pages and the "not steady" message in the simulator |
 | The tone capture block's cost | `python tools/tonecap_bench/run.py` (a measurement-only build of the block with the firmware helpers it calls linked in, driven through `tools/wvfx_emu.py`; instructions, not cycles — the pedal's procedure is [bench.md](bench.md#the-tone-capture-block)) | 183 046 instructions per 64-frame block (median) with the three bands at rest, 186 947 with them at their extremes, against 37 637 for the Brit 45 amp on the same signal; the design's ~4 % is an estimate and the pedal's cycles are pending |
 
@@ -150,6 +153,48 @@ Not run on the pedal yet. Each step is reversible; unsaved preset edits are lost
 7. Hold EXIT while powering on: SAFE MODE on request.
 8. Firmware update from the Studio / editor still works (the watchdogs are switched off before the bootloader).
 
+## Firmware update written by the application, on the pedal
+
+It writes the application's part of the flash from the running application: take a full flash dump first
+(`tools/flashdump.py` or the Studio's Pedal tab). The bootloader's update is the way back at every step.
+
+Run on the pedal on 2026-12-19, in two rounds. Step 5 was read over USB both times (the flash status message:
+the bootloader locked), not on the pedal's screen.
+
+- **The update's code on another branch's build**, steps 1 to 5. Step 3 four times: the application alone twice
+  (35 block erases, the writing done 19 s after the start), only a sector of the factory presets and one of the
+  IRs (1.4 s: 4 KB erases, a blank sector programmed without an erase), and the application with those two
+  sectors (20 s). The whole flash read after the second and after the last: the same 8 MB, the bootloader and
+  every data area as in the dump taken before. Step 6 through the Studio's own call without its window (the
+  dialog itself not seen).
+- **main's own build** (`v0.5.0+b97cd37`, installed through the bootloader's update), steps 2, 3 and 5.
+  Step 2: nothing sent or written, 0.3 s. Step 3 twice, from the command line: this build writing another
+  build's file (2.6 s sending, 15.1 s writing, 35 block erases, no retry), and that build writing this one's
+  file back (2.6 s and 15.1 s, 34 block and 3 sector erases, no retry). After each the pedal restarted in the
+  file's version with its 240 presets and the same store. Steps 1, 4 and 6 not repeated with this build.
+
+- **The power cut** (step 7), once, main's own build writing another build's file: the power plug pulled at
+  52 % of the writing, the USB cable left in. With the power back the pedal answered on USB as the bootloader, not
+  as an application; the firmware went in through the bootloader's update (`qmeupdate`, 108 s) and the pedal
+  started in it with its 240 presets, the same store and the bootloader locked again. The whole flash read before
+  the test and after the recovery: the same 8 MB.
+
+Not run on the pedal: a write the pedal reports as failed (the Studio going on through the bootloader), which
+only `studio/tests/test_update.py` covers.
+
+1. `python -m waveod_studio.usb.fastupdate OTHER.bin --dry` (a file of another build): the pedal shows FIRMWARE
+   UPDATE, RECEIVING up to 100 %, then goes back to playing; nothing was written (the same preset, the sound back).
+2. The file the pedal runs: `nothing to write` in under a second, the pedal back to playing.
+3. Another build's file: RECEIVING, WRITING, DONE, the pedal restarts in it (`info` shows its version). Presets,
+   waveod's effect library (Studio › Effects), Clone captures, user IRs and settings are as before.
+4. A full flash dump afterwards: `0x000000–0x01FFFF` is byte for byte the dump taken before; the four sections are
+   the file's, with the mark `5A5A5A5A` at `0x020000`.
+5. GLOBAL › SYSTEM › `Startup protection` is still `On` after the restart.
+6. The same from waveod Studio (`Update firmware`): the dialog shows `Sending`, then `The pedal is writing the
+   firmware` with no Cancel, then the pedal comes back.
+7. The power taken away while WRITING shows: the pedal comes up in the bootloader's update mode (the screen
+   stays dark) and takes the firmware the old way, from waveod Studio or `qmeupdate flash`.
+
 ## Spillover on the pedal
 
 Not run on the pedal yet. Nothing is written but the settings record.
@@ -166,11 +211,11 @@ Not run on the pedal yet. Nothing is written but the settings record.
 
 ## Tone capture on the pedal (F1)
 
-Not run on the pedal yet, and no ARM firmware was built in the environment this was written in (the host build,
-the unit tests and the simulator are the evidence above; the CI's release workflow builds the `fw` preset, and a
-looper-less build must be linked there too when it exists). Nothing is
-written but a User IR slot (the wizard starts on the first empty one) and, for the calibration, the tone capture
-bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if the bank matters.
+Not run on the pedal yet. The ARM firmware is built locally with the Arm Toolchain for Embedded
+(`ATFE_ROOT=… cmake --preset fw`; the release workflow builds it too), and the host build, the unit tests and the
+simulator are the evidence above. Nothing is written but a User IR slot (the wizard starts on the first empty one)
+and, for the calibration, the tone capture bank at 0x38B000-0x3A3000: take a flash dump from the Studio first if
+the bank matters.
 
 1. **Calibration.** A cable straight from SEND to RETURN (no amp, cabinet or microphone). GLOBAL › LATENCY card ›
    **Tone Capture** › Calibrate › Measure loopback: the RETURN peak stays under 0 dBFS; Save calibration shows
@@ -236,8 +281,9 @@ carry the whole chain.
 
 ## Tone capture on the pedal (F3, the Guitar/Violin, 2048 and the Studio)
 
-Not run on the pedal yet. The ARM firmware links (`.itcm` 358 564 of 360 448 B, 1 884 B free) and the update
-file passes the emulator's `check_ownfw` and `check_usb`; the pedal steps below are the release gate.
+Not run on the pedal yet. The ARM firmware links (`.itcm` 344 872 of 360 448 B, 15 576 B free; `.bss` 195 812 of
+196 608 B) and the update file passes the emulator's `check_ownfw` and `check_usb`; the pedal steps below are the
+release gate.
 
 1. **Guitar / Violin.** The instrument into INPUT (no SEND/RETURN needed). Wizard: Mode › Guitar / Acoustic ›
    Continue › Level (the instrument under 0 dBFS; a clipped take is refused) › Measure: the **target** instrument,
@@ -261,13 +307,13 @@ file passes the emulator's `check_ownfw` and `check_usb`; the pedal steps below 
    an empty pedal: the capture travels and the preset's id/index point at the new slot; an old pack still reads; a
    protocol-24 pedal **refuses** the import for any capture reference (the block would play Clone 1 there).
 5. **Android.** Captures tab: list, details, rename, delete; the capture itself is made on the pedal. The demo
-   data predates protocol 25, so it shows the old-firmware state.
+   data predates protocol 27, so it shows the old-firmware state.
 6. **The worst case in the chain.** A TCAP + an IR2K or Cab + the amp: GLOBAL › DIAGNOSTICS and
    `python tools/bench.py --profile 5`; the block budget and the overload guard as in F2. The TCAP block's bench
    (`docs/bench.md`) and the IR2K's partitioned convolution (46 ms at 44.1 kHz).
 7. **Downgrade and backup.** The bank (50 captures + calibration) and the wvlib live in 0x2A0000-0x3A3000 and do
    not survive the stock firmware (it writes up to 0x3A0004); take a flash dump before (`Pedal` › `Flash copy`).
-   The preset store (0x3A3000+) survives. A preset with a capture loaded on a waveod older than protocol 25 falls
+   The preset store (0x3A3000+) survives. A preset with a capture loaded on a waveod older than protocol 27 falls
    back to the first Clone capture: update the firmware before using such a preset.
 8. **The update file.** `python tools/portfw.py blobs/QME-200_FW_USB_V1.2.2.bin work/waveod-dev.bin --elf
    build/fw/waveod.elf`; the emulator's `check_ownfw`/`check_usb` must pass; install it with the Studio's firmware
@@ -305,6 +351,10 @@ Not run on the pedal yet.
    sound: even level, MIX for parallel compression. Auto Swell before a delay and a reverb: each note fades in,
    a new pick over a ringing note swells again (Every Note), no pick click before the swell.
 7. waveod Studio › Presets › Controls…: MOD 1-4 show the settings set on the pedal; change one and record it.
+8. An ADSR in Pick mode on a pitch shifter (an "auto whammy"): each note bends to the same place and comes back
+   after Hold time, whatever the note does; Pick level set over the noise. Fast alternate picking at one level: each
+   pick plays it (the 6 dB rise and the 30 ms guard are right for a real string); the noise between notes plays
+   nothing.
 
 ## Circuit blocks on the pedal
 

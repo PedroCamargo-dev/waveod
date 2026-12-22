@@ -331,7 +331,7 @@
   "studio.tcap.sub": "Le 50 memorie di cattura del timbro · sul pedale: Clone › dopo i 20 Cloni",
   "studio.tcap.count": "{n} di {total} con una cattura",
   "studio.tcap.loading": "Lettura del banco delle catture…",
-  "studio.tcap.old": "Il waveod del pedale (protocollo {protocol}) non conserva catture di timbro: scrivi un waveod più recente (protocollo 25) nella scheda Pedale.",
+  "studio.tcap.old": "Il waveod del pedale (protocollo {protocol}) non conserva catture di timbro: scrivi un waveod più recente (protocollo 27) nella scheda Pedale.",
   "studio.tcap.slots_aria": "Slot di cattura del timbro",
   "studio.tcap.empty": "Vuoto",
   "studio.tcap.empty_title": "Vuoto",

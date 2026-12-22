@@ -138,20 +138,35 @@ const struct preset_controls *control_table(const struct rig *r, int key, int mo
     return control_table_alt(r, key, mode, hold, control_alt(r, key, mode));
 }
 
-uint8_t *control_colours(struct preset_controls *c, int mode)
+uint8_t *control_colours(struct preset_controls *c, int mode, int alt)
 {
+    if (alt)
+        return mode == CM_SCENE ? c->alt_scene_colour : c->alt_colour;
     return mode == CM_SCENE ? c->scene_colour : c->colour;
 }
 
-int control_colour(const struct rig *r, int key, int mode)
+int control_table_colour(const struct preset_controls *c, int key, int mode, int alt)
 {
     if (key < 0 || key >= CK_KEYS)
         return 0;
+    int own = alt ? (mode == CM_SCENE ? c->alt_scene_colour : c->alt_colour)[key] & 7 : 0;
+    return own ? own : (mode == CM_SCENE ? c->scene_colour : c->colour)[key] & 7;
+}
+
+int control_colour(const struct rig *r, int key, int mode, int alt)
+{
     /* the preset's own, else the global table's (whichever table plays the key's links: a factory preset's scene
        keys play the global ones) */
-    const struct preset_controls *p = &r->preset.controls, *g = &r->global;
-    int own = (mode == CM_SCENE ? p->scene_colour : p->colour)[key] & 7;
-    return own ? own : (mode == CM_SCENE ? g->scene_colour : g->colour)[key] & 7;
+    int own = control_table_colour(&r->preset.controls, key, mode, alt);
+    return own ? own : control_table_colour(&r->global, key, mode, alt);
+}
+
+const char *control_label(const struct rig *r, int key, int mode)
+{
+    if (key < 0 || key >= CK_KEYS)
+        return "";
+    const struct preset_controls *c = control_table(r, key, mode, 0);
+    return control_alt(r, key, mode) ? c->alt_label[key] : c->label[key];
 }
 
 int control_from_global(const struct rig *r, int key, int mode, int hold, int alt)
@@ -447,14 +462,48 @@ int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run
     return n;
 }
 
+/* a while held link that holds a state the scenes keep too: a block or a parameter */
+static int scene_held(const struct control *l)
+{
+    return l->action == CA_BLOCK || l->action == CA_PARAM;
+}
+
+/* a while held link on (down) / off, as a performance, not an edit (rig.performing): not written into the scene
+   playing, the preset not made modified. Let go while the scenes are in play, a block or a scene parameter goes back
+   to the active scene's (whatever the link's OFF value: the scenes may have it otherwise). */
+static void hold(struct rig *r, const struct control *l, int down)
+{
+    const struct preset_scenes *sc = &r->preset.scenes;
+    int knob = l->action == CA_PARAM ? control_knob(r, l) : -1;
+    int i = !down && knob >= 0 ? preset_scene_param(&r->preset, l->slot, knob) : -1;
+    r->performing++;
+    if (down || !rig_scene_editing(r) || (l->action != CA_BLOCK && i < 0)) {
+        apply(r, l, down);
+    } else if (l->action == CA_BLOCK) {
+        rig_set_on(r, l->slot, sc->on[sc->active] >> l->slot & 1u);
+    } else {
+        r->preset_wide++;
+        rig_knob_set(r, l->slot, knob, sc->param[i].value[sc->active]);
+        r->preset_wide--;
+    }
+    r->performing--;
+}
+
+/* Key's while held links on (down) / off (hold). The key is told down first (r->held_keys): a scene recalled
+   meanwhile (by one of its own links, its press, another key, MIDI) puts back what it holds. */
 int control_moment(struct rig *r, int key, int mode, int down, control_run_fn run, void *ctx)
 {
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, 0, lay);
-    int n = 0;
-    uint32_t loads = r->loads;
-    if (!down)                              /* the gates it holds, links or not (the preset or mode may have changed) */
+    int n = 0, holds = 0;
+    uint32_t loads = r->loads, bit = key >= 0 && key < CK_COUNT ? 1u << key : 0;
+    if (!down) {                            /* the gates it holds, links or not (the preset or mode may have changed) */
         mods_key_up(key);
+        r->held_keys &= ~bit;
+    } else if (bit) {
+        r->held_keys |= bit;
+        r->held_mode[key] = (uint8_t)mode;
+    }
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
         if (!in_group(l, key, mode, 0, lay) || l->when != CW_MOMENT || !usable(r, l))
@@ -463,14 +512,37 @@ int control_moment(struct rig *r, int key, int mode, int down, control_run_fn ru
             if (down)
                 mods_key(l->arg, key, 1);
         } else if (stateful(l))
-            apply(r, l, down);
+            hold(r, l, down);
         else if (down)
-            run_link(l, run, ctx);
+            run_link(l, run, ctx);          /* (a function or a scene: as a press would, an edit when it is one) */
+        holds |= scene_held(l);
         n++;
         if (table_gone(r, c, loads))
             break;
     }
+    if (down && !holds)                     /* nothing a scene could undo (or a preset loaded: rig_load forgot it) */
+        r->held_keys &= ~bit;
     return n;
+}
+
+void control_moment_held(struct rig *r)
+{
+    uint32_t keys = r->held_keys;
+    if (!keys)
+        return;
+    r->performing++;
+    for (int key = 0; key < CK_COUNT; key++) {
+        if (!(keys >> key & 1u))
+            continue;
+        int mode = r->held_mode[key], lay = playing(r, key, mode);
+        const struct preset_controls *c = table_of(r, key, mode, 0, lay);
+        for (int i = 0; i < c->count; i++) {
+            const struct control *l = &c->c[i];
+            if (in_group(l, key, mode, 0, lay) && l->when == CW_MOMENT && scene_held(l) && usable(r, l))
+                apply(r, l, 1);
+        }
+    }
+    r->performing--;
 }
 
 const struct control *control_first(const struct rig *r, int key, int mode, int hold, int action)

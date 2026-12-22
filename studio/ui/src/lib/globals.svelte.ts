@@ -4,7 +4,7 @@
 import { errorText } from './api';
 import { EQ_LEVEL, STAGES } from './globalset';
 import { studio } from './store.svelte';
-import type { Setting, SettingChanges, SettingsReply } from './types';
+import type { EqProfiles, Setting, SettingChanges, SettingsReply } from './types';
 
 class Globals {
   values = $state<Record<string, Setting> | null>(null);
@@ -24,6 +24,35 @@ class Globals {
     } catch (e) {
       this.error = errorText(e);
     }
+    await this.loadProfiles();
+  }
+
+  // ---------------------------------------------------------------- the global EQ's profiles (protocol 25)
+  profiles = $state<EqProfiles | null>(null);           // null: an older waveod (no profiles)
+
+  async loadProfiles(op = 0, profile = 0, name?: string) {
+    try {
+      this.profiles = await studio.call((b) => b.eqProfiles(op, profile, name));
+    } catch (e) {
+      studio.say(errorText(e), 'error');
+    }
+  }
+
+  /** another profile plays: the EQ edits on their way first, then the pedal glides to it and answers its EQ */
+  async playProfile(i: number) {
+    while (this.sending) await new Promise((r) => setTimeout(r, 30));
+    this.flat = null;
+    this.set('eq_profile', i);
+    while (this.sending) await new Promise((r) => setTimeout(r, 30));
+    await this.loadProfiles();
+  }
+  renameProfile(i: number, name: string) { return this.loadProfiles(1, i, name); }
+  copyProfile(to: number) { return this.loadProfiles(2, to); }
+
+  /** the global EQ's outputs (bit 0 L, 1 R, 2 FX send): at least one */
+  toggleOut(bit: number) {
+    const v = this.value('eq_outs') ^ bit;
+    if (v & 7) this.set('eq_outs', v);
   }
 
   private take(r: SettingsReply) {

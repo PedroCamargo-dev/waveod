@@ -14,10 +14,16 @@
    act count: an ALTERNATE key's press links of that function (its long press and momentary ones do nothing). */
 const struct preset_controls *control_table(const struct rig *r, int key, int mode, int hold);
 /* A footswitch's own LED / card colour in a mode (CM_SCENE: the scene mode one): the preset's, else the global
-   table's, 0 = automatic. */
-int control_colour(const struct rig *r, int key, int mode);
-/* The colour array a table keeps for a mode (scene mode its own, preset and stomp mode share one). */
-uint8_t *control_colours(struct preset_controls *c, int mode);
+   table's, 0 = automatic. alt: its second function's, which is the first one's where a table sets none for it. */
+int control_colour(const struct rig *r, int key, int mode, int alt);
+/* ... as one table has it. */
+int control_table_colour(const struct preset_controls *c, int key, int mode, int alt);
+/* The colour array a table keeps for a mode (scene mode its own, preset and stomp mode share one; alt: the second
+   function's, where 0 = the first one's). */
+uint8_t *control_colours(struct preset_controls *c, int mode, int alt);
+/* The card name of the function a footswitch plays now ("" = from its links), from the table whose press links
+   play. */
+const char *control_label(const struct rig *r, int key, int mode);
 const struct preset_controls *control_table_alt(const struct rig *r, int key, int mode, int hold, int alt);
 
 /* Whether that group (alt: of the second function) has links and they are the global table's. */
@@ -106,8 +112,14 @@ int control_state(const struct rig *r, int key, int mode, int hold);
 int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run, void *ctx);
 
 /* A key going down / up: its momentary links on / off (the functions and scenes among them run on the way
-   down). Returns how many acted. */
+   down). What they hold is not an edit: not written into the scene playing, the preset not made modified; let go
+   while the scenes are in play, a block or a scene parameter goes back to the active scene's. Returns how many
+   acted. */
 int control_moment(struct rig *r, int key, int mode, int down, control_run_fn run, void *ctx);
+
+/* After a scene recall (rig_scene): the blocks and parameters the keys still down hold (r->held_keys) put back over
+   the scene's. */
+void control_moment_held(struct rig *r);
 
 /* The first link of key's press group (hold: its long press group) in `mode` with this action (CA_NONE = any),
    or 0. */

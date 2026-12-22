@@ -17,6 +17,9 @@ struct biquad_state {
 /* Filter `frames` interleaved stereo frames in place; st[0] = L, st[1] = R. */
 void biquad_stereo(struct biquad_state st[2], const struct biquad_coef *c, float *buf, int frames);
 
+/* One channel of `frames` frames whose samples are `stride` floats apart (buf points at its first one). */
+void biquad_channel(struct biquad_state *st, const struct biquad_coef *c, float *buf, int stride, int frames);
+
 /* Audio EQ Cookbook designs, computed like the original's global EQ (fs = 44.1 kHz, gain in dB). */
 void biquad_highpass(struct biquad_coef *c, float hz, float q);
 void biquad_lowpass(struct biquad_coef *c, float hz, float q);

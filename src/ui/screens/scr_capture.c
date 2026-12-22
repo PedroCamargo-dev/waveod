@@ -136,6 +136,15 @@ static struct {
     float seen_peak, seen_in;
 } s SDRAM_BSS;
 
+/* The mode the wizard was last used in (CAP_CAB until one is picked): the Mode page opens on it, and the settings
+   screen's TONE CAPTURE row shows it (capture_screen_mode, ui_internal.h). */
+static int last_mode = CAP_CAB;
+
+int capture_screen_mode(void)
+{
+    return last_mode;
+}
+
 /* the EQ modes' chain: the SEND in front of the source, the real pedal after it */
 static int is_eq(void)
 {
@@ -276,6 +285,7 @@ static void drop_chain(struct ui_ctx *ui)
 static void enter_flow(struct ui_ctx *ui, int mode)
 {
     s.mode = mode;
+    last_mode = mode;
     s.error = 0;
     if (is_eq() && s.was_dirty) {            /* leaving the wizard reloads the preset: the edits go with it */
         set_page(ui, P_WARN);
@@ -945,7 +955,7 @@ static void enter(struct ui_ctx *ui)
     engine_monitor(0);
     capture_apply_calibration(1);            /* no stored calibration: the engine proceeds uncorrected */
     s.page = P_MODE;
-    s.mode = CAP_CAB;
+    s.mode = last_mode;                      /* the page opens on the mode last used */
     s.was_dirty = ui->rig->dirty;            /* the wizard builds on the preset: the flow says so if it has edits */
     s.slot = 0;
     char old[IR_FS_NAME_LEN + 1];

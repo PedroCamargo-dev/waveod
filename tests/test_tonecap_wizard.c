@@ -221,7 +221,7 @@ void test_tonecap_wizard(void)
             snd_g++;
     CHECK(snd_g == 0, "the Guitar apply adds no SEND: there is no source model to compare");
 
-    /* The capture deleted (the Save page's Delete, protocol 25): the preset that has a block of the slot keeps the
+    /* The capture deleted (the Save page's Delete, protocol 27): the preset that has a block of the slot keeps the
        block, and the block has nothing to play - the slot resolves as missing and the signal passes. That is what the
        delete's warning says before the second press, and what the Studio's confirmation says. */
     CHECK(tcap_delete(9) == 0, "the capture of bank slot 9 is deleted");

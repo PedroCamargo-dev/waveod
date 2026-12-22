@@ -127,7 +127,7 @@ static void scene_card(struct ui_ctx *ui, int i, int act)
     const struct rig *r = ui->rig;
     struct fs_card *c = &s.cards[i];
     char tag[24], name[24];
-    int on = i == act, own = control_colour(r, i, CM_SCENE), named = r->preset.scenes.name[i][0] != 0;
+    int on = i == act, own = control_colour(r, i, CM_SCENE, 0), named = r->preset.scenes.name[i][0] != 0;
     uint32_t tint = own ? theme_led_colour(own) : C_ACCENT;
     fs_card_paint(c, on ? (own ? fs_dim(tint) : C_ACCENT_BG) : C_SURFACE, on ? tint : 0, on ? tint : C_SECOND);
     /* a scene without a name of its own is called by its number, which then leaves the tag */
@@ -150,7 +150,7 @@ static void scene_card(struct ui_ctx *ui, int i, int act)
 static void bank_card(struct ui_ctx *ui, int i)
 {
     char text[40];
-    const char *own = control_table(ui->rig, i, CM_SCENE, 0)->label[i];
+    const char *own = control_label(ui->rig, i, CM_SCENE);
     struct fs_what w = fs_key_text(ui, i, CM_SCENE, 0, text, sizeof text);
     if (own[0])
         lv_snprintf(text, sizeof text, "%s", own);

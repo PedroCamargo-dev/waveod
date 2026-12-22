@@ -67,6 +67,22 @@ const autoCab: Row = { name: 'auto_cab', get title() { return t('global.auto_cab
                        get hint() { return t('global.auto_cab_hint'); }, optional: true,
                        control: toggle('global.on', 'global.off') };
 
+/** the FX return's and the outputs' own volumes, 0..100 (settings 97, 99..101), and what MASTER turns (setting 44):
+ *  GLOBAL › Input and output › Volumes on the pedal (model/io_volume.h). The input and AUX IN have no volume of their
+ *  own: the pedal's Volumes screen sets their levels, which are In / Out's Input level and AUX level here. An output
+ *  at the knob's level only (alone, or L = R) shows the knob's level and takes no change from here. */
+const vol = (name: string, title: MsgKey): Row => ({ name, get title() { return t(title); }, optional: true,
+                                                     control: { kind: 'range' } });
+/** an output at MASTER's level only (enum master_out: 0 L + R, 1 L, 2 R, 3 Send, 4 L = R): the pedal shows the knob's
+ *  level there and refuses a change (model/io_volume.c, knob_only) */
+export function knobOnly(name: string, masterOut: number | undefined): boolean {
+  const on: Record<number, string[]> = { 1: ['vol_out_l'], 2: ['vol_out_r'], 3: ['vol_send'], 4: ['vol_out_l', 'vol_out_r'] };
+  return masterOut !== undefined && !!on[masterOut]?.includes(name);
+}
+const masterOut: Row = { name: 'master_out', get title() { return t('global.master_out'); },
+                         get hint() { return t('global.master_out_hint'); }, optional: true,
+                         control: list([[4, '=L = R'], [0, '=L + R'], [1, '=L'], [2, '=R'], [3, 'global.vol_send']]) };
+
 export const CARDS: Card[] = [
   card('io', 'global.card_io', 'io', [
     row('input_mode', 'global.input', choice('global.input_acoustic', 'global.input_guitar', 'global.input_line')),
@@ -74,6 +90,13 @@ export const CARDS: Card[] = [
     row('cabs', 'global.cabs', choice('global.cabs_lr', 'global.cabs_r', 'global.cabs_l', 'global.cabs_none'), 'global.cabs_hint'),
     row('aux', 'global.aux', { kind: 'range' }),
   ]),
+  card('volumes', 'global.card_volumes', 'io', [
+    vol('vol_return', 'global.vol_return'),
+    vol('vol_out_l', 'global.vol_out_l'),
+    vol('vol_out_r', 'global.vol_out_r'),
+    vol('vol_send', 'global.vol_send'),
+    masterOut,
+  ], 'global.volumes_note'),
   card('tuner', 'global.card_tuner', 'tuner', [
     row('a4', 'global.a4', { kind: 'range', unit: 'Hz' }),
     row('tuner_mute', 'global.tuner_mute', toggle('global.muted', 'global.on')),
@@ -125,6 +148,16 @@ export const CARDS: Card[] = [
 
 // ---------------------------------------------------------------------- the global EQ (fw/globals_format.h)
 export const EQ_LEVEL = 30;
+/** a profile's name as the pedal keeps it: at most 12 bytes of UTF-8 (EQ_PROFILE_NAME), no character cut */
+export function profileName(s: string): string {
+  let out = '', n = 0;
+  for (const ch of s.trim()) {
+    n += new TextEncoder().encode(ch).length;
+    if (n > 12) break;
+    out += ch;
+  }
+  return out;
+}
 export interface Stage { short: string; name: string; on: number; f: number; q: number; g: number; kind: 'lowcut' | 'lowshelf' | 'peak' | 'highshelf' | 'highcut' }
 const stage = (short: string, name: MsgKey, on: number, f: number, q: number, g: number, kind: Stage['kind'], n?: number): Stage =>
   ({ short, get name() { return t(name, n === undefined ? undefined : { n }); }, on, f, q, g, kind });

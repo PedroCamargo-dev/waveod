@@ -27,6 +27,7 @@ set(WAVEOD_APP_SOURCES
     editor/wv_bench_msgs.c
     editor/wv_fav_msgs.c
     editor/wv_tcap_msgs.c
+    editor/wv_fw_msgs.c
     editor/global_msgs.c
     editor/link.c
     editor/lzo.c
@@ -77,6 +78,7 @@ set(WAVEOD_APP_SOURCES
     fw/wv_favorite.c
     fw/wv_store.c
     fw/wv_library.c
+    fw/fw_update.c
     fw/crc32.c
     input/input.c
     input/remote.c
@@ -93,6 +95,8 @@ set(WAVEOD_APP_SOURCES
     model/modulation.c
     model/rig.c
     model/settings.c
+    model/io_volume.c
+    model/eq_profile.c
     model/sysmon.c
     model/tempo.c
     model/topology.c
@@ -126,8 +130,10 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_scene.c
     ui/screens/scr_stomp.c
     ui/screens/scr_tuner.c
+    ui/screens/scr_volumes.c
     ui/alert.c
     ui/boot.c
+    ui/update_screen.c
     ui/images/logo.c
     ui/images/icons.c
     ui/diag_panel.c
@@ -214,20 +220,27 @@ set(WAVEOD_HOST_SOURCES
 # what the unit tests link from src/
 set(WAVEOD_TESTED_SOURCES
     fw/library.c fw/record_store.c fw/record_store_write.c fw/settings_record.c dsp/pitch.c dsp/polytune.c fw/preset_format.c
-    fw/presets.c fw/wv_preset.c fw/wv_store.c fw/tcap_store.c fw/wv_library.c fw/crc32.c fw/ir_store.c fw/catalog.c
+    fw/presets.c fw/wv_preset.c fw/wv_store.c fw/tcap_store.c fw/wv_library.c fw/fw_update.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
     engine/looper.c engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c
     engine/tonecap_block.c nam/a2.c
     nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/dark_muff.c
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
-    blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
+    blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c blocks/pro_eq.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
     dsp/psd.c dsp/minphase.c dsp/eqmatch.c dsp/sweep.c dsp/deconv.c
     engine/capture.c engine/scope.c engine/drums.c model/drum_names.c model/drum_user.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/tonecap.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
-    editor/lzo.c fw/ir_fs.c fw/ir2k_format.c engine/ir2k_block.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c
+    editor/lzo.c fw/ir_fs.c fw/ir2k_format.c engine/ir2k_block.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
     editor/wv_tcap_msgs.c editor/wv_rig_msgs.c
+)
+
+# the audio path through the real engine (tests/test_engine_io.c; the unit tests fake the engine)
+set(WAVEOD_ENGINE_TESTED_SOURCES
+    engine/audio_engine.c model/io_volume.c model/settings.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
+    fw/globals_default.c engine/looper.c engine/latency.c engine/scope.c engine/drums.c engine/modulators.c engine/overload.c
+    ui/i18n.c ui/i18n_msgs.c
 )
 
 # the unit tests (paths relative to tests/)
@@ -235,10 +248,11 @@ set(WAVEOD_TEST_SOURCES
     test_main.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c
     test_route.c test_looper.c test_drums.c test_editor.c test_midi.c test_wvstore.c test_tcap_store.c test_scenes.c
     test_controls.c
-    test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_modfx.c
+    test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_pro_eq.c test_modfx.c
     test_delay.c test_reverb.c test_plate.c test_nam.c test_tonecap.c test_spectrum.c test_synth.c test_favorites.c
     test_lanes.c
     test_safety.c test_autocab.c test_capture_math.c test_capture_flow.c test_tonecap_wizard.c test_ir2k.c
+    test_io_volume.c test_eq_profile.c test_fw_update.c
 )
 
 # the files that show the version (cmake/version.cmake)

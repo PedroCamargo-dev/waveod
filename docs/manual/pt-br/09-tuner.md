@@ -69,13 +69,21 @@ Para usar só o afinador de uma nota, ajuste Settings › `Tuner` › `Six-strin
 Global › Tuner › Six-string view): as seis colunas nunca aparecem, não importa o que você toque. Isso serve para
 instrumentos e afinações para os quais as seis colunas não foram feitas, como uma guitarra de sete cordas.
 
+### Afinando um contrabaixo
+
+O afinador lê uma nota a partir de 25 Hz, o bastante para o mi grave do baixo (41 Hz), o si grave de um baixo de cinco
+cordas (31 Hz) e um de quatro cordas afinado em lá. Antes, ajuste Settings › `Tuner` › `Six-string view` para `Off`
+(ou, no waveod Studio, Global › Tuner › Six-string view): as seis colunas são feitas para as cordas soltas da guitarra,
+e os harmônicos de uma corda do baixo podem fazê-las aparecer de vez em quando. As notas abaixo de 52 Hz demoram um pouco mais para aparecer,
+cerca de 75 a 90 ms em vez de 50, porque uma nota tão grave precisa de mais tempo para ser medida.
+
 ### Como abrir o afinador
 
 - Pise em **A** e **B** juntos (como vem de fábrica: uma ação de todos os presets, em todos os modos; veja
   [Pares e a tecla do preset](07-controls.md#pares-e-a-tecla-do-preset) para mudar isso).
 - Na tela do menu, toque em `Tuner` ([A tela do menu](01-getting-around.md#a-tela-do-menu)).
-- Nos ajustes, selecione o grupo `Tuner` (a linha dele diz `Tuner · 1 of 2 · MENU for more · tap to open`) e toque
-  nele de novo.
+- Nos ajustes, selecione o grupo `Tuner` (a linha dele diz `1 of 2 · MENU: more · hold or tap: open`) e toque nele
+  de novo, ou segure o **knob MENU**.
 - Um footswitch, um footswitch externo ou uma mensagem MIDI configurados para `Tuner` (veja
   [Funções](07-controls.md#funções)), ou o control change MIDI 58
   ([Mensagens MIDI fixas](07-controls.md#mensagens-midi-fixas)).

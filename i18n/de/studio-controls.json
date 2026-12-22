@@ -38,6 +38,7 @@
   "studio.ctl.trig_hold": "Gehalten",
   "studio.ctl.trig_latch": "Rasten",
   "studio.ctl.trig_shot": "Einmalig",
+  "studio.ctl.trig_pick": "Anschlag",
   "studio.ctl.shape_sine": "Sinus",
   "studio.ctl.shape_triangle": "Dreieck",
   "studio.ctl.shape_square": "Rechteck",
@@ -108,6 +109,7 @@
   "studio.mod.knob_curve_d": "Decay-Kurve",
   "studio.mod.knob_curve_r": "Release-Kurve",
   "studio.mod.knob_retrig": "Erneut gedrückt",
+  "studio.mod.knob_pick": "Anschlagpegel",
   "studio.mod.retrig_here": "Ab hier",
   "studio.mod.retrig_zero": "Ab 0",
   "studio.mod.curve_straight": "Gerade",
@@ -184,6 +186,9 @@
   "studio.ctl.name_row": "Name auf der Karte",
   "studio.ctl.scene_colours": "Der Szenen-Modus hat eigene Farben",
   "studio.ctl.name_title": "Name und Farbe von {k}",
+  "studio.ctl.name_colour2": "Zweiter Name und Farbe",
+  "studio.ctl.name_title2": "Zweiter Name und Farbe von {k}",
+  "studio.ctl.as_first": "Wie die 1.",
   "studio.ctl.sh_second": "{k}, Zweitfunktion",
   "studio.ctl.press_only_note": "Zweitfunktion: nur Drücken-Aktionen wirken",
   "studio.ctl.hold_card": "Halten: {what}",
@@ -248,6 +253,7 @@
   "studio.ctl.sum_env": "Folgt deinem Spiel",
   "studio.ctl.sum_seq": "{n} Schritte · {rate}",
   "studio.ctl.sum_adsr": "Startet mit {what}",
+  "studio.ctl.picks": "Anschlag",
   "studio.ctl.moves_link": "Bewegt {what}",
   "studio.ctl.sent": "Senden",
   "studio.ctl.sent_press": "Beim Drücken",
@@ -260,5 +266,8 @@
   "studio.ctl.c_slow": "langsam",
   "studio.ctl.c_fast": "schnell",
   "studio.ctl.hint_tap": "Tippe an, was er tun soll",
-  "studio.ctl.back_key": "Zurück zu {k}"
+  "studio.ctl.back_key": "Zurück zu {k}",
+  "studio.ctl.fn_eq_n": "EQ-Profil {n}",
+  "studio.ctl.fn_eq_next": "EQ-Profil +",
+  "studio.ctl.fn_eq_prev": "EQ-Profil −"
 }

@@ -17,7 +17,7 @@ packed.
 A preset refers to a Clone or user IR slot by its id (fw/catalog.h) and to MIC B's user IR by its place in MIC B's
 list (knob 12 of a Cab / User IR slot, engine/cabir.h: Off, Same Cab, the factory cabs, the user IRs). A Clone
 block whose item id is one of the tone capture bank's (0x1E000000 + slot, fw/ir_store.h IR_TCAP_ID; catalog index
-20 + slot, fw/catalog.c) names a tone capture, which lives in its own bank (50 slots, protocol 25: the pedal's
+20 + slot, fw/catalog.c) names a tone capture, which lives in its own bank (50 slots, protocol 27: the pedal's
 tcap_list / tcap_read / tcap_write), not in the Clone file system. On import every capture and IR goes where the
 same bytes already are, else into a free slot (the one it had when that is free), else where the user says; the
 preset's ids and MIC B values (scene values too) are changed to match. A tone capture is rewritten as the record it
@@ -45,7 +45,7 @@ NAM_BYTES = nam.HEADER + nam.NUM_WEIGHTS * 4
 MAX_PRESET, MAX_MANIFEST, MAX_ELF = 0x1000, 0x40000, 0x100000
 CLONE_KINDS = {P.CLONE_ORIGINAL: 'original', P.CLONE_NAM: 'nam', P.CLONE_NAM_48K: 'nam', P.CLONE_NAM_BROKEN: 'broken'}
 TCAP_ID, TCAP_SLOTS, TCAP_AT = 0x1E000000, TC.SLOTS, irs.CLONE_SLOTS    # fw/ir_store.h IR_TCAP_ID, fw/catalog.c
-TCAP_PROTOCOL = 25                                                  # protocol.py TCAP_LIST
+TCAP_PROTOCOL = 27                                                  # protocol.py TCAP_LIST
 # the actions of plan(): what happens to each thing the preset uses
 OK_ACTIONS = ('reuse', 'write', 'replace', 'factory', 'changed', 'empty', 'skip', 'firmware', 'installed', 'keep',
               'install', 'missing', 'old_firmware')
@@ -177,7 +177,7 @@ def export(pedal, index, path, progress=None, library=None):
             step()
 
     if need['tcaps']:
-        # the tone capture bank (protocol 25): a record the pedal does not have, does not read whole or does not
+        # the tone capture bank (protocol 27): a record the pedal does not have, does not read whole or does not
         # even list is never packed; the item says what it is instead
         listed = {e['slot']: e for e in pedal.tcap_list()} if info['protocol'] >= TCAP_PROTOCOL else None
         for n in sorted(need['tcaps']):

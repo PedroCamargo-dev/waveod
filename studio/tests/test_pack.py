@@ -150,7 +150,7 @@ def clone_fs(slots):
 
 
 class FakePedal:
-    def __init__(self, builtin=None, capacity=0x40000, protocol=25):
+    def __init__(self, builtin=None, capacity=0x40000, protocol=27):
         self.store, self.clone, self.factory, self.ir = {}, {}, set(), {}
         self.lib, self.capacity, self.builtin = wvlib.Library(), capacity, dict(builtin or {})
         self.update = {}
@@ -232,7 +232,7 @@ class FakePedal:
         self.writes.append(('ir', slot))
 
     def tcap_list(self):
-        """the 50 slots as protocol 25 lists them: used (magic, version and CRC pass), mode and name"""
+        """the 50 slots as protocol 27 lists them: used (magic, version and CRC pass), mode and name"""
         assert self.protocol >= pack.TCAP_PROTOCOL, 'the tone capture bank on a protocol %d pedal' % self.protocol
         out = []
         for n in range(tcap.SLOTS):
@@ -539,7 +539,7 @@ def tcap_cases(tmp):
     check(by(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 'skip'}), 'tcap:3')['action'] == 'skip' and
           pack.ready(pack.plan(pk, pack.survey(full, pk), {'tcap:3': 'skip'})), 'plan: leaving it out is ready')
 
-    # a pedal whose firmware is older than protocol 25: no bank, and the import is refused — an older firmware
+    # a pedal whose firmware is older than protocol 27: no bank, and the import is refused — an older firmware
     # resolves the block's id to its first Clone capture, not to "missing"
     old = FakePedal(protocol=24)                    # its tcap_list would raise: the pack must not ask
     t_old = pack.survey(old, pk)

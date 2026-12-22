@@ -65,8 +65,11 @@ Enquanto esta tela está aberta, os botões e os footswitches só funcionam para
 | **DRUM**, **GLOBAL**, **EXP**, **knob 3**, os footswitches externos | Nada. |
 
 Quando o preset é salvo, o botão mostra `Saving...` por um instante, aparece uma mensagem como `Preset saved to 01A`,
-e você volta para a tela de onde veio. O ponto do botão de salvar some. Da próxima vez que você ligar a pedaleira, ela
-começa no último preset que você salvou.
+e você volta para a tela de onde veio. O ponto do botão de salvar some.
+
+Da próxima vez que você ligar a pedaleira, ela começa no preset que estava tocando quando você a desligou, salvo ou
+não: a pedaleira guarda um preset depois que ele toca por 3 segundos, seja como for que você o escolheu. Mudanças não
+salvas não ficam; o preset começa como foi salvo pela última vez.
 
 Se a pedaleira não conseguir gravar o preset, uma mensagem avisa e a tela de salvar continua aberta. A mensagem indica
 `About` para ver os detalhes (Settings › `About` › `Diagnostics`, veja [`About`](12-global.md#about)): saia da tela

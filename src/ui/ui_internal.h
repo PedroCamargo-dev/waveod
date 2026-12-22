@@ -17,7 +17,7 @@
 enum screen_id { SCR_PRESET, SCR_STOMP, SCR_CHAIN, SCR_EDIT, SCR_BROWSE, SCR_SAVE, SCR_NAME, SCR_TUNER, SCR_SETTINGS,
                  SCR_EQ, SCR_ASSIGN, SCR_LOOPER, SCR_DRUM, SCR_SCENE, SCR_CONTROLS,
                  SCR_LINK, SCR_CONTROL_MAP, SCR_TARGET, SCR_LATENCY, SCR_MIC, SCR_EXP_CAL, SCR_PRESETS, SCR_MENU,
-                 SCR_MODS, SCR_BANK, SCR_CAPTURE, SCR_COUNT };
+                 SCR_MODS, SCR_BANK, SCR_CAPTURE, SCR_VOLUMES, SCR_COUNT };
 
 /* what the footswitches do: the preset's preset group, its stomp group, or the scenes (footswitch.c) */
 enum fs_mode { FS_MODE_PRESET, FS_MODE_STOMP, FS_MODE_SCENE };
@@ -55,9 +55,11 @@ struct ui_ctx {
     int save_target;                /* save screen: destination preset */
     int name_scene;                 /* name screen: the scene it names, -1 = the preset */
     int name_key;                   /* name screen: the footswitch whose card name it edits, -1 = none */
+    int name_alt;                   /* ... its second function's name */
     int name_fav_slot;              /* name screen: save this block as a favorite, -1 = none */
     int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
     int name_turbo;                 /* name screen: type TURBO to turn on this overclock (settings cpu_clock), 0 = none */
+    int name_eq;                    /* name screen: the global EQ profile it names (model/eq_profile.h), -1 = none */
     int tempo_request;              /* BPM / VOL was tapped: the chain screen toggles tempo and volume */
     int edit_knob;                  /* edit screen: the last parameter of the active row turned (0..2) */
     int edit_scope;                 /* edit screen: the spectrum analyser on top, one row of parameters below */
@@ -92,7 +94,11 @@ struct screen {
 extern const struct screen screen_preset, screen_stomp, screen_chain, screen_edit, screen_browse, screen_save,
     screen_name, screen_tuner, screen_settings, screen_eq, screen_assign, screen_looper, screen_drum, screen_scene,
     screen_controls, screen_link, screen_control_map, screen_target, screen_latency, screen_mic, screen_exp_cal,
-    screen_presets, screen_menu, screen_mods, screen_bank, screen_capture;
+    screen_presets, screen_menu, screen_mods, screen_bank, screen_capture, screen_volumes;
+
+/* The capture wizard's mode (enum capture_mode): the one it was last used in. The settings screen's TONE CAPTURE
+   row shows it (the row opens the Mode page, which starts there). */
+int capture_screen_mode(void);
 
 /* screen manager. The design's navigation: tabs (PRESET, STOMP, CENAS, CHAIN, TUNER) are the top level; a tab
    shows its screen and forgets the way back. Other screens are opened on top (ui_go) and ‹ / EXIT goes back
@@ -114,7 +120,9 @@ void ui_bank(int step);                         /* the bank screen on the bank `
 int ui_bank_shown(void);                        /* the bank screen's bank (0..59), -1 when it is not shown */
 void ui_edit(int pos);                          /* edit the block at chain position pos ("+" = browse) */
 void ui_name_scene(int n);                      /* the name screen for scene n */
-void ui_name_key(int key);                      /* the name screen for footswitch key's card name */
+void ui_name_key(int key, int alt);             /* the name screen for footswitch key's card name (alt: its second
+                                                   function's) */
+void ui_name_eq(int profile);                   /* the name screen for a global EQ profile's name */
 void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
                                                    rename favorite `fav` (slot -1) */

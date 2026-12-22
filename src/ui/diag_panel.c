@@ -178,6 +178,8 @@ static void update(void)
     n = add(all, sizeof all, n, "\n");
     n = add(all, sizeof all, n, T(MSG_SYS_DIAG_MIDI_IN), (unsigned)ms.in[MIDI_TRS], (unsigned)ms.in[MIDI_USB],
             (unsigned)ms.clocks_out);
+    if (ms.looped || ms.dropped)            /* a cable from MIDI OUT to MIDI IN (midi/midi.h) */
+        n = add(all, sizeof all, n, " loop %u/%u", (unsigned)ms.looped, (unsigned)ms.dropped);
     add(all, sizeof all, n, "\n%s\n%s", flash, spans);
     theme_set_text(text, all);
 }

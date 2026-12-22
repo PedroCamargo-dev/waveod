@@ -129,16 +129,22 @@ def km_set(mode):
 class Table:
     """keymode[key]: a footswitch's mode per footswitch mode (fw/preset_format.h): the mode's bit = ALTERNATE (two
     functions, switched by holding the key 2 s; press links only), clear = FREE; km_set(mode) = a preset's own.
-    colour: the LED / card colour in preset and stomp mode, scene_colour in scene mode (0 = automatic)"""
-    def __init__(self, links=None, colour=None, label=None, keymode=None, scene_colour=None):
+    colour: the LED / card colour in preset and stomp mode, scene_colour in scene mode (0 = automatic)
+    alt_colour, alt_scene_colour, alt_label: an ALTERNATE key's second function's (colour 0 = the first one's)"""
+    def __init__(self, links=None, colour=None, label=None, keymode=None, scene_colour=None, alt_colour=None,
+                 alt_scene_colour=None, alt_label=None):
         self.links = list(links or [])
         self.colour = list(colour or [0] * FOOTSWITCH_KEYS)
         self.label = list(label or [''] * FOOTSWITCH_KEYS)
         self.keymode = list(keymode or [0] * FOOTSWITCH_KEYS)
         self.scene_colour = list(scene_colour or [0] * FOOTSWITCH_KEYS)
+        self.alt_colour = list(alt_colour or [0] * FOOTSWITCH_KEYS)
+        self.alt_scene_colour = list(alt_scene_colour or [0] * FOOTSWITCH_KEYS)
+        self.alt_label = list(alt_label or [''] * FOOTSWITCH_KEYS)
 
     def copy(self):
-        return Table([l.copy() for l in self.links], self.colour, self.label, self.keymode, self.scene_colour)
+        return Table([l.copy() for l in self.links], self.colour, self.label, self.keymode, self.scene_colour,
+                     self.alt_colour, self.alt_scene_colour, self.alt_label)
 
     def mode_of(self, key, mode, glob=False):
         """the key's mode here: 1 ALTERNATE, 0 FREE, -1 the global table's (a preset that did not set it)"""
@@ -171,6 +177,11 @@ class Table:
             out += bytes([self.colour[k], len(name)]) + name
         out += bytes(m & 0x77 for m in self.keymode)
         out += bytes(c & 7 for c in self.scene_colour)
+        out += bytes(c & 15 for c in self.alt_colour)       # the second functions' colours, then their names
+        out += bytes(c & 15 for c in self.alt_scene_colour)
+        for k in range(FOOTSWITCH_KEYS):
+            name = self.alt_label[k].encode('latin-1', 'replace')[:LABEL_LEN]
+            out += bytes([len(name)]) + name
         return bytes(out)
 
     @classmethod
@@ -223,6 +234,17 @@ class Table:
                 break
             t.scene_colour[k] = b[at] & 7
             at += 1
+        for colours in (t.alt_colour, t.alt_scene_colour):   # the second functions' (older: none, the first one's)
+            for k in range(FOOTSWITCH_KEYS):
+                if at >= len(b):
+                    break
+                colours[k] = b[at] & 15
+                at += 1
+        for k in range(FOOTSWITCH_KEYS):       # ... and their card names
+            if at >= len(b) or at + 1 + b[at] > len(b):
+                break
+            t.alt_label[k] = b[at + 1:at + 1 + min(b[at], LABEL_LEN)].split(b'\0')[0].decode('latin-1')
+            at += 1 + b[at]
         return t
 
     # ------------------------------------------------------------------ queries

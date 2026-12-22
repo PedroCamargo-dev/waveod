@@ -38,6 +38,7 @@
   "studio.ctl.trig_hold": "While held",
   "studio.ctl.trig_latch": "Latch",
   "studio.ctl.trig_shot": "One shot",
+  "studio.ctl.trig_pick": "Pick",
   "studio.ctl.shape_sine": "Sine",
   "studio.ctl.shape_triangle": "Triangle",
   "studio.ctl.shape_square": "Square",
@@ -108,6 +109,7 @@
   "studio.mod.knob_curve_d": "Decay curve",
   "studio.mod.knob_curve_r": "Release curve",
   "studio.mod.knob_retrig": "Pressed again",
+  "studio.mod.knob_pick": "Pick level",
   "studio.mod.retrig_here": "From here",
   "studio.mod.retrig_zero": "From 0",
   "studio.mod.curve_straight": "Straight",
@@ -184,6 +186,9 @@
   "studio.ctl.name_row": "Name on the card",
   "studio.ctl.scene_colours": "Scenes mode has colours of its own",
   "studio.ctl.name_title": "Name and colour of {k}",
+  "studio.ctl.name_colour2": "Second name and colour",
+  "studio.ctl.name_title2": "Second name and colour of {k}",
+  "studio.ctl.as_first": "Same as 1st",
   "studio.ctl.sh_second": "{k}, second function",
   "studio.ctl.press_only_note": "Second function: only Press actions work",
   "studio.ctl.hold_card": "Hold: {what}",
@@ -248,6 +253,7 @@
   "studio.ctl.sum_env": "Follows your playing",
   "studio.ctl.sum_seq": "{n} steps · {rate}",
   "studio.ctl.sum_adsr": "Starts with {what}",
+  "studio.ctl.picks": "picks",
   "studio.ctl.moves_link": "Moves {what}",
   "studio.ctl.sent": "Sent",
   "studio.ctl.sent_press": "On press",
@@ -260,5 +266,8 @@
   "studio.ctl.c_slow": "slow",
   "studio.ctl.c_fast": "fast",
   "studio.ctl.hint_tap": "Tap what it should do",
-  "studio.ctl.back_key": "Back to {k}"
+  "studio.ctl.back_key": "Back to {k}",
+  "studio.ctl.fn_eq_n": "EQ profile {n}",
+  "studio.ctl.fn_eq_next": "EQ profile +",
+  "studio.ctl.fn_eq_prev": "EQ profile −"
 }

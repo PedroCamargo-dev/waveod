@@ -32,7 +32,7 @@ Each entry has its slot (or id), name, kind, the preset slots that use it, and t
 Clone captures, empty slots and effects the firmware has (`kind` `factory`, `empty`, `firmware`) are named, never
 packed; an effect neither the pedal nor its library had is `missing`. A tone capture's entry also has its `mode`
 (0 Guitar, 1 Stomp, 2 Amp). A tone capture is `missing` when the bank would not read it whole or when the pedal the
-pack is made from has no bank at all (a firmware older than protocol 25), and `empty` when the list says the slot
+pack is made from has no bank at all (a firmware older than protocol 27), and `empty` when the list says the slot
 holds nothing; a slot the bank's answer does not even mention is `missing` too (unknown, never assumed empty).
 Reading a pack checks the format, every file's size and CRC, the preset's format, each module's descriptor and id
 and each tone capture's own magic, version, tap count and CRC (`tcap.valid`, the check the pedal makes); only the
@@ -50,7 +50,7 @@ here as one with no tone captures.
 - A Clone block whose item is a **tone capture** stores the bank slot in its id, `0x1E000000 + slot`
   (`IR_TCAP_ID`, `fw/ir_store.h`), and its catalog index, `20 + slot` — the Clone menu lists the 20 file-system
   slots and then the 50 captures (`fw/catalog.c`). The pack recognises it by the id range, reads the record through
-  protocol 25 (`tcap_read`) and packs it in `tcap/NN.bin`; the 20 Clone slots are packed exactly as before.
+  protocol 27 (`tcap_read`) and packs it in `tcap/NN.bin`; the 20 Clone slots are packed exactly as before.
 - MIC B of a Cab or User IR block is knob 12 (`engine/cabir.h`): 0 Off, 1 Same Cab, then the factory cabs, then
   the user IRs. A value past the cabs names a user IR, which the pack takes too. Scene values of that knob count
   as well; the values a control link or a modulator gives it are not followed (they keep their numbers).
@@ -81,7 +81,7 @@ its 20 file-system slots). The 20 Clone slots and the user IRs keep their own nu
 A tone capture whose record does not read whole on the pedal the pack is made from (its magic, version or CRC) is
 never packed: the manifest names it `missing` and the export says so; a slot that was empty there is `empty`.
 An item left out that way keeps the preset's reference, as an empty Clone slot does — if the receiving pedal's bank
-slot holds another capture, the block plays that one. A receiving pedal whose firmware is older than protocol 25 has
+slot holds another capture, the block plays that one. A receiving pedal whose firmware is older than protocol 27 has
 no tone capture bank: **every** tone capture the preset references is `old_firmware` and the import is **refused**
 until that pedal's firmware is updated — the pack's record, an empty entry and a missing one alike, since the id alone
 is what such a firmware resolves to its **first Clone capture** (the preset would play Clone 1 instead of passing the

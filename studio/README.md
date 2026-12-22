@@ -73,6 +73,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 | `waveod_studio/usb/htmidi.py` | the editor protocol's SysEx packets, LZO, Windows MIDI ports (winmm) |
 | `waveod_studio/usb/coremidi.py` | the pedal's MIDI ports on macOS (CoreMIDI through ctypes); `htmidi` uses it there |
 | `waveod_studio/usb/qmeupdate.py` | firmware upload through the bootloader |
+| `waveod_studio/usb/fastupdate.py` | firmware update written by a pedal that runs waveod (`docs/update.md`) |
 | `waveod_studio/emulated.py` | the emulated pedal (`../tools/emu.py` + `../tools/check_editor.py`'s USB host) |
 | `waveod_studio/shot.py` | window screenshots (`--shot out.png`) |
 | `waveod_studio/webapp.py` | the new interface's window (pywebview) and the calls its page makes |
@@ -83,7 +84,7 @@ latency [L|R|SEND|AUX|PRESET]`.
 | `tests/test_emulator.py` | every protocol operation against the firmware in the emulator |
 | `tests/test_controls_web.py` | the control tables as the new interface sends them (no pedal) |
 | `tests/test_irs.py` | WAV conversion and the user IR file system (no pedal) |
-| `tests/test_tcap.py` | tone captures: the record and its CRC, protocol 25 on a fake port, the IR `.wav`, the import (no pedal) |
+| `tests/test_tcap.py` | tone captures: the record and its CRC, protocol 27 on a fake port, the IR `.wav`, the import (no pedal) |
 | `tests/test_reamp.py` | re-amping: the loop the audio callback plays, its part, gain and fades, kept between runs (no pedal) |
 | `tests/test_level.py` | levelling: K-weighting and gated loudness against BS.1770, a run against a pretend pedal, apply / undo |
 | `tests/test_flash_web.py` | flash dumps and their summary against a fake pedal (no USB) |
@@ -136,7 +137,8 @@ table editor, with the classic one's rules (`lib/controls.ts` follows `controls.
 pedal's, not `controls.py`'s) and the pedal's screens' groups and words (`lib/ctlgroups.ts` ports `model/control.c`'s sources and
 `scr_controls.c`'s rows; `tests/ctlgroups_ts.mjs` runs `tests/test_controls.c`'s cases on it). The footswitch map on
 the left (or the picked action's destination), the picked key's screen on the right: its rows, chips, Add an action,
-the Every preset / This preset / Nothing here pill, Second function, Name and colour. The modulators
+the Every preset / This preset / Nothing here pill, Second function, Name and colour (and Second name and colour
+while the second function is on). The modulators
 MOD 1-4: each drawn as the pedal plays it (`lib/modwave.ts` follows `../src/engine/modulators.c`; the key list shows
 a thumbnail). An LFO's shape over two cycles (the random ones: the values it takes after the preset loads) with its
 start phase, picked from thumbnails of the seven shapes; an envelope following two plucked notes, so attack, release
@@ -160,7 +162,7 @@ the title.
 it runs at, loudness, the weights' CRC); a `.nam` goes into a slot after a sheet that names what the slot loses
 (red when it holds something), with the 48 kHz / 44.1 kHz choice for captures trained at 48 kHz.
 
-**Tone Capture** (protocol 25, `../docs/tone_capture.md`): the pedal's 50 capture memories as its bank holds them,
+**Tone Capture** (protocol 27, `../docs/tone_capture.md`): the pedal's 50 capture memories as its bank holds them,
 each with its mode (guitar / acoustic, stomp, amp) and name, and the picked one with the record's own details (its
 source model, the level trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap
 FIR drawn. **Export `.tcap`** writes the record's 1184 bytes as they are; **Export the FIR `.wav`** writes the 512
@@ -172,9 +174,11 @@ the slot loses. Captures are made on the pedal: this screen lists, exports and i
 answer that does not come. Demonstration: `?screen=tcap`.
 
 **Pedal**: which waveod the pedal runs, what its places and store hold, its latency test (protocol 4: a cable from
-an output back into the input, or what the active preset adds), and the firmware update (`usb/qmeupdate.py`, like
-the original editor). The update takes the port from the connection, reboots a running pedal into its bootloader,
-sends the four sections with the progress in packets (cancellable), logs every message to
+an output back into the input, or what the active preset adds), and the firmware update. The update takes the port from the connection. A pedal that runs a waveod with its
+own update (`usb/fastupdate.py`, `../docs/update.md`) is sent the sections its flash does not hold and writes
+them itself, in seconds (cancellable until the writing begins). Any other, and one where that did not work, is
+rebooted into its bootloader and sent the four sections with the progress in packets (`usb/qmeupdate.py`, like
+the original editor; cancellable). Either way it logs every message to
 `%APPDATA%\waveodStudio\update-*.log` and lets the connection find the pedal again. The waiting screen offers it
 too when the pedal does not answer (stuck in its bootloader, another firmware) or runs an older waveod.
 `tests/test_update.py` runs it against a simulated bootloader. **Flash copy** (the same screen, read only): the whole 8 MB or the bootloader into a file, with

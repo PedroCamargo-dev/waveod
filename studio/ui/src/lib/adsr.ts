@@ -5,7 +5,7 @@
 export const ADSR_MS = 10000;                 // MOD_ADSR_MS: the longest stage
 export const RATE = 44100;
 export const BLOCK = 64;
-export const TRIGS = ['hold', 'latch', 'shot'] as const;
+export const TRIGS = ['hold', 'latch', 'shot', 'pick'] as const;
 export type Trig = (typeof TRIGS)[number];
 
 export interface AdsrSettings {
@@ -51,7 +51,7 @@ export class Adsr {
       if (!down) return;
       if (this.open) this.release();
       else { this.open = true; this.attack(false); }
-    } else if (trig === 2 || tap) {
+    } else if (trig === 2 || trig === 3 || tap) {   // SHOT, PICK (a key plays it as a SHOT too)
       if (down) this.attack(true);
     } else if (down) {
       this.open = true;

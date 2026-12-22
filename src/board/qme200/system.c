@@ -130,7 +130,7 @@ void cpu_dcache_flush(void)
 }
 
 /* FUN_00030020: caches off (the data written back first), the bootloader's request word, a system reset */
-void system_reset_to_bootloader(void)
+static void reset_with(uint32_t request)
 {
     __asm volatile("cpsid i" ::: "memory");
     dsb();
@@ -142,11 +142,22 @@ void system_reset_to_bootloader(void)
     R32(SCB_ICIALLU) = 0;
     dsb();
     isb();
-    R32(BOOT_REQUEST) = BOOT_REQUEST_UPDATE;
+    R32(BOOT_REQUEST) = request;
     dsb();
     R32(SCB_AIRCR) = 0x05fa0004u | (R32(SCB_AIRCR) & 0x700u);
     dsb();
     for (;;) {}
+}
+
+void system_reset_to_bootloader(void)
+{
+    reset_with(BOOT_REQUEST_UPDATE);
+}
+
+/* the same way out with no request: the bootloader starts the application the flash holds */
+void system_restart(void)
+{
+    reset_with(0);
 }
 
 /*

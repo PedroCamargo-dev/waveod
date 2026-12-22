@@ -105,6 +105,24 @@ void looper_scratch_release(void)
     lp.scratch_lock = 0;
 }
 
+/* the buffer is lent (looper_borrow, for a firmware update): the interrupt leaves the looper alone */
+static volatile uint8_t lent;
+
+void *looper_borrow(uint32_t *bytes)
+{
+    lent = 1;
+    lp.cmd = LOOP_CMD_CLEAR;                /* taken when the buffer comes back: the loop is gone */
+    *bytes = sizeof buffer;
+    return buffer;
+}
+
+void looper_return(void)
+{
+    lp.cmd = LOOP_CMD_CLEAR;
+    lent = 0;
+
+}
+
 void looper_init(void)
 {
     memset(&lp, 0, sizeof lp);
@@ -606,6 +624,8 @@ static void clock(int frames)
 
 void looper_block(const float *in, int frames)
 {
+    if (lent)
+        return;
     if (lp.scratch_lock) {
         lp.cmd = lp.armed = lp.undo_req = lp.wait = 0;
         return;
@@ -744,6 +764,8 @@ static void play(float *io, int frames)
 
 void looper_process(float *io, int frames, int place)
 {
+    if (lent)
+        return;
     if (lp.scratch_lock || place != lp.place)
         return;
     uint8_t st = lp.state;

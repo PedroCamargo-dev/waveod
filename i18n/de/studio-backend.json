@@ -332,7 +332,7 @@
   "studio.py.level_emu": "Das emulierte Pedal hat kein USB-Audio: die Angleichung braucht das echte Pedal.",
   "studio.py.task_level": "Lautstärken werden gemessen",
   "studio.py.file_pack": "Presetpaket für waveod",
-  "studio.py.file_import_any": "Preset oder Paket für waveod",
+  "studio.py.file_import_any": "Preset oder Paket für waveod oder Original Preset",
   "studio.py.task_pack_export": "Paket wird exportiert",
   "studio.py.task_pack_import": "Paket wird importiert",
   "studio.py.task_pack_read": "Pedal wird für das Paket gelesen",
@@ -390,5 +390,17 @@
   "studio.py.tcap_other_slot": "das Pedal antwortete zu Platz {got}, nicht {asked}",
   "studio.py.tcap_err_flash": "der Flash hat den Record abgelehnt",
   "studio.py.tcap_err_record": "das Pedal hat den Record abgelehnt: Header, Tap-Zahl oder CRC stimmen nicht",
-  "studio.py.tcap_empty": "Slot {n} ist leer"
+  "studio.py.tcap_empty": "Slot {n} ist leer",
+  "studio.py.file_native": "Preset der Originalfirmware",
+  "studio.py.native_too_big": "zu groß für eine Preset-Datei des Original-Editors (mehr als {kb} KB)",
+  "studio.py.native_not_prst": "keine Preset-Datei des Original-Editors ({error})",
+  "studio.py.native_damaged": "die Preset-Daten sind beschädigt ({error})",
+  "studio.py.native_no_blocks": "keine Preset-Datei des Original-Editors (keine Preset-Blöcke)",
+  "studio.py.native_no_chain": "das Preset hat keine Kette",
+  "studio.py.native_short": "ein Preset-Block ist zu kurz ({block})",
+  "studio.py.unit_kb": "KB",
+  "studio.py.unit_percent": "%",
+  "studio.py.update_sending": "Senden: {section}",
+  "studio.py.update_pedal_writing": "Das Pedal schreibt die Firmware",
+  "studio.py.update_same": "Das Pedal hat diese Firmware bereits."
 }

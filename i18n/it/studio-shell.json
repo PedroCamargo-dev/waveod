@@ -28,6 +28,7 @@
   "studio.status.firmware": "firmware {version}",
   "studio.status.protocol": "protocollo {n}",
   "studio.status.meters_title": "I livelli di ingresso e uscita del pedale (da -48 a 0 dBFS) e il carico del DSP, come nella sua barra in alto",
+  "studio.status.preset_meter_title": "Il livello del preset: il suo RMS su 300 ms, con il volume del preset, prima dell'EQ di uscita e del MASTER, sulla scala di OUT con MASTER al 100 %. È una media: i picchi di una chitarra stanno 10 dB o più sopra, quindi guarda OUT per il clipping",
   "studio.status.cpu_title": "La temperatura e il clock della CPU, come in GLOBAL › SYSTEM",
   "studio.status.mem_title": "La memoria degli effetti: la più piena delle sue quattro aree, per il preset in uso",
   "studio.status.pool_code": "Codice",

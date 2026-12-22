@@ -4,6 +4,7 @@
 #include "fw/wv_store.h"
 #include <stddef.h>
 #include <string.h>
+#include "ui/sdram_code.h"           /* main-loop code: SDRAM, not ITCM */
 
 #define TYPE_TCAP 0                     /* key = slot */
 #define TYPE_CAL  1                     /* key 0: the loopback calibration */

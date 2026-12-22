@@ -42,7 +42,7 @@ TAP_BYTES = TAPS * 2
 RECORD = HEADER + TAP_BYTES             # 1184: what the bank stores and the protocol moves
 NAME_LEN, SOURCE_NAME_LEN, KNOBS = 17, 16, 15
 EXT = '.tcap'                            # the file: the record as it is
-SLOTS, ENTRY = 50, 2 + NAME_LEN          # the bank (fw/tcap_store.h) and one list entry (protocol 25)
+SLOTS, ENTRY = 50, 2 + NAME_LEN          # the bank (fw/tcap_store.h) and one list entry (protocol 27)
 
 # the header's offsets where code reads a record in place (the tests and a list entry)
 OFF_MODE, OFF_NAME, OFF_CRC, OFF_KNOBS = 0x05, 0x1C, 0x40, 0x48

@@ -13,11 +13,11 @@
 
 /*
  * One row of round buttons and pills (32 px drawn, each taking taps over the bar's whole height) and along the
- * bar's bottom edge a 3 px strip with the meters: IN on the left, OUT in the middle (green, amber from -16 dB, red
- * from -6 dB, a mark at the peak), then the DSP load and the effects' memory (MEM, darker: it moves only with the
- * preset) on the right (the MENU screen shows them with names and numbers). Main screens: ≡ (the MENU screen), the
- * footswitch mode (a chooser of the three), the preset, BPM / Vol, the scene, SAVE; the other screens: ‹ and the
- * title.
+ * bar's bottom edge a 3 px strip with the meters: IN, PRESET (the preset's RMS, before MASTER) and OUT, as wide as
+ * each other (green, amber from -16 dB, red from -6 dB, a mark at the peak), then the DSP load and the effects'
+ * memory (MEM, darker: it moves only with the preset) on the right (the MENU screen shows them with names and
+ * numbers). Main screens: ≡ (the MENU screen), the footswitch mode (a chooser of the three), the preset, BPM / Vol,
+ * the scene, SAVE; the other screens: ‹ and the title.
  */
 #define BTN_H      32
 #define BTN_Y      5
@@ -36,11 +36,12 @@
 #define SCENE_W    40
 #define SCENE_X    (SAVE_X - GAP - SCENE_W)                     /* the scene, before SAVE */
 #define METER_GAP  6
-#define METERS_W   (UI_W - 2 * PAD - 3 * METER_GAP)             /* IN and OUT three parts each, DSP and MEM one */
-#define LEVEL_W    ((METERS_W * 3 + 4) / 8)
-#define DSP_W      ((METERS_W - 2 * LEVEL_W) / 2)
+#define METERS_W   (UI_W - 2 * PAD - 4 * METER_GAP)
+#define DSP_W      55                                           /* DSP and MEM as before, IN / PRESET / OUT the rest */
+#define LEVEL_W    ((METERS_W - 2 * DSP_W) / LEVELS)
 #define IN_X       PAD
-#define OUT_X      (IN_X + LEVEL_W + METER_GAP)
+#define PRESET_X   (IN_X + LEVEL_W + METER_GAP)
+#define OUT_X      (PRESET_X + LEVEL_W + METER_GAP)
 #define DSP_X      (OUT_X + LEVEL_W + METER_GAP)
 #define MEM_X      (DSP_X + DSP_W + METER_GAP)
 #define MEM_W      (UI_W - PAD - MEM_X)
@@ -111,6 +112,7 @@ static const uint16_t mode_hints[3] = { MSG_TOP_DOES_PRESET, MSG_TOP_DOES_STOMP,
 static const uint16_t pill_names[3] = { MSG_TOP_PILL_PRESET, MSG_TOP_PILL_STOMP, MSG_TOP_PILL_SCENES };
 
 /* a level meter: the track and over it what is lit, a box per colour zone, and the peak's mark */
+enum { LEVELS = 3 };            /* IN, PRESET, OUT */
 struct level {
     lv_obj_t *zone[3], *mark;
 };
@@ -146,9 +148,9 @@ static struct {
     int status_x;
     int right;                  /* the other screens: where the next of the segments, pills or state ends (its right) */
     int claiming, claimed;      /* the other screens: what the refresh asked for again (CLAIM_*), top_bar_commit */
-    struct level meter[2];
+    struct level meter[LEVELS];
     lv_obj_t *dsp_fill, *mem_fill;
-    float level[2], peak[2], dsp;
+    float level[LEVELS], peak[LEVELS], dsp;
     struct sheet pop;
     lv_obj_t *pop_btn[3], *pop_icon[3], *pop_check[3], *pop_name[3], *pop_hint[3];
     int pop_sel;
@@ -741,7 +743,7 @@ static void meter_create(int m, int x)
 void top_bar_retheme(void)
 {
     const uint32_t colour[3] = { C_TUNED, C_WARN, C_CLIP };
-    for (int m = 0; m < 2; m++)
+    for (int m = 0; m < LEVELS; m++)
         for (int z = 0; z < 3; z++)
             theme_set_bg(s.meter[m].zone[z], colour[z]);
 }
@@ -751,9 +753,10 @@ void top_bar_init(void)
     s.box = theme_box(lv_layer_top(), 0, 0, UI_W, UI_TOPBAR_H, C_BG);
     s.name_set[0] = s.title_set[0] = s.note_set[0] = 1;     /* nothing set yet */
 
-    /* meters: IN, OUT, the DSP load and the effects' memory along the bottom */
+    /* meters: IN, PRESET, OUT, the DSP load and the effects' memory along the bottom */
     meter_create(0, IN_X);
-    meter_create(1, OUT_X);
+    meter_create(1, PRESET_X);
+    meter_create(2, OUT_X);
     lv_obj_t *track = theme_box(s.box, DSP_X, METER_Y, DSP_W, METER_H, C_SURFACE);
     s.dsp_fill = theme_box(track, 0, 0, 0, METER_H, C_SECOND);
     track = theme_box(s.box, MEM_X, METER_Y, MEM_W, METER_H, C_SURFACE);
@@ -1228,10 +1231,10 @@ static void bar_set(lv_obj_t *fill, int full, int p, uint32_t base)
     theme_set_bg(fill, p >= 90 ? C_CLIP : p >= 75 ? C_ACCENT : base);
 }
 
-void top_bar_meters(float in, float out, float block_ms, int mem_percent)
+void top_bar_meters(float in, float preset, float out, float block_ms, int mem_percent)
 {
-    float v[2] = { top_bar_meter_pos(in), top_bar_meter_pos(out) };
-    for (int m = 0; m < 2; m++) {
+    float v[LEVELS] = { top_bar_meter_pos(in), top_bar_meter_pos(preset), top_bar_meter_pos(out) };
+    for (int m = 0; m < LEVELS; m++) {
         float fall = s.level[m] * FALL;
         s.level[m] = v[m] > fall ? v[m] : fall;
         s.peak[m] = s.level[m] > s.peak[m] - PEAK_FALL ? s.level[m] : s.peak[m] - PEAK_FALL;

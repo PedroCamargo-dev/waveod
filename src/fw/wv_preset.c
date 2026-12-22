@@ -83,10 +83,12 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
 {
     if (a->count != b->count || memcmp(a->colour, b->colour, sizeof a->colour) != 0 ||
         memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0 ||
-        memcmp(a->scene_colour, b->scene_colour, sizeof a->scene_colour) != 0)
+        memcmp(a->scene_colour, b->scene_colour, sizeof a->scene_colour) != 0 ||
+        memcmp(a->alt_colour, b->alt_colour, sizeof a->alt_colour) != 0 ||
+        memcmp(a->alt_scene_colour, b->alt_scene_colour, sizeof a->alt_scene_colour) != 0)
         return 0;
     for (int k = 0; k < CK_KEYS; k++)
-        if (strcmp(a->label[k], b->label[k]) != 0)
+        if (strcmp(a->label[k], b->label[k]) != 0 || strcmp(a->alt_label[k], b->alt_label[k]) != 0)
             return 0;
     for (int i = 0; i < a->count; i++) {
         const struct control *x = &a->c[i], *y = &b->c[i];
@@ -101,9 +103,11 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
 /* count, then {key, modes, when, action, slot, arg[, curve, flags for a pedal, a MIDI key or a MIDI out link][, f32
    off, f32 on for a parameter or MIDI out link]} per link, then {colour, label length, label} per key, then the
    keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE), then the
-   keys' scene mode colours (one byte per key; older firmware stops before them, older presets leave them 0). An
-   alternate function's link (CF_ALT) has when + WHEN_ALT: firmware from before it drops such a link (its when is
-   out of range), so the key keeps its first function there. */
+   keys' scene mode colours (one byte per key; older firmware stops before them, older presets leave them 0), then
+   the second functions' colours (a byte per key, then their scene mode ones) and card names ({label length, label}
+   per key), which older firmware stops before as well. An alternate function's link (CF_ALT) has when + WHEN_ALT:
+   firmware from before it drops such a link (its when is out of range), so the key keeps its first function
+   there. The largest chunk is WVP_CONTROLS_MAX bytes. */
 #define WHEN_ALT 0x80
 static void encode_controls(struct writer *w, const struct preset_controls *c)
 {
@@ -138,6 +142,17 @@ static void encode_controls(struct writer *w, const struct preset_controls *c)
         put8(w, c->keymode[k]);
     for (int k = 0; k < CK_KEYS; k++)
         put8(w, c->scene_colour[k]);
+    for (int k = 0; k < CK_KEYS; k++)
+        put8(w, c->alt_colour[k]);
+    for (int k = 0; k < CK_KEYS; k++)
+        put8(w, c->alt_scene_colour[k]);
+    for (int k = 0; k < CK_KEYS; k++) {
+        unsigned len = 0;
+        while (len < CONTROL_LABEL && c->alt_label[k][len])
+            len++;
+        put8(w, (int)len);
+        put(w, c->alt_label[k], len);
+    }
     close_chunk(w, b);
 }
 
@@ -274,8 +289,10 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
     }
 
     /* modulators: {u8 index, type, shape, sync, f32 rate, u8 steps, phase, glide, i8 sens, u16 attack, release,
-       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 6 x 0}
-       instead of the steps (older builds skip its type) */
+       u8 step[16]} per one in use; an ADSR has {u16 decay, hold, u8 sustain, trig, i8 curve[3], u8 retrig, 0,
+       i8 thresh, 4 x 0} instead of the steps (older builds skip its type; those from before the PICK mode read
+       trig 3 as HOLD). thresh 0 means "written before the PICK mode" (the default, -40 dB), so a pick level of
+       0 dB is written +1: every reader clamps a positive level to 0 dB (db_of, wvpreset.py) */
     if (preset_mods_used(&p->mods)) {
         b = open_chunk(&w, T_MODS);
         for (int i = 0; i < MOD_COUNT; i++) {
@@ -294,7 +311,7 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
             put16(&w, m->attack);
             put16(&w, m->release);
             if (m->type == MOD_ADSR) {
-                static const uint8_t zero[6];
+                static const uint8_t zero[4];
                 put16(&w, m->decay);
                 put16(&w, m->hold);
                 put8(&w, m->sustain);
@@ -302,6 +319,8 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
                 for (int k = 0; k < 3; k++)
                     put8(&w, (uint8_t)m->curve[k]);
                 put8(&w, m->retrig);
+                put8(&w, 0);
+                put8(&w, (uint8_t)(m->thresh < 0 ? m->thresh : 1));    /* 0 dB: +1, not "unset" */
                 put(&w, zero, sizeof zero);
             } else {
                 put(&w, m->step, MOD_STEPS);
@@ -439,6 +458,17 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
         c->keymode[k] = (uint8_t)(b[at++] & (CM_ALL | KM_SET(CM_ALL)));
     for (int k = 0; k < CK_KEYS && at < n; k++)
         c->scene_colour[k] = (uint8_t)(b[at++] & 7);
+    for (int k = 0; k < CK_KEYS && at < n; k++)
+        c->alt_colour[k] = (uint8_t)(b[at++] & 15);
+    for (int k = 0; k < CK_KEYS && at < n; k++)
+        c->alt_scene_colour[k] = (uint8_t)(b[at++] & 15);
+    for (int k = 0; k < CK_KEYS && at < n; k++) {
+        unsigned len = b[at];
+        if (at + 1 + len > n)
+            break;
+        copy_text(c->alt_label[k], CONTROL_LABEL, b + at + 1, len);
+        at += 1 + len;
+    }
     return 1;
 }
 
@@ -448,6 +478,13 @@ int wvp_decode_controls(const uint8_t *in, unsigned len, struct preset_controls 
     if (len < 3 || in[0] != T_CONTROLS || 3u + rd16(in + 1) > len)
         return -1;
     return decode_controls(in + 3, rd16(in + 1), out) ? 0 : -1;
+}
+
+/* a pick level's byte: MOD_DB_MIN..0 dB (0 dB is written +1: wvp_encode) */
+static int8_t db_of(uint8_t b)
+{
+    int v = (int8_t)b;
+    return (int8_t)(v < MOD_DB_MIN ? MOD_DB_MIN : v > 0 ? 0 : v);
 }
 
 /* the T_MODS chunk into mods (the modulators it leaves out are left as they are) */
@@ -479,6 +516,8 @@ static void decode_mods(const uint8_t *b, unsigned n, struct preset_mods *mods)
                 m->curve[k] = (int8_t)(c < -100 ? -100 : c > 100 ? 100 : c);
             }
             m->retrig = e[25] != 0;
+            if (e[27])                      /* 0: written before the PICK mode, the default stays */
+                m->thresh = db_of(e[27]);
         } else {
             memcpy(m->step, e + 16, MOD_STEPS);
         }

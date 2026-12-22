@@ -1,4 +1,4 @@
-"""Tone captures in waveod Studio (waveod_studio/tcap.py, the Pedal's protocol 25 calls, the page's calls): the
+"""Tone captures in waveod Studio (waveod_studio/tcap.py, the Pedal's protocol 27 calls, the page's calls): the
 1184-byte record, the .tcap file, the CRC and magic checks, the protocol's 19-byte list entries and 1184-byte
 records, the IR .wav export and the import through the webapp with a fake pedal.
 
@@ -45,7 +45,7 @@ def fields(name='MEU AMP', mode=tcap.STOMP, **kw):
 # ---------------------------------------------------------------- the wire, faked (usb/htmidi.py's framing)
 
 class FakePedalWire:
-    """a transport that answers protocol 25 the way src/editor/wv_tcap_msgs.c does, and records what it was asked
+    """a transport that answers protocol 27 the way src/editor/wv_tcap_msgs.c does, and records what it was asked
     for: send(sysex) / receive(), like usb/htmidi.Port"""
 
     name = 'fake'
@@ -187,7 +187,7 @@ def main():
           'pack() writes the record tcap_put would store (reserved zeroed, tap count forced)')
     check(tcap.valid(odd)[0], 'and its CRC covers that')
 
-    # ---------------------------------------------------------------- the protocol (protocol 25)
+    # ---------------------------------------------------------------- the protocol (protocol 27)
     bank = Bank()
     bank.slots[3] = rec
     port = wire(bank)

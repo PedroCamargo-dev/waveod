@@ -115,7 +115,8 @@ Under the rows a line may say why the footswitch acts late:
 - `Because a pair is in use, Press acts a moment late.`
 
 Then two lines that open a sheet: [`Second function`](#the-second-function) and
-[`Name and colour`](#name-and-colour).
+[`Name and colour`](#name-and-colour). While the second function is on there is a third,
+[`Second name and colour`](#name-and-colour).
 
 | Control | What it does |
 |---|---|
@@ -211,6 +212,8 @@ or `On`; tap it twice (or push the **MENU knob** on it) for its sheet, `A, secon
 - `Off in this preset`: `One function: Press and Hold`.
 - `On in this preset`: `Hold it 2 s to switch.`
 
+![Switch A with the second function on: Tap tempo, named TAP, in magenta](images/07_second_on.png)
+
 When it is on, the rows are `Press` (the first function) and `Second` (the second):
 
 - Hold the footswitch for 2 s to switch to the other function. The screen says `A: second function` or
@@ -221,7 +224,7 @@ When it is on, the rows are `Press` (the first function) and `Second` (the secon
 - The footswitch does not switch to a function that has no actions.
 - The function a footswitch is on stays when you change presets.
 
-Only **A** to **D**, **BANK −** and **BANK +** have this line and the next one. While editing every preset, the sheet
+Only **A** to **D**, **BANK −** and **BANK +** have this line and the next ones. While editing every preset, the sheet
 offers `Off` and `On`.
 
 ### Name and colour
@@ -234,9 +237,20 @@ Tap `Name and colour` twice for its sheet, `Name and colour of A`:
   name keyboard ([The name keyboard](03-saving.md#the-name-keyboard)). `Automatic` shows what the footswitch does.
 - The colours: `Automatic` and seven colours for the footswitch's light. Tap one: it is taken at once and the sheet
   stays open. `Automatic` takes the colour of the first block the footswitch switches (white when it switches none).
+  A colour you choose is also the light of a footswitch with a job (`Tap tempo` still blinks, the tuner is still
+  lit), except where the colour says a state: a preset's footswitch stays white on the preset that plays, and
+  `Pedal side A/B` stays green or red.
 
 Scenes mode has its own colours (`Scenes mode has colours of its own`); Presets and Stomp mode share one set. In
 Scenes mode, `Automatic` is cyan for a footswitch that calls a scene.
+
+While the [second function](#the-second-function) is on, the line `Second name and colour` opens the same sheet for
+it, `Second name and colour of A`: the name the card shows and the colour of the light while the second function
+plays (the card keeps `F2` in its corner). Its first colour is `Same as 1st` instead of `Automatic`: the second
+function then has the colour of the first. With a colour for each, the light tells you which function the
+footswitch is on.
+
+![The second name and colour sheet](images/07_name2.png)
 
 | Control | What it does |
 |---|---|
@@ -454,6 +468,10 @@ control change 80 (a MIDI control change's action: its own number), 0 and 127, o
 without a second function. The block, the knob or the control change goes back when you lift your foot. For a scene, a function or a
 program change, which act once, the row reads `Right away`: they act on the way down instead of when you lift your
 foot.
+
+In Scenes mode, stepping on a scene's footswitch recalls the scene, and what `Only while held` holds stays over it
+while your foot is down, whichever scene comes meanwhile; when you lift your foot, the block or a knob that changes
+with the scenes goes back to what the scene playing has. Holding never changes a scene or makes the preset modified.
 
 `Reversed` turns a block off when the footswitch is on, and on when it is off.
 

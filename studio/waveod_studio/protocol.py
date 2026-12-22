@@ -44,7 +44,9 @@ CLOCKS = 0x1F000027                                                 # protocol 2
 METERS = 0x1F000028                                                 # protocol 21: IN / OUT peaks, the DSP load
 ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
 LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
-TCAP_LIST, TCAP_READ, TCAP_WRITE, TCAP_DELETE = range(0x1F000030, 0x1F000034)   # protocol 25: the tone capture bank
+EQ_PROFILES = 0x1F00002B                                            # protocol 25: the global EQ's profiles
+EQ_PROFILE_COUNT = 10
+TCAP_LIST, TCAP_READ, TCAP_WRITE, TCAP_DELETE = range(0x1F000034, 0x1F000038)   # protocol 27: the tone capture bank
 TCAP_SLOTS = 50                                                     # fw/tcap_store.h
 TCAP_ENTRY = 19                                                     # list: {u8 used, u8 mode, char name[17]}
 TCAP_RECORD = 1184                                                  # read / write: the header and the 512 taps
@@ -66,6 +68,12 @@ SETTING_IDS = dict(
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
     tuner_mono=43,                                                  # 1: the tuner reads one note only (no strummed view)
+    master_out=44,                                                  # what MASTER turns: 0 L + R, 1 L, 2 R, 3 FX send, 4 L = R
+    eq_profile=45,                                                  # protocol 25: the global EQ profile playing, 0..9
+    eq_outs=46,                                                     # the global EQ's outputs: bit 0 L, 1 R, 2 FX send
+    vol_return=97,                                                  # the jacks' own volumes, 0..100 (100 = as it comes);
+    vol_out_l=99, vol_out_r=100, vol_send=101,                      # 96 and 98 unused (the input's and AUX IN's are
+                                                                    # input_level and aux)
     cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
@@ -111,14 +119,14 @@ def _settings(r):
     for k in range(r[0]):
         sid, flags = struct.unpack_from('<BB', r, 4 + 20 * k)
         v, lo, hi, step = struct.unpack_from('<4f', r, 8 + 20 * k)
+        is_eq = SETTING_EQ <= sid < SETTING_EQ + len(eq)  # the EQ's 64..94; the jacks' volumes (96..) come after
         if sid in SETTING_FLOATS:
             v = None if v != v else round(v, 1)
-        elif sid < SETTING_EQ:
+        elif not is_eq:
             v = round(v)
         d = dict(value=v, min=lo, max=hi, step=step, ro=bool(flags & 1))
-        if sid >= SETTING_EQ:
-            if sid - SETTING_EQ < len(eq):
-                eq[sid - SETTING_EQ] = d
+        if is_eq:
+            eq[sid - SETTING_EQ] = d
         elif sid in SETTING_NAMES:
             out[SETTING_NAMES[sid]] = d
     out['eq'] = eq
@@ -248,12 +256,14 @@ class Pedal:
         DSP load), `temp_c` (the CPU's temperature, None unknown), `core_mhz` (the core clock, measured) and `pools`:
         per effect pool (code, constants, state, buffers) {used, size} in bytes, the preset in play's (None from a
         firmware that does not send them), `mods` (protocol 24): per modulated parameter {mod, slot, knob (its
-        knob position), value (as the chain plays it now), off, on (the values at the modulator's 0 and 1)}"""
+        knob position), value (as the chain plays it now), off, on (the values at the modulator's 0 and 1)} and
+        `preset_rms`: the preset's RMS before MASTER, on the same scale (the PRESET meter; None from a firmware that
+        does not send it)"""
         r = self.request(METERS, timeout=timeout)
         if len(r) < 24:
             raise PedalError(tr('py.meters_short'))
         i, o, w, per, temp, mhz = struct.unpack_from('<6f', r)
-        pools = mods = None
+        pools = mods = preset = None
         if len(r) >= 24 + 4 * 8:
             pools = [dict(used=a, size=b) for a, b in struct.iter_unpack('<II', r[24:24 + 4 * 8])]
         at = 24 + 4 * 8
@@ -267,8 +277,10 @@ class Pedal:
                 now, lo, hi = struct.unpack_from('<3f', r, at + 3)
                 mods.append(dict(mod=mod, slot=slot, knob=knob, value=now, off=lo, on=hi))
                 at += 15
-        return dict(in_peak=i, out_peak=o, worst_ms=w, period_ms=per, temp_c=None if temp != temp else round(temp, 1),
-                    core_mhz=round(mhz), pools=pools, mods=mods)
+            if at + 4 <= len(r):            # then the PRESET meter
+                preset, = struct.unpack_from('<f', r, at)
+        return dict(in_peak=i, out_peak=o, preset_rms=preset, worst_ms=w, period_ms=per,
+                    temp_c=None if temp != temp else round(temp, 1), core_mhz=round(mhz), pools=pools, mods=mods)
 
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware
@@ -481,7 +493,7 @@ class Pedal:
         if got != slot or not ok:
             raise PedalError(tr('py.clone_not_written', n=slot + 1))
 
-    # ------------------------------------------------------------------ the tone capture bank (protocol 25)
+    # ------------------------------------------------------------------ the tone capture bank (protocol 27)
     def tcap_list(self):
         """the 50 tone capture slots (wv_tcap_msgs.c): [dict(slot, used, mode, name)]. used = a record passing its
         magic, version and CRC; mode = enum tcap_mode (TCAP_MODES) and name the record's own (an empty slot: 0 and
@@ -784,6 +796,25 @@ class Pedal:
             out['param'] = _param(r, b)
         return out
 
+    # ------------------------------------------------------------------ the global EQ's profiles (protocol 25)
+    def eq_profiles(self, op=0, profile=0, name=None):
+        """the profiles: dict(playing, profiles=[dict(on, name)]); op 1 names `profile` `name`, op 2 copies the EQ
+        playing into `profile` (its name kept). A refusal raises PedalError."""
+        payload = struct.pack('<II', op, profile)
+        if name is not None:
+            t = str(name).encode('utf-8')[:12]                      # EQ_PROFILE_NAME bytes, no character cut
+            t = t.decode('utf-8', 'ignore').encode('utf-8')
+            payload += bytes([len(t)]) + t
+        r = _Reader(self.request(EQ_PROFILES, payload, timeout=8.0))
+        err, playing, count = r.i32(), r.u8(), r.u8()
+        if err:
+            raise PedalError((ERRORS if err == -11 else SETTING_ERRORS).get(err) or tr('py.err_n', n=err))
+        profiles = []
+        for _ in range(count):
+            on = bool(r.u8())
+            profiles.append(dict(on=on, name=r.text()))
+        return dict(playing=playing, profiles=profiles)
+
     # ------------------------------------------------------------------ the GLOBAL screen's settings (protocol 9)
     def settings(self):
         """every setting of the pedal's GLOBAL screen: {name: dict(value, min, max, step, ro)} and the global EQ's
@@ -806,7 +837,7 @@ class Pedal:
         err, bad = struct.unpack_from('<iI', r)
         out = _settings(r[8:])
         if err:
-            what = 'EQ %d' % (bad - SETTING_EQ) if bad >= SETTING_EQ else SETTING_NAMES.get(bad, bad)
+            what = 'EQ %d' % (bad - SETTING_EQ) if SETTING_EQ <= bad < SETTING_EQ + 31 else SETTING_NAMES.get(bad, bad)
             raise PedalError(tr('py.setting_refused', what=what, error=SETTING_ERRORS.get(err) or tr('py.err_n', n=err)))
         return out
 

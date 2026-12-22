@@ -331,7 +331,7 @@
   "studio.tcap.sub": "As 50 memórias de captura de timbre · no pedal: Clone › depois dos 20 Clones",
   "studio.tcap.count": "{n} de {total} com captura",
   "studio.tcap.loading": "Lendo o banco de capturas…",
-  "studio.tcap.old": "O waveod do pedal (protocolo {protocol}) não guarda capturas de timbre: grave um waveod mais novo (protocolo 25) na aba Pedal.",
+  "studio.tcap.old": "O waveod do pedal (protocolo {protocol}) não guarda capturas de timbre: grave um waveod mais novo (protocolo 27) na aba Pedal.",
   "studio.tcap.slots_aria": "Slots de captura de timbre",
   "studio.tcap.empty": "Vazio",
   "studio.tcap.empty_title": "Vazio",

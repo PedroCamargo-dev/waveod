@@ -332,7 +332,7 @@
   "studio.py.level_emu": "Il pedale emulato non ha audio USB: il livellamento richiede il pedale vero.",
   "studio.py.task_level": "Misura dei volumi",
   "studio.py.file_pack": "Pacchetto preset waveod",
-  "studio.py.file_import_any": "Preset o pacchetto waveod",
+  "studio.py.file_import_any": "Preset o pacchetto waveod o preset originale",
   "studio.py.task_pack_export": "Esportazione del pacchetto",
   "studio.py.task_pack_import": "Importazione del pacchetto",
   "studio.py.task_pack_read": "Lettura del pedale per il pacchetto",
@@ -390,5 +390,17 @@
   "studio.py.tcap_other_slot": "il pedale ha risposto sullo slot {got}, non {asked}",
   "studio.py.tcap_err_flash": "la flash ha rifiutato il record",
   "studio.py.tcap_err_record": "il pedale ha rifiutato il record: header, numero di tap o CRC non tornano",
-  "studio.py.tcap_empty": "lo slot {n} è vuoto"
+  "studio.py.tcap_empty": "lo slot {n} è vuoto",
+  "studio.py.file_native": "Preset del firmware originale",
+  "studio.py.native_too_big": "troppo grande per un file di preset dell'editor originale (più di {kb} KB)",
+  "studio.py.native_not_prst": "non è un file di preset dell'editor originale ({error})",
+  "studio.py.native_damaged": "i dati del preset sono danneggiati ({error})",
+  "studio.py.native_no_blocks": "non è un file di preset dell'editor originale (nessun blocco di preset)",
+  "studio.py.native_no_chain": "il preset non ha una catena",
+  "studio.py.native_short": "un blocco del preset è troppo corto ({block})",
+  "studio.py.unit_kb": "KB",
+  "studio.py.unit_percent": "%",
+  "studio.py.update_sending": "Invio: {section}",
+  "studio.py.update_pedal_writing": "Il pedale sta scrivendo il firmware",
+  "studio.py.update_same": "Il pedale ha già questo firmware."
 }

@@ -11,7 +11,7 @@ step on a footswitch. For the technical details see [the modulators reference](.
 | `LFO` | A wave that repeats on its own: sine, triangle, square, saw or random. |
 | `Envelope` | Follows how hard you play: up when you dig in, down as the note dies. |
 | `Sequence` | Up to 16 steps, one after the other, like a step sequencer. |
-| `ADSR` | A shape that plays when you step on a footswitch or send a MIDI CC: it rises, falls to a level, stays there while you hold, then fades. |
+| `ADSR` | A shape that plays when you step on a footswitch, send a MIDI CC or pick a note: it rises, falls to a level, stays there while you hold, then fades. |
 
 A modulator that is `Off` moves nothing.
 
@@ -154,17 +154,18 @@ The ADSR rests at 0 until something starts it. Then it rises to the top (`Attack
 (`Decay`), stays there, and falls back to 0 (`Release`). The drawing shows the shape, each part as wide as its time,
 and a dot where it is now. Tap the drawing to try it without a footswitch.
 
-Its settings take four rows (the fourth only in `One shot` mode): **Knobs 1, 2, 3** turn the row on the knob cards,
+Its settings take four rows (the fourth only in `One shot` and `Pick` modes): **Knobs 1, 2, 3** turn the row on the knob cards,
 and the next row shows over them in small cards.
 
 | Setting | What it does |
 |---|---|
 | `Attack`, `Decay`, `Release` | The times of the three slopes: `0 ms` to `10.00 s`. |
 | `Sustain` | The level it stays at: `0%` to `100%`. |
-| `Mode` | `While held`: it stays at the sustain while the trigger holds it (a footswitch held down, a MIDI CC at 64 or more) and fades when you let go; a tap plays the whole shape once. `Latch`: one press starts it and it stays at the sustain; the next press lets it fade. `One shot`: each press plays the whole shape, however long you hold. |
+| `Mode` | `While held`: it stays at the sustain while the trigger holds it (a footswitch held down, a MIDI CC at 64 or more) and fades when you let go; a tap plays the whole shape once. `Latch`: one press starts it and it stays at the sustain; the next press lets it fade. `One shot`: each press plays the whole shape, however long you hold. `Pick`: like `One shot`, but every note you pick on the guitar plays it (footswitches and MIDI CCs still play it too). |
 | `Pressed again` | When it is started again while it plays: `From here` (it rises from where it is, with no jump) or `From 0`. |
 | `Attack curve`, `Decay curve`, `Release curve` | `Straight`, or `-100` (starts slow) to `+100` (starts fast). |
-| `Hold time` | `One shot` only: how long it stays at the sustain, `0 ms` to `10.00 s`. |
+| `Hold time` | `One shot` and `Pick`: how long it stays at the sustain, `0 ms` to `10.00 s`. |
+| `Pick level` | `Pick` mode only: how hard a pick must be to play it, `-60 dB` to `0 dB`. Set it over the noise and under your softest note. |
 
 A tap is a press that does not hold the ADSR: a tap on the drawing, a footswitch set to `press` or `long press`, the
 toe switch, an external footswitch. In `While held` mode a tap plays the whole shape once, staying at the sustain

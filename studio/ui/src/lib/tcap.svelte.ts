@@ -1,4 +1,4 @@
-// The Tone Capture screen's state: the pedal's 50 capture memories (protocol 25), the record the picked slot holds
+// The Tone Capture screen's state: the pedal's 50 capture memories (protocol 27), the record the picked slot holds
 // (read when it is picked: the list itself says only used / mode / name) and a .tcap on its way into one.
 
 import { errorText } from './api';
@@ -17,7 +17,7 @@ class Tcap {
   detailOf = $state(-1);                    // the slot `detail` was read from
   reading = $state(false);
   failed = $state(false);                   // the list says used, the read gave nothing: a damaged record
-  old = $state(false);                      // a waveod before protocol 25: it has no capture bank
+  old = $state(false);                      // a waveod before protocol 27: it has no capture bank
   draft = $state<TcapDraft | null>(null);
 
   get slot() { return this.slots?.[this.picked] ?? null; }
@@ -25,7 +25,7 @@ class Tcap {
   get record() { return this.detailOf === this.picked ? this.detail : null; }
 
   async enter() {
-    // an older waveod never answers 0x1F000030: asking would stall for the timeout and leave the screen reading
+    // an older waveod never answers 0x1F000034: asking would stall for the timeout and leave the screen reading
     this.old = !studio.canTcap;
     if (this.old) {
       this.slots = null;

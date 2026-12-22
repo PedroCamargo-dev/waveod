@@ -77,6 +77,7 @@ void mod_reset(struct mod_state *s, const struct preset_mod *m)
     s->phase = m->type == MOD_LFO ? (float)(m->phase % 100) * 0.01f : 0.0f;
     s->from = random01(&s->seed);
     s->to = random01(&s->seed);
+    s->since = 0x7fffffffu;
 }
 
 static float lfo(struct mod_state *s, const struct preset_mod *m)
@@ -157,7 +158,7 @@ static void trigger(struct mod_state *s, const struct preset_mod *m, int down, i
             s->open = 1;
             attack(s, m, 0);
         }
-    } else if (trig == MT_SHOT || tap) {
+    } else if (trig == MT_SHOT || trig == MT_PICK || tap) {
         if (down)
             attack(s, m, 1);
     } else if (down) {
@@ -168,7 +169,33 @@ static void trigger(struct mod_state *s, const struct preset_mod *m, int down, i
     }
 }
 
-static float adsr(struct mod_state *s, const struct preset_mod *m, int frames)
+/* ---------------------------------------------------------------- picks */
+
+static float block_peak(const float *in, int frames)
+{
+    float peak = 0.0f;
+    for (int k = 0; in && k < 2 * frames; k++) {
+        float a = in[k] < 0 ? -in[k] : in[k];
+        if (a > peak)
+            peak = a;
+    }
+    return peak;
+}
+
+/* one block of the pick detector, picks from `db` up: 1 = a pick starts in it; *peak = the block's peak */
+static int pick_detect(struct mod_state *s, float db, const float *in, int frames, float *peak)
+{
+    float p = block_peak(in, frames), thr = wvfx_db(db);
+    int pick = s->since >= (uint32_t)(PICK_GUARD_MS * AUDIO_RATE / 1000) && p >= thr && p >= PICK_RISE * s->slow;
+    s->since = pick ? 0u : s->since < 0x7fffffffu - (uint32_t)frames ? s->since + (uint32_t)frames : s->since;
+    float ms = p > s->slow ? 5.0f : 80.0f;
+    float c = wvfx_exp2(-1442.69504f * (float)frames / (ms * (float)AUDIO_RATE));
+    s->slow = p + (s->slow - p) * c;
+    *peak = p;
+    return pick;
+}
+
+static float adsr(struct mod_state *s, const struct preset_mod *m, const float *in, int frames)
 {
     while (s->edges_seen != s->edges) {     /* in order: odd counts are the gate opening */
         s->edges_seen++;
@@ -178,6 +205,9 @@ static float adsr(struct mod_state *s, const struct preset_mod *m, int frames)
         s->taps_seen = s->taps;
         trigger(s, m, 1, 1);
     }
+    float p;
+    if (m->trig == MT_PICK && pick_detect(s, (float)m->thresh, in, frames, &p))
+        trigger(s, m, 1, 1);                /* a pick plays it as a SHOT */
     float sus = (float)(m->sustain > 100 ? 100 : m->sustain) * 0.01f;
     float left = (float)frames;
     for (;;) {
@@ -226,14 +256,9 @@ static float adsr(struct mod_state *s, const struct preset_mod *m, int frames)
 float mod_step(struct mod_state *s, const struct preset_mod *m, const float *in, int frames, uint32_t beat_ms)
 {
     if (m->type == MOD_ADSR)
-        return adsr(s, m, frames);
+        return adsr(s, m, in, frames);
     if (m->type == MOD_ENV) {
-        float peak = 0.0f;
-        for (int k = 0; in && k < 2 * frames; k++) {
-            float a = in[k] < 0 ? -in[k] : in[k];
-            if (a > peak)
-                peak = a;
-        }
+        float peak = block_peak(in, frames);
         float ms = peak > s->env ? (float)m->attack : (float)m->release;
         float c = ms > 0.0f ? wvfx_exp2(-1442.69504f * (float)frames / (ms * (float)AUDIO_RATE)) : 0.0f;
         s->env = peak + (s->env - peak) * c;

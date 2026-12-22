@@ -23,7 +23,8 @@
  * preset", with how many presets keep their own setup (counted a few presets per tick) and a way back.
  * Under the card a hint (why Press acts when the foot is lifted), then rows that open a sheet or a screen:
  * Second function (FREE / ALTERNATE, or as every preset), Name and colour (the card's name, the LED colour; scene
- * mode its own), on a pedal its toe switch's links and Calibrate. A MIDI CC's screen: the dock's Controller card,
+ * mode its own), on an ALTERNATE key Second name and colour (the second function's; no colour = the first one's), on
+ * a pedal its toe switch's links and Calibrate. A MIDI CC's screen: the dock's Controller card,
  * knob 1 steps the CC, MENU press or a tap listens for the next CC received (EXIT stops).
  *
  * MENU turns = the cursor (chips, "+", the pill, the rows), MENU press = open (a chip on the destination screen),
@@ -115,10 +116,10 @@ enum { IK_CHIP = 1, IK_ADD, IK_PILL, IK_LINE, IK_CTRL };
 #define ITEMS      (1 + ROWS * (CONTROL_MAX + 2) + LINES + 1)
 
 /* the rows that open something */
-enum { L_SECOND, L_NAME, L_TOE, L_CAL, L_ONLY };
+enum { L_SECOND, L_NAME, L_NAME2, L_TOE, L_CAL, L_ONLY };
 
 /* the sheets */
-enum { SH_NONE, SH_SCOPE, SH_SECOND, SH_NAME };
+enum { SH_NONE, SH_SCOPE, SH_SECOND, SH_NAME, SH_NAME2 };     /* SH_NAME2: the second function's name and colour */
 
 /* off: why a link does nothing (it stays, removable) */
 enum { OFF_NO, OFF_SECOND, OFF_GATE };
@@ -384,6 +385,8 @@ static void collect(struct ui_ctx *ui)
     if (has_card()) {
         s.lines[s.nlines++] = L_SECOND;
         s.lines[s.nlines++] = L_NAME;
+        if (s.alternate)
+            s.lines[s.nlines++] = L_NAME2;
     }
     if (pedal1())
         s.lines[s.nlines++] = L_TOE;
@@ -587,7 +590,7 @@ static void set_keymode(struct ui_ctx *ui, int v)
 
 static void set_colour(struct ui_ctx *ui, int v)
 {
-    uint8_t *colours = control_colours(table(ui), s.mode);   /* scene mode has its own */
+    uint8_t *colours = control_colours(table(ui), s.mode, s.sheet == SH_NAME2);  /* scene mode has its own */
     if (!has_card() || colours[s.key] == v)
         return;
     colours[s.key] = (uint8_t)v;
@@ -779,6 +782,12 @@ static void cursor_home(int key)
 
 /* ---------------------------------------------------------------- the sheet */
 
+/* the sheet with a card name and the colour swatches (a function's) */
+static int name_sheet(void)
+{
+    return s.sheet == SH_NAME || s.sheet == SH_NAME2;
+}
+
 static void sheet_close_all(void)
 {
     sheet_close(&s.sh);
@@ -870,8 +879,10 @@ static int sheet_fill(struct ui_ctx *ui)
         opt_set(OPTS, 1, 0, T(MSG_CTLKEY_NAME_ROW), 0, 0);
         h_opt[OPTS] = LINE_H;
         show(s.opt_val, 1);
-        theme_set_text(s.opt_val, c->label[s.key][0] ? c->label[s.key] : T(MSG_CTLKEY_AUTOMATIC));
-        lv_snprintf(title, sizeof title, T(MSG_CTLKEY_NAME_TITLE), ui_key_name(s.key));
+        const char *label = s.sheet == SH_NAME2 ? c->alt_label[s.key] : c->label[s.key];
+        theme_set_text(s.opt_val, label[0] ? label : T(MSG_CTLKEY_AUTOMATIC));
+        lv_snprintf(title, sizeof title, T(s.sheet == SH_NAME2 ? MSG_CTLKEY_NAME_TITLE2 : MSG_CTLKEY_NAME_TITLE),
+                    ui_key_name(s.key));
     }
     /* lay the options, then the row that opens something */
     for (int i = 0; i <= OPTS; i++) {
@@ -890,8 +901,8 @@ static int sheet_fill(struct ui_ctx *ui)
             next |= h_opt[j] != 0;
         show(o->sep, i < OPTS && next);
     }
-    if (s.sheet == SH_NAME) {                       /* the swatches: automatic, then the seven LED colours */
-        const uint8_t *colours = control_colours((struct preset_controls *)table(ui), s.mode);
+    if (name_sheet()) {         /* the swatches: automatic (the second function: as the first), the seven LED colours */
+        const uint8_t *colours = control_colours(table(ui), s.mode, s.sheet == SH_NAME2);
         int have = colours[s.key] & 7, x = (UI_W - (SW_AUTO_W + 7 * SW_W + 7 * SW_GAP)) / 2;
         y += 6;
         for (int i = 0; i < SWATCHES; i++) {
@@ -904,7 +915,7 @@ static int sheet_fill(struct ui_ctx *ui)
             show(s.sw_check[i], i == have && i > 0);
             x += w + SW_GAP;
         }
-        theme_set_text(s.sw_auto, T(MSG_CTLKEY_AUTOMATIC));
+        theme_set_text(s.sw_auto, T(s.sheet == SH_NAME2 ? MSG_CTLKEY_AS_FIRST : MSG_CTLKEY_AUTOMATIC));
         theme_set_color(s.sw_auto, have == 0 ? C_ACCENT : C_PRIMARY);
         y += SW_H;
         if (s.mode == CM_SCENE) {
@@ -926,7 +937,7 @@ static int sheet_fill(struct ui_ctx *ui)
     for (int i = 0; i < SWATCHES; i++) {
         int at = s.sh_n - SWATCHES + i;
         uint32_t bg = i ? theme_led_colour(i) : C_RAISED;
-        if (s.sheet == SH_NAME)
+        if (name_sheet())
             ring(s.sw[i], bg, s.sh_sel == at);
     }
     return y;
@@ -966,8 +977,9 @@ static void sheet_pick(struct ui_ctx *ui, int i)
         sheet_close_all();
         set_keymode(ui, v - 1);                     /* the option's value: the keymode + 1 (0: as every preset) */
     } else if (kind == 1) {
+        int alt = s.sheet == SH_NAME2;
         sheet_close_all();
-        ui_name_key(s.key);
+        ui_name_key(s.key, alt);
     } else {
         set_colour(ui, v);
         sheet_fill(ui);
@@ -996,7 +1008,7 @@ static void on_sheet(struct ui_ctx *ui, const struct gesture *g)
         }
         n++;
     }
-    if (i > OPTS && s.sheet == SH_NAME)
+    if (i > OPTS && name_sheet())
         sheet_pick(ui, s.sh_n - SWATCHES + (i - OPTS - 1));
 }
 
@@ -1142,6 +1154,9 @@ static void open_line(struct ui_ctx *ui, int i)
         break;
     case L_NAME:
         sheet_show(ui, SH_NAME, 0);
+        break;
+    case L_NAME2:
+        sheet_show(ui, SH_NAME2, 0);
         break;
     case L_TOE:
         s.ret_key = s.key;
@@ -1705,10 +1720,13 @@ static void line_refresh(struct ui_ctx *ui, int obj, int i)
         lv_snprintf(value, sizeof value, "%s", T(v == 1 ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
         break;
     }
-    case L_NAME: {
-        int col = control_colours((struct preset_controls *)c, s.mode)[s.key] & 7;
-        name = T(MSG_CTLKEY_NAME_COLOUR);
-        lv_snprintf(value, sizeof value, "%s", c->label[s.key][0] ? c->label[s.key] : T(MSG_CTLKEY_AUTOMATIC));
+    case L_NAME:
+    case L_NAME2: {                                 /* the second function's: its own colour, if it has one */
+        int alt = s.lines[i] == L_NAME2;
+        int col = control_colours((struct preset_controls *)c, s.mode, alt)[s.key] & 7;
+        const char *label = alt ? c->alt_label[s.key] : c->label[s.key];
+        name = T(alt ? MSG_CTLKEY_NAME_COLOUR2 : MSG_CTLKEY_NAME_COLOUR);
+        lv_snprintf(value, sizeof value, "%s", label[0] ? label : T(MSG_CTLKEY_AUTOMATIC));
         dot = col ? theme_led_colour(col) : 0;
         break;
     }
