@@ -9,18 +9,20 @@
  * USB; record 0, shared with the stock firmware) and waveod's own (tuner, display, touch, the processor's clock).
  *
  * What the groups open: Expression pedals the calibration, Output EQ the EQ, Controls the global links, Latency
- * the latency test, About a page of its own: the version, the processor (temperature, the highest since start-up,
+ * its page (LAST TEST opens the latency test, TONE CAPTURE the capture wizard), About a page of its own: the
+ * version, the processor (temperature, the highest since start-up,
  * clock), the faster clock (a warning and TURBO typed first), the bootloader's protection, the diagnostics panel,
  * the clocks of the processor, the memory and the flash, and the crash test.
  *
  * Controls: MENU turns = group (in a group's page: row), knobs 1-3 = the selected setting, MENU press = open /
  * step, EXIT or GLOBAL = back (from a page to the list, from the list to the screen it came from), EFX = the chain
  * tab (not while the diagnostics panel is shown). Touch: tap a group to select it, tap it again to open it; swipe
- * the list to scroll; in a page, tap a setting to step it (a pedal: calibrate it; links, last test: open them),
- * drag it sideways to change it. About: MENU turns = row, knobs = its value, MENU press or a tap = step it / show
- * the panel / run the test; drag up / down = scroll, sideways = change.
+ * the list to scroll; in a page, tap a setting to step it (a pedal: calibrate it; links, last test, tone capture:
+ * open them), drag it sideways to change it. About: MENU turns = row, knobs = its value, MENU press or a tap = step
+ * it / show the panel / run the test; drag up / down = scroll, sideways = change.
  * Changes apply at once and are written to the flash when the screen is left.
  */
+#include "engine/capture.h"
 #include "engine/latency.h"
 #include "model/globals.h"
 #include "platform/audio.h"
@@ -65,7 +67,7 @@ enum row {
     R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_INPUT_LEVEL, R_INPUT_MODE, R_AUX, R_CABS, R_USB_MODE, R_USB_REC, R_USB_WET,
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
-    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_HOME_PAGE, R_THEME, R_LATENCY, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
+    R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_HOME_PAGE, R_THEME, R_LATENCY, R_CAPTURE, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
     R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_AUTO_CAB, R_VOLUMES, R_COUNT
 };
 
@@ -106,6 +108,7 @@ static const uint16_t titles[R_COUNT] = {
     [R_SCENE_EDIT] = MSG_SETTINGS_SCENE_EDIT,
     [R_SCENE_VIEW] = MSG_SETTINGS_SCENE_VIEW,
     [R_LATENCY] = MSG_SETTINGS_LATENCY,
+    [R_CAPTURE] = MSG_CAPTURE_SCR_MENU,
     [R_CPU_TEMP] = MSG_SETTINGS_CPU_TEMP,
     [R_CPU_CLOCK] = MSG_SETTINGS_CPU_CLOCK,
     [R_BOOT_LOCK] = MSG_SETTINGS_BOOT_LOCK,
@@ -148,7 +151,7 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, R_AUTO_CAB, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
     { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME, R_CURSOR, R_HOME_PAGE, -1 }, -1 },
-    { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, -1 }, R_LATENCY },
+    { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, R_CAPTURE, -1 }, -1 },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { -1 }, R_ABOUT },
 };
 #define CARDS ((int)(sizeof cards / sizeof cards[0]))
@@ -508,6 +511,9 @@ static void activate(struct ui_ctx *ui, int row)
     case R_VOLUMES:
         ui_go(SCR_VOLUMES);
         break;
+    case R_CAPTURE:
+        ui_go(SCR_CAPTURE);
+        break;
     case R_CALIBRATE:
     case R_EXP1_CAL:
     case R_EXP2_CAL:
@@ -543,7 +549,13 @@ static void activate(struct ui_ctx *ui, int row)
 static int is_info(int row)
 {
     return row == R_VERSION || row == R_CPU_TEMP || row == R_BOOT_LOCK || row == R_CLOCKS || row == R_CONTROLS ||
-           row == R_LATENCY || row == R_EXP1_CAL || row == R_EXP2_CAL || row == R_VOLUMES;
+           row == R_LATENCY || row == R_CAPTURE || row == R_EXP1_CAL || row == R_EXP2_CAL || row == R_VOLUMES;
+}
+
+/* An information row that opens a screen (the Latency group's): the same caret as a setting that steps. */
+static int opens(int row)
+{
+    return row == R_LATENCY || row == R_CAPTURE;
 }
 
 static void signed_db(char *out, unsigned size, int db)
@@ -677,6 +689,14 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     case R_BANK_SELECT: lv_snprintf(out, size, "%s", T(g->bank_select == BANK_WAIT ? MSG_SETTINGS_BANK_WAIT : MSG_SETTINGS_BANK_INSTANT)); return -1;
     case R_CONTROLS:    lv_snprintf(out, size, "%d", ui->rig->global.count); return -1;
     case R_LATENCY:     latency_text(out, size); return -1;
+    case R_CAPTURE: {
+        /* the mode the wizard was last used in: the row opens the Mode page, which starts there */
+        static const uint16_t modes[] = { MSG_CAPTURE_SCR_MODE_GUITAR, MSG_CAPTURE_SCR_MODE_STOMP,
+                                          MSG_CAPTURE_SCR_MODE_AMP, MSG_CAPTURE_SCR_MODE_CAB };
+        int m = capture_screen_mode();
+        lv_snprintf(out, size, "%s", T(modes[m >= 0 && m <= CAP_CAB ? m : CAP_CAB]));
+        return -1;
+    }
     case R_DIAG:        lv_snprintf(out, size, "%s", T(diag_shown() ? MSG_SETTINGS_DIAG_HIDE : MSG_SETTINGS_DIAG_SHOW)); return -1;
     case R_SAFETY_TEST: lv_snprintf(out, size, "%s", T(safety_tests[s.test])); return -1;
     case R_VERSION:     lv_snprintf(out, size, "%s", WAVEOD_VERSION); return -1;
@@ -1027,7 +1047,7 @@ static void refresh_sub(struct ui_ctx *ui)
         char value[96], name[32];
         value_text(ui, row, value, sizeof value);
         const char *label = title(row, name, sizeof name);
-        int caret = !is_info(row);
+        int caret = !is_info(row) || opens(row);
         list_col_paint(&s.sub_list, i, 0, k == s.sub_sel);
         list_col_name(&s.sub_list, i, &font_body_16, ABOUT_PAD - LIST_COL_RING, ABOUT_NAME_W, label);
         show(s.sub_caret[i], caret);

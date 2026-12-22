@@ -47,12 +47,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,8 +69,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pedrocamargo.waveod.app.session.PedalSession
+import com.pedrocamargo.waveod.core.protocol.Commands
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
+import com.pedrocamargo.waveod.core.protocol.TcapCodec
 import com.pedrocamargo.waveod.i18n.t
+import com.pedrocamargo.waveod.i18n.tcapModeText
 import com.pedrocamargo.waveod.i18n.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -439,7 +444,7 @@ private fun NamSheet(
                 if (confirm) AlertDialog(
                     onDismissRequest = { confirm = false },
                     title = { Text(tr("Apagar o slot %d?").format(slot + 1)) },
-                    text = { Text(tr("A captura é removida do pedal; presets que usam este slot ficam sem ela.")) },
+                    text = { Text(tr("O clone é removido do pedal; presets que usam este slot ficam sem ele.")) },
                     confirmButton = {
                         TextButton(onClick = {
                             confirm = false
@@ -677,6 +682,205 @@ private fun IrSheet(session: PedalSession, slot: Int, existing: JsonObject?, onC
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
         }
     }
+}
+
+/** the three capture modes (TcapCodec), capitalised as the screen's other labels */
+private fun captureMode(mode: Int): String =
+    tcapModeText(mode).replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+
+/**
+ * The pedal's 50 tone capture memories (protocol 27). The capture itself stays on the pedal: here the list, what the
+ * picked slot holds, and a rename or a delete. The Studio on the PC (Tone Capture) writes and exports them.
+ */
+@Composable
+fun CapturesScreen(session: PedalSession, state: PedalState) {
+    val scope = rememberCoroutineScope()
+    var slots by remember { mutableStateOf<List<TcapCodec.Entry>?>(null) }
+    var selected by remember { mutableStateOf<Int?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val canTcap = (state.status?.protocol ?: 0) >= Commands.TCAP_PROTOCOL
+
+    suspend fun reload() {
+        try {
+            val data = withContext(Dispatchers.IO) { session.tcaps() }
+            withContext(Dispatchers.Main) { slots = data }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) { error = e.message }
+        }
+    }
+    LaunchedEffect(canTcap) { if (canTcap && slots == null) reload() }
+
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(t("title.captures"), tr("As 50 capturas de timbre do pedal")) {
+            if (canTcap) {
+                OutlinedButton(onClick = { scope.launch { reload() } }, shape = RoundedCornerShape(7.dp)) {
+                    Icon(Icons.Outlined.Refresh, null, Modifier.size(15.dp))
+                }
+            }
+        }
+        when {
+            !canTcap && state.status != null -> Box(Modifier.fillMaxSize().padding(20.dp)) {
+                Text(tr("O pedal não tem o banco de capturas (protocolo %d).").format(state.status?.protocol ?: 0),
+                    color = Wv.label, style = MaterialTheme.typography.bodyMedium)
+            }
+            slots == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Wv.accent)
+            }
+            else -> {
+                val bySlot = slots!!.associateBy { it.slot }
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items((0 until TcapCodec.SLOTS).toList(), key = { it }) { slot ->
+                        val e = bySlot[slot]
+                        val used = e?.used == true
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable(enabled = used) { selected = slot }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("%02d".format(slot + 1), color = Wv.label,
+                                style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(40.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(if (used) e?.name.orEmpty().ifBlank { "Slot ${slot + 1}" } else tr("vazio"),
+                                    color = if (used) Wv.text else Wv.off,
+                                    style = MaterialTheme.typography.titleMedium)
+                                Text(if (used) captureMode(e!!.mode) else "",
+                                    color = if (used) Wv.label else Wv.off,
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        HorizontalDivider(color = Wv.line.copy(alpha = 0.45f))
+                    }
+                }
+            }
+        }
+    }
+    selected?.let { slot ->
+        CaptureSheet(session, slot, onClose = { selected = null },
+            onDone = { list -> selected = null; slots = list }, onError = { error = it })
+    }
+    error?.let {
+        AlertDialog(onDismissRequest = { error = null }, title = { Text(t("title.captures")) },
+            text = { Text(it) },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
+            containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
+    }
+}
+
+@Composable
+private fun CaptureDetail(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+        Text(label, color = Wv.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(84.dp))
+        Text(value, color = Wv.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CaptureSheet(
+    session: PedalSession, slot: Int, onClose: () -> Unit, onDone: (List<TcapCodec.Entry>) -> Unit,
+    onError: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var rec by remember { mutableStateOf<TcapCodec.Record?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    // A swipe-down (or the back gesture) while a rename or delete is in flight must not hide the sheet and leave
+    // it invisible: the state refuses to reach Hidden while busy. `remember` keeps the lambda's identity stable —
+    // rememberModalBottomSheetState uses it as a key, and a new lambda every frame would recreate the state.
+    val confirmHide = remember { { value: SheetValue -> value != SheetValue.Hidden || !busy } }
+    val sheetState = rememberModalBottomSheetState(confirmValueChange = confirmHide)
+    LaunchedEffect(slot) {
+        try {
+            val r = withContext(Dispatchers.IO) { session.tcapRecord(slot) }
+            withContext(Dispatchers.Main) {
+                rec = r
+                failed = r == null
+                if (r != null) name = r.name
+            }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) { failed = true }
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = { if (!busy) onClose() }, sheetState = sheetState,
+        containerColor = Wv.surface, contentColor = Wv.text) {
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Text(tr("Slot %d").format(slot + 1), style = MaterialTheme.typography.headlineMedium)
+            val r = rec
+            when {
+                failed -> Text(tr("A captura não pôde ser lida."), color = Wv.error,
+                    style = MaterialTheme.typography.bodyMedium)
+                r == null -> Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Wv.accent)
+                }
+                else -> {
+                    Text(captureMode(r.mode), color = Wv.label, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(12.dp))
+                    CardBox {
+                        CaptureDetail(tr("Fonte"), r.sourceName.ifBlank { "—" } +
+                            if (r.sourceId != 0L) " · 0x%08X".format(r.sourceId) else "")
+                        CaptureDetail(tr("Nível"), "%+.1f dB".format(r.levelDb))
+                        Text("${r.taps.size} taps · %.1f ms · %.1f kHz".format(r.tapsMs,
+                            (if (r.sampleRate != 0) r.sampleRate else TcapCodec.RATE) / 1000f),
+                            color = Wv.off, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(value = name, onValueChange = { name = it.take(TcapCodec.NAME_LEN) },
+                        label = { Text(tr("Nome")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            busy = true
+                            scope.launch(Dispatchers.IO) {
+                                try {
+                                    val list = session.tcapRename(slot, name)
+                                    withContext(Dispatchers.Main) { busy = false; onDone(list) }
+                                } catch (e: Exception) {
+                                    withContext(Dispatchers.Main) { busy = false; onError(e.message ?: "falhou") }
+                                }
+                            }
+                        },
+                        enabled = !busy && name.isNotBlank() && name != r.name,
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp),
+                    ) {
+                        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Wv.accentInk, strokeWidth = 2.dp)
+                        else Text(tr("Renomear"))
+                    }
+                    TextButton(onClick = { confirm = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(tr("Apagar captura"), color = Wv.off)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancelar")) }
+        }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(tr("Apagar a captura do slot %d?").format(slot + 1)) },
+        text = {
+            Text(tr("A captura é removida do pedal e o slot fica vazio. Um preset que usa este slot mantém o bloco, que passa o sinal."))
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                confirm = false
+                busy = true
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        val list = session.tcapDelete(slot)
+                        withContext(Dispatchers.Main) { busy = false; onDone(list) }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) { busy = false; onError(e.message ?: "falhou") }
+                    }
+                }
+            }) { Text(tr("Apagar"), color = Wv.error) }
+        },
+        dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Cancelar")) } },
+        containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+    )
 }
 
 @Composable

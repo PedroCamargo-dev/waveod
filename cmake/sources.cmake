@@ -11,6 +11,11 @@ set(WAVEOD_APP_SOURCES
     dsp/polytune.c
     dsp/rfft.c
     dsp/spectrum.c
+    dsp/psd.c
+    dsp/minphase.c
+    dsp/eqmatch.c
+    dsp/sweep.c
+    dsp/deconv.c
     blocks/stereo_util.c
     blocks/gate_sc.c
     blocks/comp_sc.c
@@ -22,6 +27,7 @@ set(WAVEOD_APP_SOURCES
     editor/wv_bench_msgs.c
     editor/wv_fav_msgs.c
     editor/wv_fw_msgs.c
+    editor/wv_tcap_msgs.c
     editor/global_msgs.c
     editor/link.c
     editor/lzo.c
@@ -36,13 +42,16 @@ set(WAVEOD_APP_SOURCES
     engine/cabir_block.c
     engine/cabmic.c
     engine/cabmic_tables.c
+    engine/capture.c
     engine/chain.c
     engine/chain_tail.c
     engine/chain_prog.c
+    engine/ir2k_block.c
     engine/latency.c
     engine/modulators.c
     engine/module_loader.c
     engine/nam_block.c
+    engine/tonecap_block.c
     engine/overload.c
     engine/pools.c
     engine/scope.c
@@ -53,6 +62,7 @@ set(WAVEOD_APP_SOURCES
     fw/globals_format.c
     fw/preset_default.c
     fw/ir_fs.c
+    fw/ir2k_format.c
     fw/ir_store.c
     fw/library.c
     fw/preset_controls.c
@@ -61,6 +71,7 @@ set(WAVEOD_APP_SOURCES
     fw/record_store.c
     fw/record_store_write.c
     fw/settings_record.c
+    fw/tcap_store.c
     fw/wv_preset.c
     fw/wv_favorite.c
     fw/wv_store.c
@@ -88,6 +99,7 @@ set(WAVEOD_APP_SOURCES
     model/route.c
     model/trecho.c
     model/route_prog.c
+    model/tonecap.c
     model/tuner.c
     ui/screens/scr_assign.c
     ui/screens/scr_browse.c
@@ -97,6 +109,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_link.c
     ui/screens/scr_target.c
     ui/screens/scr_latency.c
+    ui/screens/scr_capture.c
     ui/screens/scr_exp_cal.c
     ui/screens/scr_presets.c
     ui/screens/scr_bank.c
@@ -206,17 +219,19 @@ set(WAVEOD_HOST_SOURCES
 # what the unit tests link from src/
 set(WAVEOD_TESTED_SOURCES
     fw/library.c fw/record_store.c fw/record_store_write.c fw/settings_record.c dsp/pitch.c dsp/polytune.c fw/preset_format.c
-    fw/presets.c fw/wv_preset.c fw/wv_store.c fw/wv_library.c fw/fw_update.c fw/crc32.c fw/ir_store.c fw/catalog.c
+    fw/presets.c fw/wv_preset.c fw/wv_store.c fw/tcap_store.c fw/wv_library.c fw/fw_update.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
-    engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c nam/a2.c
+    engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c engine/tonecap_block.c nam/a2.c
     nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/dark_muff.c
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c blocks/pro_eq.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
-    engine/scope.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
-    engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/trecho.c model/rig.c
+    dsp/psd.c dsp/minphase.c dsp/eqmatch.c dsp/sweep.c dsp/deconv.c
+    engine/capture.c engine/scope.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
+    engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/trecho.c model/tonecap.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
-    editor/lzo.c fw/ir_fs.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
+    editor/lzo.c fw/ir_fs.c fw/ir2k_format.c engine/ir2k_block.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
+    editor/wv_tcap_msgs.c editor/wv_rig_msgs.c
 )
 
 # the audio path through the real engine (tests/test_engine_io.c; the unit tests fake the engine)
@@ -229,10 +244,11 @@ set(WAVEOD_ENGINE_TESTED_SOURCES
 # the unit tests (paths relative to tests/)
 set(WAVEOD_TEST_SOURCES
     test_main.c test_stubs.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c
-    test_route.c test_editor.c test_midi.c test_wvstore.c test_scenes.c test_controls.c
+    test_route.c test_editor.c test_midi.c test_wvstore.c test_tcap_store.c test_scenes.c test_controls.c
     test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_pro_eq.c test_modfx.c
-    test_delay.c test_reverb.c test_plate.c test_nam.c test_spectrum.c test_synth.c test_favorites.c test_lanes.c
-    test_safety.c test_settings.c test_autocab.c test_io_volume.c test_eq_profile.c test_fw_update.c
+    test_delay.c test_reverb.c test_plate.c test_nam.c test_tonecap.c test_spectrum.c test_synth.c test_favorites.c test_lanes.c
+    test_safety.c test_settings.c test_autocab.c test_capture_math.c test_capture_flow.c test_tonecap_wizard.c test_ir2k.c
+    test_io_volume.c test_eq_profile.c test_fw_update.c
 )
 
 # looper and drum machine sources (conditional on WAVEOD_ENABLE_LOOPER_DRUM)

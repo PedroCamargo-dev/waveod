@@ -23,6 +23,7 @@ Na página de um grupo, os ajustes são linhas com os valores: **knob MENU** gir
 selecionado, **knob MENU** aperta = passa o valor ou abre o que a linha representa; toque em uma linha para passar o
 valor, arraste-a para o lado para outro valor.
 
+
 As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos ajustes; se isso falhar, ela diz
 `Could not save the settings`.
 
@@ -176,11 +177,12 @@ todos os presets, que funcionam sempre que o preset não tem uma ação própria
 
 ### `Latency`
 
+O grupo abre a página dele, com o último resultado do teste e o assistente de captura de gabinete:
+
 | Ajuste | O que faz |
 |---|---|
-| `Last test` | O último resultado do teste de latência (`3.27 ms`), ou `Not measured`. Só mostra o valor: toque no cartão para abrir o teste. |
-
-Apertar o **knob MENU** neste grupo abre o teste de latência ([abaixo](#o-teste-de-latência)).
+| `Last test` | O último resultado do teste de latência (`3.27 ms`), ou `Not measured`. Aperte o **knob MENU** nele, ou toque nele, para abrir o teste ([abaixo](#o-teste-de-latência)). |
+| `Tone Capture` | O assistente de captura: gabinete / IR, pedal de distorção (Stomp) e amplificador (Amp). O valor mostra o modo usado da última vez. Abre a tela dele; ver `docs/tone_capture.md`. |
 
 ### `About`
 

@@ -6,6 +6,7 @@
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/drums.h"
 #endif
+#include "engine/capture.h"
 #include "engine/latency.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
@@ -118,6 +119,8 @@ static struct {
     float usb_rec[USB_REC_CHANNELS * AUDIO_FRAMES];
     float *extra[3];                        /* FX send, FX return, AUX IN: what chain_process takes */
     volatile uint8_t mute;                  /* output silenced (tuner), the chain is not run */
+    volatile uint8_t monitor;               /* output listening to the FX return instead of the chain */
+    float mon;                              /* the monitor crossfade, 0 = the chain, 1 = the return, current */
     volatile uint8_t tuner_feed;
     volatile uint32_t tuner_head;           /* written by the interrupt */
     uint32_t tuner_tail;                    /* read by the main loop */
@@ -356,6 +359,11 @@ void engine_flash_end(int suspended)
 void engine_set_mute(int on)
 {
     eng.mute = (uint8_t)(on != 0);
+}
+
+void engine_monitor(int on)
+{
+    eng.monitor = (uint8_t)(on != 0);
 }
 
 void engine_tuner_feed(int on)
@@ -776,6 +784,7 @@ static void post_chain(int frames, int spill)
     mark(ESEC_MIX);
     biquad_stereo(eng.out_state, &io_filter_out, io, frames);
     mark(ESEC_OUT_FILTER);
+    capture_sweep(eng.fx_send, frames);         /* a CAB take owns the send, after the chain and before its filter */
     send_filter(frames);
     mark(ESEC_SEND_FILTER);
 }
@@ -792,6 +801,8 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
 
     const struct engine_jacks jk = eng.jacks[eng.jacks_at];    /* MASTER and the volumes, one snapshot a block */
     float in_peak = read_inputs(in, frames, jk.ret);
+    capture_audio_input(eng.io, frames);
+    capture_audio_return(eng.fx_return, frames);
     mark(ESEC_SPREAD);
     #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     looper_block(eng.io, frames);
@@ -866,16 +877,23 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     float kb = k * out_to * FULL_SCALE, nb = out_to * FULL_SCALE;
     float tl = (knob & 1u ? kb : nb) * jk.out[0], tr = (knob & 2u ? kb : nb) * jk.out[1];
     float ts = (knob & 4u ? k : 1.0f) * jk.out[2] * FULL_SCALE;
-    if (latency_quiet())
+    if (latency_quiet() || capture_owns_output())
         tl = tr = 0.0f;
     float gl = eng.out_l, gr = eng.out_r, gs = eng.out_s, out_peak = 0, out_peak_l = 0, out_peak_r = 0;
     float sl = (tl - gl) / (float)frames, sr = (tr - gr) / (float)frames, ss = (ts - gs) / (float)frames;
-    const float *io = eng.io, *send = eng.fx_send;
+    const float *io = eng.io, *send = eng.fx_send, *ret = eng.fx_return;
+    /* the wizard's A/B: the outputs crossfade from the chain's (the internal model) to the FX return (the real
+       pedal), one ramp like the other fades, and MASTER and the volumes still scale it. `tl` / `tr` are 0 through
+       a take's analysis, so the monitor is muted with everything else. */
+    float mon_to = eng.monitor ? 1.0f : 0.0f;
+    float mon_step = (mon_to - eng.mon) / (float)frames, m = eng.mon;
     for (int f = 0; f < frames; f++) {               /* straight to the DMA buffer: the stores are buffered */
         gl += sl;
         gr += sr;
         gs += ss;
-        float l = io[2 * f] * gl, r = io[2 * f + 1] * gr;
+        m += mon_step;
+        float l = (io[2 * f] * (1.0f - m) + ret[2 * f] * m) * gl;
+        float r = (io[2 * f + 1] * (1.0f - m) + ret[2 * f + 1] * m) * gr;
         int32_t *o = out + f * AUDIO_OUT_WORDS;
         o[0] = to_dac(l);
         o[1] = to_dac(send[2 * f] * gs);
@@ -890,6 +908,7 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     eng.out_l = tl;
     eng.out_r = tr;
     eng.out_s = ts;
+    eng.mon = mon_to;
     eng.fade = fade_to;
     eng.out_fade = out_to;
     mark(ESEC_DAC);

@@ -7,6 +7,7 @@ import com.pedrocamargo.waveod.core.link.LinkMachine
 import com.pedrocamargo.waveod.core.link.LinkStatus
 import com.pedrocamargo.waveod.core.link.MidiPorts
 import com.pedrocamargo.waveod.core.protocol.CatalogItem
+import com.pedrocamargo.waveod.core.protocol.Commands
 import com.pedrocamargo.waveod.core.protocol.ControlsCodec
 import com.pedrocamargo.waveod.core.protocol.EditResult
 import com.pedrocamargo.waveod.core.protocol.NotWaveod
@@ -282,6 +283,29 @@ class PedalSession(
     override fun writeIr(slot: Int, name: String, data: ByteArray) = call { it.writeIr(slot, name, data) }
     override fun renameIr(slot: Int, name: String) = call { it.renameIr(slot, name) }
     override fun library(): JsonObject = call { it.libraryJson() }
+
+    // ------------------------------------------------------------------ the tone capture bank (protocol 27)
+    /** a waveod before protocol 27 has no capture bank: its screen shows the old state instead of an error */
+    override fun canTcap(): Boolean = status().protocol >= Commands.TCAP_PROTOCOL
+
+    private fun tcapOld(): PedalError =
+        PedalError("the pedal's firmware has no tone capture bank (protocol ${status().protocol})")
+
+    override fun tcaps(): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> =
+        if (!canTcap()) emptyList() else call { it.tcapList() }
+
+    override fun tcapRaw(slot: Int): ByteArray? = if (!canTcap()) null else call { it.tcapRead(slot) }
+
+    override fun tcapWrite(slot: Int, record: ByteArray) {
+        if (!canTcap()) throw tcapOld()
+        call { it.tcapWrite(slot, record) }
+    }
+
+    override fun tcapRename(slot: Int, name: String): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> =
+        if (!canTcap()) throw tcapOld() else call { it.tcapRename(slot, name) }
+
+    override fun tcapDelete(slot: Int): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> =
+        if (!canTcap()) throw tcapOld() else call { pedal -> pedal.tcapDelete(slot); pedal.tcapList() }
 
     // ------------------------------------------------------------------ the community's library (wvlib)
     private val wvlibPreviewed = object : LinkedHashMap<String, ByteArray>() {

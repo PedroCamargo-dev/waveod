@@ -49,6 +49,10 @@ object Commands {
     const val BENCH_ELF = 0x1F00001B
     const val BENCH = 0x1F00001C
     const val PROFILE = 0x1F00001D
+    const val TCAP_LIST = 0x1F000034       // protocol 27: the tone capture bank (wv_tcap_msgs.c)
+    const val TCAP_READ = 0x1F000035
+    const val TCAP_WRITE = 0x1F000036
+    const val TCAP_DELETE = 0x1F000037
 
     const val EDIT_PARAM = 0
     const val EDIT_ON = 1
@@ -78,4 +82,5 @@ object Commands {
     const val NEEDS = 8
     const val CLONE_SLOTS = 20
     const val IR_SLOTS = 20
+    const val TCAP_PROTOCOL = 27            // the tone capture bank's protocol (wv_tcap_msgs.c)
 }

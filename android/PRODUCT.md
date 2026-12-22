@@ -17,7 +17,8 @@ no ensaio ou em casa. Não é um app de demonstração: a fonte da verdade é se
    inserir blocos, copiar e colar bloco, roteamento Série/Paralelo/Dual L/R (3 linhas), cenas, volume e tempo.
 2. **Presets** — carregar, renomear, copiar, mover, backup `.wvbak`, packs `.wvpack`, favoritos `.wvfav`.
 3. **Efeitos** — a biblioteca do pedal e a **wvlib** da comunidade (buscar, ler o descritor, instalar e testar).
-4. **NAM/Clone**, **IRs**, **Bateria** (incluindo importar `.mid`).
+4. **NAM/Clone**, **IRs**, **Capturas de timbre** (as 50 memórias: lista, detalhes, renomear, apagar) e
+   **Bateria** (incluindo importar `.mid`).
 5. **Global** — todos os ajustes do pedal, com os nomes e opções que o firmware mostra.
 6. **Desempenho** — perfil ao vivo, bench de amp e bench de um `.c` compilado no aparelho.
 7. **Pedal** — informação, latência, flash, firmware, reamp e level.
@@ -28,7 +29,7 @@ no ensaio ou em casa. Não é um app de demonstração: a fonte da verdade é se
   quando o pedal está conectado.
 - **Nativo, não página.** Compose/Material 3; nenhuma WebView.
 - **Offline por padrão.** Só a wvlib (catálogo da comunidade) e o updater usam a rede.
-- **Uma tela por trabalho.** As nove telas ficam visíveis na barra de abas; nada de esconder a navegação.
+- **Uma tela por trabalho.** As dez telas ficam visíveis na barra de abas; nada de esconder a navegação.
 - **A identidade é a do pedal.** Preto quase absoluto, âmbar nas ações, uma cor por menu de efeito, Barlow Semi
   Condensed nos nomes e IBM Plex nos valores.
 

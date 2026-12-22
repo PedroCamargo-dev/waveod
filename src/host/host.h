@@ -19,6 +19,10 @@ extern uint32_t host_flash_erases, host_flash_programs;
 extern int host_flash_lock, host_flash_cut, host_flash_fail, host_flash_dead;
 extern uint32_t host_flash_update_ops, host_flash_block_erases;
 
+/* the next N programs fail, and write nothing, as a worn page would (the tests' fault injection: test_editor.c's
+   delete asks what the pedal answers when the flash refuses it); 0 = none */
+extern int host_flash_fail_programs;
+
 /* the PC editor asked for the bootloader (plat_enter_bootloader) */
 extern int host_bootloader_requests;
 extern int host_restarts;                       /* and for a plain restart (plat_restart) */

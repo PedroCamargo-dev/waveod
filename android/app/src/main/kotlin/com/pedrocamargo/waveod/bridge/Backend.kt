@@ -77,6 +77,15 @@ interface Backend {
     fun userIrs(): List<com.pedrocamargo.waveod.core.protocol.IrCodec.Slot?>
     fun writeIr(slot: Int, name: String, data: ByteArray)
     fun renameIr(slot: Int, name: String)
+    // the tone capture bank (protocol 27: the pedal's 50 capture memories)
+    fun canTcap(): Boolean = false
+    fun tcaps(): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> = emptyList()
+    fun tcapRaw(slot: Int): ByteArray? = null
+    fun tcapRecord(slot: Int): com.pedrocamargo.waveod.core.protocol.TcapCodec.Record? =
+        tcapRaw(slot)?.let { com.pedrocamargo.waveod.core.protocol.TcapCodec.unpack(it) }
+    fun tcapWrite(slot: Int, record: ByteArray) {}
+    fun tcapRename(slot: Int, name: String): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> = emptyList()
+    fun tcapDelete(slot: Int): List<com.pedrocamargo.waveod.core.protocol.TcapCodec.Entry> = emptyList()
     fun library(): JsonObject
     fun wvlibList(q: String, menu: String): JsonObject = JsonObject(emptyMap())
     fun wvlibPreview(slug: String, file: String): JsonObject = JsonObject(emptyMap())

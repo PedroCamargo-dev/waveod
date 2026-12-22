@@ -1222,8 +1222,8 @@ void top_bar_status(const char *text, uint32_t dot)
     s.claimed |= CLAIM_STATUS;
 }
 
-/* 0..1 on the meter's dB scale */
-static float meter_pos(float peak)
+/* 0..1 on the meter's dB scale (shared with a screen that shows a peak of its own, the capture level page) */
+float top_bar_meter_pos(float peak)
 {
     if (peak <= 0)
         return 0;
@@ -1244,7 +1244,7 @@ int top_bar_dsp_percent(float block_ms)
 void top_bar_meters(float in, float out_l, float out_r, float preset, float block_ms, int mem_percent)
 {
     (void)mem_percent;                          /* the MENU screen shows the effects' memory as a number */
-    float v[4] = { meter_pos(in), meter_pos(out_l), meter_pos(out_r), meter_pos(preset) };
+    float v[4] = { top_bar_meter_pos(in), top_bar_meter_pos(out_l), top_bar_meter_pos(out_r), top_bar_meter_pos(preset) };
     for (int m = 0; m < 4; m++) {
         float fall = s.level[m] * FALL;
         s.level[m] = v[m] > fall ? v[m] : fall;
