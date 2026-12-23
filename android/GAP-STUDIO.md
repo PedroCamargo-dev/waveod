@@ -29,10 +29,11 @@ O que já está igual não aparece aqui; o que está listado é o que **falta ou
 
 Implementado no app: tabela por modo (PRESET/STOMP/CENAS), ligações de **função, bloco, parâmetro (solto/
 apertado), cena e MIDI CC** criadas e editadas, adicionar/remover, gravar, **tabela global**, **folha Teclas e
-LEDs** (nome, cor do LED, cor nas cenas e modo livre/alternado por modo), **editor de moduladores** (LFO/
-Envelope/Sequência/ADSR) com as **curvas do ADSR** e o **editor de barras dos 16 passos**, **microfone A/B** e a
-marcação de **valor por cena** (CENA, protocolo 10+). O editor não é uma aba: abre do preset (⋮ da grade e ⋮ de
-cada preset) e a tabela global dos botões “Controles globais” (Presets e Global), como o Studio.
+LEDs** (nome, cor do LED, cor nas cenas, **nome e cores da segunda função** e modo livre/alternado por modo),
+**editor de moduladores** (LFO/Envelope/Sequência/ADSR) com as **curvas do ADSR**, o **modo Pick** e o nível da
+palhetada, **editor de barras dos 16 passos**, **microfone A/B** e a marcação de **valor por cena** (CENA,
+protocolo 10+). O editor não é uma aba: abre do preset (⋮ da grade e ⋮ de cada preset) e a tabela global dos botões
+“Controles globais” (Presets e Global), como o Studio.
 
 ## P1 — outras telas
 
@@ -42,9 +43,9 @@ cada preset) e a tabela global dos botões “Controles globais” (Presets e Gl
 | **Efeitos** | a folha do módulo mostra **faixa e padrão** de cada parâmetro (como o Studio; os valores vêm do ELF) ✅ |
 | **NAM / Clone** | **progresso por passos do clonefit** ✅, renomear sem regravar ✅, apagar ✅ |
 | **IRs** | **gráfico de resposta em frequência** ✅ + impulso, detalhes de corte/reamostragem ✅ |
-| **Capturas** | as 50 memórias: lista (nome, modo) ✅, detalhes (fonte, nível, taps, taxa) ✅, renomear ✅, apagar ✅; gravar um `.tcap` e exportar o FIR ficam no Studio |
+| **Capturas** | as 50 memórias: lista (nome, modo) ✅, detalhes (fonte, nível, taps, taxa) ✅, renomear ✅, apagar ✅; os pacotes `.wvpack` levam e trazem as capturas (`tcap/NN.bin`) ✅; gravar um `.tcap` e exportar o FIR ficam no Studio |
 | **Bateria** | **desenho do padrão** (roll) ✅, escolha do padrão do banco; importar MIDI ✅ |
-| **Global** | **EQ gráfico** ✅; nomes/faixas das 31 bandas ✅; **temperatura da CPU** ✅; idioma do app ainda não |
+| **Global** | **EQ gráfico** ✅; nomes/faixas das 31 bandas ✅; **perfis de EQ** (tocar, renomear, copiar) e saídas do EQ ✅; **Volumes e MASTER** ✅; **temperatura da CPU** ✅; idioma do app ainda não |
 | **Desempenho** | **gráfico do histórico** ✅, bench ✅, bench de `.c` ✅ |
 | **Pedal** | checagem de release/“Check now” na tela, reamp/level ✅ (movidos para o cabeçalho) |
 | **Shell** | **idioma do app**: cinco línguas (en, pt-BR, es, de, it) na casca, cabeçalhos e painéis, com seletor guardado ✅; **checagem de atualização no start + marca no topo** ✅; os formulários profundos ainda em PT |

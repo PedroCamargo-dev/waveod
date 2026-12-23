@@ -83,10 +83,11 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         var bpm = 0
         var globalTempo = 0
         var lanes: Lanes? = null
+        var scenes: RigScenes? = null
         while (r.left() > 0) {
             when (r.u8()) {
                 1 -> lanes = Lanes(
-                    rows = r.u8(), holds = r.u8() != 0,
+                    rows = r.u8(), holds = r.u8() != 0, cols = r.u8(),
                     row = List(3) {
                         val inEnd = LaneIn(r.u8(), r.u8(), r.u8(), r.u8())
                         val outEnd = LaneOut(r.u8(), r.u8(), r.u8(), r.u8(), r.u8())
@@ -94,19 +95,28 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
                         val dst = r.u8(); val drow = r.u8(); val dcol = r.u8()
                         val flags = r.u8()
                         LaneRow(inEnd, outEnd, src, srow, scol, dst, drow, dcol,
-                            flags and 1 != 0, flags and 2 != 0, flags and 4 != 0)
+                            LaneLive(flags and 1 != 0, flags and 2 != 0, flags and 4 != 0))
                     },
                     joint3 = List(6) { r.u8() },
-                    cells = List(18) { r.i8() },
+                    cells = List(36) { r.i8() },
                 )
                 2 -> {
                     bpm = r.u16()
                     globalTempo = r.u16()
                 }
+                3 -> {
+                    val on = List(4) { r.u16() }
+                    val n = r.u8()
+                    val params = List(n) {
+                        SceneParam(r.u8(), r.u8(), List(4) { r.f32() })
+                    }
+                    scenes = RigScenes(on, params)
+                }
                 else -> break
             }
         }
-        return Rig(gen, loads, index, dirty, volume, tempo, route, scene, name, order, blocks, bpm, globalTempo, lanes)
+        return Rig(gen, loads, index, dirty, volume, tempo, route, scene, name, order, blocks, bpm, globalTempo,
+            lanes, scenes)
     }
 
     fun block(slot: Int): List<Param> {
@@ -340,13 +350,18 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         "usb_mon" to 7, "usb_wet" to 8, "usb_aux" to 9, "midi_source" to 10, "midi_trs" to 11,
         "midi_usb" to 12, "clock_source" to 13, "clock_out" to 14, "eq_on" to 15, "tempo" to 16,
         "exp2_jack" to 17, "ext1" to 18, "ext2" to 19, "exp1_min" to 20, "exp1_max" to 21,
-        "exp2_min" to 22, "exp2_max" to 23, "a4" to 32, "tuner_mute" to 33, "tuner_strobe" to 34,
+        "exp2_min" to 22, "exp2_max" to 23, "bank_select" to 24, "standby" to 25, "auto_cab" to 26,
+        "a4" to 32, "tuner_mute" to 33, "tuner_strobe" to 34,
         "brightness" to 35, "cursor" to 36, "cab_original" to 37, "spill" to 38, "scene_manual" to 39,
-        "language" to 40, "cpu_temp" to 48, "cpu_temp_max" to 49, "cpu_temp_min" to 50,
+        "language" to 40, "cpu_clock" to 41, "scene_view" to 42,
+        "master_out" to 44, "eq_profile" to 45, "eq_outs" to 46,
+        "cpu_temp" to 48, "cpu_temp_max" to 49, "cpu_temp_min" to 50,
+        "vol_return" to 97, "vol_out_l" to 99, "vol_out_r" to 100, "vol_send" to 101,
     )
     private val settingNames = settingIds.entries.associate { it.value to it.key }
     private val settingFloats = setOf(48, 49, 50)
     private val settingEq = 64
+    private val settingEqCount = 31
 
     private fun settingJson(value: JsonElement, lo: Float, hi: Float, step: Float, ro: Boolean): JsonObject =
         buildJsonObject {
@@ -370,14 +385,15 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
             val lo = b.getFloat(base + 8)
             val hi = b.getFloat(base + 12)
             val step = b.getFloat(base + 16)
+            val isEq = sid >= settingEq && sid < settingEq + settingEqCount
             val value: JsonElement = when {
                 sid in settingFloats -> if (v.isNaN()) JsonNull else JsonPrimitive(Math.round(v * 10.0) / 10.0)
-                sid < settingEq -> JsonPrimitive(Math.round(v))
-                else -> JsonPrimitive(v.toDouble())
+                isEq -> JsonPrimitive(v.toDouble())
+                else -> JsonPrimitive(Math.round(v))
             }
             val d = settingJson(value, lo, hi, step, flags and 1 != 0)
-            if (sid >= settingEq) {
-                if (sid - settingEq < eq.size) eq[sid - settingEq] = d
+            if (isEq) {
+                eq[sid - settingEq] = d
             } else {
                 settingNames[sid]?.let { out[it] = d }
             }
@@ -413,6 +429,115 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         return out
     }
 
+
+    // ------------------------------------------------------------------ the global EQ's profiles (protocol 25)
+    /** the profiles: {playing, profiles: [{on, name}]}; op 1 renames `profile`, op 2 copies the EQ playing into it */
+    fun eqProfiles(op: Int = 0, profile: Int = 0, name: String? = null): JsonObject {
+        val out = ByteArrayOutputStream()
+        out.write(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(op).putInt(profile).array())
+        if (name != null) {
+            var bytes = name.toByteArray(StandardCharsets.UTF_8)
+            if (bytes.size > 12) {                       // EQ_PROFILE_NAME, no UTF-8 character cut
+                var n = 12
+                while (n > 0 && (bytes[n].toInt() and 0xC0) == 0x80) n--
+                bytes = bytes.copyOfRange(0, n)
+            }
+            out.write(bytes.size)
+            out.write(bytes)
+        }
+        val r = request(Commands.EQ_PROFILES, out.toByteArray(), timeoutMs = 8000)
+        if (r.size < 6) throw PedalError("the pedal did not answer the EQ profiles")
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        val err = b.getInt(0)
+        if (err != 0) {
+            val what = when (err) {
+                -10 -> "unknown EQ parameter"
+                -11 -> "the flash refused the EQ profile"
+                -12 -> "an EQ parameter is out of range"
+                else -> "error $err"
+            }
+            throw PedalError("the pedal refused the EQ profile ($what)")
+        }
+        val playing = r[4].toInt() and 0xFF
+        val count = r[5].toInt() and 0xFF
+        var at = 6
+        val profiles = mutableListOf<JsonObject>()
+        repeat(count) {
+            if (at + 2 <= r.size) {
+                val on = r[at].toInt() != 0
+                val n = r[at + 1].toInt() and 0xFF
+                if (at + 2 + n <= r.size) {
+                    val nm = String(r, at + 2, n, StandardCharsets.UTF_8)
+                    profiles += buildJsonObject { put("on", JsonPrimitive(on)); put("name", JsonPrimitive(nm)) }
+                    at += 2 + n
+                }
+            }
+        }
+        return buildJsonObject {
+            put("playing", JsonPrimitive(playing))
+            put("profiles", JsonArray(profiles))
+        }
+    }
+
+    // ------------------------------------------------------------------ the status bar's meters (protocol 21)
+    /** IN / OUT peaks, DPS load, temperature, clock, pools, modulated parameters and the PRESET meter */
+    fun meters(timeoutMs: Long = 500): JsonObject {
+        val r = request(Commands.METERS, timeoutMs = timeoutMs)
+        if (r.size < 24) throw PedalError("the pedal's answer to the meters is short")
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        val inPeak = b.getFloat(0); val outPeak = b.getFloat(4)
+        val worstMs = b.getFloat(8); val periodMs = b.getFloat(12)
+        val temp = b.getFloat(16); val mhz = b.getFloat(20)
+        var pools: JsonElement = JsonNull
+        if (r.size >= 24 + 4 * 8) {
+            pools = JsonArray((0 until 4).map { i ->
+                val base = 24 + 8 * i
+                buildJsonObject {
+                    put("used", JsonPrimitive(b.getInt(base).toLong() and 0xFFFF_FFFFL))
+                    put("size", JsonPrimitive(b.getInt(base + 4).toLong() and 0xFFFF_FFFFL))
+                }
+            })
+        }
+        var at = 24 + 4 * 8
+        var mods: JsonElement = JsonNull
+        var preset: JsonElement = JsonNull
+        if (r.size > at) {
+            val n = r[at].toInt() and 0xFF
+            at++
+            val list = mutableListOf<JsonObject>()
+            repeat(n) {
+                if (at + 15 <= r.size) {
+                    val mod = r[at].toInt() and 0xFF; val slot = r[at + 1].toInt() and 0xFF
+                    val knob = r[at + 2].toInt() and 0xFF
+                    val value = b.getFloat(at + 3); val off = b.getFloat(at + 7); val on = b.getFloat(at + 11)
+                    list += buildJsonObject {
+                        put("mod", JsonPrimitive(mod)); put("slot", JsonPrimitive(slot))
+                        put("knob", JsonPrimitive(knob))
+                        put("value", JsonPrimitive(value.toDouble()))
+                        put("off", JsonPrimitive(off.toDouble()))
+                        put("on", JsonPrimitive(on.toDouble()))
+                    }
+                    at += 15
+                }
+            }
+            mods = JsonArray(list)
+            if (at + 4 <= r.size) {                     // then the PRESET meter
+                val p = b.getFloat(at)
+                preset = if (p.isNaN()) JsonNull else JsonPrimitive(p.toDouble())
+            }
+        }
+        return buildJsonObject {
+            put("in_peak", JsonPrimitive(inPeak.toDouble()))
+            put("out_peak", JsonPrimitive(outPeak.toDouble()))
+            put("preset_rms", preset)
+            put("worst_ms", JsonPrimitive(worstMs.toDouble()))
+            put("period_ms", JsonPrimitive(periodMs.toDouble()))
+            put("temp_c", if (temp.isNaN()) JsonNull else JsonPrimitive(Math.round(temp * 10.0) / 10.0))
+            put("core_mhz", JsonPrimitive(Math.round(mhz).toLong()))
+            put("pools", pools)
+            put("mods", mods)
+        }
+    }
 
     // ------------------------------------------------------------------ stored presets
     fun get(index: Int): Pair<Int, ByteArray> {

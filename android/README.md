@@ -28,9 +28,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 O app já cobre as telas, o protocolo do Studio, os packs `.wvpack`, o update de firmware e o áudio
-USB de Reamp/Level no modo 6-in/4-out. As 50 memórias de captura de timbre (protocolo 25) ficam na aba
-**Capturas**: o app lista as 50, mostra modo, fonte, nível e os taps do slot escolhido, renomeia e apaga; a
-captura em si continua sendo feita no pedal, e gravar um `.tcap` ou exportar o FIR como IR fica no Studio do PC.
+USB de Reamp/Level no modo 6-in/4-out. As 50 memórias de captura de timbre (protocolo 27) ficam na aba
+**Capturas**: o app lista as 50, mostra modo, fonte, nível e os taps do slot escolhido, renomeia e apaga, e os
+pacotes `.wvpack` levam junto as capturas que os presets usam; a captura em si continua sendo feita no pedal, e
+gravar um `.tcap` ou exportar o FIR como IR fica no Studio do PC.
 O NAM → Clone roda com o `clonefit`
 embarcado (`libclonefit.so`, arm64-v8a e x86_64). A compilação de `.c` no Desempenho roda com o clang
 21.1.8 e o lld 21.1.8 embarcados (`jniLibs/libclang.so` e `libld.lld.so`; ver `android/toolchain/NOTICE.md`);

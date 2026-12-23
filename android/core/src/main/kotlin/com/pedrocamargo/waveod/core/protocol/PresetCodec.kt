@@ -129,7 +129,7 @@ class PresetCodec(
     fun route(): Route {
         val b = chunk(ROUTE)
         if (b == null || b.size < 4 + SLOTS) return Route(0, 1, 4, List(SLOTS) { -1 })
-        val mode = b[1].toInt() and 0xFF
+        val mode = b[1].toInt() and 7
         val split = b[2].toInt() and 0xFF
         val merge = b[3].toInt() and 0xFF
         val cells = (0 until SLOTS).map { b[4 + it].toInt().let { v -> if (v > 127) v - 256 else v } }
@@ -174,7 +174,12 @@ class PresetCodec(
 
     private val modTypes = listOf("off", "lfo", "env", "seq", "adsr")
     private val modShapes = listOf("sine", "triangle", "square", "saw up", "saw down", "random", "smooth")
-    private val modTrigs = listOf("hold", "latch", "shot")
+    private val modTrigs = listOf("hold", "latch", "shot", "pick")
+
+    private fun pickByte(thresh: Int): Byte {
+        val t = thresh.coerceIn(-60, 0)
+        return (if (t < 0) t else 1).toByte()            // 0 means "written before PICK"; 0 dB is written +1
+    }
 
     private fun modDefault(type: String): JsonObject {
         val adsr = type == "adsr"
@@ -186,7 +191,7 @@ class PresetCodec(
             put("step", JsonArray(List(MOD_STEPS) { JsonPrimitive(it % 8 * 100 / 7) }))
             put("decay", JsonPrimitive(250)); put("hold", JsonPrimitive(0)); put("sustain", JsonPrimitive(60))
             put("trig", JsonPrimitive("hold")); put("curve", JsonArray(List(3) { JsonPrimitive(0) }))
-            put("retrig", JsonPrimitive(0))
+            put("retrig", JsonPrimitive(0)); put("thresh", JsonPrimitive(-40))
         }
     }
 
@@ -218,6 +223,8 @@ class PresetCodec(
                     m["trig"] = JsonPrimitive(modTrigs.getOrElse(trig) { "hold" })
                     m["curve"] = JsonArray(listOf(ca, cd, cr).map { JsonPrimitive(maxOf(-100, minOf(100, it))) })
                     m["retrig"] = JsonPrimitive(if ((b[at + 25].toInt() and 0xFF) != 0) 1 else 0)
+                    val thresh = b[at + 27].toInt()             // signed: 0 = written before PICK
+                    if (thresh != 0) m["thresh"] = JsonPrimitive(thresh.coerceIn(-60, 0))
                 } else {
                     m["step"] = JsonArray((0 until MOD_STEPS).map { JsonPrimitive(b[at + 16 + it].toInt() and 0xFF) })
                 }
@@ -251,6 +258,9 @@ class PresetCodec(
                 val curve = (m["curve"]?.jsonArray ?: JsonArray(emptyList())).map { it.jsonPrimitive.int }
                 ad.put((curve.getOrElse(0) { 0 }).toByte()).put((curve.getOrElse(1) { 0 }).toByte()).put((curve.getOrElse(2) { 0 }).toByte())
                 ad.put((if ((m["retrig"]?.jsonPrimitive?.int ?: 0) != 0) 1 else 0).toByte())
+                ad.put(0)                                // pad at +26
+                ad.put(pickByte(m["thresh"]?.jsonPrimitive?.int ?: -40))   // +27
+                ad.put(ByteArray(4))                     // +28..31 pad
                 out.write(ad.array())
             } else {
                 val steps = (m["step"]?.jsonArray ?: JsonArray(emptyList())).map { it.jsonPrimitive.int }
@@ -295,22 +305,30 @@ class PresetCodec(
     private val post = 3
     private val hidden = -1
 
-    private fun lane(mode: Int, split: Int, merge: Int, cell: Int): Int {
-        if (cell < 0 || cell >= cellsCount) return hidden
-        if (mode == 0) return pre
-        if (cell >= cols) return laneB
-        val end = if (mode == 2) cols else merge
+    private fun routeCols(modeByte: Int): Int = minOf(12, 6 + ((modeByte ushr 3) and 7))
+
+    private fun lane(mode: Int, split: Int, merge: Int, cell: Int, cols: Int): Int {
+        if (cell < 0 || cell >= 3 * cols) return hidden
+        if (mode == 0) return if (cell < 2 * cols) pre else hidden
+        val row = cell / cols
         val col = cell % cols
+        if (row >= 2) return hidden
+        if (row == 1) {
+            if (mode == 1 && (col < split || col >= merge)) return hidden
+            return laneB
+        }
+        val end = if (mode == 2) cols else merge
         return if (col < split) pre else if (col < end) laneA else post
     }
 
-    private fun path(mode: Int, merge: Int): List<Int> {
-        if (mode == 0) return (0 until cellsCount).toList()
+    private fun path(mode: Int, split: Int, merge: Int, cols: Int): List<Int> {
+        if (mode == 0) return (0 until 2 * cols).toList()
         val end = if (mode == 2) cols else merge
-        return (0 until end).toList() + (cols until cellsCount).toList() + (end until cols).toList()
+        val b0 = if (mode == 1) split else 0
+        return (0 until end).toList() + (cols + b0 until cols + end).toList() + (end until cols).toList()
     }
 
-    fun routeFit(mode0: Int, split0: Int, merge0: Int, cells0: List<Int>, order: List<Int>): Route {
+    fun routeFit(mode0: Int, split0: Int, merge0: Int, cells0: List<Int>, order: List<Int>, cols: Int = 6): Route {
         fun default(): List<Int> {
             val c = MutableList(cells0.size) { -1 }
             order.forEachIndexed { pos, s -> c[s] = pos }
@@ -328,10 +346,10 @@ class PresetCodec(
         for (s in cells.indices) {
             if (s !in chain) { cells[s] = -1; continue }
             val c = cells[s]
-            if (lane(mode, split, merge, c) == hidden || !seen.add(c)) { ok = false; continue }
+            if (lane(mode, split, merge, c, cols) == hidden || !seen.add(c)) { ok = false; continue }
             valid[s] = true
         }
-        val path = path(mode, merge)
+        val path = path(mode, split, merge, cols)
         if (ok) {
             val byCell = order.associateWith { cells[it] }
             if (path.mapNotNull { byCell.entries.firstOrNull { e -> e.value == it }?.key } == order) {
@@ -339,11 +357,11 @@ class PresetCodec(
             }
         }
         val laneCells = mapOf(pre to mutableListOf<Int>(), laneA to mutableListOf(), laneB to mutableListOf(), post to mutableListOf())
-        for (c in path) laneCells[lane(mode, split, merge, c)]!!.add(c)
+        for (c in path) laneCells[lane(mode, split, merge, c, cols)]!!.add(c)
         var prev = if (mode == 0 || split > 0) pre else laneA
         val lanes = mutableListOf<Int>()
         for (s in order) {
-            var l = if (valid[s]) lane(mode, split, merge, cells[s]) else prev
+            var l = if (valid[s]) lane(mode, split, merge, cells[s], cols) else prev
             l = maxOf(l, prev)
             lanes += l
             prev = l
@@ -365,9 +383,12 @@ class PresetCodec(
         val chain = chain()
         val rb = chunk(ROUTE)
         val order = chain.map { it.slot }
-        val route = if (rb != null && rb.size >= 4 + SLOTS && (rb[1].toInt() and 0xFF) < routeModes.size) {
+        var cols = 6
+        val route = if (rb != null && rb.size >= 4 + SLOTS && ((rb[1].toInt() and 0xFF) and 7) < routeModes.size) {
+            val raw = rb[1].toInt() and 0xFF
+            cols = routeCols(raw)
             val cells = (4 until 4 + SLOTS).map { rb[it].toInt().let { v -> if (v > 127) v - 256 else v } }
-            routeFit(rb[1].toInt() and 0xFF, rb[2].toInt() and 0xFF, rb[3].toInt() and 0xFF, cells, order)
+            routeFit(raw and 7, rb[2].toInt() and 0xFF, rb[3].toInt() and 0xFF, cells, order, cols)
         } else routeFit(0, 1, 4, List(SLOTS) { -1 }, order)
         val sc = scenes()
         return buildJsonObject {
@@ -380,7 +401,7 @@ class PresetCodec(
             put("bytes", JsonPrimitive(encode().size))
             put("route", buildJsonObject {
                 put("mode", JsonPrimitive(route.mode)); put("split", JsonPrimitive(route.split))
-                put("merge", JsonPrimitive(route.merge))
+                put("merge", JsonPrimitive(route.merge)); put("cols", JsonPrimitive(cols))
             })
             put("blocks", JsonArray(chain.map { s ->
                 buildJsonObject {

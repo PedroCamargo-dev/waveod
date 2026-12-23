@@ -153,4 +153,59 @@ class PackCodecTest {
         val e = assertThrows(PackCodec.PackError::class.java) { PackCodec.read(f.path) }
         assertTrue(e.message!!.contains("zip"))
     }
+
+    @Test fun aPackWithAToneCaptureIsReadPlacedRemappedAndRefusedOnOldFirmware() {
+        val tcap = Json.parseToJsonElement(resource("tcap.json").toString(Charsets.UTF_8)).jsonObject
+        val record = Base64.getDecoder().decode(tcap["record_b64"]!!.jsonPrimitive.content)
+        val crc = java.util.zip.CRC32().apply { update(record) }.value
+        val pr = PresetCodec()
+        pr.chunks += PresetCodec.NAME to "CAP".toByteArray()
+        pr.chunks += PresetCodec.SLOT to ByteBuffer.allocate(10).order(ByteOrder.LITTLE_ENDIAN)
+            .put(0).put(1).put(11).putShort((PackCodec.TCAP_AT + 3).toShort()).putInt((PackCodec.TCAP_ID + 3).toInt())
+            .put(0).array()
+        val f = File.createTempFile("waveod-tcap", ".wvpack")
+        f.deleteOnExit()
+        java.util.zip.ZipOutputStream(f.outputStream()).use { z ->
+            val man = buildJsonObject {
+                put("format", PackCodec.FORMAT); put("version", PackCodec.VERSION); put("cabs", 7)
+                put("preset", buildJsonObject { put("file", PackCodec.PRESET_FILE); put("name", "CAP") })
+                put("tcaps", JsonArray(listOf(buildJsonObject {
+                    put("slot", 3); put("id", PackCodec.TCAP_ID + 3); put("name", "Golden Lead"); put("mode", 1)
+                    put("file", "tcap/04.bin"); put("size", record.size); put("crc32", crc)
+                })))
+            }
+            z.putNextEntry(java.util.zip.ZipEntry(PackCodec.MANIFEST))
+            z.write(man.toString().toByteArray()); z.closeEntry()
+            z.putNextEntry(java.util.zip.ZipEntry(PackCodec.PRESET_FILE))
+            z.write(pr.encode()); z.closeEntry()
+            z.putNextEntry(java.util.zip.ZipEntry("tcap/04.bin"))
+            z.write(record); z.closeEntry()
+        }
+        val pk = PackCodec.read(f.path)
+        assertEquals("tcap", (pk.manifest["tcaps"] as JsonArray)[0].jsonObject["kind"]!!.jsonPrimitive.content)
+        assertArrayEquals(record, pk.files["tcap/04.bin"])
+        val need = PackCodec.needs(PresetCodec.decode(pk.preset), emptyMap(), emptyMap(), 7)
+        assertEquals(listOf(0), need.tcaps[3])
+
+        val occupied = (0 until TcapCodec.SLOTS).map {
+            PackCodec.TcapState(it, it == 3, if (it == 3) 1 else 0, if (it == 3) "Other" else "")
+        }
+        val t = PackCodec.Survey(
+            cabs = 7, clones = emptyList(), cloneData = emptyMap(), irs = List(20) { null },
+            irNames = List(20) { "" }, modules = emptyMap(), cloneIds = emptyMap(), irIds = emptyMap(),
+            library = null, capacity = 0, tcaps = occupied, tcapData = emptyMap(),
+        )
+        val plan = PackCodec.plan(pk, t)
+        assertEquals("write", plan.single().action)
+        assertEquals(0, plan.single().dst)
+        val got = PresetCodec.decode(PackCodec.remap(pk, t, plan))
+        val slot = got.slots().single()
+        assertEquals(PackCodec.TCAP_AT, slot.index)
+        assertEquals(PackCodec.TCAP_ID, slot.id)
+
+        val old = PackCodec.plan(pk, t.copy(tcaps = null))
+        assertEquals("old_firmware", old.single().action)
+        assertEquals(false, PackCodec.ready(old))
+        f.delete()
+    }
 }

@@ -32,6 +32,18 @@ class PedalTelemetryTest {
         assertTrue(got["slots"]!!.jsonArray.isNotEmpty())
     }
 
+    @Test fun eqProfilesMatchThePythonGolden() {
+        val g = Golden.case("eq_profiles")
+        val got = Pedal(FakeTransport(g.packets)).eqProfiles()
+        assertEquals(g.decoded, Json.parseToJsonElement(got.toString()))
+    }
+
+    @Test fun metersMatchThePythonGolden() {
+        val g = Golden.case("meters")
+        val got = Pedal(FakeTransport(g.packets)).meters()
+        assertEquals(g.decoded, Json.parseToJsonElement(got.toString()))
+    }
+
     @Test fun pedalInfoAddsThePlacesToInfo() {
         val info = Golden.case("info")
         val presets = Golden.case("presets")

@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1019,25 +1020,34 @@ fun DrumsScreen(session: PedalSession, state: PedalState) {
 fun GlobalScreen(session: PedalSession, state: PedalState) {
     val scope = rememberCoroutineScope()
     var settings by remember { mutableStateOf<JsonObject?>(null) }
+    var profiles by remember { mutableStateOf<JsonObject?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var renamingProfile by remember { mutableStateOf<Int?>(null) }
+    var copyingProfile by remember { mutableStateOf(false) }
 
     suspend fun reload() {
         try {
             val s = withContext(Dispatchers.IO) { session.settings() }
-            withContext(Dispatchers.Main) { settings = s }
+            val p = withContext(Dispatchers.IO) { runCatching { session.eqProfiles() }.getOrNull() }
+            withContext(Dispatchers.Main) { settings = s; profiles = p }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) { error = e.message }
         }
     }
     LaunchedEffect(Unit) { reload() }
 
-    fun set(name: String, value: Float) {
+    fun set(name: String, value: Float, alsoProfiles: Boolean = false) {
         busy = true
         scope.launch(Dispatchers.IO) {
             try {
                 val out = session.setSettings(buildJsonObject { put(name, JsonPrimitive(value)) })
-                withContext(Dispatchers.Main) { settings = out; busy = false }
+                val p = if (alsoProfiles) runCatching { session.eqProfiles() }.getOrNull() else null
+                withContext(Dispatchers.Main) {
+                    settings = out
+                    if (p != null) profiles = p
+                    busy = false
+                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message; busy = false }
             }
@@ -1052,6 +1062,30 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                     put("eq", buildJsonObject { put(i.toString(), JsonPrimitive(value)) })
                 })
                 withContext(Dispatchers.Main) { settings = out; busy = false }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message; busy = false }
+            }
+        }
+    }
+
+    fun renameProfile(i: Int, name: String) {
+        busy = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                val p = session.eqProfiles(1, i, name)
+                withContext(Dispatchers.Main) { profiles = p; busy = false }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { error = e.message; busy = false }
+            }
+        }
+    }
+
+    fun copyProfile(to: Int) {
+        busy = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                val p = session.eqProfiles(2, to)
+                withContext(Dispatchers.Main) { profiles = p; busy = false }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = e.message; busy = false }
             }
@@ -1093,6 +1127,62 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
                     Spacer(Modifier.height(10.dp))
                     SectionTitle(tr("EQ global"))
                     val eq = s["eq"] as? JsonArray
+                    val prof = profiles
+                    val playingProfile = com.pedrocamargo.waveod.core.protocol.GlobalSet.value(s, "eq_profile")?.toInt()
+                        ?: prof?.jInt("playing") ?: 0
+                    if (prof != null) {
+                        val plist = prof.jArr("profiles").mapNotNull { it as? JsonObject }
+                        Text(tr("Perfis de EQ"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
+                        Spacer(Modifier.height(4.dp))
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            plist.forEachIndexed { i, pr ->
+                                WvChip("${i + 1} · ${pr.jStr("name")}", playingProfile == i) {
+                                    if (!busy) set("eq_profile", i.toFloat(), alsoProfiles = true)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = { renamingProfile = playingProfile }, enabled = !busy,
+                                shape = RoundedCornerShape(7.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                                Text(tr("Renomear"), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Box {
+                                OutlinedButton(onClick = { copyingProfile = true }, enabled = !busy,
+                                    shape = RoundedCornerShape(7.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                                    Text(tr("Copiar para…"), style = MaterialTheme.typography.labelSmall)
+                                }
+                                DropdownMenu(expanded = copyingProfile, onDismissRequest = { copyingProfile = false },
+                                    containerColor = Wv.raised) {
+                                    plist.forEachIndexed { i, pr ->
+                                        if (i != playingProfile) DropdownMenuItem(
+                                            text = { Text("${i + 1} · ${pr.jStr("name")}") },
+                                            onClick = { copyingProfile = false; copyProfile(i) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(tr("Saídas"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
+                            val outs = com.pedrocamargo.waveod.core.protocol.GlobalSet.value(s, "eq_outs")?.toInt() ?: 0
+                            listOf(1 to "L", 2 to "R", 4 to "FX send").forEach { (bit, name) ->
+                                WvChip(tr(name), outs and bit != 0) {
+                                    if (!busy) {
+                                        val v = outs xor bit
+                                        if (v and 7 != 0) set("eq_outs", v.toFloat())
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     if (eq == null) Text(tr("sem EQ"), color = Wv.off)
                     else {
                         val vals = eq.mapNotNull { (it as? JsonObject)?.let { o -> (o["value"] as? JsonPrimitive)?.content?.toFloatOrNull() } }.toFloatArray()
@@ -1120,6 +1210,24 @@ fun GlobalScreen(session: PedalSession, state: PedalState) {
             confirmButton = { TextButton(onClick = { error = null }) { Text(t("common.close")) } },
             containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text)
     }
+    renamingProfile?.let { i ->
+        val cur = (profiles?.jArr("profiles")?.getOrNull(i) as? JsonObject)?.jStr("name") ?: ""
+        var draft by remember(i, cur) { mutableStateOf(cur) }
+        AlertDialog(
+            onDismissRequest = { renamingProfile = null },
+            title = { Text(tr("Renomear")) },
+            text = {
+                OutlinedTextField(value = draft, onValueChange = { draft = it.take(12) }, singleLine = true,
+                    label = { Text(tr("Nome")) }, modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = {
+                TextButton(onClick = { renamingProfile = null; renameProfile(i, draft.ifBlank { cur }) },
+                    enabled = !busy) { Text(t("common.save")) }
+            },
+            dismissButton = { TextButton(onClick = { renamingProfile = null }) { Text(t("common.cancel")) } },
+            containerColor = Wv.surface, textContentColor = Wv.text, titleContentColor = Wv.text,
+        )
+    }
 }
 
 /** each EQ stage is on/f, q or gain; the parameter follows its position in the 31-value list */
@@ -1144,7 +1252,8 @@ private fun GlobalRow(
     val hi = o.jFloat("max")
     val step = o.jFloat("step")
     val raw = (o["value"] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull()
-    val ro = o.jBool("ro")
+    val masterOut = com.pedrocamargo.waveod.core.protocol.GlobalSet.value(settings, "master_out")?.toInt()
+    val ro = o.jBool("ro") || com.pedrocamargo.waveod.core.protocol.GlobalSet.knobOnly(r.name, masterOut)
     val ctl = r.ctl
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1236,11 +1345,11 @@ private fun CompactPicker(
     Box {
         OutlinedButton(onClick = { open = true }, enabled = enabled, shape = RoundedCornerShape(6.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
-            Text(options.firstOrNull { it.first == current }?.second ?: "—", style = MaterialTheme.typography.bodyMedium)
+            Text(tr(options.firstOrNull { it.first == current }?.second ?: "—"), style = MaterialTheme.typography.bodyMedium)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Wv.raised) {
             options.forEach { (v, name) ->
-                DropdownMenuItem(text = { Text(name, color = if (v == current) Wv.accent else Wv.text) },
+                DropdownMenuItem(text = { Text(tr(name), color = if (v == current) Wv.accent else Wv.text) },
                     onClick = { open = false; onChange(v.toFloat()) })
             }
         }

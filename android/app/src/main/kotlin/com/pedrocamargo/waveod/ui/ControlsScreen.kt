@@ -542,6 +542,12 @@ private fun KeysSheet(
     var labels by remember {
         mutableStateOf((table["label"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull.orEmpty() } ?: List(6) { "" })
     }
+    var altColour by remember { mutableStateOf(ints("altColour")) }
+    var altSceneColour by remember { mutableStateOf(ints("altSceneColour")) }
+    var altLabels by remember {
+        mutableStateOf((table["altLabel"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull.orEmpty() }
+            ?: List(6) { "" })
+    }
     var keymode by remember { mutableStateOf(ints("keymode")) }
     var key by remember { mutableStateOf(0) }
     val setBit = mode shl 4
@@ -584,6 +590,23 @@ private fun KeysSheet(
             Text(t("keys.scene_colour"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Swatches(sceneColour[key]) { v -> sceneColour = sceneColour.toMutableList().also { it[key] = v } }
             Spacer(Modifier.height(14.dp))
+            HorizontalDivider(color = Wv.line.copy(alpha = 0.5f))
+            Spacer(Modifier.height(12.dp))
+            Text(t("keys.alt_name"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            OutlinedTextField(
+                value = altLabels.getOrElse(key) { "" },
+                onValueChange = { v ->
+                    altLabels = altLabels.toMutableList().also { it[key] = v.uppercase().take(8) }
+                },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(t("keys.alt_led"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Swatches(altColour[key]) { v -> altColour = altColour.toMutableList().also { it[key] = v } }
+            Spacer(Modifier.height(12.dp))
+            Text(t("keys.alt_scene_colour"), color = Wv.label, style = MaterialTheme.typography.labelSmall)
+            Swatches(altSceneColour[key]) { v -> altSceneColour = altSceneColour.toMutableList().also { it[key] = v } }
+            Spacer(Modifier.height(14.dp))
             Text(t("keys.mode").format(when (mode) { 1 -> t("tab.presets"); 2 -> t("tab.global"); else -> t("links.scene") }),
                 color = Wv.label, style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.height(4.dp))
@@ -604,6 +627,9 @@ private fun KeysSheet(
                             put("sceneColour", JsonArray(sceneColour.map { JsonPrimitive(it) }))
                             put("label", JsonArray(labels.map { JsonPrimitive(it) }))
                             put("keymode", JsonArray(keymode.map { JsonPrimitive(it and 0x77) }))
+                            put("altColour", JsonArray(altColour.map { JsonPrimitive(it and 7) }))
+                            put("altSceneColour", JsonArray(altSceneColour.map { JsonPrimitive(it and 7) }))
+                            put("altLabel", JsonArray(altLabels.map { JsonPrimitive(it) }))
                         })
                     },
                     modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp),
@@ -662,8 +688,8 @@ private val MOD_TYPE_NAMES = mapOf("off" to "Desligado", "lfo" to "LFO", "env" t
 private val MOD_SHAPES = listOf("sine", "triangle", "square", "saw up", "saw down", "random", "smooth")
 private val MOD_SHAPE_NAMES = listOf("Seno", "Triângulo", "Quadrada", "Serra ↑", "Serra ↓", "Aleatória", "Suave")
 private val DIVISIONS = listOf("Livre", "1/1", "1/2", "1/2D", "1/2T", "1/4", "1/4D", "1/4T", "1/8", "1/8D", "1/8T", "1/16")
-private val MOD_TRIGS = listOf("hold", "latch", "shot")
-private val MOD_TRIG_NAMES = mapOf("hold" to "Segurar", "latch" to "Travar", "shot" to "Uma vez")
+private val MOD_TRIGS = listOf("hold", "latch", "shot", "pick")
+private val MOD_TRIG_NAMES = mapOf("hold" to "Segurar", "latch" to "Travar", "shot" to "Uma vez", "pick" to "Palhetada")
 
 private fun defaultMod(type: String): JsonObject = buildJsonObject {
     val adsr = type == "adsr"
@@ -672,6 +698,7 @@ private fun defaultMod(type: String): JsonObject = buildJsonObject {
     put("attack", if (adsr) 50 else 10); put("release", if (adsr) 400 else 200)
     put("decay", 250); put("hold", 0); put("sustain", 60); put("trig", "hold"); put("retrig", 0)
     put("curve", JsonArray(listOf(JsonPrimitive(0), JsonPrimitive(0), JsonPrimitive(0))))
+    put("thresh", -40)
 }
 
 private fun JsonObject.mInt(k: String): Int = (this[k] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
@@ -764,6 +791,12 @@ private fun ModSheet(mods: List<JsonObject>, onApply: (List<JsonObject>) -> Unit
                                     ModSlider("Retorno (ms)", null, m.mInt("release"), 0, 10000) { v -> set(i, "release", JsonPrimitive(v.toInt())) }
                                     ModChoice("Disparo", MOD_TRIGS.map { MOD_TRIG_NAMES[it] ?: it }, MOD_TRIGS.indexOf((m["trig"] as? JsonPrimitive)?.content ?: "hold")) { idx ->
                                         set(i, "trig", JsonPrimitive(MOD_TRIGS[idx]))
+                                    }
+                                    if ((m["trig"] as? JsonPrimitive)?.content == "pick") {
+                                        val thresh = (m["thresh"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: -40
+                                        ModSlider("Nível da palhetada", null, thresh, -60, 0) { v ->
+                                            set(i, "thresh", JsonPrimitive(v.toInt()))
+                                        }
                                     }
                                     val curve = (m["curve"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0 }
                                         ?: List(3) { 0 }

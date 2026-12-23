@@ -11,7 +11,7 @@ class ControlsCodecTest {
     @Test fun describeMatchesThePythonGolden() {
         val g = Golden.case("describe0")
         val (table, blocks) = Pedal(FakeTransport(g.packets)).describe(0)
-        val got = Json.parseToJsonElement(ControlsCodec.tableView(table).toString()).jsonObject
+        val got = Json.parseToJsonElement(ControlsCodec.tableViewExt(table).toString()).jsonObject
         val want = (g.decoded as kotlinx.serialization.json.JsonObject)["table"]!!.jsonObject
         assertEquals(want, got)
         assertEquals((g.decoded as kotlinx.serialization.json.JsonObject)["blocks"]!!.let {
@@ -22,7 +22,7 @@ class ControlsCodecTest {
     @Test fun globalControlsMatchThePythonGolden() {
         val g = Golden.case("global_controls")
         val table = Pedal(FakeTransport(g.packets)).globalControls()
-        assertEquals(g.decoded, Json.parseToJsonElement(ControlsCodec.tableView(table).toString()))
+        assertEquals(g.decoded, Json.parseToJsonElement(ControlsCodec.tableViewExt(table).toString()))
     }
 
     @Test fun sceneColourRoundTripsThroughTheChunkAndTheTableJson() {

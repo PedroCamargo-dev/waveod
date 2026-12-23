@@ -86,6 +86,7 @@ import com.pedrocamargo.waveod.app.session.PedalSession
 import com.pedrocamargo.waveod.core.link.LinkStatus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.pedrocamargo.waveod.core.protocol.Commands
 import com.pedrocamargo.waveod.core.protocol.Param
 import com.pedrocamargo.waveod.core.protocol.PresetEntry
 import com.pedrocamargo.waveod.core.protocol.PresetCodec
@@ -242,26 +243,62 @@ private fun LanguageDialog(onClose: () -> Unit) {
 
 @Composable
 private fun StatusBar(state: PedalState) {
-    Row(
+    val m = state.meters
+    val metering = state.connected && (state.status?.protocol ?: 0) >= Commands.METERS_PROTOCOL && m.live
+    Column(
         Modifier.fillMaxWidth().background(Wv.surface).navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(if (state.connected) Wv.ok else Wv.accent))
-        Spacer(Modifier.width(8.dp))
-        val s = state.status
-        Text(
-            if (state.connected) "${s?.name}  ·  waveod ${s?.version}  ·  protocolo ${s?.protocol}"
-            else phaseText(s),
-            color = Wv.label,
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.weight(1f))
-        state.error?.let {
-            Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(if (state.connected) Wv.ok else Wv.accent))
+            Spacer(Modifier.width(8.dp))
+            val s = state.status
+            Text(
+                if (state.connected) "${s?.name}  ·  waveod ${s?.version}  ·  protocolo ${s?.protocol}"
+                else phaseText(s),
+                color = Wv.label,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            state.error?.let {
+                Text(it, color = Wv.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (metering) {
+            Spacer(Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BarMeter("IN", m.level[0], m.peak[0])
+                if (m.preset) BarMeter("PRESET", m.level[1], m.peak[1])
+                BarMeter("OUT", m.level[2], m.peak[2])
+                Text("DSP ${Math.round(m.dsp)}%", color = Wv.label,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** the pedal's top-bar meter ballistics on the status bar: 12 segments, 4 dB each (-48..0 dBFS) */
+@Composable
+private fun BarMeter(label: String, level: Float, peak: Float) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Wv.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+            maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        val lit = Math.round(level * 12)
+        val pk = Math.min(11, Math.round(peak * 12) - 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(1.5.dp)) {
+            for (k in 0 until 12) {
+                val on = k < lit || k == pk
+                val color = when {
+                    k >= 10 -> if (on) Wv.error else Wv.track
+                    k >= 8 -> if (on) Color(0xFFE0A030) else Wv.track
+                    else -> if (on) Wv.ok else Wv.track
+                }
+                Box(Modifier.width(2.5.dp).height(8.dp).clip(RoundedCornerShape(1.dp)).background(color))
+            }
         }
     }
 }

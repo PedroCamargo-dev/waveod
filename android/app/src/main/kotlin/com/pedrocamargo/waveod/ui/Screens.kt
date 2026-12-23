@@ -1168,9 +1168,9 @@ private fun RoutingSheet(state: PedalState, rig: Rig, onClose: () -> Unit) {
                             }
                         }
                     }
-                    LevelSlider(tr("Nível de entrada"), r.inEnd.level, r.liveIn) { state.setJoint(12 + row, it) }
-                    LevelSlider("Nível de saída", r.outEnd.level, r.liveOut) { state.setJoint(15 + row, it) }
-                    LevelSlider("Pan (Out A/B)", r.outEnd.pan, r.livePan) { state.setJoint(18 + row, it) }
+                    LevelSlider(tr("Nível de entrada"), r.inEnd.level, r.live.inEnd) { state.setJoint(12 + row, it) }
+                    LevelSlider("Nível de saída", r.outEnd.level, r.live.out) { state.setJoint(15 + row, it) }
+                    LevelSlider("Pan (Out A/B)", r.outEnd.pan, r.live.pan) { state.setJoint(18 + row, it) }
                 }
                 if (lanes.rows >= 3) {
                     Spacer(Modifier.height(10.dp))

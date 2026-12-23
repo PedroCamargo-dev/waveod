@@ -51,8 +51,11 @@ object PackCodec {
     const val CLONE_NAM = 2
     const val CLONE_NAM_48K = 3
     const val CLONE_NAM_BROKEN = 4
+    const val TCAP_ID = 0x1E000000L
+    const val TCAP_SLOTS = TcapCodec.SLOTS
+    const val TCAP_AT = IrCodec.CLONE_SLOTS
     val SPECIAL = listOf(MENU_CAB, MENU_IR, MENU_CLONE)
-    val BLOCKING = listOf("pick", "conflict", "no_room")
+    val BLOCKING = listOf("pick", "conflict", "no_room", "old_firmware")
     val CLONE_KINDS = mapOf(
         CLONE_ORIGINAL to "original", CLONE_NAM to "nam", CLONE_NAM_48K to "nam", CLONE_NAM_BROKEN to "broken",
     )
@@ -64,6 +67,7 @@ object PackCodec {
         val crc: Long = 0, val flags: Long = 0, val rate: Float = 0f, val loud: Float = 0f,
     )
     data class IrState(val name: String, val data: ByteArray)
+    data class TcapState(val slot: Int, val used: Boolean, val mode: Int, val name: String)
 
     data class SlotOption(val slot: Int, val name: String, val used: Boolean, val same: Boolean)
 
@@ -84,12 +88,15 @@ object PackCodec {
         val irIds: Map<Int, Long>,
         val library: Wvlib.Library?,
         val capacity: Long,
+        val tcaps: List<TcapState>? = null,        // null: the pedal has no capture bank (older firmware)
+        val tcapData: Map<Int, ByteArray> = emptyMap(),
     )
 
     data class Needs(
         val clones: Map<Int, List<Int>>,
         val irs: Map<Int, List<Int>>,
         val modules: Map<Long, Int>,
+        val tcaps: Map<Int, List<Int>> = emptyMap(),
     )
 
     class Pack(val manifest: JsonObject, val preset: ByteArray, val files: Map<String, ByteArray>) {
@@ -127,11 +134,14 @@ object PackCodec {
 
     fun needs(pr: PresetCodec, irIds: Map<Long, Int>, cloneIds: Map<Long, Int>, cabs: Int): Needs {
         val clones = LinkedHashMap<Int, MutableList<Int>>()
+        val tcaps = LinkedHashMap<Int, MutableList<Int>>()
         val users = LinkedHashMap<Int, MutableList<Int>>()
         val mods = LinkedHashMap<Long, Int>()
         val mic = mutableSetOf<Int>()
         for (s in pr.slots()) {
             when {
+                s.menu == MENU_CLONE && isTcapId(s.id) ->
+                    tcaps.getOrPut((s.id - TCAP_ID).toInt()) { mutableListOf() }.add(s.slot)
                 s.menu == MENU_CLONE && cloneIds.containsKey(s.id) ->
                     clones.getOrPut(cloneIds[s.id]!!) { mutableListOf() }.add(s.slot)
                 s.menu == MENU_IR && irIds.containsKey(s.id) ->
@@ -160,10 +170,11 @@ object PackCodec {
                 }
             }
         }
-        return Needs(clones, users, mods)
+        return Needs(clones, users, mods, tcaps)
     }
 
     fun isWvId(id: Long) = (id ushr 24) == 0x57L
+    fun isTcapId(id: Long) = id in TCAP_ID until TCAP_ID + TCAP_SLOTS
 
     // ------------------------------------------------------------------ export
     fun export(pedal: Pedal, index: Int, path: String, progress: ((Int, Int) -> Unit)? = null): JsonObject {
@@ -178,7 +189,7 @@ object PackCodec {
         val irSlotId = irCat.associate { it.index to it.id }
         val cabs = pedal.catalog(MENU_CAB).size
         val need = needs(pr, irIds, cloneIds, cabs)
-        val total = need.clones.size + need.irs.size + need.modules.size
+        val total = need.clones.size + need.tcaps.size + need.irs.size + need.modules.size
         var done = 0
         fun step() {
             done++
@@ -191,6 +202,7 @@ object PackCodec {
             put("label", JsonPrimitive(PresetCodec.label(index)))
         }
         val clones = mutableListOf<JsonElement>()
+        val tcaps = mutableListOf<JsonElement>()
         val irs = mutableListOf<JsonElement>()
         val modules = mutableListOf<JsonElement>()
 
@@ -223,6 +235,36 @@ object PackCodec {
                     files[file] = d
                 }
                 clones += JsonObject(item)
+                step()
+            }
+        }
+
+        if (need.tcaps.isNotEmpty()) {
+            val listed = if (info.protocol >= Commands.TCAP_PROTOCOL) pedal.tcapList().associateBy { it.slot } else null
+            for (n in need.tcaps.keys.sorted()) {
+                val e = listed?.get(n)
+                val item = buildJsonObject {
+                    put("slot", JsonPrimitive(n)); put("id", JsonPrimitive(TCAP_ID + n))
+                    put("name", JsonPrimitive(e?.name.orEmpty()))
+                    put("used_by", JsonArray(need.tcaps[n]!!.map { JsonPrimitive(it) }))
+                }.toMutableMap()
+                if (e == null) {
+                    item["kind"] = JsonPrimitive("missing")
+                } else if (!e.used) {
+                    item["kind"] = JsonPrimitive("empty")
+                } else {
+                    val d = pedal.tcapRead(n)
+                    if (d == null) {
+                        item["kind"] = JsonPrimitive("missing")
+                    } else {
+                        val file = "tcap/%02d.bin".format(n + 1)
+                        item["kind"] = JsonPrimitive("tcap"); item["mode"] = JsonPrimitive(e.mode)
+                        item["file"] = JsonPrimitive(file); item["size"] = JsonPrimitive(d.size)
+                        item["crc32"] = JsonPrimitive(crc32(d))
+                        files[file] = d
+                    }
+                }
+                tcaps += JsonObject(item)
                 step()
             }
         }
@@ -290,7 +332,8 @@ object PackCodec {
             put("firmware", JsonPrimitive(info.version)); put("protocol", JsonPrimitive(info.protocol))
             put("cabs", JsonPrimitive(cabs))
             put("preset", manifestPreset)
-            put("clones", JsonArray(clones)); put("irs", JsonArray(irs)); put("modules", JsonArray(modules))
+            put("clones", JsonArray(clones)); put("tcaps", JsonArray(tcaps))
+            put("irs", JsonArray(irs)); put("modules", JsonArray(modules))
         }
         ZipOutputStream(File(path).outputStream()).use { z ->
             z.putNextEntry(ZipEntry(MANIFEST)); z.write(manifest.toString().toByteArray(Charsets.UTF_8)); z.closeEntry()
@@ -334,7 +377,7 @@ object PackCodec {
             PresetCodec.decode(preset)
             val files = HashMap<String, ByteArray>()
             val man = parsed.toMutableMap()
-            val groups = listOf("clones", "irs", "modules")
+            val groups = listOf("clones", "tcaps", "irs", "modules")
             for (g in groups) {
                 val a = man[g]
                 if (a != null && (a !is JsonArray || a.any { it !is JsonObject }))
@@ -361,6 +404,30 @@ object PackCodec {
                     item["kind"] = JsonPrimitive(if (kind == "factory" || kind == "empty") kind else "empty")
                 }
                 clones += JsonObject(item)
+            }
+            val tcaps = mutableListOf<JsonElement>()
+            for (el in (man["tcaps"] as? JsonArray).orEmpty()) {
+                val item = el.jsonObject.toMutableMap()
+                val slot = (item["slot"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+                    ?: throw PackError("a capture slot is missing")
+                val id = (item["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: (TCAP_ID + slot)
+                if (slot !in 0 until TCAP_SLOTS || id != TCAP_ID + slot)
+                    throw PackError("invalid capture slot $slot")
+                item["slot"] = JsonPrimitive(slot); item["id"] = JsonPrimitive(id)
+                item["name"] = JsonPrimitive((item["name"] as? JsonPrimitive)?.contentOrNull.orEmpty())
+                item["mode"] = JsonPrimitive((item["mode"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0)
+                val file = (item["file"] as? JsonPrimitive)?.contentOrNull
+                if (file != null) {
+                    val body = member(file, TcapCodec.RECORD, exact = TcapCodec.RECORD,
+                        crc = (item["crc32"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull())
+                    TcapCodec.check(body)?.let { throw PackError("${item["name"] ?: (slot + 1)}: $it") }
+                    files[file] = body
+                    item["kind"] = JsonPrimitive("tcap")
+                } else {
+                    val kind = (item["kind"] as? JsonPrimitive)?.contentOrNull
+                    item["kind"] = JsonPrimitive(if (kind == "empty" || kind == "missing") kind else "empty")
+                }
+                tcaps += JsonObject(item)
             }
             val irs = mutableListOf<JsonElement>()
             for (el in (man["irs"] as? JsonArray).orEmpty()) {
@@ -409,7 +476,8 @@ object PackCodec {
                 }
                 modules += JsonObject(item)
             }
-            man["clones"] = JsonArray(clones); man["irs"] = JsonArray(irs); man["modules"] = JsonArray(modules)
+            man["clones"] = JsonArray(clones); man["tcaps"] = JsonArray(tcaps)
+            man["irs"] = JsonArray(irs); man["modules"] = JsonArray(modules)
             man["cabs"] = JsonPrimitive((man["cabs"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0)
             return Pack(JsonObject(man), preset, files)
         }
@@ -464,11 +532,28 @@ object PackCodec {
             library = pedal.library()
             capacity = pedal.libraryInfo().capacity
         }
+        var tcaps: List<TcapState>? = null
+        val tcapData = HashMap<Int, ByteArray>()
+        val tcapItems = (man["tcaps"] as? JsonArray).orEmpty()
+        if (tcapItems.isNotEmpty() && pedal.info().protocol >= Commands.TCAP_PROTOCOL) {
+            val listed = pedal.tcapList().associateBy { it.slot }
+            // a slot the answer does not mention is unknown: never offered as free (a write could land on a capture)
+            tcaps = (0 until TCAP_SLOTS).map { n ->
+                val e = listed[n]
+                if (e != null) TcapState(n, e.used, e.mode, e.name) else TcapState(n, true, 0, "")
+            }
+            for ((n, e) in listed) {
+                if (n in 0 until TCAP_SLOTS && e.used) {
+                    val d = pedal.tcapRead(n)
+                    if (d != null) tcapData[n] = d
+                }
+            }
+        }
         return Survey(
             cabs = pedal.catalog(MENU_CAB).size, clones = clones, cloneData = cloneData,
             irs = irs, irNames = irNames, modules = modules,
             cloneIds = cloneCat.associate { it.index to it.id }, irIds = irCat.associate { it.index to it.id },
-            library = library, capacity = capacity,
+            library = library, capacity = capacity, tcaps = tcaps, tcapData = tcapData,
         )
     }
 
@@ -478,7 +563,8 @@ object PackCodec {
         val items = mutableListOf<PlanItem>()
         val taken = HashMap<String, MutableList<PlanItem>>()
         val reserved = HashSet<String>()
-        for ((kind, group) in listOf("clone" to (man["clones"] as? JsonArray).orEmpty(), "ir" to (man["irs"] as? JsonArray).orEmpty())) {
+        for ((kind, group) in listOf("clone" to (man["clones"] as? JsonArray).orEmpty(),
+            "tcap" to (man["tcaps"] as? JsonArray).orEmpty(), "ir" to (man["irs"] as? JsonArray).orEmpty())) {
             for (el in group) {
                 val c = el.jsonObject
                 val slot = c["slot"]!!.jsonPrimitive.int
@@ -490,6 +576,8 @@ object PackCodec {
         fun slotOptions(kind: String, same: List<Int>): List<SlotOption> =
             if (kind == "clone") t.clones.map {
                 SlotOption(it.slot, it.name, it.kind != CLONE_EMPTY, it.slot in same)
+            } else if (kind == "tcap") (t.tcaps ?: emptyList()).map {
+                SlotOption(it.slot, it.name, it.used, it.slot in same)
             } else (0 until IrCodec.SLOTS).map { n ->
                 val name = t.irs.getOrNull(n)?.name ?: t.irNames.getOrElse(n) { "" }
                 SlotOption(n, name, t.irs.getOrNull(n) != null, n in same)
@@ -505,7 +593,7 @@ object PackCodec {
                 action = "",
             )
             if (pk.data(c) == null) {
-                item.action = if (kindText == "factory" || kindText == "empty") kindText else "empty"
+                item.action = if (kindText == "factory" || kindText == "empty" || kindText == "missing") kindText else "empty"
                 item.dst = slot
                 if (kind == "clone" && kindText == "factory") {
                     val e = t.clones.firstOrNull { it.slot == slot }
@@ -543,6 +631,24 @@ object PackCodec {
             val data = pk.data(c)
             val same = if (data == null) emptyList() else t.clones.filter { sameClone(c, data, it, t) }.map { it.slot }
             place("clone", c, same, cloneFree)
+        }
+        for (el in (man["tcaps"] as? JsonArray).orEmpty()) {
+            val c = el.jsonObject
+            val slot = c["slot"]!!.jsonPrimitive.int
+            if (t.tcaps == null) {              // a pedal without the bank: the reference itself is the problem
+                items += PlanItem(
+                    key = "tcap:$slot", type = "tcap", src = slot.toLong(),
+                    name = (c["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    kind = c["kind"]!!.jsonPrimitive.content,
+                    size = (c["size"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
+                    action = "old_firmware",
+                )
+                continue
+            }
+            val data = pk.data(c)
+            val same = if (data == null) emptyList() else
+                t.tcapData.filterValues { it.contentEquals(data) }.keys.sorted()
+            place("tcap", c, same, t.tcaps.filter { !it.used }.map { it.slot })
         }
         val irFree = (0 until IrCodec.SLOTS).filter { t.irs.getOrNull(it) == null }
         for (el in (man["irs"] as? JsonArray).orEmpty()) {
@@ -649,8 +755,12 @@ object PackCodec {
     fun remap(pk: Pack, t: Survey, items: List<PlanItem>): ByteArray {
         val man = pk.manifest
         val cloneTo = items.filter { it.type == "clone" && it.dst != null }.associate { it.src.toInt() to it.dst!! }
+        val tcapTo = items.filter { it.type == "tcap" && it.dst != null }.associate { it.src.toInt() to it.dst!! }
         val irTo = items.filter { it.type == "ir" && it.dst != null }.associate { it.src.toInt() to it.dst!! }
         val cloneSrc = (man["clones"] as? JsonArray).orEmpty().map { it.jsonObject }
+            .filter { ((it["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0L) != 0L }
+            .associate { it["id"]!!.jsonPrimitive.long to it["slot"]!!.jsonPrimitive.int }
+        val tcapSrc = (man["tcaps"] as? JsonArray).orEmpty().map { it.jsonObject }
             .filter { ((it["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: 0L) != 0L }
             .associate { it["id"]!!.jsonPrimitive.long to it["slot"]!!.jsonPrimitive.int }
         val irSrc = (man["irs"] as? JsonArray).orEmpty().map { it.jsonObject }
@@ -679,7 +789,12 @@ object PackCodec {
             val count = minOf(n, (body.size - 10) / 4)
             val knobs = FloatArray(count) { bb.getFloat(10 + 4 * it) }
             val rest = body.copyOfRange(10 + 4 * count, body.size)
-            if (menu == MENU_CLONE && cloneSrc.containsKey(id) && cloneTo.containsKey(cloneSrc[id])) {
+            if (menu == MENU_CLONE && tcapSrc.containsKey(id) && tcapTo.containsKey(tcapSrc[id]!!)) {
+                // the block's id names the bank slot and its index is that slot in the Clone menu's catalog
+                val dst = tcapTo[tcapSrc[id]!!]!!
+                index = TCAP_AT + dst
+                id = TCAP_ID + dst
+            } else if (menu == MENU_CLONE && cloneSrc.containsKey(id) && cloneTo.containsKey(cloneSrc[id])) {
                 val dst = cloneTo[cloneSrc[id]!!]!!
                 index = dst
                 id = t.cloneIds[dst] ?: id
@@ -739,6 +854,10 @@ object PackCodec {
             val o = c.jsonObject
             byKey["clone:${o["slot"]!!.jsonPrimitive.int}"] = o
         }
+        for (c in (pk.manifest["tcaps"] as? JsonArray).orEmpty()) {
+            val o = c.jsonObject
+            byKey["tcap:${o["slot"]!!.jsonPrimitive.int}"] = o
+        }
         for (c in (pk.manifest["irs"] as? JsonArray).orEmpty()) {
             val o = c.jsonObject
             byKey["ir:${o["slot"]!!.jsonPrimitive.int}"] = o
@@ -760,8 +879,11 @@ object PackCodec {
                 ?: throw PackError("the pack is missing ${it.type} ${it.src}")
             val name = ((item["name"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim()
                 .take(IrCodec.NAME_MAX)).ifBlank { "Pack ${it.src.toInt() + 1}" }
-            if (it.type == "clone") pedal.writeClone(it.dst!!, name, pk.data(item)!!)
-            else pedal.writeIr(it.dst!!, name, pk.data(item)!!)
+            when (it.type) {
+                "tcap" -> pedal.tcapWrite(it.dst!!, pk.data(item)!!)
+                "clone" -> pedal.writeClone(it.dst!!, name, pk.data(item)!!)
+                else -> pedal.writeIr(it.dst!!, name, pk.data(item)!!)
+            }
             step()
         }
         pedal.put(index, remap(pk, t, items))

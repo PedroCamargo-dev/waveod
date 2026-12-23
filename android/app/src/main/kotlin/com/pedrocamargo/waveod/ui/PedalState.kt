@@ -31,6 +31,15 @@ enum class WvScreen(val titleKey: String, val tabKey: String) {
     Controls("title.controls", "tab.controls"), Perf("title.perf", "tab.perf"), Pedal("title.pedal", "tab.pedal"),
 }
 
+/** the status bar's meters (protocol 21): IN, PRESET (when the firmware sends it) and OUT, 0..1 on the dB scale */
+data class MeterUi(
+    val level: List<Float> = listOf(0f, 0f, 0f),
+    val peak: List<Float> = listOf(0f, 0f, 0f),
+    val preset: Boolean = false,
+    val dsp: Float = 0f,
+    val live: Boolean = false,
+)
+
 /** The native UI's one state: the link, the active preset and the selected block. */
 class PedalState(
     private val session: PedalSession,
@@ -65,6 +74,7 @@ class PedalState(
     var fwCheckError by mutableStateOf<String?>(null)
     var fwBuild by mutableStateOf(prefs?.firmwareBuild() ?: FirmwareRelease.Build.LITE)
         private set
+    var meters by mutableStateOf(MeterUi())
     var fwDownload by mutableStateOf<Pair<Long, Long>?>(null)
     var fwFile by mutableStateOf<FirmwareFile?>(null)
     var fwPending by mutableStateOf<FirmwarePending.Pending?>(null)
@@ -95,6 +105,46 @@ class PedalState(
                 }
                 delay(700)
             }
+        }
+        scope.launch(Dispatchers.IO) { meterLoop() }
+    }
+
+    private suspend fun meterLoop() {
+        val fall = 0.85f * 0.85f
+        val peakFall = 0.024f
+        val dspFall = 0.9f * 0.9f
+        fun pos(peak: Double): Float =
+            if (peak <= 0) 0f else ((20 * Math.log10(peak) + 48) / 48).coerceIn(0.0, 1.0).toFloat()
+        fun num(m: JsonObject, k: String): Double? =
+            (m[k] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
+        var prev = MeterUi()
+        while (kotlin.coroutines.coroutineContext.isActive) {
+            val s = status
+            if (s?.phase == "connected" && (s.protocol ?: 0) >= Commands.METERS_PROTOCOL) {
+                try {
+                    val m = session.meters()
+                    val hasPreset = m["preset_rms"] is kotlinx.serialization.json.JsonPrimitive &&
+                        num(m, "preset_rms") != null
+                    val v = listOf(pos(num(m, "in_peak") ?: 0.0),
+                        if (hasPreset) pos(num(m, "preset_rms") ?: 0.0) else 0f,
+                        pos(num(m, "out_peak") ?: 0.0))
+                    val level = prev.level.mapIndexed { i, old -> maxOf(v[i], old * fall) }
+                    val peak = prev.peak.mapIndexed { i, old -> maxOf(level[i], old - peakFall) }
+                    val worst = num(m, "worst_ms") ?: 0.0
+                    val period = num(m, "period_ms") ?: 0.0
+                    val load = if (period > 0) (100.0 * worst / period).toFloat() else 0f
+                    val dsp = maxOf(load.coerceIn(0f, 100f), prev.dsp * dspFall)
+                    val next = MeterUi(level, peak, hasPreset, dsp, true)
+                    prev = next
+                    withContext(Dispatchers.Main) { meters = next }
+                } catch (_: Exception) {
+                    // the link's own status reports a pedal that went away; keep the last reading decaying
+                }
+            } else if (prev != MeterUi()) {
+                prev = MeterUi()
+                withContext(Dispatchers.Main) { meters = prev }
+            }
+            delay(100)
         }
     }
 

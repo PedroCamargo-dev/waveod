@@ -3,6 +3,8 @@ package com.pedrocamargo.waveod.core.protocol
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -63,6 +65,13 @@ object BenchCodec {
                 if (o + 4 <= r.size) b.getInt(o) else null
             }
         } else emptyList()
+        val txAt = at + 8 + 4 * sections.size
+        val tx: JsonElement = if (r.size >= at + 8 && r.size >= txAt + 28) {
+            buildJsonObject {
+                listOf("slack_min", "slack_max", "margin_min", "late", "blocks", "rx_late", "underruns")
+                    .forEachIndexed { i, name -> put(name, JsonPrimitive(b.getInt(txAt + 4 * i))) }
+            }
+        } else JsonNull
         return buildJsonObject {
             put("core_hz", JsonPrimitive(hz))
             put("budget", JsonPrimitive(blockCycles(hz)))
@@ -71,6 +80,7 @@ object BenchCodec {
             put("blocks", JsonPrimitive(blocks))
             put("slots", JsonArray(slots))
             put("sections", JsonArray(sections.map { JsonPrimitive(it) }))
+            put("tx", tx)
         }
     }
 

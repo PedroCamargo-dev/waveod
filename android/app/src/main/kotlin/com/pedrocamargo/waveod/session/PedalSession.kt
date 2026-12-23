@@ -141,6 +141,9 @@ class PedalSession(
     override fun load(index: Int) = call { it.load(index) }
     override fun settings(): JsonObject = call { it.settings() }
     override fun setSettings(changes: JsonObject): JsonObject = call { it.setSettings(changes) }
+    fun eqProfiles(op: Int = 0, profile: Int = 0, name: String? = null): JsonObject =
+        call { it.eqProfiles(op, profile, name) }
+    fun meters(): JsonObject = call { it.meters() }
     override fun drums(): JsonObject = call { it.drums() }
     override fun drumPattern(place: Int): JsonObject = call { it.drumPattern(place) }
     override fun drumPlay(place: Int?, on: Boolean): JsonObject = call { it.drumPlay(place, on) }

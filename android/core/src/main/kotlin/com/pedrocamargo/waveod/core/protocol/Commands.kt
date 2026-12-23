@@ -46,6 +46,8 @@ object Commands {
     const val FAV_PUT = 0x1F000024
     const val FAV_OF = 0x1F000025
     const val FAV_APPLY = 0x1F000026
+    const val METERS = 0x1F000028         // protocol 21: IN / OUT peaks, DSP load, pools, mods, PRESET meter
+    const val EQ_PROFILES = 0x1F00002B    // protocol 25: the global EQ's 10 profiles (rename / copy)
     const val BENCH_ELF = 0x1F00001B
     const val BENCH = 0x1F00001C
     const val PROFILE = 0x1F00001D
@@ -82,5 +84,7 @@ object Commands {
     const val NEEDS = 8
     const val CLONE_SLOTS = 20
     const val IR_SLOTS = 20
+    const val METERS_PROTOCOL = 21
+    const val EQ_PROFILES_PROTOCOL = 25
     const val TCAP_PROTOCOL = 27            // the tone capture bank's protocol (wv_tcap_msgs.c)
 }

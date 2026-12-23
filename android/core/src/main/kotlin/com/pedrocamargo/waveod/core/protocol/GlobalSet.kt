@@ -40,6 +40,18 @@ object GlobalSet {
                 "Para onde vão os gabinetes quando há dois"),
             row("aux", "Auxiliar", Ctl.Range()),
         )),
+        Card("volumes", "Volumes", listOf(
+            row("vol_return", "FX return", Ctl.Range()),
+            row("vol_out_l", "Saída L", Ctl.Range()),
+            row("vol_out_r", "Saída R", Ctl.Range()),
+            row("vol_send", "FX send", Ctl.Range()),
+            row("master_out", "O MASTER controla", Ctl.Picker(listOf(
+                4 to "L = R", 0 to "L + R", 1 to "L", 2 to "R", 3 to "FX send",
+            )), "L = R (como o pedal vem): Saída L e Saída R no nível do knob. L + R: cada uma também no seu " +
+                "volume daqui, o knob mantendo a proporção entre elas. Ou uma saída sozinha: as outras passam a " +
+                "seguir só o volume daqui. Trocar não muda o nível de nenhuma saída: o knob espera ser girado " +
+                "até o nível delas."),
+        )),
         Card("tuner", "Afinador", listOf(
             row("a4", "Referência", Ctl.Range("Hz")),
             row("tuner_mute", "Saída", Ctl.Switch("Mutada", "Ligada")),
@@ -94,6 +106,14 @@ object GlobalSet {
             row("exp2", "EXP 2", Ctl.Exp(2)),
         )),
     )
+
+    /** an output at MASTER's level only (enum master_out: 0 L + R, 1 L, 2 R, 3 Send, 4 L = R): the pedal shows
+     *  the knob's level there and refuses a change (model/io_volume.c, knob_only) */
+    fun knobOnly(name: String, masterOut: Int?): Boolean {
+        val on = mapOf(1 to listOf("vol_out_l"), 2 to listOf("vol_out_r"), 3 to listOf("vol_send"),
+            4 to listOf("vol_out_l", "vol_out_r"))
+        return masterOut != null && on[masterOut]?.contains(name) == true
+    }
 
     /** the value the pedal reports as a float, or null when this setting is not on it */
     fun value(settings: kotlinx.serialization.json.JsonObject, name: String): Float? =
