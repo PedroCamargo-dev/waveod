@@ -129,7 +129,8 @@ class Preset:
 
     def route_mode(self):
         b = self.chunk(ROUTE)
-        return ROUTE_MODES[b[1]] if b and len(b) > 1 and b[1] < len(ROUTE_MODES) else ROUTE_MODES[0]
+        mode = b[1] & 7 if b and len(b) > 1 else 0            # the top bits of byte 1 are the grid's width
+        return ROUTE_MODES[mode] if mode < len(ROUTE_MODES) else ROUTE_MODES[0]
 
     def scenes(self):
         """The scenes: dict(active, scenes=[dict(name, on={slot: bool})], params=[dict(slot, knob, values)]).

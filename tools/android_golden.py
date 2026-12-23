@@ -67,6 +67,8 @@ CASES = [
     ('settings', PR.SETTINGS, b'', lambda p: p.settings()),
     ('settings_put', PR.SETTINGS_PUT, struct.pack('<I', 1) + struct.pack('<If', 33, 1.0),
      lambda p: p.set_settings({'tuner_mute': 1})),
+    ('eq_profiles', PR.EQ_PROFILES, struct.pack('<II', 0, 0), lambda p: p.eq_profiles()),
+    ('meters', PR.METERS, b'', lambda p: p.meters()),
     ('drums', PR.DRUMS, b'', lambda p: p.drums()),
     ('drum_get0', PR.DRUM_GET, struct.pack('<I', 0), lambda p: {'record_b64': b64(p.drum_get(0))}),
     ('get0', PR.GET, struct.pack('<I', 0), lambda p: {'origin': p.get(0)[0], 'data_b64': b64(p.get(0)[1])}),

@@ -49,9 +49,10 @@ export interface RowEnds {
 export interface Lanes {
   rows: number;         // 2, or 3 with the third row on
   holds: boolean;       // rows 1 and 2 are linked as the mode says
+  cols: number;         // the grid's width: 6..12 (the fork's wide grid)
   row: RowEnds[];       // 3
   joint3: number[];     // the third row's split and merge, as Route.joints
-  cells: number[];      // the lane of each of the 18 cells, -1 = none (what EDIT.INSERT names)
+  cells: number[];      // the lane of each of the 36 cells (3 x 12), -1 = none (what EDIT.INSERT names)
 }
 
 export interface Rig {

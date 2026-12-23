@@ -67,8 +67,20 @@ Tone capture: the pedal measures a rig and keeps what it measured, in four modes
   empty, and a preset whose Clone block used it keeps the block, which then passes the signal) and so does the
   `Captures` screen (export the `.tcap` first if it is a capture of yours).
 - waveod Studio has a `Captures` screen for the 50 slots (read and write a `.tcap`, export the FIR as a `.wav`), and
-  a preset pack carries the captures its presets use, saying in which slot each one goes (protocol 25).
-- The manual's chapter 13 covers the modes, the wiring, the takes, the blocks and what survives the stock firmware.
+  a preset pack carries the captures its presets use, saying in which slot each one goes (protocol 27).
+- The manual's chapter 13 covers the modes, the wiring, the takes, the blocks and what survives the stock firmware;
+  it now has an English version beside the Portuguese one (`docs/manual/13-tone-capture.md`), and the English and
+  Portuguese manuals match again (the Volumes and Tone Capture rows, the tuner and EQ links).
+- The Android app now has the upstream features on its own screens: the Volumes card (each jack and what MASTER
+  turns, with an output at the knob's level read-only), the ten EQ profiles (play, rename, copy) and the outputs the
+  EQ is on, the ADSR Pick mode with its pick level, the second function's name and LED colours in the key sheet, and
+  the IN / PRESET / OUT meters and DSP load in the status bar. Preset packs carry the tone captures their blocks
+  name (`tcap/NN.bin`) and refuse them on a firmware without the bank.
+- The chain protocol's lanes now carry the wide grid: `cols` (6..12) and the 36 cells of three rows by twelve
+  columns, so Studio and Android read the preset's BPM, scenes and lanes after it again; the stored preset view
+  follows the wide grid (cols in the routing JSON).
+- The German file filter lost its hyphen (`waveod Favoriten`), which pywebview refused; the fast update's progress
+  shows the sending at once and keeps the completed send readable until the pedal reports writing.
 
 
 ## v0.6.7

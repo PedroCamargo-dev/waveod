@@ -334,14 +334,14 @@ passes the signal from the next one, which is what the pedal warns before the se
 confirmation says.
 
 waveod Studio's **Tone Capture** screen (`studio/`) lists the 50 slots, reads one, writes one and deletes one (protocol
-25, `editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal
+27, `editor/wv_tcap_msgs.c`; the message shapes in [architecture.md](architecture.md)); the screen is the pedal
 wizard's counterpart, not a second capture flow (capturing needs the real rig on the pedal).
 `0x1F000034` lists the 50 in one 950-byte message (`{u8 used, u8 mode, char name[17]}` per slot), `0x1F000035` reads
 one back as its 1184-byte record, `0x1F000036` writes one, checking the header and its CRC before it suspends the
 flash and rebuilding the chain afterwards so the preset in play picks the capture up, and `0x1F000037` deletes one
 (`{u32 slot}` → `{u32 slot, i32 error}`: -10 for a slot past 50, -11 when the flash refuses the record the delete
 leaves). A waveod older than protocol 27
-has no bank: the screen reads `info`'s protocol first and, below 25, says the pedal's firmware is older instead of
+has no bank: the screen reads `info`'s protocol first and, below 27, says the pedal's firmware is older instead of
 asking (it offers the Pedal tab, where the update is). The screen shows each slot's
 mode and name and, for the picked one, the record's own fields (mode, name, the source model and its id, the level
 trim, the largest boost and cut, the sample rate, whether the source was on) and its 512-tap FIR. Its four actions:

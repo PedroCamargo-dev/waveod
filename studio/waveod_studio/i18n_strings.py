@@ -6229,7 +6229,7 @@ STRINGS = {
         'py.fav_missing_model': 'Das Modell dieses Favoriten ist nicht im Pedal',
         'py.fav_apply_failed': 'Der Favorit passte dort nicht hin',
         'py.fav_gone': 'Dieser Favorit ist nicht mehr im Pedal',
-        'py.file_favorites': 'waveod-Favoriten',
+        'py.file_favorites': 'waveod Favoriten',
         'py.drum_invalid': 'ungültiges Pattern',
         'py.drum_empty': 'Pattern {n} ist leer',
         'py.block_missing': 'Block {n} ist nicht in der Kette',

@@ -135,7 +135,7 @@
   "studio.py.fav_missing_model": "Das Modell dieses Favoriten ist nicht im Pedal",
   "studio.py.fav_apply_failed": "Der Favorit passte dort nicht hin",
   "studio.py.fav_gone": "Dieser Favorit ist nicht mehr im Pedal",
-  "studio.py.file_favorites": "waveod-Favoriten",
+  "studio.py.file_favorites": "waveod Favoriten",
   "studio.py.drum_invalid": "ungültiges Pattern",
   "studio.py.drum_empty": "Pattern {n} ist leer",
   "studio.py.block_missing": "Block {n} ist nicht in der Kette",

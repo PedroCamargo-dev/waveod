@@ -122,32 +122,40 @@ def tcap_view(slot, record):
 # ---------------------------------------------------------------- the grid as the pedal lays it out on loading
 # (src/model/route.c route_fit: a port, so a stored preset shows here where the pedal will put its blocks)
 COLS, CELLS = 6, 12
+ROUTE_COLS_MAX = 12
 PRE, LANE_A, LANE_B, POST, HIDDEN = 0, 1, 2, 3, -1
 
 
-def route_lane(mode, split, merge, cell):
-    if cell < 0 or cell >= CELLS:
+def route_cols(mode_byte):
+    """the grid's width stored in the top bits of the route chunk's mode byte (6..12, the fork's wide grid)"""
+    return min(ROUTE_COLS_MAX, COLS + ((mode_byte >> 3) & 7))
+
+
+def route_lane(mode, split, merge, cell, cols=COLS):
+    if cell < 0 or cell >= 3 * cols:
         return HIDDEN
     if mode == 0:
-        return PRE
-    col = cell % COLS
-    if cell >= COLS:
+        return PRE if cell < 2 * cols else HIDDEN
+    row, col = divmod(cell, cols)
+    if row >= 2:
+        return HIDDEN
+    if row == 1:
         if mode == 1 and (col < split or col >= merge):     # parallel: row 2 only under the branch
             return HIDDEN
         return LANE_B
-    end = COLS if mode == 2 else merge
+    end = cols if mode == 2 else merge
     return PRE if col < split else LANE_A if col < end else POST
 
 
-def route_path(mode, split, merge):
+def route_path(mode, split, merge, cols=COLS):
     if mode == 0:
-        return list(range(CELLS))
-    end = COLS if mode == 2 else merge
+        return list(range(2 * cols))
+    end = cols if mode == 2 else merge
     b0 = split if mode == 1 else 0
-    return list(range(end)) + list(range(COLS + b0, COLS + end)) + list(range(end, COLS))
+    return list(range(end)) + list(range(cols + b0, cols + end)) + list(range(end, cols))
 
 
-def branch_fit(mode, split, merge, cells, order):
+def branch_fit(mode, split, merge, cells, order, cols=COLS):
     """route_fit's branch part: a preset stored while lane B was the whole row 2 packs its blocks from the
     split, so none is lost and the lane keeps the order (the sound stays). The branch only grows when they do
     not fit, first to the right so PRE keeps its blocks. One already inside keeps its cells as they are.
@@ -157,34 +165,34 @@ def branch_fit(mode, split, merge, cells, order):
     slots, outside = [], False
     for s in order:
         c = cells[s]
-        if COLS <= c < CELLS:
+        if cols <= c < 2 * cols:
             slots.append(s)
-            col = c % COLS
+            col = c % cols
             outside = outside or col < split or col >= merge
     if not outside:
         return split, merge
     n = len(slots)
     if n > merge - split:
-        if split + n <= COLS:
+        if split + n <= cols:
             merge = split + n
         else:
-            split, merge = COLS - n, COLS
+            split, merge = cols - n, cols
     for i, s in enumerate(slots):
-        cells[s] = COLS + split + i
+        cells[s] = cols + split + i
     return split, merge
 
 
-def route_fit(mode, split, merge, cells, order):
+def route_fit(mode, split, merge, cells, order, cols=COLS):
     """(mode, split, merge, cells) as the pedal plays them: cells[slot] for the slots of `order` (the chain)"""
     def default():
         c = [-1] * len(cells)
         for pos, s in enumerate(order):
             c[s] = pos
         return c
-    if mode > 2 or split >= COLS or merge <= split or merge > COLS:
+    if mode > 2 or split >= cols or merge <= split or merge > cols:
         return 0, 1, 4, default()
     cells = list(cells)
-    split, merge = branch_fit(mode, split, merge, cells, order)
+    split, merge = branch_fit(mode, split, merge, cells, order, cols)
     valid = [False] * len(cells)
     seen, ok = set(), True
     chain = set(order)
@@ -193,12 +201,12 @@ def route_fit(mode, split, merge, cells, order):
             cells[s] = -1
             continue
         c = cells[s]
-        if route_lane(mode, split, merge, c) == HIDDEN or c in seen:
+        if route_lane(mode, split, merge, c, cols) == HIDDEN or c in seen:
             ok = False
             continue
         seen.add(c)
         valid[s] = True
-    path = route_path(mode, split, merge)
+    path = route_path(mode, split, merge, cols)
     if ok:
         by_cell = {cells[s]: s for s in order}
         if [by_cell[c] for c in path if c in by_cell] == list(order):
@@ -207,11 +215,11 @@ def route_fit(mode, split, merge, cells, order):
     # from the start of each lane in chain order; a lane that overflows sends the chain back to series
     lane_cells = {PRE: [], LANE_A: [], LANE_B: [], POST: []}
     for c in path:
-        lane_cells[route_lane(mode, split, merge, c)].append(c)
+        lane_cells[route_lane(mode, split, merge, c, cols)].append(c)
     prev = PRE if mode == 0 or split > 0 else LANE_A
     lanes = []
     for s in order:
-        lane = route_lane(mode, split, merge, cells[s]) if valid[s] else prev
+        lane = route_lane(mode, split, merge, cells[s], cols) if valid[s] else prev
         lane = max(lane, prev)
         lanes.append(lane)
         prev = lane
@@ -233,7 +241,7 @@ E_NEXT, E_OUT, E_SND, E_MERGE = range(4)                    # enum route_end_dst
 LANES_AT, LANES_BYTES = 4 + 12 + 6, 1 + 3 * 4 + 3 * 5 + 6
 
 
-def route_ends(mode, split, merge, ins, outs):
+def route_ends(mode, split, merge, ins, outs, cols=COLS):
     """what each row starts from and ends in (route_ends and route_out_pan, a port): three dicts(src, srow, scol,
     dst, drow, dcol, pan), None when the pedal would not play it"""
     physical = {1: E_IN, 2: E_RTN, 3: E_AUX}
@@ -271,14 +279,14 @@ def route_ends(mode, split, merge, ins, outs):
     if k != 0:
         if k in physical:
             e[2]['src'] = physical[k]
-        elif k == 4 and row < 2 and col <= COLS:
+        elif k == 4 and row < 2 and col <= cols:
             e[2].update(src=E_SPLIT, srow=row, scol=col)
         else:
             return None
         k, row, col = outs[2][:3]
         if k in (0, 1, 2):
             e[2]['dst'] = E_SND if k == 2 else E_OUT
-        elif k == 3 and row < 2 and col <= COLS:
+        elif k == 3 and row < 2 and col <= cols:
             e[2].update(dst=E_MERGE, drow=row, dcol=col)
         else:
             return None
@@ -290,21 +298,23 @@ def route_ends(mode, split, merge, ins, outs):
 
 
 def route_lanes(rb, cells, order):
-    """the lanes of a stored route chunk, for the miniature: dict(rows, ends) or None (none stored, or something
-    the pedal would lay out again on loading: then the plain mode is shown)"""
-    if len(rb) < LANES_AT + LANES_BYTES or rb[LANES_AT] != 1 or rb[1] > 2:
+    """the lanes of a stored route chunk, for the miniature: dict(cols, rows, ends) or None (none stored, or
+    something the pedal would lay out again on loading: then the plain mode is shown)"""
+    mode = rb[1] & 7
+    cols = route_cols(rb[1])
+    if len(rb) < LANES_AT + LANES_BYTES or rb[LANES_AT] != 1 or mode > 2:
         return None
     at = LANES_AT + 1
     ins = [tuple(rb[at + 4 * i:at + 4 * i + 4]) for i in range(3)]
     outs = [tuple(rb[at + 12 + 5 * i:at + 12 + 5 * i + 5]) for i in range(3)]
-    e = route_ends(rb[1], rb[2], rb[3], ins, outs)
-    if not e or rb[2] >= COLS or rb[3] <= rb[2] or rb[3] > COLS:
+    e = route_ends(mode, rb[2], rb[3], ins, outs, cols)
+    if not e or rb[2] >= cols or rb[3] <= rb[2] or rb[3] > cols:
         return None
     rows = 3 if ins[2][0] else 2
     used = [cells[s] for s in order]
-    if len(set(used)) != len(used) or any(c < 0 or c >= rows * COLS for c in used):
+    if len(set(used)) != len(used) or any(c < 0 or c >= rows * cols for c in used):
         return None
-    return dict(rows=rows, ends=e[:rows])
+    return dict(cols=cols, rows=rows, ends=e[:rows])
 
 
 def preset_view(index, origin, data):
@@ -317,21 +327,25 @@ def preset_view(index, origin, data):
     rb = pr.chunk(WP.ROUTE)
     order = [s.slot for s in chain]
     lanes = None
-    if rb and len(rb) >= 4 + WP.SLOTS and rb[1] < len(WP.ROUTE_MODES):
+    cols = COLS
+    if rb and len(rb) >= 4 + WP.SLOTS and (rb[1] & 7) < len(WP.ROUTE_MODES):
+        mode0, cols = rb[1] & 7, route_cols(rb[1])
         cells = [c - 256 if c > 127 else c for c in rb[4:4 + WP.SLOTS]]
         lanes = route_lanes(rb, cells, order)
         if lanes:
-            mode, split, merge = rb[1], rb[2], rb[3]
+            mode, split, merge = mode0, rb[2], rb[3]
             if lanes['ends'][1]['src'] == E_SPLIT:      # row 2 following the mode: the branch, as on loading
-                split, merge = branch_fit(mode, split, merge, cells, order)
+                split, merge = branch_fit(mode, split, merge, cells, order, cols)
         else:
-            mode, split, merge, cells = route_fit(rb[1], rb[2], rb[3], cells, order)
+            mode, split, merge, cells = route_fit(mode0, rb[2], rb[3], cells, order, cols)
     else:
         mode, split, merge, cells = route_fit(0, 1, 4, [-1] * WP.SLOTS, order)
     sc = pr.scenes()
+    route = dict(lanes or {})
+    route.update(mode=mode, split=split, merge=merge, cols=cols)
     return dict(
         index=index, origin=origin, name=pr.name, style=pr.style.strip(), volume=m.get('volume'),
-        bpm=m.get('bpm'), bytes=len(data), route=dict(mode=mode, split=split, merge=merge, **(lanes or {})),
+        bpm=m.get('bpm'), bytes=len(data), route=route,
         blocks=[dict(slot=s.slot, on=bool(s.on), menu=s.menu, index=s.index, id=s.id, cell=cells[s.slot])
                 for s in chain],
         scenes=dict(own=pr.chunk(WP.SCENES) is not None, active=sc['active'],

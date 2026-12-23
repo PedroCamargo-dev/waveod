@@ -74,8 +74,20 @@ Captura de timbre: a pedaleira mede um equipamento e guarda o que mediu, em quat
   também (exporte o `.tcap` antes, se for uma captura sua).
 - O waveod Studio tem uma tela `Capturas` para os 50 lugares (ler e gravar um `.tcap`, exportar a FIR como `.wav`), e
   um pacote de presets leva junto as capturas de que os presets dependem, dizendo em qual lugar cada uma vai
-  (protocolo 25).
-- O capítulo 13 do manual cobre os modos, a fiação, as tomadas, os blocos e o que sobrevive ao firmware original.
+  (protocolo 27).
+- O capítulo 13 do manual cobre os modos, a fiação, as tomadas, os blocos e o que sobrevive ao firmware original;
+  agora tem versão em inglês ao lado da portuguesa (`docs/manual/13-tone-capture.md`), e os manuais em inglês e
+  português voltam a bater (as linhas de Volumes e Tone Capture, os links do afinador e do EQ).
+- O app Android agora tem os recursos do upstream nas suas telas: o cartão de Volumes (cada jack e o que o MASTER
+  controla, com a saída no nível do knob só para leitura), os dez perfis de EQ (tocar, renomear, copiar) e as saídas
+  em que o EQ age, o modo Pick do ADSR com o nível da palhetada, o nome e as cores de LED da segunda função na
+  folha das teclas, e os medidores IN / PRESET / OUT e a carga do DSP na barra de status. Os pacotes de presets levam
+  as capturas de timbre que os blocos usam (`tcap/NN.bin`) e são recusados numa firmware sem o banco.
+- O protocolo das pistas da cadeia agora leva a grade larga: `cols` (6..12) e as 36 células de três linhas por doze
+  colunas, então Studio e Android leem o BPM, as cenas e as pistas do preset depois delas de novo; a vista do preset
+  salvo acompanha a grade larga (`cols` no JSON do roteamento).
+- O filtro de arquivo alemão perdeu o hífen (`waveod Favoriten`), que o pywebview recusava; o progresso do update
+  rápido mostra o envio na hora e deixa o envio concluído legível até a pedaleira informar a gravação.
 
 
 ## v0.6.7

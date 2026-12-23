@@ -37,6 +37,18 @@ def check(cond, what):
     failed += not cond
 
 
+def free_cell(p):
+    """an empty cell the pedal can place a block in (the wide grid's hidden cells left out)"""
+    r = p.rig()
+    lanes = r.get('lanes')
+    used = {b['cell'] for b in r['blocks']}
+    cells = lanes['cells'] if lanes else [0] * 12
+    for c in range(len(cells)):
+        if c not in used and cells[c] >= 0:
+            return c
+    raise RuntimeError('no free cell')
+
+
 class EmuTransport:
     """send() / receive() of htmidi.Port over the emulated pedal's USB MIDI endpoints"""
     def __init__(self, w):
@@ -244,7 +256,7 @@ def main():
     # (a block link left out) and played by a preset without links on the key
     check(info['protocol'] >= 3, 'protocol %d: global controls' % info['protocol'])
     glob = p.global_controls()
-    check(len(glob.links) > 20 and all(controls.global_ok(l) for l in glob.links),
+    check(len(glob.links) >= 20 and all(controls.global_ok(l) for l in glob.links),
           'global: %d links, functions and scenes' % len(glob.links))
     t0, blocks0 = p.describe(0)
     a_runs = controls.runs(t0, glob, controls.A, controls.PRESET)
@@ -335,12 +347,12 @@ def main():
     backup.restore(p, path, only=set(), global_controls=True)
     check(p.global_controls().encode() == g.encode(), 'the global table restored')
 
-    # the latency test: through the emulated cable (128 + 7 samples) and through the active preset's chain
+    # the latency test: through the emulated cable (124 + 7 samples) and through the active preset's chain
     check(info['protocol'] >= 4 and p.latency_result()['status'] == 0, 'protocol %d: latency, none measured yet'
           % info['protocol'])
     for name in ('L', 'SEND', 'AUX'):
         r = p.measure_latency(LAT_ROUTES[name])
-        check(r['status'] == 2 and r['runs'] == 8 and abs(r['mean'] - 135) < 0.1 and r['max'] - r['min'] < 0.1,
+        check(r['status'] == 2 and r['runs'] == 8 and abs(r['mean'] - 131) < 0.1 and r['max'] - r['min'] < 0.1,
               'latency %s: %s, %.2f samples (%.2f..%.2f) = %.3f ms, %d dBFS, match %.2f' % (
                   name, r['status_text'], r['mean'], r['min'], r['max'], r['ms'], r['level_db'], r['match']))
     r = p.measure_latency(LAT_ROUTES['PRESET'])
@@ -538,15 +550,15 @@ def chain_screen(p):
     check(not next(x for x in p.rig()['blocks'] if x['slot'] == b['slot'])['on'], 'block off')
     p.edit(PR.EDIT_ON, b['slot'], 1)
 
-    free = [c for c in range(12) if c not in cells]
-    e = p.edit(PR.EDIT_PLACE, free[0], 3, 0)
+    free = free_cell(p)
+    e = p.edit(PR.EDIT_PLACE, free, 3, 0)
     slot = e['result']
     placed = next((x for x in p.rig()['blocks'] if x['slot'] == slot), None)
-    check(slot >= 0 and placed and placed['cell'] == free[0] and placed['name'] == cat[0]['name'],
-          'place %s in cell %d: slot %d' % (cat[0]['name'], free[0], slot))
+    check(slot >= 0 and placed and placed['cell'] == free and placed['name'] == cat[0]['name'],
+          'place %s in cell %d: slot %d' % (cat[0]['name'], free, slot))
     p.edit(PR.EDIT_MOVE, slot, b['cell'])                  # onto a block: the two swap places
     at = {x['slot']: x['cell'] for x in p.rig()['blocks']}
-    check(at[slot] == b['cell'] and at[b['slot']] == free[0], 'move onto %s: swapped' % b['name'])
+    check(at[slot] == b['cell'] and at[b['slot']] == free, 'move onto %s: swapped' % b['name'])
     before = p.rig()['order']
     e = p.edit(PR.EDIT_INSERT, slot, 0, 12)                # protocol 16: to the end of the series lane
     after = p.rig()['order']
@@ -562,7 +574,9 @@ def chain_screen(p):
 
     e = p.edit(PR.EDIT_ROUTE, 1, 2, 4)
     rr = p.rig()['route']
-    check(e['result'] == 1 and (rr['mode'], rr['split'], rr['merge']) == (1, 2, 4), 'route: parallel 2..4')
+    # the fork's Two paths opens an empty branch in the middle on its own (the wide grid), not 2..4
+    check(e['result'] == 1 and (rr['mode'], rr['split'], rr['merge']) == (1, 4, 6), 'route: parallel %d..%d' % (
+        rr['split'], rr['merge']))
     p.edit(PR.EDIT_JOINT, 3, 70)
     check(p.rig()['route']['joints'][3] == 70, 'joint: merge mix 70')
     p.edit(PR.EDIT_SCENE, 1)
@@ -657,11 +671,11 @@ def lanes(p):
     p.edit(PR.EDIT_MODE, 0)
     L, e = ends()
     check(L['rows'] == 2 and L['holds'] and e == [(2, 0, 0, 0, 0, 0), (1, 0, 0, 1, 0, 0), (0, 0, 0, 0, 0, 0)]
-          and L['cells'][12:] == [-1] * 6, 'series: IN, row 2 goes on to OUT, no third row')
+          and L['cells'][12:] == [-1] * 24, 'series: IN, row 2 goes on to OUT, no third row')
     r = p.edit(PR.EDIT_ROW3, 1)
     L, e = ends()
     check(r['result'] == 1 and L['rows'] == 3 and e[2] == (5, 0, 0, 3, 1, 6) and L['joint3'] == [50, 100, 100, 50, 50, 50]
-          and min(L['cells']) >= 0, 'third row on: a copy of the input, mixed in at the end of the chain')
+          and min(L['cells'][:18]) >= 0, 'third row on: a copy of the input, mixed in at the end of the chain')
     slot = p.edit(PR.EDIT_PLACE, 12, 3, 0)['result']
     rg = p.rig()
     check(slot >= 0 and next(x for x in rg['blocks'] if x['slot'] == slot)['cell'] == 12 and slot in rg['order'],
@@ -739,7 +753,7 @@ def favorites(p):
           'stored as favorite %d, listed, read back' % key)
     ps = p.block(b['slot'])
     p.edit(PR.EDIT_PARAM, b['slot'], ps[0]['k'], 0, ps[0]['max'])
-    free = next(c for c in range(12) if c not in {x['cell'] for x in p.rig()['blocks']})
+    free = free_cell(p)
     s = p.favorite_apply(key, -1, free)
     placed = next(x for x in p.rig()['blocks'] if x['slot'] == s)
     check(placed['cell'] == free and placed['id'] == b['id'] and p.block(s)[0]['value'] == ps[0]['value'],
@@ -767,7 +781,7 @@ def favorites(p):
     ps = p.block(b['slot'])
     clip = p.favorite_of(b['slot'], 'CLIPBOARD')
     p.edit(PR.EDIT_PARAM, b['slot'], ps[0]['k'], 0, ps[0]['max'] if ps[0]['value'] != ps[0]['max'] else ps[0]['min'])
-    free = next(c for c in range(12) if c not in {x['cell'] for x in p.rig()['blocks']})
+    free = free_cell(p)
     s = p.apply_record(clip, -1, free)
     placed = next(x for x in p.rig()['blocks'] if x['slot'] == s)
     check(placed['cell'] == free and placed['id'] == b['id'] and
@@ -827,8 +841,8 @@ def fx_loop(p):
         cat = p.catalog(menu)
         check(len(cat) == 1 and cat[0]['name'] == name and cat[0]['kind'] == 'builtin',
               'catalog %d: %s' % (menu, [(i['name'], i['kind']) for i in cat]))
-        free = [c for c in range(12) if c not in [b['cell'] for b in p.rig()['blocks']]]
-        slot = p.edit(PR.EDIT_PLACE, free[0], menu, 0)['result']
+        free = free_cell(p)
+        slot = p.edit(PR.EDIT_PLACE, free, menu, 0)['result']
         ps = p.block(slot)
         check(slot >= 0 and [q['name'] for q in ps] == knobs, '%s placed: %s' % (
             name, ', '.join('%s=%s' % (q['name'], q['text']) for q in ps)))

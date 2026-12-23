@@ -68,7 +68,6 @@ SETTING_IDS = dict(
     brightness=35, cursor=36, cab_original=37, spill=38, scene_manual=39, language=40,
     cpu_clock=41,                                                   # protocol 20: index of 600 / 696 / 720 / 792 / 816 MHz
     scene_view=42,                                                  # the scenes tab: 0 cards, 1 the chain over the keys, 2 + BANK
-    tuner_mono=43,                                                  # retired: the six-string view is tuner_strobe=2 (Poly)
     master_out=44,                                                  # what MASTER turns: 0 L + R, 1 L, 2 R, 3 FX send, 4 L = R
     eq_profile=45,                                                  # protocol 25: the global EQ profile playing, 0..9
     eq_outs=46,                                                     # the global EQ's outputs: bit 0 L, 1 R, 2 FX send
@@ -80,6 +79,8 @@ SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
 SETTING_FLOATS = {48, 49, 50}                                       # the system's: tenths of a degree, NaN unknown
 SETTING_ERRORS = Texts({-10: 'py.setting_unknown', -11: 'py.setting_pedal_only', -12: 'py.setting_range'})
+ROUTE_COLS, ROUTE_COLS_MAX = 6, 12                         # the fork's wide grid: 6..12 columns
+ROUTE_CELLS = 3 * ROUTE_COLS_MAX                           # 3 rows x 12 columns (model/route.h)
 ITEM_KINDS = ('library', 'builtin', 'module', 'missing', 'missing')   # 4: an older firmware's Split / Path B / Merge
 P_SYNCED, P_SCENE, P_LIST = 1, 2, 4
 EDITED = 0xFFFF
@@ -136,11 +137,12 @@ def _settings(r):
 
 def _lanes(r):
     """the lanes of a rig reply (wv_rig_msgs.c, model/route.h): rows (2 / 3), holds (rows 1 and 2 follow the mode),
-    per row its stored source `in` {kind, row, col, level} and destination `out` {kind, row, col, level, pan}
-    (enum route_in / route_out), what they resolve to (src, srow, scol, dst, drow, dcol: enum route_end_src /
-    route_end_dst) and which of its levels do something now; joint3 = the third row's split and merge; cells =
-    the lane of each of the 18 cells (-1 = none)"""
-    out = dict(rows=r.u8(), holds=bool(r.u8()), row=[])
+    cols (the grid's width, 6..12: the fork's wide grid), per row its stored source `in` {kind, row, col, level}
+    and destination `out` {kind, row, col, level, pan} (enum route_in / route_out), what they resolve to (src,
+    srow, scol, dst, drow, dcol: enum route_end_src / route_end_dst) and which of its levels do something now;
+    joint3 = the third row's split and merge; cells = the lane of each of the 36 cells (3 rows x 12 columns, -1 =
+    none)"""
+    out = dict(rows=r.u8(), holds=bool(r.u8()), cols=r.u8(), row=[])
     for _ in range(3):
         e = {'in': dict(kind=r.u8(), row=r.u8(), col=r.u8(), level=r.u8()),
              'out': dict(kind=r.u8(), row=r.u8(), col=r.u8(), level=r.u8(), pan=r.u8())}
@@ -149,7 +151,7 @@ def _lanes(r):
         e['live'] = {'in': bool(flags & 1), 'out': bool(flags & 2), 'pan': bool(flags & 4)}
         out['row'].append(e)
     out['joint3'] = [r.u8() for _ in range(6)]
-    out['cells'] = [r.i8() for _ in range(18)]
+    out['cells'] = [r.i8() for _ in range(ROUTE_CELLS)]
     return out
 
 

@@ -9,12 +9,14 @@
  *                                                  count, i8 order[count], u8 slots, per used slot {u8 slot, u8 on,
  *                                                  i8 menu, i16 index, u32 id, i8 cell, u8 kind, u8 parameters, text
  *                                                  name, text type}; protocol 18, the lanes (model/route.h):
- *                                                  u8 1, u8 rows (2 / 3), u8 rows 1 and 2 follow the mode, per
+ *                                                  u8 1, u8 rows (2 / 3), u8 rows 1 and 2 follow the mode,
+ *                                                  u8 cols (6..12, ROUTE_COLS_MAX), per
  *                                                  row (3) {u8 source kind, row, column, level, u8 destination
  *                                                  kind, row, column, level, pan, then as the routing resolves
  *                                                  them (route_ends) u8 src, srow, scol, dst, drow, dcol, and
  *                                                  u8 flags: 1 input level, 2 output level, 4 pan in use},
- *                                                  u8 joint3[6], i8 lane of each of the 18 cells (-1 = none)};
+ *                                                  u8 joint3[6], i8 lane of each of the 36 cells (3 x 12,
+ *                                                  -1 = none)};
  *                                                  then u8 2, u16 the preset's own BPM (tempo is the global one
  *                                                  while that is on), u16 the global tempo (0 = off); protocol
  *                                                  24, the scenes: u8 3, u16 blocks on per scene (4, bit = slot),
@@ -207,10 +209,11 @@ static void rig_state(const struct msg *m)
     /* protocol 18: the lanes, after everything an older Studio reads */
     const struct preset_route *rt = &p->route;
     struct route_ends e[ROUTE_ROWS];
-    if (fits(3 + ROUTE_ROWS * 16 + JOINT_PARAMS + ROUTE_CELLS) && route_ends(rt, e)) {
+    if (fits(3 + 1 + ROUTE_ROWS * 16 + JOINT_PARAMS + ROUTE_CELLS) && route_ends(rt, e)) {
         b8(1);
         b8((uint32_t)route_rows(rt));
         b8((uint32_t)route_mode_holds(rt));
+        b8(rt->cols ? rt->cols : ROUTE_COLS);
         for (int row = 0; row < ROUTE_ROWS; row++) {
             b8(rt->in[row].kind);
             b8(rt->in[row].row);
