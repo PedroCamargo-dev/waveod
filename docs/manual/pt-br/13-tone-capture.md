@@ -41,8 +41,7 @@ Os modos `Stomp` e `Amp` montam, enquanto você mede, uma cadeia temporária no 
 o modelo interno logo depois, para o pedal (ou o amplificador) de verdade ouvir exatamente o que o modelo ouve. Se
 o preset não tiver dois lugares livres para esses dois blocos, a pedaleira recusa e não mexe no preset
 (`No room: the chain needs two free blocks (SEND and the source).`). Montar e devolver a cadeia recarrega o preset:
-se ele tiver mudanças não salvas, a pedaleira avisa antes (`Unsaved changes`: `This preset has edits that were not
-saved…`) e você escolhe `Continue anyway` (as mudanças se perdem) ou `Cancel` e salva antes com **SAVE**. O modo
+se ele tiver mudanças não salvas, a pedaleira avisa antes (`Unsaved changes` e `This preset has edits that were not saved…`) e você escolhe `Continue anyway` (as mudanças se perdem) ou `Cancel` e salva antes com **SAVE**. O modo
 `Guitar / Acoustic` não monta cadeia nenhuma: ele mede a entrada. Ao aplicar, ele põe a captura no **começo da
 cadeia**, e precisa de um lugar livre.
 
@@ -73,9 +72,10 @@ ouve pelo pedal), e o progresso aparece na página `Capture`.
   misturados por igual) e aperte `Start take 2`; a segunda tomada (`Take 2: your instrument`) é a sua. As duas
   tomadas têm que soar parecidas: se uma metade da tomada ficar mais de **3 dB** fora da outra, numa faixa de
   1/3 de oitava, a pedaleira recusa (`The take was not steady (…)`) e as duas se repetem.
-- **O looper tem que estar vazio.** A análise usa a memória do looper; se houver um loop gravado ou o looper estiver
-  tocando, a tomada é recusada (`The looper has a recorded loop or is active…`) e você apaga o loop na tela do
-  looper antes.
+- **Na firmware com looper, o looper tem que estar vazio.** A análise usa a memória do looper; se houver um loop
+  gravado ou o looper estiver tocando, a tomada é recusada (`The looper has a recorded loop or is active…`) e você
+  apaga o loop na tela do looper antes. Na firmware sem looper, a análise usa uma área de memória própria e esta
+  condição não existe.
 
 ## O monitor (Stomp e Amp)
 
@@ -124,8 +124,7 @@ recomeça a tomada sem salvar; nos modos `Stomp` e `Amp` ele é `A/B`, que alter
 > estiver ocupado, use outro ou exporte o que está lá pelo Studio antes.
 
 **Apagar uma captura.** Nos modos `Guitar / Acoustic`, `Stomp` e `Amp`, se o lugar escolhido tiver uma captura, o
-botão da esquerda é `Delete`. A primeira pressão não apaga nada: a linha avisa o que se perde (`Delete this capture?
-The slot becomes empty. A preset that has a block of it keeps the block, which then passes the signal.`) e o botão
+botão da esquerda é `Delete`. A primeira pressão não apaga nada: a linha avisa o que se perde (`Delete this capture? The slot becomes empty. A preset that has a block of it keeps the block, which then passes the signal.`) e o botão
 passa a `Confirm delete`; a segunda pressão apaga o registro, o lugar fica vazio e a página continua nele, pronta
 para salvar a tomada que você tem na mão. Sair da página (**EXIT** ou **GLOBAL**) deixa a captura como estava;
 `Save` grava a tomada no lugar e a captura antiga é substituída. O `Cabinet / IR` não tem apagar: um IR se troca
@@ -200,11 +199,10 @@ tomadas.
 > para o firmware original, tire uma cópia da flash pelo Studio (`Pedal` › `Flash copy`, a cópia inteira de 8 MB)
 > se as capturas importarem para você.
 
-Um preset que tenha um bloco de captura e seja tocado numa firmware **anterior**, sem o banco (protocolo 24), não
+Um preset que tenha um bloco de captura e seja tocado numa firmware **anterior**, sem o banco (protocolo 26 ou anterior), não
 toca essa captura: a pedaleira antiga não conhece o número dela e cai na **primeira captura `Clone`** do menu, que
 pode ser outra coisa — o som sai errado. Atualize a pedaleira antes de usar um preset desses; o Studio recusa
-importar um pacote que traga uma captura num pedal assim (`This pedal's firmware has no tone capture bank: update the
-pedal's firmware before importing (the block would play the first Clone capture)`). Na waveod atual, se a captura do
+importar um pacote que traga uma captura num pedal assim (`This pedal's firmware has no tone capture bank: update the pedal's firmware before importing (the block would play the first Clone capture)`). Na waveod atual, se a captura do
 bloco não estiver mais no banco (o lugar foi apagado), o bloco aparece como **`Missing`** na cadeia e **deixa passar
 o sinal** — nunca outra captura. (Um IR2K danificado, de cabeçalho ou CRC errado, também deixa passar o sinal; um
 lugar `Clone` vazio toca como o clone do firmware original, seco.) O preset guarda o número da captura e os knobs;
@@ -221,12 +219,11 @@ quem está lá (modo, nome, ocupado ou vazio), a curva e as medidas do escolhido
 - `Export the FIR .wav…` exporta a curva de 512 taps como um `.wav` mono, 44,1 kHz, 16 bits, para usar num
   programa de áudio.
 
-Um lugar que tem captura pode ser apagado ali também: `Delete` pede uma confirmação (`Delete the capture in slot
-1?`) e avisa que o registro não volta — exporte o `.tcap` antes, se for uma captura sua — e que um preset cujo bloco
-`Clone` usa aquele lugar fica com o bloco, que passa o sinal. Num pedal cuja firmware não tem o banco (protocolo 24)
+Um lugar que tem captura pode ser apagado ali também: `Delete` pede uma confirmação (`Delete the capture in slot 1?`) e avisa que o registro não volta — exporte o `.tcap` antes, se for uma captura sua — e que um preset cujo bloco
+`Clone` usa aquele lugar fica com o bloco, que passa o sinal. Num pedal cuja firmware não tem o banco (protocolo 26 ou anterior)
 o pacote que traga capturas é recusado antes de qualquer escrita.
 
-A aba precisa da firmware **protocolo 25** na pedaleira (a waveod com o banco); uma firmware anterior mostra
+A aba precisa da firmware **protocolo 27** na pedaleira (a waveod com o banco); uma firmware anterior mostra
 `The pedal's waveod (protocol …) does not keep tone captures…`. Os **pacotes de presets** do Studio levam junto as
 capturas de que os presets dependem: ao importar um pacote, ele diz em qual lugar cada captura vai, se ela já está
 no banco e o que substitui.

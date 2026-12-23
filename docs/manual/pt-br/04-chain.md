@@ -150,6 +150,7 @@ valores do ◆:
 | Arrastar um ◆ para o lado | Mover o split ou o merge para outro vão. A barra diz, por exemplo, `Split` `before slot 3`. |
 | Arrastar o ◆ do merge até `OUT` | Mudar para `Left and right` (a barra diz `let go to split the outputs left and right`). |
 | **knobs 1, 2, 3** | Os valores dos cartões dos knobs. |
+| **knob 1**, página 2 (`Position`) | O lugar do split ou do merge, sem arrastar: gire-o para um lado ou para o outro. |
 
 O que os valores fazem:
 

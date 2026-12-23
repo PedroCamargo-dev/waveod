@@ -175,9 +175,12 @@ every preset, which work wherever the preset has none of its own.
 
 ### `Latency`
 
+The group opens its own page, with the last latency test result and the capture wizard:
+
 | Setting | What it does |
 |---|---|
 | `Last test` | The last result of the latency test (`3.27 ms`), or `Not measured`. Shown only: tap it to open the test. |
+| `Tone Capture` | The capture wizard: cabinet / IR, stomp box (Stomp) and amplifier (Amp). The value shows the mode it was last used in. Opens its screen ([Tone Capture](13-tone-capture.md)). |
 
 Pushing the **MENU knob** on this group opens the latency test ([below](#the-latency-test)).
 

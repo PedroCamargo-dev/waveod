@@ -17,6 +17,7 @@ in any order. [Versão em português](pt-br/README.md).
 | [10. Looper](10-looper.md) | Recording and layering loops |
 | [11. Drum machine](11-drums.md) | Rhythms to play along with |
 | [12. Global settings](12-global.md) | Settings for the whole pedal, the output EQ, the latency test |
+| [13. Tone Capture](13-tone-capture.md) | Cloning your instrument, a pedal, an amplifier and a cabinet with a microphone; the 50 memories |
 
 ## The PC app
 

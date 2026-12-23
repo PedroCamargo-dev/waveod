@@ -19,8 +19,6 @@ qualquer ordem. [English version](../README.md).
 | [12. Configurações globais](12-global.md) | Ajustes da pedaleira inteira, o EQ geral, o teste de latência |
 | [13. Captura de timbre](13-tone-capture.md) | Clonar o instrumento, um pedal, um amplificador e um gabinete com microfone; as 50 memórias |
 
-O capítulo 13 (captura de timbre) ainda não tem versão em inglês: ele é só deste manual.
-
 ## Os textos da tela estão em inglês
 
 As imagens deste manual são as telas da pedaleira em inglês, e os textos da tela citados (entre crases, como

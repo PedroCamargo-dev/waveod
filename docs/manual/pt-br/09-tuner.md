@@ -72,14 +72,14 @@ cinco cordas (31 Hz) e um de quatro cordas afinado em lá. Antes, ajuste Setting
 `Needle` ou `Strobe`: as seis colunas do `Poly` são feitas para as cordas soltas da guitarra, e os harmônicos de uma
 corda de baixo podem fazê-las aparecer de vez em quando. As notas abaixo de 52 Hz demoram um pouco mais para
 aparecer, cerca de 75 a 90 ms em vez de 50, porque uma nota tão grave precisa de mais tempo para ser medida
-([a nota técnica](../tuner_low.md)).
+([a nota técnica](../../tuner_low.md)).
 
 ### Como abrir o afinador
 
 - Pise em **A** e **B** juntos (como vem de fábrica: uma ação de todos os presets, em todos os modos; veja
   [Pares e a tecla do preset](07-controls.md#pares-e-a-tecla-do-preset) para mudar isso).
 - Na tela do menu, toque em `Tuner` ([A tela do menu](01-getting-around.md#a-tela-do-menu)).
-- Nos ajustes, toque no grupo `Tuner` de novo (a linha dele diz `440 Hz · mudo`) e toque em `Abrir o afinador`.
+- Nos ajustes, toque no grupo `Tuner` de novo (a linha dele diz `440 Hz · muted`) e toque em `Open the tuner`.
 - Um footswitch, um footswitch externo ou uma mensagem MIDI configurados para `Tuner` (veja
   [Funções](07-controls.md#funções)), ou o control change MIDI 58
   ([Mensagens MIDI fixas](07-controls.md#mensagens-midi-fixas)).

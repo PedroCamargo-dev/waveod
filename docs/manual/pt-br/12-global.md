@@ -15,7 +15,7 @@ onde você está nela.
 
 **Knob MENU**: gire para selecionar um grupo; aperte-o (ou toque no grupo de novo) para abrir o que o grupo
 representa: a página de ajustes dele ou a tela que ele abre (`Tuner`: a página de ajustes, cuja primeira linha,
-`Abrir o afinador`, abre o afinador; `Expression pedals`: a calibração; `Output EQ`: o EQ; `Controls`: as ações de
+`Open the tuner`, abre o afinador; `Expression pedals`: a calibração; `Output EQ`: o EQ; `Controls`: as ações de
 todos os presets; `Latency`: o teste; `About`: a página da pedaleira). Deslize a lista para cima ou para baixo para
 rolá-la.
 
@@ -93,7 +93,7 @@ no mesmo nível, ainda esperando o knob.
 | `Sound while tuning` | `Muted` (como vem de fábrica) silencia a saída enquanto o afinador está aberto; `On` deixa o som passar. |
 | `Tuner view` | `Needle` (como vem de fábrica), `Strobe` ou `Poly`: como o afinador mostra a nota, ou as seis cordas juntas com os cents de cada uma ([As seis cordas de uma vez](09-tuner.md#as-seis-cordas-de-uma-vez)). Tocar na escala alterna entre as três, e a tela obedece. |
 
-Toque no grupo de novo para abrir esta página; a primeira linha, `Abrir o afinador`, abre o afinador (veja
+Toque no grupo de novo para abrir esta página; a primeira linha, `Open the tuner`, abre o afinador (veja
 [Afinador](09-tuner.md#o-afinador)).
 
 ### `USB audio`
@@ -177,12 +177,14 @@ todos os presets, que funcionam sempre que o preset não tem uma ação própria
 
 ### `Latency`
 
-O grupo abre a página dele, com o último resultado do teste e o assistente de captura de gabinete:
+O grupo abre a página dele, com o último resultado do teste e o assistente de captura:
 
 | Ajuste | O que faz |
 |---|---|
-| `Last test` | O último resultado do teste de latência (`3.27 ms`), ou `Not measured`. Aperte o **knob MENU** nele, ou toque nele, para abrir o teste ([abaixo](#o-teste-de-latência)). |
-| `Tone Capture` | O assistente de captura: gabinete / IR, pedal de distorção (Stomp) e amplificador (Amp). O valor mostra o modo usado da última vez. Abre a tela dele; ver `docs/tone_capture.md`. |
+| `Last test` | O último resultado do teste de latência (`3.27 ms`), ou `Not measured`. Aperte o **knob MENU** nele, ou toque nele, para abrir o teste. |
+| `Tone Capture` | O assistente de captura: gabinete / IR, pedal de distorção (Stomp) e amplificador (Amp). O valor mostra o modo usado da última vez. Abre a tela dele ([Captura de timbre](13-tone-capture.md)). |
+
+Apertar o **knob MENU** neste grupo abre o teste de latência ([abaixo](#o-teste-de-latência)).
 
 ### `About`
 
@@ -332,7 +334,7 @@ o anel branco) e aperte, para abrir os perfis:
 
 As funções de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −`
 ([Controles](07-controls.md)) trocam o perfil pelo pé; a pedaleira mostra `EQ 2 · PA` por um momento. Veja
-[a nota dos perfis de EQ](../eq_profiles.md).
+[a nota dos perfis de EQ](../../eq_profiles.md).
 
 ## O teste de latência
 
