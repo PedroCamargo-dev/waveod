@@ -33,6 +33,9 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
 
+- Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
+  opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

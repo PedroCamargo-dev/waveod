@@ -107,6 +107,7 @@
   "fw.settings.status_brightness": "Brilho %d%%",
   "fw.settings.temp_max": "máx %d °C",
   "fw.settings.save_failed": "Falha ao gravar as configurações",
+  "fw.settings.restored": "Valor gravado restaurado",
   "fw.settings.about_title": "Sobre este pedal",
   "fw.settings.page": "Página %d",
   "fw.settings.note_general": "Iguais em todos os presets · gravados ao sair",

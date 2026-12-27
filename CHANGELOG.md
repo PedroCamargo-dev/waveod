@@ -32,6 +32,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
 
+- Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
+  every choice. See [the manual](docs/manual/12-global.md#going-back-to-the-saved-value).
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,
