@@ -707,11 +707,12 @@ Turn on `Only at one value` on an action of a MIDI CC to make it act only when t
 as CC 20 with value 5. Any other value does nothing to that action. Every action starts at `All`: it follows every value.
 
 The quickest way is the CC's own screen: turn **Knob 2** at `CC value`, or tap it for the value received last from that
-CC (tap again: `All`). With the cursor on an action it is that action's value, else that of all of them (`Several`: they
-differ, so choose an action first). You can choose it before adding the first action. The switch below is the same
-setting on the action's own screen.
+CC (tap again: `All`). With the cursor on an action it is that action's value. With the cursor on **+**, the card shows a
+`+` and it is the value the next action will have. Anywhere else it is that of all of them (`Several`: they differ, so
+choose an action first). The switch below is the same setting on the action's own screen.
 
-- The value starts as the last one received from that CC, or 127. Change it at `CC value`: tap it and turn the MENU
+- The value starts as the last one received from that CC, or 127. The 0 that many controllers send when you let go of a
+  button does not count: for 0, turn the knob. Change it at `CC value`: tap it and turn the MENU
   knob, or drag it sideways. For a knob or a MIDI message, turn knob 3.
 - The action happens each time the value arrives. A block turns on (`Reversed`: off, `Toggle`: flips), a knob goes to
   the value at `Sets`, a control change is sent with the value at `Sends`, and a function, a scene or a program change
@@ -719,8 +720,11 @@ setting on the action's own screen.
 - Give one CC several actions, each with its own value, to choose between them from one controller: for example CC 20
   with value 1 for scene 1 and with value 2 for scene 2. To turn a block on and off, add two actions: one for each
   value, the second with `Reversed` on.
+- When you assign from a block, a CC that already has actions for one value on that block adds one for the value you
+  send. The same value again removes it.
 
-Firmware from before this option ignores these actions, and a preset saved there loses them.
+Firmware from before this option ignores these actions, and a preset saved there loses them. So does saving the controls
+in waveod Studio 0.6.0 or earlier.
 
 A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below, whatever the
 value.

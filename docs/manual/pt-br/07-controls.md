@@ -716,11 +716,12 @@ Ligue `Only at one value` em uma ação de um CC MIDI para ela agir só quando o
 com valor 5. Qualquer outro valor não faz nada com essa ação. Toda ação começa em `All`: ela segue todos os valores.
 
 O jeito mais rápido é a própria tela do CC: gire o **knob 2** em `CC value`, ou toque nele para usar o último valor que
-chegou desse CC (outro toque: `All`). Com o cursor em uma ação, é o valor dela; senão, o de todas (`Several`: elas têm
-valores diferentes, então escolha uma ação antes). Dá para escolher antes de criar a primeira ação. A chave abaixo é o
-mesmo ajuste na tela da própria ação.
+chegou desse CC (outro toque: `All`). Com o cursor em uma ação, é o valor dela. Com o cursor no **+**, o cartão mostra um
+`+` e é o valor que a próxima ação vai ter. Em qualquer outro lugar, é o de todas (`Several`: elas têm valores
+diferentes, então escolha uma ação antes). A chave abaixo é o mesmo ajuste na tela da própria ação.
 
-- O valor começa no último que chegou desse CC, ou em 127. Mude em `CC value`: toque nele e gire o knob MENU, ou arraste
+- O valor começa no último que chegou desse CC, ou em 127. O 0 que muitos controladores mandam ao soltar um botão não
+  conta: para usar o 0, gire o knob. Mude em `CC value`: toque nele e gire o knob MENU, ou arraste
   para os lados. Em um knob ou uma mensagem MIDI, gire o knob 3.
 - A ação acontece cada vez que o valor chega. Um bloco liga (`Reversed`: desliga, `Toggle`: se inverte), um knob vai
   para o valor em `Sets`, um control change é enviado com o valor em `Sends`, e uma função, uma cena ou um program
@@ -728,8 +729,11 @@ mesmo ajuste na tela da própria ação.
 - Dê várias ações ao mesmo CC, cada uma com o seu valor, para escolher entre elas com um só controlador: por exemplo o
   CC 20 com valor 1 para a cena 1 e com valor 2 para a cena 2. Para ligar e desligar um bloco, crie duas ações, uma
   para cada valor, a segunda com o `Reversed` ligado.
+- Ao atribuir a partir de um bloco, um CC que já tem ações para um só valor nesse bloco ganha mais uma, para o valor que
+  você mandar. O mesmo valor de novo a remove.
 
-Um firmware anterior a esta opção ignora essas ações, e um preset salvo nele as perde.
+Um firmware anterior a esta opção ignora essas ações, e um preset salvo nele as perde. Salvar os controles no waveod
+Studio 0.6.0 ou anterior também as apaga.
 
 Um CC com ações, neste preset ou em todos os presets, faz o que elas dizem em vez da função fixa dele, descrita
 abaixo, em qualquer valor.

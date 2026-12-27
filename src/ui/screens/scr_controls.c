@@ -26,8 +26,9 @@
  * mode its own), on an ALTERNATE key Second name and colour (the second function's; no colour = the first one's), on
  * a pedal its toe switch's links and Calibrate. A MIDI CC's screen: the dock's Controller card,
  * knob 1 steps the CC, MENU press or a tap listens for the next CC received (EXIT stops); and its CC value card, the
- * value the chip under the cursor acts at (elsewhere: all of the CC's chips): All, or one (CW_VALUE); knob 2 or a drag
- * steps it, MENU press or a tap = the one received last / All. Before the CC has a link, the value its first one gets.
+ * value the chip under the cursor acts at: All, or one (CW_VALUE); on "+", or before the CC has a link, the one the
+ * next link gets (the card has a "+"); elsewhere all of the CC's chips'. Knob 2 or a drag steps it, MENU press or a tap
+ * = the one received last / All.
  *
  * MENU turns = the cursor (chips, "+", the pill, the rows), MENU press = open (a chip on the destination screen),
  * MENU hold = remove the chip; EFX = the chain tab (a sheet: closes it); EXIT / CTRL / ‹ = back (out of the global
@@ -211,8 +212,9 @@ static struct {
     uint32_t scan_loads;
     /* MIDI: listening for a CC */
     int listening;
-    /* ... the value its first link will act at (-1 all), set while the CC (first_key) has none yet; a drag's start */
-    int first_value, first_key, drag_value;
+    /* ... the value its next link will act at (-1 all), chosen for the CC next_key while it had next_n links; a
+       drag's start */
+    int next_value, next_key, next_n, drag_value;
     float last_pos;
     uint32_t loads;
 } s SDRAM_BSS;
@@ -476,6 +478,12 @@ static int own(struct ui_ctx *ui, int i)
     return i;
 }
 
+/* the value the next link of the MIDI CC on the screen will act at, -1 = all: what was chosen, until a link has it */
+static int next_value(void)
+{
+    return s.next_key == s.key && s.next_n == s.rows[0].n ? s.next_value : -1;
+}
+
 /* a new link of row r (pressed, held, while down) that does nothing yet: the destination screen gives it one, or
    drops it. On a preset whose group is the global one, that group is copied in first (the new link joins it), and
    a group that did nothing loses its NOTHING link; both are taken back with a link dropped (ui_ctl_peek). */
@@ -495,8 +503,8 @@ static void add_link(struct ui_ctx *ui, int r)
     }
     struct control l = { .key = (uint8_t)key, .modes = (uint8_t)modes, .when = (uint8_t)when, .action = CA_FN,
                          .slot = -1, .arg = FSF_NONE, .flags = (uint8_t)(w->alt ? CF_ALT : 0) };
-    if (!w->n && s.first_key == key)
-        control_set_exact(&l, s.first_value);       /* a MIDI CC's: the value chosen before it had a link */
+    if (CK_IS_MIDI(key))
+        control_set_exact(&l, next_value());
     if (preset_control_add(table(ui), &l) != 0) {
         ui_toast(T(MSG_COMMON_TABLE_FULL));
         ui_ctl_peek_end(ui, 1);
@@ -1278,6 +1286,12 @@ static int link_value(const struct control *l)
     return CONTROL_EXACT(l) ? l->curve : VALUE_ALL;
 }
 
+/* the value card is about the next link */
+static int value_next(void)
+{
+    return !s.rows[0].n || I_KIND(s.cur) == IK_ADD;
+}
+
 /* the chip the value card is about, -1 = all of the CC's */
 static int value_chip(void)
 {
@@ -1289,8 +1303,8 @@ static int value_shown(struct ui_ctx *ui)
 {
     const struct row *w = &s.rows[0];
     int chip = value_chip();
-    if (!w->n)
-        return s.first_key == s.key ? s.first_value : VALUE_ALL;
+    if (value_next())
+        return next_value();
     int v = link_value(item_link(ui, &w->it[chip < 0 ? 0 : chip]));
     for (int k = 1; k < w->n && chip < 0; k++)
         if (link_value(item_link(ui, &w->it[k])) != v)
@@ -1306,9 +1320,10 @@ static void value_set(struct ui_ctx *ui, int v)
     if (now == VALUE_SEVERAL || v == now)
         return;
     ui->rev++;
-    if (!w->n) {
-        s.first_key = s.key;
-        s.first_value = v;
+    if (value_next()) {
+        s.next_key = s.key;
+        s.next_n = w->n;
+        s.next_value = v;
         return;
     }
     if (w->it[0].global) {                          /* every preset's: this preset gets its own copy of them */
@@ -2152,7 +2167,7 @@ static void refresh(struct ui_ctx *ui)
                  C_ACCENT, 0);
         int v = value_shown(ui);
         lv_snprintf(cc, sizeof cc, "= %d", v);
-        dock_set(&s.dock, 1, T(MSG_TARGET_EXACT_VALUE), "",
+        dock_set(&s.dock, 1, T(MSG_TARGET_EXACT_VALUE), s.rows[0].n && value_next() ? "+" : "",
                  v == VALUE_ALL ? T(MSG_CTLKEY_VALUE_ALL) : v == VALUE_SEVERAL ? T(MSG_CTLKEY_VALUE_SEVERAL) : cc,
                  v < 0 ? -1 : (float)v / 127.0f, C_ACCENT, v == VALUE_SEVERAL);
         dock_empty(&s.dock, 2);
@@ -2259,7 +2274,7 @@ static void enter(struct ui_ctx *ui)
         s.first[0] = s.first[1] = 0;
         s.nkept[0] = s.nkept[1] = s.nkept[2] = 0;   /* opened anew: no links kept from a source turned */
         s.listening = 0;
-        s.first_key = -1;
+        s.next_key = -1;
         s.scan_on = 0;
         sheet_close_all();
         if (!key_ok(s.mode, s.key))
