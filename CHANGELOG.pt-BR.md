@@ -4,6 +4,14 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Unreleased
 
+- Os ajustes têm um layout novo: os grupos numa coluna à esquerda e os ajustes do grupo selecionado numa lista ao lado,
+  um por linha, com o nome e o valor inteiros, no lugar dos cartões grandes em duas páginas com três ajustes de cada
+  vez. Não é preciso apertar nada para ver o resto: o **knob MENU** percorre todos os ajustes e passa para o grupo
+  seguinte; o **knob 1** troca o grupo, os **knobs 2** e **3** mudam o valor. Uma linha com **›** abre uma tela
+  própria. Os doze grupos viraram oito: `Output EQ` e `Latency` estão em `Audio` (era `Input and output`),
+  `Pedal 2 jack` e `Controls` em `Pedals` (era `Expression pedals`), e `About` é um grupo como os outros. Veja
+  [Configurações globais](docs/manual/pt-br/12-global.md).
+
 - MIDI: uma ação de um CC MIDI pode agir só em um valor (`Only at one value`), como o CC 20 com valor 5, em vez de em
   todos. Assim um só número de CC escolhe entre muitas ações: blocos, knobs, cenas, funções, moduladores e mensagens
   MIDI. A tela do próprio CC tem o ajuste em `CC value`, que é `All` até você escolher um, na pedaleira e no waveod
