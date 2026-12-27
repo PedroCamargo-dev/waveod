@@ -740,6 +740,8 @@ export type MsgKey =
   | 'fx.fact_knobs'
   | 'fx.memory_buffer'
   | 'fx.where'
+  | 'fx.other_abi'
+  | 'fx.unreadable'
   | 'fx.col_param'
   | 'fx.col_range'
   | 'fx.col_default'
@@ -2729,6 +2731,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.fact_knobs": "Knobs",
     "fx.memory_buffer": "{state} + {buffer} of buffer",
     "fx.where": "On the pedal and in the chain: {menu} › after the original effects.",
+    "fx.other_abi": "This module was made for another version of waveod's module format (ABI {abi}), which this waveod Studio does not know. Update waveod Studio to use it. Installing or removing other modules leaves it as it is.",
+    "fx.unreadable": "waveod Studio cannot read this module: {error}. Installing or removing other modules leaves it as it is.",
     "fx.col_param": "Parameter",
     "fx.col_range": "Range",
     "fx.col_default": "Default",
@@ -4717,6 +4721,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.fact_knobs": "Knobs",
     "fx.memory_buffer": "{state} + {buffer} de buffer",
     "fx.where": "No pedal e na cadeia: {menu} › depois dos efeitos originais.",
+    "fx.other_abi": "Este módulo foi feito para outra versão do formato de módulos do waveod (ABI {abi}), que este waveod Studio não conhece. Atualize o waveod Studio para usá-lo. Instalar ou remover outros módulos não o altera.",
+    "fx.unreadable": "O waveod Studio não consegue ler este módulo: {error}. Instalar ou remover outros módulos não o altera.",
     "fx.col_param": "Parâmetro",
     "fx.col_range": "Faixa",
     "fx.col_default": "Padrão",
@@ -6705,6 +6711,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.fact_knobs": "Perillas",
     "fx.memory_buffer": "{state} + {buffer} de buffer",
     "fx.where": "En el pedal y en la cadena: {menu} › después de los efectos originales.",
+    "fx.other_abi": "Este módulo se hizo para otra versión del formato de módulos de waveod (ABI {abi}), que este waveod Studio no conoce. Actualiza waveod Studio para usarlo. Instalar o quitar otros módulos no lo modifica.",
+    "fx.unreadable": "waveod Studio no puede leer este módulo: {error}. Instalar o quitar otros módulos no lo modifica.",
     "fx.col_param": "Parámetro",
     "fx.col_range": "Rango",
     "fx.col_default": "Predeterminado",
@@ -8693,6 +8701,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.fact_knobs": "Regler",
     "fx.memory_buffer": "{state} + {buffer} Puffer",
     "fx.where": "Am Pedal und in der Kette: {menu} › nach den Originaleffekten.",
+    "fx.other_abi": "Dieses Modul wurde für eine andere Version des waveod-Modulformats (ABI {abi}) erstellt, die dieses waveod Studio nicht kennt. Aktualisiere waveod Studio, um es zu verwenden. Beim Installieren oder Entfernen anderer Module bleibt es unverändert.",
+    "fx.unreadable": "waveod Studio kann dieses Modul nicht lesen: {error}. Beim Installieren oder Entfernen anderer Module bleibt es unverändert.",
     "fx.col_param": "Parameter",
     "fx.col_range": "Bereich",
     "fx.col_default": "Standard",
@@ -10681,6 +10691,8 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "fx.fact_knobs": "Manopole",
     "fx.memory_buffer": "{state} + {buffer} di buffer",
     "fx.where": "Sul pedale e nella catena: {menu} › dopo gli effetti originali.",
+    "fx.other_abi": "Questo modulo è stato creato per un'altra versione del formato dei moduli di waveod (ABI {abi}), che questo waveod Studio non conosce. Aggiorna waveod Studio per usarlo. Installare o rimuovere altri moduli non lo modifica.",
+    "fx.unreadable": "waveod Studio non riesce a leggere questo modulo: {error}. Installare o rimuovere altri moduli non lo modifica.",
     "fx.col_param": "Parametro",
     "fx.col_range": "Intervallo",
     "fx.col_default": "Predefinito",

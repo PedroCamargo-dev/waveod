@@ -4,6 +4,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Unreleased
 
+- waveod Studio, Efeitos: um módulo do pedal feito para uma versão mais nova do formato de módulos não esconde mais os
+  outros. Ele aparece na lista com o motivo, pode ser removido e fica como está quando outros módulos são instalados ou
+  removidos.
+
 - Os ajustes têm um layout novo: os grupos numa coluna à esquerda e os ajustes do grupo selecionado numa lista ao lado,
   um por linha, com o nome e o valor inteiros, no lugar dos cartões grandes em duas páginas com três ajustes de cada
   vez. Não é preciso apertar nada para ver o resto: o **knob MENU** percorre todos os ajustes e passa para o grupo

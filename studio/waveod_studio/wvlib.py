@@ -9,6 +9,10 @@
 The image is the container of the original's effect library with "WVLB" and a CRC-32 of everything after the
 header; each entry has the block's name, menu and parameters (read from the module's descriptor when it is
 added) and the module ELF.
+
+A module on the pedal that this Studio cannot read (made for another WVFX_ABI, by a newer Studio) does not hide the
+others: parse() lists it by what its entry says, with `problem` set, and pack() writes its entry back as it was. Only
+describe() and add() refuse it, so it can be kept or removed but not installed from here.
 """
 import struct
 import zlib
@@ -29,8 +33,19 @@ class LibraryError(ValueError):
     pass
 
 
+class AbiError(LibraryError):
+    """a block made for another version of the module interface (.abi)"""
+
+    def __init__(self, abi):
+        super().__init__(tr('py.lib_abi', abi=abi))
+        self.abi = abi
+
+
 class Module:
-    """one block: id, menu, name, category, flags, params [dict], state / buffer (bytes per instance), elf"""
+    """one block: id, menu, name, category, flags, params [dict], state / buffer (bytes per instance), elf. One of the
+    pedal's that describe() refuses has why in `problem`, its `abi` when that is the reason (else None), and its
+    library entry's bytes in `raw`; its state and buffer are not known (0)"""
+    abi, problem, raw = WVFX_ABI, '', None
 
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -108,9 +123,13 @@ def _describe(elf):
 
     if 0 not in regions or word(4) != WVFX_MAGIC:
         raise LibraryError(tr('py.lib_not_block'))
+    if word(8) != WVFX_ABI:                         # the header's first: another version may move what follows
+        raise AbiError(word(8))
     da = pointer(12)
-    if word(da) != WVFX_MAGIC or word(da + 4) != WVFX_ABI:
-        raise LibraryError(tr('py.lib_abi', abi=word(da + 4)))
+    if word(da) != WVFX_MAGIC:
+        raise LibraryError(tr('py.lib_not_block'))
+    if word(da + 4) != WVFX_ABI:
+        raise AbiError(word(da + 4))
     d = regions[da >> 28]
     o = (da & 0x0fffffff) + 12
     menu, nparams, flags = d[o], d[o + 1], d[o + 2]
@@ -162,6 +181,13 @@ class Library:
     def pack(self):
         blobs, by_menu = [], [[] for _ in range(MENUS)]
         for m in self.modules:
+            if m.raw is not None:                   # not ours to write again: as the pedal had it
+                blob = bytearray(m.raw)
+                while len(blob) % 8:
+                    blob.append(0xFF)
+                by_menu[m.menu].append(len(blobs))
+                blobs.append(blob)
+                continue
             strings = bytearray()
 
             def s(text):
@@ -229,6 +255,12 @@ class Library:
             for i in range(n):
                 off, = struct.unpack_from('<I', img, lst + 4 + 4 * i)
                 size, hdr, id_, _, nparams, _, flags, _, name_at, cat_at = struct.unpack_from('<IIIiBBBBHH', img, off)
+                elf = img[off + hdr:off + size]
+                try:
+                    own, unread = describe(elf), {}
+                except LibraryError as e:           # one module this Studio cannot read: the others still count
+                    own = Module(state=0, buffer=0)
+                    unread = dict(problem=str(e), abi=getattr(e, 'abi', None), raw=img[off:off + size])
                 strings = off + 24 + 24 * nparams
 
                 def s(at):
@@ -245,8 +277,6 @@ class Library:
                         unit = s(extra)
                     params.append(dict(name=s(nm), min=mn, max=mx, step=step, default=df, knob=knob,
                                        format=0 if fmt == 0xFF else fmt, sync=sync, options=options, unit=unit))
-                elf = img[off + hdr:off + size]
-                own = describe(elf)
                 lib.modules.append(Module(id=id_, menu=menu, flags=flags, name=s(name_at), category=s(cat_at) or '',
-                                          params=params, state=own.state, buffer=own.buffer, elf=elf))
+                                          params=params, state=own.state, buffer=own.buffer, elf=elf, **unread))
         return lib

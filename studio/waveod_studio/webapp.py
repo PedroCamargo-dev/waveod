@@ -294,7 +294,7 @@ def preset_view(index, origin, data):
 def module_view(m):
     """an effect module (wvlib.Module) as the effects screen shows it"""
     return dict(id=m.id, hex='%08X' % m.id, menu=m.menu, name=m.name, category=m.category, flags=m.flags,
-                state=m.state, buffer=m.buffer, size=len(m.elf),
+                state=m.state, buffer=m.buffer, size=len(m.elf), problem=m.problem, abi=m.abi,
                 params=[dict(name=q['name'] or '', min=q['min'], max=q['max'], step=q['step'], default=q['default'],
                              unit=q['unit'] or '', options=q['options'] or [], knob=q['knob'], sync=bool(q['sync']))
                         for q in m.params])

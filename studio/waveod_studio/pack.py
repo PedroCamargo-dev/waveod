@@ -210,6 +210,8 @@ def export(pedal, index, path, progress=None, library=None):
                 m = lib.find(id_)
                 if m is None:
                     item['kind'] = 'firmware'           # the update file's effect library has it
+                elif m.problem:                         # not readable here: a pack with it would not open
+                    item.update(kind='missing', name=m.name)
                 else:
                     item.update(kind='module', name=m.name, category=m.category, file='modules/%08x.elf' % id_,
                                 size=len(m.elf), crc32=zlib.crc32(m.elf))

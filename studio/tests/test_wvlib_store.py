@@ -1,9 +1,9 @@
 """O cliente do wvlib (wvstore) contra um servidor HTTP local: lista, download e erros, e o `webapp.Api` que
 pré-visualiza e instala um efeito no pedal (um pedal de Python). Sem internet."""
-import json, os, sys, tempfile, threading, time
+import json, os, struct, sys, tempfile, threading, time, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from waveod_studio import i18n, protocol as P, webapp, wvlib, wvstore  # noqa: E402
+from waveod_studio import i18n, pack, protocol as P, webapp, wvlib, wvstore  # noqa: E402
 from waveod_studio.i18n import tr  # noqa: E402
 import test_pack  # noqa: E402
 
@@ -97,8 +97,105 @@ def install_cases(srv, tmp):
     except RuntimeError as e:
         check('KB' in str(e), 'flash cheia diz o motivo: %s' % e)
 
+def other_abi(img, id_, abi, header=True):
+    """the library image `img` with module `id_` made for another version of the interface: the ABI word of its
+    descriptor (and of its module header) changed, a parameter flag this Studio does not know set, the CRC redone"""
+    img = bytearray(img)
+    m = wvlib.Library.parse(img).find(id_)
+    at = bytes(img).index(struct.pack('<IiB', id_, -1, len(m.params))) - 8      # the entry: total, header size, id
+    size, hdr = struct.unpack_from('<II', img, at)
+    n = 0
+    while True:                                                 # "WVFX", abi: the header's, then the descriptor's
+        k = bytes(img).find(struct.pack('<II', wvlib.WVFX_MAGIC, wvlib.WVFX_ABI), at + hdr + n, at + size)
+        if k < 0:
+            break
+        n = k - at - hdr + 8
+        is_header = struct.unpack_from('<I', img, k + 32)[0] == 0xFFAA55AA      # module_magic, 0x24 into the header
+        if header or not is_header:
+            struct.pack_into('<I', img, k + 4, abi)
+    img[at + 24 + 21] |= 0x04                                   # the first parameter's f1
+    struct.pack_into('<I', img, 0x10, zlib.crc32(bytes(img[0x18:])))
+    return bytes(img), bytes(img[at:at + size])
+
+
+def other_abi_cases(tmp):
+    """a module of another ABI on the pedal: listed and kept byte for byte, the others installed and removed around it"""
+    elf = test_pack.module_elf(tmp)
+    if elf is None:
+        print('     (sem toolchain: outra ABI pulada)')
+        return
+    old, new = wvlib.describe(elf).id, 0x57030200
+    lib = wvlib.Library()
+    lib.add(elf, old, 'Old'); lib.add(elf, new, 'Newer')
+    whole = lib.pack()
+    check(wvlib.Library.parse(whole).pack() == whole, 'biblioteca comum: lida e regravada igual')
+
+    for header in (True, False):
+        img, entry = other_abi(whole, new, 2, header)
+        got = wvlib.Library.parse(img)
+        a, b = got.find(old), got.find(new)
+        check(len(got) == 2 and not a.problem and a.raw is None and a.state > 0, 'o módulo comum continua lido')
+        check(b.abi == 2 and b.problem == tr('py.lib_abi', abi=2) and b.name == 'Newer' and len(b.params) == len(a.params)
+              and b.state == b.buffer == 0, 'ABI 2 (%s) aparece com nome, parâmetros e motivo' % (
+                  'cabeçalho' if header else 'só o descritor'))
+        check(got.pack() == img, 'regravada igual, com o que o Studio não conhece')
+        try:
+            wvlib.Library().add(b.elf); check(False, 'instalar ABI 2 recusa')
+        except wvlib.AbiError as e:
+            check(e.abi == 2, 'instalar ABI 2 recusa')
+
+    api = webapp.Api()
+    fake = FakePedal(); api._pedal = fake
+    fake.lib = wvlib.Library.parse(img)
+    r = api.library()
+    view = {m['id']: m for m in r['modules']}
+    check(view[new]['abi'] == 2 and view[new]['problem'] and not view[old]['problem'], 'a tela recebe o motivo')
+    json.dumps(r)
+    fake.library = lambda progress=None: wvlib.Library.parse(fake.writes[-1] if fake.writes else img)
+    api._lib_cache = None
+    r = api.remove_modules([old])
+    left = wvlib.Library.parse(fake.writes[-1])
+    check([m.id for m in left] == [new] and left.find(new).raw == entry, 'remover o outro deixa o ABI 2 intacto')
+    path = os.path.join(tmp, 'third.elf')
+    with open(path, 'wb') as f:
+        f.write(elf)
+    api._lib_cache = None
+    api.install_modules([path])
+    left = wvlib.Library.parse(fake.writes[-1])
+    check(len(left) == 2 and left.find(new).raw == entry, 'instalar outro deixa o ABI 2 intacto')
+    api._lib_cache = None
+    r = api.remove_modules([new])
+    check(new not in [m['id'] for m in r['modules']] and wvlib.Library.parse(fake.writes[-1]).find(new) is None,
+          'o ABI 2 pode ser removido')
+
+    # a preset that uses both, exported: the ABI 2 one is named, not packed (a pack with it would not open here)
+    src = test_pack.FakePedal(builtin={3: [0x57030001]})
+    src.lib = wvlib.Library.parse(img)
+    src.factory.add(2)
+    for n in (3, 5):
+        src.ir[n] = ('IR %d' % n, test_pack.ir_bytes(n))
+    src.clone[11] = ('Lead', test_pack.nam_capture(1))
+    for id_, kind in ((old, 'module'), (new, 'missing')):
+        src.store[0] = test_pack.preset_bytes(id_, 0x57030001, 0x57080999)
+        path = os.path.join(tmp, '%x.wvpack' % id_)
+        man = pack.export(src, 0, path)
+        m = next(m for m in man['modules'] if m['id'] == id_)
+        check(m['kind'] == kind and bool(m['name']) and bool(m.get('file')) == (kind == 'module') and pack.read(path),
+              'pacote: %s sai como %s e o pacote abre' % (m['name'], kind))
+
+    # broken in another way: no ABI to name, the reason still there
+    broken = bytearray(whole)
+    k = whole.index(struct.pack('<IiB', new, -1, len(a.params))) - 8
+    hdr, = struct.unpack_from('<I', whole, k + 4)
+    broken[k + hdr] = 0
+    struct.pack_into('<I', broken, 0x10, zlib.crc32(bytes(broken[0x18:])))
+    got = wvlib.Library.parse(broken)
+    check(got.find(new).abi is None and got.find(new).problem == tr('py.lib_not_elf') and got.pack() == bytes(broken),
+          'módulo quebrado não derruba a biblioteca')
+
+
 def main():
-    srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    srv =ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     srv.body, srv.elf, srv.fail, srv.slow = json.dumps(ENVELOPE).encode(), ELF, False, False
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     os.environ['WAVEOD_WVLIB_URL'] = 'http://127.0.0.1:%d' % srv.server_address[1]
@@ -142,6 +239,7 @@ def main():
 
         tmp = tempfile.mkdtemp(prefix='wvlib_')
         install_cases(srv, tmp)
+        other_abi_cases(tmp)
     finally:
         srv.shutdown()
         os.environ.pop('WAVEOD_WVLIB_URL', None)

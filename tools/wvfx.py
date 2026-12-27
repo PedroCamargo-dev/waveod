@@ -364,8 +364,11 @@ def show(a):
         sys.exit('%s: %s' % (a.lib, e))
     print('%s: %d modules' % (a.lib, len(library)))
     for m in library:
-        own = wvlib.describe(m.elf)
-        note = '' if (own.id, own.name) == (m.id, m.name) else '  (the module: %#010x %s)' % (own.id, own.name)
+        if m.problem:                               # another ABI, or damaged: only its entry is known
+            note = '  (%s)' % m.problem
+        else:
+            own = wvlib.describe(m.elf)
+            note = '' if (own.id, own.name) == (m.id, m.name) else '  (the module: %#010x %s)' % (own.id, own.name)
         print('  %-4s %#010x  %-20s %d parameters, module %d bytes%s' % (wvlib.MENU_TAGS[m.menu], m.id, m.name,
                                                                       len(m.params), len(m.elf), note))
 

@@ -4,6 +4,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- waveod Studio, Effects: a module on the pedal made for a newer version of the module format no longer hides the
+  others. It is listed with the reason and can be removed, and stays as it is when other modules are installed or
+  removed.
+
 - Settings has a new layout: the groups in a column at the left and the selected one's settings in a list beside it,
   one per row with its name and value in full, in place of large group cards on two pages with three settings at a
   time. Nothing has to be pushed to see the rest: the **MENU knob** walks through every setting, on into the next

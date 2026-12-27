@@ -144,6 +144,9 @@ python tools/wvfx.py show out/wvlib.bin
   `python tools/bench.py my_block.c --watch`. Nothing is written to the flash; the module runs from RAM.
 - **The Studio:** the Effects tab installs `.elf` files and removes modules. It reads the pedal's library,
   changes it and writes it whole (`studio/waveod_studio/wvlib.py`, also used by `tools/wvfx.py`).
+  It installs modules of its own `WVFX_ABI` only. A module already on the pedal that it cannot read (another ABI, a
+  damaged one) is listed with the reason and can be removed; its library entry is written back byte for byte when
+  other modules change. waveod Studio 0.6.0 and earlier refuse the whole library when it holds one.
 - **Emulator only:** `WAVEOD_EMU_WVLIB=LIB.bin python -m waveod_studio --emu FW.bin` starts the emulated pedal
   with a library in its flash.
 
