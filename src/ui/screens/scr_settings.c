@@ -795,7 +795,7 @@ static const uint8_t restorable[R_COUNT] = {
     [R_AUTO_CAB] = SET_AUTO_CAB, [R_STANDBY] = SET_STANDBY, [R_BRIGHTNESS] = SET_BRIGHTNESS,
     [R_CURSOR] = SET_CURSOR, [R_LANGUAGE] = SET_LANGUAGE, [R_THEME] = SET_THEME, [R_BOOT_ANIM] = SET_BOOT_ANIM,
     [R_CAB_ENGINE] = SET_CAB_ENGINE, [R_SPILL] = SET_SPILL, [R_SCENE_EDIT] = SET_SCENE_EDIT,
-    [R_SCENE_VIEW] = SET_SCENE_VIEW,
+    [R_SCENE_VIEW] = SET_SCENE_VIEW, [R_STOMP_VIEW] = SET_STOMP_VIEW,
 };
 
 /* the settings as the flash has them (read into the caller's stack: no room to keep a copy) */

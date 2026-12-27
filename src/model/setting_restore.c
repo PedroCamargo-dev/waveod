@@ -22,6 +22,7 @@ static const struct {
     [SET_SPILL] = ST(spill),
     [SET_SCENE_EDIT] = ST(scene_manual),
     [SET_SCENE_VIEW] = ST(scene_view),
+    [SET_STOMP_VIEW] = ST(stomp_view),
     [SET_INPUT_LEVEL] = GL(input_level),
     [SET_INPUT_MODE] = GL(input_mode),
     [SET_AUX] = GL(aux_level),

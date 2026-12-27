@@ -30,6 +30,7 @@ void test_setting_restore(void)
         case SET_SPILL:        st.spill++; break;
         case SET_SCENE_EDIT:   st.scene_manual ^= 1; break;
         case SET_SCENE_VIEW:   st.scene_view = 2; break;
+        case SET_STOMP_VIEW:   st.stomp_view = 2; break;
         case SET_INPUT_LEVEL:  g.input_level = -7; break;
         case SET_INPUT_MODE:   g.input_mode = INPUT_LINE; break;
         case SET_AUX:          g.aux_level = 80; break;
