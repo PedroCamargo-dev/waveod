@@ -105,6 +105,7 @@
   "fw.settings.status_brightness": "Luminosità %d%%",
   "fw.settings.temp_max": "max %d °C",
   "fw.settings.save_failed": "Impossibile salvare le impostazioni",
+  "fw.settings.restored": "Valore salvato ripristinato",
   "fw.settings.about_title": "Info su questo pedale",
   "fw.settings.page": "Pagina %d",
   "fw.settings.note_general": "Uguali per ogni preset · salvate all'uscita",

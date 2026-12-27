@@ -105,6 +105,7 @@
   "fw.settings.status_brightness": "Brightness %d%%",
   "fw.settings.temp_max": "max %d °C",
   "fw.settings.save_failed": "Could not save the settings",
+  "fw.settings.restored": "Saved value restored",
   "fw.settings.about_title": "About this pedal",
   "fw.settings.page": "Page %d",
   "fw.settings.note_general": "The same for every preset · saved when you leave",

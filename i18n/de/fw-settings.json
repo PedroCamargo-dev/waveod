@@ -105,6 +105,7 @@
   "fw.settings.status_brightness": "Helligkeit %d%%",
   "fw.settings.temp_max": "max %d °C",
   "fw.settings.save_failed": "Einstellungen nicht gespeichert",
+  "fw.settings.restored": "Gespeicherter Wert wieder da",
   "fw.settings.about_title": "Über dieses Pedal",
   "fw.settings.page": "Seite %d",
   "fw.settings.note_general": "Für alle Presets · beim Verlassen gespeichert",

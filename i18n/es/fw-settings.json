@@ -105,6 +105,7 @@
   "fw.settings.status_brightness": "Brillo %d%%",
   "fw.settings.temp_max": "máx %d °C",
   "fw.settings.save_failed": "No se pudo guardar la configuración",
+  "fw.settings.restored": "Valor guardado restaurado",
   "fw.settings.about_title": "Acerca de este pedal",
   "fw.settings.page": "Página %d",
   "fw.settings.note_general": "Para todos los presets · se guardan al salir",
