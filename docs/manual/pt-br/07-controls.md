@@ -229,7 +229,8 @@ Quando ela está ligada, as linhas são `Press` (a primeira função) e `Second`
   nesse footswitch ele volta sozinho para a primeira função: `Off`, `5 s`, `10 s`, `15 s`, `30 s` ou `60 s`.
   Toque na linha para ir ao próximo valor. A tela diz `A: first function` quando isso acontece. Ele segue o ajuste da
   segunda função: com `On in this preset` o intervalo é do preset; com `Same as every preset` vale o definido para
-  todos os presets (a linha o mostra, e tocar nela diz onde mudar). Manter o footswitch pressionado conta como usá-lo.
+  todos os presets (a linha o mostra, e tocar nela diz onde mudar). Manter o footswitch
+  pressionado ou tocar no cartão dele conta como uma pisada.
 - A função em que um footswitch está continua a mesma quando você troca de preset.
 
 Só **A** a **D**, **BANK −** e **BANK +** têm esta linha e as seguintes. Editando todos os presets, o painel oferece

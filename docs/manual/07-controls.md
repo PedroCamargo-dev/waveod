@@ -228,7 +228,7 @@ When it is on, the rows are `Press` (the first function) and `Second` (the secon
   the line to go to the next value. The screen says `A: first function` when it happens. It follows the second
   function's setting: with `On in this preset` the interval belongs to the preset; with `Same as every preset` it is
   the one set for every preset (the line shows it, and tapping it says where to change it). Holding the footswitch
-  counts as using it.
+  or touching its card counts as stepping on it.
 
 Only **A** to **D**, **BANK −** and **BANK +** have this line and the next ones. While editing every preset, the sheet
 offers `Off` and `On`.

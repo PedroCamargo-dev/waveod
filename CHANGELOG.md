@@ -23,7 +23,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   the Stomp home's `Chain` view.
 
 - Footswitch second function: Auto off. An ALTERNATE footswitch switched to its second function goes back to the
-  first by itself 5, 10, 15, 30 or 60 s after it was last stepped on (Off = stays until held). The line
+  first by itself 5, 10, 15, 30 or 60 s after it was last used: stepped on, its card touched, or CTRL 1-4 from
+  MIDI or an external footswitch (Off = stays until held). The line
   Auto off of the key's screen (and waveod Studio's controls editor) follows the second function's setting: the
   preset's own with On in this preset, every preset's with Same as every preset. Stored at the end of the control
   table (one byte per key), so earlier firmware reads the rest as before. See

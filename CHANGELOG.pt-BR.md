@@ -24,7 +24,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   é uma peça só, compartilhada com a visualização `Chain` da tela inicial do modo Stomp.
 
 - Segunda função do footswitch: Auto off. Um footswitch ALTERNATE na segunda função volta sozinho para a primeira
-  5, 10, 15, 30 ou 60 s depois da última pisada (Off = fica até você segurar). A linha Auto off da tela
+  5, 10, 15, 30 ou 60 s depois do último uso: uma pisada, um toque no cartão, ou CTRL 1-4 por MIDI ou por um
+  footswitch externo (Off = fica até você segurar). A linha Auto off da tela
   da tecla (e do editor de controles do waveod Studio) segue o ajuste da segunda função: o do próprio preset com
   On in this preset, o de todos os presets com Same as every preset. Guardado no fim da tabela de controles (um
   byte por tecla), então o firmware anterior lê o resto como antes. Veja

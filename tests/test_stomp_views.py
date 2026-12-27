@@ -12,7 +12,9 @@ What it checks:
   - the GLOBAL row: three values that wrap round (turning past CHAIN is CARDS again, and back);
   - the chain only shows on CHAIN (a tap or a hold on it changes nothing) while the badges take touches (a tap = the
     block's screen), and the grid follows a footswitch that switches its block;
-  - the views built again and again (each time the setting changes) leave the UI heap as they found it.
+  - the views built again and again (each time the setting changes) leave the UI heap as they found it;
+  - a second function's Auto off (src/ui/footswitch.c) counts from the footswitch's last use, however it is pressed:
+    stepped on, a touch on its card, CTRL 1-4 (MIDI CC 71-74).
 """
 import argparse
 import os
@@ -31,6 +33,7 @@ W, H = 480, 272
 TOP = 44                                            # the top bar (UI_TOPBAR_H): its meters move, left out
 IMAGES = os.path.join(ROOT, 'docs', 'manual', 'images')
 SHOTS = os.path.join(ROOT, 'docs', 'manual', 'shots', '02-playing-live.txt')
+SHOTS_CONTROLS = os.path.join(ROOT, 'docs', 'manual', 'shots', '07-controls.txt')
 
 # GLOBAL › page 2 › DISPLAY › its third row of settings: knob 1 is STOMP SCREEN
 NAV = 'wait:3000 press:GLOBAL wait:500 tap:437,22 wait:500 tap:87,170 wait:400 press:MENU wait:400 press:MENU wait:400'
@@ -47,6 +50,7 @@ ROUTES = {
 MAP_CELL1 = (112, 49, 171, 85)
 CARD_A = (12, 152, 120, 264)
 BADGE0 = (12, 49, 40, 73)
+NAME_A = (18, 172, 104, 194)                        # CARDS: the name of the function footswitch A plays
 
 failed = 0
 
@@ -125,11 +129,11 @@ class Sim:
         return self.run('%s turn:K1:%d wait:300 %s %s' % (NAV, v, STOMP, then), lang)
 
 
-def manual_line(name):
-    for line in open(SHOTS, encoding='utf-8-sig'):
+def manual_line(name, shots=SHOTS):
+    for line in open(shots, encoding='utf-8-sig'):
         if 'shot:' + name in line.split():
             return line.strip()
-    raise SystemExit('no shot %s in %s' % (name, SHOTS))
+    raise SystemExit('no shot %s in %s' % (name, shots))
 
 
 def test_every_view_draws(s):
@@ -202,6 +206,23 @@ def test_heap(s):
         check(abs(used[9] - used[0]) < 1024, 'the UI heap back where it started: %d -> %d' % (used[0], used[9]))
 
 
+def test_auto_off(s):
+    # the key's screen with A's second function (TAP) on, its Auto off at 5 s (the line tapped twice: chosen, then
+    # changed), then the stomp tab with A held: it plays the second function
+    second = manual_line('07_second_on', SHOTS_CONTROLS).split(' shot:07_second_on')[0]
+    start = second + ' tap:200,161 wait:400 tap:200,161 wait:400 ' + STOMP + ' hold:A:2300 wait:2500 shot:on '
+    code, _, sh = s.run(start + 'wait:1500 shot:a4 wait:1700 shot:a6')
+    ok = code == 0 and len(sh) == 3
+    check(ok and differs(sh['on'], sh['a4'], NAME_A) == 0, 'auto off: 4 s without a press, the second function still')
+    check(ok and differs(sh['on'], sh['a6'], NAME_A) > 0, 'auto off: past 5 s, the first function again')
+    for how, press in (('stepped on', 'press:A'), ('its card touched', 'tap:60,215'), ('CTRL 1 (CC 71)', 'cc:71:127')):
+        code, _, sh = s.run(start + ('wait:1500 %s ' % press) * 4 + 'wait:500 shot:used wait:5500 shot:idle')
+        ok = code == 0 and len(sh) == 3
+        check(ok and differs(sh['on'], sh['used'], NAME_A) == 0,
+              'auto off: %s every 1.5 s, the second function still after 8 s' % how)
+        check(ok and differs(sh['on'], sh['idle'], NAME_A) > 0, 'auto off: %s, then 5 s without: the first again' % how)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sim', default=wvbuild.SIM)
@@ -214,6 +235,7 @@ def main():
         test_global_row(s)
         test_touch(s)
         test_heap(s)
+        test_auto_off(s)
     print('%d failed' % failed)
     return 1 if failed else 0
 
