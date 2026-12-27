@@ -845,13 +845,13 @@ SDRAM_FUNC int control_holds(const struct control *l)
     return stateful(l) || l->action == CA_MOD;
 }
 
-SDRAM_FUNC int control_find_block(const struct rig *r, int key, int slot, int hold)
+SDRAM_FUNC int control_find_block(const struct rig *r, int key, int slot, int hold, int value)
 {
     const struct preset_controls *c = &r->preset.controls;
     int every = CK_EVERY_MODE(key);
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
-        if (l->key == key && l->action == CA_BLOCK && l->slot == slot &&
+        if (l->key == key && l->action == CA_BLOCK && l->slot == slot && !(CONTROL_EXACT(l) && l->curve != value) &&
             (every || ((l->modes & CM_STOMP) && (l->when == CW_HOLD) == (hold != 0))))
             return i;
     }

@@ -183,8 +183,11 @@ void ui_midi_control(int cc, int value)
 {
     struct ui_ctx *ui = ui_context();
     struct rig *r = ui->rig;
-    ui->last_cc = (uint8_t)cc;
-    ui->last_cc_value = (uint8_t)value;
+    ui->cc_value = (uint8_t)value;
+    if (value || ui->last_cc != cc) {
+        ui->last_cc = (uint8_t)cc;
+        ui->last_cc_value = (uint8_t)value;
+    }
     if (ui->learned_cc && cc_listened(ui, cc))
         return;
     if (ui->learned && CK_MIDI_CC_OK(cc) && !boot_running()) {
