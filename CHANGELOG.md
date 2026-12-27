@@ -30,6 +30,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   table (one byte per key), so earlier firmware reads the rest as before. See
   [The second function](docs/manual/07-controls.md#the-second-function).
 
+- The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,
