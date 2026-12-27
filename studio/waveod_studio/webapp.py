@@ -1172,8 +1172,8 @@ class Api:
         def go(p, prog):
             lib = self._lib_now(p, prog)
             for elf in elfs:
-                try:
-                    lib.add(elf)
+                try:                                # refused before anything is written
+                    WL.check_protocol(lib.add(elf), (self._info or {}).get('protocol'))
                 except WL.LibraryError as e:
                     raise RuntimeError(str(e)) from None
             p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
@@ -1826,6 +1826,10 @@ class Api:
             except BN.BuildError as e:
                 return dict(status=-100, status_text=tr('py.bench_not_built'), error=str(e), log=e.log, modified=modified)
             m = WL.describe(elf)
+            try:
+                WL.check_protocol(m, (self._info or {}).get('protocol'))
+            except WL.LibraryError as e:
+                raise RuntimeError(str(e)) from None
             for q in m.params:
                 if q['knob'] < BN.KNOBS:
                     knobs[q['knob']] = q['default']

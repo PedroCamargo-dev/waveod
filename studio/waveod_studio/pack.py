@@ -564,9 +564,13 @@ def apply(pedal, pk, index, choices=None, progress=None, library=None):
     lib = None
     if mods:
         lib = wvlib.Library(list(t['library'].modules) if t['library'] is not None else [])     # the cached one kept
+        protocol = pedal.info()['protocol']
         for it in mods:
             m = next(x for x in pk.manifest['modules'] if x['id'] == it['src'])
-            lib.add(pk.data(m))
+            try:
+                wvlib.check_protocol(lib.add(pk.data(m)), protocol)
+            except wvlib.LibraryError as e:         # nothing is written yet
+                raise PackError(str(e)) from None
         pedal.write_library(lib.pack())
         for _ in mods:
             step()

@@ -1,6 +1,6 @@
 """O cliente do wvlib (wvstore) contra um servidor HTTP local: lista, download e erros, e o `webapp.Api` que
 pré-visualiza e instala um efeito no pedal (um pedal de Python). Sem internet."""
-import json, os, struct, sys, tempfile, threading, time, zlib
+import json, os, struct, subprocess, sys, tempfile, threading, time, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from waveod_studio import i18n, pack, protocol as P, webapp, wvlib, wvstore  # noqa: E402
@@ -131,44 +131,44 @@ def other_abi_cases(tmp):
     check(wvlib.Library.parse(whole).pack() == whole, 'biblioteca comum: lida e regravada igual')
 
     for header in (True, False):
-        img, entry = other_abi(whole, new, 2, header)
+        img, entry = other_abi(whole, new, 3, header)
         got = wvlib.Library.parse(img)
         a, b = got.find(old), got.find(new)
         check(len(got) == 2 and not a.problem and a.raw is None and a.state > 0, 'o módulo comum continua lido')
-        check(b.abi == 2 and b.problem == tr('py.lib_abi', abi=2) and b.name == 'Newer' and len(b.params) == len(a.params)
-              and b.state == b.buffer == 0, 'ABI 2 (%s) aparece com nome, parâmetros e motivo' % (
+        check(b.abi == 3 and b.problem == tr('py.lib_abi', abi=3) and b.name == 'Newer' and len(b.params) == len(a.params)
+              and b.state == b.buffer == 0, 'ABI 3 (%s) aparece com nome, parâmetros e motivo' % (
                   'cabeçalho' if header else 'só o descritor'))
         check(got.pack() == img, 'regravada igual, com o que o Studio não conhece')
         try:
-            wvlib.Library().add(b.elf); check(False, 'instalar ABI 2 recusa')
+            wvlib.Library().add(b.elf); check(False, 'instalar ABI 3 recusa')
         except wvlib.AbiError as e:
-            check(e.abi == 2, 'instalar ABI 2 recusa')
+            check(e.abi == 3, 'instalar ABI 3 recusa')
 
     api = webapp.Api()
     fake = FakePedal(); api._pedal = fake
     fake.lib = wvlib.Library.parse(img)
     r = api.library()
     view = {m['id']: m for m in r['modules']}
-    check(view[new]['abi'] == 2 and view[new]['problem'] and not view[old]['problem'], 'a tela recebe o motivo')
+    check(view[new]['abi'] == 3 and view[new]['problem'] and not view[old]['problem'], 'a tela recebe o motivo')
     json.dumps(r)
     fake.library = lambda progress=None: wvlib.Library.parse(fake.writes[-1] if fake.writes else img)
     api._lib_cache = None
     r = api.remove_modules([old])
     left = wvlib.Library.parse(fake.writes[-1])
-    check([m.id for m in left] == [new] and left.find(new).raw == entry, 'remover o outro deixa o ABI 2 intacto')
+    check([m.id for m in left] == [new] and left.find(new).raw == entry, 'remover o outro deixa o ABI 3 intacto')
     path = os.path.join(tmp, 'third.elf')
     with open(path, 'wb') as f:
         f.write(elf)
     api._lib_cache = None
     api.install_modules([path])
     left = wvlib.Library.parse(fake.writes[-1])
-    check(len(left) == 2 and left.find(new).raw == entry, 'instalar outro deixa o ABI 2 intacto')
+    check(len(left) == 2 and left.find(new).raw == entry, 'instalar outro deixa o ABI 3 intacto')
     api._lib_cache = None
     r = api.remove_modules([new])
     check(new not in [m['id'] for m in r['modules']] and wvlib.Library.parse(fake.writes[-1]).find(new) is None,
-          'o ABI 2 pode ser removido')
+          'o ABI 3 pode ser removido')
 
-    # a preset that uses both, exported: the ABI 2 one is named, not packed (a pack with it would not open here)
+    # a preset that uses both, exported: the ABI 3 one is named, not packed (a pack with it would not open here)
     src = test_pack.FakePedal(builtin={3: [0x57030001]})
     src.lib = wvlib.Library.parse(img)
     src.factory.add(2)
@@ -192,6 +192,75 @@ def other_abi_cases(tmp):
     got = wvlib.Library.parse(broken)
     check(got.find(new).abi is None and got.find(new).problem == tr('py.lib_not_elf') and got.pack() == bytes(broken),
           'módulo quebrado não derruba a biblioteca')
+
+
+def wide_cases(tmp):
+    """blocks of more than 15 parameters (ABI 2): built as such, refused where the pedal's firmware is from before"""
+    src = os.path.join(test_pack.WAVEOD, 'tests', 'wide_block.c')
+    out = os.path.join(tmp, 'wide.elf')
+    r = subprocess.run([sys.executable, os.path.join(test_pack.WAVEOD, 'tools', 'wvfx.py'), 'build', src, '-o', out],
+                       capture_output=True, text=True)
+    if r.returncode:
+        print('     (sem toolchain: 32 parâmetros pulados)')
+        return
+    with open(out, 'rb') as f:
+        elf = f.read()
+    m, small = wvlib.describe(elf), wvlib.describe(test_pack.module_elf(tmp))
+    check(m.abi == 2 and len(m.params) == 32 and max(q['knob'] for q in m.params) == 31, '32 parâmetros: módulo de ABI 2')
+    check(small.abi == 1, 'até 15 parâmetros: continua ABI 1')
+    lib = wvlib.Library()
+    lib.add(test_pack.module_elf(tmp)); lib.add(elf)
+    got = wvlib.Library.parse(lib.pack())
+    check(got.find(m.id).abi == 2 and not got.find(m.id).problem and got.pack() == lib.pack(), 'na biblioteca, sem ressalvas')
+
+    # an ABI 1 header on it: more parameters than that ABI has
+    k, img = 0, bytearray(elf)
+    while (k := bytes(img).find(struct.pack('<II', wvlib.WVFX_MAGIC, 2), k)) >= 0:
+        struct.pack_into('<I', img, k + 4, 1)
+    try:
+        wvlib.describe(bytes(img)); check(False, '32 parâmetros em ABI 1 recusa')
+    except wvlib.LibraryError as e:
+        check('15' in str(e), '32 parâmetros em ABI 1 recusa: %s' % e)
+
+    api = webapp.Api()
+    for proto, ok in ((30, False), (31, True)):
+        fake = FakePedal(); api._pedal = fake; api._lib_cache = None
+        api._info = dict(api._info or {}, protocol=proto)
+        try:
+            api.install_modules([out]); done = True
+        except (RuntimeError, wvlib.LibraryError) as e:
+            done, why = False, str(e)
+        check(done == ok and len(fake.writes) == ok, 'protocolo %d: %s' % (proto, 'instala' if ok else 'recusa sem gravar: ' + why))
+        fake = FakePedal(); api._pedal = fake; api._lib_cache = None
+        small_path = os.path.join(tmp, 'small.elf')
+        with open(small_path, 'wb') as f:
+            f.write(test_pack.module_elf(tmp))
+        api.install_modules([small_path])
+        check(len(fake.writes) == 1, 'protocolo %d: o de ABI 1 instala' % proto)
+
+    # in a pack
+    src = test_pack.FakePedal(builtin={3: [0x57030001]})
+    src.lib = wvlib.Library.parse(lib.pack())
+    src.factory.add(2)
+    for n in (3, 5):
+        src.ir[n] = ('IR %d' % n, test_pack.ir_bytes(n))
+    src.clone[11] = ('Lead', test_pack.nam_capture(1))
+    pr = pack.WP.Preset.decode(test_pack.preset_bytes(m.id, 0x57030001, 0x57080999))
+    pr.chunks = [(t, b[:2] + bytes([m.menu]) + b[3:] if t == pack.WP.SLOT and b[0] == 4 else b) for t, b in pr.chunks]
+    src.store[0] = pr.encode()
+    path = os.path.join(tmp, 'wide.wvpack')
+    man = pack.export(src, 0, path)
+    check(next(x['kind'] for x in man['modules'] if x['id'] == m.id) == 'module', 'pacote: leva o módulo de 32 parâmetros')
+    pk = pack.read(path)
+    for proto, ok in ((30, False), (31, True)):
+        dst = test_pack.FakePedal(builtin={3: [0x57030001]})
+        dst.info = lambda proto=proto: dict(protocol=proto, version='test')
+        dst.factory.add(2)
+        try:
+            pack.apply(dst, pk, 9, {'module:%08x' % m.id: 'install'}); done = True
+        except pack.PackError as e:
+            done = False
+        check(done == ok and bool(dst.writes) == ok, 'pacote, protocolo %d: %s' % (proto, 'instala' if ok else 'recusa sem gravar'))
 
 
 def main():
@@ -240,6 +309,7 @@ def main():
         tmp = tempfile.mkdtemp(prefix='wvlib_')
         install_cases(srv, tmp)
         other_abi_cases(tmp)
+        wide_cases(tmp)
     finally:
         srv.shutdown()
         os.environ.pop('WAVEOD_WVLIB_URL', None)
