@@ -293,6 +293,10 @@ it read and play as they did. Firmware from before it (protocol 29) and the orig
 with a second function's: it never runs at the wrong value there, but a preset saved on that firmware loses it. The
 Studio offers it to a pedal of protocol 30 on. On the pedal the value starts at the last one received from that CC.
 
+The CC's own screen has the value too, on the pedal (the `CC value` card, knob 2) and in the Studio: All, as every link
+is unless told otherwise, or one. It is the picked chip's, else that of all the CC's links (Several when they differ:
+nothing is changed then). Chosen before the CC has a link, it is what its first link gets.
+
 A MIDI out link sends on both MIDI outputs (TRS and USB), on its own channel:
 - from a footswitch, a CC is a state like a block: a press flips it (ON value, then OFF), WHILE DOWN holds it at ON
   while down, and with the key's blocks or parameters it follows them; the LED shows it. A program change is sent

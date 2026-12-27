@@ -326,7 +326,8 @@ With one or two footswitches in the EXP 2 jack ([The EXP 2 jack](#the-exp-2-jack
 ![A MIDI CC's screen](images/07_midi_cc.png)
 
 Tap `MIDI` on the map, or a control change's row in the list view. The screen is named after the control change
-(`MIDI CC 1`), says `In every mode`, and has one row, `Moves`. The card at the bottom, `Controller`, is the number.
+(`MIDI CC 1`), says `In every mode`, and has one row, `Moves`. The cards at the bottom are the number, `Controller`, and
+the value it acts at, `CC value`: `All` unless you choose one ([Only at one value](#only-at-one-value)).
 
 | Control | What it does |
 |---|---|
@@ -703,7 +704,12 @@ CC 0, 68 and 69 cannot have actions.
 #### Only at one value
 
 Turn on `Only at one value` on an action of a MIDI CC to make it act only when the CC arrives with one exact value, such
-as CC 20 with value 5. Any other value does nothing to that action.
+as CC 20 with value 5. Any other value does nothing to that action. Every action starts at `All`: it follows every value.
+
+The quickest way is the CC's own screen: turn **Knob 2** at `CC value`, or tap it for the value received last from that
+CC (tap again: `All`). With the cursor on an action it is that action's value, else that of all of them (`Several`: they
+differ, so choose an action first). You can choose it before adding the first action. The switch below is the same
+setting on the action's own screen.
 
 - The value starts as the last one received from that CC, or 127. Change it at `CC value`: tap it and turn the MENU
   knob, or drag it sideways. For a knob or a MIDI message, turn knob 3.

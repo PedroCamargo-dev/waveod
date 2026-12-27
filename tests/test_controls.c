@@ -736,6 +736,39 @@ static void test_midi_links(void)
 
 /* a MIDI CC's links for one value (CW_VALUE): they act each time that value arrives and at no other, beside links that
    follow the CC; the format keeps the value, an older firmware (when <= CW_MOMENT) drops the link */
+/* a CC's link as every version before CW_VALUE wrote it: every value of the CC acts, after loading too */
+static void test_midi_every_value(void)
+{
+    static struct rig r;
+    static struct preset q;
+    static uint8_t buf[4096];
+    memset(&r, 0, sizeof r);
+    rig_init(&r, RIG_AVOID_NONE);
+    rig_load(&r, 0);
+    int slot = 0;
+    while (slot < PRESET_SLOTS - 1 && !rig_slot_used(&r, slot))
+        slot++;
+    struct preset_controls *c = &r.preset.controls;
+    for (int curve = 0; curve < CC_COUNT; curve++) {
+        struct control l = { .key = CK_MIDI + 20, .modes = CM_ALL, .action = CA_BLOCK, .slot = (int8_t)slot,
+                             .curve = (uint8_t)curve };
+        c->count = 0;
+        preset_control_add(c, &l);
+        int n = wvp_encode(&r.preset, buf, sizeof buf);
+        CHECK(n > 0 && wvp_decode(buf, (unsigned)n, &q) == 0 && q.controls.count == 1 &&
+              q.controls.c[0].when == CW_PRESS && q.controls.c[0].curve == curve && !CONTROL_EXACT(&q.controls.c[0]),
+              "an old CC link of curve %d loads as it was", curve);
+        *c = q.controls;
+        int acted = 0, right = 0;
+        for (int v = 0; v < 128; v++) {
+            rig_set_on(&r, slot, v < 64);
+            acted += control_midi(&r, 20, v, run, 0);
+            right += (r.preset.slot[slot].on != 0) == (v >= 64);
+        }
+        CHECK(acted == 128 && right == 128, "it acts at every value: %d, right %d of 128", acted, right);
+    }
+}
+
 static void test_midi_exact(void)
 {
     static struct rig r;
@@ -2087,6 +2120,7 @@ void test_controls(void)
     test_pedal_response();
     test_block_toggle();
     test_midi_links();
+    test_midi_every_value();
     test_midi_exact();
     test_global();
     test_alt();

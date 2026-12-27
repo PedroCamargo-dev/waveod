@@ -481,6 +481,7 @@
         {@render keyRow(w, r, !ctl.isGlobal)}
       {/each}
     </div>
+    {#if C.isMidi(key)}{@render ccValue()}{/if}
     {#if hint}<p class="hint">{hint}</p>{/if}
     {#if isFs || key === C.EXP1A}
       <div class="lines">
@@ -823,6 +824,28 @@
   {/if}
 {/snippet}
 
+<!-- a MIDI CC's screen: the value its picked action (none picked: all of them) acts at -->
+{#snippet ccValue()}
+  {@const v = ctl.ccValue}
+  {@const old = !studio.canExact && typeof v !== 'number'}
+  <div class="ccvalue">
+    <span class="klabel">{t('ctl.exact_value')}</span>
+    <div class="segs wide" role="radiogroup" aria-label={t('ctl.exact_value')}>
+      <button role="radio" aria-checked={v === null} class:on={v === null} disabled={v === 'several'}
+              onclick={() => ctl.setCcValue(null)}>{t('ctl.value_all')}</button>
+      <button role="radio" aria-checked={typeof v === 'number'} class:on={typeof v === 'number'} disabled={old || v === 'several'}
+              onclick={() => { if (typeof v !== 'number') ctl.setCcValue(127); }}>{t('ctl.value_one')}</button>
+    </div>
+    {#if typeof v === 'number'}
+      <div class="cells">{@render valueCell(t('ctl.exact_value'), `${v}`, 0, 127, 1, v, (n) => ctl.setCcValue(n))}</div>
+    {:else if v === 'several'}
+      <p class="hint">{t('ctl.value_several')}</p>
+    {:else if old}
+      <p class="hint">{t('ctl.value_old')}</p>
+    {/if}
+  </div>
+{/snippet}
+
 <!-- a MIDI CC's action: at every value of the CC, or only at the one set here -->
 {#snippet exactRow()}
   {#if l && here && C.isMidi(l.key) && (studio.canExact || exact)}
@@ -1134,6 +1157,10 @@
   .toggle.on { background: var(--accent-bg); }
   .toggle.on::after { transform: translateX(18px); background: var(--accent); }
   .cells { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ccvalue { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .ccvalue .klabel { flex: none; }
+  .ccvalue .segs { background: var(--raised); }
+  .ccvalue .segs button:disabled { opacity: 0.5; cursor: default; }
   .cell {
     flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border-radius: 12px;
     background: var(--surface); text-align: left;

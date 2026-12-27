@@ -329,7 +329,8 @@ Com um ou dois footswitches no jack EXP 2 ([O jack EXP 2](#o-jack-exp-2)), abra-
 ![A tela de um CC MIDI](../images/07_midi_cc.png)
 
 Toque em `MIDI` no mapa, ou na linha de um control change na visualização em lista. A tela tem o nome do control
-change (`MIDI CC 1`), diz `In every mode` e tem uma linha, `Moves`. O cartão de baixo, `Controller`, é o número.
+change (`MIDI CC 1`), diz `In every mode` e tem uma linha, `Moves`. Os cartões de baixo são o número, `Controller`, e o
+valor em que ele age, `CC value`: `All` até você escolher um ([Só em um valor](#só-em-um-valor)).
 
 | Controle | O que faz |
 |---|---|
@@ -712,7 +713,12 @@ ou a um knob. O CC 0, o 68 e o 69 não podem ter ações.
 #### Só em um valor
 
 Ligue `Only at one value` em uma ação de um CC MIDI para ela agir só quando o CC chega com um valor exato, como o CC 20
-com valor 5. Qualquer outro valor não faz nada com essa ação.
+com valor 5. Qualquer outro valor não faz nada com essa ação. Toda ação começa em `All`: ela segue todos os valores.
+
+O jeito mais rápido é a própria tela do CC: gire o **knob 2** em `CC value`, ou toque nele para usar o último valor que
+chegou desse CC (outro toque: `All`). Com o cursor em uma ação, é o valor dela; senão, o de todas (`Several`: elas têm
+valores diferentes, então escolha uma ação antes). Dá para escolher antes de criar a primeira ação. A chave abaixo é o
+mesmo ajuste na tela da própria ação.
 
 - O valor começa no último que chegou desse CC, ou em 127. Mude em `CC value`: toque nele e gire o knob MENU, ou arraste
   para os lados. Em um knob ou uma mensagem MIDI, gire o knob 3.
