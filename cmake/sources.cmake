@@ -268,4 +268,4 @@ set(WAVEOD_TEST_SOURCES
 )
 
 # the files that show the version (cmake/version.cmake)
-set(WAVEOD_VERSION_SOURCES editor/wv_msgs.c ui/screens/scr_settings.c)
+set(WAVEOD_VERSION_SOURCES editor/wv_msgs.c ui/screens/scr_menu.c ui/screens/scr_settings.c)

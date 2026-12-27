@@ -2,6 +2,10 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
+## Unreleased
+
+- A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,
