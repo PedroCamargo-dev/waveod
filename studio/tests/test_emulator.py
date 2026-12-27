@@ -861,7 +861,7 @@ def global_screen(p):
 
 
 def stomp_view(p):
-    """setting 120 (settings.stomp_view): the STOMP tab's view, 0 cards, 1 cards + badges, 2 chain"""
+    """setting 51 (settings.stomp_view): the STOMP tab's view, 0 cards, 1 cards + badges, 2 chain"""
     s = p.settings()
     v = s.get('stomp_view')
     check(v is not None and (v['min'], v['max'], v['step'], v['ro']) == (0, 2, 1, False) and v['value'] == 0,

@@ -54,16 +54,16 @@ enum wv_setting {
     WS_BOOT_ANIM_OFF,                       /* 47, the last one before the system's: 1 = no start-up animation */
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
+    /* waveod's again, after the system's */
+    WS_STOMP_VIEW = 51,                     /* the stomp tab's view (settings.stomp_view) */
     /* the global EQ: WS_EQ + enum eq_param */
     WS_EQ = 64,
     /* each jack's own volume: WS_IO_VOL + enum io_jack (after the EQ's 64..94) */
     WS_IO_VOL = 96,
-    /* apart from the settings above: no id is left between them and the system's */
-    WS_STOMP_VIEW = 120,                    /* the stomp tab's view (settings.stomp_view) */
 };
 
-_Static_assert(WS_BOOT_ANIM_OFF < WS_CPU_TEMP, "waveod's settings ran into the system's: go on from 51");
-_Static_assert(WS_STOMP_VIEW == 120, "studio/waveod_studio/protocol.py names it 120");
+_Static_assert(WS_BOOT_ANIM_OFF < WS_CPU_TEMP, "waveod's settings ran into the system's: go on from 52");
+_Static_assert(WS_STOMP_VIEW < WS_EQ, "waveod's settings ran into the global EQ's");
 
 #define RO 1                                /* flags: read only (set on the pedal: the calibration) */
 

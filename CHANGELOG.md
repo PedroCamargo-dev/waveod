@@ -15,7 +15,7 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   on the Presets home screen) or `Chain` (the chain drawn as on the chain screen, with each effect's name, what the
   pairs **A + B**, **B + C**, **C + D** do, then **A**, **B** and **C** / **D** cut in two under **BANK −** /
   **BANK +**). On `Chain` the chain only shows. Stored after the other settings (older records read as `Cards`);
-  setting 120 for waveod Studio, which shows it in Global › Display. See
+  setting 51 for waveod Studio, which shows it in Global › Display. See
   [The Stomp screen's views](docs/manual/02-playing-live.md#the-stomp-screens-views).
 
 - Scenes home, `Chain` and `Chain + bank` views: the chain map's **IN** end is as narrow as it should be (it came

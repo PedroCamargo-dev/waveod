@@ -15,7 +15,7 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   abaixo da barra superior, como na tela inicial do modo Presets) ou `Chain` (a cadeia desenhada como na tela da
   cadeia, com o nome de cada efeito, o que os pares **A + B**, **B + C**, **C + D** fazem, e então **A**, **B** e
   **C** / **D** cortados em dois sob **BANK −** / **BANK +**). Em `Chain` a cadeia é só para ver. Guardado depois dos
-  outros ajustes (registros antigos são lidos como `Cards`); ajuste 120 para o waveod Studio, que o mostra em
+  outros ajustes (registros antigos são lidos como `Cards`); ajuste 51 para o waveod Studio, que o mostra em
   Global › Display. Veja
   [As visualizações da tela Stomp](docs/manual/pt-br/02-playing-live.md#as-visualizações-da-tela-stomp).
 
