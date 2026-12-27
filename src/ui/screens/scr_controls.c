@@ -646,9 +646,12 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
         dot = theme_menu_color(r->preset.slot[l->slot].menu);
     if (l->action == CA_BLOCK) {
         ui_slot_name(ui, l->slot, name, ns);
-        lv_snprintf(what, ws, "%s", T(CK_IS_PEDAL(l->key) ? (l->arg ? MSG_CTLKEY_ON_MOVE : MSG_CTLKEY_WITH_GROUP)
-                                                         : l->arg == CB_TOGGLE ? MSG_CTLKEY_FLIP
-                                                         : l->arg ? MSG_CTLKEY_OFF_ON : MSG_CTLKEY_ON_OFF));
+        if (CONTROL_EXACT(l) && l->arg != CB_TOGGLE)
+            lv_snprintf(what, ws, "%s", T(l->arg ? MSG_CTLKEY_EXACT_OFF : MSG_CTLKEY_EXACT_ON));
+        else
+            lv_snprintf(what, ws, "%s", T(CK_IS_PEDAL(l->key) ? (l->arg ? MSG_CTLKEY_ON_MOVE : MSG_CTLKEY_WITH_GROUP)
+                                                             : l->arg == CB_TOGGLE ? MSG_CTLKEY_FLIP
+                                                             : l->arg ? MSG_CTLKEY_OFF_ON : MSG_CTLKEY_ON_OFF));
     } else if (l->action == CA_PARAM) {
         struct rig_param p;
         if (control_param_index(r, l, &p) >= 0) {
@@ -656,7 +659,9 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
             lv_snprintf(name, ns, "%s", p.def.name);
             param_format(&p.def, l->off, 0, lo, sizeof lo);
             param_format(&p.def, l->on, 0, hi, sizeof hi);
-            if (CK_SWEEPS(l->key) && l->curve != CC_LINEAR)     /* a pedal's or a CC's curve */
+            if (CONTROL_EXACT(l))
+                lv_snprintf(what, ws, "%s", hi);
+            else if (CK_SWEEPS(l->key) && l->curve != CC_LINEAR)     /* a pedal's or a CC's curve */
                 lv_snprintf(what, ws, "%s \xC2\xBB %s \xC2\xB7 %s", lo, hi, T(curve_names[l->curve % CC_COUNT]));
             else
                 lv_snprintf(what, ws, "%s \xC2\xBB %s", lo, hi);
@@ -676,6 +681,8 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
         lv_snprintf(ch, sizeof ch, T(MSG_CTLKEY_CHANNEL), (l->slot & 15) + 1);
         if (l->flags & CF_PC)
             lv_snprintf(what, ws, "%s", ch);
+        else if (CONTROL_EXACT(l))
+            lv_snprintf(what, ws, "%d \xC2\xB7 %s", (int)l->on, ch);
         else                                        /* a CC: its two values, as the destination screen sets them */
             lv_snprintf(what, ws, "%d \xC2\xBB %d \xC2\xB7 %s", (int)l->off, (int)l->on, ch);
     } else if (l->action == CA_MOD) {
@@ -688,6 +695,11 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
     }
     if (l->when == CW_MOMENT && !CK_SWEEPS(l->key))     /* a function, a scene, a PC: once on the way down */
         lv_snprintf(what, ws, "%s", T(control_holds(l) ? MSG_MODS_WHEN_MOMENT : MSG_CTLKEY_RIGHT_AWAY));
+    if (CONTROL_EXACT(l)) {                             /* the CC's value first: "= 5 · on" */
+        char does[64];
+        lv_snprintf(does, sizeof does, "%s", what);
+        lv_snprintf(what, ws, "= %d%s%s", l->curve, does[0] ? " \xC2\xB7 " : "", does);
+    }
     return dot;
 }
 

@@ -4,6 +4,11 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- MIDI: an action of a MIDI CC can act `Only at one value`, such as CC 20 with value 5, instead of at every value. One
+  CC number can so choose between many actions: blocks, knobs, scenes, functions, modulators and MIDI messages. On the
+  pedal and in waveod Studio (it needs this firmware). The actions made before work as they did; older firmware ignores
+  the new ones, and a preset saved there loses them.
+
 - Scenes home, `Chain + bank` view: a footswitch with a second function shows it (**F2**, its name and colour) while
   it plays it, and the card says what holding the footswitch does.
 

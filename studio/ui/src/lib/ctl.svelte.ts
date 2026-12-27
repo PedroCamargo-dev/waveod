@@ -609,7 +609,7 @@ class Ctl {
     if (!l) return;
     if (l.action === C.PARAM && l.slot === blk.slot && C.linkParam(l, this.blocks)?.knob === p.knob) return;
     C.setParam(l, blk, p, this.knobs[String(blk.slot)]);
-    if (l.curve > C.FAST) l.curve = C.LINEAR;
+    C.fixCurve(l);
   }
 
   takeScene(arg: number) { if (this.link) this.takeSimple(this.link, C.SCENE_ACT, -1, arg); }
@@ -620,13 +620,13 @@ class Ctl {
     const l = this.link;
     if (!l || (l.action === C.MIDI && C.isPc(l) === program)) return;
     C.setMidi(l, program);
-    if (l.curve > C.FAST) l.curve = C.LINEAR;
+    C.fixCurve(l);
   }
 
   private takeSimple(l: CtlLink, action: number, slot: number, arg: number) {
     if (!C.unset(l) && l.action === action && l.arg === arg && (action !== C.BLOCK || l.slot === slot)) return;
     C.setSimple(l, action, slot, arg);
-    if (l.curve > C.FAST) l.curve = C.LINEAR;
+    C.fixCurve(l);
     if (action === C.MOD_TRIG) this.trigger(l, arg);
   }
 
@@ -665,7 +665,14 @@ class Ctl {
     if (l && l.action === C.BLOCK && !C.isPedal(l.key)) l.arg = l.arg ? 0 : 1;
   }
 
-  setCurve(v: number) { if (this.link) this.link.curve = ((v % 3) + 3) % 3; }
+  setCurve(v: number) { if (this.link && !C.isExact(this.link)) this.link.curve = ((v % 3) + 3) % 3; }
+
+  /** Only at one value: a MIDI CC's action acts at one value of the CC, or at every value again */
+  flipExact() {
+    const l = this.link;
+    if (l && C.isMidi(l.key)) C.setExact(l, C.isExact(l) ? null : 127);
+  }
+  setExactValue(v: number) { if (this.link && C.isExact(this.link)) C.setExact(this.link, v); }
 
   /** the modulator's trigger links (indexes): what starts it */
   triggersOf(mod: number) {

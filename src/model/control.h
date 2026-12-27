@@ -149,8 +149,12 @@ int control_gates(const struct rig *r, int key, int mode);
 void control_exp(struct rig *r, int key, float pos, uint32_t now);
 
 /* MIDI control change cc (CK_MIDI_CC_OK) at value 0..127 received: its links act (CK_MIDI in preset_format.h); the
-   functions and scenes among them go to run. Returns how many acted (0: the CC keeps its fixed meaning). */
+   functions and scenes among them go to run. A link for one value (CONTROL_EXACT) acts each time that value arrives
+   and at no other. Returns how many acted. */
 int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx);
+
+/* MIDI key link l acts only at `value` of its CC, or (value < 0) at every value again, along a straight curve. */
+void control_set_exact(struct control *l, int value);
 
 /* Auto blocks of pedals left at the heel for AUTO_OFF_MS go off. Returns 1 when one did. */
 int control_exp_tick(struct rig *r, uint32_t now);

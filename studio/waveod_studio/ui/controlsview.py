@@ -483,12 +483,16 @@ class ControlsDialog:
             self._param_values(vals, l)
         elif l.action == C.MIDI:
             self._midi_values(vals, l)
+        elif l.exact:
+            self._cc_value(vals, 0, l)
         elif l.action == C.FN and not l.arg:
             tk.Label(vals, text='Escolha para onde a ligação vai (sem isso ela não é gravada).', font=F.small,
                      bg=T['card'], fg=T['muted']).pack(anchor='w')
 
     def _when_values(self, l):
         """(title, names, current) of the when / curve choice, or None"""
+        if l.exact:                             # a MIDI CC's link for one value: the value below, no curve
+            return None
         if C.sweeps(l.key):
             if l.action == C.PARAM or (l.action == C.MIDI and not l.pc):
                 return 'CURVA', list(C.CURVE_NAMES), l.curve % 3
@@ -562,8 +566,15 @@ class ControlsDialog:
                 else:
                     l.off = v
             return apply
-        self._number(vals, 0, lo, prm.fmt(l.off), setter(0), hint)
+        if l.exact:
+            self._cc_value(vals, 0, l)
+        else:
+            self._number(vals, 0, lo, prm.fmt(l.off), setter(0), hint)
         self._number(vals, 1, hi, prm.fmt(l.on), setter(1), hint)
+
+    def _cc_value(self, vals, col, l):
+        """the value of its CC a link waits for"""
+        self._number(vals, col, 'VALOR DO CC', str(l.curve), lambda v: C.set_exact(l, int(round(v))), '0 a 127')
 
     def _midi_values(self, vals, l):
         p, F = self.p, self.app.F
@@ -591,7 +602,10 @@ class ControlsDialog:
             self._draw_right()
         W.Dropdown(vals, self.app, chans, str((l.slot & 15) + 1), set_channel, width=90, height=34,
                    bg=T['input']).grid(row=1, column=1, sticky='w', padx=(0, p(12)))
+        if l.exact:
+            self._cc_value(vals, 2, l)
         if not l.pc:
             lo, hi = self._ends(l)
-            self._number(vals, 2, lo, str(round(l.off)), set_end(0), '0 a 127')
+            if not l.exact:
+                self._number(vals, 2, lo, str(round(l.off)), set_end(0), '0 a 127')
             self._number(vals, 3, hi, str(round(l.on)), set_end(1), '0 a 127')

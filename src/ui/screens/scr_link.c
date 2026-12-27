@@ -662,7 +662,10 @@ static void values(struct ui_ctx *ui, const struct control *l, char *out, unsign
         return;
     param_format(&p.def, l->off, 0, lo, sizeof lo);
     param_format(&p.def, l->on, 0, hi, sizeof hi);
-    lv_snprintf(out, size, "%s \xC2\xBB %s", lo, hi);
+    if (CONTROL_EXACT(l))                               /* a CC's link for one value: "= 5 · 100" */
+        lv_snprintf(out, size, "= %d \xC2\xB7 %s", l->curve, hi);
+    else
+        lv_snprintf(out, size, "%s \xC2\xBB %s", lo, hi);
 }
 
 /* from a block, card it: what the key does now in stomp mode, or how it switches the block */
@@ -777,7 +780,11 @@ static void refresh_pill(struct ui_ctx *ui, int it, uint32_t col)
             lv_snprintf(kbuf, sizeof kbuf, "%s", T(MSG_LINK_MIDI_CC));
         }
     } else if (k >= 0 && it == IT_MIDI) {
-        lv_snprintf(words, sizeof words, "CC %d", ui->rig->preset.controls.c[k].key - CK_MIDI);
+        const struct control *l = &ui->rig->preset.controls.c[k];
+        if (CONTROL_EXACT(l))
+            lv_snprintf(words, sizeof words, "CC %d = %d", l->key - CK_MIDI, l->curve);
+        else
+            lv_snprintf(words, sizeof words, "CC %d", l->key - CK_MIDI);
     } else if (!block) {                            /* BANK - / + from a knob */
         if (k >= 0) {
             values(ui, &ui->rig->preset.controls.c[k], words, sizeof words);

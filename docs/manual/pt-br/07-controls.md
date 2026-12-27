@@ -709,8 +709,24 @@ ou a um knob. O CC 0, o 68 e o 69 não podem ter ações.
 - Uma função, uma cena e um program change são executados cada vez que chega um valor de 64 ou mais. Um modulador
   dispara a partir de 64 e para abaixo disso.
 
+#### Só em um valor
+
+Ligue `Only at one value` em uma ação de um CC MIDI para ela agir só quando o CC chega com um valor exato, como o CC 20
+com valor 5. Qualquer outro valor não faz nada com essa ação.
+
+- O valor começa no último que chegou desse CC, ou em 127. Mude em `CC value`: toque nele e gire o knob MENU, ou arraste
+  para os lados. Em um knob ou uma mensagem MIDI, gire o knob 3.
+- A ação acontece cada vez que o valor chega. Um bloco liga (`Reversed`: desliga, `Toggle`: se inverte), um knob vai
+  para o valor em `Sets`, um control change é enviado com o valor em `Sends`, e uma função, uma cena ou um program
+  change é executado. Um modulador recebe um toque curto.
+- Dê várias ações ao mesmo CC, cada uma com o seu valor, para escolher entre elas com um só controlador: por exemplo o
+  CC 20 com valor 1 para a cena 1 e com valor 2 para a cena 2. Para ligar e desligar um bloco, crie duas ações, uma
+  para cada valor, a segunda com o `Reversed` ligado.
+
+Um firmware anterior a esta opção ignora essas ações, e um preset salvo nele as perde.
+
 Um CC com ações, neste preset ou em todos os presets, faz o que elas dizem em vez da função fixa dele, descrita
-abaixo.
+abaixo, em qualquer valor.
 
 ### Mensagens MIDI fixas
 

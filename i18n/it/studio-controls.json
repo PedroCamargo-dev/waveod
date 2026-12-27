@@ -276,5 +276,15 @@
   "studio.ctl.back_key": "Torna a {k}",
   "studio.ctl.fn_eq_n": "Profilo EQ {n}",
   "studio.ctl.fn_eq_next": "Profilo EQ +",
-  "studio.ctl.fn_eq_prev": "Profilo EQ −"
+  "studio.ctl.fn_eq_prev": "Profilo EQ −",
+  "studio.ctl.exact": "Solo a un valore",
+  "studio.ctl.exact_sub": "Agisce solo quando il CC arriva con quel valore",
+  "studio.ctl.exact_value": "Valore del CC",
+  "studio.ctl.sets": "Imposta",
+  "studio.ctl.sends": "Invia",
+  "studio.ctl.off_at": "Si spegne ogni volta che arriva quel valore",
+  "studio.ctl.flip_at": "Si inverte ogni volta che arriva quel valore",
+  "studio.ctl.midi_at": "Inviato ogni volta che arriva quel valore.",
+  "studio.ctl.exact_on": "acceso",
+  "studio.ctl.exact_off": "spento"
 }

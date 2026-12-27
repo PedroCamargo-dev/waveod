@@ -700,7 +700,24 @@ CC 0, 68 and 69 cannot have actions.
 - A function, a scene and a program change run each time a value of 64 or more arrives. A modulator starts from 64
   and stops below.
 
-A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below.
+#### Only at one value
+
+Turn on `Only at one value` on an action of a MIDI CC to make it act only when the CC arrives with one exact value, such
+as CC 20 with value 5. Any other value does nothing to that action.
+
+- The value starts as the last one received from that CC, or 127. Change it at `CC value`: tap it and turn the MENU
+  knob, or drag it sideways. For a knob or a MIDI message, turn knob 3.
+- The action happens each time the value arrives. A block turns on (`Reversed`: off, `Toggle`: flips), a knob goes to
+  the value at `Sets`, a control change is sent with the value at `Sends`, and a function, a scene or a program change
+  runs. A modulator gets one short press.
+- Give one CC several actions, each with its own value, to choose between them from one controller: for example CC 20
+  with value 1 for scene 1 and with value 2 for scene 2. To turn a block on and off, add two actions: one for each
+  value, the second with `Reversed` on.
+
+Firmware from before this option ignores these actions, and a preset saved there loses them.
+
+A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below, whatever the
+value.
 
 ### Fixed MIDI messages
 

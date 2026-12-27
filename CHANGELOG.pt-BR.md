@@ -4,6 +4,11 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Unreleased
 
+- MIDI: uma ação de um CC MIDI pode agir só em um valor (`Only at one value`), como o CC 20 com valor 5, em vez de em
+  todos. Assim um só número de CC escolhe entre muitas ações: blocos, knobs, cenas, funções, moduladores e mensagens
+  MIDI. Na pedaleira e no waveod Studio (que precisa deste firmware). As ações criadas antes funcionam como antes; um
+  firmware mais antigo ignora as novas, e um preset salvo nele as perde.
+
 - Tela inicial do modo Cenas, visualização `Chain + bank`: um footswitch com segunda função a mostra (**F2**, o
   nome e a cor dela) enquanto está nela, e o cartão diz o que segurar o footswitch faz.
 
