@@ -119,6 +119,8 @@ def _packet_list(data):
 class Port:
     """SysEx in/out on the pedal's USB-MIDI ports (CoreMIDI)"""
 
+    gap = GAP                                        # between messages; 0 while the fast update sends its data
+
     def __init__(self, want=None):
         cm, cf = _libs()
         ins, outs = list_ports()
@@ -174,7 +176,8 @@ class Port:
         write stopped at its first data packet).
 
         Messages are GAP apart: the bootloader drops one that arrives on the heels of another (measured on a
-        pedal: 0 of 40 queries answered with no pause after a request, 40 of 40 with 1 ms)"""
+        pedal: 0 of 40 queries answered with no pause after a request, 40 of 40 with 1 ms). waveod itself takes them
+        back to back: the fast update sets `gap` to 0 for its data"""
         cm, _ = _libs()
         self._settle()
         r = cm.MIDISend(self.outp, self.dst, _packet_list(bytes(sysex)))
@@ -183,8 +186,8 @@ class Port:
         self.sent = time.monotonic()
 
     def _settle(self):
-        """wait until GAP has passed since the last message"""
-        wait = self.sent + GAP - time.monotonic()
+        """wait until `gap` has passed since the last message"""
+        wait = self.sent + self.gap - time.monotonic()
         if wait > 0:
             time.sleep(wait)
 
