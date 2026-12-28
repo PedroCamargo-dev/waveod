@@ -74,6 +74,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   preset. In Scenes mode the cards stayed at `Scene 1` after naming the footswitch, on the pedal or in waveod Studio. A
   scene's own name still comes first.
 
+- USB: the computer's volume for the pedal works on Linux, where the computer's sound was all but silent below full
+  volume. The pedal now gives its USB volumes in dB (-60 to 0), as the USB audio class asks, instead of the
+  original's 1 to 100.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

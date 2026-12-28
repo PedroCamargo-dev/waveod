@@ -75,6 +75,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   ações de todos os presets. No modo Scenes, os cartões continuavam em `Scene 1` depois de dar nome ao footswitch, na
   pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
 
+- USB: o volume do computador para a pedaleira funciona no Linux, onde o som do computador quase sumia abaixo do volume
+  máximo. A pedaleira agora informa os volumes USB em dB (−60 a 0), como a classe de áudio USB pede, em vez do 1 a
+  100 do original.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

@@ -1,4 +1,6 @@
 #include "usb/usb_audio.h"
+#include "dsp/fmath.h"
+#include "platform/sdram.h"
 #include "platform/usb.h"
 #include "usb/usb_desc.h"
 #include <string.h>
@@ -18,10 +20,16 @@
 #define CS_VALID        2
 #define CS_MUTE         1
 #define CS_VOLUME       2
+/* volumes in the class's unit, 1/256 dB (waveod: the original has a linear 1..100 there, which a host reads as
+   0.004..0.39 dB: its slider then sends the minimum, -40 dB per control, for anything below full) */
+#define VOL_MIN         (-60 * 256)
+#define VOL_MAX         0
+#define VOL_STEP        128
+#define VOL_SILENCE     (-32768)            /* the class's code for minus infinity */
 
-struct feature {                            /* FUN_0003880C: per channel (0 = master) mute and volume 1..100 */
+struct feature {                            /* FUN_0003880C: per channel (0 = master) mute and volume */
     uint8_t mute[7];
-    uint16_t volume[7];
+    int16_t volume[7];
 };
 
 static struct {
@@ -51,15 +59,18 @@ static int format_of(int alt)
     return alt == 1 ? FMT_16 : FMT_32;
 }
 
-static float fu_gain(const struct feature *f, int ch)
+SDRAM_FUNC static float fu_gain(const struct feature *f, int ch)
 {
     /* FUN_00036D54 */
     if (f->mute[0] || f->mute[ch])
         return 0.0f;
-    return ((float)f->volume[0] / 100.0f) * ((float)f->volume[ch] / 100.0f);
+    if (f->volume[0] == VOL_SILENCE || f->volume[ch] == VOL_SILENCE)
+        return 0.0f;
+    int v = f->volume[0] + f->volume[ch];
+    return v ? expf((float)v * (2.302585093f / (20.0f * 256.0f))) : 1.0f;
 }
 
-static void update_gains(void)
+SDRAM_FUNC static void update_gains(void)
 {
     for (int k = 0; k < USB_REC_CHANNELS; k++)
         ua.rec_gain[k] = fu_gain(&ua.rec_fu, k + 1);
@@ -74,9 +85,7 @@ static void update_gains(void)
 void usb_audio_init(void)
 {
     memset(&ua, 0, sizeof ua);
-    for (int c = 0; c < 7; c++)
-        ua.rec_fu.volume[c] = ua.play_fu.volume[c] = 100;
-    update_gains();
+    update_gains();                         /* every volume at 0 dB */
 }
 
 void usb_audio_reset(void)
@@ -279,7 +288,7 @@ int usb_audio_request(const struct usb_setup *s, uint8_t *data, int len)
         struct feature *f = entity == USB_ENT_REC_FEATURE ? &ua.rec_fu : &ua.play_fu;
         int channels = entity == USB_ENT_REC_FEATURE ? 7 : 5;
         if (s->request == REQ_RANGE && in) {
-            static const uint8_t range[8] = { 1, 0, 1, 0, 100, 0, 1, 0 };     /* 1..100, step 1 */
+            static const int16_t range[4] = { 1, VOL_MIN, VOL_MAX, VOL_STEP };
             return put(data, len, range, sizeof range);
         }
         if (s->request != REQ_CUR || ch >= channels || (cs != CS_MUTE && cs != CS_VOLUME))
@@ -288,15 +297,16 @@ int usb_audio_request(const struct usb_setup *s, uint8_t *data, int len)
             uint8_t v[2] = { f->mute[ch], 0 };
             if (cs == CS_VOLUME) {
                 v[0] = (uint8_t)f->volume[ch];
-                v[1] = (uint8_t)(f->volume[ch] >> 8);
+                v[1] = (uint8_t)((uint16_t)f->volume[ch] >> 8);
             }
             return put(data, len, v, cs == CS_MUTE ? 1 : 2);
         }
         if (cs == CS_MUTE && len >= 1)
             f->mute[ch] = data[0];
-        else if (cs == CS_VOLUME && len >= 2)
-            f->volume[ch] = (uint16_t)(data[0] | data[1] << 8);
-        else
+        else if (cs == CS_VOLUME && len >= 2) {
+            int v = (int16_t)(data[0] | data[1] << 8);
+            f->volume[ch] = (int16_t)(v == VOL_SILENCE ? v : v < VOL_MIN ? VOL_MIN : v > VOL_MAX ? VOL_MAX : v);
+        } else
             return -1;
         update_gains();
         return 0;
