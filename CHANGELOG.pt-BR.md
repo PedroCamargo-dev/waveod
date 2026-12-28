@@ -71,6 +71,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - Correção: ao sair de um preset pesado demais para o processador, o preset seguinte podia ficar com todos os blocos
   desligados, por mais leve que fosse, e com o aviso `Too much for the processor`.
 
+- O nome de um footswitch (`Name and colour`) aparece em todo lugar que mostra o cartão dele, também quando ele usa as
+  ações de todos os presets. No modo Scenes, os cartões continuavam em `Scene 1` depois de dar nome ao footswitch, na
+  pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

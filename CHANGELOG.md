@@ -70,6 +70,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - Fix: changing from a preset that was too much for the processor could turn off every block of the next one, however
   light, and show `Too much for the processor` for it.
 
+- A footswitch's name (`Name and colour`) shows wherever its card does, also where it plays the actions of every
+  preset. In Scenes mode the cards stayed at `Scene 1` after naming the footswitch, on the pedal or in waveod Studio. A
+  scene's own name still comes first.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,
