@@ -67,6 +67,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB
   charger detector off and calibrates the transmitter, as the original does.
 
+- Fix: changing from a preset that was too much for the processor could turn off every block of the next one, however
+  light, and show `Too much for the processor` for it.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

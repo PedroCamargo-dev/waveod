@@ -501,6 +501,8 @@ slow block in a row switches every slot off (`engine/overload.c`). A block in wh
 (spillover) does not count: its tail is cut instead ([spillover.md](spillover.md)). The audio interrupt does it itself, because
 an overloaded interrupt may starve the main loop; the main loop then sets the preset's on/off flags to match
 (the preset counts as edited) and shows the warning (`ui/alert.c`), lighting a screen the timeout had put out.
+An overload the main loop has not seen yet when a chain is built (another preset, an edit) is dropped: it was the old
+chain's, and a new one that is too heavy trips the guard again (`start_built`, `model/rig.c`).
 The scenes keep their blocks: recalling one, the active one too, switches its blocks on again. The modules stay
 loaded. Block times,
 slow blocks and overloads are in the diagnostics panel of the settings.

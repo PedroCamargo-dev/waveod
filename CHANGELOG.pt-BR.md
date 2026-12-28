@@ -68,6 +68,9 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
   desliga o detector de carregador USB e calibra o transmissor, como o original faz.
 
+- Correção: ao sair de um preset pesado demais para o processador, o preset seguinte podia ficar com todos os blocos
+  desligados, por mais leve que fosse, e com o aviso `Too much for the processor`.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,
