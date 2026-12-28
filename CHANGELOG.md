@@ -52,6 +52,10 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
   every choice. See [the manual](docs/manual/12-global.md#going-back-to-the-saved-value).
 
+- A footswitch's name (`Name and colour`) shows wherever its card does, also where it plays the actions of every
+  preset. In Scenes mode the cards stayed at `Scene 1` after naming the footswitch, on the pedal or in waveod Studio. A
+  scene's own name still comes first.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

@@ -53,6 +53,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
   opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
 
+- O nome de um footswitch (`Name and colour`) aparece em todo lugar que mostra o cartão dele, também quando ele usa as
+  ações de todos os presets. No modo Scenes, os cartões continuavam em `Scene 1` depois de dar nome ao footswitch, na
+  pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,
