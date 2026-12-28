@@ -707,7 +707,10 @@ configurations, the strings), chosen by the global USB mode (record 0 +0x230):
 Audio (`usb/usb_audio.c`) is 44.1 kHz only. The recording endpoint is asynchronous: each microframe carries 5 or
 6 frames from a phase accumulator kept around a ring fill target, so it follows the audio clock (the ES7243E is
 the clock master); the host derives the playback rate from it (implicit feedback, no feedback endpoint, like the
-original). The feature units take volumes 1..100 and mutes per channel as the original does (`FUN_0003880C`).
+original). The feature units take a mute and a volume per channel and a master, as the original does
+(`FUN_0003880C`), but the volumes are in the class's unit: -60..0 dB in steps of 0.5 dB. The original has a linear
+1..100 there, which a host reads as a range of 0.39 dB: Linux (ALSA, PipeWire) then sends the minimum for anything below
+full, and the computer's sound all but disappears.
 The audio engine routes the channels like the original's loop:
 
 | Channel | Signal |
