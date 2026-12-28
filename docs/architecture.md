@@ -694,7 +694,8 @@ bars that fit.
 ## USB
 
 The RT1062's USB OTG1 (ChipIdea core, device mode) is brought up like the original app: PLL_USB1 at 480 MHz,
-USBPHY1 out of reset, the 3.0 V regulator, then the controller (`board/qme200/usb_dcd.c`). Queue heads, transfer
+USBPHY1 out of reset, the 3.0 V regulator, the USB charger detector off and the transmitter calibration
+(`FUN_00038D74`, NXP's `USB_EhciPhyInit`), then the controller (`board/qme200/usb_dcd.c`). Queue heads, transfer
 descriptors and their bounce buffers live in the non-cacheable OCRAM region, so no cache maintenance is needed.
 The USB interrupt runs above the audio one: the isochronous endpoints then only need 1 ms of transfers queued
 although an audio block takes about that long to process.
