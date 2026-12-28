@@ -53,6 +53,10 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
   opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
 
+- USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
+  bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
+  desliga o detector de carregador USB e calibra o transmissor, como o original faz.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,
