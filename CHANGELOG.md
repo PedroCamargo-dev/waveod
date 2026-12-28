@@ -47,6 +47,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   table (one byte per key), so earlier firmware reads the rest as before. See
   [The second function](docs/manual/07-controls.md#the-second-function).
 
+- USB: the sound of a Samsung Galaxy Tab S9 FE no longer comes out distorted and out of tune, nor goes through the
+  effects in 6-In 4-Out. Other devices that split audio frames between USB packets should gain from it too.
+
 - The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
 
 - Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through

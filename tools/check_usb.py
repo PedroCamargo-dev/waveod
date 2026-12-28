@@ -148,6 +148,41 @@ def main():
     check(mix and max(abs(x) for x in mix) > 0.05 * 2 ** 31, 'playback tone in recording channel 5')
     check(u.control(setup(0x01, 11, 0, 1)) == b'' and u.control(setup(0x01, 11, 0, 2)) == b'', 'streams off')
 
+    # a Samsung tablet (Exynos) cuts 44 frames per millisecond in 8 equal packets, 5.5 frames each: the frames are put
+    # together again, and the 44000 frames a second are resampled. A 500 Hz tone on playback 1, the others silent:
+    # what is not that tone at the output in the last blocks, over it, and the peak of recording 3 (the chain)
+    def split_frames(frame, blocks, alt):
+        nonlocal phase
+        u.control(setup(0x01, 11, alt, 1))
+        check(u.control(setup(0x01, 11, alt, 2)) == b'', 'split frames: playback on, %d-byte frames' % frame)
+        data, sent, uf, dac, chain = b'', 0, 0.0, [], 0
+        for blk in range(blocks):
+            uf += 64 / 44100 * 8000
+            while uf >= 1:
+                uf -= 1
+                while len(data) < frame * 11 // 2:
+                    v = int(0.2 * 2 ** 31 * math.sin(2 * math.pi * 500 * sent / 44100))
+                    data += struct.pack('<%di' % (frame // 4), v, *[0] * (frame // 4 - 1))
+                    sent += 1
+                u.transfer_out(0x01, data[:frame * 11 // 2])
+                data = data[frame * 11 // 2:]
+                p = u.transfer_in(0x81)
+                if frame == 16 and p and blk > 20:
+                    chain = max([chain] + [abs(struct.unpack_from('<6i', p, 24 * i)[2]) for i in range(len(p) // 24)])
+            dac += b.audio_block(phase, freq=0.0, level=0.0)[1][0::4]
+            phase += 1
+        u.control(setup(0x01, 11, 0, 1))
+        u.control(setup(0x01, 11, 0, 2))
+        x = dac[-882:]                      # ten periods
+        s, c = (2 / 882 * sum(v * fn(2 * math.pi * 500 * i / 44100) for i, v in enumerate(x))
+                for fn in (math.sin, math.cos))
+        rest = [v - s * math.sin(2 * math.pi * 500 * i / 44100) - c * math.cos(2 * math.pi * 500 * i / 44100)
+                for i, v in enumerate(x)]
+        return math.sqrt(2 * sum(v * v for v in rest) / 882) / max(math.hypot(s, c), 1), chain / 2 ** 31
+    rest, chain = split_frames(16, 150, 2)
+    check(rest < 0.1, 'split frames, 6-In 4-Out: a clean tone', 'the rest %.3f of it' % rest)
+    check(chain < 1e-4, 'split frames, 6-In 4-Out: playback 1 stays out of the chain', 'peak %.5f' % chain)
+
     # re-amping: playback 3 joins the guitar into the chain at unity whatever the computer's playback volume
     # (waveod; the original scales it): the processed recording (channel 3) with a tone on playback 3, the playback
     # master volume at 100 and then at 1, the same
@@ -221,6 +256,10 @@ def main():
                 got.append(len(p))
     check(got and all(n % 8 == 0 for n in got) and set(n // 8 for n in got[40:]) <= {5, 6},
           'stereo packets of 5-6 frames x 8 bytes', str(sorted(set(got))))
+
+    u.control(setup(0x01, 11, 0, 1))
+    rest, _ = split_frames(8, 700, 1)       # a second: the ring would have run dry
+    check(rest < 0.1, 'split frames, 2-In 2-Out: a clean tone', 'the rest %.3f of it' % rest)
 
     print('%d failed' % check.failed)
     sys.exit(1 if check.failed else 0)
