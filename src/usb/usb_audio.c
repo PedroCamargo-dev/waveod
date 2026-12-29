@@ -205,6 +205,9 @@ static void play_received(const uint8_t *data, uint32_t len, int ok)
         ua.play_part_n = (uint8_t)((part + ua.play_len) % fb);
         return;
     }
+    if (len % fb == 0 && ua.play_len % fb == 0)
+        part = 0;                           /* two whole packets in a row: the host does not cut frames, what is left
+                                               is of a bad packet and would move every channel from here on */
     ua.play_len = (uint16_t)len;
     if (part) {
         uint32_t n = fb - part < len ? fb - part : len;

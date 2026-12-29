@@ -218,6 +218,36 @@ def main():
     check(rest < 0.1, 'split frames, 6-In 4-Out: a clean tone', 'the rest %.3f of it' % rest)
     check(chain < 1e-4, 'split frames, 6-In 4-Out: playback 1 stays out of the chain', 'peak %.5f' % chain)
 
+    # a host that sends whole frames and, once, a packet with half a frame too many: the channels are back in place from
+    # the second whole packet on, so the tone on playback 1 does not stay on playback 3 (the chain); read once the
+    # preset's delay and reverb have died away
+    u.control(setup(0x01, 11, 2, 1))
+    u.control(setup(0x01, 11, 2, 2))
+    sent, uf, count, before, after = 0, 0.0, 0, 0, 0
+    for blk in range(340):
+        uf += 64 / 44100 * 8000
+        while uf >= 1:
+            uf -= 1
+            pk = b''
+            for i in range(6 if count % 2 else 5):
+                pk += struct.pack('<4i', int(0.2 * 2 ** 31 * math.sin(2 * math.pi * 500 * sent / 44100)), 0, 0, 0)
+                sent += 1
+            u.transfer_out(0x01, pk + bytes(8) if count == 600 else pk)
+            count += 1
+            p = u.transfer_in(0x81)
+            top = max((abs(struct.unpack_from('<6i', p, 24 * i)[2]) for i in range(len(p) // 24)), default=0) if p else 0
+            if 300 < count <= 600:
+                before = max(before, top)
+            elif count > 3600:
+                after = max(after, top)
+        b.audio_block(phase, freq=0.0, level=0.0)
+        phase += 1
+    u.control(setup(0x01, 11, 0, 1))
+    u.control(setup(0x01, 11, 0, 2))
+    check(count > 3800 and before / 2 ** 31 < 1e-4, 'whole frames: playback 1 stays out of the chain',
+          'peak %.5f' % (before / 2 ** 31))
+    check(after / 2 ** 31 < 1e-4, '... also after one packet with half a frame', 'peak %.5f' % (after / 2 ** 31))
+
     # re-amping: playback 3 joins the guitar into the chain at unity whatever the computer's playback volume
     # (waveod; the original scales it): the processed recording (channel 3) with a tone on playback 3, the playback
     # master volume at 0 dB and then at -60 dB, the same
