@@ -4,6 +4,17 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 ## Unreleased
 
+- An effect module can have up to 32 parameters (it was 15). waveod Studio shows, edits and measures them all, and they
+  work with scenes, pedals, MIDI, modulators and favorites like the others. The presets you have open and sound as they
+  did, and the modules you have run as they are.
+  A module with more than 15 parameters needs this firmware and this waveod Studio: on an older firmware the Studio
+  asks for the update instead of installing it, and a preset that uses it, opened and saved there, loses the values
+  past the 15th. See [Effect blocks](docs/blocks.md#more-than-15-parameters).
+
+- waveod Studio, Effects: a module on the pedal made for a newer version of the module format no longer hides the
+  others. It is listed with the reason and can be removed, and stays as it is when other modules are installed or
+  removed.
+
 - Settings has a new layout: the groups in a column at the left and the selected one's settings in a list beside it,
   one per row with its name and value in full, in place of large group cards on two pages with three settings at a
   time. Nothing has to be pushed to see the rest: the **MENU knob** walks through every setting, on into the next
@@ -47,6 +58,9 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
   table (one byte per key), so earlier firmware reads the rest as before. See
   [The second function](docs/manual/07-controls.md#the-second-function).
 
+- USB: the sound of a Samsung Galaxy Tab S9 FE no longer comes out distorted and out of tune, nor goes through the
+  effects in 6-In 4-Out. Other devices that split audio frames between USB packets should gain from it too.
+
 - The menu screen shows the firmware's version at the right end of its top bar (`Firmware: v0.6.0`).
 
 - Settings: hold a setting's knob card for 2 seconds to put it back to its saved value, without stepping through
@@ -57,6 +71,26 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 
 - waveod Studio: a firmware write started while the Studio was still looking for the pedal waits for that search to
   free the MIDI port, instead of failing because the port is in use.
+
+- USB: the pedal connects to computers where it was not recognised (Linux: `Cannot enable. Maybe the USB cable is
+  bad?`), although the original firmware and the update mode worked on the same port. The start-up now turns the USB
+  charger detector off and calibrates the transmitter, as the original does.
+
+- Fix: changing from a preset that was too much for the processor could turn off every block of the next one, however
+  light, and show `Too much for the processor` for it.
+
+- A footswitch's name (`Name and colour`) shows on its card in Scenes mode too, and in Stomp mode also where it plays
+  the actions of every preset. The Scenes cards stayed at `Scene 1` after naming the footswitch, on the pedal or in
+  waveod Studio. A scene's own name still comes first.
+
+- USB: the computer's volume for the pedal works on Linux, where the computer's sound was all but silent below full
+  volume. The pedal now gives its USB volumes in dB (-60 to 0), as the USB audio class asks, instead of the
+  original's 1 to 100.
+  **On Windows, restart the computer once after this update** (Restart, not Shut down): until then Windows keeps the
+  old volume range, and moving its volume for the pedal can silence the computer's sound.
+
+- waveod Studio on macOS: writing the firmware to the pedal works. Through the bootloader it stopped at the first part
+  of the file, and the pedal was not found again after restarting into update mode. The fast update takes seconds.
 
 ## v0.6.0
 

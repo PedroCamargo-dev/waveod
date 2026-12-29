@@ -4,6 +4,17 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 ## Unreleased
 
+- Um módulo de efeito pode ter até 32 parâmetros (eram 15). O waveod Studio mostra, edita e mede todos, e eles
+  funcionam com cenas, pedais, MIDI, moduladores e favoritos como os outros. Os presets que você já tem abrem e soam
+  como antes, e os módulos que você já tem funcionam como estão.
+  Um módulo com mais de 15 parâmetros precisa deste firmware e deste waveod Studio: em um firmware mais antigo, o
+  Studio pede a atualização em vez de instalar, e um preset que o usa, aberto e salvo ali, perde os valores depois do
+  15º. Veja [Effect blocks](docs/blocks.md#more-than-15-parameters) (em inglês).
+
+- waveod Studio, Efeitos: um módulo do pedal feito para uma versão mais nova do formato de módulos não esconde mais os
+  outros. Ele aparece na lista com o motivo, pode ser removido e fica como está quando outros módulos são instalados ou
+  removidos.
+
 - Os ajustes têm um layout novo: os grupos numa coluna à esquerda e os ajustes do grupo selecionado numa lista ao lado,
   um por linha, com o nome e o valor inteiros, no lugar dos cartões grandes em duas páginas com três ajustes de cada
   vez. Não é preciso apertar nada para ver o resto: o **knob MENU** percorre todos os ajustes e passa para o grupo
@@ -48,6 +59,9 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   byte por tecla), então o firmware anterior lê o resto como antes. Veja
   [A segunda função](docs/manual/pt-br/07-controls.md#a-segunda-função).
 
+- USB: o som de um Samsung Galaxy Tab S9 FE não sai mais distorcido e desafinado, nem passa pelos efeitos em
+  6-In 4-Out. Outros aparelhos que dividem quadros de áudio entre pacotes USB também devem se beneficiar.
+
 - A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
 
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
@@ -58,6 +72,27 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 
 - waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
   liberar a porta MIDI, em vez de falhar porque a porta está em uso.
+
+- USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
+  bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
+  desliga o detector de carregador USB e calibra o transmissor, como o original faz.
+
+- Correção: ao sair de um preset pesado demais para o processador, o preset seguinte podia ficar com todos os blocos
+  desligados, por mais leve que fosse, e com o aviso `Too much for the processor`.
+
+- O nome de um footswitch (`Name and colour`) aparece no cartão dele também no modo Cenas e, no modo Stomp, também
+  quando ele usa as ações de todos os presets. Os cartões das cenas continuavam em `Scene 1` depois de dar nome ao
+  footswitch, na pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
+
+- USB: o volume do computador para a pedaleira funciona no Linux, onde o som do computador quase sumia abaixo do volume
+  máximo. A pedaleira agora informa os volumes USB em dB (−60 a 0), como a classe de áudio USB pede, em vez do 1 a
+  100 do original.
+  **No Windows, reinicie o computador uma vez depois desta atualização** (Reiniciar, não Desligar): até lá o Windows
+  guarda a faixa de volume antiga, e mexer no volume dele para a pedaleira pode deixar o som do computador mudo.
+
+- waveod Studio no macOS: a gravação do firmware na pedaleira funciona. Pelo bootloader, ela parava na primeira parte do
+  arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
+  segundos.
 
 ## v0.6.0
 
