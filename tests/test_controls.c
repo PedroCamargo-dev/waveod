@@ -1003,6 +1003,10 @@ static void test_alt(void)
     strcpy(r.global.label[CK_D], "ALL");
     CHECK(control_from_global(&r, CK_D, CM_SCENE, 0, 0) && !control_from_global(&r, CK_D, CM_STOMP, 0, 0) &&
           strcmp(control_label(&r, CK_D, CM_SCENE, 0), "DRIVE") == 0, "a scene key's name in the preset");
+    r.global.label[CK_D][0] = 0;
+    CHECK(control_from_global(&r, CK_D, CM_PRESET, 0, 0) && !control_label(&r, CK_D, CM_PRESET, 0)[0],
+          "preset mode: a key that loads its preset keeps the preset's name");
+    strcpy(r.global.label[CK_D], "ALL");
     c->label[CK_D][0] = 0;
     CHECK(strcmp(control_label(&r, CK_D, CM_SCENE, 0), "ALL") == 0 && !control_label(&r, CK_D, CM_STOMP, 0)[0],
           "none in the preset: the global table's, for its own links only");

@@ -196,9 +196,10 @@ const char *control_label(const struct rig *r, int key, int mode, int alt)
 {
     if (key < 0 || key >= CK_KEYS)
         return "";
-    /* a name is given in the preset also where its keys play the global links (the scene keys, from the factory) */
+    /* a name is given in the preset also where its keys play the global links (the scene keys, from the factory); not
+       in preset mode, where a key that still loads its preset would be called by its stomp mode name */
     const struct preset_controls *c = &r->preset.controls;
-    if (!(alt ? c->alt_label : c->label)[key][0])
+    if (mode == CM_PRESET || !(alt ? c->alt_label : c->label)[key][0])
         c = control_table_alt(r, key, mode, 0, alt);
     return (alt ? c->alt_label : c->label)[key];
 }
