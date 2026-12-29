@@ -17,6 +17,8 @@ from .htmidi import PortError, _pick
 NONBLOCK = 2                                    # SND_RAWMIDI_NONBLOCK: a port in use answers EBUSY, it does not wait
 GAP_S = 0.002                                   # the bootloader drops a message on the heels of another
 SEND_S = 2.0
+INPUT = 256 * 1024                              # ALSA's own 4 KB is less than one long answer (the preset list): a read
+                                                # a few ms late lost part of it, and the request timed out
 _lib = None
 
 
@@ -29,6 +31,9 @@ def _asound():
         lib.snd_rawmidi_read.argtypes = lib.snd_rawmidi_write.argtypes = [vp, vp, size]
         lib.snd_rawmidi_read.restype = lib.snd_rawmidi_write.restype = ctypes.c_ssize_t
         lib.snd_rawmidi_drain.argtypes = lib.snd_rawmidi_close.argtypes = [vp]
+        lib.snd_rawmidi_params_sizeof.restype = size
+        lib.snd_rawmidi_params_current.argtypes = lib.snd_rawmidi_params.argtypes = [vp, vp]
+        lib.snd_rawmidi_params_set_buffer_size.argtypes = [vp, vp, size]
         _lib = lib
     return _lib
 
@@ -78,6 +83,13 @@ class Port:
         if r < 0:
             raise _failed('snd_rawmidi_open', r)
         self.hin, self.hout = hin, hout
+        params = ctypes.create_string_buffer(self.lib.snd_rawmidi_params_sizeof())
+        for call, args in (('snd_rawmidi_params_current', ()), ('snd_rawmidi_params_set_buffer_size', (INPUT,)),
+                           ('snd_rawmidi_params', ())):
+            r = getattr(self.lib, call)(hin, params, *args)
+            if r < 0:
+                self.close()
+                raise _failed(call, r)
 
     def send(self, sysex):
         data, until = bytes(sysex), time.monotonic() + SEND_S

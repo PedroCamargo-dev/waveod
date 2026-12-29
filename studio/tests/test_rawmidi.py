@@ -71,5 +71,7 @@ for what, call in (('write', lambda: port(-errno.ENODEV).send(A)), ('read', lamb
     except PortError as e:
         check('ENODEV' in str(e), 'pedal gone on a %s: PortError' % what)
 
+check(R.INPUT > 2 * 240 * 19, 'the input buffer holds the longest answer, the preset list')
+
 print('%d failed' % failed)
 sys.exit(1 if failed else 0)
