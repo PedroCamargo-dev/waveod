@@ -128,7 +128,7 @@ class Updates {
     const file = `waveod-studio-${r.tag}-${end}`;
     try {
       await studio.direct((b) => b.openUrl(r.assets[file] ?? r.url));
-      studio.say(t('upd.studio_how'));
+      studio.say(t(r.platform === 'linux' ? 'upd.studio_how_linux' : 'upd.studio_how'));
     } catch (e) {
       studio.say(errorText(e), 'error');
     }
