@@ -81,6 +81,8 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - USB: o volume do computador para a pedaleira funciona no Linux, onde o som do computador quase sumia abaixo do volume
   máximo. A pedaleira agora informa os volumes USB em dB (−60 a 0), como a classe de áudio USB pede, em vez do 1 a
   100 do original.
+  **No Windows, reinicie o computador uma vez depois desta atualização** (Reiniciar, não Desligar): até lá o Windows
+  guarda a faixa de volume antiga, e mexer no volume dele para a pedaleira pode deixar o som do computador mudo.
 
 - waveod Studio no macOS: a gravação do firmware na pedaleira funciona. Pelo bootloader, ela parava na primeira parte do
   arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva

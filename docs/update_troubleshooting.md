@@ -42,6 +42,15 @@ Its messages are partly in Portuguese:
 If it still fails, try the original editor, and report the problem with the newest log, the computer's system and
 the Studio's version. Logs hold the path of the firmware file, which may include your user name.
 
+## Windows: no sound from the computer after the update
+
+waveod 0.6.0 and earlier, like the original firmware, gave the USB volumes as 1 to 100; later versions give them in dB
+(-60 to 0). The Windows audio service keeps the range it read before, also when the pedal restarts. Its values are then
+above the driver's maximum and refused, and the driver can stay muted while Windows shows that it is not.
+
+Restart Windows once. Shut down may not be enough: with fast startup on, Windows can bring the service back as it was.
+Seen, and solved by the restart, on 2026-12-29 (Windows 11, Sonicake driver 5.57.1).
+
 ## macOS: what was fixed
 
 waveod Studio 0.6.0 for macOS could not write firmware through the bootloader. Three causes, all in

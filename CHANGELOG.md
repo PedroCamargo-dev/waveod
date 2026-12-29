@@ -80,6 +80,8 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - USB: the computer's volume for the pedal works on Linux, where the computer's sound was all but silent below full
   volume. The pedal now gives its USB volumes in dB (-60 to 0), as the USB audio class asks, instead of the
   original's 1 to 100.
+  **On Windows, restart the computer once after this update** (Restart, not Shut down): until then Windows keeps the
+  old volume range, and moving its volume for the pedal can silence the computer's sound.
 
 - waveod Studio on macOS: writing the firmware to the pedal works. Through the bootloader it stopped at the first part
   of the file, and the pedal was not found again after restarting into update mode. The fast update takes seconds.
