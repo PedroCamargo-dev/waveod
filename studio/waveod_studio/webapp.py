@@ -13,9 +13,11 @@ import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import threading
 import time
+import webbrowser
 
 from waveod_studio import backup as B
 from waveod_studio import bench as BN
@@ -389,6 +391,27 @@ def flash_view(data):
     more = FM.details(data)
     return [dict(name=name, start=lo, end=hi, used=n, last=last, note=FM.note(area), detail=more.get(area, ''))
             for area, name, lo, hi, n, last in FM.areas(data)]
+
+
+def outside_env(env, packed):
+    """the environment `env` for a program that is not ours, from the packed Linux app: without what points into its
+    folder `packed` (LD_LIBRARY_PATH, Qt's paths), with the user's own LD_LIBRARY_PATH back (PyInstaller keeps it)"""
+    out = {k: v for k, v in env.items() if packed not in v}
+    own = out.pop('LD_LIBRARY_PATH_ORIG', None)
+    return dict(out, LD_LIBRARY_PATH=own) if own else out
+
+
+def browse(url):
+    """`url` in the computer's browser. The packed Linux app must not hand it its own libraries: with them Fedora's
+    Firefox does not start"""
+    if sys.platform == 'linux' and getattr(sys, 'frozen', False):
+        try:
+            subprocess.Popen(['xdg-open', url], env=outside_env(os.environ, sys._MEIPASS), start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:                             # no xdg-open here
+            pass
+    webbrowser.open(url)
 
 
 def file_name(text):
@@ -1539,8 +1562,7 @@ class Api:
         downloads it"""
         if not UP.openable(url):
             raise RuntimeError(tr('py.upd_bad_link'))
-        import webbrowser
-        webbrowser.open(url)
+        browse(url)
 
     # ------------------------------------------------------------------ user IRs (the original's group 4)
     def irs(self):
@@ -1605,8 +1627,7 @@ class Api:
         except Exception:                           # noqa: BLE001 - the browser then
             win = None
         if win is None:
-            import webbrowser
-            webbrowser.open(flow.url)
+            browse(flow.url)
             return dict(window=False)
         self._t3k_win = win
         win.events.closed += flow.cancel           # the user closed it: canceled (nothing if it already ended)
@@ -1677,8 +1698,7 @@ class Api:
         """a page of TONE3000's site (the tone, its creator, the home page) in the computer's browser"""
         if not T3K.is_site_url(url):
             raise RuntimeError(tr('py.upd_bad_link'))
-        import webbrowser
-        webbrowser.open(url)
+        browse(url)
 
     @staticmethod
     def _t3k_text(code):
