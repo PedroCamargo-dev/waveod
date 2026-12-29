@@ -67,6 +67,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
   opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
 
+- waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
+  [Linux](studio/README.md#linux).
+
+- waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
+  liberar a porta MIDI, em vez de falhar porque a porta está em uso.
+
 - USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
   bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
   desliga o detector de carregador USB e calibra o transmissor, como o original faz.
@@ -87,12 +93,6 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - waveod Studio no macOS: a gravação do firmware na pedaleira funciona. Pelo bootloader, ela parava na primeira parte do
   arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
   segundos.
-
-- waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
-  [Linux](studio/README.md#linux).
-
-- waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
-  liberar a porta MIDI, em vez de falhar porque a porta está em uso.
 
 ## v0.6.0
 
