@@ -74,13 +74,17 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
 - Correção: ao sair de um preset pesado demais para o processador, o preset seguinte podia ficar com todos os blocos
   desligados, por mais leve que fosse, e com o aviso `Too much for the processor`.
 
-- O nome de um footswitch (`Name and colour`) aparece em todo lugar que mostra o cartão dele, também quando ele usa as
-  ações de todos os presets. No modo Scenes, os cartões continuavam em `Scene 1` depois de dar nome ao footswitch, na
-  pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
+- O nome de um footswitch (`Name and colour`) aparece no cartão dele também no modo Cenas e, no modo Stomp, também
+  quando ele usa as ações de todos os presets. Os cartões das cenas continuavam em `Scene 1` depois de dar nome ao
+  footswitch, na pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
 
 - USB: o volume do computador para a pedaleira funciona no Linux, onde o som do computador quase sumia abaixo do volume
   máximo. A pedaleira agora informa os volumes USB em dB (−60 a 0), como a classe de áudio USB pede, em vez do 1 a
   100 do original.
+
+- waveod Studio no macOS: a gravação do firmware na pedaleira funciona. Pelo bootloader, ela parava na primeira parte do
+  arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
+  segundos.
 
 ## v0.6.0
 

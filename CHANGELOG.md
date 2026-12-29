@@ -73,13 +73,16 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - Fix: changing from a preset that was too much for the processor could turn off every block of the next one, however
   light, and show `Too much for the processor` for it.
 
-- A footswitch's name (`Name and colour`) shows wherever its card does, also where it plays the actions of every
-  preset. In Scenes mode the cards stayed at `Scene 1` after naming the footswitch, on the pedal or in waveod Studio. A
-  scene's own name still comes first.
+- A footswitch's name (`Name and colour`) shows on its card in Scenes mode too, and in Stomp mode also where it plays
+  the actions of every preset. The Scenes cards stayed at `Scene 1` after naming the footswitch, on the pedal or in
+  waveod Studio. A scene's own name still comes first.
 
 - USB: the computer's volume for the pedal works on Linux, where the computer's sound was all but silent below full
   volume. The pedal now gives its USB volumes in dB (-60 to 0), as the USB audio class asks, instead of the
   original's 1 to 100.
+
+- waveod Studio on macOS: writing the firmware to the pedal works. Through the bootloader it stopped at the first part
+  of the file, and the pedal was not found again after restarting into update mode. The fast update takes seconds.
 
 ## v0.6.0
 
