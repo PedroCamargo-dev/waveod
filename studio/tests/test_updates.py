@@ -38,7 +38,8 @@ check(UP.section('## v0.4.10\n\nx\n## v0.4.1\n\ny\n', 'v0.4.1') == 'y', 'section
 # ---------------------------------------------------------------- names, sums, links
 check(UP.firmware_name('0.4.1') == 'waveod-v0.4.1.bin', 'firmware file name')
 check(UP.studio_name('0.4.1', 'win32') == 'waveod-studio-v0.4.1-windows.zip' and
-      UP.studio_name('0.4.1', 'darwin') == 'waveod-studio-v0.4.1-macos.zip', 'Studio zip per platform')
+      UP.studio_name('0.4.1', 'darwin') == 'waveod-studio-v0.4.1-macos.zip' and
+      UP.studio_name('0.4.1', 'linux') == 'waveod-studio-v0.4.1-linux-x86_64.AppImage', 'Studio file per platform')
 H = 'ab' * 32
 check(UP.sums('%s  waveod-v0.4.1.bin\n%s *other.zip\nnoise\n' % (H, H.upper())) ==
       {'waveod-v0.4.1.bin': H, 'other.zip': H}, 'SHA256SUMS.txt read')

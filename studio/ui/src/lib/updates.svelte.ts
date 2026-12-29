@@ -120,13 +120,14 @@ class Updates {
     }
   }
 
-  /** the Studio's zip for this computer, downloaded by the browser */
+  /** the Studio's file for this computer, downloaded by the browser */
   async getStudio() {
     const r = this.release;
     if (!r) return;
-    const zip = `waveod-studio-${r.tag}-${r.platform === 'darwin' ? 'macos' : 'windows'}.zip`;
+    const end = { darwin: 'macos.zip', linux: 'linux-x86_64.AppImage' }[r.platform] ?? 'windows.zip';
+    const file = `waveod-studio-${r.tag}-${end}`;
     try {
-      await studio.direct((b) => b.openUrl(r.assets[zip] ?? r.url));
+      await studio.direct((b) => b.openUrl(r.assets[file] ?? r.url));
       studio.say(t('upd.studio_how'));
     } catch (e) {
       studio.say(errorText(e), 'error');

@@ -86,6 +86,12 @@ waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.m
 - waveod Studio on macOS: writing the firmware to the pedal works. Through the bootloader it stopped at the first part
   of the file, and the pedal was not found again after restarting into update mode. The fast update takes seconds.
 
+- waveod Studio on Linux: an AppImage, a `.deb` and a `.rpm` (x86-64), with the pedal's MIDI on ALSA. See
+  [Linux](studio/README.md#linux).
+
+- waveod Studio: a firmware write started while the Studio was still looking for the pedal waits for that search to
+  free the MIDI port, instead of failing because the port is in use.
+
 ## v0.6.0
 
 Captures made on the pedal itself, 33 Clone slots and Clone captures at a quarter of the processor time; `Levels`,

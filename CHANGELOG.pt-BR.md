@@ -88,6 +88,12 @@ As versões do waveod (versionamento semântico). A versão em inglês, CHANGELO
   arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
   segundos.
 
+- waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
+  [Linux](studio/README.md#linux).
+
+- waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
+  liberar a porta MIDI, em vez de falhar porque a porta está em uso.
+
 ## v0.6.0
 
 Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,

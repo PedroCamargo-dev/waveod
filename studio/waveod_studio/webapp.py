@@ -441,6 +441,7 @@ class Api:
         self._t3k = None                            # TONE3000's Select flow under way (tone3000.Flow)
         self._t3k_win = None                        # its window
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
+        self._searching = threading.Lock()
         threading.Thread(target=self._watch, daemon=True).start()
 
     # ------------------------------------------------------------------ the page's preferences, the language
@@ -500,7 +501,9 @@ class Api:
             if self._updating:
                 wait = WATCH_S
             elif self._pedal is None:
-                self._try()
+                with self._searching:               # update_firmware waits for a search under way to free the port
+                    if not self._updating:
+                        self._try()
                 wait = SEARCH_S if self._link['phase'] in ('searching', 'starting') else RETRY_S
             else:
                 if not self._present():
@@ -1405,6 +1408,8 @@ class Api:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
         self._updating, self._cancel_update = True, False
+        with self._searching:                       # a search under way holds the port; no other starts from here on
+            pass
         with self._lock:                            # after the call under way
             pedal, self._pedal = self._pedal, None
         if pedal is not None:
