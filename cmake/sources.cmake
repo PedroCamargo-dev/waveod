@@ -3,6 +3,7 @@
 # shared by the firmware and the simulator
 set(WAVEOD_APP_SOURCES
     app/app.c
+    app/capture_job.c
     app/recovery.c
     dsp/biquad.c
     dsp/global_eq.c
@@ -21,6 +22,22 @@ set(WAVEOD_APP_SOURCES
     blocks/comp_sc.c
     blocks/auto_swell.c
     blocks/fx_loop.c
+    blocks/clone/clone_fw.c
+    blocks/clone/clone_fast_fw.c
+    capture/capture.c
+    capture/capture_run.c
+    capture/fit.c
+    capture/fit_dsp.c
+    capture/fit_fft.c
+    capture/fit_match.c
+    capture/fit_math.c
+    capture/fit_model.c
+    capture/fit_ramp.c
+    capture/fit_refine.c
+    capture/fit_signal.c
+    capture/fit_smooth.c
+    capture/fit_spectrum.c
+    capture/fit_tune.c
     editor/wv_msgs.c
     editor/wv_rig_msgs.c
     editor/wv_settings_msgs.c
@@ -28,6 +45,8 @@ set(WAVEOD_APP_SOURCES
     editor/wv_fav_msgs.c
     editor/wv_fw_msgs.c
     editor/wv_tcap_msgs.c
+    editor/wv_levels_msgs.c
+    editor/wv_capture_msgs.c
     editor/global_msgs.c
     editor/link.c
     editor/lzo.c
@@ -48,6 +67,8 @@ set(WAVEOD_APP_SOURCES
     engine/chain_prog.c
     engine/ir2k_block.c
     engine/latency.c
+    engine/level_taps.c
+    engine/capture_monitor.c
     engine/modulators.c
     engine/module_loader.c
     engine/nam_block.c
@@ -90,6 +111,7 @@ set(WAVEOD_APP_SOURCES
     model/control.c
     model/modulation.c
     model/rig.c
+    model/setting_restore.c
     model/settings.c
     model/io_volume.c
     model/eq_profile.c
@@ -100,6 +122,8 @@ set(WAVEOD_APP_SOURCES
     model/trecho.c
     model/route_prog.c
     model/tonecap.c
+    model/levels.c
+    model/levels_live.c
     model/tuner.c
     ui/screens/scr_assign.c
     ui/screens/scr_browse.c
@@ -109,6 +133,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_link.c
     ui/screens/scr_target.c
     ui/screens/scr_latency.c
+    ui/screens/scr_utils.c
     ui/screens/scr_capture.c
     ui/screens/scr_exp_cal.c
     ui/screens/scr_presets.c
@@ -125,6 +150,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_stomp.c
     ui/screens/scr_tuner.c
     ui/screens/scr_volumes.c
+    ui/screens/scr_levels.c
     ui/alert.c
     ui/boot.c
     ui/update_screen.c
@@ -142,6 +168,7 @@ set(WAVEOD_APP_SOURCES
     ui/widgets/analyzer.c
     ui/widgets/block_pills.c
     ui/widgets/card_row.c
+    ui/widgets/chain_map.c
     ui/widgets/dock.c
     ui/widgets/fs_keys.c
     ui/widgets/home_card.c
@@ -222,23 +249,28 @@ set(WAVEOD_TESTED_SOURCES
     fw/presets.c fw/wv_preset.c fw/wv_store.c fw/tcap_store.c fw/wv_library.c fw/fw_update.c fw/crc32.c fw/ir_store.c fw/catalog.c
     fw/globals_default.c fw/globals_format.c fw/preset_default.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
     engine/latency.c engine/cabir.c engine/cabir_block.c engine/blocks.c engine/nam_block.c engine/tonecap_block.c nam/a2.c
-    nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/dark_muff.c
+    nam/rs48.c blocks/stereo_util.c blocks/gate_sc.c blocks/comp_sc.c blocks/auto_swell.c blocks/fx_loop.c blocks/clone/clone.c blocks/clone/clone_fast_fw.c blocks/dark_muff.c
     blocks/dark_muff_lite.c blocks/green_drive.c blocks/rodent_dist.c blocks/round_fuzz.c blocks/treble_boost.c
+    blocks/amps/supero_od.c blocks/amps/supero_cl.c blocks/amps/calif_bass.c
     blocks/chorus.c blocks/flanger.c blocks/phaser.c blocks/rotary.c blocks/vibe.c blocks/tremolo.c blocks/delay.c
     blocks/reverb.c blocks/plate.c blocks/spring.c blocks/synth.c blocks/pro_eq.c engine/cabmic.c engine/cabmic_tables.c dsp/rfft.c dsp/spectrum.c
     dsp/psd.c dsp/minphase.c dsp/eqmatch.c dsp/sweep.c dsp/deconv.c
-    engine/capture.c engine/scope.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
+    engine/capture.c engine/scope.c engine/level_taps.c model/levels.c model/levels_live.c model/favorites.c fw/wv_favorite.c engine/pools.c engine/chain_tail.c engine/chain_prog.c
     engine/module_loader.c engine/overload.c model/param_format.c model/param_format_table.c model/route.c model/route_prog.c model/trecho.c model/tonecap.c model/rig.c
     model/control.c model/modulation.c engine/modulators.c model/expression.c fw/preset_controls.c host/host_flash.c
     editor/lzo.c fw/ir_fs.c fw/ir2k_format.c engine/ir2k_block.c midi/midi.c ui/i18n.c ui/i18n_msgs.c model/tuner.c model/io_volume.c model/eq_profile.c
     editor/wv_tcap_msgs.c editor/wv_rig_msgs.c
+    capture/capture.c capture/fit.c capture/fit_dsp.c capture/fit_fft.c capture/fit_match.c capture/fit_math.c
+    capture/fit_model.c capture/fit_ramp.c capture/fit_refine.c capture/fit_signal.c capture/fit_smooth.c
+    capture/fit_spectrum.c
+    capture/fit_tune.c capture/capture_run.c model/setting_restore.c
 )
 
 # the audio path through the real engine (tests/test_engine_io.c; the unit tests fake the engine)
 set(WAVEOD_ENGINE_TESTED_SOURCES
-    engine/audio_engine.c model/io_volume.c model/settings.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
-    fw/globals_default.c engine/looper.c engine/latency.c engine/scope.c engine/drums.c engine/modulators.c engine/overload.c
-    ui/i18n.c ui/i18n_msgs.c
+    engine/audio_engine.c engine/capture_monitor.c blocks/clone/clone.c blocks/clone/clone_fast.c model/io_volume.c model/settings.c dsp/biquad.c dsp/global_eq.c dsp/io_filter.c
+    fw/globals_default.c engine/looper.c engine/latency.c engine/scope.c engine/level_taps.c engine/drums.c engine/modulators.c engine/overload.c
+    ui/i18n.c ui/i18n_msgs.c engine/chain_tail.c
 )
 
 # the unit tests (paths relative to tests/)
@@ -246,9 +278,10 @@ set(WAVEOD_TEST_SOURCES
     test_main.c test_stubs.c test_formats.c test_loader.c test_store.c test_tuner.c test_overload.c test_globals.c test_assign.c
     test_route.c test_editor.c test_midi.c test_wvstore.c test_tcap_store.c test_scenes.c test_controls.c
     test_latency.c test_cabir.c test_spill.c test_blocks.c test_mods.c test_drives.c test_chorus.c test_pro_eq.c test_modfx.c
-    test_delay.c test_reverb.c test_plate.c test_nam.c test_tonecap.c test_spectrum.c test_synth.c test_favorites.c test_lanes.c
+    test_delay.c test_reverb.c test_plate.c test_nam.c test_tonecap.c test_clone.c test_spectrum.c test_synth.c test_favorites.c test_params32.c test_lanes.c
     test_safety.c test_settings.c test_autocab.c test_capture_math.c test_capture_flow.c test_tonecap_wizard.c test_ir2k.c
-    test_io_volume.c test_eq_profile.c test_fw_update.c
+    test_levels.c test_io_volume.c test_eq_profile.c test_fw_update.c test_capture.c test_tone_stack.c
+    test_setting_restore.c
 )
 
 # looper and drum machine sources (conditional on WAVEOD_ENABLE_LOOPER_DRUM)
@@ -276,4 +309,4 @@ set(WAVEOD_LOOPER_DRUM_TEST_SOURCES
 )
 
 # the files that show the version (cmake/version.cmake)
-set(WAVEOD_VERSION_SOURCES editor/wv_msgs.c ui/screens/scr_settings.c)
+set(WAVEOD_VERSION_SOURCES editor/wv_msgs.c ui/screens/scr_menu.c ui/screens/scr_settings.c)

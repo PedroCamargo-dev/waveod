@@ -30,8 +30,9 @@
 | Preset assignments | unit tests (factory 01A: knobs, EXP 1A volume / 1B wah, CTRL, footswitches, combos; unassign on removal; template) + all factory presets encode back byte for byte | pass |
 | Footswitches, CTRL, EXP, tap tempo | `waveod-sim` and `tools/emu.py` with press:A+B etc. and pot:EXP1 | modes, CTRL 1-4, preset CTRL, tuner pair, bank, toe switch A / B, 107 BPM for 560 ms; an edited CTRL survives save + reboot |
 | Firmware update written by the application | unit tests (`tests/test_fw_update.c`: what is refused, the plans, a power cut in each operation of an update, each operation failing once, not a byte outside the four parts) + `tools/check_fwupdate.py FW.bin --full` (waveod Studio's sender against the firmware in the emulator) | the flash ends as the file with the mark, or without the mark and repaired by the next run; the same file writes nothing; the bootloader and the data areas untouched ([update.md](update.md)) |
-| Spillover | unit tests (`tests/test_spill.c`: pools from both ends, the slots a tail keeps per routing, every factory pair fits) + `tools/check_spill.py FW.bin` (01A → 01B in the emulator against no change and against the spillover off; `--keys B,C`, `--cpu 1100`) | the tail follows the old preset ringing out on its own (bit for bit, then within -116 dB); off = silence as the original; quick changes fade, slow blocks cut the tail without an overload ([spillover.md](spillover.md)) |
+| Spillover | unit tests (`tests/test_spill.c`: pools from both ends, the slots a tail keeps per routing, every factory pair fits) + `tools/check_spill.py FW.bin` (01A → 01B in the emulator against no change and against the spillover off; `--keys B,C`, `--cpu 1100`) | the tail follows the old preset ringing out on its own (bit for bit, then within -116 dB); off = silence as the original; quick changes fade, slow blocks fade the tail out without an overload ([spillover.md](spillover.md)) |
 | Effect blocks of waveod's own | unit tests (`tests/test_blocks.c`: descriptors, Stereo Util's matrix, the catalog with built-ins and missing ids, a library image, CRC-32) + `tools/check_blocks.py FW.bin --wvlib LIB.bin` (presets over USB in the emulator; the library installed and removed over USB) + `tools/check_spill.py` WAVs against the previous build (the Cab / IR moved onto the interface) | Stereo Util as computed (-134 dB, two instances bit for bit / -158 dB); the module = the built-in bit for bit; installed while playing, the preset takes it without a reload; removed or unknown: MISSING, kept, signal passes; Cab / IR sample for sample as before ([blocks.md](blocks.md)) |
+| Blocks of more than 15 parameters | unit tests (`tests/test_params32.c`: stored, scenes, a pedal, favorites, a preset stored with 15 words, the module gone and back; `studio/tests/test_wvlib_store.py`: the ABI a block is built for, the refusal on an older firmware) + `tools/check_params32.py FW.bin` (a block of 32 parameters installed, heard, edited, saved and measured over USB in the emulator; `--old`: a firmware from before it) | word 31 heard; the presets without such a block stored as before, byte for byte; the older firmware drops what is past the 15th word and passes the signal ([blocks.md](blocks.md#more-than-15-parameters)) |
 | Modulators | unit tests (`tests/test_mods.c`: shapes and timing, sync, sequencer, envelope, the chunk, routes from the table, nothing written while the chain does not play) + `tools/check_mods.py FW.bin` (Stereo Util's Gain on MOD 1, per block in the emulator) | LFO square 5 Hz and 1/4 synced, SEQ 4 steps: every block away from a change at its level; ENV within 0.01 dB ([modulators.md](modulators.md)) |
 | Circuit blocks | unit tests (`tests/test_drives.c`: descriptors, a loud tone, poll's rebuild and flip, bypass) + `tools/check_drives.py` (each block on the PC against its whole circuit in `tools/circuits/refsim.c` at 8x: a guitar DI and sines, three settings; the ARM module in `tools/wvfx_emu.py` against the PC build) + `tools/check_drives_fw.py FW.bin` (the six installed over USB in the emulated firmware) | the DI -35..-74 dB from the circuit (Dark Muff Lite -23..-33, by design), harmonics within 0.3 dB; the modules bit for bit the PC builds; in the firmware they load, play, and a knob on MOD 1 rebuilds through poll ([drives.md](drives.md)) |
 | Chorus | unit tests (`tests/test_chorus.c`: descriptor, the 23 types, the sweep's range and period free and synced, stereo / mono, bypass bit for bit, knobs moved every block) + `tools/check_modfx.py` (the ARM module against the PC build at 9 settings; `--fw FW.bin`: installed over USB in the emulated firmware, alone and after 01A) + a reference implementation outside this repository | the module bit for bit the PC build; 12.6 k (2 voices) .. 30.9 k (8 voices) instructions per block, +12.8 k in the firmware; the wet -51..-79 dB from the reference ([chorus.md](chorus.md)) |
@@ -46,7 +47,7 @@
 | Auto Swell | unit tests (`tests/test_blocks.c`) | the swell's curve and length (Log, Linear, Sync), depth, re-triggers in Every Note and not in After Silence, a steady low E never re-triggering, no dip on loading, bypass, a pick over a ringing note never leaking out of the 6 ms look-ahead |
 | Looper | unit tests (record / play at unity, overdub, undo / redo, an undone overdub dropped by the next, stop, erase, POST, auto record; reverse, half speed, overdubs in both, closing on the beat early / late, a synced reverse on the next beat, 1000 passes within 0.5 frame of the beats, with a one-click drum pack: a start waiting for the beat, a late press counted from it, 30 minutes within a block of the drums; `waveod-tests --looper`) + `waveod-sim` / `tools/emu.py` with press:C+D, press:A, hold:D, press:DOWN / UP | pass; 2-5k instructions per block more |
 | Drum machine = the original's | `tools/check_drums.py STOCK.bin` (Unicorn) + unit tests (the firmware's pack, `1/4` at 120 BPM: a click every 22050 samples) | voices identical bit for bit over 9000 blocks; about 10k instructions per block |
-| USB device | `tools/check_usb.py FW.bin` (the real driver on a ChipIdea model in `tools/emu.py`: queue heads, descriptors, priming, completion interrupts) | enumeration, the original's descriptors, address, configuration, UAC2 clock / feature unit requests, both isochronous streams at 24 bits (5-6 frames per microframe, 44.1 kHz kept), playback reaching the outputs and recording channel 5, MIDI endpoint armed |
+| USB device | `tools/check_usb.py FW.bin` (the real driver on a ChipIdea model in `tools/emu.py`: queue heads, descriptors, priming, completion interrupts) | enumeration, the original's descriptors, address, configuration, UAC2 clock / feature unit requests, both isochronous streams at 24 bits (5-6 frames per microframe, 44.1 kHz kept), playback reaching the outputs and recording channel 5, frames cut between two packets as Samsung tablets send them (a clean tone, out of the chain), MIDI endpoint armed |
 | Editor protocol = the original's | `tools/check_editor.py FW.bin STOCK.bin` (the original's dispatcher in matribox-studio's `uiemu` against waveod through USB MIDI) | every read (edited / exported presets, list, sub-addresses, settings, 34 global parameters, EQ, drums, IR / Clone names) identical byte for byte except the bytes the original leaves unset; writes in sequence (see the script) |
 | IR / Clone file systems = the original's | `tools/check_irfs.py STOCK.bin` (Unicorn) | 157 random writes / renames / deletions across a remount, then user IR renames, give byte-identical images |
 | LZO1X, file systems on the host | unit tests | literal streams of every length class, a match, damaged input refused; write / rewrite / rename / delete read back |
@@ -134,6 +135,23 @@ Not run on the pedal yet. Each step reversible (the settings go back from GLOBAL
 5. GLOBAL › MIDI: TEMPO SOURCE = USB CLOCK, the DAW sending clock: the BPM on the home screen follows.
    Back to INTERNAL + CLOCK (factory) afterwards.
 
+### Toggle, a block flipped by each press or value
+
+On the pedal (2026-12-23, over USB, links played live and never stored): a CC set to Toggle flipped its block at each of
+four values of 127 in a row, and at 64; 0 and 63 did nothing; twenty more brought it back where it was. A CC
+without Toggle still followed its value (127, 127, 0: on, on, off). Footswitch A, pressed through the remote controls,
+with two blocks set to Toggle, one on and one off: they swapped at each of four presses; with the CC and the footswitch
+on the same block each flipped it as it was. The stored preset came out unchanged.
+
+Not run: a controller on the MIDI jack, a foot on the footswitch, EXP 1's toe switch and the external footswitches.
+
+### More than 32 scene parameters
+
+On the pedal (2026-12-23, over USB, unsaved edits on 01A dropped at the end): 32 knobs turned in scene 1, the first one
+turned back to its value; the 33rd took its place and changed in scene 1 only, the first one kept its value; the next,
+with none alike left, was answered 1 (every scene's). In emulation, a user's preset with 26 scene parameters: a reverb's
+Decay past the limit changed in all four scenes on v0.5.0 and has its own value in each now.
+
 ## Protection, clock and LEDs on the pedal
 
 Not run on the pedal yet. Each step is reversible; unsaved preset edits are lost at each restart.
@@ -199,15 +217,18 @@ only `studio/tests/test_update.py` covers.
 
 ## Spillover on the pedal
 
-Not run on the pedal yet. Nothing is written but the settings record.
+Run on the pedal over USB on 2026-12-23: a preset of 58 % DSP with 32 % in its delay and reverbs
+loaded over itself 30 times, and 46 presets one after the other, gave no overload and no late block; the tail of a 38 %
+preset rang on ([spillover.md](spillover.md)). By ear, with a guitar: no click on changes between presets of 33-81 % DSP
+(step 4, without two amps). The other steps are still to do. Nothing is written but the settings record.
 
 1. Preset mode, 01A (its Room reverb is on): play a chord, press B while it rings. The reverb goes on ringing over
    01B; 01B sounds as soon as it is loaded. GLOBAL › DIAGNOSTICS: Tails: 1 · cut by CPU 0.
 2. A preset with a long delay (feedback high): change while the repeats run; they keep coming for up to 10 s
    and fade out over the last second.
 3. Quick changes (A, B, C in a row): each tail fades out at the next change without a click; no overloads.
-4. Heavy presets (NAM Clone, two amps): change between them while playing. Either the tail rings, or it is cut
-   (cut by CPU goes up) and the new preset plays on; never overloads.
+4. Heavy presets (NAM Clone, two amps): change between them while playing. Either the tail rings, or it
+   fades out before the new preset starts (cut by CPU goes up); no click, never overloads.
 5. SPILLOVER = OFF: a change cuts the sound as before.
 6. Tuner, saving, the PC editor: no tail survives them and nothing faults.
 
@@ -455,14 +476,15 @@ Not run on the pedal yet. Installing them writes waveod's library in the flash (
 ## NAM captures on the pedal
 
 Not run on the pedal yet. Writing a capture replaces a Clone slot, and the original's 10 hold the user's own
-captures: pick a slot with the user first (and keep a copy: the PC editor exports Clone captures). Slots 11..20
+captures: pick a slot with the user first (and keep a copy: the PC editor exports Clone captures). Slots 11..33
 (waveod's, docs/nam.md) start empty: the first test of them writes there and loses nothing.
 
-0. Slots 11..20: Studio › NAM lists 20; a capture written in slot 16 plays from a preset (CLONE › NAM on the
-   pedal lists it), the original's 10 read as before; after a restart slot 16 is still there.
+0. Slots 11..33: Studio › NAM lists 33; a capture written in slot 16 and one in slot 30 (past the factory IRs) play
+   from a preset (CLONE › NAM on the pedal lists them), the original's 10 read as before; after a restart both are
+   still there.
 
 1. Install the firmware; the Clone slots that were not written play as before, on the original's module.
-2. Studio › NAM: the slots as the pedal has them; select one, "Write a .nam capture…" (a .nam with the A2-Lite
+2. Studio › NAM: the slots as the pedal has them; select one, "Write a capture…" (a .nam with the A2-Lite
    network, or a full A2 holding one; or `python -m waveod_studio nam amp.nam --slot N`); the chain reloads. On
    the pedal: CLONE › NAM lists it under its name, "48k" with the resampler's icon (or "44.1k"). A preset with that Clone slot: the amp's sound at the level of the others, Gain / Volume / Bass /
    Middle / Treble working, no clicks while turning them.
@@ -476,6 +498,23 @@ captures: pick a slot with the user first (and keep a copy: the PC editor export
    about 26 KB of stock modules' code in the slots before it keeps them in the OCRAM (the second case to time).
 5. A preset change from a NAM preset to another NAM preset with Spillover on: the tail is cut (they do not fit
    side by side), no overload, no stale sound.
+
+## Clone capture files (the long IR 2 Clone)
+
+Not run on the pedal yet (docs/clone_import.md; in the emulator `tools/check_clone_long.py`). Writing one replaces
+a Clone slot: use an empty one (Studio › NAM shows which; slots 11..33 start empty on a new pedal).
+
+1. Studio › NAM: select an empty slot from 11 to 33, "Write a capture…", a `.tone` or `.clo` file. The sheet shows
+   the filters' taps and how many the slot keeps. After writing it, the slot reads "Clone capture, long IR".
+2. A preset with that Clone slot: the capture's sound, Gain / Volume / Bass / Middle / Treble working, no clicks
+   while turning them. A capture with a cabinet against the same file written by the original editor's route
+   (an original slot, IR 2 cut at 1024): a longer, fuller cabinet tail.
+3. The cost: GLOBAL › DIAGNOSTICS, "DSP: block ... us", with the long Clone, with the same capture on the
+   original's module, and with no block. The long Clone's code runs from the SDRAM (cached): in the emulator it
+   counts fewer instructions than the original's module (115 k against 156 k a block); what the SDRAM fetches
+   add is what this step finds out.
+4. A capture made on another unit ("levels brought over"): Gain 50 should drive it about as that unit did; if it
+   is clearly more or less distorted than expected, the level assumption (docs/clone_import.md) is off.
 ## Spectrum analyser on the pedal
 
 Steps 1-4 passed on the pedal (9883847). Nothing is written to the flash.
@@ -498,3 +537,18 @@ Clone engine is not covered in the emulator (no capture in its flash): step 3 st
 1. Play, change the footswitch mode (BANK- + BANK+), keep playing 5 s: no cut ~2-3 s later.
 2. A setting in GLOBAL (any), and SAVE of the preset: no cut either.
 3. A preset with a Clone capture on the original engine (not NAM): it sounds as before; saving keeps the sound.
+
+## The start's hold
+
+On the pedal (2026-12-22), with a test build that recorded the converters' first 3 s (not in the tree). Switched on
+after 10 s and after 2 s off, the same: each input converter first gives a large offset that dies away (AUX IN's
+at full scale), then jumps to the rail as it wakes, 0.24 s (FX return), 0.84 s (AUX IN) and 0.89 s (guitar) after
+the first block, and is at rest by 1.5 - 1.6 s; without the hold the outputs were written at -18 dBFS from the
+first block and at -3 dBFS at 0.83 s. With the hold (`board/qme200/audio.c`): the outputs written are zero until
+1.8 s and at the noise floor from 2.1 s (one start after 2 s off, one restart without a power cycle, where the
+switches' click at 0.48 s no longer reaches them either). By ear on the phones, the same start: the pop as the
+screen lights is gone. Not covered: a start after less than a second off.
+
+The pop that stays, with the screen dark, was placed by ear with pauses of 3 s between the start-up's steps: it
+comes as GPIO2[22] (the analog section's enable) goes up, not with the LEDs, the panel or the converters. The
+original firmware makes the same write and, flashed on the same pedal, gives the same pop.

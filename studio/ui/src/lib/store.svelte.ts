@@ -398,6 +398,7 @@ class Studio {
     while (this.sending.has(key)) {
       const v = this.sending.get(key)!;
       const r = await this.edit(EDIT.PARAM, slot, k, 0, v);
+      if (r?.result === 1) this.say(t('store.scene_full'));      // no room for a value per scene: it is every scene's
       if (this.sending.get(key) === v) this.sending.delete(key);
       const p = this.params.find((x) => x.k === k);
       if (r?.param && p && this.paramsFor === slot && !this.sending.has(key)) Object.assign(p, r.param);
@@ -1098,6 +1099,12 @@ class Studio {
   /** protocol 25: the ADSR's Pick mode and the footswitch functions that play the global EQ's profiles (an older
    *  pedal plays Pick as While held and does nothing for those functions) */
   get canPick() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
+  /** protocol 28: block links that flip their block (an older pedal plays them as Reversed) */
+  get canToggle() { return (this.hello?.protocol ?? 0) >= 28 || this.link?.transport === 'demonstração'; }
+  /** protocol 30: a MIDI CC's actions that act at one value of it only (an older pedal drops them) */
+  get canExact() { return (this.hello?.protocol ?? 0) >= 30 || this.link?.transport === 'demonstração'; }
+  /** what each block does to the level (the pedal's Levels screen; lib/levels.svelte.ts) */
+  get canLevels() { return (this.hello?.protocol ?? 0) >= 29 || this.link?.transport === 'demonstração'; }
   get canEqProfiles() { return (this.hello?.protocol ?? 0) >= 25 || this.link?.transport === 'demonstração'; }
 
   /** the stored preset deleted, asked first (the active one's unsaved edits go too); undone while its place stays

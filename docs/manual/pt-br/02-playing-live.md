@@ -93,6 +93,31 @@ cartão mostra o bloco dele na cadeia ou, em uma tecla sem bloco, as ligações 
 | **EXIT** | Nada: esta é a tela inicial. |
 | Outros botões | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
+### As visualizações da tela Stomp
+
+O ajuste Settings › `Display` › `Stomp screen` ([`Display`](12-global.md#display)) escolhe a aparência desta tela:
+`Cards` (acima, como vem de fábrica), `Cards + badges` ou `Chain`.
+
+![A tela inicial do modo Stomp com Stomp screen em Cards + badges](../images/02_stomp_badges.png)
+
+`Cards + badges` acrescenta a cadeia numa linha logo abaixo da barra superior: a categoria de cada bloco na cor
+dele enquanto está ligado, cinza enquanto está desligado. Os cartões abaixo são os mesmos, um pouco mais baixos.
+Toque num bloco para abrir a tela dele ([A tela de um bloco](05-editing-blocks.md#a-tela-de-um-bloco)), segure
+para ligá-lo ou desligá-lo.
+
+![A tela inicial do modo Stomp com Stomp screen em Chain](../images/02_stomp_chain.png)
+
+Em `Chain`, a cadeia do preset ocupa a parte de cima, desenhada como na tela da cadeia: as duas ou três linhas
+dela, o split e o merge onde eles estão, e a categoria de cada bloco sobre o nome do efeito (com três linhas, só a
+categoria). Um bloco fica na cor dele enquanto está ligado, cinza enquanto está desligado, e acompanha os
+footswitches. **A** e **B** ficam abaixo dela, e **C** e **D** são cortados em dois, como os footswitches na
+pedaleira: as metades de cima são **BANK −** e **BANK +**, as de baixo **C** e **D**. Entre a cadeia e os cartões, a
+linha dos pares diz o que `A + B`, `B + C` e `C + D` fazem. O número e o nome do preset ficam só na barra superior.
+
+Em `Chain` a cadeia é só para ver: tocar nela não faz nada. Os cartões funcionam como na tabela acima. Cada um deles
+diz embaixo o que segurar o footswitch faz; nos cartões de meia altura (**BANK −**, **BANK +**, **C**
+e **D**) é a segunda das duas linhas, e um nome comprido termina em `...`. Enquanto **C** ou **D** está na segunda função, essa linha começa com **F2**.
+
 ## A tela inicial do modo Cenas
 
 ![A tela inicial no modo Cenas](../images/02_scenes.png)
@@ -106,7 +131,7 @@ De cima para baixo:
 - o número e o nome do preset no cartão do canto superior esquerdo, e **BANK −** e **BANK +** ao lado dele, cada um
   com o seu número (5 e 6);
 - as quatro cenas em **A** a **D** como placas: o número da tecla em um selo da cor dela e o nome da cena
-  centralizado na placa (`Scene 2` até você dar um nome a ela). A cena que está tocando preenche a placa inteira
+  centralizado na placa (`Scene 2` até você dar um nome a ela, ou o nome do próprio footswitch quando ele tem um). A cena que está tocando preenche a placa inteira
   na cor de destaque, o número dela em um selo escuro e o nome claro.
 
 Na imagem, a cena 2 está tocando.

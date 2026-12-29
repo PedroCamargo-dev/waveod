@@ -239,7 +239,7 @@ static void process(void *state, const struct wvfx_io *io)
 const struct wvfx_desc ir2k_block = {
     .magic = WVFX_MAGIC,
     .abi = WVFX_ABI,
-    .id = WVFX_ID(WVFX_CLONE, 2),
+    .id = WVFX_ID(WVFX_CLONE, 0x102),
     .menu = WVFX_CLONE,
     .nparams = 2,
     .flags = WVFX_ENGINE | WVFX_INHERIT,

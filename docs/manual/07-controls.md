@@ -105,7 +105,7 @@ Under it, one row for each kind of press:
 - `Hold`: what a hold does.
 
 Each action is a **chip**: a dot in the block's colour, the name of what it acts on, and how: `on / off`, `off / on`
-(reversed), `20 » 100` (a knob moved from one value to another), `while held`, `right away`, `ch 1` (MIDI). When a row
+(reversed), `toggle`, `20 » 100` (a knob moved from one value to another), `while held`, `right away`, `ch 1` (MIDI). When a row
 has more chips than fit, the last one says how many more (`+3`); tap it to see them. At the right of each row, the
 [scope pill](#this-preset-or-every-preset) says where its actions come from.
 
@@ -223,6 +223,12 @@ When it is on, the rows are `Press` (the first function) and `Second` (the secon
   `Second function: only Press actions work` when the footswitch has some.
 - The footswitch does not switch to a function that has no actions.
 - The function a footswitch is on stays when you change presets.
+- **Auto off.** While the second function is on, the line `Auto off` sets how long after you last stepped on that
+  footswitch it goes back to the first function by itself: `Off`, `5 s`, `10 s`, `15 s`, `30 s` or `60 s`. Tap
+  the line to go to the next value. The screen says `A: first function` when it happens. It follows the second
+  function's setting: with `On in this preset` the interval belongs to the preset; with `Same as every preset` it is
+  the one set for every preset (the line shows it, and tapping it says where to change it). Holding the footswitch
+  or touching its card counts as stepping on it.
 
 Only **A** to **D**, **BANK −** and **BANK +** have this line and the next ones. While editing every preset, the sheet
 offers `Off` and `On`.
@@ -235,6 +241,7 @@ Tap `Name and colour` twice for its sheet, `Name and colour of A`:
 
 - `Name on the card`: the name the footswitch's card shows instead of the block's, up to 8 characters, typed on the
   name keyboard ([The name keyboard](03-saving.md#the-name-keyboard)). `Automatic` shows what the footswitch does.
+  In Presets mode a footswitch that loads its preset still says so (`Preset A`).
 - The colours: `Automatic` and seven colours for the footswitch's light. Tap one: it is taken at once and the sheet
   stays open. `Automatic` takes the colour of the first block the footswitch switches (white when it switches none).
   A colour you choose is also the light of a footswitch with a job (`Tap tempo` still blinks, the tuner is still
@@ -312,15 +319,16 @@ Two lines under the rows:
 
 With one or two footswitches in the EXP 2 jack ([The EXP 2 jack](#the-exp-2-jack)), open them from the list view:
 `External 1` and `External 2`. Their screens say `In every mode` and have `Press` and `Hold` rows, like **A** to
-**D**. An external footswitch with no `Press` actions does what Settings › `Pedal 2 jack` › `Footswitch 1` (or
-`Footswitch 2`) says, when you lift your foot ([`Pedal 2 jack`](12-global.md#pedal-2-jack)).
+**D**. An external footswitch with no `Press` actions does what Settings › `Pedals` › `Footswitch 1` (or
+`Footswitch 2`) says, when you lift your foot ([`Pedals`](12-global.md#pedals)).
 
 ### A MIDI CC's screen
 
 ![A MIDI CC's screen](images/07_midi_cc.png)
 
 Tap `MIDI` on the map, or a control change's row in the list view. The screen is named after the control change
-(`MIDI CC 1`), says `In every mode`, and has one row, `Moves`. The card at the bottom, `Controller`, is the number.
+(`MIDI CC 1`), says `In every mode`, and has one row, `Moves`. The cards at the bottom are the number, `Controller`, and
+the value it acts at, `CC value`: `All` unless you choose one ([Only at one value](#only-at-one-value)).
 
 | Control | What it does |
 |---|---|
@@ -385,6 +393,10 @@ A pedal has three choices instead:
 
 Under the choice, rows for what it does:
 
+- `Toggle` (with `Turn it on and off`): `Each press flips just this block`, whatever the footswitch's other actions
+  do. With two blocks on `Toggle`, one on and one off, each press swaps them. For a MIDI control change:
+  `Flips at each value from 64 up, ignores lower ones`
+  ([What a CC does to its actions](#what-a-cc-does-to-its-actions)). While it is on, the next two rows are hidden.
 - `Only while held`: `On while your foot is down, off when you lift it`
   ([below](#only-while-held-right-away-reversed)).
 - `Reversed`: `Off when the switch is on, on when it is off`. For a MIDI control change: `Off from 64 up, on below`.
@@ -586,7 +598,7 @@ knob you turned last instead.
 
 ### The EXP 2 jack
 
-Settings › `Pedal 2 jack` › `Pedal 2 jack` ([`Pedal 2 jack`](12-global.md#pedal-2-jack)) says what is plugged in:
+Settings › `Pedals` › `Pedal 2 jack` ([`Pedals`](12-global.md#pedals)) says what is plugged in:
 `A pedal`, `1 footswitch` or `2 footswitches`.
 As footswitches, `External 1` and `External 2` work like **A** to **D**, the same in every mode
 ([External footswitches](#external-footswitches)).
@@ -596,8 +608,8 @@ As footswitches, `External 1` and `External 2` work like **A** to **D**, the sam
 ![The pedal calibration](images/07_cal.png)
 
 If a pedal does not reach its full range, or the toe switch flips by itself, calibrate it. Open the settings
-(**GLOBAL**), select the `Expression pedals` card ([`Expression pedals`](12-global.md#expression-pedals)) and push the
-**MENU knob**, or tap `Pedal 1` or `Pedal 2` there. The `Calibrate` line of a pedal's screen opens it too.
+(**GLOBAL**), select the `Pedals` group ([`Pedals`](12-global.md#pedals)) and push the **MENU knob** on `Pedal 1` or
+`Pedal 2`, or tap it. The `Calibrate` line of a pedal's screen opens it too.
 
 The top bar says `Calibrate pedal 1` and `Pedals move nothing while this is open`. The drawing follows the pedal,
 with its reading (0 to 255). The bar under it shows the pedal's whole travel: the calibrated range, where the pedal is
@@ -684,10 +696,51 @@ CC 0, 68 and 69 cannot have actions.
 
 - A knob and a MIDI control change sent out follow the value: 0 is the `At 0` value, 127 the `At 127` value.
 - A block is on from 64 up and off below (`Reversed`: the other way round).
+- A block with `Toggle` on flips each time a value of 64 or more arrives; lower values do nothing. Use it with a
+  controller that sends the same value, such as 127, at every press. If the controller itself alternates between 127
+  and 0, one value per press, leave `Toggle` off, or it would need two presses. The first press may then do nothing,
+  if it asks for the state the block is already in; to flip at every press, see
+  [A controller that alternates between 127 and 0](#a-controller-that-alternates-between-127-and-0).
 - A function, a scene and a program change run each time a value of 64 or more arrives. A modulator starts from 64
   and stops below.
 
-A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below.
+#### Only at one value
+
+Turn on `Only at one value` on an action of a MIDI CC to make it act only when the CC arrives with one exact value, such
+as CC 20 with value 5. Any other value does nothing to that action. Every action starts at `All`: it follows every value.
+
+The quickest way is the CC's own screen: turn **Knob 2** at `CC value`, or tap it for the value received last from that
+CC (tap again: `All`). With the cursor on an action it is that action's value. With the cursor on **+**, the card shows a
+`+` and it is the value the next action will have. Anywhere else it is that of all of them (`Several`: they differ, so
+choose an action first). The switch below is the same setting on the action's own screen.
+
+- The value starts as the last one received from that CC, or 127. The 0 that many controllers send when you let go of a
+  button does not count: for 0, turn the knob. Change it at `CC value`: tap it and turn the MENU
+  knob, or drag it sideways. For a knob or a MIDI message, turn knob 3.
+- The action happens each time the value arrives. A block turns on (`Reversed`: off, `Toggle`: flips), a knob goes to
+  the value at `Sets`, a control change is sent with the value at `Sends`, and a function, a scene or a program change
+  runs. A modulator gets one short press.
+- Give one CC several actions, each with its own value, to choose between them from one controller: for example CC 20
+  with value 1 for scene 1 and with value 2 for scene 2. To turn a block on and off, add two actions: one for each
+  value, the second with `Reversed` on.
+- When you assign from a block, a CC that already has actions for one value on that block adds one for the value you
+  send. The same value again removes it.
+
+Firmware from before this option ignores these actions, and a preset saved there loses them. So does saving the controls
+in waveod Studio 0.6.0 or earlier.
+
+A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below, whatever the
+value.
+
+#### A controller that alternates between 127 and 0
+
+Some controllers send 127 at one press and 0 at the next. To flip a block at every press, whatever state the preset
+starts it in, give the CC two actions on that block, both with `Toggle` on: one with `CC value` 127, the other with 0.
+If the block already has an action at `All` there, change that one to 127 and add only the one at 0: left at `All`, it
+would flip the block back at each 127.
+
+Not for a button that sends 127 when pressed and 0 when let go: the block would flip twice at each press. For that
+one, a single action with `Toggle` on, at `All`, is enough.
 
 ### Fixed MIDI messages
 
@@ -738,8 +791,8 @@ the factory they are:
 A preset plays the actions of every preset for a press unless it has its own for that press, or turned it off
 (`Nothing here`).
 
-To see them all, open Settings › `Controls` and push the **MENU knob** (the group's card counts them,
-`20 in every preset`; see [`Controls`](12-global.md#controls)). The footswitch map opens with `Every preset` under its
+To see them all, open Settings › `Pedals` › `Actions of every preset` (the row counts them; see
+[`Pedals`](12-global.md#pedals)). The footswitch map opens with `Every preset` under its
 title, without the preset key, the knobs and the modulators. Its footswitch screens edit the actions of every
 preset, as [Editing every preset](#editing-every-preset) does. They are stored when you leave these screens.
 
@@ -759,5 +812,5 @@ the actions of every preset, choose `Same as every preset`.
 2. Tap the pill and choose `Change it for every preset`.
 3. Change the actions, then tap `Done`. Presets with their own actions for that press keep them.
 
-Or open Settings › `Controls` with the **MENU knob**, then the footswitch: its screen edits the actions of every
+Or open Settings › `Pedals` › `Actions of every preset`, then the footswitch: its screen edits the actions of every
 preset directly, with no pill.

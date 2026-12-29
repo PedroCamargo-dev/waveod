@@ -107,7 +107,7 @@ Abaixo dela, uma linha para cada tipo de pisada:
 - `Hold`: o que segurar faz.
 
 Cada ação é uma **etiqueta**: um ponto na cor do bloco, o nome daquilo em que ela age e como: `on / off`, `off / on`
-(invertida), `20 » 100` (um knob movido de um valor para outro), `while held`, `right away`, `ch 1` (MIDI). Quando
+(invertida), `toggle`, `20 » 100` (um knob movido de um valor para outro), `while held`, `right away`, `ch 1` (MIDI). Quando
 uma linha tem mais etiquetas do que cabem, a última diz quantas há a mais (`+3`); toque nela para ver todas. À direita
 de cada linha, a [pílula de alcance](#este-preset-ou-todos-os-presets) diz de onde vêm as ações da linha.
 
@@ -225,6 +225,12 @@ Quando ela está ligada, as linhas são `Press` (a primeira função) e `Second`
   na tela em cinza, marcadas `off`, com a linha `Hold actions are off.` Ligar a segunda função mostra
   `Second function: only Press actions work` quando o footswitch tem alguma dessas ações.
 - O footswitch não passa para uma função que não tem ações.
+- **Auto off.** Enquanto a segunda função está ligada, a linha `Auto off` define quanto tempo depois da última pisada
+  nesse footswitch ele volta sozinho para a primeira função: `Off`, `5 s`, `10 s`, `15 s`, `30 s` ou `60 s`.
+  Toque na linha para ir ao próximo valor. A tela diz `A: first function` quando isso acontece. Ele segue o ajuste da
+  segunda função: com `On in this preset` o intervalo é do preset; com `Same as every preset` vale o definido para
+  todos os presets (a linha o mostra, e tocar nela diz onde mudar). Manter o footswitch
+  pressionado ou tocar no cartão dele conta como uma pisada.
 - A função em que um footswitch está continua a mesma quando você troca de preset.
 
 Só **A** a **D**, **BANK −** e **BANK +** têm esta linha e as seguintes. Editando todos os presets, o painel oferece
@@ -238,7 +244,7 @@ Toque duas vezes em `Name and colour` para abrir o painel dela, `Name and colour
 
 - `Name on the card`: o nome que o cartão do footswitch mostra no lugar do nome do bloco, com até 8 caracteres,
   digitado no teclado de nomes ([O teclado de nomes](03-saving.md#o-teclado-de-nomes)). `Automatic` mostra o que o
-  footswitch faz.
+  footswitch faz. No modo Presets, um footswitch que carrega o preset dele continua mostrando isso (`Preset A`).
 - As cores: `Automatic` e sete cores para a luz do footswitch. Toque em uma: ela é aplicada na hora e o painel
   continua aberto. `Automatic` pega a cor do primeiro bloco que o footswitch liga e desliga (branco quando ele não
   liga e desliga nenhum). A cor que você escolhe também vale para a luz de um footswitch com uma função (`Tap tempo`
@@ -315,15 +321,16 @@ Abaixo dessas linhas, mais duas:
 
 Com um ou dois footswitches no jack EXP 2 ([O jack EXP 2](#o-jack-exp-2)), abra-os pela visualização em lista:
 `External 1` e `External 2`. As telas deles dizem `In every mode` e têm as linhas `Press` e `Hold`, como **A** a
-**D**. Um footswitch externo sem ações de `Press` faz o que Settings › `Pedal 2 jack` › `Footswitch 1` (ou
-`Footswitch 2`) diz, quando você tira o pé ([`Pedal 2 jack`](12-global.md#pedal-2-jack)).
+**D**. Um footswitch externo sem ações de `Press` faz o que Settings › `Pedals` › `Footswitch 1` (ou
+`Footswitch 2`) diz, quando você tira o pé ([`Pedals`](12-global.md#pedals)).
 
 ### A tela de um CC MIDI
 
 ![A tela de um CC MIDI](../images/07_midi_cc.png)
 
 Toque em `MIDI` no mapa, ou na linha de um control change na visualização em lista. A tela tem o nome do control
-change (`MIDI CC 1`), diz `In every mode` e tem uma linha, `Moves`. O cartão de baixo, `Controller`, é o número.
+change (`MIDI CC 1`), diz `In every mode` e tem uma linha, `Moves`. Os cartões de baixo são o número, `Controller`, e o
+valor em que ele age, `CC value`: `All` até você escolher um ([Só em um valor](#só-em-um-valor)).
 
 | Controle | O que faz |
 |---|---|
@@ -389,6 +396,11 @@ Um pedal tem três escolhas no lugar dessas:
 
 Abaixo da escolha vêm as linhas do que ela faz:
 
+- `Toggle` (em `Turn it on and off`): `Each press flips just this block`, ou seja, cada pisada inverte só este bloco,
+  façam o que fizerem as outras ações do footswitch. Com dois blocos em `Toggle`, um ligado e o outro desligado, cada
+  pisada troca um pelo outro. Para um control change MIDI: `Flips at each value from 64 up, ignores lower ones`
+  ([O que um CC faz com as ações dele](#o-que-um-cc-faz-com-as-ações-dele)). Enquanto ele está ligado, as duas linhas
+  seguintes ficam escondidas.
 - `Only while held`: `On while your foot is down, off when you lift it`
   ([abaixo](#only-while-held-right-away-reversed)).
 - `Reversed`: `Off when the switch is on, on when it is off`. Para um control change MIDI: `Off from 64 up, on below`.
@@ -591,7 +603,7 @@ vez disso, o que move o knob que você girou por último.
 
 ### O jack EXP 2
 
-Settings › `Pedal 2 jack` › `Pedal 2 jack` ([`Pedal 2 jack`](12-global.md#pedal-2-jack)) diz o que está conectado:
+Settings › `Pedals` › `Pedal 2 jack` ([`Pedals`](12-global.md#pedals)) diz o que está conectado:
 `A pedal`, `1 footswitch` ou `2 footswitches`.
 Como footswitches, `External 1` e `External 2` funcionam como **A** a **D**, iguais em todos os modos
 ([Footswitches externos](#footswitches-externos)).
@@ -601,8 +613,8 @@ Como footswitches, `External 1` e `External 2` funcionam como **A** a **D**, igu
 ![A calibração do pedal](../images/07_cal.png)
 
 Se um pedal não alcança a faixa inteira, ou se a chave da ponta alterna sozinha, calibre o pedal. Abra os ajustes
-(**GLOBAL**), selecione o cartão `Expression pedals` ([`Expression pedals`](12-global.md#expression-pedals)) e aperte
-o **knob MENU**, ou toque em `Pedal 1` ou `Pedal 2` ali. A linha `Calibrate` da tela de um pedal também abre a
+(**GLOBAL**), selecione o grupo `Pedals` ([`Pedals`](12-global.md#pedals)) e aperte o **knob MENU** em `Pedal 1` ou
+`Pedal 2`, ou toque nele. A linha `Calibrate` da tela de um pedal também abre a
 calibração.
 
 A barra superior diz `Calibrate pedal 1` e `Pedals move nothing while this is open`. O desenho acompanha o pedal, com
@@ -692,11 +704,51 @@ ou a um knob. O CC 0, o 68 e o 69 não podem ter ações.
 
 - Um knob e um control change MIDI enviado acompanham o valor: 0 é o valor `At 0`, 127 o valor `At 127`.
 - Um bloco fica ligado de 64 para cima e desligado abaixo disso (`Reversed`: ao contrário).
+- Um bloco com o `Toggle` ligado se inverte cada vez que chega um valor de 64 ou mais; valores menores não fazem nada. Use com
+  um controlador que manda sempre o mesmo valor, como 127, a cada pisada. Se o próprio controlador alterna entre 127
+  e 0, um valor por pisada, deixe o `Toggle` desligado, senão seriam necessárias duas pisadas. Nesse caso a primeira
+  pisada pode não fazer nada, se pedir o estado em que o bloco já está; para inverter a cada pisada, veja
+  [Um controlador que alterna entre 127 e 0](#um-controlador-que-alterna-entre-127-e-0).
 - Uma função, uma cena e um program change são executados cada vez que chega um valor de 64 ou mais. Um modulador
   dispara a partir de 64 e para abaixo disso.
 
+#### Só em um valor
+
+Ligue `Only at one value` em uma ação de um CC MIDI para ela agir só quando o CC chega com um valor exato, como o CC 20
+com valor 5. Qualquer outro valor não faz nada com essa ação. Toda ação começa em `All`: ela segue todos os valores.
+
+O jeito mais rápido é a própria tela do CC: gire o **knob 2** em `CC value`, ou toque nele para usar o último valor que
+chegou desse CC (outro toque: `All`). Com o cursor em uma ação, é o valor dela. Com o cursor no **+**, o cartão mostra um
+`+` e é o valor que a próxima ação vai ter. Em qualquer outro lugar, é o de todas (`Several`: elas têm valores
+diferentes, então escolha uma ação antes). A chave abaixo é o mesmo ajuste na tela da própria ação.
+
+- O valor começa no último que chegou desse CC, ou em 127. O 0 que muitos controladores mandam ao soltar um botão não
+  conta: para usar o 0, gire o knob. Mude em `CC value`: toque nele e gire o knob MENU, ou arraste
+  para os lados. Em um knob ou uma mensagem MIDI, gire o knob 3.
+- A ação acontece cada vez que o valor chega. Um bloco liga (`Reversed`: desliga, `Toggle`: se inverte), um knob vai
+  para o valor em `Sets`, um control change é enviado com o valor em `Sends`, e uma função, uma cena ou um program
+  change é executado. Um modulador recebe um toque curto.
+- Dê várias ações ao mesmo CC, cada uma com o seu valor, para escolher entre elas com um só controlador: por exemplo o
+  CC 20 com valor 1 para a cena 1 e com valor 2 para a cena 2. Para ligar e desligar um bloco, crie duas ações, uma
+  para cada valor, a segunda com o `Reversed` ligado.
+- Ao atribuir a partir de um bloco, um CC que já tem ações para um só valor nesse bloco ganha mais uma, para o valor que
+  você mandar. O mesmo valor de novo a remove.
+
+Um firmware anterior a esta opção ignora essas ações, e um preset salvo nele as perde. Salvar os controles no waveod
+Studio 0.6.0 ou anterior também as apaga.
+
 Um CC com ações, neste preset ou em todos os presets, faz o que elas dizem em vez da função fixa dele, descrita
-abaixo.
+abaixo, em qualquer valor.
+
+#### Um controlador que alterna entre 127 e 0
+
+Alguns controladores mandam 127 em uma pisada e 0 na seguinte. Para inverter um bloco a cada pisada, seja qual for o
+estado em que o preset o deixa, dê ao CC duas ações nesse bloco, as duas com o `Toggle` ligado: uma com `CC value` 127,
+a outra com 0. Se o bloco já tem ali uma ação em `All`, mude essa para 127 e acrescente só a de 0: deixada em `All`, ela
+inverteria o bloco de volta a cada 127.
+
+Não serve para um botão que manda 127 ao pisar e 0 ao soltar: o bloco se inverteria duas vezes a cada pisada. Para
+esse, basta uma ação com o `Toggle` ligado, em `All`.
 
 ### Mensagens MIDI fixas
 
@@ -750,8 +802,8 @@ fábrica, elas são:
 Um preset usa as ações de todos os presets para uma pisada, a não ser que tenha ações próprias para aquela pisada ou
 que a tenha desligado (`Nothing here`).
 
-Para ver todas, abra Settings › `Controls` e aperte o **knob MENU** (o cartão do grupo mostra quantas são,
-`20 in every preset`; veja [`Controls`](12-global.md#controls)). O mapa dos footswitches abre com `Every preset`
+Para ver todas, abra Settings › `Pedals` › `Actions of every preset` (a linha mostra quantas são; veja
+[`Pedals`](12-global.md#pedals)). O mapa dos footswitches abre com `Every preset`
 abaixo do título, sem a tecla do preset, os knobs e os moduladores. As telas dos footswitches dele editam as ações de
 todos os presets, como [Editando todos os presets](#editando-todos-os-presets) faz. Elas são guardadas quando você sai
 dessas telas.
@@ -772,5 +824,5 @@ voltar às ações de todos os presets, escolha `Same as every preset`.
 2. Toque na pílula e escolha `Change it for every preset`.
 3. Mude as ações e toque em `Done`. Os presets com ações próprias para aquela pisada continuam com elas.
 
-Ou abra Settings › `Controls` com o **knob MENU** e depois o footswitch: a tela dele edita as ações de todos os
+Ou abra Settings › `Pedals` › `Actions of every preset` e depois o footswitch: a tela dele edita as ações de todos os
 presets diretamente, sem pílula.

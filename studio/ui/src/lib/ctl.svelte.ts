@@ -22,7 +22,7 @@ export interface CtlOpen {
 
 const snapshot = (t: CtlTable, mods: ModSettings[] | null) => JSON.stringify([
   t.links.filter((l) => !C.unset(l)), t.colour, t.label.map((s) => s.toUpperCase()), C.keymodes(t), C.sceneColours(t), mods,
-  C.altColours(t), C.altSceneColours(t), C.altLabels(t).map((s) => s.toUpperCase()),
+  C.altColours(t), C.altSceneColours(t), C.altLabels(t).map((s) => s.toUpperCase()), C.altAutos(t),
 ]);
 
 /** no global table read (a pedal that has none): every group the preset's own */
@@ -134,7 +134,7 @@ class Ctl {
     this.open = o;
     this.table = { links: [], colour: [0, 0, 0, 0, 0, 0], label: ['', '', '', '', '', ''], keymode: [0, 0, 0, 0, 0, 0],
                    sceneColour: [0, 0, 0, 0, 0, 0], altColour: [0, 0, 0, 0, 0, 0], altSceneColour: [0, 0, 0, 0, 0, 0],
-                   altLabel: ['', '', '', '', '', ''] };
+                   altLabel: ['', '', '', '', '', ''], altAuto: [0, 0, 0, 0, 0, 0] };
     this.mods = null;
     this.glob = null;
     this.blocks = [];
@@ -168,6 +168,7 @@ class Ctl {
       altColour: C.altColours(this.table),
       altSceneColour: C.altSceneColours(this.table),
       altLabel: C.altLabels(this.table).map((s) => s.toUpperCase().slice(0, C.LABEL_LEN)),
+      altAuto: C.altAutos(this.table),
     };
   }
 
@@ -340,6 +341,7 @@ class Ctl {
   setKey(key: number) {
     this.deselect();
     this.key = key === C.EXP1B ? C.EXP1A : key;
+    this.firstValue = null;
     this.forget();
   }
 
@@ -509,7 +511,9 @@ class Ctl {
       studio.say(t('ctl.table_full'), 'error');
       return;
     }
-    this.table.links.push(G.newLinkOf(w));
+    const l = G.newLinkOf(w);
+    if (C.isMidi(l.key) && this.firstValue !== null && !this.table.links.some((x) => x.key === l.key)) C.setExact(l, this.firstValue);
+    this.table.links.push(l);
     this.kept[this.keptOf(w)] = [];
     this.extra = this.extra.filter((k) => k !== this.key);
     this.sel = this.table.links.length - 1;
@@ -608,7 +612,7 @@ class Ctl {
     if (!l) return;
     if (l.action === C.PARAM && l.slot === blk.slot && C.linkParam(l, this.blocks)?.knob === p.knob) return;
     C.setParam(l, blk, p, this.knobs[String(blk.slot)]);
-    if (l.curve > C.FAST) l.curve = C.LINEAR;
+    C.fixCurve(l);
   }
 
   takeScene(arg: number) { if (this.link) this.takeSimple(this.link, C.SCENE_ACT, -1, arg); }
@@ -619,13 +623,13 @@ class Ctl {
     const l = this.link;
     if (!l || (l.action === C.MIDI && C.isPc(l) === program)) return;
     C.setMidi(l, program);
-    if (l.curve > C.FAST) l.curve = C.LINEAR;
+    C.fixCurve(l);
   }
 
   private takeSimple(l: CtlLink, action: number, slot: number, arg: number) {
     if (!C.unset(l) && l.action === action && l.arg === arg && (action !== C.BLOCK || l.slot === slot)) return;
     C.setSimple(l, action, slot, arg);
-    if (l.curve > C.FAST) l.curve = C.LINEAR;
+    C.fixCurve(l);
     if (action === C.MOD_TRIG) this.trigger(l, arg);
   }
 
@@ -650,13 +654,60 @@ class Ctl {
     if (l && this.momentOk) l.when = l.when === C.MOMENT ? C.PRESS : C.MOMENT;
   }
 
+  /** Toggle: each press (a MIDI CC: each value from 64 up) flips the block by itself */
+  flipToggle() {
+    const l = this.link;
+    if (!l || l.action !== C.BLOCK || C.isPedal(l.key)) return;
+    l.arg = C.isToggle(l) ? C.CB_ON : C.CB_TOGGLE;
+    if (C.isToggle(l) && l.when === C.MOMENT) l.when = C.PRESS;     // it flips on the press, never while held
+  }
+
   /** Reversed: a block off while the switch is on */
   flipReverse() {
     const l = this.link;
     if (l && l.action === C.BLOCK && !C.isPedal(l.key)) l.arg = l.arg ? 0 : 1;
   }
 
-  setCurve(v: number) { if (this.link) this.link.curve = ((v % 3) + 3) % 3; }
+  setCurve(v: number) { if (this.link && !C.isExact(this.link)) this.link.curve = ((v % 3) + 3) % 3; }
+
+  /** Only at one value: a MIDI CC's action acts at one value of the CC, or at every value again */
+  flipExact() {
+    const l = this.link;
+    if (l && C.isMidi(l.key)) C.setExact(l, C.isExact(l) ? null : 127);
+  }
+  setExactValue(v: number) { if (this.link && C.isExact(this.link)) C.setExact(this.link, v); }
+
+  /** the value the first action of a MIDI CC will act at, chosen before it has one (null: every value) */
+  private firstValue = $state<number | null>(null);
+
+  /** what the CC value on a MIDI CC's screen is (scr_controls.c value_shown): the picked action's, else the one all of
+   *  its actions have; null every value, 'several' when they differ */
+  get ccValue(): number | null | 'several' {
+    if (!C.isMidi(this.key)) return null;
+    const of = (l: CtlLink) => (C.isExact(l) ? l.curve : null);
+    if (this.link) return of(this.link);
+    const all = this.items(this.rows[0]).map((it) => of(this.itemLink(it)));
+    if (!all.length) return this.firstValue;
+    return all.every((v) => v === all[0]) ? all[0] : 'several';
+  }
+
+  /** the picked action, else all of the CC's (every preset's ones copied into this preset first), at one value of the
+   *  CC or (null) at every value */
+  setCcValue(v: number | null) {
+    const now = this.ccValue;
+    if (!C.isMidi(this.key) || now === 'several' || now === v) return;
+    if (this.link) {
+      C.setExact(this.link, v);
+      return;
+    }
+    const w = this.rows[0], its = this.items(w);
+    if (!its.length) {
+      this.firstValue = v === null ? null : Math.max(0, Math.min(127, Math.round(v)));
+      return;
+    }
+    if (its[0].global && this.copyGroup(w, its[0].idx) < 0) return;
+    for (const it of this.items(this.rows[0])) C.setExact(this.itemLink(it), v);
+  }
 
   /** the modulator's trigger links (indexes): what starts it */
   triggersOf(mod: number) {
@@ -712,6 +763,22 @@ class Ctl {
   }
   /** the key's card name (alt: its second function's), '' = from its actions */
   labelOf(key: number, alt = false) { return (alt ? this.table.altLabel?.[key] : this.table.label[key]) ?? ''; }
+  /** the key's auto off as it plays here: an index of C.ALT_AUTO_SECONDS (0 = never), kept where its second function
+   *  is decided (this table, or every preset's global one while the preset follows it) */
+  get autoIndex() {
+    const t = this.autoInherited && this.glob ? this.glob : this.table;
+    return C.altAutos(t)[this.key];
+  }
+  /** a preset that follows every preset's second function: its auto off is changed there */
+  get autoInherited() { return !this.isGlobal && this.keyMode < 0; }
+  /** the next of never, 5, 10, 15, 30, 60 s (scr_controls.c step_auto); false = it is every preset's */
+  stepAuto(): boolean {
+    if (this.autoInherited) return false;
+    const a = C.altAutos(this.table);
+    a[this.key] = (a[this.key] + 1) % C.ALT_AUTO_SECONDS.length;
+    this.table.altAuto = a;
+    return true;
+  }
   setLabel(text: string, alt = false) {
     const s = text.toUpperCase().slice(0, C.LABEL_LEN);
     if (!alt) { this.table.label[this.key] = s; return; }

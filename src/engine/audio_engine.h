@@ -39,6 +39,7 @@ struct engine_stats {
     uint32_t overloads;             /* times the overload guard switched the chain off */
     uint32_t spills;                /* tails handed over (engine_spill) */
     uint32_t spill_cuts;            /* tails cut for a slow block */
+    uint32_t runaways;              /* times a chain or a tail gave out no sound but runaway numbers (engine_runaway) */
 };
 
 void engine_init(struct chain *chain, uint32_t core_hz);
@@ -71,11 +72,19 @@ void engine_flash_end(int suspended);
  * chain runs, only the slots of the tails keep running, with silence in, at the old preset's level, added after
  * the new preset's level. A tail ends after the time set,
  * after 2.5 s of silence, at the next change (faded over 6 ms; engine_spill waits for that, its side of the
- * pools being the one to load), at a suspend, the tuner's mute, or blocks over 1.05 ms (the first one ends the
- * drain early, the next cuts the tail; the chain itself goes on). Returns 1 when handed over, 0 when off or the audio is not running (suspend as before).
+ * pools being the one to load), at a suspend, the tuner's mute, when it does not fit beside the new preset
+ * (engine_spill_fit), or on blocks over 1.05 ms (the first one ends the drain early, the next cuts the tail; the chain
+ * itself goes on). Returns 1 when handed over, 0 when off or the audio is not running (suspend as before).
  */
 void engine_set_spill(uint32_t ms);             /* how long a tail may ring; 0 = no spillover */
 int engine_spill(struct chain *tail);
+/*
+ * Before engine_resume, with the next preset loaded in `next`: room for it beside the tail. `next` is measured on a few
+ * blocks of silence while the old preset still plays; what does not fit in a block goes first, with nothing overlapping:
+ * the slots before the old delays and reverbs fade out (6 ms) and stop, or, when not even the tail fits, the tail does.
+ * Nothing to do without a tail. Takes some milliseconds (the dry run, then the fade).
+ */
+void engine_spill_fit(struct chain *next);
 int engine_spilling(void);                      /* a tail is ringing */
 
 /* MASTER and the jacks' own volumes (model/io_volume.h): master 0..1, already shaped (squared by the engine); the
@@ -156,3 +165,8 @@ void engine_sections_reset(void);                              /* counted afresh
 /* 1 once after the overload guard (engine/overload.h) has switched every slot of the chain off in the audio
    interrupt; the caller brings the preset in line and tells the user. */
 int engine_overload_take(void);
+
+/* 1 while the chain is silenced because a block of it ran away (samples 120 dB over full scale, infinite or not a number:
+   its state is lost, and nothing but its init brings it back). The caller rebuilds the chain (rig_rebuild); engine_resume
+   ends it. */
+int engine_runaway(void);

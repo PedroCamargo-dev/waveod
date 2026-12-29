@@ -19,12 +19,12 @@ LIB_SECTOR = 0x1000
 # the original's group 8 (src/editor/media_msgs.c): Clone slot names, data (answered CLONE_ACK), rename
 CLONE_NAMES, CLONE_DATA, CLONE_RENAME, CLONE_ACK = 0x18000000, 0x18000001, 0x18000002, 0x18000003
 ORIGINAL_CLONE_SLOTS = 10       # the names message (CLONE_NAMES) is the original's: its 10 slots
-CLONE_SLOTS = 20                # waveod's (src/fw/ir_store.h IR_CLONE_SLOTS); CLONES says how many a pedal has
+CLONE_SLOTS = 33                # waveod's (src/fw/ir_store.h IR_CLONE_SLOTS); CLONES says how many a pedal has
 IR_NAMES, IR_DATA, IR_RENAME, IR_ACK = 0x14000000, 0x14000001, 0x14000002, 0x14000003   # user IRs (irs.py)
 CLONES = 0x1F000010                                                 # protocol 6: what each Clone slot holds
-CLONE_EMPTY, CLONE_ORIGINAL, CLONE_NAM, CLONE_NAM_48K, CLONE_NAM_BROKEN = range(5)
+CLONE_EMPTY, CLONE_ORIGINAL, CLONE_NAM, CLONE_NAM_48K, CLONE_NAM_BROKEN, CLONE_LONG = range(6)   # LONG: protocol 27
 CLONE_KINDS = Texts({CLONE_EMPTY: 'py.empty', CLONE_ORIGINAL: 'py.clone_original', CLONE_NAM: 'py.clone_nam',
-                     CLONE_NAM_48K: 'py.clone_nam48', CLONE_NAM_BROKEN: 'py.clone_broken'})
+                     CLONE_NAM_48K: 'py.clone_nam48', CLONE_NAM_BROKEN: 'py.clone_broken', CLONE_LONG: 'py.clone_long'})
 DRUMS, DRUM_GET, DRUM_PUT, DRUM_PLAY = range(0x1F000011, 0x1F000015)   # protocol 7: MEUS RITMOS (drums.py)
 DRUM_BANK = 0xFFFFFFFF
 RIG, BLOCK, CATALOG, EDIT = range(0x1F000015, 0x1F000019)          # protocol 8: the chain screen (wv_rig_msgs.c)
@@ -45,6 +45,7 @@ METERS = 0x1F000028                                                 # protocol 2
 ERASE = 0x1F000029                                                  # protocol 22: a stored preset deleted
 LIVE = 0x1F00002A                                                   # protocol 23: links + modulators played unstored
 EQ_PROFILES = 0x1F00002B                                            # protocol 25: the global EQ's profiles
+LEVELS = 0x1F00002E                                                 # protocol 29: what each block does to the level
 EQ_PROFILE_COUNT = 10
 TCAP_LIST, TCAP_READ, TCAP_WRITE, TCAP_DELETE = range(0x1F000034, 0x1F000038)   # protocol 27: the tone capture bank
 TCAP_SLOTS = 50                                                     # fw/tcap_store.h
@@ -71,10 +72,12 @@ SETTING_IDS = dict(
     master_out=44,                                                  # what MASTER turns: 0 L + R, 1 L, 2 R, 3 FX send, 4 L = R
     eq_profile=45,                                                  # protocol 25: the global EQ profile playing, 0..9
     eq_outs=46,                                                     # the global EQ's outputs: bit 0 L, 1 R, 2 FX send
+    boot_anim_off=47,                                               # 1: no start-up animation (from the next power-up)
     vol_return=97,                                                  # the jacks' own volumes, 0..100 (100 = as it comes);
     vol_out_l=99, vol_out_r=100, vol_send=101,                      # 96 and 98 unused (the input's and AUX IN's are
                                                                     # input_level and aux)
-    cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50)                  # read only: degrees C, None = unknown
+    cpu_temp=48, cpu_temp_max=49, cpu_temp_min=50,                  # read only: degrees C, None = unknown
+    stomp_view=51)                                                  # the stomp tab: 0 cards, 1 + badges, 2 chain
 SETTING_NAMES = {v: k for k, v in SETTING_IDS.items()}
 SETTING_EQ = 64                                                     # + enum eq_param
 SETTING_FLOATS = {48, 49, 50}                                       # the system's: tenths of a degree, NaN unknown
@@ -285,6 +288,33 @@ class Pedal:
         return dict(in_peak=i, out_peak=o, preset_rms=preset, worst_ms=w, period_ms=per,
                     temp_c=None if temp != temp else round(temp, 1), core_mhz=round(mhz), pools=pools, mods=mods)
 
+    def levels(self, timeout=0.5):
+        """what each block of the edited preset does to the level (protocol 29; the pedal's Levels screen,
+        docs/levels.md): `gen`, `loads` (the rig's, as rig() gives them), `state` (0 nothing played yet, 1 live,
+        2 held: the last reading stays), `scale` (the dB the pedal's own chart goes to), `plain` (the routing is
+        one of the plain modes), `in_db` and `preset_db` (the chain's input and the preset, RMS in dB on the PRESET
+        meter's scale; None before any reading) and `cols`: one per step of the chain in the order the signal
+        passes them, {kind (0 a block, 1 a merge, 2 the outputs), slot (a block's, else -1), third (a merge: the
+        third row's), group (0 none, 1 path A, 2 path B, 3 left, 4 right, 5.. row 1..), on, db (the change it
+        makes; None without a reading), in_db (the level at its input; None likewise), drive (the slot of the last
+        drive, amp or capture after it on its path, -1 none: a change before it is more drive than volume)}.
+        The pedal measures for 1.5 s after each request: ask a few times a second while the reading shows."""
+        r = self.request(LEVELS, timeout=timeout)
+        if len(r) < 20 or len(r) < 20 + 14 * r[11]:
+            raise PedalError(tr('py.levels_short'))
+        gen, loads, state, scale, flags, n = struct.unpack_from('<IIBBBB', r)
+        level_in, preset = struct.unpack_from('<2f', r, 12)
+        cols = []
+        for k in range(n):
+            kind, slot, third, group, f, drive, db, at = struct.unpack_from('<BbBBBb2f', r, 20 + 14 * k)
+            known = bool(f & 2)
+            cols.append(dict(kind=kind, slot=slot, third=bool(third), group=group, on=bool(f & 1),
+                             db=round(db, 2) if known else None, in_db=round(at, 2) if known else None,
+                             drive=drive))
+        return dict(gen=gen, loads=loads, state=state, scale=scale, plain=bool(flags & 1),
+                    in_db=round(level_in, 2) if state else None, preset_db=round(preset, 2) if state else None,
+                    cols=cols)
+
     def clocks(self):
         """the clock tree's registers (protocol 20): `regs` = {address: (value at start-up, before the firmware
         set its core clock, value now)}, the core clock measured at start-up and after (`boot_hz`, `core_hz`) and
@@ -335,11 +365,16 @@ class Pedal:
         """(Table, [Block]) of preset `index` (EDITED: the edited one): its control table as the pedal plays it
         (converted from the original's fields when it has none) and the names and ranges of its blocks'
         parameters (controls.py); needs protocol 2"""
-        r = self.request(DESCRIBE, struct.pack('<I', index))
-        idx, origin, table, blocks = controls.parse_describe(r)
-        if idx != index or origin < 0 or table is None:
-            raise PedalError(tr('py.describe_failed', n=index))
-        return table, blocks
+        table, blocks, first = None, [], 0
+        while True:                                 # in parts when they do not fit in one answer (protocol 31)
+            r = self.request(DESCRIBE, struct.pack('<II', index, first) if first else struct.pack('<I', index))
+            idx, origin, table, more, after = controls.parse_describe(r)
+            if idx != index or origin < 0 or table is None:
+                raise PedalError(tr('py.describe_failed', n=index))
+            blocks += more
+            if after <= first:
+                return table, blocks
+            first = after
 
     def global_controls(self):
         """the global control table (controls.Table); needs protocol 3"""
@@ -468,7 +503,7 @@ class Pedal:
                 for i in range(ORIGINAL_CLONE_SLOTS)]
 
     def clones(self):
-        """what the Clone slots hold (protocol 6; 20 slots, 10 on a firmware before them: one entry of 40 bytes
+        """what the Clone slots hold (protocol 6; 33 slots, 20 or 10 on earlier firmware: one entry of 40 bytes
         each): kind (CLONE_*), named (stored with a name), name; for a NAM capture also sample_rate, loudness, crc,
         flags"""
         r = self.request(CLONES)
@@ -483,8 +518,8 @@ class Pedal:
         return out
 
     def write_clone(self, slot, name, data):
-        """store `data` (up to 0x2000 - 48 bytes: a capture from nam.capture) in Clone slot `slot` (0..19: one that
-        clones() lists, a firmware before the 20 slots ignores 10..19) under
+        """store `data` (up to 0x2000 - 48 bytes: a capture from nam.capture) in Clone slot `slot` (0..32: one that
+        clones() lists, earlier firmware ignores the slots it does not have) under
         `name`; the pedal rebuilds the chain. This replaces what the slot held."""
         if not 0 <= slot < CLONE_SLOTS:
             raise PedalError(tr('py.clone_slot_bad', n=slot))
@@ -765,11 +800,17 @@ class Pedal:
     def block(self, slot):
         """the parameters of the block in `slot`, in library order: [{k, knob, synced, scene, min, max, step,
         default, value, name, text, options}] (texts as the pedal shows them)"""
-        r = _Reader(self.request(BLOCK, struct.pack('<I', slot)))
-        got, err = r.u32(), r.i32()
-        if got != slot or err:
-            raise PedalError(tr('py.block_missing', n=slot))
-        return [_param(r, k) for k in range(r.u8())]
+        out, first = [], 0
+        while True:                                 # in parts when they do not fit in one answer (protocol 31)
+            r = _Reader(self.request(BLOCK, struct.pack('<II', slot, first) if first else struct.pack('<I', slot)))
+            got, err = r.u32(), r.i32()
+            if got != slot or err:
+                raise PedalError(tr('py.block_missing', n=slot))
+            out += [_param(r, first + k) for k in range(r.u8())]
+            after = r.u8() if r.left() else 0
+            if after <= first:
+                return out
+            first = after
 
     def catalog(self, menu):
         """everything a slot of `menu` can hold: [{index, id, kind, name, type}] (type = the browser's group)"""
@@ -786,7 +827,8 @@ class Pedal:
             first = items[-1]['index'] + 1
 
     def edit(self, op, a=0, b=0, c=0, value=0.0, text=None):
-        """a live edit (EDIT_*, wv_rig_msgs.c): {result, gen}, plus `param` for EDIT_PARAM; `text` goes after the
+        """a live edit (EDIT_*, wv_rig_msgs.c): {result, gen}, plus `param` for EDIT_PARAM (result 1: changed in every
+        scene, the 32 scene parameters being taken); `text` goes after the
         value ({u8 n, bytes}: EDIT_SCENE_NAME's or EDIT_NAME's name)"""
         payload = struct.pack('<IiiIf', op, a, b, c, value)
         if text is not None:
@@ -795,7 +837,7 @@ class Pedal:
         r = _Reader(self.request(EDIT, payload))
         r.u32()
         out = dict(result=r.i32(), gen=r.u32())
-        if op == EDIT_PARAM and out['result'] == 0 and r.left():
+        if op == EDIT_PARAM and out['result'] >= 0 and r.left():
             out['param'] = _param(r, b)
         return out
 

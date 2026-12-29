@@ -183,7 +183,7 @@ static int poll(void *state, const float *knobs)
 const struct wvfx_desc tonecap_block = {
     .magic = WVFX_MAGIC,
     .abi = WVFX_ABI,
-    .id = WVFX_ID(WVFX_CLONE, 1),
+    .id = WVFX_ID(WVFX_CLONE, 0x101),
     .menu = WVFX_CLONE,
     .nparams = 0,
     .flags = WVFX_ENGINE | WVFX_INHERIT,

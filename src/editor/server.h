@@ -78,6 +78,7 @@
 /* protocol 23: the edited preset's control table and modulators from the Studio, nothing stored (wv_msgs.c) */
 #define CMD_WV_LIVE         0x1F00002Au
 #define CMD_WV_EQ_PROFILES  0x1F00002Bu     /* protocol 25: the global EQ's profiles (wv_settings_msgs.c) */
+#define CMD_WV_LEVELS       0x1F00002Eu     /* protocol 29: what each block does to the level (wv_levels_msgs.c) */
 /* protocol 26: the firmware update the application writes itself (wv_fw_msgs.c) */
 #define CMD_WV_FW_BEGIN     0x1F000030u
 #define CMD_WV_FW_DATA      0x1F000031u
@@ -88,6 +89,9 @@
 #define CMD_WV_TCAP_READ    0x1F000035u
 #define CMD_WV_TCAP_WRITE   0x1F000036u
 #define CMD_WV_TCAP_DELETE  0x1F000037u
+/* the capture analysis on the pedal, a development check (wv_capture_msgs.c) */
+#define CMD_WV_CAPTURE_TEST 0x1F00002Cu
+#define CMD_WV_CAPTURE_REC  0x1F00002Du
 #define WV_CHUNK            0x2000u         /* the largest flash read; room for any answer */
 #define WV_EDITED           0xFFFFu         /* get: the edited preset */
 
@@ -165,8 +169,11 @@ void msg_waveod(const struct msg *m);
 void msg_waveod_rig(const struct msg *m);
 void msg_waveod_settings(const struct msg *m);
 void msg_waveod_eq_profiles(const struct msg *m);
+void msg_waveod_levels(const struct msg *m);
 void msg_waveod_bench(const struct msg *m);
 void msg_waveod_fw(const struct msg *m);
+void msg_waveod_capture(const struct msg *m);
+void msg_waveod_capture_rec(const struct msg *m);
 void msg_waveod_fav(const struct msg *m);
 void msg_waveod_tcap(const struct msg *m);
 

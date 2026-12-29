@@ -9,17 +9,20 @@
  *   Blocks      the chain's blocks as tiles (on / off as on the strip; the one looked at ringed in its colour, an
  *               amber dot on the one the link acts on), then a card: the block's name and place in the chain, what
  *               to do with it as segments ("Turn it on and off", "Change a knob"; a pedal "On when it moves", "On
- *               with this side"), then rows for what it does now: Knob (the parameter; a sheet lists them), Only
- *               while held, Reversed
+ *               with this side"), then rows for what it does now: Knob (the parameter; a sheet lists them);
+ *               on and off: Toggle (CB_TOGGLE), and while that is off Only while held and Reversed (a MIDI CC's:
+ *               Toggle and Reversed side by side, and a sentence on what its values do)
  *   Scenes      scenes 1-4, then Next / Previous scene
  *   Functions   the footswitch functions, then "Remove this action"
  *   Modulators  MOD 1-4 with their type (an OFF one becomes an ADSR, another type is told it will not trigger)
  *   MIDI        a control change or a program change (a pedal: control changes), what it does, then its values as
  *               cells: Value when off / on, and Sent (or the curve)
  * Under the choice the link has, a row "Only while held" (CW_MOMENT; "Right away" for a function, a scene or a
- * program change, which act once on the way down) where control_moment_ok allows it. Picking sets the link at
- * once, so it is heard. The dock: a parameter's two values on knobs 1 and 2 and its curve on knob 3 (a pedal's, a
- * MIDI CC's, a modulator's link); MIDI out's controller (or program) and channel on knobs 1 and 2; none otherwise.
+ * program change, which act once on the way down) where control_moment_ok allows it. A MIDI CC's link has "Only at
+ * one value" (CW_VALUE) there, and beside it that value; it starts at the one last received from that CC. Picking
+ * sets the link at once, so it is heard. The dock: a parameter's two values on knobs 1 and 2 and its curve on knob 3
+ * (a pedal's, a MIDI CC's, a modulator's link); MIDI out's controller (or program) and channel on knobs 1 and 2; none
+ * otherwise. A link for one value of its CC sets one value (knob 2, or a cell) and has the CC's on knob 3.
  *
  * Removing ("Remove this action", MENU held): on the global table the link leaves every mode it is in (a footswitch
  * pair's looper off the pair everywhere); on a preset this preset only, a CA_NOTHING link keeping the global ones
@@ -90,12 +93,14 @@
 #define C_OFF_TRACK C_PICKED_BG             /* a switch that is off */
 #define MAX_STOPS  32
 #define PARTS      20
+#define ED_EXACT   2
 
 enum { D_BLOCK, D_SCENE, D_FN, D_MOD, D_MIDI, D_KINDS };
 enum { A_TOGGLE, A_MOVE, A_GROUP, A_PARAM };                /* what to do with a block */
 
 /* the cursor's stops: a kind and an index */
-enum { ST_ACT = 1, ST_KNOB, ST_MOMENT, ST_REVERSE, ST_SCENE, ST_STEP, ST_FN, ST_MOD, ST_MIDI, ST_CELL };
+enum { ST_ACT = 1, ST_KNOB, ST_FLIP, ST_MOMENT, ST_REVERSE, ST_SCENE, ST_STEP, ST_FN, ST_MOD, ST_MIDI, ST_CELL, ST_EXACT,
+       ST_VALUE };
 #define STOP(t, i) ((t) << 8 | (i))
 #define ST_T(s)    ((s) >> 8)
 #define ST_I(s)    ((s) & 255)
@@ -126,7 +131,7 @@ static struct {
     lv_obj_t *dots[PRESET_SLOTS];
     lv_obj_t *card, *name, *place, *sep, *sep2, *text;
     struct segs acts, steps, kinds;
-    struct row moment, reverse, knob;
+    struct row flip, moment, reverse, knob, exact, value;
     struct choice choices[4];               /* scenes 1-4, MOD 1-4 */
     struct list_col fns;
     const lv_font_t *fn_font;
@@ -145,7 +150,7 @@ static struct {
     uint16_t stops[MAX_STOPS];
     int nstops, cur;
     int fn_top;
-    int editing;                            /* a MIDI value turned with MENU (0 / 1), -1 */
+    int editing;                            /* a MIDI value turned with MENU (0 / 1; ED_EXACT: the CC's), -1 */
     int chosen;                             /* something was picked since the screen opened */
     float drag_from;
     int drag_int;
@@ -236,6 +241,23 @@ static int sweeps(struct ui_ctx *ui)
 static int midi_pc(struct ui_ctx *ui)
 {
     return link(ui)->action == CA_MIDI && (link(ui)->flags & CF_PC);
+}
+
+/* a MIDI CC's link: it can wait for one value of the CC */
+static int exact_ok(struct ui_ctx *ui)
+{
+    return CK_IS_MIDI(link(ui)->key);
+}
+
+static int exact(struct ui_ctx *ui)
+{
+    return CONTROL_EXACT(link(ui));
+}
+
+/* the link follows its position along a curve */
+static int curved(struct ui_ctx *ui)
+{
+    return sweeps(ui) && !exact(ui);
 }
 
 static int valid(struct ui_ctx *ui)
@@ -339,6 +361,8 @@ static int block_acts(struct ui_ctx *ui, int slot, int *acts)
     return n;
 }
 
+static int dock_kind(struct ui_ctx *ui);
+
 static int act_lit(struct ui_ctx *ui, int act)
 {
     const struct control *l = link(ui);
@@ -354,9 +378,15 @@ static int param_here(struct ui_ctx *ui, struct rig_param *p)
     return here(ui) && dest_kind() == D_BLOCK ? control_param_index(ui->rig, link(ui), p) : -1;
 }
 
-static int reverse_ok(struct ui_ctx *ui)
+/* an on / off link, on the block looked at: it can be a toggle */
+static int flip_ok(struct ui_ctx *ui)
 {
     return here(ui) && link(ui)->action == CA_BLOCK && !pedal(ui);
+}
+
+static int reverse_ok(struct ui_ctx *ui)
+{
+    return flip_ok(ui) && link(ui)->arg != CB_TOGGLE;
 }
 
 /* the cursor's stops on the destination looked at */
@@ -373,6 +403,8 @@ static void build_stops(struct ui_ctx *ui)
                 ADD(STOP(ST_ACT, i));
         if ((on && l->action == CA_PARAM) || (modulator(ui) && n))
             ADD(STOP(ST_KNOB, 0));
+        if (flip_ok(ui))
+            ADD(STOP(ST_FLIP, 0));
         if (on && moment_ok(ui))
             ADD(STOP(ST_MOMENT, 0));
         if (reverse_ok(ui))
@@ -399,11 +431,17 @@ static void build_stops(struct ui_ctx *ui)
         if (!pedal(ui))
             ADD(STOP(ST_MIDI, 1));
         if (on && !midi_pc(ui)) {
-            ADD(STOP(ST_CELL, 0));
+            if (!exact(ui))
+                ADD(STOP(ST_CELL, 0));
             ADD(STOP(ST_CELL, 1));
         }
-        if (on && (sweeps(ui) ? !midi_pc(ui) : moment_ok(ui)))
+        if (on && (sweeps(ui) ? curved(ui) && !midi_pc(ui) : moment_ok(ui)))
             ADD(STOP(ST_CELL, 2));
+    }
+    if (on && exact_ok(ui)) {
+        ADD(STOP(ST_EXACT, 0));
+        if (exact(ui) && !dock_kind(ui))                /* with a dock: its knob 3 */
+            ADD(STOP(ST_VALUE, 0));
     }
 #undef ADD
     if (s.cur >= s.nstops)
@@ -531,6 +569,13 @@ static void trigger(struct ui_ctx *ui, struct control *l, int mod)
     ui_toast(text);
 }
 
+/* the curve's byte in range (a link for one value keeps the CC's value there) */
+static void fix_curve(struct control *l)
+{
+    if (!CONTROL_EXACT(l) && l->curve >= CC_COUNT)
+        l->curve = CC_LINEAR;
+}
+
 /* the link takes action / slot / arg (a block's on / off, a scene, a function, a trigger); again keeps it */
 static void take(struct ui_ctx *ui, int action, int slot, int arg)
 {
@@ -547,8 +592,7 @@ static void take(struct ui_ctx *ui, int action, int slot, int arg)
     l->flags &= CF_ALT;                             /* still the key's second function's when it was */
     if (action == CA_MOD)
         trigger(ui, l, arg);
-    if (l->curve >= CC_COUNT)
-        l->curve = CC_LINEAR;
+    fix_curve(l);
     edited(ui);
 }
 
@@ -565,8 +609,7 @@ static void take_param(struct ui_ctx *ui, int slot, int k)
     l->slot = (int8_t)slot;
     if (control_set_param(ui->rig, l, k) != 0)
         return;
-    if (l->curve >= CC_COUNT)
-        l->curve = CC_LINEAR;
+    fix_curve(l);
     edited(ui);
 }
 
@@ -579,8 +622,7 @@ static void take_midi(struct ui_ctx *ui, int program)
         return;
     }
     control_set_midi(l, program);
-    if (l->curve >= CC_COUNT)
-        l->curve = CC_LINEAR;
+    fix_curve(l);
     edited(ui);
 }
 
@@ -591,6 +633,17 @@ static void flip_moment(struct ui_ctx *ui)
     if (!moment_ok(ui))
         return;
     l->when = (uint8_t)(l->when == CW_MOMENT ? CW_PRESS : CW_MOMENT);
+    edited(ui);
+}
+
+static void flip_toggle(struct ui_ctx *ui)
+{
+    struct control *l = link(ui);
+    if (!flip_ok(ui))
+        return;
+    l->arg = l->arg == CB_TOGGLE ? CB_ON : CB_TOGGLE;
+    if (l->arg == CB_TOGGLE && l->when == CW_MOMENT)
+        l->when = CW_PRESS;                         /* it flips on the press, never while held */
     edited(ui);
 }
 
@@ -606,9 +659,29 @@ static void set_curve(struct ui_ctx *ui, int v)
 {
     struct control *l = link(ui);
     v = (v % CC_COUNT + CC_COUNT) % CC_COUNT;
-    if (l->curve == v)
+    if (l->curve == v || CONTROL_EXACT(l))
         return;
     l->curve = (uint8_t)v;
+    edited(ui);
+}
+
+/* Only at one value: at the one this CC sent last (what the player just tried), 127 when it sent none */
+static void flip_exact(struct ui_ctx *ui)
+{
+    struct control *l = link(ui);
+    if (!exact_ok(ui))
+        return;
+    control_set_exact(l, CONTROL_EXACT(l) ? -1 : ui->last_cc == l->key - CK_MIDI ? ui->last_cc_value : 127);
+    edited(ui);
+}
+
+static void set_exact_value(struct ui_ctx *ui, int v)
+{
+    struct control *l = link(ui);
+    v = v < 0 ? 0 : v > 127 ? 127 : v;
+    if (!CONTROL_EXACT(l) || l->curve == v)
+        return;
+    control_set_exact(l, v);
     edited(ui);
 }
 
@@ -875,7 +948,21 @@ static void drag_curve(struct ui_ctx *ui, const struct gesture *g)
     set_curve(ui, s.drag_int + g->dx / 40);
 }
 
-static int dock_kind(struct ui_ctx *ui);
+static void drag_exact(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->first)
+        s.drag_int = link(ui)->curve;
+    set_exact_value(ui, s.drag_int + g->dx * 128 / DRAG_RANGE);
+}
+
+/* the CC's value beside "Only at one value": tap = turn it with MENU, drag */
+static void on_value(struct ui_ctx *ui, const struct gesture *g)
+{
+    if (g->kind == GESTURE_TAP)
+        touch_stop(ui, STOP(ST_VALUE, 0));
+    else if (g->kind == GESTURE_DRAG && !g->vertical)
+        drag_exact(ui, g);
+}
 
 /* the dock: a parameter's values (drag) and curve (tap / drag), MIDI out's number and channel (drag) */
 static void on_dock(struct ui_ctx *ui, const struct gesture *g)
@@ -883,6 +970,11 @@ static void on_dock(struct ui_ctx *ui, const struct gesture *g)
     int kind = dock_kind(ui), i = g->tag;
     if (!kind)
         return;
+    if (exact(ui) && (i == 2 || (kind == 1 && i == 0))) {       /* the CC's value; the empty cell */
+        if (i == 2 && g->kind == GESTURE_DRAG && !g->vertical)
+            drag_exact(ui, g);
+        return;
+    }
     if (kind == 1 && i == 2 && sweeps(ui)) {
         if (g->kind == GESTURE_TAP)
             set_curve(ui, link(ui)->curve + 1);
@@ -935,8 +1027,11 @@ static void activate(struct ui_ctx *ui, int st)
         break;
     }
     case ST_KNOB:    pars_open(ui); break;
+    case ST_FLIP:    flip_toggle(ui); break;
     case ST_MOMENT:  flip_moment(ui); break;
     case ST_REVERSE: flip_reverse(ui); break;
+    case ST_EXACT:   flip_exact(ui); break;
+    case ST_VALUE:   s.editing = s.editing == ED_EXACT ? -1 : ED_EXACT; break;
     case ST_SCENE:   take(ui, CA_SCENE, -1, i); break;
     case ST_STEP:    take(ui, CA_SCENE, -1, i ? SCENE_PREV : SCENE_NEXT); break;
     case ST_FN:
@@ -1007,14 +1102,14 @@ static void row_switch(struct row *r, int x, int y, int w, int h, const char *ti
     pos(r->knob, on ? SWITCH_W - 2 - KNOB_D : 2, (SWITCH_H - KNOB_D) / 2);
 }
 
-/* the Knob row: its name, the parameter, › */
-static void row_knob(struct row *r, int x, int y, int w, int h, const char *value, int quiet, int cursor)
+/* the Knob row: its name, the parameter, › (the CC's value: no ›) */
+static void row_knob(struct row *r, int x, int y, int w, int h, const char *label, const char *value, int quiet,
+                     int cursor)
 {
     show(r->box, 1);
     pos(r->box, x, y);
     size(r->box, w, h);
     ring(r->box, C_BG, cursor);
-    const char *label = T(MSG_TARGET_KNOB);
     int lw = text_w(label, &font_label_14), in_h = h - 2 * RING;
     theme_set_text(r->title, label);
     pos(r->title, ROW_PAD, (in_h - LH_12) / 2);
@@ -1098,8 +1193,13 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     all_fit &= list_col_fits(T(MSG_TARGET_REMOVE_ROW), CARD_W - LIST_COL_PAD - LIST_COL_END - 2 * IN_X);
     s.fn_font = list_col_font(all_fit);
     row_create(&s.knob, s.card, STOP(ST_KNOB, 0), 1);
+    row_create(&s.flip, s.card, STOP(ST_FLIP, 0), 0);
     row_create(&s.moment, s.card, STOP(ST_MOMENT, 0), 0);
     row_create(&s.reverse, s.card, STOP(ST_REVERSE, 0), 0);
+    row_create(&s.exact, s.card, STOP(ST_EXACT, 0), 0);
+    row_create(&s.value, s.card, 0, 1);
+    show_now(s.value.chev, 0);
+    gesture_bind(s.value.box, on_value, 0);
     s.text = theme_label(s.card, &font_label_14, C_SECOND, 0);
     lv_obj_set_width(s.text, IN_W);
     lv_label_set_long_mode(s.text, LV_LABEL_LONG_WRAP);
@@ -1113,7 +1213,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     s.nparts = 0;
     lv_obj_t *const parts[] = { s.name, s.place, s.acts.box, s.steps.box, s.kinds.box, s.sep, s.sep2,
                                 s.choices[0].box, s.choices[1].box, s.choices[2].box, s.choices[3].box, s.fns.card,
-                                s.knob.box, s.moment.box, s.reverse.box, s.text };
+                                s.knob.box, s.flip.box, s.moment.box, s.reverse.box, s.exact.box, s.value.box, s.text };
     for (unsigned i = 0; i < sizeof parts / sizeof parts[0]; i++) {
         part(parts[i]);
         show_now(parts[i], 0);
@@ -1322,6 +1422,42 @@ static void show_parts(void)
         show_now(s.parts[i], s.want[i]);
 }
 
+/* "Only at one value" at x, y in the card, w wide: with no dock to set it on, the CC's value beside it */
+static void refresh_exact(struct ui_ctx *ui, int x, int y, int w, int h, int dock)
+{
+    int on = exact(ui), half = on && !dock ? (w - UI_GAP) / 2 : w;
+    row_switch(&s.exact, x, y, half, h, T(MSG_TARGET_EXACT), on ? 0 : T(MSG_TARGET_EXACT_SUB), on,
+               cursor_on(STOP(ST_EXACT, 0)));
+    if (half == w)
+        return;
+    char value[8];
+    lv_snprintf(value, sizeof value, "= %d", link(ui)->curve);
+    row_knob(&s.value, x + half + UI_GAP, y, w - half - UI_GAP, h, T(MSG_TARGET_EXACT_VALUE), value, 0,
+             cursor_on(STOP(ST_VALUE, 0)));
+    int edit = s.editing == ED_EXACT;
+    theme_set_bg(s.value.box, edit ? C_ACCENT_BG : C_BG);
+    theme_set_color(s.value.value, edit ? C_ACCENT : C_PRIMARY);
+}
+
+/* a MIDI CC's on / off of a block: Toggle and Reversed, then Only at one value, then what the CC's values do */
+static void refresh_block_cc(struct ui_ctx *ui, int y)
+{
+    const struct control *l = link(ui);
+    int rev = reverse_ok(ui), one = exact(ui), w = rev ? (IN_W - UI_GAP) / 2 : IN_W;
+    row_switch(&s.flip, IN_X, y, w, HALF_H, T(MSG_TARGET_ACT_FLIP), 0, l->arg == CB_TOGGLE, cursor_on(STOP(ST_FLIP, 0)));
+    if (rev)
+        row_switch(&s.reverse, IN_X + w + UI_GAP, y, IN_W - w - UI_GAP, HALF_H, T(MSG_TARGET_REVERSE), 0, l->arg != 0,
+                   cursor_on(STOP(ST_REVERSE, 0)));
+    y += HALF_H + UI_GAP;
+    refresh_exact(ui, IN_X, y, IN_W, HALF_H, 0);
+    y += HALF_H + UI_GAP;
+    show(s.text, 1);
+    pos(s.text, IN_X, y);
+    theme_set_text(s.text, T(l->arg == CB_TOGGLE ? (one ? MSG_TARGET_FLIP_AT : MSG_TARGET_FLIP_CC) :
+                             l->arg ? (one ? MSG_TARGET_OFF_AT : MSG_TARGET_REVERSE_CC) :
+                             one ? MSG_TARGET_ON_AT : MSG_TARGET_ON_CC));
+}
+
 static void refresh_block(struct ui_ctx *ui, int dock)
 {
     int slot = s.dests[s.cur_dest].slot, acts[4], n = block_acts(ui, slot, acts), mod = modulator(ui), on = here(ui);
@@ -1344,50 +1480,72 @@ static void refresh_block(struct ui_ctx *ui, int dock)
         y = SEP_Y;
     }
     int knob = (on && l->action == CA_PARAM) || (mod && n), moment = on && moment_ok(ui), rev = reverse_ok(ui);
-    show(s.sep, !mod && (knob || moment || rev));
+    int flip = flip_ok(ui);
+    show(s.sep, !mod && (knob || moment || flip));
     if (!mod)
         y += 4;
     const char *title, *sub;
     moment_words(ui, &title, &sub);
     if (knob) {                                     /* beside it (half) the moment row without its sentence */
-        int w = moment ? (IN_W - UI_GAP) / 2 : IN_W;
+        int one = on && exact_ok(ui), w = moment || one ? (IN_W - UI_GAP) / 2 : IN_W;
         int k = param_here(ui, &p);
-        row_knob(&s.knob, IN_X, y, w, HALF_H, k >= 0 ? p.def.name : "\xE2\x80\x93", k < 0,
+        row_knob(&s.knob, IN_X, y, w, HALF_H, T(MSG_TARGET_KNOB), k >= 0 ? p.def.name : "\xE2\x80\x93", k < 0,
                  cursor_on(STOP(ST_KNOB, 0)));
         if (moment)
             row_switch(&s.moment, IN_X + w + UI_GAP, y, IN_W - w - UI_GAP, HALF_H, title, 0, l->when == CW_MOMENT,
                        cursor_on(STOP(ST_MOMENT, 0)));
         else
             show(s.moment.box, 0);
+        if (one)
+            refresh_exact(ui, IN_X + w + UI_GAP, y, IN_W - w - UI_GAP, HALF_H, 1);
         show(s.reverse.box, 0);
         show(s.sep2, 0);
         return;
     }
     show(s.knob.box, 0);
-    if (moment) {
-        row_switch(&s.moment, IN_X, y, IN_W, ROW_H, title, sub, l->when == CW_MOMENT, cursor_on(STOP(ST_MOMENT, 0)));
-        y += ROW_H + 4;
-    } else {
-        show(s.moment.box, 0);
+    if (flip && exact_ok(ui)) {
+        refresh_block_cc(ui, y);
+        return;
     }
-    show(s.sep2, moment && rev);
-    if (moment && rev) {
+    /* Toggle; under it Only while held and Reversed side by side, without their sentences (either alone: whole) */
+    if (flip) {
+        row_switch(&s.flip, IN_X, y, IN_W, ROW_H, T(MSG_TARGET_ACT_FLIP),
+                   T(MSG_TARGET_FLIP_SUB), l->arg == CB_TOGGLE, cursor_on(STOP(ST_FLIP, 0)));
+        y += ROW_H + 4;
+    }
+    show(s.sep2, flip && (moment || rev));
+    if (flip && (moment || rev)) {
         pos(s.sep2, IN_X, y);
         y += 4;
     }
+    int both = moment && rev, w = both ? (IN_W - UI_GAP) / 2 : IN_W, h = both ? HALF_H : ROW_H;
+    if (moment)
+        row_switch(&s.moment, IN_X, y, w, h, title, sub, l->when == CW_MOMENT, cursor_on(STOP(ST_MOMENT, 0)));
+    else
+        show(s.moment.box, 0);
     if (rev)
-        row_switch(&s.reverse, IN_X, y, IN_W, ROW_H, T(MSG_TARGET_REVERSE),
-                   T(CK_IS_MIDI(l->key) ? MSG_TARGET_REVERSE_CC : MSG_TARGET_REVERSE_SUB), l->arg != 0,
-                   cursor_on(STOP(ST_REVERSE, 0)));
+        row_switch(&s.reverse, both ? IN_X + w + UI_GAP : IN_X, y, both ? IN_W - w - UI_GAP : IN_W, h, T(MSG_TARGET_REVERSE),
+                   T(MSG_TARGET_REVERSE_SUB), l->arg != 0, cursor_on(STOP(ST_REVERSE, 0)));
     else
         show(s.reverse.box, 0);
 }
 
-/* the moment row under a scene's, a function's or a modulator's choice, at y in the card */
+/* a row under the choice: Only while held, or a MIDI CC's Only at one value */
+static int under_row(struct ui_ctx *ui)
+{
+    return here(ui) && (moment_ok(ui) || exact_ok(ui));
+}
+
+/* that row under a scene's, a function's or a modulator's choice, at y in the card */
 static void refresh_moment_at(struct ui_ctx *ui, int y)
 {
-    int on = here(ui) && moment_ok(ui);
+    int on = under_row(ui);
     show(s.sep, on);
+    if (on && exact_ok(ui)) {
+        pos(s.sep, IN_X, y);
+        refresh_exact(ui, IN_X, y + 4, IN_W, ROW_H, 0);
+        return;
+    }
     if (!on) {
         show(s.moment.box, 0);
         return;
@@ -1441,7 +1599,7 @@ static void refresh_choices(struct ui_ctx *ui, int kind)
 
 static void refresh_fns(struct ui_ctx *ui)
 {
-    int on = here(ui) && moment_ok(ui), total = ui_function_count + 1;
+    int on = under_row(ui), total = ui_function_count + 1;
     int vis = on ? 5 : 6;
     card_at(TOP_Y, BOTTOM - TOP_Y);
     show(s.fns.card, 1);
@@ -1467,25 +1625,34 @@ static void refresh_midi(struct ui_ctx *ui, int dock)
 {
     const struct control *l = link(ui);
     int on = here(ui), pc = midi_pc(ui), n = pedal(ui) ? 1 : 2;
-    int cells = on && !(pc && sweeps(ui));
-    card_at(TOP_Y, (cells ? CELL_Y - UI_GAP : dock ? ABOVE_DOCK : BOTTOM) - TOP_Y);
+    int cells = on && !(pc && sweeps(ui)), one = on && exact(ui);
+    int card_h = (cells ? CELL_Y - UI_GAP : dock ? ABOVE_DOCK : BOTTOM) - TOP_Y;
+    card_at(TOP_Y, card_h);
     const char *texts[2] = { T(MSG_TARGET_MIDI_CC), T(MSG_TARGET_MIDI_PC) };
     unsigned lit = (unsigned)stop_lit(ui, STOP(ST_MIDI, 0)) | (unsigned)stop_lit(ui, STOP(ST_MIDI, 1)) << 1;
     show(s.kinds.box, 1);
     segs_fill(&s.kinds, texts, n, lit, 0, IN_X, IN_W);
     segs_cursor(&s.kinds, s.cur < s.nstops && ST_T(s.stops[s.cur]) == ST_MIDI ? ST_I(s.stops[s.cur]) : -1);
     char text[256];
-    uint16_t how = !on ? 0 : pc ? (CK_IS_MIDI(l->key) ? MSG_TARGET_MIDI_PC_CC : MSG_TARGET_MIDI_PC_HOW) :
+    uint16_t how = !on ? 0 : one ? MSG_TARGET_MIDI_AT :
+                   pc ? (CK_IS_MIDI(l->key) ? MSG_TARGET_MIDI_PC_CC : MSG_TARGET_MIDI_PC_HOW) :
                    pedal(ui) ? MSG_TARGET_MIDI_PEDAL : CK_IS_MIDI(l->key) ? MSG_TARGET_MIDI_FOLLOW :
                    l->when == CW_MOMENT ? MSG_TARGET_MIDI_HELD : MSG_TARGET_MIDI_FLIPS;
-    lv_snprintf(text, sizeof text, "%s%s%s", T(MSG_TARGET_MIDI_WHERE), how ? " " : "", how ? T(how) : "");
+    if (on && exact_ok(ui)) {                       /* the row below takes the room of where it goes */
+        lv_snprintf(text, sizeof text, "%s", T(how));
+        refresh_exact(ui, IN_X, card_h - HALF_H - ROW_PAD, IN_W, HALF_H, 1);
+    } else {
+        lv_snprintf(text, sizeof text, "%s%s%s", T(MSG_TARGET_MIDI_WHERE), how ? " " : "", how ? T(how) : "");
+    }
     show(s.text, 1);
+    pos(s.text, IN_X, HEAD_Y + SEG_H + 10);
     theme_set_text(s.text, text);
     /* the cells: Value when off / on (a control change), Sent or the curve */
     static const uint16_t curves[CC_COUNT] = { MSG_TARGET_CURVE_LINEAR, MSG_TARGET_CURVE_SLOW, MSG_TARGET_CURVE_FAST };
     for (int i = 0; i < 3; i++) {
         struct cell *c = &s.cells[i];
-        int shown = on && (i == 2 ? !(pc && sweeps(ui)) : !pc);   /* a CC key's program change: no cell */
+        /* a CC key's program change: no cell; a link for one value of its CC: what it sends */
+        int shown = on && (one ? i == 1 && !pc : i == 2 ? !(pc && sweeps(ui)) : !pc);
         show(c->box, shown);
         if (!shown)
             continue;
@@ -1493,7 +1660,7 @@ static void refresh_midi(struct ui_ctx *ui, int dock)
         const char *label;
         int st = STOP(ST_CELL, i), edit = s.editing == i;
         if (i < 2) {
-            label = T(sweeps(ui) ? (pedal(ui) ? (i ? MSG_TARGET_TOE_S : MSG_TARGET_HEEL_S) :
+            label = T(one ? MSG_TARGET_SENDS : sweeps(ui) ? (pedal(ui) ? (i ? MSG_TARGET_TOE_S : MSG_TARGET_HEEL_S) :
                                     (i ? MSG_TARGET_AT_127_S : MSG_TARGET_AT_0_S)) :
                       (i ? MSG_TARGET_VALUE_ON : MSG_TARGET_VALUE_OFF));
             lv_snprintf(value, sizeof value, "%d", midi_field(ui, i ? M_ON : M_OFF));
@@ -1506,7 +1673,7 @@ static void refresh_midi(struct ui_ctx *ui, int dock)
                                                      l->when != CW_MOMENT ? MSG_TARGET_SENT_PRESS :
                                                      control_holds(l) ? MSG_TARGET_SENT_HELD : MSG_TARGET_NOW));
         }
-        pos(c->box, CARD_X + (pc ? 0 : i) * (CELL_W + UI_GAP), CELL_Y);
+        pos(c->box, CARD_X + (pc || one ? 0 : i) * (CELL_W + UI_GAP), CELL_Y);
         ring(c->box, edit ? C_ACCENT_BG : C_SUNK, cursor_on(st));
         theme_set_text(c->label, label);
         theme_set_text(c->value, value);
@@ -1536,6 +1703,19 @@ static const char *end_label(struct ui_ctx *ui, int toe)
     return T(toe ? MSG_TARGET_VALUE_ON : MSG_TARGET_VALUE_OFF);
 }
 
+/* the third cell: the CC's value a link waits for, empty for the others */
+static void dock_exact(struct ui_ctx *ui)
+{
+    char v[8];
+    int at = link(ui)->curve;
+    if (!exact(ui)) {
+        dock_empty(&s.dock, 2);
+        return;
+    }
+    lv_snprintf(v, sizeof v, "= %d", at);
+    dock_set(&s.dock, 2, T(MSG_TARGET_EXACT_VALUE), "", v, (float)at / 127.0f, C_ACCENT, 0);
+}
+
 static void refresh_dock(struct ui_ctx *ui, int kind)
 {
     static const uint16_t curves[CC_COUNT] = { MSG_TARGET_CURVE_LINEAR, MSG_TARGET_CURVE_SLOW, MSG_TARGET_CURVE_FAST };
@@ -1551,7 +1731,7 @@ static void refresh_dock(struct ui_ctx *ui, int kind)
         dock_set(&s.dock, 0, T(midi_pc(ui) ? MSG_TARGET_PROGRAM : MSG_CTLKEY_CONTROLLER), "", a, (float)l->arg / 127.0f,
                  C_ACCENT_INK, 0);
         dock_set(&s.dock, 1, T(MSG_TARGET_CHANNEL_S), "", b, (float)(l->slot & 15) / 15.0f, C_ACCENT_INK, 0);
-        dock_empty(&s.dock, 2);
+        dock_exact(ui);
         return;
     }
     struct rig_param p;
@@ -1562,6 +1742,12 @@ static void refresh_dock(struct ui_ctx *ui, int kind)
     float span = p.def.max > p.def.min ? p.def.max - p.def.min : 1.0f;
     param_format(&p.def, l->off, 0, a, sizeof a);
     param_format(&p.def, l->on, 0, b, sizeof b);
+    if (exact(ui)) {
+        dock_empty(&s.dock, 0);
+        dock_set(&s.dock, 1, T(MSG_TARGET_SETS), tag, b, (l->on - p.def.min) / span, col, 0);
+        dock_exact(ui);
+        return;
+    }
     dock_set(&s.dock, 0, end_label(ui, 0), tag, a, (l->off - p.def.min) / span, col, 0);
     dock_set(&s.dock, 1, end_label(ui, 1), tag, b, (l->on - p.def.min) / span, col, 0);
     if (sweeps(ui))
@@ -1638,7 +1824,10 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     int d = ui_turned(ev, ENC_MENU);
     if (d && s.editing >= 0) {                      /* a MIDI value turned with MENU */
         int f = s.editing ? M_ON : M_OFF;
-        set_midi(ui, f, midi_field(ui, f) + (ev->fast ? ev->fast : d));
+        if (s.editing == ED_EXACT)
+            set_exact_value(ui, link(ui)->curve + (ev->fast ? ev->fast : d));
+        else
+            set_midi(ui, f, midi_field(ui, f) + (ev->fast ? ev->fast : d));
         return 1;
     }
     if (d) {
@@ -1665,7 +1854,9 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
         if (!d)
             continue;
         int i = k - ENC_KNOB1;
-        if (kind == 1 && i < 2)
+        if (exact(ui) && kind && i == 2)
+            set_exact_value(ui, link(ui)->curve + (ev->fast ? ev->fast : d));
+        else if (kind == 1 && (i == 1 || (i == 0 && !exact(ui))))      /* exact: no value at 0 to set */
             step_value(ui, i, ev->fast ? ev->fast : d);
         else if (kind == 1 && sweeps(ui))
             set_curve(ui, link(ui)->curve + d);

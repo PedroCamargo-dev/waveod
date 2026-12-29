@@ -42,6 +42,8 @@
  *                (ffmpeg -f rawvideo -pix_fmt bgr0 -s 480x272 -r 30); recstop closes it
  *   update:P:N   the firmware update's screen (ui/update_screen.h) in phase P (0 receiving, 1 writing, 2 done,
  *                3 failed) at N percent; update:-1 takes it away. No time may pass while it shows (shot: only)
+ *   flash=PATH   the whole flash (8 MB) as it is now into PATH: run again with --flash PATH and the pedal starts
+ *                as after a power cycle (what was stored is there)
  *   preset:N     load preset N (0..239) as the editor protocol does
  *   aout=PATH    the outputs (L, R) into PATH from now on, float32 pairs (1.0 = the converters' full scale)
  *   at:MS        let time pass up to MS ms after the last rec= (the script's start before one)
@@ -91,6 +93,22 @@ static const struct { const char *name; uint32_t mask; } buttons[] = {
 static const char *const encoders[ENC_COUNT] = { "MENU", "K1", "K2", "K3" };
 static const char *const pots[POT_COUNT] = { "MASTER", "EXP1", "EXP2" };
 
+/* later:MS:B: B pressed MS after the last rec=, even inside a long job of the main loop (a capture's EXIT) */
+static uint32_t later_at, later_mask;
+static int later_state, later_polls;     /* 1 waiting, 2 held */
+
+static void later_step(void)
+{
+    if (later_state == 1 && sim_ms >= later_at) {
+        host_buttons_set(later_mask, 1);
+        later_state = 2;
+        later_polls = 0;
+    } else if (later_state == 2 && sim_ms >= later_at + 60 && ++later_polls >= 3) {
+        host_buttons_set(later_mask, 0);
+        later_state = 0;
+    }
+}
+
 static void run(uint32_t ms)
 {
     for (uint32_t t = 0; t < ms; t += TICK_MS) {
@@ -99,11 +117,28 @@ static void run(uint32_t ms)
         long want = (long)((uint64_t)sim_ms * 44100 / 1000 / AUDIO_FRAMES);
         host_audio_run((int)(want - audio_done));
         audio_done = want;
+        later_step();
         app_step();
         while (rec && sim_ms >= rec_next) {
             fwrite(host_display_pixels(), 4, DISPLAY_W * DISPLAY_H, rec);
             rec_next += 1000.0 / REC_FPS;
         }
+    }
+}
+
+/* time_delay_ms in the main loop's code (a capture's minutes): the audio of that time runs meanwhile, the frames
+   recorded, as on the pedal where the interrupt goes on */
+static void delay_audio(uint32_t ms)
+{
+    host_time_advance(ms);
+    sim_ms += ms;
+    later_step();
+    long want = (long)((uint64_t)sim_ms * 44100 / 1000 / AUDIO_FRAMES);
+    host_audio_run((int)(want - audio_done));
+    audio_done = want;
+    while (rec && sim_ms >= rec_next) {
+        fwrite(host_display_pixels(), 4, DISPLAY_W * DISPLAY_H, rec);
+        rec_next += 1000.0 / REC_FPS;
     }
 }
 
@@ -204,6 +239,15 @@ static void command(const char *cmd, const char *out_dir)
         }
         return;
     }
+    if (strncmp(cmd, "flash=", 6) == 0) {           /* flash=PATH: the 8 MB as they are now, for a later --flash */
+        FILE *f = fopen(cmd + 6, "wb");
+        if (!f || fwrite(host_flash_image(), 1, 8u << 20, f) != 8u << 20) {
+            fprintf(stderr, "cannot write %s\n", cmd + 6);
+            exit(2);
+        }
+        fclose(f);
+        return;
+    }
     if (strncmp(cmd, "rec=", 4) == 0) {             /* rec=PATH: frames from now on, REC_FPS a second */
         if (rec)
             fclose(rec);
@@ -233,6 +277,10 @@ static void command(const char *cmd, const char *out_dir)
     } else if (strcmp(a, "preset") == 0) {         /* preset:N (0..239), as the editor protocol loads one */
         rig_load(app_rig(), atoi(b));
         run(200);
+    } else if (strcmp(a, "later") == 0 && c[0]) {   /* later:MS:B: B pressed MS after the last rec= */
+        later_at = mark_ms + (uint32_t)atoi(b);
+        later_mask = button(c);
+        later_state = 1;
     } else if (strcmp(a, "at") == 0) {               /* at:MS: let time pass up to MS after the last rec= */
         uint32_t t = mark_ms + (uint32_t)atoi(b);
         if (t > sim_ms)
@@ -386,6 +434,7 @@ static void command(const char *cmd, const char *out_dir)
 
 int main(int argc, char **argv)
 {
+    host_on_delay = delay_audio;
     const char *fw = 0, *out = ".", *hold = 0, *flash_dump = 0;
     int lang = -1, theme = -1;
     int first = argc;

@@ -85,7 +85,8 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
         memcmp(a->keymode, b->keymode, sizeof a->keymode) != 0 ||
         memcmp(a->scene_colour, b->scene_colour, sizeof a->scene_colour) != 0 ||
         memcmp(a->alt_colour, b->alt_colour, sizeof a->alt_colour) != 0 ||
-        memcmp(a->alt_scene_colour, b->alt_scene_colour, sizeof a->alt_scene_colour) != 0)
+        memcmp(a->alt_scene_colour, b->alt_scene_colour, sizeof a->alt_scene_colour) != 0 ||
+        memcmp(a->alt_auto, b->alt_auto, sizeof a->alt_auto) != 0)
         return 0;
     for (int k = 0; k < CK_KEYS; k++)
         if (strcmp(a->label[k], b->label[k]) != 0 || strcmp(a->alt_label[k], b->alt_label[k]) != 0)
@@ -105,9 +106,12 @@ static int controls_equal(const struct preset_controls *a, const struct preset_c
    keys' modes (keymode, one byte per key; firmware from before them stops at the labels: every key FREE), then the
    keys' scene mode colours (one byte per key; older firmware stops before them, older presets leave them 0), then
    the second functions' colours (a byte per key, then their scene mode ones) and card names ({label length, label}
-   per key), which older firmware stops before as well. An alternate function's link (CF_ALT) has when + WHEN_ALT:
-   firmware from before it drops such a link (its when is out of range), so the key keeps its first function
-   there. The largest chunk is WVP_CONTROLS_MAX bytes. */
+   per key), which older firmware stops before as well, then each key's auto off (a byte per key, an index of
+   ALT_AUTO_SECONDS; older firmware stops before it, older presets leave it 0 = never). An alternate function's
+   link (CF_ALT) has when + WHEN_ALT: firmware from before it drops such a link (its when is out of range), so the
+   key keeps its first function there. In the same way a MIDI key's link for one value of its CC has when CW_VALUE
+   and the value in curve's byte: older firmware drops it instead of running it at every value. The largest chunk is
+   WVP_CONTROLS_MAX bytes. */
 #define WHEN_ALT 0x80
 static void encode_controls(struct writer *w, const struct preset_controls *c)
 {
@@ -153,6 +157,8 @@ static void encode_controls(struct writer *w, const struct preset_controls *c)
         put8(w, (int)len);
         put(w, c->alt_label[k], len);
     }
+    for (int k = 0; k < CK_KEYS; k++)
+        put8(w, c->alt_auto[k]);
     close_chunk(w, b);
 }
 
@@ -193,8 +199,9 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max)
         put8(&w, s->menu);
         put16(&w, s->index);
         put32(&w, s->id);
-        put8(&w, PRESET_KNOBS);
-        for (int k = 0; k < PRESET_KNOBS; k++)
+        int words = preset_slot_words(s);       /* 15 unless the effect uses more: the same bytes as before */
+        put8(&w, words);
+        for (int k = 0; k < words; k++)
             putf(&w, s->knobs[k]);
         close_chunk(&w, b);
     }
@@ -425,7 +432,10 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
         if (CK_SWEEPS(l.key) || l.action == CA_MIDI) {
             if (at + 2 > n)
                 return 0;
-            l.curve = b[at] < CC_COUNT ? b[at] : CC_LINEAR;
+            if (l.when == CW_VALUE)             /* the CC's value; one past 127 never comes: dropped below */
+                l.curve = b[at];
+            else
+                l.curve = b[at] < CC_COUNT ? b[at] : CC_LINEAR;
             l.flags = b[at + 1];
             at += 2;
         }
@@ -440,7 +450,8 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
         int midi_ok = l.action == CA_MIDI && l.slot >= 0 && l.slot < 16 && l.arg < 128 && l.off >= 0.0f &&
                       l.off <= 127.0f && l.on >= 0.0f && l.on <= 127.0f;
         int mod_ok = l.action == CA_MOD && l.arg < MOD_COUNT && !CK_IS_MOD(l.key);
-        if (CK_VALID(l.key) && l.action > CA_NONE && l.action < CA_COUNT && l.when <= CW_MOMENT &&
+        int when_ok = l.when <= CW_MOMENT || (l.when == CW_VALUE && CK_IS_MIDI(l.key) && l.curve < 128);
+        if (CK_VALID(l.key) && l.action > CA_NONE && l.action < CA_COUNT && when_ok &&
             (l.action == CA_FN || l.action == CA_SCENE || l.action == CA_NOTHING || midi_ok || mod_ok ||
              (l.action != CA_MIDI && l.action != CA_MOD && l.slot >= 0 && l.slot < PRESET_SLOTS)) &&
             (l.action != CA_PARAM || (l.flags & CF_ORDER) || l.arg < PRESET_KNOBS))
@@ -469,6 +480,8 @@ static int decode_controls(const uint8_t *b, unsigned n, struct preset_controls 
         copy_text(c->alt_label[k], CONTROL_LABEL, b + at + 1, len);
         at += 1 + len;
     }
+    for (int k = 0; k < CK_KEYS && at < n; k++, at++)
+        c->alt_auto[k] = b[at] < ALT_AUTO_COUNT ? b[at] : 0;
     return 1;
 }
 
@@ -586,8 +599,10 @@ int wvp_decode(const uint8_t *in, unsigned len, struct preset *out)
             s->index = rds16(b + 3);
             s->id = rd32(b + 5);
             unsigned k = b[9];
-            for (unsigned i = 0; i < k && i < PRESET_KNOBS && 10 + 4 * i + 4 <= n; i++)
+            for (unsigned i = 0; i < k && i < PRESET_KNOBS && 10 + 4 * i + 4 <= n; i++) {
                 s->knobs[i] = rdf32(b + 10 + 4 * i);
+                s->kn = (uint8_t)(i + 1);
+            }
             break;
         }
         case T_QK:

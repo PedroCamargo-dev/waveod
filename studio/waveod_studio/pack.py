@@ -43,7 +43,9 @@ SPECIAL = (MENU_CAB, MENU_IR, MENU_CLONE)
 KNOB_B_SOURCE, B_FIRST = 12, 2                      # src/engine/cabir.h CABIR_KNOB_B_SOURCE, CABIR_B_FIRST
 NAM_BYTES = nam.HEADER + nam.NUM_WEIGHTS * 4
 MAX_PRESET, MAX_MANIFEST, MAX_ELF = 0x1000, 0x40000, 0x100000
-CLONE_KINDS = {P.CLONE_ORIGINAL: 'original', P.CLONE_NAM: 'nam', P.CLONE_NAM_48K: 'nam', P.CLONE_NAM_BROKEN: 'broken'}
+CLONE_KINDS = {P.CLONE_ORIGINAL: 'original', P.CLONE_NAM: 'nam', P.CLONE_NAM_48K: 'nam', P.CLONE_NAM_BROKEN: 'broken',
+               P.CLONE_LONG: 'original'}       # a long IR 2 capture travels as its bytes, as the original's do
+BYTE_KINDS = (P.CLONE_ORIGINAL, P.CLONE_LONG)   # slots compared by their bytes
 TCAP_ID, TCAP_SLOTS, TCAP_AT = 0x1E000000, TC.SLOTS, irs.CLONE_SLOTS    # fw/ir_store.h IR_TCAP_ID, fw/catalog.c
 TCAP_PROTOCOL = 27                                                  # protocol.py TCAP_LIST
 # the actions of plan(): what happens to each thing the preset uses
@@ -133,6 +135,23 @@ def _clone_reader(pedal):
     return lambda off, n: pedal.dump(irs.CLONE_FS_BASE + off, n)
 
 
+def _clone_data(pedal, wanted, state=None):
+    """{slot: None or dict(name, data)} for the Clone slots in `wanted`: the file system's read from the flash
+    (irs.clone_slots), slots 25..33 from their own blocks, what they hold and their names as clones() reports them
+    (state: its entries by slot, read when not given)"""
+    wanted = list(wanted)
+    fs = [n for n in wanted if n < irs.CLONE_FS_SLOTS]
+    out = irs.clone_slots(_clone_reader(pedal), fs) if fs else {}
+    ext = [n for n in wanted if n >= irs.CLONE_FS_SLOTS]
+    if ext and state is None:
+        state = {e['slot']: e for e in pedal.clones()}
+    for n in ext:
+        e = state.get(n)
+        out[n] = None if not e or e['kind'] == P.CLONE_EMPTY else dict(
+            name=e['name'] if e['named'] else '', data=bytes(pedal.dump(irs.clone_ext_at(n), irs.CLONE_DATA)))
+    return out
+
+
 # ---------------------------------------------------------------------- export
 def export(pedal, index, path, progress=None, library=None):
     """Stored preset `index` and what it uses into a pack at `path`; the manifest. progress(done, total) counts the
@@ -160,7 +179,7 @@ def export(pedal, index, path, progress=None, library=None):
 
     if need['clones']:
         state = {e['slot']: e for e in pedal.clones()}
-        got = irs.clone_slots(_clone_reader(pedal), sorted(need['clones']))     # None: no entry (factory or empty)
+        got = _clone_data(pedal, sorted(need['clones']), state)      # None: no entry (factory or empty)
         for n in sorted(need['clones']):
             e = state.get(n) or dict(kind=P.CLONE_EMPTY, named=False, name='')
             item = dict(slot=n, id=clone_at.get(n, 0), name=e['name'], used_by=need['clones'][n])
@@ -227,6 +246,8 @@ def export(pedal, index, path, progress=None, library=None):
                 m = lib.find(id_)
                 if m is None:
                     item['kind'] = 'firmware'           # the update file's effect library has it
+                elif m.problem:                         # not readable here: a pack with it would not open
+                    item.update(kind='missing', name=m.name)
                 else:
                     item.update(kind='module', name=m.name, category=m.category, file='modules/%08x.elf' % id_,
                                 size=len(m.elf), crc32=zlib.crc32(m.elf))
@@ -367,9 +388,9 @@ def survey(pedal, pk, library=None):
     # an entry (clone_data holds the slots read that have one)
     want = {c['slot'] for c in man['clones'] if c['kind'] == 'factory'}
     if any(c.get('file') and c.get('kind') != 'nam' for c in man['clones']):
-        want |= {e['slot'] for e in t['clones'] if e['kind'] == P.CLONE_ORIGINAL}
+        want |= {e['slot'] for e in t['clones'] if e['kind'] in BYTE_KINDS}
     if want:
-        got = irs.clone_slots(_clone_reader(pedal), sorted(want))
+        got = _clone_data(pedal, sorted(want), {e['slot']: e for e in t['clones']})
         t['clone_data'] = {n: g['data'] for n, g in got.items() if g}
     if man['irs']:
         t['irs'] = pedal.user_irs()
@@ -410,7 +431,7 @@ def _same_clone(item, data, e, t):
         return (e.get('crc'), e.get('flags')) == (crc, flags) and abs(e.get('sample_rate', 0) - rate) < 0.5 and \
             abs(e.get('loudness', 0) - loud) < 1e-4
     have = t['clone_data'].get(e['slot'])
-    return have is not None and e['kind'] == P.CLONE_ORIGINAL and have[:len(data)] == data and \
+    return have is not None and e['kind'] in BYTE_KINDS and have[:len(data)] == data and \
         all(b == 0xFF for b in have[len(data):])
 
 
@@ -632,9 +653,13 @@ def apply(pedal, pk, index, choices=None, progress=None, library=None):
     lib = None
     if mods:
         lib = wvlib.Library(list(t['library'].modules) if t['library'] is not None else [])     # the cached one kept
+        protocol = pedal.info()['protocol']
         for it in mods:
             m = next(x for x in pk.manifest['modules'] if x['id'] == it['src'])
-            lib.add(pk.data(m))
+            try:
+                wvlib.check_protocol(lib.add(pk.data(m)), protocol)
+            except wvlib.LibraryError as e:         # nothing is written yet
+                raise PackError(str(e)) from None
         pedal.write_library(lib.pack())
         for _ in mods:
             step()

@@ -21,11 +21,14 @@
  *   25     eq_profile                    0 = the first global EQ profile
  *   26     eq_outs                       the global EQ's outputs ^ L + R
  *   27     master_hold                   MASTER's hold, level + 1; 0 = not held
+ *   28     boot_anim_off                 0 (older records) = the start-up animation plays
+ *   29     stomp_view                    0 (older records) = the cards
  * Older records are read by their length: 18 = the fork's layout (home_page at 15, theme at 16, reserved at 17);
  * 16..27 = the shared/upstream layout (theme at 15, tuner_mono at 16, io_cut at 17..22, master_out at 23,
- * eq_profile at 24, eq_outs at 25, master_hold at 26; missing fields keep the defaults). */
+ * eq_profile at 24, eq_outs at 25, master_hold at 26; missing fields keep the defaults); 28..29 = either an
+ * upstream record or a fork record truncated before stomp_view (master_hold at 27), told apart in settings_load. */
 #define STORED_FORK 18
-#define STORED_MERGED 28
+#define STORED_MERGED 30
 #define STORED_V1 6                         /* the first layout, up to a4 */
 #define SPILL_DEFAULT 3
 
@@ -52,6 +55,8 @@ struct stored {
     uint8_t eq_profile;
     uint8_t eq_outs;
     uint8_t master_hold;
+    uint8_t boot_anim_off;                  /* added: 0 (older records) = the start-up animation plays */
+    uint8_t stomp_view;                     /* added: 0 (older records) = the cards */
 };
 _Static_assert(sizeof(struct stored) == STORED_MERGED, "the stored layout is the merged one");
 
@@ -110,6 +115,8 @@ static void to_stored(const struct settings *s, struct stored *o)
     o->eq_profile = s->eq_profile;
     o->eq_outs = (uint8_t)((s->eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
     o->master_hold = s->master_hold <= 101 ? s->master_hold : 0;
+    o->boot_anim_off = s->boot_anim_off != 0;
+    o->stomp_view = s->stomp_view;
 }
 
 void settings_load(struct settings *s, const struct preset_source *src)
@@ -154,6 +161,31 @@ void settings_load(struct settings *s, const struct preset_source *src)
         s->eq_profile = o.eq_profile < EQ_PROFILES ? o.eq_profile : 0;
         s->eq_outs = (uint8_t)((o.eq_outs ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
         s->master_hold = o.master_hold <= 101 ? o.master_hold : 0;
+        s->boot_anim_off = o.boot_anim_off == 1;
+        s->stomp_view = o.stomp_view < SETTINGS_STOMP_VIEWS ? o.stomp_view : 0;
+    } else if (n >= 28 && p[26] <= 7 && (p[27] > 1 || p[16] > 1 || p[18] == 0)) {
+        /* a fork record truncated to 28/29 bytes (the merged layout without stomp_view): home_page at 15,
+           theme at 16, io_cut at 18..23, master_out at 24, eq_profile at 25, eq_outs at 26, master_hold at 27,
+           boot_anim_off at 28. Told from the upstream layout by p[26] <= 7 (its eq_outs, masked to 7) and one of:
+           p[27] > 1 (a master_hold, not the upstream boot_anim_off), p[16] > 1 (a theme, not tuner_mono),
+           or p[18] == 0 (the fork's INPUT io_cut, always 0; the upstream RETURN cut is not). */
+        s->home_page = p[15] < SETTINGS_HOME_CHOICES ? p[15] : SETTINGS_HOME_LAST;
+        s->theme = p[16] < SETTINGS_THEMES ? p[16] : 0;
+        if (n >= 24)
+            for (int j = 0; j < SETTINGS_JACKS; j++)
+                if (j != JACK_INPUT && j != JACK_AUX)
+                    s->io_vol[j] = (uint8_t)(p[18 + j] <= 100 ? 100 - p[18 + j] : 100);
+        if (n >= 25 && p[24] < SETTINGS_MASTER_OUTS)
+            s->master_out = stored_master(p[24]);
+        if (n >= 26 && p[25] < EQ_PROFILES)
+            s->eq_profile = p[25];
+        if (n >= 27)
+            s->eq_outs = (uint8_t)((p[26] ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
+        if (n >= 28 && p[27] <= 101)
+            s->master_hold = p[27];
+        if (n >= 29)
+            s->boot_anim_off = p[28] == 1;
+        /* stomp_view: byte 29, absent in a truncated record */
     } else {
         /* the shared/upstream layout: theme at 15, tuner_mono at 16 (the three views replace it),
            io_cut at 17..22, master_out at 23, eq_profile at 24, eq_outs at 25, master_hold at 26 */
@@ -171,6 +203,10 @@ void settings_load(struct settings *s, const struct preset_source *src)
             s->eq_outs = (uint8_t)((p[25] ^ GEQ_OUT_DEFAULT) & GEQ_OUT_ALL);
         if (n >= 27 && p[26] <= 101)
             s->master_hold = p[26];
+        if (n >= 28)
+            s->boot_anim_off = p[27] == 1;          /* the upstream layout's padding byte */
+        if (n >= 29 && p[28] < SETTINGS_STOMP_VIEWS)
+            s->stomp_view = p[28];
     }
 }
 
@@ -213,7 +249,9 @@ int settings_save(const struct settings *s, struct preset_source *src)
         s->cpu_clock == defaults.cpu_clock && s->scene_view == defaults.scene_view && s->theme == defaults.theme &&
         s->home_page == defaults.home_page && s->master_out == defaults.master_out &&
         s->eq_profile == defaults.eq_profile && s->eq_outs == defaults.eq_outs &&
-        s->master_hold == defaults.master_hold && memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0)
+        s->master_hold == defaults.master_hold && s->boot_anim_off == defaults.boot_anim_off &&
+        s->stomp_view == defaults.stomp_view &&
+        memcmp(s->io_vol, defaults.io_vol, sizeof s->io_vol) == 0)
         return 0;                           /* nothing stored and nothing to store */
     int flash = engine_flash_begin();     /* the audio plays on: nothing in it reads the flash */
     int err = settings_record_write(src, &now, sizeof now);

@@ -202,6 +202,8 @@ export interface FxModule {
   state: number;        // bytes per instance
   buffer: number;
   size: number;         // bytes of the module
+  problem?: string;     // why this Studio cannot read it ('' = it can); state and buffer are then unknown
+  abi?: number | null;  // its version of the module interface, null when that could not be read
   params: FxParam[];
 }
 export interface FxLibrary { capacity: number; used: number; modules: FxModule[] }
@@ -305,6 +307,13 @@ export interface NamFile {
   bytes: number;
   rate48: boolean;      // trained at 48 kHz: resampled, or written to run at 44.1 kHz
   source?: T3kSource;   // downloaded from TONE3000
+  // a Clone capture file (.tone, .clo; webapp.capture_preview), not a .nam: its two filters' taps in the file, IR 2's
+  // taps the slot keeps, its levels brought to the pedal's (made on another unit)
+  capture?: boolean;
+  ir1?: number;
+  ir2?: number;
+  kept?: number;
+  levels?: boolean;
 }
 
 /** a firmware .bin checked as the original editor checks it */
@@ -457,7 +466,7 @@ export interface CtlLink {
 /** altColour, altSceneColour, altLabel: an ALTERNATE key's second function's (colour 0 = the first one's) */
 export interface CtlTable {
   links: CtlLink[]; colour: number[]; label: string[]; keymode?: number[]; sceneColour?: number[];
-  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[];
+  altColour?: number[]; altSceneColour?: number[]; altLabel?: string[]; altAuto?: number[];
 }
 export interface CtlParam { index: number; knob: number; name: string; min: number; max: number; step: number }
 export interface CtlBlock { slot: number; menu: number; name: string; params: CtlParam[] }
@@ -560,6 +569,30 @@ export interface Meters {
   /** protocol 24: the parameters the modulators move, as the chain plays them now */
   mods?: ModNow[] | null;
 }
+/** a step of the chain and what it does to the level (protocol.levels; the pedal's Levels screen, docs/levels.md) */
+export interface LevelsCol {
+  kind: number;                        // 0 a block, 1 a merge, 2 the outputs
+  slot: number;                        // a block's, else -1
+  third: boolean;                      // a merge: the third row's
+  group: number;                       // 0 none, 1 path A, 2 path B, 3 left, 4 right, 5.. row 1..
+  on: boolean;
+  db: number | null;                   // the change it makes, dB; null without a reading
+  in_db: number | null;                // the level at its input, dB on the PRESET meter's scale; null likewise
+  /** the slot of the last drive, amp or capture after it on its path, -1 none: a change before it is more drive
+   *  than volume */
+  drive: number;
+}
+/** what each block of the edited preset does to the level, the mean of the last 3 s played (protocol 29) */
+export interface Levels {
+  gen: number; loads: number;
+  state: number;                       // 0 nothing played yet, 1 live, 2 held: the last reading stays
+  scale: number;                       // the dB the pedal's own chart goes to
+  plain: boolean;
+  in_db: number | null;                // the chain's input and the preset, dB on the PRESET meter's scale
+  preset_db: number | null;
+  cols: LevelsCol[];                   // in the order the signal passes them
+}
+
 /** a modulated parameter (protocol.meters): knob = its knob position (Param.knob); off / on = the values at the
  *  modulator's 0 and 1 (the range it sweeps) */
 export interface ModNow { mod: number; slot: number; knob: number; value: number; off: number; on: number }

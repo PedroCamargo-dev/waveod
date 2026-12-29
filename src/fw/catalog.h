@@ -65,6 +65,7 @@ uint32_t catalog_data(const struct catalog *c, int menu, int index);
 
 /* What Clone item `index` holds: a capture of the original's engine (or nothing), a NAM capture at 44.1 kHz, a
    NAM capture that runs at 48 kHz through the resampler (docs/nam.md), one of the tone captures (fw/tcap_store.h; its
-   own block, engine/tonecap_block.c), or a 2048-tap IR (fw/ir2k_format.h; its own block, engine/ir2k_block.c). */
-enum clone_kind { CLONE_ORIGINAL, CLONE_NAM, CLONE_NAM_48K, CLONE_TCAP, CLONE_IR2K };
+   own block, engine/tonecap_block.c), a 2048-tap IR (fw/ir2k_format.h; its own block, engine/ir2k_block.c), or a
+   capture for the long IR 2 Clone (blocks/clone/clone_long.h). */
+enum clone_kind { CLONE_ORIGINAL, CLONE_NAM, CLONE_NAM_48K, CLONE_TCAP, CLONE_IR2K, CLONE_LONG };
 enum clone_kind catalog_clone_kind(const struct catalog *c, int index);

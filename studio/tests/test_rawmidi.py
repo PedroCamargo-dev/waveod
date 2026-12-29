@@ -85,65 +85,40 @@ def test_cards():
 
 
 def test_port_backend():
-    class FakeRaw:
-        def __init__(self, want=None):
-            self.name, self.want = 'Matribox II PRO (hw:3,0,0)', want
+    """o Port do htmidi no Linux é o rawmidi.Port do Marcos: escolhe a porta pelo nome e abre o hw: dela"""
+    class FakeLib:
+        def __init__(self):
+            self.opened = []
+        def snd_rawmidi_open(self, hin, hout, dev, mode):
+            self.opened.append((dev, mode))
+            return 0
+        def snd_rawmidi_params_sizeof(self):
+            return 8
+        def snd_rawmidi_params_current(self, h, p):
+            return 0
+        def snd_rawmidi_params_set_buffer_size(self, h, p, n):
+            return 0
+        def snd_rawmidi_params(self, h, p):
+            return 0
+        def snd_rawmidi_close(self, h):
+            return 0
 
-        def send(self, m):
-            pass
-
-        def receive(self):
-            return []
-
-        def close(self):
-            pass
-
-        def reopen(self):
-            pass
-
-    class FakeRt:
-        def __init__(self, want=None):
-            self.name = 'Matribox II PRO:... 28:0'
-
-        def send(self, m):
-            pass
-
-        def receive(self):
-            return []
-
-        def close(self):
-            pass
-
-        def reopen(self):
-            pass
-
-    class Broken:
-        def __init__(self, want=None):
-            raise RuntimeError('sem permissão')
-
-    orig_raw, orig_rt = rawmidi.RawMidi, htmidi._PortRtMidi
+    orig_list, orig_asound = rawmidi.list_ports, rawmidi._asound
     try:
-        rawmidi.RawMidi = FakeRaw
-        htmidi._PortRtMidi = FakeRt
-        p = htmidi.Port()
-        check(p.backend == 'rawmidi' and p.name.startswith('Matribox'),
-              'Port: no Linux, o rawmidi é o transporte preferido (%s)' % p.backend)
-
-        rawmidi.RawMidi = Broken
-        p = htmidi.Port()
-        check(p.backend == 'rtmidi', 'Port: se o rawmidi não abrir, cai para o rtmidi (%s)' % p.backend)
-
-        rawmidi.RawMidi = Broken
-        htmidi._PortRtMidi = Broken
-        try:
-            htmidi.Port()
-            check(False, 'Port: sem os dois transportes, o erro explica os dois')
-        except RuntimeError as e:
-            check('rawmidi' in str(e) and 'rtmidi' in str(e),
-                  'Port: sem os dois transportes, o erro explica os dois: %s' % e)
+        rawmidi.list_ports = lambda: (['Matribox II PRO (hw:2,0)', 'USB PHY 2.0 (hw:10,0)'],
+                                      ['Matribox II PRO (hw:2,0)', 'USB PHY 2.0 (hw:10,0)'])
+        fake = FakeLib()
+        rawmidi._asound = lambda: fake
+        p = rawmidi.Port()
+        check(p.name == 'Matribox II PRO (hw:2,0)' and fake.opened == [(b'hw:2,0', rawmidi.NONBLOCK)],
+              'Port: escolhe o pedal e abre o hw: dele (%s)' % p.name)
+        p.close()
+        p = rawmidi.Port('USB PHY')
+        check(p.name == 'USB PHY 2.0 (hw:10,0)', 'Port: um pedaço do nome escolhe a porta (%s)' % p.name)
+        p.close()
+        check(htmidi.Port is rawmidi.Port, 'htmidi.Port é o rawmidi.Port no Linux')
     finally:
-        rawmidi.RawMidi = orig_raw
-        htmidi._PortRtMidi = orig_rt
+        rawmidi.list_ports, rawmidi._asound = orig_list, orig_asound
 
 
 def test_busy_open():
@@ -276,9 +251,76 @@ def main():
     test_write_all()
     test_gone()
     test_port_backend()
+    test_port_names_and_port()
     print('%d failed' % failed)
     return 1 if failed else 0
 
+
+
+
+def test_port_names_and_port():
+    """o lado do Marcos: nomes por /dev/snd/midiC*D*, o Port com buffer grande e o gap depois de cada mensagem"""
+    CARDS_M = """ 0 [PCH            ]: HDA-Intel - HDA Intel PCH
+                      HDA Intel PCH at 0xfbf10000 irq 55
+ 2 [PRO            ]: USB-Audio - Matribox II PRO
+                      Sonicake Matribox II PRO at usb-0000:04:00.3-1, high speed
+10 [U20            ]: USB-Audio - USB PHY 2.0
+                      Jieli Technology USB PHY 2.0 at usb-0000:00:14.0-3, high speed
+"""
+    check(rawmidi.port_names(CARDS_M, ['/dev/snd/midiC10D0', '/dev/snd/midiC2D0']) ==
+          ['Matribox II PRO (hw:2,0)', 'USB PHY 2.0 (hw:10,0)'], 'port_names: só os cartões com MIDI, pelo número')
+    check(rawmidi.port_names('', []) == [], 'port_names: sem cartão, nada')
+    A, B = b'\xf0\x7e\x01\xf7', b'\xf0\x21\x25\xf7'
+    check(rawmidi.split_sysex(b'\x90\x40\x7f' + A + b'\xf8' + B) == ([A, B], b''), 'split_sysex: o que não é SysEx cai fora')
+    check(rawmidi.split_sysex(A + B[:2]) == ([A], B[:2]), 'split_sysex: mensagem ainda chegando fica guardada')
+    check(rawmidi.split_sysex(B[:2] + B[2:]) == ([B], b''), 'split_sysex: e é completada na próxima leitura')
+    check(rawmidi.split_sysex(b'\xf0\x01' + A) == ([A], b''), 'split_sysex: mensagem cortada não estraga a próxima')
+    check(rawmidi.split_sysex(b'\x01\x02') == ([], b''), 'split_sysex: ruído não acumula')
+    check(rawmidi.split_sysex(A[:2] + b'\xf8' + A[2:] + B[:1] + b'\xf8\xfe' + B[1:3]) == ([A], B[:3]),
+          'split_sysex: o clock do pedal no meio da mensagem é tirado')
+
+    class Lib:
+        """libasound do rawmidi: `answers` é o que cada write devolve"""
+        def __init__(self, answers):
+            self.answers, self.sent = list(answers), b''
+
+        def snd_rawmidi_write(self, _h, data, _n):
+            r = self.answers.pop(0)
+            self.sent += data[:max(r, 0)]
+            return r
+
+        def snd_rawmidi_drain(self, _h):
+            return 0
+
+        def snd_rawmidi_read(self, _h, _buf, _n):
+            return -errno.ENODEV
+
+    def port(*answers):
+        p = rawmidi.Port.__new__(rawmidi.Port)
+        p.lib, p.hin, p.hout, p.partial, p.buf = Lib(answers), 1, 1, b'', bytearray(4)
+        return p
+
+    pauses = []
+    orig_time = rawmidi.time
+    rawmidi.time = type('Time', (), dict(monotonic=staticmethod(lambda: 0), sleep=staticmethod(pauses.append)))
+    try:
+        p = port(4, 4)
+        p.send(A)
+        p.gap = 0                                       # como o fastupdate faz para os dados
+        p.send(A)
+        check(pauses == [rawmidi.GAP], 'Port: pausa depois de uma mensagem, nenhuma durante o fast update')
+        p = port(2, -errno.EAGAIN, 2)
+        p.send(A)
+        check(p.lib.sent == A, 'Port: buffer cheio, o resto vai depois')
+        for what, call in (('write', lambda: port(-errno.ENODEV).send(A)), ('read', lambda: port().receive())):
+            try:
+                call()
+                check(False, 'pedal sumiu num %s' % what)
+            except rawmidi.PortError as e:
+                check('ENODEV' in str(e), 'pedal sumiu num %s: PortError' % what)
+    finally:
+        rawmidi.time = orig_time
+    check(rawmidi.INPUT > 2 * 240 * 19, 'o buffer de entrada segura a maior resposta, a lista de presets')
 
 if __name__ == '__main__':
     sys.exit(main())

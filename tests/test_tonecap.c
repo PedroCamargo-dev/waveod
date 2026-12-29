@@ -81,7 +81,7 @@ static void test_fir(void)
         taps[i] = (int16_t)((i & 1 ? -1 : 1) * (3000 / (1 + i / 8)));
     make_tcap(taps);
     const struct wvfx_desc *d = blocks_clone_engine(blob, IRFS_CLONE_DATA);
-    CHECK(d && d->id == WVFX_ID(WVFX_CLONE, 1) && d->menu == WVFX_CLONE && (d->flags & WVFX_ENGINE) &&
+    CHECK(d && d->id == WVFX_ID(WVFX_CLONE, 0x101) && d->menu == WVFX_CLONE && (d->flags & WVFX_ENGINE) &&
           d->nparams == 0 && !strcmp(d->name, "Tone Capture"), "a TCAP record runs on the tone capture block");
     if (!d)
         return;

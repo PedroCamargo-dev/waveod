@@ -14,10 +14,28 @@
 #include "stock_tapers.h"
 
 /* a x b + c rounded once: VFMA on the M7, as an operation the compiler knows (it schedules it and loads into it,
-   which an asm statement does not let it do); __builtin_fmaf would be a call to fmaf under -fmath-errno */
+   which an asm statement does not let it do); __builtin_fmaf would be a call to fmaf under -fmath-errno.
+   On a PC without an FMA instruction the library's fmaf (zig's compiler_rt) rounds twice, through double, where
+   the double sum falls exactly half way between two floats (about one in 2^29): here that case is set right the
+   way musl's fmaf does it (the double nudged towards the exact sum), so the PC gives the pedal's bits. */
 static inline float st_fma(float a, float b, float c)
 {
-#if defined(__clang__)
+#if !defined(__arm__)
+    double ab = (double)a * (double)b;                  /* exact: 24 + 24 bits */
+    double s = ab + (double)c;
+    uint64_t u;
+    __builtin_memcpy(&u, &s, sizeof u);
+    if ((u & 0x1fffffffu) != 0x10000000u || ((u >> 52) & 0x7ff) == 0x7ff || (s - ab == (double)c && s - (double)c == ab))
+        return (float)s;
+    int neg = (int)(u >> 63);                           /* s rounded: which side the exact sum lies on */
+    double err = neg == ((double)c > ab) ? ab - s + (double)c : (double)c - s + ab;
+    if (neg == (err < 0.0))
+        u++;
+    else
+        u--;
+    __builtin_memcpy(&s, &u, sizeof s);
+    return (float)s;
+#elif defined(__clang__)
     return __builtin_elementwise_fma(a, b, c);
 #else
     return __builtin_fmaf(a, b, c);
@@ -26,6 +44,14 @@ static inline float st_fma(float a, float b, float c)
 
 static inline double st_fmad(double a, double b, double c)
 {
+#if !defined(__arm__)
+    /* the PC's C library (MinGW's software fma) gives a NaN for a subnormal operand, which an IIR's state decaying
+       in silence reaches (blocks/clone: the input IIR); there the product rounded first changes nothing that
+       matters. The pedal's VFMA has no such case. */
+    if (__builtin_fabs(a) < 2.2250738585072014e-308 || __builtin_fabs(b) < 2.2250738585072014e-308 ||
+        __builtin_fabs(c) < 2.2250738585072014e-308)
+        return a * b + c;
+#endif
 #if defined(__clang__)
     return __builtin_elementwise_fma(a, b, c);
 #else

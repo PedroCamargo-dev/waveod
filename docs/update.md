@@ -64,15 +64,15 @@ before the audio resumes. Everything else, including the bootloader's update, is
    write below `0x020000`, even from code that got the address wrong.
 
 There is no chip erase in the firmware, and the 64 KB erase is only used on whole blocks of a section's own part:
-the factory IRs' part ends in the middle of a block (the user IRs start at `0x753000`), and its last three sectors
-are erased one by one.
+the factory IRs' part ends in the middle of a block (at `0x73F000`, the original's 0x3F000 bytes: waveod's Clone
+slots 25..33 begin one sector after it), and its last fifteen sectors are erased one by one.
 
 | part                | flash               | never touched around it |
 | ------------------- | ------------------- | ----------------------- |
 | application         | `0x020000–0x2A0000` | the bootloader below; waveod's effect library, its presets and the Clone captures above |
 | factory presets     | `0x440000–0x480000` | |
 | effect library      | `0x480000–0x700000` | |
-| factory IRs         | `0x700000–0x753000` | the user IRs and the record store (the original's presets and settings) above |
+| factory IRs         | `0x700000–0x73F000` | Clone slots 25..33 (from `0x740000`), the user IRs and the record store (the original's presets and settings) above |
 
 **A pedal that would start half an application.** The bootloader starts the application only when its section
 begins with the mark `5A5A5A5A FFFFFFFF`; otherwise it waits for an update, as if asked to. So the writing goes:
@@ -128,6 +128,8 @@ request (`0x0500000E`) when it is not writing.
 A pedal that does not answer `0x1F000033` has no such update: waveod Studio uses the bootloader's.
 
 ## From the computer
+
+When an update fails: [update_troubleshooting.md](update_troubleshooting.md).
 
 - waveod Studio: `Update firmware` does it by itself. It tries this update on a pedal that runs waveod and falls
   back to the bootloader's when the pedal does not have it, refuses the file or fails.

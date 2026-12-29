@@ -2,11 +2,14 @@
 #include "engine/cabir.h"
 #include "fw/ir2k_format.h"
 #include "fw/tcap_format.h"
+#include "fw/preset_format.h"
+#include "blocks/clone/clone_long.h"
 #include "nam/capture.h"
 
 _Static_assert(WVFX_VOL == MENU_VOL && WVFX_CAB == MENU_CAB && WVFX_IR == MENU_IR && WVFX_DLY == MENU_DLY,
                "sdk/wvfx.h menus follow fw/library.h");
-_Static_assert(WVFX_KNOBS == 15 && WVFX_MAX_PARAMS == LIB_MAX_PARAMS, "sdk/wvfx.h knobs follow the presets");
+_Static_assert(WVFX_KNOBS_2 == PRESET_KNOBS && WVFX_KNOBS_2 == LIB_MAX_PARAMS, "sdk/wvfx.h knobs follow the presets");
+_Static_assert(WVFX_KNOBS_1 == PRESET_KNOBS_V1, "ABI 1 has the original's knob words");
 
 extern const struct wvfx_desc cabir_block;          /* engine/cabir_block.c */
 extern const struct wvfx_desc stereo_util_block;    /* blocks/stereo_util.c */
@@ -16,6 +19,8 @@ extern const struct wvfx_desc auto_swell_block;     /* blocks/auto_swell.c */
 extern const struct wvfx_desc nam_block;            /* engine/nam_block.c */
 extern const struct wvfx_desc tonecap_block;        /* engine/tonecap_block.c */
 extern const struct wvfx_desc ir2k_block;           /* engine/ir2k_block.c */
+extern const struct wvfx_desc clone_long_block;     /* blocks/clone/clone.c */
+extern const struct wvfx_desc clone_fast_block;     /* blocks/clone/clone_fast.c */
 extern const struct wvfx_desc fx_loop_block;        /* blocks/fx_loop.c */
 extern const struct wvfx_desc fx_send_block;
 extern const struct wvfx_desc fx_return_block;
@@ -25,6 +30,8 @@ static const struct wvfx_desc *const builtins[] = {
     &nam_block,
     &tonecap_block,
     &ir2k_block,
+    &clone_long_block,
+    &clone_fast_block,
     &stereo_util_block,
     &gate_sc_block,
     &comp_sc_block,
@@ -101,7 +108,11 @@ const struct wvfx_desc *blocks_clone_engine(const void *data, uint32_t size)
         return &tonecap_block;
     if (ir2k_is(data, size))                        /* a 2048-tap IR: engine/ir2k_block.c */
         return &ir2k_block;
-    return nam_capture_is(data, size) ? &nam_block : 0;
+    if (nam_capture_is(data, size))
+        return &nam_block;
+    const uint8_t *d = data;                        /* waveod's long captures and the original's own */
+    int original = d && size >= 4 && (d[0] == 'H' || d[0] == 'V') && d[1] == 'T' && d[2] == 'S' && d[3] == 'I';
+    return clone_long_is(data, size) || original ? &clone_fast_block : 0;
 }
 
 int blocks_param(const struct wvfx_desc *d, int k, struct lib_param *out)

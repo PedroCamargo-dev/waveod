@@ -28,7 +28,11 @@ struct drum_pack {
 
 /* Set the pack up (0 = none); 0 when it is usable. */
 int drums_init(const struct drum_pack *pack);
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 int drums_available(void);
+#else
+static inline int drums_available(void) { return 0; }
+#endif
 
 #define DRUM_TICKS       120                /* per beat */
 #define DRUM_HIT         0x8000u            /* | sample << 8 | velocity (1..127) */
@@ -44,7 +48,11 @@ int drums_samples(void);                    /* sounds in the bank (a hit's sampl
 void drums_set_bpm(int bpm);                /* 40..300 */
 void drums_set_volume(int volume);          /* 0..100 */
 void drums_play(int on);                    /* on: from the pattern's start */
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 int drums_playing(void);                    /* started and not at a DRUM_END */
+#else
+static inline int drums_playing(void) { return 0; }
+#endif
 
 /* A hit now (sample << 8 | velocity), and one block of the voices before the volume, 32-bit like the
    original's FUN_0004104C (tools/check_drums.py compares the two); drums_mix returns 0 when no voice sounded (acc

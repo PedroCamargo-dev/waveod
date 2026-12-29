@@ -144,5 +144,15 @@
   "fw.volumes.info_expanded": "Righe della catena iniziano o finiscono su FX loop o Aux.",
   "fw.volumes.info_lr": "MASTER regola Uscita L e R, ognuna al suo volume.",
   "fw.volumes.info_same": "MASTER porta Uscita L e R al suo livello, come di fabbrica.",
-  "fw.volumes.info_alone": "MASTER regola solo %s; le altre seguono lo schermo."
+  "fw.volumes.info_alone": "MASTER regola solo %s; le altre seguono lo schermo.",
+  "fw.settings.tuner_strum": "Vista sei corde",
+  "fw.settings.boot_anim": "Animazione di avvio",
+  "fw.settings.stomp_view": "Schermata stomp",
+  "fw.settings.stomp_badges": "Schede + badge",
+  "fw.settings.eq_curve": "Curva EQ",
+  "fw.settings.card_audio": "Audio",
+  "fw.settings.card_pedals": "Pedali",
+  "fw.settings.restored": "Valore salvato ripristinato",
+  "fw.settings.open": "Apri",
+  "fw.settings.note_knobs": "Knob 1: gruppo · MENU: voce · knob 2 e 3: valore"
 }

@@ -7,7 +7,9 @@
 #include "engine/drums.h"
 #endif
 #include "engine/capture.h"
+#include "engine/capture_monitor.h"
 #include "engine/latency.h"
+#include "engine/level_taps.h"
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
 #include "engine/looper.h"
 #endif
@@ -41,6 +43,9 @@
 #define SPILL_QUIET_MS  2500                /* silence this long ends a tail (longer than the delays' repeats) */
 #define SPILL_FLOOR     1e-5f               /* -100 dB of full scale */
 #define SPILL_CPU_MS    1.05f               /* a slower block cuts the tails (the overload guard counts 1.25) */
+#define SPILL_DRY_RUNS  3                   /* blocks of silence that measure a preset; the first one, with cold caches, does
+                                               not count */
+enum { SPILL_FIT_TAIL = 1, SPILL_FIT_CUT };
 #define BLOCKS_OF_MS(ms) ((uint32_t)((ms) * (float)AUDIO_RATE / (1000.0f * AUDIO_FRAMES)) + 1u)
 
 struct spill {
@@ -49,6 +54,8 @@ struct spill {
     uint32_t blocks, quiet, still;
     float level_l, level_r;                 /* the old preset's volume / pan */
     float gain, step;                       /* 1, down by `step` per block when it ends */
+    uint8_t whole;                          /* the last block ran the slots left out too */
+    uint8_t ending;                         /* the drain ends early: blocks left of the fade of the slots left out */
 };
 
 /* input level -20..+20 dB (FUN_00026C0C, table 0x47070) */
@@ -87,11 +94,14 @@ static struct {
                                                volume x full scale; current */
     float jret;                             /* the FX return's volume, current */
     float fade;                             /* the chain's output, 0..1, ramps in after a resume */
+    uint8_t mon_was;                        /* the capture screen's A/B played the last block */
     float out_fade;                         /* the output, 0..1: down with the chain, up while a tail rings */
     struct spill spill[SPILL_TAILS];
     struct chain *volatile spill_req;       /* main loop -> interrupt: take this tail */
     volatile uint8_t spill_stop;            /* main loop -> interrupt: cut every tail */
     volatile uint8_t spill_on;              /* interrupt: tails running */
+    volatile uint8_t spill_fit;             /* main loop -> interrupt: SPILL_FIT_x, room for the next preset */
+    volatile uint32_t irq_cycles;           /* the cycles the blocks have taken, all together (engine_spill_fit) */
     uint32_t spill_max;                     /* blocks a tail may ring (0 = no spillover) */
     float spill_in[2 * AUDIO_FRAMES], spill_aux[2 * AUDIO_FRAMES];   /* the input of this block */
     float eq_in[2 * AUDIO_FRAMES];          /* the global EQ's input, for the analyser */
@@ -108,6 +118,7 @@ static struct {
     struct engine_stats stats;
     struct overload_guard guard;
     volatile uint8_t overloaded;            /* interrupt -> main loop: the guard switched the chain off */
+    volatile uint8_t runaway;               /* interrupt -> main loop: the chain is silenced, a block of it ran away */
     float io[2 * AUDIO_FRAMES];
     float aux[2 * AUDIO_FRAMES];
     float fx_send[2 * AUDIO_FRAMES];
@@ -171,7 +182,8 @@ void engine_set_core_hz(uint32_t core_hz)
         eng.cycles_to_ms = 1000.0f / (float)core_hz;
 }
 
-void engine_init(struct chain *chain, uint32_t core_hz)
+/* these are the main loop's: SDRAM (the ITCM is the audio path's) */
+SDRAM_FUNC void engine_init(struct chain *chain, uint32_t core_hz)
 {
     memset(&eng, 0, sizeof eng);
     eng.chain = chain;
@@ -207,7 +219,7 @@ void engine_set_aux_level(int percent)
     eng.aux_target = (float)(percent < 0 ? 0 : percent > 100 ? 100 : percent) * 0.01f;
 }
 
-void engine_set_usb(int rec_db, int mon_db, int rec_aux, int wet_l, int wet_r)
+SDRAM_FUNC void engine_set_usb(int rec_db, int mon_db, int rec_aux, int wet_l, int wet_r)
 {
     eng.rec_target = level_db[(rec_db < -20 ? -20 : rec_db > 20 ? 20 : rec_db) + 20];
     eng.mon_target = level_db[(mon_db < -20 ? -20 : mon_db > 20 ? 20 : mon_db) + 20];
@@ -221,7 +233,7 @@ void engine_set_no_cab(int left, int right)
     eng.no_cab = (uint8_t)((left ? CAB_OFF_L : 0) | (right ? CAB_OFF_R : 0));
 }
 
-void engine_set_global_eq(int on, const float params[EQ_PARAMS])
+SDRAM_FUNC void engine_set_global_eq(int on, const float params[EQ_PARAMS])
 {
     /* single floats: the interrupt may see a mix of old and new values for one block, which is harmless */
     for (int k = 0; k < EQ_PARAMS; k++)
@@ -328,6 +340,56 @@ int engine_spill(struct chain *tail)
     return tails() <= 1;                    /* else the caller suspends, which cuts them all */
 }
 
+/* a block of `c` in ms, on silence; the blocks the interrupt plays meanwhile are not counted */
+SDRAM_FUNC static float dry_run_ms(struct chain *c)
+{
+    uint32_t most = 0;
+    for (int k = 0; k < SPILL_DRY_RUNS; k++) {
+        uint32_t t0, a0, t1, a1;
+        do {                                /* both from between the same two blocks */
+            a0 = eng.irq_cycles;
+            t0 = time_cycles();
+        } while (a0 != eng.irq_cycles);
+        chain_dry_run(c);
+        do {
+            a1 = eng.irq_cycles;
+            t1 = time_cycles();
+        } while (a1 != eng.irq_cycles);
+        uint32_t t = (t1 - t0) - (a1 - a0);
+        if (k && t > most)
+            most = t;
+    }
+    c->profile_reset = 1;                   /* its slots' counts hold the interrupt's blocks */
+    return (float)most * eng.cycles_to_ms;
+}
+
+SDRAM_FUNC void engine_spill_fit(struct chain *next)
+{
+    struct spill *s = 0;
+    for (int i = 0; i < SPILL_TAILS; i++)
+        if (eng.spill[i].chain && !eng.spill[i].step)
+            s = &eng.spill[i];
+    if (!s)
+        return;
+    float cost = dry_run_ms(next);
+    struct chain *c = s->chain;
+    if (!c || s->step > 0.0f)               /* over meanwhile, or ending by itself */
+        return;
+    uint32_t now = 0, kept = 0;             /* the old chain's slots: those running, those its tail keeps */
+    for (int i = 0; i < PRESET_SLOTS; i++) {
+        uint32_t t = c->slot[i].cyc_last;
+        now += c->skip >> i & 1u ? 0 : t;
+        kept += s->skip >> i & 1u ? 0 : t;
+    }
+    float block = eng.stats.block_ms, rest = block - (float)now * eng.cycles_to_ms;
+    if (block + cost <= SPILL_CPU_MS)
+        return;
+    int tail = rest + (float)kept * eng.cycles_to_ms + cost <= SPILL_CPU_MS;
+    eng.spill_fit = tail ? SPILL_FIT_TAIL : SPILL_FIT_CUT;
+    uint32_t t0 = time_ms();
+    while (s->chain && (!tail || *(volatile uint16_t *)&c->skip != s->skip) && time_ms() - t0 < SUSPEND_WAIT_MS) {}
+}
+
 int engine_spilling(void)
 {
     return eng.spill_on;
@@ -336,6 +398,7 @@ int engine_spilling(void)
 void engine_resume(void)
 {
     eng.fade = 0.0f;
+    eng.runaway = 0;                        /* the chain was built again */
     eng.want_run = 1;
 }
 
@@ -404,7 +467,7 @@ static void hold(const struct engine_stats *st)
     held.worst = st->worst_ms > held.worst ? st->worst_ms : held.worst;
 }
 
-void engine_meters_take(float *in_peak, float *out_peak, float *preset_rms, float *worst_ms)
+SDRAM_FUNC void engine_meters_take(float *in_peak, float *out_peak, float *preset_rms, float *worst_ms)
 {
     struct engine_stats now = eng.stats;    /* and what the screen has not taken yet */
     hold(&now);
@@ -435,6 +498,11 @@ int engine_overload_take(void)
         return 0;
     eng.overloaded = 0;
     return 1;
+}
+
+int engine_runaway(void)
+{
+    return eng.runaway;
 }
 
 /* n words (a multiple of 8) from the DMA buffer (non-cacheable OCRAM) to the stack (DTCM), 32 bytes per LDM: one
@@ -546,9 +614,13 @@ static void spill_take(void)
             continue;
         if (eng.spill_stop || eng.mute || latency_preset() || latency_quiet())
             s->step = 1.0f;                         /* a latency test hears nothing but its chirp */
-        else if (req && s->step < 1.0f / SPILL_CUT)
+        else if ((req || eng.spill_fit == SPILL_FIT_CUT) && s->step < 1.0f / SPILL_CUT) {
+            eng.stats.spill_cuts += !req && !s->step;
             s->step = 1.0f / SPILL_CUT;
+        } else if (eng.spill_fit == SPILL_FIT_TAIL && s->chain->skip != s->skip && !s->ending)
+            s->ending = SPILL_CUT;
     }
+    eng.spill_fit = 0;
     if (req) {
         struct spill *f = 0;
         for (int i = 0; i < SPILL_TAILS && !f; i++)
@@ -559,6 +631,7 @@ static void spill_take(void)
         f->skip = req->skip;
         req->skip = 0;                              /* the whole chain until the drain is over */
         f->blocks = f->quiet = f->still = 0;
+        f->ending = 0;
         f->level_l = eng.level_l;
         f->level_r = eng.level_r;
         f->gain = 1.0f;
@@ -570,6 +643,21 @@ static void spill_take(void)
         eng.spill_req = 0;
     }
     eng.spill_on = (uint8_t)(tails() != 0);
+}
+
+/* a block's samples that are no sound: 120 dB over full scale, infinite or not a number (as words: a compare with a NaN
+   is false, and these take no flags out of the FPU) */
+__attribute__((noinline)) static int wild(const float *x, int n)
+{
+    typedef uint32_t __attribute__((may_alias)) word;
+    const word *w = (const word *)x;
+    uint32_t top = 0;
+#pragma clang loop unroll_count(4)
+    for (int i = 0; i < n; i++) {
+        uint32_t a = w[i] << 1;                     /* without the sign */
+        top = a > top ? a : top;
+    }
+    return top > 0x49742400u << 1;                  /* 1e6 */
 }
 
 /* One block of every tail into spill_mix (at its preset's level); 1 when there is something to add. The
@@ -616,15 +704,26 @@ static int spill_run(int frames)
         if (!ret_row)                               /* an FX Loop block's return is silent in a tail */
             memset(eng.spill_ret, 0, sizeof eng.spill_ret);
         int draining = c->skip != s->skip;
+        s->whole = (uint8_t)draining;
+        int fading = draining && s->ending && s->blocks >= SPILL_IN_FADE;   /* once the guitar has left them */
         if (draining) {                             /* how loud the slots to leave out still are */
             c->watch = s->skip;
             c->watch_peak = 0.0f;
         }
+        if (fading) {                               /* the drain ends early: they fade out, then stop */
+            c->watch_from = (float)s->ending / SPILL_CUT;
+            c->watch_to = (float)--s->ending / SPILL_CUT;
+        }
         chain_process(c, io, aux, eng.spill_extra, frames, eng.no_cab);
+        if (wild(io, 2 * frames)) {                 /* what ran away takes its tail with it */
+            eng.stats.runaways++;
+            s->chain = 0;
+            continue;
+        }
         if (draining) {
             s->still = c->watch_peak < SPILL_FLOOR ? s->still + 1 : 0;
-            if (eng.running && s->blocks >= SPILL_IN_FADE &&
-                (s->still >= SPILL_STILL || s->blocks >= BLOCKS_OF_MS(SPILL_DRAIN_MS))) {
+            if ((fading && !s->ending) || (eng.running && !fading && s->blocks >= SPILL_IN_FADE &&
+                (s->still >= SPILL_STILL || s->blocks >= BLOCKS_OF_MS(SPILL_DRAIN_MS)))) {
                 c->skip = s->skip;                  /* from the next block */
                 c->watch = 0;
             }
@@ -658,23 +757,32 @@ static int spill_run(int frames)
     return any;
 }
 
-/* An overload, or a slow block (`slow`): the tails go first, cut within the next block. On a slow block a tail
-   still draining only stops the slots before its delays and reverbs (what they still give out is lost); it is
-   cut if the blocks stay slow. */
-static void spill_cut_all(int slow)
+/* An overload (`ms` 0), or a block that took `ms`, too long: the tails go first. On a slow block a tail still
+   draining only stops the slots before its delays and reverbs (what they still give out is lost); it is cut if the
+   blocks stay slow. Faded over SPILL_CUT blocks, but within the next block when they are so slow that the output waits
+   for them. engine_spill_fit has made room before the new preset plays: this is for what it could not foresee. */
+static void spill_cut_all(float ms)
 {
+    int hard = ms <= 0.0f || ms > OVERLOAD_MS;
+    float step = hard ? 1.0f : 1.0f / SPILL_CUT;
     for (int i = 0; i < SPILL_TAILS; i++) {
         struct spill *s = &eng.spill[i];
         struct chain *c = s->chain;
-        if (!c || s->step >= 1.0f)
+        if (!c || s->step >= step)
             continue;
-        if (slow && c->skip != s->skip && eng.running) {
-            c->skip = s->skip;
-            c->watch = 0;
+        if (ms > 0.0f && s->whole && eng.running) {     /* not the tail's time yet, also in the drain's last block */
+            if (c->skip == s->skip)
+                continue;
+            if (hard) {
+                c->skip = s->skip;
+                c->watch = 0;
+            } else if (!s->ending) {
+                s->ending = SPILL_CUT;
+            }
             continue;
         }
-        s->step = 1.0f;
-        eng.stats.spill_cuts++;
+        eng.stats.spill_cuts += !s->step;
+        s->step = step;
     }
 }
 
@@ -724,6 +832,7 @@ static void post_chain(int frames, int spill)
     }
     eng.level_l = pl;
     eng.level_r = pr;
+    level_taps_preset(io, frames);                  /* the Levels screen: the preset at its own level */
     if (spill)                                      /* the tails, at their own preset's level */
         for (int i = 0; i < 2 * frames; i++)
             io[i] += eng.spill_mix[i];
@@ -828,16 +937,41 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     /* after a suspend request one more block is processed while the chain's output ramps to silence; after a
        resume it fades in over four blocks. The output follows, unless a tail is ringing. */
     int run = eng.running || eng.want_run;
-    int processed = run && eng.chain && !eng.mute;
+    int mon = capmon_active();                  /* the capture screen's A/B plays instead (engine/capture_monitor.h) */
+    int mon_in = mon && !eng.mon_was;           /* its first block: the chain plays one more, fading out */
+    if (!mon && eng.mon_was)                    /* the A/B faded out: the chain comes back in as after a resume */
+        eng.fade = 0.0f;
+    eng.mon_was = (uint8_t)mon;
+    int processed = run && eng.chain && !eng.mute && (!mon || mon_in);
     if (processed)                              /* kept between two presets: AUX IN stays off the outputs */
         eng.aux_chain = (uint8_t)chain_uses(eng.chain, CSRC_AUX);
     /* the modulators move their knobs only while the chain plays (not while it is being built) */
     mods_run(processed ? eng.chain : 0, eng.io, frames, eng.chain ? eng.chain->beat_ms : 500);
     mark(ESEC_PRE);
-    if (processed)
+    if (processed) {
         chain_process(eng.chain, eng.io, eng.aux, eng.extra, frames, eng.no_cab);
-    else
+        /* a block that ran away: silence before what no preset change resets (the output filters, the global EQ, the
+           meters), where a single NaN would stay until the power goes; the chain starts again from the main loop */
+        if (eng.runaway || wild(eng.io, 2 * frames) || wild(eng.fx_send, 2 * frames)) {
+            if (!eng.runaway)
+                eng.stats.runaways++;
+            eng.runaway = 1;
+            memset(eng.io, 0, sizeof eng.io);
+            memset(eng.fx_send, 0, sizeof eng.fx_send);
+        }
+        if (mon_in) {
+            float g = 1.0f, dg = -1.0f / (float)frames;
+            for (int f = 0; f < frames; f++) {
+                g += dg;
+                eng.io[2 * f] *= g;
+                eng.io[2 * f + 1] *= g;
+            }
+        }
+    } else {
         memset(eng.io, 0, sizeof(float) * 2 * (unsigned)frames);
+    }
+    if (mon && run && !eng.mute)                /* off (its first block) it leaves the chain's fade-out */
+        capmon_block(in, eng.dry, eng.io, frames);
     mark(ESEC_CHAIN);
     if (lat_chain)
         latency_chain_out(eng.io, frames);
@@ -912,6 +1046,8 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
     eng.fade = fade_to;
     eng.out_fade = out_to;
     mark(ESEC_DAC);
+    if (mon)
+        capmon_io(out, frames);
     latency_io(in, out, frames);
 
     struct engine_stats *st = &eng.stats;
@@ -936,14 +1072,17 @@ void engine_audio(const int32_t *in, int32_t *out, int frames)
         st->max_ms = ms;
     if (ms > OVERLOAD_MS)
         st->overruns++;
-    if (eng.spill_on && ms > SPILL_CPU_MS)
-        spill_cut_all(1);
-    if (overload_block(&eng.guard, ms) && eng.chain) {
+    if (eng.spill_on && ms > (eng.running ? SPILL_CPU_MS : OVERLOAD_MS))    /* the old preset alone may take its time */
+        spill_cut_all(ms);
+    if (spill) {                                /* a tail ran in this block: its time is not the preset's, and a tail */
+        eng.guard.slow = 0;                     /* that makes the blocks this slow is gone within three (spill_cut_all) */
+    } else if (overload_block(&eng.guard, ms) && eng.chain) {
         chain_bypass_all(eng.chain);        /* here, not in the main loop: it may not get to run */
-        spill_cut_all(0);
+        spill_cut_all(0.0f);
         st->overloads++;
         eng.overloaded = 1;
     }
     mark(ESEC_STATS);
     eng.sec_blocks++;
+    eng.irq_cycles += time_cycles() - t0;
 }

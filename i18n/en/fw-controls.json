@@ -9,6 +9,7 @@
   "fw.ctl.with_group": "with the group",
   "fw.ctl.block_on": "on / off",
   "fw.ctl.block_off": "off / on",
+  "fw.ctl.block_flip": "toggle",
   "fw.ctl.scene": "Scene %d · %s",
   "fw.ctl.press_only_note": "Second function: only Press actions work",
   "fw.mod.short_off": "–",
@@ -124,6 +125,7 @@
   "fw.ctlkey.add": "Add an action",
   "fw.ctlkey.on_off": "on / off",
   "fw.ctlkey.off_on": "off / on",
+  "fw.ctlkey.flip": "toggle",
   "fw.ctlkey.with_group": "with the group",
   "fw.ctlkey.on_move": "on when moved",
   "fw.ctlkey.right_away": "right away",
@@ -151,6 +153,9 @@
   "fw.ctlkey.second_off": "Off in this preset",
   "fw.ctlkey.second_off_sub": "One function: Press and Hold",
   "fw.ctlkey.second_on": "On in this preset",
+  "fw.ctlkey.auto_fn": "Auto off",
+  "fw.ctlkey.auto_secs": "%d s",
+  "fw.ctlkey.auto_same": "Follows every preset: change it in its second function",
   "fw.ctlkey.name_title": "Name and colour of %s",
   "fw.ctlkey.name_row": "Name on the card",
   "fw.ctlkey.scene_colours": "Scenes mode has colours of its own",
@@ -171,5 +176,9 @@
   "fw.ctlkey.is_on": "%s is on",
   "fw.ctlkey.is_off": "%s is off",
   "fw.fs.alt_on": "%s: second function",
-  "fw.fs.alt_off": "%s: first function"
+  "fw.fs.alt_off": "%s: first function",
+  "fw.ctlkey.exact_on": "on",
+  "fw.ctlkey.exact_off": "off",
+  "fw.ctlkey.value_all": "All",
+  "fw.ctlkey.value_several": "Several"
 }

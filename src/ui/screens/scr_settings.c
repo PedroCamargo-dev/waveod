@@ -68,7 +68,8 @@ enum row {
     R_USB_AUX, R_USB_MON, R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, R_EQ, R_EQ_EDIT,
     R_TEMPO, R_EXP1_CAL, R_EXP2_CAL, R_CALIBRATE, R_EXP2_JACK, R_EXT1, R_EXT2, R_CONTROLS, R_CAB_ENGINE, R_SPILL, R_SCENE_EDIT,
     R_SCENE_VIEW, R_BRIGHTNESS, R_CURSOR, R_LANGUAGE, R_HOME_PAGE, R_THEME, R_LATENCY, R_CAPTURE, R_CPU_TEMP, R_CPU_CLOCK, R_BOOT_LOCK, R_CLOCKS, R_DIAG,
-    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_AUTO_CAB, R_VOLUMES, R_COUNT
+    R_SAFETY_TEST, R_VERSION, R_BANK_SELECT, R_STANDBY, R_ABOUT, R_AUTO_CAB, R_VOLUMES, R_TUNER_STRUM, R_BOOT_ANIM,
+    R_STOMP_VIEW, R_COUNT
 };
 
 /* the settings' names (Pedal 1 / 2 and the clocks' line: title()) */
@@ -118,6 +119,9 @@ static const uint16_t titles[R_COUNT] = {
     [R_BANK_SELECT] = MSG_SETTINGS_BANK_SELECT,
     [R_STANDBY] = MSG_SETTINGS_STANDBY,
     [R_VOLUMES] = MSG_SETTINGS_VOLUMES,
+    [R_TUNER_STRUM] = MSG_SETTINGS_TUNER_STRUM,
+    [R_BOOT_ANIM] = MSG_SETTINGS_BOOT_ANIM,
+    [R_STOMP_VIEW] = MSG_SETTINGS_STOMP_VIEW,
 };
 
 static const char *title(int row, char *buf, unsigned size)
@@ -134,7 +138,7 @@ static const char *title(int row, char *buf, unsigned size)
 /* the groups: name, icon, the settings on the group's page (-1 ends), the screen that opens instead of the page
    (-1 = the group has a page). A group with both (the Tuner: A4, the output, the view, and the tuner itself) keeps
    open = -1 and puts the screen as its first row: the page holds the settings, the row opens the screen. */
-#define CARD_ROWS 7
+#define CARD_ROWS 8
 static const struct card_def {
     uint16_t name;                          /* enum i18n_msg */
     const lv_image_dsc_t *icon;
@@ -142,7 +146,7 @@ static const struct card_def {
     int8_t open;
 } cards[] = {
     { MSG_SETTINGS_CARD_IO, &icon_g_io, { R_INPUT_MODE, R_INPUT_LEVEL, R_CABS, R_AUX, R_VOLUMES, -1 }, -1 },
-    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, -1 }, -1 },
+    { MSG_FSKEYS_FN_TUNER, &icon_g_tuner, { R_TUNER, R_A4, R_TUNER_OUT, R_TUNER_VIEW, R_TUNER_STRUM, -1 }, -1 },
     { MSG_SETTINGS_CARD_USB, &icon_g_usb, { R_USB_MODE, R_USB_REC, R_USB_MON, R_USB_WET, R_USB_AUX, -1 }, -1 },
     { MSG_SETTINGS_CARD_EXP, &icon_g_exp, { R_EXP1_CAL, R_EXP2_CAL, -1 }, R_CALIBRATE },
     { MSG_MENU_CARD_EQ, &icon_g_eq, { R_EQ, -1 }, R_EQ_EDIT },
@@ -150,7 +154,8 @@ static const struct card_def {
     { MSG_SETTINGS_CARD_MIDI, &icon_g_midi, { R_MIDI_SOURCE, R_MIDI_TRS, R_MIDI_USB, R_CLOCK_SOURCE, R_CLOCK_OUT, -1 }, -1 },
     { MSG_SETTINGS_CARD_PRESETS, &icon_g_presets, { R_TEMPO, R_SPILL, R_SCENE_EDIT, R_CAB_ENGINE, R_BANK_SELECT, R_AUTO_CAB, -1 }, -1 },
     { MSG_SETTINGS_CARD_CONTROLS, &icon_g_controls, { R_CONTROLS, -1 }, R_CONTROLS },
-    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME, R_CURSOR, R_HOME_PAGE, -1 }, -1 },
+    { MSG_SETTINGS_CARD_DISPLAY, &icon_g_display, { R_BRIGHTNESS, R_STANDBY, R_LANGUAGE, R_THEME, R_CURSOR, R_HOME_PAGE,
+        R_STOMP_VIEW, R_BOOT_ANIM, -1 }, -1 },
     { MSG_SETTINGS_CARD_LATENCY, &icon_g_latency, { R_LATENCY, R_CAPTURE, -1 }, -1 },
     { MSG_SETTINGS_CARD_SYSTEM, &icon_g_system, { -1 }, R_ABOUT },
 };
@@ -317,6 +322,10 @@ static void change(struct ui_ctx *ui, int row, int d)
             st->tuner_view = (uint8_t)((st->tuner_view + SETTINGS_TUNER_VIEWS + (d > 0 ? 1 : -1)) %
                                        SETTINGS_TUNER_VIEWS);
         break;
+    case R_TUNER_STRUM:                     /* polyphonic (TUNER_POLY) or a single note: the view's own toggle */
+        if (d)
+            st->tuner_view = st->tuner_view == TUNER_POLY ? TUNER_NEEDLE : TUNER_POLY;
+        break;
     case R_INPUT_LEVEL:
         g->input_level = (int8_t)clamp(g->input_level + d, -20, 20);
         globals_apply(g);
@@ -465,6 +474,15 @@ static void change(struct ui_ctx *ui, int row, int d)
             st->home_page = (uint8_t)((st->home_page + SETTINGS_HOME_CHOICES + d % SETTINGS_HOME_CHOICES) %
                                       SETTINGS_HOME_CHOICES);
         break;
+    case R_STOMP_VIEW:                      /* the stomp tab builds itself again when shown */
+        if (d)
+            st->stomp_view = (uint8_t)((st->stomp_view + SETTINGS_STOMP_VIEWS + d % SETTINGS_STOMP_VIEWS) %
+                                       SETTINGS_STOMP_VIEWS);
+        break;
+    case R_BOOT_ANIM:                         /* from the next power-up */
+        if (d)
+            st->boot_anim_off = !st->boot_anim_off;
+        break;
     case R_THEME:                           /* ui_tick builds every screen again in its colours */
         if (d) {
             st->theme = (uint8_t)((st->theme + THEME_COUNT + d % THEME_COUNT) % THEME_COUNT);
@@ -608,6 +626,7 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
         lv_snprintf(out, size, "%s", T(views[st->tuner_view < SETTINGS_TUNER_VIEWS ? st->tuner_view : 0]));
         return -1;
     }
+    case R_TUNER_STRUM: lv_snprintf(out, size, "%s", T(st->tuner_view == TUNER_POLY ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF)); return -1;
     case R_INPUT_LEVEL: signed_db(out, size, g->input_level); return (g->input_level + 20) / 40.0f;
     case R_INPUT_MODE:  lv_snprintf(out, size, "%s", T(g->input_mode < 3 ? input_modes[g->input_mode] : MSG_SETTINGS_IN_MODE4)); return -1;
     case R_AUX:         lv_snprintf(out, size, "%d", g->aux_level); return g->aux_level / 100.0f;
@@ -670,6 +689,13 @@ static float value_text(const struct ui_ctx *ui, int row, char *out, unsigned si
     }
     case R_LANGUAGE:    sentence(out, size, i18n_lang_names[st->language < LANG_COUNT ? st->language : 0]); return -1;
     case R_HOME_PAGE:   sentence(out, size, T(ui_home_page(st->home_page)->name)); return -1;
+    case R_STOMP_VIEW: {
+        static const uint16_t views[SETTINGS_STOMP_VIEWS] = { MSG_SETTINGS_SCENE_CARDS, MSG_SETTINGS_STOMP_BADGES,
+                                                              MSG_SETTINGS_SCENE_CHAIN };
+        lv_snprintf(out, size, "%s", T(views[st->stomp_view < SETTINGS_STOMP_VIEWS ? st->stomp_view : 0]));
+        return -1;
+    }
+    case R_BOOT_ANIM:   lv_snprintf(out, size, "%s", T(st->boot_anim_off ? MSG_FSKEYS_OFF : MSG_FSKEYS_ON)); return -1;
     case R_THEME:
         lv_snprintf(out, size, "%s", T(MSG_SETTINGS_THEME_DARK + (st->theme < THEME_COUNT ? st->theme : 0)));
         return -1;

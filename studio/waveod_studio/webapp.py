@@ -13,13 +13,16 @@ import json
 import os
 import re
 import struct
+import subprocess
 import sys
 import threading
 import time
+import webbrowser
 
 from waveod_studio import backup as B
 from waveod_studio import blockpaste as BP
 from waveod_studio import bench as BN
+from waveod_studio import clonecap as CC
 from waveod_studio import clonefit as CF
 from waveod_studio import compare as CMP
 from waveod_studio import controls as CT
@@ -62,7 +65,7 @@ FILES = dict(
              ('py.file_native', '*.prst')),
     backup=(('py.file_backup', '*.wvbak'),),
     firmware=(('py.file_firmware', '*.bin'),),
-    nam=(('py.file_nam', '*.nam'),),
+    nam=(('py.file_nam_any', '*.nam;*.tone;*.clo'), ('py.file_nam', '*.nam'), ('py.file_clone', '*.tone;*.clo')),
     module=(('py.file_module', '*.elf'),),
     bench=(('py.file_bench_any', '*.elf;*.c'), ('py.file_bench_elf', '*.elf'), ('py.file_bench_c', '*.c')),
     dump=(('py.file_dump', '*.bin'),),
@@ -359,7 +362,7 @@ def preset_view(index, origin, data):
 def module_view(m):
     """an effect module (wvlib.Module) as the effects screen shows it"""
     return dict(id=m.id, hex='%08X' % m.id, menu=m.menu, name=m.name, category=m.category, flags=m.flags,
-                state=m.state, buffer=m.buffer, size=len(m.elf),
+                state=m.state, buffer=m.buffer, size=len(m.elf), problem=m.problem, abi=m.abi,
                 params=[dict(name=q['name'] or '', min=q['min'], max=q['max'], step=q['step'], default=q['default'],
                              unit=q['unit'] or '', options=q['options'] or [], knob=q['knob'], sync=bool(q['sync']))
                         for q in m.params])
@@ -369,7 +372,7 @@ def table_view(t):
     """a control table (controls.Table) as the page edits it"""
     return dict(links=[{k: getattr(l, k) for k in CT.Link.__slots__} for l in t.links], colour=list(t.colour),
                 label=list(t.label), keymode=list(t.keymode), sceneColour=list(t.scene_colour),
-                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label))
+                altColour=list(t.alt_colour), altSceneColour=list(t.alt_scene_colour), altLabel=list(t.alt_label), altAuto=list(t.alt_auto))
 
 
 def table_from(d, is_global=False):
@@ -404,7 +407,9 @@ def table_from(d, is_global=False):
                                      [:CT.FOOTSWITCH_KEYS]] for name in ('altColour', 'altSceneColour'))
     alt_label = [str(s).upper()[:CT.LABEL_LEN] for s in (list(d.get('altLabel') or []) + [''] * CT.FOOTSWITCH_KEYS)
                  [:CT.FOOTSWITCH_KEYS]]
-    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label)
+    alt_auto = [int(a) if 0 <= int(a) < len(CT.ALT_AUTO_SECONDS) else 0 for a in
+                (list(d.get('altAuto') or []) + [0] * CT.FOOTSWITCH_KEYS)[:CT.FOOTSWITCH_KEYS]]
+    t = CT.Table(links, colour, label, keymode, scene_colour, alt_colour, alt_scene_colour, alt_label, alt_auto)
     back = CT.Table.decode(t.encode())
     if back is None or len(back.links) != len(links):
         bad = next((k for k, l in enumerate(links) if not back or k >= len(back.links) or back.links[k] != l), 0)
@@ -452,6 +457,27 @@ def flash_view(data):
     more = FM.details(data)
     return [dict(name=name, start=lo, end=hi, used=n, last=last, note=FM.note(area), detail=more.get(area, ''))
             for area, name, lo, hi, n, last in FM.areas(data)]
+
+
+def outside_env(env, packed):
+    """the environment `env` for a program that is not ours, from the packed Linux app: without what points into its
+    folder `packed` (LD_LIBRARY_PATH, Qt's paths), with the user's own LD_LIBRARY_PATH back (PyInstaller keeps it)"""
+    out = {k: v for k, v in env.items() if packed not in v}
+    own = out.pop('LD_LIBRARY_PATH_ORIG', None)
+    return dict(out, LD_LIBRARY_PATH=own) if own else out
+
+
+def browse(url):
+    """`url` in the computer's browser. The packed Linux app must not hand it its own libraries: with them Fedora's
+    Firefox does not start"""
+    if sys.platform == 'linux' and getattr(sys, 'frozen', False):
+        try:
+            subprocess.Popen(['xdg-open', url], env=outside_env(os.environ, sys._MEIPASS), start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:                             # no xdg-open here
+            pass
+    webbrowser.open(url)
 
 
 def file_name(text):
@@ -504,6 +530,7 @@ class Api:
         self._t3k = None                            # TONE3000's Select flow under way (tone3000.Flow)
         self._t3k_win = None                        # its window
         self._set('starting', msg('py.link_emu_starting') if emu else msg('py.link_looking'))
+        self._searching = threading.Lock()
         threading.Thread(target=self._watch, daemon=True).start()
 
     # ------------------------------------------------------------------ the page's preferences, the language
@@ -563,7 +590,9 @@ class Api:
             if self._updating:
                 wait = WATCH_S
             elif self._pedal is None:
-                self._try()
+                with self._searching:               # update_firmware waits for a search under way to free the port
+                    if not self._updating:
+                        self._try()
                 wait = SEARCH_S if self._link['phase'] in ('searching', 'starting') else RETRY_S
             else:
                 if not self._present():
@@ -697,6 +726,21 @@ class Api:
         try:
             pedal = self._pedal
             return pedal.meters() if pedal is not None else None
+        except Exception:                           # noqa: BLE001 - the link's own watch tells when it is gone
+            return None
+        finally:
+            self._lock.release()
+
+    def levels(self):
+        """what each block does to the level (protocol.levels), or None: no pedal, one older than protocol 29, or
+        another call has it (the levels view asks a few times a second, like the meters: never queued)"""
+        if self._pedal is None or self._updating or (self._info or {}).get('protocol', 0) < 29:
+            return None
+        if not self._lock.acquire(blocking=False):
+            return None
+        try:
+            pedal = self._pedal
+            return pedal.levels() if pedal is not None else None
         except Exception:                           # noqa: BLE001 - the link's own watch tells when it is gone
             return None
         finally:
@@ -1233,8 +1277,8 @@ class Api:
         def go(p, prog):
             lib = self._lib_now(p, prog)
             for elf in elfs:
-                try:
-                    lib.add(elf)
+                try:                                # refused before anything is written
+                    WL.check_protocol(lib.add(elf), (self._info or {}).get('protocol'))
                 except WL.LibraryError as e:
                     raise RuntimeError(str(e)) from None
             p.write_library(lib.pack(), lambda d, t: prog(d // 1024, t // 1024))
@@ -1348,14 +1392,38 @@ class Api:
 
     # ------------------------------------------------------------------ the NAM screen (Clone slots, protocol 6)
     def clones(self):
-        """the Clone slots (20; 10 on a firmware before them): [dict(slot, kind, kind_text, named, name,
+        """the Clone slots (33; 20 or 10 on earlier firmware): [dict(slot, kind, kind_text, named, name,
         sample_rate?, loudness?, crc?)]"""
         return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(lambda p: p.clones())]
 
     def pick_nam(self):
-        """a .nam the user picks, checked: what nam_preview gives, or None when cancelled"""
+        """a .nam or a Clone capture file the user picks, checked: what nam_preview / capture_preview gives, or None
+        when cancelled"""
         path = self._ask_path(False, file_types('nam'), 'nam')
-        return self.nam_preview(path) if path else None
+        if not path:
+            return None
+        return self.capture_preview(path) if path.lower().endswith(('.tone', '.clo')) else self.nam_preview(path)
+
+    def capture_preview(self, path):
+        """what a Clone capture file (.tone, .clo) brings (nothing written; clonecap.py): dict(path, file, name,
+        capture=True, ir1, ir2 (taps in the file), kept (IR 2's taps the slot keeps), levels (brought to the pedal's
+        levels), cab (IR 2 holds a cabinet)) and the fields a .nam's preview has (arch: the kind in words)"""
+        data = CC.load(path)
+        return dict(path=path, file=os.path.basename(path), name=CC.default_name(path), capture=True,
+                    arch=tr('py.clonecap_arch'), lite=False, convert=False, sample_rate=44100.0, loudness=None,
+                    weights=0, bytes=CC.STORED, rate48=False, **CC.info(data))
+
+    def write_capture(self, slot, path, name):
+        """a Clone capture file stored in Clone slot `slot` under `name` for the long IR 2 Clone (clonecap.py); it
+        replaces what the slot held. The slots afterwards."""
+        i = int(slot)
+        data = CC.slot_data(CC.load(path))
+        nm = str(name).strip()[:16] or CC.default_name(path)
+
+        def go(p):
+            p.write_clone(i, nm, data)
+            return p.clones()
+        return [dict(s, kind_text=P.CLONE_KINDS.get(s['kind'], '?')) for s in self._call(go)]
 
     def nam_preview(self, path):
         """what a .nam brings (nothing written): dict(path, file, name, arch (the network, in words), sample_rate,
@@ -1537,6 +1605,8 @@ class Api:
             raise RuntimeError(tr('py.update_emu'))
         img = U.Image.load(path)
         self._updating, self._cancel_update = True, False
+        with self._searching:                       # a search under way holds the port; no other starts from here on
+            pass
         with self._lock:                            # after the call under way
             pedal, self._pedal = self._pedal, None
         if pedal is not None:
@@ -1666,8 +1736,7 @@ class Api:
         downloads it"""
         if not UP.openable(url):
             raise RuntimeError(tr('py.upd_bad_link'))
-        import webbrowser
-        webbrowser.open(url)
+        browse(url)
 
     # ------------------------------------------------------------------ user IRs (the original's group 4)
     def irs(self):
@@ -1732,8 +1801,7 @@ class Api:
         except Exception:                           # noqa: BLE001 - the browser then
             win = None
         if win is None:
-            import webbrowser
-            webbrowser.open(flow.url)
+            browse(flow.url)
             return dict(window=False)
         self._t3k_win = win
         win.events.closed += flow.cancel           # the user closed it: canceled (nothing if it already ended)
@@ -1804,8 +1872,7 @@ class Api:
         """a page of TONE3000's site (the tone, its creator, the home page) in the computer's browser"""
         if not T3K.is_site_url(url):
             raise RuntimeError(tr('py.upd_bad_link'))
-        import webbrowser
-        webbrowser.open(url)
+        browse(url)
 
     @staticmethod
     def _t3k_text(code):
@@ -1958,6 +2025,10 @@ class Api:
             except BN.BuildError as e:
                 return dict(status=-100, status_text=tr('py.bench_not_built'), error=str(e), log=e.log, modified=modified)
             m = WL.describe(elf)
+            try:
+                WL.check_protocol(m, (self._info or {}).get('protocol'))
+            except WL.LibraryError as e:
+                raise RuntimeError(str(e)) from None
             for q in m.params:
                 if q['knob'] < BN.KNOBS:
                     knobs[q['knob']] = q['default']

@@ -22,6 +22,7 @@
 #include "ui/leds.h"
 #include "ui/theme.h"
 #include "ui/ui_internal.h"
+#include "ui/widgets/chain_map.h"
 #include "ui/widgets/fs_keys.h"
 #include "ui/widgets/home_card.h"
 #include "ui/widgets/strip.h"
@@ -38,10 +39,10 @@
 
 /* the chain view: the map, then the keys */
 #define MAP_Y    (UI_TOPBAR_H + 4)
-#define MAP_H    88                         /* three rows fill it, two sit in its middle */
-#define KEYS_Y   (MAP_Y + MAP_H + 8)
+#define KEYS_Y   (MAP_Y + CHAIN_MAP_H + 8)
 #define KEY_H    (UI_H - 8 - KEYS_Y)
 #define HALF_H   ((KEY_H - FS_ROW_GAP) / 2)  /* CHAIN + BANK: C / D and BANK - / + above them */
+#define MAP_H    88                         /* three rows fill it, two sit in its middle */
 #define M_X0     44                         /* the cells: the first one's x, from one column to the next, width */
 #define M_PITCH  68
 #define M_BW     52
@@ -60,7 +61,7 @@
 #define M_WIRE_PTS 10
 #define M_ICON_X 4
 #define M_TEXT_X 20                         /* the tag beside the icon: up to 4 letters (LOOP) */
-#define C_MAP_WIRE C_EDGE  
+#define C_MAP_WIRE C_EDGE
 
 enum { V_CARDS, V_CHAIN, V_CHAIN_BANK };     /* settings.scene_view */
 
@@ -93,6 +94,13 @@ static void on_card(struct ui_ctx *ui, const struct gesture *g)
 {
     if (g->tag >= 4) {                      /* BANK -/+: step on the key */
         if (g->kind == GESTURE_TAP) {
+            footswitch_press(ui, g->tag);
+            ui_changed();
+        }
+        return;
+    }
+    if (s.view == V_CHAIN_BANK && control_alt(ui->rig, g->tag, CM_SCENE)) {
+        if (g->kind == GESTURE_TAP) {       /* the card shows the second function: the key, not a scene */
             footswitch_press(ui, g->tag);
             ui_changed();
         }
@@ -195,7 +203,7 @@ static void refresh_cards(struct ui_ctx *ui)
 
 /* ---------------------------------------------------------------- the chain view */
 
-/* shown or hidden only when that changes: a refresh that changes nothing redraws nothing */
+/* CHAIN + BANK: scenes 3 and 4 have half a key, under BANK - / + */
 static void show(lv_obj_t *o, int on)
 {
     if (on == !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
@@ -234,65 +242,6 @@ static int gap_x(int g)                     /* between columns g-1 and g */
 }
 
 /* CHAIN + BANK: scenes 3 and 4 have half a key, under BANK - / + */
-static int half(int i)
-{
-    return s.view == V_CHAIN_BANK && i >= 2 && i < 4;
-}
-
-static void create_chain(lv_obj_t *root)
-{
-    s.rows = 0;
-    s.map = theme_box(root, 0, MAP_Y, UI_W, MAP_H, C_BG);
-    for (int i = ROUTE_ROWS - 1; i >= 0; i--) {     /* row 1's wire over the others */
-        s.wire[i] = lv_line_create(s.map);
-        lv_obj_set_pos(s.wire[i], 0, 0);
-        lv_obj_set_style_line_width(s.wire[i], 2, 0);
-        lv_obj_set_style_line_color(s.wire[i], rgb(C_MAP_WIRE), 0);
-        lv_obj_clear_flag(s.wire[i], LV_OBJ_FLAG_CLICKABLE);
-    }
-    for (int i = 0; i < 2 * ROUTE_ROWS; i++) {      /* a row's end: its name on a pill, or a ring on the wire (the
-                                                       same radius makes both: a pill M_PILL_H high, a small circle) */
-        s.end[i] = theme_box(s.map, 0, 0, M_PORT, M_PORT, C_BG);
-        lv_obj_set_style_radius(s.end[i], R_TILE, 0);
-        lv_obj_set_style_border_width(s.end[i], 2, 0);
-        lv_obj_set_style_border_color(s.end[i], rgb(C_MAP_WIRE), 0);
-        s.end_text[i] = theme_label(s.end[i], &font_label_14, C_SECOND, 0);
-        lv_obj_center(s.end_text[i]);           /* once: LVGL keeps it there as the text and the pill change */
-    }
-    for (int c = 0; c < ROUTE_CELLS; c++) {
-        struct cell *n = &s.cell[c];
-        n->box = theme_box(s.map, M_X0 + c % ROUTE_COLS * M_PITCH, 0, M_BW, M_CH2, C_SUNK);
-        lv_obj_set_style_radius(n->box, R_TILE, 0);
-        n->icon = theme_icon(n->box, 0, C_QUIET);
-        lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X, 0);     /* once: kept as the icon and height change */
-        n->text = theme_label(n->box, &font_tag_15, C_QUIET, 0);
-        lv_obj_set_width(n->text, M_BW - M_TEXT_X - 1);
-        lv_label_set_long_mode(n->text, LV_LABEL_LONG_CLIP);
-        lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X, 0);
-        show(n->box, 0);
-    }
-    for (int j = 0; j < M_JOINTS; j++) {
-        s.joint[j] = theme_box(s.map, 0, 0, M_DIAMOND, M_DIAMOND, C_SECOND);
-        lv_obj_set_style_transform_pivot_x(s.joint[j], M_DIAMOND / 2, 0);
-        lv_obj_set_style_transform_pivot_y(s.joint[j], M_DIAMOND / 2, 0);
-        lv_obj_set_style_transform_rotation(s.joint[j], 450, 0);
-    }
-    /* the keys: A-D as the home screens' plates, and with BANK the BANK - / + halves above C / D */
-    int n = s.view == V_CHAIN_BANK ? 6 : 4;
-    for (int i = 0; i < n; i++) {
-        struct home_card *c = &s.hcard[i];
-        int x = CARD_KEY_X(i < 4 ? i : i - 2);
-        if (i >= 4)
-            home_card_create(c, root, 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
-        else if (half(i))                    /* a compact plate under BANK - / + */
-            home_card_create(c, root, 0, x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H, &font_body_16, 0);
-        else
-            home_card_create(c, root, 0, x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
-        bind_card(c, i);
-    }
-}
-
-/* a row's end: 0 = none (the row is off, or row 2 goes on from it), 1 = a pill, 2 = a ring */
 static int end_shown(int row, int out)
 {
     const struct route_ends *e = &s.e[row];
@@ -462,6 +411,66 @@ static void refresh_map(struct ui_ctx *ui)
         theme_set_color(n->text, fg);
     }
 }
+
+
+static int half(int i)
+{
+    return s.view == V_CHAIN_BANK && i >= 2 && i < 4;
+}
+
+static void create_chain(struct ui_ctx *ui, lv_obj_t *root)
+{
+    s.rows = 0;
+    s.map = theme_box(root, 0, MAP_Y, UI_W, MAP_H, C_BG);
+    for (int i = ROUTE_ROWS - 1; i >= 0; i--) {     /* row 1's wire over the others */
+        s.wire[i] = lv_line_create(s.map);
+        lv_obj_set_pos(s.wire[i], 0, 0);
+        lv_obj_set_style_line_width(s.wire[i], 2, 0);
+        lv_obj_set_style_line_color(s.wire[i], rgb(C_MAP_WIRE), 0);
+        lv_obj_clear_flag(s.wire[i], LV_OBJ_FLAG_CLICKABLE);
+    }
+    for (int i = 0; i < 2 * ROUTE_ROWS; i++) {      /* a row's end: its name on a pill, or a ring on the wire (the
+                                                       same radius makes both: a pill M_PILL_H high, a small circle) */
+        s.end[i] = theme_box(s.map, 0, 0, M_PORT, M_PORT, C_BG);
+        lv_obj_set_style_radius(s.end[i], R_TILE, 0);
+        lv_obj_set_style_border_width(s.end[i], 2, 0);
+        lv_obj_set_style_border_color(s.end[i], rgb(C_MAP_WIRE), 0);
+        s.end_text[i] = theme_label(s.end[i], &font_label_14, C_SECOND, 0);
+        lv_obj_center(s.end_text[i]);           /* once: LVGL keeps it there as the text and the pill change */
+    }
+    for (int c = 0; c < ROUTE_CELLS; c++) {
+        struct cell *n = &s.cell[c];
+        n->box = theme_box(s.map, M_X0 + c % ROUTE_COLS * M_PITCH, 0, M_BW, M_CH2, C_SUNK);
+        lv_obj_set_style_radius(n->box, R_TILE, 0);
+        n->icon = theme_icon(n->box, 0, C_QUIET);
+        lv_obj_align(n->icon, LV_ALIGN_LEFT_MID, M_ICON_X, 0);     /* once: kept as the icon and height change */
+        n->text = theme_label(n->box, &font_tag_15, C_QUIET, 0);
+        lv_obj_set_width(n->text, M_BW - M_TEXT_X - 1);
+        lv_label_set_long_mode(n->text, LV_LABEL_LONG_CLIP);
+        lv_obj_align(n->text, LV_ALIGN_LEFT_MID, M_TEXT_X, 0);
+        show(n->box, 0);
+    }
+    for (int j = 0; j < M_JOINTS; j++) {
+        s.joint[j] = theme_box(s.map, 0, 0, M_DIAMOND, M_DIAMOND, C_SECOND);
+        lv_obj_set_style_transform_pivot_x(s.joint[j], M_DIAMOND / 2, 0);
+        lv_obj_set_style_transform_pivot_y(s.joint[j], M_DIAMOND / 2, 0);
+        lv_obj_set_style_transform_rotation(s.joint[j], 450, 0);
+    }
+    /* the keys: A-D as the home screens' plates, and with BANK the BANK - / + halves above C / D */
+    int n = s.view == V_CHAIN_BANK ? 6 : 4;
+    for (int i = 0; i < n; i++) {
+        struct home_card *c = &s.hcard[i];
+        int x = CARD_KEY_X(i < 4 ? i : i - 2);
+        if (i >= 4)
+            home_card_create(c, root, 0, x, KEYS_Y, CARD_KEY_W, HALF_H, &font_value_20, 0);
+        else if (half(i))                    /* a compact plate under BANK - / + */
+            home_card_create(c, root, 0, x, KEYS_Y + HALF_H + FS_ROW_GAP, CARD_KEY_W, HALF_H, &font_body_16, 0);
+        else
+            home_card_create(c, root, 0, x, KEYS_Y, CARD_KEY_W, KEY_H, &font_value_26, 0);
+        bind_card(c, i);
+    }
+}
+
 
 static void refresh_chain(struct ui_ctx *ui)
 {

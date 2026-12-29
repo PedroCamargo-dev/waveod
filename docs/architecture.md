@@ -68,6 +68,7 @@ Read with the original's formats (`src/fw`), plus waveod's own effect library, t
 | Tone capture bank (own WVS log, `fw/tcap_store.h`; 0x38B000-0x3A3000) | 0x38B000 | `tcap_store.c`, `engine/capture.c` |
 | waveod's presets (own store, `fw/wv_store.h`) | 0x3A3000 | `wv_store.c`, `presets.c` |
 | Clone captures (own file system) | 0x40A000 | `ir_store.c` |
+| Clone slots 25..33 (one 8 KB block each; directory in waveod's store) | 0x740000 | `ir_store.c` |
 | Factory presets | 0x440000 | `presets.c` |
 | Effect library | 0x480000 | `library.c` |
 | IR directory + factory cabs | 0x700000 | `ir_store.c` |
@@ -108,6 +109,8 @@ Protocol 24 is for editing the sound from the Studio:
   the Chain screen marks what changes from scene to scene.
 - `EDIT_SCENE_FILL` (`rig_scene_fill`) copies the active scene's value of a scene parameter, or a block's switch, to
   every scene.
+- `EDIT_PARAM` answers 1 instead of 0 (from protocol 28) when the value went to every scene because the 32 scene
+  parameters are taken and none is alike in the four (`scene_spare`): the Studio says so.
 - The meters (`0x1F000028`) add, per modulator route (`modulation_routes`), the parameter's slot and knob position,
   its value as the chain plays it (`chain_knob`) and the values at the modulator's 0 and 1. The knobs draw the
   sweep and point at the value from them, ten times a second.
@@ -116,6 +119,10 @@ Protocol 24 is for editing the sound from the Studio:
   the protocol number stays.
 - The Studio's Compare (`studio/waveod_studio/compare.py`) needs nothing new: it reads both presets (get and describe,
   the edited one included) and pairs their blocks by effect in signal order.
+- Protocol 31: a block may have 32 parameters ([blocks.md](blocks.md#more-than-15-parameters)), so describe and
+  `0x1F000016` no longer always fit in one answer. The request takes a second word, where to start (a chain position,
+  a parameter), and the answer ends with one byte, where to go on from (0 = that is all). An older Studio asks without
+  the word, gets the first part and does not read the byte.
 
 Protocol 27 (`editor/wv_tcap_msgs.c`) serves the tone capture bank: `0x1F000034` lists the 50 slots in one message
 (50 × 19 bytes: used, mode, name — 950 bytes, `WV_CHUNK` holds them, so there is no paging), `0x1F000035` {u32 slot}
@@ -144,7 +151,8 @@ first one are the original's app, which tells that the bootloader writes only wh
 ## Writing the flash
 
 Only data areas are ever written: waveod's effect library (0x2A0000-0x38B000), the tone capture bank (0x38B000),
-waveod's preset store (0x3A3000), the Clone file system (0x40A000), the user IR file system (0x753000) and the
+waveod's preset store (0x3A3000), the Clone file system (0x40A000), Clone slots 25..33 (0x740000), the user IR
+file system (0x753000) and the
 record store (0x780000, the shared settings only). `platform/flash.h` refuses erase / program anywhere else on both
 platforms, so the bootloader, the application, the effects and the factory IRs and presets cannot be touched.
 
@@ -256,8 +264,9 @@ looper's memory, and the chain is loaded again into the pool if a session ends w
   same algorithm (`FUN_00025A84` / `FUN_00025D30` write: data to a free block, then the entry in place ('_' then 'Z')
   or a copy of the directory sector marked 0x5AFA with the old one marked 0x5AF8; renames copy the sector; a Clone
   deletion clears the entry's marker). `tools/check_irfs.py` compares the images with the original's code byte for
-  byte. waveod has 20 Clone slots, the original's 10 and 10 more in the same directory part that the original keeps
-  but never reads (docs/nam.md, "Twenty slots").
+  byte. waveod has 33 Clone slots: the original's 10, 14 more in the same directory part that the original keeps
+  but never reads, and 9 past the factory IRs (docs/nam.md, "33 slots"). The fork's tone capture bank adds 50
+  more memories after those, listed in the Clone menu after the file-system slots.
 - **Device** (`board/qme200/flexspi.c`, `flash.c`): FlexSPI IP commands with four LUT sequences (write enable,
   read status, 4 KB erase, page program) added in slots the bootloader's memory-mapped read does not use;
   after each command the AHB buffers are reset so the memory map shows the new data (the MPU keeps the flash
@@ -614,12 +623,26 @@ are gone) live in SDRAM like LVGL; ITCM keeps the audio path and the rest of the
 ## CPU overload
 
 As in the original (`FUN_00021D28` / `FUN_00022514`), a block that takes longer than 1.25 ms counts and the third
-slow block in a row switches every slot off (`engine/overload.c`). The audio interrupt does it itself, because
+slow block in a row switches every slot off (`engine/overload.c`). A block in which a preset left behind still rings
+(spillover) does not count: its tail is cut instead ([spillover.md](spillover.md)). The audio interrupt does it itself, because
 an overloaded interrupt may starve the main loop; the main loop then sets the preset's on/off flags to match
 (the preset counts as edited) and shows the warning (`ui/alert.c`), lighting a screen the timeout had put out.
+An overload the main loop has not seen yet when a chain is built (another preset, an edit) is dropped: it was the old
+chain's, and a new one that is too heavy trips the guard again (`start_built`, `model/rig.c`).
 The scenes keep their blocks: recalling one, the active one too, switches its blocks on again. The modules stay
 loaded. Block times,
 slow blocks and overloads are in the diagnostics panel of the settings.
+
+## Runaway blocks
+
+A block whose filter goes unstable grows until it gives out infinities and NaNs. Its preset would only lose its sound, but the
+output filters, the global EQ and the PRESET meter keep their state from one preset to the next, and a NaN never leaves such
+a state: the pedal stayed silent until the power went (issue #35). So `engine_audio` looks at what the chain gives out (the
+outputs and the FX send) and `spill_run` at each tail: a sample over 1e6 (120 dB over full scale), infinite or not a number
+silences the chain before anything after it (`wild`), and a tail like that is dropped. The main loop sees `engine_runaway`
+and builds the chain again (`rig_rebuild`, at most every 2 s), which keeps the preset as it is being edited. A cabinet
+limits its input, so an amp that runs away before one goes quiet first and is caught once it reaches NaN.
+`tests/test_engine_io.c`, test_runaway.
 
 ## Preset assignments
 
@@ -742,7 +765,7 @@ When the drum machine screen (7) is open, the normal LEDs stay on.
 
 `engine/looper.c` follows the original's looper (state at 0x20242D20; FUN_0002B2A4, FUN_0002B98C state machine,
 FUN_0002C13C record, FUN_0002C014 play, FUN_0002C2EC overdub, FUN_0002B318 level trigger): 16-bit samples in a
-0x78A000-sample SDRAM buffer (section `.looper`, NOLOAD, not cleared), half of it for the loop and half for the
+0x786000-sample SDRAM buffer (section `.looper`, NOLOAD, not cleared), half of it for the loop and half for the
 last overdub when undo is on; record gain = level x 32768 / 300, playback = level x 300 / 32768 / 1e4; PRE
 records the mono guitar before the chain and plays into it, POST records the stereo output after the preset
 level and plays before the global EQ. The state machine runs at the start of every audio block and takes the
@@ -775,7 +798,7 @@ FUN_00040D08 volume): patterns of u16 events at 120 ticks per beat, 16 voices pl
 
 The sounds and patterns are not in the repository: `tools/mkfw.py` takes the original's sample bank
 (0x8001AF78) and pattern bank (0x800BC310) from the base firmware's SDRAM image (`tools/drumpack.py`) and writes
-them into the region `.drum_pack` of waveod's SDRAM image (0xAA000 bytes, V1.2.2's pack is 678130, between the loaded data and the
+them into the region `.drum_pack` of waveod's SDRAM image (0xA6000 bytes, V1.2.2's pack is 678130, between the loaded data and the
 `.bss`), which the bootloader loads with the rest. A base without them leaves an empty header: the drum screen
 says so. The simulator builds the same pack from the firmware file (`host_flash.c`). The pattern bank is in
 genre order; the original's name table groups the names differently, so `model/drum_names.c` lists them in the
@@ -799,7 +822,8 @@ bars that fit.
 ## USB
 
 The RT1062's USB OTG1 (ChipIdea core, device mode) is brought up like the original app: PLL_USB1 at 480 MHz,
-USBPHY1 out of reset, the 3.0 V regulator, then the controller (`board/qme200/usb_dcd.c`). Queue heads, transfer
+USBPHY1 out of reset, the 3.0 V regulator, the USB charger detector off and the transmitter calibration
+(`FUN_00038D74`, NXP's `USB_EhciPhyInit`), then the controller (`board/qme200/usb_dcd.c`). Queue heads, transfer
 descriptors and their bounce buffers live in the non-cacheable OCRAM region, so no cache maintenance is needed.
 The USB interrupt runs above the audio one: the isochronous endpoints then only need 1 ms of transfers queued
 although an audio block takes about that long to process.
@@ -816,7 +840,18 @@ configurations, the strings), chosen by the global USB mode (record 0 +0x230):
 Audio (`usb/usb_audio.c`) is 44.1 kHz only. The recording endpoint is asynchronous: each microframe carries 5 or
 6 frames from a phase accumulator kept around a ring fill target, so it follows the audio clock (the ES7243E is
 the clock master); the host derives the playback rate from it (implicit feedback, no feedback endpoint, like the
-original). The feature units take volumes 1..100 and mutes per channel as the original does (`FUN_0003880C`).
+original). Playback packets are read as one stream of bytes, since a frame may be cut between two of them: a Samsung
+tablet with an Exynos processor (Galaxy Tab S9 FE) sends 44 frames per millisecond as 8 equal packets of 5.5 frames.
+Read packet by packet, that loses half a frame each time and moves every other packet by half a frame, in
+"6-In 4-Out" from channels 1 / 2 to 3 / 4, so into the chain. Two packets of whole frames in a row drop what is left of
+a cut one: a single bad packet from any other host does not move its channels for the rest of the stream. When the
+average fill of the playback ring shows that the host does not keep the pedal's rate (44000 frames a second there), the
+playback is resampled with cubic interpolation until the stream stops; a host that follows the feedback is played
+sample by sample.
+The feature units take a mute and a volume per channel and a master, as the original does
+(`FUN_0003880C`), but the volumes are in the class's unit: -60..0 dB in steps of 0.5 dB. The original has a linear
+1..100 there, which a host reads as a range of 0.39 dB: Linux (ALSA, PipeWire) then sends the minimum for anything below
+full, and the computer's sound all but disappears.
 The audio engine routes the channels like the original's loop:
 
 | Channel | Signal |

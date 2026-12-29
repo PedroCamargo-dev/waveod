@@ -9,6 +9,7 @@
   "fw.ctl.with_group": "con il gruppo",
   "fw.ctl.block_on": "acceso / spento",
   "fw.ctl.block_off": "spento / acceso",
+  "fw.ctl.block_flip": "alterna",
   "fw.ctl.scene": "Scena %d · %s",
   "fw.ctl.press_only_note": "Seconda funzione: funzionano solo le azioni Premere",
   "fw.mod.short_off": "–",
@@ -124,6 +125,7 @@
   "fw.ctlkey.add": "Aggiungi un'azione",
   "fw.ctlkey.on_off": "acceso / spento",
   "fw.ctlkey.off_on": "spento / acceso",
+  "fw.ctlkey.flip": "alterna",
   "fw.ctlkey.with_group": "con il gruppo",
   "fw.ctlkey.on_move": "acceso al movimento",
   "fw.ctlkey.right_away": "subito",
@@ -151,6 +153,9 @@
   "fw.ctlkey.second_off": "Spenta in questo preset",
   "fw.ctlkey.second_off_sub": "Una funzione: Premere e Tenere",
   "fw.ctlkey.second_on": "Accesa in questo preset",
+  "fw.ctlkey.auto_fn": "Spegni auto",
+  "fw.ctlkey.auto_secs": "%d s",
+  "fw.ctlkey.auto_same": "Segue ogni preset: cambialo lì",
   "fw.ctlkey.name_title": "Nome e colore di %s",
   "fw.ctlkey.name_row": "Nome sulla scheda",
   "fw.ctlkey.scene_colours": "La modalità Scene ha colori propri",
@@ -171,5 +176,9 @@
   "fw.ctlkey.is_on": "%s acceso",
   "fw.ctlkey.is_off": "%s spento",
   "fw.fs.alt_on": "%s: seconda funzione",
-  "fw.fs.alt_off": "%s: prima funzione"
+  "fw.fs.alt_off": "%s: prima funzione",
+  "fw.ctlkey.exact_on": "acceso",
+  "fw.ctlkey.exact_off": "spento",
+  "fw.ctlkey.value_all": "Tutti",
+  "fw.ctlkey.value_several": "Vari"
 }

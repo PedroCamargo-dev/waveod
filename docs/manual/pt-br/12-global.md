@@ -24,6 +24,19 @@ selecionado, **knob MENU** aperta = passa o valor ou abre o que a linha represen
 valor, arraste-a para o lado para outro valor.
 
 
+### Voltando ao valor gravado
+
+Para desfazer uma mudança sem passar por todas as opções, toque numa linha de ajuste numa página de grupo e
+segure por 2 segundos. Uma barra enche ao longo da parte de baixo da linha; quando está cheia, o ajuste volta
+ao valor gravado e a pedaleira diz `Saved value restored`. Só esse ajuste muda. Solte o dedo antes de encher
+e nada acontece.
+
+O valor gravado é o que a pedaleira guardou por último: normalmente o que o ajuste tinha quando você entrou
+nos ajustes. Sair dos ajustes guarda as mudanças, e abrir uma tela deles também (o afinador, os volumes, o
+EQ...). Quando não há barra, o ajuste já está no valor gravado.
+
+Isso não funciona nas linhas que abrem uma tela, nas linhas de `About` nem nas telas que uma linha abre.
+
 As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos ajustes; se isso falhar, ela diz
 `Could not save the settings`.
 
@@ -40,6 +53,7 @@ As mudanças são ouvidas na hora. A pedaleira as guarda quando você sai dos aj
 | Deslizar a lista para cima ou para baixo | Rolar os grupos (ou as linhas de uma página). |
 | Tocar em um ajuste de uma página | Passar o ajuste para o próximo valor (um ajuste com uma faixa sobe um passo); uma linha que abre algo o abre. |
 | Arrastar um ajuste para o lado | Mudar o ajuste: para a direita aumenta, para a esquerda diminui. |
+| Segurar um ajuste por 2 segundos | Voltar ao valor gravado ([acima](#voltando-ao-valor-gravado)). |
 | **CTRL** | Nada. |
 | Outros botões, footswitches | Como em todas as telas ([O que os botões fazem em cada tela](01-getting-around.md#o-que-os-botões-fazem-em-cada-tela)). |
 
@@ -92,6 +106,7 @@ no mesmo nível, ainda esperando o knob.
 | `A4 reference` | A frequência de referência do afinador, de 430 a 450 Hz (`440 Hz` de fábrica). |
 | `Sound while tuning` | `Muted` (como vem de fábrica) silencia a saída enquanto o afinador está aberto; `On` deixa o som passar. |
 | `Tuner view` | `Needle` (como vem de fábrica), `Strobe` ou `Poly`: como o afinador mostra a nota, ou as seis cordas juntas com os cents de cada uma ([As seis cordas de uma vez](09-tuner.md#as-seis-cordas-de-uma-vez)). Tocar na escala alterna entre as três, e a tela obedece. |
+| `Six-string view` | `On` (como vem de fábrica) ou `Off`: com `Off` o afinador nunca mostra as seis cordas de uma vez e sempre lê uma nota só, mesmo com várias cordas soando ([As seis cordas de uma vez](09-tuner.md#as-seis-cordas-de-uma-vez)). Vale a partir da próxima vez que o afinador abrir. |
 
 Toque no grupo de novo para abrir esta página; a primeira linha, `Open the tuner`, abre o afinador (veja
 [Afinador](09-tuner.md#o-afinador)).
@@ -105,6 +120,8 @@ Toque no grupo de novo para abrir esta página; a primeira linha, `Open the tune
 | `Computer's sound` | O nível do som do computador nas saídas da pedaleira, de −20 a +20 dB. |
 | `Recording 1 / 2` | Se os canais de gravação 1 e 2 recebem a sua guitarra sem efeitos ou o som com os efeitos: `Dry / dry`, `Wet / dry`, `Dry / wet` ou `Wet / wet` (como vem de fábrica). |
 | `Aux in recorded` | `On` (como vem de fábrica) mistura o jack AUX IN na gravação também; `Off` o deixa de fora. |
+
+Se o som do computador ficar mudo no Windows quando você mexe no volume dele, depois de atualizar do waveod 0.6.0 ou anterior ou do firmware original, reinicie o computador uma vez: escolha Reiniciar, porque Desligar pode não bastar.
 
 ### `Expression pedals`
 
@@ -174,6 +191,8 @@ todos os presets, que funcionam sempre que o preset não tem uma ação própria
 | `Initial page` | `Last used` (como vem de fábrica): a pedaleira começa no modo dos footswitches em que foi deixada. `Preset`, `Stomp` ou `Scenes`: ela sempre começa nesse modo, qualquer que estivesse em uso quando foi desligada, e o **EXIT** (sem tela atrás) e o **EXIT** segurado vão para lá. Lido na partida. |
 | `Theme` | As cores das telas: `Dark` (como vem de fábrica), `Midnight` (fundo preto-azulado, com azul no que está ativo), `Carbon` (preto e branco, só os blocos têm cor) ou `Light` (cartões brancos sobre fundo claro). Elas mudam na hora. |
 | `Touch mark` | `On` mostra uma marca onde o dedo toca, para testar a tela sensível ao toque. `Off` como vem de fábrica. |
+| `Stomp screen` | Como é a tela inicial do modo Stomp: `Cards` (como vem de fábrica), `Cards + badges` (o mesmo, sob os blocos da cadeia numa linha) ou `Chain` (a cadeia desenhada como na tela da cadeia, com a linha dos pares, acima de **A**, **B** e **C** / **D** com **BANK −** e **BANK +** sobre eles). Veja [As visualizações da tela Stomp](02-playing-live.md#as-visualizações-da-tela-stomp). |
+| `Start-up animation` | `On` (como vem de fábrica) mostra a animação do logo quando o pedal é ligado, cerca de 3 segundos; qualquer controle a pula. `Off` mostra a tela inicial na hora, com os footswitches e os outros controles funcionando desde o primeiro instante. O som já sai desde o começo nos dois casos. Vale a partir da próxima vez que o pedal for ligado. |
 
 ### `Latency`
 
@@ -341,7 +360,8 @@ As funções de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile 
 ![O teste de latência, depois de um teste com um cabo](../images/12_latency.png)
 
 A latência é o pequeno tempo que o som leva para atravessar a pedaleira, da entrada até a saída. Esta tela,
-`Latency test`, mede esse tempo. Abra-a em Settings › `Latency`, apertando o **knob MENU**.
+`Latency test`, mede esse tempo. Abra-a em Settings › `Latency`, apertando o **knob MENU**, ou pelos
+`Utilitários` do menu ([Utilitários](01-getting-around.md#utilitários)).
 
 Escolha um teste na linha de cima:
 

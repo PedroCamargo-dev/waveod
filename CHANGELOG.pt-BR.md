@@ -19,6 +19,93 @@ compartilhado/upstream pelo tamanho. Veja [docs/update.md](docs/update.md),
 [docs/tuner_low.md](docs/tuner_low.md) e [docs/native_presets.md](docs/native_presets.md). O codec de controles do
 Android preserva os campos da segunda função.
 
+- Um módulo de efeito pode ter até 32 parâmetros (eram 15). O waveod Studio mostra, edita e mede todos, e eles
+  funcionam com cenas, pedais, MIDI, moduladores e favoritos como os outros. Os presets que você já tem abrem e soam
+  como antes, e os módulos que você já tem funcionam como estão.
+  Um módulo com mais de 15 parâmetros precisa deste firmware e deste waveod Studio: em um firmware mais antigo, o
+  Studio pede a atualização em vez de instalar, e um preset que o usa, aberto e salvo ali, perde os valores depois do
+  15º. Veja [Effect blocks](docs/blocks.md#more-than-15-parameters) (em inglês).
+
+- waveod Studio, Efeitos: um módulo do pedal feito para uma versão mais nova do formato de módulos não esconde mais os
+  outros. Ele aparece na lista com o motivo, pode ser removido e fica como está quando outros módulos são instalados ou
+  removidos.
+
+- Os ajustes mantêm os doze grupos do fork numa lista rolável, cinco em vista, cada um com ícone, nome e o que
+  está ajustado. O **knob MENU** percorre os grupos e, na página de um grupo, os ajustes dele; os knobs mudam o
+  ajuste selecionado. Uma linha com **›** abre uma tela própria. Veja
+  [Configurações globais](docs/manual/pt-br/12-global.md).
+
+- MIDI: uma ação de um CC MIDI pode agir só em um valor (`Only at one value`), como o CC 20 com valor 5, em vez de em
+  todos. Assim um só número de CC escolhe entre muitas ações: blocos, knobs, cenas, funções, moduladores e mensagens
+  MIDI. A tela do próprio CC tem o ajuste em `CC value`, que é `All` até você escolher um, na pedaleira e no waveod
+  Studio (que precisa deste firmware). As ações criadas antes funcionam como antes. Um firmware mais antigo ignora as
+  novas, e um preset salvo nele as perde, assim como o waveod Studio 0.6.0 ou anterior ao salvar os controles.
+
+- Correção: atribuir um CC MIDI a partir de um bloco, com um botão que manda 0 ao ser solto, criava a ação e a removia
+  em seguida.
+
+- Tela inicial do modo Cenas, visualização `Chain + bank`: um footswitch com segunda função a mostra (**F2**, o
+  nome e a cor dela) enquanto está nela, e o cartão diz o que segurar o footswitch faz.
+
+- Tela inicial do modo Stomp, visualização `Chain`: **BANK −**, **BANK +**, **C** e **D** agora também mostram o que
+  segurar o footswitch faz, numa segunda linha do cartão (em **C** e **D** o nome fica ao lado da letra, em fonte menor quando preciso).
+
+- A tela inicial do modo Stomp pode mostrar a cadeia de sinal. Settings › `Display` › `Stomp screen` escolhe uma de
+  três visualizações: `Cards` (como antes, o ajuste de fábrica), `Cards + badges` (os blocos da cadeia numa linha
+  abaixo da barra superior, como na tela inicial do modo Presets) ou `Chain` (a cadeia desenhada como na tela da
+  cadeia, com o nome de cada efeito, o que os pares **A + B**, **B + C**, **C + D** fazem, e então **A**, **B** e
+  **C** / **D** cortados em dois sob **BANK −** / **BANK +**). Em `Chain` a cadeia é só para ver. Guardado depois dos
+  outros ajustes (registros antigos são lidos como `Cards`); ajuste 51 para o waveod Studio, que o mostra em
+  Global › Display. Veja
+  [As visualizações da tela Stomp](docs/manual/pt-br/02-playing-live.md#as-visualizações-da-tela-stomp).
+
+- Tela inicial do modo Cenas, visualizações `Chain` e `Chain + bank`: a ponta **IN** do mapa da cadeia tem a
+  largura certa (saía tão larga quanto **OUT L**, porque o teste de largura lia além do fim do texto). O mapa agora
+  é uma peça só, compartilhada com a visualização `Chain` da tela inicial do modo Stomp.
+
+- Segunda função do footswitch: Auto off. Um footswitch ALTERNATE na segunda função volta sozinho para a primeira
+  5, 10, 15, 30 ou 60 s depois do último uso: uma pisada, um toque no cartão, ou CTRL 1-4 por MIDI ou por um
+  footswitch externo (Off = fica até você segurar). A linha Auto off da tela
+  da tecla (e do editor de controles do waveod Studio) segue o ajuste da segunda função: o do próprio preset com
+  On in this preset, o de todos os presets com Same as every preset. Guardado no fim da tabela de controles (um
+  byte por tecla), então o firmware anterior lê o resto como antes. Veja
+  [A segunda função](docs/manual/pt-br/07-controls.md#a-segunda-função).
+
+- USB: o som de um Samsung Galaxy Tab S9 FE não sai mais distorcido e desafinado, nem passa pelos efeitos em
+  6-In 4-Out. Outros aparelhos que dividem quadros de áudio entre pacotes USB também devem se beneficiar.
+
+- A tela do menu mostra a versão do firmware na ponta direita da barra superior (`Firmware: v0.6.0`).
+
+- Ajustes: segure o cartão de knob de um ajuste por 2 segundos para voltá-lo ao valor gravado, sem passar por todas as
+  opções. Veja [o manual](docs/manual/pt-br/12-global.md#voltar-ao-valor-gravado).
+
+- waveod Studio no Linux: um AppImage, um `.deb` e um `.rpm` (x86-64), com o MIDI da pedaleira pelo ALSA. Veja
+  [Linux](studio/README.md#linux).
+
+- waveod Studio: uma gravação de firmware iniciada enquanto o Studio ainda procurava a pedaleira espera essa busca
+  liberar a porta MIDI, em vez de falhar porque a porta está em uso.
+
+- USB: a pedaleira conecta em computadores que não a reconheciam (Linux: `Cannot enable. Maybe the USB cable is
+  bad?`), embora o firmware original e o modo de atualização funcionassem na mesma porta. A inicialização agora
+  desliga o detector de carregador USB e calibra o transmissor, como o original faz.
+
+- Correção: ao sair de um preset pesado demais para o processador, o preset seguinte podia ficar com todos os blocos
+  desligados, por mais leve que fosse, e com o aviso `Too much for the processor`.
+
+- O nome de um footswitch (`Name and colour`) aparece no cartão dele também no modo Cenas e, no modo Stomp, também
+  quando ele usa as ações de todos os presets. Os cartões das cenas continuavam em `Scene 1` depois de dar nome ao
+  footswitch, na pedaleira ou no waveod Studio. O nome da própria cena continua valendo primeiro.
+
+- USB: o volume do computador para a pedaleira funciona no Linux, onde o som do computador quase sumia abaixo do volume
+  máximo. A pedaleira agora informa os volumes USB em dB (−60 a 0), como a classe de áudio USB pede, em vez do 1 a
+  100 do original.
+  **No Windows, reinicie o computador uma vez depois desta atualização** (Reiniciar, não Desligar): até lá o Windows
+  guarda a faixa de volume antiga, e mexer no volume dele para a pedaleira pode deixar o som do computador mudo.
+
+- waveod Studio no macOS: a gravação do firmware na pedaleira funciona. Pelo bootloader, ela parava na primeira parte do
+  arquivo, e a pedaleira não era mais encontrada depois de reiniciar no modo de atualização. A atualização rápida leva
+  segundos.
+
 Duas pistas é um ramal entre os dois ◆, com uma `Position` nos cartões dos knobs.
 
 - Em `Duas pistas` a linha de baixo agora só tem posições entre o split e o merge, logo abaixo da pista A: o ramal
@@ -154,6 +241,186 @@ incluídas.
 - App Android: `ParamRow` usa `key()` e leituras de estado ao vivo para recomposição correta no Compose; loop de parâmetros do microfone corrigido.
 - Mapa de propriedade (`docs/ownership-map.md`) documenta quais arquivos são do fork, do Marcos ou de ambos — para resolver conflitos de merge sem adivinhar.
 - Manual atualizado com novas screenshots correspondendo à UI redesenhada (pt-BR e en).
+
+Capturas feitas na própria pedaleira, 33 slots do Clone e capturas do Clone com um quarto do processador; `Levels`,
+uma tela que mostra o que cada bloco faz com o volume; atualização do firmware em segundos; volume para cada jack,
+dez perfis do EQ de saída e o bloco Pro EQ; a ação `Toggle`, nome e cor para a segunda função de um footswitch, o
+medidor `PRESET` e um afinador que lê contrabaixo; e correções do estampido ao ligar, do preset ao ligar, das cenas,
+da troca de preset com trails e de um laço de cabo MIDI.
+
+- Capturas na própria pedaleira: ligue um amplificador, um pré ou um pedal de drive no FX loop, e ela copia o som para
+  um slot do Clone sozinha, em cerca de cinco minutos, sem PC. Depois, `Listen to` alterna entre o aparelho e a cópia,
+  com a sua guitarra, para comparar. Menu › `Utilities` › `Capture`. Veja
+  [Captura](docs/manual/pt-br/13-capture.md).
+- 33 slots do Clone em vez de 20, para capturas NAM e do Clone. As que você tem ficam onde estão. Um waveod mais
+  antigo ou o firmware original não mostra os slots novos; eles continuam lá quando você volta.
+- As capturas do Clone (não as NAM) gastam cerca de um quarto do processador que gastavam, num motor próprio do
+  waveod: 5 % em vez de 23 % numa captura do original, medido no pedal. O som não é mais idêntico ao do original bit a
+  bit; a diferença fica cerca de 80 dB abaixo do som.
+- O menu tem dois cartões novos: `Volumes`, o nível de cada jack, e `Utilities`, onde agora ficam o looper, a bateria
+  e o teste de latência, junto com a captura. Os footswitches e botões que os abrem são os mesmos.
+
+- `Levels`, uma tela nova que mostra o que cada bloco faz com o volume, todos de uma vez: uma barra por bloco, para
+  cima quando ele soma nível e para baixo quando ele tira, com a quantidade em dB. Toque a guitarra por um momento e
+  o bloco que deixa o preset alto ou baixo demais aparece; o knob 1 passa a ser o nível desse bloco e o knob 3 o
+  volume do preset, sem sair da tela. Abre pela pílula `Levels` da tela da cadeia. O looper ficou 0,19 s mais curto
+  para dar lugar a ela. O waveod Studio mostra as mesmas barras embaixo da cadeia, com o knob de nível do bloco e o
+  volume do preset ao lado: `Levels`, na barra de preset. Veja [Níveis](docs/manual/pt-br/04-chain.md#níveis).
+
+- `Toggle`, uma chave nova dentro do `Turn it on and off` de um bloco. Num footswitch, num par, numa pisada longa ou
+  num footswitch externo, cada pisada passa a inverter aquele bloco, façam o que fizerem as outras ações
+  da tecla: dois blocos em `Toggle`, um ligado e o outro desligado, trocam de lugar a cada pisada. Num control change
+  MIDI, cada valor de 64 para cima inverte o bloco e os menores não fazem nada, então um controlador que manda sempre
+  127 muda o bloco a cada pisada, e não uma sim, outra não (#23). O waveod Studio também tem a ação, com um pedal neste
+  waveod. Versões anteriores tocam essa ação como `Reversed`. Veja
+  [Blocos](docs/manual/pt-br/07-controls.md#blocos).
+
+- Acabou o estampido da própria partida do pedal quando a tela acende. Ao ligar, os conversores de entrada levam
+  cerca de um segundo e meio para assentar, com saltos de até o fundo de escala, e isso passava pelo preset até as
+  saídas (ouvido nos fones). Agora entradas e saídas ficam em silêncio até os conversores assentarem, de
+  1,2 a 3 s depois que o som começa (cerca de 2 s no pedal medido), e então sobem em 0,3 s. O estampido do
+  instante em que o pedal é ligado, com a tela ainda apagada, é a parte analógica do pedal sendo energizada: o
+  firmware original também tem, e nenhum firmware consegue tirá-lo.
+
+- A tela NAM do waveod Studio também aceita arquivos de captura do Clone (`.tone`, `.clo`): o modelo filtro,
+  saturação, filtro que o bloco Clone toca. Eles são gravados para um Clone que guarda o segundo filtro inteiro, até
+  1920 pontos (43 ms), onde o Clone original guarda 1024: uma captura que inclui o gabinete mantém a cauda dele. Uma
+  captura que cabe no espaço do original soa igual nos dois. Numa captura feita em outro aparelho, os níveis são
+  trazidos para os do pedal, e o `Gain` em 50 deve levá-la mais ou menos como naquele aparelho (uma suposição sobre
+  as entradas dos dois aparelhos, ainda não medida). O slot aparece como "Clone capture, long IR"; no firmware
+  original ele toca como uma captura comum do Clone. Veja [docs/clone_import.md](docs/clone_import.md).
+
+- Um medidor `PRESET` mostra o quão alto o preset está, independente do MASTER. A faixa da barra superior agora tem
+  três medidores de nível da mesma largura: `IN`, `PRESET` e `OUT`. `PRESET` é o nível médio do preset (RMS em
+  300 ms), com o volume dele e as caudas de delay e reverb, antes do Output EQ e do MASTER, então dá para nivelar os
+  presets entre si onde quer que o MASTER esteja; `OUT` continua sendo o que chega aos jacks. A linha de medidores
+  da tela do menu os chama de `IN`, `PRESET`, `OUT`, `DSP` e `MEM` em todos os idiomas, como a barra de status do
+  waveod Studio, que também mostra `PRESET` (com um pedal neste waveod). Veja
+  [Os medidores](docs/manual/pt-br/01-getting-around.md#os-medidores).
+
+- A atualização do firmware leva segundos em vez de dois minutos. Um pedal com este waveod grava a atualização por
+  conta própria: o waveod Studio envia só as partes do arquivo que o pedal ainda não tem (os efeitos, os IRs de
+  caixa e os presets de fábrica quase nunca mudam), o pedal confere e grava apenas o que é diferente, e reinicia.
+  Medido no pedal: uma versão nova em 19 s em vez de 113 s.
+  O pedal mostra `FIRMWARE UPDATE` com o andamento; o som para e um loop gravado no looper se perde, como em
+  qualquer atualização. A parte do pedal que instala atualizações (o bootloader) nunca é gravada, e o modo
+  original de atualizar continua funcionando e é usado sozinho sempre que o novo não puder ser (a primeira
+  atualização para esta versão, um arquivo do firmware original, uma falha): se a energia cair enquanto o pedal
+  grava, ele liga esperando uma atualização, como antes. Veja [docs/update.md](docs/update.md).
+
+- A segunda função de um footswitch tem nome e cor próprios. Enquanto `Second function` está ligada, a tela do
+  footswitch tem a linha `Second name and colour`: o nome que o cartão mostra e a cor da luz enquanto a segunda
+  função está tocando, de modo que a luz mostra em qual função o footswitch está. Sem cor (`Same as 1st`) ela
+  continua com a da primeira função, como antes; o modo Cenas tem a sua, como na primeira função. Também no waveod
+  Studio (um pedal com um waveod mais antigo não guarda isso). Um preset salvo com isso continua carregando num
+  waveod mais antigo, em que a segunda função fica com a cor da primeira e sem nome próprio.
+- A cor que você dá a um footswitch também vale para a luz dele quando ele tem uma função (`Tap tempo`, o
+  afinador, o looper, um passo de banco...) no lugar de um bloco; antes só o cartão ficava com ela e a luz
+  continuava com a cor da função. `Tap tempo` continua piscando no tempo. As luzes que mostram um estado mantêm
+  as cores: o footswitch de um preset fica branco no preset que está tocando, e `Pedal side A/B` fica verde ou
+  vermelho.
+- Corrigido: a pedaleira ligava no último preset salvo, e não naquele em que foi desligada. O preset que toca agora é
+  lembrado depois de tocar por 3 segundos, seja como for que ele foi escolhido (na pedaleira, por MIDI ou pelo
+  waveod Studio). Mudar um ajuste global depois de salvar também podia fazer a pedaleira voltar, ao ligar, para o
+  preset em que ela tinha ligado antes.
+- Corrigido: num preset com muitos knobs de cena, um knob podia mudar nas quatro cenas. Cabem 32 num preset, e um
+  bloco Cab sozinho pode ocupar 12, a maioria com o mesmo valor em todas as cenas. Com tudo ocupado, um knob girado
+  numa cena agora toma o lugar de um que é igual nas quatro, sem mudar o som. Se não houver nenhum assim, o waveod
+  Studio também avisa que o knob muda em todas as cenas; antes, só a tela do pedal avisava.
+- Corrigido: no waveod Studio, a roda do mouse mudava o `Time` de um reverb em um segundo inteiro por clique (#38).
+  Os knobs que vão de valores muito pequenos a muito grandes (os tempos e filtros dos efeitos próprios do waveod)
+  agora andam em proporção ao valor em que estão, com a roda e arrastando: cerca de 0,1 s por clique em 3 s. Shift
+  continua andando um passo por vez.
+- Corrigido: no waveod Studio, os botões `=` e `C` de um knob de cena escondiam quase todo o nome dele. O nome agora
+  tem a linha só para ele, e as cenas ficaram mais fáceis de ler: cada marca em volta do knob traz o nome da sua cena
+  (`C1`, `C2`...; a que está tocando é onde o ponteiro está), e parar o mouse no `C`, agora no pé do knob, mostra os
+  quatro valores. No lugar do `=`, o cartão do knob oferece `Same in every scene` quando o mouse está sobre ele.
+- Corrigido: um preset com o amp `Supero 2 OD` podia ficar mudo e deixar o pedal inteiro mudo, qualquer que fosse o
+  preset seguinte, até desligar e ligar (#35). Acontecia ao carregar um preset com o `Tone 1` do amp em 46: ali
+  a própria conta do original deixa o amp instável, e o som dele crescia sem parar. Em alguns outros
+  valores de Tone (também no `Supero 2 CL`), o amp perdia o som depois de um tempo tocando. O `Calif Bass` tinha o mesmo defeito em
+  alguns ajustes raros, depois de alguns segundos, e alguns amps Bog e Calif, depois de meia hora. Todos agora ficam estáveis e soam como antes em todos os outros
+  ajustes. E, se algum efeito disparar assim, o pedal agora o silencia e reinicia o preset sozinho.
+- Corrigido: trocar de preset com um delay ou reverb ainda soando (`Trails`) podia mostrar `Too much for the
+  processor` e desligar todos os blocos do preset novo, mesmo com os dois presets folgados no processador (dois de
+  60 % já bastavam). O rastro que não cabe junto do preset novo agora só é cortado, e o preset novo continua
+  tocando (issue #35).
+- Trocar entre presets pesados não estala mais por tocar os dois ao mesmo tempo: o pedal mede o preset novo antes de ele
+  tocar e primeiro apaga, com um fade, o que não cabe junto: o amp antigo ou, se preciso, o rastro de delay e reverb.
+- Corrigido: as ações de todos os presets podiam não ser gravadas com a tabela cheia (48 ações MIDI e seis nomes
+  de cartão com 8 caracteres).
+- Corrigido: uma ação `Only while held` num footswitch de cena não fazia nada no modo Cenas. Pisar no footswitch
+  chama a cena dele, que devolvia o bloco ou o parâmetro ao que a cena tinha; pior, o valor da ação era gravado na
+  cena que estava tocando e o preset passava a contar como modificado. O que uma ação `Only while held` segura
+  agora fica enquanto o footswitch está pressionado, seja qual for a cena chamada nesse meio-tempo (por esse
+  footswitch, outro ou MIDI); ao tirar o pé, o bloco, ou um knob que muda com as cenas, volta ao que a cena que
+  está tocando tem. Nunca é gravado numa cena nem deixa o preset modificado.
+- Um cabo do MIDI OUT de volta ao MIDI IN não trava mais o pedal. Toda mensagem recebida é repassada às saídas
+  (MIDI thru), então com esse cabo uma mensagem ficava dando voltas para sempre, agindo de novo a cada volta, e
+  cada link de MIDI out que ela alcançava somava mais uma. Agora o pedal percebe o laço (ele envia um SysEx curto
+  próprio pela saída TRS quando chega uma mensagem que ele acabou de enviar, e o vê voltar) e, enquanto o cabo
+  estiver ali, não repassa nada do que recebe pelo TRS: a mensagem enviada por um link de MIDI out volta e aciona
+  os links MIDI do próprio pedal uma vez, que é para isso que o cabo serve. Links que respondem uns aos outros
+  pelo cabo param depois de 8 voltas. Sem esse cabo o thru continua como antes. Além disso, um MIDI clock
+  recebido não é mais repassado a uma saída em que o pedal envia o próprio clock.
+- O afinador lê contrabaixo: uma nota a partir de 25 Hz, abaixo do si grave de um baixo de cinco cordas (ele parava
+  em 52 Hz, então o mi grave do baixo não mostrava nada). Só as notas abaixo de 52 Hz demoram um pouco mais para
+  aparecer, cerca de 75 a 90 ms em vez de 50; todas as outras são lidas como antes, e a visualização das seis cordas
+  funciona como antes (para afinar um baixo, desligue-a: os harmônicos de uma corda do baixo podem fazê-la aparecer).
+  Veja [docs/tuner_low.md](docs/tuner_low.md).
+- Volume para cada jack: Settings › `Input and output` › `Volumes` (toque o grupo de novo) mostra o nível de cada
+  jack num lugar só. `Input` e `Aux in` são as próprias configurações `Input level` e `Aux in level`; o FX return, a
+  Out L, a Out R e o FX send ganham um volume próprio, de 0 a 100 (100 é o jack como ele vem, 50 é −12 dB).
+  Funciona com o I/O normal, em que os jacks do FX loop são do bloco FX Loop, e com o I/O expandido, em que
+  linhas da cadeia começam ou terminam no FX return, no FX send ou no aux in; a tela diz qual dos dois e marca o
+  jack que uma linha usa. A barra do topo escolhe o que o knob **MASTER** controla: `L = R` (de fábrica, Out L e
+  Out R no nível do knob), `L + R` (cada saída também no seu volume, o knob mantendo a proporção entre elas), ou só
+  `L`, `R` ou `Send`, e as outras saídas passam a seguir só o volume da tela. Trocar não muda
+  o nível de nenhuma saída: a que sai do knob fica no nível em que estava, como volume, e o knob espera (`MASTER
+  held at 65`, `Turn MASTER to 65 to take over.`) até ser girado ao nível da saída que ele passa a controlar, mesmo depois de desligar
+  e ligar o pedal. Também no waveod Studio, Global › `Volumes`, onde uma saída que só o MASTER define mostra o
+  nível do knob, em cinza (`MASTER sets it`); um pedal com um waveod mais antigo não tem essa seção. Ver [docs/io_volume.md](docs/io_volume.md).
+- Dez perfis para o EQ geral, e a escolha das saídas em que ele age. Cada perfil é um EQ inteiro com nome (para o
+  PA, os fones, uma sala); o chip no canto superior esquerdo da tela do EQ, ou **SAVE**, abre os perfis: tocar um,
+  `Rename` ou `Copy to...` para outro. Os perfis são globais, não por preset. As funções
+  de footswitch e MIDI `EQ profile 1` a `EQ profile 10`, `EQ profile +` e `EQ profile −` trocam pelo pé. `Outputs`
+  põe o EQ em `L`, `R` e/ou `Send` (`L + R` como antes); EQ no send só é recomendado quando ele é usado como saída,
+  e a tela avisa isso. Toda mudança do EQ agora é gradual em vez de pular, então dá para trocar de perfil tocando;
+  parado em `L + R`, o EQ é o do original, bit a bit. Também no waveod Studio, Global › `Output EQ`; o Studio só
+  oferece as funções de perfil de EQ a um pedal que as tem. Ver [docs/eq_profiles.md](docs/eq_profiles.md).
+- Pro EQ, um efeito novo em EQ: a EQ global como um bloco que pode ir em qualquer ponto da cadeia. O mesmo low cut,
+  low shelf, quatro bandas, high shelf, high cut e level, com os mesmos filtros. Um bloco tem 15 knobs, então o Q
+  fica fixo em 0,71 (o padrão da EQ global); os cortes mostram `Off` no extremo e uma banda em 0 dB fica de fora.
+  Ele vem junto com o firmware.
+- waveod Studio: uma versão nova do app podia abrir com a página da versão anterior, guardada no cache da janela,
+  e ficar sem as telas novas. Agora o cache é esvaziado sempre que a página muda.
+- O **ADSR** tem um modo novo, **Palhetada**: como o Disparo único, mas cada nota palhetada na guitarra acima do
+  `Nível da palhetada` (-40 dB) toca a curva dele, faça a nota o que fizer depois (um "auto whammy" que sempre chega
+  no mesmo lugar); os gatilhos de footswitch e MIDI continuam disparando também. No waveod Studio também. Versões
+  anteriores leem um ADSR no modo Palhetada como Segurando, então o Studio não oferece Palhetada a elas.
+- waveod Studio: os presets da pedaleira numa lista ao lado da cadeia, banco por banco, para trocar de preset com um
+  clique enquanto você edita. O botão à esquerda da barra do preset mostra e esconde a lista (ela começa escondida).
+  Um clique carrega o preset, perguntando antes sobre edições não salvas, e a lista acompanha a pedaleira quando um
+  footswitch troca o preset.
+- waveod Studio: dá para digitar o valor de um knob. Dê dois cliques no valor, digite o número (`2.5k` para milhares,
+  com vírgula ou ponto) e aperte Enter; fora da faixa ele vai para o extremo mais próximo, e Esc deixa como estava.
+  Dois cliques no próprio knob continuam voltando ao valor inicial.
+- O waveod Studio importa os presets do firmware original: **Importar…** também aceita os arquivos `.prst` que o
+  editor original exporta. Antes de gravar qualquer coisa, ele lista cada bloco do preset e o que toca no lugar
+  neste pedal: o mesmo efeito, o primeiro efeito do menu com os valores padrão quando o pedal não tem aquele efeito,
+  ou nada; os blocos que tocam uma captura do Clone ou um IR de usuário vêm marcados, porque tocam o que este pedal
+  tiver naquele slot. Nome, estilo, volume, BPM, a cadeia, todos os knobs, os knobs rápidos, EXP, CTRL e as funções
+  dos footswitches vêm junto; a cadeia fica em série, como no original. Um arquivo que não é um desses presets,
+  ou um danificado, é recusado com uma mensagem. Veja
+  [docs/native_presets.md](docs/native_presets.md).
+- Tudo o que as telas novas ajustam pode ser alcançado sem a tela de toque: segure o knob MENU num grupo das
+  configurações para abrir a tela dele (Tuner, e `Input and output` para os volumes; apertar continua mostrando os
+  próximos ajustes); em `Volumes` o knob MENU também para no que o MASTER controla (aperte-o, ou gire o knob 1, para
+  mudar); no EQ de saída ele para no chip do perfil depois de Level (aperte para abrir os perfis).
+- A animação inicial pode ser desligada: `Settings` › `Display` › `Start-up animation` (a terceira página do grupo; no
+  waveod Studio, em `Settings` › `Display`). Em `Off` o pedal liga direto na tela inicial, com os footswitches e os
+  outros controles funcionando desde o primeiro instante, cerca de 3 segundos antes. O som já saía desde o começo e
+  continua assim. Vale a partir da próxima vez que o pedal for ligado.
 
 ## Não lançado
 

@@ -5,7 +5,8 @@
  *
  *   1 NAME   the name (up to 17 bytes)           2 STYLE  the style (up to 10 bytes)
  *   3 MAIN   u8 volume, i8 pan, u16 BPM, u8 FX loop, u8 EXP 1 group, u8 count, i8 order[12]
- *   4 SLOT   one per used slot: u8 slot, u8 on, i8 menu, i16 index, u32 id, u8 n, f32 knobs[n]
+ *   4 SLOT   one per used slot: u8 slot, u8 on, i8 menu, i16 index, u32 id, u8 n, f32 knobs[n] (n = 15, up to 32
+ *            when the effect uses knob words past the 15th; older firmware reads the first 15)
  *   5 QK     i8 target[3], i8 parameter[3]       6 EXP    9 x {i8 slot, i8 parameter, f32 min, f32 max}
  *   7 CTRL   u8 member[5][12]                    8 FS     i8 function[2][26]
  *   9 ROUTE  u8 stored, mode, split, merge, i8 cell[12], u8 joint[6]
@@ -18,7 +19,7 @@
 
 #include "fw/preset_format.h"
 
-#define WVP_MAX 3072                /* largest encoding: 12 slots with 15 knobs each and every chunk full (48 links,
+#define WVP_MAX 3888                /* largest encoding: 12 slots with 32 knobs each and every chunk full (48 links,
                                        32 scene parameters, 4 modulators; tests/test_scenes.c) */
 
 /* Encode into out (room for `max` bytes); the length, or -1 when it does not fit. */
@@ -26,7 +27,7 @@ int wvp_encode(const struct preset *p, uint8_t *out, unsigned max);
 
 /* The largest control table chunk: its header, the count, 48 links of 16 bytes, per key the colour and the name, the
    mode, the scene mode colour, the second function's two colours and its name. */
-#define WVP_CONTROLS_MAX (3 + 1 + CONTROL_MAX * 16 + CK_KEYS * ((2 + CONTROL_LABEL) + 4 + (1 + CONTROL_LABEL)))
+#define WVP_CONTROLS_MAX (3 + 1 + CONTROL_MAX * 16 + CK_KEYS * ((2 + CONTROL_LABEL) + 5 + (1 + CONTROL_LABEL)))
 
 /* The control table alone as its chunk (tag 11, length, body), always (waveod Studio's describe); the length, or
    -1 when it does not fit. */

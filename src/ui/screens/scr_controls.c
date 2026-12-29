@@ -25,7 +25,10 @@
  * Second function (FREE / ALTERNATE, or as every preset), Name and colour (the card's name, the LED colour; scene
  * mode its own), on an ALTERNATE key Second name and colour (the second function's; no colour = the first one's), on
  * a pedal its toe switch's links and Calibrate. A MIDI CC's screen: the dock's Controller card,
- * knob 1 steps the CC, MENU press or a tap listens for the next CC received (EXIT stops).
+ * knob 1 steps the CC, MENU press or a tap listens for the next CC received (EXIT stops); and its CC value card, the
+ * value the chip under the cursor acts at: All, or one (CW_VALUE); on "+", or before the CC has a link, the one the
+ * next link gets (the card has a "+"); elsewhere all of the CC's chips'. Knob 2 or a drag steps it, MENU press or a tap
+ * = the one received last / All.
  *
  * MENU turns = the cursor (chips, "+", the pill, the rows), MENU press = open (a chip on the destination screen),
  * MENU hold = remove the chip; EFX = the chain tab (a sheet: closes it); EXIT / CTRL / ‹ = back (out of the global
@@ -72,6 +75,7 @@
 #define MORE_W     36                       /* how many chips more ("+3") */
 #define DOT        8
 #define DOT_GAP    6
+#define DRAG_RANGE 200                      /* px for the CC value's whole range */
 #define RING       2                        /* the cursor's ring: a chip's border, its content inside */
 #define PLUS       12                       /* the "+" drawn in the round button */
 #define PLUS_S     10                       /* ... and in "Add an action" */
@@ -81,7 +85,7 @@
 #define LH_14      17
 #define CHIPS      6                        /* chip objects a row shows at most */
 #define ROWS       2
-#define LINES      4
+#define LINES      5
 #define SCAN_STEP  4                        /* places counted per tick (Editing every preset) */
 #define SCROLL_PAD 6
 
@@ -103,20 +107,20 @@
 #define T_MORE     14                       /* + row * 16 */
 #define T_LINE     40                       /* + line */
 #define T_PAGE     50
-#define T_DOCK     51
+#define T_DOCK     51                       /* + cell */
 #define T_SHEET    60                       /* + sheet item */
 #define T_OUTSIDE  90
 
 /* what the cursor is on: a kind, its row (or line) and the chip's index in the row */
-enum { IK_CHIP = 1, IK_ADD, IK_PILL, IK_LINE, IK_CTRL };
+enum { IK_CHIP = 1, IK_ADD, IK_PILL, IK_LINE, IK_CTRL, IK_VALUE };
 #define ITEM(kind, row, k) ((kind) << 12 | (row) << 8 | (k))
 #define I_KIND(i)  ((i) >> 12)
 #define I_ROW(i)   ((i) >> 8 & 15)
 #define I_K(i)     ((i) & 255)
-#define ITEMS      (1 + ROWS * (CONTROL_MAX + 2) + LINES + 1)
+#define ITEMS      (2 + ROWS * (CONTROL_MAX + 2) + LINES + 1)
 
 /* the rows that open something */
-enum { L_SECOND, L_NAME, L_NAME2, L_TOE, L_CAL, L_ONLY };
+enum { L_SECOND, L_AUTO, L_NAME, L_NAME2, L_TOE, L_CAL, L_ONLY };
 
 /* the sheets */
 enum { SH_NONE, SH_SCOPE, SH_SECOND, SH_NAME, SH_NAME2 };     /* SH_NAME2: the second function's name and colour */
@@ -208,6 +212,9 @@ static struct {
     uint32_t scan_loads;
     /* MIDI: listening for a CC */
     int listening;
+    /* ... the value its next link will act at (-1 all), chosen for the CC next_key while it had next_n links; a
+       drag's start */
+    int next_value, next_key, next_n, drag_value;
     float last_pos;
     uint32_t loads;
 } s SDRAM_BSS;
@@ -384,6 +391,8 @@ static void collect(struct ui_ctx *ui)
     s.nlines = 0;
     if (has_card()) {
         s.lines[s.nlines++] = L_SECOND;
+        if (s.alternate)
+            s.lines[s.nlines++] = L_AUTO;
         s.lines[s.nlines++] = L_NAME;
         if (s.alternate)
             s.lines[s.nlines++] = L_NAME2;
@@ -469,6 +478,12 @@ static int own(struct ui_ctx *ui, int i)
     return i;
 }
 
+/* the value the next link of the MIDI CC on the screen will act at, -1 = all: what was chosen, until a link has it */
+static int next_value(void)
+{
+    return s.next_key == s.key && s.next_n == s.rows[0].n ? s.next_value : -1;
+}
+
 /* a new link of row r (pressed, held, while down) that does nothing yet: the destination screen gives it one, or
    drops it. On a preset whose group is the global one, that group is copied in first (the new link joins it), and
    a group that did nothing loses its NOTHING link; both are taken back with a link dropped (ui_ctl_peek). */
@@ -488,6 +503,8 @@ static void add_link(struct ui_ctx *ui, int r)
     }
     struct control l = { .key = (uint8_t)key, .modes = (uint8_t)modes, .when = (uint8_t)when, .action = CA_FN,
                          .slot = -1, .arg = FSF_NONE, .flags = (uint8_t)(w->alt ? CF_ALT : 0) };
+    if (CK_IS_MIDI(key))
+        control_set_exact(&l, next_value());
     if (preset_control_add(table(ui), &l) != 0) {
         ui_toast(T(MSG_COMMON_TABLE_FULL));
         ui_ctl_peek_end(ui, 1);
@@ -588,6 +605,30 @@ static void set_keymode(struct ui_ctx *ui, int v)
     ui_ctl_edited(ui);
 }
 
+/* the table the key's auto off is kept in: the one that decides its second function (the global table, or the
+   preset's where it has its own); NULL = the preset follows every preset's, which is changed there */
+static struct preset_controls *auto_table(struct ui_ctx *ui)
+{
+    if (s.global)
+        return &ui->rig->global;
+    struct preset_controls *c = &ui->rig->preset.controls;
+    return c->keymode[s.key] & KM_SET(s.mode) ? c : NULL;
+}
+
+/* the next of Off, 5, 10, 15, 30, 60 s (a tap on its line) */
+static void step_auto(struct ui_ctx *ui)
+{
+    if (!has_card())
+        return;
+    struct preset_controls *c = auto_table(ui);
+    if (!c) {
+        ui_toast(T(MSG_CTLKEY_AUTO_SAME));
+        return;
+    }
+    c->alt_auto[s.key] = (uint8_t)((c->alt_auto[s.key] + 1) % ALT_AUTO_COUNT);
+    ui_ctl_edited(ui);
+}
+
 static void set_colour(struct ui_ctx *ui, int v)
 {
     uint8_t *colours = control_colours(table(ui), s.mode, s.sheet == SH_NAME2);  /* scene mode has its own */
@@ -620,8 +661,12 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
         dot = theme_menu_color(r->preset.slot[l->slot].menu);
     if (l->action == CA_BLOCK) {
         ui_slot_name(ui, l->slot, name, ns);
-        lv_snprintf(what, ws, "%s", T(CK_IS_PEDAL(l->key) ? (l->arg ? MSG_CTLKEY_ON_MOVE : MSG_CTLKEY_WITH_GROUP)
-                                                         : (l->arg ? MSG_CTLKEY_OFF_ON : MSG_CTLKEY_ON_OFF)));
+        if (CONTROL_EXACT(l) && l->arg != CB_TOGGLE)
+            lv_snprintf(what, ws, "%s", T(l->arg ? MSG_CTLKEY_EXACT_OFF : MSG_CTLKEY_EXACT_ON));
+        else
+            lv_snprintf(what, ws, "%s", T(CK_IS_PEDAL(l->key) ? (l->arg ? MSG_CTLKEY_ON_MOVE : MSG_CTLKEY_WITH_GROUP)
+                                                             : l->arg == CB_TOGGLE ? MSG_CTLKEY_FLIP
+                                                             : l->arg ? MSG_CTLKEY_OFF_ON : MSG_CTLKEY_ON_OFF));
     } else if (l->action == CA_PARAM) {
         struct rig_param p;
         if (control_param_index(r, l, &p) >= 0) {
@@ -629,7 +674,9 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
             lv_snprintf(name, ns, "%s", p.def.name);
             param_format(&p.def, l->off, 0, lo, sizeof lo);
             param_format(&p.def, l->on, 0, hi, sizeof hi);
-            if (CK_SWEEPS(l->key) && l->curve != CC_LINEAR)     /* a pedal's or a CC's curve */
+            if (CONTROL_EXACT(l))
+                lv_snprintf(what, ws, "%s", hi);
+            else if (CK_SWEEPS(l->key) && l->curve != CC_LINEAR)     /* a pedal's or a CC's curve */
                 lv_snprintf(what, ws, "%s \xC2\xBB %s \xC2\xB7 %s", lo, hi, T(curve_names[l->curve % CC_COUNT]));
             else
                 lv_snprintf(what, ws, "%s \xC2\xBB %s", lo, hi);
@@ -649,6 +696,8 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
         lv_snprintf(ch, sizeof ch, T(MSG_CTLKEY_CHANNEL), (l->slot & 15) + 1);
         if (l->flags & CF_PC)
             lv_snprintf(what, ws, "%s", ch);
+        else if (CONTROL_EXACT(l))
+            lv_snprintf(what, ws, "%d \xC2\xB7 %s", (int)l->on, ch);
         else                                        /* a CC: its two values, as the destination screen sets them */
             lv_snprintf(what, ws, "%d \xC2\xBB %d \xC2\xB7 %s", (int)l->off, (int)l->on, ch);
     } else if (l->action == CA_MOD) {
@@ -661,6 +710,11 @@ static uint32_t chip_words(struct ui_ctx *ui, const struct control *l, char *nam
     }
     if (l->when == CW_MOMENT && !CK_SWEEPS(l->key))     /* a function, a scene, a PC: once on the way down */
         lv_snprintf(what, ws, "%s", T(control_holds(l) ? MSG_MODS_WHEN_MOMENT : MSG_CTLKEY_RIGHT_AWAY));
+    if (CONTROL_EXACT(l)) {                             /* the CC's value first: "= 5 · on" */
+        char does[64];
+        lv_snprintf(does, sizeof does, "%s", what);
+        lv_snprintf(what, ws, "= %d%s%s", l->curve, does[0] ? " \xC2\xB7 " : "", does);
+    }
     return dot;
 }
 
@@ -689,7 +743,8 @@ void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigne
                     T(l->arg ? MSG_CTL_ON_MOVE : MSG_CTL_WITH_GROUP));
     } else if (l->action == CA_BLOCK) {
         ui_slot_name(ui, l->slot, name, sizeof name);
-        lv_snprintf(out, size, "%s %s \xC2\xB7 %s", ui_slot_tag(ui, l->slot), name, T(l->arg ? MSG_CTL_BLOCK_OFF : MSG_CTL_BLOCK_ON));
+        lv_snprintf(out, size, "%s %s \xC2\xB7 %s", ui_slot_tag(ui, l->slot), name,
+                    T(l->arg == CB_TOGGLE ? MSG_CTL_BLOCK_FLIP : l->arg ? MSG_CTL_BLOCK_OFF : MSG_CTL_BLOCK_ON));
     } else if (l->action == CA_PARAM) {
         struct rig_param p;
         char lo[16], hi[16];
@@ -727,8 +782,10 @@ void ui_link_text(struct ui_ctx *ui, const struct control *l, char *out, unsigne
 static void order_build(void)
 {
     s.norder = 0;
-    if (CK_IS_MIDI(s.key))
+    if (CK_IS_MIDI(s.key)) {
         s.order[s.norder++] = ITEM(IK_CTRL, 0, 0);
+        s.order[s.norder++] = ITEM(IK_VALUE, 0, 0);
+    }
     for (int r = 0; r < s.nrows; r++) {
         for (int k = 0; k < s.rows[r].n; k++)
             s.order[s.norder++] = ITEM(IK_CHIP, r, k);
@@ -1152,6 +1209,10 @@ static void open_line(struct ui_ctx *ui, int i)
     case L_SECOND:
         sheet_show(ui, SH_SECOND, 0);
         break;
+    case L_AUTO:
+        step_auto(ui);
+        ui->rev++;
+        break;
     case L_NAME:
         sheet_show(ui, SH_NAME, 0);
         break;
@@ -1215,6 +1276,74 @@ static void step_cc(struct ui_ctx *ui, int d)
     ui->rev++;
 }
 
+/* ---------------------------------------------------------------- MIDI: the value */
+
+#define VALUE_ALL     (-1)
+#define VALUE_SEVERAL (-2)
+
+static int link_value(const struct control *l)
+{
+    return CONTROL_EXACT(l) ? l->curve : VALUE_ALL;
+}
+
+/* the value card is about the next link */
+static int value_next(void)
+{
+    return !s.rows[0].n || I_KIND(s.cur) == IK_ADD;
+}
+
+/* the chip the value card is about, -1 = all of the CC's */
+static int value_chip(void)
+{
+    return I_KIND(s.cur) == IK_CHIP && I_K(s.cur) < s.rows[0].n ? I_K(s.cur) : -1;
+}
+
+/* the CC value the card shows: a link's, VALUE_ALL, or VALUE_SEVERAL (the links differ: one is changed on its chip) */
+static int value_shown(struct ui_ctx *ui)
+{
+    const struct row *w = &s.rows[0];
+    int chip = value_chip();
+    if (value_next())
+        return next_value();
+    int v = link_value(item_link(ui, &w->it[chip < 0 ? 0 : chip]));
+    for (int k = 1; k < w->n && chip < 0; k++)
+        if (link_value(item_link(ui, &w->it[k])) != v)
+            return VALUE_SEVERAL;
+    return v;
+}
+
+static void value_set(struct ui_ctx *ui, int v)
+{
+    const struct row *w = &s.rows[0];
+    int now = value_shown(ui), chip = value_chip();
+    v = v < VALUE_ALL ? VALUE_ALL : v > 127 ? 127 : v;
+    if (now == VALUE_SEVERAL || v == now)
+        return;
+    ui->rev++;
+    if (value_next()) {
+        s.next_key = s.key;
+        s.next_n = w->n;
+        s.next_value = v;
+        return;
+    }
+    if (w->it[0].global) {                          /* every preset's: this preset gets its own copy of them */
+        if (copy_group(ui, 0, w->it[0].idx) < 0)
+            return;
+        collect(ui);
+    }
+    for (int k = 0; k < w->n; k++)
+        if (chip < 0 || k == chip)
+            control_set_exact(&table(ui)->c[w->it[k].idx], v);
+    ui_ctl_edited(ui);
+}
+
+/* a tap: the value received last from this CC (what the player just tried; 127 when it sent none), or all again */
+static void value_flip(struct ui_ctx *ui)
+{
+    int last = ui->last_cc == s.key - CK_MIDI ? ui->last_cc_value : 127;
+    value_set(ui, value_shown(ui) == VALUE_ALL ? last : VALUE_ALL);
+}
+
 /* ---------------------------------------------------------------- activating */
 
 static void activate(struct ui_ctx *ui, int item)
@@ -1235,6 +1364,9 @@ static void activate(struct ui_ctx *ui, int item)
         break;
     case IK_CTRL:
         listen(ui);
+        break;
+    case IK_VALUE:
+        value_flip(ui);
         break;
     }
     ui->rev++;
@@ -1328,9 +1460,18 @@ static void on_line(struct ui_ctx *ui, const struct gesture *g)
 
 static void on_dock(struct ui_ctx *ui, const struct gesture *g)
 {
-    if (g->kind == GESTURE_TAP && CK_IS_MIDI(s.key)) {
+    int cell = g->tag - T_DOCK;
+    if (!CK_IS_MIDI(s.key))
+        return;
+    if (cell == 0 && g->kind == GESTURE_TAP) {
         s.cur = ITEM(IK_CTRL, 0, 0);
         listen(ui);
+    } else if (cell == 1 && g->kind == GESTURE_TAP) {   /* the cursor stays: on a chip, it is that one's value */
+        value_flip(ui);
+    } else if (cell == 1 && g->kind == GESTURE_DRAG && !g->vertical) {
+        if (g->first)
+            s.drag_value = value_shown(ui);
+        value_set(ui, s.drag_value + g->dx * 128 / DRAG_RANGE);
     }
 }
 
@@ -1471,7 +1612,7 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
     dock_create(&s.dock, root);
     dock_ringed(&s.dock);
     for (int i = 0; i < DOCK_CELLS; i++)
-        gesture_bind(s.dock.cell[i].box, on_dock, T_DOCK);
+        gesture_bind(s.dock.cell[i].box, on_dock, T_DOCK + i);
     sheet_create_once();
 }
 
@@ -1718,6 +1859,17 @@ static void line_refresh(struct ui_ctx *ui, int obj, int i)
         v = v < 0 ? control_keymode(&r->global, s.key, s.mode, 1) : v;
         name = T(MSG_CTLKEY_SECOND_FN);
         lv_snprintf(value, sizeof value, "%s", T(v == 1 ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
+        break;
+    }
+    case L_AUTO: {                                  /* where the second function is decided */
+        const struct preset_controls *a = auto_table(ui);
+        static const uint8_t secs[ALT_AUTO_COUNT] = ALT_AUTO_SECONDS;
+        int v = (a ? a : &r->global)->alt_auto[s.key] % ALT_AUTO_COUNT;
+        name = T(MSG_CTLKEY_AUTO_FN);
+        if (v)
+            lv_snprintf(value, sizeof value, T(MSG_CTLKEY_AUTO_SECS), secs[v]);
+        else
+            lv_snprintf(value, sizeof value, "%s", T(MSG_FSKEYS_OFF));
         break;
     }
     case L_NAME:
@@ -2005,7 +2157,7 @@ static void refresh(struct ui_ctx *ui)
     s.scroll = s.scroll > most ? most : s.scroll;
     s.scroll = s.scroll < 0 ? 0 : s.scroll;
     pos(s.body, 0, -s.scroll);
-    /* MIDI: the controller on knob 1 */
+    /* MIDI: the controller on knob 1, the value on knob 2 */
     for (int i = 0; i < DOCK_CELLS; i++)
         show(s.dock.cell[i].box, midi);
     if (midi) {
@@ -2013,9 +2165,14 @@ static void refresh(struct ui_ctx *ui)
         lv_snprintf(cc, sizeof cc, "CC %d", s.key - CK_MIDI);
         dock_set(&s.dock, 0, T(MSG_CTLKEY_CONTROLLER), "", s.listening ? T(MSG_CTLKEY_LISTENING) : cc, -1,
                  C_ACCENT_INK, 0);
-        dock_empty(&s.dock, 1);
+        int v = value_shown(ui);
+        lv_snprintf(cc, sizeof cc, "= %d", v);
+        dock_set(&s.dock, 1, T(MSG_TARGET_EXACT_VALUE), s.rows[0].n && value_next() ? "+" : "",
+                 v == VALUE_ALL ? T(MSG_CTLKEY_VALUE_ALL) : v == VALUE_SEVERAL ? T(MSG_CTLKEY_VALUE_SEVERAL) : cc,
+                 v < 0 ? -1 : (float)v / 127.0f, C_ACCENT_INK, v == VALUE_SEVERAL);
         dock_empty(&s.dock, 2);
         dock_ring(&s.dock, 0, s.cur == ITEM(IK_CTRL, 0, 0));
+        dock_ring(&s.dock, 1, s.cur == ITEM(IK_VALUE, 0, 0));
     }
     /* an open sheet is filled by what changes it (playing changes nothing there; another preset closes it) */
 }
@@ -2117,6 +2274,7 @@ static void enter(struct ui_ctx *ui)
         s.first[0] = s.first[1] = 0;
         s.nkept[0] = s.nkept[1] = s.nkept[2] = 0;   /* opened anew: no links kept from a source turned */
         s.listening = 0;
+        s.next_key = -1;
         s.scan_on = 0;
         sheet_close_all();
         if (!key_ok(s.mode, s.key))
@@ -2168,6 +2326,12 @@ static int input(struct ui_ctx *ui, const struct input_event *ev)
     if (d) {
         if (CK_IS_MIDI(s.key))                      /* the controller: the CC */
             step_cc(ui, d);
+        return 1;
+    }
+    d = ui_turned(ev, ENC_KNOB2);
+    if (d) {
+        if (CK_IS_MIDI(s.key) && value_shown(ui) != VALUE_SEVERAL)
+            value_set(ui, value_shown(ui) + (ev->fast ? ev->fast : d));
         return 1;
     }
     if (ui_pressed(ev, BTN_MENU)) {                 /* acts on release: held = remove */

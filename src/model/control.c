@@ -13,6 +13,12 @@ static int stateful(const struct control *l)
     return l->action == CA_BLOCK || l->action == CA_PARAM || midi_cc(l);
 }
 
+/* a block link that flips its block by itself, whatever the key's state */
+static int toggles(const struct control *l)
+{
+    return l->action == CA_BLOCK && l->arg == CB_TOGGLE;
+}
+
 static int is_global(const struct rig *r, const struct control *l)
 {
     return l >= r->global.c && l < r->global.c + CONTROL_MAX;
@@ -57,6 +63,31 @@ int control_alternate(const struct rig *r, int key, int mode)
 int control_alt(const struct rig *r, int key, int mode)
 {
     return key >= 0 && key < CK_KEYS && (r->alt_keys >> key & 1) && control_alternate(r, key, mode);
+}
+
+unsigned control_alt_auto(const struct rig *r, int key, int mode)
+{
+    if (key < 0 || key >= CK_KEYS || !control_alternate(r, key, mode))
+        return 0;
+    const struct preset_controls *c = r->preset.controls.keymode[key] & KM_SET(mode) ? &r->preset.controls
+                                                                                    : &r->global;
+    static const uint8_t secs[ALT_AUTO_COUNT] = ALT_AUTO_SECONDS;
+    return c->alt_auto[key] < ALT_AUTO_COUNT ? secs[c->alt_auto[key]] : 0;
+}
+
+int control_alt_auto_due(const struct rig *r, int key, int mode, uint32_t idle_ms)
+{
+    unsigned secs = control_alt(r, key, mode) ? control_alt_auto(r, key, mode) : 0;
+    return secs && idle_ms >= secs * 1000u;
+}
+
+int control_alt_auto_index(unsigned seconds)
+{
+    static const uint8_t secs[ALT_AUTO_COUNT] = ALT_AUTO_SECONDS;
+    for (int i = 0; i < ALT_AUTO_COUNT; i++)
+        if (secs[i] == seconds)
+            return i;
+    return 0;
 }
 
 void control_alt_flip(struct rig *r, int key)
@@ -161,12 +192,16 @@ int control_colour(const struct rig *r, int key, int mode, int alt)
     return own ? own : control_table_colour(&r->global, key, mode, alt);
 }
 
-const char *control_label(const struct rig *r, int key, int mode)
+const char *control_label(const struct rig *r, int key, int mode, int alt)
 {
     if (key < 0 || key >= CK_KEYS)
         return "";
-    const struct preset_controls *c = control_table(r, key, mode, 0);
-    return control_alt(r, key, mode) ? c->alt_label[key] : c->label[key];
+    /* a name is given in the preset also where its keys play the global links (the scene keys, from the factory); not
+       in preset mode, where a key that still loads its preset would be called by its stomp mode name */
+    const struct preset_controls *c = &r->preset.controls;
+    if (mode == CM_PRESET || !(alt ? c->alt_label : c->label)[key][0])
+        c = control_table_alt(r, key, mode, 0, alt);
+    return (alt ? c->alt_label : c->label)[key];
 }
 
 int control_from_global(const struct rig *r, int key, int mode, int hold, int alt)
@@ -385,7 +420,7 @@ int control_acts(const struct rig *r, const struct control *l, int mode, int glo
 static int link_state(const struct rig *r, const struct control *l)
 {
     if (l->action == CA_BLOCK)
-        return (r->preset.slot[l->slot].on != 0) != (l->arg != 0);
+        return (r->preset.slot[l->slot].on != 0) != (l->arg == CB_REVERSED);
     int sent = l->action == CA_MIDI ? sent_value(r, l) : 0;
     if (l->action == CA_MIDI && !sent)
         return 0;
@@ -397,7 +432,7 @@ static int link_state(const struct rig *r, const struct control *l)
 static void apply(struct rig *r, const struct control *l, int state)
 {
     if (l->action == CA_BLOCK)
-        rig_set_on(r, l->slot, state != (l->arg != 0));
+        rig_set_on(r, l->slot, state != (l->arg == CB_REVERSED));
     else if (l->action == CA_MIDI)
         send_cc(r, l, state ? l->on : l->off, 1);
     else {
@@ -418,18 +453,20 @@ static void run_link(const struct control *l, control_run_fn run, void *ctx)
         run(ctx, l);
 }
 
-static int state_of(const struct rig *r, int key, int mode, int hold, int lay)
+/* press: the state a press flips, which the toggles have no part in */
+static int state_of(const struct rig *r, int key, int mode, int hold, int lay, int press)
 {
     const struct preset_controls *c = table_of(r, key, mode, hold, lay);
     for (int i = 0; i < c->count; i++)
-        if (in_group(&c->c[i], key, mode, hold, lay) && stateful(&c->c[i]) && usable(r, &c->c[i]))
+        if (in_group(&c->c[i], key, mode, hold, lay) && stateful(&c->c[i]) && usable(r, &c->c[i]) &&
+            !(press && toggles(&c->c[i])))
             return link_state(r, &c->c[i]);
     return -1;
 }
 
 int control_state(const struct rig *r, int key, int mode, int hold)
 {
-    return state_of(r, key, mode, hold, playing(r, key, mode));
+    return state_of(r, key, mode, hold, playing(r, key, mode), 0);
 }
 
 /* A link that ran loaded a preset (a PRESET / BANK function): rig_load wrote the new preset's links over
@@ -445,14 +482,14 @@ int control_press(struct rig *r, int key, int mode, int hold, control_run_fn run
 {
     int lay = playing(r, key, mode);
     const struct preset_controls *c = table_of(r, key, mode, hold, lay);
-    int state = state_of(r, key, mode, hold, lay), n = 0;
+    int state = state_of(r, key, mode, hold, lay, 1), n = 0;
     uint32_t loads = r->loads;
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
         if (!in_group(l, key, mode, hold, lay) || l->when == CW_MOMENT || !usable(r, l))
             continue;
         if (stateful(l))
-            apply(r, l, !state);
+            apply(r, l, toggles(l) ? !link_state(r, l) : !state);
         else
             run_link(l, run, ctx);
         n++;
@@ -641,7 +678,22 @@ void control_exp(struct rig *r, int key, float pos, uint32_t now)
     r->performing--;
 }
 
-int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx)
+/* a link for one value of its CC, that value received */
+SDRAM_FUNC static void exact(struct rig *r, const struct control *l, control_run_fn run, void *ctx)
+{
+    int knob;
+    if (l->action == CA_BLOCK)
+        apply(r, l, toggles(l) ? !link_state(r, l) : 1);
+    else if (midi_cc(l))
+        send_cc(r, l, l->on, 1);
+    else if (l->action != CA_PARAM)
+        run_link(l, run, ctx);
+    else if ((knob = control_knob(r, l)) >= 0)
+        rig_knob_glide(r, l->slot, knob, l->on);
+}
+
+/* called by the main loop only (ui/midi_control.c) */
+SDRAM_FUNC int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx)
 {
     int key = CK_MIDI + cc, high = value >= 64, n = 0;
     if (!CK_MIDI_CC_OK(cc))
@@ -651,13 +703,15 @@ int control_midi(struct rig *r, int cc, int value, control_run_fn run, void *ctx
     r->performing++;
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
-        if (l->key != key || !usable(r, l))
+        if (l->key != key || !usable(r, l) || (CONTROL_EXACT(l) && l->curve != value))
             continue;
-        if (l->action == CA_MOD)            /* the gate open from 64 up */
+        if (CONTROL_EXACT(l))
+            exact(r, l, run, ctx);
+        else if (l->action == CA_MOD)       /* the gate open from 64 up */
             mods_key(l->arg, key, high);
         else if (!sweep(r, l, (float)value / 127.0f)) {
-            if (l->action == CA_BLOCK)
-                rig_set_on(r, l->slot, high != (l->arg != 0));
+            if (l->action == CA_BLOCK && !(toggles(l) && !high))    /* a toggle: flipped from 64 up, else nothing */
+                apply(r, l, toggles(l) ? !link_state(r, l) : high);
             else if (high)
                 run_link(l, run, ctx);
             else
@@ -758,6 +812,14 @@ void control_set_midi(struct control *l, int program)
     l->on = 127.0f;
 }
 
+SDRAM_FUNC void control_set_exact(struct control *l, int value)
+{
+    if (!CK_IS_MIDI(l->key))
+        return;
+    l->when = value < 0 ? CW_PRESS : CW_VALUE;
+    l->curve = (uint8_t)(value < 0 ? CC_LINEAR : value > 127 ? 127 : value);
+}
+
 int control_param_index(const struct rig *r, const struct control *l, struct rig_param *out)
 {
     int knob = l->action == CA_PARAM ? control_knob(r, l) : -1;
@@ -770,7 +832,7 @@ int control_param_index(const struct rig *r, const struct control *l, struct rig
 SDRAM_FUNC int control_moment_ok(const struct rig *r, const struct preset_controls *c, const struct control *l)
 {
     int key = l->key;
-    if (l->when == CW_HOLD || CK_SWEEPS(key) || key == CK_TOE || !CK_VALID(key))
+    if (l->when == CW_HOLD || CK_SWEEPS(key) || key == CK_TOE || !CK_VALID(key) || toggles(l))
         return 0;
     if (key >= CK_KEYS)                         /* a pair, the preset's key, an external footswitch */
         return 1;
@@ -787,13 +849,13 @@ SDRAM_FUNC int control_holds(const struct control *l)
     return stateful(l) || l->action == CA_MOD;
 }
 
-SDRAM_FUNC int control_find_block(const struct rig *r, int key, int slot, int hold)
+SDRAM_FUNC int control_find_block(const struct rig *r, int key, int slot, int hold, int value)
 {
     const struct preset_controls *c = &r->preset.controls;
     int every = CK_EVERY_MODE(key);
     for (int i = 0; i < c->count; i++) {
         const struct control *l = &c->c[i];
-        if (l->key == key && l->action == CA_BLOCK && l->slot == slot &&
+        if (l->key == key && l->action == CA_BLOCK && l->slot == slot && !(CONTROL_EXACT(l) && l->curve != value) &&
             (every || ((l->modes & CM_STOMP) && (l->when == CW_HOLD) == (hold != 0))))
             return i;
     }

@@ -2,9 +2,9 @@
  * The looper, after the original's (state 0x20242D20, block processing FUN_0002B2A4 with the state machine
  * FUN_0002B98C, record FUN_0002C13C, play FUN_0002C014, overdub FUN_0002C2EC, level trigger FUN_0002B318):
  *
- *   - 16-bit samples in a 0x78A000-sample SDRAM buffer: 179 s mono / 89 s stereo, half of it with undo (the
+ *   - 16-bit samples in a 0x786000-sample SDRAM buffer: 179 s mono / 89 s stereo, half of it with undo (the
  *     other half holds the last overdub, so it can be taken back and put back); the original's is 0x792000,
- *     64 KB more, which the screens' code in the SDRAM took;
+ *     96 KB more, which the screens' code in the SDRAM took;
  *   - PRE: the guitar before the chain, mono, played back into the chain's input; POST: the stereo output after
  *     the chain and the preset level, played back before the global EQ;
  *   - record gain = record level x 32768 / 300, playback gain = play level / (32768 x 100 / 300): 100 / 100
@@ -32,8 +32,9 @@
 #pragma once
 
 #include <stdint.h>
+#include <string.h>
 
-#define LOOPER_SAMPLES 0x78A000u
+#define LOOPER_SAMPLES 0x786000u
 
 enum looper_state { LOOP_EMPTY, LOOP_STOPPED, LOOP_PLAY = 3, LOOP_REC, LOOP_DUB };
 enum looper_place { LOOP_PRE, LOOP_POST };
@@ -83,7 +84,11 @@ int looper_auto(void);
 /* Take the last overdub back, or put it back. */
 void looper_undo(void);
 
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 void looper_status(struct looper_status *out);
+#else
+static inline void looper_status(struct looper_status *out) { if (out) memset(out, 0, sizeof *out); }
+#endif
 
 /* The loop's waveform for the screen: out[x] = the peak (0..255) of column x of `columns` spread over the first
    `span` frames; what is not recorded yet is 0. The overdub shows while it is not taken back. */
@@ -92,8 +97,13 @@ void looper_wave(uint8_t *out, int columns, uint32_t span);
 /* The loop's memory (15.8 MB of SDRAM) for something else: a firmware update waits in it (editor/wv_fw_msgs.c).
    The loop is lost, and the looper does nothing until looper_return; the interrupt may still be in the block it
    was running, so the borrower waits a few ms before it writes. */
+#ifdef WAVEOD_ENABLE_LOOPER_DRUM
 void *looper_borrow(uint32_t *bytes);
 void looper_return(void);
+#else
+static inline void *looper_borrow(uint32_t *bytes) { if (bytes) *bytes = 0; return 0; }
+static inline void looper_return(void) {}
+#endif
 
 /* --- audio interrupt --- */
 

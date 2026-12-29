@@ -55,6 +55,11 @@ int main(int argc, char **argv)
             return test_failures ? 1 : 0;
         }
 #endif
+        if (strcmp(argv[i], "--tone-stack") == 0) { /* the amps' tone stacks alone */
+            test_tone_stack();
+            printf("%d checks, %d failed\n", test_checks, test_failures);
+            return test_failures ? 1 : 0;
+        }
         if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc)
             dump = argv[++i];
         else
@@ -65,11 +70,13 @@ int main(int argc, char **argv)
     test_overload();
     test_safety();
     test_globals();
+    test_setting_restore();
     #ifdef WAVEOD_ENABLE_LOOPER_DRUM
     test_looper();
 #endif
     test_route_insert();
     test_lanes();
+    test_level_view();
     test_favorites();
     test_editor();
     test_midi();
@@ -81,6 +88,7 @@ int main(int argc, char **argv)
     test_blocks();
     test_mods();
     test_drives();
+    test_tone_stack();
     test_chorus();
     test_pro_eq();
     test_modfx();
@@ -89,6 +97,8 @@ int main(int argc, char **argv)
     test_plate();
     test_nam();
     test_tonecap();
+    test_clone_long();
+    test_capture();
     test_spectrum();
     test_capture_math();
     test_capture_flow();
@@ -109,6 +119,7 @@ int main(int argc, char **argv)
         test_favorites_rig();
         test_tonecap_wizard();
         test_tonecap_chain();
+        test_params32_rig();
         test_controls();
         test_autocab();
         test_latency();

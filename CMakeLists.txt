@@ -155,6 +155,7 @@ else()
 
     # the audio path through the real engine (the unit tests above replace it with fakes)
     add_executable(waveod-engine-tests ${WAVEOD_ENGINE_TESTED_SOURCES} tests/test_engine_io.c)
+    target_compile_definitions(waveod-engine-tests PRIVATE WAVEOD_ENABLE_LOOPER_DRUM=1)
     target_include_directories(waveod-engine-tests PRIVATE ${APP_INCLUDES} tests)
     target_compile_options(waveod-engine-tests PRIVATE ${HOST_OPT} ${HOST_UB} ${COMMON_FLAGS} ${HOST_FLAGS})
     target_link_libraries(waveod-engine-tests PRIVATE m)

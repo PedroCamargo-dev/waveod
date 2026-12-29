@@ -1,7 +1,8 @@
 /*
- * MENU (≡ in the top bar): the places that are not the footswitch modes as eight cards, each with a word on how it
+ * MENU (≡ in the top bar): the places that are not the footswitch modes as cards, each with a word on how it
  * is (Chain: its blocks; Tuner: the A reference; Presets: the bank; Controls; Looper: its state; Drums: playing or
- * not; Output EQ: on or off; Settings: Controls and Settings have none), and at the bottom the processor's load and
+ * not; Output EQ: on or off; Settings; Volumes; Utilities: Controls, Settings and Volumes have none), and at the
+ * bottom the processor's load and
  * the effects' memory in % (the levels themselves are the top bar's ladders). A place chosen replaces the menu
  * (‹ / EXIT there come back to where ≡ was tapped).
  *
@@ -11,6 +12,7 @@
 #include "engine/drums.h"
 #include "engine/looper.h"
 #endif
+
 #include "engine/pools.h"
 #include "model/globals.h"
 #include "model/settings.h"
@@ -23,17 +25,22 @@
 #include "platform/sdram.h"
 #include "ui/sdram_code.h"           /* last: this screen runs from SDRAM */
 
+#ifndef WAVEOD_VERSION
+#define WAVEOD_VERSION "dev"
+#endif
+
 #define LH_12     14                         /* a 14 px label's line as laid out */
 #define GRID_Y    (UI_TOPBAR_H + 2)          /* the cards, under the bar */
 #define GRID_GAP  8
 #define FOOT_Y    (UI_H - 8 - LH_12)         /* the numbers' line at the bottom */
-#define CARD_H    ((FOOT_Y - 4 - GRID_Y - GRID_GAP) / 2)
+#define CARD_ROWS ((CARDS + 3) / 4)              /* the cards' rows: 2 without looper/drum, 3 with them */
+#define CARD_H    ((FOOT_Y - 4 - GRID_Y - (CARD_ROWS - 1) * GRID_GAP) / CARD_ROWS)
 #define LOAD_GAP  16                         /* between the processor and the memory */
 #define NAME_GAP  6                          /* a name to its number */
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
-#define CARDS     8
+#define CARDS     10
 #else
-#define CARDS     6
+#define CARDS     8
 #endif
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - 3 * GRID_GAP) / 4)
 #define RING      2                          /* the cards' border: their ground, white under the cursor */
@@ -41,9 +48,9 @@
 #define IN_Y      10
 
 #ifdef WAVEOD_ENABLE_LOOPER_DRUM
-enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_LOOPER, P_DRUMS, P_EQ, P_SETTINGS };
+enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_LOOPER, P_DRUMS, P_EQ, P_SETTINGS, P_VOLUMES, P_UTILS };
 #else
-enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_EQ, P_SETTINGS };
+enum { P_CHAIN, P_TUNER, P_PRESETS, P_CONTROLS, P_EQ, P_SETTINGS, P_VOLUMES, P_UTILS };
 #endif
 
 static const struct {
@@ -62,6 +69,8 @@ static const struct {
 #endif
     [P_EQ] = { MSG_MENU_CARD_EQ, &icon_g_eq, SCR_EQ, 0 },
     [P_SETTINGS] = { MSG_MENU_CARD_SETTINGS, &icon_m_global, SCR_SETTINGS, 0 },
+    [P_VOLUMES] = { MSG_SETTINGS_VOLUMES, &icon_g_io, SCR_VOLUMES, 0 },
+    [P_UTILS] = { MSG_MENU_CARD_UTILS, &icon_m_utils, SCR_UTILS, 0 },
 };
 
 static struct {
@@ -147,7 +156,7 @@ static void numbers(struct ui_ctx *ui)
     }
 }
 
-/* the cards' words: what each place holds now (the looper and the drums move under the screen: also on tick) */
+/* the cards' words: what each place holds now (also on tick) */
 static void subs(struct ui_ctx *ui)
 {
     const struct rig *r = ui->rig;
@@ -180,6 +189,7 @@ static void subs(struct ui_ctx *ui)
                                    : T(drums_playing() ? MSG_MENU_DRUM_PLAYING : MSG_MENU_DRUM_STOPPED));
 #endif
     theme_set_text(s.sub[P_EQ], T(ui->globals->eq_on ? MSG_FSKEYS_ON : MSG_FSKEYS_OFF));
+    theme_set_text(s.sub[P_UTILS], T(MSG_MENU_UTILS_SUB));
 }
 
 /* a card's name on one line in f, its baseline over the words */
@@ -196,6 +206,9 @@ static void name_set(lv_obj_t *l, const char *text, const lv_font_t *f)
 static void refresh(struct ui_ctx *ui)
 {
     top_bar_sub(T(MSG_MENU_TITLE));
+    char version[48];
+    lv_snprintf(version, sizeof version, T(MSG_MENU_FIRMWARE), WAVEOD_VERSION);
+    top_bar_status(version, 0);
     layout_footer();
     numbers(ui);
     /* the names in one size: 20 px when all of them fit their cards, else 14 for all (then "...") */

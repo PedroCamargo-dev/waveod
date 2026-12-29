@@ -17,7 +17,7 @@
 enum screen_id { SCR_PRESET, SCR_STOMP, SCR_CHAIN, SCR_BROWSE, SCR_SAVE, SCR_NAME, SCR_TUNER, SCR_SETTINGS,
                  SCR_EQ, SCR_ASSIGN, SCR_LOOPER, SCR_DRUM, SCR_SCENE, SCR_CONTROLS,
                  SCR_LINK, SCR_CONTROL_MAP, SCR_TARGET, SCR_LATENCY, SCR_MIC, SCR_EXP_CAL, SCR_PRESETS, SCR_MENU,
-                 SCR_MODS, SCR_BANK, SCR_CAPTURE, SCR_VOLUMES, SCR_COUNT };
+                 SCR_MODS, SCR_BANK, SCR_CAPTURE, SCR_VOLUMES, SCR_UTILS, SCR_LEVELS, SCR_COUNT };
 
 /* what the footswitches do: the preset's preset group, its stomp group, or the scenes (footswitch.c) */
 enum fs_mode { FS_MODE_PRESET, FS_MODE_STOMP, FS_MODE_SCENE };
@@ -59,6 +59,7 @@ struct ui_ctx {
     int name_fav;                   /* name screen: rename this favorite (model/favorites.h), -1 = none */
     int name_turbo;                 /* name screen: type TURBO to turn on this overclock (settings cpu_clock), 0 = none */
     int name_eq;                    /* name screen: the global EQ profile it names (model/eq_profile.h), -1 = none */
+    int name_clone;                 /* name screen: the Clone slot it renames (0..19, the capture screen), -1 = none */
     int tempo_request;              /* BPM / VOL was tapped: the chain screen toggles tempo and volume */
     int knob_last;                  /* chain screen: the last parameter of the shown page turned (0..2) */
     int scope_on;                   /* chain screen: the spectrum analyser over the grid */
@@ -77,6 +78,9 @@ struct ui_ctx {
     int preset_cursor;              /* presets list: the preset under the cursor (its bank: the footswitches') */
     ui_learn_fn learned;            /* learning (ui_learn): footswitches and pedals go here instead of acting */
     ui_learn_fn learned_cc;         /* listening for a MIDI CC (ui_learn_cc): footswitches and pedals keep acting */
+    uint8_t last_cc, last_cc_value; /* the last MIDI CC received (0 = none yet) and its value; a 0 after another value of
+                                       that CC is a button let go, and leaves the value it was pressed with */
+    uint8_t cc_value;               /* the value of the MIDI CC being received, whatever it is */
 
     uint32_t rev;                   /* bumped on every model change; screens redraw when it moves */
 };
@@ -93,7 +97,7 @@ struct screen {
 extern const struct screen screen_preset, screen_stomp, screen_chain, screen_browse, screen_save,
     screen_name, screen_tuner, screen_settings, screen_eq, screen_assign, screen_looper, screen_drum, screen_scene,
     screen_controls, screen_link, screen_control_map, screen_target, screen_latency, screen_mic, screen_exp_cal,
-    screen_presets, screen_menu, screen_mods, screen_bank, screen_capture, screen_volumes;
+    screen_presets, screen_menu, screen_mods, screen_bank, screen_capture, screen_volumes, screen_utils, screen_levels;
 
 /* The capture wizard's mode (enum capture_mode): the one it was last used in. The settings screen's TONE CAPTURE
    row shows it (the row opens the Mode page, which starts there). */
@@ -123,6 +127,7 @@ void ui_name_scene(int n);                      /* the name screen for scene n *
 void ui_name_key(int key, int alt);             /* the name screen for footswitch key's card name (alt: its second
                                                    function's) */
 void ui_name_eq(int profile);                   /* the name screen for a global EQ profile's name */
+void ui_name_clone(int slot);                   /* the name screen for a Clone slot's name (stored at once) */
 void ui_name_turbo(int choice);                 /* the name screen asks TURBO before overclock `choice` goes on */
 void ui_name_favorite(int slot, int fav);       /* the name screen: save block `slot` as a favorite (fav -1), or
                                                    rename favorite `fav` (slot -1) */

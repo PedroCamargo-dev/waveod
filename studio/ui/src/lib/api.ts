@@ -7,7 +7,7 @@ import type {
   BackupInfo, CatalogItem, DrumPattern, DrumState, EditResult, FxLibrary, FxModule, Hello, Latency, LinkStatus, MidiPreview, ModulePick, PedalInfo, Param, PresetDetail, PresetEntry,
   PresetFile, Progress, Rig, Profile, ExportDone, PackChoice, PackItem, PackPlan, BenchModule, BenchTarget, BenchOpts, BenchResult, ReampInfo, ReampState, Meters,
   ClipModel, Favorite, LevelPlan, LevelResult, LevelUndo, Release, WvlibList, T3kKind, T3kState, CompareResult,
-  TcapSlot, TcapRecord, TcapFile, TcapExport,
+  TcapSlot, TcapRecord, TcapFile, TcapExport, Levels,
 } from './types';
 
 export interface Backend {
@@ -18,6 +18,7 @@ export interface Backend {
   status(): Promise<LinkStatus>;
   retry(): Promise<void>;
   meters(): Promise<Meters | null>;      // the status bar's meters; null while the pedal is busy or too old
+  levels(): Promise<Levels | null>;      // what each block does to the level (protocol 29); null likewise
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -85,6 +86,7 @@ export interface Backend {
   pickNam(): Promise<NamFile | null>;
   writeNam(slot: number, path: string, name: string, native: boolean): Promise<CloneSlot[]>;
   writeCloneFit(slot: number, path: string, name: string): Promise<CloneSlot[]>;
+  writeCapture(slot: number, path: string, name: string): Promise<CloneSlot[]>;
   // the Tone Capture screen (protocol 27: the pedal's 50 capture memories)
   tcaps(): Promise<TcapSlot[]>;
   tcapSlot(slot: number): Promise<TcapRecord | null>;      // null: the slot is empty
@@ -159,6 +161,7 @@ interface PyApi {
   status(): Promise<LinkStatus>;
   retry(): Promise<null>;
   meters(): Promise<Meters | null>;
+  levels(): Promise<Levels | null>;
   hello(): Promise<Hello>;
   rig(): Promise<Rig>;
   block(slot: number): Promise<Param[]>;
@@ -216,6 +219,7 @@ interface PyApi {
   pick_nam(): Promise<NamFile | null>;
   write_nam(slot: number, path: string, name: string, native: boolean): Promise<CloneSlot[]>;
   write_clone_fit(slot: number, path: string, name: string): Promise<CloneSlot[]>;
+  write_capture(slot: number, path: string, name: string): Promise<CloneSlot[]>;
   tcaps(): Promise<TcapSlot[]>;
   tcap_slot(slot: number): Promise<TcapRecord | null>;
   pick_tcap(): Promise<TcapFile | null>;
@@ -294,6 +298,7 @@ class PyBackend implements Backend {
   status() { return this.api.status(); }
   async retry() { await this.api.retry(); }
   meters() { return this.api.meters(); }
+  levels() { return this.api.levels(); }
   hello() { return this.api.hello(); }
   rig() { return this.api.rig(); }
   block(slot: number) { return this.api.block(slot); }
@@ -355,6 +360,7 @@ class PyBackend implements Backend {
   pickNam() { return this.api.pick_nam(); }
   writeNam(slot: number, path: string, name: string, native: boolean) { return this.api.write_nam(slot, path, name, native); }
   writeCloneFit(slot: number, path: string, name: string) { return this.api.write_clone_fit(slot, path, name); }
+  writeCapture(slot: number, path: string, name: string) { return this.api.write_capture(slot, path, name); }
   tcaps() { return this.api.tcaps(); }
   tcapSlot(slot: number) { return this.api.tcap_slot(slot); }
   pickTcap() { return this.api.pick_tcap(); }

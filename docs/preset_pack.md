@@ -30,7 +30,8 @@ A zip:
 
 Each entry has its slot (or id), name, kind, the preset slots that use it, and the file's size and CRC-32. Factory
 Clone captures, empty slots and effects the firmware has (`kind` `factory`, `empty`, `firmware`) are named, never
-packed; an effect neither the pedal nor its library had is `missing`. A tone capture's entry also has its `mode`
+packed; an effect neither the pedal nor its library had is `missing`, and so is a module this Studio cannot read
+(made for another version of the module format). A tone capture's entry also has its `mode`
 (0 Guitar, 1 Stomp, 2 Amp). A tone capture is `missing` when the bank would not read it whole or when the pedal the
 pack is made from has no bank at all (a firmware older than protocol 27), and `empty` when the list says the slot
 holds nothing; a slot the bank's answer does not even mention is `missing` too (unknown, never assumed empty).

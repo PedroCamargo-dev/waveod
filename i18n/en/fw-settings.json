@@ -144,5 +144,15 @@
   "fw.volumes.info_expanded": "Rows of the chain start or end at the FX loop or Aux jacks.",
   "fw.volumes.info_lr": "MASTER turns Out L and Out R, each at its volume.",
   "fw.volumes.info_same": "MASTER sets Out L and Out R to its own level, as the pedal comes.",
-  "fw.volumes.info_alone": "MASTER turns %s only; the others follow the screen."
+  "fw.volumes.info_alone": "MASTER turns %s only; the others follow the screen.",
+  "fw.settings.tuner_strum": "Six-string view",
+  "fw.settings.boot_anim": "Start-up animation",
+  "fw.settings.stomp_view": "Stomp screen",
+  "fw.settings.stomp_badges": "Cards + badges",
+  "fw.settings.eq_curve": "EQ curve",
+  "fw.settings.card_audio": "Audio",
+  "fw.settings.card_pedals": "Pedals",
+  "fw.settings.restored": "Saved value restored",
+  "fw.settings.open": "Open",
+  "fw.settings.note_knobs": "Knob 1: group · MENU: setting · knobs 2 and 3: value"
 }

@@ -144,5 +144,15 @@
   "fw.volumes.info_expanded": "Filas de la cadena empiezan o acaban en el FX loop o el Aux.",
   "fw.volumes.info_lr": "MASTER mueve Salida L y Salida R, cada una a su volumen.",
   "fw.volumes.info_same": "MASTER pone Salida L y Salida R a su propio nivel, como viene el pedal.",
-  "fw.volumes.info_alone": "MASTER mueve solo %s; las demás siguen la pantalla."
+  "fw.volumes.info_alone": "MASTER mueve solo %s; las demás siguen la pantalla.",
+  "fw.settings.tuner_strum": "Vista de seis cuerdas",
+  "fw.settings.boot_anim": "Animación de inicio",
+  "fw.settings.stomp_view": "Pantalla stomp",
+  "fw.settings.stomp_badges": "Tarjetas + etiquetas",
+  "fw.settings.eq_curve": "Curva del EQ",
+  "fw.settings.card_audio": "Audio",
+  "fw.settings.card_pedals": "Pedales",
+  "fw.settings.restored": "Valor guardado restaurado",
+  "fw.settings.open": "Abrir",
+  "fw.settings.note_knobs": "Knob 1: grupo · MENU: ajuste · knobs 2 y 3: valor"
 }

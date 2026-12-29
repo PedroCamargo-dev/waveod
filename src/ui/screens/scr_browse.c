@@ -25,6 +25,7 @@
  * Not default, Delete (tap twice). A model with a default favorite has the star at its row's end: choosing it starts
  * from that favorite.
  */
+#include "engine/blocks.h"
 #include "model/favorites.h"
 #include "ui/i18n.h"
 #include "ui/images/icons.h"

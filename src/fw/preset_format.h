@@ -22,7 +22,8 @@
 
 #define PRESET_COUNT        240
 #define PRESET_SLOTS        12
-#define PRESET_KNOBS        15
+#define PRESET_KNOBS        32      /* knob words of a slot */
+#define PRESET_KNOBS_V1     15      /* ... of the original's record and editor protocol, the least a stored slot has */
 #define PRESET_RECORD_SIZE  0x48C
 #define PRESET_NAME_LEN     17
 
@@ -184,18 +185,24 @@ enum control_key {
 /* A MIDI control change received, CK_MIDI + its number (every mode, like the pedals): a parameter or a MIDI out link
    follows its value (0..127 as heel..toe), a block is on from 64 up (arg 1: off), the rest run from 64 up. A CC with
    links in the preset does that instead of its fixed meaning (ui/midi_control.c). Not bank select (0) and the tempo
-   pair (68 / 69). */
+   pair (68 / 69). A link with CW_VALUE acts only when the CC arrives with one exact value (CONTROL_EXACT). */
 #define CK_MIDI 0x80
 #define CK_IS_MIDI(k) ((k) >= CK_MIDI)
 #define CK_MIDI_CC_OK(cc) ((cc) > 0 && (cc) < 128 && (cc) != 68 && (cc) != 69)
 #define CK_VALID(k) ((k) < CK_COUNT || (CK_IS_MIDI(k) && CK_MIDI_CC_OK((k) - CK_MIDI)))
 #define CK_SWEEPS(k) (CK_IS_PEDAL(k) || CK_IS_MIDI(k) || CK_IS_MOD(k))    /* a position, not a press: values heel..toe, a curve */
 enum control_mode { CM_PRESET = 1, CM_STOMP = 2, CM_SCENE = 4, CM_ALL = 7 };   /* bits */
-enum control_when { CW_PRESS, CW_HOLD, CW_MOMENT };    /* released (not held) / held / while down */
+enum control_when {
+    CW_PRESS, CW_HOLD, CW_MOMENT,           /* released (not held) / held / while down */
+    CW_VALUE                                /* MIDI keys only: the CC received with the value in `curve`, 0..127, each
+                                               time it arrives; the other values do nothing. A block goes on (arg:
+                                               off, or flips), a parameter to `on`, a MIDI out CC sends `on`, the
+                                               rest run. Firmware from before it drops such a link. */
+};
 enum control_action {
     CA_NONE,
     CA_FN,                                  /* arg = enum fs_function (tuner, tap, presets, looper...) */
-    CA_BLOCK,                               /* slot on with the key; arg 1 = inverted (off with the key); on a pedal:
+    CA_BLOCK,                               /* slot on with the key, arg = enum control_block; on a pedal:
                                                arg 0 = on with its EXP 1 group, 1 = on when it moves (auto) */
     CA_PARAM,                               /* slot, arg = knob position: `on` / `off` value with the key; on a
                                                pedal `off` at the heel, `on` at the toe, along `curve` */
@@ -211,6 +218,10 @@ enum control_action {
                                                a MIDI CC is down from 64 up. The preset's table only. */
     CA_COUNT
 };
+/* CA_BLOCK's arg (not a pedal's): on with the key's state, off with it, or CB_TOGGLE: each press (a MIDI CC: each value
+   from 64 up, the lower ones ignored) flips the block as it is, whatever the key's other links do. No momentary one.
+   Firmware from before CB_TOGGLE plays it as CB_REVERSED. */
+enum control_block { CB_ON, CB_REVERSED, CB_TOGGLE };
 #define SCENE_NEXT 0xfe
 #define SCENE_PREV 0xfd
 
@@ -221,10 +232,13 @@ struct control {
     uint8_t action;                         /* enum control_action */
     int8_t slot;
     uint8_t arg;
-    uint8_t curve;                          /* pedals and MIDI keys: enum control_curve */
+    uint8_t curve;                          /* pedals and MIDI keys: enum control_curve; CW_VALUE: the CC's value */
     uint8_t flags;                          /* CF_ORDER, CF_PC, CF_ALT */
     float off, on;                          /* CA_PARAM, CA_MIDI */
 };
+
+/* a MIDI key's link that waits for one value of its CC (l->curve) */
+#define CONTROL_EXACT(l) ((l)->when == CW_VALUE)
 
 enum control_curve { CC_LINEAR, CC_SLOW, CC_FAST, CC_COUNT };   /* slow: fine near the heel; fast: near the toe */
 #define CF_ORDER 1                          /* CA_PARAM: arg is the parameter in library order (converted EXP targets) */
@@ -240,6 +254,10 @@ enum control_curve { CC_LINEAR, CC_SLOW, CC_FAST, CC_COUNT };   /* slow: fine ne
    press and momentary ones are kept but do nothing). A preset's table decides where it has KM_SET(mode), else the
    global table does (whose KM_SET bits mean nothing). */
 #define KM_SET(mode) ((mode) << 4)
+/* A key switched to its second function goes back to the first this long after it was last pressed (alt_auto
+   below: the index; 0 = never). */
+#define ALT_AUTO_COUNT 6
+#define ALT_AUTO_SECONDS { 0, 5, 10, 15, 30, 60 }
 #define AUTO_OFF_MS 500                     /* an auto block goes off after this long at the heel */
 
 struct preset_controls {
@@ -253,6 +271,9 @@ struct preset_controls {
     uint8_t alt_colour[CK_KEYS];
     uint8_t alt_scene_colour[CK_KEYS];
     char alt_label[CK_KEYS][CONTROL_LABEL + 1];
+    /* an ALTERNATE key's auto off: an index into alt_auto_s below (0 = off), where the key's second function is
+       decided (the preset's table where it has KM_SET(mode), else the global one's) */
+    uint8_t alt_auto[CK_KEYS];
     struct control c[CONTROL_MAX];
 };
 
@@ -315,7 +336,15 @@ struct preset_slot {
     int16_t index;              /* index in the menu when saved (re-resolved by id on load) */
     uint32_t id;
     float knobs[PRESET_KNOBS];
+    uint8_t kn;                 /* words that are stored: PRESET_KNOBS_V1, or more when the effect uses more (0 reads as
+                                   PRESET_KNOBS_V1). A word past them was never set: rig_resolve gives it the
+                                   effect's default */
 };
+
+static inline int preset_slot_words(const struct preset_slot *s)
+{
+    return s->kn < PRESET_KNOBS_V1 ? PRESET_KNOBS_V1 : s->kn > PRESET_KNOBS ? PRESET_KNOBS : s->kn;
+}
 
 struct preset {
     char name[PRESET_NAME_LEN + 1];

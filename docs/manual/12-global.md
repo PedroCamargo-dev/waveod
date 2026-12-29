@@ -22,6 +22,19 @@ On a group's page the settings are rows with their values: **MENU knob** turns =
 selected setting, **MENU knob** push steps it or opens what it stands for; tap a row to step it, drag it sideways for
 another value.
 
+### Going back to the saved value
+
+To undo a change without stepping through every choice, touch a setting's row on a group's page and hold it for
+2 seconds. A bar fills along the bottom of the row; when it is full the setting goes back to its saved value
+and the pedal says `Saved value restored`. Only that setting changes. Lift your finger before the bar is full
+and nothing happens.
+
+The saved value is the one the pedal last stored: normally the one the setting had when you came into the
+settings. Leaving the settings stores your changes, and so does opening a screen from them (the tuner, the
+volumes, the EQ...). When there is no bar, the setting is already at its saved value.
+
+This does not work on the rows that open a screen, on the rows of `About` or on the screens a row opens.
+
 Changes are heard at once. The pedal stores them when you leave the settings; if that fails it says
 `Could not save the settings`.
 
@@ -38,6 +51,7 @@ Changes are heard at once. The pedal stores them when you leave the settings; if
 | Swipe the list up or down | Scroll the groups (or the rows of a page). |
 | Tap a setting on a page | Step it to its next value (a setting with a range goes one step up); a row that opens something opens it. |
 | Drag a setting sideways | Change the setting: to the right raises it, to the left lowers it. |
+| Hold a setting for 2 seconds | Put it back to its saved value ([above](#going-back-to-the-saved-value)). |
 | **CTRL** | Nothing. |
 | Other buttons, footswitches | As on every screen ([What the buttons do on each screen](01-getting-around.md#what-the-buttons-do-on-each-screen)). |
 
@@ -90,6 +104,7 @@ the same level, still waiting for the knob.
 | `A4 reference` | The tuner's reference pitch, 430 to 450 Hz (`440 Hz` as the pedal comes). |
 | `Sound while tuning` | `Muted` (as the pedal comes) silences the output while the tuner is open; `On` lets the sound through. |
 | `Tuner view` | `Needle` (as the pedal comes), `Strobe` or `Poly`: how the tuner shows the note, or the six strings together with each one's cents ([The six strings together](09-tuner.md#the-six-strings-together)). Tapping the scale steps through the three, and the screen obeys. |
+| `Six-string view` | `On` (as the pedal comes) or `Off`: with `Off` the tuner never shows the six strings at once and always reads one note, even when several strings ring ([Strummed: all six strings](09-tuner.md#strummed-all-six-strings)). It takes effect the next time the tuner opens. |
 
 Tap the group again to open this page; its first row, `Open the tuner`, opens the tuner (see
 [Tuner](09-tuner.md#the-tuner)).
@@ -103,6 +118,9 @@ Tap the group again to open this page; its first row, `Open the tuner`, opens th
 | `Computer's sound` | The level of the computer's sound in the pedal's outputs, −20 to +20 dB. |
 | `Recording 1 / 2` | Whether recording channels 1 and 2 get your dry guitar or the sound with the effects: `Dry / dry`, `Wet / dry`, `Dry / wet` or `Wet / wet` (as the pedal comes). |
 | `Aux in recorded` | `On` (as the pedal comes) mixes the AUX IN jack into the recording too; `Off` leaves it out. |
+
+If the computer's sound goes silent on Windows when you move its volume, after updating from waveod 0.6.0 or earlier or
+from the original firmware, restart the computer once: choose Restart, since Shut down may not be enough.
 
 ### `Expression pedals`
 
@@ -172,6 +190,8 @@ every preset, which work wherever the preset has none of its own.
 | `Initial page` | `Last used` (as the pedal comes): the pedal starts in the footswitch mode it was left in. `Preset`, `Stomp` or `Scenes`: it always starts in that mode, whichever one was in use when it was turned off, and **EXIT** (with nothing to go back to) and a held **EXIT** go there too. Read at start-up. |
 | `Theme` | The colours of the screens: `Dark` (as the pedal comes), `Midnight` (a blue-black ground with blue for what is active), `Carbon` (black and white, the only colours the blocks' own) or `Light` (white cards on a light ground). They change at once. |
 | `Touch mark` | `On` shows a mark where your finger touches, to check the touch screen. `Off` as the pedal comes. |
+| `Stomp screen` | How the Stomp home screen looks: `Cards` (as the pedal comes), `Cards + badges` (the same under the chain's blocks on one line) or `Chain` (the chain drawn as on the chain screen, with the pairs' line, above **A**, **B** and **C** / **D** with **BANK −** and **BANK +** over them). See [The Stomp screen's views](02-playing-live.md#the-stomp-screens-views). |
+| `Start-up animation` | `On` (as the pedal comes) plays the logo's animation when the pedal is switched on, about 3 seconds; any control skips it. `Off` shows the home screen at once, with the footswitches and the other controls working from the first moment. The sound is there from the start either way. It takes effect the next time the pedal is switched on. |
 
 ### `Latency`
 
@@ -334,7 +354,8 @@ The footswitch and MIDI functions `EQ profile 1` to `EQ profile 10`, `EQ profile
 ![The latency test, after a test with a cable](images/12_latency.png)
 
 Latency is the short time the sound takes to go through the pedal, from the input to the output. This screen,
-`Latency test`, measures it. Open it with Settings › `Latency` and push the **MENU knob**.
+`Latency test`, measures it. Open it with Settings › `Latency` and push the **MENU knob**, or from the menu's
+[`Utilities`](01-getting-around.md#utilities).
 
 Choose a test on the top row:
 

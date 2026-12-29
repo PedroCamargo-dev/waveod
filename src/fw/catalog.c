@@ -5,6 +5,7 @@
 #include "fw/wv_library.h"
 #include "fw/ir_fs.h"
 #include "fw/tcap_store.h"
+#include "blocks/clone/clone_long.h"
 #include "nam/capture.h"
 #include "sdk/wvfx.h"
 #include "ui/i18n.h"
@@ -271,7 +272,7 @@ enum clone_kind catalog_clone_kind(const struct catalog *c, int index)
     if (ir2k_is(p, IRFS_CLONE_DATA))
         return CLONE_IR2K;
     if (!nam_capture_is(p, IRFS_CLONE_DATA))
-        return CLONE_ORIGINAL;
+        return clone_long_is(p, IRFS_CLONE_DATA) ? CLONE_LONG : CLONE_ORIGINAL;
     return nam_capture_resampled(p) ? CLONE_NAM_48K : CLONE_NAM;
 }
 

@@ -54,12 +54,12 @@ LCDIF_CUR, LCDIF_NEXT = 0x402b8040, 0x402b8050
 FLEXSPI = 0x402a8000
 FLEXSPI_INTR, FLEXSPI_IPCR0, FLEXSPI_IPCR1, FLEXSPI_IPCMD = FLEXSPI + 0x14, FLEXSPI + 0xa0, FLEXSPI + 0xa4, FLEXSPI + 0xb0
 WRITABLE = 0x780000                 # the record store (the snapshot "reboot" keeps)
-WRITE_AREAS = ((0x753000, 0x800000), (0x2A0000, 0x440000))   # user IRs + record store; waveod's effect library,
+WRITE_AREAS = ((0x740000, 0x800000), (0x2A0000, 0x440000))   # Clone slots 25..33, user IRs, record store; waveod's effect library,
                                                               # its store + Clone captures (src/platform/flash.h)
 # the firmware's own areas (the application up to waveod's library; factory presets, effects and factory IRs up to
-# the user IRs): only the update the application writes itself goes there (src/fw/fw_update.c), and only with the
+# waveod's Clone slots 25..33): only the update the application writes itself goes there (src/fw/fw_update.c), and only with the
 # bootloader locked in the chip. The 64 KB block erase (D8h) is its alone.
-UPDATE_AREAS = ((0x20000, 0x2A0000), (0x440000, 0x753000))
+UPDATE_AREAS = ((0x20000, 0x2A0000), (0x440000, 0x740000))
 DMA_INT, DMA_CITER0 = 0x400e8024, 0x400e9016
 AIRCR, CFSR = 0xe000ed0c, 0xe000ed28
 RTWDOG_CS, RTWDOG_CNT, RTWDOG_TOVAL = 0x400bc000, 0x400bc004, 0x400bc008
@@ -390,7 +390,9 @@ class Board:
         self.regs.update(BOOT_CLOCKS)
         self.cyc = self.gpt = 0
         self.cyc_step = 50000                   # cycles an audio block measures (cpu:US sets it)
+        self.cyc_main = 50000                   # cycles from one read of the counter to the next outside a block
         self.in_block = 0                       # in an audio block: 1 until its first DWT_CYCCNT read, then 2
+        self.start_hold = False                 # True: the start's hold (audio.c) silences the first 1.2 s and more
         self.loopback = None                    # a cable from an output to an input (loop:OUT:EXTRA)
         self.wave = None                        # a sound on the guitar input in place of the sine (wav=PATH)
         self.played = {}                        # what that output played, by sample
@@ -708,7 +710,7 @@ class Board:
                 self.cyc = (self.cyc + (self.cyc_step if self.in_block == 1 else 1)) & 0xffffffff
                 self.in_block = 2
             else:
-                self.cyc = (self.cyc + 50000) & 0xffffffff
+                self.cyc = (self.cyc + self.cyc_main) & 0xffffffff
                 v = self.cyc
         elif a4 == 0x401ec024:                  # GPT1 CNT at 24 MHz: 1/25 of the cycles -> 600 MHz
             self.gpt = (self.gpt + 2000) & 0xffffffff
@@ -896,6 +898,8 @@ class Board:
     def audio_block(self, phase, freq=220.0, level=0.25, count=False):
         """one DMA interrupt: fill the half that just completed with a sine on the guitar input"""
         uc = self.uc
+        if not self.start_hold and self.syms.get('hold', (0,))[0] >= 0x20000000:
+            uc.mem_write(self.syms['hold'][0], b'\x02')     # hold.state = HOLD_OPEN: the sound from the first block
         rx = self.sym('rx_buf')
         half = phase & 1
         frames = []

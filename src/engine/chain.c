@@ -2,10 +2,12 @@
 #include "engine/capture.h"
 #include "engine/module_call.h"
 #include "engine/pools.h"
+#include "engine/level_taps.h"
 #include "engine/scope.h"
 #include "platform/audio.h"
 #include "platform/flash.h"
 #include "platform/safety.h"
+#include "platform/sdram.h"
 #include "platform/time.h"
 #include "sdk/wvfx.h"
 #include <string.h>
@@ -39,7 +41,7 @@ static void load_block(struct chain_slot *s, int i, const struct wvfx_desc *d, c
         s->status = MODULE_NO_MEMORY;
         return;
     }
-    struct wvfx_env env = { WVFX_ABI, (float)AUDIO_RATE, AUDIO_FRAMES, (uint8_t)i, 0, 0, 0 };
+    struct wvfx_env env = { d->abi, (float)AUDIO_RATE, AUDIO_FRAMES, (uint8_t)i, 0, 0, 0 };
     if (catalog_is_special(s->menu)) {
         uint32_t off = catalog_data(cat, s->menu, s->index), size = s->menu == MENU_CLONE ? CLONE_BYTES : IR_BYTES;
         env.data = off ? flash_ptr(off, size) : 0;
@@ -106,7 +108,7 @@ static void load_module(struct chain *c, int i, const uint8_t *elf, uint32_t elf
     if (s->mod.desc) {                      /* a block of waveod's built as a module */
 #ifndef WAVEOD_HOST                         /* the simulator cannot run its ARM code: it stays silent there */
         const struct wvfx_desc *d = (const struct wvfx_desc *)(uintptr_t)s->mod.desc;
-        if (d->magic != WVFX_MAGIC || d->abi != WVFX_ABI || !d->init || !d->process ||
+        if (d->magic != WVFX_MAGIC || d->abi < 1 || d->abi > WVFX_ABI_LAST || !d->init || !d->process ||
             !pool_ptr((uint32_t)(uintptr_t)d->process & ~1u, 2) || !pool_ptr((uint32_t)(uintptr_t)d->init & ~1u, 2)) {
             s->status = MODULE_BAD_HEADER;
             return;
@@ -242,6 +244,9 @@ static void run(struct chain *c, struct chain_slot *s, float *io, float *aux, fl
     int tap = scope_taps(c, (int)(s - c->slot)) && frames <= AUDIO_FRAMES;  /* the spectrum analyser's */
     if (tap)
         memcpy(before, io, sizeof(float) * 2 * (unsigned)frames);
+    int lv = level_taps_on();               /* the Levels screen: this block's input and output */
+    if (lv)
+        level_taps_slot((int)(s - c->slot), 0, io, frames);
     if (s->block) {
         struct wvfx_io b = { io, aux, extra[0], extra[1], s->knobs, c->beat_ms, (uint16_t)frames, s->enabled, 0 };
         uint32_t t0 = time_cycles();
@@ -255,6 +260,8 @@ static void run(struct chain *c, struct chain_slot *s, float *io, float *aux, fl
     if (tap)
         scope_push(before, 2, io, 2, frames);
     capture_audio_slot((int)(s - c->slot), io, frames);
+    if (lv)
+        level_taps_slot((int)(s - c->slot), 1, io, frames);
     if (c->watch >> (s - c->slot) & 1u) {
         float peak = c->watch_peak;
         for (int k = 0; k < 2 * frames; k++) {
@@ -263,7 +270,31 @@ static void run(struct chain *c, struct chain_slot *s, float *io, float *aux, fl
                 peak = a;
         }
         c->watch_peak = peak;
+        if (c->watch_to < 1.0f) {
+            float g = c->watch_from, dg = (c->watch_to - g) / (float)frames;
+            for (int f = 0; f < frames; f++) {
+                g += dg;
+                io[2 * f] *= g;
+                io[2 * f + 1] *= g;
+            }
+        }
     }
+}
+
+SDRAM_FUNC void chain_dry_run(struct chain *c)
+{
+    static float io[2 * AUDIO_FRAMES], aux[2 * AUDIO_FRAMES], extra[3][2 * AUDIO_FRAMES];
+    float *ex[3] = { extra[0], extra[1], extra[2] };
+    for (int pos = 0; pos < c->count; pos++) {
+        int i = c->order[pos];
+        if (i < 0 || i >= PRESET_SLOTS || !runnable(c, &c->slot[i]))
+            continue;
+        memset(io, 0, sizeof io);
+        memset(aux, 0, sizeof aux);
+        memset(extra, 0, sizeof extra);
+        run(c, &c->slot[i], io, aux, ex, AUDIO_FRAMES);
+    }
+    safety_slot_audio = SAFETY_NONE;
 }
 
 /* one block of a lane: with a `no_cab` mask a Cab / IR is skipped (both sides) or the side without cabinets
@@ -352,7 +383,16 @@ static void ramps(struct chain *c)
     }
 }
 
+static void process(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab);
+
 void chain_process(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab)
+{
+    level_taps_begin(c, io, frames);        /* the Levels screen measures this chain, or not */
+    process(c, io, aux, extra, frames, no_cab);
+    level_taps_end(io, frames);
+}
+
+static void process(struct chain *c, float *io, float *aux, float **extra, int frames, int no_cab)
 {
     if (c->profile_reset) {
         for (int i = 0; i < PRESET_SLOTS; i++) {

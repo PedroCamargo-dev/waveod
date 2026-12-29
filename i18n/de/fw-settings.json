@@ -144,5 +144,15 @@
   "fw.volumes.info_expanded": "Reihen der Kette beginnen oder enden am FX Loop oder Aux.",
   "fw.volumes.info_lr": "MASTER regelt Ausgang L und R, jeden mit seiner Lautstärke.",
   "fw.volumes.info_same": "MASTER setzt Ausgang L und R auf seinen eigenen Pegel, wie ab Werk.",
-  "fw.volumes.info_alone": "MASTER regelt nur %s; die anderen folgen dem Bildschirm."
+  "fw.volumes.info_alone": "MASTER regelt nur %s; die anderen folgen dem Bildschirm.",
+  "fw.settings.tuner_strum": "Sechs-Saiten-Ansicht",
+  "fw.settings.boot_anim": "Startanimation",
+  "fw.settings.stomp_view": "Stomp-Ansicht",
+  "fw.settings.stomp_badges": "Karten + Badges",
+  "fw.settings.eq_curve": "EQ-Kurve",
+  "fw.settings.card_audio": "Audio",
+  "fw.settings.card_pedals": "Pedale",
+  "fw.settings.restored": "Gespeicherter Wert wieder da",
+  "fw.settings.open": "Öffnen",
+  "fw.settings.note_knobs": "Knob 1: Gruppe · MENU: Einstellung · Knobs 2 und 3: Wert"
 }

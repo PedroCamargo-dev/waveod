@@ -24,17 +24,18 @@ MIDI_KEY = 0x80
 FOOTSWITCH_KEYS = 6                         # the ones with a name and a colour
 # modes (bits), when, actions, curves, flags
 PRESET, STOMP, SCENE, ALL = 1, 2, 4, 7
-PRESS, HOLD, MOMENT = range(3)
+PRESS, HOLD, MOMENT, VALUE = range(4)       # VALUE: a MIDI CC's link that acts at one value only (Link.exact)
 NONE, FN, BLOCK, PARAM, SCENE_ACT, MIDI, NOTHING, MOD_TRIG = range(8)   # NOTHING: not even the global links
 ACTION_COUNT = 8                            # MOD_TRIG: triggers ADSR modulator arg (slot -1; the preset's table only)
 MOD_COUNT = 4
 LINEAR, SLOW, FAST = range(3)
 CF_ORDER, CF_PC, CF_ALT = 1, 2, 4      # CF_ALT: an ALTERNATE footswitch's second function (Table.keymode)
+CB_ON, CB_REVERSED, CB_TOGGLE = range(3)    # a block link's arg (not a pedal's): TOGGLE flips the block by itself
 WHEN_ALT = 0x80                             # in the chunk: a second function's link has when + WHEN_ALT
 SCENE_NEXT, SCENE_PREV = 0xFE, 0xFD
 SCENE_COUNT = 4
 CONTROL_MAX, LABEL_LEN = 48, 8
-SLOTS, KNOBS = 12, 15
+SLOTS, KNOBS = 12, 32
 TAG = 11
 
 KEY_NAMES = ('A', 'B', 'C', 'D', 'BANK −', 'BANK +', 'A + B', 'B + C', 'C + D', 'BANK − E +', 'PRESET ATIVO',
@@ -119,6 +120,12 @@ class Link:
         return 'Link(%s)' % ', '.join('%s=%r' % (k, getattr(self, k)) for k in self.__slots__)
 
     @property
+    def exact(self):
+        """a MIDI CC's link that acts only when the CC arrives with one value, kept in `curve` (0-127; protocol 30,
+        older firmware drops the link)"""
+        return self.when == VALUE
+
+    @property
     def pc(self):
         return self.action == MIDI and bool(self.flags & CF_PC)
 
@@ -128,13 +135,17 @@ def km_set(mode):
     return mode << 4
 
 
+ALT_AUTO_SECONDS = (0, 5, 10, 15, 30, 60)   # fw/preset_format.h: seconds after the last press back to function 1
+
+
 class Table:
     """keymode[key]: a footswitch's mode per footswitch mode (fw/preset_format.h): the mode's bit = ALTERNATE (two
     functions, switched by holding the key 2 s; press links only), clear = FREE; km_set(mode) = a preset's own.
     colour: the LED / card colour in preset and stomp mode, scene_colour in scene mode (0 = automatic)
-    alt_colour, alt_scene_colour, alt_label: an ALTERNATE key's second function's (colour 0 = the first one's)"""
+    alt_colour, alt_scene_colour, alt_label: an ALTERNATE key's second function's (colour 0 = the first one's)
+    alt_auto: its auto off, an index of ALT_AUTO_SECONDS (0 = never)"""
     def __init__(self, links=None, colour=None, label=None, keymode=None, scene_colour=None, alt_colour=None,
-                 alt_scene_colour=None, alt_label=None):
+                 alt_scene_colour=None, alt_label=None, alt_auto=None):
         self.links = list(links or [])
         self.colour = list(colour or [0] * FOOTSWITCH_KEYS)
         self.label = list(label or [''] * FOOTSWITCH_KEYS)
@@ -143,10 +154,11 @@ class Table:
         self.alt_colour = list(alt_colour or [0] * FOOTSWITCH_KEYS)
         self.alt_scene_colour = list(alt_scene_colour or [0] * FOOTSWITCH_KEYS)
         self.alt_label = list(alt_label or [''] * FOOTSWITCH_KEYS)
+        self.alt_auto = list(alt_auto or [0] * FOOTSWITCH_KEYS)
 
     def copy(self):
         return Table([l.copy() for l in self.links], self.colour, self.label, self.keymode, self.scene_colour,
-                     self.alt_colour, self.alt_scene_colour, self.alt_label)
+                     self.alt_colour, self.alt_scene_colour, self.alt_label, self.alt_auto)
 
     def mode_of(self, key, mode, glob=False):
         """the key's mode here: 1 ALTERNATE, 0 FREE, -1 the global table's (a preset that did not set it)"""
@@ -184,6 +196,7 @@ class Table:
         for k in range(FOOTSWITCH_KEYS):
             name = self.alt_label[k].encode('latin-1', 'replace')[:LABEL_LEN]
             out += bytes([len(name)]) + name
+        out += bytes(a if a < len(ALT_AUTO_SECONDS) else 0 for a in self.alt_auto)   # the auto offs (index)
         return bytes(out)
 
     @classmethod
@@ -204,7 +217,7 @@ class Table:
             if sweeps(key) or action == MIDI:
                 if at + 2 > len(b):
                     return None
-                l.curve = b[at] if b[at] < 3 else LINEAR
+                l.curve = b[at] if when == VALUE or b[at] < 3 else LINEAR
                 l.flags = b[at + 1]
                 at += 2
             if action in (PARAM, MIDI):
@@ -215,7 +228,8 @@ class Table:
             l.flags = (l.flags & ~CF_ALT) | (CF_ALT if alt else 0)
             midi_ok = action == MIDI and 0 <= slot < 16 and arg < 128 and 0 <= l.off <= 127 and 0 <= l.on <= 127
             mod_ok = action == MOD_TRIG and arg < MOD_COUNT and not MOD1 <= key < MOD1 + 4
-            if (key_valid(key) and NONE < action < ACTION_COUNT and when <= MOMENT and
+            when_ok = when <= MOMENT or (when == VALUE and is_midi(key) and l.curve < 128)
+            if (key_valid(key) and NONE < action < ACTION_COUNT and when_ok and
                     (action in (FN, SCENE_ACT, NOTHING) or midi_ok or mod_ok or
                      (action not in (MIDI, MOD_TRIG) and 0 <= slot < SLOTS)) and
                     (action != PARAM or (l.flags & CF_ORDER) or arg < KNOBS) and len(t.links) < CONTROL_MAX):
@@ -247,6 +261,11 @@ class Table:
                 break
             t.alt_label[k] = b[at + 1:at + 1 + min(b[at], LABEL_LEN)].split(b'\0')[0].decode('latin-1')
             at += 1 + b[at]
+        for k in range(FOOTSWITCH_KEYS):       # ... and the auto offs (older: none, never)
+            if at >= len(b):
+                break
+            t.alt_auto[k] = b[at] if b[at] < len(ALT_AUTO_SECONDS) else 0
+            at += 1
         return t
 
     # ------------------------------------------------------------------ queries
@@ -358,10 +377,11 @@ class Block:
 
 
 def parse_describe(r):
-    """describe's answer -> (index, origin, Table, [Block]) (protocol.Pedal.describe)"""
+    """describe's answer -> (index, origin, Table, [Block], the chain position to ask from next or 0)
+    (protocol.Pedal.describe)"""
     index, origin = struct.unpack_from('<Ii', r)
     if origin < 0:
-        return index, origin, None, []
+        return index, origin, None, [], 0
     at = 8
     tag, n = struct.unpack_from('<BH', r, at)
     if tag != TAG:
@@ -385,7 +405,7 @@ def parse_describe(r):
             at += 12
             params.append(Param(k, knob, pname, lo, hi, step))
         blocks.append(Block(slot, menu, name, params))
-    return index, origin, table, blocks
+    return index, origin, table, blocks, r[at] if at < len(r) else 0        # (no such byte before protocol 31)
 
 
 # ---------------------------------------------------------------------- editing (model/control.c)
@@ -431,14 +451,21 @@ def scene_text(arg):
     return 'PRÓXIMA CENA' if arg == SCENE_NEXT else 'CENA ANTERIOR' if arg == SCENE_PREV else 'CENA %d' % (arg + 1)
 
 
+def set_exact(link, value):
+    """a MIDI CC's link acts at `value` of the CC only, or (None) at every value again (control_set_exact)"""
+    link.when, link.curve = (PRESS, LINEAR) if value is None else (VALUE, max(0, min(127, value)))
+
+
 def block_choice_text(link):
     if is_pedal(link.key):
         return 'LIGA AO MOVER' if link.arg else 'COM O GRUPO'
-    return 'DESLIGA O BLOCO' if link.arg else 'LIGA O BLOCO'
+    return ('LIGA O BLOCO', 'DESLIGA O BLOCO', 'ALTERNA O BLOCO')[link.arg if link.arg < 3 else CB_REVERSED]
 
 
 def link_text(link, blocks):
     """what a link does, in the pedal's words"""
+    if link.exact:
+        return '= %d · %s' % (link.curve, _exact_text(link, blocks))
     blk = next((b for b in blocks if b.slot == link.slot), None)
     bname = blk.name if blk else 'bloco %d' % (link.slot + 1)
     if link.action == BLOCK:
@@ -467,6 +494,23 @@ def link_text(link, blocks):
     if link.action == FN and link.arg == 0:
         return '(nada ainda)'
     return fn_name(link.arg)
+
+
+def _exact_text(link, blocks):
+    """what a link does at its one value: no value at 0, no curve"""
+    if link.action == BLOCK and link.arg != CB_TOGGLE:
+        blk = next((b for b in blocks if b.slot == link.slot), None)
+        return '%s · %s' % (blk.name if blk else 'bloco %d' % (link.slot + 1), 'DESLIGA' if link.arg else 'LIGA')
+    if link.action == PARAM:
+        p = link_param(link, blocks)
+        if p:
+            blk = next(b for b in blocks if b.slot == link.slot)
+            return '%s · %s %s' % (blk.name, p.name.upper(), p.fmt(link.on))
+    if link.action == MIDI and not link.pc:
+        return 'MIDI CC %d %d · CANAL %d' % (link.arg, round(link.on), (link.slot & 15) + 1)
+    every = link.copy()
+    set_exact(every, None)
+    return link_text(every, blocks)
 
 
 def brief(link, blocks):

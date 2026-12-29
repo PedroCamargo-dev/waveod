@@ -9,6 +9,7 @@
   "fw.ctl.with_group": "mit der Gruppe",
   "fw.ctl.block_on": "an / aus",
   "fw.ctl.block_off": "aus / an",
+  "fw.ctl.block_flip": "umschalten",
   "fw.ctl.scene": "Szene %d · %s",
   "fw.ctl.press_only_note": "Zweitfunktion: nur Drücken-Aktionen wirken",
   "fw.mod.short_off": "–",
@@ -124,6 +125,7 @@
   "fw.ctlkey.add": "Aktion hinzufügen",
   "fw.ctlkey.on_off": "an / aus",
   "fw.ctlkey.off_on": "aus / an",
+  "fw.ctlkey.flip": "umschalten",
   "fw.ctlkey.with_group": "mit der Gruppe",
   "fw.ctlkey.on_move": "an beim Bewegen",
   "fw.ctlkey.right_away": "sofort",
@@ -151,6 +153,9 @@
   "fw.ctlkey.second_off": "Aus in diesem Preset",
   "fw.ctlkey.second_off_sub": "Eine Funktion: Drücken und Halten",
   "fw.ctlkey.second_on": "An in diesem Preset",
+  "fw.ctlkey.auto_fn": "Auto-Aus",
+  "fw.ctlkey.auto_secs": "%d s",
+  "fw.ctlkey.auto_same": "Folgt jedem Preset: dort ändern",
   "fw.ctlkey.name_title": "Name und Farbe von %s",
   "fw.ctlkey.name_row": "Name auf der Karte",
   "fw.ctlkey.scene_colours": "Der Szenen-Modus hat eigene Farben",
@@ -171,5 +176,9 @@
   "fw.ctlkey.is_on": "%s an",
   "fw.ctlkey.is_off": "%s aus",
   "fw.fs.alt_on": "%s: Zweitfunktion",
-  "fw.fs.alt_off": "%s: Hauptfunktion"
+  "fw.fs.alt_off": "%s: Hauptfunktion",
+  "fw.ctlkey.exact_on": "an",
+  "fw.ctlkey.exact_off": "aus",
+  "fw.ctlkey.value_all": "Alle",
+  "fw.ctlkey.value_several": "Mehrere"
 }

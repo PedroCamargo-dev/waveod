@@ -149,7 +149,7 @@ static void test_convolution(void)
     CHECK(d == &ir2k_block, "an IR2K record runs on the IR 2k block");
     if (!d)
         return;
-    CHECK(d->id == WVFX_ID(WVFX_CLONE, 2) && d->menu == WVFX_CLONE && (d->flags & WVFX_ENGINE) &&
+    CHECK(d->id == WVFX_ID(WVFX_CLONE, 0x102) && d->menu == WVFX_CLONE && (d->flags & WVFX_ENGINE) &&
           d->nparams == 2 && !strcmp(d->name, "IR 2k"), "the block's descriptor (%s, %d parameters)", d->name,
           (int)d->nparams);
     CHECK(d->state_size > 32 * 1024 && d->state_size < sizeof state && d->buffer_size == 0,

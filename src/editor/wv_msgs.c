@@ -18,14 +18,16 @@
  *   0x1F000005 load    {u32 index}                               -> {u32 index, i32 0}
  *   0x1F000006 move    {u32 from, u32 to}                        -> {u32 from, u32 to, i32 error}
  *   0x1F000007 copy    {u32 from, u32 to}                        -> {u32 from, u32 to, i32 error}
- *   0x1F000008 describe {u32 index (WV_EDITED: the edited one)}  -> {u32 index, i32 origin, then the control table
+ *   0x1F000008 describe {u32 index (WV_EDITED: the edited one), u32 first (protocol 31, a chain position; 0)}
+ *                                                                -> {u32 index, i32 origin, then the control table
  *                                                                     as its chunk (fw/wv_preset.h: u8 11, u16 n,
  *                                                                     body; the converted one when the preset has
  *                                                                     none), u8 blocks, per used block in chain
  *                                                                     order {u8 slot, i8 menu, u8 n, name, u8
  *                                                                     parameters, per parameter (library order)
  *                                                                     {u8 knob, u8 n, name, f32 min, max, step}}}
- *                                                                     (routing blocks left out)
+ *                                                                     (routing blocks left out), then (protocol 31)
+ *                                                                     u8 the first to ask for next (0: that is all)
  *   0x1F000009 global  {}                                        -> the global control table as its chunk (as
  *                                                                     describe's; fw/presets.c)
  *   0x1F00000A global put {u32 n, the chunk}                     -> {i32 error}; stored and played at once (the
@@ -45,7 +47,7 @@
  *   0x1F00000F library commit {u32 total}                        -> {i32 error}; checked, read again, the edited
  *                                                                     preset's effects found again, the chain
  *                                                                     rebuilt (its edits kept)
- *   0x1F000010 clones  {}                                        -> 20 x 40 bytes (10 before the 20 slots of
+ *   0x1F000010 clones  {}                                        -> 33 x 40 bytes (10 or 20 on earlier firmware;
  *                                                                     fw/ir_store.h IR_CLONE_SLOTS: the count is the
  *                                                                     length), one per Clone slot: {u8 kind
  *                                                                     (enum wv_clone), u8 named (stored with a
@@ -141,6 +143,7 @@
 #include "fw/ir_fs.h"
 #include "fw/library.h"
 #include "nam/capture.h"
+#include "blocks/clone/clone_long.h"
 #include "fw/flash_map.h"
 #include "fw/wv_library.h"
 #include "fw/wv_preset.h"
@@ -166,7 +169,7 @@
 #define WAVEOD_VERSION "dev"
 #endif
 
-#define PROTOCOL 27                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
+#define PROTOCOL 31                     /* 2: describe, 3: the global control table, 4: latency, 5: library,
                                                6: Clone slots, 7: MEUS RITMOS, 8: the chain screen (wv_rig_msgs.c),
                                                9: the GLOBAL screen's settings (wv_settings_msgs.c), 10: the scene
                                                menu's edits (wv_rig_msgs.c), 11: an effect's cost on the CPU
@@ -190,10 +193,15 @@
                                                profile functions (the Studio offers those to 25 on), 26: the
                                                firmware update the application writes itself (0x1F000030..33,
                                                wv_fw_msgs.c), 27: the tone capture bank listed, read, written and
-                                               deleted (0x1F000034..37, wv_tcap_msgs.c) */
+                                               deleted (0x1F000034..37, wv_tcap_msgs.c), 27: the long IR 2 Clone captures (WV_CLONE_LONG),
+                                               28: block links that flip their block (CB_TOGGLE), 29: what each
+                                               block does to the level (0x1F00002E, wv_levels_msgs.c), 30: a MIDI
+                                               key's links for one value of its CC (CW_VALUE), 31: 32 knob words
+                                               per block (modules of ABI 2, sdk/wvfx.h; the bench's long form,
+                                               describe and block in parts) */
 
 /* what a Clone slot holds (0x1F000010) */
-enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN };
+enum wv_clone { WV_CLONE_EMPTY, WV_CLONE_ORIGINAL, WV_CLONE_NAM, WV_CLONE_NAM_48K, WV_CLONE_NAM_BROKEN, WV_CLONE_LONG };
 #define CLONE_ENTRY 40
 
 static uint8_t out[16 + WV_CHUNK] SDRAM_BSS;
@@ -458,21 +466,29 @@ static void describe(const struct msg *m)
     int n = wvp_encode_controls(&p->controls, out + 8, WV_CHUNK / 2);
     unsigned at = 8 + (unsigned)(n < 0 ? 0 : n), count_at = at++;
     out[count_at] = 0;
-    for (int pos = 0; pos < p->count; pos++) {
+    int next = 0;                           /* where the next part starts, 0 = all told */
+    int first = msg_word(m, 3) < PRESET_SLOTS ? (int)msg_word(m, 3) : PRESET_SLOTS;
+    for (int pos = first; pos < p->count; pos++) {
         int slot = p->order[pos];
         const struct preset_slot *s = slot >= 0 && slot < PRESET_SLOTS ? &p->slot[slot] : 0;
         struct catalog_item item;
         if (!s || s->menu < 0 || catalog_item(&r->cat, s->menu, s->index, &item) != 0)
             continue;
-        if (at + 2 + 24 + 1 + LIB_MAX_PARAMS * (2 + 24 + 12) > WV_CHUNK)
+        struct lib_param d;
+        unsigned need = 2 + 1 + (unsigned)strlen(item.name) + 1;
+        for (int k = 0; k < item.nparams && k < LIB_MAX_PARAMS; k++)
+            if (catalog_param(&item, k, &d) == 0)
+                need += 2 + (d.name ? (unsigned)strlen(d.name) : 0) + 12;
+        if (at + need + 1 > WV_CHUNK) {
+            next = pos > first ? pos : 0;
             break;
+        }
         out[at] = (uint8_t)slot;
         out[at + 1] = (uint8_t)s->menu;
         at = text(at + 2, item.name);
         unsigned np_at = at++;
         out[np_at] = 0;
         for (int k = 0; k < item.nparams && k < LIB_MAX_PARAMS; k++) {     /* the entry's, then its block's */
-            struct lib_param d;
             if (catalog_param(&item, k, &d) != 0)
                 continue;
             out[at] = d.idx;
@@ -484,6 +500,7 @@ static void describe(const struct msg *m)
         }
         out[count_at]++;
     }
+    out[at++] = (uint8_t)next;
     reply(m->cmd, out, at);
 }
 
@@ -590,7 +607,7 @@ static void clones(const struct msg *m)
         if (!p) {
             e[0] = WV_CLONE_EMPTY;
         } else if (!nam_capture_is(p, IRFS_CLONE_DATA)) {
-            e[0] = WV_CLONE_ORIGINAL;
+            e[0] = clone_long_is(p, IRFS_CLONE_DATA) ? WV_CLONE_LONG : WV_CLONE_ORIGINAL;
         } else {
             e[0] = crc32(0, p + NAM_CAPTURE_HEADER, A2_NUM_WEIGHTS * 4) != h->crc ? WV_CLONE_NAM_BROKEN :
                    nam_capture_resampled(h) ? WV_CLONE_NAM_48K : WV_CLONE_NAM;
@@ -836,10 +853,13 @@ void msg_waveod(const struct msg *m){
     case CMD_WV_SETTINGS:
     case CMD_WV_SETTINGS_PUT: msg_waveod_settings(m); break;
     case CMD_WV_EQ_PROFILES: msg_waveod_eq_profiles(m); break;
+    case CMD_WV_LEVELS: msg_waveod_levels(m); break;
     case CMD_WV_FW_BEGIN:
     case CMD_WV_FW_DATA:
     case CMD_WV_FW_COMMIT:
     case CMD_WV_FW_STATUS: msg_waveod_fw(m); break;
+    case CMD_WV_CAPTURE_TEST: msg_waveod_capture(m); break;
+    case CMD_WV_CAPTURE_REC: msg_waveod_capture_rec(m); break;
     case CMD_WV_BENCH_ELF:
     case CMD_WV_BENCH:
     case CMD_WV_PROFILE: msg_waveod_bench(m); break;

@@ -51,13 +51,19 @@ enum wv_setting {
     WS_MASTER_OUT,                          /* what MASTER turns (model/io_volume.h) */
     WS_EQ_PROFILE,                          /* the global EQ profile playing (model/eq_profile.h) */
     WS_EQ_OUTS,                             /* the outputs the global EQ is on: bit 0 L, 1 R, 2 FX send */
+    WS_BOOT_ANIM_OFF,                       /* 47, the last one before the system's: 1 = no start-up animation */
     /* the system's, read only (GLOBAL > SISTEMA) */
     WS_CPU_TEMP = 48, WS_CPU_TEMP_MAX, WS_CPU_TEMP_MIN,
+    /* waveod's again, after the system's */
+    WS_STOMP_VIEW = 51,                     /* the stomp tab's view (settings.stomp_view) */
     /* the global EQ: WS_EQ + enum eq_param */
     WS_EQ = 64,
     /* each jack's own volume: WS_IO_VOL + enum io_jack (after the EQ's 64..94) */
     WS_IO_VOL = 96,
 };
+
+_Static_assert(WS_BOOT_ANIM_OFF < WS_CPU_TEMP, "waveod's settings ran into the system's: go on from 52");
+_Static_assert(WS_STOMP_VIEW < WS_EQ, "waveod's settings ran into the global EQ's");
 
 #define RO 1                                /* flags: read only (set on the pedal: the calibration) */
 
@@ -103,9 +109,12 @@ static const struct range {
     { WS_LANGUAGE, 0, 0, LANG_COUNT - 1, 1 },   /* ui/i18n_msgs.h enum i18n_lang (0 English) */
     { WS_CPU_CLOCK, 0, 0, SETTINGS_CPU_CHOICES - 1, 1 },  /* settings_cpu_mhz: 600, 696, 720, 792, 816 MHz */
     { WS_SCENE_VIEW, 0, 0, SETTINGS_SCENE_VIEWS - 1, 1 },  /* the scenes tab: 0 cards, 1 the chain, 2 chain + BANK */
+    { WS_STOMP_VIEW, 0, 0, SETTINGS_STOMP_VIEWS - 1, 1 },  /* the stomp tab: 0 cards, 1 + badges, 2 chain */
+    { WS_TUNER_MONO, 0, 0, 1, 1 },          /* 1 the tuner reads one note only (no strummed view) */
     { WS_MASTER_OUT, 0, 0, SETTINGS_MASTER_OUTS - 1, 1 },  /* enum master_out: L + R, L, R, FX send, L = R */
     { WS_EQ_PROFILE, 0, 0, EQ_PROFILES - 1, 1 },  /* the global EQ profile playing: its EQ is WS_EQ.. */
     { WS_EQ_OUTS, 0, 1, GEQ_OUT_ALL, 1 },   /* the global EQ's outputs: bit 0 L, 1 R, 2 FX send (at least one) */
+    { WS_BOOT_ANIM_OFF, 0, 0, 1, 1 },       /* 1 no start-up animation (from the next power-up) */
     /* the jacks' volumes, 100 = as they come (the input and AUX IN have none: their levels are WS_INPUT_LEVEL and
        WS_AUX; 96 and 98 stay unused) */
     { WS_IO_VOL + JACK_RETURN, 0, 0, 100, 1 },
@@ -185,9 +194,12 @@ static float value_of(int id)
     case WS_LANGUAGE: return st->language;
     case WS_CPU_CLOCK: return st->cpu_clock;
     case WS_SCENE_VIEW: return st->scene_view;
+    case WS_STOMP_VIEW: return st->stomp_view;
+    case WS_TUNER_MONO: return st->tuner_view != TUNER_POLY;   /* the fork's three views replace tuner_mono */
     case WS_MASTER_OUT: return st->master_out;
     case WS_EQ_PROFILE: return eq_profile_active();
     case WS_EQ_OUTS: return st->eq_outs;
+    case WS_BOOT_ANIM_OFF: return st->boot_anim_off;
     case WS_CPU_TEMP: return degrees(sysmon_get()->temp);
     case WS_CPU_TEMP_MAX: return degrees(sysmon_get()->temp_max);
     case WS_CPU_TEMP_MIN: return degrees(sysmon_get()->temp_min);
@@ -234,8 +246,11 @@ static int set(int id, float value)
         case WS_LANGUAGE: st->language = (uint8_t)v; break;     /* the UI builds its screens again (ui_tick) */
         case WS_CPU_CLOCK: st->cpu_clock = (uint8_t)v; break;     /* at once (settings_apply below) */
         case WS_SCENE_VIEW: st->scene_view = (uint8_t)v; break;   /* the scenes tab builds itself again */
+        case WS_STOMP_VIEW: st->stomp_view = (uint8_t)v; break;   /* the stomp tab builds itself again */
+        case WS_TUNER_MONO: if (!v) st->tuner_view = TUNER_POLY; break;   /* mono on keeps the single-note view */
         case WS_MASTER_OUT: io_volume_target(st, v); break;       /* the volumes move so that nothing jumps */
         case WS_EQ_OUTS: st->eq_outs = (uint8_t)v; break;
+        case WS_BOOT_ANIM_OFF: st->boot_anim_off = v != 0; break;     /* from the next power-up */
         default:                                                  /* a jack's volume */
             if (id >= WS_IO_VOL && id < WS_IO_VOL + SETTINGS_JACKS) {
                 if (io_volume_knob_only(st, id - WS_IO_VOL))

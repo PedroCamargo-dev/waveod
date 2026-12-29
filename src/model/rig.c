@@ -80,19 +80,44 @@ static void format_int(char *out, unsigned size, const char *fmt, int v)
     out[n] = 0;
 }
 
-/* FUN_00022230: defaults go to the knob positions the effect uses, the others keep their values; a Cab / IR
-   also gets the parameters of waveod's engine block at their defaults, whatever engine runs it (the knobs may
-   hold another effect's) */
-static void load_defaults(const struct catalog_item *item, int menu, float *knobs)
+/* a parameter at its default; its word is one the slot stores from now on */
+static void set_default(struct preset_slot *s, const struct lib_param *p)
+{
+    if (p->idx >= PRESET_KNOBS)
+        return;
+    s->knobs[p->idx] = p->def;
+    if (p->idx >= s->kn)
+        s->kn = (uint8_t)(p->idx + 1);
+}
+
+/* FUN_00022230: defaults go to the knob positions the effect uses, the others keep their values (of the original's
+   15; the words past them start from 0: they are stored only for an effect that uses them); a Cab / IR also gets
+   the parameters of waveod's engine block at their defaults, whatever engine runs it (the knobs may hold another
+   effect's) */
+static void load_defaults(const struct catalog_item *item, struct preset_slot *s)
 {
     struct lib_param p;
+    for (int k = PRESET_KNOBS_V1; k < PRESET_KNOBS; k++)
+        s->knobs[k] = 0.0f;
+    s->kn = PRESET_KNOBS_V1;
     for (int k = 0; k < item->nparams; k++)
-        if (catalog_param(item, k, &p) == 0 && p.idx < PRESET_KNOBS)
-            knobs[p.idx] = p.def;
-    const struct wvfx_desc *e = item->block ? 0 : blocks_engine(menu, 1);
+        if (catalog_param(item, k, &p) == 0)
+            set_default(s, &p);
+    const struct wvfx_desc *e = item->block ? 0 : blocks_engine(s->menu, 1);
     for (int k = 0; e && blocks_param(e, k, &p) == 0; k++)
-        if (p.idx < PRESET_KNOBS)
-            knobs[p.idx] = p.def;
+        set_default(s, &p);
+}
+
+/* A preset stored when its effect had fewer parameters (or by a firmware that kept 15 words): the words past the
+   stored ones at the effect's defaults, not at 0. */
+static void fill_defaults(const struct catalog_item *item, struct preset_slot *s)
+{
+    struct lib_param p;
+    int have = preset_slot_words(s);
+    s->kn = (uint8_t)have;
+    for (int k = 0; k < item->nparams; k++)
+        if (catalog_param(item, k, &p) == 0 && p.idx >= have)
+            set_default(s, &p);
 }
 
 /* A Cab / IR slot with MIC B off: its knob words are cleared (0 = MIC B's defaults). Some of them hold another
@@ -120,12 +145,14 @@ void rig_resolve(const struct rig *r, struct preset *p)
         }
         s->menu = (int8_t)menu;
         s->index = (int16_t)index;
+        struct catalog_item item;
+        if (catalog_item(&r->cat, menu, index, &item) != 0)
+            continue;
         if (res == RESOLVE_FALLBACK) {
-            struct catalog_item item;
-            if (catalog_item(&r->cat, menu, index, &item) == 0) {
-                s->id = item.id;
-                load_defaults(&item, s->menu, s->knobs);
-            }
+            s->id = item.id;
+            load_defaults(&item, s);
+        } else {
+            fill_defaults(&item, s);        /* (an uninstalled effect has no parameters: what is stored stays) */
         }
     }
     /* drop chain positions that point at empty slots */
@@ -152,6 +179,14 @@ static void set_route(struct rig *r)
     chain_set_prog(&r->chain, &prog);
 }
 
+/* The chain just built starts. An overload the main loop has not dealt with yet (ui_tick) was the chain's before it: it
+   must not switch this one off. One too heavy by itself trips the guard again. */
+static void start_built(void)
+{
+    engine_overload_take();
+    engine_resume();
+}
+
 /* Rebuild the running chain from r->preset; returns the number of slots that failed. */
 static int rebuild(struct rig *r)
 {
@@ -161,7 +196,7 @@ static int rebuild(struct rig *r)
     set_route(r);
     engine_set_preset_level(r->preset.volume, r->preset.pan);
     modulation_update(r, 0);                /* the routes of these slots before the chain runs */
-    engine_resume();
+    start_built();
     return r->failed;
 }
 
@@ -179,9 +214,10 @@ static int rebuild_spill(struct rig *r)
         r->failed = chain_build(&r->chain, &r->cat, &r->preset, rig_tempo(r));
     }
     set_route(r);
+    engine_spill_fit(&r->chain);            /* what does not fit beside the new preset goes before it plays */
     engine_set_preset_level(r->preset.volume, r->preset.pan);
     modulation_update(r, 0);
-    engine_resume();
+    start_built();
     return r->failed;
 }
 
@@ -228,21 +264,25 @@ int rig_init(struct rig *r, int avoid)
     return 0;
 }
 
+/* Another preset than the one that plays, while one of rig_slot_name_in, rig_scene_revert and rig_swap looks at it
+   (too big for the stack). None of them runs inside another: what they call and what they tell (emit, notice) does
+   not lead to one. */
+static struct preset other SDRAM_BSS;
+
 int rig_slot_name_in(const struct rig *r, int index, int slot, int *pos, char *out, unsigned size)
 {
-    static struct preset p SDRAM_BSS;       /* too big for the stack */
     if (slot < 0 || slot >= PRESET_SLOTS || index < 0 || index >= PRESET_COUNT || !size)
         return -1;
-    presets_load(&r->src, index, &p);
-    const struct preset_slot *s = &p.slot[slot];
+    presets_load(&r->src, index, &other);
+    const struct preset_slot *s = &other.slot[slot];
     int menu = s->menu, item_index = 0;
     struct catalog_item item;
     if (menu < 0 || catalog_resolve(&r->cat, &menu, s->id, &item_index) == RESOLVE_INVALID ||
         catalog_item(&r->cat, menu, item_index, &item) != 0)
         return -1;
     *pos = -1;
-    for (int i = 0; i < p.count; i++)
-        if (p.order[i] == slot)
+    for (int i = 0; i < other.count; i++)
+        if (other.order[i] == slot)
             *pos = i;
     strncpy(out, item.name, size - 1);
     out[size - 1] = 0;
@@ -336,13 +376,35 @@ int rig_scene_editing(const struct rig *r)
 
 _Static_assert(SCENE_PARAMS == 32, "the limit's notice names it");
 
+/* a scene parameter that no scene needs: the same value in all four and in the block now (a pedal may have it
+   elsewhere, and a scene brings it back); its index or -1 */
+static SDRAM_FUNC int scene_spare(const struct rig *r)
+{
+    const struct preset_scenes *sc = &r->preset.scenes;
+    for (int i = 0; i < sc->nparams; i++) {
+        const struct scene_param *sp = &sc->param[i];
+        int n = 0;
+        while (n < SCENE_COUNT && sp->value[n] == r->preset.slot[sp->slot].knobs[sp->knob])
+            n++;
+        if (n == SCENE_COUNT)
+            return i;
+    }
+    return -1;
+}
+
 /* parameter (slot, knob position) becomes a scene parameter, every scene at its value now; its index or -1 */
-static int scene_capture(struct rig *r, int slot, int idx)
+static SDRAM_FUNC int scene_capture(struct rig *r, int slot, int idx)
 {
     struct preset_scenes *sc = &r->preset.scenes;
     if (sc->nparams >= SCENE_PARAMS) {
-        notice(r, T(MSG_RIG_SCENE_LIMIT));
-        return -1;
+        /* full: one that is alike in every scene is the preset's again (nothing sounds different; turned, it comes
+           back by itself). Not in MANUAL: there the marks are the user's */
+        int spare = r->scene_auto ? scene_spare(r) : -1;
+        if (spare < 0) {
+            notice(r, T(MSG_RIG_SCENE_LIMIT));
+            return -1;
+        }
+        sc->param[spare] = sc->param[--sc->nparams];
     }
     struct scene_param *sp = &sc->param[sc->nparams];
     sp->slot = (int8_t)slot;
@@ -352,15 +414,17 @@ static int scene_capture(struct rig *r, int slot, int idx)
     return sc->nparams++;
 }
 
-static void set_knob(struct rig *r, int slot, int idx, float v)
+/* 1 = it was to be the active scene's value only, but the scene parameters are full: it is every scene's */
+static int set_knob(struct rig *r, int slot, int idx, float v)
 {
     if (idx >= PRESET_KNOBS)
-        return;
+        return 0;
     int i = r->performing ? -1 : preset_scene_param(&r->preset, slot, idx);
-    int captured = 0;
+    int captured = 0, full = 0;
     if (i < 0 && !r->performing && !r->preset_wide && r->scene_auto && rig_scene_editing(r)) {
         i = scene_capture(r, slot, idx);    /* turned while a scene plays: it belongs to the scenes from now on */
         captured = i >= 0;
+        full = i < 0;
     }
     chain_ramp(&r->chain, slot, idx, v, 0); /* at once, a glide on its way (a scene's, a pedal's) dropped */
     r->preset.slot[slot].knobs[idx] = v;
@@ -370,13 +434,14 @@ static void set_knob(struct rig *r, int slot, int idx, float v)
         rig_set_dirty(r, 1);
     if (captured)
         emit(r, RIG_EV_SCENE, r->preset.scenes.active, 0);
+    return full;
 }
 
-void rig_param_set(struct rig *r, int slot, int k, float v)
+int rig_param_set(struct rig *r, int slot, int k, float v)
 {
     struct rig_param p;
     if (rig_param(r, slot, k, &p) != 0)
-        return;
+        return 0;
     float step = p.def.step > 0 ? p.def.step : 1.0f;
     if (v < p.def.min)
         v = p.def.min;
@@ -387,9 +452,9 @@ void rig_param_set(struct rig *r, int slot, int k, float v)
     if (v > p.def.max)
         v = p.def.max;
     if (v == p.value)
-        return;
+        return 0;
     float old = p.value;
-    set_knob(r, slot, p.def.idx, v);
+    int full = set_knob(r, slot, p.def.idx, v);
 
     /* a sync switch (f2 = 0x2N) moves its value parameter N to 1/4 when turned on, to the default when off */
     if ((p.def.f2 & 0xf0) == 0x20 && (old >= 1.0f) != (v >= 1.0f)) {
@@ -399,6 +464,7 @@ void rig_param_set(struct rig *r, int slot, int k, float v)
             set_knob(r, slot, vp.idx, v >= 1.0f ? 4.0f : vp.def);
     }
     emit(r, RIG_EV_PARAM, slot, k);
+    return full;
 }
 
 void rig_param_nudge(struct rig *r, int slot, int k, int steps)
@@ -726,25 +792,24 @@ int rig_scene_revert(struct rig *r, int n)
 {
     if (n < 0 || n >= SCENE_COUNT)
         return -1;
-    static struct preset saved SDRAM_BSS;   /* too big for the stack */
-    if (presets_load(&r->src, r->index, &saved) == PRESET_EMPTY)
+    if (presets_load(&r->src, r->index, &other) == PRESET_EMPTY)
         return -1;
-    rig_resolve(r, &saved);
+    rig_resolve(r, &other);
     struct preset_scenes *sc = &r->preset.scenes;
-    const struct preset_scenes *ss = &saved.scenes;
+    const struct preset_scenes *ss = &other.scenes;
     static struct preset_scenes before SDRAM_BSS;
     before = *sc;
     for (int slot = 0; slot < PRESET_SLOTS; slot++)     /* blocks added since keep what they have */
-        if (same_block(&r->preset, &saved, slot)) {
+        if (same_block(&r->preset, &other, slot)) {
             uint16_t bit = (uint16_t)(1u << slot);
             sc->on[n] = (uint16_t)((sc->on[n] & ~bit) | (ss->on[n] & bit));
         }
     for (int i = 0; i < sc->nparams; i++) {
         struct scene_param *sp = &sc->param[i];
-        if (!same_block(&r->preset, &saved, sp->slot))
+        if (!same_block(&r->preset, &other, sp->slot))
             continue;
-        int j = preset_scene_param(&saved, sp->slot, sp->knob);
-        sp->value[n] = j >= 0 ? ss->param[j].value[n] : saved.slot[sp->slot].knobs[sp->knob];
+        int j = preset_scene_param(&other, sp->slot, sp->knob);
+        sp->value[n] = j >= 0 ? ss->param[j].value[n] : other.slot[sp->slot].knobs[sp->knob];
     }
     memcpy(sc->name[n], ss->name[n], sizeof sc->name[n]);
     if (memcmp(&before, sc, sizeof before) != 0)
@@ -885,7 +950,8 @@ int rig_favorite_of(const struct rig *r, int slot, const char *name, struct favo
     out->menu = s->menu;
     out->index = s->index;
     out->id = s->id;
-    out->n = PRESET_KNOBS < FAV_KNOBS ? PRESET_KNOBS : FAV_KNOBS;
+    _Static_assert(PRESET_KNOBS <= FAV_KNOBS, "a favorite holds every word of a slot");
+    out->n = (uint8_t)preset_slot_words(s);
     for (int i = 0; i < out->n; i++)
         out->knob[i] = s->knobs[i];
     for (int k = 0, count = rig_param_count(r, slot); k < count; k++) {
@@ -1062,7 +1128,7 @@ int rig_replace(struct rig *r, int slot, int menu, int index)
     s->menu = (int8_t)menu;
     s->index = (int16_t)index;
     s->id = item.id;
-    load_defaults(&item, s->menu, s->knobs);
+    load_defaults(&item, s);
     if (before.slot[slot].menu == menu)
         revalidate(r, slot, &item);
     auto_cab(r, slot, &item);
@@ -1096,7 +1162,7 @@ int rig_insert(struct rig *r, int pos, int menu, int index)
     s->menu = (int8_t)menu;
     s->index = (int16_t)index;
     s->id = item.id;
-    load_defaults(&item, s->menu, s->knobs);
+    load_defaults(&item, s);
     p->route.cell[slot] = -1;               /* goes into the lane of the block before it (route_fit) */
     scene_all(r, slot, 1);
     for (int i = p->count; i > pos; i--)
@@ -1173,7 +1239,7 @@ int rig_place(struct rig *r, int cell, int menu, int index)
     s->menu = (int8_t)menu;
     s->index = (int16_t)index;
     s->id = item.id;
-    load_defaults(&item, s->menu, s->knobs);
+    load_defaults(&item, s);
     p->route.cell[slot] = (int8_t)cell;
     scene_all(r, slot, 1);
     route_apply_order(p);
@@ -1350,7 +1416,6 @@ int rig_store_global(struct rig *r)
 
 int rig_swap(struct rig *r, int index)
 {
-    static struct preset other SDRAM_BSS;
     int from = r->index;
     if (index < 0 || index >= PRESET_COUNT || index == from)
         return -1;
