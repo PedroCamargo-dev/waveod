@@ -729,16 +729,18 @@ choose an action first). The switch below is the same setting on the action's ow
 Firmware from before this option ignores these actions, and a preset saved there loses them. So does saving the controls
 in waveod Studio 0.6.0 or earlier.
 
+A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below, whatever the
+value.
+
 #### A controller that alternates between 127 and 0
 
 Some controllers send 127 at one press and 0 at the next. To flip a block at every press, whatever state the preset
 starts it in, give the CC two actions on that block, both with `Toggle` on: one with `CC value` 127, the other with 0.
+If the block already has an action at `All` there, change that one to 127 and add only the one at 0: left at `All`, it
+would flip the block back at each 127.
 
 Not for a button that sends 127 when pressed and 0 when let go: the block would flip twice at each press. For that
 one, a single action with `Toggle` on, at `All`, is enough.
-
-A CC with actions, in this preset or in every preset, does what they say instead of its fixed job below, whatever the
-value.
 
 ### Fixed MIDI messages
 

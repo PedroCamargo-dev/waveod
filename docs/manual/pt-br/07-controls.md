@@ -737,17 +737,18 @@ diferentes, então escolha uma ação antes). A chave abaixo é o mesmo ajuste n
 Um firmware anterior a esta opção ignora essas ações, e um preset salvo nele as perde. Salvar os controles no waveod
 Studio 0.6.0 ou anterior também as apaga.
 
+Um CC com ações, neste preset ou em todos os presets, faz o que elas dizem em vez da função fixa dele, descrita
+abaixo, em qualquer valor.
+
 #### Um controlador que alterna entre 127 e 0
 
 Alguns controladores mandam 127 em uma pisada e 0 na seguinte. Para inverter um bloco a cada pisada, seja qual for o
 estado em que o preset o deixa, dê ao CC duas ações nesse bloco, as duas com o `Toggle` ligado: uma com `CC value` 127,
-a outra com 0.
+a outra com 0. Se o bloco já tem ali uma ação em `All`, mude essa para 127 e acrescente só a de 0: deixada em `All`, ela
+inverteria o bloco de volta a cada 127.
 
 Não serve para um botão que manda 127 ao pisar e 0 ao soltar: o bloco se inverteria duas vezes a cada pisada. Para
 esse, basta uma ação com o `Toggle` ligado, em `All`.
-
-Um CC com ações, neste preset ou em todos os presets, faz o que elas dizem em vez da função fixa dele, descrita
-abaixo, em qualquer valor.
 
 ### Mensagens MIDI fixas
 
