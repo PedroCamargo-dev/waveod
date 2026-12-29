@@ -36,6 +36,8 @@ check(R.split_sysex(A + B[:2]) == ([A], B[:2]), 'a message still arriving is kep
 check(R.split_sysex(B[:2] + B[2:]) == ([B], b''), 'and completed by the next read')
 check(R.split_sysex(b'\xf0\x01' + A) == ([A], b''), 'a message cut short does not spoil the next')
 check(R.split_sysex(b'\x01\x02') == ([], b''), 'noise does not pile up')
+check(R.split_sysex(A[:2] + b'\xf8' + A[2:] + B[:1] + b'\xf8\xfe' + B[1:3]) == ([A], B[:3]),
+      'the pedal\'s clock in the middle of a message is taken out')
 
 
 class Lib:
@@ -61,6 +63,13 @@ def port(*answers):
     return p
 
 
+pauses = []
+R.time = type('Time', (), dict(monotonic=staticmethod(lambda: 0), sleep=staticmethod(pauses.append)))
+p = port(4, 4)
+p.send(A)
+p.gap = 0                                       # as usb/fastupdate.py does for its data
+p.send(A)
+check(pauses == [R.GAP], 'a pause after a message, none while the fast update sends')
 p = port(2, -errno.EAGAIN, 2)
 p.send(A)
 check(p.lib.sent == A, 'a full buffer: the rest goes after')

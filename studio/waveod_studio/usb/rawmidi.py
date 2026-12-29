@@ -15,8 +15,11 @@ from ..i18n import tr
 from .htmidi import PortError, _pick
 
 NONBLOCK = 2                                    # SND_RAWMIDI_NONBLOCK: a port in use answers EBUSY, it does not wait
-GAP_S = 0.002                                   # the bootloader drops a message on the heels of another
+GAP = 0.002                                     # after a message: the bootloader drops one on the heels of another
 SEND_S = 2.0
+ROOM = 65536                                    # bytes of input the kernel keeps for us. Its own 4096 are gone in 10 ms of a
+                                                # large answer, and what does not fit is lost
+REAL_TIME = bytes(range(0xF8, 0x100))           # MIDI clock and the like: one byte, also in the middle of a SysEx
 _lib = None
 
 
@@ -29,6 +32,10 @@ def _asound():
         lib.snd_rawmidi_read.argtypes = lib.snd_rawmidi_write.argtypes = [vp, vp, size]
         lib.snd_rawmidi_read.restype = lib.snd_rawmidi_write.restype = ctypes.c_ssize_t
         lib.snd_rawmidi_drain.argtypes = lib.snd_rawmidi_close.argtypes = [vp]
+        lib.snd_rawmidi_params_malloc.argtypes = [ctypes.POINTER(vp)]
+        lib.snd_rawmidi_params_current.argtypes = lib.snd_rawmidi_params.argtypes = [vp, vp]
+        lib.snd_rawmidi_params_set_buffer_size.argtypes = [vp, vp, size]
+        lib.snd_rawmidi_params_free.argtypes, lib.snd_rawmidi_params_free.restype = [vp], None
         _lib = lib
     return _lib
 
@@ -51,7 +58,9 @@ def list_ports():
 
 
 def split_sysex(data):
-    """(the whole SysEx messages in `data`, the start of one still arriving); anything else is dropped"""
+    """(the whole SysEx messages in `data`, the start of one still arriving); anything else is dropped, also from
+    inside a message: the pedal's clock (MIDI > Send clock) comes between any two bytes of an answer"""
+    data = data.translate(None, REAL_TIME)
     msgs = re.findall(rb'\xf0[^\xf0\xf7]*\xf7', data)
     rest = data[data.rfind(b'\xf7') + 1:]
     at = rest.rfind(b'\xf0')
@@ -64,6 +73,8 @@ def _failed(call, code):
 
 class Port:
     """SysEx in/out on the pedal's USB-MIDI port (ALSA rawmidi)"""
+
+    gap = GAP                                   # 0 while the fast update sends its data: waveod needs no pause
 
     def __init__(self, want=None):
         self.hin = self.hout = None
@@ -78,6 +89,17 @@ class Port:
         if r < 0:
             raise _failed('snd_rawmidi_open', r)
         self.hin, self.hout = hin, hout
+        self._more_room()
+
+    def _more_room(self):
+        """ROOM for the input; where ALSA refuses, the port works with what it has"""
+        lib, p = self.lib, ctypes.c_void_p()
+        if lib.snd_rawmidi_params_malloc(ctypes.byref(p)) < 0:
+            return
+        if lib.snd_rawmidi_params_current(self.hin, p) >= 0 and \
+                lib.snd_rawmidi_params_set_buffer_size(self.hin, p, ROOM) >= 0:
+            lib.snd_rawmidi_params(self.hin, p)
+        lib.snd_rawmidi_params_free(p)
 
     def send(self, sysex):
         data, until = bytes(sysex), time.monotonic() + SEND_S
@@ -94,7 +116,8 @@ class Port:
         r = self.lib.snd_rawmidi_drain(self.hout)           # on the wire before the pause
         if r < 0:
             raise _failed('snd_rawmidi_drain', r)
-        time.sleep(GAP_S)
+        if self.gap:
+            time.sleep(self.gap)
 
     def receive(self):
         """complete SysEx messages received so far"""
