@@ -429,7 +429,7 @@ class MethodRouter(
 
     private fun cloneKind(kind: Int) = when (kind) {
         0 -> "py.empty"; 1 -> "py.clone_original"; 2 -> "py.clone_nam"
-        3 -> "py.clone_nam48"; 4 -> "py.clone_broken"; else -> "?"
+        3 -> "py.clone_nam48"; 4 -> "py.clone_broken"; 5 -> "py.clone_long"; else -> "?"
     }
 
     private fun writeCloneFit(a: JsonArray) {

@@ -90,6 +90,8 @@ object GlobalSet {
         )),
         Card("screen", "Tela", listOf(
             row("brightness", "Brilho", Ctl.Range("%")),
+            row("boot_anim_off", "Animação de inicialização", Ctl.Switch("Sem animação", "Com animação")),
+            row("stomp_view", "Tela Stomp", Ctl.Choice(listOf("Cartões", "Cartões + selos", "Cadeia"))),
             row("standby", "Desligar a tela", Ctl.Picker(listOf(
                 0 to "Nunca", 60 to "1 min", 300 to "5 min", 600 to "10 min", 1800 to "30 min", 3600 to "1 hora",
             )), "Sem tocar em nada por esse tempo, o backlight apaga"),

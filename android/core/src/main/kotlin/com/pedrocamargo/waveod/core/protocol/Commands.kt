@@ -55,6 +55,8 @@ object Commands {
     const val TCAP_READ = 0x1F000035
     const val TCAP_WRITE = 0x1F000036
     const val TCAP_DELETE = 0x1F000037
+    const val CAPTURE_REC = 0x1F00002D    // protocol 28: a device through FX SEND -> FX RETURN (wv_capture_msgs.c)
+    const val LEVELS = 0x1F00002E          // protocol 29: what each block does to the level (wv_levels_msgs.c)
 
     const val EDIT_PARAM = 0
     const val EDIT_ON = 1
@@ -82,7 +84,7 @@ object Commands {
     const val EDITED = 0xFFFF
 
     const val NEEDS = 8
-    const val CLONE_SLOTS = 20
+    const val CLONE_SLOTS = 33
     const val IR_SLOTS = 20
     const val METERS_PROTOCOL = 21
     const val EQ_PROFILES_PROTOCOL = 25

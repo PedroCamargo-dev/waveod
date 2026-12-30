@@ -135,6 +135,7 @@ set(WAVEOD_APP_SOURCES
     ui/screens/scr_latency.c
     ui/screens/scr_utils.c
     ui/screens/scr_capture.c
+    ui/screens/scr_capture_job.c
     ui/screens/scr_exp_cal.c
     ui/screens/scr_presets.c
     ui/screens/scr_bank.c

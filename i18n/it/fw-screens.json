@@ -419,6 +419,7 @@
   "fw.menu.utils_sub": "4 strumenti",
   "fw.utils.title": "Utilità",
   "fw.utils.capture": "Cattura",
+  "fw.utils.capture_device": "Cattura dispositivo",
   "fw.utils.slots_used": "%d di %d usati",
   "fw.capture.title": "Cattura",
   "fw.capture.slot": "Clone %d",

@@ -74,6 +74,7 @@ static const struct screen *const screens[SCR_COUNT] = {
     [SCR_MODS] = &screen_mods,
     [SCR_BANK] = &screen_bank,
     [SCR_CAPTURE] = &screen_capture,
+    [SCR_CAPTURE_JOB] = &screen_capture_job,
     [SCR_VOLUMES] = &screen_volumes,
     [SCR_UTILS] = &screen_utils,
     [SCR_CAPTURE] = &screen_capture,

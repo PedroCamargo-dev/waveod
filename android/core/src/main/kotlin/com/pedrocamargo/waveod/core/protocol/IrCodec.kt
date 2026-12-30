@@ -27,7 +27,7 @@ object IrCodec {
     const val FS_MAGIC = 0x5AFA
     const val CLONE_FS_BASE = 0x40A000
     const val CLONE_FS_SIZE = 0x36000
-    const val CLONE_SLOTS = 20
+    const val CLONE_SLOTS = 33
     const val CLONE_DATA = 0x2000
 
     data class Wav(val rate: Int, val channels: Int, val bits: Int, val fmt: String, val frames: Int, val samples: List<Double>)

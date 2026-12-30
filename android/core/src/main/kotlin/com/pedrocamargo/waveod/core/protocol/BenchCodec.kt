@@ -15,7 +15,7 @@ import kotlinx.serialization.json.put
  * playing, each slot timed in the audio interrupt) and the bench (one effect on its own).
  */
 object BenchCodec {
-    const val KNOBS = 15
+    const val KNOBS = 32
     const val HEAD = 68 + 4 * KNOBS
     const val FS = 44100
     const val FRAMES = 64

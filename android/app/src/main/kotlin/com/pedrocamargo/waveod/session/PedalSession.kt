@@ -144,6 +144,10 @@ class PedalSession(
     fun eqProfiles(op: Int = 0, profile: Int = 0, name: String? = null): JsonObject =
         call { it.eqProfiles(op, profile, name) }
     fun meters(): JsonObject = call { it.meters() }
+    fun levels(): com.pedrocamargo.waveod.core.protocol.LevelsCodec.Reading = call { it.levels() }
+    fun captureBook(slot: Int, cab: Int, name: String): Int = call { it.captureBook(slot, cab, name) }
+    fun captureStatus(): com.pedrocamargo.waveod.core.protocol.CaptureStatus = call { it.captureStatus() }
+    fun captureCancel() = call { it.captureCancel() }
     override fun drums(): JsonObject = call { it.drums() }
     override fun drumPattern(place: Int): JsonObject = call { it.drumPattern(place) }
     override fun drumPlay(place: Int?, on: Boolean): JsonObject = call { it.drumPlay(place, on) }

@@ -114,8 +114,8 @@ private fun JsonObject.jArr(k: String): JsonArray = (this[k] as? JsonArray) ?: J
 private fun pretty(key: String): String =
     key.replace('_', ' ').replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 
-private fun kindText(kind: Int) = when (kind) {
-    0 -> "vazio"; 1 -> "Clone original"; 2 -> "NAM 44,1 kHz"; 3 -> "NAM 48 kHz"; 4 -> "captura quebrada"
+internal fun kindText(kind: Int) = when (kind) {
+    0 -> "vazio"; 1 -> "Clone original"; 2 -> "NAM 44,1 kHz"; 3 -> "NAM 48 kHz"; 4 -> "captura quebrada"; 5 -> "Clone longo"
     else -> "?"
 }
 

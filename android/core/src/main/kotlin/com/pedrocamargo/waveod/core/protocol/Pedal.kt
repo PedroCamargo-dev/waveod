@@ -354,8 +354,8 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
         "a4" to 32, "tuner_mute" to 33, "tuner_strobe" to 34,
         "brightness" to 35, "cursor" to 36, "cab_original" to 37, "spill" to 38, "scene_manual" to 39,
         "language" to 40, "cpu_clock" to 41, "scene_view" to 42,
-        "master_out" to 44, "eq_profile" to 45, "eq_outs" to 46,
-        "cpu_temp" to 48, "cpu_temp_max" to 49, "cpu_temp_min" to 50,
+        "master_out" to 44, "eq_profile" to 45, "eq_outs" to 46, "boot_anim_off" to 47,
+        "cpu_temp" to 48, "cpu_temp_max" to 49, "cpu_temp_min" to 50, "stomp_view" to 51,
         "vol_return" to 97, "vol_out_l" to 99, "vol_out_r" to 100, "vol_send" to 101,
     )
     private val settingNames = settingIds.entries.associate { it.value to it.key }
@@ -693,7 +693,7 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
 
 
     // ------------------------------------------------------------------ Clone slots and user IRs
-    private val cloneKinds = listOf("py.empty", "py.clone_original", "py.clone_nam", "py.clone_nam48", "py.clone_broken")
+    private val cloneKinds = listOf("py.empty", "py.clone_original", "py.clone_nam", "py.clone_nam48", "py.clone_broken", "py.clone_long")
 
     fun clones(): JsonArray {
         val r = request(Commands.CLONES)
@@ -1051,4 +1051,57 @@ class Pedal(val transport: Transport, val timeoutMs: Long = 4000) {
             )
         }
     }
+
+    // ------------------------------------------------------------------ Levels (protocol 29)
+    /** what each block of the edited preset does to the level (wv_levels_msgs.c) */
+    fun levels(): LevelsCodec.Reading = LevelsCodec.decode(request(Commands.LEVELS))
+
+    // ------------------------------------------------------------------ Device capture (protocol 28)
+    /**
+     * Book a capture into Clone slot [slot] (wv_capture_msgs.c op 5): the test signal out of FX SEND, the
+     * device's answer recorded from FX RETURN, the analysis and the tuning, the slot written. [cab] = the
+     * device includes a cabinet. [dev] = a Clone capture to play as the device instead of FX SEND / RETURN
+     * (null: the device in the FX loop), [latency] its delay in samples. Returns 0, or -1 when one is running.
+     */
+    fun captureBook(slot: Int, cab: Int, name: String, dev: ByteArray? = null, latency: Int = 0): Int {
+        if (slot !in 0 until Commands.CLONE_SLOTS) throw PedalError("invalid Clone slot: $slot")
+        val size = dev?.size ?: 0
+        val payload = ByteBuffer.allocate(40 + size).order(ByteOrder.LITTLE_ENDIAN)
+        payload.putInt(5).putInt(slot).putInt(cab).putInt(latency).putInt(size)
+        payload.put(name.toByteArray(Charsets.ISO_8859_1).copyOf(20))
+        if (dev != null) payload.put(dev)
+        val r = request(Commands.CAPTURE_REC, payload.array(), timeoutMs = 10000)
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        return if (r.size >= 8) b.getInt(4) else -1
+    }
+
+    /** the running capture's status (op 6): stage, result, slot, permille, ms, latency, match, peak, checks, tuned */
+    fun captureStatus(): CaptureStatus {
+        val r = request(Commands.CAPTURE_REC, ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(6).array())
+        if (r.size < 68) throw PedalError("capture status is cut")
+        val b = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        return CaptureStatus(
+            stage = b.getInt(4), result = b.getInt(8), slot = b.getInt(12),
+            permille = b.getInt(16), ms = b.getInt(20).toLong() and 0xFFFF_FFFFL,
+            latency = b.getInt(24), match = b.getFloat(28), peakDb = b.getFloat(32),
+            checkBefore = b.getFloat(36), checkAfter = b.getFloat(40), tuned = b.getInt(44),
+        )
+    }
+
+    /** stop the running capture (op 7); the slot is left as it was */
+    fun captureCancel() {
+        request(Commands.CAPTURE_REC, ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(7).array())
+    }
+}
+
+/** the running device capture's status (protocol 28, op 6; app/capture_job.h enum cj_stage) */
+data class CaptureStatus(
+    val stage: Int, val result: Int, val slot: Int, val permille: Int, val ms: Long,
+    val latency: Int, val match: Float, val peakDb: Float,
+    val checkBefore: Float, val checkAfter: Float, val tuned: Int,
+) {
+    val running: Boolean get() = stage in 1..5
+    val done: Boolean get() = stage == 6
+    val failed: Boolean get() = stage == 7
+    val cancelled: Boolean get() = stage == 8
 }

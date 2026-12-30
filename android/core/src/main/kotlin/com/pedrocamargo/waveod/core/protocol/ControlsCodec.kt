@@ -35,7 +35,7 @@ object ControlsCodec {
     const val CF_ORDER = 1; const val CF_PC = 2; const val CF_ALT = 4
     const val WHEN_ALT = 0x80
     const val CONTROL_MAX = 48; const val LABEL_LEN = 8
-    const val SLOTS = 12; const val KNOBS = 15
+    const val SLOTS = 12; const val KNOBS = 32
     const val TAG = 11
 
     data class Link(

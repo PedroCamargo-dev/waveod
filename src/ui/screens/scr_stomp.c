@@ -10,7 +10,6 @@
  * selected on the chain, or the key's links (CONTROLES) when it has no block.
  */
 #include "model/control.h"
-#include "model/settings.h"
 #include "ui/footswitch.h"
 #include "ui/i18n.h"
 #include "ui/leds.h"
@@ -41,8 +40,6 @@ static struct {
     struct home_card bank[2];
     struct home_card keys[4];
 } s SDRAM_BSS;
-
-static const char *const keys[4] = { "A", "B", "C", "D" };
 
 /* a card is its footswitch: tap = step on it, hold = its detail (the block's edit screen, else the key's links) */
 static void on_card(struct ui_ctx *ui, const struct gesture *g)

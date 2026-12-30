@@ -23,15 +23,15 @@
 
 #define GRID_Y    (UI_TOPBAR_H + 8)
 #define GRID_GAP  8
-#define CARDS     4
+#define CARDS     5
 #define CARD_W    ((UI_W - 2 * UI_GUTTER - GRID_GAP) / 2)
-#define CARD_H    ((UI_H - 10 - GRID_Y - GRID_GAP) / 2)
+#define CARD_H    ((UI_H - 10 - GRID_Y - 2 * GRID_GAP) / 3)
 #define RING      2
 #define IN_X      12
 #define IN_Y      12
 #define LH_12     14
 
-enum { U_LOOPER, U_DRUMS, U_CAPTURE, U_LATENCY };
+enum { U_LOOPER, U_DRUMS, U_CAPTURE, U_CAPTURE_JOB, U_LATENCY };
 
 static const struct {
     uint16_t name;
@@ -41,6 +41,7 @@ static const struct {
     [U_LOOPER] = { MSG_FSKEYS_FN_LOOPER, &icon_m_looper, SCR_LOOPER },
     [U_DRUMS] = { MSG_FSKEYS_FN_DRUM, &icon_m_drum, SCR_DRUM },
     [U_CAPTURE] = { MSG_UTILS_CAPTURE, &icon_m_capture, SCR_CAPTURE },
+    [U_CAPTURE_JOB] = { MSG_UTILS_CAPTURE_DEVICE, &icon_m_capture, SCR_CAPTURE_JOB },
     [U_LATENCY] = { MSG_LATENCY_SCR_TITLE, &icon_g_latency, SCR_LATENCY },
 };
 
@@ -77,8 +78,8 @@ static void create(struct ui_ctx *ui, lv_obj_t *root)
         lv_obj_set_pos(s.icon[i], IN_X - RING - 1, IN_Y - RING - 1);
         s.name[i] = theme_label(c, &font_value_20, C_PRIMARY, 0);
         lv_label_set_long_mode(s.name[i], LV_LABEL_LONG_DOT);
-        lv_obj_set_size(s.name[i], CARD_W - 2 * IN_X, lv_font_get_line_height(&font_value_20));
-        lv_obj_set_pos(s.name[i], IN_X - RING, CARD_H - RING - IN_Y - LH_12 - 4 - lv_font_get_line_height(&font_value_20));
+        lv_obj_set_size(s.name[i], CARD_W - 2 * IN_X - 30, lv_font_get_line_height(&font_value_20));
+        lv_obj_set_pos(s.name[i], IN_X - RING + 30, CARD_H - RING - IN_Y - LH_12 - 4 - lv_font_get_line_height(&font_value_20));
         s.sub[i] = theme_label(c, &font_label_14, C_SECOND, 0);
         theme_one_line(s.sub[i], CARD_W - 2 * IN_X);
         lv_obj_set_pos(s.sub[i], IN_X - RING, CARD_H - RING - IN_Y - LH_12);

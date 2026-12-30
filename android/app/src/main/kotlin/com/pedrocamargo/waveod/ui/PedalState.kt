@@ -27,6 +27,8 @@ enum class WvScreen(val titleKey: String, val tabKey: String) {
     Grid("title.grade", "tab.grade"), Presets("title.presets", "tab.presets"),
     Effects("title.effects", "tab.effects"), Nam("title.nam", "tab.nam"), Irs("title.irs", "tab.irs"),
     Captures("title.captures", "tab.captures"),
+    Levels("title.levels", "tab.levels"),
+    DeviceCapture("title.device_capture", "tab.device_capture"),
     Drums("title.drums", "tab.drums"), Global("title.global", "tab.global"),
     Controls("title.controls", "tab.controls"), Perf("title.perf", "tab.perf"), Pedal("title.pedal", "tab.pedal"),
 }

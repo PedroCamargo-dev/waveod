@@ -17,7 +17,7 @@
 enum screen_id { SCR_PRESET, SCR_STOMP, SCR_CHAIN, SCR_BROWSE, SCR_SAVE, SCR_NAME, SCR_TUNER, SCR_SETTINGS,
                  SCR_EQ, SCR_ASSIGN, SCR_LOOPER, SCR_DRUM, SCR_SCENE, SCR_CONTROLS,
                  SCR_LINK, SCR_CONTROL_MAP, SCR_TARGET, SCR_LATENCY, SCR_MIC, SCR_EXP_CAL, SCR_PRESETS, SCR_MENU,
-                 SCR_MODS, SCR_BANK, SCR_CAPTURE, SCR_VOLUMES, SCR_UTILS, SCR_LEVELS, SCR_COUNT };
+                 SCR_MODS, SCR_BANK, SCR_CAPTURE, SCR_CAPTURE_JOB, SCR_VOLUMES, SCR_UTILS, SCR_LEVELS, SCR_COUNT };
 
 /* what the footswitches do: the preset's preset group, its stomp group, or the scenes (footswitch.c) */
 enum fs_mode { FS_MODE_PRESET, FS_MODE_STOMP, FS_MODE_SCENE };
@@ -97,7 +97,8 @@ struct screen {
 extern const struct screen screen_preset, screen_stomp, screen_chain, screen_browse, screen_save,
     screen_name, screen_tuner, screen_settings, screen_eq, screen_assign, screen_looper, screen_drum, screen_scene,
     screen_controls, screen_link, screen_control_map, screen_target, screen_latency, screen_mic, screen_exp_cal,
-    screen_presets, screen_menu, screen_mods, screen_bank, screen_capture, screen_volumes, screen_utils, screen_levels;
+    screen_presets, screen_menu, screen_mods, screen_bank, screen_capture, screen_capture_job, screen_volumes,
+    screen_utils, screen_levels;
 
 /* The capture wizard's mode (enum capture_mode): the one it was last used in. The settings screen's TONE CAPTURE
    row shows it (the row opens the Mode page, which starts there). */
