@@ -48,6 +48,7 @@
   "studio.global.tuner_mute": "Tuner-Audio",
   "studio.global.muted": "Stumm",
   "studio.global.tuner_display": "Anzeige",
+  "studio.global.tuner_strum": "Sechs-Saiten-Ansicht",
   "studio.global.needle": "Nadel",
   "studio.global.card_usb": "USB-Audio",
   "studio.global.usb_mode": "Kanäle",

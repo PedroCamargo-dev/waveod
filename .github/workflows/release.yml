@@ -417,8 +417,6 @@ jobs:
 
   attach:
     needs: [firmware, studio-macos, linux, android, tests]
-  attach:
-    needs: [firmware, studio-macos, linux, android, tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

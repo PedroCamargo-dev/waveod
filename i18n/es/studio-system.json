@@ -48,6 +48,7 @@
   "studio.global.tuner_mute": "Audio del afinador",
   "studio.global.muted": "Silenciado",
   "studio.global.tuner_display": "Visualización",
+  "studio.global.tuner_strum": "Vista de seis cuerdas",
   "studio.global.needle": "Aguja",
   "studio.global.card_usb": "Audio USB",
   "studio.global.usb_mode": "Canales",

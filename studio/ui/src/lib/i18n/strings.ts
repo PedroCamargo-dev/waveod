@@ -1781,6 +1781,7 @@ export type MsgKey =
   | 'global.tuner_mute'
   | 'global.muted'
   | 'global.tuner_display'
+  | 'global.tuner_strum'
   | 'global.needle'
   | 'global.card_usb'
   | 'global.usb_mode'
@@ -3863,6 +3864,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.tuner_mute": "Tuner audio",
     "global.muted": "Muted",
     "global.tuner_display": "Display",
+    "global.tuner_strum": "Six-string view",
     "global.needle": "Needle",
     "global.card_usb": "USB audio",
     "global.usb_mode": "Channels",
@@ -5944,6 +5946,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.tuner_mute": "Som ao afinar",
     "global.muted": "Mudo",
     "global.tuner_display": "Visor",
+    "global.tuner_strum": "Visão das seis cordas",
     "global.needle": "Agulha",
     "global.card_usb": "Áudio USB",
     "global.usb_mode": "Canais",
@@ -8025,6 +8028,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.tuner_mute": "Audio del afinador",
     "global.muted": "Silenciado",
     "global.tuner_display": "Visualización",
+    "global.tuner_strum": "Vista de seis cuerdas",
     "global.needle": "Aguja",
     "global.card_usb": "Audio USB",
     "global.usb_mode": "Canales",
@@ -10106,6 +10110,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.tuner_mute": "Tuner-Audio",
     "global.muted": "Stumm",
     "global.tuner_display": "Anzeige",
+    "global.tuner_strum": "Sechs-Saiten-Ansicht",
     "global.needle": "Nadel",
     "global.card_usb": "USB-Audio",
     "global.usb_mode": "Kanäle",
@@ -12187,6 +12192,7 @@ export const STRINGS: Record<Lang, Record<MsgKey, string>> = {
     "global.tuner_mute": "Audio dell'accordatore",
     "global.muted": "Muto",
     "global.tuner_display": "Visualizzazione",
+    "global.tuner_strum": "Vista sei corde",
     "global.needle": "Lancetta",
     "global.card_usb": "Audio USB",
     "global.usb_mode": "Canali",
