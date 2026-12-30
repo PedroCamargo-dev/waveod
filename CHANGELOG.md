@@ -2,7 +2,12 @@
 
 waveod's versions (semantic versioning, see [docs/releasing.md](docs/releasing.md)).
 
-## Unreleased
+## v0.6.80
+
+**The upstream work is in, on the fork's UI, with the device capture screen and the Android app brought up to
+the firmware.** The Stomp screen stays the fork's cards; the device capture (Utilities) records a device in the
+FX loop into a Clone slot. The Android app now has 33 clone slots, 32 knobs, the `boot_anim_off` and `stomp_view`
+settings, and its own Levels and Device capture screens.
 
 **The upstream work (origin/main 827c7b9b) is in**, on the fork's UI. Volumes for every jack and what the MASTER
 knob turns (L = R, L + R, L, R, Send; the hold survives a power cycle); ten output EQ profiles and the outputs the

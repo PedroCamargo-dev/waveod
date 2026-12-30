@@ -2,7 +2,12 @@
 
 As versões do waveod (versionamento semântico). A versão em inglês, CHANGELOG.md, é a original.
 
-## Não lançado
+## v0.6.80
+
+**v0.6.80: o trabalho do upstream entrou, sobre a UI do fork, com a tela de captura de dispositivo e o app Android
+alinhado ao firmware.** A tela de Stomp continua sendo a de cartões do fork; a captura de dispositivo (Utilitários)
+grava um equipamento no loop FX num slot de Clone. O app Android agora tem 33 slots de Clone, 32 knobs, os
+ajustes `boot_anim_off` e `stomp_view`, e as telas próprias de Níveis e Captura de dispositivo.
 
 **O trabalho do upstream (origin/main 827c7b9b) entrou**, sobre a UI do fork. Volumes para cada jack e o que o knob
 MASTER controla (L = R, L + R, L, R, Send; o hold sobrevive ao desligar); dez perfis de EQ de saída e as saídas em
@@ -125,8 +130,6 @@ Duas pistas é um ramal entre os dois ◆, com uma `Position` nos cartões dos k
   (o décimo, o décimo primeiro), ela abre uma coluna por vez (até doze) e os blocos mantêm as pistas e a ordem.
   Fica gravado nos próprios bytes do roteamento, então um preset salvo com a grade mais larga abre do mesmo jeito.
 - A grade do Studio, o app Android e o manual seguem o mesmo desenho.
-
-## Unreleased
 
 Captura de timbre: a pedaleira mede um equipamento e guarda o que mediu, em quatro modos e com 50 memórias dela.
 
