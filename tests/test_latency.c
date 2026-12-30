@@ -113,7 +113,7 @@ static void cable(struct sim *s, int route)
 
 static void test_find(void)
 {
-    static float ref[512], x[4096];
+    static float ref[512], x[2048];
     double ph = 0;
     for (int i = 0; i < 512; i++) {
         double t = i / 511.0;
@@ -123,10 +123,10 @@ static void test_find(void)
     memset(x, 0, sizeof x);
     for (int i = 0; i < 512; i++)
         x[200 + i] = -0.25f * ref[i];
-    float m, lag = latency_find(ref, 512, x, 4096, &m);
+    float m, lag = latency_find(ref, 512, x, 2048, &m);
     CHECK(fabsf(lag - 200) < 0.01f && m > 0.99f, "lag %g match %g", lag, m);
     memset(x, 0, sizeof x);
-    float lag2 = latency_find(ref, 512, x, 4096, &m);
+    float lag2 = latency_find(ref, 512, x, 2048, &m);
     CHECK(lag2 < 0 && m == 0, "silence: lag %g match %g", lag2, m);
 }
 

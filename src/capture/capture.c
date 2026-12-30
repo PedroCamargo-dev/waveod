@@ -15,6 +15,7 @@
 #include "capture/capture.h"
 #include "capture/fit.h"
 #include "capture/fit_math.h"
+#include "platform/sdram.h"
 #include "platform/sdram_code.h"
 
 /* ------------------------------------------------------------------ the heap */
@@ -326,7 +327,7 @@ int capture_slot(const uint8_t *blob, uint8_t *slot)
         return -1;
     int32_t keep = (int32_t)SLOT_FLOATS - len_a;
     keep = len_b < keep ? len_b : keep;
-    static uint8_t out[CAPTURE_BLOB];       /* the whole record: the CRC runs to its end */
+    static uint8_t out[CAPTURE_BLOB] SDRAM_BSS;       /* the whole record: the CRC runs to its end */
     memset(out, 0, sizeof out);
     memcpy(out, "WVCL", 4);
     memcpy(out + 0x14, blob + 0x14, 0x68 - 0x14);   /* the data's size, the IIRs */

@@ -17,7 +17,7 @@
 extern const struct wvfx_desc clone_fast_block;     /* blocks/clone/clone_fast.c */
 
 #define SLOT_BYTES  0x2000u
-#define STATE_BYTES (80u * 1024u)           /* clone_fast_block's state, 36 KB */
+#define STATE_BYTES (40u * 1024u)           /* clone_fast_block's state, 36 KB */
 #define CHAIN_WORD  980586112.0f            /* a chain sample of 1.0 in a converter word (audio_engine.c) */
 
 static struct {

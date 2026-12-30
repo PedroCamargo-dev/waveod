@@ -16,7 +16,7 @@
 
 struct chain;
 
-#define SCOPE_RING   8192                       /* samples per ring (186 ms) */
+#define SCOPE_RING   4096                       /* samples per ring (93 ms) */
 #define SCOPE_OFF    (-1)
 #define SCOPE_PRESET (-2)
 #define SCOPE_EQ     (-3)

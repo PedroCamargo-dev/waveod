@@ -13,7 +13,7 @@
 #include <string.h>
 
 /* What IR / capture engines read when their slot has no data (the original points at zeros too). */
-static uint8_t no_data[0x2400] __attribute__((aligned(8)));
+static uint8_t no_data[0x2400] SDRAM_BSS __attribute__((aligned(8)));
 
 static uint32_t no_data_addr(void)
 {

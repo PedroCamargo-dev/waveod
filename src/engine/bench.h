@@ -12,7 +12,7 @@
 #include "engine/chain.h"
 #include <stdint.h>
 
-#define BENCH_ELF_MAX    0x10000u        /* the largest module ELF sent over USB (stock: 23 KB, waveod's: 33 KB) */
+#define BENCH_ELF_MAX    0xE000u        /* the largest module ELF sent over USB (stock: 23 KB, waveod's: 33 KB) */
 #define BENCH_MAX_BLOCKS 2000            /* blocks measured at most (2.9 s of audio) */
 
 enum bench_source { BENCH_CATALOG = 0, BENCH_ELF = 1 };

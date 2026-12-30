@@ -340,7 +340,7 @@ static void clone_catalog(void)
           index == 29 && catalog_data(&cat, MENU_CLONE, 29) == ir_clone_data(&cat.irs, 29) &&
           catalog_data(&cat, MENU_CLONE, 29) == FLASH_CLONE_EXT + 5 * FLASH_CLONE_EXT_BLOCK,
           "a preset's id 0x0F00001D finds it and its data (%d)", index);
-    CHECK(catalog_item(&cat, MENU_CLONE, IR_CLONE_SLOTS, &it) != 0, "no item 34");
+    CHECK(catalog_item(&cat, MENU_CLONE, IR_CLONE_SLOTS + IR_TCAP_COUNT, &it) != 0, "no item 84");
 }
 
 /* ------------------------------------------------- the editor protocol's tone capture commands (editor/wv_tcap_msgs.c) */

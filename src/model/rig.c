@@ -12,6 +12,7 @@
 #include "platform/sdram.h"
 #include "platform/time.h"
 #include "ui/i18n.h"                       /* the notices */
+#include "platform/sdram_code.h"             /* last: main-loop code, not the audio path */
 #include <string.h>
 
 static int knob_param(const struct rig *r, int slot, int knob);

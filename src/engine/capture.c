@@ -43,7 +43,7 @@ static inline long lrint_f(float x)
 #define SWEEP_SECONDS  0.5f
 #define SWEEP_SAMPLES  22050                  /* 0.5 s at AUDIO_RATE; precomputed in the main loop */
 #define TAIL_SECONDS   0.6f
-#define RETURN_RING    16384                  /* 371 ms: the ISR writes, capture_poll deconvolves */
+#define RETURN_RING    8192                   /* 186 ms: the ISR writes, capture_poll deconvolves */
 #define DB_PER_LOG     8.685889638f           /* 20 / ln(10): an amplitude in dB */
 #define POW_DB_PER_LOG 4.342944819f           /* 10 / ln(10): a power ratio in dB */
 #define LN10_F         2.302585093f

@@ -41,8 +41,8 @@ enum latency_status {
                                                    the output DMA reads it (board/qme200/audio.c TX_SLACK), about 3
                                                    in the transmit FIFO */
 #define LAT_STIMULUS    512                     /* chirp length (samples) */
-#define LAT_CAPTURE     4096                    /* recorded from the chirp's start: the longest lag found is
-                                                   LAT_CAPTURE - LAT_STIMULUS (81 ms) */
+#define LAT_CAPTURE     2048                    /* recorded from the chirp's start: the longest lag found is
+                                                   LAT_CAPTURE - LAT_STIMULUS (69 ms) */
 
 struct latency_result {
     uint32_t seq;               /* bumped on every change */
