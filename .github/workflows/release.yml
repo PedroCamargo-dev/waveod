@@ -5,9 +5,11 @@
 #                                        and its own effects (tools/portfw.py; what the pedal runs)
 #   waveod-studio-vX.Y.Z-windows.zip     waveod Studio for Windows, no Python needed (tools/package_studio.py)
 #   waveod-studio-vX.Y.Z-macos.zip       the same for macOS (Apple silicon)
+#   waveod-studio-vX.Y.Z-macos-x86_64.zip the same for macOS (Intel)
 #   waveod-studio-vX.Y.Z-linux-x86_64.AppImage, -linux-amd64.deb, -linux-x86_64.rpm      the same for Linux
 #   fwports-vX.Y.Z-windows.zip           fwports, an app of its own, no Python needed (tools/package_fwports.py,
 #   fwports-vX.Y.Z-macos.zip             docs/fwports.md), for Windows and macOS
+#   fwports-vX.Y.Z-macos-x86_64.zip      the same for macOS (Intel)
 #   SHA256SUMS.txt
 # Runs when a release is published, or by hand for a tag (Actions > Release firmware > Run workflow). The Windows,
 # macOS and Linux jobs leave their files as artifacts; the last job checks them all and attaches them.
@@ -210,6 +212,69 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: macos
+          path: dist/*
+          if-no-files-found: error
+
+  # The same as studio-macos, on an Intel runner (macos-13): PyInstaller and clonefit build for the
+  # machine they run on, so this one is the x86_64 build. The Apple silicon job above keeps the plain
+  # -macos.zip name (site and studio/waveod_studio/updates.py look for it); this one is -macos-x86_64.zip.
+  studio-macos-intel:
+    runs-on: macos-13
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - name: This runner is Intel
+        run: test "$(uname -m)" = x86_64 || { echo "expected an x86_64 runner, got $(uname -m)"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          submodules: true
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: studio/ui/package-lock.json
+
+      - name: Python packages
+        run: python -m pip install pyinstaller==6.22.3 pywebview==6.2.1 sounddevice==0.5.6 unicorn==2.1.4 capstone==5.0.6 pillow certifi
+
+      - name: The tag is the version
+        run: |
+          python tools/version.py check
+          test "v$(head -n 1 VERSION | tr -d '[:space:]')" = "$TAG" || { echo "tag $TAG, but VERSION differs"; exit 1; }
+
+      - name: The pedal's MIDI on CoreMIDI
+        working-directory: studio
+        run: python -c "from waveod_studio.usb import htmidi; print(htmidi.Port.__module__, htmidi.list_ports())"
+
+      - name: NAM -> Clone converter
+        run: |
+          python tools/wvbuild.py clonefit
+          file out/clonefit/clonefit
+          otool -L out/clonefit/clonefit
+
+      - name: waveod Studio for macOS (Intel)
+        run: python tools/package_studio.py "dist/waveod-studio-$TAG-macos-x86_64.zip" --clonefit out/clonefit/clonefit
+
+      - name: fwports for macOS (Intel)
+        run: python tools/package_fwports.py "dist/fwports-$TAG-macos-x86_64.zip"
+
+      - name: The packaged fwports runs Capstone and Unicorn
+        run: |
+          mkdir -p work/smoke
+          ditto -x -k "dist/fwports-$TAG-macos-x86_64.zip" work/smoke
+          work/smoke/fwports/fwports.app/Contents/MacOS/fwports selftest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-x86_64
           path: dist/*
           if-no-files-found: error
 
@@ -416,7 +481,7 @@ jobs:
           done
 
   attach:
-    needs: [firmware, studio-macos, linux, android, tests]
+    needs: [firmware, studio-macos, studio-macos-intel, linux, android, tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

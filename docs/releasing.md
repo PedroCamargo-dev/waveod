@@ -48,11 +48,15 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
      It holds the NAM -> Clone converter, built with the static C++ runtime.
    - `waveod-studio-vX.Y.Z-macos.zip`: the same built on a macOS runner, an .app for Apple silicon with the
      pedal's MIDI on CoreMIDI.
+   - `waveod-studio-vX.Y.Z-macos-x86_64.zip`: the same built on an Intel macOS runner (`macos-13`), an .app
+     for Intel Macs. The plain `-macos.zip` stays the Apple silicon one (the site and the Studio's update
+     check look for it); the Intel one is the `-macos-x86_64.zip`.
    - `waveod-studio-vX.Y.Z-linux.zip`: the same for Linux (GTK 3 + WebKit2GTK).
    - `waveod-studio-vX.Y.Z-linux-x86_64.AppImage`, `-linux-amd64.deb`, `-linux-x86_64.rpm`: the same built on Ubuntu
      22.04 (glibc 2.35 or later), with Qt WebEngine for the window and the pedal's MIDI on ALSA.
-   - `fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`, `fwports-vX.Y.Z-linux.zip`: fwports as an app of
-     its own, without Python (`tools/package_fwports.py`, docs/fwports.md).
+   - `fwports-vX.Y.Z-windows.zip`, `fwports-vX.Y.Z-macos.zip`, `fwports-vX.Y.Z-macos-x86_64.zip`,
+     `fwports-vX.Y.Z-linux.zip`: fwports as an app of its own, without Python (`tools/package_fwports.py`,
+     docs/fwports.md). The plain `-macos.zip` is the Apple silicon build, `-macos-x86_64.zip` the Intel one.
    - `WaveOD_Mirror-vX.Y.Z.apk`: the Android Mirror app.
    - `waveod-studio-android-vX.Y.Z.apk`: the native Android app, the one that updates itself from the releases.
      It is signed with the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEYSTORE_PASSWORD` /

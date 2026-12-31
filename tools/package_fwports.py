@@ -17,6 +17,7 @@ from .ico to .icns). Work files go to work/fwports (git-ignored).
 """
 import argparse
 import os
+import platform
 import shutil
 import struct
 import subprocess
@@ -58,7 +59,7 @@ Turns the effects of a GP-200 (V1.8.2) or Matribox II / QME-100 (V1.3.0) update 
 modules for waveod, the open firmware for the Sonicake Matribox II Pro (QME-200). Each module is checked bit for bit
 against its original. Install the modules with waveod Studio's Effects tab (Install modules...).
 
-Drag fwports.app to Applications (or anywhere) and open it. No Python needed (macOS 11 or later, Apple silicon).
+Drag fwports.app to Applications (or anywhere) and open it. No Python needed (macOS 11 or later, {arch}).
 The app is not signed by a registered developer: the first time, right-click it > Open > Open (or allow it in
 System Settings > Privacy & Security). If macOS says the app is damaged, it is the quarantine flag of the download:
 run  xattr -dr com.apple.quarantine /path/to/fwports.app  once.
@@ -197,7 +198,8 @@ def main():
         os.makedirs(stage)
         os.rename(os.path.join(dist, NAME + '.app'), os.path.join(stage, NAME + '.app'))
         with open(os.path.join(stage, 'LEIA-ME.txt'), 'w', encoding='utf-8') as f:
-            f.write(README_MAC.format(version='v' + v))
+            f.write(README_MAC.format(version='v' + v,
+                                      arch='Apple silicon' if platform.machine() == 'arm64' else 'Intel'))
         if os.path.exists(out):
             os.remove(out)
         run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', stage, out])
