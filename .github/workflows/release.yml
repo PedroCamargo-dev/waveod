@@ -215,11 +215,11 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # The same as studio-macos, on an Intel runner (macos-13): PyInstaller and clonefit build for the
+  # The same as studio-macos, on an Intel runner (macos-15-intel): PyInstaller and clonefit build for the
   # machine they run on, so this one is the x86_64 build. The Apple silicon job above keeps the plain
   # -macos.zip name (site and studio/waveod_studio/updates.py look for it); this one is -macos-x86_64.zip.
   studio-macos-intel:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
