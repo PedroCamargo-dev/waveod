@@ -48,7 +48,7 @@ Everything happens in this repository (github.com/zxmarcos/waveod):
      It holds the NAM -> Clone converter, built with the static C++ runtime.
    - `waveod-studio-vX.Y.Z-macos.zip`: the same built on a macOS runner, an .app for Apple silicon with the
      pedal's MIDI on CoreMIDI.
-   - `waveod-studio-vX.Y.Z-macos-x86_64.zip`: the same built on an Intel macOS runner (`macos-13`), an .app
+   - `waveod-studio-vX.Y.Z-macos-x86_64.zip`: the same built on an Intel macOS runner (`macos-15-intel`), an .app
      for Intel Macs. The plain `-macos.zip` stays the Apple silicon one (the site and the Studio's update
      check look for it); the Intel one is the `-macos-x86_64.zip`.
    - `waveod-studio-vX.Y.Z-linux.zip`: the same for Linux (GTK 3 + WebKit2GTK).
