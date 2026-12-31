@@ -24,6 +24,7 @@ glibc of the one it was made on, or newer. Work files go to work/studio
 import argparse
 import ctypes.util
 import os
+import platform
 import shutil
 import struct
 import subprocess
@@ -63,8 +64,7 @@ README_MAC = """waveod Studio {version} for macOS
 
 The PC app of waveod, the open firmware for the Sonicake Matribox II Pro (QME-200).
 
-Drag waveod-studio.app to Applications (or anywhere) and open it. No Python needed (macOS 11 or later, Apple
-silicon). The app is not signed by a registered developer: the first time, right-click it > Open > Open (or allow
+Drag waveod-studio.app to Applications (or anywhere) and open it. No Python needed (macOS 11 or later, {arch}). The app is not signed by a registered developer: the first time, right-click it > Open > Open (or allow
 it in System Settings > Privacy & Security). If macOS says the app is damaged, it is the quarantine flag of the
 download: run  xattr -dr com.apple.quarantine /path/to/waveod-studio.app  once.
 
@@ -350,7 +350,8 @@ def main():
         os.makedirs(stage)
         os.rename(os.path.join(WORK, 'dist', NAME + '.app'), os.path.join(stage, NAME + '.app'))
         with open(os.path.join(stage, 'LEIA-ME.txt'), 'w', encoding='utf-8') as f:
-            f.write(README_MAC.format(version='v' + v))
+            f.write(README_MAC.format(version='v' + v,
+                                       arch='Apple silicon' if platform.machine() == 'arm64' else 'Intel'))
         if os.path.exists(out):
             os.remove(out)
         run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', stage, out])
